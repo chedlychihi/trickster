@@ -7,7 +7,7 @@ const fs = require("node:fs");
 const http = require("node:http");
 const path = require("node:path");
 const { loadConfig, withDefaults } = require("../lib/config");
-const { stateDir } = require("../lib/main-checkout");
+const { stateDir, mainCheckout } = require("../lib/main-checkout");
 const { readJson, writeJson } = require("../lib/artifacts");
 const { pidAlive } = require("../lib/parent-watch");
 const { createDashboard } = require("./server");
@@ -25,16 +25,33 @@ function options(args) {
   return found;
 }
 
-/** true when a trickster dashboard answers on that port */
+/** The trickster dashboard answering on that port: { pid, main } (its main checkout), or null */
 const ping = (port) => new Promise((resolve) => {
   const req = http.get({ host: "127.0.0.1", port, path: "/api/ping", headers: { host: `127.0.0.1:${port}` }, timeout: 1500 }, (res) => {
     let text = "";
     res.on("data", (chunk) => { text += chunk; });
-    res.on("end", () => { try { resolve(JSON.parse(text).app === "trickster-dashboard"); } catch { resolve(false); } });
+    res.on("end", () => {
+      try { const answer = JSON.parse(text); resolve(answer.app === "trickster-dashboard" ? { pid: answer.pid, main: answer.main ?? null } : null); } catch { resolve(null); }
+    });
   });
-  req.on("error", () => resolve(false));
-  req.on("timeout", () => { req.destroy(); resolve(false); });
+  req.on("error", () => resolve(null));
+  req.on("timeout", () => { req.destroy(); resolve(null); });
 });
+
+const samePath = (a, b) => {
+  const real = (file) => { try { return fs.realpathSync.native(file).toLowerCase(); } catch { return null; } };
+  return Boolean(a && b) && real(a) !== null && real(a) === real(b);
+};
+
+/**
+ * true only when the pid file's process is this clone's dashboard: the port answers with that very pid and this main
+ * checkout. A pid Windows gave to another process, or another clone's dashboard on the port, is never trusted or killed.
+ */
+async function isOurs(running, main) {
+  if (!running?.pid || running.pid === process.pid || !pidAlive(running.pid)) return false;
+  const answer = await ping(running.port);
+  return Boolean(answer) && answer.pid === running.pid && samePath(answer.main, main);
+}
 
 async function main(args, cwd = process.cwd()) {
   const opts = options(args);
@@ -44,7 +61,7 @@ async function main(args, cwd = process.cwd()) {
   if (!dir) throw new Error(`not in a git checkout: ${root}`);
   const pidFile = path.join(dir, "dashboard.json");
   const running = readJson(pidFile, null, { warn: () => {} });
-  if (running?.pid && running.pid !== process.pid && pidAlive(running.pid) && await ping(running.port)) {
+  if (await isOurs(running, mainCheckout(root))) {
     if (!opts.restart) {
       console.log(`trickster dashboard: already running at ${running.url} (pid ${running.pid}); start token ${running.token}\n  --restart replaces it`);
       return 0;

@@ -43,4 +43,4 @@ const pad = (n) => String(n).padStart(2, "0");
 const day = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : `${pad(d.getDate())}-${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-module.exports = { esc, icon, ICONS: Object.keys(PATHS), colourOf, ago, took, day, plural };
+module.exports = { esc, icon, colourOf, ago, took, day, plural };

@@ -8,9 +8,11 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
-const { execFile } = require("node:child_process");
 const { loadConfig, withDefaults } = require("../lib/config");
-const { addStory, setStory } = require("../story/stories");
+const { ghAsync } = require("../lib/gh");
+const { mainCheckout } = require("../lib/main-checkout");
+const { addStory } = require("../story/stories");
+const { typedSet } = require("../story/typed-set");
 const { esc } = require("./html");
 const { loadRegistry } = require("./registry");
 const { readState, versionOf, RUN_ID } = require("./data");
@@ -25,18 +27,29 @@ const BODY_MAX = 16 * 1024;
 const POST_ROUTES = ["/api/stories", "/api/stories/<id>/stage"];
 const CORE_PAGES = { "": ["Board", boardPage], todo: ["To-do list", todoPage], today: ["Today", todayPage], checks: ["Checks", checksPage], runs: ["Runs", runsPage], running: ["Running now", runningPage] };
 
-/** This PC's GitHub login through gh's own login (TRICKSTER_GH: the tests' fake), or "" */
-function ghLogin(root, env = process.env) {
-  const [command, args] = env.TRICKSTER_GH ? [process.execPath, [env.TRICKSTER_GH, "api", "user", "--jq", ".login"]] : ["gh", ["api", "user", "--jq", ".login"]];
-  return new Promise((resolve) => execFile(command, args, { cwd: root, timeout: 10000, windowsHide: true }, (error, stdout) => resolve(error ? "" : String(stdout).trim())));
-}
+/** This PC's GitHub login through gh's own login, or "" */
+const ghLogin = (root) => ghAsync(["api", "user", "--jq", ".login"], { cwd: root }).then((out) => (out ?? "").trim());
 
+const refusal = (status, message) => Object.assign(new Error(message), { status });
+
+/** The JSON object of a POST; 413 past BODY_MAX (the rest is read and dropped, so the client gets the answer), 400 else */
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let text = "";
+    let tooBig = false;
     req.setEncoding("utf8");
-    req.on("data", (chunk) => { text += chunk; if (text.length > BODY_MAX) { reject(Object.assign(new Error("Body too large"), { status: 413 })); req.destroy(); } });
-    req.on("end", () => { try { resolve(text ? JSON.parse(text) : {}); } catch { reject(Object.assign(new Error("Not JSON"), { status: 400 })); } });
+    req.on("data", (chunk) => {
+      if (tooBig) return;
+      text += chunk;
+      if (text.length > BODY_MAX) { tooBig = true; text = ""; reject(refusal(413, "Body too large")); req.resume(); }
+    });
+    req.on("end", () => {
+      if (tooBig) return;
+      let body;
+      try { body = text ? JSON.parse(text) : {}; } catch { return reject(refusal(400, "Not JSON")); }
+      if (body === null || typeof body !== "object" || Array.isArray(body)) return reject(refusal(400, "A JSON object only"));
+      resolve(body);
+    });
     req.on("error", reject);
   });
 }
@@ -66,8 +79,9 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
 
   function get(req, res, parts) {
     const [name, id, more] = parts;
-    if (name === "assets" && ASSETS[id] && !more) return send(res, 200, fs.readFileSync(path.join(__dirname, "assets", id), "utf8"), ASSETS[id]);
-    if (name === "api" && id === "ping" && !more) return send(res, 200, { app: "trickster-dashboard", pid: process.pid });
+    if (name === "assets" && Object.hasOwn(ASSETS, id ?? "") && !more) return send(res, 200, fs.readFileSync(path.join(__dirname, "assets", id), "utf8"), ASSETS[id]);
+    // pid and main checkout: a launcher trusts (or stops) only the dashboard its own pid file names
+    if (name === "api" && id === "ping" && !more) return send(res, 200, { app: "trickster-dashboard", pid: process.pid, main: mainCheckout(root) });
     const state = readState(root, { now: now() });
     if (name === "api" && id === "version" && !more) return send(res, 200, { version: versionOf(state.store.dir) });
     if (parts.length <= 1 && Object.hasOwn(CORE_PAGES, name ?? "")) {
@@ -101,7 +115,8 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
     let result = null;
     if (parts.join("/") === "api/stories") result = store.change((list) => addStory(list, { text: String(body.text ?? ""), stage: "inbox" }, { by: "you", now: now() }));
     else if (parts[0] === "api" && parts[1] === "stories" && /^\d+$/.test(parts[2] || "") && parts[3] === "stage" && parts.length === 4) {
-      result = store.change((list) => setStory(list, parts[2], { stage: String(body.stage ?? "") }, { by: "you", now: now() }));
+      // the same gate as `trickster story set` (a fact-decided stage refused, the story rules); no force from a page
+      result = typedSet(store, parts[2], { stage: String(body.stage ?? "") }, { by: "you", now: now() });
     }
     if (!result) return send(res, 404, { error: "Not found" });
     return send(res, result.status, result.error ? { error: result.error } : { status: result.status, item: { id: result.item.id, stage: result.item.stage } });
@@ -137,4 +152,4 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
   };
 }
 
-module.exports = { createDashboard, ghLogin, POST_ROUTES };
+module.exports = { createDashboard };

@@ -55,4 +55,4 @@ function readState(root, { now = Date.now() } = {}) {
   return { store, config: store.config, list, facts, kinds, agents, checks: readChecks(store.dir), session: readSession(store.dir), now };
 }
 
-module.exports = { readState, readChecks, versionOf, RUN_ID };
+module.exports = { readState, versionOf, RUN_ID };

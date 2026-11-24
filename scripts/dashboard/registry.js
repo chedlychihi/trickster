@@ -63,4 +63,4 @@ function loadRegistry(root, config, { load } = {}) {
   };
 }
 
-module.exports = { loadRegistry, stagesOf, waitingIn, slug };
+module.exports = { loadRegistry, waitingIn, slug };
