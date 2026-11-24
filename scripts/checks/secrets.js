@@ -1,28 +1,96 @@
 const fs = require("node:fs");
 const path = require("node:path");
+const { execFileSync } = require("node:child_process");
 const { CONFIG_FILE } = require("../lib/config");
 const { git, names, slash } = require("./files");
 
+// A staged blob over this is skipped (and named): big assets must not block every commit.
+const SIZE_CAP = 2 * 1024 * 1024;
+// A longer line is minified or generated: an allow-secret mark there could hide anything, so it does not count.
+const ALLOW_MAX_LINE = 2000;
+
+// key = value, key: value, "key": "value": a key ending in a secret word, a quoted value of 16+ chars or an unquoted
+// one (.env, YAML) of 16+ chars. The value is then checked against placeholders and code references.
+const ASSIGNMENT = /["']?\b[A-Za-z0-9_-]{0,40}(?:password|passwd|secret|token|api[_-]?key)[A-Za-z0-9_]{0,20}\b["']?\s*(?::|=(?![=>]))\s*(?:"((?:\\.|[^"\\\r\n]){16,})"|'((?:\\.|[^'\\\r\n]){16,})'|([^\s"'`,;)}\]]{16,}))/gi;
+const PLACEHOLDER = [
+  /^[$%<{]/, // ${VAR}, $VAR, %VAR%, <your-token>, {{ template }}
+  /process\.env|os\.environ|getenv|\bENV\[|secrets\./i,
+  /changeme|your[-_ ]|example|placeholder|dummy|redacted|replace[-_ ]?me/i,
+  /^([xX*.\-_])\1*$/, // xxxx, ****
+];
+const CODE = /\(|^[A-Za-z_$][\w$]*(?:\.[\w$]+)+$/; // a call, or a dotted reference like config.credentials.token
+
+function assignment(line) {
+  for (const match of line.matchAll(ASSIGNMENT)) {
+    const [, double, single, bare] = match;
+    const value = double ?? single ?? bare;
+    if (PLACEHOLDER.some((pattern) => pattern.test(value))) continue;
+    if (bare !== undefined && CODE.test(value)) continue;
+    return true;
+  }
+  return false;
+}
+
 const RULES = [
-  ["private-key", /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----/],
-  ["github-token", /\b(?:ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b/],
+  ["private-key", /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----/],
+  ["github-token", /\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b/],
   ["api-key", /\bsk-(?:[A-Za-z0-9_-]{20,})\b/],
+  ["stripe-key", /\b(?:sk|rk)_live_[A-Za-z0-9]{16,}\b/],
+  ["google-key", /\bAIza[0-9A-Za-z_-]{35}/],
+  ["gitlab-token", /\bglpat-[A-Za-z0-9_-]{20,}/],
+  ["npm-token", /\bnpm_[A-Za-z0-9]{36}\b/],
   ["aws-key", /\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/],
   ["slack-token", /\bxox[baprs]-[A-Za-z0-9-]{20,}\b/],
-  ["secret-assignment", /["']?\b(?:password|secret|token|api[_-]?key)\b["']?\s*[:=]\s*(?:"(?:\\.|[^"\\\r\n]){16,}"|'(?:\\.|[^'\\\r\n]){16,}')/i],
+  ["secret-assignment", { test: assignment }],
 ];
 
 function scanText(file, text) {
   const hits = [];
   String(text).split(/\r?\n/).forEach((line, at) => {
-    if (/#\s*trickster: allow-secret(?:\s|$)/.test(line)) return;
+    if (line.length <= ALLOW_MAX_LINE && /(?:#|\/\/|--|\/\*)\s*trickster: allow-secret(?:\s|\*\/|$)/.test(line)) return;
     for (const [rule, pattern] of RULES) if (pattern.test(line)) hits.push({ file, line: at + 1, rule });
   });
   return hits;
 }
 
+// .env files hold values by design; their committed templates do not.
+const isEnvFile = (file) => /^\.env(?:\..+)?$/.test(path.posix.basename(file)) && !/^\.env\.(?:example|sample|template)$/.test(path.posix.basename(file));
+
+/** Staged blobs: one `cat-file --batch-check` for the sizes, one `cat-file --batch` for the contents under the cap */
+function stagedBlobs(root, files) {
+  if (files.some((file) => /[\r\n]/.test(file))) throw new Error("secret scan cannot read a staged file name with a line break");
+  const batch = (mode, list) => {
+    try {
+      return execFileSync("git", ["cat-file", mode], { cwd: root, input: list.map((file) => `:${file}\n`).join(""),
+        windowsHide: true, maxBuffer: (list.length + 1) * (SIZE_CAP + 200), stdio: ["pipe", "pipe", "pipe"] });
+    } catch { throw new Error("secret scan could not read the staged files"); }
+  };
+  const sizes = batch("--batch-check", files).toString("utf8").split("\n").filter(Boolean);
+  const small = [];
+  const skipped = [];
+  files.forEach((file, at) => {
+    const [, type, size] = sizes[at].split(" ");
+    if (type === "commit") return; // a submodule: its own repository
+    if (type !== "blob") throw new Error(`secret scan could not read staged ${file}`);
+    (Number(size) > SIZE_CAP ? skipped : small).push(file);
+  });
+  const blobs = [];
+  if (small.length) {
+    const out = batch("--batch", small);
+    let at = 0;
+    for (const file of small) {
+      const end = out.indexOf(10, at);
+      const size = Number(out.subarray(at, end).toString("utf8").split(" ")[2]);
+      blobs.push([file, out.subarray(end + 1, end + 1 + size)]);
+      at = end + 1 + size + 1; // the content, then git's newline
+    }
+  }
+  return { blobs, skipped };
+}
+
 function scanSecrets(root, { paths = [], staged = paths.length === 0 } = {}) {
   const hits = [];
+  const skipped = [];
   const scanned = new Set();
   const scan = (file, bytes) => {
     if (!bytes.includes(0)) hits.push(...scanText(file, bytes.toString("utf8")));
@@ -53,17 +121,20 @@ function scanSecrets(root, { paths = [], staged = paths.length === 0 } = {}) {
   if (staged) {
     const files = names(git(root, "diff", "--cached", "--name-only", "--no-renames", "--diff-filter=ACMTU", "-z", "--", ...paths));
     if (names(git(root, "ls-files", "--cached", "-z", "--", CONFIG_FILE)).length) files.push(CONFIG_FILE);
-    for (const file of new Set(files)) {
-      let text;
-      try { text = git(root, "show", `:${file}`); } catch { throw new Error(`secret scan could not read staged ${file}`); }
-      scan(file, Buffer.from(text));
-    }
+    const unique = [...new Set(files)];
+    for (const file of unique) if (isEnvFile(file)) hits.push({ file, line: 1, rule: "env-file" });
+    const read = stagedBlobs(root, unique.filter((file) => !isEnvFile(file)));
+    for (const [file, bytes] of read.blobs) scan(file, bytes);
+    skipped.push(...read.skipped);
   } else for (const file of paths) disk(file);
   // Config values are forbidden even when the config is outside the chosen paths or index changes.
   disk(CONFIG_FILE, true);
-  return hits.filter((hit, at) => hits.findIndex((one) => one.file === hit.file && one.line === hit.line && one.rule === hit.rule) === at);
+  const result = hits.filter((hit, at) => hits.findIndex((one) => one.file === hit.file && one.line === hit.line && one.rule === hit.rule) === at);
+  result.skipped = skipped; // files over SIZE_CAP, named by the callers
+  return result;
 }
 
 const hitLine = ({ file, line, rule }) => `${file}:${line}: ${rule}`;
+const skippedLine = (file) => `skipped (over ${SIZE_CAP / 1024 / 1024} MB, not scanned): ${file}`;
 
-module.exports = { scanText, scanSecrets, hitLine };
+module.exports = { SIZE_CAP, scanText, scanSecrets, hitLine, skippedLine };

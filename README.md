@@ -24,8 +24,11 @@ now: no licence and no npm release.
 Phase 5c adds standalone checks (the lane engine is separate):
 
 - `trickster doctor --secrets [--staged] [paths…]` scans index contents by default, or the given files/folders,
-  always including `trickster.config.json`. The pinned pre-commit hook refuses a hit. Reports contain file, line
-  and rule only; a `# trickster: allow-secret` comment on the line permits an intentional example.
+  always including `trickster.config.json`: the staged scan reads both its staged and its working-tree copy, by design
+  (the config holds names, never values). The pinned pre-commit hook refuses a hit and a staged `.env` / `.env.*`
+  (`.env.example`, `.sample`, `.template` are fine); a staged file over 2 MB is skipped and named. Reports contain
+  file, line and rule only; a `trickster: allow-secret` comment (`#`, `//`, `--` or `/*`) on a line of up to 2000
+  characters permits an intentional example.
 - `trickster doctor --packages` checks direct dependencies and dev dependencies in `node_modules`, and installed
   versions against `npm-shrinkwrap.json` or `package-lock.json` (v1–v3). Without a lock it checks presence; absent
   optional dependencies are allowed. Without `package.json` it skips.

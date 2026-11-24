@@ -21,8 +21,9 @@ function currentBranch() {
 function refusal(hook, input) {
   const top = git("rev-parse", "--show-toplevel");
   if (hook === "pre-commit") {
-    const { scanSecrets, hitLine } = require("./checks/secrets");
+    const { scanSecrets, hitLine, skippedLine } = require("./checks/secrets");
     const hits = scanSecrets(top);
+    for (const file of hits.skipped) process.stderr.write(`trickster check-secrets: ${skippedLine(file)}\n`);
     if (hits.length) return `Commit refused by check-secrets:\n${hits.map(hitLine).join("\n")}`;
   }
   const config = loadConfig(top);

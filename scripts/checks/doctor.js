@@ -8,9 +8,11 @@ function run(args) {
   let note = false;
   let label;
   if (args.includes("--secrets")) {
-    const { scanSecrets, hitLine } = require("./secrets");
+    const { scanSecrets, hitLine, skippedLine } = require("./secrets");
     const paths = args.filter((arg) => !["--secrets", "--staged"].includes(arg));
-    problems = scanSecrets(root, { paths, staged: args.includes("--staged") || paths.length === 0 }).map(hitLine);
+    const hits = scanSecrets(root, { paths, staged: args.includes("--staged") || paths.length === 0 });
+    for (const file of hits.skipped) console.log(skippedLine(file));
+    problems = hits.map(hitLine);
     label = "Secrets";
   } else if (args.includes("--packages")) {
     const result = require("./packages").checkPackages(root);
