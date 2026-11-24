@@ -11,7 +11,7 @@ const ALLOW_MAX_LINE = 2000;
 
 // key = value, key: value, "key": "value": a key ending in a secret word, a quoted value of 16+ chars or an unquoted
 // one (.env, YAML) of 16+ chars. The value is then checked against placeholders and code references.
-const ASSIGNMENT = /["']?\b[A-Za-z0-9_-]{0,40}(?:password|passwd|secret|token|api[_-]?key|private[_-]?key)(?:[_-]?(?:key|value|base|access[_-]?key))?\b["']?\s*(?::|=(?![=>]))\s*(?:"((?:\\.|[^"\\\r\n]){16,})"|'((?:\\.|[^'\\\r\n]){16,})'|([^\s"'`,;)}\]]{16,}))/gi;
+const ASSIGNMENT = /["']?\b[A-Za-z0-9_-]{0,40}(?:password|passwd|secret|token|api[_-]?key|private[_-]?key)(?:[_-]?(?:key|value|base|access[_-]?key)){0,2}\b["']?\s*(?::|=(?![=>]))\s*(?:"((?:\\.|[^"\\\r\n]){16,})"|'((?:\\.|[^'\\\r\n]){16,})'|([^\s"'`,;)}\]]{16,}))/gi;
 const PLACEHOLDER = [
   /^[$%<{]/, // ${VAR}, $VAR, %VAR%, <your-token>, {{ template }}
   /process\.env|os\.environ|getenv|\bENV\[|secrets\./i,
