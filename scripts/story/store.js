@@ -10,7 +10,7 @@ const { loadConfig, withDefaults } = require("../lib/config");
 const { FORMAT, normalize } = require("./stories");
 const { cloneIdOf, setCloneId, refOf, parseRef } = require("./clone");
 const Facts = require("./facts");
-const { applyFacts } = require("./sync");
+const { applyFacts, localIdOf } = require("./sync");
 const { ruleFor } = require("./rules");
 
 function openStore(root, { now = Date.now, config } = {}) {
@@ -20,7 +20,12 @@ function openStore(root, { now = Date.now, config } = {}) {
   const file = path.join(dir, "stories.json");
   const factsFile = Facts.factsFileOf(dir);
   const clone = () => cloneIdOf(dir);
-  const read = () => normalize(readJson(file, null));
+  // The next id is past every id this clone's facts name too: a list deleted or set aside never hands out #1 again
+  const floored = (list) => {
+    const ids = Facts.readFacts(factsFile).facts.map((fact) => localIdOf(fact, clone())).filter((id) => id !== null);
+    return { ...list, next: Math.max(list.next, ...ids.map((id) => id + 1)) };
+  };
+  const read = () => floored(normalize(readJson(file, null)));
 
   /** apply(list) → { list, … } or a refusal, run and saved under the lock; the result comes back (a lock timeout: a refusal) */
   function change(apply) {
@@ -28,14 +33,21 @@ function openStore(root, { now = Date.now, config } = {}) {
       return withLock(file, () => {
         const raw = readJson(file, null);
         if (raw?.version > FORMAT) return { status: 409, error: `${file} was written by a newer trickster (format ${raw.version}): update trickster first` };
-        const before = normalize(raw);
+        const before = floored(normalize(raw));
         const result = apply(before);
         if (!result?.list) return result;
         const known = new Set(before.items.map((item) => item.id));
+        const kept = new Set(result.list.items.map((item) => item.id));
         // The line first: a crash after it loses no story (doctor --restore reads it; its own rebuild adds none)
         for (const item of result.restoring ? [] : result.list.items.filter((one) => !known.has(one.id))) {
           Facts.appendFact(factsFile, { story: refOf(item.id, clone()), kind: "added", by: item.by, data: { title: item.title, details: item.details, kind: item.kind } }, now());
         }
+        // A story deleted or merged into another leaves its fact, so a restore never brings it back
+        for (const item of result.restoring ? [] : before.items.filter((one) => !kept.has(one.id))) {
+          const into = result.removed?.id === item.id && result.item ? { into: refOf(result.item.id, clone()) } : null;
+          Facts.appendFact(factsFile, { story: refOf(item.id, clone()), kind: into ? "merged-into" : "removed", by: "claude", data: into || {} }, now());
+        }
+        result.list = { ...result.list, next: Math.max(result.list.next, before.next) };
         writeJson(file, result.list);
         return result;
       });

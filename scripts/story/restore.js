@@ -24,17 +24,25 @@ function restore(root, { clone, env = process.env, now = Date.now } = {}) {
   try { prs = closedPrs({ env, cwd: root }); } catch (error) { return { status: 502, error: `GitHub not read: ${error.message}` }; }
   const { facts } = Facts.readFacts(store.factsFile);
   const own = (ref) => ref && (!ref.clone || ref.clone === letter);
+  // A story deleted or merged into another stays gone (its last removed / merged-into fact after its added one)
+  const gone = new Set();
+  for (const fact of facts) {
+    const ref = parseRef(fact.story);
+    if (!own(ref)) continue;
+    if (["removed", "merged-into"].includes(fact.kind)) gone.add(ref.id);
+    if (fact.kind === "added") gone.delete(ref.id);
+  }
   const result = store.change(() => {
     const list = emptyList();
     for (const fact of facts.filter((one) => one.kind === "added")) {
       const ref = parseRef(fact.story);
-      if (!own(ref) || list.items.some((item) => item.id === ref.id)) continue;
+      if (!own(ref) || gone.has(ref.id) || list.items.some((item) => item.id === ref.id)) continue;
       const at = fact.ts || iso(now());
       list.items.push({ id: ref.id, title: fact.data.title, details: fact.data.details || "", kind: fact.data.kind, stage: "todo", by: fact.by === "you" ? "you" : "claude", addedAt: at, updatedAt: at, steps: [], stageLog: [{ stage: "todo", at, by: fact.by }] });
     }
     for (const pr of (prs || []).filter((one) => one.state === "MERGED")) {
       const ref = refIn({ title: pr.title, branch: pr.headRefName });
-      if (!own(ref) || list.items.some((item) => item.id === ref.id)) continue;
+      if (!own(ref) || gone.has(ref.id) || list.items.some((item) => item.id === ref.id)) continue;
       const at = pr.mergedAt || iso(now());
       list.items.push({ id: ref.id, title: titleWithoutRef(pr.title) || `#${ref.id}`, stage: "done", by: "claude", addedAt: at, updatedAt: at, doneAt: at, closedBy: { by: "merge", pr: pr.number }, link: { pr: pr.number, branch: pr.headRefName || null }, steps: [], stageLog: [{ stage: "done", at, by: "watcher" }] });
     }

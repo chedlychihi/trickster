@@ -39,7 +39,12 @@ function parse(args) {
 function main(args, { cwd = process.cwd(), env = process.env, out = console.log, err = console.error } = {}) {
   const [command = "list", ...rest] = args;
   const { option, all, fields } = parse(rest);
-  const store = openStore(cwd);
+  let store;
+  try { store = openStore(cwd); } catch (error) {
+    // A bad config or no git checkout: its one line, never a stack
+    if (error.name === "ConfigError" || /not in a git checkout/.test(error.message)) { err(`trickster story: ${error.message}`); return 1; }
+    throw error;
+  }
   const now = store.now;
   const by = option("--by") === "you" ? "you" : "claude";
   const fail = (error) => { err(error); return 1; };

@@ -6,10 +6,11 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 // The kinds of a story's fact, in the daily loop's order (spec Flow 4); hook-failed has no story
-const KINDS = ["added", "agent-started", "agent-resumed", "agent-stopped", "tests-written", "built", "fixes", "approved", "queued", "red", "shipped", "look-asked", "look-ok", "merged", "closed", "hold", "unhold", "forced"];
+const KINDS = ["added", "agent-started", "agent-resumed", "agent-stopped", "tests-written", "built", "fixes", "approved", "queued", "red", "shipped", "look-asked", "look-ok", "merged", "closed", "hold", "unhold", "forced", "removed", "merged-into"];
 const STORYLESS = ["hook-failed"];
 // The data a kind cannot do without (the test-writer's commit with its failing count: spec round 6); missing: refused
-const REQUIRED = { added: ["title"], "tests-written": ["branch", "commit", "failing"], merged: ["pr"], closed: ["pr"], forced: ["fields", "reason"] };
+const REQUIRED = { added: ["title"], "tests-written": ["branch", "commit", "failing"], merged: ["pr"], closed: ["pr"], forced: ["fields", "reason"], "merged-into": ["into"] };
+const { STAGE_IDS } = require("./stages");
 const MAX_LINE = 4000;
 const MAX_TEXT = 300;
 
@@ -30,14 +31,35 @@ function problemOf(fact) {
   if (![...KINDS, ...STORYLESS].includes(fact?.kind)) return `unknown fact kind "${fact?.kind}" (one of: ${KINDS.join(", ")})`;
   const lacking = (REQUIRED[fact.kind] || []).filter((key) => [undefined, null, ""].includes(fact.data?.[key]));
   if (lacking.length) return `a ${fact.kind} fact needs data ${REQUIRED[fact.kind].join(", ")} (missing: ${lacking.join(", ")})`;
+  return fact.kind === "forced" ? forcedProblem(fact.data.fields) : null;
+}
+
+/** A forced fact sets only a stage (one of the stages), an agent (a role, or none) or a PR (its number, or none) */
+function forcedProblem(fields) {
+  if (!fields || typeof fields !== "object" || Array.isArray(fields)) return "a forced fact's fields are an object";
+  const other = Object.keys(fields).filter((key) => !["stage", "agent", "pr"].includes(key));
+  if (other.length) return `a forced fact sets only stage, agent or pr (not ${other.join(", ")})`;
+  if ("stage" in fields && !STAGE_IDS.includes(fields.stage)) return `A stage is one of: ${STAGE_IDS.join(", ")}`;
+  if ("pr" in fields && !["none", null].includes(fields.pr) && !(Number.isInteger(Number(String(fields.pr).replace("#", ""))) && Number(String(fields.pr).replace("#", "")) > 0)) return "A PR is its number (or none)";
+  if ("agent" in fields && fields.agent !== null && (typeof fields.agent !== "string" || !/^[\w-]{1,40}$/.test(fields.agent))) return "An agent is its role (builder, test-writer, …) or none";
   return null;
 }
 
-/** Appends one fact line (the time stamped here) */
+/** Appends one fact line (the time stamped here); a torn last line (a crash mid-write) is closed first, never joined */
 function appendFact(file, fact, now = Date.now()) {
   const line = lineOf({ ts: new Date(now).toISOString(), story: fact.story ?? null, kind: fact.kind, by: String(fact.by || "claude"), data: fact.data || {} });
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.appendFileSync(file, `${line}\n`);
+  let torn = false;
+  try {
+    const size = fs.statSync(file).size;
+    if (size) {
+      const last = Buffer.alloc(1);
+      const handle = fs.openSync(file, "r");
+      try { fs.readSync(handle, last, 0, 1, size - 1); } finally { fs.closeSync(handle); }
+      torn = last[0] !== 0x0a;
+    }
+  } catch (error) { if (error.code !== "ENOENT") throw error; }
+  fs.appendFileSync(file, `${torn ? "\n" : ""}${line}\n`);
 }
 
 /** The facts in append order; a broken or half-written line skipped with a warning → { facts, warnings } */
