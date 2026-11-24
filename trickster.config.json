@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "trickster": "0.1.1",
+  "project": {
+    "name": "trickster main",
+    "owner": "chedlychihi",
+    "brief": "we maintain and develop the trickster it self here"
+  },
+  "branches": {
+    "base": "main",
+    "live": "main",
+    "protected": [
+      "main"
+    ]
+  },
+  "lanes": [
+    {
+      "name": "unit",
+      "command": "npm test",
+      "files": [
+        "test/**"
+      ]
+    }
+  ],
+  "fallbackLane": "unit",
+  "codex": {
+    "enabled": true
+  }
+}
