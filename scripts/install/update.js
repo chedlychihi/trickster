@@ -5,6 +5,7 @@
 // the state; refreshes <state>/githooks/plugin.json and pinned.js; warns per override whose core file changed, never
 // editing it. A failure after the backup restores it: still on the old version. Going back (the pin PR reverted): this
 // older version finds the state migrated past what it reads and restores the backup it left. No config command runs.
+// It names the source and the tag's commit before it changes anything, and one update runs at a time per clone.
 // Tests: test/journeys/update.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -12,7 +13,8 @@ const crypto = require("node:crypto");
 const { gitPaths, hashDir, verifyCopy, OWNER } = require("../../hooks/pinned");
 const { CONFIG_FILE, FORMAT, validateConfig, withDefaults, isInside } = require("../lib/config");
 const { MIGRATIONS } = require("../lib/migrations");
-const { readJson, writeJson } = require("../lib/artifacts");
+const { readJson, writeJson, withLock } = require("../lib/artifacts");
+const { trustDir } = require("../lib/main-checkout");
 const { loadOverrides, coreFile } = require("../lib/overrides");
 const { defaultSource, tagCommit, fetchTag } = require("./source");
 const { backUp, restore, backups, prune } = require("./backup");
@@ -56,7 +58,7 @@ function goBack(state, marker, out) {
   return true;
 }
 
-function update(root, { source, out = console.log } = {}) {
+function updateNow(root, { source, out = console.log } = {}) {
   const where = gitPaths(root);
   if (!where) refuse(`not in a git checkout: ${root}`);
   const configFile = path.join(where.top, CONFIG_FILE);
@@ -80,6 +82,7 @@ function update(root, { source, out = console.log } = {}) {
   const src = source || defaultSource();
   out(`Fetching trickster v${VERSION} from ${src}`);
   const commit = tagCommit(src, VERSION);
+  out(`Source: ${src}, tag v${VERSION} at commit ${commit}`); // shown before anything changes
   const recordFile = path.join(state, "pkg", `v${VERSION}.json`);
   const record = readJson(recordFile, null);
   if (record?.commit && record.commit !== commit) refuse(`refused: the tag v${VERSION} moved to another commit: saved ${record.commit}, now ${commit}. Nothing changed.`);
@@ -131,6 +134,18 @@ function update(root, { source, out = console.log } = {}) {
     refuse(`update to ${VERSION} failed: ${error.message}. The backup is restored: still on ${from}.`);
   }
   return 1;
+}
+
+/** One update at a time per clone: the lock sits in <git common dir>/trickster/, where no branch can commit it */
+function update(root, options = {}) {
+  const trust = trustDir(root);
+  if (!trust) refuse(`not in a git checkout: ${root}`);
+  const file = path.join(trust, "update");
+  try { return withLock(file, () => updateNow(root, options), { timeoutMs: 0 }); } catch (error) {
+    const held = error.message.startsWith(file) && /is locked by pid (\S+)/.exec(error.message);
+    if (held) refuse(`another trickster update is running in this clone (pid ${held[1]}): let it finish, then run update again. Nothing changed.`);
+    throw error;
+  }
 }
 
 /** `trickster update [--source <repository>]` */

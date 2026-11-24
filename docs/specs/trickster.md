@@ -491,7 +491,8 @@ a UI, the setup check, the walkthrough); `trickster update [--source <repository
 `git ls-remote`, the copy fetched with `git clone` and recorded with its SHA-256 and commit, a moved tag refused naming
 both SHAs, `<state>/backups/` holding the state and the config, the config and state migrations of
 `scripts/lib/migrations.js`, `<state>/format.json` marking the state's format, `githooks/plugin.json` and `pinned.js`
-refreshed, override warnings; a failure restores the backup; the older version's update restores its backup when the
+refreshed, override warnings; the source and the tag's commit printed before anything changes; one update at a time
+per clone (a lock in `<git common dir>/trickster/`); a failure restores the backup; the older version's update restores its backup when the
 state is newer than it reads); the session-start check (plugin, package and pin; a config or state newer than the
 copy reads) told to the session and refusing commits; `trickster doctor --setup`; `docs/onboarding.md`; the
 walkthrough in skill `where` (its one home, printed by init). `--source` replaces the default
@@ -551,7 +552,7 @@ Known gaps (later phases):
   keeps running); init does not ask for `devEnv`, the lanes' `files` or `env.pass` (edit the config after it).
 - Skill gaps: init turns a need named in its Q&A into a story; the orchestrator's rule (3 stories with one work tag
   and no covering skill, a refused tag again after 3 more) is not built yet.
-- update: the moved-tag check runs at `update` only (hooks are offline); two updates at once are not locked; going
+- update: the moved-tag check runs at `update` only (hooks are offline); going
   back restores the state as the backup holds it (stories and facts made after the update are dropped); an update of
   a version whose state format is unchanged makes no restore on the way back.
 - Lanes on Windows: a lane that exits normally can leave background processes running (its shell is gone, so
