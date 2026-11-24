@@ -2,21 +2,20 @@
 // journey safety's dashboard part (a foreign Host or Origin → 403, a POST without the start token → 403, no approval
 // route); story text escaped in every page; the extension registry (a stage after its core stage, one replacing a core
 // stage refused, a broken page extension named while the core pages still serve); each core page rendered from a
-// fixture state; the CLI's start, its pid file and --restart. Servers start on port 0 and are closed by each test.
+// fixture state. The crash log and the CLI's start: test/phase6-launch.test.js. Servers start on port 0 and are closed
+// by each test.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const http = require("node:http");
 const path = require("node:path");
-const { spawn } = require("node:child_process");
-const { EventEmitter } = require("node:events");
+const { spawnSync } = require("node:child_process");
 const { ROOT, project, minimalConfig } = require("./helpers/project");
 
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts)); // inside each test: one missing module fails its tests only
 const CLI = path.join(ROOT, "bin", "trickster.js");
 const TOKEN = "start-token-for-tests";
 const EVIL = "<img src=x onerror=alert(1)>";
-const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** A project with stories in several stages, an agent at work, two check results and a session hand-off */
 function fixture(t, extra = {}) {
@@ -63,9 +62,9 @@ async function serve(t, root, options = {}) {
 }
 
 /** One request; host and origin default to the dashboard's own address → { status, type, body } */
-function ask(dashboard, route, { method = "GET", host, origin, token, body, type = "application/json" } = {}) {
+function ask(dashboard, route, { method = "GET", host, origin, token, body, raw, type = "application/json" } = {}) {
   const port = dashboard.address().port;
-  const data = body === undefined ? null : JSON.stringify(body);
+  const data = raw ?? (body === undefined ? null : JSON.stringify(body));
   const headers = { host: host ?? `127.0.0.1:${port}`, ...(origin ? { origin } : {}), ...(token ? { "x-trickster-token": token } : {}), ...(data ? { "content-type": type, "content-length": Buffer.byteLength(data) } : {}) };
   return new Promise((resolve, reject) => {
     const req = http.request({ host: "127.0.0.1", port, path: route, method, headers }, (res) => {
@@ -109,6 +108,45 @@ test("a Host other than 127.0.0.1 or localhost on this port → 403; both own na
   }
   assert.equal((await ask(dashboard, "/", { host: `localhost:${port}` })).status, 200);
   assert.equal((await ask(dashboard, "/", { host: `127.0.0.1:${port}` })).status, 200);
+  // pinned: a trailing-dot name and IPv6 loopback are other names; the host's case does not matter
+  for (const host of [`localhost.:${port}`, `[::1]:${port}`]) assert.equal((await ask(dashboard, "/", { host })).status, 403, `Host ${host}`);
+  assert.equal((await ask(dashboard, "/", { host: `LOCALHOST:${port}` })).status, 200);
+});
+
+test("bad requests: an unknown stage → 400, a body over 16 KB → 413, a JSON body that is no object → 400, /assets/__proto__ → 404", async (t) => {
+  const where = fixture(t);
+  const dashboard = await serve(t, where.main);
+  const origin = `http://127.0.0.1:${dashboard.address().port}`;
+  const post = (route, options) => ask(dashboard, route, { method: "POST", origin, token: TOKEN, ...options });
+  assert.equal((await post("/api/stories/1/stage", { body: { stage: "flying" } })).status, 400);
+  const big = await post("/api/stories", { raw: JSON.stringify({ text: "x".repeat(20 * 1024) }) });
+  assert.equal(big.status, 413, big.body);
+  for (const raw of ["null", "[1,2]", '"text"', "7"]) assert.equal((await post("/api/stories", { raw })).status, 400, raw);
+  const proto = await ask(dashboard, "/assets/__proto__");
+  assert.equal(proto.status, 404);
+  assert.doesNotMatch(proto.body, /scripts[\\/]+dashboard/i, "no install path in the answer");
+  assert.equal((await ask(dashboard, "/")).status, 200, "the server still serves");
+});
+
+test("a dashboard move obeys the same gate as trickster story set: a fact-decided stage and an open sub-task are refused", async (t) => {
+  const where = fixture(t);
+  const dashboard = await serve(t, where.main);
+  const origin = `http://127.0.0.1:${dashboard.address().port}`;
+  const move = (id, stage) => ask(dashboard, `/api/stories/${id}/stage`, { method: "POST", origin, token: TOKEN, body: { stage } });
+  // #1's stage now follows from a fact: the CLI refuses a typed stage without --force
+  assert.equal(where.store.record({ story: "1", kind: "agent-started", by: "builder", data: { role: "builder", branch: "feature/a-1-cart" } }).error, undefined);
+  const cli = spawnSync(process.execPath, [CLI, "story", "set", "1", "--stage", "done"], { cwd: where.main, encoding: "utf8", windowsHide: true });
+  assert.equal(cli.status, 1, cli.stdout);
+  const refused = await move(1, "done");
+  assert.ok(refused.status >= 400 && refused.status < 500, refused.body);
+  assert.match(refused.body, /follows from agent-started/);
+  assert.equal(where.store.read().items.find((one) => one.id === 1).stage, "building");
+  // #4 has an open sub-task: Done is refused by the story rules
+  const { withItem } = lib("story", "stories.js"); const { addTask } = lib("story", "extras.js");
+  assert.equal(where.store.change((list) => withItem(list, "4", (item) => addTask(item, "Proofread", Date.now()))).status, 200);
+  const open = await move(4, "done");
+  assert.equal(open.status, 409, open.body); assert.match(open.body, /sub-task/);
+  assert.notEqual(where.store.read().items.find((one) => one.id === 4).stage, "done");
 });
 
 test("a foreign Origin → 403 on a GET and a POST, even with the token", async (t) => {
@@ -353,64 +391,3 @@ test("lifecycle: an on-hold story has no current step; the pipeline counts the o
   assert.doesNotMatch(counts, /data-pipe="done"/);
 });
 
-// ---------- Crash log, launch and restart
-
-test("crash log: an uncaught error, a signal and the exit code are written; a big log rolls to .1", () => {
-  const { installCrashLog } = lib("dashboard", "crash-log.js");
-  const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "trk-crash-"));
-  try {
-    const file = path.join(dir, "logs", "dashboard.log");
-    const proc = Object.assign(new EventEmitter(), { pid: 42, exit: () => {} });
-    installCrashLog({ file, proc, maxBytes: 200 });
-    proc.emit("uncaughtException", new Error("boom"));
-    proc.emit("SIGTERM");
-    proc.emit("exit", 3);
-    const text = fs.readFileSync(file, "utf8") + (fs.existsSync(`${file}.1`) ? fs.readFileSync(`${file}.1`, "utf8") : "");
-    assert.match(text, /pid 42: uncaught exception: Error: boom/);
-    assert.match(text, /signal SIGTERM/);
-    assert.match(text, /exit code 3/);
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
-});
-
-/** `trickster dashboard <args>` in the background; killed after the test */
-function startCli(t, cwd, args) {
-  const child = spawn(process.execPath, [CLI, "dashboard", ...args], { cwd, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
-  let out = "";
-  child.stdout.on("data", (chunk) => { out += chunk; });
-  child.stderr.on("data", (chunk) => { out += chunk; });
-  t.after(() => { try { child.kill(); } catch { /* already gone */ } });
-  const exited = new Promise((resolve) => child.on("exit", (code) => resolve(code)));
-  return { child, output: () => out, exited };
-}
-
-async function until(check, what, ms = 20000) {
-  for (const end = Date.now() + ms; Date.now() < end; await pause(100)) { const value = check(); if (value) return value; }
-  throw new Error(`timed out waiting for ${what}`);
-}
-
-const pidFile = (main) => path.join(main, ".trickster", "dashboard.json");
-const readPid = (main) => { try { return JSON.parse(fs.readFileSync(pidFile(main), "utf8")); } catch { return null; } };
-const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (error) { return error.code === "EPERM"; } };
-
-test("trickster dashboard: prints the URL and the token, writes its pid file; a second start finds it; --restart replaces it", async (t) => {
-  const where = fixture(t);
-  const first = startCli(t, where.main, ["--port", "0"]);
-  const one = await until(() => readPid(where.main), "the pid file");
-  assert.equal(one.pid, first.child.pid);
-  await until(() => /http:\/\/127\.0\.0\.1:\d+\//.test(first.output()) && /token/i.test(first.output()), "the URL and token printed");
-  assert.match(first.output(), new RegExp(`http://127\\.0\\.0\\.1:${one.port}/`));
-  assert.ok(first.output().includes(one.token), "the printed token is the pid file's");
-  const again = startCli(t, where.main, ["--port", "0"]);
-  assert.equal(await again.exited, 0);
-  assert.match(again.output(), /already running/i);
-  assert.equal(readPid(where.main).pid, one.pid);
-  const second = startCli(t, where.main, ["--restart", "--port", "0"]);
-  const two = await until(() => { const now = readPid(where.main); return now && now.pid !== one.pid ? now : null; }, "the new pid");
-  assert.equal(two.pid, second.child.pid);
-  await until(() => !alive(one.pid), "the old dashboard gone");
-  assert.notEqual(two.token, one.token);
-  const ping = await new Promise((resolve, reject) => http.get({ host: "127.0.0.1", port: two.port, path: "/api/ping", headers: { host: `127.0.0.1:${two.port}` } }, (res) => resolve(res.statusCode)).on("error", reject));
-  assert.equal(ping, 200);
-  second.child.kill();
-  await second.exited;
-});
