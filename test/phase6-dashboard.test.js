@@ -14,7 +14,7 @@ const { ROOT, project, minimalConfig } = require("./helpers/project");
 
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts)); // inside each test: one missing module fails its tests only
 const CLI = path.join(ROOT, "bin", "trickster.js");
-const TOKEN = "start-token-for-tests";
+const TOKEN = "start-token-for-tests"; // trickster: allow-secret (a fixed test value)
 const EVIL = "<img src=x onerror=alert(1)>";
 
 /** A project with stories in several stages, an agent at work, two check results and a session hand-off */
@@ -391,3 +391,32 @@ test("lifecycle: an on-hold story has no current step; the pipeline counts the o
   assert.doesNotMatch(counts, /data-pipe="done"/);
 });
 
+
+test("story panel over the Board: /story/<id> draws the Board plus a 420px right-side panel with a Close link to /", async (t) => {
+  const where = fixture(t);
+  const dashboard = await serve(t, where.main);
+  const page = await html(dashboard, "/story/3");
+  assert.equal([...page.matchAll(/data-col="/g)].length, 8, "the Board stays");
+  assert.match(page, /Cart total/);
+  assert.match(page, /<aside class="story-panel" data-story-panel="3"[^>]*>[\s\S]*data-panel="3"[\s\S]*<\/aside>/);
+  assert.match(page, /<aside class="story-panel"[\s\S]*<a [^>]*href="\/"[^>]*data-panel-close|<aside class="story-panel"[\s\S]*<a [^>]*data-panel-close[^>]*href="\/"/);
+  assert.doesNotMatch(await html(dashboard, "/"), /story-panel/);
+  assert.match(await html(dashboard, "/"), /<a class="story" data-story="3" href="\/story\/3">/);
+  assert.equal((await ask(dashboard, "/story/99")).status, 404);
+  assert.equal((await ask(dashboard, "/story/abc")).status, 404);
+});
+
+test("story panel over the Board: the panel's CSS and the client's Esc, Close and Back without a reload", async (t) => {
+  const where = fixture(t);
+  const dashboard = await serve(t, where.main);
+  const css = (await ask(dashboard, "/assets/look.css")).body;
+  const rule = css.match(/\.story-panel\s*\{([^}]*)\}/)?.[1] || "";
+  assert.match(rule, /position:\s*fixed/);
+  assert.match(rule, /right:\s*0/);
+  assert.match(rule, /width:\s*420px/);
+  const client = (await ask(dashboard, "/assets/client.js")).body;
+  assert.match(client, /Escape/);
+  assert.match(client, /data-panel-close/);
+  assert.match(client, /history\.(pushState|replaceState)/);
+  assert.match(client, /popstate/);
+});
