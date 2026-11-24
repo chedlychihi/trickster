@@ -1,0 +1,121 @@
+// The orchestrator's check (skill orchestrate: session start, every completion notice, before Batch done): every story
+// the list no longer tells the truth about, ships first, each with its fix; and the batch line (the batch's goal and
+// next story, for the status line). Run by `trickster story orchestrate [--fix] [--batch-done]` under the clone's
+// coordinator lock (one orchestrator reconciles at a time). Tests: test/phase4-tests-first.test.js.
+const path = require("node:path");
+const { execFileSync } = require("node:child_process");
+const { ghJson } = require("../lib/gh");
+const { acquireCoordinator } = require("../lib/coordinator");
+const Facts = require("./facts");
+const { localIdOf } = require("./sync");
+
+const HOUR = 3600000;
+const DAY = 24 * HOUR;
+const SHIPPING = ["building", "checks", "look", "merge"];
+const WORKING = ["tests", "building", "checks"];
+const ORDER = ["ready-to-ship", "merged-not-moved", "agent-silent", "work-not-started", "stalled"];
+const FIX = "trickster story orchestrate --fix";
+const age = (iso, now) => (iso ? now - Date.parse(iso) : Infinity);
+
+/**
+ * The left-out stories, ships first. stories: the open ones; branches: [{ name, ahead }] (commits over the base);
+ * prs: gh's [{ number, state, headRefName, baseRefName }]; built: the ids with a built fact → [{ id, kind, text, fix }].
+ * A round (stories sharing a branch) is one line; a story whose agent gave news in 2 h is being worked on
+ */
+function leftOut({ stories, branches = [], prs = [], built = new Set(), now = Date.now() }) {
+  const found = [];
+  const ahead = new Map(branches.map((branch) => [branch.name, branch.ahead]));
+  const lastNews = (story) => Math.min(age(story.agentAt, now), ...(story.steps || []).map((step) => age(step.at, now)));
+  const roundOf = (story) => (story.link?.branch ? stories.filter((other) => other.id !== story.id && other.link?.branch === story.link.branch) : []);
+  const round = (story) => { const others = roundOf(story); return others.length ? ` (round: ${others.map((other) => `#${other.id}`).join(", ")})` : ""; };
+  const flagged = new Set();
+  for (const story of stories) {
+    if (story.agent && lastNews(story) <= 2 * HOUR) continue;
+    const branch = story.link?.branch || null;
+    const pr = prs.find((one) => (story.link?.pr ? one.number === story.link.pr : branch && one.headRefName === branch)) || null;
+    const isAhead = Boolean(branch) && (ahead.get(branch) || 0) > 0;
+    const once = (entry) => { if (!flagged.has(branch)) { flagged.add(branch); found.push(entry); } };
+    // Shippable only once the builder said so (a built fact, any story of the round): a branch holding only the failing tests is ahead too
+    const done = isAhead && [story, ...roundOf(story)].some((one) => built.has(one.id));
+    if (pr?.state === "MERGED" && !story.link?.part && story.stage !== "done") {
+      found.push({ id: story.id, kind: "merged-not-moved", text: `#${story.id} ${story.title}: PR #${pr.number} merged${pr.baseRefName ? ` into ${pr.baseRefName}` : ""}, story still ${story.stage}`, fix: `trickster story watch --once (or ${FIX})` });
+    } else if (done && !pr && SHIPPING.includes(story.stage)) {
+      once({ id: story.id, kind: "ready-to-ship", text: `#${story.id} ${story.title}: built on ${branch}, no PR${round(story)}`, fix: "ship it (skill ship-a-branch), then trickster story fact <id> shipped --data '{\"pr\":<n>}'" });
+    } else if (isAhead && ["todo", "inbox"].includes(story.stage)) {
+      once({ id: story.id, kind: "work-not-started", text: `#${story.id} ${story.title}: commits on ${branch}, story still ${story.stage}${round(story)}`, fix: `the fact of what happened (trickster story fact ${story.id} tests-written|built …) and a step where it is` });
+    } else if (story.agent && lastNews(story) > 2 * HOUR) {
+      found.push({ id: story.id, kind: "agent-silent", text: `#${story.id} ${story.title}: ${story.agent} on it, no news for ${Math.round(lastNews(story) / HOUR)} h`, fix: `ask the agent, else trickster story fact ${story.id} agent-stopped --data '{"role":"${story.agent}"}' and a step "where it stopped"` });
+    } else if (!story.agent && !story.needs && WORKING.includes(story.stage) && age(story.stageAt || story.addedAt, now) > 12 * HOUR && age(story.updatedAt, now) > 12 * HOUR) {
+      found.push({ id: story.id, kind: "stalled", text: `#${story.id} ${story.title}: ${story.stage} for ${Math.round(age(story.stageAt || story.addedAt, now) / HOUR)} h, nobody on it`, fix: `start it, or a step says where it stopped (trickster story step ${story.id} "…")` });
+    }
+  }
+  return found.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
+}
+
+/** Why Batch done waits (a built story with no PR), else null */
+function batchDoneRefusal(found) {
+  const blocking = found.filter((item) => item.kind === "ready-to-ship");
+  return blocking.length ? `Batch done waits: ${blocking.map((item) => `#${item.id}`).join(", ")} not shipped (trickster story orchestrate)` : null;
+}
+
+/** The process lines: a hook that failed in the last day, a merge that overrode a manual stage in the last day */
+function processWarnings({ stories = [], facts = [], now = Date.now() } = {}) {
+  const lines = facts.filter((one) => one.kind === "hook-failed" && age(one.ts, now) <= DAY).map((one) => `Hook failed: ${one.data?.hook || "?"}: ${one.data?.error || "?"}`);
+  for (const story of stories) {
+    const step = (story.steps || []).filter((one) => age(one.at, now) <= DAY && /overrode/.test(String(one.text))).at(-1);
+    if (step) lines.push(`#${story.id}: ${step.text.replace(/^auto: /, "")}`);
+  }
+  return [...new Set(lines)];
+}
+
+const cut = (text, max) => String(text ?? "").replace(/\s+/g, " ").slice(0, max).trim();
+const PAST = ["done", "merge"];
+
+/** The status line's batch line: "◆ <goal> · next: #<id> <title>"; "" without a batch */
+function batchLine(list) {
+  const batch = list?.batch;
+  if (!batch || !Array.isArray(batch.ids)) return "";
+  const next = batch.ids.map((id) => (list.items || []).find((item) => item.id === id)).find((item) => item && !PAST.includes(item.stage));
+  const head = `◆ ${cut(batch.goal || batch.name, 40)}`;
+  return next ? `${head} · next: #${next.id} ${cut(next.title, 32)}` : head;
+}
+
+/** git, gh and the facts of this clone: the check's inputs (gh unreadable: prsRead false, never "fine") */
+function gather(store, { env = process.env, cwd = process.cwd() } = {}) {
+  const git = (...args) => { try { return execFileSync("git", args, { cwd, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return ""; } };
+  const base = store.config.branches.base;
+  git("fetch", "--quiet", "origin");
+  const branches = git("for-each-ref", "--format=%(refname:short)", "refs/heads").split("\n").filter(Boolean)
+    .map((name) => ({ name, ahead: Number(git("rev-list", "--count", `origin/${base}..${name}`)) || 0 }));
+  let prs = [];
+  let prsRead = true;
+  try { prs = ghJson(["pr", "list", "--state", "all", "--limit", "200", "--json", "number,state,headRefName,baseRefName"], { env, cwd }) || []; } catch { prsRead = false; }
+  const { facts } = Facts.readFacts(store.factsFile);
+  const built = new Set(facts.filter((one) => one.kind === "built").map((one) => localIdOf(one, store.clone())).filter((id) => id !== null));
+  return { branches, prs, prsRead, facts, built };
+}
+
+/** `trickster story orchestrate [--fix] [--batch-done]` → exit code */
+function main(rest, { store, env, out, cwd = process.cwd() }) {
+  let release;
+  try { release = acquireCoordinator(path.join(store.dir, "coordinator.json")); } catch (error) { out(error.message); return 1; }
+  try {
+    const session = require("./handoffs").readSession(store.dir);
+    if (session) out(`Hand-off (saved ${session.at}):\n${session.text}\n`);
+    const data = gather(store, { env, cwd });
+    if (rest.includes("--fix")) for (const change of store.reconcile().changes || []) out(`fixed #${change.story}: ${change.field} ${change.old ?? "none"} → ${change.new ?? "none"} (${change.why})`);
+    const list = store.read();
+    const stories = list.items.filter((item) => item.stage !== "done");
+    const line = batchLine(list);
+    if (line) out(line);
+    if (!data.prsRead) out("! gh couldn't be read: merged PRs and missing PRs are unknown, not fine.");
+    for (const warning of processWarnings({ stories, facts: data.facts, now: store.now() })) out(`! Process: ${warning}`);
+    const found = leftOut({ ...data, stories, now: store.now() });
+    out(found.length ? found.map((item) => `- [${item.kind}] ${item.text}\n    → ${item.fix}`).join("\n") : "Nothing left out: every story's state matches git, gh and the facts.");
+    const refusal = rest.includes("--batch-done") ? batchDoneRefusal(found) : null;
+    if (refusal) { out(refusal); return 1; }
+    return 0;
+  } finally { release(); }
+}
+
+module.exports = { leftOut, batchDoneRefusal, processWarnings, batchLine, gather, main };

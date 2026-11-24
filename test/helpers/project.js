@@ -33,7 +33,7 @@ function project(t, { config = minimalConfig() } = {}) {
   return { dir, main, wt, git };
 }
 
-const PARTS = ["bin", "scripts", "hooks", ".claude-plugin", "package.json"];
+const PARTS = ["bin", "scripts", "hooks", "agents", "skills", "rules", ".claude-plugin", "package.json"].filter((part) => fs.existsSync(path.join(ROOT, part)));
 
 /** A file or folder copied, folder by folder. Never fs.cpSync: on Node 22 under Windows it left the files out when the
  * target path had an 8.3 short name (RUNNER~1) and accents, without an error (CI, PR #13) */

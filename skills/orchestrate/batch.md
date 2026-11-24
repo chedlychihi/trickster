@@ -1,0 +1,31 @@
+# batch (read from the skill's steps)
+
+## Merging
+
+- Merge a green PR yourself only when this clone says so (`git config --get trickster.autoMerge` prints `true`);
+  otherwise it stays open for its author and your reply says it is ready to merge.
+- The PR without shared code first; work held for a merge (file moves, shared refactors) starts once nothing open uses
+  those files.
+
+## Improvements
+
+During a batch, note what the runs show: a slow step, a fix made twice, a flaky test, an agent far over its time, a
+manual step the user keeps doing, a rule an agent missed. Before Batch done: up to 3, each with its evidence, as
+triaged stories offered in the next batch question. New tooling only for a failure seen twice.
+
+## During the batch
+
+- The main chat stays open for new ideas: a small one done at once, a bigger one a triaged story, never dropped.
+- Taste: the user picks other than the recommended, or says "change something": a dated line in the team playbook.
+
+## Batch done
+
+Every batch story merged or waiting only on the user, and `trickster story orchestrate --batch-done` passes (refused
+while a built story waits to ship). Then the improvements noted, every in-flight branch, worktree and question in its
+story, no agent or process running, `trickster story batch clear`, and one line to the user: "Batch done: /clear,
+then orchestrate".
+
+## Usage limit
+
+An agent stopped by a usage limit: note it on its story (job, where it stopped); one wake-up at its reset time that
+messages each stopped agent to continue; never a new agent for it.
