@@ -53,7 +53,9 @@ function inspectFeatureTests(root, store, story) {
   }
   const branch = story.link?.branch || fact?.data?.branch || "HEAD";
   if (branch.startsWith("-") || !/^[\w./-]+$/.test(branch)) throw new Error("invalid story branch");
-  const fork = git(root, "merge-base", baseRef(root, store.config.branches.base), branch).trim();
+  const base = baseRef(root, store.config.branches.base);
+  const fork = git(root, "merge-base", base, branch).trim();
+  const inBase = (hash) => { try { git(root, "merge-base", "--is-ancestor", hash, base); return true; } catch { return false; } };
   // The branch's own line: a base sync merge's second parent is the base's history, not this branch's work.
   const lines = git(root, "rev-list", "--reverse", "--first-parent", "--parents", `${fork}..${branch}`, "--").trim().split(/\r?\n/).filter(Boolean);
   const commits = lines.map((line) => {
@@ -61,7 +63,8 @@ function inspectFeatureTests(root, store, story) {
     const status = names(git(root, "diff-tree", "--no-commit-id", "--name-status", "--no-renames", "-r", "-z", parent, hash, "--"));
     const changes = [];
     for (let at = 0; at + 1 < status.length; at += 2) changes.push([status[at], status[at + 1]]);
-    return { hash, subject: git(root, "show", "-s", "--format=%s", hash).trim(), merge: others.length > 0,
+    // only a base sync is exempt: a merged side branch's code counts (its diff against the first parent holds it)
+    return { hash, subject: git(root, "show", "-s", "--format=%s", hash).trim(), merge: others.length > 0 && others.every(inBase),
       files: changes.map(([, file]) => file), added: changes.filter(([kind]) => /^[AM]/.test(kind)).map(([, file]) => file) };
   });
   return checkFeatureTests({ story, config: store.config, commits, fact, factCommit });

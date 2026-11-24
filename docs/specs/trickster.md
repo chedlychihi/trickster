@@ -522,6 +522,8 @@ Known gaps (later phases):
   skipped hook either.
 - A watched child on Windows can see a new process that took its dead parent's pid as alive (parent-watch).
 - The secret scan reads text line by line: a secret wrapped in base64 (a Kubernetes secret, a data: URL) or split
-  across lines is not found, and a staged file over 2 MB is skipped (named in the output).
+  across lines is not found, and a staged file over 2 MB is skipped (named in the output). An unquoted value starting
+  with `$`, `%`, `<` or `{` is read as a placeholder, so a plain password starting with `$` passes.
 - Tests first counts a test file by its name (`*.test.*`, `*_test.*`, `*.spec.*`, `test_*.py`) or a lane's
-  `files`; a test named otherwise (a Rust `tests/x.rs`) needs a lane pattern that covers it.
+  `files`; a test named otherwise (a Rust `tests/x.rs`, a Java `src/test/.../FooTest.java`, a plain `test/x.js`)
+  needs a lane pattern that covers it.
