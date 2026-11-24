@@ -16,10 +16,11 @@ function match(payload, entries, seen) {
   const output = String(payload?.error ?? [response.stdout, response.stderr].filter(Boolean).join("\n")).slice(0, MAX);
   if (!output.trim()) return null;
   for (const entry of entries || []) {
-    if (seen.has(entry.pattern)) continue;
+    const id = entry.id ?? entry.pattern;
+    if (seen.has(id)) continue;
     let hit = false;
     try { hit = new RegExp(entry.pattern, "i").test(output); } catch { hit = false; } // a bad pattern is skipped, never fatal
-    if (hit) return { id: entry.pattern, context: `Known error: ${entry.why}. Fix: ${entry.fix}. Tell the user this in plain words.` };
+    if (hit) return { id, context: `Known error: ${entry.why}. Fix: ${entry.fix}. Tell the user this in plain words.` };
   }
   return null;
 }

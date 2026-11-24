@@ -52,7 +52,9 @@ function verifyCopy(state, pin) {
   if (!fs.existsSync(path.join(dir, "bin", "trickster.js")) || !fs.existsSync(recordFile)) return { dir, problem: `the pinned package v${pin} is missing (${dir})` };
   let record;
   try { record = readJson(recordFile); } catch (error) { return { dir, problem: `the record of the pinned package is unreadable (${recordFile}: ${error.message})` }; }
-  const found = hashDir(dir);
+  let found;
+  // a folder link or an unreadable file is a copy nobody can vouch for: a problem, never a crash that lets a commit pass
+  try { found = hashDir(dir); } catch (error) { return { dir, problem: `the pinned package v${pin} copy cannot be hashed (${error.code || error.message})` }; }
   if (found !== record.sha256) return { dir, problem: `the pinned package v${pin} fails its SHA check (saved ${String(record.sha256).slice(0, 12)}, found ${found.slice(0, 12)})` };
   try { return { dir, version: readJson(path.join(dir, "package.json")).version, sha: found }; } catch (error) { return { dir, problem: `the pinned package's package.json is unreadable (${error.message})` }; }
 }
@@ -72,7 +74,7 @@ function inspect(folder) {
   return { ...where, pin, dir: copy.dir, sha: copy.sha };
 }
 
-const fixLine = (pin) => `Run \`npx github:${OWNER}/trickster#v${pin || "<pin>"} update\` in your own terminal (trickster update).`;
+const fixLine = (pin) => `Run \`npx github:${OWNER}/trickster#v${pin || "<pin>"} update\` in your own terminal (trickster update; not built yet (phase 8)).`;
 
 // shortcut: any `git ... commit|push` in the text counts (an echo of it too): over-refusing is the safe side of fail closed
 const isGitWrite = (command) => /\bgit\b[^\n;&|]*?\s(?:commit|push)\b/i.test(String(command || ""));

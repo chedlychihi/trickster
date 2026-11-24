@@ -34,7 +34,7 @@ function hook(name) {
 function doctor() {
   const { inspect, fixLine } = require("../hooks/pinned.js");
   const state = inspect(process.cwd());
-  const lines = [`trickster ${VERSION}, node ${process.version}, ${process.platform === "win32" ? "Windows" : `${process.platform} (not tested on ${process.platform})`}`];
+  const lines = [`trickster ${VERSION}, node ${process.version}, ${process.platform === "win32" ? "Windows" : process.platform}`]; // main() already warned "not tested on"
   if (state.top) lines.push(`project: ${state.top} (main checkout ${state.main})`);
   if (state.skip) lines.push(`not a trickster project here: ${state.skip}`);
   if (state.pin) lines.push(`pin: ${state.pin} (trickster.config.json)`);
