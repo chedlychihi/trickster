@@ -92,8 +92,8 @@ test("package.json: the trickster bin, test, prepare, tools and test:tools, no d
 });
 
 test("every command not built yet names its phase and exits 2", () => {
-  for (const [args, phase] of [[["init"], 8], [["dashboard"], 6],
-    [["update"], 8]]) {
+  for (const [args, phase] of [[["init"], 8],
+    [["update"], 8]]) { // story and doctor --restore: phase 3; check: phase 5; dashboard: phase 6; import: phase 9
     const run = cli(args);
     assert.equal(run.status, 2, args.join(" "));
     assert.match(run.stdout + run.stderr, new RegExp(`not built yet \\(phase ${phase}\\)`), args.join(" "));
