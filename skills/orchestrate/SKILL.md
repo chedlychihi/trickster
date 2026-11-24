@@ -48,6 +48,7 @@ done: `batch.md`.
 A result came back wrong, or the user corrected you: fix the rule it ran on, not the chat (`trickster rule
 rule:playbook-loop`).
 
-## What is not built yet
+## Codex jobs
 
-The ship queue and the local check (phase 5), the dashboard (phase 6), Codex jobs (phase 7).
+Skill `codex`: run a saved card with `trickster codex run <story>`, read its report and collect its patches with
+`trickster codex collect <story>`. Review the inbox's Changes view before the normal local check and ship.

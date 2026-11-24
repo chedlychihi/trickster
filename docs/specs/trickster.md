@@ -536,6 +536,18 @@ Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/pha
 
 ## Status
 
+Phase 7 built: `trickster codex run <story>` sends the saved card and neutral sandbox/patch rules over stdin with
+the exact Codex sandbox argv (no model override), a scrubbed environment, report, timeout and process-tree kill.
+Jobs use full local clones outside the source repository under `codex.worktreeRoot` (default `<home>/codex-wt`),
+never linked worktrees. `codex.enabled: "auto"` shares init's PATH detector; off commands exit 0 without writes.
+The story records codex-started/done/red. `trickster codex collect <story>` replays supplied sequential binary
+patches or stages raw uncommitted bytes in an isolated clone, verifies the tests-only stage fails using
+the source clone's approved lanes, checks final file bytes against the job tree and requires green final lanes.
+It commits tests before implementation on the job clone's branch; the source checkout stays untouched.
+The Codex inbox lists available/running/done/red/collected jobs with escaped cards and the actual job diff in Changes.
+Skill `codex` and its short prompt rules describe collection and review. Tests: `test/phase7-codex.test.js` (fake
+Codex only). Windows process-tree tests need an unrestricted host: this sandbox denies taskkill.
+
 Phase 9 built: generic project-local importer, read-only dry-run, validated neutral shape, preserved ids and in-flight work, source-hash idempotence and per-clone import guidance; revert uses the untouched old backup.
 Phase 5b1 built: light/docs-only checks, HEAD status and reuse, merge-only base sync, serialized ship queue, PR/story facts, merge/Look OK gate, retained check/ship runs.
 Phase 5c built: standalone secret, installed-packages, feature-tests, specs-done and docs-impact checks; secret commits refused by the pinned pre-commit hook.
@@ -604,6 +616,18 @@ Open: a page extension's module is loaded without the per-clone approval (phase 
 extension stage's `endsWith` kind (facts.js KINDS), so only a hand-written fact ends that stage for now.
 
 Known gaps (later phases):
+- Codex: the journey safety item "a job that writes outside its worktree → the sandbox refuses the write, the job ends
+  red, nothing outside changed" is verified only with the real Codex sandbox, not in the suite (the tests run a fake
+  `codex` script, which has no sandbox).
+- Codex collect checks that the tests-first stage fails, not that the base passed first (a lane failing at the base
+  for another reason also counts as red); a lane at the base is not run, because a lane naming a test file the job adds
+  fails there by design.
+- Git in a Codex job clone runs no hook, fsmonitor, external diff or textconv, and the Changes view runs no git there
+  but `ls-files` (the job's bytes are diffed in a fresh clone); a job whose `.git` changed since `run` (every entry but
+  objects, refs, logs, the index, `packed-refs` and `*_HEAD`; a `.git` that is not a folder, or holds `commondir` or
+  `gitdir`) is refused by the Changes view and collect, and collect checks again after its lanes ran. A clean or smudge filter set up before that record
+  (the base's `.gitattributes` with the user's own config) can still run on collect's `git reset --mixed` in the job
+  clone, after the user's `--yes`; any git command the user runs by hand in a job clone may run its filters.
 - A fact whose move a story rule refuses is retried at every reconcile, and its "Move refused" overwrites the story's
   own needs text until a later fact moves it (phase 3 review, item 9).
 - `gh` runs without a shell: a `gh.cmd` shim on PATH (no `gh.exe`) is not found (ENOENT); the watcher then says

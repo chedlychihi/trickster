@@ -1,0 +1,112 @@
+// Collection compares actual file bytes, including untracked binary files and deletions; never follows a link.
+// The job clone's .git/config is the agent's to write: every git call here turns off what it could make git run
+// (hooks, fsmonitor, an external diff or textconv).
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { execFileSync } = require("node:child_process");
+const { scrubEnvironment } = require("../lanes/environment");
+
+let noHooks;
+/** An empty folder for core.hooksPath, made once per process and removed at its exit */
+function emptyHooks() {
+  if (!noHooks) {
+    noHooks = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-no-hooks-"));
+    process.on("exit", () => fs.rmSync(noHooks, { recursive: true, force: true }));
+  }
+  return noHooks;
+}
+const safe = () => ["-c", "core.autocrlf=false", "-c", "core.fsmonitor=false", "-c", `core.hooksPath=${emptyHooks()}`, "-c", "diff.external="];
+
+function git(root, args, options = {}) {
+  return execFileSync("git", [...safe(), ...args], { cwd: root, encoding: "utf8", windowsHide: true,
+    env: scrubEnvironment(), stdio: ["pipe", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024, ...options });
+}
+
+function snapshot(root) {
+  const names = git(root, ["ls-files", "-z", "--cached", "--others", "--exclude-standard"]).split("\0").filter(Boolean);
+  const files = new Map();
+  for (const name of new Set(names)) {
+    const file = path.join(root, name);
+    if (!fs.existsSync(file)) continue;
+    // All ancestors as well as the leaf: a changed parent must never redirect a read outside the clone.
+    let part = root;
+    for (const segment of name.split("/")) {
+      part = path.join(part, segment);
+      if (fs.lstatSync(part).isSymbolicLink()) throw new Error(`Job tree contains a link: ${name}`);
+    }
+    if (!fs.lstatSync(file).isFile()) throw new Error(`Job tree contains a non-file (submodules are unsupported): ${name}`);
+    files.set(name, fs.readFileSync(file));
+  }
+  return files;
+}
+
+function sameTree(left, right) {
+  const names = new Set([...left.keys(), ...right.keys()]);
+  const different = [...names].filter((name) => !left.get(name)?.equals(right.get(name) || Buffer.alloc(0)) || !right.has(name));
+  if (different.length) throw new Error(`Patches do not match the job working tree byte for byte: ${different.join(", ")}`);
+}
+
+function clone(root, target, base, branch) {
+  // run from the target's parent, never inside `root`: its config is not read; a clone copies no config, info or hooks
+  git(path.dirname(target), ["clone", "--no-hardlinks", "--no-checkout", "--", root, target]);
+  git(target, ["checkout", "-B", branch, base]);
+  for (const key of ["user.name", "user.email"]) {
+    const value = git(root, ["config", "--get", key]).trim();
+    if (value) git(target, ["config", key, value]);
+  }
+  git(target, ["config", "commit.gpgsign", "false"]);
+}
+
+// What git itself changes in a clone (objects, refs, logs, the index, FETCH_HEAD and the like): left out of the print
+const MOVING = new Set(["objects", "refs", "logs", "index", "packed-refs"]);
+
+/**
+ * A SHA-256 of the job clone's own git setup: every entry under .git but what git itself moves, so any new
+ * config-bearing file changes it. A .git that is not a real folder, or one with commondir or gitdir (they send git's
+ * config lookup elsewhere), is refused.
+ */
+function gitPrint(worktree) {
+  const dir = path.join(worktree, ".git");
+  if (!fs.existsSync(dir) || !fs.lstatSync(dir).isDirectory()) throw new Error("the job changed its own git config: review by hand (.git is not a folder)");
+  for (const name of ["commondir", "gitdir"]) if (fs.existsSync(path.join(dir, name))) throw new Error(`the job changed its own git config: review by hand (.git/${name})`);
+  const hash = require("node:crypto").createHash("sha256");
+  const add = (rel) => {
+    const file = path.join(dir, rel);
+    const stat = fs.lstatSync(file);
+    if (stat.isDirectory()) { for (const name of fs.readdirSync(file).sort()) add(path.join(rel, name)); return; }
+    hash.update(`${rel.replace(/\\/g, "/")}\0`).update(stat.isFile() ? fs.readFileSync(file) : `link ${fs.readlinkSync(file)}`).update("\0");
+  };
+  for (const name of fs.readdirSync(dir).sort()) if (!MOVING.has(name) && !/_HEAD$/.test(name)) add(name);
+  return hash.digest("hex");
+}
+
+/** Refuses a job whose clone's git setup differs from the one recorded at `run` (it could make git run its code) */
+function checkGitSetup(job) {
+  if (!job.gitPrint || gitPrint(job.worktree) !== job.gitPrint) throw new Error("the job changed its own git config: review by hand");
+}
+
+/**
+ * The job's diff, without running git in the job clone (its config could name filters, which no flag turns off): its
+ * files as bytes (snapshot: ls-files and fs reads), laid over a fresh clone at the base, staged and diffed there.
+ */
+function changes(job) {
+  checkGitSetup(job);
+  const files = snapshot(job.worktree);
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-changes-"));
+  try {
+    const stage = path.join(tmp, "clone");
+    clone(job.worktree, stage, job.base, job.branch);
+    for (const name of snapshot(stage).keys()) if (!files.has(name)) fs.unlinkSync(path.join(stage, name));
+    for (const [name, bytes] of files) {
+      fs.mkdirSync(path.dirname(path.join(stage, name)), { recursive: true });
+      fs.writeFileSync(path.join(stage, name), bytes);
+    }
+    git(stage, ["add", "-A", "-f"]);
+    return git(stage, ["diff", "--cached", "--binary", "--no-ext-diff", "--no-textconv", job.base]) || "No changes.";
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+module.exports = { git, snapshot, sameTree, clone, changes, gitPrint, checkGitSetup };

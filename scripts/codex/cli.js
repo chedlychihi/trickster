@@ -1,0 +1,45 @@
+const { loadConfig, withDefaults } = require("../lib/config");
+const { settings } = require("./settings");
+
+// collect runs the job's tests and code outside any sandbox: said before anything runs, then --yes or a typed yes
+const WARNING = (id) => `trickster codex collect runs the job's tests and code on this machine: no sandbox, with the network and the env.pass names. Review the Changes view (the diff, dashboard /codex/${id}/changes) first.`;
+
+function askTerminal(question) {
+  return new Promise((resolve) => {
+    const prompt = require("node:readline").createInterface({ input: process.stdin, output: process.stderr });
+    let answered = false;
+    prompt.on("close", () => { if (!answered) resolve(""); });
+    prompt.question(question, (answer) => { answered = true; prompt.close(); resolve(answer); });
+  });
+}
+
+async function confirmed(id, yes, { err, isTTY, ask }) {
+  err(WARNING(id));
+  if (yes) return true;
+  if (!isTTY) { err("Refused: pass --yes once you have reviewed the Changes, or answer in your own terminal."); return false; }
+  if (String(await ask("Type yes to run it: ") ?? "").trim() === "yes") return true;
+  err("Nothing collected.");
+  return false;
+}
+
+async function main(args, { root = process.cwd(), env = process.env, out = console.log, err = console.error,
+  isTTY = Boolean(process.stdin.isTTY && process.stderr.isTTY), ask = askTerminal } = {}) {
+  try {
+    const config = loadConfig(root) || withDefaults({});
+    if (!settings(config, env).enabled) { out("Codex is off; nothing done."); return 0; }
+    const [command, id, ...options] = args;
+    if (!["run", "collect"].includes(command) || !id) throw new Error("Usage: trickster codex run <story> [--timeout-minutes N] | collect <story> [--yes]");
+    const runOptions = options.length === 2 && options[0] === "--timeout-minutes";
+    const collectOptions = options.length === 1 && options[0] === "--yes";
+    if (options.length && !(command === "run" ? runOptions : collectOptions)) throw new Error("Unknown Codex option");
+    if (command === "collect" && !await confirmed(id, collectOptions, { err, isTTY, ask })) return 1;
+    const done = command === "run" ? await require("./jobs").run(root, id, { env, timeoutMinutes: runOptions ? Number(options[1]) : 15 })
+      : await require("./collect").collect(root, id, { env });
+    if (done.off) out("Codex is off; nothing done.");
+    else if (done.state === "red") { err(`Codex red: ${done.reason}; report ${done.report}`); return 1; }
+    else out(`Codex ${done.state}: #${done.id}, ${done.branch}; worktree ${done.worktree}; report ${done.report}`);
+    return 0;
+  } catch (error) { err(`trickster codex: ${error.message}`); return 1; }
+}
+
+module.exports = { main, WARNING };

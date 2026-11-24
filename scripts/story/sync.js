@@ -23,6 +23,9 @@ function factTarget(item, fact) {
   const data = fact.data || {};
   const pr = Number.isInteger(data.pr) ? data.pr : undefined;
   switch (fact.kind) {
+    case "codex-started": return { agent: "codex", stage: "building", branch: data.branch };
+    case "codex-done": return { agent: null, step: "Codex done: collect and review the job's changes" };
+    case "codex-red": return { agent: null, stage: "checks", step: `Codex red: ${data.reason || "see report"}` };
     case "agent-started": case "agent-resumed": {
       // A test-writer never moves a story back from Tests or later; a builder does (its fix round)
       const stage = AGENT_STAGE[data.role] === "tests" && ORDER.indexOf(item.stage) >= ORDER.indexOf("tests") ? undefined : AGENT_STAGE[data.role];
