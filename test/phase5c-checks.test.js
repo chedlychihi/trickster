@@ -31,7 +31,8 @@ test("secrets: rules name file and line without retaining values; allow-secret i
 test("secrets: assignments with prefixed keys, JSON keys, .env and YAML values; placeholders and code stay clean", () => {
   const { scanText } = check("secrets");
   const v = "Qw3rTy9uIoP4aSdF7gHj";
-  for (const line of [`DB_PASSWORD="${v}"`, `GITHUB_TOKEN: "${v}"`, `"apiToken": "${v}"`, `API_KEY=${v}`, `password: ${v}`, `SECRET_KEY = '${v}'`]) {
+  for (const line of [`DB_PASSWORD="${v}"`, `GITHUB_TOKEN: "${v}"`, `"apiToken": "${v}"`, `API_KEY=${v}`, `password: ${v}`, `SECRET_KEY = '${v}'`,
+    `aws_secret_access_key = ${v}`, `secretAccessKey: "${v}"`, `SECRET_KEY_BASE=${v}`, `PRIVATE_KEY="${v}"`]) {
     assert.deepEqual(scanText("a", line).map((hit) => hit.rule), ["secret-assignment"], line);
   }
   for (const line of ["password: ${DATABASE_PASSWORD_VALUE}", "token: process.env.GITHUB_TOKEN_VALUE", 'api_key = "<your-api-key-goes-here>"',
