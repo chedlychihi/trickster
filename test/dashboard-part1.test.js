@@ -110,7 +110,7 @@ test("icon writes nothing user-given: an unknown or inherited name draws an empt
 
 // ---------- the shell, through the server
 
-async function page(t, extra, route = "/", prepare) {
+async function page(t, extra, route = "/", prepare, status = 200) {
   const where = project(t, { config: minimalConfig(extra) });
   prepare?.(where);
   const dashboard = lib("dashboard", "server.js").createDashboard({ root: where.main, port: 0, token: TOKEN, user: "alice" });
@@ -122,7 +122,7 @@ async function page(t, extra, route = "/", prepare) {
       let body = "";
       res.setEncoding("utf8");
       res.on("data", (chunk) => { body += chunk; });
-      res.on("end", () => { assert.equal(res.statusCode, 200, body.slice(0, 200)); resolve(body); });
+      res.on("end", () => { assert.equal(res.statusCode, status, body.slice(0, 200)); resolve(body); });
     }).on("error", reject);
   });
 }
@@ -142,6 +142,10 @@ test("the sidebar has a main group (Board, To-do list) and a More group (Checks,
   assert.match(more, /href="\/runs"/);
   assert.match(more, /class="nav on" href="\/checks"/, "the shown page is lit inside More");
   assert.doesNotMatch(main, /class="nav on"/);
+});
+
+test("there is no Today page: /today is 404", async (t) => {
+  await page(t, {}, "/today", undefined, 404);
 });
 
 test("the head shows 'N agents working · M checks running'", async (t) => {

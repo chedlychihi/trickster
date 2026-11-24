@@ -105,10 +105,11 @@ users, mega, home, monitor) are not ported.
 
 ### The shell
 
-- Sidebar, two groups. Main: Board `/`, To-do list `/todo`, Today `/today`, Running now `/running` (the last two
-  leave when their content moves into the head in parts 3 and 5), then the Codex inbox when Codex is on. More: a
+- Sidebar, two groups. Main: Board `/`, To-do list `/todo`, Running now `/running` (it leaves when its content moves into
+  the head in part 3), then the Codex inbox when Codex is on. More: a
   `<details class="more" open><summary>More</summary>` holding Checks `/checks`, Runs `/runs`, then the extension
-  pages. The page being shown is `class="nav on"`, in whichever group.
+  pages. The page being shown is `class="nav on"`, in whichever group. There is no Today page: `/today` answers 404 (its
+  hand-off and plan become folded head lines in part 3).
 - The head: the title, the project, the owner line, then `<span data-head-line>` reading "N agents working · M checks
   running" (`plural`; both counts always shown, M is 0 until part 2 reads running checks), then `+ Idea`.
 - A phone (`@media (max-width:640px)`): `.side` becomes one scrolling row with `flex-direction:row`, the brand and every
@@ -130,7 +131,7 @@ Unit and page tests in `test/dashboard-part1.test.js` (each fails today for the 
    `colourOf` agrees with the marks, an extension stage keeps `#38bdf8`; `look.css` defines each `--stage-<id>`.
 3. Icons: `ICON_NAMES` is the 44 names; `icon(name)` is an SVG with drawing elements for each; a hostile name or size
    (`constructor`, `"><script>`, `"><b>`) writes none of it into the output.
-4. Shell, through the server: the main group holds Board and To-do list and not Checks; the More group holds Checks and
+4. Shell, through the server: the main group holds Board and To-do list and not Today or Checks; `/today` is 404; the More group holds Checks and
    Runs; `/checks` lights its entry inside More; the head line shows "2 agents working · 0 checks running" for two
    agents; `look.css` has the phone rule.
 5. Theme: a config `dashboard.theme` token appears in `<style data-theme>` after the stylesheet link and overrides a
