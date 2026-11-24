@@ -533,7 +533,7 @@ test("review 5: a tick whose save is refused keeps its last sync, so the next on
   assert.equal(fs.existsSync(path.join(real.dir, "sync.json")), false);
 });
 
-test("review 6, 7: a full page of 200 PRs keeps the last sync and says so; an unreadable last sync is ignored", (t) => {
+test("review 6, 7: an unreadable last sync bootstraps the newest page and writes a valid last sync", (t) => {
   const { openStore } = lib("store");
   const { tick } = lib("watcher");
   const p = project(t);
@@ -545,14 +545,110 @@ test("review 6, 7: a full page of 200 PRs keeps the last sync and says so; an un
   const many = Array.from({ length: 200 }, (_, at) => ({ number: at + 1, state: "CLOSED", title: "x", headRefName: `chore/x${at}`, closedAt: new Date().toISOString() }));
   const done = tick(store, { env: fakeGh(p.dir, many) });
   assert.equal(done.status, 200, done.error);
-  assert.match(done.warning, /200 PRs/);
-  assert.equal(JSON.parse(fs.readFileSync(sync, "utf8")).lastSync, "not a date", "kept: the backlog is not read to its end");
+  assert.equal(done.warning, undefined);
+  assert.equal(JSON.parse(fs.readFileSync(sync, "utf8")).lastSync, new Date(NOW).toISOString());
   const calls = fs.readFileSync(path.join(p.dir, "prs.json.calls"), "utf8");
   assert.doesNotMatch(calls, /--search/, "an unreadable last sync asks for everything");
   const ok = tick(store, { env: fakeGh(p.dir, []) });
   assert.equal(ok.status, 200);
   assert.equal(JSON.parse(fs.readFileSync(sync, "utf8")).lastSync, new Date(NOW).toISOString());
 });
+
+// Unique closure times make the page boundaries independent of the fixture's input order.
+const backlogPrs = (count) => Array.from({ length: count }, (_, i) => {
+  const closedAt = new Date(NOW - (count - i) * 60000).toISOString();
+  return { ...mergedPr(i + 1, "a-1: Backlog", "feature/a-1-backlog"), mergedAt: closedAt, closedAt };
+});
+const ghCalls = (env) => fs.readFileSync(`${env.FAKE_GH_FILE}.calls`, "utf8").trim().split("\n").map((line) => JSON.parse(line));
+const watcherPrs = (store) => lib("facts").readFacts(store.factsFile).facts.filter((fact) => fact.by === "watcher").map((fact) => fact.data.pr).sort((a, b) => a - b);
+
+test("watcher backlog: first run with 450 closed PRs records only the newest 200 and writes lastSync", (t) => {
+  const p = project(t);
+  const store = lib("store").openStore(p.wt, { now: () => NOW });
+  store.setClone("b");
+  const env = fakeGh(p.dir, backlogPrs(450));
+  const done = lib("watcher").tick(store, { env });
+  assert.equal(done.status, 200, done.error);
+  assert.equal(done.recorded, 200);
+  assert.deepEqual(watcherPrs(store), Array.from({ length: 200 }, (_, i) => i + 251));
+  assert.equal(done.warning, undefined);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(store.dir, "sync.json"), "utf8")).lastSync, new Date(NOW).toISOString());
+  assert.equal(ghCalls(env).length, 1, "bootstrap intentionally reads one page");
+});
+
+test("watcher backlog: 450 PRs since lastSync are all recorded once, then lastSync advances", (t) => {
+  const p = project(t);
+  const store = lib("store").openStore(p.wt, { now: () => NOW });
+  store.setClone("b");
+  const sync = path.join(store.dir, "sync.json");
+  fs.writeFileSync(sync, JSON.stringify({ lastSync: new Date(NOW - 8 * 86400000).toISOString(), keep: "metadata" }));
+  const prs = backlogPrs(450);
+  const tooOld = { ...prs[0], number: 999, closedAt: "2026-10-01T00:00:00.000Z" };
+  const env = fakeGh(p.dir, [...prs, tooOld]);
+  const done = lib("watcher").tick(store, { env });
+  assert.equal(done.status, 200, done.error);
+  assert.equal(done.warning, undefined);
+  assert.equal(done.recorded, 450);
+  assert.deepEqual(watcherPrs(store), prs.map((pr) => pr.number));
+  assert.deepEqual(JSON.parse(fs.readFileSync(sync, "utf8")), { lastSync: new Date(NOW).toISOString(), keep: "metadata" });
+  assert.ok(ghCalls(env).length >= 3, "reads beyond the newest 200");
+  const again = lib("watcher").tick(store, { env });
+  assert.equal(again.status, 200, again.error);
+  assert.equal(again.recorded, 0);
+  assert.deepEqual(watcherPrs(store), prs.map((pr) => pr.number));
+});
+
+test("watcher backlog: a capped walk resumes older pages next tick and does not skip new arrivals", (t) => {
+  const p = project(t);
+  let now = NOW;
+  const store = lib("store").openStore(p.wt, { now: () => now });
+  store.setClone("b");
+  const sync = path.join(store.dir, "sync.json");
+  const lastSync = new Date(NOW - 8 * 86400000).toISOString();
+  fs.writeFileSync(sync, JSON.stringify({ lastSync }));
+  const prs = backlogPrs(4050);
+  const env = fakeGh(p.dir, prs);
+  const first = lib("watcher").tick(store, { env });
+  assert.equal(first.status, 200, first.error);
+  assert.ok(first.warning, "the walk is bounded");
+  assert.ok(ghCalls(env).length <= 20, "at most 20 pages in a tick");
+  assert.ok(first.recorded > 0 && first.recorded < prs.length);
+  assert.equal(JSON.parse(fs.readFileSync(sync, "utf8")).lastSync, lastSync, "the oldest gap is still unread");
+  now += 2 * 86400000;
+  const arrival = { ...backlogPrs(1)[0], number: 4051, closedAt: new Date(NOW + 60000).toISOString(), mergedAt: new Date(NOW + 60000).toISOString() };
+  fs.writeFileSync(env.FAKE_GH_FILE, JSON.stringify([...prs, arrival]));
+  const second = lib("watcher").tick(store, { env });
+  assert.equal(second.status, 200, second.error);
+  assert.equal(second.warning, undefined, "the next tick reaches the oldest gap");
+  assert.deepEqual(watcherPrs(store).filter((pr) => pr !== arrival.number), prs.map((pr) => pr.number));
+  const third = lib("watcher").tick(store, { env });
+  assert.equal(third.status, 200, third.error);
+  assert.deepEqual(watcherPrs(store), [...prs.map((pr) => pr.number), arrival.number]);
+  assert.equal(JSON.parse(fs.readFileSync(sync, "utf8")).lastSync, new Date(now).toISOString());
+});
+
+for (const method of ["record", "change", "reconcile"]) {
+  test(`watcher backlog: a refused ${method} leaves lastSync untouched and retries without duplicate facts`, (t) => {
+    const p = project(t);
+    const store = lib("store").openStore(p.wt, { now: () => NOW });
+    store.setClone("b");
+    const sync = path.join(store.dir, "sync.json");
+    const before = JSON.stringify({ lastSync: new Date(NOW - 8 * 86400000).toISOString() });
+    fs.writeFileSync(sync, before);
+    const prs = backlogPrs(450);
+    const env = fakeGh(p.dir, prs);
+    let calls = 0;
+    const refused = { ...store, [method]: (...args) => ++calls === (method === "record" ? 201 : 1) ? { status: 423, error: "refused test write" } : store[method](...args) };
+    const done = lib("watcher").tick(refused, { env });
+    assert.equal(done.status, 423);
+    assert.match(done.error, /refused test write/);
+    assert.equal(fs.readFileSync(sync, "utf8"), before);
+    const retry = lib("watcher").tick(store, { env });
+    assert.equal(retry.status, 200, retry.error);
+    assert.deepEqual(watcherPrs(store), prs.map((pr) => pr.number));
+    assert.equal(JSON.parse(fs.readFileSync(sync, "utf8")).lastSync, new Date(NOW).toISOString());
+  });
+}
 
 test("review 8: a forced fact names a real stage, a PR number and an agent", (t) => {
   const { openStore } = lib("store");
