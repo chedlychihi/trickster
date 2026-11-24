@@ -30,7 +30,7 @@ function factTarget(item, fact) {
     }
     case "agent-stopped": return { agent: !data.role || data.role === item.agent ? null : item.agent };
     case "tests-written": return { stage: ["todo", "spec"].includes(item.stage) ? "tests" : undefined, branch: data.branch };
-    case "shipped": return { stage: item.stage === "look" && pr === item.link?.pr ? undefined : "merge", pr, part: data.part === true };
+    case "pr": case "shipped": return { stage: item.stage === "look" && pr === item.link?.pr ? undefined : "merge", pr, branch: data.branch, part: data.part === true };
     case "look-asked": return { stage: "look", pr, needs: `your look: PR #${data.pr}, then a "Look OK" step` };
     case "look-ok": return item.stage === "look" ? { stage: "merge", needs: null } : {};
     case "merged": return data.part === true ? { pr } : { stage: "done", agent: null, pr, merge: { pr: data.pr, base: data.base || null, sha: data.sha || null, at: data.at || fact.ts } };

@@ -475,12 +475,13 @@ Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/pha
 
 ## Status
 
+Phase 5b1 built: light/docs-only checks, HEAD status and reuse, merge-only base sync, serialized ship queue, PR/story facts, merge/Look OK gate, retained check/ship runs.
 Phase 5c built: standalone secret, installed-packages, feature-tests, specs-done and docs-impact checks; secret commits refused by the pinned pre-commit hook.
 Phase 5a (branch `phase-5a-lanes`): `trickster check [--all | --lane <name>]`, the changed-files plan (against
 `origin/<base>` first, the fallback lane for uncovered files), the lane runner (timeout and process-tree kill, also when
 the runner itself is killed; a scrubbed env; one retry; failCount; the last 64 KB of output), per-clone approvals of
 the command plus its `env.pass` names and the lane result cache, both in `<git common dir>/trickster/`. The release
-run (`releaseRunsAll`) waits for phase 5b; the schema key stays.
+automation (`releaseRunsAll`) waits for a later phase; `check --all` already runs every lane without cache.
 
 Carry-over for phase 8 (review 24-11): `<state>/githooks/plugin.json` and `pinned.js` are frozen at install, so after
 `update` moves the pin every commit is refused ("versions differ") until `doctor --git-hooks` runs again; `update` must

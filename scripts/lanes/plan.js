@@ -33,11 +33,12 @@ function changedFiles(root, base) {
     .split("\0").filter(Boolean))].sort();
 }
 
-function makePlan(config, files, { all = false, lane } = {}) {
+function makePlan(config, files, { all = false, lane, light = false } = {}) {
   const available = allLanes(config);
   if (lane && !available.some((item) => item.name === lane)) throw new Error(`no lane ${lane}`);
   if (all) return { lanes: available, noCache: true };
   if (lane) return { lanes: available.filter((item) => item.name === lane), noCache: false };
+  if (light && files.length && files.every((file) => file.startsWith("docs/") || /\.md$/i.test(file))) return { lanes: [], noCache: false, docsOnly: true };
   const selected = new Set();
   for (const file of files) {
     const covered = available.filter((item) => matches(file, item.files));

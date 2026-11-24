@@ -138,4 +138,4 @@ function scanSecrets(root, { paths = [], staged = paths.length === 0 } = {}) {
 const hitLine = ({ file, line, rule }) => `${file}:${line}: ${rule}`;
 const skippedLine = (file) => `skipped (over ${SIZE_CAP / 1024 / 1024} MB, not scanned): ${file}`;
 
-module.exports = { SIZE_CAP, scanText, scanSecrets, hitLine, skippedLine };
+module.exports = { SIZE_CAP, scanText, scanSecrets, hitLine, skippedLine, isEnvFile };
