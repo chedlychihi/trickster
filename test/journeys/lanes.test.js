@@ -1,0 +1,99 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { gitIn } = require("../helpers/project");
+const { fixture, seed, check, count, put, read } = require("../helpers/lanes");
+const lanes = (name) => require(`../../scripts/lanes/${name}`);
+
+test("only A's changed files run A; an uncovered file selects the fallback", (t) => {
+  const p = fixture(t); seed(p);
+  put(p.wt, "A/input.txt", "two");
+  let run = check(p);
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(count(p, "A"), 1); assert.equal(count(p, "B"), 0);
+  assert.match(run.stdout, /A: green.*\d+\.\d+s/);
+  gitIn(p.wt, "restore", "A/input.txt");
+  put(p.wt, "uncovered.txt", "new");
+  run = check(p);
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(count(p, "A"), 1); assert.equal(count(p, "B"), 1);
+});
+
+test("a green cache uses content, includes untracked files, and --all bypasses every cache", (t) => {
+  const p = fixture(t); seed(p);
+  put(p.wt, "A/input.txt", "two");
+  assert.equal(check(p).status, 0);
+  const cached = check(p);
+  assert.equal(cached.status, 0, cached.stderr);
+  assert.match(cached.stdout, /A: skipped cached/); assert.equal(count(p, "A"), 1);
+  put(p.wt, "A/new.txt", "three");
+  assert.equal(check(p).status, 0); assert.equal(count(p, "A"), 2);
+  for (let n = 0; n < 2; n += 1) {
+    const run = check(p, ["--all"]);
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(run.stdout, /A: green/); assert.match(run.stdout, /B: green/);
+  }
+  assert.equal(count(p, "A"), 4); assert.equal(count(p, "B"), 2);
+  assert.ok(fs.existsSync(path.join(p.state, "lanes", "cache.json")));
+});
+
+test("--lane selects one named lane, refuses unknown names and approval flags", (t) => {
+  const p = fixture(t); seed(p);
+  assert.equal(check(p, ["--lane", "B"]).status, 0);
+  assert.equal(count(p, "A"), 0); assert.equal(count(p, "B"), 1);
+  for (const args of [["--lane", "missing"], ["--lane"], ["--approve"], ["--yes"]]) {
+    assert.equal(check(p, args).status, 1, args.join(" "));
+  }
+});
+
+test("one flaky failure is retried once; two failures stay red with failCount and timings", async (t) => {
+  const p = fixture(t); seed(p);
+  put(p.wt, "flaky.js", `const fs = require('node:fs'); const file = '.trickster-count-flaky';
+    const n = fs.existsSync(file) ? +fs.readFileSync(file) : 0; fs.writeFileSync(file, String(n + 1));
+    console.log('# fail ' + (n === 0 ? 2 : 0)); process.exit(n === 0 ? 1 : 0);`);
+  const { runLane } = lanes("runner");
+  const lane = { name: "flaky", command: `"${process.execPath}" "flaky.js"`, retry: 1, failCount: "# fail (\\d+)" };
+  seed(p, [lane.command]);
+  const green = await runLane(p.wt, lane, { state: p.state });
+  assert.equal(green.status, "green"); assert.equal(green.attempts.length, 2);
+  assert.equal(green.attempts[0].failCount, 2); assert.equal(green.failCount, 0);
+  put(p.wt, "flaky.js", "console.log('# fail 3'); process.exit(1);");
+  const red = await runLane(p.wt, lane, { state: p.state });
+  assert.equal(red.status, "red"); assert.equal(red.attempts.length, 2); assert.equal(red.failCount, 3);
+  for (const result of [green, red]) {
+    assert.ok(result.seconds > 0); assert.ok(Date.parse(result.startedAt));
+    assert.ok(result.attempts.every((attempt) => attempt.seconds > 0));
+  }
+  const run = check(p, ["--all"]);
+  assert.equal(run.status, 1, "the original commands are now unapproved");
+  const results = fs.readdirSync(path.join(p.state, "checks")).map((name) => read(path.join(p.state, "checks", name)));
+  assert.ok(results.some((result) => result.lanes.every((item) => typeof item.seconds === "number")));
+});
+
+test("plan includes committed, staged, unstaged, deleted and untracked paths; glob **, * and ?", (t) => {
+  const p = fixture(t);
+  put(p.wt, "A/committed.txt", "new"); gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "change A");
+  put(p.wt, "B/staged.txt", "new"); gitIn(p.wt, "add", "B/staged.txt");
+  fs.unlinkSync(path.join(p.wt, "A/input.txt")); put(p.wt, "unknown.txt", "new");
+  const { changedFiles, makePlan, matches } = lanes("plan");
+  const files = changedFiles(p.wt, "main");
+  for (const file of ["A/committed.txt", "B/staged.txt", "A/input.txt", "unknown.txt"]) assert.ok(files.includes(file), file);
+  assert.equal(matches("a/b/c.js", ["a/**/*.?s"]), true);
+  assert.equal(matches("a/c.js", ["a/**/*.js"]), true);
+  assert.equal(matches("a/b/c.js", ["a/*.js"]), false);
+  assert.deepEqual(makePlan(p.config, ["A/x"], {}).lanes.map((lane) => lane.name), ["A"]);
+  const release = makePlan(p.config, [], { release: true });
+  assert.equal(release.noCache, true); assert.equal(release.lanes.length, 2);
+});
+
+test("cache expires per entry via retention and a red run invalidates previous green", (t) => {
+  const p = fixture(t); seed(p); put(p.wt, "A/input.txt", "two");
+  assert.equal(check(p).status, 0);
+  const file = path.join(p.state, "lanes", "cache.json");
+  const cache = read(file); cache.A.at = "2000-01-01T00:00:00.000Z"; put(p.state, "lanes/cache.json", JSON.stringify(cache));
+  assert.equal(check(p).status, 0); assert.equal(count(p, "A"), 2);
+  put(p.wt, "A.js", "process.exit(1)");
+  assert.equal(check(p, ["--all"]).status, 1);
+  assert.equal(read(file).A, undefined);
+});
