@@ -14,7 +14,7 @@ Print this table as it is: the commands the user types. A new user-typed skill a
 | `/triage` | Turn Inbox ideas into specced stories, waiting work as tasks. |
 | `/hotfix` | Fix a live bug from the live branch, then merge it back into the base branch. |
 | `/session-end` | Settle running work, clean stories, rank Next and leave a hand-off for the next session. |
-| `/where` | Where things live (stories, state, rules, worktrees) and the workflow's words. |
+| `/where` | The walkthrough (the daily loop, where to look, the modes, Codex), where things live, the workflow's words. |
 | `/sync` | Bring this clone onto the latest base branch and say which rules changed. |
 | `/retro` | Weekly or after a release: what went wrong, what helped, what to change. |
 | `/docs-check` | Check that the docs and skills still match the code. |

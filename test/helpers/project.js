@@ -35,15 +35,11 @@ function project(t, { config = minimalConfig() } = {}) {
 
 const PARTS = ["bin", "scripts", "hooks", "agents", "skills", "rules", ".claude-plugin", "package.json"].filter((part) => fs.existsSync(path.join(ROOT, part)));
 
-/** A file or folder copied, folder by folder. Never fs.cpSync: on Node 22 under Windows it left the files out when the
- * target path had an 8.3 short name (RUNNER~1) and accents, without an error (CI, PR #13) */
-function copyTree(from, to) {
-  if (!fs.statSync(from).isDirectory()) return fs.copyFileSync(from, to);
-  fs.mkdirSync(to, { recursive: true });
-  for (const name of fs.readdirSync(from)) copyTree(path.join(from, name), path.join(to, name));
-}
+// Never fs.cpSync: on Node 22 under Windows it left files out under 8.3 paths with accents (CI, PR #13)
+const { copyTree } = require(path.join(ROOT, "scripts", "lib", "artifacts.js"));
 
-/** What `trickster update` will do (phase 8): this package copied to <state>/pkg/v<pin>/ and its SHA recorded */
+/** What `trickster update` does (scripts/install/update.js), without the fetch: this package copied to <state>/pkg/v<pin>/
+ * and its SHA recorded */
 function saveCopy(main, { state = ".trickster", change } = {}) {
   const { hashDir } = require(path.join(ROOT, "hooks", "pinned.js"));
   const copy = path.join(main, state, "pkg", `v${PIN}`);

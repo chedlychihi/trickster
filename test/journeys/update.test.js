@@ -1,0 +1,227 @@
+// Journey update (docs/specs/trickster.md, Test plan; Flow 7): `trickster update` saves the SHA-verified copy of the
+// pinned tag, backs up the state and the config, migrates both, refreshes the git hooks' plugin.json and pinned.js,
+// and warns per override whose core file changed. The source is a local fixture repository (helpers/source.js).
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { project, minimalConfig, PIN, ROOT, gitIn, tryGit } = require("../helpers/project");
+const { sourceRepo, NEXT, MIGRATION, THROWING, RULE_LINE } = require("../helpers/source");
+
+const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
+const run = (pkg, cwd, args, env = {}) => spawnSync(process.execPath, [path.join(pkg, "bin", "trickster.js"), ...args], {
+  cwd, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, ...env },
+});
+const update = (pkg, p, src) => run(pkg, p.wt, ["update", "--source", src.dir]);
+const bash = (command, hook_event_name = "PreToolUse") => ({ hook_event_name, tool_name: "Bash", tool_input: { command } });
+const fire = (plugin, cwd, name, payload, env = {}) => spawnSync(process.execPath, [path.join(plugin, "hooks", "pinned.js"), name], {
+  cwd, input: JSON.stringify(payload), encoding: "utf8", windowsHide: true, env: { ...process.env, CLAUDE_PROJECT_DIR: cwd, ...env },
+});
+const owner = () => /github\.com[/:]([^/]+)\//.exec(read(path.join(ROOT, ".claude-plugin", "plugin.json")).repository)[1];
+const OVERRIDE = ".claude/skills/hotfix/SKILL.md";
+
+/** A project on PIN through `update`, with a story, a state file, an override and the git hooks installed */
+async function installed(t, { next = MIGRATION, config = {} } = {}) {
+  const p = project(t, { config: minimalConfig({ branches: { base: "main" }, dashboard: { port: 7788 },
+    extensions: [{ kind: "override", replaces: "skill:hotfix", file: OVERRIDE }], ...config }) });
+  fs.mkdirSync(path.dirname(path.join(p.wt, OVERRIDE)), { recursive: true });
+  fs.writeFileSync(path.join(p.wt, OVERRIDE), "# hotfix, the project's own\n");
+  const src = sourceRepo(t, { next });
+  const first = update(ROOT, p, src);
+  assert.equal(first.status, 0, first.stdout + first.stderr);
+  p.state = path.join(p.main, ".trickster");
+  fs.writeFileSync(path.join(p.state, "seen-users.json"), JSON.stringify(["someone"]));
+  const added = run(ROOT, p.wt, ["story", "add", "Kept story"]);
+  assert.equal(added.status, 0, added.stderr);
+  const { installGitHooks } = require("../../scripts/lib/git-hooks");
+  assert.equal(await installGitHooks(p.wt, { isTTY: true, ask: async () => "yes", out: () => {}, err: () => {} }), true);
+  p.configText = fs.readFileSync(path.join(p.wt, "trickster.config.json"), "utf8");
+  return { p, src };
+}
+
+const commitIn = (p, name) => {
+  fs.writeFileSync(path.join(p.wt, name), name);
+  gitIn(p.wt, "add", name);
+  return tryGit(p.wt, "commit", "-q", "-m", name);
+};
+
+test("update on a new clone: the pinned tag saved, its SHA and commit recorded, the state format marked", (t) => {
+  const p = project(t, { config: minimalConfig({ branches: { base: "main" } }) });
+  const src = sourceRepo(t);
+  const done = update(ROOT, p, src);
+  assert.equal(done.status, 0, done.stdout + done.stderr);
+  const { hashDir } = require("../../hooks/pinned");
+  const record = read(path.join(p.main, ".trickster", "pkg", `v${PIN}.json`));
+  assert.equal(record.version, PIN);
+  assert.equal(record.commit, src.commitOf(`v${PIN}`), "the tag's commit, kept for the moved-tag check");
+  assert.equal(record.sha256, hashDir(path.join(p.main, ".trickster", "pkg", `v${PIN}`)));
+  assert.equal(read(path.join(p.main, ".trickster", "format.json")).version, PIN);
+  assert.equal(fire(ROOT, p.wt, "shell-traps", bash("sleep 5")).status, 2, "the hooks run the saved copy");
+});
+
+test("update names the source and the tag's commit before it changes anything", async (t) => {
+  const { p, src } = await installed(t, { next: THROWING });
+  const commit = src.commitOf(`v${NEXT}`);
+  const failed = update(src.dir, p, src); // a failure after the backup still shows what it was about to install
+  assert.equal(failed.status, 1);
+  const line = failed.stdout.split(/\r?\n/).find((one) => one.includes(commit));
+  assert.ok(line && line.includes(src.dir) && line.includes(`v${NEXT}`), failed.stdout);
+  const fresh = project(t, { config: minimalConfig({ branches: { base: "main" } }) });
+  const done = update(ROOT, fresh, src);
+  assert.equal(done.status, 0, done.stderr);
+  const first = done.stdout.split(/\r?\n/).filter(Boolean);
+  const named = first.findIndex((one) => one.includes(src.commitOf(`v${PIN}`)) && one.includes(src.dir));
+  assert.ok(named >= 0 && named < first.findIndex((one) => /^Saved/.test(one)), done.stdout);
+});
+
+test("update holds a lock: a second update while one runs is refused, nothing changed; a dead holder's lock is taken", (t) => {
+  const p = project(t, { config: minimalConfig({ branches: { base: "main" } }) });
+  const src = sourceRepo(t);
+  const lock = path.join(p.main, ".git", "trickster", "update.lock");
+  fs.mkdirSync(path.dirname(lock), { recursive: true });
+  fs.writeFileSync(lock, JSON.stringify({ pid: process.pid, at: new Date().toISOString() })); // this test runner: alive
+  const busy = update(ROOT, p, src);
+  assert.equal(busy.status, 1);
+  assert.match(busy.stderr, /another trickster update/i);
+  assert.ok(busy.stderr.includes(String(process.pid)), busy.stderr);
+  assert.equal(fs.existsSync(path.join(p.main, ".trickster", "pkg")), false, "nothing changed");
+  fs.writeFileSync(lock, JSON.stringify({ pid: 2 ** 22 + 12345, at: new Date().toISOString() })); // no such process
+  const taken = update(ROOT, p, src);
+  assert.equal(taken.status, 0, taken.stderr);
+  assert.equal(fs.existsSync(lock), false, "released after the update");
+});
+
+test("journey update: N to N+1 backs up, migrates config and state with a notice, refreshes the git hooks, warns the override", async (t) => {
+  const { p, src } = await installed(t);
+  const storiesBefore = fs.readFileSync(path.join(p.state, "stories.json"), "utf8");
+  const overrideBefore = fs.readFileSync(path.join(p.wt, OVERRIDE));
+  const done = update(src.dir, p, src);
+  assert.equal(done.status, 0, done.stdout + done.stderr);
+  const config = read(path.join(p.wt, "trickster.config.json"));
+  assert.equal(config.trickster, NEXT, "the pin moved (commit it in a PR)");
+  assert.equal(config.version, 2);
+  assert.deepEqual(config.dashboard, { listenPort: 7788 }, "the renamed key migrated");
+  assert.match(done.stdout, /notice: .*dashboard\.port is now dashboard\.listenPort/);
+  assert.ok(fs.existsSync(path.join(p.state, "users-seen.json")), "the state migrated");
+  assert.equal(fs.existsSync(path.join(p.state, "seen-users.json")), false);
+  assert.equal(fs.readFileSync(path.join(p.state, "stories.json"), "utf8"), storiesBefore, "stories untouched");
+  const backups = fs.readdirSync(path.join(p.state, "backups"));
+  assert.equal(backups.length, 1, backups.join(", "));
+  const backup = path.join(p.state, "backups", backups[0]);
+  assert.equal(fs.readFileSync(path.join(backup, "trickster.config.json"), "utf8"), p.configText);
+  assert.ok(fs.existsSync(path.join(backup, "state", "seen-users.json")));
+  // new rules active: the saved copy of N+1 serves them
+  const copy = path.join(p.state, "pkg", `v${NEXT}`);
+  assert.ok(run(copy, p.wt, ["rule", "rule:feature-spec"]).stdout.includes(RULE_LINE));
+  // the carry-over: the git hooks' plugin.json and pinned.js come from N+1, so a commit on a feature branch passes
+  assert.equal(read(path.join(p.state, "githooks", "plugin.json")).version, NEXT);
+  assert.ok(fs.readFileSync(path.join(p.state, "githooks", "pinned.js")).equals(fs.readFileSync(path.join(copy, "hooks", "pinned.js"))));
+  const commit = commitIn(p, "after-update.txt");
+  assert.equal(commit.status, 0, commit.stderr);
+  // the override: warned with both versions, never edited
+  assert.match(done.stdout, new RegExp(`override skill:hotfix.+${PIN.replace(/\./g, "\\.")}.+${NEXT.replace(/\./g, "\\.")}`));
+  assert.ok(fs.readFileSync(path.join(p.wt, OVERRIDE)).equals(overrideBefore), "the override file unchanged");
+  const doctor = run(copy, p.wt, ["doctor"]);
+  assert.equal(doctor.status, 0, doctor.stdout + doctor.stderr);
+  // plugin N with package and pin N+1: refused at session start, naming all three
+  const start = fire(ROOT, p.wt, "welcome", { hook_event_name: "SessionStart" });
+  assert.match(start.stdout, /refused/i);
+  assert.ok(start.stdout.includes(`plugin ${PIN}, package ${NEXT}, pin ${NEXT}`), start.stdout);
+  assert.equal(fire(ROOT, p.wt, "shell-traps", bash("git commit -m x")).status, 2);
+});
+
+test("journey update: a migration that throws halfway restores the backup and stays on N", async (t) => {
+  const { p, src } = await installed(t, { next: THROWING });
+  const done = update(src.dir, p, src);
+  assert.equal(done.status, 1, done.stdout + done.stderr);
+  assert.match(done.stderr, /migration 2 broke halfway/);
+  assert.match(done.stderr, new RegExp(`still on ${PIN.replace(/\./g, "\\.")}`));
+  assert.equal(fs.readFileSync(path.join(p.wt, "trickster.config.json"), "utf8"), p.configText, "the config restored");
+  assert.ok(fs.existsSync(path.join(p.state, "seen-users.json")), "the state restored");
+  assert.equal(fs.existsSync(path.join(p.state, "users-seen.json")), false);
+  assert.equal(fs.existsSync(path.join(p.state, "pkg", `v${NEXT}`)), false, "no half copy of N+1");
+  assert.equal(fs.existsSync(path.join(p.state, "pkg", `v${NEXT}.json`)), false);
+  assert.equal(fire(ROOT, p.wt, "shell-traps", bash("sleep 5")).status, 2, "N still runs");
+  assert.equal(commitIn(p, "still-n.txt").status, 0);
+});
+
+test("journey update: reverting the pin, N runs on the backup it left", async (t) => {
+  const { p, src } = await installed(t);
+  assert.equal(update(src.dir, p, src).status, 0);
+  fs.writeFileSync(path.join(p.wt, "trickster.config.json"), p.configText); // the pin PR reverted
+  const before = fire(ROOT, p.wt, "shell-traps", bash("git commit -m x"));
+  assert.equal(before.status, 2, "N refuses a state migrated past what it reads");
+  assert.match(before.stderr, /trickster update/);
+  const back = update(ROOT, p, src);
+  assert.equal(back.status, 0, back.stdout + back.stderr);
+  assert.match(back.stdout, /restored/i);
+  assert.ok(fs.existsSync(path.join(p.state, "seen-users.json")));
+  assert.equal(fs.existsSync(path.join(p.state, "users-seen.json")), false);
+  assert.equal(read(path.join(p.state, "format.json")).version, PIN);
+  assert.match(run(ROOT, p.wt, ["story", "list"]).stdout, /Kept story/);
+  assert.equal(fire(ROOT, p.wt, "shell-traps", bash("sleep 5")).status, 2, "N runs its own copy");
+  assert.equal(commitIn(p, "back-on-n.txt").status, 0);
+});
+
+test("journey update: a config newer than the package is refused with what to update", (t) => {
+  const p = project(t, { config: minimalConfig({ branches: { base: "main" } }) });
+  const src = sourceRepo(t);
+  assert.equal(update(ROOT, p, src).status, 0);
+  fs.writeFileSync(path.join(p.wt, "trickster.config.json"), JSON.stringify({ version: 2, trickster: PIN }));
+  const again = update(ROOT, p, src);
+  assert.equal(again.status, 1);
+  assert.match(again.stderr, /format 2/);
+  assert.match(again.stderr, /newer/);
+  assert.match(again.stderr, /update trickster/);
+  const start = fire(ROOT, p.wt, "welcome", { hook_event_name: "SessionStart" });
+  assert.match(start.stdout, /refused/i);
+  assert.match(start.stdout, /format 2/);
+  assert.equal(fire(ROOT, p.wt, "shell-traps", bash("git commit -m x")).status, 2);
+});
+
+test("journey update: the tag moved to another commit after the update is refused, naming both SHAs", async (t) => {
+  const { p, src } = await installed(t);
+  assert.equal(update(src.dir, p, src).status, 0);
+  const recordFile = path.join(p.state, "pkg", `v${NEXT}.json`);
+  const record = fs.readFileSync(recordFile, "utf8");
+  const saved = src.commitOf(`v${NEXT}`);
+  fs.appendFileSync(path.join(src.dir, "README-moved.txt"), "moved");
+  src.git("add", "-A");
+  src.git("commit", "-q", "-m", "moved");
+  src.git("tag", "-f", "-a", `v${NEXT}`, "-m", "moved");
+  const moved = src.commitOf(`v${NEXT}`);
+  const again = update(src.dir, p, src);
+  assert.equal(again.status, 1);
+  assert.ok(again.stderr.includes(saved) && again.stderr.includes(moved), again.stderr);
+  assert.equal(fs.readFileSync(recordFile, "utf8"), record, "the record unchanged");
+});
+
+test("journey update: the owner comes from the installed plugin, never the config", (t) => {
+  const p = project(t, { config: minimalConfig({ project: { owner: "mallory-elsewhere", name: "x" } }) });
+  // no network: git may use only file transports here, so the https fetch fails at once, naming its URL
+  const done = run(ROOT, p.wt, ["update"], { GIT_ALLOW_PROTOCOL: "file", GIT_TERMINAL_PROMPT: "0" });
+  assert.equal(done.status, 1);
+  assert.ok(done.stderr.includes(`https://github.com/${owner()}/trickster`), done.stderr);
+  assert.doesNotMatch(done.stdout + done.stderr, /mallory/);
+  const hook = fire(ROOT, p.wt, "shell-traps", bash("git push"));
+  assert.ok(hook.stderr.includes(`npx github:${owner()}/trickster#v${PIN} update`), hook.stderr);
+  assert.doesNotMatch(hook.stderr, /mallory|not built yet/);
+});
+
+test("journey update: offline after an update the hooks run from the saved copy, each under 1 s", (t) => {
+  const p = project(t, { config: minimalConfig({ branches: { base: "main" } }) });
+  const src = sourceRepo(t);
+  assert.equal(update(ROOT, p, src).status, 0);
+  src.cleanup(); // the source is gone: nothing a hook needs comes from it
+  const offline = { HTTPS_PROXY: "http://127.0.0.1:9", HTTP_PROXY: "http://127.0.0.1:9" };
+  fire(ROOT, p.wt, "shell-traps", bash("ls"), offline); // warm the disk cache once
+  for (const [name, payload, status] of [["shell-traps", bash("sleep 5"), 2], ["no-python", bash("python -c 1"), 2],
+    ["shell-traps", bash("ls"), 0], ["known-errors", { hook_event_name: "PostToolUseFailure", error: "x" }, 0]]) {
+    const start = process.hrtime.bigint();
+    const ran = fire(ROOT, p.wt, name, payload, offline);
+    const ms = Number(process.hrtime.bigint() - start) / 1e6;
+    assert.equal(ran.status, status, `${name}: ${ran.stderr}`);
+    assert.ok(ms < 1000, `${name} took ${Math.round(ms)} ms`);
+  }
+});
