@@ -8,6 +8,7 @@ const { ghJson } = require("../lib/gh");
 const { acquireCoordinator } = require("../lib/coordinator");
 const Facts = require("./facts");
 const { localIdOf } = require("./sync");
+const { readOpenIssues, unlinkedIssues, GH_UNREADABLE } = require("./issue-intake");
 
 const HOUR = 3600000;
 const DAY = 24 * HOUR;
@@ -80,7 +81,7 @@ function batchLine(list) {
   return next ? `${head} · next: #${next.id} ${cut(next.title, 32)}` : head;
 }
 
-/** git, gh and the facts of this clone: the check's inputs (gh unreadable: prsRead false, never "fine") */
+/** git, gh and the facts of this clone: gh unreadable sets prsRead/issuesRead false, never "fine". */
 function gather(store, { env = process.env, cwd = process.cwd() } = {}) {
   const git = (...args) => { try { return execFileSync("git", args, { cwd, encoding: "utf8", windowsHide: true, timeout: 60000, stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return ""; } };
   const base = store.config.branches.base;
@@ -90,9 +91,10 @@ function gather(store, { env = process.env, cwd = process.cwd() } = {}) {
   let prs = [];
   let prsRead = true;
   try { prs = ghJson(["pr", "list", "--state", "all", "--limit", "200", "--json", "number,state,headRefName,baseRefName"], { env, cwd }) || []; } catch { prsRead = false; }
+  const { issues, issuesRead } = readOpenIssues({ env, cwd });
   const { facts } = Facts.readFacts(store.factsFile);
   const built = new Set(facts.filter((one) => one.kind === "built").map((one) => localIdOf(one, store.clone())).filter((id) => id !== null));
-  return { branches, prs, prsRead, facts, built };
+  return { branches, prs, prsRead, issues, issuesRead, facts, built };
 }
 
 /** `trickster story orchestrate [--fix] [--batch-done]` → exit code */
@@ -108,10 +110,13 @@ function main(rest, { store, env, out, cwd = process.cwd() }) {
     const stories = list.items.filter((item) => item.stage !== "done");
     const line = batchLine(list);
     if (line) out(line);
-    if (!data.prsRead) out("! gh couldn't be read: merged PRs and missing PRs are unknown, not fine.");
+    const ghRead = data.prsRead && data.issuesRead;
+    if (!ghRead) out(`! ${GH_UNREADABLE}`);
     for (const warning of processWarnings({ stories, facts: data.facts, now: store.now() })) out(`! Process: ${warning}`);
-    const found = leftOut({ ...data, stories, now: store.now() });
-    out(found.length ? found.map((item) => `- [${item.kind}] ${item.text}\n    → ${item.fix}`).join("\n") : "Nothing left out: every story's state matches git, gh and the facts.");
+    const found = [...leftOut({ ...data, stories, now: store.now() }), ...unlinkedIssues(data.issues, list.items)];
+    out(found.length ? found.map((item) => `- [${item.kind}] ${item.text}\n    → ${item.fix}`).join("\n") : ghRead
+      ? "Nothing left out: every story's state matches git, gh and the facts."
+      : "Nothing left out in the readable local state; the GitHub check is incomplete.");
     const refusal = rest.includes("--batch-done") ? batchDoneRefusal(found) : null;
     if (refusal) { out(refusal); return 1; }
     return 0;

@@ -54,9 +54,10 @@ function main() {
   const { readJson, writeJson } = require("../lib/artifacts");
   const seen = readJson(seenFile, [], { warn: () => {} });
   const overrides = require("../lib/overrides").loadOverrides(root, config);
-  const workflow = fs.readFileSync(require("../lib/overrides").resolve(root, config, "rule", "workflow"), "utf8");
-  // Leave time for both identity probes within the hook's 15-second limit.
-  const orchestrate = run(process.execPath, [path.join(__dirname, "..", "..", "bin", "trickster.js"), "story", "orchestrate"], root, 6000);
+  let workflow = "";
+  try { workflow = fs.readFileSync(require("../lib/overrides").resolve(root, config, "rule", "workflow"), "utf8"); } catch { /* keep the rest of the welcome when the contract cannot be read */ }
+  // Two 4-second identity probes plus this check leave 4 seconds within the hook's 15-second limit.
+  const orchestrate = run(process.execPath, [path.join(__dirname, "..", "..", "bin", "trickster.js"), "story", "orchestrate"], root, 3000);
   const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], workflow, orchestrate, playbook: existing(root, config.playbook), overrides });
   if (markSeen) writeJson(seenFile, [...(Array.isArray(seen) ? seen : []), markSeen]);
   if (additionalContext) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext } }));

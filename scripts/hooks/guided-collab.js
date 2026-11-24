@@ -7,8 +7,10 @@ const fs = require("node:fs");
 
 const BRIEF_WORDS = /\bMission\b|Your mission|you are working on|implement the module/i;
 const BUILD_REQUEST = /\b(build|create|make|implement|develop|add)\b[^.\n]{0,25}\b(module|feature)\b/i;
-const CHANGE_REQUEST = /^\s*(?:please\s+)?(?:add|build|create|implement|make|fix|change)\b|\b(?:want|need|would like)\s+(?:(?:a|an|the|new|bug)\s+)*(?:feature|fix)\b/i;
-const INFORMATION_REQUEST = /^\s*(?:please\s+)?(?:how|what|why|when|where|who|which|can|could|would|should|do|does|did|is|are|explain|show|list|read|describe|summari[sz]e|find|search|tell|continue)\b/i;
+const CHANGE_REQUEST = /(?:^|[.!?:\n])\s*(?:please\s+)?(?:(?:can|could|would) you\s+(?:please\s+)?|do\s+)?(?:add|build|create|implement|make|fix|change)\b|\b(?:want|need|would like)\s+(?:(?:a|an|the|new|bug)\s+)*(?:feature|fix)\b/i;
+// Read/Do/Show/Find can introduce a brief or a build. Questions and explanations still take precedence.
+const INFORMATION_REQUEST = /^\s*(?:please\s+)?(?:(?:can|could|would)(?!\s+you\s+(?:please\s+)?(?:add|build|create|implement|develop|make|fix|change)\b)|how|what|why|when|where|who|which|should|does|did|is|are|do\s+(?:i|you|we|they)|explain|list|search|describe|summari[sz]e|tell|continue)\b/i;
+const DECLINED_REQUEST = /^\s*i\s+(?:do not|don['’]t)\s+(?:want|need)\b/i;
 // Review intent wins over a pasted brief's headings, steps and build words
 const REVIEW_REQUEST = /^\s*(?:#{1,6}\s+)?(?:(?:please|can you|could you|i (?:want|need) you to)\s+)?(?:(?:do|run|perform|conduct)\s+(?:an?\s+)?)?(?:review|audit|inspect)\b|^\s*#{1,6}\s+[^\n]*\b(?:review|audit)\s*(?:\n|$)/i;
 const READ_ONLY_REQUEST = /(?:^|[.!?\n])\s*(?:#{1,6}\s+)?(?:this is (?:a )?)?read[- ]only\b|\bread[- ]only\s+(?:review|audit|inspection|investigation|analysis)\b|\b(?:do not|don['’]t)\s+(?:change|edit|modify)\s+(?:anything|(?:any\s+)?files?|(?:the\s+)?code)\b/i;
@@ -44,8 +46,10 @@ function promptContext(prompt) {
   const text = String(prompt || "").replace(/\r\n/g, "\n");
   if (/^\s*sync\s*$/i.test(text)) return SYNC_CONTEXT;
   if (/^\s*tour\s*$/i.test(text)) return TOUR_CONTEXT;
-  if (REVIEW_REQUEST.test(text) || READ_ONLY_REQUEST.test(text) || INFORMATION_REQUEST.test(text)) return null;
-  return looksLikeBrief(text) || BUILD_REQUEST.test(text) || CHANGE_REQUEST.test(text) ? QA_CONTEXT : null;
+  if (REVIEW_REQUEST.test(text) || READ_ONLY_REQUEST.test(text) || DECLINED_REQUEST.test(text)) return null;
+  const request = looksLikeBrief(text) || BUILD_REQUEST.test(text) || CHANGE_REQUEST.test(text);
+  if (INFORMATION_REQUEST.test(text)) return null;
+  return request ? QA_CONTEXT : null;
 }
 
 function main() {

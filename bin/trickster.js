@@ -71,6 +71,7 @@ function doctor() {
       const loaded = loadOverrides(state.top, config);
       lines.push(...overrideLines(loaded, VERSION));
       if (loaded.refused.length) configProblem = "override refused";
+      lines.push(...require("../scripts/story/issue-intake").doctorNotes(state.top, config));
     } catch (error) {
       configProblem = error.message;
       lines.push(`problem: ${error.message}`);

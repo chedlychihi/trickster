@@ -81,3 +81,5 @@ The real run (the owner's acceptance test, not a suite test): in a freshly set-u
 Built: rules `workflow` and `workflow-block`, the welcome contract and orchestrate output, the setup block,
 the guided-collab request match and the setup skill. Tests first: the branch's failing tests preceded implementation.
 The real run (a fresh session given only "add X") is open.
+Round 2 built: brief and polite-request routing, an unreadable-contract fallback and a shorter welcome check timeout,
+plus open-issue intake in orchestrate, advisory doctor notes and the session-start triage instructions.
