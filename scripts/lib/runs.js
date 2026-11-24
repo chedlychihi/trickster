@@ -1,6 +1,6 @@
 const fs = require("node:fs");
 const path = require("node:path");
-const { withLock, setAside } = require("./artifacts");
+const { withLock, setAside, writeText } = require("./artifacts");
 const { retainRuns } = require("./retention");
 
 function read(file) {
@@ -16,10 +16,8 @@ function appendRun(ctx, kind, { sha, lanes = [], status = "red", started }) {
   withLock(file, () => {
     const rows = retainRuns(read(file), ctx.config.state);
     const row = { kind, branch: ctx.branch, sha, lanes, status, seconds: (Date.now() - started) / 1000, at: new Date().toISOString() };
-    const temporary = `${file}.${process.pid}.tmp`;
-    fs.writeFileSync(temporary, rows.map((item) => `${JSON.stringify(item)}\n`).join(""));
-    fs.renameSync(temporary, file);
-    fs.appendFileSync(file, `${JSON.stringify(row)}\n`);
+    // one atomic rewrite with the new row: a crash leaves the old log, never a half row
+    writeText(file, [...rows, row].map((item) => `${JSON.stringify(item)}\n`).join(""));
   });
 }
 function main(args, cwd = process.cwd()) {

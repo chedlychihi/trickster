@@ -17,6 +17,16 @@ function glob(raw) {
   return new RegExp(`${source}$`);
 }
 const matches = (file, patterns) => patterns.some((pattern) => glob(pattern).test(file));
+
+// Files that steer agents are never "docs", wherever they sit.
+const STEERING = /^(?:CLAUDE\.md|AGENTS\.md)$|(?:^|\/)(?:CLAUDE|AGENTS)\.md$|^(?:\.claude|agents|skills|rules)\//;
+/** A docs file: under docs/ or under a folder the config's docsMap names as docs, and never an agent file */
+function isDocs(file, config) {
+  if (STEERING.test(file)) return false;
+  // docsMap values name docs files or folders (a trailing /)
+  const named = ["docs/", ...Object.values(config.runtime?.docsMap || {})].map((value) => value.replace(/\\/g, "/").replace(/^\.\//, ""));
+  return named.some((value) => (value.endsWith("/") ? file.startsWith(value) : file === value));
+}
 const allLanes = (config) => [...config.lanes, ...(config.extensions || []).filter((item) => item.kind === "lane")];
 
 function changedFiles(root, base) {
@@ -38,7 +48,7 @@ function makePlan(config, files, { all = false, lane, light = false } = {}) {
   if (lane && !available.some((item) => item.name === lane)) throw new Error(`no lane ${lane}`);
   if (all) return { lanes: available, noCache: true };
   if (lane) return { lanes: available.filter((item) => item.name === lane), noCache: false };
-  if (light && files.length && files.every((file) => file.startsWith("docs/") || /\.md$/i.test(file))) return { lanes: [], noCache: false, docsOnly: true };
+  if (light && files.length && files.every((file) => isDocs(file, config))) return { lanes: [], noCache: false, docsOnly: true };
   const selected = new Set();
   for (const file of files) {
     const covered = available.filter((item) => matches(file, item.files));

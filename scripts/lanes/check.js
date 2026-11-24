@@ -52,7 +52,15 @@ async function lanes(ctx, plan) {
   return results;
 }
 
+// prGate.localCheck is trickster's own check (these two forms) or a custom command run after the lanes; any other form
+// of `trickster check` as the custom command would run the check inside itself.
+const DEFAULT_CHECK = /^trickster check(?: --light)?$/;
+const SELF_CHECK = /^\s*(?:npx(?:\.cmd)?\s+)?(?:\S*[\\/])?trickster(?:\.js|\.cmd)?\s+check(?:\s|$)/i;
+
 async function runCheck(ctx, opts = {}, { post = true } = {}) {
+  const localCheck = ctx.config.prGate.localCheck;
+  if (!DEFAULT_CHECK.test(localCheck) && SELF_CHECK.test(localCheck))
+    throw new Error(`prGate.localCheck ${JSON.stringify(localCheck)} runs trickster check inside the check: use "trickster check" or a custom command`);
   const started = Date.now();
   const before = source(ctx.root);
   let names = [], code = 1, certified = false;
@@ -75,7 +83,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     names = plan.lanes.map((lane) => lane.name);
     if (plan.docsOnly) console.log("docs-only plan: no lanes");
     if (!opts.lane && !cheapGates(ctx, files, opts)) return { code, sha: before.sha, lanes: names };
-    const custom = !opts.lane && !plan.docsOnly && !/^trickster check(?: --light)?$/.test(ctx.config.prGate.localCheck);
+    const custom = !opts.lane && !plan.docsOnly && !DEFAULT_CHECK.test(ctx.config.prGate.localCheck);
     if (custom) names.push("local-check");
     const approved = plan.lanes.every((lane) => isApproved(ctx.trust, lane.command, ctx.config.env.pass))
       && (!custom || isApproved(ctx.trust, ctx.config.prGate.localCheck, ctx.config.env.pass));
@@ -94,7 +102,9 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     if (!before.dirty && !opts.lane) {
       Status.save(ctx, before.sha, names);
       certified = true;
-      if (post) Status.post(ctx, before.sha);
+      // GitHub refuses a status for a commit it lacks (422): an unpushed HEAD is certified here and ship posts it.
+      if (post && Status.pushed(ctx, before.sha)) Status.post(ctx, before.sha);
+      else if (post) console.log("Check green: certified locally; ship posts it");
     } else console.log("Check passed on uncommitted changes or one lane; HEAD not certified");
     code = 0;
     return { code, sha: before.sha, lanes: names };

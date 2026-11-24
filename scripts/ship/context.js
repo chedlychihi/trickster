@@ -1,6 +1,6 @@
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
-const { loadConfig } = require("../lib/config");
+const { loadConfig, parseConfig, CONFIG_FILE } = require("../lib/config");
 const { stateDir, trustDir } = require("../lib/main-checkout");
 
 function git(root, ...args) {
@@ -8,11 +8,32 @@ function git(root, ...args) {
     maxBuffer: 32 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] }).trimEnd();
 }
 const source = (root) => ({ sha: git(root, "rev-parse", "HEAD"), dirty: git(root, "status", "--porcelain", "--untracked-files=all") });
+
+// GitHub's owner/repo of a remote URL: https://host/o/r(.git), git@host:o/r(.git), ssh://git@host(:port)/o/r(.git)
+const REPO_URL = [/^https?:\/\/[^/]+\/([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/, /^(?:ssh:\/\/)?[^@/\s]+@[^:/\s]+(?::\d+\/|[:/])([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/];
+function repoOf(url) {
+  for (const pattern of REPO_URL) {
+    const found = pattern.exec(String(url).trim());
+    if (found) return `${found[1]}/${found[2]}`;
+  }
+  return null;
+}
+/** origin's owner/repo from its configured URL (an insteadOf rewrite is git's business, not GitHub's); null without */
+function originRepo(root) {
+  try { return repoOf(git(root, "config", "--get", "remote.origin.url")); } catch { return null; }
+}
+/** The repository every gh call names (--repo, repos/<owner>/<repo>/...), so another remote or gh's default never wins */
+function requireRepo(ctx) {
+  if (!ctx.repo) throw new Error("origin is not a GitHub owner/repo URL (git remote get-url origin); trickster talks to origin's repository only");
+  return ctx.repo;
+}
+
 function context(cwd) {
   const root = git(cwd, "rev-parse", "--show-toplevel");
   const config = loadConfig(root);
   if (!config) throw new Error(`no trickster.config.json in ${root}`);
-  return { root, config, state: stateDir(root, { config }), trust: trustDir(root), branch: git(root, "branch", "--show-current") };
+  // Approvals and the cache never come from the branch's state.dir: a branch could commit them there.
+  return { root, config, state: stateDir(root, { config }), trust: trustDir(root), branch: git(root, "branch", "--show-current"), repo: originRepo(root) };
 }
 function template(root, config) {
   try { return require("node:fs").readFileSync(path.join(root, config.prGate.prTemplate), "utf8"); } catch (error) {
@@ -21,4 +42,20 @@ function template(root, config) {
   }
 }
 
-module.exports = { git, source, context, template };
+/**
+ * The merge gate's authority: the config and PR template of origin/<base>, fetched now. The checkout merge runs in
+ * may be the PR's own branch, which could weaken its gate (status, testsFirst, lookStep, template).
+ */
+function baseGate(root, base) {
+  try { git(root, "check-ref-format", "--branch", base); } catch { throw new Error(`invalid base branch: ${base}`); }
+  try { git(root, "fetch", "--quiet", "origin", `refs/heads/${base}:refs/remotes/origin/${base}`); } catch { throw new Error(`could not fetch origin/${base}; the merge gate reads the base's config`); }
+  const show = (file) => {
+    try { return git(root, "show", `origin/${base}:${file}`); } catch { return null; }
+  };
+  const text = show(CONFIG_FILE);
+  if (text === null) throw new Error(`origin/${base} has no ${CONFIG_FILE}; the merge gate needs the base's config`);
+  const config = parseConfig(text, `origin/${base}:${CONFIG_FILE}`);
+  return { config, template: show(config.prGate.prTemplate.replace(/\\/g, "/").replace(/^\.\//, "")) };
+}
+
+module.exports = { git, source, context, template, baseGate, repoOf, requireRepo };

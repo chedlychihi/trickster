@@ -421,7 +421,7 @@ Journey tests-first in a non-JS project (`test/journeys/tests-first-python.test.
   without the fact is refused.
 Journey UI look (`test/journeys/ui-look.test.js`, web-ui fixture): a UI story gets before/after screenshots from
   Playwright's browser on the story; the ux-reviewer runs (ui-ux-pro-max used only if installed); the merge gate
-  refuses until the user's "Look OK" step; a non-UI project never shows the step.
+  refuses until the user's "Look OK" (a `look-ok` fact by you); a non-UI project never shows the step.
 Journey safety (`test/journeys/safety.test.js`): a lane that hangs → killed with its child processes at its timeout,
   red "timeout"; a lane printing `process.env` → only the base set and `env.pass` names; a secret value in the
   config → `check-secrets` refuses the commit; the hooks with the package missing, a version mismatch or a SHA that
@@ -540,3 +540,11 @@ Known gaps (later phases):
 - Lanes on Windows: a lane that exits normally can leave background processes running (its shell is gone, so
   `taskkill /T` finds no tree; POSIX kills the lane's process group). A hard-killed lane worker leaves the lane's
   processes running on every platform (only the runner's death is watched).
+- The branch secret scan reads the branch's final diff: a secret added in one commit and removed in a later one of the
+  same branch is not flagged, though it stays in the pushed history (phase 5b review, item 10).
+- A ship queue holder that hangs (alive, never finishing) keeps every later ship in the clone waiting; only a dead
+  holder drops out (phase 5b review, item 11).
+- Look OK is a `look-ok` fact recorded with `--by you`; the facts log trusts its `by` field, so an agent that types
+  `--by you` passes the gate (story steps carry no author at all).
+- The story watcher, orchestrate and retro still call `gh pr list` without `--repo` (gh picks the repository from
+  the checkout's remotes); ship, merge and the status post name origin's repository.

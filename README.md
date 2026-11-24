@@ -41,7 +41,10 @@ A custom `prGate.localCheck` also runs after selected lanes, with the same per-c
 environment. Docs-only light checks skip it.
 
 `trickster merge <pr>` requires the PR head's green status, a body matching `prGate.prTemplate`, the linked
-story's tests-written fact when required, and a `Look OK` step when `ui.lookStep` is on. It merges with the PR
+story's tests-written fact when required, and the user's `look-ok` fact (`trickster story fact <id> look-ok --by you`)
+when `ui.lookStep` is on. The gate (status name, template, testsFirst, lookStep) is the config of `origin/<base>`, never
+the checkout's, and the story is the PR's link or branch (a title naming another story is refused). Every `gh` call
+names origin's repository (`--repo owner/repo`); `trickster check` posts a status only for a commit origin has. It merges with the PR
 body as the commit body; `story watch` records the merged fact. `trickster runs [--last N]` prints check and ship
 records from `<state>/runs.jsonl`, kept for `state.retentionDays`. Release automation, screenshots and remote CI
 checks remain for later work; installed packages stay a doctor check.

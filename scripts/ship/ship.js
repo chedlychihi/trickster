@@ -1,6 +1,6 @@
 const fs = require("node:fs");
 const path = require("node:path");
-const { context, source, git, template } = require("./context");
+const { context, source, git, template, requireRepo } = require("./context");
 const { checkBody } = require("../hooks/pr-format");
 const { withTurn } = require("./queue");
 const { syncBase } = require("./base");
@@ -50,14 +50,18 @@ async function ship(ctx, opts) {
     lanes = checked.lanes;
     if (checked.code) return stop(4, "Light check red; fix it and ship again");
     if (source(ctx.root).sha !== sha || source(ctx.root).dirty) return stop(4, "HEAD or working tree changed after the light check");
-    git(ctx.root, "push", "--set-upstream", "origin", `HEAD:refs/heads/${ctx.branch}`);
-    const find = () => ghJson(["pr", "list", "--state", "open", "--head", ctx.branch, "--base", base,
-      "--json", "number,url,headRefName", "--limit", "100"], { cwd: ctx.root });
+    const repo = requireRepo(ctx);
+    // gh's login first: a push whose PR step then fails leaves a pushed branch with no PR and no status
+    try { gh(["auth", "status"], { cwd: ctx.root }); } catch (error) { return stop(1, `gh is not logged in or unreachable (${error.message}); run gh auth login, then ship again`); }
+    git(ctx.root, "push", "--set-upstream", "origin", `${sha}:refs/heads/${ctx.branch}`);
+    // Our PR has the sha we pushed as its head: a fork's PR from a branch of the same name does not
+    const find = () => ghJson(["pr", "list", "--repo", repo, "--state", "open", "--head", ctx.branch, "--base", base,
+      "--json", "number,url,headRefName,headRefOid", "--limit", "100"], { cwd: ctx.root }).filter((one) => one.headRefOid === sha);
     let pr = find()[0];
     if (!pr) {
       const ref = story && refOf(story.id, store.clone());
       const title = ref && !opts.title.startsWith(`${ref}:`) ? `${ref}: ${opts.title}` : opts.title;
-      gh(["pr", "create", "--head", ctx.branch, "--base", base, "--title", title, "--body-file", bodyFile], { cwd: ctx.root });
+      gh(["pr", "create", "--repo", repo, "--head", ctx.branch, "--base", base, "--title", title, "--body-file", bodyFile], { cwd: ctx.root });
       pr = find()[0];
     }
     if (!pr?.number || !pr.url) throw new Error("GitHub did not return the open PR number and URL");

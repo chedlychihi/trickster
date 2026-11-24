@@ -88,7 +88,7 @@ function applyFact(item, fact, now) {
     next = { ...next, link: { pr: target.pr, branch: next.link?.branch ?? null, ...(target.part ? { part: true } : {}) }, linkedAt: iso(now) };
     decided.pr = { value: target.pr, fact: why };
   }
-  if (target.branch && target.branch !== next.link?.branch) next = { ...next, link: { pr: next.link?.pr ?? null, branch: target.branch }, linkedAt: next.linkedAt || iso(now) };
+  if (target.branch && target.branch !== next.link?.branch) next = { ...next, link: { ...next.link, pr: next.link?.pr ?? null, branch: target.branch }, linkedAt: next.linkedAt || iso(now) };
   if (target.step) notes.push(target.step);
   if (Object.keys(decided).length) next = { ...next, factsDecided: decided };
   return { item: next, changes, notes };
