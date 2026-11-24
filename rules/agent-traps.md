@@ -1,0 +1,21 @@
+# Agent traps
+
+Mistakes agents repeat, each with its fix. **Every role reads this first.** The orchestrator adds a line when a
+mistake shows in 2 runs (rule `playbook-loop`); a line whose mistake stops for 20 runs says "(no longer seen)". A
+project keeps its own traps in an override of this rule (`trickster doctor` lists it); these are the core ones.
+
+## Traps
+
+- `inline script` (syntax): a heredoc or a multi-line `node -e` broke on quotes or escaping: write the script with the
+  Write tool as a .js file and run it (hook shell-traps refuses the inline form).
+- `sleep` (blocked): a foreground sleep is refused: start the command in the background and wait for its notice, or
+  poll a condition (until <check>; do sleep 2; done) with a monitor.
+- `python` (blocked): no python REPL or heredoc (hook no-python): `node -e` for a one-liner, or a script file.
+- `wrong folder`: run from your own worktree with absolute paths; a missing module or repository means the wrong folder.
+- `linked folder` (missing): a worktree without its `devEnv.linkDirs` junctions (e.g. `node_modules`) fails its tests:
+  link them (skill `worktree`).
+- `gh` (blocked): the PR hook wants the template's headings filled and `MSYS_NO_PATHCONV=1` before gh when a title
+  starts with `/` (skill `pr-format`).
+- `paths` (wrong): comparing paths as strings fails on an 8.3 short temp folder: compare `fs.realpathSync.native`.
+- `permission` (blocked): the permission system denied it: use the dedicated tool (Read, Grep, Edit) or a plainer
+  command.

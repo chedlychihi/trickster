@@ -1,16 +1,49 @@
 {
   "description": "Thin hooks: each runs the pinned package's `trickster hook <name>` (hooks/pinned.js).",
   "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" welcome", "timeout": 15 }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" guided-collab", "timeout": 15 }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "Bash|PowerShell",
         "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" pr-format", "timeout": 15 },
           { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" no-python", "timeout": 15 },
           { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" shell-traps", "timeout": 15 }
+        ]
+      },
+      {
+        "matcher": "Agent",
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" agents-status", "timeout": 15 }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" agents-status", "timeout": 15 }
         ]
       }
     ],
     "PostToolUse": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" agents-status", "timeout": 15 }
+        ]
+      },
       {
         "matcher": "Bash|PowerShell",
         "hooks": [
@@ -23,6 +56,13 @@
         "matcher": "Bash|PowerShell",
         "hooks": [
           { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" known-errors", "timeout": 10 }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" agents-status", "timeout": 15 }
         ]
       }
     ]

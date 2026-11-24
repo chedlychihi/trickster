@@ -1,0 +1,36 @@
+---
+name: feature-build
+description: Use when the user asks for a new feature, a new module or a behaviour change (not a bug fix), and when continuing a feature from an earlier session.
+---
+
+# Feature build (spec first, tests first)
+
+The rules are rule `feature-spec` (`trickster rule rule:feature-spec`); this is the order to apply them. Before
+skipping a step, read rule `no-shortcuts` (its excuses); each session ends with its proof list.
+
+0. **Continuing a feature?** Read its spec (`docs/specs/<feature>.md`): its `## Status` (done, next, open questions)
+   and `## Test plan`, then `git log origin/<base>..` on its branch. Carry on from the Status.
+1. **Spec Q&A** with the question tool: first read the code it touches and where the same concept already exists
+   (skill `reuse-first`); before each question, `trickster story decisions --path <path>` for the paths it changes
+   (a "changed 2 times since" warning goes into the question). Then short rounds in the rule's order (goal and daily
+   use, flow and screens, who may do what, lifecycle, reuse, edge cases), one UX round for a UI. Decide the Test plan
+   from the answers (never ask about tests); show it in the summary before "build it / change something".
+   - A new screen is drawn once: the recommended version, never 2-3 options; the user says what's off.
+   - Would it copy a pattern once more? Ask whether to build it on a refactor (one shared piece) or the quick way, with
+     the size of each.
+2. **Branch** `feature/<name>` from a fresh `origin/<base>`, local only; save the spec with `## Test plan` and
+   `## Status` (`<!-- template: spec -->` on its first line).
+3. **Spec review**: the `spec-reviewer` agent; its findings (5 at most) join the last Q&A round as one multi-select.
+4. **Tests first**, before any feature code: the `test-writer` agent writes the failing journey and rule tests, commits
+   "Tests first: <feature> (failing)" and records the `tests-written` fact. Each test fails because the feature is
+   missing, never a typo or a missing import. Without that fact no card and no builder start (the tests-first gate).
+5. **The build**: the job card (skill `orchestrate`, `job-card.md`), then the builder; or the main conversation
+   itself in Light mode. Locally only the affected tests.
+6. **Self-preview**: read every screen or output the feature shows as its user before asking anyone to look; fix
+   what is wrong as refine round 1, each fix with its test.
+7. **The user's look** (a UI, `ui.lookStep`): the pictures first, then what to change; each change its test first.
+   The screenshot lane comes in phase 5.
+8. **Status**: at the end of each session, update the spec's `## Status` and commit it.
+9. **Before the PR**: the docs the change made wrong; `trickster doctor --audit`; the local check (phase 5).
+10. **PR only when the user says the feature is done** (skill `pr-format`); "How it was tested" = the Test plan's
+    journeys and their results.

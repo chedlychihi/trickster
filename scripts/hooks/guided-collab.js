@@ -1,0 +1,56 @@
+#!/usr/bin/env node
+// Hook UserPromptSubmit: a pasted brief or a "build a new feature / module" request adds context (the spec Q&A first,
+// never code from the brief); a prompt that is just "sync" runs skill sync, just "tour" gives the 5-step tour. A review
+// or a read-only ask gets nothing. Never blocks: always exit 0, the context goes out as JSON.
+// Tests: test/phase4-tests-first.test.js.
+const fs = require("node:fs");
+
+const BRIEF_WORDS = /\bMission\b|Your mission|you are working on|implement the module/i;
+const BUILD_REQUEST = /\b(build|create|make|implement|develop|add)\b[^.\n]{0,25}\b(module|feature)\b/i;
+// Review intent wins over a pasted brief's headings, steps and build words
+const REVIEW_REQUEST = /^\s*(?:#{1,6}\s+)?(?:(?:please|can you|could you|i (?:want|need) you to)\s+)?(?:(?:do|run|perform|conduct)\s+(?:an?\s+)?)?(?:review|audit|inspect)\b|^\s*#{1,6}\s+[^\n]*\b(?:review|audit)\s*(?:\n|$)/i;
+const READ_ONLY_REQUEST = /(?:^|[.!?\n])\s*(?:#{1,6}\s+)?(?:this is (?:a )?)?read[- ]only\b|\bread[- ]only\s+(?:review|audit|inspection|investigation|analysis)\b|\b(?:do not|don['’]t)\s+(?:change|edit|modify)\s+(?:anything|(?:any\s+)?files?|(?:the\s+)?code)\b/i;
+const MIN_BRIEF = 1200;
+const MIN_WORDS_BRIEF = 300;
+
+const QA_CONTEXT = [
+  "GUIDED COLLABORATION: this prompt is a brief or a request for a new feature or module.",
+  "Never code from the brief and never commit it as a doc.",
+  "Run skill feature-build first: read the code, then the spec Q&A (question tool, short rounds incl. UX, one drawing for screens),",
+  "ending in a spec with a Test plan and a Status. The brief's points are answers to those questions, not the spec.",
+  "Tests first, then the code, then the PR (trickster rule rule:collaborating).",
+].join(" ");
+const SYNC_CONTEXT = "The user typed the keyword sync: run skill sync now, nothing else.";
+const TOUR_CONTEXT = [
+  "The user typed the keyword tour: give the 5-step tour now, one short paragraph per step, then ask if they want to try step 2:",
+  "1. /skills lists the commands they can type. 2. A story: tell Claude an idea in a few words; it lands on the story list.",
+  "3. Its spec Q&A: a few short question rounds, then the failing tests. 4. How it ships: tests first, the code, the local check, a PR.",
+  "5. The look (a project with a UI): screens come back as pictures; they say Look OK or what's off. More: /where.",
+].join(" ");
+
+function looksLikeBrief(text) {
+  const headings = (text.match(/^#{1,3}\s+\S/gm) || []).length;
+  const steps = (text.match(/^\s*\d+[.)]\s+\S/gm) || []).length;
+  if (BRIEF_WORDS.test(text) && text.length >= MIN_WORDS_BRIEF) return true;
+  return text.length >= MIN_BRIEF && headings >= 1 && steps >= 3;
+}
+
+/** The context to add for a prompt, or null */
+function promptContext(prompt) {
+  const text = String(prompt || "").replace(/\r\n/g, "\n");
+  if (/^\s*sync\s*$/i.test(text)) return SYNC_CONTEXT;
+  if (/^\s*tour\s*$/i.test(text)) return TOUR_CONTEXT;
+  if (REVIEW_REQUEST.test(text) || READ_ONLY_REQUEST.test(text)) return null;
+  return looksLikeBrief(text) || BUILD_REQUEST.test(text) ? QA_CONTEXT : null;
+}
+
+function main() {
+  let prompt = "";
+  try { prompt = JSON.parse(fs.readFileSync(0, "utf8") || "{}").prompt; } catch { return 0; } // unreadable input: never block the prompt
+  const additionalContext = promptContext(prompt);
+  if (additionalContext) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext } }));
+  return 0;
+}
+
+if (require.main === module) process.exitCode = main();
+module.exports = { promptContext };

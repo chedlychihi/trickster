@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // The trickster CLI (spec "Claude's defaults": CLI commands). Phase 1 builds `hook <name>` (what the plugin's thin hooks
 // run from the pinned copy) and `doctor`, phase 2 `doctor --git-hooks` and the config check, phase 3 `story` and
-// `doctor --restore`, phase 5a `check`; unbuilt commands name their phase and exit 2.
+// `doctor --restore`, phase 4 `rule`, `doctor --audit` and the overrides doctor lists, phase 5a `check`; every other
+// command names the phase that builds it and exits 2.
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
@@ -15,9 +16,11 @@ const USAGE = `trickster ${VERSION}
   story [<command>]                   stories and facts: list, add, set, show, done, fact, watch, … (scripts/story/cli.js)
   hook <name>                         run one hook of this package (the plugin's hooks call it)
   dashboard                           the local dashboard on 127.0.0.1 (phase 6)
-  doctor [--git-hooks | --restore]    this clone's trickster state and config; --git-hooks installs the git safety
-                                      hooks after your typed OK; --restore [--clone <letter>] rebuilds the
-                                      stories from the facts log and the merged PRs
+  rule [<kind>:<name>]                an agent, skill or rule as a session uses it (the project's override first)
+  doctor [--git-hooks | --restore | --audit]   this clone's trickster state, config and overrides; --git-hooks
+                                      installs the git safety hooks after your typed OK; --restore [--clone <letter>]
+                                      rebuilds the stories from the facts log and the merged PRs; --audit
+                                      [--update-baseline] doc sizes, doc templates and near copies against their ratchets
   update                              save and verify the pinned package, migrate the state (phase 8)
   import --from <adapter> [--dry-run] bring another workflow's stories into .trickster/; adapters are extensions (phase 9)`;
 
@@ -49,6 +52,10 @@ function doctor() {
       const config = require("../scripts/lib/config").loadConfig(state.top);
       const { protected: guarded } = require("../scripts/lib/branches").branches(config);
       lines.push(`config: valid; base ${config.branches.base}, live ${config.branches.live}, guarded ${guarded.join(", ")}; mode ${require("../scripts/lib/workflow-mode").currentMode(state.top, config)}`);
+      const { loadOverrides, overrideLines } = require("../scripts/lib/overrides");
+      const loaded = loadOverrides(state.top, config);
+      lines.push(...overrideLines(loaded, VERSION));
+      if (loaded.refused.length) configProblem = "override refused";
     } catch (error) {
       configProblem = error.message;
       lines.push(`problem: ${error.message}`);
@@ -77,6 +84,40 @@ function restore(args) {
   return 0;
 }
 
+/** The offline audits against their ratchets (scripts/audit/run.js); --update-baseline lowers them */
+function audit(args) {
+  const { loadConfig, withDefaults } = require("../scripts/lib/config");
+  const root = require("../hooks/pinned.js").gitPaths(process.cwd())?.top || process.cwd();
+  const config = loadConfig(root) || withDefaults({});
+  const done = require("../scripts/audit/run").audit(root, config, { update: args.includes("--update-baseline") });
+  for (const area of done.updated) console.log(`baseline ${area} updated (.trickster-baselines/)`);
+  console.log(done.problems.length ? done.problems.map((line) => `- ${line}`).join("\n") : "Audit clean: doc sizes, doc templates, near copies.");
+  return done.problems.length ? 1 : 0;
+}
+
+/** `trickster rule [<kind>:<name>]`: the file a session uses (the project's override, else the core one), or the list */
+function rule(target) {
+  const { loadConfig, withDefaults } = require("../scripts/lib/config");
+  const { resolve } = require("../scripts/lib/overrides");
+  const root = require("../hooks/pinned.js").gitPaths(process.cwd())?.top || process.cwd();
+  const config = loadConfig(root) || withDefaults({});
+  if (!target) {
+    for (const kind of ["agents", "skills", "rules"]) {
+      const dir = path.join(ROOT, kind);
+      const names = fs.existsSync(dir) ? fs.readdirSync(dir).map((name) => name.replace(/\.md$/, "")) : [];
+      console.log(`${kind}: ${names.join(", ") || "none"}`);
+    }
+    return 0;
+  }
+  const [kind, name] = String(target).split(":");
+  if (!["agent", "skill", "rule"].includes(kind) || !name) { process.stderr.write("trickster rule: agent:<name> | skill:<name>[/<file>] | rule:<name>\n"); return 1; }
+  try { require("../scripts/lib/overrides").coreFile(kind, name); } catch (error) { process.stderr.write(`trickster rule: ${error.message}\n`); return 1; }
+  const file = resolve(root, config, kind, name);
+  if (!file) { process.stderr.write(`trickster rule: no core ${kind} ${name}, and no override of it\n`); return 1; }
+  process.stdout.write(fs.readFileSync(file, "utf8"));
+  return 0;
+}
+
 function main(argv) {
   const [command, ...rest] = argv;
   if (!command || command === "--help" || command === "-h") { console.log(USAGE); return 0; }
@@ -84,6 +125,8 @@ function main(argv) {
   if (process.platform !== "win32") process.stderr.write(`trickster: not tested on ${process.platform}\n`);
   if (command === "story") return require("../scripts/story/cli").main(rest);
   if (command === "check") return require("../scripts/lanes/check").main(rest);
+  if (command === "rule") return rule(rest[0]);
+  if (command === "doctor" && rest.includes("--audit")) return audit(rest);
   if (command === "doctor" && rest.includes("--restore")) return restore(rest);
   if (command === "doctor" && rest.includes("--git-hooks")) return gitHooks();
   if (command === "doctor") return doctor();

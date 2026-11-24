@@ -1,0 +1,23 @@
+# Doc templates: one shape per kind of doc
+
+- A doc moved to its template says so in its first line, `<!-- template: <name> -->`.
+- `trickster doctor --audit` checks a marked doc's `## ` headings: all there, in the template's order. An unmarked
+  doc is not checked.
+- A section with nothing to say keeps its heading with one line ("None.").
+- The core templates: `spec` (Spec values · Test plan · Status) and `module-note` (What it does · Settings · Data ·
+  Tests). A project adds its own as `docs/templates/<name>.md`: its `## ` headings are the order.
+
+## Spec (`docs/specs/`)
+
+- The template of rule `feature-spec`, with `## Spec values`, `## Test plan` and `## Status`.
+
+## Rule file
+
+- One rule per line, under topic headings; each rule has one home, the others link it.
+
+## Sizes
+
+- The docs agents read every turn stay short: `trickster doctor --audit` keeps each under its ratchet
+  (`.trickster-baselines/doc-sizes.json`); CLAUDE.md 8 KB at most; a new doc 15 KB at most.
+- `--update-baseline` lowers a number, never raises it; a doc that truly needs more room gets its number raised by
+  hand, with the reason in the PR.

@@ -1,0 +1,62 @@
+#!/usr/bin/env node
+// Hook SessionStart: the session's context. Someone who is not the project's owner (`project.owner`; any identity
+// counts: git user.name, the gh login) gets 5 short lines on how we work, and on their first session here the tour
+// offer. Everyone gets the playbook to read (the team's; the owner's only on the owner's clone: spec "Who can do what")
+// and the overrides in force (Spec values, "Overrides"): the project's file is used, never the core one; a refused
+// override is named. Never blocks. Tests: test/phase4-tests-first.test.js.
+const fs = require("node:fs");
+const path = require("node:path");
+const { execFileSync } = require("node:child_process");
+
+const LINES = [
+  "Welcome. How we work here: tell me the idea in your own words (no brief needed).",
+  "I ask the spec questions first (a few short rounds, one drawing for screens), then write the Test plan.",
+  "Tests come first, then the code, then the local check; the PR is opened from here.",
+  "A PR merges only when its local check is green (and, for a screen, after your Look OK).",
+  "Type sync to refresh my rules from the base branch; /where says where everything lives.",
+];
+const TOUR_OFFER = 'Then offer, once: "New here? Type tour for a 5-step tour of how we work."';
+const lower = (name) => String(name).trim().toLowerCase();
+
+/** { additionalContext, markSeen }: the lines for this session; markSeen: the name to record as seen (first session) */
+function sessionContext({ names = [], owner = "", seen = [], playbook = {}, overrides = { active: [], refused: [] } }) {
+  const lines = [];
+  let markSeen = null;
+  const isOwner = Boolean(lower(owner)) && names.some((name) => lower(name) === lower(owner));
+  if (lower(owner) && !isOwner) {
+    lines.push("Start your first reply with these 5 lines, as written:", ...LINES.map((line) => `- ${line}`));
+    if (!names.some((name) => seen.map(lower).includes(lower(name)))) { lines.push(TOUR_OFFER); markSeen = names[0] || null; }
+  }
+  if (playbook.team) lines.push(`Read the team playbook before the first job: ${playbook.team} (this project's own rules and corrections).`);
+  if (isOwner && playbook.owner) lines.push(`On this clone (the owner's) also read ${playbook.owner}.`);
+  for (const one of overrides.active) lines.push(`Override: ${one.kind} ${one.name}: use ${one.relative || one.file}, not trickster's.`);
+  for (const one of overrides.refused) lines.push(`Override ${one.replaces} refused: ${one.why}.`);
+  return { additionalContext: lines.length ? lines.join("\n") : null, markSeen };
+}
+
+function run(command, args, cwd) {
+  try { return execFileSync(command, args, { cwd, encoding: "utf8", timeout: 4000, stdio: ["ignore", "pipe", "ignore"], windowsHide: true }).trim(); } catch { return ""; } // no git name or gh login: one identity less
+}
+
+function main() {
+  let input = {};
+  try { input = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { /* no input: the project folder below */ }
+  const root = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
+  const config = require("../lib/config").loadConfig(root);
+  if (!config) return;
+  const names = [run("git", ["config", "user.name"], root), run("gh", ["api", "user", "-q", ".login"], root)].filter(Boolean);
+  const dir = require("../lib/main-checkout").stateDir(root, { config });
+  const seenFile = path.join(dir, "seen-users.json");
+  const { readJson, writeJson } = require("../lib/artifacts");
+  const seen = readJson(seenFile, [], { warn: () => {} });
+  const overrides = require("../lib/overrides").loadOverrides(root, config);
+  const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], playbook: config.playbook, overrides });
+  if (markSeen) writeJson(seenFile, [...(Array.isArray(seen) ? seen : []), markSeen]);
+  if (additionalContext) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext } }));
+}
+
+if (require.main === module) {
+  try { main(); } catch { /* a session start is never blocked by the welcome */ }
+  process.exitCode = 0;
+}
+module.exports = { sessionContext };
