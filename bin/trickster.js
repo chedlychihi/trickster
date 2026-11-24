@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // The trickster CLI (spec "Claude's defaults": CLI commands). Phase 1 builds `hook <name>` (what the plugin's thin hooks
 // run from the pinned copy) and `doctor`, phase 2 `doctor --git-hooks` and the config check, phase 3 `story` and
-// `doctor --restore`, phase 4 `rule`, `doctor --audit` and the overrides doctor lists, phase 6 `dashboard`; every other
+// `doctor --restore`, phase 4 `rule`, `doctor --audit` and the overrides doctor lists, phase 5 `check`, `ship`, `merge`,
+// `runs`, phase 6 `dashboard`; every other
 // command names the phase that builds it and exits 2.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -9,10 +10,13 @@ const { spawnSync } = require("node:child_process");
 
 const ROOT = path.join(__dirname, "..");
 const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
-const LATER = { init: 8, check: 5, update: 8, import: 9 };
+const LATER = { init: 8, update: 8, import: 9 };
 const USAGE = `trickster ${VERSION}
   init                                the setup Q&A, writes trickster.config.json (phase 8)
-  check [--all]                       the touched lanes; --all: every lane, no cache (phase 5)
+  check [--light | --all | --lane <name>] [--story <id>]  gates and touched lanes; --all bypasses cache
+  ship --title <title> --body <file> [--story <id>] [--base <branch>]  sync, check, push and PR
+  merge <pr>                          enforce the local status, template, tests-first and Look OK gates
+  runs [--last N]                     recent check and ship runs
   story [<command>]                   stories and facts: list, add, set, show, done, fact, watch, … (scripts/story/cli.js)
   hook <name>                         run one hook of this package (the plugin's hooks call it)
   dashboard [--port N] [--restart]    the local dashboard on 127.0.0.1: prints its address and start token;
@@ -22,6 +26,10 @@ const USAGE = `trickster ${VERSION}
                                       installs the git safety hooks after your typed OK; --restore [--clone <letter>]
                                       rebuilds the stories from the facts log and the merged PRs; --audit
                                       [--update-baseline] doc sizes, doc templates and near copies against their ratchets
+  doctor --secrets [--staged] [paths…]  secret scan (always includes trickster.config.json)
+  doctor --packages | --specs          installed dependencies; spec/story status consistency
+  doctor --docs-impact [--base branch] docs map notes for changes in this branch
+  story check-tests <id>              tests-first commits and the tests-written fact's commit in git
   update                              save and verify the pinned package, migrate the state (phase 8)
   import --from <adapter> [--dry-run] bring another workflow's stories into .trickster/; adapters are extensions (phase 9)`;
 
@@ -125,8 +133,13 @@ function main(argv) {
   if (command === "hook") return hook(rest[0]);
   if (process.platform !== "win32") process.stderr.write(`trickster: not tested on ${process.platform}\n`);
   if (command === "story") return require("../scripts/story/cli").main(rest);
+  if (command === "check") return require("../scripts/lanes/check").main(rest);
+  if (command === "ship") return require("../scripts/ship/ship").main(rest);
+  if (command === "merge") return require("../scripts/ship/merge").main(rest);
+  if (command === "runs") return require("../scripts/lib/runs").main(rest);
   if (command === "rule") return rule(rest[0]);
   if (command === "dashboard") return require("../scripts/dashboard/launch").main(rest);
+  if (command === "doctor" && require("../scripts/checks/doctor").FLAGS.some((flag) => rest.includes(flag))) return require("../scripts/checks/doctor").run(rest);
   if (command === "doctor" && rest.includes("--audit")) return audit(rest);
   if (command === "doctor" && rest.includes("--restore")) return restore(rest);
   if (command === "doctor" && rest.includes("--git-hooks")) return gitHooks();

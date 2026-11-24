@@ -26,4 +26,17 @@ function stateDir(root, options = {}) {
   return path.join(main, config?.state.dir ?? STATE_DIR);
 }
 
-module.exports = { mainCheckout, stateDir, STATE_DIR };
+/**
+ * The clone's trust folder, `<git common dir>/trickster`: command approvals and the lane cache. Git never tracks a file
+ * there and no config key moves it, so a branch can neither approve its own commands nor ship a precomputed green.
+ * null outside a git checkout.
+ */
+function trustDir(root, { exec = gitCommonDir } = {}) {
+  try {
+    return path.join(path.resolve(String(exec(root)).trim()), "trickster");
+  } catch {
+    return null;
+  }
+}
+
+module.exports = { mainCheckout, stateDir, trustDir, STATE_DIR };

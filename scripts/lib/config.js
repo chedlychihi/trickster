@@ -33,7 +33,9 @@ const rule = (base, test, says) => ({ ...base, test, says });
 
 const branch = rule(str, isBranch, "not a valid git branch name");
 const prefix = rule(str, (value) => /^[A-Za-z0-9][A-Za-z0-9-]*$/.test(value), "must be a word like feature (letters, digits, -)");
-const LANE = { name: str, command: str, files: list(str), cache: bool, retry: int(0, 5), timeoutMinutes: int(1, 1440),
+// A lane name is a key of the lane cache: a word, so never __proto__ or another prototype name
+const laneName = rule(str, (value) => /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(value), "must be a word like unit (letters, digits, . _ -; not first _ or .)");
+const LANE = { name: laneName, command: str, files: list(str), cache: bool, retry: int(0, 5), timeoutMinutes: int(1, 1440),
   failCount: rule(str, isRegex, "not a valid regular expression") };
 const EXTENSION = {
   page: obj({ name: str, module: str }, ["name", "module"]),
@@ -161,11 +163,16 @@ function loadConfig(root) {
     if (error.code === "ENOENT") return null;
     throw new ConfigError(`${CONFIG_FILE} is unreadable (${error.code || error.message})`);
   }
+  return parseConfig(text);
+}
+
+/** A config file's text, validated, with its defaults; a ConfigError naming `where` when invalid */
+function parseConfig(text, where = CONFIG_FILE) {
   let raw;
-  try { raw = JSON.parse(text.replace(/^\uFEFF/, "")); } catch (error) { throw new ConfigError(`${CONFIG_FILE} is not valid JSON (${error.message})`); }
+  try { raw = JSON.parse(text.replace(/^\uFEFF/, "")); } catch (error) { throw new ConfigError(`${where} is not valid JSON (${error.message})`); }
   const errors = validateConfig(raw);
-  if (errors.length) throw new ConfigError(`${CONFIG_FILE}: ${errors.join("; ")}`, errors);
+  if (errors.length) throw new ConfigError(`${where}: ${errors.join("; ")}`, errors);
   return withDefaults(raw);
 }
 
-module.exports = { CONFIG_FILE, FORMAT, MODES, ConfigError, validateConfig, withDefaults, loadConfig, isInside };
+module.exports = { CONFIG_FILE, FORMAT, MODES, ConfigError, validateConfig, withDefaults, loadConfig, parseConfig, isInside };

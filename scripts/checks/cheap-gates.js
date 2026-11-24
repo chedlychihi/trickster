@@ -1,0 +1,34 @@
+const fs = require("node:fs");
+const path = require("node:path");
+const { inspectFeatureTests, baseRef } = require("./feature-tests");
+const { scanText, scanSecrets, hitLine, isEnvFile } = require("./secrets");
+const { docsImpact } = require("./docs-impact");
+const { git } = require("../ship/context");
+const { linkedStory } = require("../ship/story");
+
+function cheapGates(ctx, files, { story: id, base = ctx.config.branches.base } = {}) {
+  const { root, config, branch } = ctx;
+  const { store, story } = linkedStory(root, config, { id, branch });
+  if (story) {
+    const problems = inspectFeatureTests(root, { ...store, config: { ...config, branches: { ...config.branches, base } } },
+      { ...story, link: { ...story.link, branch: "HEAD" } });
+    if (problems.length) { problems.forEach((line) => console.error(`#${story.id}: ${line}`)); return false; }
+  }
+  const fork = git(root, "merge-base", "HEAD", baseRef(root, base));
+  const hits = scanSecrets(root, { staged: false });
+  for (const file of files) {
+    const diff = git(root, "diff", "--no-ext-diff", "--no-textconv", "--no-renames", "--unified=0", fork, "--", file);
+    const added = diff.split(/\r?\n/).filter((line) => line.startsWith("+") && !line.startsWith("+++"));
+    hits.push(...scanText(file, added.map((line) => line.slice(1)).join("\n")));
+    if (added.length && isEnvFile(file)) hits.push({ file, line: 1, rule: "env-file" });
+    if (!diff && fs.existsSync(path.join(root, file)) && !git(root, "ls-files", "--", file)) {
+      hits.push(...scanSecrets(root, { paths: [file], staged: false }));
+      if (isEnvFile(file)) hits.push({ file, line: 1, rule: "env-file" });
+    }
+  }
+  if (hits.length) { hits.forEach((hit) => console.error(hitLine(hit))); return false; }
+  for (const note of docsImpact(files, config.runtime.docsMap)) console.log(`Docs note: ${note}`);
+  return true;
+}
+
+module.exports = { cheapGates };

@@ -53,4 +53,12 @@ function saveCopy(main, { state = ".trickster", change } = {}) {
   return copy;
 }
 
-module.exports = { ROOT, PIN, minimalConfig, project, saveCopy, copyTree, gitIn, tryGit };
+function bareRemote(p) {
+  const remote = path.join(p.dir, "remote.git");
+  gitIn(p.dir, "init", "--bare", "-q", remote);
+  p.git("remote", "add", "origin", remote);
+  p.git("push", "-q", "origin", "main");
+  return remote;
+}
+
+module.exports = { ROOT, PIN, minimalConfig, project, saveCopy, copyTree, gitIn, tryGit, bareRemote };

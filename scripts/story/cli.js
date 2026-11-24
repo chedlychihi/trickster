@@ -73,6 +73,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   const change = (apply) => store.change(apply);
 
   switch (command) {
+    case "check-tests": return require("../checks/feature-tests").run(cwd, store, id, { out, err });
     case "list": out(listText(store.read(), { file: store.file })); return 0;
     case "clone": {
       if (!rest[0]) { out(store.clone() ? `This clone is ${store.clone()}` : "No clone letter yet: trickster story clone <letter>"); return 0; }

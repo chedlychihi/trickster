@@ -8,7 +8,7 @@ configure it for your project instead of copying it in.
 It comes in two parts. A Claude Code plugin brings the agents, skills, rules and hooks. An npm package brings the
 `trickster` CLI. Your project keeps only its `trickster.config.json` and a gitignored `.trickster/` state folder.
 
-**Status:** phase 6 of 9 (dashboard; phase 5's lanes are on their own branches). The plugin manifest and the CLI exist. The hooks run from a
+**Status:** phases 1-4, phase 5a (lane engine), 5b1 (light check, ship queue, merge gate and runs), 5c (standalone checks) and 6 (dashboard). The plugin manifest and the CLI exist. The hooks run from a
 SHA-verified copy of the pinned version, and refuse commits and pushes when that copy is missing or changed.
 `trickster.config.json` is checked against its schema (`trickster doctor` names a bad key), state files are written
 atomically, and `trickster doctor --git-hooks` installs git hooks that refuse commits, merges and pushes on the
@@ -20,8 +20,55 @@ refused for a feature or fix story until its failing tests are recorded), the or
 hooks that track running agents and check PR bodies, `trickster doctor --audit`, and overrides of core agents,
 skills and rules (`trickster rule`). Phase 6: `trickster dashboard [--port N] [--restart]`, a local dashboard on
 127.0.0.1 (Board, story panel, to-do list, Today, Checks, Runs, Running now, and your project's extension pages);
-it prints its address and a start token every button needs. Every other command says which phase builds it. Windows first. Private for
+it prints its address and a start token every button needs. Phase 5a adds `trickster check [--all] [--lane <name>]`:
+changed files select lanes (uncovered files use `fallbackLane`), green results can be cached, and `--all` runs every
+lane. Each command needs a typed approval in this clone's terminal before its first run or after its text or the
+config's `env.pass` changes. Approvals cover the command text and the passed names; changes to what it invokes do not
+prompt again. Approvals and the cache live in `<git common dir>/trickster/`, where no branch can commit them. Runs use a scrubbed environment,
+one optional retry and a timeout that kills the process tree; results and timings live in the main checkout's state.
+Commands still awaiting implementation say which phase builds them. Windows first. Private for
 now: no licence and no npm release.
+
+Phase 5b1 adds `trickster check --light [--story <id>]`: tests-first for the linked story, secrets in the branch
+diff, docs impact notes, then selected lanes. Changes containing only `docs/` files or Markdown run no lanes.
+A clean green HEAD is saved in `<git common dir>/trickster/checks.json` and posted through `gh` under
+`prGate.status` (default `local checks`). The same HEAD reuses its green result; `--all` bypasses reuse.
+Dirty checks remain diagnostic, and `--lane` runs only the named lane without certifying HEAD.
+
+`trickster ship --title "<title>" --body <file> [--story <id>] [--base <branch>]` requires a clean work branch.
+It fetches and merges `origin/<base>` when behind, runs the light check, pushes, creates or finds the open PR,
+posts the status, records the story's `pr` fact, and prints the URL. Conflicts exit 3 and name the files;
+a red check exits 4. Ships wait in order in `<git common dir>/trickster/ship-queue.json`; dead processes drop out.
+A custom `prGate.localCheck` also runs after selected lanes, with the same per-clone approval and scrubbed
+environment. Docs-only light checks skip it.
+
+`trickster merge <pr>` requires the PR head's green status, a body matching `prGate.prTemplate`, the linked
+story's tests-written fact when required, and the user's `look-ok` fact (`trickster story fact <id> look-ok --by you`)
+when `ui.lookStep` is on. The gate (status name, template, testsFirst, lookStep) is the config of `origin/<base>`, never
+the checkout's, and the story is the PR's link or branch (a title naming another story is refused). Every `gh` call
+names origin's repository (`--repo owner/repo`); `trickster check` posts a status only for a commit origin has. It merges with the PR
+body as the commit body; `story watch` records the merged fact. `trickster runs [--last N]` prints check and ship
+records from `<state>/runs.jsonl`, kept for `state.retentionDays`. Release automation, screenshots and remote CI
+checks remain for later work; installed packages stay a doctor check.
+
+Phase 5c adds standalone checks (the lane engine is separate):
+
+- `trickster doctor --secrets [--staged] [paths…]` scans index contents by default, or the given files/folders,
+  always including `trickster.config.json`: the staged scan reads both its staged and its working-tree copy, by design
+  (the config holds names, never values). The pinned pre-commit hook refuses a hit and a staged `.env` / `.env.*`
+  (`.env.example`, `.sample`, `.template` are fine); a staged file over 2 MB is skipped and named. Reports contain
+  file, line and rule only; a `trickster: allow-secret` comment (`#`, `//`, `--` or `/*`) on a line of up to 2000
+  characters permits an intentional example.
+- `trickster doctor --packages` checks direct dependencies and dev dependencies in `node_modules`, and installed
+  versions against `npm-shrinkwrap.json` or `package-lock.json` (v1–v3). Without a lock it checks presence; absent
+  optional dependencies are allowed. Without `package.json` it skips.
+- `trickster story check-tests <id>` checks the branch against `branches.base`: a `Tests first:` commit must touch
+  tests before code, and the story's latest `tests-written` fact must name that commit in git. Test paths come from
+  lane file patterns or `test/`, `tests/`, `*.test.*`, `*_test.*`; no lane commands run.
+- `trickster doctor --specs` compares `docs/specs/**/*.md` Status sections with linked stories (a spec path in the
+  story's details, or an imported `spec` field). A manual Done does not count as merged.
+- `trickster doctor --docs-impact [--base <branch>]` compares committed changes since the merge base with
+  `runtime.docsMap`. Missing doc updates are notes with exit 0; the default base is `branches.base`.
 
 - Spec and phase plan: [docs/specs/trickster.md](docs/specs/trickster.md)
 - Tests: `npm test` (Node 22 or later, no dependencies)

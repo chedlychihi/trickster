@@ -27,4 +27,15 @@ function cleanState(stateDir, { retentionDays = 30, now = Date.now() } = {}) {
   return done;
 }
 
-module.exports = { EXPIRING, cleanState };
+/** Cache entries expire separately: a new green lane must not keep another lane's old result alive. */
+function retainLanes(entries, { retentionDays = 30, now = Date.now() } = {}) {
+  return Object.fromEntries(Object.entries(entries).filter(([, entry]) => {
+    const at = Date.parse(entry?.at);
+    return Number.isFinite(at) && now - at <= retentionDays * DAY;
+  }));
+}
+
+const retainRuns = (rows, { retentionDays = 30, now = Date.now() } = {}) => rows.filter((row) =>
+  Number.isFinite(Date.parse(row.at)) && now - Date.parse(row.at) <= retentionDays * DAY);
+
+module.exports = { EXPIRING, cleanState, retainLanes, retainRuns };
