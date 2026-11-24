@@ -9,6 +9,7 @@ const { runCheck } = require("../lanes/check");
 const { post } = require("./status");
 const { appendRun } = require("../lib/runs");
 const { gh, ghJson } = require("../lib/gh");
+const { readChecks, report } = require("./pr-checks");
 const { refOf } = require("../story/clone");
 const { isProtected } = require("../lib/branches");
 
@@ -66,6 +67,7 @@ async function ship(ctx, opts) {
     }
     if (!pr?.number || !pr.url) throw new Error("GitHub did not return the open PR number and URL");
     post(ctx, sha);
+    report(readChecks(ctx, repo, pr.number));
     if (story) {
       const recorded = store.record({ story: refOf(story.id, store.clone()), kind: "pr", by: "ship", data: { pr: pr.number, branch: ctx.branch } });
       if (recorded.error) throw new Error(recorded.error);

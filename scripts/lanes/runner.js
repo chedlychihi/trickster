@@ -6,16 +6,22 @@ const { PARENT_ENV } = require("../lib/parent-watch");
 const { approve } = require("./approval");
 const { scrubEnvironment } = require("./environment");
 
+/** The lane worker (worker.js): runs one command and kills its whole tree at its timeout or when this process or the
+ * IPC channel goes (a disconnect is how the screenshot lane stops its server) */
+function spawnWorker() {
+  // Windows: a non-detached child sits in libuv's kill-on-close job, so a killed runner took the worker down before
+  // it could taskkill the lane, and the lane's grandchildren (silent breakaway) lived on. Detached, the worker sees
+  // the runner go (IPC disconnect, parent watch) and kills the whole tree itself.
+  return spawn(process.execPath, [path.join(__dirname, "worker.js")], {
+    env: { ...scrubEnvironment(), [PARENT_ENV]: String(process.pid) }, shell: false, detached: process.platform === "win32",
+    windowsHide: true, stdio: ["ignore", "ignore", "pipe", "ipc"],
+  });
+}
+
 function attempt(root, lane, env) {
   return new Promise((resolve) => {
     const start = performance.now();
-    // Windows: a non-detached child sits in libuv's kill-on-close job, so a killed runner took the worker down before
-    // it could taskkill the lane, and the lane's grandchildren (silent breakaway) lived on. Detached, the worker sees
-    // the runner go (IPC disconnect, parent watch) and kills the whole tree itself.
-    const worker = spawn(process.execPath, [path.join(__dirname, "worker.js")], {
-      env: { ...scrubEnvironment(), [PARENT_ENV]: String(process.pid) }, shell: false, detached: process.platform === "win32",
-      windowsHide: true, stdio: ["ignore", "ignore", "pipe", "ipc"],
-    });
+    const worker = spawnWorker();
     let result;
     let diagnostic = "";
     worker.stderr.on("data", (chunk) => { diagnostic += chunk; });
@@ -45,4 +51,4 @@ async function runLane(root, lane, { trust = trustDir(root), pass = [], env = pr
   return { ...attempts.at(-1), name: lane.name, startedAt, seconds: (performance.now() - start) / 1000, attempts };
 }
 
-module.exports = { runLane, attempt };
+module.exports = { runLane, attempt, spawnWorker };

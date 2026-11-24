@@ -46,7 +46,8 @@ function changedFiles(root, base) {
 function makePlan(config, files, { all = false, lane, light = false } = {}) {
   const available = allLanes(config);
   if (lane && !available.some((item) => item.name === lane)) throw new Error(`no lane ${lane}`);
-  if (all) return { lanes: available, noCache: true };
+  // The release run ("Before a release"): every lane; releaseRunsAll (default true) also bypasses the cache.
+  if (all) return { lanes: available, noCache: config.releaseRunsAll !== false };
   if (lane) return { lanes: available.filter((item) => item.name === lane), noCache: false };
   if (light && files.length && files.every((file) => isDocs(file, config))) return { lanes: [], noCache: false, docsOnly: true };
   const selected = new Set();

@@ -4,11 +4,17 @@ const { spawnSync, execFile } = require("node:child_process");
 
 const commandOf = (args, env) => (env.TRICKSTER_GH ? [process.execPath, [env.TRICKSTER_GH, ...args]] : ["gh", args]);
 
-/** gh's JSON answer to args; throws with gh's own first error line when it fails */
-function gh(args, { cwd, env = process.env } = {}) {
+/** gh's raw run: { status, stdout, stderr }; throws only when gh does not run (some commands exit non-zero with an answer) */
+function ghRun(args, { cwd, env = process.env } = {}) {
   const [command, argv] = commandOf(args, env);
   const run = spawnSync(command, argv, { cwd, env, encoding: "utf8", windowsHide: true, maxBuffer: 1 << 26, timeout: 120000 });
   if (run.error) throw new Error(`gh did not run (${run.error.code || run.error.message})`);
+  return run;
+}
+
+/** gh's answer to args; throws with gh's own first error line when it fails */
+function gh(args, options) {
+  const run = ghRun(args, options);
   if (run.status !== 0) throw new Error(String(run.stderr || `gh exited ${run.status}`).trim().split("\n")[0]);
   return run.stdout || "";
 }
@@ -21,4 +27,4 @@ function ghAsync(args, { cwd, env = process.env, timeout = 10000 } = {}) {
   return new Promise((resolve) => execFile(command, argv, { cwd, env, timeout, windowsHide: true }, (error, stdout) => resolve(error ? null : String(stdout))));
 }
 
-module.exports = { gh, ghJson, ghAsync };
+module.exports = { gh, ghRun, ghJson, ghAsync };

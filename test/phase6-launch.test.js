@@ -38,7 +38,7 @@ function startCli(t, cwd, args) {
   let out = "";
   child.stdout.on("data", (chunk) => { out += chunk; });
   child.stderr.on("data", (chunk) => { out += chunk; });
-  t.after(() => { try { child.kill(); } catch { /* already gone */ } });
+  t.after(async () => { try { child.kill(); } catch { /* already gone */ } if (child.exitCode === null && child.signalCode === null) await exited; });
   const exited = new Promise((resolve) => child.on("exit", (code) => resolve(code)));
   return { child, output: () => out, exited };
 }

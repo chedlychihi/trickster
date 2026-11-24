@@ -16,7 +16,7 @@ const tryGit = (cwd, ...args) => spawnSync("git", ["-c", "core.autocrlf=false", 
 
 function project(t, { config = minimalConfig() } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster é ü "));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })); // EBUSY: a killed child may still hold its cwd (#35)
   const main = path.join(dir, "my project");
   fs.mkdirSync(main);
   const git = (...args) => gitIn(main, ...args);

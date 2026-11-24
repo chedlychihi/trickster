@@ -65,6 +65,18 @@ function other() {
   }
   const pr = prs.find((one) => String(one.number) === args[2] || one.headRefName === args[2]);
   if (args[0] === "pr" && args[1] === "view" && pr) { answer(pr); return; }
+  // gh pr checks --json: FAKE_GH_FILE.checks maps a PR number to its checks; like gh, exit 1 when one failed or none
+  // exist, 8 when one is pending (the JSON still printed)
+  if (args[0] === "pr" && args[1] === "checks" && pr) {
+    const name = `${file}.checks`;
+    const text = fs.existsSync(name) ? fs.readFileSync(name, "utf8") : "{}";
+    let checks;
+    try { checks = JSON.parse(text)[pr.number] || []; } catch { process.stdout.write(text); process.exitCode = 1; return; }
+    if (!checks.length) { process.stderr.write(`no checks reported on the '${pr.headRefName}' branch\n`); process.exitCode = 1; return; }
+    answer(checks);
+    process.exitCode = checks.some((one) => one.bucket === "fail") ? 1 : checks.some((one) => one.bucket === "pending") ? 8 : 0;
+    return;
+  }
   if (args[0] === "pr" && args[1] === "merge" && pr) {
     pr.state = "MERGED"; pr.mergedAt = new Date().toISOString(); pr.closedAt = pr.mergedAt;
     pr.mergeCommit = { oid: pr.headRefOid };
