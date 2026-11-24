@@ -25,6 +25,7 @@ function withOwnHooks(t, { refuse = [] } = {}) {
   }
   gitIn(p.main, "add", "-A");
   gitIn(p.main, "commit", "-q", "-m", "own hooks");
+  gitIn(p.wt, "merge", "-q", "main"); // a relative core.hooksPath is read in each worktree
   gitIn(p.main, "config", "core.hooksPath", ".githooks");
   saveCopy(p.main);
   return p;
@@ -58,8 +59,9 @@ test("chained: the project's hook refusing refuses; pre-push stdin reaches the p
   bareRemote(p);
   assert.equal(await lib().installGitHooks(p.wt, { chain: true, out: () => {} }), true);
   assert.notEqual(commit(p, p.wt, "a.txt").status, 0, "the project's refusal refuses");
-  fs.writeFileSync(path.join(p.main, ".githooks", "pre-commit"), "#!/bin/sh\nexit 0\n");
-  assert.equal(commit(p, p.wt, "c.txt").status, 0);
+  fs.writeFileSync(path.join(p.wt, ".githooks", "pre-commit"), "#!/bin/sh\nexit 0\n"); // the worktree's own copy runs
+  const done = commit(p, p.wt, "c.txt");
+  assert.equal(done.status, 0, done.stderr);
   const pushed = tryGit(p.wt, "push", "-q", "origin", "feature/x");
   assert.equal(pushed.status, 0, pushed.stderr);
   const head = gitIn(p.wt, "rev-parse", "HEAD").trim();

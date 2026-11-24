@@ -17,7 +17,7 @@ function readChecks(ctx, repo, number) {
 
 function report(result) {
   if (result.error) console.log(`PR checks: not read (${result.error})`);
-  else if (!result.checks.length) console.log("PR checks: none");
+  else if (!result.checks.length) console.log("PR checks: none yet");
   else for (const one of result.checks) console.log(`PR check ${one.name}: ${one.bucket}`);
 }
 

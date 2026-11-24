@@ -12,7 +12,9 @@ const ROOT = path.join(__dirname, "..");
 const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
 const LATER = {}; // every listed command is built (phases 1-9)
 const USAGE = `trickster ${VERSION}
-  init [--source <repository>]        the setup Q&A in your own terminal: writes trickster.config.json, saves the pinned copy
+  setup --detect | --answers <file>   what /trickster:setup runs: --detect prints what it proposes (writes nothing);
+                                      --answers writes trickster.config.json, .gitignore, the plugin pin and the clone letter
+  approve <lane>                      record the owner's approval of a lane's command in this clone (screenshot: the UI lane)
   check [--light | --all | --lane <name>] [--story <id>]  gates, touched lanes and a UI story's screenshots;
                                       --all is the release run (every lane, no cache with releaseRunsAll)
   ship --title <title> --body <file> [--story <id>] [--base <branch>]  sync, check, push and PR; prints its checks
@@ -24,15 +26,16 @@ const USAGE = `trickster ${VERSION}
   dashboard [--port N] [--restart]    the local dashboard on 127.0.0.1: prints its address and start token;
                                       --restart replaces the one running
   rule [<kind>:<name>]                an agent, skill or rule as a session uses it (the project's override first)
-  doctor [--git-hooks | --restore | --audit]   this clone's trickster state, config and overrides; --git-hooks
-                                      installs the git safety hooks after your typed OK; --restore [--clone <letter>]
+  doctor [--git-hooks [--chain] | --restore | --audit]   this clone's trickster state, config and overrides; --git-hooks
+                                      installs the git safety hooks (--chain: the project's own hooks run after them); --restore [--clone <letter>]
                                       rebuilds the stories from the facts log and the merged PRs; --audit
                                       [--update-baseline] doc sizes, doc templates and near copies against their ratchets
   doctor --secrets [--staged] [paths…]  secret scan (always includes trickster.config.json)
   doctor --packages | --specs          installed dependencies; spec/story status consistency
   doctor --docs-impact [--base branch] docs map notes for changes in this branch
   story check-tests <id>              tests-first commits and the tests-written fact's commit in git
-  update [--source <repository>]      save and verify this version as the pinned copy, back up and migrate the config and state
+  update [--source <repository>]      what /trickster:update runs: check this plugin against its tag, save it as the pinned
+                                      copy, back up and migrate the config and state
   doctor --setup                      the setup check: node, git, gh, the config, the pinned copy, the git hooks, .gitignore
   import --from <adapter> [--dry-run] bring another workflow's stories into .trickster/; adapters are importer extensions`;
 
@@ -77,14 +80,13 @@ function doctor() {
   return state.problem || configProblem ? 1 : 0;
 }
 
-/** Installs the git safety hooks after the user's typed yes; refused without an interactive terminal */
-async function gitHooks() {
+/** Installs the git safety hooks (Claude runs it after the owner's OK in /trickster:setup); --chain keeps the project's */
+async function gitHooks(args) {
   const { installGitHooks } = require("../scripts/lib/git-hooks");
-  const ask = (question) => new Promise((resolve) => {
-    const prompt = require("node:readline").createInterface({ input: process.stdin, output: process.stdout });
-    prompt.question(question, (answer) => { prompt.close(); resolve(answer); });
-  });
-  return (await installGitHooks(process.cwd(), { ask })) ? 0 : 1;
+  try { return (await installGitHooks(process.cwd(), { chain: args.includes("--chain") })) ? 0 : 1; } catch (error) {
+    process.stderr.write(`trickster doctor --git-hooks: ${error.message}\n`);
+    return 1;
+  }
 }
 
 /** Rebuilds the story list from the facts log and the merged PRs (never over a list that holds stories) */
@@ -133,7 +135,7 @@ function rule(target) {
 function main(argv) {
   const [command, ...rest] = argv;
   if (command === "--version") { console.log(VERSION); return 0; }
-  if (!command || command === "--help" || command === "-h") { console.log(USAGE); return 0; }
+  if (!command || [command, ...rest].some((arg) => arg === "--help" || arg === "-h")) { console.log(USAGE); return 0; }
   if (command === "hook") return hook(rest[0]);
   if (process.platform !== "win32") process.stderr.write(`trickster: not tested on ${process.platform}\n`);
   if (command === "story") return require("../scripts/story/cli").main(rest);
@@ -149,9 +151,11 @@ function main(argv) {
   if (command === "doctor" && rest.includes("--setup")) return require("../scripts/checks/setup").main();
   if (command === "doctor" && rest.includes("--audit")) return audit(rest);
   if (command === "update") return require("../scripts/install/update").main(rest);
-  if (command === "init") return require("../scripts/install/init").main(rest);
+  if (command === "setup") return require("../scripts/install/setup").main(rest);
+  if (command === "approve") return require("../scripts/lanes/approve-cli").main(rest);
+  if (command === "init") { process.stderr.write("trickster init is gone: install the plugin, then type /trickster:setup in Claude Code (docs/onboarding.md)\n"); return 1; }
   if (command === "doctor" && rest.includes("--restore")) return restore(rest);
-  if (command === "doctor" && rest.includes("--git-hooks")) return gitHooks();
+  if (command === "doctor" && rest.includes("--git-hooks")) return gitHooks(rest);
   if (command === "doctor") return doctor();
   if (Object.hasOwn(LATER, command)) return later(command, LATER[command]);
   process.stderr.write(`trickster: unknown command ${command}\n${USAGE}\n`);
@@ -159,7 +163,8 @@ function main(argv) {
 }
 
 if (require.main === module) {
-  Promise.resolve(main(process.argv.slice(2))).then((code) => { process.exitCode = code; }, (error) => {
+  // a synchronous throw becomes a rejection too: one line, never a stack
+  new Promise((resolve) => resolve(main(process.argv.slice(2)))).then((code) => { process.exitCode = code; }, (error) => {
     process.stderr.write(`trickster: ${error.message}\n`);
     process.exitCode = 1;
   });

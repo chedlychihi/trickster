@@ -178,6 +178,7 @@ test("journey update: project marketplace follows the installed version and keep
   const expected = structuredClone(settings);
   expected.extraKnownMarketplaces.trickster.source = { source: "github", repo: `${owner()}/trickster`, ref: `v${NEXT}` };
   expected.enabledPlugins["trickster@trickster"] = true;
+  expected.permissions.ask = require("../../scripts/install/plugin-settings").ASK; // Claude Code asks before trickster approve
   assert.deepEqual(read(file), expected);
   const once = fs.readFileSync(file, "utf8");
   assert.equal(update(src.dir, p, src).status, 0);
@@ -193,7 +194,7 @@ test("journey update: a config newer than the package is refused with what to up
   assert.equal(again.status, 1);
   assert.match(again.stderr, /format 2/);
   assert.match(again.stderr, /newer/);
-  assert.match(again.stderr, /update trickster/);
+  assert.match(again.stderr, /update the plugin.+\/trickster:update/);
   const start = fire(ROOT, p.wt, "welcome", { hook_event_name: "SessionStart" });
   assert.match(start.stdout, /refused/i);
   assert.match(start.stdout, /format 2/);
@@ -225,7 +226,7 @@ test("journey update: the owner comes from the installed plugin, never the confi
   assert.ok(done.stderr.includes(`https://github.com/${owner()}/trickster`), done.stderr);
   assert.doesNotMatch(done.stdout + done.stderr, /mallory/);
   const hook = fire(ROOT, p.wt, "shell-traps", bash("git push"));
-  assert.ok(hook.stderr.includes(`npx github:${owner()}/trickster#v${PIN} update`), hook.stderr);
+  assert.ok(hook.stderr.includes(`/trickster:update`) && hook.stderr.includes(`v${PIN}`), hook.stderr);
   assert.doesNotMatch(hook.stderr, /mallory|not built yet/);
 });
 

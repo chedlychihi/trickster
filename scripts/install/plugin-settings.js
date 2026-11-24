@@ -5,6 +5,7 @@ const { OWNER } = require("../../hooks/pinned");
 const { writeJson } = require("../lib/artifacts");
 const VERSION = require("../../package.json").version;
 const SETTINGS = ".claude/settings.json";
+const ASK = ["Bash(trickster approve:*)", "Bash(trickster.cmd approve:*)", "PowerShell(trickster approve:*)", "PowerShell(trickster.cmd approve:*)"];
 const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
 /** Prepare without writing: malformed settings must never be replaced by defaults. */
@@ -28,9 +29,14 @@ function prepareSettings(top) {
     source: { source: "github", repo: `${OWNER}/trickster`, ref: `v${VERSION}` },
   } };
   next.enabledPlugins = { ...next.enabledPlugins, "trickster@trickster": true };
+  // Claude Code asks the owner before every `trickster approve`, also in auto mode or with an allowlist (#42)
+  if (Object.hasOwn(next, "permissions") && !object(next.permissions)) throw new Error(`${SETTINGS}: permissions must be an object`);
+  const ask = next.permissions?.ask ?? [];
+  if (!Array.isArray(ask)) throw new Error(`${SETTINGS}: permissions.ask must be a list`);
+  next.permissions = { ...next.permissions, ask: [...ask, ...ASK.filter((rule) => !ask.includes(rule))] };
   return () => {
     if (text === null || JSON.stringify(JSON.parse(text.trimStart())) !== JSON.stringify(next)) writeJson(file, next);
   };
 }
 
-module.exports = { prepareSettings, SETTINGS };
+module.exports = { prepareSettings, SETTINGS, ASK };

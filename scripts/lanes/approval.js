@@ -1,4 +1,6 @@
 // Per-clone command approvals in `<dir>/approvals.json`, dir = the clone's trust folder (main-checkout.js trustDir).
+// The owner approves a lane with `trickster approve <lane>` (approve-cli.js), which setup's `ask` permission rule puts
+// behind Claude Code's own prompt; a check only reads approvals and never asks (#42).
 const fs = require("node:fs");
 const path = require("node:path");
 const { createHash } = require("node:crypto");
@@ -19,7 +21,7 @@ function commandHash(command, pass = []) {
 function isApproved(dir, command, pass = []) {
   if (HIDING.test(command)) return false;
   try {
-    const saved = JSON.parse(fs.readFileSync(path.join(dir, "approvals.json"), "utf8").replace(/^\uFEFF/, ""));
+    const saved = JSON.parse(fs.readFileSync(path.join(dir, "approvals.json"), "utf8").replace(/^﻿/, ""));
     return saved?.[commandHash(command, pass)] === true;
   } catch (error) {
     if (error.code === "ENOENT" || error instanceof SyntaxError) return false;
@@ -27,38 +29,21 @@ function isApproved(dir, command, pass = []) {
   }
 }
 
-function askTerminal(question) {
-  return new Promise((resolve) => {
-    const prompt = require("node:readline").createInterface({ input: process.stdin, output: process.stdout });
-    let answered = false;
-    prompt.on("close", () => { if (!answered) resolve(""); });
-    prompt.question(question, (answer) => { answered = true; prompt.close(); resolve(answer); });
-  });
+/** Records the approval of this exact command (with these env.pass names); throws on a command that can hide text */
+function record(dir, command, pass = []) {
+  if (HIDING.test(command)) throw new Error(`refused command ${JSON.stringify(command)}: it holds a control character or invisible mark that can hide text`);
+  const file = path.join(dir, "approvals.json");
+  fs.mkdirSync(dir, { recursive: true });
+  withLock(file, () => writeJson(file, { ...readJson(file, {}), [commandHash(command, pass)]: true }));
 }
 
-async function approve(dir, command, {
-  pass = [], isTTY = Boolean(process.stdin.isTTY && process.stdout.isTTY), ask = askTerminal,
-  err = (line) => process.stderr.write(`${line}\n`),
-} = {}) {
-  if (HIDING.test(command)) {
-    err(`trickster: refused command ${JSON.stringify(command)}: it holds a control character or invisible mark that can hide text.`);
-    return false;
-  }
+/** true when approved; otherwise names the command and how the owner approves it (never asks) */
+async function approve(dir, command, { pass = [], lane, err = (line) => process.stderr.write(`${line}\n`) } = {}) {
   if (isApproved(dir, command, pass)) return true;
   const names = passNames(pass);
-  const shown = `${JSON.stringify(command)}${names.length ? `\nwith env.pass ${JSON.stringify(names)}` : ""}`;
-  if (!isTTY) {
-    err(`trickster: unapproved command ${shown}; approve it in your own interactive terminal (never an agent, a pipe or a flag).`);
-    return false;
-  }
-  const answer = await ask(`Run this exact command in this clone?\n${shown}\nType yes to approve: `);
-  if (String(answer ?? "").trim() !== "yes") return false;
-  const file = path.join(dir, "approvals.json");
-  withLock(file, () => {
-    const saved = readJson(file, {});
-    writeJson(file, { ...saved, [commandHash(command, pass)]: true });
-  });
-  return true;
+  const how = lane ? `trickster approve ${lane}` : "trickster approve <lane>";
+  err(`trickster: unapproved command ${JSON.stringify(command)}${names.length ? ` with env.pass ${JSON.stringify(names)}` : ""}; the owner approves it in this clone: ${how} (Claude Code asks them first).`);
+  return false;
 }
 
-module.exports = { commandHash, isApproved, approve };
+module.exports = { commandHash, isApproved, record, approve };

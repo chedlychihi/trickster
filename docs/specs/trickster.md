@@ -16,20 +16,26 @@ Goal: any developer with Claude Code runs a complete development process (storie
 Who: a solo developer or a two-person team using Claude Code on one repository (any language), on Windows first.
   Codex users get the Codex jobs; Codex is optional.
 Flow:
-  1. Install: `/plugin marketplace add <owner>/trickster#v<version>`, then `/plugin install trickster@trickster`
-     (agents, skills, hooks, rules; the marketplace tag of the pinned version) →
-     `npx github:<owner>/trickster#v<version> init` starts the setup Q&A in rounds, like a spec: it analyses the project
-     (languages, test commands, branches, UI or not, Codex, installed personal tools), proposes lanes and settings,
-     adapts the references to the project and shows every command it will run. It probes only the commands the user
-     approved, each with a timeout and a scrubbed environment. It writes `trickster.config.json` last, in one atomic
-     write, merges the marketplace and enabled plugin into `.claude/settings.json` after the same typed OK,
-     adds `.trickster/` to `.gitignore` once, and with the user's OK sets `core.hooksPath` in the clone (the only
-     hooksPath change the safety hooks allow). Every approval (a command, `core.hooksPath`) is typed by the user in
-     their own interactive terminal: never by an agent, a flag or the dashboard; a run without a TTY is refused. Ctrl-C
-     or a crash before that write leaves no config; a re-run resumes from the saved answers.
-  2. Walkthrough (end of init, again with `/where` and `/skills`): the daily loop, where to look (dashboard, retro, the
+  1. Install (Claude-guided since 0.1.2, #42): `/plugin marketplace add <owner>/trickster#v<version>`, then
+     `/plugin install trickster@trickster` (agents, skills, hooks, rules; the marketplace tag of the pinned version),
+     then `/trickster:setup`, a plugin skill: Claude guides every step in the chat and the user never types into a
+     terminal Q&A. Detect, then confirm: `trickster setup --detect` reads the project (languages, test commands and
+     the proposed lanes, branches, UI or not, Codex, the personal tools, the project's own git hooks) and writes
+     nothing; Claude shows ONE summary through the question tool and asks only what it cannot detect (the brief and
+     whether to chain the project's own git hooks; every clone is set up alike, the clone letter stays `a`). Nothing is written before that OK. Then one
+     command per step: `trickster setup --answers <file>` (the confirmed answers, a JSON file) writes
+     `trickster.config.json`, `.trickster/` into `.gitignore` once, the marketplace, the enabled plugin and the `ask`
+     rule into `.claude/settings.json` (other keys kept) and the clone letter; invalid settings or answers write
+     nothing. `trickster update` saves the pinned copy; `trickster doctor --git-hooks [--chain]` sets `core.hooksPath`
+     (the only hooksPath change the safety hooks allow; with the project's own hooks it is refused without `--chain`,
+     never replaced). No lane is probed at setup: the first `trickster check` runs the lanes, naming each as it starts.
+     Lane approvals: Claude runs `trickster approve <lane>`; the `ask` rule (`Bash(trickster approve:*)`, the `.cmd`
+     and PowerShell forms) makes Claude Code show the owner an Allow prompt even in auto mode or with an allowlist, so
+     Claude never approves its own lane commands. The approval keeps its hash (the command plus `env.pass`) and its
+     place (the clone's trust folder). `npx … init` is removed.
+  2. Walkthrough (end of /trickster:setup, again with `/where` and `/skills`): the daily loop, where to look (dashboard, retro, the
      playbook), the orchestration modes (Light / Normal / Turbo / Night) and Codex. No guided first story.
-  3. Skill-gap suggestions: init and the orchestrator name needs no installed skill covers (e.g. a project that develops
+  3. Skill-gap suggestions: setup and the orchestrator name needs no installed skill covers (e.g. a project that develops
      and writes a research paper at the same time: research and writing skills, rules adapted to that work). Each
      story has a kind and a work tag the tracker agent sets; 3 stories with the same tag and no skill covering it, or a
      need named in the installer Q&A, trigger one suggestion. An accepted one becomes a story that builds the skill in
@@ -46,7 +52,7 @@ Flow:
      as a foreign story (title, PR, branch); a clone offline for a week catches up on its next run from the merged PRs
      since its last sync.
   6. Config change: a new or changed command in the config (lanes, `devEnv` hooks, extensions, `prGate.localCheck`) is
-     shown and asked about once per clone before it runs, in the user's own terminal (Flow 1); the answer is stored per
+     approved once per clone before it runs (`trickster approve <lane>` behind Claude Code's Allow prompt, Flow 1); stored per
      clone with the command string's hash. Limit: an approval covers the command string, not what that command runs
      (`npm test` runs whatever `package.json` says, which a PR can change). An agent session meeting an unapproved
      command skips it and names it; an unapproved `devEnv.perWorktree` stops the worktree's creation and names the
@@ -57,7 +63,8 @@ Flow:
      copy's files (each file's relative path and bytes, sorted) and the tag's commit SHA; hooks verify the copy against
      that SHA-256 (npm's packed copy is not the git tree), the commit is kept for the moved-tag check, the repository
      owner comes from the installed plugin (never the config), and a tag that moved to another SHA is refused. The
-     update refreshes the project marketplace's version ref, preserving other settings. Plugin `bin/trickster`
+     update refreshes the project marketplace's version ref, preserving other settings; since 0.1.2 it runs from the
+     updated plugin (/trickster:update) and refuses a plugin whose files differ from the tag's commit (line endings aside). Plugin `bin/trickster`
      (sh, LF, executable) and `bin/trickster.cmd` forward every argument and exit code to their adjacent CLI.
      The root marketplace uses the plugin repository's owner and keeps version only in the plugin manifest.
      Teammates trust the folder and run `claude plugin install trickster@trickster --scope project` once.
@@ -75,13 +82,13 @@ Who can do what: the git safety hooks refuse commits and pushes on the protected
   phase 2's git hooks on a hook crash, a commit or push on a protected branch is still refused. A card or brief is
   refused without its `tests-written` fact; the merge gate refuses a PR without a green local-check status of its
   commit, and for a UI story without the user's "Look OK" step. The playbook's owner part is the owner's clone only
-  (owner named in the config). Commands from the config run only after the user's OK in that clone, typed in their own
-  terminal (Flow 1, 6); an agent, a flag or the dashboard can never approve. The dashboard refuses a request whose
+  (owner named in the config). Commands from the config run only after the owner's approval in that clone (Claude Code's
+  Allow prompt on `trickster approve`, Flow 1, 6); an agent, a flag or the dashboard never approves. The dashboard refuses a request whose
   `Host` is not `127.0.0.1:<port>`/`localhost:<port>` or whose `Origin` is foreign (403), and every POST needs the token
   made at that dashboard start. The GitHub status uses `gh`'s own login; trickster never stores a token. Codex jobs run
   in their own worktree outside the repo, `workspace-write` sandbox, no network, `approval_policy="never"`, no secrets
   in the brief; the Codex inbox shows the diff before the ship.
-Created / changed: `trickster.config.json` (committed, written by init after the user approves its summary); the state
+Created / changed: `trickster.config.json` (committed, written by /trickster:setup after the user confirms its summary); the state
   folder `.trickster/`, gitignored, in the main checkout: stories, facts, ship queue, hand-offs, check results, runs
   (the per-clone command approvals and the lane cache sit in `<git common dir>/trickster/`, a path no branch can
   commit to or move with `state.dir`) (a project "keeps only its config and stories" (round 3): the stories are this local
@@ -154,7 +161,7 @@ Order (phases; each adds its tests; fixture configs are written by hand until ph
   8. Installer, walkthrough and update: `trickster init` (rounds, saved answers, config writer, command probe, lane
      proposal, tool and skill-gap suggestions, the Playwright browser download offered for a UI project), `trickster
      update` (backup, config and state migration, rollback, the override warnings) and the session-start version check; the onboarding guide,
-     the setup check, skills where/skills. Tests: `test/journeys/installer.test.js`, `test/journeys/update.test.js`.
+     the setup check, skills where/skills. Tests: `test/journeys/setup.test.js` (was installer.test.js), `test/journeys/update.test.js`.
   9. Import: `trickster import --from <adapter> [--dry-run]` (Flow 8), the importer extension kind, the import of
      in-flight work (open PRs, running jobs, ship-queue entries, worktrees in the old layout). Test:
      `test/journeys/import.test.js`.
@@ -241,18 +248,20 @@ Claude's defaults (confirmed by the owner, round 7): config `trickster.config.js
 folder `.trickster/` in the main checkout, added to `.gitignore` by init.
 
 Claude's defaults (24-11, technical, from the spec review; not asked):
-- Hooks and scripts: the user and init run the CLI through `npx github:<owner>/trickster#v<pin>`; `update` fetches the
-  pinned tag once through npx, checks its SHA and saves that copy in `.trickster/pkg/v<pin>/`. Plugin hooks and git
-  hooks (`.githooks/`) run that copy with `node` directly: no network, about 0.2 s per hook instead of the 2-5 s of a
-  warm npx call (a cold one downloads the package). Offline, hooks run from the saved copy as usual; a copy missing or
-  failing its SHA check refuses every commit and push, naming `trickster update` (fail closed). Every hook runs the
-  pinned package's script. init sets `core.hooksPath` once per clone with the user's OK (worktrees share the clone's
-  config).
-- CLI commands: `init`, `check [--all]`, `story`, `hook <name>`, `dashboard`, `doctor [--git-hooks | --restore]`
-  (`--git-hooks`: the git safety hooks and the deny list, after the user's typed OK), `update`,
-  `import --from <adapter> [--dry-run]`. The plugin's matching version comes from the marketplace tag `v<version>`.
-- A private git dependency needs git credentials: `npx` uses the clone's own git login (`gh auth setup-git`); trickster
-  stores none. The GitHub status uses `gh`'s login.
+- Hooks and scripts (0.1.2): the plugin's `bin/` puts `trickster` on Claude's shell PATH, and the skills
+  /trickster:setup and /trickster:update run it; `update` fetches the pinned tag, checks the plugin's files against it
+  and its SHA, and saves that copy in `.trickster/pkg/v<pin>/`. Plugin hooks and git hooks run that copy with `node`
+  directly: no network, about 0.2 s per hook. Offline, hooks run from the saved copy as usual; a copy missing or
+  failing its SHA check refuses every commit and push, naming /trickster:update (fail closed). Every hook runs the
+  pinned package's script. `trickster doctor --git-hooks` sets `core.hooksPath` once per clone after the owner's OK
+  in /trickster:setup (worktrees share the clone's config); over the project's own hooks only with `--chain`, which
+  runs trickster's hook first and the project's hook of the same name after it, same arguments and stdin, either
+  refusing refuses.
+- CLI commands: `setup --detect | --answers <file>`, `approve <lane>`, `check [--all]`, `story`, `hook <name>`,
+  `dashboard`, `doctor [--git-hooks [--chain] | --restore]`, `update`, `import --from <adapter> [--dry-run]`. The
+  plugin's matching version comes from the marketplace tag `v<version>`. `--help` after any command prints the usage.
+- A private repository needs git credentials: Claude Code's plugin install uses the clone's own git login
+  (`gh auth setup-git`); trickster stores none. The GitHub status uses `gh`'s login.
 - State safety: atomic writes (temp file + rename), a corrupt file moved aside as `<name>.corrupt-<time>`, `doctor
   --restore` from the facts log + merged PRs; a stale lock older than its pid's life is removed.
 - Process safety: each probe, lane and dev-env command gets `timeoutMinutes` (lane default 15) and on timeout the whole
@@ -465,19 +474,21 @@ is faked.
 Per phase: 1 `test/phase1-hooks.test.js`; 2 `test/phase2-config.test.js` + `test/journeys/state.test.js`; 3
 `test/phase3-stories.test.js` + `test/journeys/two-clones.test.js`; 4 `test/phase4-tests-first.test.js`; 5 lanes, story,
 tests-first-python, ui-look, safety, windows-paths journeys; 6 `test/phase6-dashboard.test.js`; 7
-`test/phase7-codex.test.js`; 8 installer + update journeys; 9 `test/journeys/import.test.js`.
+`test/phase7-codex.test.js`; 8 setup + update journeys; 9 `test/journeys/import.test.js`.
 
-Journey installer (`test/journeys/installer.test.js`):
-  1. `trickster init` on the node fixture → rounds asked in order; the summary shows every command and the lanes
-     proposed from its test scripts; after approval the config is written, `.trickster/` exists and is gitignored,
-     `core.hooksPath` is set only after the user's OK.
-  2. A configured command that fails its probe → init names it and asks again; no config written until all pass.
-     A command the user did not approve → never run.
-  3. Crash or Ctrl-C between the answers and the config write → no config, `.gitignore` unchanged or edited once;
-     the re-run resumes from the saved answers.
-  4. Codex absent → `codex.enabled: false`, no Codex inbox page, no error; present → on. A missing personal tool is
-     suggested, never required. A UI project is offered the Playwright browser download.
-  5. Re-running init on a configured repo → asks before changing anything; stories untouched.
+Journey setup (`test/journeys/setup.test.js`, #42):
+  1. `setup --detect` on the node fixture → proposes the project, branches and lanes (a `test:<x>` lane covers
+     `test/<x>/**` when that folder exists) and the project's own git hooks; writes nothing.
+  2. `setup --answers <file>` → the config, `.trickster/` gitignored once, the plugin pin with the `ask` rule, the
+     clone letter; no lane command runs. The `ask` rule is merged, never replacing other permissions; a re-run is
+     stable. Invalid answers or an invalid `.claude/settings.json` → nothing written, the settings file named.
+  3. A configured repo → detect proposes the current config; apply keeps its other keys and the stories.
+  4. `trickster init` → refused, naming /trickster:setup; the help, README, onboarding and the setup/update skills say
+     /trickster:setup.
+  Also: `test/journeys/approve.test.js` (approve records, an unapproved lane is refused naming it, never a question),
+  `test/journeys/git-hooks-chain.test.js` (both hooks run, either refuses, same arguments and stdin, a re-run keeps
+  the chain), `test/journeys/update-plugin.test.js` (a plugin differing from its tag refused; line endings only:
+  accepted), `test/trial1-gaps.test.js` (the Trial 1 gaps).
 Journey story end to end (`test/journeys/story.test.js`, node fixture):
   1. add story → spec → test-writer commit + `tests-written` fact with the failing count → build → review →
      local check → commit status set through `gh`'s login → PR → merge gate passes → merged fact from the watcher.
@@ -555,12 +566,25 @@ Rules (unit tests): config validation (unknown key, missing command, branch name
   safety gate is refused at load, named, and the core gate runs).
 Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/phase3-stories.test.js`,
   `test/phase4-tests-first.test.js`, `test/phase6-dashboard.test.js`, `test/phase6-launch.test.js`, `test/phase7-codex.test.js`,
-  `test/journeys/installer.test.js`, `test/journeys/story.test.js`, `test/journeys/two-clones.test.js`,
+  `test/journeys/setup.test.js`, `test/journeys/story.test.js`, `test/journeys/two-clones.test.js`,
   `test/journeys/state.test.js`, `test/journeys/lanes.test.js`, `test/journeys/tests-first-python.test.js`,
   `test/journeys/ui-look.test.js`, `test/journeys/safety.test.js`, `test/journeys/windows-paths.test.js`,
   `test/journeys/update.test.js`, `test/journeys/import.test.js`
 
 ## Status
+
+Version 0.1.2 (Claude-guided setup, #42, and the gaps of Trial 1, #41): `/trickster:setup` and `/trickster:update`
+are plugin skills; `trickster setup --detect | --answers <file>` (scripts/install/setup.js) replaces `init`, which
+is removed with its terminal Q&A, saved answers and lane probe. `trickster approve <lane>` (scripts/lanes/approve-cli.js)
+records an approval; setup's `ask` rule puts it behind Claude Code's Allow prompt; a check never asks. The git hooks
+chain the project's own (`doctor --git-hooks --chain`, chain.json keeps it for a re-run). `update` refuses a plugin
+whose files differ from the tag. Trial 1 gaps fixed: the welcome names only playbook files that exist; `--help` after
+any command; `check` names each lane before it runs; ship says "PR checks: none yet"; the merge gate on a base
+without a config (the install PR) is refused cleanly, naming GitHub; a command's synchronous error prints one line,
+never a stack; a `test:<x>` lane covers `test/<x>/**`. Known limits: the `ask` rule covers `trickster approve` in
+Claude's shell, not a script that writes `approvals.json`; a hook added to the project's folder after setup is chained
+only after `doctor --git-hooks --chain` again; the deny rules also refuse reading `core.hooksPath` and a commit
+message naming `--no-verify` (over-refusing).
 
 Version 0.1.1 fixes plugin installation: root marketplace, Bash/Windows CLI shims, and project settings merged on init/update with the installed version pin.
 

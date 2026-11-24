@@ -67,4 +67,24 @@ function fetchTag(source, version, commit, into) {
   });
 }
 
-module.exports = { PARTS, defaultSource, checkSource, tagCommit, fetchTag };
+/** The package files (PARTS) that differ between two trees, as forward-slash paths; line endings do not count (a
+ * plugin cache may be checked out with git's autocrlf) */
+function differences(a, b) {
+  const files = (root) => {
+    const found = new Map();
+    const walk = (rel) => {
+      const full = path.join(root, rel);
+      if (!fs.existsSync(full)) return;
+      if (fs.statSync(full).isFile()) { found.set(rel.split(path.sep).join("/"), full); return; }
+      for (const name of fs.readdirSync(full)) walk(path.join(rel, name));
+    };
+    for (const part of PARTS) walk(part);
+    return found;
+  };
+  const left = files(a);
+  const right = files(b);
+  const text = (file) => fs.readFileSync(file, "latin1").replace(/\r\n/g, "\n");
+  return [...new Set([...left.keys(), ...right.keys()])].sort().filter((rel) => !left.has(rel) || !right.has(rel) || text(left.get(rel)) !== text(right.get(rel)));
+}
+
+module.exports = { PARTS, defaultSource, checkSource, tagCommit, fetchTag, differences };

@@ -27,7 +27,9 @@ function proposeLanes(root, pkg, languages) {
   const lanes = [];
   for (const script of Object.keys(pkg?.scripts || {})) {
     const name = script === "test" ? "unit" : /^test:([A-Za-z0-9][A-Za-z0-9._-]*)$/.exec(script)?.[1];
-    if (name && !lanes.some((lane) => lane.name === name)) lanes.push({ name, command: script === "test" ? "npm test" : `npm run ${script}`, files: covered });
+    // test:<x> with its own test/<x>/ (or tests/<x>/) folder covers that folder only
+    const own = script === "test" ? null : ["test", "tests"].map((dir) => `${dir}/${name}`).find((dir) => fs.existsSync(path.join(root, dir)));
+    if (name && !lanes.some((lane) => lane.name === name)) lanes.push({ name, command: script === "test" ? "npm test" : `npm run ${script}`, files: own ? [`${own}/**`] : covered });
   }
   if (!lanes.length && languages.includes("Python")) lanes.push({ name: "unit", command: "python -m pytest", files: ["**/*.py"] });
   return lanes;

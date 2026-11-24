@@ -10,6 +10,8 @@ and correct. The template below is Claude's own checklist; the user sees only th
 ## Q&A rules
 
 - **First read what's there**: the code, notes and specs it touches, and where the same concept already exists.
+- **Something a person uses** (an install, an update, a command, a page): the first round asks how comparable tools do
+  it, and the spec follows that unless the user decides otherwise.
 - **Short rounds of 3-4 questions** (fewer for a small change, more for a shared concept): goal and daily use; flow
   and screens; who may do what, abuse, races; lifecycle, settings, notifications; reuse and refactor; edge cases and
   failures; for a UI, a UX round (the drawing beside 3-5 references of the same use case) and a quality-of-life
@@ -35,7 +37,9 @@ and correct. The template below is Claude's own checklist; the user sees only th
    the `tests-written` fact with the failing count: without it the job card and the builder's brief are refused.
 4. **Build** until those tests pass; locally only the affected tests.
 5. **Preview at the end**: Claude reads every screen or output itself first and fixes what reads wrong; then the
-   user's look (a UI). Each refine change starts with its test.
+   user's look (a UI). Each refine change starts with its test. Something a person uses gets **one real run** done the
+   way that person would (from the release, through Claude Code, in a fresh project for an install) before it counts
+   as done: tests through a fake terminal never replace it.
 6. **Status**: at the end of each session the spec's `## Status` says what is done, what is next and the open
    questions, so the next session continues from the spec alone.
 7. **PR** only when the user says a feature is done ("How it was tested": the Test plan's journeys); a bug fix or a

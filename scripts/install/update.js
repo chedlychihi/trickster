@@ -1,6 +1,7 @@
-// `trickster update` (spec Flow 7; "Claude's defaults": hooks and scripts; Spec values, "Overrides"), run as the version
-// to move to (`npx github:<owner>/trickster#v<version> update`). It refuses a config newer than this package reads and a
-// tag that moved since its record (naming both SHAs); backs up the state and the config; saves tag v<version> in
+// `trickster update` (spec Flow 7; "Claude's defaults": hooks and scripts; Spec values, "Overrides"), run from the
+// plugin of the version to move to (/trickster:update, after the owner updated the plugin). It refuses a config newer
+// than this package reads, a tag that moved since its record (naming both SHAs) and a plugin whose files differ from
+// the tag's (line endings aside: #42); backs up the state and the config; saves tag v<version> in
 // <state>/pkg/v<version>/ with its SHA-256 and commit; migrates the config (the pin moves here: commit it in a PR) and
 // the state; refreshes <state>/githooks/plugin.json and pinned.js; warns per override whose core file changed, never
 // editing it. A failure after the backup restores it: still on the old version. Going back (the pin PR reverted): this
@@ -10,13 +11,13 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
-const { gitPaths, hashDir, verifyCopy, OWNER } = require("../../hooks/pinned");
+const { gitPaths, hashDir, verifyCopy } = require("../../hooks/pinned");
 const { CONFIG_FILE, FORMAT, validateConfig, withDefaults, isInside } = require("../lib/config");
 const { MIGRATIONS, REPAIRS = [] } = require("../lib/migrations");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { trustDir } = require("../lib/main-checkout");
 const { loadOverrides, coreFile } = require("../lib/overrides");
-const { defaultSource, checkSource, tagCommit, fetchTag } = require("./source");
+const { defaultSource, checkSource, tagCommit, fetchTag, differences } = require("./source");
 const { backUp, restore, backups, prune, markRunning, finished, recoverRunning } = require("./backup");
 const { prepareSettings } = require("./plugin-settings");
 
@@ -78,7 +79,7 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync } =
   let raw;
   try { raw = JSON.parse(fs.readFileSync(configFile, "utf8").trimStart()); } catch (error) { refuse(`${CONFIG_FILE} is not valid JSON (${error.message})`); }
   const format = raw.version ?? 1;
-  if (format > FORMAT) refuse(`${CONFIG_FILE} is format ${format}, newer than trickster ${VERSION} reads (${FORMAT}): update trickster to the version that wrote it (npx github:${OWNER}/trickster#v<that version> update)`);
+  if (format > FORMAT) refuse(`${CONFIG_FILE} is format ${format}, newer than trickster ${VERSION} reads (${FORMAT}): update the plugin to the version that wrote it, then /trickster:update`);
   const stateName = raw.state?.dir ?? ".trickster";
   if (!isInside(stateName)) refuse(`${CONFIG_FILE}: state.dir must be a relative folder inside the main checkout`);
   const state = path.join(where.main, stateName);
@@ -115,6 +116,8 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync } =
       const found = readJson(path.join(staging, file), {}).version;
       if (found !== VERSION) refuse(`tag v${VERSION} holds ${file} version ${found}: not trickster ${VERSION}`);
     }
+    const differ = differences(ROOT, staging);
+    if (differ.length) refuse(`refused: this plugin's files differ from tag v${VERSION} (${differ.slice(0, 5).join(", ")}${differ.length > 5 ? ", …" : ""}): update the plugin again, then /trickster:update. Nothing changed.`);
     backup = backUp(state, configFile, { from, to: VERSION });
     markRunning(state, backup);
     const notices = [];
