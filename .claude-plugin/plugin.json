@@ -1,0 +1,10 @@
+{
+  "name": "trickster",
+  "version": "0.1.0",
+  "description": "A development workflow for Claude Code on any repository: stories, facts, spec and tests first, checks, ship and merge gate.",
+  "author": {
+    "name": "chedlychihi",
+    "url": "https://github.com/chedlychihi"
+  },
+  "repository": "https://github.com/chedlychihi/trickster"
+}

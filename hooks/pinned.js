@@ -1,0 +1,114 @@
+#!/usr/bin/env node
+// The plugin's one hook stub (spec "Claude's defaults": hooks and scripts). Every plugin hook runs
+// `node hooks/pinned.js <name>`, which runs `node .trickster/pkg/v<pin>/bin/trickster.js hook <name>`: the pinned
+// package's copy that `trickster update` saved in the main checkout's state folder, so the hook and the scripts it needs
+// always come from the pinned version. Before it runs, the copy is checked against the SHA-256 `update` recorded in
+// .trickster/pkg/v<pin>.json, and the plugin, the package and the pin must be one version. Fail closed: a copy missing,
+// changed or of another version (or an unreadable config) refuses every `git commit` / `git push` (exit 2) naming
+// `trickster update`; other commands pass with that warning, so the user can still repair it. A project without
+// trickster.config.json is not a trickster project: nothing runs. Otherwise the copy's own exit 2 is a refusal, any
+// other result passes. Self-contained (node built-ins only): it runs before anything of the copy is trusted.
+const fs = require("node:fs");
+const path = require("node:path");
+const crypto = require("node:crypto");
+const { execFileSync, spawnSync } = require("node:child_process");
+
+const CONFIG = "trickster.config.json";
+const STATE_DIR = ".trickster"; // placeholder until phase 2: the config's `state.dir`
+const PLUGIN = JSON.parse(fs.readFileSync(path.join(__dirname, "..", ".claude-plugin", "plugin.json"), "utf8"));
+const OWNER = /github\.com[/:]([^/]+)\//.exec(`${PLUGIN.repository}/`)?.[1] || "<owner>"; // from the plugin, never the config
+
+const readJson = (file) => JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "")); // a Windows editor's BOM
+
+/** The checkout's top folder and the main checkout (git's common dir), or null outside git */
+function gitPaths(folder) {
+  try {
+    const [top, common] = execFileSync("git", ["rev-parse", "--path-format=absolute", "--show-toplevel", "--git-common-dir"], { cwd: folder, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], windowsHide: true }).trim().split(/\r?\n/);
+    return { top: path.resolve(top), main: path.dirname(path.resolve(common)) };
+  } catch {
+    return null; // not a git checkout: not a trickster project
+  }
+}
+
+/** SHA-256 over every file of a folder: its relative path (forward slashes, sorted) and its bytes */
+function hashDir(dir) {
+  const hash = crypto.createHash("sha256");
+  const walk = (rel) => {
+    const entries = fs.readdirSync(path.join(dir, rel), { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    for (const entry of entries) {
+      const child = rel ? `${rel}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) walk(child);
+      else hash.update(`${child}\0`).update(fs.readFileSync(path.join(dir, child))).update("\0");
+    }
+  };
+  walk("");
+  return hash.digest("hex");
+}
+
+/** The saved copy of version `pin` in a state folder: { dir, version } when its SHA matches the record, else { dir, problem } */
+function verifyCopy(state, pin) {
+  const dir = path.join(state, "pkg", `v${pin}`);
+  const recordFile = path.join(state, "pkg", `v${pin}.json`);
+  if (!fs.existsSync(path.join(dir, "bin", "trickster.js")) || !fs.existsSync(recordFile)) return { dir, problem: `the pinned package v${pin} is missing (${dir})` };
+  let record;
+  try { record = readJson(recordFile); } catch (error) { return { dir, problem: `the record of the pinned package is unreadable (${recordFile}: ${error.message})` }; }
+  let found;
+  // a folder link or an unreadable file is a copy nobody can vouch for: a problem, never a crash that lets a commit pass
+  try { found = hashDir(dir); } catch (error) { return { dir, problem: `the pinned package v${pin} copy cannot be hashed (${error.code || error.message})` }; }
+  if (found !== record.sha256) return { dir, problem: `the pinned package v${pin} fails its SHA check (saved ${String(record.sha256).slice(0, 12)}, found ${found.slice(0, 12)})` };
+  try { return { dir, version: readJson(path.join(dir, "package.json")).version, sha: found }; } catch (error) { return { dir, problem: `the pinned package's package.json is unreadable (${error.message})` }; }
+}
+
+/** What a hook started in `folder` would run: { skip } (not a trickster project), { problem, pin } or { dir, pin, sha } */
+function inspect(folder) {
+  const where = gitPaths(folder);
+  if (!where) return { skip: "not in a git checkout" };
+  const configFile = path.join(where.top, CONFIG);
+  if (!fs.existsSync(configFile)) return { ...where, skip: `no ${CONFIG}` };
+  let pin;
+  try { pin = readJson(configFile).trickster; } catch (error) { return { ...where, problem: `${CONFIG} is unreadable (${error.message})` }; }
+  if (typeof pin !== "string" || !pin) return { ...where, problem: `${CONFIG} has no "trickster" version pin` };
+  const copy = verifyCopy(path.join(where.main, STATE_DIR), pin);
+  if (copy.problem) return { ...where, pin, problem: copy.problem };
+  if (PLUGIN.version !== pin || copy.version !== pin) return { ...where, pin, problem: `versions differ: plugin ${PLUGIN.version}, package ${copy.version}, pin ${pin}` };
+  return { ...where, pin, dir: copy.dir, sha: copy.sha };
+}
+
+const fixLine = (pin) => `Run \`npx github:${OWNER}/trickster#v${pin || "<pin>"} update\` in your own terminal (trickster update; not built yet (phase 8)).`;
+
+// shortcut: any `git ... commit|push` in the text counts (an echo of it too): over-refusing is the safe side of fail closed
+const isGitWrite = (command) => /\bgit\b[^\n;&|]*?\s(?:commit|push)\b/i.test(String(command || ""));
+
+/** A PreToolUse call that commits or pushes: refused while the pinned copy can't be trusted */
+function refuses(input) {
+  try {
+    const payload = JSON.parse(input);
+    return payload.hook_event_name === "PreToolUse" && isGitWrite(payload.tool_input?.command);
+  } catch {
+    return false; // unreadable input: nothing to refuse
+  }
+}
+
+function main(argv) {
+  const name = argv[0] || "";
+  if (!/^[\w-]+$/.test(name)) { process.stderr.write(`trickster hooks/pinned.js: not a hook name: ${name}\n`); return 0; }
+  let input = "";
+  try { input = fs.readFileSync(0, "utf8"); } catch (error) { process.stderr.write(`trickster hooks/pinned.js: no stdin (${error.code || error.message})\n`); }
+  const state = inspect(process.env.CLAUDE_PROJECT_DIR || process.cwd());
+  if (state.skip) return 0;
+  if (state.problem) {
+    const message = `trickster: ${state.problem}. ${fixLine(state.pin)}\n`;
+    if (refuses(input)) { process.stderr.write(`Blocked: no commit or push until the pinned package is trusted. ${message}`); return 2; }
+    process.stderr.write(message);
+    return 0;
+  }
+  const ran = spawnSync(process.execPath, [path.join(state.dir, "bin", "trickster.js"), "hook", name], { input, stdio: ["pipe", "inherit", "inherit"], env: process.env, windowsHide: true });
+  if (ran.error) process.stderr.write(`trickster hooks/pinned.js: ${name} did not run: ${ran.error.message}\n`);
+  return ran.status === 2 ? 2 : 0;
+}
+
+if (require.main === module) {
+  try { process.exitCode = main(process.argv.slice(2)); } catch (error) { process.stderr.write(`trickster hooks/pinned.js: ${error.message}\n`); process.exitCode = 0; }
+}
+
+module.exports = { hashDir, verifyCopy, inspect, isGitWrite, fixLine, gitPaths };

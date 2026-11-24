@@ -1,21 +1,20 @@
-# trickster: GNG's development workflow as a framework for any repository (story #710)
+# trickster: a development workflow for Claude Code, on any repository
 
-Problem: GNG's workflow (stories, facts, agents, skills, rules, checks, ship queue, QA dashboard) only runs inside GNG, and
-much of it was customised for the bot. The user, 23-11: move it into its own repository, "updated separately and usable
-on any repository", with an installer so "a new user can start real work on day one without the issues the user hit
-here". Correction (the user, 24-11): "the framework is the development process only: no screens, no Discord results".
+Problem: a working Claude Code workflow (stories, facts, agents, skills, rules, checks, a ship queue, a dashboard)
+usually lives inside the one repository it grew in, customised for that product. trickster is that development process
+as its own package: "updated separately and usable on any repository", with an installer so "a new user can start real
+work on day one" without the setup trouble its first users hit. The framework is the development process only: no
+product screens, no chat notifications.
 
-Decisions come from the Q&A rounds 1-7 of 24-11 and the user's 4 answers to the spec review (below, "Spec values").
-The config file's keys: "## Config file". Inventory used for the port lists: `qa-reports/710-inventory.md` (374
-items: 129 workflow, 102 mixed, 143 bot); its screens/Discord items are out of scope. Spec review:
-`handoff/710-spec-reviewer.md` (24-11, CHANGES); each finding is folded in below.
+Decisions come from the owner's Q&A rounds 1-7 and the answers to two spec reviews, 24-11 (below, "Spec values").
+The config file's keys: "## Config file".
 
 ```
-Feature: trickster  (module: workflow; a new repository, GNG is its first user)
-Goal: any developer with Claude Code runs GNG's development process (stories with stages, facts, spec and tests first,
-  build + review, ship + merge gate, retro) on their own repository from day one, configured instead of copied.
-Who: a solo developer or a two-person team using Claude Code on one repository (any language), on Windows first; the
-  GNG owner and the collaborator are the first users. Codex users get the Codex jobs; Codex is optional.
+Feature: trickster  (a Claude Code plugin + an npm CLI; any project adopts it through its config)
+Goal: any developer with Claude Code runs a complete development process (stories with stages, facts, spec and tests
+  first, build + review, ship + merge gate, retro) on their own repository from day one, configured instead of copied.
+Who: a solo developer or a two-person team using Claude Code on one repository (any language), on Windows first.
+  Codex users get the Codex jobs; Codex is optional.
 Flow:
   1. Install: `/plugin install trickster` (agents, skills, hooks, rules; the marketplace tag of the pinned version) →
      `npx github:<owner>/trickster#v<version> init` starts the setup Q&A in rounds, like a spec: it analyses the project
@@ -40,9 +39,10 @@ Flow:
   5. Two clones: each clone keeps its own story list in its own `.trickster/`; story ids carry the clone's short id
      (`<n>` locally unique, `<clone>-<n>` when shown to the other clone), so two clones adding a story offline never
      collide; PR titles, branch names and facts always carry the prefix (`a-7`), so the other clone's watcher reads
-     the right story. GNG's existing numeric ids are kept as they are at the switch. The watcher reads merged PRs on GitHub and records the merged fact in each clone; a merged PR for a story
-     the clone does not have is recorded as a foreign story (title, PR, branch); a clone offline for a week catches up
-     on its next run from the merged PRs since its last sync.
+     the right story. Numeric ids brought in by an import (Flow 8) are kept as they are. The watcher reads merged PRs
+     on GitHub and records the merged fact in each clone; a merged PR for a story the clone does not have is recorded
+     as a foreign story (title, PR, branch); a clone offline for a week catches up on its next run from the merged PRs
+     since its last sync.
   6. Config change: a new or changed command in the config (lanes, `devEnv` hooks, extensions, `prGate.localCheck`) is
      shown and asked about once per clone before it runs, in the user's own terminal (Flow 1); the answer is stored per
      clone with the command string's hash. Limit: an approval covers the command string, not what that command runs
@@ -51,23 +51,30 @@ Flow:
      command.
   7. Update: the version pin lives in `trickster.config.json` (`trickster: "<version>"`) and moves by a PR; the plugin
      and the npm package share that number. Each session start compares the plugin, the package and the pin, and a
-     mismatch is refused naming all three. `update` records the package's commit SHA in `.trickster/`; hooks verify
-     the package against it, the repository owner comes from the installed plugin (never the config), and a tag that
-     moved to another SHA is refused. The update backs up `.trickster/` and the config, then migrates them; a
-     migration that fails halfway restores the backup and stays on version N. Going back is reverting the pin PR: N
-     reads the backup it left.
+     mismatch is refused naming all three. `update` records in `.trickster/pkg/v<pin>.json` a SHA-256 of the saved
+     copy's files (each file's relative path and bytes, sorted) and the tag's commit SHA; hooks verify the copy against
+     that SHA-256 (npm's packed copy is not the git tree), the commit is kept for the moved-tag check, the repository
+     owner comes from the installed plugin (never the config), and a tag that moved to another SHA is refused. The
+     update backs up `.trickster/` and the config, then migrates them; a migration that fails halfway restores the
+     backup and stays on version N. Going back is reverting the pin PR: N reads the backup it left.
+  8. Import: a project with an earlier workflow runs `trickster import --from <adapter> [--dry-run]`. The adapter is an
+     extension (the project's own, or a shared one) that reads the old workflow's state. The dry run shows the counts
+     of stories, facts, steps, hand-offs and ship-queue entries and writes nothing; the import copies them into
+     `.trickster/` with their ids, leaves the old state untouched as the backup until the user deletes it, and a second
+     run changes nothing. The switch: a dry run on the owner's clone first, then one PR (the config and the project's
+     extensions); each clone imports its own state, both the same day. Reverting that PR means the old workflow and
+     drops every story and fact made after the import; there is no `import --back`.
 Who can do what: the git safety hooks refuse commits and pushes on the protected branches, `--no-verify` and hooksPath
-  changes, for the user and every agent alike, and fail closed: on a version mismatch, a missing package or a hook
-  crash, a commit or push on a protected branch is still refused. A card or brief is refused without its
-  `tests-written` fact; the merge gate refuses a PR without a green local-check status of its commit, and for a UI
-  story without the user's "Look OK" step. The playbook's owner part is the owner's clone only (owner named in the
-  config). Commands from the config run only after the user's OK in that clone, typed in their own terminal (Flow 1,
-  6); an agent, a flag or the dashboard can never approve. The dashboard refuses a request whose `Host` is not
-  `127.0.0.1:<port>`/`localhost:<port>` or whose `Origin` is foreign (403), and every POST needs the token made at
-  that dashboard start. The GitHub status uses `gh`'s
-  own login; trickster never stores a token. Codex jobs run as in GNG's `codex-run.js`: their own worktree outside the
-  repo, `workspace-write` sandbox, no network, `approval_policy="never"`, no secrets in the brief; the Codex inbox
-  shows the diff before the ship.
+  changes, for the user and every agent alike, and fail closed: on a version mismatch or a missing package, and from
+  phase 2's git hooks on a hook crash, a commit or push on a protected branch is still refused. A card or brief is
+  refused without its `tests-written` fact; the merge gate refuses a PR without a green local-check status of its
+  commit, and for a UI story without the user's "Look OK" step. The playbook's owner part is the owner's clone only
+  (owner named in the config). Commands from the config run only after the user's OK in that clone, typed in their own
+  terminal (Flow 1, 6); an agent, a flag or the dashboard can never approve. The dashboard refuses a request whose
+  `Host` is not `127.0.0.1:<port>`/`localhost:<port>` or whose `Origin` is foreign (403), and every POST needs the token
+  made at that dashboard start. The GitHub status uses `gh`'s own login; trickster never stores a token. Codex jobs run
+  in their own worktree outside the repo, `workspace-write` sandbox, no network, `approval_policy="never"`, no secrets
+  in the brief; the Codex inbox shows the diff before the ship.
 Created / changed: `trickster.config.json` (committed, written by init after the user approves its summary); the state
   folder `.trickster/`, gitignored, in the main checkout: stories, facts, ship queue, hand-offs, check results, runs,
   the per-clone command approvals (a project "keeps only its config and stories" (round 3): the stories are this local
@@ -79,154 +86,150 @@ Ends / cleanup: worktrees and branches of merged stories (`project-cleanup`); ch
   than `state.retentionDays` (stories and facts never expire); a stopped job's pid file; update backups after the next
   successful update. Uninstall leaves the config and the state folder for the user to delete.
 Settings: all in `trickster.config.json` (keys: "## Config file"); orchestration mode per session; no settings page.
-Pings: none outside the dashboard and GitHub statuses (no Discord).
-Touches: GNG's current workflow files: untouched until phase 9; then GNG's copies go, its bot parts become extensions.
-Reuse: every piece is a port of a GNG file (Order), made project-neutral; new: the installer, the config loader, the
-  lane runner, the extension registry, the update/migration, the GNG migration tool (each owned by a phase below).
+Pings: none outside the dashboard and GitHub statuses.
+Touches: a project's earlier workflow files, if any: untouched until it imports (Flow 8); then its copies go and its
+  product-only parts become extensions.
+Reuse: each phase starts from a workflow already in daily use on a real project, made project-neutral (no project
+  paths, branch names or product words; what the config will supply is a named placeholder until then); new: the
+  installer, the config loader, the lane runner, the extension registry, the update/migration, the importer (each
+  owned by a phase below).
 Screens (dashboard pages only): core = Board (+ Running now), story panel, to-do list, Today, Checks, Runs, Codex inbox
-  (when Codex is on), Retro. Projects add pages as extensions (GNG: Screens, Review/design edit, Catalogue, Coverage,
-  Problems, Release, Guide, Map, Health). The dashboard listens on 127.0.0.1 only (`dashboard.port`), no login; Host
-  and Origin checked, a per-start token on every POST, no approvals.
-Not included: Discord (posts, #ci, the bot), GNG's screens/cards/embeds rules and tools, sims, journeys.js,
-  catalog.js, GNG's release tooling, the editor, guides, bot runtime file lists; personal tools as dependencies
-  (suggested only); a guided first story; a git submodule or subtree; macOS and Linux for now (Windows first: on
-  another OS the CLI says "not tested on <os>" once and runs); a licence, a public repository or a public npm package
-  (private, on the user's GitHub account); dashboard auth or remote access.
-Order (phases; each ports the GNG files named, made project-neutral, and adds its tests; fixture configs are written
-  by hand until phase 8):
-  1. Repo skeleton (plugin manifest + npm CLI with the `trickster` bin: `init`, `check`, `story`, `hook`, `dashboard`,
-     `doctor`, `update`, `migrate-gng`): scripts/lib/main-checkout.js, scripts/lib/story-id.js, scripts/install-hooks.js,
-     scripts/claude-tools.js; hooks run-main, shell-traps, no-python, known-errors(.js/.json); package.json `prepare`,
-     `tools`, `test:tools`. Plugin hooks are thin: each runs the pinned package's `hook <name>` (the copy `update`
-     saved and verified by SHA), so the hook and the script it needs always come from the pinned package. Test: `test/phase1-hooks.test.js`.
-  2. Config and state: new config loader + schema validation, atomic state writes, corrupt-file set-aside;
-     scripts/lib/branches.js, scripts/qa/workflow-mode.js, source.js, artifacts.js, retention.js (generic part),
-     outlive-parent.js, usage-limit.js; .githooks/pre-commit, pre-merge-commit, pre-push (branches from the config;
-     pre-push also guards dev; fail closed); .claude/settings.json deny list; .claude/collaboration.json (owner).
+  (when Codex is on), Retro. Projects add pages as extensions (e.g. coverage, release, health). The dashboard listens on
+  127.0.0.1 only (`dashboard.port`), no login; Host and Origin checked, a per-start token on every POST, no approvals.
+Not included: chat notifications; a product's own screens, rules, simulations and release tooling (each project's
+  extensions); personal tools as dependencies (suggested only); a guided first story; a git submodule or subtree;
+  macOS and Linux for now (Windows first: on another OS the CLI says "not tested on <os>" once and runs); a licence, a
+  public repository or a public npm package for now (private, on the owner's GitHub account); dashboard auth or remote
+  access.
+Order (phases; each adds its tests; fixture configs are written by hand until phase 8):
+  1. Repo skeleton: the plugin manifest; the npm CLI with the `trickster` bin (`init`, `check`, `story`, `hook`,
+     `dashboard`, `doctor`, `update`, `import`; a command not built yet names its phase and exits 2); the main-checkout
+     lookup (git's common dir), story-id validation, the git-hooks installer of this repository (`prepare`), the Claude
+     tools report (`npm run tools`); the hooks shell-traps (foreground sleep, inline scripts), no-python and
+     known-errors. Plugin hooks are thin: each runs the pinned package's `hook <name>` (the copy `update` saved and
+     verified by SHA), so the hook and the script it needs always come from the pinned package. Test:
+     `test/phase1-hooks.test.js`.
+  2. Config and state: the config loader + schema validation, atomic state writes, corrupt-file set-aside; branch names
+     from the config, the orchestration mode, source and artifact helpers, retention, a child process that never
+     outlives its parent, usage-limit detection; git hooks pre-commit, pre-merge-commit, pre-push (branches from the
+     config; pre-push also guards the base branch; fail closed: a crashed hook also refuses the commit or push, where
+     phase 1's plugin hooks still let a crash pass); the Claude Code settings deny list; the collaboration owner.
      Tests: `test/phase2-config.test.js`, `test/journeys/state.test.js`.
-  3. Stories and facts: scripts/qa/todos.js and todo-* (cli, states, store via story-store, text, print, links, merge,
-     parts, persistence, pictures, sync, stage-log, waits, tasks, safe, brief, kinds, release), story-cli, story-facts,
-     story-store, story-rules, story-rounds, story-decisions, story-watcher (two-clone sync from merged PRs),
-     story-estimate, check-story, handoff, retro, retro-lenses, retro-page; hook story-state; the work tag. Tests:
-     `test/phase3-stories.test.js`, `test/journeys/two-clones.test.js`.
+  3. Stories and facts: the story list and its CLI (states, store, text, print, links, merge, parts, pictures, sync,
+     stage log, waits, tasks, brief, kinds, release), facts, story rules, rounds and decisions, the watcher (two-clone
+     sync from merged PRs), estimates, the story check, hand-offs, the retro (lenses, page); the story-state hook; the
+     work tag. Tests: `test/phase3-stories.test.js`, `test/journeys/two-clones.test.js`.
   4. Agents, skills, rules: agents explore-cheap, spec-reviewer, builder, card-reviewer, ci-fixer, docs-checker,
      pr-shipper, retro, test-writer, tracker, ux-reviewer; skills checkup, session-end, triage, where, windows-shell,
-     ci-failure, docs-check, feature-build, hotfix, orchestrate (+ job-card.md, notice.md), pr-format,
-     project-cleanup, retro, reuse-first, ship-a-branch, skills, sync, worktree; docs/rules feature-spec, no-shortcuts,
-     agent-reports, doc-templates, team-playbook/owner-playbook (mechanism, empty content), docs/dev/collaborating,
-     docs/dev/agent-traps; scripts/qa job-card (bits from `project.brief` and `codex.worktreeRoot`), coordinator,
-     orchestrate-check, batch-line, notify; hooks agents-status, guided-collab, welcome, pr-format; scripts/audit
-     doc-sizes, doc-templates, near-copies, baseline. Test: `test/phase4-tests-first.test.js` (card refused without
-     `tests-written`).
-  5. Checks and lanes: new lane runner (timeout, process-tree kill, scrubbed env, per-clone command approval);
-     scripts/qa local-checks, local-checks-part, local-checks-source, changed, unit-tests, test-cache, test-trim,
-     cheap-gates, check-slots, db-timings (as lane timings), ship, ship-queue, ship-ready, ship-fixes, ship-memory,
-     merge-gate (+ the Look OK gate), main-sync, behind-main, base-recheck, light-check, docs-only-plan, traps-pr,
-     run-log, run-summary, packages-installed, web-shot (screenshot lane, on Playwright's own browser instead of
-     headless Edge); scripts/lib/pr-checks; scripts check-secrets (+ `trickster.config.json`), check-pr-body,
-     check-feature-tests, specs-done, docs-impact (map from the config). Tests: `test/journeys/lanes.test.js`,
-     `test/journeys/story.test.js`, `test/journeys/tests-first-python.test.js`, `test/journeys/ui-look.test.js`,
-     `test/journeys/safety.test.js`, `test/journeys/windows-paths.test.js`.
-  6. Dashboard core pages: new extension registry (pages, lanes, agents, skills, stages); tools/dashboard board-page,
-     board-rules, story-card, story-panel, story-owner, todo-page, todo-label, today-page, checks-page, check-results,
-     checks-extra, checks-insights, runs-page, running-agents, running-strip, linked-*, lifecycle-*, pipeline-render,
-     shell(.js/-look.css), page.html, client.js, icons, palette, look/more-look.css, crash-log, kept, launch,
-     dashboard-app; MIXED server, data, layout, start, runner, runs, tasks, checks, checks-data, more-pages (bot routes
-     out, page registry in); scripts/qa/dashboard/, scripts/lib/dashboard-restart. Test: `test/phase6-dashboard.test.js`.
-  7. Codex (optional; on when init finds Codex): scripts/qa codex-run (its sandbox argv as is), todo-codex; skill
-     codex, orchestrate/codex.md, codex-prompt-rules.md; dashboard codex-inbox-page, codex-changes. Test:
+     ci-failure, docs-check, feature-build, hotfix, orchestrate (job card, completion notice), pr-format,
+     project-cleanup, retro, reuse-first, ship-a-branch, skills, sync, worktree; process rules feature-spec,
+     no-shortcuts, agent-reports, doc templates, the team and owner playbooks (the mechanism, empty content),
+     collaborating, agent traps; the job card (its project bits from `project.brief` and `codex.worktreeRoot`), the
+     coordinator, the orchestration check, batch lines, notices; hooks agents-status, guided-collab, welcome, pr-format;
+     audits doc sizes, doc templates, near copies, baseline. Test: `test/phase4-tests-first.test.js` (card refused
+     without `tests-written`).
+  5. Checks and lanes: the lane runner (timeout, process-tree kill, scrubbed env, per-clone command approval); the local
+     check of touched lanes, the changed-files plan, the test result cache, cheap gates, check slots, lane timings, the
+     ship and its queue (readiness, fixes, memory), the merge gate (+ the Look OK gate), base sync and the behind-base
+     check, the light check, the docs-only plan, the traps PR, the run log and summary, the installed-packages check,
+     the screenshot lane (Playwright's own browser), PR checks, the secret scan (+ `trickster.config.json`), the PR body
+     check, the feature-tests check, specs done, docs impact (its map from the config). Tests:
+     `test/journeys/lanes.test.js`, `test/journeys/story.test.js`, `test/journeys/tests-first-python.test.js`,
+     `test/journeys/ui-look.test.js`, `test/journeys/safety.test.js`, `test/journeys/windows-paths.test.js`.
+  6. Dashboard core pages: the extension registry (pages, lanes, agents, skills, stages, importers); Board (rules,
+     story card, panel, owner), to-do list, Today, Checks (results, insights), Runs, Running now, story lifecycle and
+     pipeline, the page shell, client, icons, palette, crash log, launch and restart; the server with its page
+     registry. Test: `test/phase6-dashboard.test.js`.
+  7. Codex (optional; on when init finds Codex): the Codex runner (its sandbox argv as in Claude's defaults), Codex
+     jobs on stories, the codex skill and prompt rules, the Codex inbox page and its changes view. Test:
      `test/phase7-codex.test.js`.
-  8. Installer, walkthrough and update: new `trickster init` (rounds, saved answers, config writer, command probe,
-     lane proposal, tool and skill-gap suggestions, the Playwright browser download offered for a UI project), new
-     `trickster update` (backup, config and state migration, rollback) and the session-start version check; ports
-     docs/dev/onboarding.md, scripts/setup-check.js (generic part), skills where/skills. Tests:
-     `test/journeys/installer.test.js`, `test/journeys/update.test.js`.
-  9. GNG switches over: new `trickster migrate-gng [--dry-run]`; GNG's `trickster.config.json`; extensions: dashboard
-     pages Screens, Review/design edit, Catalogue, Coverage, Problems, Release, Guide, Map, Health; lanes db, smoke,
-     sims (lanes.js, journeys.js, catalog.js, scripts/lib/test-database.js); bot agents and skills (addon-dev,
-     isolation-reviewer, module-reviewer, qa-runner, release-captain, screens-checker; embed-style, module-channels,
-     module-qa, module-review, picture-reorder, release, ux-research); stage rule "Waiting for /bot Update"; GNG's
-     ported copies removed, a pointer left at each old path. GitHub statuses only: GNG's #ci posts stop. The switch:
-     a dry run on the owner's clone first; then one PR, and both clones switch the same day, each migrating its own
-     `qa-reports/` (copied into `.trickster/`, `qa-reports/` kept as a backup until the user deletes it). Reverting the
-     PR means the old workflow, and it drops every story and fact made after the switch: there is no `migrate-gng
-     --back`. Test: `test/journeys/gng-switch.test.js`.
+  8. Installer, walkthrough and update: `trickster init` (rounds, saved answers, config writer, command probe, lane
+     proposal, tool and skill-gap suggestions, the Playwright browser download offered for a UI project), `trickster
+     update` (backup, config and state migration, rollback) and the session-start version check; the onboarding guide,
+     the setup check, skills where/skills. Tests: `test/journeys/installer.test.js`, `test/journeys/update.test.js`.
+  9. Import: `trickster import --from <adapter> [--dry-run]` (Flow 8), the importer extension kind, the import of
+     in-flight work (open PRs, running jobs, ship-queue entries, worktrees in the old layout). Test:
+     `test/journeys/import.test.js`.
 Open questions: none (rounds 1-7, the spec review's 4 answers and the re-review's 3, 24-11).
 ```
 
 ## Spec values
 
-The user's answers, word for word as saved on #710 (24-11):
+The owner's answers (24-11), worded for any project:
 
-- Correction: "the framework is the development process only: no screens, no Discord results; many GNG parts were
-  customised for the bot."
+- Scope: "the framework is the development process only: no screens, no chat results"; a product's own customisations
+  stay with that product.
 - Round 1: "core = story list + stages, the facts state machine, the dashboard Board (development pages only), estimates
   + retro; checks = the project's own commands from a config, one local check before a PR, a GitHub commit status, the
-  merge gate (no lanes, sims, Discord); agents = spec + tests first, build + review, ship + fix, tracker/retro/docs;
-  Codex jobs = core but optional (on when the installer finds Codex)."
+  merge gate (no product-specific lanes or simulations, no chat notifications); agents = spec + tests first, build +
+  review, ship + fix, tracker/retro/docs; Codex jobs = core but optional (on when the installer finds Codex)."
 - Round 2: "branches configurable, dev->main by default (a single main allowed); rules in the framework: process rules
   (feature-spec, no-shortcuts, agent-reports, doc templates, collaborating), the playbook system as a mechanism
   (content per project), git safety hooks, orchestration modes (Light/Normal/Turbo/Night); results = GitHub commit
-  status + dashboard (no Discord); personal tools (rtk, caveman, ponytail, graphify, ui-ux-pro-max, humanizer)
-  suggested by the installer, rules never depend on them."
+  status + dashboard; personal tools (rtk, caveman, ponytail, graphify, ui-ux-pro-max, humanizer) suggested by the
+  installer, rules never depend on them."
 - Round 3: "package = a Claude Code plugin (agents, skills, hooks, rules; /plugin install and update) + an npm package
   with a CLI (scripts, dashboard); a project keeps only its config and stories. State = a gitignored folder in the
-  project's main checkout (found through git's common dir). Migration = extract from GNG, GNG is the first user via a
-  config; bot-only parts (screens, sims, Discord, release, editor) stay in GNG as its extras; no stories lost.
-  Installer day one = setup Q&A in rounds (writes the config, checks each command runs), a walkthrough + guided first
-  story, skill-gap suggestions, tool suggestions."
+  project's main checkout (found through git's common dir). Adoption = a project with an earlier workflow imports it
+  and keeps its product-only parts as its own extensions; no stories lost. Installer day one = setup Q&A in rounds
+  (writes the config, checks each command runs), a walkthrough + guided first story, skill-gap suggestions, tool
+  suggestions."
 - Round 4: "dev environment = generic hooks ('start dev env', 'per-worktree setup') the project fills in; job card =
-  same sections, project-neutral (GNG bits come from the config); two-person team = each clone keeps its own list,
-  PRs + the watcher sync merged facts, shared rules come with the plugin; name = trickster."
-- Round 5: "GNG's bot-only parts plug in as project extensions (extra dashboard pages, check lanes, agents/skills,
-  stage rules such as Waiting for /bot Update); walkthrough = daily loop, where to look, modes + Codex (no guided first
-  story); first step = a new trickster repository first, ported piece by piece, GNG untouched until the switch."
+  same sections, project-neutral (the project's bits come from the config); two-person team = each clone keeps its own
+  list, PRs + the watcher sync merged facts, shared rules come with the plugin; name = trickster."
+- Round 5: "a product's own parts plug in as project extensions (extra dashboard pages, check lanes, agents/skills,
+  stage rules such as 'Waiting for deploy'); walkthrough = daily loop, where to look, modes + Codex (no guided first
+  story); first step = a new trickster repository, built piece by piece, an adopting project untouched until it
+  imports."
 - Round 5, pages: "dashboard core = Board (+ Running now), story panel, to-do list, Today, Checks, Runs, Codex inbox,
-  Retro; GNG extensions = Screens, Review/design edit, Catalogue, Coverage, Problems, Release, Guide, Map, Health."
+  Retro; anything else is a project's extension page."
 - Round 6, testing: "config test lanes (name, command, files it covers; only touched lanes run, all before a release;
   the installer proposes lanes); tests-first is the same rule in any language (test-writer commit, tests-written fact
   with the failing count, card/brief refused without it, trickster runs the lane to confirm the right failure); apps
   with a UI get a screenshot lane (before/after pictures on the story), the user's 'Look OK' step before merge, and a
-  UX reviewer agent (ui-ux-pro-max if installed); GNG's test helpers stay as generic per-lane features (result cache,
+  UX reviewer agent (ui-ux-pro-max if installed); the test helpers become generic per-lane features (result cache,
   one flaky retry, timings)."
-- The 23-11 notes: the installer "analyses the project's current needs, adapts its references to that project, then
-  explains the dev process"; skill gaps: "Helpful skills it could add are suggested to the user and built as stories"
-  (the research-paper example: "working on research papers, developing and writing a paper at the same time").
-- Round 7, the open questions (the user, 24-11):
-  - Versions: "GNG pins a trickster version and updates it by PR. The plugin and the npm package share one version
-    number."
-  - Repo: "private, on the user's GitHub account. No licence or public npm for now."
+- The first notes (23-11): the installer "analyses the project's current needs, adapts its references to that project,
+  then explains the dev process"; skill gaps: "Helpful skills it could add are suggested to the user and built as
+  stories" (the research-paper example: "working on research papers, developing and writing a paper at the same time").
+- Round 7, the open questions:
+  - Versions: "a project pins a trickster version and updates it by PR. The plugin and the npm package share one
+    version number."
+  - Repo: "private, on the owner's GitHub account. No licence or public npm for now."
   - Platforms: "Windows first. The screenshot lane uses Playwright's own browser."
-  - GNG switch: "GitHub statuses only (the #ci posts stop). Both clones switch the same day with one PR, after a dry
-    run on the owner's clone."
+  - Switch: "GitHub statuses only (no chat posts). A project with two clones switches both the same day with one PR,
+    after a dry run on the owner's clone."
   - Skill gaps: "suggest a skill when the same kind of work shows up in 3+ stories with no skill covering it, or when
     the installer Q&A names a need. An accepted skill is built as a story in the project's .claude/skills."
   - Defaults confirmed: "trickster.config.json at the root, and a gitignored .trickster/ state folder."
-- The spec review's questions (the user, 24-11):
+- The spec review's questions:
   1. "The version pin lives in trickster.config.json, run through `npx github:<owner>/trickster#v<version>`. Each
      session checks that the plugin matches."
   2. "New or changed config commands (lanes, dev-env hooks, extensions) are shown and asked about once per clone
      before they run. Checks get a timeout and kill the whole process tree."
-  3. "The GNG switch copies qa-reports/ state into .trickster/ and keeps qa-reports/ as a backup until the user
+  3. "An import copies the old workflow's state into .trickster/ and keeps the old state as a backup until the user
      deletes it. Reverting the PR means the old workflow."
   4. "Skill gaps: story kind + a work tag set by the tracker agent; 3 stories with the same tag and no skill trigger
      a suggestion."
-- The re-review's questions (the user, 24-11):
+- The re-review's questions:
   1. "Approvals (new config commands, core.hooksPath) happen only in the user's own interactive terminal: never by an
      agent, a flag or the dashboard, and a non-TTY run is refused. State the limit: an approval covers the command
      string, not what that command runs."
-  2. "Hooks verify the package against a commit SHA saved at the last `update`. The owner is taken from the installed
+  2. "Hooks verify the package against a SHA saved at the last `update`. The owner is taken from the installed
      plugin, not the config. A moved tag is refused."
-  3. "Reverting the GNG switch drops the stories and facts made after it; there is no migrate-gng --back."
-  Also asked by the user: the dashboard checks Host and Origin and puts a per-start token on every POST, approvals
-  never go through it; PR titles, branches and facts carry the clone prefix, `cloneId` lives in `.trickster/`; the
-  Windows base env below; an unapproved `devEnv.perWorktree` in an agent session stops the worktree's creation.
+  3. "Reverting an import drops the stories and facts made after it; there is no `import --back`."
+  Also asked: the dashboard checks Host and Origin and puts a per-start token on every POST, approvals never go
+  through it; PR titles, branches and facts carry the clone prefix, `cloneId` lives in `.trickster/`; the Windows base
+  env below; an unapproved `devEnv.perWorktree` in an agent session stops the worktree's creation.
+- Phase 1 rulings (24-11): the hooks check a SHA-256 of the saved copy's files, the commit is kept for the moved-tag
+  check; Node >= 22; a crashed plugin hook still passes in phase 1, phase 2's git hooks fail closed on a crash. The
+  CLI's importer is generic (`import --from <adapter>`), its adapters are extensions.
 
 How later answers settle earlier ones (no question needed): round 6's config lanes replace round 1's "no lanes" (round 1
-excluded GNG's bot lanes and sims); round 5's "no guided first story" replaces round 3's; the review's answer 1 replaces
-the earlier `package.json` git-dependency default.
+excluded product-specific lanes and simulations); round 5's "no guided first story" replaces round 3's; the review's
+answer 1 replaces the earlier `package.json` git-dependency default.
 
-Claude's defaults (confirmed by the user, round 7): config `trickster.config.json` at the repository root; the state
+Claude's defaults (confirmed by the owner, round 7): config `trickster.config.json` at the repository root; the state
 folder `.trickster/` in the main checkout, added to `.gitignore` by init.
 
 Claude's defaults (24-11, technical, from the spec review; not asked):
@@ -234,11 +237,11 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
   pinned tag once through npx, checks its SHA and saves that copy in `.trickster/pkg/v<pin>/`. Plugin hooks and git
   hooks (`.githooks/`) run that copy with `node` directly: no network, about 0.2 s per hook instead of the 2-5 s of a
   warm npx call (a cold one downloads the package). Offline, hooks run from the saved copy as usual; a copy missing or
-  failing its SHA check refuses every commit and push, naming `trickster update` (fail closed). The one-tree rule of
-  `run-main.js` becomes "every hook runs the pinned package's script". init sets `core.hooksPath` once per clone with
-  the user's OK (worktrees share the clone's config).
+  failing its SHA check refuses every commit and push, naming `trickster update` (fail closed). Every hook runs the
+  pinned package's script. init sets `core.hooksPath` once per clone with the user's OK (worktrees share the clone's
+  config).
 - CLI commands: `init`, `check [--all]`, `story`, `hook <name>`, `dashboard`, `doctor [--restore]`, `update`,
-  `migrate-gng [--dry-run]`. The plugin's matching version comes from the marketplace tag `v<version>`.
+  `import --from <adapter> [--dry-run]`. The plugin's matching version comes from the marketplace tag `v<version>`.
 - A private git dependency needs git credentials: `npx` uses the clone's own git login (`gh auth setup-git`); trickster
   stores none. The GitHub status uses `gh`'s login.
 - State safety: atomic writes (temp file + rename), a corrupt file moved aside as `<name>.corrupt-<time>`, `doctor
@@ -248,10 +251,10 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
   `SystemRoot`, `APPDATA`, `LOCALAPPDATA`, `ProgramFiles`, `ProgramData`, `ComSpec`, `USERNAME` and the names in
   `env.pass`; `.env` is never read by trickster. Commands run through `cmd.exe /d /s /c` on Windows,
   so the config's quoting is cmd's. `check-secrets` covers `trickster.config.json`; the config holds names, never values.
-- Codex: the sandbox argv of GNG's `codex-run.js` unchanged (`workspace-write`, no network, `/tmp` excluded, memories
+- Codex: the sandbox argv of the proven Codex runner unchanged (`workspace-write`, no network, `/tmp` excluded, memories
   off); a write outside the worktree is the sandbox's refusal.
 - "Before a release" = `trickster check --all` (`releaseRunsAll`): every lane, no cache. A project's release tooling is
-  its own extension (GNG's stays in GNG).
+  its own extension.
 - `state.retentionDays: 30` covers check results, runs, screenshots and logs; stories, facts and hand-offs never expire.
 - Dashboard: `dashboard.port` 7777, bound to 127.0.0.1, no auth (local only).
 - Job card: the project bits come from `project.brief` (one paragraph: what the project is) and `codex.worktreeRoot`;
@@ -266,24 +269,25 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
   characters (init warns), hooks run by Node, never by the shell (Git Bash and PowerShell alike).
 - `modes.default: "Normal"`.
 
-Config keys (values and GNG's example: "## Config file"): `trickster` (version pin), `project` (name, owner, brief), `branches` (base, live, protected, prefixes), `lanes` (name, command, files, cache, retry, failCount,
-timeoutMinutes) + `fallbackLane` + `releaseRunsAll`, `env` (pass), `ui` (screenshotLane, lookStep, uxReviewer),
-`runtime` (paths, protected, docsMap, scanRoots), `state` (dir, retentionDays), `prGate` (localCheck, status,
-testsFirst, prTemplate), `devEnv` (start, perWorktree, worktreeRoot, linkDirs), `dashboard` (port), `codex`, `modes`,
-`playbook`, `tools`, `extensions` (page, lane, agents, skills, stage).
+Config keys (values and an example: "## Config file"): `trickster` (version pin), `project` (name, owner, brief),
+`branches` (base, live, protected, prefixes), `lanes` (name, command, files, cache, retry, failCount, timeoutMinutes) +
+`fallbackLane` + `releaseRunsAll`, `env` (pass), `ui` (screenshotLane, lookStep, uxReviewer), `runtime` (paths,
+protected, docsMap, scanRoots), `state` (dir, retentionDays), `prGate` (localCheck, status, testsFirst, prTemplate),
+`devEnv` (start, perWorktree, worktreeRoot, linkDirs), `dashboard` (port), `codex`, `modes`, `playbook`, `tools`,
+`extensions` (page, lane, agents, skills, stage, importer).
 
 ## Config file
 
 `trickster.config.json` sits at the project's root, is committed, and is written by `trickster init` after the user
-approves its summary. Every key has a default; GNG's values are the example.
+approves its summary. Every key has a default; the values below are an example web app.
 
 ```jsonc
 {
   "version": 1,                       // config format; `trickster update` migrates older formats
   "trickster": "1.0.0",               // the pinned version (plugin and npm package); moved by a PR
   "project": {
-    "name": "gng", "owner": "<github login>",   // owner: the owner-playbook clone (collaboration.json today)
-    "brief": "A WoW guild Discord bot (Node, discord.js, Prisma)."    // the job card's project paragraph
+    "name": "shop-web", "owner": "<github login>",   // owner: the clone the playbook's owner part applies to
+    "brief": "A web shop: a Node and Express API with PostgreSQL, and a React front end."   // the job card's project paragraph
   },                                  // the clone's id is not here: init stores it in .trickster/
 
   "branches": {                       // round 2: configurable, dev -> main by default, a single main allowed
@@ -294,41 +298,41 @@ approves its summary. Every key has a default; GNG's values are the example.
   },
 
   "lanes": [                          // round 6: name, command, files it covers; only touched lanes run
-    { "name": "unit", "command": "npm test", "files": ["src/**", "tests/unit/**"],
-      "cache": true, "retry": 1,      // GNG's helpers as per-lane features: result cache, one flaky retry
+    { "name": "unit", "command": "npm test", "files": ["src/**", "test/unit/**"],
+      "cache": true, "retry": 1,      // per-lane test helpers: result cache, one flaky retry
       "timeoutMinutes": 15,           // then the whole process tree is killed
       "failCount": "# fail (\\d+)" }, // optional: how the tests-written fact reads the failing count (else the exit code)
-    { "name": "docs", "command": "npm run audit", "files": ["docs/**", "*.md"] }
+    { "name": "docs", "command": "npm run lint:docs", "files": ["docs/**", "*.md"] }
   ],
   "fallbackLane": "unit",             // a changed file no lane covers
   "releaseRunsAll": true,             // `trickster check --all`: every lane, no cache
   "env": { "pass": ["DATABASE_URL_TEST"] },   // names only: the variables a lane may see beyond the base set
 
   "ui": {                             // round 6: only for an app with a UI; absent = no screenshot lane, no look step
-    "screenshotLane": { "command": "<starts the app>", "url": "http://localhost:3000", "pages": ["/"] },   // Playwright's own browser
+    "screenshotLane": { "command": "npm run dev", "url": "http://localhost:3000", "pages": ["/", "/cart"] },   // Playwright's own browser
     "lookStep": true,                 // the user's "Look OK" before merge
     "uxReviewer": true                // the ux-reviewer agent; ui-ux-pro-max used only if installed
   },
 
   "runtime": {                        // the paths a change counts as product code (protected review, docs map, job card)
-    "paths": ["src/", "index.js", "prisma/"],
-    "protected": ["src/core/", "src/shared/", "prisma/"],
-    "docsMap": { "src/modules/<m>/": "docs/architecture/<m>.md" },
-    "scanRoots": ["src", "scripts", "tools"]   // audits: duplicates, import cycles, hidden children
+    "paths": ["src/", "server.js", "migrations/"],
+    "protected": ["src/core/", "migrations/"],
+    "docsMap": { "src/<m>/": "docs/architecture/<m>.md" },
+    "scanRoots": ["src", "scripts"]   // audits: duplicates, import cycles, hidden children
   },
 
   "state": { "dir": ".trickster", "retentionDays": 30 },     // gitignored, in the main checkout (git's common dir)
 
   "prGate": {                         // round 1: one local check before a PR, a GitHub commit status, the merge gate
     "localCheck": "trickster check",  // runs the touched lanes
-    "status": "local checks",         // the GitHub commit status's context name (GNG keeps it: open PRs still pass)
+    "status": "local checks",         // the GitHub commit status's context name (an importing project keeps its old one)
     "testsFirst": ["feature", "fix"], // branch kinds whose card or brief needs the tests-written fact
     "prTemplate": ".github/pull_request_template.md"
   },
 
   "devEnv": {                         // round 4: generic hooks the project fills in
-    "start": "npm run dev:up",        // "start dev env"
-    "perWorktree": "npx prisma generate",   // "per-worktree setup", run in each new worktree
+    "start": "npm run dev",           // "start dev env"
+    "perWorktree": "npm run db:types",   // "per-worktree setup", run in each new worktree
     "worktreeRoot": ".claude/worktrees",
     "linkDirs": ["node_modules"]      // a junction to the main checkout's copy
   },
@@ -343,28 +347,27 @@ approves its summary. Every key has a default; GNG's values are the example.
 
   "tools": { "suggested": ["rtk", "caveman", "ponytail", "graphify", "ui-ux-pro-max", "humanizer"] },   // never required
 
-  "extensions": [                     // round 5: a project's own parts; GNG's list
-    { "kind": "page",  "name": "Screens", "module": "tools/dashboard/screens-page.js" },
-    { "kind": "lane",  "name": "db", "command": "npm run test:db", "files": ["prisma/**", "tests/db/**"] },
+  "extensions": [                     // round 5: a project's own parts
+    { "kind": "page",  "name": "Coverage", "module": "tools/dashboard/coverage-page.js" },
+    { "kind": "lane",  "name": "e2e", "command": "npm run test:e2e", "files": ["e2e/**", "src/**"] },
     { "kind": "agents", "dir": ".claude/agents" },
     { "kind": "skills", "dir": ".claude/skills" },
-    { "kind": "stage", "name": "Waiting for /bot Update", "after": "merged", "endsWith": "bot-updated" }
+    { "kind": "stage", "name": "Waiting for deploy", "after": "merged", "endsWith": "deployed" },
+    { "kind": "importer", "name": "old-workflow", "module": "tools/import/old-workflow.js" }
   ]
 }
 ```
 
-GNG's full extension list (phase 9): pages Screens, Review/design edit, Catalogue, Coverage, Problems, Release, Guide,
-Map, Health; lanes db, smoke, sims; its bot agents and skills; the stage "Waiting for /bot Update".
-
 ## Test plan
 
-Tests live in the trickster repository; each phase's ported files keep their GNG unit tests, made project-neutral.
-Fixtures: `test/fixtures/{node-app,python-lib,web-ui}` with hand-written configs until phase 8; GitHub is faked.
+Tests live in the trickster repository; each phase's pieces keep the unit tests of the workflow they come from, made
+project-neutral. Fixtures: `test/fixtures/{node-app,python-lib,web-ui}` with hand-written configs until phase 8; GitHub
+is faked.
 
 Per phase: 1 `test/phase1-hooks.test.js`; 2 `test/phase2-config.test.js` + `test/journeys/state.test.js`; 3
 `test/phase3-stories.test.js` + `test/journeys/two-clones.test.js`; 4 `test/phase4-tests-first.test.js`; 5 lanes, story,
 tests-first-python, ui-look, safety, windows-paths journeys; 6 `test/phase6-dashboard.test.js`; 7
-`test/phase7-codex.test.js`; 8 installer + update journeys; 9 `test/journeys/gng-switch.test.js`.
+`test/phase7-codex.test.js`; 8 installer + update journeys; 9 `test/journeys/import.test.js`.
 
 Journey installer (`test/journeys/installer.test.js`):
   1. `trickster init` on the node fixture → rounds asked in order; the summary shows every command and the lanes
@@ -429,19 +432,20 @@ Journey update (`test/journeys/update.test.js`): the pin moves from N to N+1 →
   the tag `v<N+1>` moved to another commit after the update → refused, naming both SHAs; a config edited to another
   repository owner → ignored, the owner comes from the installed plugin; offline after an update → hooks run from the
   saved copy, each under 1 s.
-Journey GNG switch (`test/journeys/gng-switch.test.js`, a copy of GNG's `qa-reports/` state):
-  1. `migrate-gng --dry-run` → the counts of stories, facts, steps, hand-offs and ship-queue entries; nothing written.
-  2. `migrate-gng` → `.trickster/` holds the same counts and ids; `qa-reports/` untouched (the backup); a second run
-     changes nothing.
+Journey import (`test/journeys/import.test.js`, a fake old-workflow state and a fixture adapter):
+  1. `import --from <adapter> --dry-run` → the counts of stories, facts, steps, hand-offs and ship-queue entries;
+     nothing written.
+  2. `import --from <adapter>` → `.trickster/` holds the same counts and ids; the old state untouched (the backup); a
+     second run changes nothing.
   3. In flight: a story with an open PR, a running agent's pid file, a ship-queue entry mid-merge and a worktree in
-     the old layout → all carried over; the open PR still passes the merge gate (status context "local checks").
-  4. The collaborator's clone migrates its own `qa-reports/`; the PR's code still runs the old workflow on a clone
-     that has not migrated yet (no `.trickster/`: told to run `migrate-gng`, nothing lost).
-  5. GNG's extensions (pages, db/smoke/sim lanes, stage "Waiting for /bot Update") load from its config; one that fails
-     to load is named and the core still runs; no #ci post is sent, only the GitHub status.
-  6. Revert: a story and a fact added after the switch, then the PR reverted → the old workflow reads `qa-reports/`
-     as it was at the switch; the new story and fact are not there (dropped, as stated); no `--back` command exists.
-  7. GNG's numeric ids are the same after the switch; new stories get the clone prefix.
+     the old layout → all carried over; the open PR still passes the merge gate (its status context kept).
+  4. The second clone imports its own state; the PR's code still runs the old workflow on a clone that has not
+     imported yet (no `.trickster/`: told to run `import`, nothing lost).
+  5. The project's extensions (pages, lanes, a stage) load from its config; one that fails to load is named and the
+     core still runs; no chat post is sent, only the GitHub status. An unknown adapter → named, nothing written.
+  6. Revert: a story and a fact added after the import, then the PR reverted → the old workflow reads its state as it
+     was at the import; the new story and fact are not there (dropped, as stated); no `--back` exists.
+  7. Imported numeric ids are the same after the import; new stories get the clone prefix.
 Rules (unit tests): config validation (unknown key, missing command, branch names, the pin), lane selection from
   changed files, story-state transitions and facts, git common-dir lookup of the main checkout, extension registry
   (a stage after a core stage; one removing a core stage refused), the skill-gap rule (3 stories with the same work
@@ -453,8 +457,8 @@ Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/pha
   `test/journeys/installer.test.js`, `test/journeys/story.test.js`, `test/journeys/two-clones.test.js`,
   `test/journeys/state.test.js`, `test/journeys/lanes.test.js`, `test/journeys/tests-first-python.test.js`,
   `test/journeys/ui-look.test.js`, `test/journeys/safety.test.js`, `test/journeys/windows-paths.test.js`,
-  `test/journeys/update.test.js`, `test/journeys/gng-switch.test.js`
+  `test/journeys/update.test.js`, `test/journeys/import.test.js`
 
 ## Status
 
-Spec review done 24-11; waiting for the user's approval.
+Approved 24-11. Phase 1 (repo skeleton) built on branch `phase-1-skeleton`, PR #1.
