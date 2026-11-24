@@ -1,5 +1,5 @@
 // trickster's own CI (the owner, 24-11: Actions minutes on a private repo are limited, Windows counts double):
-// `npm test` on pull requests only, Ubuntu only, Node 22, no secrets; docs-only changes skip it and a new push cancels
+// `npm test` on pull requests only, Ubuntu only, Node 22, no secrets; documentation changes skip it and a new push cancels
 // the run it replaces. Windows is the local gate (CLAUDE.md, "Checks and CI minutes").
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -22,15 +22,17 @@ test("the CI workflow runs npm test on pull requests only, Ubuntu only, Node 22,
   assert.match(yml, /permissions:\s*\r?\n\s*contents:\s*read/, "read-only token");
 });
 
-test("docs-only changes skip CI and a new push cancels the run it replaces", () => {
+test("only docs/**, README.md and CLAUDE.md skip CI; product Markdown runs it; a new push cancels the old run", () => {
   const yml = fs.readFileSync(FILE, "utf8");
-  assert.match(yml, /paths-ignore:[\s\S]*["']\*\*\/\*\.md["'][\s\S]*["']docs\/\*\*["']/);
+  const ignored = [...yml.matchAll(/^\s+- "([^"]+)"\s*$/gm)].map((match) => match[1]);
+  assert.deepEqual(ignored.sort(), ["CLAUDE.md", "README.md", "docs/**"], "skills, rules and agents are tested product files");
   assert.match(yml, /concurrency:\s*\r?\n\s*group:.*pull_request\.number[\s\S]*cancel-in-progress:\s*true/);
 });
 
 test("a stuck test or job cannot burn hours: a per-test timeout in npm test, a job timeout in CI", () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
   assert.match(pkg.scripts.test, /--test-timeout=\d+/);
+  assert.match(pkg.scripts["test:tools"], /--test-timeout=300000/);
   assert.match(fs.readFileSync(FILE, "utf8"), /timeout-minutes:\s*\d+/);
 });
 
@@ -45,6 +47,22 @@ test("the temp project's cleanup never throws: a folder Windows still holds is l
   for (const fn of after) assert.doesNotThrow(() => fn());
   fs.rmSync = rm;
   rm(p.dir, { recursive: true, force: true });
+});
+
+test("the source fixture cleanup retries and never throws when Windows holds its folder", (t) => {
+  const after = [];
+  const p = require("../helpers/source").sourceRepo({ after: (fn) => after.push(fn) });
+  const rm = fs.rmSync;
+  t.after(() => { fs.rmSync = rm; rm(p.dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); });
+  let options;
+  fs.rmSync = (target, opts) => {
+    if (fs.realpathSync.native(target) !== fs.realpathSync.native(p.dir)) return rm(target, opts);
+    options = opts;
+    throw Object.assign(new Error("folder held"), { code: "EBUSY" });
+  };
+  for (const fn of after) assert.doesNotThrow(fn);
+  assert.equal(options.maxRetries, 10);
+  assert.equal(options.retryDelay, 200);
 });
 
 test("every action is pinned to a full commit SHA, its version in a comment", () => {

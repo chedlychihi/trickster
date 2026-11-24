@@ -22,6 +22,9 @@ test("config: a name or prefix that is an Object.prototype key is refused; an ex
   assert.match(errorsOf([{ kind: "stage", name: "constructor", after: "merge", endsWith: "merged" }]).join("\n"), /^extensions\[0\]\.name: /m);
   for (const prefix of ["constructor", "toString", "hasOwnProperty"]) {
     assert.match(errorsOf([], { branches: { prefixes: ["feature", prefix] } }).join("\n"), /^branches\.prefixes\[1\]: /m, prefix);
+    const lane = { name: prefix, command: "node test.js", files: ["test/**"] };
+    assert.match(errorsOf([], { lanes: [lane] }).join("\n"), /^lanes\[0\]\.name: /m, prefix);
+    assert.match(errorsOf([{ kind: "lane", ...lane }]).join("\n"), /^extensions\[0\]\.name: /m, prefix);
   }
   assert.match(errorsOf([{ kind: "constructor" }]).join("\n"), /^extensions\[0\]\.kind: must be one of/m);
 });
@@ -101,6 +104,58 @@ test("trickster update repairs an old stage's endsWith in the config and says so
   assert.ok(config.extensions.some((one) => one.kind === "fact" && one.name === "deployed"), JSON.stringify(config));
   assert.match(done.stdout, /notice: .*deployed/);
 });
+
+const repairCases = [
+  { endsWith: "Deployed", expected: "deployed" },
+  { endsWith: "sign off", expected: "sign-off" },
+  { endsWith: "hook-failed", manual: /endsWith.*story fact|story fact.*endsWith/i },
+  { endsWith: "deployed", after: "done", manual: /after.*merge/i },
+  { endsWith: "deployed", after: "hold", manual: /after.*merge/i },
+];
+for (const { endsWith, expected, after = "merge", manual } of repairCases) {
+  const raw = { version: 1, trickster: PIN, extensions: [{ kind: "stage", name: "Release sign-off", after, endsWith }] };
+  test(`repair: endsWith ${endsWith}, after ${after} gives a valid config or an actionable refusal`, () => {
+    const { REPAIRS } = lib("lib", "migrations.js");
+    const before = structuredClone(raw);
+    const notices = REPAIRS.map((step) => step.notice(raw)).filter(Boolean).join("\n");
+    const errors = errorsOf(raw.extensions).join("\n");
+    assert.match(notices, /Release sign-off/);
+    if (manual) {
+      assert.match(notices, manual);
+      assert.doesNotMatch(errors, /trickster update adds it/);
+      assert.match(errors, manual);
+      assert.throws(() => REPAIRS.reduce((next, step) => step.config(next), structuredClone(raw)), manual);
+    } else {
+      assert.match(errors, /trickster update adds it/);
+      assert.ok(notices.includes(JSON.stringify(endsWith)) && notices.includes(JSON.stringify(expected)), notices);
+      const fixed = REPAIRS.reduce((next, step) => step.config(next), structuredClone(raw));
+      assert.deepEqual(errorsOf(fixed.extensions), []);
+      assert.equal(fixed.extensions[0].endsWith, expected);
+      assert.deepEqual(fixed.extensions.slice(1), [{ kind: "fact", name: expected }]);
+      assert.deepEqual(REPAIRS.reduce((next, step) => step.config(next), structuredClone(fixed)), fixed);
+      assert.ok(REPAIRS.every((step) => !step.notice(fixed)), "no notice on a second run");
+    }
+    assert.deepEqual(raw, before, "planning and repairing leave the input alone");
+  });
+  test(`update: endsWith ${endsWith}, after ${after} repairs or refuses without changing the config`, (t) => {
+    const p = project(t, { config: minimalConfig({ ...raw, branches: { base: "main" } }) });
+    const src = require("./helpers/source").sourceRepo(t);
+    const file = path.join(p.wt, "trickster.config.json"), before = fs.readFileSync(file, "utf8");
+    const done = spawnSync(process.execPath, [CLI, "update", "--source", src.dir], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000 });
+    assert.equal(done.status, manual ? 1 : 0, done.stdout + done.stderr);
+    if (manual) {
+      assert.match(done.stderr, /Release sign-off/);
+      assert.match(done.stderr, manual);
+      assert.equal(fs.readFileSync(file, "utf8"), before);
+      assert.equal(fs.existsSync(path.join(p.main, ".trickster", "pkg", `v${PIN}.json`)), false);
+    } else {
+      assert.match(done.stdout, /notice: .*Release sign-off/);
+      const fixed = JSON.parse(fs.readFileSync(file, "utf8"));
+      assert.equal(fixed.extensions[0].endsWith, expected);
+      assert.deepEqual(errorsOf(fixed.extensions), []);
+    }
+  });
+}
 
 // ---------- ext
 
