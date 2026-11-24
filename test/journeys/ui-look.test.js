@@ -52,7 +52,7 @@ test("ui look: before/after pictures of every page on the story, the server tree
   const p = await uiProject(t);
   const run = p.run("check");
   assert.equal(run.status, 0, run.stderr + run.stdout);
-  assert.match(run.stdout, /screenshots: green/);
+  assert.match(run.stdout, /screenshots: green/, run.stderr);
   const shots = pictures(p);
   assert.deepEqual(shots.map((one) => one.label), ["before /", "before /cart", "after /", "after /cart"]);
   for (const shot of shots) {

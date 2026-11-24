@@ -6,6 +6,8 @@ const { isApproved, approve } = require("./approval");
 const { changedFiles, makePlan } = require("./plan");
 const { fingerprint, cacheFor } = require("./cache");
 const { runLane } = require("./runner");
+const { screenshotLane } = require("./screenshots");
+const { linkedStory } = require("../ship/story");
 const { context, source } = require("../ship/context");
 const { cheapGates } = require("../checks/cheap-gates");
 const Status = require("../ship/status");
@@ -96,6 +98,11 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
         results.push(result); console.log(`local-check: ${result.status}`);
       }
       if (results.some((item) => item.status === "red")) return { code, sha: before.sha, lanes: names };
+      if (!opts.lane && !plan.docsOnly && ctx.config.ui?.screenshotLane) {
+        const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });
+        const shots = await screenshotLane(ctx, store, story, { base: opts.base || ctx.config.branches.base });
+        if (shots?.status === "red") return { code, sha: before.sha, lanes: names };
+      }
     }
     const after = source(ctx.root);
     if (after.sha !== before.sha || after.dirty !== before.dirty) throw new Error("check source changed while running (HEAD or working tree); run check again");

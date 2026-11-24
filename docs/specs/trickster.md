@@ -282,7 +282,8 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
 Config keys (values and an example: "## Config file"): `trickster` (version pin), `project` (name, owner, brief),
 `branches` (base, live, protected, prefixes), `lanes` (name, command, files, cache, retry, failCount, timeoutMinutes) +
 `fallbackLane` + `releaseRunsAll`, `env` (pass), `ui` (screenshotLane, lookStep, uxReviewer), `runtime` (paths,
-protected, docsMap, scanRoots), `state` (dir, retentionDays), `prGate` (localCheck, status, testsFirst, prTemplate),
+protected, docsMap, scanRoots), `state` (dir, retentionDays), `prGate` (localCheck, status, testsFirst, prTemplate,
+requiredChecks: optional, added in phase 5b2),
 `devEnv` (start, perWorktree, worktreeRoot, linkDirs), `dashboard` (port), `codex`, `modes`, `playbook`, `tools`,
 `extensions` (page, lane, agents, skills, stage, importer, override).
 
@@ -337,7 +338,8 @@ approves its summary. Every key has a default; the values below are an example w
     "localCheck": "trickster check",  // runs the touched lanes
     "status": "local checks",         // the GitHub commit status's context name (an importing project keeps its old one)
     "testsFirst": ["feature", "fix"], // branch kinds whose card or brief needs the tests-written fact
-    "prTemplate": ".github/pull_request_template.md"
+    "prTemplate": ".github/pull_request_template.md",
+    "requiredChecks": ["ci/test"]     // optional: remote PR checks (gh pr checks) the merge gate needs green; default none
   },
 
   "devEnv": {                         // round 4: generic hooks the project fills in
@@ -538,12 +540,23 @@ Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/pha
 
 Phase 9 built: generic project-local importer, read-only dry-run, validated neutral shape, preserved ids and in-flight work, source-hash idempotence and per-clone import guidance; revert uses the untouched old backup.
 Phase 5b1 built: light/docs-only checks, HEAD status and reuse, merge-only base sync, serialized ship queue, PR/story facts, merge/Look OK gate, retained check/ship runs.
+Phase 5b2 (branch `phase-5b2-release`) built: the release run (`check --all`: every lane; `releaseRunsAll: false` lets
+a cached green lane skip); the screenshot lane (`scripts/lanes/screenshots.js`: for a story linked to the check, the
+approved `ui.screenshotLane.command` runs through the lane worker in a throwaway worktree of `origin/<base>` (Before)
+and in the checkout (After), `url` polled up to 120 s, every page pictured with Playwright's own browser found through
+the project's `playwright`, the server tree killed after each side, the pictures stored on the story labeled
+`before <page>` / `after <page>`, replacing the lane's earlier ones; no `playwright` → skipped and named; a server that
+exits or never answers → red; `TRICKSTER_SCREENSHOTTER` names a test fake like `TRICKSTER_GH`); PR checks (`gh pr
+checks --repo`, reported by ship and merge; the optional `prGate.requiredChecks`, a documented addition to the config
+keys read from the base's config, refuses a required check that is failing, pending or missing, or unreadable checks).
+Tests: `test/phase5b2.test.js`, `test/journeys/ui-look.test.js` (the ux-reviewer part stays with the agents). The
+traps PR is not built: the spec names it without defining it.
 Phase 5c built: standalone secret, installed-packages, feature-tests, specs-done and docs-impact checks; secret commits refused by the pinned pre-commit hook.
 Phase 5a (branch `phase-5a-lanes`): `trickster check [--all | --lane <name>]`, the changed-files plan (against
 `origin/<base>` first, the fallback lane for uncovered files), the lane runner (timeout and process-tree kill, also when
 the runner itself is killed; a scrubbed env; one retry; failCount; the last 64 KB of output), per-clone approvals of
 the command plus its `env.pass` names and the lane result cache, both in `<git common dir>/trickster/`. The release
-automation (`releaseRunsAll`) waits for a later phase; `check --all` already runs every lane without cache.
+run (`releaseRunsAll`) came with phase 5b2.
 
 Phase 8 (branch `phase-8-installer`): `trickster init` (four rounds, answers saved per round in `<git common
 dir>/trickster/init-answers.json`, the lanes proposed from the test scripts, every command shown and probed after its
@@ -638,6 +651,9 @@ Known gaps (later phases):
   same branch is not flagged, though it stays in the pushed history (phase 5b review, item 10).
 - A ship queue holder that hangs (alive, never finishing) keeps every later ship in the clone waiting; only a dead
   holder drops out (phase 5b review, item 11).
+- Screenshot lane: the Before side runs the branch's approved command in the base's checkout (a base without the UI
+  only notes "no before pictures"); one url and port serve both sides in turn; old picture files stay until the state's
+  cleanup; a Playwright browser that is not downloaded is red, not skipped.
 - Look OK is a `look-ok` fact recorded with `--by you`; the facts log trusts its `by` field, so an agent that types
   `--by you` passes the gate (story steps carry no author at all).
 - The story watcher, orchestrate and retro still call `gh pr list` without `--repo` (gh picks the repository from

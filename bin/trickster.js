@@ -13,9 +13,10 @@ const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf
 const LATER = {}; // every listed command is built (phases 1-9)
 const USAGE = `trickster ${VERSION}
   init [--source <repository>]        the setup Q&A in your own terminal: writes trickster.config.json, saves the pinned copy
-  check [--light | --all | --lane <name>] [--story <id>]  gates and touched lanes; --all bypasses cache
-  ship --title <title> --body <file> [--story <id>] [--base <branch>]  sync, check, push and PR
-  merge <pr>                          enforce the local status, template, tests-first and Look OK gates
+  check [--light | --all | --lane <name>] [--story <id>]  gates, touched lanes and a UI story's screenshots;
+                                      --all is the release run (every lane, no cache with releaseRunsAll)
+  ship --title <title> --body <file> [--story <id>] [--base <branch>]  sync, check, push and PR; prints its checks
+  merge <pr>                          enforce the local status, required PR checks, template, tests-first and Look OK
   runs [--last N]                     recent check and ship runs
   story [<command>]                   stories and facts: list, add, set, show, done, fact, watch, … (scripts/story/cli.js)
   hook <name>                         run one hook of this package (the plugin's hooks call it)

@@ -8,7 +8,8 @@ configure it for your project instead of copying it in.
 It comes in two parts. A Claude Code plugin brings the agents, skills, rules and hooks. An npm package brings the
 `trickster` CLI. Your project keeps only its `trickster.config.json` and a gitignored `.trickster/` state folder.
 
-**Status:** phases 1-4, phase 5a (lane engine), 5b1 (light check, ship queue, merge gate and runs), 5c (standalone
+**Status:** phases 1-4, phase 5a (lane engine), 5b1 (light check, ship queue, merge gate and runs), 5b2 (release
+run, screenshot lane, PR checks), 5c (standalone
 checks), 6 (dashboard), 8 (installer and update) and 9 (generic import). The plugin manifest and the CLI exist. The hooks run from a
 SHA-verified copy of the pinned version, and refuse commits and pushes when that copy is missing or changed.
 `trickster.config.json` is checked against its schema (`trickster doctor` names a bad key), state files are written
@@ -55,8 +56,21 @@ when `ui.lookStep` is on. The gate (status name, template, testsFirst, lookStep)
 the checkout's, and the story is the PR's link or branch (a title naming another story is refused). Every `gh` call
 names origin's repository (`--repo owner/repo`); `trickster check` posts a status only for a commit origin has. It merges with the PR
 body as the commit body; `story watch` records the merged fact. `trickster runs [--last N]` prints check and ship
-records from `<state>/runs.jsonl`, kept for `state.retentionDays`. Release automation, screenshots and remote CI
-checks remain for later work; installed packages stay a doctor check.
+records from `<state>/runs.jsonl`, kept for `state.retentionDays`. Installed packages stay a doctor check.
+
+Phase 5b2 adds the rest of phase 5:
+
+- The release run: `trickster check --all` runs every lane; with `releaseRunsAll` (default true) no cached result
+  counts. With `releaseRunsAll: false` a cached green lane is skipped.
+- The screenshot lane: with `ui.screenshotLane` set, `trickster check` (and the light check of `ship`) for a linked
+  story starts the approved `command` (the same per-clone approval as a lane) in a throwaway worktree of
+  `origin/<base>` and then in the checkout, waits for `url`, pictures each of `pages` (default `/`) with Playwright's
+  own browser, and stops the server's whole process tree after each side. The pictures (`before <page>`, `after
+  <page>`) replace the lane's earlier ones on the story, in `<state>/pictures/`. Without `playwright` in the project the
+  lane is skipped and named, never red; a server that exits or never answers (120 s) is red.
+- PR checks: `ship` and `merge` print the PR's remote checks (`gh pr checks --repo`). `prGate.requiredChecks`
+  (optional, a list of check names, read from the base's config) makes `merge` refuse a required check that is
+  failing, pending or missing, or checks that cannot be read.
 
 Phase 5c adds standalone checks (the lane engine is separate):
 
