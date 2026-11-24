@@ -8,6 +8,7 @@ const { checkBody } = require("../hooks/pr-format");
 const { readFacts } = require("../story/facts");
 const { refOf } = require("../story/clone");
 const { gh, ghJson } = require("../lib/gh");
+const { readChecks, report, refusal } = require("./pr-checks");
 
 /** The user's Look OK: a look-ok fact recorded by "you" (a step's text carries no author, so it proves nothing) */
 function lookedOk(store, id) {
@@ -27,6 +28,11 @@ function main(args, cwd = process.cwd()) {
   const statuses = ghJson(["api", `repos/${repo}/commits/${pr.headRefOid}/statuses`, "--paginate", "--slurp"], { cwd: ctx.root }).flat();
   if (statuses.find((one) => one.context === gate.config.prGate.status)?.state !== "success")
     throw new Error(`PR head ${pr.headRefOid} has no green ${gate.config.prGate.status} status; run trickster check on that commit`);
+  // gh pr checks reads the PR's current head; --match-head-commit below refuses a head that moved since pr view
+  const checks = readChecks(ctx, repo, pr.number);
+  report(checks);
+  const red = refusal(checks, gate.config.prGate.requiredChecks);
+  if (red) throw new Error(red);
   const format = checkBody(pr.body, gate.template);
   if (!format.ok) throw new Error(format.errors.join("\n"));
   const { story, store } = linkedStory(ctx.root, gate.config, { number: pr.number, title: pr.title, branch: pr.headRefName });
