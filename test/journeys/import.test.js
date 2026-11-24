@@ -222,6 +222,7 @@ test("import 5: an async ES module loads beside other project extensions; core a
   const extensions = [
     { kind: "importer", name: "async-reader", module: "tools/import/reader.mjs" },
     { kind: "page", name: "Extra page", module: "tools/missing-page.js" },
+    { kind: "fact", name: "published" },
     { kind: "stage", name: "Waiting for publish", after: "merged", endsWith: "published" },
     { kind: "lane", name: "extra", command: "node --version", files: ["extra/**"] },
   ];

@@ -263,8 +263,16 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
 - Dashboard: `dashboard.port` 7777, bound to 127.0.0.1, no auth (local only).
 - Job card: the project bits come from `project.brief` (one paragraph: what the project is) and `codex.worktreeRoot`;
   the main checkout path is found through git, never written in a file.
-- Stage extensions: a stage is added after a core stage (`after`), with a name and the fact that ends it; it cannot
-  remove or reorder core stages.
+- Stage extensions: a stage is added after a core stage (`after`), with a name and the fact that ends it (`endsWith`:
+  a core fact kind or a fact extension, else a config error); it cannot remove or reorder core stages.
+- Kind and fact extensions: a `kind` extension `{ name, like }` is a project's own story kind, accepted wherever a core
+  kind is (`story add|set --kind`, the store, `doctor --restore`, the dashboard, import); it behaves as `like` (a core
+  kind or a branch prefix) for the branch prefix (the kind itself when it is a prefix, else `like`), the stages its
+  like skips and the tests-first gate (gated when the kind or its like is in `prGate.testsFirst`). A `fact` extension
+  `{ name, requires? }` is a project's own fact kind: `story fact` records it, `requires` naming the data it can't do
+  without (like a core kind's); the stories' stages ignore it, a stage extension may end with it. Names are lowercase
+  words; one naming a core kind or another extension of its kind is a config error naming the key path. An unknown
+  kind is refused as before.
 - Overrides (the user, 24-11: "the version itself should stay customisable"): an `override` extension replaces a core
   agent, skill or process rule by name with the project's own file; the project file wins and the core one is not
   loaded. `trickster doctor` lists every override with the core version it replaced; `trickster update` warns, per
@@ -284,7 +292,7 @@ Config keys (values and an example: "## Config file"): `trickster` (version pin)
 `fallbackLane` + `releaseRunsAll`, `env` (pass), `ui` (screenshotLane, lookStep, uxReviewer), `runtime` (paths,
 protected, docsMap, scanRoots), `state` (dir, retentionDays), `prGate` (localCheck, status, testsFirst, prTemplate),
 `devEnv` (start, perWorktree, worktreeRoot, linkDirs), `dashboard` (port), `codex`, `modes`, `playbook`, `tools`,
-`extensions` (page, lane, agents, skills, stage, importer, override).
+`extensions` (page, lane, agents, skills, stage, importer, override, kind, fact).
 
 ## Config file
 
@@ -362,7 +370,9 @@ approves its summary. Every key has a default; the values below are an example w
     { "kind": "lane",  "name": "e2e", "command": "npm run test:e2e", "files": ["e2e/**", "src/**"] },
     { "kind": "agents", "dir": ".claude/agents" },
     { "kind": "skills", "dir": ".claude/skills" },
+    { "kind": "fact",  "name": "deployed", "requires": ["url"] },   // a project's own fact kind
     { "kind": "stage", "name": "Waiting for deploy", "after": "merged", "endsWith": "deployed" },
+    { "kind": "kind",  "name": "review", "like": "fix" },           // a project's own story kind, gated as a fix
     { "kind": "importer", "name": "old-workflow", "module": "tools/import/old-workflow.js" },
     { "kind": "override", "replaces": "skill:ship-a-branch", "file": ".claude/skills/ship-a-branch/SKILL.md" }
   ]
@@ -378,7 +388,7 @@ are refused before loading. CommonJS and ES modules export `read(projectRoot)` (
 trusts its adapter: loading it and calling `read` must be read-only, including during a dry run. No adapter ships in
 the package; `test/fixtures/importers/old-workflow.js` is a test-only reference reading the fake `old-workflow/` folder.
 Unknown, duplicate, unloadable or throwing adapters are named and cause no importer writes.
-Shape checks guard against adapter bugs, not hostility: the trusted adapter runs code; accepted facts' `by`/`kind` and story stages are copied as supplied.
+Shape checks guard against adapter bugs, not hostility: the trusted adapter runs code; accepted facts' `by`/`kind` and story stages are copied as supplied (an extension stage's name becomes the core stage it waits in).
 
 The returned JSON-compatible object requires `cloneId` (one lowercase letter identifying this clone) and all seven
 arrays below, including empty arrays. Numeric ids are positive safe integers; references must name an imported story.
@@ -387,8 +397,8 @@ Story titles are capped at 300 characters, step text at 2000 and all other strin
 
 | Array | Required fields on each entry | Optional fields / meaning |
 | --- | --- | --- |
-| `stories` | `id`, `title`, `kind`, `stage` | Only these keys and optional `details`, `by`, `addedAt`, `updatedAt`, `link`, `parent`, `after`, `spec`, `tasks`, `parts` are kept. Extra keys (including `needs` and `stageLog`) are dropped; steps go in `steps`. `kind` and `stage` are core ids. |
-| `facts` | `ts`, `story`, `kind`, `by`, `data` | Core fact kinds and their required data (e.g. tests-written: `branch`, `commit`, `failing`). `story` is a numeric string or this clone's prefixed ref; storyless `hook-failed` uses null. Exactly one `added` fact per story. Lines must fit under 4 KB without clipping. |
+| `stories` | `id`, `title`, `kind`, `stage` | Only these keys and optional `details`, `by`, `addedAt`, `updatedAt`, `link`, `parent`, `after`, `spec`, `tasks`, `parts` are kept. Extra keys (including `needs` and `stageLog`) are dropped; steps go in `steps`. `kind` is a core kind or a kind extension; `stage` a core stage id or a stage extension's name, stored as the core stage after its `after` (its `endsWith` fact ends it). Optional `ext`: an object the project owns (e.g. `{ "<project>": {…} }`), at most 4096 bytes as JSON (refused past it, never clipped), kept as supplied and never read or changed by the core. |
+| `facts` | `ts`, `story`, `kind`, `by`, `data` | Core fact kinds or fact extensions and their required data (an extension's `requires`) (e.g. tests-written: `branch`, `commit`, `failing`). `story` is a numeric string or this clone's prefixed ref; storyless `hook-failed` uses null. Exactly one `added` fact per story. Lines must fit under 4 KB without clipping. |
 | `steps` | `story`, `id`, `text`, `done`, `at`, `stage` | `story` is numeric; step ids are unique within the story and kept, including gaps. |
 | `handoffs` | `id`, `status`, `branch`, `worktree`, `prBody`, `tests`, `at` | `id` is the story number; core hand-off statuses, `tests` is passed/total, paths are absolute and exist. The worktree's branch must match when it is a git worktree. |
 | `shipQueue` | `id`, `pid`, `branch`, `at` | `id` is a string or number, `pid` a positive integer; extra fields (e.g. `phase: "merging"`, `pr`) are kept. Dead entries are carried over too; the queue's normal dead-pid cleanup still applies on the next ship. |
@@ -612,8 +622,12 @@ on the server (every text escaped), the client only jumps, adds an idea and move
 (`scripts/story/typed-set.js`: a fact-decided stage refused, no force from a page, every story rule). A start trusts
 or `--restart` stops a running dashboard only when its port answers with the pid file's pid and this main checkout.
 Checks and Runs read `<state>/checks/*.json` (phase 5a's format).
-Open: a page extension's module is loaded without the per-clone approval (phase 5's); `story fact` refuses an
-extension stage's `endsWith` kind (facts.js KINDS), so only a hand-written fact ends that stage for now.
+Open: a page extension's module is loaded without the per-clone approval (phase 5's).
+Kind and fact extensions built (branch `feature/kind-fact-extensions`; Spec values, "Kind and fact extensions"): a
+project's own story kinds (`like` for the branch prefix, skipped stages and tests-first gate) and fact kinds
+(`requires`), a stage's `endsWith` checked against both, `story fact` recording an extension fact (so it ends its
+stage), import accepting extension kinds, stages and facts plus a per-story `ext` object (4096 bytes at most). Tests:
+`test/extensions-kinds.test.js`.
 
 Known gaps (later phases):
 - Codex: the journey safety item "a job that writes outside its worktree → the sandbox refuses the write, the job ends

@@ -248,7 +248,7 @@ test("registry: a stage extension sits right after its core stage; one replacing
 });
 
 test("Board: the stage extension's column follows its core stage's; a done story without its end fact waits there", async (t) => {
-  const where = fixture(t, { extensions: [{ kind: "stage", name: "Waiting for deploy", after: "merge", endsWith: "deployed" }] });
+  const where = fixture(t, { extensions: [{ kind: "fact", name: "deployed" }, { kind: "stage", name: "Waiting for deploy", after: "merge", endsWith: "deployed" }] });
   const dashboard = await serve(t, where.main);
   const page = await html(dashboard, "/");
   const columns = [...page.matchAll(/data-col="([^"]+)"/g)].map((match) => match[1]);

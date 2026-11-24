@@ -58,7 +58,7 @@ async function run(root, text, { env = process.env, timeoutMinutes = 15 } = {}) 
   try {
     const old = readJob(store, item.id);
     if (old && !replaceable(old)) throw new Error("This story already has a Codex job; collect and review it before creating another story");
-    const branch = Cards.testsWrittenOf(store, item.id)?.data.branch || item.link?.branch || branchName(item, store.clone(), store.config.branches.prefixes);
+    const branch = Cards.testsWrittenOf(store, item.id)?.data.branch || item.link?.branch || branchName(item, store.clone(), store.config.branches.prefixes, store.kinds);
     if (store.config.branches.protected.includes(branch)) throw new Error(`Codex cannot use protected branch ${branch}`);
     const base = git(source, ["rev-parse", "--verify", `refs/heads/${branch}^{commit}`]).trim();
     if (old) setAside(store, old);

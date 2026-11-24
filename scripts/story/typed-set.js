@@ -18,7 +18,7 @@ function typedSet(store, id, fields, { by = "claude", force, actor = by, now = s
   }
   const forced = Object.fromEntries(decided.map((key) => [key, fields[key]]));
   const typed = Object.fromEntries(Object.entries(fields).filter(([key]) => !decided.includes(key)));
-  let result = Object.keys(typed).length || !decided.length ? store.change((list) => S.setStory(list, String(id), typed, { by, now })) : { status: 200, item };
+  let result = Object.keys(typed).length || !decided.length ? store.change((list) => S.setStory(list, String(id), typed, { by, now, kinds: store.kinds })) : { status: 200, item };
   if (!result.error && decided.length) {
     const recorded = store.record({ story: String(id), kind: "forced", by: actor, data: { fields: forced, reason: force } });
     if (recorded.error) return { status: 409, error: recorded.error };

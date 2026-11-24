@@ -48,7 +48,7 @@ function restore(root, { clone, env = process.env, now = Date.now } = {}) {
     }
     list.items.sort((a, b) => a.id - b.id);
     // The "added" facts are history, not new stories: no second line for them (store.change adds one per new id)
-    return { status: 200, list: normalize(list), restoring: true };
+    return { status: 200, list: normalize(list, { kinds: store.kinds }), restoring: true };
   });
   if (result.error) return result;
   store.reconcile();

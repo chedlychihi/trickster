@@ -9,6 +9,7 @@ const { readJson, writeJson } = require("../lib/artifacts");
 const { resolve } = require("../lib/overrides");
 const Facts = require("./facts");
 const { refOf } = require("./clone");
+const { extensionKinds, likeOf } = require("./stages");
 
 // Spec values: the exact values the spec fixes, word for word; You'd accept when: the spec's own checks, ticked with proof
 const SECTIONS = ["Problem", "Files", "Build", "Tests", "Spec values", "Don't touch", "Done", "You'd accept when"];
@@ -62,7 +63,8 @@ function check(text, config = {}) {
 // ---------- the tests-first gate
 
 /** Whether a story's card or brief needs its tests-written fact (its kind is one of prGate.testsFirst) */
-const needsTests = (item, config) => (config.prGate?.testsFirst || []).includes(item.kind);
+// a project's own kind is gated when it or the kind it behaves as (its like) is listed
+const needsTests = (item, config) => [item.kind, likeOf(item.kind, extensionKinds(config))].some((kind) => (config.prGate?.testsFirst || []).includes(kind));
 
 /** The story's last tests-written fact (its ref with or without the clone letter), or null */
 function testsWrittenOf(store, id) {

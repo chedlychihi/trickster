@@ -4,6 +4,7 @@
 // Tests: test/phase3-stories.test.js, test/journeys/two-clones.test.js.
 const path = require("node:path");
 const { readJson, writeJson } = require("../lib/artifacts");
+const { likeOf } = require("./stages");
 
 const CLONE_FILE = "clone.json";
 const isClone = (value) => typeof value === "string" && /^[a-z]$/.test(value);
@@ -40,9 +41,9 @@ function refIn({ title, branch } = {}) {
 
 const slug = (title) => String(title).toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g, "").trim().replace(/[\s_]+/g, "-").replace(/-+/g, "-").slice(0, 40).replace(/-$/, "");
 
-/** The branch of a story: <kind or first prefix>/<ref>-<slug> */
-function branchName(item, clone, prefixes = ["feature", "fix", "chore", "docs"]) {
-  const prefix = prefixes.includes(item.kind) ? item.kind : prefixes[0];
+/** The branch of a story: <kind, else the kind it behaves as (kinds: the project's own), else first prefix>/<ref>-<slug> */
+function branchName(item, clone, prefixes = ["feature", "fix", "chore", "docs"], kinds = []) {
+  const prefix = [item.kind, likeOf(item.kind, kinds)].find((one) => prefixes.includes(one)) || prefixes[0];
   return `${prefix}/${refOf(item.id, clone)}-${slug(item.title)}`;
 }
 

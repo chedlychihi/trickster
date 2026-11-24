@@ -1,12 +1,14 @@
 const fs = require("node:fs");
 const path = require("node:path");
-const { problemOf, lineOf, STORYLESS } = require("../story/facts");
+const { problemOf, lineOf, STORYLESS, extensionFacts } = require("../story/facts");
 const { parseRef, isClone } = require("../story/clone");
-const { STAGE_IDS, KINDS } = require("../story/stages");
+const { STAGE_IDS, KINDS, WORKFLOW, extensionKinds } = require("../story/stages");
+const { stagesOf } = require("../dashboard/registry");
 const { problemsOf } = require("../story/handoffs");
 
 const COLLECTIONS = ["stories", "facts", "steps", "handoffs", "shipQueue", "worktrees", "prs"];
-const STORY_KEYS = ["id", "title", "kind", "stage", "details", "by", "addedAt", "updatedAt", "link", "parent", "after", "spec", "tasks", "parts"];
+const STORY_KEYS = ["id", "title", "kind", "stage", "details", "by", "addedAt", "updatedAt", "link", "parent", "after", "spec", "tasks", "parts", "ext"];
+const MAX_EXT = 4096; // a story's ext (the project's own JSON) in bytes: refused past it, never clipped
 const object = (value) => value && typeof value === "object" && !Array.isArray(value);
 const positive = (value) => Number.isSafeInteger(value) && value > 0;
 const text = (value) => typeof value === "string" && value.trim().length > 0;
@@ -40,16 +42,23 @@ function validate(data, config) {
   const storyOf = (value, label) => {
     demand(positive(value) && ids.has(value), `${label}: story ${value} is not in stories`);
   };
+  // A project's own kinds and stages count as core ones; an extension stage is stored as the core stage it waits in
+  const kinds = [...KINDS, ...extensionKinds(config).map((one) => one.name)];
+  const waits = new Map(stagesOf(config.extensions).stages.filter((one) => one.extension).map((one) => [one.label, WORKFLOW[WORKFLOW.indexOf(one.after) + 1]]));
   for (const story of data.stories) {
     demand(object(story) && positive(story.id) && text(story.title), "stories: positive numeric id and title are required");
-    demand(KINDS.includes(story.kind) && STAGE_IDS.includes(story.stage), `story ${story.id}: unknown kind or stage`);
+    demand(kinds.includes(story.kind) && (STAGE_IDS.includes(story.stage) || waits.has(story.stage)), `story ${story.id}: unknown kind or stage`);
     demand(story.steps === undefined, `story ${story.id}: steps belong in the steps array`);
+    if (story.ext === undefined) continue;
+    demand(object(story.ext), `story ${story.id}: ext must be an object`);
+    demand(Buffer.byteLength(JSON.stringify(story.ext)) <= MAX_EXT, `story ${story.id}: ext is ${MAX_EXT} bytes of JSON at most`);
   }
+  const factKinds = extensionFacts(config);
   const added = new Map();
   const life = new Map();
   for (const fact of data.facts) {
     demand(object(fact) && time(fact.ts) && text(fact.by) && object(fact.data), "facts: ts, by and data are required");
-    const problem = problemOf(fact);
+    const problem = problemOf(fact, factKinds);
     demand(!problem, `facts: ${problem}`);
     if (!STORYLESS.includes(fact.kind)) {
       const ref = parseRef(fact.story);
@@ -98,7 +107,8 @@ function validate(data, config) {
   }
   unique(data.prs.map((pr) => pr.story), "prs stories");
   unique(data.prs.map((pr) => pr.number), "prs");
-  return { ...data, stories: data.stories.map((story) => Object.fromEntries(Object.entries(story).filter(([key]) => STORY_KEYS.includes(key)))) };
+  const kept = (story) => Object.fromEntries(Object.entries(story).filter(([key]) => STORY_KEYS.includes(key)));
+  return { ...data, stories: data.stories.map((story) => ({ ...kept(story), stage: waits.get(story.stage) || story.stage })) };
 }
 
 const countsOf = (data) => ({ stories: data.stories.length, facts: data.facts.length, steps: data.steps.length, handoffs: data.handoffs.length, shipQueue: data.shipQueue.length });

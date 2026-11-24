@@ -25,19 +25,23 @@ const GUESS = [["docs", /\bdocs?\b|\bguides?\b|readme|\.md\b/i], ["fix", /\bfix(
   ["feature", /\bfeatures?\b|\bspecs?\b/i], ["chore", /^(remove|delete|clean|bump|rename)\b|\bclean ?up\b|\bworktrees?\b/i]];
 const SKIPS = { fix: ["spec"], docs: ["spec", "tests"], chore: ["spec", "tests"] };
 const kindLabel = (id) => id[0].toUpperCase() + id.slice(1);
+// A project's own story kinds: the config's `kind` extensions { name, like }; each behaves as its `like` (a core kind
+// or a branch prefix) for the branch prefix, the skipped stages and the tests-first gate
+const extensionKinds = (config) => (config?.extensions || []).filter((one) => one.kind === "kind");
+const likeOf = (kind, extra = []) => extra.find((one) => one.name === kind)?.like || kind;
 
-/** A story's kind: a valid given one, else the first kind its title's words match, else other */
-function kindOf(item) {
-  if (KINDS.includes(item?.kind)) return item.kind;
+/** A story's kind: a valid given one (core or one of `extra`), else the first kind its title's words match, else other */
+function kindOf(item, extra = []) {
+  if (KINDS.includes(item?.kind) || extra.some((one) => one.name === item?.kind)) return item.kind;
   const text = String(item?.title ?? "");
   return GUESS.find(([, words]) => words.test(text))?.[0] || "other";
 }
 
 /** The stage after this one for a story of that kind (On hold: To do; after Waiting merge: Done) */
-function nextStage(stage, kind) {
+function nextStage(stage, kind, extra = []) {
   if (stage === "hold") return "todo";
   const at = WORKFLOW.indexOf(stage);
-  return WORKFLOW.find((id, index) => index > at && !(SKIPS[kind] || []).includes(id)) || "done";
+  return WORKFLOW.find((id, index) => index > at && !(SKIPS[likeOf(kind, extra)] || []).includes(id)) || "done";
 }
 
 const STATES = [
@@ -78,4 +82,4 @@ function tagCounts(list) {
   return counts;
 }
 
-module.exports = { STAGES, STAGE_IDS, WORKFLOW, OPEN, STATES, KINDS, stageLabel, kindLabel, kindOf, nextStage, groupOf, sortedGroup, statesOf, isTag, tagCounts };
+module.exports = { STAGES, STAGE_IDS, WORKFLOW, OPEN, STATES, KINDS, stageLabel, kindLabel, extensionKinds, likeOf, kindOf, nextStage, groupOf, sortedGroup, statesOf, isTag, tagCounts };
