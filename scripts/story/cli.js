@@ -89,6 +89,8 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
       const item = store.read().items.find((one) => String(one.id) === id);
       const decided = Object.keys(DERIVED).filter((key) => key in fields && item?.factsDecided?.[key]);
       const force = option("--force");
+      const fixed = item && "kind" in fields && fields.kind !== item.kind ? require("./cards").kindFixed(store, item) : null;
+      if (fixed) return fail(fixed);
       if (decided.length && !force) return fail(decided.map((key) => `#${id} ${key} follows from ${item.factsDecided[key].fact}: record a fact, or --force "<reason>"`).join("\n"));
       const forced = Object.fromEntries(decided.map((key) => [key, fields[key]]));
       const typed = Object.fromEntries(Object.entries(fields).filter(([key]) => !decided.includes(key)));

@@ -82,7 +82,7 @@ function batchLine(list) {
 
 /** git, gh and the facts of this clone: the check's inputs (gh unreadable: prsRead false, never "fine") */
 function gather(store, { env = process.env, cwd = process.cwd() } = {}) {
-  const git = (...args) => { try { return execFileSync("git", args, { cwd, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return ""; } };
+  const git = (...args) => { try { return execFileSync("git", args, { cwd, encoding: "utf8", windowsHide: true, timeout: 60000, stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return ""; } };
   const base = store.config.branches.base;
   git("fetch", "--quiet", "origin");
   const branches = git("for-each-ref", "--format=%(refname:short)", "refs/heads").split("\n").filter(Boolean)

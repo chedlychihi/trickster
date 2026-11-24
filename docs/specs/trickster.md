@@ -500,6 +500,10 @@ Phase 4b (the core agents, skills and process rules as markdown: `agents/`, `ski
 the playbooks as headings only) built on branch `phase-4b-agents`, based on 4a; `test/phase4b-docs.test.js` checks
 every command, rule and skill they name exists. Skills that need the ship script and lanes, the dashboard, Codex or
 the onboarding guide name phase 5, 6, 7 or 8.
+Review fixes 24-11: the hook reads a plugin agent's name (`trickster:builder`) as its role; a builder or Codex start
+naming no story is refused while `prGate.testsFirst` is set (its brief is `card brief`); a story's kind is fixed once
+it has a card or an agent started; `trickster rule` takes names only; the coordinator lock counts an unread lock as
+held. Not done: the tests-written fact's commit is not checked against git (phase 5 runs the lane to confirm it).
 
 Known gaps (later phases):
 - A fact whose move a story rule refuses is retried at every reconcile, and its "Move refused" overwrites the story's
