@@ -100,7 +100,7 @@ test("the plan diffs against origin/<base> first; a missing base is named, not a
 
 test("a lane's output is kept to its last 64 KB", async (t) => {
   const p = fixture(t);
-  put(p.wt, "loud.js", "process.stdout.write('x'.repeat(300000)); console.log('\\n# fail 3'); process.exit(1)");
+  put(p.wt, "loud.js", "process.stdout.write('x'.repeat(300000)); console.log('\\n# fail 3'); process.exitCode = 1;"); // exit() would drop a pipe's pending write on POSIX
   const lane = { name: "loud", command: `"${process.execPath}" "loud.js"`, failCount: "# fail (\\d+)" }; seed(p, [lane.command]);
   const result = await lanes("runner").runLane(p.wt, lane, { trust: p.trust });
   assert.ok(result.output.length <= 64 * 1024, String(result.output.length));
