@@ -7,7 +7,7 @@
 const { parseRef } = require("./clone");
 const { stageLabel, lookup } = require("./stages");
 const { moveTo } = require("./stories");
-const { stillOpen, notePartial } = require("./extras");
+const { stillOpen, notePartial, setTask } = require("./extras");
 const { childrenOf, groupStage } = require("./links");
 const { iso } = require("./text");
 
@@ -63,6 +63,11 @@ function applyFact(item, fact, now) {
   const changes = [];
   const notes = [];
   let next = item;
+  // Tick only open delivery tasks, before the Done gate sees them; keep hand ticks and their attribution intact.
+  const taskPrefix = { shipped: /^ship/i, merged: /^merge/i }[fact.kind];
+  for (const task of item.tasks || []) {
+    if (taskPrefix && !task.done && taskPrefix.test(task.text)) next = setTask(next, task.id, true, fact.by, now).item;
+  }
   const rule = stageRule(item, fact);
   const decided = { ...(item.factsDecided || {}) };
   if (fact.kind === "merged" && target.stage && rule.moves) {

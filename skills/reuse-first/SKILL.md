@@ -1,6 +1,6 @@
 ---
 name: reuse-first
-description: Use at the start of a spec's Reuse line, a test-writer job and a builder job, before the first test or line of a new kind, variant or mode.
+description: Use at the start of a spec's Reuse line, a trickster:test-writer job and a trickster:builder job, before the first test or line of a new kind, variant or mode.
 ---
 
 # Reuse first

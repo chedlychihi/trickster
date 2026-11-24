@@ -1,8 +1,8 @@
-# Job card: one brief format for builders and Codex
+# Job card: one brief format for trickster:builder and Codex
 
-After the spec is agreed and the test-writer's fact is recorded, the main conversation reads the code once and writes
+After the spec is agreed and `trickster:test-writer`'s fact is recorded, the main conversation reads the code once and writes
 the card; `trickster story card save <id> <card.md> --for builder|codex|either` saves it on the story (refused with a
-section missing, or for a `prGate.testsFirst` kind without the story's `tests-written` fact). A builder's brief is only
+section missing, on a main story (use its sub-stories), or without a required `tests-written` fact). A `trickster:builder` brief is only
 `trickster story card brief <id>` ("Job card on story #<id>, branch <b>"); it reads the card with `card show <id>`.
 A Codex card gets the sandbox and patch rules from skill `codex` appended (`trickster story card rules codex`).
 
@@ -20,7 +20,7 @@ A Codex card gets the sandbox and patch rules from skill `codex` appended (`tric
 - **Done**: the exact checks and files that must exist when the job is finished.
 - **You'd accept when**: the spec's, copied; the hand-off ticks each with its proof.
 
-Review (`card-reviewer`): `trickster story card review <card.md> <diff-stat.txt> --base origin/<base> --branch <b>`
+Review (`trickster:card-reviewer`): `trickster story card review <card.md> <diff-stat.txt> --base origin/<base> --branch <b>`
 (`git diff --stat origin/<base>...<branch>`): unmet Build / Tests bullets, files outside the card or in Don't touch,
 "Tests first" before the code.
 
