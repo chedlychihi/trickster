@@ -79,4 +79,4 @@ function run(root, store, id, { out = console.log, err = console.error } = {}) {
   return 0;
 }
 
-module.exports = { isTestFile, isTestSource, isCodeFile, checkFeatureTests, inspectFeatureTests, run };
+module.exports = { isTestFile, isTestSource, isCodeFile, checkFeatureTests, inspectFeatureTests, baseRef, run };

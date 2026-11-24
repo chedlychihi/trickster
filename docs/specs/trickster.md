@@ -421,7 +421,7 @@ Journey tests-first in a non-JS project (`test/journeys/tests-first-python.test.
   without the fact is refused.
 Journey UI look (`test/journeys/ui-look.test.js`, web-ui fixture): a UI story gets before/after screenshots from
   Playwright's browser on the story; the ux-reviewer runs (ui-ux-pro-max used only if installed); the merge gate
-  refuses until the user's "Look OK" step; a non-UI project never shows the step.
+  refuses until the user's "Look OK" (a `look-ok` fact by you); a non-UI project never shows the step.
 Journey safety (`test/journeys/safety.test.js`): a lane that hangs → killed with its child processes at its timeout,
   red "timeout"; a lane printing `process.env` → only the base set and `env.pass` names; a secret value in the
   config → `check-secrets` refuses the commit; the hooks with the package missing, a version mismatch or a SHA that
@@ -475,12 +475,13 @@ Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/pha
 
 ## Status
 
+Phase 5b1 built: light/docs-only checks, HEAD status and reuse, merge-only base sync, serialized ship queue, PR/story facts, merge/Look OK gate, retained check/ship runs.
 Phase 5c built: standalone secret, installed-packages, feature-tests, specs-done and docs-impact checks; secret commits refused by the pinned pre-commit hook.
 Phase 5a (branch `phase-5a-lanes`): `trickster check [--all | --lane <name>]`, the changed-files plan (against
 `origin/<base>` first, the fallback lane for uncovered files), the lane runner (timeout and process-tree kill, also when
 the runner itself is killed; a scrubbed env; one retry; failCount; the last 64 KB of output), per-clone approvals of
 the command plus its `env.pass` names and the lane result cache, both in `<git common dir>/trickster/`. The release
-run (`releaseRunsAll`) waits for phase 5b; the schema key stays.
+automation (`releaseRunsAll`) waits for a later phase; `check --all` already runs every lane without cache.
 
 Carry-over for phase 8 (review 24-11): `<state>/githooks/plugin.json` and `pinned.js` are frozen at install, so after
 `update` moves the pin every commit is refused ("versions differ") until `doctor --git-hooks` runs again; `update` must
@@ -539,3 +540,11 @@ Known gaps (later phases):
 - Lanes on Windows: a lane that exits normally can leave background processes running (its shell is gone, so
   `taskkill /T` finds no tree; POSIX kills the lane's process group). A hard-killed lane worker leaves the lane's
   processes running on every platform (only the runner's death is watched).
+- The branch secret scan reads the branch's final diff: a secret added in one commit and removed in a later one of the
+  same branch is not flagged, though it stays in the pushed history (phase 5b review, item 10).
+- A ship queue holder that hangs (alive, never finishing) keeps every later ship in the clone waiting; only a dead
+  holder drops out (phase 5b review, item 11).
+- Look OK is a `look-ok` fact recorded with `--by you`; the facts log trusts its `by` field, so an agent that types
+  `--by you` passes the gate (story steps carry no author at all).
+- The story watcher, orchestrate and retro still call `gh pr list` without `--repo` (gh picks the repository from
+  the checkout's remotes); ship, merge and the status post name origin's repository.
