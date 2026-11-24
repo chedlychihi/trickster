@@ -93,4 +93,4 @@ function withLock(file, fn, { timeoutMs = 10000, everyMs = 50, pause = sleep, is
   try { return fn(); } finally { fs.rmSync(lock, { force: true }); }
 }
 
-module.exports = { writeJson, readJson, setAside, withLock };
+module.exports = { writeJson, readJson, setAside, withLock, lockHolder };

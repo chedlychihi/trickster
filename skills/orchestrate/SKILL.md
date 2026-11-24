@@ -1,0 +1,53 @@
+---
+name: orchestrate
+description: "Use when the user says \"orchestrate\", hands over a batch of stories, asks to \"continue\" or \"finish the stories\" with agents, at the start of a session that resumes such a batch, and on every agent's completion notice."
+---
+
+# Orchestrate
+
+The main conversation hands out work; it doesn't build (Light mode: it does). Agents can't start agents. Each detail
+file of this folder is read only at the step that names it (`trickster rule skill:orchestrate/<file>` prints it, the
+project's override first).
+
+## Session start
+
+1. Skill `sync` (this clone on the latest base branch), then `trickster doctor`: say the mode (`git config
+   trickster.mode`, else `modes.default`; "Mode: Normal; say light or turbo") and fix any problem it names.
+2. `trickster story orchestrate`: the saved hand-off once, the batch line, then every left-out story, ships first
+   (shipped before any new job); fix each line.
+3. With a hand-off: **one** question (question tool): "Resume as saved / change it". Without: triage (`list.md`),
+   read the team playbook (`playbook.team`; the owner's too on the owner's clone), then **one** question: 3-6 jobs
+   from the ranked list (in progress first, then the user's ideas), the recommended first, each with its estimate
+   (`trickster story estimate <id>`). On OK: `trickster story batch set <name> <ids…> --goal "<goal>"`.
+
+## The state is the story list
+
+A fresh session resumes from it. **Every change of state is a fact in the same turn** (an agent starts or stops, a
+branch is built, a PR opens or merges): the facts move stage, agent and PR; you add a step. Nothing lives only in the
+conversation; long output goes to files. Related stories are a round: one branch and one PR. Details: `list.md`.
+
+## Priorities
+
+- Finish what is in progress (Spec to Waiting merge) before a new job; re-rank at every notice: work a foundation in
+  flight would redo waits for it.
+- Urgent work may stop a lower job at once: committed, its story says where it stopped, no process left.
+- A step over 30 min: ask the agent what it waits on, then fix the cause or stop it.
+
+## Every completion notice
+
+`notice.md`: read the report and its hand-off, update the story, review the build, ship, fill the free slot with the
+user's pick, then tell the user in 1-3 lines only what changed for them.
+
+## Slots, modes, merging
+
+Slots per mode: `notice.md`; the modes (Light, Normal, Turbo, Night): `modes.md`. Merging, improvements and Batch
+done: `batch.md`.
+
+## The playbook loop
+
+A result came back wrong, or the user corrected you: fix the rule it ran on, not the chat (`trickster rule
+rule:playbook-loop`).
+
+## What is not built yet
+
+The ship queue and the local check (phase 5), the dashboard (phase 6), Codex jobs (phase 7).

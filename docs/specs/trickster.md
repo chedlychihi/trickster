@@ -487,6 +487,19 @@ it. `doctor --restore` (journey state 3) moved to phase 3, with the facts log it
 Phase 3a (story list, CLI, facts, rules, story-state hook, work tag, two-clone watcher, `doctor --restore`) built on
 branch `phase-3-stories`; 3b (rounds and decisions, estimates, story check, hand-offs, retro) on `phase-3b-stories`;
 two-clones journey 4 (a changed lane command asked once) waits for phase 5's per-clone approval.
+Phase 4a (job card + tests-first gate, coordinator, orchestration check, batch line, hooks agents-status /
+guided-collab / welcome / pr-format, audits, overrides; skill orchestrate as the job card's home) built on branch
+`phase-4a-agents`: `trickster story card|batch|orchestrate`, `trickster doctor --audit [--update-baseline]` (ratchets in
+the project's committed `.trickster-baselines/`), and a new command `trickster rule <kind>:<name>` that prints the file
+a session uses (the override first; skills and agents reach rules through it). A plugin cannot unload its own skill:
+an override "wins" by the welcome hook naming the project file at session start, `trickster rule` resolving to it,
+and the job card reading its rules from it. The pr-format hook checks the body against `prGate.prTemplate`; its local
+check and merge gate parts wait for phase 5. The agents-status hook refuses a builder or Codex start on a story
+without its tests-written fact (the gate, beside `card save` and `card brief`).
+Review fixes 24-11: the hook reads a plugin agent's name (`trickster:builder`) as its role; a builder or Codex start
+naming no story is refused while `prGate.testsFirst` is set (its brief is `card brief`); a story's kind is fixed once
+it has a card or an agent started; `trickster rule` takes names only; the coordinator lock counts an unread lock as
+held. Not done: the tests-written fact's commit is not checked against git (phase 5 runs the lane to confirm it).
 
 Known gaps (later phases):
 - A fact whose move a story rule refuses is retried at every reconcile, and its "Move refused" overwrites the story's

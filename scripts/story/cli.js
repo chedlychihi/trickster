@@ -10,6 +10,7 @@
 //   fact <id> <kind> [--by <actor>] [--data '<json>']     a fact, then the stories reconciled (facts.js KINDS)
 //   watch [--once] | clone [<letter>] | pr-name <id> | release-import <gaps.json>
 //   estimate, plan, of, decision, decisions, round, handoff, retro: the project's memory (cli-more.js)
+//   card, batch, orchestrate: the job card and its tests-first gate, the batch, the orchestrator's check (cli-cards.js)
 // A stage, agent or PR a fact decided is refused when typed, unless --force "<reason>" (recorded as a forced fact).
 // Tests: test/phase3-stories.test.js, test/journeys/two-clones.test.js.
 const fs = require("node:fs");
@@ -63,6 +64,8 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   };
   const more = require("./cli-more");
   if (more.COMMANDS.includes(command)) return more.run(command, rest, { store, env, out, err, local });
+  const cards = require("./cli-cards");
+  if (cards.COMMANDS.includes(command)) return cards.run(command, rest, { store, env, out, err, local, cwd });
   const target = local(rest[0]);
   const needsTarget = !["list", "add", "watch", "clone", "release-import", "fact"].includes(command);
   if (needsTarget && target.error) return fail(target.error);
@@ -86,6 +89,8 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
       const item = store.read().items.find((one) => String(one.id) === id);
       const decided = Object.keys(DERIVED).filter((key) => key in fields && item?.factsDecided?.[key]);
       const force = option("--force");
+      const fixed = item && "kind" in fields && fields.kind !== item.kind ? require("./cards").kindFixed(store, item) : null;
+      if (fixed) return fail(fixed);
       if (decided.length && !force) return fail(decided.map((key) => `#${id} ${key} follows from ${item.factsDecided[key].fact}: record a fact, or --force "<reason>"`).join("\n"));
       const forced = Object.fromEntries(decided.map((key) => [key, fields[key]]));
       const typed = Object.fromEntries(Object.entries(fields).filter(([key]) => !decided.includes(key)));

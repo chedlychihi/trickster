@@ -1,0 +1,70 @@
+#!/usr/bin/env node
+// Hook PreToolUse (Bash / PowerShell): `gh pr create`, and a `gh pr edit` that sets the description, is refused (exit 2,
+// the reason on stderr goes back to the agent) when the body breaks the project's PR template (`prGate.prTemplate`):
+// a `## ` heading of the template missing, or a line of the template's own text left as is. Also a title or body
+// Git Bash turned into a path ("/x" → "C:/Program Files/Git/x"). The text checked: the file of --body-file / -F, else
+// the whole command. A project without a template: only the Git Bash check. The green local check before a PR and
+// the merge gate come in phase 5. Tests: test/phase4-tests-first.test.js.
+const fs = require("node:fs");
+const path = require("node:path");
+
+const lf = (text) => String(text ?? "").replace(/\r\n?/g, "\n");
+// The bullet goes, a checklist box stays: "[ ] x" left unticked is the template's text, "[x] x" is the author's answer
+const strip = (line) => line.trim().replace(/^[-*]\s+/, "");
+
+/** { ok, errors } of a PR body against the template's text (null: no template, nothing to check) */
+function checkBody(body, template) {
+  if (template === null) return { ok: true, errors: [] };
+  const lines = lf(template).split("\n");
+  const headings = lines.filter((line) => /^#{2,3}\s+\S/.test(line)).map((line) => line.replace(/^#+\s+/, "").trim());
+  const own = new Set(lines.filter((line) => line.trim() && !/^#/.test(line.trim()) && !/^<!--/.test(line.trim())).map(strip).filter(Boolean));
+  const bodyLines = lf(body).split("\n");
+  const found = new Set(bodyLines.filter((line) => /^#{2,3}\s+\S/.test(line)).map((line) => line.replace(/^#+\s+/, "").trim().toLowerCase()));
+  const errors = headings.filter((heading) => !found.has(heading.toLowerCase())).map((heading) => `missing "## ${heading}" (the PR template's heading)`);
+  for (const line of bodyLines) if (own.has(strip(line))) errors.push(`template text left as is: "${strip(line).slice(0, 60)}": write your own`);
+  return { ok: !errors.length, errors };
+}
+
+function flag(command, names) {
+  const match = command.match(new RegExp(`(?:^|\\s)(?:${names})(?:\\s+|=)(?:"((?:[^"\\\\]|\\\\.)*)"|'([^']*)'|(\\S+))`));
+  return match ? match[1] ?? match[2] ?? match[3] : null;
+}
+
+/** Git Bash (MSYS) turns an argument starting with "/" into a Windows path: only the title and the body are checked */
+function mangledText(command, tool) {
+  const values = [...command.matchAll(/(?:^|\s)(?:--title|-t|--body|-b)(?:\s+|=)(?:"((?:[^"\\]|\\.)*)"|'([^']*)'|(\S+))/g)].map((match) => match[1] ?? match[2] ?? match[3]);
+  if (values.some((value) => /Program Files[\\/]Git/i.test(value))) return 'it contains "Program Files/Git": Git Bash already turned a "/…" word into a path; write the text again';
+  if (tool !== "Bash" || /\bMSYS_NO_PATHCONV=1\b/.test(command)) return null;
+  return values.some((value) => /^\/(?!\/)/.test(value)) ? 'a title or description starting with "/" becomes "C:/Program Files/Git/…" in Git Bash: put MSYS_NO_PATHCONV=1 before gh' : null;
+}
+
+function main() {
+  let input;
+  try { input = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; }
+  const command = String(input.tool_input?.command || "");
+  // Only gh run as a command (at the start, after ; && || | ( or a new line, VAR=value in front), not a grep or echo's text
+  const gh = command.replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, '""').match(/(?:^|[;&|(\n]|\b(?:then|do)\s)\s*(?:[A-Za-z_]\w*=\S*\s+)*(?:\S*[\\/])?gh(?:\.exe)?\s+pr\s+(create|edit)\b[^;&|\n]*/);
+  if (!gh) return 0;
+  if (/\s(?:--repo|-R)(?:\s|=)/.test(gh[0])) return 0; // another repository's PR carries none of this project's rules
+  const mangled = mangledText(command, input.tool_name);
+  if (mangled) { process.stderr.write(`Blocked: ${mangled}.\n`); return 2; }
+  if (gh[1] === "edit" && !/(?:--body|--body-file|-b|-F)(?:\s|=)/.test(command)) return 0;
+  const cwd = input.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd();
+  let config;
+  try { config = require("../lib/config").loadConfig(cwd); } catch { return 0; } // a bad config: doctor names it
+  if (!config) return 0;
+  let template = null;
+  try { template = fs.readFileSync(path.join(cwd, config.prGate.prTemplate), "utf8"); } catch { /* no template: nothing to check */ }
+  let body = command;
+  const file = flag(command, "--body-file|-F");
+  if (file && file !== "-") {
+    try { body = fs.readFileSync(path.resolve(cwd, file), "utf8"); } catch { return 0; } // unreadable here (a Git Bash /tmp path): no false refusal
+  }
+  const result = checkBody(body, template);
+  if (result.ok) return 0;
+  process.stderr.write([`Blocked: this PR description doesn't follow the project's PR template (${config.prGate.prTemplate}; skill pr-format):`, ...result.errors.map((error) => `- ${error}`)].join("\n") + "\n");
+  return 2;
+}
+
+if (require.main === module) process.exitCode = main();
+module.exports = { checkBody, mangledText };
