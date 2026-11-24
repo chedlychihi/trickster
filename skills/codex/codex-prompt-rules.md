@@ -1,0 +1,16 @@
+# Rules for this Codex job
+
+Read AGENTS.md or CLAUDE.md and the card's files. Work only in this full clone and on its existing branch.
+Do not create a linked worktree. The runner selected workspace-write, no network and approval_policy="never".
+Do not commit, push, open a PR or invoke taskkill: the sandbox cannot write .git or kill a process tree on Windows.
+Run the failing tests before implementation, then the affected tests after the change. Stop processes you started.
+No secrets in the card, report or patches. No new dependencies unless the card requires them.
+
+Leave uncommitted work, or leave both `.trickster/tests-first.patch` (tests only) and
+`.trickster/implementation.patch` (the rest). These are sequential binary-capable git diffs from the starting tree:
+applying the tests patch followed by the implementation patch must reproduce every changed file byte for byte,
+including new files and deletions. If git add -N is denied, leave the actual files; collect stages their bytes.
+Never adjust the tests after the tests-only stage just to make them pass.
+
+The runner saves your final answer with -o. Report status, branch, changed files, tests N/M and deviations,
+then `## Open after this job` with every unfinished or unverified item. Do not write another report or story fact.

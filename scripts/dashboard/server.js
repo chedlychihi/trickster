@@ -21,11 +21,12 @@ const { boardPage, storyPage } = require("./board");
 const { todoPage, todayPage } = require("./lists");
 const { checksPage, runsPage, runPage } = require("./checks");
 const { runningPage } = require("./running");
+const { codexPage, changesPage } = require("./codex");
 
 const ASSETS = { "look.css": "text/css; charset=utf-8", "client.js": "text/javascript; charset=utf-8" };
 const BODY_MAX = 16 * 1024;
 const POST_ROUTES = ["/api/stories", "/api/stories/<id>/stage"];
-const CORE_PAGES = { "": ["Board", boardPage], todo: ["To-do list", todoPage], today: ["Today", todayPage], checks: ["Checks", checksPage], runs: ["Runs", runsPage], running: ["Running now", runningPage] };
+const CORE_PAGES = { "": ["Board", boardPage], todo: ["To-do list", todoPage], today: ["Today", todayPage], checks: ["Checks", checksPage], runs: ["Runs", runsPage], running: ["Running now", runningPage], codex: ["Codex inbox", codexPage] };
 
 /** This PC's GitHub login through gh's own login, or "" */
 const ghLogin = (root) => ghAsync(["api", "user", "--jq", ".login"], { cwd: root }).then((out) => (out ?? "").trim());
@@ -91,6 +92,10 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
     if (name === "story" && /^\d+$/.test(id || "") && !more) {
       const body = storyPage(state, registry, Number(id));
       return body ? page(res, 200, `#${id}`, "/", body, state) : page(res, 404, "Not found", "", `<p class="empty">No story #${esc(id)}.</p>`, state);
+    }
+    if (name === "codex" && /^\d+$/.test(id || "") && more === "changes" && parts.length === 3) {
+      const body = changesPage(state, Number(id));
+      return page(res, body ? 200 : 404, `Codex changes #${id}`, "/codex", body || '<p class="empty">No such Codex job.</p>', state);
     }
     if (name === "runs" && RUN_ID.test(id || "") && !more) {
       const body = runPage(state, id);

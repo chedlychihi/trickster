@@ -9,8 +9,8 @@ It comes in two parts. A Claude Code plugin brings the agents, skills, rules and
 `trickster` CLI. Your project keeps only its `trickster.config.json` and a gitignored `.trickster/` state folder.
 
 **Status:** phases 1-4, phase 5a (lane engine), 5b1 (light check, ship queue, merge gate and runs), 5b2 (release
-run, screenshot lane, PR checks), 5c (standalone
-checks), 6 (dashboard), 8 (installer and update) and 9 (generic import). The plugin manifest and the CLI exist. The hooks run from a
+run, screenshot lane, PR checks), 5c (standalone checks), 6 (dashboard), 7 (optional Codex), 8 (installer and update)
+and 9 (generic import). The plugin manifest and the CLI exist. The hooks run from a
 SHA-verified copy of the pinned version, and refuse commits and pushes when that copy is missing or changed.
 `trickster.config.json` is checked against its schema (`trickster doctor` names a bad key), state files are written
 atomically, and `trickster doctor --git-hooks` installs git hooks that refuse commits, merges and pushes on the
@@ -74,6 +74,26 @@ Phase 5b2 adds the rest of phase 5:
 - PR checks: `ship` and `merge` print the PR's remote checks (`gh pr checks --repo`). `prGate.requiredChecks`
   (optional, a list of check names, read from the base's config) makes `merge` refuse a required check that is
   failing, pending or missing, or checks that cannot be read.
+
+Phase 7 adds `trickster codex run <story> [--timeout-minutes N]` (default 15) and `trickster codex collect <story>`.
+`codex.enabled: "auto"` finds Codex on PATH with init's detector; `true` requires it, `false` makes every Codex
+command print "Codex is off" and exit 0. `codex.worktreeRoot` defaults to `<home>/codex-wt` and must be outside the
+source repository. Each job gets a full local clone of its story branch, the saved card on stdin, a scrubbed
+environment, workspace-write sandbox, no network and approval_policy="never". The runner uses argument arrays,
+a timeout and the lane engine's process-tree cleanup; the report, log and job state live in `<state>/codex/`.
+
+Codex cannot write `.git` or invoke `taskkill` in its sandbox. It leaves uncommitted files or both
+`.trickster/tests-first.patch` (tests only) and `.trickster/implementation.patch` (the rest), applied in that order
+from the job's starting commit. Review the dashboard's Codex inbox (`/codex`, Changes per job: the diff) and the
+report first: `trickster codex collect <story> --yes` runs the job's tests and code on this machine, with no sandbox,
+the network and the `env.pass` names (it says so and asks for `--yes` or a typed yes). Collection replays patches or stages raw uncommitted bytes in a temporary full clone,
+verifies the tests-only stage fails through the source clone's approved lanes,
+compares every final file byte for byte with the job tree,
+and requires the final lanes to pass. It commits tests first, then implementation, on the job clone's branch;
+the source checkout stays untouched. Existing failing `Tests first:` commits are supported. Missing approvals,
+green tests-first stages, incomplete patches and moved job HEADs are refused. Collection repeated after success
+does nothing. A red job, or one whose runner died, is replaced by the next `run`; its clone and report are kept with
+a suffix. Git in a job clone runs no hook, fsmonitor or external diff its config names.
 
 Phase 5c adds standalone checks (the lane engine is separate):
 

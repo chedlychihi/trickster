@@ -4,7 +4,7 @@ After the spec is agreed and the test-writer's fact is recorded, the main conver
 the card; `trickster story card save <id> <card.md> --for builder|codex|either` saves it on the story (refused with a
 section missing, or for a `prGate.testsFirst` kind without the story's `tests-written` fact). A builder's brief is only
 `trickster story card brief <id>` ("Job card on story #<id>, branch <b>"); it reads the card with `card show <id>`.
-A Codex card gets the rules below appended (`trickster story card rules codex`; Codex jobs: phase 7).
+A Codex card gets the sandbox and patch rules from skill `codex` appended (`trickster story card rules codex`).
 
 ## The card's sections (a `## ` heading each)
 
@@ -30,13 +30,13 @@ The project: {{brief}} Other agents work in parallel on this computer: stay insi
 
 1. [codex] Read the project's `AGENTS.md` or `CLAUDE.md` and the files this job names.
 1. [builder] Read only this card and the agent traps (`trickster rule rule:agent-traps`); other docs only when the card names them.
-2. Your own worktree and branch, never the main checkout (skill `worktree`): `git fetch origin`, then
+2. [builder] Your own worktree and branch, never the main checkout (skill `worktree`): `git fetch origin`, then
    `git worktree add -b <branch> {{wt}} origin/<base>` for a new branch; the branch the brief names already exists (it
    holds the spec and the failing tests): `git worktree add {{wt}} <branch>`. Never commit, merge or push on a protected branch; never `--no-verify`; no `git stash`.
 3. Tests first: run the card's tests once, see them fail for the right reason, then change the code until they pass.
 4. Before you finish: the test files the change affects, then `trickster doctor --audit`; no file past 800 lines.
 5. Docs: only the lines your change makes wrong, in the same branch; a doc at its size limit gets no new line (say so).
-6. Commit on your branch (the message ends with the co-author line you were given). Do NOT push and do NOT open a PR.
+6. [builder] Commit on your branch (the message ends with the co-author line you were given). Do NOT push and do NOT open a PR.
 7. Write `{{prbody}}` in the project's PR template (`prGate.prTemplate`), every placeholder replaced.
 8. [codex] Stop every process you started. Final answer: branch, commits, tests (numbers), then `## Open after this job`.
 8. [builder] Stop every process you started. Hand-off in `{{handoff}}` ("Processes left: none"), then

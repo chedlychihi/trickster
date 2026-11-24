@@ -34,7 +34,8 @@ function attempt(root, lane, env) {
       resolve({ ...result, output: result.output || "", failCount, seconds: (performance.now() - start) / 1000,
         status: result.code === 0 && !result.reason && !result.error && failCount === 0 ? "green" : "red" });
     });
-    worker.on("spawn", () => worker.send({ root, command: lane.command, timeoutMinutes: lane.timeoutMinutes ?? 15, env }));
+    worker.on("spawn", () => worker.send({ root, command: lane.command, executable: lane.executable, args: lane.args,
+      input: lane.input, timeoutMinutes: lane.timeoutMinutes ?? 15, env }));
   });
 }
 
@@ -50,4 +51,4 @@ async function runLane(root, lane, { trust = trustDir(root), pass = [], env = pr
   return { ...attempts.at(-1), name: lane.name, startedAt, seconds: (performance.now() - start) / 1000, attempts };
 }
 
-module.exports = { runLane, spawnWorker };
+module.exports = { runLane, attempt, spawnWorker };
