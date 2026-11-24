@@ -114,7 +114,7 @@ function main(rest, { store, env, out, cwd = process.cwd() }) {
     if (!ghRead) out(`! ${GH_UNREADABLE}`);
     for (const warning of processWarnings({ stories, facts: data.facts, now: store.now() })) out(`! Process: ${warning}`);
     const found = [...leftOut({ ...data, stories, now: store.now() }), ...unlinkedIssues(data.issues, list.items)];
-    out(found.length ? found.map((item) => `- [${item.kind}] ${item.text}\n    → ${item.fix}`).join("\n") : ghRead
+    out(found.length ? found.map((item) => `- [${item.kind}] ${item.text}${item.kind === "issue-without-story" ? "; " : "\n    → "}${item.fix}`).join("\n") : ghRead
       ? "Nothing left out: every story's state matches git, gh and the facts."
       : "Nothing left out in the readable local state; the GitHub check is incomplete.");
     const refusal = rest.includes("--batch-done") ? batchDoneRefusal(found) : null;

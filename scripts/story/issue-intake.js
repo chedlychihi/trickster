@@ -3,6 +3,7 @@ const { ghJson } = require("../lib/gh");
 
 const INTAKE_FIX = 'triage it into a step on an existing story, or at most one new sub-story under the right main story, then gh issue comment <n> --body "Tracked as story #<id> (<title>)"';
 const GH_UNREADABLE = "gh couldn't be read: merged PRs, missing PRs and unlinked issues are unknown, not fine.";
+const titleLine = (title) => String(title ?? "").replace(/\s+/g, " ").trim().slice(0, 80).trim();
 
 function readOpenIssues(options) {
   try {
@@ -22,7 +23,7 @@ function unlinkedIssues(issues, stories) {
     if (story.link?.issue) linked.add(Number(story.link.issue));
   }
   return issues.filter((issue) => (!issue.state || issue.state.toUpperCase() === "OPEN") && !linked.has(issue.number))
-    .map((issue) => ({ kind: "issue-without-story", text: `Issue #${issue.number} ${issue.title}: no story links it`, fix: INTAKE_FIX }));
+    .map((issue) => ({ kind: "issue-without-story", text: `Issue #${issue.number} ${titleLine(issue.title)}: no story links it`, fix: INTAKE_FIX }));
 }
 
 /** Advisory only: an unavailable GitHub or an untracked issue never changes doctor's exit code. */
