@@ -741,3 +741,33 @@ test("review 11: an echo in front never hides a chained PR merge", () => {
   assert.equal(stateChange("echo hi; git worktree add ../w"), "a branch made");
   assert.equal(stateChange("echo gh pr merge 12"), null);
 });
+
+test("review 12: lead time from each merged PR's first commit (else its opening), never always 0", () => {
+  const { gatherDelivery } = lib("retro-lenses");
+  const iso = (minutes) => new Date(at(minutes)).toISOString();
+  const prs = [{ number: 5, title: "a-1: x", base: "dev", createdAt: iso(0), mergedAt: iso(60) }, { number: 6, title: "a-2: y", base: "dev", firstCommitAt: iso(0), createdAt: iso(50), mergedAt: iso(120) }];
+  assert.deepEqual(gatherDelivery({ prs, stories: [], facts: [], since: iso(-10), now: at(200) }).lead, { median: 90, p90: 120 });
+});
+
+test("review 12: retro gather asks GitHub for each PR's opening time", (t) => {
+  const p = project(t);
+  const env = fakeGh(p.dir, [{ number: 5, state: "MERGED", title: "x", headRefName: "fix/x", baseRefName: "main", createdAt: new Date(Date.now() - 3600e3).toISOString(), mergedAt: new Date().toISOString() }]);
+  const done = spawnSync(process.execPath, [CLI, "story", "retro", "gather"], { cwd: p.wt, encoding: "utf8", windowsHide: true, env });
+  assert.equal(done.status, 0, done.stderr);
+  assert.match(fs.readFileSync(path.join(p.dir, "prs.json.calls"), "utf8"), /createdAt/);
+  const gathered = JSON.parse(fs.readFileSync(path.join(p.main, ".trickster", "retros", "gathered.json"), "utf8"));
+  assert.equal(gathered.numbers.leadMedian, 60);
+});
+
+test("review 13: a report's finding ids are unique", () => {
+  const { valid, SECTIONS } = lib("retro");
+  const sections = Object.fromEntries(SECTIONS.map((name) => [name, [{ line: "none found" }]]));
+  const finding = (id) => ({ id, title: "t", evidence: ["e"], proposal: "p" });
+  assert.match(valid(["f1", "f2", "f2", "f4", "f5"].map(finding), sections), /finding ids are unique/i);
+});
+
+test("the story check in a clone with no letter: another clone's branch (b-1) is never its #1", () => {
+  const { storyFor } = lib("check-story");
+  const list = listOf({ title: "mine" });
+  assert.equal(storyFor(list.items, { branch: "fix/b-1-theirs" }, null), null);
+});
