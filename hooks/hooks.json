@@ -1,0 +1,22 @@
+{
+  "description": "Thin hooks: each runs the pinned package's `trickster hook <name>` (hooks/pinned.js).",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" no-python", "timeout": 15 },
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" shell-traps", "timeout": 15 }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" known-errors", "timeout": 10 }
+        ]
+      }
+    ]
+  }
+}

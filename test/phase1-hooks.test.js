@@ -224,6 +224,7 @@ test("the ported files carry no project-specific words", () => {
   for (const dir of ["bin", "scripts", "hooks"]) walk(path.join(ROOT, dir));
   for (const file of files) {
     const text = fs.readFileSync(file, "utf8");
-    assert.doesNotMatch(text, /\bGNG\b|qa-reports|prisma|discord|guild|\bbot\b|\bdev:up\b/i, path.relative(ROOT, file));
+    // `migrate-gng` is the spec's command name (phase 9), the one allowed mention
+    assert.doesNotMatch(text, /(?<!migrate-)\bGNG\b|qa-reports|prisma|discord|guild|\bbot\b|\bdev:up\b/i, path.relative(ROOT, file));
   }
 });

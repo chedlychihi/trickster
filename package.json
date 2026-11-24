@@ -1,0 +1,20 @@
+{
+  "name": "trickster",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A development workflow for Claude Code on any repository: stories, facts, spec and tests first, checks, ship and merge gate.",
+  "bin": {
+    "trickster": "bin/trickster.js"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.js\"",
+    "test:tools": "node --test \"test/tools/**/*.test.js\"",
+    "tools": "node scripts/claude-tools.js",
+    "prepare": "node scripts/install-hooks.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": "github:chedlychihi/trickster",
+  "license": "UNLICENSED"
+}

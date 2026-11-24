@@ -1,0 +1,6 @@
+[
+  { "id": "missing-module", "pattern": "Cannot find module '(?![./])", "why": "a package in package.json isn't installed (a merge added one, or a new worktree has no node_modules)", "fix": "npm install in the main checkout; a worktree: link its node_modules to the main checkout's (a junction, devEnv.linkDirs)",
+    "sample": "Error: Cannot find module 'left-pad'\nRequire stack:\n- C:\\app\\src\\index.js" },
+  { "id": "powershell-npm", "pattern": "running scripts is disabled on this system", "why": "PowerShell blocks npm's .ps1 wrapper", "fix": "use npm.cmd / npx.cmd",
+    "sample": "npm : File C:\\Program Files\\nodejs\\npm.ps1 cannot be loaded because running scripts is disabled on this system." }
+]
