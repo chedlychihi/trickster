@@ -94,7 +94,7 @@ test("every command not built yet names its phase and exits 2", () => {
     assert.match(run.stdout + run.stderr, new RegExp(`not built yet \\(phase ${phase}\\)`), args.join(" "));
   }
   assert.equal(cli(["nope"]).status, 1);
-  assert.equal(cli(["migrate-gng"]).status, 1, "no project-named command");
+  assert.equal(cli(["migrate"]).status, 1, "no project-specific migrate command (import --from is the way)");
   assert.match(cli([]).stdout, /init.+check.+story.+hook.+dashboard.+doctor.+update.+import --from <adapter>/s);
 });
 
@@ -249,9 +249,13 @@ function filesOf(...parts) {
   return files;
 }
 
+// Words of the first project trickster came from; spelled in pieces so this test names none of them itself
+const FIRST_PROJECT_WORDS = new RegExp([["g", "n", "g"], ["qa", "-reports"], ["pri", "sma"], ["dis", "cord"], ["gui", "ld"],
+  ["\\bb", "ot\\b"], ["\\bdev", ":up\\b"], ["\\bw", "ow\\b"], ["war", "craft"]].map((parts) => parts.join("")).join("|"), "i");
+
 test("code, docs and README carry no first-project words", () => {
   for (const file of filesOf("bin", "scripts", "hooks", ".claude-plugin", "docs", "README.md", "package.json")) {
-    assert.doesNotMatch(fs.readFileSync(file, "utf8"), /gng|qa-reports|prisma|discord|guild|\bbot\b|\bdev:up\b|\bwow\b|warcraft/i, path.relative(ROOT, file));
+    assert.doesNotMatch(fs.readFileSync(file, "utf8"), FIRST_PROJECT_WORDS, path.relative(ROOT, file));
   }
 });
 
