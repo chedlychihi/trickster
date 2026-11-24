@@ -1,0 +1,166 @@
+// trickster.config.json (docs/specs/trickster.md, "## Config file"): read from the project root (a Windows editor's BOM
+// and CRLF line ends accepted), checked against the schema below (an unknown key, a bad type or a missing value is
+// refused, naming the key path), then given every default. Tests: test/phase2-config.test.js.
+const fs = require("node:fs");
+const path = require("node:path");
+
+const CONFIG_FILE = "trickster.config.json";
+const FORMAT = 1; // the newest config format this package reads; `trickster update` migrates older ones (phase 8)
+const MODES = ["Light", "Normal", "Turbo", "Night"];
+const KINDS = ["page", "lane", "agents", "skills", "stage", "importer"];
+
+class ConfigError extends Error {
+  constructor(message, errors = [message]) {
+    super(message);
+    this.name = "ConfigError";
+    this.errors = errors;
+  }
+}
+
+// git check-ref-format's rules for a branch name, in short
+const isBranch = (name) => typeof name === "string" && name.length > 0 && !/[\s~^:?*[\\\x00-\x1f\x7f]|\.\.|\/\/|@\{|^[-/]|\/$|\.$|\.lock$|(^|\/)\./.test(name);
+/** A relative folder that stays inside the main checkout (no drive, no root, no `..`) */
+const isInside = (dir) => typeof dir === "string" && dir.trim() !== "" && !path.win32.isAbsolute(dir) && !path.posix.isAbsolute(dir) && !/^[A-Za-z]:/.test(dir) && !dir.split(/[\\/]/).includes("..");
+const isRegex = (text) => { try { new RegExp(text); return true; } catch { return false; } }; // the compile error is the answer
+
+const str = { type: "string" };
+const bool = { type: "boolean" };
+const int = (min, max = Infinity) => ({ type: "integer", min, max });
+const list = (items) => ({ type: "array", items });
+const obj = (keys, required = []) => ({ type: "object", keys, required });
+const oneOf = (values) => ({ type: "enum", values });
+const rule = (base, test, says) => ({ ...base, test, says });
+
+const branch = rule(str, isBranch, "not a valid git branch name");
+const prefix = rule(str, (value) => /^[A-Za-z0-9][A-Za-z0-9-]*$/.test(value), "must be a word like feature (letters, digits, -)");
+const LANE = { name: str, command: str, files: list(str), cache: bool, retry: int(0, 5), timeoutMinutes: int(1, 1440),
+  failCount: rule(str, isRegex, "not a valid regular expression") };
+const EXTENSION = {
+  page: obj({ name: str, module: str }, ["name", "module"]),
+  lane: obj(LANE, ["name", "command", "files"]),
+  agents: obj({ dir: str }, ["dir"]),
+  skills: obj({ dir: str }, ["dir"]),
+  stage: obj({ name: str, after: str, endsWith: str }, ["name", "after", "endsWith"]),
+  importer: obj({ name: str, module: str }, ["name", "module"]),
+};
+
+const SCHEMA = obj({
+  version: rule(int(1), (value) => value <= FORMAT, `config format newer than this package knows (${FORMAT}): update trickster`),
+  trickster: rule(str, (value) => /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(value), "must be a version number like 1.0.0"),
+  project: obj({ name: str, owner: str, brief: str }),
+  branches: obj({ base: branch, live: branch, protected: list(branch), prefixes: list(prefix) }),
+  lanes: list(obj(LANE, ["name", "command", "files"])),
+  fallbackLane: str,
+  releaseRunsAll: bool,
+  env: obj({ pass: list(rule(str, (value) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(value), "must be an environment variable name")) }),
+  ui: obj({ screenshotLane: obj({ command: str, url: str, pages: list(str) }, ["command", "url"]), lookStep: bool, uxReviewer: bool }),
+  runtime: obj({ paths: list(str), protected: list(str), docsMap: { type: "map", values: str }, scanRoots: list(str) }),
+  state: obj({ dir: rule(str, isInside, "must be a relative folder inside the main checkout"), retentionDays: int(1) }),
+  prGate: obj({ localCheck: str, status: str, testsFirst: list(prefix), prTemplate: str }),
+  devEnv: obj({ start: str, perWorktree: str, worktreeRoot: str, linkDirs: list(str) }),
+  dashboard: obj({ port: int(1, 65535) }),
+  codex: obj({ enabled: oneOf(["auto", true, false]), worktreeRoot: str }),
+  modes: obj({ default: oneOf(MODES) }),
+  playbook: obj({ team: str, owner: str }),
+  tools: obj({ suggested: list(str) }),
+  extensions: list({ type: "extension" }),
+}, ["trickster"]);
+
+const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+
+/** Pushes "<key path>: <problem>" for every way `value` breaks `spec` */
+function check(spec, value, at, errors) {
+  const fail = (problem) => errors.push(`${at}: ${problem}`);
+  switch (spec.type) {
+    case "string": if (typeof value !== "string" || !value.trim()) return fail("must be a non-empty string"); break;
+    case "boolean": if (typeof value !== "boolean") return fail("must be true or false"); break;
+    case "integer":
+      if (!Number.isInteger(value) || value < spec.min || value > spec.max) return fail(spec.max === Infinity ? `must be an integer of at least ${spec.min}` : `must be an integer from ${spec.min} to ${spec.max}`);
+      break;
+    case "enum": if (!spec.values.includes(value)) return fail(`must be one of ${spec.values.map((item) => JSON.stringify(item)).join(", ")}`); break;
+    case "array":
+      if (!Array.isArray(value)) return fail("must be a list");
+      value.forEach((item, index) => check(spec.items, item, `${at}[${index}]`, errors));
+      break;
+    case "map":
+      if (!isObject(value)) return fail("must be an object");
+      for (const [key, item] of Object.entries(value)) check(spec.values, item, `${at}.${key}`, errors);
+      break;
+    case "extension": {
+      if (!isObject(value)) return fail("must be an object");
+      if (!EXTENSION[value.kind]) return errors.push(`${at}.kind: must be one of ${KINDS.join(", ")}`);
+      const { kind, ...rest } = value;
+      return check(EXTENSION[kind], rest, at, errors);
+    }
+    case "object":
+      if (!isObject(value)) return fail("must be an object");
+      for (const key of Object.keys(value)) if (!Object.hasOwn(spec.keys, key)) errors.push(`${at ? `${at}.` : ""}${key}: unknown key`);
+      for (const [key, child] of Object.entries(spec.keys)) {
+        const where = at ? `${at}.${key}` : key;
+        if (value[key] === undefined) { if (spec.required.includes(key)) errors.push(`${where}: missing`); }
+        else check(child, value[key], where, errors);
+      }
+      break;
+    default: throw new Error(`config schema: unknown type ${spec.type}`);
+  }
+  if (spec.test && !spec.test(value)) fail(`${spec.says} (${JSON.stringify(value)})`);
+}
+
+/** Every problem of a parsed config, as "<key path>: <problem>"; [] when it is valid */
+function validateConfig(raw) {
+  const errors = [];
+  check(SCHEMA, raw, "", errors);
+  if (errors.length) return errors;
+  // Across keys: lane names unique (the extensions' lanes too), the fallback lane one of them
+  const seen = new Set();
+  (raw.lanes || []).forEach((lane, index) => { if (seen.has(lane.name)) errors.push(`lanes[${index}].name: lane ${lane.name} twice`); seen.add(lane.name); });
+  (raw.extensions || []).forEach((item, index) => { if (item.kind === "lane") { if (seen.has(item.name)) errors.push(`extensions[${index}].name: lane ${item.name} twice`); seen.add(item.name); } });
+  if (raw.fallbackLane !== undefined && !seen.has(raw.fallbackLane)) errors.push(`fallbackLane: no lane ${raw.fallbackLane}`);
+  return errors;
+}
+
+const DEFAULTS = {
+  version: 1,
+  project: {},
+  branches: { base: "dev", live: "main", prefixes: ["feature", "fix", "chore", "docs"] }, // protected: live + base
+  lanes: [],
+  fallbackLane: null,
+  releaseRunsAll: true,
+  env: { pass: [] },
+  ui: null, // no UI: no screenshot lane, no look step
+  runtime: { paths: [], protected: [], docsMap: {}, scanRoots: [] },
+  state: { dir: ".trickster", retentionDays: 30 },
+  prGate: { localCheck: "trickster check", status: "local checks", testsFirst: ["feature", "fix"], prTemplate: ".github/pull_request_template.md" },
+  devEnv: { start: null, perWorktree: null, worktreeRoot: ".claude/worktrees", linkDirs: [] },
+  dashboard: { port: 7777 },
+  codex: { enabled: "auto", worktreeRoot: null },
+  modes: { default: "Normal" },
+  playbook: { team: "docs/rules/team-playbook.md", owner: "docs/rules/owner-playbook.md" },
+  tools: { suggested: ["rtk", "caveman", "ponytail", "graphify", "ui-ux-pro-max", "humanizer"] },
+  extensions: [],
+};
+
+/** A valid parsed config with every default filled in (an object key's own keys merged, a list replaced whole) */
+function withDefaults(raw) {
+  const config = structuredClone(DEFAULTS);
+  for (const [key, value] of Object.entries(structuredClone(raw))) config[key] = isObject(value) && isObject(config[key]) ? { ...config[key], ...value } : value;
+  config.branches.protected ??= [...new Set([config.branches.live, config.branches.base])];
+  return config;
+}
+
+/** The config of the project at `root` with its defaults; null without a config file; a ConfigError when invalid */
+function loadConfig(root) {
+  const file = path.join(root, CONFIG_FILE);
+  let text;
+  try { text = fs.readFileSync(file, "utf8"); } catch (error) {
+    if (error.code === "ENOENT") return null;
+    throw new ConfigError(`${CONFIG_FILE} is unreadable (${error.code || error.message})`);
+  }
+  let raw;
+  try { raw = JSON.parse(text.replace(/^\uFEFF/, "")); } catch (error) { throw new ConfigError(`${CONFIG_FILE} is not valid JSON (${error.message})`); }
+  const errors = validateConfig(raw);
+  if (errors.length) throw new ConfigError(`${CONFIG_FILE}: ${errors.join("; ")}`, errors);
+  return withDefaults(raw);
+}
+
+module.exports = { CONFIG_FILE, FORMAT, MODES, ConfigError, validateConfig, withDefaults, loadConfig, isInside };

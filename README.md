@@ -8,9 +8,12 @@ configure it for your project instead of copying it in.
 It comes in two parts. A Claude Code plugin brings the agents, skills, rules and hooks. An npm package brings the
 `trickster` CLI. Your project keeps only its `trickster.config.json` and a gitignored `.trickster/` state folder.
 
-**Status:** phase 1 of 9 (the repository skeleton). The plugin manifest and the CLI exist. The hooks run from a
-SHA-verified copy of the pinned version, and refuse commits and pushes when that copy is missing or changed. Every
-other command says which phase builds it. Windows first. Private for now: no licence and no npm release.
+**Status:** phase 2 of 9 (config and state). The plugin manifest and the CLI exist. The hooks run from a
+SHA-verified copy of the pinned version, and refuse commits and pushes when that copy is missing or changed.
+`trickster.config.json` is checked against its schema (`trickster doctor` names a bad key), state files are written
+atomically, and `trickster doctor --git-hooks` installs git hooks that refuse commits, merges and pushes on the
+protected branches, after your typed OK (usable from phase 8, when `trickster update` saves the verified copy). Every other command says which phase builds it. Windows first. Private for
+now: no licence and no npm release.
 
 - Spec and phase plan: [docs/specs/trickster.md](docs/specs/trickster.md)
 - Tests: `npm test` (Node 22 or later, no dependencies)
