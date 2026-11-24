@@ -127,7 +127,7 @@ test("Codex inbox and changes expose states and actual job diff; every text is e
   assert.match(await (await fetch(`${dashboard.url}codex`)).text(), /Codex is off/);
 });
 
-test("collect supports an existing failing tests commit and nested state; final red keeps the job branch untouched", (t) => {
+test("collect supports an existing failing tests commit and nested state; a red final lane marks the job red, branch untouched", (t) => {
   const p = fixture(t, true, "dirty", { state: { dir: "local/workflow" } });
   put(p.main, "test/value.test.js", "require('node:assert/strict').equal(require('../value'), 42);\n");
   p.git("add", "-A"); p.git("commit", "-qm", "Tests first: value");
@@ -138,9 +138,31 @@ test("collect supports an existing failing tests commit and nested state; final 
   put(job.worktree, "value.js", "module.exports = 10;\n");
   assert.match(p.run(["collect", "1", "--yes"]).stderr, /Final tests failed/);
   assert.equal(gitIn(job.worktree, "rev-parse", "HEAD").trim(), job.base);
-  put(job.worktree, "value.js", "module.exports = 42;\n");
-  const collected = p.run(["collect", "1", "--yes"]); assert.equal(collected.status, 0, collected.stderr);
-  assert.equal(gitIn(job.worktree, "rev-list", "--count", `${job.base}..HEAD`).trim(), "1");
+  assert.equal(read(path.join(p.store.dir, "codex/1.json")).state, "red");
+});
+
+test("a red lane at collect saves the job red naming the lane; the next run replaces it and keeps the old one", (t) => {
+  const p = fixture(t, true, "dirty");
+  assert.equal(p.run(["run", "1"]).status, 0);
+  const job = read(path.join(p.store.dir, "codex/1.json"));
+  put(job.worktree, "value.js", "module.exports = 10;\n"); // the final unit lane goes red
+  assert.notEqual(p.run(["collect", "1", "--yes"]).status, 0);
+  const red = read(path.join(p.store.dir, "codex/1.json"));
+  assert.equal(red.state, "red"); assert.match(red.reason, /unit/);
+  const again = p.run(["run", "1"]); assert.equal(again.status, 0, again.stderr);
+  assert.equal(read(path.join(p.store.dir, "codex/1.json")).state, "done");
+  const kept = fs.readdirSync(path.join(p.store.dir, "codex")).filter((x) => /^1-replaced-.*\.json$/.test(x));
+  assert.equal(kept.length, 1); assert.equal(read(path.join(p.store.dir, "codex", kept[0])).state, "red");
+  assert.ok(fs.readdirSync(path.dirname(job.worktree)).some((x) => x.includes("-replaced-")));
+});
+
+test("a moved job HEAD is refused and the job stays done", (t) => {
+  const p = fixture(t, true, "dirty");
+  assert.equal(p.run(["run", "1"]).status, 0);
+  const job = read(path.join(p.store.dir, "codex/1.json"));
+  gitIn(job.worktree, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "--allow-empty", "-qm", "moved");
+  assert.match(p.run(["collect", "1", "--yes"]).stderr, /moved|git config/);
+  assert.equal(read(path.join(p.store.dir, "codex/1.json")).state, "done");
 });
 
 test("shell-free Windows npm shim resolution uses the Node entry, never shell text", (t) => {

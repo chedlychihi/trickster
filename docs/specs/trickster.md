@@ -597,6 +597,10 @@ patches or stages raw uncommitted bytes in an isolated clone, verifies the tests
 the source clone's approved lanes, checks final file bytes against the job tree and requires green final lanes.
 It commits tests before implementation on the job clone's branch; the source checkout stays untouched.
 The Codex inbox lists available/running/done/red/collected jobs with escaped cards and the actual job diff in Changes.
+A lane that ran and failed at collect (the tests-first stage that does not fail, or a final lane that is not green)
+saves the job as `red` with a reason naming the lane; `codex run` then replaces it, keeping the old clone, report and
+record with the `replaced-` suffix, as for any red job. The other refusals (moved HEAD or branch, changed git setup, tree
+mismatch, tests in the code patch, an unapproved or broken lane) change nothing: the job stays `done`.
 Skill `codex` and its short prompt rules describe collection and review. Tests: `test/phase7-codex.test.js` (fake
 Codex only). Windows process-tree tests need an unrestricted host: this sandbox denies taskkill.
 
