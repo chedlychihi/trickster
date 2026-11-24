@@ -28,7 +28,7 @@ Steps:
    branch or use `--no-verify`. Write the PR body (`<scratchpad>/handoff/<id>-pr-body.md`, skill `pr-format`).
 
 Hand-off and processes: rule `agent-reports` ("Processes left: none").
-Report (12 lines at most): first DONE, DONE_WITH_CONCERNS (the worry), BLOCKED (the obstacle) or NEEDS_CONTEXT (the
-question); before it, `trickster story handoff write <id> --status <that status> --branch <b> --worktree <abs>
+Report (12 lines at most): first DONE, DONE_WITH_CONCERNS (the worry) or BLOCKED (the obstacle, or the question you
+need answered); before it, `trickster story handoff write <id> --status <that status> --branch <b> --worktree <abs>
 --pr-body <abs> --tests "<n/m>"` (the hooks read only that file); then branch and commits, the change, tests and
 counts, actions the user must take, and what you did not do.

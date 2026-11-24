@@ -165,7 +165,8 @@ function rules(who, { root, config, scratchpad } = {}) {
   const fill = {
     "{{brief}}": config.project?.brief || `${config.project?.name || "This project"} (no project.brief in trickster.config.json)`,
     "{{wt}}": wt,
-    "{{prbody}}": who === "either" ? "<worktree root>/<short-name>-pr-body.md" : `${root_}/<short-name>-pr-body.md`,
+    // a builder's PR body sits beside its hand-off (agents/builder.md names the same file)
+    "{{prbody}}": who === "either" ? "<worktree root>/handoff/<id>-pr-body.md" : `${root_}/handoff/<id>-pr-body.md`,
     "{{handoff}}": `${who === "either" ? "<worktree root>" : root_}/handoff/<id>-${who === "codex" ? "codex" : "builder"}.md`,
   };
   let tag = null;

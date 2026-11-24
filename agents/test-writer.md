@@ -26,5 +26,5 @@ Write only the failing tests of a feature or a fix. Input: the spec and the stor
 
 A Test plan line that is unclear or leaves a choice: stop and report, never guess.
 Hand-off and processes: rule `agent-reports`.
-Report (10 lines at most): first DONE, DONE_WITH_CONCERNS, BLOCKED or NEEDS_CONTEXT; each test and why it fails now,
+Report (10 lines at most): first DONE, DONE_WITH_CONCERNS or BLOCKED (with the question, if any); each test and why it fails now,
 the commit, Test plan lines not testable and why.

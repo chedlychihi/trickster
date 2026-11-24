@@ -10,9 +10,9 @@
 
 1. The hook took the agent off its story (fact `agent-stopped`). Read the report, then its whole hand-off; it says
    "Processes left: none", else stop them first. The report's first line is its status: DONE → step 3;
-   DONE_WITH_CONCERNS → settle each concern or hand it to the reviewer; NEEDS_CONTEXT → answer it from the spec and
-   card, then a fresh builder from the hand-off; BLOCKED → never the same model unchanged: more context, a stronger
-   model, a split or a ruling.
+   DONE_WITH_CONCERNS → settle each concern or hand it to the reviewer; BLOCKED with a question → answer it from the
+   spec and card, then a fresh builder from the hand-off; BLOCKED otherwise → never the same model unchanged: more
+   context, a stronger model, a split or a ruling.
 2. Update the story (a step; stage, agent and PR follow from the facts), then `trickster story orchestrate`.
 3. Built, a card job:
    - Check the diff, not the report: `card-reviewer` runs `trickster story card review` and reads the diff against the

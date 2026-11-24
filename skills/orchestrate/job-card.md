@@ -31,8 +31,8 @@ The project: {{brief}} Other agents work in parallel on this computer: stay insi
 1. [codex] Read the project's `AGENTS.md` or `CLAUDE.md` and the files this job names.
 1. [builder] Read only this card and the agent traps (`trickster rule rule:agent-traps`); other docs only when the card names them.
 2. Your own worktree and branch, never the main checkout (skill `worktree`): `git fetch origin`, then
-   `git worktree add -b <branch> {{wt}} origin/<base>` (the branch the brief names; a local branch holding the spec and
-   the failing tests: work from it). Never commit, merge or push on a protected branch; never `--no-verify`; no `git stash`.
+   `git worktree add -b <branch> {{wt}} origin/<base>` for a new branch; the branch the brief names already exists (it
+   holds the spec and the failing tests): `git worktree add {{wt}} <branch>`. Never commit, merge or push on a protected branch; never `--no-verify`; no `git stash`.
 3. Tests first: run the card's tests once, see them fail for the right reason, then change the code until they pass.
 4. Before you finish: the test files the change affects, then `trickster doctor --audit`; no file past 800 lines.
 5. Docs: only the lines your change makes wrong, in the same branch; a doc at its size limit gets no new line (say so).
