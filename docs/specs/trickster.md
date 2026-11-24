@@ -489,6 +489,10 @@ branch `phase-3-stories`; 3b (rounds and decisions, estimates, story check, hand
 two-clones journey 4 (a changed lane command asked once) waits for phase 5's per-clone approval.
 
 Known gaps (later phases):
+- A fact whose move a story rule refuses is retried at every reconcile, and its "Move refused" overwrites the story's
+  own needs text until a later fact moves it (phase 3 review, item 9).
+- `gh` runs without a shell: a `gh.cmd` shim on PATH (no `gh.exe`) is not found (ENOENT); the watcher then says
+  "GitHub not read". Resolve it through `where gh` if a user meets it.
 - Two waiters can both find the same stale lock: one may remove the lock the other just took (`withLock`).
 - State writes are not fsynced: a power cut right after a rename can still lose the new file on some disks.
 - The stubs read the guarded branches from the config at hook time only; the branch list seen at install is not

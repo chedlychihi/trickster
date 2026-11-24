@@ -15,8 +15,14 @@ const CHANGES = [
 function stateChange(command) {
   // Quoted text is data (an echo, a commit message), not a command
   const text = String(command || "").replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, '""');
-  if (/\btrickster(?:\.js)?\s+story\b/.test(text) || /^\s*echo\b/.test(text)) return null;
-  return CHANGES.find(([pattern]) => pattern.test(text))?.[1] || null;
+  if (/\btrickster(?:\.js)?\s+story\b/.test(text)) return null;
+  // Each command of a chain on its own: an echo in front never hides a `&& gh pr merge`
+  const commands = text.split(/&&|\|\||[;|\n]/).filter((one) => !/^\s*echo\b/.test(one));
+  for (const one of commands) {
+    const found = CHANGES.find(([pattern]) => pattern.test(one));
+    if (found) return found[1];
+  }
+  return null;
 }
 
 function main() {

@@ -16,12 +16,14 @@ const Facts = require("./facts");
 
 const TICK_MS = 60000;
 const DAY = 86400000;
+const LIMIT = 200;
 const FIELDS = "number,state,title,headRefName,baseRefName,mergedAt,mergeCommit";
 
 /** The closed and merged PRs since the last sync (a day's margin for clocks and time zones); none known: the last 200 */
 function closedPrs({ lastSync, env, cwd }) {
-  const since = lastSync ? new Date(Date.parse(lastSync) - DAY).toISOString().slice(0, 10) : null;
-  return ghJson(["pr", "list", "--state", "closed", "--limit", "200", "--json", FIELDS, ...(since ? ["--search", `closed:>=${since}`] : [])], { env, cwd }) || [];
+  const last = Date.parse(lastSync); // an unreadable last sync (a hand edit): as if none
+  const since = Number.isFinite(last) ? new Date(last - DAY).toISOString().slice(0, 10) : null;
+  return ghJson(["pr", "list", "--state", "closed", "--limit", String(LIMIT), "--json", FIELDS, ...(since ? ["--search", `closed:>=${since}`] : [])], { env, cwd }) || [];
 }
 
 /**
@@ -36,13 +38,16 @@ function factsOf(list, prs, known, clone) {
     const kind = pr.state === "MERGED" ? "merged" : "closed";
     const ref = refIn({ title: pr.title, branch: pr.headRefName });
     const linked = list.items.find((item) => item.link?.pr === pr.number || (kind === "merged" && pr.headRefName && item.link?.branch === pr.headRefName));
-    const own = ref && (ref.clone === clone || !clone) ? list.items.find((item) => item.id === ref.id) : linked;
+    // A lettered ref is this clone's only when the letters match: a clone with no letter yet owns none (b-1 is never #1)
+    const own = ref && ref.clone === clone ? list.items.find((item) => item.id === ref.id) : linked;
     const story = own ? refOf(own.id, clone) : ref && ref.clone !== clone && kind === "merged" ? `${ref.clone}-${ref.id}` : null;
-    if (!story || seen.has(`${story}:${kind}:${pr.number}`) || (kind === "closed" && own?.link?.pr !== pr.number)) continue;
+    if (!story || (kind === "closed" && own?.link?.pr !== pr.number)) continue;
+    // The foreign story is kept even when its fact was seen before (a tick whose save was refused tries again)
+    if (!own && !(list.foreign || []).some((one) => one.ref === story) && !foreign.some((one) => one.ref === story)) foreign.push({ ref: story, title: titleWithoutRef(pr.title), pr: pr.number, branch: pr.headRefName || null, mergedAt: pr.mergedAt || null });
+    if (seen.has(`${story}:${kind}:${pr.number}`)) continue;
     seen.add(`${story}:${kind}:${pr.number}`);
     const data = kind === "merged" ? { pr: pr.number, base: pr.baseRefName || null, sha: pr.mergeCommit?.oid || null, at: pr.mergedAt || null, title: pr.title, branch: pr.headRefName || null } : { pr: pr.number };
     facts.push({ story, kind, by: "watcher", data, own: Boolean(own) });
-    if (!own) foreign.push({ ref: story, title: titleWithoutRef(pr.title), pr: pr.number, branch: pr.headRefName || null, mergedAt: pr.mergedAt || null });
   }
   return { facts, foreign };
 }
@@ -55,16 +60,24 @@ function tick(store, { env = process.env, cwd } = {}) {
   let prs;
   try { prs = closedPrs({ lastSync: sync.lastSync, env, cwd }); } catch (error) { return { status: 502, error: `GitHub not read: ${error.message}` }; }
   const found = factsOf(store.read(), Array.isArray(prs) ? prs : [], Facts.readFacts(store.factsFile).facts, store.clone());
-  for (const { own, ...fact } of found.facts) store.record(fact, { foreign: !own, reconcile: false });
+  for (const { own, ...fact } of found.facts) {
+    const recorded = store.record(fact, { foreign: !own, reconcile: false });
+    if (recorded.error) return { status: recorded.status, error: `PR #${fact.data.pr} not recorded: ${recorded.error}` };
+  }
   if (found.foreign.length) {
-    store.change((list) => {
+    const kept = store.change((list) => {
       const refs = new Set(list.foreign.map((one) => one.ref));
       return { status: 200, list: { ...list, foreign: [...list.foreign, ...found.foreign.filter((one) => !refs.has(one.ref))] } };
     });
+    if (kept.error) return { status: kept.status, error: `The other clone's stories not saved: ${kept.error}` };
   }
   const done = store.reconcile();
-  writeJson(syncFile, { ...sync, lastSync: startedAt });
-  return { status: 200, recorded: found.facts.length, foreign: found.foreign.length, refusals: done.refusals || [] };
+  if (done.error) return { status: done.status, error: `Stories not reconciled: ${done.error}` };
+  // A full page may leave older PRs unread: the last sync stays, so the next tick asks from the same day again
+  const full = Array.isArray(prs) && prs.length >= LIMIT;
+  if (!full) writeJson(syncFile, { ...sync, lastSync: startedAt });
+  return { status: 200, recorded: found.facts.length, foreign: found.foreign.length, refusals: done.refusals || [],
+    ...(full ? { warning: `GitHub gave ${LIMIT} PRs, its page's limit: older ones may be unread, the last sync is kept` } : {}) };
 }
 
 /** The pid file claimed: true when this process runs the watcher, false when another live one does */
@@ -84,7 +97,8 @@ function claim(pidFile, pid = process.pid) {
 function watch(store, { once = false, env = process.env, out = console.log, err = console.error } = {}) {
   const report = (done) => {
     if (done.error) err(done.error);
-    else out(`Watcher: ${done.recorded} fact${done.recorded === 1 ? "" : "s"} recorded, ${done.foreign} from the other clone${done.refusals.length ? `; refused: ${done.refusals.join("; ")}` : ""}`);
+    if (done.warning) err(done.warning);
+    if (!done.error) out(`Watcher: ${done.recorded} fact${done.recorded === 1 ? "" : "s"} recorded, ${done.foreign} from the other clone${done.refusals.length ? `; refused: ${done.refusals.join("; ")}` : ""}`);
     return done.error ? 1 : 0;
   };
   if (once) return report(tick(store, { env }));

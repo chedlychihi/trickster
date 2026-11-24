@@ -609,3 +609,135 @@ test("CLI: estimate and plan, the story of a branch, a decision, a round, a hand
   assert.match(run("handoff", "session", "Next: #1's review"), /Session hand-off saved/);
   assert.match(run("handoff", "session"), /Next: #1's review/);
 });
+
+// ---------- review fixes (phase 3 review, 24-11)
+
+const FAKE_GH = path.join(ROOT, "test", "helpers", "fake-gh.js");
+/** GitHub faked with these PRs: the env a CLI run or a tick takes */
+function fakeGh(dir, prs) {
+  const file = path.join(dir, "prs.json");
+  fs.writeFileSync(file, JSON.stringify(prs));
+  return { ...process.env, TRICKSTER_GH: FAKE_GH, FAKE_GH_FILE: file };
+}
+const mergedPr = (number, title, branch) => ({ number, state: "MERGED", title, headRefName: branch, baseRefName: "main", mergedAt: new Date().toISOString(), mergeCommit: { oid: "e".repeat(40) } });
+
+test("review 1: the list deleted or set aside, a new story never reuses an id its facts already name", (t) => {
+  const p = project(t);
+  const run = (...args) => { const done = story(p.wt, args); assert.equal(done.status, 0, `${args.join(" ")}: ${done.stderr}`); return done.stdout; };
+  run("clone", "a");
+  run("add", "First");
+  run("add", "Second");
+  fs.rmSync(path.join(p.main, ".trickster", "stories.json"));
+  assert.match(run("add", "Third"), /Added #3: Third/);
+  fs.writeFileSync(path.join(p.main, ".trickster", "stories.json"), "{ torn");
+  const again = story(p.wt, ["add", "Fourth"]);
+  assert.equal(again.status, 0, again.stderr);
+  assert.match(again.stdout, /Added #4: Fourth/);
+});
+
+test("review 2: a torn last line of the facts log never swallows the next fact", (t) => {
+  const { appendFact, readFacts } = lib("facts");
+  const p = project(t);
+  const file = path.join(p.main, ".trickster", "facts.jsonl");
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, '{"ts":"2026-11-24T10:00:00.000Z","story":"a-1","kind":"built","by":"t","data":{}}\n{"ts":"2026-11-24T10:00:01.000Z","sto');
+  appendFact(file, { story: "a-1", kind: "approved", by: "t" }, NOW);
+  const { facts, warnings } = readFacts(file);
+  assert.deepEqual(facts.map((fact) => fact.kind), ["built", "approved"]);
+  assert.equal(warnings.length, 1, "only the torn line is skipped");
+});
+
+test("review 3: a deleted or merged-away story leaves a fact; doctor --restore does not bring it back", (t) => {
+  const p = project(t);
+  const env = fakeGh(p.dir, []);
+  const run = (...args) => { const done = spawnSync(process.execPath, [CLI, ...args], { cwd: p.wt, encoding: "utf8", windowsHide: true, env }); assert.equal(done.status, 0, `${args.join(" ")}: ${done.stderr}`); return done.stdout; };
+  run("story", "clone", "a");
+  run("story", "add", "Keep");
+  run("story", "add", "Delete me");
+  run("story", "add", "Merge me");
+  run("story", "delete", "2");
+  run("story", "merge", "3", "1");
+  const facts = fs.readFileSync(path.join(p.main, ".trickster", "facts.jsonl"), "utf8");
+  assert.match(facts, /"story":"a-2","kind":"removed"/);
+  assert.match(facts, /"story":"a-3","kind":"merged-into".+"into":"a-1"/);
+  fs.rmSync(path.join(p.main, ".trickster", "stories.json"));
+  run("doctor", "--restore");
+  const list = JSON.parse(fs.readFileSync(path.join(p.main, ".trickster", "stories.json"), "utf8"));
+  assert.deepEqual(list.items.map((item) => item.id), [1]);
+  assert.equal(list.next, 4);
+});
+
+test("review 4: a clone without its letter never takes another clone's PR (b-1) for its own story #1", (t) => {
+  const { openStore } = lib("store");
+  const { tick } = lib("watcher");
+  const p = project(t);
+  const store = openStore(p.wt, { now: () => NOW });
+  store.change((list) => lib("stories").addStory(list, { title: "mine" }, { now: NOW }));
+  const done = tick(store, { env: fakeGh(p.dir, [mergedPr(9, "b-1: Theirs", "fix/b-1-theirs")]) });
+  assert.equal(done.status, 200, done.error);
+  const list = store.read();
+  assert.equal(byId(list, 1).stage, "todo");
+  assert.deepEqual(list.foreign.map((one) => one.ref), ["b-1"]);
+});
+
+test("review 5: a tick whose save is refused keeps its last sync, so the next one tries again", (t) => {
+  const { openStore } = lib("store");
+  const { tick } = lib("watcher");
+  const p = project(t);
+  const real = openStore(p.wt, { now: () => NOW });
+  real.setClone("b");
+  const store = { ...real, change: () => ({ status: 423, error: "stories.json is locked by pid 1" }) };
+  const done = tick(store, { env: fakeGh(p.dir, [mergedPr(9, "a-1: Theirs", "feature/a-1-theirs")]) });
+  assert.equal(done.status, 423);
+  assert.match(done.error, /locked/);
+  assert.equal(fs.existsSync(path.join(real.dir, "sync.json")), false);
+});
+
+test("review 6, 7: a full page of 200 PRs keeps the last sync and says so; an unreadable last sync is ignored", (t) => {
+  const { openStore } = lib("store");
+  const { tick } = lib("watcher");
+  const p = project(t);
+  const store = openStore(p.wt, { now: () => NOW });
+  store.setClone("a");
+  const sync = path.join(store.dir, "sync.json");
+  fs.mkdirSync(store.dir, { recursive: true });
+  fs.writeFileSync(sync, JSON.stringify({ lastSync: "not a date" }));
+  const many = Array.from({ length: 200 }, (_, at) => ({ number: at + 1, state: "CLOSED", title: "x", headRefName: `chore/x${at}`, closedAt: new Date().toISOString() }));
+  const done = tick(store, { env: fakeGh(p.dir, many) });
+  assert.equal(done.status, 200, done.error);
+  assert.match(done.warning, /200 PRs/);
+  assert.equal(JSON.parse(fs.readFileSync(sync, "utf8")).lastSync, "not a date", "kept: the backlog is not read to its end");
+  const calls = fs.readFileSync(path.join(p.dir, "prs.json.calls"), "utf8");
+  assert.doesNotMatch(calls, /--search/, "an unreadable last sync asks for everything");
+  const ok = tick(store, { env: fakeGh(p.dir, []) });
+  assert.equal(ok.status, 200);
+  assert.equal(JSON.parse(fs.readFileSync(sync, "utf8")).lastSync, new Date(NOW).toISOString());
+});
+
+test("review 8: a forced fact names a real stage, a PR number and an agent", (t) => {
+  const { openStore } = lib("store");
+  const p = project(t);
+  const store = openStore(p.wt, { now: () => NOW });
+  store.change((list) => lib("stories").addStory(list, { title: "x" }, { now: NOW }));
+  const forced = (fields) => store.record({ story: "1", kind: "forced", data: { fields, reason: "test" } });
+  assert.match(forced({ stage: "shipping" }).error, /stage is one of/);
+  assert.match(forced({ pr: "abc" }).error, /PR is its number/);
+  assert.match(forced({ color: "red" }).error, /stage, agent or pr/);
+  assert.equal(forced({ stage: "merge", pr: 12, agent: "builder" }).status, 200);
+  assert.equal(byId(store.read(), 1).stage, "merge");
+});
+
+test("review 10: a bad config is one line and exit 1, never a stack", (t) => {
+  const p = project(t, { config: JSON.stringify({ version: 1, trickster: "0.1.0", nope: 1 }) });
+  const run = story(p.main, ["list"]);
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /nope: unknown key/);
+  assert.doesNotMatch(run.stderr, /\n\s+at /);
+});
+
+test("review 11: an echo in front never hides a chained PR merge", () => {
+  const { stateChange } = require(path.join(ROOT, "scripts", "hooks", "story-state.js"));
+  assert.equal(stateChange("echo merging && gh pr merge 12"), "a PR merged");
+  assert.equal(stateChange("echo hi; git worktree add ../w"), "a branch made");
+  assert.equal(stateChange("echo gh pr merge 12"), null);
+});
