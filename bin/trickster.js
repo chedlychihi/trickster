@@ -1,18 +1,18 @@
 #!/usr/bin/env node
 // The trickster CLI (spec "Claude's defaults": CLI commands). Phase 1 builds `hook <name>` (what the plugin's thin hooks
 // run from the pinned copy) and `doctor`, phase 2 `doctor --git-hooks` and the config check, phase 3 `story` and
-// `doctor --restore`, phase 4 `rule`, `doctor --audit` and the overrides doctor lists; every other command names the
-// phase that builds it and exits 2.
+// `doctor --restore`, phase 4 `rule`, `doctor --audit` and the overrides doctor lists, phase 5a `check`; every other
+// command names the phase that builds it and exits 2.
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
 const ROOT = path.join(__dirname, "..");
 const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
-const LATER = { init: 8, check: 5, dashboard: 6, update: 8, import: 9 };
+const LATER = { init: 8, ship: 5, dashboard: 6, update: 8, import: 9 };
 const USAGE = `trickster ${VERSION}
   init                                the setup Q&A, writes trickster.config.json (phase 8)
-  check [--all]                       the touched lanes; --all: every lane, no cache (phase 5)
+  check [--all] [--lane <name>]        the touched lanes; --all: every lane, no cache
   story [<command>]                   stories and facts: list, add, set, show, done, fact, watch, … (scripts/story/cli.js)
   hook <name>                         run one hook of this package (the plugin's hooks call it)
   dashboard                           the local dashboard on 127.0.0.1 (phase 6)
@@ -124,6 +124,7 @@ function main(argv) {
   if (command === "hook") return hook(rest[0]);
   if (process.platform !== "win32") process.stderr.write(`trickster: not tested on ${process.platform}\n`);
   if (command === "story") return require("../scripts/story/cli").main(rest);
+  if (command === "check") return require("../scripts/lanes/check").main(rest);
   if (command === "rule") return rule(rest[0]);
   if (command === "doctor" && rest.includes("--audit")) return audit(rest);
   if (command === "doctor" && rest.includes("--restore")) return restore(rest);

@@ -88,6 +88,11 @@ test("lanes: name, command and files required; names unique; the fallback lane e
   assert.deepEqual(errorsOf(valid({ lanes: [lane, lane] })), ["lanes[1].name: lane unit twice"]);
   assert.deepEqual(errorsOf(valid({ lanes: [lane], fallbackLane: "e2e" })), ["fallbackLane: no lane e2e"]);
   assert.deepEqual(errorsOf(valid({ lanes: [lane], fallbackLane: "unit" })), []);
+  // a lane name is a cache key: no prototype names
+  for (const name of ["__proto__", "_x", ".x", "a b"]) {
+    assert.match(errorsOf(valid({ lanes: [{ ...lane, name }] })).join(), /^lanes\[0\]\.name: /, name);
+    assert.match(errorsOf(valid({ extensions: [{ kind: "lane", ...lane, name }] })).join(), /^extensions\[0\]\.name: /, name);
+  }
 });
 
 test("branch names: git-valid names and simple prefixes", () => {
@@ -415,11 +420,16 @@ test("install: shows every change and every deny rule, then sets core.hooksPath 
 
 test("install: the stubs find the guard at hook time through the pinned copy, never a path of the installing package", async (t) => {
   const p = await installed(t);
-  const slashes = (file) => file.split(path.sep).join("/").toLowerCase();
+  const slashes = (file) => file.split(/[\\/]/).join("/").toLowerCase();
   for (const hook of ["pre-commit", "pre-merge-commit", "pre-push"]) {
-    const stub = fs.readFileSync(path.join(hooksPath(p.wt), hook), "utf8").toLowerCase();
-    assert.equal(stub.includes(slashes(ROOT)), false, `${hook} names the installing package (an npx cache goes away)`);
-    assert.ok(stub.includes(slashes(fs.realpathSync.native(path.join(p.main, ".trickster", "githooks")))), hook); // git's long form
+    const stub = fs.readFileSync(path.join(hooksPath(p.wt), hook), "utf8");
+    // the whole stub, not only its target: no path of the installing package anywhere (an npx cache goes away)
+    for (const root of [ROOT, fs.realpathSync.native(ROOT)]) assert.equal(slashes(stub).includes(slashes(root)), false, `${hook} names ${root}`);
+    const target = /^node "([^"]+)" --git /m.exec(stub);
+    assert.ok(target, hook);
+    const real = (file) => fs.realpathSync.native(file);
+    assert.equal(real(target[1]), real(path.join(p.main, ".trickster", "githooks", "pinned.js")), hook);
+    assert.notEqual(real(target[1]), real(path.join(ROOT, "hooks", "pinned.js")), `${hook} names the installing package`);
   }
 });
 
