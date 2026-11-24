@@ -129,4 +129,5 @@ is a story kind that takes the branch prefix, skipped stages and tests-first gat
 and a stage extension's `endsWith` may name it, so recording it ends that stage. Core kinds cannot be redefined.
 
 - Spec and phase plan: [docs/specs/trickster.md](docs/specs/trickster.md)
-- Tests: `npm test` (Node 22 or later, no dependencies)
+- Tests: `npm test` (Node 22 or later, no dependencies); CI runs it on Ubuntu for pull requests, Windows is the local
+  gate ([CLAUDE.md](CLAUDE.md), the rules for developing trickster)

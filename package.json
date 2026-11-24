@@ -7,7 +7,7 @@
     "trickster": "bin/trickster.js"
   },
   "scripts": {
-    "test": "node --test \"test/**/*.test.js\"",
+    "test": "node --test --test-timeout=300000 \"test/**/*.test.js\"",
     "test:tools": "node --test \"test/tools/**/*.test.js\"",
     "tools": "node scripts/claude-tools.js",
     "prepare": "node scripts/install-hooks.js"

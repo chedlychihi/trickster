@@ -16,7 +16,9 @@ const tryGit = (cwd, ...args) => spawnSync("git", ["-c", "core.autocrlf=false", 
 
 function project(t, { config = minimalConfig() } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster é ü "));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })); // EBUSY: a killed child may still hold its cwd (#35)
+  // never throws: a throwing cleanup skips the later ones (a child left alive hangs npm test); Windows may still hold
+  // the folder (EBUSY) after a killed child, and a leftover temp folder is harmless (#35)
+  t.after(() => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
   const main = path.join(dir, "my project");
   fs.mkdirSync(main);
   const git = (...args) => gitIn(main, ...args);
