@@ -9,7 +9,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { ROOT, PIN, minimalConfig, project, gitIn, tryGit } = require("./helpers/project");
+const { ROOT, PIN, minimalConfig, project, saveCopy, gitIn, tryGit } = require("./helpers/project");
 
 // Required inside each test: a module not built yet fails its own tests, never the whole file
 const lib = (name) => require(path.join(ROOT, "scripts", "lib", name));
@@ -237,6 +237,22 @@ test("source: notices tracked and untracked edits, ignores gitignored files, nev
   assert.equal(JSON.stringify(changed).includes("module.exports"), false);
 });
 
+test("source: .env and .env.* files are never read, tracked or not", (t) => {
+  const { sourceVersion, sameSource } = lib("source");
+  const p = project(t);
+  fs.mkdirSync(path.join(p.wt, "app"));
+  fs.writeFileSync(path.join(p.wt, "app", ".env.test"), "TOKEN=1");
+  gitIn(p.wt, "add", "-f", "app/.env.test");
+  gitIn(p.wt, "commit", "-q", "--no-verify", "-m", "a tracked env file");
+  const before = sourceVersion(p.wt);
+  for (const name of [".env", ".env.local", path.join("app", ".env.test")]) fs.writeFileSync(path.join(p.wt, name), "TOKEN=secret");
+  const after = sourceVersion(p.wt);
+  assert.equal(sameSource(before, after), true, "a changed .env file changes nothing");
+  assert.equal(after.dirty, false);
+  fs.writeFileSync(path.join(p.wt, ".envrc-notes.md"), "x"); // only .env and .env.<suffix> are left out
+  assert.equal(sameSource(before, sourceVersion(p.wt)), false);
+});
+
 test("usage limit: the reset time in the message, in its zone; none without one", () => {
   const { resetTime } = lib("usage-limit");
   const berlin = { timeZone: "Europe/Berlin" };
@@ -259,6 +275,20 @@ test("a watched child exits when its parent is gone", () => {
   assert.deepEqual(exits, [1]);
 });
 
+test("the watch takes its parent's pid from the spawner (TRICKSTER_PARENT_PID), never process.ppid", () => {
+  const { exitWithParent, PARENT_ENV } = lib("parent-watch");
+  assert.equal(PARENT_ENV, "TRICKSTER_PARENT_PID");
+  const asked = [];
+  const watch = exitWithParent({ env: { TRICKSTER_PARENT_PID: "4242" }, isAlive: (pid) => { asked.push(pid); return true; }, exit: () => {} });
+  watch.check();
+  clearInterval(watch.timer);
+  assert.deepEqual(asked, [4242]);
+  // An orphan on Linux has ppid 1, which always looks alive: without the spawner's pid there is nothing to watch
+  for (const env of [{}, { TRICKSTER_PARENT_PID: "x" }, { TRICKSTER_PARENT_PID: "0" }]) {
+    assert.throws(() => exitWithParent({ env, exit: () => {} }), /TRICKSTER_PARENT_PID/, JSON.stringify(env));
+  }
+});
+
 test("a real child started with exitWithParent does not outlive its parent", async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-orphan "));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -266,7 +296,8 @@ test("a real child started with exitWithParent does not outlive its parent", asy
   const started = path.join(dir, "started");
   fs.writeFileSync(child, `require(${JSON.stringify(path.join(ROOT, "scripts", "lib", "parent-watch.js"))}).exitWithParent({ everyMs: 100 });\nrequire("fs").writeFileSync(${JSON.stringify(started)}, "1");\nsetInterval(() => {}, 1000);\n`);
   const parent = path.join(dir, "parent.js");
-  fs.writeFileSync(parent, `const c = require("child_process").spawn(process.execPath, [${JSON.stringify(child)}], { detached: true, stdio: "ignore", windowsHide: true });\nc.unref();\nconsole.log(c.pid);\n`);
+  // The parent ends at once, often before the child runs a line: the child must still know whom to watch
+  fs.writeFileSync(parent, `const c = require("child_process").spawn(process.execPath, [${JSON.stringify(child)}], { detached: true, stdio: "ignore", windowsHide: true, env: { ...process.env, TRICKSTER_PARENT_PID: String(process.pid) } });\nc.unref();\nconsole.log(c.pid);\n`);
   const pid = Number(spawnSync(process.execPath, [parent], { encoding: "utf8", windowsHide: true }).stdout.trim());
   assert.ok(pid > 0);
   const alive = () => { try { process.kill(pid, 0); return true; } catch (error) { return error.code === "EPERM"; } };
@@ -296,26 +327,73 @@ test("deny rules: pushes to every guarded branch, --no-verify and core.hooksPath
   assert.equal(merged.permissions.deny.length, rules.length + 1, "no rule twice");
 });
 
+/**
+ * Claude Code's rule matching, as its permissions docs state it: `Tool(prefix:*)` matches every command starting with
+ * the prefix; any other `*` matches any run of characters, at any position.
+ */
+function denies(rules, shell, command) {
+  return rules.some((item) => {
+    const found = /^(\w+)\((.*)\)$/.exec(item);
+    if (!found || found[1] !== shell) return false;
+    const pattern = found[2].endsWith(":*") ? `${found[2].slice(0, -2)}*` : found[2];
+    const regex = pattern.split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*");
+    return new RegExp(`^${regex}$`, "s").test(command);
+  });
+}
+
+// The forms an agent could use to skip the hooks or move core.hooksPath: the git hooks never see them
+const DENIED = [
+  ["git config --local core.hooksPath", "git config --local core.hooksPath /tmp/none"],
+  ["git config --global core.hooksPath", "git config --global core.hooksPath /tmp/none"],
+  ["git config --unset core.hooksPath", "git config --unset core.hooksPath"],
+  ["git -c core.hooksPath= commit", "git -c core.hooksPath= commit -m x"],
+  ["git -c core.hookspath (any case)", "git -c core.hookspath=/dev/null push origin feature/x"],
+  ["git commit ... --no-verify", "git commit -m \"fix\" --no-verify"],
+  ["git -C <dir> commit --no-verify", "git -C sub commit --no-verify -m x"],
+  ["git commit ... -n", "git commit -a -n -m x"],
+  ["git push ... --no-verify", "git push origin feature/x --no-verify"],
+  ["git push --no-verify", "git push --no-verify origin feature/x"],
+];
+for (const [form, command] of DENIED) {
+  test(`deny rules refuse ${form}, in Bash and PowerShell`, () => {
+    const rules = lib("settings-deny").denyRules(lib("config").withDefaults(valid()));
+    assert.equal(denies(rules, "Bash", command), true, command);
+    assert.equal(denies(rules, "PowerShell", command), true, command);
+  });
+}
+
+test("deny rules let ordinary commits, pushes and config changes through", () => {
+  // (reading core.hooksPath with git config is refused too: over-refusing is the safe side)
+  const rules = lib("settings-deny").denyRules(lib("config").withDefaults(valid()));
+  for (const command of ["git commit -m \"no verify needed\"", "git push origin feature/x", "git config user.name t", "git commit -m x --amend"]) {
+    assert.equal(denies(rules, "Bash", command), false, command);
+  }
+});
+
 // --- the git safety hooks ----------------------------------------------------------------------------------------
 
 const say = () => { const lines = []; return { lines, out: (line) => lines.push(line) }; };
 const yes = async () => "yes";
 const hooksPath = (cwd) => tryGit(cwd, "config", "--get", "core.hooksPath").stdout.trim();
 
+/** A project with the pinned copy saved (what `trickster update` does) and the git hooks installed */
 async function installed(t, options = {}) {
   const p = project(t, options);
+  const copy = saveCopy(p.main, options.copy);
   const { installGitHooks } = lib("git-hooks");
   const log = say();
-  assert.equal(await installGitHooks(p.wt, { isTTY: true, ask: yes, out: log.out, ...options.install }), true, log.lines.join("\n"));
-  return { ...p, log };
+  assert.equal(await installGitHooks(p.wt, { isTTY: true, ask: yes, out: log.out }), true, log.lines.join("\n"));
+  return { ...p, copy, log };
 }
 
-test("install: shows what changes, then sets core.hooksPath and the deny list after the typed yes", async (t) => {
+test("install: shows every change and every deny rule, then sets core.hooksPath and the deny list after the typed yes", async (t) => {
   const p = await installed(t);
   const summary = p.log.lines.join("\n");
   assert.match(summary, /core\.hooksPath/);
   assert.match(summary, /main.+dev|dev.+main/);
   assert.match(summary, /settings\.json/);
+  const rules = lib("settings-deny").denyRules(lib("config").withDefaults(valid()));
+  for (const item of rules) assert.ok(p.log.lines.some((line) => line.includes(item)), `not shown before the yes: ${item}`);
   const dir = hooksPath(p.wt);
   assert.equal(path.resolve(dir).toLowerCase(), path.resolve(p.main, ".trickster", "githooks").toLowerCase(), "in the clone's state folder");
   for (const hook of ["pre-commit", "pre-merge-commit", "pre-push"]) assert.ok(fs.existsSync(path.join(dir, hook)), hook);
@@ -323,8 +401,27 @@ test("install: shows what changes, then sets core.hooksPath and the deny list af
   assert.ok(settings.permissions.deny.includes("Bash(git push origin dev:*)"));
 });
 
+test("install: the stubs find the guard at hook time through the pinned copy, never a path of the installing package", async (t) => {
+  const p = await installed(t);
+  const slashes = (file) => file.split(path.sep).join("/").toLowerCase();
+  for (const hook of ["pre-commit", "pre-merge-commit", "pre-push"]) {
+    const stub = fs.readFileSync(path.join(hooksPath(p.wt), hook), "utf8").toLowerCase();
+    assert.equal(stub.includes(slashes(ROOT)), false, `${hook} names the installing package (an npx cache goes away)`);
+    assert.ok(stub.includes(slashes(path.join(p.main, ".trickster", "githooks"))), hook);
+  }
+});
+
+test("install: refused without a saved pinned copy, naming trickster update; nothing changed", async (t) => {
+  const p = project(t);
+  const { installGitHooks } = lib("git-hooks");
+  await assert.rejects(installGitHooks(p.wt, { isTTY: true, ask: yes, out: () => {} }), /trickster update/);
+  assert.equal(hooksPath(p.wt), "");
+  assert.equal(fs.existsSync(path.join(p.wt, ".claude")), false);
+});
+
 test("install: any answer but yes, or no TTY, changes nothing; no flag approves", async (t) => {
   const p = project(t);
+  saveCopy(p.main);
   const { installGitHooks } = lib("git-hooks");
   assert.equal(await installGitHooks(p.wt, { isTTY: true, ask: async () => "y", out: () => {} }), false);
   assert.equal(await installGitHooks(p.wt, { isTTY: false, ask: yes, out: () => {} }), false, "a non-TTY run is refused before asking");
@@ -398,14 +495,28 @@ test("fail closed: a bad or missing config refuses every commit, naming the prob
   assert.match(missing.stderr + missing.stdout, /trickster\.config\.json/);
 });
 
-test("fail closed: a guard that crashes, or is gone, refuses the commit and the push", async (t) => {
-  const crash = path.join(os.tmpdir(), `trickster-crash-${process.pid}-${Date.now()}.js`);
-  fs.writeFileSync(crash, "throw new Error('kaboom');\n");
-  t.after(() => fs.rmSync(crash, { force: true }));
-  const p = await installed(t, { install: { guard: crash } });
-  assert.notEqual(tryGit(p.wt, "commit", "--allow-empty", "-m", "x").status, 0, "a crash on a story branch refuses too");
-  fs.rmSync(crash);
-  assert.notEqual(tryGit(p.wt, "commit", "--allow-empty", "-m", "x").status, 0, "a missing guard refuses");
+test("fail closed: a guard that crashes refuses the commit, even on a story branch", async (t) => {
+  const crash = (copy) => fs.writeFileSync(path.join(copy, "scripts", "git-guard.js"), "throw new Error('kaboom');\n");
+  const p = await installed(t, { copy: { change: crash } });
+  assert.notEqual(tryGit(p.wt, "commit", "--allow-empty", "-m", "x").status, 0);
+});
+
+test("fail closed: a pinned copy gone or changed after the install refuses commit and push, naming trickster update", async (t) => {
+  const p = await installed(t);
+  fs.writeFileSync(path.join(p.copy, "scripts", "extra.js"), "// changed after update recorded the SHA\n");
+  const changed = tryGit(p.wt, "commit", "--allow-empty", "-m", "x");
+  assert.notEqual(changed.status, 0);
+  assert.match(changed.stderr, /SHA/);
+  assert.match(changed.stderr, /trickster update/);
+  fs.rmSync(p.copy, { recursive: true, force: true });
+  const gone = tryGit(p.wt, "commit", "--allow-empty", "-m", "x");
+  assert.notEqual(gone.status, 0);
+  assert.match(gone.stderr, /missing/);
+  assert.match(gone.stderr, /trickster update/);
+  const remote = path.join(p.dir, "remote.git");
+  gitIn(p.dir, "init", "-q", "--bare", remote);
+  gitIn(p.main, "remote", "add", "origin", remote);
+  assert.notEqual(tryGit(p.wt, "push", "-q", "origin", "feature/x").status, 0, "a push too");
 });
 
 test("the plugin stub reads state.dir from the config", (t) => {

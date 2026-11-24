@@ -33,4 +33,16 @@ function project(t, { config = minimalConfig() } = {}) {
   return { dir, main, wt, git };
 }
 
-module.exports = { ROOT, PIN, minimalConfig, project, gitIn, tryGit };
+const PARTS = ["bin", "scripts", "hooks", ".claude-plugin", "package.json"];
+
+/** What `trickster update` will do (phase 8): this package copied to <state>/pkg/v<pin>/ and its SHA recorded */
+function saveCopy(main, { state = ".trickster", change } = {}) {
+  const { hashDir } = require(path.join(ROOT, "hooks", "pinned.js"));
+  const copy = path.join(main, state, "pkg", `v${PIN}`);
+  for (const part of PARTS) fs.cpSync(path.join(ROOT, part), path.join(copy, part), { recursive: true });
+  if (change) change(copy); // a change `update` recorded (the SHA below covers it)
+  fs.writeFileSync(path.join(main, state, "pkg", `v${PIN}.json`), JSON.stringify({ version: PIN, commit: "0".repeat(40), sha256: hashDir(copy) }));
+  return copy;
+}
+
+module.exports = { ROOT, PIN, minimalConfig, project, saveCopy, gitIn, tryGit };

@@ -19,3 +19,9 @@ test("the CI workflow runs npm test on PRs and pushes to main, Windows and Ubunt
   assert.doesNotMatch(yml, /secrets\./, "no secrets");
   assert.match(yml, /permissions:\s*\r?\n\s*contents:\s*read/, "read-only token");
 });
+
+test("every action is pinned to a full commit SHA, its version in a comment", () => {
+  const uses = fs.readFileSync(FILE, "utf8").split(/\r?\n/).filter((line) => /^\s*-?\s*uses:/.test(line));
+  assert.ok(uses.length >= 2);
+  for (const line of uses) assert.match(line, /uses:\s*[\w-]+\/[\w-]+@[0-9a-f]{40}\s+#\s*v\d+/, line);
+});
