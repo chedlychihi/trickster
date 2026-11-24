@@ -470,6 +470,8 @@ using the lane engine. Imports perform no GitHub writes or chat posts; the exist
 Six fixes to how the orchestrator and its agents run, met in real batches (causes on story #32). Tests:
 `test/workflow-self-fixes.test.js`.
 
+Status: built; tests-first commit `a146955` (Tests first: workflow self-fixes (failing)).
+
 1. Role names: a skill or rule names an agent as `trickster:<name>` (the Agent tool's type), and `<name>` is a file in
    `agents/`. Bare in prose is for skills and rules (`skill retro`) only.
 2. The agent's story: `scripts/hooks/agents-status.js` gives an agent a story only from "card on story #N" or when the
