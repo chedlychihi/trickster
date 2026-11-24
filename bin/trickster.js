@@ -1,22 +1,23 @@
 #!/usr/bin/env node
 // The trickster CLI (spec "Claude's defaults": CLI commands). Phase 1 builds `hook <name>` (what the plugin's thin hooks
-// run from the pinned copy) and `doctor`, phase 2 `doctor --git-hooks` and the config check; every other command names
-// the phase that builds it and exits 2.
+// run from the pinned copy) and `doctor`, phase 2 `doctor --git-hooks` and the config check, phase 3 `story` and
+// `doctor --restore`; every other command names the phase that builds it and exits 2.
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
 const ROOT = path.join(__dirname, "..");
 const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
-const LATER = { init: 8, check: 5, story: 3, dashboard: 6, update: 8, import: 9 };
+const LATER = { init: 8, check: 5, dashboard: 6, update: 8, import: 9 };
 const USAGE = `trickster ${VERSION}
   init                                the setup Q&A, writes trickster.config.json (phase 8)
   check [--all]                       the touched lanes; --all: every lane, no cache (phase 5)
-  story                               stories and facts (phase 3)
+  story [<command>]                   stories and facts: list, add, set, show, done, fact, watch, … (scripts/story/cli.js)
   hook <name>                         run one hook of this package (the plugin's hooks call it)
   dashboard                           the local dashboard on 127.0.0.1 (phase 6)
   doctor [--git-hooks | --restore]    this clone's trickster state and config; --git-hooks installs the git safety
-                                      hooks after your typed OK; --restore rebuilds the stories (phase 3)
+                                      hooks after your typed OK; --restore [--clone <letter>] rebuilds the
+                                      stories from the facts log and the merged PRs
   update                              save and verify the pinned package, migrate the state (phase 8)
   import --from <adapter> [--dry-run] bring another workflow's stories into .trickster/; adapters are extensions (phase 9)`;
 
@@ -67,12 +68,22 @@ async function gitHooks() {
   return (await installGitHooks(process.cwd(), { ask })) ? 0 : 1;
 }
 
+/** Rebuilds the story list from the facts log and the merged PRs (never over a list that holds stories) */
+function restore(args) {
+  const at = args.indexOf("--clone");
+  const done = require("../scripts/story/restore").restore(process.cwd(), { clone: at < 0 ? undefined : args[at + 1] });
+  if (done.error) { process.stderr.write(`trickster doctor --restore: ${done.error}\n`); return 1; }
+  console.log(`Restored ${done.stories} stories (${done.merged} merged on GitHub), ${done.foreign} from the other clone`);
+  return 0;
+}
+
 function main(argv) {
   const [command, ...rest] = argv;
   if (!command || command === "--help" || command === "-h") { console.log(USAGE); return 0; }
   if (command === "hook") return hook(rest[0]);
   if (process.platform !== "win32") process.stderr.write(`trickster: not tested on ${process.platform}\n`);
-  if (command === "doctor" && rest.includes("--restore")) return later("doctor --restore", 3); // it reads phase 3's facts log
+  if (command === "story") return require("../scripts/story/cli").main(rest);
+  if (command === "doctor" && rest.includes("--restore")) return restore(rest);
   if (command === "doctor" && rest.includes("--git-hooks")) return gitHooks();
   if (command === "doctor") return doctor();
   if (Object.hasOwn(LATER, command)) return later(command, LATER[command]);

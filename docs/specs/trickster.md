@@ -472,7 +472,10 @@ on branch `phase-2-config-state`. The git hooks are installed by `trickster doct
 `hooks/pinned.js` in `<state.dir>/githooks/`, core.hooksPath pointing there, every deny rule shown before the typed
 yes and added to `.claude/settings.json`. At each hook `pinned.js --git` verifies the pinned copy and runs its
 `scripts/git-guard.js`; no fallback: until `trickster update` (phase 8) saves a copy, the install is refused naming
-it. `doctor --restore` (journey state 3) moved to phase 3, with the facts log it reads (ruling 24-11).
+it. `doctor --restore` (journey state 3) moved to phase 3, with the facts log it reads (ruling 24-11). Phase 3a (story
+list, CLI, facts, rules, story-state hook, work tag, two-clone watcher, `doctor --restore`) built on branch
+`phase-3-stories`; 3b (rounds and decisions, estimates, story check, hand-offs, retro) on `phase-3b-stories`; two-clones
+journey 4 (a changed lane command asked once) waits for phase 5's per-clone approval.
 
 Known gaps (later phases):
 - Two waiters can both find the same stale lock: one may remove the lock the other just took (`withLock`).

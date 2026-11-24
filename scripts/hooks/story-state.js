@@ -1,0 +1,33 @@
+#!/usr/bin/env node
+// Hook PostToolUse (Bash / PowerShell): every change of a story's state is recorded as a fact in the same turn. After
+// a command that changes one (a branch made, a PR opened or merged), one reminder line in Claude's context; a command
+// that records the fact itself (`trickster story …`), or only reads, gets none. Never blocks.
+// Tests: test/phase3-stories.test.js.
+const fs = require("node:fs");
+
+const CHANGES = [
+  [/\bgit\s+worktree\s+add\b/, "a branch made"],
+  [/\bgh\s+pr\s+create\b/, "a PR opened"],
+  [/\bgh\s+pr\s+merge\b/, "a PR merged"],
+];
+
+/** The state change a command makes, as a short label, or null (none, a read, or it records the fact itself) */
+function stateChange(command) {
+  // Quoted text is data (an echo, a commit message), not a command
+  const text = String(command || "").replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, '""');
+  if (/\btrickster(?:\.js)?\s+story\b/.test(text) || /^\s*echo\b/.test(text)) return null;
+  return CHANGES.find(([pattern]) => pattern.test(text))?.[1] || null;
+}
+
+function main() {
+  let input;
+  try { input = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; }
+  const label = stateChange(input.tool_input?.command);
+  if (!label) return 0;
+  process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PostToolUse",
+    additionalContext: `State changed (${label}): record it on its story as a fact (trickster story fact <id> <kind>: agent-started, shipped, merged, …); the facts move the story's stage, agent and PR.` } }));
+  return 0;
+}
+
+if (require.main === module) process.exitCode = main();
+module.exports = { stateChange };
