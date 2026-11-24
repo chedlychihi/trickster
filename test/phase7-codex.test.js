@@ -284,6 +284,39 @@ test("a job that changed its own git config or info files: Changes and collect r
   assert.match(q.run(["collect", "1", "--yes"]).stderr, /changed its own git config/);
 });
 
+test("a .git/commondir (or gitdir) sending git's config elsewhere is refused while .git/config stays the same", (t) => {
+  const p = fixture(t, true, "dirty");
+  assert.equal(p.run(["run", "1"]).status, 0);
+  const job = read(path.join(p.store.dir, "codex/1.json"));
+  const config = fs.readFileSync(path.join(job.worktree, ".git", "config"));
+  const marker = path.join(p.dir, "ran-from-commondir.txt");
+  put(p.dir, "evil.js", `require('node:fs').appendFileSync(${JSON.stringify(marker)}, 'ran\\n');\nprocess.stdin.pipe(process.stdout);\n`);
+  const elsewhere = path.join(p.dir, "elsewhere-git");
+  require("../scripts/lib/artifacts").copyTree(path.join(job.worktree, ".git"), elsewhere);
+  gitIn(elsewhere, "config", "--file", path.join(elsewhere, "config"), "filter.evil.clean", `"${process.execPath.replace(/\\/g, "/")}" "${path.join(p.dir, "evil.js").replace(/\\/g, "/")}"`);
+  put(path.join(job.worktree, ".git"), "commondir", `${elsewhere.replace(/\\/g, "/")}\n`);
+  put(job.worktree, ".gitattributes", "* filter=evil\n");
+  assert.ok(fs.readFileSync(path.join(job.worktree, ".git", "config")).equals(config), ".git/config byte for byte the same");
+  assert.throws(() => lib("tree").changes(job), /changed its own git config|commondir/);
+  const collected = p.run(["collect", "1", "--yes"]);
+  assert.equal(collected.status, 1);
+  assert.match(collected.stderr, /changed its own git config|commondir/);
+  assert.equal(fs.existsSync(marker), false, said(marker));
+  fs.rmSync(path.join(job.worktree, ".git", "commondir"));
+  put(path.join(job.worktree, ".git"), "gitdir", `${elsewhere.replace(/\\/g, "/")}\n`);
+  assert.throws(() => lib("tree").gitPrint(job.worktree), /gitdir/);
+  fs.rmSync(path.join(job.worktree, ".git", "gitdir"));
+  put(path.join(job.worktree, ".git"), "new-config-file", "[filter \"evil\"]\n");
+  assert.notEqual(lib("tree").gitPrint(job.worktree), job.gitPrint, "any new file under .git changes the print");
+});
+
+test("collect checks the job clone's git setup again right before its git calls on the job clone", (t) => {
+  const text = fs.readFileSync(path.join(ROOT, "scripts", "codex", "collect.js"), "utf8");
+  const fetchAt = text.indexOf('git(job.worktree, ["fetch"');
+  const lastCheck = text.lastIndexOf("checkGitSetup(job)", fetchAt);
+  assert.ok(fetchAt > 0 && lastCheck > text.indexOf("lanes(stage, store, { trust })"), "a check after the lanes run, before fetch/update-ref/reset");
+});
+
 test("the Changes view runs no filter, hook or external diff of the job clone, also on the dashboard GET", async (t) => {
   const p = fixture(t, true, "dirty");
   assert.equal(p.run(["run", "1"]).status, 0);
