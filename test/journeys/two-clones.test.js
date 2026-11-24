@@ -123,9 +123,10 @@ test("4. a changed command needs clone b's approval once; refusal names it witho
   const command = `"${process.execPath}" "lane.js"`;
   const changed = `${command} --new`;
   const tty = { isTTY: true, ask: async () => "yes" };
-  assert.equal(await approve(a.state(""), changed, tty), true);
-  assert.equal(isApproved(b.state(""), changed), false);
-  assert.equal(await approve(b.state(""), command, tty), true);
+  const trust = (clone) => path.join(clone.main, ".git", "trickster");
+  assert.equal(await approve(trust(a), changed, tty), true);
+  assert.equal(isApproved(trust(b), changed), false);
+  assert.equal(await approve(trust(b), command, tty), true);
   const config = { lanes: [{ name: "unit", command: changed, files: ["**"] }] };
   fs.writeFileSync(path.join(b.main, "trickster.config.json"), minimalConfig(config));
   fs.writeFileSync(path.join(b.main, "lane.js"), "require('node:fs').writeFileSync('ran', 'yes')");
@@ -135,7 +136,7 @@ test("4. a changed command needs clone b's approval once; refusal names it witho
   assert.equal(fs.existsSync(path.join(b.main, "ran")), false);
   let asked = 0;
   const accept = { isTTY: true, ask: async () => { asked += 1; return "yes"; } };
-  assert.equal(await approve(b.state(""), changed, accept), true);
-  assert.equal(await approve(b.state(""), changed, accept), true);
+  assert.equal(await approve(trust(b), changed, accept), true);
+  assert.equal(await approve(trust(b), changed, accept), true);
   assert.equal(asked, 1);
 });

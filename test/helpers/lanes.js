@@ -26,6 +26,8 @@ function fixture(t, extra = {}) {
   const config = { branches: { base: "main" }, lanes, fallbackLane: "B", ...extra };
   p = project(t, { config: minimalConfig(config) });
   p.state = path.join(p.main, config.state?.dir || ".trickster");
+  // Approvals and the lane cache live in git's common dir, a path no branch can choose or commit to.
+  p.trust = path.join(p.main, ".git", "trickster");
   p.config = config;
   for (const name of ["A", "B"]) {
     put(p.wt, `${name}/input.txt`, "one");
@@ -38,10 +40,9 @@ function fixture(t, extra = {}) {
   return p;
 }
 // Fixtures model approvals previously typed in the user's terminal; the CLI has no approval flag.
-function seed(p, commands = p.config.lanes.map((lane) => lane.command)) {
-  fs.mkdirSync(p.state, { recursive: true });
-  const approved = Object.fromEntries(commands.map((text) => [crypto.createHash("sha256").update(text).digest("hex"), true]));
-  put(p.state, "approvals.json", JSON.stringify(approved));
+const hashOf = (text) => crypto.createHash("sha256").update(text).digest("hex");
+function seed(p, commands = p.config.lanes.map((lane) => lane.command), dir = p.trust) {
+  put(dir, "approvals.json", JSON.stringify(Object.fromEntries(commands.map((text) => [hashOf(text), true]))));
 }
 function check(p, args = [], options = {}) {
   return spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "check", ...args], {
@@ -50,4 +51,4 @@ function check(p, args = [], options = {}) {
 }
 const count = (p, name) => fs.existsSync(path.join(p.wt, `.trickster-count-${name}`))
   ? fs.readFileSync(path.join(p.wt, `.trickster-count-${name}`), "utf8").trim().split("\n").length : 0;
-module.exports = { fixture, seed, check, count, put, read, command };
+module.exports = { fixture, seed, check, count, put, read, command, hashOf };

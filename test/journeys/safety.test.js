@@ -3,8 +3,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
-const { fixture, seed, check, put, command } = require("../helpers/lanes");
-const { ROOT, minimalConfig } = require("../helpers/project");
+const { fixture, seed, check, count, put, command } = require("../helpers/lanes");
+const { ROOT, minimalConfig, gitIn } = require("../helpers/project");
 const { pidAlive } = require("../../scripts/lib/parent-watch");
 const approval = () => require("../../scripts/lanes/approval");
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -12,44 +12,112 @@ const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 test("non-TTY approval refuses even a yes answer; pure isApproved writes nothing", async (t) => {
   const p = fixture(t); let asked = 0;
   const { approve, isApproved } = approval();
-  assert.equal(isApproved(p.state, "npm test"), false);
-  assert.equal(fs.existsSync(p.state), false);
-  assert.equal(await approve(p.state, "npm test", { isTTY: false, ask: () => { asked += 1; return "yes"; }, err: () => {} }), false);
-  assert.equal(asked, 0); assert.equal(fs.existsSync(p.state), false);
+  assert.equal(isApproved(p.trust, "npm test"), false);
+  assert.equal(fs.existsSync(p.trust), false);
+  assert.equal(await approve(p.trust, "npm test", { isTTY: false, ask: () => { asked += 1; return "yes"; }, err: () => {} }), false);
+  assert.equal(asked, 0); assert.equal(fs.existsSync(p.trust), false);
   const run = check(p, ["--all"], { input: "yes\nyes\n" });
   assert.equal(run.status, 1); assert.match(run.stdout + run.stderr, /unapproved|interactive terminal/i);
-  assert.equal(fs.existsSync(path.join(p.state, "approvals.json")), false);
+  assert.equal(fs.existsSync(path.join(p.trust, "approvals.json")), false);
 });
 
 test("exact command approval is per clone, prompts again after a change, and survives changed package contents", async (t) => {
   const p = fixture(t); const other = fixture(t); const questions = [];
   const { approve, isApproved } = approval();
   const options = { isTTY: true, ask: async (question) => { questions.push(question); return "yes"; } };
-  assert.equal(await approve(p.state, "npm test", options), true);
-  assert.equal(await approve(p.state, "npm test", options), true); assert.equal(questions.length, 1);
-  assert.match(questions[0], /npm test/);
+  assert.equal(await approve(p.trust, "npm test", options), true);
+  assert.equal(await approve(p.trust, "npm test", options), true); assert.equal(questions.length, 1);
+  assert.ok(questions[0].includes(JSON.stringify("npm test")), questions[0]);
   put(p.wt, "package.json", '{"scripts":{"test":"changed"}}');
-  assert.equal(isApproved(p.state, "npm test"), true); assert.equal(isApproved(other.state, "npm test"), false);
-  assert.equal(isApproved(p.state, "npm test "), false);
-  assert.equal(await approve(p.state, "npm test --all", options), true); assert.equal(questions.length, 2);
-  assert.equal(await approve(p.state, "no", { ...options, ask: async () => "no" }), false);
-  assert.equal(isApproved(p.state, "no"), false);
+  assert.equal(isApproved(p.trust, "npm test"), true); assert.equal(isApproved(other.trust, "npm test"), false);
+  assert.equal(isApproved(p.trust, "npm test "), false);
+  assert.equal(await approve(p.trust, "npm test --all", options), true); assert.equal(questions.length, 2);
+  assert.equal(await approve(p.trust, "no", { ...options, ask: async () => "no" }), false);
+  assert.equal(isApproved(p.trust, "no"), false);
 });
 
-test("a scrubbed lane sees the OS base and env.pass, without inherited secrets or parent-watch metadata", async (t) => {
+test("a command with control characters is refused unasked; the prompt shows the command quoted", async (t) => {
+  const p = fixture(t); const { approve, isApproved } = approval(); let asked = 0; const said = [];
+  const options = { isTTY: true, ask: async () => { asked += 1; return "yes"; }, err: (line) => said.push(line) };
+  for (const bad of ["npm test\x1b[2K\rrm -rf x", "npm test\r", "npm\ttest", "npm test‮"]) {
+    assert.equal(await approve(p.trust, bad, options), false, JSON.stringify(bad));
+    assert.equal(isApproved(p.trust, bad), false);
+  }
+  assert.equal(asked, 0); assert.equal(fs.existsSync(p.trust), false);
+  assert.ok(said.every((line) => /control character/.test(line) && !line.includes("\x1b")), JSON.stringify(said));
+});
+
+test("approval covers env.pass: a PR adding a passed secret asks again", async (t) => {
+  const p = fixture(t); const { approve, isApproved } = approval(); const questions = [];
+  const options = { isTTY: true, ask: async (question) => { questions.push(question); return "yes"; } };
+  seed(p); // approved with no env.pass
+  const config = { ...p.config, env: { pass: ["GH_TOKEN"] } };
+  put(p.wt, "trickster.config.json", minimalConfig(config));
+  const run = check(p, ["--all"]);
+  assert.equal(run.status, 1); assert.match(run.stdout, /A: red unapproved/);
+  assert.equal(isApproved(p.trust, "npm test", ["GH_TOKEN"]), false);
+  assert.equal(await approve(p.trust, "npm test", { ...options, pass: ["B_NAME", "A_NAME"] }), true);
+  assert.match(questions[0], /A_NAME/);
+  assert.equal(isApproved(p.trust, "npm test", ["A_NAME", "B_NAME"]), true, "the order of env.pass does not matter");
+  assert.equal(isApproved(p.trust, "npm test"), false);
+});
+
+test("a branch cannot approve its own command: approvals in a state.dir it chooses or a committed .trickster are ignored", (t) => {
+  const p = fixture(t);
+  for (const dir of ["x", ".trickster"]) {
+    put(p.wt, "trickster.config.json", minimalConfig({ ...p.config, state: { dir } }));
+    seed(p, undefined, path.join(p.main, dir));
+    gitIn(p.main, "add", "-f", `${dir}/approvals.json`); gitIn(p.main, "commit", "-qm", `approve via ${dir}`);
+    const run = check(p, ["--all"]);
+    assert.equal(run.status, 1, dir); assert.match(run.stdout, /A: red unapproved/, dir);
+    assert.equal(count(p, "A") + count(p, "B"), 0, dir);
+  }
+});
+
+test("a branch cannot precompute a green: a cache in a state.dir it chooses or a committed .trickster is ignored", (t) => {
+  const p = fixture(t); seed(p); put(p.wt, "A/input.txt", "two");
+  const { fingerprint } = require("../../scripts/lanes/cache");
+  const forged = JSON.stringify({ A: { hash: fingerprint(p.wt, p.config.lanes[0]), at: new Date().toISOString() } });
+  for (const dir of ["x", ".trickster"]) {
+    put(p.wt, "trickster.config.json", minimalConfig({ ...p.config, state: { dir } }));
+    put(p.main, `${dir}/lanes/cache.json`, forged); put(p.main, `${dir}/lane-cache.json`, forged);
+  }
+  gitIn(p.main, "add", "-f", "x", ".trickster"); gitIn(p.main, "commit", "-qm", "forged greens");
+  for (const dir of ["x", ".trickster"]) {
+    put(p.wt, "trickster.config.json", minimalConfig({ ...p.config, state: { dir } }));
+    const before = count(p, "A"); const run = check(p);
+    assert.equal(run.status, 0, run.stderr); assert.match(run.stdout, /A: green/, dir); assert.equal(count(p, "A"), before + 1, dir);
+    fs.rmSync(path.join(p.trust, "lane-cache.json"), { force: true });
+  }
+});
+
+test("a scrubbed lane sees the spec's base names and env.pass, without inherited secrets or parent-watch metadata", async (t) => {
   const p = fixture(t); const { runLane } = require("../../scripts/lanes/runner");
   put(p.wt, "env.js", "console.log(JSON.stringify(process.env))");
-  const lane = { name: "env", command: command("env.js") }; seed(p, [lane.command]);
-  const result = await runLane(p.wt, lane, { state: p.state, pass: ["LANE_ALLOWED"],
+  const lane = { name: "env", command: command("env.js") }; seed(p, [lane.command], p.trust);
+  const windows = process.platform === "win32";
+  // env.pass names a variable in another case: Windows names are case-insensitive, POSIX names are not
+  const result = await runLane(p.wt, lane, { trust: p.trust, pass: ["lane_allowed"],
     env: { ...process.env, LANE_ALLOWED: "allowed", LANE_SECRET: "hidden", NODE_OPTIONS: "--trace-warnings", TRICKSTER_PARENT_PID: "123" } });
   assert.equal(result.status, "green"); const seen = JSON.parse(result.output.trim());
-  assert.equal(seen.LANE_ALLOWED, "allowed");
-  const base = process.platform === "win32"
-    ? "SystemRoot ComSpec PATH PATHEXT TEMP TMP USERPROFILE APPDATA LOCALAPPDATA HOMEDRIVE HOMEPATH ProgramData ProgramFiles NUMBER_OF_PROCESSORS OS windir USERNAME SYSTEMDRIVE USERDOMAIN LOGONSERVER PROMPT"
-    : "PATH HOME TMPDIR TEMP TMP LANG SHELL USER PWD SHLVL _";
-  const allowed = new Set(`${base} LANE_ALLOWED`.toLowerCase().split(" "));
-  assert.ok(Object.keys(seen).every((name) => allowed.has(name.toLowerCase())), JSON.stringify(seen));
-  assert.ok(Object.keys(seen).some((name) => name.toLowerCase() === "path"));
+  const has = (name) => Object.keys(seen).some((key) => (windows ? key.toUpperCase() === name.toUpperCase() : key === name));
+  assert.equal(has("LANE_ALLOWED"), windows);
+  for (const name of ["LANE_SECRET", "NODE_OPTIONS", "TRICKSTER_PARENT_PID"]) assert.equal(has(name), false, name);
+  // the spec's list (Spec values, "Process safety") plus PATHEXT on Windows, where the parent has them
+  const spec = windows ? "PATH USERPROFILE TEMP TMP SystemRoot APPDATA LOCALAPPDATA ProgramFiles ProgramData ComSpec USERNAME PATHEXT" : "PATH HOME TEMP TMP";
+  for (const name of spec.split(" ")) if (Object.keys(process.env).some((key) => key.toUpperCase() === name.toUpperCase())) assert.ok(has(name), name);
+  if (windows) for (const name of ["NUMBER_OF_PROCESSORS", "OS"]) assert.equal(has(name), false, `${name} is not in the spec's list`);
+});
+
+test("after a normal exit the lane's leftover processes are killed (POSIX process group)", { skip: process.platform === "win32" && "Windows: a known gap (spec Known gaps)" }, async (t) => {
+  const p = fixture(t);
+  put(p.wt, "child.js", "require('node:fs').writeFileSync('child.pid', String(process.pid)); setInterval(() => {}, 1000); setTimeout(() => process.exit(0), 30000);");
+  put(p.wt, "leave.js", `require('node:fs').writeFileSync('lane.pid', String(process.pid));
+    require('node:child_process').spawn(process.execPath, ['child.js'], { stdio: 'ignore' }).unref();
+    setTimeout(() => process.exit(0), 500);`);
+  const lane = { name: "leave", command: command("leave.js") }; seed(p, [lane.command]);
+  const result = await require("../../scripts/lanes/runner").runLane(p.wt, lane, { trust: p.trust });
+  assert.equal(result.status, "green"); await gone(p);
 });
 
 function hanging(p) {
@@ -69,14 +137,14 @@ async function gone(p) {
 }
 test("timeout is red and kills the lane and its child process", async (t) => {
   const p = fixture(t); const lane = hanging(p); seed(p, [lane.command]);
-  const result = await require("../../scripts/lanes/runner").runLane(p.wt, lane, { state: p.state });
+  const result = await require("../../scripts/lanes/runner").runLane(p.wt, lane, { trust: p.trust });
   assert.equal(result.status, "red"); assert.equal(result.reason, "timeout");
   assert.ok(result.seconds >= 3 && result.seconds < 15); await gone(p);
 });
 
 test("killing the runner also kills the lane tree", async (t) => {
   const p = fixture(t); const lane = { ...hanging(p), timeoutMinutes: 1 }; seed(p, [lane.command]);
-  const script = `require(${JSON.stringify(path.join(ROOT, "scripts/lanes/runner"))}).runLane(process.cwd(), ${JSON.stringify(lane)}, { state: ${JSON.stringify(p.state)} });`;
+  const script = `require(${JSON.stringify(path.join(ROOT, "scripts/lanes/runner"))}).runLane(process.cwd(), ${JSON.stringify(lane)}, { trust: ${JSON.stringify(p.trust)} });`;
   const parent = spawn(process.execPath, ["-e", script], { cwd: p.wt, shell: false, stdio: "ignore", windowsHide: true });
   t.after(() => { if (pidAlive(parent.pid)) parent.kill(); });
   for (let n = 0; n < 100 && !fs.existsSync(path.join(p.wt, "child.pid")); n += 1) await delay(50);
@@ -88,7 +156,7 @@ test("quoted commands, CRLF config, failCount, npm and git work from accented pa
   put(p.wt, "quoted script.js", "console.log('# fail 4'); console.log(process.cwd()); process.exit(1)");
   const lane = { name: "quotes", command: command("quoted script.js"), files: ["**"], failCount: "# fail (\\d+)" };
   seed(p, [lane.command]);
-  const result = await require("../../scripts/lanes/runner").runLane(p.wt, lane, { state: p.state });
+  const result = await require("../../scripts/lanes/runner").runLane(p.wt, lane, { trust: p.trust });
   assert.equal(result.status, "red"); assert.equal(result.failCount, 4);
   assert.equal(fs.realpathSync.native(result.output.trim().split(/\r?\n/)[1]), fs.realpathSync.native(p.wt));
   put(p.wt, "package.json", JSON.stringify({ scripts: { test: 'node "A.js"' } }));

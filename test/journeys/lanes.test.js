@@ -35,7 +35,7 @@ test("a green cache uses content, includes untracked files, and --all bypasses e
     assert.match(run.stdout, /A: green/); assert.match(run.stdout, /B: green/);
   }
   assert.equal(count(p, "A"), 4); assert.equal(count(p, "B"), 2);
-  assert.ok(fs.existsSync(path.join(p.state, "lanes", "cache.json")));
+  assert.ok(fs.existsSync(path.join(p.trust, "lane-cache.json")));
 });
 
 test("--lane selects one named lane, refuses unknown names and approval flags", (t) => {
@@ -55,11 +55,11 @@ test("one flaky failure is retried once; two failures stay red with failCount an
   const { runLane } = lanes("runner");
   const lane = { name: "flaky", command: `"${process.execPath}" "flaky.js"`, retry: 1, failCount: "# fail (\\d+)" };
   seed(p, [lane.command]);
-  const green = await runLane(p.wt, lane, { state: p.state });
+  const green = await runLane(p.wt, lane, { trust: p.trust });
   assert.equal(green.status, "green"); assert.equal(green.attempts.length, 2);
   assert.equal(green.attempts[0].failCount, 2); assert.equal(green.failCount, 0);
   put(p.wt, "flaky.js", "console.log('# fail 3'); process.exit(1);");
-  const red = await runLane(p.wt, lane, { state: p.state });
+  const red = await runLane(p.wt, lane, { trust: p.trust });
   assert.equal(red.status, "red"); assert.equal(red.attempts.length, 2); assert.equal(red.failCount, 3);
   for (const result of [green, red]) {
     assert.ok(result.seconds > 0); assert.ok(Date.parse(result.startedAt));
@@ -83,15 +83,44 @@ test("plan includes committed, staged, unstaged, deleted and untracked paths; gl
   assert.equal(matches("a/c.js", ["a/**/*.js"]), true);
   assert.equal(matches("a/b/c.js", ["a/*.js"]), false);
   assert.deepEqual(makePlan(p.config, ["A/x"], {}).lanes.map((lane) => lane.name), ["A"]);
-  const release = makePlan(p.config, [], { release: true });
-  assert.equal(release.noCache, true); assert.equal(release.lanes.length, 2);
+  // Windows-style and ./-prefixed patterns mean the same repo-relative path
+  assert.equal(matches("A/b/c.js", ["./A/**"]), true);
+  assert.equal(matches("A/b/c.js", ["A\\**\\*.js"]), true);
+});
+
+test("the plan diffs against origin/<base> first; a missing base is named, not a raw git error", (t) => {
+  const p = fixture(t);
+  put(p.wt, "A/committed.txt", "new"); gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "change A");
+  const { changedFiles } = lanes("plan");
+  assert.ok(changedFiles(p.wt, "main").includes("A/committed.txt"), "no origin: the local base");
+  gitIn(p.wt, "update-ref", "refs/remotes/origin/main", "HEAD");
+  assert.equal(changedFiles(p.wt, "main").includes("A/committed.txt"), false, "origin/main wins over a stale local main");
+  assert.throws(() => changedFiles(p.wt, "nope"), (error) => /origin\/nope/.test(error.message) && /nope/.test(error.message) && !/fatal/.test(error.message));
+});
+
+test("a lane's output is kept to its last 64 KB", async (t) => {
+  const p = fixture(t);
+  put(p.wt, "loud.js", "process.stdout.write('x'.repeat(300000)); console.log('\\n# fail 3'); process.exit(1)");
+  const lane = { name: "loud", command: `"${process.execPath}" "loud.js"`, failCount: "# fail (\\d+)" }; seed(p, [lane.command]);
+  const result = await lanes("runner").runLane(p.wt, lane, { trust: p.trust });
+  assert.ok(result.output.length <= 64 * 1024, String(result.output.length));
+  assert.match(result.output, /# fail 3\s*$/); assert.equal(result.failCount, 3);
+});
+
+test("a cache lookup writes nothing, not even a corrupt file's move", (t) => {
+  const p = fixture(t); const { cacheFor } = lanes("cache");
+  assert.equal(cacheFor(p.trust, 30).has("A", "x"), false);
+  assert.equal(fs.existsSync(p.trust), false);
+  put(p.trust, "lane-cache.json", "{ not json");
+  assert.equal(cacheFor(p.trust, 30).has("A", "x"), false);
+  assert.deepEqual(fs.readdirSync(p.trust), ["lane-cache.json"]);
 });
 
 test("cache expires per entry via retention and a red run invalidates previous green", (t) => {
   const p = fixture(t); seed(p); put(p.wt, "A/input.txt", "two");
   assert.equal(check(p).status, 0);
-  const file = path.join(p.state, "lanes", "cache.json");
-  const cache = read(file); cache.A.at = "2000-01-01T00:00:00.000Z"; put(p.state, "lanes/cache.json", JSON.stringify(cache));
+  const file = path.join(p.trust, "lane-cache.json");
+  const cache = read(file); cache.A.at = "2000-01-01T00:00:00.000Z"; put(p.trust, "lane-cache.json", JSON.stringify(cache));
   assert.equal(check(p).status, 0); assert.equal(count(p, "A"), 2);
   put(p.wt, "A.js", "process.exit(1)");
   assert.equal(check(p, ["--all"]).status, 1);
