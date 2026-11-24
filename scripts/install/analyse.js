@@ -1,4 +1,4 @@
-// What `trickster init` reads before it asks (spec Flow 1): the project's languages, its test commands (the proposed
+// What `trickster setup --detect` reads before Claude asks (spec Flow 1): the project's languages, its test commands (the proposed
 // lanes), branches, whether it has a UI, Codex and the personal tools on this PC. Files, git refs and PATH only: no
 // project command runs here. Tests: test/journeys/installer.test.js.
 const fs = require("node:fs");
@@ -27,7 +27,9 @@ function proposeLanes(root, pkg, languages) {
   const lanes = [];
   for (const script of Object.keys(pkg?.scripts || {})) {
     const name = script === "test" ? "unit" : /^test:([A-Za-z0-9][A-Za-z0-9._-]*)$/.exec(script)?.[1];
-    if (name && !lanes.some((lane) => lane.name === name)) lanes.push({ name, command: script === "test" ? "npm test" : `npm run ${script}`, files: covered });
+    // test:<x> with its own test/<x>/ (or tests/<x>/) folder covers that folder only
+    const own = script === "test" ? null : ["test", "tests"].map((dir) => `${dir}/${name}`).find((dir) => fs.existsSync(path.join(root, dir)));
+    if (name && !lanes.some((lane) => lane.name === name)) lanes.push({ name, command: script === "test" ? "npm test" : `npm run ${script}`, files: own ? [`${own}/**`] : covered });
   }
   if (!lanes.length && languages.includes("Python")) lanes.push({ name: "unit", command: "python -m pytest", files: ["**/*.py"] });
   return lanes;
@@ -49,7 +51,7 @@ function installedTools(names, { home, env }) {
     || plugins.some((plugin) => plugin.split("@")[0] === name) || onPath(name, env));
 }
 
-/** What init proposes: { languages, name, lanes, base, live, ui, codex, tools: { installed, missing } } */
+/** What setup proposes: { languages, name, lanes, base, live, ui, codex, tools: { installed, missing } } */
 function analyse(root, { env = process.env, home, suggested = [] } = {}) {
   const pkg = readJson(path.join(root, "package.json"));
   const languages = [...new Set(LANGUAGES.filter(([file]) => fs.existsSync(path.join(root, file))).map(([, language]) => language))];

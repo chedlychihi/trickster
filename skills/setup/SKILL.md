@@ -1,0 +1,48 @@
+---
+name: setup
+description: "Use when the user types /trickster:setup, asks to install, set up or configure trickster in this repository, or a teammate's clone has a trickster.config.json but no pinned copy yet."
+---
+
+# Setup
+
+You guide the whole setup in the chat. The owner never types into a terminal Q&A. Run each step yourself with the
+`trickster` command (the plugin puts it on your shell's PATH). One command per step; say what each did in one line.
+
+1. **Detect.** Run `trickster setup --detect`. It writes nothing. It prints JSON:
+   - `answers`: project (name, owner, brief, clone letter), branches (base, live), lanes (name, command, files),
+     extras (ui, codex, need).
+   - `found`: languages, whether Codex is on PATH, the personal tools not installed.
+   - `hooks`: the project's own git hooks (`path`, `names`), or `path: null`.
+   - `configured`: true when `trickster.config.json` exists (a re-run, or a teammate's clone).
+   If it fails on `.claude/settings.json`, name the file and the error, and stop until the owner fixes it.
+2. **Confirm one summary** with the question tool (AskUserQuestion). Show everything detected in one question:
+   project, branches, each lane with its command and files, UI, Codex. Offer "Looks right" and "Change something".
+   Ask separately only what detection cannot know:
+   - the one-paragraph brief (empty is fine),
+   - when `hooks.path` is set: "Your repository has its own git hooks in <path> (<names>). Run them after
+     trickster's (chain)?" Never change `core.hooksPath` without this yes.
+   Nothing is written before the owner's OK.
+3. **Write.** Save the confirmed answers as JSON in your scratchpad (the `answers` shape from step 1). Run
+   `trickster setup --answers <file>`. It writes:
+   - `trickster.config.json`
+   - the `.trickster/` line in `.gitignore`
+   - the plugin pin and the `ask` rule for `trickster approve` in `.claude/settings.json`
+   - the clone letter
+   It runs no lane command. With invalid answers it writes nothing: fix them and run it again.
+4. **Pinned copy.** Run `trickster update`. It saves this version's SHA-verified copy, which the hooks run.
+5. **Git hooks.** Run `trickster doctor --git-hooks`, with `--chain` when the owner said yes in step 2. Without that
+   yes, skip this step and say the git safety hooks are off until they choose.
+6. **Lane approvals.** For each lane, run `trickster approve <lane>` (and `trickster approve screenshot` for a UI).
+   Claude Code shows the owner an Allow prompt for each: that prompt is the approval. You never approve your own lane
+   commands, and you never edit `approvals.json`. A declined prompt leaves that lane unapproved; `trickster check`
+   will name it.
+7. **Check.** Run `trickster doctor --setup` and report its lines.
+8. **Then:**
+   - Say what to commit: `trickster.config.json`, `.gitignore`, `.claude/settings.json`, in one PR. Its merge goes
+     through GitHub, because `trickster merge` needs a config on the base.
+   - For a UI project, offer Playwright's browser (`npx playwright install chromium`). The owner runs it.
+   - Show the Walkthrough from skill `where`.
+
+Every clone is set up the same way, with no extra steps. When `configured` is true (the config is already committed),
+show the summary for information and run steps 4-7. The clone letter stays `a`. A second clone of the same person's
+work is optional: `trickster story clone b` there.

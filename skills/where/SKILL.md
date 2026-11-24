@@ -6,7 +6,7 @@ description: "Use when the user types /where, \"where\", or asks where things li
 # Where
 
 Answer from this list; a question about one word or place: its one line. "How does it work here?" or a new user:
-print the Walkthrough below as it is (`trickster init` printed it too). The onboarding guide: `docs/onboarding.md` in
+print the Walkthrough below as it is (/trickster:setup shows it too). The onboarding guide: `docs/onboarding.md` in
 the trickster package.
 
 ## Walkthrough
@@ -25,7 +25,7 @@ Commands you type: /skills. Places and words: /where.
 
 ## Where things live
 
-- The config: `trickster.config.json` at the project's root (committed); `trickster init` writes it.
+- The config: `trickster.config.json` at the project's root (committed); /trickster:setup writes it.
 - The state: `.trickster/` in the main checkout (gitignored, shared by every worktree): `stories.json`,
   `facts.jsonl` (every change of state, append only), `cards/`, `handoffs/`, `agents-active.json`, `memory.json`,
   `pkg/v<pin>/` (the pinned copy the hooks run), `backups/` (the last update's backup).
@@ -35,7 +35,7 @@ Commands you type: /skills. Places and words: /where.
 - The playbooks: the config's `playbook.team` (everyone) and `playbook.owner` (the owner's clone only).
 - The audit ratchets: `.trickster-baselines/` (committed).
 - Worktrees: the scratchpad of the agent that made them, or `devEnv.worktreeRoot`.
-- A new version: `trickster update`, run as that version, in your own terminal; then the pin moves by a PR.
+- A new version: update the plugin, then /trickster:update; the pin moves by a PR.
 - The dashboard: phase 6.
 
 ## Glossary

@@ -117,26 +117,23 @@ test("2. GitHub unreachable: the watcher says so, records nothing, keeps its las
   assert.equal(fs.existsSync(a.state("sync.json")), false);
 });
 
-test("4. a changed command needs clone b's approval once; refusal names it without running it", async (t) => {
+test("4. a changed command needs clone b's approval once; refusal names it without running it", (t) => {
   const { a, b } = clones(t);
-  const { approve, isApproved } = require("../../scripts/lanes/approval");
+  const { record, isApproved } = require("../../scripts/lanes/approval");
   const command = `"${process.execPath}" "lane.js"`;
   const changed = `${command} --new`;
-  const tty = { isTTY: true, ask: async () => "yes" };
   const trust = (clone) => path.join(clone.main, ".git", "trickster");
-  assert.equal(await approve(trust(a), changed, tty), true);
+  record(trust(a), changed);
   assert.equal(isApproved(trust(b), changed), false);
-  assert.equal(await approve(trust(b), command, tty), true);
+  record(trust(b), command);
   const config = { lanes: [{ name: "unit", command: changed, files: ["**"] }] };
   fs.writeFileSync(path.join(b.main, "trickster.config.json"), minimalConfig(config));
   fs.writeFileSync(path.join(b.main, "lane.js"), "require('node:fs').writeFileSync('ran', 'yes')");
   const run = spawnSync(process.execPath, [CLI, "check", "--all"], { cwd: b.main, encoding: "utf8", shell: false, windowsHide: true });
   assert.equal(run.status, 1); assert.match(run.stdout + run.stderr, /unit: red unapproved/);
   assert.ok(run.stderr.includes(JSON.stringify(changed)));
+  assert.match(run.stderr, /trickster approve unit/);
   assert.equal(fs.existsSync(path.join(b.main, "ran")), false);
-  let asked = 0;
-  const accept = { isTTY: true, ask: async () => { asked += 1; return "yes"; } };
-  assert.equal(await approve(trust(b), changed, accept), true);
-  assert.equal(await approve(trust(b), changed, accept), true);
-  assert.equal(asked, 1);
+  record(trust(b), changed);
+  assert.equal(isApproved(trust(b), changed), true);
 });

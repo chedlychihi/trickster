@@ -100,7 +100,7 @@ test("every command not built yet names its phase and exits 2", () => {
   }
   assert.equal(cli(["nope"]).status, 1);
   assert.equal(cli(["migrate"]).status, 1, "no project-specific migrate command (import --from is the way)");
-  assert.match(cli([]).stdout, /init.+check.+story.+hook.+dashboard.+doctor.+update.+import --from <adapter>/s);
+  assert.match(cli([]).stdout, /setup.+approve.+check.+story.+hook.+dashboard.+doctor.+update.+import --from <adapter>/s);
 });
 
 test("trickster hook <name> runs the package's hook with the same stdin; its refusal stays exit 2", () => {
@@ -175,12 +175,12 @@ test("CLAUDE_PROJECT_DIR in backslashes or forward slashes finds the same projec
   }
 });
 
-test("a missing copy: commit and push refused, naming the update command with the plugin's owner", (t) => {
+test("a missing copy: commit and push refused, naming /trickster:update and the pinned version", (t) => {
   const p = project(t);
   const run = fire(p.wt, "shell-traps", bash("git push"));
   assert.equal(run.status, 2);
   assert.match(run.stderr, /missing/);
-  assert.ok(run.stderr.includes(`npx github:${owner()}/trickster#v${PKG.version} update`), run.stderr);
+  assert.ok(run.stderr.includes("/trickster:update") && run.stderr.includes(`v${PKG.version}`), run.stderr);
   assert.doesNotMatch(run.stderr, /not built yet/, "update is built (phase 8)");
   assert.equal(fire(p.wt, "shell-traps", bash("ls")).status, 0);
 });
