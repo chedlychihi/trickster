@@ -50,7 +50,15 @@
 
   // ---------- The story panel over the Board: a card opens it, Close and Esc go back to /, Back and Forward follow the URL
   const STORY = /^\/story\/\d+$/;
-  const setPanel = (aside) => { document.querySelector("[data-story-panel]")?.remove(); if (aside) document.body.append(aside); };
+  // focus: Close takes it when a panel opens; a closed panel gives it back to the card that opened it
+  function setPanel(aside) {
+    const old = document.querySelector("[data-story-panel]");
+    old?.remove();
+    if (aside) { document.body.append(aside); aside.querySelector(".panel-close")?.focus(); return; }
+    const opener = old && document.querySelector(`a.story[data-story="${old.dataset.storyPanel}"]`);
+    opener?.focus();
+  }
+  document.querySelector(".panel-close")?.focus(); // a shared link drew the panel already open
   async function showPanel(href) {
     const match = STORY.test(href);
     const res = match ? await fetch(href, { headers: { accept: "text/html" } }).catch(() => null) : null;
