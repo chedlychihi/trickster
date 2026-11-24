@@ -17,13 +17,39 @@ const Facts = require("./facts");
 const TICK_MS = 60000;
 const DAY = 86400000;
 const LIMIT = 200;
-const FIELDS = "number,state,title,headRefName,baseRefName,mergedAt,mergeCommit";
+const MAX_PAGES = 20;
+const FIELDS = "number,state,title,headRefName,baseRefName,closedAt,mergedAt,mergeCommit";
 
 /** The closed and merged PRs since the last sync (a day's margin for clocks and time zones); none known: the last 200 */
-function closedPrs({ lastSync, env, cwd }) {
+function closedPrs({ lastSync, before, limit = LIMIT, env, cwd }) {
   const last = Date.parse(lastSync); // an unreadable last sync (a hand edit): as if none
   const since = Number.isFinite(last) ? new Date(last - DAY).toISOString().slice(0, 10) : null;
-  return ghJson(["pr", "list", "--state", "closed", "--limit", String(LIMIT), "--json", FIELDS, ...(since ? ["--search", `closed:>=${since}`] : [])], { env, cwd }) || [];
+  const search = [since && `closed:>=${since}`, before && `closed:<=${before}`].filter(Boolean).join(" ");
+  return ghJson(["pr", "list", "--state", "closed", "--limit", String(limit), "--json", FIELDS, ...(search ? ["--search", search] : [])], { env, cwd }) || [];
+}
+
+function backlogPrs(sync, { startedAt, env, cwd }) {
+  const incremental = Number.isFinite(Date.parse(sync.lastSync));
+  const saved = incremental && Number.isFinite(Date.parse(sync.backlog?.before)) && Number.isFinite(Date.parse(sync.backlog?.startedAt)) ? sync.backlog : null;
+  let before = saved?.before;
+  let limit = Number.isInteger(saved?.limit) && saved.limit >= LIMIT ? saved.limit : LIMIT;
+  // A resumed walk must leave arrivals since its first tick for the next incremental sync.
+  const through = saved?.startedAt || startedAt;
+  const prs = [];
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const batch = closedPrs({ lastSync: sync.lastSync, before, limit, env, cwd });
+    if (!Array.isArray(batch)) throw new Error("closed PRs are not a list");
+    prs.push(...batch);
+    if (!incremental || batch.length < limit) return { prs, lastSync: through };
+    const oldest = Math.min(...batch.map((pr) => Date.parse(pr.closedAt || pr.mergedAt)));
+    if (!Number.isFinite(oldest)) throw new Error("a full page of closed PRs lacks a valid closedAt");
+    if (before && oldest > Date.parse(before)) throw new Error("closed PRs are outside the requested date window");
+    // Overlap the boundary so closures sharing a timestamp cannot fall between pages.
+    limit = before && oldest === Date.parse(before) ? limit + LIMIT : LIMIT;
+    before = new Date(oldest).toISOString();
+  }
+  return { prs, lastSync: sync.lastSync, backlog: { before, limit, startedAt: through },
+    warning: `GitHub backlog walk reached ${MAX_PAGES} pages: the last sync is kept; older PRs continue next tick` };
 }
 
 /**
@@ -57,9 +83,9 @@ function tick(store, { env = process.env, cwd } = {}) {
   const syncFile = path.join(store.dir, "sync.json");
   const sync = readJson(syncFile, {});
   const startedAt = new Date(store.now()).toISOString();
-  let prs;
-  try { prs = closedPrs({ lastSync: sync.lastSync, env, cwd }); } catch (error) { return { status: 502, error: `GitHub not read: ${error.message}` }; }
-  const found = factsOf(store.read(), Array.isArray(prs) ? prs : [], Facts.readFacts(store.factsFile).facts, store.clone());
+  let read;
+  try { read = backlogPrs(sync, { startedAt, env, cwd }); } catch (error) { return { status: 502, error: `GitHub not read: ${error.message}` }; }
+  const found = factsOf(store.read(), read.prs, Facts.readFacts(store.factsFile).facts, store.clone());
   for (const { own, ...fact } of found.facts) {
     const recorded = store.record(fact, { foreign: !own, reconcile: false });
     if (recorded.error) return { status: recorded.status, error: `PR #${fact.data.pr} not recorded: ${recorded.error}` };
@@ -73,11 +99,12 @@ function tick(store, { env = process.env, cwd } = {}) {
   }
   const done = store.reconcile();
   if (done.error) return { status: done.status, error: `Stories not reconciled: ${done.error}` };
-  // A full page may leave older PRs unread: the last sync stays, so the next tick asks from the same day again
-  const full = Array.isArray(prs) && prs.length >= LIMIT;
-  if (!full) writeJson(syncFile, { ...sync, lastSync: startedAt });
+  const next = { ...sync, lastSync: read.lastSync };
+  if (read.backlog) next.backlog = read.backlog;
+  else delete next.backlog;
+  writeJson(syncFile, next);
   return { status: 200, recorded: found.facts.length, foreign: found.foreign.length, refusals: done.refusals || [],
-    ...(full ? { warning: `GitHub gave ${LIMIT} PRs, its page's limit: older ones may be unread, the last sync is kept` } : {}) };
+    ...(read.warning ? { warning: read.warning } : {}) };
 }
 
 /** The pid file claimed: true when this process runs the watcher, false when another live one does */

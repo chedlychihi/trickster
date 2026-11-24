@@ -592,6 +592,7 @@ test("watcher backlog: 450 PRs since lastSync are all recorded once, then lastSy
   assert.deepEqual(watcherPrs(store), prs.map((pr) => pr.number));
   assert.deepEqual(JSON.parse(fs.readFileSync(sync, "utf8")), { lastSync: new Date(NOW).toISOString(), keep: "metadata" });
   assert.ok(ghCalls(env).length >= 3, "reads beyond the newest 200");
+  assert.ok(ghCalls(env).every((args) => args[args.indexOf("--json") + 1].split(",").includes("closedAt")), "closure times are requested from GitHub");
   const again = lib("watcher").tick(store, { env });
   assert.equal(again.status, 200, again.error);
   assert.equal(again.recorded, 0);
@@ -625,6 +626,23 @@ test("watcher backlog: a capped walk resumes older pages next tick and does not 
   assert.equal(third.status, 200, third.error);
   assert.deepEqual(watcherPrs(store), [...prs.map((pr) => pr.number), arrival.number]);
   assert.equal(JSON.parse(fs.readFileSync(sync, "utf8")).lastSync, new Date(now).toISOString());
+});
+
+test("watcher backlog: 450 PRs sharing a closure timestamp are recorded once across overlapping pages", (t) => {
+  const p = project(t);
+  const store = lib("store").openStore(p.wt, { now: () => NOW });
+  store.setClone("b");
+  const sync = path.join(store.dir, "sync.json");
+  fs.writeFileSync(sync, JSON.stringify({ lastSync: new Date(NOW - 8 * 86400000).toISOString() }));
+  const closedAt = new Date(NOW - 60000).toISOString();
+  const prs = backlogPrs(450).map((pr) => ({ ...pr, closedAt }));
+  const env = fakeGh(p.dir, prs);
+  const done = lib("watcher").tick(store, { env });
+  assert.equal(done.status, 200, done.error);
+  assert.equal(done.warning, undefined);
+  assert.equal(done.recorded, 450);
+  assert.deepEqual(watcherPrs(store), prs.map((pr) => pr.number));
+  assert.equal(JSON.parse(fs.readFileSync(sync, "utf8")).lastSync, new Date(NOW).toISOString());
 });
 
 for (const method of ["record", "change", "reconcile"]) {
