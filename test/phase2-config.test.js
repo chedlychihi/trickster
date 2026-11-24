@@ -110,6 +110,14 @@ test("extensions: a known kind with its own keys", () => {
   assert.deepEqual(errorsOf(valid({ extensions: [{ kind: "agents", dir: ".claude/agents", module: "x.js" }] })), ["extensions[0].module: unknown key"]);
 });
 
+test("extensions: an override names a core agent, skill or rule and a file inside the project (spec, Overrides)", () => {
+  const override = (replaces, file = ".claude/skills/ship-a-branch/SKILL.md") => errorsOf(valid({ extensions: [{ kind: "override", replaces, file }] }));
+  for (const good of ["skill:ship-a-branch", "agent:builder", "rule:no-shortcuts"]) assert.deepEqual(override(good), [], good);
+  for (const bad of ["ship-a-branch", "hook:pr-format", "skill:", "skill:a b"]) assert.match(override(bad).join(), /^extensions\[0\]\.replaces: /, bad);
+  assert.match(override("skill:x", "../outside.md").join(), /^extensions\[0\]\.file: /);
+  assert.deepEqual(errorsOf(valid({ extensions: [{ kind: "override", file: "x.md" }] })), ["extensions[0].replaces: missing"]);
+});
+
 test("loadConfig refuses an invalid config naming the file and every bad key", (t) => {
   const { loadConfig, ConfigError } = lib("config");
   const p = project(t, { config: minimalConfig({ branchez: {}, dashboard: { port: "x" } }) });
