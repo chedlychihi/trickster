@@ -16,8 +16,8 @@ const { MIGRATIONS } = require("../lib/migrations");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { trustDir } = require("../lib/main-checkout");
 const { loadOverrides, coreFile } = require("../lib/overrides");
-const { defaultSource, tagCommit, fetchTag } = require("./source");
-const { backUp, restore, backups, prune } = require("./backup");
+const { defaultSource, checkSource, tagCommit, fetchTag } = require("./source");
+const { backUp, restore, backups, prune, markRunning, finished, recoverRunning } = require("./backup");
 
 const ROOT = path.join(__dirname, "..", "..");
 const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
@@ -58,7 +58,18 @@ function goBack(state, marker, out) {
   return true;
 }
 
-function updateNow(root, { source, out = console.log } = {}) {
+/** Staging folders of an update that died (`.v<version>-<pid>`) removed; a lone aside (`-old`) put back as the copy */
+function clearStaging(pkg) {
+  if (!fs.existsSync(pkg)) return;
+  for (const name of fs.readdirSync(pkg).filter((one) => /^\.v.+-\d+(-old)?$/.test(one))) {
+    const copy = path.join(pkg, name.replace(/^\.(v.+)-\d+-old$/, "$1"));
+    if (name.endsWith("-old") && !fs.existsSync(copy)) fs.renameSync(path.join(pkg, name), copy);
+    else fs.rmSync(path.join(pkg, name), { recursive: true, force: true });
+  }
+}
+
+function updateNow(root, { source, out = console.log, rename = fs.renameSync } = {}) {
+  if (source !== undefined) checkSource(source);
   const where = gitPaths(root);
   if (!where) refuse(`not in a git checkout: ${root}`);
   const configFile = path.join(where.top, CONFIG_FILE);
@@ -70,6 +81,8 @@ function updateNow(root, { source, out = console.log } = {}) {
   const stateName = raw.state?.dir ?? ".trickster";
   if (!isInside(stateName)) refuse(`${CONFIG_FILE}: state.dir must be a relative folder inside the main checkout`);
   const state = path.join(where.main, stateName);
+  if (recoverRunning(state, configFile, out)) return updateNow(root, { source, out, rename }); // from the restored config
+  clearStaging(path.join(state, "pkg"));
   // a version number only: it names folders (pkg/v<from>, the backup)
   const from = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(raw.trickster) ? raw.trickster : VERSION;
   if (goBack(state, readJson(path.join(state, MARKER), {}), out) && verifyCopy(state, VERSION).version === VERSION && from === VERSION) {
@@ -100,6 +113,7 @@ function updateNow(root, { source, out = console.log } = {}) {
       if (found !== VERSION) refuse(`tag v${VERSION} holds ${file} version ${found}: not trickster ${VERSION}`);
     }
     backup = backUp(state, configFile, { from, to: VERSION });
+    markRunning(state, backup);
     const notices = [];
     let next = structuredClone(raw);
     for (const step of MIGRATIONS.filter((one) => one.to > format && one.config)) { next = step.config(next); notices.push(step.notice); }
@@ -108,12 +122,13 @@ function updateNow(root, { source, out = console.log } = {}) {
     const errors = validateConfig(next);
     if (errors.length) refuse(`the migrated ${CONFIG_FILE} is not valid: ${errors.join("; ")}`);
     for (const step of MIGRATIONS.filter((one) => one.to > (marker.format ?? 1) && one.state)) { step.state(state); if (!notices.includes(step.notice)) notices.push(step.notice); }
-    if (fs.existsSync(copy)) fs.renameSync(copy, aside);
-    fs.renameSync(staging, copy);
+    if (fs.existsSync(copy)) rename(copy, aside);
+    rename(staging, copy);
     installed = true;
     writeJson(recordFile, { version: VERSION, commit, sha256: hashDir(copy), source: src });
     if (JSON.stringify(next) !== JSON.stringify(raw)) writeJson(configFile, next);
     writeJson(path.join(state, MARKER), { format: FORMAT, version: VERSION });
+    finished(state);
     const refreshed = refreshGitHooks(state, copy);
     for (const notice of notices.filter(Boolean)) out(`notice: ${notice}`);
     for (const line of overrideWarnings(where.top, next, path.join(state, "pkg", `v${from}`), copy, from)) out(line);
@@ -124,13 +139,13 @@ function updateNow(root, { source, out = console.log } = {}) {
     return 0;
   } catch (error) {
     fs.rmSync(staging, { recursive: true, force: true });
+    // the old copy back whenever it was moved aside, also when the new one never landed
+    if (fs.existsSync(aside)) { fs.rmSync(copy, { recursive: true, force: true }); fs.renameSync(aside, copy); }
+    else if (installed) fs.rmSync(copy, { recursive: true, force: true });
+    if (installed) { if (record) writeJson(recordFile, record); else fs.rmSync(recordFile, { force: true }); }
     if (!backup) throw error;
-    if (installed) {
-      fs.rmSync(copy, { recursive: true, force: true });
-      if (fs.existsSync(aside)) fs.renameSync(aside, copy);
-      if (record) writeJson(recordFile, record); else fs.rmSync(recordFile, { force: true });
-    }
-    restore(state, backup, configFile);
+    try { restore(state, backup, configFile); } catch (failed) { refuse(`update to ${VERSION} failed: ${error.message}. ${failed.message}`); }
+    finished(state);
     refuse(`update to ${VERSION} failed: ${error.message}. The backup is restored: still on ${from}.`);
   }
   return 1;

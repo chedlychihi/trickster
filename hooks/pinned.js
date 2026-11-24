@@ -38,7 +38,7 @@ function gitPaths(folder) {
   }
 }
 
-/** SHA-256 over every file of a folder: its relative path (forward slashes, sorted) and its bytes */
+/** SHA-256 over every file of a folder: its relative path (forward slashes, sorted) and its bytes; a link throws (never followed) */
 function hashDir(dir) {
   const hash = crypto.createHash("sha256");
   const walk = (rel) => {
@@ -46,6 +46,7 @@ function hashDir(dir) {
     for (const entry of entries) {
       const child = rel ? `${rel}/${entry.name}` : entry.name;
       if (entry.isDirectory()) walk(child);
+      else if (!entry.isFile()) throw new Error(`a link or special file: ${child}`);
       else hash.update(`${child}\0`).update(fs.readFileSync(path.join(dir, child))).update("\0");
     }
   };

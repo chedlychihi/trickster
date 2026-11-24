@@ -9,11 +9,11 @@
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { execFileSync } = require("node:child_process");
+const { execFileSync, spawnSync } = require("node:child_process");
 const { gitPaths } = require("../../hooks/pinned");
 const { CONFIG_FILE, FORMAT, validateConfig, withDefaults } = require("../lib/config");
 const { trustDir, stateDir } = require("../lib/main-checkout");
-const { readJson, writeJson } = require("../lib/artifacts");
+const { readJson, writeJson, writeText } = require("../lib/artifacts");
 const { approve } = require("../lanes/approval");
 const { runLane } = require("../lanes/runner");
 const { cloneIdOf, setCloneId } = require("../story/clone");
@@ -100,13 +100,23 @@ async function probe(top, trust, answers, { ask, out, err, save }) {
   }
 }
 
-/** Adds `<state dir>/` to .gitignore unless a line already ignores it */
+/** true when a .gitignore of this checkout ignores `name/` (git decides; a global or info/exclude rule does not count:
+ * the other clone would not have it) */
+function ignoredHere(top, name) {
+  const ran = spawnSync("git", ["check-ignore", "-v", "--no-index", "--", `${name}/`], { cwd: top, encoding: "utf8", windowsHide: true });
+  const found = /^(.*):\d+:(.*)\t/.exec(ran.stdout || "");
+  if (ran.status !== 0 || !found || found[2].startsWith("!")) return false;
+  const source = path.resolve(top, found[1]);
+  return path.basename(source) === ".gitignore" && !path.relative(top, source).startsWith("..");
+}
+
+/** Adds `<state dir>/` to .gitignore (one atomic write) unless git already ignores it there */
 function gitignore(top, dir) {
+  const name = dir.replace(/\\/g, "/").replace(/\/$/, "");
+  if (ignoredHere(top, name)) return false;
   const file = path.join(top, ".gitignore");
   const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
-  const name = dir.replace(/\\/g, "/").replace(/\/$/, "");
-  if (text.split(/\r?\n/).some((line) => [name, `${name}/`, `/${name}`, `/${name}/`].includes(line.trim()))) return false;
-  fs.writeFileSync(file, `${text}${text && !text.endsWith("\n") ? "\n" : ""}${name}/\n`);
+  writeText(file, `${text}${text && !text.endsWith("\n") ? "\n" : ""}${name}/\n`);
   return true;
 }
 
@@ -199,10 +209,13 @@ function askTerminal(question) {
 /** `trickster init [--source <repository>]` */
 async function main(args) {
   const at = args.indexOf("--source");
+  if (at >= 0) {
+    try { require("./source").checkSource(args[at + 1]); } catch (error) { process.stderr.write(`trickster init: ${error.message}\n`); return 1; }
+  }
   try { return await runInit(process.cwd(), { ask: askTerminal, source: at >= 0 ? args[at + 1] : undefined }); } catch (error) {
     process.stderr.write(`trickster init: ${error.message}. Your answers so far are saved: run init again to resume.\n`);
     return 1;
   }
 }
 
-module.exports = { runInit, main, configOf };
+module.exports = { runInit, main, configOf, gitignore };

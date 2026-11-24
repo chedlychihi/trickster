@@ -99,9 +99,12 @@ function withLock(file, fn, { timeoutMs = 10000, everyMs = 50, pause = sleep, is
 }
 
 /** A file or folder copied, folder by folder. Never fs.cpSync: on Node 22 under Windows it silently left files out when
- * the target path had an 8.3 short name and accents (trickster issue #11) */
+ * the target path had an 8.3 short name and accents (trickster issue #11). A link (a symlink, a junction) is refused:
+ * copying what it points at would bring outside files in, and a loop would never end */
 function copyTree(from, to) {
-  if (!fs.statSync(from).isDirectory()) return fs.copyFileSync(from, to);
+  const stat = fs.lstatSync(from);
+  if (stat.isSymbolicLink()) throw new Error(`refused to copy a link: ${from}`);
+  if (!stat.isDirectory()) return fs.copyFileSync(from, to);
   fs.mkdirSync(to, { recursive: true });
   for (const name of fs.readdirSync(from)) copyTree(path.join(from, name), path.join(to, name));
 }

@@ -492,7 +492,11 @@ a UI, the setup check, the walkthrough); `trickster update [--source <repository
 both SHAs, `<state>/backups/` holding the state and the config, the config and state migrations of
 `scripts/lib/migrations.js`, `<state>/format.json` marking the state's format, `githooks/plugin.json` and `pinned.js`
 refreshed, override warnings; the source and the tag's commit printed before anything changes; one update at a time
-per clone (a lock in `<git common dir>/trickster/`); a failure restores the backup; the older version's update restores its backup when the
+per clone (a lock in `<git common dir>/trickster/`); review fixes: a source starting with `-` refused and passed after
+`--`, the tag's own commit fetched and checked out with no git hook, a link in its tree or in a copy refused (copied
+and hashed never through a link), the old copy put back when the new one fails to land, `update-in-progress.json`
+naming the backup so the next run restores a crashed update first, stale staging folders cleared, a failed restore
+naming its backup folder; a failure restores the backup; the older version's update restores its backup when the
 state is newer than it reads); the session-start check (plugin, package and pin; a config or state newer than the
 copy reads) told to the session and refusing commits; `trickster doctor --setup`; `docs/onboarding.md`; the
 walkthrough in skill `where` (its one home, printed by init). `--source` replaces the default

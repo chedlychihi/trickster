@@ -101,7 +101,9 @@ test("the new copy failing to land puts the old copy back; stale staging folders
   fs.mkdirSync(path.join(pkg, `.v${PIN}-99999`, "bin"), { recursive: true }); // a crashed update's staging
   const { update } = require("../scripts/install/update");
   const rename = (from, to) => {
-    if (path.resolve(to) === path.resolve(copy)) throw Object.assign(new Error("EPERM: rename denied"), { code: "EPERM" });
+    // git's long path against the test's (maybe 8.3) one: compare the real folders, never the strings
+    const real = (dir) => fs.realpathSync.native(dir).toLowerCase();
+    if (path.basename(to) === path.basename(copy) && real(path.dirname(to)) === real(path.dirname(copy))) throw Object.assign(new Error("EPERM: rename denied"), { code: "EPERM" });
     fs.renameSync(from, to);
   };
   assert.throws(() => update(p.wt, { source: src.dir, out: () => {}, rename }), /rename denied/);
