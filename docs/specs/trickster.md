@@ -484,8 +484,15 @@ yes and added to `.claude/settings.json`. At each hook `pinned.js --git` verifie
 `scripts/git-guard.js`; no fallback: until `trickster update` (phase 8) saves a copy, the install is refused naming
 it. `doctor --restore` (journey state 3) moved to phase 3, with the facts log it reads (ruling 24-11). Spec change
 24-11 (the user): `override` extensions (Spec values, "Overrides"), built in phase 4, warned by `update` in phase 8.
+Phase 3a (story list, CLI, facts, rules, story-state hook, work tag, two-clone watcher, `doctor --restore`) built on
+branch `phase-3-stories`; 3b (rounds and decisions, estimates, story check, hand-offs, retro) on `phase-3b-stories`;
+two-clones journey 4 (a changed lane command asked once) waits for phase 5's per-clone approval.
 
 Known gaps (later phases):
+- A fact whose move a story rule refuses is retried at every reconcile, and its "Move refused" overwrites the story's
+  own needs text until a later fact moves it (phase 3 review, item 9).
+- `gh` runs without a shell: a `gh.cmd` shim on PATH (no `gh.exe`) is not found (ENOENT); the watcher then says
+  "GitHub not read". Resolve it through `where gh` if a user meets it.
 - Two waiters can both find the same stale lock: one may remove the lock the other just took (`withLock`).
 - State writes are not fsynced: a power cut right after a rename can still lose the new file on some disks.
 - The stubs read the guarded branches from the config at hook time only; the branch list seen at install is not

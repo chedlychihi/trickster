@@ -1,0 +1,105 @@
+// The clone's story store (spec "Created / changed"): <state>/stories.json in the main checkout (git's common dir, so
+// every worktree shares it), changed under its lock and written atomically; a list a newer trickster wrote is never
+// written over. A new story leaves an `added` fact, every fact is appended to <state>/facts.jsonl first, then the
+// list is reconciled from the facts (sync.js) with the story rules checked: a fact's move that breaks one is left
+// unapplied and named on the story. Tests: test/phase3-stories.test.js, test/journeys/state.test.js.
+const path = require("node:path");
+const { readJson, writeJson, withLock } = require("../lib/artifacts");
+const { stateDir } = require("../lib/main-checkout");
+const { loadConfig, withDefaults } = require("../lib/config");
+const { FORMAT, normalize } = require("./stories");
+const { cloneIdOf, setCloneId, refOf, parseRef } = require("./clone");
+const Facts = require("./facts");
+const { applyFacts, localIdOf } = require("./sync");
+const { ruleFor } = require("./rules");
+
+function openStore(root, { now = Date.now, config } = {}) {
+  const settings = config || loadConfig(root) || withDefaults({});
+  const dir = stateDir(root, { config: settings });
+  if (!dir) throw new Error(`not in a git checkout: ${root}`);
+  const file = path.join(dir, "stories.json");
+  const factsFile = Facts.factsFileOf(dir);
+  const clone = () => cloneIdOf(dir);
+  // The next id is past every id this clone's facts name too: a list deleted or set aside never hands out #1 again
+  const floored = (list) => {
+    const ids = Facts.readFacts(factsFile).facts.map((fact) => localIdOf(fact, clone())).filter((id) => id !== null);
+    return { ...list, next: Math.max(list.next, ...ids.map((id) => id + 1)) };
+  };
+  const read = () => floored(normalize(readJson(file, null)));
+
+  /** apply(list) → { list, … } or a refusal, run and saved under the lock; the result comes back (a lock timeout: a refusal) */
+  function change(apply) {
+    try {
+      return withLock(file, () => {
+        const raw = readJson(file, null);
+        if (raw?.version > FORMAT) return { status: 409, error: `${file} was written by a newer trickster (format ${raw.version}): update trickster first` };
+        const before = floored(normalize(raw));
+        const result = apply(before);
+        if (!result?.list) return result;
+        const known = new Set(before.items.map((item) => item.id));
+        const kept = new Set(result.list.items.map((item) => item.id));
+        // The line first: a crash after it loses no story (doctor --restore reads it; its own rebuild adds none)
+        for (const item of result.restoring ? [] : result.list.items.filter((one) => !known.has(one.id))) {
+          Facts.appendFact(factsFile, { story: refOf(item.id, clone()), kind: "added", by: item.by, data: { title: item.title, details: item.details, kind: item.kind } }, now());
+        }
+        // A story deleted or merged into another leaves its fact, so a restore never brings it back
+        for (const item of result.restoring ? [] : before.items.filter((one) => !kept.has(one.id))) {
+          const into = result.removed?.id === item.id && result.item ? { into: refOf(result.item.id, clone()) } : null;
+          Facts.appendFact(factsFile, { story: refOf(item.id, clone()), kind: into ? "merged-into" : "removed", by: "claude", data: into || {} }, now());
+        }
+        result.list = { ...result.list, next: Math.max(result.list.next, before.next) };
+        writeJson(file, result.list);
+        return result;
+      });
+    } catch (error) {
+      if (/is locked by pid/.test(error.message)) return { status: 423, error: error.message };
+      throw error;
+    }
+  }
+
+  /** The list reconciled from the facts; a move a story rule refuses is left unapplied, its rule on the story's needs */
+  function reconcile() {
+    const { facts, warnings } = Facts.readFacts(factsFile);
+    const done = change((list) => {
+      const applied = applyFacts(list, facts, { now: now(), clone: clone() });
+      if (!applied.touched.length) return { status: 200, list, changes: [], unchanged: true };
+      const before = new Map(list.items.map((item) => [item.id, item]));
+      const refusals = [];
+      const items = applied.list.items.map((item) => {
+        const previous = before.get(item.id);
+        const rule = previous && applied.touched.includes(item.id) ? ruleFor(item, previous, applied.list) : null;
+        if (!rule) return item;
+        refusals.push(`#${item.id}: ${rule}`);
+        return { ...previous, needs: `Move refused: ${rule}` };
+      });
+      return { status: 200, list: { ...applied.list, items }, changes: applied.changes, refusals };
+    });
+    return { ...done, warnings };
+  }
+
+  /**
+   * One fact recorded (the line first), then the list reconciled. story: "7" or "<clone>-7"; another clone's story is
+   * refused unless foreign (the watcher's record of a merged PR). → { status } or a refusal (nothing written)
+   */
+  function record(fact, { foreign = false, reconcile: then = true } = {}) {
+    const problem = Facts.problemOf(fact);
+    if (problem) return { status: 400, error: problem };
+    let story = null;
+    if (!Facts.STORYLESS.includes(fact.kind)) {
+      const ref = parseRef(fact.story);
+      if (!ref) return { status: 400, error: `A fact names its story: "${fact.story ?? ""}" is not a story id` };
+      const own = !ref.clone || ref.clone === clone();
+      if (!own && !foreign) return { status: 400, error: `${fact.story} is clone ${ref.clone}'s story: record its facts in that clone` };
+      if (own && !read().items.some((item) => item.id === ref.id)) return { status: 404, error: `No story #${ref.id}` };
+      story = own ? refOf(ref.id, clone()) : `${ref.clone}-${ref.id}`;
+    }
+    Facts.appendFact(factsFile, { ...fact, story }, now());
+    if (!then) return { status: 200 };
+    const done = reconcile();
+    return done.error ? { status: 200, warning: `Fact recorded, stories not reconciled: ${done.error}` } : { status: 200, refusals: done.refusals || [] };
+  }
+
+  return { dir, file, factsFile, config: settings, clone, setClone: (letter) => setCloneId(dir, letter), read, change, record, reconcile, now };
+}
+
+module.exports = { openStore };

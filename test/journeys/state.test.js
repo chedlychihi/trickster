@@ -92,8 +92,51 @@ test("2. a missing file is the fallback, quietly; a BOM is read", (t) => {
   assert.deepEqual(warnings, []);
 });
 
-// shortcut: phase 3 builds the facts log and the story list; this journey step waits for them (open question in PR)
-test.todo("3. .trickster/ deleted: doctor --restore rebuilds the stories from the facts log and the merged PRs (phase 3)");
+// 3. doctor --restore (built in phase 3 with the facts log it reads; ruling 24-11): GitHub faked through TRICKSTER_GH
+const { project } = require("../helpers/project");
+const CLI = path.join(ROOT, "bin", "trickster.js");
+const ghEnv = (dir, prs) => {
+  const file = path.join(dir, "prs.json");
+  fs.writeFileSync(file, JSON.stringify(prs));
+  return { ...process.env, TRICKSTER_GH: path.join(ROOT, "test", "helpers", "fake-gh.js"), FAKE_GH_FILE: file };
+};
+const trickster = (cwd, args, env) => spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", windowsHide: true, env });
+const mergedPr = (number, title, branch) => ({ number, state: "MERGED", title, headRefName: branch, baseRefName: "main", mergedAt: new Date().toISOString(), mergeCommit: { oid: "f".repeat(40) } });
+
+test("3. the story list deleted: doctor --restore rebuilds the stories from the facts log and the merged PRs", (t) => {
+  const p = project(t);
+  const env = ghEnv(p.dir, [mergedPr(4, "a-2: Fix the login", "fix/a-2-fix-the-login"), mergedPr(5, "b-9: Their docs", "docs/b-9-their-docs")]);
+  const run = (...args) => { const done = trickster(p.wt, args, env); assert.equal(done.status, 0, `${args.join(" ")}: ${done.stderr}`); return done.stdout; };
+  run("story", "clone", "a");
+  run("story", "add", "Add the cart page", "--details", "with totals");
+  run("story", "add", "Fix the login");
+  run("story", "fact", "1", "agent-started", "--data", '{"role":"builder","branch":"feature/a-1-add-the-cart-page"}');
+  const file = path.join(p.main, ".trickster", "stories.json");
+  fs.rmSync(file);
+  assert.match(run("doctor", "--restore"), /Restored 2 stories \(1 merged on GitHub\), 1 from the other clone/);
+  const list = read(file);
+  assert.deepEqual(list.items.map((item) => [item.id, item.title, item.stage]), [[1, "Add the cart page", "building"], [2, "Fix the login", "done"]]);
+  assert.equal(list.items[0].details, "with totals");
+  assert.equal(list.next, 3);
+  assert.deepEqual(list.foreign.map((one) => one.ref), ["b-9"]);
+  const again = trickster(p.wt, ["doctor", "--restore"], env);
+  assert.equal(again.status, 1, "a list with stories is never written over");
+  assert.match(again.stderr, /already holds 2 stories/);
+});
+
+test("3. .trickster/ deleted: doctor --restore needs the clone's letter, then rebuilds the merged stories from GitHub", (t) => {
+  const p = project(t);
+  const env = ghEnv(p.dir, [mergedPr(4, "a-2: Fix the login", "fix/a-2-fix-the-login"), mergedPr(6, "Untagged change", "chore/cleanup")]);
+  const refused = trickster(p.wt, ["doctor", "--restore"], env);
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /--clone <letter>/);
+  const done = trickster(p.wt, ["doctor", "--restore", "--clone", "a"], env);
+  assert.equal(done.status, 0, done.stderr);
+  const list = read(path.join(p.main, ".trickster", "stories.json"));
+  assert.deepEqual(list.items.map((item) => [item.id, item.title, item.stage, item.link.pr]), [[2, "Fix the login", "done", 4]]);
+  assert.equal(list.next, 3, "a new story never reuses a merged one's id");
+  assert.equal(read(path.join(p.main, ".trickster", "clone.json")).cloneId, "a");
+});
 
 /** The pid of a process that has ended */
 function deadPid() {

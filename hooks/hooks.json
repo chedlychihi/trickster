@@ -10,6 +10,14 @@
         ]
       }
     ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" story-state", "timeout": 10 }
+        ]
+      }
+    ],
     "PostToolUseFailure": [
       {
         "matcher": "Bash|PowerShell",

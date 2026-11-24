@@ -1,0 +1,124 @@
+// Linked stories and waits. A sub-story has `parent: <main story id>`, one level only, at most 3 open per main story
+// unless the user's OK (the orchestrator keeps control of splits); a plain main story (no PR of its own) takes its stage
+// from its sub-stories. A story may wait for other stories or PRs (`after`): it is ready once they are all merged
+// (readyAt, the top of Next). Pure rules on a list. Tests: test/phase3-stories.test.js.
+const { WORKFLOW } = require("./stages");
+const { iso } = require("./text");
+
+const MAX_OPEN_SUBS = 3;
+const refusal = (status, error) => ({ ok: false, status, error });
+
+/** The stories whose parent is `id`, by order then number */
+const childrenOf = (items, id) => items.filter((item) => item.parent === id).sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.id - b.id);
+
+/** A plain group's stage: null without sub-stories, Done when all are, On hold when all open ones are, else the earliest */
+function groupStage(children) {
+  if (!children?.length) return null;
+  if (children.every((child) => child.stage === "done")) return "done";
+  const open = children.filter((child) => child.stage !== "done" && child.stage !== "hold");
+  if (!open.length) return "hold";
+  return open.map((child) => child.stage).sort((a, b) => WORKFLOW.indexOf(a) - WORKFLOW.indexOf(b))[0];
+}
+
+/** { ok: true } or a refusal for story `id` getting `parent` (force: the user's OK past the cap) */
+function checkParent(items, id, parent, { force = false } = {}) {
+  if (id === parent) return refusal(400, `#${id} can't be its own main story`);
+  const target = items.find((item) => item.id === parent);
+  if (!target) return refusal(404, `No story #${parent}`);
+  if (items.some((item) => item.parent === id)) return refusal(400, `#${id} has sub-stories: a sub-story can't have its own (one level only)`);
+  if (target.parent) return refusal(400, `#${parent} is a sub-story of #${target.parent}: a main story can't be a sub-story (one level only)`);
+  const open = items.filter((item) => item.parent === parent && item.id !== id && item.stage !== "done");
+  if (!force && open.length >= MAX_OPEN_SUBS) {
+    return refusal(409, `#${parent} has ${MAX_OPEN_SUBS} open sub-stories (${open.map((item) => `#${item.id}`).join(", ")}): add it as a step on #${parent}, merge it into one of them, or --force-split with the user's OK`);
+  }
+  return { ok: true };
+}
+
+/** A parent as given ("none", null, "" clear it): { parent } or a refusal */
+function parentFrom(items, id, value, options) {
+  if (value === null || value === undefined || value === "" || value === "none") return { parent: null };
+  if (!/^#?\d+$/.test(String(value).trim())) return { status: 400, error: `A main story is its number, not "${value}"` };
+  const parent = Number(String(value).trim().replace("#", ""));
+  const checked = checkParent(items, id, parent, options);
+  return checked.ok ? { parent } : checked;
+}
+
+/** The stories after `id` left: its sub-stories moved to `into`, or unlinked */
+function repoint(items, id, into = null) {
+  const target = items.find((item) => item.id === into);
+  return items.map((item) => {
+    if (item.parent !== id) return item;
+    const { parent, ...rest } = item;
+    return target && !target.parent && target.id !== item.id ? { ...rest, parent: target.id } : rest;
+  });
+}
+
+// ---------- waits
+
+/** What `after` names ([{ id, name } | { pr }]; "none" clears), or a refusal */
+function parseAfter(list, selfId, value, current = []) {
+  const refs = (Array.isArray(value) ? value : [value]).map((ref) => String(ref ?? "").trim()).filter(Boolean);
+  if (!refs.length) return { status: 400, error: "After what? A story's number, PR #n, or none" };
+  if (refs.some((ref) => ref.toLowerCase() === "none")) return { after: [] };
+  const after = [];
+  for (const ref of refs) {
+    const pr = /^pr\s*#?(\d+)$/i.exec(ref);
+    const id = /^#?(\d+)$/.exec(ref);
+    if (!pr && !id) return { status: 400, error: `Wait for a story's number or PR #n, not "${ref}"` };
+    const entry = pr ? { pr: Number(pr[1]) } : { id: Number(id[1]) };
+    if (entry.id !== undefined) {
+      const dependency = list.items.find((item) => item.id === entry.id);
+      if (!dependency) return { status: 404, error: `No story #${entry.id}` };
+      if (entry.id === selfId) return { status: 400, error: "A story can't wait for itself" };
+      entry.name = dependency.title;
+    }
+    const kept = current.find((old) => old.id === entry.id && old.pr === entry.pr);
+    if (!after.some((old) => old.id === entry.id && old.pr === entry.pr)) after.push(kept ? { ...kept, ...entry } : entry);
+  }
+  return { after };
+}
+
+const storyOf = (list, entry) => (entry.id !== undefined ? list.items.find((item) => item.id === entry.id) : list.items.find((item) => item.link?.pr === entry.pr));
+// A wait is over once its story is Done (a story deleted meanwhile counts as over), or its PR merged
+const finished = (list, entry) => {
+  const story = storyOf(list, entry);
+  if (entry.id !== undefined) return !story || story.stage === "done";
+  return Boolean(entry.mergedAt) || story?.stage === "done";
+};
+
+/** The open waits of a story as shown: "<title> (#n)" or "PR #n" */
+const waitsFor = (list, item) => (item.after || []).filter((entry) => !finished(list, entry)).map((entry) => (entry.id !== undefined ? `${storyOf(list, entry)?.title || entry.name} (#${entry.id})` : `PR #${entry.pr}`));
+
+/** The list with each story's readiness in step with its waits: ready since the last one ended (readyAt), taken back when one opens again */
+function settle(list, now) {
+  const items = list.items.map((item) => {
+    if (!item.after?.length) return item.readyAt ? { ...item, readyAt: null } : item;
+    const after = item.after.map((entry) => {
+      const { doneAt, ...rest } = entry;
+      return finished(list, entry) ? { ...rest, doneAt: doneAt || iso(now) } : rest;
+    });
+    const ready = after.every((entry) => entry.doneAt);
+    const last = ready ? after.map((entry) => entry.doneAt).sort().at(-1) : null;
+    return { ...item, after, readyAt: ready ? item.readyAt || last : null };
+  });
+  return { ...list, items };
+}
+
+/** The merged PRs a story waits for, noted on it ({ list, changed }) */
+function markMerged(list, prs, now) {
+  let changed = false;
+  const items = list.items.map((item) => {
+    let mine = false;
+    const after = (item.after || []).map((entry) => {
+      const pr = entry.pr !== undefined && !entry.mergedAt ? prs.find((one) => one.number === entry.pr) : null;
+      if (!pr) return entry;
+      mine = true;
+      return { ...entry, mergedAt: pr.mergedAt || iso(now) };
+    });
+    changed ||= mine;
+    return mine ? { ...item, after } : item;
+  });
+  return { list: changed ? { ...list, items } : list, changed };
+}
+
+module.exports = { MAX_OPEN_SUBS, childrenOf, groupStage, checkParent, parentFrom, repoint, parseAfter, waitsFor, settle, markMerged };

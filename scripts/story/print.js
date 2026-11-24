@@ -1,0 +1,56 @@
+// The story list as text (`trickster story list`): Inbox, the groups in their order, Done, then the other clone's
+// stories; one story whole (`story show`), its long texts clipped to a line unless --full; its stage log.
+// Tests: test/phase3-stories.test.js.
+const { statesOf, stageLabel, kindLabel } = require("./stages");
+const { waitsFor } = require("./links");
+const { clip } = require("./text");
+
+const pad = (n) => String(n).padStart(2, "0");
+const day = (value) => { if (!value) return "?"; const d = new Date(value); return `${pad(d.getDate())}-${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const linkText = (link) => (link ? [link.pr ? `PR #${link.pr}${link.part ? " (a part)" : ""}` : "", link.branch || ""].filter(Boolean).join(" ") : "");
+
+function line(list, item, when) {
+  const steps = item.steps.length ? `  ${item.steps.filter((step) => step.done).length}/${item.steps.length}` : "";
+  const waits = waitsFor(list, item);
+  const extra = [
+    item.stage === "todo" || item.stage === "done" ? "" : stageLabel(item.stage), item.parent ? `↑ #${item.parent}` : "", item.tag ? `tag: ${item.tag}` : "",
+    item.agent ? `${item.agent} on it` : "", item.needs ? `needs you: ${clip(item.needs, 120)}` : "", waits.length ? `waits for ${waits.join(", ")}` : "",
+    item.readyAt && !item.agent && item.stage !== "done" ? "ready" : "", item.release ? `release: ${item.release}` : "", item.changedByYou ? "changed by you" : "",
+  ].filter(Boolean).map((text) => `  · ${text}`).join("");
+  const kind = item.kind === "other" ? "" : `[${kindLabel(item.kind)}] `;
+  return `  ${item.rank ? `${item.rank}. ` : ""}#${String(item.id).padEnd(3)} ${kind}${item.title}${item.link ? `  → ${linkText(item.link)}` : ""}${steps}${extra}   (${when})`;
+}
+
+/** The list as the lines `story list` prints */
+function listText(list, { file } = {}) {
+  const open = list.items.filter((item) => item.stage !== "done");
+  const lines = [`Stories: ${file || "(this clone)"}`];
+  const inbox = open.filter((item) => item.stage === "inbox");
+  if (inbox.length) lines.push(`Inbox (${inbox.length}): ideas to triage`, ...inbox.map((item) => line(list, item, `${item.by}, ${day(item.addedAt)}`)));
+  for (const state of statesOf(open).filter((group) => group.items.length)) lines.push(`${state.label} (${state.items.length}):`, ...state.items.map((item) => line(list, item, `${item.by}, ${day(item.addedAt)}`)));
+  const done = list.items.filter((item) => item.stage === "done").sort((a, b) => Date.parse(b.doneAt || 0) - Date.parse(a.doneAt || 0) || b.id - a.id);
+  lines.push(`Done (${done.length}):`, ...done.map((item) => line(list, item, `done ${day(item.doneAt)}${item.closedBy?.pr ? ` · PR #${item.closedBy.pr} merged` : ""}`)));
+  if (list.foreign?.length) lines.push(`Other clone (${list.foreign.length}):`, ...list.foreign.map((one) => `  ${one.ref} ${one.title}${one.pr ? ` → PR #${one.pr}` : ""}   (merged ${day(one.mergedAt)})`));
+  return lines.join("\n");
+}
+
+/** One story printed whole but for its long texts (full: as stored) */
+function showText(item, { full = false } = {}) {
+  const text = (value) => (full ? String(value) : clip(value));
+  const lines = [`#${item.id} ${item.title}  · ${stageLabel(item.stage)}  · ${kindLabel(item.kind)}${item.agent ? `  · ${item.agent} on it` : ""}${item.parts ? `  · ${item.parts} parts` : ""}${item.tag ? `  · tag: ${item.tag}` : ""}`];
+  if (item.about) lines.push(`  about: ${item.about}`);
+  if (item.nextUp) lines.push(`  next up: ${item.nextUp}`);
+  if (item.needs) lines.push(`  needs you: ${text(item.needs)}`);
+  if (item.link) lines.push(`  → ${linkText(item.link)}`);
+  if (item.details) lines.push(`  details: ${text(item.details)}`);
+  for (const step of item.steps) lines.push(`  ${step.done ? "[x]" : "[ ]"} ${step.id}. ${text(step.text)}`);
+  for (const task of item.tasks || []) lines.push(`  task ${task.done ? "[x]" : "[ ]"} ${task.id}. ${text(task.text)}${task.doneBy ? ` (${task.doneBy})` : ""}`);
+  if (item.pictures?.length) lines.push(`  pictures: ${item.pictures.map((picture) => picture.path).join("  ")}`);
+  if (item.note) lines.push(`  your note: ${text(item.note.text)}`);
+  return lines.join("\n");
+}
+
+/** A story's stage log: when each stage began, by whom */
+const logText = (item) => [`#${item.id} ${item.title}`, ...(item.stageLog || []).map((entry) => `  ${day(entry.at)}  ${stageLabel(entry.stage)}  (${entry.by || "?"}${entry.why ? `: ${entry.why}` : ""})`)].join("\n");
+
+module.exports = { listText, showText, logText };
