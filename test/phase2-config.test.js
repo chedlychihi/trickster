@@ -397,7 +397,9 @@ test("install: shows every change and every deny rule, then sets core.hooksPath 
   const rules = lib("settings-deny").denyRules(lib("config").withDefaults(valid()));
   for (const item of rules) assert.ok(p.log.lines.some((line) => line.includes(item)), `not shown before the yes: ${item}`);
   const dir = hooksPath(p.wt);
-  assert.equal(path.resolve(dir).toLowerCase(), path.resolve(p.main, ".trickster", "githooks").toLowerCase(), "in the clone's state folder");
+  // real paths: git answers the long form, the temp folder may be an 8.3 short one (RUNNER~1 on CI)
+  const real = (file) => fs.realpathSync.native(file).toLowerCase();
+  assert.equal(real(dir), real(path.join(p.main, ".trickster", "githooks")), "in the clone's state folder");
   for (const hook of ["pre-commit", "pre-merge-commit", "pre-push"]) assert.ok(fs.existsSync(path.join(dir, hook)), hook);
   const settings = JSON.parse(fs.readFileSync(path.join(p.wt, ".claude", "settings.json"), "utf8"));
   assert.ok(settings.permissions.deny.includes("Bash(git push origin dev:*)"));
@@ -409,7 +411,7 @@ test("install: the stubs find the guard at hook time through the pinned copy, ne
   for (const hook of ["pre-commit", "pre-merge-commit", "pre-push"]) {
     const stub = fs.readFileSync(path.join(hooksPath(p.wt), hook), "utf8").toLowerCase();
     assert.equal(stub.includes(slashes(ROOT)), false, `${hook} names the installing package (an npx cache goes away)`);
-    assert.ok(stub.includes(slashes(path.join(p.main, ".trickster", "githooks"))), hook);
+    assert.ok(stub.includes(slashes(fs.realpathSync.native(path.join(p.main, ".trickster", "githooks")))), hook); // git's long form
   }
 });
 
