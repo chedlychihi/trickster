@@ -48,11 +48,12 @@ function makeNext(dir, migrations) {
 }
 
 /** { dir, git, commitOf(tag), cleanup }: tag v<PIN>, and with `next` (a migrations file) tag v<NEXT> checked out */
-function sourceRepo(t, { next } = {}) {
+function sourceRepo(t, { next, change } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-source é "));
   const cleanup = () => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } };
   if (t) t.after(cleanup);
   for (const part of PARTS) copyTree(path.join(ROOT, part), path.join(dir, part));
+  if (change) change(dir); // tag v<PIN> made to differ from the running package (the plugin copy)
   const git = (...args) => gitIn(dir, ...args);
   git("init", "-q", "-b", "main");
   git("config", "user.email", "t@example.com");

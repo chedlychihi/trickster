@@ -100,7 +100,7 @@ test("every command not built yet names its phase and exits 2", () => {
   }
   assert.equal(cli(["nope"]).status, 1);
   assert.equal(cli(["migrate"]).status, 1, "no project-specific migrate command (import --from is the way)");
-  assert.match(cli([]).stdout, /init.+check.+story.+hook.+dashboard.+doctor.+update.+import --from <adapter>/s);
+  assert.match(cli([]).stdout, /setup.+approve.+check.+story.+hook.+dashboard.+doctor.+update.+import --from <adapter>/s);
 });
 
 test("trickster hook <name> runs the package's hook with the same stdin; its refusal stays exit 2", () => {

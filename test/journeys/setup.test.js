@@ -1,0 +1,170 @@
+// Journey setup (#42; docs/specs/trickster.md Flow 1-3): /trickster:setup is a plugin skill. Claude runs
+// `trickster setup --detect` (writes nothing), shows the owner one summary through the question tool, then runs
+// `trickster setup --answers <file>`: the config, the .gitignore line, the plugin pin with the `ask` rule for
+// `trickster approve`, and the clone letter, in one step. No lane command runs at setup. `trickster init` is gone.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { project, PIN, ROOT, gitIn } = require("../helpers/project");
+
+const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
+const cli = (cwd, args) => spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), ...args], { cwd, encoding: "utf8", windowsHide: true, timeout: 60000 });
+const setup = () => require("../../scripts/install/setup");
+const ok = 'node -e "process.exit(0)"';
+const ASK = ["Bash(trickster approve:*)", "Bash(trickster.cmd approve:*)", "PowerShell(trickster approve:*)", "PowerShell(trickster.cmd approve:*)"];
+
+/** A node project with no trickster config: package.json scripts, src/, test/ and test/e2e/, a .gitignore without .trickster/ */
+function nodeApp(t, { scripts = { test: ok }, extra = {} } = {}) {
+  const p = project(t, { config: null });
+  fs.writeFileSync(path.join(p.main, "package.json"), JSON.stringify({ name: "shop-web", scripts, ...extra }, null, 2));
+  for (const dir of ["src", "test", path.join("test", "e2e")]) { fs.mkdirSync(path.join(p.main, dir), { recursive: true }); fs.writeFileSync(path.join(p.main, dir, "a.js"), ""); }
+  fs.writeFileSync(path.join(p.main, ".gitignore"), "node_modules/\n");
+  gitIn(p.main, "add", "-A");
+  gitIn(p.main, "commit", "-q", "-m", "app");
+  p.config = path.join(p.main, "trickster.config.json");
+  p.settings = path.join(p.main, ".claude", "settings.json");
+  p.home = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-home é "));
+  p.bin = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-bin é "));
+  t.after(() => { for (const dir of [p.home, p.bin]) { try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* left in temp */ } } });
+  p.detect = (env = { PATH: p.bin }) => setup().detect(p.main, { env, home: p.home });
+  p.apply = (answers) => { const lines = []; const code = setup().apply(p.main, answers, { out: (line) => lines.push(line), err: (line) => lines.push(line) }); return { code, text: lines.join("\n") }; };
+  p.snapshot = () => ["trickster.config.json", ".gitignore", ".claude/settings.json", ".trickster"].map((name) => fs.existsSync(path.join(p.main, name)) && fs.statSync(path.join(p.main, name)).isFile() ? fs.readFileSync(path.join(p.main, name), "utf8") : fs.existsSync(path.join(p.main, name)));
+  return p;
+}
+
+test("setup --detect proposes everything and writes nothing; a test:<x> lane covers test/<x>/** when that folder exists", (t) => {
+  const p = nodeApp(t, { scripts: { test: ok, "test:e2e": ok, "test:smoke": ok } });
+  const before = p.snapshot();
+  const found = p.detect();
+  assert.deepEqual(p.snapshot(), before, "nothing written");
+  assert.equal(fs.existsSync(path.join(p.main, ".git", "trickster", "init-answers.json")), false);
+  const { answers } = found;
+  assert.equal(answers.project.name, "shop-web");
+  assert.equal(answers.project.clone, "a");
+  assert.equal(answers.branches.base, "main");
+  assert.deepEqual(answers.lanes.map((lane) => [lane.name, lane.command, lane.files]), [
+    ["unit", "npm test", ["src/**", "test/**"]], ["e2e", "npm run test:e2e", ["test/e2e/**"]], ["smoke", "npm run test:smoke", ["src/**", "test/**"]]]);
+  assert.equal(answers.extras.codex, false);
+  assert.equal(found.hooks.path, null, "no own git hooks");
+  const spawned = cli(p.main, ["setup", "--detect"]);
+  assert.equal(spawned.status, 0, spawned.stderr);
+  assert.equal(JSON.parse(spawned.stdout).answers.project.name, "shop-web");
+  assert.deepEqual(p.snapshot(), before);
+});
+
+test("setup --answers writes the config, .gitignore, the plugin pin with the ask rule and the clone letter; no lane command runs", (t) => {
+  const marker = path.join("..", "ran.txt").replace(/\\/g, "/");
+  const p = nodeApp(t, { scripts: { test: `node -e "require('fs').writeFileSync('${marker}', 'x')"` } });
+  const { answers } = p.detect();
+  answers.project.brief = "A shop.";
+  const file = path.join(p.dir, "answers é.json");
+  fs.writeFileSync(file, JSON.stringify(answers));
+  const run = cli(p.main, ["setup", "--answers", file]);
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.equal(fs.existsSync(path.join(p.dir, "ran.txt")), false, "no lane command runs at setup");
+  const config = read(p.config);
+  assert.equal(config.trickster, PIN);
+  assert.equal(config.project.brief, "A shop.");
+  assert.deepEqual(require("../../scripts/lib/config").validateConfig(config), []);
+  assert.equal(read(path.join(p.main, ".trickster", "clone.json")).cloneId, "a");
+  assert.equal(spawnSync("git", ["check-ignore", "-q", ".trickster/"], { cwd: p.main }).status, 0, ".trickster/ gitignored");
+  const settings = read(p.settings);
+  assert.equal(settings.enabledPlugins["trickster@trickster"], true);
+  assert.equal(settings.extraKnownMarketplaces.trickster.source.ref, `v${PIN}`);
+  for (const rule of ASK) assert.ok(settings.permissions.ask.includes(rule), rule);
+  assert.match(run.stdout, /trickster update/, "names the next step: the pinned copy");
+});
+
+test("setup --answers merges the ask rule into existing settings, never replacing other permissions; a re-run is stable", (t) => {
+  const p = nodeApp(t);
+  fs.mkdirSync(path.dirname(p.settings), { recursive: true });
+  const existing = { permissions: { allow: ["Read"], ask: ["Bash(rm:*)"], deny: ["Bash(curl:*)"] }, enabledPlugins: { "other@team": false } };
+  fs.writeFileSync(p.settings, JSON.stringify(existing));
+  const { answers } = p.detect();
+  assert.equal(p.apply(answers).code, 0);
+  const settings = read(p.settings);
+  assert.deepEqual(settings.permissions.allow, ["Read"]);
+  assert.deepEqual(settings.permissions.deny, ["Bash(curl:*)"]);
+  assert.deepEqual(settings.permissions.ask, ["Bash(rm:*)", ...ASK]);
+  assert.equal(settings.enabledPlugins["other@team"], false);
+  const once = fs.readFileSync(p.settings, "utf8");
+  assert.equal(p.apply(p.detect().answers).code, 0);
+  assert.equal(fs.readFileSync(p.settings, "utf8"), once, "no rule twice");
+  assert.equal(fs.readFileSync(path.join(p.main, ".gitignore"), "utf8").split(/\r?\n/).filter((line) => line.trim() === ".trickster/").length, 1);
+});
+
+test("setup --answers with invalid answers writes nothing", (t) => {
+  const p = nodeApp(t);
+  const before = p.snapshot();
+  for (const bad of [{}, { ...p.detect().answers, lanes: "npm test" }, { ...p.detect().answers, lanes: [{ name: "bad name!", command: ok, files: ["**"] }] }]) {
+    const done = p.apply(bad);
+    assert.equal(done.code, 1, JSON.stringify(bad));
+    assert.deepEqual(p.snapshot(), before, done.text);
+  }
+});
+
+test("an invalid .claude/settings.json is named before anything: detect and apply refuse, the file unchanged", (t) => {
+  const p = nodeApp(t);
+  const answers = p.detect().answers;
+  fs.mkdirSync(path.dirname(p.settings), { recursive: true });
+  for (const invalid of ["{ broken JSON", "[]"]) {
+    fs.writeFileSync(p.settings, invalid);
+    assert.throws(() => p.detect(), /\.claude\/settings\.json/);
+    const done = p.apply(answers);
+    assert.equal(done.code, 1);
+    assert.match(done.text, /\.claude\/settings\.json/);
+    assert.equal(fs.readFileSync(p.settings, "utf8"), invalid);
+    assert.equal(fs.existsSync(p.config), false);
+  }
+});
+
+test("setup on a configured repo: detect proposes the current config; apply keeps its other keys and the stories", (t) => {
+  const p = nodeApp(t);
+  assert.equal(p.apply(p.detect().answers).code, 0);
+  fs.writeFileSync(p.config, JSON.stringify({ ...read(p.config), prGate: { requiredChecks: ["ci/test"] }, project: { name: "my-shop" } }));
+  assert.equal(cli(p.main, ["story", "add", "Keep me"]).status, 0);
+  const stories = fs.readFileSync(path.join(p.main, ".trickster", "stories.json"), "utf8");
+  const found = p.detect();
+  assert.equal(found.configured, true);
+  assert.equal(found.answers.project.name, "my-shop");
+  assert.equal(p.apply(found.answers).code, 0);
+  assert.deepEqual(read(p.config).prGate.requiredChecks, ["ci/test"]);
+  assert.equal(fs.readFileSync(path.join(p.main, ".trickster", "stories.json"), "utf8"), stories);
+});
+
+test("detect names the project's own git hooks: a core.hooksPath with hooks, or hooks in .git/hooks", (t) => {
+  const p = nodeApp(t);
+  fs.mkdirSync(path.join(p.main, ".githooks"));
+  fs.writeFileSync(path.join(p.main, ".githooks", "pre-commit"), "#!/bin/sh\nexit 0\n");
+  gitIn(p.main, "config", "core.hooksPath", ".githooks");
+  assert.deepEqual(p.detect().hooks, { path: ".githooks", names: ["pre-commit"] });
+  const q = nodeApp(t);
+  fs.writeFileSync(path.join(q.main, ".git", "hooks", "commit-msg"), "#!/bin/sh\nexit 0\n");
+  const own = q.detect().hooks;
+  assert.deepEqual(own.names, ["commit-msg"], "a .sample file is not a hook");
+  assert.match(own.path.replace(/\\/g, "/"), /\.git\/hooks$/);
+});
+
+test("trickster init is gone: it names /trickster:setup; the help, the docs and the skills say /trickster:setup", (t) => {
+  const p = nodeApp(t);
+  const run = cli(p.main, ["init"]);
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /\/trickster:setup/);
+  assert.equal(fs.existsSync(p.config), false);
+  const help = cli(p.main, ["--help"]).stdout;
+  assert.match(help, /^\s+setup /m);
+  assert.doesNotMatch(help, /^\s+init /m);
+  for (const doc of ["README.md", path.join("docs", "onboarding.md")]) {
+    const text = fs.readFileSync(path.join(ROOT, doc), "utf8");
+    assert.match(text, /\/trickster:setup/, doc);
+    assert.doesNotMatch(text, /trickster#v[^\s`]*\s+init\b/, `${doc} still says npx … init`);
+  }
+  for (const [skill, says] of [["setup", /trickster setup --answers/], ["update", /trickster update/]]) {
+    const text = fs.readFileSync(path.join(ROOT, "skills", skill, "SKILL.md"), "utf8");
+    assert.match(text, /AskUserQuestion|question tool/, skill);
+    assert.match(text, says, skill);
+  }
+});

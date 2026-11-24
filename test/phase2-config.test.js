@@ -441,20 +441,13 @@ test("install: refused without a saved pinned copy, naming trickster update; not
   assert.equal(fs.existsSync(path.join(p.wt, ".claude")), false);
 });
 
-test("install: any answer but yes, or no TTY, changes nothing; no flag approves", async (t) => {
+test("install: doctor --git-hooks runs from Claude's shell without a question (the owner's OK is setup's summary)", async (t) => {
   const p = project(t);
   saveCopy(p.main);
-  const { installGitHooks } = lib("git-hooks");
-  assert.equal(await installGitHooks(p.wt, { isTTY: true, ask: async () => "y", out: () => {} }), false);
-  assert.equal(await installGitHooks(p.wt, { isTTY: false, ask: yes, out: () => {} }), false, "a non-TTY run is refused before asking");
-  for (const args of [["doctor", "--git-hooks"], ["doctor", "--git-hooks", "--yes"]]) {
-    const run = cli(args, { cwd: p.wt, input: "yes\n" });
-    assert.equal(run.status, 1, args.join(" "));
-    assert.match(run.stderr, /interactive terminal/);
-  }
-  assert.equal(hooksPath(p.wt), "");
-  assert.equal(fs.existsSync(path.join(p.main, ".trickster", "githooks")), false);
-  assert.equal(fs.existsSync(path.join(p.wt, ".claude")), false);
+  const run = cli(["doctor", "--git-hooks"], { cwd: p.wt });
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.doesNotMatch(run.stdout + run.stderr, /Type yes|interactive terminal/);
+  assert.match(hooksPath(p.wt), /githooks$/);
 });
 
 test("pre-commit: refused on main and on dev, allowed on a story branch", async (t) => {
