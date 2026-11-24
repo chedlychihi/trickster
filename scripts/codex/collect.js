@@ -4,6 +4,7 @@ const path = require("node:path");
 const { acquireCoordinator } = require("../lib/coordinator");
 const { trustDir } = require("../lib/main-checkout");
 const { runLane } = require("../lanes/runner");
+const Status = require("../ship/status");
 const Cards = require("../story/cards");
 const { context, readJob, saveJob, record } = require("./jobs");
 const { git, snapshot, sameTree, clone, checkGitSetup } = require("./tree");
@@ -50,7 +51,7 @@ async function lanes(root, store, { red = false, trust } = {}) {
     if (red && result.code !== 0 && result.failCount > 0) failing += result.failCount;
   }
   if (red && !failing) throw new Error("Tests-first stage must fail before implementation");
-  return failing;
+  return { failing, names: all.map((lane) => lane.name) };
 }
 
 async function collect(root, text, { env = process.env } = {}) {
@@ -82,14 +83,14 @@ async function collect(root, text, { env = process.env } = {}) {
           || !/^Tests first:/i.test(git(stage, ["log", "-1", "--format=%s"]))) throw new Error("No tests-first patch or existing Tests first: commit");
       }
       const trust = trustDir(root);
-      const failing = required || tests.length ? await lanes(stage, store, { red: true, trust }) : 0;
+      const { failing } = required || tests.length ? await lanes(stage, store, { red: true, trust }) : { failing: 0 };
       const testsCommit = tests.length ? commit(stage, `Tests first: #${item.id} ${item.title}`) : job.base;
       if (supplied) apply(stage, supplied[1]);
       else materialize(stage, target, false);
       if (names(stage).some(Cards.isTest)) throw new Error("The implementation patch changes tests; put all tests in tests-first.patch");
       sameTree(target, snapshot(stage));
       if (!names(stage).length) throw new Error("No implementation changes to collect");
-      if (required || tests.length || store.config.lanes.length) await lanes(stage, store, { trust });
+      const checked = required || tests.length || store.config.lanes.length ? await lanes(stage, store, { trust }) : { names: [] };
       // Commands can alter files. Compare again before committing or changing the job branch.
       sameTree(target, snapshot(stage));
       git(stage, ["add", "-A"]);
@@ -104,6 +105,7 @@ async function collect(root, text, { env = process.env } = {}) {
       saveJob(store, done);
       if (required || tests.length) record(store, job, "tests-written", { commit: testsCommit, failing });
       record(store, job, "built", { commit: head, report: job.report });
+      Status.save({ trust }, head, checked.names);
       return done;
     } finally {
       // Only the newly created, resolved sibling clone is removed. A published job and its patches are retained.

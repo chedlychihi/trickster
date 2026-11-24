@@ -102,6 +102,7 @@ the source checkout stays untouched. Existing failing `Tests first:` commits are
 green tests-first stages, incomplete patches and moved job HEADs are refused. Collection repeated after success
 does nothing. A red job, or one whose runner died, is replaced by the next `run`; its clone and report are kept with
 a suffix. Git in a job clone runs no hook, fsmonitor or external diff its config names.
+Faster ship (#56, part 1): this repo uses area lanes; green collection certifies its commit for check, ship and merge reuse.
 
 Phase 5c adds standalone checks (the lane engine is separate):
 

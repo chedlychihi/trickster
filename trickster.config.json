@@ -15,6 +15,53 @@
   },
   "lanes": [
     {
+      "name": "docs",
+      "command": "node --test test/phase4b-docs.test.js test/phase1-neutral.test.js test/tools/ci.test.js",
+      "files": [
+        "skills/**",
+        "rules/**",
+        "agents/**",
+        "docs/**",
+        "*.md",
+        "test/phase4b-docs.test.js",
+        "test/phase1-neutral.test.js",
+        "test/tools/ci.test.js"
+      ]
+    },
+    {
+      "name": "dashboard",
+      "command": "node --test test/phase6-dashboard.test.js test/phase6-launch.test.js",
+      "files": [
+        "scripts/dashboard/**",
+        "test/phase6-dashboard.test.js",
+        "test/phase6-launch.test.js"
+      ]
+    },
+    {
+      "name": "codex",
+      "command": "node --test test/phase7-codex.test.js test/phase7-codex-safety.test.js test/codex-windows-path.test.js test/faster-ship.test.js",
+      "files": [
+        "scripts/codex/**",
+        "test/phase7-codex.test.js",
+        "test/phase7-codex-safety.test.js",
+        "test/codex-windows-path.test.js",
+        "test/faster-ship.test.js"
+      ]
+    },
+    {
+      "name": "story",
+      "command": "node --test test/phase3-stories.test.js test/phase4-tests-first.test.js test/extensions-kinds.test.js test/extensions-review.test.js test/journeys/story.test.js test/tools/story-id.test.js",
+      "files": [
+        "scripts/story/**",
+        "test/phase3-stories.test.js",
+        "test/phase4-tests-first.test.js",
+        "test/extensions-kinds.test.js",
+        "test/extensions-review.test.js",
+        "test/journeys/story.test.js",
+        "test/tools/story-id.test.js"
+      ]
+    },
+    {
       "name": "unit",
       "command": "npm test",
       "files": [

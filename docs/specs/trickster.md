@@ -281,6 +281,7 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
   a green `trickster check` does (the same record, `checks.json` in the clone's trust folder, with the lanes it ran),
   so `trickster check`, `ship` and `merge` on that commit reuse it ("Reused green check of <sha>"), with no second run.
   Changed-files planning of the check (part 3) comes later.
+  Status: tests-first commit `22a6115`; built (area lanes and collect certification).
 - "Before a release" = `trickster check --all` (`releaseRunsAll`): every lane, no cache. A project's release tooling is
   its own extension.
 - `state.retentionDays: 30` covers check results, runs, screenshots and logs; stories, facts and hand-offs never expire.
