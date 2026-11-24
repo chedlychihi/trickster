@@ -653,7 +653,13 @@ Known gaps (later phases):
   holder drops out (phase 5b review, item 11).
 - Screenshot lane: the Before side runs the branch's approved command in the base's checkout (a base without the UI
   only notes "no before pictures"); one url and port serve both sides in turn; old picture files stay until the state's
-  cleanup; a Playwright browser that is not downloaded is red, not skipped.
+  cleanup; a Playwright browser that is not downloaded is red, not skipped. The Before worktree gets `devEnv.linkDirs`
+  (default `node_modules`) as junctions to this checkout's copies, so it runs the branch's installed packages, not the
+  base's; build output, generated files, `.env` files and other gitignored inputs are not there, and a base whose
+  `package.json` needs other packages can fail (only noted). A Before worktree left by a killed check is removed by the
+  next check of that clone (Ctrl+C or SIGTERM remove it at once); a link that cannot be removed keeps its worktree.
+  The browser runs in a child with the scrubbed environment, but it is still the project's own code with the user's
+  file access.
 - Look OK is a `look-ok` fact recorded with `--by you`; the facts log trusts its `by` field, so an agent that types
   `--by you` passes the gate (story steps carry no author at all).
 - The story watcher, orchestrate and retro still call `gh pr list` without `--repo` (gh picks the repository from

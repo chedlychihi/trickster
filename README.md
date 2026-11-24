@@ -67,7 +67,10 @@ Phase 5b2 adds the rest of phase 5:
   `origin/<base>` and then in the checkout, waits for `url`, pictures each of `pages` (default `/`) with Playwright's
   own browser, and stops the server's whole process tree after each side. The pictures (`before <page>`, `after
   <page>`) replace the lane's earlier ones on the story, in `<state>/pictures/`. Without `playwright` in the project the
-  lane is skipped and named, never red; a server that exits or never answers (120 s) is red.
+  lane is skipped and named, never red; a server that exits or never answers (120 s) is red, and so is a `url` that
+  answers before the server starts, is not loopback, or a page on another origin. The browser runs in a child process
+  with the scrubbed environment; the Before worktree gets `devEnv.linkDirs` (default `node_modules`) as junctions, and
+  a Before worktree left by a killed check is removed by the next one.
 - PR checks: `ship` and `merge` print the PR's remote checks (`gh pr checks --repo`). `prGate.requiredChecks`
   (optional, a list of check names, read from the base's config) makes `merge` refuse a required check that is
   failing, pending or missing, or checks that cannot be read.
