@@ -193,7 +193,7 @@ test("import: malformed neutral data is rejected before any write", (t) => {
 });
 
 test("import: existing stories or queue are never replaced; package-only state is allowed", (t) => {
-  for (const target of ["stories.json", "facts.jsonl", "queue"]) {
+  for (const target of ["stories.json", "facts.jsonl", "clone.json", "handoffs/7.json", "worktrees.json", "prs.json", "agents-active.json", "queue"]) {
     const p = fixture(t);
     const file = target === "queue" ? p.queue : path.join(p.state, target);
     put(file, target === "queue" ? { items: [{ id: "earlier", pid: process.pid }] } : { keep: true });
