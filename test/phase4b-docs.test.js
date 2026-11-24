@@ -1,0 +1,110 @@
+// Phase 4b (docs/specs/trickster.md, Order 4): the core agents, skills and process rules as markdown, project-neutral.
+// Each exists with its frontmatter, stays short, names no first-project word or personal path, and every trickster
+// command, rule and skill it names exists; the playbooks are the mechanism with empty content; an override of a core
+// agent or rule is listed by doctor (the Rules unit test, with the real core files).
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { ROOT, PIN, project, minimalConfig } = require("./helpers/project");
+
+const AGENTS = ["explore-cheap", "spec-reviewer", "builder", "card-reviewer", "ci-fixer", "docs-checker", "pr-shipper", "retro", "test-writer", "tracker", "ux-reviewer"];
+const SKILLS = ["checkup", "session-end", "triage", "where", "windows-shell", "ci-failure", "docs-check", "feature-build", "hotfix", "orchestrate", "pr-format", "project-cleanup", "retro", "reuse-first", "ship-a-branch", "skills", "sync", "worktree"];
+const RULES = ["feature-spec", "no-shortcuts", "agent-reports", "doc-templates", "team-playbook", "owner-playbook", "playbook-loop", "collaborating", "agent-traps"];
+// Skills a core file may name that trickster does not ship: personal tools, suggested only (spec round 2)
+const OPTIONAL_SKILLS = ["ui-ux-pro-max", "humanizer"];
+const COMMANDS = ["init", "check", "story", "hook", "dashboard", "doctor", "update", "import", "rule"];
+const STORY = ["list", "clone", "add", "set", "show", "log", "done", "undo", "delete", "move", "step", "step-done", "step-undo", "task", "tick", "untick", "note", "note-answered", "picture", "merge", "fact", "watch", "pr-name", "release-import"];
+
+// The first project's words and its owner's folders, spelled in pieces (test/phase1-hooks.test.js does the same)
+const FIRST_PROJECT = new RegExp([["\\bg", "ng\\b"], ["qa", "-reports"], ["pri", "sma"], ["dis", "cord"], ["gui", "ld"], ["\\bb", "ot\\b"], ["\\bw", "ow\\b"],
+  ["war", "craft"], ["todos", "\\.js"], ["chi", "hi"], ["\\bmyth", "ic"]].map((parts) => parts.join("")).join("|"), "i");
+const PERSONAL = /[A-Za-z]:[\\/]+Users[\\/]+\w|\/home\/\w|\bDesk[t]op\b/;
+
+const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8").replace(/\r\n/g, "\n");
+const frontmatter = (text) => Object.fromEntries((/^---\n([\s\S]*?)\n---\n/.exec(text)?.[1] || "").split("\n").map((line) => /^(\w[\w-]*):\s*(.*)$/.exec(line)).filter(Boolean).map((one) => [one[1], one[2].replace(/^"|"$/g, "")]));
+function coreFiles() {
+  const files = [];
+  const walk = (dir) => { for (const entry of fs.readdirSync(dir, { withFileTypes: true })) (entry.isDirectory() ? walk : (full) => files.push(full))(path.join(dir, entry.name)); };
+  for (const part of ["agents", "skills", "rules"]) walk(path.join(ROOT, part));
+  return files.filter((file) => file.endsWith(".md"));
+}
+
+test("the core agents: each with its name, a 'Use when' description, its tools and model; 40 lines at most", () => {
+  for (const name of AGENTS) {
+    const text = read("agents", `${name}.md`);
+    const head = frontmatter(text);
+    assert.equal(head.name, name);
+    assert.match(head.description, /^Use (when|for|right|at)\b/, name);
+    assert.ok(head.tools && head.model, `${name}: tools and model`);
+    assert.ok(text.split("\n").length <= 40, `${name}: ${text.split("\n").length} lines`);
+  }
+  assert.deepEqual(fs.readdirSync(path.join(ROOT, "agents")).sort(), AGENTS.map((name) => `${name}.md`).sort());
+});
+
+test("the core skills: each SKILL.md with its name and a 'Use when' description; every file of a skill 90 lines at most", () => {
+  for (const name of SKILLS) {
+    const head = frontmatter(read("skills", name, "SKILL.md"));
+    assert.equal(head.name, name);
+    assert.match(head.description, /^Use (when|before|at|whenever)\b/, name);
+    for (const file of fs.readdirSync(path.join(ROOT, "skills", name))) {
+      const lines = read("skills", name, file).split("\n").length;
+      assert.ok(lines <= 90, `skills/${name}/${file}: ${lines} lines`);
+    }
+  }
+  assert.deepEqual(fs.readdirSync(path.join(ROOT, "skills")).sort(), [...SKILLS].sort());
+});
+
+test("the process rules exist, one heading each; the playbooks are the mechanism with empty content", () => {
+  for (const name of RULES) assert.match(read("rules", `${name}.md`), /^# \S/, name);
+  assert.deepEqual(fs.readdirSync(path.join(ROOT, "rules")).sort(), RULES.map((name) => `${name}.md`).sort());
+  for (const name of ["team-playbook", "owner-playbook"]) {
+    const text = read("rules", `${name}.md`);
+    assert.doesNotMatch(text, /^\s*[-*] /m, `${name}: no rule lines in the core (each project fills its own)`);
+    assert.match(text, /playbook\.(team|owner)/, `${name} names its config key`);
+  }
+});
+
+test("agents, skills and rules carry no first-project word and no personal path", () => {
+  for (const file of coreFiles()) {
+    const text = fs.readFileSync(file, "utf8");
+    assert.doesNotMatch(text, FIRST_PROJECT, path.relative(ROOT, file));
+    assert.doesNotMatch(text, PERSONAL, path.relative(ROOT, file));
+  }
+});
+
+test("every trickster command, story command, rule and skill the markdown names exists", () => {
+  const story = [...STORY, ...require(path.join(ROOT, "scripts", "story", "cli-more.js")).COMMANDS, ...require(path.join(ROOT, "scripts", "story", "cli-cards.js")).COMMANDS];
+  const { resolve } = require(path.join(ROOT, "scripts", "lib", "overrides.js"));
+  for (const file of coreFiles()) {
+    const where = path.relative(ROOT, file);
+    const text = fs.readFileSync(file, "utf8");
+    for (const [, command, sub] of text.matchAll(/`trickster ([a-z-]+)(?: ([a-z-]+))?/g)) {
+      assert.ok(COMMANDS.includes(command), `${where}: trickster ${command}`);
+      if (command === "story" && sub) assert.ok(story.includes(sub), `${where}: trickster story ${sub}`);
+    }
+    for (const [, kind, name] of text.matchAll(/trickster rule (agent|skill|rule):([\w./-]+)/g)) assert.ok(resolve(ROOT, { extensions: [] }, kind, name), `${where}: trickster rule ${kind}:${name}`);
+    for (const [, name] of text.matchAll(/\b[Ss]kills? `([\w-]+)`/g)) assert.ok(SKILLS.includes(name) || OPTIONAL_SKILLS.includes(name), `${where}: skill ${name}`);
+    for (const [, name] of text.matchAll(/\b[Rr]ules? `([\w-]+)`/g)) assert.ok(RULES.includes(name), `${where}: rule ${name}`);
+  }
+});
+
+test("overrides with the real core: a project agent and rule win, doctor lists each with the core version", (t) => {
+  const config = minimalConfig({ extensions: [
+    { kind: "override", replaces: "agent:builder", file: ".claude/agents/builder.md" },
+    { kind: "override", replaces: "rule:no-shortcuts", file: "docs/rules/no-shortcuts.md" },
+  ] });
+  const { main } = project(t, { config });
+  for (const file of [".claude/agents/builder.md", "docs/rules/no-shortcuts.md"]) {
+    fs.mkdirSync(path.dirname(path.join(main, file)), { recursive: true });
+    fs.writeFileSync(path.join(main, file), "Ours.\n");
+  }
+  const run = (args) => spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), ...args], { cwd: main, encoding: "utf8", windowsHide: true });
+  const doctor = run(["doctor"]).stdout;
+  assert.match(doctor, new RegExp(`override agent:builder: \\.claude/agents/builder\\.md replaces trickster ${PIN.replace(/\./g, "\\.")} agents/builder\\.md \\(sha256 [0-9a-f]{12}\\)`));
+  assert.match(doctor, /override rule:no-shortcuts: docs\/rules\/no-shortcuts\.md replaces trickster .* rules\/no-shortcuts\.md/);
+  assert.doesNotMatch(doctor, /override .* refused/);
+  assert.equal(run(["rule", "rule:no-shortcuts"]).stdout.trim(), "Ours.");
+  assert.match(run(["rule", "agent:tracker"]).stdout, /name: tracker/);
+});
