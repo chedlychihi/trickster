@@ -1,0 +1,209 @@
+// Dashboard part 1 (docs/specs/dashboard.md, "Spec values (part 1)", story #59): the colour tokens, the stage marks and
+// glyphs, the icon set, the shell (two sidebar groups, the head line, the phone top bar) and the project theme
+// (`dashboard.theme`). Dark only. Modules are required inside each test: a module not built yet fails its own tests.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const http = require("node:http");
+const path = require("node:path");
+const { ROOT, project, minimalConfig } = require("./helpers/project");
+
+const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts));
+const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8");
+const squash = (text) => text.replace(/\s+/g, "");
+const css = () => read("scripts", "dashboard", "assets", "look.css");
+const TOKEN = "start-token-for-tests"; // trickster: allow-secret (a fixed test value)
+
+const VALUES = {
+  bg: "#0f1011", panel: "#151617", card: "#1b1c1e", "card-h": "#222326", line: "#26272a", line2: "#2e3034",
+  text: "#e6e6e8", muted: "#8a8f98", faint: "#5c616b",
+  accent: "#7b8cff", you: "#f2994a", green: "#4cb782", red: "#eb5757", amber: "#f2c94c", blue: "#5e9bf5", violet: "#a78bfa",
+  "green-soft": "#13261c", "green-line": "#1f4a30", "green-ink": "#a7e3c4",
+  "yellow-soft": "#2a2412", "yellow-line": "#5b4b19", "yellow-ink": "#f5dc8f",
+  "red-soft": "#33191a", "red-line": "#5e2629", "red-ink": "#f6b4b4",
+  "accent-soft": "#1e2236", "accent-line": "#3a4270", "accent-ink": "#d6dbff",
+  s1: "4px", s2: "8px", s3: "12px", s4: "16px", s5: "24px", s6: "32px", radius: "10px",
+};
+const MARKS = { // colour, glyph, soft, ink
+  inbox: ["#8a8f98", "◌", "#232427", "#a3a8b0"], todo: ["#b4bac4", "○", "#2a2c31", "#c9ced6"], spec: ["#a78bfa", "◔", "#2b2545", "#c4b5fd"],
+  tests: ["#5e9bf5", "◑", "#1d2b40", "#9cc2ff"], building: ["#5e9bf5", "◑", "#1d2b40", "#9cc2ff"], checks: ["#e5b84a", "◕", "#3a3220", "#f2d98c"],
+  look: ["#f2994a", "◉", "#3d2a1a", "#f8b67a"], merge: ["#2dd4bf", "●", "#173532", "#7ee8d9"], hold: ["#5c616b", "Ⅱ", "#1f2022", "#7d828b"],
+  done: ["#8a8f98", "✔", "#1f2022", "#7d828b"],
+};
+const ICONS = ("board list sun shield clock play file alert user pr branch search plus check x layers "
+  + "flag book route refresh stop down right arrow out merge spark question repeat undo copy cal up dn eye eyeoff pencil terminal pointer menu square checked moon stopc").split(" ");
+
+// ---------- tokens
+
+test("TOKENS holds every colour, space and shape value of the reference palette, plus the mono font", () => {
+  const { TOKENS } = lib("dashboard", "tokens.js");
+  for (const [name, value] of Object.entries(VALUES)) assert.equal(TOKENS[name], value, `--${name}`);
+  assert.match(TOKENS.mono, /JetBrains Mono.*ui-monospace.*Cascadia Mono/);
+});
+
+test("look.css defines every token in :root with the TOKENS value; dark only", () => {
+  const { TOKENS } = lib("dashboard", "tokens.js");
+  const root = squash(/:root\s*\{[^}]*\}/.exec(css())?.[0] ?? "");
+  for (const [name, value] of Object.entries(TOKENS)) assert.ok(root.includes(`--${name}:${squash(value)}`), `:root lacks --${name}`);
+  assert.match(root, /color-scheme:dark/);
+  assert.doesNotMatch(css(), /data-theme\s*=\s*["']?light|prefers-color-scheme\s*:\s*light/);
+});
+
+// ---------- stages
+
+test("every core stage has a mark with its colour, one glyph, soft and ink values; the tokens follow the marks", () => {
+  const { STAGE_IDS } = lib("story", "stages.js");
+  const { STAGE_MARKS, stageMark } = lib("dashboard", "stages.js");
+  const { TOKENS } = lib("dashboard", "tokens.js");
+  assert.deepEqual(Object.keys(MARKS).sort(), [...STAGE_IDS].sort(), "the table covers each core stage");
+  for (const id of STAGE_IDS) {
+    const [colour, glyph, soft, ink] = MARKS[id];
+    assert.deepEqual(STAGE_MARKS[id], { colour, glyph, soft, ink }, id);
+    assert.equal([...glyph].length, 1);
+    assert.equal(TOKENS[`stage-${id}`], colour);
+    assert.equal(TOKENS[`stage-${id}-soft`], soft);
+    assert.equal(TOKENS[`stage-${id}-ink`], ink);
+    assert.ok(squash(css()).includes(`--stage-${id}:${colour}`), `look.css lacks --stage-${id}`);
+  }
+  assert.deepEqual(stageMark("a-project-stage"), { colour: "#38bdf8", glyph: "◍", soft: "#16303d", ink: "#8fd3f5" });
+});
+
+test("stageGlyph is a 16 px stage-glyph SVG per stage and writes nothing user-given; colourOf reads the marks", () => {
+  const { STAGE_IDS } = lib("story", "stages.js");
+  const { stageGlyph } = lib("dashboard", "stages.js");
+  const { colourOf } = lib("dashboard", "html.js");
+  for (const id of STAGE_IDS) {
+    const svg = stageGlyph(id);
+    assert.match(svg, /^<svg class="stage-glyph" width="16" height="16"[^>]*aria-hidden="true">/, id);
+    assert.equal(colourOf(id), MARKS[id][0], `colourOf(${id})`);
+  }
+  assert.equal(colourOf("a-project-stage"), "#38bdf8");
+  const hostile = stageGlyph('"><script>alert(1)</script>');
+  assert.doesNotMatch(hostile, /script|alert|"><|onerror/);
+});
+
+// ---------- icons
+
+test("ICON_NAMES lists the 44 names and each draws an SVG with shapes", () => {
+  const { ICON_NAMES, icon } = lib("dashboard", "html.js");
+  assert.deepEqual([...ICON_NAMES].sort(), [...ICONS].sort());
+  for (const name of ICONS) {
+    const svg = icon(name);
+    assert.match(svg, /^<svg class="ico" width="16" height="16" viewBox="0 0 24 24"/, name);
+    assert.match(svg, /<(path|circle|rect|polygon|line|polyline)\b/, `${name} draws nothing`);
+  }
+  assert.match(icon("undo", 24), /width="24" height="24"/);
+});
+
+test("icon writes nothing user-given: an unknown or inherited name draws an empty box, a bad size becomes 16", () => {
+  const { icon } = lib("dashboard", "html.js");
+  for (const name of ["constructor", "__proto__", "toString", "hasOwnProperty", '"><script>alert(1)</script>', 'x" onload="alert(1)']) {
+    assert.match(icon(name), /^<svg [^>]*><\/svg>$/, `icon(${name})`);
+    assert.doesNotMatch(icon(name), /script|alert|onload|function|native code/);
+  }
+  for (const size of ['"><b>hi</b>', "99999", "-3", NaN, undefined, {}, "16\" onload=\"x"]) {
+    const svg = icon("x", size);
+    assert.match(svg, /width="16" height="16"/, `size ${String(size)}`);
+    assert.doesNotMatch(svg, /<b>|onload/);
+  }
+});
+
+// ---------- the shell, through the server
+
+async function page(t, extra, route = "/", prepare) {
+  const where = project(t, { config: minimalConfig(extra) });
+  prepare?.(where);
+  const dashboard = lib("dashboard", "server.js").createDashboard({ root: where.main, port: 0, token: TOKEN, user: "alice" });
+  await dashboard.listen();
+  t.after(() => dashboard.close());
+  const port = dashboard.address().port;
+  return new Promise((resolve, reject) => {
+    http.get({ host: "127.0.0.1", port, path: route, headers: { host: `127.0.0.1:${port}` } }, (res) => {
+      let body = "";
+      res.setEncoding("utf8");
+      res.on("data", (chunk) => { body += chunk; });
+      res.on("end", () => { assert.equal(res.statusCode, 200, body.slice(0, 200)); resolve(body); });
+    }).on("error", reject);
+  });
+}
+const groups = (html) => {
+  const side = /<aside class="side">[\s\S]*?<\/aside>/.exec(html)?.[0] ?? "";
+  const more = /<details class="more" open><summary>More<\/summary>([\s\S]*?)<\/details>/.exec(side);
+  return { main: more ? side.slice(0, more.index) : side, more: more?.[1] ?? null };
+};
+
+test("the sidebar has a main group (Board, To-do list) and a More group (Checks, Runs); the shown page is lit", async (t) => {
+  const { main, more } = groups(await page(t, {}, "/checks"));
+  assert.ok(more !== null, "no More group");
+  assert.match(main, /href="\/"/);
+  assert.match(main, /href="\/todo"/);
+  assert.doesNotMatch(main, /href="\/(checks|runs)"/);
+  assert.match(more, /href="\/checks"/);
+  assert.match(more, /href="\/runs"/);
+  assert.match(more, /class="nav on" href="\/checks"/, "the shown page is lit inside More");
+  assert.doesNotMatch(main, /class="nav on"/);
+});
+
+test("the head shows 'N agents working · M checks running'", async (t) => {
+  const agents = (where) => fs.writeFileSync(path.join(where.main, ".trickster", "agents-active.json"), JSON.stringify([
+    { role: "builder", job: "#3 Search", since: new Date(Date.now() - 600000).toISOString() },
+    { role: "test-writer", job: "#1 Cart", since: new Date(Date.now() - 300000).toISOString() },
+  ]));
+  const html = await page(t, {}, "/", (where) => { fs.mkdirSync(path.join(where.main, ".trickster"), { recursive: true }); agents(where); });
+  assert.match(/<span data-head-line[^>]*>([^<]*)<\/span>/.exec(html)?.[1] ?? "", /^2 agents working · 0 checks running$/);
+  const quiet = await page(t, {});
+  assert.match(/<span data-head-line[^>]*>([^<]*)<\/span>/.exec(quiet)?.[1] ?? "", /^0 agents working · 0 checks running$/);
+});
+
+test("look.css turns the sidebar into a scrolling top row under 640 px and hides the search box and the More heading", () => {
+  const text = squash(css());
+  const at = text.indexOf("@media(max-width:640px){");
+  assert.ok(at >= 0, "no phone media rule");
+  const phone = text.slice(at); // shortcut: the rest of the file; the rule is the last block in look.css
+  assert.match(phone, /\.side\{[^}]*flex-direction:row/);
+  assert.match(phone, /\.search[^{]*\{[^}]*display:none/);
+  assert.match(phone, /summary[^{]*\{[^}]*display:none/);
+});
+
+// ---------- the project theme
+
+test("a project theme overrides any token (a core one, a stage one) in a style tag after the stylesheet", async (t) => {
+  const html = await page(t, { dashboard: { theme: { accent: "#ff0000", "stage-building": "#00ff00" } } });
+  const link = html.indexOf('href="/assets/look.css"');
+  const style = /<style data-theme>([^<]*)<\/style>/.exec(html);
+  assert.ok(style && link >= 0 && style.index > link, "theme style missing or before the stylesheet");
+  assert.match(squash(style[1]), /^:root\{--accent:#ff0000;--stage-building:#00ff00;?\}$/);
+  assert.doesNotMatch(await page(t, {}), /data-theme>/);
+});
+
+test("themeCss keeps only known tokens with safe values", () => {
+  const { themeCss } = lib("dashboard", "tokens.js");
+  assert.equal(squash(themeCss({ accent: "#f00", bogus: "#fff", bg: "red;}body{display:none", text: "</style><script>", panel: "url(//x)", mono: '"Fira Code", monospace' })),
+    squash(':root{--accent:#f00;--mono:"Fira Code", monospace}'));
+  assert.equal(themeCss({}), "");
+  assert.equal(themeCss(undefined), "");
+});
+
+test("the config check refuses an unknown theme token or an unsafe value, naming the key", () => {
+  const { validateConfig } = lib("lib", "config.js");
+  const errors = (theme) => validateConfig({ version: 1, trickster: require("./helpers/project").PIN, dashboard: { theme } });
+  assert.deepEqual(errors({ accent: "#ff0000", "stage-spec": "#123456" }), []);
+  assert.ok(errors({ bogus: "#fff" }).some((line) => /dashboard\.theme\.bogus/.test(line)));
+  for (const bad of ["red;}", "a{b}", "</style>", "url(//x)", "x".repeat(201), ""]) {
+    assert.ok(errors({ accent: bad }).some((line) => /dashboard\.theme\.accent/.test(line)), JSON.stringify(bad));
+  }
+});
+
+// ---------- neutrality
+
+test("the files part 1 adds or changes carry no first-project word and no personal path", () => {
+  const words = new RegExp([["g", "n", "g"], ["qa", "-reports"], ["pri", "sma"], ["dis", "cord"], ["gui", "ld"], ["\\bb", "ot\\b"], ["war", "craft"]].map((parts) => parts.join("")).join("|"), "i");
+  const personal = /[A-Za-z]:[\\/]+Users[\\/]+\w|\/home\/\w|\bDesk[t]op\b|tools[\\/]dashboard/;
+  const files = ["docs/specs/dashboard.md", "test/dashboard-part1.test.js", "scripts/dashboard/tokens.js", "scripts/dashboard/stages.js",
+    "scripts/dashboard/html.js", "scripts/dashboard/shell.js", "scripts/dashboard/assets/look.css", "scripts/lib/config.js"];
+  for (const file of files) {
+    assert.ok(fs.existsSync(path.join(ROOT, file)), `${file} is missing`);
+    assert.doesNotMatch(read(...file.split("/")), words, file);
+    assert.doesNotMatch(read(...file.split("/")), personal, file);
+  }
+});
