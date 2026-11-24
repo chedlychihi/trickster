@@ -43,7 +43,7 @@ function copyTree(from, to) {
   for (const name of fs.readdirSync(from)) copyTree(path.join(from, name), path.join(to, name));
 }
 
-/** What `trickster update` will do (phase 8): this package copied to <state>/pkg/v<pin>/ and its SHA recorded */
+/** What `trickster update` does (scripts/install/update.js), without the fetch: this package copied to <state>/pkg/v<pin>/ and its SHA recorded */
 function saveCopy(main, { state = ".trickster", change } = {}) {
   const { hashDir } = require(path.join(ROOT, "hooks", "pinned.js"));
   const copy = path.join(main, state, "pkg", `v${PIN}`);

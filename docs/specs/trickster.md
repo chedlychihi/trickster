@@ -482,9 +482,19 @@ the runner itself is killed; a scrubbed env; one retry; failCount; the last 64 K
 the command plus its `env.pass` names and the lane result cache, both in `<git common dir>/trickster/`. The release
 run (`releaseRunsAll`) waits for phase 5b; the schema key stays.
 
-Carry-over for phase 8 (review 24-11): `<state>/githooks/plugin.json` and `pinned.js` are frozen at install, so after
-`update` moves the pin every commit is refused ("versions differ") until `doctor --git-hooks` runs again; `update` must
-refresh both files (or the `--git` path compares only the copy against the pin).
+Phase 8 (branch `phase-8-installer`): `trickster init` (four rounds, answers saved per round in `<git common
+dir>/trickster/init-answers.json`, the lanes proposed from the test scripts, every command shown and probed after its
+typed approval, `.trickster/` gitignored once, the config written last, the clone letter, the pinned copy saved, the
+git hooks after the typed OK, the suggested tools, a story for a named skill gap, the Playwright command printed for
+a UI, the setup check, the walkthrough); `trickster update [--source <repository>]` (the tag's commit through
+`git ls-remote`, the copy fetched with `git clone` and recorded with its SHA-256 and commit, a moved tag refused naming
+both SHAs, `<state>/backups/` holding the state and the config, the config and state migrations of
+`scripts/lib/migrations.js`, `<state>/format.json` marking the state's format, `githooks/plugin.json` and `pinned.js`
+refreshed, override warnings; a failure restores the backup; the older version's update restores its backup when the
+state is newer than it reads); the session-start check (plugin, package and pin; a config or state newer than the
+copy reads) told to the session and refusing commits; `trickster doctor --setup`; `docs/onboarding.md`; the
+walkthrough in skill `where` (its one home, printed by init). `--source` replaces the default
+`https://github.com/<plugin owner>/trickster.git` for a mirror and for the tests' local fixture repository.
 
 Approved 24-11. Phase 1 (repo skeleton) built on branch `phase-1-skeleton`, PR #1. Phase 2 (config and state) built
 on branch `phase-2-config-state`. The git hooks are installed by `trickster doctor --git-hooks`: stubs plus a copy of
@@ -536,6 +546,13 @@ Known gaps (later phases):
 - Tests first counts a test file by its name (`*.test.*`, `*_test.*`, `*.spec.*`, `test_*.py`) or a lane's
   `files`; a test named otherwise (a Rust `tests/x.rs`, a Java `src/test/.../FooTest.java`, a plain `test/x.js`)
   needs a lane pattern that covers it.
+- init probes the lanes only: the screenshot lane's server and the `devEnv` commands are shown, not probed (a server
+  keeps running); init does not ask for `devEnv`, the lanes' `files` or `env.pass` (edit the config after it).
+- Skill gaps: init turns a need named in its Q&A into a story; the orchestrator's rule (3 stories with one work tag
+  and no covering skill, a refused tag again after 3 more) is not built yet.
+- update: the moved-tag check runs at `update` only (hooks are offline); two updates at once are not locked; going
+  back restores the state as the backup holds it (stories and facts made after the update are dropped); an update of
+  a version whose state format is unchanged makes no restore on the way back.
 - Lanes on Windows: a lane that exits normally can leave background processes running (its shell is gone, so
   `taskkill /T` finds no tree; POSIX kills the lane's process group). A hard-killed lane worker leaves the lane's
   processes running on every platform (only the runner's death is watched).

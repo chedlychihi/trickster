@@ -93,4 +93,12 @@ function withLock(file, fn, { timeoutMs = 10000, everyMs = 50, pause = sleep, is
   try { return fn(); } finally { fs.rmSync(lock, { force: true }); }
 }
 
-module.exports = { writeJson, readJson, setAside, withLock, lockHolder };
+/** A file or folder copied, folder by folder. Never fs.cpSync: on Node 22 under Windows it silently left files out when
+ * the target path had an 8.3 short name and accents (trickster issue #11) */
+function copyTree(from, to) {
+  if (!fs.statSync(from).isDirectory()) return fs.copyFileSync(from, to);
+  fs.mkdirSync(to, { recursive: true });
+  for (const name of fs.readdirSync(from)) copyTree(path.join(from, name), path.join(to, name));
+}
+
+module.exports = { writeJson, readJson, setAside, withLock, lockHolder, copyTree };

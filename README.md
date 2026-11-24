@@ -8,11 +8,18 @@ configure it for your project instead of copying it in.
 It comes in two parts. A Claude Code plugin brings the agents, skills, rules and hooks. An npm package brings the
 `trickster` CLI. Your project keeps only its `trickster.config.json` and a gitignored `.trickster/` state folder.
 
-**Status:** phases 1-4 (up to agents, skills, rules), phase 5a (lane engine) and 5c (standalone checks). The plugin manifest and the CLI exist. The hooks run from a
+**Status:** phases 1-4 (up to agents, skills, rules), phase 5a (lane engine), 5c (standalone checks) and 8
+(installer and update). The plugin manifest and the CLI exist. The hooks run from a
 SHA-verified copy of the pinned version, and refuse commits and pushes when that copy is missing or changed.
 `trickster.config.json` is checked against its schema (`trickster doctor` names a bad key), state files are written
 atomically, and `trickster doctor --git-hooks` installs git hooks that refuse commits, merges and pushes on the
-protected branches, after your typed OK (usable from phase 8, when `trickster update` saves the verified copy).
+protected branches, after your typed OK.
+Phase 8: `npx github:<owner>/trickster#v<version> init` asks the setup in four rounds in your own terminal (answers
+saved, so Ctrl-C resumes), probes only the commands you approve, writes the config last, gitignores `.trickster/`,
+saves the pinned copy and sets `core.hooksPath` after your OK. `trickster update`, run as the new version, saves and
+verifies its tag (a moved tag is refused), backs up and migrates the config and the state (a failure restores the
+backup), refreshes the git hooks and warns about changed overrides; at session start a plugin, package and pin that
+differ are refused. `trickster doctor --setup` is the setup check; the guide: [docs/onboarding.md](docs/onboarding.md).
 Phase 3: `trickster story` keeps the clone's stories in `.trickster/` (stages, steps, tasks, sub-stories, waits), a
 facts log moves them, `trickster story watch` reads the merged PRs on GitHub (two clones stay in step), and
 `trickster doctor --restore` rebuilds the list from the facts and the PRs. Phase 4: job cards (`trickster story card`,

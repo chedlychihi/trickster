@@ -1,0 +1,47 @@
+// The setup check (`trickster doctor --setup`; the end of `trickster init`): one line per thing a new clone needs, each
+// gap with its fix. It runs no fix itself. "fail" lines make the exit 1; "warn" lines (gh, the clone letter, a long
+// worktree path) do not. Tests: test/journeys/installer.test.js.
+const fs = require("node:fs");
+const path = require("node:path");
+const { execFileSync, spawnSync } = require("node:child_process");
+const { inspect, fixLine } = require("../../hooks/pinned");
+const { loadConfig } = require("../lib/config");
+const { onPath } = require("../install/analyse");
+const { cloneIdOf } = require("../story/clone");
+
+const same = (a, b) => { const real = (file) => { try { return fs.realpathSync.native(file).toLowerCase(); } catch { return path.resolve(file).toLowerCase(); } }; return real(a) === real(b); };
+
+/** [{ level: "ok" | "warn" | "fail", text }] for the checkout at root */
+function setupChecks(root, { env = process.env } = {}) {
+  const checks = [];
+  const add = (level, text) => checks.push({ level, text });
+  const major = Number(process.versions.node.split(".")[0]);
+  add(major >= 22 ? "ok" : "fail", major >= 22 ? `node ${process.versions.node}` : `node ${process.versions.node} is too old: install Node 22 or later`);
+  add(onPath("gh", env) ? "ok" : "warn", onPath("gh", env) ? "gh found (GitHub statuses and the watcher use its login)" : "gh not found: GitHub statuses and the watcher need it. Fix: install the GitHub CLI, then gh auth login");
+  const state = inspect(root);
+  if (state.skip) { add("fail", `not set up: ${state.skip}. Fix: trickster init`); return checks; }
+  let config;
+  try { config = loadConfig(state.top); add("ok", "trickster.config.json valid"); } catch (error) { add("fail", `${error.message}`); return checks; }
+  add(state.problem ? "fail" : "ok", state.problem ? `pinned copy: ${state.problem}. ${fixLine(state.pin)}` : `pinned copy v${state.pin} verified`);
+  const dir = path.join(state.main, config.state.dir);
+  let hooks = "";
+  try { hooks = execFileSync("git", ["config", "--get", "core.hooksPath"], { cwd: state.top, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { /* unset */ }
+  const guarded = hooks && same(path.resolve(state.top, hooks), path.join(dir, "githooks"));
+  add(guarded ? "ok" : "fail", guarded ? "core.hooksPath runs the git safety hooks" : "core.hooksPath does not run the git safety hooks. Fix: trickster doctor --git-hooks (in your own terminal)");
+  const ignored = spawnSync("git", ["check-ignore", "-q", `${config.state.dir}/`], { cwd: state.top, windowsHide: true }).status === 0;
+  add(ignored ? "ok" : "fail", ignored ? `${config.state.dir}/ is gitignored` : `${config.state.dir}/ is not gitignored. Fix: add ${config.state.dir}/ to .gitignore`);
+  add(cloneIdOf(dir) ? "ok" : "warn", cloneIdOf(dir) ? `this clone is ${cloneIdOf(dir)}` : "no clone letter yet. Fix: trickster story clone a (b for a second clone)");
+  const worktrees = path.resolve(state.main, config.devEnv.worktreeRoot);
+  if (worktrees.length > 180) add("warn", `worktree folder ${worktrees} is ${worktrees.length} characters: Windows paths over 240 break; choose a shorter devEnv.worktreeRoot`);
+  return checks;
+}
+
+const setupLines = (root, options) => setupChecks(root, options).map(({ level, text }) => `${level.padEnd(4)} ${text}`);
+
+function main() {
+  const checks = setupChecks(process.cwd());
+  for (const { level, text } of checks) console.log(`${level.padEnd(4)} ${text}`);
+  return checks.some((one) => one.level === "fail") ? 1 : 0;
+}
+
+module.exports = { setupChecks, setupLines, main };

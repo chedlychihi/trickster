@@ -1,0 +1,146 @@
+// `trickster update` (spec Flow 7; "Claude's defaults": hooks and scripts; Spec values, "Overrides"), run as the version
+// to move to (`npx github:<owner>/trickster#v<version> update`). It refuses a config newer than this package reads and a
+// tag that moved since its record (naming both SHAs); backs up the state and the config; saves tag v<version> in
+// <state>/pkg/v<version>/ with its SHA-256 and commit; migrates the config (the pin moves here: commit it in a PR) and
+// the state; refreshes <state>/githooks/plugin.json and pinned.js; warns per override whose core file changed, never
+// editing it. A failure after the backup restores it: still on the old version. Going back (the pin PR reverted): this
+// older version finds the state migrated past what it reads and restores the backup it left. No config command runs.
+// Tests: test/journeys/update.test.js.
+const fs = require("node:fs");
+const path = require("node:path");
+const crypto = require("node:crypto");
+const { gitPaths, hashDir, verifyCopy, OWNER } = require("../../hooks/pinned");
+const { CONFIG_FILE, FORMAT, validateConfig, withDefaults, isInside } = require("../lib/config");
+const { MIGRATIONS } = require("../lib/migrations");
+const { readJson, writeJson } = require("../lib/artifacts");
+const { loadOverrides, coreFile } = require("../lib/overrides");
+const { defaultSource, tagCommit, fetchTag } = require("./source");
+const { backUp, restore, backups, prune } = require("./backup");
+
+const ROOT = path.join(__dirname, "..", "..");
+const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
+const MARKER = "format.json"; // the state's format and the version that wrote it
+
+class UpdateError extends Error {}
+const refuse = (message) => { throw new UpdateError(message); };
+const shaOf = (file) => (fs.existsSync(file) ? crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex").slice(0, 12) : "none");
+
+/** The git hooks run <state>/githooks/pinned.js with plugin.json beside it: both from the copy now pinned */
+function refreshGitHooks(state, copy) {
+  const dir = path.join(state, "githooks");
+  if (!fs.existsSync(dir)) return false;
+  fs.copyFileSync(path.join(copy, "hooks", "pinned.js"), path.join(dir, "pinned.js"));
+  fs.copyFileSync(path.join(copy, ".claude-plugin", "plugin.json"), path.join(dir, "plugin.json"));
+  return true;
+}
+
+/** One warning per override whose core file differs between the old copy and the new one */
+function overrideWarnings(top, raw, oldCopy, newCopy, from) {
+  if (!oldCopy || !fs.existsSync(oldCopy)) return [];
+  return loadOverrides(top, withDefaults(raw), { coreRoot: newCopy }).active.flatMap((one) => {
+    const before = shaOf(coreFile(one.kind, one.name, oldCopy));
+    const after = shaOf(one.core);
+    if (before === after) return [];
+    const core = path.relative(newCopy, one.core).replace(/\\/g, "/");
+    return [`warning: override ${one.kind}:${one.name} (${one.relative}) replaces ${core}, which changed: trickster ${from} sha256 ${before}, trickster ${VERSION} sha256 ${after}. The override is unchanged: compare it yourself.`];
+  });
+}
+
+/** Back to the backup the version running left, when the state was migrated past what it reads; true when done */
+function goBack(state, marker, out) {
+  if ((marker.format ?? 1) <= FORMAT) return false;
+  const backup = backups(state).find((one) => one.from === VERSION);
+  if (!backup) refuse(`the state is format ${marker.format} (trickster ${marker.version}), newer than trickster ${VERSION} reads (${FORMAT}), and no backup of ${VERSION} is left: update trickster to ${marker.version} or later`);
+  restore(state, backup);
+  out(`Restored the state trickster ${VERSION} left (${path.basename(backup.dir)}).`);
+  return true;
+}
+
+function update(root, { source, out = console.log } = {}) {
+  const where = gitPaths(root);
+  if (!where) refuse(`not in a git checkout: ${root}`);
+  const configFile = path.join(where.top, CONFIG_FILE);
+  if (!fs.existsSync(configFile)) refuse(`no ${CONFIG_FILE} in ${where.top}: run trickster init first`);
+  let raw;
+  try { raw = JSON.parse(fs.readFileSync(configFile, "utf8").trimStart()); } catch (error) { refuse(`${CONFIG_FILE} is not valid JSON (${error.message})`); }
+  const format = raw.version ?? 1;
+  if (format > FORMAT) refuse(`${CONFIG_FILE} is format ${format}, newer than trickster ${VERSION} reads (${FORMAT}): update trickster to the version that wrote it (npx github:${OWNER}/trickster#v<that version> update)`);
+  const stateName = raw.state?.dir ?? ".trickster";
+  if (!isInside(stateName)) refuse(`${CONFIG_FILE}: state.dir must be a relative folder inside the main checkout`);
+  const state = path.join(where.main, stateName);
+  // a version number only: it names folders (pkg/v<from>, the backup)
+  const from = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(raw.trickster) ? raw.trickster : VERSION;
+  if (goBack(state, readJson(path.join(state, MARKER), {}), out) && verifyCopy(state, VERSION).version === VERSION && from === VERSION) {
+    const refreshed = refreshGitHooks(state, path.join(state, "pkg", `v${VERSION}`));
+    out(`On trickster ${VERSION} again${refreshed ? "; the git hooks run it" : ""}.`);
+    return 0;
+  }
+  const marker = readJson(path.join(state, MARKER), {});
+
+  const src = source || defaultSource();
+  out(`Fetching trickster v${VERSION} from ${src}`);
+  const commit = tagCommit(src, VERSION);
+  const recordFile = path.join(state, "pkg", `v${VERSION}.json`);
+  const record = readJson(recordFile, null);
+  if (record?.commit && record.commit !== commit) refuse(`refused: the tag v${VERSION} moved to another commit: saved ${record.commit}, now ${commit}. Nothing changed.`);
+  const staging = path.join(state, "pkg", `.v${VERSION}-${process.pid}`);
+  const copy = path.join(state, "pkg", `v${VERSION}`);
+  const aside = `${staging}-old`; // a copy of this version saved before: put back if this update fails
+  fs.rmSync(staging, { recursive: true, force: true });
+  fs.mkdirSync(staging, { recursive: true });
+  let backup;
+  let installed = false;
+  try {
+    fetchTag(src, VERSION, commit, staging);
+    for (const file of ["package.json", path.join(".claude-plugin", "plugin.json")]) {
+      const found = readJson(path.join(staging, file), {}).version;
+      if (found !== VERSION) refuse(`tag v${VERSION} holds ${file} version ${found}: not trickster ${VERSION}`);
+    }
+    backup = backUp(state, configFile, { from, to: VERSION });
+    const notices = [];
+    let next = structuredClone(raw);
+    for (const step of MIGRATIONS.filter((one) => one.to > format && one.config)) { next = step.config(next); notices.push(step.notice); }
+    next.version = FORMAT;
+    next.trickster = VERSION;
+    const errors = validateConfig(next);
+    if (errors.length) refuse(`the migrated ${CONFIG_FILE} is not valid: ${errors.join("; ")}`);
+    for (const step of MIGRATIONS.filter((one) => one.to > (marker.format ?? 1) && one.state)) { step.state(state); if (!notices.includes(step.notice)) notices.push(step.notice); }
+    if (fs.existsSync(copy)) fs.renameSync(copy, aside);
+    fs.renameSync(staging, copy);
+    installed = true;
+    writeJson(recordFile, { version: VERSION, commit, sha256: hashDir(copy), source: src });
+    if (JSON.stringify(next) !== JSON.stringify(raw)) writeJson(configFile, next);
+    writeJson(path.join(state, MARKER), { format: FORMAT, version: VERSION });
+    const refreshed = refreshGitHooks(state, copy);
+    for (const notice of notices.filter(Boolean)) out(`notice: ${notice}`);
+    for (const line of overrideWarnings(where.top, next, path.join(state, "pkg", `v${from}`), copy, from)) out(line);
+    prune(state, backup);
+    fs.rmSync(aside, { recursive: true, force: true });
+    out(`Saved trickster ${VERSION} (commit ${commit.slice(0, 12)}) in ${copy}${refreshed ? "; the git hooks run it" : ""}.`);
+    if (from !== VERSION) out(`The pin moved from ${from} to ${VERSION}: commit ${CONFIG_FILE} in a PR (the other clone runs update after it merges).`);
+    return 0;
+  } catch (error) {
+    fs.rmSync(staging, { recursive: true, force: true });
+    if (!backup) throw error;
+    if (installed) {
+      fs.rmSync(copy, { recursive: true, force: true });
+      if (fs.existsSync(aside)) fs.renameSync(aside, copy);
+      if (record) writeJson(recordFile, record); else fs.rmSync(recordFile, { force: true });
+    }
+    restore(state, backup, configFile);
+    refuse(`update to ${VERSION} failed: ${error.message}. The backup is restored: still on ${from}.`);
+  }
+  return 1;
+}
+
+/** `trickster update [--source <repository>]` */
+function main(args, { cwd = process.cwd(), out = console.log, err = (line) => process.stderr.write(`${line}\n`) } = {}) {
+  const at = args.indexOf("--source");
+  if (at >= 0 && !args[at + 1]) { err("trickster update: --source needs a repository (a URL or a folder)"); return 1; }
+  try { return update(cwd, { source: at >= 0 ? args[at + 1] : undefined, out }); } catch (error) {
+    err(`trickster update: ${error.message}`);
+    return 1;
+  }
+}
+
+module.exports = { update, main, VERSION, MARKER, UpdateError };

@@ -4,8 +4,9 @@
 // package's copy that `trickster update` saved in the main checkout's state folder, so the hook and the scripts it needs
 // always come from the pinned version. Before it runs, the copy is checked against the SHA-256 `update` recorded in
 // .trickster/pkg/v<pin>.json, and the plugin, the package and the pin must be one version. Fail closed: a copy missing,
-// changed or of another version (or an unreadable config) refuses every `git commit` / `git push` (exit 2) naming
-// `trickster update`; other commands pass with that warning, so the user can still repair it. A project without
+// changed or of another version, an unreadable config, or a config or state of a format newer than the copy reads
+// refuses every `git commit` / `git push` (exit 2) naming `trickster update`; other commands pass with that warning
+// (at session start the session is told it is refused), so the user can still repair it. A project without
 // trickster.config.json is not a trickster project: nothing runs. Otherwise the copy's own exit 2 is a refusal, any
 // other result passes. Self-contained (node built-ins only): it runs before anything of the copy is trusted.
 // The git safety hooks use it too: `trickster doctor --git-hooks` copies this file and plugin.json into
@@ -81,10 +82,24 @@ function inspect(folder) {
   const copy = verifyCopy(path.join(where.main, stateName), pin);
   if (copy.problem) return { ...where, pin, problem: copy.problem };
   if (PLUGIN.version !== pin || copy.version !== pin) return { ...where, pin, problem: `versions differ: plugin ${PLUGIN.version}, package ${copy.version}, pin ${pin}` };
+  const newer = newerThan(copy.dir, pin, raw, path.join(where.main, stateName));
+  if (newer) return { ...where, pin, problem: newer };
   return { ...where, pin, dir: copy.dir, sha: copy.sha };
 }
 
-const fixLine = (pin) => `Run \`npx github:${OWNER}/trickster#v${pin || "<pin>"} update\` in your own terminal (trickster update; not built yet (phase 8)).`;
+/** A config or a state (its format.json, written by `update`) of a format the verified copy does not read, or null */
+function newerThan(dir, pin, raw, state) {
+  let format;
+  try { format = require(path.join(dir, "scripts", "lib", "config.js")).FORMAT; } catch (error) { return `the pinned package v${pin} cannot be read (${error.message})`; }
+  const config = raw.version ?? 1;
+  if (config > format) return `${CONFIG} is format ${config}, newer than trickster ${pin} reads (${format}): update trickster to the version that wrote it`;
+  let marker = {};
+  try { marker = readJson(path.join(state, "format.json")); } catch { /* no marker: a state no update migrated */ }
+  if ((marker.format ?? 1) > format) return `the state was migrated to format ${marker.format} by trickster ${marker.version}; trickster ${pin} reads format ${format} (its update restores the backup it left)`;
+  return null;
+}
+
+const fixLine = (pin) => `Run \`npx github:${OWNER}/trickster#v${pin || "<pin>"} update\` (trickster update) in your own terminal.`;
 
 // shortcut: any `git ... commit|push` in the text counts (an echo of it too): over-refusing is the safe side of fail closed
 const isGitWrite = (command) => /\bgit\b[^\n;&|]*?\s(?:commit|push)\b/i.test(String(command || ""));
@@ -99,6 +114,8 @@ function refuses(input) {
   }
 }
 
+const eventOf = (input) => { try { return JSON.parse(input).hook_event_name; } catch { return undefined; } };
+
 function main(argv) {
   const name = argv[0] || "";
   if (!/^[\w-]+$/.test(name)) { process.stderr.write(`trickster hooks/pinned.js: not a hook name: ${name}\n`); return 0; }
@@ -109,6 +126,8 @@ function main(argv) {
   if (state.problem) {
     const message = `trickster: ${state.problem}. ${fixLine(state.pin)}\n`;
     if (refuses(input)) { process.stderr.write(`Blocked: no commit or push until the pinned package is trusted. ${message}`); return 2; }
+    // the session-start version check: the session is told first, so it says so before any work
+    if (eventOf(input) === "SessionStart") process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: `trickster refused this session's workflow: ${message.trim()} Tell the user this first; no commit or push works until then.` } }));
     process.stderr.write(message);
     return 0;
   }
@@ -135,4 +154,4 @@ if (require.main === module) {
   try { process.exitCode = git ? gitHook(argv.slice(1)) : main(argv); } catch (error) { process.stderr.write(`trickster hooks/pinned.js: ${error.message}\n`); process.exitCode = git ? 1 : 0; }
 }
 
-module.exports = { hashDir, verifyCopy, inspect, isGitWrite, fixLine, gitPaths, gitHook };
+module.exports = { hashDir, verifyCopy, inspect, isGitWrite, fixLine, gitPaths, gitHook, OWNER };

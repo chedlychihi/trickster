@@ -38,7 +38,7 @@ function project(t, { config = JSON.stringify({ version: 1, trickster: PKG.versi
   return { dir, main, wt };
 }
 
-/** What `trickster update` will do (phase 8): the package copied to .trickster/pkg/v<version>/ and its SHA recorded */
+/** What `trickster update` does, without the fetch (test/journeys/update.test.js runs it): the package copied to .trickster/pkg/v<version>/ and its SHA recorded */
 function saveCopy(main, version = PKG.version) {
   const { hashDir } = require(STUB);
   const copy = path.join(main, ".trickster", "pkg", `v${version}`);
