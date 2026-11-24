@@ -6,6 +6,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const net = require("node:net");
+const os = require("node:os");
 const path = require("node:path");
 const { ROOT, gitIn } = require("../helpers/project");
 const { seed, command } = require("../helpers/lanes");
@@ -22,17 +23,26 @@ async function freePort() {
 }
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (error) { return error.code === "EPERM"; } };
 
-/** A UI project: server.js answers "<page.txt> <path>" after a short start, logging its pid; main says "before" */
-async function uiProject(t, { server, story = true } = {}) {
+/**
+ * A UI project: server.js answers "<page.txt> <path>" after a short start, logging its pid; main says "before". It
+ * needs the gitignored node_modules/marker, so the Before worktree works only with node_modules linked into it.
+ */
+async function uiProject(t, { server, story = true, ui = {} } = {}) {
   const port = await freePort();
   const serve = command("server.js");
-  const p = shipping(t, { ui: { screenshotLane: { command: serve, url: `http://127.0.0.1:${port}`, pages: ["/", "/cart"] }, lookStep: true } });
+  const lane = { command: serve, url: `http://127.0.0.1:${port}`, pages: ["/", "/cart"], ...ui };
+  const p = shipping(t, { ui: { screenshotLane: lane, lookStep: true } });
+  p.port = port;
   p.pids = path.join(p.dir, "server-pids.txt");
   t.after(() => {
     for (const pid of p.started()) try { process.kill(pid, "SIGKILL"); } catch { /* gone */ }
   });
   p.started = () => (fs.existsSync(p.pids) ? fs.readFileSync(p.pids, "utf8").trim().split("\n").map(Number) : []);
+  p.worktrees = () => p.git("worktree", "list", "--porcelain").match(/^worktree /gm).length;
+  put(p.wt, ".gitignore", ".trickster/\n.trickster-count-*\nnode_modules/\n");
+  put(p.wt, "node_modules/marker/index.js", "module.exports = 'marker';\n");
   put(p.wt, "server.js", server || `const fs = require("node:fs");
+require("marker");
 fs.appendFileSync(${JSON.stringify(p.pids)}, process.pid + "\\n");
 setTimeout(() => require("node:http").createServer((q, s) => s.end(fs.readFileSync("page.txt", "utf8").trim() + " " + q.url))
   .listen(${port}, "127.0.0.1"), 300);`);
@@ -64,7 +74,61 @@ test("ui look: before/after pictures of every page on the story, the server tree
   const pids = p.started();
   assert.equal(pids.length, 2, "one server per side");
   for (const pid of pids) assert.equal(alive(pid), false, `server ${pid} stopped`);
-  assert.equal(p.git("worktree", "list", "--porcelain").match(/^worktree /gm).length, 2, "the base worktree is removed");
+  assert.equal(p.worktrees(), 2, "the base worktree is removed");
+  assert.ok(fs.existsSync(path.join(p.wt, "node_modules/marker/index.js")), "the linked node_modules survives the removal");
+});
+
+test("ui look: the project's playwright runs in a child with the scrubbed environment only", async (t) => {
+  const p = await uiProject(t);
+  delete p.env.TRICKSTER_SCREENSHOTTER;
+  p.env.SECRET_TOKEN = "s3cret";
+  put(p.wt, "node_modules/playwright/index.js", `const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+exports.chromium = { launch: async () => ({ close: async () => {}, newPage: async () => {
+  let url;
+  return { goto: async (to) => { url = to; }, screenshot: async () => Buffer.concat([PNG, Buffer.from(JSON.stringify({ url, env: Object.keys(process.env), pid: process.pid }))]) };
+} }) };`);
+  const run = p.run("check");
+  assert.equal(run.status, 0, run.stderr + run.stdout); assert.match(run.stdout, /screenshots: green/);
+  const seen = pictures(p).map((one) => JSON.parse(fs.readFileSync(one.path).subarray(8).toString()));
+  assert.equal(seen.length, 4);
+  assert.match(seen[3].url, /\/cart$/);
+  for (const one of seen) {
+    for (const name of ["SECRET_TOKEN", "FAKE_GH_FILE", "TRICKSTER_GH"]) assert.ok(!one.env.includes(name), `${name} reached the browser`);
+    assert.notEqual(one.pid, process.pid);
+  }
+});
+
+test("ui look: a url that already answers before the server starts is red; the server never starts", async (t) => {
+  const p = await uiProject(t);
+  const other = require("node:http").createServer((q, s) => s.end("someone else"));
+  await new Promise((resolve) => other.listen(p.port, "127.0.0.1", resolve));
+  t.after(() => other.close());
+  const run = p.run("check");
+  assert.equal(run.status, 1); assert.match(run.stdout, /screenshots: red .*already answers/);
+  assert.deepEqual(p.started(), []); assert.equal(p.worktrees(), 2);
+});
+
+test("ui look: a url off this machine or a page on another origin is red before anything starts", async (t) => {
+  for (const ui of [{ url: "http://example.com:8080" }, { pages: ["/", "http://evil.test/x"] }, { pages: ["//evil.test/x"] }]) {
+    const p = await uiProject(t, { ui });
+    const run = p.run("check");
+    assert.equal(run.status, 1, JSON.stringify(ui)); assert.match(run.stdout, /screenshots: red .*(loopback|origin)/, JSON.stringify(ui));
+    assert.deepEqual(p.started(), []);
+  }
+});
+
+test("ui look: a stale Before worktree of a dead check is removed first, never through its node_modules link", async (t) => {
+  const p = await uiProject(t);
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-before-4194000-"));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const stale = path.join(tmp, "base");
+  p.git("worktree", "add", "--detach", "--quiet", stale, "main");
+  fs.symlinkSync(path.join(p.wt, "node_modules"), path.join(stale, "node_modules"), "junction");
+  assert.equal(p.worktrees(), 3);
+  const run = p.run("check");
+  assert.equal(run.status, 0, run.stderr + run.stdout);
+  assert.equal(p.worktrees(), 2); assert.equal(fs.existsSync(tmp), false);
+  assert.ok(fs.existsSync(path.join(p.wt, "node_modules/marker/index.js")));
 });
 
 test("ui look: without Playwright the lane is skipped and named, the server never starts, the check stays green", async (t) => {
@@ -86,6 +150,8 @@ test("ui look: an unapproved server command is red and never runs; a server that
   run = q.run("check");
   assert.equal(run.status, 1); assert.match(run.stdout + run.stderr, /screenshots: red .*exited/);
   assert.ok(Date.now() - started < 20000); assert.deepEqual(pictures(q), []);
+  assert.equal(q.worktrees(), 2, "the base worktree is removed after a failed side");
+  assert.ok(fs.existsSync(path.join(q.wt, "node_modules/marker/index.js")));
 });
 
 test("ui look: no story, or a project without ui, takes no pictures", async (t) => {
