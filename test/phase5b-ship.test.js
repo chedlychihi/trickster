@@ -11,22 +11,35 @@ test("light selects touched lanes, posts a clean HEAD and reuses it", (t) => {
   const sha = p.commit("A/input.txt", "two");
   const first = p.run("check", ["--light"]);
   assert.equal(first.status, 0, first.stderr); assert.equal(count(p, "A"), 1); assert.equal(count(p, "B"), 0);
+  // not pushed yet: GitHub has no such commit (422), so nothing is posted
+  assert.match(first.stdout, /certified locally; ship posts it/); assert.equal(p.calls().length, 0);
   const saved = read(path.join(p.trust, "checks.json"));
   assert.equal(saved.sha, sha); assert.deepEqual(saved.lanes, ["A"]); assert.ok(Date.parse(saved.at));
+  p.push();
   const second = p.run("check", ["--light"]);
   assert.equal(second.status, 0, second.stderr); assert.match(second.stdout, /reus/i); assert.equal(count(p, "A"), 1);
   const post = p.calls().find((args) => args[0] === "api");
-  assert.equal(post[1], `repos/{owner}/{repo}/statuses/${sha}`); assert.ok(post.includes("context=project checks"));
+  assert.equal(post[1], `repos/${p.repo}/statuses/${sha}`); assert.ok(post.includes("context=project checks"));
   assert.equal(log(p).length, 2);
   assert.equal(p.run("check", ["--all"]).status, 0); assert.equal(count(p, "A"), 2); assert.equal(count(p, "B"), 1);
 });
 
 test("docs-only light plan runs no lanes, including matching docs and fallback lanes", (t) => {
-  const p = shipping(t, { lanes: [{ name: "docs", command: command("B.js"), files: ["docs/**", "*.md"] }], fallbackLane: "docs" });
-  p.commit("docs/guide.txt", "words"); p.commit("README.md", "words");
+  const p = shipping(t, { lanes: [{ name: "docs", command: command("B.js"), files: ["docs/**", "*.md", "guides/**"] }], fallbackLane: "docs",
+    runtime: { docsMap: { "A/": "guides/" } } });
+  p.commit("docs/guide.txt", "words"); p.commit("guides/start.md", "words");
   const run = p.run("check", ["--light"]);
   assert.equal(run.status, 0, run.stderr); assert.equal(count(p, "B"), 0);
   assert.deepEqual(read(path.join(p.trust, "checks.json")).lanes, []); assert.match(run.stdout, /docs.only/i);
+});
+
+test("agent and rule files are never docs-only, nor is a Markdown file outside the docs folders", (t) => {
+  for (const file of ["CLAUDE.md", "AGENTS.md", ".claude/rules/x.md", "agents/builder.md", "skills/x/SKILL.md", "rules/x.md", "docs/../README.md", "notes.md"]) {
+    const p = shipping(t, { lanes: [{ name: "docs", command: command("B.js"), files: ["**"] }], fallbackLane: "docs" });
+    p.commit(file.replace("docs/../", ""), "words");
+    const run = p.run("check", ["--light"]);
+    assert.equal(run.status, 0, run.stderr); assert.equal(count(p, "B"), 1, file); assert.doesNotMatch(run.stdout, /docs.only/i, file);
+  }
 });
 
 test("a saved HEAD never bypasses revoked lane approvals or a story gate", (t) => {
@@ -62,7 +75,7 @@ test("dirty work and a changed HEAD during a lane never certify; errors posting 
   put(p.wt, "A/input.txt", "dirty");
   assert.equal(p.run("check", ["--light"]).status, 0);
   assert.equal(fs.existsSync(path.join(p.trust, "checks.json")), false); assert.equal(p.calls().length, 0);
-  gitIn(p.wt, "restore", "A/input.txt");
+  gitIn(p.wt, "restore", "A/input.txt"); p.push();
   const down = p.run("check", ["--light"], { env: { ...p.env, FAKE_GH_POST_DOWN: "1" } });
   assert.equal(down.status, 1); assert.match(down.stderr, /status post failed/);
   assert.equal(p.run("check", ["--light"]).status, 0);
@@ -86,6 +99,20 @@ test("ship syncs base by merge, pushes, creates one PR, posts after push and rec
   assert.equal(p.calls().filter((args) => args[1] === "create").length, 1); assert.equal(count(p, "A"), 1);
   const calls = p.calls(); assert.ok(calls.findIndex((args) => args[1] === "create") < calls.findIndex((args) => args[0] === "api"));
   assert.deepEqual(log(p).filter((row) => row.kind === "ship").map((row) => row.status), ["green", "green"]);
+  assert.ok(p.allRepo(), JSON.stringify(p.calls()));
+  assert.ok(calls.findIndex((args) => args[0] === "auth") < calls.findIndex((args) => args[1] === "create"), "gh login checked before the push");
+});
+
+test("ship: gh unreachable stops before the push; a fork's PR on the same branch name is not ours", (t) => {
+  const p = shipping(t); p.commit("A/input.txt", "two");
+  const down = p.run("ship", p.args, { env: { ...p.env, FAKE_GH_DOWN: "1" } });
+  assert.notEqual(down.status, 0);
+  assert.equal(gitIn(p.dir, "--git-dir", p.remote, "branch", "--list", "feature/x").trim(), "", "nothing pushed");
+  put(p.dir, "github.json", JSON.stringify([{ number: 7, state: "OPEN", title: "fork", body: "", headRefName: "feature/x",
+    headRefOid: "e".repeat(40), baseRefName: "main", fork: true, headRepositoryOwner: { login: "someone" }, url: "https://example.test/pr/7" }]));
+  const run = p.run("ship", p.args);
+  assert.equal(run.status, 0, run.stderr); assert.match(run.stdout, /example.test\/pr\/8/);
+  assert.equal(p.calls().filter((args) => args[1] === "create").length, 1);
 });
 
 test("base conflict exits 3 with files; red check exits 4 without a push or PR", (t) => {
@@ -147,7 +174,9 @@ test("one ship per clone: a live entry waits, a dead entry drops, errors release
 });
 
 test("merge checks latest status for exact PR head and template, preserves body in merge commit", (t) => {
-  const p = shipping(t); p.commit(".github/pull_request_template.md", "## Changes\nDescribe here\n"); p.commit("A/input.txt", "two");
+  const p = shipping(t); p.commit("A/input.txt", "two");
+  // the PR template is the base's (the authority), merged into the branch by ship's base sync
+  put(p.main, ".github/pull_request_template.md", "## Changes\nDescribe here\n"); p.git("add", "-A"); p.git("commit", "-qm", "template"); p.git("push", "-q", "origin", "main");
   assert.equal(p.run("ship", p.args).status, 0);
   const prs = read(p.file); const sha = prs[0].headRefOid;
   fs.writeFileSync(`${p.file}.statuses`, JSON.stringify({ [sha]: [{ context: "local checks", state: "failure" }, { context: "local checks", state: "success" }] }));
@@ -161,6 +190,73 @@ test("merge checks latest status for exact PR head and template, preserves body 
   const merged = p.run("merge", ["1"]);
   assert.equal(merged.status, 0, merged.stderr); assert.equal(read(p.file)[0].mergeBody, prs[0].body);
   const call = p.calls().find((args) => args[1] === "merge"); assert.ok(call.includes("--merge")); assert.ok(call.includes("--match-head-commit"));
+  assert.ok(call.includes("--body-file") && !call.includes("--body"), "the body goes through a file");
+  assert.ok(p.allRepo(), JSON.stringify(p.calls()));
+});
+
+/** An open PR #1 of feature/x at HEAD, green under `context`, with the given title */
+function openPr(p, { title = "A change", context = "local checks" } = {}) {
+  const sha = gitIn(p.wt, "rev-parse", "HEAD").trim();
+  put(p.dir, "github.json", JSON.stringify([{ number: 1, state: "OPEN", title, body: fs.readFileSync(p.body, "utf8"),
+    headRefName: "feature/x", headRefOid: sha, baseRefName: "main", url: "https://example.test/pr/1" }]));
+  put(p.dir, "github.json.statuses", JSON.stringify({ [sha]: [{ context, state: "success" }] }));
+}
+
+test("merge: the base's config and template are the gate; a branch that weakens its own is still gated", (t) => {
+  const p = shipping(t, { ui: { lookStep: true } });
+  put(p.main, ".github/pull_request_template.md", "## Changes\nDescribe here\n"); p.git("add", "-A"); p.git("commit", "-qm", "template"); p.git("push", "-q", "origin", "main");
+  gitIn(p.wt, "merge", "-q", "main");
+  const store = require("../scripts/story/store").openStore(p.wt);
+  store.change((list) => require("../scripts/story/stories").addStory(list, { title: "UI change", kind: "chore", branch: "feature/x" }));
+  put(p.wt, "trickster.config.json", JSON.stringify({ ...read(path.join(p.wt, "trickster.config.json")), ui: { lookStep: false }, prGate: { status: "weak", prTemplate: "none.md" } }));
+  p.commit("A/input.txt", "two"); p.push();
+  openPr(p, { context: "weak" });
+  let run = p.run("merge", ["1"]); assert.equal(run.status, 1); assert.match(run.stderr, /local checks/);
+  openPr(p);
+  const prs = read(p.file); prs[0].body = "wrong"; put(p.dir, "github.json", JSON.stringify(prs));
+  run = p.run("merge", ["1"]); assert.equal(run.status, 1, "the base's template still applies");
+  openPr(p);
+  run = p.run("merge", ["1"]); assert.equal(run.status, 1); assert.match(run.stderr, /Look OK/);
+});
+
+test("merge: Look OK is the user's look-ok fact, not a step text or an agent's fact", (t) => {
+  const p = shipping(t, { ui: { lookStep: true } });
+  const store = require("../scripts/story/store").openStore(p.wt);
+  const { addStory } = require("../scripts/story/stories");
+  store.change((list) => addStory(list, { title: "UI change", kind: "chore", branch: "feature/x" }));
+  store.change((list) => require("../scripts/story/stories").stepStory(list, 1, { add: "Look OK", done: true }));
+  p.commit("A/input.txt", "two"); openPr(p);
+  assert.match(p.run("merge", ["1"]).stderr, /Look OK/);
+  store.record({ story: "1", kind: "look-ok", by: "claude", data: { pr: 1 } });
+  assert.match(p.run("merge", ["1"]).stderr, /Look OK/);
+  store.record({ story: "1", kind: "look-ok", by: "you", data: { pr: 1 } });
+  const run = p.run("merge", ["1"]); assert.equal(run.status, 0, run.stderr);
+});
+
+test("merge: the story comes from the PR link or branch; a title naming another story is refused", (t) => {
+  const p = shipping(t); const store = require("../scripts/story/store").openStore(p.wt); store.setClone("a");
+  const { addStory } = require("../scripts/story/stories");
+  store.change((list) => addStory(list, { title: "Branch story", kind: "chore", branch: "feature/x" }));
+  store.change((list) => addStory(list, { title: "Other story", kind: "docs" }));
+  p.commit("A/input.txt", "two"); openPr(p, { title: "a-2: Other story" });
+  const run = p.run("merge", ["1"]); assert.equal(run.status, 1); assert.match(run.stderr, /title/i);
+  openPr(p, { title: "a-1: Branch story" });
+  assert.equal(p.run("merge", ["1"]).status, 0);
+});
+
+test("a custom localCheck that is any form of trickster check is refused", (t) => {
+  for (const localCheck of ["trickster check --all", "npx trickster check --lane A", "trickster  check"]) {
+    const p = shipping(t, { prGate: { localCheck } }); p.commit("A/input.txt", "two");
+    const run = p.run("check", ["--light"]);
+    assert.equal(run.status, 1, localCheck); assert.match(run.stderr, /localCheck/, localCheck); assert.equal(count(p, "A"), 0, localCheck);
+  }
+});
+
+test("a sync that moves the branch keeps a partial PR link", () => {
+  const { applyFact } = require("../scripts/story/sync");
+  const item = { id: 1, stage: "merge", steps: [], link: { pr: 5, branch: "old", part: true } };
+  const { item: next } = applyFact(item, { kind: "tests-written", story: "1", data: { branch: "new" }, ts: new Date().toISOString() }, Date.now());
+  assert.deepEqual(next.link, { pr: 5, branch: "new", part: true });
 });
 
 test("run log retention removes old rows, keeps facts, and runs --last N prints ordered records", (t) => {

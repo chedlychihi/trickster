@@ -7,9 +7,19 @@ const { fixture, seed, put, read } = require("./lanes");
 function shipping(t, extra = {}) {
   const p = fixture(t, extra);
   p.remote = bareRemote(p);
+  // origin reads as GitHub's acme/shop (the --repo of every gh call) while git reaches the bare repository through
+  // insteadOf; a second remote must never be the one gh talks to.
+  p.repo = "acme/shop";
+  p.git("config", `url.${p.remote}.insteadOf`, `https://github.com/${p.repo}.git`);
+  p.git("remote", "set-url", "origin", `https://github.com/${p.repo}.git`);
+  p.git("remote", "add", "upstream", "git@github.com:other/fork.git");
   p.file = path.join(p.dir, "github.json");
   put(p.dir, "github.json", "[]");
-  p.env = { ...process.env, TRICKSTER_GH: path.join(ROOT, "test/helpers/fake-gh.js"), FAKE_GH_FILE: p.file };
+  p.env = { ...process.env, TRICKSTER_GH: path.join(ROOT, "test/helpers/fake-gh.js"), FAKE_GH_FILE: p.file, FAKE_GH_REMOTE: p.remote };
+  p.push = () => gitIn(p.wt, "push", "-q", "origin", "HEAD:refs/heads/feature/x");
+  /** every gh pr call names --repo acme/shop and every api path is repos/acme/shop/… */
+  p.allRepo = () => p.calls().every((args) => (args[0] === "pr" ? args.includes("--repo") && args[args.indexOf("--repo") + 1] === p.repo
+    : args[0] !== "api" || args[1].startsWith(`repos/${p.repo}/`)));
   p.body = path.join(p.dir, "body.md");
   fs.writeFileSync(p.body, "## Changes\nAdded the requested behavior.\n");
   p.args = ["--title", "A change", "--body", p.body];

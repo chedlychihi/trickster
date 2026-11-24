@@ -54,6 +54,8 @@ test("story: merge refuses missing tests fact and UI Look OK; a missing linked s
   store.record({ story: "1", kind: "tests-written", by: "test-writer", data: { commit: "abc1234", branch: "feature/x", failing: 1 } });
   run = p.run("merge", ["1"]); assert.equal(run.status, 1); assert.match(run.stderr, /Look OK/);
   store.change((list) => stepStory(list, 1, { add: "Look OK", done: true }));
+  run = p.run("merge", ["1"]); assert.equal(run.status, 1, "a step text is no proof of the user's look"); assert.match(run.stderr, /Look OK/);
+  store.record({ story: "1", kind: "look-ok", by: "you", data: { pr: 1 } });
   assert.equal(p.run("merge", ["1"]).status, 0);
   const prs = read(p.file); prs[0].state = "OPEN"; prs[0].title = "z-99: foreign feature"; prs[0].headRefName = "feature/z-99-missing";
   fs.writeFileSync(p.file, JSON.stringify(prs));
