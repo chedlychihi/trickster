@@ -90,7 +90,9 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
       return page(res, 200, title, `/${name ?? ""}`, draw(state, registry), state);
     }
     if (name === "story" && /^\d+$/.test(id || "") && !more) {
-      const body = storyPage(state, registry, Number(id));
+      const panel = storyPage(state, registry, Number(id));
+      // the Board stays; the story is a panel over it (Close is a plain link, so it works without script)
+      const body = panel && `${CORE_PAGES[""][1](state, registry)}<aside class="story-panel" data-story-panel="${id}"><a class="panel-close" href="/" data-panel-close>Close</a>${panel}</aside>`;
       return body ? page(res, 200, `#${id}`, "/", body, state) : page(res, 404, "Not found", "", `<p class="empty">No story #${esc(id)}.</p>`, state);
     }
     if (name === "codex" && /^\d+$/.test(id || "") && more === "changes" && parts.length === 3) {

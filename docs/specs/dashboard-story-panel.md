@@ -46,4 +46,6 @@ Not testable here: the click/Esc behaviour in a real browser (no DOM in the suit
 ## Status
 
 tests first: the branch's first commit ("Tests first: the story panel over the Board (failing)")
-Next: build (board.js, server.js, client.js, look.css), then look at the screen.
+built: server.js (route draws Board + panel), client.js (card click, Close, Esc, popstate, delegated Move), look.css
+(`.story-panel`). Looked at in headless Chrome: click opens, Esc/Close/Back work with no reload, `/story/2` opens
+with the panel.
