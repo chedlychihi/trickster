@@ -7,16 +7,16 @@ const { spawnSync } = require("node:child_process");
 
 const ROOT = path.join(__dirname, "..");
 const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
-const LATER = { init: 8, check: 5, story: 3, dashboard: 6, update: 8, "migrate-gng": 9 };
+const LATER = { init: 8, check: 5, story: 3, dashboard: 6, update: 8, import: 9 };
 const USAGE = `trickster ${VERSION}
-  init                    the setup Q&A, writes trickster.config.json (phase 8)
-  check [--all]           the touched lanes; --all: every lane, no cache (phase 5)
-  story                   stories and facts (phase 3)
-  hook <name>             run one hook of this package (the plugin's hooks call it)
-  dashboard               the local dashboard on 127.0.0.1 (phase 6)
-  doctor [--restore]      this clone's trickster state; --restore rebuilds the stories (phase 2)
-  update                  save and verify the pinned package, migrate the state (phase 8)
-  migrate-gng [--dry-run] move the first project's state into .trickster/ (phase 9)`;
+  init                                the setup Q&A, writes trickster.config.json (phase 8)
+  check [--all]                       the touched lanes; --all: every lane, no cache (phase 5)
+  story                               stories and facts (phase 3)
+  hook <name>                         run one hook of this package (the plugin's hooks call it)
+  dashboard                           the local dashboard on 127.0.0.1 (phase 6)
+  doctor [--restore]                  this clone's trickster state; --restore rebuilds the stories (phase 2)
+  update                              save and verify the pinned package, migrate the state (phase 8)
+  import --from <adapter> [--dry-run] bring another workflow's stories into .trickster/; adapters are extensions (phase 9)`;
 
 const later = (name, phase) => { process.stderr.write(`trickster ${name}: not built yet (phase ${phase})\n`); return 2; };
 
