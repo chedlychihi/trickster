@@ -87,3 +87,44 @@ test("a green codex collect certifies its commit: check reuses it without runnin
   assert.match(out.stdout, new RegExp(`Reused green check of ${sha}`));
   assert.doesNotMatch(out.stdout, /running/);
 });
+
+// Review fixes: a certificate vouches for the commands that ran, never for a config the lanes did not run from.
+const runCheck = (cwd, env) => spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "check"], {
+  cwd, env, encoding: "utf8", shell: false, windowsHide: true, timeout: 20000 });
+const setCommand = (dir, name, text) => {
+  const file = path.join(dir, "trickster.config.json");
+  const raw = JSON.parse(fs.readFileSync(file, "utf8"));
+  raw.lanes.find((lane) => lane.name === name).command = text;
+  fs.writeFileSync(file, JSON.stringify(raw));
+};
+
+test("a codex patch that changes a lane command is not certified: check runs the lanes", (t) => {
+  const p = codexFixture(t, true, "dirty");
+  const changed = `${lanes.command("test/value.test.js")} extra`;
+  const script = path.join(p.bin, "codex");
+  fs.writeFileSync(script, fs.readFileSync(script, "utf8").replace("fs.rmSync('obsolete.txt'",
+    `{const c = JSON.parse(fs.readFileSync('trickster.config.json','utf8')); c.lanes[0].command = ${JSON.stringify(changed)}; fs.writeFileSync('trickster.config.json', JSON.stringify(c));}\n fs.rmSync('obsolete.txt'`));
+  lanes.seed(p, [lanes.command("test/value.test.js"), changed]);
+  assert.equal(p.run(["run", "1"]).status, 0);
+  const collected = p.run(["collect", "1", "--yes"]); assert.equal(collected.status, 0, collected.stderr);
+  const job = JSON.parse(fs.readFileSync(path.join(p.store.dir, "codex/1.json"), "utf8"));
+  gitIn(p.main, "fetch", "-q", job.worktree, job.branch);
+  gitIn(p.main, "checkout", "-q", "-B", job.branch, "FETCH_HEAD");
+  const out = runCheck(p.main, p.env);
+  assert.doesNotMatch(out.stdout, /Reused green check/, out.stdout + out.stderr);
+  assert.match(out.stdout, /running/);
+});
+
+test("a lane command edited after a green check is not reused", (t) => {
+  const p = lanes.fixture(t);
+  assert.equal(lanes.check(p).status, 0);
+  const sha = gitIn(p.wt, "rev-parse", "HEAD").trim();
+  const edited = `${lanes.command("B.js")} extra`;
+  lanes.seed(p, [...p.config.lanes.map((lane) => lane.command), edited]);
+  setCommand(p.wt, "B", edited);
+  gitIn(p.wt, "update-index", "--assume-unchanged", "trickster.config.json"); // the same commit, a hand-edited command
+  assert.equal(gitIn(p.wt, "rev-parse", "HEAD").trim(), sha);
+  const out = lanes.check(p);
+  assert.equal(out.status, 0, out.stdout + out.stderr);
+  assert.doesNotMatch(out.stdout, /Reused green check/);
+});
