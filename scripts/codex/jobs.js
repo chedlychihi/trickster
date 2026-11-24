@@ -7,7 +7,7 @@ const { openStore } = require("../story/store");
 const { parseRef, branchName } = require("../story/clone");
 const Cards = require("../story/cards");
 const { settings, executable, codexArgs } = require("./settings");
-const { git, clone } = require("./tree");
+const { git, clone, gitPrint } = require("./tree");
 
 const jobFile = (store, id) => path.join(store.dir, "codex", `${id}.json`);
 const readJob = (store, id) => readJson(jobFile(store, id), null);
@@ -73,7 +73,8 @@ async function run(root, text, { env = process.env, timeoutMinutes = 15 } = {}) 
       throw error;
     }
     const report = path.join(store.dir, "codex", `${item.id}-report.md`);
-    job = { id: item.id, branch, base, worktree, report, runnerPid: process.pid, state: "running", startedAt: new Date().toISOString() };
+    // the clone's own git setup, as made here: the Changes view and collect refuse a job that changed it
+    job = { id: item.id, branch, base, worktree, report, gitPrint: gitPrint(worktree), runnerPid: process.pid, state: "running", startedAt: new Date().toISOString() };
     saveJob(store, job); record(store, job, "codex-started");
   } finally { lock(); }
   const rules = Cards.rules("codex", { root, config: store.config });

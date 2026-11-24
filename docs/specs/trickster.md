@@ -622,8 +622,11 @@ Known gaps (later phases):
 - Codex collect checks that the tests-first stage fails, not that the base passed first (a lane failing at the base
   for another reason also counts as red); a lane at the base is not run, because a lane naming a test file the job adds
   fails there by design.
-- Git in a Codex job clone runs no hook, fsmonitor, external diff or textconv; a clean or smudge filter the job's
-  `.git/config` defines can still run on `git reset` in that clone at collect.
+- Git in a Codex job clone runs no hook, fsmonitor, external diff or textconv, and the Changes view runs no git there
+  but `ls-files` (the job's bytes are diffed in a fresh clone); a job whose `.git/config`, `.git/info/` or hooks
+  changed since `run` is refused by the Changes view and collect. A clean or smudge filter set up before that record
+  (the base's `.gitattributes` with the user's own config) can still run on collect's `git reset --mixed` in the job
+  clone, after the user's `--yes`; any git command the user runs by hand in a job clone may run its filters.
 - A fact whose move a story rule refuses is retried at every reconcile, and its "Move refused" overwrites the story's
   own needs text until a later fact moves it (phase 3 review, item 9).
 - `gh` runs without a shell: a `gh.cmd` shim on PATH (no `gh.exe`) is not found (ENOENT); the watcher then says
