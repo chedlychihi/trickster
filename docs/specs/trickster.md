@@ -536,6 +536,18 @@ Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/pha
 
 ## Status
 
+Phase 7 built: `trickster codex run <story>` sends the saved card and neutral sandbox/patch rules over stdin with
+the exact Codex sandbox argv (no model override), a scrubbed environment, report, timeout and process-tree kill.
+Jobs use full local clones outside the source repository under `codex.worktreeRoot` (default `<home>/codex-wt`),
+never linked worktrees. `codex.enabled: "auto"` shares init's PATH detector; off commands exit 0 without writes.
+The story records codex-started/done/red. `trickster codex collect <story>` replays supplied sequential binary
+patches or stages raw uncommitted bytes in an isolated clone, verifies the tests-only stage fails using
+the source clone's approved lanes, checks final file bytes against the job tree and requires green final lanes.
+It commits tests before implementation on the job clone's branch; the source checkout stays untouched.
+The Codex inbox lists available/running/done/red/collected jobs with escaped cards and the actual job diff in Changes.
+Skill `codex` and its short prompt rules describe collection and review. Tests: `test/phase7-codex.test.js` (fake
+Codex only). Windows process-tree tests need an unrestricted host: this sandbox denies taskkill.
+
 Phase 9 built: generic project-local importer, read-only dry-run, validated neutral shape, preserved ids and in-flight work, source-hash idempotence and per-clone import guidance; revert uses the untouched old backup.
 Phase 5b1 built: light/docs-only checks, HEAD status and reuse, merge-only base sync, serialized ship queue, PR/story facts, merge/Look OK gate, retained check/ship runs.
 Phase 5c built: standalone secret, installed-packages, feature-tests, specs-done and docs-impact checks; secret commits refused by the pinned pre-commit hook.

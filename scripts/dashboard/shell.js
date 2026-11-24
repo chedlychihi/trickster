@@ -30,7 +30,7 @@ function jumps(pages, stories) {
 /** The whole HTML page */
 function shell({ title, active, body, registry, state, token, user }) {
   const extensions = registry.pages.filter((page) => !page.problem).map((page) => ({ path: `/x/${page.slug}`, label: page.name, icon: "layers" }));
-  const pages = [...CORE, ...extensions];
+  const pages = [...CORE, ...(state && require("./codex").enabled(state) ? [{ path: "/codex", label: "Codex inbox", icon: "play" }] : []), ...extensions];
   const nav = pages.map((page) => `<a class="nav${page.path === active ? " on" : ""}" href="${esc(page.path)}">${icon(page.icon)} ${esc(page.label)}</a>`).join("");
   const problems = registry.problems.length ? `<section class="problems" data-problems>${icon("alert", 14)} Extensions: <ul>${registry.problems.map((line) => `<li>${esc(line)}</li>`).join("")}</ul></section>` : "";
   const open = (state?.list.items || []).filter((item) => item.stage !== "done");

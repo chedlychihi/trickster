@@ -1,0 +1,115 @@
+// A sandboxed job cannot commit. Replay and test in an isolated clone, then publish only to the job's own branch.
+const fs = require("node:fs");
+const path = require("node:path");
+const { acquireCoordinator } = require("../lib/coordinator");
+const { trustDir } = require("../lib/main-checkout");
+const { runLane } = require("../lanes/runner");
+const Cards = require("../story/cards");
+const { context, readJob, saveJob, record } = require("./jobs");
+const { git, snapshot, sameTree, clone } = require("./tree");
+
+const names = (root) => git(root, ["diff", "--cached", "--name-only", "--no-renames", "-z"]).split("\0").filter(Boolean);
+const apply = (root, text) => { if (text.trim()) git(root, ["apply", "--index", "--binary", "--whitespace=nowarn", "-"], { input: text }); };
+const commit = (root, subject) => {
+  git(root, ["commit", "-m", subject, "-m", "Co-Authored-By: Codex <noreply@openai.com>"]);
+  return git(root, ["rev-parse", "HEAD"]).trim();
+};
+
+function patches(job) {
+  const first = path.join(job.worktree, ".trickster", "tests-first.patch");
+  const rest = path.join(job.worktree, ".trickster", "implementation.patch");
+  if (fs.existsSync(first) || fs.existsSync(rest)) {
+    if (!fs.existsSync(first) || !fs.existsSync(rest)) throw new Error("Leave both tests-first.patch and implementation.patch");
+    for (const file of [first, rest]) if (fs.lstatSync(file).isSymbolicLink()) throw new Error("A patch cannot be a link");
+    return [fs.readFileSync(first, "utf8"), fs.readFileSync(rest, "utf8")];
+  }
+  return null;
+}
+
+// Preserve raw bytes even when .gitattributes normalizes CRLF in the index. A diff round trip would lose them.
+function materialize(stage, target, tests) {
+  const keep = (file) => Cards.isTest(file) === tests;
+  for (const file of snapshot(stage).keys()) if (keep(file) && !target.has(file)) fs.unlinkSync(path.join(stage, file));
+  for (const [file, bytes] of target) {
+    if (!keep(file)) continue;
+    const dest = path.join(stage, file);
+    fs.mkdirSync(path.dirname(dest), { recursive: true }); fs.writeFileSync(dest, bytes);
+  }
+  git(stage, ["add", "-A"]);
+}
+
+async function lanes(root, store, { red = false, trust } = {}) {
+  const config = store.config;
+  const all = [...config.lanes, ...config.extensions.filter((one) => one.kind === "lane")];
+  if (!all.length) throw new Error("Cannot verify failing tests: configure an approved test lane");
+  let failing = 0;
+  for (const lane of all) {
+    const result = await runLane(root, { ...lane, retry: 0 }, { trust, pass: config.env.pass });
+    if (result.reason || result.error) throw new Error(`Lane ${lane.name}: ${result.reason || result.error}`);
+    if (!red && result.status !== "green") throw new Error(`Final tests failed: ${lane.name}`);
+    if (red && result.code !== 0 && result.failCount > 0) failing += result.failCount;
+  }
+  if (red && !failing) throw new Error("Tests-first stage must fail before implementation");
+  return failing;
+}
+
+async function collect(root, text, { env = process.env } = {}) {
+  const { store, config, item } = context(root, text, env);
+  if (!config.enabled) return { off: true };
+  const release = acquireCoordinator(path.join(store.dir, "codex.lock"));
+  try {
+    const job = readJob(store, item.id);
+    if (!job) throw new Error("No Codex job to collect");
+    if (job.state === "collected") return job;
+    if (job.state !== "done") throw new Error(`Cannot collect a ${job.state} job; review its report`);
+    if (git(job.worktree, ["rev-parse", "HEAD"]).trim() !== job.base) throw new Error("Job HEAD moved since start; review its commits before collection");
+    if (git(job.worktree, ["branch", "--show-current"]).trim() !== job.branch) throw new Error("Job branch changed since start");
+    const target = snapshot(job.worktree);
+    const stage = fs.mkdtempSync(path.join(path.dirname(job.worktree), `collect-${job.id}-`));
+    try {
+      clone(job.worktree, stage, job.base, job.branch);
+      const supplied = patches(job);
+      if (supplied) apply(stage, supplied[0]);
+      else materialize(stage, target, true);
+      const tests = names(stage);
+      if (tests.some((file) => !Cards.isTest(file))) throw new Error("The tests-only patch contains implementation files");
+      const required = Cards.needsTests(item, store.config);
+      if (required && !tests.length) {
+        // A builder can start from the test-writer's existing failing commit.
+        const written = Cards.testsWrittenOf(store, item.id);
+        if (!written || git(stage, ["rev-parse", "--verify", `${written.data.commit}^{commit}`]).trim() !== job.base
+          || !/^Tests first:/i.test(git(stage, ["log", "-1", "--format=%s"]))) throw new Error("No tests-first patch or existing Tests first: commit");
+      }
+      const trust = trustDir(root);
+      const failing = required || tests.length ? await lanes(stage, store, { red: true, trust }) : 0;
+      const testsCommit = tests.length ? commit(stage, `Tests first: #${item.id} ${item.title}`) : job.base;
+      if (supplied) apply(stage, supplied[1]);
+      else materialize(stage, target, false);
+      if (names(stage).some(Cards.isTest)) throw new Error("The implementation patch changes tests; put all tests in tests-first.patch");
+      sameTree(target, snapshot(stage));
+      if (!names(stage).length) throw new Error("No implementation changes to collect");
+      if (required || tests.length || store.config.lanes.length) await lanes(stage, store, { trust });
+      // Commands can alter files. Compare again before committing or changing the job branch.
+      sameTree(target, snapshot(stage));
+      git(stage, ["add", "-A"]);
+      const head = commit(stage, `Codex: #${item.id} ${item.title}`);
+      sameTree(target, snapshot(job.worktree));
+      git(job.worktree, ["fetch", "--no-tags", "--", stage, job.branch]);
+      git(job.worktree, ["update-ref", `refs/heads/${job.branch}`, head, job.base]);
+      git(job.worktree, ["reset", "--mixed", head]);
+      const done = { ...job, state: "collected", testsCommit, head, failing, collectedAt: new Date().toISOString() };
+      saveJob(store, done);
+      if (required || tests.length) record(store, job, "tests-written", { commit: testsCommit, failing });
+      record(store, job, "built", { commit: head, report: job.report });
+      return done;
+    } finally {
+      // Only the newly created, resolved sibling clone is removed. A published job and its patches are retained.
+      const parent = fs.realpathSync.native(path.dirname(job.worktree));
+      if (path.dirname(fs.realpathSync.native(stage)) === parent && path.basename(stage).startsWith(`collect-${job.id}-`)) {
+        fs.rmSync(stage, { recursive: true, force: true });
+      }
+    }
+  } finally { release(); }
+}
+
+module.exports = { collect };

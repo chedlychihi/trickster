@@ -79,7 +79,7 @@ function gateRefusal(store, item) {
 /** Why a story's kind can't change any more (it has a job card, or an agent started on it), else null: the gate reads the kind */
 function kindFixed(store, item) {
   const refs = [String(item.id), refOf(item.id, store.clone())];
-  const started = Facts.readFacts(store.factsFile).facts.some((one) => one.kind === "agent-started" && refs.includes(String(one.story)));
+  const started = Facts.readFacts(store.factsFile).facts.some((one) => ["agent-started", "codex-started"].includes(one.kind) && refs.includes(String(one.story)));
   if (!readCard(store.dir, item.id) && !started) return null;
   return `#${item.id}'s kind is fixed (${item.kind}): it has ${started ? "an agent started on it" : "a job card"}, and the tests-first gate reads its kind; add a new story instead`;
 }
@@ -156,6 +156,10 @@ function testsFirst(commits) {
  * {{handoff}} the files to write
  */
 function rules(who, { root, config, scratchpad } = {}) {
+  if (who === "codex") {
+    const file = resolve(root, config, "skill", "codex/codex-prompt-rules");
+    return `The project: ${config.project?.brief || config.project?.name || "This project"}\nCodex clone root: ${(config.codex?.worktreeRoot || "<home>/codex-wt").replace(/\\/g, "/")}\n\n${lf(require("node:fs").readFileSync(file, "utf8")).trim()}`;
+  }
   const file = resolve(root, config, "skill", "orchestrate/job-card");
   const text = lf(require("node:fs").readFileSync(file, "utf8"));
   const part = text.slice(text.indexOf("## Rules for this job"));
@@ -179,4 +183,4 @@ function rules(who, { root, config, scratchpad } = {}) {
   return Object.entries(fill).reduce((out, [token, value]) => out.split(token).join(value), kept.join("\n")).trim();
 }
 
-module.exports = { SECTIONS, FORS, FAILURE_MODES, sectionsOf, check, needsTests, testsWrittenOf, gateRefusal, kindFixed, readCard, saveCard, brief, covers, changedFiles, review, formatReview, commitsOf, testsFirst, pathsIn, rules };
+module.exports = { SECTIONS, FORS, FAILURE_MODES, sectionsOf, check, needsTests, testsWrittenOf, gateRefusal, kindFixed, readCard, saveCard, brief, covers, changedFiles, review, formatReview, commitsOf, testsFirst, pathsIn, rules, isTest };

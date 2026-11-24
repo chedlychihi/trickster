@@ -37,13 +37,14 @@ process.on("disconnect", abandon);
 process.on("SIGINT", abandon);
 process.on("SIGTERM", abandon);
 
-process.once("message", ({ command, root, env, timeoutMinutes }) => {
+process.once("message", ({ command, executable: direct, args: argv, input, root, env, timeoutMinutes }) => {
   // Lane commands are the user's approved text and must use the platform shell's quoting.
   const upperEnv = Object.fromEntries(Object.entries(env).map(([name, value]) => [name.toUpperCase(), value]));
   const executable = windows ? (upperEnv.COMSPEC || path.join(upperEnv.SYSTEMROOT || "C:\\Windows", "System32", "cmd.exe")) : "/bin/sh";
   const args = windows ? ["/d", "/s", "/c", `"${command}"`] : ["-c", command];
-  child = spawn(executable, args, { cwd: root, env, shell: false,
-    windowsVerbatimArguments: windows, detached: !windows, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+  child = spawn(direct || executable, direct ? argv : args, { cwd: root, env, shell: false,
+    windowsVerbatimArguments: windows && !direct, detached: !windows, windowsHide: true, stdio: [direct ? "pipe" : "ignore", "pipe", "pipe"] });
+  if (direct) { child.stdin.on("error", () => {}); child.stdin.end(input || ""); }
   let output = "";
   let reason;
   let error;
