@@ -37,7 +37,11 @@ test("secrets: assignments with prefixed keys, JSON keys, .env and YAML values; 
   for (const line of ["password: ${DATABASE_PASSWORD_VALUE}", "token: process.env.GITHUB_TOKEN_VALUE", 'api_key = "<your-api-key-goes-here>"',
     'password = "changeme-changeme-changeme"', 'token: "xxxxxxxxxxxxxxxxxxxx"', "GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}",
     "const passwordHash = bcrypt.hashSync(password, 10);", "tokenizer = new Tokenizer(options)", "API_KEY=%MY_API_KEY_FROM_ENV%",
-    "token: config.credentials.githubToken", 'password: "{{ vault_db_password_here }}"']) {
+    "token: config.credentials.githubToken", 'password: "{{ vault_db_password_here }}"',
+    // a key that only starts with a secret word, and a URL without user:pass@ (re-review 24-11)
+    'tokenizer: "word-piece-tokenizer-v2"', '"passwordField": "input-password-confirm"', 'tokenType:"punctuation-start-x"',
+    "secretsManagerArn: arn:aws:secretsmanager:eu-west-1:123456789012:secret:app", "TOKEN_URL=https://oauth2.googleapis.com/token",
+    'token_endpoint: "https://login.example.org/oauth2/v2.0/token"']) {
     assert.deepEqual(scanText("a", line), [], line);
   }
 });
@@ -230,6 +234,18 @@ test("story check-tests: a base sync merge before Tests first is not first code"
   testsFirst();
   const ran = cli(p.wt, "story", "check-tests", "1");
   assert.equal(ran.status, 0, ran.stdout + ran.stderr);
+});
+
+test("story check-tests: code merged from a side branch before Tests first is first code", (t) => {
+  const { p, testsFirst } = storyProject(t);
+  write(p.wt, "docs/specs/x.md", "spec\n"); commit(p.wt, "Spec agreed");
+  gitIn(p.wt, "switch", "-q", "-c", "side");
+  write(p.wt, "src/early.js", "module.exports = 1;\n"); commit(p.wt, "Early code");
+  gitIn(p.wt, "switch", "-q", "-");
+  gitIn(p.wt, "merge", "-q", "--no-ff", "-m", "Merge side", "side");
+  testsFirst();
+  const ran = cli(p.wt, "story", "check-tests", "1");
+  assert.equal(ran.status, 1, ran.stdout + ran.stderr);
 });
 
 test("story check-tests: a fact naming a commit of another branch is refused", (t) => {
