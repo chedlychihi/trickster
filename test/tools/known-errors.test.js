@@ -51,6 +51,14 @@ test("the same entry twice in a session is added once", () => {
   assert.equal(match(failure(entries[0].sample), entries, new Set([first.id])), null);
 });
 
+test("the once-per-session record is keyed on the entry's id (its pattern when it has none)", () => {
+  assert.equal(match(failure(entries[0].sample), entries, new Set()).id, entries[0].id);
+  const noId = [{ pattern: "kaboom \\d+", why: "w", fix: "f" }];
+  assert.equal(match(failure("kaboom 42"), noId, new Set()).id, "kaboom \\d+");
+  const shared = [{ id: "one", pattern: "kaboom", why: "w1", fix: "f1" }, { id: "two", pattern: "kaboom", why: "w2", fix: "f2" }];
+  assert.equal(match(failure("kaboom"), shared, new Set(["one"])).id, "two", "two entries with one pattern stay apart");
+});
+
 test("output past 20 kB is cut before matching", () => {
   const e = entries[0];
   assert.ok(match(failure(`${e.sample}\n${"x".repeat(30000)}`), entries, new Set()), "inside the first 20 kB");

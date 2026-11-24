@@ -145,6 +145,26 @@ test("a copy that fails its SHA check: commit and push refused naming trickster 
   assert.equal(other.stdout, "", "the tampered copy never runs");
   assert.match(other.stderr, /trickster update/, "with a warning");
   assert.equal(fire(p.wt, "known-errors", bash("git commit -m x", "PostToolUseFailure")).status, 0, "a post-tool hook never blocks");
+  const powershell = { hook_event_name: "PreToolUse", tool_name: "PowerShell", tool_input: { command: "git.exe commit -m x" } };
+  assert.equal(fire(p.wt, "shell-traps", powershell).status, 2, "a PowerShell git.exe commit too");
+});
+
+test("a copy that cannot be hashed (a folder junction inside it): commit refused, never a crash that passes", (t) => {
+  const p = project(t);
+  const copy = saveCopy(p.main);
+  fs.symlinkSync(path.join(p.main, ".trickster"), path.join(copy, "loop"), "junction"); // a junction on Windows, a symlink elsewhere
+  const run = fire(p.wt, "shell-traps", bash("git commit -m x"));
+  assert.equal(run.status, 2, run.stderr);
+  assert.match(run.stderr, /cannot be hashed/);
+  assert.match(run.stderr, /trickster update/);
+});
+
+test("CLAUDE_PROJECT_DIR in backslashes or forward slashes finds the same project", (t) => {
+  const p = project(t);
+  saveCopy(p.main);
+  for (const dir of [p.wt.replace(/\//g, "\\"), p.wt.replace(/\\/g, "/")]) {
+    assert.equal(fire(p.wt, "shell-traps", bash("sleep 5"), { CLAUDE_PROJECT_DIR: dir }).status, 2, dir);
+  }
 });
 
 test("a missing copy: commit and push refused, naming the update command with the plugin's owner", (t) => {
@@ -153,6 +173,7 @@ test("a missing copy: commit and push refused, naming the update command with th
   assert.equal(run.status, 2);
   assert.match(run.stderr, /missing/);
   assert.ok(run.stderr.includes(`npx github:${owner()}/trickster#v${PKG.version} update`), run.stderr);
+  assert.match(run.stderr, /\(phase 8\)/, "update is not built yet: the hint says so");
   assert.equal(fire(p.wt, "shell-traps", bash("ls")).status, 0);
 });
 
