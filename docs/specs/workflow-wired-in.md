@@ -72,7 +72,6 @@ The real run (the owner's acceptance test, not a suite test): in a freshly set-u
 
 ## Status
 
-Spec agreed with the owner in #45 (24-11). Tests first: written, failing (commit in the branch's first commit,
-"Tests first: the workflow wired in from setup (failing)"). Next: the builder adds rules `workflow` and
-`workflow-block`, the welcome contract and orchestrate output, the setup block, the guided-collab request match, the
-skill setup line, README and the main spec's Status. The real run is open.
+Built: rules `workflow` and `workflow-block`, the welcome contract and orchestrate output, the setup block,
+the guided-collab request match and the setup skill. Tests first: the branch's failing tests preceded implementation.
+The real run (a fresh session given only "add X") is open.

@@ -23,6 +23,7 @@ Version 0.1.2 (Claude-guided setup, #42): install the plugin, then type `/tricks
 `trickster setup --answers <file>`, which writes the config, the `.gitignore` line, the plugin pin with an `ask` rule
 and the clone letter. It then runs `trickster update`, `trickster doctor --git-hooks` and one `trickster approve <lane>`
 per lane, each behind Claude Code's Allow prompt. No lane runs at setup. `npx … init` is gone.
+Workflow wired in (#45): every welcome adds the contract and orchestrate output; setup adds CLAUDE.md's Workflow block once; feature/fix requests use feature-build and orchestrate.
 `/trickster:update` runs `trickster update` from the updated plugin:
 - It checks the plugin's files against the tag's commit; a moved tag or a plugin that differs is refused.
 - It backs up and migrates the config and the state; a failure restores the backup.
