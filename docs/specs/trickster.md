@@ -240,7 +240,8 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
   failing its SHA check refuses every commit and push, naming `trickster update` (fail closed). Every hook runs the
   pinned package's script. init sets `core.hooksPath` once per clone with the user's OK (worktrees share the clone's
   config).
-- CLI commands: `init`, `check [--all]`, `story`, `hook <name>`, `dashboard`, `doctor [--restore]`, `update`,
+- CLI commands: `init`, `check [--all]`, `story`, `hook <name>`, `dashboard`, `doctor [--git-hooks | --restore]`
+  (`--git-hooks`: the git safety hooks and the deny list, after the user's typed OK), `update`,
   `import --from <adapter> [--dry-run]`. The plugin's matching version comes from the marketplace tag `v<version>`.
 - A private git dependency needs git credentials: `npx` uses the clone's own git login (`gh auth setup-git`); trickster
   stores none. The GitHub status uses `gh`'s login.
@@ -398,7 +399,8 @@ Journey two clones (`test/journeys/two-clones.test.js`, two temp clones of one f
 Journey state (`test/journeys/state.test.js`):
   1. A crash mid-write (killed between temp file and rename) → the old file intact.
   2. A corrupt `todos.json` → moved aside as `.corrupt-<time>`, named; nothing overwritten.
-  3. `.trickster/` deleted → `doctor --restore` rebuilds the stories from the facts log and the merged PRs.
+  3. `.trickster/` deleted → `doctor --restore` rebuilds the stories from the facts log and the merged PRs (built
+     and tested in phase 3, with the facts log; ruling 24-11).
   4. A stale lock from a dead pid → removed; a live one → waited on.
 Journey lanes (`test/journeys/lanes.test.js`): a change touching only lane A's files → only A runs; a file no lane
   covers → the fallback lane; `check --all` runs every lane without cache; a cached green lane is skipped; one flaky
@@ -462,6 +464,18 @@ Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/pha
 ## Status
 
 Approved 24-11. Phase 1 (repo skeleton) built on branch `phase-1-skeleton`, PR #1. Phase 2 (config and state) built
-on branch `phase-2-config-state`: the git hooks are installed by `trickster doctor --git-hooks` (stubs in
-`<state.dir>/githooks/`, core.hooksPath pointing there, the deny list added to `.claude/settings.json`); `doctor
---restore` (journey state 3) waits for phase 3's facts log.
+on branch `phase-2-config-state`. The git hooks are installed by `trickster doctor --git-hooks`: stubs plus a copy of
+`hooks/pinned.js` in `<state.dir>/githooks/`, core.hooksPath pointing there, every deny rule shown before the typed
+yes and added to `.claude/settings.json`. At each hook `pinned.js --git` verifies the pinned copy and runs its
+`scripts/git-guard.js`; no fallback: until `trickster update` (phase 8) saves a copy, the install is refused naming
+it. `doctor --restore` (journey state 3) moved to phase 3, with the facts log it reads (ruling 24-11).
+
+Known gaps (later phases):
+- Two waiters can both find the same stale lock: one may remove the lock the other just took (`withLock`).
+- State writes are not fsynced: a power cut right after a rename can still lose the new file on some disks.
+- The stubs read the guarded branches from the config at hook time only; the branch list seen at install is not
+  kept as a floor, so a config edit on a branch can unguard a branch for that branch's commits.
+- The deny list cannot match combined short flags (`git commit -anm x`), config passed through the environment
+  (`GIT_CONFIG_PARAMETERS`, `GIT_CONFIG_COUNT`), git aliases, or git run by a script; the git hooks cannot see a
+  skipped hook either.
+- A watched child on Windows can see a new process that took its dead parent's pid as alive (parent-watch).

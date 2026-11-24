@@ -8,6 +8,9 @@
 // `trickster update`; other commands pass with that warning, so the user can still repair it. A project without
 // trickster.config.json is not a trickster project: nothing runs. Otherwise the copy's own exit 2 is a refusal, any
 // other result passes. Self-contained (node built-ins only): it runs before anything of the copy is trusted.
+// The git safety hooks use it too: `trickster doctor --git-hooks` copies this file and plugin.json into
+// <state.dir>/githooks/, and each git hook runs `node pinned.js --git <hook>`, which runs the verified copy's
+// scripts/git-guard.js. There everything fails closed: no config, a copy missing or changed, or a crash refuses.
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
@@ -17,7 +20,9 @@ const CONFIG = "trickster.config.json";
 const STATE_DIR = ".trickster"; // the default of the config's `state.dir`
 // A relative folder inside the main checkout (scripts/lib/config.js checks the same; this file stays self-contained)
 const isInside = (dir) => typeof dir === "string" && dir.trim() !== "" && !path.win32.isAbsolute(dir) && !path.posix.isAbsolute(dir) && !/^[A-Za-z]:/.test(dir) && !dir.split(/[\\/]/).includes("..");
-const PLUGIN = JSON.parse(fs.readFileSync(path.join(__dirname, "..", ".claude-plugin", "plugin.json"), "utf8"));
+// In the plugin: ../.claude-plugin/plugin.json; the git hooks' copy keeps plugin.json beside it. Neither: a crash
+const PLUGIN_FILE = [path.join(__dirname, "..", ".claude-plugin", "plugin.json"), path.join(__dirname, "plugin.json")].find((file) => fs.existsSync(file));
+const PLUGIN = JSON.parse(fs.readFileSync(PLUGIN_FILE || "plugin.json", "utf8"));
 const OWNER = /github\.com[/:]([^/]+)\//.exec(`${PLUGIN.repository}/`)?.[1] || "<owner>"; // from the plugin, never the config
 
 const readJson = (file) => JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "")); // a Windows editor's BOM
@@ -112,8 +117,22 @@ function main(argv) {
   return ran.status === 2 ? 2 : 0;
 }
 
-if (require.main === module) {
-  try { process.exitCode = main(process.argv.slice(2)); } catch (error) { process.stderr.write(`trickster hooks/pinned.js: ${error.message}\n`); process.exitCode = 0; }
+/** A git hook (git runs it at the checkout's top): the verified copy's git-guard decides; anything else refuses (1) */
+function gitHook([hook, ...args]) {
+  const state = inspect(process.cwd()); // never CLAUDE_PROJECT_DIR: git, not the session, says where the commit is
+  const refuse = (why) => { process.stderr.write(`trickster: ${hook} refused: ${why}\n`); return 1; };
+  if (state.skip) return refuse(`${state.skip}, so the protected branches are unknown. Restore it, or leave trickster with \`git config --unset core.hooksPath\` in your own terminal`);
+  if (state.problem) return refuse(`${state.problem}. ${fixLine(state.pin)}`);
+  const ran = spawnSync(process.execPath, [path.join(state.dir, "scripts", "git-guard.js"), hook, ...args], { stdio: "inherit", windowsHide: true });
+  if (ran.error) return refuse(`the guard did not run (${ran.error.message})`);
+  return ran.status === 0 ? 0 : 1;
 }
 
-module.exports = { hashDir, verifyCopy, inspect, isGitWrite, fixLine, gitPaths };
+if (require.main === module) {
+  const argv = process.argv.slice(2);
+  // a crashed plugin hook lets the tool call pass (phase 1); a crashed git hook refuses (fail closed)
+  const git = argv[0] === "--git";
+  try { process.exitCode = git ? gitHook(argv.slice(1)) : main(argv); } catch (error) { process.stderr.write(`trickster hooks/pinned.js: ${error.message}\n`); process.exitCode = git ? 1 : 0; }
+}
+
+module.exports = { hashDir, verifyCopy, inspect, isGitWrite, fixLine, gitPaths, gitHook };

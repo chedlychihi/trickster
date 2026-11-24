@@ -328,16 +328,18 @@ test("deny rules: pushes to every guarded branch, --no-verify and core.hooksPath
 });
 
 /**
- * Claude Code's rule matching, as its permissions docs state it: `Tool(prefix:*)` matches every command starting with
- * the prefix; any other `*` matches any run of characters, at any position.
+ * Claude Code's rule matching, as its permissions docs state it (code.claude.com/docs/en/permissions, "Wildcard
+ * patterns", 24-11): a `*` anywhere matches any text, spaces included; a trailing `:*` is the same as ` *`; a trailing
+ * ` *` that is the rule's only wildcard also matches the bare command.
  */
 function denies(rules, shell, command) {
   return rules.some((item) => {
     const found = /^(\w+)\((.*)\)$/.exec(item);
     if (!found || found[1] !== shell) return false;
-    const pattern = found[2].endsWith(":*") ? `${found[2].slice(0, -2)}*` : found[2];
+    const pattern = found[2].endsWith(":*") ? `${found[2].slice(0, -2)} *` : found[2];
     const regex = pattern.split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*");
-    return new RegExp(`^${regex}$`, "s").test(command);
+    const bare = pattern.endsWith(" *") && pattern.indexOf("*") === pattern.length - 1 && command === pattern.slice(0, -2);
+    return bare || new RegExp(`^${regex}$`, "s").test(command);
   });
 }
 

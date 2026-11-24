@@ -1,13 +1,17 @@
 // A check's source version (the commit, the branch, a fingerprint of the files, dirty or not) and whether two checks
-// ran on the same source. Tracked and untracked files count; gitignored ones (the state folder) do not; contents are
-// hashed, never recorded. Tests: test/phase2-config.test.js.
+// ran on the same source. Tracked and untracked files count; gitignored ones (the state folder) and .env files do not;
+// contents are hashed, never recorded. Tests: test/phase2-config.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { execFileSync } = require("node:child_process");
 
-/** relevant(file): which repository paths (forward slashes) count; every file by default */
-function sourceVersion(root, { relevant = () => true } = {}) {
+// .env and .env.<anything> hold secrets: never read, tracked or not
+const isEnvFile = (file) => /(^|\/)\.env(\.[^/]*)?$/.test(file);
+
+/** relevant(file): which repository paths (forward slashes) count; every file but .env files by default */
+function sourceVersion(root, { relevant: wanted = () => true } = {}) {
+  const relevant = (file) => !isEnvFile(file) && wanted(file);
   const git = (...args) => execFileSync("git", args, { windowsHide: true, cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
   const commit = git("rev-parse", "HEAD").trim();
   const branch = git("branch", "--show-current").trim();

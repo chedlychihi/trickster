@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // The check behind the git safety hooks (spec "Who can do what"): no commit (pre-commit), local merge commit
 // (pre-merge-commit) or push (pre-push) on a guarded branch: the config's live and base branches and `protected`.
-// `node scripts/git-guard.js <hook> [git's arguments]`, run by the stubs `trickster doctor --git-hooks` writes
-// (scripts/lib/git-hooks.js). Exit 0 lets git go on; 1 refuses, with the reason. Fail closed: a missing or invalid
-// config, or any error of the check itself, refuses too, and the stub refuses when this script crashes or is gone.
+// `node scripts/git-guard.js <hook> [git's arguments]`, run from the SHA-verified pinned copy by `hooks/pinned.js
+// --git` (the stubs `trickster doctor --git-hooks` writes: scripts/lib/git-hooks.js). Exit 0 lets git go on; 1
+// refuses, with the reason. Fail closed: a missing or invalid config, or any error of the check itself, refuses too,
+// and the stub refuses when this script crashes or is gone.
 const fs = require("node:fs");
 const { execFileSync } = require("node:child_process");
 const { loadConfig, CONFIG_FILE } = require("./lib/config");
