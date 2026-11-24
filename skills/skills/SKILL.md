@@ -1,0 +1,28 @@
+---
+name: skills
+description: "Use when the user types /skills or asks which commands or skills they can use in the workflow."
+---
+
+# Skills
+
+Print this table as it is: the commands the user types. A new user-typed skill adds its row here.
+
+| Command | What it does |
+|---|---|
+| `/orchestrate` | Start or continue a session: sync, checks, triage, the batch question, agents and ships. |
+| `/checkup` | A quick overview: running, in progress, Next, needs you, merged today. |
+| `/triage` | Turn Inbox ideas into specced stories, waiting work as tasks. |
+| `/hotfix` | Fix a live bug from the live branch, then merge it back into the base branch. |
+| `/session-end` | Settle running work, clean stories, rank Next and leave a hand-off for the next session. |
+| `/where` | Where things live (stories, state, rules, worktrees) and the workflow's words. |
+| `/sync` | Bring this clone onto the latest base branch and say which rules changed. |
+| `/retro` | Weekly or after a release: what went wrong, what helped, what to change. |
+| `/docs-check` | Check that the docs and skills still match the code. |
+| `/project-cleanup` | Free space: old runs, merged worktrees and branches. |
+
+Then the Claude Code ones that help: `/btw <question>` asks a side question without adding it to the session;
+`/rewind` goes back to an earlier point after a wrong turn; `claude --from-pr <n>` reopens the session that built a PR.
+
+Then one line: the others (`feature-build`, `ship-a-branch`, `ci-failure`, `reuse-first`, `worktree`,
+`windows-shell`, `pr-format`) run by themselves when their moment comes; a project's own skills (and its overrides,
+`trickster doctor`) join them.

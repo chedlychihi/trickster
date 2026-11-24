@@ -496,6 +496,10 @@ an override "wins" by the welcome hook naming the project file at session start,
 and the job card reading its rules from it. The pr-format hook checks the body against `prGate.prTemplate`; its local
 check and merge gate parts wait for phase 5. The agents-status hook refuses a builder or Codex start on a story
 without its tests-written fact (the gate, beside `card save` and `card brief`).
+Phase 4b (the core agents, skills and process rules as markdown: `agents/`, `skills/`, `rules/`, project-neutral;
+the playbooks as headings only) built on branch `phase-4b-agents`, based on 4a; `test/phase4b-docs.test.js` checks
+every command, rule and skill they name exists. Skills that need the ship script and lanes, the dashboard, Codex or
+the onboarding guide name phase 5, 6, 7 or 8.
 Review fixes 24-11: the hook reads a plugin agent's name (`trickster:builder`) as its role; a builder or Codex start
 naming no story is refused while `prGate.testsFirst` is set (its brief is `card brief`); a story's kind is fixed once
 it has a card or an agent started; `trickster rule` takes names only; the coordinator lock counts an unread lock as
