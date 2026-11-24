@@ -13,7 +13,7 @@ const path = require("node:path");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { loadConfig } = require("../lib/config");
 const { openStore } = require("../story/store");
-const { gateRefusal } = require("../story/cards");
+const { gateRefusal, mainStoryRefusal } = require("../story/cards");
 
 const HOOK = "agents-status";
 const THROTTLE_MS = 20000;
@@ -42,13 +42,13 @@ function fact(ctx, id, kind, data) {
   if (done.error) failed(ctx, `${kind} for #${id}: ${done.error}`);
 }
 
-/** The open story a prompt names: "card on story #<id>" first, else the first #<id> that exists */
+/** The open leaf story: an explicit card's id, else the brief's only distinct id; never guess among several */
 function storyIn(prompt, items) {
-  const open = items.filter((item) => item.stage !== "done");
-  const card = /card on story #(\d+)/i.exec(String(prompt || ""));
-  const ids = [...(card ? [card[1]] : []), ...[...String(prompt || "").matchAll(/#(\d+)(?!\d)/g)].map((one) => one[1])];
-  for (const id of ids) { const item = open.find((one) => one.id === Number(id)); if (item) return item; }
-  return null;
+  const text = String(prompt || "");
+  const card = /\bcard on story #(\d+)(?!\d)/i.exec(text);
+  const ids = card ? [Number(card[1])] : [...new Set([...text.matchAll(/#(\d+)(?!\d)/g)].map((one) => Number(one[1])))];
+  if (ids.length !== 1) return null;
+  return items.find((item) => item.id === ids[0] && item.stage !== "done" && !mainStoryRefusal(items, item)) || null;
 }
 
 const entryFor = (role, story, since, more = {}) => ({ role, job: clip(`#${story.id} ${story.title || ""}`, 40), since, ...more });
@@ -92,7 +92,9 @@ function resume(input, ctx) {
   const ref = storyOfAgent(input, ctx);
   const id = Number(String(ref ?? "").replace(/^[a-z]-/, "")) || null;
   if (!id) return;
-  const story = ctx.store.read().items.find((one) => one.id === id) || { id, title: "" };
+  const items = ctx.store.read().items;
+  const story = items.find((one) => one.id === id) || { id, title: "" };
+  if (mainStoryRefusal(items, story)) return;
   edit(ctx, (entries) => (entries.some((one) => one.agentId === input.agent_id) ? null : [...entries, entryFor(input.agent_type, story, new Date(ctx.now).toISOString(), { agentId: input.agent_id })]));
   fact(ctx, id, "agent-resumed", { role: input.agent_type, agentId: input.agent_id });
 }

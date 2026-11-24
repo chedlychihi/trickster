@@ -1,6 +1,6 @@
 # No shortcuts: excuses and proof
 
-Read by the builder, the test-writer and skill `feature-build`; the main conversation follows it too. Each row is a
+Read by `trickster:builder`, `trickster:test-writer` and skill `feature-build`; the main conversation follows it too. Each row is a
 step agents skip and why the skip is wrong. A new excuse seen twice gets a row (an override of this rule, `trickster
 doctor`, keeps the project's own rows).
 

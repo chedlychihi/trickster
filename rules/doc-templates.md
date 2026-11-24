@@ -10,6 +10,7 @@
 ## Spec (`docs/specs/`)
 
 - The template of rule `feature-spec`, with `## Spec values`, `## Test plan` and `## Status`.
+- `docs/parity.md` is the one parity checklist (one file); each feature's parity row goes there, never in a new checklist.
 
 ## Rule file
 

@@ -12,8 +12,8 @@ edits code, docs or settings, pushes, or runs a check that changes anything.
 ## 1. Gather (no judgement)
 
 `trickster story retro gather [--since <date>] [--out <file>]` (the period: since the last retro, else 7 days)
-writes one file: the lifecycle (minutes per stage, stalled stories), the parallelism (ready stories waiting, builders
-at once), the delivery (merges per day, lead time, change failures, work in progress), the user's waits, reopened
+writes one file: the lifecycle (minutes per stage, stalled stories), the parallelism (ready stories waiting, concurrent
+`trickster:builder` agents), the delivery (merges per day, lead time, change failures, work in progress), the user's waits, reopened
 stories and the `Playbook:` rule fixes (fewer each week = the playbook works). Also read: the open "[Retro] Session
 problems <date>" stories, the agent traps (`trickster rule rule:agent-traps`), the last retro's file, `trickster
 doctor --audit`.
@@ -38,4 +38,4 @@ Rank by what it costs now (minutes, failures a week), not by effort. Each findin
 4. `trickster story retro pick --report <file> --ids f1,f3`: each pick becomes a story; a behaviour change goes
    through the usual flow (spec, tests, PR).
 
-The agent `retro` (read-only) does steps 1 and 2; the main conversation asks the user.
+The agent `trickster:retro` (read-only) does steps 1 and 2; the main conversation asks the user.

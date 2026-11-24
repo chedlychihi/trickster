@@ -16,6 +16,7 @@ const commit = (root, subject) => {
   git(root, ["commit", "-m", subject, "-m", "Co-Authored-By: Codex <noreply@openai.com>"]);
   return git(root, ["rev-parse", "HEAD"]).trim();
 };
+const redError = (message, reason = message) => Object.assign(new Error(message), { red: true, reason });
 
 function patches(job) {
   const first = path.join(job.worktree, ".trickster", "tests-first.patch");
@@ -48,10 +49,11 @@ async function lanes(root, store, { red = false, trust } = {}) {
   for (const lane of all) {
     const result = await runLane(root, { ...lane, retry: 0 }, { trust, pass: config.env.pass });
     if (result.reason || result.error) throw new Error(`Lane ${lane.name}: ${result.reason || result.error}`);
-    if (!red && result.status !== "green") throw new Error(`Final tests failed: ${lane.name}`);
+    if (!red && result.status !== "green") throw redError(`Final tests failed: ${lane.name}`);
     if (red && result.code !== 0 && result.failCount > 0) failing += result.failCount;
   }
-  if (red && !failing) throw new Error("Tests-first stage must fail before implementation");
+  if (red && !failing) throw redError("Tests-first stage must fail before implementation",
+    `Tests-first stage must fail before implementation: ${all.map((lane) => lane.name).join(", ")}`);
   return { failing, lanes: all };
 }
 
@@ -110,6 +112,13 @@ async function collect(root, text, { env = process.env } = {}) {
       // Final lanes use the source clone's config, so a changed config needs its own check.
       if (!changed.includes(CONFIG_FILE)) Status.save({ trust }, head, checked.lanes);
       return done;
+    } catch (error) {
+      if (error.red) {
+        const red = { ...job, state: "red", reason: error.reason };
+        saveJob(store, red);
+        record(store, red, "codex-red", { reason: red.reason, report: job.report });
+      }
+      throw error;
     } finally {
       // Only the newly created, resolved sibling clone is removed. A published job and its patches are retained.
       const parent = fs.realpathSync.native(path.dirname(job.worktree));
