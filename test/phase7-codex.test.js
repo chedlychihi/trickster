@@ -252,22 +252,54 @@ test("collect warns that it runs the job's code here and needs --yes (or a typed
   assert.match(skill, /on this machine/);
 });
 
-test("git in the job clone runs no hook, fsmonitor or external diff the job's .git/config names", (t) => {
+/** A job clone whose .git/config names a marker script as diff.external, fsmonitor, hooks and a clean filter */
+function hostile(p, job) {
+  const marker = path.join(p.dir, "ran-from-job-config.txt");
+  const script = path.join(p.dir, "mark.js");
+  put(p.dir, "mark.js", `require('node:fs').appendFileSync(${JSON.stringify(marker)}, process.argv.slice(2).join(' ') + '\\n');\nprocess.stdin.pipe(process.stdout);\n`);
+  const run = `"${process.execPath.replace(/\\/g, "/")}" "${script.replace(/\\/g, "/")}"`;
+  for (const [key, value] of [["diff.external", run], ["core.fsmonitor", run], ["core.hooksPath", path.join(p.dir, "job-hooks")],
+    ["filter.mark.clean", run], ["filter.mark.smudge", run]]) gitIn(job.worktree, "config", key, value);
+  for (const hook of ["post-checkout", "pre-commit", "reference-transaction", "post-index-change"]) put(path.join(p.dir, "job-hooks"), hook, `#!/bin/sh\n${run} hook\n`);
+  put(job.worktree, ".gitattributes", "* filter=mark\nvalue.js text eol=lf filter=mark\n");
+  return marker;
+}
+const said = (marker) => (fs.existsSync(marker) ? fs.readFileSync(marker, "utf8") : "");
+
+test("a job that changed its own git config or info files: Changes and collect refuse it, nothing it names runs", (t) => {
   const p = fixture(t, true, "dirty");
   assert.equal(p.run(["run", "1"]).status, 0);
   const job = read(path.join(p.store.dir, "codex/1.json"));
-  const marker = path.join(p.dir, "ran-from-job-config.txt");
-  const script = path.join(p.dir, "mark.js");
-  put(p.dir, "mark.js", `require('node:fs').appendFileSync(${JSON.stringify(marker)}, process.argv.slice(2).join(' ') + '\\n');\n`);
-  const run = `"${process.execPath.replace(/\\/g, "/")}" "${script.replace(/\\/g, "/")}"`;
-  for (const [key, value] of [["diff.external", run], ["core.fsmonitor", run], ["core.hooksPath", path.join(p.dir, "job-hooks")]]) gitIn(job.worktree, "config", key, value);
-  put(path.join(p.dir, "job-hooks"), "post-checkout", `#!/bin/sh\n${run} hook\n`);
-  for (const hook of ["pre-commit", "reference-transaction", "post-index-change"]) put(path.join(p.dir, "job-hooks"), hook, `#!/bin/sh\n${run} hook\n`);
-  assert.match(lib("tree").changes(job), /value\.js/);
-  lib("tree").snapshot(job.worktree);
+  const marker = hostile(p, job);
+  assert.throws(() => lib("tree").changes(job), /changed its own git config/);
   const collected = p.run(["collect", "1", "--yes"]);
-  assert.equal(collected.status, 0, collected.stderr);
-  assert.equal(fs.existsSync(marker), false, fs.existsSync(marker) ? fs.readFileSync(marker, "utf8") : "");
+  assert.equal(collected.status, 1);
+  assert.match(collected.stderr, /changed its own git config: review by hand/);
+  assert.equal(read(path.join(p.store.dir, "codex/1.json")).state, "done");
+  assert.equal(fs.existsSync(marker), false, said(marker));
+  const q = fixture(t, true, "dirty");
+  assert.equal(q.run(["run", "1"]).status, 0);
+  const other = read(path.join(q.store.dir, "codex/1.json"));
+  put(path.join(other.worktree, ".git", "info"), "attributes", "* filter=mark\n");
+  assert.match(q.run(["collect", "1", "--yes"]).stderr, /changed its own git config/);
+});
+
+test("the Changes view runs no filter, hook or external diff of the job clone, also on the dashboard GET", async (t) => {
+  const p = fixture(t, true, "dirty");
+  assert.equal(p.run(["run", "1"]).status, 0);
+  const file = path.join(p.store.dir, "codex/1.json");
+  const job = read(file);
+  const marker = hostile(p, job);
+  // as if the job clone had this config from the start: the fingerprint accepts it, the view still runs none of it
+  fs.writeFileSync(file, JSON.stringify({ ...job, gitPrint: lib("tree").gitPrint(job.worktree) }));
+  const diff = lib("tree").changes(read(file));
+  assert.match(diff, /value\.js/); assert.match(diff, /new\.bin/); assert.match(diff, /obsolete\.txt/);
+  const dashboard = require("../scripts/dashboard/server").createDashboard({ root: p.main, port: 0, user: "test" });
+  await dashboard.listen(); t.after(() => dashboard.close());
+  const page = await fetch(`${dashboard.url}codex/1/changes`);
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /value\.js/);
+  assert.equal(fs.existsSync(marker), false, said(marker));
 });
 
 test("run replaces a red job or one whose runner died, keeping the old clone and report; a live or done job is kept", (t) => {
