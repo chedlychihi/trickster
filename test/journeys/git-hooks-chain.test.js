@@ -70,6 +70,21 @@ test("chained: the project's hook refusing refuses; pre-push stdin reaches the p
   assert.match(log(p), /^pre-push 2$/m, "remote name and URL");
 });
 
+test("chained: a project hook that is not executable is skipped, as git skips it", { skip: process.platform === "win32" && "Windows has no executable bit" }, async (t) => {
+  const p = withOwnHooks(t);
+  fs.chmodSync(path.join(p.wt, ".githooks", "pre-commit"), 0o644);
+  assert.equal(await lib().installGitHooks(p.wt, { chain: true, out: () => {} }), true);
+  const done = commit(p, p.wt, "a.txt");
+  assert.equal(done.status, 0, done.stderr);
+  assert.doesNotMatch(log(p), /^pre-commit/m);
+});
+
+test("the pre-push stub removes its stdin file even when killed (a trap)", async (t) => {
+  const p = withOwnHooks(t);
+  assert.equal(await lib().installGitHooks(p.wt, { chain: true, out: () => {} }), true);
+  assert.match(fs.readFileSync(path.join(hooksPath(p.wt), "pre-push"), "utf8"), /^trap 'rm -f "\$input"' EXIT/m);
+});
+
 test("a re-run keeps the chain; a project without own hooks gets trickster's alone", async (t) => {
   const p = withOwnHooks(t);
   assert.equal(await lib().installGitHooks(p.wt, { chain: true, out: () => {} }), true);
