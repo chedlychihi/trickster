@@ -28,6 +28,55 @@ test("secrets: rules name file and line without retaining values; allow-secret i
   assert.equal(scanText("a.txt", `token = "${"q".repeat(25)}" # trickster: allow-secret-ish`).length, 1);
 });
 
+test("secrets: assignments with prefixed keys, JSON keys, .env and YAML values; placeholders and code stay clean", () => {
+  const { scanText } = check("secrets");
+  const v = "Qw3rTy9uIoP4aSdF7gHj";
+  for (const line of [`DB_PASSWORD="${v}"`, `GITHUB_TOKEN: "${v}"`, `"apiToken": "${v}"`, `API_KEY=${v}`, `password: ${v}`, `SECRET_KEY = '${v}'`]) {
+    assert.deepEqual(scanText("a", line).map((hit) => hit.rule), ["secret-assignment"], line);
+  }
+  for (const line of ["password: ${DATABASE_PASSWORD_VALUE}", "token: process.env.GITHUB_TOKEN_VALUE", 'api_key = "<your-api-key-goes-here>"',
+    'password = "changeme-changeme-changeme"', 'token: "xxxxxxxxxxxxxxxxxxxx"', "GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}",
+    "const passwordHash = bcrypt.hashSync(password, 10);", "tokenizer = new Tokenizer(options)", "API_KEY=%MY_API_KEY_FROM_ENV%",
+    "token: config.credentials.githubToken", 'password: "{{ vault_db_password_here }}"']) {
+    assert.deepEqual(scanText("a", line), [], line);
+  }
+});
+
+test("secrets: GitHub, Stripe, Google, GitLab, npm and PGP keys", () => {
+  const { scanText } = check("secrets");
+  const keys = ["gho_", "ghu_", "ghs_", "ghr_"].map((prefix) => `${prefix}${"a1".repeat(18)}`).concat(
+    `sk_live_${"b2".repeat(12)}`, `rk_live_${"c3".repeat(12)}`, `AIza${"d".repeat(35)}`, `glpat-${"e4".repeat(10)}`,
+    `npm_${"f5".repeat(18)}`, "-----BEGIN PGP PRIVATE KEY BLOCK-----"); // # trickster: allow-secret
+  for (const key of keys) assert.equal(scanText("a", `x ${key} y`).length, 1, key.slice(0, 8));
+});
+
+test("secrets: allow-secret after #, //, -- or /*; a very long line gets no exemption", () => {
+  const { scanText } = check("secrets");
+  const key = `ghp_${"a".repeat(36)}`;
+  for (const mark of ["#", "//", "--", "/*"]) assert.deepEqual(scanText("a", `x = "${key}" ${mark} trickster: allow-secret${mark === "/*" ? " */" : ""}`), [], mark);
+  assert.equal(scanText("a", `${"y".repeat(2500)} ${key} // trickster: allow-secret`).length, 1);
+});
+
+test("secrets: a staged .env is refused by name, its examples are not", (t) => {
+  const p = project(t);
+  for (const file of [".env", "config/.env.local", ".env.example", ".env.sample", ".env.template"]) write(p.wt, file, "A=1\n");
+  gitIn(p.wt, "add", "-f", "-A");
+  const hits = check("secrets").scanSecrets(p.wt);
+  assert.deepEqual(hits.map((hit) => `${hit.file} ${hit.rule}`).sort(), [".env env-file", "config/.env.local env-file"]);
+});
+
+test("secrets: a staged file over the size cap is skipped and named, never blocking the commit", (t) => {
+  const p = project(t);
+  write(p.wt, "big.txt", `ghp_${"a".repeat(36)}\n${"word ".repeat(7 * 1024 * 1024)}`); // 35 MB, over the old 32 MB buffer
+  write(p.wt, "small.txt", `ghp_${"b".repeat(36)}\n`);
+  gitIn(p.wt, "add", "big.txt", "small.txt");
+  const hits = check("secrets").scanSecrets(p.wt);
+  assert.deepEqual(hits.map((hit) => hit.file), ["small.txt"]);
+  assert.deepEqual(hits.skipped, ["big.txt"]);
+  const ran = cli(p.wt, "doctor", "--secrets", "--staged");
+  assert.match(ran.stdout + ran.stderr, /skipped.*big\.txt/i);
+});
+
 test("secrets: index bytes win over a clean worktree; deleted files and binary files are safe", (t) => {
   const p = project(t);
   write(p.wt, "odd name.txt", `ghp_${"x".repeat(36)}`);
@@ -145,6 +194,65 @@ test("story check-tests reads git history and verifies the fact commit object", 
   assert.equal(bad.status, 1);
   assert.match(bad.stdout + bad.stderr, /commit.*(exist|found|git)/i);
   assert.equal(cli(p.wt, "story", "check-tests", "99").status, 1);
+});
+
+test("feature tests: a Tests first commit must add or change a test file, not only delete one or add a fixture", () => {
+  const { checkFeatureTests } = check("feature-tests");
+  for (const tests of [
+    { ...history[1], files: ["test/x.test.js"], added: [] },
+    { ...history[1], files: ["test/fixtures/data.json"], added: ["test/fixtures/data.json"] },
+  ]) assert.ok(checkFeatureTests(feature({ commits: [history[0], tests, history[2]] })).length, JSON.stringify(tests.files));
+  for (const file of ["test/x.test.js", "pkg/x_test.go", "test_x.py", "web/x.spec.ts", "specs/nested/check.py"]) {
+    assert.deepEqual(checkFeatureTests(feature({ commits: [history[0], { ...history[1], files: [file], added: [file] }, history[2]] })), [], file);
+  }
+});
+
+function storyProject(t, cfg = { branches: { base: "main" } }) {
+  const p = project(t, { config: minimalConfig(cfg) });
+  const store = require("../scripts/story/store").openStore(p.wt);
+  store.change((list) => require("../scripts/story/stories").addStory(list, { title: "Feature x", kind: "feature", branch: "feature/x" }));
+  const testsFirst = () => {
+    write(p.wt, "test/x.test.js", "// failing test\n");
+    const hash = commit(p.wt, "Tests first: x");
+    store.record({ story: "1", kind: "tests-written", data: { commit: hash, branch: "feature/x", failing: 1 } });
+    write(p.wt, "src/x.js", "module.exports = 1;\n");
+    commit(p.wt, "Build x");
+    return hash;
+  };
+  return { p, store, testsFirst };
+}
+
+test("story check-tests: a base sync merge before Tests first is not first code", (t) => {
+  const { p, testsFirst } = storyProject(t);
+  write(p.wt, "docs/specs/x.md", "spec\n"); commit(p.wt, "Spec agreed");
+  write(p.main, "src/base.js", "module.exports = 0;\n"); commit(p.main, "Base work");
+  gitIn(p.wt, "merge", "-q", "--no-ff", "-m", "Merge main", "main");
+  testsFirst();
+  const ran = cli(p.wt, "story", "check-tests", "1");
+  assert.equal(ran.status, 0, ran.stdout + ran.stderr);
+});
+
+test("story check-tests: a fact naming a commit of another branch is refused", (t) => {
+  const { p, store, testsFirst } = storyProject(t);
+  testsFirst();
+  gitIn(p.main, "switch", "-q", "-c", "other");
+  write(p.main, "test/o.test.js", "// other\n");
+  const other = commit(p.main, "Tests first: other");
+  store.record({ story: "1", kind: "tests-written", data: { commit: other, branch: "feature/x", failing: 1 } });
+  const ran = cli(p.wt, "story", "check-tests", "1");
+  assert.equal(ran.status, 1); assert.match(ran.stdout + ran.stderr, /not a qualifying/);
+});
+
+test("story check-tests: origin/<base> first; a missing base is named, not a git error", (t) => {
+  const { p, testsFirst } = storyProject(t);
+  testsFirst();
+  assert.equal(cli(p.wt, "story", "check-tests", "1").status, 0);
+  gitIn(p.wt, "update-ref", "refs/remotes/origin/main", "HEAD");
+  assert.equal(cli(p.wt, "story", "check-tests", "1").status, 1, "origin/main already holds the branch: no Tests first left on it");
+  const missing = storyProject(t, { branches: { base: "nope" } });
+  missing.testsFirst();
+  const ran = cli(missing.p.wt, "story", "check-tests", "1");
+  assert.equal(ran.status, 1); assert.match(ran.stdout + ran.stderr, /origin\/nope.*nope/); assert.doesNotMatch(ran.stdout + ran.stderr, /git merge-base failed/);
 });
 
 test("specs done: only Status counts; done is not necessarily merged", () => {
