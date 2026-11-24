@@ -17,8 +17,9 @@ Phase 3: `trickster story` keeps the clone's stories in `.trickster/` (stages, s
 facts log moves them, `trickster story watch` reads the merged PRs on GitHub (two clones stay in step), and
 `trickster doctor --restore` rebuilds the list from the facts and the PRs. Phase 5a adds `trickster check [--all] [--lane <name>]`:
 changed files select lanes (uncovered files use `fallbackLane`), green results can be cached, and `--all` runs every
-lane. Each command needs a typed approval in this clone's terminal before its first run or after its text changes.
-Approvals cover the command text; changes to what it invokes do not prompt again. Runs use a scrubbed environment,
+lane. Each command needs a typed approval in this clone's terminal before its first run or after its text or the
+config's `env.pass` changes. Approvals cover the command text and the passed names; changes to what it invokes do not
+prompt again. Approvals and the cache live in `<git common dir>/trickster/`, where no branch can commit them. Runs use a scrubbed environment,
 one optional retry and a timeout that kills the process tree; results and timings live in the main checkout's state.
 Ship, gates and the other checks remain in phase 5b. Every other command says which phase builds it. Windows first. Private for
 now: no licence and no npm release.

@@ -1,7 +1,7 @@
 const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { performance } = require("node:perf_hooks");
-const { stateDir } = require("../lib/main-checkout");
+const { trustDir } = require("../lib/main-checkout");
 const { PARENT_ENV } = require("../lib/parent-watch");
 const { approve } = require("./approval");
 const { scrubEnvironment } = require("./environment");
@@ -32,10 +32,10 @@ function attempt(root, lane, env) {
   });
 }
 
-async function runLane(root, lane, { state = stateDir(root), pass = [], env = process.env } = {}) {
-  if (!state) throw new Error(`not in a git checkout: ${root}`);
+async function runLane(root, lane, { trust = trustDir(root), pass = [], env = process.env } = {}) {
+  if (!trust) throw new Error(`not in a git checkout: ${root}`);
   const startedAt = new Date().toISOString();
-  if (!await approve(state, lane.command)) return { name: lane.name, status: "red", reason: "unapproved", startedAt, seconds: 0, attempts: [] };
+  if (!await approve(trust, lane.command, { pass })) return { name: lane.name, status: "red", reason: "unapproved", startedAt, seconds: 0, attempts: [] };
   const start = performance.now();
   const attempts = [];
   do {

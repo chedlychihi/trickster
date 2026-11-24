@@ -1,5 +1,7 @@
-// libuv and cmd also supply SYSTEMDRIVE, USERDOMAIN, LOGONSERVER and PROMPT on Windows.
-const WINDOWS = "SystemRoot ComSpec PATH PATHEXT TEMP TMP USERPROFILE APPDATA LOCALAPPDATA HOMEDRIVE HOMEPATH ProgramData ProgramFiles NUMBER_OF_PROCESSORS OS windir USERNAME SYSTEMDRIVE USERDOMAIN LOGONSERVER PROMPT".split(" ");
+// The spec's list (Spec values, "Process safety") plus PATHEXT, without which cmd finds no `npm`. Beyond it, libuv
+// re-adds its own required set on Windows (HOMEDRIVE, HOMEPATH, LOGONSERVER, SYSTEMDRIVE, USERDOMAIN, WINDIR) and cmd
+// sets PROMPT: none of them is a secret, and trickster cannot remove them.
+const WINDOWS = "SystemRoot ComSpec PATH PATHEXT TEMP TMP USERPROFILE APPDATA LOCALAPPDATA ProgramData ProgramFiles USERNAME".split(" ");
 const POSIX = "PATH HOME TMPDIR TEMP TMP LANG SHELL USER".split(" ");
 
 function scrubEnvironment(env = process.env, pass = [], platform = process.platform) {

@@ -2,7 +2,7 @@ const path = require("node:path");
 const { randomUUID } = require("node:crypto");
 const { execFileSync } = require("node:child_process");
 const { loadConfig } = require("../lib/config");
-const { stateDir } = require("../lib/main-checkout");
+const { stateDir, trustDir } = require("../lib/main-checkout");
 const { cleanState } = require("../lib/retention");
 const { writeJson } = require("../lib/artifacts");
 const { isApproved, approve } = require("./approval");
@@ -27,20 +27,23 @@ async function main(args, cwd = process.cwd()) {
   const config = loadConfig(root);
   if (!config) throw new Error(`no trickster.config.json in ${root}`);
   const state = stateDir(root, { config });
+  // Approvals and the cache never come from the branch's state.dir: a branch could commit them there.
+  const trust = trustDir(root);
+  const pass = config.env.pass;
   const plan = makePlan(config, opts.all || opts.lane ? [] : changedFiles(root, config.branches.base), opts);
-  const cache = cacheFor(state, config.state.retentionDays);
+  const cache = cacheFor(trust, config.state.retentionDays);
   cleanState(state, config.state);
   const results = [];
   for (const lane of plan.lanes) {
     // Approval precedes even a cache hit, so an unapproved changed command cannot borrow a green result.
-    const approved = isApproved(state, lane.command) || await approve(state, lane.command);
+    const approved = isApproved(trust, lane.command, pass) || await approve(trust, lane.command, { pass });
     let result;
     if (!approved) result = { name: lane.name, status: "red", reason: "unapproved", seconds: 0, attempts: [] };
     else {
       const hash = lane.cache ? fingerprint(root, lane) : null;
       if (!plan.noCache && lane.cache && cache.has(lane.name, hash)) result = { name: lane.name, status: "skipped", reason: "cached", seconds: 0 };
       else {
-        result = await runLane(root, lane, { state, pass: config.env.pass });
+        result = await runLane(root, lane, { trust, pass });
         // A lane may rewrite its own inputs; only cache the source that was actually tested.
         cache.save(lane.name, hash, lane.cache && result.status === "green" && hash === fingerprint(root, lane));
       }

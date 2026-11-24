@@ -1,6 +1,8 @@
 const { execFileSync } = require("node:child_process");
 
-function glob(pattern) {
+function glob(raw) {
+  // git paths use / and no ./ prefix; a pattern written `A\**` or `./A/**` means the same files
+  const pattern = raw.replace(/\\/g, "/").replace(/^(?:\.\/)+/, "");
   let source = "^";
   for (let i = 0; i < pattern.length; i += 1) {
     const char = pattern[i];
@@ -20,17 +22,21 @@ const allLanes = (config) => [...config.lanes, ...(config.extensions || []).filt
 function changedFiles(root, base) {
   const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", shell: false,
     windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }).trimEnd();
-  const ancestor = git("merge-base", "HEAD", base);
+  // origin/<base> first: a local base branch is often stale
+  const ref = [`origin/${base}`, base].find((name) => {
+    try { git("rev-parse", "--verify", "--quiet", `${name}^{commit}`); return true; } catch { return false; }
+  });
+  if (!ref) throw new Error(`base branch not found: neither origin/${base} nor ${base} exists here (git fetch, or set branches.base)`);
+  const ancestor = git("merge-base", "HEAD", ref);
   // Disabling rename detection includes both names, so moves also select the old path's lane.
   return [...new Set(`${git("diff", "--name-only", "--no-renames", "-z", ancestor, "--")}\0${git("ls-files", "--others", "--exclude-standard", "-z")}`
     .split("\0").filter(Boolean))].sort();
 }
 
-function makePlan(config, files, { all = false, lane, release = false } = {}) {
+function makePlan(config, files, { all = false, lane } = {}) {
   const available = allLanes(config);
   if (lane && !available.some((item) => item.name === lane)) throw new Error(`no lane ${lane}`);
-  const noCache = all || Boolean(release && config.releaseRunsAll !== false);
-  if (noCache) return { lanes: available, noCache: true };
+  if (all) return { lanes: available, noCache: true };
   if (lane) return { lanes: available.filter((item) => item.name === lane), noCache: false };
   const selected = new Set();
   for (const file of files) {

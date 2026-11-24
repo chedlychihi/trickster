@@ -94,7 +94,8 @@ test("a branch cannot precompute a green: a cache in a state.dir it chooses or a
 test("a scrubbed lane sees the spec's base names and env.pass, without inherited secrets or parent-watch metadata", async (t) => {
   const p = fixture(t); const { runLane } = require("../../scripts/lanes/runner");
   put(p.wt, "env.js", "console.log(JSON.stringify(process.env))");
-  const lane = { name: "env", command: command("env.js") }; seed(p, [lane.command], p.trust);
+  const lane = { name: "env", command: command("env.js") };
+  put(p.trust, "approvals.json", JSON.stringify({ [approval().commandHash(lane.command, ["lane_allowed"])]: true }));
   const windows = process.platform === "win32";
   // env.pass names a variable in another case: Windows names are case-insensitive, POSIX names are not
   const result = await runLane(p.wt, lane, { trust: p.trust, pass: ["lane_allowed"],

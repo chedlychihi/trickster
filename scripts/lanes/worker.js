@@ -6,6 +6,7 @@ let child;
 let stopping = false;
 let timeout;
 const windows = process.platform === "win32";
+const OUTPUT_LIMIT = 64 * 1024;
 
 function killTree() {
   if (!child?.pid) return;
@@ -21,6 +22,8 @@ function killTree() {
   }
 }
 
+// shortcut: only the runner's death is watched; a hard-killed worker (taskkill /F on its pid, SIGKILL) leaves the
+// lane's processes running, because nothing is left to kill them. Upgrade: a job object (Windows) or a reaper process.
 function abandon() {
   if (stopping) return;
   stopping = true;
@@ -44,7 +47,8 @@ process.once("message", ({ command, root, env, timeoutMinutes }) => {
   let output = "";
   let reason;
   let error;
-  const collect = (chunk) => { output += chunk; };
+  // Only the tail is kept: it holds the summary, and the output goes over IPC and into checks/*.json for retentionDays.
+  const collect = (chunk) => { output = (output + chunk).slice(-OUTPUT_LIMIT); };
   child.stdout.setEncoding("utf8"); child.stderr.setEncoding("utf8");
   child.stdout.on("data", collect); child.stderr.on("data", collect);
   child.on("error", (err) => { error = err.message; });
@@ -59,6 +63,9 @@ process.once("message", ({ command, root, env, timeoutMinutes }) => {
   child.on("close", (code, signal) => {
     clearTimeout(timeout);
     stopping = true;
+    // A lane that exits normally may leave background processes. POSIX: its process group goes too. Windows: the shell
+    // is gone, so taskkill /T can no longer find its tree; leftovers live on (spec, Known gaps).
+    if (!windows) try { process.kill(-child.pid, "SIGKILL"); } catch (err) { if (err.code !== "ESRCH") error ??= err.message; }
     if (process.connected) process.send({ code, signal, output, reason, error }, () => process.exit(0));
     else process.exit(1);
   });
