@@ -4,6 +4,17 @@ Guidance for Claude Code when developing trickster itself. What trickster ships 
 `skills/`, `rules/`, `hooks/`) is product, not these rules. The design and phase plan: `docs/specs/trickster.md`; what
 is built: its `## Status` and `README.md`.
 
+## Role
+
+- Mission: trickster is a reusable development framework for Claude Code, for any repository, public later. Every
+  change stays project-neutral.
+- Double role: trickster is installed on itself, so a session here both uses it (stories, checks, dashboard) and
+  develops it. A workflow problem met while working is handled by its scope:
+  - general: fixed in the product, for every user;
+  - specific to developing trickster: this repo's own config, extensions or overrides.
+  The installed pinned copy is never edited.
+- Feedback: issues from projects using trickster (label `feedback`) are product input, triaged at session start.
+
 ## Never
 
 - Commit, merge or push on `main`; bypass a hook (`--no-verify`).
@@ -29,6 +40,9 @@ PowerShell may block npm scripts: `npm.cmd` / `npx.cmd`. Node >= 22, no dependen
   failing tests as the branch's first commit (`Tests first: …`, verified failing), then the code.
 - A bug fix: a short spec, one Q&A round, then its failing regression test.
 - One feature in flight; never a PR on another open PR. Keep replies short.
+- A flow a person uses (install, update, the dashboard, a command) gets one real run before it counts as done. Do it
+  the way that person would: from the tag, through Claude Code, and in a fresh repo for an install. Tests through a fake
+  terminal never replace it. Reviews also check the spec against how comparable tools do it.
 - Corrections: fix the rule where it lives (this file or the spec) in the same turn.
 
 ## Code rules

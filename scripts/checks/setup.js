@@ -1,4 +1,4 @@
-// The setup check (`trickster doctor --setup`; the end of `trickster init`): one line per thing a new clone needs, each
+// The setup check (`trickster doctor --setup`; the end of /trickster:setup): one line per thing a new clone needs, each
 // gap with its fix. It runs no fix itself. "fail" lines make the exit 1; "warn" lines (gh, the clone letter, a long
 // worktree path) do not. Tests: test/journeys/installer.test.js.
 const fs = require("node:fs");
@@ -19,7 +19,7 @@ function setupChecks(root, { env = process.env } = {}) {
   add(major >= 22 ? "ok" : "fail", major >= 22 ? `node ${process.versions.node}` : `node ${process.versions.node} is too old: install Node 22 or later`);
   add(onPath("gh", env) ? "ok" : "warn", onPath("gh", env) ? "gh found (GitHub statuses and the watcher use its login)" : "gh not found: GitHub statuses and the watcher need it. Fix: install the GitHub CLI, then gh auth login");
   const state = inspect(root);
-  if (state.skip) { add("fail", `not set up: ${state.skip}. Fix: trickster init`); return checks; }
+  if (state.skip) { add("fail", `not set up: ${state.skip}. Fix: type /trickster:setup in Claude Code`); return checks; }
   let config;
   try { config = loadConfig(state.top); add("ok", "trickster.config.json valid"); } catch (error) { add("fail", `${error.message}`); return checks; }
   add(state.problem ? "fail" : "ok", state.problem ? `pinned copy: ${state.problem}. ${fixLine(state.pin)}` : `pinned copy v${state.pin} verified`);

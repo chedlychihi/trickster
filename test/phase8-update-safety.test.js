@@ -141,7 +141,7 @@ test("a restore that fails names the backup folder for a restore by hand", (t) =
 });
 
 test("init's .gitignore edit: once, atomic, and none when git already ignores the state folder", (t) => {
-  const { gitignore } = require("../scripts/install/init");
+  const { gitignore } = require("../scripts/install/setup");
   const p = project(t, { config: null });
   const file = path.join(p.main, ".gitignore");
   fs.writeFileSync(file, "node_modules/\n.trick*\n");

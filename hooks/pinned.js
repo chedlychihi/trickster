@@ -100,7 +100,7 @@ function newerThan(dir, pin, raw, state) {
   return null;
 }
 
-const fixLine = (pin) => `Run \`npx github:${OWNER}/trickster#v${pin || "<pin>"} update\` (trickster update) in your own terminal.`;
+const fixLine = (pin) => `Type /trickster:update in Claude Code (it runs trickster update from the plugin at v${pin || "<pin>"}).`;
 
 // shortcut: any `git ... commit|push` in the text counts (an echo of it too): over-refusing is the safe side of fail closed
 const isGitWrite = (command) => /\bgit\b[^\n;&|]*?\s(?:commit|push)\b/i.test(String(command || ""));

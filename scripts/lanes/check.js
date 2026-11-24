@@ -35,13 +35,14 @@ async function lanes(ctx, plan) {
   const results = [];
   for (const lane of plan.lanes) {
     // Approval precedes even a cache hit, so an unapproved changed command cannot borrow a green result.
-    const approved = isApproved(trust, lane.command, pass) || await approve(trust, lane.command, { pass });
+    const approved = await approve(trust, lane.command, { pass, lane: lane.name });
     let result;
     if (!approved) result = { name: lane.name, status: "red", reason: "unapproved", seconds: 0, attempts: [] };
     else {
       const hash = lane.cache ? fingerprint(root, lane) : null;
       if (!plan.noCache && lane.cache && cache.has(lane.name, hash)) result = { name: lane.name, status: "skipped", reason: "cached", seconds: 0 };
       else {
+        console.log(`${lane.name}: running ${lane.command}`);
         result = await runLane(root, lane, { trust, pass });
         // A lane may rewrite its own inputs; only cache the source that was actually tested.
         cache.save(lane.name, hash, lane.cache && result.status === "green" && hash === fingerprint(root, lane));
@@ -71,7 +72,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
       const selected = makePlan(ctx.config, [], opts).lanes;
       names = selected.map((lane) => lane.name);
       const refused = [];
-      for (const lane of selected) if (!await approve(ctx.trust, lane.command, { pass: ctx.config.env.pass })) {
+      for (const lane of selected) if (!await approve(ctx.trust, lane.command, { pass: ctx.config.env.pass, lane: lane.name })) {
         console.log(`${lane.name}: red unapproved`);
         refused.push({ name: lane.name, status: "red", reason: "unapproved", seconds: 0, attempts: [] });
       }

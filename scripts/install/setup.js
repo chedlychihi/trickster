@@ -1,0 +1,137 @@
+// `trickster setup` (spec Flow 1-3; #42): what the plugin skill /trickster:setup runs. `--detect` prints, as JSON, what
+// it proposes from the repository (files, git refs and PATH only: nothing runs, nothing is written); Claude shows the
+// owner one summary through the question tool. `--answers <file>` then writes, after that OK: .claude/settings.json
+// (the plugin pin and the `ask` rule for `trickster approve`), .gitignore (the state folder, once), trickster.config.json
+// and the clone letter. Invalid settings or answers are named before anything is written. No lane command runs at
+// setup: the first `trickster check` runs the lanes the owner approved (`trickster approve <lane>`). The pinned copy
+// (`trickster update`) and the git hooks (`trickster doctor --git-hooks`) are the skill's next steps.
+// Tests: test/journeys/setup.test.js.
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { execFileSync, spawnSync } = require("node:child_process");
+const { gitPaths } = require("../../hooks/pinned");
+const { CONFIG_FILE, FORMAT, validateConfig, withDefaults } = require("../lib/config");
+const { stateDir } = require("../lib/main-checkout");
+const { readJson, writeJson, writeText } = require("../lib/artifacts");
+const { cloneIdOf, setCloneId } = require("../story/clone");
+const { ownHooks } = require("../lib/git-hooks");
+const { analyse } = require("./analyse");
+const { prepareSettings, SETTINGS } = require("./plugin-settings");
+
+const VERSION = require("../../package.json").version;
+const SUGGESTED = withDefaults({}).tools.suggested;
+const gitName = (cwd) => { try { return execFileSync("git", ["config", "user.name"], { cwd, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return ""; } };
+const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+
+/** The config these answers make, over the current one (its other keys kept) */
+function configOf(answers, current = {}) {
+  const { project: p, branches: b, lanes, extras } = answers;
+  const config = { ...current, version: FORMAT, trickster: VERSION, project: { ...current.project, name: p.name } };
+  for (const key of ["owner", "brief"]) { if (p[key]) config.project[key] = p[key]; else delete config.project[key]; }
+  config.branches = { ...current.branches, base: b.base, live: b.live, protected: [...new Set([b.live, b.base])] };
+  config.lanes = lanes;
+  if (lanes.length) config.fallbackLane = lanes.some((lane) => lane.name === current.fallbackLane) ? current.fallbackLane : lanes[0].name;
+  else delete config.fallbackLane;
+  if (extras.ui) config.ui = { lookStep: true, uxReviewer: true, ...current.ui, screenshotLane: { ...current.ui?.screenshotLane, command: extras.ui.command, url: extras.ui.url } };
+  else delete config.ui;
+  config.codex = { ...current.codex, enabled: Boolean(extras.codex) };
+  return config;
+}
+
+/** true when a .gitignore of this checkout ignores `name/` (git decides; a global or info/exclude rule does not count:
+ * the other clone would not have it) */
+function ignoredHere(top, name) {
+  const ran = spawnSync("git", ["check-ignore", "-v", "--no-index", "--", `${name}/`], { cwd: top, encoding: "utf8", windowsHide: true });
+  const found = /^(.*):\d+:(.*)\t/.exec(ran.stdout || "");
+  if (ran.status !== 0 || !found || found[2].startsWith("!")) return false;
+  const source = path.resolve(top, found[1]);
+  return path.basename(source) === ".gitignore" && !path.relative(top, source).startsWith("..");
+}
+
+/** Adds `<state dir>/` to .gitignore (one atomic write) unless git already ignores it there */
+function gitignore(top, dir) {
+  const name = dir.replace(/\\/g, "/").replace(/\/$/, "");
+  if (ignoredHere(top, name)) return false;
+  const file = path.join(top, ".gitignore");
+  const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
+  writeText(file, `${text}${text && !text.endsWith("\n") ? "\n" : ""}${name}/\n`);
+  return true;
+}
+
+function topOf(root) {
+  const where = gitPaths(root);
+  if (!where) throw new Error(`not in a git checkout: ${root}`);
+  return where.top;
+}
+
+/** { configured, answers, found, hooks }: what setup proposes (the current config first); throws on invalid settings */
+function detect(root, { env = process.env, home = os.homedir() } = {}) {
+  const top = topOf(root);
+  prepareSettings(top); // an invalid .claude/settings.json is named before anything
+  const configFile = path.join(top, CONFIG_FILE);
+  const configured = fs.existsSync(configFile);
+  const current = configured ? readJson(configFile, {}, { warn: () => {} }) || {} : {};
+  const facts = analyse(top, { env, home, suggested: SUGGESTED });
+  const known = withDefaults(validateConfig(current).length ? {} : current);
+  const answers = {
+    project: { name: current.project?.name || facts.name, owner: current.project?.owner || gitName(top), brief: current.project?.brief || "", clone: cloneIdOf(stateDir(top, { config: known })) || "a" },
+    branches: { base: current.branches?.base || facts.base, live: current.branches?.live || facts.live },
+    lanes: current.lanes || facts.lanes,
+    extras: { ui: current.ui ? { command: current.ui.screenshotLane?.command, url: current.ui.screenshotLane?.url } : facts.ui, codex: current.codex?.enabled ?? facts.codex, need: "" },
+  };
+  return { configured, answers, found: { version: VERSION, languages: facts.languages, codexFound: facts.codex, suggestedTools: facts.tools.missing }, hooks: ownHooks(top, path.join(top, known.state.dir, "githooks")) };
+}
+
+/** The answers' own shape (the config check below covers the rest) */
+function shapeProblems(answers) {
+  if (!object(answers)) return ["the answers are not an object"];
+  const problems = [];
+  if (!object(answers.project) || typeof answers.project.name !== "string") problems.push("project.name");
+  if (!object(answers.branches) || typeof answers.branches.base !== "string" || typeof answers.branches.live !== "string") problems.push("branches.base and branches.live");
+  if (!Array.isArray(answers.lanes) || !answers.lanes.every(object)) problems.push("lanes (a list)");
+  if (!object(answers.extras)) problems.push("extras");
+  return problems.map((one) => `answers: ${one} missing or wrong`);
+}
+
+/** Writes everything from the confirmed answers; 0, or 1 with nothing written */
+function apply(root, answers, { out = console.log, err = (line) => process.stderr.write(`${line}\n`) } = {}) {
+  let top, saveSettings, config;
+  try {
+    top = topOf(root);
+    saveSettings = prepareSettings(top);
+    const problems = shapeProblems(answers);
+    const configFile = path.join(top, CONFIG_FILE);
+    const current = fs.existsSync(configFile) ? readJson(configFile, {}, { warn: () => {} }) || {} : {};
+    if (!problems.length) { config = configOf(answers, current); problems.push(...validateConfig(config)); }
+    if (problems.length) throw new Error(`nothing written: ${problems.join("; ")}`);
+  } catch (error) { err(`trickster setup: ${error.message}`); return 1; }
+  const state = withDefaults(config).state.dir;
+  saveSettings();
+  out(`${SETTINGS}: the plugin pinned at v${VERSION}; Claude Code asks you before each trickster approve`);
+  if (gitignore(top, state)) out(`Added ${state}/ to .gitignore`);
+  writeJson(path.join(top, CONFIG_FILE), config);
+  out(`Wrote ${CONFIG_FILE}: commit it and ${SETTINGS} in a PR`);
+  const letter = setCloneId(stateDir(top, { config: withDefaults(config) }), answers.project.clone || "a");
+  if (letter.error) err(letter.error);
+  const need = String(answers.extras.need || "").trim();
+  if (need) require("../story/cli").main(["add", `Skill: ${need}`, "--details", `Build a project skill in .claude/skills/ for: ${need} (named at setup)`], { cwd: top, out, err });
+  out("Next: trickster update (saves the pinned copy), then trickster doctor --git-hooks, then trickster approve <lane> per lane.");
+  return 0;
+}
+
+/** `trickster setup --detect | --answers <file>` */
+function main(args, { cwd = process.cwd(), out = console.log, err = (line) => process.stderr.write(`${line}\n`) } = {}) {
+  try {
+    if (args.length === 1 && args[0] === "--detect") { out(JSON.stringify(detect(cwd), null, 2)); return 0; }
+    if (args.length === 2 && args[0] === "--answers") {
+      let answers;
+      try { answers = JSON.parse(fs.readFileSync(args[1], "utf8").replace(/^﻿/, "")); } catch (error) { err(`trickster setup: the answers file ${args[1]} is not readable JSON (${error.message})`); return 1; }
+      return apply(cwd, answers, { out, err });
+    }
+  } catch (error) { err(`trickster setup: ${error.message}`); return 1; }
+  err("trickster setup --detect | --answers <file> (type /trickster:setup in Claude Code)");
+  return 1;
+}
+
+module.exports = { detect, apply, main, configOf, gitignore };

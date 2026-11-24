@@ -14,14 +14,21 @@ and 9 (generic import). The plugin manifest and the CLI exist. The hooks run fro
 SHA-verified copy of the pinned version, and refuse commits and pushes when that copy is missing or changed.
 `trickster.config.json` is checked against its schema (`trickster doctor` names a bad key), state files are written
 atomically, and `trickster doctor --git-hooks` installs git hooks that refuse commits, merges and pushes on the
-protected branches, after your typed OK.
-Version 0.1.1 fixes plugin installation: a pinned marketplace, Bash/Windows CLI shims, and merged project plugin settings on init/update.
-Phase 8: `npx github:<owner>/trickster#v<version> init` asks the setup in four rounds in your own terminal (answers
-saved, so Ctrl-C resumes), probes only the commands you approve, writes the config last, gitignores `.trickster/`,
-saves the pinned copy and sets `core.hooksPath` after your OK. `trickster update`, run as the new version, saves and
-verifies its tag (a moved tag is refused), backs up and migrates the config and the state (a failure restores the
-backup), refreshes the git hooks and warns about changed overrides; at session start a plugin, package and pin that
-differ are refused. `trickster doctor --setup` is the setup check; the guide: [docs/onboarding.md](docs/onboarding.md).
+protected branches. When the project has its own git hooks, `--chain` runs them after trickster's, with the same
+arguments and stdin.
+Version 0.1.1 fixed plugin installation: a pinned marketplace, Bash/Windows CLI shims, and merged project plugin
+settings.
+Version 0.1.2 (Claude-guided setup, #42): install the plugin, then type `/trickster:setup`. Claude runs
+`trickster setup --detect`, which writes nothing, and shows you one summary to confirm. Then it runs
+`trickster setup --answers <file>`, which writes the config, the `.gitignore` line, the plugin pin with an `ask` rule
+and the clone letter. It then runs `trickster update`, `trickster doctor --git-hooks` and one `trickster approve <lane>`
+per lane, each behind Claude Code's Allow prompt. No lane runs at setup. `npx … init` is gone.
+`/trickster:update` runs `trickster update` from the updated plugin:
+- It checks the plugin's files against the tag's commit; a moved tag or a plugin that differs is refused.
+- It backs up and migrates the config and the state; a failure restores the backup.
+- It refreshes the git hooks and warns about changed overrides.
+At session start, a plugin, package and pin that differ are refused. `trickster doctor --setup` is the setup check;
+the guide: [docs/onboarding.md](docs/onboarding.md).
 Phase 3: `trickster story` keeps the clone's stories in `.trickster/` (stages, steps, tasks, sub-stories, waits), a
 facts log moves them, `trickster story watch` reads the merged PRs on GitHub (two clones stay in step), and
 `trickster doctor --restore` rebuilds the list from the facts and the PRs. Phase 4: job cards (`trickster story card`,
@@ -31,9 +38,9 @@ skills and rules (`trickster rule`). Phase 6: `trickster dashboard [--port N] [-
 127.0.0.1 (Board, story panel, to-do list, Today, Checks, Runs, Running now, and your project's extension pages);
 it prints its address and a start token every button needs. Phase 5a adds `trickster check [--all] [--lane <name>]`:
 changed files select lanes (uncovered files use `fallbackLane`), green results can be cached, and `--all` runs every
-lane. Each command needs a typed approval in this clone's terminal before its first run or after its text or the
-config's `env.pass` changes. Approvals cover the command text and the passed names; changes to what it invokes do not
-prompt again. Approvals and the cache live in `<git common dir>/trickster/`, where no branch can commit them. Runs use a scrubbed environment,
+lane. Each command needs the owner's approval in this clone (`trickster approve <lane>`, behind Claude Code's Allow
+prompt) before its first run or after its text or the config's `env.pass` changes. Approvals cover the command text
+and the passed names; changes to what it invokes do not need a new one. Approvals and the cache live in `<git common dir>/trickster/`, where no branch can commit them. Runs use a scrubbed environment,
 one optional retry and a timeout that kills the process tree; results and timings live in the main checkout's state.
 Commands still awaiting implementation say which phase builds them. Windows first. Private for
 now: no licence and no npm release.
@@ -77,7 +84,7 @@ Phase 5b2 adds the rest of phase 5:
   failing, pending or missing, or checks that cannot be read.
 
 Phase 7 adds `trickster codex run <story> [--timeout-minutes N]` (default 15) and `trickster codex collect <story>`.
-`codex.enabled: "auto"` finds Codex on PATH with init's detector; `true` requires it, `false` makes every Codex
+`codex.enabled: "auto"` finds Codex on PATH with setup's detector; `true` requires it, `false` makes every Codex
 command print "Codex is off" and exit 0. `codex.worktreeRoot` defaults to `<home>/codex-wt` and must be outside the
 source repository. Each job gets a full local clone of its story branch, the saved card on stdin, a scrubbed
 environment, workspace-write sandbox, no network and approval_policy="never". The runner uses argument arrays,

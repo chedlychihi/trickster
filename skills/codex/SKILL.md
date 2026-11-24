@@ -6,7 +6,7 @@ description: Use when a story's job card should run with Codex or a finished job
 
 Save a complete card for `codex` or `either` after the spec and test-writer's tests-written fact.
 Run `trickster codex run <story>` in the background; the card goes over stdin to a full clone outside the repository.
-Codex is optional: auto uses the same PATH detection as init; off commands say so and do nothing.
+Codex is optional: auto uses the same PATH detection as setup; off commands say so and do nothing.
 
 First review the Changes view (the job's actual diff, dashboard Codex inbox) and the report against the card with
 card-reviewer. Only then `trickster codex collect <story> --yes`: collect runs the job's tests and code on this machine

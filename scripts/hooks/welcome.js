@@ -34,6 +34,9 @@ function sessionContext({ names = [], owner = "", seen = [], playbook = {}, over
   return { additionalContext: lines.length ? lines.join("\n") : null, markSeen };
 }
 
+/** Only the playbook files this checkout has (a fresh install has none yet) */
+const existing = (root, playbook = {}) => Object.fromEntries(Object.entries(playbook).filter(([, file]) => file && fs.existsSync(path.join(root, file))));
+
 function run(command, args, cwd) {
   try { return execFileSync(command, args, { cwd, encoding: "utf8", timeout: 4000, stdio: ["ignore", "pipe", "ignore"], windowsHide: true }).trim(); } catch { return ""; } // no git name or gh login: one identity less
 }
@@ -50,7 +53,7 @@ function main() {
   const { readJson, writeJson } = require("../lib/artifacts");
   const seen = readJson(seenFile, [], { warn: () => {} });
   const overrides = require("../lib/overrides").loadOverrides(root, config);
-  const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], playbook: config.playbook, overrides });
+  const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], playbook: existing(root, config.playbook), overrides });
   if (markSeen) writeJson(seenFile, [...(Array.isArray(seen) ? seen : []), markSeen]);
   if (additionalContext) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext } }));
 }
