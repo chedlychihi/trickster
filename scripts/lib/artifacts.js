@@ -67,15 +67,22 @@ function lockHolder(lock, isAlive) {
  * an error naming its pid. shortcut: a pid the system gave to a new process keeps a dead holder's lock alive until
  * the timeout; compare the lock's time with the process's start when that shows up.
  */
-function withLock(file, fn, { timeoutMs = 10000, everyMs = 50, pause = sleep, isAlive = pidAlive } = {}) {
+function withLock(file, fn, { timeoutMs = 10000, everyMs = 50, pause = sleep, isAlive = pidAlive, io = fs } = {}) {
   const lock = `${file}.lock`;
   fs.mkdirSync(path.dirname(lock), { recursive: true });
   const deadline = Date.now() + timeoutMs;
-  for (;;) {
+  for (let attempt = 0; ; attempt += 1) {
     try {
-      fs.writeFileSync(lock, JSON.stringify({ pid: process.pid, at: new Date().toISOString() }), { flag: "wx" });
+      io.writeFileSync(lock, JSON.stringify({ pid: process.pid, at: new Date().toISOString() }), { flag: "wx" });
       break;
     } catch (error) {
+      // Windows: a lock another process is still deleting refuses its creation (EPERM / EACCES; EBUSY from a scanner)
+      // until the delete ends. That is a lock being released, not a failure: wait a little and take it then.
+      if (["EPERM", "EACCES", "EBUSY"].includes(error.code)) {
+        if (Date.now() >= deadline) throw new Error(`${file} is locked: ${lock} could not be created (${error.code})`);
+        pause(Math.min(everyMs, 5 * (attempt + 1)));
+        continue;
+      }
       if (error.code !== "EEXIST") throw error;
     }
     const holder = lockHolder(lock, isAlive);
