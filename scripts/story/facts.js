@@ -6,10 +6,10 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 // The kinds of a story's fact, in the daily loop's order (spec Flow 4); hook-failed has no story
-const KINDS = ["added", "agent-started", "agent-resumed", "agent-stopped", "tests-written", "built", "fixes", "approved", "queued", "red", "shipped", "look-asked", "look-ok", "merged", "closed", "hold", "unhold", "forced", "removed", "merged-into"];
+const KINDS = ["added", "agent-started", "agent-resumed", "agent-stopped", "tests-written", "built", "fixes", "approved", "queued", "red", "pr", "shipped", "look-asked", "look-ok", "merged", "closed", "hold", "unhold", "forced", "removed", "merged-into"];
 const STORYLESS = ["hook-failed"];
 // The data a kind cannot do without (the test-writer's commit with its failing count: spec round 6); missing: refused
-const REQUIRED = { added: ["title"], "tests-written": ["branch", "commit", "failing"], merged: ["pr"], closed: ["pr"], forced: ["fields", "reason"], "merged-into": ["into"] };
+const REQUIRED = { added: ["title"], "tests-written": ["branch", "commit", "failing"], pr: ["pr"], merged: ["pr"], closed: ["pr"], forced: ["fields", "reason"], "merged-into": ["into"] };
 const { STAGE_IDS } = require("./stages");
 const MAX_LINE = 4000;
 const MAX_TEXT = 300;

@@ -1,0 +1,83 @@
+const fs = require("node:fs");
+const path = require("node:path");
+const { context, source, git, template, requireRepo } = require("./context");
+const { checkBody } = require("../hooks/pr-format");
+const { withTurn } = require("./queue");
+const { syncBase } = require("./base");
+const { linkedStory } = require("./story");
+const { runCheck } = require("../lanes/check");
+const { post } = require("./status");
+const { appendRun } = require("../lib/runs");
+const { gh, ghJson } = require("../lib/gh");
+const { refOf } = require("../story/clone");
+const { isProtected } = require("../lib/branches");
+
+function options(args) {
+  const result = {};
+  for (let at = 0; at < args.length; at += 1) {
+    const key = args[at].replace(/^--/, "");
+    if (!["title", "body", "story", "base"].includes(key) || !args[at].startsWith("--") || !args[at + 1] || args[at + 1].startsWith("--"))
+      throw new Error(`unknown or incomplete ship option ${args[at]}`);
+    if (Object.hasOwn(result, key)) throw new Error(`duplicate ship option --${key}`);
+    result[key] = args[++at];
+  }
+  if (!result.title || !result.body) throw new Error('ship --title "<title>" --body <file> [--story <id>] [--base <branch>]');
+  return result;
+}
+async function ship(ctx, opts) {
+  const started = Date.now();
+  let code = 1, sha = source(ctx.root).sha, lanes = [];
+  const stop = (exit, line) => { code = exit; console.error(line); return exit; };
+  try {
+    if (!ctx.branch || isProtected(ctx.config, ctx.branch)) return stop(2, `Never ship ${ctx.branch || "a detached HEAD"}; use a work branch`);
+    if (source(ctx.root).dirty) return stop(2, "Ship needs a clean working tree; commit or remove changes first");
+    const bodyFile = path.resolve(ctx.root, opts.body);
+    const body = fs.readFileSync(bodyFile, "utf8");
+    const format = checkBody(body, template(ctx.root, ctx.config));
+    if (!format.ok) return stop(2, format.errors.join("\n"));
+    linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });
+    const base = opts.base || ctx.config.branches.base;
+    const sync = syncBase(ctx.root, base);
+    sha = source(ctx.root).sha;
+    if (sync.conflicts) return stop(3, `Conflict with origin/${base}: ${sync.conflicts.join(", ")}. Resolve the merge, then ship again`);
+    Object.assign(ctx, context(ctx.root));
+    const currentFormat = checkBody(body, template(ctx.root, ctx.config));
+    if (!currentFormat.ok) return stop(2, currentFormat.errors.join("\n"));
+    if (isProtected(ctx.config, ctx.branch)) return stop(2, `Never ship protected branch ${ctx.branch}`);
+    const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });
+    let checked;
+    try { checked = await runCheck(ctx, { light: true, story: opts.story, base }, { post: false }); } catch (error) { return stop(4, `Light check red: ${error.message}`); }
+    lanes = checked.lanes;
+    if (checked.code) return stop(4, "Light check red; fix it and ship again");
+    if (source(ctx.root).sha !== sha || source(ctx.root).dirty) return stop(4, "HEAD or working tree changed after the light check");
+    const repo = requireRepo(ctx);
+    // gh's login first: a push whose PR step then fails leaves a pushed branch with no PR and no status
+    try { gh(["auth", "status"], { cwd: ctx.root }); } catch (error) { return stop(1, `gh is not logged in or unreachable (${error.message}); run gh auth login, then ship again`); }
+    git(ctx.root, "push", "--set-upstream", "origin", `${sha}:refs/heads/${ctx.branch}`);
+    // Our PR has the sha we pushed as its head: a fork's PR from a branch of the same name does not
+    const find = () => ghJson(["pr", "list", "--repo", repo, "--state", "open", "--head", ctx.branch, "--base", base,
+      "--json", "number,url,headRefName,headRefOid", "--limit", "100"], { cwd: ctx.root }).filter((one) => one.headRefOid === sha);
+    let pr = find()[0];
+    if (!pr) {
+      const ref = story && refOf(story.id, store.clone());
+      const title = ref && !opts.title.startsWith(`${ref}:`) ? `${ref}: ${opts.title}` : opts.title;
+      gh(["pr", "create", "--repo", repo, "--head", ctx.branch, "--base", base, "--title", title, "--body-file", bodyFile], { cwd: ctx.root });
+      pr = find()[0];
+    }
+    if (!pr?.number || !pr.url) throw new Error("GitHub did not return the open PR number and URL");
+    post(ctx, sha);
+    if (story) {
+      const recorded = store.record({ story: refOf(story.id, store.clone()), kind: "pr", by: "ship", data: { pr: pr.number, branch: ctx.branch } });
+      if (recorded.error) throw new Error(recorded.error);
+    }
+    console.log(pr.url); code = 0; return code;
+  } finally { appendRun(ctx, "ship", { sha, lanes, status: code === 0 ? "green" : "red", started }); }
+}
+async function main(args, cwd = process.cwd()) {
+  let opts;
+  try { opts = options(args); } catch (error) { console.error(error.message); return 2; }
+  const ctx = context(cwd);
+  return withTurn(ctx, () => ship(ctx, opts));
+}
+
+module.exports = { main };

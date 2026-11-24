@@ -163,11 +163,16 @@ function loadConfig(root) {
     if (error.code === "ENOENT") return null;
     throw new ConfigError(`${CONFIG_FILE} is unreadable (${error.code || error.message})`);
   }
+  return parseConfig(text);
+}
+
+/** A config file's text, validated, with its defaults; a ConfigError naming `where` when invalid */
+function parseConfig(text, where = CONFIG_FILE) {
   let raw;
-  try { raw = JSON.parse(text.replace(/^\uFEFF/, "")); } catch (error) { throw new ConfigError(`${CONFIG_FILE} is not valid JSON (${error.message})`); }
+  try { raw = JSON.parse(text.replace(/^\uFEFF/, "")); } catch (error) { throw new ConfigError(`${where} is not valid JSON (${error.message})`); }
   const errors = validateConfig(raw);
-  if (errors.length) throw new ConfigError(`${CONFIG_FILE}: ${errors.join("; ")}`, errors);
+  if (errors.length) throw new ConfigError(`${where}: ${errors.join("; ")}`, errors);
   return withDefaults(raw);
 }
 
-module.exports = { CONFIG_FILE, FORMAT, MODES, ConfigError, validateConfig, withDefaults, loadConfig, isInside };
+module.exports = { CONFIG_FILE, FORMAT, MODES, ConfigError, validateConfig, withDefaults, loadConfig, parseConfig, isInside };

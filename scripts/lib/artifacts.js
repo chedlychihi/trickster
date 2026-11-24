@@ -8,10 +8,15 @@ const { pidAlive } = require("./parent-watch");
 const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
 /** Writes the whole file or nothing: a crash before the rename leaves the old file as it was */
-function writeJson(file, value, { io = fs, pause = sleep } = {}) {
+function writeJson(file, value, options) {
+  writeText(file, `${JSON.stringify(value, null, 2)}\n`, options);
+}
+
+/** writeJson for any text (a JSON-lines log) */
+function writeText(file, text, { io = fs, pause = sleep } = {}) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const temporary = `${file}.${process.pid}.tmp`;
-  fs.writeFileSync(temporary, `${JSON.stringify(value, null, 2)}\n`);
+  fs.writeFileSync(temporary, text);
   try {
     // A Windows scanner or reader can briefly deny replacing a file: retry only those sharing errors
     for (let attempt = 0; ; attempt += 1) {
@@ -101,4 +106,4 @@ function copyTree(from, to) {
   for (const name of fs.readdirSync(from)) copyTree(path.join(from, name), path.join(to, name));
 }
 
-module.exports = { writeJson, readJson, setAside, withLock, lockHolder, copyTree };
+module.exports = { writeJson, writeText, readJson, setAside, withLock, lockHolder, copyTree };

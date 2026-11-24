@@ -1,36 +1,33 @@
 const path = require("node:path");
 const { randomUUID } = require("node:crypto");
-const { execFileSync } = require("node:child_process");
-const { loadConfig } = require("../lib/config");
-const { stateDir, trustDir } = require("../lib/main-checkout");
 const { cleanState } = require("../lib/retention");
 const { writeJson } = require("../lib/artifacts");
 const { isApproved, approve } = require("./approval");
 const { changedFiles, makePlan } = require("./plan");
 const { fingerprint, cacheFor } = require("./cache");
 const { runLane } = require("./runner");
+const { context, source } = require("../ship/context");
+const { cheapGates } = require("../checks/cheap-gates");
+const Status = require("../ship/status");
+const { appendRun } = require("../lib/runs");
 
 function options(args) {
   const result = {};
   for (let i = 0; i < args.length; i += 1) {
     if (args[i] === "--all") result.all = true;
+    else if (args[i] === "--light") result.light = true;
+    else if (args[i] === "--story" && args[i + 1] && !args[i + 1].startsWith("--")) result.story = args[++i];
     else if (args[i] === "--lane" && args[i + 1] && !args[i + 1].startsWith("--")) result.lane = args[++i];
     else throw new Error(`unknown or incomplete check option ${args[i]}`);
   }
   if (result.all && result.lane) throw new Error("choose --all or --lane <name>");
+  if (result.light && (result.all || result.lane)) throw new Error("choose --light, --all or --lane <name>");
   return result;
 }
 
-async function main(args, cwd = process.cwd()) {
-  const opts = options(args);
-  const root = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }).trim();
-  const config = loadConfig(root);
-  if (!config) throw new Error(`no trickster.config.json in ${root}`);
-  const state = stateDir(root, { config });
-  // Approvals and the cache never come from the branch's state.dir: a branch could commit them there.
-  const trust = trustDir(root);
+async function lanes(ctx, plan) {
+  const { root, config, state, trust } = ctx;
   const pass = config.env.pass;
-  const plan = makePlan(config, opts.all || opts.lane ? [] : changedFiles(root, config.branches.base), opts);
   const cache = cacheFor(trust, config.state.retentionDays);
   cleanState(state, config.state);
   const results = [];
@@ -52,7 +49,73 @@ async function main(args, cwd = process.cwd()) {
     console.log(`${lane.name}: ${result.status}${result.reason ? ` ${result.reason}` : ""} (${result.seconds.toFixed(3)}s)`);
   }
   writeJson(path.join(state, "checks", `${Date.now()}-${randomUUID()}.json`), { at: new Date().toISOString(), lanes: results });
-  return results.some((item) => item.status === "red") ? 1 : 0;
+  return results;
 }
 
-module.exports = { main };
+// prGate.localCheck is trickster's own check (these two forms) or a custom command run after the lanes; any other form
+// of `trickster check` as the custom command would run the check inside itself.
+const DEFAULT_CHECK = /^trickster check(?: --light)?$/;
+const SELF_CHECK = /^\s*(?:npx(?:\.cmd)?\s+)?(?:\S*[\\/])?trickster(?:\.js|\.cmd)?\s+check(?:\s|$)/i;
+
+async function runCheck(ctx, opts = {}, { post = true } = {}) {
+  const localCheck = ctx.config.prGate.localCheck;
+  if (!DEFAULT_CHECK.test(localCheck) && SELF_CHECK.test(localCheck))
+    throw new Error(`prGate.localCheck ${JSON.stringify(localCheck)} runs trickster check inside the check: use "trickster check" or a custom command`);
+  const started = Date.now();
+  const before = source(ctx.root);
+  let names = [], code = 1, certified = false;
+  try {
+    if (opts.all) {
+      const selected = makePlan(ctx.config, [], opts).lanes;
+      names = selected.map((lane) => lane.name);
+      const refused = [];
+      for (const lane of selected) if (!await approve(ctx.trust, lane.command, { pass: ctx.config.env.pass })) {
+        console.log(`${lane.name}: red unapproved`);
+        refused.push({ name: lane.name, status: "red", reason: "unapproved", seconds: 0, attempts: [] });
+      }
+      if (refused.length) {
+        writeJson(path.join(ctx.state, "checks", `${Date.now()}-${randomUUID()}.json`), { at: new Date().toISOString(), lanes: refused });
+        return { code, sha: before.sha, lanes: names };
+      }
+    }
+    const files = opts.lane ? [] : changedFiles(ctx.root, opts.base || ctx.config.branches.base);
+    const plan = makePlan(ctx.config, files, opts);
+    names = plan.lanes.map((lane) => lane.name);
+    if (plan.docsOnly) console.log("docs-only plan: no lanes");
+    if (!opts.lane && !cheapGates(ctx, files, opts)) return { code, sha: before.sha, lanes: names };
+    const custom = !opts.lane && !plan.docsOnly && !DEFAULT_CHECK.test(ctx.config.prGate.localCheck);
+    if (custom) names.push("local-check");
+    const approved = plan.lanes.every((lane) => isApproved(ctx.trust, lane.command, ctx.config.env.pass))
+      && (!custom || isApproved(ctx.trust, ctx.config.prGate.localCheck, ctx.config.env.pass));
+    const saved = approved && !before.dirty && !opts.all && !opts.lane && Status.reusable(ctx, before.sha, names);
+    if (saved) console.log(`Reused green check of ${before.sha}`);
+    else {
+      const results = await lanes(ctx, plan);
+      if (custom && !results.some((item) => item.status === "red")) {
+        const result = await runLane(ctx.root, { name: "local-check", command: ctx.config.prGate.localCheck }, { trust: ctx.trust, pass: ctx.config.env.pass });
+        results.push(result); console.log(`local-check: ${result.status}`);
+      }
+      if (results.some((item) => item.status === "red")) return { code, sha: before.sha, lanes: names };
+    }
+    const after = source(ctx.root);
+    if (after.sha !== before.sha || after.dirty !== before.dirty) throw new Error("check source changed while running (HEAD or working tree); run check again");
+    if (!before.dirty && !opts.lane) {
+      Status.save(ctx, before.sha, names);
+      certified = true;
+      // GitHub refuses a status for a commit it lacks (422): an unpushed HEAD is certified here and ship posts it.
+      if (post && Status.pushed(ctx, before.sha)) Status.post(ctx, before.sha);
+      else if (post) console.log("Check green: certified locally; ship posts it");
+    } else console.log("Check passed on uncommitted changes or one lane; HEAD not certified");
+    code = 0;
+    return { code, sha: before.sha, lanes: names };
+  } finally {
+    if (code !== 0 && !certified) Status.invalidate(ctx, before.sha);
+    appendRun(ctx, "check", { sha: before.sha, lanes: names, status: code === 0 ? "green" : "red", started });
+  }
+}
+
+async function main(args, cwd = process.cwd()) {
+  return (await runCheck(context(cwd), options(args))).code;
+}
+
+module.exports = { main, runCheck };

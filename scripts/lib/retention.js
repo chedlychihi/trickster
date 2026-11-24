@@ -35,4 +35,7 @@ function retainLanes(entries, { retentionDays = 30, now = Date.now() } = {}) {
   }));
 }
 
-module.exports = { EXPIRING, cleanState, retainLanes };
+const retainRuns = (rows, { retentionDays = 30, now = Date.now() } = {}) => rows.filter((row) =>
+  Number.isFinite(Date.parse(row.at)) && now - Date.parse(row.at) <= retentionDays * DAY);
+
+module.exports = { EXPIRING, cleanState, retainLanes, retainRuns };

@@ -8,8 +8,8 @@ configure it for your project instead of copying it in.
 It comes in two parts. A Claude Code plugin brings the agents, skills, rules and hooks. An npm package brings the
 `trickster` CLI. Your project keeps only its `trickster.config.json` and a gitignored `.trickster/` state folder.
 
-**Status:** phases 1-4 (up to agents, skills, rules), phase 5a (lane engine), 5c (standalone checks) and 8
-(installer and update). The plugin manifest and the CLI exist. The hooks run from a
+**Status:** phases 1-4, phase 5a (lane engine), 5b1 (light check, ship queue, merge gate and runs), 5c (standalone
+checks) and 8 (installer and update). The plugin manifest and the CLI exist. The hooks run from a
 SHA-verified copy of the pinned version, and refuse commits and pushes when that copy is missing or changed.
 `trickster.config.json` is checked against its schema (`trickster doctor` names a bad key), state files are written
 atomically, and `trickster doctor --git-hooks` installs git hooks that refuse commits, merges and pushes on the
@@ -31,8 +31,30 @@ lane. Each command needs a typed approval in this clone's terminal before its fi
 config's `env.pass` changes. Approvals cover the command text and the passed names; changes to what it invokes do not
 prompt again. Approvals and the cache live in `<git common dir>/trickster/`, where no branch can commit them. Runs use a scrubbed environment,
 one optional retry and a timeout that kills the process tree; results and timings live in the main checkout's state.
-Ship, gates and the other checks remain in phase 5b. Every other command says which phase builds it. Windows first. Private for
+Commands still awaiting implementation say which phase builds them. Windows first. Private for
 now: no licence and no npm release.
+
+Phase 5b1 adds `trickster check --light [--story <id>]`: tests-first for the linked story, secrets in the branch
+diff, docs impact notes, then selected lanes. Changes containing only `docs/` files or Markdown run no lanes.
+A clean green HEAD is saved in `<git common dir>/trickster/checks.json` and posted through `gh` under
+`prGate.status` (default `local checks`). The same HEAD reuses its green result; `--all` bypasses reuse.
+Dirty checks remain diagnostic, and `--lane` runs only the named lane without certifying HEAD.
+
+`trickster ship --title "<title>" --body <file> [--story <id>] [--base <branch>]` requires a clean work branch.
+It fetches and merges `origin/<base>` when behind, runs the light check, pushes, creates or finds the open PR,
+posts the status, records the story's `pr` fact, and prints the URL. Conflicts exit 3 and name the files;
+a red check exits 4. Ships wait in order in `<git common dir>/trickster/ship-queue.json`; dead processes drop out.
+A custom `prGate.localCheck` also runs after selected lanes, with the same per-clone approval and scrubbed
+environment. Docs-only light checks skip it.
+
+`trickster merge <pr>` requires the PR head's green status, a body matching `prGate.prTemplate`, the linked
+story's tests-written fact when required, and the user's `look-ok` fact (`trickster story fact <id> look-ok --by you`)
+when `ui.lookStep` is on. The gate (status name, template, testsFirst, lookStep) is the config of `origin/<base>`, never
+the checkout's, and the story is the PR's link or branch (a title naming another story is refused). Every `gh` call
+names origin's repository (`--repo owner/repo`); `trickster check` posts a status only for a commit origin has. It merges with the PR
+body as the commit body; `story watch` records the merged fact. `trickster runs [--last N]` prints check and ship
+records from `<state>/runs.jsonl`, kept for `state.retentionDays`. Release automation, screenshots and remote CI
+checks remain for later work; installed packages stay a doctor check.
 
 Phase 5c adds standalone checks (the lane engine is separate):
 
