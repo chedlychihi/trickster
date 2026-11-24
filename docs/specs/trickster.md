@@ -475,6 +475,7 @@ Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/pha
 
 ## Status
 
+Phase 5c built: standalone secret, installed-packages, feature-tests, specs-done and docs-impact checks; secret commits refused by the pinned pre-commit hook.
 Phase 5a (branch `phase-5a-lanes`): `trickster check [--all | --lane <name>]`, the changed-files plan (against
 `origin/<base>` first, the fallback lane for uncovered files), the lane runner (timeout and process-tree kill, also when
 the runner itself is killed; a scrubbed env; one retry; failCount; the last 64 KB of output), per-clone approvals of
@@ -511,7 +512,8 @@ the onboarding guide name phase 5, 6, 7 or 8.
 Review fixes 24-11: the hook reads a plugin agent's name (`trickster:builder`) as its role; a builder or Codex start
 naming no story is refused while `prGate.testsFirst` is set (its brief is `card brief`); a story's kind is fixed once
 it has a card or an agent started; `trickster rule` takes names only; the coordinator lock counts an unread lock as
-held. Not done: the tests-written fact's commit is not checked against git (phase 5 runs the lane to confirm it).
+held. Phase 5c's `story check-tests` verifies the tests-written commit against git and checks its test files and
+order before code; running the lane to confirm the failing count remains with the lane engine.
 
 Known gaps (later phases):
 - A fact whose move a story rule refuses is retried at every reconcile, and its "Move refused" overwrites the story's
@@ -526,6 +528,14 @@ Known gaps (later phases):
   (`GIT_CONFIG_PARAMETERS`, `GIT_CONFIG_COUNT`), git aliases, or git run by a script; the git hooks cannot see a
   skipped hook either.
 - A watched child on Windows can see a new process that took its dead parent's pid as alive (parent-watch).
+- The secret scan reads text line by line: a secret wrapped in base64 (a Kubernetes secret, a data: URL) or split
+  across lines is not found, and a staged file over 2 MB is skipped (named in the output). An unquoted value starting
+  with `$`, `%`, `<` or `{` is read as a placeholder, so a plain password starting with `$` passes. A key must end in
+  its secret word (or `_key`, `_value`, `_base`, `_access_key`): `DB_PASS`, `apiKeyId`, `password_hash` are not read,
+  and a URL with credentials (`postgres://user:pass@…`) under a key that names no secret is not flagged.
+- Tests first counts a test file by its name (`*.test.*`, `*_test.*`, `*.spec.*`, `test_*.py`) or a lane's
+  `files`; a test named otherwise (a Rust `tests/x.rs`, a Java `src/test/.../FooTest.java`, a plain `test/x.js`)
+  needs a lane pattern that covers it.
 - Lanes on Windows: a lane that exits normally can leave background processes running (its shell is gone, so
   `taskkill /T` finds no tree; POSIX kills the lane's process group). A hard-killed lane worker leaves the lane's
   processes running on every platform (only the runner's death is watched).

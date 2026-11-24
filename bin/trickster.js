@@ -21,6 +21,10 @@ const USAGE = `trickster ${VERSION}
                                       installs the git safety hooks after your typed OK; --restore [--clone <letter>]
                                       rebuilds the stories from the facts log and the merged PRs; --audit
                                       [--update-baseline] doc sizes, doc templates and near copies against their ratchets
+  doctor --secrets [--staged] [paths…]  secret scan (always includes trickster.config.json)
+  doctor --packages | --specs          installed dependencies; spec/story status consistency
+  doctor --docs-impact [--base branch] docs map notes for changes in this branch
+  story check-tests <id>              tests-first commits and the tests-written fact's commit in git
   update                              save and verify the pinned package, migrate the state (phase 8)
   import --from <adapter> [--dry-run] bring another workflow's stories into .trickster/; adapters are extensions (phase 9)`;
 
@@ -126,6 +130,7 @@ function main(argv) {
   if (command === "story") return require("../scripts/story/cli").main(rest);
   if (command === "check") return require("../scripts/lanes/check").main(rest);
   if (command === "rule") return rule(rest[0]);
+  if (command === "doctor" && require("../scripts/checks/doctor").FLAGS.some((flag) => rest.includes(flag))) return require("../scripts/checks/doctor").run(rest);
   if (command === "doctor" && rest.includes("--audit")) return audit(rest);
   if (command === "doctor" && rest.includes("--restore")) return restore(rest);
   if (command === "doctor" && rest.includes("--git-hooks")) return gitHooks();
