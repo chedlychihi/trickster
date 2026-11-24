@@ -2,17 +2,17 @@
 // The trickster CLI (spec "Claude's defaults": CLI commands). Phase 1 builds `hook <name>` (what the plugin's thin hooks
 // run from the pinned copy) and `doctor`, phase 2 `doctor --git-hooks` and the config check, phase 3 `story` and
 // `doctor --restore`, phase 4 `rule`, `doctor --audit` and the overrides doctor lists, phase 5 `check`, `ship`, `merge`,
-// `runs`, phase 6 `dashboard`; every other
-// command names the phase that builds it and exits 2.
+// `runs`, phase 6 `dashboard`, phase 8 `init`, `update` and `doctor --setup`; every other command names the phase that
+// builds it and exits 2.
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
 const ROOT = path.join(__dirname, "..");
 const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
-const LATER = { init: 8, update: 8, import: 9 };
+const LATER = { import: 9 };
 const USAGE = `trickster ${VERSION}
-  init                                the setup Q&A, writes trickster.config.json (phase 8)
+  init [--source <repository>]        the setup Q&A in your own terminal: writes trickster.config.json, saves the pinned copy
   check [--light | --all | --lane <name>] [--story <id>]  gates and touched lanes; --all bypasses cache
   ship --title <title> --body <file> [--story <id>] [--base <branch>]  sync, check, push and PR
   merge <pr>                          enforce the local status, template, tests-first and Look OK gates
@@ -30,7 +30,8 @@ const USAGE = `trickster ${VERSION}
   doctor --packages | --specs          installed dependencies; spec/story status consistency
   doctor --docs-impact [--base branch] docs map notes for changes in this branch
   story check-tests <id>              tests-first commits and the tests-written fact's commit in git
-  update                              save and verify the pinned package, migrate the state (phase 8)
+  update [--source <repository>]      save and verify this version as the pinned copy, back up and migrate the config and state
+  doctor --setup                      the setup check: node, git, gh, the config, the pinned copy, the git hooks, .gitignore
   import --from <adapter> [--dry-run] bring another workflow's stories into .trickster/; adapters are extensions (phase 9)`;
 
 const later = (name, phase) => { process.stderr.write(`trickster ${name}: not built yet (phase ${phase})\n`); return 2; };
@@ -140,7 +141,10 @@ function main(argv) {
   if (command === "rule") return rule(rest[0]);
   if (command === "dashboard") return require("../scripts/dashboard/launch").main(rest);
   if (command === "doctor" && require("../scripts/checks/doctor").FLAGS.some((flag) => rest.includes(flag))) return require("../scripts/checks/doctor").run(rest);
+  if (command === "doctor" && rest.includes("--setup")) return require("../scripts/checks/setup").main();
   if (command === "doctor" && rest.includes("--audit")) return audit(rest);
+  if (command === "update") return require("../scripts/install/update").main(rest);
+  if (command === "init") return require("../scripts/install/init").main(rest);
   if (command === "doctor" && rest.includes("--restore")) return restore(rest);
   if (command === "doctor" && rest.includes("--git-hooks")) return gitHooks();
   if (command === "doctor") return doctor();

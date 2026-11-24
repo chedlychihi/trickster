@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const CONFIG_FILE = "trickster.config.json";
-const FORMAT = 1; // the newest config format this package reads; `trickster update` migrates older ones (phase 8)
+const FORMAT = 1; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
 const MODES = ["Light", "Normal", "Turbo", "Night"];
 const KINDS = ["page", "lane", "agents", "skills", "stage", "importer", "override"];
 

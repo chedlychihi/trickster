@@ -1,10 +1,11 @@
-// Installs the git safety hooks in a clone (`trickster doctor --git-hooks`; `trickster init` in phase 8): in the clone's
+// Installs the git safety hooks in a clone (`trickster doctor --git-hooks` and `trickster init`): in the clone's
 // state folder, <state>/githooks/ gets this package's hooks/pinned.js and plugin.json plus three stubs (pre-commit,
 // pre-merge-commit, pre-push) that run `node pinned.js --git <hook>`. At each hook, pinned.js finds the pinned copy
 // `trickster update` saved, checks its SHA and runs the copy's scripts/git-guard.js, so no stub names the installing
-// package (an npx cache can go away). core.hooksPath points at the folder (the clone's config, shared by its
-// worktrees) and the deny list goes into the checkout's .claude/settings.json. Only after the user's OK typed in their
-// own interactive terminal: a run without a TTY is refused before anything is asked or written, and no flag approves.
+// package (an npx cache can go away); `trickster update` refreshes pinned.js and plugin.json from the new copy.
+// core.hooksPath points at the folder (the clone's config, shared by its worktrees) and the deny list goes into the
+// checkout's .claude/settings.json. Only after the user's OK typed in their own interactive terminal: a run without a
+// TTY is refused before anything is asked or written, and no flag approves.
 // Tests: test/phase2-config.test.js.
 const fs = require("node:fs");
 const path = require("node:path");

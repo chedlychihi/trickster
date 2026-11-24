@@ -38,7 +38,7 @@ function project(t, { config = JSON.stringify({ version: 1, trickster: PKG.versi
   return { dir, main, wt };
 }
 
-/** What `trickster update` will do (phase 8): the package copied to .trickster/pkg/v<version>/ and its SHA recorded */
+/** What `trickster update` does, without the fetch (test/journeys/update.test.js runs it): the package copied to .trickster/pkg/v<version>/ and its SHA recorded */
 function saveCopy(main, version = PKG.version) {
   const { hashDir } = require(STUB);
   const copy = path.join(main, ".trickster", "pkg", `v${version}`);
@@ -92,8 +92,8 @@ test("package.json: the trickster bin, test, prepare, tools and test:tools, no d
 });
 
 test("every command not built yet names its phase and exits 2", () => {
-  for (const [args, phase] of [[["init"], 8],
-    [["update"], 8], [["import", "--from", "old-workflow"], 9], [["import", "--from", "old-workflow", "--dry-run"], 9]]) { // story and doctor --restore: phase 3; check: phase 5; dashboard: phase 6 (test/phase6-dashboard.test.js)
+  for (const [args, phase] of [
+    [["import", "--from", "old-workflow"], 9], [["import", "--from", "old-workflow", "--dry-run"], 9]]) { // story and doctor --restore: phase 3; check: phase 5; dashboard: phase 6 (test/phase6-dashboard.test.js); init, update: phase 8
     const run = cli(args);
     assert.equal(run.status, 2, args.join(" "));
     assert.match(run.stdout + run.stderr, new RegExp(`not built yet \\(phase ${phase}\\)`), args.join(" "));
@@ -181,7 +181,7 @@ test("a missing copy: commit and push refused, naming the update command with th
   assert.equal(run.status, 2);
   assert.match(run.stderr, /missing/);
   assert.ok(run.stderr.includes(`npx github:${owner()}/trickster#v${PKG.version} update`), run.stderr);
-  assert.match(run.stderr, /\(phase 8\)/, "update is not built yet: the hint says so");
+  assert.doesNotMatch(run.stderr, /not built yet/, "update is built (phase 8)");
   assert.equal(fire(p.wt, "shell-traps", bash("ls")).status, 0);
 });
 

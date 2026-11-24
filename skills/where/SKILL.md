@@ -5,20 +5,37 @@ description: "Use when the user types /where, \"where\", or asks where things li
 
 # Where
 
-Answer from this list; a question about one word or place: its one line. The onboarding guide with the daily loop
-comes in phase 8.
+Answer from this list; a question about one word or place: its one line. "How does it work here?" or a new user:
+print the Walkthrough below as it is (`trickster init` printed it too). The onboarding guide: `docs/onboarding.md` in
+the trickster package.
+
+## Walkthrough
+
+Daily loop: tell Claude the idea in your own words. A story is added; a feature gets a spec Q&A, a fix a short spec.
+The test-writer commits the failing tests first, then a builder (Claude, or Codex when it is on) writes the code, a
+reviewer checks it, the local check runs only the lanes the change touches, and the PR merges once its commit status
+is green (and, for a screen, after your Look OK). The watcher records the merge.
+Where to look: `trickster story list` (the stories and what needs you), `trickster doctor` (this clone's state),
+`trickster doctor --setup` (what a new clone still needs), the playbooks (the config's `playbook` keys), the retro
+(skill `retro`). The dashboard comes in phase 6.
+Modes, one per session: Light, Normal (the default), Turbo or Night (skill `orchestrate`). Light: one topic, built by
+the main conversation; Normal: 2 builders; Turbo: 3; Night: a ~5 h plan agreed before you leave. A mode changes
+parallelism, never the checks. Codex jobs run in their own worktree and sandbox; their changes wait in the Codex inbox.
+Commands you type: /skills. Places and words: /where.
 
 ## Where things live
 
-- The config: `trickster.config.json` at the project's root (committed).
+- The config: `trickster.config.json` at the project's root (committed); `trickster init` writes it.
 - The state: `.trickster/` in the main checkout (gitignored, shared by every worktree): `stories.json`,
-  `facts.jsonl` (every change of state, append only), `cards/`, `handoffs/`, `agents-active.json`, `memory.json`.
+  `facts.jsonl` (every change of state, append only), `cards/`, `handoffs/`, `agents-active.json`, `memory.json`,
+  `pkg/v<pin>/` (the pinned copy the hooks run), `backups/` (the last update's backup).
 - The stories: `trickster story list`; one story: `trickster story show <id>`; the left-out ones: `trickster story orchestrate`.
 - The rules a session uses: `trickster rule <kind>:<name>` (the project's override first); every override:
   `trickster doctor`.
 - The playbooks: the config's `playbook.team` (everyone) and `playbook.owner` (the owner's clone only).
 - The audit ratchets: `.trickster-baselines/` (committed).
 - Worktrees: the scratchpad of the agent that made them, or `devEnv.worktreeRoot`.
+- A new version: `trickster update`, run as that version, in your own terminal; then the pin moves by a PR.
 - The dashboard: phase 6.
 
 ## Glossary
@@ -31,3 +48,4 @@ comes in phase 8.
 - **Batch**: the stories a session works on, with its goal.
 - **Mode**: Light, Normal, Turbo or Night (`git config trickster.mode`).
 - **Override**: the project's own file in place of a core agent, skill or rule (never a safety gate).
+- **Pin**: the trickster version in the config; the plugin, the package and the pin must match at session start.
