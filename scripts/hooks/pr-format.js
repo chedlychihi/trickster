@@ -9,7 +9,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const lf = (text) => String(text ?? "").replace(/\r\n?/g, "\n");
-const strip = (line) => line.trim().replace(/^[-*]\s+/, "").replace(/^\[[ x]\]\s+/i, "");
+// The bullet goes, a checklist box stays: "[ ] x" left unticked is the template's text, "[x] x" is the author's answer
+const strip = (line) => line.trim().replace(/^[-*]\s+/, "");
 
 /** { ok, errors } of a PR body against the template's text (null: no template, nothing to check) */
 function checkBody(body, template) {

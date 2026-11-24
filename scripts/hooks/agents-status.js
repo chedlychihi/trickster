@@ -4,7 +4,9 @@
 // branch a job card's brief names), a SubagentStart or a tool use with no entry (a resume by message) agent-resumed,
 // a stop agent-stopped (its entry off), a builder's DONE report built, a card-reviewer's APPROVED approved; the
 // story's stage and agent follow from the facts. The one refusal (exit 2): a builder or Codex job started on a story
-// whose card needs its tests-written fact (cards.js, the tests-first gate). Anything else never blocks: bad input or
+// whose card needs its tests-written fact (cards.js, the tests-first gate), or naming no story while prGate.testsFirst
+// is set (a builder's brief is `trickster story card brief`). A plugin's agent `trickster:builder` is role builder.
+// Anything else never blocks: bad input or
 // an error exits 0, a failure is a hook-failed fact. Tests: test/phase4-tests-first.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -19,7 +21,8 @@ const STALE_MS = 12 * 3600000;
 const BUILDS = ["builder", "codex"];
 const clip = (text, max) => String(text ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 const firstLine = (text) => clip(String(text || "").split("\n").find((line) => line.trim()) || "", 200);
-const jobId = (job) => Number(/^#(\d+)(?!\d)/.exec(String(job ?? ""))?.[1]) || null;
+const roleOf = (name) => String(name).replace(/^[\w.-]+:/, "");
+const jobId =(job) => Number(/^#(\d+)(?!\d)/.exec(String(job ?? ""))?.[1]) || null;
 
 /** The agents' list changed under its lock; change(entries) → the new list, or null to leave it; entries over 12 h dropped */
 function edit(ctx, change) {
@@ -56,6 +59,10 @@ function start(input, ctx) {
   const prompt = input.tool_input.prompt || "";
   const since = new Date(ctx.now).toISOString();
   const story = storyIn(prompt, ctx.store.read().items);
+  if (!story && BUILDS.includes(role) && (ctx.store.config.prGate?.testsFirst || []).length) {
+    process.stderr.write(`Blocked: a ${role} start names no story: its brief is \`trickster story card brief <id>\` ("Job card on story #<id>, branch <b>"), so the tests-first gate can check it\n`);
+    return 2;
+  }
   if (!story) { edit(ctx, (entries) => [...entries, { role, job: clip(input.tool_input.description || role, 60), since }]); return 0; }
   const refusal = BUILDS.includes(role) ? gateRefusal(ctx.store, story) : null;
   if (refusal) { process.stderr.write(`Blocked: ${refusal}\n`); return 2; }
@@ -107,10 +114,10 @@ function begin(input, ctx) {
 
 function tool(input, ctx) {
   if (!input.agent_id || !input.agent_type) return 0;
-  if (!entryOf(edit(ctx, () => null), input)) resume(input, ctx);
-  edit(ctx, (entries) => {
+  let missing = false;
+  const update = (entries) => {
     const mine = entryOf(entries, input);
-    if (!mine) return null;
+    if (!mine) { missing = true; return null; }
     // The hand-back's message is the agent's real report: its first line waits on the entry for the stop
     if (input.tool_name === "SubagentHandback") {
       const report = firstLine(input.tool_input?.message);
@@ -121,7 +128,10 @@ function tool(input, ctx) {
     const what = args.command || args.file_path || args.path || args.pattern || args.description || "";
     Object.assign(mine, { agentId: input.agent_id, doing: clip(what ? `${input.tool_name}: ${what}` : input.tool_name, 80), doingAt: new Date(ctx.now).toISOString() });
     return entries;
-  });
+  };
+  // One lock in the usual case; an agent with no entry (a resume by message) gets it back, then the update
+  edit(ctx, update);
+  if (missing) { resume(input, ctx); edit(ctx, update); }
   return 0;
 }
 
@@ -152,6 +162,12 @@ function stop(input, ctx) {
 function main() {
   let input;
   try { input = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; }
+  if (!input || typeof input !== "object") return 0;
+  // The main conversation's own tool uses (no agent_id): nothing to do, before any config or state is read
+  if (input.hook_event_name === "PostToolUse" && !input.agent_id) return 0;
+  // A plugin's agent is named <plugin>:<agent> (the core builder is trickster:builder): its role is the agent's name
+  if (input.agent_type) input.agent_type = roleOf(input.agent_type);
+  if (input.tool_input?.subagent_type) input.tool_input.subagent_type = roleOf(input.tool_input.subagent_type);
   const root = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
   let ctx;
   try {

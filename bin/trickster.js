@@ -111,6 +111,7 @@ function rule(target) {
   }
   const [kind, name] = String(target).split(":");
   if (!["agent", "skill", "rule"].includes(kind) || !name) { process.stderr.write("trickster rule: agent:<name> | skill:<name>[/<file>] | rule:<name>\n"); return 1; }
+  try { require("../scripts/lib/overrides").coreFile(kind, name); } catch (error) { process.stderr.write(`trickster rule: ${error.message}\n`); return 1; }
   const file = resolve(root, config, kind, name);
   if (!file) { process.stderr.write(`trickster rule: no core ${kind} ${name}, and no override of it\n`); return 1; }
   process.stdout.write(fs.readFileSync(file, "utf8"));

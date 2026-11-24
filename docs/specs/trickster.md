@@ -496,6 +496,10 @@ an override "wins" by the welcome hook naming the project file at session start,
 and the job card reading its rules from it. The pr-format hook checks the body against `prGate.prTemplate`; its local
 check and merge gate parts wait for phase 5. The agents-status hook refuses a builder or Codex start on a story
 without its tests-written fact (the gate, beside `card save` and `card brief`).
+Review fixes 24-11: the hook reads a plugin agent's name (`trickster:builder`) as its role; a builder or Codex start
+naming no story is refused while `prGate.testsFirst` is set (its brief is `card brief`); a story's kind is fixed once
+it has a card or an agent started; `trickster rule` takes names only; the coordinator lock counts an unread lock as
+held. Not done: the tests-written fact's commit is not checked against git (phase 5 runs the lane to confirm it).
 
 Known gaps (later phases):
 - A fact whose move a story rule refuses is retried at every reconcile, and its "Move refused" overwrites the story's

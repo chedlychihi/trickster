@@ -76,6 +76,14 @@ function gateRefusal(store, item) {
   return `#${item.id} has no tests-written fact: a ${item.kind} story's card and brief wait for the test-writer's "Tests first:" commit and its fact (trickster story fact ${item.id} tests-written --by test-writer --data '{"branch":…,"commit":…,"failing":…}')`;
 }
 
+/** Why a story's kind can't change any more (it has a job card, or an agent started on it), else null: the gate reads the kind */
+function kindFixed(store, item) {
+  const refs = [String(item.id), refOf(item.id, store.clone())];
+  const started = Facts.readFacts(store.factsFile).facts.some((one) => one.kind === "agent-started" && refs.includes(String(one.story)));
+  if (!readCard(store.dir, item.id) && !started) return null;
+  return `#${item.id}'s kind is fixed (${item.kind}): it has ${started ? "an agent started on it" : "a job card"}, and the tests-first gate reads its kind; add a new story instead`;
+}
+
 const cardFile = (stateDir, id) => path.join(stateDir, "cards", `${Number(id)}.json`);
 const readCard = (stateDir, id) => readJson(cardFile(stateDir, id), null);
 const saveCard = (stateDir, id, text, { for: who = "either", now = Date.now() } = {}) => writeJson(cardFile(stateDir, id), { id: Number(id), for: who, text: lf(text), at: new Date(now).toISOString() });
@@ -170,4 +178,4 @@ function rules(who, { root, config, scratchpad } = {}) {
   return Object.entries(fill).reduce((out, [token, value]) => out.split(token).join(value), kept.join("\n")).trim();
 }
 
-module.exports = { SECTIONS, FORS, FAILURE_MODES, sectionsOf, check, needsTests, testsWrittenOf, gateRefusal, readCard, saveCard, brief, covers, changedFiles, review, formatReview, commitsOf, testsFirst, pathsIn, rules };
+module.exports = { SECTIONS, FORS, FAILURE_MODES, sectionsOf, check, needsTests, testsWrittenOf, gateRefusal, kindFixed, readCard, saveCard, brief, covers, changedFiles, review, formatReview, commitsOf, testsFirst, pathsIn, rules };

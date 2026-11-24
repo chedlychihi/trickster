@@ -13,10 +13,18 @@ const PACKAGE = path.join(__dirname, "..", "..");
 const GATES = ["protected-branches", "no-verify", "hooks-path", "secret-scan", "pinned-sha", "tests-first", "merge-gate", "look-ok"];
 const KINDS = { agent: "agents", skill: "skills", rule: "rules" };
 
-/** The core file of agent|skill|rule <name> (a skill's `<name>/<file>`: that file of its folder), whether or not it exists */
+// A name as the config's `replaces` takes it (letters, digits, . _ -), never ".." or a path
+const isName = (name) => /^[A-Za-z0-9._-]+$/.test(name) && !name.includes("..");
+
+/**
+ * The core file of agent|skill|rule <name>, whether or not it exists; trickster's own code also reads a core skill's
+ * other file as `<skill>/<file>` (the job card's rules). Anything but a name (a path, "..") throws
+ */
 function coreFile(kind, name, coreRoot = PACKAGE) {
+  const parts = String(name).split("/");
+  if (!KINDS[kind] || !parts.every(isName) || parts.length > (kind === "skill" ? 2 : 1)) throw new Error(`${kind}:${name} is not a name (letters, digits, . _ -)`);
   if (kind !== "skill") return path.join(coreRoot, KINDS[kind], `${name}.md`);
-  const [skill, part] = name.split("/");
+  const [skill, part] = parts;
   return path.join(coreRoot, "skills", skill, `${part || "SKILL"}.md`);
 }
 
@@ -28,7 +36,7 @@ function loadOverrides(root, config, { coreRoot = PACKAGE } = {}) {
     const [kind, name] = extension.replaces.split(":");
     const refuse = (why) => refused.push({ replaces: extension.replaces, why });
     const file = path.join(root, extension.file);
-    if (GATES.includes(name)) refuse(`${name} is a safety gate: it changes only through its config keys, the core gate runs`);
+    if (GATES.includes(name.toLowerCase())) refuse(`${name} is a safety gate: it changes only through its config keys, the core gate runs`);
     else if (!fs.existsSync(coreFile(kind, name, coreRoot))) refuse(`no core ${kind} ${name} to replace`);
     else if (!fs.existsSync(file)) refuse(`no file ${extension.file}`);
     else if (active.some((one) => one.kind === kind && one.name === name)) refuse(`${extension.replaces} is overridden twice: the first one counts`);
@@ -39,9 +47,11 @@ function loadOverrides(root, config, { coreRoot = PACKAGE } = {}) {
 
 /**
  * The file a session uses for agent|skill|rule <name>: the project's override, else the core one; null when neither
- * exists. A skill's other file (`orchestrate/job-card`) comes from the override's folder when it has it there.
+ * exists or the name is not one. An override replaces a whole skill by its name; trickster's own code reading a
+ * skill's other file (`orchestrate/job-card`) takes it beside the override's file when it is there, else the core's.
  */
 function resolve(root, config, kind, name, { coreRoot = PACKAGE } = {}) {
+  try { coreFile(kind, name, coreRoot); } catch { return null; }
   const [own, part] = name.split("/");
   const override = loadOverrides(root, config, { coreRoot }).active.find((one) => one.kind === kind && one.name === own);
   if (override && !part) return override.file;
