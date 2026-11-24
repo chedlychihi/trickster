@@ -16,12 +16,14 @@ Goal: any developer with Claude Code runs a complete development process (storie
 Who: a solo developer or a two-person team using Claude Code on one repository (any language), on Windows first.
   Codex users get the Codex jobs; Codex is optional.
 Flow:
-  1. Install: `/plugin install trickster` (agents, skills, hooks, rules; the marketplace tag of the pinned version) →
+  1. Install: `/plugin marketplace add <owner>/trickster#v<version>`, then `/plugin install trickster@trickster`
+     (agents, skills, hooks, rules; the marketplace tag of the pinned version) →
      `npx github:<owner>/trickster#v<version> init` starts the setup Q&A in rounds, like a spec: it analyses the project
      (languages, test commands, branches, UI or not, Codex, installed personal tools), proposes lanes and settings,
      adapts the references to the project and shows every command it will run. It probes only the commands the user
      approved, each with a timeout and a scrubbed environment. It writes `trickster.config.json` last, in one atomic
-     write, adds `.trickster/` to `.gitignore` once, and with the user's OK sets `core.hooksPath` in the clone (the only
+     write, merges the marketplace and enabled plugin into `.claude/settings.json` after the same typed OK,
+     adds `.trickster/` to `.gitignore` once, and with the user's OK sets `core.hooksPath` in the clone (the only
      hooksPath change the safety hooks allow). Every approval (a command, `core.hooksPath`) is typed by the user in
      their own interactive terminal: never by an agent, a flag or the dashboard; a run without a TTY is refused. Ctrl-C
      or a crash before that write leaves no config; a re-run resumes from the saved answers.
@@ -55,7 +57,11 @@ Flow:
      copy's files (each file's relative path and bytes, sorted) and the tag's commit SHA; hooks verify the copy against
      that SHA-256 (npm's packed copy is not the git tree), the commit is kept for the moved-tag check, the repository
      owner comes from the installed plugin (never the config), and a tag that moved to another SHA is refused. The
-     update backs up `.trickster/` and the config, then migrates them; a migration that fails halfway restores the
+     update refreshes the project marketplace's version ref, preserving other settings. Plugin `bin/trickster`
+     (sh, LF, executable) and `bin/trickster.cmd` forward every argument and exit code to their adjacent CLI.
+     The root marketplace uses the plugin repository's owner and keeps version only in the plugin manifest.
+     Teammates trust the folder and run `claude plugin install trickster@trickster --scope project` once.
+     The update backs up `.trickster/` and the config, then migrates them; a migration that fails halfway restores the
      backup and stays on version N. Going back is reverting the pin PR: N reads the backup it left.
   8. Import: a project with an earlier workflow runs `trickster import --from <adapter> [--dry-run]`. The adapter is an
      extension (the project's own, or a shared one) that reads the old workflow's state. The dry run shows the counts
@@ -555,6 +561,8 @@ Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/pha
   `test/journeys/update.test.js`, `test/journeys/import.test.js`
 
 ## Status
+
+Version 0.1.1 fixes plugin installation: root marketplace, Bash/Windows CLI shims, and project settings merged on init/update with the installed version pin.
 
 Phase 7 built: `trickster codex run <story>` sends the saved card and neutral sandbox/patch rules over stdin with
 the exact Codex sandbox argv (no model override), a scrubbed environment, report, timeout and process-tree kill.

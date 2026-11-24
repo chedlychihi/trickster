@@ -18,6 +18,7 @@ const { trustDir } = require("../lib/main-checkout");
 const { loadOverrides, coreFile } = require("../lib/overrides");
 const { defaultSource, checkSource, tagCommit, fetchTag } = require("./source");
 const { backUp, restore, backups, prune, markRunning, finished, recoverRunning } = require("./backup");
+const { prepareSettings } = require("./plugin-settings");
 
 const ROOT = path.join(__dirname, "..", "..");
 const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
@@ -86,11 +87,13 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync } =
   // a version number only: it names folders (pkg/v<from>, the backup)
   const from = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(raw.trickster) ? raw.trickster : VERSION;
   if (goBack(state, readJson(path.join(state, MARKER), {}), out) && verifyCopy(state, VERSION).version === VERSION && from === VERSION) {
+    prepareSettings(where.top)();
     const refreshed = refreshGitHooks(state, path.join(state, "pkg", `v${VERSION}`));
     out(`On trickster ${VERSION} again${refreshed ? "; the git hooks run it" : ""}.`);
     return 0;
   }
   const marker = readJson(path.join(state, MARKER), {});
+  const saveSettings = prepareSettings(where.top);
 
   const src = source || defaultSource();
   out(`Fetching trickster v${VERSION} from ${src}`);
@@ -127,6 +130,7 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync } =
     rename(staging, copy);
     installed = true;
     writeJson(recordFile, { version: VERSION, commit, sha256: hashDir(copy), source: src });
+    saveSettings();
     if (JSON.stringify(next) !== JSON.stringify(raw)) writeJson(configFile, next);
     writeJson(path.join(state, MARKER), { format: FORMAT, version: VERSION });
     finished(state);
@@ -136,7 +140,7 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync } =
     prune(state, backup);
     fs.rmSync(aside, { recursive: true, force: true });
     out(`Saved trickster ${VERSION} (commit ${commit.slice(0, 12)}) in ${copy}${refreshed ? "; the git hooks run it" : ""}.`);
-    if (from !== VERSION) out(`The pin moved from ${from} to ${VERSION}: commit ${CONFIG_FILE} in a PR (the other clone runs update after it merges).`);
+    if (from !== VERSION) out(`The pin moved from ${from} to ${VERSION}: commit ${CONFIG_FILE} and .claude/settings.json in a PR (the other clone runs update after it merges).`);
     return 0;
   } catch (error) {
     fs.rmSync(staging, { recursive: true, force: true });

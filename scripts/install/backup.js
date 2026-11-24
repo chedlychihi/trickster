@@ -4,6 +4,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { copyTree, readJson, writeJson } = require("../lib/artifacts");
+const { SETTINGS } = require("./plugin-settings");
 
 const KEEP = ["pkg", "backups"]; // never backed up, never removed by a restore
 const RUNNING = "update-in-progress.json"; // names the backup of an update that has not finished
@@ -15,6 +16,10 @@ function backUp(state, configFile, { from, to, now = new Date() }) {
   fs.mkdirSync(path.join(dir, "state"), { recursive: true });
   for (const name of stateEntries(state)) copyTree(path.join(state, name), path.join(dir, "state", name));
   fs.copyFileSync(configFile, path.join(dir, "trickster.config.json"));
+  const settings = path.join(path.dirname(configFile), SETTINGS);
+  if (fs.existsSync(settings)) fs.copyFileSync(settings, path.join(dir, "claude-settings.json"));
+  // Marker distinguishes a new backup with absent settings from an older backup that did not cover them.
+  writeJson(path.join(dir, "plugin-settings.json"), { existed: fs.existsSync(settings) });
   writeJson(path.join(dir, "backup.json"), { from, to, at: now.toISOString() });
   return { dir, from, to };
 }
@@ -26,7 +31,15 @@ function restore(state, backup, configFile) {
     const names = fs.readdirSync(saved); // a backup that cannot be read: nothing removed yet
     for (const name of stateEntries(state)) fs.rmSync(path.join(state, name), { recursive: true, force: true });
     for (const name of names) copyTree(path.join(saved, name), path.join(state, name));
-    if (configFile) fs.copyFileSync(path.join(backup.dir, "trickster.config.json"), configFile);
+    if (configFile) {
+      fs.copyFileSync(path.join(backup.dir, "trickster.config.json"), configFile);
+      const marker = readJson(path.join(backup.dir, "plugin-settings.json"), null);
+      const settings = path.join(path.dirname(configFile), SETTINGS);
+      if (marker?.existed) {
+        fs.mkdirSync(path.dirname(settings), { recursive: true });
+        fs.copyFileSync(path.join(backup.dir, "claude-settings.json"), settings);
+      } else if (marker) fs.rmSync(settings, { force: true });
+    }
   } catch (error) {
     throw new Error(`restoring the backup failed (${error.message}): restore by hand from ${backup.dir} (its state/ folder into ${state}${configFile ? `, its trickster.config.json over ${configFile}` : ""})`);
   }

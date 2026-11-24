@@ -19,6 +19,7 @@ const { runLane } = require("../lanes/runner");
 const { cloneIdOf, setCloneId } = require("../story/clone");
 const { analyse } = require("./analyse");
 const { update, VERSION } = require("./update");
+const { prepareSettings, SETTINGS } = require("./plugin-settings");
 
 const ROOT = path.join(__dirname, "..", "..");
 const SUGGESTED = withDefaults({}).tools.suggested;
@@ -170,11 +171,15 @@ async function runInit(root, { isTTY = Boolean(process.stdin.isTTY && process.st
   config = configOf(answers, current);
   const problems = validateConfig(config);
   if (problems.length) { err(`trickster init: the config would not be valid: ${problems.join("; ")}. Your answers are saved: run init again.`); return 1; }
-  if (!isYes(await ask(`Type yes to write ${CONFIG_FILE} and add ${withDefaults(config).state.dir}/ to .gitignore: `))) { out("Nothing written; your answers are saved for the next run."); return 1; }
+  const saveSettings = prepareSettings(top);
+  out(`  ${SETTINGS}: marketplace ${require("../../hooks/pinned").OWNER}/trickster#v${VERSION}, enable trickster@trickster`);
+  if (!isYes(await ask(`Type yes to write ${CONFIG_FILE}, merge ${SETTINGS} and add ${withDefaults(config).state.dir}/ to .gitignore: `))) { out("Nothing written; your answers are saved for the next run."); return 1; }
+  saveSettings();
   if (gitignore(top, withDefaults(config).state.dir)) out(`Added ${withDefaults(config).state.dir}/ to .gitignore`);
   writeJson(configFile, config);
   fs.rmSync(answersFile, { force: true });
   out(`Wrote ${configFile}: commit it in a PR.`);
+  out(`Commit ${SETTINGS} too. After trusting the folder, each teammate runs: claude plugin install trickster@trickster --scope project`);
   return after(top, config, answers, { ask, out, err, source });
 }
 
