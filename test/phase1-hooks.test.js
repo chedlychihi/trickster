@@ -16,6 +16,7 @@ const STUB = path.join(ROOT, "hooks", "pinned.js");
 const CLI = path.join(ROOT, "bin", "trickster.js");
 const PARTS = ["bin", "scripts", "hooks", ".claude-plugin", "package.json"];
 const readJson = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
+const { copyTree } = require("./helpers/project");
 
 /** A git project (main checkout + one worktree) in a folder with spaces and non-ASCII letters */
 function project(t, { config = JSON.stringify({ version: 1, trickster: PKG.version }) } = {}) {
@@ -41,7 +42,7 @@ function project(t, { config = JSON.stringify({ version: 1, trickster: PKG.versi
 function saveCopy(main, version = PKG.version) {
   const { hashDir } = require(STUB);
   const copy = path.join(main, ".trickster", "pkg", `v${version}`);
-  for (const part of PARTS) fs.cpSync(path.join(ROOT, part), path.join(copy, part), { recursive: true });
+  for (const part of PARTS) copyTree(path.join(ROOT, part), path.join(copy, part)); // never fs.cpSync: helpers/project.js
   fs.writeFileSync(path.join(main, ".trickster", "pkg", `v${version}.json`), JSON.stringify({ version, commit: "0".repeat(40), sha256: hashDir(copy) }));
   return copy;
 }
@@ -225,7 +226,9 @@ test("trickster doctor names the pin and the pinned copy's state", (t) => {
 test("mainCheckout: the main checkout from a worktree, null outside git", (t) => {
   const { mainCheckout } = require("../scripts/lib/main-checkout");
   const p = project(t);
-  assert.equal(path.resolve(mainCheckout(p.wt)).toLowerCase(), path.resolve(p.main).toLowerCase());
+  // git answers the long path (runneradmin), the temp folder may be an 8.3 short one (RUNNER~1)
+  const same = (dir) => fs.realpathSync.native(dir).toLowerCase();
+  assert.equal(same(mainCheckout(p.wt)), same(p.main));
   assert.equal(mainCheckout(p.wt, { exec: () => { throw new Error("not a git repository"); } }), null);
 });
 

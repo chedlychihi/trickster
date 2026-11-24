@@ -35,14 +35,22 @@ function project(t, { config = minimalConfig() } = {}) {
 
 const PARTS = ["bin", "scripts", "hooks", ".claude-plugin", "package.json"];
 
+/** A file or folder copied, folder by folder. Never fs.cpSync: on Node 22 under Windows it left the files out when the
+ * target path had an 8.3 short name (RUNNER~1) and accents, without an error (CI, PR #13) */
+function copyTree(from, to) {
+  if (!fs.statSync(from).isDirectory()) return fs.copyFileSync(from, to);
+  fs.mkdirSync(to, { recursive: true });
+  for (const name of fs.readdirSync(from)) copyTree(path.join(from, name), path.join(to, name));
+}
+
 /** What `trickster update` will do (phase 8): this package copied to <state>/pkg/v<pin>/ and its SHA recorded */
 function saveCopy(main, { state = ".trickster", change } = {}) {
   const { hashDir } = require(path.join(ROOT, "hooks", "pinned.js"));
   const copy = path.join(main, state, "pkg", `v${PIN}`);
-  for (const part of PARTS) fs.cpSync(path.join(ROOT, part), path.join(copy, part), { recursive: true });
+  for (const part of PARTS) copyTree(path.join(ROOT, part), path.join(copy, part));
   if (change) change(copy); // a change `update` recorded (the SHA below covers it)
   fs.writeFileSync(path.join(main, state, "pkg", `v${PIN}.json`), JSON.stringify({ version: PIN, commit: "0".repeat(40), sha256: hashDir(copy) }));
   return copy;
 }
 
-module.exports = { ROOT, PIN, minimalConfig, project, saveCopy, gitIn, tryGit };
+module.exports = { ROOT, PIN, minimalConfig, project, saveCopy, copyTree, gitIn, tryGit };
