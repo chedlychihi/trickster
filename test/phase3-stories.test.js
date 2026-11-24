@@ -363,7 +363,10 @@ test("store: the list lives in the main checkout's state folder from any worktre
   const { openStore } = lib("store");
   const p = project(t);
   const fromWorktree = openStore(p.wt, { now: () => NOW });
-  assert.equal(fromWorktree.file, path.join(p.main, ".trickster", "stories.json"));
+  // git answers the long path (runneradmin) where the temp folder is an 8.3 short one (RUNNER~1): compare real paths
+  const root = path.dirname(path.dirname(fromWorktree.file));
+  assert.equal(fs.realpathSync.native(root), fs.realpathSync.native(p.main));
+  assert.equal(path.relative(root, fromWorktree.file), path.join(".trickster", "stories.json"));
   fromWorktree.change((list) => lib("stories").addStory(list, { title: "one" }, { now: NOW }));
   assert.equal(openStore(p.main).read().items.length, 1);
   fs.writeFileSync(fromWorktree.file, JSON.stringify({ version: 99, next: 2, items: [] }));
