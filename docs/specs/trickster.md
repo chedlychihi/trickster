@@ -467,7 +467,7 @@ Rules (unit tests): config validation (unknown key, missing command, branch name
   ask); overrides (a project skill, agent or rule with a core name wins and `doctor` lists it; an override naming a
   safety gate is refused at load, named, and the core gate runs).
 Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/phase3-stories.test.js`,
-  `test/phase4-tests-first.test.js`, `test/phase6-dashboard.test.js`, `test/phase7-codex.test.js`,
+  `test/phase4-tests-first.test.js`, `test/phase6-dashboard.test.js`, `test/phase6-launch.test.js`, `test/phase7-codex.test.js`,
   `test/journeys/installer.test.js`, `test/journeys/story.test.js`, `test/journeys/two-clones.test.js`,
   `test/journeys/state.test.js`, `test/journeys/lanes.test.js`, `test/journeys/tests-first-python.test.js`,
   `test/journeys/ui-look.test.js`, `test/journeys/safety.test.js`, `test/journeys/windows-paths.test.js`,
@@ -530,6 +530,16 @@ naming no story is refused while `prGate.testsFirst` is set (its brief is `card 
 it has a card or an agent started; `trickster rule` takes names only; the coordinator lock counts an unread lock as
 held. Phase 5c's `story check-tests` verifies the tests-written commit against git and checks its test files and
 order before code; running the lane to confirm the failing count remains with the lane engine.
+Phase 6 (dashboard: server with its page registry, extension registry, page shell, client, icons, palette, Board with
+story card, panel and owner, to-do list, Today, Checks with insights, Runs, Running now, lifecycle stepper and
+pipeline, crash log, launch and `--restart`) built on branch `phase-6-dashboard` in `scripts/dashboard/`: pages drawn
+on the server (every text escaped), the client only jumps, adds an idea and moves a story; the only POSTs are
+`/api/stories` and `/api/stories/<id>/stage`, and a move goes through the same gate as `trickster story set`
+(`scripts/story/typed-set.js`: a fact-decided stage refused, no force from a page, every story rule). A start trusts
+or `--restart` stops a running dashboard only when its port answers with the pid file's pid and this main checkout.
+Checks and Runs read `<state>/checks/*.json` (phase 5a's format).
+Open: a page extension's module is loaded without the per-clone approval (phase 5's); `story fact` refuses an
+extension stage's `endsWith` kind (facts.js KINDS), so only a hand-written fact ends that stage for now.
 
 Known gaps (later phases):
 - A fact whose move a story rule refuses is retried at every reconcile, and its "Move refused" overwrites the story's

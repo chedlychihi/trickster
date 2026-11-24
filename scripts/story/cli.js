@@ -25,8 +25,7 @@ const { mergeStories } = extras;
 const FIELDS = [["--title", "title"], ["--details", "details"], ["--kind", "kind"], ["--stage", "stage"], ["--needs", "needs"], ["--agent", "agent"], ["--pr", "pr"],
   ["--branch", "branch"], ["--parts", "parts"], ["--parent", "parent"], ["--tag", "tag"], ["--size", "size"], ["--about", "about"], ["--next-up", "nextUp"], ["--release", "release"]];
 const SWITCHES = [["--next", "next"], ["--part", "part"], ["--force-split", "forceSplit"], ["--seen", "seen"]];
-// The fields a fact decides (sync.js factsDecided): typed only with --force
-const DERIVED = { stage: "stage", agent: "agent", pr: "pr" };
+const { typedSet } = require("./typed-set");
 
 function parse(args) {
   const option = (name) => { const at = args.indexOf(name); return at < 0 || args[at + 1] === undefined ? undefined : args[at + 1]; };
@@ -87,20 +86,8 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
       return told(change((list) => S.addStory(list, { ...fields, title: rest[0], steps: all("--step") }, { by, now: now() })), "Added");
     }
     case "set": {
-      const item = store.read().items.find((one) => String(one.id) === id);
-      const decided = Object.keys(DERIVED).filter((key) => key in fields && item?.factsDecided?.[key]);
-      const force = option("--force");
-      const fixed = item && "kind" in fields && fields.kind !== item.kind ? require("./cards").kindFixed(store, item) : null;
-      if (fixed) return fail(fixed);
-      if (decided.length && !force) return fail(decided.map((key) => `#${id} ${key} follows from ${item.factsDecided[key].fact}: record a fact, or --force "<reason>"`).join("\n"));
-      const forced = Object.fromEntries(decided.map((key) => [key, fields[key]]));
-      const typed = Object.fromEntries(Object.entries(fields).filter(([key]) => !decided.includes(key)));
-      let result = Object.keys(typed).length || !decided.length ? change((list) => S.setStory(list, id, typed, { by, now: now() })) : { item };
-      if (!result.error && decided.length) {
-        const recorded = store.record({ story: id, kind: "forced", by: env.TRICKSTER_AGENT || by, data: { fields: forced, reason: force } });
-        if (recorded.error) return fail(recorded.error);
-        result = { item: store.read().items.find((one) => String(one.id) === id) };
-      }
+      // The one typed-change gate, shared with the dashboard's moves (typed-set.js)
+      let result = typedSet(store, id, fields, { by, force: option("--force"), actor: env.TRICKSTER_AGENT || by, now: now() });
       for (const text of all("--step")) if (!result.error) result = change((list) => S.stepStory(list, id, { add: text }, { now: now() }));
       return told(result, "Updated");
     }
