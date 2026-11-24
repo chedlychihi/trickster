@@ -54,12 +54,15 @@ Setup creates or merges `.claude/settings.json`, keeping every other key and per
   },
   "enabledPlugins": { "trickster@trickster": true },
   "permissions": {
-    "ask": ["Bash(trickster approve:*)", "Bash(trickster.cmd approve:*)", "PowerShell(trickster approve:*)", "PowerShell(trickster.cmd approve:*)"]
+    "ask": ["Bash(trickster approve:*)", "Bash(trickster.cmd approve:*)", "PowerShell(trickster approve:*)", "PowerShell(trickster.cmd approve:*)",
+            "Bash(node *trickster* approve*)", "PowerShell(node *trickster* approve*)"],
+    "deny": ["Edit(**/trickster/approvals.json)", "Write(**/trickster/approvals.json)", "Bash(*approvals.json*)", "PowerShell(*approvals.json*)"]
   }
 }
 ```
 
-The `ask` rule makes Claude Code ask you before every `trickster approve`, also in auto mode or with an allowlist. An
+The `ask` rule makes Claude Code ask you before every `trickster approve`, also in auto mode or with an allowlist; the
+`deny` rules keep Claude from writing the approvals file itself (a script it writes is not covered). An
 invalid `.claude/settings.json` is named before anything is written; fix it and run the command again.
 
 Commit `trickster.config.json`, `.gitignore` and `.claude/settings.json` in one PR. Merge that first PR on GitHub:

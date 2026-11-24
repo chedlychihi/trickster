@@ -581,7 +581,7 @@ chain the project's own (`doctor --git-hooks --chain`, chain.json keeps it for a
 whose files differ from the tag. Trial 1 gaps fixed: the welcome names only playbook files that exist; `--help` after
 any command; `check` names each lane before it runs; ship says "PR checks: none yet"; the merge gate on a base
 without a config (the install PR) is refused cleanly, naming GitHub; a command's synchronous error prints one line,
-never a stack; a `test:<x>` lane covers `test/<x>/**`. Known limits: the `ask` rule covers `trickster approve` in
+never a stack; a `test:<x>` lane covers `test/<x>/**`. Known limits: the `ask` rule covers `trickster approve` (also through node) and deny rules cover writing `approvals.json` in
 Claude's shell, not a script that writes `approvals.json`; a hook added to the project's folder after setup is chained
 only after `doctor --git-hooks --chain` again; the deny rules also refuse reading `core.hooksPath` and a commit
 message naming `--no-verify` (over-refusing).

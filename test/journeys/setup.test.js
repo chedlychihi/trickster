@@ -92,8 +92,9 @@ test("setup --answers merges the ask rule into existing settings, never replacin
   assert.equal(p.apply(answers).code, 0);
   const settings = read(p.settings);
   assert.deepEqual(settings.permissions.allow, ["Read"]);
-  assert.deepEqual(settings.permissions.deny, ["Bash(curl:*)"]);
-  assert.deepEqual(settings.permissions.ask, ["Bash(rm:*)", ...ASK]);
+  const rules = require("../../scripts/install/plugin-settings");
+  assert.deepEqual(settings.permissions.deny, ["Bash(curl:*)", ...rules.DENY]);
+  assert.deepEqual(settings.permissions.ask, ["Bash(rm:*)", ...rules.ASK]);
   assert.equal(settings.enabledPlugins["other@team"], false);
   const once = fs.readFileSync(p.settings, "utf8");
   assert.equal(p.apply(p.detect().answers).code, 0);

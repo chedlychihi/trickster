@@ -1,4 +1,4 @@
-// What `trickster init` reads before it asks (spec Flow 1): the project's languages, its test commands (the proposed
+// What `trickster setup --detect` reads before Claude asks (spec Flow 1): the project's languages, its test commands (the proposed
 // lanes), branches, whether it has a UI, Codex and the personal tools on this PC. Files, git refs and PATH only: no
 // project command runs here. Tests: test/journeys/installer.test.js.
 const fs = require("node:fs");
@@ -51,7 +51,7 @@ function installedTools(names, { home, env }) {
     || plugins.some((plugin) => plugin.split("@")[0] === name) || onPath(name, env));
 }
 
-/** What init proposes: { languages, name, lanes, base, live, ui, codex, tools: { installed, missing } } */
+/** What setup proposes: { languages, name, lanes, base, live, ui, codex, tools: { installed, missing } } */
 function analyse(root, { env = process.env, home, suggested = [] } = {}) {
   const pkg = readJson(path.join(root, "package.json"));
   const languages = [...new Set(LANGUAGES.filter(([file]) => fs.existsSync(path.join(root, file))).map(([, language]) => language))];

@@ -75,7 +75,7 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync } =
   const where = gitPaths(root);
   if (!where) refuse(`not in a git checkout: ${root}`);
   const configFile = path.join(where.top, CONFIG_FILE);
-  if (!fs.existsSync(configFile)) refuse(`no ${CONFIG_FILE} in ${where.top}: run trickster init first`);
+  if (!fs.existsSync(configFile)) refuse(`no ${CONFIG_FILE} in ${where.top}: run /trickster:setup first`);
   let raw;
   try { raw = JSON.parse(fs.readFileSync(configFile, "utf8").trimStart()); } catch (error) { refuse(`${CONFIG_FILE} is not valid JSON (${error.message})`); }
   const format = raw.version ?? 1;

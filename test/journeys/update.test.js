@@ -179,6 +179,7 @@ test("journey update: project marketplace follows the installed version and keep
   expected.extraKnownMarketplaces.trickster.source = { source: "github", repo: `${owner()}/trickster`, ref: `v${NEXT}` };
   expected.enabledPlugins["trickster@trickster"] = true;
   expected.permissions.ask = require("../../scripts/install/plugin-settings").ASK; // Claude Code asks before trickster approve
+  expected.permissions.deny = require("../../scripts/install/plugin-settings").DENY; // no agent writes approvals.json
   assert.deepEqual(read(file), expected);
   const once = fs.readFileSync(file, "utf8");
   assert.equal(update(src.dir, p, src).status, 0);

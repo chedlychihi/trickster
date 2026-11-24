@@ -1,4 +1,4 @@
-// The same PATH lookup init uses; never probe the real Codex during discovery.
+// The same PATH lookup setup uses; never probe the real Codex during discovery.
 const fs = require("node:fs");
 const path = require("node:path");
 const os = require("node:os");

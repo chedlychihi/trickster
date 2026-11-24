@@ -1,11 +1,15 @@
-// Project plugin declarations (spec Flow 1, 7). Preserve project settings; one atomic write after init's typed OK.
+// Project plugin declarations (spec Flow 1, 7): the plugin pin, the ask rule for trickster approve, the deny rules for
+// approvals.json. Preserve project settings; one atomic write after the OK on /trickster:setup's summary.
 const fs = require("node:fs");
 const path = require("node:path");
 const { OWNER } = require("../../hooks/pinned");
 const { writeJson } = require("../lib/artifacts");
 const VERSION = require("../../package.json").version;
 const SETTINGS = ".claude/settings.json";
-const ASK = ["Bash(trickster approve:*)", "Bash(trickster.cmd approve:*)", "PowerShell(trickster approve:*)", "PowerShell(trickster.cmd approve:*)"];
+const ASK = ["Bash(trickster approve:*)", "Bash(trickster.cmd approve:*)", "PowerShell(trickster approve:*)", "PowerShell(trickster.cmd approve:*)",
+  "Bash(node *trickster* approve*)", "PowerShell(node *trickster* approve*)"]; // the CLI through node
+// An agent never writes the approvals itself (Claude's file tools or a shell). Not covered: a script that writes it.
+const DENY = ["Edit(**/trickster/approvals.json)", "Write(**/trickster/approvals.json)", "Bash(*approvals.json*)", "PowerShell(*approvals.json*)"];
 const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
 /** Prepare without writing: malformed settings must never be replaced by defaults. */
@@ -32,11 +36,12 @@ function prepareSettings(top) {
   // Claude Code asks the owner before every `trickster approve`, also in auto mode or with an allowlist (#42)
   if (Object.hasOwn(next, "permissions") && !object(next.permissions)) throw new Error(`${SETTINGS}: permissions must be an object`);
   const ask = next.permissions?.ask ?? [];
-  if (!Array.isArray(ask)) throw new Error(`${SETTINGS}: permissions.ask must be a list`);
-  next.permissions = { ...next.permissions, ask: [...ask, ...ASK.filter((rule) => !ask.includes(rule))] };
+  const deny = next.permissions?.deny ?? [];
+  if (!Array.isArray(ask) || !Array.isArray(deny)) throw new Error(`${SETTINGS}: permissions.ask and permissions.deny must be lists`);
+  next.permissions = { ...next.permissions, ask: [...ask, ...ASK.filter((rule) => !ask.includes(rule))], deny: [...deny, ...DENY.filter((rule) => !deny.includes(rule))] };
   return () => {
     if (text === null || JSON.stringify(JSON.parse(text.trimStart())) !== JSON.stringify(next)) writeJson(file, next);
   };
 }
 
-module.exports = { prepareSettings, SETTINGS, ASK };
+module.exports = { prepareSettings, SETTINGS, ASK, DENY };

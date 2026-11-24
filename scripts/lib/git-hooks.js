@@ -33,11 +33,12 @@ function stub(hook, dir, chain) {
   const head = "#!/bin/sh\n# trickster git safety hook (written by trickster doctor --git-hooks)\n";
   if (!chain) return `${head}${guard} || exit 1\n`;
   const own = `"${shPath(chain)}/${hook}"`;
-  if (hook !== "pre-push") return `${head}${guard} || exit 1\nif [ -f ${own} ]; then exec ${own} "$@"; fi\n`;
-  return `${head}input=$(mktemp) || exit 1\ncat > "$input"\n${guard} < "$input" || { rm -f "$input"; exit 1; }\n`
-    + `if [ -f ${own} ]; then ${own} "$@" < "$input"; code=$?; else code=0; fi\nrm -f "$input"\nexit $code\n`;
+  // -x: git itself skips a hook that is not executable
+  if (hook !== "pre-push") return `${head}${guard} || exit 1\nif [ -x ${own} ]; then exec ${own} "$@"; fi\n`;
+  return `${head}input=$(mktemp) || exit 1\ntrap 'rm -f "$input"' EXIT\ncat > "$input"\n${guard} < "$input" || exit 1\n`
+    + `if [ -x ${own} ]; then ${own} "$@" < "$input" || exit 1; fi\n`;
 }
-const passThrough = (hook, chain) => `#!/bin/sh\n# trickster: the project's own ${hook}, chained (trickster doctor --git-hooks --chain)\nexec "${shPath(chain)}/${hook}" "$@"\n`;
+const passThrough = (hook, chain) => `#!/bin/sh\n# trickster: the project's own ${hook}, chained (trickster doctor --git-hooks --chain)\nif [ -x "${shPath(chain)}/${hook}" ]; then exec "${shPath(chain)}/${hook}" "$@"; fi\n`;
 
 /** The project's own hooks: { path (as configured, or the .git/hooks folder), names } or { path: null, names: [] } */
 function ownHooks(top, mine) {
