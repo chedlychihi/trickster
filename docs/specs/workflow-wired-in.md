@@ -48,6 +48,12 @@ Open questions: none (decisions below).
   or says it wants a feature or a fix gets the context; a question ("how do I add...", "what does...") or a review
   gets none.
 - Project-neutral: no project's words in the core.
+- Issue intake: the session-start check (`orchestrate.js` main: `trickster story orchestrate`, the welcome) lists each
+  open GitHub issue no story links (a story links issue N by "(#N)" or "issue #N" in its title or details, or a
+  recorded link), with the fix: triage it into a step on an existing story, or at most one new sub-story under the
+  right main story, then `gh issue comment <n> --body "Tracked as story #<id> (<title>)"`. gh unreadable gives the
+  "gh couldn't be read" line, never "fine". `trickster doctor` notes each such issue ("note:", exit stays 0). Skills
+  `triage` and `orchestrate` (session start) say to do this without being told. Tests: `test/issue-intake.test.js`.
 
 ## Test plan
 
