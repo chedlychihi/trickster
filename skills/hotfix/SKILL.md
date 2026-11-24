@@ -1,0 +1,16 @@
+---
+name: hotfix
+description: Use when the user types /hotfix (only the user starts it, it changes what is live).
+disable-model-invocation: true
+---
+
+# Hotfix
+
+1. A short spec and one Q&A round (rule `feature-spec`; rule `no-shortcuts`).
+2. `git fetch origin`, then a `fix/` branch from `origin/<live>` (`branches.live` of the config) in its own worktree
+   (skill `worktree`); never work on a protected branch itself.
+3. The failing regression test first (its commit "Tests first: …"), then fix the cause.
+4. Ship with the live branch as the base (skill `ship-a-branch`, `--base <live>`); the full local check, never a
+   light one (phase 5).
+5. After the user's merge: merge the live branch back into the base branch by a PR, so the fix is not lost.
+6. Give the user the steps to take it live and to roll back; never deploy or connect to a live system yourself.

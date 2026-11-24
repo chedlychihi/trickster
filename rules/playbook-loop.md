@@ -1,0 +1,25 @@
+# Playbook loop: fix the playbook, not the chat
+
+A correction given once is followed by every later session, on every clone and by every agent, because it lives in
+the project's shared playbook, not in one computer's private memory or one chat.
+
+## The loop
+
+- The user corrects Claude ("never do X") → in the same turn Claude writes the rule line into its one home (the
+  project's CLAUDE.md, a skill, the team playbook, the agent traps), adds a check where one can catch it (a test, an
+  audit), and a step "Playbook: <file> now says …" on the story that caused it. The retro counts those steps.
+- An agent's work comes back wrong → name the rule that was missing or unclear, change it (one line, its one home),
+  add the check, and rerun the job from the fixed rule (a fresh brief); never patch it in the chat.
+- A mistake two agents made → one line in the agent traps (`trickster rule rule:agent-traps`).
+- Private memory keeps only personal facts (hours, this computer's tools), never a rule.
+
+## The two playbooks (the mechanism; each project writes its own content)
+
+- The team playbook (`playbook.team` in `trickster.config.json`): every rule that makes the work better, the same for
+  every person, clone and agent. Read at every session start (hook welcome names it).
+- The owner playbook (`playbook.owner`): only the owner's own workflow (their role, questions, focus, owner-only
+  automation). Read on the owner's clone only: `project.owner` is this clone's GitHub login or git user name.
+- One rule per line, under topic headings; a rule said twice is merged into its one home.
+- A core rule the project wants different is an override (`trickster doctor` lists it), never an edit of the
+  pinned package; safety gates are never overridden.
+- Templates: `trickster rule rule:team-playbook`, `trickster rule rule:owner-playbook` (headings only).

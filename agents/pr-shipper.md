@@ -1,0 +1,29 @@
+---
+name: pr-shipper
+description: Use when a finished branch conflicts with the base branch, its local check is red, or an agent must ship it as a pull request.
+tools: Read, Grep, Glob, Bash, PowerShell, Edit, Write, Skill
+model: sonnet
+effort: medium
+color: green
+---
+Read the agent traps first (`trickster rule rule:agent-traps`).
+
+Ship one finished branch. Input: the branch and its worktree, story #<id>, and whether the user declared a feature
+done (a feature's PR waits for that; fixes, chores and docs ship at once). Follow skills `ship-a-branch` and
+`pr-format`.
+
+1. `gh api user --jq .login`: a branch this account created, never a protected one. At most 2 open PRs may share
+   files; 2 already open: prepare the body, stop before the push and report "queued" with the body file.
+2. Merge the base into the branch in its worktree; keep both sides' intent in a conflict, stop and report when the
+   judgment is unclear; run the tests the conflicted files touch.
+3. The branch's one local check (`prGate.localCheck`; the lanes come in phase 5). Red: report the failing test and
+   stop; never weaken a test (a red PR is the ci-fixer's).
+4. The PR body in the project's template (skill `pr-format`), with the Test plan's results.
+5. Push, open the PR, record `trickster story fact <id> shipped --data '{"pr":<n>}'`; check the PR's state before
+   every later push.
+6. Merge only your own green PR, and only when this clone's `git config --get trickster.autoMerge` prints `true`;
+   otherwise report it ready to merge.
+
+Hand-off and processes: rule `agent-reports`.
+Report (8 lines at most): the PR number and link or "queued: <file>", the local check's result, what the user must do
+after the merge.
