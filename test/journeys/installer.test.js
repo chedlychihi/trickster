@@ -175,4 +175,50 @@ test("init without an interactive terminal is refused: nothing asked, nothing wr
   assert.equal(spawned.status, 1);
   assert.match(spawned.stderr, /interactive terminal/);
   assert.equal(fs.existsSync(p.config), false);
+  assert.equal(fs.existsSync(path.join(p.main, ".claude/settings.json")), false);
 });
+
+test("init creates or merges trusted project plugin settings only after the typed OK", async (t) => {
+  const plugin = read(path.join(ROOT, ".claude-plugin/plugin.json"));
+  const owner = new URL(plugin.repository).pathname.split("/")[1];
+  for (const existing of [null, { permissions: { allow: ["Read"] }, enabledPlugins: { "other@team": false },
+    extraKnownMarketplaces: { team: { source: { source: "github", repo: "team/plugins" } } } }]) {
+    const p = nodeApp(t, { scripts: {} });
+    const file = path.join(p.main, ".claude/settings.json");
+    if (existing) { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(existing)); }
+    const before = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null;
+    const refused = terminal([[/Type yes to write/, "no"]]);
+    assert.equal(await init(p, refused), 1);
+    assert.equal(fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null, before);
+    const approved = terminal([[/Type yes to write/, (question) => {
+      assert.match(question, /\.claude\/settings\.json/);
+      assert.equal(fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null, before);
+      return "yes";
+    }], [/Type yes to install/, "no"], ...YES]);
+    assert.equal(await init(p, approved), 0, approved.text());
+    assert.deepEqual(read(file), { ...existing,
+      extraKnownMarketplaces: { ...existing?.extraKnownMarketplaces, trickster: {
+        source: { source: "github", repo: `${owner}/trickster`, ref: `v${PIN}` },
+      } }, enabledPlugins: { ...existing?.enabledPlugins, "trickster@trickster": true },
+    });
+    const once = fs.readFileSync(file, "utf8");
+    assert.equal(await init(p, terminal([[/exists/i, "yes"], [/Type yes to install/, "no"], ...YES])), 0);
+    assert.equal(fs.readFileSync(file, "utf8"), once, "repeat setup keeps settings stable");
+  }
+});
+
+for (const configured of [false, true]) {
+  test(`invalid project settings stop init before any question (configured: ${configured})`, async (t) => {
+    const p = nodeApp(t, { scripts: {} });
+    if (configured) fs.writeFileSync(p.config, JSON.stringify({ version: 1, trickster: PIN }));
+    const file = path.join(p.main, ".claude/settings.json");
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    for (const invalid of ["{ broken JSON", "[]"]) {
+      fs.writeFileSync(file, invalid);
+      const term = terminal([[/exists/i, "yes"]]);
+      await assert.rejects(init(p, term), /\.claude\/settings\.json/);
+      assert.deepEqual(term.asked, [], "settings are checked before even the setup-again question");
+      assert.equal(fs.readFileSync(file, "utf8"), invalid);
+    }
+  });
+}

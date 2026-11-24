@@ -1,0 +1,8 @@
+{
+  "name": "trickster",
+  "owner": { "name": "chedlychihi" },
+  "description": "The trickster development workflow for Claude Code.",
+  "plugins": [
+    { "name": "trickster", "source": "./" }
+  ]
+}

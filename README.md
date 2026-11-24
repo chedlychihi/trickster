@@ -15,6 +15,7 @@ SHA-verified copy of the pinned version, and refuse commits and pushes when that
 `trickster.config.json` is checked against its schema (`trickster doctor` names a bad key), state files are written
 atomically, and `trickster doctor --git-hooks` installs git hooks that refuse commits, merges and pushes on the
 protected branches, after your typed OK.
+Version 0.1.1 fixes plugin installation: a pinned marketplace, Bash/Windows CLI shims, and merged project plugin settings on init/update.
 Phase 8: `npx github:<owner>/trickster#v<version> init` asks the setup in four rounds in your own terminal (answers
 saved, so Ctrl-C resumes), probes only the commands you approve, writes the config last, gitignores `.trickster/`,
 saves the pinned copy and sets `core.hooksPath` after your OK. `trickster update`, run as the new version, saves and
