@@ -9,6 +9,7 @@
 //   note <id> "<text>" | note-answered <id> "<what I did>" | picture <id> <file>… | merge <from> <into>
 //   fact <id> <kind> [--by <actor>] [--data '<json>']     a fact, then the stories reconciled (facts.js KINDS)
 //   watch [--once] | clone [<letter>] | pr-name <id> | release-import <gaps.json>
+//   estimate, plan, of, decision, decisions, round, handoff, retro: the project's memory (cli-more.js)
 // A stage, agent or PR a fact decided is refused when typed, unless --force "<reason>" (recorded as a forced fact).
 // Tests: test/phase3-stories.test.js, test/journeys/two-clones.test.js.
 const fs = require("node:fs");
@@ -55,6 +56,8 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
     if (parsed.clone && parsed.clone !== store.clone()) return { error: `${ref} is clone ${parsed.clone}'s story: change it in that clone` };
     return { id: String(parsed.id) };
   };
+  const more = require("./cli-more");
+  if (more.COMMANDS.includes(command)) return more.run(command, rest, { store, env, out, err, local });
   const target = local(rest[0]);
   const needsTarget = !["list", "add", "watch", "clone", "release-import", "fact"].includes(command);
   if (needsTarget && target.error) return fail(target.error);
