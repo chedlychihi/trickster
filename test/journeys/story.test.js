@@ -1,0 +1,62 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { shipping, read } = require("../helpers/ship");
+const { gitIn } = require("../helpers/project");
+const { openStore } = require("../../scripts/story/store");
+const { addStory, setStory, stepStory } = require("../../scripts/story/stories");
+const Facts = require("../../scripts/story/facts");
+
+test("story: spec, failing tests fact, build, review, local status, PR, merge gate, watcher; retained facts", (t) => {
+  const p = shipping(t); const store = openStore(p.wt); store.setClone("a");
+  store.change((list) => addStory(list, { title: "Lane feature", kind: "feature", stage: "spec" }));
+  assert.match(p.run("story", ["card", "brief", "1"]).stderr, /tests-written/);
+  gitIn(p.wt, "branch", "-m", "feature/a-1-lane");
+  const tests = p.commit("test/feature.test.js", `require('node:test')('feature', () => {
+    require('node:assert/strict').equal(require('node:fs').readFileSync('A/input.txt', 'utf8'), 'implemented');
+  });`, "Tests first: feature");
+  const testEnv = { ...process.env }; delete testEnv.NODE_TEST_CONTEXT;
+  const testRun = () => spawnSync(process.execPath, ["--test", "test/feature.test.js"], { cwd: p.wt, env: testEnv, encoding: "utf8", shell: false, windowsHide: true });
+  const failing = testRun(); assert.equal(failing.status, 1, failing.stdout + failing.stderr); assert.match(failing.stdout, /fail 1/);
+  store.record({ story: "a-1", kind: "tests-written", by: "test-writer", data: { commit: tests, branch: "feature/a-1-lane", failing: 1 } });
+  p.commit("A/input.txt", "implemented");
+  assert.equal(testRun().status, 0);
+  store.record({ story: "a-1", kind: "built", by: "builder" }); store.record({ story: "a-1", kind: "approved", by: "reviewer" });
+  const run = p.run("ship", [...p.args, "--story", "a-1"]);
+  assert.equal(run.status, 0, run.stderr); assert.match(read(p.file)[0].title, /^a-1:/);
+  const fact = Facts.readFacts(store.factsFile).facts.find((one) => one.kind === "pr");
+  assert.equal(fact.story, "a-1"); assert.equal(fact.data.pr, 1); assert.equal(store.read().items[0].link.pr, 1);
+  assert.equal(Facts.readFacts(store.factsFile).facts.some((one) => one.kind === "merged"), false);
+  assert.equal(p.run("merge", ["1"]).status, 0);
+  const watch = p.run("story", ["watch", "--once"]); assert.equal(watch.status, 0, watch.stderr);
+  assert.equal(store.read().items[0].stage, "done");
+  assert.equal(Facts.readFacts(store.factsFile).facts.filter((one) => one.kind === "merged").length, 1);
+  assert.equal(p.run("story", ["watch", "--once"]).status, 0);
+  assert.equal(Facts.readFacts(store.factsFile).facts.filter((one) => one.kind === "merged").length, 1);
+  const facts = fs.readFileSync(store.factsFile, "utf8");
+  p.git("merge", "--ff-only", "feature/a-1-lane");
+  p.git("worktree", "remove", p.wt); p.git("branch", "-d", "feature/a-1-lane");
+  assert.equal(fs.existsSync(p.wt), false); assert.equal(p.git("branch", "--list", "feature/a-1-lane").trim(), "");
+  fs.appendFileSync(path.join(p.state, "runs.jsonl"), `${JSON.stringify({ kind: "check", at: "2000-01-01T00:00:00.000Z" })}\n`);
+  assert.equal(p.run("check", ["--light"], { cwd: p.main }).status, 0);
+  assert.equal(fs.readFileSync(store.factsFile, "utf8"), facts); assert.equal(store.read().items[0].stage, "done");
+  assert.equal(fs.readFileSync(path.join(p.state, "runs.jsonl"), "utf8").includes("2000-01-01"), false);
+});
+
+test("story: merge refuses missing tests fact and UI Look OK; a missing linked story fails closed", (t) => {
+  const p = shipping(t, { ui: { lookStep: true } }); const store = openStore(p.wt);
+  store.change((list) => addStory(list, { title: "UI feature", kind: "feature" }));
+  p.commit("A/input.txt", "implemented"); assert.equal(p.run("ship", p.args).status, 0);
+  store.change((list) => setStory(list, 1, { pr: 1, branch: "feature/x" }));
+  let run = p.run("merge", ["1"]); assert.equal(run.status, 1); assert.match(run.stderr, /tests-written/);
+  store.record({ story: "1", kind: "tests-written", by: "test-writer", data: { commit: "abc1234", branch: "feature/x", failing: 1 } });
+  run = p.run("merge", ["1"]); assert.equal(run.status, 1); assert.match(run.stderr, /Look OK/);
+  store.change((list) => stepStory(list, 1, { add: "Look OK", done: true }));
+  assert.equal(p.run("merge", ["1"]).status, 0);
+  const prs = read(p.file); prs[0].state = "OPEN"; prs[0].title = "z-99: foreign feature"; prs[0].headRefName = "feature/z-99-missing";
+  fs.writeFileSync(p.file, JSON.stringify(prs));
+  store.change((list) => ({ list: { ...list, items: [] }, status: 200 }));
+  run = p.run("merge", ["1"]); assert.equal(run.status, 1); assert.match(run.stderr, /story|clone/i);
+});
