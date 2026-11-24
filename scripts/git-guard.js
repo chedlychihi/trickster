@@ -20,6 +20,11 @@ function currentBranch() {
 /** The refusal for this hook, or null when git may go on; `input` is pre-push's stdin */
 function refusal(hook, input) {
   const top = git("rev-parse", "--show-toplevel");
+  if (hook === "pre-commit") {
+    const { scanSecrets, hitLine } = require("./checks/secrets");
+    const hits = scanSecrets(top);
+    if (hits.length) return `Commit refused by check-secrets:\n${hits.map(hitLine).join("\n")}`;
+  }
   const config = loadConfig(top);
   if (!config) return `Refused: no ${CONFIG_FILE} in ${top}, so trickster cannot tell the protected branches. Restore it, or leave trickster with \`git config --unset core.hooksPath\` in your own terminal.`;
   const { base, protected: guarded, prefixes } = branches(config);

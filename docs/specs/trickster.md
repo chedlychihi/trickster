@@ -473,6 +473,8 @@ Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/pha
 
 ## Status
 
+Phase 5c built: standalone secret, installed-packages, feature-tests, specs-done and docs-impact checks; secret commits refused by the pinned pre-commit hook.
+
 Carry-over for phase 8 (review 24-11): `<state>/githooks/plugin.json` and `pinned.js` are frozen at install, so after
 `update` moves the pin every commit is refused ("versions differ") until `doctor --git-hooks` runs again; `update` must
 refresh both files (or the `--git` path compares only the copy against the pin).
@@ -503,7 +505,8 @@ the onboarding guide name phase 5, 6, 7 or 8.
 Review fixes 24-11: the hook reads a plugin agent's name (`trickster:builder`) as its role; a builder or Codex start
 naming no story is refused while `prGate.testsFirst` is set (its brief is `card brief`); a story's kind is fixed once
 it has a card or an agent started; `trickster rule` takes names only; the coordinator lock counts an unread lock as
-held. Not done: the tests-written fact's commit is not checked against git (phase 5 runs the lane to confirm it).
+held. Phase 5c's `story check-tests` verifies the tests-written commit against git and checks its test files and
+order before code; running the lane to confirm the failing count remains with the lane engine.
 
 Known gaps (later phases):
 - A fact whose move a story rule refuses is retried at every reconcile, and its "Move refused" overwrites the story's
