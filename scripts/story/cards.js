@@ -9,6 +9,7 @@ const { readJson, writeJson } = require("../lib/artifacts");
 const { resolve } = require("../lib/overrides");
 const Facts = require("./facts");
 const { refOf } = require("./clone");
+const { childrenOf } = require("./links");
 const { KINDS, extensionKinds, likeOf } = require("./stages");
 
 // Spec values: the exact values the spec fixes, word for word; You'd accept when: the spec's own checks, ticked with proof
@@ -77,8 +78,16 @@ function testsWrittenOf(store, id) {
   return Facts.readFacts(store.factsFile).facts.filter((one) => one.kind === "tests-written" && refs.includes(String(one.story))).at(-1) || null;
 }
 
-/** null when the gate lets the story's card or brief through, else the refusal */
+/** A main story takes no card or agent: name the sub-stories that can take the work instead */
+function mainStoryRefusal(items, item) {
+  const children = childrenOf(items, item.id);
+  return children.length ? `#${item.id} is a main story; use its sub-stories: ${children.map((one) => `#${one.id} ${one.title}`).join(", ")}` : null;
+}
+
+/** null when the gates let the story's card or brief through, else the refusal */
 function gateRefusal(store, item) {
+  const main = mainStoryRefusal(store.read().items, item);
+  if (main) return main;
   if (!needsTests(item, store.config) || testsWrittenOf(store, item.id)) return null;
   return `#${item.id} has no tests-written fact: a ${item.kind} story's card and brief wait for the test-writer's "Tests first:" commit and its fact (trickster story fact ${item.id} tests-written --by test-writer --data '{"branch":…,"commit":…,"failing":…}')`;
 }
@@ -190,4 +199,4 @@ function rules(who, { root, config, scratchpad } = {}) {
   return Object.entries(fill).reduce((out, [token, value]) => out.split(token).join(value), kept.join("\n")).trim();
 }
 
-module.exports = { SECTIONS, FORS, FAILURE_MODES, sectionsOf, check, needsTests, testsWrittenOf, gateRefusal, kindFixed, readCard, saveCard, brief, covers, changedFiles, review, formatReview, commitsOf, testsFirst, pathsIn, rules, isTest };
+module.exports = { SECTIONS, FORS, FAILURE_MODES, sectionsOf, check, needsTests, testsWrittenOf, mainStoryRefusal, gateRefusal, kindFixed, readCard, saveCard, brief, covers, changedFiles, review, formatReview, commitsOf, testsFirst, pathsIn, rules, isTest };

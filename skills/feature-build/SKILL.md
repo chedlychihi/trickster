@@ -20,11 +20,11 @@ skipping a step, read rule `no-shortcuts` (its excuses); each session ends with 
      the size of each.
 2. **Branch** `feature/<name>` from a fresh `origin/<base>`, local only; save the spec with `## Test plan` and
    `## Status` (`<!-- template: spec -->` on its first line).
-3. **Spec review**: the `spec-reviewer` agent; its findings (5 at most) join the last Q&A round as one multi-select.
-4. **Tests first**, before any feature code: the `test-writer` agent writes the failing journey and rule tests, commits
+3. **Spec review**: the `trickster:spec-reviewer` agent; its findings (5 at most) join the last Q&A round as one multi-select.
+4. **Tests first**, before any feature code: `trickster:test-writer` writes the failing journey and rule tests, commits
    "Tests first: <feature> (failing)" and records the `tests-written` fact. Each test fails because the feature is
-   missing, never a typo or a missing import. Without that fact no card and no builder start (the tests-first gate).
-5. **The build**: the job card (skill `orchestrate`, `job-card.md`), then the builder; or the main conversation
+   missing, never a typo or a missing import. Without that fact no card and no `trickster:builder` start (the tests-first gate).
+5. **The build**: the job card (skill `orchestrate`, `job-card.md`), then `trickster:builder`; or the main conversation
    itself in Light mode. Locally only the affected tests.
 6. **Self-preview**: read every screen or output the feature shows as its user before asking anyone to look; fix
    what is wrong as refine round 1, each fix with its test.

@@ -18,6 +18,9 @@ protected branches. When the project has its own git hooks, `--chain` runs them 
 arguments and stdin.
 Version 0.1.1 fixed plugin installation: a pinned marketplace, Bash/Windows CLI shims, and merged project plugin
 settings.
+Workflow self-fixes (#38): skills name plugin agent types, ambiguous briefs and main stories take no agent,
+main stories take no job card, `docs/parity.md` is the one parity checklist, shipping uses `trickster ship`, and
+shipped/merged facts tick ship/merge tasks.
 Version 0.1.2 (Claude-guided setup, #42): install the plugin, then type `/trickster:setup`. Claude runs
 `trickster setup --detect`, which writes nothing, and shows you one summary to confirm. Then it runs
 `trickster setup --answers <file>`, which writes the config, the `.gitignore` line, the plugin pin with an `ask` rule

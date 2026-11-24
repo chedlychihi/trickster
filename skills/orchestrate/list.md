@@ -15,11 +15,11 @@ Each story the user typed that isn't triaged yet, at session start and when one 
 2. Sort it: a bug → a short spec, one Q&A round, its failing regression test; a feature or behaviour change → the spec
    Q&A (skill `feature-build`), `--needs "your spec Q&A"`; a question → answered, the story done.
 3. Its first step and its rank in Next (the user's ideas first); a related story joins its round (`--branch`).
-4. Its card only after the spec is agreed and the test-writer's `tests-written` fact (`job-card.md`).
+4. Its card only after the spec is agreed and `trickster:test-writer`'s `tests-written` fact (`job-card.md`).
 
 ## Keep the list clean
 
-After each merge and each agent's report (the `tracker` agent for a big pass):
+After each merge and each agent's report (`trickster:tracker` for a big pass):
 - A story another's work covers: On hold, a step "closes when #n merges".
 - Duplicates merged (`trickster story merge <from> <into>`), the user's words kept.
 - Needs-you lines current: only what is still needed, with the exact command or clicks.
