@@ -52,7 +52,7 @@ function openStore(root, { now = Date.now, config } = {}) {
         return result;
       });
     } catch (error) {
-      if (/is locked by pid/.test(error.message)) return { status: 423, error: error.message };
+      if (/ is locked[: ]/.test(error.message)) return { status: 423, error: error.message };
       throw error;
     }
   }
