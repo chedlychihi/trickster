@@ -14,7 +14,9 @@ const crypto = require("node:crypto");
 const { execFileSync, spawnSync } = require("node:child_process");
 
 const CONFIG = "trickster.config.json";
-const STATE_DIR = ".trickster"; // placeholder until phase 2: the config's `state.dir`
+const STATE_DIR = ".trickster"; // the default of the config's `state.dir`
+// A relative folder inside the main checkout (scripts/lib/config.js checks the same; this file stays self-contained)
+const isInside = (dir) => typeof dir === "string" && dir.trim() !== "" && !path.win32.isAbsolute(dir) && !path.posix.isAbsolute(dir) && !/^[A-Za-z]:/.test(dir) && !dir.split(/[\\/]/).includes("..");
 const PLUGIN = JSON.parse(fs.readFileSync(path.join(__dirname, "..", ".claude-plugin", "plugin.json"), "utf8"));
 const OWNER = /github\.com[/:]([^/]+)\//.exec(`${PLUGIN.repository}/`)?.[1] || "<owner>"; // from the plugin, never the config
 
@@ -65,10 +67,13 @@ function inspect(folder) {
   if (!where) return { skip: "not in a git checkout" };
   const configFile = path.join(where.top, CONFIG);
   if (!fs.existsSync(configFile)) return { ...where, skip: `no ${CONFIG}` };
-  let pin;
-  try { pin = readJson(configFile).trickster; } catch (error) { return { ...where, problem: `${CONFIG} is unreadable (${error.message})` }; }
+  let raw;
+  try { raw = readJson(configFile); } catch (error) { return { ...where, problem: `${CONFIG} is unreadable (${error.message})` }; }
+  const pin = raw?.trickster;
+  const stateName = raw?.state?.dir ?? STATE_DIR;
+  if (!isInside(stateName)) return { ...where, pin, problem: `${CONFIG}: state.dir must be a relative folder inside the main checkout (${JSON.stringify(stateName)})` };
   if (typeof pin !== "string" || !pin) return { ...where, problem: `${CONFIG} has no "trickster" version pin` };
-  const copy = verifyCopy(path.join(where.main, STATE_DIR), pin);
+  const copy = verifyCopy(path.join(where.main, stateName), pin);
   if (copy.problem) return { ...where, pin, problem: copy.problem };
   if (PLUGIN.version !== pin || copy.version !== pin) return { ...where, pin, problem: `versions differ: plugin ${PLUGIN.version}, package ${copy.version}, pin ${pin}` };
   return { ...where, pin, dir: copy.dir, sha: copy.sha };

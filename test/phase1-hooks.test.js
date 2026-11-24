@@ -164,7 +164,8 @@ test("a copy that cannot be hashed (a folder junction inside it): commit refused
 test("CLAUDE_PROJECT_DIR in backslashes or forward slashes finds the same project", (t) => {
   const p = project(t);
   saveCopy(p.main);
-  for (const dir of [p.wt.replace(/\//g, "\\"), p.wt.replace(/\\/g, "/")]) {
+  // backslashes are a path separator on Windows only (elsewhere they are part of a file name)
+  for (const dir of [...(process.platform === "win32" ? [p.wt.replace(/\//g, "\\")] : []), p.wt.replace(/\\/g, "/")]) {
     assert.equal(fire(p.wt, "shell-traps", bash("sleep 5"), { CLAUDE_PROJECT_DIR: dir }).status, 2, dir);
   }
 });

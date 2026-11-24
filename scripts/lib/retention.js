@@ -1,0 +1,30 @@
+// Cleanup of the state folder (spec "Ends / cleanup"): check results, runs, screenshots and logs older than
+// `state.retentionDays` go, by their last change; stories, facts and hand-offs never expire (they are not in these
+// folders, so nothing here can reach them). Tests: test/phase2-config.test.js.
+const fs = require("node:fs");
+const path = require("node:path");
+
+const EXPIRING = ["checks", "runs", "screenshots", "logs"];
+const DAY = 24 * 3600e3;
+
+/** Deletes the expired entries of <state>/<kind>/; returns { removed: ["<kind>/<name>"], failed: [{ path, error }] } */
+function cleanState(stateDir, { retentionDays = 30, now = Date.now() } = {}) {
+  const done = { removed: [], failed: [] };
+  for (const kind of EXPIRING) {
+    const dir = path.join(stateDir, kind);
+    if (!fs.existsSync(dir)) continue;
+    for (const name of fs.readdirSync(dir)) {
+      const rel = `${kind}/${name}`;
+      try {
+        if (now - fs.lstatSync(path.join(dir, name)).mtimeMs <= retentionDays * DAY) continue;
+        fs.rmSync(path.join(dir, name), { recursive: true, force: true });
+        done.removed.push(rel);
+      } catch (error) {
+        done.failed.push({ path: rel, error: error.message });
+      }
+    }
+  }
+  return done;
+}
+
+module.exports = { EXPIRING, cleanState };

@@ -461,4 +461,7 @@ Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/pha
 
 ## Status
 
-Approved 24-11. Phase 1 (repo skeleton) built on branch `phase-1-skeleton`, PR #1.
+Approved 24-11. Phase 1 (repo skeleton) built on branch `phase-1-skeleton`, PR #1. Phase 2 (config and state) built
+on branch `phase-2-config-state`: the git hooks are installed by `trickster doctor --git-hooks` (stubs in
+`<state.dir>/githooks/`, core.hooksPath pointing there, the deny list added to `.claude/settings.json`); `doctor
+--restore` (journey state 3) waits for phase 3's facts log.

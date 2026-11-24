@@ -2,8 +2,9 @@
 // stories, facts, the pinned package) lives, shared by every worktree. Tests: test/phase1-hooks.test.js.
 const path = require("path");
 const { execFileSync } = require("child_process");
+const { loadConfig } = require("./config");
 
-const STATE_DIR = ".trickster"; // placeholder until phase 2: the config's `state.dir`
+const STATE_DIR = ".trickster"; // the default of the config's `state.dir`
 
 const gitCommonDir = (cwd) => execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], windowsHide: true });
 
@@ -17,10 +18,12 @@ function mainCheckout(root, { exec = gitCommonDir } = {}) {
   }
 }
 
-/** The clone's state folder, null outside a git checkout */
-function stateDir(root, options) {
+/** The clone's state folder (the config's state.dir, read at root, in the main checkout), null outside a git checkout */
+function stateDir(root, options = {}) {
   const main = mainCheckout(root, options);
-  return main && path.join(main, STATE_DIR);
+  if (!main) return null;
+  const config = options.config === undefined ? loadConfig(root) : options.config; // an invalid config throws, naming the key
+  return path.join(main, config?.state.dir ?? STATE_DIR);
 }
 
 module.exports = { mainCheckout, stateDir, STATE_DIR };

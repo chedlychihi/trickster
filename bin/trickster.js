@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // The trickster CLI (spec "Claude's defaults": CLI commands). Phase 1 builds `hook <name>` (what the plugin's thin hooks
-// run from the pinned copy) and `doctor`; every other command names the phase that builds it and exits 2.
+// run from the pinned copy) and `doctor`, phase 2 `doctor --git-hooks` and the config check; every other command names
+// the phase that builds it and exits 2.
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
@@ -14,7 +15,8 @@ const USAGE = `trickster ${VERSION}
   story                               stories and facts (phase 3)
   hook <name>                         run one hook of this package (the plugin's hooks call it)
   dashboard                           the local dashboard on 127.0.0.1 (phase 6)
-  doctor [--restore]                  this clone's trickster state; --restore rebuilds the stories (phase 2)
+  doctor [--git-hooks | --restore]    this clone's trickster state and config; --git-hooks installs the git safety
+                                      hooks after your typed OK; --restore rebuilds the stories (phase 3)
   update                              save and verify the pinned package, migrate the state (phase 8)
   import --from <adapter> [--dry-run] bring another workflow's stories into .trickster/; adapters are extensions (phase 9)`;
 
@@ -40,8 +42,29 @@ function doctor() {
   if (state.pin) lines.push(`pin: ${state.pin} (trickster.config.json)`);
   if (state.problem) lines.push(`problem: ${state.problem}. ${fixLine(state.pin)}`);
   if (state.dir) lines.push(`pinned copy: ${state.dir}, verified (sha256 ${state.sha.slice(0, 12)})`);
+  let configProblem = null;
+  if (state.top && state.skip === undefined) {
+    try {
+      const config = require("../scripts/lib/config").loadConfig(state.top);
+      const { protected: guarded } = require("../scripts/lib/branches").branches(config);
+      lines.push(`config: valid; base ${config.branches.base}, live ${config.branches.live}, guarded ${guarded.join(", ")}; mode ${require("../scripts/lib/workflow-mode").currentMode(state.top, config)}`);
+    } catch (error) {
+      configProblem = error.message;
+      lines.push(`problem: ${error.message}`);
+    }
+  }
   console.log(lines.join("\n"));
-  return state.problem ? 1 : 0;
+  return state.problem || configProblem ? 1 : 0;
+}
+
+/** Installs the git safety hooks after the user's typed yes; refused without an interactive terminal */
+async function gitHooks() {
+  const { installGitHooks } = require("../scripts/lib/git-hooks");
+  const ask = (question) => new Promise((resolve) => {
+    const prompt = require("node:readline").createInterface({ input: process.stdin, output: process.stdout });
+    prompt.question(question, (answer) => { prompt.close(); resolve(answer); });
+  });
+  return (await installGitHooks(process.cwd(), { ask })) ? 0 : 1;
 }
 
 function main(argv) {
@@ -49,12 +72,19 @@ function main(argv) {
   if (!command || command === "--help" || command === "-h") { console.log(USAGE); return 0; }
   if (command === "hook") return hook(rest[0]);
   if (process.platform !== "win32") process.stderr.write(`trickster: not tested on ${process.platform}\n`);
-  if (command === "doctor") return rest.includes("--restore") ? later("doctor --restore", 2) : doctor();
+  if (command === "doctor" && rest.includes("--restore")) return later("doctor --restore", 3); // it reads phase 3's facts log
+  if (command === "doctor" && rest.includes("--git-hooks")) return gitHooks();
+  if (command === "doctor") return doctor();
   if (Object.hasOwn(LATER, command)) return later(command, LATER[command]);
   process.stderr.write(`trickster: unknown command ${command}\n${USAGE}\n`);
   return 1;
 }
 
-if (require.main === module) process.exitCode = main(process.argv.slice(2));
+if (require.main === module) {
+  Promise.resolve(main(process.argv.slice(2))).then((code) => { process.exitCode = code; }, (error) => {
+    process.stderr.write(`trickster: ${error.message}\n`);
+    process.exitCode = 1;
+  });
+}
 
 module.exports = { main };

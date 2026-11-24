@@ -1,0 +1,54 @@
+#!/usr/bin/env node
+// The check behind the git safety hooks (spec "Who can do what"): no commit (pre-commit), local merge commit
+// (pre-merge-commit) or push (pre-push) on a guarded branch: the config's live and base branches and `protected`.
+// `node scripts/git-guard.js <hook> [git's arguments]`, run by the stubs `trickster doctor --git-hooks` writes
+// (scripts/lib/git-hooks.js). Exit 0 lets git go on; 1 refuses, with the reason. Fail closed: a missing or invalid
+// config, or any error of the check itself, refuses too, and the stub refuses when this script crashes or is gone.
+const fs = require("node:fs");
+const { execFileSync } = require("node:child_process");
+const { loadConfig, CONFIG_FILE } = require("./lib/config");
+const { branches } = require("./lib/branches");
+
+const HOOKS = ["pre-commit", "pre-merge-commit", "pre-push"];
+const git = (...args) => execFileSync("git", args, { encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }).trim();
+
+function currentBranch() {
+  try { return git("symbolic-ref", "--short", "-q", "HEAD"); } catch { return ""; } // detached HEAD (a rebase): no branch to guard
+}
+
+/** The refusal for this hook, or null when git may go on; `input` is pre-push's stdin */
+function refusal(hook, input) {
+  const top = git("rev-parse", "--show-toplevel");
+  const config = loadConfig(top);
+  if (!config) return `Refused: no ${CONFIG_FILE} in ${top}, so trickster cannot tell the protected branches. Restore it, or leave trickster with \`git config --unset core.hooksPath\` in your own terminal.`;
+  const { base, protected: guarded, prefixes } = branches(config);
+  const names = guarded.join(", ");
+  if (hook === "pre-push") {
+    for (const line of input.split(/\r?\n/)) {
+      const remoteRef = line.trim().split(/\s+/)[2] || "";
+      const branch = remoteRef.startsWith("refs/heads/") ? remoteRef.slice("refs/heads/".length) : "";
+      if (guarded.includes(branch)) return `Push refused: ${branch} is protected (${names}) and changes only through a pull request. Push your own branch and open a PR into ${base}.`;
+    }
+    return null;
+  }
+  const branch = currentBranch();
+  if (!guarded.includes(branch)) return null;
+  if (hook === "pre-merge-commit") return `Merge refused: you are on ${branch}, which is protected (${names}). Merge through a pull request instead.`;
+  return `Commit refused: you are on ${branch}, which is protected (${names}). Start a branch: git switch -c ${prefixes[0] || "feature"}/<name> origin/${base}, then open a PR.`;
+}
+
+function main([hook]) {
+  if (!HOOKS.includes(hook)) { process.stderr.write(`trickster git-guard: refused, not a guarded hook: ${hook || "(none)"}\n`); return 1; }
+  try {
+    const reason = refusal(hook, hook === "pre-push" ? fs.readFileSync(0, "utf8") : "");
+    if (!reason) return 0;
+    process.stderr.write(`trickster: ${reason}\n`);
+  } catch (error) {
+    process.stderr.write(`trickster ${hook}: refused, the check failed: ${error.message}\n`);
+  }
+  return 1;
+}
+
+if (require.main === module) process.exitCode = main(process.argv.slice(2));
+
+module.exports = { HOOKS, refusal };
