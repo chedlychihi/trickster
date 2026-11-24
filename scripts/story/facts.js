@@ -11,7 +11,7 @@ KINDS.push("codex-started", "codex-done", "codex-red");
 const STORYLESS = ["hook-failed"];
 // The data a kind cannot do without (the test-writer's commit with its failing count: spec round 6); missing: refused
 const REQUIRED = { added: ["title"], "tests-written": ["branch", "commit", "failing"], pr: ["pr"], merged: ["pr"], closed: ["pr"], forced: ["fields", "reason"], "merged-into": ["into"] };
-const { STAGE_IDS } = require("./stages");
+const { STAGE_IDS, lookup } = require("./stages");
 const MAX_LINE = 4000;
 const MAX_TEXT = 300;
 
@@ -32,9 +32,11 @@ const extensionFacts = (config) => (config?.extensions || []).filter((one) => on
 
 /** The problem of a fact before it is written (its kind, its story, its data), or null; extra: the project's own kinds */
 function problemOf(fact, extra = []) {
-  const own = extra.find((one) => one.name === fact?.kind);
-  if (!own && ![...KINDS, ...STORYLESS].includes(fact?.kind)) return `unknown fact kind "${fact?.kind}" (one of: ${[...KINDS, ...extra.map((one) => one.name)].join(", ")})`;
-  const required = own ? own.requires || [] : REQUIRED[fact.kind] || [];
+  // a core kind first: an extension named like one (an unvalidated config) is ignored
+  const core = [...KINDS, ...STORYLESS].includes(fact?.kind);
+  const own = core ? null : extra.find((one) => one.name === fact?.kind);
+  if (!core && !own) return `unknown fact kind "${fact?.kind}" (one of: ${[...KINDS, ...extra.map((one) => one.name)].join(", ")})`;
+  const required = own ? own.requires || [] : lookup(REQUIRED, fact.kind) || [];
   const lacking = required.filter((key) => [undefined, null, ""].includes(fact.data?.[key]));
   if (lacking.length) return `a ${fact.kind} fact needs data ${required.join(", ")} (missing: ${lacking.join(", ")})`;
   return fact.kind === "forced" ? forcedProblem(fact.data.fields) : null;

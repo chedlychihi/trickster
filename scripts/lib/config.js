@@ -8,7 +8,7 @@ const CONFIG_FILE = "trickster.config.json";
 const FORMAT = 1; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
 const MODES = ["Light", "Normal", "Turbo", "Night"];
 const KINDS = ["page", "lane", "agents", "skills", "stage", "importer", "override", "kind", "fact"];
-const STORY_KINDS = require("../story/stages").KINDS;
+const { KINDS: STORY_KINDS, coreStage } = require("../story/stages");
 const { KINDS: FACT_KINDS, STORYLESS } = require("../story/facts");
 
 class ConfigError extends Error {
@@ -32,21 +32,23 @@ const list = (items) => ({ type: "array", items });
 const obj = (keys, required = []) => ({ type: "object", keys, required });
 const oneOf = (values) => ({ type: "enum", values });
 const rule = (base, test, says) => ({ ...base, test, says });
+// A name some table is looked up by: never an Object.prototype key (constructor, toString, …)
+const plain = (value) => !(value in Object.prototype);
 
 const branch = rule(str, isBranch, "not a valid git branch name");
-const prefix = rule(str, (value) => /^[A-Za-z0-9][A-Za-z0-9-]*$/.test(value), "must be a word like feature (letters, digits, -)");
+const prefix = rule(str, (value) => /^[A-Za-z0-9][A-Za-z0-9-]*$/.test(value) && plain(value), "must be a word like feature (letters, digits, -; no Object.prototype name)");
 // A lane name is a key of the lane cache: a word, so never __proto__ or another prototype name
 const laneName = rule(str, (value) => /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(value), "must be a word like unit (letters, digits, . _ -; not first _ or .)");
 const LANE = { name: laneName, command: str, files: list(str), cache: bool, retry: int(0, 5), timeoutMinutes: int(1, 1440),
   failCount: rule(str, isRegex, "not a valid regular expression") };
 // A project's own story or fact kind: a lowercase word (shown on the story, may name a branch prefix)
-const kindName = rule(str, (value) => /^[a-z][a-z0-9-]*$/.test(value), "must be a lowercase word like review (letters, digits, -)");
+const kindName = rule(str, (value) => /^[a-z][a-z0-9-]*$/.test(value) && plain(value), "must be a lowercase word like review (letters, digits, -; no Object.prototype name)");
 const EXTENSION = {
   page: obj({ name: str, module: str }, ["name", "module"]),
   lane: obj(LANE, ["name", "command", "files"]),
   agents: obj({ dir: str }, ["dir"]),
   skills: obj({ dir: str }, ["dir"]),
-  stage: obj({ name: str, after: str, endsWith: str }, ["name", "after", "endsWith"]),
+  stage: obj({ name: rule(str, plain, "must not be an Object.prototype name"), after: str, endsWith: str }, ["name", "after", "endsWith"]),
   importer: obj({ name: str, module: str }, ["name", "module"]),
   kind: obj({ name: kindName, like: str }, ["name", "like"]), // a story kind behaving as `like` for the gates
   fact: obj({ name: kindName, requires: list(str) }, ["name"]), // a fact kind; requires: the data it can't do without
@@ -101,7 +103,7 @@ function check(spec, value, at, errors) {
       break;
     case "extension": {
       if (!isObject(value)) return fail("must be an object");
-      if (!EXTENSION[value.kind]) return errors.push(`${at}.kind: must be one of ${KINDS.join(", ")}`);
+      if (!Object.hasOwn(EXTENSION, value.kind)) return errors.push(`${at}.kind: must be one of ${KINDS.join(", ")}`);
       const { kind, ...rest } = value;
       return check(EXTENSION[kind], rest, at, errors);
     }
@@ -135,7 +137,7 @@ function validateConfig(raw) {
   const named = { kind: new Set(), fact: new Set() };
   const likes = [...STORY_KINDS, ...(raw.branches?.prefixes || DEFAULTS.branches.prefixes)];
   (raw.extensions || []).forEach((item, index) => {
-    if (!core[item.kind]) return;
+    if (!Object.hasOwn(core, item.kind)) return;
     const at = `extensions[${index}]`;
     if (core[item.kind].includes(item.name)) errors.push(`${at}.name: ${item.name} is a core ${item.kind === "kind" ? "story" : "fact"} kind`);
     else if (named[item.kind].has(item.name)) errors.push(`${at}.name: ${item.kind} extension ${item.name} twice`);
@@ -143,7 +145,12 @@ function validateConfig(raw) {
     if (item.kind === "kind" && !likes.includes(item.like)) errors.push(`${at}.like: must be a core kind or a branch prefix (${likes.join(", ")})`);
   });
   (raw.extensions || []).forEach((item, index) => {
-    if (item.kind === "stage" && !FACT_KINDS.includes(item.endsWith) && !named.fact.has(item.endsWith)) errors.push(`extensions[${index}].endsWith: ${item.endsWith} is no core fact kind and no fact extension`);
+    if (item.kind !== "stage") return;
+    const after = coreStage(item.after);
+    if (after && ["done", "hold"].includes(after.id)) errors.push(`extensions[${index}].after: no stage follows ${after.label}`);
+    if (!FACT_KINDS.includes(item.endsWith) && !named.fact.has(item.endsWith)) {
+      errors.push(`extensions[${index}].endsWith: ${item.endsWith} is no core fact kind and no fact extension (add { "kind": "fact", "name": "${item.endsWith}" }; trickster update adds it)`);
+    }
   });
   return errors;
 }

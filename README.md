@@ -121,7 +121,7 @@ the same source hash is a no-op and a different source or existing stories/queue
 own state. Keep the earlier status context in `prGate.status`. Reverting the adoption PR returns to the old state and
 drops stories and facts made after import; there is no `--back`. See the spec's neutral adapter contract below.
 An adapter's stories may use the project's kind and stage extensions, its facts the project's fact extensions, and
-each story may carry an `ext` object (the project's own JSON, 4096 bytes at most) that the store keeps untouched.
+each story may carry an `ext` object (the project's own JSON, 2048 bytes at most; `doctor --restore` keeps it) that the store keeps untouched.
 
 A project adds its own story kinds and fact kinds in `extensions`: `{ "kind": "kind", "name": "review", "like": "fix" }`
 is a story kind that takes the branch prefix, skipped stages and tests-first gate of `like`;

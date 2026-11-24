@@ -263,16 +263,21 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
 - Dashboard: `dashboard.port` 7777, bound to 127.0.0.1, no auth (local only).
 - Job card: the project bits come from `project.brief` (one paragraph: what the project is) and `codex.worktreeRoot`;
   the main checkout path is found through git, never written in a file.
-- Stage extensions: a stage is added after a core stage (`after`), with a name and the fact that ends it (`endsWith`:
-  a core fact kind or a fact extension, else a config error); it cannot remove or reorder core stages.
+- Stage extensions: a stage is added after a core stage (`after`, never Done or On hold: no stage follows them), with
+  a name and the fact that ends it (`endsWith`: a core fact kind or a fact extension, else a config error naming the
+  fix); it cannot remove or reorder core stages. A config written before that check is repaired by `trickster
+  update` (`REPAIRS` in `scripts/lib/migrations.js`, run whatever the format): a fact extension is added for each
+  such `endsWith`, with a notice.
 - Kind and fact extensions: a `kind` extension `{ name, like }` is a project's own story kind, accepted wherever a core
   kind is (`story add|set --kind`, the store, `doctor --restore`, the dashboard, import); it behaves as `like` (a core
   kind or a branch prefix) for the branch prefix (the kind itself when it is a prefix, else `like`), the stages its
   like skips and the tests-first gate (gated when the kind or its like is in `prGate.testsFirst`). A `fact` extension
   `{ name, requires? }` is a project's own fact kind: `story fact` records it, `requires` naming the data it can't do
   without (like a core kind's); the stories' stages ignore it, a stage extension may end with it. Names are lowercase
-  words; one naming a core kind or another extension of its kind is a config error naming the key path. An unknown
-  kind is refused as before.
+  words; one naming a core kind, an `Object.prototype` key (`constructor`, also as a branch prefix or stage name) or
+  another extension of its kind is a config error naming the key path. An unknown kind is refused as before. A stored
+  kind is never guessed again: a store opened with a config that lacks the story's kind extension (the merge gate
+  reads the base's config) keeps it, and the tests-first gate counts a kind neither core nor configured as gated.
 - Overrides (the user, 24-11: "the version itself should stay customisable"): an `override` extension replaces a core
   agent, skill or process rule by name with the project's own file; the project file wins and the core one is not
   loaded. `trickster doctor` lists every override with the core version it replaced; `trickster update` warns, per
@@ -399,7 +404,7 @@ Story titles are capped at 300 characters, step text at 2000 and all other strin
 
 | Array | Required fields on each entry | Optional fields / meaning |
 | --- | --- | --- |
-| `stories` | `id`, `title`, `kind`, `stage` | Only these keys and optional `details`, `by`, `addedAt`, `updatedAt`, `link`, `parent`, `after`, `spec`, `tasks`, `parts` are kept. Extra keys (including `needs` and `stageLog`) are dropped; steps go in `steps`. `kind` is a core kind or a kind extension; `stage` a core stage id or a stage extension's name, stored as the core stage after its `after` (its `endsWith` fact ends it). Optional `ext`: an object the project owns (e.g. `{ "<project>": {…} }`), at most 4096 bytes as JSON (refused past it, never clipped), kept as supplied and never read or changed by the core. |
+| `stories` | `id`, `title`, `kind`, `stage` | Only these keys and optional `details`, `by`, `addedAt`, `updatedAt`, `link`, `parent`, `after`, `spec`, `tasks`, `parts` are kept. Extra keys (including `needs` and `stageLog`) are dropped; steps go in `steps`. `kind` is a core kind or a kind extension; `stage` a core stage id or a stage extension's name, stored as the core stage after its `after` (its `endsWith` fact ends it). Optional `ext`: an object the project owns (e.g. `{ "<project>": {…} }`), at most 2048 bytes as JSON (refused past it, never clipped; an object of JSON values, no BigInt or cycle), kept as supplied and never read or changed by the core. |
 | `facts` | `ts`, `story`, `kind`, `by`, `data` | Core fact kinds or fact extensions and their required data (an extension's `requires`) (e.g. tests-written: `branch`, `commit`, `failing`). `story` is a numeric string or this clone's prefixed ref; storyless `hook-failed` uses null. Exactly one `added` fact per story. Lines must fit under 4 KB without clipping. |
 | `steps` | `story`, `id`, `text`, `done`, `at`, `stage` | `story` is numeric; step ids are unique within the story and kept, including gaps. |
 | `handoffs` | `id`, `status`, `branch`, `worktree`, `prBody`, `tests`, `at` | `id` is the story number; core hand-off statuses, `tests` is passed/total, paths are absolute and exist. The worktree's branch must match when it is a git worktree. |
@@ -414,7 +419,9 @@ facts are refused before writing. Adapters map their workflow's names to this sh
 Dry-run counts and real-import counts use these same arrays. Imported history already applied to the story snapshot
 is marked seen, so reconciliation neither adds a second added fact nor repeats automatic steps. Facts retain their
 timestamps, authors, refs and data. New stories start after the highest imported id and use `cloneId` in facts, branches
-and PR titles. The old workflow's files are never modified by the importer and remain the backup until deleted.
+and PR titles. The old workflow's files are never modified by the importer and remain the backup until deleted. A
+story's `ext` is also put in its `added` fact's data, so `doctor --restore` brings it back; that line must fit
+under 4000 bytes, which is why `ext` is capped at 2048.
 
 Stories, facts, steps and hand-offs use the existing store/fact/hand-off writers in the main checkout's configured
 `state.dir`. `worktrees.json` and `prs.json` retain their arrays; running agents go to `agents-active.json` with their
@@ -636,13 +643,16 @@ on the server (every text escaped), the client only jumps, adds an idea and move
 or `--restart` stops a running dashboard only when its port answers with the pid file's pid and this main checkout.
 Checks and Runs read `<state>/checks/*.json` (phase 5a's format).
 Open: a page extension's module is loaded without the per-clone approval (phase 5's).
-Kind and fact extensions built (branch `feature/kind-fact-extensions`; Spec values, "Kind and fact extensions"): a
+Kind and fact extensions built (Spec values, "Kind and fact extensions"): a
 project's own story kinds (`like` for the branch prefix, skipped stages and tests-first gate) and fact kinds
 (`requires`), a stage's `endsWith` checked against both, `story fact` recording an extension fact (so it ends its
-stage), import accepting extension kinds, stages and facts plus a per-story `ext` object (4096 bytes at most). Tests:
-`test/extensions-kinds.test.js`.
+stage), import accepting extension kinds, stages and facts plus a per-story `ext` object (2048 bytes at most). Tests:
+`test/extensions-kinds.test.js`, `test/extensions-review.test.js`.
 
 Known gaps (later phases):
+- Kind extensions: the estimates (the per-kind multiplier, the per-kind samples and fix odds) read the kind's own
+  name, never its `like`; an imported step's `stage` must be a core stage id (a story's may be a stage extension's).
+- A story's `ext` comes back from `doctor --restore` only when it was imported: no command sets it after import.
 - Codex: the journey safety item "a job that writes outside its worktree → the sandbox refuses the write, the job ends
   red, nothing outside changed" is verified only with the real Codex sandbox, not in the suite (the tests run a fake
   `codex` script, which has no sandbox).

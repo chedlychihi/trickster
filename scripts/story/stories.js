@@ -24,7 +24,7 @@ function normalize(raw, { kinds = [] } = {}) {
   const items = raw.items.filter((item) => item && Number.isInteger(item.id)).map((item) => {
     const steps = (Array.isArray(item.steps) ? item.steps : []).filter((step) => step && Number.isInteger(step.id) && typeof step.text === "string").map((step) => ({ ...step, done: Boolean(step.done) }));
     return {
-      ...item, title: String(item.title || `#${item.id}`), details: String(item.details || ""), kind: kindOf(item, kinds), stage: STAGE_IDS.includes(item.stage) ? item.stage : "todo",
+      ...item, title: String(item.title || `#${item.id}`), details: String(item.details || ""), kind: typeof item.kind === "string" && item.kind ? item.kind : kindOf(item, kinds), stage: STAGE_IDS.includes(item.stage) ? item.stage : "todo",
       needs: item.needs || null, agent: item.agent || null, link: item.link && (item.link.pr || item.link.branch) ? item.link : null, steps,
       nextStep: Math.max(Number.isInteger(item.nextStep) ? item.nextStep : 1, ...steps.map((step) => step.id + 1)), order: Number.isFinite(item.order) ? item.order : item.id,
     };

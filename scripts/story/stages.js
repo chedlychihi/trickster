@@ -18,6 +18,30 @@ const STAGE_IDS = STAGES.map((stage) => stage.id);
 const WORKFLOW = STAGE_IDS.filter((id) => id !== "hold");
 const OPEN = STAGE_IDS.filter((id) => id !== "done");
 const stageLabel = (id) => STAGES.find((stage) => stage.id === id)?.label || id;
+// A table looked up by a kind, fact or role name: never an Object.prototype key ("constructor" finds nothing)
+const lookup = (table, key) => (Object.hasOwn(table, key) ? table[key] : undefined);
+
+// Stage extensions (spec "Stage extensions"): each put right after its core stage (`after`, a stage's id or label),
+// never in place of one, never after Done or On hold (no workflow stage follows them): refused and named otherwise
+const ALIASES = { merged: "merge" }; // the spec's example says `after: "merged"`: the story merged, so after Waiting merge
+const slug = (name) => String(name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "page";
+const named = (text) => String(text ?? "").trim().toLowerCase();
+const coreStage = (text) => STAGES.find((stage) => stage.id === (lookup(ALIASES, named(text)) || named(text)) || named(stage.label) === named(text));
+const LAST = ["done", "hold"];
+
+/** The stages in order: the core ones with each stage extension right after its core stage → { stages, problems } */
+function stagesOf(extensions = []) {
+  const problems = [];
+  const after = new Map();
+  for (const one of extensions.filter((item) => item.kind === "stage")) {
+    const base = coreStage(one.after);
+    if (coreStage(one.name)) problems.push(`stage ${one.name} refused: it names a core stage (an extension adds a stage after one, never replaces or removes it)`);
+    else if (!base) problems.push(`stage ${one.name} refused: after ${one.after}, which is no core stage (${STAGE_IDS.join(", ")})`);
+    else if (LAST.includes(base.id)) problems.push(`stage ${one.name} refused: after ${base.label}, which no stage follows`);
+    else after.set(base.id, [...(after.get(base.id) || []), { id: `ext-${slug(one.name)}`, label: one.name, after: base.id, endsWith: one.endsWith, extension: true }]);
+  }
+  return { stages: STAGES.flatMap((stage) => [stage, ...(after.get(stage.id) || [])]), problems };
+}
 
 // A story's kind, guessed from its words unless given; a fix has no Spec, docs and chore no Spec and no Tests
 const KINDS = ["feature", "fix", "docs", "chore", "other"];
@@ -41,7 +65,7 @@ function kindOf(item, extra = []) {
 function nextStage(stage, kind, extra = []) {
   if (stage === "hold") return "todo";
   const at = WORKFLOW.indexOf(stage);
-  return WORKFLOW.find((id, index) => index > at && !(SKIPS[likeOf(kind, extra)] || []).includes(id)) || "done";
+  return WORKFLOW.find((id, index) => index > at && !(lookup(SKIPS, likeOf(kind, extra)) || []).includes(id)) || "done";
 }
 
 const STATES = [
@@ -82,4 +106,4 @@ function tagCounts(list) {
   return counts;
 }
 
-module.exports = { STAGES, STAGE_IDS, WORKFLOW, OPEN, STATES, KINDS, stageLabel, kindLabel, extensionKinds, likeOf, kindOf, nextStage, groupOf, sortedGroup, statesOf, isTag, tagCounts };
+module.exports = { STAGES, STAGE_IDS, WORKFLOW, OPEN, STATES, KINDS, lookup, slug, coreStage, stagesOf, stageLabel, kindLabel, extensionKinds, likeOf, kindOf, nextStage, groupOf, sortedGroup, statesOf, isTag, tagCounts };
