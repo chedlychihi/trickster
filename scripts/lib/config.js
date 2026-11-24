@@ -7,7 +7,7 @@ const path = require("node:path");
 const CONFIG_FILE = "trickster.config.json";
 const FORMAT = 1; // the newest config format this package reads; `trickster update` migrates older ones (phase 8)
 const MODES = ["Light", "Normal", "Turbo", "Night"];
-const KINDS = ["page", "lane", "agents", "skills", "stage", "importer"];
+const KINDS = ["page", "lane", "agents", "skills", "stage", "importer", "override"];
 
 class ConfigError extends Error {
   constructor(message, errors = [message]) {
@@ -42,6 +42,11 @@ const EXTENSION = {
   skills: obj({ dir: str }, ["dir"]),
   stage: obj({ name: str, after: str, endsWith: str }, ["name", "after", "endsWith"]),
   importer: obj({ name: str, module: str }, ["name", "module"]),
+  // the schema only; loading it and refusing a safety gate come in phase 4 (spec, "Overrides")
+  override: obj({
+    replaces: rule(str, (value) => /^(agent|skill|rule):[A-Za-z0-9._-]+$/.test(value), "must be agent:<name>, skill:<name> or rule:<name>"),
+    file: rule(str, isInside, "must be a relative file inside the main checkout"),
+  }, ["replaces", "file"]),
 };
 
 const SCHEMA = obj({
