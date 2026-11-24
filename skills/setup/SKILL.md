@@ -27,6 +27,7 @@ You guide the whole setup in the chat. The owner never types into a terminal Q&A
    - `trickster.config.json`
    - the `.trickster/` line in `.gitignore`
    - the plugin pin and the `ask` rule for `trickster approve` in `.claude/settings.json`
+   - the `## Workflow` block in `CLAUDE.md` (added once, never changed after)
    - the clone letter
    It runs no lane command. With invalid answers it writes nothing: fix them and run it again.
 4. **Pinned copy.** Run `trickster update`. It saves this version's SHA-verified copy, which the hooks run.
@@ -38,7 +39,7 @@ You guide the whole setup in the chat. The owner never types into a terminal Q&A
    will name it.
 7. **Check.** Run `trickster doctor --setup` and report its lines.
 8. **Then:**
-   - Say what to commit: `trickster.config.json`, `.gitignore`, `.claude/settings.json`, in one PR. Its merge goes
+   - Say what to commit: `trickster.config.json`, `.gitignore`, `.claude/settings.json`, `CLAUDE.md`, in one PR. Its merge goes
      through GitHub, because `trickster merge` needs a config on the base.
    - For a UI project, offer Playwright's browser (`npx playwright install chromium`). The owner runs it.
    - Show the Walkthrough from skill `where`.

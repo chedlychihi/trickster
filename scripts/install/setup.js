@@ -1,10 +1,11 @@
 // `trickster setup` (spec Flow 1-3; #42): what the plugin skill /trickster:setup runs. `--detect` prints, as JSON, what
 // it proposes from the repository (files, git refs and PATH only: nothing runs, nothing is written); Claude shows the
 // owner one summary through the question tool. `--answers <file>` then writes, after that OK: .claude/settings.json
-// (the plugin pin and the `ask` rule for `trickster approve`), .gitignore (the state folder, once), trickster.config.json
-// and the clone letter. Invalid settings or answers are named before anything is written. No lane command runs at
-// setup: the first `trickster check` runs the lanes the owner approved (`trickster approve <lane>`). The pinned copy
-// (`trickster update`) and the git hooks (`trickster doctor --git-hooks`) are the skill's next steps.
+// (the plugin pin and the `ask` rule for `trickster approve`), .gitignore (the state folder, once), trickster.config.json,
+// the CLAUDE.md Workflow block (once) and the clone letter. Invalid settings or answers are named before anything is
+// written. No lane command runs at setup: the first `trickster check` runs the lanes the owner approved
+// (`trickster approve <lane>`). The pinned copy (`trickster update`) and the git hooks (`trickster doctor --git-hooks`)
+// are the skill's next steps.
 // Tests: test/journeys/setup.test.js.
 const fs = require("node:fs");
 const os = require("node:os");
@@ -18,6 +19,7 @@ const { cloneIdOf, setCloneId } = require("../story/clone");
 const { ownHooks } = require("../lib/git-hooks");
 const { analyse } = require("./analyse");
 const { prepareSettings, SETTINGS } = require("./plugin-settings");
+const { resolve } = require("../lib/overrides");
 
 const VERSION = require("../../package.json").version;
 const SUGGESTED = withDefaults({}).tools.suggested;
@@ -56,6 +58,18 @@ function gitignore(top, dir) {
   const file = path.join(top, ".gitignore");
   const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
   writeText(file, `${text}${text && !text.endsWith("\n") ? "\n" : ""}${name}/\n`);
+  return true;
+}
+
+/** Adds the workflow block once; an existing Workflow section belongs to the owner */
+function workflowBlock(top, config) {
+  const file = path.join(top, "CLAUDE.md");
+  const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
+  if (/^## Workflow\s*$/m.test(text)) return false;
+  const block = fs.readFileSync(resolve(top, config, "rule", "workflow-block"), "utf8")
+    .replace(/^# [^\r\n]*(?:\r?\n|$)/, "").trim();
+  const gap = !text || /\r?\n\r?\n$/.test(text) ? "" : text.endsWith("\n") ? "\n" : "\n\n";
+  writeText(file, `${text}${gap}## Workflow\n\n${block}\n`);
   return true;
 }
 
@@ -112,6 +126,7 @@ function apply(root, answers, { out = console.log, err = (line) => process.stder
   if (gitignore(top, state)) out(`Added ${state}/ to .gitignore`);
   writeJson(path.join(top, CONFIG_FILE), config);
   out(`Wrote ${CONFIG_FILE}: commit it and ${SETTINGS} in a PR`);
+  if (workflowBlock(top, config)) out("Added the ## Workflow block to CLAUDE.md");
   const letter = setCloneId(stateDir(top, { config: withDefaults(config) }), answers.project.clone || "a");
   if (letter.error) err(letter.error);
   const need = String(answers.extras.need || "").trim();

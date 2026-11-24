@@ -54,6 +54,12 @@ function other() {
     } else answer(statuses[sha] || []);
     return;
   }
+  // gh issue list: the issues of FAKE_GH_FILE.issues ([{ number, title, state }]), open ones unless --state says else
+  if (args[0] === "issue" && args[1] === "list") {
+    const state = (option("--state") || "open").toUpperCase();
+    answer(load(`${file}.issues`, []).filter((one) => state === "ALL" || (one.state || "OPEN") === state)); return;
+  }
+  if (args[0] === "issue" && args[1] === "comment") return;
   const prs = load(file, []);
   if (args[0] === "pr" && args[1] === "create") {
     const branch = option("--head") || git("branch", "--show-current");

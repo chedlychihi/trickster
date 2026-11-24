@@ -1,12 +1,16 @@
 #!/usr/bin/env node
-// Hook UserPromptSubmit: a pasted brief or a "build a new feature / module" request adds context (the spec Q&A first,
-// never code from the brief); a prompt that is just "sync" runs skill sync, just "tour" gives the 5-step tour. A review
-// or a read-only ask gets nothing. Never blocks: always exit 0, the context goes out as JSON.
+// Hook UserPromptSubmit: a brief or a feature/fix request goes to feature-build and orchestrate (spec, tests first,
+// story, job card, agents); a prompt that is just "sync" runs skill sync, just "tour" gives the 5-step tour. Questions,
+// reviews and read-only asks get nothing. Never blocks: always exit 0, the context goes out as JSON.
 // Tests: test/phase4-tests-first.test.js.
 const fs = require("node:fs");
 
 const BRIEF_WORDS = /\bMission\b|Your mission|you are working on|implement the module/i;
 const BUILD_REQUEST = /\b(build|create|make|implement|develop|add)\b[^.\n]{0,25}\b(module|feature)\b/i;
+const CHANGE_REQUEST = /(?:^|[.!?:\n])\s*(?:please\s+)?(?:(?:can|could|would) you\s+(?:please\s+)?|do\s+)?(?:add|build|create|implement|make|fix|change)\b|\b(?:want|need|would like)\s+(?:(?:a|an|the|new|bug)\s+)*(?:feature|fix)\b/i;
+// Read/Do/Show/Find can introduce a brief or a build. Questions and explanations still take precedence.
+const INFORMATION_REQUEST = /^\s*(?:please\s+)?(?:(?:can|could|would)(?!\s+you\s+(?:please\s+)?(?:add|build|create|implement|develop|make|fix|change)\b)|how|what|why|when|where|who|which|should|does|did|is|are|do\s+(?:i|you|we|they)|explain|list|search|describe|summari[sz]e|tell|continue)\b/i;
+const DECLINED_REQUEST = /^\s*i\s+(?:do not|don['’]t)\s+(?:want|need)\b/i;
 // Review intent wins over a pasted brief's headings, steps and build words
 const REVIEW_REQUEST = /^\s*(?:#{1,6}\s+)?(?:(?:please|can you|could you|i (?:want|need) you to)\s+)?(?:(?:do|run|perform|conduct)\s+(?:an?\s+)?)?(?:review|audit|inspect)\b|^\s*#{1,6}\s+[^\n]*\b(?:review|audit)\s*(?:\n|$)/i;
 const READ_ONLY_REQUEST = /(?:^|[.!?\n])\s*(?:#{1,6}\s+)?(?:this is (?:a )?)?read[- ]only\b|\bread[- ]only\s+(?:review|audit|inspection|investigation|analysis)\b|\b(?:do not|don['’]t)\s+(?:change|edit|modify)\s+(?:anything|(?:any\s+)?files?|(?:the\s+)?code)\b/i;
@@ -14,11 +18,13 @@ const MIN_BRIEF = 1200;
 const MIN_WORDS_BRIEF = 300;
 
 const QA_CONTEXT = [
-  "GUIDED COLLABORATION: this prompt is a brief or a request for a new feature or module.",
+  "GUIDED COLLABORATION: this prompt is a brief or a request for a feature or fix.",
   "Never code from the brief and never commit it as a doc.",
   "Run skill feature-build first: read the code, then the spec Q&A (question tool, short rounds incl. UX, one drawing for screens),",
   "ending in a spec with a Test plan and a Status. The brief's points are answers to those questions, not the spec.",
   "Tests first, then the code, then the PR (trickster rule rule:collaborating).",
+  "Use skill orchestrate for the story on the story list, the job card and the agents.",
+  "The main conversation hands out work and reviews; it doesn't build.",
 ].join(" ");
 const SYNC_CONTEXT = "The user typed the keyword sync: run skill sync now, nothing else.";
 const TOUR_CONTEXT = [
@@ -40,8 +46,10 @@ function promptContext(prompt) {
   const text = String(prompt || "").replace(/\r\n/g, "\n");
   if (/^\s*sync\s*$/i.test(text)) return SYNC_CONTEXT;
   if (/^\s*tour\s*$/i.test(text)) return TOUR_CONTEXT;
-  if (REVIEW_REQUEST.test(text) || READ_ONLY_REQUEST.test(text)) return null;
-  return looksLikeBrief(text) || BUILD_REQUEST.test(text) ? QA_CONTEXT : null;
+  if (REVIEW_REQUEST.test(text) || READ_ONLY_REQUEST.test(text) || DECLINED_REQUEST.test(text)) return null;
+  const request = looksLikeBrief(text) || BUILD_REQUEST.test(text) || CHANGE_REQUEST.test(text);
+  if (INFORMATION_REQUEST.test(text)) return null;
+  return request ? QA_CONTEXT : null;
 }
 
 function main() {

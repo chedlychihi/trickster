@@ -71,6 +71,11 @@ function doctor() {
       const loaded = loadOverrides(state.top, config);
       lines.push(...overrideLines(loaded, VERSION));
       if (loaded.refused.length) configProblem = "override refused";
+      try {
+        lines.push(...require("../scripts/story/issue-intake").doctorNotes(state.top, config));
+      } catch (error) {
+        lines.push(`note: issue intake couldn't read the story store: ${String(error.message).replace(/\s+/g, " ").trim()}`);
+      }
     } catch (error) {
       configProblem = error.message;
       lines.push(`problem: ${error.message}`);
