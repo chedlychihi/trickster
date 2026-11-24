@@ -174,6 +174,33 @@ test("4. a live lock never released: a timeout naming the holder's pid", (t) => 
   assert.ok(fs.existsSync(`${file}.lock`), "someone else's live lock is never removed");
 });
 
+test("4. a lock file Windows is still deleting (EPERM / EACCES / EBUSY on create) is waited on, never thrown", (t) => {
+  const dir = stateDir(t);
+  const file = path.join(dir, "stories.json");
+  let tries = 0;
+  const pending = { writeFileSync: (...args) => { tries += 1; if (tries <= 3) throw Object.assign(new Error("operation not permitted"), { code: ["EPERM", "EACCES", "EBUSY"][tries - 1] }); return fs.writeFileSync(...args); } };
+  assert.equal(artifacts().withLock(file, () => "ran", { timeoutMs: 2000, pause: () => {}, io: pending }), "ran");
+  assert.equal(tries, 4);
+  const never = { writeFileSync: () => { throw Object.assign(new Error("operation not permitted"), { code: "EPERM" }); } };
+  assert.throws(() => artifacts().withLock(file, () => "ran", { timeoutMs: 100, pause: () => {}, io: never }), /locked|EPERM/);
+});
+
+test("4. six processes taking one lock 150 times each: every one exits 0, no update lost", async (t) => {
+  const dir = stateDir(t);
+  const file = path.join(dir, "stories.json");
+  const script = `const a = require(${JSON.stringify(ARTIFACTS)}); for (let i = 0; i < 150; i++) a.withLock(${JSON.stringify(file)}, () => { const n = a.readJson(${JSON.stringify(file)}, { n: 0 }).n; a.writeJson(${JSON.stringify(file)}, { n: n + 1 }); }, { timeoutMs: 60000 });`;
+  const { spawn } = require("node:child_process");
+  const runs = Array.from({ length: 6 }, () => new Promise((resolve) => {
+    const child = spawn(process.execPath, ["-e", script], { windowsHide: true });
+    let stderr = "";
+    child.stderr.on("data", (chunk) => { stderr += chunk; });
+    child.on("close", (code) => resolve({ code, stderr }));
+  }));
+  const done = await Promise.all(runs);
+  assert.deepEqual(done.map((one) => one.code), [0, 0, 0, 0, 0, 0], done.map((one) => one.stderr).join("\n"));
+  assert.equal(read(file).n, 900);
+});
+
 test("4. the lock is released when the work throws", (t) => {
   const dir = stateDir(t);
   const file = path.join(dir, "todos.json");

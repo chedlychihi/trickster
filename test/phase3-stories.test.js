@@ -450,6 +450,169 @@ test("story-state hook: a branch made, a PR opened or merged reminds that the fa
   assert.deepEqual(post, ['node "${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js" story-state']);
 });
 
+// ---------- phase 3b: rounds and decisions, estimates, the story check, hand-offs, the retro
+
+const DAY = 86400000;
+
+test("decisions: one per source; a file changed twice in 30 days is a flip-flop; a PR body gets its earlier decisions once, rule files only", () => {
+  const { addDecision, history, prBody } = lib("memory");
+  let decisions = [];
+  const add = (fields, now = NOW) => { const done = addDecision(decisions, fields, { now, by: "you" }); assert.ok(done.decision, done.error); decisions = done.decisions; return done.decision; };
+  const first = add({ what: "Stories never expire", why: "the retro reads them", paths: ["docs/rules/team-playbook.md"], source: "pick:1" });
+  add({ what: "Stories never expire", paths: ["docs/rules/team-playbook.md"], source: "pick:1" });
+  assert.equal(decisions.length, 1, "the same source is recorded once");
+  const second = add({ what: "Stories expire after a year", paths: ["docs/rules/team-playbook.md"], pr: 12 }, at(60));
+  assert.equal(second.replaces, first.id);
+  assert.match(addDecision(decisions, { what: " " }, { now: NOW }).error, /what changed/);
+  const found = history(decisions, ["docs/rules/team-playbook.md"], at(90));
+  assert.equal(found.flipFlop, true);
+  assert.match(found.warning, /changed 2 times since 2026-11-24: docs\/rules\/team-playbook\.md/);
+  assert.equal(history(decisions, ["docs/rules/team-playbook.md"], NOW + 40 * DAY).flipFlop, false, "older than 30 days: no flip-flop");
+  const body = prBody("## What\nA change\n", decisions, ["docs/rules/team-playbook.md"], at(90));
+  assert.match(body, /## Earlier decisions on this\n[\s\S]*- 2026-11-24: Stories never expire \(user pick\); why: the retro reads them/);
+  assert.equal(prBody(body, decisions, ["docs/rules/team-playbook.md"], at(90)), body, "added once");
+  assert.equal(prBody("## What\n", decisions, ["src/cart.js"], at(90)), "## What\n", "not a rule file");
+});
+
+test("rounds: a review's findings with P0-P3 and evidence; outcomes fixed (its PR) or dropped (why); the last round of an area comes back; picks become decisions", () => {
+  const { addRound, previousRound, setOutcome } = lib("memory");
+  const memory = { rounds: [], decisions: [] };
+  assert.match(addRound(memory, { area: "cart", kind: "review", findings: [{ priority: "P5", evidence: "x" }] }, { now: NOW }).error, /P0-P3 and evidence/);
+  assert.match(addRound(memory, { area: "cart", kind: "party", findings: [] }, { now: NOW }).error, /area and kind/);
+  const done = addRound(memory, { area: "cart", kind: "review", picks: ["Keep the totals on the server"],
+    findings: [{ priority: "P1", evidence: "src/cart.js:12 rounds twice", location: "src/cart.js:12" }, { priority: "P3", evidence: "slow", outcome: { status: "dropped", why: "fast enough" } }] }, { now: NOW });
+  assert.ok(done.round, done.error);
+  assert.deepEqual(done.round.counts, { fixed: 0, open: 1, dropped: 1 });
+  assert.deepEqual(done.memory.decisions.map((one) => [one.what, one.paths]), [["Keep the totals on the server", ["src/cart.js"]]]);
+  assert.match(setOutcome(done.memory, done.round.id, "F1", { status: "fixed" }).error, /needs its PR/);
+  const fixed = setOutcome(done.memory, done.round.id, "F1", { status: "fixed", pr: 14 });
+  assert.deepEqual(fixed.round.counts, { fixed: 1, open: 0, dropped: 1 });
+  const last = previousRound(fixed.memory, "cart");
+  assert.deepEqual([last.round.id, last.fixed.length, last.dropped.length, last.open.length], [done.round.id, 1, 1, 0]);
+  assert.equal(previousRound(fixed.memory, "docs").round, null);
+});
+
+test("estimates: the defaults by size and kind until 5 stories of a kind have the phase's facts; a plan takes what fits, the rest next time", () => {
+  const { storyEstimate, plan, phaseSamples } = lib("estimates");
+  const item = { id: 1, title: "Cart", kind: "fix", size: "S", stage: "todo" };
+  const base = storyEstimate(item, { facts: [], now: NOW });
+  assert.deepEqual(base.phases.map((phase) => [phase.phase, phase.minutes]), [["tests", 5], ["build", 10], ["review", 5], ["fixes", 2], ["checks", 10], ["ship wait", 5], ["merge", 1]]);
+  assert.equal(base.total, 38);
+  assert.equal(base.few, true);
+  assert.equal(storyEstimate({ ...item, kind: "feature" }, { facts: [], now: NOW }).phases[1].minutes, 15, "a feature's build x1.5");
+  const facts = [];
+  for (let id = 2; id <= 6; id += 1) facts.push({ ts: new Date(at(0)).toISOString(), story: `a-${id}`, kind: "agent-started", data: { role: "builder" } }, { ts: new Date(at(40)).toISOString(), story: `a-${id}`, kind: "built", data: {} });
+  const kinds = (id) => (id >= 2 ? "fix" : null);
+  assert.equal(phaseSamples(facts, { clone: "a" }).filter((one) => one.phase === "build").length, 5);
+  const measured = storyEstimate(item, { facts, now: NOW, clone: "a", kindOf: kinds });
+  assert.equal(measured.phases.find((phase) => phase.phase === "build").minutes, 40);
+  const planned = plan([item, { ...item, id: 7, title: "Big", size: "L", kind: "feature" }], 45, { facts: [], now: NOW });
+  assert.deepEqual(planned.entries.map((entry) => entry.id), [1]);
+  assert.match(planned.text, /#1 Cart: tests 5, build 10, .+= 38 min \(38-38, n=0\) \(few runs\), ends \d\d:\d\d/);
+  assert.match(planned.text, /Next time: #7/);
+});
+
+test("the story check: a running check's story by its branch, its PR, or the ref in its branch; a Done story is none", () => {
+  const { storyFor } = lib("check-story");
+  const list = listOf({ title: "a", branch: "feature/a-1-a" }, { title: "b", pr: 22 }, { title: "c", branch: "fix/a-3-c" });
+  assert.equal(storyFor(list.items, { branch: "feature/a-1-a" }).id, 1);
+  assert.equal(storyFor(list.items, { pr: 22 }).id, 2);
+  assert.equal(storyFor(list.items, { branch: "fix/a-3-c-second-try" }, "a").id, 3, "the ref in the branch name");
+  assert.equal(storyFor(list.items, { branch: "main" }), null);
+  const done = { ...list, items: list.items.map((item) => ({ ...item, stage: "done" })) };
+  assert.equal(storyFor(done.items, { branch: "feature/a-1-a" }), null);
+});
+
+test("hand-offs: a builder's hand-off checked flag by flag and saved whole; a second replaces it; the session's hand-off keeps its history", (t) => {
+  const { writeHandoff, readHandoff, saveSession } = lib("handoffs");
+  const p = project(t);
+  const dir = path.join(p.main, ".trickster");
+  const body = path.join(p.dir, "pr body.md");
+  fs.writeFileSync(body, "## What\n");
+  const bad = writeHandoff(dir, "1", { status: "OK", branch: "feature/x", worktree: "relative", prBody: body, tests: "29" });
+  assert.deepEqual(bad.problems.map((line) => line.split(":")[0]), ["--status", "--tests", "--worktree"]);
+  assert.match(writeHandoff(dir, "1", { status: "DONE", branch: "main", worktree: p.wt, prBody: body, tests: "3/3" }).problems[0], /on feature\/x, not main/);
+  const saved = writeHandoff(dir, "1", { status: "DONE", branch: "feature/x", worktree: p.wt, prBody: body, tests: "3/3" }, { now: NOW });
+  assert.equal(saved.saved, path.join(dir, "handoffs", "1.json"));
+  writeHandoff(dir, "1", { status: "DONE_WITH_CONCERNS", branch: "feature/x", worktree: p.wt, prBody: body, tests: "4/4" }, { now: at(5) });
+  assert.deepEqual([readHandoff(dir, "1").status, readHandoff(dir, "1").tests], ["DONE_WITH_CONCERNS", "4/4"]);
+  assert.equal(readHandoff(dir, "2"), null);
+  for (let n = 1; n <= 22; n += 1) saveSession(dir, `hand-off ${n}`, { now: at(n) });
+  const session = JSON.parse(fs.readFileSync(path.join(dir, "handoffs", "session.json"), "utf8"));
+  assert.equal(session.text, "hand-off 22");
+  assert.equal(session.history.length, 20);
+  assert.equal(session.history.at(-1).text, "hand-off 21");
+  assert.match(saveSession(dir, " ", { now: NOW }).error, /Write the hand-off first/);
+});
+
+test("retro lenses: minutes per stage and spec to merge of each merged story; delivery numbers; builders at once", () => {
+  const { gatherLifecycle, gatherDelivery, concurrency } = lib("retro-lenses");
+  const iso = (minutes) => new Date(at(minutes)).toISOString();
+  const stories = [
+    { id: 1, stage: "done", closedBy: { by: "merge", pr: 5 }, stageLog: [{ stage: "todo", at: iso(0) }, { stage: "spec", at: iso(10) }, { stage: "building", at: iso(40) }, { stage: "checks", at: iso(100) }, { stage: "done", at: iso(130) }] },
+    { id: 2, stage: "building", stageLog: [{ stage: "todo", at: iso(0) }, { stage: "building", at: iso(50) }] },
+  ];
+  const life = gatherLifecycle(stories, { since: iso(-60) });
+  assert.deepEqual(life.merged, [{ id: 1, stages: { spec: 30, building: 60, checks: 30 }, totalMinutes: 120 }]);
+  const prs = [{ number: 5, title: "a-1: Cart", base: "dev", mergedAt: iso(130) }, { number: 6, title: "Revert a-1", base: "dev", mergedAt: iso(200) }, { number: 7, title: "Release", base: "main", mergedAt: iso(300) }];
+  const delivery = gatherDelivery({ prs, stories, facts: [{ kind: "red", story: "a-2", ts: iso(60) }], since: iso(-60), now: at(24 * 60 - 60), live: "main" });
+  assert.equal(delivery.merged, 3);
+  assert.equal(delivery.changeFailurePct, 66.7, "a red check and a revert over 3 merged PRs");
+  assert.equal(delivery.throughput, 1);
+  assert.deepEqual(concurrency([[0, 10], [5, 15], [20, 30]]), { max: 2, avg: 1.2 });
+});
+
+test("retro report: exactly 5 findings with evidence and the 5 sections; the trend against the last retro; the page escapes HTML; picks become stories", (t) => {
+  const { valid, trend, pageOf, dueTodos, SECTIONS } = lib("retro");
+  assert.deepEqual(SECTIONS, ["lifecycle", "parallelism", "kept", "missing", "inconsistencies"]);
+  const finding = (n) => ({ id: `f${n}`, title: `Finding <${n}>`, evidence: ["3 red checks"], proposal: `Do thing ${n}`, metric: "redChecks" });
+  const sections = Object.fromEntries(SECTIONS.map((name) => [name, [{ line: "none found" }]]));
+  assert.equal(valid([1, 2, 3, 4, 5].map(finding), sections), null);
+  assert.match(valid([1, 2, 3, 4].map(finding), sections), /exactly 5 findings/);
+  assert.match(valid([1, 2, 3, 4, 5].map(finding), { ...sections, kept: [{ line: "the queue" }] }), /Section kept, line 1/);
+  assert.deepEqual(trend({ redChecks: 2, throughput: 3, stalls: 1 }, { redChecks: 4, throughput: 3 }), { redChecks: "better", throughput: "same", stalls: "new" });
+  const page = pageOf({ date: "2026-11-24", findings: [1, 2, 3, 4, 5].map(finding), sections, numbers: { redChecks: 2 }, trend: { redChecks: "better" } });
+  assert.match(page, /Finding &lt;1&gt;/);
+  assert.doesNotMatch(page, /Finding <1>/);
+  const sunday = Date.parse("2026-11-29T10:00:00");
+  const config = { project: { owner: "Someone" }, playbook: {} };
+  assert.deepEqual(dueTodos({ now: sunday, items: [], config, user: "someone" }).map((one) => one.title), ["Weekly retro"]);
+  assert.deepEqual(dueTodos({ now: sunday, items: [], config, user: "other" }), [], "not the owner's clone");
+  assert.deepEqual(dueTodos({ now: sunday, items: [{ title: "Weekly retro", stage: "todo" }], config, user: "someone" }), [], "one open already");
+  assert.deepEqual(dueTodos({ now: NOW, items: [], config, user: "someone" }), [], "not a Sunday");
+  const p = project(t);
+  const run = (...args) => { const done = story(p.wt, args); assert.equal(done.status, 0, `${args.join(" ")}: ${done.stderr}`); return done.stdout; };
+  const findings = path.join(p.dir, "findings.json");
+  fs.writeFileSync(findings, JSON.stringify({ findings: [1, 2, 3, 4, 5].map(finding), sections, numbers: { redChecks: 2 } }));
+  assert.match(run("retro", "report", "--findings", findings, "--date", "2026-11-24"), /Retro 2026-11-24: 5 findings/);
+  const report = path.join(p.main, ".trickster", "retros", "2026-11-24.json");
+  assert.match(run("retro", "page", "--report", report), /Report page -> .+retro-2026-11-24\.html/);
+  assert.match(run("retro", "pick", "--report", report, "--ids", "f1,f3"), /Story #1: Do thing 1\nStory #2: Do thing 3/);
+  assert.match(run("show", "2"), /Retro 2026-11-24: Finding <3>/);
+});
+
+test("CLI: estimate and plan, the story of a branch, a decision, a round, a hand-off", (t) => {
+  const p = project(t);
+  const run = (...args) => { const done = story(p.wt, args); assert.equal(done.status, 0, `${args.join(" ")}: ${done.stderr}`); return done.stdout; };
+  run("add", "Fix the login", "--size", "S", "--branch", "fix/1-fix-the-login");
+  assert.match(run("estimate", "1"), /#1 Fix the login: .+= 38 min/);
+  assert.match(run("plan", "60"), /#1 Fix the login/);
+  assert.match(run("of", "--branch", "fix/1-fix-the-login"), /^#1 Fix the login/);
+  assert.equal(story(p.wt, ["of", "--branch", "main"]).status, 1);
+  assert.match(run("decision", "add", "Keep the cookie", "--why", "old browsers", "--path", "src/session.js"), /Decision 1: Keep the cookie/);
+  assert.match(run("decisions", "--path", "src/session.js"), /Keep the cookie/);
+  const round = path.join(p.dir, "round.json");
+  fs.writeFileSync(round, JSON.stringify({ area: "login", kind: "review", findings: [{ priority: "P2", evidence: "no test for expiry" }] }));
+  assert.match(run("round", "add", round), /Round 1 \(login, review\): 1 open, 0 fixed, 0 dropped/);
+  assert.match(run("round", "previous", "login"), /Round 1 \(login, review\)[\s\S]*F1 P2 open: no test for expiry/);
+  const body = path.join(p.dir, "body.md");
+  fs.writeFileSync(body, "x");
+  assert.match(run("handoff", "write", "1", "--status", "DONE", "--branch", "feature/x", "--worktree", p.wt, "--pr-body", body, "--tests", "2/2"), /#1 hand-off saved/);
+  assert.match(run("handoff", "show", "1"), /"tests": "2\/2"/);
+  assert.match(run("handoff", "session", "Next: #1's review"), /Session hand-off saved/);
+  assert.match(run("handoff", "session"), /Next: #1's review/);
+});
+
 // ---------- review fixes (phase 3 review, 24-11)
 
 const FAKE_GH = path.join(ROOT, "test", "helpers", "fake-gh.js");
@@ -580,4 +743,34 @@ test("review 11: an echo in front never hides a chained PR merge", () => {
   assert.equal(stateChange("echo merging && gh pr merge 12"), "a PR merged");
   assert.equal(stateChange("echo hi; git worktree add ../w"), "a branch made");
   assert.equal(stateChange("echo gh pr merge 12"), null);
+});
+
+test("review 12: lead time from each merged PR's first commit (else its opening), never always 0", () => {
+  const { gatherDelivery } = lib("retro-lenses");
+  const iso = (minutes) => new Date(at(minutes)).toISOString();
+  const prs = [{ number: 5, title: "a-1: x", base: "dev", createdAt: iso(0), mergedAt: iso(60) }, { number: 6, title: "a-2: y", base: "dev", firstCommitAt: iso(0), createdAt: iso(50), mergedAt: iso(120) }];
+  assert.deepEqual(gatherDelivery({ prs, stories: [], facts: [], since: iso(-10), now: at(200) }).lead, { median: 90, p90: 120 });
+});
+
+test("review 12: retro gather asks GitHub for each PR's opening time", (t) => {
+  const p = project(t);
+  const env = fakeGh(p.dir, [{ number: 5, state: "MERGED", title: "x", headRefName: "fix/x", baseRefName: "main", createdAt: new Date(Date.now() - 3600e3).toISOString(), mergedAt: new Date().toISOString() }]);
+  const done = spawnSync(process.execPath, [CLI, "story", "retro", "gather"], { cwd: p.wt, encoding: "utf8", windowsHide: true, env });
+  assert.equal(done.status, 0, done.stderr);
+  assert.match(fs.readFileSync(path.join(p.dir, "prs.json.calls"), "utf8"), /createdAt/);
+  const gathered = JSON.parse(fs.readFileSync(path.join(p.main, ".trickster", "retros", "gathered.json"), "utf8"));
+  assert.equal(gathered.numbers.leadMedian, 60);
+});
+
+test("review 13: a report's finding ids are unique", () => {
+  const { valid, SECTIONS } = lib("retro");
+  const sections = Object.fromEntries(SECTIONS.map((name) => [name, [{ line: "none found" }]]));
+  const finding = (id) => ({ id, title: "t", evidence: ["e"], proposal: "p" });
+  assert.match(valid(["f1", "f2", "f2", "f4", "f5"].map(finding), sections), /finding ids are unique/i);
+});
+
+test("the story check in a clone with no letter: another clone's branch (b-1) is never its #1", () => {
+  const { storyFor } = lib("check-story");
+  const list = listOf({ title: "mine" });
+  assert.equal(storyFor(list.items, { branch: "fix/b-1-theirs" }, null), null);
 });
