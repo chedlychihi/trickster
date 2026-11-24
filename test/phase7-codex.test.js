@@ -1,0 +1,228 @@
+// Phase 7: only fake Codex runs. Collection uses throwaway full clones, never this repository's index.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { ROOT, project, minimalConfig, gitIn } = require("./helpers/project");
+const { put, read, seed, command } = require("./helpers/lanes");
+const lib = (name) => require(`../scripts/codex/${name}`);
+const native = (file) => fs.realpathSync.native(file);
+const CARD = require("../scripts/story/cards").SECTIONS.map((name) => `## ${name}\nJob <script>alert(1)</script>`).join("\n\n");
+
+function fixture(t, enabled = true, mode = "patches", extra = {}) {
+  const p = project(t, { config: minimalConfig({ branches: { base: "main" }, codex: { enabled },
+    lanes: [{ name: "unit", command: command("test/value.test.js"), files: ["test/**"] }], ...extra }) });
+  p.config = { lanes: [{ command: command("test/value.test.js") }] };
+  p.trust = path.join(p.main, ".git", "trickster");
+  seed(p);
+  put(p.main, "value.js", "module.exports = 0;\n");
+  put(p.main, "obsolete.txt", "remove this file\n");
+  put(p.main, ".gitattributes", "value.js text eol=lf\n");
+  if (extra.state) put(p.main, ".gitignore", `.trickster/\n${extra.state.dir}/\n`);
+  p.git("add", "-A"); p.git("commit", "-qm", "baseline");
+  p.git("branch", "feature/a-1-value");
+  p.store = require("../scripts/story/store").openStore(p.main);
+  p.store.setClone("a");
+  p.store.change((list) => require("../scripts/story/stories").addStory(list, { title: "Value <script>x</script>", kind: "feature" }));
+  p.store.record({ story: 1, kind: "tests-written", data: { branch: "feature/a-1-value", commit: p.git("rev-parse", "HEAD").trim(), failing: 1 } });
+  require("../scripts/story/cards").saveCard(p.store.dir, 1, CARD);
+  const jobs = path.join(p.dir, "jobs é");
+  const raw = JSON.parse(fs.readFileSync(path.join(p.main, "trickster.config.json")));
+  raw.codex.worktreeRoot = jobs;
+  put(p.main, "trickster.config.json", JSON.stringify(raw));
+  p.git("add", "-A"); p.git("commit", "-qm", "job configuration");
+  p.git("branch", "-f", "feature/a-1-value", "HEAD");
+  p.bin = path.join(p.dir, "fake bin");
+  put(p.bin, "codex", `#!/usr/bin/env node\nconst fs = require('node:fs');
+const {execFileSync} = require('node:child_process');
+const args = process.argv.slice(2);
+let input = ''; process.stdin.setEncoding('utf8');
+process.stdin.on('data', x => input += x);
+process.stdin.on('end', () => {
+ fs.writeFileSync('.trickster/capture.json', JSON.stringify({args, input, secret: process.env.PHASE7_SECRET, token: process.env.GITHUB_TOKEN}));
+ if (${JSON.stringify(mode)} === 'red') { process.exitCode = 7; return; }
+ fs.mkdirSync('test', {recursive:true});
+ fs.writeFileSync('test/value.test.js', "require('node:assert/strict').equal(require('../value'), 42);\\n");
+ const git = (...a) => execFileSync('git', ['-c','core.autocrlf=false', ...a], {encoding:'utf8'});
+ if (${JSON.stringify(mode)} === 'patches') {
+  git('add','-N','test/value.test.js');
+  fs.writeFileSync('.trickster/tests-first.patch',git('diff','--binary','HEAD'));
+ }
+ fs.writeFileSync('value.js', ${JSON.stringify(mode)} === 'dirty' ? 'module.exports = 42;\\r\\n' : 'module.exports = 42;\\n');
+ fs.writeFileSync('new.bin', Buffer.from([0,1,255,13,10]));
+ fs.rmSync('obsolete.txt', {force:true});
+ if (${JSON.stringify(mode)} === 'patches') fs.writeFileSync('.trickster/implementation.patch',git('diff','--binary','HEAD','--','value.js','obsolete.txt'));
+ fs.writeFileSync(args[args.indexOf('-o')+1], 'DONE 1/1 <script>report</script>');
+});\n`);
+  // A node script on PATH, including on Windows; the resolver must use an argument array, never a shell.
+  if (process.platform !== "win32") fs.chmodSync(path.join(p.bin, "codex"), 0o755);
+  p.env = { ...process.env, PATH: `${p.bin}${path.delimiter}${process.env.PATH || process.env.Path}`, PHASE7_SECRET: "hidden", GITHUB_TOKEN: "hidden" };
+  p.run = (args) => spawnSync(process.execPath, [path.join(ROOT, "bin/trickster.js"), "codex", ...args], {
+    cwd: p.main, env: p.env, encoding: "utf8", windowsHide: true, shell: false, timeout: 25000,
+  });
+  return p;
+}
+
+test("auto uses init's PATH detection; explicit off and missing auto do nothing for every command", (t) => {
+  const p = fixture(t, false);
+  for (const cmd of ["run", "collect", "unknown"]) {
+    const out = p.run([cmd, "missing"]);
+    assert.equal(out.status, 0, out.stderr); assert.match(out.stdout, /Codex is off/i);
+  }
+  assert.equal(fs.existsSync(path.join(p.store.dir, "codex")), false);
+  assert.equal(lib("settings").settings(p.store.config, { PATH: "" }).enabled, false);
+  const auto = { codex: { enabled: "auto" } };
+  assert.equal(lib("settings").settings(auto, { PATH: "" }).enabled, false);
+  assert.equal(lib("settings").settings(auto, p.env).enabled, true);
+  assert.equal(require("../scripts/install/analyse").analyse(p.main, { env: p.env, home: p.dir }).codex, true);
+});
+
+test("run sends the card and neutral rules over stdin, exact sandbox argv, scrubbed env, full clone and report", (t) => {
+  const p = fixture(t, true, "dirty");
+  const ran = p.run(["run", "a-1"]); assert.equal(ran.status, 0, ran.stderr);
+  const job = read(path.join(p.store.dir, "codex/1.json"));
+  assert.equal(job.state, "done");
+  assert.ok(fs.statSync(path.join(job.worktree, ".git")).isDirectory());
+  assert.equal(native(gitIn(job.worktree, "rev-parse", "--show-toplevel").trim()), native(job.worktree));
+  assert.notEqual(native(job.worktree), native(p.main));
+  const capture = read(path.join(job.worktree, ".trickster/capture.json"));
+  assert.deepEqual(capture.args, ["exec", "-C", job.worktree, "-s", "workspace-write", "-c", 'approval_policy="never"',
+    "-c", "sandbox_workspace_write.network_access=false", "-c", "sandbox_workspace_write.exclude_tmpdir_env_var=true",
+    "-c", "sandbox_workspace_write.exclude_slash_tmp=true", "-c", "features.memories=false", "-o", job.report, "-"]);
+  assert.ok(capture.input.startsWith(CARD)); assert.match(capture.input, /do not commit/i);
+  assert.match(capture.input, /tests-first.patch/); assert.equal(capture.secret, undefined); assert.equal(capture.token, undefined);
+  assert.match(fs.readFileSync(job.report, "utf8"), /DONE/);
+  const facts = require("../scripts/story/facts").readFacts(p.store.factsFile).facts;
+  assert.deepEqual(facts.filter(x => x.kind.startsWith("codex-")).map(x => x.kind), ["codex-started", "codex-done"]);
+  assert.equal(p.run(["run", "1"]).status, 1, "never overwrite an uncollected job");
+});
+
+test("run refuses a missing tests fact, builder-only or incomplete card, and worktree roots inside the repo", (t) => {
+  const p = fixture(t);
+  require("../scripts/story/cards").saveCard(p.store.dir, 1, CARD, { for: "builder" });
+  assert.match(p.run(["run", "1"]).stderr, /card/i);
+  require("../scripts/story/cards").saveCard(p.store.dir, 1, "bad");
+  assert.match(p.run(["run", "1"]).stderr, /card/i);
+  require("../scripts/story/cards").saveCard(p.store.dir, 1, CARD);
+  const file = p.store.factsFile, original = fs.readFileSync(file, "utf8");
+  fs.writeFileSync(file, original.split("\n").filter(x => !x.includes('"tests-written"')).join("\n"));
+  assert.match(p.run(["run", "1"]).stderr, /tests-written/);
+  fs.writeFileSync(file, original);
+  const config = JSON.parse(fs.readFileSync(path.join(p.main, "trickster.config.json")));
+  config.codex.worktreeRoot = path.join(p.main, "jobs"); put(p.main, "trickster.config.json", JSON.stringify(config));
+  assert.match(p.run(["run", "1"]).stderr, /outside/i);
+});
+
+test("failed executable records red and collect refuses it", (t) => {
+  const p = fixture(t, true, "red");
+  assert.equal(p.run(["run", "1"]).status, 1);
+  assert.equal(read(path.join(p.store.dir, "codex/1.json")).state, "red");
+  assert.match(p.run(["collect", "1"]).stderr, /red/i);
+  assert.ok(require("../scripts/story/facts").readFacts(p.store.factsFile).facts.some(x => x.kind === "codex-red"));
+});
+
+test("collect uncommitted work: tests fail first, binary bytes survive, two commits, source untouched, repeat no-op", (t) => {
+  const p = fixture(t, true, "dirty");
+  assert.equal(p.run(["run", "1"]).status, 0);
+  const before = p.git("rev-parse", "HEAD");
+  const collected = p.run(["collect", "1"]); assert.equal(collected.status, 0, collected.stderr);
+  const job = read(path.join(p.store.dir, "codex/1.json"));
+  assert.equal(job.state, "collected"); assert.ok(job.failing > 0);
+  const subjects = gitIn(job.worktree, "log", "--reverse", "--format=%s", `${job.base}..HEAD`).trim().split("\n");
+  assert.equal(subjects.length, 2); assert.match(subjects[0], /^Tests first:/); assert.match(subjects[1], /^Codex:/);
+  assert.deepEqual(fs.readFileSync(path.join(job.worktree, "new.bin")), Buffer.from([0,1,255,13,10]));
+  assert.equal(fs.readFileSync(path.join(job.worktree, "value.js"), "utf8"), "module.exports = 42;\r\n");
+  assert.equal(fs.existsSync(path.join(job.worktree, "obsolete.txt")), false);
+  assert.equal(gitIn(job.worktree, "status", "--porcelain").trim(), "");
+  assert.equal(p.git("rev-parse", "HEAD"), before); assert.equal(p.run(["collect", "1"]).status, 0);
+});
+
+test("collect rejects incomplete patches byte for byte, then accepts a complete implementation patch", (t) => {
+  const p = fixture(t);
+  assert.equal(p.run(["run", "1"]).status, 0);
+  const job = read(path.join(p.store.dir, "codex/1.json"));
+  assert.match(p.run(["collect", "1"]).stderr, /working tree|byte/i);
+  assert.equal(gitIn(job.worktree, "rev-parse", "HEAD").trim(), job.base);
+  gitIn(job.worktree, "add", "-N", "new.bin");
+  const diff = gitIn(job.worktree, "diff", "--binary", job.base, "--", "value.js", "new.bin", "obsolete.txt");
+  put(job.worktree, ".trickster/implementation.patch", diff);
+  const collected = p.run(["collect", "1"]); assert.equal(collected.status, 0, collected.stderr);
+});
+
+test("collect refuses green tests-first, mixed tests patch and unapproved commands without changing job HEAD", (t) => {
+  const p = fixture(t);
+  assert.equal(p.run(["run", "1"]).status, 0);
+  const job = read(path.join(p.store.dir, "codex/1.json"));
+  put(job.worktree, ".trickster/tests-first.patch", gitIn(job.worktree, "diff", "--binary", job.base));
+  assert.match(p.run(["collect", "1"]).stderr, /tests.only/i);
+  put(job.worktree, ".trickster/tests-first.patch", gitIn(job.worktree, "diff", "--binary", job.base, "--", "test/value.test.js"));
+  fs.rmSync(path.join(p.trust, "approvals.json"));
+  assert.match(p.run(["collect", "1"]).stderr, /unapproved/i);
+  seed(p);
+  put(job.worktree, "test/value.test.js", "require('node:assert/strict').equal(1, 1);\n");
+  put(job.worktree, ".trickster/tests-first.patch", gitIn(job.worktree, "diff", "--binary", job.base, "--", "test/value.test.js"));
+  assert.match(p.run(["collect", "1"]).stderr, /fail/i);
+  assert.equal(gitIn(job.worktree, "rev-parse", "HEAD").trim(), job.base);
+});
+
+test("Codex inbox and changes expose states and actual job diff; every text is escaped; off hides navigation", async (t) => {
+  const p = fixture(t, true, "dirty"); assert.equal(p.run(["run", "1"]).status, 0);
+  const dashboard = require("../scripts/dashboard/server").createDashboard({ root: p.main, port: 0, user: "test" });
+  await dashboard.listen(); t.after(() => dashboard.close());
+  const inbox = await (await fetch(`${dashboard.url}codex`)).text();
+  assert.match(inbox, /Codex inbox/); assert.match(inbox, /data-codex-state="done"/);
+  assert.ok(inbox.includes("&lt;script&gt;")); assert.ok(!inbox.includes("<script>x"));
+  const changes = await fetch(`${dashboard.url}codex/1/changes`); assert.equal(changes.status, 200);
+  const body = await changes.text(); assert.match(body, /value.js/); assert.match(body, /new.bin/);
+  assert.equal((await fetch(`${dashboard.url}codex/999/changes`)).status, 404);
+  const config = JSON.parse(fs.readFileSync(path.join(p.main, "trickster.config.json"))); config.codex.enabled = false;
+  put(p.main, "trickster.config.json", JSON.stringify(config));
+  assert.ok(!(await (await fetch(dashboard.url)).text()).includes('href="/codex"'));
+  assert.match(await (await fetch(`${dashboard.url}codex`)).text(), /Codex is off/);
+});
+
+test("collect supports an existing failing tests commit and nested state; final red keeps the job branch untouched", (t) => {
+  const p = fixture(t, true, "dirty", { state: { dir: "local/workflow" } });
+  put(p.main, "test/value.test.js", "require('node:assert/strict').equal(require('../value'), 42);\n");
+  p.git("add", "-A"); p.git("commit", "-qm", "Tests first: value");
+  p.git("branch", "-f", "feature/a-1-value", "HEAD");
+  p.store.record({ story: 1, kind: "tests-written", data: { branch: "feature/a-1-value", commit: p.git("rev-parse", "HEAD").trim(), failing: 1 } });
+  assert.equal(p.run(["run", "1"]).status, 0);
+  const job = read(path.join(p.store.dir, "codex/1.json"));
+  put(job.worktree, "value.js", "module.exports = 10;\n");
+  assert.match(p.run(["collect", "1"]).stderr, /Final tests failed/);
+  assert.equal(gitIn(job.worktree, "rev-parse", "HEAD").trim(), job.base);
+  put(job.worktree, "value.js", "module.exports = 42;\n");
+  const collected = p.run(["collect", "1"]); assert.equal(collected.status, 0, collected.stderr);
+  assert.equal(gitIn(job.worktree, "rev-list", "--count", `${job.base}..HEAD`).trim(), "1");
+});
+
+test("shell-free Windows npm shim resolution uses the Node entry, never shell text", (t) => {
+  const p = fixture(t);
+  put(p.bin, "codex.cmd", "@echo off\n");
+  put(p.bin, "node_modules/@openai/codex/bin/codex.js", "process.exitCode = 0;\n");
+  const resolved = lib("settings").executable(path.join(p.bin, "codex.cmd"));
+  assert.equal(native(resolved.executable), native(process.execPath));
+  assert.equal(native(resolved.prefix[0]), native(path.join(p.bin, "node_modules/@openai/codex/bin/codex.js")));
+});
+
+test("collection honors approvals covering env.pass; passed names stay out of the Codex job", (t) => {
+  const p = fixture(t, true, "dirty", { env: { pass: ["PHASE7_SECRET"] } });
+  const hash = require("../scripts/lanes/approval").commandHash(command("test/value.test.js"), ["PHASE7_SECRET"]);
+  put(p.trust, "approvals.json", JSON.stringify({ [hash]: true }));
+  assert.equal(p.run(["run", "1"]).status, 0);
+  const job = read(path.join(p.store.dir, "codex/1.json"));
+  assert.equal(read(path.join(job.worktree, ".trickster/capture.json")).secret, undefined);
+  const tests = fs.readFileSync(path.join(job.worktree, "test/value.test.js"), "utf8");
+  put(job.worktree, "test/value.test.js", `${tests}require('node:assert/strict').equal(process.env.PHASE7_SECRET, 'hidden');\n`);
+  const result = p.run(["collect", "1"]); assert.equal(result.status, 0, result.stderr);
+});
+
+test("timeout kills the Codex process tree", { skip: process.env.TRICKSTER_TEST_NO_TASKKILL === "1" && "sandbox denies taskkill: run on an unrestricted Windows host" }, async (t) => {
+  const p = fixture(t);
+  put(p.bin, "codex", "#!/usr/bin/env node\nsetInterval(() => {}, 1000);\n");
+  fs.chmodSync(path.join(p.bin, "codex"), 0o755);
+  const out = p.run(["run", "1", "--timeout-minutes", "0.01"]);
+  assert.equal(out.status, 1); assert.match(out.stderr, /timeout/);
+});
