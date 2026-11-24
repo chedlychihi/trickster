@@ -94,6 +94,8 @@ async function collect(root, text, { env = process.env } = {}) {
       sameTree(target, snapshot(stage));
       git(stage, ["add", "-A"]);
       const head = commit(stage, `Codex: #${item.id} ${item.title}`);
+      // the lanes ran the job's code unsandboxed: it could have changed the job clone's git setup meanwhile
+      checkGitSetup(job);
       sameTree(target, snapshot(job.worktree));
       git(job.worktree, ["fetch", "--no-tags", "--", stage, job.branch]);
       git(job.worktree, ["update-ref", `refs/heads/${job.branch}`, head, job.base]);

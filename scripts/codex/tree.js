@@ -58,17 +58,26 @@ function clone(root, target, base, branch) {
   git(target, ["config", "commit.gpgsign", "false"]);
 }
 
-/** A SHA-256 of the job clone's own git setup: .git/config (and config.worktree), every .git/info file, the hooks */
+// What git itself changes in a clone (objects, refs, logs, the index, FETCH_HEAD and the like): left out of the print
+const MOVING = new Set(["objects", "refs", "logs", "index", "packed-refs"]);
+
+/**
+ * A SHA-256 of the job clone's own git setup: every entry under .git but what git itself moves, so any new
+ * config-bearing file changes it. A .git that is not a real folder, or one with commondir or gitdir (they send git's
+ * config lookup elsewhere), is refused.
+ */
 function gitPrint(worktree) {
+  const dir = path.join(worktree, ".git");
+  if (!fs.existsSync(dir) || !fs.lstatSync(dir).isDirectory()) throw new Error("the job changed its own git config: review by hand (.git is not a folder)");
+  for (const name of ["commondir", "gitdir"]) if (fs.existsSync(path.join(dir, name))) throw new Error(`the job changed its own git config: review by hand (.git/${name})`);
   const hash = require("node:crypto").createHash("sha256");
   const add = (rel) => {
-    const file = path.join(worktree, ".git", rel);
-    if (!fs.existsSync(file)) return;
+    const file = path.join(dir, rel);
     const stat = fs.lstatSync(file);
     if (stat.isDirectory()) { for (const name of fs.readdirSync(file).sort()) add(path.join(rel, name)); return; }
     hash.update(`${rel.replace(/\\/g, "/")}\0`).update(stat.isFile() ? fs.readFileSync(file) : `link ${fs.readlinkSync(file)}`).update("\0");
   };
-  for (const rel of ["config", "config.worktree", "info", "hooks"]) add(rel);
+  for (const name of fs.readdirSync(dir).sort()) if (!MOVING.has(name) && !/_HEAD$/.test(name)) add(name);
   return hash.digest("hex");
 }
 
