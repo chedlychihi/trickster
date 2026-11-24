@@ -108,3 +108,16 @@ test("overrides with the real core: a project agent and rule win, doctor lists e
   assert.equal(run(["rule", "rule:no-shortcuts"]).stdout.trim(), "Ours.");
   assert.match(run(["rule", "agent:tracker"]).stdout, /name: tracker/);
 });
+
+test("review: the builder's statuses are the hand-off's; one PR-body path; the worktree of an existing branch; no unbuilt flag", (t) => {
+  const { STATUSES } = require(path.join(ROOT, "scripts", "story", "handoffs.js"));
+  for (const file of coreFiles()) assert.doesNotMatch(fs.readFileSync(file, "utf8"), /NEEDS_CONTEXT/, `${path.relative(ROOT, file)}: not a hand-off status (${STATUSES.join(", ")})`);
+  const builder = read("agents", "builder.md");
+  for (const status of STATUSES) assert.match(builder, new RegExp(`\b${status}\b`));
+  assert.match(builder, /<scratchpad>\/handoff\/<id>-pr-body\.md/);
+  const { main } = project(t);
+  const rules = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "story", "card", "rules", "builder"], { cwd: main, encoding: "utf8", windowsHide: true }).stdout;
+  assert.match(rules, /<scratchpad>\/handoff\/<id>-pr-body\.md/, "the card's rules name the same PR-body file as builder.md");
+  assert.match(read("skills", "orchestrate", "job-card.md"), /git worktree add \{\{wt\}\} <branch>/);
+  assert.doesNotMatch(read("skills", "hotfix", "SKILL.md"), /--base <live>`\)/, "the ship script's --base comes in phase 5");
+});
