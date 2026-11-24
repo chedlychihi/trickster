@@ -1,0 +1,82 @@
+// The shell-traps hook (scripts/hooks/shell-traps.js): a Bash / PowerShell command that sleeps in the foreground, or runs
+// a multi-line `node -e` or a heredoc fed to an interpreter, is refused with the trap's fix text; the same words as data
+// (a commit message, a grep, a heredoc body, a heredoc into git or cat) pass. CRLF line ends read the same.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { trapFor } = require("../../scripts/hooks/shell-traps");
+
+const HOOK = path.join(__dirname, "..", "..", "scripts", "hooks", "shell-traps.js");
+const kind = (command, options) => trapFor(command, options)?.trap || null;
+
+test("a foreground sleep is refused in every form; a background one passes", () => {
+  for (const command of [
+    "sleep 5", "sleep 0.5 && echo x", "cd x; sleep 2", "until curl -s x; do sleep 2; done", "Start-Sleep -Seconds 3", "start-sleep 3",
+    "echo a | sleep 1", "FOO=1 sleep 2", "/usr/bin/sleep 3", "if true; then sleep 1; fi",
+  ]) assert.equal(kind(command), "sleep", command);
+  assert.equal(kind("until curl -s x; do sleep 2; done", { background: true }), null);
+  assert.equal(kind("sleep 5", { background: true }), null);
+});
+
+test("text that only mentions sleep passes", () => {
+  for (const command of [
+    "grep -rn sleep src", "echo \"sleep 5\"", "git commit -m \"Never sleep 5 in a hook\"", "ls scripts/sleep-tools", "node scripts/sleeper.js",
+    "node -e \"setTimeout(f, 5)\"", "git commit -F - <<'EOF'\nsleep 5\nEOF", "git commit -m @'\nsleep 5\n'@",
+  ]) assert.equal(kind(command), null, command);
+});
+
+test("a multi-line node -e / -p is refused; a one-line one passes", () => {
+  for (const command of [
+    "node -e \"const a = 1;\nconsole.log(a)\"", "node -e 'a\nb'", "cd x && node --eval \"a\nb\"", "node -p \"1+\n2\"",
+    "node -e @'\nconsole.log(1)\n'@", "node.exe -e \"a\nb\"", "FOO=1 node -e \"a\nb\"", "node -r x -e \"a\nb\"",
+  ]) assert.equal(kind(command), "inline", command);
+  for (const command of [
+    "node -e \"console.log(1)\"", "node -e 'require(\"fs\").readdirSync(\".\")'", "node -p \"1+2\"", "node scripts/x.js --flag",
+    "git commit -m \"line one\nnode -e 'a\nb'\"", "echo node -e a",
+  ]) assert.equal(kind(command), null, command);
+});
+
+test("a heredoc or here-string fed to an interpreter is refused; into git, cat or gh it passes", () => {
+  for (const command of [
+    "node - <<'EOF'\nconsole.log(1)\nEOF", "node <<EOF\nconsole.log(1)\nEOF", "bash <<'EOF'\nls\nEOF", "sh -s <<EOF\nls\nEOF",
+    "cat <<'EOF' | node -\nconsole.log(1)\nEOF", "cat <<EOF | bash\nls\nEOF", "@'\nconsole.log(1)\n'@ | node -", "@\"\nx\n\"@ | node -",
+    "cd x && node - <<'EOF'\n1\nEOF",
+  ]) assert.equal(kind(command), "inline", command);
+  for (const command of [
+    "git commit -F - <<'EOF'\nmessage\nEOF", "gh pr create --body \"$(cat <<'EOF'\nbody\nEOF\n)\"", "cat <<'EOF' > notes.txt\nhello\nEOF",
+    "node scripts/add.js --title \"$(cat <<'EOF'\ntitle\nEOF\n)\"", "git commit -m @'\nnode - <<EOF\n'@",
+    "git commit -F - <<'EOF'\nnode -e \"a\nb\"\nEOF",
+  ]) assert.equal(kind(command), null, command);
+});
+
+test("CRLF line ends read the same as LF", () => {
+  assert.equal(kind("node - <<'EOF'\r\nconsole.log(1)\r\nEOF\r\n"), "inline");
+  assert.equal(kind("node -e \"a\r\nb\""), "inline");
+  assert.equal(kind("git commit -F - <<'EOF'\r\nsleep 5\r\nEOF\r\n"), null);
+  assert.equal(kind("cd x\r\nsleep 2\r\n"), "sleep");
+});
+
+test("an empty or unreadable command passes", () => {
+  for (const command of ["", null, undefined, "ls", "node scripts/x.js"]) assert.equal(kind(command), null, String(command));
+});
+
+test("the message names the trap and its fix", () => {
+  assert.match(trapFor("sleep 5").message, /run_in_background/);
+  assert.match(trapFor("sleep 5").message, /Monitor/);
+  assert.match(trapFor("node -e \"a\nb\"").message, /Write/);
+  assert.match(trapFor("node -e \"a\nb\"").message, /\.js file/);
+});
+
+test("the hook refuses with exit 2 on stderr, reads run_in_background, and fails open on bad input", () => {
+  const run = (tool_input, tool_name = "Bash") => spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ tool_name, tool_input }), encoding: "utf8" });
+  for (const tool of ["Bash", "PowerShell"]) {
+    const refused = run({ command: "sleep 5" }, tool);
+    assert.equal(refused.status, 2);
+    assert.match(refused.stderr, /run_in_background/);
+  }
+  assert.equal(run({ command: "sleep 5", run_in_background: true }).status, 0);
+  assert.equal(run({ command: "node -e \"a\nb\"" }).status, 2);
+  assert.equal(run({ command: "ls" }).status, 0);
+  assert.equal(spawnSync(process.execPath, [HOOK], { input: "not json", encoding: "utf8" }).status, 0);
+});
