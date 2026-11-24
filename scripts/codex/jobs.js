@@ -88,8 +88,8 @@ async function run(root, text, { env = process.env, timeoutMinutes = 15 } = {}) 
   return done;
 }
 
-/** A red job, or a running one whose runner died, may be replaced; a running, done or collected one may not */
-const replaceable = (job) => job.state === "red" || (job.state === "running" && !pidAlive(job.runnerPid));
+/** A red or collected job, or a running one whose runner died, may be replaced; live running and done jobs may not */
+const replaceable = (job) => job.state === "red" || job.state === "collected" || (job.state === "running" && !pidAlive(job.runnerPid));
 
 /** The replaced job kept for review: its clone, report, log and record renamed with one suffix */
 function setAside(store, job) {
