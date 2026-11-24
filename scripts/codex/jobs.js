@@ -2,6 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { readJson, writeJson } = require("../lib/artifacts");
 const { acquireCoordinator } = require("../lib/coordinator");
+const { pidAlive } = require("../lib/parent-watch");
 const { openStore } = require("../story/store");
 const { parseRef, branchName } = require("../story/clone");
 const Cards = require("../story/cards");
@@ -30,7 +31,7 @@ function context(root, text, env = process.env) {
 // Resolve existing ancestors: a junction cannot put a nominally external clone back inside the source repository.
 function outside(root, wanted) {
   const resolvedRoot = fs.realpathSync.native(root);
-  let ancestor = path.resolve(wanted);
+  let ancestor = path.resolve(root, wanted); // a relative worktreeRoot is the repository's, never the cwd's
   const tail = [];
   while (!fs.existsSync(ancestor)) { tail.unshift(path.basename(ancestor)); ancestor = path.dirname(ancestor); }
   const target = path.join(fs.realpathSync.native(ancestor), ...tail);
@@ -52,29 +53,51 @@ async function run(root, text, { env = process.env, timeoutMinutes = 15 } = {}) 
   const source = require("../lib/main-checkout").mainCheckout(root);
   const baseRoot = outside(source, config.worktreeRoot);
   const lock = acquireCoordinator(path.join(store.dir, "codex.lock"));
+  let job;
+  // The lock covers choosing and saving the job only: a second run then sees it running and is refused
   try {
-    if (readJob(store, item.id)) throw new Error("This story already has a Codex job; collect and review it before creating another story");
+    const old = readJob(store, item.id);
+    if (old && !replaceable(old)) throw new Error("This story already has a Codex job; collect and review it before creating another story");
     const branch = Cards.testsWrittenOf(store, item.id)?.data.branch || item.link?.branch || branchName(item, store.clone(), store.config.branches.prefixes);
     if (store.config.branches.protected.includes(branch)) throw new Error(`Codex cannot use protected branch ${branch}`);
     const base = git(source, ["rev-parse", "--verify", `refs/heads/${branch}^{commit}`]).trim();
+    if (old) setAside(store, old);
     fs.mkdirSync(baseRoot, { recursive: true });
     const worktree = fs.mkdtempSync(path.join(baseRoot, `story-${store.clone() || "local"}-${item.id}-`));
-    clone(source, worktree, base, branch);
-    fs.appendFileSync(path.join(worktree, ".git", "info", "exclude"), "\n.trickster/\n");
-    fs.mkdirSync(path.join(worktree, ".trickster"), { recursive: true });
+    try {
+      clone(source, worktree, base, branch);
+      fs.appendFileSync(path.join(worktree, ".git", "info", "exclude"), "\n.trickster/\n");
+      fs.mkdirSync(path.join(worktree, ".trickster"), { recursive: true });
+    } catch (error) {
+      fs.rmSync(worktree, { recursive: true, force: true }); // only the clone made just now
+      throw error;
+    }
     const report = path.join(store.dir, "codex", `${item.id}-report.md`);
-    const job = { id: item.id, branch, base, worktree, report, runnerPid: process.pid, state: "running", startedAt: new Date().toISOString() };
+    job = { id: item.id, branch, base, worktree, report, runnerPid: process.pid, state: "running", startedAt: new Date().toISOString() };
     saveJob(store, job); record(store, job, "codex-started");
-    const rules = Cards.rules("codex", { root, config: store.config });
-    const result = await require("../lanes/runner").attempt(worktree, { executable: launch.executable,
-      args: [...launch.prefix, ...codexArgs(worktree, report)], input: `${card.text}\n\n${rules}\n`, timeoutMinutes },
-    require("../lanes/environment").scrubEnvironment(env));
-    const reason = result.reason || result.error || (result.code !== 0 ? `exit ${result.code}` : !fs.existsSync(report) ? "no report" : null);
-    const done = { ...job, state: reason ? "red" : "done", reason, finishedAt: new Date().toISOString() };
-    require("../lib/artifacts").writeText(path.join(store.dir, "codex", `${item.id}.log`), result.output);
-    saveJob(store, done); record(store, done, reason ? "codex-red" : "codex-done", { reason, report });
-    return done;
   } finally { lock(); }
+  const rules = Cards.rules("codex", { root, config: store.config });
+  const result = await require("../lanes/runner").attempt(job.worktree, { executable: launch.executable,
+    args: [...launch.prefix, ...codexArgs(job.worktree, job.report)], input: `${card.text}\n\n${rules}\n`, timeoutMinutes },
+  require("../lanes/environment").scrubEnvironment(env));
+  const reason = result.reason || result.error || (result.code !== 0 ? `exit ${result.code}` : !fs.existsSync(job.report) ? "no report" : null);
+  const done = { ...job, state: reason ? "red" : "done", reason, finishedAt: new Date().toISOString() };
+  require("../lib/artifacts").writeText(path.join(store.dir, "codex", `${item.id}.log`), result.output);
+  saveJob(store, done); record(store, done, reason ? "codex-red" : "codex-done", { reason, report: job.report });
+  return done;
+}
+
+/** A red job, or a running one whose runner died, may be replaced; a running, done or collected one may not */
+const replaceable = (job) => job.state === "red" || (job.state === "running" && !pidAlive(job.runnerPid));
+
+/** The replaced job kept for review: its clone, report, log and record renamed with one suffix */
+function setAside(store, job) {
+  const suffix = `replaced-${new Date().toISOString().replace(/[:.]/g, "-")}`;
+  const move = (from, to) => { if (from && fs.existsSync(from)) fs.renameSync(from, to); };
+  move(job.worktree, `${job.worktree}-${suffix}`);
+  move(job.report, job.report.replace(/\.md$/, `-${suffix}.md`));
+  move(path.join(store.dir, "codex", `${job.id}.log`), path.join(store.dir, "codex", `${job.id}-${suffix}.log`));
+  move(jobFile(store, job.id), path.join(store.dir, "codex", `${job.id}-${suffix}.json`));
 }
 
 module.exports = { context, jobFile, readJob, saveJob, record, run, outside };

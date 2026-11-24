@@ -67,13 +67,16 @@ a timeout and the lane engine's process-tree cleanup; the report, log and job st
 
 Codex cannot write `.git` or invoke `taskkill` in its sandbox. It leaves uncommitted files or both
 `.trickster/tests-first.patch` (tests only) and `.trickster/implementation.patch` (the rest), applied in that order
-from the job's starting commit. Collection replays patches or stages raw uncommitted bytes in a temporary full clone,
+from the job's starting commit. Review the dashboard's Codex inbox (`/codex`, Changes per job: the diff) and the
+report first: `trickster codex collect <story> --yes` runs the job's tests and code on this machine, with no sandbox,
+the network and the `env.pass` names (it says so and asks for `--yes` or a typed yes). Collection replays patches or stages raw uncommitted bytes in a temporary full clone,
 verifies the tests-only stage fails through the source clone's approved lanes,
 compares every final file byte for byte with the job tree,
 and requires the final lanes to pass. It commits tests first, then implementation, on the job clone's branch;
 the source checkout stays untouched. Existing failing `Tests first:` commits are supported. Missing approvals,
 green tests-first stages, incomplete patches and moved job HEADs are refused. Collection repeated after success
-does nothing. Review the report and the dashboard's Codex inbox (`/codex`, Changes per job) before shipping.
+does nothing. A red job, or one whose runner died, is replaced by the next `run`; its clone and report are kept with
+a suffix. Git in a job clone runs no hook, fsmonitor or external diff its config names.
 
 Phase 5c adds standalone checks (the lane engine is separate):
 

@@ -8,7 +8,7 @@ const Cards = require("../story/cards");
 const { context, readJob, saveJob, record } = require("./jobs");
 const { git, snapshot, sameTree, clone } = require("./tree");
 
-const names = (root) => git(root, ["diff", "--cached", "--name-only", "--no-renames", "-z"]).split("\0").filter(Boolean);
+const names = (root) => git(root, ["diff", "--no-ext-diff", "--no-textconv", "--cached", "--name-only", "--no-renames", "-z"]).split("\0").filter(Boolean);
 const apply = (root, text) => { if (text.trim()) git(root, ["apply", "--index", "--binary", "--whitespace=nowarn", "-"], { input: text }); };
 const commit = (root, subject) => {
   git(root, ["commit", "-m", subject, "-m", "Co-Authored-By: Codex <noreply@openai.com>"]);
@@ -61,7 +61,7 @@ async function collect(root, text, { env = process.env } = {}) {
     const job = readJob(store, item.id);
     if (!job) throw new Error("No Codex job to collect");
     if (job.state === "collected") return job;
-    if (job.state !== "done") throw new Error(`Cannot collect a ${job.state} job; review its report`);
+    if (job.state !== "done") throw new Error(`Cannot collect a ${job.state} job; review its report, then run it again (trickster codex run replaces a red job or one whose runner died)`);
     if (git(job.worktree, ["rev-parse", "HEAD"]).trim() !== job.base) throw new Error("Job HEAD moved since start; review its commits before collection");
     if (git(job.worktree, ["branch", "--show-current"]).trim() !== job.branch) throw new Error("Job branch changed since start");
     const target = snapshot(job.worktree);

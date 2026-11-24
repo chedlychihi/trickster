@@ -1,11 +1,25 @@
 // Collection compares actual file bytes, including untracked binary files and deletions; never follows a link.
+// The job clone's .git/config is the agent's to write: every git call here turns off what it could make git run
+// (hooks, fsmonitor, an external diff or textconv).
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const { execFileSync, spawnSync } = require("node:child_process");
 const { scrubEnvironment } = require("../lanes/environment");
 
+let noHooks;
+/** An empty folder for core.hooksPath, made once per process and removed at its exit */
+function emptyHooks() {
+  if (!noHooks) {
+    noHooks = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-no-hooks-"));
+    process.on("exit", () => fs.rmSync(noHooks, { recursive: true, force: true }));
+  }
+  return noHooks;
+}
+const safe = () => ["-c", "core.autocrlf=false", "-c", "core.fsmonitor=false", "-c", `core.hooksPath=${emptyHooks()}`, "-c", "diff.external="];
+
 function git(root, args, options = {}) {
-  return execFileSync("git", ["-c", "core.autocrlf=false", ...args], { cwd: root, encoding: "utf8", windowsHide: true,
+  return execFileSync("git", [...safe(), ...args], { cwd: root, encoding: "utf8", windowsHide: true,
     env: scrubEnvironment(), stdio: ["pipe", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024, ...options });
 }
 
@@ -44,9 +58,9 @@ function clone(root, target, base, branch) {
 }
 
 function changes(job) {
-  let diff = git(job.worktree, ["diff", "--binary", job.base, "--"]);
+  let diff = git(job.worktree, ["diff", "--no-ext-diff", "--no-textconv", "--binary", job.base, "--"]);
   for (const name of git(job.worktree, ["ls-files", "-z", "--others", "--exclude-standard"]).split("\0").filter(Boolean)) {
-    const result = spawnSync("git", ["diff", "--no-index", "--binary", "--", "/dev/null", name], {
+    const result = spawnSync("git", [...safe(), "diff", "--no-ext-diff", "--no-textconv", "--no-index", "--binary", "--", "/dev/null", name], {
       cwd: job.worktree, env: scrubEnvironment(), encoding: "utf8", windowsHide: true, maxBuffer: 64 * 1024 * 1024,
     });
     if (result.error || result.status > 1) throw result.error || new Error(result.stderr);
