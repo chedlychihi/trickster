@@ -10,7 +10,7 @@ const { spawnSync } = require("node:child_process");
 
 const ROOT = path.join(__dirname, "..");
 const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
-const LATER = { import: 9 };
+const LATER = {}; // every listed command is built (phases 1-9)
 const USAGE = `trickster ${VERSION}
   init [--source <repository>]        the setup Q&A in your own terminal: writes trickster.config.json, saves the pinned copy
   check [--light | --all | --lane <name>] [--story <id>]  gates and touched lanes; --all bypasses cache
@@ -32,7 +32,7 @@ const USAGE = `trickster ${VERSION}
   story check-tests <id>              tests-first commits and the tests-written fact's commit in git
   update [--source <repository>]      save and verify this version as the pinned copy, back up and migrate the config and state
   doctor --setup                      the setup check: node, git, gh, the config, the pinned copy, the git hooks, .gitignore
-  import --from <adapter> [--dry-run] bring another workflow's stories into .trickster/; adapters are extensions (phase 9)`;
+  import --from <adapter> [--dry-run] bring another workflow's stories into .trickster/; adapters are importer extensions`;
 
 const later = (name, phase) => { process.stderr.write(`trickster ${name}: not built yet (phase ${phase})\n`); return 2; };
 
@@ -134,6 +134,7 @@ function main(argv) {
   if (command === "hook") return hook(rest[0]);
   if (process.platform !== "win32") process.stderr.write(`trickster: not tested on ${process.platform}\n`);
   if (command === "story") return require("../scripts/story/cli").main(rest);
+  if (command === "import") return require("../scripts/import/cli").main(rest);
   if (command === "check") return require("../scripts/lanes/check").main(rest);
   if (command === "ship") return require("../scripts/ship/ship").main(rest);
   if (command === "merge") return require("../scripts/ship/merge").main(rest);

@@ -4,6 +4,7 @@
 // list is reconciled from the facts (sync.js) with the story rules checked: a fact's move that breaks one is left
 // unapplied and named on the story. Tests: test/phase3-stories.test.js, test/journeys/state.test.js.
 const path = require("node:path");
+const fs = require("node:fs");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { stateDir } = require("../lib/main-checkout");
 const { loadConfig, withDefaults } = require("../lib/config");
@@ -13,10 +14,12 @@ const Facts = require("./facts");
 const { applyFacts, localIdOf } = require("./sync");
 const { ruleFor } = require("./rules");
 
-function openStore(root, { now = Date.now, config } = {}) {
+function openStore(root, { now = Date.now, config, importing = false } = {}) {
   const settings = config || loadConfig(root) || withDefaults({});
   const dir = stateDir(root, { config: settings });
   if (!dir) throw new Error(`not in a git checkout: ${root}`);
+  const importer = settings.extensions.find((extension) => extension.kind === "importer");
+  if (importer && !importing && !["import.json", "facts.jsonl"].some((name) => fs.existsSync(path.join(dir, name)))) throw new Error(`This clone has not imported: run trickster import --from ${importer.name}`);
   const file = path.join(dir, "stories.json");
   const factsFile = Facts.factsFileOf(dir);
   const clone = () => cloneIdOf(dir);

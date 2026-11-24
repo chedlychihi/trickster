@@ -1,0 +1,49 @@
+const fs = require("node:fs");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { ROOT, project, minimalConfig, copyTree } = require("./project");
+
+const extensions = [{ kind: "importer", name: "old-workflow", module: "tools/import/old-workflow.js" }];
+const config = (extra = {}) => minimalConfig({ extensions, branches: { base: "main" }, prGate: { status: "earlier checks" }, ...extra });
+const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
+const put = (file, value) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(value)); };
+
+function setup(p, root = p.main, letter = "a") {
+  const old = path.join(root, "old-workflow");
+  copyTree(path.join(ROOT, "test/fixtures/old-workflow"), old);
+  const module = path.join(root, "tools/import/old-workflow.js");
+  fs.mkdirSync(path.dirname(module), { recursive: true });
+  fs.copyFileSync(path.join(ROOT, "test/fixtures/importers/old-workflow.js"), module);
+  const data = read(path.join(old, "state.json"));
+  data.cloneId = letter;
+  const at = new Date().toISOString();
+  const prBody = path.join(old, "pr-body.md");
+  fs.writeFileSync(prBody, "## Changes\nKeep the change.\n");
+  data.handoffs = [{ id: 7, status: "DONE", branch: "feature/x", worktree: p.wt, prBody, tests: "2/2", at }];
+  data.worktrees = [{ story: 7, path: p.wt, branch: "feature/x", agent: { pid: process.pid, role: "builder", since: at, agentId: "old-agent" } }];
+  data.shipQueue = [{ id: "old-merge", pid: process.pid, branch: "feature/x", at, phase: "merging", pr: 19 }];
+  put(path.join(old, "state.json"), data);
+  return { old, data, module };
+}
+
+function fixture(t, extra = {}) {
+  const p = project(t, { config: config(extra) });
+  Object.assign(p, setup(p));
+  p.state = path.join(p.main, extra.state?.dir || ".trickster");
+  p.queue = path.join(p.main, ".git/trickster/ship-queue.json");
+  p.run = (args, cwd = p.main, env = process.env) => spawnSync(process.execPath, [path.join(ROOT, "bin/trickster.js"), ...args], {
+    cwd, env, encoding: "utf8", shell: false, windowsHide: true, timeout: 30000,
+  });
+  p.import = (...args) => p.run(["import", "--from", "old-workflow", ...args]);
+  return p;
+}
+
+function snapshot(dir) {
+  if (!fs.existsSync(dir)) return null;
+  return Object.fromEntries(fs.readdirSync(dir).sort().map((name) => {
+    const file = path.join(dir, name);
+    return [name, fs.statSync(file).isDirectory() ? snapshot(file) : { bytes: fs.readFileSync(file).toString("base64"), mtime: fs.statSync(file).mtimeMs }];
+  }));
+}
+function ok(ran) { require("node:assert/strict").equal(ran.status, 0, ran.stderr || ran.error?.message); return ran.stdout; }
+module.exports = { fixture, setup, config, read, put, snapshot, ok };

@@ -1,0 +1,21 @@
+{
+  "cloneId": "a",
+  "stories": [
+    { "id": 7, "title": "Keep the open change", "kind": "feature", "stage": "merge" },
+    { "id": 42, "title": "Keep the earlier decision", "kind": "chore", "stage": "todo" }
+  ],
+  "facts": [
+    { "ts": "2026-11-23T10:00:00.000Z", "story": "7", "kind": "added", "by": "you", "data": { "title": "Keep the open change", "kind": "feature" } },
+    { "ts": "2026-11-23T10:01:00.000Z", "story": "7", "kind": "tests-written", "by": "test-writer", "data": { "branch": "feature/old-change", "commit": "1111111111111111111111111111111111111111", "failing": 2 } },
+    { "ts": "2026-11-23T10:02:00.000Z", "story": "7", "kind": "pr", "by": "claude", "data": { "pr": 19, "branch": "feature/old-change" } },
+    { "ts": "2026-11-23T10:03:00.000Z", "story": "42", "kind": "added", "by": "you", "data": { "title": "Keep the earlier decision", "kind": "chore" } }
+  ],
+  "steps": [
+    { "story": 7, "id": 3, "text": "Review the change", "done": true, "at": "2026-11-23T10:02:00.000Z", "stage": "merge" },
+    { "story": 42, "id": 9, "text": "Keep this decision", "done": false, "at": "2026-11-23T10:03:00.000Z", "stage": "todo" }
+  ],
+  "handoffs": [],
+  "shipQueue": [],
+  "worktrees": [],
+  "prs": [ { "story": 7, "number": 19, "branch": "feature/old-change", "url": "https://example.test/pr/19", "head": "1111111111111111111111111111111111111111", "statusContext": "earlier checks" } ]
+}

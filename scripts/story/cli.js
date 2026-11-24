@@ -43,7 +43,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   let store;
   try { store = openStore(cwd); } catch (error) {
     // A bad config or no git checkout: its one line, never a stack
-    if (error.name === "ConfigError" || /not in a git checkout/.test(error.message)) { err(`trickster story: ${error.message}`); return 1; }
+    if (error.name === "ConfigError" || /not in a git checkout|has not imported/.test(error.message)) { err(`trickster story: ${error.message}`); return 1; }
     throw error;
   }
   const now = store.now;
