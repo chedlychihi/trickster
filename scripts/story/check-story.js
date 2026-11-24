@@ -9,7 +9,7 @@ function storyFor(items, { branch, pr } = {}, clone = null) {
   const ref = refIn({ branch });
   return (branch && open.find((item) => item.link?.branch === branch))
     || (Number.isInteger(Number(pr)) && pr !== undefined && pr !== null && open.find((item) => item.link?.pr === Number(pr)))
-    || (ref && (!clone || ref.clone === clone) ? open.find((item) => item.id === ref.id) : null)
+    || (ref && ref.clone === clone ? open.find((item) => item.id === ref.id) : null) // a clone with no letter owns no lettered ref
     || null;
 }
 

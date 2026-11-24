@@ -120,8 +120,9 @@ function memoryOf(stateDir) {
   const change = (apply) => withLock(files.decisions, () => {
     const result = apply(read());
     if (!result.memory) return result;
-    writeJson(files.rounds, result.memory.rounds);
+    // Decisions first: a crash between the two writes leaves a round's picks recorded, never a round without them
     writeJson(files.decisions, result.memory.decisions);
+    writeJson(files.rounds, result.memory.rounds);
     return result;
   });
   return { files, read, change };

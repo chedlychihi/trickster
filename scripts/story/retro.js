@@ -29,6 +29,7 @@ function valid(findings, sections) {
   if (!Array.isArray(findings) || findings.length !== FINDINGS) return `A report has exactly ${FINDINGS} findings`;
   const bad = findings.findIndex((one) => !Array.isArray(one?.evidence) || !one.evidence.length || !String(one.proposal || "").trim());
   if (bad >= 0) return `Finding ${bad + 1} needs its evidence and a proposal`;
+  if (new Set(findings.map((one) => one.id)).size !== findings.length) return "A report's finding ids are unique (pick names them)";
   if (!sections || typeof sections !== "object") return `A report has its ${SECTIONS.length} sections: ${SECTIONS.join(", ")}`;
   for (const name of SECTIONS) {
     const lines = sections[name];
@@ -99,7 +100,7 @@ function run(args, store, { env = process.env, out = console.log, err = console.
     case "gather": {
       const since = option("--since") || retrosIn(dir).at(-1)?.slice(0, 10) || new Date(now - 7 * DAY).toISOString().slice(0, 10);
       let prs = [];
-      try { prs = (ghJson(["pr", "list", "--state", "merged", "--limit", "200", "--json", "number,title,mergedAt,baseRefName"], { env }) || []).map(({ baseRefName, ...one }) => ({ ...one, base: baseRefName })); } catch (error) { err(`Merged PRs not read from GitHub: ${error.message}`); }
+      try { prs = (ghJson(["pr", "list", "--state", "merged", "--limit", "200", "--json", "number,title,createdAt,mergedAt,baseRefName"], { env }) || []).map(({ baseRefName, ...one }) => ({ ...one, base: baseRefName })); } catch (error) { err(`Merged PRs not read from GitHub: ${error.message}`); }
       const list = store.read();
       const { facts } = Facts.readFacts(store.factsFile);
       const gathered = {

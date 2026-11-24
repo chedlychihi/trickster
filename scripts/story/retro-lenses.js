@@ -85,7 +85,9 @@ function gatherDelivery({ prs, stories, facts, since, now = Date.now(), live = "
   const merged = (prs || []).filter((one) => inPeriod(one.mergedAt, since));
   const days = Math.max(1, (now - timeOf(since)) / DAY);
   const toLive = merged.filter((one) => one.base === live).length;
-  const leads = merged.filter((one) => Number.isFinite(Date.parse(one.firstCommitAt))).map((one) => minutes(Date.parse(one.firstCommitAt), Date.parse(one.mergedAt)));
+  // Lead time: from the PR's first commit when known, else from its opening (gh's list gives createdAt, not commits)
+  const startOf = (one) => Date.parse(one.firstCommitAt ?? one.createdAt);
+  const leads = merged.filter((one) => Number.isFinite(startOf(one))).map((one) => minutes(startOf(one), Date.parse(one.mergedAt)));
   const reds = (facts || []).filter((one) => one.kind === "red" && inPeriod(one.ts, since));
   const fixOfPeriod = (pr) => /^fix/i.test(pr.title) && [...String(pr.title).matchAll(/#(\d+)/g)].some((found) => Number(found[1]) !== pr.number && merged.some((one) => one.number === Number(found[1])));
   const failures = reds.length + merged.filter((one) => /^revert/i.test(one.title) || fixOfPeriod(one)).length;
