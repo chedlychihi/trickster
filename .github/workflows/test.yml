@@ -1,22 +1,27 @@
-# trickster's own tests on GitHub's free CI: every pull request and every push to main, on Windows (the first platform)
-# and Ubuntu, Node 22. No secrets, a read-only token; no dependencies to install.
+# trickster's own tests on GitHub's CI: pull requests only, Ubuntu only, Node 22. The repo is private and Actions
+# minutes are limited (Windows counts double), so Windows is the local gate (CLAUDE.md, "Checks and CI minutes"), a
+# merge to main runs nothing, changes only to docs/**, README.md or CLAUDE.md run nothing, and a new push cancels the run it replaces.
+# No secrets, a read-only token; no dependencies to install.
 name: test
 
 on:
   pull_request:
-  push:
-    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "README.md"
+      - "CLAUDE.md"
+
+concurrency:
+  group: test-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
   test:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, ubuntu-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15 # the suite takes ~2 min; a stuck test never burns hours (GitHub's default is 6 h)
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4

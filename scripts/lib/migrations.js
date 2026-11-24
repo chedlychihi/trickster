@@ -2,6 +2,30 @@
 // past the config's `version` migrates the config, past the state's format (<state>/format.json) the state folder.
 // A step: { to, notice, config(raw) → raw, state(stateDir) }; `to` counts up to config.js FORMAT, one step per format.
 // Tests: test/journeys/update.test.js (its fixture ships a step).
+// REPAIRS: { notice(raw) → text | null, config(raw) → raw } run by every update whatever the format (a second run
+// changes nothing): a config the format allowed that a later check refuses. Tests: test/extensions-review.test.js.
 const MIGRATIONS = [];
 
-module.exports = { MIGRATIONS };
+const { stageRepair } = require("./stage-repair");
+
+function plans(raw) {
+  const extensions = Array.isArray(raw.extensions) ? raw.extensions : [];
+  const facts = new Set(extensions.filter((one) => one?.kind === "fact").map((one) => one.name));
+  return extensions.map((one) => one?.kind === "stage" ? stageRepair(one, facts) : {});
+}
+
+const REPAIRS = [{
+  notice: (raw) => plans(raw).map((one) => one.problem || one.notice).filter(Boolean).join("; ") || null,
+  config: (raw) => {
+    const steps = plans(raw);
+    const problems = steps.map((one) => one.problem).filter(Boolean);
+    if (problems.length) throw new Error(`notice: cannot repair ${problems.join("; ")}`);
+    const names = [...new Set(steps.map((one) => one.name).filter(Boolean))];
+    if (!names.length) return raw;
+    const extensions = raw.extensions.map((one, index) => steps[index].name ? { ...one, endsWith: steps[index].name } : one);
+    const facts = new Set(extensions.filter((one) => one?.kind === "fact").map((one) => one.name));
+    return { ...raw, extensions: [...extensions, ...names.filter((name) => !facts.has(name)).map((name) => ({ kind: "fact", name }))] };
+  },
+}];
+
+module.exports = { MIGRATIONS, REPAIRS };

@@ -12,7 +12,7 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const { gitPaths, hashDir, verifyCopy, OWNER } = require("../../hooks/pinned");
 const { CONFIG_FILE, FORMAT, validateConfig, withDefaults, isInside } = require("../lib/config");
-const { MIGRATIONS } = require("../lib/migrations");
+const { MIGRATIONS, REPAIRS = [] } = require("../lib/migrations");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { trustDir } = require("../lib/main-checkout");
 const { loadOverrides, coreFile } = require("../lib/overrides");
@@ -117,6 +117,7 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync } =
     const notices = [];
     let next = structuredClone(raw);
     for (const step of MIGRATIONS.filter((one) => one.to > format && one.config)) { next = step.config(next); notices.push(step.notice); }
+    for (const step of REPAIRS) { const notice = step.notice(next); next = step.config(next); if (notice) notices.push(notice); }
     next.version = FORMAT;
     next.trickster = VERSION;
     const errors = validateConfig(next);

@@ -9,6 +9,7 @@ const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { stateDir } = require("../lib/main-checkout");
 const { loadConfig, withDefaults } = require("../lib/config");
 const { FORMAT, normalize } = require("./stories");
+const { extensionKinds } = require("./stages");
 const { cloneIdOf, setCloneId, refOf, parseRef } = require("./clone");
 const Facts = require("./facts");
 const { applyFacts, localIdOf } = require("./sync");
@@ -23,12 +24,14 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
   const file = path.join(dir, "stories.json");
   const factsFile = Facts.factsFileOf(dir);
   const clone = () => cloneIdOf(dir);
+  const kinds = extensionKinds(settings);
+  const factKinds = Facts.extensionFacts(settings);
   // The next id is past every id this clone's facts name too: a list deleted or set aside never hands out #1 again
   const floored = (list) => {
     const ids = Facts.readFacts(factsFile).facts.map((fact) => localIdOf(fact, clone())).filter((id) => id !== null);
     return { ...list, next: Math.max(list.next, ...ids.map((id) => id + 1)) };
   };
-  const read = () => floored(normalize(readJson(file, null)));
+  const read = () => floored(normalize(readJson(file, null), { kinds }));
 
   /** apply(list) → { list, … } or a refusal, run and saved under the lock; the result comes back (a lock timeout: a refusal) */
   function change(apply) {
@@ -36,7 +39,7 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
       return withLock(file, () => {
         const raw = readJson(file, null);
         if (raw?.version > FORMAT) return { status: 409, error: `${file} was written by a newer trickster (format ${raw.version}): update trickster first` };
-        const before = floored(normalize(raw));
+        const before = floored(normalize(raw, { kinds }));
         const result = apply(before);
         if (!result?.list) return result;
         const known = new Set(before.items.map((item) => item.id));
@@ -85,7 +88,7 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
    * refused unless foreign (the watcher's record of a merged PR). → { status } or a refusal (nothing written)
    */
   function record(fact, { foreign = false, reconcile: then = true } = {}) {
-    const problem = Facts.problemOf(fact);
+    const problem = Facts.problemOf(fact, factKinds);
     if (problem) return { status: 400, error: problem };
     let story = null;
     if (!Facts.STORYLESS.includes(fact.kind)) {
@@ -102,7 +105,7 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
     return done.error ? { status: 200, warning: `Fact recorded, stories not reconciled: ${done.error}` } : { status: 200, refusals: done.refusals || [] };
   }
 
-  return { dir, file, factsFile, config: settings, clone, setClone: (letter) => setCloneId(dir, letter), read, change, record, reconcile, now };
+  return { dir, file, factsFile, config: settings, kinds, clone, setClone: (letter) => setCloneId(dir, letter), read, change, record, reconcile, now };
 }
 
 module.exports = { openStore };

@@ -5,7 +5,7 @@
 // the stage; a plain main story follows its sub-stories. Pure: store.js reads the facts and saves the list.
 // Tests: test/phase3-stories.test.js, test/journeys/two-clones.test.js.
 const { parseRef } = require("./clone");
-const { stageLabel } = require("./stages");
+const { stageLabel, lookup } = require("./stages");
 const { moveTo } = require("./stories");
 const { stillOpen, notePartial } = require("./extras");
 const { childrenOf, groupStage } = require("./links");
@@ -28,7 +28,8 @@ function factTarget(item, fact) {
     case "codex-red": return { agent: null, stage: "checks", step: `Codex red: ${data.reason || "see report"}` };
     case "agent-started": case "agent-resumed": {
       // A test-writer never moves a story back from Tests or later; a builder does (its fix round)
-      const stage = AGENT_STAGE[data.role] === "tests" && ORDER.indexOf(item.stage) >= ORDER.indexOf("tests") ? undefined : AGENT_STAGE[data.role];
+      const role = lookup(AGENT_STAGE, data.role);
+      const stage = role === "tests" && ORDER.indexOf(item.stage) >= ORDER.indexOf("tests") ? undefined : role;
       return { agent: data.role || null, stage, branch: data.branch };
     }
     case "agent-stopped": return { agent: !data.role || data.role === item.agent ? null : item.agent };
@@ -40,7 +41,7 @@ function factTarget(item, fact) {
     case "closed": return { stage: "checks", step: `PR #${data.pr} closed without a merge` };
     case "unhold": return item.stage === "hold" ? { stage: data.stage || "todo" } : {};
     case "forced": return { ...(data.fields || {}), ...(data.fields?.pr !== undefined ? { pr: Number(data.fields.pr) || null } : {}) };
-    default: return FACT_STAGE[fact.kind] ? { stage: FACT_STAGE[fact.kind] } : {};
+    default: return lookup(FACT_STAGE, fact.kind) ? { stage: FACT_STAGE[fact.kind] } : {};
   }
 }
 

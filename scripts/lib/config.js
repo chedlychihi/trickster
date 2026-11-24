@@ -7,7 +7,10 @@ const path = require("node:path");
 const CONFIG_FILE = "trickster.config.json";
 const FORMAT = 1; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
 const MODES = ["Light", "Normal", "Turbo", "Night"];
-const KINDS = ["page", "lane", "agents", "skills", "stage", "importer", "override"];
+const KINDS = ["page", "lane", "agents", "skills", "stage", "importer", "override", "kind", "fact"];
+const { KINDS: STORY_KINDS, coreStage } = require("../story/stages");
+const { KINDS: FACT_KINDS, STORYLESS } = require("../story/facts");
+const { stageRepair } = require("./stage-repair");
 
 class ConfigError extends Error {
   constructor(message, errors = [message]) {
@@ -30,20 +33,26 @@ const list = (items) => ({ type: "array", items });
 const obj = (keys, required = []) => ({ type: "object", keys, required });
 const oneOf = (values) => ({ type: "enum", values });
 const rule = (base, test, says) => ({ ...base, test, says });
+// A name some table is looked up by: never an Object.prototype key (constructor, toString, …)
+const plain = (value) => !(value in Object.prototype);
 
 const branch = rule(str, isBranch, "not a valid git branch name");
-const prefix = rule(str, (value) => /^[A-Za-z0-9][A-Za-z0-9-]*$/.test(value), "must be a word like feature (letters, digits, -)");
+const prefix = rule(str, (value) => /^[A-Za-z0-9][A-Za-z0-9-]*$/.test(value) && plain(value), "must be a word like feature (letters, digits, -; no Object.prototype name)");
 // A lane name is a key of the lane cache: a word, so never __proto__ or another prototype name
-const laneName = rule(str, (value) => /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(value), "must be a word like unit (letters, digits, . _ -; not first _ or .)");
+const laneName = rule(str, (value) => /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(value) && plain(value), "must be a word like unit (letters, digits, . _ -; not first _ or .; no Object.prototype name)");
 const LANE = { name: laneName, command: str, files: list(str), cache: bool, retry: int(0, 5), timeoutMinutes: int(1, 1440),
   failCount: rule(str, isRegex, "not a valid regular expression") };
+// A project's own story or fact kind: a lowercase word (shown on the story, may name a branch prefix)
+const kindName = rule(str, (value) => /^[a-z][a-z0-9-]*$/.test(value) && plain(value), "must be a lowercase word like review (letters, digits, -; no Object.prototype name)");
 const EXTENSION = {
   page: obj({ name: str, module: str }, ["name", "module"]),
   lane: obj(LANE, ["name", "command", "files"]),
   agents: obj({ dir: str }, ["dir"]),
   skills: obj({ dir: str }, ["dir"]),
-  stage: obj({ name: str, after: str, endsWith: str }, ["name", "after", "endsWith"]),
+  stage: obj({ name: rule(str, plain, "must not be an Object.prototype name"), after: str, endsWith: str }, ["name", "after", "endsWith"]),
   importer: obj({ name: str, module: str }, ["name", "module"]),
+  kind: obj({ name: kindName, like: str }, ["name", "like"]), // a story kind behaving as `like` for the gates
+  fact: obj({ name: kindName, requires: list(str) }, ["name"]), // a fact kind; requires: the data it can't do without
   // the schema only; loading it and refusing a safety gate come in phase 4 (spec, "Overrides")
   override: obj({
     replaces: rule(str, (value) => /^(agent|skill|rule):[A-Za-z0-9._-]+$/.test(value), "must be agent:<name>, skill:<name> or rule:<name>"),
@@ -95,7 +104,7 @@ function check(spec, value, at, errors) {
       break;
     case "extension": {
       if (!isObject(value)) return fail("must be an object");
-      if (!EXTENSION[value.kind]) return errors.push(`${at}.kind: must be one of ${KINDS.join(", ")}`);
+      if (!Object.hasOwn(EXTENSION, value.kind)) return errors.push(`${at}.kind: must be one of ${KINDS.join(", ")}`);
       const { kind, ...rest } = value;
       return check(EXTENSION[kind], rest, at, errors);
     }
@@ -123,6 +132,29 @@ function validateConfig(raw) {
   (raw.lanes || []).forEach((lane, index) => { if (seen.has(lane.name)) errors.push(`lanes[${index}].name: lane ${lane.name} twice`); seen.add(lane.name); });
   (raw.extensions || []).forEach((item, index) => { if (item.kind === "lane") { if (seen.has(item.name)) errors.push(`extensions[${index}].name: lane ${item.name} twice`); seen.add(item.name); } });
   if (raw.fallbackLane !== undefined && !seen.has(raw.fallbackLane)) errors.push(`fallbackLane: no lane ${raw.fallbackLane}`);
+  // A kind or fact extension: never a core kind, never twice; a kind's like a core kind or a branch prefix; a stage
+  // ends with a core fact kind or a fact extension
+  const core = { kind: STORY_KINDS, fact: [...FACT_KINDS, ...STORYLESS] };
+  const named = { kind: new Set(), fact: new Set() };
+  const likes = [...STORY_KINDS, ...(raw.branches?.prefixes || DEFAULTS.branches.prefixes)];
+  (raw.extensions || []).forEach((item, index) => {
+    if (!Object.hasOwn(core, item.kind)) return;
+    const at = `extensions[${index}]`;
+    if (core[item.kind].includes(item.name)) errors.push(`${at}.name: ${item.name} is a core ${item.kind === "kind" ? "story" : "fact"} kind`);
+    else if (named[item.kind].has(item.name)) errors.push(`${at}.name: ${item.kind} extension ${item.name} twice`);
+    named[item.kind].add(item.name);
+    if (item.kind === "kind" && !likes.includes(item.like)) errors.push(`${at}.like: must be a core kind or a branch prefix (${likes.join(", ")})`);
+  });
+  (raw.extensions || []).forEach((item, index) => {
+    if (item.kind !== "stage") return;
+    const after = coreStage(item.after);
+    const repair = stageRepair(item, named.fact);
+    if (after && ["done", "hold"].includes(after.id)) errors.push(`extensions[${index}].after: ${repair.problem}`);
+    if (!FACT_KINDS.includes(item.endsWith) && !named.fact.has(item.endsWith)) {
+      const fix = repair.problem || `add { "kind": "fact", "name": ${JSON.stringify(repair.name)} }; trickster update adds it${repair.name !== item.endsWith ? ` and rewrites endsWith to ${JSON.stringify(repair.name)}` : ""}`;
+      errors.push(`extensions[${index}].endsWith: ${item.endsWith} is no core fact kind and no fact extension (${fix})`);
+    }
+  });
   return errors;
 }
 

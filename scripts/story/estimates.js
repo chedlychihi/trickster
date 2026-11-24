@@ -4,6 +4,7 @@
 // places the stories in Next order on the lanes (2 test-writers, 2 builders, 1 for review and checks) and takes the
 // ones that end in time. Read-only. Tests: test/phase3-stories.test.js.
 const { localIdOf } = require("./sync");
+const { lookup } = require("./stages");
 
 const MIN = 60000;
 const PHASES = ["tests", "build", "review", "fixes", "checks", "ship wait", "merge"];
@@ -56,7 +57,7 @@ function measured(phase, item, samples) {
   const same = sorted(samples.filter((one) => one.phase === phase && one.kind === item.kind).map((one) => one.minutes));
   if (same.length >= MIN_SAMPLES) return { minutes: quantile(same, 0.5), low: quantile(same, 0.25), high: quantile(same, 0.75), n: same.length, few: false };
   const base = typeof DEFAULTS[phase] === "number" ? DEFAULTS[phase] : DEFAULTS[phase][sizeOf(item)];
-  const minutes = LANE_OF[phase] ? base * (MULTIPLIER[item.kind] || 1) : base;
+  const minutes = lookup(LANE_OF, phase) ? base * (lookup(MULTIPLIER, item.kind) || 1) : base;
   return { minutes, low: minutes, high: minutes, n: 0, few: true };
 }
 
@@ -81,7 +82,7 @@ function place(estimated, lanes, now) {
   let at = now;
   const next = Object.fromEntries(Object.entries(lanes).map(([name, free]) => [name, [...free]]));
   for (const phase of estimated.phases.filter((one) => one.minutes > 0)) {
-    const lane = next[LANE_OF[phase.phase] || "checks"];
+    const lane = next[lookup(LANE_OF, phase.phase) || "checks"];
     const starts = lane.map((free) => Math.max(free, at));
     const pick = starts.indexOf(Math.min(...starts));
     at = starts[pick] + phase.minutes * MIN;

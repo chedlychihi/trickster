@@ -1,12 +1,15 @@
 const fs = require("node:fs");
 const path = require("node:path");
-const { problemOf, lineOf, STORYLESS } = require("../story/facts");
+const { problemOf, lineOf, STORYLESS, extensionFacts } = require("../story/facts");
 const { parseRef, isClone } = require("../story/clone");
-const { STAGE_IDS, KINDS } = require("../story/stages");
+const { STAGE_IDS, KINDS, WORKFLOW, extensionKinds, stagesOf } = require("../story/stages");
 const { problemsOf } = require("../story/handoffs");
 
 const COLLECTIONS = ["stories", "facts", "steps", "handoffs", "shipQueue", "worktrees", "prs"];
-const STORY_KEYS = ["id", "title", "kind", "stage", "details", "by", "addedAt", "updatedAt", "link", "parent", "after", "spec", "tasks", "parts"];
+const STORY_KEYS = ["id", "title", "kind", "stage", "details", "by", "addedAt", "updatedAt", "link", "parent", "after", "spec", "tasks", "parts", "ext"];
+// A story's ext (the project's own JSON) in bytes: refused past it, never clipped. Its added fact carries it too (for
+// doctor --restore), and a fact line stays under 4000 bytes, so ext is half of that
+const MAX_EXT = 2048;
 const object = (value) => value && typeof value === "object" && !Array.isArray(value);
 const positive = (value) => Number.isSafeInteger(value) && value > 0;
 const text = (value) => typeof value === "string" && value.trim().length > 0;
@@ -26,12 +29,31 @@ function bounded(value, label = "read", max = 4000) {
   }
 }
 
+/** Each story's ext: an object, JSON (no BigInt, no cycle), MAX_EXT bytes at most; checked before anything walks it */
+function checkExt(stories) {
+  for (const story of Array.isArray(stories) ? stories : []) {
+    if (!object(story) || story.ext === undefined) continue;
+    demand(object(story.ext), `story ${story.id}: ext must be an object`);
+    let json;
+    try { json = JSON.stringify(story.ext); } catch { json = null; }
+    demand(typeof json === "string", `story ${story.id}: ext must be JSON`);
+    demand(Buffer.byteLength(json) <= MAX_EXT, `story ${story.id}: ext is ${MAX_EXT} bytes of JSON at most`);
+  }
+}
+
+/** The facts with each story's ext put in its added fact's data */
+const withExt = (facts, stories) => facts.map((fact) => {
+  const story = object(fact) && fact.kind === "added" && object(fact.data) && stories.find((one) => object(one) && one.ext !== undefined && one.id === parseRef(fact.story)?.id);
+  return story ? { ...fact, data: { ...fact.data, ext: story.ext } } : fact;
+});
+
 const directory = (file) => {
   try { return fs.statSync(file).isDirectory(); } catch { return false; }
 };
 
 function validate(data, config) {
   demand(object(data), "read(projectRoot) must return an object");
+  checkExt(data.stories);
   bounded(data);
   demand(isClone(data.cloneId), "cloneId: one lowercase letter is required");
   for (const key of COLLECTIONS) demand(Array.isArray(data[key]), `${key}: an array is required`);
@@ -40,16 +62,21 @@ function validate(data, config) {
   const storyOf = (value, label) => {
     demand(positive(value) && ids.has(value), `${label}: story ${value} is not in stories`);
   };
+  // A project's own kinds and stages count as core ones; an extension stage is stored as the core stage it waits in
+  const kinds = [...KINDS, ...extensionKinds(config).map((one) => one.name)];
+  const waits = new Map(stagesOf(config.extensions).stages.filter((one) => one.extension).map((one) => [one.label, WORKFLOW[WORKFLOW.indexOf(one.after) + 1]]).filter(([, stage]) => stage));
   for (const story of data.stories) {
     demand(object(story) && positive(story.id) && text(story.title), "stories: positive numeric id and title are required");
-    demand(KINDS.includes(story.kind) && STAGE_IDS.includes(story.stage), `story ${story.id}: unknown kind or stage`);
+    demand(kinds.includes(story.kind) && (STAGE_IDS.includes(story.stage) || waits.has(story.stage)), `story ${story.id}: unknown kind or stage`);
     demand(story.steps === undefined, `story ${story.id}: steps belong in the steps array`);
   }
+  const factKinds = extensionFacts(config);
+  const facts = withExt(data.facts, data.stories);
   const added = new Map();
   const life = new Map();
-  for (const fact of data.facts) {
+  for (const fact of facts) {
     demand(object(fact) && time(fact.ts) && text(fact.by) && object(fact.data), "facts: ts, by and data are required");
-    const problem = problemOf(fact);
+    const problem = problemOf(fact, factKinds);
     demand(!problem, `facts: ${problem}`);
     if (!STORYLESS.includes(fact.kind)) {
       const ref = parseRef(fact.story);
@@ -58,7 +85,7 @@ function validate(data, config) {
       if (fact.kind === "added") added.set(ref.id, (added.get(ref.id) || 0) + 1);
       if (["added", "removed", "merged-into"].includes(fact.kind)) life.set(ref.id, fact.kind);
     } else demand(fact.story === null, "storyless facts: story must be null");
-    demand(Buffer.byteLength(JSON.stringify(fact)) < 4000 && JSON.stringify(JSON.parse(lineOf(fact))) === JSON.stringify(fact), "facts: line must fit without clipping");
+    demand(Buffer.byteLength(JSON.stringify(fact)) < 4000 && JSON.stringify(JSON.parse(lineOf(fact))) === JSON.stringify(fact), fact.data.ext ? `story ${fact.story}: its added fact with ext must fit a fact line (under 4000 bytes)` : "facts: line must fit without clipping");
   }
   for (const id of ids) demand(added.get(id) === 1, `story ${id}: exactly one added fact is required`);
   for (const fact of data.facts.filter((one) => !STORYLESS.includes(one.kind))) {
@@ -98,7 +125,8 @@ function validate(data, config) {
   }
   unique(data.prs.map((pr) => pr.story), "prs stories");
   unique(data.prs.map((pr) => pr.number), "prs");
-  return { ...data, stories: data.stories.map((story) => Object.fromEntries(Object.entries(story).filter(([key]) => STORY_KEYS.includes(key)))) };
+  const kept = (story) => Object.fromEntries(Object.entries(story).filter(([key]) => STORY_KEYS.includes(key)));
+  return { ...data, facts, stories: data.stories.map((story) => ({ ...kept(story), stage: waits.get(story.stage) || story.stage })) };
 }
 
 const countsOf = (data) => ({ stories: data.stories.length, facts: data.facts.length, steps: data.steps.length, handoffs: data.handoffs.length, shipQueue: data.shipQueue.length });

@@ -23,7 +23,7 @@ function writeState(root, config, stage, data, marker) {
     return { by: "claude", addedAt: at, updatedAt: at, stageLog: [], ...story, steps, link, factsSeen: facts.length };
   });
   // Imported history already contains the single added fact; importing is a restore, not a new story.
-  const saved = store.change(() => ({ status: 200, list: normalize({ ...emptyList(), items }), restoring: true }));
+  const saved = store.change(() => ({ status: 200, list: normalize({ ...emptyList(), items }, { kinds: store.kinds }), restoring: true }));
   if (saved.error) throw new Error(saved.error);
   for (const handoff of data.handoffs) {
     const result = writeHandoff(stage, handoff.id, handoff, { now: Date.parse(handoff.at) });

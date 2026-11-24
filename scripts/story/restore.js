@@ -38,7 +38,7 @@ function restore(root, { clone, env = process.env, now = Date.now } = {}) {
       const ref = parseRef(fact.story);
       if (!own(ref) || gone.has(ref.id) || list.items.some((item) => item.id === ref.id)) continue;
       const at = fact.ts || iso(now());
-      list.items.push({ id: ref.id, title: fact.data.title, details: fact.data.details || "", kind: fact.data.kind, stage: "todo", by: fact.by === "you" ? "you" : "claude", addedAt: at, updatedAt: at, steps: [], stageLog: [{ stage: "todo", at, by: fact.by }] });
+      list.items.push({ id: ref.id, title: fact.data.title, details: fact.data.details || "", kind: fact.data.kind, ...(fact.data.ext ? { ext: fact.data.ext } : {}), stage: "todo", by: fact.by === "you" ? "you" : "claude", addedAt: at, updatedAt: at, steps: [], stageLog: [{ stage: "todo", at, by: fact.by }] });
     }
     for (const pr of (prs || []).filter((one) => one.state === "MERGED")) {
       const ref = refIn({ title: pr.title, branch: pr.headRefName });
@@ -48,7 +48,7 @@ function restore(root, { clone, env = process.env, now = Date.now } = {}) {
     }
     list.items.sort((a, b) => a.id - b.id);
     // The "added" facts are history, not new stories: no second line for them (store.change adds one per new id)
-    return { status: 200, list: normalize(list), restoring: true };
+    return { status: 200, list: normalize(list, { kinds: store.kinds }), restoring: true };
   });
   if (result.error) return result;
   store.reconcile();

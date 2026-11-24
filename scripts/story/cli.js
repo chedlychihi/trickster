@@ -83,7 +83,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
     }
     case "add": {
       if (!rest[0] || rest[0].startsWith("--")) return fail('Usage: trickster story add "<title>" [--details …] [--kind …] [--step "…"]…');
-      return told(change((list) => S.addStory(list, { ...fields, title: rest[0], steps: all("--step") }, { by, now: now() })), "Added");
+      return told(change((list) => S.addStory(list, { ...fields, title: rest[0], steps: all("--step") }, { by, now: now(), kinds: store.kinds })), "Added");
     }
     case "set": {
       // The one typed-change gate, shared with the dashboard's moves (typed-set.js)
@@ -150,7 +150,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
     case "pr-name": {
       const found = S.find(store.read(), id);
       if (found.error) return fail(found.error);
-      out(`${branchName(found.item, store.clone(), store.config.branches.prefixes)}\n${prTitle(found.item, store.clone())}`);
+      out(`${branchName(found.item, store.clone(), store.config.branches.prefixes, store.kinds)}\n${prTitle(found.item, store.clone())}`);
       return 0;
     }
     case "release-import": {

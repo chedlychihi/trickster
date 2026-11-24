@@ -120,6 +120,15 @@ worktree paths; new stories start past the imported ids with this clone's prefix
 the same source hash is a no-op and a different source or existing stories/queue is refused. Each clone imports its
 own state. Keep the earlier status context in `prGate.status`. Reverting the adoption PR returns to the old state and
 drops stories and facts made after import; there is no `--back`. See the spec's neutral adapter contract below.
+An adapter's stories may use the project's kind and stage extensions, its facts the project's fact extensions, and
+each story may carry an `ext` object (the project's own JSON, 2048 bytes at most; `doctor --restore` keeps it) that the store keeps untouched.
+
+A project adds its own story kinds and fact kinds in `extensions`: `{ "kind": "kind", "name": "review", "like": "fix" }`
+is a story kind that takes the branch prefix, skipped stages and tests-first gate of `like`;
+`{ "kind": "fact", "name": "deployed", "requires": ["url"] }` is a fact kind `trickster story fact <id> deployed` records,
+and a stage extension's `endsWith` may name it, so recording it ends that stage. Core kinds cannot be redefined.
 
 - Spec and phase plan: [docs/specs/trickster.md](docs/specs/trickster.md)
-- Tests: `npm test` (Node 22 or later, no dependencies)
+- Tests: `npm test` (Node 22 or later, no dependencies); CI runs it on Ubuntu for pull requests, Windows is the local
+  gate ([CLAUDE.md](CLAUDE.md), the rules for developing trickster). Only changes confined to `docs/**`, `README.md`
+  and `CLAUDE.md` skip CI; product Markdown runs it.

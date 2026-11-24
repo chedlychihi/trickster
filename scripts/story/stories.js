@@ -19,12 +19,12 @@ const flag = (value, max) => { const text = clean(value); return text && text.to
 const cleanDetails = (text) => String(text ?? "").replace(/\r\n/g, "\n").trim();
 
 /** A list as stored, checked: stories with an id, their steps and next step number, the next id past every id */
-function normalize(raw) {
+function normalize(raw, { kinds = [] } = {}) {
   if (!raw || !Array.isArray(raw.items)) return emptyList();
   const items = raw.items.filter((item) => item && Number.isInteger(item.id)).map((item) => {
     const steps = (Array.isArray(item.steps) ? item.steps : []).filter((step) => step && Number.isInteger(step.id) && typeof step.text === "string").map((step) => ({ ...step, done: Boolean(step.done) }));
     return {
-      ...item, title: String(item.title || `#${item.id}`), details: String(item.details || ""), kind: kindOf(item), stage: STAGE_IDS.includes(item.stage) ? item.stage : "todo",
+      ...item, title: String(item.title || `#${item.id}`), details: String(item.details || ""), kind: typeof item.kind === "string" && item.kind ? item.kind : kindOf(item, kinds), stage: STAGE_IDS.includes(item.stage) ? item.stage : "todo",
       needs: item.needs || null, agent: item.agent || null, link: item.link && (item.link.pr || item.link.branch) ? item.link : null, steps,
       nextStep: Math.max(Number.isInteger(item.nextStep) ? item.nextStep : 1, ...steps.map((step) => step.id + 1)), order: Number.isFinite(item.order) ? item.order : item.id,
     };
@@ -64,8 +64,8 @@ function linkFrom(fields, current = null) {
   return { link: pr === null && !branch ? null : { pr, branch, ...(part ? { part: true } : {}) } };
 }
 
-/** The fields add and set share, put on `item` (a copy); a refusal, else null */
-function applyFields(list, item, fields) {
+/** The fields add and set share, put on `item` (a copy); a refusal, else null (kinds: the project's own) */
+function applyFields(list, item, fields, kinds = []) {
   if ("title" in fields) {
     const title = clean(fields.title);
     if (!title) return refused(400, "Write the story first");
@@ -78,7 +78,8 @@ function applyFields(list, item, fields) {
     item.details = details;
   }
   if ("kind" in fields) {
-    if (!KINDS.includes(fields.kind)) return refused(400, `A kind is one of: ${KINDS.join(", ")}`);
+    const known = [...KINDS, ...kinds.map((one) => one.name)];
+    if (!known.includes(fields.kind)) return refused(400, `A kind is one of: ${known.join(", ")}`);
     item.kind = fields.kind;
   }
   if ("needs" in fields) {
@@ -133,7 +134,7 @@ function saved(list, item, previous, now) {
 }
 
 /** A new story from { title | text, details, kind, stage, needs, agent, pr, branch, steps, parent, after, tag, … } */
-function addStory(list, fields = {}, { by = "claude", now } = {}) {
+function addStory(list, fields = {}, { by = "claude", now, kinds = [] } = {}) {
   const given = typeof fields === "string" ? { title: fields } : { ...fields };
   if (given.title === undefined && given.text !== undefined) {
     const title = titleFromText(given.text);
@@ -152,9 +153,9 @@ function addStory(list, fields = {}, { by = "claude", now } = {}) {
     order: lastOrder(list) + 1, by, addedAt: at, updatedAt: at, doneAt: null, closedBy: null, stageLog: [{ stage, at, by }],
   };
   const rest = Object.fromEntries(Object.entries(given).filter(([key, value]) => value !== undefined && !["stage", "steps", "text"].includes(key)));
-  const bad = applyFields(list, item, { title: "", ...rest });
+  const bad = applyFields(list, item, { title: "", ...rest }, kinds);
   if (bad) return bad;
-  item.kind = kindOf(item);
+  item.kind = kindOf(item, kinds);
   return saved({ ...list, next: list.next + 1 }, item, null, now);
 }
 
@@ -162,15 +163,15 @@ function addStory(list, fields = {}, { by = "claude", now } = {}) {
  * A story changed: the fields of addStory, plus stage | next (the next stage for its kind); expect: its updatedAt when
  * the reader read it (changed since: refused); a new stage in another group puts it last there
  */
-function setStory(list, ref, fields = {}, { by = "claude", now, expect, why } = {}) {
+function setStory(list, ref, fields = {}, { by = "claude", now, expect, why, kinds = [] } = {}) {
   const found = find(list, ref);
   if (!found.item) return found;
   const previous = found.item;
   if (expect && expect !== previous.updatedAt) return refused(409, `#${previous.id} changed since you read it: read it again`);
   let item = { ...previous, updatedAt: iso(now) };
-  const bad = applyFields(list, item, fields);
+  const bad = applyFields(list, item, fields, kinds);
   if (bad) return bad;
-  const stage = fields.next ? nextStage(item.stage, item.kind) : fields.stage;
+  const stage = fields.next ? nextStage(item.stage, item.kind, kinds) : fields.stage;
   if (stage !== undefined) {
     if (!STAGE_IDS.includes(stage)) return refused(400, `A stage is one of: ${STAGE_IDS.join(", ")}`);
     const group = groupOf(item);

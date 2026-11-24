@@ -4,26 +4,8 @@
 // put right after their core stage (`after`, a stage's id or label), never in place of one: a stage named like a core
 // stage or after none is refused and named. Tests: test/phase6-dashboard.test.js.
 const path = require("node:path");
-const { STAGES, WORKFLOW } = require("../story/stages");
+const { WORKFLOW, stagesOf, slug } = require("../story/stages"); // stagesOf: the stage extensions in order (stages.js)
 const { isInside } = require("../lib/config");
-
-const ALIASES = { merged: "merge" }; // the spec's example says `after: "merged"`: the story merged, so after Waiting merge
-const slug = (name) => String(name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "page";
-const named = (text) => String(text ?? "").trim().toLowerCase();
-const coreStage = (text) => STAGES.find((stage) => stage.id === (ALIASES[named(text)] || named(text)) || named(stage.label) === named(text));
-
-/** The stages in order: the core ones with each stage extension right after its core stage → { stages, problems } */
-function stagesOf(extensions = []) {
-  const problems = [];
-  const after = new Map();
-  for (const one of extensions.filter((item) => item.kind === "stage")) {
-    const base = coreStage(one.after);
-    if (coreStage(one.name)) problems.push(`stage ${one.name} refused: it names a core stage (an extension adds a stage after one, never replaces or removes it)`);
-    else if (!base) problems.push(`stage ${one.name} refused: after ${one.after}, which is no core stage (${STAGES.map((stage) => stage.id).join(", ")})`);
-    else after.set(base.id, [...(after.get(base.id) || []), { id: `ext-${slug(one.name)}`, label: one.name, after: base.id, endsWith: one.endsWith, extension: true }]);
-  }
-  return { stages: STAGES.flatMap((stage) => [stage, ...(after.get(stage.id) || [])]), problems };
-}
 
 /**
  * The extension stage a story waits in: it reached the core stage after its extension's `after` and has no fact of
@@ -63,4 +45,4 @@ function loadRegistry(root, config, { load } = {}) {
   };
 }
 
-module.exports = { loadRegistry, waitingIn, slug };
+module.exports = { loadRegistry, stagesOf, waitingIn, slug };
