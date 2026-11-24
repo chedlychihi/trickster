@@ -126,7 +126,8 @@ Order (phases; each adds its tests; fixture configs are written by hand until ph
      no-shortcuts, agent-reports, doc templates, the team and owner playbooks (the mechanism, empty content),
      collaborating, agent traps; the job card (its project bits from `project.brief` and `codex.worktreeRoot`), the
      coordinator, the orchestration check, batch lines, notices; hooks agents-status, guided-collab, welcome, pr-format;
-     audits doc sizes, doc templates, near copies, baseline. Test: `test/phase4-tests-first.test.js` (card refused
+     audits doc sizes, doc templates, near copies, baseline; overrides of core agents, skills and rules (Spec values,
+     "Overrides"; `doctor` lists them). Test: `test/phase4-tests-first.test.js` (card refused
      without `tests-written`).
   5. Checks and lanes: the lane runner (timeout, process-tree kill, scrubbed env, per-clone command approval); the local
      check of touched lanes, the changed-files plan, the test result cache, cheap gates, check slots, lane timings, the
@@ -145,7 +146,7 @@ Order (phases; each adds its tests; fixture configs are written by hand until ph
      `test/phase7-codex.test.js`.
   8. Installer, walkthrough and update: `trickster init` (rounds, saved answers, config writer, command probe, lane
      proposal, tool and skill-gap suggestions, the Playwright browser download offered for a UI project), `trickster
-     update` (backup, config and state migration, rollback) and the session-start version check; the onboarding guide,
+     update` (backup, config and state migration, rollback, the override warnings) and the session-start version check; the onboarding guide,
      the setup check, skills where/skills. Tests: `test/journeys/installer.test.js`, `test/journeys/update.test.js`.
   9. Import: `trickster import --from <adapter> [--dry-run]` (Flow 8), the importer extension kind, the import of
      in-flight work (open PRs, running jobs, ship-queue entries, worktrees in the old layout). Test:
@@ -262,6 +263,12 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
   the main checkout path is found through git, never written in a file.
 - Stage extensions: a stage is added after a core stage (`after`), with a name and the fact that ends it; it cannot
   remove or reorder core stages.
+- Overrides (the user, 24-11: "the version itself should stay customisable"): an `override` extension replaces a core
+  agent, skill or process rule by name with the project's own file; the project file wins and the core one is not
+  loaded. `trickster doctor` lists every override with the core version it replaced; `trickster update` warns, per
+  override, when that core file changed (both versions named) and never edits the override. Safety gates (protected
+  branches, `--no-verify`, the secret scan, the SHA check of the pinned copy, the tests-first and merge gates) cannot be
+  overridden: they change only through their config keys. The pinned copy is never edited in place.
 - Skill gaps across two clones: each clone counts its own stories' tags; a foreign story (Flow 5) counts too.
 - Two clones: story ids are local counters; the clone's id (`cloneId`, a letter set by init) lives in `.trickster/`,
   never in the committed config, and prefixes the ids in PR titles, branches and facts.
@@ -275,7 +282,7 @@ Config keys (values and an example: "## Config file"): `trickster` (version pin)
 `fallbackLane` + `releaseRunsAll`, `env` (pass), `ui` (screenshotLane, lookStep, uxReviewer), `runtime` (paths,
 protected, docsMap, scanRoots), `state` (dir, retentionDays), `prGate` (localCheck, status, testsFirst, prTemplate),
 `devEnv` (start, perWorktree, worktreeRoot, linkDirs), `dashboard` (port), `codex`, `modes`, `playbook`, `tools`,
-`extensions` (page, lane, agents, skills, stage, importer).
+`extensions` (page, lane, agents, skills, stage, importer, override).
 
 ## Config file
 
@@ -354,7 +361,8 @@ approves its summary. Every key has a default; the values below are an example w
     { "kind": "agents", "dir": ".claude/agents" },
     { "kind": "skills", "dir": ".claude/skills" },
     { "kind": "stage", "name": "Waiting for deploy", "after": "merged", "endsWith": "deployed" },
-    { "kind": "importer", "name": "old-workflow", "module": "tools/import/old-workflow.js" }
+    { "kind": "importer", "name": "old-workflow", "module": "tools/import/old-workflow.js" },
+    { "kind": "override", "replaces": "skill:ship-a-branch", "file": ".claude/skills/ship-a-branch/SKILL.md" }
   ]
 }
 ```
@@ -433,7 +441,8 @@ Journey update (`test/journeys/update.test.js`): the pin moves from N to N+1 →
   start, naming the plugin, the package and the pin; a config newer than the package → refused with what to update;
   the tag `v<N+1>` moved to another commit after the update → refused, naming both SHAs; a config edited to another
   repository owner → ignored, the owner comes from the installed plugin; offline after an update → hooks run from the
-  saved copy, each under 1 s.
+  saved copy, each under 1 s; an override whose core original changed in N+1 → warned, both versions named, the
+  override file unchanged.
 Journey import (`test/journeys/import.test.js`, a fake old-workflow state and a fixture adapter):
   1. `import --from <adapter> --dry-run` → the counts of stories, facts, steps, hand-offs and ship-queue entries;
      nothing written.
@@ -453,7 +462,8 @@ Rules (unit tests): config validation (unknown key, missing command, branch name
   (a stage after a core stage; one removing a core stage refused), the skill-gap rule (3 stories with the same work
   tag and no covering skill → one suggestion; 2 stories, or a covering skill → none; a need named in the installer
   Q&A → one; a refused tag → again only after 3 more), the per-clone command approval (same hash → no ask; changed →
-  ask).
+  ask); overrides (a project skill, agent or rule with a core name wins and `doctor` lists it; an override naming a
+  safety gate is refused at load, named, and the core gate runs).
 Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/phase3-stories.test.js`,
   `test/phase4-tests-first.test.js`, `test/phase6-dashboard.test.js`, `test/phase7-codex.test.js`,
   `test/journeys/installer.test.js`, `test/journeys/story.test.js`, `test/journeys/two-clones.test.js`,
@@ -472,10 +482,11 @@ on branch `phase-2-config-state`. The git hooks are installed by `trickster doct
 `hooks/pinned.js` in `<state.dir>/githooks/`, core.hooksPath pointing there, every deny rule shown before the typed
 yes and added to `.claude/settings.json`. At each hook `pinned.js --git` verifies the pinned copy and runs its
 `scripts/git-guard.js`; no fallback: until `trickster update` (phase 8) saves a copy, the install is refused naming
-it. `doctor --restore` (journey state 3) moved to phase 3, with the facts log it reads (ruling 24-11). Phase 3a (story
-list, CLI, facts, rules, story-state hook, work tag, two-clone watcher, `doctor --restore`) built on branch
-`phase-3-stories`; 3b (rounds and decisions, estimates, story check, hand-offs, retro) on `phase-3b-stories`; two-clones
-journey 4 (a changed lane command asked once) waits for phase 5's per-clone approval.
+it. `doctor --restore` (journey state 3) moved to phase 3, with the facts log it reads (ruling 24-11). Spec change
+24-11 (the user): `override` extensions (Spec values, "Overrides"), built in phase 4, warned by `update` in phase 8.
+Phase 3a (story list, CLI, facts, rules, story-state hook, work tag, two-clone watcher, `doctor --restore`) built on
+branch `phase-3-stories`; 3b (rounds and decisions, estimates, story check, hand-offs, retro) on `phase-3b-stories`;
+two-clones journey 4 (a changed lane command asked once) waits for phase 5's per-clone approval.
 
 Known gaps (later phases):
 - Two waiters can both find the same stale lock: one may remove the lock the other just took (`withLock`).
