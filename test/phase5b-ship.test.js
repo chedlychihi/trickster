@@ -233,6 +233,16 @@ test("merge: Look OK is the user's look-ok fact, not a step text or an agent's f
   const run = p.run("merge", ["1"]); assert.equal(run.status, 0, run.stderr);
 });
 
+test("merge: a story of an extension kind the base's config lacks still needs its tests-written fact", (t) => {
+  const p = shipping(t);
+  // the branch adds a kind behaving as fix; the base (the gate's authority) has no such extension yet
+  put(p.wt, "trickster.config.json", JSON.stringify({ ...read(path.join(p.wt, "trickster.config.json")), extensions: [{ kind: "kind", name: "review", like: "fix" }] }));
+  const store = require("../scripts/story/store").openStore(p.wt);
+  store.change((list) => require("../scripts/story/stories").addStory(list, { title: "Page layout", kind: "review", branch: "feature/x" }, { kinds: store.kinds }));
+  p.commit("A/input.txt", "two"); openPr(p);
+  const run = p.run("merge", ["1"]); assert.equal(run.status, 1); assert.match(run.stderr, /tests-written/);
+});
+
 test("merge: the story comes from the PR link or branch; a title naming another story is refused", (t) => {
   const p = shipping(t); const store = require("../scripts/story/store").openStore(p.wt); store.setClone("a");
   const { addStory } = require("../scripts/story/stories");

@@ -175,13 +175,13 @@ test("import: a kind, stage or fact kind neither core nor configured is refused 
   assert.throws(() => validate(data, config(p)), /unknown fact kind "deployed"/);
 });
 
-test("import: ext is an object of at most 4 KB, refused (never clipped) past that", (t) => {
+test("import: ext is an object of at most 2 KB, refused (never clipped) past that", (t) => {
   const { validate } = lib("import", "shape.js");
   const p = imported(t);
   const config = lib("lib", "config.js").loadConfig(p.main);
   const withExt = (ext) => { const data = structuredClone(p.data); data.stories[0].ext = ext; return data; };
-  assert.doesNotThrow(() => validate(withExt({ a: "x".repeat(3000) }), config));
-  assert.throws(() => validate(withExt({ a: "x".repeat(2500), b: "y".repeat(2500) }), config), /story 7: ext .*4096 bytes/);
+  assert.doesNotThrow(() => validate(withExt({ a: "x".repeat(1500) }), config));
+  assert.throws(() => validate(withExt({ a: "x".repeat(1500), b: "y".repeat(1500) }), config), /story 7: ext .*2048 bytes/);
   assert.throws(() => validate(withExt(["a"]), config), /story 7: ext must be an object/);
   assert.throws(() => validate(withExt("text"), config), /story 7: ext must be an object/);
 });

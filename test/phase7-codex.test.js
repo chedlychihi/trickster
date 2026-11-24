@@ -182,6 +182,17 @@ test("Codex inbox and changes expose states and actual job diff; every text is e
   assert.match(await (await fetch(`${dashboard.url}codex`)).text(), /Codex is off/);
 });
 
+test("collect: a story of an extension kind needs its tests first, also once the config no longer names that kind", (t) => {
+  const p = fixture(t, true, "dirty", { extensions: [{ kind: "kind", name: "review", like: "feature" }] });
+  p.store.change((list) => require("../scripts/story/stories").setStory(list, "1", { kind: "review" }, { kinds: p.store.kinds }));
+  assert.equal(p.run(["run", "1"]).status, 0);
+  fs.rmSync(path.join(read(path.join(p.store.dir, "codex/1.json")).worktree, "test", "value.test.js")); // a job with no tests
+  assert.match(p.run(["collect", "1", "--yes"]).stderr, /No tests-first patch/);
+  const raw = JSON.parse(fs.readFileSync(path.join(p.main, "trickster.config.json"))); delete raw.extensions;
+  put(p.main, "trickster.config.json", JSON.stringify(raw));
+  assert.match(p.run(["collect", "1", "--yes"]).stderr, /No tests-first patch/);
+});
+
 test("collect supports an existing failing tests commit and nested state; final red keeps the job branch untouched", (t) => {
   const p = fixture(t, true, "dirty", { state: { dir: "local/workflow" } });
   put(p.main, "test/value.test.js", "require('node:assert/strict').equal(require('../value'), 42);\n");
