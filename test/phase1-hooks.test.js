@@ -87,13 +87,15 @@ test("package.json: the trickster bin, test, prepare, tools and test:tools, no d
 
 test("every command not built yet names its phase and exits 2", () => {
   for (const [args, phase] of [[["init"], 8], [["check"], 5], [["check", "--all"], 5], [["story"], 3], [["dashboard"], 6],
-    [["update"], 8], [["migrate-gng"], 9], [["migrate-gng", "--dry-run"], 9], [["doctor", "--restore"], 2]]) {
+    [["update"], 8], [["import", "--from", "old-workflow"], 9], [["import", "--from", "old-workflow", "--dry-run"], 9],
+    [["doctor", "--restore"], 2]]) {
     const run = cli(args);
     assert.equal(run.status, 2, args.join(" "));
     assert.match(run.stdout + run.stderr, new RegExp(`not built yet \\(phase ${phase}\\)`), args.join(" "));
   }
   assert.equal(cli(["nope"]).status, 1);
-  assert.match(cli([]).stdout, /init.+check.+story.+hook.+dashboard.+doctor.+update.+migrate-gng/s);
+  assert.equal(cli(["migrate-gng"]).status, 1, "no project-named command");
+  assert.match(cli([]).stdout, /init.+check.+story.+hook.+dashboard.+doctor.+update.+import --from <adapter>/s);
 });
 
 test("trickster hook <name> runs the package's hook with the same stdin; its refusal stays exit 2", () => {
@@ -239,13 +241,23 @@ test("install-hooks: sets core.hooksPath only in a git checkout with a .githooks
   assert.equal(installHooks(path.join(p.dir, "missing")), false);
 });
 
-test("the ported files carry no project-specific words", () => {
+/** Every file under the given repository folders and files */
+function filesOf(...parts) {
   const files = [];
-  const walk = (dir) => { for (const entry of fs.readdirSync(dir, { withFileTypes: true })) (entry.isDirectory() ? walk : (f) => files.push(f))(path.join(dir, entry.name)); };
-  for (const dir of ["bin", "scripts", "hooks"]) walk(path.join(ROOT, dir));
-  for (const file of files) {
-    const text = fs.readFileSync(file, "utf8");
-    // `migrate-gng` is the spec's command name (phase 9), the one allowed mention
-    assert.doesNotMatch(text, /(?<!migrate-)\bGNG\b|qa-reports|prisma|discord|guild|\bbot\b|\bdev:up\b/i, path.relative(ROOT, file));
+  const walk = (file) => (fs.statSync(file).isDirectory() ? fs.readdirSync(file).forEach((name) => walk(path.join(file, name))) : files.push(file));
+  for (const part of parts) walk(path.join(ROOT, part));
+  return files;
+}
+
+test("code, docs and README carry no first-project words", () => {
+  for (const file of filesOf("bin", "scripts", "hooks", ".claude-plugin", "docs", "README.md", "package.json")) {
+    assert.doesNotMatch(fs.readFileSync(file, "utf8"), /gng|qa-reports|prisma|discord|guild|\bbot\b|\bdev:up\b|\bwow\b|warcraft/i, path.relative(ROOT, file));
+  }
+});
+
+test("no personal paths in code, docs or tests", () => {
+  for (const file of filesOf("bin", "scripts", "hooks", "docs", "test", "README.md")) {
+    // a placeholder user `x` is fine; a real home or desk-top folder is not
+    assert.doesNotMatch(fs.readFileSync(file, "utf8"), /[A-Za-z]:[\\/]+Users[\\/]+(?!x[\\/])\w|\/home\/\w|\bDesk[t]op\b/, path.relative(ROOT, file)); // [t]: never matches this line
   }
 });
