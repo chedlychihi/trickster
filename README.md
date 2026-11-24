@@ -130,4 +130,5 @@ and a stage extension's `endsWith` may name it, so recording it ends that stage.
 
 - Spec and phase plan: [docs/specs/trickster.md](docs/specs/trickster.md)
 - Tests: `npm test` (Node 22 or later, no dependencies); CI runs it on Ubuntu for pull requests, Windows is the local
-  gate ([CLAUDE.md](CLAUDE.md), the rules for developing trickster)
+  gate ([CLAUDE.md](CLAUDE.md), the rules for developing trickster). Only changes confined to `docs/**`, `README.md`
+  and `CLAUDE.md` skip CI; product Markdown runs it.

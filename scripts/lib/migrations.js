@@ -6,17 +6,26 @@
 // changes nothing): a config the format allowed that a later check refuses. Tests: test/extensions-review.test.js.
 const MIGRATIONS = [];
 
-const FACT_KINDS = require("../story/facts").KINDS;
-/** The endsWith of the config's stage extensions that is no core fact kind and no fact extension */
-function unknownEnds(raw) {
+const { stageRepair } = require("./stage-repair");
+
+function plans(raw) {
   const extensions = Array.isArray(raw.extensions) ? raw.extensions : [];
   const facts = new Set(extensions.filter((one) => one?.kind === "fact").map((one) => one.name));
-  const ends = extensions.filter((one) => one?.kind === "stage" && typeof one.endsWith === "string").map((one) => one.endsWith);
-  return [...new Set(ends.filter((name) => !FACT_KINDS.includes(name) && !facts.has(name)))];
+  return extensions.map((one) => one?.kind === "stage" ? stageRepair(one, facts) : {});
 }
+
 const REPAIRS = [{
-  notice: (raw) => { const names = unknownEnds(raw); return names.length ? `a stage's endsWith is a fact kind now: added the fact extension ${names.join(", ")}` : null; },
-  config: (raw) => { const names = unknownEnds(raw); return names.length ? { ...raw, extensions: [...raw.extensions, ...names.map((name) => ({ kind: "fact", name }))] } : raw; },
+  notice: (raw) => plans(raw).map((one) => one.problem || one.notice).filter(Boolean).join("; ") || null,
+  config: (raw) => {
+    const steps = plans(raw);
+    const problems = steps.map((one) => one.problem).filter(Boolean);
+    if (problems.length) throw new Error(`notice: cannot repair ${problems.join("; ")}`);
+    const names = [...new Set(steps.map((one) => one.name).filter(Boolean))];
+    if (!names.length) return raw;
+    const extensions = raw.extensions.map((one, index) => steps[index].name ? { ...one, endsWith: steps[index].name } : one);
+    const facts = new Set(extensions.filter((one) => one?.kind === "fact").map((one) => one.name));
+    return { ...raw, extensions: [...extensions, ...names.filter((name) => !facts.has(name)).map((name) => ({ kind: "fact", name }))] };
+  },
 }];
 
 module.exports = { MIGRATIONS, REPAIRS };

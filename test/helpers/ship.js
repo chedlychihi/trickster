@@ -52,4 +52,12 @@ async function until(predicate) {
   }
 }
 const log = (p) => fs.readFileSync(path.join(p.state, "runs.jsonl"), "utf8").trim().split("\n").map(JSON.parse);
-module.exports = { shipping, until, log, put, read };
+/** An open PR #1 of feature/x at HEAD, green under `context`, with the given title */
+function openPr(p, { title = "A change", context = "local checks" } = {}) {
+  const sha = gitIn(p.wt, "rev-parse", "HEAD").trim();
+  put(p.dir, "github.json", JSON.stringify([{ number: 1, state: "OPEN", title, body: fs.readFileSync(p.body, "utf8"),
+    headRefName: "feature/x", headRefOid: sha, baseRefName: "main", url: "https://example.test/pr/1" }]));
+  put(p.dir, "github.json.statuses", JSON.stringify({ [sha]: [{ context, state: "success" }] }));
+}
+
+module.exports = { openPr, shipping, until, log, put, read };

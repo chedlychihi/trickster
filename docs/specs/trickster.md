@@ -267,7 +267,8 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
   a name and the fact that ends it (`endsWith`: a core fact kind or a fact extension, else a config error naming the
   fix); it cannot remove or reorder core stages. A config written before that check is repaired by `trickster
   update` (`REPAIRS` in `scripts/lib/migrations.js`, run whatever the format): a fact extension is added for each
-  such `endsWith`, with a notice.
+  such `endsWith`, slugging a non-conforming name to a valid fact name and rewriting the stage's `endsWith`, with a
+  notice. A core storyless fact kind or a stage after Done or On hold is refused, naming the stage and the manual fix.
 - Kind and fact extensions: a `kind` extension `{ name, like }` is a project's own story kind, accepted wherever a core
   kind is (`story add|set --kind`, the store, `doctor --restore`, the dashboard, import); it behaves as `like` (a core
   kind or a branch prefix) for the branch prefix (the kind itself when it is a prefix, else `like`), the stages its
@@ -404,7 +405,7 @@ Story titles are capped at 300 characters, step text at 2000 and all other strin
 
 | Array | Required fields on each entry | Optional fields / meaning |
 | --- | --- | --- |
-| `stories` | `id`, `title`, `kind`, `stage` | Only these keys and optional `details`, `by`, `addedAt`, `updatedAt`, `link`, `parent`, `after`, `spec`, `tasks`, `parts` are kept. Extra keys (including `needs` and `stageLog`) are dropped; steps go in `steps`. `kind` is a core kind or a kind extension; `stage` a core stage id or a stage extension's name, stored as the core stage after its `after` (its `endsWith` fact ends it). Optional `ext`: an object the project owns (e.g. `{ "<project>": {…} }`), at most 2048 bytes as JSON (refused past it, never clipped; an object of JSON values, no BigInt or cycle), kept as supplied and never read or changed by the core. |
+| `stories` | `id`, `title`, `kind`, `stage` | Only these keys and optional `details`, `by`, `addedAt`, `updatedAt`, `link`, `parent`, `after`, `spec`, `tasks`, `parts`, `ext` are kept. Extra keys (including `needs` and `stageLog`) are dropped; steps go in `steps`. `kind` is a core kind or a kind extension; `stage` a core stage id or a stage extension's name, stored as the core stage after its `after` (its `endsWith` fact ends it). Optional `ext`: an object the project owns (e.g. `{ "<project>": {…} }`), at most 2048 bytes as JSON (refused past it, never clipped; an object of JSON values, no BigInt or cycle), kept as supplied and never read or changed by the core. |
 | `facts` | `ts`, `story`, `kind`, `by`, `data` | Core fact kinds or fact extensions and their required data (an extension's `requires`) (e.g. tests-written: `branch`, `commit`, `failing`). `story` is a numeric string or this clone's prefixed ref; storyless `hook-failed` uses null. Exactly one `added` fact per story. Lines must fit under 4 KB without clipping. |
 | `steps` | `story`, `id`, `text`, `done`, `at`, `stage` | `story` is numeric; step ids are unique within the story and kept, including gaps. |
 | `handoffs` | `id`, `status`, `branch`, `worktree`, `prBody`, `tests`, `at` | `id` is the story number; core hand-off statuses, `tests` is passed/total, paths are absolute and exist. The worktree's branch must match when it is a git worktree. |

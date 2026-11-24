@@ -35,7 +35,7 @@ PowerShell may block npm scripts: `npm.cmd` / `npx.cmd`. Node >= 22, no dependen
 
 - Windows first:
   - Never compare paths as strings: `fs.realpathSync.native` (8.3 short names, case).
-  - Copy folders with `copyTree` (`test/helpers/project.js`), never `fs.cpSync`; refuse links.
+  - Copy folders with `copyTree` (`scripts/lib/artifacts.js`; re-exported by `test/helpers/project.js`), never `fs.cpSync`; refuse links.
   - Argument arrays, never a shell string.
   - A child script that writes a lot sets `process.exitCode`, never `process.exit()` (pipe writes are lost).
   - Temp folders in tests use spaces and non-ASCII letters; removal retries and never throws (a throwing cleanup
@@ -47,6 +47,7 @@ PowerShell may block npm scripts: `npm.cmd` / `npx.cmd`. Node >= 22, no dependen
 
 The repo is private: GitHub Actions minutes are limited (Windows counts double). CI runs Ubuntu only, on pull
 requests; Windows is this PC's gate.
+Only changes confined to `docs/**`, `README.md` and `CLAUDE.md` skip CI; product Markdown runs it.
 
 - While editing: the affected test file only.
 - Before each commit: `npm test` exits 0 twice, normally and with `TEMP`/`TMP` set to an 8.3 short path (e.g.
@@ -67,6 +68,7 @@ requests; Windows is this PC's gate.
 - `package.json` and `.claude-plugin/plugin.json` share one version; bump both.
 - Tag `v<version>` on `main` after the merge; projects pin it (`trickster.config.json` `trickster`).
 - A change to the config or state format adds a step in `scripts/lib/migrations.js` with its test.
+- A config the format allowed that a later check refuses gets a `REPAIRS` step run by every update, with its test.
 
 ## Issues
 

@@ -50,7 +50,7 @@ function makeNext(dir, migrations) {
 /** { dir, git, commitOf(tag), cleanup }: tag v<PIN>, and with `next` (a migrations file) tag v<NEXT> checked out */
 function sourceRepo(t, { next } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-source é "));
-  const cleanup = () => fs.rmSync(dir, { recursive: true, force: true });
+  const cleanup = () => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } };
   if (t) t.after(cleanup);
   for (const part of PARTS) copyTree(path.join(ROOT, part), path.join(dir, part));
   const git = (...args) => gitIn(dir, ...args);

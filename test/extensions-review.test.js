@@ -8,6 +8,9 @@ const { spawnSync } = require("node:child_process");
 const { ROOT, PIN, project, minimalConfig } = require("./helpers/project");
 const { fixture, put } = require("./helpers/import");
 
+const { shipping, openPr, read, put: putFile } = require("./helpers/ship");
+const { fixture: codexFixture } = require("./helpers/codex");
+
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts));
 const CLI = path.join(ROOT, "bin", "trickster.js");
 const KIND = { kind: "kind", name: "review", like: "fix" };
@@ -188,4 +191,25 @@ test("import puts a story's ext in its added fact, so doctor --restore brings it
   const restored = lib("story", "restore.js").restore(p.main, { env });
   assert.equal(restored.status, 200, restored.error);
   assert.deepEqual(lib("story", "store.js").openStore(p.main).read().items.find((one) => one.id === 42).ext, { project: { area: "shop" } });
+});
+
+test("merge: a story of an extension kind the base's config lacks still needs its tests-written fact", (t) => {
+  const p = shipping(t);
+  // the branch adds a kind behaving as fix; the base (the gate's authority) has no such extension yet
+  putFile(p.wt, "trickster.config.json", JSON.stringify({ ...read(path.join(p.wt, "trickster.config.json")), extensions: [{ kind: "kind", name: "review", like: "fix" }] }));
+  const store = require("../scripts/story/store").openStore(p.wt);
+  store.change((list) => require("../scripts/story/stories").addStory(list, { title: "Page layout", kind: "review", branch: "feature/x" }, { kinds: store.kinds }));
+  p.commit("A/input.txt", "two"); openPr(p);
+  const run = p.run("merge", ["1"]); assert.equal(run.status, 1); assert.match(run.stderr, /tests-written/);
+});
+
+test("collect: a story of an extension kind needs its tests first, also once the config no longer names that kind", (t) => {
+  const p = codexFixture(t, true, "dirty", { extensions: [{ kind: "kind", name: "review", like: "feature" }] });
+  p.store.change((list) => require("../scripts/story/stories").setStory(list, "1", { kind: "review" }, { kinds: p.store.kinds }));
+  assert.equal(p.run(["run", "1"]).status, 0);
+  fs.rmSync(path.join(read(path.join(p.store.dir, "codex/1.json")).worktree, "test", "value.test.js")); // a job with no tests
+  assert.match(p.run(["collect", "1", "--yes"]).stderr, /No tests-first patch/);
+  const raw = JSON.parse(fs.readFileSync(path.join(p.main, "trickster.config.json"))); delete raw.extensions;
+  putFile(p.main, "trickster.config.json", JSON.stringify(raw));
+  assert.match(p.run(["collect", "1", "--yes"]).stderr, /No tests-first patch/);
 });

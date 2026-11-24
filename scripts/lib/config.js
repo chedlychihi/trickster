@@ -10,6 +10,7 @@ const MODES = ["Light", "Normal", "Turbo", "Night"];
 const KINDS = ["page", "lane", "agents", "skills", "stage", "importer", "override", "kind", "fact"];
 const { KINDS: STORY_KINDS, coreStage } = require("../story/stages");
 const { KINDS: FACT_KINDS, STORYLESS } = require("../story/facts");
+const { stageRepair } = require("./stage-repair");
 
 class ConfigError extends Error {
   constructor(message, errors = [message]) {
@@ -38,7 +39,7 @@ const plain = (value) => !(value in Object.prototype);
 const branch = rule(str, isBranch, "not a valid git branch name");
 const prefix = rule(str, (value) => /^[A-Za-z0-9][A-Za-z0-9-]*$/.test(value) && plain(value), "must be a word like feature (letters, digits, -; no Object.prototype name)");
 // A lane name is a key of the lane cache: a word, so never __proto__ or another prototype name
-const laneName = rule(str, (value) => /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(value), "must be a word like unit (letters, digits, . _ -; not first _ or .)");
+const laneName = rule(str, (value) => /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(value) && plain(value), "must be a word like unit (letters, digits, . _ -; not first _ or .; no Object.prototype name)");
 const LANE = { name: laneName, command: str, files: list(str), cache: bool, retry: int(0, 5), timeoutMinutes: int(1, 1440),
   failCount: rule(str, isRegex, "not a valid regular expression") };
 // A project's own story or fact kind: a lowercase word (shown on the story, may name a branch prefix)
@@ -147,9 +148,11 @@ function validateConfig(raw) {
   (raw.extensions || []).forEach((item, index) => {
     if (item.kind !== "stage") return;
     const after = coreStage(item.after);
-    if (after && ["done", "hold"].includes(after.id)) errors.push(`extensions[${index}].after: no stage follows ${after.label}`);
+    const repair = stageRepair(item, named.fact);
+    if (after && ["done", "hold"].includes(after.id)) errors.push(`extensions[${index}].after: ${repair.problem}`);
     if (!FACT_KINDS.includes(item.endsWith) && !named.fact.has(item.endsWith)) {
-      errors.push(`extensions[${index}].endsWith: ${item.endsWith} is no core fact kind and no fact extension (add { "kind": "fact", "name": "${item.endsWith}" }; trickster update adds it)`);
+      const fix = repair.problem || `add { "kind": "fact", "name": ${JSON.stringify(repair.name)} }; trickster update adds it${repair.name !== item.endsWith ? ` and rewrites endsWith to ${JSON.stringify(repair.name)}` : ""}`;
+      errors.push(`extensions[${index}].endsWith: ${item.endsWith} is no core fact kind and no fact extension (${fix})`);
     }
   });
   return errors;
