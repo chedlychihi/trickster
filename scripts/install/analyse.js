@@ -13,7 +13,8 @@ const readJson = (file) => { try { return JSON.parse(fs.readFileSync(file, "utf8
 
 /** The file `name` runs as on this PATH (PATHEXT on Windows), or null */
 function onPath(name, env = process.env) {
-  const exts = process.platform === "win32" ? ["", ...String(env.PATHEXT || ".COM;.EXE;.BAT;.CMD").split(";").filter(Boolean)] : [""];
+  // Windows: PATHEXT first (npm's sh shim `codex` sits beside `codex.cmd`), the bare name last (a node script)
+  const exts = process.platform === "win32" ? [...String(env.PATHEXT || ".COM;.EXE;.BAT;.CMD").split(";").filter(Boolean), ""] : [""];
   for (const dir of String(env.PATH ?? env.Path ?? "").split(path.delimiter).filter(Boolean)) {
     for (const ext of exts) if (fs.existsSync(path.join(dir, `${name}${ext.toLowerCase()}`))) return path.join(dir, `${name}${ext.toLowerCase()}`);
   }
