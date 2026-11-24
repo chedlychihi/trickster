@@ -60,6 +60,38 @@ test("update on a new clone: the pinned tag saved, its SHA and commit recorded, 
   assert.equal(fire(ROOT, p.wt, "shell-traps", bash("sleep 5")).status, 2, "the hooks run the saved copy");
 });
 
+test("update names the source and the tag's commit before it changes anything", async (t) => {
+  const { p, src } = await installed(t, { next: THROWING });
+  const commit = src.commitOf(`v${NEXT}`);
+  const failed = update(src.dir, p, src); // a failure after the backup still shows what it was about to install
+  assert.equal(failed.status, 1);
+  const line = failed.stdout.split(/\r?\n/).find((one) => one.includes(commit));
+  assert.ok(line && line.includes(src.dir) && line.includes(`v${NEXT}`), failed.stdout);
+  const fresh = project(t, { config: minimalConfig({ branches: { base: "main" } }) });
+  const done = update(ROOT, fresh, src);
+  assert.equal(done.status, 0, done.stderr);
+  const first = done.stdout.split(/\r?\n/).filter(Boolean);
+  const named = first.findIndex((one) => one.includes(src.commitOf(`v${PIN}`)) && one.includes(src.dir));
+  assert.ok(named >= 0 && named < first.findIndex((one) => /^Saved/.test(one)), done.stdout);
+});
+
+test("update holds a lock: a second update while one runs is refused, nothing changed; a dead holder's lock is taken", (t) => {
+  const p = project(t, { config: minimalConfig({ branches: { base: "main" } }) });
+  const src = sourceRepo(t);
+  const lock = path.join(p.main, ".git", "trickster", "update.lock");
+  fs.mkdirSync(path.dirname(lock), { recursive: true });
+  fs.writeFileSync(lock, JSON.stringify({ pid: process.pid, at: new Date().toISOString() })); // this test runner: alive
+  const busy = update(ROOT, p, src);
+  assert.equal(busy.status, 1);
+  assert.match(busy.stderr, /another trickster update/i);
+  assert.ok(busy.stderr.includes(String(process.pid)), busy.stderr);
+  assert.equal(fs.existsSync(path.join(p.main, ".trickster", "pkg")), false, "nothing changed");
+  fs.writeFileSync(lock, JSON.stringify({ pid: 2 ** 22 + 12345, at: new Date().toISOString() })); // no such process
+  const taken = update(ROOT, p, src);
+  assert.equal(taken.status, 0, taken.stderr);
+  assert.equal(fs.existsSync(lock), false, "released after the update");
+});
+
 test("journey update: N to N+1 backs up, migrates config and state with a notice, refreshes the git hooks, warns the override", async (t) => {
   const { p, src } = await installed(t);
   const storiesBefore = fs.readFileSync(path.join(p.state, "stories.json"), "utf8");
