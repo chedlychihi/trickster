@@ -178,10 +178,10 @@ test("agents-status: a builder started on a tests-first story without tests-writ
   assert.match(after, /"kind":"built"/);
 });
 
-test("agents-status: a reviewer needs no fact; bad input and a prompt naming no story never block", (t) => {
+test("agents-status: a reviewer needs no fact; bad input and a reviewer's prompt naming no story never block", (t) => {
   const { main } = withStories(t, ["feature"]);
   assert.equal(hook("agents-status", { hook_event_name: "PreToolUse", tool_name: "Agent", cwd: main, tool_input: { subagent_type: "card-reviewer", prompt: "review #1" } }).status, 0);
-  assert.equal(hook("agents-status", { hook_event_name: "PreToolUse", tool_name: "Agent", cwd: main, tool_input: { subagent_type: "builder", prompt: "build the thing" } }).status, 0);
+  assert.equal(hook("agents-status", { hook_event_name: "PreToolUse", tool_name: "Agent", cwd: main, tool_input: { subagent_type: "card-reviewer", prompt: "review the thing" } }).status, 0);
   const garbage = spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "agents-status.js")], { input: "{not json", cwd: main, encoding: "utf8", windowsHide: true });
   assert.equal(garbage.status, 0);
 });
@@ -423,4 +423,97 @@ test("trickster rule: the project's override when one is active, else the core r
   assert.equal(core.status, 0, core.stderr);
   assert.match(core.stdout, /## Rules for this job/);
   assert.match(run(main, ["rule", "rule:nothing"]).stderr, /no core rule nothing/);
+});
+
+// ---------- review fixes (phase 4 review, 24-11)
+
+test("review: a plugin agent's name (trickster:builder) is its role: the gate blocks, built and approved recorded", (t) => {
+  const { main } = withStories(t, ["feature"]);
+  const start = (role) => hook("agents-status", { hook_event_name: "PreToolUse", tool_name: "Agent", cwd: main, tool_input: { subagent_type: role, prompt: "Job card on story #1, branch feature/x. Read it with: trickster story card show 1" } });
+  const blocked = start("trickster:builder");
+  assert.equal(blocked.status, 2);
+  assert.match(blocked.stderr, /#1 has no tests-written fact/);
+  testsWritten(main, 1);
+  assert.equal(start("trickster:builder").status, 0);
+  hook("agents-status", { hook_event_name: "SubagentStop", cwd: main, agent_type: "trickster:builder", agent_id: "b1", last_assistant_message: "DONE: built" });
+  assert.equal(start("trickster:card-reviewer").status, 0);
+  hook("agents-status", { hook_event_name: "SubagentStop", cwd: main, agent_type: "trickster:card-reviewer", agent_id: "r1", last_assistant_message: "APPROVED: spec and quality" });
+  const facts = fs.readFileSync(path.join(main, ".trickster", "facts.jsonl"), "utf8");
+  assert.match(facts, /"kind":"built"/);
+  assert.match(facts, /"kind":"approved"/);
+});
+
+test("review: a builder start naming no story is refused while prGate.testsFirst is set; none set: it passes", (t) => {
+  const { main } = withStories(t, ["feature"]);
+  const start = (cwd) => hook("agents-status", { hook_event_name: "PreToolUse", tool_name: "Agent", cwd, tool_input: { subagent_type: "builder", prompt: "build the thing" } });
+  const refused = start(main);
+  assert.equal(refused.status, 2);
+  assert.match(refused.stderr, /names no story/);
+  const open = withStories(t, ["feature"], minimalConfig({ prGate: { testsFirst: [] } }));
+  assert.equal(start(open.main).status, 0);
+});
+
+test("review: a lock file still empty (its writer between open and write) is held; an old empty one is removed", (t) => {
+  const { acquireCoordinator } = lib("lib", "coordinator.js");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-coord-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, "coordinator.json");
+  fs.writeFileSync(file, "");
+  assert.throws(() => acquireCoordinator(file, { pid: 5, isAlive: () => true }), /Another coordinator/);
+  assert.equal(fs.readFileSync(file, "utf8"), "", "never moved aside or rewritten");
+  assert.deepEqual(fs.readdirSync(dir), ["coordinator.json"]);
+  const old = new Date(Date.now() - 10000);
+  fs.utimesSync(file, old, old);
+  const release = acquireCoordinator(file, { pid: 5, isAlive: () => true });
+  assert.equal(JSON.parse(fs.readFileSync(file, "utf8")).pid, 5);
+  release();
+});
+
+test("review: pr-format: a checklist line of the template is left as is only while its box is unticked", () => {
+  const { checkBody } = lib("hooks", "pr-format.js");
+  const template = "## Checks\n- [ ] I ran the tests\n";
+  assert.deepEqual(checkBody("## Checks\n- [x] I ran the tests\n", template), { ok: true, errors: [] });
+  assert.deepEqual(checkBody("## Checks\n- [X] I ran the tests\n", template), { ok: true, errors: [] });
+  assert.match(checkBody("## Checks\n- [ ] I ran the tests\n", template).errors[0], /template text left/);
+});
+
+test("review: trickster rule refuses a name with a path in it; nothing outside the package is printed", (t) => {
+  const { main } = project(t);
+  for (const name of ["agent:../../package", "rule:../README", "skill:a/../../b", "rule:a b"]) {
+    const ran = run(main, ["rule", name]);
+    assert.equal(ran.status, 1, name);
+    assert.equal(ran.stdout, "", name);
+  }
+  const { resolve, coreFile } = lib("lib", "overrides.js");
+  assert.equal(resolve(main, { extensions: [] }, "agent", "../../package"), null);
+  assert.throws(() => coreFile("rule", "../x"), /not a name/);
+});
+
+test("review: a story's kind is fixed once it has a card or an agent started on it (the gate can't be dodged)", (t) => {
+  const { main, card } = withStories(t, ["feature", "feature", "docs"]);
+  assert.equal(story(main, ["set", "1", "--kind", "docs"]).status, 0, "no card, no agent yet: a kind may still change");
+  assert.equal(story(main, ["set", "1", "--kind", "feature"]).status, 0);
+  story(main, ["card", "save", "3", card]);
+  const carded = story(main, ["set", "3", "--kind", "feature"]);
+  assert.equal(carded.status, 1);
+  assert.match(carded.stderr, /kind is fixed/);
+  testsWritten(main, 2);
+  hook("agents-status", { hook_event_name: "PreToolUse", tool_name: "Agent", cwd: main, tool_input: { subagent_type: "builder", prompt: "Job card on story #2, branch feature/x." } });
+  assert.equal(story(main, ["set", "2", "--kind", "docs"]).status, 1, "an agent started on it");
+});
+
+test("review: an override naming a safety gate in another case is refused too", (t) => {
+  const { loadOverrides } = lib("lib", "overrides.js");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-ovr-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  writeFile(dir, "x.md", "x");
+  const loaded = loadOverrides(dir, { extensions: [{ kind: "override", replaces: "rule:Tests-First", file: "x.md" }] });
+  assert.equal(loaded.active.length, 0);
+  assert.match(loaded.refused[0].why, /safety gate/);
+});
+
+test("review: batch line: a title past 32 characters is cut there, the goal past 40 at 40", () => {
+  const { batchLine } = lib("story", "orchestrate.js");
+  const line = batchLine({ items: [{ id: 3, title: "x".repeat(50), stage: "todo" }], batch: { name: "n", goal: "g".repeat(60), ids: [3] } });
+  assert.equal(line, `◆ ${"g".repeat(40)} · next: #3 ${"x".repeat(32)}`);
 });
