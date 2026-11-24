@@ -15,6 +15,11 @@ file of this folder is read only at the step that names it (`trickster rule skil
    trickster.mode`, else `modes.default`; "Mode: Normal; say light or turbo") and fix any problem it names.
 2. `trickster story orchestrate`: the saved hand-off once, the batch line, then every left-out story, ships first
    (shipped before any new job); fix each line.
+   Without being told, intake open GitHub issues at session start (`gh issue list --state open --json number,title`).
+   A story links issue N by "(#N)" or "issue #N" in its title or details, or a recorded link. Triage each unlinked issue
+   into a step on an existing story, or at most one new sub-story under the right main story. Record "(#N)" in its
+   title or details, then `gh issue comment <n> --body "Tracked as story #<id> (<title>)"`.
+   If gh cannot be read, say so; never call it fine.
 3. With a hand-off: **one** question (question tool): "Resume as saved / change it". Without: triage (`list.md`),
    read the team playbook (`playbook.team`; the owner's too on the owner's clone), then **one** question: 3-6 jobs
    from the ranked list (in progress first, then the user's ideas), the recommended first, each with its estimate
