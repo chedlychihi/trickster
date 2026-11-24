@@ -159,9 +159,29 @@ test("journey update: reverting the pin, N runs on the backup it left", async (t
   assert.ok(fs.existsSync(path.join(p.state, "seen-users.json")));
   assert.equal(fs.existsSync(path.join(p.state, "users-seen.json")), false);
   assert.equal(read(path.join(p.state, "format.json")).version, PIN);
+  assert.equal(read(path.join(p.wt, ".claude/settings.json")).extraKnownMarketplaces.trickster.source.ref, `v${PIN}`);
   assert.match(run(ROOT, p.wt, ["story", "list"]).stdout, /Kept story/);
   assert.equal(fire(ROOT, p.wt, "shell-traps", bash("sleep 5")).status, 2, "N runs its own copy");
   assert.equal(commitIn(p, "back-on-n.txt").status, 0);
+});
+
+test("journey update: project marketplace follows the installed version and keeps unrelated settings", async (t) => {
+  const { p, src } = await installed(t);
+  const file = path.join(p.wt, ".claude/settings.json");
+  const settings = { permissions: { allow: ["Read"] }, enabledPlugins: { "other@team": false },
+    extraKnownMarketplaces: { team: { source: { source: "github", repo: "team/plugins" } },
+      trickster: { autoUpdate: false, source: { source: "github", repo: "wrong/trickster", ref: "v0.0.1" } } } };
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(settings));
+  const done = update(src.dir, p, src);
+  assert.equal(done.status, 0, done.stdout + done.stderr);
+  const expected = structuredClone(settings);
+  expected.extraKnownMarketplaces.trickster.source = { source: "github", repo: `${owner()}/trickster`, ref: `v${NEXT}` };
+  expected.enabledPlugins["trickster@trickster"] = true;
+  assert.deepEqual(read(file), expected);
+  const once = fs.readFileSync(file, "utf8");
+  assert.equal(update(src.dir, p, src).status, 0);
+  assert.equal(fs.readFileSync(file, "utf8"), once);
 });
 
 test("journey update: a config newer than the package is refused with what to update", (t) => {
