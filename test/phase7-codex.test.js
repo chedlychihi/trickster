@@ -118,7 +118,7 @@ test("failed executable records red and collect refuses it", (t) => {
   const p = fixture(t, true, "red");
   assert.equal(p.run(["run", "1"]).status, 1);
   assert.equal(read(path.join(p.store.dir, "codex/1.json")).state, "red");
-  assert.match(p.run(["collect", "1"]).stderr, /red/i);
+  assert.match(p.run(["collect", "1", "--yes"]).stderr, /red/i);
   assert.ok(require("../scripts/story/facts").readFacts(p.store.factsFile).facts.some(x => x.kind === "codex-red"));
 });
 
@@ -126,7 +126,7 @@ test("collect uncommitted work: tests fail first, binary bytes survive, two comm
   const p = fixture(t, true, "dirty");
   assert.equal(p.run(["run", "1"]).status, 0);
   const before = p.git("rev-parse", "HEAD");
-  const collected = p.run(["collect", "1"]); assert.equal(collected.status, 0, collected.stderr);
+  const collected = p.run(["collect", "1", "--yes"]); assert.equal(collected.status, 0, collected.stderr);
   const job = read(path.join(p.store.dir, "codex/1.json"));
   assert.equal(job.state, "collected"); assert.ok(job.failing > 0);
   const subjects = gitIn(job.worktree, "log", "--reverse", "--format=%s", `${job.base}..HEAD`).trim().split("\n");
@@ -135,19 +135,19 @@ test("collect uncommitted work: tests fail first, binary bytes survive, two comm
   assert.equal(fs.readFileSync(path.join(job.worktree, "value.js"), "utf8"), "module.exports = 42;\r\n");
   assert.equal(fs.existsSync(path.join(job.worktree, "obsolete.txt")), false);
   assert.equal(gitIn(job.worktree, "status", "--porcelain").trim(), "");
-  assert.equal(p.git("rev-parse", "HEAD"), before); assert.equal(p.run(["collect", "1"]).status, 0);
+  assert.equal(p.git("rev-parse", "HEAD"), before); assert.equal(p.run(["collect", "1", "--yes"]).status, 0);
 });
 
 test("collect rejects incomplete patches byte for byte, then accepts a complete implementation patch", (t) => {
   const p = fixture(t);
   assert.equal(p.run(["run", "1"]).status, 0);
   const job = read(path.join(p.store.dir, "codex/1.json"));
-  assert.match(p.run(["collect", "1"]).stderr, /working tree|byte/i);
+  assert.match(p.run(["collect", "1", "--yes"]).stderr, /working tree|byte/i);
   assert.equal(gitIn(job.worktree, "rev-parse", "HEAD").trim(), job.base);
   gitIn(job.worktree, "add", "-N", "new.bin");
   const diff = gitIn(job.worktree, "diff", "--binary", job.base, "--", "value.js", "new.bin", "obsolete.txt");
   put(job.worktree, ".trickster/implementation.patch", diff);
-  const collected = p.run(["collect", "1"]); assert.equal(collected.status, 0, collected.stderr);
+  const collected = p.run(["collect", "1", "--yes"]); assert.equal(collected.status, 0, collected.stderr);
 });
 
 test("collect refuses green tests-first, mixed tests patch and unapproved commands without changing job HEAD", (t) => {
@@ -155,14 +155,14 @@ test("collect refuses green tests-first, mixed tests patch and unapproved comman
   assert.equal(p.run(["run", "1"]).status, 0);
   const job = read(path.join(p.store.dir, "codex/1.json"));
   put(job.worktree, ".trickster/tests-first.patch", gitIn(job.worktree, "diff", "--binary", job.base));
-  assert.match(p.run(["collect", "1"]).stderr, /tests.only/i);
+  assert.match(p.run(["collect", "1", "--yes"]).stderr, /tests.only/i);
   put(job.worktree, ".trickster/tests-first.patch", gitIn(job.worktree, "diff", "--binary", job.base, "--", "test/value.test.js"));
   fs.rmSync(path.join(p.trust, "approvals.json"));
-  assert.match(p.run(["collect", "1"]).stderr, /unapproved/i);
+  assert.match(p.run(["collect", "1", "--yes"]).stderr, /unapproved/i);
   seed(p);
   put(job.worktree, "test/value.test.js", "require('node:assert/strict').equal(1, 1);\n");
   put(job.worktree, ".trickster/tests-first.patch", gitIn(job.worktree, "diff", "--binary", job.base, "--", "test/value.test.js"));
-  assert.match(p.run(["collect", "1"]).stderr, /fail/i);
+  assert.match(p.run(["collect", "1", "--yes"]).stderr, /fail/i);
   assert.equal(gitIn(job.worktree, "rev-parse", "HEAD").trim(), job.base);
 });
 
@@ -191,10 +191,10 @@ test("collect supports an existing failing tests commit and nested state; final 
   assert.equal(p.run(["run", "1"]).status, 0);
   const job = read(path.join(p.store.dir, "codex/1.json"));
   put(job.worktree, "value.js", "module.exports = 10;\n");
-  assert.match(p.run(["collect", "1"]).stderr, /Final tests failed/);
+  assert.match(p.run(["collect", "1", "--yes"]).stderr, /Final tests failed/);
   assert.equal(gitIn(job.worktree, "rev-parse", "HEAD").trim(), job.base);
   put(job.worktree, "value.js", "module.exports = 42;\n");
-  const collected = p.run(["collect", "1"]); assert.equal(collected.status, 0, collected.stderr);
+  const collected = p.run(["collect", "1", "--yes"]); assert.equal(collected.status, 0, collected.stderr);
   assert.equal(gitIn(job.worktree, "rev-list", "--count", `${job.base}..HEAD`).trim(), "1");
 });
 
@@ -216,13 +216,109 @@ test("collection honors approvals covering env.pass; passed names stay out of th
   assert.equal(read(path.join(job.worktree, ".trickster/capture.json")).secret, undefined);
   const tests = fs.readFileSync(path.join(job.worktree, "test/value.test.js"), "utf8");
   put(job.worktree, "test/value.test.js", `${tests}require('node:assert/strict').equal(process.env.PHASE7_SECRET, 'hidden');\n`);
-  const result = p.run(["collect", "1"]); assert.equal(result.status, 0, result.stderr);
+  const result = p.run(["collect", "1", "--yes"]); assert.equal(result.status, 0, result.stderr);
 });
 
 test("timeout kills the Codex process tree", { skip: process.env.TRICKSTER_TEST_NO_TASKKILL === "1" && "sandbox denies taskkill: run on an unrestricted Windows host" }, async (t) => {
   const p = fixture(t);
-  put(p.bin, "codex", "#!/usr/bin/env node\nsetInterval(() => {}, 1000);\n");
+  const pidFile = path.join(p.dir, "codex-child.pid");
+  // the fake starts a child of its own: the timeout must kill the whole tree, the child too
+  put(p.bin, "codex", `#!/usr/bin/env node\nconst c = require('node:child_process').spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });\nrequire('node:fs').writeFileSync(${JSON.stringify(pidFile)}, String(c.pid));\nsetInterval(() => {}, 1000);\n`);
   fs.chmodSync(path.join(p.bin, "codex"), 0o755);
+  const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (error) { return error.code === "EPERM"; } };
+  t.after(() => { const pid = Number(fs.existsSync(pidFile) && fs.readFileSync(pidFile, "utf8")); if (pid && alive(pid)) process.kill(pid); });
   const out = p.run(["run", "1", "--timeout-minutes", "0.01"]);
   assert.equal(out.status, 1); assert.match(out.stderr, /timeout/);
+  const child = Number(fs.readFileSync(pidFile, "utf8"));
+  assert.ok(child > 0);
+  assert.equal(alive(child), false, `the Codex child ${child} still runs after the timeout`);
+});
+
+test("collect warns that it runs the job's code here and needs --yes (or a typed yes) before running anything", (t) => {
+  const p = fixture(t, true, "dirty");
+  assert.equal(p.run(["run", "1"]).status, 0);
+  const refused = p.run(["collect", "1"]);
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr + refused.stdout, /runs the job's (tests and )?code on this machine/i);
+  assert.match(refused.stderr + refused.stdout, /Changes/);
+  assert.match(refused.stderr, /--yes/);
+  assert.equal(read(path.join(p.store.dir, "codex/1.json")).state, "done", "nothing ran");
+  assert.equal(fs.existsSync(path.join(p.dir, "jobs é")) && fs.readdirSync(path.join(p.dir, "jobs é")).some((name) => name.startsWith("collect-")), false);
+  const done = p.run(["collect", "1", "--yes"]);
+  assert.equal(done.status, 0, done.stderr);
+  assert.match(done.stdout + done.stderr, /on this machine/i);
+  const skill = fs.readFileSync(path.join(ROOT, "skills", "codex", "SKILL.md"), "utf8");
+  assert.ok(skill.indexOf("Changes") < skill.indexOf("trickster codex collect"), "the skill puts the diff review before collect");
+  assert.match(skill, /on this machine/);
+});
+
+test("git in the job clone runs no hook, fsmonitor or external diff the job's .git/config names", (t) => {
+  const p = fixture(t, true, "dirty");
+  assert.equal(p.run(["run", "1"]).status, 0);
+  const job = read(path.join(p.store.dir, "codex/1.json"));
+  const marker = path.join(p.dir, "ran-from-job-config.txt");
+  const script = path.join(p.dir, "mark.js");
+  put(p.dir, "mark.js", `require('node:fs').appendFileSync(${JSON.stringify(marker)}, process.argv.slice(2).join(' ') + '\\n');\n`);
+  const run = `"${process.execPath.replace(/\\/g, "/")}" "${script.replace(/\\/g, "/")}"`;
+  for (const [key, value] of [["diff.external", run], ["core.fsmonitor", run], ["core.hooksPath", path.join(p.dir, "job-hooks")]]) gitIn(job.worktree, "config", key, value);
+  put(path.join(p.dir, "job-hooks"), "post-checkout", `#!/bin/sh\n${run} hook\n`);
+  for (const hook of ["pre-commit", "reference-transaction", "post-index-change"]) put(path.join(p.dir, "job-hooks"), hook, `#!/bin/sh\n${run} hook\n`);
+  assert.match(lib("tree").changes(job), /value\.js/);
+  lib("tree").snapshot(job.worktree);
+  const collected = p.run(["collect", "1", "--yes"]);
+  assert.equal(collected.status, 0, collected.stderr);
+  assert.equal(fs.existsSync(marker), false, fs.existsSync(marker) ? fs.readFileSync(marker, "utf8") : "");
+});
+
+test("run replaces a red job or one whose runner died, keeping the old clone and report; a live or done job is kept", (t) => {
+  const p = fixture(t, true, "red");
+  assert.equal(p.run(["run", "1"]).status, 1);
+  const first = read(path.join(p.store.dir, "codex/1.json"));
+  fs.writeFileSync(first.report, "old report");
+  assert.equal(p.run(["run", "1"]).status, 1, "replaced, red again");
+  const second = read(path.join(p.store.dir, "codex/1.json"));
+  assert.notEqual(second.worktree, first.worktree, "a new clone");
+  const kept = fs.readdirSync(path.dirname(first.worktree)).filter((name) => name.startsWith(`${path.basename(first.worktree)}-replaced-`));
+  assert.equal(kept.length, 1, "the old clone kept under a suffix");
+  const reports = fs.readdirSync(path.join(p.store.dir, "codex")).filter((name) => /^1-report-.+\.md$/.test(name));
+  assert.equal(reports.length, 1);
+  assert.equal(fs.readFileSync(path.join(p.store.dir, "codex", reports[0]), "utf8"), "old report");
+  const file = path.join(p.store.dir, "codex/1.json");
+  fs.writeFileSync(file, JSON.stringify({ ...second, state: "running", runnerPid: process.pid }));
+  assert.match(p.run(["run", "1"]).stderr, /already has a Codex job|running/i, "a live runner's job is kept");
+  fs.writeFileSync(file, JSON.stringify({ ...second, state: "running", runnerPid: 2 ** 22 + 4321 }));
+  assert.equal(p.run(["run", "1"]).status, 1, "a dead runner's job is replaced (red again: the fake fails)");
+  assert.equal(read(file).state, "red");
+  assert.match(p.run(["collect", "1", "--yes"]).stderr, /run it again/i, "collect says how a red job is replaced");
+});
+
+test("run: the lock is released once the running job is saved; a relative worktreeRoot is the repository's", async (t) => {
+  const p = fixture(t);
+  put(p.bin, "codex", `#!/usr/bin/env node\nconst fs = require('node:fs');\nconst lock = ${JSON.stringify(path.join(p.store.dir, "codex.lock"))};\nfs.writeFileSync('.trickster/lock-seen.txt', String(fs.existsSync(lock)));\nfs.writeFileSync(process.argv[process.argv.indexOf('-o') + 1], 'x');\n`);
+  fs.chmodSync(path.join(p.bin, "codex"), 0o755);
+  assert.equal(p.run(["run", "1"]).status, 0);
+  const job = read(path.join(p.store.dir, "codex/1.json"));
+  assert.equal(fs.readFileSync(path.join(job.worktree, ".trickster", "lock-seen.txt"), "utf8"), "false", "no lock held while Codex runs");
+  const { outside } = lib("jobs");
+  const elsewhere = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "trickster-cwd-"));
+  t.after(() => fs.rmSync(elsewhere, { recursive: true, force: true }));
+  const cwd = process.cwd();
+  process.chdir(elsewhere);
+  try { assert.equal(native(path.dirname(outside(p.main, "../rel jobs"))), native(p.dir)); } finally { process.chdir(cwd); }
+});
+
+test("a fresh clone that fails to set up is removed before any job is saved", (t) => {
+  const p = fixture(t);
+  const tree = lib("tree");
+  const original = tree.clone;
+  tree.clone = (...args) => { original(...args); throw new Error("setup broke"); };
+  t.after(() => { tree.clone = original; });
+  delete require.cache[require.resolve("../scripts/codex/jobs")];
+  const jobs = lib("jobs");
+  return assert.rejects(jobs.run(p.main, "1", { env: p.env }), /setup broke/).then(() => {
+    delete require.cache[require.resolve("../scripts/codex/jobs")];
+    assert.equal(fs.existsSync(path.join(p.store.dir, "codex", "1.json")), false);
+    const root = path.join(p.dir, "jobs é");
+    assert.deepEqual(fs.existsSync(root) ? fs.readdirSync(root) : [], [], "no clone left");
+  });
 });
