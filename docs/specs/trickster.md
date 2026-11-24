@@ -76,8 +76,9 @@ Who can do what: the git safety hooks refuse commits and pushes on the protected
   in their own worktree outside the repo, `workspace-write` sandbox, no network, `approval_policy="never"`, no secrets
   in the brief; the Codex inbox shows the diff before the ship.
 Created / changed: `trickster.config.json` (committed, written by init after the user approves its summary); the state
-  folder `.trickster/`, gitignored, in the main checkout: stories, facts, ship queue, hand-offs, check results, runs,
-  the per-clone command approvals (a project "keeps only its config and stories" (round 3): the stories are this local
+  folder `.trickster/`, gitignored, in the main checkout: stories, facts, ship queue, hand-offs, check results, runs
+  (the per-clone command approvals and the lane cache sit in `<git common dir>/trickster/`, a path no branch can
+  commit to or move with `state.dir`) (a project "keeps only its config and stories" (round 3): the stories are this local
   state, never committed). Every state write is atomic (temp file + rename); a file that fails to parse is moved aside
   as `<name>.corrupt-<time>` and named, never overwritten; `trickster doctor --restore` rebuilds the story list from the
   facts log and the merged PRs on GitHub. The plugin's rules and hooks are not copied into the project. GitHub commit
@@ -250,8 +251,9 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
   --restore` from the facts log + merged PRs; a stale lock older than its pid's life is removed.
 - Process safety: each probe, lane and dev-env command gets `timeoutMinutes` (lane default 15) and on timeout the whole
   tree is killed (`taskkill /T /F` on Windows); the env passes only `PATH`, `HOME`/`USERPROFILE`, `TEMP`/`TMP`,
-  `SystemRoot`, `APPDATA`, `LOCALAPPDATA`, `ProgramFiles`, `ProgramData`, `ComSpec`, `USERNAME` and the names in
-  `env.pass`; `.env` is never read by trickster. Commands run through `cmd.exe /d /s /c` on Windows,
+  `SystemRoot`, `APPDATA`, `LOCALAPPDATA`, `ProgramFiles`, `ProgramData`, `ComSpec`, `USERNAME`, `PATHEXT` (cmd finds
+  no `npm` without it) and the names in `env.pass` (Windows re-adds its own non-secret base: `HOMEDRIVE`, `WINDIR`, ...);
+  `.env` is never read by trickster. Commands run through `cmd.exe /d /s /c` on Windows,
   so the config's quoting is cmd's. `check-secrets` covers `trickster.config.json`; the config holds names, never values.
 - Codex: the sandbox argv of the proven Codex runner unchanged (`workspace-write`, no network, `/tmp` excluded, memories
   off); a write outside the worktree is the sandbox's refusal.
@@ -474,6 +476,11 @@ Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/pha
 ## Status
 
 Phase 5c built: standalone secret, installed-packages, feature-tests, specs-done and docs-impact checks; secret commits refused by the pinned pre-commit hook.
+Phase 5a (branch `phase-5a-lanes`): `trickster check [--all | --lane <name>]`, the changed-files plan (against
+`origin/<base>` first, the fallback lane for uncovered files), the lane runner (timeout and process-tree kill, also when
+the runner itself is killed; a scrubbed env; one retry; failCount; the last 64 KB of output), per-clone approvals of
+the command plus its `env.pass` names and the lane result cache, both in `<git common dir>/trickster/`. The release
+run (`releaseRunsAll`) waits for phase 5b; the schema key stays.
 
 Carry-over for phase 8 (review 24-11): `<state>/githooks/plugin.json` and `pinned.js` are frozen at install, so after
 `update` moves the pin every commit is refused ("versions differ") until `doctor --git-hooks` runs again; `update` must
@@ -488,7 +495,7 @@ it. `doctor --restore` (journey state 3) moved to phase 3, with the facts log it
 24-11 (the user): `override` extensions (Spec values, "Overrides"), built in phase 4, warned by `update` in phase 8.
 Phase 3a (story list, CLI, facts, rules, story-state hook, work tag, two-clone watcher, `doctor --restore`) built on
 branch `phase-3-stories`; 3b (rounds and decisions, estimates, story check, hand-offs, retro) on `phase-3b-stories`;
-two-clones journey 4 (a changed lane command asked once) waits for phase 5's per-clone approval.
+two-clones journey 4 (a changed lane command asked once) is covered by phase 5a's per-clone approval tests.
 Phase 4a (job card + tests-first gate, coordinator, orchestration check, batch line, hooks agents-status /
 guided-collab / welcome / pr-format, audits, overrides; skill orchestrate as the job card's home) built on branch
 `phase-4a-agents`: `trickster story card|batch|orchestrate`, `trickster doctor --audit [--update-baseline]` (ratchets in
@@ -527,3 +534,6 @@ Known gaps (later phases):
 - Tests first counts a test file by its name (`*.test.*`, `*_test.*`, `*.spec.*`, `test_*.py`) or a lane's
   `files`; a test named otherwise (a Rust `tests/x.rs`, a Java `src/test/.../FooTest.java`, a plain `test/x.js`)
   needs a lane pattern that covers it.
+- Lanes on Windows: a lane that exits normally can leave background processes running (its shell is gone, so
+  `taskkill /T` finds no tree; POSIX kills the lane's process group). A hard-killed lane worker leaves the lane's
+  processes running on every platform (only the runner's death is watched).
