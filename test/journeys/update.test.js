@@ -170,7 +170,7 @@ test("journey update: project marketplace follows the installed version and keep
   const file = path.join(p.wt, ".claude/settings.json");
   const settings = { permissions: { allow: ["Read"] }, enabledPlugins: { "other@team": false },
     extraKnownMarketplaces: { team: { source: { source: "github", repo: "team/plugins" } },
-      trickster: { autoUpdate: false, source: { source: "github", repo: "wrong/trickster", ref: "v0.0.1" } } } };
+      trickster: { autoUpdate: false, source: { source: "url", url: "https://old.invalid/plugins", path: "old/plugins", repo: "wrong/trickster", ref: "v0.0.1" } } } };
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, JSON.stringify(settings));
   const done = update(src.dir, p, src);

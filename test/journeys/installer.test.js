@@ -206,3 +206,19 @@ test("init creates or merges trusted project plugin settings only after the type
     assert.equal(fs.readFileSync(file, "utf8"), once, "repeat setup keeps settings stable");
   }
 });
+
+for (const configured of [false, true]) {
+  test(`invalid project settings stop init before any question (configured: ${configured})`, async (t) => {
+    const p = nodeApp(t, { scripts: {} });
+    if (configured) fs.writeFileSync(p.config, JSON.stringify({ version: 1, trickster: PIN }));
+    const file = path.join(p.main, ".claude/settings.json");
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    for (const invalid of ["{ broken JSON", "[]"]) {
+      fs.writeFileSync(file, invalid);
+      const term = terminal([[/exists/i, "yes"]]);
+      await assert.rejects(init(p, term), /\.claude\/settings\.json/);
+      assert.deepEqual(term.asked, [], "settings are checked before even the setup-again question");
+      assert.equal(fs.readFileSync(file, "utf8"), invalid);
+    }
+  });
+}

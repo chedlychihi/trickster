@@ -153,3 +153,19 @@ test("init's .gitignore edit: once, atomic, and none when git already ignores th
   assert.equal(fs.readFileSync(file, "utf8"), "node_modules/\n.trickster/\n");
   assert.deepEqual(fs.readdirSync(p.main).filter((name) => name.includes(".tmp")), [], "no temp file left");
 });
+
+test("manual restore instructions map the saved settings to the project settings file", (t) => {
+  const p = fresh(t), state = path.join(p.main, ".trickster");
+  const config = path.join(p.wt, "trickster.config.json"), settings = path.join(p.wt, ".claude/settings.json");
+  fs.mkdirSync(path.dirname(settings), { recursive: true });
+  fs.writeFileSync(settings, "{}");
+  const { backUp, restore } = require("../scripts/install/backup");
+  const backup = backUp(state, config, { from: PIN, to: PIN });
+  fs.rmSync(path.join(backup.dir, "state"), { recursive: true });
+  assert.throws(() => restore(state, backup, config), (error) => {
+    assert.match(error.message, /restore by hand/);
+    assert.ok(error.message.includes(backup.dir), error.message);
+    assert.ok(error.message.includes(`its claude-settings.json over ${settings}`), error.message);
+    return true;
+  });
+});
