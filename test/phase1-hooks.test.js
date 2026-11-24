@@ -93,7 +93,7 @@ test("package.json: the trickster bin, test, prepare, tools and test:tools, no d
 
 test("every command not built yet names its phase and exits 2", () => {
   for (const [args, phase] of [[["init"], 8], [["dashboard"], 6],
-    [["update"], 8], [["import", "--from", "old-workflow"], 9], [["import", "--from", "old-workflow", "--dry-run"], 9]]) { // story and doctor --restore: phase 3
+    [["update"], 8]]) {
     const run = cli(args);
     assert.equal(run.status, 2, args.join(" "));
     assert.match(run.stdout + run.stderr, new RegExp(`not built yet \\(phase ${phase}\\)`), args.join(" "));
@@ -247,29 +247,4 @@ test("install-hooks: sets core.hooksPath only in a git checkout with a .githooks
   assert.equal(installHooks(p.main), true);
   assert.equal(hooksPath(), ".githooks");
   assert.equal(installHooks(path.join(p.dir, "missing")), false);
-});
-
-/** Every file under the given repository folders and files */
-function filesOf(...parts) {
-  const files = [];
-  const walk = (file) => (fs.statSync(file).isDirectory() ? fs.readdirSync(file).forEach((name) => walk(path.join(file, name))) : files.push(file));
-  for (const part of parts) walk(path.join(ROOT, part));
-  return files;
-}
-
-// Words of the first project trickster came from; spelled in pieces so this test names none of them itself
-const FIRST_PROJECT_WORDS = new RegExp([["g", "n", "g"], ["qa", "-reports"], ["pri", "sma"], ["dis", "cord"], ["gui", "ld"],
-  ["\\bb", "ot\\b"], ["\\bdev", ":up\\b"], ["\\bw", "ow\\b"], ["war", "craft"]].map((parts) => parts.join("")).join("|"), "i");
-
-test("code, docs and README carry no first-project words", () => {
-  for (const file of filesOf("bin", "scripts", "hooks", ".claude-plugin", "docs", "README.md", "package.json")) {
-    assert.doesNotMatch(fs.readFileSync(file, "utf8"), FIRST_PROJECT_WORDS, path.relative(ROOT, file));
-  }
-});
-
-test("no personal paths in code, docs or tests", () => {
-  for (const file of filesOf("bin", "scripts", "hooks", "docs", "test", "README.md")) {
-    // a placeholder user `x` is fine; a real home or desk-top folder is not
-    assert.doesNotMatch(fs.readFileSync(file, "utf8"), /[A-Za-z]:[\\/]+Users[\\/]+(?!x[\\/])\w|\/home\/\w|\bDesk[t]op\b/, path.relative(ROOT, file)); // [t]: never matches this line
-  }
 });

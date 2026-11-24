@@ -369,6 +369,57 @@ approves its summary. Every key has a default; the values below are an example w
 }
 ```
 
+## Importer contract (phase 9)
+
+An extension `{ "kind": "importer", "name": "old-workflow", "module": "tools/import/old-workflow.js" }`
+registers the name for `trickster import --from old-workflow [--dry-run]`. `module` is a relative file inside the
+invoking checkout, including after resolving junctions or symlinks. Absolute paths and traversal outside the project
+are refused before loading. CommonJS and ES modules export `read(projectRoot)` (sync or async). The project owns and
+trusts its adapter: loading it and calling `read` must be read-only, including during a dry run. No adapter ships in
+the package; `test/fixtures/importers/old-workflow.js` is a test-only reference reading the fake `old-workflow/` folder.
+Unknown, duplicate, unloadable or throwing adapters are named and cause no importer writes.
+
+The returned JSON-compatible object requires `cloneId` (one lowercase letter identifying this clone) and all seven
+arrays below, including empty arrays. Numeric ids are positive safe integers; references must name an imported story.
+Times are ISO UTC strings with milliseconds (`2026-11-23T10:00:00.000Z`). Array order is retained.
+
+| Array | Required fields on each entry | Optional fields / meaning |
+| --- | --- | --- |
+| `stories` | `id`, `title`, `kind`, `stage` | Core story fields such as `details`, `by`, `addedAt`, `updatedAt`, `stageLog`, `link`, `parent`, `after`, `spec`, tasks and parts are kept; steps go in `steps`. `kind` and `stage` are core ids. |
+| `facts` | `ts`, `story`, `kind`, `by`, `data` | Core fact kinds and their required data (e.g. tests-written: `branch`, `commit`, `failing`). `story` is a numeric string or this clone's prefixed ref; storyless `hook-failed` uses null. Exactly one `added` fact per story. Lines must fit under 4 KB without clipping. |
+| `steps` | `story`, `id`, `text`, `done`, `at`, `stage` | `story` is numeric; step ids are unique within the story and kept, including gaps. |
+| `handoffs` | `id`, `status`, `branch`, `worktree`, `prBody`, `tests`, `at` | `id` is the story number; core hand-off statuses, `tests` is passed/total, paths are absolute and exist. The worktree's branch must match when it is a git worktree. |
+| `shipQueue` | `id`, `pid`, `branch`, `at` | `id` is a string or number, `pid` a positive integer; extra fields (e.g. `phase: "merging"`, `pr`) are kept. Dead entries are carried over too; the queue's normal dead-pid cleanup still applies on the next ship. |
+| `worktrees` | `story`, `path`, `branch` | `path` is an existing absolute directory; optional `agent: { pid, role, since, agentId? }` carries a running agent. No worktree is moved, recreated or stopped. |
+| `prs` | `story`, `number`, `branch`, `url`, `head`, `statusContext` | One current PR per story; `head` is its 40-digit SHA. Keep the earlier context in the config's `prGate.status`: a mismatch is refused so the existing merge gate still checks the same status. |
+
+Removed stories may be absent from `stories` while their full facts history remains: one added fact and a final
+`removed` or `merged-into` lifecycle fact are required. Their historical ids also floor the next new story id.
+Duplicate story, hand-off, worktree, queue and PR ids, dangling references, missing arrays, and missing/duplicate added
+facts are refused before writing. Adapters map their workflow's names to this shape; the core has no project adapter.
+Dry-run counts and real-import counts use these same arrays. Imported history already applied to the story snapshot
+is marked seen, so reconciliation neither adds a second added fact nor repeats automatic steps. Facts retain their
+timestamps, authors, refs and data. New stories start after the highest imported id and use `cloneId` in facts, branches
+and PR titles. The old workflow's files are never modified by the importer and remain the backup until deleted.
+
+Stories, facts, steps and hand-offs use the existing store/fact/hand-off writers in the main checkout's configured
+`state.dir`. `worktrees.json` and `prs.json` retain their arrays; running agents go to `agents-active.json` with their
+pid, role, job, worktree and branch. The ship queue goes to `<git common dir>/trickster/ship-queue.json`. Existing story,
+fact, clone, hand-off or in-flight artifacts and a nonempty queue are refused. Package-only state is retained. The
+import stages state beside its destination under an import lock, locks the queue, then publishes it and the state;
+ordinary publication errors roll back the queue and restore the previous destination. The old source is still the
+backup after a process or machine crash; publication across state and the git common dir is not one atomic rename.
+
+`<state>/import.json` records `version`, `adapter`, `sourceHash` and `counts`. The source hash is SHA-256 over the
+adapter's returned object with object keys recursively sorted (array order retained). The same adapter/hash is a no-op,
+including after new work; a changed source is refused. Each clone runs its own import. With an importer configured and
+no story list, story commands name `trickster import --from <adapter>` and create no state. Reverting the adoption PR
+(config and project extensions) makes the old workflow read the untouched old files: all post-import stories and facts
+are dropped. No reverse migration exists; `import --back` is an unknown flag (exit 2).
+
+The page/stage extension registry is still phase 6; phase 9 adds only importer loading. Existing lane extensions keep
+using the lane engine. Imports perform no GitHub writes or chat posts; the existing check/merge commands still use `gh`.
+
 ## Test plan
 
 Tests live in the trickster repository; each phase's pieces keep the unit tests of the workflow they come from, made
@@ -475,6 +526,7 @@ Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/pha
 
 ## Status
 
+Phase 9 built: generic project-local importer, read-only dry-run, validated neutral shape, preserved ids and in-flight work, source-hash idempotence and per-clone import guidance; revert uses the untouched old backup.
 Phase 5b1 built: light/docs-only checks, HEAD status and reuse, merge-only base sync, serialized ship queue, PR/story facts, merge/Look OK gate, retained check/ship runs.
 Phase 5c built: standalone secret, installed-packages, feature-tests, specs-done and docs-impact checks; secret commits refused by the pinned pre-commit hook.
 Phase 5a (branch `phase-5a-lanes`): `trickster check [--all | --lane <name>]`, the changed-files plan (against

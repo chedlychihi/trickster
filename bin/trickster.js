@@ -9,7 +9,7 @@ const { spawnSync } = require("node:child_process");
 
 const ROOT = path.join(__dirname, "..");
 const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
-const LATER = { init: 8, dashboard: 6, update: 8, import: 9 };
+const LATER = { init: 8, dashboard: 6, update: 8 };
 const USAGE = `trickster ${VERSION}
   init                                the setup Q&A, writes trickster.config.json (phase 8)
   check [--light | --all | --lane <name>] [--story <id>]  gates and touched lanes; --all bypasses cache
@@ -29,7 +29,7 @@ const USAGE = `trickster ${VERSION}
   doctor --docs-impact [--base branch] docs map notes for changes in this branch
   story check-tests <id>              tests-first commits and the tests-written fact's commit in git
   update                              save and verify the pinned package, migrate the state (phase 8)
-  import --from <adapter> [--dry-run] bring another workflow's stories into .trickster/; adapters are extensions (phase 9)`;
+  import --from <adapter> [--dry-run] copy an earlier workflow's state; adapters are project importer extensions`;
 
 const later = (name, phase) => { process.stderr.write(`trickster ${name}: not built yet (phase ${phase})\n`); return 2; };
 
@@ -131,6 +131,7 @@ function main(argv) {
   if (command === "hook") return hook(rest[0]);
   if (process.platform !== "win32") process.stderr.write(`trickster: not tested on ${process.platform}\n`);
   if (command === "story") return require("../scripts/story/cli").main(rest);
+  if (command === "import") return require("../scripts/import/cli").main(rest);
   if (command === "check") return require("../scripts/lanes/check").main(rest);
   if (command === "ship") return require("../scripts/ship/ship").main(rest);
   if (command === "merge") return require("../scripts/ship/merge").main(rest);

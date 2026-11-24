@@ -1,0 +1,86 @@
+const fs = require("node:fs");
+const path = require("node:path");
+const { problemOf, lineOf, STORYLESS } = require("../story/facts");
+const { parseRef, isClone } = require("../story/clone");
+const { STAGE_IDS, KINDS } = require("../story/stages");
+const { problemsOf } = require("../story/handoffs");
+
+const COLLECTIONS = ["stories", "facts", "steps", "handoffs", "shipQueue", "worktrees", "prs"];
+const object = (value) => value && typeof value === "object" && !Array.isArray(value);
+const positive = (value) => Number.isSafeInteger(value) && value > 0;
+const text = (value) => typeof value === "string" && value.trim().length > 0;
+const time = (value) => text(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
+const demand = (valid, why) => { if (!valid) throw new Error(why); };
+function unique(values, label) {
+  demand(new Set(values).size === values.length, `${label}: duplicate id`);
+}
+
+function validate(data, config) {
+  demand(object(data), "read(projectRoot) must return an object");
+  demand(isClone(data.cloneId), "cloneId: one lowercase letter is required");
+  for (const key of COLLECTIONS) demand(Array.isArray(data[key]), `${key}: an array is required`);
+  const ids = new Set(data.stories.map((story) => story?.id));
+  unique(data.stories.map((story) => story?.id), "stories");
+  const storyOf = (value, label) => {
+    demand(positive(value) && ids.has(value), `${label}: story ${value} is not in stories`);
+  };
+  for (const story of data.stories) {
+    demand(object(story) && positive(story.id) && text(story.title), "stories: positive numeric id and title are required");
+    demand(KINDS.includes(story.kind) && STAGE_IDS.includes(story.stage), `story ${story.id}: unknown kind or stage`);
+    demand(story.steps === undefined, `story ${story.id}: steps belong in the steps array`);
+  }
+  const added = new Map();
+  const life = new Map();
+  for (const fact of data.facts) {
+    demand(object(fact) && time(fact.ts) && text(fact.by) && object(fact.data), "facts: ts, by and data are required");
+    const problem = problemOf(fact);
+    demand(!problem, `facts: ${problem}`);
+    if (!STORYLESS.includes(fact.kind)) {
+      const ref = parseRef(fact.story);
+      demand(typeof fact.story === "string" && ref && (!ref.clone || ref.clone === data.cloneId), "facts: story must name this clone's story");
+      demand(positive(ref.id), "facts: story id must be a positive safe integer");
+      if (fact.kind === "added") added.set(ref.id, (added.get(ref.id) || 0) + 1);
+      if (["added", "removed", "merged-into"].includes(fact.kind)) life.set(ref.id, fact.kind);
+    } else demand(fact.story === null, "storyless facts: story must be null");
+    demand(Buffer.byteLength(JSON.stringify(fact)) < 4000 && JSON.stringify(JSON.parse(lineOf(fact))) === JSON.stringify(fact), "facts: line must fit without clipping");
+  }
+  for (const id of ids) demand(added.get(id) === 1, `story ${id}: exactly one added fact is required`);
+  for (const fact of data.facts.filter((one) => !STORYLESS.includes(one.kind))) {
+    const id = parseRef(fact.story).id;
+    demand(added.get(id) === 1 && (ids.has(id) || ["removed", "merged-into"].includes(life.get(id))), `facts: story ${id} needs its added fact and a snapshot or removal`);
+  }
+  for (const step of data.steps) {
+    storyOf(step.story, "steps");
+    demand(positive(step.id) && text(step.text) && typeof step.done === "boolean" && time(step.at) && STAGE_IDS.includes(step.stage), "steps: id, text, done, at and stage are required");
+  }
+  unique(data.steps.map((step) => `${step.story}:${step.id}`), "steps");
+  for (const handoff of data.handoffs) {
+    storyOf(handoff.id, "handoffs");
+    const problems = problemsOf(handoff.id, handoff);
+    demand(!problems.length && time(handoff.at), `handoff ${handoff.id}: ${problems.join("; ") || "at is required"}`);
+  }
+  unique(data.handoffs.map((handoff) => handoff.id), "handoffs");
+  for (const entry of data.shipQueue) {
+    demand((text(entry.id) || positive(entry.id)) && positive(entry.pid) && text(entry.branch) && time(entry.at), "shipQueue: id, pid, branch and at are required");
+  }
+  unique(data.shipQueue.map((entry) => entry.id), "shipQueue");
+  for (const tree of data.worktrees) {
+    storyOf(tree.story, "worktrees");
+    demand(text(tree.path) && path.isAbsolute(tree.path) && fs.statSync(tree.path).isDirectory() && text(tree.branch), "worktrees: existing absolute path and branch are required");
+    if (tree.agent) demand(object(tree.agent) && positive(tree.agent.pid) && text(tree.agent.role) && time(tree.agent.since), "worktree agent: pid, role and since are required");
+  }
+  unique(data.worktrees.map((tree) => tree.story), "worktrees");
+  for (const pr of data.prs) {
+    storyOf(pr.story, "prs");
+    demand(positive(pr.number) && text(pr.branch) && text(pr.url) && /^[a-f0-9]{40}$/i.test(pr.head), "prs: number, branch, url and head SHA are required");
+    demand(pr.statusContext === config.prGate.status, `PR ${pr.number}: statusContext must match prGate.status (${config.prGate.status}); keep the earlier context in the config`);
+  }
+  unique(data.prs.map((pr) => pr.story), "prs stories");
+  unique(data.prs.map((pr) => pr.number), "prs");
+  return data;
+}
+
+const countsOf = (data) => ({ stories: data.stories.length, facts: data.facts.length, steps: data.steps.length, handoffs: data.handoffs.length, shipQueue: data.shipQueue.length });
+const countLine = (counts) => `${counts.stories} stories, ${counts.facts} facts, ${counts.steps} steps, ${counts.handoffs} hand-offs, ${counts.shipQueue} ship-queue entries`;
+
+module.exports = { validate, countsOf, countLine };

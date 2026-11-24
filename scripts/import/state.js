@@ -1,0 +1,40 @@
+const fs = require("node:fs");
+const path = require("node:path");
+const { openStore } = require("../story/store");
+const { normalize, emptyList } = require("../story/stories");
+const { appendFact } = require("../story/facts");
+const { parseRef } = require("../story/clone");
+const { writeHandoff } = require("../story/handoffs");
+const { writeJson, writeText } = require("../lib/artifacts");
+
+function writeState(root, config, stage, data, marker) {
+  fs.mkdirSync(stage, { recursive: true });
+  const store = openStore(root, { importing: true, config: { ...config, state: { ...config.state, dir: path.relative(root, stage) } } });
+  const clone = store.setClone(data.cloneId);
+  if (clone.error) throw new Error(clone.error);
+  writeText(store.factsFile, "");
+  for (const fact of data.facts) appendFact(store.factsFile, fact, Date.parse(fact.ts));
+  const items = data.stories.map((story) => {
+    const facts = data.facts.filter((fact) => parseRef(fact.story)?.id === story.id);
+    const at = facts.find((fact) => fact.kind === "added").ts;
+    const steps = data.steps.filter((step) => step.story === story.id).map(({ story: id, ...step }) => step);
+    const pr = data.prs.find((one) => one.story === story.id);
+    const link = pr ? { ...story.link, pr: pr.number, branch: pr.branch, url: pr.url, head: pr.head, statusContext: pr.statusContext } : story.link;
+    return { by: "claude", addedAt: at, updatedAt: at, stageLog: [], ...story, steps, link, factsSeen: facts.length };
+  });
+  // Imported history already contains the single added fact; importing is a restore, not a new story.
+  const saved = store.change(() => ({ status: 200, list: normalize({ ...emptyList(), items }), restoring: true }));
+  if (saved.error) throw new Error(saved.error);
+  for (const handoff of data.handoffs) {
+    const result = writeHandoff(stage, handoff.id, handoff, { now: Date.parse(handoff.at) });
+    if (result.problems) throw new Error(result.problems.join("; "));
+  }
+  writeJson(path.join(stage, "worktrees.json"), data.worktrees);
+  writeJson(path.join(stage, "prs.json"), data.prs);
+  writeJson(path.join(stage, "agents-active.json"), data.worktrees.filter((tree) => tree.agent).map((tree) => ({
+    ...tree.agent, job: `#${tree.story} ${items.find((story) => story.id === tree.story).title}`, worktree: tree.path, branch: tree.branch,
+  })));
+  writeJson(path.join(stage, "import.json"), marker);
+}
+
+module.exports = { writeState };
