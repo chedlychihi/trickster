@@ -51,8 +51,9 @@ Flow:
      command.
   7. Update: the version pin lives in `trickster.config.json` (`trickster: "<version>"`) and moves by a PR; the plugin
      and the npm package share that number. Each session start compares the plugin, the package and the pin, and a
-     mismatch is refused naming all three. `update` records the package's commit SHA in `.trickster/`; hooks verify
-     the package against it, the repository owner comes from the installed plugin (never the config), and a tag that
+     mismatch is refused naming all three. `update` records in `.trickster/pkg/v<pin>.json` a SHA-256 of the saved
+     copy's files (each file's relative path and bytes, sorted) and the tag's commit SHA; hooks verify the copy against
+     that SHA-256 (npm's packed copy is not the git tree), the commit is kept for the moved-tag check, the repository owner comes from the installed plugin (never the config), and a tag that
      moved to another SHA is refused. The update backs up `.trickster/` and the config, then migrates them; a
      migration that fails halfway restores the backup and stays on version N. Going back is reverting the pin PR: N
      reads the backup it left.
@@ -102,7 +103,8 @@ Order (phases; each ports the GNG files named, made project-neutral, and adds it
   2. Config and state: new config loader + schema validation, atomic state writes, corrupt-file set-aside;
      scripts/lib/branches.js, scripts/qa/workflow-mode.js, source.js, artifacts.js, retention.js (generic part),
      outlive-parent.js, usage-limit.js; .githooks/pre-commit, pre-merge-commit, pre-push (branches from the config;
-     pre-push also guards dev; fail closed); .claude/settings.json deny list; .claude/collaboration.json (owner).
+     pre-push also guards dev; fail closed: a crashed hook also refuses the commit or push, where phase 1's plugin
+     hooks still let a crash pass); .claude/settings.json deny list; .claude/collaboration.json (owner).
      Tests: `test/phase2-config.test.js`, `test/journeys/state.test.js`.
   3. Stories and facts: scripts/qa/todos.js and todo-* (cli, states, store via story-store, text, print, links, merge,
      parts, persistence, pictures, sync, stage-log, waits, tasks, safe, brief, kinds, release), story-cli, story-facts,

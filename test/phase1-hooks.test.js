@@ -74,14 +74,14 @@ test("every plugin hook is the thin stub running a hook the package has", () => 
   assert.deepEqual(names("PostToolUseFailure", "Bash|PowerShell"), ["known-errors"]);
 });
 
-test("package.json: the trickster bin, test, prepare, tools and test:tools, no dependencies, Node >= 20", () => {
+test("package.json: the trickster bin, test, prepare, tools and test:tools, no dependencies, Node >= 22", () => {
   assert.equal(PKG.bin.trickster, "bin/trickster.js");
   assert.ok(fs.existsSync(CLI));
   for (const script of ["test", "prepare", "tools", "test:tools"]) assert.ok(PKG.scripts[script], script);
   assert.match(PKG.scripts.prepare, /scripts\/install-hooks\.js/);
   assert.match(PKG.scripts.tools, /scripts\/claude-tools\.js/);
   assert.equal(PKG.dependencies, undefined);
-  assert.equal(PKG.engines.node, ">=20");
+  assert.equal(PKG.engines.node, ">=22", "node --test takes a glob from Node 22");
   assert.equal(PKG.private, true, "never a public npm package");
 });
 
