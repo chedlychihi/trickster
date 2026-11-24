@@ -9,8 +9,11 @@ const { scrubEnvironment } = require("./environment");
 function attempt(root, lane, env) {
   return new Promise((resolve) => {
     const start = performance.now();
+    // Windows: a non-detached child sits in libuv's kill-on-close job, so a killed runner took the worker down before
+    // it could taskkill the lane, and the lane's grandchildren (silent breakaway) lived on. Detached, the worker sees
+    // the runner go (IPC disconnect, parent watch) and kills the whole tree itself.
     const worker = spawn(process.execPath, [path.join(__dirname, "worker.js")], {
-      env: { ...scrubEnvironment(), [PARENT_ENV]: String(process.pid) }, shell: false,
+      env: { ...scrubEnvironment(), [PARENT_ENV]: String(process.pid) }, shell: false, detached: process.platform === "win32",
       windowsHide: true, stdio: ["ignore", "ignore", "pipe", "ipc"],
     });
     let result;
