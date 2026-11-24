@@ -16,7 +16,9 @@ const KEEP = 20;
 const folderOf = (stateDir) => path.join(stateDir, "handoffs");
 const isDir = (target) => fs.existsSync(target) && fs.statSync(target).isDirectory();
 const isFile = (target) => fs.existsSync(target) && fs.statSync(target).isFile();
-const same = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
+// real paths: git answers the long form (runneradmin) of an 8.3 short folder (RUNNER~1)
+const real = (target) => { try { return fs.realpathSync.native(target); } catch { return path.resolve(target); } };
+const same = (a, b) => real(a).toLowerCase() === real(b).toLowerCase();
 
 /** The branch a git worktree folder is on; null when the folder is no worktree top of its own */
 function branchOf(worktree) {
