@@ -1,6 +1,7 @@
 // A sandboxed job cannot commit. Replay and test in an isolated clone, then publish only to the job's own branch.
 const fs = require("node:fs");
 const path = require("node:path");
+const { CONFIG_FILE } = require("../lib/config");
 const { acquireCoordinator } = require("../lib/coordinator");
 const { trustDir } = require("../lib/main-checkout");
 const { runLane } = require("../lanes/runner");
@@ -51,7 +52,7 @@ async function lanes(root, store, { red = false, trust } = {}) {
     if (red && result.code !== 0 && result.failCount > 0) failing += result.failCount;
   }
   if (red && !failing) throw new Error("Tests-first stage must fail before implementation");
-  return { failing, names: all.map((lane) => lane.name) };
+  return { failing, lanes: all };
 }
 
 async function collect(root, text, { env = process.env } = {}) {
@@ -89,8 +90,9 @@ async function collect(root, text, { env = process.env } = {}) {
       else materialize(stage, target, false);
       if (names(stage).some(Cards.isTest)) throw new Error("The implementation patch changes tests; put all tests in tests-first.patch");
       sameTree(target, snapshot(stage));
-      if (!names(stage).length) throw new Error("No implementation changes to collect");
-      const checked = required || tests.length || store.config.lanes.length ? await lanes(stage, store, { trust }) : { names: [] };
+      const changed = names(stage);
+      if (!changed.length) throw new Error("No implementation changes to collect");
+      const checked = required || tests.length || store.config.lanes.length ? await lanes(stage, store, { trust }) : { lanes: [] };
       // Commands can alter files. Compare again before committing or changing the job branch.
       sameTree(target, snapshot(stage));
       git(stage, ["add", "-A"]);
@@ -105,7 +107,8 @@ async function collect(root, text, { env = process.env } = {}) {
       saveJob(store, done);
       if (required || tests.length) record(store, job, "tests-written", { commit: testsCommit, failing });
       record(store, job, "built", { commit: head, report: job.report });
-      Status.save({ trust }, head, checked.names);
+      // Final lanes use the source clone's config, so a changed config needs its own check.
+      if (!changed.includes(CONFIG_FILE)) Status.save({ trust }, head, checked.lanes);
       return done;
     } finally {
       // Only the newly created, resolved sibling clone is removed. A published job and its patches are retained.

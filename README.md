@@ -48,7 +48,8 @@ now: no licence and no npm release.
 Phase 5b1 adds `trickster check --light [--story <id>]`: tests-first for the linked story, secrets in the branch
 diff, docs impact notes, then selected lanes. Changes containing only `docs/` files or Markdown run no lanes.
 A clean green HEAD is saved in `<git common dir>/trickster/checks.json` and posted through `gh` under
-`prGate.status` (default `local checks`). The same HEAD reuses its green result; `--all` bypasses reuse.
+`prGate.status` (default `local checks`). The same HEAD and lane commands and files reuse its green result;
+`--all` bypasses reuse. Older certificates without lane fingerprints require another check.
 Dirty checks remain diagnostic, and `--lane` runs only the named lane without certifying HEAD.
 
 `trickster ship --title "<title>" --body <file> [--story <id>] [--base <branch>]` requires a clean work branch.
@@ -102,7 +103,8 @@ the source checkout stays untouched. Existing failing `Tests first:` commits are
 green tests-first stages, incomplete patches and moved job HEADs are refused. Collection repeated after success
 does nothing. A red job, or one whose runner died, is replaced by the next `run`; its clone and report are kept with
 a suffix. Git in a job clone runs no hook, fsmonitor or external diff its config names.
-Faster ship (#56, part 1): this repo uses area lanes; green collection certifies its commit for check, ship and merge reuse.
+Faster ship (#56, part 1): this repo uses area lanes; green collection certifies its commit for check, ship and merge reuse
+when its patch leaves `trickster.config.json` unchanged, recording fingerprints of the lane commands and files that ran.
 
 Phase 5c adds standalone checks (the lane engine is separate):
 
