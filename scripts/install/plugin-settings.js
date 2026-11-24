@@ -25,7 +25,7 @@ function prepareSettings(top) {
     throw new Error(`${SETTINGS}: extraKnownMarketplaces.trickster and its source must be objects`);
   }
   next.extraKnownMarketplaces = { ...markets, trickster: { ...current,
-    source: { ...current.source, source: "github", repo: `${OWNER}/trickster`, ref: `v${VERSION}` },
+    source: { source: "github", repo: `${OWNER}/trickster`, ref: `v${VERSION}` },
   } };
   next.enabledPlugins = { ...next.enabledPlugins, "trickster@trickster": true };
   return () => {

@@ -132,6 +132,7 @@ async function runInit(root, { isTTY = Boolean(process.stdin.isTTY && process.st
   const where = gitPaths(root);
   if (!where) { err(`trickster init: not in a git checkout: ${root}`); return 1; }
   const { top } = where;
+  prepareSettings(top); // fail before any question; prepare again before the approved write
   const configFile = path.join(top, CONFIG_FILE);
   let current = {};
   if (fs.existsSync(configFile)) {

@@ -1,1 +1,2 @@
 bin/trickster text eol=lf
+bin/trickster.cmd text eol=crlf

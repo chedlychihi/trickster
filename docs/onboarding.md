@@ -45,6 +45,8 @@ After the same typed OK as its other writes, `init` creates or merges `.claude/s
 }
 ```
 
+An invalid `.claude/settings.json` stops `init` and `update` until you fix it. `init` checks it before any question.
+
 Commit this file with `trickster.config.json` for teammates. These declarations apply only after each teammate
 trusts the project folder; they do not install the plugin. Each teammate runs this once in their own terminal:
 

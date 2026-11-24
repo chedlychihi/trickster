@@ -26,22 +26,24 @@ function backUp(state, configFile, { from, to, now = new Date() }) {
 
 /** The state folder put back as the backup holds it; with `configFile`, the config too */
 function restore(state, backup, configFile) {
+  const settings = configFile && path.join(path.dirname(configFile), SETTINGS);
+  let marker;
   try {
+    if (configFile) marker = readJson(path.join(backup.dir, "plugin-settings.json"), null);
     const saved = path.join(backup.dir, "state");
     const names = fs.readdirSync(saved); // a backup that cannot be read: nothing removed yet
     for (const name of stateEntries(state)) fs.rmSync(path.join(state, name), { recursive: true, force: true });
     for (const name of names) copyTree(path.join(saved, name), path.join(state, name));
     if (configFile) {
       fs.copyFileSync(path.join(backup.dir, "trickster.config.json"), configFile);
-      const marker = readJson(path.join(backup.dir, "plugin-settings.json"), null);
-      const settings = path.join(path.dirname(configFile), SETTINGS);
       if (marker?.existed) {
         fs.mkdirSync(path.dirname(settings), { recursive: true });
         fs.copyFileSync(path.join(backup.dir, "claude-settings.json"), settings);
       } else if (marker) fs.rmSync(settings, { force: true });
     }
   } catch (error) {
-    throw new Error(`restoring the backup failed (${error.message}): restore by hand from ${backup.dir} (its state/ folder into ${state}${configFile ? `, its trickster.config.json over ${configFile}` : ""})`);
+    const settingsHint = marker?.existed ? `, its claude-settings.json over ${settings}` : "";
+    throw new Error(`restoring the backup failed (${error.message}): restore by hand from ${backup.dir} (its state/ folder into ${state}${configFile ? `, its trickster.config.json over ${configFile}` : ""}${settingsHint})`);
   }
 }
 

@@ -132,6 +132,7 @@ function rule(target) {
 
 function main(argv) {
   const [command, ...rest] = argv;
+  if (command === "--version") { console.log(VERSION); return 0; }
   if (!command || command === "--help" || command === "-h") { console.log(USAGE); return 0; }
   if (command === "hook") return hook(rest[0]);
   if (process.platform !== "win32") process.stderr.write(`trickster: not tested on ${process.platform}\n`);
