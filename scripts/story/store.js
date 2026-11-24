@@ -19,7 +19,7 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
   const dir = stateDir(root, { config: settings });
   if (!dir) throw new Error(`not in a git checkout: ${root}`);
   const importer = settings.extensions.find((extension) => extension.kind === "importer");
-  if (importer && !importing && !fs.existsSync(path.join(dir, "stories.json"))) throw new Error(`This clone has not imported: run trickster import --from ${importer.name}`);
+  if (importer && !importing && !["import.json", "facts.jsonl"].some((name) => fs.existsSync(path.join(dir, name)))) throw new Error(`This clone has not imported: run trickster import --from ${importer.name}`);
   const file = path.join(dir, "stories.json");
   const factsFile = Facts.factsFileOf(dir);
   const clone = () => cloneIdOf(dir);

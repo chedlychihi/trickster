@@ -3,7 +3,7 @@ const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { createHash } = require("node:crypto");
 const { loadConfig, isInside } = require("../lib/config");
-const { stateDir, trustDir } = require("../lib/main-checkout");
+const { stateDir, trustDir, mainCheckout } = require("../lib/main-checkout");
 const { git } = require("../ship/context");
 const { validate, countsOf, countLine } = require("./shape");
 const { publish } = require("./publish");
@@ -46,14 +46,15 @@ async function main(args, cwd = process.cwd()) {
     const module = await import(pathToFileURL(moduleFile(root, adapters[0].module)).href);
     const read = module.read || module.default?.read;
     if (typeof read !== "function") throw new Error("module must export read(projectRoot)");
-    const data = validate(await read(root), config);
+    const source = await read(root);
+    const data = validate(source, config);
     const counts = countsOf(data);
-    const sourceHash = createHash("sha256").update(JSON.stringify(canonical(data))).digest("hex");
+    const sourceHash = createHash("sha256").update(JSON.stringify(canonical(source))).digest("hex");
     const marker = { version: 1, adapter: from, sourceHash, counts };
     if (dryRun) { console.log(`Dry run ${from}: ${countLine(counts)}`); return 0; }
     const dir = stateDir(root, { config });
     const queue = path.join(trustDir(root), "ship-queue.json");
-    const imported = publish(require("../lib/main-checkout").mainCheckout(root), config, dir, queue, data, marker);
+    const imported = publish(mainCheckout(root), config, dir, queue, data, marker);
     console.log(`${from}: ${imported ? "imported" : "already imported"}; ${countLine(counts)}`);
     return 0;
   } catch (error) {
