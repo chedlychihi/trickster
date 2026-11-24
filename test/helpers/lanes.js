@@ -11,9 +11,20 @@ const put = (root, file, text) => {
   fs.writeFileSync(path.join(root, file), text);
 };
 function fixture(t, extra = {}) {
+  let p;
+  // Failed tree assertions still clean up only the processes started by their own fixture.
+  t.after(() => {
+    for (const name of ["lane.pid", "child.pid"]) {
+      const file = p && path.join(p.wt, name);
+      if (!file || !fs.existsSync(file)) continue;
+      const pid = Number(fs.readFileSync(file, "utf8"));
+      if (!Number.isInteger(pid) || pid <= 0) continue;
+      try { process.kill(pid, "SIGKILL"); } catch (error) { if (error.code !== "ESRCH") throw error; }
+    }
+  });
   const lanes = ["A", "B"].map((name) => ({ name, command: command(`${name}.js`), files: [`${name}/**`], cache: true }));
   const config = { branches: { base: "main" }, lanes, fallbackLane: "B", ...extra };
-  const p = project(t, { config: minimalConfig(config) });
+  p = project(t, { config: minimalConfig(config) });
   p.state = path.join(p.main, config.state?.dir || ".trickster");
   p.config = config;
   for (const name of ["A", "B"]) {

@@ -473,6 +473,8 @@ Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/pha
 
 ## Status
 
+Phase 5a: lane planning, runner, clone approvals, cache and timings implemented; validation and commits blocked by the session's read-only `.git` and denied Windows tree termination.
+
 Carry-over for phase 8 (review 24-11): `<state>/githooks/plugin.json` and `pinned.js` are frozen at install, so after
 `update` moves the pin every commit is refused ("versions differ") until `doctor --git-hooks` runs again; `update` must
 refresh both files (or the `--git` path compares only the copy against the pin).
@@ -486,7 +488,7 @@ it. `doctor --restore` (journey state 3) moved to phase 3, with the facts log it
 24-11 (the user): `override` extensions (Spec values, "Overrides"), built in phase 4, warned by `update` in phase 8.
 Phase 3a (story list, CLI, facts, rules, story-state hook, work tag, two-clone watcher, `doctor --restore`) built on
 branch `phase-3-stories`; 3b (rounds and decisions, estimates, story check, hand-offs, retro) on `phase-3b-stories`;
-two-clones journey 4 (a changed lane command asked once) waits for phase 5's per-clone approval.
+two-clones journey 4 (a changed lane command asked once) is covered by phase 5a's per-clone approval tests.
 
 Known gaps (later phases):
 - A fact whose move a story rule refuses is retried at every reconcile, and its "Move refused" overwrites the story's

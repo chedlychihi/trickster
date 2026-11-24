@@ -117,5 +117,25 @@ test("2. GitHub unreachable: the watcher says so, records nothing, keeps its las
   assert.equal(fs.existsSync(a.state("sync.json")), false);
 });
 
-// The per-clone command approval is the lane runner's (phase 5: Order 5, "per-clone command approval")
-test.todo("4. a PR that changes a lane command: clone b asks once before running it; refused, the lane is skipped and named (phase 5)");
+test("4. a changed command needs clone b's approval once; refusal names it without running it", async (t) => {
+  const { a, b } = clones(t);
+  const { approve, isApproved } = require("../../scripts/lanes/approval");
+  const command = `"${process.execPath}" "lane.js"`;
+  const changed = `${command} --new`;
+  const tty = { isTTY: true, ask: async () => "yes" };
+  assert.equal(await approve(a.state(""), changed, tty), true);
+  assert.equal(isApproved(b.state(""), changed), false);
+  assert.equal(await approve(b.state(""), command, tty), true);
+  const config = { lanes: [{ name: "unit", command: changed, files: ["**"] }] };
+  fs.writeFileSync(path.join(b.main, "trickster.config.json"), minimalConfig(config));
+  fs.writeFileSync(path.join(b.main, "lane.js"), "require('node:fs').writeFileSync('ran', 'yes')");
+  const run = spawnSync(process.execPath, [CLI, "check", "--all"], { cwd: b.main, encoding: "utf8", shell: false, windowsHide: true });
+  assert.equal(run.status, 1); assert.match(run.stdout + run.stderr, /unit: red unapproved/);
+  assert.ok(run.stderr.includes(JSON.stringify(changed)));
+  assert.equal(fs.existsSync(path.join(b.main, "ran")), false);
+  let asked = 0;
+  const accept = { isTTY: true, ask: async () => { asked += 1; return "yes"; } };
+  assert.equal(await approve(b.state(""), changed, accept), true);
+  assert.equal(await approve(b.state(""), changed, accept), true);
+  assert.equal(asked, 1);
+});

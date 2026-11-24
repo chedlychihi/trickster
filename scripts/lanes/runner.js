@@ -1,0 +1,44 @@
+const path = require("node:path");
+const { spawn } = require("node:child_process");
+const { performance } = require("node:perf_hooks");
+const { stateDir } = require("../lib/main-checkout");
+const { PARENT_ENV } = require("../lib/parent-watch");
+const { approve } = require("./approval");
+const { scrubEnvironment } = require("./environment");
+
+function attempt(root, lane, env) {
+  return new Promise((resolve) => {
+    const start = performance.now();
+    const worker = spawn(process.execPath, [path.join(__dirname, "worker.js")], {
+      env: { ...scrubEnvironment(), [PARENT_ENV]: String(process.pid) }, shell: false,
+      windowsHide: true, stdio: ["ignore", "ignore", "pipe", "ipc"],
+    });
+    let result;
+    let diagnostic = "";
+    worker.stderr.on("data", (chunk) => { diagnostic += chunk; });
+    worker.on("message", (message) => { result = message; });
+    worker.on("error", (error) => { result = { error: error.message }; });
+    worker.on("close", () => {
+      result ??= { error: diagnostic || "lane worker stopped before reporting a result" };
+      const match = lane.failCount ? new RegExp(lane.failCount).exec(result.output || "") : null;
+      const failCount = match?.[1] !== undefined && /^\d+$/.test(match[1]) ? Number(match[1]) : (result.code === 0 ? 0 : 1);
+      resolve({ ...result, output: result.output || "", failCount, seconds: (performance.now() - start) / 1000,
+        status: result.code === 0 && !result.reason && !result.error && failCount === 0 ? "green" : "red" });
+    });
+    worker.on("spawn", () => worker.send({ root, command: lane.command, timeoutMinutes: lane.timeoutMinutes ?? 15, env }));
+  });
+}
+
+async function runLane(root, lane, { state = stateDir(root), pass = [], env = process.env } = {}) {
+  if (!state) throw new Error(`not in a git checkout: ${root}`);
+  const startedAt = new Date().toISOString();
+  if (!await approve(state, lane.command)) return { name: lane.name, status: "red", reason: "unapproved", startedAt, seconds: 0, attempts: [] };
+  const start = performance.now();
+  const attempts = [];
+  do {
+    attempts.push(await attempt(root, lane, scrubEnvironment(env, pass)));
+  } while (attempts.at(-1).status === "red" && !attempts.at(-1).reason && lane.retry > 0 && attempts.length < 2);
+  return { ...attempts.at(-1), name: lane.name, startedAt, seconds: (performance.now() - start) / 1000, attempts };
+}
+
+module.exports = { runLane };

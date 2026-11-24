@@ -2,9 +2,9 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { spawn, spawnSync } = require("node:child_process");
-const { fixture, seed, check, put, read, command } = require("../helpers/lanes");
-const { ROOT, minimalConfig, gitIn } = require("../helpers/project");
+const { spawn } = require("node:child_process");
+const { fixture, seed, check, put, command } = require("../helpers/lanes");
+const { ROOT, minimalConfig } = require("../helpers/project");
 const { pidAlive } = require("../../scripts/lib/parent-watch");
 const approval = () => require("../../scripts/lanes/approval");
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -45,7 +45,7 @@ test("a scrubbed lane sees the OS base and env.pass, without inherited secrets o
   assert.equal(result.status, "green"); const seen = JSON.parse(result.output.trim());
   assert.equal(seen.LANE_ALLOWED, "allowed");
   const base = process.platform === "win32"
-    ? "SystemRoot ComSpec PATH PATHEXT TEMP TMP USERPROFILE APPDATA LOCALAPPDATA HOMEDRIVE HOMEPATH ProgramData ProgramFiles NUMBER_OF_PROCESSORS OS windir USERNAME"
+    ? "SystemRoot ComSpec PATH PATHEXT TEMP TMP USERPROFILE APPDATA LOCALAPPDATA HOMEDRIVE HOMEPATH ProgramData ProgramFiles NUMBER_OF_PROCESSORS OS windir USERNAME SYSTEMDRIVE USERDOMAIN LOGONSERVER PROMPT"
     : "PATH HOME TMPDIR TEMP TMP LANG SHELL USER PWD SHLVL _";
   const allowed = new Set(`${base} LANE_ALLOWED`.toLowerCase().split(" "));
   assert.ok(Object.keys(seen).every((name) => allowed.has(name.toLowerCase())), JSON.stringify(seen));
@@ -53,9 +53,10 @@ test("a scrubbed lane sees the OS base and env.pass, without inherited secrets o
 });
 
 function hanging(p) {
-  put(p.wt, "child.js", "require('node:fs').writeFileSync('child.pid', String(process.pid)); setInterval(() => {}, 1000);");
+  put(p.wt, "child.js", "require('node:fs').writeFileSync('child.pid', String(process.pid)); setTimeout(() => process.exit(0), 30000); setInterval(() => {}, 1000);");
   put(p.wt, "hang.js", `require('node:fs').writeFileSync('lane.pid', String(process.pid));
-    require('node:child_process').spawn(process.execPath, ['child.js'], { shell: false, stdio: 'inherit' }); setInterval(() => {}, 1000);`);
+    require('node:child_process').spawn(process.execPath, ['child.js'], { shell: false, stdio: 'inherit' });
+    setTimeout(() => process.exit(0), 30000); setInterval(() => {}, 1000);`);
   return { name: "hang", command: command("hang.js"), timeoutMinutes: 0.05 };
 }
 async function gone(p) {

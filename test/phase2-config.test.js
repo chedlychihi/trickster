@@ -415,11 +415,13 @@ test("install: shows every change and every deny rule, then sets core.hooksPath 
 
 test("install: the stubs find the guard at hook time through the pinned copy, never a path of the installing package", async (t) => {
   const p = await installed(t);
-  const slashes = (file) => file.split(path.sep).join("/").toLowerCase();
   for (const hook of ["pre-commit", "pre-merge-commit", "pre-push"]) {
-    const stub = fs.readFileSync(path.join(hooksPath(p.wt), hook), "utf8").toLowerCase();
-    assert.equal(stub.includes(slashes(ROOT)), false, `${hook} names the installing package (an npx cache goes away)`);
-    assert.ok(stub.includes(slashes(fs.realpathSync.native(path.join(p.main, ".trickster", "githooks")))), hook); // git's long form
+    const stub = fs.readFileSync(path.join(hooksPath(p.wt), hook), "utf8");
+    const target = /^node "([^"]+)" --git /m.exec(stub);
+    assert.ok(target, hook);
+    const real = (file) => fs.realpathSync.native(file);
+    assert.equal(real(target[1]), real(path.join(p.main, ".trickster", "githooks", "pinned.js")), hook);
+    assert.notEqual(real(target[1]), real(path.join(ROOT, "hooks", "pinned.js")), `${hook} names the installing package`);
   }
 });
 
