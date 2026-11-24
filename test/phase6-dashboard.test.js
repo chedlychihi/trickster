@@ -420,3 +420,12 @@ test("story panel over the Board: the panel's CSS and the client's Esc, Close an
   assert.match(client, /history\.(pushState|replaceState)/);
   assert.match(client, /popstate/);
 });
+
+test("story panel over the Board: the aside is labelled; the client focuses Close on open and gives focus back to the card", async (t) => {
+  const where = fixture(t);
+  const dashboard = await serve(t, where.main);
+  assert.match(await html(dashboard, "/story/3"), /<aside class="story-panel"[^>]*aria-label="Story #3"/);
+  const client = (await ask(dashboard, "/assets/client.js")).body;
+  assert.match(client, /panel-close[\s\S]{0,80}\.focus\(\)|\.focus\(\)[\s\S]{0,80}panel-close/, "Close takes focus when the panel opens");
+  assert.match(client, /opener[\s\S]{0,200}\.focus\(\)/, "Esc and Close return focus to the card that opened it");
+});
