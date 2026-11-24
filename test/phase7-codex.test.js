@@ -200,3 +200,28 @@ test("timeout kills the Codex process tree", { skip: process.env.TRICKSTER_TEST_
   assert.ok(child > 0);
   assert.equal(alive(child), false, `the Codex child ${child} still runs after the timeout`);
 });
+
+test("a collected job is replaceable: the next run starts from the branch head and keeps the old job as collected", (t) => {
+  const p = fixture(t, true, "dirty");
+  assert.equal(p.run(["run", "1"]).status, 0);
+  assert.equal(p.run(["collect", "1", "--yes"]).status, 0);
+  const old = read(path.join(p.store.dir, "codex/1.json"));
+  assert.equal(old.state, "collected");
+  p.git("fetch", "-q", old.worktree, `${old.branch}:${old.branch}`); // the collected commits reach the story branch
+  const head = p.git("rev-parse", old.branch).trim();
+  assert.notEqual(head, old.base);
+  const again = p.run(["run", "1"]); assert.equal(again.status, 0, again.stderr);
+  const fresh = read(path.join(p.store.dir, "codex/1.json"));
+  assert.equal(fresh.base, head); assert.equal(fresh.state, "done");
+  const kept = fs.readdirSync(path.join(p.store.dir, "codex")).filter((x) => /^1-replaced-.*\.json$/.test(x));
+  assert.equal(kept.length, 1); assert.equal(read(path.join(p.store.dir, "codex", kept[0])).state, "collected");
+  assert.ok(fs.readdirSync(path.dirname(old.worktree)).some((x) => x.includes("-replaced-")));
+});
+
+test("a done job that is not collected still blocks the next run", (t) => {
+  const p = fixture(t, true, "dirty");
+  assert.equal(p.run(["run", "1"]).status, 0);
+  const again = p.run(["run", "1"]);
+  assert.equal(again.status, 1); assert.match(again.stderr, /already has a Codex job/);
+  assert.equal(read(path.join(p.store.dir, "codex/1.json")).state, "done");
+});
