@@ -463,6 +463,10 @@ Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/pha
 
 ## Status
 
+Carry-over for phase 8 (review 24-11): `<state>/githooks/plugin.json` and `pinned.js` are frozen at install, so after
+`update` moves the pin every commit is refused ("versions differ") until `doctor --git-hooks` runs again; `update` must
+refresh both files (or the `--git` path compares only the copy against the pin).
+
 Approved 24-11. Phase 1 (repo skeleton) built on branch `phase-1-skeleton`, PR #1. Phase 2 (config and state) built
 on branch `phase-2-config-state`. The git hooks are installed by `trickster doctor --git-hooks`: stubs plus a copy of
 `hooks/pinned.js` in `<state.dir>/githooks/`, core.hooksPath pointing there, every deny rule shown before the typed
