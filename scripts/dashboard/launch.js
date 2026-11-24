@@ -1,0 +1,75 @@
+// `trickster dashboard [--port N] [--restart]`: the dashboard of this clone in the foreground (Ctrl+C stops it), on
+// 127.0.0.1 at the config's dashboard.port (default 7777) or --port (0: any free port). It prints its address and the
+// start token every POST needs, and keeps a pid file (<state>/dashboard.json: pid, port, token, url) so a second start
+// finds the one running instead of starting another, and --restart stops that one and takes its place.
+// Tests: test/phase6-dashboard.test.js.
+const fs = require("node:fs");
+const http = require("node:http");
+const path = require("node:path");
+const { loadConfig, withDefaults } = require("../lib/config");
+const { stateDir } = require("../lib/main-checkout");
+const { readJson, writeJson } = require("../lib/artifacts");
+const { pidAlive } = require("../lib/parent-watch");
+const { createDashboard } = require("./server");
+const { installCrashLog } = require("./crash-log");
+
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function options(args) {
+  const found = { restart: false, port: null };
+  for (let at = 0; at < args.length; at += 1) {
+    if (args[at] === "--restart") found.restart = true;
+    else if (args[at] === "--port" && /^\d+$/.test(args[at + 1] || "") && Number(args[at + 1]) <= 65535) found.port = Number(args[++at]);
+    else throw new Error(`unknown or incomplete option ${args[at]} (dashboard [--port N] [--restart])`);
+  }
+  return found;
+}
+
+/** true when a trickster dashboard answers on that port */
+const ping = (port) => new Promise((resolve) => {
+  const req = http.get({ host: "127.0.0.1", port, path: "/api/ping", headers: { host: `127.0.0.1:${port}` }, timeout: 1500 }, (res) => {
+    let text = "";
+    res.on("data", (chunk) => { text += chunk; });
+    res.on("end", () => { try { resolve(JSON.parse(text).app === "trickster-dashboard"); } catch { resolve(false); } });
+  });
+  req.on("error", () => resolve(false));
+  req.on("timeout", () => { req.destroy(); resolve(false); });
+});
+
+async function main(args, cwd = process.cwd()) {
+  const opts = options(args);
+  const root = require("../../hooks/pinned.js").gitPaths(cwd)?.top || cwd;
+  const config = loadConfig(root) || withDefaults({});
+  const dir = stateDir(root, { config });
+  if (!dir) throw new Error(`not in a git checkout: ${root}`);
+  const pidFile = path.join(dir, "dashboard.json");
+  const running = readJson(pidFile, null, { warn: () => {} });
+  if (running?.pid && running.pid !== process.pid && pidAlive(running.pid) && await ping(running.port)) {
+    if (!opts.restart) {
+      console.log(`trickster dashboard: already running at ${running.url} (pid ${running.pid}); start token ${running.token}\n  --restart replaces it`);
+      return 0;
+    }
+    try { process.kill(running.pid); } catch (error) { if (error.code !== "ESRCH") throw error; }
+    for (const end = Date.now() + 10000; pidAlive(running.pid); await pause(100)) {
+      if (Date.now() > end) throw new Error(`the running dashboard (pid ${running.pid}) did not stop`);
+    }
+  }
+  installCrashLog({ file: path.join(dir, "logs", "dashboard.log") });
+  const dashboard = createDashboard({ root, port: opts.port ?? config.dashboard.port });
+  let url;
+  try { url = await dashboard.listen(); } catch (error) {
+    if (error.code !== "EADDRINUSE") throw error;
+    process.stderr.write(`trickster dashboard: port ${opts.port ?? config.dashboard.port} is taken by another program: --port <N> or dashboard.port in trickster.config.json\n`);
+    return 1;
+  }
+  const port = dashboard.address().port;
+  writeJson(pidFile, { pid: process.pid, port, url, token: dashboard.token, startedAt: new Date().toISOString() });
+  // The pid file goes with this process, unless a restart already wrote its own
+  const ours = () => readJson(pidFile, null, { warn: () => {} })?.pid === process.pid;
+  process.on("exit", () => { try { if (ours()) fs.rmSync(pidFile, { force: true }); } catch { /* exiting: nothing left to tell */ } });
+  for (const signal of ["SIGINT", "SIGTERM", "SIGBREAK"]) process.on(signal, () => { dashboard.close().finally(() => process.exit(0)); });
+  console.log(`trickster dashboard: ${url}\n  start token (every POST needs it; the page carries it): ${dashboard.token}\n  Ctrl+C stops it; trickster dashboard --restart replaces it`);
+  return 0;
+}
+
+module.exports = { main, options, ping };

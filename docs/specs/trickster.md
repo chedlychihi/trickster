@@ -504,6 +504,13 @@ Review fixes 24-11: the hook reads a plugin agent's name (`trickster:builder`) a
 naming no story is refused while `prGate.testsFirst` is set (its brief is `card brief`); a story's kind is fixed once
 it has a card or an agent started; `trickster rule` takes names only; the coordinator lock counts an unread lock as
 held. Not done: the tests-written fact's commit is not checked against git (phase 5 runs the lane to confirm it).
+Phase 6 (dashboard: server with its page registry, extension registry, page shell, client, icons, palette, Board with
+story card, panel and owner, to-do list, Today, Checks with insights, Runs, Running now, lifecycle stepper and
+pipeline, crash log, launch and `--restart`) built on branch `phase-6-dashboard` in `scripts/dashboard/`: pages drawn
+on the server (every text escaped), the client only jumps, adds an idea and moves a story; the only POSTs are
+`/api/stories` and `/api/stories/<id>/stage`. Checks and Runs read `<state>/checks/*.json` (phase 5a's format).
+Open: a page extension's module is loaded without the per-clone approval (phase 5's); `story fact` refuses an
+extension stage's `endsWith` kind (facts.js KINDS), so only a hand-written fact ends that stage for now.
 
 Known gaps (later phases):
 - A fact whose move a story rule refuses is retried at every reconcile, and its "Move refused" overwrites the story's

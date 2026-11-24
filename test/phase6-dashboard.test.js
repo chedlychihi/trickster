@@ -103,8 +103,9 @@ test("a Host other than 127.0.0.1 or localhost on this port → 403; both own na
   const where = fixture(t);
   const dashboard = await serve(t, where.main);
   const port = dashboard.address().port;
-  for (const host of ["evil.example", `evil.example:${port}`, `127.0.0.1:${port + 1}`, "", `127.0.0.2:${port}`]) {
-    assert.equal((await ask(dashboard, "/", { host })).status, 403, `Host ${host || "(empty)"}`);
+  // (an empty Host cannot be sent: Node's client puts its own in)
+  for (const host of ["evil.example", `evil.example:${port}`, `127.0.0.1:${port + 1}`, "localhost", `127.0.0.2:${port}`, `localhost.evil.example:${port}`]) {
+    assert.equal((await ask(dashboard, "/", { host })).status, 403, `Host ${host}`);
   }
   assert.equal((await ask(dashboard, "/", { host: `localhost:${port}` })).status, 200);
   assert.equal((await ask(dashboard, "/", { host: `127.0.0.1:${port}` })).status, 200);
