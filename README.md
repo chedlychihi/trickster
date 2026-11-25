@@ -47,8 +47,12 @@ facts log moves them, `trickster story watch` reads the merged PRs on GitHub (tw
 refused for a feature or fix story until its failing tests are recorded), the orchestrator's check and batch, the
 hooks that track running agents and check PR bodies, `trickster doctor --audit`, and overrides of core agents,
 skills and rules (`trickster rule`). Phase 6: `trickster dashboard [--port N] [--restart]`, a local dashboard on
-127.0.0.1 (Board, story panel, to-do list, Today, Checks, Runs, Running now, and your project's extension pages);
-it prints its address and a start token every button needs. Phase 5a adds `trickster check [--all] [--lane <name>]`:
+127.0.0.1 (Board, story panel, to-do list, Checks, Runs, Running now, and your project's extension pages);
+it prints its address and a start token every button needs. Dashboard part 1 adds the dark palette, stage glyphs,
+44 icons, the main and More sidebar groups, and a scrolling phone top bar. `dashboard.theme` overrides the shared
+tokens, for example `"dashboard": { "theme": { "accent": "#ff0000", "stage-building": "#00ff00" } }`.
+The [dashboard spec](docs/specs/dashboard.md) lists every token; the config check names unknown tokens and unsafe
+values. `/today` returns 404. Phase 5a adds `trickster check [--all] [--lane <name>]`:
 changed files select lanes (uncovered files use `fallbackLane`), green results can be cached, and `--all` runs every
 lane. Each command needs the owner's approval in this clone (`trickster approve <lane>`, behind Claude Code's Allow
 prompt) before its first run or after its text or the config's `env.pass` changes. Approvals cover the command text

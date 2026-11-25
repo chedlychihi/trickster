@@ -144,7 +144,10 @@ reference).
 
 ## Status
 
-tests first: the branch's first commit ("Tests first: dashboard part 1 (failing)"); built: not yet.
+tests first: the branch's first commit ("Tests first: dashboard part 1 (failing)"); built: part 1's dark tokens,
+stage marks and glyphs, 44 icons, main + More sidebar groups, head line, phone top bar and project theme overrides.
+`/today` returns 404. Wide screen (1280 px) and phone (390 px) rendering and theme colours verified in a browser;
+comparison against the story's reference picture remains to be verified.
 Reference files part 1 ports: `look.css` (the `:root` tokens, `.stage-glyph`), `more-look.css` (status triples, space
 scale, radius, mono), `dashboard-colours.js` (stage marks and glyph), `icons.js` (the icon paths), `shell.js` and
 `layout.js` (the sidebar groups), `shell-look.css` (the phone top bar).
