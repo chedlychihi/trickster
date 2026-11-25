@@ -19,6 +19,7 @@ function lookedOk(store, id) {
 function main(args, cwd = process.cwd()) {
   if (args.length !== 1 || !/^[1-9]\d*$/.test(args[0])) throw new Error("merge <pr>: name the PR number");
   const ctx = context(cwd);
+  if (require("../lib/workflow-mode").currentMode(ctx.root, ctx.config) === "Away") throw new Error("Away never merges: only you merge; any message from you ends Away");
   const repo = requireRepo(ctx);
   const pr = ghJson(["pr", "view", args[0], "--repo", repo, "--json", "number,state,title,body,headRefName,headRefOid,baseRefName,url"], { cwd: ctx.root });
   if (pr.state !== "OPEN") throw new Error(`PR #${args[0]} is ${pr.state}; merge needs an open PR`);

@@ -20,6 +20,14 @@ file of this folder is read only at the step that names it (`trickster rule skil
    into a step on an existing story, or at most one new sub-story under the right main story. Record "(#N)" in its
    title or details, then `gh issue comment <n> --body "Tracked as story #<id> (<title>)"`.
    If gh cannot be read, say so; never call it fine.
+   The same call prints "Needs you: 3 merges, 2 specs, 4 triage items, 1 look (about 25 min)" and "Then Away for up to
+   5 h: #a, #b" (the stories that fit, with specs done). Say both, then **one** question (question tool):
+   "Do the block now / later / skip". The same offer comes when the user says they are leaving (the hook adds it), unless they only ask
+   about Away. The block, one question-tool round each, in this order, nothing skipped silently: (a) merges: every green,
+   reviewed PR in one multi-select; (b) "morning:" / "later:" steps and each UI story's Look OK; (c) triage: open issues
+   and inbox ideas without a story, each to a step or a sub-story; (d) spec and re-spec Q&A for every story the Away plan
+   needs. Then one question: "Away for 1 h / 3 h / 5 h / until morning" (the config's `modes.awayLengths`), with the plan;
+   Away: `modes.md`. Any message from the user ends Away: show the block again.
 3. With a hand-off: **one** question (question tool): "Resume as saved / change it". Without: triage (`list.md`),
    read the team playbook (`playbook.team`; the owner's too on the owner's clone), then **one** question: 3-6 jobs
    from the ranked list (in progress first, then the user's ideas), the recommended first, each with its estimate
@@ -45,7 +53,7 @@ user's pick, then tell the user in 1-3 lines only what changed for them.
 
 ## Slots, modes, merging
 
-Slots per mode: `notice.md`; the modes (Light, Normal, Turbo, Night): `modes.md`. Merging, improvements and Batch
+Slots per mode: `notice.md`; the modes (Light, Normal, Turbo, Away): `modes.md`. Merging, improvements and Batch
 done: `batch.md`.
 
 ## The playbook loop

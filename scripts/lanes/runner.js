@@ -5,6 +5,7 @@ const { trustDir } = require("../lib/main-checkout");
 const { PARENT_ENV } = require("../lib/parent-watch");
 const { approve } = require("./approval");
 const { scrubEnvironment } = require("./environment");
+const { lowerWhenAway } = require("../lib/priority");
 const { acquireLane } = require("../lib/artifacts");
 
 /** The lane worker (worker.js): runs one command and kills its whole tree at its timeout or when this process or the
@@ -35,8 +36,8 @@ function attempt(root, lane, env) {
       resolve({ ...result, output: result.output || "", failCount, seconds: (performance.now() - start) / 1000,
         status: result.code === 0 && !result.reason && !result.error && failCount === 0 ? "green" : "red" });
     });
-    worker.on("spawn", () => worker.send({ root, command: lane.command, executable: lane.executable, args: lane.args,
-      input: lane.input, timeoutMinutes: lane.timeoutMinutes ?? 15, env }));
+    worker.on("spawn", () => { lowerWhenAway(worker, root); worker.send({ root, command: lane.command, executable: lane.executable, args: lane.args,
+      input: lane.input, timeoutMinutes: lane.timeoutMinutes ?? 15, env }); });
   });
 }
 

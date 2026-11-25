@@ -3,7 +3,7 @@
 ## Slots
 
 - Normal: 2 `trickster:builder` agents, Turbo: 3, Light: 0 (the main conversation builds); every mode 2 `trickster:test-writer` agents and 1 of every
-  other role. Never two agents on the same files.
+  other role. Never two agents on the same files. Away: one heavy job at a time (`modes.md`).
 - Small fixes (up to ~50 lines): yourself, then `trickster:card-reviewer`. Anything bigger: an agent, even docs.
 
 ## On every completion notice

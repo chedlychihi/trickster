@@ -18,8 +18,8 @@ is green (and, for a screen, after your Look OK). The watcher records the merge.
 Where to look: `trickster story list` (the stories and what needs you), `trickster doctor` (this clone's state),
 `trickster doctor --setup` (what a new clone still needs), the playbooks (the config's `playbook` keys), the retro
 (skill `retro`). The dashboard comes in phase 6.
-Modes, one per session: Light, Normal (the default), Turbo or Night (skill `orchestrate`). Light: one topic, built by
-the main conversation; Normal: 2 `trickster:builder` agents; Turbo: 3; Night: a ~5 h plan agreed before you leave. A mode changes
+Modes, one per session: Light, Normal (the default), Turbo or Away (skill `orchestrate`). Light: one topic, built by
+the main conversation; Normal: 2 `trickster:builder` agents; Turbo: 3; Away: a plan with a length agreed after the block of what needs you, before you leave. A mode changes
 parallelism, never the checks. Codex jobs run in their own worktree and sandbox; their changes wait in the Codex inbox.
 Commands you type: /skills. Places and words: /where.
 
@@ -46,6 +46,6 @@ Commands you type: /skills. Places and words: /where.
 - **Round**: related stories on one branch and one PR.
 - **Job card**: the brief `trickster:builder` gets; refused without the story's `tests-written` fact.
 - **Batch**: the stories a session works on, with its goal.
-- **Mode**: Light, Normal, Turbo or Night (`git config trickster.mode`).
+- **Mode**: Light, Normal, Turbo or Away (`git config trickster.mode`).
 - **Override**: the project's own file in place of a core agent, skill or rule (never a safety gate).
 - **Pin**: the trickster version in the config; the plugin, the package and the pin must match at session start.

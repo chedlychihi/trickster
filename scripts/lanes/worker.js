@@ -44,6 +44,7 @@ process.once("message", ({ command, executable: direct, args: argv, input, root,
   const args = windows ? ["/d", "/s", "/c", `"${command}"`] : ["-c", command];
   child = spawn(direct || executable, direct ? argv : args, { cwd: root, env, shell: false,
     windowsVerbatimArguments: windows && !direct, detached: !windows, windowsHide: true, stdio: [direct ? "pipe" : "ignore", "pipe", "pipe"] });
+  require("../lib/priority").lowerWhenAway(child, root);
   if (direct) { child.stdin.on("error", () => {}); child.stdin.end(input || ""); }
   let output = "";
   let reason;
