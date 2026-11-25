@@ -33,7 +33,13 @@ async function ship(ctx, opts) {
   const stop = (exit, line) => { code = exit; console.error(line); return exit; };
   try {
     if (!ctx.branch || isProtected(ctx.config, ctx.branch)) return stop(2, `Never ship ${ctx.branch || "a detached HEAD"}; use a work branch`);
-    if (source(ctx.root).dirty) return stop(2, "Ship needs a clean working tree; commit or remove changes first");
+    const dirty = source(ctx.root).dirty;
+    if (dirty) {
+      const untracked = dirty.split(/\r?\n/).filter((line) => line.startsWith("?? ")).map((line) => line.slice(3));
+      const lines = ["Ship needs a clean working tree; commit or remove changes first"];
+      if (untracked.length) lines.push("Untracked files:", ...untracked, "For each file: commit it, or add it to .gitignore.");
+      return stop(2, lines.join("\n"));
+    }
     const bodyFile = path.resolve(ctx.root, opts.body);
     const body = fs.readFileSync(bodyFile, "utf8");
     const format = checkBody(body, template(ctx.root, ctx.config));
@@ -61,15 +67,18 @@ async function ship(ctx, opts) {
     // gh's login first: a push whose PR step then fails leaves a pushed branch with no PR and no status
     try { gh(["auth", "status"], { cwd: ctx.root }); } catch (error) { return stop(1, `gh is not logged in or unreachable (${error.message}); run gh auth login, then ship again`); }
     git(ctx.root, "push", "--set-upstream", "origin", `${sha}:refs/heads/${ctx.branch}`);
-    // Our PR has the sha we pushed as its head: a fork's PR from a branch of the same name does not
+    // Match our branch in this repository even while GitHub reports a stale head SHA after the push.
     const find = () => ghJson(["pr", "list", "--repo", repo, "--state", "open", "--head", ctx.branch, "--base", base,
-      "--json", "number,url,headRefName,headRefOid", "--limit", "100"], { cwd: ctx.root }).filter((one) => one.headRefOid === sha);
-    let pr = find()[0];
+      "--json", "number,url,headRefName,isCrossRepository", "--limit", "100"], { cwd: ctx.root })
+      .find((one) => one.headRefName === ctx.branch && !one.isCrossRepository);
+    let pr = find();
     if (!pr) {
       const ref = story && refOf(story.id, store.clone());
       const title = ref && !opts.title.startsWith(`${ref}:`) ? `${ref}: ${opts.title}` : opts.title;
-      gh(["pr", "create", "--repo", repo, "--head", ctx.branch, "--base", base, "--title", title, "--body-file", bodyFile], { cwd: ctx.root });
-      pr = find()[0];
+      try {
+        gh(["pr", "create", "--repo", repo, "--head", ctx.branch, "--base", base, "--title", title, "--body-file", bodyFile], { cwd: ctx.root });
+      } catch (error) { if (!/already exists/i.test(error.message)) throw error; }
+      pr = find();
     }
     if (!pr?.number || !pr.url) throw new Error("GitHub did not return the open PR number and URL");
     post(ctx, sha);
