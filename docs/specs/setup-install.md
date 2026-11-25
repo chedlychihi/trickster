@@ -156,5 +156,8 @@ Re-specced 25-11 with the owner (two Q&A rounds): all eight items, hook argv par
 update at sync for `dev`, the PATH shim, setup creates the ruleset. Order: part 1 safety, part 2 update and PATH,
 part 3 dev channel, part 4 tools, ruleset and CI. Spec review applied 25-11: the settings repair and kept prefix
 deny rules, a per-subcommand flag table, the real plugin CLI lines with the fallback, the dev version bumped on the PR
-branch and tagged through `gh api`, ruleset, tools-list and PATH details. Not built: tests first per part (part 2's
-`<ref>` syntax is fixed by its real run first).
+branch and tagged through `gh api`, ruleset, tools-list and PATH details.
+Part 1 implemented: `git-flags` parses git arguments and shell write targets; settings repairs remove exactly the
+old text rules, preserving the prefix and `core.hooksPath` guards. Routine approvals and fact fixes already run in
+chat. Automated verification accompanies the build; the orchestrator's real Claude Code run remains open.
+Parts 2–4 are not built; tests first per part (part 2's `<ref>` syntax is fixed by its real run first).

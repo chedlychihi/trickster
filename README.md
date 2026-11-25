@@ -41,6 +41,10 @@ Install and update the plugin from the main checkout: the Claude desktop app loa
 there. `trickster doctor --setup` fails when the main checkout's `.claude/settings.json` lacks `trickster@trickster`
 and names the fix (`claude plugin install trickster@trickster --scope project`, run in the main checkout). Setup's
 `approvals.json` deny rule is `Edit(**/trickster/approvals.json)`; update removes the `Write(…)` rule earlier setups wrote.
+Setup/install part 1 (#19): the Bash/PowerShell `git-flags` hook checks git arguments and approvals-file write targets;
+commit messages naming `--no-verify` and reads of `approvals.json` pass. Update removes the four old text rules in both
+shells, preserving owner rules. Guarded-branch push, `core.hooksPath`, and commit/push hook-skip prefix deny rules stay
+as guards when the hook is skipped. Routine approvals and fact fixes run in chat.
 Phase 3: `trickster story` keeps the clone's stories in `.trickster/` (stages, steps, tasks, sub-stories, waits), a
 facts log moves them, `trickster story watch` reads the merged PRs on GitHub (two clones stay in step), and
 `trickster doctor --restore` rebuilds the list from the facts and the PRs. Phase 4: job cards (`trickster story card`,
