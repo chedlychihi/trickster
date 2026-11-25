@@ -11,12 +11,16 @@ const { spawnSync } = require("node:child_process");
 const RUNNER = "trickster-shim.js";
 const KEY = "HKCU\\Environment";
 
-/** The real user Path: { value, type } or null */
+/** The real user Path: { value, type }, null when the value is absent; any other read failure throws (a guess would wipe it) */
 const userPath = {
   get() {
-    const ran = spawnSync("reg", ["query", KEY, "/v", "Path"], { encoding: "utf8", windowsHide: true });
+    const query = (...extra) => spawnSync("reg", ["query", KEY, ...extra], { encoding: "utf8", windowsHide: true });
+    const ran = query("/v", "Path");
     const found = /^\s+Path\s+(REG_\w+)\s*(.*)$/im.exec(ran.stdout || "");
-    return ran.status === 0 && found ? { value: found[2].trim(), type: found[1] } : null;
+    if (ran.status === 0 && found) return { value: found[2].trim(), type: found[1] };
+    // absent only when the key itself reads: reg's "not found" text is localised, so it is never parsed
+    if (ran.status !== 0 && query().status === 0) return null;
+    throw new Error(`could not read the user Path (${KEY}); it was left unchanged: ${(ran.stderr || ran.error?.message || "unreadable output").trim()}`);
   },
   set(value, type) {
     const ran = spawnSync("reg", ["add", KEY, "/v", "Path", "/t", type, "/d", value, "/f"], { encoding: "utf8", windowsHide: true });
@@ -59,10 +63,10 @@ function installShim({ home = require("node:os").homedir(), platform = process.p
 /** Removes the shim files and its folder from the user Path (other entries kept). Returns { file, dir } */
 function removeShim({ home = require("node:os").homedir(), platform = process.platform, registry = userPath, broadcast = broadcastChange } = {}) {
   const { dir, file } = targets({ home, platform });
+  const current = platform === "win32" ? registry.get() : null; // read first: an unreadable Path removes nothing
   for (const name of [file, path.join(dir, RUNNER)]) fs.rmSync(name, { force: true });
   try { fs.rmdirSync(dir); } catch { /* not empty or gone: left as it is */ }
   if (platform === "win32") {
-    const current = registry.get();
     const entries = current ? current.value.split(";") : [];
     const kept = entries.filter((entry) => entryOf(entry, home) !== entryOf(dir, home));
     if (kept.length !== entries.length) { registry.set(kept.join(";"), "REG_EXPAND_SZ"); broadcast(); }

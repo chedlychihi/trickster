@@ -44,8 +44,10 @@ function updateFromChat(cwd, { version, claude = ["claude"], home = os.homedir()
   }
   // a failed update line is not the end: the version check below decides whether the re-register fallback runs
   if (cli(["plugin", "marketplace", "update", "trickster"]).ok) cli(["plugin", "update", PLUGIN]);
-  const shown = run(command, [...prefix, "plugin", "list"], main).stdout;
-  if (new RegExp(`${PLUGIN}[\\s\\S]*?Version:\\s*${version.replace(/[.+]/g, "\\$&")}(?!\\S)`).exec(shown) === null) {
+  const shown = run(command, [...prefix, "plugin", "list"], main).stdout || "";
+  // trickster's own entry only: its lines up to the blank line before the next plugin
+  const entry = (shown.split(PLUGIN)[1] ?? "").split(/\r?\n[ \t]*\r?\n/)[0];
+  if (!new RegExp(`Version:\\s*${version.replace(/[.+]/g, "\\$&")}(?!\\S)`).test(entry)) {
     out(`The plugin is not on ${version} yet: registering the marketplace at v${version} again.`);
     cli(["plugin", "marketplace", "remove", "trickster", "--scope", "project"]); // never without --scope: that removes it from every scope
     if (!cli(["plugin", "marketplace", "add", `${OWNER}/trickster#v${version}`, "--scope", "project"]).ok || !cli(["plugin", "install", PLUGIN, "--scope", "project"]).ok) return 1;
