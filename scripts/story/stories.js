@@ -167,7 +167,9 @@ function setStory(list, ref, fields = {}, { by = "claude", now, expect, why, kin
   const found = find(list, ref);
   if (!found.item) return found;
   const previous = found.item;
-  if (expect && expect !== previous.updatedAt) return refused(409, `#${previous.id} changed since you read it: read it again`);
+  if (expect !== undefined && expect !== previous.updatedAt) return { ...refused(409, `#${previous.id} changed since you read it: read it again`), code: "changed" };
+  // The timestamp is also an optimistic concurrency token, even within the same millisecond.
+  now = Math.max(Date.parse(iso(now)), (Date.parse(previous.updatedAt) || 0) + 1);
   let item = { ...previous, updatedAt: iso(now) };
   const bad = applyFields(list, item, fields, kinds);
   if (bad) return bad;
@@ -176,11 +178,11 @@ function setStory(list, ref, fields = {}, { by = "claude", now, expect, why, kin
     if (!STAGE_IDS.includes(stage)) return refused(400, `A stage is one of: ${STAGE_IDS.join(", ")}`);
     const group = groupOf(item);
     item = moveTo(item, stage, { now, by, why });
-    if (groupOf(item) !== group) { item.order = lastOrder(list) + 1; }
+    if (groupOf(item) !== group || item.stage !== previous.stage) { item.order = lastOrder(list) + 1; }
   }
   if ("seen" in fields) delete item.changedByYou;
   if (by === "you" && ("title" in fields || "details" in fields) && !["todo", "hold", "done"].includes(item.stage)) item.changedByYou = true;
-  return saved(list, item, previous, now);
+  return { ...saved(list, item, previous, now), from: previous.stage };
 }
 
 /** A step added (open), or step n ticked / unticked */

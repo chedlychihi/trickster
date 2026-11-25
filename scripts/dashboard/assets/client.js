@@ -1,13 +1,12 @@
 // The dashboard page's own script: the Ctrl K palette (jump to a page or story), the + Idea box and the story panel's
-// Move, each POST with the start token the server put on <body>; and the live reload (the page is drawn again when a
-// store it reads changed, unless you are typing). No HTML is built here from story text: the server drew it escaped.
+// Move, each POST with the start token the server put on <body>. live.js draws changed parts and owns the toasts.
 (function () {
   const token = document.body.dataset.token || "";
-  const live = document.querySelector("[data-live]");
+  const kit = window.trickster;
   async function post(url, body) {
     const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json", "x-trickster-token": token }, body: JSON.stringify(body) });
     const answer = await res.json().catch(() => ({}));
-    if (!res.ok) { window.alert(answer.error || `Refused (${res.status})`); return null; }
+    if (!res.ok) throw Object.assign(new Error(answer.error || `Refused (${res.status})`), { status: res.status, code: answer.code });
     return answer;
   }
 
@@ -31,21 +30,42 @@
   async function addIdea(form) {
     const text = form.elements.text.value.trim();
     if (!text) return;
-    if (await post("/api/stories", { text })) location.reload();
+    try {
+      const answer = await post("/api/stories", { text });
+      form.reset();
+      if (idea.open) idea.close();
+      kit.toast(`Added #${answer.item.id}`);
+    } catch (error) { kit.toast(error.message); }
   }
   document.querySelector("[data-idea-open]").addEventListener("click", () => { idea.showModal(); idea.querySelector("textarea").focus(); });
   document.querySelector("[data-idea-cancel]").addEventListener("click", () => idea.close());
-  for (const form of document.querySelectorAll("[data-idea-dialog], [data-idea-form]")) {
-    form.addEventListener("submit", (event) => { event.preventDefault(); addIdea(form); });
-    form.addEventListener("keydown", (event) => { if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); addIdea(form); } });
-  }
+  document.addEventListener("submit", (event) => {
+    const form = event.target.closest?.("[data-idea-dialog], [data-idea-form]");
+    if (form) { event.preventDefault(); addIdea(form); }
+  });
+  document.addEventListener("keydown", (event) => {
+    const form = event.target.closest?.("[data-idea-dialog], [data-idea-form]");
+    if (form && event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); addIdea(form); }
+  });
 
   // ---------- The story panel's Move (delegated: the panel is drawn again when a card opens)
   document.addEventListener("submit", async (event) => {
     const form = event.target.closest?.("[data-stage-form]");
     if (!form) return;
     event.preventDefault();
-    if (await post(`/api/stories/${form.dataset.stageForm}/stage`, { stage: form.elements.stage.value })) location.reload();
+    const id = form.dataset.stageForm;
+    const stage = form.elements.stage.value;
+    try {
+      const answer = await post(`/api/stories/${id}/stage`, { stage, expect: form.dataset.expect });
+      form.reset();
+      kit.toast(`#${id} moved to ${stage}`, { label: "Undo", run: async () => {
+        try {
+          await post(`/api/stories/${id}/stage`, { stage: answer.from, expect: answer.updatedAt });
+        } catch (error) {
+          kit.toast(error.status === 404 ? `#${id} is gone` : error.code === "changed" ? `Not undone: #${id} changed since` : error.message);
+        }
+      } });
+    } catch (error) { kit.toast(error.message); }
   });
 
   // ---------- The story panel over the Board: a card opens it, Close and Esc go back to /, Back and Forward follow the URL
@@ -53,7 +73,7 @@
   // focus: Close takes it when a panel opens; a closed panel gives it back to the card that opened it
   function setPanel(aside) {
     const old = document.querySelector("[data-story-panel]");
-    old?.remove();
+    (old?.closest('[data-part^="panel-"]') || old)?.remove();
     if (aside) { document.body.append(aside); aside.querySelector(".panel-close")?.focus(); return; }
     const opener = old && document.querySelector(`a.story[data-story="${old.dataset.storyPanel}"]`);
     opener?.focus();
@@ -62,7 +82,7 @@
   async function showPanel(href) {
     const match = STORY.test(href);
     const res = match ? await fetch(href, { headers: { accept: "text/html" } }).catch(() => null) : null;
-    const aside = res?.ok && new DOMParser().parseFromString(await res.text(), "text/html").querySelector("[data-story-panel]");
+    const aside = res?.ok && new DOMParser().parseFromString(await res.text(), "text/html").querySelector('[data-part^="panel-"]');
     if (!aside) { location.href = href; return false; } // gone or offline: let the browser show it
     setPanel(document.adoptNode(aside));
     return true;
@@ -88,21 +108,4 @@
     else if (!typing && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === "n") { event.preventDefault(); idea.showModal(); idea.querySelector("textarea").focus(); }
   });
 
-  // ---------- Live: drawn again when a store changed, never while a box is open or you type
-  let version = null;
-  async function poll() {
-    try {
-      const answer = await (await fetch("/api/version", { cache: "no-store" })).json();
-      live.textContent = "live";
-      live.dataset.state = "on";
-      const busy = document.querySelector("dialog[open]") || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "");
-      if (version && answer.version !== version && !busy) location.reload();
-      if (!busy) version = answer.version;
-    } catch {
-      live.textContent = "offline";
-      live.dataset.state = "off";
-    }
-  }
-  poll();
-  setInterval(poll, 3000);
 })();

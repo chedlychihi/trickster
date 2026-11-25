@@ -15,18 +15,14 @@ const { addStory } = require("../story/stories");
 const { typedSet } = require("../story/typed-set");
 const { esc } = require("./html");
 const { loadRegistry } = require("./registry");
-const { readState, versionOf, RUN_ID } = require("./data");
+const { readState, versionOf } = require("./data");
 const { shell } = require("./shell");
-const { boardPage, storyPage } = require("./board");
-const { todoPage } = require("./lists");
-const { checksPage, runsPage, runPage } = require("./checks");
-const { runningPage } = require("./running");
-const { codexPage, changesPage } = require("./codex");
+const { createParts } = require("./parts");
+const { createEvents } = require("./events");
 
-const ASSETS = { "look.css": "text/css; charset=utf-8", "client.js": "text/javascript; charset=utf-8" };
+const ASSETS = { "look.css": "text/css; charset=utf-8", "client.js": "text/javascript; charset=utf-8", "live.js": "text/javascript; charset=utf-8" };
 const BODY_MAX = 16 * 1024;
 const POST_ROUTES = ["/api/stories", "/api/stories/<id>/stage"];
-const CORE_PAGES = { "": ["Board", boardPage], todo: ["To-do list", todoPage], checks: ["Checks", checksPage], runs: ["Runs", runsPage], running: ["Running now", runningPage], codex: ["Codex inbox", codexPage] };
 
 /** This PC's GitHub login through gh's own login, or "" */
 const ghLogin = (root) => ghAsync(["api", "user", "--jq", ".login"], { cwd: root }).then((out) => (out ?? "").trim());
@@ -55,19 +51,22 @@ function readBody(req) {
   });
 }
 
-function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto.randomBytes(24).toString("hex"), user, now = Date.now } = {}) {
+function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto.randomBytes(24).toString("hex"), user, now = Date.now, tickMs = 1000, pingMs = 15000 } = {}) {
   const config = loadConfig(root) || withDefaults({});
   const registry = loadRegistry(root, config);
   const listenPort = port ?? config.dashboard.port;
   let login = user ?? "";
   let server = null;
+  const read = () => readState(root, { now: now() });
+  const parts = createParts({ root, config, registry });
+  const events = createEvents({ read, snapshot: parts.snapshot, boot: token, tickMs, pingMs });
 
   const send = (res, status, body, type = "application/json; charset=utf-8") => {
     res.writeHead(status, { "content-type": type, "cache-control": "no-store", "x-content-type-options": "nosniff", "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'" });
     res.end(typeof body === "string" ? body : JSON.stringify(body));
   };
-  const page = (res, status, title, active, body, state) => send(res, status, shell({ title, active, body, registry, state, token, user: login }), "text/html; charset=utf-8");
+  const page = (res, status, title, active, body, state) => send(res, status, shell({ title, active, body, registry, state, token, user: login, version: versionOf(state.store.dir), boot: token }), "text/html; charset=utf-8");
 
   const own = () => [`127.0.0.1:${server.address().port}`, `localhost:${server.address().port}`];
   const sameHost = (req) => own().includes(String(req.headers.host || "").toLowerCase());
@@ -78,39 +77,23 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
     return given.length === known.length && crypto.timingSafeEqual(given, known);
   };
 
-  function get(req, res, parts) {
-    const [name, id, more] = parts;
+  function get(req, res, route, url) {
+    const [name, id, more] = route;
     if (name === "assets" && Object.hasOwn(ASSETS, id ?? "") && !more) return send(res, 200, fs.readFileSync(path.join(__dirname, "assets", id), "utf8"), ASSETS[id]);
     // pid and main checkout: a launcher trusts (or stops) only the dashboard its own pid file names
     if (name === "api" && id === "ping" && !more) return send(res, 200, { app: "trickster-dashboard", pid: process.pid, main: mainCheckout(root) });
-    const state = readState(root, { now: now() });
+    if (name === "api" && id === "events" && !more) return events.subscribe(req, res);
+    const state = read();
     if (name === "api" && id === "version" && !more) return send(res, 200, { version: versionOf(state.store.dir) });
-    if (parts.length <= 1 && Object.hasOwn(CORE_PAGES, name ?? "")) {
-      const [title, draw] = CORE_PAGES[name ?? ""];
-      return page(res, 200, title, `/${name ?? ""}`, draw(state, registry), state);
+    if (name === "api" && id === "part" && route.length === 3) {
+      const key = more === "main" ? `main?path=${url.searchParams.get("path") || ""}` : more;
+      const body = parts.drawPart(key, state, url.searchParams.get("path") || "/");
+      return body === null ? send(res, 404, { error: "No such part" }) : send(res, 200, body, "text/html; charset=utf-8");
     }
-    if (name === "story" && /^\d+$/.test(id || "") && !more) {
-      const panel = storyPage(state, registry, Number(id));
-      // the Board stays; the story is a panel over it (Close is a plain link, so it works without script)
-      const body = panel && `${CORE_PAGES[""][1](state, registry)}<aside class="story-panel" data-story-panel="${id}" aria-label="Story #${id}"><a class="panel-close" href="/" data-panel-close>Close</a>${panel}</aside>`;
-      return body ? page(res, 200, `#${id}`, "/", body, state) : page(res, 404, "Not found", "", `<p class="empty">No story #${esc(id)}.</p>`, state);
-    }
-    if (name === "codex" && /^\d+$/.test(id || "") && more === "changes" && parts.length === 3) {
-      const body = changesPage(state, Number(id));
-      return page(res, body ? 200 : 404, `Codex changes #${id}`, "/codex", body || '<p class="empty">No such Codex job.</p>', state);
-    }
-    if (name === "runs" && RUN_ID.test(id || "") && !more) {
-      const body = runPage(state, id);
-      return body ? page(res, 200, `Run ${id}`, "/runs", body, state) : page(res, 404, "Not found", "/runs", `<p class="empty">No run ${esc(id)}.</p>`, state);
-    }
-    const extension = name === "x" && !more ? registry.pages.find((one) => one.slug === id && !one.problem) : null;
-    if (extension) {
-      try {
-        return page(res, 200, extension.name, `/x/${extension.slug}`, String(extension.render({ state, stories: state.list.items, config, root, esc }) ?? ""), state);
-      } catch (error) {
-        return page(res, 500, extension.name, `/x/${extension.slug}`, `<section class="card problems"><p>The page extension ${esc(extension.name)} failed: ${esc(String(error?.message || error).split("\n")[0])}</p></section>`, state);
-      }
-    }
+    let drawn;
+    try { drawn = parts.drawBody(`/${route.join("/")}`, state); }
+    catch (error) { return page(res, 500, "Page failed", "", `<section class="card problems"><p>The page extension failed: ${esc(String(error?.message || error).split("\n")[0])}</p></section>`, state); }
+    if (drawn) return page(res, 200, drawn.title, drawn.active, drawn.body, state);
     return page(res, 404, "Not found", "", '<p class="empty">No such page.</p>', state);
   }
 
@@ -123,24 +106,25 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
     if (parts.join("/") === "api/stories") result = store.change((list) => addStory(list, { text: String(body.text ?? ""), stage: "inbox" }, { by: "you", now: now() }));
     else if (parts[0] === "api" && parts[1] === "stories" && /^\d+$/.test(parts[2] || "") && parts[3] === "stage" && parts.length === 4) {
       // the same gate as `trickster story set` (a fact-decided stage refused, the story rules); no force from a page
-      result = typedSet(store, parts[2], { stage: String(body.stage ?? "") }, { by: "you", now: now() });
+      result = typedSet(store, parts[2], { stage: String(body.stage ?? "") }, { by: "you", now: now(), expect: body.expect });
     }
     if (!result) return send(res, 404, { error: "Not found" });
-    return send(res, result.status, result.error ? { error: result.error } : { status: result.status, item: { id: result.item.id, stage: result.item.stage } });
+    return send(res, result.status, result.error ? { error: result.error, ...(result.code ? { code: result.code } : {}) }
+      : { status: result.status, item: { id: result.item.id, stage: result.item.stage }, from: result.from, updatedAt: result.item.updatedAt });
   }
 
   async function route(req, res) {
-    let parts;
-    try { parts = new URL(req.url, "http://dashboard").pathname.split("/").filter(Boolean).map(decodeURIComponent); } catch { return send(res, 400, { error: "Bad path" }); }
+    let parts, url;
+    try { url = new URL(req.url, "http://dashboard"); parts = url.pathname.split("/").filter(Boolean).map(decodeURIComponent); } catch { return send(res, 400, { error: "Bad path" }); }
     if (!sameHost(req)) return send(res, 403, { error: "Open the dashboard at its own address (127.0.0.1 or localhost)" });
     if (foreignOrigin(req)) return send(res, 403, { error: "Requests from another page are refused" });
-    if (req.method === "GET" || req.method === "HEAD") return get(req, res, parts);
+    if (req.method === "GET" || req.method === "HEAD") return get(req, res, parts, url);
     if (req.method === "POST") return post(req, res, parts);
     return send(res, 405, { error: "Method not allowed" });
   }
 
   return {
-    token, postRoutes: POST_ROUTES, registry,
+    token, postRoutes: POST_ROUTES, registry, streams: events.streams,
     listen() {
       return new Promise((resolve, reject) => {
         server = http.createServer((req, res) => route(req, res).catch((error) => { if (!res.headersSent) send(res, error.status || 500, { error: error.message }); }));
@@ -154,6 +138,7 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
     address: () => server?.address() || null,
     get url() { return server ? `http://${host}:${server.address().port}/` : null; },
     close() {
+      events.close();
       return new Promise((resolve) => { if (!server) return resolve(); server.closeAllConnections?.(); server.close(() => resolve()); });
     },
   };

@@ -8,7 +8,7 @@ const S = require("./stories");
 const DERIVED = ["stage", "agent", "pr"];
 
 /** { status, item } or { status, error } */
-function typedSet(store, id, fields, { by = "claude", force, actor = by, now = store.now() } = {}) {
+function typedSet(store, id, fields, { by = "claude", force, actor = by, now = store.now(), expect } = {}) {
   const item = store.read().items.find((one) => String(one.id) === String(id));
   const decided = DERIVED.filter((key) => key in fields && item?.factsDecided?.[key]);
   const fixed = item && "kind" in fields && fields.kind !== item.kind ? require("./cards").kindFixed(store, item) : null;
@@ -18,7 +18,7 @@ function typedSet(store, id, fields, { by = "claude", force, actor = by, now = s
   }
   const forced = Object.fromEntries(decided.map((key) => [key, fields[key]]));
   const typed = Object.fromEntries(Object.entries(fields).filter(([key]) => !decided.includes(key)));
-  let result = Object.keys(typed).length || !decided.length ? store.change((list) => S.setStory(list, String(id), typed, { by, now, kinds: store.kinds })) : { status: 200, item };
+  let result = Object.keys(typed).length || !decided.length ? store.change((list) => S.setStory(list, String(id), typed, { by, now, expect, kinds: store.kinds })) : { status: 200, item };
   if (!result.error && decided.length) {
     const recorded = store.record({ story: String(id), kind: "forced", by: actor, data: { fields: forced, reason: force } });
     if (recorded.error) return { status: 409, error: recorded.error };

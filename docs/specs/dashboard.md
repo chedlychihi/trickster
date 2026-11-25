@@ -121,6 +121,56 @@ users, mega, home, monitor) are not ported.
   entry. The config check refuses an unknown name or an unsafe value, naming `dashboard.theme.<name>`. No theme: no
   `<style data-theme>`.
 
+## Spec values (part 2: data layer and live layer, story #70, owner Q&A 25-11)
+
+Touches (part 2): `scripts/dashboard/server.js` (`/api/events`, `/api/part/<id>`, the move answer and Undo), new
+  `scripts/dashboard/parts.js` (part ids, `drawBody(path)` shared by pages, panel and part route, the hash snapshot),
+  `board.js`, `shell.js` (`data-part` wrappers, banner, hint, toast host, sidebar counts),
+  `scripts/story/typed-set.js` and `stories.js` (`expect` passed on inside the lock), new `assets/live.js` (live client
+  and toasts, in `ASSETS` and a shell script tag), `assets/client.js` (no reload, no alert), `assets/look.css`.
+  Reference: `dashboard-app.js` (`toast`, `undoable`, `live`, `events`, the `preserved` guards), `server.js:402-427`.
+
+- Parts: every part is an always-present `<div data-part="<id>">`; `GET /api/part/<id>` answers that element's
+  outerHTML, drawn by the page's own code. Ids: `card-<digits>` (a card's content), `col-<stage>` (a Board column with
+  its count: named when its set of ids changes, so a move, an add or a removal redraws both columns), `head` (the head
+  line, pipeline, red pill, agent count), `needs-you` (present even when empty), `running`, `nav-counts` (every page),
+  `panel-<digits>` (an open story panel; owner 25-11: it updates too), `main?path=<page>` (the main area of any page
+  but the Board). Ids are looked up by own key; anything else (`card-0`, `card-1e3`, `__proto__`) is 404. A 404 for
+  a part on the page (a removed story) removes its node. A drawer that throws (an extension page) answers 500: the old
+  HTML stays, the stream lives.
+- Sidebar counts (owner 25-11), each hidden at 0: a badge on Board = the Needs-you rows; a red dot on Checks = the last
+  check has a red lane; a count on Codex = jobs running or waiting for collect. The amber "running" dot is not in part 2.
+- Events: `GET /api/events` (`text/event-stream`; HEAD does not subscribe; Host and Origin checked, else 403). It sends
+  `event: hello` with `{"version","boot"}` first. One shared timer (every `tickMs`, default 1000) runs only while a
+  stream is open, `unref`ed, cleared on the last close and in `close()`. Each tick it draws every part once and
+  compares a hash per part with the last snapshot; `event: changed` with `{"parts":[…],"version"}` names the parts
+  whose HTML differs. Ages in the HTML use one `now` per tick (tests inject it). A `: ping` every `pingMs` (default
+  15000). At most 20 streams; the 21st is 503. `streams()` returns the open count (for tests). The signature is
+  data.js `versionOf` only; "M checks running" stays 0 until the running-check record of #5 exists.
+- The page's `<body>` carries `data-version` and `data-boot`. A `boot` that differs from the page's (the dashboard
+  restarted: its start token changed) makes the one full reload part 2 allows. Otherwise never a reload: `client.js`
+  drops `location.reload()` (Idea, Move) and `window.alert`.
+- Fallback: without an open stream for 30 s, the client fetches `/api/version` every 30 s; a new version refreshes
+  every part on the page.
+- While busy (a dialog open; focus in an input, textarea or select; or a control in `main` whose value differs from its
+  default, such as the to-do form): nothing moves. The head shows `changed: refresh` (`[data-refresh]`, a button).
+  Clicking redraws the changed parts now; on `close` (capture) and `focusout` they redraw by themselves. The panel's
+  scroll position is kept.
+- Connection: the live dot keeps `data-state` on/off and reads `live` or `reconnecting`. After 5 s without the stream,
+  the banner under the head reads `Connection lost: reconnecting…`; the browser's retry reconnects; on reconnect every
+  part on the page is fetched once and the banner goes.
+- Toasts: one host (`#toast-host`, bottom right, `role="status"`), one toast at a time, one button at most, the newest
+  replaces the last, text set with `textContent`. Undo toast 8 s; plain toast 6 s. Idea added: `Added #<id>`. An
+  error: the server's message.
+- Undo, a stage move only: the move POST sends `{stage, expect}` with `expect` = the story's `updatedAt` (the existing
+  rule); `typedSet` passes `expect` to `setStory`, checked inside the lock. The answer returns `{from, updatedAt}`.
+  The toast reads `#<id> moved to <stage>` with `Undo`; Undo posts `{stage: from, expect: updatedAt}`. A story changed
+  since: 409 with `code: "changed"`, toast `Not undone: #<id> changed since`; the fact-decided gate's 409 keeps its own
+  `code` and text; a removed story: 404, toast `#<id> is gone`; a bad stage: 400. An Undo puts the card at the end of
+  its column and is a second logged move by you. Other actions get Undo in part 4.
+- Not included (part 2): the JSON state API and page cache, Undo on other actions, drag to rank, the error box with
+  Retry, the amber running dot. Note: browsers allow about 6 connections per origin, one stream per tab.
+
 ## Test plan
 
 Unit and page tests in `test/dashboard-part1.test.js` (each fails today for the missing behaviour):
@@ -142,6 +192,27 @@ Unit and page tests in `test/dashboard-part1.test.js` (each fails today for the 
 Not testable here: how it looks (the builder looks at the page and its phone width as pictures, side by side with the
 reference).
 
+Part 2, in `test/dashboard-part2.test.js` (a server the test starts and stops on port 0, in a temp project):
+1. Events (small `tickMs`/`pingMs`, injected `now`): `hello` first with version and boot; a move sends one `changed`
+   naming both `col-<stage>` and `head`; a title edit names `card-<id>` only; an add and a removal name their columns;
+   a ping comes; closing the client leaves `streams()` 0 and no timer; HEAD does not subscribe; the 21st stream is 503;
+   a foreign Host or Origin is 403.
+2. Parts: each id returns the same outerHTML as that element of the full page; `needs-you` exists when empty;
+   `main?path=/checks` is the Checks main area; `panel-<id>` is the panel; a removed story's `card-<id>`, `card-0`,
+   `card-1e3` and `__proto__` are 404; a drawer that throws is 500 and the stream stays; a hostile title stays escaped;
+   the sidebar counts show the three values and hide at 0.
+3. Undo: a move answers `from` and `updatedAt`; its Undo puts the story back; an Undo after another change is 409
+   `changed`, the story untouched; two Undos at once: one wins, the other 409; a removed story 404; a bad stage 400;
+   without the start token 403.
+4. Client (`assets/live.js` in a `vm` context with fake timers, `EventSource` and `fetch`): a `changed` while a dialog
+   is open, or with typed text in the to-do form, shows the hint and swaps nothing; `close` swaps; a dropped stream shows
+   the banner after 5 s and fetches every part once on reconnect; a new `boot` reloads once; advancing the clock 3 s
+   makes no `/api/version` fetch; a hostile title in a toast shows as text.
+5. The part 1, dashboard, story-panel and neutrality tests stay green unchanged; `client.js` has no `location.reload`
+   or `alert` call.
+Not testable here: the feel of the swap and the toast (the real run: side by side with the reference, a move with Undo,
+the stream dropped by stopping and restarting the dashboard).
+
 ## Status
 
 tests first: the branch's first commit ("Tests first: dashboard part 1 (failing)"); built: part 1's dark tokens,
@@ -151,3 +222,10 @@ comparison against the story's reference picture remains to be verified.
 Reference files part 1 ports: `look.css` (the `:root` tokens, `.stage-glyph`), `more-look.css` (status triples, space
 scale, radius, mono), `dashboard-colours.js` (stage marks and glyph), `icons.js` (the icon paths), `shell.js` and
 `layout.js` (the sidebar groups), `shell-look.css` (the phone top bar).
+Part 2 (story #70): tests first: `fe9a7c9` ("Tests first: dashboard part 2, live layer (#70)"). Built: shared page and
+part drawers, per-part hashes and one shared SSE clock, stream limits and cleanup, body version/boot, sidebar counts,
+busy-page refresh hint, panel scroll preservation, reconnect banner and 30 s fallback, text-only toasts, and stage
+move Undo with the optimistic timestamp checked inside the story lock. Idea and Move no longer reload or alert.
+The 22 part 2 tests and 97 dashboard, story and neutrality regression tests pass unchanged.
+Chrome real run verified Move/Undo without a reload, dialog drafts, panel scroll, the reconnect banner and one reload
+on a new boot. The reference sources were read without starting or restarting their dashboard.
