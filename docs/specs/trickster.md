@@ -32,7 +32,16 @@ Flow:
      Lane approvals: Claude runs `trickster approve <lane>`; the `ask` rule (`Bash(trickster approve:*)`, the `.cmd`
      and PowerShell forms) makes Claude Code show the owner an Allow prompt even in auto mode or with an allowlist, so
      Claude never approves its own lane commands. The approval keeps its hash (the command plus `env.pass`) and its
-     place (the clone's trust folder). `npx … init` is removed.
+     place (the clone's trust folder). `npx … init` is removed. The deny rules on `approvals.json` are
+     `Edit(**/trickster/approvals.json)` (Claude Code matches every file-writing tool through `Edit` rules; a
+     `Write(…)` rule is never matched) plus the Bash and PowerShell forms; `trickster update` removes the
+     `Write(**/trickster/approvals.json)` rule an earlier setup wrote (a `REPAIRS` step's `settings`, run on
+     `.claude/settings.json`).
+     The plugin is installed and updated from the main checkout: the Claude desktop app starts a worktree session with
+     `--project-config-root <main checkout>`, so a project-scope install made inside a worktree never loads, and an
+     update from there can uninstall the main checkout's. `trickster doctor --setup` fails when the main checkout's
+     `.claude/settings.json` lacks `trickster@trickster` in `enabledPlugins`, naming the fix: `claude plugin install
+     trickster@trickster --scope project`, run in the main checkout.
   2. Walkthrough (end of /trickster:setup, again with `/where` and `/skills`): the daily loop, where to look (dashboard, retro, the
      playbook), the orchestration modes (Light / Normal / Turbo / Night) and Codex. No guided first story.
   3. Skill-gap suggestions: setup and the orchestrator name needs no installed skill covers (e.g. a project that develops
@@ -272,6 +281,19 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
   so the config's quoting is cmd's. `check-secrets` covers `trickster.config.json`; the config holds names, never values.
 - Codex: the sandbox argv of the proven Codex runner unchanged (`workspace-write`, no network, `/tmp` excluded, memories
   off); a write outside the worktree is the sandbox's refusal.
+- Faster ship (#56, part 1), for any project: (1) the check runs only the lanes whose `files` cover a changed file and
+  the `fallbackLane` for a file no lane covers, so a project splits its suite into lanes by area (proposing area lanes
+  at setup from a project's folders is an idea, not built). This repo's own `trickster.config.json` does: `docs` (`skills/**`, `rules/**`, `agents/**`, `docs/**`, `*.md`) → the docs/skill tests; `dashboard`
+  (`scripts/dashboard/**`) → its tests; `codex` (`scripts/codex/**`) → the phase7 tests; `story` (`scripts/story/**`)
+  → the story tests; the fallback lane `unit` (`npm test`, every test file) for any other change. Every file under
+  `test/` belongs to at least one lane (no orphaned test). (2) A green `codex collect` whose patch leaves
+  `trickster.config.json` unchanged certifies its commit exactly as a green `trickster check` does (the same record,
+  `checks.json` in the clone's trust folder, with each lane's name and a fingerprint of its command and `files`),
+  so `trickster check`, `ship` and `merge` on that commit reuse it ("Reused green check of <sha>"), with no second run.
+  A certificate is reused only for the same commit and the same lane commands and files that ran; an old certificate
+  without fingerprints requires another check.
+  Changed-files planning of the check (part 3) comes later.
+  Status: tests-first commits `22a6115`, `7b6165f`; built (area lanes and collect certification with command/files fingerprints).
 - "Before a release" = `trickster check --all` (`releaseRunsAll`): every lane, no cache. A project's release tooling is
   its own extension.
 - `state.retentionDays: 30` covers check results, runs, screenshots and logs; stories, facts and hand-offs never expire.
@@ -592,6 +614,14 @@ Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/pha
 
 ## Status
 
+Plugin in the main checkout: `trickster doctor --setup` fails when the main checkout's `.claude/settings.json` lacks
+`trickster@trickster` (the desktop app loads a worktree session's plugins from there), naming `claude plugin install
+trickster@trickster --scope project` in the main checkout; `/trickster:update` says the same. Setup's approvals deny
+rule is `Edit(**/trickster/approvals.json)` only; a `REPAIRS` settings step (run by setup and update) removes the
+`Write(…)` rule earlier setups wrote.
+
+Workflow wired in (#45): welcome adds the contract and orchestrate output; setup adds CLAUDE.md's Workflow block once; feature/fix requests go to feature-build and orchestrate. The real run is open.
+
 Version 0.1.2 (Claude-guided setup, #42, and the gaps of Trial 1, #41): `/trickster:setup` and `/trickster:update`
 are plugin skills; `trickster setup --detect | --answers <file>` (scripts/install/setup.js) replaces `init`, which
 is removed with its terminal Q&A, saved answers and lane probe. `trickster approve <lane>` (scripts/lanes/approve-cli.js)
@@ -604,6 +634,10 @@ never a stack; a `test:<x>` lane covers `test/<x>/**`. Known limits: the `ask` r
 Claude's shell, not a script that writes `approvals.json`; a hook added to the project's folder after setup is chained
 only after `doctor --git-hooks --chain` again; the deny rules also refuse reading `core.hooksPath` and a commit
 message naming `--no-verify` (over-refusing).
+
+Version 0.1.3 (faster ship, #56, and plugin main-checkout check, #61): lanes by area, a green `codex collect`
+certifies the commit, and changed-files planning; `trickster doctor --setup` checks the plugin is installed for the
+main checkout, and the approvals deny rule is Edit-only.
 
 Version 0.1.1 fixes plugin installation: root marketplace, Bash/Windows CLI shims, and project settings merged on init/update with the installed version pin.
 

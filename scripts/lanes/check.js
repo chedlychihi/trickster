@@ -87,10 +87,12 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     if (plan.docsOnly) console.log("docs-only plan: no lanes");
     if (!opts.lane && !cheapGates(ctx, files, opts)) return { code, sha: before.sha, lanes: names };
     const custom = !opts.lane && !plan.docsOnly && !DEFAULT_CHECK.test(ctx.config.prGate.localCheck);
+    const checked = [...plan.lanes];
+    if (custom) checked.push({ name: "local-check", command: localCheck });
     if (custom) names.push("local-check");
     const approved = plan.lanes.every((lane) => isApproved(ctx.trust, lane.command, ctx.config.env.pass))
       && (!custom || isApproved(ctx.trust, ctx.config.prGate.localCheck, ctx.config.env.pass));
-    const saved = approved && !before.dirty && !opts.all && !opts.lane && Status.reusable(ctx, before.sha, names);
+    const saved = approved && !before.dirty && !opts.all && !opts.lane && Status.reusable(ctx, before.sha, checked);
     if (saved) console.log(`Reused green check of ${before.sha}`);
     else {
       const results = await lanes(ctx, plan);
@@ -108,7 +110,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     const after = source(ctx.root);
     if (after.sha !== before.sha || after.dirty !== before.dirty) throw new Error("check source changed while running (HEAD or working tree); run check again");
     if (!before.dirty && !opts.lane) {
-      Status.save(ctx, before.sha, names);
+      Status.save(ctx, before.sha, checked);
       certified = true;
       // GitHub refuses a status for a commit it lacks (422): an unpushed HEAD is certified here and ship posts it.
       if (post && Status.pushed(ctx, before.sha)) Status.post(ctx, before.sha);

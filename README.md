@@ -21,17 +21,26 @@ settings.
 Workflow self-fixes (#38): skills name plugin agent types, ambiguous briefs and main stories take no agent,
 main stories take no job card, `docs/parity.md` is the one parity checklist, shipping uses `trickster ship`, and
 shipped/merged facts tick ship/merge tasks.
+Version 0.1.3 adds faster ship (#56: lanes by area, a green collect certifies the commit, changed-files planning);
+`trickster doctor --setup` checks the plugin is installed for the main checkout, and the approvals deny rule is
+Edit-only (#61).
 Version 0.1.2 (Claude-guided setup, #42): install the plugin, then type `/trickster:setup`. Claude runs
 `trickster setup --detect`, which writes nothing, and shows you one summary to confirm. Then it runs
 `trickster setup --answers <file>`, which writes the config, the `.gitignore` line, the plugin pin with an `ask` rule
 and the clone letter. It then runs `trickster update`, `trickster doctor --git-hooks` and one `trickster approve <lane>`
 per lane, each behind Claude Code's Allow prompt. No lane runs at setup. `npx … init` is gone.
+Workflow wired in (#45): every welcome adds the contract and orchestrate output; setup adds CLAUDE.md's Workflow block once; feature/fix requests use feature-build and orchestrate.
+Issue intake: session start lists unlinked open GitHub issues for triage into a story and a tracking comment; doctor notes them without failing.
 `/trickster:update` runs `trickster update` from the updated plugin:
 - It checks the plugin's files against the tag's commit; a moved tag or a plugin that differs is refused.
 - It backs up and migrates the config and the state; a failure restores the backup.
 - It refreshes the git hooks and warns about changed overrides.
 At session start, a plugin, package and pin that differ are refused. `trickster doctor --setup` is the setup check;
 the guide: [docs/onboarding.md](docs/onboarding.md).
+Install and update the plugin from the main checkout: the Claude desktop app loads a worktree session's plugins from
+there. `trickster doctor --setup` fails when the main checkout's `.claude/settings.json` lacks `trickster@trickster`
+and names the fix (`claude plugin install trickster@trickster --scope project`, run in the main checkout). Setup's
+`approvals.json` deny rule is `Edit(**/trickster/approvals.json)`; update removes the `Write(…)` rule earlier setups wrote.
 Phase 3: `trickster story` keeps the clone's stories in `.trickster/` (stages, steps, tasks, sub-stories, waits), a
 facts log moves them, `trickster story watch` reads the merged PRs on GitHub (two clones stay in step), and
 `trickster doctor --restore` rebuilds the list from the facts and the PRs. Phase 4: job cards (`trickster story card`,
@@ -51,7 +60,8 @@ now: no licence and no npm release.
 Phase 5b1 adds `trickster check --light [--story <id>]`: tests-first for the linked story, secrets in the branch
 diff, docs impact notes, then selected lanes. Changes containing only `docs/` files or Markdown run no lanes.
 A clean green HEAD is saved in `<git common dir>/trickster/checks.json` and posted through `gh` under
-`prGate.status` (default `local checks`). The same HEAD reuses its green result; `--all` bypasses reuse.
+`prGate.status` (default `local checks`). The same HEAD and lane commands and files reuse its green result;
+`--all` bypasses reuse. Older certificates without lane fingerprints require another check.
 Dirty checks remain diagnostic, and `--lane` runs only the named lane without certifying HEAD.
 
 `trickster ship --title "<title>" --body <file> [--story <id>] [--base <branch>]` requires a clean work branch.
@@ -105,6 +115,8 @@ the source checkout stays untouched. Existing failing `Tests first:` commits are
 green tests-first stages, incomplete patches and moved job HEADs are refused. Collection repeated after success
 does nothing. A red job, or one whose runner died, is replaced by the next `run`; its clone and report are kept with
 a suffix. Git in a job clone runs no hook, fsmonitor or external diff its config names.
+Faster ship (#56, part 1): this repo uses area lanes; green collection certifies its commit for check, ship and merge reuse
+when its patch leaves `trickster.config.json` unchanged, recording fingerprints of the lane commands and files that ran.
 
 Phase 5c adds standalone checks (the lane engine is separate):
 

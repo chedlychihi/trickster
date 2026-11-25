@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Hook SessionStart: the session's context. Someone who is not the project's owner (`project.owner`; any identity
 // counts: git user.name, the gh login) gets 5 short lines on how we work, and on their first session here the tour
-// offer. Everyone gets the playbook to read (the team's; the owner's only on the owner's clone: spec "Who can do what")
+// offer. Everyone gets the workflow contract, the orchestrate check and the playbook to read (the team's; the owner's
+// only on the owner's clone: spec "Who can do what")
 // and the overrides in force (Spec values, "Overrides"): the project's file is used, never the core one; a refused
 // override is named. Never blocks. Tests: test/phase4-tests-first.test.js.
 const fs = require("node:fs");
@@ -19,8 +20,8 @@ const TOUR_OFFER = 'Then offer, once: "New here? Type tour for a 5-step tour of 
 const lower = (name) => String(name).trim().toLowerCase();
 
 /** { additionalContext, markSeen }: the lines for this session; markSeen: the name to record as seen (first session) */
-function sessionContext({ names = [], owner = "", seen = [], playbook = {}, overrides = { active: [], refused: [] } }) {
-  const lines = [];
+function sessionContext({ names = [], owner = "", seen = [], workflow = "", orchestrate = "", playbook = {}, overrides = { active: [], refused: [] } }) {
+  const lines = [workflow, orchestrate].filter(Boolean);
   let markSeen = null;
   const isOwner = Boolean(lower(owner)) && names.some((name) => lower(name) === lower(owner));
   if (lower(owner) && !isOwner) {
@@ -37,8 +38,8 @@ function sessionContext({ names = [], owner = "", seen = [], playbook = {}, over
 /** Only the playbook files this checkout has (a fresh install has none yet) */
 const existing = (root, playbook = {}) => Object.fromEntries(Object.entries(playbook).filter(([, file]) => file && fs.existsSync(path.join(root, file))));
 
-function run(command, args, cwd) {
-  try { return execFileSync(command, args, { cwd, encoding: "utf8", timeout: 4000, stdio: ["ignore", "pipe", "ignore"], windowsHide: true }).trim(); } catch { return ""; } // no git name or gh login: one identity less
+function run(command, args, cwd, timeout = 4000) {
+  try { return execFileSync(command, args, { cwd, encoding: "utf8", timeout, stdio: ["ignore", "pipe", "ignore"], windowsHide: true }).trim(); } catch { return ""; } // a failed probe contributes no context
 }
 
 function main() {
@@ -53,7 +54,11 @@ function main() {
   const { readJson, writeJson } = require("../lib/artifacts");
   const seen = readJson(seenFile, [], { warn: () => {} });
   const overrides = require("../lib/overrides").loadOverrides(root, config);
-  const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], playbook: existing(root, config.playbook), overrides });
+  let workflow = "";
+  try { workflow = fs.readFileSync(require("../lib/overrides").resolve(root, config, "rule", "workflow"), "utf8"); } catch { /* keep the rest of the welcome when the contract cannot be read */ }
+  // Two 4-second identity probes plus this 4-second check leave 3 seconds within the hook's 15-second limit.
+  const orchestrate = run(process.execPath, [path.join(__dirname, "..", "..", "bin", "trickster.js"), "story", "orchestrate"], root, 4000);
+  const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], workflow, orchestrate, playbook: existing(root, config.playbook), overrides });
   if (markSeen) writeJson(seenFile, [...(Array.isArray(seen) ? seen : []), markSeen]);
   if (additionalContext) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext } }));
 }

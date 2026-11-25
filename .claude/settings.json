@@ -1,16 +1,4 @@
 {
-  "enabledPlugins": {
-    "trickster@trickster": true
-  },
-  "extraKnownMarketplaces": {
-    "trickster": {
-      "source": {
-        "source": "github",
-        "repo": "chedlychihi/trickster",
-        "ref": "v0.1.1"
-      }
-    }
-  },
   "permissions": {
     "deny": [
       "Bash(git push origin main)",
@@ -50,7 +38,30 @@
       "PowerShell(git -c core.hooksPath*)",
       "PowerShell(git -c core.hookspath*)",
       "PowerShell(git * -c core.hooksPath*)",
-      "PowerShell(git * -c core.hookspath*)"
+      "PowerShell(git * -c core.hookspath*)",
+      "Edit(**/trickster/approvals.json)",
+      "Bash(*approvals.json*)",
+      "PowerShell(*approvals.json*)"
+    ],
+    "ask": [
+      "Bash(trickster approve:*)",
+      "Bash(trickster.cmd approve:*)",
+      "PowerShell(trickster approve:*)",
+      "PowerShell(trickster.cmd approve:*)",
+      "Bash(node *trickster* approve*)",
+      "PowerShell(node *trickster* approve*)"
     ]
+  },
+  "enabledPlugins": {
+    "trickster@trickster": true
+  },
+  "extraKnownMarketplaces": {
+    "trickster": {
+      "source": {
+        "source": "github",
+        "repo": "chedlychihi/trickster",
+        "ref": "v0.1.3"
+      }
+    }
   }
 }

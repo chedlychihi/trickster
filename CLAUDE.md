@@ -64,9 +64,9 @@ requests; Windows is this PC's gate.
 Only changes confined to `docs/**`, `README.md` and `CLAUDE.md` skip CI; product Markdown runs it.
 
 - While editing: the affected test file only.
-- Before each commit: `npm test` exits 0 twice, normally and with `TEMP`/`TMP` set to an 8.3 short path (e.g.
-  `C:\Users\<you>\DOWNLO~1\trk-tmp`).
-- Push once, when both runs are green; gather fixes into one push. A flaky test is fixed, never re-run.
+- Before each commit: `npm test` exits 0 once. Run it again with `TEMP`/`TMP` set to an 8.3 short path (e.g.
+  `C:\Users\<you>\DOWNLO~1\trk-tmp`) only for path, temp or process changes (`scripts/lib/**`, `scripts/lanes/**`, `test/helpers/**`).
+- Push once, when the required runs are green; gather fixes into one push. A flaky test is fixed, never re-run.
 - Debug from one failing test; keep what it checks; add a regression test.
 
 ## Git and review

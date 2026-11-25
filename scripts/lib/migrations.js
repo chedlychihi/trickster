@@ -4,9 +4,11 @@
 // Tests: test/journeys/update.test.js (its fixture ships a step).
 // REPAIRS: { notice(raw) → text | null, config(raw) → raw } run by every update whatever the format (a second run
 // changes nothing): a config the format allowed that a later check refuses. Tests: test/extensions-review.test.js.
+// A step's optional settings(raw) → raw repairs .claude/settings.json, run wherever trickster writes it (setup, update).
 const MIGRATIONS = [];
 
 const { stageRepair } = require("./stage-repair");
+const STALE_DENY = "Write(**/trickster/approvals.json)";
 
 function plans(raw) {
   const extensions = Array.isArray(raw.extensions) ? raw.extensions : [];
@@ -25,6 +27,15 @@ const REPAIRS = [{
     const extensions = raw.extensions.map((one, index) => steps[index].name ? { ...one, endsWith: steps[index].name } : one);
     const facts = new Set(extensions.filter((one) => one?.kind === "fact").map((one) => one.name));
     return { ...raw, extensions: [...extensions, ...names.filter((name) => !facts.has(name)).map((name) => ({ kind: "fact", name }))] };
+  },
+}, {
+  // an earlier setup wrote Write(**/trickster/approvals.json): Claude Code never matches it (Edit(...) does the job)
+  notice: () => null,
+  config: (raw) => raw,
+  settings: (raw) => {
+    const deny = raw.permissions?.deny;
+    if (!Array.isArray(deny) || !deny.includes(STALE_DENY)) return raw;
+    return { ...raw, permissions: { ...raw.permissions, deny: deny.filter((rule) => rule !== STALE_DENY) } };
   },
 }];
 

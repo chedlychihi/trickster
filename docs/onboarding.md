@@ -7,7 +7,7 @@ git, and the GitHub CLI (`gh auth login`; for the private repository also `gh au
 
 trickster installs like other Claude Code plugins: everything happens in the chat, and Claude guides each step. Use the
 repository owner from the installed plugin's `repository` for `<owner>` (currently `chedlychihi`) and the release your
-project pins for `<version>` (this release: `0.1.2`).
+project pins for `<version>` (this release: `0.1.3`).
 
 1. For the private repository, once per PC, in your own terminal:
 
@@ -56,7 +56,7 @@ Setup creates or merges `.claude/settings.json`, keeping every other key and per
   "permissions": {
     "ask": ["Bash(trickster approve:*)", "Bash(trickster.cmd approve:*)", "PowerShell(trickster approve:*)", "PowerShell(trickster.cmd approve:*)",
             "Bash(node *trickster* approve*)", "PowerShell(node *trickster* approve*)"],
-    "deny": ["Edit(**/trickster/approvals.json)", "Write(**/trickster/approvals.json)", "Bash(*approvals.json*)", "PowerShell(*approvals.json*)"]
+    "deny": ["Edit(**/trickster/approvals.json)", "Bash(*approvals.json*)", "PowerShell(*approvals.json*)"]
   }
 }
 ```
