@@ -11,8 +11,9 @@ Flow:
   1. Session start → after the doctor and orchestrate lines, the orchestrator says what needs the user and what would
      run without them: "Needs you: 3 merges, 2 specs, 4 triage items, 1 look (about 25 min). Then Away for up to 5 h:
      #a, #b, #c (estimates)." One question: "Do the block now / later / skip".
-  2. The user says they are leaving ("afk", "gaming", "going to bed", "call it a day", "wrap up", "for tomorrow", or
-     asks how long to wait) → the same offer at once, the block first when anything in it is still open.
+  2. The user says they are leaving (a whole leaving phrase, see Spec values) → the same offer at once, the block
+     first when anything in it is still open. "wrap up" stays session-end's trigger; session-end offers Away as its
+     last step.
   3. The attended block runs in this order, one question-tool round each, nothing skipped silently:
      a. merges: every green, reviewed PR in one multi-select;
      b. morning steps and looks: each "morning:" / "later:" step from the last run, and each UI story's Look OK;
@@ -26,15 +27,17 @@ Flow:
      …" (named "morning: …" for "until morning"), a choice the spec covers takes the recommended option as "Decided:
      …", never a merge; it stops at the length, an empty plan or a usage limit, with the list and a session hand-off
      saved.
-  6. The user is back → session start shows the block again (step 1).
+  6. The user is back: any message the user types ends Away (the mode goes back to `modes.default`, `awayUntil` is
+     unset) and the block is shown again (step 1).
 Who can do what: only the user merges, answers the block and picks the length; Away never merges, approves a lane,
   stops a process the user did not start, or changes a ruleset.
 Created / changed: `git config trickster.mode` (`away`, with `trickster.awayUntil` = an ISO time); steps on stories;
   the session hand-off.
 Ends / cleanup: at `awayUntil`, an empty plan or a usage limit, the mode goes back to the config's `modes.default` and
   `awayUntil` is unset.
-Settings: `modes.awayLengths` (default `[1, 3, 5]` hours plus "until morning" = 08:00 local next day);
-  `modes.awayPriority` (`below-normal` default, `normal`).
+Settings: `modes.awayLengths` (default `[1, 3, 5]` hours; "until morning" is always offered after them);
+  `modes.morning` (default `"08:00"`, local time the next day); `modes.awayPriority` (`below-normal` default,
+  `normal`). The config schema and defaults gain `away` in `modes`, and these three keys.
 Notifications: none; the hand-off and the story steps are the report.
 Touches: skills `orchestrate` (SKILL.md, `modes.md`, `notice.md`), `session-end`; hooks `welcome` and `guided-collab`
   (the leaving phrases); `scripts/lib/workflow-mode.js` (mode `away`, `night` kept as its alias); `scripts/story/
@@ -48,27 +51,38 @@ Open questions: none (decisions below). Depends on #63 (the heavy-job slot).
 
 ## Spec values
 
-- Mode name `away`; `night` stays accepted as `away` with "until morning".
-- The leaving phrases (case-insensitive, whole words): afk, away, gaming, playing, going to bed, good night, gn,
-  call it a day, wrap up, for tomorrow, until when, how long to wait. A question about Away itself is not a trigger.
+- Mode name `away`; `night` stays accepted as `away` with "until morning". A config whose `modes.default` is `night`
+  gets a migration step to `away` (`scripts/lib/migrations.js`, with its test).
+- `awayUntil` is checked lazily in `currentMode`: past it (or unparsable), the mode reads as `modes.default` and the
+  keys are unset.
+- The leaving phrases (case-insensitive, whole phrases only): "I'm afk", "going afk", "going gaming", "going to bed",
+  "good night", "call it a day", "done for today", "see you tomorrow", "how long should I wait". Single words (away,
+  playing, gn, afk alone) never trigger. A question about Away itself is not a trigger.
+- Usage limit: a Claude Code or Codex job that ends with a usage or rate limit error stops Away; the reset time comes
+  from `scripts/lib/usage-limit.js`.
 - "Needs you" counts: merges = open PRs with green checks and an approved review; looks = UI stories waiting for Look
   OK; morning = open steps starting "morning:" or "later:"; triage = open issues without a story plus Inbox stories;
   specs = stories in the next plan without a spec Status, plus "needs re-spec" areas. Minutes: 2 per merge or look,
   3 per triage item, 10 per spec round (two rounds per story by default).
 - The Away plan takes stories in list order while the sum of estimates fits the length; a story whose spec is not done
   is never planned.
-- Priority: Windows `BELOW_NORMAL_PRIORITY_CLASS` for lane and Codex processes (set at spawn), `nice 10` elsewhere.
+- Priority: right after spawn, `os.setPriority(child.pid, os.constants.priority.PRIORITY_BELOW_NORMAL)` for lane
+  and Codex processes (Windows below-normal class, nice 10 on Unix); their children inherit it. One helper in
+  `scripts/lib/priority.js`.
 
 ## Test plan
 
 Journey offer (`test/attended-away.test.js`): session start with 2 green reviewed PRs, one inbox idea and one unspecced
   planned story → the welcome names "Needs you: 2 merges, 1 spec, 1 triage item" with minutes and the Away plan; a
-  prompt "going gaming" → the offer; "how does away mode work?" → no offer.
+  prompt "going gaming" → the offer; "how does away mode work?", "the dialog stays away" and "gn" → no offer.
 Journey away (`test/attended-away.test.js`): `away` for 1 h with two specced stories estimated 40 min each → only the
   first is planned; an unspecced story is skipped; at `awayUntil` the mode returns to the default; a question during
-  the run becomes "later: …"; `night` reads as away until morning.
-Rules (unit tests): the phrase matcher; the counts and minutes; the plan fit; spawn priority options per platform; the
-  config keys.
+  the run becomes "later: …"; `night` reads as away until `modes.morning`; a user message ends Away early.
+Guards: Away never merges, approves a lane or stops a process the user started (each a test).
+Rules (unit tests): the phrase matcher (whole phrases, the negatives); the counts and minutes; the plan fit (empty
+  list, one story longer than the length, an exact fit); spawn priority per platform; the config keys and the
+  `night` → `away` migration; a bad or past `awayUntil`; two sessions sharing `trickster.mode`; the heavy-job slot
+  stubbed until #63's lands.
 Test files: `test/attended-away.test.js`
 The real run: on this repo, start a session with open PRs and an unspecced story, do the block, pick 1 h, go away;
   come back to the hand-off and the "later:" steps.
@@ -76,5 +90,7 @@ The real run: on this repo, start a session with open PRs and an unspecced story
 ## Status
 
 Specced 25-11 with the owner (one Q&A round): all four block parts, offered at session start and when the user says
-they are leaving, Night generalised to Away with a length, gentle priority while gaming. Not built: spec review, then
-tests first; builds after #63 (the heavy-job slot). Part of area #22 (Orchestrate & stories).
+they are leaving, Night generalised to Away with a length, gentle priority while gaming. Spec reviewed 25-11; its
+findings settled with the owner 25-11 (whole phrases only, any message ends Away, `modes.morning` 08:00) and applied.
+Not built: tests first. #63 (Test quality, the heavy-job slot) is merged. Part of area #22 (Orchestrate & stories);
+README and `docs/specs/trickster.md` Status change with the code.
