@@ -652,7 +652,7 @@ the kept deny rules still refuse reading `core.hooksPath`.
 
 Version 0.1.3 (faster ship, #56, and plugin main-checkout check, #61): lanes by area, a green `codex collect`
 certifies the commit, and changed-files planning; `trickster doctor --setup` checks the plugin is installed for the
-main checkout, and the approvals deny rule is Edit-only. Away (#22, docs/specs/attended-away.md) replaces Night: `modes.default` Night migrates to Away.
+main checkout, and the approvals deny rule is Edit-only. Away (#22, docs/specs/attended-away.md) replaces Night: `modes.default` Night migrates to Normal (Away is never a default).
 
 Version 0.1.1 fixes plugin installation: root marketplace, Bash/Windows CLI shims, and project settings merged on init/update with the installed version pin.
 

@@ -26,7 +26,7 @@ const QA_CONTEXT = [
   "Use skill orchestrate for the story on the story list, the job card and the agents.",
   "The main conversation hands out work and reviews; it doesn't build.",
 ].join(" ");
-// Whole phrases only (single words like gn or afk never count); a question, or a talk about Away or its mode, is no goodbye
+// Whole phrases only (single words like gn or afk never count); a question about Away or its mode is no goodbye
 const LEAVING = /\b(?:i['’]?m afk|i am afk|going afk|going gaming|going to bed|good night|call it a day|done for today|see you tomorrow|how long should i wait)\b/i;
 const LEAVING_CONTEXT = [
   "The user is leaving: offer the attended block now (skill orchestrate, modes.md).",
@@ -54,7 +54,7 @@ function promptContext(prompt) {
   const text = String(prompt || "").replace(/\r\n/g, "\n");
   if (/^\s*sync\s*$/i.test(text)) return SYNC_CONTEXT;
   if (/^\s*tour\s*$/i.test(text)) return TOUR_CONTEXT;
-  if (LEAVING.test(text) && !/\?|\b(?:away|mode)\b/i.test(text)) return LEAVING_CONTEXT;
+  if (LEAVING.test(text) && !(/\b(?:away|mode)\b/i.test(text) && (text.includes("?") || INFORMATION_REQUEST.test(text)))) return LEAVING_CONTEXT;
   if (REVIEW_REQUEST.test(text) || READ_ONLY_REQUEST.test(text) || DECLINED_REQUEST.test(text)) return null;
   const request = looksLikeBrief(text) || BUILD_REQUEST.test(text) || CHANGE_REQUEST.test(text);
   if (INFORMATION_REQUEST.test(text)) return null;

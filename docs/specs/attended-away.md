@@ -51,8 +51,9 @@ Open questions: none (decisions below). Depends on #63 (the heavy-job slot).
 
 ## Spec values
 
-- Mode name `away`; `night` stays accepted as `away` with "until morning". A config whose `modes.default` is `night`
-  gets a migration step to `away` (`scripts/lib/migrations.js`, with its test).
+- Mode name `away`; `night` stays accepted as `away` with "until morning". Away is time-boxed, never a
+  default: a `modes.default` of `away` or `night` is read as `Normal`, and a config whose `modes.default` is `night` gets
+  a migration step to `Normal` (`scripts/lib/migrations.js`, with its test).
 - `awayUntil` is checked lazily in `currentMode`: past it (or unparsable), the mode reads as `modes.default` and the
   keys are unset.
 - The leaving phrases (case-insensitive, whole phrases only): "I'm afk", "going afk", "going gaming", "going to bed",
@@ -93,7 +94,7 @@ Specced 25-11 with the owner (one Q&A round): all four block parts, offered at s
 they are leaving, Night generalised to Away with a length, gentle priority while gaming. Spec reviewed 25-11; its
 findings settled with the owner 25-11 (whole phrases only, any message ends Away, `modes.morning` 08:00) and applied.
 Tests first: c89892d. Built: the attended block and Away mode (config keys and `night` alias, `awayUntil` read lazily,
-the `Night` to `Away` repair, `scripts/lib/priority.js` for the lane worker, "Needs you" and "Then Away" lines in
+the `Night` default repaired to `Normal` (Away is never a default; fix round c356765 and its fix commit), `scripts/lib/priority.js` for the lane worker, "Needs you" and "Then Away" lines in
 `trickster story orchestrate` (`scripts/story/needs-you.js`), the three Away guards, the leaving-phrase offer and
 "any message ends Away" in `guided-collab`, the skill texts). Not built: the heavy-job slot in code (skill text only), a
 Codex spawn priority (no Codex spawn exists in `scripts/codex/`), "needs re-spec" areas in the spec count (no data source

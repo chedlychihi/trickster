@@ -6,9 +6,7 @@ const path = require("node:path");
 
 const CONFIG_FILE = "trickster.config.json";
 const FORMAT = 1; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
-const MODES = ["Light", "Normal", "Turbo", "Away"];
-const ALIASES = { night: "Away" }; // the former Night mode: still read, as Away (the migration rewrites a config's modes.default)
-const KINDS = ["page", "lane", "agents", "skills", "stage", "importer", "override", "kind", "fact"];
+const MODES = ["Light", "Normal", "Turbo", "Away"];const KINDS = ["page", "lane", "agents", "skills", "stage", "importer", "override", "kind", "fact"];
 const { KINDS: STORY_KINDS, coreStage } = require("../story/stages");
 const { KINDS: FACT_KINDS, STORYLESS } = require("../story/facts");
 const { stageRepair } = require("./stage-repair");
@@ -209,7 +207,7 @@ function withDefaults(raw) {
   const config = structuredClone(DEFAULTS);
   for (const [key, value] of Object.entries(structuredClone(raw))) config[key] = isObject(value) && isObject(config[key]) ? { ...config[key], ...value } : value;
   config.branches.protected ??= [...new Set([config.branches.live, config.branches.base])];
-  config.modes.default = ALIASES[String(config.modes.default).toLowerCase()] || config.modes.default;
+  if (["away", "night"].includes(String(config.modes.default).toLowerCase())) config.modes.default = "Normal"; // Away is time-boxed (awayUntil), never a default
   return config;
 }
 
