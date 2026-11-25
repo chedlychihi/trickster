@@ -32,7 +32,16 @@ Flow:
      Lane approvals: Claude runs `trickster approve <lane>`; the `ask` rule (`Bash(trickster approve:*)`, the `.cmd`
      and PowerShell forms) makes Claude Code show the owner an Allow prompt even in auto mode or with an allowlist, so
      Claude never approves its own lane commands. The approval keeps its hash (the command plus `env.pass`) and its
-     place (the clone's trust folder). `npx … init` is removed.
+     place (the clone's trust folder). `npx … init` is removed. The deny rules on `approvals.json` are
+     `Edit(**/trickster/approvals.json)` (Claude Code matches every file-writing tool through `Edit` rules; a
+     `Write(…)` rule is never matched) plus the Bash and PowerShell forms; `trickster update` removes the
+     `Write(**/trickster/approvals.json)` rule an earlier setup wrote (a `REPAIRS` step's `settings`, run on
+     `.claude/settings.json`).
+     The plugin is installed and updated from the main checkout: the Claude desktop app starts a worktree session with
+     `--project-config-root <main checkout>`, so a project-scope install made inside a worktree never loads, and an
+     update from there can uninstall the main checkout's. `trickster doctor --setup` fails when the main checkout's
+     `.claude/settings.json` lacks `trickster@trickster` in `enabledPlugins`, naming the fix: `claude plugin install
+     trickster@trickster --scope project`, run in the main checkout.
   2. Walkthrough (end of /trickster:setup, again with `/where` and `/skills`): the daily loop, where to look (dashboard, retro, the
      playbook), the orchestration modes (Light / Normal / Turbo / Night) and Codex. No guided first story.
   3. Skill-gap suggestions: setup and the orchestrator name needs no installed skill covers (e.g. a project that develops
@@ -591,6 +600,12 @@ Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/pha
   `test/journeys/update.test.js`, `test/journeys/import.test.js`
 
 ## Status
+
+Plugin in the main checkout: `trickster doctor --setup` fails when the main checkout's `.claude/settings.json` lacks
+`trickster@trickster` (the desktop app loads a worktree session's plugins from there), naming `claude plugin install
+trickster@trickster --scope project` in the main checkout; `/trickster:update` says the same. Setup's approvals deny
+rule is `Edit(**/trickster/approvals.json)` only; a `REPAIRS` settings step (run by setup and update) removes the
+`Write(…)` rule earlier setups wrote.
 
 Workflow wired in (#45): welcome adds the contract and orchestrate output; setup adds CLAUDE.md's Workflow block once; feature/fix requests go to feature-build and orchestrate. The real run is open.
 
