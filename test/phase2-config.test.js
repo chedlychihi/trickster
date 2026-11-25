@@ -44,7 +44,7 @@ test("the spec's example config is valid", () => {
 test("loadConfig reads a BOM and CRLF config from the project root; no config: null", (t) => {
   const { loadConfig } = lib("config");
   const p = project(t, { config: `\uFEFF{\r\n  "version": 1,\r\n  "trickster": "${PIN}",\r\n  "modes": { "default": "Night" }\r\n}\r\n` });
-  assert.equal(loadConfig(p.main).modes.default, "Night");
+  assert.equal(loadConfig(p.main).modes.default, "Away");
   const bare = project(t, { config: null });
   assert.equal(loadConfig(bare.main), null);
 });
@@ -68,7 +68,7 @@ test("bad types are refused, naming the key and what it must be", () => {
   assert.match(one(valid({ state: { retentionDays: 0 } }), "state.retentionDays"), /integer/);
   assert.match(one(valid({ lanes: {} }), "lanes"), /list/);
   assert.match(one(valid({ releaseRunsAll: "yes" }), "releaseRunsAll"), /true or false/);
-  assert.match(one(valid({ modes: { default: "Fast" } }), "modes.default"), /Light.+Normal.+Turbo.+Night/);
+  assert.match(one(valid({ modes: { default: "Fast" } }), "modes.default"), /Light.+Normal.+Turbo.+Away/);
   assert.match(one(valid({ codex: { enabled: "maybe" } }), "codex.enabled"), /auto/);
   assert.match(one(valid({ project: "shop" }), "project"), /object/);
   assert.match(one(valid({ env: { pass: ["DATABASE URL"] } }), "env.pass[0]"), /variable name/);
@@ -171,12 +171,12 @@ test("baseBranch: the config's base; TRICKSTER_BASE_BRANCH only for the live bra
 test("modes: this clone's git setting, else the config's modes.default", () => {
   const { withDefaults } = lib("config");
   const { resolveMode, MODES } = lib("workflow-mode");
-  assert.deepEqual(MODES, ["Light", "Normal", "Turbo", "Night"]);
+  assert.deepEqual(MODES, ["Light", "Normal", "Turbo", "Away"]);
   assert.equal(resolveMode({ config: withDefaults(valid()) }), "Normal");
-  const night = withDefaults(valid({ modes: { default: "Night" } }));
-  assert.equal(resolveMode({ config: night }), "Night");
-  assert.equal(resolveMode({ config: night, configured: "turbo" }), "Turbo");
-  assert.equal(resolveMode({ config: night, configured: "fast" }), "Night", "an unknown setting: the default");
+  const away = withDefaults(valid({ modes: { default: "Away" } }));
+  assert.equal(resolveMode({ config: away }), "Away");
+  assert.equal(resolveMode({ config: away, configured: "turbo" }), "Turbo");
+  assert.equal(resolveMode({ config: away, configured: "fast" }), "Away", "an unknown setting: the default");
 });
 
 test("setMode stores the mode in this clone only; an unknown mode is refused", (t) => {
@@ -187,7 +187,7 @@ test("setMode stores the mode in this clone only; an unknown mode is refused", (
   assert.equal(currentMode(p.wt, config), "Normal");
   setMode(p.wt, "Light");
   assert.equal(currentMode(p.main, config), "Light", "worktrees share the clone's setting");
-  assert.throws(() => setMode(p.wt, "Fast"), /Light \| Normal \| Turbo \| Night/);
+  assert.throws(() => setMode(p.wt, "Fast"), /Light \| Normal \| Turbo \| Away/);
 });
 
 test("the owner: the playbook's owner part on the owner's clone only (project.owner, any case)", () => {

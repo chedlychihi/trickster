@@ -1,0 +1,188 @@
+// The attended block, then Away mode (#22; docs/specs/attended-away.md): the session-start offer (the "Needs you" counts
+// and the Away plan), the leaving phrases, the Away run (plan fit, expiry, `night`, a user message ends it) and the
+// guards. Rules, config, migration, priority and the skill texts: test/attended-away-rules.test.js. GitHub is the fake gh
+// (test/helpers/fake-gh.js); every hook and CLI runs as a child that ends before the test does.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { ROOT, project, minimalConfig, saveCopy } = require("./helpers/project");
+
+const CLI = path.join(ROOT, "bin", "trickster.js");
+const hookFile = (name) => path.join(ROOT, "scripts", "hooks", `${name}.js`);
+const lib = (name) => require(path.join(ROOT, "scripts", "lib", name));
+const owned = (t, extra = {}) => project(t, { config: minimalConfig({ project: { name: "x", owner: "t" }, branches: { base: "main" }, ...extra }) });
+const env = (p, extra = {}) => ({ ...process.env, CLAUDE_PROJECT_DIR: p.main, TRICKSTER_GH: path.join(ROOT, "test", "helpers", "fake-gh.js"), FAKE_GH_FILE: path.join(p.dir, "gh.json"), ...extra });
+const cli = (p, args) => spawnSync(process.execPath, [CLI, ...args], { cwd: p.main, encoding: "utf8", windowsHide: true, env: env(p), timeout: 30000 });
+const hook = (name, p, input) => spawnSync(process.execPath, [hookFile(name)], { cwd: p.main, input: JSON.stringify(input), encoding: "utf8", windowsHide: true, env: env(p), timeout: 30000 });
+const contextOf = (run) => (run.stdout ? JSON.parse(run.stdout).hookSpecificOutput.additionalContext : "");
+const gitGet = (p, key) => { const run = spawnSync("git", ["config", "--local", "--get", key], { cwd: p.main, encoding: "utf8", windowsHide: true }); return run.status === 0 ? run.stdout.trim() : null; };
+const goAway = (p, until = new Date(Date.now() + 3600e3)) => { p.git("config", "--local", "trickster.mode", "away"); p.git("config", "--local", "trickster.awayUntil", until.toISOString()); };
+const green = [{ conclusion: "SUCCESS", state: "SUCCESS" }];
+const pr = (number, extra = {}) => ({ number, state: "OPEN", headRefName: `feature/pr-${number}`, baseRefName: "main", reviewDecision: "APPROVED", statusCheckRollup: green, ...extra });
+
+/** A project at session start: 2 green reviewed PRs (a red one and an unreviewed one do not count), an inbox idea, a
+ * specced fix story (#1) and an unspecced feature (#2) in the planned stories */
+function sessionStart(t, extra = {}) {
+  const p = owned(t, extra);
+  saveCopy(p.main);
+  fs.writeFileSync(path.join(p.dir, "gh.json"), JSON.stringify([pr(11), pr(12), pr(13, { statusCheckRollup: [{ conclusion: "FAILURE", state: "FAILURE" }] }), pr(14, { reviewDecision: "REVIEW_REQUIRED" })]));
+  for (const args of [["Fix the cache", "--kind", "fix", "--size", "S"], ["Add the search feature", "--kind", "feature"], ["Idea: dark mode", "--stage", "inbox"]]) assert.equal(cli(p, ["story", "add", ...args]).status, 0);
+  return p;
+}
+
+// --- journey offer -----------------------------------------------------------------------------------------------
+
+test("offer: session start names what needs the user, the minutes and the Away plan (the unspecced story is not planned)", (t) => {
+  const p = sessionStart(t);
+  const run = spawnSync(process.execPath, [hookFile("welcome")], { cwd: p.main, input: "{}", encoding: "utf8", windowsHide: true, env: env(p), timeout: 30000 });
+  assert.equal(run.status, 0, run.stderr);
+  const text = contextOf(run);
+  assert.match(text, /Needs you: 2 merges, 1 spec, 1 triage item\b/, "a red or unreviewed PR is no merge; one spec, one inbox idea");
+  assert.match(text, /\(about 27 min\)/, "2 per merge + 20 for a spec (two rounds) + 3 per triage item");
+  const away = text.split("\n").find((line) => /Then Away for up to/.test(line)) || "";
+  assert.match(away, /Then Away for up to 5 h: #1\b/);
+  assert.doesNotMatch(away, /#2\b/, "the story without a spec is never planned");
+});
+
+test("offer: nothing to do and nothing to plan -> no Needs you line and no Away line", (t) => {
+  const p = owned(t);
+  saveCopy(p.main);
+  fs.writeFileSync(path.join(p.dir, "gh.json"), "[]");
+  const out = cli(p, ["story", "orchestrate"]);
+  assert.equal(out.status, 0, out.stderr);
+  assert.doesNotMatch(out.stdout, /Needs you: |Then Away/);
+});
+
+const LEAVING = ["going gaming", "I'm afk", "Going AFK", "going to bed", "Good night", "good night, see you", "call it a day", "done for today", "see you tomorrow", "how long should I wait"];
+const NOT_LEAVING = ["how does away mode work?", "the dialog stays away", "gn", "afk", "away", "playing", "I am playing with the config", "why does good night mode exist?"];
+
+test("offer: a leaving phrase gets the offer through the prompt hook; single words and questions about Away get none", () => {
+  const { promptContext } = require(hookFile("guided-collab"));
+  for (const phrase of LEAVING) {
+    const context = promptContext(phrase) || "";
+    assert.match(context, /Away/, `"${phrase}" offers Away`);
+    assert.match(context, /Do the block now \/ later \/ skip/, `"${phrase}" asks the one question`);
+  }
+  for (const phrase of NOT_LEAVING) assert.doesNotMatch(promptContext(phrase) || "", /Do the block now/, `"${phrase}" offers nothing`);
+});
+
+test("offer: a leaving phrase typed to the real hook prints the offer as JSON context", (t) => {
+  const p = owned(t);
+  const run = hook("guided-collab", p, { prompt: "going gaming" });
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(contextOf(run), /Do the block now \/ later \/ skip/);
+});
+
+// --- journey away ------------------------------------------------------------------------------------------------
+
+const totalOf = (p, id) => Number(/= (\d+) min/.exec(cli(p, ["story", "estimate", String(id)]).stdout)?.[1]);
+const planLine = (p) => (cli(p, ["story", "orchestrate"]).stdout.split("\n").find((line) => /Then Away for up to/.test(line)) || "");
+const lengths = (p, hours) => { const file = path.join(p.main, "trickster.config.json"); const raw = JSON.parse(fs.readFileSync(file, "utf8")); raw.modes = { ...raw.modes, awayLengths: hours }; fs.writeFileSync(file, JSON.stringify(raw)); };
+
+/** #1 and #3: specced fix stories; #2: an unspecced feature between them */
+function twoStories(t) {
+  const p = owned(t);
+  saveCopy(p.main);
+  fs.writeFileSync(path.join(p.dir, "gh.json"), "[]");
+  for (const args of [["Fix one", "--kind", "fix", "--size", "S"], ["Add the feature", "--kind", "feature"], ["Fix two", "--kind", "fix", "--size", "S"]]) assert.equal(cli(p, ["story", "add", ...args]).status, 0);
+  p.totals = [totalOf(p, 1), totalOf(p, 3)];
+  assert.ok(p.totals.every((minutes) => minutes > 0), `estimates read: ${p.totals}`);
+  return p;
+}
+
+test("away plan: the estimates are summed in list order against the length; an unspecced story is skipped", (t) => {
+  const p = twoStories(t);
+  const [one, two] = p.totals;
+  lengths(p, [(one + two - 1) / 60]);
+  assert.match(planLine(p), /up to [\d.]+ h: #1\b(?!.*#3)/, "the second no longer fits: only the first");
+  assert.doesNotMatch(planLine(p), /#2\b/);
+  lengths(p, [(one + two) / 60]);
+  assert.match(planLine(p), /: #1, #3\b/, "an exact fit is planned, #2 (no spec) skipped");
+  lengths(p, [(one - 1) / 60]);
+  assert.equal(planLine(p), "", "one story longer than the length: no plan");
+});
+
+test("away: past awayUntil the mode reads as the default and the keys are unset; a future one stays Away", (t) => {
+  const p = owned(t);
+  const { currentMode } = lib("workflow-mode");
+  const config = lib("config").withDefaults({ version: 1, trickster: "0.0.0", modes: { default: "Light" } });
+  goAway(p, new Date(Date.now() + 3600e3));
+  assert.equal(currentMode(p.main, config), "Away");
+  goAway(p, new Date(Date.now() - 1000));
+  assert.equal(currentMode(p.main, config), "Light");
+  assert.equal(gitGet(p, "trickster.mode"), null);
+  assert.equal(gitGet(p, "trickster.awayUntil"), null);
+});
+
+test("away: `night` reads as Away until modes.morning (08:00 local, the next day)", (t) => {
+  const p = owned(t);
+  const { currentMode, setMode } = lib("workflow-mode");
+  const config = lib("config").withDefaults({ version: 1, trickster: "0.0.0" });
+  p.git("config", "--local", "trickster.mode", "night");
+  assert.equal(currentMode(p.main, config), "Away");
+  setMode(p.main, "night");
+  assert.equal(gitGet(p, "trickster.mode"), "away");
+  const until = new Date(gitGet(p, "trickster.awayUntil"));
+  assert.ok(until > new Date() && until - Date.now() <= 24 * 3600e3 + 60e3, `awayUntil ${until.toISOString()} is the next 08:00`);
+  assert.deepEqual([until.getHours(), until.getMinutes()], [8, 0]);
+});
+
+test("away: any message the user types ends it, restores modes.default and shows the block again", (t) => {
+  const p = owned(t, { modes: { default: "Light" } });
+  goAway(p);
+  const run = hook("guided-collab", p, { prompt: "ok, what's next?" });
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(gitGet(p, "trickster.mode"), null, "the mode is unset");
+  assert.equal(gitGet(p, "trickster.awayUntil"), null);
+  assert.equal(lib("workflow-mode").currentMode(p.main, lib("config").loadConfig(p.main)), "Light");
+  assert.match(contextOf(run), /Do the block now \/ later \/ skip/);
+});
+
+test("away: a message typed outside Away leaves the mode alone", (t) => {
+  const p = owned(t);
+  p.git("config", "--local", "trickster.mode", "turbo");
+  assert.equal(hook("guided-collab", p, { prompt: "ok, what's next?" }).status, 0);
+  assert.equal(gitGet(p, "trickster.mode"), "turbo");
+});
+
+// --- guards ------------------------------------------------------------------------------------------------------
+
+test("guard: Away never merges", (t) => {
+  const p = owned(t);
+  fs.writeFileSync(path.join(p.dir, "gh.json"), JSON.stringify([pr(5)]));
+  goAway(p);
+  const run = cli(p, ["merge", "5"]);
+  assert.notEqual(run.status, 0);
+  assert.match(run.stdout + run.stderr, /Away/);
+  const calls = fs.existsSync(path.join(p.dir, "gh.json.calls")) ? fs.readFileSync(path.join(p.dir, "gh.json.calls"), "utf8") : "";
+  assert.doesNotMatch(calls, /"merge"/, "gh pr merge was never called");
+});
+
+test("guard: Away never approves a lane", (t) => {
+  const { fixture } = require("./helpers/lanes");
+  const p = fixture(t);
+  goAway(p);
+  const run = spawnSync(process.execPath, [CLI, "approve", "A"], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 20000 });
+  assert.equal(run.status, 1);
+  assert.match(run.stdout + run.stderr, /Away/);
+  assert.equal(fs.existsSync(path.join(p.trust, "approvals.json")), false, "nothing approved");
+});
+
+test("guard: Away never stops a dashboard the user started (--restart is refused, the dashboard keeps running)", async (t) => {
+  const { spawn } = require("node:child_process");
+  const p = owned(t);
+  const started = spawn(process.execPath, [CLI, "dashboard", "--port", "0"], { cwd: p.main, windowsHide: true, stdio: "ignore" });
+  const pidFile = path.join(p.main, ".trickster", "dashboard.json");
+  const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (error) { return error.code === "EPERM"; } };
+  const readPid = () => { try { return JSON.parse(fs.readFileSync(pidFile, "utf8")).pid; } catch { return null; } };
+  t.after(() => { for (const pid of new Set([started.pid, readPid()])) { try { process.kill(pid); } catch { /* gone */ } } });
+  for (let end = Date.now() + 20000; readPid() !== started.pid && Date.now() < end;) await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.equal(readPid(), started.pid, "the user's dashboard is up");
+  goAway(p);
+  const run = spawnSync(process.execPath, [CLI, "dashboard", "--restart", "--port", "0"], { cwd: p.main, encoding: "utf8", windowsHide: true, env: env(p), timeout: 8000 });
+  assert.equal(run.status, 1, `refused: ${run.status} ${run.error?.code || ""}`);
+  assert.match(run.stdout + run.stderr, /Away/);
+  assert.ok(alive(started.pid), "the user's dashboard still runs");
+});
