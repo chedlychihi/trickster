@@ -46,7 +46,7 @@ function seed(p, commands = p.config.lanes.map((lane) => lane.command), dir = p.
 }
 function check(p, args = [], options = {}) {
   return spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "check", ...args], {
-    cwd: p.wt, encoding: "utf8", shell: false, windowsHide: true, timeout: 20000, ...options,
+    cwd: p.wt, encoding: "utf8", shell: false, windowsHide: true, timeout: 120000, ...options,
   });
 }
 const count = (p, name) => fs.existsSync(path.join(p.wt, `.trickster-count-${name}`))

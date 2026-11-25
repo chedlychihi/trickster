@@ -1,4 +1,4 @@
-// Dashboard part 2 (docs/specs/dashboard.md, "Spec values (part 2 ...)", story #70): Undo of a stage move (the move
+// Dashboard part 2 (docs/specs/dashboard.md, "Spec values", Part 2, story #70): Undo of a stage move (the move
 // answers `from` and `updatedAt`; the Undo posts them back as `expect`), and the client script's two removals.
 const test = require("node:test");
 const assert = require("node:assert/strict");

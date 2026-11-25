@@ -1,4 +1,4 @@
-// Dashboard part 1 (docs/specs/dashboard.md, "Spec values (part 1)", story #59): the colour tokens, the stage marks and
+// Dashboard part 1 (docs/specs/dashboard.md, "Spec values", Part 1, story #59): the colour tokens, the stage marks and
 // glyphs, the icon set, the shell (two sidebar groups, the head line, the phone top bar) and the project theme
 // (`dashboard.theme`). Dark only. Modules are required inside each test: a module not built yet fails its own tests.
 const test = require("node:test");
