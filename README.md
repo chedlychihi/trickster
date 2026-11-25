@@ -119,9 +119,11 @@ Phase 5b2 adds the rest of phase 5:
 Phase 7 adds `trickster codex run <story> [--timeout-minutes N]` (default 15) and `trickster codex collect <story>`.
 `codex.enabled: "auto"` finds Codex on PATH with setup's detector; `true` requires it, `false` makes every Codex
 command print "Codex is off" and exit 0. `codex.worktreeRoot` defaults to `<home>/codex-wt` and must be outside the
-source repository. Each job gets a full local clone of its story branch, the saved card on stdin, a scrubbed
+source repository. Each job gets a full local clone of its story branch (without a local branch, of `origin/<base>`,
+and the clone creates the branch), the saved card on stdin, a scrubbed
 environment, workspace-write sandbox, no network and approval_policy="never". The runner uses argument arrays,
-a timeout and the lane engine's process-tree cleanup; the report, log and job state live in `<state>/codex/`.
+a timeout and the lane engine's process-tree cleanup; after a red or timed-out attempt it also kills any process
+still running in the job's clone; the report, log and job state live in `<state>/codex/`.
 
 Codex cannot write `.git` or invoke `taskkill` in its sandbox. It leaves uncommitted files or both
 `.trickster/tests-first.patch` (tests only) and `.trickster/implementation.patch` (the rest), applied in that order
@@ -129,7 +131,8 @@ from the job's starting commit. Review the dashboard's Codex inbox (`/codex`, Ch
 report first: `trickster codex collect <story> --yes` runs the job's tests and code on this machine, with no sandbox,
 the network and the `env.pass` names (it says so and asks for `--yes` or a typed yes). Collection replays patches or stages raw uncommitted bytes in a temporary full clone,
 verifies the tests-only stage fails through the source clone's approved lanes,
-compares every final file byte for byte with the job tree,
+compares every final file byte for byte with the job tree (it then writes LF back to a changed file whose base version
+was LF-only, so a CRLF rewrite is not a whole-file change),
 and requires the final lanes to pass. It commits tests first, then implementation, on the job clone's branch;
 the source checkout stays untouched. Existing failing `Tests first:` commits are supported. Missing approvals,
 green tests-first stages, incomplete patches and moved job HEADs are refused. Collection repeated after success

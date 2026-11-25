@@ -54,8 +54,8 @@ process.stdin.on('end', () => {
   // A node script on PATH, including on Windows; the resolver must use an argument array, never a shell.
   if (process.platform !== "win32") fs.chmodSync(path.join(p.bin, "codex"), 0o755);
   p.env = { ...process.env, PATH: `${p.bin}${path.delimiter}${process.env.PATH || process.env.Path}`, PHASE7_SECRET: "hidden", GITHUB_TOKEN: "hidden" };
-  p.run = (args) => spawnSync(process.execPath, [path.join(ROOT, "bin/trickster.js"), "codex", ...args], {
-    cwd: p.main, env: p.env, encoding: "utf8", windowsHide: true, shell: false, timeout: 25000,
+  p.run = (args, timeout = 25000) => spawnSync(process.execPath, [path.join(ROOT, "bin/trickster.js"), "codex", ...args], {
+    cwd: p.main, env: p.env, encoding: "utf8", windowsHide: true, shell: false, timeout,
   });
   return p;
 }
