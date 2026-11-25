@@ -1,0 +1,80 @@
+<!-- template: spec -->
+# Feature spec: the attended block, then Away mode
+
+Feature: the orchestrator front-loads everything that needs the user (merges, triage, spec and re-spec Q&A, morning
+  steps and looks) into one attended block, then runs unattended in Away mode while the user is away, gaming or asleep.
+Goal: the user's time goes only to decisions, and the machine works the rest of the day. On 25-11 the owner said they
+  would stop for the day and the orchestrator stayed in Normal mode, which stalls at the first decision; Night mode
+  existed but was not offered (issue #65), and the night run then ran three heavy jobs at once.
+Who: the owner and every collaborator running orchestrate on their own checkout.
+Flow:
+  1. Session start → after the doctor and orchestrate lines, the orchestrator says what needs the user and what would
+     run without them: "Needs you: 3 merges, 2 specs, 4 triage items, 1 look (about 25 min). Then Away for up to 5 h:
+     #a, #b, #c (estimates)." One question: "Do the block now / later / skip".
+  2. The user says they are leaving ("afk", "gaming", "going to bed", "call it a day", "wrap up", "for tomorrow", or
+     asks how long to wait) → the same offer at once, the block first when anything in it is still open.
+  3. The attended block runs in this order, one question-tool round each, nothing skipped silently:
+     a. merges: every green, reviewed PR in one multi-select;
+     b. morning steps and looks: each "morning:" / "later:" step from the last run, and each UI story's Look OK;
+     c. triage: open issues and inbox ideas without a story, each to a step or a sub-story;
+     d. spec and re-spec Q&A: every story the Away plan needs that is not fully specced, and areas marked "needs
+        re-spec", in the rule's rounds.
+  4. The Away plan → stories in order with `trickster story estimate` times that fit the length; one question:
+     "Away for 1 h / 3 h / 5 h / until morning" with the plan, the recommended length first.
+  5. Away runs (the former Night mode, generalised): one heavy job at a time (Codex run, collect, ship check: the
+     heavy-job slot of #63), below-normal process priority for lanes and Codex, a new question becomes a step "later:
+     …" (named "morning: …" for "until morning"), a choice the spec covers takes the recommended option as "Decided:
+     …", never a merge; it stops at the length, an empty plan or a usage limit, with the list and a session hand-off
+     saved.
+  6. The user is back → session start shows the block again (step 1).
+Who can do what: only the user merges, answers the block and picks the length; Away never merges, approves a lane,
+  stops a process the user did not start, or changes a ruleset.
+Created / changed: `git config trickster.mode` (`away`, with `trickster.awayUntil` = an ISO time); steps on stories;
+  the session hand-off.
+Ends / cleanup: at `awayUntil`, an empty plan or a usage limit, the mode goes back to the config's `modes.default` and
+  `awayUntil` is unset.
+Settings: `modes.awayLengths` (default `[1, 3, 5]` hours plus "until morning" = 08:00 local next day);
+  `modes.awayPriority` (`below-normal` default, `normal`).
+Notifications: none; the hand-off and the story steps are the report.
+Touches: skills `orchestrate` (SKILL.md, `modes.md`, `notice.md`), `session-end`; hooks `welcome` and `guided-collab`
+  (the leaving phrases); `scripts/lib/workflow-mode.js` (mode `away`, `night` kept as its alias); `scripts/story/
+  orchestrate.js` (the "Needs you" counts and the Away plan line); `scripts/lanes/runner.js` and `scripts/codex/`
+  (process priority); `scripts/lib/config.js`; `README.md`; `docs/specs/trickster.md`.
+Reuse: `trickster story estimate` and `plan`; the Needs-you list the board and `story list` already build; the
+  heavy-job slot and lane lock from #63; the Night rules in `modes.md`; `guided-collab.js:promptContext` for phrases.
+Not included: merging while away; a schedule that starts Away by itself; notifications to the phone; per-story
+  priorities beyond the list order.
+Open questions: none (decisions below). Depends on #63 (the heavy-job slot).
+
+## Spec values
+
+- Mode name `away`; `night` stays accepted as `away` with "until morning".
+- The leaving phrases (case-insensitive, whole words): afk, away, gaming, playing, going to bed, good night, gn,
+  call it a day, wrap up, for tomorrow, until when, how long to wait. A question about Away itself is not a trigger.
+- "Needs you" counts: merges = open PRs with green checks and an approved review; looks = UI stories waiting for Look
+  OK; morning = open steps starting "morning:" or "later:"; triage = open issues without a story plus Inbox stories;
+  specs = stories in the next plan without a spec Status, plus "needs re-spec" areas. Minutes: 2 per merge or look,
+  3 per triage item, 10 per spec round (two rounds per story by default).
+- The Away plan takes stories in list order while the sum of estimates fits the length; a story whose spec is not done
+  is never planned.
+- Priority: Windows `BELOW_NORMAL_PRIORITY_CLASS` for lane and Codex processes (set at spawn), `nice 10` elsewhere.
+
+## Test plan
+
+Journey offer (`test/attended-away.test.js`): session start with 2 green reviewed PRs, one inbox idea and one unspecced
+  planned story → the welcome names "Needs you: 2 merges, 1 spec, 1 triage item" with minutes and the Away plan; a
+  prompt "going gaming" → the offer; "how does away mode work?" → no offer.
+Journey away (`test/attended-away.test.js`): `away` for 1 h with two specced stories estimated 40 min each → only the
+  first is planned; an unspecced story is skipped; at `awayUntil` the mode returns to the default; a question during
+  the run becomes "later: …"; `night` reads as away until morning.
+Rules (unit tests): the phrase matcher; the counts and minutes; the plan fit; spawn priority options per platform; the
+  config keys.
+Test files: `test/attended-away.test.js`
+The real run: on this repo, start a session with open PRs and an unspecced story, do the block, pick 1 h, go away;
+  come back to the hand-off and the "later:" steps.
+
+## Status
+
+Specced 25-11 with the owner (one Q&A round): all four block parts, offered at session start and when the user says
+they are leaving, Night generalised to Away with a length, gentle priority while gaming. Not built: spec review, then
+tests first; builds after #63 (the heavy-job slot). Part of area #22 (Orchestrate & stories).
