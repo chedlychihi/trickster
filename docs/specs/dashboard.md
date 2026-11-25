@@ -123,34 +123,53 @@ users, mega, home, monitor) are not ported.
 
 ## Spec values (part 2: data layer and live layer, story #70, owner Q&A 25-11)
 
-Touches (part 2): `scripts/dashboard/server.js` (`GET /api/events`, `GET /api/part/<name>`, the stage-move undo),
-  `scripts/dashboard/data.js` (the signature), new `scripts/dashboard/parts.js` (each part's id and drawer),
-  `scripts/dashboard/board.js` and `shell.js` (`data-part` on each part), `scripts/dashboard/assets/client.js` (the
-  live client, toast host), `assets/look.css` (banner, hint, toast). Reference files: `dashboard-app.js` (`toast`,
-  `undoable`, `live`, `events`, the `preserved` guards), `server.js:402-427` (`events`/`push`/`tick`).
+Touches (part 2): `scripts/dashboard/server.js` (`/api/events`, `/api/part/<id>`, the move answer and Undo), new
+  `scripts/dashboard/parts.js` (part ids, `drawBody(path)` shared by pages, panel and part route, the hash snapshot),
+  `board.js`, `shell.js` (`data-part` wrappers, banner, hint, toast host, sidebar counts),
+  `scripts/story/typed-set.js` and `stories.js` (`expect` passed on inside the lock), new `assets/live.js` (live client
+  and toasts, in `ASSETS` and a shell script tag), `assets/client.js` (no reload, no alert), `assets/look.css`.
+  Reference: `dashboard-app.js` (`toast`, `undoable`, `live`, `events`, the `preserved` guards), `server.js:402-427`.
 
-- Events: `GET /api/events` is a `text/event-stream`. The server checks the signature (data.js `versionOf` plus the
-  running-check file) every 1 s and sends `event: changed` with `data: {"parts":["<id>",…],"version":"<v>"}` naming
-  only the parts whose data changed; a `: ping` comment every 15 s. The 3 s poll of `/api/version` is removed.
-- Fallback: without an open event stream for 30 s, the client fetches `/api/version` every 30 s and acts the same way.
-- Parts that swap by themselves: on the Board each card (`card-<id>`), the Running now strip (`running`), the Needs-you
-  rows (`needs-you`); on every page the sidebar counts (`nav-counts`). `GET /api/part/<id>` returns that part's HTML,
-  drawn by the same code as the page (escaping in one place). A part id that does not exist is 404. Other pages redraw
-  their main area (`main`) as one part. Never a full page reload.
-- While busy (a dialog open, or focus in an input, textarea or select): nothing moves. The head shows the hint
-  `changed: refresh` (a button). Clicking it redraws the changed parts now; when the dialog closes or the focus leaves,
-  they redraw by themselves. An open story panel and its scroll position are kept across a swap.
-- Connection: the head's live dot reads `live` (on) or `reconnecting` (off). After 5 s without the stream, a banner
-  under the head reads `Connection lost: reconnecting…`; the browser's own retry reconnects; on reconnect the client
-  fetches the current state once (every part on the page), and the banner goes.
-- Toast: one host (`#toast-host`, bottom right, `role="status"`), one toast at a time, one button at most; the newest
-  replaces the last. An Undo toast lasts 8 s.
-- Undo in part 2: a stage move only. After a move, the toast reads `#<id> moved to <stage>` with `Undo`; Undo posts
-  `POST /api/stories/<id>/stage` with the previous stage and `expect` = the stage it was moved to; if the story moved
-  again since, the server answers 409 and the toast reads `Not undone: #<id> changed since`. Every POST keeps the
-  start token, Host and Origin checks. Other actions get Undo in part 4.
-- Not included (part 2): the JSON state API and page cache (parts 3 to 5 use the part routes), Undo on other actions,
-  drag to rank, the error box with Retry.
+- Parts: every part is an always-present `<div data-part="<id>">`; `GET /api/part/<id>` answers that element's
+  outerHTML, drawn by the page's own code. Ids: `card-<digits>` (a card's content), `col-<stage>` (a Board column with
+  its count: named when its set of ids changes, so a move, an add or a removal redraws both columns), `head` (the head
+  line, pipeline, red pill, agent count), `needs-you` (present even when empty), `running`, `nav-counts` (every page),
+  `panel-<digits>` (an open story panel; owner 25-11: it updates too), `main?path=<page>` (the main area of any page
+  but the Board). Ids are looked up by own key; anything else (`card-0`, `card-1e3`, `__proto__`) is 404. A 404 for
+  a part on the page (a removed story) removes its node. A drawer that throws (an extension page) answers 500: the old
+  HTML stays, the stream lives.
+- Sidebar counts (owner 25-11), each hidden at 0: a badge on Board = the Needs-you rows; a red dot on Checks = the last
+  check has a red lane; a count on Codex = jobs running or waiting for collect. The amber "running" dot is not in part 2.
+- Events: `GET /api/events` (`text/event-stream`; HEAD does not subscribe; Host and Origin checked, else 403). It sends
+  `event: hello` with `{"version","boot"}` first. One shared timer (every `tickMs`, default 1000) runs only while a
+  stream is open, `unref`ed, cleared on the last close and in `close()`. Each tick it draws every part once and
+  compares a hash per part with the last snapshot; `event: changed` with `{"parts":[…],"version"}` names the parts
+  whose HTML differs. Ages in the HTML use one `now` per tick (tests inject it). A `: ping` every `pingMs` (default
+  15000). At most 20 streams; the 21st is 503. `streams()` returns the open count (for tests). The signature is
+  data.js `versionOf` only; "M checks running" stays 0 until the running-check record of #5 exists.
+- The page's `<body>` carries `data-version` and `data-boot`. A `boot` that differs from the page's (the dashboard
+  restarted: its start token changed) makes the one full reload part 2 allows. Otherwise never a reload: `client.js`
+  drops `location.reload()` (Idea, Move) and `window.alert`.
+- Fallback: without an open stream for 30 s, the client fetches `/api/version` every 30 s; a new version refreshes
+  every part on the page.
+- While busy (a dialog open; focus in an input, textarea or select; or a control in `main` whose value differs from its
+  default, such as the to-do form): nothing moves. The head shows `changed: refresh` (`[data-refresh]`, a button).
+  Clicking redraws the changed parts now; on `close` (capture) and `focusout` they redraw by themselves. The panel's
+  scroll position is kept.
+- Connection: the live dot keeps `data-state` on/off and reads `live` or `reconnecting`. After 5 s without the stream,
+  the banner under the head reads `Connection lost: reconnecting…`; the browser's retry reconnects; on reconnect every
+  part on the page is fetched once and the banner goes.
+- Toasts: one host (`#toast-host`, bottom right, `role="status"`), one toast at a time, one button at most, the newest
+  replaces the last, text set with `textContent`. Undo toast 8 s; plain toast 6 s. Idea added: `Added #<id>`. An
+  error: the server's message.
+- Undo, a stage move only: the move POST sends `{stage, expect}` with `expect` = the story's `updatedAt` (the existing
+  rule); `typedSet` passes `expect` to `setStory`, checked inside the lock. The answer returns `{from, updatedAt}`.
+  The toast reads `#<id> moved to <stage>` with `Undo`; Undo posts `{stage: from, expect: updatedAt}`. A story changed
+  since: 409 with `code: "changed"`, toast `Not undone: #<id> changed since`; the fact-decided gate's 409 keeps its own
+  `code` and text; a removed story: 404, toast `#<id> is gone`; a bad stage: 400. An Undo puts the card at the end of
+  its column and is a second logged move by you. Other actions get Undo in part 4.
+- Not included (part 2): the JSON state API and page cache, Undo on other actions, drag to rank, the error box with
+  Retry, the amber running dot. Note: browsers allow about 6 connections per origin, one stream per tab.
 
 ## Test plan
 
@@ -174,17 +193,23 @@ Not testable here: how it looks (the builder looks at the page and its phone wid
 reference).
 
 Part 2, in `test/dashboard-part2.test.js` (a server the test starts and stops on port 0, in a temp project):
-1. Events: `/api/events` answers `text/event-stream`; a story's stage change sends one `changed` naming `card-<id>` and
-   `needs-you` or `running` only when their data changed; a ping comes; closing the client ends the stream on the server
-   (no timer left).
-2. Parts: `/api/part/card-<id>`, `running`, `needs-you`, `nav-counts`, `main` return the same HTML as that piece of the
-   full page; an unknown part is 404; a hostile story title stays escaped in a part.
-3. Undo: a stage move then its Undo puts the story back; an Undo after another move is 409 with the story untouched; an
-   Undo without the start token is 403.
-4. Client (`client.js` read as text and run against a minimal DOM stub): a `changed` while a dialog is open shows
-   `changed: refresh` and swaps nothing; closing the dialog swaps; a dropped stream shows the banner after 5 s and
-   fetches every part once on reconnect; the poll of `/api/version` every 3 s is gone.
-5. The part 1, dashboard, story-panel and neutrality tests stay green unchanged.
+1. Events (small `tickMs`/`pingMs`, injected `now`): `hello` first with version and boot; a move sends one `changed`
+   naming both `col-<stage>` and `head`; a title edit names `card-<id>` only; an add and a removal name their columns;
+   a ping comes; closing the client leaves `streams()` 0 and no timer; HEAD does not subscribe; the 21st stream is 503;
+   a foreign Host or Origin is 403.
+2. Parts: each id returns the same outerHTML as that element of the full page; `needs-you` exists when empty;
+   `main?path=/checks` is the Checks main area; `panel-<id>` is the panel; a removed story's `card-<id>`, `card-0`,
+   `card-1e3` and `__proto__` are 404; a drawer that throws is 500 and the stream stays; a hostile title stays escaped;
+   the sidebar counts show the three values and hide at 0.
+3. Undo: a move answers `from` and `updatedAt`; its Undo puts the story back; an Undo after another change is 409
+   `changed`, the story untouched; two Undos at once: one wins, the other 409; a removed story 404; a bad stage 400;
+   without the start token 403.
+4. Client (`assets/live.js` in a `vm` context with fake timers, `EventSource` and `fetch`): a `changed` while a dialog
+   is open, or with typed text in the to-do form, shows the hint and swaps nothing; `close` swaps; a dropped stream shows
+   the banner after 5 s and fetches every part once on reconnect; a new `boot` reloads once; advancing the clock 3 s
+   makes no `/api/version` fetch; a hostile title in a toast shows as text.
+5. The part 1, dashboard, story-panel and neutrality tests stay green unchanged; `client.js` has no `location.reload`
+   or `alert` call.
 Not testable here: the feel of the swap and the toast (the real run: side by side with the reference, a move with Undo,
 the stream dropped by stopping and restarting the dashboard).
 
@@ -198,4 +223,6 @@ Reference files part 1 ports: `look.css` (the `:root` tokens, `.stage-glyph`), `
 scale, radius, mono), `dashboard-colours.js` (stage marks and glyph), `icons.js` (the icon paths), `shell.js` and
 `layout.js` (the sidebar groups), `shell-look.css` (the phone top bar).
 Part 2 (story #70): specced 25-11 with the owner (one Q&A round: Board parts and the sidebar counts swap, Undo on a
-stage move only, a busy page shows a hint and redraws itself after). Not built: spec review, then tests first.
+stage move only, a busy page shows a hint and redraws itself after). Spec reviewed 25-11 (5 HIGH, 4 MED, 2 LOW, all
+applied; owner round 2: the open panel updates too, sidebar counts for Needs you, red checks and Codex). Not built:
+tests first.
