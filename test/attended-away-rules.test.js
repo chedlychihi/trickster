@@ -32,7 +32,7 @@ function needs(t, { prs = [], issues = [], stories = [] }) {
 }
 
 test("counts: a UI story waiting for Look OK is one look, 2 minutes; a morning: / later: step is counted by its prefix", (t) => {
-  const look = needs(t, { stories: [["Pretty page", "--stage", "look"]] });
+  const look = needs(t, { stories: [["Pretty page", "--stage", "look", "--done-when", "The page looks right"]] });
   assert.match(look, /Needs you: 1 look\b.*\(about 2 min\)/);
   const steps = needs(t, { stories: [["Fix a", "--kind", "fix", "--step", "morning: check the page"], ["Fix b", "--kind", "fix", "--step", "later: pick a name"], ["Fix c", "--kind", "fix", "--step", "write it"]] });
   assert.match(steps, /Needs you: .*2 morning/, "two open morning:/later: steps; a plain step is not one");
