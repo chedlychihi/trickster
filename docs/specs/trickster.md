@@ -635,6 +635,10 @@ Claude's shell, not a script that writes `approvals.json`; a hook added to the p
 only after `doctor --git-hooks --chain` again; the deny rules also refuse reading `core.hooksPath` and a commit
 message naming `--no-verify` (over-refusing).
 
+Version 0.1.3 (faster ship, #56, and plugin main-checkout check, #61): lanes by area, a green `codex collect`
+certifies the commit, and changed-files planning; `trickster doctor --setup` checks the plugin is installed for the
+main checkout, and the approvals deny rule is Edit-only.
+
 Version 0.1.1 fixes plugin installation: root marketplace, Bash/Windows CLI shims, and project settings merged on init/update with the installed version pin.
 
 Phase 7 built: `trickster codex run <story>` sends the saved card and neutral sandbox/patch rules over stdin with
