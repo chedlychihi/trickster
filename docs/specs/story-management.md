@@ -100,8 +100,10 @@ Read 25-11 (`docs/references/jira.md`, `linear.md`, `github-issues.md`):
   - any other open step on an open story → stays a step (text over 120 characters: a short `text`, the whole
     in `details`; the 30-step cap does not apply to migrated steps);
   - any other open step on a Done story → an Inbox item "from Done #<id>".
-  Today's `tasks` entries join the steps. The migration ends with the main-story proposal (Flow 1) and prints how
-  many steps went where.
+  Today's `tasks` entries join the steps. The migration ends with the main-story proposal (Flow 1), then the "Done
+  when" round (owner 25-11: every story, old ones included): the orchestrator proposes each open story's "Done when"
+  from its title, spec and steps, 4 per question, the owner confirms or edits; a story past Todo without one gets a
+  needs-you line (never stopped mid-build). It prints how many steps went where.
 - Readers that change (PR2): needs-you.js:31 (`later` log entries and Inbox items, not `morning:` steps);
   orchestrate.js:30 `lastNews` and :67 `overrode` (log); extras.js `notePartial`, `answerNote`, `PART_STEP` (the part
   merge note goes to the log; `parts: [{ pr, mergedAt }]` on the story); retro.js:112 `playbookFixes` (log
