@@ -19,3 +19,5 @@ Leave the story list as the whole state: the next session runs `orchestrate` and
 5. **Hand-off.** `trickster story handoff session "<text>"`, five lines: the goal, merged this session, in flight
    (branch, stage), the next stories in order, anything the user must do. The next `orchestrate` prints it first.
    Then one line to the user: "Session saved: /clear, then orchestrate".
+6. **Away.** If the user is leaving (not just clearing), offer the block (skill `orchestrate`): "Do the block now /
+   later / skip", then "Away for 1 h / 3 h / 5 h / until morning" with the plan.

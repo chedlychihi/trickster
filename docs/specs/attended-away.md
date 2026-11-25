@@ -92,5 +92,9 @@ The real run: on this repo, start a session with open PRs and an unspecced story
 Specced 25-11 with the owner (one Q&A round): all four block parts, offered at session start and when the user says
 they are leaving, Night generalised to Away with a length, gentle priority while gaming. Spec reviewed 25-11; its
 findings settled with the owner 25-11 (whole phrases only, any message ends Away, `modes.morning` 08:00) and applied.
-Not built: tests first. #63 (Test quality, the heavy-job slot) is merged. Part of area #22 (Orchestrate & stories);
-README and `docs/specs/trickster.md` Status change with the code.
+Tests first: c89892d. Built: the attended block and Away mode (config keys and `night` alias, `awayUntil` read lazily,
+the `Night` to `Away` repair, `scripts/lib/priority.js` for the lane worker, "Needs you" and "Then Away" lines in
+`trickster story orchestrate` (`scripts/story/needs-you.js`), the three Away guards, the leaving-phrase offer and
+"any message ends Away" in `guided-collab`, the skill texts). Not built: the heavy-job slot in code (skill text only), a
+Codex spawn priority (no Codex spawn exists in `scripts/codex/`), "needs re-spec" areas in the spec count (no data source
+yet). Part of area #22 (Orchestrate & stories); README and `docs/specs/trickster.md` Status name Away.

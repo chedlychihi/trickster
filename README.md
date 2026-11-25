@@ -24,6 +24,7 @@ shipped/merged facts tick ship/merge tasks.
 Version 0.1.3 adds faster ship (#56: lanes by area, a green collect certifies the commit, changed-files planning);
 `trickster doctor --setup` checks the plugin is installed for the main checkout, and the approvals deny rule is
 Edit-only (#61).
+Away mode (#22): session start says what needs you ("Needs you: 2 merges, 1 spec ... (about N min)") and what would run without you; a leaving phrase offers the block, then Away for a length (`modes.awayLengths`, `modes.morning`, `modes.awayPriority`). Away never merges, approves a lane or restarts your dashboard; any message from you ends it. Night is Away's old name.
 Version 0.1.2 (Claude-guided setup, #42): install the plugin, then type `/trickster:setup`. Claude runs
 `trickster setup --detect`, which writes nothing, and shows you one summary to confirm. Then it runs
 `trickster setup --answers <file>`, which writes the config, the `.gitignore` line, the plugin pin with an `ask` rule
