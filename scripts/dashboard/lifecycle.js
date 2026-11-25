@@ -3,7 +3,8 @@
 // stage, the Board's head), the story's chips and its steps grouped by the stage they happened in. Pure; HTML escaped.
 // Tests: test/phase6-dashboard.test.js.
 const { STAGES } = require("../story/stages");
-const { esc, colourOf, took, day } = require("./html");
+const { esc, took, day } = require("./html");
+const { stageColour } = require("./stages");
 
 const stepsOf = (stages) => stages.filter((stage) => !["todo", "hold"].includes(stage.id));
 const placeOf = (stage) => (stage === "todo" ? "inbox" : stage);
@@ -27,7 +28,7 @@ function stepper(story, { stages = STAGES, waiting = null } = {}) {
     const end = start >= 0 ? log.slice(start + 1).find((entry) => placeOf(entry.stage) !== step.id) : null;
     const time = state === "now" ? "now" : state === "done" && end ? took(Date.parse(end.at) - Date.parse(log[start].at)) : "";
     const title = `${step.label}${start >= 0 ? ` · ${day(log[start].at)}` : ""}`;
-    return `<li class="st ${state}" data-step="${esc(step.id)}" data-state="${state}" title="${esc(title)}" style="--c:${colourOf(step.id)}"><i aria-hidden="true">${state === "done" ? "✓" : state === "now" ? "●" : ""}</i><span>${esc(step.label)}</span>${time ? `<small>${esc(time)}</small>` : ""}</li>`;
+    return `<li class="st ${state}" data-step="${esc(step.id)}" data-state="${state}" title="${esc(title)}" style="--c:${stageColour(step.id)}"><i aria-hidden="true">${state === "done" ? "✓" : state === "now" ? "●" : ""}</i><span>${esc(step.label)}</span>${time ? `<small>${esc(time)}</small>` : ""}</li>`;
   });
   return `<ol class="stepper" data-stepper${hold ? " data-hold" : ""} aria-label="Lifecycle">${cells.join("")}</ol>${hold ? '<p class="hold-mark">On hold</p>' : ""}`;
 }
@@ -37,7 +38,7 @@ function pipeline(items, { stages = STAGES, where = (item) => item.stage } = {})
   const counts = new Map();
   for (const item of items) counts.set(where(item), (counts.get(where(item)) || 0) + 1);
   const shown = stages.filter((stage) => stage.id !== "done");
-  return `<ol class="pipeline" data-pipeline aria-label="Pipeline">${shown.map((stage) => `<li data-pipe="${esc(stage.id)}" style="--c:${colourOf(stage.id)}"><span>${esc(stage.label)}</span> <b>${counts.get(stage.id) || 0}</b></li>`).join("")}</ol>`;
+  return `<ol class="pipeline" data-pipeline aria-label="Pipeline">${shown.map((stage) => `<li data-pipe="${esc(stage.id)}" style="--c:${stageColour(stage.id)}"><span>${esc(stage.label)}</span> <b>${counts.get(stage.id) || 0}</b></li>`).join("")}</ol>`;
 }
 
 /** The story's chips: branch, PR, kind, size, tag, agent; an empty value is not drawn */
