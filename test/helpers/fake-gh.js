@@ -14,12 +14,14 @@ const remote = process.env.FAKE_GH_REMOTE;
 const inRemote = (...argv) => {
   try { return execFileSync("git", ["--git-dir", remote, ...argv], { encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return null; }
 };
-const headOf = (pr) => (remote && pr.state === "OPEN" && !pr.fork ? inRemote("rev-parse", "--verify", "--quiet", `refs/heads/${pr.headRefName}`) || pr.headRefOid : pr.headRefOid);
+const headOf = (pr) => (remote && pr.state === "OPEN" && !pr.fork && !pr.stale ? inRemote("rev-parse", "--verify", "--quiet", `refs/heads/${pr.headRefName}`) || pr.headRefOid : pr.headRefOid);
 fs.appendFileSync(`${file}.calls`, `${JSON.stringify(args)}\n`);
 if (process.env.FAKE_GH_DOWN) { process.stderr.write("fake gh: could not connect\n"); process.exit(1); }
 if (args[0] === "auth" && args[1] === "status") return;
 if (args[0] !== "pr" || args[1] !== "list") { other(); return; }
 const prs = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : [];
+// FAKE_GH_RACE: the first pr list shows nothing (the PR appears between list and create)
+if (process.env.FAKE_GH_RACE && !fs.existsSync(`${file}.raced`)) { fs.writeFileSync(`${file}.raced`, "1"); process.stdout.write("[]"); return; }
 const state = option("--state") || "open";
 const ranges = [...(option("--search") || "").matchAll(/closed:(>=|<=|>|<)(\S+)/g)];
 const closedAt = (pr) => Date.parse(pr.closedAt || pr.mergedAt || "");
@@ -62,6 +64,7 @@ function other() {
   if (args[0] === "issue" && args[1] === "comment") return;
   const prs = load(file, []);
   if (args[0] === "pr" && args[1] === "create") {
+    if (process.env.FAKE_GH_RACE) { process.stderr.write(`a pull request for branch "${option("--head")}" into branch "${option("--base")}" already exists:\n`); process.exitCode = 1; return; }
     const branch = option("--head") || git("branch", "--show-current");
     const number = Math.max(0, ...prs.map((pr) => pr.number)) + 1;
     const head = (remote && inRemote("rev-parse", "--verify", "--quiet", `refs/heads/${branch}`)) || git("rev-parse", "HEAD");
