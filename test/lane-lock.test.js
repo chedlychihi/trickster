@@ -140,6 +140,31 @@ test("3b. the holder's pid is reused by another process: the lock is dead, the n
   assert.equal(lockFiles(p).length, 0);
 });
 
+test("3c. a waiter polls a live holder, then the holder's pid is reused by a process with another start (lock file unchanged): the waiter frees the lock and runs", { timeout: 60000 }, async (t) => {
+  const p = lockFixture(t);
+  inProcessHome(t, p);
+  const { acquireLane } = lib("lib", "artifacts.js");
+  const starts = lib("lib", "process-start.js");
+  const real = starts.processStart;
+  t.after(() => { starts.processStart = real; });
+  const idle = spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { shell: false, windowsHide: true, stdio: "ignore" });
+  t.after(() => { try { idle.kill("SIGKILL"); } catch { /* already gone */ } });
+  const mine = await acquireLane("A", { root: p.wt, onWait: () => {} });
+  const { file, ...held } = readLock(p);
+  fs.writeFileSync(file, JSON.stringify({ ...held, pid: idle.pid, processStart: "holder's start" })); // the process is alive
+  let current = "holder's start";
+  starts.processStart = async () => current;
+  let waits = 0;
+  const waiter = acquireLane("A", { root: p.wt2, waitSeconds: 15, onWait: () => { waits += 1; } });
+  await until(() => waits === 1, "the waiter to see a live holder");
+  current = "another process's start"; // the pid is now reused; the lock file stays as it was
+  const second = await waiter;
+  assert.equal(JSON.parse(fs.readFileSync(file, "utf8")).pid, process.pid, "the waiter took the lock");
+  await second.release();
+  await mine.release();
+  assert.equal(lockFiles(p).length, 0);
+});
+
 test("4. a lane past its own timeout is killed and the lock is released", { timeout: 60000 }, async (t) => {
   const p = lockFixture(t);
   inProcessHome(t, p);
