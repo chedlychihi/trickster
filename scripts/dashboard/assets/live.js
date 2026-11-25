@@ -1,0 +1,158 @@
+// Server-drawn parts, deferred while somebody is editing. EventSource owns reconnection.
+(function () {
+  const kit = window.trickster ||= {};
+  const hint = document.querySelector("[data-refresh]");
+  const dot = document.querySelector("[data-live]");
+  const banner = document.querySelector("[data-reconnect]");
+  const host = document.querySelector("#toast-host");
+  let toastTimer;
+  kit.toast = (text, { label, run } = {}) => {
+    clearTimeout(toastTimer);
+    host.replaceChildren();
+    const toast = document.createElement("div");
+    toast.className = "toast";
+    const message = document.createElement("span");
+    message.textContent = text;
+    toast.append(message);
+    if (label && typeof run === "function") {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = label;
+      button.onclick = () => {
+        clearTimeout(toastTimer);
+        host.replaceChildren();
+        button.onclick = null;
+        try { Promise.resolve(run()).catch((error) => kit.toast(error.message)); }
+        catch (error) { kit.toast(error.message); }
+      };
+      toast.append(button);
+    }
+    host.append(toast);
+    toastTimer = setTimeout(() => host.replaceChildren(), label && typeof run === "function" ? 8000 : 6000);
+  };
+
+  let version = document.body.dataset.version;
+  let reloading = false, working = false;
+  const pending = new Set();
+  const allNodes = () => [...document.querySelectorAll("[data-part]")];
+  const idOf = (node) => node.dataset.part === "main" ? `main?path=${location.pathname}` : node.dataset.part;
+  const nodeOf = (id) => allNodes().find((node) => idOf(node) === id);
+  const all = () => allNodes().map(idOf);
+  const typing = (node) => /^(INPUT|TEXTAREA|SELECT)$/.test(node?.tagName || "");
+  function dirty(control) {
+    if (control.tagName === "SELECT" && control.options) {
+      const options = [...control.options];
+      if (control.multiple) return options.some((option) => option.selected !== option.defaultSelected);
+      const initial = options.filter((option) => option.defaultSelected).at(-1) || options.find((option) => !option.disabled && !option.parentElement?.disabled);
+      return control.value !== (initial?.value ?? "");
+    }
+    if (["checkbox", "radio"].includes(control.type)) return control.checked !== control.defaultChecked;
+    return control.value !== control.defaultValue;
+  }
+  const busy = () => document.querySelector("dialog[open]") || typing(document.activeElement)
+    || [...document.querySelectorAll("main input, main textarea, main select")].some(dirty);
+  const showHint = () => { hint.hidden = !pending.size; };
+  function partUrl(id) {
+    if (id.startsWith("main?path=")) return `/api/part/main?path=${encodeURIComponent(id.slice(10))}`;
+    return `/api/part/${encodeURIComponent(id)}`;
+  }
+
+  async function flush(force = false) {
+    if (working || !pending.size) return;
+    if (!force && busy()) { showHint(); return; }
+    working = true;
+    const ids = [...pending];
+    for (const id of ids) pending.delete(id);
+    try {
+      const results = await Promise.all(ids.map(async (id) => {
+        try {
+          const res = await fetch(partUrl(id), { cache: "no-store" });
+          return { id, status: res.status, html: res.ok ? await res.text() : null };
+        } catch { return { id, status: 0, html: null }; }
+      }));
+      // Focus may have entered a control while the request was in flight.
+      if (!force && busy()) { ids.forEach((id) => pending.add(id)); return; }
+      const panel = document.querySelector("[data-story-panel]");
+      const scroll = panel?.scrollTop;
+      for (const { id, status, html } of results) {
+        const node = nodeOf(id);
+        if (!node) continue;
+        if (status === 404) node.remove();
+        else if (html !== null) {
+          node.outerHTML = html;
+          if (id === "nav-counts") {
+            const path = location.pathname.startsWith("/story/") ? "/" : `/${location.pathname.split("/")[1]}`;
+            for (const link of document.querySelectorAll(".side .nav")) link.classList.toggle("on", link.getAttribute("href") === (location.pathname.startsWith("/x/") ? location.pathname : path));
+          }
+        }
+      }
+      const nextPanel = document.querySelector("[data-story-panel]");
+      if (nextPanel && scroll !== undefined) nextPanel.scrollTop = scroll;
+    } finally {
+      working = false;
+      showHint();
+    }
+    if (pending.size) flush();
+  }
+  function queue(ids) {
+    for (const id of ids) if (nodeOf(id)) pending.add(id);
+    flush();
+  }
+  kit.refresh = () => queue(all());
+  hint.addEventListener("click", () => flush(true));
+  document.addEventListener("close", () => flush(), true);
+  document.addEventListener("focusout", () => {
+    flush();
+    // In browsers focusout precedes the next element receiving focus.
+    setTimeout(() => flush(), 0);
+  });
+
+  let connected = false, opened = false, refreshedOnOpen = false, bannerTimer, fallbackTimer;
+  function offline() {
+    connected = false;
+    dot.dataset.state = "off";
+    dot.textContent = "reconnecting";
+    if (!bannerTimer) bannerTimer = setTimeout(() => { banner.textContent = "Connection lost: reconnecting…"; banner.hidden = false; }, 5000);
+    if (!fallbackTimer) fallbackTimer = setTimeout(fallback, 30000);
+  }
+  async function fallback() {
+    fallbackTimer = null;
+    if (connected) return;
+    try {
+      const res = await fetch("/api/version", { cache: "no-store" });
+      if (res.ok) {
+        const answer = await res.json();
+        if (connected) return; // Reconnection already refreshed every part while this request was in flight.
+        if (answer.version !== version) { version = answer.version; queue(all()); }
+      }
+    } catch { /* Keep the existing page while the server is unavailable. */ }
+    if (!connected) fallbackTimer = setTimeout(fallback, 30000);
+  }
+  offline();
+  if (typeof EventSource === "undefined") return;
+  const stream = new EventSource("/api/events");
+  stream.addEventListener("open", () => {
+    const reconnect = opened;
+    refreshedOnOpen = reconnect;
+    opened = connected = true;
+    clearTimeout(bannerTimer); bannerTimer = null;
+    clearTimeout(fallbackTimer); fallbackTimer = null;
+    banner.hidden = true;
+    dot.dataset.state = "on";
+    dot.textContent = "live";
+    if (reconnect) queue(all());
+  });
+  stream.addEventListener("error", offline);
+  stream.addEventListener("hello", (event) => {
+    const answer = JSON.parse(event.data);
+    if (answer.boot !== document.body.dataset.boot && !reloading) { reloading = true; location.reload(); return; }
+    if (answer.version !== version && !refreshedOnOpen) queue(all());
+    refreshedOnOpen = false;
+    version = answer.version;
+  });
+  stream.addEventListener("changed", (event) => {
+    const answer = JSON.parse(event.data);
+    version = answer.version;
+    queue(answer.parts);
+  });
+})();

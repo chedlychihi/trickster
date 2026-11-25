@@ -222,7 +222,10 @@ comparison against the story's reference picture remains to be verified.
 Reference files part 1 ports: `look.css` (the `:root` tokens, `.stage-glyph`), `more-look.css` (status triples, space
 scale, radius, mono), `dashboard-colours.js` (stage marks and glyph), `icons.js` (the icon paths), `shell.js` and
 `layout.js` (the sidebar groups), `shell-look.css` (the phone top bar).
-Part 2 (story #70): specced 25-11 with the owner (one Q&A round: Board parts and the sidebar counts swap, Undo on a
-stage move only, a busy page shows a hint and redraws itself after). Spec reviewed 25-11 (5 HIGH, 4 MED, 2 LOW, all
-applied; owner round 2: the open panel updates too, sidebar counts for Needs you, red checks and Codex). Not built:
-tests first.
+Part 2 (story #70): tests first: `fe9a7c9` ("Tests first: dashboard part 2, live layer (#70)"). Built: shared page and
+part drawers, per-part hashes and one shared SSE clock, stream limits and cleanup, body version/boot, sidebar counts,
+busy-page refresh hint, panel scroll preservation, reconnect banner and 30 s fallback, text-only toasts, and stage
+move Undo with the optimistic timestamp checked inside the story lock. Idea and Move no longer reload or alert.
+The 22 part 2 tests and 97 dashboard, story and neutrality regression tests pass unchanged.
+Chrome real run verified Move/Undo without a reload, dialog drafts, panel scroll, the reconnect banner and one reload
+on a new boot. The reference sources were read without starting or restarting their dashboard.
