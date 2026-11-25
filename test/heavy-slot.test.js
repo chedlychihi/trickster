@@ -1,0 +1,90 @@
+// Story #63 (docs/specs/test-quality.md, "Heavy jobs"): a Codex run, a `codex collect` and a ship check take one slot of
+// the machine's heavy-job slots (heavy-<n>.json in the per-user lock folder): 1 in Light and Night mode, 2 in Normal
+// and Turbo. Run in-process with a private HOME; every slot taken is released in a cleanup that runs on failure too.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { ROOT } = require("./helpers/project");
+
+const heavy = () => require(path.join(ROOT, "scripts", "lib", "heavy-slot.js")); // a missing module fails its tests only
+
+function home(t) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster é heavy "));
+  const saved = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE };
+  process.env.HOME = dir; process.env.USERPROFILE = dir;
+  const held = [];
+  t.after(async () => {
+    for (const slot of held) { try { await slot.release(); } catch { /* released already */ } }
+    for (const [key, value] of Object.entries(saved)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; }
+    try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ }
+  });
+  const locks = path.join(dir, ".trickster", "locks");
+  return {
+    locks,
+    slots: () => (fs.existsSync(locks) ? fs.readdirSync(locks).filter((name) => /^heavy-\d+\.json$/.test(name)) : []),
+    // takes a slot; with `waits` the lines the job printed while waiting
+    take: async (mode, job, story) => {
+      const waits = [];
+      const slot = await heavy().acquireHeavy({ mode, job, story, onWait: (line) => waits.push(line) });
+      held.push(slot);
+      return { slot, waits };
+    },
+  };
+}
+
+async function until(check, what, ms = 15000) {
+  const deadline = Date.now() + ms;
+  while (Date.now() < deadline) { if (await check()) return; await new Promise((resolve) => setTimeout(resolve, 25)); }
+  throw new Error(`timed out waiting for ${what}`);
+}
+
+for (const mode of ["Night", "Light"]) {
+  test(`${mode} mode: two heavy jobs, the second waits (and says who holds) until the first ends`, { timeout: 30000 }, async (t) => {
+    const h = home(t);
+    const first = await h.take(mode, "codex run", 63);
+    assert.equal(h.slots().length, 1);
+    const waits = [];
+    let got = false;
+    const second = heavy().acquireHeavy({ mode, job: "ship check", story: 64, onWait: (line) => waits.push(line) }).then((slot) => { got = true; return slot; });
+    t.after(async () => { try { (await second).release(); } catch { /* never got it */ } });
+    await until(() => waits.length > 0, "the waiting line");
+    assert.match(waits[0], /^waiting for a heavy-job slot \(held by codex run #63, since \S+\)$/);
+    assert.equal(got, false, "the second job does not run while the first holds");
+    await first.slot.release();
+    const slot = await second;
+    assert.equal(got, true);
+    assert.equal(h.slots().length, 1, "one slot file, now the second job's");
+    await slot.release();
+    assert.deepEqual(h.slots(), [], "no slot file left");
+  });
+}
+
+for (const mode of ["Normal", "Turbo"]) {
+  test(`${mode} mode: two heavy jobs both run, a third waits`, { timeout: 30000 }, async (t) => {
+    const h = home(t);
+    const a = await h.take(mode, "codex run", 1);
+    const b = await h.take(mode, "codex collect", 2);
+    assert.deepEqual([...h.slots()].sort(), ["heavy-1.json", "heavy-2.json"]);
+    assert.deepEqual([a.waits, b.waits], [[], []], "neither waited");
+    const waits = [];
+    const third = heavy().acquireHeavy({ mode, job: "ship check", story: 3, onWait: (line) => waits.push(line) });
+    t.after(async () => { try { (await third).release(); } catch { /* never got it */ } });
+    await until(() => waits.length > 0, "the third job's waiting line");
+    await a.slot.release();
+    await (await third).release();
+  });
+}
+
+test("a dead holder's slot is freed: the next job takes it without waiting", { timeout: 30000 }, async (t) => {
+  const h = home(t);
+  const gone = spawnSync(process.execPath, ["-e", "process.stdout.write(String(process.pid))"], { encoding: "utf8", windowsHide: true });
+  fs.mkdirSync(h.locks, { recursive: true });
+  fs.writeFileSync(path.join(h.locks, "heavy-1.json"), JSON.stringify({ pid: Number(gone.stdout), job: "codex run", story: 9, startedAt: "2026-11-25T10:00:00.000Z", processStart: "gone" }));
+  const next = await h.take("Night", "codex collect", 10);
+  assert.deepEqual(next.waits, [], "a dead holder is not waited for");
+  assert.equal(h.slots().length, 1);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(h.locks, h.slots()[0]), "utf8")).pid, process.pid, "the slot is now this job's");
+});
