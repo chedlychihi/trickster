@@ -8,8 +8,16 @@ session start. Offer Light when the user is busy or a usage limit hit. A mode ch
 - **Normal**: the slots of `notice.md` (2 `trickster:builder` agents); a stronger model for features and shared code, a cheaper one for
   fixes, text rounds, tooling and docs.
 - **Turbo**: every slot proposed at once (still the user's pick); the main conversation reads reports only.
-- **Night**: a ~5 h plan agreed with the user (stories in order with estimates, every spec Q&A done before they
-  leave), then unattended: one `trickster:builder` at a time; a new question becomes a step "morning: …", a covered choice takes
-  the recommended option as a step "Decided: …"; stop at 5 h, an empty plan or a usage limit, with the list updated.
+- **Away** (the former Night; `night` still reads as Away until `modes.morning`): the user is gone, gaming or asleep. The
+  attended block is done first (`SKILL.md`), then a plan agreed with a length (`modes.awayLengths`, or until morning):
+  stories in order with estimates that fit, every spec Q&A done. `git config trickster.mode away` and
+  `trickster.awayUntil <ISO time>` (checked on every read; past it the mode is `modes.default` again). Then unattended:
+  - one heavy job at a time (a Codex run, a collect or a ship check), one `trickster:builder`; lanes and Codex at
+    below-normal priority (`modes.awayPriority`);
+  - a new question becomes a step "later: …" ("morning: …" when until morning); a choice the spec covers takes the
+    recommended option as a step "Decided: …";
+  - never merge, approve a lane, restart the user's dashboard or stop a process they started;
+  - stop at the length, an empty plan or a usage limit, with the list updated and a session hand-off saved;
+  - any message from the user ends Away (mode back to `modes.default`, `awayUntil` unset): show the block again.
 
 Sessions are short: a batch ends after 4-6 merges or ~3 hours, then "Batch done: /clear".

@@ -1,0 +1,53 @@
+// The attended block's session-start lines (#22; docs/specs/attended-away.md, "Spec values"): "Needs you: 2 merges, 1 spec,
+// … (about N min)" and "Then Away for up to <h> h: #a, #b (about N min)". Pure; `trickster story orchestrate` prints them.
+// Minutes: 2 per merge, look or morning step, 3 per triage item, 20 per spec (two rounds of 10).
+// Tests: test/attended-away.test.js, test/attended-away-rules.test.js.
+const { statesOf, nextStage, extensionKinds } = require("./stages");
+const { storyEstimate } = require("./estimates");
+
+const MINUTES = { merge: 2, spec: 20, triage: 3, look: 2, step: 2 };
+const NAMES = { merge: ["merge", "merges"], spec: ["spec", "specs"], triage: ["triage item", "triage items"], look: ["look", "looks"], step: ["morning step", "morning steps"] };
+const ok = (check) => ["SUCCESS", "NEUTRAL", "SKIPPED"].includes(String(check.conclusion || check.state).toUpperCase());
+
+/** A story without a finished spec: To do or Spec stage, and its kind has a Spec stage (a fix, docs or chore has none) */
+const needsSpec = (item, extra) => ["todo", "spec"].includes(item.stage) && nextStage("todo", item.kind, extra) === "spec";
+
+/** The open PRs a person can merge: approved review, every check green */
+const mergeable = (prs) => prs.filter((pr) => pr.state === "OPEN" && pr.reviewDecision === "APPROVED" && (pr.statusCheckRollup || []).every(ok));
+
+/** The next stories the Away plan can take: not waiting for the user's look, spec done */
+function planned(stories, extra) {
+  const next = statesOf(stories).find((state) => state.id === "next").items;
+  return { next, ready: next.filter((item) => item.stage !== "look" && !needsSpec(item, extra)), specs: next.filter((item) => needsSpec(item, extra)) };
+}
+
+/** { counts, minutes, line }: line "" when nothing needs the user. unlinked: the issues no story links (issue-intake) */
+function needsYou({ prs = [], unlinked = [], stories = [], config }) {
+  const extra = extensionKinds(config);
+  const open = stories.filter((item) => item.stage !== "done");
+  const counts = {
+    merge: mergeable(prs).length, spec: planned(open, extra).specs.length, triage: unlinked.length + open.filter((item) => item.stage === "inbox").length,
+    look: open.filter((item) => item.stage === "look").length,
+    step: open.reduce((total, item) => total + (item.steps || []).filter((step) => !step.done && /^(morning|later):/i.test(step.text)).length, 0),
+  };
+  const parts = Object.entries(counts).filter(([, count]) => count > 0);
+  const minutes = parts.reduce((total, [kind, count]) => total + count * MINUTES[kind], 0);
+  return { counts, minutes, line: parts.length ? `Needs you: ${parts.map(([kind, count]) => `${count} ${NAMES[kind][count === 1 ? 0 : 1]}`).join(", ")} (about ${minutes} min)` : "" };
+}
+
+/** { ids, minutes, hours, line }: the ready stories in list order while the sum of their estimates fits the longest
+ * Away length (modes.awayLengths); line "" when none fits. ctx: { facts, clone, kindOf } for the estimates */
+function awayPlan({ stories = [], config, ctx = {} }) {
+  const hours = Math.max(...config.modes.awayLengths);
+  const ids = [];
+  let minutes = 0;
+  for (const item of planned(stories.filter((one) => one.stage !== "done"), extensionKinds(config)).ready) {
+    const total = storyEstimate(item, ctx).total;
+    if (minutes + total > hours * 60) break;
+    ids.push(item.id);
+    minutes += total;
+  }
+  return { ids, minutes, hours, line: ids.length ? `Then Away for up to ${hours} h: ${ids.map((id) => `#${id}`).join(", ")} (about ${minutes} min)` : "" };
+}
+
+module.exports = { needsYou, awayPlan, mergeable, needsSpec };

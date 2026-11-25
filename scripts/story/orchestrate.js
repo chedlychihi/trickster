@@ -8,6 +8,7 @@ const { ghJson } = require("../lib/gh");
 const { acquireCoordinator } = require("../lib/coordinator");
 const Facts = require("./facts");
 const { localIdOf } = require("./sync");
+const { needsYou, awayPlan } = require("./needs-you");
 const { readOpenIssues, unlinkedIssues, GH_UNREADABLE } = require("./issue-intake");
 
 const HOUR = 3600000;
@@ -90,7 +91,7 @@ function gather(store, { env = process.env, cwd = process.cwd() } = {}) {
     .map((name) => ({ name, ahead: Number(git("rev-list", "--count", `origin/${base}..${name}`)) || 0 }));
   let prs = [];
   let prsRead = true;
-  try { prs = ghJson(["pr", "list", "--state", "all", "--limit", "200", "--json", "number,state,headRefName,baseRefName"], { env, cwd }) || []; } catch { prsRead = false; }
+  try { prs = ghJson(["pr", "list", "--state", "all", "--limit", "200", "--json", "number,state,headRefName,baseRefName,reviewDecision,statusCheckRollup"], { env, cwd }) || []; } catch { prsRead = false; }
   const { issues, issuesRead } = readOpenIssues({ env, cwd });
   const { facts } = Facts.readFacts(store.factsFile);
   const built = new Set(facts.filter((one) => one.kind === "built").map((one) => localIdOf(one, store.clone())).filter((id) => id !== null));
@@ -113,10 +114,15 @@ function main(rest, { store, env, out, cwd = process.cwd() }) {
     const ghRead = data.prsRead && data.issuesRead;
     if (!ghRead) out(`! ${GH_UNREADABLE}`);
     for (const warning of processWarnings({ stories, facts: data.facts, now: store.now() })) out(`! Process: ${warning}`);
-    const found = [...leftOut({ ...data, stories, now: store.now() }), ...unlinkedIssues(data.issues, list.items)];
+    const unlinked = unlinkedIssues(data.issues, list.items);
+    const found = [...leftOut({ ...data, stories, now: store.now() }), ...unlinked];
     out(found.length ? found.map((item) => `- [${item.kind}] ${item.text}${item.kind === "issue-without-story" ? "; " : "\n    → "}${item.fix}`).join("\n") : ghRead
       ? "Nothing left out: every story's state matches git, gh and the facts."
       : "Nothing left out in the readable local state; the GitHub check is incomplete.");
+    const kindOf = (id) => list.items.find((item) => item.id === id)?.kind || null;
+    const needs = needsYou({ prs: data.prsRead ? data.prs : [], unlinked, stories: list.items, config: store.config });
+    const away = awayPlan({ stories: list.items, config: store.config, ctx: { facts: data.facts, clone: store.clone(), kindOf, now: store.now() } });
+    for (const text of [needs.line, away.line]) if (text) out(text);
     const refusal = rest.includes("--batch-done") ? batchDoneRefusal(found) : null;
     if (refusal) { out(refusal); return 1; }
     return 0;

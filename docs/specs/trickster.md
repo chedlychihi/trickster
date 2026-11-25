@@ -45,7 +45,7 @@ Flow:
      `.claude/settings.json` lacks `trickster@trickster` in `enabledPlugins`, naming the fix: `claude plugin install
      trickster@trickster --scope project`, run in the main checkout.
   2. Walkthrough (end of /trickster:setup, again with `/where` and `/skills`): the daily loop, where to look (dashboard, retro, the
-     playbook), the orchestration modes (Light / Normal / Turbo / Night) and Codex. No guided first story.
+     playbook), the orchestration modes (Light / Normal / Turbo / Away) and Codex. No guided first story.
   3. Skill-gap suggestions: setup and the orchestrator name needs no installed skill covers (e.g. a project that develops
      and writes a research paper at the same time: research and writing skills, rules adapted to that work). Each
      story has a kind and a work tag the tracker agent sets; 3 stories with the same tag and no skill covering it, or a
@@ -191,7 +191,7 @@ The owner's answers (24-11), worded for any project:
   review, ship + fix, tracker/retro/docs; Codex jobs = core but optional (on when the installer finds Codex)."
 - Round 2: "branches configurable, dev->main by default (a single main allowed); rules in the framework: process rules
   (feature-spec, no-shortcuts, agent-reports, doc templates, collaborating), the playbook system as a mechanism
-  (content per project), git safety hooks, orchestration modes (Light/Normal/Turbo/Night); results = GitHub commit
+  (content per project), git safety hooks, orchestration modes (Light/Normal/Turbo/Away); results = GitHub commit
   status + dashboard; personal tools (rtk, caveman, ponytail, graphify, ui-ux-pro-max, humanizer) suggested by the
   installer, rules never depend on them."
 - Round 3: "package = a Claude Code plugin (agents, skills, hooks, rules; /plugin install and update) + an npm package
@@ -330,7 +330,7 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
 - Windows paths: every path through `path.join`/`path.resolve`, spaces and non-ASCII user names quoted, CRLF accepted in
   the config and hooks, `linkDirs` as junctions (`fs.symlinkSync(..., "junction")`), long worktree paths under 240
   characters (init warns), hooks run by Node, never by the shell (Git Bash and PowerShell alike).
-- `modes.default: "Normal"`.
+- `modes.default: "Normal"`; `modes.awayLengths: [1, 3, 5]` (hours), `modes.morning: "08:00"`, `modes.awayPriority: "below-normal"` (Away, #22).
 
 Config keys (values and an example: "## Config file"): `trickster` (version pin), `project` (name, owner, brief),
 `branches` (base, live, protected, prefixes), `lanes` (name, command, files, cache, lock, lockWaitSeconds, failCount, timeoutMinutes) +
@@ -407,7 +407,7 @@ approves its summary. Every key has a default; the values below are an example w
 
   "codex": { "enabled": "auto", "worktreeRoot": "<home>/codex-wt" },   // round 1: optional, on when init finds Codex
 
-  "modes": { "default": "Normal" },   // Light / Normal / Turbo / Night
+  "modes": { "default": "Normal" },   // Light / Normal / Turbo / Away
 
   "playbook": { "team": "docs/rules/team-playbook.md", "owner": "docs/rules/owner-playbook.md" },
 
@@ -653,7 +653,7 @@ the kept deny rules still refuse reading `core.hooksPath`.
 
 Version 0.1.3 (faster ship, #56, and plugin main-checkout check, #61): lanes by area, a green `codex collect`
 certifies the commit, and changed-files planning; `trickster doctor --setup` checks the plugin is installed for the
-main checkout, and the approvals deny rule is Edit-only.
+main checkout, and the approvals deny rule is Edit-only. Away (#22, docs/specs/attended-away.md) replaces Night: `modes.default` Night migrates to Normal (Away is never a default).
 
 Version 0.1.1 fixes plugin installation: root marketplace, Bash/Windows CLI shims, and project settings merged on init/update with the installed version pin.
 
