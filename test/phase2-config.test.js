@@ -356,17 +356,14 @@ function denies(rules, shell, command) {
   });
 }
 
-// The forms an agent could use to skip the hooks or move core.hooksPath: the git hooks never see them
+// The forms an agent could use to skip the hooks or move core.hooksPath: the git hooks never see them. The flag
+// anywhere in a command moved to hook git-flags (test/setup-install.test.js); the prefix rules stay for a skipped hook
 const DENIED = [
   ["git config --local core.hooksPath", "git config --local core.hooksPath /tmp/none"],
   ["git config --global core.hooksPath", "git config --global core.hooksPath /tmp/none"],
   ["git config --unset core.hooksPath", "git config --unset core.hooksPath"],
   ["git -c core.hooksPath= commit", "git -c core.hooksPath= commit -m x"],
   ["git -c core.hookspath (any case)", "git -c core.hookspath=/dev/null push origin feature/x"],
-  ["git commit ... --no-verify", "git commit -m \"fix\" --no-verify"],
-  ["git -C <dir> commit --no-verify", "git -C sub commit --no-verify -m x"],
-  ["git commit ... -n", "git commit -a -n -m x"],
-  ["git push ... --no-verify", "git push origin feature/x --no-verify"],
   ["git push --no-verify", "git push --no-verify origin feature/x"],
 ];
 for (const [form, command] of DENIED) {

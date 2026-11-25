@@ -11,6 +11,7 @@ const KINDS = ["page", "lane", "agents", "skills", "stage", "importer", "overrid
 const { KINDS: STORY_KINDS, coreStage } = require("../story/stages");
 const { KINDS: FACT_KINDS, STORYLESS } = require("../story/facts");
 const { stageRepair } = require("./stage-repair");
+const { isThemeToken, isThemeValue } = require("../dashboard/tokens");
 
 class ConfigError extends Error {
   constructor(message, errors = [message]) {
@@ -92,6 +93,9 @@ const SCHEMA = obj({
   referenceMaxAgeDays: int(1),
   extensions: list({ type: "extension" }),
 }, ["trickster"]);
+// Optional theme entries share their name and value rules with the dashboard's style output.
+SCHEMA.keys.dashboard.keys.theme = { type: "map", keys: rule(str, isThemeToken, "unknown theme token"),
+  values: rule(str, isThemeValue, "must be a safe CSS token value of up to 200 characters") };
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
@@ -112,7 +116,10 @@ function check(spec, value, at, errors) {
       break;
     case "map":
       if (!isObject(value)) return fail("must be an object");
-      for (const [key, item] of Object.entries(value)) check(spec.values, item, `${at}.${key}`, errors);
+      for (const [key, item] of Object.entries(value)) {
+        if (spec.keys) check(spec.keys, key, `${at}.${key}`, errors);
+        check(spec.values, item, `${at}.${key}`, errors);
+      }
       break;
     case "extension": {
       if (!isObject(value)) return fail("must be an object");

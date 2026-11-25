@@ -34,9 +34,11 @@ Flow:
      Claude never approves its own lane commands. The approval keeps its hash (the command plus `env.pass`) and its
      place (the clone's trust folder). `npx … init` is removed. The deny rules on `approvals.json` are
      `Edit(**/trickster/approvals.json)` (Claude Code matches every file-writing tool through `Edit` rules; a
-     `Write(…)` rule is never matched) plus the Bash and PowerShell forms; `trickster update` removes the
-     `Write(**/trickster/approvals.json)` rule an earlier setup wrote (a `REPAIRS` step's `settings`, run on
-     `.claude/settings.json`).
+     `Write(…)` rule is never matched); hook `git-flags` checks Bash/PowerShell write targets, permitting reads and
+     text that names the file. `trickster update` repairs `.claude/settings.json`, removing the old `Write(…)` rule
+     and exactly the four text rules in both shells: `git * --no-verify*`, `git commit * -n`, `git commit * -n *`,
+     `*approvals.json*`. Guarded-branch push rules, `core.hooksPath` rules and the prefix rules
+     `git commit --no-verify:*`, `git commit -n:*`, `git push --no-verify:*` stay, including when no pin is loaded.
      The plugin is installed and updated from the main checkout: the Claude desktop app starts a worktree session with
      `--project-config-root <main checkout>`, so a project-scope install made inside a worktree never loads, and an
      update from there can uninstall the main checkout's. `trickster doctor --setup` fails when the main checkout's
@@ -629,7 +631,9 @@ Plugin in the main checkout: `trickster doctor --setup` fails when the main chec
 `trickster@trickster` (the desktop app loads a worktree session's plugins from there), naming `claude plugin install
 trickster@trickster --scope project` in the main checkout; `/trickster:update` says the same. Setup's approvals deny
 rule is `Edit(**/trickster/approvals.json)` only; a `REPAIRS` settings step (run by setup and update) removes the
-`Write(…)` rule earlier setups wrote.
+`Write(…)` rule earlier setups wrote. Setup/install part 1 (#19) adds hook `git-flags` for git arguments and approvals
+write targets; its settings repair removes the four text-matching rules in Bash and PowerShell. Guarded pushes,
+`core.hooksPath` rules and hook-skip prefix rules stay. Routine approvals and fact fixes run in chat.
 
 Workflow wired in (#45): welcome adds the contract and orchestrate output; setup adds CLAUDE.md's Workflow block once; feature/fix requests go to feature-build and orchestrate. The real run is open.
 
@@ -641,10 +645,10 @@ chain the project's own (`doctor --git-hooks --chain`, chain.json keeps it for a
 whose files differ from the tag. Trial 1 gaps fixed: the welcome names only playbook files that exist; `--help` after
 any command; `check` names each lane before it runs; ship says "PR checks: none yet"; the merge gate on a base
 without a config (the install PR) is refused cleanly, naming GitHub; a command's synchronous error prints one line,
-never a stack; a `test:<x>` lane covers `test/<x>/**`. Known limits: the `ask` rule covers `trickster approve` (also through node) and deny rules cover writing `approvals.json` in
-Claude's shell, not a script that writes `approvals.json`; a hook added to the project's folder after setup is chained
-only after `doctor --git-hooks --chain` again; the deny rules also refuse reading `core.hooksPath` and a commit
-message naming `--no-verify` (over-refusing).
+never a stack; a `test:<x>` lane covers `test/<x>/**`. Known limits: the `ask` rule covers `trickster approve` (also
+through node); `git-flags` checks shell commands, not git aliases or scripts that write `approvals.json` or run git.
+A hook added to the project's folder after setup is chained only after `doctor --git-hooks --chain` again;
+the kept deny rules still refuse reading `core.hooksPath`.
 
 Version 0.1.3 (faster ship, #56, and plugin main-checkout check, #61): lanes by area, a green `codex collect`
 certifies the commit, and changed-files planning; `trickster doctor --setup` checks the plugin is installed for the

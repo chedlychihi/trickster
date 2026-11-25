@@ -2,7 +2,8 @@
 // (Tests shares Spec's column, an extension stage gets its own right after its core stage's, Done shows the last week),
 // what needs you on top, the pipeline and Running now strip; the story panel: one story whole with its lifecycle.
 // The rules here are pure; every story text is escaped. Tests: test/phase6-dashboard.test.js.
-const { esc, icon, colourOf, day, plural } = require("./html");
+const { esc, icon, day, plural } = require("./html");
+const { stageColour, stageGlyph } = require("./stages");
 const { stepper, pipeline, chips, stepGroups } = require("./lifecycle");
 const { runningRows } = require("./running");
 const { waitingIn } = require("./registry");
@@ -42,7 +43,7 @@ function boardPage(state, registry) {
   const where = (item) => columnOf(item, registry.stages, kinds);
   const cols = columns.map((stage) => {
     const cards = items.filter((item) => where(item) === stage.id).sort((a, b) => (stage.id === "done" ? Date.parse(b.doneAt || 0) - Date.parse(a.doneAt || 0) : (a.order ?? a.id) - (b.order ?? b.id)));
-    return `<section class="col" data-col="${esc(stage.id)}" style="--c:${colourOf(stage.id)}"><h2>${esc(stage.label)} <span class="faint">${cards.length}</span></h2>${cards.map(card).join("")}</section>`;
+    return `<section class="col" data-col="${esc(stage.id)}" style="--c:${stageColour(stage.id)}"><h2>${stageGlyph(stage.id)} ${esc(stage.label)} <span class="faint">${cards.length}</span></h2>${cards.map(card).join("")}</section>`;
   }).join("");
   const held = list.items.filter((item) => item.stage === "hold");
   const red = state.checks[0]?.lanes.filter((lane) => lane.status === "red") || [];

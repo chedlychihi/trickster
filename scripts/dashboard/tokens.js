@@ -1,0 +1,29 @@
+// The dark palette mirrored by look.css :root. The config check and theme output share the same allowlist.
+const { STAGE_MARKS } = require("./stages");
+
+const TOKENS = Object.freeze({
+  bg: "#0f1011", panel: "#151617", card: "#1b1c1e", "card-h": "#222326", line: "#26272a", line2: "#2e3034",
+  text: "#e6e6e8", muted: "#8a8f98", faint: "#5c616b",
+  accent: "#7b8cff", you: "#f2994a", green: "#4cb782", red: "#eb5757", amber: "#f2c94c", blue: "#5e9bf5", violet: "#a78bfa",
+  "green-soft": "#13261c", "green-line": "#1f4a30", "green-ink": "#a7e3c4",
+  "yellow-soft": "#2a2412", "yellow-line": "#5b4b19", "yellow-ink": "#f5dc8f",
+  "red-soft": "#33191a", "red-line": "#5e2629", "red-ink": "#f6b4b4",
+  "accent-soft": "#1e2236", "accent-line": "#3a4270", "accent-ink": "#d6dbff",
+  mono: '"JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace',
+  s1: "4px", s2: "8px", s3: "12px", s4: "16px", s5: "24px", s6: "32px", radius: "10px",
+  ...Object.fromEntries(Object.entries(STAGE_MARKS).flatMap(([id, { colour, soft, ink }]) =>
+    [[`stage-${id}`, colour], [`stage-${id}-soft`, soft], [`stage-${id}-ink`, ink]])),
+});
+
+const isThemeToken = (name) => typeof name === "string" && Object.hasOwn(TOKENS, name);
+const isThemeValue = (value) => typeof value === "string" && value.trim().length > 0 && value.length <= 200
+  && !/[^A-Za-z0-9#%.,()"' -]/.test(value);
+
+/** Safe declarations only; an empty or absent theme adds no style element to the page. */
+function themeCss(theme) {
+  if (!theme || typeof theme !== "object" || Array.isArray(theme)) return "";
+  const entries = Object.entries(theme).filter(([name, value]) => isThemeToken(name) && isThemeValue(value));
+  return entries.length ? `:root{${entries.map(([name, value]) => `--${name}:${value}`).join(";")}}` : "";
+}
+
+module.exports = { TOKENS, isThemeToken, isThemeValue, themeCss };

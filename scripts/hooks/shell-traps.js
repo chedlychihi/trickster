@@ -27,7 +27,7 @@ const EVAL_FLAGS = new Set(["-e", "--eval", "-p", "--print", "-pe"]);
  * The simple commands of a shell text: { words: [{ text, multiline }], heredoc, afterPipe }. Quoted text stays one word
  * (multiline when it holds a line break); heredoc bodies and PowerShell here-strings are skipped and mark their command.
  */
-function parse(text) {
+function parse(text, { redirects = false } = {}) {
   const s = String(text || "");
   const commands = [];
   let words = [];
@@ -60,6 +60,14 @@ function parse(text) {
       pending = [];
     } else if (c === " " || c === "\t" || c === "\r") { endWord(); i += 1; }
     else if (c === ";" || c === "&" || c === "|" || c === "(" || c === ")") { endCommand(c); i += 1; }
+    else if (redirects && c === ">") {
+      // Opt-in operator tokens distinguish a real redirect (even >file) from quoted message text.
+      if (/^(?:\d+|\*)$/.test(word?.text || "")) word = null;
+      endWord();
+      const operator = s[i + 1] === ">" ? ">>" : ">";
+      words.push({ text: operator, redirect: true });
+      i += operator.length;
+    }
     else if (c === "'") {
       const end = s.indexOf("'", i + 1);
       const stop = end < 0 ? s.length : end;
@@ -67,8 +75,9 @@ function parse(text) {
       i = stop + 1;
     } else if (c === "\"") {
       let j = i + 1;
-      while (j < s.length && s[j] !== "\"") j += s[j] === "\\" ? 2 : 1;
-      const inner = s.slice(i + 1, j);
+      while (j < s.length && s[j] !== "\"") j += s[j] === "\\" || (redirects && s[j] === "`") ? 2 : 1;
+      const quoted = s.slice(i + 1, j);
+      const inner = redirects ? quoted.replace(/(?:\\|`)(["\\$`])/g, "$1") : quoted;
       add(inner, inner.includes("\n"));
       i = j + 1;
     } else if ((c === "@") && !word && (s[i + 1] === "'" || s[i + 1] === "\"") && /^[ \t]*\r?\n/.test(s.slice(i + 2))) {

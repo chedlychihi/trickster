@@ -77,9 +77,8 @@ test("setup --answers writes the config, .gitignore, the plugin pin with the ask
   for (const rule of ASK) assert.ok(settings.permissions.ask.includes(rule), rule);
   // the other ways an agent could approve its own lane (review of #42): the CLI through node, a direct write
   for (const rule of ["Bash(node *trickster* approve*)", "PowerShell(node *trickster* approve*)"]) assert.ok(settings.permissions.ask.includes(rule), rule);
-  for (const rule of ["Edit(**/trickster/approvals.json)","Bash(*approvals.json*)", "PowerShell(*approvals.json*)"]) {
-    assert.ok(settings.permissions.deny.includes(rule), rule);
-  }
+  assert.ok(settings.permissions.deny.includes("Edit(**/trickster/approvals.json)"));
+  for (const rule of ["Bash(*approvals.json*)", "PowerShell(*approvals.json*)"]) assert.ok(!settings.permissions.deny.includes(rule), `text rule gone (hook git-flags): ${rule}`);
   assert.match(run.stdout, /trickster update/, "names the next step: the pinned copy");
 });
 
