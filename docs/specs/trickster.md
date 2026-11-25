@@ -413,6 +413,10 @@ approves its summary. Every key has a default; the values below are an example w
 
   "tools": { "suggested": ["rtk", "caveman", "ponytail", "graphify", "ui-ux-pro-max", "humanizer"] },   // never required
 
+  "references": [],                  // picks: { name, link, areas: [<area>], researched: "YYYY-MM-DD" | null }
+  "referencesRejected": [],          // { name, reason, date: "YYYY-MM-DD" }; never suggested again (case-insensitive)
+  "referenceMaxAgeDays": 180,         // positive integer; research is stale after this many calendar days
+
   "extensions": [                     // round 5: a project's own parts
     { "kind": "page",  "name": "Coverage", "module": "tools/dashboard/coverage-page.js" },
     { "kind": "lane",  "name": "e2e", "command": "npm run test:e2e", "files": ["e2e/**", "src/**"] },
@@ -426,6 +430,13 @@ approves its summary. Every key has a default; the values below are an example w
   ]
 }
 ```
+
+Reference keys are optional: absent `references` and `referencesRejected` read as `[]`, and absent
+`referenceMaxAgeDays` as 180; no migration. Only `trickster references` writes them. Pick names are lowercase
+slugs (`[a-z0-9-]`, 1-40 characters), links are `https://` URLs, areas are one or more main-story titles or `"*"`,
+and `researched` is null until fetched research lands. Rejection reasons are the user's text, one line, at most
+200 characters; dates are `YYYY-MM-DD`. Config validation checks shapes only; doctor notes unknown areas against
+the story list. The core ships no reference. See [references](references.md) for picking, research files and reuse.
 
 ## Importer contract (phase 9)
 

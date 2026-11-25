@@ -9,6 +9,11 @@ A variant (a kind, a mode, a second provider) goes through the existing function
 `<variant>-<thing>` file.
 
 Find the twin (a few minutes, before any test or code):
+0. Run `trickster references list --story <id>` and read those picks in `docs/references/<name>.md`, Worth taking
+   first, the rest on demand. Only the parent's area and `*` apply; without an area only `*` applies. At spec start,
+   no pick or only stale dates (older than `referenceMaxAgeDays`, default 180 days) means offer suggestions via
+   skill `references` before the Q&A; offer research again, never refresh automatically. Patterns only: put
+   `from <name>: <pattern>` in the spec's Reuse line for each pattern taken; explain any departure there.
 1. Name the concept (a confirm step, a settings tab, an import) and search it: its words, its ids, its keys. With
    graphify installed, `graphify affected "<name>"` shows who uses a function you'd extend.
 2. Look in the closest existing variant, then the project's shared code (`runtime.paths` of the config).

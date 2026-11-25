@@ -35,4 +35,35 @@ function run(args) {
   return problems.length && !note ? 1 : 0;
 }
 
-module.exports = { FLAGS, run };
+/** Advisory reference upkeep: UTC calendar days make day 180 fine, day 181 stale. Never writes or deletes. */
+function referenceNotes(root, config) {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const picks = config.references;
+  const folder = path.join(root, "docs", "references");
+  const today = Date.parse(new Date().toISOString().slice(0, 10));
+  const notes = [];
+  let areas = new Set();
+  if (picks.some((one) => one.areas.some((area) => area !== "*"))) {
+    try {
+      const store = require("../story/store").openStore(root, { config });
+      // Before the first story list exists, there is no area inventory to check against.
+      areas = fs.existsSync(store.file) ? new Set(store.read().items.filter((one) => !one.parent).map((one) => one.title)) : null;
+    } catch (error) {
+      notes.push(`note: references: cannot check areas (${String(error.message).replace(/\s+/g, " ")})`);
+      areas = null;
+    }
+  }
+  for (const one of picks) {
+    const file = path.join(folder, `${one.name}.md`);
+    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) notes.push(`note: reference ${one.name}: missing docs/references/${one.name}.md`);
+    if (one.researched && (today - Date.parse(one.researched)) / 864e5 > config.referenceMaxAgeDays) notes.push(`note: reference ${one.name}: research ${one.researched} is past referenceMaxAgeDays (${config.referenceMaxAgeDays}); research again`);
+    for (const area of one.areas) if (area !== "*" && areas && !areas.has(area)) notes.push(`note: reference ${one.name}: area ${JSON.stringify(area)} has no story`);
+  }
+  if (fs.existsSync(folder)) for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
+    if (entry.isFile() && entry.name.endsWith(".md") && !picks.some((one) => `${one.name}.md` === entry.name)) notes.push(`note: reference ${entry.name.slice(0, -3)}: docs/references/${entry.name} has no picked entry (orphan)`);
+  }
+  return notes;
+}
+
+module.exports = { FLAGS, run, referenceNotes };
