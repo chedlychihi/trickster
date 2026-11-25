@@ -19,3 +19,10 @@ project keeps its own traps in an override of this rule (`trickster doctor` list
 - `paths` (wrong): comparing paths as strings fails on an 8.3 short temp folder: compare `fs.realpathSync.native`.
 - `permission` (blocked): the permission system denied it: use the dedicated tool (Read, Grep, Edit) or a plainer
   command.
+- `left running`: a report said "Processes left: none" while the agent's own background test run still ran: wait for
+  or stop every background command you started before you report.
+- `kill by pattern`: stopping "your" tests by matching command lines killed other agents' runs on the same machine:
+  stop only the pids you started yourself.
+- `shared machine` (timeouts): a full `npm test` while other agents test gives spawn timeouts that pass alone: run only
+  the files you changed; the full suite runs once, in the ship check. Name a load-only failure as such; never edit
+  the test or re-run it to green.
