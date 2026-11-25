@@ -57,6 +57,7 @@ async function main(args, cwd = process.cwd()) {
   const opts = options(args);
   const root = require("../../hooks/pinned.js").gitPaths(cwd)?.top || cwd;
   const config = loadConfig(root) || withDefaults({});
+  if (opts.restart && require("../lib/workflow-mode").currentMode(root, config) === "Away") throw new Error("Away never restarts your dashboard: it keeps running; any message from you ends Away");
   const dir = stateDir(root, { config });
   if (!dir) throw new Error(`not in a git checkout: ${root}`);
   const pidFile = path.join(dir, "dashboard.json");

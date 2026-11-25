@@ -31,6 +31,10 @@ const REPAIRS = [{
     return { ...raw, extensions: [...extensions, ...names.filter((name) => !facts.has(name)).map((name) => ({ kind: "fact", name }))] };
   },
 }, {
+  // Night became Away (#22): a config whose modes.default is Night reads Away
+  notice: (raw) => (raw.modes?.default === "Night" ? 'modes.default "Night" is now "Away"' : null),
+  config: (raw) => (raw.modes?.default === "Night" ? { ...raw, modes: { ...raw.modes, default: "Away" } } : raw),
+}, {
   // an earlier setup wrote Write(**/trickster/approvals.json): Claude Code never matches it (Edit(...) does the job)
   notice: () => null,
   config: (raw) => raw,

@@ -6,7 +6,8 @@ const path = require("node:path");
 
 const CONFIG_FILE = "trickster.config.json";
 const FORMAT = 1; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
-const MODES = ["Light", "Normal", "Turbo", "Night"];
+const MODES = ["Light", "Normal", "Turbo", "Away"];
+const ALIASES = { night: "Away" }; // the former Night mode: still read, as Away (the migration rewrites a config's modes.default)
 const KINDS = ["page", "lane", "agents", "skills", "stage", "importer", "override", "kind", "fact"];
 const { KINDS: STORY_KINDS, coreStage } = require("../story/stages");
 const { KINDS: FACT_KINDS, STORYLESS } = require("../story/facts");
@@ -81,7 +82,8 @@ const SCHEMA = obj({
   devEnv: obj({ start: str, perWorktree: str, worktreeRoot: str, linkDirs: list(str) }),
   dashboard: obj({ port: int(1, 65535) }),
   codex: obj({ enabled: oneOf(["auto", true, false]), worktreeRoot: str }),
-  modes: obj({ default: oneOf(MODES) }),
+  modes: obj({ default: oneOf([...MODES, "Night"]), awayLengths: rule(list({ type: "number" }), (value) => value.length > 0 && value.every((hours) => hours > 0), "must be a list of hours above 0"),
+    morning: rule(str, (value) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value), "must be a time like 08:00"), awayPriority: oneOf(["below-normal", "normal"]) }),
   playbook: obj({ team: str, owner: str }),
   tools: obj({ suggested: list(str) }),
   references: list(obj({ name: referenceName, link: httpsLink,
@@ -106,6 +108,7 @@ function check(spec, value, at, errors) {
     case "nullable": return value === null ? undefined : check(spec.item, value, at, errors);
     case "string": if (typeof value !== "string" || !value.trim()) return fail("must be a non-empty string"); break;
     case "boolean": if (typeof value !== "boolean") return fail("must be true or false"); break;
+    case "number": if (typeof value !== "number" || !Number.isFinite(value)) return fail("must be a number"); break;
     case "integer":
       if (!Number.isInteger(value) || value < spec.min || value > spec.max) return fail(spec.max === Infinity ? `must be an integer of at least ${spec.min}` : `must be an integer from ${spec.min} to ${spec.max}`);
       break;
@@ -192,7 +195,7 @@ const DEFAULTS = {
   devEnv: { start: null, perWorktree: null, worktreeRoot: ".claude/worktrees", linkDirs: [] },
   dashboard: { port: 7777 },
   codex: { enabled: "auto", worktreeRoot: null },
-  modes: { default: "Normal" },
+  modes: { default: "Normal", awayLengths: [1, 3, 5], morning: "08:00", awayPriority: "below-normal" },
   playbook: { team: "docs/rules/team-playbook.md", owner: "docs/rules/owner-playbook.md" },
   tools: { suggested: ["rtk", "caveman", "ponytail", "graphify", "ui-ux-pro-max", "humanizer"] },
   references: [],
@@ -206,6 +209,7 @@ function withDefaults(raw) {
   const config = structuredClone(DEFAULTS);
   for (const [key, value] of Object.entries(structuredClone(raw))) config[key] = isObject(value) && isObject(config[key]) ? { ...config[key], ...value } : value;
   config.branches.protected ??= [...new Set([config.branches.live, config.branches.base])];
+  config.modes.default = ALIASES[String(config.modes.default).toLowerCase()] || config.modes.default;
   return config;
 }
 
