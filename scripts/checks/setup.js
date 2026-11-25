@@ -23,6 +23,10 @@ function setupChecks(root, { env = process.env } = {}) {
   let config;
   try { config = loadConfig(state.top); add("ok", "trickster.config.json valid"); } catch (error) { add("fail", `${error.message}`); return checks; }
   add(state.problem ? "fail" : "ok", state.problem ? `pinned copy: ${state.problem}. ${fixLine(state.pin)}` : `pinned copy v${state.pin} verified`);
+  // the desktop app loads a worktree session's plugins from the main checkout (--project-config-root)
+  let enabled = false;
+  try { enabled = JSON.parse(fs.readFileSync(path.join(state.main, ".claude", "settings.json"), "utf8").trimStart()).enabledPlugins?.["trickster@trickster"] === true; } catch { /* missing or invalid */ }
+  add(enabled ? "ok" : "fail", enabled ? "trickster@trickster enabled in the main checkout's .claude/settings.json" : "the main checkout's .claude/settings.json does not enable trickster@trickster: its agents and /trickster:* commands are missing in every session. Fix: claude plugin install trickster@trickster --scope project, run in the main checkout (never from a worktree)");
   const dir = path.join(state.main, config.state.dir);
   let hooks = "";
   try { hooks = execFileSync("git", ["config", "--get", "core.hooksPath"], { cwd: state.top, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { /* unset */ }

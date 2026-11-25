@@ -14,6 +14,12 @@ The plugin is updated first. `trickster update`, run from the updated plugin, th
      - or change the marketplace ref to the new tag (`#v<new>`);
      - then `/reload-plugins`.
      You cannot run slash commands for them.
+   - The plugin is installed and updated from the main checkout, never from a worktree session. The Claude desktop
+     app starts a worktree session with `--project-config-root <main checkout>`. A project-scope install made inside
+     a worktree never loads there. An update from a worktree can uninstall the main checkout's install, and then
+     trickster's agents and `/trickster:*` commands vanish in every session. If the main checkout's
+     `.claude/settings.json` lacks `trickster@trickster` in `enabledPlugins`, tell the owner to run
+     `claude plugin install trickster@trickster --scope project` in the main checkout.
    - If the plugin and the pin are the same version, the update re-saves this clone's pinned copy (a new clone, or
      a missing copy).
 2. **Confirm** with the question tool (AskUserQuestion), naming the move: "Update trickster from <pin> to <plugin
