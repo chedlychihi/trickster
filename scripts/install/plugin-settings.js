@@ -15,7 +15,7 @@ const DENY = ["Edit(**/trickster/approvals.json)"];
 const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
 /** Prepare without writing: malformed settings must never be replaced by defaults. */
-function prepareSettings(top) {
+function prepareSettings(top, version = VERSION) {
   const file = path.join(top, SETTINGS);
   const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null;
   let next;
@@ -32,7 +32,7 @@ function prepareSettings(top) {
     throw new Error(`${SETTINGS}: extraKnownMarketplaces.trickster and its source must be objects`);
   }
   next.extraKnownMarketplaces = { ...markets, trickster: { ...current,
-    source: { source: "github", repo: `${OWNER}/trickster`, ref: `v${VERSION}` },
+    source: { source: "github", repo: `${OWNER}/trickster`, ref: `v${version}` },
   } };
   next.enabledPlugins = { ...next.enabledPlugins, "trickster@trickster": true };
   // Claude Code asks the owner before every `trickster approve`, also in auto mode or with an allowlist (#42)

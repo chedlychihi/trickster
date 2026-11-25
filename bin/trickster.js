@@ -37,6 +37,8 @@ const USAGE = `trickster ${VERSION}
   story check-tests <id>              tests-first commits and the tests-written fact's commit in git
   update [--source <repository>]      what /trickster:update runs: check this plugin against its tag, save it as the pinned
                                       copy, back up and migrate the config and state
+  update --from-chat <version>        what /trickster:update runs: moves the plugin to <version> through the claude CLI (in the
+                                      main checkout), then runs that plugin's update
   doctor --setup                      the setup check: node, git, gh, the config, the pinned copy, the git hooks, .gitignore
   import --from <adapter> [--dry-run] bring another workflow's stories into .trickster/; adapters are importer extensions`;
 
@@ -158,6 +160,7 @@ function main(argv) {
   if (command === "doctor" && require("../scripts/checks/doctor").FLAGS.some((flag) => rest.includes(flag))) return require("../scripts/checks/doctor").run(rest);
   if (command === "doctor" && rest.includes("--setup")) return require("../scripts/checks/setup").main();
   if (command === "doctor" && rest.includes("--audit")) return audit(rest);
+  if (command === "update" && rest.includes("--from-chat")) return require("../scripts/install/plugin-update").main(rest);
   if (command === "update") return require("../scripts/install/update").main(rest);
   if (command === "setup") return require("../scripts/install/setup").main(rest);
   if (command === "approve") return require("../scripts/lanes/approve-cli").main(rest);
