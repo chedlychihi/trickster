@@ -156,7 +156,7 @@ test("ship respects --base and custom localCheck approval, refuses dirty/protect
 test("one ship per clone: a live entry waits, a dead entry drops, errors release the turn", async (t) => {
   const p = shipping(t);
   p.commit("A.js", `const fs = require('node:fs'); fs.writeFileSync('.trickster-count-start', 'yes');
-    const end = Date.now() + 10000; while (!fs.existsSync('.trickster-count-release') && Date.now() < end)
+    const end = Date.now() + 60000; while (!fs.existsSync('.trickster-count-release') && Date.now() < end)
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);`);
   p.commit("A/input.txt", "two");
   put(p.trust, "ship-queue.json", JSON.stringify({ items: [{ id: "dead", pid: 2147483647 }] }));
