@@ -76,7 +76,7 @@ Read 25-11 (`docs/references/jira.md`, `linear.md`, `github-issues.md`):
   done when its last story is done. Migration: a `v0NN` tag becomes milestone `v0.N.N`.
 - Inbox: `story idea "<text>" [--main <id>]`; `story triage <id> accept --main <m> | accept --story <s> | duplicate
   <n> | decline --reason "…" | snooze --until <YYYY-MM-DD> | snooze --on <n>`.
-- Steps: `story step <id> "<text>"` adds a to-do (text up to 200 characters; longer goes to `details`);
+- Steps: `story step <id> "<text>"` adds a to-do (text up to 120 characters; longer goes to `details`);
   `step-done` / `step-undo` as today; `story task` / `tick` / `untick` become aliases. `story log <id> --kind <kind>
   "<text>"` (up to 2000 characters).
 - Resolve: `story resolve <id>[.<step>] <kind> [--to n] [--pr n] [--reason "…"] [--until date]`; a story with open
@@ -97,7 +97,7 @@ Read 25-11 (`docs/references/jira.md`, `linear.md`, `github-issues.md`):
   - starts with the name of a file in `agents/` or `general-purpose`, then `:`; or `auto:`, `Codex`, `Your note`,
     `cause `, `Session `, `Reference ` → log `report`;
   - starts with `morning:`, `later:`, `Queued`, `Parked` → an Inbox item linked to the story;
-  - any other open step on an open story → stays a step (text over 200 characters: the first 200 in `text`, the whole
+  - any other open step on an open story → stays a step (text over 120 characters: a short `text`, the whole
     in `details`; the 30-step cap does not apply to migrated steps);
   - any other open step on a Done story → an Inbox item "from Done #<id>".
   Today's `tasks` entries join the steps. The migration ends with the main-story proposal (Flow 1) and prints how
@@ -108,6 +108,14 @@ Read 25-11 (`docs/references/jira.md`, `linear.md`, `github-issues.md`):
   `decision`); dashboard `board.js:30`, `lifecycle.js` `stepGroups` (steps and log); import/shape.js:71-100 and
   import/state.js:20 (accept FORMAT 1, converted through the migration). Readers that only count to-dos keep
   reading `steps`.
+- Writing (owner 25-11): every text a story holds and the dashboard shows is brief, plain and human. A new core rule
+  `rules/story-writing.md`, read by the orchestrator and every role that writes to the list: one idea per line, the
+  user's words kept, no jargon or filler, a step starts with a verb. Limits: title 80 characters, a step 120, a "Done
+  when" line 120, a story's description 3 sentences; longer text goes to `details`, never cut silently. When a
+  humanizer skill is installed (a suggested tool at setup), the writer runs it over its text before saving; without
+  it the rule's checklist applies. The user's own text is never rewritten silently: a rewrite is proposed in triage.
+  The dashboard's own labels, empty states and messages follow the same rule; the migration keeps old texts as they
+  are (long ones split into `text` and `details`).
 - Away: `needsYou` and `awayPlan` count Inbox items (3 min) and stale items (1 min); `story triage` in Away writes the
   proposal as a `later` log entry (on the Inbox item when no story is in play) and exits 0.
 - Board values (for #74 and #75): a swimlane per main story with its progress (done of total) and "3/5 open"; a
@@ -119,7 +127,7 @@ Read 25-11 (`docs/references/jira.md`, `linear.md`, `github-issues.md`):
 1. Model and verbs: FORMAT 2 fields, `story main` and milestone verbs, Inbox exits, resolve, log, facts, sync,
    restore; new files `scripts/story/mains.js`, `inbox.js`, `resolve.js`, `cli-inbox.js` (stories.js is 255 lines).
 2. Migration and readers: `migrate-steps.js`, the `MIGRATIONS` step, the readers above.
-3. Skills and rules: `triage`, `orchestrate` (`list.md`, `notice.md`), `session-end`, the agent-report rule (reports
+3. Skills and rules: new rule `rules/story-writing.md`, `triage`, `orchestrate` (`list.md`, `notice.md`), `session-end`, the agent-report rule (reports
    go to the log), the stale line, the re-triage after a main-story change, the Away rule.
 
 ## Test plan
@@ -128,7 +136,7 @@ Journey (`test/story-management.test.js`, temp project): an idea → Inbox; acce
   "Done when" → offered back to the Inbox; duplicate exit → text in #n's log; close #n with an open step → refused
   naming it; resolve the step `moved` to #m, close #n `done` with its PR; the trail reads back; a snooze by date and by
   `--on <n>` returns; an agent's decline becomes a `later` proposal; add a main story → the re-triage proposal lists
-  stories.
+  stories; a 130-character step goes to `details` with a 120-character `text`.
 Migration (`test/story-migration.test.js`): a fixture with each step kind (a done note, a done to-do, decision, each
   agent prefix, auto:, morning:, Queued, a 1900-character to-do, 31 to-dos on one story, a step on a Done story, a
   `tasks` entry) → each lands as the sort says, nothing dropped, counts printed; a second run changes nothing; a crash
