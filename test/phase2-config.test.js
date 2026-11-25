@@ -44,7 +44,7 @@ test("the spec's example config is valid", () => {
 test("loadConfig reads a BOM and CRLF config from the project root; no config: null", (t) => {
   const { loadConfig } = lib("config");
   const p = project(t, { config: `\uFEFF{\r\n  "version": 1,\r\n  "trickster": "${PIN}",\r\n  "modes": { "default": "Night" }\r\n}\r\n` });
-  assert.equal(loadConfig(p.main).modes.default, "Away");
+  assert.equal(loadConfig(p.main).modes.default, "Normal", "Away is time-boxed, never a default: Night reads as Normal");
   const bare = project(t, { config: null });
   assert.equal(loadConfig(bare.main), null);
 });
@@ -173,10 +173,11 @@ test("modes: this clone's git setting, else the config's modes.default", () => {
   const { resolveMode, MODES } = lib("workflow-mode");
   assert.deepEqual(MODES, ["Light", "Normal", "Turbo", "Away"]);
   assert.equal(resolveMode({ config: withDefaults(valid()) }), "Normal");
-  const away = withDefaults(valid({ modes: { default: "Away" } }));
-  assert.equal(resolveMode({ config: away }), "Away");
-  assert.equal(resolveMode({ config: away, configured: "turbo" }), "Turbo");
-  assert.equal(resolveMode({ config: away, configured: "fast" }), "Away", "an unknown setting: the default");
+  const light = withDefaults(valid({ modes: { default: "Light" } }));
+  assert.equal(resolveMode({ config: light }), "Light");
+  assert.equal(resolveMode({ config: light, configured: "turbo" }), "Turbo");
+  assert.equal(resolveMode({ config: light, configured: "fast" }), "Light", "an unknown setting: the default");
+  assert.equal(withDefaults(valid({ modes: { default: "Away" } })).modes.default, "Normal", "Away is time-boxed, never a default");
 });
 
 test("setMode stores the mode in this clone only; an unknown mode is refused", (t) => {

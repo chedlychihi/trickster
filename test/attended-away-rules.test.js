@@ -68,17 +68,30 @@ test("config: modes gains away, awayLengths, morning and awayPriority, with thei
   }
 });
 
-test("migration: a config whose modes.default is Night becomes Away, and a second run changes nothing", () => {
+test("migration: a config whose modes.default is Night becomes Normal (Away is never a default), and a second run changes nothing", () => {
   const { MIGRATIONS, REPAIRS } = lib("migrations");
   const steps = [...MIGRATIONS, ...REPAIRS].filter((step) => typeof step.config === "function");
   const run = (raw) => steps.reduce((next, step) => step.config(next), structuredClone(raw));
   const old = valid({ modes: { default: "Night" } });
   const fixed = run(old);
-  assert.equal(fixed.modes.default, "Away");
+  assert.equal(fixed.modes.default, "Normal");
   assert.deepEqual(errorsOf(fixed), []);
   assert.deepEqual(run(fixed), fixed);
   assert.deepEqual(run(valid()), valid(), "a config without modes is left alone");
   assert.equal(run(valid({ modes: { default: "Light" } })).modes.default, "Light");
+});
+
+test("modes: a default of Away or Night reads as Normal; with no awayUntil the mode is Normal and merge is not refused for Away", (t) => {
+  const { currentMode } = lib("workflow-mode");
+  for (const word of ["Away", "Night"]) {
+    const p = project(t, { config: minimalConfig({ project: { name: "x", owner: "t" }, branches: { base: "main" }, modes: { default: word } }) });
+    const config = lib("config").loadConfig(p.main);
+    assert.equal(config.modes.default, "Normal", `modes.default ${word}`);
+    assert.equal(currentMode(p.main, config), "Normal");
+    fs.writeFileSync(path.join(p.dir, "gh.json"), "[]");
+    const run = cli(p, ["merge", "5"]);
+    assert.doesNotMatch(run.stdout + run.stderr, /Away never merges/, "no awayUntil: not away, so the merge is not refused for Away");
+  }
 });
 
 test("modes: night is an alias of away; an unknown mode names the four", (t) => {

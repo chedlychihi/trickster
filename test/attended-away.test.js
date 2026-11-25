@@ -55,7 +55,7 @@ test("offer: nothing to do and nothing to plan -> no Needs you line and no Away 
   assert.doesNotMatch(out.stdout, /Needs you: |Then Away/);
 });
 
-const LEAVING = ["going gaming", "I'm afk", "Going AFK", "going to bed", "Good night", "good night, see you", "call it a day", "done for today", "see you tomorrow", "how long should I wait"];
+const LEAVING = ["going gaming", "I'm afk", "Going AFK", "going to bed", "Good night", "good night, see you", "call it a day", "done for today", "see you tomorrow", "how long should I wait", "how long should I wait?", "going to bed, can you keep going?"];
 const NOT_LEAVING = ["how does away mode work?", "the dialog stays away", "gn", "afk", "away", "playing", "I am playing with the config", "why does good night mode exist?"];
 
 test("offer: a leaving phrase gets the offer through the prompt hook; single words and questions about Away get none", () => {
