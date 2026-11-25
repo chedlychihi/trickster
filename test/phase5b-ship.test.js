@@ -109,7 +109,7 @@ test("ship: gh unreachable stops before the push; a fork's PR on the same branch
   assert.notEqual(down.status, 0);
   assert.equal(gitIn(p.dir, "--git-dir", p.remote, "branch", "--list", "feature/x").trim(), "", "nothing pushed");
   put(p.dir, "github.json", JSON.stringify([{ number: 7, state: "OPEN", title: "fork", body: "", headRefName: "feature/x",
-    headRefOid: "e".repeat(40), baseRefName: "main", fork: true, headRepositoryOwner: { login: "someone" }, url: "https://example.test/pr/7" }]));
+    headRefOid: "e".repeat(40), baseRefName: "main", fork: true, isCrossRepository: true, headRepositoryOwner: { login: "someone" }, url: "https://example.test/pr/7" }]));
   const run = p.run("ship", p.args);
   assert.equal(run.status, 0, run.stderr); assert.match(run.stdout, /example.test\/pr\/8/);
   assert.equal(p.calls().filter((args) => args[1] === "create").length, 1);
