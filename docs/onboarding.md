@@ -56,7 +56,7 @@ Setup creates or merges `.claude/settings.json`, keeping every other key and per
   "permissions": {
     "ask": ["Bash(trickster approve:*)", "Bash(trickster.cmd approve:*)", "PowerShell(trickster approve:*)", "PowerShell(trickster.cmd approve:*)",
             "Bash(node *trickster* approve*)", "PowerShell(node *trickster* approve*)"],
-    "deny": ["Edit(**/trickster/approvals.json)", "Write(**/trickster/approvals.json)", "Bash(*approvals.json*)", "PowerShell(*approvals.json*)"]
+    "deny": ["Edit(**/trickster/approvals.json)", "Bash(*approvals.json*)", "PowerShell(*approvals.json*)"]
   }
 }
 ```
