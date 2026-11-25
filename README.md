@@ -31,6 +31,12 @@ and the clone letter. It then runs `trickster update`, `trickster doctor --git-h
 per lane, each behind Claude Code's Allow prompt. No lane runs at setup. `npx … init` is gone.
 Workflow wired in (#45): every welcome adds the contract and orchestrate output; setup adds CLAUDE.md's Workflow block once; feature/fix requests use feature-build and orchestrate.
 Issue intake: session start lists unlinked open GitHub issues for triage into a story and a tracking comment; doctor notes them without failing.
+References part 1 (#62): `/trickster:references` offers comparable products for the user to pick. The CLI records
+picks and rejections: `trickster references add <name> --link <https-url> --areas <a,b>`, `reject <name> --reason
+"<text>"`, `list [--area <name> | --story <id>]`, `researched <name>` and `drop <name>` (all under
+`trickster references`). The researcher writes one labelled file per pick in `docs/references/`; doctor notes
+missing files, research older than 180 days (configurable), unknown areas and orphan files. Spec start, reuse-first
+and card review read the area's picks; Reuse lines cite `from <name>: <pattern>`. The core ships no picks.
 `/trickster:update` runs `trickster update` from the updated plugin:
 - It checks the plugin's files against the tag's commit; a moved tag or a plugin that differs is refused.
 - It backs up and migrates the config and the state; a failure restores the backup.

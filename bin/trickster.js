@@ -22,6 +22,7 @@ const USAGE = `trickster ${VERSION}
   runs [--last N]                     recent check and ship runs
   codex run|collect <story>           sandboxed job in a full clone; collect tests-first patches or uncommitted work
   story [<command>]                   stories and facts: list, add, set, show, done, fact, watch, … (scripts/story/cli.js)
+  references [<command>]              picked references: add, reject, list [--area <name> | --story <id>], researched, drop
   hook <name>                         run one hook of this package (the plugin's hooks call it)
   dashboard [--port N] [--restart]    the local dashboard on 127.0.0.1: prints its address and start token;
                                       --restart replaces the one running
@@ -70,6 +71,7 @@ function doctor() {
       const { loadOverrides, overrideLines } = require("../scripts/lib/overrides");
       const loaded = loadOverrides(state.top, config);
       lines.push(...overrideLines(loaded, VERSION));
+      lines.push(...require("../scripts/checks/doctor").referenceNotes(state.top, config));
       if (loaded.refused.length) configProblem = "override refused";
       try {
         lines.push(...require("../scripts/story/issue-intake").doctorNotes(state.top, config));
@@ -110,7 +112,7 @@ function audit(args) {
   const config = loadConfig(root) || withDefaults({});
   const done = require("../scripts/audit/run").audit(root, config, { update: args.includes("--update-baseline") });
   for (const area of done.updated) console.log(`baseline ${area} updated (.trickster-baselines/)`);
-  console.log(done.problems.length ? done.problems.map((line) => `- ${line}`).join("\n") : "Audit clean: doc sizes, doc templates, near copies.");
+  console.log(done.problems.length ? done.problems.map((line) => `- ${line}`).join("\n") : "Audit clean.");
   return done.problems.length ? 1 : 0;
 }
 
@@ -144,6 +146,7 @@ function main(argv) {
   if (command === "hook") return hook(rest[0]);
   if (process.platform !== "win32") process.stderr.write(`trickster: not tested on ${process.platform}\n`);
   if (command === "story") return require("../scripts/story/cli").main(rest);
+  if (command === "references") return require("../scripts/references/cli").main(rest);
   if (command === "codex") return require("../scripts/codex/cli").main(rest);
   if (command === "import") return require("../scripts/import/cli").main(rest);
   if (command === "check") return require("../scripts/lanes/check").main(rest);

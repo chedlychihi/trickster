@@ -34,6 +34,10 @@ const list = (items) => ({ type: "array", items });
 const obj = (keys, required = []) => ({ type: "object", keys, required });
 const oneOf = (values) => ({ type: "enum", values });
 const rule = (base, test, says) => ({ ...base, test, says });
+const date = rule(str, (value) => /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value, "must be YYYY-MM-DD");
+const referenceName = rule(str, (value) => /^[a-z0-9-]{1,40}$/.test(value), "must be a slug of 1-40 lowercase letters, digits or -");
+const rejectedName = rule(str, (value) => /^[a-z0-9-]{1,40}$/i.test(value), "must be a slug of 1-40 letters, digits or -");
+const httpsLink = rule(str, (value) => /^https:\/\//.test(value) && URL.canParse(value) && new URL(value).hostname !== "", "must be an https:// URL");
 // A name some table is looked up by: never an Object.prototype key (constructor, toString, …)
 const plain = (value) => !(value in Object.prototype);
 
@@ -80,6 +84,13 @@ const SCHEMA = obj({
   modes: obj({ default: oneOf(MODES) }),
   playbook: obj({ team: str, owner: str }),
   tools: obj({ suggested: list(str) }),
+  references: list(obj({ name: referenceName, link: httpsLink,
+    areas: rule(list(str), (value) => value.length > 0, "must have one or more areas"),
+    researched: { type: "nullable", item: date } }, ["name", "link", "areas", "researched"])),
+  referencesRejected: list(obj({ name: rejectedName,
+    reason: rule(str, (value) => value.length <= 200 && !/[\r\n\u2028\u2029]/.test(value), "must be one line, at most 200 characters"),
+    date }, ["name", "reason", "date"])),
+  referenceMaxAgeDays: int(1),
   extensions: list({ type: "extension" }),
 }, ["trickster"]);
 // Optional theme entries share their name and value rules with the dashboard's style output.
@@ -92,6 +103,7 @@ const isObject = (value) => value !== null && typeof value === "object" && !Arra
 function check(spec, value, at, errors) {
   const fail = (problem) => errors.push(`${at}: ${problem}`);
   switch (spec.type) {
+    case "nullable": return value === null ? undefined : check(spec.item, value, at, errors);
     case "string": if (typeof value !== "string" || !value.trim()) return fail("must be a non-empty string"); break;
     case "boolean": if (typeof value !== "boolean") return fail("must be true or false"); break;
     case "integer":
@@ -183,6 +195,9 @@ const DEFAULTS = {
   modes: { default: "Normal" },
   playbook: { team: "docs/rules/team-playbook.md", owner: "docs/rules/owner-playbook.md" },
   tools: { suggested: ["rtk", "caveman", "ponytail", "graphify", "ui-ux-pro-max", "humanizer"] },
+  references: [],
+  referencesRejected: [],
+  referenceMaxAgeDays: 180,
   extensions: [],
 };
 

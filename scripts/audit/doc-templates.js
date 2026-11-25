@@ -7,6 +7,7 @@ const path = require("node:path");
 const TEMPLATES = {
   spec: ["Spec values", "Test plan", "Status"],
   "module-note": ["What it does", "Settings", "Data", "Tests"],
+  reference: ["How it was read", "What it does", "How it is built", "Worth taking"],
 };
 const MARK = /^<!--\s*template:\s*([\w-]+)\s*-->/;
 const lines = (text) => String(text).replace(/\r\n/g, "\n").split("\n");
