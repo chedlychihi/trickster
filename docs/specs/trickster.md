@@ -281,6 +281,19 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
   so the config's quoting is cmd's. `check-secrets` covers `trickster.config.json`; the config holds names, never values.
 - Codex: the sandbox argv of the proven Codex runner unchanged (`workspace-write`, no network, `/tmp` excluded, memories
   off); a write outside the worktree is the sandbox's refusal.
+- Faster ship (#56, part 1), for any project: (1) the check runs only the lanes whose `files` cover a changed file and
+  the `fallbackLane` for a file no lane covers, so a project splits its suite into lanes by area (proposing area lanes
+  at setup from a project's folders is an idea, not built). This repo's own `trickster.config.json` does: `docs` (`skills/**`, `rules/**`, `agents/**`, `docs/**`, `*.md`) → the docs/skill tests; `dashboard`
+  (`scripts/dashboard/**`) → its tests; `codex` (`scripts/codex/**`) → the phase7 tests; `story` (`scripts/story/**`)
+  → the story tests; the fallback lane `unit` (`npm test`, every test file) for any other change. Every file under
+  `test/` belongs to at least one lane (no orphaned test). (2) A green `codex collect` whose patch leaves
+  `trickster.config.json` unchanged certifies its commit exactly as a green `trickster check` does (the same record,
+  `checks.json` in the clone's trust folder, with each lane's name and a fingerprint of its command and `files`),
+  so `trickster check`, `ship` and `merge` on that commit reuse it ("Reused green check of <sha>"), with no second run.
+  A certificate is reused only for the same commit and the same lane commands and files that ran; an old certificate
+  without fingerprints requires another check.
+  Changed-files planning of the check (part 3) comes later.
+  Status: tests-first commits `22a6115`, `7b6165f`; built (area lanes and collect certification with command/files fingerprints).
 - "Before a release" = `trickster check --all` (`releaseRunsAll`): every lane, no cache. A project's release tooling is
   its own extension.
 - `state.retentionDays: 30` covers check results, runs, screenshots and logs; stories, facts and hand-offs never expire.
