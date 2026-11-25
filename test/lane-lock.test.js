@@ -87,6 +87,7 @@ test("1. two runners of lane A start together: exactly one holds, the other prin
   const waiter = runners.find((one) => /waiting for A/.test(one.out()));
   assert.match(waiter.out(), new RegExp(`waiting for A \\(held by [^\\n]*wt (one|two)[^\\n]*, pid ${lock.pid}, since `));
   assert.equal(runners.filter((one) => /waiting for A/.test(one.out())).length, 1, "only one of the two waits");
+  await until(() => markers(p).length >= 1, "the holder's lane marker");
   assert.equal(markers(p).length, 1, "only the holder runs the lane");
   p.release();
   assert.deepEqual(await Promise.all(runners.map((one) => one.done)), [0, 0]);
