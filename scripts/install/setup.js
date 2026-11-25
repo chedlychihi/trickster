@@ -135,17 +135,18 @@ function apply(root, answers, { out = console.log, err = (line) => process.stder
   return 0;
 }
 
-/** `trickster setup --detect | --answers <file>` */
+/** `trickster setup --detect | --answers <file> | --shim | --remove-shim` (the shim: on the user's yes, scripts/install/shim.js) */
 function main(args, { cwd = process.cwd(), out = console.log, err = (line) => process.stderr.write(`${line}\n`) } = {}) {
   try {
     if (args.length === 1 && args[0] === "--detect") { out(JSON.stringify(detect(cwd), null, 2)); return 0; }
+    if (args.length === 1 && (args[0] === "--shim" || args[0] === "--remove-shim")) return require("./shim").main(args, { out });
     if (args.length === 2 && args[0] === "--answers") {
       let answers;
       try { answers = JSON.parse(fs.readFileSync(args[1], "utf8").replace(/^﻿/, "")); } catch (error) { err(`trickster setup: the answers file ${args[1]} is not readable JSON (${error.message})`); return 1; }
       return apply(cwd, answers, { out, err });
     }
   } catch (error) { err(`trickster setup: ${error.message}`); return 1; }
-  err("trickster setup --detect | --answers <file> (type /trickster:setup in Claude Code)");
+  err("trickster setup --detect | --answers <file> | --shim | --remove-shim (type /trickster:setup in Claude Code)");
   return 1;
 }
 
