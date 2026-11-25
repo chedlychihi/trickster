@@ -21,6 +21,9 @@ settings.
 Workflow self-fixes (#38): skills name plugin agent types, ambiguous briefs and main stories take no agent,
 main stories take no job card, `docs/parity.md` is the one parity checklist, shipping uses `trickster ship`, and
 shipped/merged facts tick ship/merge tasks.
+Version 0.1.3 adds faster ship (#56: lanes by area, a green collect certifies the commit, changed-files planning);
+`trickster doctor --setup` checks the plugin is installed for the main checkout, and the approvals deny rule is
+Edit-only (#61).
 Version 0.1.2 (Claude-guided setup, #42): install the plugin, then type `/trickster:setup`. Claude runs
 `trickster setup --detect`, which writes nothing, and shows you one summary to confirm. Then it runs
 `trickster setup --answers <file>`, which writes the config, the `.gitignore` line, the plugin pin with an `ask` rule
