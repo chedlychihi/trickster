@@ -73,6 +73,7 @@ Open questions: none (decisions below).
   | `commit` | `--no-verify` and any unique prefix of it (`--no-ver`), `--no-verify=…`, `-n`, `n` in a short-flag group before a value-taking flag (`-an`, `-anm x`) | `-amn` (`n` is `-m`'s value), text after `-m` / `-F` / `--message` |
   | `push` | `--no-verify` and its prefixes | `-n` (dry run) |
   | `merge`, `rebase`, `am`, `cherry-pick` | `--no-verify` and its prefixes | `-n` (no stat) |
+  | `stash` | every form (bare, `push`, `pop`, `apply`, `drop`, `clear`, `-u`), for the main conversation and agents alike: the stash list is shared by every worktree. The refusal says "commit WIP on your own branch instead" | |
   | any | `-c core.hooksPath=…` (any case), `config … core.hooksPath`, `GIT_CONFIG_PARAMETERS` / `GIT_CONFIG_COUNT` set for the call | |
 
   A write to the approvals file means: a redirect (`>`, `>>`, `Out-File`, `Set-Content`, `Add-Content`, `tee`) or a
@@ -128,7 +129,9 @@ Part 1 (`test/setup-install.test.js`): passes: `git commit -m "x --no-verify"`, 
   `bash -c "git commit -n"`, `git -c core.HooksPath=/x commit`, `GIT_CONFIG_COUNT=1 git commit`, `git push
   --no-verify`; a redirect or `Copy-Item` onto the approvals file. The settings repair removes exactly the four text
   rules once (a second run and an owner's own rule untouched). No pin loaded (the hook skipped): `git commit -n` is
-  still refused by the kept prefix deny rule.
+  still refused by the kept prefix deny rule. `git stash` in every form (bare, `push -u`, `pop`, `apply`, `drop`,
+  `clear`), also behind `git -C dir`, is refused in Bash and PowerShell, the message naming "commit WIP on your own
+  branch instead" (owner decision 25-11).
 Part 2 (`test/setup-install.test.js`, fake `claude` script): from a worktree, the lines run in the main checkout in
   order: update first; the remove/add/install fallback only when the version did not move; `remove` always carries
   `--scope project`; then `trickster update`. The shim runs the pinned copy of the nearest project; outside a project

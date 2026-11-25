@@ -85,6 +85,17 @@ for (const [command, names] of REFUSED) {
   });
 }
 
+// owner decision 25-11: the stash list is shared by every worktree, so no form of stash is allowed
+for (const command of ["git stash", "git stash push -u -m x", "git stash pop", "git stash apply", "git stash drop", "git stash clear", "git stash -u", "git -C dir stash", "git add . && git stash pop"]) {
+  test(`git-flags refuses git stash, telling to commit WIP: ${command}`, () => {
+    for (const tool of ["Bash", "PowerShell"]) {
+      const done = run(command, tool);
+      assert.equal(done.code, 2, `${tool}: should refuse (stderr: ${done.stderr})`);
+      assert.ok(done.stderr.includes("commit WIP on your own branch instead"), `${tool}: ${done.stderr}`);
+    }
+  });
+}
+
 test("hooks.json runs git-flags for Bash and PowerShell before a command", () => {
   const { hooks } = JSON.parse(fs.readFileSync(path.join(ROOT, "hooks", "hooks.json"), "utf8"));
   const entry = hooks.PreToolUse.find((one) => /Bash/.test(one.matcher) && /PowerShell/.test(one.matcher) && one.hooks.some((h) => /pinned\.js"? git-flags/.test(h.command)));
