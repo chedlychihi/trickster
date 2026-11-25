@@ -95,10 +95,9 @@ The real run: in this repo, `/trickster:references suggest` through Claude Code,
 
 Tests first: 11780e9, on main 24f82ea. Part 1 implemented: pick/reject/list/researched/drop CLI, optional config keys,
 reference template, researcher and write guard, doctor notes, spec-start suggestions and area-aware reuse/review.
-Automated: references and phase4b docs 21/21; workflow self-fixes 6/6; doctor audit clean. Full npm suite:
-524 passed, 4 skipped, 4 failed here (three existing Windows process-cleanup checks; one fixture assumes temp
-is outside the checkout, which this sandbox cannot write). Tests unchanged. Area notes wait for a story list to
-exist. The real run through Claude Code is for the orchestrator after this build:
+Automated: references and phase4b docs 21/21; workflow self-fixes 6/6; doctor audit clean; collected 25-11 with the
+lanes green on Windows. Tests unchanged. Area notes wait for a story list to exist. Not done yet: the real run
+through Claude Code:
 suggest, pick the four starters, see research files land, then start a spec that quotes its area's references.
 Later parts: setup and retro suggestions, more readers. The test-quality story (`docs/specs/test-quality.md`)
 cites the testing references once they land.
