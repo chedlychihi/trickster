@@ -150,13 +150,14 @@ test("move: a story placed before another of its group; across groups refused", 
 
 // ---------- links, waits, parts, tasks, brief, merge, release, pictures, the work tag
 
-test("links: a sub-story one level only, at most 3 open per main story unless the user's OK; a plain main story follows its sub-stories", () => {
+test("links: a sub-story one level only, at most 5 open per main story unless the user's OK (story management, spec Settings); a plain main story follows its sub-stories", () => {
   const { checkParent, groupStage } = lib("links");
-  const list = listOf({ title: "main" }, { title: "s1", parent: 1 }, { title: "s2", parent: 1 }, { title: "s3", parent: 1 }, { title: "s4" });
-  assert.match(checkParent(list.items, 5, 1).error, /3 open sub-stories/);
-  assert.equal(checkParent(list.items, 5, 1, { force: true }).ok, true);
+  const list = listOf({ title: "main" }, { title: "s1", parent: 1 }, { title: "s2", parent: 1 }, { title: "s3", parent: 1 }, { title: "s4", parent: 1 }, { title: "s5", parent: 1 }, { title: "s6" });
+  assert.equal(checkParent(list.items.filter((item) => item.id !== 6), 7, 1).ok, true, "4 open: a fifth fits");
+  assert.match(checkParent(list.items, 7, 1).error, /5 open sub-stories/);
+  assert.equal(checkParent(list.items, 7, 1, { force: true }).ok, true);
   assert.match(checkParent(list.items, 1, 2).error, /one level/);
-  assert.match(checkParent(list.items, 5, 5).error, /own main story/);
+  assert.match(checkParent(list.items, 7, 7).error, /own main story/);
   assert.equal(groupStage([{ stage: "done" }, { stage: "done" }]), "done");
   assert.equal(groupStage([{ stage: "building" }, { stage: "merge" }, { stage: "done" }]), "building");
   assert.equal(groupStage([]), null);
@@ -384,14 +385,14 @@ test("CLI: add, list, show, step, task, tick, note, done; stories.json in the ma
   run("step", "1", "found it in the session code");
   run("step-done", "1", "1");
   run("task", "1", "add the regression test");
-  run("tick", "1", "1", "--by", "builder");
+  run("tick", "1", "3", "--by", "builder"); // task is an alias of step now: the to-do is step 3 (story management, spec "Steps")
   run("note", "1", "Keep the old cookie");
   const list = run("list");
   assert.match(list, /Needs you \(1\):[\s\S]*#2 .*Write the README.*needs you: which sections\?/);
-  assert.match(list, /Next \(1\):[\s\S]*#1 .*\[Fix\] Fix the login.*1\/2.*tag: auth/);
+  assert.match(list, /Next \(1\):[\s\S]*#1 .*\[Fix\] Fix the login.*2\/3.*tag: auth/);
   const shown = run("show", "1");
   assert.match(shown, /\[x\] 1\. find it/);
-  assert.match(shown, /task \[x\] 1\. add the regression test \(builder\)/);
+  assert.match(shown, /^ +\[x\] 3\. add the regression test \(builder\)/m);
   assert.match(shown, /your note: Keep the old cookie/);
   assert.match(run("done", "1"), /Done #1/);
   assert.match(run("list"), /Done \(1\):[\s\S]*#1/);
