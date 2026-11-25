@@ -18,7 +18,7 @@ const state = read(stateFile) || { version: "0.0.1", target: "0.0.1", moves: fal
 const save = () => fs.writeFileSync(stateFile, JSON.stringify(state));
 const [group, action] = args;
 if (group === "plugin" && action === "list") {
-  process.stdout.write(`Installed plugins:\n\n  ❯ trickster@trickster\n    Version: ${state.version}\n    Scope: project\n    Status: ✔ enabled\n`);
+  process.stdout.write(state.list ?? `Installed plugins:\n\n  ❯ trickster@trickster\n    Version: ${state.version}\n    Scope: project\n    Status: ✔ enabled\n`);
 } else if (group === "plugin" && action === "update" && state.moves) { state.version = state.target; save(); }
 else if (group === "plugin" && action === "install") { state.version = state.target; save(); }
 else if (group === "plugin" && action === "uninstall") {
