@@ -42,7 +42,8 @@ function updateFromChat(cwd, { version, claude = ["claude"], home = os.homedir()
     cli(["plugin", "uninstall", PLUGIN, "--scope", "project"], record.projectPath);
     run("git", ["checkout", "--", ".claude/settings.json"], record.projectPath); // the uninstall leaves the tracked settings changed
   }
-  if (!cli(["plugin", "marketplace", "update", "trickster"]).ok || !cli(["plugin", "update", PLUGIN]).ok) return 1;
+  // a failed update line is not the end: the version check below decides whether the re-register fallback runs
+  if (cli(["plugin", "marketplace", "update", "trickster"]).ok) cli(["plugin", "update", PLUGIN]);
   const shown = run(command, [...prefix, "plugin", "list"], main).stdout;
   if (new RegExp(`${PLUGIN}[\\s\\S]*?Version:\\s*${version.replace(/[.+]/g, "\\$&")}(?!\\S)`).exec(shown) === null) {
     out(`The plugin is not on ${version} yet: registering the marketplace at v${version} again.`);

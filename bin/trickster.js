@@ -14,7 +14,7 @@ const LATER = {}; // every listed command is built (phases 1-9)
 const USAGE = `trickster ${VERSION}
   setup --detect | --answers <file>   what /trickster:setup runs: --detect prints what it proposes (writes nothing);
                                       --answers writes trickster.config.json, .gitignore, the plugin pin and the clone letter;
-                                      --shim puts `trickster` on your own terminal's PATH (on your yes), --remove-shim undoes it
+                                      --shim puts trickster on your own terminal's PATH (on your yes), --remove-shim undoes it
   approve <lane>                      record the owner's approval of a lane's command in this clone (screenshot: the UI lane)
   check [--light | --all | --lane <name>] [--story <id>]  gates, touched lanes and a UI story's screenshots;
                                       --all is the release run (every lane, no cache with releaseRunsAll)

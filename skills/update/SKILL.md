@@ -5,36 +5,38 @@ description: "Use when the user types /trickster:update, asks to update or upgra
 
 # Update
 
-The plugin is updated first. `trickster update`, run from the updated plugin, then moves this clone to it.
+The whole update runs from this chat, with no terminal step. One command moves the plugin and then the pinned copy.
 
 1. **Which version.** Run `trickster --version` (the plugin's version) and read `trickster` in `trickster.config.json`
-   (the pin).
-   - If the owner wants a newer version than the plugin has, tell them to update the plugin first:
-     - `/plugin marketplace update trickster`, then `/plugin update trickster@trickster`;
-     - or change the marketplace ref to the new tag (`#v<new>`);
-     - then `/reload-plugins`.
-     You cannot run slash commands for them.
-   - The plugin is installed and updated from the main checkout, never from a worktree session. The Claude desktop
-     app starts a worktree session with `--project-config-root <main checkout>`. A project-scope install made inside
-     a worktree never loads there. An update from a worktree can uninstall the main checkout's install, and then
-     trickster's agents and `/trickster:*` commands vanish in every session. If the main checkout's
-     `.claude/settings.json` lacks `trickster@trickster` in `enabledPlugins`, tell the owner to run
-     `claude plugin install trickster@trickster --scope project` in the main checkout.
-   - If the plugin and the pin are the same version, the update re-saves this clone's pinned copy (a new clone, or
-     a missing copy).
-2. **Confirm** with the question tool (AskUserQuestion), naming the move: "Update trickster from <pin> to <plugin
-   version>? It backs up the state and the config first."
-3. **Run** `trickster update`. It does the following:
-   - Checks the plugin's own files against the tag's commit. A moved tag or a plugin that differs is refused, and
-     nothing changes.
-   - Backs up the state and the config.
-   - Saves the pinned copy.
-   - Migrates the config and the state.
-   - Moves the marketplace ref in `.claude/settings.json`.
-   - Refreshes the git hooks.
-   A failure restores the backup, so the clone stays on the old version. Report its lines, notices and override
-   warnings as they are.
+   (the pin). The target is the newest release tag (`git ls-remote --tags` of the plugin's repository, or the version
+   the owner named). Tag refs are `#v<version>`; a tag is never moved.
+   - Same version as the pin and the plugin: the update re-saves this clone's pinned copy (a new clone, or a missing
+     copy). Skip the plugin step: run `trickster update` and go to step 4.
+   - The plugin is installed and updated in the main checkout, never for a worktree's path. The command does this
+     itself, also when you are in a worktree session. It removes a stale install record of a worktree first, because
+     `claude plugin update --scope project` updates the first project record it finds.
+   - The Claude desktop app starts a worktree session with `--project-config-root <main checkout>`: a project-scope
+     install made inside a worktree never loads there. If the main checkout's `.claude/settings.json` lacks
+     `trickster@trickster` in `enabledPlugins`, the plugin is not installed for the project: the command's install
+     step is `claude plugin install trickster@trickster --scope project`, run in the main checkout, never in a worktree.
+2. **Confirm** with the question tool (AskUserQuestion), naming the move: "Update trickster from <pin> to <version>?
+   It moves the plugin, backs up the state and the config first, and saves the new pinned copy."
+3. **Run** `trickster update --from-chat <version>`. It does the following, one line per step:
+   - Moves the marketplace ref in `.claude/settings.json` to `#v<version>`.
+   - Runs `claude plugin marketplace update trickster` and `claude plugin update trickster@trickster` in the main
+     checkout.
+   - Only when the plugin is still on the old version: removes the marketplace at project scope (always
+     `--scope project`), adds it again at `#v<version>`, and installs the plugin at project scope.
+   - Runs `trickster update` from the new plugin: it checks the plugin's files against the tag's commit (a moved tag or
+     a plugin that differs is refused, nothing changes), backs up the state and the config, saves the pinned copy,
+     migrates the config and the state, and refreshes the git hooks. A failure restores the backup, so the clone
+     stays on the old version.
+   Report its lines, notices and override warnings as they are. A `FAIL` line in the update steps is not the end: the
+   re-register fallback runs when the plugin is still on the old version. When the command exits 1, name its last
+   `FAIL` line, and run it again (it starts from the first step and repeats nothing already done).
 4. **Then:**
+   - Tell the owner to reload plugins (`/reload-plugins`, or a new session): the running session still has the old
+     plugin loaded. You cannot run slash commands for them.
    - When the pin moved, say what to commit: `trickster.config.json` and `.claude/settings.json`, in one PR. The other
      clones run /trickster:update after it merges.
    - Run `trickster doctor --setup` and report it.

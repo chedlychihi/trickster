@@ -20,7 +20,7 @@ const MIGRATIONS = [{
   config: (raw) => { if (raw.dashboard && raw.dashboard.port !== undefined) { raw.dashboard.listenPort = raw.dashboard.port; delete raw.dashboard.port; } return raw; },
   state: (dir) => { const from = path.join(dir, "seen-users.json"); if (fs.existsSync(from)) fs.renameSync(from, path.join(dir, "users-seen.json")); },
 }];
-module.exports = { MIGRATIONS };
+module.exports = { MIGRATIONS, REPAIRS: [] };
 `;
 // The same, throwing after it has renamed the state file (halfway)
 const THROWING = MIGRATION.replace(`path.join(dir, "users-seen.json")); },`, `path.join(dir, "users-seen.json")); throw new Error("migration 2 broke halfway"); },`);

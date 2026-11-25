@@ -177,5 +177,9 @@ branch and tagged through `gh api`, ruleset, tools-list and PATH details.
 Part 1 implemented: `git-flags` parses git arguments and shell write targets; settings repairs remove exactly the
 old text rules, preserving the prefix and `core.hooksPath` guards. Routine approvals and fact fixes already run in
 chat. Automated verification accompanies the build; the orchestrator's real Claude Code run remains open.
-Parts 2–4 are not built; tests first per part (part 2's `<ref>` is `#v<version>` from the CLI reference, confirmed by its real run before merge; part 2 also
-builds the lows of issues #59 and #31).
+Part 2 built (25-11): `trickster update --from-chat <version>` runs the update lines (`scripts/install/plugin-update.js`);
+`trickster setup --shim | --remove-shim` (`scripts/install/shim.js`; a copied `shim-run.js` runs the nearest project's
+pinned copy; macOS/Linux write the shim file only and print the one profile line, no profile is edited); lows a-g done
+(d was the test spacing). Automated tests use a fake `claude` and a fake registry; the real run (the `#v<version>` ref,
+update from chat with a stale worktree record, PATH in the owner's PowerShell) remains open.
+Parts 3–4 are not built; tests first per part.
