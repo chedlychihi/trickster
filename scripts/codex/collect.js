@@ -18,7 +18,19 @@ const commit = (root, subject) => {
   git(root, ["commit", "-m", subject, "-m", "Co-Authored-By: Codex <noreply@openai.com>"]);
   return git(root, ["rev-parse", "HEAD"]).trim();
 };
-const redError = (message, reason = message) => Object.assign(new Error(message), { red: true, reason });
+/** A changed file whose base version is LF-only goes back to LF (a CRLF rewrite, as under core.autocrlf=true, would be a whole-file change); CRLF and new files keep their bytes */
+function lfAtBase(stage, base) {
+  for (const name of names(stage)) {
+    const file = path.join(stage, name);
+    if (!fs.existsSync(file)) continue;
+    const bytes = fs.readFileSync(file);
+    if (!bytes.includes("\r\n")) continue;
+    let old;
+    try { old = git(stage, ["show", `${base}:${name}`], { encoding: "buffer" }); } catch { continue; } // new at the base
+    if (!old.includes("\r")) fs.writeFileSync(file, bytes.toString("latin1").replace(/\r\n/g, "\n"), "latin1");
+  }
+}
+const redError =(message, reason = message) => Object.assign(new Error(message), { red: true, reason });
 
 function patches(job) {
   const first = path.join(job.worktree, ".trickster", "tests-first.patch");
@@ -101,6 +113,7 @@ async function collect(root, text, { env = process.env } = {}) {
       const checked = required || tests.length || store.config.lanes.length ? await lanes(stage, store, { trust }) : { lanes: [] };
       // Commands can alter files. Compare again before committing or changing the job branch.
       sameTree(target, snapshot(stage));
+      lfAtBase(stage, job.base);
       git(stage, ["add", "-A"]);
       const head = commit(stage, `Codex: #${item.id} ${item.title}`);
       // the lanes ran the job's code unsandboxed: it could have changed the job clone's git setup meanwhile

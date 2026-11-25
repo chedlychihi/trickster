@@ -62,7 +62,11 @@ async function run(root, text, { env = process.env, timeoutMinutes = 15 } = {}) 
     if (old && !replaceable(old)) throw new Error("This story already has a Codex job; collect and review it before creating another story");
     const branch = Cards.testsWrittenOf(store, item.id)?.data.branch || item.link?.branch || branchName(item, store.clone(), store.config.branches.prefixes, store.kinds);
     if (store.config.branches.protected.includes(branch)) throw new Error(`Codex cannot use protected branch ${branch}`);
-    const base = git(source, ["rev-parse", "--verify", `refs/heads/${branch}^{commit}`]).trim();
+    // no local story branch: start from origin/<base>; clone() creates the branch in the clone
+    const base = [`refs/heads/${branch}`, `refs/remotes/origin/${store.config.branches.base}`].map((ref) => {
+      try { return git(source, ["rev-parse", "--verify", `${ref}^{commit}`]).trim(); } catch { return null; }
+    }).find(Boolean);
+    if (!base) throw new Error(`Neither branch ${branch} nor origin/${store.config.branches.base} exists: push or create one`);
     if (old) setAside(store, old);
     fs.mkdirSync(baseRoot, { recursive: true });
     const worktree = fs.mkdtempSync(path.join(baseRoot, `story-${store.clone() || "local"}-${item.id}-`));
@@ -87,7 +91,9 @@ async function run(root, text, { env = process.env, timeoutMinutes = 15 } = {}) 
       args: [...launch.prefix, ...codexArgs(job.worktree, job.report)], input: `${card.text}\n\n${rules}\n`, timeoutMinutes },
     require("../lanes/environment").scrubEnvironment(env));
   } finally { await slot.release(); }
-  const reason = result.reason || result.error || (result.code !== 0 ? `exit ${result.code}` : !fs.existsSync(job.report) ? "no report" : null);
+  let reason = result.reason || result.error || (result.code !== 0 ? `exit ${result.code}` : !fs.existsSync(job.report) ? "no report" : null);
+  // A red or timed-out attempt may leave processes (test servers) that lock the clone; a failed sweep never turns it green
+  if (reason) try { require("./sweep").sweep(job.worktree); } catch (error) { reason += ` (sweep failed: ${error.message})`; }
   const done = { ...job, state: reason ? "red" : "done", reason, finishedAt: new Date().toISOString() };
   require("../lib/artifacts").writeText(path.join(store.dir, "codex", `${item.id}.log`), result.output);
   saveJob(store, done); record(store, done, reason ? "codex-red" : "codex-done", { reason, report: job.report });
