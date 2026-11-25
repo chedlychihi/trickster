@@ -5,6 +5,7 @@ const { trustDir } = require("../lib/main-checkout");
 const { PARENT_ENV } = require("../lib/parent-watch");
 const { approve } = require("./approval");
 const { scrubEnvironment } = require("./environment");
+const { acquireLane } = require("../lib/artifacts");
 
 /** The lane worker (worker.js): runs one command and kills its whole tree at its timeout or when this process or the
  * IPC channel goes (a disconnect is how the screenshot lane stops its server) */
@@ -39,16 +40,27 @@ function attempt(root, lane, env) {
   });
 }
 
-async function runLane(root, lane, { trust = trustDir(root), pass = [], env = process.env } = {}) {
+async function runLane(root, lane, { trust = trustDir(root), pass = [], env = process.env,
+  reuse, save, onWait = console.log } = {}) {
   if (!trust) throw new Error(`not in a git checkout: ${root}`);
   const startedAt = new Date().toISOString();
   if (!await approve(trust, lane.command, { pass, lane: lane.name })) return { name: lane.name, status: "red", reason: "unapproved", startedAt, seconds: 0, attempts: [] };
   const start = performance.now();
-  const attempts = [];
-  do {
-    attempts.push(await attempt(root, lane, scrubEnvironment(env, pass)));
-  } while (attempts.at(-1).status === "red" && !attempts.at(-1).reason && lane.retry > 0 && attempts.length < 2);
-  return { ...attempts.at(-1), name: lane.name, startedAt, seconds: (performance.now() - start) / 1000, attempts };
+  let lock, waited;
+  const waiting = (line) => { waited ??= line; onWait(line); };
+  try {
+    if (lane.lock !== false) lock = await acquireLane(lane.name, { root, waitSeconds: lane.lockWaitSeconds ?? 1800, onWait: waiting });
+  } catch (error) {
+    return { name: lane.name, status: "red", reason: "lock timeout", output: error.message, startedAt,
+      seconds: (performance.now() - start) / 1000, attempts: [], ...(waited ? { waited } : {}) };
+  }
+  try {
+    const cached = await reuse?.(); // after acquiring: another worktree may have just saved a green result
+    const one = cached || await attempt(root, lane, scrubEnvironment(env, pass));
+    if (!cached) await save?.(one); // publish before releasing the lock
+    return { ...one, name: lane.name, startedAt, seconds: (performance.now() - start) / 1000,
+      attempts: cached ? [] : [one], ...(waited ? { waited, output: `${waited}\n${one.output || ""}` } : {}) };
+  } finally { await lock?.release(); }
 }
 
 module.exports = { runLane, attempt, spawnWorker };

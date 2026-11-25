@@ -37,4 +37,16 @@ function cacheFor(dir, retentionDays) {
   };
 }
 
-module.exports = { fingerprint, cacheFor };
+/** Lookup and publication both happen under the runner's lane lock, including the lookup after waiting. */
+async function runCachedLane(root, lane, { cache, noCache, ...options }) {
+  let hash;
+  return require("./runner").runLane(root, lane, { ...options,
+    reuse: () => {
+      hash = lane.cache ? fingerprint(root, lane) : null;
+      return !noCache && lane.cache && cache.has(lane.name, hash) ? { status: "skipped", reason: "cached" } : null;
+    },
+    save: (result) => cache.save(lane.name, hash, lane.cache && result.status === "green" && hash === fingerprint(root, lane)),
+  });
+}
+
+module.exports = { fingerprint, cacheFor, runCachedLane };

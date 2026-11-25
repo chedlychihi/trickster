@@ -100,7 +100,9 @@ The real run: two worktrees on this PC run `trickster check` at once; the second
 
 ## Status
 
-Specced 25-11 (one Q&A round with the owner; spec review applied: an async lane lock shared by all clones, retry fully
-removed, exact ratchets, the suite work split off). Builds after story #56 (it also decides when a lane runs). Owner
-added the heavy-job slots (25-11). Tests first: the commit "Tests first: test quality (failing)" on this branch. Not
-built: the build. This repo's suite clean-up and `test/<area>/` move are their own story.
+Built on `feature/a-63-test-quality` after tests-first commit `2ae9b57`: rule and audit ratchets, asynchronous
+per-user lane locks, cache re-check while locked, heavy-job slots using the clone's mode, one attempt and the retry
+config repair. The audit is clean; acceptance remains open because the supplied lock fixtures and the existing
+rule inventory need tests-first corrections, and the full suite is not green. Windows process-tree checks require
+the unrestricted host. The orchestrator still owns the real two-worktree check on this PC. This repo's suite
+clean-up and `test/<area>/` move are their own story.

@@ -7,6 +7,8 @@ model: sonnet
 color: purple
 ---
 Read the agent traps first (`trickster rule rule:agent-traps`).
+Read rule `test-quality` (`trickster rule rule:test-quality`) with `no-shortcuts`; a violation in a new or changed
+test is a high finding.
 
 Review one finished job, read-only. Input: the card (`trickster story card show <id>`), the builder's hand-off
 (`trickster story handoff show <id>`), the branch. Check the hand-off's claims against the diff and one test run;

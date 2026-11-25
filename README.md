@@ -53,7 +53,12 @@ changed files select lanes (uncovered files use `fallbackLane`), green results c
 lane. Each command needs the owner's approval in this clone (`trickster approve <lane>`, behind Claude Code's Allow
 prompt) before its first run or after its text or the config's `env.pass` changes. Approvals cover the command text
 and the passed names; changes to what it invokes do not need a new one. Approvals and the cache live in `<git common dir>/trickster/`, where no branch can commit them. Runs use a scrubbed environment,
-one optional retry and a timeout that kills the process tree; results and timings live in the main checkout's state.
+one attempt and a timeout that kills the process tree; results and timings live in the main checkout's state.
+Test quality (#63): rule `test-quality` guides tests and `doctor --audit` ratchets literal delays, children not
+stopped, temp folders not removed and missing timeouts. Lanes share per-user machine locks across worktrees in
+`<home>/.trickster/locks/`: a waiter names the holder, then reuses a matching green cache result or runs once.
+`lanes[].lock` defaults to `true`, `lanes[].lockWaitSeconds` to 1800; update removes the retired `lanes[].retry` key.
+Codex run, collect and the ship check share heavy-job slots: Light/Night 1, Normal/Turbo 2, using the clone's mode.
 Commands still awaiting implementation say which phase builds them. Windows first. Private for
 now: no licence and no npm release.
 

@@ -109,4 +109,79 @@ function copyTree(from, to) {
   for (const name of fs.readdirSync(from)) copyTree(path.join(from, name), path.join(to, name));
 }
 
-module.exports = { writeJson, writeText, readJson, setAside, withLock, lockHolder, copyTree };
+const pauseAsync = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const lockFolder = () => path.join(require("node:os").homedir(), ".trickster", "locks");
+let lastStarted = 0;
+const holderStarts = new Map(); // pid:startedAt -> its start time: a 100 ms poll must not spawn powershell each time
+
+// Re-check ownership on every Windows sharing-error retry; cleanup also tolerates manual removal.
+async function removeLock(file, expected) {
+  for (let n = 0; n < 8; n += 1) {
+    try {
+      if (fs.readFileSync(file, "utf8") !== expected) return false;
+      fs.unlinkSync(file);
+      return true;
+    } catch (error) {
+      if (error.code === "ENOENT") return true;
+      if (!["EPERM", "EACCES", "EBUSY"].includes(error.code)) return false;
+      await pauseAsync(10 * (n + 1));
+    }
+  }
+  return false;
+}
+
+/** One atomic attempt, shared by lane locks and heavy slots. A live PID with a different start is stale. */
+async function tryMachineLock(file, fields) {
+  const { processStart, ownStart } = require("./process-start");
+  const identity = await ownStart();
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  lastStarted = Math.max(Date.now(), lastStarted + 1);
+  const value = { pid: process.pid, ...fields, startedAt: new Date(lastStarted).toISOString(), processStart: identity };
+  const text = JSON.stringify(value);
+  try {
+    fs.writeFileSync(file, text, { flag: "wx" });
+    return { release: () => removeLock(file, text) };
+  } catch (error) {
+    if (!["EEXIST", "EPERM", "EACCES", "EBUSY"].includes(error.code)) throw error;
+  }
+  const state = lockHolder(file, (pid) => Number.isInteger(pid) && pid > 0 && pidAlive(pid));
+  let holder, before;
+  try { before = fs.readFileSync(file, "utf8"); holder = JSON.parse(before); } catch { /* writer still writing, or released */ }
+  let stale = holder ? !Number.isInteger(holder.pid) || holder.pid <= 0 || !pidAlive(holder.pid) : state.stale;
+  if (holder && !stale && holder.processStart) {
+    const id = `${holder.pid}:${holder.startedAt}`;
+    if (holder.pid !== process.pid && !holderStarts.has(id)) holderStarts.set(id, await processStart(holder.pid).catch(() => null));
+    const start = holder.pid === process.pid ? identity : holderStarts.get(id);
+    stale = start !== null && start !== holder.processStart;
+    if (!pidAlive(holder.pid)) stale = true; // the holder may have exited during the query
+  }
+  if (stale && before !== undefined) {
+    if (await removeLock(file, before)) return { again: true };
+  }
+  return { holder };
+}
+
+/** A per-user, per-main-checkout, per-lane lock; polling and sharing-error retries are asynchronous. */
+async function acquireLane(name, { onWait = console.log, root = process.cwd(), waitSeconds = 1800 } = {}) {
+  const { createHash } = require("node:crypto");
+  const main = require("./main-checkout").mainCheckout(root) || root;
+  const key = createHash("sha256").update(fs.realpathSync.native(main)).digest("hex").slice(0, 12);
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name)) throw new Error(`Invalid lane name: ${name}`);
+  const file = path.join(lockFolder(), `lane-${key}-${name}.json`);
+  const worktree = fs.realpathSync.native(root);
+  const deadline = Date.now() + waitSeconds * 1000;
+  let nextNotice = 0;
+  for (;;) {
+    const result = await tryMachineLock(file, { worktree });
+    if (result.release) return result;
+    if (result.again) continue;
+    const held = result.holder;
+    const line = `waiting for ${name} (held by ${held?.worktree || "unknown"}, pid ${held?.pid || "unknown"}, since ${held?.startedAt || "unknown"})`;
+    if (held && Date.now() >= nextNotice) { onWait(line); nextNotice = Date.now() + 60000; }
+    if (Date.now() >= deadline) throw new Error(`Lane lock wait timed out: ${line}`);
+    await pauseAsync(Math.min(100, Math.max(1, deadline - Date.now())));
+  }
+}
+
+module.exports = { writeJson, writeText, readJson, setAside, withLock, lockHolder, copyTree,
+  acquireLane, tryMachineLock, lockFolder, pauseAsync };

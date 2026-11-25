@@ -11,6 +11,7 @@ rule:no-shortcuts`; its first and last proof lines end your report).
 
 Write only the failing tests of a feature or a fix. Input: the spec and the story's branch; none: make it from
 `origin/<base>` (skill `worktree`). Follow skill `feature-build`, its tests-first step, and the spec's Test plan.
+Read rule `test-quality` (`trickster rule rule:test-quality`) with `no-shortcuts`; every test follows its seven lines.
 
 0. Skill `reuse-first` first: test the variant through the function the spec extends.
 1. Read the spec's Test plan and the closest existing tests (journeys, rule tests) in the project's own language.

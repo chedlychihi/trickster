@@ -43,7 +43,8 @@ function lockFixture(t, laneExtra = {}) {
   p.git("worktree", "add", "-q", "-b", "feature/y", p.wt2, "feature/x");
   p.home = path.join(p.dir, "home é");
   fs.mkdirSync(p.home);
-  p.release = () => fs.writeFileSync(path.join(p.dir, "release"), "x");
+  // after-hooks run in registration order: the project's folder cleanup runs first, so a late release finds no folder
+  p.release = () => { if (fs.existsSync(p.dir)) fs.writeFileSync(path.join(p.dir, "release"), "x"); };
   t.after(p.release); // a lane still holding never outlives its test
   seed(p);
   return p;
@@ -178,7 +179,7 @@ test("6. a lane with lock: false runs in both worktrees at once", { timeout: 600
   assert.equal(lockFiles(p).length, 0, "no lock taken");
   p.release();
   assert.deepEqual(await Promise.all(runners.map((one) => one.done)), [0, 0], runners.map((one) => one.out()).join("\n"));
-  assert.ok(runners.every((one) => !/waiting for/.test(one.out())));
+  assert.ok(runners.every((one) => !/waiting for A /.test(one.out()))); // lane B keeps its lock, so its waiting line is allowed
 });
 
 test("7. the checks page shows the waiting line (escaped) and an old two-attempt record, with no retry insight", () => {
