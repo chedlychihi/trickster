@@ -34,6 +34,10 @@ Issue intake: session start lists unlinked open GitHub issues for triage into a 
 - It refreshes the git hooks and warns about changed overrides.
 At session start, a plugin, package and pin that differ are refused. `trickster doctor --setup` is the setup check;
 the guide: [docs/onboarding.md](docs/onboarding.md).
+Install and update the plugin from the main checkout: the Claude desktop app loads a worktree session's plugins from
+there. `trickster doctor --setup` fails when the main checkout's `.claude/settings.json` lacks `trickster@trickster`
+and names the fix (`claude plugin install trickster@trickster --scope project`, run in the main checkout). Setup's
+`approvals.json` deny rule is `Edit(**/trickster/approvals.json)`; update removes the `Write(…)` rule earlier setups wrote.
 Phase 3: `trickster story` keeps the clone's stories in `.trickster/` (stages, steps, tasks, sub-stories, waits), a
 facts log moves them, `trickster story watch` reads the merged PRs on GitHub (two clones stay in step), and
 `trickster doctor --restore` rebuilds the list from the facts and the PRs. Phase 4: job cards (`trickster story card`,
