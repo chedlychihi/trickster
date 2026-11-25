@@ -27,10 +27,10 @@ function lfAtBase(stage, base) {
     if (!bytes.includes("\r\n")) continue;
     let old;
     try { old = git(stage, ["show", `${base}:${name}`], { encoding: "buffer" }); } catch { continue; } // new at the base
-    if (!old.includes("\r")) fs.writeFileSync(file, bytes.toString("latin1").replace(/\r\n/g, "\n"), "latin1");
+    if (!old.includes("\r") && !old.includes(0) && !bytes.includes(0)) fs.writeFileSync(file, bytes.toString("latin1").replace(/\r\n/g, "\n"), "latin1");
   }
 }
-const redError =(message, reason = message) => Object.assign(new Error(message), { red: true, reason });
+const redError = (message, reason = message) => Object.assign(new Error(message), { red: true, reason });
 
 function patches(job) {
   const first = path.join(job.worktree, ".trickster", "tests-first.patch");
