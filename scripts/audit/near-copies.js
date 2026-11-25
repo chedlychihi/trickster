@@ -11,7 +11,7 @@ const KEYWORDS = new Set("async await break case catch class const continue defa
 const REGEX_AFTER = /^[(,=:[!&|?{};+\-*%<>~^]$|^(?:return|typeof|case|in|of|do|else)$/;
 
 /** Pure: source → [{ type: "id" | "lit" | "kw" | "p", text, line }], comments dropped, strings / numbers / regexes one "lit" */
-function tokenize(source) {
+function tokenize(source, { literalValues = false } = {}) {
   const tokens = [];
   const text = String(source);
   let line = 1;
@@ -83,7 +83,10 @@ function tokenize(source) {
       push(KEYWORDS.has(word) ? "kw" : "id", word, line);
       continue;
     }
-    if (/\d/.test(char)) { index += /^[\w.]+/.exec(text.slice(index))[0].length; push("lit", "0", line); continue; }
+    if (/\d/.test(char)) {
+      const value = /^(?:0[xX][\da-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|\d[\d_]*(?:\.[\d_]*)?(?:[eE][+-]?\d[\d_]*)?)n?/.exec(text.slice(index))[0];
+      index += value.length; push("lit", literalValues ? value : "0", line); continue;
+    }
     if (char === "/") {
       const last = tokens.at(-1);
       if (!last || ((last.type === "p" || last.type === "kw") && REGEX_AFTER.test(last.text))) { skipRegex(); push("lit", "/", line); continue; }

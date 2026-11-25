@@ -4,7 +4,7 @@ const { cleanState } = require("../lib/retention");
 const { writeJson } = require("../lib/artifacts");
 const { isApproved, approve } = require("./approval");
 const { changedFiles, makePlan } = require("./plan");
-const { fingerprint, cacheFor } = require("./cache");
+const { cacheFor, runCachedLane } = require("./cache");
 const { runLane } = require("./runner");
 const { screenshotLane } = require("./screenshots");
 const { linkedStory } = require("../ship/story");
@@ -39,14 +39,8 @@ async function lanes(ctx, plan) {
     let result;
     if (!approved) result = { name: lane.name, status: "red", reason: "unapproved", seconds: 0, attempts: [] };
     else {
-      const hash = lane.cache ? fingerprint(root, lane) : null;
-      if (!plan.noCache && lane.cache && cache.has(lane.name, hash)) result = { name: lane.name, status: "skipped", reason: "cached", seconds: 0 };
-      else {
-        console.log(`${lane.name}: running ${lane.command}`);
-        result = await runLane(root, lane, { trust, pass });
-        // A lane may rewrite its own inputs; only cache the source that was actually tested.
-        cache.save(lane.name, hash, lane.cache && result.status === "green" && hash === fingerprint(root, lane));
-      }
+      console.log(`${lane.name}: running ${lane.command}`);
+      result = await runCachedLane(root, lane, { trust, pass, cache, noCache: plan.noCache });
     }
     results.push(result);
     console.log(`${lane.name}: ${result.status}${result.reason ? ` ${result.reason}` : ""} (${result.seconds.toFixed(3)}s)`);

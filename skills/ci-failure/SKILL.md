@@ -12,12 +12,14 @@ the cause, the fix.
 ## 1. Find the failing lane (logs to a file, never into the chat)
 
 - `gh pr view <n> --json state,author,headRefName,statusCheckRollup`: the status and its commit.
-- Its saved result, or run it again in your worktree of the PR's branch with the output to a file; grep the file for
+- Its saved result with the output to a file; grep the file for
   the failing test's name and its assertion, never paste the log.
 
 ## 2. Reproduce it (one file)
 
-- The failing test file alone, with the lane's own runner (`node --test <file>`, `pytest <file>`, …).
+- Diagnose the saved failure first. A flaky test is fixed, or skipped with an issue linked in the skip reason;
+  never re-run a flaky test to obtain green. Read rule `test-quality` with `no-shortcuts`.
+- After a fix, verify the failing file with the lane's own runner (`node --test <file>`, `pytest <file>`, …).
 
 ## 3. Name the cause
 

@@ -8,6 +8,7 @@ color: blue
 ---
 Read first the agent traps and the no-shortcuts rule (`trickster rule rule:agent-traps`, `trickster rule
 rule:no-shortcuts`; its proof list ends your report).
+Read rule `test-quality` (`trickster rule rule:test-quality`) with `no-shortcuts`; every new or changed test follows it.
 
 Build one job on your own branch. Input: "Job card on story #<id>, branch <b>" (read it with `trickster story card
 show <id>`), or a story and its description. Read only the card and the traps first; other docs only when the card

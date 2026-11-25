@@ -214,7 +214,7 @@ The owner's answers (24-11), worded for any project:
   with the failing count, card/brief refused without it, trickster runs the lane to confirm the right failure); apps
   with a UI get a screenshot lane (before/after pictures on the story), the user's 'Look OK' step before merge, and a
   UX reviewer agent (ui-ux-pro-max if installed); the test helpers become generic per-lane features (result cache,
-  one flaky retry, timings)."
+  a machine-wide lane lock, one attempt, timings)."
 - The first notes (23-11): the installer "analyses the project's current needs, adapts its references to that project,
   then explains the dev process"; skill gaps: "Helpful skills it could add are suggested to the user and built as
   stories" (the research-paper example: "working on research papers, developing and writing a paper at the same time").
@@ -333,7 +333,7 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
 - `modes.default: "Normal"`.
 
 Config keys (values and an example: "## Config file"): `trickster` (version pin), `project` (name, owner, brief),
-`branches` (base, live, protected, prefixes), `lanes` (name, command, files, cache, retry, failCount, timeoutMinutes) +
+`branches` (base, live, protected, prefixes), `lanes` (name, command, files, cache, lock, lockWaitSeconds, failCount, timeoutMinutes) +
 `fallbackLane` + `releaseRunsAll`, `env` (pass), `ui` (screenshotLane, lookStep, uxReviewer), `runtime` (paths,
 protected, docsMap, scanRoots), `state` (dir, retentionDays), `prGate` (localCheck, status, testsFirst, prTemplate,
 requiredChecks: optional, added in phase 5b2),
@@ -363,7 +363,8 @@ approves its summary. Every key has a default; the values below are an example w
 
   "lanes": [                          // round 6: name, command, files it covers; only touched lanes run
     { "name": "unit", "command": "npm test", "files": ["src/**", "test/unit/**"],
-      "cache": true, "retry": 1,      // per-lane test helpers: result cache, one flaky retry
+      "cache": true, "lock": true,   // cache and per-user machine lock; a lane runs once, never retries
+      "lockWaitSeconds": 1800,        // maximum wait, naming the current holder
       "timeoutMinutes": 15,           // then the whole process tree is killed
       "failCount": "# fail (\\d+)" }, // optional: how the tests-written fact reads the failing count (else the exit code)
     { "name": "docs", "command": "npm run lint:docs", "files": ["docs/**", "*.md"] }
@@ -565,8 +566,8 @@ Journey state (`test/journeys/state.test.js`):
      and tested in phase 3, with the facts log; ruling 24-11).
   4. A stale lock from a dead pid → removed; a live one → waited on.
 Journey lanes (`test/journeys/lanes.test.js`): a change touching only lane A's files → only A runs; a file no lane
-  covers → the fallback lane; `check --all` runs every lane without cache; a cached green lane is skipped; one flaky
-  failure is retried once, a second failure is red; timings recorded per lane.
+  covers → the fallback lane; `check --all` runs every lane without cache; a cached green lane is skipped; a failed
+  lane is red after one attempt; timings and the lane-lock waiting line recorded per lane.
 Journey tests-first in a non-JS project (`test/journeys/tests-first-python.test.js`, python fixture, pytest lane, no
   `package.json`): the test-writer commit with failing tests → trickster runs the lane, records the failing count; a
   lane that fails on a syntax or import error (not the missing feature) is refused as "wrong failure"; a builder card
@@ -688,7 +689,7 @@ traps PR is not built: the spec names it without defining it.
 Phase 5c built: standalone secret, installed-packages, feature-tests, specs-done and docs-impact checks; secret commits refused by the pinned pre-commit hook.
 Phase 5a (branch `phase-5a-lanes`): `trickster check [--all | --lane <name>]`, the changed-files plan (against
 `origin/<base>` first, the fallback lane for uncovered files), the lane runner (timeout and process-tree kill, also when
-the runner itself is killed; a scrubbed env; one retry; failCount; the last 64 KB of output), per-clone approvals of
+the runner itself is killed; a scrubbed env; one attempt; failCount; the last 64 KB of output), per-clone approvals of
 the command plus its `env.pass` names and the lane result cache, both in `<git common dir>/trickster/`. The release
 run (`releaseRunsAll`) came with phase 5b2.
 

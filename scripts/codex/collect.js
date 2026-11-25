@@ -9,6 +9,8 @@ const Status = require("../ship/status");
 const Cards = require("../story/cards");
 const { context, readJob, saveJob, record } = require("./jobs");
 const { git, snapshot, sameTree, clone, checkGitSetup } = require("./tree");
+const { acquireHeavy } = require("../lib/heavy-slot");
+const { currentMode } = require("../lib/workflow-mode");
 
 const names = (root) => git(root, ["diff", "--no-ext-diff", "--no-textconv", "--cached", "--name-only", "--no-renames", "-z"]).split("\0").filter(Boolean);
 const apply = (root, text) => { if (text.trim()) git(root, ["apply", "--index", "--binary", "--whitespace=nowarn", "-"], { input: text }); };
@@ -47,7 +49,7 @@ async function lanes(root, store, { red = false, trust } = {}) {
   if (!all.length) throw new Error("Cannot verify failing tests: configure an approved test lane");
   let failing = 0;
   for (const lane of all) {
-    const result = await runLane(root, { ...lane, retry: 0 }, { trust, pass: config.env.pass });
+    const result = await runLane(root, lane, { trust, pass: config.env.pass });
     if (result.reason || result.error) throw new Error(`Lane ${lane.name}: ${result.reason || result.error}`);
     if (!red && result.status !== "green") throw redError(`Final tests failed: ${lane.name}`);
     if (red && result.code !== 0 && result.failCount > 0) failing += result.failCount;
@@ -61,11 +63,13 @@ async function collect(root, text, { env = process.env } = {}) {
   const { store, config, item } = context(root, text, env);
   if (!config.enabled) return { off: true };
   const release = acquireCoordinator(path.join(store.dir, "codex.lock"));
+  let slot;
   try {
     const job = readJob(store, item.id);
     if (!job) throw new Error("No Codex job to collect");
     if (job.state === "collected") return job;
     if (job.state !== "done") throw new Error(`Cannot collect a ${job.state} job; review its report, then run it again (trickster codex run replaces a red job or one whose runner died)`);
+    slot = await acquireHeavy({ mode: currentMode(root, store.config), job: "codex-collect", story: item.id });
     checkGitSetup(job);
     if (git(job.worktree, ["rev-parse", "HEAD"]).trim() !== job.base) throw new Error("Job HEAD moved since start; review its commits before collection");
     if (git(job.worktree, ["branch", "--show-current"]).trim() !== job.branch) throw new Error("Job branch changed since start");
@@ -126,7 +130,7 @@ async function collect(root, text, { env = process.env } = {}) {
         fs.rmSync(stage, { recursive: true, force: true });
       }
     }
-  } finally { release(); }
+  } finally { try { await slot?.release(); } finally { release(); } }
 }
 
 module.exports = { collect };

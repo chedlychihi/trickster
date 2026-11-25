@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const DIR = ".trickster-baselines";
-const AREAS = Object.freeze({ docSizes: "doc-sizes", nearCopies: "near-copies" });
+const AREAS = Object.freeze({ docSizes: "doc-sizes", nearCopies: "near-copies", testQuality: "test-quality" });
 
 function fileOf(area, root) {
   if (!Object.hasOwn(AREAS, area)) throw new Error(`Unknown baseline area: ${area}`);

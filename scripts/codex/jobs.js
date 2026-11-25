@@ -8,6 +8,8 @@ const { parseRef, branchName } = require("../story/clone");
 const Cards = require("../story/cards");
 const { settings, executable, codexArgs } = require("./settings");
 const { git, clone, gitPrint } = require("./tree");
+const { acquireHeavy } = require("../lib/heavy-slot");
+const { currentMode } = require("../lib/workflow-mode");
 
 const jobFile = (store, id) => path.join(store.dir, "codex", `${id}.json`);
 const readJob = (store, id) => readJson(jobFile(store, id), null);
@@ -78,9 +80,13 @@ async function run(root, text, { env = process.env, timeoutMinutes = 15 } = {}) 
     saveJob(store, job); record(store, job, "codex-started");
   } finally { lock(); }
   const rules = Cards.rules("codex", { root, config: store.config });
-  const result = await require("../lanes/runner").attempt(job.worktree, { executable: launch.executable,
-    args: [...launch.prefix, ...codexArgs(job.worktree, job.report)], input: `${card.text}\n\n${rules}\n`, timeoutMinutes },
-  require("../lanes/environment").scrubEnvironment(env));
+  const slot = await acquireHeavy({ mode: currentMode(root, store.config), job: "codex-run", story: item.id });
+  let result;
+  try {
+    result = await require("../lanes/runner").attempt(job.worktree, { executable: launch.executable,
+      args: [...launch.prefix, ...codexArgs(job.worktree, job.report)], input: `${card.text}\n\n${rules}\n`, timeoutMinutes },
+    require("../lanes/environment").scrubEnvironment(env));
+  } finally { await slot.release(); }
   const reason = result.reason || result.error || (result.code !== 0 ? `exit ${result.code}` : !fs.existsSync(job.report) ? "no report" : null);
   const done = { ...job, state: reason ? "red" : "done", reason, finishedAt: new Date().toISOString() };
   require("../lib/artifacts").writeText(path.join(store.dir, "codex", `${item.id}.log`), result.output);
