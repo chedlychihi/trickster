@@ -9,6 +9,8 @@ const MIGRATIONS = [];
 
 const { stageRepair } = require("./stage-repair");
 const STALE_DENY = "Write(**/trickster/approvals.json)";
+const TEXT_DENY = new Set(["git * --no-verify*", "git commit * -n", "git commit * -n *", "*approvals.json*"]
+  .flatMap((rule) => [`Bash(${rule})`, `PowerShell(${rule})`]));
 
 function plans(raw) {
   const extensions = Array.isArray(raw.extensions) ? raw.extensions : [];
@@ -36,6 +38,15 @@ const REPAIRS = [{
     const deny = raw.permissions?.deny;
     if (!Array.isArray(deny) || !deny.includes(STALE_DENY)) return raw;
     return { ...raw, permissions: { ...raw.permissions, deny: deny.filter((rule) => rule !== STALE_DENY) } };
+  },
+}, {
+  // git-flags checks arguments and write targets; remove only the shipped text rules, never an owner's variant.
+  notice: () => null,
+  config: (raw) => raw,
+  settings: (raw) => {
+    const deny = raw.permissions?.deny;
+    if (!Array.isArray(deny) || !deny.some((rule) => TEXT_DENY.has(rule))) return raw;
+    return { ...raw, permissions: { ...raw.permissions, deny: deny.filter((rule) => !TEXT_DENY.has(rule)) } };
   },
 }, {
   notice: (raw) => (raw.lanes || []).filter((lane) => Object.hasOwn(lane, "retry"))

@@ -18,7 +18,7 @@ const { loadRegistry } = require("./registry");
 const { readState, versionOf, RUN_ID } = require("./data");
 const { shell } = require("./shell");
 const { boardPage, storyPage } = require("./board");
-const { todoPage, todayPage } = require("./lists");
+const { todoPage } = require("./lists");
 const { checksPage, runsPage, runPage } = require("./checks");
 const { runningPage } = require("./running");
 const { codexPage, changesPage } = require("./codex");
@@ -26,7 +26,7 @@ const { codexPage, changesPage } = require("./codex");
 const ASSETS = { "look.css": "text/css; charset=utf-8", "client.js": "text/javascript; charset=utf-8" };
 const BODY_MAX = 16 * 1024;
 const POST_ROUTES = ["/api/stories", "/api/stories/<id>/stage"];
-const CORE_PAGES = { "": ["Board", boardPage], todo: ["To-do list", todoPage], today: ["Today", todayPage], checks: ["Checks", checksPage], runs: ["Runs", runsPage], running: ["Running now", runningPage], codex: ["Codex inbox", codexPage] };
+const CORE_PAGES = { "": ["Board", boardPage], todo: ["To-do list", todoPage], checks: ["Checks", checksPage], runs: ["Runs", runsPage], running: ["Running now", runningPage], codex: ["Codex inbox", codexPage] };
 
 /** This PC's GitHub login through gh's own login, or "" */
 const ghLogin = (root) => ghAsync(["api", "user", "--jq", ".login"], { cwd: root }).then((out) => (out ?? "").trim());

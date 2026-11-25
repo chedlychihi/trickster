@@ -1,9 +1,8 @@
 // The Claude Code settings deny list (spec "Who can do what"): agents may not push to a guarded branch, skip the git
-// hooks (--no-verify, -n) or change core.hooksPath, in Bash and PowerShell alike. The git hooks cannot see these (a
-// skipped hook never runs), so these rules are what refuses them. Rules use Claude Code's matcher: `prefix:*` for a
-// prefix, `*` anywhere else for any run of characters. Not covered (known gaps, spec Status): combined short flags
-// (`git commit -anm x`), config through the environment (GIT_CONFIG_PARAMETERS, GIT_CONFIG_COUNT), git aliases, and
-// git run by a script or another program. Tests: test/phase2-config.test.js.
+// hooks (--no-verify, -n) or change core.hooksPath, in Bash and PowerShell alike. Prefix rules guard even without a
+// loaded pin; hook git-flags checks arguments, combined flags, environment config and approvals-file writes.
+// Rules use Claude Code's matcher: `prefix:*` for a prefix, `*` elsewhere for any run of characters. Git aliases and
+// git run by a script or another program remain outside the hook's checks. Tests: test/phase2-config.test.js.
 const { branches } = require("./branches");
 
 /** The deny rules for this config's guarded branches */
@@ -16,7 +15,6 @@ function denyRules(config) {
     }
     rules.push(
       `${shell}(git commit --no-verify:*)`, `${shell}(git commit -n:*)`, `${shell}(git push --no-verify:*)`,
-      `${shell}(git * --no-verify*)`, `${shell}(git commit * -n)`, `${shell}(git commit * -n *)`, // the flag anywhere after git
       `${shell}(git config core.hooksPath:*)`, `${shell}(git config * core.hooksPath*)`, `${shell}(git config * core.hookspath*)`, // --local, --global, --unset
       `${shell}(git -c core.hooksPath*)`, `${shell}(git -c core.hookspath*)`, `${shell}(git * -c core.hooksPath*)`, `${shell}(git * -c core.hookspath*)`,
     );

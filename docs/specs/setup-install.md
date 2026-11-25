@@ -1,0 +1,166 @@
+<!-- template: spec -->
+# Feature spec: setup and install (area #19)
+
+Feature: setup and install, the area spec (#19; issue #48 and story #11 folded in), built in four parts
+Goal: a project installs, updates and guards trickster from Claude Code alone, end to end. On 24-11 and 25-11 the owner
+  hit every gap: a plugin update needed CLI lines from their own terminal and still left the plugin on the old
+  version; an update run from a worktree removed the main checkout's install; `trickster` was "not recognized" in
+  their own PowerShell; deny rules blocked commits whose message merely mentioned a flag, and any command naming the
+  approvals file; setup never offered the suggested tools; nothing guarded the base branch on GitHub.
+Who: the owner (setup, update, approvals, ruleset); every collaborator (update, PATH, suggested tools).
+Flow:
+  Part 1, safety and routine steps:
+  1. An agent runs `git commit -m "… --no-verify …"` → allowed; `git commit --no-verify` or `git commit -nm x` →
+     refused by hook `git-flags` (PreToolUse, Bash and PowerShell), which splits the command into git's arguments.
+  2. A routine step (approve a lane, fix a fact) → the main conversation runs it in chat behind an ask rule; the owner
+     clicks Allow. Skills and doctor never say "run this in your terminal" for it.
+  Part 2, update from chat and PATH:
+  3. `/trickster:update` → in the **main checkout**, it moves the marketplace ref, then `claude plugin marketplace
+     update trickster` and `claude plugin update trickster@trickster`; if the plugin is still on the old version, the
+     fallback re-registers the marketplace (`remove --scope project`, then `add` at the tag) and reinstalls at project
+     scope; then `trickster update`; the owner reloads plugins (`/reload-plugins` or a new session). No terminal step.
+  4. Setup's last step offers the PATH shim → on yes, `trickster.cmd` (Windows) or `trickster` (macOS/Linux) lands in
+     the user's own bin folder and the folder joins the user PATH; the shim runs the nearest project's pinned copy.
+  Part 3, dev channel:
+  5. `trickster merge` of a green PR in a project with `channel: "dev"` → before merging, it commits the version
+     bump (`package.json` and `.claude-plugin/plugin.json` to `<next>-dev.<N>`) on the PR's branch, never on the base
+     branch; it merges, then creates tag `v<next>-dev.<N>` on the merge commit through `gh api`; tags are never moved.
+  6. Session start or `/sync` in a `channel: dev` project sees a newer dev tag → it runs the update (part 2's flow); the
+     pin moves in a PR as today. A `channel: release` project (the default) is offered releases only.
+  Part 4, suggested tools, ruleset, CI check:
+  7. Setup's last step → one optional multi-select of each missing suggested tool with its why; Claude runs the install
+     of each ticked one (each through Claude Code's permission prompt); a refused one is not offered again.
+  7b. graphify installed (just now or before) → setup offers to build the project's graph: on yes, it runs `/graphify`
+     on the main checkout (the skill runs graphify through its own Python, so a Windows block on `graphify.exe` does
+     not stop it), adds `graphify-out/` to `.gitignore`, and offers graphify's post-commit hook so the code graph stays
+     current; `trickster doctor` notes a graph older than the last merge (`/graphify --update`). The graph lives only
+     in the main checkout: a session in a worktree finds no `graphify-out/` in its own folder, so the welcome hook
+     names the main checkout's graph (`graphify query … --graph <main>/graphify-out/graph.json`) and the ignore goes
+     in a place every worktree reads (`.gitignore`, or `.git/info/exclude` before the setup PR merges).
+  8. Setup offers the base-branch ruleset → on OK it creates it with `gh api`; doctor notes when it is missing.
+  9. Setup and doctor check that the project's CI runs on pull requests and that each `prGate.requiredChecks` exists.
+Who can do what: only the owner answers Allow prompts and the ruleset OK; agents never approve, tag or change the
+  ruleset; the shim and the tools install only on the user's yes.
+Created / changed: hook `git-flags`; `.claude/settings.json` (deny list trimmed, ask rules); the user's bin folder and
+  PATH (part 2, on yes); dev tags (part 3); `trickster.config.json` `channel`; the tools list file (part 4); the
+  GitHub ruleset (part 4, on OK).
+Ends / cleanup: setup's PATH step removes its shim on `trickster setup --remove-shim`; a refused tool or ruleset is
+  remembered in the clone's state, not the config.
+Settings: `channel` (`"release"` default, or `"dev"`); `tools.suggested` (default adds `last30days`); `tools.refused`
+  stays per clone.
+Notifications: doctor notes (a missing ruleset, a CI check that does not exist, a missing suggested tool), never
+  failures.
+Touches: `scripts/lib/settings-deny.js` (rules trimmed), new `scripts/hooks/git-flags.js`, `hooks/hooks.json`; skills
+  `setup`, `update`, `sync`, `triage`; `scripts/install/update.js`, `plugin-settings.js`, `setup.js`; `scripts/ship/`
+  merge (the version bump and the dev tag); `scripts/claude-tools.js` and the new tools list; doctor;
+  `scripts/lib/config.js`; `scripts/install/plugin-settings.js` (the settings repair for the trimmed deny list);
+  `README.md`; `docs/specs/trickster.md`.
+Reuse: the PreToolUse shape of `no-python.js` and `shell-traps.js`, and `shell-traps.js`'s exported `parse`; the ask rules for `trickster approve` (#47); the
+  main-checkout plugin check from #61; `update.js`'s tag check and pinned SHA check (unchanged); the existing
+  `claude-tools.js` installs for rtk, uv and graphify; `gh.js` for the ruleset and the CI check.
+Not included: a public npm package; auto-merge; a ruleset with required reviewers (0 approvals); tools that are
+  required; Linux CI (story #9).
+Open questions: none (decisions below).
+
+## Spec values
+
+- Hook `git-flags`: splits the command with `parse` from `scripts/hooks/shell-traps.js` (quotes, `&&`, `;`, `|`), also
+  inside `bash -c "…"`, `sh -c`, `pwsh -Command` and `powershell -Command`. Global options before the subcommand
+  (`-C <dir>`, `-c <k=v>`, `--git-dir`) are skipped to find it. Per subcommand it refuses:
+
+  | Subcommand | Refused | Allowed (not a hook skip) |
+  |---|---|---|
+  | `commit` | `--no-verify` and any unique prefix of it (`--no-ver`), `--no-verify=…`, `-n`, `n` in a short-flag group before a value-taking flag (`-an`, `-anm x`) | `-amn` (`n` is `-m`'s value), text after `-m` / `-F` / `--message` |
+  | `push` | `--no-verify` and its prefixes | `-n` (dry run) |
+  | `merge`, `rebase`, `am`, `cherry-pick` | `--no-verify` and its prefixes | `-n` (no stat) |
+  | `stash` | every form (bare, `push`, `pop`, `apply`, `drop`, `clear`, `-u`), for the main conversation and agents alike: the stash list is shared by every worktree. The refusal says "commit WIP on your own branch instead" | |
+  | any | `-c core.hooksPath=…` (any case), `config … core.hooksPath`, `GIT_CONFIG_PARAMETERS` / `GIT_CONFIG_COUNT` set for the call | |
+
+  A write to the approvals file means: a redirect (`>`, `>>`, `Out-File`, `Set-Content`, `Add-Content`, `tee`) or a
+  `cp` / `mv` / `Copy-Item` / `Move-Item` / `rm` / `Remove-Item` whose target is that file. Reading it and a text that
+  names it pass. The refusal names the flag or the target.
+- Deny list after part 1: the guarded-branch push rules, the `Edit(...)` approvals rule, and the prefix rules
+  `git commit --no-verify:*`, `git commit -n:*`, `git push --no-verify:*` (they guard when the plugin or pinned copy is
+  not loaded and the hook is skipped). Removed: the text-matching rules (`git * --no-verify*`, `git commit * -n`,
+  `git commit * -n *`, `*approvals.json*`), by a settings repair in `plugin-settings.js` run by every `update`: it
+  removes exactly those strings once and never another rule; `mergeDeny` stops adding them.
+- Routine steps: `trickster approve <lane>` and `trickster story fact …` run in chat; the ask rules from #47 cover
+  approve; skills name the chat step, never a terminal line.
+- Update from chat, always run in the main checkout (from a worktree it changes directory there first; it never
+  installs for a worktree's path): (1) `update.js` moves the ref in `.claude/settings.json`; (2) `claude plugin
+  marketplace update trickster`, then `claude plugin update trickster@trickster`; (3) only when `claude plugin list`
+  still shows the old version: `claude plugin marketplace remove trickster --scope project` (never without
+  `--scope`: that removes it from every scope), `claude plugin marketplace add <owner>/<repo><ref> --scope project`,
+  `claude plugin install trickster@trickster --scope project`; (4) `trickster update` from the new plugin. The `<ref>`
+  syntax (`#v<version>` or `@v<version>`) is fixed by the part's real run before its tests, and the skill names it.
+  A fake `claude` script tests the order only; the real run is the gate. Seen in the v0.1.3 real run (25-11): `claude
+  plugin update --scope project` updates the first project-scope install record of the plugin, whatever folder it
+  runs in, so a stale record for a worktree path takes the update. Step (2) therefore first lists the records in
+  `~/.claude/plugins/installed_plugins.json` and, for each whose `projectPath` is a worktree of this repository,
+  runs `claude plugin uninstall trickster@trickster --scope project` from that worktree, then restores that
+  worktree's tracked `.claude/settings.json` (`git checkout -- .claude/settings.json`).
+- PATH shim: `%USERPROFILE%\.trickster\bin\trickster.cmd` (Windows), `~/.trickster/bin/trickster` (others); it finds
+  the nearest `trickster.config.json` upward and runs `<state>/pkg/v<pin>/bin/trickster.js`; outside a project it says
+  so. The user PATH is changed only on yes. Windows: the user `Path` value under `HKCU\Environment`, kept as
+  `REG_EXPAND_SZ`, the folder appended once, then a settings-change broadcast; never `setx` (it cuts at 1024
+  characters) and never the machine Path.
+- Dev channel: version `<next>-dev.<N>`, `<next>` the patch after the latest release, `N` one past the highest
+  `v<next>-dev.*` tag. `trickster merge` commits the bump of `package.json` and `.claude-plugin/plugin.json` on the
+  PR's branch (one commit, "Version <v>"), waits for its checks, merges, then creates the tag with `gh api
+  repos/<r>/git/refs`; a 422 (the tag exists: another merge won) stops with that message, the merge kept and the
+  next merge taking `N+1`. `update.js`'s check that the tag's versions equal its name holds unchanged. A `release`
+  project never moves to a dev tag; semver order (`0.1.3-dev.2` < `0.1.3`).
+- Tools list: `tools/suggested.json` is the only list of tools (names, why, installs); `claude-tools.js` `PROGRAMS`
+  and `config.js`'s default names are replaced by reads of it. `tools.suggested` in the config is the project's
+  selection of names only. One entry: `name`, `kind` (`plugin` | `program`), `why` (one line), `install` per platform
+  (plugins: marketplace repo and plugin name, user scope), `when` (e.g. `ui`). The entries and defaults of issue #48.
+- Ruleset: named `trickster: <base>`, found by name before creating (a re-run changes nothing); target the base
+  branch; rules `deletion`, `non_fast_forward`, `pull_request` (0 approvals), `required_status_checks`
+  (`prGate.status`, plus `prGate.requiredChecks`); bypass actor: the repository admin role (the owner's hotfix path).
+  A 403 (a private repository without a plan that has rulesets) is a doctor note naming why, never a failure.
+- CI check: a workflow under `.github/workflows/` with a `pull_request` trigger, and each required check seen on the
+  last merged PR; otherwise a doctor note naming it.
+
+## Test plan
+
+Part 1 (`test/setup-install.test.js`): passes: `git commit -m "x --no-verify"`, `git commit -amn` (message `n`),
+  `git push -n`, `git merge -n`, reading the approvals file, a story text naming it. Refused, naming the flag:
+  `git commit --no-verify`, `--no-ver`, `--no-verify=1`, `git commit -n`, `-anm x`, `git -C dir commit -n`,
+  `bash -c "git commit -n"`, `git -c core.HooksPath=/x commit`, `GIT_CONFIG_COUNT=1 git commit`, `git push
+  --no-verify`; a redirect or `Copy-Item` onto the approvals file. The settings repair removes exactly the four text
+  rules once (a second run and an owner's own rule untouched). No pin loaded (the hook skipped): `git commit -n` is
+  still refused by the kept prefix deny rule. `git stash` in every form (bare, `push -u`, `pop`, `apply`, `drop`,
+  `clear`), also behind `git -C dir`, is refused in Bash and PowerShell, the message naming "commit WIP on your own
+  branch instead" (owner decision 25-11).
+Part 2 (`test/setup-install.test.js`, fake `claude` script): from a worktree, the lines run in the main checkout in
+  order: update first; the remove/add/install fallback only when the version did not move; `remove` always carries
+  `--scope project`; then `trickster update`. The shim runs the pinned copy of the nearest project; outside a project
+  it says so; the PATH change only on yes, once, kept expandable (a fake registry).
+Part 3 (`test/setup-install.test.js`, a bare remote, fake `gh`): a merge in a `dev` project commits "Version
+  0.1.3-dev.1" on the PR branch (never on the base), merges and tags `v0.1.3-dev.1`; the next is `-dev.2`; the tag
+  call answering 422 (two merges racing) stops with that message and leaves the merge; `update` pins a `-dev` tag;
+  a `release` project gets no bump and no tag and is never moved to a dev tag; sync in a `dev` project with a newer
+  tag starts the update.
+Part 4 (`test/setup-install.test.js`, fake `gh`): the missing tools offered with their why, read from the one list; a
+  ticked one installed, a refused one not offered again; graphify present → the graph step offered, on yes
+  `graphify-out/` joins `.gitignore` once, on no nothing changes, and doctor notes a graph older than the last merge;
+  the ruleset created on OK with the four rules, the status
+  name from `prGate.status` and the admin bypass; a re-run finds it and creates nothing; a 403 gives the doctor
+  note; doctor notes a missing ruleset and a required check never seen.
+Rules (unit tests): the argv splitter (quotes, separators, combined flags); config `channel`; the tools list shape; the
+  dev version order (`0.1.3-dev.2` < `0.1.3`).
+Test files: `test/setup-install.test.js`
+The real run: per part, through Claude Code in a fresh repo (setup, update from chat, PATH in your own PowerShell, the
+  dev tag on this repo, a suggested tool installed).
+
+## Status
+
+Re-specced 25-11 with the owner (two Q&A rounds): all eight items, hook argv parsing, dev tags by `trickster merge`,
+update at sync for `dev`, the PATH shim, setup creates the ruleset. Order: part 1 safety, part 2 update and PATH,
+part 3 dev channel, part 4 tools, ruleset and CI. Spec review applied 25-11: the settings repair and kept prefix
+deny rules, a per-subcommand flag table, the real plugin CLI lines with the fallback, the dev version bumped on the PR
+branch and tagged through `gh api`, ruleset, tools-list and PATH details.
+Part 1 implemented: `git-flags` parses git arguments and shell write targets; settings repairs remove exactly the
+old text rules, preserving the prefix and `core.hooksPath` guards. Routine approvals and fact fixes already run in
+chat. Automated verification accompanies the build; the orchestrator's real Claude Code run remains open.
+Parts 2–4 are not built; tests first per part (part 2's `<ref>` syntax is fixed by its real run first).

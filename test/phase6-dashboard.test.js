@@ -207,7 +207,7 @@ test("no route approves lane commands or changes approvals", async (t) => {
 test("story text is escaped on every page: titles, needs, steps, details, an agent's doing and a check's output", async (t) => {
   const where = fixture(t);
   const dashboard = await serve(t, where.main);
-  for (const route of ["/", "/todo", "/today", "/story/2", "/running", "/checks", "/runs", "/runs/2000-new"]) {
+  for (const route of ["/", "/todo", "/story/2", "/running", "/checks", "/runs", "/runs/2000-new"]) {
     const page = await html(dashboard, route);
     assert.doesNotMatch(page, /<img src=x/i, route);
     assert.doesNotMatch(page, /<script>(alert|step)/i, route);
@@ -277,7 +277,7 @@ test("a page extension loads from its module; a broken one is named on the page 
   assert.match(board, /Broken.*broken on load/s);
   assert.match(board, /Missing.*(not found|Cannot find)/is);
   assert.match(board, /href="\/x\/coverage"/);
-  for (const route of ["/todo", "/today", "/checks", "/runs", "/running", "/story/1"]) await html(dashboard, route);
+  for (const route of ["/todo", "/checks", "/runs", "/running", "/story/1"]) await html(dashboard, route);
   assert.match(await html(dashboard, "/x/coverage"), /Coverage of 5 stories/);
   const throws = await ask(dashboard, "/x/throws");
   assert.equal(throws.status, 500);
@@ -332,14 +332,12 @@ test("to-do list: the groups in order (Needs you, Agents working, Next, Waiting 
   assert.match(page, /Cart total/);
 });
 
-test("Today: what needs you, running now, the last check, the session's hand-off", async (t) => {
+test("Today is gone: /today is 404 (dashboard spec)", async (t) => {
   const where = fixture(t);
   const dashboard = await serve(t, where.main);
-  const page = await html(dashboard, "/today");
-  assert.match(page, /Answer &lt;b&gt;me&lt;\/b&gt;/);
-  assert.match(page, /Resume the &lt;cart&gt; story/);
-  assert.match(page, /builder/);
-  assert.match(page, /docs[\s\S]*red/);
+  assert.equal((await ask(dashboard, "/today")).status, 404);
+  // TODO part 3: the old Today checks (needs-you titles escaped, "Resume the <cart> story" hand-off, running agent,
+  // last check docs red) move to the Board head's folded hand-off and plan lines.
 });
 
 test("Checks: each lane's latest result and the insights (fail rate, slowest; no retry insight); none: no checks yet", async (t) => {

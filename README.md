@@ -41,14 +41,22 @@ Install and update the plugin from the main checkout: the Claude desktop app loa
 there. `trickster doctor --setup` fails when the main checkout's `.claude/settings.json` lacks `trickster@trickster`
 and names the fix (`claude plugin install trickster@trickster --scope project`, run in the main checkout). Setup's
 `approvals.json` deny rule is `Edit(**/trickster/approvals.json)`; update removes the `Write(…)` rule earlier setups wrote.
+Setup/install part 1 (#19): the Bash/PowerShell `git-flags` hook checks git arguments and approvals-file write targets;
+commit messages naming `--no-verify` and reads of `approvals.json` pass. Update removes the four old text rules in both
+shells, preserving owner rules. Guarded-branch push, `core.hooksPath`, and commit/push hook-skip prefix deny rules stay
+as guards when the hook is skipped. Routine approvals and fact fixes run in chat.
 Phase 3: `trickster story` keeps the clone's stories in `.trickster/` (stages, steps, tasks, sub-stories, waits), a
 facts log moves them, `trickster story watch` reads the merged PRs on GitHub (two clones stay in step), and
 `trickster doctor --restore` rebuilds the list from the facts and the PRs. Phase 4: job cards (`trickster story card`,
 refused for a feature or fix story until its failing tests are recorded), the orchestrator's check and batch, the
 hooks that track running agents and check PR bodies, `trickster doctor --audit`, and overrides of core agents,
 skills and rules (`trickster rule`). Phase 6: `trickster dashboard [--port N] [--restart]`, a local dashboard on
-127.0.0.1 (Board, story panel, to-do list, Today, Checks, Runs, Running now, and your project's extension pages);
-it prints its address and a start token every button needs. Phase 5a adds `trickster check [--all] [--lane <name>]`:
+127.0.0.1 (Board, story panel, to-do list, Checks, Runs, Running now, and your project's extension pages);
+it prints its address and a start token every button needs. Dashboard part 1 adds the dark palette, stage glyphs,
+44 icons, the main and More sidebar groups, and a scrolling phone top bar. `dashboard.theme` overrides the shared
+tokens, for example `"dashboard": { "theme": { "accent": "#ff0000", "stage-building": "#00ff00" } }`.
+The [dashboard spec](docs/specs/dashboard.md) lists every token; the config check names unknown tokens and unsafe
+values. `/today` returns 404. Phase 5a adds `trickster check [--all] [--lane <name>]`:
 changed files select lanes (uncovered files use `fallbackLane`), green results can be cached, and `--all` runs every
 lane. Each command needs the owner's approval in this clone (`trickster approve <lane>`, behind Claude Code's Allow
 prompt) before its first run or after its text or the config's `env.pass` changes. Approvals cover the command text

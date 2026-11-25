@@ -9,9 +9,9 @@ const VERSION = require("../../package.json").version;
 const SETTINGS = ".claude/settings.json";
 const ASK = ["Bash(trickster approve:*)", "Bash(trickster.cmd approve:*)", "PowerShell(trickster approve:*)", "PowerShell(trickster.cmd approve:*)",
   "Bash(node *trickster* approve*)", "PowerShell(node *trickster* approve*)"]; // the CLI through node
-// An agent never writes the approvals itself (Claude's file tools or a shell). Not covered: a script that writes it.
+// An agent never writes the approvals itself (Claude's file tools; hook git-flags guards shell write targets).
 // Edit(...) covers every file-writing tool; Claude Code never matches a Write(...) rule (REPAIRS removes the old one).
-const DENY = ["Edit(**/trickster/approvals.json)", "Bash(*approvals.json*)", "PowerShell(*approvals.json*)"];
+const DENY = ["Edit(**/trickster/approvals.json)"];
 const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
 /** Prepare without writing: malformed settings must never be replaced by defaults. */
@@ -41,6 +41,7 @@ function prepareSettings(top) {
   const deny = next.permissions?.deny ?? [];
   if (!Array.isArray(ask) || !Array.isArray(deny)) throw new Error(`${SETTINGS}: permissions.ask and permissions.deny must be lists`);
   next.permissions = { ...next.permissions, ask: [...ask, ...ASK.filter((rule) => !ask.includes(rule))], deny: [...deny, ...DENY.filter((rule) => !deny.includes(rule))] };
+  // Every update prepares settings, even at the same pin. All repairs and additions share one atomic write.
   for (const step of REPAIRS) if (step.settings) next = step.settings(next);
   return () => {
     if (text === null || JSON.stringify(JSON.parse(text.trimStart())) !== JSON.stringify(next)) writeJson(file, next);
