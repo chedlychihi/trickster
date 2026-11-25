@@ -340,14 +340,14 @@ test("Today is gone: /today is 404 (dashboard spec)", async (t) => {
   // last check docs red) move to the Board head's folded hand-off and plan lines.
 });
 
-test("Checks: each lane's latest result and the insights (fail rate, retried, slowest); none: no checks yet", async (t) => {
+test("Checks: each lane's latest result and the insights (fail rate, slowest; no retry insight); none: no checks yet", async (t) => {
   const where = fixture(t);
   const dashboard = await serve(t, where.main);
   const page = await html(dashboard, "/checks");
   assert.match(page, /data-lane="unit"[^>]*data-state="green"/);
   assert.match(page, /data-lane="docs"[^>]*data-state="red"/);
   assert.match(page, /data-insight="fail-rate"[\s\S]*unit[\s\S]*1 of 2/);
-  assert.match(page, /data-insight="retried"[\s\S]*unit/);
+  assert.doesNotMatch(page, /data-insight="retried"/, "a flaky test is fixed, never re-run: no retry insight");
   assert.match(page, /data-insight="slowest"[\s\S]*unit/);
   fs.rmSync(path.join(where.dir, "checks"), { recursive: true });
   assert.match(await html(dashboard, "/checks"), /No checks yet/);
@@ -364,6 +364,7 @@ test("Runs: every check run newest first with its lanes and time; one run's page
   const one = await html(dashboard, "/runs/2000-new");
   assert.match(one, /docs/);
   assert.match(one, /2 failing/);
+  assert.match(one, /2 attempts/, "an old run record with two attempts still shows");
   for (const bad of ["/runs/..%2Fstories", "/runs/nope", "/runs/a.b"]) assert.equal((await ask(dashboard, bad)).status, 404, bad);
 });
 

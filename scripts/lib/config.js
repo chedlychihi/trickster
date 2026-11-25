@@ -44,7 +44,8 @@ const branch = rule(str, isBranch, "not a valid git branch name");
 const prefix = rule(str, (value) => /^[A-Za-z0-9][A-Za-z0-9-]*$/.test(value) && plain(value), "must be a word like feature (letters, digits, -; no Object.prototype name)");
 // A lane name is a key of the lane cache: a word, so never __proto__ or another prototype name
 const laneName = rule(str, (value) => /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(value) && plain(value), "must be a word like unit (letters, digits, . _ -; not first _ or .; no Object.prototype name)");
-const LANE = { name: laneName, command: str, files: list(str), cache: bool, retry: int(0, 5), timeoutMinutes: int(1, 1440),
+const positive = rule({ type: "number" }, (value) => Number.isFinite(value) && value > 0, "must be a positive number");
+const LANE = { name: laneName, command: str, files: list(str), cache: bool, lock: bool, lockWaitSeconds: positive, timeoutMinutes: int(1, 1440),
   failCount: rule(str, isRegex, "not a valid regular expression") };
 // A project's own story or fact kind: a lowercase word (shown on the story, may name a branch prefix)
 const kindName = rule(str, (value) => /^[a-z][a-z0-9-]*$/.test(value) && plain(value), "must be a lowercase word like review (letters, digits, -; no Object.prototype name)");
@@ -106,7 +107,7 @@ function check(spec, value, at, errors) {
     case "nullable": return value === null ? undefined : check(spec.item, value, at, errors);
     case "string": if (typeof value !== "string" || !value.trim()) return fail("must be a non-empty string"); break;
     case "boolean": if (typeof value !== "boolean") return fail("must be true or false"); break;
-    case "number": if (typeof value !== "number" || !Number.isFinite(value)) return fail("must be a number"); break;
+    case "number": if (typeof value !== "number" || !Number.isFinite(value)) return fail("must be a positive number"); break;
     case "integer":
       if (!Number.isInteger(value) || value < spec.min || value > spec.max) return fail(spec.max === Infinity ? `must be an integer of at least ${spec.min}` : `must be an integer from ${spec.min} to ${spec.max}`);
       break;
@@ -208,6 +209,7 @@ function withDefaults(raw) {
   for (const [key, value] of Object.entries(structuredClone(raw))) config[key] = isObject(value) && isObject(config[key]) ? { ...config[key], ...value } : value;
   config.branches.protected ??= [...new Set([config.branches.live, config.branches.base])];
   if (["away", "night"].includes(String(config.modes.default).toLowerCase())) config.modes.default = "Normal"; // Away is time-boxed (awayUntil), never a default
+  config.lanes = config.lanes.map((lane) => ({ lock: true, lockWaitSeconds: 1800, ...lane }));
   return config;
 }
 

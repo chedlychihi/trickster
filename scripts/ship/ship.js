@@ -12,6 +12,8 @@ const { gh, ghJson } = require("../lib/gh");
 const { readChecks, report } = require("./pr-checks");
 const { refOf } = require("../story/clone");
 const { isProtected } = require("../lib/branches");
+const { acquireHeavy } = require("../lib/heavy-slot");
+const { currentMode } = require("../lib/workflow-mode");
 
 function options(args) {
   const result = {};
@@ -47,7 +49,11 @@ async function ship(ctx, opts) {
     if (isProtected(ctx.config, ctx.branch)) return stop(2, `Never ship protected branch ${ctx.branch}`);
     const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });
     let checked;
-    try { checked = await runCheck(ctx, { light: true, story: opts.story, base }, { post: false }); } catch (error) { return stop(4, `Light check red: ${error.message}`); }
+    try {
+      const slot = await acquireHeavy({ mode: currentMode(ctx.root, ctx.config), job: "ship-check", story: story?.id ?? opts.story ?? "-" });
+      try { checked = await runCheck(ctx, { light: true, story: opts.story, base }, { post: false }); }
+      finally { await slot.release(); }
+    } catch (error) { return stop(4, `Light check red: ${error.message}`); }
     lanes = checked.lanes;
     if (checked.code) return stop(4, "Light check red; fix it and ship again");
     if (source(ctx.root).sha !== sha || source(ctx.root).dirty) return stop(4, "HEAD or working tree changed after the light check");

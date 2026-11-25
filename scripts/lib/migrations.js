@@ -52,6 +52,14 @@ const REPAIRS = [{
     if (!Array.isArray(deny) || !deny.some((rule) => TEXT_DENY.has(rule))) return raw;
     return { ...raw, permissions: { ...raw.permissions, deny: deny.filter((rule) => !TEXT_DENY.has(rule)) } };
   },
+}, {
+  notice: (raw) => (raw.lanes || []).filter((lane) => Object.hasOwn(lane, "retry"))
+    .map((lane) => `removed lanes[].retry from ${lane.name}: a flaky test is fixed, never re-run`).join("; ") || null,
+  config: (raw) => {
+    const drop = ({ retry, ...lane }) => lane;
+    return { ...raw, ...(raw.lanes ? { lanes: raw.lanes.map(drop) } : {}),
+      ...(raw.extensions ? { extensions: raw.extensions.map((one) => one.kind === "lane" ? drop(one) : one) } : {}) };
+  },
 }];
 
 module.exports = { MIGRATIONS, REPAIRS };

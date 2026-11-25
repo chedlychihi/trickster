@@ -1,0 +1,6 @@
+{
+  "test/journeys/setup.test.js:temp-not-removed": 2,
+  "test/journeys/state.test.js:child-not-stopped": 1,
+  "test/phase2-config.test.js:literal-delay": 1,
+  "test/phase3-stories.test.js:child-not-stopped": 1
+}

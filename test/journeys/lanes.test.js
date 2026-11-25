@@ -47,7 +47,7 @@ test("--lane selects one named lane, refuses unknown names and approval flags", 
   }
 });
 
-test("one flaky failure is retried once; two failures stay red with failCount and timings", async (t) => {
+test("a red lane stays red after one run (no retry), with failCount and timings", async (t) => {
   const p = fixture(t); seed(p);
   put(p.wt, "flaky.js", `const fs = require('node:fs'); const file = '.trickster-count-flaky';
     const n = fs.existsSync(file) ? +fs.readFileSync(file) : 0; fs.writeFileSync(file, String(n + 1));
@@ -56,11 +56,11 @@ test("one flaky failure is retried once; two failures stay red with failCount an
   const lane = { name: "flaky", command: `"${process.execPath}" "flaky.js"`, retry: 1, failCount: "# fail (\\d+)" };
   seed(p, [lane.command]);
   const green = await runLane(p.wt, lane, { trust: p.trust });
-  assert.equal(green.status, "green"); assert.equal(green.attempts.length, 2);
-  assert.equal(green.attempts[0].failCount, 2); assert.equal(green.failCount, 0);
+  assert.equal(green.status, "red", "the first run failed: no second attempt turns it green"); assert.equal(green.attempts.length, 1);
+  assert.equal(green.failCount, 2); assert.equal(fs.readFileSync(path.join(p.wt, ".trickster-count-flaky"), "utf8"), "1");
   put(p.wt, "flaky.js", "console.log('# fail 3'); process.exit(1);");
   const red = await runLane(p.wt, lane, { trust: p.trust });
-  assert.equal(red.status, "red"); assert.equal(red.attempts.length, 2); assert.equal(red.failCount, 3);
+  assert.equal(red.status, "red"); assert.equal(red.attempts.length, 1); assert.equal(red.failCount, 3);
   for (const result of [green, red]) {
     assert.ok(result.seconds > 0); assert.ok(Date.parse(result.startedAt));
     assert.ok(result.attempts.every((attempt) => attempt.seconds > 0));
