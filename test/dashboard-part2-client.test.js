@@ -1,4 +1,4 @@
-// Dashboard part 2 (docs/specs/dashboard.md, "Spec values (part 2 ...)", story #70), the client: assets/live.js run in a
+// Dashboard part 2 (docs/specs/dashboard.md, "Spec values", Part 2, story #70), the client: assets/live.js run in a
 // vm context with a fake document, EventSource, fetch and a manual clock (test/helpers/live-env.js holds the contract).
 // The script is read inside each test: a script not built yet fails its own tests.
 const test = require("node:test");

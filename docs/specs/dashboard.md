@@ -16,7 +16,7 @@ Flow: five PRs, in this order (each part's section below holds its exact values 
 Approach: port the reference's modules and CSS (docs/parity.md "Port order"), project words removed, adapted to pages
   the server draws (escaping in one place, no build, no dependency) plus server-sent events. Project-only parts
   (release, games, chat service, coverage) are extension pages, never core.
-  GNG first (owner 25-11): before each part's spec, every reference screen and part it covers is screenshotted and its
+  Reference first (owner 25-11): before each part's spec, every reference screen and part it covers is screenshotted and its
   code read. Trickster keeps its cleaner overall look (spacing, calm layout); the reference's visual elements and
   features are ported by default: its colouring, icons, columns, rows, structured Checks, the coloured labels and the
   label kinds on stories. Where trickster's own element may be better, the owner decides side by side, one part at a
@@ -56,7 +56,9 @@ Open questions: none.
 - Each card names the reference files to port and carries its "after" picture; each build gets a side-by-side real run
   against the reference before merge.
 
-## Spec values (part 1)
+## Spec values
+
+### Part 1
 
 ### Colour tokens
 
@@ -126,7 +128,7 @@ users, mega, home, monitor) are not ported.
   entry. The config check refuses an unknown name or an unsafe value, naming `dashboard.theme.<name>`. No theme: no
   `<style data-theme>`.
 
-## Spec values (part 2: data layer and live layer, story #70, owner Q&A 25-11)
+### Part 2: data layer and live layer, story #70, owner Q&A 25-11
 
 Touches (part 2): `scripts/dashboard/server.js` (`/api/events`, `/api/part/<id>`, the move answer and Undo), new
   `scripts/dashboard/parts.js` (part ids, `drawBody(path)` shared by pages, panel and part route, the hash snapshot),

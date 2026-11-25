@@ -1,9 +1,9 @@
-// Dashboard part 2 (docs/specs/dashboard.md, "Spec values (part 2 ...)", story #70), server side: the event stream and
+// Dashboard part 2 (docs/specs/dashboard.md, "Spec values", Part 2, story #70), server side: the event stream and
 // the parts. Undo and the client script: dashboard-part2-undo.test.js, dashboard-part2-client.test.js. Every server
 // starts on port 0 in a temp project and is stopped by its test.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { fixture, withExtensions, serve, ask, stream, partOf, lib, sleep } = require("./helpers/dashboard-live");
+const { fixture, withExtensions, serve, ask, stream, partOf, lib, sleep, until, clock } = require("./helpers/dashboard-live");
 
 const changes = (reader) => reader.events.filter((one) => one.event === "changed");
 const edit = (where, id, fields, by = "you") => assert.equal(where.store.change((list) => lib("story", "stories.js").setStory(list, String(id), fields, { by })).status, 200);
@@ -35,7 +35,8 @@ test("events: a move names both columns and the head in one changed; a title edi
   await reader.waitFor((one) => one.events.length >= 1);
   edit(where, 1, { stage: "spec" });
   await reader.waitFor((one) => changes(one).length >= 1);
-  await sleep(250);
+  const seen = dashboard.ticks.n;
+  await until(() => dashboard.ticks.n >= seen + 5); // five more ticks and still one changed
   assert.equal(changes(reader).length, 1, "one changed for one move");
   assert.ok(changes(reader)[0].data.version);
   for (const part of ["col-todo", "col-spec", "head"]) assert.ok(changes(reader)[0].data.parts.includes(part), part);
@@ -65,16 +66,17 @@ test("events: closing the client leaves no stream and no timer; HEAD does not su
   await reader.waitFor((one) => one.events.length >= 1);
   assert.equal(dashboard.streams(), 1);
   const during = dashboard.ticks.n;
-  await sleep(200);
+  await until(() => dashboard.ticks.n > during);
   assert.ok(dashboard.ticks.n > during, "the timer draws while a stream is open");
   const head = await ask(dashboard, "/api/events", { method: "HEAD" });
   assert.equal(head.status, 200);
   assert.equal(dashboard.streams(), 1, "HEAD did not subscribe");
+  const later = await clock(t, where.main);
   reader.close();
   for (let waited = 0; dashboard.streams() !== 0 && waited < 2000; waited += 10) await sleep(10);
   assert.equal(dashboard.streams(), 0);
   const stopped = dashboard.ticks.n;
-  await sleep(250);
+  await later(); // a second dashboard's ticks stand for the time passing
   assert.equal(dashboard.ticks.n, stopped, "no timer once the last stream closed");
   const port = dashboard.address().port;
   assert.equal((await stream(t, dashboard, { host: "evil.example" })).status, 403);
