@@ -112,7 +112,7 @@ function copyTree(from, to) {
 const pauseAsync = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const lockFolder = () => path.join(require("node:os").homedir(), ".trickster", "locks");
 let lastStarted = 0;
-const holderStarts = new Map(); // pid:startedAt -> its start time: a 100 ms poll must not spawn powershell each time
+const holderStarts = new Map(); // pid:startedAt -> { start, at }, kept 5 s: a 100 ms poll must not spawn powershell each time, a reused pid is seen within 5 s
 
 // Re-check ownership on every Windows sharing-error retry; cleanup also tolerates manual removal.
 async function removeLock(file, expected) {
@@ -150,8 +150,15 @@ async function tryMachineLock(file, fields) {
   let stale = holder ? !Number.isInteger(holder.pid) || holder.pid <= 0 || !pidAlive(holder.pid) : state.stale;
   if (holder && !stale && holder.processStart) {
     const id = `${holder.pid}:${holder.startedAt}`;
-    if (holder.pid !== process.pid && !holderStarts.has(id)) holderStarts.set(id, await processStart(holder.pid).catch(() => null));
-    const start = holder.pid === process.pid ? identity : holderStarts.get(id);
+    let start = identity;
+    if (holder.pid !== process.pid) {
+      const known = holderStarts.get(id);
+      if (known && Date.now() - known.at < 5000) start = known.start;
+      else {
+        start = await processStart(holder.pid).catch(() => null);
+        if (start) holderStarts.set(id, { start, at: Date.now() }); else holderStarts.delete(id); // a failed query is never kept
+      }
+    }
     stale = start !== null && start !== holder.processStart;
     if (!pidAlive(holder.pid)) stale = true; // the holder may have exited during the query
   }

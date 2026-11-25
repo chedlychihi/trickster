@@ -102,7 +102,10 @@ The real run: two worktrees on this PC run `trickster check` at once; the second
 
 Built on `feature/a-63-test-quality` after tests-first commit `2ae9b57`: rule and audit ratchets, asynchronous
 per-user lane locks, cache re-check while locked, heavy-job slots using the clone's mode, one attempt and the retry
-config repair. The audit is clean; acceptance remains open because the supplied lock fixtures and the existing
-rule inventory need tests-first corrections, and the full suite is not green. Windows process-tree checks require
-the unrestricted host. The orchestrator still owns the real two-worktree check on this PC. This repo's suite
-clean-up and `test/<area>/` move are their own story.
+config repair. The audit is clean and the full suite is green. Files also touched: `scripts/lanes/check.js` (runs
+the lanes through the cached, locked runner), `scripts/lib/process-start.js` (new: a process's OS start time, for
+the pid-reuse check; a waiter caches a live holder's start for 5 s, never a failed query) and
+`.trickster-baselines/test-quality.json` (the ratchet baseline). Two test fixes: the lock fixture's late release
+tolerates the folder the project cleanup removed first, and test 6 allows lane B's waiting line. Regression test 3c
+(a pid reused while a waiter polls) came after review. The orchestrator still owns the real two-worktree check on
+this PC. This repo's suite clean-up and `test/<area>/` move are their own story.
