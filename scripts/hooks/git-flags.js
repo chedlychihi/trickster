@@ -21,6 +21,7 @@ const approvals = (text) => /(?:^|[\\/])approvals\.json$/i.test(text || "");
 const hooksPath = (text) => /^core\.hookspath(?:=|$)/i.test(text || "");
 const configEnv = (text) => /^(?:\$env:)?(GIT_CONFIG_PARAMETERS|GIT_CONFIG_COUNT)=/i.exec(text || "")?.[1];
 const OPTIONAL = new Set(["untracked-files", "gpg-sign"]);
+const STASH = "git stash";
 
 /** Find the subcommand past git's global options, checking config overrides as we go. */
 function gitFlag(args) {
@@ -37,6 +38,7 @@ function gitFlag(args) {
   }
   const sub = args[at++];
   if (sub === "config") return args.slice(at).some(hooksPath) ? "core.hooksPath" : null;
+  if (sub === "stash") return STASH; // every form: the stash list is shared by every worktree
   if (!GUARDED.has(sub)) return null;
   const [shortValues, longValues] = VALUES[sub];
   const takesLong = new Set(longValues.split(" "));
@@ -154,6 +156,10 @@ function main() {
   try { input = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; }
   const reason = refusal(input.tool_input?.command);
   if (!reason) return 0;
+  if (reason === STASH) {
+    process.stderr.write("Blocked: git stash is shared by every worktree: commit WIP on your own branch instead.\n");
+    return 2;
+  }
   process.stderr.write(`Blocked: ${reason} skips git hooks or writes the approvals file. Use the normal git hooks and the chat approval step.\n`);
   return 2;
 }
