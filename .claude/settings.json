@@ -40,7 +40,6 @@
       "PowerShell(git * -c core.hooksPath*)",
       "PowerShell(git * -c core.hookspath*)",
       "Edit(**/trickster/approvals.json)",
-      "Write(**/trickster/approvals.json)",
       "Bash(*approvals.json*)",
       "PowerShell(*approvals.json*)"
     ],
@@ -61,7 +60,7 @@
       "source": {
         "source": "github",
         "repo": "chedlychihi/trickster",
-        "ref": "v0.1.2"
+        "ref": "v0.1.3"
       }
     }
   }
