@@ -10,8 +10,13 @@ skipping a step, read rule `no-shortcuts` (its excuses); each session ends with 
 
 0. **Continuing a feature?** Read its spec (`docs/specs/<feature>.md`): its `## Status` (done, next, open questions)
    and `## Test plan`, then `git log origin/<base>..` on its branch. Carry on from the Status.
-1. **Spec Q&A** with the question tool: first read the code it touches and where the same concept already exists
-   (skill `reuse-first`); before each question, `trickster story decisions --path <path>` for the paths it changes
+1. **Spec Q&A**: first run `trickster references list --story <id>`. Read the area's picks (including `*`), Worth
+   taking first, the rest on demand. No pick, or only dates older than `referenceMaxAgeDays` (default 180 days):
+   offer suggestions with skill `references` before the first question tool round; offer research again for stale
+   picks. The user picks in one round, recorded by the CLI; `trickster:researcher` runs in the background while the
+   Q&A continues. Quote its file when it lands; cite taken patterns as `from <name>: <pattern>` in the spec's Reuse
+   line. Read the code it touches and where the same concept already exists (skill `reuse-first`);
+   before each question, `trickster story decisions --path <path>` for the paths it changes
    (a "changed 2 times since" warning goes into the question). Then short rounds in the rule's order (goal and daily
    use, flow and screens, who may do what, lifecycle, reuse, edge cases), one UX round for a UI. Decide the Test plan
    from the answers (never ask about tests); show it in the summary before "build it / change something".

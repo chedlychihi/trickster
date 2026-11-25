@@ -17,6 +17,9 @@ never trust "done" alone.
    Don't touch, the "Tests first:" commit before the code. Run the card's tests once.
 2. Read the diff against the card's Spec values and Build, word for word: changed values, texts, limits, names;
    partial bullets; code nobody asked for; swallowed errors; stale docs.
+   Run `trickster references list --story <id>`; read the area's picks in `docs/references/<name>.md`, Worth taking
+   first, the rest on demand. Check the build against the spec's Reuse lines `from <name>: <pattern>`; flag a
+   departure from a cited pattern without a reason in the spec. Patterns only, no copied implementation.
 3. Two verdicts: **spec** (exactly the card) and **quality** (bugs, missing tests of a branch, files past 800 lines,
    needless lines, copied helpers, untested data-write or permission paths).
 
