@@ -1,8 +1,7 @@
 <!-- template: spec -->
 # Dashboard part 3: Board head, cards and filters, grouped by main story (story #74, owner side by side 25-11)
 
-Part 3 of five in `docs/specs/dashboard.md` (story #31). Target pictures: `docs/specs/pictures/dashboard-part3-1.png`
-to `-5.png`, confirmed by the owner before any test. "(to confirm)": a value the owner has not decided yet.
+Part 3 of five in `docs/specs/dashboard.md` (story #31). Pictures: `docs/specs/pictures/dashboard-part3-1.png` to `-6`.
 
 Feature: the Board as the reference draws it (head, Needs you, Running now, card, column head, filters, Done apart),
   grouped by main story with the story system's Board values (swimlanes, milestone, Inbox strip, resolved trail, WIP hint).
@@ -36,14 +35,14 @@ Not included: the story panel's actions, Edit, pictures, the pictures badge, Bef
   confirm); the reference's release and live lanes (an extension stage after Merge takes their place).
 Comparable tools: Jira (swimlanes per epic, a column limit as "n/max" turning amber), Linear (the triage inbox and
   its exits, filters in the URL), GitHub Projects (group by a field with a count, advisory column limits). All taken.
-Open questions: the "(to confirm)" values, answered with the pictures.
+Open questions: none (owner confirmed 25-11).
 
 ## Spec values
 
 ### Layout, top to bottom
 
 Head (part `head`) · Needs you (`needs-you`) · Running now (`running`) · Inbox strip (`inbox`) · column heads
-(`colheads`, sticky under the title row) · swimlanes (`lane-<id>`, `lane-none`; group Off: `col-<stage>`) · After merge
+(`colheads`, sticky under the title row) · swimlanes (`lane-<id>`, `lane-none`; Flat: `col-<stage>`) · After merge
 (`after-merge`) · On hold (`col-hold`). Spacing is trickster's (`--s3` between blocks, 20px side padding); dark only.
 
 ### Head
@@ -61,7 +60,7 @@ Head (part `head`) · Needs you (`needs-you`) · Running now (`running`) · Inbo
   4. The red lanes pill, kept: `<a class="pill red" href="/checks">N lanes red</a>`.
 - Filter row (`[data-filters]`):
   - `.seg` `All | Mine | Codex`: links (none, `?who=mine`, `?who=codex`), pressed `aria-pressed="true"`, bg `--card-h`.
-    Mine (to confirm): the stories in Needs you, or added by the dashboard user's git login. Codex: a Codex card or job
+    Mine: the stories in Needs you, or added by the dashboard user's git login. Codex: a Codex card or job
     on the story, or its agent `codex`.
   - Main story menu `<details class="menu" data-main-filter>`: summary `Main story · all` / `Main story · <name>`;
     items `All`, each main story `#<id> <name>` with `<o> open` faint (main-story order), `No main story` with its
@@ -69,7 +68,7 @@ Head (part `head`) · Needs you (`needs-you`) · Running now (`running`) · Inbo
   - Milestone menu `<details class="menu" data-milestone-filter>`: summary `Milestone · all` / `<name> · d of t done`;
     items `All`, open milestones by name then done ones (`--faint`, `✓`), each with `d of t done` and a 4px bar
     (`--green` on `--line2`); links `?milestone=<name>`. Hidden when no story has a milestone.
-  - `Group by main story` (faint) `.seg` `Off | On`: `?group=off` / none. Default On (to confirm).
+  - View toggle `.seg` `By main story | Flat` (`data-group`): none (the default) / `?group=off`; pressed as above.
   - `Clear filters` (`href="/"`) when a filter key is set.
   - Right end: #5's folded lines `<details data-session>` `Hand-off` and `<details data-plan>` `Next 2 hours`.
 
@@ -90,7 +89,7 @@ sends the page's `location.search` with every part fetch.
   (look), both opening the panel, and `Answer` (question, blocker).
 - Answer opens a box under the row: a textarea (placeholder: the needs text), `Send` (primary, `Ctrl Enter`), `Cancel`.
   `POST /api/stories/<id>/answer {text, expect}` (1-2000 characters): under the lock with `expect`, a log entry
-  `{kind: "decision", by: <git login>, text: "You: <text>"}` and the needs text cleared (to confirm). Toast `Answered
+  `{kind: "decision", by: <git login>, text: "You: <text>"}` and the needs text cleared. Toast `Answered
   #<id>`; 409 `changed`: toast `Not sent: #<id> changed since`, the typed text stays in the box.
 - Order: unblocks high to low, then id (#5). `Blocker:` stays in the text. Empty: `Nothing waits on you`.
 
@@ -155,7 +154,7 @@ pulsing: a check runs), else none.
 - A column with no card in any lane (after filters) folds to a 34px vertical strip: glyph, label, `0`, dashed
   `--line2` border.
 
-### Swimlanes (group On)
+### Swimlanes (By main story, the default)
 
 - `section.lane[data-lane=<id> | none]` (`<details open>`), one per main story with a story on the Board after the
   filters, in main-story order (`order`, then id); `No main story` last. Folding is per browser (`trickster:lanes`).
@@ -165,7 +164,8 @@ pulsing: a check runs), else none.
   `duplicate` or `wont-do`; d = those resolved `done`; o = the count the caps check uses.
 - Lane body: a cell per column on the column heads' grid. Without a filter, a lane whose stories are all closed shows
   its head only, folded. With a filter, a lane without a match is not drawn.
-- Group Off: one board, part 2's `col-<stage>` columns, every card titled with its main story.
+- Flat (`?group=off`): no lanes; part 2's `col-<stage>` columns under the same column heads, each card titled
+  `[<main story>] <title>` (picture 6).
 
 ### Card (the reference's, `a.story-card[data-story][data-updated]`)
 
@@ -175,8 +175,8 @@ bg `--card`, border `--line`, radius 8px, padding 8px 9px, gap 6px; hover `--car
    (`--muted` 11px), ` · <size>`, ` · Codex` (`--violet`) with a Codex card or job; right: `you` (`--you`, border
    `--you-line`) when it needs you; the changed dot (6px `--accent`, title `Changed since you last looked`, per
    browser: `trickster:opened`).
-2. Title, cut at 2 lines (`…`), the whole title in `title`; form `[<main story>] <title>` where no lane names it (group
-   Off, Inbox, After merge, On hold) (to confirm).
+2. Title, cut at 2 lines (`…`), the whole title in `title`; form `[<main story>] <title>` where no lane names it (Flat,
+   Inbox, After merge, On hold).
 3. Chips: the milestone (`--accent-ink`, border `--accent-line`), the work tag (`--muted`, border `--line2`).
 4. Steps `☑ d/t` (11px, muted; `--green` when all done).
 5. The agent: avatar (16px circle in the role colour, the role's first letter in `--bg`) and the role; under it
@@ -184,7 +184,7 @@ bg `--card`, border `--line`, radius 8px, padding 8px 9px, gap 6px; hover `--car
 6. The last check: a dot per lane (14px; `✓` `--green`, `✕` `--red`, `●` `--amber` running) and `n min`.
 7. `● PR #n`, linked to the PR on the git remote (no GitHub remote: text); dot green passed, red failed, amber
    running, `--faint` none.
-Edges: needs you: 3px left `--you`. Stalled (to confirm: past Todo and untouched 24 h, or past 1.5× its estimate): inset
+Edges: needs you: 3px left `--you`. Stalled (past Todo and untouched 24 h, or past 1.5× its estimate): inset
 3px left `--amber`, title `No change for 24 h`; both: the `--you` edge and a 2px `--amber` bottom line.
 
 ### After merge (Done kept apart)
@@ -232,8 +232,9 @@ needs-you story, Done stories with each resolution, a parked story, a running ch
 3. Each query key filters (`who`, `main`, `milestone`, `group=off`, `col`, `needs`, `sort`, `older`); two keys combine;
    an unknown key or value draws the whole Board; a hostile value (`"><script>`) is escaped; `/api/part/lane-<id>`
    with the page's query equals that lane on the filtered page.
-4. Lanes: order, `d of t done` and `o/c open` (amber at the cap) from the fixture; a closed lane folded.
-5. Card: id pill colours, `· Codex`, `you` and its edge, the 2-line title with `[main story]` in group Off, the
+4. Lanes: order, `d of t done` and `o/c open` (amber at the cap); a closed lane folded. `?group=off`: Flat pressed, no
+   lane, the `col-<stage>` columns; the toggle links keep the other keys.
+5. Card: id pill colours, `· Codex`, `you` and its edge, the 2-line title with `[main story]` in Flat, the
    milestone chip, `☑ d/t`, the avatar in the role colour, the check dots, the PR link from the remote.
 6. Column heads: hint titles, the WIP hint over and at the limit, an empty column folded.
 7. After merge: each resolution's trail text, the day groups, the three sorts, `Show older`, the empty line; On hold
@@ -244,8 +245,8 @@ Actions (`test/dashboard-part3-actions.test.js`): Answer writes the log entry an
 `expect`; 400 on empty or 2001 characters. Each Inbox exit calls the triage rule; a full main story and a missing
 reason are refused with #22's text. Stop kills a fake check's process tree (a child the test starts and stops) and
 marks it `stopped`; a finished run is 409. Every POST without the start token, or with a foreign Host or Origin, is 403.
-Rules (unit, same files): the query parser; Mine and Codex; lane counts; the stalled rule; role colours; Inbox order;
-the trail per resolution; the config check of `dashboard.wip` and `dashboard.stageHints`.
+Rules (unit, same files): the query parser, Mine and Codex, lane counts, the stalled rule, role colours, Inbox order,
+the trail per resolution, the config check of `dashboard.wip` and `dashboard.stageHints`.
 Client (`assets/client.js` and `live.js` in a `vm` context): j/k/h/l move the selection across lanes; `a` opens the
 Answer box; `?` opens the sheet; no key acts while typing; the changed dot from `trickster:opened`; part fetches carry
 `location.search`.
@@ -254,6 +255,5 @@ and the Inbox column go). Not testable here: the look (the real run, side by sid
 
 ## Status
 
-Specced 25-11 from the owner's side-by-side rounds 1-3 (story #74 steps 6-7, story #75 step 4 item 9); target pictures
-`docs/specs/pictures/dashboard-part3-1.png` to `-5.png` wait for the owner's OK. Not built; tests first after the OK and
-after #22 PR 1 merges.
+Specced 25-11 from the owner's side-by-side rounds 1-3 (story #74 steps 6-7, story #75 step 4 item 9). Owner confirmed
+25-11: the values above and pictures `dashboard-part3-1.png` to `-6.png`. Not built; tests first after #22 PR 1 merges.
