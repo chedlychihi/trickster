@@ -22,7 +22,9 @@ Flow:
      c. decline: resolves `wont-do` with the user's reason;
      d. snooze: until a date, or until #n has a new fact; then it is back in the Inbox.
   3. A story is born with "Done when" (1-5 lines). The orchestrator checks a new step against it; a step outside is
-     offered as an Inbox item instead (scope creep stops here). A story without "Done when" can't leave Todo.
+     offered as an Inbox item instead (scope creep stops here). A story without "Done when" can't leave Todo (adding
+     one in Todo is allowed; `story add|set --done-when` gives it). Inbox, Done and on-hold stories are exempt from
+     this gate and from its needs-you line.
   4. While a story runs: its steps are ticked; decisions and agent reports go to its log, never into its steps.
   5. A story closes only with a resolution, and only when each open step has one: `done` (its merged PR), `moved` to
      #n, `duplicate` of #n, `wont-do` (reason), `parked` (open, on hold until a date, then back in the Inbox).
@@ -128,7 +130,13 @@ Read 25-11 (`docs/references/jira.md`, `linear.md`, `github-issues.md`):
 
 1. Model and verbs: FORMAT 2 fields, `story main` and milestone verbs, Inbox exits, resolve, log, facts, sync,
    restore; new files `scripts/story/mains.js`, `inbox.js`, `resolve.js`, `cli-inbox.js` (stories.js is 255 lines).
-2. Migration and readers: `migrate-steps.js`, the `MIGRATIONS` step, the readers above.
+2. Migration and readers: `migrate-steps.js`, the `MIGRATIONS` step, the readers above. Also in PR 2 (owner 25-11):
+   a. Issue intake: a step holding "(#N)" or "issue #N" links issue N too (`issue-intake.js` reads steps).
+   b. "merged, not moved": `orchestrate.js` uses the watcher's still-open rule (`extras.js`: parts count, an open
+      "Part N" step); a merged PR with parts open is noted as a part (step, `mergedPrs`) and never flagged.
+   c. Orchestrate starts the dashboard silently at session start: none running → started detached from the main
+      checkout (it outlives the session); one running an older version or from another folder → replaced; one chat
+      line with the address; never in Away.
 3. Skills and rules: new rule `rules/story-writing.md`, `triage`, `orchestrate` (`list.md`, `notice.md`), `session-end`, the agent-report rule (reports
    go to the log), the stale line, the re-triage after a main-story change, the Away rule.
 
@@ -147,6 +155,10 @@ Migration (`test/story-migration.test.js`): a fixture with each step kind (a don
 Rules (unit): the four exits; resolution kinds and required fields; `done` only with a merge fact or `--no-pr`; a
   duplicate exit into a Done story; `touchedAt` and the stale clock; caps from config and the queued Inbox item; main
   story merge and retire; milestone progress and done; the config keys and defaults; Away proposals; the aliases.
+PR 2 extras (unit): an issue named only in a step is linked; a multi-part story's merged PR with a "Part 2" step open
+  is not flagged and lands in `mergedPrs`, the last part's merge is flagged until moved; the dashboard start: none
+  running → a detached start from the main checkout, a stale pid or another folder → replaced, a live current one →
+  kept, Away → nothing started (a fake launcher, no real server).
 Test files: `test/story-management.test.js`, `test/story-migration.test.js`
 The real run: `trickster update` on this repo (369 open steps), the main-story proposal, one triage session through
   Claude Code, then a day's work with the new verbs; check nothing from the old list is missing.
