@@ -17,9 +17,10 @@ Approach: port the reference's modules and CSS (docs/parity.md "Port order"), pr
   the server draws (escaping in one place, no build, no dependency) plus server-sent events. Project-only parts
   (release, games, chat service, coverage) are extension pages, never core.
   GNG first (owner 25-11): before each part's spec, every reference screen and part it covers is screenshotted and its
-  code read; the reference's version is ported by default (structured Checks, the coloured labels and the label kinds
-  on stories included). Where trickster's own part may be better, the owner decides side by side, one part at a time;
-  a builder never keeps trickster's version on its own.
+  code read. Trickster keeps its cleaner overall look (spacing, calm layout); the reference's visual elements and
+  features are ported by default: its colouring, icons, columns, rows, structured Checks, the coloured labels and the
+  label kinds on stories. Where trickster's own element may be better, the owner decides side by side, one part at a
+  time; a builder never keeps trickster's version on its own.
 Who can do what: unchanged; every POST keeps the start token, Host and Origin checks.
 Created / changed: part 1 stores nothing; it adds `dashboard.theme` to the config (a map).
 Ends / cleanup: none.
