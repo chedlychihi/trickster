@@ -76,8 +76,7 @@ const SCHEMA = obj({
   env: obj({ pass: list(rule(str, (value) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(value), "must be an environment variable name")) }),
   ui: obj({ screenshotLane: obj({ command: str, url: str, pages: list(str) }, ["command", "url"]), lookStep: bool, uxReviewer: bool }),
   runtime: obj({ paths: list(str), protected: list(str), docsMap: { type: "map", values: str }, scanRoots: list(str) }),
-  state: obj({ dir: rule(str, isInside, "must be a relative folder inside the main checkout"), retentionDays: int(1) }),
-  prGate: obj({ localCheck: str, status: str, testsFirst: list(prefix), prTemplate: str, requiredChecks: list(str) }),
+  state: obj({ dir: rule(str, isInside, "must be a relative folder inside the main checkout"), retentionDays: int(1) }),  prGate: obj({ localCheck: str, status: str, testsFirst: list(prefix), prTemplate: str, requiredChecks: list(str) }),
   devEnv: obj({ start: str, perWorktree: str, worktreeRoot: str, linkDirs: list(str) }),
   dashboard: obj({ port: int(1, 65535) }),
   codex: obj({ enabled: oneOf(["auto", true, false]), worktreeRoot: str }),
@@ -153,6 +152,10 @@ function validateConfig(raw) {
   (raw.lanes || []).forEach((lane, index) => { if (seen.has(lane.name)) errors.push(`lanes[${index}].name: lane ${lane.name} twice`); seen.add(lane.name); });
   (raw.extensions || []).forEach((item, index) => { if (item.kind === "lane") { if (seen.has(item.name)) errors.push(`extensions[${index}].name: lane ${item.name} twice`); seen.add(item.name); } });
   if (raw.fallbackLane !== undefined && !seen.has(raw.fallbackLane)) errors.push(`fallbackLane: no lane ${raw.fallbackLane}`);
+  // a worktree inside the state folder: its links would make every update's backup of the state fail
+  const folder = (dir) => path.posix.normalize(String(dir).replace(/\\/g, "/")).replace(/\/+$/, "").toLowerCase();
+  const stateFolder = folder(raw.state?.dir ?? DEFAULTS.state.dir);
+  if (raw.devEnv?.worktreeRoot !== undefined && `${folder(raw.devEnv.worktreeRoot)}/`.startsWith(`${stateFolder}/`)) errors.push(`devEnv.worktreeRoot: ${raw.devEnv.worktreeRoot} is inside the state folder ${raw.state?.dir ?? DEFAULTS.state.dir}: choose a folder outside it`);
   // A kind or fact extension: never a core kind, never twice; a kind's like a core kind or a branch prefix; a stage
   // ends with a core fact kind or a fact extension
   const core = { kind: STORY_KINDS, fact: [...FACT_KINDS, ...STORYLESS] };

@@ -22,7 +22,7 @@ function checkSource(source) {
 }
 
 function git(args, { cwd, hooks }) {
-  const ran = spawnSync("git", ["-c", "core.autocrlf=false", "-c", `core.hooksPath=${hooks}`, ...args], {
+  const ran = spawnSync("git", ["-c", "core.autocrlf=false", "-c", "protocol.ext.allow=never", "-c", `core.hooksPath=${hooks}`, ...args], {
     cwd, encoding: "utf8", windowsHide: true, timeout: 180000, env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
   });
   if (ran.error || ran.status !== 0) throw new Error((ran.stderr || ran.error?.message || `exit ${ran.status}`).trim().split(/\r?\n/).pop());

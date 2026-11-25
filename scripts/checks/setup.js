@@ -2,6 +2,7 @@
 // gap with its fix. It runs no fix itself. "fail" lines make the exit 1; "warn" lines (gh, the clone letter, a long
 // worktree path) do not. Tests: test/journeys/installer.test.js.
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const { execFileSync, spawnSync } = require("node:child_process");
 const { inspect, fixLine } = require("../../hooks/pinned");
@@ -26,7 +27,11 @@ function setupChecks(root, { env = process.env } = {}) {
   // the desktop app loads a worktree session's plugins from the main checkout (--project-config-root)
   let enabled = false;
   try { enabled = JSON.parse(fs.readFileSync(path.join(state.main, ".claude", "settings.json"), "utf8").trimStart()).enabledPlugins?.["trickster@trickster"] === true; } catch { /* missing or invalid */ }
-  add(enabled ? "ok" : "fail", enabled ? "trickster@trickster enabled in the main checkout's .claude/settings.json" : "the main checkout's .claude/settings.json does not enable trickster@trickster: its agents and /trickster:* commands are missing in every session. Fix: claude plugin install trickster@trickster --scope project, run in the main checkout (never from a worktree)");
+  const FIX = "claude plugin install trickster@trickster --scope project, run in the main checkout (never from a worktree)";
+  let user = false; // enabled for this person in every project: a warning, a teammate's clone still needs the project install
+  try { user = JSON.parse(fs.readFileSync(path.join(env.USERPROFILE || env.HOME || os.homedir(), ".claude", "settings.json"), "utf8").trimStart()).enabledPlugins?.["trickster@trickster"] === true; } catch { /* missing or invalid */ }
+  if (!enabled && user) add("warn", `trickster@trickster is enabled at user scope only: it works for you, but the project install is still needed so every clone and agent loads it. Fix: ${FIX}`);
+  else add(enabled ? "ok" : "fail", enabled ? "trickster@trickster enabled in the main checkout's .claude/settings.json" : `the main checkout's .claude/settings.json does not enable trickster@trickster: its agents and /trickster:* commands are missing in every session. Fix: ${FIX}`);
   const dir = path.join(state.main, config.state.dir);
   let hooks = "";
   try { hooks = execFileSync("git", ["config", "--get", "core.hooksPath"], { cwd: state.top, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { /* unset */ }
