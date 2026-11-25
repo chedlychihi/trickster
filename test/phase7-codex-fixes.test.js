@@ -53,3 +53,17 @@ test("collect commits LF when the job rewrote an LF file with CRLF under core.au
   assert.equal(diff, "1\t1\tlines.txt");
   assert.ok(!gitIn(job.worktree, "-c", "core.autocrlf=false", "show", `${done.head}:lines.txt`).includes("\r"));
 });
+
+test("collect keeps the exact bytes of a changed binary file (a NUL byte), even with a 0D0A in its new bytes", (t) => {
+  const p = fixture(t, true, "dirty");
+  put(p.main, "blob.bin", Buffer.from([0x00, 0x01, 0x02, 0x41, 0x0a, 0x42]));
+  p.git("add", "-A"); p.git("commit", "-qm", "blob"); p.git("branch", "-f", BRANCH, "HEAD");
+  assert.equal(p.run(["run", "1"]).status, 0);
+  const job = read(path.join(p.store.dir, "codex/1.json"));
+  const bytes = Buffer.from([0x00, 0x03, 0x0d, 0x0a, 0x41, 0x0d, 0x0a, 0x42]);
+  put(job.worktree, "blob.bin", bytes);
+  const collected = p.run(["collect", "1", "--yes"], 120000); assert.equal(collected.status, 0, collected.stderr);
+  const done = read(path.join(p.store.dir, "codex/1.json"));
+  const out = require("node:child_process").execFileSync("git", ["-c", "core.autocrlf=false", "show", `${done.head}:blob.bin`], { cwd: job.worktree });
+  assert.deepEqual(out, bytes);
+});
