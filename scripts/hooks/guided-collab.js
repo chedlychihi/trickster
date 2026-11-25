@@ -26,6 +26,14 @@ const QA_CONTEXT = [
   "Use skill orchestrate for the story on the story list, the job card and the agents.",
   "The main conversation hands out work and reviews; it doesn't build.",
 ].join(" ");
+// Whole phrases only (single words like gn or afk never count); a question about Away or its mode is no goodbye
+const LEAVING = /\b(?:i['’]?m afk|i am afk|going afk|going gaming|going to bed|good night|call it a day|done for today|see you tomorrow|how long should i wait)\b/i;
+const LEAVING_CONTEXT = [
+  "The user is leaving: offer the attended block now (skill orchestrate, modes.md).",
+  "Run trickster story orchestrate, say what needs them and what would run without them, then ask with the question tool: Do the block now / later / skip.",
+  "After the block (merges, morning steps and looks, triage, specs), ask: Away for 1 h / 3 h / 5 h / until morning, with the plan; never merge while Away.",
+].join(" ");
+const BACK_CONTEXT = "Away ended: the user is back (any message ends it). Show the block again as at session start: run trickster story orchestrate, say what needs them, and ask: Do the block now / later / skip.";
 const SYNC_CONTEXT = "The user typed the keyword sync: run skill sync now, nothing else.";
 const TOUR_CONTEXT = [
   "The user typed the keyword tour: give the 5-step tour now, one short paragraph per step, then ask if they want to try step 2:",
@@ -46,16 +54,29 @@ function promptContext(prompt) {
   const text = String(prompt || "").replace(/\r\n/g, "\n");
   if (/^\s*sync\s*$/i.test(text)) return SYNC_CONTEXT;
   if (/^\s*tour\s*$/i.test(text)) return TOUR_CONTEXT;
+  if (LEAVING.test(text) && !(/\b(?:away|mode)\b/i.test(text) && (text.includes("?") || INFORMATION_REQUEST.test(text)))) return LEAVING_CONTEXT;
   if (REVIEW_REQUEST.test(text) || READ_ONLY_REQUEST.test(text) || DECLINED_REQUEST.test(text)) return null;
   const request = looksLikeBrief(text) || BUILD_REQUEST.test(text) || CHANGE_REQUEST.test(text);
   if (INFORMATION_REQUEST.test(text)) return null;
   return request ? QA_CONTEXT : null;
 }
 
+/** Any message the user types ends Away (mode back to modes.default, awayUntil unset); true when it was Away */
+function endAway() {
+  try {
+    const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
+    const config = require("../lib/config").loadConfig(root);
+    const mode = require("../lib/workflow-mode");
+    if (!config || mode.currentMode(root, config) !== "Away") return false;
+    mode.endAway(root);
+    return true;
+  } catch { return false; } // never blocks the prompt
+}
+
 function main() {
   let prompt = "";
   try { prompt = JSON.parse(fs.readFileSync(0, "utf8") || "{}").prompt; } catch { return 0; } // unreadable input: never block the prompt
-  const additionalContext = promptContext(prompt);
+  const additionalContext = [endAway() ? BACK_CONTEXT : null, promptContext(prompt)].filter(Boolean).join("\n") || null;
   if (additionalContext) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext } }));
   return 0;
 }
