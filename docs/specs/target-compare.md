@@ -245,7 +245,7 @@ The real run: through Claude Code in this repository, a small dashboard change w
 
 ## Status
 
-Spec agreed 26-11 (owner accepted the recommendations); tests first next. From the owner's answers of 26-11
+Spec agreed 26-11 (owner accepted the recommendations); tests first: "Tests first: #24 target compare". From the owner's answers of 26-11
 (targets, order, independent comparison, the measured list, the refusal, how a screen change is known); spec review
 applied 26-11 (agent line budgets, the in-flight specs' `Targets:` lines, `httpUrl`, picture tolerances, who judges
 a screen change, later parts, test lines); owner additions 26-11: compare first (`## Compare list`, carried by the
