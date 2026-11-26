@@ -31,7 +31,7 @@ else 404 `Not found`; an unknown story 404 `No story #<id>`.
 |---|---|---|---|---|
 | `POST /api/stories/<id>/answer` | part 3's | part 3's | part 3's | part 3's (no Undo) |
 | `POST /api/stories/<id>/stage` (Move, Undo last move) | `{ stage, expect }` | part 2's `from` | part 2's | part 2's `#<id> moved to <Stage>` + Undo |
-| `POST /api/stories/<id>/steps` (add) | `{ text, expect }`; `text` 1-120 characters after trim | `step` (its id) | 400 `A step is 1 to 120 characters: longer words go in the details`; 400 `A story keeps at most 30 open steps`; 409 `#<id> is <Stage>: a new step goes to the Inbox` (Inbox, Done) (to confirm); 409 changed | `Added step <n> to #<id>` |
+| `POST /api/stories/<id>/steps` (add) | `{ text, expect }`; `text` 1-120 characters after trim | `step` (its id) | 400 `A step is 1 to 120 characters: longer words go in the details`; 400 `A story keeps at most 30 open steps`; 409 `#<id> is <Stage>: a new step goes to the Inbox` (Inbox, Done); 409 changed | `Added step <n> to #<id>` |
 | `POST /api/stories/<id>/steps/<n>` (tick, untick) | `{ done, expect }`; `done` a boolean | `step`, `done` | 400 `done is true or false`; 404 `No step <n> in #<id>`; 409 `Step <n> is resolved <kind>: it has no tick`; 400 `A story keeps at most 30 open steps` (an untick); 409 changed | `Step <n> done` / `Step <n> open again` + Undo |
 | `POST /api/stories/<id>/note` (save) | `{ text, expect }` | none | 400 `Write the note first`; 400 `A note is 2000 characters at most`; 409 changed | `#<id>: your note saved` |
 | `POST /api/stories/<id>/note` (clear) | `{ clear: true, expect }` | `was` (the cleared text) | 409 `#<id> has no note`; 400 `A note is { text } or { clear: true }` (both, neither); 409 changed | `#<id>: note cleared` + Undo |
@@ -84,10 +84,10 @@ else 404 `Not found`; an unknown story 404 `No story #<id>`.
 | Tick / untick a step | toast | the same step `{ done: !done }` |
 | Edit, Save | toast | `edit` route `{ fields: before }` |
 | Clear the note | toast | `note` route `{ text: was }` |
-| Answer | none: the answer is a `decision` in the log; answer again to change it (to confirm) | |
+| Answer | none: the answer is a `decision` in the log; answer again to change it | |
 | Add a step | none: core deletes no step; `trickster story resolve <id>.<n> wont-do --reason "…"` ends it | |
 | Save the note | none: `Edit` the note again | |
-| Add a picture | none (to confirm) | |
+| Add a picture | none | |
 
 - An Undo is itself a logged change by `you` and has no Undo of its own. A story changed since: 409 `changed`, toast
   `Not undone: #<id> changed since`; a story gone: 404, toast `#<id> is gone`; any other refusal (the fact gate, the
@@ -95,13 +95,12 @@ else 404 `Not found`; an unknown story 404 `No story #<id>`.
 - `Undo last move` (the Move log's button) shows when the story's `stageLog` has two entries or more and the last is
   by `you`; it posts `{ stage: <the entry before the last>'s stage, expect }` to the stage route, so it obeys the same
   gates (a fact-decided stage 409, Done when 400). An agent's or a fact's move has no button (undoing it would be a
-  force). (to confirm: the reference shows it after any move)
+  force).
 
 ### Not on the page (#22: nothing is deleted; an item ends with a resolution)
 
 No Delete story and no step delete. The way out is the command line: `trickster story resolve <id> wont-do --reason
-"…"` (a story), `trickster story resolve <id>.<n> wont-do --reason "…"` (a step). (to confirm: a `Close…` menu with
-the resolutions in a later part)
+"…"` (a story), `trickster story resolve <id>.<n> wont-do --reason "…"` (a step).
 
 ## Test plan
 
@@ -136,4 +135,4 @@ Test files: `test/dashboard-part4-actions.test.js`, `test/dashboard-part4-rules.
 
 ## Status
 
-Specced 26-11 with `dashboard-part4.md`. Not built; tests first after #74 (part 3) and #22 PR 1.
+Specced 26-11 with `dashboard-part4.md`; owner confirmed 26-11. Not built; tests first after #74 (part 3) and #22 PR 1.

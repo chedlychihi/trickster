@@ -48,14 +48,14 @@ Reuse: `esc`, `icon`, `part`, `took`, `day`, `stageGlyph`, `stageMark`; `stepper
 After: #74 (part 3, its `actions.js` and Answer route); #22 PR 1 (FORMAT 2: `doneWhen`, steps with ids, `log`,
   `resolution`, `touchedAt`).
 Not included: Re-run and Start a check (part 5); deleting a story or a step (#22: an item ends with a resolution, see
-  "Not on the page"); sub-story rows, Add, Link existing and rolled-up PRs (to confirm: a later part); the branch log
+  "Not on the page"); sub-story rows, Add, Link existing and rolled-up PRs (a later part); the branch log
   fold; Codex "Needs refresh"; Edit design; the picture's who-added border (pictures are stored as paths only);
-  a step's ⋯ menu; the palette's story actions (to confirm: with part 5). The Idea dialog stays trickster's single
+  a step's ⋯ menu; the palette's story actions (with part 5). The Idea dialog stays trickster's single
   box (owner round 4).
 Comparable tools: Linear (an issue panel beside the list, properties as chips, Undo toast for every change), Jira
   (the issue view's activity log, a transition with its history), GitHub Projects (a side panel with editable fields,
   a checklist ticked in place). All taken; drag-and-drop editing is not.
-Open questions: the guesses marked "(to confirm)" below, for the owner's side-by-side look at the pictures.
+Open questions: none (owner confirmed 26-11).
 
 ## Spec values
 
@@ -65,14 +65,14 @@ Head (sticky) · title · chips · stepper · Next line · Answer box · Done wh
 last move and Move) · Log · PR + last check · Hand-off · Pictures · Your note · Estimate (folded) · Technical details
 (folded). A section with nothing to show is not drawn, except Steps and Your note (their add boxes). Sections follow
 the reference's look: a 1px `--line` rule above each `h3` (13px, 600, `--muted`), 14px between sections, no boxes;
-Details keeps trickster's block (owner round 4). (to confirm: the rule look over today's boxes)
+Details keeps trickster's block (owner round 4).
 
 ### Head and title
 
 - `div.panel-head` (sticky, bg `--panel`, 1px `--line` under): the id pill (stage glyph and `#id`, mono 600 11px,
   `--stage-<s>-soft` / `--stage-<s>-ink`), the kind (`--muted`), ` · <size>`; right: `Edit` (`data-story-edit`),
   `Copy link` (`data-copy-link`: copies `location.origin + "/story/<id>"`, toast `Link copied`), `Esc` (the Close link,
-  `href="/"`, `data-panel-close`, kept). Keys in the panel: `e` Edit, `Esc` close (never while typing). (to confirm: `e`)
+  `href="/"`, `data-panel-close`, kept). Keys in the panel: `e` Edit, `Esc` close (never while typing).
 - Title `h2` (16px, 600, line-height 1.3), whole; `changed by you` (`--you`, 11px) after it when `changedByYou`.
 
 ### Chips (one row, wraps; `.pchip`: 12px, border `--line2`, radius 10px, padding 1px 8px)
@@ -157,7 +157,7 @@ not drawn.
   copy the card to start it`.
 - `Show prompt` (`details`, the card's text in a `pre`); `Copy` (the card's text; toast `Card copied`); `Start` (a
   Codex or either card only: copies `trickster codex run <id>`, toast `Copied: trickster codex run <id>. Run it in a
-  terminal`). The page never starts a process. (to confirm: Start copies, it does not launch)
+  terminal`). The page never starts a process.
 
 ### Pictures
 
@@ -165,7 +165,7 @@ not drawn.
 `--muted`, centred), the picture (16:10, `object-fit:cover`, border `--line2`, radius 8px) as a button opening `<dialog
 data-picture-dialog>` (full size, max 90vw × 85vh, its label as title, `Close Esc`). `Add a picture` (a file input:
 png, jpg, gif, webp) and paste (Ctrl V) while the panel has focus; toast `Picture added to #<id>`. None: `No pictures
-yet`. (to confirm: Before = the first picture)
+yet`.
 
 ### Your note
 
@@ -242,5 +242,5 @@ Test files: `test/dashboard-part4.test.js`, `test/dashboard-part4-rules.test.js`
 ## Status
 
 Specced 26-11 from the owner's side-by-side rounds 3-4 on #75 (stepper, Move, hand-off, estimate, story words, Idea
-dialog, live hint). Target pictures `dashboard-part4-1.png` to `-6.png` drawn; the "(to confirm)" guesses wait for the
-owner. Not built; tests first after #74 (part 3) and #22 PR 1.
+dialog, live hint). Target pictures `dashboard-part4-1.png` to `-6.png` drawn. Owner confirmed 26-11: the values
+above, every guess as drafted, and the pictures. Not built; tests first after #74 (part 3) and #22 PR 1.
