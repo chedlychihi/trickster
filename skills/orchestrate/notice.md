@@ -8,12 +8,17 @@
 
 ## On every completion notice
 
+Read rule `story-writing` before updating the list (`trickster rule rule:story-writing`).
 1. The hook took the agent off its story (fact `agent-stopped`). Read the report, then its whole hand-off; it says
-   "Processes left: none", else stop them first. The report's first line is its status: DONE → step 3;
+   "Processes left: none", else stop them first. The report's first line is its status: DONE → continue;
    DONE_WITH_CONCERNS → settle each concern or hand it to the reviewer; BLOCKED with a question → answer it from the
    spec and card, then a fresh `trickster:builder` from the hand-off; BLOCKED otherwise → never the same model unchanged: more
    context, a stronger model, a split or a ruling.
-2. Update the story (a step; stage, agent and PR follow from the facts), then `trickster story orchestrate`.
+2. Save the report with `story log <id> --kind report "<text>"`, never a step; decisions and notes use their log kinds.
+   New findings start in the Inbox (`story idea`), then skill `triage`; only accepted to-dos within "Done when" are
+   steps. Stage, agent and PR follow from facts. Run `trickster story orchestrate`, surface stale items
+   (`stories.staleDays`: keep, snooze, merge or drop); the user confirms drops. Apply `list.md`'s re-triage and the
+   migration's "Done when" round: the orchestrator proposes lines, 4 per question, the owner confirms or edits.
 3. Built, a card job:
    - Check the diff, not the report: `trickster:card-reviewer` runs `trickster story card review` and reads the diff against the
      card's Spec values. Findings go back to `trickster:builder` with card and hand-off: 2 fix rounds, each re-reviewed, then

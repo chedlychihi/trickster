@@ -65,7 +65,7 @@ function batchDoneRefusal(found) {
 function processWarnings({ stories = [], facts = [], now = Date.now() } = {}) {
   const lines = facts.filter((one) => one.kind === "hook-failed" && age(one.ts, now) <= DAY).map((one) => `Hook failed: ${one.data?.hook || "?"}: ${one.data?.error || "?"}`);
   for (const story of stories) {
-    const note = (story.log || []).filter((one) => age(one.at, now) <= DAY && /overrode/.test(String(one.text))).at(-1);
+    const note = (story.log || []).filter((one) => one.kind === "report" && age(one.at, now) <= DAY && /^auto: (?:merged|closed): overrode\b/.test(String(one.text))).at(-1);
     if (note) lines.push(`#${story.id}: ${note.text.replace(/^auto: /, "")}`);
   }
   return [...new Set(lines)];
