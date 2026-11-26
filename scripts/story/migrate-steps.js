@@ -33,13 +33,14 @@ function todo(step, extra = {}) {
 const MILESTONE = /^v0(\d)(\d)$/;
 
 /**
- * A FORMAT 1 list as FORMAT 2 → { list, created: [the new Inbox items], counts }; a FORMAT 2 list (or `level` on every
- * item) is returned as it is (idempotent). Pure; the caller writes the list and the `added` facts of `created`
+ * A FORMAT 1 list as FORMAT 2 → { list, created: [the new Inbox items], counts }; a FORMAT 2 list is returned as it is
+ * (idempotent). Pure; the caller writes the list and the `added` facts of `created`
  */
 function migrateList(raw, now = Date.now()) {
   const { normalize, addStory } = require("./stories");
   const counts = { steps: 0, log: 0, inbox: 0, tasks: 0 };
-  if (raw.version >= 2 || (raw.items.length && raw.items.every((item) => item.level))) return { list: raw, created: [], counts };
+  // The version decides, not `level`: PR 1's code already put `level` on a FORMAT 1 list
+  if (raw.version >= 2) return { list: raw, created: [], counts };
   const ideas = [];
   const base = normalize(raw);
   const items = base.items.map(({ tasks = [], ...item }) => {

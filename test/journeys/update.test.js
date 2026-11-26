@@ -100,7 +100,7 @@ test("journey update: N to N+1 backs up, migrates config and state with a notice
   assert.equal(done.status, 0, done.stdout + done.stderr);
   const config = read(path.join(p.wt, "trickster.config.json"));
   assert.equal(config.trickster, NEXT, "the pin moved (commit it in a PR)");
-  assert.equal(config.version, 2);
+  assert.equal(config.version, require("../../scripts/lib/config").FORMAT + 1, "the fixture's N+1 is one format past this package's");
   assert.deepEqual(config.dashboard, { listenPort: 7788 }, "the renamed key migrated");
   assert.match(done.stdout, /notice: .*dashboard\.port is now dashboard\.listenPort/);
   assert.ok(fs.existsSync(path.join(p.state, "users-seen.json")), "the state migrated");
