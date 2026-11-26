@@ -190,15 +190,15 @@ test("journey update: a config newer than the package is refused with what to up
   const p = project(t, { config: minimalConfig({ branches: { base: "main" } }) });
   const src = sourceRepo(t);
   assert.equal(update(ROOT, p, src).status, 0);
-  fs.writeFileSync(path.join(p.wt, "trickster.config.json"), JSON.stringify({ version: 2, trickster: PIN }));
+  fs.writeFileSync(path.join(p.wt, "trickster.config.json"), JSON.stringify({ version: 99, trickster: PIN }));
   const again = update(ROOT, p, src);
   assert.equal(again.status, 1);
-  assert.match(again.stderr, /format 2/);
+  assert.match(again.stderr, /format 99/);
   assert.match(again.stderr, /newer/);
   assert.match(again.stderr, /update the plugin.+\/trickster:update/);
   const start = fire(ROOT, p.wt, "welcome", { hook_event_name: "SessionStart" });
   assert.match(start.stdout, /refused/i);
-  assert.match(start.stdout, /format 2/);
+  assert.match(start.stdout, /format 99/);
   assert.equal(fire(ROOT, p.wt, "shell-traps", bash("git commit -m x")).status, 2);
 });
 

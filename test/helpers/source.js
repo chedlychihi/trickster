@@ -9,13 +9,15 @@ const { ROOT, PIN, copyTree, gitIn } = require("./project");
 
 const NEXT = PIN.replace(/^(\d+)\.(\d+)\..*$/, (_, major, minor) => `${major}.${Number(minor) + 1}.0`);
 const PARTS = ["bin", "scripts", "hooks", "agents", "skills", "rules", ".claude-plugin", "package.json"];
+// the config format this package reads; the next version's fixture is one past it (story management moved it to 2)
+const FORMAT_NOW = Number(/const FORMAT = (\d+);/.exec(fs.readFileSync(path.join(ROOT, "scripts", "lib", "config.js"), "utf8"))[1]);
 const RULE_LINE = `New in trickster ${NEXT}: specs name their screens.`;
 
 // The migration N+1 ships: the config key renamed with a notice, a state file renamed
 const MIGRATION = `const fs = require("node:fs");
 const path = require("node:path");
 const MIGRATIONS = [{
-  to: 2,
+  to: ${FORMAT_NOW + 1},
   notice: "dashboard.port is now dashboard.listenPort",
   config: (raw) => { if (raw.dashboard && raw.dashboard.port !== undefined) { raw.dashboard.listenPort = raw.dashboard.port; delete raw.dashboard.port; } return raw; },
   state: (dir) => { const from = path.join(dir, "seen-users.json"); if (fs.existsSync(from)) fs.renameSync(from, path.join(dir, "users-seen.json")); },
@@ -38,7 +40,7 @@ function patch(file, pairs) {
 function makeNext(dir, migrations) {
   for (const file of ["package.json", path.join(".claude-plugin", "plugin.json")]) patch(path.join(dir, file), [[`"version": "${PIN}"`, `"version": "${NEXT}"`]]);
   patch(path.join(dir, "scripts", "lib", "config.js"), [
-    ["const FORMAT = 1;", "const FORMAT = 2;"],
+    [`const FORMAT = ${FORMAT_NOW};`, `const FORMAT = ${FORMAT_NOW + 1};`],
     ["dashboard: obj({ port: int(1, 65535),", "dashboard: obj({ listenPort: int(1, 65535),"],
     ["dashboard: { port: 7777 }", "dashboard: { listenPort: 7777 }"],
   ]);
