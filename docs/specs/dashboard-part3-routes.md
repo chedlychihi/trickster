@@ -172,6 +172,11 @@ tags get a stable colour per tag.
 - N1 Card title 13px (the card's other text stays 11px).
 - N2 Card PR line: a 7px status dot (green passed, red failed, amber running, `--faint` none), `PR #n` 12px `--muted`.
 - N3 Id pill radius 4px, padding 0 5px, 13px tall; `you` badge radius 4px, padding 0 5px.
+- V1 Lane cells (owner's side-by-side, 26-11): no panel behind a column: no background, no radius; the cards sit on
+  the page background, lanes apart by their head line only.
+- V2 Empty column (owner Q&A 26-11): still narrow, no panel and no stage-coloured top edge; a dashed `--line2` border.
+  Its head reads horizontally, never vertical text: the glyph and the count on one line (`◕ 0`), the label only in
+  `title` (with the stage hint) and `aria-label`.
 
 Tests (`test/dashboard-part3-parity.test.js`): each line pinned on the rendered HTML and `look.css` (the new rule or
 markup present, the old one gone); the kind label per kind; a tag's colour stable for one name and from the palette.
