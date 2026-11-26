@@ -4,13 +4,13 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { project, minimalConfig, ROOT } = require("../helpers/project");
+const { project, minimalConfig, DEV_CHANNEL, ROOT } = require("../helpers/project");
 const { sourceRepo } = require("../helpers/source");
 const { recoverRunning } = require("../../scripts/install/backup");
 
 const ORIGINAL = Buffer.from('\uFEFF{\r\n  "permissions": { "allow": ["Read"] }, "label": "caf\u00e9"\r\n}\r\n');
 function fixture(t, existed) {
-  const p = project(t, { config: minimalConfig({ trickster: "0.0.0", branches: { base: "main" } }) });
+  const p = project(t, { config: minimalConfig({ ...DEV_CHANNEL, trickster: "0.0.0", branches: { base: "main" } }) });
   p.settings = path.join(p.wt, ".claude/settings.json");
   p.config = path.join(p.wt, "trickster.config.json");
   p.configBytes = fs.readFileSync(p.config);

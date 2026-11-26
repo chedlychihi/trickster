@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { ROOT, PIN, project, minimalConfig } = require("./helpers/project");
+const { ROOT, PIN, DEV_CHANNEL, project, minimalConfig } = require("./helpers/project");
 const { fixture, put } = require("./helpers/import");
 
 const { shipping, openPr, read, put: putFile } = require("./helpers/ship");
@@ -98,7 +98,7 @@ test("a config whose stage ends with an unknown fact names the fix; the repair a
 });
 
 test("trickster update repairs an old stage's endsWith in the config and says so", (t) => {
-  const p = project(t, { config: minimalConfig({ branches: { base: "main" }, extensions: [{ kind: "stage", name: "Waiting for deploy", after: "merge", endsWith: "deployed" }] }) });
+  const p = project(t, { config: minimalConfig({ ...DEV_CHANNEL, branches: { base: "main" }, extensions: [{ kind: "stage", name: "Waiting for deploy", after: "merge", endsWith: "deployed" }] }) });
   const { sourceRepo } = require("./helpers/source");
   const src = sourceRepo(t);
   const done = spawnSync(process.execPath, [CLI, "update", "--source", src.dir], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000 });
@@ -141,7 +141,7 @@ for (const { endsWith, expected, after = "merge", manual } of repairCases) {
     assert.deepEqual(raw, before, "planning and repairing leave the input alone");
   });
   test(`update: endsWith ${endsWith}, after ${after} repairs or refuses without changing the config`, (t) => {
-    const p = project(t, { config: minimalConfig({ ...raw, branches: { base: "main" } }) });
+    const p = project(t, { config: minimalConfig({ ...raw, ...DEV_CHANNEL, branches: { base: "main" } }) });
     const src = require("./helpers/source").sourceRepo(t);
     const file = path.join(p.wt, "trickster.config.json"), before = fs.readFileSync(file, "utf8");
     const done = spawnSync(process.execPath, [CLI, "update", "--source", src.dir], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000 });

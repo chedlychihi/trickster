@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { project, minimalConfig, PIN, ROOT } = require("../helpers/project");
+const { project, minimalConfig, DEV_CHANNEL, PIN, ROOT } = require("../helpers/project");
 const { sourceRepo } = require("../helpers/source");
 
 const update = (p, src) => spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "update", "--source", src.dir], {
@@ -15,7 +15,7 @@ const update = (p, src) => spawnSync(process.execPath, [path.join(ROOT, "bin", "
 const FILE = path.join("scripts", "lib", "branches.js");
 
 test("update refuses a plugin whose files differ from the tag, naming the file; nothing saved", (t) => {
-  const p = project(t, { config: minimalConfig({ branches: { base: "main" } }) });
+  const p = project(t, { config: minimalConfig({ ...DEV_CHANNEL, branches: { base: "main" } }) });
   const src = sourceRepo(t, { change: (dir) => fs.appendFileSync(path.join(dir, FILE), "\n// changed after the tag\n") });
   const run = update(p, src);
   assert.equal(run.status, 1, run.stdout);
@@ -26,7 +26,7 @@ test("update refuses a plugin whose files differ from the tag, naming the file; 
 });
 
 test("update accepts a plugin that differs from the tag only in line endings", (t) => {
-  const p = project(t, { config: minimalConfig({ branches: { base: "main" } }) });
+  const p = project(t, { config: minimalConfig({ ...DEV_CHANNEL, branches: { base: "main" } }) });
   const crlf = (file) => fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/\r?\n/g, "\r\n"));
   const lf = (file) => fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n"));
   const ours = fs.readFileSync(path.join(ROOT, FILE), "utf8");
