@@ -106,7 +106,7 @@ Pictures: `docs/specs/pictures/dashboard-part3-1.png` (Running now), `-5.png` (I
 - No check running: `Nothing running · last check <name> passed 12 min ago` (or `failed`, `stopped`); never: `No checks
   yet`.
 - `Last runs` (right: `All runs →` to `/runs`): the 5 newest finished runs: story pill, title (one line), lane dots
-  (16px filled, as the card's), `✓ passed` (`.pill.green`) / `failed` (`.pill.red`) / `stopped` (`.pill`),
+  (16px filled, as the card's), the status pill `✓ passed` / `✕ failed` / `stopped` (`.run-status`, #85 B8),
   `n min`, age, `Log`. None: `No runs yet`.
 
 ### Sidebar
@@ -147,9 +147,9 @@ Rules (unit, `test/dashboard-part3-rules.test.js`): the record's fields per lane
 Test files: `test/dashboard-part3-actions.test.js`, `test/dashboard-part3-stop.test.js`, `test/dashboard-part3.test.js`,
   `test/dashboard-part3-rules.test.js`
 
-## Fix round (#85): visual parity with GNG
+## Fix round (#85): visual parity with the reference
 
-Bug fix of part 3 (PR #91). The owner's re-review of 26-11 measured live against the reference (GNG QA) element by
+Bug fix of part 3 (PR #91). The owner's re-review of 26-11 measured live against the reference element by
 element; the Board takes the reference's values. Owner Q&A 26-11: column heads are the reference's unboxed line; work
 tags get a stable colour per tag.
 
@@ -184,3 +184,5 @@ through `runCachedLane`, the running rule, triage fields as #22's rule). Tests f
 6 old rewritten). Implementation added 26-11; acceptance remains open as listed in dashboard-part3.md Status.
 Fix round #85: tests first in "Tests first: #85 dashboard part 3 visual parity" (13 items failing in
 `test/dashboard-part3-parity.test.js`; 2 old tests rewritten: the card's kind label, the Last runs status pill).
+Implemented 26-11 in the fix commit of #85 (the tag colour hash: `roles.js` `tagColour`);
+acceptance open: the owner's comparison with the reference.
