@@ -17,7 +17,11 @@ and correct. The template below is Claude's own checklist; the user sees only th
   failures; for a UI, a UX round (the drawing beside 3-5 references of the same use case) and a quality-of-life
   round. The spec review's picks come in the last round. Options: 2-4, the recommended first "(Recommended)", one
   sentence each on what it changes.
-- **Anything users see**: one drawing, the recommended version, shown with that round's questions; never 2-3 options.
+- **Anything users see**: a drawing shown with that round's questions, saved as `docs/specs/pictures/<spec>-N.png`;
+  the spec's `Targets:` line carries its SHA when the owner confirms. A screen story without a target or reference:
+  `trickster:ux-reviewer` before the spec is final, 2-3 drawn target options from 3-5 comparable-product references
+  each, at `docs/specs/pictures/<spec>-option-N.png`, plus `ui.reference`'s screen when set. The owner picks in Q&A;
+  rename the pick `<spec>-N.png` and remove unpicked options. Never generate mock-up code as an option.
 - **Never ask** what the project's rules already decide, technical choices or exact wording: pick the default and
   name it in the summary.
 - After the rounds: a summary of one line per template section, one line on what the tests will check (the Test
@@ -30,6 +34,8 @@ and correct. The template below is Claude's own checklist; the user sees only th
 
 1. **Spec** from the Q&A rounds, saved as `docs/specs/<feature>.md` (`<!-- template: spec -->` first): the filled
    template, `## Spec values` (the exact values the user fixed, word for word), `## Test plan`, `## Status`.
+   A screen change: compare first, today's screen measured side by side against every target; EVERY difference in
+   one Q&A round (take target, keep today's, or a value); answers in `## Compare list`, one line per element/property.
 2. **Checklist** (below) on the spec; `trickster:spec-reviewer` reads it before the tests, skipped on the light path.
 3. **Tests first**: before any feature code the Test plan becomes failing journeys and rule tests, the branch's
    **first commit** ("Tests first: <feature> (failing)"). They fail because the feature is missing, never a typo.
@@ -37,10 +43,13 @@ and correct. The template below is Claude's own checklist; the user sees only th
    (`card save --path light`), the builder writes that commit and records the fact `--by builder`; its card and brief
    open before the fact. In Light mode the main conversation is that builder and writes both commits itself.
    All other cards and builder briefs still require the test-writer's fact; Codex jobs keep the test-writer.
+   A visual-only value is screenshot-checked and measured against its target, never unit-tested by reading CSS;
+   behaviour still gets tests first. Missing/unconfirmed Targets: refuse before tests or code (Screen comparison).
 4. **Build** until those tests pass; locally only the affected tests.
 5. **Preview at the end**: Claude reads every screen or output itself first and fixes what reads wrong; then the
-   user's look (a UI). Each refine change starts with its test. Something a person uses gets **one real run** done the
-   way that person would (from the release, through Claude Code, in a fresh project for an install) before it counts
+   user's look (a UI). Each behaviour refinement starts with its test; visual-only refinements use screenshots.
+   Something a person uses gets **one real run** done the way that person would (from the release, through Claude
+   Code, in a fresh project for an install) before it counts
    as done: tests through a fake terminal never replace it.
 6. **Status**: at the end of each session the spec's `## Status` says what is done, what is next and the open
    questions, so the next session continues from the spec alone.
@@ -51,6 +60,7 @@ and correct. The template below is Claude's own checklist; the user sees only th
 
 ```
 Feature: <name>
+Targets: docs/specs/pictures/<spec>-1.png@<sha7>, -2.png@<sha7> (owner confirmed); reference <page path>
 Goal: <one sentence, the user's problem>
 Who: <who uses it, how often>
 Flow:
@@ -80,6 +90,50 @@ Test files: `<file>`, … (each in backticks)
 <updated at the end of each session: done, next, open questions>
 ```
 
+## Screen comparison
+
+Without `ui`, this flow is off. A screen change has planned/changed files matching `ui.files` when set; otherwise
+`**/*.{html,css,scss,jsx,tsx,vue,svelte}`, plus a job whose spec has a `Targets:` line. The builder uses card Files;
+the test-writer uses the spec's Targets, Touches and Test plan paths. Read every named picture and verify the first
+7 characters of `git hash-object <picture>` against its confirmed SHA (including `-N.png` shorthand).
+Missing line, picture or matching SHA: BLOCKED, `screen change without an owner-confirmed target picture: <spec path>`
+plus `no Targets line`, `<picture> missing` or `<picture> changed since confirmed`, and the screen files. No tests/code.
+Only the owner confirms a target or answers a decision; never redraw a target to match the build or mark an unfixed
+difference same. The spec-reviewer flags `not buildable: no target` until confirmed.
+
+`## Compare list`, after `## Spec values`, holds each answer word for word:
+`- <element> <property>: today <value>, target <value> → <agreed value> (owner DD-MM)`; `no difference` when none.
+The card brief carries it verbatim; when missing, warn `no compare list: compare first was skipped` and continue.
+
+Builder and reviewer independently compare every text block, glyph/icon, pill, button, row and column head:
+
+- glyph: character/icon and presence; colour: `color`, `background-color`, `border-color`;
+- size: `font-size`, `font-weight`, width, height, `padding`, `gap` (px);
+- row layout: shared row, order, alignment, wrapping.
+
+Use the screenshot lane child `node shoot.js measure <root> <fake|-> <url> <selector>…` (pass the parent pid in
+`TRICKSTER_PARENT_PID`); it resolves the project's Playwright. Same selectors and viewport on own/reference pages;
+`ui.reference.pages` pairs by position with `ui.screenshotLane.pages`, defaulting to those same paths.
+Never start the reference page; if absent or silent, measure your page and read the picture, Source `picture`, never
+BLOCKED. Same means equal glyph/layout; measured colours equal hex with alpha kept, picture colours named only,
+never hex; measured sizes within 1px, picture sizes within 2px at 1x. Compare font-weight exactly.
+Fix obvious differences and remeasure; unclear pictures, disagreeing targets or conflicting spec values become
+owner decisions. Each remaining reviewer difference is a finding (the usual 2 fix rounds) or a decision.
+Both hand-off and review have one table per target:
+
+```
+## Matches the targets
+Target: docs/specs/pictures/<spec>-2.png | reference <url><page> (measured) | own page <url><page>
+| Element | Property | Target | Built | Source | Result |
+| <element> | <property> | <target value> | <built value> | measured/picture | same / fixed <commit> / decision: <one-line question for the owner> |
+Checked: <n> elements, <n> same, <n> fixed, <n> decisions.
+```
+
+The short report carries the Checked line; the main conversation asks the owner once about decisions, then taste
+ideas (`ui.uxReviewer`) and the user's look (`ui.lookStep`). The builder serves its first visible change as a live
+preview on a free port (never the owner's dashboard port, never `--restart`), posts the address as a story step for
+the dashboard agent line; self-stop after 30 minutes or job end. Stop preview/measure children before reporting.
+
 ## Checklist (on every spec)
 
 - **Abuse**: who can trigger it? What stops a false claim, spam, or an action on someone else's item?
@@ -90,4 +144,5 @@ Test files: `<file>`, … (each in backticks)
 - **Failure**: an outside service or the database fails halfway: what is left, retried or cleaned?
 - **Migration**: what happens to data that already exists when this deploys.
 - **Tests**: every flow step, refusal, race and cleanup has its Test plan line; the test files named in backticks.
+- **Targets**: a screen change names owner-confirmed pictures with matching SHAs and a `## Compare list`.
 - **Docs**: the notes the change touches (`runtime.docsMap`).

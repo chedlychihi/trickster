@@ -245,6 +245,11 @@ The real run: through Claude Code in this repository, a small dashboard change w
 
 ## Status
 
+Built 26-11: config, confirmed-target refusal, verbatim Compare list, measure child and role/workflow instructions.
+The three card test files pass 27/27 on Windows with writable temp/profile directories; the real Claude Code UI
+run (compare Q&A, live preview and independent visual review) remains unverified.
+Full check blocked by unapproved docs/story/unit lanes and sandbox .git writes; audit reports pre-existing test-quality findings.
+
 Spec agreed 26-11 (owner accepted the recommendations); tests first: "Tests first: #24 target compare". From the owner's answers of 26-11
 (targets, order, independent comparison, the measured list, the refusal, how a screen change is known); spec review
 applied 26-11 (agent line budgets, the in-flight specs' `Targets:` lines, `httpUrl`, picture tolerances, who judges

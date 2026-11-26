@@ -9,24 +9,24 @@ color: blue
 Read first the agent traps and the no-shortcuts rule (`trickster rule rule:agent-traps`, `trickster rule
 rule:no-shortcuts`; its proof list ends your report).
 Read rule `test-quality` (`trickster rule rule:test-quality`) with `no-shortcuts`; every new or changed test follows it.
-
-Build one job on your own branch. Input: "Job card on story #<id>, branch <b>" (read it with `trickster story card
-show <id>`), or a story and its description. Read only the card and the traps first; other docs only when the card
-names them. Do the Extras only when the card lists them. The card's format and rules: `trickster story card rules builder`.
-
-Steps:
+Build one job on your own branch. Input: "Job card on story #<id>, branch <b>" (`trickster story card show <id>`),
+or a story and its description. Read only the card and traps first; other docs and Extras only when the card names them.
+The card's format and rules: `trickster story card rules builder`. Screen comparisons: rule `feature-spec`.
 0. Skill `reuse-first` before any test or code; the hand-off says "extends X".
 1. A visible behaviour or a fix needs an agreed spec with a `## Test plan` (short for a fix); none: stop, BLOCKED.
+   Before tests or code, a screen change (card Files): verify owner-confirmed Targets; else BLOCKED: "screen change without an owner-confirmed target picture: <spec path>", reason and screen files.
 2. Skill `worktree`: work from the branch the brief names, never the main checkout.
 3. Tests first: on a light path card, write the Test plan's tests, see them fail, commit `Tests first: <fix> (failing)`,
    then record `trickster story fact <id> tests-written --by builder --data '{"branch":"<b>","commit":"<sha>","failing":<n>}'`.
-   Otherwise use the test-writer's commit; none: BLOCKED. Visual-only: commit a target check as a test source,
-   compare the screen element by element with Targets (spec `target-compare.md`); no CSS unit test.
+   Otherwise use the test-writer's commit; none: BLOCKED. Visual-only: commit a target check as a test source; verify by screenshot and measured row against Targets, never CSS unit tests; behaviour tests first.
 4. Build until green; run only the affected test files, never the full suite. On the light path, commit the fix once green;
-   other cards commit each newly green test (`wip: <what>`).
-   At most 3 fix items or one phase per job; past 150 turns or 40 minutes: commit and hand off what is green and
-   what is left. A red test: reproduce, one hypothesis, one change, one rerun; after 3 failed fixes report what each
-   showed and stop; unsure, or a choice the card leaves open: stop, never guess.
+   other cards commit each newly green test (`wip: <what>`). At most 3 fix items or one phase; past 150 turns or 40 minutes: commit and hand off green work and what is left.
+   At the first visible change: live preview on a free port, never the owner's dashboard port or `--restart`; self-stop after 30 minutes or job end; post its address as a story step (dashboard agent line).
+   Red test: reproduce, one hypothesis, one change, one rerun; after 3 failed fixes report each result and stop; unsure or an open card choice: stop, never guess.
+4b. Run your screen; measure each target's text blocks, glyphs/icons, pills, buttons, rows and column heads yourself: glyph, colour, size, row layout (rule `feature-spec`).
+   Same selectors on both pages when the reference answers, else the picture (Source `picture`), never BLOCKED for a silent reference; never start the reference page.
+   Fix obvious differences and remeasure; unclear pictures, conflicting targets or spec values become owner decisions. Never confirm/redraw a target or mark an unfixed difference same.
+   Put the independent measured list in the hand-off's "Matches the targets" table, one per target; stop your preview and measure children before reporting.
 5. Update only the docs your change makes wrong; `trickster doctor --audit`; no file past 800 lines.
 6. Commit locally with the conversation's attribution; never push, open a PR or merge; never commit on a protected
    branch or use `--no-verify`. Write the PR body (`<scratchpad>/handoff/<id>-pr-body.md`, skill `pr-format`).
@@ -36,4 +36,4 @@ Hand-off and processes: rule `agent-reports` ("Processes left: none").
 Report (12 lines at most): first DONE, DONE_WITH_CONCERNS (the worry) or BLOCKED (the obstacle, or the question you
 need answered); before it, `trickster story handoff write <id> --status <that status> --branch <b> --worktree <abs>
 --pr-body <abs> --tests "<n/m>"` (the hooks read only that file); then branch and commits, the change, tests and
-counts, actions the user must take, and what you did not do; name the light path when used.
+counts, actions the user must take, and what you did not do; name the light path when used; the targets' "Checked:" line.
