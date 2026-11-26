@@ -30,8 +30,9 @@ Touches: `scripts/dashboard/board.js` (split: new `board-card.js` (not `cards.js
   `lanes.js`, `filters.js`, `inbox.js`, `after-merge.js`); `running.js` (split: new `run-rows.js`); new `actions.js`
   (the three POST handlers; `server.js` only routes to them); `shell.js`, `parts.js`, `tokens.js`; new assets
   `board.css` (the Board's rules; `look.css` keeps the shell) and `board-keys.js` (`client.js` keeps the palette and
-  panel), both added to `server.js`'s `ASSETS` allowlist; `assets/live.js`; `scripts/lanes/check.js` and `runner.js`
-  (record fields, stop); `scripts/lib/config.js`; `README.md`, the spec's `## Status`. Every file under 260 lines.
+  panel), both added to `server.js`'s `ASSETS` allowlist; `assets/live.js`; `data.js` (`readChecks` passes `pid`, `branch`,
+  `pr`, `story`, `stopped`); `scripts/lanes/check.js`, `cache.js` and `runner.js` (record fields, the stop signal);
+  `scripts/lib/retention.js` (`.stop` clean-up); `scripts/lib/config.js`; `README.md`, the spec's `## Status`. Every file under 260 lines.
 Reuse: `esc`, `icon`, `part`, `plural`, `stageMark`, `stageGlyph`; #5's `needsYou` (kinds, unblocks, order), running
   record and Codex rows; #22's triage rule, caps check and resolution fields; part 2's parts, toasts and `expect` rule;
   `originRepo` / `repoOf` (`scripts/ship/context.js:14-23`) for the PR link; `storyEstimate`

@@ -32,18 +32,21 @@ Pictures: `docs/specs/pictures/dashboard-part3-1.png` (Running now), `-5.png` (I
 ### Inbox triage
 
 - Forms (one open at a time, under its row):
-  - Accept: `Under main story` (a menu of the main stories with `o/cap open`; a full one disabled, `full`) or `As a step
-    on #` (a number, placeholder `story id`) → `Accept`, `Cancel`.
+  - Accept: `Under main story` (a menu of the main stories with `o/cap open`; a full one disabled, `full`) or `or as a
+    step on #` (a number, placeholder `story id`; picture 5) → `Accept`, `Cancel`.
   - Duplicate: `Duplicate of #` → `Merge`. Decline: `Reason` (1-200 characters, required) → `Decline`.
   - Snooze: `Until` (a date input, from tomorrow) or `Until #` (a story with news) → `Snooze`.
-- `POST /api/inbox/<id>/triage` body `{ exit, expect, ... }`, exactly the fields of its exit:
-  `accept` + one of `main` (a main story's id) or `story` (an open story's id); `duplicate` + `of`; `decline` +
-  `reason` (1-200 characters); `snooze` + one of `until` (`YYYY-MM-DD`, after today) or `on` (a story's id).
-- It calls #22's triage rule (the function behind `trickster story triage`, never a child process) with `by: "you"`,
-  under its lock. 200 `{ status, id, exit, to }`.
-- Refusals: 400 `Triage: <exit> needs <fields>` (a field missing, extra or of the wrong type, an unknown exit); 404
-  `#<id> is not in the Inbox` (no such item, or not stage `inbox`); 409 `{ code: "changed" }` on a stale `expect`; the
-  rule's own refusal (a full main story, a missing reason, an unknown target) with its status and its text verbatim.
+- `POST /api/inbox/<id>/triage` body `{ exit, expect, ... }`, exactly the fields of its exit, named as #22's rule
+  names them (`scripts/story/inbox.js` `triage(list, id, exit, fields, options)`, #22 branch af08a5f):
+  `accept` + one of `main` (a main story's id) or `story` (another open story, not a main one); `duplicate` + `to`;
+  `decline` + `reason` (1-200 characters); `snooze` + one of `until` (`YYYY-MM-DD`) or `on` (another story's id).
+- It calls that rule (never a child process) with `{ by: "you", agent: false, away: false, config }`, under the store
+  lock; the rule records the `triaged` fact. 200 `{ status, id, exit, to }` (`to`: the main, story or target id).
+- Refusals: 400 `Triage: <exit> needs <fields>` (a field missing, extra or of the wrong type, before the rule); 409
+  `{ code: "changed" }` on a stale `expect`; else the rule's own refusal with its status and text verbatim: 400 `#<id>
+  is not in the Inbox`, 400 `An Inbox exit is accept, duplicate, decline or snooze`, 409 `#<m>: <c>/<c> open` (a full
+  main story), 400 `Decline needs a reason, at most 200 characters`, 400 `Snooze date must be YYYY-MM-DD`, an unknown
+  target's `find` refusal.
 - Toasts: `#<id> accepted under #<m>` / `#<id> added as a step on #<s>`, `#<id> merged into #<n>`, `#<id> declined`,
   `#<id> snoozed until <date>` / `#<id> snoozed until #<n> changes`; `changed`: `Not done: #<id> changed since`; any
   other refusal: its text. The form stays open on a refusal.
@@ -60,6 +63,9 @@ Pictures: `docs/specs/pictures/dashboard-part3-1.png` (Running now), `-5.png` (I
   lanes) draws its name as `check <time>`, has no `usual` time and no Stop; no record is rewritten, so no migration.
 - `usual n min`: the median total of the last 5 finished runs of the same branch's lane set, green ones only; under 2
   such runs: not shown.
+- Running: a record counts as running only when a lane is `running` or `waiting` AND (`at` is under 12 h old or its
+  `pid` is alive); otherwise it is a finished run, shown in Last runs as `stopped`. `data.js`'s `readChecks` passes
+  `pid`, `branch`, `pr`, `story` and `stopped` through to the page.
 
 ### Stop
 
@@ -67,16 +73,19 @@ Pictures: `docs/specs/pictures/dashboard-part3-1.png` (Running now), `-5.png` (I
 - `POST /api/checks/<run id>/stop` body `{}`: 404 `No such run` (an id outside `RUN_ID`, no record); 409 `Finished:
   nothing to stop` (no running or waiting lane); 409 `Already stopping` (a stop request exists). Else it creates
   `<run id>.stop` (`{ at, by: "you" }`, exclusive create, so two clicks make one request) and answers 202. Toast
-  `Stopping <name>`.
-- The dashboard never signals a pid. The check process watches its stop request (every 500 ms while a lane runs, and
-  before each lane): it aborts `runLane` (a new `signal` option); the runner disconnects the lane's worker, whose
-  existing `killTree` ends the whole tree (`taskkill /T /F` on Windows, the process group elsewhere). The lane and the
-  waiting ones are recorded `stopped`, `stopped` is set, the request file is removed, and the check exits 1 with
-  `Stopped from the dashboard`.
+  `Stopping <name>`; until the record changes, the row reads `Stopping…` with `Log` and `Stop` disabled.
+- The dashboard never signals a pid. The check process watches its stop request (every 500 ms while a lane runs or
+  waits, and before each lane): it aborts a `signal` (AbortSignal) that `check.js` passes through `runCachedLane`
+  (`check.js:43`, `cache.js:41`) into `runLane`. The abort ends the `acquireLane` wait (`runner.js:53`) or disconnects
+  the lane's worker, whose existing `killTree` ends the whole tree (`taskkill /T /F` on Windows, the process group
+  elsewhere). The lane and the waiting ones are recorded `stopped`, never `red`; `stopped` is set, the request file is
+  removed, and the check exits 1 with `Stopped from the dashboard`.
+- Stop reaches the planned lanes only: the `prGate.localCheck` custom command and the screenshot lane are not
+  abortable (they run to their end; the request is honoured before the next planned lane).
 - A check process that is gone (`process.kill(pid, 0)` says no such process): the route marks the running and waiting
   lanes `stopped` itself, removes the request, and answers 200 `{ gone: true }`; toast `Stopped <name>: its process was
   already gone`. A recycled pid makes a gone check look alive: its request then waits until the 12-h stale rule hides
-  the record, and `check.js`'s state clean-up removes `.stop` files older than 12 h.
+  the record, and the state clean-up (`scripts/lib/retention.js` `cleanState`) removes `.stop` files older than 12 h.
 - Race: the run ends between the route's read and the check's next look: the check's final record (its real result)
   stands, it removes the request on exit, and the live layer redraws the finished row.
 
@@ -115,10 +124,15 @@ an older record without `pid` drawn without Stop; the agent rows' edges and tool
 Journey Actions (`test/dashboard-part3-actions.test.js`, a server the test starts and stops on port 0):
 1. Answer writes the log entry `by: "you"` and clears the needs text, with `TRICKSTER_AGENT=builder` set on the server.
 2. Each Inbox exit calls the triage rule and gives its toast text; a decline by the Board is `wont-do`, not `later`.
-3. Stop on a fake check (a node child the test starts, with its own child; both stopped by the test in every case):
-   202, the request file, the check's tree ends, every unfinished lane `stopped`, the request removed.
+3. Stop route on a fake check (a node child the test starts and stops in every case): 202 and the request file; 409
+   finished; the gone case below. The fake child serves only these route cases.
+Journey Stop (`test/dashboard-part3-stop.test.js`, the real `trickster check` in a temp project, its node lane spawning
+  a grandchild; the test stops every process it started): the test writes `<id>.stop` → the lane's tree (grandchild
+  included) is gone, the lanes are `stopped` (never `red`), the request file is removed, the check exits 1. A second
+  run whose lane waits on a held lane lock: the stop ends the wait, the lanes are `stopped`, exit 1.
 Refused: Answer 400 on empty and 2001 characters, 404, 409 without a question, 409 `changed`; triage 400 per exit's
-  missing or extra field, 404 for a story not in the Inbox, a full main story and a missing reason with #22's text;
+  missing or extra field, 400 for a story not in the Inbox, 409 for a full main story and 400 for a missing reason,
+  each with #22's text;
   Stop 404 for `..%2F` and an unknown id, 409 on a finished run; every POST without the token, with a foreign Host or
   Origin is 403, a non-JSON body 415, a 17 KiB body 413; nothing written in each case.
 Abuse: a needs text, reason and title with `<script>` come back escaped in the row, the toast and the log.
@@ -128,10 +142,12 @@ Race: two Answers with the same `expect`: one 200, one 409 `changed`; two Stops 
 Cleanup: a gone check (a pid the test made sure is dead): 200 `{ gone: true }` and the lanes `stopped`; a `.stop` file
   older than 12 h removed by the next check.
 Rules (unit, `test/dashboard-part3-rules.test.js`): the record's fields per lane state; `usual` (median, green only,
-  under 2 runs); the triage body check per exit; the toast text per result.
-Test files: `test/dashboard-part3-actions.test.js`, `test/dashboard-part3.test.js`, `test/dashboard-part3-rules.test.js`
+  under 2 runs); running vs finished (a running lane over 12 h old with a dead pid shows in Last runs as `stopped`);
+  the triage body check per exit; the toast text per result.
+Test files: `test/dashboard-part3-actions.test.js`, `test/dashboard-part3-stop.test.js`, `test/dashboard-part3.test.js`,
+  `test/dashboard-part3-rules.test.js`
 
 ## Status
 
-Split from `dashboard-part3.md` by the spec review of 26-11 (owner's yes to every fix). Not built; tests first after
-#22 PR 1.
+Split from `dashboard-part3.md` by the spec review of 26-11 (owner's yes to every fix); re-review 26-11 settled (Stop
+through `runCachedLane`, the running rule, triage fields as #22's rule). Not built; tests first after #22 PR 1.
