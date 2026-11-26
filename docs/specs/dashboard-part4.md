@@ -28,28 +28,32 @@ Approach: port `story-panel.js` (head, `nextLine`, `answerBox`, `moveLog`, `card
   dependency; the reference's project words out.
 Who can do what: reading: anyone who can open the dashboard. Every POST acts as `you` (routes file, "Who acts"):
   gated fields (a fact-decided stage or PR, a card-fixed kind) are refused as on the command line, never forced.
-Created / changed: four POST routes and one GET (routes file); a log entry per answer (part 3's route); a `note`
-  cleared by a new store rule; the picture list of a story. No new stored format.
+Created / changed: five POST routes (steps, steps/<n>, note, edit, pictures) and one GET (routes file); a log entry
+  per answer (part 3's route); `extras.clearNote`; the resolved-step guard in #22's `changeStep` (CLI too); `{ path,
+  by: "you" }` added to a story's pictures, as the CLI stores them. No new stored format.
 Ends / cleanup: a picture refused or a failed save writes nothing; a picture file stays with its story (#22: nothing
   is deleted). The Undo toast's data lives in the page only (gone on reload).
-Settings: none new. Read: `stories.doneWhenMax`, `dashboard.stageHints` (part 3), the registry's stages and kinds.
+Settings: none new. Read: `stories.doneWhenMax`, `stories.caps.openPerMain`, `dashboard.stageHints` (part 3), the
+  registry's stages and kinds.
 Notifications: part 2's toasts (one at a time; Undo 8 s, plain 6 s).
-Touches: `scripts/dashboard/board.js` (`storyPage` moves out); new `panel.js` (the panel's sections), `panel-log.js`
-  (Move log, Log groups), `panel-handoff.js` (hand-off cards, PR and last check), `edit-dialog.js`; `lifecycle.js`
-  (stepper look, chips with the estimate); `actions.js` (part 3's, plus the new handlers; `server.js` only routes);
-  `server.js` (`POST_ROUTES`, the picture body cap, `GET /api/pictures/<name>`); new asset `panel.js` (`assets/`,
-  in `ASSETS`: tick, add, note, Edit, Copy, Start, pictures, Undo) beside `client.js` (Move keeps its handler);
-  `assets/look.css` or a new `panel.css` (in `ASSETS`); `scripts/story/extras.js` (`clearNote`); `README.md`, the
-  spec's `## Status`. Every file under 260 lines.
+Touches: `scripts/dashboard/board.js` (`storyPage` moves out); new `panel-head.js` (head, title, chips, stepper, Next,
+  Answer), `panel.js` (the body sections), `panel-log.js` (Move log, Log groups), `panel-handoff.js` (hand-off card,
+  PR and last check), `edit-dialog.js`; `lifecycle.js` (stepper look); new `actions-panel.js` (the five handlers;
+  part 3's `actions.js` keeps its own; `server.js` only routes); `server.js` (`POST_ROUTES`, the picture body cap,
+  `GET /api/pictures/<name>` with a binary send); new assets `panel.js` (tick, add, note, Copy, Start, Undo, keys,
+  `data-updated`) and `panel-edit.js` (Edit dialog, picture paste and base64), both in `ASSETS`, beside `client.js`
+  (Move keeps its handler); `assets/look.css` or a new `panel.css` (in `ASSETS`); `scripts/story/extras.js`
+  (`clearNote`), `scripts/story/steps.js` (the guard); `README.md`, the spec's `## Status`. Every file under 260 lines.
 Reuse: `esc`, `icon`, `part`, `took`, `day`, `stageGlyph`, `stageMark`; `stepper`, `chips`; `typedSet` (Edit, Move);
   #22's `changeStep` (`stepStory`), `logEntry`, `doneWhen` rule, resolutions; `extras.saveNote`; `pictures.savePicture`
   and `checkPicture`; `cards.readCard`, `handoffs.readHandoff`, `codex/jobs.readJob`; `storyEstimate`; part 3's
-  Answer route, stage hints, PR link (`originRepo`), role colours and running record; part 2's toasts and `expect`.
+  Answer route, stage hints, PR link, role colours, running record and main-story menu builder (Edit); part 2's
+  toasts and `expect`.
 After: #74 (part 3, its `actions.js` and Answer route); #22 PR 1 (FORMAT 2: `doneWhen`, steps with ids, `log`,
   `resolution`, `touchedAt`).
 Not included: Re-run and Start a check (part 5); deleting a story or a step (#22: an item ends with a resolution, see
   "Not on the page"); sub-story rows, Add, Link existing and rolled-up PRs (a later part); the branch log
-  fold; Codex "Needs refresh"; Edit design; the picture's who-added border (pictures are stored as paths only);
+  fold; Codex "Needs refresh"; Edit design; the picture's who-added border (owner 26-11);
   a step's ⋯ menu; the palette's story actions (with part 5). The Idea dialog stays trickster's single
   box (owner round 4).
 Comparable tools: Linear (an issue panel beside the list, properties as chips, Undo toast for every change), Jira
@@ -110,10 +114,13 @@ with the focus in Done when); elsewhere the section is not drawn.
 
 ### Steps (#22: the to-dos to build it)
 
-- `section[data-steps]`: `h3` `Steps · <d>/<t>` (t: steps without a resolution other than `done`). Rows in id order:
-  `label.step-row[data-step=<n>]`: a checkbox (`data-step-tick`), the text (one line, ellipsis, whole in `title`;
-  `details` folded under `more`), done: muted, `done by <who> · <dd-mm>` (`--faint`). A step resolved `moved`,
-  `duplicate` or `wont-do`: no checkbox, its trail (`moved to #n`, `duplicate of #n`, `won't do`) faint.
+- `section[data-steps]`: `h3` `Steps · <d>/<t>` (t: steps with no resolution or `done`; d: the done ones). Rows in id
+  order: `label.step-row[data-step=<n>]`: a checkbox (`data-step-tick`), the text (one line, ellipsis, whole in
+  `title`; `details` folded under `more`), done: muted, `done by <who> · <dd-mm>` (`--faint`). A step resolved
+  `moved`, `duplicate`, `wont-do` or `parked`: no checkbox, out of d/t, its trail faint (`moved to #n`, `duplicate of
+  #n`, `won't do`, `parked until <date>`).
+- The guard is #22's `changeStep`'s (CLI and dashboard): ticking or unticking such a step is refused 409 `Step <n> is
+  resolved <kind>: it has no tick` (today a tick overwrites its resolution with `done`).
 - Add: an input (placeholder `Add a step`, maxlength 120) and `Add`; Enter adds. 30 open steps: the input disabled with
   title `A story keeps at most 30 open steps`.
 
@@ -134,7 +141,8 @@ not drawn.
 
 - `section[data-log]`: `h3` `Log · n`. Entries grouped by the stage the story was in at `at` (from `stageLog`);
   `details.log-group` per stage, newest group first, the current stage's open: summary `<glyph> <Stage> · n entries ·
-  <dd-mm of the newest>` (` · now` on the current; bg `--card`, border `--line`, radius 8px).
+  <dd-mm of the newest>` (` · now` on the current; bg `--card`, border `--line`, radius 8px). An entry belongs to the
+  last `stageLog` entry whose `at` is at or before its own (equal: that stage); before the first: the first stage.
 - A row: the kind badge (`decision` `--accent-ink`, `report` `--muted`, `note` `--you`, `later` `--amber`, `moved-in`
   `--violet`; 10px, border in its colour), the date (`dd-mm`, mono, `--faint`), the first line bold, the rest folded
   (`more`), ` · <by>` faint. Text chips (the reference's `decorate`): a URL, `PR #n`, `#n` (a story link) and a branch
@@ -148,10 +156,10 @@ not drawn.
 
 ### Hand-off (owner round 3: the reference's cards, trickster's test count)
 
-- A card per job card of the story (`readCard`): `section.handoff[data-handoff=<id>]`: `h3` `Hand-off card` and ` · for
-  a builder` / `for Codex` / `for Codex or a builder` (`--faint`) and the state pill: `Available` (no job, no hand-off),
-  `With Codex` (a Codex job running, `--violet`), `Submitted` (a builder's hand-off or a collected job, `--accent-ink`),
-  `Shipped` (the story merged, `.pill.green`).
+- The story's one card (`readCard`, `cards/<id>.json`): `section.handoff[data-handoff=<id>]`: `h3` `Hand-off card`,
+  `· for a builder` / `for Codex` / `for Codex or a builder` (`--faint`) and the state pill: `Available` (no job, no
+  hand-off), `With Codex` (a Codex job running, `--violet`), `Submitted` (a builder's hand-off or a collected job,
+  `--accent-ink`), `Shipped` (the story merged, `.pill.green`).
 - The result line (2px `--line2` left edge, `--muted`): trickster's hand-off line `<STATUS> · <branch> · tests <n>/<t>
   · <dd-mm HH:MM>` (STATUS: `DONE` `--green`, `DONE_WITH_CONCERNS` `--amber`, `BLOCKED` `--red`); none: `No result yet:
   copy the card to start it`.
@@ -161,11 +169,11 @@ not drawn.
 
 ### Pictures
 
-`section[data-pictures]`: `h3` `Pictures · n`; a 2-column grid; each cell: `Before` (the first) or `After` (11px,
-`--muted`, centred), the picture (16:10, `object-fit:cover`, border `--line2`, radius 8px) as a button opening `<dialog
-data-picture-dialog>` (full size, max 90vw × 85vh, its label as title, `Close Esc`). `Add a picture` (a file input:
-png, jpg, gif, webp) and paste (Ctrl V) while the panel has focus; toast `Picture added to #<id>`. None: `No pictures
-yet`.
+`section[data-pictures]`: `h3` `Pictures · n`; a 2-column grid; a cell per entry `{ path, by, label? }`: its `label`,
+else `Before` (the first) or `After` (11px, `--muted`, centred); the picture from `/api/pictures/<basename of path>`
+(16:10, `object-fit:cover`, border `--line2`, radius 8px) as a button opening `<dialog data-picture-dialog>` (full
+size, max 90vw × 85vh, its label as title, `Close Esc`). `Add a picture` (a file input: png, jpg, gif, webp) and paste
+(Ctrl V) while the panel has focus; toast `Picture added to #<id>`. None: `No pictures yet`.
 
 ### Your note
 
@@ -188,25 +196,28 @@ and `few runs: defaults` (faint). `storyEstimate` once per draw, shared with the
   (textarea, a line each, hint `1-5 lines, each up to 120 characters`; the max from `stories.doneWhenMax`), `Needs you
   (empty: nothing)` (input), `Kind` (select: the registry's kinds), `Size` (select: none, S, M, L), `Milestone` (input
   with a datalist of the existing ones; empty: none), `Main story` (select: none and each main story `#<id> <name>`
-  with `o/c open`; a full one disabled, `full`), `PR number`, `Branch`.
+  with `o/c open`; a full one disabled, `full`: part 3's menu builder), `PR number`, `Branch`.
 - A field a fact decided (the PR) or a card fixed (the kind) is disabled with title `Follows from <fact>` / the
   card's refusal text. No Stage (Move does it), no steps (the panel does), no Delete.
-- `Save` (primary, `Ctrl Enter`), `Cancel` (and `Esc`). Save sends only the changed fields with `expect`; a refusal
+- `Save` (primary, `Ctrl Enter`), `Cancel` (and `Esc`). The client trims each Done-when line and drops blank ones,
+  then sends only the changed fields with `expect`; a refusal
   keeps the dialog open with the text under the field it names (else above the buttons). Routes file.
 - Live: an open dialog keeps its typed values across redraws (part 2); the head's `changed: refresh` shows meanwhile.
 
 ### Live (owner round 4: kept)
 
 The `changed: refresh` hint and the reconnect banner stay as part 2 built them; while the panel has typed text (the
-answer, a step, the note), it is busy and is redrawn on focus out. The panel keeps its scroll on a redraw.
+answer, a step, the note), it is busy and is redrawn on focus out. The panel keeps its scroll on a redraw. After each
+200 the client sets `data-updated` on the panel's aside and the story's card to the answer's `updatedAt`, so the next
+action's `expect` holds while the busy panel is not redrawn.
 
 ## Test plan
 
 Journey (`test/dashboard-part4.test.js`, a server the test starts and stops on port 0, a temp project with a fixture:
-a story in Build with needs text, 3 Done when lines, 4 steps (2 done, 1 `wont-do`), details with a URL, 6 stage log
-entries (the last by `you`), 7 log entries of each kind over 3 stages, a builder card with a `DONE` hand-off, a Codex
-card with a running job, a running check record with its PR, 2 pictures, a note; a story in To do without Done when;
-a story on hold; a Done story):
+a story in Build with needs text, 3 Done when lines, 5 steps (2 done, 1 `wont-do`, 1 `parked`), details with a URL,
+6 stage log entries (the last by `you`), 7 log entries of each kind over 3 stages (one at a stage's own `at`), a
+builder card with a `DONE` hand-off, a running check record with its PR, 2 pictures (one with a `label`), a note; a
+second story with a Codex card and a running job; a story in To do without Done when; one on hold; a Done one):
 1. `/story/<id>` draws, in order, the head, title, chips, stepper, Next line, Answer box, Done when, Steps, Details,
    Move log, Log, PR + last check, Hand-off, Pictures, Your note, Estimate (folded), Technical details (folded).
 2. Head: the id pill colours, kind and size, `Edit`, `Copy link`, the Close link `href="/"`; `changed by you`.
@@ -215,25 +226,26 @@ a story on hold; a Done story):
 4. Stepper: every configured stage (an extension stage in place), done / now / to-come states, times, the hold line.
 5. Next line for each case (needs, agent, hint, Done with its trail). Answer box only with needs text.
 6. Done when: the lines; the To-do story's amber line with `Add`; none drawn elsewhere.
-7. Steps: `2/3`, the `wont-do` step without a box, `done by`, the add input; a 30-open-steps story's input disabled.
+7. Steps: `2/3`, `wont-do` and `parked` (`parked until`) without a box, `done by`, the add input; 30 open: disabled.
 8. Move log: `Created → To do` first, From/To labels, `why` lines; `Undo last move` only when its rule holds (routes).
 9. Log: groups by stage, newest first, current open, each kind's badge, the folded rest, text chips (a URL, `PR #n`,
    `#n`, a branch).
-10. Hand-off: `Submitted` with `DONE · <branch> · tests 163/163`; the Codex card `With Codex` with `Start`; a builder
-   card has no `Start`; `Show prompt` holds the card text.
+10. Hand-off: `Submitted` with `DONE · <branch> · tests 163/163`, no `Start`; the second story's Codex card `With
+   Codex` with `Start`; `Show prompt` holds the card text.
 11. PR + last check: the state, lane cells, `Log` link; `No check yet`.
-12. Pictures: `Before`, `After`, the dialog markup; `No pictures yet`. Note: the saved block and the empty box.
+12. Pictures: `Before`, the `label`, `src="/api/pictures/<name>"`, the dialog; `No pictures yet`. Note: both states.
 13. Edit dialog markup: each field with its value, the disabled PR (a fact decided it), the main-story menu's `full`.
 Abuse: a title, needs text, step, log text, note, card text, branch and picture name with `<script>` and `"><b>` come
 back escaped in each section and in the dialog; a `javascript:` URL in details or the log is not a link.
-Rules (unit, `test/dashboard-part4-rules.test.js`): the Next line; a log entry's stage from `stageLog`; the log groups'
+Rules (unit, `test/dashboard-part4-rules.test.js`): the Next line; a log entry's stage (the tie); the log groups'
 order; `decorate` (each chip kind, an escaped input); the hand-off state per case; the `Undo last move` rule; the
-section order and the empty rules; the Edit dialog's changed-fields diff.
+section order and the empty rules; the Edit dialog's changed-fields diff (Done-when lines trimmed, blanks dropped).
 Client (`test/dashboard-part4-client.test.js`, `assets/panel.js` in a `vm` context with a fake `fetch`): tick posts
 `{ done, expect }` and keeps the box until the answer; Enter adds a step; Ctrl Enter sends the answer and saves the
 Edit dialog; Save sends only the changed fields; Copy link, Copy and Start write the clipboard with their toasts; `e`
 opens Edit and no key acts while typing; each Undo toast posts its route with the answer's `updatedAt`; a paste adds a
-picture.
+picture; two steps added and two ticks in a row each send the previous answer's `updatedAt` (`data-updated` set on the
+aside and the card).
 Routes: their own plan (routes file).
 Kept green: parts 1-3, the story-panel (#44), dashboard and neutrality tests (rewritten only where `storyPage` moves).
 Not testable here: the look (the real run, side by side with the pictures and the reference).
@@ -243,4 +255,5 @@ Test files: `test/dashboard-part4.test.js`, `test/dashboard-part4-rules.test.js`
 
 Specced 26-11 from the owner's side-by-side rounds 3-4 on #75 (stepper, Move, hand-off, estimate, story words, Idea
 dialog, live hint). Target pictures `dashboard-part4-1.png` to `-6.png` drawn. Owner confirmed 26-11: the values
-above, every guess as drafted, and the pictures. Not built; tests first after #74 (part 3) and #22 PR 1.
+above, every guess as drafted, and the pictures. Spec review 26-11 (5 gaps, 8 smaller items) applied. Not built;
+tests first after #74 (part 3) and #22 PR 1.
