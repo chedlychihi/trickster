@@ -572,7 +572,9 @@ Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/pha
 Story management PR 1 (#22) built: model and verbs for main stories, milestones, Inbox exits, resolutions and log,
 with the Done when gate, facts and restore. PR 2 built: the format 2 migration (`scripts/story/migrate-steps.js`, run by
 `trickster update` and by a format 1 import), the readers on the log, issue links in steps, part merges, and
-`trickster dashboard --ensure` (session start). Skills and rules are PR 3.
+`trickster dashboard --ensure` (session start). PR 3 built: rule `story-writing`, skills for Inbox exits, report logs,
+resolutions, stale items, main-story re-triage and the migration's Done when round, including Away log proposals.
+Migration keeps moved steps' details; Process warnings match only the watcher's override reports.
 
 Ship and merge part 1 (#20) built: the local merge gate (lanes and `doctor --audit` on the PR head before every merge, docs-only
 included), unapproved lanes listed with their approve line (ship exit 5, check exit 1), `approve` saying what it saved, and

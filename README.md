@@ -13,7 +13,10 @@ run, screenshot lane, PR checks), 5c (standalone checks), 6 (dashboard), 7 (opti
 and 9 (generic import). Story management PR 1 (#22): model and verbs built (main stories, milestones, Inbox exits,
 resolutions, log and Done when). PR 2: `trickster update` sorts the old list once (format 2: notes and decisions to a
 story's log, ideas to the Inbox, nothing deleted), readers read the log, an issue named in a step is tracked, a
-multi-part story's merged PR is not flagged, and a session start brings the dashboard up. Skills and rules follow in PR 3.
+multi-part story's merged PR is not flagged, and a session start brings the dashboard up. PR 3 adds rule
+`story-writing` and skills for Inbox exits, report logs, resolutions, stale items, main-story re-triage and the
+migration's Done when questions. Away proposals use the log; migrated steps keep their details and Process warnings
+match only the watcher's override reports.
 The plugin manifest and the CLI exist. The hooks run from a
 SHA-verified copy of the pinned version, and refuse commits and pushes when that copy is missing or changed.
 `trickster.config.json` is checked against its schema (`trickster doctor` names a bad key), state files are written
