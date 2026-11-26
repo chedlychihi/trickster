@@ -35,7 +35,7 @@ test("approval covers env.pass: a PR adding a passed secret needs a new approval
   const config = { ...p.config, env: { pass: ["GH_TOKEN"] } };
   put(p.wt, "trickster.config.json", minimalConfig(config));
   const run = check(p, ["--all"]);
-  assert.equal(run.status, 1); assert.match(run.stdout, /A: red unapproved/);
+  assert.equal(run.status, 1); assert.match(run.stderr, /approve A\b/); assert.match(run.stderr, /env.pass GH_TOKEN/);
   assert.equal(isApproved(p.trust, "npm test", ["GH_TOKEN"]), false);
   record(p.trust, "npm test", ["B_NAME", "A_NAME"]);
   assert.equal(isApproved(p.trust, "npm test", ["A_NAME", "B_NAME"]), true, "the order of env.pass does not matter");
@@ -49,7 +49,7 @@ test("a branch cannot approve its own command: approvals in a state.dir it choos
     seed(p, undefined, path.join(p.main, dir));
     gitIn(p.main, "add", "-f", `${dir}/approvals.json`); gitIn(p.main, "commit", "-qm", `approve via ${dir}`);
     const run = check(p, ["--all"]);
-    assert.equal(run.status, 1, dir); assert.match(run.stdout, /A: red unapproved/, dir);
+    assert.equal(run.status, 1, dir); assert.match(run.stderr, /approve A\b/, dir);
     assert.equal(count(p, "A") + count(p, "B"), 0, dir);
   }
 });

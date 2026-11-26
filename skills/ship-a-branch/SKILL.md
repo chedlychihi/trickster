@@ -16,14 +16,21 @@ Outside Light, `trickster:pr-shipper` owns this flow, including a conflict or a 
    ```
 
 3. The ship command queues the job, syncs the base by merge, runs or reuses the local check, pushes, opens or reuses
-   the PR and posts the `local checks` status. A conflict or red check: `trickster:pr-shipper` fixes it, runs the
-   affected tests and retries trickster ship. Never rebase a pushed branch or force-push.
+   the PR (found by its branch, never created twice) and posts the `local checks` status. A conflict or red check:
+   `trickster:pr-shipper` fixes it, runs the affected tests and retries trickster ship. Never rebase a pushed branch or
+   force-push.
+   Exit 5 lists unapproved lanes, each with its `node "<path>/bin/trickster.js" approve <lane>` line, before any lane
+   runs or push: the main conversation runs each line (Claude Code's Allow prompt is the owner's approval) and ships
+   again; an agent never approves, it reports the list and ends.
 4. A PR opened with plain `gh pr create` fails the merge gate because it lacks the `local checks` status.
 5. Record it: `trickster story fact <id> shipped --data '{"pr":<n>}'`; its merge moves the story by itself
    (`trickster story watch`).
 6. Before merging: `gh pr view <n> --json state,mergeable,statusCheckRollup`. Merge only your own PR, only when its
    `prGate.status` status is green and `git config --get trickster.autoMerge` prints `true`; a UI story waits for
    the user's Look OK (`ui.lookStep`). Otherwise report it green, ready to merge.
-7. `trickster merge <n>` checks the merge gate and carries the PR description into the merge commit.
+7. `trickster merge <n>` checks the merge gate, then runs the local merge gate on the PR's head (the base's lanes,
+   docs-only PRs included, and `doctor --audit`: a changed file with more findings than the base blocks), then carries the
+   PR description into the merge commit. A red gate names the lane or finding; the base's own lanes unapproved in this
+   clone are approved from a checkout of the base.
 
 Shell traps (paths, CRLF, quoting): skill `windows-shell`.

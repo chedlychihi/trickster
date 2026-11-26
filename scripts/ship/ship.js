@@ -6,6 +6,7 @@ const { withTurn } = require("./queue");
 const { syncBase } = require("./base");
 const { linkedStory } = require("./story");
 const { runCheck } = require("../lanes/check");
+const { unapprovedLanes, unapprovedText } = require("../lanes/unapproved");
 const { post } = require("./status");
 const { appendRun } = require("../lib/runs");
 const { gh, ghJson } = require("../lib/gh");
@@ -29,8 +30,14 @@ function options(args) {
 }
 async function ship(ctx, opts) {
   const started = Date.now();
-  let code = 1, sha = source(ctx.root).sha, lanes = [];
+  let code = 1, sha = source(ctx.root).sha, lanes = [], reason;
   const stop = (exit, line) => { code = exit; console.error(line); return exit; };
+  // The unapproved lanes stop the ship before a lane runs or anything is pushed; agents report the list, never approve.
+  const unapproved = (base) => {
+    const rows = unapprovedLanes(ctx, { light: true, base });
+    if (rows.length) reason = "unapproved";
+    return rows.length ? stop(5, unapprovedText(rows, ctx.root)) : null;
+  };
   try {
     if (!ctx.branch || isProtected(ctx.config, ctx.branch)) return stop(2, `Never ship ${ctx.branch || "a detached HEAD"}; use a work branch`);
     const dirty = source(ctx.root).dirty;
@@ -46,6 +53,8 @@ async function ship(ctx, opts) {
     if (!format.ok) return stop(2, format.errors.join("\n"));
     linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });
     const base = opts.base || ctx.config.branches.base;
+    const early = unapproved(base);
+    if (early) return early;
     const sync = syncBase(ctx.root, base);
     sha = source(ctx.root).sha;
     if (sync.conflicts) return stop(3, `Conflict with origin/${base}: ${sync.conflicts.join(", ")}. Resolve the merge, then ship again`);
@@ -53,6 +62,8 @@ async function ship(ctx, opts) {
     const currentFormat = checkBody(body, template(ctx.root, ctx.config));
     if (!currentFormat.ok) return stop(2, currentFormat.errors.join("\n"));
     if (isProtected(ctx.config, ctx.branch)) return stop(2, `Never ship protected branch ${ctx.branch}`);
+    const merged = unapproved(base);
+    if (merged) return merged;
     const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });
     let checked;
     try {
@@ -88,7 +99,7 @@ async function ship(ctx, opts) {
       if (recorded.error) throw new Error(recorded.error);
     }
     console.log(pr.url); code = 0; return code;
-  } finally { appendRun(ctx, "ship", { sha, lanes, status: code === 0 ? "green" : "red", started }); }
+  } finally { appendRun(ctx, "ship", { sha, lanes, status: code === 0 ? "green" : "red", reason, started }); }
 }
 async function main(args, cwd = process.cwd()) {
   let opts;

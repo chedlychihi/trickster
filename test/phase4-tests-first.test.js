@@ -363,6 +363,52 @@ test("baseline + doctor --audit: problems named and exit 1; --update-baseline re
   assert.match(grown.stdout, /docs\/rules\/a\.md: 1900 bytes over its baseline 100/);
 });
 
+// ---------- the doc line limit (docs/specs/ship-merge.md, Spec values "Doc line limit")
+
+const docLines = (count, end = "\n") => `${Array.from({ length: count }, (_, at) => `line ${at}`).join(end)}${end}`;
+const tracked = (p, files) => { for (const [name, text] of Object.entries(files)) writeFile(p.main, name, text); p.git("add", "-A"); p.git("commit", "-qm", "docs"); };
+
+test("doc line limit: a tracked doc over 800 lines (CRLF or LF) is a finding naming file and count; 800 is clean; unmeasured places are left alone", (t) => {
+  const p = project(t, { config: minimalConfig() });
+  tracked(p, { "docs/specs/lf.md": docLines(801), "docs/specs/crlf.md": docLines(801, "\r\n"), "docs/specs/edge.md": docLines(800),
+    "skills/x/SKILL.md": docLines(801), "src/big.md": docLines(801), "CHANGELOG.md": docLines(801) });
+  writeFile(p.main, "docs/specs/untracked.md", docLines(801)); // not in git ls-files
+  const done = run(p.main, ["doctor", "--audit"]);
+  assert.match(done.stdout, /docs\/specs\/lf\.md: 801 lines, over the 800-line limit: move a section to its own file and leave a one-line pointer/);
+  assert.match(done.stdout, /docs\/specs\/crlf\.md: 801 lines, over the 800-line limit/, "a CRLF counts as one end");
+  assert.match(done.stdout, /skills\/x\/SKILL\.md: 801 lines/);
+  for (const name of ["edge.md", "untracked.md", "src/big.md", "CHANGELOG.md"]) assert.doesNotMatch(done.stdout, new RegExp(`${name.replace(".", "\\.")}: \\d+ lines`), name);
+});
+
+test("doc line limit: a path in audit.longDocsExempt is not measured, another long doc still is", (t) => {
+  const p = project(t, { config: minimalConfig({ audit: { longDocsExempt: ["docs/specs/exempt.md"] } }) });
+  tracked(p, { "docs/specs/exempt.md": docLines(801), "docs/specs/other.md": docLines(801) });
+  const done = run(p.main, ["doctor", "--audit"]);
+  assert.match(done.stdout, /docs\/specs\/other\.md: 801 lines/);
+  assert.doesNotMatch(done.stdout, /exempt\.md: \d+ lines/);
+});
+
+test("doc line limit: audit.longDocsExempt must be a list of strings, the refusal naming the key; the list is accepted", () => {
+  const { validateConfig } = lib("lib", "config.js");
+  const config = (exempt) => ({ version: 1, trickster: PIN, audit: { longDocsExempt: exempt } });
+  assert.deepEqual(validateConfig(config(["CHANGELOG.md", "docs/a.md"])), []);
+  assert.match(validateConfig(config("CHANGELOG.md")).join("\n"), /audit\.longDocsExempt/);
+  assert.match(validateConfig(config(["a.md", 7])).join("\n"), /audit\.longDocsExempt\[1\]/);
+});
+
+test("doc line limit: no migration step rewrites a config that lacks the key (the default applies)", () => {
+  const { MIGRATIONS, REPAIRS } = lib("lib", "migrations.js");
+  const raw = { version: 1, trickster: PIN, lanes: [{ name: "a", command: "x", files: ["**"] }] };
+  for (const step of [...MIGRATIONS, ...REPAIRS]) if (step.config) assert.deepEqual(step.config(structuredClone(raw)), raw);
+});
+
+test("doc line limit: this repository's measured docs are all at most 800 lines", () => {
+  const listed = require("node:child_process").execFileSync("git", ["ls-files", "-z"], { cwd: ROOT, encoding: "utf8" }).split("\0").filter(Boolean);
+  const measured = listed.filter((file) => /\.md$/.test(file) && /^(docs|skills|rules|agents)\/|^(README|CLAUDE|AGENTS)\.md$/.test(file) && file !== "CHANGELOG.md");
+  const long = measured.map((file) => [file, fs.readFileSync(path.join(ROOT, file), "utf8").split(/\r?\n/).length - 1]).filter(([, count]) => count > 800);
+  assert.deepEqual(long, []);
+});
+
 // ---------- overrides (Spec values, "Overrides"; the Rules unit test)
 
 test("overrides: a project agent, skill or rule with a core name wins; a safety gate, an unknown name or a missing file refused, named", (t) => {

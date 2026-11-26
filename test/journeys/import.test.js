@@ -65,7 +65,8 @@ test("import 3: actual merge gate finds the imported PR and its existing status"
   p.git("config", `url.${remote}.insteadOf`, "https://github.com/example/project.git");
   p.git("remote", "set-url", "origin", "https://github.com/example/project.git");
   const gh = path.join(p.dir, "github.json");
-  const head = p.data.prs[0].head;
+  const head = p.git("rev-parse", "HEAD").trim(); // a real commit: the merge gate fetches the PR's head (refs/pull/19/head) from origin
+  p.git("push", "-q", "origin", `${head}:refs/pull/19/head`);
   put(gh, [{ number: 19, state: "OPEN", title: "Earlier change", body: "## Changes\nKeep it.\n", headRefName: "feature/old-change", headRefOid: head, baseRefName: "main" }]);
   put(`${gh}.statuses`, { [head]: [{ context: "earlier checks", state: "success" }] });
   const env = { ...process.env, TRICKSTER_GH: path.join(__dirname, "../helpers/fake-gh.js"), FAKE_GH_FILE: gh };

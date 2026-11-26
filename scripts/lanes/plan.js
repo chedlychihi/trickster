@@ -29,17 +29,23 @@ function isDocs(file, config) {
 }
 const allLanes = (config) => [...config.lanes, ...(config.extensions || []).filter((item) => item.kind === "lane")];
 
-function changedFiles(root, base) {
-  const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", shell: false,
-    windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }).trimEnd();
-  // origin/<base> first: a local base branch is often stale
+const gitIn = (root) => (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", shell: false,
+  windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }).trimEnd();
+
+/** The merge-base of `head` and the base branch (origin/<base> first: a local base branch is often stale) */
+function mergeBase(root, base, head = "HEAD") {
+  const git = gitIn(root);
   const ref = [`origin/${base}`, base].find((name) => {
     try { git("rev-parse", "--verify", "--quiet", `${name}^{commit}`); return true; } catch { return false; }
   });
   if (!ref) throw new Error(`base branch not found: neither origin/${base} nor ${base} exists here (git fetch, or set branches.base)`);
-  const ancestor = git("merge-base", "HEAD", ref);
+  return git("merge-base", head, ref);
+}
+
+function changedFiles(root, base) {
+  const git = gitIn(root);
   // Disabling rename detection includes both names, so moves also select the old path's lane.
-  return [...new Set(`${git("diff", "--name-only", "--no-renames", "-z", ancestor, "--")}\0${git("ls-files", "--others", "--exclude-standard", "-z")}`
+  return [...new Set(`${git("diff", "--name-only", "--no-renames", "-z", mergeBase(root, base), "--")}\0${git("ls-files", "--others", "--exclude-standard", "-z")}`
     .split("\0").filter(Boolean))].sort();
 }
 
@@ -59,4 +65,4 @@ function makePlan(config, files, { all = false, lane, light = false } = {}) {
   return { lanes: available.filter((item) => selected.has(item.name)), noCache: false };
 }
 
-module.exports = { matches, allLanes, changedFiles, makePlan };
+module.exports = { matches, allLanes, changedFiles, mergeBase, makePlan };
