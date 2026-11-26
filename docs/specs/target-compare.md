@@ -12,14 +12,17 @@ Who: `trickster:builder` and `trickster:card-reviewer` on every screen change, i
   `trickster:test-writer` at the refusal; the owner for the decisions; `trickster:ux-reviewer` keeps taste ideas only.
 Flow:
   1. The spec of a screen change names its targets in a `Targets:` line (below): the pictures
-     `docs/specs/pictures/<spec>-N.png` drawn in the Q&A's UX round, with the date the owner confirmed them.
-  2. `trickster:test-writer` and `trickster:builder` start a job whose changed or planned files touch a screen (rule
-     below) → they read the spec's `Targets:` line. No line, no picture on disk, or no confirmation date: they stop,
-     BLOCKED, with "screen change without an owner-confirmed target picture: <spec>". No test, no code is written.
+     `docs/specs/pictures/<spec>-N.png` drawn in the Q&A's UX round, each with the short SHA the owner confirmed.
+  2. A job that touches a screen (rule below) → its spec's `Targets:` line is read. No line, a missing picture, or a
+     picture whose SHA differs from the confirmed one: stop, BLOCKED, with the refusal text. No test, no code.
+     - `trickster:test-writer` has no card yet: it judges from the spec (a `Targets:` line, or `Touches:` and Test
+       plan paths matching `ui.files`).
+     - `trickster:builder` judges from the card's Files.
   3. The builder builds until its tests are green, then runs its own screen (the project's screenshot lane command
      and url, or its own run) and compares it with each target, element by element (the measured list below):
      a. a reference page is configured and answers → computed styles measured on both pages, same selectors;
-     b. otherwise → its own page measured, the target's values read from the picture.
+     b. otherwise (no reference, or it does not answer) → its own page measured, the target's values read from the
+        picture, Source `picture`; never BLOCKED for a silent reference.
   4. Every obvious difference (glyph, colour, size, row layout) → the builder fixes it itself, its test first when a
      test can hold it, and measures again. What it cannot settle (the picture is unclear, two targets disagree, a fix
      would break another spec value) → a decision line for the owner. Then it reports done, the list in the hand-off.
@@ -32,56 +35,74 @@ Flow:
      user's look (`ui.lookStep`) as today.
 Who can do what: only the owner confirms a target picture and answers a decision line; agents never mark a picture
   confirmed, never redraw a target to match the build, never turn a difference into "same" without a fix.
-Created / changed: the `Targets:` line in specs; the "Matches the targets" section in the builder's hand-off and the
-  card-reviewer's review file; config keys `ui.reference` and `ui.files`. No state, no new store.
-Ends / cleanup: the reference page is never started by trickster (to confirm); the builder's own server is stopped
-  before it reports (rule `agent-reports`, "Processes left: none").
+Created / changed: the `Targets:` line in specs (added in this PR to the in-flight `docs/specs/dashboard-part3.md`
+  and `docs/specs/dashboard-part3-routes.md`, which had `Pictures:` only); the "Matches the targets" section in the
+  builder's hand-off and the card-reviewer's review file; config keys `ui.reference` and `ui.files`; config rule
+  `httpUrl`. No state, no new store.
+Ends / cleanup: trickster never starts the reference page (to confirm; Recommended: never; one that does not answer
+  = Source `picture`); the builder's own server and any `measure` child are stopped before it reports (rule
+  `agent-reports`, "Processes left: none"); the `measure` child exits with its parent (`parent-watch`).
 Settings: `ui.reference` (optional, none by default), `ui.files` (optional, default below). Without `ui` the whole
   feature is off (no screen in the project).
 Notifications: the BLOCKED report at the refusal; the decision lines once to the owner.
 Touches: the screenshot lane (`scripts/lanes/screenshots.js`, `shoot.js`: its pictures are the builder's own screen
   when it runs); the UX round of rule `feature-spec` (the drawing becomes the target); skill `orchestrate`
-  (`notice.md` step 3, the review order); the merge gate's Look OK (`ui.lookStep`, unchanged).
-Reuse: `scripts/lanes/shoot.js` (Playwright resolved from the project; a `measure` mode beside `shoot`, the selectors
-  as data, to confirm); `scripts/lib/config.js` `ui` object (two keys beside `screenshotLane`); the spec template's
-  existing line style (a `Targets:` line, as `Open questions:`); the card-reviewer's fix rounds, unchanged.
+  (`notice.md` step 3, the review order); `trickster story card brief` (the refusal); the merge gate's Look OK
+  (`ui.lookStep`, unchanged); the two in-flight dashboard part 3 specs (their `Targets:` lines).
+Reuse: `scripts/lanes/shoot.js` (Playwright resolved from the project, the fake screenshotter, `parent-watch`; a
+  `measure` mode beside `shoot`, the selectors as data); `scripts/lib/config.js` `ui` object (two keys beside
+  `screenshotLane`) and `httpsLink` (the model of `httpUrl`); the spec template's line style (a `Targets:` line, as
+  `Open questions:`); the card-reviewer's fix rounds, unchanged.
   Comparable tools: Playwright `toHaveScreenshot` diffs pixels against a stored baseline under a threshold, updated
   only on an explicit `--update-snapshots`; Chromatic and Percy show each visual change to a person who accepts or
   denies it, and the accepted one becomes the baseline. trickster's targets are drawings, not earlier renders, so a
   pixel diff would flag everything: it measures named elements instead and keeps the person's accept/deny as the
   decision line; the target changes only when the owner confirms a new picture (as the explicit baseline update).
 Not included: a pixel diff or a diff threshold; a stored baseline of the built screen; trickster starting or hosting
-  the reference page; a code gate in `trickster story card brief` or a hook backing the refusal (to confirm: agent
-  rule only in this part); taste and layout ideas (stay with `trickster:ux-reviewer`); themes other than the one the
-  picture shows (to confirm); mobile widths (to confirm).
-Open questions: the "(to confirm)" items in Spec values.
+  the reference page; a hook backing the test-writer's refusal (agent text); taste and layout ideas (stay with
+  `trickster:ux-reviewer`); themes other than the picture's and mobile widths (to confirm; Recommended: not in this
+  part). #24's later parts: before / after shots of a screen change; an HTML mock attached as a Target; Before /
+  After on the dashboard.
+Open questions: the "(to confirm)" items, each with its recommended answer, for the owner.
 
 ## Spec values
 
-- Targets line (to confirm the form), in the spec's header after `Reuse:`:
-  `Targets: docs/specs/pictures/<spec>-1.png to -N (owner confirmed DD-MM)`, optionally `; reference <page path>`.
-  Confirmed = the line carries "owner confirmed" and a date, and every named picture exists. A picture changed after
-  that date (git) needs a new date (to confirm).
-- A screen change = a changed or planned file matching `ui.files` (to confirm the default):
+- Targets line (to confirm; Recommended: the picture's short SHA, not a date), in the spec's header:
+  `Targets: docs/specs/pictures/<spec>-1.png@<sha7>, -2.png@<sha7> (owner confirmed)`, optionally `; reference
+  <page path>`. `<sha7>` = the first 7 characters of `git hash-object <picture>` when the owner confirmed it.
+  Confirmed = every named picture exists and its SHA matches; a picture changed since needs re-confirmation (the
+  refusal names it).
+- A screen change = a changed or planned file matching `ui.files` (to confirm the default; Recommended: as below,
+  not every change):
   - `ui.files` set → its globs;
   - not set → the usual screen files `**/*.{html,css,scss,jsx,tsx,vue,svelte}`, plus any job whose spec has a
-    `Targets:` line (to confirm; the alternative: every change in a project with `ui` counts).
+    `Targets:` line.
 - Config (`scripts/lib/config.js`, the `ui` object, beside `screenshotLane`):
-  `ui: obj({ screenshotLane, lookStep, uxReviewer, reference: obj({ url: str, pages: list(str) }, ["url"]), files: list(str) })`
-  `reference.url`: the live reference page's origin (any http/https url, same rules as `screenshotLane.url`);
-  `reference.pages`: paths on it, paired by position with `screenshotLane.pages` (default: the same paths). Name of
-  the key: `reference` (to confirm). A bad value is refused naming the key, as every `ui` key today.
+  `ui: obj({ screenshotLane, lookStep, uxReviewer, reference: obj({ url: httpUrl, pages: list(str) }, ["url"]), files: list(str) })`
+  New rule `httpUrl` next to `httpsLink` (config.js:39): `http://` or `https://`, parses, has a hostname; loopback
+  allowed but not required (a reference can be remote); message "must be an http:// or https:// URL".
+  `reference.pages`: paths on it, paired by position with `screenshotLane.pages` (default: the same paths). Key name
+  `reference` (to confirm; Recommended: `ui.reference { url, pages }`, pages paired by position, default the same
+  paths, url validated by `httpUrl`). A bad value is refused naming the key, as every `ui` key today.
 - Elements compared, every one in the target: each text block, glyph or icon, pill, button, row and column head.
-  Properties, and nothing else (to confirm the list):
+  Properties, and nothing else (to confirm; Recommended: as listed):
   - glyph: the character or icon shown (a dot, an arrow, a check), its presence;
-  - colour: `color`, `background-color`, `border-color` (hex, alpha kept);
+  - colour: `color`, `background-color`, `border-color`;
   - size: `font-size`, `font-weight`, the element's width and height, `padding`, `gap` (px);
   - row layout: which elements share a row, their order, alignment, wrapping.
-- "Same": glyph and layout equal; colour equal hex (measured) or the same named colour read from the picture; size
-  within 1px measured, within the picture's visible step when read (to confirm the tolerance).
+- "Same" (to confirm the tolerance; Recommended: 1px measured, 2px from the picture): glyph and layout equal; a
+  measured colour equal hex (alpha kept), a colour read from a picture by named colour only, never hex; a measured
+  size within 1px; a size read from a picture within 2px at the picture's 1x scale.
 - Result of each row: `same`, `fixed <commit>`, or `decision: <one-line question for the owner>`.
-- Refusal text (test-writer and builder, BLOCKED): `screen change without an owner-confirmed target picture: <spec
-  path>` plus the files that made it a screen change.
+- Refusal text (test-writer, builder and `trickster story card brief`, BLOCKED / exit 1): `screen change without an
+  owner-confirmed target picture: <spec path>` plus the reason (no Targets line, `<picture>` missing, `<picture>`
+  changed since confirmed) and the files that made it a screen change.
+- Code (to confirm; Recommended: yes): `isScreenChange(files, config)` and `readTargets(specText, root)` in a new
+  `scripts/lib/ui-targets.js`; a `measure` mode in `shoot.js` (~15 lines): `node shoot.js measure <root> <fake|->
+  <url> <selector>…` sends `{ styles: [{ selector, glyph, color, backgroundColor, borderColor, fontSize, fontWeight,
+  width, height, padding, gap, top, left }] }` or `{ error }` over IPC.
+- The refusal in code (to confirm; Recommended: yes): `trickster story card brief` refuses through `readTargets`
+  when the card's Files are a screen change; the test-writer's refusal stays agent text (it runs before any card).
 
 ## The hand-off: measured list
 
@@ -103,54 +124,65 @@ carries only the last line; the decisions go to the owner through the main conve
 
 ## Agent rule changes
 
-- `agents/builder.md`: step 1 (line 19) adds "a screen change (rule below) needs the spec's owner-confirmed Targets;
-  none: stop, BLOCKED, with the refusal text"; a new step after step 4 (line 26): "4b. A screen change: run your
-  screen, measure it against each target (reference page when configured, else the picture), fix every glyph,
-  colour, size or row-layout difference yourself, list the rest as decisions; the 'Matches the targets' table in
-  the hand-off". The report (line 33-36) adds the "Checked:" line. Stays under 40 lines.
-- `agents/card-reviewer.md`: step 2 (lines 56-60) adds "A screen change: measure the targets yourself, never copy
-  the builder's values; the 'Matches the targets' section; a difference the builder marked same or left out is a
-  high finding"; step 3 (line 61): the spec verdict includes the targets. Report (line 70) adds the "Checked:" line.
-- `agents/test-writer.md`: line 107 adds the same refusal before any test; line 123 unchanged.
-- `agents/ux-reviewer.md`: line 82-83: input "the branch, the spec, the card-reviewer's 'Matches the targets'"; a
-  new line "Target matching is the card-reviewer's: taste ideas only, never a difference from the targets".
+Agent files are capped at 40 lines (`test/phase4b-docs.test.js:41`); each budget keeps its file under the cap.
+- `agents/builder.md` (36 lines; budget +4): step 1 adds "a screen change (card Files matching `ui.files`) needs
+  the spec's owner-confirmed Targets; none: stop, BLOCKED, with the refusal text"; a new step 4b after step 4: "A
+  screen change: run your screen, measure it against each target (reference page when it answers, else the
+  picture), fix every glyph, colour, size or row-layout difference yourself, list the rest as decisions; the
+  'Matches the targets' table in the hand-off". The report adds the "Checked:" line.
+- `agents/card-reviewer.md` (35 lines; budget +4): step 2 (L20-24) adds "A screen change: measure the targets
+  yourself, never copy the builder's values; the 'Matches the targets' section; a difference the builder marked
+  same or left out is a high finding"; step 3: the spec verdict includes the targets; the report adds "Checked:".
+- `agents/test-writer.md` (31 lines; budget +2): steps 0-1 (L16-17) add the refusal, judged from the spec (a
+  `Targets:` line, or `Touches:` and Test plan paths matching `ui.files`), before any test.
+- `agents/ux-reviewer.md` (24 lines; budget +2): the input (L11-12) becomes "the branch, the spec, the
+  card-reviewer's 'Matches the targets'"; a new line "Target matching is the card-reviewer's: taste ideas only,
+  never a difference from the targets".
 - `rules/feature-spec.md`: Q&A rule "Anything users see" adds "saved as `docs/specs/pictures/<spec>-N.png`, the
-  spec's `Targets:` line, dated when the owner confirms"; the template gets the `Targets:` line; the Checklist adds
-  "Targets: a screen change names owner-confirmed pictures".
-- `skills/orchestrate/notice.md` step 3 (line 26): "A screen change: the card-reviewer's 'Matches the targets'; its
-  decision lines to the owner once; then `trickster:ux-reviewer` (taste) and the look".
-- `skills/orchestrate/job-card.md` Extras (line 17): "target pictures: the spec's Targets line".
-- `scripts/hooks/guided-collab.js` line 42 unchanged (the look stays).
+  spec's `Targets:` line with each picture's SHA when the owner confirms"; the template gets the `Targets:` line;
+  the Checklist adds "Targets: a screen change names owner-confirmed pictures".
+- `skills/orchestrate/notice.md` step 3 (the `ui.uxReviewer` bullet): "A screen change: the card-reviewer's
+  'Matches the targets'; its decision lines to the owner once; then `trickster:ux-reviewer` (taste) and the look".
+- `skills/orchestrate/job-card.md` Extras: "target pictures: the spec's Targets line".
+- `scripts/hooks/guided-collab.js` unchanged (the look stays).
 
 ## Test plan
 
 Config (`test/target-compare.test.js`, unit, through `scripts/lib/config.js`'s validator):
-  - `ui.reference` `{ url, pages }` and `ui.files` accepted; `reference` without `url`, a non-http url, `pages` not a
-    list, `files` not a list of strings → refused naming the key; a config without either key unchanged (no
-    migration step: both optional).
-Screen-change rule (`test/target-compare.test.js`, unit, the pure function `isScreenChange(files, config)`, new in
-  `scripts/lib/ui-targets.js` (to confirm: or agent text only)):
-  - `ui.files` set → only its globs; not set → the default globs; no `ui` → never; Windows separators.
-Targets line (same file, unit, `readTargets(specText, root)`): confirmed line with every picture on disk → the list;
-  no line, a missing picture, no "owner confirmed" date → the refusal reason, the refusal text word for word.
+  - `ui.reference` `{ url, pages }` and `ui.files` accepted; a remote `https://` and a loopback `http://` url both
+    accepted; `reference` without `url`, an `ftp://` or unparsable url, `pages` not a list, `files` not a list of
+    strings → refused naming the key; a config without either key unchanged (no migration step: both optional).
+Screen-change rule (same file, unit, `isScreenChange(files, config)`): `ui.files` set → only its globs; not set →
+  the default globs; no `ui` → never; Windows separators.
+Targets line (same file, unit, `readTargets(specText, root)`, pictures in a temp folder with spaces and non-ASCII
+  letters): every picture present with a matching SHA → the list; no line, a missing picture → the refusal reason;
+  a picture changed after its confirmation (bytes rewritten, SHA differs) → "changed since confirmed", word for word.
+Card brief (`test/journeys/story.test.js`): a card whose Files are a screen change and whose spec has no confirmed
+  Targets → `trickster story card brief` exits 1 with the refusal text, no brief written; confirmed → the brief.
+In-flight specs (`test/phase4b-docs.test.js`): every spec under `docs/specs/` with a `Pictures:` line or a
+  `docs/specs/pictures/` path has a `Targets:` line whose pictures' SHAs match (guards the two dashboard specs).
 Agent rules (`test/phase4b-docs.test.js`, beside its agent checks): `agents/builder.md` and `agents/test-writer.md`
   carry the refusal text; `agents/builder.md` and `agents/card-reviewer.md` name "Matches the targets" and the four
-  properties; `agents/ux-reviewer.md` says taste only; `rules/feature-spec.md` template has `Targets:`; each agent
-  file stays under its line limit; neutral words only (`test/phase1-neutral.test.js`, kept).
-Measure (to confirm, only if the `shoot.js` `measure` mode is kept; `test/target-compare.test.js` with the fake
-  screenshotter): `measure <root> <fake> <url> <selector>…` returns the fake's computed styles as JSON; no playwright
-  → the same "not installed" error as `shoot`; the child exits with its parent.
-Failing first: every test above fails today (no keys, no functions, no agent lines).
-Test files: `test/target-compare.test.js`, `test/phase4b-docs.test.js`, `test/phase1-neutral.test.js`
+  properties; `agents/builder.md` says a reference that does not answer falls back to the picture (Source
+  `picture`), never BLOCKED; `agents/ux-reviewer.md` says taste only; `rules/feature-spec.md` template has
+  `Targets:`; each agent file stays at most 40 lines; neutral words only (`test/phase1-neutral.test.js`, kept).
+Measure (`test/target-compare.test.js` with the fake screenshotter): `measure <root> <fake> <url> <selector>…`
+  returns the fake's styles as JSON; no playwright → the same "not installed" error as `shoot`; the parent killed →
+  the child exits (as `shoot`); the test stops every child it starts.
+Failing first: every test above fails today (no keys, no functions, no agent lines); the in-flight check passes once
+  this PR's `Targets:` lines land, so it is written against a fixture spec without one.
+Test files: `test/target-compare.test.js`, `test/journeys/story.test.js`, `test/phase4b-docs.test.js`,
+  `test/phase1-neutral.test.js`
 The real run: through Claude Code in this repository, a small dashboard change with a confirmed target: the builder's
   hand-off holds the table and fixed its own obvious differences; the card-reviewer's review has its own table; a
-  second change whose spec has no Targets line is refused by the test-writer.
+  second change whose spec has no Targets line is refused by the test-writer and by `trickster story card brief`.
 
 ## Status
 
 Spec draft 26-11 from the owner's answers of 26-11 (targets, order, independent comparison, the measured list, the
-refusal, how a screen change is known), waiting for owner and spec review. To confirm: the `Targets:` line form and
-re-confirmation after a picture changes; the `ui.reference` key name and its page pairing; the `ui.files` default;
-the property list and the size tolerance; a code helper (`isScreenChange`, `readTargets`, the `measure` mode) versus
-agent text only; the refusal backed by `trickster story card brief`; themes and mobile widths; who starts the
-reference page. Next: spec review, then the test-writer.
+refusal, how a screen change is known), waiting for owner and spec review. Spec review applied 26-11 (agent line
+budgets, the in-flight specs' `Targets:` lines, `httpUrl`, picture tolerances, who judges a screen change, later
+parts, test lines). To confirm, each with its recommended answer above: the `Targets:` line form (SHA);
+`ui.reference`; the `ui.files` default; the properties and tolerances; the code helpers and `measure`; the card-brief
+refusal; themes and mobile widths; who starts the reference page. Next: the owner's confirmations, then the
+test-writer.
