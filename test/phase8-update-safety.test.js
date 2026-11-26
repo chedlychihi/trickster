@@ -8,14 +8,14 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { project, minimalConfig, PIN, ROOT } = require("./helpers/project");
+const { project, minimalConfig, DEV_CHANNEL, PIN, ROOT } = require("./helpers/project");
 const { sourceRepo } = require("./helpers/source");
 
 const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 const cli = (cwd, args, env = {}) => spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), ...args], {
   cwd, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, ...env },
 });
-const fresh = (t) => project(t, { config: minimalConfig({ branches: { base: "main" } }) });
+const fresh = (t) => project(t, { config: minimalConfig({ ...DEV_CHANNEL, branches: { base: "main" } }) });
 const temp = (t, name) => { const dir = fs.mkdtempSync(path.join(os.tmpdir(), `trickster-${name} é `)); t.after(() => fs.rmSync(dir, { recursive: true, force: true })); return dir; };
 const slash = (file) => file.replace(/\\/g, "/");
 
@@ -124,7 +124,7 @@ test("a crash mid-update is recovered from the in-progress marker: the backup co
   const backup = backUp(state, configFile, { from: PIN, to: PIN });
   fs.writeFileSync(path.join(state, "update-in-progress.json"), JSON.stringify({ backup: backup.dir, from: PIN, to: PIN }));
   fs.rmSync(path.join(state, "seen-users.json")); // half migrated when the process died
-  fs.writeFileSync(configFile, JSON.stringify({ version: 1, trickster: PIN, project: { name: "half" } }));
+  fs.writeFileSync(configFile, JSON.stringify({ version: 1, trickster: PIN, ...DEV_CHANNEL, project: { name: "half" } }));
   const run = cli(p.wt, ["update", "--source", src.dir]);
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.match(run.stdout, /stopped halfway/i);

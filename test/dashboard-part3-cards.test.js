@@ -15,7 +15,7 @@ test("card: id pill and kind, Codex, you, milestone and work tag, steps, agent, 
   const where = board3(t);
   where.patch(5, { steps: where.store.read().items.find((one) => one.id === 5).steps.map((step, index) => ({ ...step, done: index === 0 })) });
   const page = await get(await serve(t, where.main));
-  assert.match(text(card(page, 6)), /^#6\b.*feature/);
+  assert.match(text(card(page, 6)), /^#6\b.*Feature/, "the kind capitalised (#85 B3)");
   assert.match(text(card(page, 6)), /v1/, "the milestone chip");
   assert.match(text(card(page, 4)), /ui/, "the work tag");
   assert.match(text(card(page, 5)), /☑ 1\/2/);

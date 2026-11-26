@@ -7,6 +7,8 @@ const { execFileSync, spawnSync } = require("node:child_process");
 
 const ROOT = path.join(__dirname, "..", "..");
 const PIN = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
+// A dev checkout (`<next>-dev.<N>`) updates fixtures to a dev version, which only a `channel: "dev"` project takes.
+const DEV_CHANNEL = require("../../scripts/lib/dev-version").isRelease(PIN) ? {} : { channel: "dev" };
 const minimalConfig = (extra = {}) => JSON.stringify({ version: 1, trickster: PIN, ...extra }, null, 2);
 
 /** git in a folder; throws on failure (stdout returned) */
@@ -59,4 +61,4 @@ function bareRemote(p) {
   return remote;
 }
 
-module.exports = { ROOT, PIN, minimalConfig, project, saveCopy, copyTree, gitIn, tryGit, bareRemote };
+module.exports = { ROOT, PIN, DEV_CHANNEL, minimalConfig, project, saveCopy, copyTree, gitIn, tryGit, bareRemote };

@@ -79,8 +79,9 @@ test("Running now: nothing running names the last check; never run: No checks ye
   const full = await strip(await serve(t, board3(t).main));
   const runs = lastRuns(full);
   assert.equal((text(runs).match(/\b(passed|failed|stopped)\b/g) || []).length, 5);
-  assert.equal((runs.match(/class="pill green[^"]*"[^>]*>\s*passed/g) || []).length, 4);
-  assert.equal((runs.match(/class="pill red[^"]*"[^>]*>\s*failed/g) || []).length, 1);
+  const statuses = elements(runs, "<span\\b", "span").map(text);
+  assert.equal(statuses.filter((one) => one === "✓ passed").length, 4, "#85 B8: the status pill reads ✓ passed");
+  assert.equal(statuses.filter((one) => one === "✕ failed").length, 1);
   assert.equal(attr(first(runs, "<a\\b[^>]*href=\"/runs\"", "a"), "href"), "/runs");
 });
 
