@@ -6,7 +6,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { project, saveCopy, ROOT } = require("../helpers/project");
+const { project, saveCopy, ROOT, DEV_CHANNEL, minimalConfig } = require("../helpers/project");
 const { sourceRepo } = require("../helpers/source");
 
 const OLD = "Write(**/trickster/approvals.json)";
@@ -52,7 +52,7 @@ test("the REPAIRS settings step drops the old Write rule only; a second run chan
 });
 
 test("trickster update removes the old Write rule from .claude/settings.json and keeps the Edit rule", (t) => {
-  const p = project(t);
+  const p = project(t, { config: minimalConfig(DEV_CHANNEL) });
   const src = sourceRepo(t);
   writeSettings(p.wt, { permissions: { deny: ["Bash(curl:*)", OLD] } });
   const lines = [];
