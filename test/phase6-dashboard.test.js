@@ -207,7 +207,7 @@ test("no route approves lane commands or changes approvals", async (t) => {
 test("story text is escaped on every page: titles, needs, steps, details, an agent's doing and a check's output", async (t) => {
   const where = fixture(t);
   const dashboard = await serve(t, where.main);
-  for (const route of ["/", "/todo", "/story/2", "/running", "/checks", "/runs", "/runs/2000-new"]) {
+  for (const route of ["/", "/todo", "/story/2", "/checks", "/runs", "/runs/2000-new"]) {
     const page = await html(dashboard, route);
     assert.doesNotMatch(page, /<img src=x/i, route);
     assert.doesNotMatch(page, /<script>(alert|step)/i, route);
@@ -251,14 +251,14 @@ test("Board: the stage extension's column follows its core stage's; a done story
   const where = fixture(t, { extensions: [{ kind: "fact", name: "deployed" }, { kind: "stage", name: "Waiting for deploy", after: "merge", endsWith: "deployed" }] });
   const dashboard = await serve(t, where.main);
   const page = await html(dashboard, "/");
-  const columns = [...page.matchAll(/data-col="([^"]+)"/g)].map((match) => match[1]);
-  assert.equal(columns[columns.indexOf("merge") + 1], "ext-waiting-for-deploy");
-  const section = (id) => page.split(`data-col="${id}"`)[1].split("data-col=")[0];
-  assert.match(section("ext-waiting-for-deploy"), /Old release notes/);
-  assert.doesNotMatch(section("done"), /Old release notes/);
+  // rewritten for part 3 (dashboard-part3.md, "Columns", "After merge"): an extension stage after Merge is a lane of After merge
+  const merged = (body) => body.slice(body.indexOf("After merge"));
+  const lanes = merged(page);
+  assert.ok(lanes.indexOf("Waiting for deploy") >= 0 && lanes.indexOf("Waiting for deploy") < lanes.indexOf("Done · last 7 days"), "its lane comes before Done");
+  assert.ok(lanes.indexOf("Old release notes") > lanes.indexOf("Waiting for deploy") && lanes.indexOf("Old release notes") < lanes.indexOf("Done · last 7 days"), "the story waits there");
   fs.appendFileSync(path.join(where.dir, "facts.jsonl"), `${JSON.stringify({ ts: new Date().toISOString(), story: "5", kind: "deployed", by: "you", data: {} })}\n`);
-  const after = await html(dashboard, "/");
-  assert.match(after.split('data-col="done"')[1].split("data-col=")[0], /Old release notes/);
+  const after = merged(await html(dashboard, "/"));
+  assert.ok(after.indexOf("Old release notes") > after.indexOf("Done · last 7 days"), "Done once its end fact is recorded");
 });
 
 test("a page extension loads from its module; a broken one is named on the page and the core pages still serve", async (t) => {
@@ -277,7 +277,7 @@ test("a page extension loads from its module; a broken one is named on the page 
   assert.match(board, /Broken.*broken on load/s);
   assert.match(board, /Missing.*(not found|Cannot find)/is);
   assert.match(board, /href="\/x\/coverage"/);
-  for (const route of ["/todo", "/checks", "/runs", "/running", "/story/1"]) await html(dashboard, route);
+  for (const route of ["/todo", "/checks", "/runs", "/story/1"]) await html(dashboard, route);
   assert.match(await html(dashboard, "/x/coverage"), /Coverage of 5 stories/);
   const throws = await ask(dashboard, "/x/throws");
   assert.equal(throws.status, 500);
@@ -292,8 +292,11 @@ test("Board: the columns in workflow order, the story cards, what needs you, the
   const where = fixture(t);
   const dashboard = await serve(t, where.main);
   const page = await html(dashboard, "/");
-  const columns = [...page.matchAll(/data-col="([^"]+)"/g)].map((match) => match[1]);
-  assert.deepEqual(columns, ["inbox", "todo", "spec", "building", "checks", "look", "merge", "done"]);
+  // rewritten for part 3: the By-main-story Board has lanes under the column heads; the columns are the Flat view's
+  const heads = [...page.matchAll(/<div\b(?=[^>]*\bclass="[^"]*\bch\b)[^>]*\bdata-column="([^"]+)"/g)].map((match) => match[1]);
+  assert.deepEqual(heads, ["todo", "spec", "building", "checks", "look", "merge"]);
+  const flat = [...(await html(dashboard, "/?group=off")).matchAll(/data-col="([^"]+)"/g)].map((match) => match[1]);
+  assert.deepEqual(flat.filter((id) => id !== "hold"), ["todo", "spec", "building", "checks", "look", "merge"]);
   for (const title of ["Cart total", "Search page", "Release notes page", "Old release notes"]) assert.match(page, new RegExp(title));
   assert.match(page, /data-needs-you[^>]*>[\s\S]*Answer &lt;b&gt;me&lt;\/b&gt;/);
   assert.match(page, /builder/);
@@ -368,10 +371,11 @@ test("Runs: every check run newest first with its lanes and time; one run's page
   for (const bad of ["/runs/..%2Fstories", "/runs/nope", "/runs/a.b"]) assert.equal((await ask(dashboard, bad)).status, 404, bad);
 });
 
-test("Running now: the agents at work with their story and what they do; an entry over 12 h is left out", async (t) => {
+test("Running now: the agents at work with their story and what they do; an entry over 12 h is left out; no page of its own", async (t) => {
   const where = fixture(t);
   const dashboard = await serve(t, where.main);
-  const page = await html(dashboard, "/running");
+  assert.equal((await ask(dashboard, "/running")).status, 404, "its content is on the Board (part 3)");
+  const page = await html(dashboard, "/");
   assert.match(page, /data-agent="builder"/);
   assert.match(page, /#3/);
   assert.match(page, /Edit: src\/&lt;search&gt;\.js/);
@@ -395,12 +399,12 @@ test("story panel over the Board: /story/<id> draws the Board plus a 420px right
   const where = fixture(t);
   const dashboard = await serve(t, where.main);
   const page = await html(dashboard, "/story/3");
-  assert.equal([...page.matchAll(/data-col="/g)].length, 8, "the Board stays");
+  assert.match(page, /data-part="lanes"/, "the Board stays");
   assert.match(page, /Cart total/);
   assert.match(page, /<aside class="story-panel" data-story-panel="3"[^>]*>[\s\S]*data-panel="3"[\s\S]*<\/aside>/);
   assert.match(page, /<aside class="story-panel"[\s\S]*<a [^>]*href="\/"[^>]*data-panel-close|<aside class="story-panel"[\s\S]*<a [^>]*data-panel-close[^>]*href="\/"/);
   assert.doesNotMatch(await html(dashboard, "/"), /story-panel/);
-  assert.match(await html(dashboard, "/"), /<a class="story" data-story="3" href="\/story\/3">/);
+  assert.match(await html(dashboard, "/"), /<a class="story story-card[^"]*" data-story="3" href="\/story\/3"/);
   assert.equal((await ask(dashboard, "/story/99")).status, 404);
   assert.equal((await ask(dashboard, "/story/abc")).status, 404);
 });

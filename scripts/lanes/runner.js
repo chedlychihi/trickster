@@ -20,44 +20,51 @@ function spawnWorker() {
   });
 }
 
-function attempt(root, lane, env) {
+function attempt(root, lane, env, signal) {
   return new Promise((resolve) => {
     const start = performance.now();
     const worker = spawnWorker();
+    const abort = () => { if (worker.connected) worker.send({ stop: true }); }; // not disconnect(): it keeps "close" from firing
+    signal?.addEventListener("abort", abort, { once: true });
     let result;
     let diagnostic = "";
     worker.stderr.on("data", (chunk) => { diagnostic += chunk; });
     worker.on("message", (message) => { result = message; });
     worker.on("error", (error) => { result = { error: error.message }; });
     worker.on("close", () => {
+      signal?.removeEventListener("abort", abort);
       result ??= { error: diagnostic || "lane worker stopped before reporting a result" };
       const match = lane.failCount ? new RegExp(lane.failCount).exec(result.output || "") : null;
       const failCount = match?.[1] !== undefined && /^\d+$/.test(match[1]) ? Number(match[1]) : (result.code === 0 ? 0 : 1);
       resolve({ ...result, output: result.output || "", failCount, seconds: (performance.now() - start) / 1000,
-        status: result.code === 0 && !result.reason && !result.error && failCount === 0 ? "green" : "red" });
+        status: signal?.aborted ? "stopped" : result.code === 0 && !result.reason && !result.error && failCount === 0 ? "green" : "red" });
     });
-    worker.on("spawn", () => { lowerWhenAway(worker, root); worker.send({ root, command: lane.command, executable: lane.executable, args: lane.args,
+    worker.on("spawn", () => { if (signal?.aborted) { abort(); return; } lowerWhenAway(worker, root); worker.send({ root, command: lane.command, executable: lane.executable, args: lane.args,
       input: lane.input, timeoutMinutes: lane.timeoutMinutes ?? 15, env }); });
   });
 }
 
 async function runLane(root, lane, { trust = trustDir(root), pass = [], env = process.env,
-  reuse, save, onWait = console.log } = {}) {
+  reuse, save, onWait = console.log, signal } = {}) {
   if (!trust) throw new Error(`not in a git checkout: ${root}`);
   const startedAt = new Date().toISOString();
+  const stopped = () => ({ name: lane.name, status: "stopped", startedAt, seconds: 0, attempts: [] });
+  if (signal?.aborted) return stopped();
   if (!await approve(trust, lane.command, { pass, lane: lane.name, root })) return { name: lane.name, status: "red", reason: "unapproved", startedAt, seconds: 0, attempts: [] };
   const start = performance.now();
   let lock, waited;
   const waiting = (line) => { waited ??= line; onWait(line); };
   try {
-    if (lane.lock !== false) lock = await acquireLane(lane.name, { root, waitSeconds: lane.lockWaitSeconds ?? 1800, onWait: waiting });
+    if (lane.lock !== false) lock = await acquireLane(lane.name, { root, waitSeconds: lane.lockWaitSeconds ?? 1800, onWait: waiting, signal });
   } catch (error) {
+    if (signal?.aborted) return stopped();
     return { name: lane.name, status: "red", reason: "lock timeout", output: error.message, startedAt,
       seconds: (performance.now() - start) / 1000, attempts: [], ...(waited ? { waited } : {}) };
   }
   try {
+    if (signal?.aborted) return stopped();
     const cached = await reuse?.(); // after acquiring: another worktree may have just saved a green result
-    const one = cached || await attempt(root, lane, scrubEnvironment(env, pass));
+    const one = cached || await attempt(root, lane, scrubEnvironment(env, pass), signal);
     if (!cached) await save?.(one); // publish before releasing the lock
     return { ...one, name: lane.name, startedAt, seconds: (performance.now() - start) / 1000,
       attempts: cached ? [] : [one], ...(waited ? { waited, output: `${waited}\n${one.output || ""}` } : {}) };

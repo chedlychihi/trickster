@@ -37,7 +37,7 @@ function cacheFor(dir, retentionDays) {
   };
 }
 
-/** Lookup and publication both happen under the runner's lane lock, including the lookup after waiting. */
+/** Lookup and publication share the runner's lock. options carries the check's AbortSignal through the cache. */
 async function runCachedLane(root, lane, { cache, noCache, ...options }) {
   let hash;
   return require("./runner").runLane(root, lane, { ...options,

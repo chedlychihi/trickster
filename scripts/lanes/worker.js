@@ -37,7 +37,10 @@ process.on("disconnect", abandon);
 process.on("SIGINT", abandon);
 process.on("SIGTERM", abandon);
 
-process.once("message", ({ command, executable: direct, args: argv, input, root, env, timeoutMinutes }) => {
+// {stop: true}: the runner's AbortSignal. The runner keeps the channel open (disconnect() would stop its close event).
+process.on("message", (message) => { if (message?.stop) abandon(); });
+process.once("message", ({ stop, command, executable: direct, args: argv, input, root, env, timeoutMinutes }) => {
+  if (stop) return;
   // Lane commands are the user's approved text and must use the platform shell's quoting.
   const upperEnv = Object.fromEntries(Object.entries(env).map(([name, value]) => [name.toUpperCase(), value]));
   const executable = windows ? (upperEnv.COMSPEC || path.join(upperEnv.SYSTEMROOT || "C:\\Windows", "System32", "cmd.exe")) : "/bin/sh";

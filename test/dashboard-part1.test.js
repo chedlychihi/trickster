@@ -154,9 +154,10 @@ test("the head shows 'N agents working · M checks running'", async (t) => {
     { role: "test-writer", job: "#1 Cart", since: new Date(Date.now() - 300000).toISOString() },
   ]));
   const html = await page(t, {}, "/", (where) => { fs.mkdirSync(path.join(where.main, ".trickster"), { recursive: true }); agents(where); });
-  assert.match(/<span data-head-line[^>]*>([^<]*)<\/span>/.exec(html)?.[1] ?? "", /^2 agents working · 0 checks running$/);
+  // rewritten for part 3 (dashboard-part3.md, "Head"): the line is the `<button data-agents>`
+  assert.match(/<button\b[^>]*\bdata-agents\b[^>]*>([^<]*)<\/button>/.exec(html)?.[1] ?? "", /^2 agents working · 0 checks running$/);
   const quiet = await page(t, {});
-  assert.match(/<span data-head-line[^>]*>([^<]*)<\/span>/.exec(quiet)?.[1] ?? "", /^0 agents working · 0 checks running$/);
+  assert.match(/<button\b[^>]*\bdata-agents\b[^>]*>([^<]*)<\/button>/.exec(quiet)?.[1] ?? "", /^0 agents working · 0 checks running$/);
 });
 
 test("look.css turns the sidebar into a scrolling top row under 640 px and hides the search box and the More heading", () => {

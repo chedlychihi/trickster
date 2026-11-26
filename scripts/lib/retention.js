@@ -16,7 +16,8 @@ function cleanState(stateDir, { retentionDays = 30, now = Date.now() } = {}) {
     for (const name of fs.readdirSync(dir)) {
       const rel = `${kind}/${name}`;
       try {
-        if (now - fs.lstatSync(path.join(dir, name)).mtimeMs <= retentionDays * DAY) continue;
+        const maxAge = kind === "checks" && name.endsWith(".stop") ? DAY / 2 : retentionDays * DAY;
+        if (now - fs.lstatSync(path.join(dir, name)).mtimeMs <= maxAge) continue;
         fs.rmSync(path.join(dir, name), { recursive: true, force: true });
         done.removed.push(rel);
       } catch (error) {

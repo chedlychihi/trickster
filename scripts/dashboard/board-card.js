@@ -1,0 +1,56 @@
+// Card signals use the same context in lanes, Flat, After merge and On hold.
+const { esc } = require("./html");
+const { stageGlyph } = require("./stages");
+const { mainOf, codexOf } = require("./filters");
+const { roleColour } = require("./roles");
+const { laneDot, minutes, elapsed, isRunning, resultOf } = require("./run-rows");
+const { storyEstimate } = require("../story/estimates");
+const { git, repoOf } = require("../ship/context");
+function cardContext(state) {
+  let repo = null;
+  try {
+    const origin = git(state.root || require("node:path").dirname(state.store.dir), "config", "--get", "remote.origin.url");
+    if (/^(?:https?:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com(?::\d+)?\/)/i.test(origin)) repo = repoOf(origin);
+  } catch { /* A local project may have no remote. */ }
+  return { state, repo, estimates: new Map(), cards: new Map() };
+}
+function stalled(item, context) {
+  if (["inbox", "todo", "done", "hold"].includes(item.stage)) return null;
+  const { state, estimates } = context;
+  if (state.now - Date.parse(item.touchedAt) > 24 * 3600000) return "No change for 24 h";
+  if (!estimates.has(item.id)) estimates.set(item.id, storyEstimate(item, { facts: state.facts, clone: state.store.clone(), kindOf: (id) => state.list.items.find((one) => one.id === id)?.kind || null }));
+  const log = item.stageLog || [];
+  const start = log.slice(log.findLastIndex((entry) => entry.stage === "todo") + 1).find((entry) => !["inbox", "todo", "hold", "done"].includes(entry.stage));
+  return start && state.now - Date.parse(start.at) > 1.5 * estimates.get(item.id).total * 60000 ? "Over its estimate" : null;
+}
+const titleOf = (item, state, flat) => {
+  const main = flat && mainOf(item, state.list.items);
+  return `${main ? `[${main.title}] ` : ""}${item.title}`;
+};
+function prPill(pr, context, colour = "faint") {
+  const url = context.repo && `https://github.com/${context.repo}/pull/${encodeURIComponent(pr)}`;
+  // The card is an anchor. An object keeps its secondary PR link valid without closing the outer anchor in HTML parsing.
+  return `<span class="pr-pill" style="color:var(--${colour})">● ${url ? `<object><a href="${esc(url)}">PR #${esc(pr)}</a></object>` : `PR #${esc(pr)}`}</span>`;
+}
+function drawCard(item, context, { flat = false, needs = false } = {}) {
+  const { state } = context;
+  const title = titleOf(item, state, flat), warning = stalled(item, context);
+  const parent = state.list.items.find((one) => one.id === item.parent && one.level !== "main");
+  const steps = item.steps || [], done = steps.filter((step) => step.done).length;
+  const agent = state.agents.find((one) => one.story === item.id);
+  const role = agent?.role || item.agent;
+  const check = state.checks.find((one) => one.story === item.id || (one.branch && one.branch === item.link?.branch));
+  const colour = !check || resultOf(check, state.now) === "stopped" ? "faint" : isRunning(check, state.now) ? "amber" : check.red ? "red" : "green";
+  const key = `${item.id}:${flat}:${needs}`;
+  if (context.cards.has(key)) return context.cards.get(key);
+  const html = `<a class="story story-card${needs ? " needs-you" : ""}${warning ? " stalled" : ""}" data-story="${item.id}" href="/story/${item.id}" data-updated="${esc(item.updatedAt)}"${warning ? ` title="${warning}"` : ""}>`
+    + `<span class="card-meta"><span class="id-pill" style="color:var(--stage-${esc(item.stage)}-ink);background:var(--stage-${esc(item.stage)}-soft)">${stageGlyph(item.stage)} #${item.id}</span><span class="muted">${esc(item.kind)}${item.size ? ` · ${esc(item.size)}` : ""}${codexOf(item, state) ? ' · <span class="codex-mark">Codex</span>' : ""}</span>${parent ? `<span class="faint">part of #${parent.id}</span>` : ""}<span class="grow"></span>${needs ? '<span class="you-badge">you</span>' : ""}<span class="changed-dot" title="Changed since you last looked" hidden></span></span>`
+    + `<b class="card-title" title="${esc(title)}">${esc(title)}</b>${item.milestone || item.tag ? `<span class="badges">${item.milestone ? `<span class="milestone-chip">${esc(item.milestone)}</span>` : ""}${item.tag ? `<span class="badge">${esc(item.tag)}</span>` : ""}</span>` : ""}`
+    + `${steps.length ? `<span class="steps${done === steps.length ? " green" : ""}">☑ ${done}/${steps.length}</span>` : ""}`
+    + `${role ? `<span class="card-agent"><span class="avatar" style="background:${roleColour(role, state)}">${esc(role[0]?.toUpperCase())}</span>${esc(role)}</span>${agent ? `<span class="muted ellipsis">${esc(agent.doing || agent.job)} · ${elapsed(agent.since, state.now)}</span>` : ""}` : ""}`
+    + `${check ? `<span class="check-dots">${check.lanes.map(laneDot).join("")} <span class="muted">${minutes(check.seconds)}</span></span>` : ""}`
+    + `${item.link?.pr ? prPill(item.link.pr, context, colour) : ""}${item.resolution?.kind === "parked" ? `<span class="amber">Parked until ${esc(item.resolution.until)}</span>` : ""}</a>`;
+  context.cards.set(key, html);
+  return html;
+}
+module.exports = { cardContext, drawCard, titleOf, prPill, stalled };

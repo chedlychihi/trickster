@@ -7,15 +7,17 @@ const { plan } = require("../story/estimates");
 const { esc, ago, day, plural } = require("./html");
 const { card, needsBlock, needsYou } = require("./board");
 const { runningRows } = require("./running");
+const { cardContext } = require("./board-card");
 
-const group = (id, label, items) => (items.length ? `<section class="card group" data-group="${esc(id)}"><h2>${esc(label)} <span class="faint">${items.length}</span></h2><div class="cards">${items.map((item) => `${item.rank ? `<span class="rank">${item.rank}.</span>` : ""}${card(item)}`).join("")}</div></section>` : "");
+const group = (id, label, items, context) => (items.length ? `<section class="card group" data-group="${esc(id)}"><h2>${esc(label)} <span class="faint">${items.length}</span></h2><div class="cards">${items.map((item) => `${item.rank ? `<span class="rank">${item.rank}.</span>` : ""}${card(item, context)}`).join("")}</div></section>` : "");
 
 /** The to-do list page */
 function todoPage(state) {
   const open = state.list.items.filter((item) => item.stage !== "done");
   const done = state.list.items.filter((item) => item.stage === "done").sort((a, b) => Date.parse(b.doneAt || 0) - Date.parse(a.doneAt || 0)).slice(0, 20);
+  const context = cardContext(state);
   const form = '<form class="card idea-form" data-idea-form><textarea name="text" rows="2" required placeholder="A new idea: the first line is its title"></textarea><button class="primary">Add to Inbox</button></form>';
-  return `${form}${statesOf(open).map((one) => group(one.id, one.label, one.items)).join("")}${group("inbox", "Inbox", open.filter((item) => item.stage === "inbox"))}${group("done", "Done", done)}`
+  return `${form}${statesOf(open).map((one) => group(one.id, one.label, one.items, context)).join("")}${group("inbox", "Inbox", open.filter((item) => item.stage === "inbox"), context)}${group("done", "Done", done, context)}`
     + `${state.list.foreign?.length ? `<section class="card" data-group="foreign"><h2>Other clone</h2><ul>${state.list.foreign.map((one) => `<li>${esc(one.ref)} ${esc(one.title)}${one.pr ? ` · PR #${esc(one.pr)}` : ""}</li>`).join("")}</ul></section>` : ""}`;
 }
 

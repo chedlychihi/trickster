@@ -703,6 +703,12 @@ on the server (every text escaped), the client only jumps, adds an idea and move
 (`scripts/story/typed-set.js`: a fact-decided stage refused, no force from a page, every story rule). A start trusts
 or `--restart` stops a running dashboard only when its port answers with the pid file's pid and this main checkout.
 Checks and Runs read `<state>/checks/*.json` (phase 5a's format).
+Dashboard part 3 (#74), implementation under acceptance checks: the Board has main-story lanes, Flat view, URL
+filters, card signals, Inbox exits, Answer and Stop, and Done apart by day. Running now is on the Board;
+`/running` returns 404. Actions use the start token and act as `you`; answers and triage compare `expect` under the
+store lock. Check records include pid, branch, SHA, PR, story and planned lanes; Stop requests flow through the
+cache into the runner's AbortSignal. `dashboard.wip` and `dashboard.stageHints` configure column hints.
+Open: supplied-test conflicts, full-suite and short-path checks, the browser comparison and Windows process-tree Stop.
 Open: a page extension's module is loaded without the per-clone approval (phase 5's).
 Kind and fact extensions built (Spec values, "Kind and fact extensions"): a
 project's own story kinds (`like` for the branch prefix, skipped stages and tests-first gate) and fact kinds

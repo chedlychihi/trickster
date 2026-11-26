@@ -178,6 +178,10 @@ Touches (part 2): `scripts/dashboard/server.js` (`/api/events`, `/api/part/<id>`
 - Not included (part 2): the JSON state API and page cache, Undo on other actions, drag to rank, the error box with
   Retry, the amber running dot. Note: browsers allow about 6 connections per origin, one stream per tab.
 
+### Part 3: Board head, cards and filters, story #74, owner side by side 25-11
+
+In `docs/specs/dashboard-part3.md` (its spec values, test plan, status and target pictures; this file would pass 260 lines).
+
 ## Test plan
 
 Unit and page tests in `test/dashboard-part1.test.js` (each fails today for the missing behaviour):

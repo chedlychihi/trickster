@@ -6,11 +6,11 @@ const { esc, icon, part } = require("./html");
 const { themeCss } = require("./tokens");
 const { isOwner } = require("../lib/workflow-mode");
 const { boardHead, needsYou } = require("./board");
+const { isRunning } = require("./run-rows");
 
 const CORE = [
   { path: "/", label: "Board", icon: "board" },
   { path: "/todo", label: "To-do list", icon: "list" },
-  { path: "/running", label: "Running now", icon: "play" },
 ];
 const MORE = [
   { path: "/checks", label: "Checks", icon: "shield" },
@@ -39,11 +39,13 @@ function navigation(registry, state) {
 
 function navCounts(state, registry, active = "/") {
   const { main, more } = navigation(registry, state);
-  const counts = { "/": ["board", needsYou(state.list.items).length], "/checks": ["checks", state.checks[0]?.red ? 1 : 0],
+  const checking = state.checks.some((run) => isRunning(run, state.now));
+  const red = state.checks.find((run) => !isRunning(run, state.now))?.red;
+  const counts = { "/": ["board", needsYou(state.list.items).length], "/checks": ["checks", red || checking ? 1 : 0],
     "/codex": ["codex", (state.jobs || []).filter((job) => ["running", "done"].includes(job.state)).length] };
   const links = (items) => items.map((page) => {
     const [kind, count] = counts[page.path] || [];
-    const badge = count ? `<span class="nav-count${kind === "checks" ? " red-dot" : ""}" data-count="${kind}"${kind === "checks" ? ' aria-label="Red checks"' : ""}>${kind === "checks" ? "" : count}</span>` : "";
+    const badge = count ? `<span class="nav-count${kind === "checks" ? red ? " red-dot" : " amber-dot" : ""}" data-count="${kind}"${kind === "checks" ? ` aria-label="${red ? "Red checks" : "Checks running"}"` : ""}>${kind === "checks" ? "" : count}</span>` : "";
     return `<a class="nav${page.path === active ? " on" : ""}" href="${esc(page.path)}">${icon(page.icon)} ${esc(page.label)}${badge}</a>`;
   }).join("");
   return part("nav-counts", `${links(main)}<details class="more" open><summary>More</summary>${links(more)}</details>`);
@@ -58,14 +60,17 @@ function shell({ title, active, body, registry, state, token, user, version = ""
   const open = (state?.list.items || []).filter((item) => item.stage !== "done");
   const project = state?.config.project?.name || "this project";
   const theme = themeCss(state?.config.dashboard?.theme);
+  const n = active === "/" ? needsYou(state.list.items).length : 0;
+  const tab = active === "/" ? `${n ? `(${n}) ` : ""}Board` : title;
   return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)} · trickster</title><link rel="stylesheet" href="/assets/look.css">${theme ? `<style data-theme>${theme}</style>` : ""}</head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(tab)} · trickster</title><link rel="stylesheet" href="/assets/look.css"><link rel="stylesheet" href="/assets/board.css">${theme ? `<style data-theme>${theme}</style>` : ""}</head>
 <body data-token="${esc(token)}" data-version="${esc(version)}" data-boot="${esc(boot)}"><div id="app"><aside class="side"><div class="brand"><i></i>trickster</div><button type="button" class="search" data-palette-open>${icon("search", 14)} Search or jump <kbd>Ctrl K</kbd></button>${nav}</aside>
 <main class="main"><header class="top"><h1>${esc(title)}</h1><span class="muted">${esc(project)}</span>${state ? ownerLine(state.config, user) : ""}<div class="grow"></div><button type="button" data-refresh hidden>changed: refresh</button><span class="live" data-live data-state="off">reconnecting</span><button type="button" class="primary" data-idea-open>${icon("plus", 14)} Idea <kbd>N</kbd></button></header>
 <div class="reconnect" data-reconnect hidden>Connection lost: reconnecting…</div>${problems}${body.includes('data-part="head"') ? "" : boardHead(state, registry)}<div id="view">${body}</div></main></div>
 <dialog class="palette" data-palette aria-label="Search or jump"><input data-palette-input placeholder="Story or page…" aria-label="Search"><nav data-palette-list>${jumps(pages, open)}</nav></dialog>
 <dialog class="idea" data-idea aria-label="New idea"><form data-idea-dialog method="dialog"><h2>New idea</h2><textarea name="text" rows="5" required placeholder="What should change? The first line is the title."></textarea><p class="faint">It goes to the Inbox. Ctrl Enter adds, Esc closes.</p><div class="row"><div class="grow"></div><button type="button" data-idea-cancel>Cancel</button><button class="primary">Add idea</button></div></form></dialog>
-<div id="toast-host" role="status" aria-live="polite"></div><script src="/assets/live.js"></script><script src="/assets/client.js"></script></body></html>`;
+<dialog data-shortcuts><h2>Keyboard shortcuts</h2>${["j / k · Next / previous card", "h / l · Previous / next column", "Enter · Open card", "a · Answer", "? · Shortcuts", "1–5 · Board, To-do list, Codex inbox, Checks, Runs", "Ctrl K / · Search", "N · New idea", "Esc · Close"].map((line) => `<p>${esc(line)}</p>`).join("")}<form method="dialog"><button>Close</button></form></dialog>
+<div id="toast-host" role="status" aria-live="polite"></div><script src="/assets/live.js"></script><script src="/assets/client.js"></script><script src="/assets/board-keys.js"></script><script src="/assets/board-actions.js"></script></body></html>`;
 }
 
 module.exports = { shell, navCounts, CORE, MORE };

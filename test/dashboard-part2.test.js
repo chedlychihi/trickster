@@ -96,7 +96,10 @@ test("events: the 21st stream is 503", async (t) => {
 
 // ---------- Parts
 
-const IDS = ["card-1", "card-3", "col-todo", "col-building", "head", "needs-you", "running", "nav-counts"];
+// Rewritten for part 3 (dashboard-part3.md, "Layout"): the By-main-story Board draws the part `lanes`; the part 2 columns
+// `col-<stage>` are the Flat view's (`?group=off`), and a part answers with the page's query
+const IDS = ["head", "needs-you", "running", "inbox", "colheads", "lanes", "after-merge", "nav-counts"];
+const FLAT = ["card-1", "card-3", "col-todo", "col-building"];
 
 test("parts: each id answers the same outerHTML as that element of the full page", async (t) => {
   const where = fixture(t, { extra: withExtensions });
@@ -107,6 +110,13 @@ test("parts: each id answers the same outerHTML as that element of the full page
     assert.equal(answer.status, 200, id);
     assert.ok(partOf(board, id), `the Board has data-part="${id}"`);
     assert.equal(answer.body, partOf(board, id), id);
+  }
+  const flat = (await ask(dashboard, "/?group=off")).body;
+  for (const id of FLAT) {
+    const answer = await ask(dashboard, `/api/part/${id}?group=off`);
+    assert.equal(answer.status, 200, id);
+    assert.ok(partOf(flat, id), `the Flat Board has data-part="${id}"`);
+    assert.equal(answer.body, partOf(flat, id), id);
   }
   const checks = await ask(dashboard, "/api/part/main?path=/checks");
   assert.equal(checks.status, 200);
@@ -151,7 +161,7 @@ test("parts: the sidebar counts show Needs you, a red Checks and Codex jobs, and
   const where = fixture(t, { extra: withExtensions });
   const dashboard = await serve(t, where.main);
   const counts = (await ask(dashboard, "/api/part/nav-counts")).body;
-  assert.match(counts, /data-count="board"[^>]*>\s*1\s*</, "one Needs-you row");
+  assert.match(counts, /data-count="board"[^>]*>\s*2\s*</, "two Needs-you rows (a question and a merge)");
   assert.match(counts, /data-count="checks"/, "the last check has a red lane");
   assert.match(counts, /data-count="codex"[^>]*>\s*1\s*</, "one Codex job running");
   const bare = fixture(t, { bare: true });
