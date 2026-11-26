@@ -39,6 +39,9 @@ PowerShell may block npm scripts: `npm.cmd` / `npx.cmd`. Node >= 22, no dependen
 - A new feature or behaviour change: a spec Q&A (question tool, never a wall of text), the spec updated, then the
   failing tests as the branch's first commit (`Tests first: …`, verified failing), then the code.
 - A bug fix: a short spec, one Q&A round, then its failing regression test.
+- Screen work: compare with the target pictures first (measured side by side), settle every difference in one Q&A
+  round, then build once. A visual-only fix (CSS, layout, colour) is checked by its screenshot against the target,
+  not by CSS unit tests; one agent builds it, one review at the end.
 - One feature in flight; never a PR on another open PR. Keep replies short.
 - A flow a person uses (install, update, the dashboard, a command) gets one real run before it counts as done. Do it
   the way that person would: from the tag, through Claude Code, and in a fresh repo for an install. Tests through a fake
@@ -63,8 +66,8 @@ The repo is private: GitHub Actions minutes are limited (Windows counts double).
 requests; Windows is this PC's gate.
 Only changes confined to `docs/**`, `README.md` and `CLAUDE.md` skip CI; product Markdown runs it.
 
-- While editing: the affected test file only.
-- Before each commit: `npm test` exits 0 once. Run it again with `TEMP`/`TMP` set to an 8.3 short path (e.g.
+- While building (agents too): the affected test files only.
+- Before the push: `npm test` exits 0 once, as `check --light`'s unit lane; not again per agent. Run it again with `TEMP`/`TMP` set to an 8.3 short path (e.g.
   `C:\Users\<you>\DOWNLO~1\trk-tmp`) only for path, temp or process changes (`scripts/lib/**`, `scripts/lanes/**`, `test/helpers/**`).
 - Push once, when the required runs are green; gather fixes into one push. A flaky test is fixed, never re-run.
 - Debug from one failing test; keep what it checks; add a regression test.
