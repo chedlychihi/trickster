@@ -48,7 +48,7 @@
 .colheads,.lane-grid,.board-page .board{display:grid;grid-template-columns:var(--board-grid);gap:10px}
 .colheads{position:sticky;top:56px;z-index:10;background:var(--bg);align-items:start}
 .ch{display:flex;align-items:center;gap:6px;height:24px;min-width:0;font-size:12px}.ch>b{font-size:13px;font-weight:600;color:#b4bac4}
-.ch.folded{width:34px;height:auto;min-height:100px;padding:6px 0;gap:3px;justify-content:center;align-items:flex-start;border:1px dashed var(--line2);border-radius:6px}
+.ch.folded{width:34px;padding:0;gap:3px;justify-content:center;border:1px dashed var(--line2);border-radius:6px}
 .ch.folded>a{margin:0}.ch.folded .stage-glyph{flex:none}
 .board-page .lane{display:block;border-top:1px solid var(--line);padding-top:8px}.lane summary{cursor:pointer;font-size:12px;margin-bottom:8px}
 .board-page .lane>details{width:100%}

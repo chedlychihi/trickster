@@ -138,7 +138,7 @@ What each key touches (everything else stays whole):
   Spec "Spec agreed; its failing tests are being written."; Build "Code being written against the tests."; Checks
   "Built; under review and its checks."; Your look "Waiting for you to look at what changed."; Merge "Approved; waiting
   for its merge."; an extension stage: its label.
-- A column with no card in any lane (after filters) folds to a 34px strip, dashed `--line2` border, no
+- A column with no card in any lane (after filters) folds to a 34px box at the heads' 24px, dashed `--line2`, no
   panel: the glyph and `0` on one line (never vertical text), the label in `title` (with the hint) and `aria-label`.
 
 ### Swimlanes (By main story, the default)
