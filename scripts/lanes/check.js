@@ -11,6 +11,7 @@ const { cheapGates } = require("../checks/cheap-gates");
 const Status = require("../ship/status");
 const { appendRun } = require("../lib/runs");
 const { checkRecord } = require("./check-record");
+const { cpuCap, capWarning, capReason } = require("../lib/cpu");
 
 function options(args) {
   const result = {};
@@ -31,6 +32,8 @@ async function lanes(ctx, plan) {
   const pass = config.env.pass;
   const cache = cacheFor(trust, config.state.retentionDays);
   const run = checkRecord(ctx, plan);
+  const cap = cpuCap();
+  if (cap.capped) console.log(capWarning(cap));
   try { for (const [index, lane] of plan.lanes.entries()) {
     run.poll();
     if (run.signal.aborted) break;
@@ -43,6 +46,7 @@ async function lanes(ctx, plan) {
       console.log(`${lane.name}: running ${lane.command}`);
       result = await runCachedLane(root, lane, { trust, pass, cache, noCache: plan.noCache, signal: run.signal });
     }
+    if (cap.capped && result.reason) result.reason = capReason(result.reason, cap);
     run.end(index, result);
     console.log(`${lane.name}: ${result.status}${result.reason ? ` ${result.reason}` : ""} (${result.seconds.toFixed(3)}s)`);
   } } finally { run.close(); }
