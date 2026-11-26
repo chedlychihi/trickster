@@ -138,6 +138,7 @@ The real run: through Claude Code in this repository, one small CSS fix of the d
 
 ## Status
 
-Spec agreed 26-11 (owner accepted the recommendations); tests first next. From the owner's decision 26-11 on story #76 step 1 (after
+Spec agreed 26-11 (owner accepted the recommendations). Tests first: the commit "Tests first: #76 light path"
+(10 failing; the order rule test passes by design, the gate unchanged); the code next. From the owner's decision 26-11 on story #76 step 1 (after
 #85's 4 rounds). Depends on spec `target-compare.md` (story #24, branch `feature/a-24-target-compare`, not merged)
 for the visual-only check. No tests, no code yet.
