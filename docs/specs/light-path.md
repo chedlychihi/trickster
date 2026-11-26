@@ -36,7 +36,7 @@ Who can do what: the main conversation alone sets `--path light`; `card save` re
 Created / changed: a `path` field on the saved card (`cards/<id>.json`, `"light"` or absent); the `tests-written`
   fact now also from the builder; text in the agents, skills and rules below.
 Ends / cleanup: none new; the card and facts live as today.
-Settings: `prGate.lightPath` (to confirm): `{ maxLines: 50, sizes: ["S"], kinds: ["fix", "chore"] }`; `false` turns
+Settings: `prGate.lightPath`: `{ maxLines: 50, sizes: ["S"], kinds: ["fix", "chore"] }`; `false` turns
   the path off. No other key; the safety gates' keys are untouched.
 Notifications: the orchestrate line of the story says "light path"; the hand-off says it too.
 Touches: `scripts/story/cards.js` (`gateRefusal`, `saveCard`), `scripts/story/cli-cards.js` (`--path`),
@@ -54,7 +54,7 @@ Reuse: `gateRefusal` and `needsTests` (`scripts/story/cards.js`) take the card's
 Not included: features and behaviour changes (normal chain); any change to a safety gate's behaviour or key; Codex
   jobs (`--for codex` keeps the test-writer); automatic sizing from a diff before the build; the other #76 gaps
   (changelog fragments, early spec commits, test tiers, ADRs, release notes).
-Open questions: the "(to confirm)" lines below.
+Open questions: none (the owner accepted every recommendation, 26-11).
 
 ## Spec values
 
@@ -62,17 +62,17 @@ Open questions: the "(to confirm)" lines below.
   - the story's kind is `fix` or `chore` (`prGate.lightPath.kinds`), never `feature`;
   - and one of: the story's size is `S`; the card's Build expects at most 50 changed lines (`maxLines`) outside
     tests; or the fix is visual-only: every Files path is a stylesheet, a page template or a picture (`.css`,
-    `.scss`, `.html`, `.svg`, `.png`) (to confirm). Recommended: these three, any one enough.
+    `.scss`, `.html`, `.svg`, `.png`). These three, any one enough.
   - and no Files path is a safety gate's code or config: `scripts/checks/**`, `scripts/hooks/**`,
     `scripts/ship/**`, the secret scan, the pinned-copy check and `trickster.config.json`'s `prGate`, `branches` or
-    `runtime.protected` keys, plus every path under `runtime.protected` (to confirm). Recommended: the list lives in
+    `runtime.protected` keys, plus every path under `runtime.protected`. The list lives in
     `cards.js` as data, a project adds to it through `runtime.protected`, never removes from it.
   - Refusal: `#<id> can't take the light path: <reason>; save the card without --path light`.
-- The path is picked by the main conversation at card time (to confirm). Recommended: a card field (`--path
+- The path is picked by the main conversation at card time: a card field (`--path
   light`), proposed by the orchestrate notice rule ("Small fixes" line of `notice.md`) from kind and size; the story
   kind and size alone are not enough (they don't see the files), and a field makes the choice visible and checkable.
 - The ~50-line limit at review: the `trickster:card-reviewer` counts `git diff --numstat origin/<base>...<branch>`
-  outside test files; over 50 is a quality finding "too big for the light path" (to confirm). Recommended: a
+  outside test files; over 50 is a quality finding "too big for the light path": a
   finding, not a refusal; the main conversation then sends the next round down the normal chain.
 - Gate change (`gateRefusal`): a card saved with `path: "light"` lets `card show` and `card brief` through without
   the `tests-written` fact. Nothing else changes: `check-tests` and the merge gate (`checkFeatureTests`) still need
@@ -80,13 +80,13 @@ Open questions: the "(to confirm)" lines below.
   commits are exactly that, so `trickster story check-tests <id>` needs no code change.
 - The fact: `tests-written` accepts `--by builder` only for a story whose card has `path: "light"`; otherwise
   `tests-written --by builder` is refused: `#<id> is not on the light path: the test-writer records tests-written`.
-- Visual-only fixes, the `Tests first:` commit (to confirm). Recommended: it adds the target values the screen must
+- Visual-only fixes, the `Tests first:` commit: it adds the target values the screen must
   meet as a test source (a file the screenshot lane's patterns or the unit lane count as a test, e.g.
   `test/targets/<story>.test.js` reading the measured values of spec `target-compare.md`), so the tests-first gate
   sees a test file without a CSS unit test and without a change to the gate.
-- Spec review on the light path (to confirm). Recommended: `trickster:spec-reviewer` is skipped; the card-reviewer
+- Spec review on the light path: `trickster:spec-reviewer` is skipped; the card-reviewer
   checks the diff against the spec once at the end.
-- Name (to confirm). Recommended: "light path" (the owner's word), always written so, never "Light mode" (that is
+- Name: "light path" (the owner's word), always written so, never "Light mode" (that is
   the mode of `modes.md`, where the main conversation builds) and never "light check" (`trickster check --light`).
 - Light mode and the light path combine: in Light mode the main conversation is the builder of a light card and
   writes both commits itself (today's "only Claude's own small fixes write their own" of rule `feature-spec`).
@@ -138,6 +138,6 @@ The real run: through Claude Code in this repository, one small CSS fix of the d
 
 ## Status
 
-Spec draft 26-11, waiting for owner and spec review. From the owner's decision 26-11 on story #76 step 1 (after
+Spec agreed 26-11 (owner accepted the recommendations); tests first next. From the owner's decision 26-11 on story #76 step 1 (after
 #85's 4 rounds). Depends on spec `target-compare.md` (story #24, branch `feature/a-24-target-compare`, not merged)
 for the visual-only check. No tests, no code yet.
