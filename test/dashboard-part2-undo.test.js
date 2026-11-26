@@ -11,7 +11,7 @@ const story = (where, id) => where.store.read().items.find((one) => one.id === i
 test("undo: a move answers from and updatedAt; its Undo puts the story back at the end of its column, a second move by you", async (t) => {
   const where = fixture(t);
   const { addStory } = lib("story", "stories.js");
-  where.store.change((list) => addStory(list, { title: "Later story", kind: "feature", stage: "todo" }, { by: "you" }));
+  where.store.change((list) => addStory(list, { title: "Later story", kind: "feature", stage: "todo", doneWhen: ["x"] }, { by: "you" }));
   const dashboard = await serve(t, where.main);
   const first = story(where, 1);
   const moved = json(await move(dashboard, 1, { stage: "spec", expect: first.updatedAt }));

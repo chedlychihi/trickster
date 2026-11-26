@@ -125,7 +125,7 @@ function mergeStories(list, { from, into }, now) {
     ...into, details, steps, nextStep, link, linkedAt, needs: into.needs || from.needs || null, agent: into.agent || from.agent || null,
     after: uniqueWaits([...(into.after || []), ...(from.after || [])].filter((entry) => entry.id !== into.id && entry.id !== from.id)),
     ...(pictures.length ? { pictures } : {}), ...(tasks.length ? { tasks } : {}), ...(into.note || from.note ? { note: into.note || from.note } : {}),
-    mergedFrom: [...(into.mergedFrom || []), ...(from.mergedFrom || []), { ...snapshot, mergedAt: iso(now) }], updatedAt: iso(now),
+    mergedFrom: [...(into.mergedFrom || []), ...(from.mergedFrom || []), { ...snapshot, mergedAt: iso(now) }], updatedAt: iso(now), touchedAt: iso(now),
   };
   const items = list.items.filter((item) => item.id !== from.id).map((item) => {
     if (item.id === into.id) return merged;

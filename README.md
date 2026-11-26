@@ -10,7 +10,9 @@ It comes in two parts. A Claude Code plugin brings the agents, skills, rules and
 
 **Status:** phases 1-4, phase 5a (lane engine), 5b1 (light check, ship queue, merge gate and runs), 5b2 (release
 run, screenshot lane, PR checks), 5c (standalone checks), 6 (dashboard), 7 (optional Codex), 8 (installer and update)
-and 9 (generic import). The plugin manifest and the CLI exist. The hooks run from a
+and 9 (generic import). Story management PR 1 (#22): model and verbs built (main stories, milestones, Inbox exits,
+resolutions, log and Done when). Migration and readers follow in PR 2; skills and rules in PR 3.
+The plugin manifest and the CLI exist. The hooks run from a
 SHA-verified copy of the pinned version, and refuse commits and pushes when that copy is missing or changed.
 `trickster.config.json` is checked against its schema (`trickster doctor` names a bad key), state files are written
 atomically, and `trickster doctor --git-hooks` installs git hooks that refuse commits, merges and pushes on the

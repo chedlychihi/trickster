@@ -5,8 +5,8 @@
 const { statesOf, nextStage, extensionKinds } = require("./stages");
 const { storyEstimate } = require("./estimates");
 
-const MINUTES = { merge: 2, spec: 20, triage: 3, look: 2, step: 2 };
-const NAMES = { merge: ["merge", "merges"], spec: ["spec", "specs"], triage: ["triage item", "triage items"], look: ["look", "looks"], step: ["morning step", "morning steps"] };
+const MINUTES = { merge: 2, spec: 20, triage: 3, look: 2, step: 2, doneWhen: 2 };
+const NAMES = { merge: ["merge", "merges"], spec: ["spec", "specs"], triage: ["triage item", "triage items"], look: ["look", "looks"], step: ["morning step", "morning steps"], doneWhen: ["Done when", "Done when"] };
 const ok = (check) => ["SUCCESS", "NEUTRAL", "SKIPPED"].includes(String(check.conclusion || check.state).toUpperCase());
 
 /** A story without a finished spec: To do or Spec stage, and its kind has a Spec stage (a fix, docs or chore has none) */
@@ -31,6 +31,8 @@ function needsYou({ prs = [], unlinked = [], stories = [], config }) {
     step: open.reduce((total, item) => total + (item.steps || []).filter((step) => !step.done && /^(morning|later):/i.test(step.text)).length, 0),
   };
   const parts = Object.entries(counts).filter(([, count]) => count > 0);
+  const missing = open.filter((item) => item.level !== "main" && ["spec", "tests", "building", "checks", "look", "merge"].includes(item.stage) && !item.doneWhen?.length);
+  if (missing.length) parts.push(["doneWhen", missing.length]);
   const minutes = parts.reduce((total, [kind, count]) => total + count * MINUTES[kind], 0);
   return { counts, minutes, line: parts.length ? `Needs you: ${parts.map(([kind, count]) => `${count} ${NAMES[kind][count === 1 ? 0 : 1]}`).join(", ")} (about ${minutes} min)` : "" };
 }

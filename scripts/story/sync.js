@@ -10,6 +10,7 @@ const { moveTo } = require("./stories");
 const { stillOpen, notePartial, setTask } = require("./extras");
 const { childrenOf, groupStage } = require("./links");
 const { iso } = require("./text");
+const Management = require("./management-facts");
 
 const FACT_STAGE = { built: "checks", fixes: "building", approved: "checks", queued: "merge", red: "checks", shipped: "merge", closed: "checks", hold: "hold", "look-asked": "look" };
 const AGENT_STAGE = { builder: "building", "test-writer": "tests", codex: "building" };
@@ -58,15 +59,22 @@ function stageRule(item, fact) {
 
 /** One fact applied → { item, changes: [{ story, field, old, new, why }], notes } */
 function applyFact(item, fact, now) {
+  if (Management.ownKinds.includes(fact.kind)) {
+    const next = Management.applyOwn(item, fact, now);
+    return { item: { ...next, touchedAt: iso(Math.max(Date.parse(item.touchedAt) || 0, Date.parse(fact.ts) || now)) }, changes: [], notes: [] };
+  }
   const target = factTarget(item, fact);
   const why = `${fact.kind} ${fact.ts || ""}`.trim();
   const changes = [];
   const notes = [];
-  let next = item;
+  let next = { ...item, touchedAt: iso(Math.max(Date.parse(item.touchedAt) || 0, Date.parse(fact.ts) || now)) };
   // Tick only open delivery tasks, before the Done gate sees them; keep hand ticks and their attribution intact.
   const taskPrefix = { shipped: /^ship/i, merged: /^merge/i }[fact.kind];
   for (const task of item.tasks || []) {
     if (taskPrefix && !task.done && taskPrefix.test(task.text)) next = setTask(next, task.id, true, fact.by, now).item;
+  }
+  for (const step of item.steps || []) {
+    if (taskPrefix && !step.done && taskPrefix.test(step.text)) next = require("./steps").changeStep(next, { step: step.id, done: true }, { by: fact.by, now }).item || next;
   }
   const rule = stageRule(item, fact);
   const decided = { ...(item.factsDecided || {}) };
@@ -76,6 +84,8 @@ function applyFact(item, fact, now) {
       notes.push(`PR #${target.pr} merged, ${open}`);
       return { item: notePartial(next, { number: target.pr, title: fact.data?.title, branch: fact.data?.branch }, now), changes, notes };
     }
+    const steps = require("./management").openSteps(next);
+    if (steps) return { item: { ...next, pendingMerge: fact, needs: `Move refused: ${steps}` }, changes, notes: [steps] };
   }
   if (target.stage && target.stage !== item.stage && rule.moves) {
     changes.push({ story: item.id, field: "stage", old: item.stage, new: target.stage, why });
@@ -84,7 +94,7 @@ function applyFact(item, fact, now) {
     notes.push(rule.note || `${fact.kind} → ${stageLabel(target.stage)}`);
     decided.stage = { value: next.stage, fact: why };
   }
-  if (target.merge && next.stage === "done") next = { ...next, merge: target.merge };
+  if (target.merge && next.stage === "done") next = { ...next, merge: target.merge, resolution: require("./management").resolution("done", { pr: target.pr }, fact.by, Date.parse(fact.ts) || now) };
   if (target.needs !== undefined && next.stage === target.stage && (target.needs ?? null) !== (next.needs ?? null)) next = { ...next, needs: target.needs };
   const agent = next.stage === "done" ? null : target.agent;
   if (agent !== undefined && (agent ?? null) !== (next.agent ?? null)) {
@@ -111,39 +121,45 @@ function localIdOf(fact, clone) {
 
 /** Pure: each story's unseen facts applied, one step for them → { list, changes, touched: [ids] }; nothing new: the same list */
 function applyFacts(list, facts = [], { now = Date.now(), clone = null } = {}) {
-  const byStory = new Map();
-  for (const fact of facts) {
-    const id = localIdOf(fact, clone);
-    if (id !== null) byStory.set(id, [...(byStory.get(id) || []), fact]);
-  }
   const changes = [];
   const touched = [];
-  const items = list.items.map((item) => {
-    const mine = byStory.get(item.id) || [];
-    const seen = Number.isInteger(item.factsSeen) ? item.factsSeen : 0;
-    if (mine.length <= seen) return item;
-    let next = item;
-    const notes = [];
-    for (const fact of mine.slice(seen)) {
-      const done = applyFact(next, fact, now);
-      next = done.item;
-      changes.push(...done.changes);
-      notes.push(...done.notes);
-    }
+  const counts = new Map();
+  let after = list;
+  for (const fact of facts) {
+    const id = localIdOf(fact, clone);
+    if (id === null) continue;
+    const count = (counts.get(id) || 0) + 1;
+    counts.set(id, count);
+    const item = after.items.find((one) => one.id === id);
+    if (!item || count <= (item.factsSeen || 0)) continue;
+    const done = applyFact(item, fact, now);
+    let next = done.item;
+    changes.push(...done.changes);
+    const at = fact.ts || iso(now);
+    const reports = require("./management").reports(done.notes, fact.by, at);
+    next = { ...next, log: [...(next.log || []), ...reports], factsSeen: count, updatedAt: iso(Math.max(Date.parse(next.updatedAt) || 0, Date.parse(at))) };
+    touched.push(id);
+    after = { ...after, items: after.items.map((one) => one.id === id ? next : one) };
+    after = Management.related(after, item, fact, counts, now);
+  }
+  // A refused merge remains pending while its to-dos are resolved one by one; no fact is lost or replayed twice.
+  for (const item of after.items.filter((one) => one.pendingMerge && !require("./management").openSteps(one))) {
+    const { pendingMerge, ...ready } = item;
+    const done = applyFact(ready, pendingMerge, now);
+    changes.push(...done.changes);
     touched.push(item.id);
-    const step = notes.filter((note) => !/^(added|agent-stopped) →/.test(note));
-    const stepped = step.length ? { ...next, steps: [...next.steps, { id: next.nextStep, text: `auto: ${step.join("; ")}`, done: true, at: iso(now), stage: next.stage }], nextStep: next.nextStep + 1 } : next;
-    return { ...stepped, factsSeen: mine.length, updatedAt: iso(now) };
-  });
-  const after = touched.length ? { ...list, items } : list;
-  return { list: groupChanges(after, now, touched), changes, touched };
+    const next = { ...done.item, log: [...(done.item.log || []), ...require("./management").reports(done.notes, pendingMerge.by, iso(now))] };
+    after = { ...after, items: after.items.map((one) => one.id === item.id ? next : one) };
+  }
+  after = Management.wake(after, counts, now, touched);
+  return { list: groupChanges(after, now, touched), changes, touched: [...new Set(touched)] };
 }
 
 /** A plain main story (no PR of its own) at its sub-stories' stage; `touched` collects the ones moved */
 function groupChanges(list, now, touched = []) {
   let changed = false;
   const items = list.items.map((item) => {
-    if (item.link?.pr || ["inbox", "done", "hold"].includes(item.stage)) return item;
+    if (item.level === "main" || item.link?.pr || ["inbox", "done", "hold"].includes(item.stage)) return item;
     const stage = groupStage(childrenOf(list.items, item.id));
     if (!stage || stage === item.stage || stage === "hold") return item;
     changed = true;

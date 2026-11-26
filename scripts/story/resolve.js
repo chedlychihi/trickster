@@ -1,0 +1,55 @@
+// Resolution validation happens before recording anything. The fact is the replayable trail.
+const { refused } = require("./text");
+const M = require("./management");
+const KINDS = ["done", "moved", "duplicate", "wont-do", "parked"];
+
+function resolve(list, ref, kind, fields = {}, { by = "you", now, agent = false, away = false, facts = [], clone = null } = {}) {
+  const S = require("./stories");
+  const match = /^#?(\d+)(?:\.(\d+))?$/.exec(String(ref ?? ""));
+  if (!match) return refused(400, "Resolve needs <id>[.<step>]");
+  const found = S.find(list, match[1]);
+  if (found.error) return found;
+  const item = found.item;
+  const step = match[2] ? item.steps.find((one) => one.id === Number(match[2])) : null;
+  if (match[2] && !step) return refused(404, `No step ${match[2]} in #${item.id}`);
+  if (!KINDS.includes(kind)) return refused(400, `A resolution is one of: ${KINDS.join(", ")}`);
+  if (away || (agent && kind === "wont-do")) return require("./inbox").proposal(list, item, `${kind}${step ? ` step ${step.id}` : ""}: ${fields.reason || item.title}`, { by, now });
+  const open = !step && M.openSteps(item);
+  if (open) return refused(409, open);
+  const data = { kind, ...(step ? { step: step.id, stepText: step.text, ...(step.details ? { stepDetails: step.details } : {}), stepAddedAt: step.addedAt || step.at } : {}) };
+  if (["moved", "duplicate"].includes(kind)) {
+    if (fields.to === undefined) return refused(400, `${kind} needs --to <story>`);
+    const target = S.find(list, fields.to);
+    if (target.error) return target;
+    if (target.item.id === item.id) return refused(400, "Resolve into another story");
+    if (step && kind === "moved") {
+      if (target.item.stage === "done") return refused(400, "Move a step to an open story");
+      const checked = require("./steps").changeStep(target.item, { add: step.details || step.text }, { by, now });
+      if (checked.error) return checked;
+    }
+    data.to = target.item.id;
+  }
+  if (kind === "done") {
+    if (fields.noPr) {
+      if (!String(fields.reason || "").trim()) return refused(400, "--no-pr needs a reason");
+      data.reason = fields.reason;
+    } else {
+      const merges = facts.filter((fact) => fact.kind === "merged" && require("./sync").localIdOf(fact, clone) === item.id);
+      const merge = merges.at(-1);
+      const pr = fields.pr === undefined ? merge?.data?.pr : Number(fields.pr);
+      if (!merge || merge.data?.pr !== pr || merge.data?.part || require("./extras").stillOpen(item, { number: pr })) return refused(409, "Done needs the story's last part merge fact, or --no-pr --reason");
+      data.pr = pr;
+    }
+  }
+  if (kind === "wont-do") {
+    if (!String(fields.reason || "").trim() || fields.reason.length > 200) return refused(400, "wont-do needs a reason, at most 200 characters");
+    data.reason = fields.reason;
+  }
+  if (kind === "parked") {
+    if (!M.validDate(fields.until)) return refused(400, "Parked needs --until <YYYY-MM-DD date>");
+    data.until = fields.until;
+  }
+  return M.event(list, item, "resolved", data, { by, now });
+}
+
+module.exports = { KINDS, resolve };
