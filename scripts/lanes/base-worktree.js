@@ -1,8 +1,9 @@
-// The screenshot lane's Before checkout: a detached worktree of origin/<base> in a temp folder named
-// trickster-before-<pid>-*, with `devEnv.linkDirs` (default node_modules when the checkout has one) linked in as
+// A throwaway detached worktree in a temp folder named <prefix><pid>-*: the screenshot lane's Before checkout (origin/<base>,
+// prefix trickster-before-) and the merge gate's copy of a PR's head commit (prefix trickster-merge-,
+// scripts/ship/merge-gate.js), with `devEnv.linkDirs` (default node_modules when the checkout has one) linked in as
 // junctions to the checkout's copies. Removal unlinks the links first, so git never deletes through them; a worktree
-// left by a dead check (Ctrl+C, a killed process) is removed before the next one is added. Tests:
-// test/journeys/ui-look.test.js.
+// left by a dead process (Ctrl+C, a killed process) is removed before the next one of its prefix is added. Tests:
+// test/journeys/ui-look.test.js, test/ship-merge.test.js.
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -23,37 +24,40 @@ function unlink(file) {
   try { fs.unlinkSync(file); } catch (error) { if (error.code === "EPERM" || error.code === "EISDIR") fs.rmdirSync(file); else throw error; }
 }
 
-/** Removes a Before worktree and its temp folder; a folder that stays is a warning, never a failure */
-function removeBase(root, dir, names) {
+/** Removes a worktree and its temp folder; a folder that stays is a warning, never a failure */
+function removeBase(root, dir, names, label = "screenshots") {
   try {
     for (const name of names) if (isLink(path.join(dir, name))) unlink(path.join(dir, name));
     if (fs.existsSync(dir)) for (const entry of fs.readdirSync(dir)) if (isLink(path.join(dir, entry))) unlink(path.join(dir, entry));
-  } catch (error) { console.log(`screenshots: warning: a link in ${dir} not removed (${error.message}); the worktree is kept`); return; }
+  } catch (error) { console.log(`${label}: warning: a link in ${dir} not removed (${error.message}); the worktree is kept`); return; }
   try { git(root, "worktree", "remove", "--force", dir); } catch { /* never added, or already gone */ }
   try { fs.rmSync(path.dirname(dir), { recursive: true, force: true, maxRetries: 5 }); } catch (error) {
-    console.log(`screenshots: warning: ${path.dirname(dir)} not removed (${error.message})`);
+    console.log(`${label}: warning: ${path.dirname(dir)} not removed (${error.message})`);
   }
 }
 
-/** Prunes missing worktrees and removes the Before worktrees of checks whose process is gone */
-function clearStale(root, names) {
+/** Prunes missing worktrees and removes the worktrees of `prefix` whose process is gone */
+function clearStale(root, names, prefix, label) {
   try { git(root, "worktree", "prune"); } catch { /* nothing to prune */ }
   const dirs = git(root, "worktree", "list", "--porcelain").split(/\r?\n/).filter((line) => line.startsWith("worktree ")).map((line) => path.resolve(line.slice(9)));
   for (const dir of dirs) {
-    const owner = new RegExp(`^${PREFIX}(\\d+)-`).exec(path.basename(path.dirname(dir)));
-    if (path.basename(dir) === "base" && owner && !pidAlive(Number(owner[1]))) removeBase(root, dir, names);
+    const owner = new RegExp(`^${prefix}(\\d+)-`).exec(path.basename(path.dirname(dir)));
+    if (path.basename(dir) === "base" && owner && !pidAlive(Number(owner[1]))) removeBase(root, dir, names, label);
   }
 }
 
-/** run(dir) in a fresh Before worktree, removed after (also on Ctrl+C or SIGTERM) */
-async function withBase(ctx, base, run) {
-  const names = linkNames(ctx.config, ctx.root);
-  clearStale(ctx.root, names);
-  const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), `${PREFIX}${process.pid}-`)), "base");
-  const onSignal = (signal) => { removeBase(ctx.root, dir, names); process.exit(signal === "SIGINT" ? 130 : 143); };
+/**
+ * run(dir) in a fresh detached worktree of origin/<base>, or of `commit` (a PR's head), removed after (also on Ctrl+C or
+ * SIGTERM). `config` names the links (default ctx.config); `prefix` and `label` tell one caller's worktrees from another's.
+ */
+async function withBase(ctx, base, run, { commit, prefix = PREFIX, config = ctx.config, label = "screenshots" } = {}) {
+  const names = linkNames(config, ctx.root);
+  clearStale(ctx.root, names, prefix, label);
+  const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), `${prefix}${process.pid}-`)), "base");
+  const onSignal = (signal) => { removeBase(ctx.root, dir, names, label); process.exit(signal === "SIGINT" ? 130 : 143); };
   process.once("SIGINT", onSignal); process.once("SIGTERM", onSignal);
   try {
-    git(ctx.root, "worktree", "add", "--detach", "--quiet", dir, baseRef(ctx.root, base));
+    git(ctx.root, "worktree", "add", "--detach", "--quiet", dir, commit || baseRef(ctx.root, base));
     for (const name of names) {
       const from = path.join(ctx.root, name), to = path.join(dir, name);
       if (!fs.existsSync(from) || fs.existsSync(to)) continue;
@@ -63,7 +67,7 @@ async function withBase(ctx, base, run) {
     return await run(dir);
   } finally {
     process.off("SIGINT", onSignal); process.off("SIGTERM", onSignal);
-    removeBase(ctx.root, dir, names);
+    removeBase(ctx.root, dir, names, label);
   }
 }
 

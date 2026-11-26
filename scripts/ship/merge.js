@@ -9,6 +9,7 @@ const { readFacts } = require("../story/facts");
 const { refOf } = require("../story/clone");
 const { gh, ghJson } = require("../lib/gh");
 const { readChecks, report, refusal } = require("./pr-checks");
+const { localGate } = require("./merge-gate");
 
 /** The user's Look OK: a look-ok fact recorded by "you" (a step's text carries no author, so it proves nothing) */
 function lookedOk(store, id) {
@@ -16,7 +17,7 @@ function lookedOk(store, id) {
   return readFacts(store.factsFile).facts.some((one) => one.kind === "look-ok" && one.by === "you" && refs.includes(String(one.story)));
 }
 
-function main(args, cwd = process.cwd()) {
+async function main(args, cwd = process.cwd()) {
   if (args.length !== 1 || !/^[1-9]\d*$/.test(args[0])) throw new Error("merge <pr>: name the PR number");
   const ctx = context(cwd);
   if (require("../lib/workflow-mode").currentMode(ctx.root, ctx.config) === "Away") throw new Error("Away never merges: only you merge; any message from you ends Away");
@@ -40,6 +41,7 @@ function main(args, cwd = process.cwd()) {
   if (story && needsTests(story, gate.config) && !testsWrittenOf(store, story.id)) throw new Error(`#${story.id} has no tests-written fact`);
   if (story && gate.config.ui?.lookStep && !lookedOk(store, story.id))
     throw new Error(`#${story.id} needs the user's Look OK before merge (trickster story fact ${story.id} look-ok --by you)`);
+  await localGate(ctx, gate, pr); // after today's gates, before the merge: lanes and audit on the PR's head, docs-only included
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-merge-"));
   try {
     const body = path.join(dir, "body.md");

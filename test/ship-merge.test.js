@@ -119,9 +119,9 @@ test("abuse: a PR that drops or weakens a lane is judged by the base's lanes and
 
 test("abuse: a PR's env.pass and devEnv.linkDirs change nothing the lanes see; the base's are used", (t) => {
   const p = gating(t);
-  put(p.wt, "shared/marker.txt", "x"); // in the checkout, not in git: only a link could carry it into the gate's worktree
   p.commit("trickster.config.json", minimalConfig({ ...p.config, env: { pass: ["GATE_SECRET"] }, devEnv: { linkDirs: ["shared"] } }));
   p.commit("A/input.txt", "two"); p.publish();
+  put(p.wt, "shared/marker.txt", "x"); // after the commits (they `add -A`): in the checkout, not in git; only a link could carry it into the gate's worktree
   const run = p.merge({ GATE_SECRET: "s3cret" });
   assert.equal(run.status, 0, p.say(run));
   assert.ok(p.logs().length > 0);
