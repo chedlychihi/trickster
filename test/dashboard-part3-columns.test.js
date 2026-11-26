@@ -45,6 +45,8 @@ test("lane cells and the empty column (#85): V1, V2 on the Board and its style s
     assert.match(String(attr(head, "title")), /Next/, "the label in title");
     assert.match(String(attr(head, "title")), /Waiting for its spec, in your order\./, "with the stage hint");
     assert.match(String(attr(head, "aria-label")), /Next/, "the label in aria-label");
+    // A role-less div's aria-label is not announced: the count link itself names its stage
+    assert.match(String(attr(first(head, "<a\\b[^>]*\\bdata-column-filter", "a"), "aria-label")), /^Next\b/, "the count link names its stage");
   });
 
   await t.test("V2 empty column strip: the open heads' height (24px); the head row does not stretch to a taller child", async () => {
