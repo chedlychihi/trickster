@@ -66,8 +66,11 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     if (unapproved.length) {
       console.error(unapprovedText(unapproved, ctx.root, "Approve them from the main conversation, then check again. Agents never approve: report this list."));
       reason = "unapproved";
-      const record = checkRecord(ctx, { lanes: unapproved });
-      try { unapproved.forEach((lane, index) => record.end(index, { name: lane.name, status: "red", reason, seconds: 0, attempts: [] })); }
+      const planned = makePlan(ctx.config, opts.lane || opts.all ? [] : changedFiles(ctx.root, opts.base || ctx.config.branches.base), opts).lanes;
+      const rows = [...planned, ...unapproved.filter((lane) => !planned.some((one) => one.name === lane.name))];
+      const record = checkRecord(ctx, { lanes: rows });
+      try { rows.forEach((lane, index) => record.end(index, unapproved.some((one) => one.name === lane.name)
+        ? { name: lane.name, status: "red", reason, seconds: 0, attempts: [] } : { name: lane.name, status: "unrun", seconds: 0, reason: "plan unapproved" })); }
       finally { record.close(); }
       return { code, sha: before.sha, lanes: names };
     }
