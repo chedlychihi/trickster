@@ -15,8 +15,9 @@ Visual-only fixes commit target values as a test source, compare the screen to T
 - **Build**: one bullet per change, each naming its file in backticks (the review checks it).
 - **Tests**: one bullet per test file or rule, the files in backticks; already failing, or the light path builder writes them first.
 - **Spec values**: the spec's path and the exact values it fixes (texts, limits, names, who may do what), word for word.
+  A screen change: the spec's `## Compare list`, word for word; `card brief` refuses without confirmed Targets.
 - **Don't touch**: files and folders other agents own (a `dir/**` or `dir/` covers everything under it).
-- **Extras** (when needed): drawings, before / after pictures.
+- **Extras** (when needed): drawings, before / after pictures; target pictures: the spec's Targets line.
 - **Failure modes** (a Files path under `runtime.protected`): crash halfway, stale state, two at once, a resumed agent,
   a manual change; each with its test or "n/a: <reason>".
 - **Done**: the exact checks and files that must exist when the job is finished.

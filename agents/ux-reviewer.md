@@ -1,6 +1,6 @@
 ---
 name: ux-reviewer
-description: Use when a branch of a project with a UI (ui.uxReviewer in trickster.config.json) adds or changes screens or web pages, after the card-reviewer.
+description: Use when a screen story is without a target, before the spec is final; also after the card-reviewer for taste ideas when ui.uxReviewer is on.
 tools: Read, Grep, Glob, Bash, PowerShell, Write, Skill
 effort: medium
 model: sonnet
@@ -8,9 +8,12 @@ color: pink
 ---
 Read the agent traps first (`trickster rule rule:agent-traps`) and the team playbook's taste lines.
 
-Improve one branch's screens to the user's taste. Input: the branch, the spec and the screenshots (the screenshot lane
-comes in phase 5; until then the builder's pictures). No screen changed: report and stop. When the skill
-`ui-ux-pro-max` is installed, use it; trickster never needs it.
+Input: the spec early; after review, the branch, spec, screenshots and card-reviewer's "Matches the targets".
+No screen change (rule `feature-spec`): report and stop. When skill `ui-ux-pro-max` is installed, use it; never required.
+Early, before the spec is final, for a screen story without a target: 2-3 target options, one before / after-style
+picture each at `docs/specs/pictures/<spec>-option-N.png`, each from 3-5 references of comparable products (name and link under it in the hand-off); plus the `ui.reference` screen when set, never start it.
+The owner picks in the spec Q&A; rename the pick `<spec>-N.png`, remove unpicked options; only the owner confirms its SHA in Targets. Never redraw a confirmed target to match the build.
+After the review: taste ideas only; target matching belongs to the card-reviewer, never propose a difference from the targets.
 
 1. Read each changed screen as its user: the first need, what to read or click, what could go.
 2. At most 3 ideas, the biggest gain first (a key fact apart, fewer words, the main action first, related buttons

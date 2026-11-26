@@ -128,6 +128,15 @@ records from `<state>/runs.jsonl`, kept for `state.retentionDays`. Installed pac
 
 Phase 5b2 adds the rest of phase 5:
 
+Screen changes compare first against owner-confirmed target pictures: one Q&A round records every difference in
+the spec's `## Compare list`, carried verbatim by `story card brief` (missing list: warning; missing/changed target:
+refusal). `ui.files` optionally replaces the screen globs (default `**/*.{html,css,scss,jsx,tsx,vue,svelte}`; without
+custom globs a spec's Targets line also counts). `ui.reference` optionally names `{ "url": "http://localhost:5173",
+"pages": ["/board"] }`: http/https with a hostname, remote allowed; `pages` defaults to `ui.screenshotLane.pages`,
+paired by position. No `ui`: comparison is off. Trickster never starts the reference; a silent one uses the picture.
+The builder posts a live preview and self-compares; the card-reviewer independently writes "Matches the targets".
+UI stories without targets get 2-3 drawn options before the spec is final; visual-only fixes use screenshots.
+
 - The release run: `trickster check --all` runs every lane; with `releaseRunsAll` (default true) no cached result
   counts. With `releaseRunsAll: false` a cached green lane is skipped.
 - The screenshot lane: with `ui.screenshotLane` set, `trickster check` (and the light check of `ship`) for a linked

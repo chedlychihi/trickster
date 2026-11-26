@@ -121,3 +121,72 @@ test("review: the builder's statuses are the hand-off's; one PR-body path; the w
   assert.match(read("skills", "orchestrate", "job-card.md"), /git worktree add \{\{wt\}\} <branch>/);
   assert.doesNotMatch(read("skills", "hotfix", "SKILL.md"), /--base <live>`\)/, "the ship script's --base comes in phase 5");
 });
+
+// ---------- target compare (docs/specs/target-compare.md, story #24)
+
+const REFUSAL = /screen change without an owner-confirmed target picture/;
+const PROPERTIES = [/glyph/i, /colou?r/i, /size/i, /row layout/i];
+
+test("compare first: the Chain line names it before the spec-reviewer; feature-spec names the round and ## Compare list", () => {
+  const chain = read("skills", "orchestrate", "notice.md").split("\n").find((line) => line.startsWith("- Chain:"));
+  assert.match(chain, /compare first[^\n]*`trickster:spec-reviewer`/i);
+  const rule = read("rules", "feature-spec.md");
+  assert.match(rule, /compare first/i); assert.match(rule, /## Compare list/);
+  assert.match(rule, /^Targets: /m, "the template has the Targets: line");
+  assert.match(read("skills", "orchestrate", "list.md"), /compare.first/i);
+  assert.match(read("skills", "orchestrate", "job-card.md"), /## Compare list/);
+});
+
+test("visual-only values: test-writer and builder say screenshot-checked against the target, not unit-tested", () => {
+  for (const name of ["test-writer", "builder"]) {
+    assert.match(read("agents", `${name}.md`), /visual-only[^]*?screenshot/i, name);
+  }
+});
+
+test("agent rules: the refusal, 'Matches the targets' with the four properties, the picture fallback, the live preview", () => {
+  for (const name of ["builder", "test-writer"]) assert.match(read("agents", `${name}.md`), REFUSAL, name);
+  for (const name of ["builder", "card-reviewer"]) {
+    const text = read("agents", `${name}.md`);
+    assert.match(text, /Matches the targets/, name);
+    for (const property of PROPERTIES) assert.match(text, property, `${name}: ${property}`);
+  }
+  const builder = read("agents", "builder.md");
+  assert.match(builder, /answers?, else the picture|does not answer[^]*?picture/i, "a silent reference falls back to the picture");
+  assert.match(builder, /never BLOCKED/i);
+  assert.match(builder, /live preview/i); assert.match(builder, /free port/i);
+  assert.match(builder, /dashboard port/i); assert.match(builder, /--restart/);
+  assert.match(builder, /30 minutes/); assert.match(builder, /story step/i);
+});
+
+test("agent rules: ux-reviewer's early target options and taste only after; spec-reviewer's flag; 40 lines each", () => {
+  const ux = read("agents", "ux-reviewer.md");
+  assert.match(ux, /before the spec is final/i); assert.match(ux, /without a target/i);
+  assert.match(ux, /2-3/); assert.match(ux, /-option-N\.png/); assert.match(ux, /3-5 references/);
+  assert.match(ux, /taste ideas only/i);
+  assert.match(read("agents", "spec-reviewer.md"), /not buildable: no target/);
+  for (const name of ["builder", "card-reviewer", "test-writer", "ux-reviewer", "spec-reviewer"]) {
+    assert.ok(read("agents", `${name}.md`).split("\n").length <= 40, name);
+  }
+});
+
+/** Each spec in `dir` with a Pictures: line or a concrete pictures path and no confirmed Targets: its reason */
+function unconfirmed(dir, root) {
+  const { readTargets } = require(path.join(ROOT, "scripts", "lib", "ui-targets.js"));
+  return fs.readdirSync(dir).filter((name) => name.endsWith(".md")).flatMap((name) => {
+    const text = fs.readFileSync(path.join(dir, name), "utf8").replace(/\r\n/g, "\n");
+    if (!/^Pictures:/m.test(text) && !/docs\/specs\/pictures\/[\w.-]+\.png/.test(text)) return [];
+    const { reason } = readTargets(text, root);
+    return reason ? [`${name}: ${reason}`] : [];
+  });
+}
+
+test("in-flight specs: a spec with pictures and no Targets line is caught; every real spec's Targets SHAs match", (t) => {
+  const { dir } = project(t);
+  const specs = path.join(dir, "specs");
+  fs.mkdirSync(specs);
+  fs.writeFileSync(path.join(specs, "board.md"), "# Board\n\nPictures: `docs/specs/pictures/board-1.png`\n");
+  fs.writeFileSync(path.join(specs, "plain.md"), "# Plain\n\nNo screen.\n");
+  const caught = unconfirmed(specs, dir);
+  assert.equal(caught.length, 1); assert.match(caught[0], /^board\.md: .*no Targets line/);
+  assert.deepEqual(unconfirmed(path.join(ROOT, "docs", "specs"), ROOT), []);
+});
