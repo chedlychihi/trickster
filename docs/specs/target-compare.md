@@ -28,6 +28,11 @@ Flow:
      - `trickster:test-writer` has no card yet: it judges from the spec (a `Targets:` line, or `Touches:` and Test
        plan paths matching `ui.files`).
      - `trickster:builder` judges from the card's Files.
+  2b. Live preview: at its first visible change the builder serves its branch's screen on a free port (never the
+     owner's dashboard port, never `--restart` of the owner's server) as a scratch server that stops itself after 30
+     minutes or when the job ends, whichever comes first, and posts the address on the story as a step, so the owner
+     can look in minute 5 instead of after review. How the address reaches the owner beyond the step (to confirm;
+     Recommended: the story step plus the dashboard card's agent line shows it).
   3. The builder builds until its tests are green, then runs its own screen (the project's screenshot lane command
      and url, or its own run) and compares it with each target, element by element (the measured list below):
      a. a reference page is configured and answers → computed styles measured on both pages, same selectors;
@@ -53,7 +58,8 @@ Created / changed: the `Targets:` line in specs (added in this PR to the in-flig
   `httpUrl`. No state, no new store.
 Ends / cleanup: trickster never starts the reference page (to confirm; Recommended: never; one that does not answer
   = Source `picture`); the builder's own server and any `measure` child are stopped before it reports (rule
-  `agent-reports`, "Processes left: none"); the `measure` child exits with its parent (`parent-watch`).
+  `agent-reports`, "Processes left: none"); the `measure` child exits with its parent (`parent-watch`); the live
+  preview stops itself after 30 minutes or at the job's end, and the builder stops it before reporting.
 Settings: `ui.reference` (optional, none by default), `ui.files` (optional, default below). Without `ui` the whole
   feature is off (no screen in the project).
 Notifications: the BLOCKED report at the refusal; the decision lines once to the owner.
@@ -146,7 +152,10 @@ Agent files are capped at 40 lines (`test/phase4b-docs.test.js:41`); each budget
   screen change: run your screen, measure it against each target (reference page when it answers, else the
   picture), fix every glyph, colour, size or row-layout difference yourself (a visual-only fix is checked by its
   screenshot and measured row, never by a test reading CSS), list the rest as decisions; the 'Matches the targets'
-  table in the hand-off". The report adds the "Checked:" line.
+  table in the hand-off". Step 4 adds one line: "A screen change: at the first visible change, a live preview on a
+  free port (never the owner's dashboard port, never `--restart`), stopping itself after 30 minutes or at the job's
+  end; its address as a story step". The report adds the "Checked:" line. Step 1's refusal joins its existing line,
+  so the file ends at 40 lines at most.
 - `agents/card-reviewer.md` (35 lines; budget +4): step 2 (L20-24) adds "A screen change: measure the targets
   yourself, never copy the builder's values; the 'Matches the targets' section; a difference the builder marked
   same or left out is a high finding"; step 3: the spec verdict includes the targets; the report adds "Checked:".
@@ -195,8 +204,10 @@ In-flight specs (`test/phase4b-docs.test.js`): every spec under `docs/specs/` wi
 Agent rules (`test/phase4b-docs.test.js`, beside its agent checks): `agents/builder.md` and `agents/test-writer.md`
   carry the refusal text; `agents/builder.md` and `agents/card-reviewer.md` name "Matches the targets" and the four
   properties; `agents/builder.md` says a reference that does not answer falls back to the picture (Source
-  `picture`), never BLOCKED; `agents/ux-reviewer.md` says taste only; `rules/feature-spec.md` template has
-  `Targets:`; each agent file stays at most 40 lines; neutral words only (`test/phase1-neutral.test.js`, kept).
+  `picture`), never BLOCKED; `agents/builder.md` names the live preview, the free-port rule (never the owner's
+  dashboard port, never `--restart`), the 30-minute self-stop and the story step; `agents/ux-reviewer.md` says taste
+  only; `rules/feature-spec.md` template has `Targets:`; each agent file stays at most 40 lines; neutral words
+  only (`test/phase1-neutral.test.js`, kept).
 Measure (`test/target-compare.test.js` with the fake screenshotter): `measure <root> <fake> <url> <selector>…`
   returns the fake's styles as JSON; no playwright → the same "not installed" error as `shoot`; the parent killed →
   the child exits (as `shoot`); the test stops every child it starts.
@@ -205,7 +216,8 @@ Failing first: every test above fails today (no keys, no functions, no agent lin
 Test files: `test/target-compare.test.js`, `test/journeys/story.test.js`, `test/phase4b-docs.test.js`,
   `test/phase1-neutral.test.js`
 The real run: through Claude Code in this repository, a small dashboard change with a confirmed target: the compare
-  first round lists every difference to the owner once; the build takes one round; the builder's hand-off holds the
+  first round lists every difference to the owner once; the story shows the live preview's address within minutes
+  and the owner's dashboard keeps running; the build takes one round; the builder's hand-off holds the
   table and fixed its own obvious differences; the card-reviewer's review has its own table; a second change
   whose spec has no Targets line is refused by the test-writer and by `trickster story card brief`.
 
@@ -215,7 +227,8 @@ Spec draft 26-11 from the owner's answers of 26-11 (targets, order, independent 
 refusal, how a screen change is known), waiting for owner and spec review. Spec review applied 26-11 (agent line
 budgets, the in-flight specs' `Targets:` lines, `httpUrl`, picture tolerances, who judges a screen change, later
 parts, test lines). Owner 26-11: compare first (one Q&A round with every difference, the spec's `## Compare list`,
-carried by the card brief); visual-only fixes screenshot-checked, not CSS unit tests. To confirm, each with its
-recommended answer above: the `Targets:` line form (SHA); `ui.reference`; the `ui.files` default; the properties and
-tolerances; the code helpers and `measure`; the card-brief refusal; a missing `## Compare list`; themes and mobile
+carried by the card brief); visual-only fixes screenshot-checked, not CSS unit tests; live preview while building.
+To confirm, each with its recommended answer above: how the preview address reaches the owner; the `Targets:` line
+form (SHA); `ui.reference`; the `ui.files` default; the properties and tolerances; the code helpers and
+`measure`; the card-brief refusal; a missing `## Compare list`; themes and mobile
 widths; who starts the reference page. Next: the owner's confirmations, then the test-writer.
