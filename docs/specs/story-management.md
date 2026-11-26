@@ -140,6 +140,18 @@ Read 25-11 (`docs/references/jira.md`, `linear.md`, `github-issues.md`):
 3. Skills and rules: new rule `rules/story-writing.md`, `triage`, `orchestrate` (`list.md`, `notice.md`), `session-end`, the agent-report rule (reports
    go to the log), the stale line, the re-triage after a main-story change, the Away rule.
 
+## Migration fixes (#217)
+
+Owner 26-11, after the 0.1.3 update moved 128 progress steps into the Inbox:
+- a. No old step becomes an Inbox item: the FORMAT 1 to 2 migration puts every step that is not a to-do in its story's
+  log (a Done story's left-over step too); the printed counts say 0 moved to the Inbox. Nothing is lost: the
+  orchestration reads a story's whole log when it works on it (`story show --full`).
+- b. A story that another story names as `parent` becomes `level: "main"`: a `REPAIRS` step with `state(dir)` run by
+  every update, so lists already migrated (like this repo's) get it on their next update; a second run changes nothing.
+- c. An area story (one with sub-stories or parts): after its merged fact, while it still has an open sub-story or an
+  open step, it goes back to Next (stage `todo`) with the log line `part merged (PR #n); next: …`; it goes to Done
+  only when nothing is left, as before.
+
 ## Test plan
 
 Journey (`test/story-management.test.js`, temp project): an idea → Inbox; accept as a step; a second idea outside
@@ -159,7 +171,10 @@ PR 2 extras (unit): an issue named only in a step is linked; a multi-part story'
   is not flagged and lands in `mergedPrs`, the last part's merge is flagged until moved; the dashboard start: none
   running → a detached start from the main checkout, a stale pid or another folder → replaced, a live current one →
   kept, Away → nothing started (a fake launcher, no real server).
-Test files: `test/story-management.test.js`, `test/story-migration.test.js`
+Migration fixes (#217): real 26-11 progress steps → all in their story's log, none in the Inbox, 0 counted; a FORMAT 2
+  list with a parent at level "story" → the REPAIRS step makes it "main", twice without a change; an area story with an
+  open sub-story gets a merged fact → `todo` with the log line; nothing left → Done.
+Test files: `test/story-management.test.js`, `test/story-migration.test.js`, `test/story-readers.test.js`
 The real run: `trickster update` on this repo (369 open steps), the main-story proposal, one triage session through
   Claude Code, then a day's work with the new verbs; check nothing from the old list is missing.
 
@@ -176,3 +191,4 @@ choices, main-story re-triage and the migration's Done when round (4 per questio
 warnings match only kind `report` text starting `auto: merged: overrode` or `auto: closed: overrode` (owner 26-11).
 The Board and panel follow in #74 (Dashboard part 3) and #75 (Dashboard
 part 4). Part of #22 (Orchestrate & stories); the references' config keys wait for the v0.1.4 pin.
+Migration fixes (#217): specced 27-11 from the owner's 26-11 Q&A.
