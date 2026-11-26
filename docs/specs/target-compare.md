@@ -102,8 +102,7 @@ Open questions: none (owner accepted every recommendation 26-11).
   Confirmed = every named picture exists and its SHA matches; a picture changed since needs re-confirmation (the
   refusal names it).
 - A screen change = a changed or planned file matching `ui.files` (not every change):
-  - `ui.files` set → its globs;
-  - not set → the usual screen files `**/*.{html,css,scss,jsx,tsx,vue,svelte}`.
+  its globs when set, else the usual screen files `**/*.{html,css,scss,jsx,tsx,vue,svelte}`.
   The build's target check (builder, card brief) runs only when the card's Files are a screen change; a `Targets:`
   line alone never triggers it. The test-writer, before any card, may still judge a spec by its `Targets:` line.
 - Config (`scripts/lib/config.js`, the `ui` object, beside `screenshotLane`):
@@ -118,9 +117,8 @@ Open questions: none (owner accepted every recommendation 26-11).
   - colour: `color`, `background-color`, `border-color`;
   - size: `font-size`, `font-weight`, the element's width and height, `padding`, `gap` (px);
   - row layout: which elements share a row, their order, alignment, wrapping.
-- "Same": glyph and layout equal; a
-  measured colour equal hex (alpha kept), a colour read from a picture by named colour only, never hex; a measured
-  size within 1px; a size read from a picture within 2px at the picture's 1x scale.
+- "Same": glyph and layout equal; a measured colour equal hex (alpha kept), a colour read from a picture by named
+  colour only, never hex; a measured size within 1px; a size read from a picture within 2px at its 1x scale.
 - Result of each row: `same`, `fixed <commit>`, or `decision: <one-line question for the owner>`.
 - `## Compare list` (the compare-first round's answers, in the spec after `## Spec values`), one line per difference:
   `- <element> <property>: today <value>, target <value> → <agreed value> (owner DD-MM)`; "no difference" when the
