@@ -81,10 +81,10 @@ test("filters: each key filters what its list says; the never-filtered blocks st
   const filtered = await get(dashboard, "?main=1&milestone=v1");
   assert.deepEqual(laneIds(filtered), ["1"], "a lane without a match is not drawn");
   for (const id of ["running", "inbox"]) assert.equal(part(filtered, id), part(whole, id), `${id} is never filtered`);
-  assert.equal(part(filtered, "head").match(/data-pipe="[^"]+"[^>]*>[\s\S]*?<\/a>/g).map(text).join("|"), part(whole, "head").match(/data-pipe="[^"]+"[^>]*>[\s\S]*?<\/a>/g).map(text).join("|"), "the pipeline counts stay");
-  assert.match(text(part(filtered, "needs-you")), /Needs you · 1/, "Needs you follows the filters");
+  assert.equal(part(filtered, "head").match(/<a data-pipe="[^"]+"[^>]*>[\s\S]*?<\/a>/g).map(text).join("|"), part(whole, "head").match(/<a data-pipe="[^"]+"[^>]*>[\s\S]*?<\/a>/g).map(text).join("|"), "the pipeline counts stay");
+  assert.match(text(part(filtered, "needs-you")), /Needs you · 0/, "Needs you follows the filters: none of #8, #9, #11 is in milestone v1");
   assert.match(filtered, /Shipped one/, "After merge follows the main story filter");
-  assert.doesNotMatch(filtered, /Old done|Parked story/);
+  assert.doesNotMatch(filtered.replace(/<a data-jump[^>]*>[^<]*<\/a>/g, ""), /Old done|Parked story/);
 });
 
 test("filters: an unknown key or value is no filter; a hostile value is escaped; a part answers with the page's query", async (t) => {

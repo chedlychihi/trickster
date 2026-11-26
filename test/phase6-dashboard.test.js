@@ -404,7 +404,7 @@ test("story panel over the Board: /story/<id> draws the Board plus a 420px right
   assert.match(page, /<aside class="story-panel" data-story-panel="3"[^>]*>[\s\S]*data-panel="3"[\s\S]*<\/aside>/);
   assert.match(page, /<aside class="story-panel"[\s\S]*<a [^>]*href="\/"[^>]*data-panel-close|<aside class="story-panel"[\s\S]*<a [^>]*data-panel-close[^>]*href="\/"/);
   assert.doesNotMatch(await html(dashboard, "/"), /story-panel/);
-  assert.match(await html(dashboard, "/"), /<a class="story" data-story="3" href="\/story\/3">/);
+  assert.match(await html(dashboard, "/"), /<a class="story story-card[^"]*" data-story="3" href="\/story\/3"/);
   assert.equal((await ask(dashboard, "/story/99")).status, 404);
   assert.equal((await ask(dashboard, "/story/abc")).status, 404);
 });

@@ -161,7 +161,7 @@ test("parts: the sidebar counts show Needs you, a red Checks and Codex jobs, and
   const where = fixture(t, { extra: withExtensions });
   const dashboard = await serve(t, where.main);
   const counts = (await ask(dashboard, "/api/part/nav-counts")).body;
-  assert.match(counts, /data-count="board"[^>]*>\s*1\s*</, "one Needs-you row");
+  assert.match(counts, /data-count="board"[^>]*>\s*2\s*</, "two Needs-you rows (a question and a merge)");
   assert.match(counts, /data-count="checks"/, "the last check has a red lane");
   assert.match(counts, /data-count="codex"[^>]*>\s*1\s*</, "one Codex job running");
   const bare = fixture(t, { bare: true });

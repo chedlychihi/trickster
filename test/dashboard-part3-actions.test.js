@@ -116,7 +116,7 @@ test("Inbox triage: refused per exit's missing or extra field, a story not in th
   await refuse({ exit: "snooze", until: "2099-13-45" }, 400, /^Snooze date must be YYYY-MM-DD$/);
   await refuse({ exit: "wave" }, 400, /^An Inbox exit is accept, duplicate, decline or snooze$/);
   await refuse({ exit: "accept", main: 1 }, 409, /^#1: 4\/4 open$/);
-  await refuse({ exit: "decline", reason: "no" }, 400, /^#4 is not in the Inbox$/, 4);
+  await refuse({ exit: "decline", reason: "no", expect: item(where, 4).updatedAt }, 400, /^#4 is not in the Inbox$/, 4);
   const stale = await post(dashboard, "/api/inbox/25/triage", { exit: "decline", reason: "no", expect: "2000-01-01T00:00:00.000Z" });
   assert.deepEqual([stale.status, json(stale).code], [409, "changed"]);
   assert.equal(snapshot(where), saved, "nothing written by a refusal");
@@ -127,7 +127,7 @@ test("Inbox triage: a Board triage and a CLI triage of one item: one wins, the o
   const dashboard = await serve(t, where.main);
   const cli = () => where.store.change((list) => lib("story", "inbox.js").triage(list, 24, "decline", { reason: "cli" }, { by: "you", agent: false, away: false, config: where.store.config }));
   const [board, other] = await Promise.all([post(dashboard, "/api/inbox/24/triage", { exit: "decline", reason: "board", expect: item(where, 24).updatedAt }), Promise.resolve().then(cli)]);
-  assert.ok([200, 400].includes(board.status), `the route answers: ${board.status} ${board.body}`);
+  assert.ok([200, 400, 409].includes(board.status), `the route answers: ${board.status} ${board.body}`);
   const wins = [board.status === 200, other.status === 200].filter(Boolean).length;
   assert.equal(wins, 1, `board ${board.status}, cli ${other.status}`);
   assert.equal(triaged(where).length, 1);

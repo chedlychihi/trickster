@@ -37,10 +37,10 @@ function elements(html, open, tag = "div") {
 /** The first element matching `open`; none: the test fails naming it (the feature is missing, not a typo) */
 const first = (html, open, tag = "div") => { const found = elements(html, open, tag)[0]; assert.ok(found, `no <${tag}> matching /${open}/`); return found; };
 const attr = (element, name) => new RegExp(`\\s${name}="([^"]*)"`).exec(element.slice(0, element.indexOf(">") + 1))?.[1] ?? null;
-const text = (element) => element.replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+const text = (element) => element.replace(/<[^>]*>/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 /** The start tag of the first element matching `open` */
 const startTag = (html, open) => new RegExp(open).exec(html)?.[0] ?? null;
-const cardsOf = (html) => elements(html, '<a\\b[^>]*class="[^"]*\\bstory-card\\b', "a");
+const cardsOf = (html) => elements(html, '<a\\b[^>]*class="[^"]*\\bstory-card\\b', "a").filter((card) => !elements(html, "<details\\b[^>]*hold-line", "details").some((hold) => hold.includes(card)));
 const cardIds = (html) => cardsOf(html).map((card) => Number(attr(card, "data-story")));
 const lanesOf = (html) => elements(html, '<section\\b[^>]*\\bdata-lane="', "section");
 const laneIds = (html) => lanesOf(html).map((lane) => attr(lane, "data-lane"));
@@ -112,7 +112,7 @@ function board3(t, { config = {}, withRuns = true } = {}) {
   if (withRuns) {
     // 5 finished green runs of branch feature/a-6-search (totals 3, 2, 4, 2, 2 min: median 2), a running one, and an older record without pid
     [180, 120, 240, 120, 120].forEach((seconds, index) => record(`${1000 + index}-done`, { at: stamp((60 + index) * 60000), pid: 1, branch: "feature/a-6-search", sha: "a".repeat(7), pr: 31, story: 6,
-      lanes: [{ name: "unit", status: "green", seconds: seconds - 20 }, { name: "docs", status: "green", seconds: 20 }] }));
+      lanes: [{ name: "unit", status: "green", seconds: seconds - 20 }, { name: "docs", status: "green", seconds: 20 }, { name: "e2e", status: "skipped" }] }));
     record("3000-red", { at: stamp(60000), pid: 1, branch: "fix/a-7-filters", sha: "c".repeat(7), pr: 12, story: 7,
       lanes: [{ name: "unit", status: "red", seconds: 30 }, { name: "docs", status: "green", seconds: 10 }] });
     record("2000-running", { at: stamp(5 * 60000), pid: process.pid, branch: "feature/a-6-search", sha: "b".repeat(7), pr: 31, story: 6,

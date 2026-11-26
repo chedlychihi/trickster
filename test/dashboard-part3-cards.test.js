@@ -117,7 +117,7 @@ test("column heads: hint titles, the WIP hint over and at the limit, an empty co
   assert.equal(count("checks"), "1/1", "at the limit");
   assert.doesNotMatch(colhead(page, "checks"), /Limit 1: finish one/);
   assert.equal(attr(first(colhead(page, "todo"), "<a\\b[^>]*\\bdata-column-filter\\b", "a"), "href"), "?col=todo");
-  const narrow = await get(dashboard, "?main=2");
+  const narrow = await get(dashboard, "?main=3");
   assert.equal(text(first(colhead(narrow, "todo"), "<a\\b[^>]*\\bdata-column-filter\\b", "a")), "0", "a column with no card");
 });
 
