@@ -9,7 +9,8 @@ The whole update runs from this chat, with no terminal step. One command moves t
 
 1. **Which version.** Run `trickster --version` (the plugin's version) and read `trickster` in `trickster.config.json`
    (the pin). The target is the newest release tag (`git ls-remote --tags` of the plugin's repository, or the version
-   the owner named). Tag refs are `#v<version>`; a tag is never moved.
+   the owner named); a project with `channel: "dev"` takes the newest tag, dev tags (`v<next>-dev.<N>`) included, and
+   `trickster update` refuses a dev version in a `release` project. Tag refs are `#v<version>`; a tag is never moved.
    - Same version as the pin and the plugin: the update re-saves this clone's pinned copy (a new clone, or a missing
      copy). Skip the plugin step: run `trickster update` and go to step 4.
    - The plugin is installed and updated in the main checkout, never for a worktree's path. The command does this

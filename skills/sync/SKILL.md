@@ -17,5 +17,9 @@ Bring this clone up to date and tell the user what changed in the rules. Never f
    plus the playbooks (`playbook.team`, `playbook.owner`).
 5. `trickster doctor`: a new pin (`trickster` in the config) says to run /trickster:update (after the plugin moved to
    the new pin: it saves the copy and migrates the state); the overrides it lists are the project's.
+   A project whose config sets `channel` to `"dev"`: list the plugin repository's tags (`git ls-remote --tags`); a tag
+   newer than the pin (`v<next>-dev.<N>` or a release, semver order: `0.1.3-dev.2` < `0.1.3`) → run /trickster:update
+   to it (skill `update`); the pin moves in a PR as always. A `release` project (the default) is offered releases
+   only, never a dev tag.
 6. `git config trickster.lastSync <origin/<base> sha>`.
 7. CLAUDE.md or a skill changed: say "/clear, then continue" (they load at session start).

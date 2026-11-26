@@ -43,6 +43,7 @@ function other() {
   const save = (name, value) => fs.writeFileSync(name, JSON.stringify(value));
   const answer = (value) => process.stdout.write(JSON.stringify(value));
   const git = (...argv) => execFileSync("git", argv, { encoding: "utf8", windowsHide: true }).trim();
+  if (args[0] === "api" && /^repos\/[^/]+\/[^/]+\/git\/(?:matching-)?refs\b/.test(args[1])) { refs(); return; }
   if (args[0] === "api") {
     const sha = args[1].match(/(?:statuses|commits)\/([a-f0-9]+)/)?.[1];
     const name = `${file}.statuses`;
@@ -76,6 +77,8 @@ function other() {
     prs.push(pr); save(file, prs); process.stdout.write(`${pr.url}\n`); return;
   }
   const pr = prs.find((one) => String(one.number) === args[2] || one.headRefName === args[2]);
+  // FAKE_GH_FOLLOW: as on GitHub, an open PR's head (pr view, checks, merge) and refs/pull/<n>/head follow a push to its branch
+  if (pr && process.env.FAKE_GH_FOLLOW && remote) { pr.headRefOid = headOf(pr); if (pr.state === "OPEN") inRemote("update-ref", `refs/pull/${pr.number}/head`, pr.headRefOid); }
   if (args[0] === "pr" && args[1] === "view" && pr) { answer(pr); return; }
   // gh pr checks --json: FAKE_GH_FILE.checks maps a PR number to its checks; like gh, exit 1 when one failed or none
   // exist, 8 when one is pending (the JSON still printed)
@@ -93,9 +96,27 @@ function other() {
     const match = option("--match-head-commit"), current = process.env.FAKE_GH_MOVED_HEAD || pr.headRefOid;
     if (match && match !== current) { process.stderr.write("GraphQL: Head branch was modified. Review and try the merge again. (mergePullRequest)\n"); process.exitCode = 1; return; }
     pr.state = "MERGED"; pr.mergedAt = new Date().toISOString(); pr.closedAt = pr.mergedAt;
-    pr.mergeCommit = { oid: pr.headRefOid };
+    pr.mergeCommit = { oid: process.env.FAKE_GH_FOLLOW ? current : pr.headRefOid };
     pr.mergeBody = option("--body-file") ? fs.readFileSync(option("--body-file"), "utf8") : option("--body");
     save(file, prs); return;
   }
   process.stderr.write(`fake gh: no ${args.join(" ")}\n`); process.exitCode = 1;
+}
+
+// gh api repos/<r>/git/refs: a POST (-f ref=… -f sha=…) creates the ref in FAKE_GH_REMOTE, GitHub's 422 when it exists
+// (or FAKE_GH_TAG_TAKEN: another merge made it first); a GET of git/refs/<prefix> or git/matching-refs/<prefix> lists them
+function refs() {
+  const field = (key) => args.find((arg) => arg.startsWith(`${key}=`))?.slice(key.length + 1);
+  const fail = (text) => { process.stderr.write(`gh: ${text} (HTTP 422)\n`); process.exitCode = 1; };
+  if (args.includes("--method") || args.includes("-X") || field("ref")) {
+    const ref = field("ref"), sha = field("sha");
+    if (process.env.FAKE_GH_TAG_TAKEN || inRemote("rev-parse", "--verify", "--quiet", ref) !== null) return fail("Reference already exists");
+    if (!sha || inRemote("cat-file", "-e", `${sha}^{commit}`) === null) return fail("Object does not exist");
+    inRemote("update-ref", ref, sha);
+    process.stdout.write(JSON.stringify({ ref, object: { sha, type: "commit" } })); return;
+  }
+  const prefix = `refs/${args[1].replace(/^repos\/[^/]+\/[^/]+\/git\/(?:matching-)?refs\/?/, "")}`;
+  const listed = (inRemote("for-each-ref", "--format=%(refname) %(objectname)") || "").split("\n").filter(Boolean)
+    .map((line) => line.split(" ")).filter(([ref]) => ref.startsWith(prefix));
+  process.stdout.write(JSON.stringify(listed.map(([ref, sha]) => ({ ref, object: { sha, type: "commit" } }))));
 }

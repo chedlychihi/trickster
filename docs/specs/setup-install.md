@@ -182,4 +182,11 @@ Part 2 built (25-11): `trickster update --from-chat <version>` runs the update l
 pinned copy; macOS/Linux write the shim file only and print the one profile line, no profile is edited); lows a-g done
 (d was the test spacing). Automated tests use a fake `claude` and a fake registry; the real run (the `#v<version>` ref,
 update from chat with a stale worktree record, PATH in the owner's PowerShell) remains open.
-Parts 3–4 are not built; tests first per part.
+Part 3 built (26-11): config `channel` (`release` default, `dev`; an optional key with a default, so no migration
+step); `scripts/lib/dev-version.js` (`compareVersions`, `nextDevVersion`, `newestFor`); `trickster merge` in a `dev`
+project commits the bump on the PR's branch with git plumbing (`scripts/ship/dev-release.js`), certifies that head
+itself (merge gate, the `prGate.status` posted, `gh pr checks` waited for), merges and tags through `gh api`; a merge
+re-run on its own "Version" head reuses it; `trickster update` refuses a dev version in a `release` project; the
+`sync` and `update` skills name the channel (no session-start check: none exists for releases either). The real run
+(the dev tag on this repo) remains open.
+Part 4 is not built; tests first.
