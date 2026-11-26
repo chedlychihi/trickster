@@ -14,9 +14,9 @@ function fileOf(area, root) {
 
 const sorted = (value) => (Array.isArray(value) ? value.map(sorted) : value && typeof value === "object" ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, sorted(value[key])])) : value);
 
-/** The area's baseline; {} before the first --update-baseline */
-function read(area, root) {
-  const file = fileOf(area, root);
+/** The area's baseline; {} before the first --update-baseline. `dir`: a folder to read it from instead (the merge gate's base baselines) */
+function read(area, root, dir) {
+  const file = dir ? path.join(dir, `${AREAS[area]}.json`) : fileOf(area, root);
   return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "")) : {};
 }
 
