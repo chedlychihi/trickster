@@ -12,6 +12,7 @@ const AGENTS = [...fs.readdirSync(path.join(__dirname, "..", "..", "agents")).fi
 const DECISION = /^(?:Decided|Owner|SPEC|Spec Q&A|Playbook:)/;
 const REPORT = new RegExp(`^(?:(?:${AGENTS.join("|")}):|auto:|Codex|Your note|cause |Session |Reference )`);
 const IDEA = /^(?:morning:|later:|Queued|Parked)/i;
+const movedText = (step) => [String(step.text).trim(), step.details].filter(Boolean).join("\n");
 
 /** Where a step goes: { to: "log", kind } | { to: "inbox" } | { to: "step" }; the first match wins */
 function sort(step, item) {
@@ -52,7 +53,7 @@ function migrateList(raw, now = Date.now()) {
       const to = joined.includes(step) ? { to: "step" } : sort(step, item);
       if (to.to === "step") { steps.push(todo(step)); counts[joined.includes(step) ? "tasks" : "steps"] += 1; continue; }
       if (to.to === "inbox") { ideas.push({ step, item }); counts.inbox += 1; continue; }
-      for (const text of String(step.text).trim().match(/[\s\S]{1,2000}/g) || []) log.push({ at: step.at || item.updatedAt, by: "migration", kind: to.kind, text });
+      for (const text of movedText(step).match(/[\s\S]{1,2000}/g) || []) log.push({ at: step.at || item.updatedAt, by: "migration", kind: to.kind, text });
       counts.log += 1;
     }
     const milestone = MILESTONE.exec(item.tag || "");
@@ -63,7 +64,7 @@ function migrateList(raw, now = Date.now()) {
   for (const { step, item } of ideas) {
     const whole = String(step.text).trim();
     const title = clean(whole.replace(/^(?:morning|later):\s*/i, "")).slice(0, 80);
-    const added = addStory(list, { title: title || `From #${item.id}`, details: `${item.stage === "done" ? "from Done" : "from"} #${item.id} (${item.title}): ${whole}`, stage: "inbox" }, { by: "migration", now });
+    const added = addStory(list, { title: title || `From #${item.id}`, details: `${item.stage === "done" ? "from Done" : "from"} #${item.id} (${item.title}): ${movedText(step)}`, stage: "inbox" }, { by: "migration", now });
     if (added.error) throw new Error(added.error);
     const at = step.at || iso(now);
     const idea = { ...added.item, addedAt: at, updatedAt: at, touchedAt: at, stageLog: [{ stage: "inbox", at, by: "migration" }] };

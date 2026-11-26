@@ -11,7 +11,7 @@ Print this table as it is: the commands the user types. A new user-typed skill a
 |---|---|
 | `/orchestrate` | Start or continue a session: sync, checks, triage, the batch question, agents and ships. |
 | `/checkup` | A quick overview: running, in progress, Next, needs you, merged today. |
-| `/triage` | Turn Inbox ideas into specced stories, waiting work as tasks. |
+| `/triage` | Sort Inbox items: accept within scope, duplicate, decline or snooze. |
 | `/hotfix` | Fix a live bug from the live branch, then merge it back into the base branch. |
 | `/session-end` | Settle running work, clean stories, rank Next and leave a hand-off for the next session. |
 | `/where` | The walkthrough (the daily loop, where to look, the modes, Codex), where things live, the workflow's words. |
