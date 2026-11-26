@@ -26,7 +26,7 @@ const USAGE = `trickster ${VERSION}
   references [<command>]              picked references: add, reject, list [--area <name> | --story <id>], researched, drop
   hook <name>                         run one hook of this package (the plugin's hooks call it)
   dashboard [--port N] [--restart]    the local dashboard on 127.0.0.1: prints its address and start token;
-                                      --restart replaces the one running
+                                      --restart replaces the one running; --ensure starts one detached (session start)
   rule [<kind>:<name>]                an agent, skill or rule as a session uses it (the project's override first)
   doctor [--git-hooks [--chain] | --restore | --audit]   this clone's trickster state, config and overrides; --git-hooks
                                       installs the git safety hooks (--chain: the project's own hooks run after them); --restore [--clone <letter>]
