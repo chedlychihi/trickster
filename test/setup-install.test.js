@@ -117,7 +117,7 @@ const KEPT_PREFIX = ["git commit --no-verify:*", "git commit -n:*", "git push --
 
 test("denyRules keeps the prefix rules and the guarded-branch pushes, and no text-matching rule", () => {
   const { withDefaults } = lib("config");
-  const rules = lib("settings-deny").denyRules(withDefaults({ version: 1 , trickster: "0.1.3", project: { name: "x" }, branches: { base: "main", live: "main" } }));
+  const rules = lib("settings-deny").denyRules(withDefaults({ version: 1, trickster: "0.1.3", project: { name: "x" }, branches: { base: "main", live: "main" } }));
   for (const rule of KEPT_PREFIX) assert.ok(rules.includes(rule), `kept: ${rule}`);
   assert.ok(rules.includes("Bash(git push origin main:*)"));
   for (const rule of TEXT_RULES) assert.ok(!rules.includes(rule), `removed: ${rule}`);

@@ -4,7 +4,8 @@
 // Tests: test/journeys/update.test.js (its fixture ships a step).
 // REPAIRS: { notice(raw) → text | null, config(raw) → raw } run by every update whatever the format (a second run
 // changes nothing): a config the format allowed that a later check refuses. Tests: test/extensions-review.test.js.
-// A step's optional settings(raw) → raw repairs .claude/settings.json, run wherever trickster writes it (setup, update).
+// A step has config and notice, or settings(raw) → raw (or both): settings repairs .claude/settings.json, run wherever
+// trickster writes it (setup, update); `trickster update` names the deny rules it removed.
 const MIGRATIONS = [];
 
 const { stageRepair } = require("./stage-repair");
@@ -36,8 +37,6 @@ const REPAIRS = [{
   config: (raw) => (raw.modes?.default === "Night" ? { ...raw, modes: { ...raw.modes, default: "Normal" } } : raw),
 }, {
   // an earlier setup wrote Write(**/trickster/approvals.json): Claude Code never matches it (Edit(...) does the job)
-  notice: () => null,
-  config: (raw) => raw,
   settings: (raw) => {
     const deny = raw.permissions?.deny;
     if (!Array.isArray(deny) || !deny.includes(STALE_DENY)) return raw;
@@ -45,8 +44,6 @@ const REPAIRS = [{
   },
 }, {
   // git-flags checks arguments and write targets; remove only the shipped text rules, never an owner's variant.
-  notice: () => null,
-  config: (raw) => raw,
   settings: (raw) => {
     const deny = raw.permissions?.deny;
     if (!Array.isArray(deny) || !deny.some((rule) => TEXT_DENY.has(rule))) return raw;

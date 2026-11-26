@@ -1,0 +1,89 @@
+// The PATH shim (spec setup-install, "PATH shim"; `trickster setup --shim | --remove-shim`): `trickster` in the user's own
+// terminal. Windows: %USERPROFILE%\.trickster\bin\trickster.cmd, and that folder appended once to the USER Path
+// (HKCU\Environment, kept REG_EXPAND_SZ, then a settings-change broadcast; never `setx`, which cuts at 1024 characters,
+// and never the machine Path). Others: ~/.trickster/bin/trickster only; the one PATH line for the shell profile is
+// printed by the command, no profile is edited. The shim runs shim-run.js (copied beside it), which runs the nearest
+// project's pinned copy. Only on the user's yes. Tests: test/setup-install-part2.test.js (a fake registry, never HKCU).
+const fs = require("node:fs");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+
+const RUNNER = "trickster-shim.js";
+const KEY = "HKCU\\Environment";
+
+/** The real user Path: { value, type }, null when the value is absent; any other read failure throws (a guess would wipe it) */
+const userPath = {
+  get() {
+    const query = (...extra) => spawnSync("reg", ["query", KEY, ...extra], { encoding: "utf8", windowsHide: true });
+    const ran = query("/v", "Path");
+    const found = /^\s+Path\s+(REG_\w+)\s*(.*)$/im.exec(ran.stdout || "");
+    if (ran.status === 0 && found) return { value: found[2].trim(), type: found[1] };
+    // absent only when the key itself reads: reg's "not found" text is localised, so it is never parsed
+    if (ran.status !== 0 && query().status === 0) return null;
+    throw new Error(`could not read the user Path (${KEY}); it was left unchanged: ${(ran.stderr || ran.error?.message || "unreadable output").trim()}`);
+  },
+  set(value, type) {
+    const ran = spawnSync("reg", ["add", KEY, "/v", "Path", "/t", type, "/d", value, "/f"], { encoding: "utf8", windowsHide: true });
+    if (ran.status !== 0) throw new Error(`could not write the user Path: ${(ran.stderr || ran.error?.message || "").trim()}`);
+  },
+};
+
+/** Tells running programs the environment changed (new terminals see the Path) */
+function broadcastChange() {
+  const script = "Add-Type -Namespace W -Name N -MemberDefinition '[DllImport(\"user32.dll\",SetLastError=true,CharSet=CharSet.Auto)] public static extern IntPtr SendMessageTimeout(IntPtr h,uint m,UIntPtr w,string l,uint f,uint t,out UIntPtr r);'; "
+    + "$r=[UIntPtr]::Zero; [void][W.N]::SendMessageTimeout([IntPtr]0xffff,0x1A,[UIntPtr]::Zero,'Environment',2,5000,[ref]$r)";
+  spawnSync("powershell", ["-NoProfile", "-NonInteractive", "-Command", script], { windowsHide: true, timeout: 20000 });
+}
+
+/** A Path entry as comparable text: %USERPROFILE% expanded, no trailing slash, any case */
+const entryOf = (text, home) => text.replace(/%USERPROFILE%/gi, home).replace(/[\\/]+$/, "").toLowerCase();
+
+function targets({ home, platform = process.platform }) {
+  const dir = path.join(home, ".trickster", "bin");
+  return { dir, file: path.join(dir, platform === "win32" ? "trickster.cmd" : "trickster") };
+}
+
+/** Writes the shim; on Windows adds its folder to the user Path once. Returns { file, dir } */
+function installShim({ home = require("node:os").homedir(), platform = process.platform, registry = userPath, broadcast = broadcastChange } = {}) {
+  const { dir, file } = targets({ home, platform });
+  fs.mkdirSync(dir, { recursive: true });
+  fs.copyFileSync(path.join(__dirname, "shim-run.js"), path.join(dir, RUNNER));
+  if (platform === "win32") {
+    fs.writeFileSync(file, `@echo off\r\nnode "%~dp0${RUNNER}" %*\r\n`);
+    const current = registry.get();
+    const value = current?.value ?? "";
+    if (!value.split(";").some((entry) => entry && entryOf(entry, home) === entryOf(dir, home))) {
+      registry.set(!value ? dir : value.endsWith(";") ? `${value}${dir}` : `${value};${dir}`, "REG_EXPAND_SZ");
+      broadcast();
+    }
+  } else fs.writeFileSync(file, `#!/bin/sh\nexec node "$(dirname "$0")/${RUNNER}" "$@"\n`, { mode: 0o755 });
+  return { file, dir };
+}
+
+/** Removes the shim files and its folder from the user Path (other entries kept). Returns { file, dir } */
+function removeShim({ home = require("node:os").homedir(), platform = process.platform, registry = userPath, broadcast = broadcastChange } = {}) {
+  const { dir, file } = targets({ home, platform });
+  const current = platform === "win32" ? registry.get() : null; // read first: an unreadable Path removes nothing
+  for (const name of [file, path.join(dir, RUNNER)]) fs.rmSync(name, { force: true });
+  try { fs.rmdirSync(dir); } catch { /* not empty or gone: left as it is */ }
+  if (platform === "win32") {
+    const entries = current ? current.value.split(";") : [];
+    const kept = entries.filter((entry) => entryOf(entry, home) !== entryOf(dir, home));
+    if (kept.length !== entries.length) { registry.set(kept.join(";"), "REG_EXPAND_SZ"); broadcast(); }
+  }
+  return { file, dir };
+}
+
+/** `trickster setup --shim | --remove-shim`: what the CLI prints after it */
+function main(args, { out = console.log, platform = process.platform } = {}) {
+  try {
+    if (args[0] === "--remove-shim") { removeShim({ platform }); out("Removed the trickster shim and its entry on your user PATH."); return 0; }
+    const { file, dir } = installShim({ platform });
+    out(`Wrote ${file}`);
+    out(platform === "win32" ? `Added ${dir} to your user PATH: open a new terminal, then type trickster.`
+      : `Add this line to your shell profile (~/.bashrc, ~/.zshrc), then open a new terminal:\n  export PATH="$HOME/.trickster/bin:$PATH"`);
+    return 0;
+  } catch (error) { out(`trickster setup: ${error.message}`); return 1; }
+}
+
+module.exports = { installShim, removeShim, main };

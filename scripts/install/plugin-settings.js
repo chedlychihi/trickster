@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { OWNER } = require("../../hooks/pinned");
 const { writeJson } = require("../lib/artifacts");
-const { REPAIRS = [] } = require("../lib/migrations");
+const { REPAIRS } = require("../lib/migrations");
 const VERSION = require("../../package.json").version;
 const SETTINGS = ".claude/settings.json";
 const ASK = ["Bash(trickster approve:*)", "Bash(trickster.cmd approve:*)", "PowerShell(trickster approve:*)", "PowerShell(trickster.cmd approve:*)",
@@ -15,7 +15,7 @@ const DENY = ["Edit(**/trickster/approvals.json)"];
 const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
 /** Prepare without writing: malformed settings must never be replaced by defaults. */
-function prepareSettings(top) {
+function prepareSettings(top, version = VERSION) {
   const file = path.join(top, SETTINGS);
   const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null;
   let next;
@@ -32,7 +32,7 @@ function prepareSettings(top) {
     throw new Error(`${SETTINGS}: extraKnownMarketplaces.trickster and its source must be objects`);
   }
   next.extraKnownMarketplaces = { ...markets, trickster: { ...current,
-    source: { source: "github", repo: `${OWNER}/trickster`, ref: `v${VERSION}` },
+    source: { source: "github", repo: `${OWNER}/trickster`, ref: `v${version}` },
   } };
   next.enabledPlugins = { ...next.enabledPlugins, "trickster@trickster": true };
   // Claude Code asks the owner before every `trickster approve`, also in auto mode or with an allowlist (#42)
@@ -42,10 +42,13 @@ function prepareSettings(top) {
   if (!Array.isArray(ask) || !Array.isArray(deny)) throw new Error(`${SETTINGS}: permissions.ask and permissions.deny must be lists`);
   next.permissions = { ...next.permissions, ask: [...ask, ...ASK.filter((rule) => !ask.includes(rule))], deny: [...deny, ...DENY.filter((rule) => !deny.includes(rule))] };
   // Every update prepares settings, even at the same pin. All repairs and additions share one atomic write.
+  const had = next.permissions.deny;
   for (const step of REPAIRS) if (step.settings) next = step.settings(next);
-  return () => {
+  const save = () => {
     if (text === null || JSON.stringify(JSON.parse(text.trimStart())) !== JSON.stringify(next)) writeJson(file, next);
   };
+  save.removed = had.filter((rule) => !next.permissions.deny.includes(rule)); // the deny rules the repairs took out
+  return save;
 }
 
 module.exports = { prepareSettings, SETTINGS, ASK, DENY };

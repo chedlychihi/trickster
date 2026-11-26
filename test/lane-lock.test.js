@@ -248,13 +248,13 @@ test("config: lock is a boolean, lockWaitSeconds a positive number, retry is ref
 test("REPAIRS: lanes[].retry is dropped from every lane, noticed once, a second run changes nothing", () => {
   const { REPAIRS } = lib("lib", "migrations.js");
   const raw = { version: 1, trickster: PIN, lanes: [{ ...LANE, retry: 1 }, { ...LANE, name: "docs", retry: 0 }, { ...LANE, name: "lint" }] };
-  const notices = REPAIRS.map((step) => step.notice(structuredClone(raw))).filter(Boolean).join("\n");
+  const notices = REPAIRS.map((step) => step.notice?.(structuredClone(raw))).filter(Boolean).join("\n");
   assert.match(notices, /removed lanes\[\]\.retry from unit: a flaky test is fixed, never re-run/);
   assert.match(notices, /removed lanes\[\]\.retry from docs/);
   assert.doesNotMatch(notices, /from lint/);
-  const fixed = REPAIRS.reduce((next, step) => step.config(next), structuredClone(raw));
+  const fixed = REPAIRS.reduce((next, step) => (step.config ? step.config(next) : next), structuredClone(raw));
   assert.ok(fixed.lanes.every((lane) => !("retry" in lane)));
   assert.deepEqual(errorsOf(fixed.lanes), []);
-  assert.deepEqual(REPAIRS.reduce((next, step) => step.config(next), structuredClone(fixed)), fixed);
-  assert.doesNotMatch(REPAIRS.map((step) => step.notice(fixed)).filter(Boolean).join("\n"), /retry/, "noticed once");
+  assert.deepEqual(REPAIRS.reduce((next, step) => (step.config ? step.config(next) : next), structuredClone(fixed)), fixed);
+  assert.doesNotMatch(REPAIRS.map((step) => step.notice?.(fixed)).filter(Boolean).join("\n"), /retry/, "noticed once");
 });

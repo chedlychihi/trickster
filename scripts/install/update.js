@@ -13,13 +13,13 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const { gitPaths, hashDir, verifyCopy } = require("../../hooks/pinned");
 const { CONFIG_FILE, FORMAT, validateConfig, withDefaults, isInside } = require("../lib/config");
-const { MIGRATIONS, REPAIRS = [] } = require("../lib/migrations");
+const { MIGRATIONS, REPAIRS } = require("../lib/migrations");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { trustDir } = require("../lib/main-checkout");
 const { loadOverrides, coreFile } = require("../lib/overrides");
 const { defaultSource, checkSource, tagCommit, fetchTag, differences } = require("./source");
 const { backUp, restore, backups, prune, markRunning, finished, recoverRunning } = require("./backup");
-const { prepareSettings } = require("./plugin-settings");
+const { prepareSettings, SETTINGS } = require("./plugin-settings");
 
 const ROOT = path.join(__dirname, "..", "..");
 const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
@@ -123,7 +123,7 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync } =
     const notices = [];
     let next = structuredClone(raw);
     for (const step of MIGRATIONS.filter((one) => one.to > format && one.config)) { next = step.config(next); notices.push(step.notice); }
-    for (const step of REPAIRS) { const notice = step.notice(next); next = step.config(next); if (notice) notices.push(notice); }
+    for (const step of REPAIRS.filter((one) => one.config)) { const notice = step.notice(next); next = step.config(next); if (notice) notices.push(notice); }
     next.version = FORMAT;
     next.trickster = VERSION;
     const errors = validateConfig(next);
@@ -138,6 +138,7 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync } =
     writeJson(path.join(state, MARKER), { format: FORMAT, version: VERSION });
     finished(state);
     const refreshed = refreshGitHooks(state, copy);
+    if (saveSettings.removed.length) notices.push(`removed from ${SETTINGS} permissions.deny: ${saveSettings.removed.join(", ")} (a rule trickster no longer needs)`);
     for (const notice of notices.filter(Boolean)) out(`notice: ${notice}`);
     for (const line of overrideWarnings(where.top, next, path.join(state, "pkg", `v${from}`), copy, from)) out(line);
     prune(state, backup);
@@ -148,8 +149,12 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync } =
   } catch (error) {
     fs.rmSync(staging, { recursive: true, force: true });
     // the old copy back whenever it was moved aside, also when the new one never landed
-    if (fs.existsSync(aside)) { fs.rmSync(copy, { recursive: true, force: true }); fs.renameSync(aside, copy); }
-    else if (installed) fs.rmSync(copy, { recursive: true, force: true });
+    if (fs.existsSync(aside)) {
+      try { fs.rmSync(copy, { recursive: true, force: true }); fs.renameSync(aside, copy); } catch (failed) {
+        // the next update puts a lone aside back (clearStaging) and restores the backup (recoverRunning)
+        refuse(`update to ${VERSION} failed: ${error.message}. Putting the old copy back failed: ${failed.message}. The old copy is in ${aside}: rename it to ${copy}, or run trickster update again.`);
+      }
+    } else if (installed) fs.rmSync(copy, { recursive: true, force: true });
     if (installed) { if (record) writeJson(recordFile, record); else fs.rmSync(recordFile, { force: true }); }
     if (!backup) throw error;
     try { restore(state, backup, configFile); } catch (failed) { refuse(`update to ${VERSION} failed: ${error.message}. ${failed.message}`); }
