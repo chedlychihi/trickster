@@ -103,8 +103,9 @@ Open questions: none (owner accepted every recommendation 26-11).
   refusal names it).
 - A screen change = a changed or planned file matching `ui.files` (not every change):
   - `ui.files` set → its globs;
-  - not set → the usual screen files `**/*.{html,css,scss,jsx,tsx,vue,svelte}`, plus any job whose spec has a
-    `Targets:` line.
+  - not set → the usual screen files `**/*.{html,css,scss,jsx,tsx,vue,svelte}`.
+  The build's target check (builder, card brief) runs only when the card's Files are a screen change; a `Targets:`
+  line alone never triggers it. The test-writer, before any card, may still judge a spec by its `Targets:` line.
 - Config (`scripts/lib/config.js`, the `ui` object, beside `screenshotLane`):
   `ui: obj({ screenshotLane, lookStep, uxReviewer, reference: obj({ url: httpUrl, pages: list(str) }, ["url"]), files: list(str) })`
   New rule `httpUrl` next to `httpsLink` (config.js:39): `http://` or `https://`, parses, has a hostname; loopback
