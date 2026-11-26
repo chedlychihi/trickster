@@ -8,7 +8,10 @@ const HINTS = { todo: "Waiting for its spec, in your order.", spec: "Spec agreed
 function columnHeads(state, query, columns, items, where) {
   return part("colheads", `<div class="colheads">${columns.map((stage) => {
     const n = items.filter((item) => where(item) === stage.id).length, limit = state.config.dashboard.wip?.[stage.id];
-    return `<div class="ch${!n ? " folded" : ""}" data-column="${esc(stage.id)}" title="${esc(state.config.dashboard.stageHints?.[stage.id] || HINTS[stage.id] || stage.label)}" style="--c:${stageColour(stage.id)}">${stageGlyph(stage.id)}<b>${esc(stage.label)}</b><a data-column-filter href="${href(query, "col", stage.id)}" aria-pressed="${query.col === stage.id}"${limit && n > limit ? ` class="amber" title="Limit ${limit}: finish one before starting another"` : ' class="faint"'}>${limit && n ? `${n}/${limit}` : n}</a></div>`;
+    const hint = state.config.dashboard.stageHints?.[stage.id] || HINTS[stage.id] || stage.label;
+    // An empty column folds narrow: glyph and count only, the label in title and aria-label (never vertical text)
+    const label = n ? `title="${esc(hint)}"` : `title="${esc(hint === stage.label ? hint : `${stage.label}: ${hint}`)}" aria-label="${esc(stage.label)}"`;
+    return `<div class="ch${!n ? " folded" : ""}" data-column="${esc(stage.id)}" ${label} style="--c:${stageColour(stage.id)}">${stageGlyph(stage.id)}${n ? `<b>${esc(stage.label)}</b>` : ""}<a data-column-filter href="${href(query, "col", stage.id)}" aria-pressed="${query.col === stage.id}"${limit && n > limit ? ` class="amber" title="Limit ${limit}: finish one before starting another"` : ' class="faint"'}>${limit && n ? `${n}/${limit}` : n}</a></div>`;
   }).join("")}</div>`);
 }
 function lanesBlock(state, query, columns, items, where, card, predicate) {
