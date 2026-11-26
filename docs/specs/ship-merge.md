@@ -205,4 +205,4 @@ answers 26-11: the unapproved list, the base's lanes and baselines on a head wor
 selected, a block only when a changed file's finding count rises, the doc limit's places and exempt key. Main's
 `doctor --audit` on 26-11 has 3 findings in two test files (`literal-delay`, `child-not-stopped`): under the new rule
 they are notes for every PR that does not raise them. Spec review applied 26-11 (approve line, lane names, list
-order, baselines, private ref, fake `gh`). Part 2 (auto-ship, merge safety, #78) is next. Not built; tests first.
+order, baselines, private ref, fake `gh`). Part 2 (auto-ship, merge safety, #78) is next. Not built; tests first: the commit titled "Tests first: ship and merge part 1, merge gate, approvals, doc limit (#20)" (failing).
