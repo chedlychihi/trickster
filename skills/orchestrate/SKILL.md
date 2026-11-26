@@ -13,6 +13,8 @@ file of this folder is read only at the step that names it (`trickster rule skil
 
 1. Skill `sync` (this clone on the latest base branch), then `trickster doctor`: say the mode (`git config
    trickster.mode`, else `modes.default`; "Mode: Normal; say light or turbo") and fix any problem it names.
+   Then, without asking, `trickster dashboard --ensure`: none running starts one detached from the main checkout, an
+   older version or another folder's is replaced, never in Away. Say its one line (the address) once.
 2. `trickster story orchestrate`: the saved hand-off once, the batch line, then every left-out story, ships first
    (shipped before any new job); fix each line.
    Without being told, intake open GitHub issues at session start (`gh issue list --state open --json number,title`).
@@ -24,7 +26,7 @@ file of this folder is read only at the step that names it (`trickster rule skil
    5 h: #a, #b" (the stories that fit, with specs done). Say both, then **one** question (question tool):
    "Do the block now / later / skip". The same offer comes when the user says they are leaving (the hook adds it), unless they only ask
    about Away. The block, one question-tool round each, in this order, nothing skipped silently: (a) merges: every green,
-   reviewed PR in one multi-select; (b) "morning:" / "later:" steps and each UI story's Look OK; (c) triage: open issues
+   reviewed PR in one multi-select; (b) the `later` log entries (proposals waiting for you) and each UI story's Look OK; (c) triage: open issues
    and inbox ideas without a story, each to a step or a sub-story; (d) spec and re-spec Q&A for every story the Away plan
    needs. Then one question: "Away for 1 h / 3 h / 5 h / until morning" (the config's `modes.awayLengths`), with the plan;
    Away: `modes.md`. Any message from the user ends Away: show the block again.
