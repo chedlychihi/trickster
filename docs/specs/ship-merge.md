@@ -42,7 +42,8 @@ Touches: `scripts/ship/merge.js` (the gate step), a new `scripts/ship/merge-gate
   `scripts/lanes/base-worktree.js` (a worktree of any commit, not only origin/<base>), `scripts/lanes/check.js` and
   `scripts/ship/ship.js` (the early approvals stop), `scripts/lanes/approval.js` (the message names the running CLI),
   `scripts/lanes/approve-cli.js` (what it saved), `scripts/audit/run.js` (each finding carries its file; baselines
-  read from a given folder); skills `ship-a-branch`,
+  read from a given folder), `scripts/audit/doc-sizes.js` (the line limit), `docs/specs/trickster.md` (split under
+  the limit) and a new `docs/specs/importer-contract.md`; skills `ship-a-branch`,
   `setup`; agents `pr-shipper`, `builder`; `README.md`; `docs/specs/trickster.md` (Status).
 Reuse: `makePlan` and `changedFiles` (`scripts/lanes/plan.js`); `isApproved` / `record`; `runCachedLane` and the
   lane certificate (`scripts/ship/status.js` `reusable`); `withBase`'s temp worktree, links and stale cleanup;
@@ -50,15 +51,14 @@ Reuse: `makePlan` and `changedFiles` (`scripts/lanes/plan.js`); `isApproved` / `
   the re-ship lookup of PR #71 (`find()` in `ship.js`).
 Not included (part 2, next): auto-ship of approved builds and auto-merge (`autoMerge` per rigor); refusing a raw
   `gh pr merge` and the ruleset backing it; behind-main re-check; owner review of a big PR or one touching protected
-  files; rounds moving every story on a branch; self-heal and two checks at once; #78. Also not here: a CI change;
-  docs/specs over the doc size limit not flagged by the audit (step 7 of #20: its own fix story (to confirm)).
-Open questions: marked "(to confirm)" below.
+  files; rounds moving every story on a branch; self-heal and two checks at once; #78. Also not here: a CI change.
+Open questions: none (owner's answers 26-11).
 
 ## Spec values
 
 - Unapproved lanes, ship and check: after reading the config (and before `syncBase`, the light check, the push or
   any gh call), the lanes of `makePlan(config, changedFiles, { light })`, plus every lane the branch adds or whose
-  command or env.pass names differ from origin/<base>'s config (to confirm), plus a custom `prGate.localCheck`, are
+  command or env.pass names differ from origin/<base>'s config, plus a custom `prGate.localCheck`, are
   checked with `isApproved`. Any unapproved → exit 5 (ship) / 1 (check), nothing run, this text on stderr:
 
   ```
@@ -72,7 +72,7 @@ Open questions: marked "(to confirm)" below.
 - The approve line names the CLI that is running, so it always exists: `trickster approve <lane>` when the running
   `bin/trickster.js` is this project's pinned copy (`<state>/pkg/v<pin>/`, compared with `fs.realpathSync.native`);
   otherwise `node "<absolute path of the running bin/trickster.js>" approve <lane>` (setup's `ask` rule
-  `node *trickster* approve*` covers it) (to confirm). The same rule applies to every message that names a trickster
+  `node *trickster* approve*` covers it). The same rule applies to every message that names a trickster
   command (today: the unapproved-lane line in `approval.js`, ship's and merge's hints).
 - `trickster approve <lane>` output, one line each, exit 0 only on the first:
   - saved: `Approved in this clone: lane <lane> runs <command>[ with env.pass A, B]; saved in <absolute approvals file>`
@@ -92,7 +92,7 @@ Open questions: marked "(to confirm)" below.
   (`withBase` taking a commit, prefix `trickster-merge-`, `devEnv.linkDirs` linked); (3) changed files =
   `git diff --name-only --no-renames <merge-base(sha, origin/<base>)> <sha>`; (4) lanes = `makePlan(gate.config,
   files)` (no `light`: docs files select the lanes that cover them); none selected and no fallback → the gate runs
-  every lane of the base config (never zero lanes) (to confirm); (5) each lane must be approved in this clone (as
+  every lane of the base config (never zero lanes); (5) each lane must be approved in this clone (as
   base config's command and env.pass), else the unapproved list above (exit 1, nothing run); (6) reuse: a green
   certificate of this SHA whose lanes and command hashes cover the plan → `Merge gate: reused green check of <sha>`;
   else each lane runs in the worktree (`runCachedLane`, the lane cache keyed as today) and the result certifies the
@@ -102,6 +102,13 @@ Open questions: marked "(to confirm)" below.
   holds `literal-delay` and `child-not-stopped` findings in two test files: notes for any PR that does not change
   them). Blocks: a finding whose file
   is in the changed files. Note: every other finding, as one line. A finding with no file is a note.
+- Doc line limit (#20 step 7; owner 26-11): `doctor --audit` finds every tracked `.md` file (`git ls-files '*.md'`)
+  over 800 lines (`LINE_MAX`, a Windows line end counted as one): `<file>: <n> lines, over the 800-line limit: move
+  a section to its own file and leave a one-line pointer`. No baseline, no slack: the limit is the same for every
+  doc (the agents' existing "no file past 800 lines" made a check). Part 1 brings `docs/specs/trickster.md` (822
+  lines on 26-11) under it: its `## Importer contract (phase 9)` section (about 63 lines) moves to
+  `docs/specs/importer-contract.md` (unmarked: it has no spec template headings), replaced by one line pointing
+  there; links to that section are updated.
 - Merge gate messages (stdout for progress, an error for a stop; a stop leaves the PR open):
   - `Merge gate: PR #<n> at <sha7>: lanes <a, b> on <k> changed files`
   - lane red: `Merge gate red: lane <lane> failed on <sha7>; fix it on the branch and ship again` (the lane's output
@@ -154,6 +161,9 @@ Approve (`test/journeys/approve.test.js`): saved line names lane, command, env.p
   `docs/codex` or two names → the one-lane-per-line error, nothing saved; a write that does not stick (a read-only
   approvals file) → `was not saved`, exit 1; Away → refused.
 Re-ship (`test/ship-reship.test.js`, kept): stale head SHA reused; fork skipped; "already exists" race re-found.
+Doc line limit (`test/phase4-tests-first.test.js`, beside the doc-size tests): a tracked `.md` of 801 lines (CRLF
+  and LF) is a finding naming file and count; 800 lines is clean; an untracked or a non-`.md` file is not measured;
+  this repository's own docs are all at most 800 lines (guards the split of `docs/specs/trickster.md`).
 Rules (unit, `test/ship-merge.test.js`): findings carry files; block vs note split; the approve-line choice.
 Test files: `test/ship-merge.test.js`, `test/ship-approvals.test.js`, `test/journeys/approve.test.js`,
   `test/ship-reship.test.js`
@@ -166,4 +176,8 @@ The real run: through Claude Code in this repository: a branch adding a lane, sh
 Specced 26-11 from the agreed area spec of 24-11 (story #20 step 1) and the owner's decisions of 25-11 and 26-11
 (steps 2-6 and 8): part 1 = the local merge gate (lanes and audit on every merge, docs-only included, no CI change;
 an audit finding blocks only in changed files), approvals from chat, the approve bug and its cause, issue #61 (already
-fixed by PR #71). Part 2 (auto-ship, merge safety, #78) is next. Not built; tests first.
+fixed by PR #71). Owner's answers 26-11: three drafted choices confirmed (the unapproved list, the approve line
+naming the running CLI, the base's lanes and baselines on a head worktree with every lane when none is selected);
+the 800-line doc limit brought into part 1 (`docs/specs/trickster.md` split under it). Main's `doctor --audit` on
+26-11 has 3 findings in two test files (`literal-delay`, `child-not-stopped`): under the new rule they are notes for
+every PR that does not change those files. Part 2 (auto-ship, merge safety, #78) is next. Not built; tests first.
