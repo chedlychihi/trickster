@@ -281,6 +281,9 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
   no `npm` without it) and the names in `env.pass` (Windows re-adds its own non-secret base: `HOMEDRIVE`, `WINDIR`, ...);
   `.env` is never read by trickster. Commands run through `cmd.exe /d /s /c` on Windows,
   so the config's quoting is cmd's. `check-secrets` covers `trickster.config.json`; the config holds names, never values.
+- CPU cap (#86): when fewer than half the machine's CPUs are usable (an affinity cap, e.g. a game booster), the check
+  prints `warning: <usable> of <total> CPUs usable: ...` once before the lanes and a lane timeout's reason reads
+  `timeout (<usable> of <total> CPUs usable: a CPU affinity cap)`; otherwise the output is unchanged.
 - Codex: the sandbox argv of the proven Codex runner unchanged (`workspace-write`, no network, `/tmp` excluded, memories
   off); a write outside the worktree is the sandbox's refusal.
 - Faster ship (#56, part 1), for any project: (1) the check runs only the lanes whose `files` cover a changed file and
@@ -570,6 +573,9 @@ Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/pha
   `test/journeys/update.test.js`, `test/journeys/import.test.js`
 
 ## Status
+
+CPU cap (#86) built: a capped check warns at its start and names the cap in a lane's timeout reason
+(`scripts/lib/cpu.js`, `test/cpu-cap.test.js`).
 
 Light path (#76) built: qualifying fix/chore cards save `--path light`; their builder writes the failing-test and
 fix commits, one review at the end, and one full suite at ship. Config `prGate.lightPath` can tune or disable it;
