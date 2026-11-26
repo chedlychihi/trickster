@@ -45,7 +45,7 @@ async function runLane(root, lane, { trust = trustDir(root), pass = [], env = pr
   reuse, save, onWait = console.log } = {}) {
   if (!trust) throw new Error(`not in a git checkout: ${root}`);
   const startedAt = new Date().toISOString();
-  if (!await approve(trust, lane.command, { pass, lane: lane.name })) return { name: lane.name, status: "red", reason: "unapproved", startedAt, seconds: 0, attempts: [] };
+  if (!await approve(trust, lane.command, { pass, lane: lane.name, root })) return { name: lane.name, status: "red", reason: "unapproved", startedAt, seconds: 0, attempts: [] };
   const start = performance.now();
   let lock, waited;
   const waiting = (line) => { waited ??= line; onWait(line); };

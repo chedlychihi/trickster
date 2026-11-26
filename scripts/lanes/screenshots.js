@@ -97,7 +97,7 @@ async function screenshotLane(ctx, store, story, { base = ctx.config.branches.ba
   const probe = spawnSync(process.execPath, [SHOOT, "probe", ctx.root, fake], { env: shooterEnv, shell: false, windowsHide: true, timeout: 30000 });
   if (probe.status === 3) return say("skipped", "(playwright is not installed in this project: npm install -D playwright, then npx playwright install chromium)");
   if (probe.status !== 0) return say("red", `(the screenshotter probe failed: ${probe.error?.message || probe.status})`);
-  if (!await approve(ctx.trust, lane.command, { pass, lane: "screenshot" })) return say("red", "unapproved");
+  if (!await approve(ctx.trust, lane.command, { pass, lane: "screenshot", root: ctx.root })) return say("red", "unapproved");
   if (await answers(lane.url)) return say("red", `(${lane.url} already answers before the server starts (another server?))`);
   const run = (dir) => side(dir, lane, scrubbed, () => shootIn(ctx.root, fake, shooterEnv, target.urls));
   const shots = [];

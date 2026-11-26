@@ -132,7 +132,7 @@ test("4. a changed command needs clone b's approval once; refusal names it witho
   const run = spawnSync(process.execPath, [CLI, "check", "--all"], { cwd: b.main, encoding: "utf8", shell: false, windowsHide: true });
   assert.equal(run.status, 1); assert.match(run.stderr, /Unapproved lanes/);
   assert.ok(run.stderr.includes(changed));
-  assert.match(run.stderr, /approve unit/);
+  assert.match(run.stderr, /approve unit\b/);
   assert.equal(fs.existsSync(path.join(b.main, "ran")), false);
   record(trust(b), changed);
   assert.equal(isApproved(trust(b), changed), true);

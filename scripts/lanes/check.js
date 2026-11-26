@@ -3,6 +3,7 @@ const { randomUUID } = require("node:crypto");
 const { cleanState } = require("../lib/retention");
 const { writeJson } = require("../lib/artifacts");
 const { isApproved, approve } = require("./approval");
+const { DEFAULT_CHECK, unapprovedLanes, unapprovedText } = require("./unapproved");
 const { changedFiles, makePlan } = require("./plan");
 const { cacheFor, runCachedLane } = require("./cache");
 const { runLane } = require("./runner");
@@ -35,7 +36,7 @@ async function lanes(ctx, plan) {
   const results = [];
   for (const lane of plan.lanes) {
     // Approval precedes even a cache hit, so an unapproved changed command cannot borrow a green result.
-    const approved = await approve(trust, lane.command, { pass, lane: lane.name });
+    const approved = await approve(trust, lane.command, { pass, lane: lane.name, root });
     let result;
     if (!approved) result = { name: lane.name, status: "red", reason: "unapproved", seconds: 0, attempts: [] };
     else {
@@ -49,9 +50,7 @@ async function lanes(ctx, plan) {
   return results;
 }
 
-// prGate.localCheck is trickster's own check (these two forms) or a custom command run after the lanes; any other form
-// of `trickster check` as the custom command would run the check inside itself.
-const DEFAULT_CHECK = /^trickster check(?: --light)?$/;
+// Any other form of `trickster check` as prGate.localCheck would run the check inside itself.
 const SELF_CHECK = /^\s*(?:npx(?:\.cmd)?\s+)?(?:\S*[\\/])?trickster(?:\.js|\.cmd)?\s+check(?:\s|$)/i;
 
 async function runCheck(ctx, opts = {}, { post = true } = {}) {
@@ -60,20 +59,13 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     throw new Error(`prGate.localCheck ${JSON.stringify(localCheck)} runs trickster check inside the check: use "trickster check" or a custom command`);
   const started = Date.now();
   const before = source(ctx.root);
-  let names = [], code = 1, certified = false;
+  let names = [], code = 1, certified = false, reason;
   try {
-    if (opts.all) {
-      const selected = makePlan(ctx.config, [], opts).lanes;
-      names = selected.map((lane) => lane.name);
-      const refused = [];
-      for (const lane of selected) if (!await approve(ctx.trust, lane.command, { pass: ctx.config.env.pass, lane: lane.name })) {
-        console.log(`${lane.name}: red unapproved`);
-        refused.push({ name: lane.name, status: "red", reason: "unapproved", seconds: 0, attempts: [] });
-      }
-      if (refused.length) {
-        writeJson(path.join(ctx.state, "checks", `${Date.now()}-${randomUUID()}.json`), { at: new Date().toISOString(), lanes: refused });
-        return { code, sha: before.sha, lanes: names };
-      }
+    const unapproved = unapprovedLanes(ctx, opts);
+    if (unapproved.length) {
+      console.error(unapprovedText(unapproved, ctx.root, "Approve them from the main conversation, then check again. Agents never approve: report this list."));
+      reason = "unapproved";
+      return { code, sha: before.sha, lanes: names };
     }
     const files = opts.lane ? [] : changedFiles(ctx.root, opts.base || ctx.config.branches.base);
     const plan = makePlan(ctx.config, files, opts);
@@ -114,7 +106,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     return { code, sha: before.sha, lanes: names };
   } finally {
     if (code !== 0 && !certified) Status.invalidate(ctx, before.sha);
-    appendRun(ctx, "check", { sha: before.sha, lanes: names, status: code === 0 ? "green" : "red", started });
+    appendRun(ctx, "check", { sha: before.sha, lanes: names, status: code === 0 ? "green" : "red", reason, started });
   }
 }
 
