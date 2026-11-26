@@ -73,7 +73,9 @@ Only changes confined to `docs/**`, `README.md` and `CLAUDE.md` skip CI; product
 
 - Each change: `git fetch origin`, `git switch -c <feature|fix|chore|docs>/<name> origin/main`, commit, push, one PR.
 - Merge only after an independent review approves (an agent that did not build it, given the code, not the
-  conclusion) and CI is green. Must-fix and high findings are fixed tests-first before merging; lows become issues.
+  conclusion) and CI is green. Must-fix and high findings, and any finding the change itself introduced, are fixed
+  tests-first before merging; other lows go on the story list (a step on the owning story), never a GitHub issue:
+  issues are for feedback from projects using trickster.
 - The spec's `## Status` and `README.md` change in the same PR as the code.
 - Commit or push only when asked.
 
