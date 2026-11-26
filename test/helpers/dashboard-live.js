@@ -1,4 +1,4 @@
-// Helpers of the dashboard part 2 tests (docs/specs/dashboard.md, "Spec values (part 2 ...)"): a small project with
+// Helpers of the dashboard part 2 tests (docs/specs/dashboard.md, "Spec values", Part 2): a small project with
 // stories, a failing page extension, a red check and a Codex job; a dashboard on port 0 stopped by the test; plain
 // requests; an event-stream reader; the outerHTML of a data-part element in a page.
 const assert = require("node:assert/strict");
@@ -104,6 +104,19 @@ function stream(t, dashboard, { host, origin } = {}) {
   });
 }
 
+/** Resolves once `check()` is true, polling with a deadline */
+async function until(check, ms = 4000) {
+  for (let waited = 0; waited < ms; waited += 10) { if (check()) return; await sleep(10); }
+  throw new Error(`condition not met in ${ms} ms`);
+}
+
+/** A dashboard of its own with one open stream: its `ticks.n` is a clock that does not depend on the dashboard under test */
+async function clock(t, root) {
+  const dashboard = await serve(t, root);
+  await stream(t, dashboard);
+  return (count = 5) => { const from = dashboard.ticks.n; return until(() => dashboard.ticks.n >= from + count); };
+}
+
 /** The outerHTML of the element with data-part="<id>" in a page (balanced divs), or null */
 function partOf(html, id) {
   const open = new RegExp(`<div\\b[^>]*\\sdata-part="${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"[^>]*>`).exec(html);
@@ -118,4 +131,4 @@ function partOf(html, id) {
   return null;
 }
 
-module.exports = { lib, TOKEN, EVIL, sleep, fixture, withExtensions, serve, ask, json, move, stream, partOf, ROOT };
+module.exports = { lib, TOKEN, EVIL, sleep, fixture, withExtensions, serve, ask, json, move, stream, partOf, until, clock, ROOT };

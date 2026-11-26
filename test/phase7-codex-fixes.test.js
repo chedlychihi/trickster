@@ -30,7 +30,7 @@ test("a timed-out job leaves no process of its clone alive, even a detached gran
   fs.chmodSync(path.join(p.bin, "codex"), 0o755);
   let orphan = 0;
   t.after(() => { orphan ||= Number(fs.existsSync(pidFile) && fs.readFileSync(pidFile, "utf8")); if (orphan && alive(orphan)) process.kill(orphan, "SIGKILL"); });
-  const out = p.run(["run", "1", "--timeout-minutes", "0.03"]);
+  const out = p.run(["run", "1", "--timeout-minutes", "0.1"]);
   assert.equal(out.status, 1); assert.match(out.stderr, /timeout/);
   orphan = Number(fs.readFileSync(pidFile, "utf8"));
   assert.ok(orphan > 0);
