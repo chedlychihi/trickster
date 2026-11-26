@@ -89,6 +89,42 @@ test("dev merge: the tag call answering 422 (another merge won the race) stops w
   assert.equal(p.tagAt("v0.1.3-dev.1"), null);
 });
 
+test("dev merge: a re-run on a head already 'Version <v>' reuses it, no second bump", (t) => {
+  const p = devMerge(t);
+  for (const file of VERSION_FILES) put(p.wt, file, `${JSON.stringify({ name: "shop", version: "0.1.3-dev.1", description: "kept" }, null, 2)}\n`);
+  gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "Version 0.1.3-dev.1");
+  const head = p.publish();
+  const run = p.merge();
+  assert.equal(run.status, 0, p.say(run));
+  assert.equal(p.tip(), head, "no commit added on top of the Version head");
+  assert.equal(read(p.file)[0].mergeCommit.oid, head);
+  assert.equal(p.tagAt("v0.1.3-dev.1"), head);
+});
+
+/** A dev merge refused before the bump: nothing pushed, nothing merged, no tag */
+function assertRefusedBeforeBump(p, run, pattern) {
+  assert.notEqual(run.status, 0, p.say(run));
+  assert.match(p.say(run), pattern);
+  assert.equal(p.tip(), p.prHead, "nothing pushed to the PR's branch");
+  assert.deepEqual(p.remoteGit("for-each-ref", "--format=%(refname)", "refs/heads").split("\n").sort(), ["refs/heads/feature/x", "refs/heads/main"]);
+  assert.equal(p.merged(), false);
+  assert.equal(p.tagCalls().length, 0);
+}
+
+test("dev merge: a fork PR (isCrossRepository) is refused before the bump, nothing pushed", (t) => {
+  const p = devMerge(t);
+  const prs = read(p.file); prs[0].isCrossRepository = true; put(p.dir, "github.json", JSON.stringify(prs));
+  assertRefusedBeforeBump(p, p.merge(), /fork/);
+});
+
+test("dev merge: a PR whose head is a protected branch is refused before the bump, nothing pushed", (t) => {
+  const p = devMerge(t);
+  const config = JSON.parse(fs.readFileSync(path.join(p.main, "trickster.config.json"), "utf8"));
+  p.onBase("trickster.config.json", `${JSON.stringify({ ...config, branches: { ...config.branches, protected: ["feature/x"] } }, null, 2)}\n`);
+  p.base = p.git("rev-parse", "main").trim();
+  assertRefusedBeforeBump(p, p.merge(), /protected/);
+});
+
 test("release merge: no bump, no tag; the PR merges at its own head", (t) => {
   const p = devMerge(t, { channel: "release" });
   const run = p.merge();
