@@ -19,7 +19,7 @@ const USAGE = `trickster ${VERSION}
   check [--light | --all | --lane <name>] [--story <id>]  gates, touched lanes and a UI story's screenshots;
                                       --all is the release run (every lane, no cache with releaseRunsAll)
   ship --title <title> --body <file> [--story <id>] [--base <branch>]  sync, check, push and PR; prints its checks
-  merge <pr>                          enforce the local status, required PR checks, template, tests-first and Look OK
+  merge <pr>                          enforce the local status, required PR checks, template, tests-first, Look OK and the local merge gate
   runs [--last N]                     recent check and ship runs
   codex run|collect <story>           sandboxed job in a full clone; collect tests-first patches or uncommitted work
   story [<command>]                   stories and facts: list, add, set, show, done, fact, watch, … (scripts/story/cli.js)

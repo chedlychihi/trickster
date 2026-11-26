@@ -76,7 +76,7 @@ The [dashboard spec](docs/specs/dashboard.md) lists every token; the config chec
 values. `/today` returns 404. Phase 5a adds `trickster check [--all] [--lane <name>]`:
 changed files select lanes (uncovered files use `fallbackLane`), green results can be cached, and `--all` runs every
 lane. Each command needs the owner's approval in this clone (`trickster approve <lane>`, behind Claude Code's Allow
-prompt) before its first run or after its text or the config's `env.pass` changes. Approvals cover the command text
+prompt; it prints what it saved or why not) before its first run or after its text or the config's `env.pass` changes. Approvals cover the command text
 and the passed names; changes to what it invokes do not need a new one. Approvals and the cache live in `<git common dir>/trickster/`, where no branch can commit them. Runs use a scrubbed environment,
 one attempt and a timeout that kills the process tree; results and timings live in the main checkout's state.
 Test quality (#63): rule `test-quality` guides tests and `doctor --audit` ratchets literal delays, children not
@@ -97,7 +97,7 @@ Dirty checks remain diagnostic, and `--lane` runs only the named lane without ce
 `trickster ship --title "<title>" --body <file> [--story <id>] [--base <branch>]` requires a clean work branch.
 It fetches and merges `origin/<base>` when behind, runs the light check, pushes, creates or finds the open PR,
 posts the status, records the story's `pr` fact, and prints the URL. Conflicts exit 3 and name the files;
-a red check exits 4. Ships wait in order in `<git common dir>/trickster/ship-queue.json`; dead processes drop out.
+a red check exits 4; unapproved lanes exit 5 before any lane runs, each listed with the `node "<path>/bin/trickster.js" approve <lane>` line (Claude Code's Allow prompt is the approval; `check` exits 1 with the same list). Ships wait in order in `<git common dir>/trickster/ship-queue.json`; dead processes drop out.
 A custom `prGate.localCheck` also runs after selected lanes, with the same per-clone approval and scrubbed
 environment. Docs-only light checks skip it.
 
@@ -106,7 +106,7 @@ story's tests-written fact when required, and the user's `look-ok` fact (`tricks
 when `ui.lookStep` is on. The gate (status name, template, testsFirst, lookStep) is the config of `origin/<base>`, never
 the checkout's, and the story is the PR's link or branch (a title naming another story is refused). Every `gh` call
 names origin's repository (`--repo owner/repo`); `trickster check` posts a status only for a commit origin has. It merges with the PR
-body as the commit body; `story watch` records the merged fact. `trickster runs [--last N]` prints check and ship
+body as the commit body; before `gh pr merge` the local merge gate (#20) fetches the PR head into `refs/trickster-merge/<pid>`, runs the base's lanes the changed files select (every lane when none, docs-only PRs included) and `doctor --audit` on a temp worktree of it, and blocks when a changed file's audit findings rose over the base's; `doctor --audit` also flags a tracked `.md` over 800 lines (`audit.longDocsExempt`, default `["CHANGELOG.md"]`). `story watch` records the merged fact. `trickster runs [--last N]` prints check and ship
 records from `<state>/runs.jsonl`, kept for `state.retentionDays`. Installed packages stay a doctor check.
 
 Phase 5b2 adds the rest of phase 5:

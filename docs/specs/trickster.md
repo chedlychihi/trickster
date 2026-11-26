@@ -572,6 +572,11 @@ Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/pha
 Story management PR 1 (#22) built: model and verbs for main stories, milestones, Inbox exits, resolutions and log,
 with the Done when gate, facts and restore. Migration and readers are PR 2; skills and rules are PR 3.
 
+Ship and merge part 1 (#20) built: the local merge gate (lanes and `doctor --audit` on the PR head before every merge, docs-only
+included), unapproved lanes listed with their approve line (ship exit 5, check exit 1), `approve` saying what it saved, and
+the 800-line doc limit (`audit.longDocsExempt`); the importer contract moved to [importer-contract](importer-contract.md).
+Spec: [ship-merge](ship-merge.md).
+
 Plugin in the main checkout: `trickster doctor --setup` fails when the main checkout's `.claude/settings.json` lacks
 `trickster@trickster` (the desktop app loads a worktree session's plugins from there), naming `claude plugin install
 trickster@trickster --scope project` in the main checkout; `/trickster:update` says the same. Setup's approvals deny
