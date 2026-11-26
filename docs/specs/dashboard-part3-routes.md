@@ -182,3 +182,5 @@ Done when the owner compares the Board with the reference again and accepts it.
 Split from `dashboard-part3.md` by the spec review of 26-11 (owner's yes to every fix); re-review 26-11 settled (Stop
 through `runCachedLane`, the running rule, triage fields as #22's rule). Tests first: 7f44c43 (52 failing: 46 new,
 6 old rewritten). Implementation added 26-11; acceptance remains open as listed in dashboard-part3.md Status.
+Fix round #85: tests first in "Tests first: #85 dashboard part 3 visual parity" (13 items failing in
+`test/dashboard-part3-parity.test.js`; 2 old tests rewritten: the card's kind label, the Last runs status pill).
