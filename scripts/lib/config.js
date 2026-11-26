@@ -79,7 +79,8 @@ const SCHEMA = obj({
   state: obj({ dir: rule(str, isInside, "must be a relative folder inside the main checkout"), retentionDays: int(1) }),
   prGate: obj({ localCheck: str, status: str, testsFirst: list(prefix), prTemplate: str, requiredChecks: list(str) }),
   devEnv: obj({ start: str, perWorktree: str, worktreeRoot: str, linkDirs: list(str) }),
-  dashboard: obj({ port: int(1, 65535) }),
+  dashboard: obj({ port: int(1, 65535), wip: { type: "map", keys: oneOf(require("../story/stages").STAGE_IDS), values: int(1) } }),
+  stories: obj({ staleDays: int(1), caps: obj({ mains: int(1), openPerMain: int(1) }), doneWhenMax: int(1, 5) }),
   codex: obj({ enabled: oneOf(["auto", true, false]), worktreeRoot: str }),
   modes: obj({ default: oneOf([...MODES, "Night"]), awayLengths: rule(list({ type: "number" }), (value) => value.length > 0 && value.every((hours) => hours > 0), "must be a list of hours above 0"),
     morning: rule(str, (value) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value), "must be a time like 08:00"), awayPriority: oneOf(["below-normal", "normal"]) }),
@@ -197,6 +198,7 @@ const DEFAULTS = {
   prGate: { localCheck: "trickster check", status: "local checks", testsFirst: ["feature", "fix"], prTemplate: ".github/pull_request_template.md", requiredChecks: [] },
   devEnv: { start: null, perWorktree: null, worktreeRoot: ".claude/worktrees", linkDirs: [] },
   dashboard: { port: 7777 },
+  stories: { staleDays: 14, caps: { mains: 7, openPerMain: 5 }, doneWhenMax: 5 },
   codex: { enabled: "auto", worktreeRoot: null },
   modes: { default: "Normal", awayLengths: [1, 3, 5], morning: "08:00", awayPriority: "below-normal" },
   playbook: { team: "docs/rules/team-playbook.md", owner: "docs/rules/owner-playbook.md" },
@@ -211,6 +213,7 @@ const DEFAULTS = {
 function withDefaults(raw) {
   const config = structuredClone(DEFAULTS);
   for (const [key, value] of Object.entries(structuredClone(raw))) config[key] = isObject(value) && isObject(config[key]) ? { ...config[key], ...value } : value;
+  config.stories.caps = { ...DEFAULTS.stories.caps, ...config.stories.caps };
   config.branches.protected ??= [...new Set([config.branches.live, config.branches.base])];
   if (["away", "night"].includes(String(config.modes.default).toLowerCase())) config.modes.default = "Normal"; // Away is time-boxed (awayUntil), never a default
   config.lanes = config.lanes.map((lane) => ({ lock: true, lockWaitSeconds: 1800, ...lane }));

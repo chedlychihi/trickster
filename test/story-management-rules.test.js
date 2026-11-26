@@ -1,0 +1,94 @@
+// Story management, PR 1: the pure rules (docs/specs/story-management.md, Test plan "Rules"): the FORMAT 2 fields of a
+// new story, the to-do step limits, the new facts and how they apply, the config keys and their defaults. Existing
+// functions are extended, so each variant is tested through them (addStory, stepStory, applyFacts, problemOf, withDefaults).
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const { ROOT } = require("./helpers/project");
+
+const lib = (dir, name) => require(path.join(ROOT, "scripts", dir, `${name}.js`));
+const NOW = Date.parse("2026-11-25T10:00:00.000Z");
+const iso = (ms) => new Date(ms).toISOString();
+const listOf = (...stories) => stories.reduce((list, fields) => {
+  const done = lib("story", "stories").addStory(list, fields, { by: "claude", now: NOW });
+  assert.ok(done.list, done.error);
+  return done.list;
+}, lib("story", "stories").emptyList());
+const fact = (story, kind, data = {}, extra = {}) => ({ ts: iso(NOW + 60000), story: String(story), kind, by: "you", data, ...extra });
+const apply = (list, ...facts) => lib("story", "sync").applyFacts(list, facts, { now: NOW + 60000 }).list;
+
+test("fields: a new story is level story with a milestone, Done when, a log and touchedAt; an item of an older list reads the same", () => {
+  const { addStory, normalize, emptyList } = lib("story", "stories");
+  const item = listOf({ title: "Cart", doneWhen: ["A buyer can pay", "The order is saved"] }).items[0];
+  assert.deepEqual([item.level, item.milestone, item.doneWhen, item.log, item.touchedAt], ["story", null, ["A buyer can pay", "The order is saved"], [], iso(NOW)]);
+  assert.deepEqual(listOf({ title: "Plain" }).items[0].doneWhen, []);
+  const old = normalize({ version: 1, next: 2, items: [{ id: 1, title: "Old", stage: "todo", steps: [] }] }).items[0];
+  assert.deepEqual([old.level, old.doneWhen, old.log, old.milestone], ["story", [], [], null], "a list without the fields still reads");
+  assert.match(addStory(emptyList(), { title: "x", doneWhen: ["a", "b", "c", "d", "e", "f"] }, { now: NOW }).error, /5/);
+  assert.match(addStory(emptyList(), { title: "x", doneWhen: ["y".repeat(121)] }, { now: NOW }).error, /120/);
+});
+
+test("steps: text up to 120 characters, the longer text whole in details; 30 steps at most; a step touches the story", () => {
+  const { stepStory } = lib("story", "stories");
+  let list = listOf({ title: "Cart" });
+  const long = `${"Wire the order form ".repeat(7)}end`;
+  assert.ok(long.length > 120);
+  const step = stepStory(list, 1, { add: long }, { now: NOW + 1000 });
+  assert.ok(step.list, step.error);
+  assert.ok(step.item.steps[0].text.length <= 120);
+  assert.equal(step.item.steps[0].details, long);
+  assert.equal(step.item.touchedAt, iso(NOW + 1000));
+  const short = stepStory(list, 1, { add: "write it" }, { now: NOW }).item.steps[0];
+  assert.equal(short.details, undefined);
+  assert.equal(typeof short.addedAt, "string");
+  for (let index = 0; index < 30; index += 1) list = stepStory(list, 1, { add: `step ${index}` }, { now: NOW }).list;
+  assert.equal(stepStory(list, 1, { add: "one too many" }, { now: NOW }).status, 400);
+});
+
+test("facts: resolved needs a kind and triaged an exit; the main-story facts are known", () => {
+  const { problemOf, KINDS } = lib("story", "facts");
+  for (const kind of ["resolved", "triaged", "main-added", "main-renamed", "main-merged", "main-retired"]) assert.ok(KINDS.includes(kind), `${kind} is a fact kind`);
+  assert.match(problemOf({ kind: "resolved", story: "1", data: {} }), /kind/);
+  assert.equal(problemOf({ kind: "resolved", story: "1", data: { kind: "done", pr: 3 } }), null);
+  assert.match(problemOf({ kind: "triaged", story: "1", data: {} }), /exit/);
+  assert.equal(problemOf({ kind: "triaged", story: "1", data: { exit: "accept" } }), null);
+});
+
+test("sync: a resolved fact sets the resolution and the stage of its kind; a merge writes done with its PR", () => {
+  const list = listOf({ title: "a" }, { title: "b" }, { title: "c" }, { title: "d" });
+  const next = apply(list, fact(1, "resolved", { kind: "wont-do", reason: "no fit" }), fact(2, "resolved", { kind: "parked", until: "2026-12-31" }),
+    fact(3, "resolved", { kind: "duplicate", to: 1 }), fact(4, "merged", { pr: 9 }));
+  const [a, b, c, d] = next.items;
+  assert.deepEqual([a.stage, a.resolution.kind, a.resolution.reason, a.resolution.by], ["done", "wont-do", "no fit", "you"]);
+  assert.deepEqual([b.stage, b.resolution.kind, b.resolution.until], ["hold", "parked", "2026-12-31"]);
+  assert.deepEqual([c.stage, c.resolution.kind, c.resolution.to], ["done", "duplicate", 1]);
+  assert.deepEqual([d.stage, d.resolution.kind, d.resolution.pr], ["done", "done", 9]);
+  assert.equal(a.touchedAt, iso(NOW + 60000), "every fact touches its story");
+});
+
+test("sync: a triaged fact records the exit; a snooze keeps the item in the Inbox with its date or its story", () => {
+  const list = listOf({ title: "idea", stage: "inbox" }, { title: "idea 2", stage: "inbox" });
+  const next = apply(list, fact(1, "triaged", { exit: "snooze", until: "2099-01-01" }), fact(2, "triaged", { exit: "snooze", on: 1 }));
+  assert.deepEqual([next.items[0].stage, next.items[0].exit, next.items[0].snoozeUntil], ["inbox", "snooze", "2099-01-01"]);
+  assert.deepEqual([next.items[1].stage, next.items[1].snoozeOn], ["inbox", 1]);
+});
+
+test("sync: the notes of a fact are log entries of kind report, never steps", () => {
+  const next = apply(listOf({ title: "a" }), fact(1, "tests-written", { branch: "feature/a-1-a", commit: "abc", failing: 2 }));
+  const [item] = next.items;
+  assert.equal(item.steps.length, 0, "no auto: step");
+  assert.ok(item.log.some((entry) => entry.kind === "report" && /Tests|tests/.test(entry.text) && entry.by), "a report entry");
+});
+
+test("config: stories.* and dashboard.wip, with their defaults; a bad value is refused", () => {
+  const { withDefaults, validateConfig } = lib("lib", "config");
+  const defaults = withDefaults({});
+  assert.deepEqual(defaults.stories, { staleDays: 14, caps: { mains: 7, openPerMain: 5 }, doneWhenMax: 5 });
+  assert.equal("wip" in defaults.dashboard, false, "absent = off");
+  assert.equal(withDefaults({ stories: { caps: { openPerMain: 8 } } }).stories.caps.mains, 7, "a key not given keeps its default");
+  const base = { version: 1, trickster: "0.1.3" };
+  assert.deepEqual(validateConfig({ ...base, stories: { staleDays: 30, caps: { mains: 3, openPerMain: 4 }, doneWhenMax: 3 }, dashboard: { wip: { building: 2 } } }), []);
+  for (const bad of [{ stories: { staleDays: 0 } }, { stories: { caps: { mains: "7" } } }, { stories: { caps: { openPerMain: 0 } } }, { stories: { doneWhenMax: 0 } }, { dashboard: { wip: { building: "2" } } }]) {
+    assert.ok(validateConfig({ ...base, ...bad }).length > 0, `refused: ${JSON.stringify(bad)}`);
+  }
+});

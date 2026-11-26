@@ -32,7 +32,7 @@ function needs(t, { prs = [], issues = [], stories = [] }) {
 }
 
 test("counts: a UI story waiting for Look OK is one look, 2 minutes; a morning: / later: step is counted by its prefix", (t) => {
-  const look = needs(t, { stories: [["Pretty page", "--stage", "look"]] });
+  const look = needs(t, { stories: [["Pretty page", "--stage", "look", "--done-when", "The page looks right"]] });
   assert.match(look, /Needs you: 1 look\b.*\(about 2 min\)/);
   const steps = needs(t, { stories: [["Fix a", "--kind", "fix", "--step", "morning: check the page"], ["Fix b", "--kind", "fix", "--step", "later: pick a name"], ["Fix c", "--kind", "fix", "--step", "write it"]] });
   assert.match(steps, /Needs you: .*2 morning/, "two open morning:/later: steps; a plain step is not one");
@@ -132,7 +132,7 @@ function priorityOf(t, mode, extra = {}) {
   gitIn(p.wt, "commit", "-qm", "priority lane");
   seed(p);
   if (mode) { p.git("config", "--local", "trickster.mode", mode); p.git("config", "--local", "trickster.awayUntil", new Date(Date.now() + 3600e3).toISOString()); }
-  const run = check(p, ["--lane", "A"]);
+  const run = check(p, ["--lane", "A"], { timeout: 90000 }); // a whole check process: 20 s is too tight while the suite runs in parallel
   assert.equal(run.status, 0, run.stdout + run.stderr);
   return Number(fs.readFileSync(out, "utf8"));
 }
