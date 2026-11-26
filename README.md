@@ -11,7 +11,12 @@ It comes in two parts. A Claude Code plugin brings the agents, skills, rules and
 **Status:** phases 1-4, phase 5a (lane engine), 5b1 (light check, ship queue, merge gate and runs), 5b2 (release
 run, screenshot lane, PR checks), 5c (standalone checks), 6 (dashboard), 7 (optional Codex), 8 (installer and update)
 and 9 (generic import). Story management PR 1 (#22): model and verbs built (main stories, milestones, Inbox exits,
-resolutions, log and Done when). Migration and readers follow in PR 2; skills and rules in PR 3.
+resolutions, log and Done when). PR 2: `trickster update` sorts the old list once (format 2: notes and decisions to a
+story's log, ideas to the Inbox, nothing deleted), readers read the log, an issue named in a step is tracked, a
+multi-part story's merged PR is not flagged, and a session start brings the dashboard up. PR 3 adds rule
+`story-writing` and skills for Inbox exits, report logs, resolutions, stale items, main-story re-triage and the
+migration's Done when questions. Away proposals use the log; migrated steps keep their details and Process warnings
+match only the watcher's override reports.
 The plugin manifest and the CLI exist. The hooks run from a
 SHA-verified copy of the pinned version, and refuse commits and pushes when that copy is missing or changed.
 `trickster.config.json` is checked against its schema (`trickster doctor` names a bad key), state files are written
@@ -67,7 +72,7 @@ facts log moves them, `trickster story watch` reads the merged PRs on GitHub (tw
 `trickster doctor --restore` rebuilds the list from the facts and the PRs. Phase 4: job cards (`trickster story card`,
 refused for a feature or fix story until its failing tests are recorded), the orchestrator's check and batch, the
 hooks that track running agents and check PR bodies, `trickster doctor --audit`, and overrides of core agents,
-skills and rules (`trickster rule`). Phase 6: `trickster dashboard [--port N] [--restart]`, a local dashboard on
+skills and rules (`trickster rule`). Phase 6: `trickster dashboard [--port N] [--restart | --ensure]`, a local dashboard on
 127.0.0.1 (Board with Running now, story panel, to-do list, Checks, Runs, and your project's extension pages);
 it prints its address and a start token every button needs. Dashboard part 1 adds the dark palette, stage glyphs,
 44 icons, the main and More sidebar groups, and a scrolling phone top bar. `dashboard.theme` overrides the shared
@@ -80,7 +85,7 @@ triage, answers, check Stop requests, After merge by day and On hold. Running no
 process-tree and visual checks remain open. Phase 5a adds `trickster check [--all] [--lane <name>]`:
 changed files select lanes (uncovered files use `fallbackLane`), green results can be cached, and `--all` runs every
 lane. Each command needs the owner's approval in this clone (`trickster approve <lane>`, behind Claude Code's Allow
-prompt) before its first run or after its text or the config's `env.pass` changes. Approvals cover the command text
+prompt; it prints what it saved or why not) before its first run or after its text or the config's `env.pass` changes. Approvals cover the command text
 and the passed names; changes to what it invokes do not need a new one. Approvals and the cache live in `<git common dir>/trickster/`, where no branch can commit them. Runs use a scrubbed environment,
 one attempt and a timeout that kills the process tree; results and timings live in the main checkout's state.
 Test quality (#63): rule `test-quality` guides tests and `doctor --audit` ratchets literal delays, children not
@@ -101,7 +106,7 @@ Dirty checks remain diagnostic, and `--lane` runs only the named lane without ce
 `trickster ship --title "<title>" --body <file> [--story <id>] [--base <branch>]` requires a clean work branch.
 It fetches and merges `origin/<base>` when behind, runs the light check, pushes, creates or finds the open PR,
 posts the status, records the story's `pr` fact, and prints the URL. Conflicts exit 3 and name the files;
-a red check exits 4. Ships wait in order in `<git common dir>/trickster/ship-queue.json`; dead processes drop out.
+a red check exits 4; unapproved lanes exit 5 before any lane runs, each listed with the `node "<path>/bin/trickster.js" approve <lane>` line (Claude Code's Allow prompt is the approval; `check` exits 1 with the same list). Ships wait in order in `<git common dir>/trickster/ship-queue.json`; dead processes drop out.
 A custom `prGate.localCheck` also runs after selected lanes, with the same per-clone approval and scrubbed
 environment. Docs-only light checks skip it.
 
@@ -110,7 +115,7 @@ story's tests-written fact when required, and the user's `look-ok` fact (`tricks
 when `ui.lookStep` is on. The gate (status name, template, testsFirst, lookStep) is the config of `origin/<base>`, never
 the checkout's, and the story is the PR's link or branch (a title naming another story is refused). Every `gh` call
 names origin's repository (`--repo owner/repo`); `trickster check` posts a status only for a commit origin has. It merges with the PR
-body as the commit body; `story watch` records the merged fact. `trickster runs [--last N]` prints check and ship
+body as the commit body; before `gh pr merge` the local merge gate (#20) fetches the PR head into `refs/trickster-merge/<pid>`, runs the base's lanes the changed files select (every lane when none, docs-only PRs included) and `doctor --audit` on a temp worktree of it, and blocks when a changed file's audit findings rose over the base's; `doctor --audit` also flags a tracked `.md` over 800 lines (`audit.longDocsExempt`, default `["CHANGELOG.md"]`). `story watch` records the merged fact. `trickster runs [--last N]` prints check and ship
 records from `<state>/runs.jsonl`, kept for `state.retentionDays`. Installed packages stay a doctor check.
 
 Phase 5b2 adds the rest of phase 5:

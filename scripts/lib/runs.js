@@ -11,11 +11,11 @@ function read(file) {
     return [];
   }
 }
-function appendRun(ctx, kind, { sha, lanes = [], status = "red", started }) {
+function appendRun(ctx, kind, { sha, lanes = [], status = "red", reason, started }) {
   const file = path.join(ctx.state, "runs.jsonl");
   withLock(file, () => {
     const rows = retainRuns(read(file), ctx.config.state);
-    const row = { kind, branch: ctx.branch, sha, lanes, status, seconds: (Date.now() - started) / 1000, at: new Date().toISOString() };
+    const row = { kind, branch: ctx.branch, sha, lanes, status, ...(reason ? { reason } : {}), seconds: (Date.now() - started) / 1000, at: new Date().toISOString() };
     // one atomic rewrite with the new row: a crash leaves the old log, never a half row
     writeText(file, [...rows, row].map((item) => `${JSON.stringify(item)}\n`).join(""));
   });

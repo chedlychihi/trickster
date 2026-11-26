@@ -13,11 +13,11 @@ function readOpenIssues(options) {
   } catch { return { issues: [], issuesRead: false }; }
 }
 
-/** A story in any stage links an issue by its title or details, or an existing recorded issue link. */
+/** A story in any stage links an issue by its title, details or a step's text, or an existing recorded issue link. */
 function unlinkedIssues(issues, stories) {
   const linked = new Set();
   for (const story of stories) {
-    for (const text of [story.title, story.details]) {
+    for (const text of [story.title, story.details, ...(story.steps || []).flatMap((step) => [step.text, step.details])]) {
       for (const match of String(text || "").matchAll(/\(#(\d+)\)|\bissue #(\d+)\b/gi)) linked.add(Number(match[1] || match[2]));
     }
     if (story.link?.issue) linked.add(Number(story.link.issue));

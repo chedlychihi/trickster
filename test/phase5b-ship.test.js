@@ -47,7 +47,7 @@ test("a saved HEAD never bypasses revoked lane approvals or a story gate", (t) =
   assert.equal(p.run("check", ["--light"]).status, 0);
   put(p.trust, "approvals.json", "{}");
   const refused = p.run("check", ["--light"]);
-  assert.equal(refused.status, 1); assert.match(refused.stderr, /unapproved/); assert.equal(count(p, "A"), 1);
+  assert.equal(refused.status, 1); assert.match(refused.stderr, /unapproved/i); assert.equal(count(p, "A"), 1);
   seed(p); assert.equal(p.run("check", ["--light"]).status, 0);
   const store = require("../scripts/story/store").openStore(p.wt);
   store.change((list) => require("../scripts/story/stories").addStory(list, { title: "Feature", kind: "feature", branch: "feature/x" }));
@@ -133,7 +133,7 @@ test("base sync reloads lane commands and asks for their new approvals", (t) => 
   put(p.main, "trickster.config.json", JSON.stringify(config)); p.git("add", "-A"); p.git("commit", "-qm", "new lane command");
   p.git("push", "-q", "origin", "main");
   const run = p.run("ship", p.args);
-  assert.equal(run.status, 4); assert.match(run.stderr, /unapproved/); assert.equal(count(p, "A"), 0);
+  assert.equal(run.status, 5); assert.match(run.stderr, /unapproved/i); assert.equal(count(p, "A"), 0);
   assert.equal(p.calls().length, 0);
 });
 
@@ -142,7 +142,7 @@ test("ship respects --base and custom localCheck approval, refuses dirty/protect
   p.commit("custom.js", "require('node:fs').appendFileSync('.trickster-count-custom', 'run\\n');");
   p.git("branch", "integration"); p.git("push", "-q", "origin", "integration");
   const unapproved = p.run("ship", [...p.args, "--base", "integration"]);
-  assert.equal(unapproved.status, 4); assert.match(unapproved.stderr, /unapproved/);
+  assert.equal(unapproved.status, 5); assert.match(unapproved.stderr, /unapproved/i);
   seed(p, [...p.config.lanes.map((lane) => lane.command), p.config.prGate.localCheck]);
   const run = p.run("ship", [...p.args, "--base", "integration"]);
   assert.equal(run.status, 0, run.stderr); assert.equal(read(p.file)[0].baseRefName, "integration");

@@ -4,9 +4,15 @@
 // Tests: test/journeys/update.test.js (its fixture ships a step).
 // REPAIRS: { notice(raw) → text | null, config(raw) → raw } run by every update whatever the format (a second run
 // changes nothing): a config the format allowed that a later check refuses. Tests: test/extensions-review.test.js.
+// An optional key with a default (audit.longDocsExempt, #20) needs no step: the default applies to an older config.
 // A step has config and notice, or settings(raw) → raw (or both): settings repairs .claude/settings.json, run wherever
 // trickster writes it (setup, update); `trickster update` names the deny rules it removed.
-const MIGRATIONS = [];
+const MIGRATIONS = [{
+  // Story management (#22): steps that are notes, decisions or ideas leave the steps (docs/specs/story-management.md)
+  to: 2,
+  notice: "stories sorted: each step that was a note or decision went to its story's log, each idea to the Inbox; nothing was deleted",
+  state: (dir) => require("../story/migrate-steps").migrateState(dir),
+}];
 
 const { stageRepair } = require("./stage-repair");
 const STALE_DENY = "Write(**/trickster/approvals.json)";

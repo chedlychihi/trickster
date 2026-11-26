@@ -3,7 +3,9 @@
 // the JSON file FAKE_GH_FILE, filtered by --state, --search closed: ranges and --limit, newest closures first.
 // Each call is appended to FAKE_GH_FILE.calls (one line of arguments) so a test can count them. With FAKE_GH_REMOTE
 // (a bare repository), an open PR's head follows its branch there (a fork PR, `fork: true`, keeps its own) and a
-// status for a commit the remote lacks is refused with GitHub's 422.
+// status for a commit the remote lacks is refused with GitHub's 422, and `pr create` makes the PR's refs/pull/<n>/head
+// there (the ref the merge gate fetches). FAKE_GH_MOVED_HEAD=<sha>: the PR's head on GitHub is now <sha> (a push after
+// `pr view` answered), so a `pr merge --match-head-commit` naming any other commit is refused, as GitHub does.
 const fs = require("node:fs");
 const { execFileSync } = require("node:child_process");
 
@@ -70,6 +72,7 @@ function other() {
     const head = (remote && inRemote("rev-parse", "--verify", "--quiet", `refs/heads/${branch}`)) || git("rev-parse", "HEAD");
     const pr = { number, state: "OPEN", title: option("--title"), body: fs.readFileSync(option("--body-file"), "utf8"),
       headRefName: branch, headRefOid: head, baseRefName: option("--base"), url: `https://example.test/pr/${number}` };
+    if (remote) inRemote("update-ref", `refs/pull/${number}/head`, head);
     prs.push(pr); save(file, prs); process.stdout.write(`${pr.url}\n`); return;
   }
   const pr = prs.find((one) => String(one.number) === args[2] || one.headRefName === args[2]);
@@ -87,6 +90,8 @@ function other() {
     return;
   }
   if (args[0] === "pr" && args[1] === "merge" && pr) {
+    const match = option("--match-head-commit"), current = process.env.FAKE_GH_MOVED_HEAD || pr.headRefOid;
+    if (match && match !== current) { process.stderr.write("GraphQL: Head branch was modified. Review and try the merge again. (mergePullRequest)\n"); process.exitCode = 1; return; }
     pr.state = "MERGED"; pr.mergedAt = new Date().toISOString(); pr.closedAt = pr.mergedAt;
     pr.mergeCommit = { oid: pr.headRefOid };
     pr.mergeBody = option("--body-file") ? fs.readFileSync(option("--body-file"), "utf8") : option("--body");

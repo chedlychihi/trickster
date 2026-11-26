@@ -50,7 +50,7 @@ async function runLane(root, lane, { trust = trustDir(root), pass = [], env = pr
   const startedAt = new Date().toISOString();
   const stopped = () => ({ name: lane.name, status: "stopped", startedAt, seconds: 0, attempts: [] });
   if (signal?.aborted) return stopped();
-  if (!await approve(trust, lane.command, { pass, lane: lane.name })) return { name: lane.name, status: "red", reason: "unapproved", startedAt, seconds: 0, attempts: [] };
+  if (!await approve(trust, lane.command, { pass, lane: lane.name, root })) return { name: lane.name, status: "red", reason: "unapproved", startedAt, seconds: 0, attempts: [] };
   const start = performance.now();
   let lock, waited;
   const waiting = (line) => { waited ??= line; onWait(line); };

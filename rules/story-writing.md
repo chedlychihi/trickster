@@ -1,0 +1,17 @@
+# Story writing
+
+Read this rule before writing to the story list. It also applies to the dashboard's labels, empty states and messages.
+Run the `story …` commands below with `trickster`.
+
+- Keep one idea per line, in plain, human words; no jargon or filler.
+- Keep the user's words. The user's own text is never rewritten silently: propose a rewrite in triage.
+- Aim for titles of at most 80 characters (guidance); a step and each "Done when" line are at most 120 characters.
+- Keep a story's description to 3 sentences; put longer text in `details`, never cut silently.
+- Start a step with a verb: it is a to-do that fits the story's "Done when".
+- New ideas, review follow-ups and findings start in the Inbox (`story idea "<text>"`), never as steps.
+- Decisions, agent reports and notes go to the log (`trickster story log <id> --kind <kind> "<text>"`).
+- In Away, proposals and questions are `later` log entries; a choice covered by the spec is a `decision` entry.
+- Resolve every story and step with a reason: `done`, `moved`, `duplicate`, `wont-do` or `parked`; nothing is deleted.
+- When skill `humanizer` is installed, run it over your text before saving; propose any change to the user's text.
+- Without it, check: one idea per line, the user's words kept, plain words, no filler, verb first in steps, limits met.
+- The migration keeps old text; long steps keep the whole in `details`.

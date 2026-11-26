@@ -183,7 +183,9 @@ test("parts: a merged PR closes its story only when it is the last part (a --par
   assert.match(stillOpen({ link: { pr: 5, part: true }, steps: [] }, { number: 5 }), /linked as a part/);
   assert.match(stillOpen({ steps: [{ id: 1, text: "Part 2: the page", done: false }] }, { number: 5 }), /step is still open/);
   const noted = notePartial({ id: 1, stage: "merge", steps: [], nextStep: 1 }, { number: 5, title: "First half" }, NOW);
-  assert.deepEqual([noted.stage, noted.mergedPrs, noted.steps[0].text], ["merge", [5], "PR #5 merged: First half"]);
+  // story management PR 2: the part merge note goes to the log, never into the steps
+  assert.deepEqual([noted.stage, noted.mergedPrs, noted.steps], ["merge", [5], []]);
+  assert.deepEqual(noted.log.map((entry) => [entry.kind, entry.text]), [["report", "PR #5 merged: First half"]]);
 });
 
 test("tasks: added and ticked by who; over 200 characters refused, never cut", () => {
@@ -205,7 +207,7 @@ test("brief: about and next-up are one line of 140 characters at most; the user'
   const noted = saveNote(item, "Use blue", { by: "you", now: NOW }).item;
   assert.equal(noted.changedByYou, true);
   const answered = answerNote(noted, "made it blue", NOW).item;
-  assert.equal(answered.steps.at(-1).text, "Your note → made it blue");
+  assert.deepEqual([answered.steps.length, answered.log.at(-1).kind, answered.log.at(-1).text], [0, "note", "Your note → made it blue"], "the answer goes to the log (story management PR 2)");
   assert.equal(answered.changedByYou, undefined);
 });
 

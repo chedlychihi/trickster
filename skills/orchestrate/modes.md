@@ -14,8 +14,9 @@ session start. Offer Light when the user is busy or a usage limit hit. A mode ch
   `trickster.awayUntil <ISO time>` (checked on every read; past it the mode is `modes.default` again). Then unattended:
   - one heavy job at a time (a Codex run, a collect or a ship check), one `trickster:builder`; lanes and Codex at
     below-normal priority (`modes.awayPriority`);
-  - a new question becomes a step "later: …" ("morning: …" when until morning); a choice the spec covers takes the
-    recommended option as a step "Decided: …";
+  - proposals and new questions are `later` log entries (`story log <id> --kind later "<text>"`), on the Inbox item
+    when no story is in play; a choice the spec covers takes the recommended option as a `decision` log entry;
+  - never add `later: …`, `morning: …` or `Decided: …` steps;
   - never merge, approve a lane, restart the user's dashboard or stop a process they started;
   - stop at the length, an empty plan or a usage limit, with the list updated and a session hand-off saved;
   - any message from the user ends Away (mode back to `modes.default`, `awayUntil` unset): show the block again.

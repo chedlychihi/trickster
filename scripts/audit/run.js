@@ -8,6 +8,7 @@ const Sizes = require("./doc-sizes");
 const { scanDocs } = require("./doc-templates");
 const Near = require("./near-copies");
 const Quality = require("./test-quality");
+const { longDocs } = require("./doc-lines");
 
 /** The .js files under the scan roots: [{ file, text }] (node_modules and dot folders skipped) */
 function sourcesOf(root, roots) {
@@ -24,8 +25,9 @@ function sourcesOf(root, roots) {
   return files;
 }
 
-/** { problems: [text], updated: [area] } */
-function audit(root, config, { update = false } = {}) {
+/** { problems: [text], findings: [{ file, text }] (the problems with their files), updated: [area] }; `baselines`: a folder of baseline files that judges instead of root's */
+function audit(root, config, { update = false, baselines } = {}) {
+  const read = (area) => Baseline.read(area, root, baselines);
   const sizes = Sizes.measureDocs(root);
   const sources = sourcesOf(root, config.runtime.scanRoots || []);
   const copies = Near.findNearCopies(sources);
@@ -37,24 +39,25 @@ function audit(root, config, { update = false } = {}) {
   for (const copy of copies) counts[copy.file] = (counts[copy.file] || 0) + 1;
   const updated = [];
   if (update) {
-    if (Baseline.write("docSizes", Sizes.nextDocBaseline(sizes, Baseline.read("docSizes", root)), root)) updated.push("docSizes");
-    const before = Baseline.read("nearCopies", root);
+    if (Baseline.write("docSizes", Sizes.nextDocBaseline(sizes, read("docSizes")), root)) updated.push("docSizes");
+    const before = read("nearCopies");
     const next = Object.fromEntries(Object.entries(counts).map(([file, count]) => [file, before[file] === undefined ? count : Math.min(count, before[file])]));
     if (Baseline.write("nearCopies", next, root)) updated.push("nearCopies");
-    const qualityBefore = Baseline.read("testQuality", root);
+    const qualityBefore = read("testQuality");
     const qualityNext = Object.fromEntries(Object.entries(quality).map(([key, count]) => [key, Math.min(count, qualityBefore[key] ?? count)]));
     if (Baseline.write("testQuality", qualityNext, root)) updated.push("testQuality");
   }
-  const nearBase = Baseline.read("nearCopies", root);
-  const qualityBase = Baseline.read("testQuality", root);
-  const problems = [
-    ...Sizes.docProblems(sizes, Baseline.read("docSizes", root)).map((one) => one.text),
-    ...scanDocs(root).map((one) => one.text),
-    ...copies.filter((copy) => counts[copy.file] > (nearBase[copy.file] || 0)).map((copy) => `${copy.file}: ${Near.describe(copy)}: pass the variant as data to the existing function (skill reuse-first)`),
+  const nearBase = read("nearCopies");
+  const qualityBase = read("testQuality");
+  const findings = [
+    ...Sizes.docProblems(sizes, read("docSizes")),
+    ...scanDocs(root),
+    ...longDocs(root, config),
+    ...copies.filter((copy) => counts[copy.file] > (nearBase[copy.file] || 0)).map((copy) => ({ file: copy.file, text: `${copy.file}: ${Near.describe(copy)}: pass the variant as data to the existing function (skill reuse-first)` })),
     ...Object.entries(quality).filter(([key, count]) => count > (qualityBase[key] || 0))
-      .map(([key, count]) => `${key}: ${count} call sites, baseline ${qualityBase[key] || 0} (rule test-quality)`),
+      .map(([key, count]) => ({ file: key.slice(0, key.lastIndexOf(":")), text: `${key}: ${count} call sites, baseline ${qualityBase[key] || 0} (rule test-quality)` })),
   ];
-  return { problems, updated };
+  return { problems: findings.map((one) => one.text), findings, updated };
 }
 
 module.exports = { audit, sourcesOf };

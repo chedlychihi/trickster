@@ -1,7 +1,8 @@
-// `trickster dashboard [--port N] [--restart]`: the dashboard of this clone in the foreground (Ctrl+C stops it), on
+// `trickster dashboard [--port N] [--restart | --ensure]`: the dashboard of this clone in the foreground (Ctrl+C stops it), on
 // 127.0.0.1 at the config's dashboard.port (default 7777) or --port (0: any free port). It prints its address and the
 // start token every POST needs, and keeps a pid file (<state>/dashboard.json: pid, port, token, url) so a second start
-// finds the one running instead of starting another, and --restart stops that one and takes its place.
+// finds the one running instead of starting another, and --restart stops that one and takes its place. --ensure
+// (session start) starts one detached when none runs, replaces an older one, never in Away: ensure.js.
 // Tests: test/phase6-dashboard.test.js.
 const fs = require("node:fs");
 const http = require("node:http");
@@ -16,22 +17,23 @@ const { installCrashLog } = require("./crash-log");
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function options(args) {
-  const found = { restart: false, port: null };
+  const found = { restart: false, ensure: false, port: null };
   for (let at = 0; at < args.length; at += 1) {
     if (args[at] === "--restart") found.restart = true;
+    else if (args[at] === "--ensure") found.ensure = true;
     else if (args[at] === "--port" && /^\d+$/.test(args[at + 1] || "") && Number(args[at + 1]) <= 65535) found.port = Number(args[++at]);
-    else throw new Error(`unknown or incomplete option ${args[at]} (dashboard [--port N] [--restart])`);
+    else throw new Error(`unknown or incomplete option ${args[at]} (dashboard [--port N] [--restart | --ensure])`);
   }
   return found;
 }
 
-/** The trickster dashboard answering on that port: { pid, main } (its main checkout), or null */
+/** The trickster dashboard answering on that port: { pid, main (its main checkout), version }, or null */
 const ping = (port) => new Promise((resolve) => {
   const req = http.get({ host: "127.0.0.1", port, path: "/api/ping", headers: { host: `127.0.0.1:${port}` }, timeout: 1500 }, (res) => {
     let text = "";
     res.on("data", (chunk) => { text += chunk; });
     res.on("end", () => {
-      try { const answer = JSON.parse(text); resolve(answer.app === "trickster-dashboard" ? { pid: answer.pid, main: answer.main ?? null } : null); } catch { resolve(null); }
+      try { const answer = JSON.parse(text); resolve(answer.app === "trickster-dashboard" ? { pid: answer.pid, main: answer.main ?? null, version: answer.version ?? null } : null); } catch { resolve(null); }
     });
   });
   req.on("error", () => resolve(null));
@@ -60,6 +62,11 @@ async function main(args, cwd = process.cwd()) {
   if (opts.restart && require("../lib/workflow-mode").currentMode(root, config) === "Away") throw new Error("Away never restarts your dashboard: it keeps running; any message from you ends Away");
   const dir = stateDir(root, { config });
   if (!dir) throw new Error(`not in a git checkout: ${root}`);
+  if (opts.ensure) {
+    const done = await require("./ensure").ensureDashboard({ main: mainCheckout(root), state: dir, mode: require("../lib/workflow-mode").currentMode(root, config), version: require("../../package.json").version });
+    if (done.line) console.log(done.line);
+    return done.action === "failed" ? 1 : 0;
+  }
   const pidFile = path.join(dir, "dashboard.json");
   const running = readJson(pidFile, null, { warn: () => {} });
   if (await isOurs(running, mainCheckout(root))) {

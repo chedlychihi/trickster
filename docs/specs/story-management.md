@@ -167,6 +167,12 @@ The real run: `trickster update` on this repo (369 open steps), the main-story p
 
 Specced 25-11 with the owner (5 Q&A rounds; references Jira, Linear, GitHub Issues); spec review 25-11 (7 HIGH, 6 MED,
 2 LOW) applied. PR 1 built: model and verbs, Inbox exits, main stories, milestones, resolutions, log, Done when,
-facts and restore (tests-first commits `1cfda05`, `d232267`). Migration and readers remain PR 2; skills and rules
-remain PR 3. The Board and panel follow in #74 (Dashboard part 3) and #75 (Dashboard
+facts and restore (tests-first commits `1cfda05`, `d232267`). PR 2 built: migration (`migrate-steps.js`, `to: 2`; run on a copy of this repo's list 26-11: 716 steps and tasks became
+215 to-dos, 396 log entries, 106 Inbox items), readers, issue links in steps, part merges, `trickster dashboard --ensure`.
+The migration skips a list on `version` 2, not on `level` (PR 1 already wrote `level` on format 1 lists). PR 3 built:
+rule `story-writing`; triage, orchestrate, session-end and report rules use the Inbox, log and resolutions, with stale
+choices, main-story re-triage and the migration's Done when round (4 per question). Away proposals and questions use
+`later` log entries, covered choices use `decision`. Migrated steps keep their details in the log or Inbox; Process
+warnings match only kind `report` text starting `auto: merged: overrode` or `auto: closed: overrode` (owner 26-11).
+The Board and panel follow in #74 (Dashboard part 3) and #75 (Dashboard
 part 4). Part of #22 (Orchestrate & stories); the references' config keys wait for the v0.1.4 pin.

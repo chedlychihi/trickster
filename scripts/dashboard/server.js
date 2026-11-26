@@ -81,8 +81,8 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
   function get(req, res, route, url) {
     const [name, id, more] = route;
     if (name === "assets" && Object.hasOwn(ASSETS, id ?? "") && !more) return send(res, 200, fs.readFileSync(path.join(__dirname, "assets", id), "utf8"), ASSETS[id]);
-    // pid and main checkout: a launcher trusts (or stops) only the dashboard its own pid file names
-    if (name === "api" && id === "ping" && !more) return send(res, 200, { app: "trickster-dashboard", pid: process.pid, main: mainCheckout(root) });
+    // pid, main checkout and trickster version: a launcher trusts (or stops) only the dashboard its own pid file names
+    if (name === "api" && id === "ping" && !more) return send(res, 200, { app: "trickster-dashboard", pid: process.pid, main: mainCheckout(root), version: require("../../package.json").version });
     if (name === "api" && id === "events" && !more) return events.subscribe(req, res);
     const state = read();
     state.query = url.searchParams;

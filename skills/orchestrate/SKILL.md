@@ -13,19 +13,21 @@ file of this folder is read only at the step that names it (`trickster rule skil
 
 1. Skill `sync` (this clone on the latest base branch), then `trickster doctor`: say the mode (`git config
    trickster.mode`, else `modes.default`; "Mode: Normal; say light or turbo") and fix any problem it names.
+   Then, without asking, `trickster dashboard --ensure`: none running starts one detached from the main checkout, an
+   older version or another folder's is replaced, never in Away. Say its one line (the address) once.
 2. `trickster story orchestrate`: the saved hand-off once, the batch line, then every left-out story, ships first
    (shipped before any new job); fix each line.
    Without being told, intake open GitHub issues at session start (`gh issue list --state open --json number,title`).
-   A story links issue N by "(#N)" or "issue #N" in its title or details, or a recorded link. Triage each unlinked issue
-   into a step on an existing story, or at most one new sub-story under the right main story. Record "(#N)" in its
-   title or details, then `gh issue comment <n> --body "Tracked as story #<id> (<title>)"`.
+   A story links issue N by "(#N)" or "issue #N" in its title, details or steps, or a recorded link. Each unlinked issue
+   starts in the Inbox (`story idea`), then the four exits through `story triage` (skill `triage`, `list.md`). Record
+   "(#N)" in its title or details, then `gh issue comment <n> --body "Tracked as story #<id> (<title>)"`.
    If gh cannot be read, say so; never call it fine.
    The same call prints "Needs you: 3 merges, 2 specs, 4 triage items, 1 look (about 25 min)" and "Then Away for up to
    5 h: #a, #b" (the stories that fit, with specs done). Say both, then **one** question (question tool):
    "Do the block now / later / skip". The same offer comes when the user says they are leaving (the hook adds it), unless they only ask
    about Away. The block, one question-tool round each, in this order, nothing skipped silently: (a) merges: every green,
-   reviewed PR in one multi-select; (b) "morning:" / "later:" steps and each UI story's Look OK; (c) triage: open issues
-   and inbox ideas without a story, each to a step or a sub-story; (d) spec and re-spec Q&A for every story the Away plan
+   reviewed PR in one multi-select; (b) the `later` log entries (proposals waiting for you) and each UI story's Look OK; (c) triage: open issues
+   and Inbox items through the four exits (`list.md`); (d) spec and re-spec Q&A for every story the Away plan
    needs. Then one question: "Away for 1 h / 3 h / 5 h / until morning" (the config's `modes.awayLengths`), with the plan;
    Away: `modes.md`. Any message from the user ends Away: show the block again.
 3. With a hand-off: **one** question (question tool): "Resume as saved / change it". Without: triage (`list.md`),
@@ -36,7 +38,7 @@ file of this folder is read only at the step that names it (`trickster rule skil
 ## The state is the story list
 
 A fresh session resumes from it. **Every change of state is a fact in the same turn** (an agent starts or stops, a
-branch is built, a PR opens or merges): the facts move stage, agent and PR; you add a step. Nothing lives only in the
+branch is built, a PR opens or merges): facts move stage, agent and PR; reports use the log, never steps. Nothing lives only in the
 conversation; long output goes to files. Related stories are a round: one branch and one PR. Details: `list.md`.
 
 ## Priorities

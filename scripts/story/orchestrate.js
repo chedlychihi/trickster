@@ -9,6 +9,7 @@ const { acquireCoordinator } = require("../lib/coordinator");
 const Facts = require("./facts");
 const { localIdOf } = require("./sync");
 const { needsYou, awayPlan } = require("./needs-you");
+const { stillOpen } = require("./extras");
 const { readOpenIssues, unlinkedIssues, GH_UNREADABLE } = require("./issue-intake");
 
 const HOUR = 3600000;
@@ -27,7 +28,7 @@ const age = (iso, now) => (iso ? now - Date.parse(iso) : Infinity);
 function leftOut({ stories, branches = [], prs = [], built = new Set(), now = Date.now() }) {
   const found = [];
   const ahead = new Map(branches.map((branch) => [branch.name, branch.ahead]));
-  const lastNews = (story) => Math.min(age(story.agentAt, now), ...(story.steps || []).map((step) => age(step.at, now)));
+  const lastNews = (story) => Math.min(age(story.agentAt, now), ...[...(story.steps || []), ...(story.log || [])].map((one) => age(one.at, now)));
   const roundOf = (story) => (story.link?.branch ? stories.filter((other) => other.id !== story.id && other.link?.branch === story.link.branch) : []);
   const round = (story) => { const others = roundOf(story); return others.length ? ` (round: ${others.map((other) => `#${other.id}`).join(", ")})` : ""; };
   const flagged = new Set();
@@ -39,7 +40,7 @@ function leftOut({ stories, branches = [], prs = [], built = new Set(), now = Da
     const once = (entry) => { if (!flagged.has(branch)) { flagged.add(branch); found.push(entry); } };
     // Shippable only once the builder said so (a built fact, any story of the round): a branch holding only the failing tests is ahead too
     const done = isAhead && [story, ...roundOf(story)].some((one) => built.has(one.id));
-    if (pr?.state === "MERGED" && !story.link?.part && story.stage !== "done") {
+    if (pr?.state === "MERGED" && !stillOpen(story, pr) && story.stage !== "done") {
       found.push({ id: story.id, kind: "merged-not-moved", text: `#${story.id} ${story.title}: PR #${pr.number} merged${pr.baseRefName ? ` into ${pr.baseRefName}` : ""}, story still ${story.stage}`, fix: `trickster story watch --once (or ${FIX})` });
     } else if (done && !pr && SHIPPING.includes(story.stage)) {
       once({ id: story.id, kind: "ready-to-ship", text: `#${story.id} ${story.title}: built on ${branch}, no PR${round(story)}`, fix: "ship it (skill ship-a-branch), then trickster story fact <id> shipped --data '{\"pr\":<n>}'" });
@@ -64,8 +65,8 @@ function batchDoneRefusal(found) {
 function processWarnings({ stories = [], facts = [], now = Date.now() } = {}) {
   const lines = facts.filter((one) => one.kind === "hook-failed" && age(one.ts, now) <= DAY).map((one) => `Hook failed: ${one.data?.hook || "?"}: ${one.data?.error || "?"}`);
   for (const story of stories) {
-    const step = (story.steps || []).filter((one) => age(one.at, now) <= DAY && /overrode/.test(String(one.text))).at(-1);
-    if (step) lines.push(`#${story.id}: ${step.text.replace(/^auto: /, "")}`);
+    const note = (story.log || []).filter((one) => one.kind === "report" && age(one.at, now) <= DAY && /^auto: (?:merged|closed): overrode\b/.test(String(one.text))).at(-1);
+    if (note) lines.push(`#${story.id}: ${note.text.replace(/^auto: /, "")}`);
   }
   return [...new Set(lines)];
 }

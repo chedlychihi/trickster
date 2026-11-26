@@ -52,7 +52,7 @@ test("import shape: documented story fields survive but extra snapshot keys do n
   assert.equal(story.details, "Keep details");
   assert.equal(story.parent, 42);
   assert.equal(story.parts, 2);
-  assert.deepEqual(story.tasks, []);
+  assert.equal(Object.hasOwn(story, "tasks"), false, "tasks joined the steps (story management PR 2)");
   assert.equal(story.needs, null);
   assert.deepEqual(story.stageLog, []);
   assert.equal(Object.hasOwn(story, "extra"), false);

@@ -26,7 +26,8 @@ Steps:
    showed and stop; unsure, or a choice the card leaves open: stop, never guess.
 5. Update only the docs your change makes wrong; `trickster doctor --audit`; no file past 800 lines.
 6. Commit locally with the conversation's attribution; never push, open a PR or merge; never commit on a protected
-   branch or use `--no-verify`. Write the PR body (`<scratchpad>/handoff/<id>-pr-body.md`, skill `pr-format`).
+   branch or use `--no-verify`. Write the PR body (`<scratchpad>/handoff/<id>-pr-body.md`, skill `pr-format`). A
+   `trickster check` or ship that lists unapproved lanes: report the list, never approve.
 
 Hand-off and processes: rule `agent-reports` ("Processes left: none").
 Report (12 lines at most): first DONE, DONE_WITH_CONCERNS (the worry) or BLOCKED (the obstacle, or the question you

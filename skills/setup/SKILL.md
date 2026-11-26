@@ -33,7 +33,8 @@ You guide the whole setup in the chat. The owner never types into a terminal Q&A
 4. **Pinned copy.** Run `trickster update`. It saves this version's SHA-verified copy, which the hooks run.
 5. **Git hooks.** Run `trickster doctor --git-hooks`, with `--chain` when the owner said yes in step 2. Without that
    yes, skip this step and say the git safety hooks are off until they choose.
-6. **Lane approvals.** For each lane, run `trickster approve <lane>` (and `trickster approve screenshot` for a UI).
+6. **Lane approvals.** For each lane, run `node "<abs path>/bin/trickster.js" approve <lane>` (the line `trickster check`
+   prints; also `approve screenshot` for a UI).
    Claude Code shows the owner an Allow prompt for each: that prompt is the approval. You never approve your own lane
    commands, and you never edit `approvals.json`. A declined prompt leaves that lane unapproved; `trickster check`
    will name it.

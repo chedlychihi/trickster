@@ -21,8 +21,11 @@ function report(result) {
   else for (const one of result.checks) console.log(`PR check ${one.name}: ${one.bucket}`);
 }
 
-/** The refusal of a merge whose required checks are not all green, or null */
+/** The refusal of a merge with a check still running or whose required checks are not all green, or null */
 function refusal(result, required) {
+  // any check still running, required or not: a merge never goes ahead of CI (real run 26-11, story #82)
+  const running = (result.checks || []).filter((one) => one.bucket === "pending").map((one) => `${one.name} pending`);
+  if (running.length) return `PR checks not done: ${running.join(", ")}; merge again when they are done`;
   if (!required.length) return null;
   if (result.error) return `PR checks not read (${result.error}); required: ${required.join(", ")}`;
   const bad = required.map((name) => [name, result.checks.find((one) => one.name === name)?.bucket || "missing"]).filter(([, bucket]) => bucket !== "pass");

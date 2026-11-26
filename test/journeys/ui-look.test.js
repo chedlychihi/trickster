@@ -144,7 +144,7 @@ test("ui look: an unapproved server command is red and never runs; a server that
   const p = await uiProject(t);
   seed(p);
   let run = p.run("check");
-  assert.equal(run.status, 1); assert.match(run.stdout + run.stderr, /screenshots: red unapproved/); assert.deepEqual(p.started(), []);
+  assert.equal(run.status, 1); assert.match(run.stderr, /approve screenshot\b/); assert.deepEqual(p.started(), []);
   const q = await uiProject(t, { server: "process.exitCode = 3;" });
   const started = Date.now();
   run = q.run("check");
