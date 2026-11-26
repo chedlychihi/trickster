@@ -132,7 +132,7 @@ function priorityOf(t, mode, extra = {}) {
   gitIn(p.wt, "commit", "-qm", "priority lane");
   seed(p);
   if (mode) { p.git("config", "--local", "trickster.mode", mode); p.git("config", "--local", "trickster.awayUntil", new Date(Date.now() + 3600e3).toISOString()); }
-  const run = check(p, ["--lane", "A"]);
+  const run = check(p, ["--lane", "A"], { timeout: 90000 }); // a whole check process: 20 s is too tight while the suite runs in parallel
   assert.equal(run.status, 0, run.stdout + run.stderr);
   return Number(fs.readFileSync(out, "utf8"));
 }

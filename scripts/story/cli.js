@@ -23,9 +23,9 @@ const pictures = require("./pictures");
 const { mergeStories } = extras;
 
 const FIELDS = [["--title", "title"], ["--details", "details"], ["--kind", "kind"], ["--stage", "stage"], ["--needs", "needs"], ["--agent", "agent"], ["--pr", "pr"],
-  ["--branch", "branch"], ["--parts", "parts"], ["--parent", "parent"], ["--tag", "tag"], ["--size", "size"], ["--about", "about"], ["--next-up", "nextUp"], ["--release", "release"]];
+  ["--branch", "branch"], ["--parts", "parts"], ["--parent", "parent"], ["--tag", "tag"], ["--size", "size"], ["--about", "about"], ["--next-up", "nextUp"], ["--release", "release"], ["--milestone", "milestone"]];
 const SWITCHES = [["--next", "next"], ["--part", "part"], ["--force-split", "forceSplit"], ["--seen", "seen"]];
-const { typedSet } = require("./typed-set");
+const { typedSet, agentProposal } = require("./typed-set");
 
 function parse(args) {
   const option = (name) => { const at = args.indexOf(name); return at < 0 || args[at + 1] === undefined ? undefined : args[at + 1]; };
@@ -34,6 +34,7 @@ function parse(args) {
   for (const [flag, key] of FIELDS) if (args.includes(flag)) fields[key] = option(flag) ?? "";
   for (const [flag, key] of SWITCHES) if (args.includes(flag)) fields[key] = true;
   if (args.includes("--after")) fields.after = all("--after");
+  if (args.includes("--done-when")) fields.doneWhen = all("--done-when");
   return { option, all, fields };
 }
 
@@ -52,6 +53,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   const told = (result, verb) => {
     if (result.error) return fail(result.error);
     out(`${verb} #${result.item.id}: ${result.item.title}`);
+    if (result.warning) out(result.warning);
     return 0;
   };
   /** A typed ref ("7", "#7", "<this clone>-7") as the local number; another clone's: refused */
@@ -62,6 +64,8 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
     return { id: String(parsed.id) };
   };
   const more = require("./cli-more");
+  const inbox = require("./cli-inbox");
+  if (inbox.COMMANDS.includes(command) || (command === "log" && rest.includes("--kind"))) return inbox.run(command, rest, { store, env, out, err, local, cwd });
   if (more.COMMANDS.includes(command)) return more.run(command, rest, { store, env, out, err, local });
   const cards = require("./cli-cards");
   if (cards.COMMANDS.includes(command)) return cards.run(command, rest, { store, env, out, err, local, cwd });
@@ -83,11 +87,11 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
     }
     case "add": {
       if (!rest[0] || rest[0].startsWith("--")) return fail('Usage: trickster story add "<title>" [--details …] [--kind …] [--step "…"]…');
-      return told(change((list) => S.addStory(list, { ...fields, title: rest[0], steps: all("--step") }, { by, now: now(), kinds: store.kinds })), "Added");
+      return told(change((list) => S.addStory(list, { ...fields, title: rest[0], steps: all("--step") }, { by, now: now(), kinds: store.kinds, config: store.config })), "Added");
     }
     case "set": {
       // The one typed-change gate, shared with the dashboard's moves (typed-set.js)
-      let result = typedSet(store, id, fields, { by, force: option("--force"), actor: env.TRICKSTER_AGENT || by, now: now() });
+      let result = typedSet(store, id, fields, { by, force: option("--force"), actor: env.TRICKSTER_AGENT || by, agent: Boolean(env.TRICKSTER_AGENT), now: now() });
       for (const text of all("--step")) if (!result.error) result = change((list) => S.stepStory(list, id, { add: text }, { now: now() }));
       return told(result, "Updated");
     }
@@ -97,21 +101,23 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
       out(command === "log" ? logText(found.item) : showText(found.item, { full: rest.includes("--full") }));
       return 0;
     }
-    case "done": return told(change((list) => S.doneStory(list, id, { by, now: now() })), "Done");
-    case "undo": return told(change((list) => S.undoStory(list, id, { now: now() })), "Open again");
     case "delete": {
+      if (env.TRICKSTER_AGENT) return told(change((list) => agentProposal(list, id, "Drop", option("--reason"), { by: env.TRICKSTER_AGENT, now: now() })), "Proposed drop of");
       const result = change((list) => S.removeStory(list, id));
       const code = told(result, "Deleted");
       if (result.unlinked?.length) out(`  its sub-stories stay, without a main story: ${result.unlinked.map((one) => `#${one}`).join(", ")}`);
       return code;
     }
     case "move": return told(change((list) => S.moveStory(list, id, option("--before") ?? null, { now: now() })), "Moved");
-    case "step": return told(change((list) => S.stepStory(list, id, { add: rest[1] ?? "" }, { now: now() })), "Step added to");
-    case "step-done": case "step-undo": return told(change((list) => S.stepStory(list, id, { step: rest[1], done: command === "step-done" }, { now: now() })), "Step of");
-    case "task": return told(change((list) => S.withItem(list, id, (item) => extras.addTask(item, rest[1], now()), { now: now() })), "Task added to");
-    case "tick": case "untick": {
+    case "step": case "task": return told(change((list) => S.stepStory(list, id, { add: rest[1] ?? "" }, { now: now() })), "Step added to");
+    case "step-done": case "step-undo": case "tick": case "untick": {
       const who = option("--by") || env.TRICKSTER_AGENT || "claude";
-      return told(change((list) => S.withItem(list, id, (item) => extras.setTask(item, rest[1], command === "tick", who, now()), { now: now() })), command === "tick" ? "Task ticked on" : "Task unticked on");
+      return told(change((list) => {
+        const found = S.find(list, id);
+        if (found.error) return found;
+        if (env.TRICKSTER_AGENT && found.item.agent !== env.TRICKSTER_AGENT) return { status: 409, error: `#${id}: an agent may tick only its own story's steps` };
+        return S.stepStory(list, id, { step: rest[1], done: ["tick", "step-done"].includes(command) }, { by: env.TRICKSTER_AGENT || who, now: now() });
+      }), "Step of");
     }
     case "note": return told(change((list) => S.withItem(list, id, (item) => extras.saveNote(item, rest[1], { by, now: now() }), { now: now() })), "Note on");
     case "note-answered": return told(change((list) => S.withItem(list, id, (item) => extras.answerNote(item, rest[1], now()), { now: now() })), "Note answered on");
@@ -141,6 +147,11 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
     case "fact": {
       let data = {};
       try { data = option("--data") ? JSON.parse(option("--data")) : {}; } catch (error) { return fail(`--data is not JSON: ${error.message}`); }
+      if (env.TRICKSTER_AGENT && ((rest[1] === "resolved" && data?.kind === "wont-do") || (rest[1] === "triaged" && data?.exit === "decline"))) {
+        const target = local(rest[0]);
+        if (target.error) return fail(target.error);
+        return told(change((list) => agentProposal(list, target.id, data.kind || data.exit, data.reason, { by: env.TRICKSTER_AGENT, now: now() })), "Proposed on");
+      }
       const done = store.record({ story: String(rest[0] ?? "").replace(/^#/, ""), kind: rest[1], by: option("--by") || env.TRICKSTER_AGENT || "claude", data });
       if (done.error) return fail(done.error);
       out(`Fact ${rest[1]} recorded for ${rest[0]}${done.refusals?.length ? `; refused: ${done.refusals.join("; ")}` : ""}${done.warning ? `; ${done.warning}` : ""}`);

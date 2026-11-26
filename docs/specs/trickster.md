@@ -628,6 +628,9 @@ Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/pha
 
 ## Status
 
+Story management PR 1 (#22) built: model and verbs for main stories, milestones, Inbox exits, resolutions and log,
+with the Done when gate, facts and restore. Migration and readers are PR 2; skills and rules are PR 3.
+
 Plugin in the main checkout: `trickster doctor --setup` fails when the main checkout's `.claude/settings.json` lacks
 `trickster@trickster` (the desktop app loads a worktree session's plugins from there), naming `claude plugin install
 trickster@trickster --scope project` in the main checkout; `/trickster:update` says the same. Setup's approvals deny

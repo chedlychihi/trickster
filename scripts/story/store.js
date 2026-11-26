@@ -44,10 +44,26 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
         if (!result?.list) return result;
         const known = new Set(before.items.map((item) => item.id));
         const kept = new Set(result.list.items.map((item) => item.id));
-        // The line first: a crash after it loses no story (doctor --restore reads it; its own rebuild adds none)
-        for (const item of result.restoring ? [] : result.list.items.filter((one) => !known.has(one.id))) {
-          Facts.appendFact(factsFile, { story: refOf(item.id, clone()), kind: "added", by: item.by, data: { title: item.title, details: item.details, kind: item.kind } }, now());
+        const created = result.restoring ? [] : result.list.items.filter((one) => !known.has(one.id));
+        const added = created.map((item) => ({ story: refOf(item.id, clone()), kind: "added", by: item.by, ts: item.addedAt,
+          data: Object.fromEntries(["title", "details", "kind", "stage", "level", "milestone", "doneWhen", "parent"].filter((key) => item[key] !== undefined).map((key) => [key, item[key]])) }));
+        const events = (result.facts || []).map((fact) => ({ ...fact, story: refOf(Number(fact.story), clone()), ts: fact.ts || new Date(now()).toISOString() }));
+        for (const fact of events) {
+          const problem = Facts.problemOf(fact, factKinds);
+          if (problem) return { status: 400, error: problem };
         }
+        if (events.length) {
+          const applied = applyFacts(result.list, [...Facts.readFacts(factsFile).facts, ...added, ...events], { now: now(), clone: clone() });
+          for (const item of applied.list.items) {
+            const previous = before.items.find((one) => one.id === item.id);
+            const rule = ruleFor(item, previous, applied.list);
+            if (rule) return { status: 409, error: rule.startsWith(`#${item.id} has `) ? rule : `#${item.id}: ${rule}` };
+          }
+          result.list = applied.list;
+          result.item = applied.list.items.find((item) => item.id === result.item?.id);
+        }
+        // The line first: a crash after it loses no story (doctor --restore reads it; its own rebuild adds none)
+        for (const fact of [...added, ...events]) Facts.appendFact(factsFile, fact, Date.parse(fact.ts) || now());
         // A story deleted or merged into another leaves its fact, so a restore never brings it back
         for (const item of result.restoring ? [] : before.items.filter((one) => !kept.has(one.id))) {
           const into = result.removed?.id === item.id && result.item ? { into: refOf(result.item.id, clone()) } : null;
@@ -76,7 +92,7 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
         const rule = previous && applied.touched.includes(item.id) ? ruleFor(item, previous, applied.list) : null;
         if (!rule) return item;
         refusals.push(`#${item.id}: ${rule}`);
-        return { ...previous, needs: `Move refused: ${rule}` };
+        return { ...previous, touchedAt: item.touchedAt, needs: `Move refused: ${rule}` };
       });
       return { status: 200, list: { ...applied.list, items }, changes: applied.changes, refusals };
     });

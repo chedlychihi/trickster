@@ -109,7 +109,7 @@ test("add: ids count up, the kind is guessed, steps numbered; a title over 120 c
 
 test("set: --next moves along and logs the stage; Done clears its agent and needs; a change since the page read it is refused", () => {
   const { setStory } = lib("stories");
-  let list = listOf({ title: "Add the cart", agent: "builder", needs: "which color?" });
+  let list = listOf({ title: "Add the cart", agent: "builder", needs: "which color?", doneWhen: ["x"] });
   list = ok(setStory(list, 1, { next: true }, { now: at(1) }));
   assert.equal(byId(list, 1).stage, "spec");
   list = ok(setStory(list, 1, { stage: "done" }, { by: "you", now: at(2) }));
@@ -275,7 +275,7 @@ test("rules: Done with an open sub-story or task refused; a sub-story open under
   list = ok(setStory(list, 1, { stage: "done" }, { by: "you", now: NOW }));
   assert.match(setStory(list, 2, { stage: "todo" }, { now: NOW }).error, /under Done/);
   assert.match(addStory(list, { title: "late", parent: 1 }, { now: NOW }).error, /under Done/);
-  let tasks = listOf({ title: "t" });
+  let tasks = listOf({ title: "t", doneWhen: ["x"] });
   tasks = { ...tasks, items: [addTask(byId(tasks, 1), "left", NOW).item] };
   assert.match(setStory(tasks, 1, { stage: "done" }, { by: "you", now: NOW }).error, /sub-task still open/);
   assert.match(setStory(tasks, 1, { stage: "building" }, { now: NOW }).error, /Building needs a branch/);
@@ -394,6 +394,7 @@ test("CLI: add, list, show, step, task, tick, note, done; stories.json in the ma
   assert.match(shown, /\[x\] 1\. find it/);
   assert.match(shown, /^ +\[x\] 3\. add the regression test \(builder\)/m);
   assert.match(shown, /your note: Keep the old cookie/);
+  run("step-done", "1", "2");
   assert.match(run("done", "1"), /Done #1/);
   assert.match(run("list"), /Done \(1\):[\s\S]*#1/);
   assert.match(run("pr-name", "2"), /^docs\/a-2-write-the-readme\na-2: Write the README$/m);
@@ -408,7 +409,7 @@ test("CLI: add, list, show, step, task, tick, note, done; stories.json in the ma
 test("CLI: a picture added from a file; the stage log printed; a merge of two stories", (t) => {
   const p = project(t);
   const run = (...args) => { const done = story(p.wt, args); assert.equal(done.status, 0, `${args.join(" ")}: ${done.stderr}`); return done.stdout; };
-  run("add", "First");
+  run("add", "First", "--done-when", "x");
   run("add", "Second", "--step", "b");
   const picture = path.join(p.dir, "shot é.png");
   fs.writeFileSync(picture, Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47]), Buffer.alloc(8)]));

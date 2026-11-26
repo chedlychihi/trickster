@@ -166,5 +166,7 @@ The real run: `trickster update` on this repo (369 open steps), the main-story p
 ## Status
 
 Specced 25-11 with the owner (5 Q&A rounds; references Jira, Linear, GitHub Issues); spec review 25-11 (7 HIGH, 6 MED,
-2 LOW) applied. Not built: tests first, PR 1. The Board and panel follow in #74 (Dashboard part 3) and #75 (Dashboard
+2 LOW) applied. PR 1 built: model and verbs, Inbox exits, main stories, milestones, resolutions, log, Done when,
+facts and restore (tests-first commits `1cfda05`, `d232267`). Migration and readers remain PR 2; skills and rules
+remain PR 3. The Board and panel follow in #74 (Dashboard part 3) and #75 (Dashboard
 part 4). Part of #22 (Orchestrate & stories); the references' config keys wait for the v0.1.4 pin.
