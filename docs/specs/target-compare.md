@@ -1,18 +1,28 @@
 <!-- template: spec -->
 # Feature spec: screen changes are compared with their target pictures (story #24, Roles & reviews)
 
-Feature: a change that touches a screen is checked against its targets twice: first by the builder on its own screen
-  before it reports done, then by the card-reviewer in a "Matches the targets" section. The targets are the spec's
-  owner-confirmed pictures and, when the project names one, a live reference page. A screen change whose spec has no
-  confirmed target picture is not built.
-Goal: no review round comes back for a difference the builder could see itself (a wrong glyph, colour, size or row
-  layout); the review only catches what is subtle or a judgement call, and every difference ends fixed or as an owner
-  decision, never silently.
+Feature: compare first: before a screen change's spec is final, today's screen is measured side by side against the
+  targets and every difference goes to the owner in one Q&A round, so the spec holds them all. Then the build is
+  checked twice as a safety net: by the builder on its own screen before it reports done, and by the card-reviewer
+  in a "Matches the targets" section. The targets are the spec's owner-confirmed pictures and, when the project names
+  one, a live reference page. A screen change whose spec has no confirmed target picture is not built. A visual-only
+  fix is verified by its screenshot against the target, not by CSS unit tests; behaviour still gets tests first.
+Why: story #85 needed 4 build rounds (~45 minutes each) because differences were found after each build, and a test
+  reading the CSS cascade cost one wrong round.
+Goal: the build is one round, not one round per difference found later; no review round comes back for a difference
+  the builder could see itself (a wrong glyph, colour, size or row layout); the review only catches what is subtle or
+  a judgement call, and every difference ends fixed or as an owner decision, never silently.
 Who: `trickster:builder` and `trickster:card-reviewer` on every screen change, in every project with a `ui` config;
   `trickster:test-writer` at the refusal; the owner for the decisions; `trickster:ux-reviewer` keeps taste ideas only.
 Flow:
   1. The spec of a screen change names its targets in a `Targets:` line (below): the pictures
      `docs/specs/pictures/<spec>-N.png` drawn in the Q&A's UX round, each with the short SHA the owner confirmed.
+  1b. Compare first, before the spec is final: the main conversation (or an agent it sends) measures today's screen
+     against each target with the measured list below (computed styles when the reference page runs, else read from
+     the picture) and puts EVERY difference to the owner in one Q&A round (multi-select: take the target, keep
+     today's, or a value). The answers go into the spec's `## Compare list` (one line per element and property, the
+     agreed value), which the card brief carries word for word. A difference left out of the round is found later
+     only by the safety net below.
   2. A job that touches a screen (rule below) → its spec's `Targets:` line is read. No line, a missing picture, or a
      picture whose SHA differs from the confirmed one: stop, BLOCKED, with the refusal text. No test, no code.
      - `trickster:test-writer` has no card yet: it judges from the spec (a `Targets:` line, or `Touches:` and Test
@@ -23,9 +33,11 @@ Flow:
      a. a reference page is configured and answers → computed styles measured on both pages, same selectors;
      b. otherwise (no reference, or it does not answer) → its own page measured, the target's values read from the
         picture, Source `picture`; never BLOCKED for a silent reference.
-  4. Every obvious difference (glyph, colour, size, row layout) → the builder fixes it itself, its test first when a
-     test can hold it, and measures again. What it cannot settle (the picture is unclear, two targets disagree, a fix
-     would break another spec value) → a decision line for the owner. Then it reports done, the list in the hand-off.
+  4. Every obvious difference (glyph, colour, size, row layout) → the builder fixes it itself and measures again. A
+     visual-only fix (CSS, layout, colour) is verified by its screenshot and the measured row against the target,
+     never by a unit test reading CSS; a behaviour change still gets its test first. What it cannot settle (the
+     picture is unclear, two targets disagree, a fix would break another spec value) → a decision line for the
+     owner. Then it reports done, the list in the hand-off.
   5. `trickster:card-reviewer`, on every change that touches a screen, measures the same elements itself (never
      copying the builder's values) and writes "Matches the targets" in its review: each remaining difference is a
      finding (back to the builder, inside the usual 2 fix rounds) or a decision line. A builder list with a
@@ -94,6 +106,10 @@ Open questions: the "(to confirm)" items, each with its recommended answer, for 
   measured colour equal hex (alpha kept), a colour read from a picture by named colour only, never hex; a measured
   size within 1px; a size read from a picture within 2px at the picture's 1x scale.
 - Result of each row: `same`, `fixed <commit>`, or `decision: <one-line question for the owner>`.
+- `## Compare list` (the compare-first round's answers, in the spec after `## Spec values`), one line per difference:
+  `- <element> <property>: today <value>, target <value> → <agreed value> (owner DD-MM)`; "no difference" when the
+  round found none. A screen change's spec without it (to confirm; Recommended: the brief warns "no compare list:
+  compare first was skipped" and goes on, so the in-flight dashboard part 3 specs keep building; a refusal later).
 - Refusal text (test-writer, builder and `trickster story card brief`, BLOCKED / exit 1): `screen change without an
   owner-confirmed target picture: <spec path>` plus the reason (no Targets line, `<picture>` missing, `<picture>`
   changed since confirmed) and the files that made it a screen change.
@@ -128,22 +144,32 @@ Agent files are capped at 40 lines (`test/phase4b-docs.test.js:41`); each budget
 - `agents/builder.md` (36 lines; budget +4): step 1 adds "a screen change (card Files matching `ui.files`) needs
   the spec's owner-confirmed Targets; none: stop, BLOCKED, with the refusal text"; a new step 4b after step 4: "A
   screen change: run your screen, measure it against each target (reference page when it answers, else the
-  picture), fix every glyph, colour, size or row-layout difference yourself, list the rest as decisions; the
-  'Matches the targets' table in the hand-off". The report adds the "Checked:" line.
+  picture), fix every glyph, colour, size or row-layout difference yourself (a visual-only fix is checked by its
+  screenshot and measured row, never by a test reading CSS), list the rest as decisions; the 'Matches the targets'
+  table in the hand-off". The report adds the "Checked:" line.
 - `agents/card-reviewer.md` (35 lines; budget +4): step 2 (L20-24) adds "A screen change: measure the targets
   yourself, never copy the builder's values; the 'Matches the targets' section; a difference the builder marked
   same or left out is a high finding"; step 3: the spec verdict includes the targets; the report adds "Checked:".
-- `agents/test-writer.md` (31 lines; budget +2): steps 0-1 (L16-17) add the refusal, judged from the spec (a
-  `Targets:` line, or `Touches:` and Test plan paths matching `ui.files`), before any test.
+- `agents/test-writer.md` (31 lines; budget +3): steps 0-1 (L16-17) add the refusal, judged from the spec (a
+  `Targets:` line, or `Touches:` and Test plan paths matching `ui.files`), before any test; and "a visual-only value
+  (CSS, layout, colour) gets no unit test reading CSS: the compare list checks it by screenshot; behaviour does".
 - `agents/ux-reviewer.md` (24 lines; budget +2): the input (L11-12) becomes "the branch, the spec, the
   card-reviewer's 'Matches the targets'"; a new line "Target matching is the card-reviewer's: taste ideas only,
   never a difference from the targets".
 - `rules/feature-spec.md`: Q&A rule "Anything users see" adds "saved as `docs/specs/pictures/<spec>-N.png`, the
   spec's `Targets:` line with each picture's SHA when the owner confirms"; the template gets the `Targets:` line;
-  the Checklist adds "Targets: a screen change names owner-confirmed pictures".
-- `skills/orchestrate/notice.md` step 3 (the `ui.uxReviewer` bullet): "A screen change: the card-reviewer's
+  the Checklist adds "Targets: a screen change names owner-confirmed pictures and a `## Compare list`"; Workflow
+  step 1 adds "a screen change: compare first, today's screen measured against the targets, every difference in
+  one Q&A round, the answers in `## Compare list`"; Workflow step 3 adds "a visual-only value is screenshot-checked
+  against its target, not unit-tested; behaviour tests first".
+- `skills/orchestrate/notice.md`: the Chain line (L35) gets "compare first (a screen change)" between the spec Q&A
+  and `trickster:spec-reviewer`; step 3 (the `ui.uxReviewer` bullet): "A screen change: the card-reviewer's
   'Matches the targets'; its decision lines to the owner once; then `trickster:ux-reviewer` (taste) and the look".
-- `skills/orchestrate/job-card.md` Extras: "target pictures: the spec's Targets line".
+- `skills/orchestrate/list.md` item 3: a screen change's spec Q&A includes the compare-first round.
+- `skills/orchestrate/job-card.md`: Spec values add "a screen change: the spec's `## Compare list`, word for word";
+  Extras: "target pictures: the spec's Targets line".
+- `scripts/story/cards.js`: the card brief copies the spec's `## Compare list` (none on a screen change: the
+  warning line of Spec values).
 - `scripts/hooks/guided-collab.js` unchanged (the look stays).
 
 ## Test plan
@@ -158,7 +184,12 @@ Targets line (same file, unit, `readTargets(specText, root)`, pictures in a temp
   letters): every picture present with a matching SHA → the list; no line, a missing picture → the refusal reason;
   a picture changed after its confirmation (bytes rewritten, SHA differs) → "changed since confirmed", word for word.
 Card brief (`test/journeys/story.test.js`): a card whose Files are a screen change and whose spec has no confirmed
-  Targets → `trickster story card brief` exits 1 with the refusal text, no brief written; confirmed → the brief.
+  Targets → `trickster story card brief` exits 1 with the refusal text, no brief written; confirmed → the brief,
+  which carries the spec's `## Compare list` word for word; a screen change whose spec has Targets but no
+  `## Compare list` → the brief with the warning line (Spec values).
+Compare first (`test/phase4b-docs.test.js`): `skills/orchestrate/notice.md`'s Chain line names "compare first"
+  before `trickster:spec-reviewer`; `rules/feature-spec.md` names the compare-first round and `## Compare list`;
+  `agents/test-writer.md` and `agents/builder.md` say a visual-only value is screenshot-checked, not unit-tested.
 In-flight specs (`test/phase4b-docs.test.js`): every spec under `docs/specs/` with a `Pictures:` line or a
   `docs/specs/pictures/` path has a `Targets:` line whose pictures' SHAs match (guards the two dashboard specs).
 Agent rules (`test/phase4b-docs.test.js`, beside its agent checks): `agents/builder.md` and `agents/test-writer.md`
@@ -173,16 +204,18 @@ Failing first: every test above fails today (no keys, no functions, no agent lin
   this PR's `Targets:` lines land, so it is written against a fixture spec without one.
 Test files: `test/target-compare.test.js`, `test/journeys/story.test.js`, `test/phase4b-docs.test.js`,
   `test/phase1-neutral.test.js`
-The real run: through Claude Code in this repository, a small dashboard change with a confirmed target: the builder's
-  hand-off holds the table and fixed its own obvious differences; the card-reviewer's review has its own table; a
-  second change whose spec has no Targets line is refused by the test-writer and by `trickster story card brief`.
+The real run: through Claude Code in this repository, a small dashboard change with a confirmed target: the compare
+  first round lists every difference to the owner once; the build takes one round; the builder's hand-off holds the
+  table and fixed its own obvious differences; the card-reviewer's review has its own table; a second change
+  whose spec has no Targets line is refused by the test-writer and by `trickster story card brief`.
 
 ## Status
 
 Spec draft 26-11 from the owner's answers of 26-11 (targets, order, independent comparison, the measured list, the
 refusal, how a screen change is known), waiting for owner and spec review. Spec review applied 26-11 (agent line
 budgets, the in-flight specs' `Targets:` lines, `httpUrl`, picture tolerances, who judges a screen change, later
-parts, test lines). To confirm, each with its recommended answer above: the `Targets:` line form (SHA);
-`ui.reference`; the `ui.files` default; the properties and tolerances; the code helpers and `measure`; the card-brief
-refusal; themes and mobile widths; who starts the reference page. Next: the owner's confirmations, then the
-test-writer.
+parts, test lines). Owner 26-11: compare first (one Q&A round with every difference, the spec's `## Compare list`,
+carried by the card brief); visual-only fixes screenshot-checked, not CSS unit tests. To confirm, each with its
+recommended answer above: the `Targets:` line form (SHA); `ui.reference`; the `ui.files` default; the properties and
+tolerances; the code helpers and `measure`; the card-brief refusal; a missing `## Compare list`; themes and mobile
+widths; who starts the reference page. Next: the owner's confirmations, then the test-writer.
