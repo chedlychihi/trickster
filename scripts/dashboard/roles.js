@@ -14,4 +14,7 @@ function roleColour(role, state) {
   }
   return "var(--muted)";
 }
-module.exports = { roleColour };
+// A work tag keeps one colour wherever it shows: a string hash over a fixed palette (#85 B10).
+const TAG_PALETTE = ["blue", "green", "violet", "amber", "stage-merge", "red-ink"];
+const tagColour = (name) => TAG_PALETTE[[...String(name)].reduce((hash, char) => (hash * 31 + char.codePointAt(0)) >>> 0, 0) % TAG_PALETTE.length];
+module.exports = { roleColour, tagColour };
