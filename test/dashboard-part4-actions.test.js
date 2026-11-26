@@ -101,7 +101,7 @@ test("5. Move then Undo last move from the panel: the stage back, both moves by 
 
 test("6. Each Undo posts its inverse with the answer's updatedAt and the story ends as before the action", async (t) => {
   const { where, dashboard, send } = await setup(t);
-  const strip = (item) => JSON.stringify({ ...item, updatedAt: 0, touchedAt: 0, stageLog: 0, log: 0, changedByYou: 0, order: 0, note: item.note?.text, steps: item.steps.map(({ at, doneAt, doneBy, resolution, ...one }) => ({ ...one, resolution: resolution?.kind })) });
+  const strip = (item) => JSON.parse(JSON.stringify({ ...item, updatedAt: 0, touchedAt: 0, stageLog: 0, log: 0, changedByYou: 0, order: 0, note: item.note?.text, steps: item.steps.map(({ at, doneAt, doneBy, resolution, ...one }) => ({ ...one, resolution: resolution?.kind })) }));
   const start = strip(where.item(PANEL));
   const tick = ok(await send(PANEL, "steps/5", { done: true }));
   ok(await post(dashboard, `/api/stories/${PANEL}/steps/5`, { done: false, expect: tick.updatedAt }));
@@ -112,7 +112,8 @@ test("6. Each Undo posts its inverse with the answer's updatedAt and the story e
   ok(await post(dashboard, `/api/stories/${PANEL}/note`, { text: note.was, expect: note.updatedAt }));
   const moved = ok(await send(PANEL, "stage", { stage: "checks" }));
   ok(await post(dashboard, `/api/stories/${PANEL}/stage`, { stage: moved.from, expect: moved.updatedAt }));
-  assert.equal(strip(where.item(PANEL)), start);
+  assert.deepStrictEqual(strip(where.item(PANEL)), start, "every value restored (key order is irrelevant)");
+  assert.equal(where.item(PANEL).needs, "Which colour for the pill?\nThe second line", "the needs text byte-identical, newline kept");
   const fresh = ok(await send(4, "note", { text: "First note" }));
   assert.equal(fresh.was, null);
   ok(await post(dashboard, "/api/stories/4/note", { clear: true, expect: fresh.updatedAt }));
