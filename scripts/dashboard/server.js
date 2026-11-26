@@ -19,10 +19,11 @@ const { readState, versionOf } = require("./data");
 const { shell } = require("./shell");
 const { createParts } = require("./parts");
 const { createEvents } = require("./events");
+const { action } = require("./actions");
 
-const ASSETS = { "look.css": "text/css; charset=utf-8", "client.js": "text/javascript; charset=utf-8", "live.js": "text/javascript; charset=utf-8" };
+const ASSETS = { "look.css": "text/css; charset=utf-8", "board.css": "text/css; charset=utf-8", "board-keys.js": "text/javascript; charset=utf-8", "board-actions.js": "text/javascript; charset=utf-8", "client.js": "text/javascript; charset=utf-8", "live.js": "text/javascript; charset=utf-8" };
 const BODY_MAX = 16 * 1024;
-const POST_ROUTES = ["/api/stories", "/api/stories/<id>/stage"];
+const POST_ROUTES = ["/api/stories", "/api/stories/<id>/stage", "/api/stories/<id>/answer", "/api/inbox/<id>/triage", "/api/checks/<id>/stop"];
 
 /** This PC's GitHub login through gh's own login, or "" */
 const ghLogin = (root) => ghAsync(["api", "user", "--jq", ".login"], { cwd: root }).then((out) => (out ?? "").trim());
@@ -38,7 +39,7 @@ function readBody(req) {
     req.on("data", (chunk) => {
       if (tooBig) return;
       text += chunk;
-      if (text.length > BODY_MAX) { tooBig = true; text = ""; reject(refusal(413, "Body too large")); req.resume(); }
+      if (Buffer.byteLength(text) > BODY_MAX) { tooBig = true; text = ""; reject(refusal(413, "Body too large")); req.resume(); }
     });
     req.on("end", () => {
       if (tooBig) return;
@@ -84,6 +85,7 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
     if (name === "api" && id === "ping" && !more) return send(res, 200, { app: "trickster-dashboard", pid: process.pid, main: mainCheckout(root) });
     if (name === "api" && id === "events" && !more) return events.subscribe(req, res);
     const state = read();
+    state.query = url.searchParams;
     if (name === "api" && id === "version" && !more) return send(res, 200, { version: versionOf(state.store.dir) });
     if (name === "api" && id === "part" && route.length === 3) {
       const key = more === "main" ? `main?path=${url.searchParams.get("path") || ""}` : more;
@@ -102,11 +104,13 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
     if (!/^application\/json\b/i.test(String(req.headers["content-type"] || ""))) return send(res, 415, { error: "A JSON body only" });
     const body = await readBody(req);
     const store = readState(root, { now: now() }).store;
+    const acted = action(store, parts, body, now());
+    if (acted) return send(res, acted.status, acted.body);
     let result = null;
     if (parts.join("/") === "api/stories") result = store.change((list) => addStory(list, { text: String(body.text ?? ""), stage: "inbox" }, { by: "you", now: now() }));
     else if (parts[0] === "api" && parts[1] === "stories" && /^\d+$/.test(parts[2] || "") && parts[3] === "stage" && parts.length === 4) {
       // the same gate as `trickster story set` (a fact-decided stage refused, the story rules); no force from a page
-      result = typedSet(store, parts[2], { stage: String(body.stage ?? "") }, { by: "you", now: now(), expect: body.expect });
+      result = typedSet(store, parts[2], { stage: String(body.stage ?? "") }, { by: "you", agent: false, now: now(), expect: body.expect });
     }
     if (!result) return send(res, 404, { error: "Not found" });
     return send(res, result.status, result.error ? { error: result.error, ...(result.code ? { code: result.code } : {}) }

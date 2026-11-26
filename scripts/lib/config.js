@@ -79,7 +79,8 @@ const SCHEMA = obj({
   state: obj({ dir: rule(str, isInside, "must be a relative folder inside the main checkout"), retentionDays: int(1) }),
   prGate: obj({ localCheck: str, status: str, testsFirst: list(prefix), prTemplate: str, requiredChecks: list(str) }),
   devEnv: obj({ start: str, perWorktree: str, worktreeRoot: str, linkDirs: list(str) }),
-  dashboard: obj({ port: int(1, 65535), wip: { type: "map", keys: oneOf(require("../story/stages").STAGE_IDS), values: int(1) } }),
+  dashboard: obj({ port: int(1, 65535), wip: { type: "map", values: int(1, 99) },
+    stageHints: { type: "map", values: rule(str, (value) => value.length <= 120, "must be at most 120 characters") } }),
   stories: obj({ staleDays: int(1), caps: obj({ mains: int(1), openPerMain: int(1) }), doneWhenMax: int(1, 5) }),
   codex: obj({ enabled: oneOf(["auto", true, false]), worktreeRoot: str }),
   modes: obj({ default: oneOf([...MODES, "Night"]), awayLengths: rule(list({ type: "number" }), (value) => value.length > 0 && value.every((hours) => hours > 0), "must be a list of hours above 0"),
@@ -149,6 +150,10 @@ function validateConfig(raw) {
   const errors = [];
   check(SCHEMA, raw, "", errors);
   if (errors.length) return errors;
+  const columns = require("../story/stages").stagesOf(raw.extensions || []).stages.filter((one) => !["inbox", "tests", "done", "hold"].includes(one.id) && !(one.extension && one.after === "merge")).map((one) => one.id);
+  for (const key of ["wip", "stageHints"]) for (const stage of Object.keys(raw.dashboard?.[key] || {})) {
+    if (!columns.includes(stage)) errors.push(`dashboard.${key}.${stage}: must name a Board column`);
+  }
   // Across keys: lane names unique (the extensions' lanes too), the fallback lane one of them
   const seen = new Set();
   (raw.lanes || []).forEach((lane, index) => { if (seen.has(lane.name)) errors.push(`lanes[${index}].name: lane ${lane.name} twice`); seen.add(lane.name); });

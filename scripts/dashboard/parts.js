@@ -5,12 +5,11 @@ const { boardPage, boardParts, storyPanel } = require("./board");
 const { navCounts } = require("./shell");
 const { todoPage } = require("./lists");
 const { checksPage, runsPage, runPage } = require("./checks");
-const { runningPage } = require("./running");
 const { codexPage, changesPage } = require("./codex");
 const { RUN_ID } = require("./data");
 
 const CORE = { "/": ["Board", boardPage], "/todo": ["To-do list", todoPage], "/checks": ["Checks", checksPage],
-  "/runs": ["Runs", runsPage], "/running": ["Running now", runningPage], "/codex": ["Codex inbox", codexPage] };
+  "/runs": ["Runs", runsPage], "/codex": ["Codex inbox", codexPage] };
 const hash = (text) => crypto.createHash("sha256").update(text).digest("hex");
 
 function createParts({ root, config, registry }) {
@@ -55,7 +54,7 @@ function createParts({ root, config, registry }) {
       draws[`panel-${item.id}`] = () => storyPanel(state, registry, item.id);
     }
     for (const stage of registry.stages.filter((one) => one.id !== "tests")) draws[`col-${stage.id}`] = () => getBoard()[`col-${stage.id}`];
-    for (const id of ["head", "needs-you", "running"]) draws[id] = () => getBoard()[id];
+    for (const id of ["head", "needs-you", "running", "lanes", "colheads", "inbox", "after-merge"]) draws[id] = () => getBoard()[id];
     draws["nav-counts"] = () => navCounts(state, registry, active);
     return draws;
   }

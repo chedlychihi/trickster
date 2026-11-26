@@ -169,7 +169,7 @@ async function tryMachineLock(file, fields) {
 }
 
 /** A per-user, per-main-checkout, per-lane lock; polling and sharing-error retries are asynchronous. */
-async function acquireLane(name, { onWait = console.log, root = process.cwd(), waitSeconds = 1800 } = {}) {
+async function acquireLane(name, { onWait = console.log, root = process.cwd(), waitSeconds = 1800, signal } = {}) {
   const { createHash } = require("node:crypto");
   const main = require("./main-checkout").mainCheckout(root) || root;
   const key = createHash("sha256").update(fs.realpathSync.native(main)).digest("hex").slice(0, 12);
@@ -179,7 +179,9 @@ async function acquireLane(name, { onWait = console.log, root = process.cwd(), w
   const deadline = Date.now() + waitSeconds * 1000;
   let nextNotice = 0;
   for (;;) {
+    signal?.throwIfAborted();
     const result = await tryMachineLock(file, { worktree });
+    if (signal?.aborted) { await result.release?.(); signal.throwIfAborted(); }
     if (result.release) return result;
     if (result.again) continue;
     const held = result.holder;

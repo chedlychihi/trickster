@@ -53,8 +53,9 @@
     || [...document.querySelectorAll("main input, main textarea, main select")].some(dirty);
   const showHint = () => { hint.hidden = !pending.size; };
   function partUrl(id) {
-    if (id.startsWith("main?path=")) return `/api/part/main?path=${encodeURIComponent(id.slice(10))}`;
-    return `/api/part/${encodeURIComponent(id)}`;
+    const search = location.search || "";
+    if (id.startsWith("main?path=")) return `/api/part/main?path=${encodeURIComponent(id.slice(10))}${search ? `&${search.slice(1)}` : ""}`;
+    return `/api/part/${encodeURIComponent(id)}${search}`;
   }
 
   async function flush(force = false) {
@@ -80,6 +81,11 @@
         if (status === 404) node.remove();
         else if (html !== null) {
           node.outerHTML = html;
+          if (id === "head" && (location.pathname === "/" || location.pathname.startsWith("/story/"))) {
+            const n = Number(nodeOf("head")?.dataset.needsN || 0);
+            document.title = `${n ? `(${n}) ` : ""}Board · trickster`;
+          }
+          kit.boardSwapped?.(id);
           if (id === "nav-counts") {
             const path = location.pathname.startsWith("/story/") ? "/" : `/${location.pathname.split("/")[1]}`;
             for (const link of document.querySelectorAll(".side .nav")) link.classList.toggle("on", link.getAttribute("href") === (location.pathname.startsWith("/x/") ? location.pathname : path));

@@ -21,7 +21,7 @@ Pictures: `docs/specs/pictures/dashboard-part3-1.png` (Running now), `-5.png` (I
 ### Answer
 
 - `POST /api/stories/<id>/answer` body `{ text, expect }`: `text` a string, 1-2000 characters after trim; `expect` the
-  card's `data-updated` (part 2's rule).
+  card's `data-updated` (part 2's rule); a missing `expect` is 400 `expect is required`, here and in Inbox triage.
 - Under the store lock: `expect` checked, then a log entry `{ at, by: "you", kind: "decision", text: "<needs text,
   first 200 characters> · You: <text>" }` and the needs text cleared; `touchedAt` set. 200 `{ status, id, updatedAt }`.
 - Refusals (JSON `{ error, code? }`): 400 `An answer is 1 to 2000 characters`; 404 `No story #<id>`; 409 `#<id> has no
@@ -58,7 +58,7 @@ Pictures: `docs/specs/pictures/dashboard-part3-1.png` (Running now), `-5.png` (I
   - `pid`: the check process's own pid; `branch`: the current branch (detached: the short sha); `sha`: HEAD;
   - `pr`, `story`: the story whose `link.branch` is the branch, and its `link.pr`; else `null`;
   - `lanes`: every planned lane from the start, `waiting` until it runs; then `running`, `green`, `red`, `skipped`
-    (cached) or `stopped`; `stopped: { at, by }` once stopped.
+    (cached), `unrun` (a plan refused for an unapproved lane) or `stopped`; `stopped: { at, by }` once stopped.
 - The run id is the file's base name (part 1's `RUN_ID`). Fields are additive: an older record (no `pid`, no waiting
   lanes) draws its name as `check <time>`, has no `usual` time and no Stop; no record is rewritten, so no migration.
 - `usual n min`: the median total of the last 5 finished runs of the same branch's lane set, green ones only; under 2
@@ -150,4 +150,5 @@ Test files: `test/dashboard-part3-actions.test.js`, `test/dashboard-part3-stop.t
 ## Status
 
 Split from `dashboard-part3.md` by the spec review of 26-11 (owner's yes to every fix); re-review 26-11 settled (Stop
-through `runCachedLane`, the running rule, triage fields as #22's rule). Not built. Tests first: 7f44c43 (52 failing: 46 new, 6 old rewritten).
+through `runCachedLane`, the running rule, triage fields as #22's rule). Tests first: 7f44c43 (52 failing: 46 new,
+6 old rewritten). Implementation added 26-11; acceptance remains open as listed in dashboard-part3.md Status.

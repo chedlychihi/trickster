@@ -1,6 +1,6 @@
 // Running now: the agents at work, from the agents-status hook's list (<state>/agents-active.json: { role, job, since,
 // doing }), each with its story ("#<id> <title>" in its job) and what it does; an entry over 12 h old is left out (the
-// hook drops it at its next write). Drawn on the Board's strip, on Today and on its own page.
+// hook drops it at its next write). Drawn on the Board; run-rows.js owns check records and the combined strip.
 // Tests: test/phase6-dashboard.test.js.
 const { esc, ago, icon } = require("./html");
 
@@ -22,7 +22,4 @@ function runningRows(agents, { now = Date.now() } = {}) {
     + `${agent.doing ? ` <span class="muted">${esc(agent.doing)}</span>` : ""}<span class="faint">${agent.since ? esc(ago(agent.since, now)) : ""}</span></li>`).join("")}</ul>`;
 }
 
-/** The Running now page */
-const runningPage = (state) => `<section class="card"><h2>Agents at work</h2>${runningRows(state.agents, state)}</section>`;
-
-module.exports = { agentsOf, runningRows, runningPage };
+module.exports = { agentsOf, runningRows };

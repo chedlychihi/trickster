@@ -1,0 +1,36 @@
+// One file per check, replaced at each planned lane transition. Stop files are requests, never pid signals.
+const fs = require("node:fs");
+const path = require("node:path");
+const { randomUUID } = require("node:crypto");
+const { writeJson, readJson } = require("../lib/artifacts");
+const { openStore } = require("../story/store");
+const { git } = require("../ship/context");
+function checkRecord(ctx, plan) {
+  const id = `${Date.now()}-${randomUUID()}`, file = path.join(ctx.state, "checks", `${id}.json`), request = path.join(ctx.state, "checks", `${id}.stop`);
+  const sha = git(ctx.root, "rev-parse", "HEAD"), branch = ctx.branch || sha.slice(0, 7);
+  const story = openStore(ctx.root, { config: ctx.config }).read().items.find((item) => item.link?.branch === branch);
+  const record = { at: new Date().toISOString(), pid: process.pid, branch, sha, pr: story?.link?.pr || null, story: story?.id || null,
+    lanes: plan.lanes.map((lane) => ({ name: lane.name, status: "waiting" })) };
+  const controller = new AbortController();
+  const write = () => writeJson(file, record);
+  const poll = () => {
+    if (controller.signal.aborted || !fs.existsSync(request)) return;
+    const wanted = readJson(request, { at: new Date().toISOString(), by: "you" });
+    record.stopped = { at: wanted.at, by: wanted.by };
+    controller.abort();
+  };
+  write();
+  const timer = setInterval(poll, 500);
+  return { record, signal: controller.signal, poll,
+    start(index) { record.lanes[index] = { ...record.lanes[index], status: "running", startedAt: new Date().toISOString() }; write(); },
+    end(index, result) { record.lanes[index] = { ...record.lanes[index], ...result }; write(); },
+    close() {
+      clearInterval(timer);
+      if (controller.signal.aborted) {
+        record.lanes = record.lanes.map((lane) => ["waiting", "running"].includes(lane.status) ? { ...lane, status: "stopped" } : lane);
+        write();
+      }
+      fs.rmSync(request, { force: true });
+    } };
+}
+module.exports = { checkRecord };

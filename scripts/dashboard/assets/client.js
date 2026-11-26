@@ -93,6 +93,7 @@
     if (event.target.closest("[data-panel-close]")) { event.preventDefault(); closePanel(); return; }
     const card = event.target.closest("a.story[data-story]");
     if (!card) return;
+    if (event.target.closest("a") !== card) return;
     event.preventDefault();
     const href = card.getAttribute("href");
     if (await showPanel(href)) history.pushState(null, "", href);

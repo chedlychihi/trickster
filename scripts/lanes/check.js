@@ -1,7 +1,4 @@
-const path = require("node:path");
-const { randomUUID } = require("node:crypto");
 const { cleanState } = require("../lib/retention");
-const { writeJson } = require("../lib/artifacts");
 const { isApproved, approve } = require("./approval");
 const { changedFiles, makePlan } = require("./plan");
 const { cacheFor, runCachedLane } = require("./cache");
@@ -12,6 +9,7 @@ const { context, source } = require("../ship/context");
 const { cheapGates } = require("../checks/cheap-gates");
 const Status = require("../ship/status");
 const { appendRun } = require("../lib/runs");
+const { checkRecord } = require("./check-record");
 
 function options(args) {
   const result = {};
@@ -28,25 +26,27 @@ function options(args) {
 }
 
 async function lanes(ctx, plan) {
-  const { root, config, state, trust } = ctx;
+  const { root, config, trust } = ctx;
   const pass = config.env.pass;
   const cache = cacheFor(trust, config.state.retentionDays);
-  cleanState(state, config.state);
-  const results = [];
-  for (const lane of plan.lanes) {
+  const run = checkRecord(ctx, plan);
+  try { for (const [index, lane] of plan.lanes.entries()) {
+    run.poll();
+    if (run.signal.aborted) break;
+    run.start(index);
     // Approval precedes even a cache hit, so an unapproved changed command cannot borrow a green result.
     const approved = await approve(trust, lane.command, { pass, lane: lane.name });
     let result;
     if (!approved) result = { name: lane.name, status: "red", reason: "unapproved", seconds: 0, attempts: [] };
     else {
       console.log(`${lane.name}: running ${lane.command}`);
-      result = await runCachedLane(root, lane, { trust, pass, cache, noCache: plan.noCache });
+      result = await runCachedLane(root, lane, { trust, pass, cache, noCache: plan.noCache, signal: run.signal });
     }
-    results.push(result);
+    run.end(index, result);
     console.log(`${lane.name}: ${result.status}${result.reason ? ` ${result.reason}` : ""} (${result.seconds.toFixed(3)}s)`);
-  }
-  writeJson(path.join(state, "checks", `${Date.now()}-${randomUUID()}.json`), { at: new Date().toISOString(), lanes: results });
-  return results;
+  } } finally { run.close(); }
+  if (run.signal.aborted) console.log("Stopped from the dashboard");
+  return run.record.lanes;
 }
 
 // prGate.localCheck is trickster's own check (these two forms) or a custom command run after the lanes; any other form
@@ -55,12 +55,13 @@ const DEFAULT_CHECK = /^trickster check(?: --light)?$/;
 const SELF_CHECK = /^\s*(?:npx(?:\.cmd)?\s+)?(?:\S*[\\/])?trickster(?:\.js|\.cmd)?\s+check(?:\s|$)/i;
 
 async function runCheck(ctx, opts = {}, { post = true } = {}) {
+  cleanState(ctx.state, ctx.config.state);
   const localCheck = ctx.config.prGate.localCheck;
   if (!DEFAULT_CHECK.test(localCheck) && SELF_CHECK.test(localCheck))
     throw new Error(`prGate.localCheck ${JSON.stringify(localCheck)} runs trickster check inside the check: use "trickster check" or a custom command`);
   const started = Date.now();
   const before = source(ctx.root);
-  let names = [], code = 1, certified = false;
+  let names = [], code = 1, certified = false, stopped = false;
   try {
     if (opts.all) {
       const selected = makePlan(ctx.config, [], opts).lanes;
@@ -71,7 +72,9 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
         refused.push({ name: lane.name, status: "red", reason: "unapproved", seconds: 0, attempts: [] });
       }
       if (refused.length) {
-        writeJson(path.join(ctx.state, "checks", `${Date.now()}-${randomUUID()}.json`), { at: new Date().toISOString(), lanes: refused });
+        const record = checkRecord(ctx, { lanes: selected });
+        try { selected.forEach((lane, index) => record.end(index, refused.find((one) => one.name === lane.name) || { name: lane.name, status: "unrun", seconds: 0, reason: "plan unapproved" })); }
+        finally { record.close(); }
         return { code, sha: before.sha, lanes: names };
       }
     }
@@ -90,6 +93,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     if (saved) console.log(`Reused green check of ${before.sha}`);
     else {
       const results = await lanes(ctx, plan);
+      if (stopped = results.some((item) => item.status === "stopped")) return { code, sha: before.sha, lanes: names };
       if (custom && !results.some((item) => item.status === "red")) {
         const result = await runLane(ctx.root, { name: "local-check", command: ctx.config.prGate.localCheck }, { trust: ctx.trust, pass: ctx.config.env.pass });
         results.push(result); console.log(`local-check: ${result.status}`);
@@ -114,7 +118,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     return { code, sha: before.sha, lanes: names };
   } finally {
     if (code !== 0 && !certified) Status.invalidate(ctx, before.sha);
-    appendRun(ctx, "check", { sha: before.sha, lanes: names, status: code === 0 ? "green" : "red", started });
+    appendRun(ctx, "check", { sha: before.sha, lanes: names, status: code === 0 ? "green" : stopped ? "stopped" : "red", started });
   }
 }
 

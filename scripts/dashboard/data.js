@@ -26,7 +26,8 @@ function readChecks(dir) {
     const run = readJson(path.join(folder, name), null, { warn: () => {} });
     if (!run || !Array.isArray(run.lanes)) continue;
     const lanes = run.lanes.filter((lane) => lane && typeof lane.name === "string");
-    runs.push({ id, at: run.at || null, lanes, seconds: lanes.reduce((sum, lane) => sum + (Number(lane.seconds) || 0), 0), red: lanes.some((lane) => lane.status === "red") });
+    runs.push({ id, at: run.at || null, pid: run.pid, branch: run.branch, sha: run.sha, pr: run.pr, story: run.story, stopped: run.stopped,
+      lanes, seconds: lanes.reduce((sum, lane) => sum + (Number(lane.seconds) || 0), 0), red: lanes.some((lane) => lane.status === "red") });
   }
   return runs.sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0) || b.id.localeCompare(a.id));
 }
@@ -63,7 +64,12 @@ function readState(root, { now = Date.now() } = {}) {
   let names = [];
   try { names = fs.readdirSync(path.join(store.dir, "codex")).filter((name) => /^\d+\.json$/.test(name)); } catch { /* Codex has no jobs yet. */ }
   const jobs = names.map((name) => readJson(path.join(store.dir, "codex", name), null, { warn: () => {} })).filter(Boolean);
-  return { store, config: store.config, list, facts, kinds, agents, jobs, checks: readChecks(store.dir), session: readSession(store.dir), now };
+  let cards = [];
+  try { cards = fs.readdirSync(path.join(store.dir, "cards")).filter((name) => name.endsWith(".json")).map((name) => {
+    const card = readJson(path.join(store.dir, "cards", name), null, { warn: () => {} });
+    return card && { ...card, story: Number(name.slice(0, -5)) };
+  }).filter(Boolean); } catch { /* No Codex cards. */ }
+  return { root, store, config: store.config, list, facts, kinds, agents, jobs, codexCards: cards, checks: readChecks(store.dir), session: readSession(store.dir), now };
 }
 
-module.exports = { readState, versionOf, RUN_ID };
+module.exports = { readState, readChecks, versionOf, RUN_ID };

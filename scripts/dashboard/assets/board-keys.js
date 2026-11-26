@@ -1,0 +1,73 @@
+// Board selection, changed stamps and lane folding are browser preferences, restored after live swaps.
+(function () {
+  const kit = window.trickster ||= {};
+  const cards = () => [...document.querySelectorAll("a.story-card[data-story]")];
+  let selected = null;
+  const read = (key) => { try { return JSON.parse(window.localStorage.getItem(key) || "null"); } catch { return null; } };
+  const save = (key, value) => { try { window.localStorage.setItem(key, JSON.stringify(value)); } catch { /* Private browsing. */ } };
+  let opened = read("trickster:opened");
+  const folds = read("trickster:lanes") || {};
+  const wired = new WeakSet();
+  function restore() {
+    const first = opened === null;
+    opened ||= {};
+    for (const card of cards()) {
+      const id = card.dataset.story, updated = card.dataset.updated;
+      if (first) opened[id] = updated;
+      const dot = card.querySelector?.(".changed-dot");
+      if (dot) dot.hidden = !opened[id] || opened[id] === updated;
+      if (!opened[id]) opened[id] = updated;
+      card.classList.toggle("selected", selected === id);
+    }
+    save("trickster:opened", opened);
+    for (const lane of document.querySelectorAll("[data-lane]")) {
+      const details = lane.querySelector("details");
+      if (!details) continue;
+      if (Object.hasOwn(folds, lane.dataset.lane)) details.open = folds[lane.dataset.lane];
+      if (!wired.has(details)) {
+        wired.add(details);
+        details.addEventListener("toggle", () => { folds[lane.dataset.lane] = details.open; save("trickster:lanes", folds); });
+      }
+    }
+    // Grid widths are restored from the swapped heads, including newly empty columns.
+    const page = document.querySelector(".board-page");
+    if (page) page.style.setProperty("--board-grid", [...document.querySelectorAll(".colheads .ch")].map((head) => head.classList.contains("folded") ? "34px" : "minmax(170px,1fr)").join(" "));
+  }
+  kit.boardSwapped = restore;
+  restore();
+  function select(card) {
+    if (!card) return;
+    selected = card.dataset.story;
+    for (const one of cards()) one.classList.toggle("selected", one === card);
+    card.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+  document.addEventListener("click", (event) => {
+    const card = event.target.closest?.("a.story-card[data-story]");
+    if (!card) return;
+    selected = card.dataset.story;
+    opened[selected] = card.dataset.updated;
+    save("trickster:opened", opened);
+    const dot = card.querySelector?.(".changed-dot");
+    if (dot) dot.hidden = true;
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(document.activeElement?.tagName || "")
+      || document.activeElement?.isContentEditable || document.querySelector("dialog[open]")) return;
+    const list = cards(), current = list.find((card) => card.dataset.story === selected), index = list.indexOf(current);
+    const key = event.key;
+    if (["j", "k"].includes(key)) select(list[Math.max(0, Math.min(list.length - 1, index + (key === "j" ? 1 : -1)))]);
+    else if (["h", "l"].includes(key)) {
+      const columns = [...document.querySelectorAll(".colheads .ch")].map((head) => head.dataset.column);
+      const col = current?.closest("[data-column]")?.dataset.column;
+      for (let i = columns.indexOf(col) + (key === "l" ? 1 : -1); i >= 0 && i < columns.length; i += key === "l" ? 1 : -1) {
+        const next = list.find((card) => card.closest("[data-column]")?.dataset.column === columns[i]);
+        if (next) { select(next); break; }
+      }
+    } else if (key === "Enter") current?.click();
+    else if (key === "a" && current) document.querySelector(`[data-need="${current.dataset.story}"]`)?.querySelector("[data-answer]")?.click();
+    else if (key === "?") document.querySelector("dialog[data-shortcuts]")?.showModal();
+    else if (/^[1-5]$/.test(key)) location.href = ["/", "/todo", "/codex", "/checks", "/runs"][Number(key) - 1];
+    else return;
+    event.preventDefault();
+  });
+})();

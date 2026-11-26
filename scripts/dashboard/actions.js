@@ -1,0 +1,77 @@
+// POST actions act as the dashboard user. Expectations are compared only inside the store lock.
+const fs = require("node:fs");
+const path = require("node:path");
+const { triage } = require("../story/inbox");
+const { RUN_ID } = require("./data");
+const { readJson, writeJson } = require("../lib/artifacts");
+const { alive, pendingLane } = require("./run-rows");
+const refused = (status, error, code) => ({ status, error, ...(code ? { code } : {}) });
+const changed = (item, expect) => item.updatedAt !== expect ? refused(409, `#${item.id} changed since`, "changed") : null;
+const needExpect = (body) => typeof body.expect === "string" ? null : refused(400, "expect is required");
+function answer(store, id, body, now) {
+  if (typeof body.text !== "string" || !body.text.trim() || body.text.trim().length > 2000) return refused(400, "An answer is 1 to 2000 characters");
+  if (needExpect(body)) return needExpect(body);
+  return store.change((list) => {
+    const item = list.items.find((one) => one.id === id);
+    if (!item) return refused(404, `No story #${id}`);
+    const stale = changed(item, body.expect);
+    if (stale) return stale;
+    if (!item.needs) return refused(409, `#${id} has no question for you`);
+    const at = new Date(Math.max(now, (Date.parse(item.updatedAt) || 0) + 1)).toISOString();
+    const next = { ...item, needs: null, updatedAt: at, touchedAt: at,
+      log: [...(item.log || []), { at, by: "you", kind: "decision", text: `${item.needs.slice(0, 200)} · You: ${body.text.trim()}` }] };
+    return { status: 200, id, updatedAt: at, item: next, list: { ...list, items: list.items.map((one) => one.id === id ? next : one) } };
+  });
+}
+function triageFields(body) {
+  const fields = Object.fromEntries(Object.entries(body).filter(([key]) => !["expect", "exit"].includes(key)));
+  const choices = { accept: [["main"], ["story"]], duplicate: [["to"]], decline: [["reason"]], snooze: [["until"], ["on"]] };
+  if (!Object.hasOwn(choices, body.exit)) return { error: refused(400, "An Inbox exit is accept, duplicate, decline or snooze") };
+  const valid = choices[body.exit].some((keys) => keys.length === Object.keys(fields).length && keys.every((key) => Object.hasOwn(fields, key)
+    && (["main", "story", "to", "on"].includes(key) ? Number.isSafeInteger(fields[key]) && fields[key] > 0 : typeof fields[key] === "string")));
+  return valid ? { fields } : { error: refused(400, `Triage: ${body.exit} needs ${choices[body.exit].map((keys) => keys.join(", ")).join(" or ")}`) };
+}
+function inboxTriage(store, id, body, now) {
+  const checked = triageFields(body);
+  if (checked.error) return checked.error;
+  if (needExpect(body)) return needExpect(body);
+  return store.change((list) => {
+    const item = list.items.find((one) => one.id === id);
+    if (!item) return refused(404, `No story #${id}`);
+    const stale = changed(item, body.expect);
+    if (stale) return stale;
+    const result = triage(list, id, body.exit, checked.fields, { by: "you", agent: false, away: false, config: store.config, now });
+    return result.error ? result : { ...result, id, exit: body.exit, to: checked.fields.main ?? checked.fields.story ?? checked.fields.to };
+  });
+}
+function stop(store, id, now) {
+  if (!RUN_ID.test(id)) return refused(404, "No such run");
+  const file = path.join(store.dir, "checks", `${id}.json`), request = path.join(store.dir, "checks", `${id}.stop`);
+  const run = readJson(file, null, { warn: () => {} });
+  if (!run || !Array.isArray(run.lanes)) return refused(404, "No such run");
+  if (!run.lanes.some(pendingLane)) return refused(409, "Finished: nothing to stop");
+  const stopped = { at: new Date(now).toISOString(), by: "you" };
+  try { fs.writeFileSync(request, JSON.stringify(stopped), { flag: "wx" }); }
+  catch (error) { if (error.code === "EEXIST") return refused(409, "Already stopping"); throw error; }
+  if (!alive(run.pid)) {
+    // Re-read before replacing, so a just-finished record keeps its actual result.
+    const latest = readJson(file, run);
+    if (latest.lanes.some(pendingLane)) writeJson(file, { ...latest, stopped, lanes: latest.lanes.map((lane) => pendingLane(lane) ? { ...lane, status: "stopped" } : lane) });
+    fs.rmSync(request, { force: true });
+    return { status: 200, gone: true };
+  }
+  return { status: 202 };
+}
+function action(store, parts, body, now) {
+  if (parts.length !== 4 || parts[0] !== "api") return null;
+  const [, kind, rawId, verb] = parts;
+  let result;
+  if (kind === "checks" && verb === "stop") result = stop(store, rawId, now);
+  else if (/^[1-9]\d*$/.test(rawId) && kind === "stories" && verb === "answer") result = answer(store, Number(rawId), body, now);
+  else if (/^[1-9]\d*$/.test(rawId) && kind === "inbox" && verb === "triage") result = inboxTriage(store, Number(rawId), body, now);
+  else return null;
+  if (result.error) return { status: result.status, body: { error: result.error, ...(result.code ? { code: result.code } : {}) } };
+  const keys = kind === "stories" ? ["status", "id", "updatedAt"] : kind === "inbox" ? ["status", "id", "exit", "to"] : ["status", "gone"];
+  return { status: result.status, body: Object.fromEntries(keys.filter((key) => result[key] !== undefined).map((key) => [key, result[key]])) };
+}
+module.exports = { action, answer, inboxTriage, triageFields, stop };

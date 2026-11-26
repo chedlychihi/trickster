@@ -1,0 +1,73 @@
+// Delegated handlers survive live swaps. Typed values remain in place after a refusal.
+(function () {
+  const kit = window.trickster ||= {};
+  async function post(url, body) {
+    const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json", "x-trickster-token": document.body.dataset.token }, body: JSON.stringify(body) });
+    const answer = await res.json();
+    if (!res.ok) throw Object.assign(new Error(answer.error || "Not sent"), { code: answer.code });
+    return answer;
+  }
+  document.addEventListener("click", async (event) => {
+    const target = event.target;
+    if (target.closest("[data-agents]")) document.querySelector("[data-agents-dialog]")?.showModal();
+    if (target.closest("[data-inline-cancel]")) target.closest("form").hidden = true;
+    if (target.closest("[data-answer]")) {
+      const form = target.closest("[data-need]").querySelector("[data-answer-form]");
+      form.hidden = false; form.querySelector("textarea").focus();
+    }
+    const triage = target.closest("[data-triage]");
+    if (triage) {
+      for (const form of document.querySelectorAll("[data-triage-form]")) form.hidden = true;
+      const form = triage.closest("[data-inbox-item]").querySelector(`[data-exit="${triage.dataset.triage}"]`);
+      form.hidden = false; form.querySelector("input, select")?.focus();
+    }
+    const row = target.closest("[data-check-running]");
+    if (row && target.closest("[data-stop]")) row.querySelector("[data-stop-box]").hidden = false;
+    if (row && target.closest("[data-stop-cancel]")) row.querySelector("[data-stop-box]").hidden = true;
+    const send = target.closest("[data-stop-send]");
+    if (row && send) {
+      send.disabled = true;
+      try {
+        const answer = await post(`/api/checks/${row.dataset.checkRunning}/stop`, {});
+        kit.toast(answer.gone ? `Stopped ${row.dataset.name}: its process was already gone` : `Stopping ${row.dataset.name}`);
+        row.dataset.state = "stopping";
+        row.querySelector("[data-stop-box]").hidden = true;
+        row.querySelector("[data-stop]").disabled = true;
+        row.querySelector("[data-stop]").textContent = "Stopping…";
+        row.querySelector('a[href^="/runs/"]').setAttribute("aria-disabled", "true");
+        kit.refresh?.();
+      } catch (error) { kit.toast(error.message); send.disabled = false; }
+    }
+  });
+  document.addEventListener("keydown", (event) => {
+    const form = event.target.closest?.("[data-answer-form]");
+    if (form && event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); form.requestSubmit(); }
+  });
+  document.addEventListener("input", (event) => {
+    const field = event.target, form = field.closest("[data-triage-form]");
+    const other = { main: "story", story: "main", until: "on", on: "until" }[field.name];
+    if (form && other && field.value) form.elements[other].value = "";
+  });
+  document.addEventListener("submit", async (event) => {
+    const form = event.target.closest("[data-answer-form], [data-triage-form]");
+    if (!form) return;
+    event.preventDefault();
+    if (form.dataset.sending) return;
+    form.dataset.sending = "1";
+    const answerId = form.dataset.answerForm, id = answerId || form.dataset.triageForm;
+    const values = Object.fromEntries(new FormData(form));
+    const body = answerId ? { text: values.text, expect: form.dataset.expect } : { exit: form.dataset.exit, expect: form.dataset.expect };
+    if (!answerId) for (const [key, value] of Object.entries(values)) if (value !== "") body[key] = ["main", "story", "to", "on"].includes(key) ? Number(value) : value;
+    try {
+      await post(answerId ? `/api/stories/${id}/answer` : `/api/inbox/${id}/triage`, body);
+      let message = `Answered #${id}`;
+      if (!answerId) {
+        const texts = { accept: body.main ? `#${id} accepted under #${body.main}` : `#${id} added as a step on #${body.story}`,
+          duplicate: `#${id} merged into #${body.to}`, decline: `#${id} declined`, snooze: body.until ? `#${id} snoozed until ${body.until}` : `#${id} snoozed until #${body.on} changes` };
+        message = texts[body.exit];
+      }
+      form.reset(); form.hidden = true; kit.toast(message); kit.refresh?.();
+    } catch (error) { kit.toast(error.code === "changed" ? `${answerId ? "Not sent" : "Not done"}: #${id} changed since` : error.message); }
+    finally { delete form.dataset.sending; }
+  });
+})();
