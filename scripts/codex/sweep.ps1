@@ -1,0 +1,40 @@
+# Kills every process whose working folder or command line is under one of the folders in $env:TRICKSTER_SWEEP (";"
+# separated). Windows has no cwd in Win32_Process: it is read from the process's PEB (x64, same user; others skipped).
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class Cwd {
+  [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
+  [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+  [DllImport("kernel32.dll")] static extern bool ReadProcessMemory(IntPtr h, IntPtr addr, byte[] buf, IntPtr size, out IntPtr read);
+  [DllImport("ntdll.dll")] static extern int NtQueryInformationProcess(IntPtr h, int cls, byte[] info, int len, out int ret);
+  static byte[] Read(IntPtr h, long addr, int size) {
+    byte[] b = new byte[size]; IntPtr n;
+    return ReadProcessMemory(h, (IntPtr)addr, b, (IntPtr)size, out n) ? b : null;
+  }
+  public static string Get(int pid) {
+    IntPtr h = OpenProcess(0x0410, false, pid);
+    if (h == IntPtr.Zero) return null;
+    try {
+      byte[] pbi = new byte[48]; int r;
+      if (NtQueryInformationProcess(h, 0, pbi, 48, out r) != 0) return null;
+      byte[] pp = Read(h, BitConverter.ToInt64(pbi, 8) + 0x20, 8);
+      if (pp == null) return null;
+      byte[] us = Read(h, BitConverter.ToInt64(pp, 0) + 0x38, 16);
+      if (us == null) return null;
+      int len = BitConverter.ToUInt16(us, 0);
+      if (len == 0) return null;
+      byte[] s = Read(h, BitConverter.ToInt64(us, 8), len);
+      return s == null ? null : System.Text.Encoding.Unicode.GetString(s);
+    } finally { CloseHandle(h); }
+  }
+}
+'@
+$roots = @($env:TRICKSTER_SWEEP -split ';' | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\').ToLowerInvariant() })
+$under = { param($text) if (-not $text) { return $false }; $low = $text.ToLowerInvariant().TrimEnd('\'); foreach ($r in $roots) { if ($low -eq $r -or $low.StartsWith($r + '\')) { return $true } }; return $false }
+foreach ($p in Get-CimInstance Win32_Process) {
+  if ($p.ProcessId -eq $PID -or $p.ProcessId -le 4) { continue }
+  $hit = & $under ([Cwd]::Get([int]$p.ProcessId))
+  if (-not $hit -and $p.CommandLine) { $low = $p.CommandLine.ToLowerInvariant(); foreach ($r in $roots) { if ($low.Contains($r + '\')) { $hit = $true } } }
+  if ($hit) { Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue }
+}

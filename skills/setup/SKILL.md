@@ -38,7 +38,11 @@ You guide the whole setup in the chat. The owner never types into a terminal Q&A
    commands, and you never edit `approvals.json`. A declined prompt leaves that lane unapproved; `trickster check`
    will name it.
 7. **Check.** Run `trickster doctor --setup` and report its lines.
-8. **Then:**
+8. **PATH shim (last step).** Offer with the question tool: "Put `trickster` on your own terminal's PATH? It adds
+   `~/.trickster/bin` (Windows: `%USERPROFILE%\.trickster\bin`, your user PATH only) and the shim runs the nearest
+   project's pinned copy." On yes, run `trickster setup --shim`; on macOS and Linux it prints one line for the shell
+   profile: show it, never edit the profile yourself. On no, change nothing. `trickster setup --remove-shim` undoes it.
+9. **Then:**
    - Say what to commit: `trickster.config.json`, `.gitignore`, `.claude/settings.json`, `CLAUDE.md`, in one PR. Its merge goes
      through GitHub, because `trickster merge` needs a config on the base.
    - For a UI project, offer Playwright's browser (`npx playwright install chromium`). The owner runs it.

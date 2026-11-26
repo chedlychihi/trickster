@@ -54,6 +54,14 @@ Setup/install part 1 (#19): the Bash/PowerShell `git-flags` hook checks git argu
 commit messages naming `--no-verify` and reads of `approvals.json` pass. Update removes the four old text rules in both
 shells, preserving owner rules. Guarded-branch push, `core.hooksPath`, and commit/push hook-skip prefix deny rules stay
 as guards when the hook is skipped. Routine approvals and fact fixes run in chat.
+Setup/install part 2 (#19): `/trickster:update` runs `trickster update --from-chat <version>`, which moves the plugin
+through the `claude` CLI in the main checkout (marketplace ref `#v<version>`, a stale worktree install record removed
+first, a re-register fallback when the version did not move), then runs the new plugin's `trickster update`; the owner
+reloads plugins, with no terminal step. `trickster setup --shim` (on your yes) puts `trickster` on your own terminal's
+PATH: `%USERPROFILE%\.trickster\bin\trickster.cmd` and the user Path on Windows (never `setx`, never the machine Path),
+`~/.trickster/bin/trickster` and a printed profile line elsewhere; the shim runs the nearest project's pinned copy;
+`trickster setup --remove-shim` undoes it. `doctor --setup` warns (never fails) for a user-scope plugin; `validateConfig`
+refuses a `devEnv.worktreeRoot` inside `state.dir`; `trickster update` names the deny rules it removed.
 Phase 3: `trickster story` keeps the clone's stories in `.trickster/` (stages, steps, tasks, sub-stories, waits), a
 facts log moves them, `trickster story watch` reads the merged PRs on GitHub (two clones stay in step), and
 `trickster doctor --restore` rebuilds the list from the facts and the PRs. Phase 4: job cards (`trickster story card`,
@@ -121,9 +129,11 @@ Phase 5b2 adds the rest of phase 5:
 Phase 7 adds `trickster codex run <story> [--timeout-minutes N]` (default 15) and `trickster codex collect <story>`.
 `codex.enabled: "auto"` finds Codex on PATH with setup's detector; `true` requires it, `false` makes every Codex
 command print "Codex is off" and exit 0. `codex.worktreeRoot` defaults to `<home>/codex-wt` and must be outside the
-source repository. Each job gets a full local clone of its story branch, the saved card on stdin, a scrubbed
+source repository. Each job gets a full local clone of its story branch (without a local branch, of `origin/<base>`,
+and the clone creates the branch), the saved card on stdin, a scrubbed
 environment, workspace-write sandbox, no network and approval_policy="never". The runner uses argument arrays,
-a timeout and the lane engine's process-tree cleanup; the report, log and job state live in `<state>/codex/`.
+a timeout and the lane engine's process-tree cleanup; after a red or timed-out attempt it also kills any process
+still running in the job's clone; the report, log and job state live in `<state>/codex/`.
 
 Codex cannot write `.git` or invoke `taskkill` in its sandbox. It leaves uncommitted files or both
 `.trickster/tests-first.patch` (tests only) and `.trickster/implementation.patch` (the rest), applied in that order
@@ -131,7 +141,8 @@ from the job's starting commit. Review the dashboard's Codex inbox (`/codex`, Ch
 report first: `trickster codex collect <story> --yes` runs the job's tests and code on this machine, with no sandbox,
 the network and the `env.pass` names (it says so and asks for `--yes` or a typed yes). Collection replays patches or stages raw uncommitted bytes in a temporary full clone,
 verifies the tests-only stage fails through the source clone's approved lanes,
-compares every final file byte for byte with the job tree,
+compares every final file byte for byte with the job tree (it then writes LF back to a changed file whose base version
+was LF-only, so a CRLF rewrite is not a whole-file change),
 and requires the final lanes to pass. It commits tests first, then implementation, on the job clone's branch;
 the source checkout stays untouched. Existing failing `Tests first:` commits are supported. Missing approvals,
 green tests-first stages, incomplete patches and moved job HEADs are refused. Collection repeated after success

@@ -5,6 +5,7 @@
 // story changes the page's buttons make. Tests: test/phase6-dashboard.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
+const crypto = require("node:crypto");
 const { openStore } = require("../story/store");
 const { readFacts } = require("../story/facts");
 const { readSession } = require("../story/handoffs");
@@ -30,10 +31,17 @@ function readChecks(dir) {
   return runs.sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0) || b.id.localeCompare(a.id));
 }
 
-/** A stamp that changes when any store the pages read changes (the page's live reload asks for it) */
+/** One signature for every store the pages read, including edits within existing result/job files. */
 function versionOf(dir) {
-  const stat = (...parts) => { try { const one = fs.statSync(path.join(dir, ...parts)); return `${one.mtimeMs}:${one.size}`; } catch { return "-"; } };
-  return [stat("stories.json"), stat("facts.jsonl"), stat("agents-active.json"), stat("checks"), stat("handoffs", "session.json")].join("|");
+  const hash = crypto.createHash("sha256");
+  const file = (name) => { hash.update(name); try { hash.update(fs.readFileSync(path.join(dir, name))); } catch { hash.update("-"); } };
+  for (const name of ["stories.json", "facts.jsonl", "agents-active.json"]) file(name);
+  for (const folder of ["checks", "handoffs", "cards", "codex"]) {
+    let names = [];
+    try { names = fs.readdirSync(path.join(dir, folder)).sort(); } catch { /* No records yet. */ }
+    for (const name of names) if (/\.(json|md)$/.test(name)) file(path.join(folder, name));
+  }
+  return hash.digest("hex");
 }
 
 /** The state a page draws from: { store, config, list, facts, kinds, agents, checks, session, now } */
@@ -52,7 +60,10 @@ function readState(root, { now = Date.now() } = {}) {
     kinds.get(id).add(fact.kind);
   }
   const agents = agentsOf(readJson(path.join(store.dir, "agents-active.json"), [], { warn: () => {} }), { now });
-  return { store, config: store.config, list, facts, kinds, agents, checks: readChecks(store.dir), session: readSession(store.dir), now };
+  let names = [];
+  try { names = fs.readdirSync(path.join(store.dir, "codex")).filter((name) => /^\d+\.json$/.test(name)); } catch { /* Codex has no jobs yet. */ }
+  const jobs = names.map((name) => readJson(path.join(store.dir, "codex", name), null, { warn: () => {} })).filter(Boolean);
+  return { store, config: store.config, list, facts, kinds, agents, jobs, checks: readChecks(store.dir), session: readSession(store.dir), now };
 }
 
 module.exports = { readState, versionOf, RUN_ID };

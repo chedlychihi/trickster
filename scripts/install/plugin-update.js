@@ -1,0 +1,73 @@
+// `trickster update --from-chat <version>` (spec setup-install, Flow 3, "Update from chat"): what /trickster:update runs.
+// Always in the MAIN checkout (from a worktree it moves there; never installs for a worktree's path): (1) the marketplace
+// ref in .claude/settings.json moves to v<version>; (2) every install record of a worktree of this repository is
+// uninstalled from that worktree and its tracked settings restored (`claude plugin update --scope project` updates the
+// first project record, whatever folder it runs in), then `claude plugin marketplace update trickster` and `claude
+// plugin update trickster@trickster`; (3) only when `claude plugin list` still shows another version: marketplace remove
+// (always --scope project), add at the tag, install; (4) `trickster update` of the new plugin. A re-run starts at (1) and
+// changes nothing already done. The tests use a fake `claude`: the real run is the gate.
+// Tests: test/setup-install-part2.test.js.
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { gitPaths, OWNER } = require("../../hooks/pinned");
+const { readJson } = require("../lib/artifacts");
+const { prepareSettings } = require("./plugin-settings");
+
+const PLUGIN = "trickster@trickster";
+const real = (dir) => { try { return fs.realpathSync.native(dir).toLowerCase(); } catch { return path.resolve(dir).toLowerCase(); } };
+const run = (command, args, cwd) => {
+  const ran = spawnSync(command, args, { cwd, encoding: "utf8", windowsHide: true, timeout: 300000 });
+  return { ok: !ran.error && ran.status === 0, stdout: ran.stdout || "", text: (ran.stderr || ran.error?.message || ran.stdout || `exit ${ran.status}`).trim().split(/\r?\n/).pop() };
+};
+
+/** The other worktrees of the repository whose main checkout is `main` */
+function worktrees(main) {
+  const listed = run("git", ["worktree", "list", "--porcelain"], main);
+  return listed.stdout.split(/\r?\n/).filter((line) => line.startsWith("worktree ")).map((line) => line.slice(9)).filter((dir) => real(dir) !== real(main));
+}
+
+function updateFromChat(cwd, { version, claude = ["claude"], home = os.homedir(), runUpdate, out = console.log }) {
+  const where = gitPaths(cwd);
+  if (!where) { out(`trickster update: not in a git checkout: ${cwd}`); return 1; }
+  const main = where.main;
+  const [command, ...prefix] = claude;
+  const cli = (args, from = main) => { const done = run(command, [...prefix, ...args], from); out(`${done.ok ? "ok  " : "FAIL"} claude ${args.join(" ")}${done.ok ? "" : `: ${done.text}`}`); return done; };
+  prepareSettings(main, version)();
+  out(`.claude/settings.json: the marketplace ref is v${version}`);
+  const mine = new Set(worktrees(main).map(real));
+  const records = readJson(path.join(home, ".claude", "plugins", "installed_plugins.json"), {})?.plugins?.[PLUGIN] || [];
+  for (const record of records.filter((one) => one.scope === "project" && mine.has(real(String(one.projectPath))))) {
+    cli(["plugin", "uninstall", PLUGIN, "--scope", "project"], record.projectPath);
+    run("git", ["checkout", "--", ".claude/settings.json"], record.projectPath); // the uninstall leaves the tracked settings changed
+  }
+  // a failed update line is not the end: the version check below decides whether the re-register fallback runs
+  if (cli(["plugin", "marketplace", "update", "trickster"]).ok) cli(["plugin", "update", PLUGIN]);
+  const shown = run(command, [...prefix, "plugin", "list"], main).stdout || "";
+  // trickster's own entry only: its lines up to the blank line before the next plugin
+  const entry = (shown.split(PLUGIN)[1] ?? "").split(/\r?\n[ \t]*\r?\n/)[0];
+  if (!new RegExp(`Version:\\s*${version.replace(/[.+]/g, "\\$&")}(?!\\S)`).test(entry)) {
+    out(`The plugin is not on ${version} yet: registering the marketplace at v${version} again.`);
+    cli(["plugin", "marketplace", "remove", "trickster", "--scope", "project"]); // never without --scope: that removes it from every scope
+    if (!cli(["plugin", "marketplace", "add", `${OWNER}/trickster#v${version}`, "--scope", "project"]).ok || !cli(["plugin", "install", PLUGIN, "--scope", "project"]).ok) return 1;
+  }
+  return (runUpdate || ((from) => defaultUpdate(from, { version, home, out })))(main);
+}
+
+/** `trickster update` of the new plugin, from its own folder in Claude Code's plugin cache */
+function defaultUpdate(cwd, { version, home, out }) {
+  const bin = path.join(home, ".claude", "plugins", "cache", "trickster", "trickster", version, "bin", "trickster.js");
+  if (!fs.existsSync(bin)) { out(`trickster update: the plugin v${version} is not in ${path.dirname(path.dirname(bin))}: reload plugins, then run /trickster:update again`); return 1; }
+  const ran = spawnSync(process.execPath, [bin, "update"], { cwd, stdio: "inherit", windowsHide: true });
+  return ran.status ?? 1;
+}
+
+/** `trickster update --from-chat <version>` */
+function main(args, { cwd = process.cwd(), out = console.log } = {}) {
+  const version = args.find((arg) => /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(arg));
+  if (!version) { out("trickster update --from-chat <version> (the version number, e.g. 0.1.4)"); return 1; }
+  try { return updateFromChat(cwd, { version, out }); } catch (error) { out(`trickster update: ${error.message}`); return 1; }
+}
+
+module.exports = { updateFromChat, main };

@@ -2,7 +2,7 @@
 // (Tests shares Spec's column, an extension stage gets its own right after its core stage's, Done shows the last week),
 // what needs you on top, the pipeline and Running now strip; the story panel: one story whole with its lifecycle.
 // The rules here are pure; every story text is escaped. Tests: test/phase6-dashboard.test.js.
-const { esc, icon, day, plural } = require("./html");
+const { esc, icon, day, plural, part } = require("./html");
 const { stageColour, stageGlyph } = require("./stages");
 const { stepper, pipeline, chips, stepGroups } = require("./lifecycle");
 const { runningRows } = require("./running");
@@ -30,26 +30,45 @@ function card(item) {
   const steps = item.steps.length ? `<span class="faint">${item.steps.filter((step) => step.done).length}/${item.steps.length}</span>` : "";
   const badges = [item.needs ? '<span class="badge you">needs you</span>' : "", item.agent ? `<span class="badge agent">${esc(item.agent)}</span>` : "",
     item.link?.pr ? `<span class="badge">${icon("pr", 12)} PR #${esc(item.link.pr)}</span>` : "", item.tag ? `<span class="badge">${esc(item.tag)}</span>` : ""].join("");
-  return `<a class="story" data-story="${item.id}" href="/story/${item.id}"><span class="faint">#${item.id} · ${esc(item.kind)}</span> ${steps}<b>${esc(item.title)}</b><span class="badges">${badges}</span></a>`;
+  return part(`card-${item.id}`, `<a class="story" data-story="${item.id}" href="/story/${item.id}"><span class="faint">#${item.id} · ${esc(item.kind)}</span> ${steps}<b>${esc(item.title)}</b><span class="badges">${badges}</span></a>`);
 }
 
-const needsBlock = (rows) => (rows.length ? `<section class="card needs" data-needs-you><h2>${icon("alert", 14)} Needs you (${rows.length})</h2><ul>${rows.map((row) => `<li><a href="/story/${row.id}">#${row.id}</a> ${esc(row.text)}</li>`).join("")}</ul></section>` : "");
+const needsBlock = (rows) => part("needs-you", rows.length ? `<section class="card needs" data-needs-you><h2>${icon("alert", 14)} Needs you (${rows.length})</h2><ul>${rows.map((row) => `<li><a href="/story/${row.id}">#${row.id}</a> ${esc(row.text)}</li>`).join("")}</ul></section>` : "");
 
-/** The Board page */
-function boardPage(state, registry) {
+const columnsOf = (registry) => registry.stages.filter((stage) => !["tests", "hold"].includes(stage.id)).map((stage) => ({ ...stage, label: LABELS[stage.id] || stage.label }));
+
+function boardHead(state, registry) {
+  const red = state.checks[0]?.lanes.filter((lane) => lane.status === "red") || [];
+  return part("head", `<div class="head-line"><span data-head-line class="agents">${esc(`${plural(state.agents.length, "agent")} working · ${plural(0, "check")} running`)}</span>`
+    + `${pipeline(state.list.items.filter((item) => item.stage !== "done"), { stages: columnsOf(registry), where: (item) => columnOf(item, registry.stages, state.kinds) })}${red.length ? `<a class="pill red" href="/checks">${plural(red.length, "lane")} red</a>` : ""}</div>`);
+}
+
+/** Draw cards once; a column's signature is its ordered membership, independent of card content. */
+function boardParts(state, registry) {
   const { list, kinds, now } = state;
-  const columns = registry.stages.filter((stage) => !["tests", "hold"].includes(stage.id)).map((stage) => ({ ...stage, label: LABELS[stage.id] || stage.label }));
+  const columns = columnsOf(registry);
   const items = list.items.filter((item) => item.stage !== "done" || now - (Date.parse(item.doneAt) || 0) < WEEK || columnOf(item, registry.stages, kinds) !== "done");
   const where = (item) => columnOf(item, registry.stages, kinds);
-  const cols = columns.map((stage) => {
+  const parts = Object.fromEntries(list.items.map((item) => [`card-${item.id}`, card(item)]));
+  const members = {};
+  for (const stage of [...columns, { id: "hold" }]) {
     const cards = items.filter((item) => where(item) === stage.id).sort((a, b) => (stage.id === "done" ? Date.parse(b.doneAt || 0) - Date.parse(a.doneAt || 0) : (a.order ?? a.id) - (b.order ?? b.id)));
-    return `<section class="col" data-col="${esc(stage.id)}" style="--c:${stageColour(stage.id)}"><h2>${stageGlyph(stage.id)} ${esc(stage.label)} <span class="faint">${cards.length}</span></h2>${cards.map(card).join("")}</section>`;
-  }).join("");
-  const held = list.items.filter((item) => item.stage === "hold");
-  const red = state.checks[0]?.lanes.filter((lane) => lane.status === "red") || [];
-  const head = `<div class="head-line">${pipeline(list.items.filter((item) => item.stage !== "done"), { stages: columns, where })}${red.length ? `<a class="pill red" href="/checks">${plural(red.length, "lane")} red</a>` : ""}</div>`;
-  return `${head}${needsBlock(needsYou(list.items))}<section class="card strip"><h2>${icon("play", 14)} Running now</h2>${runningRows(state.agents, state)}</section>`
-    + `<div class="board">${cols}</div>${held.length ? `<section class="card" data-col-hold><h2>On hold (${held.length})</h2>${held.map(card).join("")}</section>` : ""}`;
+    if (stage.id === "hold") cards.push(...list.items.filter((item) => item.stage === "hold"));
+    const content = cards.map((item) => parts[`card-${item.id}`]).join("");
+    parts[`col-${stage.id}`] = part(`col-${stage.id}`, stage.id === "hold"
+      ? (cards.length ? `<section class="card" data-col-hold><h2>On hold (${cards.length})</h2>${content}</section>` : "")
+      : `<section class="col" data-col="${esc(stage.id)}" style="--c:${stageColour(stage.id)}"><h2>${stageGlyph(stage.id)} ${esc(stage.label)} <span class="faint">${cards.length}</span></h2>${content}</section>`);
+    members[`col-${stage.id}`] = cards.map((item) => item.id);
+  }
+  parts.head = boardHead(state, registry);
+  parts["needs-you"] = needsBlock(needsYou(list.items));
+  parts.running = part("running", `<section class="card strip"><h2>${icon("play", 14)} Running now</h2>${runningRows(state.agents, state)}</section>`);
+  return { parts, members };
+}
+
+function boardPage(state, registry) {
+  const { parts } = boardParts(state, registry);
+  return `${parts.head}${parts["needs-you"]}${parts.running}<div class="board">${columnsOf(registry).map((stage) => parts[`col-${stage.id}`]).join("")}</div>${parts["col-hold"]}`;
 }
 
 /** The story panel's page for #id; null when there is no such story */
@@ -68,7 +87,12 @@ function storyPage(state, registry, id) {
     + `${handoff ? `<section class="card" data-handoff><h3>Hand-off</h3><p>${esc(handoff.status)} · ${esc(handoff.branch)} · tests ${esc(handoff.tests)} · ${esc(day(handoff.at))}</p></section>` : ""}`
     + `<section class="card"><h3>Estimate</h3><p>${esc(estimate.total)} min (${esc(estimate.low)}-${esc(estimate.high)})${estimate.few ? ' <span class="faint">few runs: defaults</span>' : ""}</p></section>`
     + `<section class="card" data-stage-log><h3>Stage log</h3><ul>${log}</ul></section>`
-    + `<form class="row" data-stage-form="${item.id}"><label>Move to <select name="stage">${registry.stages.filter((stage) => !stage.extension).map((stage) => `<option value="${esc(stage.id)}"${stage.id === item.stage ? " selected" : ""}>${esc(stage.label)}</option>`).join("")}</select></label><button>Move</button></form></article>`;
+    + `<form class="row" data-stage-form="${item.id}" data-expect="${esc(item.updatedAt)}"><label>Move to <select name="stage">${registry.stages.filter((stage) => !stage.extension).map((stage) => `<option value="${esc(stage.id)}"${stage.id === item.stage ? " selected" : ""}>${esc(stage.label)}</option>`).join("")}</select></label><button>Move</button></form></article>`;
 }
 
-module.exports = { boardPage, storyPage, needsYou, columnOf, card, needsBlock };
+function storyPanel(state, registry, id) {
+  const body = storyPage(state, registry, id);
+  return body && part(`panel-${id}`, `<aside class="story-panel" data-story-panel="${id}" aria-label="Story #${id}"><a class="panel-close" href="/" data-panel-close>Close</a>${body}</aside>`);
+}
+
+module.exports = { boardPage, boardParts, boardHead, storyPage, storyPanel, needsYou, columnOf, card, needsBlock };

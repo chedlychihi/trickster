@@ -15,7 +15,7 @@ function agentProposal(list, id, label, reason, { by, now }) {
 }
 
 /** { status, item } or { status, error } */
-function typedSet(store, id, fields, { by = "claude", force, actor = by, now = store.now(), agent = Boolean(process.env.TRICKSTER_AGENT) } = {}) {
+function typedSet(store, id, fields, { by = "claude", force, actor = by, now = store.now(), expect, agent = Boolean(process.env.TRICKSTER_AGENT) } = {}) {
   const item = store.read().items.find((one) => String(one.id) === String(id));
   if (item && agent && (fields.stage === "done" || fields.resolution?.kind === "wont-do" || fields.drop)) {
     return store.change((list) => agentProposal(list, id, "Close", fields.resolution?.reason || fields.reason || force, { by: actor, now }));
@@ -28,7 +28,7 @@ function typedSet(store, id, fields, { by = "claude", force, actor = by, now = s
   }
   const forced = Object.fromEntries(decided.map((key) => [key, fields[key]]));
   const typed = Object.fromEntries(Object.entries(fields).filter(([key]) => !decided.includes(key)));
-  let result = Object.keys(typed).length || !decided.length ? store.change((list) => S.setStory(list, String(id), typed, { by, now, kinds: store.kinds, config: store.config })) : { status: 200, item };
+  let result = Object.keys(typed).length || !decided.length ? store.change((list) => S.setStory(list, String(id), typed, { by, now, expect, kinds: store.kinds, config: store.config })) : { status: 200, item };
   if (!result.error && decided.length) {
     const recorded = store.record({ story: String(id), kind: "forced", by: actor, data: { fields: forced, reason: force } });
     if (recorded.error) return { status: 409, error: recorded.error };

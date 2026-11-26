@@ -637,7 +637,9 @@ trickster@trickster --scope project` in the main checkout; `/trickster:update` s
 rule is `Edit(**/trickster/approvals.json)` only; a `REPAIRS` settings step (run by setup and update) removes the
 `Write(…)` rule earlier setups wrote. Setup/install part 1 (#19) adds hook `git-flags` for git arguments and approvals
 write targets; its settings repair removes the four text-matching rules in Bash and PowerShell. Guarded pushes,
-`core.hooksPath` rules and hook-skip prefix rules stay. Routine approvals and fact fixes run in chat.
+`core.hooksPath` rules and hook-skip prefix rules stay. Routine approvals and fact fixes run in chat. Part 2 adds
+`trickster update --from-chat <version>` (scripts/install/plugin-update.js), the PATH shim `trickster setup --shim |
+--remove-shim` (scripts/install/shim.js) and the lows of issues #59 and #31; real run open.
 
 Workflow wired in (#45): welcome adds the contract and orchestrate output; setup adds CLAUDE.md's Workflow block once; feature/fix requests go to feature-build and orchestrate. The real run is open.
 
