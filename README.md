@@ -11,7 +11,9 @@ It comes in two parts. A Claude Code plugin brings the agents, skills, rules and
 **Status:** phases 1-4, phase 5a (lane engine), 5b1 (light check, ship queue, merge gate and runs), 5b2 (release
 run, screenshot lane, PR checks), 5c (standalone checks), 6 (dashboard), 7 (optional Codex), 8 (installer and update)
 and 9 (generic import). Story management PR 1 (#22): model and verbs built (main stories, milestones, Inbox exits,
-resolutions, log and Done when). Migration and readers follow in PR 2; skills and rules in PR 3.
+resolutions, log and Done when). PR 2: `trickster update` sorts the old list once (format 2: notes and decisions to a
+story's log, ideas to the Inbox, nothing deleted), readers read the log, an issue named in a step is tracked, a
+multi-part story's merged PR is not flagged, and a session start brings the dashboard up. Skills and rules follow in PR 3.
 The plugin manifest and the CLI exist. The hooks run from a
 SHA-verified copy of the pinned version, and refuse commits and pushes when that copy is missing or changed.
 `trickster.config.json` is checked against its schema (`trickster doctor` names a bad key), state files are written
@@ -67,7 +69,7 @@ facts log moves them, `trickster story watch` reads the merged PRs on GitHub (tw
 `trickster doctor --restore` rebuilds the list from the facts and the PRs. Phase 4: job cards (`trickster story card`,
 refused for a feature or fix story until its failing tests are recorded), the orchestrator's check and batch, the
 hooks that track running agents and check PR bodies, `trickster doctor --audit`, and overrides of core agents,
-skills and rules (`trickster rule`). Phase 6: `trickster dashboard [--port N] [--restart]`, a local dashboard on
+skills and rules (`trickster rule`). Phase 6: `trickster dashboard [--port N] [--restart | --ensure]`, a local dashboard on
 127.0.0.1 (Board, story panel, to-do list, Checks, Runs, Running now, and your project's extension pages);
 it prints its address and a start token every button needs. Dashboard part 1 adds the dark palette, stage glyphs,
 44 icons, the main and More sidebar groups, and a scrolling phone top bar. `dashboard.theme` overrides the shared

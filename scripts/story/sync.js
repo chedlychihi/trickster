@@ -81,7 +81,6 @@ function applyFact(item, fact, now) {
   if (fact.kind === "merged" && target.stage && rule.moves) {
     const open = stillOpen(next, { number: target.pr });
     if (open) {
-      notes.push(`PR #${target.pr} merged, ${open}`);
       return { item: notePartial(next, { number: target.pr, title: fact.data?.title, branch: fact.data?.branch }, now), changes, notes };
     }
     const steps = require("./management").openSteps(next);

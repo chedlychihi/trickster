@@ -78,7 +78,7 @@ test("bad types are refused, naming the key and what it must be", () => {
 test("the pin: required, a version number", () => {
   assert.deepEqual(errorsOf({ version: 1 }), ["trickster: missing"]);
   assert.match(errorsOf(valid({ trickster: "latest" }))[0], /^trickster: .*version/);
-  assert.match(errorsOf(valid({ version: 2 }))[0], /^version: /, "a config format newer than this package");
+  assert.match(errorsOf(valid({ version: 99 }))[0], /^version: /, "a config format newer than this package");
 });
 
 test("lanes: name, command and files required; names unique; the fallback lane exists", () => {

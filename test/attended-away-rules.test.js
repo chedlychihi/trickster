@@ -20,22 +20,24 @@ const text = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8");
 
 // --- the counts and minutes ----------------------------------------------------------------------------------------
 
-function needs(t, { prs = [], issues = [], stories = [] }) {
+function needs(t, { prs = [], issues = [], stories = [], later = [] }) {
   const p = owned(t);
   saveCopy(p.main);
   fs.writeFileSync(path.join(p.dir, "gh.json"), JSON.stringify(prs));
   fs.writeFileSync(path.join(p.dir, "gh.json.issues"), JSON.stringify(issues));
   for (const args of stories) assert.equal(cli(p, ["story", "add", ...args]).status, 0);
+  // a `later` log entry (a proposal waiting for the user) on the story with that number (stories are numbered from 1)
+  for (const id of later) assert.equal(cli(p, ["story", "log", String(id), "--kind", "later", "pick a name"]).status, 0);
   const out = cli(p, ["story", "orchestrate"]);
   assert.equal(out.status, 0, out.stderr);
   return out.stdout.split("\n").find((line) => /Needs you: /.test(line)) || "";
 }
 
-test("counts: a UI story waiting for Look OK is one look, 2 minutes; a morning: / later: step is counted by its prefix", (t) => {
+test("counts: a UI story waiting for Look OK is one look, 2 minutes; a `later` log entry is a morning step, a morning: / later: step text no longer is (story management PR 2)", (t) => {
   const look = needs(t, { stories: [["Pretty page", "--stage", "look", "--done-when", "The page looks right"]] });
   assert.match(look, /Needs you: 1 look\b.*\(about 2 min\)/);
-  const steps = needs(t, { stories: [["Fix a", "--kind", "fix", "--step", "morning: check the page"], ["Fix b", "--kind", "fix", "--step", "later: pick a name"], ["Fix c", "--kind", "fix", "--step", "write it"]] });
-  assert.match(steps, /Needs you: .*2 morning/, "two open morning:/later: steps; a plain step is not one");
+  const steps = needs(t, { stories: [["Fix a", "--kind", "fix", "--step", "morning: check the page"], ["Fix b", "--kind", "fix"], ["Fix c", "--kind", "fix"], ["Fix d", "--kind", "fix", "--step", "write it"]], later: [2, 3] });
+  assert.match(steps, /Needs you: .*2 morning/, "two later log entries; a morning: step text and a plain step are not counted");
 });
 
 test("counts: open issues without a story and inbox ideas are each a triage item, 3 minutes each; singular and plural", (t) => {

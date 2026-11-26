@@ -10,7 +10,7 @@ const { ruleFor } = require("./rules");
 const management = require("./management");
 const { makeStep, changeStep } = require("./steps");
 
-const FORMAT = 1; // the newest list format this package writes
+const FORMAT = 2; // the newest list format this package writes
 const SIZES = ["S", "M", "L"];
 const MAX_AGENT = 40;
 const BY = ["claude", "you"];

@@ -2,7 +2,8 @@
 // no stage of their own), the brief (`about`, `nextUp`) and the user's note, parts (a merged PR closes its story only
 // when it is the last part), two stories made one (nothing lost), and a release's gaps brought in as stories (a
 // project's release tooling, an extension, gives the gaps). Tests: test/phase3-stories.test.js.
-const { MAX_DETAILS, MAX_STEP, clean, iso, refused } = require("./text");
+const { MAX_DETAILS, clean, iso, refused } = require("./text");
+const { logEntry } = require("./management");
 
 // ---------- tasks
 
@@ -54,13 +55,13 @@ function saveNote(item, text, { by = "claude", now } = {}) {
   return { item: next };
 }
 
-/** Claude's answer to the note: the step "Your note → <what I did>"; the note stays until the user clears it */
+/** Claude's answer to the note: the log entry "Your note → <what I did>"; the note stays until the user clears it */
 function answerNote(item, text, now) {
   if (!item.note) return refused(400, `#${item.id} has no note from you`);
   const done = clean(text);
   if (!done) return refused(400, "Say what you did about the note");
   const { changedByYou, ...rest } = item;
-  return { item: { ...rest, steps: [...item.steps, { id: item.nextStep, text: `Your note → ${done}`.slice(0, MAX_STEP), done: true, at: iso(now), stage: item.stage }], nextStep: item.nextStep + 1, updatedAt: iso(now) } };
+  return logEntry(rest, "note", `Your note → ${done}`, { now });
 }
 
 // ---------- parts
@@ -89,10 +90,10 @@ function stillOpen(item, pr) {
   return step ? `a step is still open: ${step.text.slice(0, 80)}` : null;
 }
 
-/** The story after a merge that isn't its last part: the PR noted once, a step added, its stage kept */
+/** The story after a merge that isn't its last part: the PR in `mergedPrs`, a note in its log, its stage kept */
 const notePartial = (item, pr, now) => ({
-  ...item, mergedPrs: [...new Set([...(item.mergedPrs || []), pr.number])],
-  steps: [...item.steps, { id: item.nextStep, text: `PR #${pr.number} merged: ${pr.title || pr.branch || "no title"}`, done: true, at: iso(now), stage: item.stage }], nextStep: item.nextStep + 1, updatedAt: iso(now),
+  ...item, mergedPrs: [...new Set([...(item.mergedPrs || []), pr.number])], updatedAt: iso(now),
+  log: [...(item.log || []), { at: iso(now), by: "trickster", kind: "report", text: `PR #${pr.number} merged: ${pr.title || pr.branch || "no title"}` }],
 });
 
 // ---------- two stories made one
