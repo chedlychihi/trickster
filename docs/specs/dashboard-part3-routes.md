@@ -150,4 +150,4 @@ Test files: `test/dashboard-part3-actions.test.js`, `test/dashboard-part3-stop.t
 ## Status
 
 Split from `dashboard-part3.md` by the spec review of 26-11 (owner's yes to every fix); re-review 26-11 settled (Stop
-through `runCachedLane`, the running rule, triage fields as #22's rule). Not built; tests first after #22 PR 1.
+through `runCachedLane`, the running rule, triage fields as #22's rule). Not built. Tests first: 7f44c43 (52 failing: 46 new, 6 old rewritten).

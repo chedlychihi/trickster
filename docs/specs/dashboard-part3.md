@@ -252,4 +252,4 @@ Test files: `test/dashboard-part3.test.js`, `test/dashboard-part3-rules.test.js`
 
 Specced 25-11 from the owner's side-by-side rounds 1-3 (story #74 steps 6-7, story #75 step 4 item 9). Owner confirmed
 25-11: the values above and pictures `dashboard-part3-1.png` to `-6.png`. Spec review 26-11 (5 high, 6 medium, 9 low)
-applied with the owner's yes; routes split into `dashboard-part3-routes.md`. Not built; tests first after #22 PR 1.
+applied with the owner's yes; routes split into `dashboard-part3-routes.md`. Not built. Tests first: 7f44c43 (52 failing: 46 new, 6 old rewritten).
