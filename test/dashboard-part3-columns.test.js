@@ -46,4 +46,14 @@ test("lane cells and the empty column (#85): V1, V2 on the Board and its style s
     assert.match(String(attr(head, "title")), /Waiting for its spec, in your order\./, "with the stage hint");
     assert.match(String(attr(head, "aria-label")), /Next/, "the label in aria-label");
   });
+
+  await t.test("V2 empty column strip: the open heads' height (24px); the head row does not stretch to a taller child", async () => {
+    const head = colhead(await get(dashboard, "?main=3"), "todo"), box = look([PAGE, '<div class="colheads">', head.slice(0, head.indexOf(">") + 1)]);
+    const px = (value) => /^\d+(\.\d+)?px$/.test(String(value)) ? parseFloat(value) : null;
+    assert.ok(box.height === "24px" || ((box.height === undefined || box.height === "auto") && px(box["max-height"]) !== null && px(box["max-height"]) <= 24), `strip height: ${box.height}`);
+    for (const key of ["min-height", "max-height"]) assert.ok(isBare(box[key]) || box[key] === "auto" || (px(box[key]) !== null && px(box[key]) <= 24), `${key}: ${box[key]}`);
+    const row = look([PAGE, '<div class="colheads">']);
+    assert.match(String(row["align-items"]), /^(start|flex-start|center|end|flex-end)$/, `the head row does not stretch: ${row["align-items"]}`);
+    for (const key of ["height", "min-height", "grid-auto-rows", "grid-template-rows"]) assert.ok(row[key] === undefined || row[key] === "auto" || (px(row[key]) !== null && px(row[key]) <= 24), `head row ${key}: ${row[key]}`);
+  });
 });
