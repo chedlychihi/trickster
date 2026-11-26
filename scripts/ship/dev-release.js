@@ -14,6 +14,7 @@ const { gh, ghJson } = require("../lib/gh");
 const { readChecks, report, refusal } = require("./pr-checks");
 const { localGate } = require("./merge-gate");
 const { nextDevVersion } = require("../lib/dev-version");
+const { isProtected } = require("../lib/branches");
 
 const FILES = ["package.json", ".claude-plugin/plugin.json"];
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -76,6 +77,9 @@ async function settled(ctx, repo, number, names) {
 
 /** The head to merge and its version: the bump commit, certified (merge gate, status posted, checks waited for) */
 async function devHead(ctx, gate, repo, pr, before) {
+  // the bump is pushed to origin's branch of that name: a fork's branch is not there, a protected one is never written
+  if (pr.isCrossRepository) throw new Error(`PR #${pr.number} comes from a fork: channel "dev" commits the version on the PR's branch in origin; merge it from a branch of origin. Nothing pushed`);
+  if (isProtected(gate.config, pr.headRefName)) throw new Error(`PR #${pr.number}'s head ${pr.headRefName} is a protected branch: channel "dev" never commits the version there; merge it from a work branch. Nothing pushed`);
   const version = nextVersion(ctx, repo);
   const head = bump(ctx, pr, version);
   if (head === pr.headRefOid.toLowerCase()) return { head: pr.headRefOid, version };

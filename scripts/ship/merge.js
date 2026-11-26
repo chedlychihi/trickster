@@ -23,7 +23,7 @@ async function main(args, cwd = process.cwd()) {
   const ctx = context(cwd);
   if (require("../lib/workflow-mode").currentMode(ctx.root, ctx.config) === "Away") throw new Error("Away never merges: only you merge; any message from you ends Away");
   const repo = requireRepo(ctx);
-  const pr = ghJson(["pr", "view", args[0], "--repo", repo, "--json", "number,state,title,body,headRefName,headRefOid,baseRefName,url"], { cwd: ctx.root });
+  const pr = ghJson(["pr", "view", args[0], "--repo", repo, "--json", "number,state,title,body,headRefName,headRefOid,baseRefName,url,isCrossRepository"], { cwd: ctx.root });
   if (pr.state !== "OPEN") throw new Error(`PR #${args[0]} is ${pr.state}; merge needs an open PR`);
   if (!/^[a-f0-9]{40}$/i.test(pr.headRefOid)) throw new Error("PR has no valid head sha");
   // The base's config and template, never the checkout's: the PR's branch could weaken its own gate.
