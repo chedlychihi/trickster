@@ -53,7 +53,7 @@ function chips(story) {
   return `<div class="chips">${out.join("")}</div>`;
 }
 
-/** The steps by the stage they happened in, the current stage first and open */
+/** The steps by the stage they happened in, the current stage first and open, then the story's log */
 function stepGroups(story, stages = STAGES) {
   const label = (id) => stages.find((stage) => stage.id === id)?.label || "Earlier";
   const groups = new Map();
@@ -62,9 +62,10 @@ function stepGroups(story, stages = STAGES) {
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(step);
   }
-  if (!groups.size) return '<p class="empty">No steps yet.</p>';
+  const log = story.log?.length ? `<details class="steps" data-log><summary>Log (${story.log.length})</summary><ul>${[...story.log].reverse().map((entry) => `<li><span class="faint">${esc(entry.kind)}</span> ${esc(entry.text)}${entry.at ? ` <span class="faint">${esc(day(entry.at))}</span>` : ""}</li>`).join("")}</ul></details>` : "";
+  if (!groups.size) return log || '<p class="empty">No steps yet.</p>';
   const keys = [...groups.keys()].sort((a, b) => (b === story.stage) - (a === story.stage));
-  return keys.map((key) => `<details class="steps"${key === story.stage || keys.length === 1 ? " open" : ""}><summary>${esc(label(key))} (${groups.get(key).length})</summary><ul>${groups.get(key).map((step) => `<li class="${step.done ? "done" : ""}"><span>${step.done ? "✓" : "○"}</span> ${esc(step.text)}${step.at ? ` <span class="faint">${esc(day(step.at))}</span>` : ""}</li>`).join("")}</ul></details>`).join("");
+  return keys.map((key) => `<details class="steps"${key === story.stage || keys.length === 1 ? " open" : ""}><summary>${esc(label(key))} (${groups.get(key).length})</summary><ul>${groups.get(key).map((step) => `<li class="${step.done ? "done" : ""}"><span>${step.done ? "✓" : "○"}</span> ${esc(step.text)}${step.at ? ` <span class="faint">${esc(day(step.at))}</span>` : ""}</li>`).join("")}</ul></details>`).join("") + log;
 }
 
 module.exports = { stepper, pipeline, chips, stepGroups };

@@ -1,6 +1,6 @@
 // The attended block's session-start lines (#22; docs/specs/attended-away.md, "Spec values"): "Needs you: 2 merges, 1 spec,
 // … (about N min)" and "Then Away for up to <h> h: #a, #b (about N min)". Pure; `trickster story orchestrate` prints them.
-// Minutes: 2 per merge, look or morning step, 3 per triage item, 20 per spec (two rounds of 10).
+// A morning step is a `later` log entry (a proposal waiting for the user). Minutes: 2 per merge, look or morning step, 3 per triage item, 20 per spec (two rounds of 10).
 // Tests: test/attended-away.test.js, test/attended-away-rules.test.js.
 const { statesOf, nextStage, extensionKinds } = require("./stages");
 const { storyEstimate } = require("./estimates");
@@ -28,7 +28,7 @@ function needsYou({ prs = [], unlinked = [], stories = [], config }) {
   const counts = {
     merge: mergeable(prs).length, spec: planned(open, extra).specs.length, triage: unlinked.length + open.filter((item) => item.stage === "inbox").length,
     look: open.filter((item) => item.stage === "look").length,
-    step: open.reduce((total, item) => total + (item.steps || []).filter((step) => !step.done && /^(morning|later):/i.test(step.text)).length, 0),
+    step: open.reduce((total, item) => total + (item.log || []).filter((entry) => entry.kind === "later").length, 0),
   };
   const parts = Object.entries(counts).filter(([, count]) => count > 0);
   const missing = open.filter((item) => item.level !== "main" && ["spec", "tests", "building", "checks", "look", "merge"].includes(item.stage) && !item.doneWhen?.length);
