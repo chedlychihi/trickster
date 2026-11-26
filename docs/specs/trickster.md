@@ -569,6 +569,10 @@ Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/pha
 
 ## Status
 
+Light path (#76) built: qualifying fix/chore cards save `--path light`; their builder writes the failing-test and
+fix commits, one review at the end, and one full suite at ship. Config `prGate.lightPath` can tune or disable it;
+the tests-first commit-order and merge gates remain unchanged. Spec: [light-path](light-path.md).
+
 Story management PR 1 (#22) built: model and verbs for main stories, milestones, Inbox exits, resolutions and log,
 with the Done when gate, facts and restore. PR 2 built: the format 2 migration (`scripts/story/migrate-steps.js`, run by
 `trickster update` and by a format 1 import), the readers on the log, issue links in steps, part merges, and

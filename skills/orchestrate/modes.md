@@ -4,7 +4,8 @@
 session start. Offer Light when the user is busy or a usage limit hit. A mode changes parallelism, never the checks.
 
 - **Light**: one topic in flight, built by the main conversation itself (the failing tests by `trickster:test-writer`,
-  `trickster:card-reviewer` on every build and fix). Meanwhile the next 2-3 specs are prepared, each on its own local branch.
+  `trickster:card-reviewer` on every build and fix). On a light path card the main conversation writes the failing-test
+  and fix commits itself, then one review at the end. Meanwhile the next 2-3 specs are prepared, each on its own local branch.
 - **Normal**: the slots of `notice.md` (2 `trickster:builder` agents); a stronger model for features and shared code, a cheaper one for
   fixes, text rounds, tooling and docs.
 - **Turbo**: every slot proposed at once (still the user's pick); the main conversation reads reports only.

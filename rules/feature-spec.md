@@ -30,11 +30,13 @@ and correct. The template below is Claude's own checklist; the user sees only th
 
 1. **Spec** from the Q&A rounds, saved as `docs/specs/<feature>.md` (`<!-- template: spec -->` first): the filled
    template, `## Spec values` (the exact values the user fixed, word for word), `## Test plan`, `## Status`.
-2. **Checklist** (below) on the spec; the `trickster:spec-reviewer` agent reads it before the tests.
+2. **Checklist** (below) on the spec; `trickster:spec-reviewer` reads it before the tests, skipped on the light path.
 3. **Tests first**: before any feature code the Test plan becomes failing journeys and rule tests, the branch's
    **first commit** ("Tests first: <feature> (failing)"). They fail because the feature is missing, never a typo.
-   `trickster:test-writer` writes them (every card, fixes too; only Claude's own small fixes write their own) and records
-   the `tests-written` fact with the failing count: without it the job card and the `trickster:builder` brief are refused.
+   `trickster:test-writer` writes them and records `tests-written` with the failing count. On a light path card
+   (`card save --path light`), the builder writes that commit and records the fact `--by builder`; its card and brief
+   open before the fact. In Light mode the main conversation is that builder and writes both commits itself.
+   All other cards and builder briefs still require the test-writer's fact; Codex jobs keep the test-writer.
 4. **Build** until those tests pass; locally only the affected tests.
 5. **Preview at the end**: Claude reads every screen or output itself first and fixes what reads wrong; then the
    user's look (a UI). Each refine change starts with its test. Something a person uses gets **one real run** done the

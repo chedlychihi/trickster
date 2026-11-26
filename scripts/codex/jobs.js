@@ -49,7 +49,7 @@ async function run(root, text, { env = process.env, timeoutMinutes = 15 } = {}) 
   if (!(timeoutMinutes > 0 && timeoutMinutes <= 1440)) throw new Error("timeout-minutes must be greater than 0 and at most 1440");
   const card = Cards.readCard(store.dir, item.id);
   if (!card || card.for === "builder" || !Cards.check(card.text, store.config).ok) throw new Error("A complete Codex or either job card is required");
-  const gate = Cards.gateRefusal(store, item);
+  const gate = Cards.gateRefusal(store, item, { for: "codex" });
   if (gate) throw new Error(gate);
   const launch = executable(config.bin);
   const source = require("../lib/main-checkout").mainCheckout(root);

@@ -138,7 +138,8 @@ The real run: through Claude Code in this repository, one small CSS fix of the d
 
 ## Status
 
-Spec agreed 26-11 (owner accepted the recommendations). Tests first: the commit "Tests first: #76 light path"
-(10 failing; the order rule test passes by design, the gate unchanged); the code next. From the owner's decision 26-11 on story #76 step 1 (after
-#85's 4 rounds). Depends on spec `target-compare.md` (story #24, branch `feature/a-24-target-compare`, not merged)
-for the visual-only check. No tests, no code yet.
+Built 26-11: light cards, qualification and safety exclusions, builder facts, optional config and workflow texts.
+Spec agreed 26-11 (owner accepted the recommendations); tests-first commit `06cc9f5`, verified 10 failing before
+implementation (121/131 passing). All four named test files now pass (131/131); the full suite is reserved for `check --light`.
+The real Claude Code CSS fix, target comparison, ship check and timing against #85 remain unverified.
+Visual-only checking depends on `target-compare.md` (story #24, branch `feature/a-24-target-compare`, not merged).

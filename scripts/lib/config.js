@@ -78,7 +78,8 @@ const SCHEMA = obj({
   runtime: obj({ paths: list(str), protected: list(str), docsMap: { type: "map", values: str }, scanRoots: list(str) }),
   state: obj({ dir: rule(str, isInside, "must be a relative folder inside the main checkout"), retentionDays: int(1) }),
   audit: obj({ longDocsExempt: list(str) }),
-  prGate: obj({ localCheck: str, status: str, testsFirst: list(prefix), prTemplate: str, requiredChecks: list(str) }),
+  prGate: obj({ localCheck: str, status: str, testsFirst: list(prefix), prTemplate: str, requiredChecks: list(str),
+    lightPath: { type: "disabled", item: obj({ maxLines: positive, sizes: list(oneOf(["S", "M", "L"])), kinds: list(oneOf(STORY_KINDS)) }) } }),
   devEnv: obj({ start: str, perWorktree: str, worktreeRoot: str, linkDirs: list(str) }),
   dashboard: obj({ port: int(1, 65535), wip: { type: "map", values: int(1, 99) },
     stageHints: { type: "map", values: rule(str, (value) => value.length <= 120, "must be at most 120 characters") } }),
@@ -107,6 +108,7 @@ const isObject = (value) => value !== null && typeof value === "object" && !Arra
 function check(spec, value, at, errors) {
   const fail = (problem) => errors.push(`${at}: ${problem}`);
   switch (spec.type) {
+    case "disabled": return value === false ? undefined : check(spec.item, value, at, errors);
     case "nullable": return value === null ? undefined : check(spec.item, value, at, errors);
     case "string": if (typeof value !== "string" || !value.trim()) return fail("must be a non-empty string"); break;
     case "boolean": if (typeof value !== "boolean") return fail("must be true or false"); break;
@@ -202,7 +204,8 @@ const DEFAULTS = {
   runtime: { paths: [], protected: [], docsMap: {}, scanRoots: [] },
   state: { dir: ".trickster", retentionDays: 30 },
   audit: { longDocsExempt: ["CHANGELOG.md"] },
-  prGate: { localCheck: "trickster check", status: "local checks", testsFirst: ["feature", "fix"], prTemplate: ".github/pull_request_template.md", requiredChecks: [] },
+  prGate: { localCheck: "trickster check", status: "local checks", testsFirst: ["feature", "fix"], prTemplate: ".github/pull_request_template.md", requiredChecks: [],
+    lightPath: { maxLines: 50, sizes: ["S"], kinds: ["fix", "chore"] } },
   devEnv: { start: null, perWorktree: null, worktreeRoot: ".claude/worktrees", linkDirs: [] },
   dashboard: { port: 7777 },
   stories: { staleDays: 14, caps: { mains: 7, openPerMain: 5 }, doneWhenMax: 5 },
@@ -221,6 +224,7 @@ function withDefaults(raw) {
   const config = structuredClone(DEFAULTS);
   for (const [key, value] of Object.entries(structuredClone(raw))) config[key] = isObject(value) && isObject(config[key]) ? { ...config[key], ...value } : value;
   config.stories.caps = { ...DEFAULTS.stories.caps, ...config.stories.caps };
+  if (config.prGate.lightPath !== false) config.prGate.lightPath = { ...structuredClone(DEFAULTS.prGate.lightPath), ...config.prGate.lightPath };
   config.branches.protected ??= [...new Set([config.branches.live, config.branches.base])];
   if (["away", "night"].includes(String(config.modes.default).toLowerCase())) config.modes.default = "Normal"; // Away is time-boxed (awayUntil), never a default
   config.lanes = config.lanes.map((lane) => ({ lock: true, lockWaitSeconds: 1800, ...lane }));
