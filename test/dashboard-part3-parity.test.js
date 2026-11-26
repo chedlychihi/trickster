@@ -169,8 +169,10 @@ test("visual parity with GNG (#85): B1-B10, N1-N3 on the Board and its style she
 
   await t.test("B9 Needs you and Inbox rows: links and buttons one height", () => {
     const need = first(part(page, "needs-you"), '<div\\b[^>]*data-need="11"', "div"), inbox = first(part(page, "inbox"), '<div\\b[^>]*data-inbox-item="22"', "div");
+    // Each lookup stays in the row's own div.row: the hidden forms below it hold buttons with the same words
+    const own = (row, strip, re) => find(first(row, '<div class="row"'), re, [PAGE, strip, row.slice(0, row.indexOf(">") + 1)]);
     const heights = [[need, '<section class="needs-strip">', /^Open$/], [need, '<section class="needs-strip">', /^Answer$/], [inbox, '<section class="inbox-strip">', /^Accept$/]]
-      .map(([html, strip, re]) => height(look(find(html, re, [PAGE, strip]).chain)));
+      .map(([html, strip, re]) => height(look(own(html, strip, re).chain)));
     assert.ok(heights[0], "the link has a set height");
     assert.deepEqual(heights, [heights[0], heights[0], heights[0]]);
   });
@@ -226,8 +228,9 @@ test("visual parity with GNG (#85): B1-B10, N1-N3 on the Board and its style she
   await t.test("review regression: the B9 height stays on the row; buttons in an opened Answer or triage form keep their size", () => {
     const need = first(part(page, "needs-you"), '<div\\b[^>]*data-need="11"', "div"), inbox = first(part(page, "inbox"), '<div\\b[^>]*data-inbox-item="22"', "div");
     const needAt = [PAGE, '<section class="needs-strip">'], inboxAt = [PAGE, '<section class="inbox-strip">'];
-    const rowHeight = height(look(find(need, /^Open$/, needAt).chain));
-    assert.equal(height(look(find(need, /^Answer$/, needAt).chain)), rowHeight, "Answer");
+    const needRow = (re) => find(first(need, '<div class="row"'), re, [...needAt, need.slice(0, need.indexOf(">") + 1)]);
+    const rowHeight = height(look(needRow(/^Open$/).chain));
+    assert.equal(height(look(needRow(/^Answer$/).chain)), rowHeight, "Answer");
     for (const re of [/^Accept$/, /^Duplicate$/, /^Decline$/, /^Snooze$/]) assert.equal(height(look(find(first(inbox, '<div class="row"'), re, [...inboxAt, inbox.slice(0, inbox.indexOf(">") + 1)]).chain)), rowHeight, String(re));
     let seen = 0;
     for (const [row, at, open] of [[need, needAt, "<form\\b[^>]*data-answer-form"], [inbox, inboxAt, "<form\\b[^>]*data-triage-form"]]) {
