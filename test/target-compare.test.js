@@ -7,6 +7,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawn, execFileSync } = require("node:child_process");
 const { ROOT, PIN } = require("./helpers/project");
+const { until } = require("./helpers/dashboard-live");
 
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts)); // inside each test: one missing module fails its tests only
 const valid = (ui) => ({ version: 1, trickster: PIN, ui });
@@ -151,10 +152,7 @@ console.log(c.pid); setInterval(() => {}, 1000);\n`);
   const alive = () => { try { process.kill(pid, 0); return true; } catch (error) { return error.code === "EPERM"; } };
   t.after(() => { parent.kill(); if (pid && alive()) process.kill(pid); });
   pid = await new Promise((resolve) => parent.stdout.once("data", (data) => resolve(Number(String(data).trim()))));
-  const deadline = Date.now() + 15000;
-  while (!fs.existsSync(started) && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 100));
-  assert.ok(fs.existsSync(started), "the child runs the fake's measure");
+  await until(() => fs.existsSync(started), 15000); // the child runs the fake's measure
   parent.kill();
-  while (alive() && Date.now() < deadline + 10000) await new Promise((resolve) => setTimeout(resolve, 100));
-  assert.equal(alive(), false, "the measuring child outlived its parent");
+  await until(() => !alive(), 10000); // the measuring child must not outlive its parent
 });

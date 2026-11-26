@@ -73,14 +73,14 @@ const SCREEN_CARD = ["## Problem", "The board card is off.", "## Files", "- `web
 const COMPARE = "- card title colour: today #000000, target #1f2328 → #1f2328 (owner 26-11)";
 
 /** A project with a UI, story #1 with its tests-written fact and a screen card naming docs/specs/board.md as its spec */
-function screenStory(t, spec) {
+function screenStory(t, spec, card = SCREEN_CARD) {
   const { main, dir } = project(t, { config: minimalConfig({ ui: { lookStep: false } }) });
   const story = (...args) => spawnSync(process.execPath, [CLI, "story", ...args], { cwd: main, encoding: "utf8", windowsHide: true, timeout: 60000 });
   const put = (file, bytes) => { fs.mkdirSync(path.dirname(path.join(main, file)), { recursive: true }); fs.writeFileSync(path.join(main, file), bytes); };
   put("docs/specs/pictures/board-1.png", Buffer.from("the target"));
   const sha = gitIn(main, "hash-object", "docs/specs/pictures/board-1.png").trim().slice(0, 7);
   put("docs/specs/board.md", spec(`Targets: \`docs/specs/pictures/board-1.png@${sha}\` (owner confirmed)`));
-  fs.writeFileSync(path.join(dir, "card.md"), `${SCREEN_CARD}\n`);
+  fs.writeFileSync(path.join(dir, "card.md"), `${card}\n`);
   assert.equal(story("add", "Board card", "--kind", "feature").status, 0);
   assert.equal(story("fact", "1", "tests-written", "--by", "test-writer", "--data", JSON.stringify({ branch: "feature/a-1-board", commit: "abc1234", failing: 2 })).status, 0);
   const saved = story("card", "save", "1", path.join(dir, "card.md")); assert.equal(saved.status, 0, saved.stderr);
@@ -110,4 +110,13 @@ test("story: confirmed Targets but no ## Compare list → the brief with the 'co
   assert.equal(run.status, 0, run.stderr);
   assert.match(run.stdout, /Job card on story #1/);
   assert.match(run.stdout, /no compare list: compare first was skipped/);
+});
+
+test("story: a card with no screen file whose spec has an unconfirmed Targets line → the brief as usual, no refusal", (t) => {
+  const card = SCREEN_CARD.replace(/`web\/board\.css`/g, "`src/store.js`");
+  const { brief } = screenStory(t, () => "# Board\n\nTargets: `docs/specs/pictures/board-1.png@0000000` (owner confirmed)\n", card);
+  const run = brief();
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stdout, /^Job card on story #1, branch feature\/a-1-board\. Read it with: trickster story card show 1/);
+  assert.doesNotMatch(run.stdout + run.stderr, /target picture/);
 });
