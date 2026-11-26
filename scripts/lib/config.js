@@ -67,6 +67,7 @@ const EXTENSION = {
 
 const SCHEMA = obj({
   version: rule(int(1), (value) => value <= FORMAT, `config format newer than this package knows (${FORMAT}): update trickster`),
+  channel: oneOf(["release", "dev"]), // dev: trickster merge bumps and tags <next>-dev.<N> (spec setup-install)
   trickster: rule(str, (value) => /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(value), "must be a version number like 1.0.0"),
   project: obj({ name: str, owner: str, brief: str }),
   branches: obj({ base: branch, live: branch, protected: list(branch), prefixes: list(prefix) }),
@@ -192,6 +193,7 @@ function validateConfig(raw) {
 
 const DEFAULTS = {
   version: 1,
+  channel: "release",
   project: {},
   branches: { base: "dev", live: "main", prefixes: ["feature", "fix", "chore", "docs"] }, // protected: live + base
   lanes: [],
