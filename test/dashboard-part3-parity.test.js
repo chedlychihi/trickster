@@ -208,6 +208,41 @@ test("visual parity with GNG (#85): B1-B10, N1-N3 on the Board and its style she
     }
   });
 
+  await t.test("review regression: the Done trail PR pill is --green-ink on --green-soft, border --green-line; the card PR line stays N2", () => {
+    const article = first(page, '<article\\b[^>]*\\bdata-done-story="16"', "article");
+    const at = [PAGE, '<section class="after-merge">', '<div class="after-lanes">', '<section class="done-section">', '<div class="done-days">', '<div class="done-day">'];
+    const hits = nodes(article, at).filter((node) => /^PR #33$/.test(text(node.html))).sort((a, b) => a.html.length - b.html.length);
+    assert.ok(hits.length, "the Done trail shows PR #33");
+    const pill = hits.map((node) => look(node.chain)).find((d) => !isBare(d.background || d["background-color"]));
+    assert.ok(pill, "the Done PR is a pill with a background");
+    assert.match(String(pill.background || pill["background-color"]), /var\(--green-soft\)/);
+    assert.match(String(pill.border || pill["border-color"]), /var\(--green-line\)/);
+    assert.equal(look(hits[0].chain).color, "var(--green-ink)", "the PR text");
+    const at6 = inCard(page, 6).slice(0, -1), label = look(find(card(page, 6), /^PR #31$/, at6).chain);
+    assert.deepEqual([label["font-size"], label.color], ["12px", "var(--muted)"], "the board card PR line");
+    assert.ok(nodes(card(page, 6), at6).map((node) => look(node.chain)).some((d) => d.width === "7px" && d.height === "7px"), "its 7px dot");
+  });
+
+  await t.test("review regression: the B9 height stays on the row; buttons in an opened Answer or triage form keep their size", () => {
+    const need = first(part(page, "needs-you"), '<div\\b[^>]*data-need="11"', "div"), inbox = first(part(page, "inbox"), '<div\\b[^>]*data-inbox-item="22"', "div");
+    const needAt = [PAGE, '<section class="needs-strip">'], inboxAt = [PAGE, '<section class="inbox-strip">'];
+    const rowHeight = height(look(find(need, /^Open$/, needAt).chain));
+    assert.equal(height(look(find(need, /^Answer$/, needAt).chain)), rowHeight, "Answer");
+    for (const re of [/^Accept$/, /^Duplicate$/, /^Decline$/, /^Snooze$/]) assert.equal(height(look(find(first(inbox, '<div class="row"'), re, [...inboxAt, inbox.slice(0, inbox.indexOf(">") + 1)]).chain)), rowHeight, String(re));
+    let seen = 0;
+    for (const [row, at, open] of [[need, needAt, "<form\\b[^>]*data-answer-form"], [inbox, inboxAt, "<form\\b[^>]*data-triage-form"]]) {
+      const forms = elements(row, open, "form"), rowStart = row.slice(0, row.indexOf(">") + 1);
+      assert.ok(forms.length, open);
+      for (const form of forms) for (const button of nodes(row, at).filter((node) => tagOf(node.start) === "button" && form.includes(node.html) && node.chain.some((start) => form.startsWith(start)))) {
+        // The size the button has outside the row: the same chain with the row's own start tag made plain
+        const plain = look(button.chain.map((start) => start === rowStart ? "<div>" : start)), mine = look(button.chain);
+        for (const key of ["height", "min-height", "padding"]) assert.equal(mine[key], plain[key], `${text(button.html)} in ${attr(form, "data-exit") || "Answer"}: ${key}`);
+        seen++;
+      }
+    }
+    assert.ok(seen >= 4, `form buttons checked: ${seen}`);
+  });
+
   await t.test("N3 id pill radius 4px, padding 0 5px, 13px tall; you badge radius 4px, padding 0 5px", () => {
     const pill = look(find(card(page, 6), /^#6$/, inCard(page, 6).slice(0, -1)).chain);
     assert.deepEqual([pill["border-radius"], pill.padding], ["4px", "0 5px"]);
