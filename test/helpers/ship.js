@@ -52,9 +52,10 @@ async function until(predicate) {
   }
 }
 const log = (p) => fs.readFileSync(path.join(p.state, "runs.jsonl"), "utf8").trim().split("\n").map(JSON.parse);
-/** An open PR #1 of feature/x at HEAD, green under `context`, with the given title */
+/** An open PR #1 of feature/x at HEAD, green under `context`, with the given title; HEAD is pushed and refs/pull/1/head (GitHub's PR ref) holds it, the head the merge gate fetches */
 function openPr(p, { title = "A change", context = "local checks" } = {}) {
   const sha = gitIn(p.wt, "rev-parse", "HEAD").trim();
+  if (p.remote) { p.push(); gitIn(p.dir, "--git-dir", p.remote, "update-ref", "refs/pull/1/head", sha); }
   put(p.dir, "github.json", JSON.stringify([{ number: 1, state: "OPEN", title, body: fs.readFileSync(p.body, "utf8"),
     headRefName: "feature/x", headRefOid: sha, baseRefName: "main", url: "https://example.test/pr/1" }]));
   put(p.dir, "github.json.statuses", JSON.stringify({ [sha]: [{ context, state: "success" }] }));

@@ -13,6 +13,7 @@ const { validateConfig } = require("../scripts/lib/config");
 /** An open PR #1 of feature/x at HEAD with a green local status, and its remote checks */
 function openPr(p, checks) {
   const sha = gitIn(p.wt, "rev-parse", "HEAD").trim();
+  gitIn(p.dir, "--git-dir", p.remote, "update-ref", "refs/pull/1/head", sha); // GitHub's PR ref, which the merge gate fetches (the tests pushed HEAD)
   put(p.dir, "github.json", JSON.stringify([{ number: 1, state: "OPEN", title: "A change", body: fs.readFileSync(p.body, "utf8"),
     headRefName: "feature/x", headRefOid: sha, baseRefName: "main", url: "https://example.test/pr/1" }]));
   put(p.dir, "github.json.statuses", JSON.stringify({ [sha]: [{ context: "local checks", state: "success" }] }));

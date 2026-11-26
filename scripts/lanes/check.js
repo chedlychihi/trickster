@@ -46,7 +46,7 @@ async function lanes(ctx, plan) {
     results.push(result);
     console.log(`${lane.name}: ${result.status}${result.reason ? ` ${result.reason}` : ""} (${result.seconds.toFixed(3)}s)`);
   }
-  writeJson(path.join(state, "checks", `${Date.now()}-${randomUUID()}.json`), { at: new Date().toISOString(), lanes: results });
+  writeJson(path.join(ctx.state, "checks", `${Date.now()}-${randomUUID()}.json`), { at: new Date().toISOString(), lanes: results });
   return results;
 }
 
@@ -65,6 +65,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     if (unapproved.length) {
       console.error(unapprovedText(unapproved, ctx.root, "Approve them from the main conversation, then check again. Agents never approve: report this list."));
       reason = "unapproved";
+      writeJson(path.join(ctx.state, "checks", `${Date.now()}-${randomUUID()}.json`), { at: new Date().toISOString(), lanes: unapproved.map((lane) => ({ name: lane.name, status: "red", reason, seconds: 0, attempts: [] })) });
       return { code, sha: before.sha, lanes: names };
     }
     const files = opts.lane ? [] : changedFiles(ctx.root, opts.base || ctx.config.branches.base);
