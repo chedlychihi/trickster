@@ -332,7 +332,8 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
   characters (init warns), hooks run by Node, never by the shell (Git Bash and PowerShell alike).
 - `modes.default: "Normal"`; `modes.awayLengths: [1, 3, 5]` (hours), `modes.morning: "08:00"`, `modes.awayPriority: "below-normal"` (Away, #22).
 
-Config keys (values and an example: "## Config file"): `trickster` (version pin), `project` (name, owner, brief),
+Config keys (values and an example: "## Config file"): `trickster` (version pin), `channel` (`release` default or
+`dev`: setup-install spec, "Dev channel"), `project` (name, owner, brief),
 `branches` (base, live, protected, prefixes), `lanes` (name, command, files, cache, lock, lockWaitSeconds, failCount, timeoutMinutes) +
 `fallbackLane` + `releaseRunsAll`, `env` (pass), `ui` (screenshotLane, lookStep, uxReviewer), `runtime` (paths,
 protected, docsMap, scanRoots), `state` (dir, retentionDays), `prGate` (localCheck, status, testsFirst, prTemplate,
@@ -349,6 +350,7 @@ approves its summary. Every key has a default; the values below are an example w
 {
   "version": 1,                       // config format; `trickster update` migrates older formats
   "trickster": "1.0.0",               // the pinned version (plugin and npm package); moved by a PR
+  "channel": "release",               // or "dev": merge bumps and tags <next>-dev.<N>; update takes dev tags
   "project": {
     "name": "shop-web", "owner": "<github login>",   // owner: the clone the playbook's owner part applies to
     "brief": "A web shop: a Node and Express API with PostgreSQL, and a React front end."   // the job card's project paragraph
