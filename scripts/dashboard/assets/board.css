@@ -26,7 +26,7 @@
 .needs-strip{background:var(--you-soft);border:1px solid var(--you-line);border-radius:8px;padding:12px;max-height:32vh;overflow:auto}
 .needs-strip h2,.needs-strip h2 a{color:var(--you)}.need{margin-top:6px}.need>.row{min-height:30px}
 .need .id-pill{color:var(--you);background:var(--you-pill)}
-.need button,.need .button,.inbox-row button{display:inline-flex;align-items:center;height:26px;min-height:0;padding:0 9px}
+.need>div.row>button,.need>div.row>.button,.inbox-row>div.row>button{display:inline-flex;align-items:center;height:26px;min-height:0;padding:0 9px}
 .inline-box{padding:10px;margin-top:6px;border:1px solid var(--accent-line);border-radius:8px;background:var(--accent-soft)}
 .inline-box textarea{width:100%;min-height:70px;margin-bottom:8px}.inline-box input[type=number]{width:85px}.inline-box label{color:var(--muted);font-size:11px}
 .inbox-strip,.running-strip,.after-merge{background:var(--panel);border:1px solid var(--line2);border-radius:8px;padding:12px}
@@ -72,6 +72,7 @@
 .done-section>h3{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--text)}
 .done-count{background:var(--card);border:1px solid var(--line2);border-radius:999px;padding:0 7px;font-size:12px;font-weight:400;color:var(--muted)}
 .done-days{display:flex;flex-direction:column;gap:10px}.done-day{min-width:0}.done-day h3{font-weight:400;color:var(--muted)}
+.done-pr{display:inline-block;color:var(--green-ink);background:var(--green-soft);border:1px solid var(--green-line);border-radius:999px;padding:0 7px;text-decoration:none}
 .done-card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 9px;margin-bottom:8px;display:flex;flex-direction:column;gap:6px;font-size:11px}
 .hold-line{font-size:12px;color:var(--muted)}.hold-line summary{cursor:pointer;margin-bottom:10px}.hold-line [data-part^=card-]{max-width:240px}
 @media(max-width:900px){.last-run .ellipsis{max-width:180px}.run-row>.row{flex-wrap:wrap}.board-page{overflow-x:auto}.inbox-row>.row{flex-wrap:wrap}.done-days{overflow-x:auto}}

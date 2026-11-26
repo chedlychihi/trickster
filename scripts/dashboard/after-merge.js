@@ -1,16 +1,20 @@
 // Resolved work has its own day columns, outside the open story lanes.
 const { esc, part } = require("./html");
 const { href } = require("./filters");
-const { titleOf, prPill, kindLabel } = require("./board-card");
+const { titleOf, kindLabel } = require("./board-card");
 const { stageGlyph } = require("./stages");
 const { minutes } = require("./run-rows");
 const dayLabel = (at) => new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+// The Done trail's own green pill; the board card keeps its dot-and-text PR line (prPill)
+function donePill(pr, repo) {
+  return repo ? `<a class="done-pr" href="${esc(`https://github.com/${repo}/pull/${encodeURIComponent(pr)}`)}">PR #${esc(pr)}</a>` : `<span class="done-pr">PR #${esc(pr)}</span>`;
+}
 function doneCard(item, context) {
   const { state } = context, resolution = item.resolution;
   const target = resolution?.to;
   const check = state.checks.find((one) => one.story === item.id || (one.branch && one.branch === item.link?.branch));
   let trail = `Done ${esc(dayLabel(item.doneAt))}`;
-  if (resolution?.kind === "done") trail = `Done in ${prPill(resolution.pr || item.link?.pr || "?", context, "green")}${check ? ` <span class="green">✓ ${minutes(check.seconds)}</span>` : ""}`;
+  if (resolution?.kind === "done") trail = `Done in ${donePill(resolution.pr || item.link?.pr || "?", context.repo)}${check ? ` <span class="green">✓ ${minutes(check.seconds)}</span>` : ""}`;
   if (["moved", "duplicate"].includes(resolution?.kind)) trail = `${resolution.kind === "moved" ? "Moved to" : "Duplicate of"} <a class="id-pill" href="/story/${Number(target)}">#${Number(target)}</a>`;
   if (resolution?.kind === "wont-do") trail = `<span class="ellipsis" title="${esc(resolution.reason)}">Won't do: ${esc(resolution.reason)}</span>`;
   const title = titleOf(item, state, true);
