@@ -28,6 +28,7 @@ Flow:
      - Parallel now: up to 3 lines, one per role: you (spec Q&A, look, merge), agents (build, ship), test-writer
        (failing tests for an agreed spec). Each names one story of the path.
      - Parked: every story `offPath` returns, "#id (short name): <one-line reason>". Never silent.
+     - Postponed: every carried-over story (see Carried over), its own line, wherever it sits.
   5. One question (question tool): "OK / change". Change: the user's words, the plan again, the same question.
   6. On OK: only `trickster story batch set <name> <ids…> --goal "<goal>"`, the path's ids in order; the order of
      `batch.ids` is the path (to confirm. Recommended: no `story set --next`, which advances the stage
@@ -41,10 +42,26 @@ Ranking (pure, in `scripts/story/planner.js`):
      only, as the dashboard's needs-you `unblocks` in `board.js:27`, no chains). A story that blocks every ship (a
      red base branch, a broken check, a gate's own bug) ranks above all (to confirm. Recommended: tag `ship-blocker`
      through the existing `story set <id> --tag`; no new field).
-  2. Then in progress (Spec to Waiting merge) before Todo, as the Priorities rule of the skill already says.
-  3. Then the owner's order: the Next order (`order`, then id).
-  4. Ties: smallest estimate first.
+  2. Foundations first: a story that makes later stories faster, cheaper or live ("leverage": the dev and release
+     flow, workflow speed, checks, review quality) ranks above feature work, after only the ship blockers. On 26-11
+     such work was postponed across hand-offs while features went first, though each would have sped up every next
+     story (a dev channel running main instead of waiting for a release, a light path for small fixes, compare
+     first, check diagnostics). Among leverage stories, rules 1, 3, 4 and 5 order them. How leverage is known (to
+     confirm. Recommended: a `leverage` tag, set with `story set <id> --tag` when the story is triaged or planned;
+     the orchestrator proposes it in the triage question for a story under a workflow or tooling main story, the
+     user confirms; no main-story rule in code, since main stories are each project's own).
+  3. Then in progress (Spec to Waiting merge) before Todo, as the Priorities rule of the skill already says.
+  4. Then the owner's order: the Next order (`order`, then id).
+  5. Ties: smallest estimate first.
   A story whose `after` names an open story is never placed before it.
+Carried over: a story that was named in a session hand-off's plan or Next and has not started across N hand-offs
+  (to confirm. Recommended: N = 2) gets its own line in the plan, under Parked or on the path, never dropped:
+  "#id (short name): postponed N times: speeds up <stories>" (the stories that wait on it, or "every next story" for
+  a `leverage` story). The owner decides it out loud: on the path, or parked with a reason. Where the count comes
+  from (to confirm. Recommended: the session hand-off's history, `<state>/handoffs/session.json`, which already keeps
+  the last 20 hand-offs with their `at` (`scripts/story/handoffs.js`): a hand-off counts for a story when its text
+  names "#id" and the story has no start fact (`agent-started` or a stage move past Todo) after that hand-off's `at`.
+  No new state; a batch history would need a new field and a migration step).
 Parallel now (to confirm, the owner named the roles, not the rule. Recommended: as drafted, one story per lane, the
   agents' lane uses `notice.md`'s slots): the user's lane takes the first path story that
   waits on a spec Q&A, a look or a merge; the agents' lane the first path story with agreed spec and tests
@@ -103,7 +120,8 @@ Reuse: `trickster story batch set … --goal` and `batchLine` (`cli-cards.js`, `
   `place`, `freshLanes`, `plan` (`estimates.js`); `parseAfter` and the `after` links (`links.js`); the needs-you
   `unblocks` count (`scripts/dashboard/board.js`); the Next order, read only (`order` in
   `scripts/dashboard/filters.js`); `story set --tag` for `ship-blocker`; the question tool; the goal line and the
-  new-stories cap of `session-goal.md`; skill `reuse-first` before `planner.js`.
+  new-stories cap of `session-goal.md`; `readSession` and the hand-off history (`scripts/story/handoffs.js`) for the
+  postponed count; skill `reuse-first` before `planner.js`.
 Not included: a planner agent; a value or priority field; replanning after merges; planning across clones; a Gantt
   view; changing estimates (#87 reads them as they are).
 Open questions: the (to confirm) items above.
@@ -111,7 +129,8 @@ Open questions: the (to confirm) items above.
 ## Spec values
 
 - Unblocks: open stories only, direct waits only; a cycle in `after` is reported, never looped.
-- Ship blocker: tag `ship-blocker`.
+- Ship blocker: tag `ship-blocker`. Leverage: tag `leverage`.
+- Postponed: N = 2 hand-offs without a start fact; at most the last 20 hand-offs are read.
 - Estimate: `storyEstimate(item).total` in minutes; "few runs" shown as today.
 - Path size: at most 6; the next 3 on the dashboard.
 - Empty list: "Nothing open: add a story or pick from the Inbox".
@@ -120,19 +139,27 @@ Open questions: the (to confirm) items above.
 
 Rules (unit, `test/planner.test.js`, pure, fake list and facts):
   - a story that 2 others wait on ranks before one that 1 waits on; a `ship-blocker` tag ranks first;
+  - a `leverage` story ranks above a feature story that unblocks more, below a `ship-blocker`; two leverage stories
+    keep rules 1, 3-5 between them; a leverage story still never precedes a story its `after` names;
+  - carried over: a story named in 2 hand-offs of the history with no start fact after them has the line "postponed
+    2 times: speeds up #a, #b"; named once, or started after the second, no line; the line names the stories that
+    wait on it, "every next story" for a `leverage` one; a hand-off history missing or unreadable → no line, no throw;
   - same unblocks: in progress before Todo; then Next order; then smaller estimate;
   - a story never precedes a story its `after` names; an `after` cycle is reported;
   - parallel: one story per lane, a story in one lane only; the agents' lane respects the slot count;
   - `offPath`: every open story not on the path and blocking no path story appears once; Done, Inbox, on-hold never.
 Journey (`test/journeys/planner.test.js`): a temp repo (spaces and non-ASCII letters in its path) with 6 stories
   and 2 waits-for links → `trickster story plan --path` prints path, estimates, unblocks, parallel and parked in
-  that order; `batch set` with the path → `batch show` and `batch line` give the goal and the ids in order.
+  that order; `batch set` with the path → `batch show` and `batch line` give the goal and the ids in order. With a
+  `leverage` tag on a Todo story, it prints above a feature story that unblocks more; after two `story handoff`
+  saves naming an unstarted story, the output has its "postponed 2 times" line.
 Dashboard (tests that change: `test/dashboard-part3.test.js`'s head check of `data-plan` / "Next 2 hours", and the
   check of the "The next 2 hours" card of `scripts/dashboard/lists.js:37`): with a batch, the head and the card show
   "Plan", the goal, 3 path stories, parallel and the parked count, all escaped; without a batch, "No plan yet: say
   replan"; no "Next 2 hours" left.
 Skills (`test/story-management-skills.test.js` pattern): `orchestrate/SKILL.md` step 3 names `plan.md`; `plan.md`
-  holds the four parts, one question, the OK writes; `checkup` names replan; `notice.md` says a merge does not
+  holds the four parts and the postponed line, one question, the OK writes; `list.md` triage proposes the
+  `leverage` tag; `checkup` names replan; `notice.md` says a merge does not
   replan.
 The real run: through Claude Code in this repository, from the tag: session start shows the plan and one question,
   OK writes the batch; "replan" after a new idea; the dashboard head shows the Plan; `/clear`, then orchestrate
