@@ -3,13 +3,23 @@
 // a started agent is refused, and every story rule (stories.js, rules.js) applies on save. Tests:
 // test/phase3-stories.test.js, test/phase6-dashboard.test.js.
 const S = require("./stories");
+const Inbox = require("./inbox");
 
 // The fields a fact decides (sync.js factsDecided): typed only with a forced reason
 const DERIVED = ["stage", "agent", "pr"];
 
+/** The one agent gate: an agent's done, drop, decline or wont-do is a `later` log entry (a proposal), never the change */
+function agentProposal(list, id, label, reason, { by, now }) {
+  const found = S.find(list, id);
+  return found.error ? found : Inbox.proposal(list, found.item, `${label}: ${reason || found.item.title}`, { by, now });
+}
+
 /** { status, item } or { status, error } */
-function typedSet(store, id, fields, { by = "claude", force, actor = by, now = store.now(), expect } = {}) {
+function typedSet(store, id, fields, { by = "claude", force, actor = by, now = store.now(), expect, agent = Boolean(process.env.TRICKSTER_AGENT) } = {}) {
   const item = store.read().items.find((one) => String(one.id) === String(id));
+  if (item && agent && (fields.stage === "done" || fields.resolution?.kind === "wont-do" || fields.drop)) {
+    return store.change((list) => agentProposal(list, id, "Close", fields.resolution?.reason || fields.reason || force, { by: actor, now }));
+  }
   const decided = DERIVED.filter((key) => key in fields && item?.factsDecided?.[key]);
   const fixed = item && "kind" in fields && fields.kind !== item.kind ? require("./cards").kindFixed(store, item) : null;
   if (fixed) return { status: 409, error: fixed };
@@ -18,7 +28,7 @@ function typedSet(store, id, fields, { by = "claude", force, actor = by, now = s
   }
   const forced = Object.fromEntries(decided.map((key) => [key, fields[key]]));
   const typed = Object.fromEntries(Object.entries(fields).filter(([key]) => !decided.includes(key)));
-  let result = Object.keys(typed).length || !decided.length ? store.change((list) => S.setStory(list, String(id), typed, { by, now, expect, kinds: store.kinds })) : { status: 200, item };
+  let result = Object.keys(typed).length || !decided.length ? store.change((list) => S.setStory(list, String(id), typed, { by, now, expect, kinds: store.kinds, config: store.config })) : { status: 200, item };
   if (!result.error && decided.length) {
     const recorded = store.record({ story: String(id), kind: "forced", by: actor, data: { fields: forced, reason: force } });
     if (recorded.error) return { status: 409, error: recorded.error };
@@ -27,4 +37,4 @@ function typedSet(store, id, fields, { by = "claude", force, actor = by, now = s
   return result;
 }
 
-module.exports = { typedSet };
+module.exports = { typedSet, agentProposal };

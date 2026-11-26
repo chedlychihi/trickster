@@ -10,7 +10,9 @@ It comes in two parts. A Claude Code plugin brings the agents, skills, rules and
 
 **Status:** phases 1-4, phase 5a (lane engine), 5b1 (light check, ship queue, merge gate and runs), 5b2 (release
 run, screenshot lane, PR checks), 5c (standalone checks), 6 (dashboard), 7 (optional Codex), 8 (installer and update)
-and 9 (generic import). The plugin manifest and the CLI exist. The hooks run from a
+and 9 (generic import). Story management PR 1 (#22): model and verbs built (main stories, milestones, Inbox exits,
+resolutions, log and Done when). Migration and readers follow in PR 2; skills and rules in PR 3.
+The plugin manifest and the CLI exist. The hooks run from a
 SHA-verified copy of the pinned version, and refuse commits and pushes when that copy is missing or changed.
 `trickster.config.json` is checked against its schema (`trickster doctor` names a bad key), state files are written
 atomically, and `trickster doctor --git-hooks` installs git hooks that refuse commits, merges and pushes on the
@@ -52,6 +54,14 @@ Setup/install part 1 (#19): the Bash/PowerShell `git-flags` hook checks git argu
 commit messages naming `--no-verify` and reads of `approvals.json` pass. Update removes the four old text rules in both
 shells, preserving owner rules. Guarded-branch push, `core.hooksPath`, and commit/push hook-skip prefix deny rules stay
 as guards when the hook is skipped. Routine approvals and fact fixes run in chat.
+Setup/install part 2 (#19): `/trickster:update` runs `trickster update --from-chat <version>`, which moves the plugin
+through the `claude` CLI in the main checkout (marketplace ref `#v<version>`, a stale worktree install record removed
+first, a re-register fallback when the version did not move), then runs the new plugin's `trickster update`; the owner
+reloads plugins, with no terminal step. `trickster setup --shim` (on your yes) puts `trickster` on your own terminal's
+PATH: `%USERPROFILE%\.trickster\bin\trickster.cmd` and the user Path on Windows (never `setx`, never the machine Path),
+`~/.trickster/bin/trickster` and a printed profile line elsewhere; the shim runs the nearest project's pinned copy;
+`trickster setup --remove-shim` undoes it. `doctor --setup` warns (never fails) for a user-scope plugin; `validateConfig`
+refuses a `devEnv.worktreeRoot` inside `state.dir`; `trickster update` names the deny rules it removed.
 Phase 3: `trickster story` keeps the clone's stories in `.trickster/` (stages, steps, tasks, sub-stories, waits), a
 facts log moves them, `trickster story watch` reads the merged PRs on GitHub (two clones stay in step), and
 `trickster doctor --restore` rebuilds the list from the facts and the PRs. Phase 4: job cards (`trickster story card`,

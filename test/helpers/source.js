@@ -20,7 +20,7 @@ const MIGRATIONS = [{
   config: (raw) => { if (raw.dashboard && raw.dashboard.port !== undefined) { raw.dashboard.listenPort = raw.dashboard.port; delete raw.dashboard.port; } return raw; },
   state: (dir) => { const from = path.join(dir, "seen-users.json"); if (fs.existsSync(from)) fs.renameSync(from, path.join(dir, "users-seen.json")); },
 }];
-module.exports = { MIGRATIONS };
+module.exports = { MIGRATIONS, REPAIRS: [] };
 `;
 // The same, throwing after it has renamed the state file (halfway)
 const THROWING = MIGRATION.replace(`path.join(dir, "users-seen.json")); },`, `path.join(dir, "users-seen.json")); throw new Error("migration 2 broke halfway"); },`);
@@ -39,7 +39,7 @@ function makeNext(dir, migrations) {
   for (const file of ["package.json", path.join(".claude-plugin", "plugin.json")]) patch(path.join(dir, file), [[`"version": "${PIN}"`, `"version": "${NEXT}"`]]);
   patch(path.join(dir, "scripts", "lib", "config.js"), [
     ["const FORMAT = 1;", "const FORMAT = 2;"],
-    ["dashboard: obj({ port: int(1, 65535) })", "dashboard: obj({ listenPort: int(1, 65535) })"],
+    ["dashboard: obj({ port: int(1, 65535),", "dashboard: obj({ listenPort: int(1, 65535),"],
     ["dashboard: { port: 7777 }", "dashboard: { listenPort: 7777 }"],
   ]);
   fs.writeFileSync(path.join(dir, "scripts", "lib", "migrations.js"), migrations);

@@ -69,7 +69,7 @@ test("story add/set: an extension kind is accepted and kept; an unknown kind is 
 
 test("an extension kind behaves as its like: the branch prefix and the skipped stages", (t) => {
   const p = setup(t, [KIND, { kind: "kind", name: "copy", like: "docs" }]);
-  p.ok("add", "Draw the shop page", "--kind", "screens");
+  p.ok("add", "Draw the shop page", "--kind", "screens", "--done-when", "Page drawn");
   p.ok("add", "Word the shop page", "--kind", "copy");
   assert.match(p.ok("pr-name", "1"), /^fix\/1-draw-the-shop-page/);
   assert.match(p.ok("pr-name", "2"), /^docs\/2-word-the-shop-page/);
@@ -91,7 +91,7 @@ test("tests-first gate: an extension kind is gated when its like or the kind its
 
 test("story card: an extension kind like fix waits for its tests-written fact", (t) => {
   const p = setup(t);
-  p.ok("add", "Draw the shop page", "--kind", "screens");
+  p.ok("add", "Draw the shop page", "--kind", "screens", "--done-when", "Page drawn");
   const brief = p.story("card", "brief", "1");
   assert.notEqual(brief.status, 0);
   assert.match(brief.stderr, /no tests-written fact: a screens story/);

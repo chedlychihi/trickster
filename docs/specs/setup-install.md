@@ -92,7 +92,9 @@ Open questions: none (decisions below).
   still shows the old version: `claude plugin marketplace remove trickster --scope project` (never without
   `--scope`: that removes it from every scope), `claude plugin marketplace add <owner>/<repo><ref> --scope project`,
   `claude plugin install trickster@trickster --scope project`; (4) `trickster update` from the new plugin. The `<ref>`
-  syntax (`#v<version>` or `@v<version>`) is fixed by the part's real run before its tests, and the skill names it.
+  is `#v<version>` (Claude Code's plugin CLI reference: `owner/repo#ref` clones pinned to that tag; `@ref` also
+  works); the part's real run confirms it before merge, and the skill names it. A tag ref follows the tag's commit;
+  trickster never moves a tag.
   A fake `claude` script tests the order only; the real run is the gate. Seen in the v0.1.3 real run (25-11): `claude
   plugin update --scope project` updates the first project-scope install record of the plugin, whatever folder it
   runs in, so a stale record for a worktree path takes the update. Step (2) therefore first lists the records in
@@ -104,6 +106,14 @@ Open questions: none (decisions below).
   so. The user PATH is changed only on yes. Windows: the user `Path` value under `HKCU\Environment`, kept as
   `REG_EXPAND_SZ`, the folder appended once, then a settings-change broadcast; never `setx` (it cuts at 1024
   characters) and never the machine Path.
+- Lows built with part 2 (owner 25-11; issues #59 and #31): (a) `scripts/checks/setup.js` main-checkout line: a
+  plugin enabled at user scope is a warning naming the project install still needed, never a fail; (b) the unused
+  `{ REPAIRS = [] }` defaults in `scripts/install/plugin-settings.js` and `update.js` removed; (c) the settings
+  REPAIRS step in `scripts/lib/migrations.js` without no-op `notice`/`config` parts (optional in the step shape), and
+  it says what it removed; (d) `test/journeys/setup.test.js:80` spacing; (e) `validateConfig` refuses a
+  `devEnv.worktreeRoot` inside `state.dir` (its links would make every update's backup fail), naming the key; (f)
+  `scripts/install/source.js` runs git with `-c protocol.ext.allow=never`; (g) `update.js`: putting the old copy back
+  failing gives one error naming the aside folder, never a raw stack.
 - Dev channel: version `<next>-dev.<N>`, `<next>` the patch after the latest release, `N` one past the highest
   `v<next>-dev.*` tag. `trickster merge` commits the bump of `package.json` and `.claude-plugin/plugin.json` on the
   PR's branch (one commit, "Version <v>"), waits for its checks, merges, then creates the tag with `gh api
@@ -135,7 +145,11 @@ Part 1 (`test/setup-install.test.js`): passes: `git commit -m "x --no-verify"`, 
 Part 2 (`test/setup-install.test.js`, fake `claude` script): from a worktree, the lines run in the main checkout in
   order: update first; the remove/add/install fallback only when the version did not move; `remove` always carries
   `--scope project`; then `trickster update`. The shim runs the pinned copy of the nearest project; outside a project
-  it says so; the PATH change only on yes, once, kept expandable (a fake registry).
+  it says so; the PATH change only on yes, once, kept expandable (a fake registry). The marketplace add line carries
+  `#v<version>`; a stale worktree install record is uninstalled from its worktree first. Lows: a user-scope plugin
+  gives the setup warning, not a fail; the REPAIRS step reports what it removed; a `worktreeRoot` inside the state
+  folder is refused naming it; the source's git calls carry `protocol.ext.allow=never`; a failed restore of the old
+  copy names the aside folder.
 Part 3 (`test/setup-install.test.js`, a bare remote, fake `gh`): a merge in a `dev` project commits "Version
   0.1.3-dev.1" on the PR branch (never on the base), merges and tags `v0.1.3-dev.1`; the next is `-dev.2`; the tag
   call answering 422 (two merges racing) stops with that message and leaves the merge; `update` pins a `-dev` tag;
@@ -163,4 +177,9 @@ branch and tagged through `gh api`, ruleset, tools-list and PATH details.
 Part 1 implemented: `git-flags` parses git arguments and shell write targets; settings repairs remove exactly the
 old text rules, preserving the prefix and `core.hooksPath` guards. Routine approvals and fact fixes already run in
 chat. Automated verification accompanies the build; the orchestrator's real Claude Code run remains open.
-Parts 2–4 are not built; tests first per part (part 2's `<ref>` syntax is fixed by its real run first).
+Part 2 built (25-11): `trickster update --from-chat <version>` runs the update lines (`scripts/install/plugin-update.js`);
+`trickster setup --shim | --remove-shim` (`scripts/install/shim.js`; a copied `shim-run.js` runs the nearest project's
+pinned copy; macOS/Linux write the shim file only and print the one profile line, no profile is edited); lows a-g done
+(d was the test spacing). Automated tests use a fake `claude` and a fake registry; the real run (the `#v<version>` ref,
+update from chat with a stale worktree record, PATH in the owner's PowerShell) remains open.
+Parts 3–4 are not built; tests first per part.

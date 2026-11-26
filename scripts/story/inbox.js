@@ -1,0 +1,70 @@
+// Ideas leave the Inbox by exactly one recorded exit. Proposals never decide an agent's decline.
+const { refused } = require("./text");
+const M = require("./management");
+const { findMain } = require("./mains");
+
+function idea(list, text, { main, by = "you", now, config } = {}) {
+  if (main !== undefined) {
+    const target = findMain(list, main);
+    if (target.error) return target;
+  }
+  return require("./stories").addStory(list, { text, stage: "inbox", ...(main !== undefined ? { parent: main, forceSplit: true } : {}) }, { by, now, config });
+}
+
+function proposal(list, item, text, options) {
+  const logged = M.logEntry(item, "later", text, options);
+  return logged.error ? logged : { status: 200, list: { ...list, items: list.items.map((one) => one.id === item.id ? logged.item : one) }, item: logged.item };
+}
+
+function triage(list, id, exit, fields = {}, { by = "you", now, config = {}, agent = false, away = false } = {}) {
+  const S = require("./stories");
+  const found = S.find(list, id);
+  if (found.error) return found;
+  const item = found.item;
+  if (item.stage !== "inbox") return refused(400, `#${item.id} is not in the Inbox`);
+  if (!["accept", "duplicate", "decline", "snooze"].includes(exit)) return refused(400, "An Inbox exit is accept, duplicate, decline or snooze");
+  if (away || (agent && exit === "decline")) return proposal(list, item, `${exit}: ${fields.reason || item.title}`, { by, now });
+  const data = { exit };
+  if (exit === "accept") {
+    if ((fields.main === undefined) === (fields.story === undefined)) return refused(400, "Accept needs --main <id> or --story <id>");
+    if (fields.main !== undefined) {
+      const target = findMain(list, fields.main);
+      if (target.error) return target;
+      const cap = config.stories?.caps?.openPerMain ?? 5;
+      if (require("./mains").openFor(list, target.item.id).length >= cap) return refused(409, `#${target.item.id}: ${cap}/${cap} open`);
+      data.main = target.item.id;
+    } else {
+      const target = S.find(list, fields.story);
+      if (target.error) return target;
+      if (target.item.id === item.id || target.item.stage === "done" || target.item.level === "main") return refused(400, "Accept as a step needs another open story");
+      const step = require("./steps").changeStep(target.item, { add: item.details || item.title }, { by, now });
+      if (step.error) return step;
+      data.story = target.item.id;
+    }
+  }
+  if (exit === "duplicate") {
+    const target = S.find(list, fields.to);
+    if (target.error) return target;
+    if (target.item.id === item.id) return refused(400, "An idea can't duplicate itself");
+    data.to = target.item.id;
+  }
+  if (exit === "decline") {
+    if (!String(fields.reason || "").trim() || fields.reason.length > 200) return refused(400, "Decline needs a reason, at most 200 characters");
+    data.reason = fields.reason;
+  }
+  if (exit === "snooze") {
+    if ((fields.until === undefined) === (fields.on === undefined)) return refused(400, "Snooze needs --until <date> or --on <id>");
+    if (fields.until !== undefined) {
+      if (!M.validDate(fields.until)) return refused(400, "Snooze date must be YYYY-MM-DD");
+      data.until = fields.until;
+    } else {
+      const target = S.find(list, fields.on);
+      if (target.error) return target;
+      if (target.item.id === item.id) return refused(400, "An idea can't snooze on itself");
+      data.on = target.item.id;
+    }
+  }
+  return M.event(list, item, "triaged", data, { by, now });
+}
+
+module.exports = { idea, proposal, triage };

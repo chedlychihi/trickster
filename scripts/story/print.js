@@ -43,7 +43,7 @@ function showText(item, { full = false } = {}) {
   if (item.needs) lines.push(`  needs you: ${text(item.needs)}`);
   if (item.link) lines.push(`  → ${linkText(item.link)}`);
   if (item.details) lines.push(`  details: ${text(item.details)}`);
-  for (const step of item.steps) lines.push(`  ${step.done ? "[x]" : "[ ]"} ${step.id}. ${text(step.text)}`);
+  for (const step of item.steps) lines.push(`  ${step.done ? "[x]" : "[ ]"} ${step.id}. ${text(step.text)}${step.doneBy ? ` (${step.doneBy})` : ""}`);
   for (const task of item.tasks || []) lines.push(`  task ${task.done ? "[x]" : "[ ]"} ${task.id}. ${text(task.text)}${task.doneBy ? ` (${task.doneBy})` : ""}`);
   if (item.pictures?.length) lines.push(`  pictures: ${item.pictures.map((picture) => picture.path).join("  ")}`);
   if (item.note) lines.push(`  your note: ${text(item.note.text)}`);

@@ -13,7 +13,8 @@ const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf
 const LATER = {}; // every listed command is built (phases 1-9)
 const USAGE = `trickster ${VERSION}
   setup --detect | --answers <file>   what /trickster:setup runs: --detect prints what it proposes (writes nothing);
-                                      --answers writes trickster.config.json, .gitignore, the plugin pin and the clone letter
+                                      --answers writes trickster.config.json, .gitignore, the plugin pin and the clone letter;
+                                      --shim puts trickster on your own terminal's PATH (on your yes), --remove-shim undoes it
   approve <lane>                      record the owner's approval of a lane's command in this clone (screenshot: the UI lane)
   check [--light | --all | --lane <name>] [--story <id>]  gates, touched lanes and a UI story's screenshots;
                                       --all is the release run (every lane, no cache with releaseRunsAll)
@@ -37,6 +38,8 @@ const USAGE = `trickster ${VERSION}
   story check-tests <id>              tests-first commits and the tests-written fact's commit in git
   update [--source <repository>]      what /trickster:update runs: check this plugin against its tag, save it as the pinned
                                       copy, back up and migrate the config and state
+  update --from-chat <version>        what /trickster:update runs: moves the plugin to <version> through the claude CLI (in the
+                                      main checkout), then runs that plugin's update
   doctor --setup                      the setup check: node, git, gh, the config, the pinned copy, the git hooks, .gitignore
   import --from <adapter> [--dry-run] bring another workflow's stories into .trickster/; adapters are importer extensions`;
 
@@ -158,6 +161,7 @@ function main(argv) {
   if (command === "doctor" && require("../scripts/checks/doctor").FLAGS.some((flag) => rest.includes(flag))) return require("../scripts/checks/doctor").run(rest);
   if (command === "doctor" && rest.includes("--setup")) return require("../scripts/checks/setup").main();
   if (command === "doctor" && rest.includes("--audit")) return audit(rest);
+  if (command === "update" && rest.includes("--from-chat")) return require("../scripts/install/plugin-update").main(rest);
   if (command === "update") return require("../scripts/install/update").main(rest);
   if (command === "setup") return require("../scripts/install/setup").main(rest);
   if (command === "approve") return require("../scripts/lanes/approve-cli").main(rest);

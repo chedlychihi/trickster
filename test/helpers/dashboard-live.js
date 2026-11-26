@@ -19,7 +19,7 @@ function fixture(t, { extra = {}, bare = false } = {}) {
   const { openStore } = lib("story", "store.js");
   const { addStory, setStory } = lib("story", "stories.js");
   const store = openStore(where.main);
-  const add = (fields) => store.change((list) => addStory(list, fields, { by: "you" })).item;
+  const add = (fields) => store.change((list) => addStory(list, { doneWhen: ["x"], ...fields }, { by: "you" })).item;
   const set = (id, fields) => assert.equal(store.change((list) => setStory(list, String(id), fields)).status, 200);
   add({ title: "Cart total", kind: "feature" });
   add({ title: bare ? "Plain idea" : `${EVIL} title`, kind: "fix" });

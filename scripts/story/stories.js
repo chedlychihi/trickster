@@ -7,6 +7,8 @@ const { MAX_TITLE, MAX_STEP, MAX_DETAILS, clean, iso, titleFromText, refused } =
 const links = require("./links");
 const extras = require("./extras");
 const { ruleFor } = require("./rules");
+const management = require("./management");
+const { makeStep, changeStep } = require("./steps");
 
 const FORMAT = 1; // the newest list format this package writes
 const SIZES = ["S", "M", "L"];
@@ -24,7 +26,7 @@ function normalize(raw, { kinds = [] } = {}) {
   const items = raw.items.filter((item) => item && Number.isInteger(item.id)).map((item) => {
     const steps = (Array.isArray(item.steps) ? item.steps : []).filter((step) => step && Number.isInteger(step.id) && typeof step.text === "string").map((step) => ({ ...step, done: Boolean(step.done) }));
     return {
-      ...item, title: String(item.title || `#${item.id}`), details: String(item.details || ""), kind: typeof item.kind === "string" && item.kind ? item.kind : kindOf(item, kinds), stage: STAGE_IDS.includes(item.stage) ? item.stage : "todo",
+      ...management.defaults(item), title: String(item.title || `#${item.id}`), details: String(item.details || ""), kind: typeof item.kind === "string" && item.kind ? item.kind : kindOf(item, kinds), stage: STAGE_IDS.includes(item.stage) ? item.stage : "todo",
       needs: item.needs || null, agent: item.agent || null, link: item.link && (item.link.pr || item.link.branch) ? item.link : null, steps,
       nextStep: Math.max(Number.isInteger(item.nextStep) ? item.nextStep : 1, ...steps.map((step) => step.id + 1)), order: Number.isFinite(item.order) ? item.order : item.id,
     };
@@ -44,8 +46,8 @@ function find(list, ref) {
 function moveTo(item, stage, { now, by = "claude", why = "" } = {}) {
   if (stage === item.stage) return item;
   const next = { ...item, stage, stageLog: [...(item.stageLog || []), { stage, at: iso(now), by, ...(why ? { why } : {}) }] };
-  if (stage === "done") Object.assign(next, { doneAt: iso(now), closedBy: { by }, needs: null, agent: null, agentAt: null });
-  else Object.assign(next, { doneAt: null, closedBy: null });
+  if (stage === "done") Object.assign(next, { doneAt: iso(now), closedBy: { by }, resolution: management.resolution("done", item.link?.pr ? { pr: item.link.pr } : {}, by, now), needs: null, agent: null, agentAt: null });
+  else { Object.assign(next, { doneAt: null, closedBy: null }); delete next.resolution; }
   return next;
 }
 
@@ -65,7 +67,9 @@ function linkFrom(fields, current = null) {
 }
 
 /** The fields add and set share, put on `item` (a copy); a refusal, else null (kinds: the project's own) */
-function applyFields(list, item, fields, kinds = []) {
+function applyFields(list, item, fields, kinds = [], config = {}) {
+  const managementError = management.applyFields(item, fields, config);
+  if (managementError) return managementError;
   if ("title" in fields) {
     const title = clean(fields.title);
     if (!title) return refused(400, "Write the story first");
@@ -112,7 +116,7 @@ function applyFields(list, item, fields, kinds = []) {
   if (JSON.stringify(linked.link) !== JSON.stringify(item.link)) item.linkedAt = linked.link ? item.updatedAt : null;
   item.link = linked.link;
   if ("parent" in fields) {
-    const parent = links.parentFrom(list.items, item.id, fields.parent, { force: fields.forceSplit === true });
+    const parent = links.parentFrom(list.items, item.id, fields.parent, { force: fields.forceSplit === true, cap: config.stories?.caps?.openPerMain });
     if (parent.error) return parent;
     if (parent.parent) item.parent = parent.parent; else delete item.parent;
   }
@@ -126,44 +130,50 @@ function applyFields(list, item, fields, kinds = []) {
 
 /** The list with `item` put in (or replaced), its waits settled and the story rules checked against `previous` */
 function saved(list, item, previous, now) {
+  item = management.touch(item, now);
   const items = previous ? list.items.map((entry) => (entry.id === item.id ? item : entry)) : [...list.items, item];
   const next = links.settle({ ...list, items }, now);
   const rule = ruleFor(item, previous, next);
-  if (rule) return refused(409, `#${item.id}: ${rule}`);
+  if (rule) return refused(409, rule.startsWith(`#${item.id} has `) ? rule : `#${item.id}: ${rule}`);
   return { status: 200, list: next, item: next.items.find((entry) => entry.id === item.id) };
 }
 
 /** A new story from { title | text, details, kind, stage, needs, agent, pr, branch, steps, parent, after, tag, … } */
-function addStory(list, fields = {}, { by = "claude", now, kinds = [] } = {}) {
+function addStory(list, fields = {}, { by = "claude", now, kinds = [], config = {} } = {}) {
   const given = typeof fields === "string" ? { title: fields } : { ...fields };
   if (given.title === undefined && given.text !== undefined) {
     const title = titleFromText(given.text);
     if (title.error) return refused(400, title.error);
     Object.assign(given, { title: title.title, details: given.details ?? given.text });
   }
-  if (!BY.includes(by)) return refused(400, "Added by: claude or you");
+  if (!BY.includes(by) && given.stage !== "inbox") return refused(400, "Added by: claude or you");
   const stage = given.stage ?? "todo";
   if (!OPEN.includes(stage)) return refused(400, `A stage is one of: ${OPEN.join(", ")}`);
-  const steps = (given.steps || []).map(clean).filter(Boolean);
+  const steps = (given.steps || []).map((text) => String(text).trim()).filter(Boolean);
   if (steps.some((text) => text.length > MAX_STEP)) return refused(400, `A step is ${MAX_STEP} characters at most`);
+  if (steps.length > 30) return refused(400, "A story keeps at most 30 open steps");
   const at = iso(now);
   const item = {
     id: list.next, title: "", details: "", kind: null, stage, needs: null, agent: null, agentAt: null, link: null, linkedAt: null,
-    steps: steps.map((text, index) => ({ id: index + 1, text, done: false, at, stage })), nextStep: steps.length + 1,
+    level: "story", milestone: null, doneWhen: [], log: [], touchedAt: at,
+    steps: steps.map((text, index) => makeStep(index + 1, text, { now, stage })), nextStep: steps.length + 1,
     order: lastOrder(list) + 1, by, addedAt: at, updatedAt: at, doneAt: null, closedBy: null, stageLog: [{ stage, at, by }],
   };
   const rest = Object.fromEntries(Object.entries(given).filter(([key, value]) => value !== undefined && !["stage", "steps", "text"].includes(key)));
-  const bad = applyFields(list, item, { title: "", ...rest }, kinds);
+  const queued = require("./mains").queueFor(list, given, config); // lazy: mains needs stories (cycle)
+  if (queued) { item.stage = "inbox"; item.stageLog[0].stage = "inbox"; }
+  const bad = applyFields(list, item, { title: "", ...rest, ...(queued || stage === "inbox" ? { forceSplit: true } : {}) }, kinds, config);
   if (bad) return bad;
   item.kind = kindOf(item, kinds);
-  return saved({ ...list, next: list.next + 1 }, item, null, now);
+  const result = saved({ ...list, next: list.next + 1 }, item, null, now);
+  return { ...result, ...(queued && !result.error ? { warning: queued } : {}) };
 }
 
 /**
  * A story changed: the fields of addStory, plus stage | next (the next stage for its kind); expect: its updatedAt when
  * the reader read it (changed since: refused); a new stage in another group puts it last there
  */
-function setStory(list, ref, fields = {}, { by = "claude", now, expect, why, kinds = [] } = {}) {
+function setStory(list, ref, fields = {}, { by = "claude", now, expect, why, kinds = [], config = {} } = {}) {
   const found = find(list, ref);
   if (!found.item) return found;
   const previous = found.item;
@@ -171,11 +181,13 @@ function setStory(list, ref, fields = {}, { by = "claude", now, expect, why, kin
   // The timestamp is also an optimistic concurrency token, even within the same millisecond.
   now = Math.max(Date.parse(iso(now)), (Date.parse(previous.updatedAt) || 0) + 1);
   let item = { ...previous, updatedAt: iso(now) };
-  const bad = applyFields(list, item, fields, kinds);
+  const bad = applyFields(list, item, fields, kinds, config);
   if (bad) return bad;
   const stage = fields.next ? nextStage(item.stage, item.kind, kinds) : fields.stage;
   if (stage !== undefined) {
     if (!STAGE_IDS.includes(stage)) return refused(400, `A stage is one of: ${STAGE_IDS.join(", ")}`);
+    const gate = management.doneWhenGate(item, previous, stage, list, config);
+    if (gate) return gate;
     const group = groupOf(item);
     item = moveTo(item, stage, { now, by, why });
     if (groupOf(item) !== group || item.stage !== previous.stage) { item.order = lastOrder(list) + 1; }
@@ -186,22 +198,8 @@ function setStory(list, ref, fields = {}, { by = "claude", now, expect, why, kin
 }
 
 /** A step added (open), or step n ticked / unticked */
-function stepStory(list, ref, change, { now } = {}) {
-  const found = find(list, ref);
-  if (!found.item) return found;
-  const item = { ...found.item, steps: [...found.item.steps], updatedAt: iso(now) };
-  if (change.add !== undefined) {
-    const text = clean(change.add);
-    if (!text) return refused(400, "Write the step first");
-    if (text.length > MAX_STEP) return refused(400, `A step is ${MAX_STEP} characters at most`);
-    item.steps.push({ id: item.nextStep, text, done: Boolean(change.done), at: iso(now), stage: item.stage });
-    item.nextStep += 1;
-  } else {
-    const at = item.steps.findIndex((step) => step.id === Number(change.step));
-    if (at < 0) return refused(404, `No step ${change.step} in #${item.id}`);
-    item.steps[at] = { ...item.steps[at], done: Boolean(change.done) };
-  }
-  return saved(list, item, found.item, now);
+function stepStory(list, ref, change, options = {}) {
+  return withItem(list, ref, (item) => changeStep(item, change, options), options);
 }
 
 /** A story changed by one of the pure functions of extras.js (apply(item) → { item } or a refusal) */
@@ -221,7 +219,8 @@ function undoStory(list, ref, { now } = {}) {
   if (found.item.stage !== "done") return refused(400, `#${found.item.id} is not Done`);
   const result = setStory(list, ref, { stage: "todo" }, { now });
   if (!result.list) return result;
-  return saved(result.list, { ...result.item, reopened: (found.item.reopened || 0) + 1, reopenedAt: iso(now) }, result.item, now);
+  const { resolution, ...open } = result.item;
+  return saved(result.list, { ...open, reopened: (found.item.reopened || 0) + 1, reopenedAt: iso(now) }, result.item, now);
 }
 
 /** A story deleted; its sub-stories stay, without a main story */
@@ -250,7 +249,7 @@ function moveStory(list, ref, before, { now } = {}) {
   for (let index = 1; index < slots.length; index += 1) slots[index] = Math.max(slots[index], slots[index - 1] + 1);
   group.splice(at, 0, item);
   const orders = new Map(group.map((entry, index) => [entry.id, slots[index]]));
-  const items = list.items.map((entry) => (orders.has(entry.id) ? { ...entry, order: orders.get(entry.id), ...(entry.id === item.id ? { updatedAt: iso(now) } : {}) } : entry));
+  const items = list.items.map((entry) => (orders.has(entry.id) ? { ...entry, order: orders.get(entry.id), ...(entry.id === item.id ? { updatedAt: iso(now), touchedAt: iso(now) } : {}) } : entry));
   return { status: 200, list: { ...list, items }, item: items.find((entry) => entry.id === item.id) };
 }
 

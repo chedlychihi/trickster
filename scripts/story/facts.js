@@ -8,9 +8,11 @@ const path = require("node:path");
 // The kinds of a story's fact, in the daily loop's order (spec Flow 4); hook-failed has no story
 const KINDS = ["added", "agent-started", "agent-resumed", "agent-stopped", "tests-written", "built", "fixes", "approved", "queued", "red", "pr", "shipped", "look-asked", "look-ok", "merged", "closed", "hold", "unhold", "forced", "removed", "merged-into"];
 KINDS.push("codex-started", "codex-done", "codex-red");
+KINDS.push("resolved", "triaged", "main-added", "main-renamed", "main-merged", "main-retired");
 const STORYLESS = ["hook-failed"];
 // The data a kind cannot do without (the test-writer's commit with its failing count: spec round 6); missing: refused
 const REQUIRED = { added: ["title"], "tests-written": ["branch", "commit", "failing"], pr: ["pr"], merged: ["pr"], closed: ["pr"], forced: ["fields", "reason"], "merged-into": ["into"] };
+Object.assign(REQUIRED, { resolved: ["kind"], triaged: ["exit"], "main-added": ["title"], "main-renamed": ["title"], "main-merged": ["into"], "main-retired": [] });
 const { STAGE_IDS, lookup } = require("./stages");
 const MAX_LINE = 4000;
 const MAX_TEXT = 300;
@@ -39,6 +41,8 @@ function problemOf(fact, extra = []) {
   const required = own ? own.requires || [] : lookup(REQUIRED, fact.kind) || [];
   const lacking = required.filter((key) => [undefined, null, ""].includes(fact.data?.[key]));
   if (lacking.length) return `a ${fact.kind} fact needs data ${required.join(", ")} (missing: ${lacking.join(", ")})`;
+  if (fact.kind === "resolved" && !require("./resolve").KINDS.includes(fact.data.kind)) return "A resolved fact needs kind done, moved, duplicate, wont-do or parked";
+  if (fact.kind === "triaged" && !["accept", "duplicate", "decline", "snooze"].includes(fact.data.exit)) return "A triaged fact needs exit accept, duplicate, decline or snooze";
   return fact.kind === "forced" ? forcedProblem(fact.data.fields) : null;
 }
 

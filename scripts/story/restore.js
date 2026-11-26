@@ -38,13 +38,15 @@ function restore(root, { clone, env = process.env, now = Date.now } = {}) {
       const ref = parseRef(fact.story);
       if (!own(ref) || gone.has(ref.id) || list.items.some((item) => item.id === ref.id)) continue;
       const at = fact.ts || iso(now());
-      list.items.push({ id: ref.id, title: fact.data.title, details: fact.data.details || "", kind: fact.data.kind, ...(fact.data.ext ? { ext: fact.data.ext } : {}), stage: "todo", by: fact.by === "you" ? "you" : "claude", addedAt: at, updatedAt: at, steps: [], stageLog: [{ stage: "todo", at, by: fact.by }] });
+      const fields = Object.fromEntries(["level", "milestone", "doneWhen", "parent", "ext"].filter((key) => fact.data[key] !== undefined).map((key) => [key, fact.data[key]]));
+      const stage = fact.data.stage || "todo";
+      list.items.push({ id: ref.id, title: fact.data.title, details: fact.data.details || "", kind: fact.data.kind, ...fields, stage, by: fact.by, addedAt: at, updatedAt: at, touchedAt: at, steps: [], stageLog: [{ stage, at, by: fact.by }] });
     }
     for (const pr of (prs || []).filter((one) => one.state === "MERGED")) {
       const ref = refIn({ title: pr.title, branch: pr.headRefName });
       if (!own(ref) || gone.has(ref.id) || list.items.some((item) => item.id === ref.id)) continue;
       const at = pr.mergedAt || iso(now());
-      list.items.push({ id: ref.id, title: titleWithoutRef(pr.title) || `#${ref.id}`, stage: "done", by: "claude", addedAt: at, updatedAt: at, doneAt: at, closedBy: { by: "merge", pr: pr.number }, link: { pr: pr.number, branch: pr.headRefName || null }, steps: [], stageLog: [{ stage: "done", at, by: "watcher" }] });
+      list.items.push({ id: ref.id, title: titleWithoutRef(pr.title) || `#${ref.id}`, stage: "done", by: "claude", addedAt: at, updatedAt: at, doneAt: at, closedBy: { by: "merge", pr: pr.number }, resolution: { kind: "done", pr: pr.number, by: "watcher", at }, link: { pr: pr.number, branch: pr.headRefName || null }, steps: [], stageLog: [{ stage: "done", at, by: "watcher" }] });
     }
     list.items.sort((a, b) => a.id - b.id);
     // The "added" facts are history, not new stories: no second line for them (store.change adds one per new id)

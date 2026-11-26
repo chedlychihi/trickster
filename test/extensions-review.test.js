@@ -91,10 +91,10 @@ test("a config whose stage ends with an unknown fact names the fix; the repair a
   const raw = { version: 1, trickster: PIN, extensions: [{ kind: "stage", name: "Waiting for deploy", after: "merge", endsWith: "deployed" }] };
   assert.throws(() => lib("lib", "config.js").parseConfig(JSON.stringify(raw)), /endsWith: deployed .*trickster update/);
   const { REPAIRS } = lib("lib", "migrations.js");
-  const fixed = REPAIRS.reduce((next, step) => step.config(next), structuredClone(raw));
+  const fixed = REPAIRS.reduce((next, step) => (step.config ? step.config(next) : next), structuredClone(raw));
   assert.deepEqual(errorsOf(fixed.extensions), []);
   assert.deepEqual(fixed.extensions.filter((one) => one.kind === "fact"), [{ kind: "fact", name: "deployed" }]);
-  assert.deepEqual(REPAIRS.reduce((next, step) => step.config(next), structuredClone(fixed)), fixed, "a second run changes nothing");
+  assert.deepEqual(REPAIRS.reduce((next, step) => (step.config ? step.config(next) : next), structuredClone(fixed)), fixed, "a second run changes nothing");
 });
 
 test("trickster update repairs an old stage's endsWith in the config and says so", (t) => {
@@ -120,23 +120,23 @@ for (const { endsWith, expected, after = "merge", manual } of repairCases) {
   test(`repair: endsWith ${endsWith}, after ${after} gives a valid config or an actionable refusal`, () => {
     const { REPAIRS } = lib("lib", "migrations.js");
     const before = structuredClone(raw);
-    const notices = REPAIRS.map((step) => step.notice(raw)).filter(Boolean).join("\n");
+    const notices = REPAIRS.map((step) => step.notice?.(raw)).filter(Boolean).join("\n");
     const errors = errorsOf(raw.extensions).join("\n");
     assert.match(notices, /Release sign-off/);
     if (manual) {
       assert.match(notices, manual);
       assert.doesNotMatch(errors, /trickster update adds it/);
       assert.match(errors, manual);
-      assert.throws(() => REPAIRS.reduce((next, step) => step.config(next), structuredClone(raw)), manual);
+      assert.throws(() => REPAIRS.reduce((next, step) => (step.config ? step.config(next) : next), structuredClone(raw)), manual);
     } else {
       assert.match(errors, /trickster update adds it/);
       assert.ok(notices.includes(JSON.stringify(endsWith)) && notices.includes(JSON.stringify(expected)), notices);
-      const fixed = REPAIRS.reduce((next, step) => step.config(next), structuredClone(raw));
+      const fixed = REPAIRS.reduce((next, step) => (step.config ? step.config(next) : next), structuredClone(raw));
       assert.deepEqual(errorsOf(fixed.extensions), []);
       assert.equal(fixed.extensions[0].endsWith, expected);
       assert.deepEqual(fixed.extensions.slice(1), [{ kind: "fact", name: expected }]);
-      assert.deepEqual(REPAIRS.reduce((next, step) => step.config(next), structuredClone(fixed)), fixed);
-      assert.ok(REPAIRS.every((step) => !step.notice(fixed)), "no notice on a second run");
+      assert.deepEqual(REPAIRS.reduce((next, step) => (step.config ? step.config(next) : next), structuredClone(fixed)), fixed);
+      assert.ok(REPAIRS.every((step) => !step.notice?.(fixed)), "no notice on a second run");
     }
     assert.deepEqual(raw, before, "planning and repairing leave the input alone");
   });

@@ -628,13 +628,18 @@ Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/pha
 
 ## Status
 
+Story management PR 1 (#22) built: model and verbs for main stories, milestones, Inbox exits, resolutions and log,
+with the Done when gate, facts and restore. Migration and readers are PR 2; skills and rules are PR 3.
+
 Plugin in the main checkout: `trickster doctor --setup` fails when the main checkout's `.claude/settings.json` lacks
 `trickster@trickster` (the desktop app loads a worktree session's plugins from there), naming `claude plugin install
 trickster@trickster --scope project` in the main checkout; `/trickster:update` says the same. Setup's approvals deny
 rule is `Edit(**/trickster/approvals.json)` only; a `REPAIRS` settings step (run by setup and update) removes the
 `Write(…)` rule earlier setups wrote. Setup/install part 1 (#19) adds hook `git-flags` for git arguments and approvals
 write targets; its settings repair removes the four text-matching rules in Bash and PowerShell. Guarded pushes,
-`core.hooksPath` rules and hook-skip prefix rules stay. Routine approvals and fact fixes run in chat.
+`core.hooksPath` rules and hook-skip prefix rules stay. Routine approvals and fact fixes run in chat. Part 2 adds
+`trickster update --from-chat <version>` (scripts/install/plugin-update.js), the PATH shim `trickster setup --shim |
+--remove-shim` (scripts/install/shim.js) and the lows of issues #59 and #31; real run open.
 
 Workflow wired in (#45): welcome adds the contract and orchestrate output; setup adds CLAUDE.md's Workflow block once; feature/fix requests go to feature-build and orchestrate. The real run is open.
 
