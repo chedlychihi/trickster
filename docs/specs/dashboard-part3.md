@@ -129,8 +129,8 @@ What each key touches (everything else stays whole):
   extension stages after Merge (After merge); an extension stage before Merge keeps its column. A column's id is its
   registry stage id (`todo`, `spec`, `building`, `checks`, `look`, `merge`, an extension's id), used by `?col=`,
   `data-column` and `dashboard.wip`; the label is display only.
-- Column heads (`div.colheads`, drawn once): per column `div.ch[data-column=<id>]`: 3px top edge `--stage-<id>`, the
-  glyph, the label (`Next`, `Spec`, `Build`, `Checks`, `Your look`, `Merge`), the count as a link
+- Column heads (`div.colheads`, drawn once): per column `div.ch[data-column=<id>]`, unboxed (fix round #85): the
+  glyph, the label (`Next`, `Spec`, `Build`, `Checks`, `Your look`, `Merge`), right after it the count as a link
   (`<a data-column-filter href="?col=<id>">n</a>`, pressed when filtered), the stage hint as `title`.
 - WIP hint: with `dashboard.wip.<stage>` set, the count reads `n/w`: `--amber` when n > w, with title `Limit <w>: finish
   one before starting another`; muted when n ≤ w. Unset: `n`.
@@ -171,7 +171,7 @@ bg `--card`, border `--line`, radius 8px, padding 8px 9px, gap 6px; hover `--car
 4. Steps `☑ d/t` (11px, muted; `--green` when all done).
 5. The agent: avatar (16px circle in the role colour, the role's first letter in `--bg`) and the role; under it
    `doing · n min` (muted, one line).
-6. The last check: a dot per lane (14px; `✓` `--green`, `✕` `--red`, `●` `--amber` running) and `n min`.
+6. The last check: a filled dot per lane (16px, mark in `--bg`: `✓` on `--green`, `✕` on `--red`, `●` on `--amber`), `n min`.
 7. `● PR #n`, linked to `https://github.com/<owner/repo>/pull/<n>` when origin's URL names github.com (`originRepo`,
    read once per render), else text; dot green passed, red failed, amber running, `--faint` none.
 Edges: needs you: 3px left `--you`. Stalled, a story past Todo (not Inbox, Done, On hold) whose `touchedAt` is over 24 h
