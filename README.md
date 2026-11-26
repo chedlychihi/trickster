@@ -70,7 +70,7 @@ refuses a `devEnv.worktreeRoot` inside `state.dir`; `trickster update` names the
 Phase 3: `trickster story` keeps the clone's stories in `.trickster/` (stages, steps, tasks, sub-stories, waits), a
 facts log moves them, `trickster story watch` reads the merged PRs on GitHub (two clones stay in step), and
 `trickster doctor --restore` rebuilds the list from the facts and the PRs. Phase 4: job cards (`trickster story card`,
-refused for a feature or fix story until its failing tests are recorded), the orchestrator's check and batch, the
+refused for a feature or fix story until its failing tests are recorded, except the light path), the orchestrator's check and batch, the
 hooks that track running agents and check PR bodies, `trickster doctor --audit`, and overrides of core agents,
 skills and rules (`trickster rule`). Phase 6: `trickster dashboard [--port N] [--restart | --ensure]`, a local dashboard on
 127.0.0.1 (Board with Running now, story panel, to-do list, Checks, Runs, and your project's extension pages);
@@ -95,6 +95,14 @@ stopped, temp folders not removed and missing timeouts. Lanes share per-user mac
 Codex run, collect and the ship check share heavy-job slots: Light/Night 1, Normal/Turbo 2, using the clone's mode.
 Commands still awaiting implementation say which phase builds them. Windows first. Private for
 now: no licence and no npm release.
+
+Small fixes and chores can use the **light path**: `trickster story card save <id> <card.md> --path light`.
+Qualifies: size S, Build expecting at most 50 changed lines outside tests, or visual-only Files (`.css`, `.scss`,
+`.html`, `.svg`, `.png`). Features, safety-gate files and `runtime.protected` paths never qualify; Codex keeps the
+test-writer. `prGate.lightPath` defaults to `{ "maxLines": 50, "sizes": ["S"], "kinds": ["fix", "chore"] }`;
+`false` disables it. The builder commits a failing test first, records `tests-written --by builder`, then commits
+the fix; visual-only fixes use a target check as a test source. One review at the end, affected tests while building,
+and the full suite once at ship in `trickster check --light`. The commit-order and merge gates still apply.
 
 Phase 5b1 adds `trickster check --light [--story <id>]`: tests-first for the linked story, secrets in the branch
 diff, docs impact notes, then selected lanes. Changes containing only `docs/` files or Markdown run no lanes.

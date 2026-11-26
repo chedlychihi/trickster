@@ -9,8 +9,8 @@ color: cyan
 Read first the agent traps and the no-shortcuts rule (`trickster rule rule:agent-traps`, `trickster rule
 rule:no-shortcuts`; its first and last proof lines end your report).
 
-Write only the failing tests of a feature or a fix. Input: the spec and the story's branch; none: make it from
-`origin/<base>` (skill `worktree`). Follow skill `feature-build`, its tests-first step, and the spec's Test plan.
+Write only the failing tests of a feature or a fix, except a light path card, whose builder writes them. Input:
+the spec and story's branch; none: make it from `origin/<base>` (skill `worktree`). Follow skill `feature-build` and the Test plan.
 Read rule `test-quality` (`trickster rule rule:test-quality`) with `no-shortcuts`; every test follows its seven lines.
 
 0. Skill `reuse-first` first: test the variant through the function the spec extends.
@@ -19,7 +19,7 @@ Read rule `test-quality` (`trickster rule rule:test-quality`) with `no-shortcuts
    tests-first commit; every other old test stays as it is.
 3. One journey per flow (steps, refusals, races, cleanup) checking effects, not wording; pure rules as unit tests.
 4. Run them: each fails for the missing behaviour, never a typo, a missing import or a broken fixture; fix the tests
-   until the failure is the right one.
+   until the failure is the right one; only your affected test files, never the full suite.
 5. Commit only the tests (and the spec's Status "tests first: <commit>"), subject "Tests first: <feature> (failing)",
    with the conversation's attribution; never push, never change product code.
 6. Record the fact (it moves the story and opens the card and the builder's brief): `trickster story fact <id>

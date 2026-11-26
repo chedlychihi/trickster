@@ -1,17 +1,19 @@
 # Job card: one brief format for trickster:builder and Codex
 
-After the spec is agreed and `trickster:test-writer`'s fact is recorded, the main conversation reads the code once and writes
-the card; `trickster story card save <id> <card.md> --for builder|codex|either` saves it on the story (refused with a
+After the spec is agreed and `trickster:test-writer`'s fact is recorded (or a light path is chosen), the main conversation reads
+the code once and writes the card; `trickster story card save <id> <card.md> --for builder|codex|either [--path light]` saves it (refused with a
 section missing, on a main story (use its sub-stories), or without a required `tests-written` fact). A `trickster:builder` brief is only
 `trickster story card brief <id>` ("Job card on story #<id>, branch <b>"); it reads the card with `card show <id>`.
 A Codex card gets the sandbox and patch rules from skill `codex` appended (`trickster story card rules codex`).
+The light path skips the fact at card time: its builder writes the failing-test commit and fact, then the fix commit.
+Visual-only fixes commit target values as a test source, compare the screen to Targets, and add no CSS unit test.
 
 ## The card's sections (a `## ` heading each)
 
 - **Problem**: what is wrong or missing, in a few lines.
 - **Files**: the files to change, one bullet each with a `path`, and the search that finds the rest.
 - **Build**: one bullet per change, each naming its file in backticks (the review checks it).
-- **Tests**: one bullet per test file or rule, the files in backticks; they are already written and failing.
+- **Tests**: one bullet per test file or rule, the files in backticks; already failing, or the light path builder writes them first.
 - **Spec values**: the spec's path and the exact values it fixes (texts, limits, names, who may do what), word for word.
 - **Don't touch**: files and folders other agents own (a `dir/**` or `dir/` covers everything under it).
 - **Extras** (when needed): drawings, before / after pictures.
@@ -34,7 +36,8 @@ The project: {{brief}} Other agents work in parallel on this computer: stay insi
    `git worktree add -b <branch> {{wt}} origin/<base>` for a new branch; the branch the brief names already exists (it
    holds the spec and the failing tests): `git worktree add {{wt}} <branch>`. Never commit, merge or push on a protected branch; never `--no-verify`; no `git stash`.
 3. Tests first: run the card's tests once, see them fail for the right reason, then change the code until they pass.
-4. Before you finish: the test files the change affects, then `trickster doctor --audit`; no file past 800 lines.
+4. Before you finish: only the affected test files, never the full suite; then `trickster doctor --audit`; no file past 800 lines.
+   Never run `npm test` or `trickster check` while building; the full suite runs once at ship.
 5. Docs: only the lines your change makes wrong, in the same branch; a doc at its size limit gets no new line (say so).
 6. [builder] Commit on your branch (the message ends with the co-author line you were given). Do NOT push and do NOT open a PR.
 7. Write `{{prbody}}` in the project's PR template (`prGate.prTemplate`), every placeholder replaced.

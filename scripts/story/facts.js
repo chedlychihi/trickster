@@ -10,7 +10,7 @@ const KINDS = ["added", "agent-started", "agent-resumed", "agent-stopped", "test
 KINDS.push("codex-started", "codex-done", "codex-red");
 KINDS.push("resolved", "triaged", "main-added", "main-renamed", "main-merged", "main-retired");
 const STORYLESS = ["hook-failed"];
-// The data a kind cannot do without (the test-writer's commit with its failing count: spec round 6); missing: refused
+// The data a kind cannot do without (the tests-first commit with its failing count: spec round 6); missing: refused
 const REQUIRED = { added: ["title"], "tests-written": ["branch", "commit", "failing"], pr: ["pr"], merged: ["pr"], closed: ["pr"], forced: ["fields", "reason"], "merged-into": ["into"] };
 Object.assign(REQUIRED, { resolved: ["kind"], triaged: ["exit"], "main-added": ["title"], "main-renamed": ["title"], "main-merged": ["into"], "main-retired": [] });
 const { STAGE_IDS, lookup } = require("./stages");
@@ -44,6 +44,13 @@ function problemOf(fact, extra = []) {
   if (fact.kind === "resolved" && !require("./resolve").KINDS.includes(fact.data.kind)) return "A resolved fact needs kind done, moved, duplicate, wont-do or parked";
   if (fact.kind === "triaged" && !["accept", "duplicate", "decline", "snooze"].includes(fact.data.exit)) return "A triaged fact needs exit accept, duplicate, decline or snooze";
   return fact.kind === "forced" ? forcedProblem(fact.data.fields) : null;
+}
+
+/** Only a light card's builder may replace the test-writer as tests-written's author. */
+function authorProblem(fact, stateDir, id) {
+  if (fact.kind !== "tests-written" || fact.by !== "builder") return null;
+  return require("./cards").readCard(stateDir, id)?.path === "light" ? null
+    : `#${id} is not on the light path: the test-writer records tests-written`;
 }
 
 /** A forced fact sets only a stage (one of the stages), an agent (a role, or none) or a PR (its number, or none) */
@@ -90,4 +97,4 @@ function readFacts(file) {
   return { facts, warnings };
 }
 
-module.exports = { KINDS, STORYLESS, REQUIRED, extensionFacts, factsFileOf, lineOf, problemOf, appendFact, readFacts };
+module.exports = { KINDS, STORYLESS, REQUIRED, extensionFacts, factsFileOf, lineOf, problemOf, authorProblem, appendFact, readFacts };

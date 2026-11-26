@@ -16,15 +16,18 @@ never trust "done" alone.
 
 1. In the branch's worktree: `git diff --stat origin/<base>...<branch>` into a file, then `trickster story card
    review <card.md> <diff-stat.txt> --base origin/<base> --branch <b>`: unmet bullets, files outside the card or in
-   Don't touch, the "Tests first:" commit before the code. Run the card's tests once.
+   Don't touch, the "Tests first:" commit before the code. Run the affected test files once, never the full suite.
 2. Read the diff against the card's Spec values and Build, word for word: changed values, texts, limits, names;
    partial bullets; code nobody asked for; swallowed errors; stale docs.
    Run `trickster references list --story <id>`; read the area's picks in `docs/references/<name>.md`, Worth taking
    first, the rest on demand. Check the build against the spec's Reuse lines `from <name>: <pattern>`; flag a
    departure from a cited pattern without a reason in the spec. Patterns only, no copied implementation.
 3. Two verdicts: **spec** (exactly the card) and **quality** (bugs, missing tests of a branch, files past 800 lines,
-   needless lines, copied helpers, untested data-write or permission paths).
+   needless lines, copied helpers, untested data-write or permission paths). For a light path card, count
+   `git diff --numstat origin/<base>...<branch>` outside test files: over 50 is a quality finding "too big for the light path";
+   the main conversation sends the next round down the normal chain.
 
+On the light path, review the whole branch against the spec once at the end, never between owner rounds.
 Fix rounds: at most 2, findings word for word to the same builder, each re-reviewed on `git diff <last reviewed
 commit>..HEAD`; then a written "Ruling: …" step per open finding, never a third round. Minor points go to "later"
 without a round: on APPROVED record them, `trickster story fact <id> approved --by card-reviewer --data
