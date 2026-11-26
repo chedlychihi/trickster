@@ -19,57 +19,61 @@ Flow:
   2. Input: every open story (not Done, Inbox or on hold), its stage, its `after` links (waits-for), its estimate
      (`trickster story estimate <id>`), its needs-you line, the current batch and goal, the user's Next order.
   3. `trickster story plan --path` (new) prints the computed part: the ranked path with each story's estimate and what
-     it unblocks, the parallel lanes for now, and every open story left out of the path. The orchestrator adds the
-     goal and decides which left-out stories are parked (the judgment part); the command never writes.
+     it unblocks, the parallel lanes for now, and the parked stories (computed, see Parked). The orchestrator adds
+     the goal and a one-line reason per parked story (the judgment part); the command never writes.
   4. The orchestrator shows the plan in chat, in this order:
      - Goal: one line.
      - Path: the ordered stories, each "#id (short name) · <estimate> min · unblocks #a, #b" (or "every ship" for a
        story that blocks shipping, see Ranking).
      - Parallel now: up to 3 lines, one per role: you (spec Q&A, look, merge), agents (build, ship), test-writer
        (failing tests for an agreed spec). Each names one story of the path.
-     - Parked: every open story left out, "#id (short name): <one-line reason>". Never silent.
+     - Parked: every story `offPath` returns, "#id (short name): <one-line reason>". Never silent.
   5. One question (question tool): "OK / change". Change: the user's words, the plan again, the same question.
-  6. On OK: `trickster story batch set <name> <ids…> --goal "<goal>"` with the path's ids in order, and the Next order
-     set to the path (`trickster story set <id> --next` per story, path order) (to confirm: a single `batch set
-     --order` that writes both). Parked stories keep their stage; nothing is resolved or dropped.
+  6. On OK: only `trickster story batch set <name> <ids…> --goal "<goal>"`, the path's ids in order; the order of
+     `batch.ids` is the path (to confirm. Recommended: no `story set --next`, which advances the stage
+     (`stories.js:186`), no `story move --before`, which refuses cross-group moves (`stories.js:244`), no new
+     `--order`). `batch set` takes only `--goal`, as the code does; the `--plan` of `docs/specs/session-goal.md` was
+     never built and should be dropped from that spec. Parked stories keep their stage; nothing is resolved or dropped.
   7. A fresh session reads the batch (`story orchestrate` batch line): it resumes the path without planning again,
      unless the hand-off or a blocker says otherwise.
 Ranking (pure, in `scripts/story/planner.js`):
-  1. Unblocks most first: the count of open stories whose `after` names it, directly or through a chain (to confirm:
-     direct only, as the dashboard's needs-you `unblocks` counts today). A story that blocks every ship (a red base
-     branch, a broken check, a gate's own bug: label or kind to confirm) ranks above all.
+  1. Unblocks most first: the count of open stories whose `after` names it (to confirm. Recommended: direct waits
+     only, as the dashboard's needs-you `unblocks` in `board.js:27`, no chains). A story that blocks every ship (a
+     red base branch, a broken check, a gate's own bug) ranks above all (to confirm. Recommended: tag `ship-blocker`
+     through the existing `story set <id> --tag`; no new field).
   2. Then in progress (Spec to Waiting merge) before Todo, as the Priorities rule of the skill already says.
   3. Then the owner's order: the Next order (`order`, then id).
   4. Ties: smallest estimate first.
   A story whose `after` names an open story is never placed before it.
-Parallel now (to confirm, the owner named the roles, not the rule): the user's lane takes the first path story that
+Parallel now (to confirm, the owner named the roles, not the rule. Recommended: as drafted, one story per lane, the
+  agents' lane uses `notice.md`'s slots): the user's lane takes the first path story that
   waits on a spec Q&A, a look or a merge; the agents' lane the first path story with agreed spec and tests
   (`tests-written` fact) and no running agent, up to the mode's slots (`notice.md`); the test-writer's lane the first
   path story with an agreed spec and no `tests-written` fact. A story is in one lane only.
-Parked (to confirm): a story is parked when it is not on the path to the goal and does not block a path story. The
-  path holds at most the batch size of session start, 3-6 stories (to confirm). Parked is shown, not stored: no new
-  stage or field.
+Parked (to confirm. Recommended: computed as below; the path holds at most 6, no setting, as `SKILL.md:34` says 3-6):
+  a story is parked when it is not on the path and blocks no path story. The code computes it; the orchestrator writes
+  only its one-line reason. Parked is shown, not stored: no new stage or field.
 Who can do what: only the user confirms or changes the plan; agents never run the planner or `batch set`. Away keeps
   the confirmed plan and never replans (a blocker in Away becomes a needs-you line, as today).
-Created / changed: the batch record (`name`, `goal`, `ids` in path order, `at`) and the stories' Next `order`; no new
-  file and no new state format (to confirm: if `batch` gains `order` or `parallel`, a step in
-  `scripts/lib/migrations.js` with its test).
+Created / changed: the batch record (`name`, `goal`, `ids` in path order, `at`); no new file and no new state format
+  (to confirm. Recommended: no new batch fields, so no step in `scripts/lib/migrations.js`).
 Ends / cleanup: a new `batch set` replaces the plan; `batch clear` at Batch done removes it.
-Settings: none new (to confirm: the path's size, 6 by default, could be `batch.pathSize`).
+Settings: none new (the path size is fixed at 6, see Parked).
 Notifications: none; the chat, the dashboard head and the batch line show it.
 Shows in:
   - chat: step 4;
   - the dashboard head: the "Next 2 hours" `<details data-plan>` of `scripts/dashboard/board-head.js` becomes
     "Plan": the goal, the next 3 path stories with their estimates, the parallel lanes, the parked count (the list
-    behind it). With no batch it reads "No plan yet: say replan" (to confirm). The "The next 2 hours" card of
-    `scripts/dashboard/lists.js` follows the same data (to confirm: replaced or kept);
+    behind it). With no batch it reads "No plan yet: say replan" (to confirm. Recommended: this text, and the "The
+    next 2 hours" card of `scripts/dashboard/lists.js:37` replaced by the same Plan data);
   - the story list: the batch with its goal (`batch show`, `batch line`), which a fresh session resumes.
 
 ## What is new code, what is a rule change
 
 New code:
   - `scripts/story/planner.js`: pure `rankPath(list, ctx)`, `parallelNow(path, list, facts, slots)`,
-    `leftOut(list, path)`; reuses `storyEstimate` and `place` (`estimates.js`) and `after` (`links.js`).
+    `offPath(list, path)` (not `leftOut`: that name exists in `scripts/story/orchestrate.js:28` with another
+    meaning); reuses `storyEstimate` and `place` (`estimates.js`) and `after` (`links.js`).
   - `trickster story plan --path` in `scripts/story/cli-more.js` next to `plan <minutes>`, printing the parts above.
   - `scripts/dashboard/board-head.js`: the Plan line from the batch and `planner.js` instead of `plan(…, 120)`.
 Rule changes (Markdown only):
@@ -90,40 +94,43 @@ Rule changes (Markdown only):
 - Critical-path scheduling (CPM): the longest chain of dependencies sets the order; work off it can slip. "Unblocks
   most first" is a cheap stand-in for this on a small list.
 - WSJF (SAFe): cost of delay divided by job size; "smallest estimate on ties" is its size half, without a value score
-  (to confirm: no value field is added).
+  (to confirm. Recommended: no value field; WSJF's size half only).
 
 Touches: `scripts/story/planner.js` (new), `scripts/story/cli-more.js`, `scripts/dashboard/board-head.js`,
   `scripts/dashboard/lists.js`; skills `orchestrate` (`SKILL.md`, new `plan.md`, `list.md`, `notice.md`), `checkup`,
   `session-end`; `README.md`; `docs/specs/trickster.md` Status.
 Reuse: `trickster story batch set … --goal` and `batchLine` (`cli-cards.js`, `orchestrate.js`); `storyEstimate`,
   `place`, `freshLanes`, `plan` (`estimates.js`); `parseAfter` and the `after` links (`links.js`); the needs-you
-  `unblocks` count (`scripts/dashboard/board.js`); the Next order (`order` in `scripts/dashboard/filters.js`, `set
-  --next`); the question tool; the goal line and the new-stories cap of `session-goal.md`; skill `reuse-first`
-  before `planner.js`.
+  `unblocks` count (`scripts/dashboard/board.js`); the Next order, read only (`order` in
+  `scripts/dashboard/filters.js`); `story set --tag` for `ship-blocker`; the question tool; the goal line and the
+  new-stories cap of `session-goal.md`; skill `reuse-first` before `planner.js`.
 Not included: a planner agent; a value or priority field; replanning after merges; planning across clones; a Gantt
   view; changing estimates (#87 reads them as they are).
 Open questions: the (to confirm) items above.
 
 ## Spec values
 
-- Unblocks: open stories only; a chain counted once per story; a cycle in `after` is reported, never looped.
+- Unblocks: open stories only, direct waits only; a cycle in `after` is reported, never looped.
+- Ship blocker: tag `ship-blocker`.
 - Estimate: `storyEstimate(item).total` in minutes; "few runs" shown as today.
-- Path size: 3-6 (to confirm); the next 3 on the dashboard.
+- Path size: at most 6; the next 3 on the dashboard.
 - Empty list: "Nothing open: add a story or pick from the Inbox".
 
 ## Test plan
 
 Rules (unit, `test/planner.test.js`, pure, fake list and facts):
-  - a story that 2 others wait on ranks before one that 1 waits on; an every-ship blocker ranks first;
+  - a story that 2 others wait on ranks before one that 1 waits on; a `ship-blocker` tag ranks first;
   - same unblocks: in progress before Todo; then Next order; then smaller estimate;
   - a story never precedes a story its `after` names; an `after` cycle is reported;
   - parallel: one story per lane, a story in one lane only; the agents' lane respects the slot count;
-  - left-out: every open story not on the path appears once; Done, Inbox and on-hold never.
+  - `offPath`: every open story not on the path and blocking no path story appears once; Done, Inbox, on-hold never.
 Journey (`test/journeys/planner.test.js`): a temp repo (spaces and non-ASCII letters in its path) with 6 stories
-  and 2 waits-for links → `trickster story plan --path` prints path, estimates, unblocks, parallel and left-out in
+  and 2 waits-for links → `trickster story plan --path` prints path, estimates, unblocks, parallel and parked in
   that order; `batch set` with the path → `batch show` and `batch line` give the goal and the ids in order.
-Dashboard (`test/dashboard-part3.test.js` or a new file): with a batch, the head shows "Plan", the goal, 3 path
-  stories, parallel and the parked count, all escaped; without a batch, the empty line; no "Next 2 hours".
+Dashboard (tests that change: `test/dashboard-part3.test.js`'s head check of `data-plan` / "Next 2 hours", and the
+  check of the "The next 2 hours" card of `scripts/dashboard/lists.js:37`): with a batch, the head and the card show
+  "Plan", the goal, 3 path stories, parallel and the parked count, all escaped; without a batch, "No plan yet: say
+  replan"; no "Next 2 hours" left.
 Skills (`test/story-management-skills.test.js` pattern): `orchestrate/SKILL.md` step 3 names `plan.md`; `plan.md`
   holds the four parts, one question, the OK writes; `checkup` names replan; `notice.md` says a merge does not
   replan.
