@@ -176,7 +176,8 @@ tags get a stable colour per tag.
   the page background, lanes apart by their head line only.
 - V2 Empty column (owner Q&A 26-11): still narrow, no panel and no stage-coloured top edge; a dashed `--line2` border.
   Its head reads horizontally, never vertical text: the glyph and the count on one line (`◕ 0`), the label only in
-  `title` (with the stage hint) and `aria-label`.
+  `title` (with the stage hint) and `aria-label`. The strip is the open heads' height (24px), so the head row stays
+  24px and the cards start right under it (owner 26-11).
 
 Tests (`test/dashboard-part3-parity.test.js`): each line pinned on the rendered HTML and `look.css` (the new rule or
 markup present, the old one gone); the kind label per kind; a tag's colour stable for one name and from the palette.
