@@ -65,12 +65,14 @@ Open questions: none (decisions below). The rule's lines cite web sources now; t
 - Lane lock: `acquireLane(name, { onWait })`, async, polling with `setTimeout` (never a blocking wait), in the per-user
   folder `<os.homedir()>/.trickster/locks/` (shared by every clone), file `lane-<repo key>-<lane>.json`, where the
   repo key is a short hash of the main checkout's `realpathSync.native`. It holds `{ pid, worktree, startedAt,
-  processStart }`; a holder whose pid is alive but whose process start differs is dead (pid reuse). Created with
-  `wx`; two runners starting in the same second leave exactly one holder. The waiting line prints once, then every
+  start }` (`processStart` read for old locks); a holder whose pid is alive but whose process start is more than 2 s
+  from the stored one is dead (pid reuse). Created with
+  `wx`; two runners starting in the same second leave exactly one holder. The waiting line prints once (for a live
+  pid, before its start query answers: that query can take seconds under load), then every
   60 s; past `lockWaitSeconds` the waiter gives up red, naming the holder. Windows `EPERM` on delete retries.
 - Heavy-job slots: `acquireHeavy({ mode, job, story, onWait })`, async, returns `{ release }`; the same per-user folder and
   holder check as the lane lock (dead holder or reused pid freed); one file per slot, `heavy-<n>.json` holding `{ pid,
-  job, story, startedAt, processStart }`; slots: Light and Night 1, Normal and Turbo 2; the waiting line prints once, then
+  job, story, startedAt, start }` (`processStart` read for old locks); slots: Light and Night 1, Normal and Turbo 2; the waiting line prints once, then
   every 60 s. `mode` is the clone's current mode (`currentMode`).
 - Retry: the runner runs a lane once; old run records with `attempts` stay readable, new ones write one attempt. The
   dashboard's "green after a retry" insight is removed. A REPAIRS step drops `lanes[].retry` and notices "removed
@@ -95,7 +97,8 @@ Journey heavy jobs (`test/heavy-slot.test.js`): Night and Light, two heavy jobs 
   and Turbo, two run and a third waits; a dead holder's slot is freed.
 Rules (unit tests): config (`lock` boolean, `lockWaitSeconds` positive, `retry` refused); the REPAIRS step drops `retry`
   and notices it once; rule `test-quality` cites a source on each line; the three agents name the rule.
-Test files: `test/lane-lock.test.js`, `test/test-quality-audit.test.js`, `test/heavy-slot.test.js`
+Test files: `test/lane-lock.test.js`, `test/lane-lock-rules.test.js` (test 7 and the rules),
+  `test/test-quality-audit.test.js`, `test/heavy-slot.test.js`
 The real run: two worktrees on this PC run `trickster check` at once; the second waits, then reuses or runs; both pass.
 
 ## Status
@@ -108,4 +111,6 @@ the pid-reuse check; a waiter caches a live holder's start for 5 s, never a fail
 `.trickster-baselines/test-quality.json` (the ratchet baseline). Two test fixes: the lock fixture's late release
 tolerates the folder the project cleanup removed first, and test 6 allows lane B's waiting line. Regression test 3c
 (a pid reused while a waiter polls) came after review. The orchestrator still owns the real two-worktree check on
-this PC. This repo's suite clean-up and `test/<area>/` move are their own story.
+this PC. This repo's suite clean-up and `test/<area>/` move are their own story. Fix #280: the waiter's line no
+longer waits for the holder's start query (test 3d); test 3b therefore allows a waiting line before a reused pid's lock
+is freed. Test 7 and the rules moved to `test/lane-lock-rules.test.js`.
