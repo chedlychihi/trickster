@@ -38,7 +38,7 @@ function chipRow(item, ctx) {
   const main = state.list.items.find((one) => one.id === item.parent);
   if (main) out.push(`<a class="pchip sub" href="/story/${main.id}">Sub-story of #${main.id} ${esc(main.title)}</a>`);
   const warning = stalled(item, ctx.cardContext);
-  if (warning) out.push(`<span class="stall-chip amber">${esc(warning)}</span>`);
+  if (warning) out.push(`<span class="pchip stall">${esc(warning)}</span>`);
   return `<div class="pchips">${out.join("")}</div>`;
 }
 

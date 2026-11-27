@@ -47,7 +47,7 @@ else 404 `Not found`; an unknown story 404 `No story #<id>`.
 ### Edit (`POST /api/stories/<id>/edit`)
 
 - `fields` holds only the changed fields, at least one: `title` (string), `details` (string), `doneWhen` (array of
-  strings), `needs` (string; empty clears), `kind` (string), `size` (`S`, `M`, `L` or `none`), `milestone` (string;
+  strings), `needs` (string, its lines kept; empty clears), `kind` (string), `size` (`S`, `M`, `L` or `none`), `milestone` (string;
   empty: none), `parent` (a main story's id or `null`), `pr` (a whole number or `null`), `branch` (string; empty:
   none). The route checks the shape first: 400 `Edit: nothing changed` (empty or missing `fields`); 400 `Edit: <key>
   is not an Edit field` (any other key, `stage` and `__proto__` included); 400 `Edit: <key> must be <a string | a list
@@ -97,7 +97,7 @@ else 404 `Not found`; an unknown story 404 `No story #<id>`.
   `Not undone: #<id> changed since`; a story gone: 404, toast `#<id> is gone`; any other refusal (the fact gate, the
   Done-when gate): its text. Nothing is written by a refused Undo.
 - `Undo last move` (the Move log's button) shows when the story's `stageLog` has two entries or more, the last is by
-  `you`, neither its stage nor the one before is Inbox or Done, and its `why` is not a triage or resolve one
+  `you` and its stage is the story's stage, neither its stage nor the one before is Inbox or Done, and its `why` is not a triage or resolve one
   (`accepted`, `duplicate`, `decline`, `snooze`, `resolved`); it posts `{ stage: <the entry before the last>'s stage,
   expect }` to the stage route, so it obeys the same gates (a fact-decided stage 409, Done when 400). An agent's or a
   fact's move has no button (undoing it would be a force).

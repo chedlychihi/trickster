@@ -54,13 +54,13 @@
 
   async function addPicture(aside, file) {
     if (!file || !/^image\//.test(file.type || "")) return;
-    const data = await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result).replace(/^data:[^,]*,/, ""));
-      reader.onerror = () => reject(new Error("The picture could not be read"));
-      reader.readAsDataURL(file);
-    });
     try {
+      const data = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).replace(/^data:[^,]*,/, ""));
+        reader.onerror = () => reject(new Error("The picture could not be read"));
+        reader.readAsDataURL(file);
+      });
       await send(aside, "pictures", { type: file.type, data });
       kit.toast(`Picture added to #${aside.dataset.storyPanel}`);
       kit.refresh?.();

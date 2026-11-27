@@ -194,7 +194,7 @@ and `few runs: defaults` (faint). `storyEstimate` once per draw, shared with the
 
 - Title `Edit #<id>`; fields in order: `Title` (input, maxlength 120), `Details` (textarea, 8 rows), `Done when`
   (textarea, a line each, hint `1-5 lines, each up to 120 characters`; the max from `stories.doneWhenMax`), `Needs you
-  (empty: nothing)` (input), `Kind` (select: the registry's kinds), `Size` (select: none, S, M, L), `Milestone` (input
+  (empty: nothing)` (textarea, 2 rows; its lines kept), `Kind` (select: the registry's kinds), `Size` (select: none, S, M, L), `Milestone` (input
   with a datalist of the existing ones; empty: none), `Main story` (select: none and each main story `#<id> <name>`
   with `o/c open`; a full one disabled, `full`: part 3's menu builder), `PR number`, `Branch`.
 - A field a fact decided (the PR) or a card fixed (the kind) is disabled with title `Follows from <fact>` / the

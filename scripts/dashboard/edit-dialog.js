@@ -18,11 +18,11 @@ function editDialog(item, state) {
   const max = state.config.stories?.doneWhenMax ?? 5;
   const size = item.size || "none", parent = item.parent ? String(item.parent) : "";
   const prNote = item.factsDecided?.pr ? `<span class="faint">PR follows from its ${esc(item.factsDecided.pr.fact)} fact</span>` : "";
-  return `<dialog class="edit-dialog" data-edit aria-label="Edit #${item.id}"><form method="dialog"><h2>Edit #${item.id}<span class="visually-hidden">: ${esc(item.title)}</span></h2>`
+  return `<dialog class="edit-dialog" data-edit aria-label="Edit #${item.id}"><form method="dialog"><h2>Edit #${item.id}</h2>`
     + field("Title", `<input name="title" maxlength="120" value="${esc(item.title)}" required>`)
     + field("Details", `<textarea name="details" rows="8">${esc(item.details || "")}</textarea>`)
     + field(`Done when <small class="faint">1-${max} lines, each up to 120 characters</small>`, `<textarea name="doneWhen" rows="${max}">${esc((item.doneWhen || []).join("\n"))}</textarea>`)
-    + field("Needs you <small class=\"faint\">(empty: nothing)</small>", `<input name="needs" value="${esc(item.needs || "")}">`)
+    + field("Needs you <small class=\"faint\">(empty: nothing)</small>", `<textarea name="needs" rows="2">${esc(item.needs || "")}</textarea>`)
     + '<div class="two">'
     + field("Kind", `<select name="kind" data-value="${esc(item.kind)}"${fixed ? ` disabled title="${esc(fixed)}"` : ""}>${kinds.map((one) => option(one, one[0].toUpperCase() + one.slice(1), one === item.kind)).join("")}</select>`)
     + field("Size", `<select name="size" data-value="${esc(size)}">${["none", "S", "M", "L"].map((one) => option(one, one, one === size)).join("")}</select>`)
