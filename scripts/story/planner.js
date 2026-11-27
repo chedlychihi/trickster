@@ -1,0 +1,117 @@
+// The planner's computed part (docs/specs/planner.md, story #87): the ranked path to the goal, the parallel lanes for
+// now, the parked stories and the postponed ones. Pure rules on a list, its facts and the session hand-off; the
+// orchestrator adds the goal and the parked reasons. Read-only. Tests: test/planner.test.js, test/journeys/planner.test.js.
+const { storyEstimate } = require("./estimates");
+const { localIdOf } = require("./sync");
+
+const PATH_SIZE = 6;
+const POSTPONED_AFTER = 2;
+const HANDOFFS_READ = 20;
+const IN_PROGRESS = ["spec", "tests", "building", "checks", "look", "merge"];
+const YOURS = ["spec", "look", "merge"];
+const AGENTS = ["tests", "building", "checks"];
+// shortcut: Normal mode's 2 builder slots (skills/orchestrate/notice.md); the orchestrator adjusts for Turbo or Light by hand, read the mode when that bites
+const SLOTS = 2;
+const EMPTY = "Nothing open: add a story or pick from the Inbox";
+
+const isOpen = (item) => item.level !== "main" && !["done", "inbox", "hold"].includes(item.stage);
+const openOf = (list) => (list?.items || []).filter(isOpen);
+const waitIds = (item) => (item.after || []).filter((entry) => entry.id !== undefined).map((entry) => entry.id);
+/** The open stories that wait on `id` directly */
+const waitersOf = (open, id) => open.filter((item) => waitIds(item).includes(id)).map((item) => item.id).sort((a, b) => a - b);
+const shortName = (title) => String(title ?? "").split(":")[0].trim().slice(0, 40);
+const hasTag = (item, tag) => item.tag === tag;
+// The Next order: the stories' own order numbers (no number counts as 0)
+const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0);
+
+/** Pure: the path in rank order → { path: [{ id, title, unblocks, minutes, few, shipBlocker }], cycles: [[ids]] }. ctx: storyEstimate's */
+function rankPath(list, ctx = {}) {
+  const open = openOf(list);
+  const byId = new Map(open.map((item) => [item.id, item]));
+  const entries = new Map(open.map((item) => {
+    const estimated = storyEstimate(item, ctx);
+    return [item.id, { id: item.id, title: item.title, unblocks: waitersOf(open, item.id), minutes: estimated.total, few: estimated.few, shipBlocker: hasTag(item, "ship-blocker") }];
+  }));
+  const key = (item) => [hasTag(item, "ship-blocker") ? 0 : 1, hasTag(item, "leverage") ? 0 : 1, -entries.get(item.id).unblocks.length, IN_PROGRESS.includes(item.stage) ? 0 : 1];
+  const rank = (a, b) => key(a).reduce((diff, value, at) => diff || value - key(b)[at], 0) || byOrder(a, b) || entries.get(a.id).minutes - entries.get(b.id).minutes || a.id - b.id;
+  const ranked = [...open].sort(rank);
+  // Depth first in rank order: a story's open waits are placed before it; a wait back into the stack is a cycle
+  const placed = [], done = new Set(), stack = [], cycles = [];
+  const visit = (item) => {
+    if (done.has(item.id)) return;
+    const at = stack.indexOf(item.id);
+    if (at >= 0) { cycles.push(stack.slice(at)); return; }
+    stack.push(item.id);
+    for (const dep of waitIds(item).map((id) => byId.get(id)).filter(Boolean).sort(rank)) visit(dep);
+    stack.pop();
+    done.add(item.id);
+    placed.push(item.id);
+  };
+  ranked.forEach(visit);
+  // A cycle's stories leave the path, and so does every story waiting on one that left (placed order: waits come first)
+  const looped = new Set(cycles.flat());
+  for (const id of placed) if (waitIds(byId.get(id)).some((wait) => looped.has(wait))) looped.add(id);
+  return { path: placed.filter((id) => !looped.has(id)).slice(0, PATH_SIZE).map((id) => entries.get(id)), cycles };
+}
+
+/** Pure: one story per lane, in path order → { you, agents: [ids], testWriter } (null: nothing for that lane); clone: this clone's id */
+function parallelNow(path, list, facts, slots, clone = null) {
+  const items = (path || []).map((entry) => (list?.items || []).find((item) => item.id === entry.id)).filter(Boolean);
+  const written = new Set((facts || []).filter((fact) => fact.kind === "tests-written").map((fact) => localIdOf(fact, clone)));
+  const you = items.find((item) => YOURS.includes(item.stage))?.id ?? null;
+  const testWriter = items.find((item) => item.stage === "tests" && !written.has(item.id))?.id ?? null;
+  const agents = items.filter((item) => AGENTS.includes(item.stage) && written.has(item.id) && !item.agent).map((item) => item.id).slice(0, Math.max(0, slots));
+  return { you, agents, testWriter };
+}
+
+/** Pure: the open stories off the path that no path story waits on (the parked ones), in Next order */
+function offPath(list, path) {
+  const on = new Set((path || []).map((entry) => entry.id));
+  const open = openOf(list);
+  const needed = new Set(open.filter((item) => on.has(item.id)).flatMap(waitIds));
+  return open.filter((item) => !on.has(item.id) && !needed.has(item.id)).sort((a, b) => byOrder(a, b) || a.id - b.id);
+}
+
+// A start after `at`: an agent started on the story, or a stage move past To do
+const startedAfter = (item, facts, at, clone) => (facts || []).some((fact) => fact.kind === "agent-started" && localIdOf(fact, clone) === item.id && Date.parse(fact.ts) > at)
+  || (item.stageLog || []).some((entry) => entry?.stage !== "todo" && Date.parse(entry?.at) > at);
+
+/** Pure: the open stories named in 2+ session hand-offs without a start after them → [{ id, times, line }] */
+function postponed(list, session, facts, clone = null) {
+  const saved = session && typeof session === "object" ? session : {};
+  const handoffs = [...(Array.isArray(saved.history) ? saved.history : []), saved]
+    .filter((one) => one && typeof one.text === "string" && Number.isFinite(Date.parse(one.at))).slice(-HANDOFFS_READ);
+  const open = openOf(list);
+  return open.flatMap((item) => {
+    const named = new RegExp(`#${item.id}(?!\\d)`);
+    const times = handoffs.filter((one) => named.test(one.text) && !startedAfter(item, facts, Date.parse(one.at), clone)).length;
+    if (times < POSTPONED_AFTER) return [];
+    const waiting = waitersOf(open, item.id);
+    const speeds = hasTag(item, "leverage") ? "every next story" : waiting.map((id) => `#${id}`).join(", ");
+    return [{ id: item.id, times, line: `#${item.id} (${shortName(item.title)}): postponed ${times} times${speeds ? `: speeds up ${speeds}` : ""}` }];
+  });
+}
+
+const named = (list, id) => `#${id} (${shortName(list.items.find((item) => item.id === id)?.title)})`;
+/** Pure: a path story's line, "#id (short name) · <minutes> min · unblocks #a, #b" */
+const pathLine = (entry) => `#${entry.id} (${shortName(entry.title)}) · ${entry.minutes} min${entry.shipBlocker ? " · unblocks every ship" : entry.unblocks.length ? ` · unblocks ${entry.unblocks.map((id) => `#${id}`).join(", ")}` : ""}${entry.few ? " · few runs" : ""}`;
+
+/** Pure: `trickster story plan --path`'s text: Path, Parallel now, Parked, then Postponed and cycles when any. ctx: storyEstimate's + clone */
+function planText(list, session, ctx = {}) {
+  if (!openOf(list).length) return EMPTY;
+  const { path, cycles } = rankPath(list, ctx);
+  const lanes = parallelNow(path, list, ctx.facts, SLOTS, ctx.clone);
+  const late = postponed(list, session, ctx.facts, ctx.clone);
+  const parked = offPath(list, path);
+  return [
+    "Path", ...path.map((entry, at) => `  ${at + 1}. ${pathLine(entry)}`),
+    "Parallel now", `  you: ${lanes.you === null ? "none" : named(list, lanes.you)}`,
+    `  agents (${SLOTS} slots): ${lanes.agents.map((id) => named(list, id)).join(", ") || "none"}`,
+    `  test-writer: ${lanes.testWriter === null ? "none" : named(list, lanes.testWriter)}`,
+    "Parked", ...(parked.length ? parked.map((item) => `  ${named(list, item.id)}`) : ["  none"]),
+    ...(late.length ? ["Postponed", ...late.map((one) => `  ${one.line}`)] : []),
+    ...cycles.map((cycle) => `Cycle in after: ${cycle.map((id) => `#${id}`).join(" → ")}: never planned until one wait goes (story set <id> --after none)`),
+  ].join("\n");
+}
+
+module.exports = { PATH_SIZE, SLOTS, isOpen, shortName, rankPath, parallelNow, offPath, postponed, pathLine, planText };

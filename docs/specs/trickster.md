@@ -574,6 +574,11 @@ Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/pha
 
 ## Status
 
+Planner (#87) built: `trickster story plan --path` prints the ranked path (ship blockers, `leverage` work, what
+unblocks most, in progress, Next order, estimate), the parallel lanes, the parked and the postponed stories
+(`scripts/story/planner.js`); orchestrate's start question shows it (`skills/orchestrate/plan.md`), OK sets the batch;
+the dashboard head and Today show the Plan. Spec: [planner](planner.md).
+
 CPU cap (#86) built: a capped check warns at its start and names the cap in a lane's timeout reason
 (`scripts/lib/cpu.js`, `test/cpu-cap.test.js`).
 

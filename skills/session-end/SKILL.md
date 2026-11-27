@@ -16,12 +16,13 @@ Leave the story list as the whole state: the next session runs `orchestrate` and
    Resolve each open step before its story with `story resolve <id>[.<step>] done|moved|duplicate|wont-do|parked`;
    the user confirms `wont-do` and drops. Surface stale Inbox, parked and snoozed items (`stories.staleDays`): keep,
    snooze, merge or drop; nothing closes on its own.
-3. **Next ranked.** The top 3-6 for the next session saved as the batch, in order: `trickster story batch set "<date>
-   next" <ids…> --goal "<goal>"`.
+3. **Next ranked.** The confirmed plan's path left (skill `orchestrate`, `plan.md`) saved as the batch, in order:
+   `trickster story batch set "<date> next" <ids…> --goal "<goal>"`.
 4. **Cleanup.** The session's problems start as Inbox items (`story idea`), one each with its evidence. The owner's
    "[Retro] Session problems <date>" story links them in its log. Merged worktrees and branches removed (skill `project-cleanup`).
-5. **Hand-off.** `trickster story handoff session "<text>"`, five lines: the goal, merged this session, in flight
-   (branch, stage), the next stories in order, anything the user must do. The next `orchestrate` prints it first.
+5. **Hand-off.** `trickster story handoff session "<text>"`, five lines: the plan's goal, merged this session, in
+   flight (branch, stage), the path left in order ("#id" each: the planner counts a story named twice without a start
+   as postponed), anything the user must do. The next `orchestrate` prints it first.
    Then one line to the user: "Session saved: /clear, then orchestrate".
 6. **Away.** If the user is leaving (not just clearing), offer the block (skill `orchestrate`): "Do the block now /
    later / skip", then "Away for 1 h / 3 h / 5 h / until morning" with the plan. Away proposals and questions are
