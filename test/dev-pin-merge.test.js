@@ -26,6 +26,9 @@ const nonEmpty = (text) => text.split(/\r?\n/).filter((line) => line.trim());
 /** A dev project with PR #1 open (as part 3's devMerge), its main checkout clean on main with current.json at 0.1.2 */
 function devMerge(t, claudeOptions = {}) {
   const p = gating(t, { channel: "dev" });
+  // the fixture's git runs with core.autocrlf=false: the repository says so too, so the merge's own pull and checkout
+  // (the machine's git config, autocrlf=true on a Windows install) write the same bytes the fixture's status compares
+  p.git("config", "core.autocrlf", "false");
   for (const file of VERSION_FILES) put(p.wt, file, `${JSON.stringify({ name: "shop", version: BEFORE }, null, 2)}\n`);
   put(p.wt, ".claude/settings.json", `${JSON.stringify(DEV_SETTINGS, null, 2)}\n`);
   gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "base: version files and settings");
