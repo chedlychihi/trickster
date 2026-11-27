@@ -183,6 +183,10 @@ Touches (part 2): `scripts/dashboard/server.js` (`/api/events`, `/api/part/<id>`
 In `docs/specs/dashboard-part3.md` (its spec values, test plan, status and target pictures; this file would pass 260 lines).
 Colour pass and Board interaction rest (#237, #238): `docs/specs/dashboard-colour-pass.md`.
 
+### Part 4
+
+In `docs/specs/dashboard-part4.md` and `dashboard-part4-routes.md` (story #75: the story panel, its actions and Undo).
+
 ## Test plan
 
 Unit and page tests in `test/dashboard-part1.test.js` (each fails today for the missing behaviour):
