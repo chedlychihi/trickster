@@ -73,6 +73,9 @@ test("part merges: the note goes to the log and the PR to mergedPrs, never a ste
   const open = applyFact(story({ stage: "merge", link: { pr: 10, branch: "b" }, steps: [{ id: 1, text: "Part 2: the page", done: false }], nextStep: 2 }), merged(10), NOW).item;
   assert.deepEqual([open.stage, open.mergedPrs], ["todo", [10]], "an open Part 2 step sends the story back to Next");
   assert.equal(open.steps.length, 1, "and no step was added");
+  const again = applyFact(story({ stage: "todo", link: { pr: 10, branch: "b" }, parts: 2, mergedPrs: [], nextStep: 1 }), merged(10), NOW);
+  assert.deepEqual(again.changes.filter((one) => one.field === "stage"), [], "already in Next: no todo->todo stage change");
+  assert.ok(again.item.log.some((one) => one.text.startsWith("part merged (PR #10); next:")), "the part merge line is still logged");
 });
 
 test("area merges (#217): an open sub-story sends the merged area story back to Next; nothing left → Done", () => {
