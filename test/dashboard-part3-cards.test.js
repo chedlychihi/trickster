@@ -34,7 +34,7 @@ test("card: id pill and kind, Codex, you, milestone and work tag, steps, agent, 
   assert.match(card(page, 12), /title="Codex work"/, "the whole title in title");
 });
 
-test("card: the PR links to github.com when origin names it, else stays text; Flat titles carry [main story]", async (t) => {
+test("card: the PR links to github.com when origin names it, else stays text; Flat cards carry the parent chip, titles no [main story] (#222)", async (t) => {
   const github = board3(t);
   origin(github, "https://github.com/acme/shop.git");
   const linked = await get(await serve(t, github.main));
@@ -46,8 +46,9 @@ test("card: the PR links to github.com when origin names it, else stays text; Fl
   assert.match(text(card(plain, 6)), /PR #31/);
   assert.doesNotMatch(card(plain, 6), /\/pull\/31/);
   const flat = await get(await serve(t, elsewhere.main), "?group=off");
-  assert.match(card(flat, 4), /title="\[Checkout\] Cart total"/);
-  assert.match(text(card(flat, 6)), /^.*\[Search\] Search box/);
+  assert.match(card(flat, 4), /title="Cart total"/);
+  assert.match(text(card(flat, 6)), /↑ #2 Search/);
+  assert.doesNotMatch(text(card(flat, 6)), /\[Search\]/);
 });
 
 test("Needs you: rows with kind, text, unblocks and their buttons, ordered by unblocks then id; escaped; empty line", async (t) => {

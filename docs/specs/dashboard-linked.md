@@ -168,3 +168,6 @@ side-by-side comparison (ux-reviewer, 7 elements measured at 1x) and the owner's
 the #46 empty-lane fix included, target pictures owner confirmed, the spec review's 5 findings applied (part 4
 contract, the subs route's gate and answer, step count via `steps.noTick`, live parts, the Flat main card's column).
 27-11 (#237 Q&A): the segmented step bar dropped; cards keep `☑ d/t`. Branch updated from main (part 4 merged).
+Tests first: commit "Tests first: #222 Board linked stories (failing)" (24 failing: 21 new in the three Test files, 3
+rewritten in dashboard-part3.test.js and dashboard-part3-cards.test.js where the `[main]` prefix and `part of #` go);
+the rule names and the DOM contract are in each test file's head.
