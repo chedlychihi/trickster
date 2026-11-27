@@ -59,7 +59,12 @@ function updateFromChat(cwd, { version, claude = defaultClaude(), home = os.home
     cli(["plugin", "marketplace", "remove", "trickster", "--scope", scope]); // never without --scope: that removes it from every scope
     if (!cli(["plugin", "marketplace", "add", `${OWNER}/trickster${dev ? "" : `#v${version}`}`, "--scope", scope]).ok || !cli(["plugin", "install", PLUGIN, "--scope", scope]).ok) return 1;
   }
-  if (dev) { run("git", ["checkout", "--", ".claude/settings.json"], main); prepareSettings(main, version, channel)(); } // no CLI edit stays
+  if (dev) { // no CLI edit stays; an untracked settings file has nothing to restore (prepareSettings rewrites it)
+    const settings = ".claude/settings.json", tracked = run("git", ["ls-files", "--error-unmatch", "--", settings], main).ok;
+    const reset = tracked ? run("git", ["checkout", "--", settings], main) : { ok: true };
+    if (!reset.ok) { out(`trickster update: could not drop the claude CLI's edits to .claude/settings.json (git checkout: ${reset.text}); fix that, then run /trickster:update again`); return 1; }
+    prepareSettings(main, version, channel)();
+  }
   return (runUpdate || ((from) => defaultUpdate(from, { version, home, out })))(main);
 }
 
