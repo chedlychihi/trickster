@@ -54,9 +54,11 @@
 .picture-dialog{width:auto;max-width:90vw}.picture-dialog img{max-width:90vw;max-height:85vh;display:block}
 .note-text{white-space:pre-wrap}.note-form{display:grid;gap:8px}
 /* The Edit dialog */
-.edit-dialog{width:min(560px,92vw)}.edit-dialog form{display:grid;gap:10px}.edit-dialog h2{font-size:15px;margin:0}
-.edit-dialog .field{display:grid;gap:4px;font-size:12px;font-weight:600}.edit-dialog .field small{display:block;font-size:12px;font-weight:400}
-.edit-dialog .field :is(input,textarea,select){font-weight:400}
+.edit-dialog{width:min(560px,92vw);padding:18px}.edit-dialog form{display:grid;gap:10px}.edit-dialog h2{font-size:15px;line-height:26px;margin:0}
+.edit-dialog .field{display:grid;gap:4px;font-size:12px;font-weight:600}.edit-dialog .field small{display:block;font-size:12px;font-weight:400;margin-top:4px}
+.edit-dialog .field :is(input,textarea,select){font-weight:400}.edit-dialog .field :is(input,textarea){padding:6px 8px}
+.edit-dialog .field select{background:var(--panel);height:32px}
+.edit-dialog button.primary kbd{color:inherit;border-color:#0003}
 .edit-dialog .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .edit-dialog input:disabled,.edit-dialog select:disabled{border-style:dashed;color:var(--faint)}
 .field-error{color:var(--red);font-size:12px;font-weight:400;margin:0}

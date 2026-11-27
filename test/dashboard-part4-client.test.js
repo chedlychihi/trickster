@@ -110,7 +110,7 @@ test("Edit: e opens the dialog; Ctrl Enter saves only the changed fields, Done-w
   assert.deepEqual(posts(same), [["/api/stories/27/edit", { fields: { needs: "" }, expect: U0 }]], "Done when unchanged once trimmed: not sent");
 });
 
-test("Edit: a title-only Save sends { title } only; a needs text keeps its lines", async () => {
+test("Edit: a title-only Save with a two-line Needs you sends { title } only",async () => {
   const env = panelPage();
   env.buttons.edit.click();
   type(env, env.f("title"), "Panel story 2");
