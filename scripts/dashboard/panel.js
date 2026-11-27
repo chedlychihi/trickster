@@ -4,7 +4,7 @@
 // (edit-dialog.js), in the part `panel-<id>` over the Board. Pure; every text escaped. Tests: test/dashboard-part4.test.js.
 const { esc, day, part } = require("./html");
 const { waitingIn } = require("./registry");
-const { cardContext } = require("./board-card");
+const { cardContext, pictureName } = require("./board-card");
 const { storyEstimate } = require("../story/estimates");
 const { noTick, openSteps } = require("../story/steps");
 const { panelTop } = require("./panel-head");
@@ -13,7 +13,6 @@ const { prCheck, handoffCard } = require("./panel-handoff");
 const { editDialog } = require("./edit-dialog");
 
 const TRAIL = { moved: (r) => `moved to #${Number(r.to)}`, duplicate: (r) => `duplicate of #${Number(r.to)}`, "wont-do": () => "won't do", parked: (r) => `parked until ${esc(r.until)}` };
-const pictureName = (file) => String(file || "").split(/[\\/]/).pop();
 
 function doneWhen(item) {
   const lines = item.doneWhen || [];
