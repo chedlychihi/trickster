@@ -4,8 +4,20 @@ const { href, mainsOf, mainOf } = require("./filters");
 const { inboxOf } = require("./inbox");
 const { openFor } = require("../story/mains");
 const { isRunning, agentRows } = require("./run-rows");
-const { plan } = require("../story/estimates");
+const { storyEstimate } = require("../story/estimates");
+const planner = require("../story/planner");
 const { stageColour } = require("./stages");
+/** The Plan (docs/specs/planner.md "Shows in"): the batch's goal, its next 3 open stories, the lanes, the parked count; one <p> (board.css pops it up) */
+function planHtml(state) {
+  const { list } = state, batch = list.batch;
+  if (!batch?.ids?.length) return "<p>No plan yet: say replan</p>";
+  const ctx = { facts: state.facts, clone: state.store.clone(), kindOf: (id) => list.items.find((item) => item.id === id)?.kind || null, now: state.now };
+  const path = batch.ids.map((id) => list.items.find((item) => item.id === id)).filter((item) => item && planner.isOpen(item));
+  const lanes = planner.parallelNow(path, list, state.facts, planner.SLOTS, ctx.clone);
+  const named = (id) => (id === null ? "none" : `#${id}`);
+  return `<p>Goal: ${esc(batch.goal || batch.name)}<br>${path.slice(0, 3).map((item) => `#${item.id} ${esc(planner.shortName(item.title))} · ${storyEstimate(item, ctx).total} min`).join("<br>")}`
+    + `<br>Parallel now: you ${named(lanes.you)} · agents ${lanes.agents.map(named).join(", ") || "none"} · test-writer ${named(lanes.testWriter)}<br>${planner.offPath(list, path).length} parked</p>`;
+}
 function filters(state, query) {
   const items = state.list.items, mains = mainsOf(items);
   const link = (key, value, label, extra = "") => `<a href="${href(query, key, value)}"${extra}>${label}</a>`;
@@ -19,9 +31,7 @@ function filters(state, query) {
   const current = milestones.find((one) => one.name === query.milestone);
   const milestoneMenu = milestones.length ? `<details class="menu" data-milestone-filter><summary>${current ? `${esc(current.name)} · ${current.done} of ${current.total} done` : "Milestone · all"}</summary><nav>${link("milestone", null, "All")}${milestones.map((one) => link("milestone", one.name, `${one.done === one.total ? "✓ " : ""}${esc(one.name)} · ${one.done} of ${one.total} done <span class="milestone-bar"><i style="width:${100 * one.done / one.total}%"></i></span>`, one.done === one.total ? ' class="faint"' : "")).join("")}</nav></details>` : "";
   const session = state.session || {};
-  const ahead = plan(items.filter((item) => item.level !== "main" && item.stage === "todo").sort(require("./filters").order), 120,
-    { facts: state.facts, clone: state.store.clone(), kindOf: (id) => items.find((item) => item.id === id)?.kind || null, now: state.now });
-  return `<div data-filters>${segment("who", [[null, "All"], ["mine", "Mine"], ["codex", "Codex"]])}${mainMenu}${milestoneMenu}${segment("group", [[null, "By main story"], ["off", "Flat"]])}${Object.keys(query).length ? '<a href="/">Clear filters</a>' : ""}<span class="grow"></span><details data-session><summary>Hand-off</summary><p>${esc(session.text || session.handoff || session.status || "No hand-off yet")}</p></details><details data-plan><summary>Next 2 hours</summary><p>${esc(ahead.text)}</p></details></div>`;
+  return `<div data-filters>${segment("who", [[null, "All"], ["mine", "Mine"], ["codex", "Codex"]])}${mainMenu}${milestoneMenu}${segment("group", [[null, "By main story"], ["off", "Flat"]])}${Object.keys(query).length ? '<a href="/">Clear filters</a>' : ""}<span class="grow"></span><details data-session><summary>Hand-off</summary><p>${esc(session.text || session.handoff || session.status || "No hand-off yet")}</p></details><details data-plan><summary>Plan</summary>${planHtml(state)}</details></div>`;
 }
 function headContent(state, columns, query, where, needs) {
   const inbox = inboxOf(state), running = state.checks.filter((run) => isRunning(run, state.now));
@@ -32,4 +42,4 @@ function headContent(state, columns, query, where, needs) {
   }).join("");
   return `<div class="head-line"><button data-agents>${plural(state.agents.length, "agent")} working · ${plural(running.length, "check")} running</button><nav data-pipeline>${pipeline}</nav>${needs.length ? `<a data-needs-count href="${href(query, "needs", "1")}">${needs.length} ${needs.length === 1 ? "needs" : "need"} you</a>` : ""}${red.length ? `<a class="pill red" href="/checks">${plural(red.length, "lane")} red</a>` : ""}</div>${filters(state, query)}<dialog data-agents-dialog><h2>Agents working</h2>${agentRows(state) || '<p>No agent at work.</p>'}<form method="dialog"><button>Close</button></form></dialog>`;
 }
-module.exports = { headContent, filters };
+module.exports = { headContent, filters, planHtml };
