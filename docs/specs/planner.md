@@ -167,6 +167,7 @@ The real run: through Claude Code in this repository, from the tag: session star
 
 ## Status
 
-Spec draft 26-11, waiting for owner and spec review.
+Spec agreed 27-11 (297f5c8). Built: `scripts/story/planner.js`, `trickster story plan --path`, the dashboard's Plan
+(head and Today), skill `orchestrate` `plan.md` and the rule changes above; the real run is left.
 Tests first: the branch's test commit ("Tests first: #87 planner (failing)"), 28 failing: test/planner.test.js (16),
 test/journeys/planner.test.js (4), test/planner-dashboard.test.js (3), test/planner-skills.test.js (5).
