@@ -82,7 +82,7 @@ function applyFact(item, fact, now, items = []) {
     const sub = childrenOf(items, item.id).find((child) => child.stage !== "done");
     const open = stillOpen(next, { number: target.pr }) || (sub && `#${sub.id} ${sub.title}`);
     if (open) {
-      changes.push({ story: item.id, field: "stage", old: item.stage, new: "todo", why });
+      if (item.stage !== "todo") changes.push({ story: item.id, field: "stage", old: item.stage, new: "todo", why });
       const noted = notePartial(next, { number: target.pr }, now, open);
       return { item: item.stage === "todo" ? noted : moveTo(noted, "todo", { now, by: fact.by, why: "part merged" }), changes, notes };
     }
