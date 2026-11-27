@@ -1,7 +1,9 @@
 # Dashboard colour pass and Board interaction rest (stories #237 and #238, owner Q&A 27-11)
 
 Targets: `docs/specs/pictures/dashboard-part3-1.png@1448485`, `-2.png@327ff14`, `-3.png@35dd898`, `-4.png@f98878a`,
-  `-5.png@2383979`, `-6.png@7b6cb0e` (owner confirmed for part 3); the GNG QA dashboard side by side (ux-reviewer 27-11).
+  `-5.png@2383979`, `-6.png@7b6cb0e` (owner confirmed)
+
+The targets were confirmed for part 3; the reference dashboard was compared side by side (ux-reviewer 27-11).
 
 One round, one branch and one PR; it also closes #251 (the panel drawn under the column heads) and #257 (kbd chips).
 Already at parity, no work: the stage id pill and glyph, the `you` badge and edge, tag chips, check dots, agent role
@@ -9,7 +11,7 @@ colours, column heads, folded empty columns. `dashboard-part3.md` is changed to 
 
 ## Owner rulings (27-11)
 
-- Kind: a chip per kind (issue #44), not GNG's muted text, on Board cards and Done cards. Tokens in `tokens.js` and
+- Kind: a chip per kind (issue #44), not the reference dashboard's muted text, on Board cards and Done cards. Tokens in `tokens.js` and
   `look.css`: `--kind-feature` = `--accent`, `--kind-fix` = `--red`, `--kind-docs` `#2fb5a5`, `--kind-other` = `--muted`
   (Chore, Other and every extension kind). The chip has the tag chip's shape: text and a 40% border in its colour, no fill.
 - Step progress on cards stays the text `☑ d/t`; #222 keeps its sub-story bar but no step bar on cards.
@@ -34,7 +36,7 @@ colours, column heads, folded empty columns. `dashboard-part3.md` is changed to 
 1. Run chips (Running now, Last runs; issue #14): `title="<Stage label> · #<id> <title>"` (the registry label), and a
    help line under the Running now title, `Chip colour = the story's stage` (`--faint` 11px). Closes #14.
 2. The column-head label colour `#b4bac4` (`board.css`) becomes the token `--colhead` (same value).
-3. A `kbd` inside an accent button (`+ Idea`, `Send` with `Ctrl Enter`): `--bg` ink on `rgba(255,255,255,.55)`, as GNG.
+3. A `kbd` inside an accent button (`+ Idea`, `Send` with `Ctrl Enter`): `--bg` ink on `rgba(255,255,255,.55)`, as the reference dashboard.
 4. Lane-head bar: one rounded segment per story, about 20x6px, in its stage colour (`dashboard-part3-3.png`).
 5. The open story panel sits above the sticky column heads (z-index).
 6. After merge: the Done days sit side by side as columns that wrap to the next row (`?older=1` included).
