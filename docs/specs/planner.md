@@ -168,3 +168,5 @@ The real run: through Claude Code in this repository, from the tag: session star
 ## Status
 
 Spec draft 26-11, waiting for owner and spec review.
+Tests first: the branch's test commit ("Tests first: #87 planner (failing)"), 28 failing: test/planner.test.js (16),
+test/journeys/planner.test.js (4), test/planner-dashboard.test.js (3), test/planner-skills.test.js (5).
