@@ -51,7 +51,7 @@ test("a live holder whose queried start is 1 s from the stored one keeps the loc
   const file = lockFile(t);
   const holder = idleChild(t);
   const stored = await starts().ownStart(); // any start in the platform's unit
-  fs.writeFileSync(file, JSON.stringify({ pid: holder.pid, startedAt: "2026-11-27T10:00:00.001Z", processStart: stored }));
+  fs.writeFileSync(file, JSON.stringify({ pid: holder.pid, startedAt: "2026-11-27T10:00:00.001Z", start: stored }));
   const real = starts().processStart;
   starts().processStart = async () => shift(stored, 1);
   t.after(() => { starts().processStart = real; });
@@ -66,7 +66,7 @@ test("a live pid whose queried start is 1 h from the stored one is PID reuse: th
   const file = lockFile(t);
   const other = idleChild(t);
   const stored = await starts().ownStart();
-  fs.writeFileSync(file, JSON.stringify({ pid: other.pid, startedAt: "2026-11-27T10:00:00.002Z", processStart: stored }));
+  fs.writeFileSync(file, JSON.stringify({ pid: other.pid, startedAt: "2026-11-27T10:00:00.002Z", start: stored }));
   const real = starts().processStart;
   starts().processStart = async () => shift(stored, 3600);
   t.after(() => { starts().processStart = real; });
@@ -83,4 +83,17 @@ test("a lock this process wrote with an older version (the exact queried start) 
   const result = await tryMachineLock(file, {});
   assert.equal(result.again, undefined, "the lock was not freed as stale");
   assert.equal(result.holder.pid, process.pid);
+});
+
+// The rule of every older version (artifacts.js tryMachineLock up to 0.1.4-dev.13): no `processStart`, no start check.
+const oldRuleStale = (holder, queried) => Boolean(holder.processStart) && queried !== holder.processStart;
+
+test("a lock this version writes stores `start`, not `processStart`, so an older version keeps the live holder", { timeout: 15000 }, async (t) => {
+  const file = lockFile(t);
+  const taken = await tryMachineLock(file, { worktree: "wt" });
+  t.after(() => taken.release?.());
+  const lock = JSON.parse(fs.readFileSync(file, "utf8"));
+  assert.equal(lock.start, await starts().ownStart());
+  assert.equal("processStart" in lock, false);
+  assert.equal(oldRuleStale(lock, "the exact start an older version queries"), false);
 });
