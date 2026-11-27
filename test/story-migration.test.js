@@ -134,11 +134,11 @@ setTimeout(() => { fs.writeFileSync(${JSON.stringify(p.file)}, ${JSON.stringify(
   const ended = new Promise((resolve) => child.on("exit", resolve));
   t.after(() => { child.kill(); });
   await new Promise((resolve) => child.stdout.once("data", resolve));
-  const started = Date.now();
   p.migrate();
-  assert.ok(Date.now() - started >= 1000, "the migration waited for the lock");
   await ended;
-  assert.equal(p.list().version, 2);
+  // The wait is proven by content, not wall time (the holder's timer starts before "held" arrives under load):
+  // a migration that ran before the release would be overwritten by the holder's FORMAT 1 write.
+  assert.equal(p.list().version, 2, "the migration waited for the lock");
   assert.ok(p.item(5).log.some((entry) => entry.kind === "decision" && entry.text.includes("wait for the lock")), "the other session's write was read under the lock");
   assert.equal(fs.existsSync(lock), false);
 });
