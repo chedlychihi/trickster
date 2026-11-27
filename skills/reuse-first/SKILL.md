@@ -22,4 +22,12 @@ Find the twin (a few minutes, before any test or code):
 4. After building, `trickster doctor --audit` flags a near copy (a 15+ line function matching another at 85%):
    extend instead.
 
+Tests (extend before you add, update shared tests):
+1. A new test goes in the existing test file of the module it tests; a new file only when none covers it, and the
+   report says so.
+2. A new step of a flow extends that flow's journey, never a parallel journey.
+3. A spec change to a value shared tests, fixtures or helpers assert rewrites them in the tests-first commit, never a
+   second test beside the old one.
+4. Reuse `test/helpers`; a new helper only when none fits, never a near copy.
+
 Write it in the hand-off: "extends <file>:<function>", or "new: none exists (searched …)".

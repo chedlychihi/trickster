@@ -33,9 +33,9 @@ file of this folder is read only at the step that names it (`trickster rule skil
    needs. Then one question: "Away for 1 h / 3 h / 5 h / until morning" (the config's `modes.awayLengths`), with the plan;
    Away: `modes.md`. Any message from the user ends Away: show the block again.
 3. With a hand-off: **one** question (question tool): "Resume as saved / change it". Without: triage (`list.md`),
-   read the team playbook (`playbook.team`; the owner's too on the owner's clone), then **one** question: 3-6 jobs
-   from the ranked list (in progress first, then the user's ideas), the recommended first, each with its estimate
-   (`trickster story estimate <id>`). On OK: `trickster story batch set <name> <ids…> --goal "<goal>"`.
+   read the team playbook (`playbook.team`; the owner's too on the owner's clone), then the planner (`plan.md`) inside
+   **one** question: the goal, the path, the parallel work and the parked work. On OK: `trickster story batch set
+   <name> <ids…> --goal "<goal>"`, the path's ids in order.
 
 ## The state is the story list
 
@@ -45,8 +45,8 @@ conversation; long output goes to files. Related stories are a round: one branch
 
 ## Priorities
 
-- Finish what is in progress (Spec to Waiting merge) before a new job; re-rank at every notice: work a foundation in
-  flight would redo waits for it.
+- The order is the planner's ranking (`plan.md`): ship blockers, then `leverage` work, then what unblocks most, then
+  what is in progress (Spec to Waiting merge) before a new job; work a foundation in flight would redo waits for it.
 - Urgent work may stop a lower job at once: committed, its story says where it stopped, no process left.
 - A step over 30 min: ask the agent what it waits on, then fix the cause or stop it.
 

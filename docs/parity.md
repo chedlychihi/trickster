@@ -6,169 +6,173 @@ owns this file except the Dashboard section (story #31).
 ## Dashboard
 
 The first project's dashboard: `tools/dashboard/` (119 files, ~15,800 lines; read-only, live on
-127.0.0.1:4777). Trickster's: `scripts/dashboard/` (15 files, ~950 lines, main at 1c27493, PR #50 merged). Line refs
-are the first project's unless a cell names a trickster file. Status: **present**, **partial**, **missing**, or a story of
-**project-only**. Stories: #4 panel, #5 Board head, #7 cards/filters/keys, #13 panel actions, #14 interaction, #16 theme
-and options; "new" = no story yet. Counts (24-11): 6 present, 47 partial, 62 missing, 17 project-only.
+127.0.0.1:4777). Trickster's: `scripts/dashboard/` (33 files, ~2,130 lines, parts 1-3 built), measured against main at
+9c8de94 on 27-11 (story #225). Line refs are the first project's unless a cell names a trickster file. Status: **done**,
+**partial** or **missing**, with the trickster file:line. Story: the open owner: #75 (part 4, the story panel), "#31 part
+5" (Checks and Runs), #222 (linked stories), #232 (gaps without a part); or **project-only**, or **dropped
+(owner decision)** naming the spec that left it out; n/a when done. Counts (27-11): 49 done, 34 partial, 48 missing
+(13 of them project-only, 10 dropped), 1 different (path routes).
 
 **How each draws.** The original dashboard serves one static `page.html` (page.html:1-10); browser modules (`window.X`, UMD so the server
 and tests `require` them) fetch JSON (`/api/tasks?board=1`, `/api/checks`, `/api/nav`), build escaped HTML and redraw on
-SSE. Trickster draws each page on the server (board.js, shell.js) and `client.js` only binds events and reloads. A port
-lifts the original dashboard's pure rule modules as they are (board-rules, linked-rules, dashboard-colours, pipeline-render, kept, checks)
-and either moves the render strings server-side or adds a JSON state API first (see Port order).
+SSE. Trickster draws every page and part on the server (parts.js:18-72, escaped through html.js:5); `/api/events` names
+the parts that changed (events.js:10-25) and live.js swaps them without a reload (live.js:61-102). The owner chose server
+render over a JSON state API (`docs/specs/dashboard.md`, Approach): a port lifts the original dashboard's pure rule
+modules (board-rules, linked-rules, dashboard-colours, pipeline-render, kept, checks) and moves their render strings
+server-side.
 
 ### Shell, data layer, live updates
 
 | Feature | Original dashboard file:lines | Trickster today | Story | Port notes |
 |---|---|---|---|---|
-| Static page + module script tags | page.html:1-10 | partial shell.js:31-46 (server page) | new: JSON API + browser modules | Copy page.html minus screens/release/guide/map/design-edit and `/api/role-colours.js`. |
-| Client kit: esc, local, request, act, render, refresh | dashboard-app.js:2-53 | partial client.js:7-12 (post, `alert()`) | #14 | Copy whole; original storage prefix to `trickster:`; keep the x-trickster-token header. |
-| JSON state read, `fresh=1` re-read | dashboard-app.js:74-78 | missing | #14 | Needs `/api/state` from data.js readState. |
-| Redraw keeps open panel, palette, typed text | dashboard-app.js:83-94 | partial client.js (skips reload while typing) | #14 | Copy the `preserved` and activeElement guards. |
-| Live updates over SSE, 30 s fallback | dashboard-app.js:151-155; server.js:402-427 | partial client.js (3 s poll of `/api/version`, full reload) | #14 | Copy `events`/`push`/`tick`; signature = data.js versionOf + running-check file. |
-| Live dot with connection state | dashboard-app.js:58-65 | partial client.js `[data-live]` | #14 | Copy `live`; drop "main certified". |
-| Page cache, dimmed switch, skeleton | dashboard-app.js:101-111 | missing | new: cached page switch | Copy `pageCache`, `.switching`/`.skeleton` CSS. |
-| Error box with Retry per page | dashboard-app.js:76,116 | missing | #14 | Copy as is. |
-| Stale-while-revalidate cache | kept.js:9-55; server.js:115-132 | missing (readState per GET) | new: kept reads | Copy kept.js as is; use for gh and nav counts. |
-| gh/git answers kept 60 s, errors cleaned of tokens | tasks.js:29,125-148,263-279,352-408 | partial lib/gh.js ghAsync | #14 | Copy `cleanError`, `answers`; drop todo-sync, codex-changes, screens. |
-| GitHub banner: what failed, last good read, Retry | board-page.js:142-148; look.css:19 | missing | #14 | Needs `errors.gh` in state and the kit's `lastGoodRead`. |
-| Sidebar groups (main + More) | layout.js:7-14; shell.js:38 | partial shell.js:8-15 (flat list) | #5 | CORE + Codex + extension pages under More; Today goes (#5); drop Screens/Release/Guide/Map. |
-| Sidebar live counts + `/api/nav` | layout.js:121-139; server.js:101-110,251 | missing | new: sidebar live counts | Copy `badge`/`count`/`nav`: needs-you, red lanes, Codex jobs. |
-| Checks dot: amber running, red failed | shell.js:9-14; shell-look.css:5-7 | missing | new: sidebar live counts | Red = last `trickster check` red; amber = the running-check record. |
-| Tab title "(n) …" | board-rules.js:108; dashboard-app.js:89-90 | missing | #7 | Strip the first project's QA title; project name from config. |
-| Head "N agents working · M checks running" + agents dialog | shell.js:7,18-30; dashboard-app.js:125-128 | missing | #5 | Copy `agentsLabel`/`watch`; agents-active.json + running record. |
-| Head controls: filters, group switch, + Idea | shell.js:39 | partial shell.js:41 (title, project, owner, live, Idea) | #7 | Keep trickster's owner line; add filters and group switch. |
-| Phone: sidebar becomes a top bar | shell-look.css:11-20 | missing | new: phone top bar | Copy the CSS block. |
+| Static page + module script tags | page.html:1-10 | done shell.js:65-73 (server-drawn page, 4 scripts) | n/a: server render (dashboard.md Approach) | Screens/release/guide/map and `/api/role-colours.js` stay out. |
+| Client kit: esc, local, request, act, render, refresh | dashboard-app.js:2-53 | done html.js:5 (server esc), board-keys.js:6-7, client.js:6-11, live.js:9-32,61-107 | n/a | `trickster:` storage prefix; the x-trickster-token header kept. |
+| JSON state read, `fresh=1` re-read | dashboard-app.js:74-78 | missing (parts by id instead: server.js:90-94) | dropped (owner decision): dashboard.md Approach, server render | |
+| Redraw keeps open panel, palette, typed text | dashboard-app.js:83-94 | done live.js:42-53,61-102 (busy guard, panel scroll) | n/a | `changed: refresh` while busy (shell.js:68). |
+| Live updates over SSE, 30 s fallback | dashboard-app.js:151-155; server.js:402-427 | done events.js:4-43, live.js:116-163 | n/a | Signature = data.js versionOf (data.js:36-46). |
+| Live dot with connection state | dashboard-app.js:58-65 | done live.js:117-121,140-150; shell.js:68 | n/a | Reconnect banner after 5 s (live.js:121). |
+| Page cache, dimmed switch, skeleton | dashboard-app.js:101-111 | missing | dropped (owner decision): dashboard.md part 2, with the JSON state API | |
+| Error box with Retry per page | dashboard-app.js:76,116 | missing (a failing part keeps its old HTML: parts.js:78-85) | #232 | Part 2 left it out. |
+| Stale-while-revalidate cache | kept.js:9-55; server.js:115-132 | missing (readState per request: server.js:87, data.js:49-73) | #31 part 5 | Copy kept.js for the gh reads part 5 brings. |
+| gh/git answers kept 60 s, errors cleaned of tokens | tasks.js:29,125-148,263-279,352-408 | partial lib/gh.js:25-28 (ghAsync; no cache, no `cleanError`) | #31 part 5 | Copy `cleanError`, `answers`; drop todo-sync, codex-changes, screens. |
+| GitHub banner: what failed, last good read, Retry | board-page.js:142-148; look.css:19 | missing | #31 part 5 | dashboard-part3.md sent it to part 5. |
+| Sidebar groups (main + More) | layout.js:7-14; shell.js:38 | done shell.js:11-18,33-38,51 | n/a | Extension pages under More; no Today. |
+| Sidebar live counts + `/api/nav` | layout.js:121-139; server.js:101-110,251 | done shell.js:40-52 (part `nav-counts`, over SSE) | n/a | Needs-you badge, Checks dot, Codex jobs. |
+| Checks dot: amber running, red failed | shell.js:9-14; shell-look.css:5-7 | done shell.js:42-48; board.css:46 | n/a | |
+| Tab title "(n) …" | board-rules.js:108; dashboard-app.js:89-90 | done shell.js:63-64; live.js:84-87 | n/a | |
+| Head "N agents working · M checks running" + agents dialog | shell.js:7,18-30; dashboard-app.js:125-128 | done board-head.js:33; board-actions.js:12 | n/a | |
+| Head controls: filters, group switch, + Idea | shell.js:39 | done board-head.js:9-24; shell.js:68 | n/a | Owner line kept (shell.js:20-25; dashboard-part3.md Head). |
+| Phone: sidebar becomes a top bar | shell-look.css:11-20 | done look.css:82-93 | n/a | |
 | Hash routes and old-link aliases | layout.js:17-29 | different: path routes server.js | project-only: the original dashboard is a hash SPA | Keep paths; only the alias idea is worth copying. |
-| Page status pills (tone, icon, hint) | layout.js:170-201 | partial look.css `.pill` green/red | #7 | Copy `pill` shape and tones; QA/coverage/screens pills are project-only. |
-| Host check, Origin + JSON on POST | server.js:195-205 | present server.js (adds a start token) | n/a | Keep trickster's, stricter. |
-| Single-instance start, opens the browser | start.js:64-99; launch.js:20-41 | partial launch.js (no browser open) | new: open the browser | Copy `browserCommand`/`openInBrowser` only. |
-| Crash log | crash-log.js:11-25 | present crash-log.js | n/a | Same code. |
+| Page status pills (tone, icon, hint) | layout.js:170-201 | partial look.css:63 `.pill` green/red; checks.js:8 | #31 part 5 | Copy `pill` shape and tones; QA/coverage/screens pills are project-only. |
+| Host check, Origin + JSON on POST | server.js:195-205 | done server.js:72-79,103-104,123-124 (adds a start token) | n/a | Keep trickster's, stricter. |
+| Single-instance start, opens the browser | start.js:64-99; launch.js:20-41 | partial launch.js:52-80, ensure.js:38-49 (no browser open) | #232 | Copy `browserCommand`/`openInBrowser` only. |
+| Crash log | crash-log.js:11-25 | done crash-log.js:10-26 | n/a | Same code. |
 | Another process starts/asks the dashboard | client.js:10-57 | missing | project-only: chat application CI buttons | Skip. |
 
-### Board head (#5)
+### Board head (part 3, #74)
 
 | Feature | Original dashboard file:lines | Trickster today | Story | Port notes |
 |---|---|---|---|---|
-| Needs-you strip: look, merge, blocker, question | board-rules.js:42-53; board-page.js:62; look.css:4 | partial board.js:21-25,35 (needs + look, by id) | #5 | Copy `needsYou`; drop update (the project-specific command) and release-day blockers; keep `Blocker:` prefix. |
-| Needs-you order: most-unblocking first | board-rules.js:47,52 | missing | #5 | `unblocks` = open stories whose `after` names it. |
-| Needs-you row buttons: Open, Answer inline | board-page.js:62,177,202-222 | missing | #5 | Open = the #4 panel; Answer = POST answer with expect; drop Copy steps / Updated live. |
-| Needs count toggles "only needs" | board-page.js:62,178; dashboard-app.js:51 | missing | #7 | Server-drawn: `?needs=1`. |
-| Soft sound when Needs you grows | dashboard-app.js:66-73 | missing | new: opt-in sound | Copy; per browser. |
-| Head line (needs, failed checks, release days) | board-rules.js:27-41; look.css:66 | partial board.js:49 (pipeline + red-lanes pill) | #5 | Keep needs/failed; release days and the project-specific update command are project-only. |
-| Running now: a row per check, story chip, stage graph, total vs usual | running-strip.js:14-39,64-75 | partial running.js:18-23 (agents only) | #5 | Rows from a per-lane running record `trickster check` writes. |
-| Agents with the runs each started, role colour | running-strip.js:48-62; running-agents.js:15-26 | partial running.js:11-23 | #5 | Copy `agentRows`/agentsOf; Codex jobs as rows (codex/jobs.js readJob). |
-| Stop with one inline confirm; Re-run | running-strip.js:24-37,86-106; runner.js:19-25 | missing | #5 | Needs `/api/stop-check` killing the lane's pid tree. |
-| Last 5 runs, Log per row, All runs | running-strip.js:78-83; lifecycle-pieces.js:47-65 | partial lists.js:23-27 (last check, Today only) | #5 | Copy `lastRuns`/`runRow`/`logHref`; Log to `/runs/<id>#<lane>`. |
-| Idle line; ship queue line | pipeline-render.js:122-130; running-strip.js:72 | partial running.js:19 | #5 | Copy `idleLine`; queue is project-only unless ship gets one. |
-| Check results kept by mtime, usual times, a story's last check | check-results.js:34-107 | partial data.js:17-31 (reads all each time) | #5 | Copy `createResults` over `.trickster/checks/*.json` lanes. |
-| Today page folded into the head (hand-off, plan) | today-page.js:1 (retired) | partial lists.js (Today page) | #5 | The original dashboard retired it; drop Done today. |
+| Needs-you strip: look, merge, blocker, question | board-rules.js:42-53; board-page.js:62; look.css:4 | done board.js:24-34 | n/a | `Blocker:` prefix kept; the update command and release-day blockers dropped. |
+| Needs-you order: most-unblocking first | board-rules.js:47,52 | done board.js:27,29 | n/a | |
+| Needs-you row buttons: Open, Answer inline | board-page.js:62,177,202-222 | done board.js:34; board-actions.js:14-17,51-71; actions.js:11-25 | n/a | |
+| Needs count toggles "only needs" | board-page.js:62,178; dashboard-app.js:51 | done board-head.js:33; filters.js:27 (`?needs=1`) | n/a | |
+| Soft sound when Needs you grows | dashboard-app.js:66-73 | missing | dropped (owner decision): dashboard-part3.md Not included | |
+| Head line (needs, failed checks, release days) | board-rules.js:27-41; look.css:66 | done board-head.js:26-33 | n/a | Release days and the project-specific update command are project-only. |
+| Running now: a row per check, story chip, stage graph, total vs usual | running-strip.js:14-39,64-75 | done run-rows.js:21-43,52-63 | n/a | Lane cells stand in for the stage graph. |
+| Agents with the runs each started, role colour | running-strip.js:48-62; running-agents.js:15-26 | partial run-rows.js:44-51 (role colour, Codex jobs; no runs per agent) | #232 | A check record names its story (data.js:29). |
+| Stop with one inline confirm; Re-run | running-strip.js:24-37,86-106; runner.js:19-25 | partial run-rows.js:41-42, board-actions.js:24-40, actions.js:47-64 (Stop; no Re-run) | #31 part 5 | dashboard-part3.md sent Re-run to part 5. |
+| Last 5 runs, Log per row, All runs | running-strip.js:78-83; lifecycle-pieces.js:47-65 | done run-rows.js:57-62 | n/a | |
+| Idle line; ship queue line | pipeline-render.js:122-130; running-strip.js:72 | partial run-rows.js:62 (idle line; no queue line) | #31 part 5 | Ship keeps a queue now (scripts/ship/queue.js:6-13). |
+| Check results kept by mtime, usual times, a story's last check | check-results.js:34-107 | partial data.js:18-33 (reads all each time); usual run-rows.js:21-31; a story's check board-card.js:44 | #31 part 5 | Copy `createResults`' mtime cache. |
+| Today page folded into the head (hand-off, plan) | today-page.js:1 (retired) | done board-head.js:21-24; `/today` is 404 (parts.js:11-12) | n/a | lists.js:32-44 `todayPage` is left unused. |
 
-### Board cards and columns (#7, #14, #16)
-
-| Feature | Original dashboard file:lines | Trickster today | Story | Port notes |
-|---|---|---|---|---|
-| Stage-coloured id pill with stage glyph | board-page.js:31-32; dashboard-colours.js:5-14; look.css:5 | partial board.js:32 (faint `#id`) | #7 | Copy `STAGE_MARKS`/`stageMark`; key by registry.stages; drop release/live. |
-| Stage glyph SVGs (pie fill per stage) | dashboard-colours.js:15-22 | missing | #7 | Copy `stageGlyph`; extension stage gets the base ring. |
-| Column head: glyph + label + count button | board-page.js:41-46; look.css:5 (.ch) | partial board.js:45 (border-top `--c`, count) | #7 | Count = link `?col=<id>`. |
-| Empty column collapses to a strip | board-page.js:45; look.css:68 | missing | #7 | Copy `.col.collapsed`. |
-| Narrow columns (inbox, merge) | board-page.js:46; look.css:86 | missing | #16 | A config Board option, not hard-coded ids. |
-| Kind chip (+ size) | board-page.js:32; board-rules.js:64 | partial board.js:32 (kind text) | #7 | Kinds from config, not fix/feature/qa/screens. |
-| Coloured area/tag chips | board-page.js:26; linked-look.css:3-4 | partial board.js:31 (grey tag badge) | #7 | Strip Application/Tooling; colours from config (#16). |
-| Parent chip "↑ #id main title" | board-page.js:11-16; linked-look.css:2 | missing | #7 | Copy `parentChip`; store has `parent`. |
-| Sub-stories bar (cell per child, N of M) | board-page.js:17-24; linked-rules.js:12-17; linked-look.css:5-7 | missing | #7 | Copy `barOf` + `.linked*`; labels from registry. |
-| Segmented step/task bar | story-card.js:62-73; linked-look.css:16 | partial board.js:29 (n/m text) | #7 | Copy `taskBar`; spec picks steps or tasks. |
-| Steps / pictures badges | board-rules.js:67-68; look.css:70 | partial board.js:29 | #7 | `.steps-badge.all` green. |
-| "You" badge + orange left edge | board-rules.js:72; look.css:5 | partial board.js:30 (badge only) | #7 | Add `.story-card.you` edge. |
-| Late/stalled amber edge | board-rules.js:74; look.css:13 | missing | new: stalled 24 h or 1.5x estimate | storyEstimate exists; compute on the server. |
-| "changed by you" mark | board-page.js:32; board-rules.js:76; look.css:21 | missing | #7 | Needs a `changedByYou` field set by Edit. |
-| Changed-since-you-looked dot | board-page.js:71-74; story-panel.js:163-164 | missing | #7 | Browser-only (`recent`/opened at), keyed by `data-updated`. |
-| Agent avatar (role letter, role colour) | board-rules.js:62; dashboard-colours.js:23-26 | partial board.js:30 (text badge) | #7 | Copy `avatarOf`; role colours from agent definitions, not todo-states. |
-| Current step line ("doing · 12 min") | board-rules.js:70 | missing | #7 | From state.agents `doing`/`since`. |
-| Check dots per stage + total minutes | pipeline-render.js:96-103; look.css:102-103 | missing | #7 | Copy `dots`; map to trickster lanes. |
-| PR dot by state + link | board-rules.js:71; look.css:3 | partial board.js:31 (PR # badge) | #7 | Strip the hard-coded repo URL (board-page.js:9,32); URL from the git remote. |
-| Codex / work-submitted tag | board-page.js:32; story-card.js:16-23 | missing | #7 | Generic when codex is enabled; strip Prompt/ownerPc. |
-| Before/After cover on Your-look cards | board-rules.js:69; look.css:69 | missing | project-only: screens pictures | Only if story pictures land (#13). |
-| Number pill coloured by state, every page | todo-label.js:18-27; todo-pill.css:4-15 | missing | #7 | Copy `pill`; drop `#/todo`, drop the forced dark tokens (todo-pill.css:4). |
-| Column sort (rank, else number) | board-rules.js:126-128 | present board.js:44 (order ?? id) | #7 | Copy `sortColumn` if rank differs. |
-| Head filters: All/Mine/Codex, Area, Batch | dashboard-app.js:50-52; shell.js:39 | missing | #7 | Copy `filtered()` server-side on the URL query; Area from tags. |
-| Column filter (click a count) | board-page.js:203 | missing | #7 | `?col=<stage>`. |
-| Group by main story bands | board-page.js:50-56,65; linked-rules.js:20-30; linked-look.css:8-9 | missing | #7 | Copy `bandsOf` + `.band`; `?group=main` instead of the original storage prefix's `groupBy` key. |
-| Keys j/k/h/l, Enter, 1-5, ?, a, p | board-rules.js:109-124; dashboard-app.js:130-148 | partial client.js (Ctrl K, /, N, Esc) | #7 | Copy `keyboardOrder`/`stepCard`/`keyAction`; 1-5 to CORE pages. |
-| Selected card outline; shortcuts sheet | look.css:5; palette.js:158-161 | missing | #7 | CSS + copy the sheet with trickster's pages. |
-| Drag rank in Next with Undo | board-page.js:157-176 | missing | #14 | Needs POST move `{id, before}` and the toast host. |
-| After-merge band (lanes, sort, Show older) | board-page.js:66-133; board-rules.js:130-138 | partial board.js:41,44 (Done column, last week) | #14 | Merge-and-after stages + Done, `sortLane`, `<details>`; strip release/live. |
-| Done grouped by release / live day | board-page.js:89-104; release-landing.js:9-20 | missing | project-only: next-to-main release branch | Plain day grouping only. |
-| On hold folded line | board-page.js:134-137 | partial board.js:47,52 (card section) | #14 | `<details class="hold-line">` with a count. |
-| Stage hints as column tooltips | board-rules.js:11-24 | missing | #16 | Text per stage from registry/config; the original dashboard's texts are project words. |
-
-### Story panel (#4, #13)
+### Board cards and columns (part 3, #74; linked stories #222)
 
 | Feature | Original dashboard file:lines | Trickster today | Story | Port notes |
 |---|---|---|---|---|
-| Panel over the Board, 420px, deep link, Esc/Close | story-panel.js:154-176 | present client.js:51-70, look.css:46 (PR #50) | #4 | Done; the original dashboard's `#/story` hash vs trickster path. |
-| Panel head: coloured id chip, kind, Copy link | story-panel.js:120-122,177 | partial client.js (Close only) | #13 | Copy panel-head; Copy link = origin + `/story/<id>`. |
-| Stepper with time per stage; On hold mark | lifecycle-pieces.js:24-44; lifecycle.css:5-13 | present lifecycle.js:92-106 | #13 | Take `.st small` colours (lifecycle.css:10,12). |
-| Next line (who has it, what next) | story-panel.js:89-97 | missing | #13 | Build from stages next + agent + needs; drop the project-specific update command. |
-| Answer box (Ctrl Enter) | story-panel.js:99-103,179-187; lifecycle.css:59 | partial board.js:64 (needs shown) | #13 | POST answer: a "You: …" step, needs cleared, with expect. |
-| Tasks tick/untick, done by | story-panel.js:105-113,194 | partial board.js:62 (read-only) | #13 | Store has setTask; add POST task. |
-| Property chips: branch, PR+check, size, agent, estimate, stalled | lifecycle-pieces.js:69-84; lifecycle.css:60-64 | partial lifecycle.js:117-126 | #13 | Copy `chips()`/.pchip; repo URL from the remote. |
-| Your words with clickable links; About / Next up | story-panel.js:13-14,119,124 | partial board.js:65 (`<pre>`) | #13 | Copy `linked()` (escapes first); about/nextUp exist in the store. |
-| Move log (from → to, by, when, why, refused) | story-panel.js:134-142; lifecycle.css:81 | partial board.js:61,69 | #13 | Derive `from` from the previous entry; no `refusedMoves` in core. |
-| Undo last move | story-panel.js:140,178 | missing | #13 | undoStory only reopens Done; add undo-last-move with expect. |
-| Move to stage | story-panel.js:225 | present board.js:70, client.js | #13 | Keep trickster's typedSet gate. |
-| Steps grouped by stage, first line bold, fold | story-panel.js:17-23; lifecycle-pieces.js:95-118; lifecycle.css:65-70 | partial lifecycle.js:129-140 | #13 | Copy groupSteps + .step-group CSS; registry labels. |
-| Step text chips (URL, PR, #story, branch) | lifecycle-pieces.js:121-135; lifecycle.css:71 | missing | #13 | Copy `decorate()`; branch prefixes from config. |
-| Step menu: make it a sub-story | linked-ui.js:60-61,111-120 | missing | #13 | POST add with `parent`. |
-| PR line + last check graph, Log, Re-run | story-panel.js:29-44; lifecycle-pieces.js:87-92; lifecycle.css:76-77 | missing | #13 | Per-story lastCheck + pipeline-render graph. |
-| Earlier runs rows | lifecycle-pieces.js:47-65; lifecycle.css:14-27 | missing | #13 | Copy `runRow`; drop `qa` runs. |
-| Your note: save, clear with 8 s Undo | story-panel.js:46-52,188-200 | missing | #13 | Store has saveNote; add POST note/note-clear; toast (#14). |
-| Codex cards: state, results, Show/Copy prompt, Start | story-panel.js:54-74,201-205 | partial board.js:67 (hand-off line) | #13 | cards.readCard + codex/jobs readJob; Start needs a POST. |
-| Codex "Needs refresh" (files changed since prompt) | codex-changes.js:1-39; story-panel.js:60 | missing | #13 | Rules onto story/cards.js; base branch from config. |
-| Codex inbox list (states, Copy, Start) | codex-inbox-page.js:1-62 | partial codex.js:8-21 | #13 | Copy job()/section() and the STATES order. |
+| Stage-coloured id pill with stage glyph | board-page.js:31-32; dashboard-colours.js:5-14; look.css:5 | done board-card.js:49; stages.js:2-15 | n/a | |
+| Stage glyph SVGs (pie fill per stage) | dashboard-colours.js:15-22 | done stages.js:17-31 | n/a | An extension stage gets the base ring. |
+| Column head: glyph + label + count button | board-page.js:41-46; look.css:5 (.ch) | done lanes.js:8-18 | n/a | Count links `?col=<id>`. |
+| Empty column collapses to a strip | board-page.js:45; look.css:68 | done lanes.js:12-16; board.css:51 | n/a | |
+| Narrow columns (inbox, merge) | board-page.js:46; look.css:86 | missing | #232 | dashboard-part3.md: "to confirm"; Inbox is a strip now (inbox.js:28-31). |
+| Kind chip (+ size) | board-page.js:32; board-rules.js:64 | done board-card.js:36,49 | n/a | |
+| Coloured area/tag chips | board-page.js:26; linked-look.css:3-4 | done board-card.js:50; roles.js:17-19 | n/a | A colour per tag; the milestone chip too. |
+| Parent chip "↑ #id main title" | board-page.js:11-16; linked-look.css:2 | partial board-card.js:40,49 (`part of #p`, faint; never a main story) | #222 | Copy `parentChip`. |
+| Sub-stories bar (cell per child, N of M) | board-page.js:17-24; linked-rules.js:12-17; linked-look.css:5-7 | partial lanes.js:24-28 (lane head bar, `d of t done`; no main-story card) | #222 | Copy `barOf` + `.linked*`. |
+| Segmented step/task bar | story-card.js:62-73; linked-look.css:16 | partial board-card.js:51 (`☑ d/t` text) | #222 | Copy `taskBar`. |
+| Steps / pictures badges | board-rules.js:67-68; look.css:70 | partial board-card.js:51 (steps, green when all done; no pictures badge) | #75 | Part 4's spec draws it (dashboard-story-panel.md, Card pictures). |
+| "You" badge + orange left edge | board-rules.js:72; look.css:5 | done board-card.js:48-49; board.css:61 | n/a | |
+| Late/stalled amber edge | board-rules.js:74; look.css:13 | done board-card.js:17-25; board.css:61 | n/a | 24 h, or 1.5x its estimate. |
+| "changed by you" mark | board-page.js:32; board-rules.js:76; look.css:21 | missing (the store sets `changedByYou`: story/extras.js:54) | #75 | Part 4's spec draws it in the panel title only. |
+| Changed-since-you-looked dot | board-page.js:71-74; story-panel.js:163-164 | done board-card.js:49; board-keys.js:11-22,44-52 | n/a | |
+| Agent avatar (role letter, role colour) | board-rules.js:62; dashboard-colours.js:23-26 | done board-card.js:52; roles.js:5-16 | n/a | Colour from the agent file's `color:`. |
+| Current step line ("doing · 12 min") | board-rules.js:70 | done board-card.js:52 | n/a | |
+| Check dots per stage + total minutes | pipeline-render.js:96-103; look.css:102-103 | done board-card.js:53; run-rows.js:16-20 | n/a | |
+| PR dot by state + link | board-rules.js:71; look.css:3 | done board-card.js:30-34,45,54 | n/a | URL from the origin remote (board-card.js:9-16). |
+| Codex / work-submitted tag | board-page.js:32; story-card.js:16-23 | partial board-card.js:49; filters.js:14-15 (`· Codex`; no "work submitted") | #232 | Part 4 shows `Submitted` in the panel's hand-off only. |
+| Before/After cover on Your-look cards | board-rules.js:69; look.css:69 | missing | #75 | Part 4's spec draws it (dashboard-story-panel.md, Card pictures). |
+| Number pill coloured by state, every page | todo-label.js:18-27; todo-pill.css:4-15 | partial board-card.js:49, run-rows.js:35 (cards, Last runs); plain on Inbox and Running now rows (inbox.js:30, run-rows.js:32) | #232 | Copy `pill`; drop `#/todo`, drop the forced dark tokens (todo-pill.css:4). |
+| Column sort (rank, else number) | board-rules.js:126-128 | done filters.js:2; board.js:46 | n/a | |
+| Head filters: All/Mine/Codex, Area, Batch | dashboard-app.js:50-52; shell.js:39 | done board-head.js:9-24; filters.js:16-28 | n/a | Area and Batch became Main story and Milestone (dashboard-part3.md). |
+| Column filter (click a count) | board-page.js:203 | done lanes.js:16; board.js:47 | n/a | `?col=<stage>`. |
+| Group by main story bands | board-page.js:50-56,65; linked-rules.js:20-30; linked-look.css:8-9 | done lanes.js:19-30; board.js:79 | n/a | `?group=off` is Flat. |
+| Keys j/k/h/l, Enter, 1-5, ?, a, p | board-rules.js:109-124; dashboard-app.js:130-148 | partial board-keys.js:53-72; client.js:103-110 (all but `p`) | #222 | `p` is Set parent. |
+| Selected card outline; shortcuts sheet | look.css:5; palette.js:158-161 | done board.css:60; shell.js:72 | n/a | |
+| Drag rank in Next with Undo | board-page.js:157-176 | missing | dropped (owner decision): dashboard-part3.md Not included | |
+| After-merge band (lanes, sort, Show older) | board-page.js:66-133; board-rules.js:130-138 | done after-merge.js:23-35 | n/a | Extension stages after Merge take the release/live lanes. |
+| Done grouped by release / live day | board-page.js:89-104; release-landing.js:9-20 | done after-merge.js:26-33 (by day) | n/a (release grouping project-only) | Plain day grouping built. |
+| On hold folded line | board-page.js:134-137 | done board.js:62-64 | n/a | `Parked until` trail (board-card.js:54). |
+| Stage hints as column tooltips | board-rules.js:11-24 | done lanes.js:6-7,11-14 | n/a | `dashboard.stageHints` overrides. |
+
+### Story panel (#4; part 4, #75)
+
+| Feature | Original dashboard file:lines | Trickster today | Story | Port notes |
+|---|---|---|---|---|
+| Panel over the Board, 420px, deep link, Esc/Close | story-panel.js:154-176 | done client.js:71-101; look.css:78; parts.js:28-32 | n/a | The original dashboard's `#/story` hash vs trickster path. |
+| Panel head: coloured id chip, kind, Copy link | story-panel.js:120-122,177 | partial board.js:91,103 (`#id title`, Close) | #75 | Copy link = origin + `/story/<id>`. |
+| Stepper with time per stage; On hold mark | lifecycle-pieces.js:24-44; lifecycle.css:5-13 | done lifecycle.js:20-34 | n/a (#75 takes the original's look) | Take `.st small` colours (lifecycle.css:10,12). |
+| Next line (who has it, what next) | story-panel.js:89-97 | missing | #75 | Drop the project-specific update command. |
+| Answer box (Ctrl Enter) | story-panel.js:99-103,179-187; lifecycle.css:59 | partial board.js:92 (needs text); the box and route on the Board's Needs-you row (board.js:34, actions.js:11-25) | #75 | |
+| Tasks tick/untick, done by | story-panel.js:105-113,194 | partial board.js:90,94 (read-only) | #75 | Store: setTask (story/extras.js:24), changeStep (story/steps.js:11). |
+| Property chips: branch, PR+check, size, agent, estimate, stalled | lifecycle-pieces.js:69-84; lifecycle.css:60-64 | partial lifecycle.js:45-54 (no estimate, stalled, PR dot) | #75 | Copy `chips()`/.pchip; repo URL from the remote. |
+| Your words with clickable links; About / Next up | story-panel.js:13-14,119,124 | partial board.js:93 (`<pre>`, no links) | #75 | Copy `linked()` (escapes first). |
+| Move log (from → to, by, when, why, refused) | story-panel.js:134-142; lifecycle.css:81 | partial board.js:89,97 (day, stage, by, why; no from) | #75 | Derive `from` from the previous entry; no `refusedMoves` in core. |
+| Undo last move | story-panel.js:140,178 | partial client.js:61-67 (Undo toast right after a Move) | #75 | |
+| Move to stage | story-panel.js:225 | done board.js:98; client.js:51-69 | n/a | typedSet gate (server.js:111-114). |
+| Steps grouped by stage, first line bold, fold | story-panel.js:17-23; lifecycle-pieces.js:95-118; lifecycle.css:65-70 | partial lifecycle.js:57-69 (by stage, folded; first line not bold) | #75 | Copy groupSteps + .step-group CSS. |
+| Step text chips (URL, PR, #story, branch) | lifecycle-pieces.js:121-135; lifecycle.css:71 | missing | #75 | Copy `decorate()`; branch prefixes from config. |
+| Step menu: make it a sub-story | linked-ui.js:60-61,111-120 | missing | dropped (owner decision): part 4 spec (#75), a step's ⋯ menu | |
+| PR line + last check graph, Log, Re-run | story-panel.js:29-44; lifecycle-pieces.js:87-92; lifecycle.css:76-77 | missing | #75; Re-run #31 part 5 | |
+| Earlier runs rows | lifecycle-pieces.js:47-65; lifecycle.css:14-27 | missing | #232 | Part 4 shows the last check only. |
+| Your note: save, clear with 8 s Undo | story-panel.js:46-52,188-200 | missing | #75 | Store has saveNote (story/extras.js:49). |
+| Codex cards: state, results, Show/Copy prompt, Start | story-panel.js:54-74,201-205 | partial board.js:95 (hand-off line) | #75 | cards.readCard + codex/jobs readJob. |
+| Codex "Needs refresh" (files changed since prompt) | codex-changes.js:1-39; story-panel.js:60 | missing | dropped (owner decision): part 4 spec (#75) | |
+| Codex inbox list (states, Copy, Start) | codex-inbox-page.js:1-62 | partial codex.js:8-21 | #232 | Copy job()/section() and the STATES order. |
 | Owner-PC wording | story-owner.js:1-18 | missing | project-only: owner-login gate | codex.js `enabled()` decides. |
-| Pictures: thumbs, Before/After, dialog, add | story-panel.js:76-87,144-152,207-208; tasks.js:508-521 | missing | #13 | pictures.js exists; GET/POST picture routes, own body cap (BODY_MAX 16 KB). |
+| Pictures: thumbs, Before/After, dialog, add | story-panel.js:76-87,144-152,207-208; tasks.js:508-521 | missing | #75 | Store: savePicture (story/pictures.js:31). |
 | Edit design menu on pictures | story-panel.js:78,209-211 | missing | project-only: Satori pipeline | Drop. |
-| Edit dialog: title, words, stage, needs, kind, PR, branch | story-panel.js:216-236,263-268; linked-ui.js:124-136 | missing | #13 | `<dialog>`, POST set via typedSet with expect=updatedAt. |
-| Edit: steps add/done/delete with Undo | story-panel.js:221,232,245-255 | missing | #13 | No step delete in core. |
-| Delete story, delayed Undo, confirm with sub-stories | story-panel.js:256-262; linked-ui.js:137-146 | missing | #13 | removeStory exists; POST delete + `later` toast. |
-| Sub-stories section, Add, Link existing, Open next | linked-ui.js:27-58,94-110 | missing | #13 | Children by filtering `parent`. |
-| Rolled-up PRs and checks of sub-stories | linked-ui.js:31-39 | missing | #13 | Same per-child lastCheck gap. |
-| Parent line, Set parent (P), one level | linked-ui.js:45-46,63-92 | missing | #13 | links.parentFrom enforces it; POST set {parent}. |
-| Branch facts (not pushed, dirty, last commit) | linked-ui.js:15-25,55-56; tasks.js:170-230 | missing | new: branch facts fold | From git status/worktree. |
-| Technical details JSON fold; h3 section rules | story-panel.js:130; lifecycle.css:72-80 | missing (.card boxes) | #13 | One line; copy the section rules. |
-| Writes send expect=updatedAt | story-panel.js:178,182,191,267 | partial (store supports it, page never sends) | #13 | `data-updated` on the aside. |
+| Edit dialog: title, words, stage, needs, kind, PR, branch | story-panel.js:216-236,263-268; linked-ui.js:124-136 | missing | #75 | `<dialog>`, POST set via typedSet with expect=updatedAt. |
+| Edit: steps add/done/delete with Undo | story-panel.js:221,232,245-255 | missing | #75 (add, tick); delete dropped (owner decision, #22) | |
+| Delete story, delayed Undo, confirm with sub-stories | story-panel.js:256-262; linked-ui.js:137-146 | missing | dropped (owner decision): part 4 spec (#75), an item ends with a resolution (#22) | |
+| Sub-stories section, Add, Link existing, Open next | linked-ui.js:27-58,94-110 | missing | #222 | Children by filtering `parent`. |
+| Rolled-up PRs and checks of sub-stories | linked-ui.js:31-39 | missing | #222 | |
+| Parent line, Set parent (P), one level | linked-ui.js:45-46,63-92 | missing | #222 | Part 4 adds a `Sub-story of #p` chip; links.parentFrom enforces one level. |
+| Branch facts (not pushed, dirty, last commit) | linked-ui.js:15-25,55-56; tasks.js:170-230 | missing | dropped (owner decision): part 4 spec (#75), the branch log fold | |
+| Technical details JSON fold; h3 section rules | story-panel.js:130; lifecycle.css:72-80 | missing (`.card` boxes, board.js:91-98) | #75 | |
+| Writes send expect=updatedAt | story-panel.js:178,182,191,267 | done client.js:59; board-actions.js:59; actions.js:9-10 | n/a | Part 4 sets `data-updated` after each 200. |
 
-### Interaction (#14)
-
-| Feature | Original dashboard file:lines | Trickster today | Story | Port notes |
-|---|---|---|---|---|
-| Toast with one button (Open / Undo) | dashboard-app.js:20-27 | missing (`window.alert`) | #14 | Copy `toast`; `#toast-host` in the shell. |
-| Undo toast, 8 s | dashboard-app.js:29-31 | missing | #14 | Copy `undoable`; an undo route per action. |
-| Delete held for Undo, flushed on tab close | dashboard-app.js:33-41,150 | missing | #14 | Copy `later` + pagehide keepalive. |
-| Copy to clipboard with toast | dashboard-app.js:45 | missing | #14 | Copy as is. |
-| Idea dialog: title, details, Stage/Area/Size chips, Create more | palette.js:15-62 | partial shell.js:44, client.js:30-41 | #14 | Copy `idea`; chips from config kinds; server accepts stage/kind/size. |
-| Idea pictures: paste, drop, attach | palette.js:7-13,64-84 | missing | #14 | Needs the picture route (#13). |
-| Palette groups: Recent/Stories/Done/Actions/Pages/PRs | palette.js:87,90-127; dashboard-app.js:44 | partial shell.js:25-28, client.js:15-27 (flat) | #14 | Copy `open` + `recent`; "Copy qa:local" becomes `trickster check`. |
-| Palette: the selected story's actions | palette.js:130-147 | missing | #14 | Copy `drawStoryActions`; moves from registry.stages. |
-
-### Checks and Runs pages
+### Interaction (parts 2 and 4)
 
 | Feature | Original dashboard file:lines | Trickster today | Story | Port notes |
 |---|---|---|---|---|
-| Stage graph: column per stage, job cards, slower-than-usual | pipeline-render.js:35-93 | missing (checks.js:31 pill per lane) | #5 | Replace gates/unit/database/sims with config lane groups; drop `qaColumn`. |
-| Checks hero: what runs now, Start a check | checks-page.js:32-50,123-130; checks-page.css:5-14 | missing | #14 | Lanes from config; drop qa:local. |
-| Checks sub-tabs (branches, history, …) | checks-page.js:103-117 | partial checks.js:28-41 (one page) | #14 | Keep Branches, History, insights; problems/coverage/code health project-only. |
-| Branch rows: failed first, first failure, copy | checks-page.js:14,80-102 | missing | #14 | gh pr list + results by branch. |
-| History: newest as hero, compact rows | checks-insights.js:16-40; checks-page.css:51-59 | missing | #14 | Drop screen thumbnails, release runs. |
-| Log viewer with numbered lines | checks-page.js:108-111 | partial checks.js:55 (last 8000 chars) | #14 | Copy. |
-| PR timeline, fail reason, Copy for Claude | checks.js:59-133; checks-data.js:114-153 | missing | #14 | Copy `prTimeline`/`checkReason`/claudeText; drop #ci words. |
-| Runs by day calendar, a lane per kind | runs-page.js:47-68; runs-page.css:5-15,43-53 | partial checks.js:44-47 (table) | #14 | Copy `byDay`; lanes are check lanes. |
-| Runs list by day, Show older, filter counts | runs-page.js:72-116; runs-page.css:18-27 | partial checks.js:44-47 | #14 | Copy `runList`; meta = lanes and time. |
-| Run page hero, pipeline, failing lines box | runs-page.js:124-193,223-244; runs-page.css:31 | partial checks.js:50-56 | #14 | Copy `hero`/`checkLine`/`.fail-box`; drop games, certificate. |
-| Start/Stop runner, one job at a time | runner.js:32-122; runs.js:6-39 | missing | new: start `trickster check` from the page | RUNS from config lanes; POST behind an ask rule. |
+| Toast with one button (Open / Undo) | dashboard-app.js:20-27 | done live.js:9-32 | n/a | |
+| Undo toast, 8 s | dashboard-app.js:29-31 | partial live.js:31; client.js:61-67 (a stage move only) | #75 | An undo route per action. |
+| Delete held for Undo, flushed on tab close | dashboard-app.js:33-41,150 | missing | dropped (owner decision): part 4 spec (#75), no delete | |
+| Copy to clipboard with toast | dashboard-app.js:45 | missing | #75 | Copy link, Copy card, Start. |
+| Idea dialog: title, details, Stage/Area/Size chips, Create more | palette.js:15-62 | partial shell.js:71; client.js:28-49 (one box) | dropped (owner decision): part 4 spec (#75), the Idea dialog stays one box | |
+| Idea pictures: paste, drop, attach | palette.js:7-13,64-84 | missing | dropped (owner decision): part 4 spec (#75), the Idea dialog stays one box | |
+| Palette groups: Recent/Stories/Done/Actions/Pages/PRs | palette.js:87,90-127; dashboard-app.js:44 | partial shell.js:28-31; client.js:14-26 (flat: pages, open stories) | #31 part 5 | Copy `open` + `recent`; "Copy qa:local" becomes `trickster check`. |
+| Palette: the selected story's actions | palette.js:130-147 | missing | #31 part 5 | Part 4's spec: "with part 5". |
+
+### Checks and Runs pages (part 5)
+
+| Feature | Original dashboard file:lines | Trickster today | Story | Port notes |
+|---|---|---|---|---|
+| Stage graph: column per stage, job cards, slower-than-usual | pipeline-render.js:35-93 | missing (checks.js:28-39: a line per lane) | #31 part 5 | Config lane groups for gates/unit/database/sims; drop `qaColumn`. |
+| Checks hero: what runs now, Start a check | checks-page.js:32-50,123-130; checks-page.css:5-14 | partial run-rows.js:52-63 (Running now on the Board; no Start) | #31 part 5 | Lanes from config; drop qa:local. |
+| Checks sub-tabs (branches, history, …) | checks-page.js:103-117 | partial checks.js:28-39 (one page) | #31 part 5 | Keep Branches, History, insights; problems/coverage/code health project-only. |
+| Branch rows: failed first, first failure, copy | checks-page.js:14,80-102 | missing | #31 part 5 | gh pr list + results by branch. |
+| History: newest as hero, compact rows | checks-insights.js:16-40; checks-page.css:51-59 | missing | #31 part 5 | Drop screen thumbnails, release runs. |
+| Log viewer with numbered lines | checks-page.js:108-111 | partial checks.js:54 (last 8000 chars, no numbers) | #31 part 5 | Copy. |
+| PR timeline, fail reason, Copy for Claude | checks.js:59-133; checks-data.js:114-153 | missing | #31 part 5 | Copy `prTimeline`/`checkReason`/claudeText; drop #ci words. |
+| Runs by day calendar, a lane per kind | runs-page.js:47-68; runs-page.css:5-15,43-53 | partial checks.js:42-45 (one table) | #31 part 5 | Copy `byDay`; lanes are check lanes. |
+| Runs list by day, Show older, filter counts | runs-page.js:72-116; runs-page.css:18-27 | partial checks.js:42-45 | #31 part 5 | Copy `runList`; meta = lanes and time. |
+| Run page hero, pipeline, failing lines box | runs-page.js:124-193,223-244; runs-page.css:31 | partial checks.js:48-55 | #31 part 5 | Copy `hero`/`checkLine`/`.fail-box`; drop games, certificate. |
+| Start/Stop runner, one job at a time | runner.js:32-122; runs.js:6-39 | partial actions.js:47-64 (Stop; no Start) | #31 part 5 | Start a check from the page; POST behind an ask rule. |
 | Games, suites, replay | runs-page.js:195-220 | missing | project-only: the first project's QA games/sims | Skip. |
-| Ship queue panel | checks-page.js:54-70; checks-data.js:87-93 | missing | project-only: the first project's ship-queue.json | Only if ship gets a queue. |
+| Ship queue panel | checks-page.js:54-70; checks-data.js:87-93 | missing | #31 part 5 | dashboard.md lists the ship queue in merge order; ship keeps one (scripts/ship/queue.js:6-13). |
 | main certified, release timeline, How work flows | checks.js:17-56; checks-insights.js:49-59; checks-page.js:72-78 | missing | project-only: release QA certificate | Skip. |
 | Branches tab, code health parts | checks-extra.js:1-62 | missing | project-only: the first project's health baselines | Branches part goes with branch rows. |
 
@@ -182,56 +186,50 @@ and either moves the render strings server-side or adds a JSON state API first (
 | Release readiness page | release-data.js, release-gaps.js, release-page.* | missing | project-only: the first project's release day | Skip. |
 | Owners' Guide | guide-data.js, guide-page.*, guide-steps.js, guide-screen-data.js | missing | project-only: application docs | new later: a docs page as an extension. |
 | Map (modules, command trees) | map-page.*, architecture.js | missing | project-only: application modules | Skip. |
-| More pages adapter + scoped tokens | more-pages.js, more-look.css:1-369 | missing | project-only: wraps the pages above | Its tokens matter (Visual system). |
+| More pages adapter + scoped tokens | more-pages.js, more-look.css:1-369 | missing | project-only: wraps the pages above | Its tokens are ported (Visual system). |
 
 ### Visual system
 
-- **Tokens.** The original dashboard's look.css:1 and trickster look.css:3 share the same dark palette (`--bg #0f1011`, `--panel`, `--card`,
-  `--card-h`, `--line`, `--line2`, `--text`, `--muted`, `--faint`, `--accent #7b8cff`, `--you #f2994a`, `--green`,
-  `--red`, `--amber`). The original dashboard adds `--blue #5e9bf5` and `--violet #a78bfa` (missing in trickster). more-look.css:4-17 adds
-  the soft/line/ink triples per status (`--green-soft/-line/-ink`, yellow, red, accent), hero gradients, `--mono`,
-  a spacing scale `--s1..--s6` (4-32 px), `--radius 10px`, and a **light theme** (more-look.css:20). Trickster has no
-  spacing scale, no status triples, no light theme. #16's project theme = these tokens overridable from config.
-- **Fonts.** Both Inter / Segoe UI 13px; the original dashboard's line-height 1.4, mono `JetBrains Mono, Cascadia Mono`; trickster 1.45,
-  `ui-monospace`.
-- **Stage colours.** The original dashboard's dashboard-colours.js:5-12: colour, glyph, soft background and text per stage. Trickster
-  html.js STAGE_COLOURS has the same colours except tests (original dashboard blue = building, trickster violet = spec) and done
-  (original dashboard grey `#8a8f98`, trickster green `#4cb782`, the original dashboard's `live`). Trickster has no glyph, soft background or text colour;
-  extension stages fall back to `#38bdf8` (the original dashboard's `release`).
-- **Kind / status / signal colours.** The original dashboard's SIGNALS (dashboard-colours.js:27): you, failed, stalled, pr-green/red/running/
-  none; role avatars (23-26: codex white, claude `#d4a27f`, roles from the original dashboard's ROLE_COLOURS); area chips
-  (linked-look.css:3-4); number pill states (todo-pill.css:4-15, forced dark tokens). Trickster: badge you/agent only.
-- **Icons.** The original dashboard's icons.js: ~58 line icons (24 px, stroke 2), incl. undo, copy, repeat, stop, merge, eye, pencil,
-  terminal, moon. Trickster html.js: 16. Same drawing style; port the missing ones into html.js PATHS.
-- **Components.** The original dashboard's lifecycle.css (stepper, run rows, After-merge band, chips, steps), linked-look.css (parent chip,
-  bars, bands), shell-look.css (dot, phone bar), look.css:2-105 (cards, strips, columns, toasts, dialogs).
-  Trickster look.css:1-46 has the stepper, pipeline, columns and panel, nothing else.
+- **Tokens.** The original dashboard's look.css:1 and more-look.css:4-17 tokens are all in trickster's look.css:3-25 and
+  tokens.js:4-17: the dark palette (`--bg #0f1011`, `--panel`, `--card`, `--card-h`, `--line`, `--line2`, `--text`,
+  `--muted`, `--faint`, `--accent #7b8cff`, `--you #f2994a`, `--green`, `--red`, `--amber`, `--blue`, `--violet`), the
+  soft/line/ink triples per status, `--mono`, the spacing scale `--s1..--s6`, `--radius 10px`, a colour, soft and ink
+  per stage, and `--you-soft/-line/-pill`. The light theme (more-look.css:20) is dropped (owner, 24-11:
+  `docs/specs/dashboard.md`). A project theme overrides any token (`dashboard.theme`, tokens.js:24-28).
+- **Fonts.** Both Inter / Segoe UI 13px; line-height 1.4 in the original dashboard, 1.45 in trickster (look.css:26); the
+  same mono stack (`--mono`, look.css:13).
+- **Stage colours.** The original dashboard's dashboard-colours.js:5-12 (colour, glyph, soft background and text per
+  stage) is trickster's stages.js:2-15, read by html.js `colourOf`; extension stages fall back to `#38bdf8` (the
+  original dashboard's `release`).
+- **Kind / status / signal colours.** The original dashboard's SIGNALS (dashboard-colours.js:27): you, failed, stalled,
+  pr-green/red/running/none; role avatars (23-26: codex white, claude `#d4a27f`, roles from the original dashboard's
+  ROLE_COLOURS); area chips (linked-look.css:3-4); number pill states (todo-pill.css:4-15, forced dark tokens).
+  Trickster: the you badge and edge and the stalled edge (board.css:61), role avatars from the agent file's colour
+  (roles.js:4-16), a colour per tag (roles.js:17-19), PR and lane dots (board-card.js:30-34, run-rows.js:16-20); no
+  number pill states.
+- **Icons.** The original dashboard's icons.js: ~58 line icons (24 px, stroke 2). Trickster html.js:8-53: 44 (its 16 and
+  28 ported, incl. undo, copy, repeat, stop, merge, eye, pencil, terminal, moon); the project-only ones stay out.
+- **Components.** The original dashboard's lifecycle.css (stepper, run rows, After-merge band, chips, steps),
+  linked-look.css (parent chip, bars, bands), shell-look.css (dot, phone bar), look.css:2-105 (cards, strips, columns,
+  toasts, dialogs). Trickster's look.css (shell, toasts, dialogs, stepper, panel, phone bar) and board.css (strips, run
+  rows, lanes, cards, After merge); left: linked-look.css's parent chip and bars (#222), lifecycle.css's panel parts
+  (#75).
 
 ### Port order
 
-Shared first, so later cards reuse them:
+Steps 1-4 of the first plan are built: tokens and colours, the pure rules and the Board (parts 1 and 3: #59, #74, #85),
+the data and live layer (part 2: #70); server render won over a JSON state API. Left, by owner:
 
-1. **Tokens and colours** (in #7, first card): look.css:1 `--blue/--violet` + more-look.css:4-17 status triples and
-   spacing; dashboard-colours.js (stageMark, stageGlyph, avatarOf, SIGNALS) keyed by registry stages; todo-label.js +
-   todo-pill.css without forced tokens; the missing icons.js paths into html.js.
-2. **Pure rules** (#7): linked-rules.js, story-card.js (taskBar, handoffs, submissionTag), board-rules.js (cardOf,
-   needsYou, sortColumn, keyAction, bandsOf), pipeline-render.js `dots`. UMD: tests `require` them.
-3. **Data layer** (#5, before the strips): kept.js; check-results.js over `.trickster/checks/`; running-agents.js;
-   tasks.js `cleanError`/`answers` on lib/gh.js; a per-lane running record written by `trickster check`.
-4. **Shell and client kit** (#14, before toasts/SSE): dashboard-app.js kit (toast, undoable, later, recent, local,
-   SSE `events`), shell.js + shell-look.css (groups, badges, checks dot), layout.js `badge`/`pill`, server.js
-   `/api/events` + `/api/nav`. Decide here: JSON API + browser modules, or server render strings.
-- **#5**: 1, 3, then running-strip.js, lifecycle-pieces.js `runRow`/`logHref`, board-rules.js `needsYou`, board-page.js
-  strip markup, look.css:4,89-93.
-- **#7**: 1, 2, then board-page.js card and column markup, look.css:5,13,21,66-70,86,102-103, linked-look.css,
-  dashboard-app.js filters and keys, palette.js shortcuts sheet.
-- **#13**: 2, 4, then lifecycle-pieces.js chips/groupSteps/decorate, lifecycle.css, linked-ui.js, story-panel.js
-  (minus DesignEdit, MorePages), codex-changes.js and codex-inbox-page.js on story/cards.js + codex/jobs.js; new POST
-  routes (answer, task, note, undo-move, set, step, picture, delete).
-- **#14**: 4, then palette.js (idea, open, drawStoryActions), board-page.js drag rank/After-merge/hold/GitHub banner,
-  checks-page.js + checks-insights.js + checks.js, runs-page.js + css, pipeline-render.js graph.
-- **#16**: after #7: tokens from step 1 overridable in `trickster.config.json`; Board options (narrow columns, card
-  fields, sections, stage hints).
+- **#75** (part 4): the Story panel rows above: lifecycle-pieces.js chips/groupSteps/decorate, lifecycle.css,
+  story-panel.js (minus DesignEdit, MorePages), Copy and Undo toasts, and the pictures badge and Before/After cover
+  part 3 sent it.
+- **#31 part 5**: checks-page.js, checks-insights.js, checks.js, runs-page.js + css, pipeline-render.js graph, Start a
+  check and Re-run, the GitHub banner, kept.js and the gh answers cache, the ship queue, the palette's groups and story
+  actions.
+- **#222**: linked-rules.js, linked-look.css, linked-ui.js (Sub-stories, Add, Link existing, Open next, rolled-up PRs,
+  Set parent and `p`), story-card.js `taskBar`, board-page.js `parentChip`.
+- **#232**: the error box, runs per agent, the work-submitted tag, number pills on every page, narrow
+  columns, opening the browser at start, earlier runs in the panel, the Codex inbox page.
 
 Strip everywhere: the original storage prefix (dashboard-app.js:4,19), the first project's QA title (board-rules.js:108, shell.js:39), the repo URL
 (board-page.js:9,32), the project-specific update command, chat service and release/live words (board-rules.js:6-38, linked-rules.js:4), kinds
