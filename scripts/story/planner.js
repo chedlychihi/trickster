@@ -10,6 +10,9 @@ const HANDOFFS_READ = 20;
 const IN_PROGRESS = ["spec", "tests", "building", "checks", "look", "merge"];
 const YOURS = ["spec", "look", "merge"];
 const AGENTS = ["tests", "building", "checks"];
+// shortcut: Normal mode's 2 builder slots (skills/orchestrate/notice.md); the orchestrator adjusts for Turbo or Light by hand, read the mode when that bites
+const SLOTS = 2;
+const EMPTY = "Nothing open: add a story or pick from the Inbox";
 
 const isOpen = (item) => item.level !== "main" && !["done", "inbox", "hold"].includes(item.stage);
 const openOf = (list) => (list?.items || []).filter(isOpen);
@@ -49,10 +52,10 @@ function rankPath(list, ctx = {}) {
   return { path: placed.filter((id) => !looped.has(id)).slice(0, PATH_SIZE).map((id) => entries.get(id)), cycles };
 }
 
-/** Pure: one story per lane, in path order → { you, agents: [ids], testWriter } (null: nothing for that lane) */
-function parallelNow(path, list, facts, slots) {
+/** Pure: one story per lane, in path order → { you, agents: [ids], testWriter } (null: nothing for that lane); clone: this clone's id */
+function parallelNow(path, list, facts, slots, clone = null) {
   const items = (path || []).map((entry) => (list?.items || []).find((item) => item.id === entry.id)).filter(Boolean);
-  const written = new Set((facts || []).filter((fact) => fact.kind === "tests-written").map((fact) => localIdOf(fact, null)));
+  const written = new Set((facts || []).filter((fact) => fact.kind === "tests-written").map((fact) => localIdOf(fact, clone)));
   const you = items.find((item) => YOURS.includes(item.stage))?.id ?? null;
   const testWriter = items.find((item) => item.stage === "tests" && !written.has(item.id))?.id ?? null;
   const agents = items.filter((item) => AGENTS.includes(item.stage) && written.has(item.id) && !item.agent).map((item) => item.id).slice(0, Math.max(0, slots));
@@ -68,18 +71,18 @@ function offPath(list, path) {
 }
 
 // A start after `at`: an agent started on the story, or a stage move past To do
-const startedAfter = (item, facts, at) => (facts || []).some((fact) => fact.kind === "agent-started" && localIdOf(fact, null) === item.id && Date.parse(fact.ts) > at)
+const startedAfter = (item, facts, at, clone) => (facts || []).some((fact) => fact.kind === "agent-started" && localIdOf(fact, clone) === item.id && Date.parse(fact.ts) > at)
   || (item.stageLog || []).some((entry) => entry?.stage !== "todo" && Date.parse(entry?.at) > at);
 
 /** Pure: the open stories named in 2+ session hand-offs without a start after them → [{ id, times, line }] */
-function postponed(list, session, facts) {
+function postponed(list, session, facts, clone = null) {
   const saved = session && typeof session === "object" ? session : {};
   const handoffs = [...(Array.isArray(saved.history) ? saved.history : []), saved]
     .filter((one) => one && typeof one.text === "string" && Number.isFinite(Date.parse(one.at))).slice(-HANDOFFS_READ);
   const open = openOf(list);
   return open.flatMap((item) => {
     const named = new RegExp(`#${item.id}(?!\\d)`);
-    const times = handoffs.filter((one) => named.test(one.text) && !startedAfter(item, facts, Date.parse(one.at))).length;
+    const times = handoffs.filter((one) => named.test(one.text) && !startedAfter(item, facts, Date.parse(one.at), clone)).length;
     if (times < POSTPONED_AFTER) return [];
     const waiting = waitersOf(open, item.id);
     const speeds = hasTag(item, "leverage") ? "every next story" : waiting.map((id) => `#${id}`).join(", ");
@@ -87,4 +90,26 @@ function postponed(list, session, facts) {
   });
 }
 
-module.exports = { PATH_SIZE, isOpen, shortName, rankPath, parallelNow, offPath, postponed };
+const named = (list, id) => `#${id} (${shortName(list.items.find((item) => item.id === id)?.title)})`;
+/** Pure: a path story's line, "#id (short name) · <minutes> min · unblocks #a, #b" */
+const pathLine = (entry) => `#${entry.id} (${shortName(entry.title)}) · ${entry.minutes} min${entry.shipBlocker ? " · unblocks every ship" : entry.unblocks.length ? ` · unblocks ${entry.unblocks.map((id) => `#${id}`).join(", ")}` : ""}${entry.few ? " · few runs" : ""}`;
+
+/** Pure: `trickster story plan --path`'s text: Path, Parallel now, Parked, then Postponed and cycles when any. ctx: storyEstimate's + clone */
+function planText(list, session, ctx = {}) {
+  if (!openOf(list).length) return EMPTY;
+  const { path, cycles } = rankPath(list, ctx);
+  const lanes = parallelNow(path, list, ctx.facts, SLOTS, ctx.clone);
+  const late = postponed(list, session, ctx.facts, ctx.clone);
+  const parked = offPath(list, path);
+  return [
+    "Path", ...path.map((entry, at) => `  ${at + 1}. ${pathLine(entry)}`),
+    "Parallel now", `  you: ${lanes.you === null ? "none" : named(list, lanes.you)}`,
+    `  agents (${SLOTS} slots): ${lanes.agents.map((id) => named(list, id)).join(", ") || "none"}`,
+    `  test-writer: ${lanes.testWriter === null ? "none" : named(list, lanes.testWriter)}`,
+    "Parked", ...(parked.length ? parked.map((item) => `  ${named(list, item.id)}`) : ["  none"]),
+    ...(late.length ? ["Postponed", ...late.map((one) => `  ${one.line}`)] : []),
+    ...cycles.map((cycle) => `Cycle in after: ${cycle.map((id) => `#${id}`).join(" → ")}: never planned until one wait goes (story set <id> --after none)`),
+  ].join("\n");
+}
+
+module.exports = { PATH_SIZE, SLOTS, isOpen, shortName, rankPath, parallelNow, offPath, postponed, pathLine, planText };
