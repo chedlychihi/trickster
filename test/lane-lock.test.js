@@ -166,6 +166,41 @@ test("3c. a waiter polls a live holder, then the holder's pid is reused by a pro
   assert.equal(lockFiles(p).length, 0);
 });
 
+// #280: under load the holder's start query (PowerShell on Windows) took 10 s or more, and the waiting line came only
+// after it, so test 1 timed out waiting for it. The query is held unanswered here: the line must not wait for it.
+test("3d. a waiter prints the waiting line for a live holder while the holder's start query is still unanswered", { timeout: 60000 }, async (t) => {
+  const p = lockFixture(t);
+  inProcessHome(t, p);
+  const { acquireLane } = lib("lib", "artifacts.js");
+  const starts = lib("lib", "process-start.js");
+  const real = starts.processStart;
+  t.after(() => { starts.processStart = real; });
+  const idle = spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { shell: false, windowsHide: true, stdio: "ignore" });
+  t.after(() => { try { idle.kill("SIGKILL"); } catch { /* already gone */ } });
+  const mine = await acquireLane("A", { root: p.wt, onWait: () => {} });
+  const { file, ...held } = readLock(p);
+  const own = fs.readFileSync(file, "utf8");
+  fs.writeFileSync(file, JSON.stringify({ ...held, pid: idle.pid, start: "holder's start" })); // the process is alive
+  let answer;
+  const query = new Promise((resolve) => { answer = resolve; });
+  t.after(() => answer(null));
+  starts.processStart = () => query; // a loaded machine: the query has not answered yet
+  const lines = [];
+  const controller = new AbortController();
+  t.after(() => controller.abort());
+  const waiter = acquireLane("A", { root: p.wt2, waitSeconds: 30, onWait: (line) => lines.push(line), signal: controller.signal });
+  waiter.catch(() => {}); // aborted in cleanup when the assertion fails
+  await until(() => lines.length === 1, "the waiting line before the start query answers", 5000);
+  assert.match(lines[0], new RegExp(`^waiting for A \\(held by [^\\n]*wt one[^\\n]*, pid ${idle.pid}, since `));
+  answer("holder's start"); // the same process: still the holder
+  fs.writeFileSync(file, own); // back to this process's own lock, for its release
+  await mine.release();
+  const second = await waiter;
+  assert.equal(lines.length, 1, "one waiting line");
+  await second.release();
+  assert.equal(lockFiles(p).length, 0);
+});
+
 test("4. a lane past its own timeout is killed and the lock is released", { timeout: 60000 }, async (t) => {
   const p = lockFixture(t);
   inProcessHome(t, p);
