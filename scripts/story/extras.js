@@ -90,10 +90,10 @@ function stillOpen(item, pr) {
   return step ? `a step is still open: ${step.text.slice(0, 80)}` : null;
 }
 
-/** The story after a merge that isn't its last part: the PR in `mergedPrs`, a note in its log, its stage kept */
-const notePartial = (item, pr, now) => ({
+/** The story after a merge that isn't its last part: the PR in `mergedPrs`, a note in its log (`next`: what is left) */
+const notePartial = (item, pr, now, next) => ({
   ...item, mergedPrs: [...new Set([...(item.mergedPrs || []), pr.number])], updatedAt: iso(now),
-  log: [...(item.log || []), { at: iso(now), by: "trickster", kind: "report", text: `PR #${pr.number} merged: ${pr.title || pr.branch || "no title"}` }],
+  log: [...(item.log || []), { at: iso(now), by: "trickster", kind: "report", text: next ? `part merged (PR #${pr.number}); next: ${next}` : `PR #${pr.number} merged: ${pr.title || pr.branch || "no title"}` }],
 });
 
 // ---------- two stories made one

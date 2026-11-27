@@ -4,6 +4,7 @@
 Part of `docs/specs/dashboard-part3.md` (its head lines hold for this file: feature, flow, touches, reuse, after):
 who acts on the Board, the three POST routes, the running record a check writes, Running now and the sidebar.
 Pictures: `docs/specs/pictures/dashboard-part3-1.png` (Running now), `-5.png` (Inbox forms).
+Targets: `docs/specs/pictures/dashboard-part3-1.png@1448485`, `-5.png@2383979` (owner confirmed)
 
 ## Spec values
 

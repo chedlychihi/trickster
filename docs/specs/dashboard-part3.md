@@ -1,9 +1,9 @@
 <!-- template: spec -->
 # Dashboard part 3: Board head, cards and filters, grouped by main story (story #74, owner side by side 25-11)
 
-Part 3 of five in `docs/specs/dashboard.md` (story #31). Pictures: `docs/specs/pictures/dashboard-part3-1.png` to `-6`.
-The POST routes (Answer, Inbox triage, Stop), who acts, the running record, Running now and the sidebar:
-`docs/specs/dashboard-part3-routes.md`.
+Targets: `docs/specs/pictures/dashboard-part3-1.png@1448485`, `-2.png@327ff14`, `-3.png@35dd898`, `-4.png@f98878a`,
+  `-5.png@2383979`, `-6.png@7b6cb0e` (owner confirmed); part 3 of five in `docs/specs/dashboard.md` (story #31).
+The POST routes (Answer, Inbox triage, Stop), who acts, the running record: `docs/specs/dashboard-part3-routes.md`.
 
 Feature: the Board as the reference draws it (head, Needs you, Running now, card, column head, filters, Done apart),
   grouped by main story with the story system's Board values (swimlanes, milestone, Inbox strip, resolved trail, WIP hint).

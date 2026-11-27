@@ -12,7 +12,7 @@ It comes in two parts. A Claude Code plugin brings the agents, skills, rules and
 run, screenshot lane, PR checks), 5c (standalone checks), 6 (dashboard), 7 (optional Codex), 8 (installer and update)
 and 9 (generic import). Story management PR 1 (#22): model and verbs built (main stories, milestones, Inbox exits,
 resolutions, log and Done when). PR 2: `trickster update` sorts the old list once (format 2: notes and decisions to a
-story's log, ideas to the Inbox, nothing deleted), readers read the log, an issue named in a step is tracked, a
+story's log, none to the Inbox, nothing deleted; parent stories become main), readers read the log, an issue named in a step is tracked, a
 multi-part story's merged PR is not flagged, and a session start brings the dashboard up. PR 3 adds rule
 `story-writing` and skills for Inbox exits, report logs, resolutions, stale items, main-story re-triage and the
 migration's Done when questions. Away proposals use the log; migrated steps keep their details and Process warnings
@@ -127,6 +127,15 @@ body as the commit body; before `gh pr merge` the local merge gate (#20) fetches
 records from `<state>/runs.jsonl`, kept for `state.retentionDays`. Installed packages stay a doctor check.
 
 Phase 5b2 adds the rest of phase 5:
+
+Screen changes compare first against owner-confirmed target pictures: one Q&A round records every difference in
+the spec's `## Compare list`, carried verbatim by `story card brief` (missing list: warning; missing/changed target:
+refusal). `ui.files` optionally replaces the screen globs (default `**/*.{html,css,scss,jsx,tsx,vue,svelte}`; without
+custom globs a spec's Targets line also counts). `ui.reference` optionally names `{ "url": "http://localhost:5173",
+"pages": ["/board"] }`: http/https with a hostname, remote allowed; `pages` defaults to `ui.screenshotLane.pages`,
+paired by position. No `ui`: comparison is off. Trickster never starts the reference; a silent one uses the picture.
+The builder posts a live preview and self-compares; the card-reviewer independently writes "Matches the targets".
+UI stories without targets get 2-3 drawn options before the spec is final; visual-only fixes use screenshots.
 
 - The release run: `trickster check --all` runs every lane; with `releaseRunsAll` (default true) no cached result
   counts. With `releaseRunsAll: false` a cached green lane is skipped.

@@ -49,8 +49,12 @@ const commitIn = (p, name) => {
 test("update on a new clone: the pinned tag saved, its SHA and commit recorded, the state format marked", (t) => {
   const p = project(t, { config: minimalConfig({ ...DEV_CHANNEL, branches: { base: "main" } }) });
   const src = sourceRepo(t);
+  const stories = path.join(p.main, ".trickster", "stories.json");
+  fs.mkdirSync(path.dirname(stories), { recursive: true });
+  fs.writeFileSync(stories, JSON.stringify({ version: 2, items: [{ id: 1, title: "Area", level: "story" }, { id: 2, title: "Part", parent: 1 }] }));
   const done = update(ROOT, p, src);
   assert.equal(done.status, 0, done.stdout + done.stderr);
+  assert.equal(read(stories).items[0].level, "main", "the REPAIRS step promoted the parent story (#217)");
   const { hashDir } = require("../../hooks/pinned");
   const record = read(path.join(p.main, ".trickster", "pkg", `v${PIN}.json`));
   assert.equal(record.version, PIN);

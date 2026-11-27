@@ -138,8 +138,30 @@ const cardFile = (stateDir, id) => path.join(stateDir, "cards", `${Number(id)}.j
 const readCard = (stateDir, id) => readJson(cardFile(stateDir, id), null);
 const saveCard = (stateDir, id, text, { for: who = "either", path: route, now = Date.now() } = {}) => writeJson(cardFile(stateDir, id), { id: Number(id), for: who, ...(route ? { path: route } : {}), text: lf(text), at: new Date(now).toISOString() });
 
-/** A builder's brief: the story, the branch and where the card is, nothing else */
-const brief = ({ id, branch }) => `Job card on story #${id}, branch ${branch}. Read it with: trickster story card show ${id}`;
+/** A builder's brief keeps the spec's compare-first answers verbatim. */
+const brief = ({ id, branch, compare = "" }) => `Job card on story #${id}, branch ${branch}. Read it with: trickster story card show ${id}${compare ? `\n\n${compare}` : ""}`;
+
+function targetComparison(text, root, config) {
+  if (!config.ui) return {};
+  const { isScreenChange, readTargets } = require("../lib/ui-targets");
+  const sections = sectionsOf(text), files = pathsIn(sections.Files);
+  const specPaths = (body) => pathsIn(body).filter((file) => /^docs\/specs\/.+\.md$/.test(file));
+  const named = specPaths(sections["Spec values"]), specs = [...new Set(named.length ? named : specPaths(text))];
+  const sources = specs.map((spec) => {
+    try { return { spec, text: fs.readFileSync(path.join(root, spec), "utf8") }; }
+    catch { return { spec, text: "" }; }
+  });
+  const screenFiles = files.filter((file) => isScreenChange([file], config));
+  if (!screenFiles.length) return {};
+  if (!sources.length) sources.push({ spec: "(no spec path in card)", text: "" });
+  const compare = [];
+  for (const source of sources) {
+    const { reason } = readTargets(source.text, root);
+    if (reason) return { reason: `screen change without an owner-confirmed target picture: ${source.spec}: ${reason}; files: ${screenFiles.join(", ")}` };
+    compare.push(/^## Compare list[^\S\r\n]*\r?\n(?:(?!^#{1,2} ).*(?:\n|$))*/m.exec(source.text)?.[0] || "no compare list: compare first was skipped");
+  }
+  return { compare: compare.join("\n\n") };
+}
 
 // ---------- the review
 
@@ -233,4 +255,4 @@ function rules(who, { root, config, scratchpad } = {}) {
   return Object.entries(fill).reduce((out, [token, value]) => out.split(token).join(value), kept.join("\n")).trim();
 }
 
-module.exports = { SECTIONS, FORS, FAILURE_MODES, LIGHT_EXCLUDED, sectionsOf, check, needsTests, testsWrittenOf, mainStoryRefusal, gateRefusal, kindFixed, readCard, saveCard, brief, covers, changedFiles, review, formatReview, commitsOf, testsFirst, pathsIn, rules, isTest };
+module.exports = { SECTIONS, FORS, FAILURE_MODES, LIGHT_EXCLUDED, sectionsOf, check, needsTests, testsWrittenOf, mainStoryRefusal, gateRefusal, kindFixed, readCard, saveCard, brief, targetComparison, covers, changedFiles, review, formatReview, commitsOf, testsFirst, pathsIn, rules, isTest };

@@ -37,6 +37,7 @@ const date = rule(str, (value) => /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.is
 const referenceName = rule(str, (value) => /^[a-z0-9-]{1,40}$/.test(value), "must be a slug of 1-40 lowercase letters, digits or -");
 const rejectedName = rule(str, (value) => /^[a-z0-9-]{1,40}$/i.test(value), "must be a slug of 1-40 letters, digits or -");
 const httpsLink = rule(str, (value) => /^https:\/\//.test(value) && URL.canParse(value) && new URL(value).hostname !== "", "must be an https:// URL");
+const httpUrl = { ...rule(str, (value) => /^https?:\/\//.test(value) && URL.canParse(value) && new URL(value).hostname !== "", "must be an http:// or https:// URL"), showValue: false };
 // A name some table is looked up by: never an Object.prototype key (constructor, toString, …)
 const plain = (value) => !(value in Object.prototype);
 
@@ -75,7 +76,8 @@ const SCHEMA = obj({
   fallbackLane: str,
   releaseRunsAll: bool,
   env: obj({ pass: list(rule(str, (value) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(value), "must be an environment variable name")) }),
-  ui: obj({ screenshotLane: obj({ command: str, url: str, pages: list(str) }, ["command", "url"]), lookStep: bool, uxReviewer: bool }),
+  ui: obj({ screenshotLane: obj({ command: str, url: str, pages: list(str) }, ["command", "url"]), lookStep: bool, uxReviewer: bool,
+    reference: obj({ url: httpUrl, pages: list(str) }, ["url"]), files: list(str) }),
   runtime: obj({ paths: list(str), protected: list(str), docsMap: { type: "map", values: str }, scanRoots: list(str) }),
   state: obj({ dir: rule(str, isInside, "must be a relative folder inside the main checkout"), retentionDays: int(1) }),
   audit: obj({ longDocsExempt: list(str) }),
@@ -146,7 +148,7 @@ function check(spec, value, at, errors) {
       break;
     default: throw new Error(`config schema: unknown type ${spec.type}`);
   }
-  if (spec.test && !spec.test(value)) fail(`${spec.says} (${JSON.stringify(value)})`);
+  if (spec.test && !spec.test(value)) fail(spec.says + (spec.showValue === false ? "" : ` (${JSON.stringify(value)})`));
 }
 
 /** Every problem of a parsed config, as "<key path>: <problem>"; [] when it is valid */

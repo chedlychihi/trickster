@@ -59,9 +59,12 @@ function card(rest, { store, out, err, local, cwd, env }) {
       if (found.error) return fail(found.error);
       const gate = Cards.gateRefusal(store, found.item);
       if (gate) return fail(gate);
-      if (!Cards.readCard(store.dir, found.item.id)) return fail(`No job card on story #${found.item.id}: trickster story card save ${found.item.id} <card.md>`);
+      const saved = Cards.readCard(store.dir, found.item.id);
+      if (!saved) return fail(`No job card on story #${found.item.id}: trickster story card save ${found.item.id} <card.md>`);
+      const comparison = Cards.targetComparison(saved.text, cwd, store.config);
+      if (comparison.reason) return fail(comparison.reason);
       const branch = Cards.testsWrittenOf(store, found.item.id)?.data?.branch || found.item.link?.branch || branchName(found.item, store.clone(), store.config.branches.prefixes, store.kinds);
-      out(Cards.brief({ id: found.item.id, branch }));
+      out(Cards.brief({ id: found.item.id, branch, compare: comparison.compare }));
       return 0;
     }
     case "review": {

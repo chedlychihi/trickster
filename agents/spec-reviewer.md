@@ -14,6 +14,7 @@ doc section, never guess.
 Check in order:
 0. **Buildable**: what must a builder still guess (a value, text, limit, order, who may do it, a name two agents
    would choose differently)? Each is a gap: the spec settles it, the card copies it.
+   A screen spec (`ui.files`, rule `feature-spec`) without a confirmed `Targets:` line: flag `not buildable: no target`.
 1. **User needs**: cheap answers to today's pain: dead-end refusals, manual steps, limits the spec keeps.
 2. **Quick wins**: in the same files, ~50 lines each at most, no new screen; they join the same round.
 3. **Reuse**: skill `reuse-first`; extend the function a variant belongs to instead of copying its flow.
