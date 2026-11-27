@@ -87,8 +87,10 @@ function applyFields(list, item, fields, kinds = [], config = {}) {
     item.kind = fields.kind;
   }
   if ("needs" in fields) {
-    if (clean(fields.needs).length > MAX_STEP) return refused(400, `A needs text is ${MAX_STEP} characters at most`);
-    item.needs = flag(fields.needs, MAX_STEP);
+    // its lines kept (the panel's Edit Undo puts a needs text back byte for byte)
+    const needs = cleanDetails(fields.needs);
+    if (needs.length > MAX_STEP) return refused(400, `A needs text is ${MAX_STEP} characters at most`);
+    item.needs = needs && needs.toLowerCase() !== "none" ? needs : null;
   }
   if ("agent" in fields) {
     const agent = flag(fields.agent, MAX_AGENT);
