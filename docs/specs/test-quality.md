@@ -65,12 +65,13 @@ Open questions: none (decisions below). The rule's lines cite web sources now; t
 - Lane lock: `acquireLane(name, { onWait })`, async, polling with `setTimeout` (never a blocking wait), in the per-user
   folder `<os.homedir()>/.trickster/locks/` (shared by every clone), file `lane-<repo key>-<lane>.json`, where the
   repo key is a short hash of the main checkout's `realpathSync.native`. It holds `{ pid, worktree, startedAt,
-  processStart }`; a holder whose pid is alive but whose process start differs is dead (pid reuse). Created with
+  start }` (`processStart` read for old locks); a holder whose pid is alive but whose process start is more than 2 s
+  from the stored one is dead (pid reuse). Created with
   `wx`; two runners starting in the same second leave exactly one holder. The waiting line prints once, then every
   60 s; past `lockWaitSeconds` the waiter gives up red, naming the holder. Windows `EPERM` on delete retries.
 - Heavy-job slots: `acquireHeavy({ mode, job, story, onWait })`, async, returns `{ release }`; the same per-user folder and
   holder check as the lane lock (dead holder or reused pid freed); one file per slot, `heavy-<n>.json` holding `{ pid,
-  job, story, startedAt, processStart }`; slots: Light and Night 1, Normal and Turbo 2; the waiting line prints once, then
+  job, story, startedAt, start }` (`processStart` read for old locks); slots: Light and Night 1, Normal and Turbo 2; the waiting line prints once, then
   every 60 s. `mode` is the clone's current mode (`currentMode`).
 - Retry: the runner runs a lane once; old run records with `attempts` stay readable, new ones write one attempt. The
   dashboard's "green after a retry" insight is removed. A REPAIRS step drops `lanes[].retry` and notices "removed

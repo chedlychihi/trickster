@@ -82,7 +82,7 @@ test("1. two runners of lane A start together: exactly one holds, the other prin
   await until(() => runners.some((one) => /waiting for A/.test(one.out())), "a waiting line");
   const lock = readLock(p);
   assert.match(path.basename(lock.file), /^lane-[0-9a-f]+-A\.json$/);
-  assert.deepEqual(Object.keys(lock).filter((key) => key !== "file").sort(), ["pid", "processStart", "startedAt", "worktree"]);
+  assert.deepEqual(Object.keys(lock).filter((key) => key !== "file").sort(), ["pid", "start", "startedAt", "worktree"]);
   assert.match(lock.worktree, /wt (one|two)/);
   const waiter = runners.find((one) => /waiting for A/.test(one.out()));
   assert.match(waiter.out(), new RegExp(`waiting for A \\(held by [^\\n]*wt (one|two)[^\\n]*, pid ${lock.pid}, since `));
@@ -134,7 +134,7 @@ test("3a. the holder is killed: the next runner removes the dead lock and runs",
 test("3b. the holder's pid is reused by another process: the lock is dead, the next runner removes it and runs", { timeout: 60000 }, async (t) => {
   const { p, lock } = await holderKilled(t);
   const { file, ...held } = lock;
-  fs.writeFileSync(file, JSON.stringify({ ...held, pid: process.pid, processStart: "another process, not the holder" }));
+  fs.writeFileSync(file, JSON.stringify({ ...held, pid: process.pid, start: "another process, not the holder" }));
   const next = start(t, p, p.wt2);
   assert.equal(await next.done, 0, next.out());
   assert.doesNotMatch(next.out(), /waiting for/, "an alive pid with a different process start is not a holder");
@@ -152,7 +152,7 @@ test("3c. a waiter polls a live holder, then the holder's pid is reused by a pro
   t.after(() => { try { idle.kill("SIGKILL"); } catch { /* already gone */ } });
   const mine = await acquireLane("A", { root: p.wt, onWait: () => {} });
   const { file, ...held } = readLock(p);
-  fs.writeFileSync(file, JSON.stringify({ ...held, pid: idle.pid, processStart: "holder's start" })); // the process is alive
+  fs.writeFileSync(file, JSON.stringify({ ...held, pid: idle.pid, start: "holder's start" })); // the process is alive
   let current = "holder's start";
   starts.processStart = async () => current;
   let waits = 0;
