@@ -261,7 +261,7 @@ done, 29 partial, 43 missing (13 of them project-only, 1 dropped).
 | Agents keep the status line's list and their facts | .claude/hooks/agents-status.js:1-233 | done scripts/hooks/agents-status.js:1-185 | n/a | #246 step 1: an agent lands on the first story id of its prompt. |
 | Guided collaboration: a brief goes to the spec Q&A; `sync`, `tour` | .claude/hooks/guided-collab.js:1-65 | done scripts/hooks/guided-collab.js:1-102 | n/a | |
 | Welcome for someone who is not the owner | .claude/hooks/welcome.js:1-76; .claude/collaboration.json | done scripts/hooks/welcome.js:1-70 (`project.owner`) | n/a | |
-| Fast setup check at every session start | scripts/setup-check.js:1-91 (run by welcome.js) | partial scripts/checks/setup.js:1-56 (`doctor --setup`, at the end of /trickster:setup only) | #19 | The hook stub already refuses a missing pinned copy. |
+| Fast setup check at every session start | scripts/setup-check.js:1-3 (run by welcome.js) | partial scripts/checks/setup.js:1-56 (`doctor --setup`, at the end of /trickster:setup only) | #19 | The hook stub already refuses a missing pinned copy. |
 | Known errors explained after a failed command | .claude/hooks/known-errors.js:1-56; known-errors.json:1-14 (6 entries) | partial scripts/hooks/known-errors.js:1-60; known-errors.json:1-6 (2 entries) | #261 | Missing generic entries: a red light check or ship queue, a refused story move. The 2 database entries are project-only. |
 | A state change reminds to record its fact | .claude/hooks/story-state.js:1-34 | done scripts/hooks/story-state.js:1-39 | n/a | |
 | Deny rules: push to main/next/dev, `--no-verify`, `core.hooksPath` | .claude/settings.json:5-33 | done scripts/lib/settings-deny.js:1-32; scripts/hooks/git-flags.js:1-168 | n/a | Branch names from the config (lib/branches.js:1-21). |
@@ -365,26 +365,26 @@ gaps.
 | An unreadable file never overwritten | scripts/qa/todo-safe.js:24-27 | done lib/artifacts.js:34-38 (moved aside as `.corrupt-<time>`) | n/a | |
 | Unknown fields kept on a save | scripts/qa/todo-safe.js:33 | done story/management.js:4; story/stories.js:24-34 | n/a | |
 | A hand edit of the export read back | scripts/qa/story-store.js:58-65,78-80 | done (stories.json is the store: a hand edit is read as is) | n/a | |
-| Every writer obeys the story rules; a typed change refused, a fact's left unapplied | scripts/qa/story-rules.js:1-74 | done story/rules.js:1-28; story/store.js:56-60,86-99 | n/a | |
+| Every writer obeys the story rules; a typed change refused, a fact's left unapplied | scripts/qa/story-rules.js:1-74 | done story/rules.js:1-25; story/store.js:56-60,86-99 | n/a | |
 | Rules: Done needs a merged PR; an agent field needs a running agent; Build needs a card or a branch | scripts/qa/story-rules.js:56-69 | partial story/rules.js:19-23 (Building needs a branch only) | #256 | |
 | Stage, agent, PR a fact decided: refused unless `--force` | scripts/qa/todos.js:15 | done story/typed-set.js:1-40 | n/a | |
-| Facts log | scripts/qa/story-facts.js:1-143 | done story/facts.js:1-100 | n/a | |
+| Facts log | scripts/qa/story-facts.js:1-3 | done story/facts.js:1-100 | n/a | |
 | Optimistic concurrency (`expect=updatedAt`) | scripts/qa/todos.js:382; story-store.js:187 | done story/stories.js:180 | n/a | |
 | Move log: from, to, by, why, when, the state before, the link | scripts/qa/story-store.js:145-153 | partial story/stories.js:48 (stage, at, by, why) | #256 | No `from`, no state before. |
 | Undo of the last move: the state before comes back | scripts/qa/story-store.js:183-196 | partial assets/client.js:61-67 (the dashboard's Undo moves back); story/stories.js:216-225 (`story undo` reopens a Done story) | #256 | |
 | Refused moves kept: automatic ones on Needs you until a later move resolves them | scripts/qa/story-store.js:107-117,143-145,167-182 | partial story/store.js:95 (`Move refused:` on needs; no history) | #256 | #246 step 4: the needs line stays after a later move. |
 | Queries: log, refused, decisions by path, previous round | scripts/qa/todos.js:30-32 | partial story/cli.js:7 (`log`), cli-more.js:5-6 (decisions, rounds); no `refused` | #256 | |
-| A copy before each write (50 kept) and a daily copy (14 kept); restore one | scripts/qa/todo-safe.js:81-104; story-store.js:11,100,207-226 | partial install/backup.js:51-60 (at update only); story/restore.js:1-64 (`doctor --restore` from the facts and merged PRs) | #256 | A restore checks the copy's integrity first (story-store.js:214). |
+| A copy before each write (50 kept) and a daily copy (14 kept); restore one | scripts/qa/todo-safe.js:81-104; story-store.js:11,100,207-226 | partial install/backup.js:51-60 (at update only); story/restore.js:1-4 (`doctor --restore` from the facts and merged PRs) | #256 | A restore checks the copy's integrity first (story-store.js:214). |
 | Old stage history imported once | scripts/qa/story-store.js:42-48 | partial import/state.js:1-43 | #244 | |
 | Done stories leave the list after 14 days | scripts/qa/todos.js:60,220 | missing (story/print.js:31-32 prints every Done) | #256 | |
-| Decisions with who asked and their paths | scripts/qa/story-decisions.js:1-90 | done story/memory.js:1-131 | n/a | |
-| Review rounds, the last one of an area back | scripts/qa/story-rounds.js:1-55 | done story/memory.js:1-131 | n/a | |
+| Decisions with who asked and their paths | scripts/qa/story-decisions.js:1-90 | done story/memory.js:1-5 | n/a | |
+| Review rounds, the last one of an area back | scripts/qa/story-rounds.js:1-55 | done story/memory.js:1-5 | n/a | |
 | Two stories merged, nothing lost | scripts/qa/todo-merge.js:1-67 | done story/extras.js:102-108 | n/a | |
 | Parts: a merged PR closes its story only as its last part | scripts/qa/todo-parts.js:1-57 | done story/extras.js:67-93 | n/a | |
 | Sub-tasks | scripts/qa/todo-tasks.js:1-57 | done story/extras.js:14-24 | n/a | |
 | Brief (`about`, `nextUp`) and the user's note | scripts/qa/todo-brief.js:1-60 | done story/extras.js:49-59 | n/a | |
 | Pictures on a story | scripts/qa/todo-pictures.js:1-100 | done story/pictures.js:31 | n/a | |
-| Linked stories: one level, a cap of open sub-stories | scripts/qa/todo-links.js:1-148 | done story/links.js:1-123 (cap 5, configurable) | n/a | |
+| Linked stories: one level, a cap of open sub-stories | scripts/qa/todo-links.js:1-148 | done story/links.js:1-3 (cap 5, configurable) | n/a | |
 | Waits (`--after`), ready on top of Next | scripts/qa/todo-waits.js:1-122 | done story/links.js:55-57 | n/a | |
 | The batch's idle stories and the idle-slot alarm | scripts/qa/todo-waits.js:101 | partial story/planner.js:1-117 (Parallel now) | #87 | |
 | Kind and area guessed from the words | scripts/qa/todo-kinds.js:1-46 | done story/stories.js:29 (`kindOf`) | n/a | |
@@ -394,7 +394,7 @@ gaps.
 | Codex prompts on a story | scripts/qa/todo-codex.js:1-158 | done story/cards.js:1-258 | n/a | |
 | Batch with goal and hand-off; Batch done | scripts/qa/todos.js:16-18 | done story/cli-cards.js:4; cli-more.js:7-8 | n/a | |
 | Stages synced from facts | scripts/qa/todo-sync.js:1-430 | done story/sync.js:1-174 | n/a | |
-| The status line's list belongs to the agents hook | scripts/qa/todo-persistence.js:1-68 | done scripts/hooks/agents-status.js:1-185 | n/a | |
+| The status line's list belongs to the agents hook | scripts/qa/todo-persistence.js:1-2 | done scripts/hooks/agents-status.js:1-3 | n/a | |
 | Release gaps as stories; Waiting live, `--live` | scripts/qa/release-story-store.js:1-54; todos.js:24 | partial story/extras.js:139-144 (`story release-import`; no Waiting live) | #66 | |
 
 ### Scripts and tools
@@ -426,8 +426,8 @@ gaps.
 | Trap updates as their own PR | scripts/qa/traps-pr.js:1-165 | missing | #26 | |
 | Orchestrator's check: stories the list no longer tells the truth about | scripts/qa/orchestrate-check.js:1-179 | done story/orchestrate.js:1-133 | n/a | |
 | Batch line for the status line | scripts/qa/batch-line.js:1-50 | done story/orchestrate.js:77 | n/a | |
-| Watcher of merged and closed PRs | scripts/qa/story-watcher.js:1-123 | done story/watcher.js:1-142 | n/a | |
-| Watcher started at session start, one per PC | scripts/dev-up.js:1-157; orchestrate-check.js:1-179 | missing (`story watch` is started by hand; dashboard/ensure.js starts only the dashboard) | #259 | Merged PRs wait for `watch --once` or the orchestrator's check. |
+| Watcher of merged and closed PRs | scripts/qa/story-watcher.js:1-123 | done story/watcher.js:1-7 | n/a | |
+| Watcher started at session start, one per PC | scripts/dev-up.js:1-157; orchestrate-check.js:1-3 | missing (`story watch` is started by hand; dashboard/ensure.js starts only the dashboard) | #259 | Merged PRs wait for `watch --once` or the orchestrator's check. |
 | Night guard: an unattended night stopped and told at its end | scripts/qa/night-guard.js:1-110 | partial lib/workflow-mode.js:1-63 (`awayUntil` ends Away on the next read) | #84 | |
 | Usage limit: when the agents can continue | scripts/qa/usage-limit.js:1-33 | done lib/usage-limit.js:1-34 | n/a | |
 | Workflow mode of the clone | scripts/qa/workflow-mode.js:1-54 | done lib/workflow-mode.js:1-63 | n/a | |
@@ -435,7 +435,7 @@ gaps.
 | Main checkout pulled after every merge | scripts/qa/main-sync.js:1-57 | done install/latest.js:66 (the merge's update of the main checkout) | n/a | |
 | Protected-files review: another author's merge into the rules or shared code becomes a Needs-you story | scripts/qa/protected-review.js:1-113 | missing | dropped (owner decision 27-11: not picked from #258's proposals) | |
 | Code graph of origin/<base>, refreshed after merges | scripts/qa/graph-refresh.js:1-66 | missing | #19 | Step 13: worktree sessions don't see the graph. |
-| Dashboard restarted when a merge changed its code | scripts/lib/dashboard-restart.js:1-64 | partial `dashboard --restart` (dashboard/launch.js:1-100), by hand | #232 | |
+| Dashboard restarted when a merge changed its code | scripts/lib/dashboard-restart.js:1-64 | partial `dashboard --restart` (dashboard/launch.js:1-4), by hand | #232 | |
 | Session start: the dashboard and the watcher | scripts/dev-up.js:1-157 | partial dashboard/ensure.js:5 (`dashboard --ensure`) | #259 | Same story as the watcher row. The dev application is project-only. |
 | Docs: dead paths in the docs | scripts/docs-check.js:1-72 | partial skills/docs-check/SKILL.md:17 (by hand) | #260 | |
 | Docs a change should have touched | scripts/docs-impact.js:1-55 | done scripts/checks/docs-impact.js:1-11 (`doctor --docs-impact`) | n/a | |
