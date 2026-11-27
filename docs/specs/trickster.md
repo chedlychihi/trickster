@@ -335,7 +335,7 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
   characters (init warns), hooks run by Node, never by the shell (Git Bash and PowerShell alike).
 - `modes.default: "Normal"`; `modes.awayLengths: [1, 3, 5]` (hours), `modes.morning: "08:00"`, `modes.awayPriority: "below-normal"` (Away, #22).
 
-Config keys (values and an example: "## Config file"): `trickster` (version pin), `channel` (`release` default or
+Config keys (values and an example: "## Config file"): `trickster` (version pin; `"dev"` with channel dev, [dev-pin](dev-pin.md)), `channel` (`release` default or
 `dev`: setup-install spec, "Dev channel"), `project` (name, owner, brief),
 `branches` (base, live, protected, prefixes), `lanes` (name, command, files, cache, lock, lockWaitSeconds, failCount, timeoutMinutes) +
 `fallbackLane` + `releaseRunsAll`, `env` (pass), `ui` (screenshotLane, lookStep, uxReviewer), `runtime` (paths,
@@ -573,6 +573,11 @@ Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/pha
   `test/journeys/update.test.js`, `test/journeys/import.test.js`
 
 ## Status
+
+Dev pin (#220) built: on `channel: "dev"` the config pins `"dev"` (config format 3, a migration step) and the
+clone's version is `<state>/pkg/current.json`; `trickster merge` updates the main checkout after the dev tag or says
+why it skipped; `trickster update --latest` (session start, `/sync`); until `/reload-plugins` the hooks run the newer
+copy and say so once per session. Spec: [dev-pin](dev-pin.md).
 
 CPU cap (#86) built: a capped check warns at its start and names the cap in a lane's timeout reason
 (`scripts/lib/cpu.js`, `test/cpu-cap.test.js`).

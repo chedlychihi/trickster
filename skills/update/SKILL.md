@@ -11,6 +11,8 @@ The whole update runs from this chat, with no terminal step. One command moves t
    (the pin). The target is the newest release tag (`git ls-remote --tags` of the plugin's repository, or the version
    the owner named); a project with `channel: "dev"` takes the newest tag, dev tags (`v<next>-dev.<N>`) included, and
    `trickster update` refuses a dev version in a `release` project. Tag refs are `#v<version>`; a tag is never moved.
+   On the dev channel the pin is `"dev"` and the clone's version is `.trickster/pkg/current.json`'s (none yet: this
+   clone has no dev version; install the newest dev tag).
    - Same version as the pin and the plugin: the update re-saves this clone's pinned copy (a new clone, or a missing
      copy). Skip the plugin step: run `trickster update` and go to step 4.
    - The plugin is installed and updated in the main checkout, never for a worktree's path. The command does this
@@ -23,11 +25,13 @@ The whole update runs from this chat, with no terminal step. One command moves t
 2. **Confirm** with the question tool (AskUserQuestion), naming the move: "Update trickster from <pin> to <version>?
    It moves the plugin, backs up the state and the config first, and saves the new pinned copy."
 3. **Run** `trickster update --from-chat <version>`. It does the following, one line per step:
-   - Moves the marketplace ref in `.claude/settings.json` to `#v<version>`.
+   - Moves the marketplace ref in `.claude/settings.json` to `#v<version>` (dev channel: no ref).
    - Runs `claude plugin marketplace update trickster` and `claude plugin update trickster@trickster` in the main
      checkout.
    - Only when the plugin is still on the old version: removes the marketplace at project scope (always
-     `--scope project`), adds it again at `#v<version>`, and installs the plugin at project scope.
+     `--scope project`), adds it again at `#v<version>`, and installs the plugin at project scope. On the dev channel
+     these three use `--scope local` and the add has no `#ref`; then `.claude/settings.json` is restored to its
+     committed bytes, so the CLI leaves no change to commit.
    - Runs `trickster update` from the new plugin: it checks the plugin's files against the tag's commit (a moved tag or
      a plugin that differs is refused, nothing changes), backs up the state and the config, saves the pinned copy,
      migrates the config and the state, and refreshes the git hooks. A failure restores the backup, so the clone
@@ -38,8 +42,9 @@ The whole update runs from this chat, with no terminal step. One command moves t
 4. **Then:**
    - Tell the owner to reload plugins (`/reload-plugins`, or a new session): the running session still has the old
      plugin loaded. You cannot run slash commands for them.
-   - When the pin moved, say what to commit: `trickster.config.json` and `.claude/settings.json`, in one PR. The other
-     clones run /trickster:update after it merges.
+   - When the update prints `commit trickster.config.json and .claude/settings.json in a PR`, say what to commit:
+     those two files, in one PR. The other clones run /trickster:update after it merges. A dev-channel project prints
+     it once (the move to `"dev"`); later dev moves change only the clone's `current.json`.
    - Run `trickster doctor --setup` and report it.
    - A lane whose command changed in the new config needs `trickster approve <lane>` again. The owner answers
      Claude Code's Allow prompt.

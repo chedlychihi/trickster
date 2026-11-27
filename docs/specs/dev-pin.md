@@ -117,3 +117,8 @@ edits, setup and the pin readers, the reload line's channel, the lane-lock busy 
 its migration, the tag source); the real run settles a `--scope local` marketplace beside the project one.
 tests first: the commit "Tests first: #220 dev pin (failing)" (22 failing: 18 new in `test/dev-pin.test.js` and
 `test/dev-pin-merge.test.js`, the format 3 journey, 3 rewritten in `update.test.js` and `setup-install-part3.test.js`).
+Built 27-11: `hooks/pinned.js` (`devVersion`, the reload run), config FORMAT 3 and its `MIGRATIONS` step, `update.js`
+(`"dev"`, `current.json` last, the PR line on changed bytes), `plugin-settings.js` (no ref on dev), `plugin-update.js`
+(`--scope local`, the settings restored), `scripts/install/latest.js` (`update --latest`, the merge's update, the busy
+checks, the update lock), the `guided-collab` reload line. Left for the real run: a `--scope local` marketplace beside
+the project one, and this repository's own move to `"dev"` (after the merge, by the owner).

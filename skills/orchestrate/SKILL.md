@@ -11,7 +11,9 @@ file of this folder is read only at the step that names it (`trickster rule skil
 
 ## Session start
 
-1. Skill `sync` (this clone on the latest base branch), then `trickster doctor`: say the mode (`git config
+1. Skill `sync` (this clone on the latest base branch; on the dev channel its `trickster update --latest` moves the
+   clone to the newest dev tag without asking, and after `trickster merge` its last line says the main checkout's
+   update or why it was skipped: pass on `type /reload-plugins`), then `trickster doctor`: say the mode (`git config
    trickster.mode`, else `modes.default`; "Mode: Normal; say light or turbo") and fix any problem it names.
    Then, without asking, `trickster dashboard --ensure`: none running starts one detached from the main checkout, an
    older version or another folder's is replaced, never in Away. Say its one line (the address) once.
