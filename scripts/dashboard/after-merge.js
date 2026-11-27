@@ -1,7 +1,7 @@
 // Resolved work has its own day columns, outside the open story lanes.
 const { esc, part } = require("./html");
 const { href } = require("./filters");
-const { titleOf, kindLabel, shot } = require("./board-card");
+const { titleOf, kindChip, shot } = require("./board-card");
 const { stageGlyph } = require("./stages");
 const { minutes } = require("./run-rows");
 const dayLabel = (at) => new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
@@ -18,7 +18,7 @@ function doneCard(item, context) {
   if (["moved", "duplicate"].includes(resolution?.kind)) trail = `${resolution.kind === "moved" ? "Moved to" : "Duplicate of"} <a class="id-pill" href="/story/${Number(target)}">#${Number(target)}</a>`;
   if (resolution?.kind === "wont-do") trail = `<span class="ellipsis" title="${esc(resolution.reason)}">Won't do: ${esc(resolution.reason)}</span>`;
   const title = titleOf(item, state, true);
-  return `<article class="done-card" data-done-story="${item.id}"><div class="row"><a class="id-pill" href="/story/${item.id}">✔ #${item.id}</a><span class="muted">${kindLabel(item.kind)}</span><span class="grow"></span><span class="faint">${esc(dayLabel(item.doneAt))}</span></div><a class="card-title" href="/story/${item.id}" title="${esc(title)}">${esc(title)}</a><div class="muted">${trail}</div>${item.pictures?.length ? `<span class="done-thumb">${shot(item.pictures.at(-1), "", "After")}</span>` : ""}</article>`;
+  return `<article class="done-card" data-done-story="${item.id}"><div class="row"><a class="id-pill" href="/story/${item.id}">✔ #${item.id}</a>${kindChip(item.kind)}<span class="grow"></span><span class="faint">${esc(dayLabel(item.doneAt))}</span></div><a class="card-title" href="/story/${item.id}" title="${esc(title)}">${esc(title)}</a><div class="muted">${trail}</div>${item.pictures?.length ? `<span class="done-thumb">${shot(item.pictures.at(-1), "", "After")}</span>` : ""}</article>`;
 }
 function afterMerge(state, query, items, columns, where, context, card) {
   const done = items.filter((item) => where(item) === "done"), recent = done.filter((item) => state.now - Date.parse(item.doneAt) < 7 * 86400000);

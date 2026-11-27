@@ -29,9 +29,10 @@ function card(item, context, options) {
 }
 const needsBlock = (rows, query = {}) => part("needs-you", `<section class="needs-strip" data-needs-you><h2>Needs you · <a data-needs-filter href="${require("./filters").href(query, "needs", "1")}">${rows.length}</a></h2>${rows.map((row) => `<div class="need" data-need="${row.id}" data-kind="${esc(row.kind)}" data-unblocks="${row.unblocks}" data-updated="${esc(row.updatedAt)}"><div class="row"><a class="id-pill" href="/story/${row.id}">#${row.id}</a><span class="ellipsis" title="${esc(row.text)}">${esc(row.text)}</span><span class="grow"></span>${row.unblocks ? `<span class="faint">unblocks ${row.unblocks}</span>` : ""}<a class="button" data-open-story href="/story/${row.id}">${row.kind === "look" ? "Look" : "Open"}</a>${["question", "blocker"].includes(row.kind) ? '<button data-answer>Answer</button>' : ""}</div>${["question", "blocker"].includes(row.kind) ? `<form class="inline-box" data-answer-form="${row.id}" data-expect="${esc(row.updatedAt)}" hidden><textarea name="text" placeholder="Your answer" maxlength="2000" required></textarea><button class="primary">Send <kbd>Ctrl Enter</kbd></button><button type="button" data-inline-cancel>Cancel</button></form>` : ""}</div>`).join("") || '<p class="empty">Nothing waits on you</p>'}</section>`);
 const columnsOf = (registry) => registry.stages.filter((stage) => !["inbox", "tests", "done", "hold"].includes(stage.id) && !(stage.extension && stage.after === "merge")).map((stage) => ({ ...stage, label: LABELS[stage.id] || stage.label }));
-function boardHead(state, registry, query = {}) {
-  const columns = columnsOf(registry), needs = needsYou(state.list.items);
-  return part("head", headContent(state, columns, query, (item) => columnOf(item, registry.stages, state.kinds), needs)).replace('data-part="head"', `data-part="head" data-needs-n="${needs.length}"`);
+/** The head part; `bare` (the Checks page, #238) draws it without the filter row as its own part `head-bare` */
+function boardHead(state, registry, query = {}, bare = false) {
+  const columns = columnsOf(registry), needs = needsYou(state.list.items), id = bare ? "head-bare" : "head";
+  return part(id, headContent(state, columns, query, (item) => columnOf(item, registry.stages, state.kinds), needs, !bare, registry)).replace(`data-part="${id}"`, `data-part="${id}" data-needs-n="${needs.length}"`);
 }
 /** Draw once per render. Membership signatures keep part 2's column events independent of card edits. */
 function boardParts(state, registry, search = state.query) {
@@ -56,13 +57,14 @@ function boardParts(state, registry, search = state.query) {
     parts[`col-${stage.id}`] ||= part(`col-${stage.id}`, cards.map((item) => draw(item, true)).join(""));
   }
   const hold = selected.filter((item) => item.stage === "hold");
-  parts["col-hold"] = part("col-hold", hold.length ? `<details class="hold-line"${query.col === "hold" ? " open" : ""}><summary>On hold · <a href="${require("./filters").href(query, "col", "hold")}">${hold.length}</a></summary>${hold.map((item) => draw(item, true)).join("")}</details>` : "");
+  parts["col-hold"] = part("col-hold", `<details class="hold-line"${query.col === "hold" ? " open" : ""}><summary>On hold · <a href="${require("./filters").href(query, "col", "hold")}">${hold.length}</a></summary>${hold.map((item) => draw(item, true)).join("")}</details>`);
   members["col-hold"] = hold.map((item) => item.id);
   members["col-inbox"] = state.list.items.filter((item) => item.stage === "inbox").map((item) => item.id);
   parts["col-inbox"] = part("col-inbox", "");
   parts.head = boardHead(state, registry, query);
+  parts["head-bare"] = boardHead(state, registry, {}, true);
   parts["needs-you"] = needsBlock(needs.filter((row) => predicate(state.list.items.find((item) => item.id === row.id))), query);
-  parts.running = part("running", runningBlock(state));
+  parts.running = part("running", runningBlock(state, registry));
   parts.inbox = inboxBlock(state, query);
   parts.colheads = columnHeads(state, query, columns, active, where);
   parts.lanes = lanesBlock(state, query, columns, active, where, draw, predicate);
