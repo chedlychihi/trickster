@@ -10,8 +10,8 @@ steps); 4 panel Sub-stories section; 5 rolled-up PRs and checks; 6 parent line; 
 
 Feature: linked stories the first project's way, fitted to trickster's model (a main story is a lane, one level only).
 Targets: docs/specs/pictures/dashboard-linked-1.png@d24ac7e, -2.png@dd8b6d2, -3.png@afb6b91, -4.png@166a417,
-  -5.png@47e6c99, -6.png@119e138, -7.png@e4f951d (owner confirmed); reference 127.0.0.1:4777 (the first
-  project's dashboard)
+  -5.png@47e6c99, -6.png@119e138, -7.png@e4f951d (owner confirmed)
+Reference: 127.0.0.1:4777 (the first project's dashboard, read-only)
 Goal: from the Board alone the owner sees which main story a card belongs to, how far each main story is, how far a
   story's steps are, and can add or link sub-stories without a terminal.
 Who: the owner and collaborators, many times a day, from the Board and the story panel.
@@ -95,8 +95,9 @@ The owner's 9 decisions (27-11), each as agreed:
    or the `warning` text when a full main story queued it. On a main story at Done: no `Add`, no `Link existing`.
 6. Key `p` (Set parent) on a selected card: opens its panel (`/story/<id>`), then part 4's Edit dialog with
    `Main story` (`parent`) focused; on a main story or a Flat main card a toast
-   `#<id> is a main story: a sub-story can't have its own (one level only)`. `Link existing`: a short filtered list (input "A number or a word of the title", 8 results `#id title` + stage `--faint`, Enter takes the first) of
-   stories with no main story, not Inbox, not main; picking one posts part 4's Edit with
+   `#<id> is a main story: a sub-story can't have its own (one level only)`. `Link existing`: a short filtered
+   list (input "A number or a word of the title", 8 results `#id title` + stage `--faint`, Enter takes the first)
+   of stories with no main story, not Inbox, not main; picking one posts part 4's Edit with
    `{ fields: { parent: <main> }, expect }`; part 4's `#<id> saved` toast with Undo.
 7. Parent line: part 4's `Sub-story of #p` chip only.
 8. Rolled-up PRs: under the Sub-stories rows, h3 `Their pull requests and checks`, one compact row per sub-story with
