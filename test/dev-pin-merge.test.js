@@ -106,6 +106,19 @@ test("dev merge: a head whose version files already carry the version, under a l
   assert.equal(p.tagAt(`v${VERSION}`), head);
 });
 
+test("dev merge: a head where only package.json carries the version still gets the Version commit", (t) => {
+  const p = devMerge(t);
+  put(p.wt, "package.json", `${JSON.stringify({ name: "shop", version: VERSION }, null, 2)}\n`);
+  gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "package.json alone at the version");
+  const head = p.publish();
+  const run = p.merge();
+  assert.equal(run.status, 0, p.say(run));
+  const tip = p.remoteGit("rev-parse", "refs/heads/feature/x");
+  assert.notEqual(tip, head, "a commit pushed on the PR's branch");
+  assert.equal(p.remoteGit("log", "-1", "--format=%s", tip), `Version ${VERSION}`);
+  for (const file of ["package.json", ".claude-plugin/plugin.json"]) assert.equal(JSON.parse(p.remoteGit("show", `${tip}:${file}`)).version, VERSION, file);
+});
+
 test("dev merge: the CLI fallback (local scope, no #ref) edits the settings, the main checkout is left clean", (t) => {
   const p = devMerge(t, { moves: false, extra: { FAKE_CLAUDE_DIRTY: "1" } });
   const run = p.merge();
