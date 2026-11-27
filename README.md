@@ -12,7 +12,7 @@ It comes in two parts. A Claude Code plugin brings the agents, skills, rules and
 run, screenshot lane, PR checks), 5c (standalone checks), 6 (dashboard), 7 (optional Codex), 8 (installer and update)
 and 9 (generic import). Story management PR 1 (#22): model and verbs built (main stories, milestones, Inbox exits,
 resolutions, log and Done when). PR 2: `trickster update` sorts the old list once (format 2: notes and decisions to a
-story's log, ideas to the Inbox, nothing deleted), readers read the log, an issue named in a step is tracked, a
+story's log, none to the Inbox, nothing deleted; parent stories become main), readers read the log, an issue named in a step is tracked, a
 multi-part story's merged PR is not flagged, and a session start brings the dashboard up. PR 3 adds rule
 `story-writing` and skills for Inbox exits, report logs, resolutions, stale items, main-story re-triage and the
 migration's Done when questions. Away proposals use the log; migrated steps keep their details and Process warnings

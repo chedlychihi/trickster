@@ -1,6 +1,6 @@
 // Story management PR 2, the migration (docs/specs/story-management.md, Spec values "Migration", Test plan "Migration"):
-// the MIGRATIONS entry `to: 2` sorts every FORMAT 1 step (a to-do stays, a decision or report goes to the log, a
-// morning:/later:/Queued/Parked idea becomes an Inbox item), nothing is dropped, a second run changes nothing, a crash
+// the MIGRATIONS entry `to: 2` sorts every FORMAT 1 step (a to-do stays, every other step goes to its story's log, none
+// to the Inbox: "Migration fixes (#217)"), a parent story becomes main on every update, nothing is dropped, a second run changes nothing, a crash
 // leaves the FORMAT 1 list, another session's lock is waited for, and a FORMAT 1 import converts. Effects on
 // stories.json and the facts log are checked, never wording (the printed counts excepted: numbers only).
 const test = require("node:test");
@@ -84,16 +84,10 @@ test("migration: every step lands where the sort says, nothing is dropped, the c
   assert.ok(!one.tasks?.length, "the tasks list is gone");
   assert.equal(p.item(2).steps.filter((s) => !s.done).length, 31, "the 30-step cap does not apply to migrated steps");
   const inbox = list.items.filter((item) => item.stage === "inbox" && item.id !== 4);
-  for (const text of ["check the page", "rename it", "next week", "June", "Left over idea"]) {
-    const found = inbox.find((item) => `${item.title} ${item.details}`.includes(text));
-    assert.ok(found, `an Inbox item for: ${text}`);
-  }
-  const leftOver = inbox.find((item) => `${item.title} ${item.details}`.includes("Left over idea"));
-  assert.match(JSON.stringify(leftOver), /Done #3/, "from Done #3");
-  assert.ok(!texts(p.item(3)).includes("Left over idea") && p.item(3).steps.some((s) => s.text === "Ship it" && s.done), "the Done story keeps its done step only");
-  assert.ok(IDEAS.every((text) => !texts(one).includes(text.slice(0, 12))), "an idea is no longer a step or a log line");
-  assert.equal(inbox.length, IDEAS.length + 1);
-  assert.equal(p.facts().filter((fact) => fact.kind === "added").length, 1 + inbox.length, "one added fact per new Inbox item (on top of the seed's)");
+  assert.deepEqual(inbox.map((item) => item.title), [], "no old step becomes an Inbox item (#217)");
+  for (const text of IDEAS) assert.ok(logged(["report", "note"], text) && !one.steps.some((s) => s.text.includes(text)), `an idea-like step goes to the log: ${text}`);
+  assert.ok(p.item(3).log.some((entry) => entry.text.includes("Left over idea")) && p.item(3).steps.some((s) => s.text === "Ship it" && s.done), "a Done story's left-over step goes to its log");
+  assert.equal(p.facts().filter((fact) => fact.kind === "added").length, 1, "no added fact beyond the seed's");
   const total = list.items.reduce((sum, item) => sum + item.steps.length + item.log.length, 0) + inbox.length;
   assert.ok(total >= oldList().items.reduce((sum, item) => sum + item.steps.length + (item.tasks || []).length, 0), "no step is dropped");
   assert.match(printed, /\d/, "the counts are printed (spec gap: the exact line is not fixed)");
@@ -163,4 +157,44 @@ test("migration: a FORMAT 1 import converts through the same sort", (t) => {
   assert.ok(imported.steps.some((one) => one.text === "Review the change" && one.done), "a to-do stays");
   assert.equal(JSON.parse(fs.readFileSync(path.join(p.state, "stories.json"), "utf8")).version, FORMAT);
   assert.equal(FORMAT, 2);
+});
+
+// ---------- Migration fixes (#217): the 26-11 update moved these real progress steps into the Inbox
+
+const PROGRESS = [
+  "PR #47 shipped (check --light green 236 s); CI running; then trickster merge 47",
+  "Re-review APPROVED (6d443cf). Later: the low findings go on the story list",
+  "26-11: tests 743ce2a (10 failing; the builder starts next)",
+];
+
+test("migration (#217): real progress steps on a Done story go to its log, none to the Inbox, 0 counted", (t) => {
+  const list = { version: 1, next: 3, foreign: [], items: [
+    story(1, "Shipped story", "done", PROGRESS.map((text, at) => step(at + 1, text)), { doneAt: "2026-11-04T09:00:00.000Z" }),
+    story(2, "Open story", "building", [step(1, PROGRESS[1])]),
+  ] };
+  const p = fixture(t, list);
+  const printed = p.migrate();
+  assert.deepEqual(p.list().items.filter((item) => item.stage === "inbox").map((item) => item.title), [], "no Inbox item");
+  for (const text of PROGRESS) assert.ok(p.item(1).log.some((entry) => entry.text.includes(text)), `in #1's log: ${text}`);
+  assert.equal(p.item(1).steps.length, 0, "and no longer a step");
+  assert.ok(p.item(2).log.some((entry) => entry.text.includes(PROGRESS[1])) || p.item(2).steps.some((s) => `${s.text} ${s.details || ""}`.includes("Re-review APPROVED")), "kept on #2");
+  assert.match(printed, /\b0 moved to the Inbox/i, "the counts say 0 moved to the Inbox");
+});
+
+test("repair (#217): a story another story names as parent becomes main on every update; a second run changes nothing", (t) => {
+  const { REPAIRS } = require("../scripts/lib/migrations");
+  const p = storyProject(t);
+  for (const title of ["Area", "Part one", "Alone"]) p.ok("add", title);
+  const file = path.join(p.state, "stories.json");
+  const list = p.list();
+  assert.equal(list.version, 2, "a FORMAT 2 list");
+  list.items = list.items.map((item) => ({ ...item, level: "story", ...(item.title === "Part one" ? { parent: p.id("Area") } : {}) }));
+  fs.writeFileSync(file, JSON.stringify(list, null, 2));
+  const repairs = REPAIRS.filter((one) => typeof one.state === "function");
+  assert.ok(repairs.length, "REPAIRS has a step that repairs the state folder");
+  for (const one of repairs) one.state(p.state);
+  assert.deepEqual(["Area", "Part one", "Alone"].map((title) => p.byTitle(title).level), ["main", "story", "story"]);
+  const once = fs.readFileSync(file, "utf8");
+  for (const one of repairs) one.state(p.state);
+  assert.equal(fs.readFileSync(file, "utf8"), once, "the second run changes nothing");
 });
