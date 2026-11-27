@@ -98,6 +98,8 @@ function other() {
     pr.state = "MERGED"; pr.mergedAt = new Date().toISOString(); pr.closedAt = pr.mergedAt;
     pr.mergeCommit = { oid: process.env.FAKE_GH_FOLLOW ? current : pr.headRefOid };
     pr.mergeBody = option("--body-file") ? fs.readFileSync(option("--body-file"), "utf8") : option("--body");
+    // FAKE_GH_MERGE_BASE: the base branch in FAKE_GH_REMOTE moves to the merged head (what a clone then pulls)
+    if (process.env.FAKE_GH_MERGE_BASE && remote) inRemote("update-ref", `refs/heads/${pr.baseRefName}`, pr.mergeCommit.oid);
     save(file, prs); return;
   }
   process.stderr.write(`fake gh: no ${args.join(" ")}\n`); process.exitCode = 1;

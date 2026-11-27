@@ -16,6 +16,7 @@ const { spawnSync } = require("node:child_process");
 const { project, minimalConfig, copyTree, gitIn, ROOT, PIN } = require("./helpers/project");
 const { gating } = require("./helpers/merge-gate");
 const { put, read } = require("./helpers/ship");
+const { claudeHome, laneLock, currentOf } = require("./helpers/dev-pin");
 
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts));
 const VERSION_FILES = ["package.json", ".claude-plugin/plugin.json"];
@@ -34,6 +35,10 @@ function devMerge(t, { channel = "dev", tags = [] } = {}) {
   p.base = p.git("rev-parse", "main").trim();
   p.commit("A/input.txt", "two");
   p.prHead = p.publish();
+  // a dev merge then updates the main checkout (docs/specs/dev-pin.md): here a live check there skips it; never the real claude
+  const home = claudeHome(t, { main: p.main, from: "0.1.2", to: "0.1.3-dev.1" });
+  Object.assign(p.env, home.env);
+  laneLock(home.home, p.main);
   p.remoteGit = (...args) => gitIn(p.dir, "--git-dir", p.remote, ...args).trim();
   p.tagAt = (tag) => { try { return p.remoteGit("rev-parse", "--verify", "--quiet", `refs/tags/${tag}^{commit}`); } catch { return null; } };
   p.tip = () => p.remoteGit("rev-parse", "refs/heads/feature/x");
@@ -158,12 +163,13 @@ const updateWith = (pkg, p) => spawnSync(process.execPath, [path.join(pkg, "bin"
 });
 const pinOf = (p) => JSON.parse(fs.readFileSync(path.join(p.wt, "trickster.config.json"), "utf8")).trickster;
 
-test("update in a dev project pins a -dev tag: the copy saved and the config's pin moved to it", (t) => {
+test("update in a dev project takes a -dev tag: the copy saved, the config says \"dev\", current.json the version", (t) => {
   const p = project(t, { config: minimalConfig({ branches: { base: "main" }, channel: "dev" }) });
   const pkg = devPackage(t, "0.1.3-dev.1");
   const run = updateWith(pkg, p);
   assert.equal(run.status, 0, run.stdout + run.stderr);
-  assert.equal(pinOf(p), "0.1.3-dev.1");
+  assert.equal(pinOf(p), "dev", "the dev pin (docs/specs/dev-pin.md): the exact version is local");
+  assert.equal(currentOf(p.main).version, "0.1.3-dev.1");
   const record = JSON.parse(fs.readFileSync(path.join(p.main, ".trickster", "pkg", "v0.1.3-dev.1.json"), "utf8"));
   assert.equal(record.version, "0.1.3-dev.1");
 });

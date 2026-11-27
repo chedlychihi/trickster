@@ -113,3 +113,5 @@ temp folders with spaces and non-ASCII letters:
 Spec agreed 27-11 (owner Q&A, one round of 4). Spec review 27-11 applied (7 findings: the CLI fallback's settings
 edits, setup and the pin readers, the reload line's channel, the lane-lock busy check, the update lock, FORMAT 3 and
 its migration, the tag source); the real run settles a `--scope local` marketplace beside the project one.
+tests first: the commit "Tests first: #220 dev pin (failing)" (22 failing: 18 new in `test/dev-pin.test.js` and
+`test/dev-pin-merge.test.js`, the format 3 journey, 3 rewritten in `update.test.js` and `setup-install-part3.test.js`).

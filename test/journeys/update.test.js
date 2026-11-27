@@ -103,7 +103,7 @@ test("journey update: N to N+1 backs up, migrates config and state with a notice
   const done = update(src.dir, p, src);
   assert.equal(done.status, 0, done.stdout + done.stderr);
   const config = read(path.join(p.wt, "trickster.config.json"));
-  assert.equal(config.trickster, NEXT, "the pin moved (commit it in a PR)");
+  assert.equal(config.trickster, DEV_CHANNEL.channel ? "dev" : NEXT, "the pin moved (commit it in a PR); the dev pin stays \"dev\"");
   assert.equal(config.version, require("../../scripts/lib/config").FORMAT + 1, "the fixture's N+1 is one format past this package's");
   assert.deepEqual(config.dashboard, { listenPort: 7788 }, "the renamed key migrated");
   assert.match(done.stdout, /notice: .*dashboard\.port is now dashboard\.listenPort/);
@@ -128,11 +128,10 @@ test("journey update: N to N+1 backs up, migrates config and state with a notice
   assert.ok(fs.readFileSync(path.join(p.wt, OVERRIDE)).equals(overrideBefore), "the override file unchanged");
   const doctor = run(copy, p.wt, ["doctor"]);
   assert.equal(doctor.status, 0, doctor.stdout + doctor.stderr);
-  // plugin N with package and pin N+1: refused at session start, naming all three
+  // plugin N, package N+1: an exact pin is refused at session start naming all three; the dev pin runs N+1 until /reload-plugins
   const start = fire(ROOT, p.wt, "welcome", { hook_event_name: "SessionStart" });
-  assert.match(start.stdout, /refused/i);
-  assert.ok(start.stdout.includes(`plugin ${PIN}, package ${NEXT}, pin ${NEXT}`), start.stdout);
-  assert.equal(fire(ROOT, p.wt, "shell-traps", bash("git commit -m x")).status, 2);
+  assert.ok(DEV_CHANNEL.channel ? !/refused/i.test(start.stdout) : start.stdout.includes(`plugin ${PIN}, package ${NEXT}, pin ${NEXT}`), start.stdout);
+  assert.equal(fire(ROOT, p.wt, "shell-traps", bash("git commit -m x")).status, DEV_CHANNEL.channel ? 0 : 2);
 });
 
 test("journey update: a migration that throws halfway restores the backup and stays on N", async (t) => {
@@ -180,7 +179,7 @@ test("journey update: project marketplace follows the installed version and keep
   const done = update(src.dir, p, src);
   assert.equal(done.status, 0, done.stdout + done.stderr);
   const expected = structuredClone(settings);
-  expected.extraKnownMarketplaces.trickster.source = { source: "github", repo: `${owner()}/trickster`, ref: `v${NEXT}` };
+  expected.extraKnownMarketplaces.trickster.source = { source: "github", repo: `${owner()}/trickster`, ...(DEV_CHANNEL.channel ? {} : { ref: `v${NEXT}` }) }; // dev: no ref
   expected.enabledPlugins["trickster@trickster"] = true;
   expected.permissions.ask = require("../../scripts/install/plugin-settings").ASK; // Claude Code asks before trickster approve
   expected.permissions.deny = require("../../scripts/install/plugin-settings").DENY; // no agent writes approvals.json
@@ -233,6 +232,15 @@ test("journey update: the owner comes from the installed plugin, never the confi
   const hook = fire(ROOT, p.wt, "shell-traps", bash("git push"));
   assert.ok(hook.stderr.includes(`/trickster:update`) && hook.stderr.includes(`v${PIN}`), hook.stderr);
   assert.doesNotMatch(hook.stderr, /mallory|not built yet/);
+});
+
+test("journey update: format 3 turns a format 2 dev config's pin into \"dev\" with its notice; a release config keeps its exact pin", (t) => {
+  const p = project(t, { config: minimalConfig({ version: 2, channel: "dev", branches: { base: "main" } }) });
+  const done = update(ROOT, p, sourceRepo(t));
+  assert.equal(done.status, 0, done.stdout + done.stderr);
+  const config = read(path.join(p.wt, "trickster.config.json")), notice = 'notice: the dev channel pins "dev"; the exact version is local (.trickster/pkg/current.json)';
+  assert.deepEqual([config.version, config.trickster, done.stdout.includes(notice)], [3, "dev", true], done.stdout);
+  assert.deepEqual(require("../../scripts/lib/migrations").MIGRATIONS.find((one) => one.to === 3)?.config({ version: 2, trickster: "0.1.3", channel: "release" }), { version: 2, trickster: "0.1.3", channel: "release" });
 });
 
 test("journey update: offline after an update the hooks run from the saved copy, each under 1 s", (t) => {
