@@ -4,6 +4,7 @@ const path = require("node:path");
 const { esc, ago } = require("./html");
 const { roleColour } = require("./roles");
 const { stageGlyph } = require("./stages");
+const { stageLabel } = require("../story/stages");
 const pendingLane = (lane) => ["running", "waiting"].includes(lane.status);
 const alive = (pid) => { if (!Number.isInteger(pid) || pid <= 0) return false; try { process.kill(pid, 0); return true; } catch (error) { return error.code === "EPERM"; } };
 const isRunning = (run, now = Date.now()) => run.lanes.some(pendingLane) && (now - Date.parse(run.at) < 12 * 3600000 || alive(run.pid));
@@ -29,23 +30,25 @@ function usual(run, checks, now) {
   const i = Math.floor(totals.length / 2);
   return totals.length % 2 ? totals[i] : (totals[i - 1] + totals[i]) / 2;
 }
-const storyPill = (id) => id ? `<a class="id-pill" href="/story/${Number(id)}">#${Number(id)}</a>` : "";
+/** A run chip's title (#237): `<Stage label> · #<id> <title>` */
+const chipTitle = (item) => item ? ` title="${esc(`${stageLabel(item.stage)} · #${item.id} ${item.title}`)}"` : "";
+const storyPill = (id, state) => id ? `<a class="id-pill" href="/story/${Number(id)}"${chipTitle(state.list.items.find((one) => one.id === Number(id)))}>#${Number(id)}</a>` : "";
 const STATUS = { passed: "✓ passed", failed: "✕ failed", stopped: "stopped" };
 /** The Last runs pill: round, in the story's stage colours, with its glyph; an empty cell keeps the row's grid */
-const runPill = (item, id) => !id ? "<span></span>" : `<a class="run-pill" href="/story/${Number(id)}"${item ? ` style="color:var(--stage-${esc(item.stage)}-ink);background:var(--stage-${esc(item.stage)}-soft)"` : ""}>${item ? stageGlyph(item.stage) : ""} #${Number(id)}</a>`;
+const runPill = (item, id) => !id ? "<span></span>" : `<a class="run-pill" href="/story/${Number(id)}"${chipTitle(item)}${item ? ` style="color:var(--stage-${esc(item.stage)}-ink);background:var(--stage-${esc(item.stage)}-soft)"` : ""}>${item ? stageGlyph(item.stage) : ""} #${Number(id)}</a>`;
 function checkRow(run, state) {
   const item = state.list.items.find((one) => one.id === run.story);
   const typical = usual(run, state.checks, state.now);
   const stopping = fs.existsSync(path.join(state.store.dir, "checks", `${run.id}.stop`));
   const log = `/runs/${run.id}#${encodeURIComponent(run.lanes.find((lane) => lane.status === "running")?.name || run.lanes[0]?.name || "")}`;
-  return `<article class="run-row" data-check-running="${esc(run.id)}" data-name="${esc(nameOf(run))}" data-state="${stopping ? "stopping" : "running"}"><div class="row"><b>${esc(nameOf(run))}</b>${storyPill(run.story)}<span class="muted ellipsis">${esc(item?.title)}</span><span>${elapsed(run.at, state.now)}</span>${typical == null ? "" : `<span class="faint">usual ${minutes(typical)}</span>`}<span class="grow"></span><a class="button" href="${esc(log)}"${stopping ? ' aria-disabled="true" tabindex="-1"' : ""}>Log</a>${run.pid ? `<button data-stop${stopping ? " disabled" : ""}>${stopping ? "Stopping…" : "Stop"}</button>` : ""}</div>`
+  return `<article class="run-row" data-check-running="${esc(run.id)}" data-name="${esc(nameOf(run))}" data-state="${stopping ? "stopping" : "running"}"><div class="row"><b>${esc(nameOf(run))}</b>${storyPill(run.story, state)}<span class="muted ellipsis">${esc(item?.title)}</span><span>${elapsed(run.at, state.now)}</span>${typical == null ? "" : `<span class="faint">usual ${minutes(typical)}</span>`}<span class="grow"></span><a class="button" href="${esc(log)}"${stopping ? ' aria-disabled="true" tabindex="-1"' : ""}>Log</a>${run.pid ? `<button data-stop${stopping ? " disabled" : ""}>${stopping ? "Stopping…" : "Stop"}</button>` : ""}</div>`
     + `<div class="run-lanes">${run.lanes.map((lane) => `<span class="run-cell ${esc(lane.status)}">${esc(lane.name)} ${laneDot(lane)} ${lane.seconds == null ? "" : `${Math.floor(lane.seconds / 60)}:${String(Math.round(lane.seconds % 60)).padStart(2, "0")}`}</span>`).join("")}</div>${run.pid ? `<div data-stop-box hidden>Stop the check of ${esc(nameOf(run))}? Its result is lost. <button data-stop-send>Stop it</button><button data-stop-cancel>Keep running</button></div>` : ""}</article>`;
 }
 function agentRows(state) {
-  const agents = state.agents.map((agent) => `<article class="agent-row" data-agent="${esc(agent.role)}" style="--role:${roleColour(agent.role, state)}"><b>${esc(agent.role)}</b>${storyPill(agent.story)}<span class="tool-line">${esc(agent.doing || agent.job)}</span><span class="faint">since ${elapsed(agent.since, state.now)}</span></article>`);
+  const agents = state.agents.map((agent) => `<article class="agent-row" data-agent="${esc(agent.role)}" style="--role:${roleColour(agent.role, state)}"><b>${esc(agent.role)}</b>${storyPill(agent.story, state)}<span class="tool-line">${esc(agent.doing || agent.job)}</span><span class="faint">since ${elapsed(agent.since, state.now)}</span></article>`);
   for (const job of (state.jobs || []).filter((one) => one.state === "running")) {
     const item = state.list.items.find((one) => one.link?.branch === job.branch);
-    agents.push(`<article class="agent-row" data-codex-job="${Number(job.id)}" data-agent="codex" style="--role:var(--text)"><b>codex</b>${storyPill(item?.id)}<span class="tool-line">Codex job running</span></article>`);
+    agents.push(`<article class="agent-row" data-codex-job="${Number(job.id)}" data-agent="codex" style="--role:var(--text)"><b>codex</b>${storyPill(item?.id, state)}<span class="tool-line">Codex job running</span></article>`);
   }
   return agents.join("");
 }
@@ -59,6 +62,6 @@ function runningBlock(state) {
     const recent = result === "failed" && state.now - Date.parse(run.at) - run.seconds * 1000 < 10 * 60000;
     return `<div class="last-run${recent ? " recent-failure" : ""}">${runPill(item, run.story)}<span class="ellipsis">${esc(item?.title || nameOf(run))}</span><span class="check-dots">${run.lanes.map((lane) => laneDot(result === "stopped" && pendingLane(lane) ? { ...lane, status: "stopped" } : lane)).join("")}</span><span class="run-status ${result}">${STATUS[result]}</span><span class="muted">${minutes(run.seconds)}</span><span class="faint">${esc(ageOf(run.at, state.now))}</span><a class="button" href="/runs/${esc(run.id)}">Log</a></div>`;
   }).join("");
-  return `<section class="running-strip" data-running-now><h2>Running now${running.length ? ` · ${running.length}` : ""}</h2>${rows || `<p class="muted">${last ? `Nothing running · last check ${esc(nameOf(last))} ${resultOf(last, state.now)} ${esc(ageOf(last.at, state.now))}` : "No checks yet"}</p>`}${running.length > 4 ? `<a href="/checks">+${running.length - 4} more</a>` : ""}${agentRows(state)}<div class="row faint">Last runs<span class="grow"></span><a href="/runs">All runs →</a></div>${history || '<p class="empty">No runs yet</p>'}</section>`;
+  return `<section class="running-strip" data-running-now><h2>Running now${running.length ? ` · ${running.length}` : ""}</h2><p class="chip-help">Chip colour = the story's stage</p>${rows || `<p class="muted">${last ? `Nothing running · last check ${esc(nameOf(last))} ${resultOf(last, state.now)} ${esc(ageOf(last.at, state.now))}` : "No checks yet"}</p>`}${running.length > 4 ? `<a href="/checks">+${running.length - 4} more</a>` : ""}${agentRows(state)}<div class="row faint">Last runs<span class="grow"></span><a href="/runs">All runs →</a></div>${history || '<p class="empty">No runs yet</p>'}</section>`;
 }
 module.exports = { alive, pendingLane, isRunning, resultOf, nameOf, laneDot, minutes, elapsed, usual, runningBlock, agentRows };

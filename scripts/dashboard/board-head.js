@@ -33,13 +33,13 @@ function filters(state, query) {
   const session = state.session || {};
   return `<div data-filters>${segment("who", [[null, "All"], ["mine", "Mine"], ["codex", "Codex"]])}${mainMenu}${milestoneMenu}${segment("group", [[null, "By main story"], ["off", "Flat"]])}${Object.keys(query).length ? '<a href="/">Clear filters</a>' : ""}<span class="grow"></span><details data-session><summary>Hand-off</summary><p>${esc(session.text || session.handoff || session.status || "No hand-off yet")}</p></details><details data-plan><summary>Plan</summary>${planHtml(state)}</details></div>`;
 }
-function headContent(state, columns, query, where, needs) {
+function headContent(state, columns, query, where, needs, withFilters = true) {
   const inbox = inboxOf(state), running = state.checks.filter((run) => isRunning(run, state.now));
   const red = state.checks[0]?.lanes.filter((lane) => lane.status === "red") || [];
   const pipeline = [{ id: "inbox", label: "Inbox" }, ...columns].map((stage) => {
     const n = stage.id === "inbox" ? inbox.n : state.list.items.filter((item) => item.level !== "main" && where(item) === stage.id).length;
     return `<a data-pipe="${esc(stage.id)}" href="${href(query, "col", stage.id)}" style="--c:${stageColour(stage.id)}"${query.col === stage.id ? ' aria-current="true"' : ""}>${esc(stage.label)} <b>${n}</b>${stage.id === "inbox" && inbox.staleN ? ` <span class="amber">· ${inbox.staleN} stale</span>` : ""}</a>`;
   }).join("");
-  return `<div class="head-line"><button data-agents>${plural(state.agents.length, "agent")} working · ${plural(running.length, "check")} running</button><nav data-pipeline>${pipeline}</nav>${needs.length ? `<a data-needs-count href="${href(query, "needs", "1")}">${needs.length} ${needs.length === 1 ? "needs" : "need"} you</a>` : ""}${red.length ? `<a class="pill red" href="/checks">${plural(red.length, "lane")} red</a>` : ""}</div>${filters(state, query)}<dialog data-agents-dialog><h2>Agents working</h2>${agentRows(state) || '<p>No agent at work.</p>'}<form method="dialog"><button>Close</button></form></dialog>`;
+  return `<div class="head-line"><button data-agents>${plural(state.agents.length, "agent")} working · ${plural(running.length, "check")} running</button><nav data-pipeline>${pipeline}</nav>${needs.length ? `<a data-needs-count href="${href(query, "needs", "1")}">${needs.length} ${needs.length === 1 ? "needs" : "need"} you</a>` : ""}${red.length ? `<a class="pill red" href="/checks">${plural(red.length, "lane")} red</a>` : ""}</div>${withFilters ? filters(state, query) : ""}<dialog data-agents-dialog><h2>Agents working</h2>${agentRows(state) || '<p>No agent at work.</p>'}<form method="dialog"><button>Close</button></form></dialog>`;
 }
 module.exports = { headContent, filters, planHtml };

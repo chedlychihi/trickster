@@ -20,6 +20,7 @@ const { shell } = require("./shell");
 const { createParts } = require("./parts");
 const { createEvents } = require("./events");
 const { action } = require("./actions");
+const { createPrs } = require("./prs");
 
 const ASSETS = { "look.css": "text/css; charset=utf-8", "board.css": "text/css; charset=utf-8", "board-keys.js": "text/javascript; charset=utf-8", "board-actions.js": "text/javascript; charset=utf-8", "client.js": "text/javascript; charset=utf-8", "live.js": "text/javascript; charset=utf-8" };
 const BODY_MAX = 16 * 1024;
@@ -58,7 +59,9 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
   const listenPort = port ?? config.dashboard.port;
   let login = user ?? "";
   let server = null;
-  const read = () => readState(root, { now: now() });
+  // The open PRs' CI state (GitHub PR read): refreshed every 60 s only while a stream is open
+  const prs = createPrs({ root, open: () => events.streams() > 0 });
+  const read = () => Object.assign(readState(root, { now: now() }), { prs: prs.list() });
   const parts = createParts({ root, config, registry });
   const events = createEvents({ read, snapshot: parts.snapshot, boot: token, tickMs, pingMs });
 
@@ -135,6 +138,7 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
         server.once("error", reject);
         server.listen(listenPort, host, () => {
           if (user === undefined) ghLogin(root).then((found) => { login = found; });
+          prs.start();
           resolve(`http://${host}:${server.address().port}/`);
         });
       });
@@ -143,6 +147,7 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
     get url() { return server ? `http://${host}:${server.address().port}/` : null; },
     close() {
       events.close();
+      prs.stop();
       return new Promise((resolve) => { if (!server) return resolve(); server.closeAllConnections?.(); server.close(() => resolve()); });
     },
   };
