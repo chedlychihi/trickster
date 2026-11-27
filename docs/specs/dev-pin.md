@@ -21,18 +21,20 @@ Flow:
      part 3); then the main checkout's update: `git pull --ff-only` there, the plugin moved through the claude CLI
      (`update --from-chat` steps 2-4), the pinned copy saved, repairs run, `current.json` moved. Last line:
      `Updated this clone to <version>: type /reload-plugins`.
-  3. The main checkout is busy (not on the base branch, uncommitted tracked changes, or another session holds the
-     check lock): the merge and the tag stand; one line `Update skipped: <reason>; run /trickster:update`; the next
-     session start retries.
+  3. The main checkout is busy (not on the base branch, uncommitted tracked changes, a check running in it, or another
+     update running in this clone): the merge and the tag stand; one line `Update skipped: <reason>; run
+     /trickster:update`; the next session start retries.
   4. Session start and `/sync` (skill `sync` step 5) in any dev-channel clone: a dev tag newer than `current.json`
      → `trickster update --latest` without asking; one line `Updated to <version>: type /reload-plugins`.
-  5. Until `/reload-plugins`, the loaded plugin is older than `current.json`: the hooks run the pinned copy and print
-     once per session `trickster <new> is installed: type /reload-plugins`; nothing is refused for it.
+  5. Until `/reload-plugins`, the loaded plugin is older than `current.json`: the hooks run the pinned copy and the
+     session is told once `trickster <new> is installed: type /reload-plugins`; nothing is refused for it. The first
+     move away from a plugin without this feature still refuses (its own strict check) until `/reload-plugins`.
 Who can do what: only `trickster merge` (the main conversation) and the user's session start update; agents never
   run `update`. A release project is never offered a dev tag (`update.js:84` unchanged).
 Created / changed: `<state>/pkg/current.json` (`{ "version", "at" }`, local, never committed); the config value
-  `"dev"`; `.claude/settings.json` without `ref` on the dev channel; `update --latest`; text in skills `sync`,
-  `update`, `orchestrate` and spec `setup-install.md` (part 3, flow 6).
+  `"dev"` (config FORMAT 3, a `migrations.js` step); `.claude/settings.json` without `ref` on the dev channel;
+  `update --latest`; `<state>/reload-seen.json`; text in skills `sync`, `update`, `orchestrate`, `setup` and spec
+  `setup-install.md` (part 3, flow 6).
 Ends / cleanup: older `pkg/v*` copies stay as today (`project-cleanup` removes them); a failed update restores its
   backup as today.
 Settings: none new; `channel` decides (`"dev"` or `"release"`).
@@ -44,25 +46,44 @@ Open questions: none (owner answers 27-11).
 - Config: `trickster` is an exact version or `"dev"`; `"dev"` only with `channel: "dev"`, else the config check
   refuses: `"trickster": "dev" needs "channel": "dev"`.
 - `current.json`: `<state>/pkg/current.json`, `{ "version": "<x.y.z-dev.N>", "at": "<ISO>" }`, written last by every
-  update of a dev-channel project; read wherever the pin is read (`hooks/pinned.js` `inspect`, `shim-run.js`,
-  `update.js` `from`, `dev-version.js` `newestFor`, `doctor`).
+  update of a dev-channel project. `inspect` (`hooks/pinned.js`) returns `pin` = that version, so no reader ever sees
+  `"dev"` as a version: `shim-run.js`, `update.js` `from`, `dev-version.js` `newestFor`, `setup.js:26`,
+  `bin/trickster.js:65`, `git-hooks.js:57,88`, `fixLine` (`pinned.js:103`). `doctor` prints `pin: dev → <version>
+  (current.json)`.
 - No `current.json` with `"dev"`: the hooks refuse `no dev version is installed in this clone: type
   /trickster:update`; `/trickster:update` installs the newest dev tag.
-- The update's config write: `next.trickster = raw.channel === "dev" ? "dev" : VERSION`; a second update to a newer
-  dev tag leaves the config and `.claude/settings.json` byte for byte unchanged.
+- Format: config FORMAT 3; a `MIGRATIONS` step (`scripts/lib/migrations.js`) turns a dev-channel config's exact pin
+  into `"dev"`, notice `the dev channel pins "dev"; the exact version is local (.trickster/pkg/current.json)`. A
+  release config migrates unchanged. An older copy reading FORMAT 3 asks to update trickster (`config.js:70`).
+- The update's config write: `next.trickster = next.channel === "dev" ? "dev" : VERSION`; a second update to a newer
+  dev tag leaves the config and `.claude/settings.json` byte for byte unchanged, and the line `commit
+  trickster.config.json and .claude/settings.json in a PR` prints only when either file's bytes changed.
+- Setup: `setup.js:32` writes `"dev"` on the dev channel; `prepareSettings` takes the channel at every call site
+  (`setup.js:85,116`, `plugin-update.js:37`, `update.js`), so a re-run of `/trickster:setup` never puts `ref` back.
 - Settings ref (owner 27-11, "No ref on dev"): on `channel: "dev"`, `prepareSettings` removes `ref` from the
-  trickster marketplace source; `marketplace add` in the fallback uses `--scope local` so no committed file
-  changes; `update.js`'s check that the plugin's files equal the tag holds unchanged.
+  trickster marketplace source. The claude CLI steps (`plugin-update.js:46-53`) on dev: the fallback's `marketplace
+  remove`, `marketplace add` (no `#ref`) and `plugin install` use `--scope local`; afterwards `git checkout --
+  .claude/settings.json` in the main checkout drops any edit the CLI made (as `plugin-update.js:43` does for
+  worktrees), then `prepareSettings` runs. `update.js`'s check that the plugin's files equal the tag is unchanged.
+- Locks: one update at a time per clone through the existing `<git common dir>/trickster/update` lock, now held
+  around the whole `update --latest` and the merge's update (the claude CLI steps included); held → `Update skipped:
+  another trickster update is running in this clone`, exit 0.
 - When (owner 27-11, "Merge + session start"): `trickster merge` after the tag; session start and `/sync` through
   `trickster update --latest`, without asking.
 - Busy main (owner 27-11, "Merge, skip the update"): reasons, word for word: `the main checkout is on <branch>, not
-  <base>`, `the main checkout has uncommitted changes`, `another session holds the check lock`. Untracked files do
-  not count as changes.
-- Until reload (owner 27-11, "Warn, don't refuse"): dev channel, plugin version < `current.json` version (semver,
-  `compareVersions`) → run the pinned copy, warn once per session; plugin newer than `current.json` → refused as
-  today (`versions differ: …`, type /trickster:update); release channel → strict as today.
-- `update --latest`: the newest tag for the project's channel (`newestFor`); none newer → `On trickster <version>,
-  the newest.` and exit 0; a release project behaves as today (releases only).
+  <base>`, `the main checkout has uncommitted changes`, `a check is running in the main checkout`, `another trickster
+  update is running in this clone`. Untracked files do not count as changes. A check runs in the main checkout when a
+  live lane lock (`~/.trickster/locks/lane-<key>-*.json`, `artifacts.js:113,172-177`, its pid alive) names it as its
+  `worktree`, compared with `fs.realpathSync.native`.
+- Until reload (owner 27-11, "Warn, don't refuse"): dev channel, plugin version < `current.json` version (semver;
+  `pinned.js` keeps its own small compare, it stays self-contained) → run the pinned copy with env
+  `TRICKSTER_RELOAD=<version>`; the copy's `guided-collab` hook adds `trickster <version> is installed: type
+  /reload-plugins` as additional context once per `session_id` (marker `<state>/reload-seen.json`, as
+  `known-errors.js:41-46`); `pinned.js` never writes its own output beside the copy's. Plugin newer than
+  `current.json` → refused as today (`versions differ: …`, type /trickster:update); release channel → strict as today.
+- `update --latest`: the newest tag for the project's channel (`newestFor`) from `git ls-remote --tags` of the
+  update source (`--source`, else `defaultSource`, `source.js`), never gh; none newer → `On trickster <version>, the
+  newest.` and exit 0; a release project behaves as today (releases only).
 
 ## Test plan
 
@@ -72,15 +93,23 @@ temp folders with spaces and non-ASCII letters:
 2. First update of a dev project: config `trickster` becomes `"dev"`, `.claude/settings.json` loses `ref`,
    `current.json` holds the version; a second update to a newer tag: config and settings unchanged byte for byte,
    `current.json` moved; the pinned copy of the new version verified.
-3. Hooks (`inspect`): dev, plugin = `current.json` → runs; plugin older → runs and warns `/reload-plugins` once;
-   plugin newer → refused; no `current.json` → refused naming `/trickster:update`; release channel, plugin older →
-   refused as today.
+3. Hooks (`inspect`): dev, plugin = `current.json` → runs, `pin` is the version; plugin older → runs with
+   `TRICKSTER_RELOAD`, and `guided-collab` adds the reload line once per session id (a second prompt: none); plugin
+   newer → refused; no `current.json` → refused naming `/trickster:update`; release channel, plugin older → refused
+   as today; `fixLine` and the git-hooks lines name the version, never `vdev`.
 4. Merge on dev (fake gh, as the dev-release tests): clean main checkout on main → pulled, fake claude called,
-   `current.json` moved, last line names `/reload-plugins`; uncommitted change, other branch, check lock held → merge
-   and tag done, the skip line with its reason, `current.json` unchanged; an untracked file alone → updated.
+   `current.json` moved, last line names `/reload-plugins`; uncommitted change, other branch, a live lane lock naming
+   the main checkout → merge and tag done, the skip line with its reason, `current.json` unchanged; an untracked
+   file alone → updated. A fake claude that edits `.claude/settings.json` (the fallback) leaves the main checkout
+   clean. Race: two updates at once → fake claude called once, the other prints the skip line.
 5. `shim-run.js` with `"dev"` runs `pkg/v<current>/bin/trickster.js`; `update --latest` with nothing newer prints the
-   newest line and changes nothing; a release project never takes a dev tag.
+   newest line and changes nothing; a release project never takes a dev tag; a re-run of setup on the dev channel
+   keeps `"dev"` and no `ref`; the "commit … in a PR" line only when a file changed.
+6. Migration (`test/journeys/update.test.js`): a FORMAT 2 dev config migrates to FORMAT 3 with `"dev"` and the
+   notice; a release config keeps its exact pin.
 
 ## Status
 
-Spec agreed 27-11 (owner Q&A, one round of 4).
+Spec agreed 27-11 (owner Q&A, one round of 4). Spec review 27-11 applied (7 findings: the CLI fallback's settings
+edits, setup and the pin readers, the reload line's channel, the lane-lock busy check, the update lock, FORMAT 3 and
+its migration, the tag source); the real run settles a `--scope local` marketplace beside the project one.
