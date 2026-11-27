@@ -8,6 +8,10 @@ function makeStep(id, value, { now, stage, done = false, by = "claude" } = {}) {
     ...(done ? { doneBy: by, doneAt: iso(now), resolution: resolution("done", {}, by, now) } : {}) };
 }
 
+// A step resolved other than done (moved, duplicate, wont-do, parked) has no tick and is not one of the open steps.
+const noTick = (step) => Boolean(step.resolution) && step.resolution.kind !== "done";
+const openSteps = (steps) => steps.filter((step) => !step.done && !noTick(step)).length;
+
 function changeStep(item, change, { now, by = "claude" } = {}) {
   const steps = [...(item.steps || [])];
   let nextStep = item.nextStep || Math.max(1, ...steps.map((step) => step.id + 1));
@@ -15,16 +19,17 @@ function changeStep(item, change, { now, by = "claude" } = {}) {
     const text = clean(change.add);
     if (!text) return refused(400, "Write the step first");
     if (text.length > MAX_STEP) return refused(400, `Step details are ${MAX_STEP} characters at most`);
-    if (!change.done && steps.filter((step) => !step.done).length >= 30) return refused(400, "A story keeps at most 30 open steps");
+    if (!change.done && openSteps(steps) >= 30) return refused(400, "A story keeps at most 30 open steps");
     steps.push(makeStep(nextStep++, change.add, { now, by, stage: item.stage, done: Boolean(change.done) }));
   } else {
     const at = steps.findIndex((step) => step.id === Number(change.step));
     if (at < 0) return refused(404, `No step ${change.step} in #${item.id}`);
-    if (!change.done && steps[at].done && steps.filter((step) => !step.done).length >= 30) return refused(400, "A story keeps at most 30 open steps");
+    if (noTick(steps[at])) return refused(409, `Step ${steps[at].id} is resolved ${steps[at].resolution.kind}: it has no tick`);
+    if (!change.done && steps[at].done && openSteps(steps) >= 30) return refused(400, "A story keeps at most 30 open steps");
     const { doneAt, doneBy, resolution: oldResolution, ...step } = steps[at];
     steps[at] = { ...step, done: Boolean(change.done), ...(change.done ? { doneAt: iso(now), doneBy: by, resolution: resolution("done", {}, by, now) } : {}) };
   }
   return { item: { ...item, steps, nextStep } };
 }
 
-module.exports = { makeStep, changeStep };
+module.exports = { makeStep, changeStep, noTick, openSteps };

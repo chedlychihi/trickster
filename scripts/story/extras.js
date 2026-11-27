@@ -55,6 +55,14 @@ function saveNote(item, text, { by = "claude", now } = {}) {
   return { item: next };
 }
 
+/** The user's note removed (marked as saveNote marks it); no note: 409 */
+function clearNote(item, { by = "claude", now } = {}) {
+  if (!item.note) return refused(409, `#${item.id} has no note`);
+  const { note, ...next } = { ...item, updatedAt: iso(now) };
+  if (by === "you" && !["todo", "hold", "done"].includes(item.stage)) next.changedByYou = true;
+  return { item: next };
+}
+
 /** Claude's answer to the note: the log entry "Your note → <what I did>"; the note stays until the user clears it */
 function answerNote(item, text, now) {
   if (!item.note) return refused(400, `#${item.id} has no note from you`);
@@ -170,4 +178,4 @@ function importRelease(list, gaps, { now, add }) {
   return { status: 200, list: next, moved, linked };
 }
 
-module.exports = { MAX_TASK, MAX_BRIEF, PRIORITIES, addTask, setTask, applyBrief, saveNote, answerNote, applyParts, stillOpen, notePartial, mergeStories, importRelease };
+module.exports = { MAX_TASK, MAX_BRIEF, PRIORITIES, addTask, setTask, applyBrief, saveNote, clearNote, answerNote, applyParts, stillOpen, notePartial, mergeStories, importRelease };
