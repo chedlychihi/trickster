@@ -1,5 +1,5 @@
 // Story management PR 3 must-fixes (docs/specs/story-management.md, "PR split" 3): each a regression test on the
-// function it fixes. (a) migrateList keeps a step's own `details` when the step moves out; (c) processWarnings
+// function it fixes. (a) migrateList keeps a step's own `details` when the step moves out (to the log, #217); (c) processWarnings
 // matches only the watcher's own override entry, never any text that quotes the word.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -12,9 +12,9 @@ const at = "2026-11-20T10:00:00.000Z";
 const step = (id, text, extra = {}) => ({ id, text, done: false, at, stage: "building", ...extra });
 const old = (steps, stage = "building") => ({ version: 1, next: 2, foreign: [], items: [{ id: 1, title: "Cart", details: "", kind: "feature", stage, needs: null, agent: null, link: null, steps, nextStep: steps.length + 1, order: 1, addedAt: at, updatedAt: at }] });
 
-test("migration keeps a moved step's own details: in the log text, and in the Inbox item's details", () => {
+test("migration keeps a moved step's own details in the log text; an idea-like step too, no Inbox item (#217)", () => {
   const { migrateList } = lib("migrate-steps");
-  const { list, created } = migrateList(old([
+  const { list } = migrateList(old([
     step(1, "Decided: use sqlite", { details: "because the file must travel" }),
     step(2, "builder: DONE, 3 files", { details: "see handoff-7" }),
     step(3, "later: rename it", { details: "the owner said blue" }),
@@ -22,14 +22,15 @@ test("migration keeps a moved step's own details: in the log text, and in the In
   const log = list.items[0].log.map((entry) => entry.text).join("\n");
   assert.match(log, /because the file must travel/, "a decision's details");
   assert.match(log, /see handoff-7/, "a report's details");
-  assert.equal(created.length, 1);
-  assert.match(created[0].details, /the owner said blue/, "an idea's details");
+  assert.match(log, /rename it[\s\S]*the owner said blue/, "an idea-like step and its details");
+  assert.equal(list.items.length, 1, "no Inbox item");
 });
 
-test("migration keeps the details of a Done story's left-over step in its Inbox item", () => {
+test("migration keeps the details of a Done story's left-over step in its log, no Inbox item (#217)", () => {
   const { migrateList } = lib("migrate-steps");
-  const { created } = migrateList(old([step(1, "Left over idea", { details: "needs the export first" })], "done"));
-  assert.match(created[0].details, /needs the export first/);
+  const { list } = migrateList(old([step(1, "Left over idea", { details: "needs the export first" })], "done"));
+  assert.match(list.items[0].log.map((entry) => entry.text).join("\n"), /Left over idea[\s\S]*needs the export first/);
+  assert.equal(list.items.length, 1, "no Inbox item");
 });
 
 test("processWarnings: only the watcher's own override entry warns; a step or log text quoting the word does not", () => {
