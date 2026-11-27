@@ -81,6 +81,8 @@ Open questions: none (owner answers 27-11).
   /reload-plugins` as additional context once per `session_id` (marker `<state>/reload-seen.json`, as
   `known-errors.js:41-46`); `pinned.js` never writes its own output beside the copy's. Plugin newer than
   `current.json` → refused as today (`versions differ: …`, type /trickster:update); release channel → strict as today.
+- Going back (an older plugin's update over the backup it left, `goBack`): works as today; on the dev channel the
+  restored config keeps `"dev"`, `current.json` names the older version and `.claude/settings.json` has no `ref`.
 - `update --latest`: the newest tag for the project's channel (`newestFor`) from `git ls-remote --tags` of the
   update source (`--source`, else `defaultSource`, `source.js`), never gh; none newer → `On trickster <version>, the
   newest.` and exit 0; a release project behaves as today (releases only).
