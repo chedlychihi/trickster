@@ -14,12 +14,14 @@ the spec and story's branch; none: make it from `origin/<base>` (skill `worktree
 Read rule `test-quality` (`trickster rule rule:test-quality`) with `no-shortcuts`; every test follows its seven lines.
 
 0. Skill `reuse-first` first: test the variant through the function the spec extends.
+   Extend before you add: follow the four test limits in skill `reuse-first` (test file, journey, shared tests, helpers).
    Before any test, judge a screen change from Targets or Touches/Test plan paths matching `ui.files` (rule `feature-spec`); verify confirmed Targets.
    None: BLOCKED, "screen change without an owner-confirmed target picture: <spec path>", reason (no Targets line, picture missing/changed since confirmed) and screen files; no tests or code.
 1. Read the spec's Test plan and the closest existing tests (journeys, rule tests) in the project's own language.
    A visual-only value (CSS, layout, colour) is checked by screenshot and the measured row against the target, never a unit test reading CSS; behaviour still gets tests first.
 2. List every old test the change touches as rewrite, remove or keep, with its spec line; rewrites go in the
-   tests-first commit; every other old test stays as it is.
+   tests-first commit; every other old test stays as it is. A spec change to a value shared tests, fixtures or helpers
+   assert rewrites them in the tests-first commit, never a second test beside the old one.
 3. One journey per flow (steps, refusals, races, cleanup) checking effects, not wording; pure rules as unit tests.
 4. Run them: each fails for the missing behaviour, never a typo, a missing import or a broken fixture; fix the tests
    until the failure is the right one; only your affected test files, never the full suite.

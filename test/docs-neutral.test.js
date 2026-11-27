@@ -49,3 +49,21 @@ test("light path: the agent, skill and rule texts the spec cites name the light 
   assert.match(read("agents/builder.md"), /--by builder/, "the builder records tests-written on a light card");
   assert.match(read("skills/orchestrate/notice.md"), /--path light/, "the Small fixes line picks the path at card time");
 });
+
+// ---------- story #64: "extend before you add" and "update shared tests", the four test limits (owner, 27-11)
+
+const TEST_LIMITS = [
+  "A new test goes in the existing test file of the module it tests; a new file only when none covers it, and the report says so.",
+  "A new step of a flow extends that flow's journey, never a parallel journey.",
+  "A spec change to a value shared tests, fixtures or helpers assert rewrites them in the tests-first commit, never a second test beside the old one.",
+  "Reuse `test/helpers`; a new helper only when none fits, never a near copy.",
+];
+const flat = (file) => read(file).replace(/\s+/g, " ");
+
+test("test limits: skill reuse-first holds the four limits word for word and the test-writer names them", () => {
+  const skill = flat("skills/reuse-first/SKILL.md");
+  for (const limit of TEST_LIMITS) assert.ok(skill.includes(limit), `skills/reuse-first/SKILL.md lacks: ${limit}`);
+  const writer = flat("agents/test-writer.md");
+  assert.match(writer, /four (?:test )?limits[^.]*`reuse-first`/i, "agents/test-writer.md points to the four limits in skill reuse-first");
+  assert.ok(writer.includes(TEST_LIMITS[2]), "agents/test-writer.md step 2 holds limit 3");
+});
