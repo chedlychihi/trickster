@@ -65,8 +65,12 @@ test("first update of a dev project writes \"dev\", drops the marketplace ref, r
   assert.ok(!second.stdout.includes(PR_LINE), `nothing to commit after a dev move\n${second.stdout}`);
 });
 
-test("update from chat on the dev pin: a settings file git cannot restore after the CLI fallback stops before the plugin's update", (t) => {
-  const p = devProject(t); // .claude/settings.json is never committed here, so `git checkout --` of it fails
+test("update from chat on the dev pin: a committed settings file git cannot restore stops before the plugin's update", (t) => {
+  const p = devProject(t);
+  fs.mkdirSync(path.join(p.main, ".claude"));
+  fs.writeFileSync(path.join(p.main, ".claude", "settings.json"), "{}\n");
+  p.git("add", ".claude/settings.json"); p.git("commit", "-qm", "settings");
+  fs.writeFileSync(path.join(p.main, ".git", "index.lock"), ""); // another git holds the index: `git checkout --` fails
   setCurrent(p.main, PIN);
   const claude = claudeHome(t, { main: p.main, to: NEWER, moves: false });
   const ran = cli(ROOT, p.main, ["update", "--from-chat", NEWER], claude.env);
