@@ -733,8 +733,7 @@ Open: a page extension's module is loaded without the per-clone approval (phase 
 Kind and fact extensions built (Spec values, "Kind and fact extensions"): a
 project's own story kinds (`like` for the branch prefix, skipped stages and tests-first gate) and fact kinds
 (`requires`), a stage's `endsWith` checked against both, `story fact` recording an extension fact (so it ends its
-stage), import accepting extension kinds, stages and facts plus a per-story `ext` object (2048 bytes at most). Tests:
-`test/extensions-kinds.test.js`, `test/extensions-review.test.js`.
+stage), import accepting extension kinds, stages and facts plus a per-story `ext` object (2048 bytes at most). Tests: `test/extensions-kinds.test.js`, `test/extensions-review.test.js`.
 
 Known gaps (later phases):
 - Kind extensions: the estimates (the per-kind multiplier, the per-kind samples and fix odds) read the kind's own

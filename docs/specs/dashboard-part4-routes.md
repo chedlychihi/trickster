@@ -5,6 +5,7 @@ Part of `docs/specs/dashboard-part4.md` (its head lines hold for this file: feat
 who acts in the panel, the POST routes, the picture GET, the Undo rules and what stays off the page.
 Pictures: `docs/specs/pictures/dashboard-part4-2.png` (steps), `-3.png` (Answer, note), `-4.png` (Edit), `-6.png`
 (Move, Undo).
+Targets: `docs/specs/pictures/dashboard-part4-2.png@7af3506`, `-3.png@09fba81`, `-4.png@8dcb74d`, `-6.png@17310ae` (owner confirmed)
 
 ## Spec values
 

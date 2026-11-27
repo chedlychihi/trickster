@@ -30,7 +30,7 @@ Open questions: none.
 - Panel: fixed right side, 420px wide (`width:420px`), over the Board; Close and Esc go to `/` with no reload.
 - URL `/story/<id>`; `/story/<unknown>` stays 404.
 
-## Card pictures (story #75, owner 27-11: built as the GNG target shots attached to #75)
+## Card pictures (story #75, owner 27-11: built as the first project's target shots attached to #75)
 
 A story's `pictures` (`{ path, by, label? }`, the panel's, `dashboard-part4.md` "Pictures") shown on its cards. Every
 picture is an `img` from the existing `GET /api/pictures/<basename of path>` (never a file path), `loading="lazy"`,
