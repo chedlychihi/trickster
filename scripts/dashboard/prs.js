@@ -23,11 +23,15 @@ function ciOf(rollup) {
   return rollup.some(pending) ? "pending" : "success";
 }
 
-/** The cached read; `list()` is [{ number, ci }] or null (unknown) */
-function createPrs({ root, everyMs = 60000, open = () => true }) {
-  let prs = null, reading = null;
+/**
+ * The cached read; `list()` is [{ number, ci }] or null (unknown). `start()` reads once; `open()` (the first stream)
+ * reads at once when the last read is over `everyMs` old and repeats every `everyMs`; `idle()` (the last stream gone) stops.
+ */
+function createPrs({ root, everyMs = 60000, now = Date.now }) {
+  let prs = null, reading = null, readAt = null, timer = null;
   async function refresh() {
     if (reading) return reading;
+    readAt = now();
     reading = (async () => {
       if (!githubRepo(root)) { prs = null; return; }
       const out = await ghAsync(["pr", "list", "--state", "open", "--json", "number,statusCheckRollup"], { cwd: root, timeout: 10000 });
@@ -37,12 +41,18 @@ function createPrs({ root, everyMs = 60000, open = () => true }) {
     })().finally(() => { reading = null; });
     return reading;
   }
-  let timer = null;
+  const idle = () => { clearInterval(timer); timer = null; };
   return {
     list: () => prs,
     refresh,
-    start() { refresh(); timer = setInterval(() => { if (open()) refresh(); }, everyMs); timer.unref(); },
-    stop() { clearInterval(timer); timer = null; },
+    start: refresh,
+    open() {
+      if (timer) return;
+      if (readAt === null || now() - readAt > everyMs) refresh();
+      timer = setInterval(refresh, everyMs);
+      timer.unref();
+    },
+    idle,
   };
 }
 

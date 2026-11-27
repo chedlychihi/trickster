@@ -36,7 +36,7 @@ const columnsOf = (registry) => registry.stages.filter((stage) => !["inbox", "te
 /** The head part; `bare` (the Checks page, #238) draws it without the filter row as its own part `head-bare` */
 function boardHead(state, registry, query = {}, bare = false) {
   const columns = columnsOf(registry), needs = needsYou(state.list.items), id = bare ? "head-bare" : "head";
-  return part(id, headContent(state, columns, query, (item) => columnOf(item, registry.stages, state.kinds), needs, !bare)).replace(`data-part="${id}"`, `data-part="${id}" data-needs-n="${needs.length}"`);
+  return part(id, headContent(state, columns, query, (item) => columnOf(item, registry.stages, state.kinds), needs, !bare, registry)).replace(`data-part="${id}"`, `data-part="${id}" data-needs-n="${needs.length}"`);
 }
 /** Draw once per render. Membership signatures keep part 2's column events independent of card edits. */
 function boardParts(state, registry, search = state.query) {
@@ -68,7 +68,7 @@ function boardParts(state, registry, search = state.query) {
   parts.head = boardHead(state, registry, query);
   parts["head-bare"] = boardHead(state, registry, {}, true);
   parts["needs-you"] = needsBlock(needs.filter((row) => predicate(state.list.items.find((item) => item.id === row.id))), query);
-  parts.running = part("running", runningBlock(state));
+  parts.running = part("running", runningBlock(state, registry));
   parts.inbox = inboxBlock(state, query);
   parts.colheads = columnHeads(state, query, columns, active, where);
   parts.lanes = lanesBlock(state, query, columns, active, where, draw, predicate);

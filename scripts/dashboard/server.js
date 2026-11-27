@@ -53,17 +53,17 @@ function readBody(req) {
   });
 }
 
-function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto.randomBytes(24).toString("hex"), user, now = Date.now, tickMs = 1000, pingMs = 15000 } = {}) {
+function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto.randomBytes(24).toString("hex"), user, now = Date.now, tickMs = 1000, pingMs = 15000, prsEveryMs = 60000 } = {}) {
   const config = loadConfig(root) || withDefaults({});
   const registry = loadRegistry(root, config);
   const listenPort = port ?? config.dashboard.port;
   let login = user ?? "";
   let server = null;
-  // The open PRs' CI state (GitHub PR read): refreshed every 60 s only while a stream is open
-  const prs = createPrs({ root, open: () => events.streams() > 0 });
+  // The open PRs' CI state (GitHub PR read): read at start, then every 60 s only while a stream is open
+  const prs = createPrs({ root, everyMs: prsEveryMs, now });
   const read = () => Object.assign(readState(root, { now: now() }), { prs: prs.list() });
   const parts = createParts({ root, config, registry });
-  const events = createEvents({ read, snapshot: parts.snapshot, boot: token, tickMs, pingMs });
+  const events = createEvents({ read, snapshot: parts.snapshot, boot: token, tickMs, pingMs, onOpen: prs.open, onIdle: prs.idle });
 
   const send = (res, status, body, type = "application/json; charset=utf-8") => {
     res.writeHead(status, { "content-type": type, "cache-control": "no-store", "x-content-type-options": "nosniff", "x-frame-options": "DENY",
@@ -147,7 +147,6 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
     get url() { return server ? `http://${host}:${server.address().port}/` : null; },
     close() {
       events.close();
-      prs.stop();
       return new Promise((resolve) => { if (!server) return resolve(); server.closeAllConnections?.(); server.close(() => resolve()); });
     },
   };
