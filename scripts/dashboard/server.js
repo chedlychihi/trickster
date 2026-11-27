@@ -20,29 +20,34 @@ const { shell } = require("./shell");
 const { createParts } = require("./parts");
 const { createEvents } = require("./events");
 const { action } = require("./actions");
+const { panelAction, bodyCap, pictureFile } = require("./actions-panel");
 
-const ASSETS = { "look.css": "text/css; charset=utf-8", "board.css": "text/css; charset=utf-8", "board-keys.js": "text/javascript; charset=utf-8", "board-actions.js": "text/javascript; charset=utf-8", "client.js": "text/javascript; charset=utf-8", "live.js": "text/javascript; charset=utf-8" };
+const ASSETS = { "look.css": "text/css; charset=utf-8", "board.css": "text/css; charset=utf-8", "board-keys.js": "text/javascript; charset=utf-8", "board-actions.js": "text/javascript; charset=utf-8", "client.js": "text/javascript; charset=utf-8", "live.js": "text/javascript; charset=utf-8",
+  "panel.js": "text/javascript; charset=utf-8", "panel-edit.js": "text/javascript; charset=utf-8", "panel.css": "text/css; charset=utf-8" };
 const BODY_MAX = 16 * 1024;
-const POST_ROUTES = ["/api/stories", "/api/stories/<id>/stage", "/api/stories/<id>/answer", "/api/inbox/<id>/triage", "/api/checks/<id>/stop"];
+const POST_ROUTES = ["/api/stories", "/api/stories/<id>/stage", "/api/stories/<id>/answer", "/api/inbox/<id>/triage", "/api/checks/<id>/stop",
+  "/api/stories/<id>/steps", "/api/stories/<id>/steps/<n>", "/api/stories/<id>/note", "/api/stories/<id>/edit", "/api/stories/<id>/pictures"];
 
 /** This PC's GitHub login through gh's own login, or "" */
 const ghLogin = (root) => ghAsync(["api", "user", "--jq", ".login"], { cwd: root }).then((out) => (out ?? "").trim());
 
 const refusal = (status, message) => Object.assign(new Error(message), { status });
 
-/** The JSON object of a POST; 413 past BODY_MAX (the rest is read and dropped, so the client gets the answer), 400 else */
-function readBody(req) {
+/** The JSON object of a POST; 413 past max (the rest is read and dropped, so the client gets the answer), 400 else */
+function readBody(req, max = BODY_MAX) {
   return new Promise((resolve, reject) => {
-    let text = "";
+    const chunks = [];
+    let size = 0;
     let tooBig = false;
-    req.setEncoding("utf8");
     req.on("data", (chunk) => {
       if (tooBig) return;
-      text += chunk;
-      if (Buffer.byteLength(text) > BODY_MAX) { tooBig = true; text = ""; reject(refusal(413, "Body too large")); req.resume(); }
+      chunks.push(chunk);
+      size += chunk.length;
+      if (size > max) { tooBig = true; chunks.length = 0; reject(refusal(413, "Body too large")); req.resume(); }
     });
     req.on("end", () => {
       if (tooBig) return;
+      const text = Buffer.concat(chunks).toString("utf8");
       let body;
       try { body = text ? JSON.parse(text) : {}; } catch { return reject(refusal(400, "Not JSON")); }
       if (body === null || typeof body !== "object" || Array.isArray(body)) return reject(refusal(400, "A JSON object only"));
@@ -86,6 +91,12 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
     if (name === "api" && id === "events" && !more) return events.subscribe(req, res);
     const state = read();
     state.query = url.searchParams;
+    if (name === "api" && id === "pictures" && route.length === 3) {
+      const found = pictureFile(state.store, more);
+      if (!found) return send(res, 404, { error: "Not found" });
+      res.writeHead(200, { "content-type": found.type, "cache-control": "private, max-age=3600", "x-content-type-options": "nosniff", "x-frame-options": "DENY" });
+      return res.end(found.bytes);
+    }
     if (name === "api" && id === "version" && !more) return send(res, 200, { version: versionOf(state.store.dir) });
     if (name === "api" && id === "part" && route.length === 3) {
       const key = more === "main" ? `main?path=${url.searchParams.get("path") || ""}` : more;
@@ -102,9 +113,9 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
   async function post(req, res, parts) {
     if (!tokenOk(req)) return send(res, 403, { error: "This button needs the dashboard's start token: reload the page" });
     if (!/^application\/json\b/i.test(String(req.headers["content-type"] || ""))) return send(res, 415, { error: "A JSON body only" });
-    const body = await readBody(req);
+    const body = await readBody(req, bodyCap(parts) ?? BODY_MAX);
     const store = readState(root, { now: now() }).store;
-    const acted = action(store, parts, body, now());
+    const acted = panelAction(store, parts, body, now()) || action(store, parts, body, now());
     if (acted) return send(res, acted.status, acted.body);
     let result = null;
     if (parts.join("/") === "api/stories") result = store.change((list) => addStory(list, { text: String(body.text ?? ""), stage: "inbox" }, { by: "you", now: now() }));

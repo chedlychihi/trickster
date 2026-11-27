@@ -20,6 +20,7 @@ const { openStore } = require("./store");
 const { listText, showText, logText } = require("./print");
 const { parseRef, branchName, prTitle } = require("./clone");
 const pictures = require("./pictures");
+const { noTick } = require("./steps");
 const { mergeStories } = extras;
 
 const FIELDS = [["--title", "title"], ["--details", "details"], ["--kind", "kind"], ["--stage", "stage"], ["--needs", "needs"], ["--agent", "agent"], ["--pr", "pr"],
@@ -115,6 +116,9 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
       return told(change((list) => {
         const found = S.find(list, id);
         if (found.error) return found;
+        // a resolved step has no tick for anyone: its guard's text before the agent's own-story rule
+        const resolved = (found.item.steps || []).find((step) => step.id === Number(rest[1]) && noTick(step));
+        if (resolved) return { status: 409, error: `Step ${resolved.id} is resolved ${resolved.resolution.kind}: it has no tick` };
         if (env.TRICKSTER_AGENT && found.item.agent !== env.TRICKSTER_AGENT) return { status: 409, error: `#${id}: an agent may tick only its own story's steps` };
         return S.stepStory(list, id, { step: rest[1], done: ["tick", "step-done"].includes(command) }, { by: env.TRICKSTER_AGENT || who, now: now() });
       }), "Step of");
