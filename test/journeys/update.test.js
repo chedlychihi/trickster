@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { project, minimalConfig, PIN, ROOT, gitIn, tryGit } = require("../helpers/project");
+const { project, minimalConfig, DEV_CHANNEL, PIN, ROOT, gitIn, tryGit } = require("../helpers/project");
 const { sourceRepo, NEXT, MIGRATION, THROWING, RULE_LINE } = require("../helpers/source");
 
 const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
@@ -23,7 +23,7 @@ const OVERRIDE = ".claude/skills/hotfix/SKILL.md";
 
 /** A project on PIN through `update`, with a story, a state file, an override and the git hooks installed */
 async function installed(t, { next = MIGRATION, config = {} } = {}) {
-  const p = project(t, { config: minimalConfig({ branches: { base: "main" }, dashboard: { port: 7788 },
+  const p = project(t, { config: minimalConfig({ ...DEV_CHANNEL, branches: { base: "main" }, dashboard: { port: 7788 },
     extensions: [{ kind: "override", replaces: "skill:hotfix", file: OVERRIDE }], ...config }) });
   fs.mkdirSync(path.dirname(path.join(p.wt, OVERRIDE)), { recursive: true });
   fs.writeFileSync(path.join(p.wt, OVERRIDE), "# hotfix, the project's own\n");
@@ -47,10 +47,14 @@ const commitIn = (p, name) => {
 };
 
 test("update on a new clone: the pinned tag saved, its SHA and commit recorded, the state format marked", (t) => {
-  const p = project(t, { config: minimalConfig({ branches: { base: "main" } }) });
+  const p = project(t, { config: minimalConfig({ ...DEV_CHANNEL, branches: { base: "main" } }) });
   const src = sourceRepo(t);
+  const stories = path.join(p.main, ".trickster", "stories.json");
+  fs.mkdirSync(path.dirname(stories), { recursive: true });
+  fs.writeFileSync(stories, JSON.stringify({ version: 2, items: [{ id: 1, title: "Area", level: "story" }, { id: 2, title: "Part", parent: 1 }] }));
   const done = update(ROOT, p, src);
   assert.equal(done.status, 0, done.stdout + done.stderr);
+  assert.equal(read(stories).items[0].level, "main", "the REPAIRS step promoted the parent story (#217)");
   const { hashDir } = require("../../hooks/pinned");
   const record = read(path.join(p.main, ".trickster", "pkg", `v${PIN}.json`));
   assert.equal(record.version, PIN);
@@ -67,7 +71,7 @@ test("update names the source and the tag's commit before it changes anything", 
   assert.equal(failed.status, 1);
   const line = failed.stdout.split(/\r?\n/).find((one) => one.includes(commit));
   assert.ok(line && line.includes(src.dir) && line.includes(`v${NEXT}`), failed.stdout);
-  const fresh = project(t, { config: minimalConfig({ branches: { base: "main" } }) });
+  const fresh = project(t, { config: minimalConfig({ ...DEV_CHANNEL, branches: { base: "main" } }) });
   const done = update(ROOT, fresh, src);
   assert.equal(done.status, 0, done.stderr);
   const first = done.stdout.split(/\r?\n/).filter(Boolean);
@@ -76,7 +80,7 @@ test("update names the source and the tag's commit before it changes anything", 
 });
 
 test("update holds a lock: a second update while one runs is refused, nothing changed; a dead holder's lock is taken", (t) => {
-  const p = project(t, { config: minimalConfig({ branches: { base: "main" } }) });
+  const p = project(t, { config: minimalConfig({ ...DEV_CHANNEL, branches: { base: "main" } }) });
   const src = sourceRepo(t);
   const lock = path.join(p.main, ".git", "trickster", "update.lock");
   fs.mkdirSync(path.dirname(lock), { recursive: true });
@@ -187,10 +191,10 @@ test("journey update: project marketplace follows the installed version and keep
 });
 
 test("journey update: a config newer than the package is refused with what to update", (t) => {
-  const p = project(t, { config: minimalConfig({ branches: { base: "main" } }) });
+  const p = project(t, { config: minimalConfig({ ...DEV_CHANNEL, branches: { base: "main" } }) });
   const src = sourceRepo(t);
   assert.equal(update(ROOT, p, src).status, 0);
-  fs.writeFileSync(path.join(p.wt, "trickster.config.json"), JSON.stringify({ version: 99, trickster: PIN }));
+  fs.writeFileSync(path.join(p.wt, "trickster.config.json"), JSON.stringify({ version: 99, trickster: PIN, ...DEV_CHANNEL }));
   const again = update(ROOT, p, src);
   assert.equal(again.status, 1);
   assert.match(again.stderr, /format 99/);
@@ -220,7 +224,7 @@ test("journey update: the tag moved to another commit after the update is refuse
 });
 
 test("journey update: the owner comes from the installed plugin, never the config", (t) => {
-  const p = project(t, { config: minimalConfig({ project: { owner: "mallory-elsewhere", name: "x" } }) });
+  const p = project(t, { config: minimalConfig({ ...DEV_CHANNEL, project: { owner: "mallory-elsewhere", name: "x" } }) });
   // no network: git may use only file transports here, so the https fetch fails at once, naming its URL
   const done = run(ROOT, p.wt, ["update"], { GIT_ALLOW_PROTOCOL: "file", GIT_TERMINAL_PROMPT: "0" });
   assert.equal(done.status, 1);
@@ -232,7 +236,7 @@ test("journey update: the owner comes from the installed plugin, never the confi
 });
 
 test("journey update: offline after an update the hooks run from the saved copy, each under 1 s", (t) => {
-  const p = project(t, { config: minimalConfig({ branches: { base: "main" } }) });
+  const p = project(t, { config: minimalConfig({ ...DEV_CHANNEL, branches: { base: "main" } }) });
   const src = sourceRepo(t);
   assert.equal(update(ROOT, p, src).status, 0);
   src.cleanup(); // the source is gone: nothing a hook needs comes from it

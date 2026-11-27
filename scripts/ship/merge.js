@@ -10,6 +10,7 @@ const { refOf } = require("../story/clone");
 const { gh, ghJson } = require("../lib/gh");
 const { readChecks, report, refusal } = require("./pr-checks");
 const { localGate } = require("./merge-gate");
+const { devHead, tagMerge } = require("./dev-release");
 
 /** The user's Look OK: a look-ok fact recorded by "you" (a step's text carries no author, so it proves nothing) */
 function lookedOk(store, id) {
@@ -22,7 +23,7 @@ async function main(args, cwd = process.cwd()) {
   const ctx = context(cwd);
   if (require("../lib/workflow-mode").currentMode(ctx.root, ctx.config) === "Away") throw new Error("Away never merges: only you merge; any message from you ends Away");
   const repo = requireRepo(ctx);
-  const pr = ghJson(["pr", "view", args[0], "--repo", repo, "--json", "number,state,title,body,headRefName,headRefOid,baseRefName,url"], { cwd: ctx.root });
+  const pr = ghJson(["pr", "view", args[0], "--repo", repo, "--json", "number,state,title,body,headRefName,headRefOid,baseRefName,url,isCrossRepository"], { cwd: ctx.root });
   if (pr.state !== "OPEN") throw new Error(`PR #${args[0]} is ${pr.state}; merge needs an open PR`);
   if (!/^[a-f0-9]{40}$/i.test(pr.headRefOid)) throw new Error("PR has no valid head sha");
   // The base's config and template, never the checkout's: the PR's branch could weaken its own gate.
@@ -42,13 +43,16 @@ async function main(args, cwd = process.cwd()) {
   if (story && gate.config.ui?.lookStep && !lookedOk(store, story.id))
     throw new Error(`#${story.id} needs the user's Look OK before merge (trickster story fact ${story.id} look-ok --by you)`);
   await localGate(ctx, gate, pr); // after today's gates, before the merge: lanes and audit on the PR's head, docs-only included
+  // channel dev (the base's config): the version commit on the PR's branch, certified, is the head that merges
+  const { head, version } = gate.config.channel === "dev" ? await devHead(ctx, gate, repo, pr, checks) : { head: pr.headRefOid };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-merge-"));
   try {
     const body = path.join(dir, "body.md");
     fs.writeFileSync(body, pr.body || "");
-    gh(["pr", "merge", args[0], "--repo", repo, "--merge", "--match-head-commit", pr.headRefOid, "--body-file", body], { cwd: ctx.root });
+    gh(["pr", "merge", args[0], "--repo", repo, "--merge", "--match-head-commit", head, "--body-file", body], { cwd: ctx.root });
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   console.log(pr.url || `PR #${args[0]} merged`);
+  if (version) tagMerge(ctx, repo, pr.number, version);
   return 0;
 }
 

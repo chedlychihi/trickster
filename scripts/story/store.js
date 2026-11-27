@@ -113,6 +113,8 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
       const own = !ref.clone || ref.clone === clone();
       if (!own && !foreign) return { status: 400, error: `${fact.story} is clone ${ref.clone}'s story: record its facts in that clone` };
       if (own && !read().items.some((item) => item.id === ref.id)) return { status: 404, error: `No story #${ref.id}` };
+      const author = Facts.authorProblem(fact, dir, ref.id);
+      if (author) return { status: 400, error: author };
       story = own ? refOf(ref.id, clone()) : `${ref.clone}-${ref.id}`;
     }
     Facts.appendFact(factsFile, { ...fact, story }, now());
@@ -121,7 +123,7 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
     return done.error ? { status: 200, warning: `Fact recorded, stories not reconciled: ${done.error}` } : { status: 200, refusals: done.refusals || [] };
   }
 
-  return { dir, file, factsFile, config: settings, kinds, clone, setClone: (letter) => setCloneId(dir, letter), read, change, record, reconcile, now };
+  return { root, dir, file, factsFile, config: settings, kinds, clone, setClone: (letter) => setCloneId(dir, letter), read, change, record, reconcile, now };
 }
 
 module.exports = { openStore };

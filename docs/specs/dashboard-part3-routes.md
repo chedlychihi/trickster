@@ -4,6 +4,7 @@
 Part of `docs/specs/dashboard-part3.md` (its head lines hold for this file: feature, flow, touches, reuse, after):
 who acts on the Board, the three POST routes, the running record a check writes, Running now and the sidebar.
 Pictures: `docs/specs/pictures/dashboard-part3-1.png` (Running now), `-5.png` (Inbox forms).
+Targets: `docs/specs/pictures/dashboard-part3-1.png@1448485`, `-5.png@2383979` (owner confirmed)
 
 ## Spec values
 
@@ -106,7 +107,7 @@ Pictures: `docs/specs/pictures/dashboard-part3-1.png` (Running now), `-5.png` (I
 - No check running: `Nothing running · last check <name> passed 12 min ago` (or `failed`, `stopped`); never: `No checks
   yet`.
 - `Last runs` (right: `All runs →` to `/runs`): the 5 newest finished runs: story pill, title (one line), lane dots
-  (14px, `✓` on `--green`, `✕` on `--red`), `passed` (`.pill.green`) / `failed` (`.pill.red`) / `stopped` (`.pill`),
+  (16px filled, as the card's), the status pill `✓ passed` / `✕ failed` / `stopped` (`.run-status`, #85 B8),
   `n min`, age, `Log`. None: `No runs yet`.
 
 ### Sidebar
@@ -147,8 +148,48 @@ Rules (unit, `test/dashboard-part3-rules.test.js`): the record's fields per lane
 Test files: `test/dashboard-part3-actions.test.js`, `test/dashboard-part3-stop.test.js`, `test/dashboard-part3.test.js`,
   `test/dashboard-part3-rules.test.js`
 
+## Fix round (#85): visual parity with the reference
+
+Bug fix of part 3 (PR #91). The owner's re-review of 26-11 measured live against the reference element by
+element; the Board takes the reference's values. Owner Q&A 26-11: column heads are the reference's unboxed line; work
+tags get a stable colour per tag.
+
+- B1 Column heads: no box, no top edge, no background; one line about 24px: glyph, label 13px/600 (`#b4bac4`), the
+  count faint right after the label (not pushed right). Folded empty columns keep their strip; the open heads no
+  longer stretch to the strips' height.
+- B2 Check dots (card line 6, Last runs, Running now): 16px filled circles, the mark 10px in `--bg`.
+- B3 Kind: capitalised on cards, Done cards and rows (`Feature`, `Fix`, `Chore`, `Docs`, `Other`); stored lowercase.
+- B4 Last runs story pill: round (radius 999px) in the story's stage colours (`--stage-<s>-soft` bg, `--stage-<s>-ink`
+  text, a tinted border), with the stage glyph; 12.5px/600.
+- B5 Inbox strip id pill: the Inbox glyph before `#id`.
+- B6 Done heading: the Done glyph, `Done · last 7 days` 13px/600 `--text`, the count in a round pill (bg `--card`,
+  border `--line2`, 12px `--muted`).
+- B7 Done days: stacked in the Done lane, not stretched side-by-side columns.
+- B8 Last runs row: a grid (pill, title, dots, status, minutes, age, `Log`), minutes 64px and age 80px wide; the status
+  pill `✓ passed` / `✕ failed` / `stopped` 12px/600 on its tinted bg, no border; `Log` 24px tall.
+- B9 Needs you and Inbox rows: links and buttons one height.
+- B10 Work tag chip: radius 4px, 11px, text in the tag's colour, border that colour at 40%; the colour from a stable hash
+  of the tag name over `--blue`, `--green`, `--violet`, `--amber`, `--stage-merge`, `--red-ink`.
+- N1 Card title 13px (the card's other text stays 11px).
+- N2 Card PR line: a 7px status dot (green passed, red failed, amber running, `--faint` none), `PR #n` 12px `--muted`.
+- N3 Id pill radius 4px, padding 0 5px, 13px tall; `you` badge radius 4px, padding 0 5px.
+- V1 Lane cells (owner's side-by-side, 26-11): no panel behind a column: no background, no radius; the cards sit on
+  the page background, lanes apart by their head line only.
+- V2 Empty column (owner Q&A 26-11): still narrow, no panel and no stage-coloured top edge; a dashed `--line2` border.
+  Its head reads horizontally, never vertical text: the glyph and the count on one line (`◕ 0`), the label only in
+  `title` (with the stage hint) and `aria-label`. The strip is the open heads' height (24px), so the head row stays
+  24px and the cards start right under it (owner 26-11).
+
+Tests (`test/dashboard-part3-parity.test.js`): each line pinned on the rendered HTML and `look.css` (the new rule or
+markup present, the old one gone); the kind label per kind; a tag's colour stable for one name and from the palette.
+Done when the owner compares the Board with the reference again and accepts it.
+
 ## Status
 
 Split from `dashboard-part3.md` by the spec review of 26-11 (owner's yes to every fix); re-review 26-11 settled (Stop
 through `runCachedLane`, the running rule, triage fields as #22's rule). Tests first: 7f44c43 (52 failing: 46 new,
 6 old rewritten). Implementation added 26-11; acceptance remains open as listed in dashboard-part3.md Status.
+Fix round #85: tests first in "Tests first: #85 dashboard part 3 visual parity" (13 items failing in
+`test/dashboard-part3-parity.test.js`; 2 old tests rewritten: the card's kind label, the Last runs status pill).
+Implemented 26-11 in the fix commit of #85 (the tag colour hash: `roles.js` `tagColour`);
+acceptance open: the owner's comparison with the reference.

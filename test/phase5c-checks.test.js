@@ -309,3 +309,30 @@ test("docs impact: prefix boundaries and same-branch docs changes; notes never r
   assert.doesNotMatch(cli(p.wt, "doctor", "--docs-impact").stdout, /note:/i);
   assert.equal(cli(p.wt, "doctor", "--docs-impact", "--base", "missing").status, 1);
 });
+
+// ---------- the light path (#76, docs/specs/light-path.md, Test plan "Config")
+
+test("light path config: prGate.lightPath is { maxLines, sizes, kinds } or false; a bad value refused naming the key; the default", () => {
+  const { validateConfig, withDefaults: defaults } = require("../scripts/lib/config");
+  const { PIN } = require("./helpers/project");
+  const raw = (lightPath) => ({ version: 1, trickster: PIN, prGate: { lightPath } });
+  assert.deepEqual(validateConfig(raw(false)), []);
+  assert.deepEqual(validateConfig(raw({ maxLines: 30, sizes: ["S", "M"], kinds: ["fix"] })), []);
+  for (const [bad, key] of [[true, /prGate\.lightPath\b/], ["S", /prGate\.lightPath\b/], [{ maxLines: "50" }, /prGate\.lightPath\.maxLines/],
+    [{ sizes: ["XL"] }, /prGate\.lightPath\.sizes\[0\]/], [{ kinds: ["dance"] }, /prGate\.lightPath\.kinds\[0\]/]]) {
+    const errors = validateConfig(raw(bad)).join("\n");
+    assert.match(errors, key, JSON.stringify(bad));
+    assert.doesNotMatch(errors, /unknown key/, JSON.stringify(bad));
+  }
+  assert.deepEqual(defaults({ version: 1, trickster: PIN }).prGate.lightPath, { maxLines: 50, sizes: ["S"], kinds: ["fix", "chore"] });
+  assert.equal(defaults(raw(false)).prGate.lightPath, false);
+});
+
+test("light path config: the migrations record the optional key and no step rewrites a config with or without it", () => {
+  const { MIGRATIONS, REPAIRS } = require("../scripts/lib/migrations");
+  const { PIN } = require("./helpers/project");
+  assert.match(fs.readFileSync(path.join(ROOT, "scripts", "lib", "migrations.js"), "utf8"), /prGate\.lightPath/, "named beside the other optional keys that need no step");
+  for (const raw of [{ version: 1, trickster: PIN }, { version: 1, trickster: PIN, prGate: { lightPath: false } }, { version: 1, trickster: PIN, prGate: { lightPath: { maxLines: 20 } } }]) {
+    for (const step of [...MIGRATIONS, ...REPAIRS]) if (step.config) assert.deepEqual(step.config(structuredClone(raw)), raw);
+  }
+});

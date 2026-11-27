@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { esc, ago } = require("./html");
 const { roleColour } = require("./roles");
+const { stageGlyph } = require("./stages");
 const pendingLane = (lane) => ["running", "waiting"].includes(lane.status);
 const alive = (pid) => { if (!Number.isInteger(pid) || pid <= 0) return false; try { process.kill(pid, 0); return true; } catch (error) { return error.code === "EPERM"; } };
 const isRunning = (run, now = Date.now()) => run.lanes.some(pendingLane) && (now - Date.parse(run.at) < 12 * 3600000 || alive(run.pid));
@@ -11,10 +12,11 @@ const nameOf = (run) => run.pr ? `PR #${run.pr}` : run.branch || `check ${new Da
 const minutes = (seconds) => `${Math.max(0, Math.round((seconds || 0) / 60))} min`;
 const elapsed = (at, now) => minutes((now - Date.parse(at)) / 1000);
 const ageOf = (at, now) => ago(at, Date.parse(at) + Math.max(0, Math.round((now - Date.parse(at)) / 60000)) * 60000);
-const marks = { green: ["✓", "green"], red: ["✕", "red"], running: ["●", "amber"], waiting: ["○", "faint"], stopped: ["■", "faint"], skipped: ["✓", "green"] };
+// A filled dot carries its mark in --bg (look.css); an open one draws the mark in its colour.
+const marks = { green: ["✓", "green", true], red: ["✕", "red", true], running: ["●", "amber", true], waiting: ["○", "faint"], stopped: ["■", "faint"], skipped: ["✓", "green", true] };
 function laneDot(lane) {
-  const [mark, colour] = Object.hasOwn(marks, lane.status) ? marks[lane.status] : ["○", "faint"];
-  return `<span class="lane-dot ${esc(lane.status)}" title="${esc(lane.name)}" style="color:var(--${colour})">${mark}</span>`;
+  const [mark, colour, filled] = Object.hasOwn(marks, lane.status) ? marks[lane.status] : ["○", "faint"];
+  return `<span class="lane-dot ${esc(lane.status)}" title="${esc(lane.name)}" style="${filled ? "background" : "color"}:var(--${colour})">${mark}</span>`;
 }
 function usual(run, checks, now) {
   if (!run.branch) return null;
@@ -28,6 +30,9 @@ function usual(run, checks, now) {
   return totals.length % 2 ? totals[i] : (totals[i - 1] + totals[i]) / 2;
 }
 const storyPill = (id) => id ? `<a class="id-pill" href="/story/${Number(id)}">#${Number(id)}</a>` : "";
+const STATUS = { passed: "✓ passed", failed: "✕ failed", stopped: "stopped" };
+/** The Last runs pill: round, in the story's stage colours, with its glyph; an empty cell keeps the row's grid */
+const runPill = (item, id) => !id ? "<span></span>" : `<a class="run-pill" href="/story/${Number(id)}"${item ? ` style="color:var(--stage-${esc(item.stage)}-ink);background:var(--stage-${esc(item.stage)}-soft)"` : ""}>${item ? stageGlyph(item.stage) : ""} #${Number(id)}</a>`;
 function checkRow(run, state) {
   const item = state.list.items.find((one) => one.id === run.story);
   const typical = usual(run, state.checks, state.now);
@@ -52,7 +57,7 @@ function runningBlock(state) {
   const history = finished.slice(0, 5).map((run) => {
     const result = resultOf(run, state.now), item = state.list.items.find((one) => one.id === run.story);
     const recent = result === "failed" && state.now - Date.parse(run.at) - run.seconds * 1000 < 10 * 60000;
-    return `<div class="last-run${recent ? " recent-failure" : ""}">${storyPill(run.story)}<span class="ellipsis">${esc(item?.title || nameOf(run))}</span><span class="grow"></span>${run.lanes.map((lane) => laneDot(result === "stopped" && pendingLane(lane) ? { ...lane, status: "stopped" } : lane)).join("")}<span class="pill${result === "passed" ? " green" : result === "failed" ? " red" : ""}">${result}</span><span class="muted">${minutes(run.seconds)}</span><span class="faint">${esc(ageOf(run.at, state.now))}</span><a class="button" href="/runs/${esc(run.id)}">Log</a></div>`;
+    return `<div class="last-run${recent ? " recent-failure" : ""}">${runPill(item, run.story)}<span class="ellipsis">${esc(item?.title || nameOf(run))}</span><span class="check-dots">${run.lanes.map((lane) => laneDot(result === "stopped" && pendingLane(lane) ? { ...lane, status: "stopped" } : lane)).join("")}</span><span class="run-status ${result}">${STATUS[result]}</span><span class="muted">${minutes(run.seconds)}</span><span class="faint">${esc(ageOf(run.at, state.now))}</span><a class="button" href="/runs/${esc(run.id)}">Log</a></div>`;
   }).join("");
   return `<section class="running-strip" data-running-now><h2>Running now${running.length ? ` · ${running.length}` : ""}</h2>${rows || `<p class="muted">${last ? `Nothing running · last check ${esc(nameOf(last))} ${resultOf(last, state.now)} ${esc(ageOf(last.at, state.now))}` : "No checks yet"}</p>`}${running.length > 4 ? `<a href="/checks">+${running.length - 4} more</a>` : ""}${agentRows(state)}<div class="row faint">Last runs<span class="grow"></span><a href="/runs">All runs →</a></div>${history || '<p class="empty">No runs yet</p>'}</section>`;
 }

@@ -4,7 +4,10 @@
 
 - Normal: 2 `trickster:builder` agents, Turbo: 3, Light: 0 (the main conversation builds); every mode 2 `trickster:test-writer` agents and 1 of every
   other role. Never two agents on the same files. Away: one heavy job at a time (`modes.md`).
-- Small fixes (up to ~50 lines): yourself, then `trickster:card-reviewer`. Anything bigger: an agent, even docs.
+- Small fixes: propose the light path for a fix or chore of size S, Build expecting at most 50 changed lines outside
+  tests, or Files only `.css`/`.scss`/`.html`/`.svg`/`.png`. Never features, safety gates or `runtime.protected` paths.
+  The main conversation alone saves `trickster story card save <id> <card.md> --path light`; config `prGate.lightPath`
+  sets the limits or `false` disables it. One builder (yourself in Light mode), then one `trickster:card-reviewer` at the end.
 
 ## On every completion notice
 
@@ -20,10 +23,13 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
    (`stories.staleDays`: keep, snooze, merge or drop); the user confirms drops. Apply `list.md`'s re-triage and the
    migration's "Done when" round: the orchestrator proposes lines, 4 per question, the owner confirms or edits.
 3. Built, a card job:
+   - Light path: keep owner look/refine rounds with the same builder (message while running, else its hand-off), each
+     a new commit; review once on the whole branch at the end. The orchestrate line and hand-off say "light path".
    - Check the diff, not the report: `trickster:card-reviewer` runs `trickster story card review` and reads the diff against the
      card's Spec values. Findings go back to `trickster:builder` with card and hand-off: 2 fix rounds, each re-reviewed, then
      your written ruling per open finding.
-   - A UI change (`ui.uxReviewer`): `trickster:ux-reviewer` after the review; the user's look before merge (`ui.lookStep`).
+   - A screen change: the card-reviewer's "Matches the targets"; its decision lines to the owner once (multi-select),
+     then `trickster:ux-reviewer` for taste ideas only (`ui.uxReviewer`), then the user's look (`ui.lookStep`).
    - `trickster:pr-shipper` ships every built, approved branch with trickster ship outside Light; the main conversation never runs the tests, the check or the ship itself (skill `ship-a-branch`).
 4. A slot is free → the pick question: each job's card (`job-card.md`), then the brief (`trickster story card brief
    <id>`). Split a job over 3 fix items, one phase, or 3 pages or screens; files disjoint. A `trickster:builder` past ~150 turns or
@@ -32,9 +38,11 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
 
 ## Agent rules
 
-- Chain: spec Q&A (main conversation) → `trickster:spec-reviewer` → `trickster:test-writer` → `trickster:builder` →
+- Chain: spec Q&A (main conversation), compare first (a screen change) → `trickster:spec-reviewer` → `trickster:test-writer` → `trickster:builder` →
   `trickster:card-reviewer` → `trickster:ux-reviewer` (a UI) → `trickster:pr-shipper` → `trickster:tracker`.
+- Light path: spec Q&A → builder (failing test commit, then fix commit) → card-reviewer → pr-shipper;
+  skip spec-reviewer and test-writer. The full suite runs once in the ship check, `trickster check --light`.
 - Each agent works in its own worktree (skill `worktree`), writes its result to a hand-off file and returns a short
   report; long output to a file. A brief names the job, its branch and its input file, never the rules again.
 - Mechanical roles run on cheaper models (`model:` in the role file); a stronger one only for a new shared design.
-- A follow-up goes by message to the agent while it still works; after a look, a fresh `trickster:builder` starts from the hand-off.
+- A follow-up goes by message while the agent works; after it stops, a fresh `trickster:builder` starts from the hand-off.

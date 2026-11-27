@@ -37,6 +37,7 @@ const date = rule(str, (value) => /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.is
 const referenceName = rule(str, (value) => /^[a-z0-9-]{1,40}$/.test(value), "must be a slug of 1-40 lowercase letters, digits or -");
 const rejectedName = rule(str, (value) => /^[a-z0-9-]{1,40}$/i.test(value), "must be a slug of 1-40 letters, digits or -");
 const httpsLink = rule(str, (value) => /^https:\/\//.test(value) && URL.canParse(value) && new URL(value).hostname !== "", "must be an https:// URL");
+const httpUrl = { ...rule(str, (value) => /^https?:\/\//.test(value) && URL.canParse(value) && new URL(value).hostname !== "", "must be an http:// or https:// URL"), showValue: false };
 // A name some table is looked up by: never an Object.prototype key (constructor, toString, …)
 const plain = (value) => !(value in Object.prototype);
 
@@ -67,6 +68,7 @@ const EXTENSION = {
 
 const SCHEMA = obj({
   version: rule(int(1), (value) => value <= FORMAT, `config format newer than this package knows (${FORMAT}): update trickster`),
+  channel: oneOf(["release", "dev"]), // dev: trickster merge bumps and tags <next>-dev.<N> (spec setup-install)
   trickster: rule(str, (value) => /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(value), "must be a version number like 1.0.0"),
   project: obj({ name: str, owner: str, brief: str }),
   branches: obj({ base: branch, live: branch, protected: list(branch), prefixes: list(prefix) }),
@@ -74,11 +76,13 @@ const SCHEMA = obj({
   fallbackLane: str,
   releaseRunsAll: bool,
   env: obj({ pass: list(rule(str, (value) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(value), "must be an environment variable name")) }),
-  ui: obj({ screenshotLane: obj({ command: str, url: str, pages: list(str) }, ["command", "url"]), lookStep: bool, uxReviewer: bool }),
+  ui: obj({ screenshotLane: obj({ command: str, url: str, pages: list(str) }, ["command", "url"]), lookStep: bool, uxReviewer: bool,
+    reference: obj({ url: httpUrl, pages: list(str) }, ["url"]), files: list(str) }),
   runtime: obj({ paths: list(str), protected: list(str), docsMap: { type: "map", values: str }, scanRoots: list(str) }),
   state: obj({ dir: rule(str, isInside, "must be a relative folder inside the main checkout"), retentionDays: int(1) }),
   audit: obj({ longDocsExempt: list(str) }),
-  prGate: obj({ localCheck: str, status: str, testsFirst: list(prefix), prTemplate: str, requiredChecks: list(str) }),
+  prGate: obj({ localCheck: str, status: str, testsFirst: list(prefix), prTemplate: str, requiredChecks: list(str),
+    lightPath: { type: "disabled", item: obj({ maxLines: positive, sizes: list(oneOf(["S", "M", "L"])), kinds: list(oneOf(STORY_KINDS)) }) } }),
   devEnv: obj({ start: str, perWorktree: str, worktreeRoot: str, linkDirs: list(str) }),
   dashboard: obj({ port: int(1, 65535), wip: { type: "map", values: int(1, 99) },
     stageHints: { type: "map", values: rule(str, (value) => value.length <= 120, "must be at most 120 characters") } }),
@@ -107,6 +111,7 @@ const isObject = (value) => value !== null && typeof value === "object" && !Arra
 function check(spec, value, at, errors) {
   const fail = (problem) => errors.push(`${at}: ${problem}`);
   switch (spec.type) {
+    case "disabled": return value === false ? undefined : check(spec.item, value, at, errors);
     case "nullable": return value === null ? undefined : check(spec.item, value, at, errors);
     case "string": if (typeof value !== "string" || !value.trim()) return fail("must be a non-empty string"); break;
     case "boolean": if (typeof value !== "boolean") return fail("must be true or false"); break;
@@ -143,7 +148,7 @@ function check(spec, value, at, errors) {
       break;
     default: throw new Error(`config schema: unknown type ${spec.type}`);
   }
-  if (spec.test && !spec.test(value)) fail(`${spec.says} (${JSON.stringify(value)})`);
+  if (spec.test && !spec.test(value)) fail(spec.says + (spec.showValue === false ? "" : ` (${JSON.stringify(value)})`));
 }
 
 /** Every problem of a parsed config, as "<key path>: <problem>"; [] when it is valid */
@@ -192,6 +197,7 @@ function validateConfig(raw) {
 
 const DEFAULTS = {
   version: 1,
+  channel: "release",
   project: {},
   branches: { base: "dev", live: "main", prefixes: ["feature", "fix", "chore", "docs"] }, // protected: live + base
   lanes: [],
@@ -202,7 +208,8 @@ const DEFAULTS = {
   runtime: { paths: [], protected: [], docsMap: {}, scanRoots: [] },
   state: { dir: ".trickster", retentionDays: 30 },
   audit: { longDocsExempt: ["CHANGELOG.md"] },
-  prGate: { localCheck: "trickster check", status: "local checks", testsFirst: ["feature", "fix"], prTemplate: ".github/pull_request_template.md", requiredChecks: [] },
+  prGate: { localCheck: "trickster check", status: "local checks", testsFirst: ["feature", "fix"], prTemplate: ".github/pull_request_template.md", requiredChecks: [],
+    lightPath: { maxLines: 50, sizes: ["S"], kinds: ["fix", "chore"] } },
   devEnv: { start: null, perWorktree: null, worktreeRoot: ".claude/worktrees", linkDirs: [] },
   dashboard: { port: 7777 },
   stories: { staleDays: 14, caps: { mains: 7, openPerMain: 5 }, doneWhenMax: 5 },
@@ -221,6 +228,7 @@ function withDefaults(raw) {
   const config = structuredClone(DEFAULTS);
   for (const [key, value] of Object.entries(structuredClone(raw))) config[key] = isObject(value) && isObject(config[key]) ? { ...config[key], ...value } : value;
   config.stories.caps = { ...DEFAULTS.stories.caps, ...config.stories.caps };
+  if (config.prGate.lightPath !== false) config.prGate.lightPath = { ...structuredClone(DEFAULTS.prGate.lightPath), ...config.prGate.lightPath };
   config.branches.protected ??= [...new Set([config.branches.live, config.branches.base])];
   if (["away", "night"].includes(String(config.modes.default).toLowerCase())) config.modes.default = "Normal"; // Away is time-boxed (awayUntil), never a default
   config.lanes = config.lanes.map((lane) => ({ lock: true, lockWaitSeconds: 1800, ...lane }));

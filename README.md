@@ -12,7 +12,7 @@ It comes in two parts. A Claude Code plugin brings the agents, skills, rules and
 run, screenshot lane, PR checks), 5c (standalone checks), 6 (dashboard), 7 (optional Codex), 8 (installer and update)
 and 9 (generic import). Story management PR 1 (#22): model and verbs built (main stories, milestones, Inbox exits,
 resolutions, log and Done when). PR 2: `trickster update` sorts the old list once (format 2: notes and decisions to a
-story's log, ideas to the Inbox, nothing deleted), readers read the log, an issue named in a step is tracked, a
+story's log, none to the Inbox, nothing deleted; parent stories become main), readers read the log, an issue named in a step is tracked, a
 multi-part story's merged PR is not flagged, and a session start brings the dashboard up. PR 3 adds rule
 `story-writing` and skills for Inbox exits, report logs, resolutions, stale items, main-story re-triage and the
 migration's Done when questions. Away proposals use the log; migrated steps keep their details and Process warnings
@@ -70,7 +70,7 @@ refuses a `devEnv.worktreeRoot` inside `state.dir`; `trickster update` names the
 Phase 3: `trickster story` keeps the clone's stories in `.trickster/` (stages, steps, tasks, sub-stories, waits), a
 facts log moves them, `trickster story watch` reads the merged PRs on GitHub (two clones stay in step), and
 `trickster doctor --restore` rebuilds the list from the facts and the PRs. Phase 4: job cards (`trickster story card`,
-refused for a feature or fix story until its failing tests are recorded), the orchestrator's check and batch, the
+refused for a feature or fix story until its failing tests are recorded, except the light path), the orchestrator's check and batch, the
 hooks that track running agents and check PR bodies, `trickster doctor --audit`, and overrides of core agents,
 skills and rules (`trickster rule`). Phase 6: `trickster dashboard [--port N] [--restart | --ensure]`, a local dashboard on
 127.0.0.1 (Board with Running now, story panel, to-do list, Checks, Runs, and your project's extension pages);
@@ -96,6 +96,14 @@ Codex run, collect and the ship check share heavy-job slots: Light/Night 1, Norm
 Commands still awaiting implementation say which phase builds them. Windows first. Private for
 now: no licence and no npm release.
 
+Small fixes and chores can use the **light path**: `trickster story card save <id> <card.md> --path light`.
+Qualifies: size S, Build expecting at most 50 changed lines outside tests, or visual-only Files (`.css`, `.scss`,
+`.html`, `.svg`, `.png`). Features, safety-gate files and `runtime.protected` paths never qualify; Codex keeps the
+test-writer. `prGate.lightPath` defaults to `{ "maxLines": 50, "sizes": ["S"], "kinds": ["fix", "chore"] }`;
+`false` disables it. The builder commits a failing test first, records `tests-written --by builder`, then commits
+the fix; visual-only fixes use a target check as a test source. One review at the end, affected tests while building,
+and the full suite once at ship in `trickster check --light`. The commit-order and merge gates still apply.
+
 Phase 5b1 adds `trickster check --light [--story <id>]`: tests-first for the linked story, secrets in the branch
 diff, docs impact notes, then selected lanes. Changes containing only `docs/` files or Markdown run no lanes.
 A clean green HEAD is saved in `<git common dir>/trickster/checks.json` and posted through `gh` under
@@ -115,10 +123,19 @@ story's tests-written fact when required, and the user's `look-ok` fact (`tricks
 when `ui.lookStep` is on. The gate (status name, template, testsFirst, lookStep) is the config of `origin/<base>`, never
 the checkout's, and the story is the PR's link or branch (a title naming another story is refused). Every `gh` call
 names origin's repository (`--repo owner/repo`); `trickster check` posts a status only for a commit origin has. It merges with the PR
-body as the commit body; before `gh pr merge` the local merge gate (#20) fetches the PR head into `refs/trickster-merge/<pid>`, runs the base's lanes the changed files select (every lane when none, docs-only PRs included) and `doctor --audit` on a temp worktree of it, and blocks when a changed file's audit findings rose over the base's; `doctor --audit` also flags a tracked `.md` over 800 lines (`audit.longDocsExempt`, default `["CHANGELOG.md"]`). `story watch` records the merged fact. `trickster runs [--last N]` prints check and ship
+body as the commit body; before `gh pr merge` the local merge gate (#20) fetches the PR head into `refs/trickster-merge/<pid>`, runs the base's lanes the changed files select (every lane when none, docs-only PRs included) and `doctor --audit` on a temp worktree of it, and blocks when a changed file's audit findings rose over the base's; `doctor --audit` also flags a tracked `.md` over 800 lines (`audit.longDocsExempt`, default `["CHANGELOG.md"]`). With `channel: "dev"` in the base's config (default `"release"`), merge first commits "Version <next>-dev.<N>" (`package.json` and `.claude-plugin/plugin.json`) on the PR's branch, certifies that head (merge gate, status, PR checks), merges, then tags `v<next>-dev.<N>` on the merge commit through `gh api`; a tag that exists stops it with the merge kept. `trickster update` refuses a dev version in a `release` project. `story watch` records the merged fact. `trickster runs [--last N]` prints check and ship
 records from `<state>/runs.jsonl`, kept for `state.retentionDays`. Installed packages stay a doctor check.
 
 Phase 5b2 adds the rest of phase 5:
+
+Screen changes compare first against owner-confirmed target pictures: one Q&A round records every difference in
+the spec's `## Compare list`, carried verbatim by `story card brief` (missing list: warning; missing/changed target:
+refusal). `ui.files` optionally replaces the screen globs (default `**/*.{html,css,scss,jsx,tsx,vue,svelte}`; without
+custom globs a spec's Targets line also counts). `ui.reference` optionally names `{ "url": "http://localhost:5173",
+"pages": ["/board"] }`: http/https with a hostname, remote allowed; `pages` defaults to `ui.screenshotLane.pages`,
+paired by position. No `ui`: comparison is off. Trickster never starts the reference; a silent one uses the picture.
+The builder posts a live preview and self-compares; the card-reviewer independently writes "Matches the targets".
+UI stories without targets get 2-3 drawn options before the spec is final; visual-only fixes use screenshots.
 
 - The release run: `trickster check --all` runs every lane; with `releaseRunsAll` (default true) no cached result
   counts. With `releaseRunsAll: false` a cached green lane is skipped.

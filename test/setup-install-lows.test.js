@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { project, saveCopy, minimalConfig, PIN, ROOT } = require("./helpers/project");
+const { project, saveCopy, minimalConfig, DEV_CHANNEL, PIN, ROOT } = require("./helpers/project");
 const { sourceRepo } = require("./helpers/source");
 
 const FIX = "claude plugin install trickster@trickster --scope project";
@@ -55,7 +55,7 @@ test("(c) settings-only REPAIRS steps carry no no-op notice or config", () => {
 });
 
 test("(c) trickster update says which settings rules it removed, and says nothing the second time", (t) => {
-  const p = project(t);
+  const p = project(t, { config: minimalConfig(DEV_CHANNEL) });
   const src = sourceRepo(t);
   writeJson(path.join(p.wt, ".claude", "settings.json"), { permissions: { deny: ["Bash(curl:*)", STALE, TEXT] } });
   const update = () => spawnSync(process.execPath, [own("bin", "trickster.js"), "update", "--source", src.dir], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000 });
@@ -94,7 +94,7 @@ test("(f) every git call of the source runs with -c protocol.ext.allow=never", (
 });
 
 test("(g) a failed put-back of the old copy gives one error naming the aside folder, never a raw error", (t) => {
-  const p = project(t, { config: minimalConfig({ branches: { base: "main" } }) });
+  const p = project(t, { config: minimalConfig({ ...DEV_CHANNEL, branches: { base: "main" } }) });
   const src = sourceRepo(t);
   const { update, UpdateError } = require(own("scripts", "install", "update"));
   assert.equal(update(p.wt, { source: src.dir, out: () => {} }), 0, "a first copy to put back");

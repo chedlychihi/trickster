@@ -1,10 +1,11 @@
 // Job cards (spec Order 4, "the job card"): one brief format for a builder and a Codex job. A card is a text with the
 // sections of SECTIONS (skill orchestrate, job-card.md, describes them), saved on its story as <state>/cards/<id>.json.
 // The tests-first gate (spec "Who can do what"): a card or a brief for a story whose kind is in prGate.testsFirst is
-// refused without the story's tests-written fact; it is code, so no override can change it (scripts/lib/overrides.js).
+// refused without the story's tests-written fact, except a saved light path card; overrides cannot change the gate.
 // The review checks a card against a diff stat and the branch's commit order. The rules part of job-card.md is
 // filled with the project's bits (project.brief, codex.worktreeRoot). Tests: test/phase4-tests-first.test.js.
 const path = require("node:path");
+const fs = require("node:fs");
 const { readJson, writeJson } = require("../lib/artifacts");
 const { resolve } = require("../lib/overrides");
 const Facts = require("./facts");
@@ -18,6 +19,9 @@ const FORS = ["builder", "codex", "either"];
 // A card whose Files touch runtime.protected names how it fails: each mode, then its test or "n/a: <reason>"
 const FAILURE_MODES = ["crash halfway", "stale state", "two at once", "a resumed agent", "a manual change"];
 const FAILURE_REFUSAL = 'A card touching runtime.protected paths needs ## Failure modes: crash halfway, stale state, two at once, a resumed agent, a manual change (each with its test or "n/a: <reason>")';
+// Light path exclusions are additive: runtime.protected can extend, never replace these safety gates.
+const LIGHT_EXCLUDED = ["scripts/checks/**", "scripts/hooks/**", "scripts/ship/**", "scripts/git-guard.js",
+  "hooks/pinned.js", "scripts/lib/git-hooks.js", "trickster.config.json"];
 
 const lf = (text) => String(text ?? "").replace(/\r\n?/g, "\n");
 const plain = (name) => name.replace(/[’‘]/g, "'").toLowerCase();
@@ -85,11 +89,41 @@ function mainStoryRefusal(items, item) {
 }
 
 /** null when the gates let the story's card or brief through, else the refusal */
-function gateRefusal(store, item) {
+function gateRefusal(store, item, { card = readCard(store.dir, item.id), for: who = "builder" } = {}) {
   const main = mainStoryRefusal(store.read().items, item);
   if (main) return main;
+  if (card?.path === "light" && who !== "codex") return lightPathRefusal(store, item, card);
   if (!needsTests(item, store.config) || testsWrittenOf(store, item.id)) return null;
   return `#${item.id} has no tests-written fact: a ${item.kind} story's card and brief wait for the test-writer's "Tests first:" commit and its fact (trickster story fact ${item.id} tests-written --by test-writer --data '{"branch":…,"commit":…,"failing":…}')`;
+}
+
+// Resolve existing ancestors too: new files and Windows short names/junctions use the same canonical root.
+function lightFile(root, file) {
+  if (!root) return path.posix.normalize(file.replace(/\\/g, "/")).toLowerCase();
+  let ancestor = path.resolve(root, file);
+  const tail = [];
+  while (!fs.existsSync(ancestor)) { tail.unshift(path.basename(ancestor)); ancestor = path.dirname(ancestor); }
+  const directory = /[\\/]$/.test(file) || (!tail.length && fs.statSync(ancestor).isDirectory());
+  const relative = path.relative(fs.realpathSync.native(root), path.join(fs.realpathSync.native(ancestor), ...tail)).replace(/\\/g, "/").toLowerCase();
+  return relative + (directory ? "/" : "");
+}
+
+/** The spec's qualifying rule, from story + card data; no diff sizing before the build. */
+function lightPathRefusal(store, item, card) {
+  const settings = require("../lib/config").withDefaults(store.config).prGate.lightPath;
+  const refuse = (reason) => `#${item.id} can't take the light path: ${reason}; save the card without --path light`;
+  if (settings === false) return refuse("prGate.lightPath is false");
+  if (!["fix", "chore"].includes(item.kind) || !settings.kinds.includes(item.kind)) return refuse(`kind ${item.kind} does not qualify`);
+  if (card.for === "codex") return refuse("Codex jobs keep the test-writer");
+  const sections = sectionsOf(card.text);
+  const files = pathsIn(sections.Files).map((file) => lightFile(store.root, file));
+  const guarded = [...LIGHT_EXCLUDED, ...(store.config.runtime?.protected || [])].map((file) => lightFile(store.root, file));
+  const safety = files.find((file) => guarded.some((one) => covers(one, file) || covers(`${one.replace(/\/$/, "")}/**`, file) || covers(file, one)));
+  if (safety) return refuse(`safety gate or runtime.protected path ${safety}`);
+  const lines = [...String(sections.Build || "").matchAll(/\b(\d+)\s+(?:changed\s+)?lines?\b/gi)].map((one) => Number(one[1]));
+  const small = lines.length > 0 && lines.reduce((sum, count) => sum + count, 0) <= settings.maxLines;
+  const visual = files.length > 0 && files.every((file) => /\.(css|scss|html|svg|png)$/.test(file));
+  return settings.sizes.includes(item.size) || small || visual ? null : refuse(`needs size ${settings.sizes.join("/")}, at most ${settings.maxLines} changed lines in Build, or visual-only Files`);
 }
 
 /** Why a story's kind can't change any more (it has a job card, or an agent started on it), else null: the gate reads the kind */
@@ -102,10 +136,32 @@ function kindFixed(store, item) {
 
 const cardFile = (stateDir, id) => path.join(stateDir, "cards", `${Number(id)}.json`);
 const readCard = (stateDir, id) => readJson(cardFile(stateDir, id), null);
-const saveCard = (stateDir, id, text, { for: who = "either", now = Date.now() } = {}) => writeJson(cardFile(stateDir, id), { id: Number(id), for: who, text: lf(text), at: new Date(now).toISOString() });
+const saveCard = (stateDir, id, text, { for: who = "either", path: route, now = Date.now() } = {}) => writeJson(cardFile(stateDir, id), { id: Number(id), for: who, ...(route ? { path: route } : {}), text: lf(text), at: new Date(now).toISOString() });
 
-/** A builder's brief: the story, the branch and where the card is, nothing else */
-const brief = ({ id, branch }) => `Job card on story #${id}, branch ${branch}. Read it with: trickster story card show ${id}`;
+/** A builder's brief keeps the spec's compare-first answers verbatim. */
+const brief = ({ id, branch, compare = "" }) => `Job card on story #${id}, branch ${branch}. Read it with: trickster story card show ${id}${compare ? `\n\n${compare}` : ""}`;
+
+function targetComparison(text, root, config) {
+  if (!config.ui) return {};
+  const { isScreenChange, readTargets } = require("../lib/ui-targets");
+  const sections = sectionsOf(text), files = pathsIn(sections.Files);
+  const specPaths = (body) => pathsIn(body).filter((file) => /^docs\/specs\/.+\.md$/.test(file));
+  const named = specPaths(sections["Spec values"]), specs = [...new Set(named.length ? named : specPaths(text))];
+  const sources = specs.map((spec) => {
+    try { return { spec, text: fs.readFileSync(path.join(root, spec), "utf8") }; }
+    catch { return { spec, text: "" }; }
+  });
+  const screenFiles = files.filter((file) => isScreenChange([file], config));
+  if (!screenFiles.length) return {};
+  if (!sources.length) sources.push({ spec: "(no spec path in card)", text: "" });
+  const compare = [];
+  for (const source of sources) {
+    const { reason } = readTargets(source.text, root);
+    if (reason) return { reason: `screen change without an owner-confirmed target picture: ${source.spec}: ${reason}; files: ${screenFiles.join(", ")}` };
+    compare.push(/^## Compare list[^\S\r\n]*\r?\n(?:(?!^#{1,2} ).*(?:\n|$))*/m.exec(source.text)?.[0] || "no compare list: compare first was skipped");
+  }
+  return { compare: compare.join("\n\n") };
+}
 
 // ---------- the review
 
@@ -199,4 +255,4 @@ function rules(who, { root, config, scratchpad } = {}) {
   return Object.entries(fill).reduce((out, [token, value]) => out.split(token).join(value), kept.join("\n")).trim();
 }
 
-module.exports = { SECTIONS, FORS, FAILURE_MODES, sectionsOf, check, needsTests, testsWrittenOf, mainStoryRefusal, gateRefusal, kindFixed, readCard, saveCard, brief, covers, changedFiles, review, formatReview, commitsOf, testsFirst, pathsIn, rules, isTest };
+module.exports = { SECTIONS, FORS, FAILURE_MODES, LIGHT_EXCLUDED, sectionsOf, check, needsTests, testsWrittenOf, mainStoryRefusal, gateRefusal, kindFixed, readCard, saveCard, brief, targetComparison, covers, changedFiles, review, formatReview, commitsOf, testsFirst, pathsIn, rules, isTest };

@@ -64,7 +64,7 @@ function start(input, ctx) {
     return 2;
   }
   if (!story) { edit(ctx, (entries) => [...entries, { role, job: clip(input.tool_input.description || role, 60), since }]); return 0; }
-  const refusal = BUILDS.includes(role) ? gateRefusal(ctx.store, story) : null;
+  const refusal = BUILDS.includes(role) ? gateRefusal(ctx.store, story, { for: role }) : null;
   if (refusal) { process.stderr.write(`Blocked: ${refusal}\n`); return 2; }
   edit(ctx, (entries) => [...entries, entryFor(role, story, since)]);
   const card = /card on story #(\d+), branch ([\w./-]*[\w-])/i.exec(prompt);

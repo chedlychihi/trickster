@@ -10,9 +10,6 @@
       "Bash(git commit --no-verify:*)",
       "Bash(git commit -n:*)",
       "Bash(git push --no-verify:*)",
-      "Bash(git * --no-verify*)",
-      "Bash(git commit * -n)",
-      "Bash(git commit * -n *)",
       "Bash(git config core.hooksPath:*)",
       "Bash(git config * core.hooksPath*)",
       "Bash(git config * core.hookspath*)",
@@ -29,9 +26,6 @@
       "PowerShell(git commit --no-verify:*)",
       "PowerShell(git commit -n:*)",
       "PowerShell(git push --no-verify:*)",
-      "PowerShell(git * --no-verify*)",
-      "PowerShell(git commit * -n)",
-      "PowerShell(git commit * -n *)",
       "PowerShell(git config core.hooksPath:*)",
       "PowerShell(git config * core.hooksPath*)",
       "PowerShell(git config * core.hookspath*)",
@@ -39,9 +33,7 @@
       "PowerShell(git -c core.hookspath*)",
       "PowerShell(git * -c core.hooksPath*)",
       "PowerShell(git * -c core.hookspath*)",
-      "Edit(**/trickster/approvals.json)",
-      "Bash(*approvals.json*)",
-      "PowerShell(*approvals.json*)"
+      "Edit(**/trickster/approvals.json)"
     ],
     "ask": [
       "Bash(trickster approve:*)",
@@ -60,7 +52,7 @@
       "source": {
         "source": "github",
         "repo": "chedlychihi/trickster",
-        "ref": "v0.1.3"
+        "ref": "v0.1.4-dev.6"
       }
     }
   }

@@ -892,3 +892,25 @@ test("the story check in a clone with no letter: another clone's branch (b-1) is
   const list = listOf({ title: "mine" });
   assert.equal(storyFor(list.items, { branch: "fix/b-1-theirs" }, null), null);
 });
+
+// ---------- the light path (#76, docs/specs/light-path.md, Test plan "Fact")
+
+test("light path: tests-written --by builder is recorded on a light card's story; on any other story refused, nothing recorded", (t) => {
+  const p = project(t);
+  const card = path.join(p.dir, "card.md");
+  fs.writeFileSync(card, ["Problem", "Files", "Build", "Tests", "Spec values", "Don't touch", "Done", "You'd accept when"]
+    .map((name) => `## ${name}\n- \`src/cart.js\`\n`).join("\n"));
+  for (const title of ["Fix the cart total", "Fix the cart badge"]) assert.equal(story(p.main, ["add", title, "--kind", "fix", "--size", "S"]).status, 0);
+  const light = story(p.main, ["card", "save", "1", card, "--path", "light"]);
+  assert.equal(light.status, 0, light.stderr);
+  const data = JSON.stringify({ branch: "fix/cart", commit: "abc1234", failing: 2 });
+  const written = () => fs.readFileSync(path.join(p.main, ".trickster", "facts.jsonl"), "utf8").trim().split("\n")
+    .map((line) => JSON.parse(line)).filter((fact) => fact.kind === "tests-written").map((fact) => [String(fact.story).replace(/^\w+-/, ""), fact.by]);
+  const builder = story(p.main, ["fact", "1", "tests-written", "--by", "builder", "--data", data]);
+  assert.equal(builder.status, 0, builder.stderr);
+  const refused = story(p.main, ["fact", "2", "tests-written", "--by", "builder", "--data", data]);
+  assert.equal(refused.status, 1, refused.stdout);
+  assert.match(refused.stderr, /#2 is not on the light path: the test-writer records tests-written/);
+  assert.deepEqual(written(), [["1", "builder"]]);
+  assert.equal(story(p.main, ["fact", "2", "tests-written", "--by", "test-writer", "--data", data]).status, 0, "the test-writer as today");
+});

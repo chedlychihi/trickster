@@ -1,9 +1,9 @@
 <!-- template: spec -->
 # Dashboard part 3: Board head, cards and filters, grouped by main story (story #74, owner side by side 25-11)
 
-Part 3 of five in `docs/specs/dashboard.md` (story #31). Pictures: `docs/specs/pictures/dashboard-part3-1.png` to `-6`.
-The POST routes (Answer, Inbox triage, Stop), who acts, the running record, Running now and the sidebar:
-`docs/specs/dashboard-part3-routes.md`.
+Targets: `docs/specs/pictures/dashboard-part3-1.png@1448485`, `-2.png@327ff14`, `-3.png@35dd898`, `-4.png@f98878a`,
+  `-5.png@2383979`, `-6.png@7b6cb0e` (owner confirmed); part 3 of five in `docs/specs/dashboard.md` (story #31).
+The POST routes (Answer, Inbox triage, Stop), who acts, the running record: `docs/specs/dashboard-part3-routes.md`.
 
 Feature: the Board as the reference draws it (head, Needs you, Running now, card, column head, filters, Done apart),
   grouped by main story with the story system's Board values (swimlanes, milestone, Inbox strip, resolved trail, WIP hint).
@@ -129,17 +129,17 @@ What each key touches (everything else stays whole):
   extension stages after Merge (After merge); an extension stage before Merge keeps its column. A column's id is its
   registry stage id (`todo`, `spec`, `building`, `checks`, `look`, `merge`, an extension's id), used by `?col=`,
   `data-column` and `dashboard.wip`; the label is display only.
-- Column heads (`div.colheads`, drawn once): per column `div.ch[data-column=<id>]`: 3px top edge `--stage-<id>`, the
-  glyph, the label (`Next`, `Spec`, `Build`, `Checks`, `Your look`, `Merge`), the count as a link
+- Column heads (`div.colheads`, drawn once): per column `div.ch[data-column=<id>]`, unboxed (fix round #85): the
+  glyph, the label (`Next`, `Spec`, `Build`, `Checks`, `Your look`, `Merge`), right after it the count as a link
   (`<a data-column-filter href="?col=<id>">n</a>`, pressed when filtered), the stage hint as `title`.
 - WIP hint: with `dashboard.wip.<stage>` set, the count reads `n/w`: `--amber` when n > w, with title `Limit <w>: finish
-  one before starting another`; muted when n ≤ w. Unset: `n`.
+  one before starting another`; faint when n ≤ w. Unset: `n`.
 - Stage hints (core defaults; `dashboard.stageHints.<stage>` overrides): Next "Waiting for its spec, in your order.";
   Spec "Spec agreed; its failing tests are being written."; Build "Code being written against the tests."; Checks
   "Built; under review and its checks."; Your look "Waiting for you to look at what changed."; Merge "Approved; waiting
   for its merge."; an extension stage: its label.
-- A column with no card in any lane (after filters) folds to a 34px vertical strip: glyph, label, `0`, dashed
-  `--line2` border.
+- A column with no card in any lane (after filters) folds to a 34px box at the heads' 24px, dashed `--line2`, no
+  panel: the glyph and `0` on one line (never vertical text), the label in `title` (with the hint) and `aria-label`.
 
 ### Swimlanes (By main story, the default)
 
@@ -171,9 +171,10 @@ bg `--card`, border `--line`, radius 8px, padding 8px 9px, gap 6px; hover `--car
 4. Steps `☑ d/t` (11px, muted; `--green` when all done).
 5. The agent: avatar (16px circle in the role colour, the role's first letter in `--bg`) and the role; under it
    `doing · n min` (muted, one line).
-6. The last check: a dot per lane (14px; `✓` `--green`, `✕` `--red`, `●` `--amber` running) and `n min`.
-7. `● PR #n`, linked to `https://github.com/<owner/repo>/pull/<n>` when origin's URL names github.com (`originRepo`,
-   read once per render), else text; dot green passed, red failed, amber running, `--faint` none.
+6. The last check: a filled dot per lane (16px, mark in `--bg`: `✓` on `--green`, `✕` on `--red`, `●` on `--amber`), `n min`.
+7. A 7px status dot and `PR #n` (12px `--muted`), linked to `https://github.com/<owner/repo>/pull/<n>` when origin's
+   URL names github.com (`originRepo`, read once per render), else text; the dot green passed, red failed, amber
+   running, `--faint` none.
 Edges: needs you: 3px left `--you`. Stalled, a story past Todo (not Inbox, Done, On hold) whose `touchedAt` is over 24 h
 old (title `No change for 24 h`) or whose time since leaving Todo (`stageLog`) passes 1.5 × its `storyEstimate` total
 (title `Over its estimate`): inset 3px left `--amber`; both edges: the `--you` edge and a 2px `--amber` bottom line.
@@ -182,8 +183,8 @@ old (title `No change for 24 h`) or whose time since leaving Todo (`stageLog`) p
 
 - `section.after-merge`: title `After merge`; right: `.seg` `# ↑ | # ↓ | Newest` (`?sort=num | num-desc | newest`,
   default `num`). Lanes side by side: each extension stage after Merge, then `Done · last 7 days` with its count.
-- Done cards are grouped by day (`25 Nov`), a column per day: oldest day left (`num`, `num-desc`), newest day left
-  (`newest`); inside a day the cards follow the sort (`newest`: done time). A Done card
+- Done cards are grouped by day (`25 Nov`), the days stacked in the Done lane: oldest day first (`num`, `num-desc`),
+  newest day first (`newest`); inside a day the cards follow the sort (`newest`: done time). A Done card
   (`article.done-card[data-done-story]`): the ✔ id pill, the kind, the day (faint, right); the title (2 lines); the
   resolved trail:
   - `done`: `Done in` and the PR pill (`--green-ink` on `--green-soft`, border `--green-line`, linked), then the last

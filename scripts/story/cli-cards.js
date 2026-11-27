@@ -1,10 +1,10 @@
 // `trickster story …`, the orchestrator's part (cli.js keeps the list, cli-more.js the memory):
-//   card save <id> <card.md> [--for builder|codex|either] | card show <id> | card brief <id>
+//   card save <id> <card.md> [--for builder|codex|either] [--path light] | card show <id> | card brief <id>
 //   card check <card.md> | card review <card.md> <diff-stat.txt> [--base <ref> --branch <b>]
 //   card rules builder|codex|either [--scratchpad <dir>]
 //   batch set <name> <id>… [--goal "<goal>"] | batch line | batch show | batch clear
 //   orchestrate [--fix] [--batch-done]        the left-out stories (orchestrate.js)
-// A card or brief of a story whose kind is in prGate.testsFirst is refused without its tests-written fact (cards.js).
+// Cards and briefs need the tests-written fact for prGate.testsFirst kinds, except a qualifying light path card.
 // Tests: test/phase4-tests-first.test.js.
 const fs = require("node:fs");
 const { execFileSync } = require("node:child_process");
@@ -16,7 +16,7 @@ const { batchLine } = require("./orchestrate");
 const COMMANDS = ["card", "batch", "orchestrate"];
 const readFile = (file) => (file && fs.existsSync(file) && fs.statSync(file).isFile() ? fs.readFileSync(file, "utf8") : null);
 
-function card(rest, { store, out, err, local, cwd }) {
+function card(rest, { store, out, err, local, cwd, env }) {
   const [sub, target] = rest;
   const option = (name) => { const at = rest.indexOf(name); return at < 0 ? undefined : rest[at + 1]; };
   const fail = (line) => { err(line); return 1; };
@@ -34,12 +34,15 @@ function card(rest, { store, out, err, local, cwd }) {
       if (sub === "check") { out(missing || "Card complete"); return missing ? 1 : 0; }
       const found = storyOf();
       if (found.error) return fail(found.error);
-      const gate = Cards.gateRefusal(store, found.item);
+      const route = option("--path");
+      if (rest.includes("--path") && route !== "light") return fail("--path is light");
+      if (route && env?.TRICKSTER_AGENT) return fail(`#${found.item.id} can't take the light path: only the main conversation picks it; save the card without --path light`);
+      const who = option("--for") || "either";
+      const gate = Cards.gateRefusal(store, found.item, { card: { text, path: route, for: who } });
       if (gate) return fail(`Card refused: ${gate}`);
       if (missing) return fail(missing);
-      const who = option("--for") || "either";
       if (!Cards.FORS.includes(who)) return fail(`--for is one of ${Cards.FORS.join(", ")}`);
-      Cards.saveCard(store.dir, found.item.id, text, { for: who, now: store.now() });
+      Cards.saveCard(store.dir, found.item.id, text, { for: who, path: route, now: store.now() });
       out(`Card saved on #${found.item.id} (for ${who})`);
       return 0;
     }
@@ -56,9 +59,12 @@ function card(rest, { store, out, err, local, cwd }) {
       if (found.error) return fail(found.error);
       const gate = Cards.gateRefusal(store, found.item);
       if (gate) return fail(gate);
-      if (!Cards.readCard(store.dir, found.item.id)) return fail(`No job card on story #${found.item.id}: trickster story card save ${found.item.id} <card.md>`);
+      const saved = Cards.readCard(store.dir, found.item.id);
+      if (!saved) return fail(`No job card on story #${found.item.id}: trickster story card save ${found.item.id} <card.md>`);
+      const comparison = Cards.targetComparison(saved.text, cwd, store.config);
+      if (comparison.reason) return fail(comparison.reason);
       const branch = Cards.testsWrittenOf(store, found.item.id)?.data?.branch || found.item.link?.branch || branchName(found.item, store.clone(), store.config.branches.prefixes, store.kinds);
-      out(Cards.brief({ id: found.item.id, branch }));
+      out(Cards.brief({ id: found.item.id, branch, compare: comparison.compare }));
       return 0;
     }
     case "review": {
@@ -77,7 +83,7 @@ function card(rest, { store, out, err, local, cwd }) {
       }
       const order = Cards.testsFirst(Cards.commitsOf(log));
       out(order.ok ? 'Order: a "Tests first:" commit comes before the code.' : `Order: ${order.problem}`);
-      out("Tests: run the card's tests in their lane (trickster check, phase 5).");
+      out("Tests: run the affected test files once; the full suite runs in the ship check.");
       return result.ok && order.ok ? 0 : 1;
     }
     case "rules": {

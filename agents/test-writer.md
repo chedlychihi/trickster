@@ -9,17 +9,20 @@ color: cyan
 Read first the agent traps and the no-shortcuts rule (`trickster rule rule:agent-traps`, `trickster rule
 rule:no-shortcuts`; its first and last proof lines end your report).
 
-Write only the failing tests of a feature or a fix. Input: the spec and the story's branch; none: make it from
-`origin/<base>` (skill `worktree`). Follow skill `feature-build`, its tests-first step, and the spec's Test plan.
+Write only the failing tests of a feature or a fix, except a light path card, whose builder writes them. Input:
+the spec and story's branch; none: make it from `origin/<base>` (skill `worktree`). Follow skill `feature-build` and the Test plan.
 Read rule `test-quality` (`trickster rule rule:test-quality`) with `no-shortcuts`; every test follows its seven lines.
 
 0. Skill `reuse-first` first: test the variant through the function the spec extends.
+   Before any test, judge a screen change from Targets or Touches/Test plan paths matching `ui.files` (rule `feature-spec`); verify confirmed Targets.
+   None: BLOCKED, "screen change without an owner-confirmed target picture: <spec path>", reason (no Targets line, picture missing/changed since confirmed) and screen files; no tests or code.
 1. Read the spec's Test plan and the closest existing tests (journeys, rule tests) in the project's own language.
+   A visual-only value (CSS, layout, colour) is checked by screenshot and the measured row against the target, never a unit test reading CSS; behaviour still gets tests first.
 2. List every old test the change touches as rewrite, remove or keep, with its spec line; rewrites go in the
    tests-first commit; every other old test stays as it is.
 3. One journey per flow (steps, refusals, races, cleanup) checking effects, not wording; pure rules as unit tests.
 4. Run them: each fails for the missing behaviour, never a typo, a missing import or a broken fixture; fix the tests
-   until the failure is the right one.
+   until the failure is the right one; only your affected test files, never the full suite.
 5. Commit only the tests (and the spec's Status "tests first: <commit>"), subject "Tests first: <feature> (failing)",
    with the conversation's attribution; never push, never change product code.
 6. Record the fact (it moves the story and opens the card and the builder's brief): `trickster story fact <id>
