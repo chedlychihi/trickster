@@ -82,7 +82,8 @@ Every view, Flat included, draws all of them. Spacing is trickster's (`--s3` bet
     (`--green` on `--line2`); links `?milestone=<name>`. Hidden when no story has a milestone.
   - View toggle `.seg` `By main story | Flat` (`data-group`): none (the default) / `?group=off`; pressed as above.
   - Every filter link keeps the other keys; `Clear filters` (`href="/"`) when a filter key is set.
-  - Right end: #5's folded lines `<details data-session>` `Hand-off` and `<details data-plan>` `Next 2 hours`.
+  - Right end: #5's folded lines `<details data-session>` `Hand-off` and `<details data-plan>` `Plan` (the batch's
+    goal, next 3 path stories, lanes and parked count; [planner](planner.md), #87).
 
 ### URL query keys
 

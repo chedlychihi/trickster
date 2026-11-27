@@ -35,6 +35,8 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
    <id>`). Split a job over 3 fix items, one phase, or 3 pages or screens; files disjoint. A `trickster:builder` past ~150 turns or
    40 minutes hands off; a fresh `trickster:builder` starts from its hand-off.
 5. Tell the user in 1-3 lines only what changed for them (a PR merged, a question, a decision).
+   A blocker in a report (a needs-you line of kind `blocker`, a story put on hold) → replan (`plan.md`); Away never.
+   A merge → no replan: the goal line only says the path moved on.
 
 ## Agent rules
 

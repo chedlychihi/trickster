@@ -20,6 +20,9 @@ At session start and when something new appears (skill `triage`):
 3. Accepted work: a bug gets a short spec, one Q&A round and its failing regression test; a feature or behaviour
    change gets spec Q&A (skill `feature-build`, `--needs "your spec Q&A"`); a question gets an answer in the log and
    a resolution. Give the story "Done when" (1-5 lines), its first to-do and rank in Next; related work can share a branch.
+   Work that makes later stories faster, cheaper or live (dev and release flow, workflow speed, checks, review
+   quality): propose the `leverage` tag in the triage question (`story set <id> --tag leverage`); the user confirms.
+   An accepted idea the user wants now → replan (`plan.md`); else it waits in the Inbox, no replan.
    A screen change's spec Q&A includes compare first (rule `feature-spec`), all differences in one round; no target:
    early `trickster:ux-reviewer` target options before the spec is final, the owner's pick confirmed in Targets.
 4. Its card only after the spec is agreed and `trickster:test-writer`'s `tests-written` fact (`job-card.md`).

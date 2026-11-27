@@ -71,6 +71,11 @@ test("no file under test/ is orphaned: each belongs to a lane, and an area lane'
     for (const ref of lane.command.match(/test\/[\w./-]+\.js/g) || []) assert.ok(fs.existsSync(path.join(ROOT, ref)), `${lane.name}: ${ref}`);
 });
 
+// spawnSync waits for the check's own end; the limit only guards a hang (20 s was hit with parallel suites running)
+const runCheck = (cwd, env) => spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "check"], {
+  cwd, env, encoding: "utf8", shell: false, windowsHide: true, timeout: 240000 });
+const checkSaid = (out) => `trickster check: status ${out.status}, signal ${out.signal}, ${out.error?.code || "no spawn error"}\n${out.stdout}${out.stderr}`;
+
 test("a green codex collect certifies its commit: check reuses it without running lanes", (t) => {
   const p = codexFixture(t, true, "dirty");
   assert.equal(p.run(["run", "1"]).status, 0);
@@ -81,16 +86,13 @@ test("a green codex collect certifies its commit: check reuses it without runnin
   gitIn(p.main, "checkout", "-q", "-B", job.branch, "FETCH_HEAD");
   const sha = gitIn(p.main, "rev-parse", "HEAD").trim();
   assert.equal(sha, job.head);
-  const out = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "check"], {
-    cwd: p.main, env: p.env, encoding: "utf8", shell: false, windowsHide: true, timeout: 20000 });
-  assert.equal(out.status, 0, out.stdout + out.stderr);
+  const out = runCheck(p.main, p.env);
+  assert.equal(out.status, 0, checkSaid(out));
   assert.match(out.stdout, new RegExp(`Reused green check of ${sha}`));
   assert.doesNotMatch(out.stdout, /running/);
 });
 
 // Review fixes: a certificate vouches for the commands that ran, never for a config the lanes did not run from.
-const runCheck = (cwd, env) => spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "check"], {
-  cwd, env, encoding: "utf8", shell: false, windowsHide: true, timeout: 20000 });
 const setCommand = (dir, name, text) => {
   const file = path.join(dir, "trickster.config.json");
   const raw = JSON.parse(fs.readFileSync(file, "utf8"));
@@ -111,8 +113,8 @@ test("a codex patch that changes a lane command is not certified: check runs the
   gitIn(p.main, "fetch", "-q", job.worktree, job.branch);
   gitIn(p.main, "checkout", "-q", "-B", job.branch, "FETCH_HEAD");
   const out = runCheck(p.main, p.env);
-  assert.doesNotMatch(out.stdout, /Reused green check/, out.stdout + out.stderr);
-  assert.match(out.stdout, /running/);
+  assert.doesNotMatch(out.stdout, /Reused green check/, checkSaid(out));
+  assert.match(out.stdout, /running/, checkSaid(out));
 });
 
 test("a lane command edited after a green check is not reused", (t) => {
