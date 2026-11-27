@@ -171,7 +171,8 @@ tags get a stable colour per tag.
 - B10 Work tag chip: radius 4px, 11px, text in the tag's colour, border that colour at 40%; the colour from a stable hash
   of the tag name over `--blue`, `--green`, `--violet`, `--amber`, `--stage-merge`, `--red-ink`.
 - N1 Card title 13px (the card's other text stays 11px).
-- N2 Card PR line: a 7px status dot (green passed, red failed, amber running, `--faint` none), `PR #n` 12px `--muted`.
+- N2 Card PR line: a 7px status dot, the PR's GitHub CI state (#237: green passed, red failed, amber running, `--faint`
+  none or unknown), `PR #n` 12px `--muted`.
 - N3 Id pill radius 4px, padding 0 5px, 13px tall; `you` badge radius 4px, padding 0 5px.
 - V1 Lane cells (owner's side-by-side, 26-11): no panel behind a column: no background, no radius; the cards sit on
   the page background, lanes apart by their head line only.

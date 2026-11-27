@@ -14,7 +14,7 @@ const HIDDEN = ["moved", "duplicate", "wont-do"];
 const shownOf = (children) => children.filter((child) => child.stage !== "inbox" && !HIDDEN.includes(child.resolution?.kind));
 const isDone = (child) => child.stage === "done" || child.resolution?.kind === "done";
 
-const barOf = (children) => shownOf(children).map((child) => `<i style="background:${stageColour(child.stage)}" title="${esc(`#${child.id} ${child.title} · ${child.stage}`)}"></i>`).join("");
+const barOf = (children) => shownOf(children).map((child) => `<i class="stage-${esc(child.stage)}" style="background:${stageColour(child.stage)}" title="${esc(`#${child.id} ${child.title} · ${child.stage}`)}"></i>`).join("");
 function progressOf(children) {
   const shown = shownOf(children);
   return { done: shown.filter(isDone).length, total: shown.length };

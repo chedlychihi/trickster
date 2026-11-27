@@ -149,7 +149,7 @@ What each key touches (everything else stays whole):
   re-applied by `board-keys.js` after every swap of the `lanes` part.
 - A `level: "main"` item is never a card (it is its lane). A story's lane is its nearest main-story ancestor through
   `parent`; a part (a story whose parent is a story) is its own card there (#222: no `part of #<p>` line).
-- Lane head: the chevron, `#id` faint, the name bold, a bar (a cell per story of the main story, its stage colour;
+- Lane head: the chevron, `#id` faint, the name bold, a bar (a ~20x6px rounded segment per story of the main story, its stage colour, #237;
   `title` `#id title · stage`; #222: dashboard-linked.md decision 1), `d of t done` muted, `o/c open` (c =
   `stories.caps.openPerMain`; at c: `--amber`, title `Full: new stories for it wait in the Inbox`). t = its stories
   except Inbox items and those resolved `moved`, `duplicate` or `wont-do`; d = those at Done or resolved `done` (#222);
@@ -163,8 +163,8 @@ What each key touches (everything else stays whole):
 
 bg `--card`, border `--line`, radius 8px, padding 8px 9px, gap 6px; hover `--card-h`; selected (keys) border
 `--accent` and a 1px ring. Top to bottom, each line only when it has content:
-1. Id pill (stage glyph 11px and `#id`, mono 600 11px, bg `--stage-<s>-soft`, text `--stage-<s>-ink`); the kind
-   (`--muted` 11px), ` · <size>`, ` · Codex` (`--violet`) with a Codex card or job; right: `you` (`--you`, border
+1. Id pill (stage glyph 11px and `#id`, mono 600 11px, bg `--stage-<s>-soft`, text `--stage-<s>-ink`); the kind chip
+   (#237: `--kind-<k>`), ` · <size>`, ` · Codex` (`--violet`) with a Codex card or job; right: `you` (`--you`, border
    `--you-line`) when it needs you; the changed dot (6px `--accent`, title `Changed since you last looked`, per
    browser: `trickster:opened`; a browser without the key stores every card as seen and shows no dot).
 2. Title, cut at 2 lines (`…`), the whole title in `title`; under it the parent chip where no lane names the main story
@@ -175,8 +175,8 @@ bg `--card`, border `--line`, radius 8px, padding 8px 9px, gap 6px; hover `--car
    `doing · n min` (muted, one line).
 6. The last check: a filled dot per lane (16px, mark in `--bg`: `✓` on `--green`, `✕` on `--red`, `●` on `--amber`), `n min`.
 7. A 7px status dot and `PR #n` (12px `--muted`), linked to `https://github.com/<owner/repo>/pull/<n>` when origin's
-   URL names github.com (`originRepo`, read once per render), else text; the dot green passed, red failed, amber
-   running, `--faint` none.
+   URL names github.com (`originRepo`, read once per render), else text; the dot is the PR's GitHub CI state (#237):
+   green passed, red failed, amber running, `--faint` none or unknown.
 Edges: needs you: 3px left `--you`. Stalled, a story past Todo (not Inbox, Done, On hold) whose `touchedAt` is over 24 h
 old (title `No change for 24 h`) or whose time since leaving Todo (`stageLog`) passes 1.5 × its `storyEstimate` total
 (title `Over its estimate`): inset 3px left `--amber`; both edges: the `--you` edge and a 2px `--amber` bottom line.
@@ -185,7 +185,7 @@ old (title `No change for 24 h`) or whose time since leaving Todo (`stageLog`) p
 
 - `section.after-merge`: title `After merge`; right: `.seg` `# ↑ | # ↓ | Newest` (`?sort=num | num-desc | newest`,
   default `num`). Lanes side by side: each extension stage after Merge, then `Done · last 7 days` with its count.
-- Done cards are grouped by day (`25 Nov`), the days stacked in the Done lane: oldest day first (`num`, `num-desc`),
+- Done cards are grouped by day (`25 Nov`), the days side by side as wrapping columns (#237): oldest day first (`num`, `num-desc`),
   newest day first (`newest`); inside a day the cards follow the sort (`newest`: done time). A Done card
   (`article.done-card[data-done-story]`): the ✔ id pill, the kind, the day (faint, right); the title (2 lines); the
   resolved trail:
@@ -199,7 +199,7 @@ old (title `No change for 24 h`) or whose time since leaving Todo (`stageLog`) p
 ### On hold
 
 `details.hold-line`: `On hold · n` (n links `?col=hold`), folded; inside, the cards; a parked story's trail `Parked
-until <date>` (`--amber`). Hidden at 0.
+until <date>` (`--amber`). Always drawn, `On hold · 0` included (#238).
 
 ### Keys (`assets/board-keys.js`; never while typing or with a dialog open)
 

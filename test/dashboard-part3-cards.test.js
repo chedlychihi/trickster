@@ -37,6 +37,10 @@ test("card: id pill and kind, Codex, you, milestone and work tag, steps, agent, 
 test("card: the PR links to github.com when origin names it, else stays text; Flat cards carry the parent chip, titles no [main story] (#222)", async (t) => {
   const github = board3(t);
   origin(github, "https://github.com/acme/shop.git");
+  // A github.com origin makes the server read the open PRs (#237): the fake gh answers, never the real one
+  const before = { TRICKSTER_GH: process.env.TRICKSTER_GH, FAKE_GH_FILE: process.env.FAKE_GH_FILE };
+  Object.assign(process.env, { TRICKSTER_GH: require("node:path").join(__dirname, "helpers", "fake-gh.js"), FAKE_GH_FILE: require("node:path").join(github.dir, "prs.json") });
+  t.after(() => { for (const [key, value] of Object.entries(before)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; } });
   const linked = await get(await serve(t, github.main));
   assert.match(card(linked, 6), /href="https:\/\/github\.com\/acme\/shop\/pull\/31"/);
   assert.match(text(card(linked, 6)), /PR #31/);
@@ -148,7 +152,7 @@ test("After merge: each resolution's trail, day groups per sort, Show older, the
   assert.match(text(section(await get(dashboard, "?main=2"), "after-merge")), /Nothing finished in 7 days/);
 });
 
-test("On hold: folded line with the count link and the parked date; hidden at 0", async (t) => {
+test("On hold: folded line with the count link and the parked date; drawn at 0 too (#238)", async (t) => {
   const where = board3(t);
   const dashboard = await serve(t, where.main);
   const hold = section(await get(dashboard), "hold-line", "details");
@@ -159,7 +163,10 @@ test("On hold: folded line with the count link and the parked date; hidden at 0"
   assert.match(text(hold), /Parked until.*2099/);
   assert.match(section(await get(dashboard, "?col=hold"), "hold-line", "details").slice(0, 200), /\bopen\b/);
   where.patch(15, { stage: "todo", resolution: undefined });
-  assert.doesNotMatch(await get(dashboard), /hold-line/);
+  const empty = section(await get(dashboard), "hold-line", "details");
+  assert.doesNotMatch(empty.slice(0, empty.indexOf(">")), /\bopen\b/, "folded at 0");
+  assert.match(text(empty), /On hold · 0/);
+  assert.equal(attr(first(empty, '<a\\b[^>]*href="\\?col=hold"', "a"), "href"), "?col=hold");
 });
 
 test("column heads: dashboard.stageHints overrides a stage's hint", async (t) => {

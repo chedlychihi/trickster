@@ -20,6 +20,7 @@ const { shell } = require("./shell");
 const { createParts } = require("./parts");
 const { createEvents } = require("./events");
 const { action } = require("./actions");
+const { createPrs } = require("./prs");
 const { panelAction, bodyCap, pictureFile } = require("./actions-panel");
 
 const ASSETS = { "look.css": "text/css; charset=utf-8", "board.css": "text/css; charset=utf-8", "board-keys.js": "text/javascript; charset=utf-8", "board-actions.js": "text/javascript; charset=utf-8", "client.js": "text/javascript; charset=utf-8", "live.js": "text/javascript; charset=utf-8",
@@ -58,15 +59,17 @@ function readBody(req, max = BODY_MAX) {
   });
 }
 
-function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto.randomBytes(24).toString("hex"), user, now = Date.now, tickMs = 1000, pingMs = 15000 } = {}) {
+function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto.randomBytes(24).toString("hex"), user, now = Date.now, tickMs = 1000, pingMs = 15000, prsEveryMs = 60000 } = {}) {
   const config = loadConfig(root) || withDefaults({});
   const registry = loadRegistry(root, config);
   const listenPort = port ?? config.dashboard.port;
   let login = user ?? "";
   let server = null;
-  const read = () => readState(root, { now: now() });
+  // The open PRs' CI state (GitHub PR read): read at start, then every 60 s only while a stream is open
+  const prs = createPrs({ root, everyMs: prsEveryMs, now });
+  const read = () => Object.assign(readState(root, { now: now() }), { prs: prs.list() });
   const parts = createParts({ root, config, registry });
-  const events = createEvents({ read, snapshot: parts.snapshot, boot: token, tickMs, pingMs });
+  const events = createEvents({ read, snapshot: parts.snapshot, boot: token, tickMs, pingMs, onOpen: prs.open, onIdle: prs.idle });
 
   const send = (res, status, body, type = "application/json; charset=utf-8") => {
     res.writeHead(status, { "content-type": type, "cache-control": "no-store", "x-content-type-options": "nosniff", "x-frame-options": "DENY",
@@ -147,6 +150,7 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
         server.once("error", reject);
         server.listen(listenPort, host, () => {
           if (user === undefined) ghLogin(root).then((found) => { login = found; });
+          prs.start();
           resolve(`http://${host}:${server.address().port}/`);
         });
       });
