@@ -66,6 +66,25 @@ test("2. Flat: A's card in its children's column with 2 lines and `+ 1 more`; ch
   assert.ok(cardIds(filtered).includes(where.C), "C's children 4 and 5 have v1");
 });
 
+test("2b. Flat main card: the main story's own milestone and tag chips under its title, then the bar and lines, then `☑ d/t` (as the panel counts), check dots and the PR row, as every card draws them (owner 28-11)", async (t) => {
+  const { where, dashboard } = await setup(t);
+  const res = { resolution: { kind: "wont-do", by: "you", at: "2026-11-27T10:00:00.000Z", reason: "no" } };
+  where.patch(where.A, { milestone: "v2", tag: "ui", link: { pr: 77 }, nextStep: 4,
+    steps: [{ id: 1, text: "One", done: true }, { id: 2, text: "Two", done: false }, { id: 3, text: "Three", done: false, ...res }] });
+  where.record("7000-main", { at: h.stamp(60000), pid: 1, branch: "feature/a-27-main", sha: "f".repeat(7), pr: 77, story: where.A,
+    lanes: [{ name: "unit", status: "green", seconds: 60 }, { name: "docs", status: "red", seconds: 30 }] });
+  const card = part(await page(dashboard, "/?group=off"), `card-${where.A}`);
+  assert.ok(card, "A's card");
+  const words = text(card);
+  assert.match(words, /\bv2\b/, "the milestone chip");
+  assert.match(card, /class="tag-chip"[^>]*>ui</, "the tag chip");
+  assert.match(words, /☑ 1\/2/, "a wont-do step is not counted, as in the panel's Steps");
+  for (const lane of [{ name: "unit", status: "green" }, { name: "docs", status: "red" }]) assert.ok(card.includes(laneDot(lane)), `lane dot ${lane.name}`);
+  assert.match(words, /PR #77/);
+  const at = ["card-title", "milestone-chip", "linked-bar", "/story/28", "☑ 1/2", "check-dots", "PR #77"].map((mark) => card.indexOf(mark));
+  assert.ok(at.every((one, index) => one >= 0 && (!index || one > at[index - 1])), `title, chips, bar, lines, steps, checks, PR in order: ${at}`);
+});
+
 test("4. Panel on A: `Sub-stories · 1 of 3 done`, 3 rows in order, Open next sub-story to #28, a rolled-up row for #28's PR; panel on D: no section", async (t) => {
   const { where, dashboard } = await setup(t);
   const panel = panelOf(await storyPage(dashboard, where.A), where.A);
