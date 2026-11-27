@@ -4,7 +4,8 @@
 // Tests: test/dashboard-linked-rules.test.js, test/dashboard-linked.test.js.
 const { esc } = require("./html");
 const { stageColour, stageGlyph } = require("./stages");
-const { laneDot, minutes, isRunning, resultOf } = require("./run-rows");
+const { laneDot, minutes } = require("./run-rows");
+const { parentChip, checkOf, checkColour, badges, counts, checkLine } = require("./board-card");
 const { childrenOf, groupStage } = require("../story/links");
 const { active } = require("../story/mains");
 
@@ -20,12 +21,6 @@ function progressOf(children) {
 }
 /** A main story at Done keeps no lane unless ?main names it */
 const mainLaneShown = (main, query = {}) => main.stage !== "done" || query.main === String(main.id);
-function parentChip(item, items) {
-  const main = items.find((one) => one.id === item.parent && one.level === "main");
-  if (!main) return "";
-  const words = `#${main.id} ${main.title}`;
-  return `<span class="parent-chip" title="${esc(`Sub-story of ${words}`)}">↑ ${esc(words)}</span>`;
-}
 /** The Flat main card's column: its shown children's group stage (tests in Spec's column); hold, done or none: null */
 function mainColumn(children) {
   const stage = groupStage(shownOf(children));
@@ -33,18 +28,20 @@ function mainColumn(children) {
 }
 const nextSub = (children) => children.find((child) => child.stage !== "done") || null;
 
-const checkOf = (item, state) => state.checks.find((one) => one.story === item.id || (one.branch && one.branch === item.link?.branch));
-const dotColour = (check, now) => (!check || resultOf(check, now) === "stopped" ? "faint" : isRunning(check, now) ? "amber" : check.red ? "red" : "green");
-const prDot = (item, state) => `<span class="pr-pill"><i class="pr-dot" style="background:var(--${dotColour(checkOf(item, state), state.now)})"></i>#${esc(item.link.pr)}</span>`;
+const prDot = (item, state) => `<span class="pr-pill"><i class="pr-dot" style="background:var(--${checkColour(checkOf(item, state), state.now)})"></i>#${esc(item.link.pr)}</span>`;
 const line = (child) => `<a class="linked-line" href="/story/${child.id}">${stageGlyph(child.stage)}<span class="ellipsis">#${child.id} ${esc(child.title)}</span></a>`;
 
-/** A main story's Flat card (decision 1): the bar, `d of t done`, its first 2 sub-stories as links, `+ n more` */
-function mainCard(main, column, items) {
-  const shown = shownOf(childrenOf(items, main.id)), { done, total } = progressOf(shown);
+/**
+ * A main story's Flat card (decision 1; owner 28-11: as target 2): its own milestone and tag chips, the bar, `d of t
+ * done`, its first 2 sub-stories as links, `+ n more`, then its own `☑ d/t`, check dots and PR, drawn by drawCard's pieces
+ */
+function mainCard(main, column, context) {
+  const shown = shownOf(childrenOf(context.state.list.items, main.id)), { done, total } = progressOf(shown);
   return `<a class="story story-card main-card" data-story="${main.id}" data-level="main" href="/story/${main.id}" data-updated="${esc(main.updatedAt)}">`
     + `<span class="card-meta"><span class="id-pill" style="color:var(--stage-${esc(column)}-ink);background:var(--stage-${esc(column)}-soft)">${stageGlyph(column)} #${main.id}</span><span class="muted">Main story</span><span class="grow"></span><span class="changed-dot" title="Changed since you last looked" hidden></span></span>`
-    + `<b class="card-title" title="${esc(main.title)}">${esc(main.title)}</b><span class="linked-bar">${barOf(shown)}</span><span class="linked-count">${done} of ${total} done</span>`
-    + `<object class="linked-lines">${shown.slice(0, 2).map(line).join("")}</object>${shown.length > 2 ? `<span class="linked-more">+ ${shown.length - 2} more</span>` : ""}</a>`;
+    + `<b class="card-title" title="${esc(main.title)}">${esc(main.title)}</b>${badges(main)}<span class="linked-bar">${barOf(shown)}</span><span class="linked-count">${done} of ${total} done</span>`
+    + `<object class="linked-lines">${shown.slice(0, 2).map(line).join("")}</object>${shown.length > 2 ? `<span class="linked-more">+ ${shown.length - 2} more</span>` : ""}`
+    + `${counts(main)}${checkLine(main, context)}</a>`;
 }
 
 /** The Flat main cards by column: active main stories with a column and a shown child the filters keep */

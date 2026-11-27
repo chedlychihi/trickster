@@ -6,7 +6,7 @@ const { esc, day, part } = require("./html");
 const { waitingIn } = require("./registry");
 const { cardContext, pictureName } = require("./board-card");
 const { storyEstimate } = require("../story/estimates");
-const { noTick, openSteps } = require("../story/steps");
+const { noTick, openSteps, stepCount } = require("../story/steps");
 const { panelTop } = require("./panel-head");
 const { moveLog, logSection, linked, stamp } = require("./panel-log");
 const { prCheck, handoffCard } = require("./panel-handoff");
@@ -33,9 +33,9 @@ function stepRow(step) {
 
 function steps(item) {
   const list = [...(item.steps || [])].sort((a, b) => a.id - b.id);
-  const counted = list.filter((step) => !noTick(step));
+  const { done, total } = stepCount(list);
   const full = openSteps(list) >= 30;
-  return `<section class="psec" data-steps><h3>Steps · ${counted.filter((step) => step.done).length}/${counted.length}</h3>${list.map(stepRow).join("")}`
+  return `<section class="psec" data-steps><h3>Steps · ${done}/${total}</h3>${list.map(stepRow).join("")}`
     + `<form class="row step-add"><input name="text" placeholder="Add a step" maxlength="120"${full ? ' disabled title="A story keeps at most 30 open steps"' : ""}><button${full ? " disabled" : ""}>Add</button></form></section>`;
 }
 

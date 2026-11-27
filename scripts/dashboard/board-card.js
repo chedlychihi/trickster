@@ -2,10 +2,10 @@
 const { esc } = require("./html");
 const { stageGlyph } = require("./stages");
 const { codexOf } = require("./filters");
-const { parentChip } = require("./linked");
 const { roleColour, tagColour } = require("./roles");
 const { laneDot, minutes, elapsed, isRunning, resultOf } = require("./run-rows");
 const { storyEstimate } = require("../story/estimates");
+const { stepCount } = require("../story/steps");
 const { git, repoOf } = require("../ship/context");
 function cardContext(state) {
   let repo = null;
@@ -43,24 +43,41 @@ function cardShots(item, where) {
 }
 /** The kind as shown (`Feature`); the store keeps it lowercase */
 const kindLabel = (kind) => esc(kind ? kind[0].toUpperCase() + kind.slice(1) : "");
+/** `↑ #p <main title>` for a story whose parent is a main story (#222; linked.js re-exports it), else "" */
+function parentChip(item, items) {
+  const main = items.find((one) => one.id === item.parent && one.level === "main");
+  if (!main) return "";
+  const words = `#${main.id} ${main.title}`;
+  return `<span class="parent-chip" title="${esc(`Sub-story of ${words}`)}">↑ ${esc(words)}</span>`;
+}
+// The card's pieces, shared with the Flat main card (linked.js mainCard)
+const checkOf = (item, state) => state.checks.find((one) => one.story === item.id || (one.branch && one.branch === item.link?.branch));
+const checkColour = (check, now) => (!check || resultOf(check, now) === "stopped" ? "faint" : isRunning(check, now) ? "amber" : check.red ? "red" : "green");
+const badges = (item) => (item.milestone || item.tag ? `<span class="badges">${item.milestone ? `<span class="milestone-chip">${esc(item.milestone)}</span>` : ""}${item.tag ? `<span class="tag-chip" style="color:var(--${tagColour(item.tag)});border:1px solid color-mix(in srgb,var(--${tagColour(item.tag)}) 40%,transparent)">${esc(item.tag)}</span>` : ""}</span>` : "");
+/** `☑ d/t` counted as the panel's Steps (stepCount), and `▣ n` pictures */
+function counts(item) {
+  const { done, total } = stepCount(item.steps), pictures = item.pictures?.length;
+  return total || pictures ? `<span class="card-counts">${total ? `<span class="steps${done === total ? " green" : ""}">☑ ${done}/${total}</span>` : ""}${pictures ? `<span class="pic-count muted">▣ ${pictures}</span>` : ""}</span>` : "";
+}
+/** The last check's lane dots and minutes, then the PR in its check colour */
+function checkLine(item, context) {
+  const { state } = context, check = checkOf(item, state);
+  return `${check ? `<span class="check-dots">${check.lanes.map(laneDot).join("")} <span class="muted">${minutes(check.seconds)}</span></span>` : ""}${item.link?.pr ? prPill(item.link.pr, context, checkColour(check, state.now)) : ""}`;
+}
 function drawCard(item, context, { flat = false, needs = false } = {}) {
   const { state } = context;
   const title = item.title, warning = stalled(item, context);
-  const steps = item.steps || [], done = steps.filter((step) => step.done).length;
   const agent = state.agents.find((one) => one.story === item.id);
   const role = agent?.role || item.agent;
-  const check = state.checks.find((one) => one.story === item.id || (one.branch && one.branch === item.link?.branch));
-  const colour = !check || resultOf(check, state.now) === "stopped" ? "faint" : isRunning(check, state.now) ? "amber" : check.red ? "red" : "green";
   const key = `${item.id}:${flat}:${needs}`;
   if (context.cards.has(key)) return context.cards.get(key);
   const html = `<a class="story story-card${needs ? " needs-you" : ""}${warning ? " stalled" : ""}" data-story="${item.id}" href="/story/${item.id}" data-updated="${esc(item.updatedAt)}"${warning ? ` title="${warning}"` : ""}>`
     + `<span class="card-meta"><span class="id-pill" style="color:var(--stage-${esc(item.stage)}-ink);background:var(--stage-${esc(item.stage)}-soft)">${stageGlyph(item.stage)} #${item.id}</span><span class="muted">${kindLabel(item.kind)}${item.size ? ` · ${esc(item.size)}` : ""}${codexOf(item, state) ? ' · <span class="codex-mark">Codex</span>' : ""}</span><span class="grow"></span>${needs ? '<span class="you-badge">you</span>' : ""}<span class="changed-dot" title="Changed since you last looked" hidden></span></span>`
-    + `<b class="card-title" title="${esc(title)}">${esc(title)}</b>${flat ? parentChip(item, state.list.items) : ""}${item.milestone || item.tag ? `<span class="badges">${item.milestone ? `<span class="milestone-chip">${esc(item.milestone)}</span>` : ""}${item.tag ? `<span class="tag-chip" style="color:var(--${tagColour(item.tag)});border:1px solid color-mix(in srgb,var(--${tagColour(item.tag)}) 40%,transparent)">${esc(item.tag)}</span>` : ""}</span>` : ""}`
-    + `${item.stage === "look" ? cardShots(item, "look") : ""}${steps.length || item.pictures?.length ? `<span class="card-counts">${steps.length ? `<span class="steps${done === steps.length ? " green" : ""}">☑ ${done}/${steps.length}</span>` : ""}${item.pictures?.length ? `<span class="pic-count muted">▣ ${item.pictures.length}</span>` : ""}</span>` : ""}`
+    + `<b class="card-title" title="${esc(title)}">${esc(title)}</b>${flat ? parentChip(item, state.list.items) : ""}${badges(item)}`
+    + `${item.stage === "look" ? cardShots(item, "look") : ""}${counts(item)}`
     + `${role ? `<span class="card-agent"><span class="avatar" style="background:${roleColour(role, state)}">${esc(role[0]?.toUpperCase())}</span>${esc(role)}</span>${agent ? `<span class="muted ellipsis">${esc(agent.doing || agent.job)} · ${elapsed(agent.since, state.now)}</span>` : ""}` : ""}`
-    + `${check ? `<span class="check-dots">${check.lanes.map(laneDot).join("")} <span class="muted">${minutes(check.seconds)}</span></span>` : ""}`
-    + `${item.link?.pr ? prPill(item.link.pr, context, colour) : ""}${item.resolution?.kind === "parked" ? `<span class="amber">Parked until ${esc(item.resolution.until)}</span>` : ""}${item.stage === "done" ? cardShots(item, "after-merge") : ""}</a>`;
+    + `${checkLine(item, context)}${item.resolution?.kind === "parked" ? `<span class="amber">Parked until ${esc(item.resolution.until)}</span>` : ""}${item.stage === "done" ? cardShots(item, "after-merge") : ""}</a>`;
   context.cards.set(key, html);
   return html;
 }
-module.exports = { cardContext, drawCard, prPill, stalled, kindLabel, shot, pictureName };
+module.exports = { cardContext, drawCard, prPill, stalled, kindLabel, shot, pictureName, parentChip, checkOf, checkColour, badges, counts, checkLine };

@@ -108,6 +108,10 @@ The owner's 9 decisions (27-11), each as agreed:
 - Sub-stories bar cells: today fixed 6x6px, target `flex:1; min-width:4px` → target, max 16px (owner 27-11)
 - Main card lines and `+ n more`: today none, target 2 lines + `+ n more` → target (owner 27-11)
 - Main card Hide/Show: today none, target link-btn → none (owner 27-11)
+- Main card's own signals: built without them, target tag and milestone chips under the title, `☑ d/t`, check dots
+  and PR row → target, drawn by drawCard's pieces (owner 28-11, review of #222)
+- Card `☑ d/t` count: today every step, panel `Steps · d/t` leaves out wont-do, moved, duplicate and parked steps →
+  one helper (`steps.stepCount`) for both (owner 28-11, review of #222)
 - Step progress: today `☑ d/t` text, target segmented bar (tasks) → today's text kept (owner 27-11, #237 Q&A)
 - Panel Sub-stories section: today none, target section → target, main stories only (owner 27-11)
 - Rolled-up checks: today none, target full stage graph per child → compact row per child with a PR (owner 27-11)

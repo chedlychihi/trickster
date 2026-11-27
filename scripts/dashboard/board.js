@@ -49,7 +49,7 @@ function boardParts(state, registry, search = state.query) {
   const parts = Object.fromEntries(state.list.items.filter((item) => item.level !== "main").map((item) => [`card-${item.id}`, draw(item, !inLane(item))])), members = {};
   // Flat main cards (#222): drawn in Flat only, but always their own part and in their column's members
   const mains = mainCards(state.list.items, (child) => predicate(child) && (!query.col || where(child) === query.col)).filter((one) => !query.col || one.column === query.col);
-  for (const { main, column } of mains) parts[`card-${main.id}`] = part(`card-${main.id}`, mainCard(main, column, state.list.items));
+  for (const { main, column } of mains) parts[`card-${main.id}`] = part(`card-${main.id}`, mainCard(main, column, context));
   for (const stage of columns) {
     const cards = active.filter((item) => where(item) === stage.id), heads = mains.filter((one) => one.column === stage.id).map((one) => one.main);
     parts[`col-${stage.id}`] = part(`col-${stage.id}`, `<section class="col" data-col="${esc(stage.id)}" data-column="${esc(stage.id)}">${query.group === "off" ? heads.map((main) => parts[`card-${main.id}`]).join("") : ""}${cards.map((item) => parts[`card-${item.id}`]).join("")}</section>`);
