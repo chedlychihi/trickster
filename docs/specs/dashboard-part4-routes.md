@@ -143,5 +143,5 @@ Test files: `test/dashboard-part4-actions.test.js`, `test/dashboard-part4-rules.
 
 ## Status
 
-Specced 26-11 with `dashboard-part4.md`; owner confirmed 26-11; spec review 26-11 applied. Not built. Tests first:
+Specced 26-11 with `dashboard-part4.md`; owner confirmed 26-11; spec review 26-11 applied. Built 27-11 (actions-panel.js). Tests first:
 commit "Tests first: #75 dashboard part 4" (dashboard-part4-actions.test.js; the named rules in -rules.test.js).

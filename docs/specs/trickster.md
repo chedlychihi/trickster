@@ -721,6 +721,7 @@ filters, card signals, Inbox exits, Answer and Stop, and Done apart by day. Runn
 store lock. Check records include pid, branch, SHA, PR, story and planned lanes; Stop requests flow through the
 cache into the runner's AbortSignal. `dashboard.wip` and `dashboard.stageHints` configure column hints.
 Open: supplied-test conflicts, full-suite and short-path checks, the browser comparison and Windows process-tree Stop.
+Dashboard part 4 (#75), built: the story panel (dashboard-part4.md) and its five POST routes plus the picture GET.
 Open: a page extension's module is loaded without the per-clone approval (phase 5's).
 Kind and fact extensions built (Spec values, "Kind and fact extensions"): a
 project's own story kinds (`like` for the branch prefix, skipped stages and tests-first gate) and fact kinds

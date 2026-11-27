@@ -255,6 +255,6 @@ Test files: `test/dashboard-part4.test.js`, `test/dashboard-part4-rules.test.js`
 
 Specced 26-11 from the owner's side-by-side rounds 3-4 on #75 (stepper, Move, hand-off, estimate, story words, Idea
 dialog, live hint). Target pictures `dashboard-part4-1.png` to `-6.png` drawn. Owner confirmed 26-11: the values
-above, every guess as drafted, and the pictures. Spec review 26-11 (5 gaps, 8 smaller items) applied. Not built.
+above, every guess as drafted, and the pictures. Spec review 26-11 (5 gaps, 8 smaller items) applied. Built 27-11 (panel.js, panel-head, panel-log, panel-handoff, edit-dialog).
 Tests first: commit "Tests first: #75 dashboard part 4" (39 failing: the panel 14, routes 12, rules 4, client 8, phase6's move log; the
 client's DOM hooks in its header; rules without a named function held by the journeys).
