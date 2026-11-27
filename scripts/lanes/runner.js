@@ -15,7 +15,7 @@ function spawnWorker() {
   // it could taskkill the lane, and the lane's grandchildren (silent breakaway) lived on. Detached, the worker sees
   // the runner go (IPC disconnect, parent watch) and kills the whole tree itself.
   return spawn(process.execPath, [path.join(__dirname, "worker.js")], {
-    env: { ...scrubEnvironment(), [PARENT_ENV]: String(process.pid) }, shell: false, detached: process.platform === "win32",
+    env: { ...scrubEnvironment(process.env, ["TRICKSTER_TREE_KILL"]), [PARENT_ENV]: String(process.pid) }, shell: false, detached: process.platform === "win32",
     windowsHide: true, stdio: ["ignore", "ignore", "pipe", "ipc"],
   });
 }

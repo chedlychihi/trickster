@@ -12,12 +12,16 @@ function inboxOf(state) {
   const stale = (item) => state.now - Date.parse(item.touchedAt) >= (state.config.stories.staleDays * 86400000);
   return { rows, stale, n: rows.length, snoozed: all.length - rows.length, staleN: rows.filter(stale).length };
 }
-function triageForms(item, state) {
+/** The main-story menu's options (triage, Edit): a full one disabled, unless it is the story's own (selected) */
+function mainOptions(state, selected = null) {
   const cap = state.config.stories.caps.openPerMain;
-  const mains = mainsOf(state.list.items).filter((one) => one.stage !== "done").map((main) => {
-    const n = openFor(state.list, main.id).length;
-    return `<option value="${main.id}"${n >= cap ? " disabled" : ""}>#${main.id} ${esc(main.title)} · ${n}/${cap} open${n >= cap ? " · full" : ""}</option>`;
+  return mainsOf(state.list.items).filter((one) => one.stage !== "done").map((main) => {
+    const n = openFor(state.list, main.id).length, own = main.id === selected;
+    return `<option value="${main.id}"${n >= cap && !own ? " disabled" : ""}${own ? " selected" : ""}>#${main.id} ${esc(main.title)} · ${n}/${cap} open${n >= cap ? " · full" : ""}</option>`;
   }).join("");
+}
+function triageForms(item, state) {
+  const mains = mainOptions(state);
   const tomorrow = new Date(state.now + 86400000).toISOString().slice(0, 10);
   const fields = { accept: `<label>Under main story <select name="main"><option value="">Choose</option>${mains}</select></label><label>or as a step on # <input name="story" type="number" min="1" placeholder="story id"></label>`,
     duplicate: '<label>Duplicate of # <input name="to" type="number" min="1" required></label>',
@@ -29,4 +33,4 @@ function inboxBlock(state, query) {
   const { rows, stale, n, snoozed, staleN } = inboxOf(state);
   return part("inbox", `<section class="inbox-strip" data-inbox><div class="row"><h2>${stageGlyph("inbox")} Inbox · ${n}${staleN ? ` <span class="amber">· ${staleN} stale</span>` : ""}</h2><span class="grow"></span>${snoozed ? `<span class="faint">${snoozed} snoozed</span>` : ""}</div>${rows.slice(0, query.col === "inbox" ? n : 5).map((item) => `<div class="inbox-row" data-inbox-item="${item.id}" data-updated="${esc(item.updatedAt)}"><div class="row"><a class="id-pill" href="/story/${item.id}">${stageGlyph("inbox")} #${item.id}</a><span class="ellipsis">${esc(item.title)}</span><span class="grow"></span>${item.parent ? `<span class="faint">from <a href="/story/${item.parent}">#${item.parent}</a></span>` : ""}<span class="faint">${Math.floor((state.now - Date.parse(item.touchedAt)) / 86400000)} d</span>${stale(item) ? '<span class="stale-badge">stale</span>' : ""}${["accept", "duplicate", "decline", "snooze"].map((exit) => `<button data-triage="${exit}">${exit[0].toUpperCase() + exit.slice(1)}</button>`).join("")}</div>${triageForms(item, state)}</div>`).join("") || '<p class="empty">Inbox empty</p>'}${n > 5 && query.col !== "inbox" ? `<a href="${esc(href(query, "col", "inbox"))}">Show all ${n}</a>` : ""}</section>`);
 }
-module.exports = { inboxOf, inboxBlock };
+module.exports = { inboxOf, inboxBlock, mainOptions };

@@ -86,7 +86,10 @@ values. Dashboard part 3 (#74) adds main-story swimlanes and Flat view, shareabl
 triage, answers, check Stop requests, After merge by day and On hold. Running now is on the Board; `/running` and
 `/today` return 404. `dashboard.wip` sets advisory column limits (1–99); `dashboard.stageHints` overrides column hints
 (up to 120 characters). The implementation is under acceptance checks; supplied-test conflicts and the Windows
-process-tree and visual checks remain open. Phase 5a adds `trickster check [--all] [--lane <name>]`:
+process-tree and visual checks remain open. Dashboard part 4 (#75) draws the story panel whole (head, chips, stepper,
+Next line, Answer box, Done when, Steps, Move log with Undo last move, Log by stage, PR and last check, hand-off card,
+pictures, your note, Edit dialog) and lets you answer, tick or add a step, save or clear the note, edit, add a picture
+and move a story from it, each change but the answer with an Undo toast; cards show their pictures. Phase 5a adds `trickster check [--all] [--lane <name>]`:
 changed files select lanes (uncovered files use `fallbackLane`), green results can be cached, and `--all` runs every
 lane. Each command needs the owner's approval in this clone (`trickster approve <lane>`, behind Claude Code's Allow
 prompt; it prints what it saved or why not) before its first run or after its text or the config's `env.pass` changes. Approvals cover the command text

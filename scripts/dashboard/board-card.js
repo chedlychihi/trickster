@@ -32,6 +32,18 @@ function prPill(pr, context, colour = "faint") {
   // The card is an anchor. An object keeps its secondary PR link valid without closing the outer anchor in HTML parsing.
   return `<span class="pr-pill"><i class="pr-dot" style="background:var(--${colour})"></i>${url ? `<object><a href="${esc(url)}">PR #${esc(pr)}</a></object>` : `PR #${esc(pr)}`}</span>`;
 }
+// Card pictures (dashboard-story-panel.md "Card pictures"): Before = the first, After = the last; never a file path
+const pictureName = (file) => String(file || "").split(/[\\/]/).pop();
+const shotSrc = (one) => `/api/pictures/${encodeURIComponent(pictureName(one?.path))}`;
+const shot = (one, label, alt = label) => `<img src="${esc(shotSrc(one))}" alt="${esc(alt)}" loading="lazy">`;
+const beforeAfter = (pictures) => (pictures.length > 1 ? [[pictures[0], "Before"], [pictures.at(-1), "After"]] : pictures.length ? [[pictures[0], "Before"]] : []);
+/** A Your look card's cover (labels under) or an After merge card's small thumbnails (labels above) */
+function cardShots(item, where) {
+  const pairs = beforeAfter(item.pictures || []);
+  if (!pairs.length) return "";
+  if (where === "look") return `<span class="card-cover">${pairs.map(([one, label]) => `<span class="shot">${shot(one, label)}<small>${label}</small></span>`).join("")}</span>`;
+  return `<span class="card-thumbs">${pairs.map(([one, label]) => `<span class="shot"><small>${label}</small>${shot(one, label)}</span>`).join("")}</span>`;
+}
 /** The kind as shown (`Feature`); the store keeps it lowercase */
 const kindLabel = (kind) => esc(kind ? kind[0].toUpperCase() + kind.slice(1) : "");
 function drawCard(item, context, { flat = false, needs = false } = {}) {
@@ -48,11 +60,11 @@ function drawCard(item, context, { flat = false, needs = false } = {}) {
   const html = `<a class="story story-card${needs ? " needs-you" : ""}${warning ? " stalled" : ""}" data-story="${item.id}" href="/story/${item.id}" data-updated="${esc(item.updatedAt)}"${warning ? ` title="${warning}"` : ""}>`
     + `<span class="card-meta"><span class="id-pill" style="color:var(--stage-${esc(item.stage)}-ink);background:var(--stage-${esc(item.stage)}-soft)">${stageGlyph(item.stage)} #${item.id}</span><span class="muted">${kindLabel(item.kind)}${item.size ? ` · ${esc(item.size)}` : ""}${codexOf(item, state) ? ' · <span class="codex-mark">Codex</span>' : ""}</span>${parent ? `<span class="faint">part of #${parent.id}</span>` : ""}<span class="grow"></span>${needs ? '<span class="you-badge">you</span>' : ""}<span class="changed-dot" title="Changed since you last looked" hidden></span></span>`
     + `<b class="card-title" title="${esc(title)}">${esc(title)}</b>${item.milestone || item.tag ? `<span class="badges">${item.milestone ? `<span class="milestone-chip">${esc(item.milestone)}</span>` : ""}${item.tag ? `<span class="tag-chip" style="color:var(--${tagColour(item.tag)});border:1px solid color-mix(in srgb,var(--${tagColour(item.tag)}) 40%,transparent)">${esc(item.tag)}</span>` : ""}</span>` : ""}`
-    + `${steps.length ? `<span class="steps${done === steps.length ? " green" : ""}">☑ ${done}/${steps.length}</span>` : ""}`
+    + `${item.stage === "look" ? cardShots(item, "look") : ""}${steps.length || item.pictures?.length ? `<span class="card-counts">${steps.length ? `<span class="steps${done === steps.length ? " green" : ""}">☑ ${done}/${steps.length}</span>` : ""}${item.pictures?.length ? `<span class="pic-count muted">▣ ${item.pictures.length}</span>` : ""}</span>` : ""}`
     + `${role ? `<span class="card-agent"><span class="avatar" style="background:${roleColour(role, state)}">${esc(role[0]?.toUpperCase())}</span>${esc(role)}</span>${agent ? `<span class="muted ellipsis">${esc(agent.doing || agent.job)} · ${elapsed(agent.since, state.now)}</span>` : ""}` : ""}`
     + `${check ? `<span class="check-dots">${check.lanes.map(laneDot).join("")} <span class="muted">${minutes(check.seconds)}</span></span>` : ""}`
-    + `${item.link?.pr ? prPill(item.link.pr, context, colour) : ""}${item.resolution?.kind === "parked" ? `<span class="amber">Parked until ${esc(item.resolution.until)}</span>` : ""}</a>`;
+    + `${item.link?.pr ? prPill(item.link.pr, context, colour) : ""}${item.resolution?.kind === "parked" ? `<span class="amber">Parked until ${esc(item.resolution.until)}</span>` : ""}${item.stage === "done" ? cardShots(item, "after-merge") : ""}</a>`;
   context.cards.set(key, html);
   return html;
 }
-module.exports = { cardContext, drawCard, titleOf, prPill, stalled, kindLabel };
+module.exports = { cardContext, drawCard, titleOf, prPill, stalled, kindLabel, shot, pictureName };

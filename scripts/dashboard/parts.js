@@ -1,7 +1,8 @@
 // The same drawers serve full pages and live parts. Only parts used by a page are watched beyond the Board.
 const crypto = require("node:crypto");
 const { esc, part } = require("./html");
-const { boardPage, boardParts, storyPanel } = require("./board");
+const { boardPage, boardParts } = require("./board");
+const { storyPanel } = require("./panel");
 const { navCounts } = require("./shell");
 const { todoPage } = require("./lists");
 const { checksPage, runsPage, runPage } = require("./checks");

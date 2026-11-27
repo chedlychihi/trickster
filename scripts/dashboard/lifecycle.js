@@ -5,6 +5,7 @@
 const { STAGES } = require("../story/stages");
 const { esc, took, day } = require("./html");
 const { stageColour } = require("./stages");
+const { dayLabel } = require("./after-merge");
 
 const stepsOf = (stages) => stages.filter((stage) => !["todo", "hold"].includes(stage.id));
 const placeOf = (stage) => (stage === "todo" ? "inbox" : stage);
@@ -15,6 +16,8 @@ function positionOf(story, steps, waiting) {
   const stage = story.stage === "hold" ? [...(story.stageLog || [])].reverse().find((entry) => entry.stage !== "hold")?.stage : story.stage;
   return steps.findIndex((step) => step.id === placeOf(stage));
 }
+
+const holdSince = (log) => { const at = [...log].reverse().find((entry) => entry.stage === "hold")?.at; return at ? dayLabel(at) : ""; };
 
 /** The stepper; options: stages (the registry's, extensions in place), waiting (the extension stage's id it waits in) */
 function stepper(story, { stages = STAGES, waiting = null } = {}) {
@@ -30,7 +33,7 @@ function stepper(story, { stages = STAGES, waiting = null } = {}) {
     const title = `${step.label}${start >= 0 ? ` · ${day(log[start].at)}` : ""}`;
     return `<li class="st ${state}" data-step="${esc(step.id)}" data-state="${state}" title="${esc(title)}" style="--c:${stageColour(step.id)}"><i aria-hidden="true">${state === "done" ? "✓" : state === "now" ? "●" : ""}</i><span>${esc(step.label)}</span>${time ? `<small>${esc(time)}</small>` : ""}</li>`;
   });
-  return `<ol class="stepper" data-stepper${hold ? " data-hold" : ""} aria-label="Lifecycle">${cells.join("")}</ol>${hold ? '<p class="hold-mark">On hold</p>' : ""}`;
+  return `<ol class="stepper" data-stepper${hold ? " data-hold" : ""} aria-label="Lifecycle">${cells.join("")}</ol>${hold ? `<p class="hold-mark">On hold${holdSince(log) ? ` · since ${esc(holdSince(log))}` : ""}</p>` : ""}`;
 }
 
 /** The open stories per stage, the Board's head line; a story in an extension stage counts there (where: item → id) */

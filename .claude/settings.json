@@ -51,8 +51,7 @@
     "trickster": {
       "source": {
         "source": "github",
-        "repo": "chedlychihi/trickster",
-        "ref": "v0.1.4-dev.6"
+        "repo": "chedlychihi/trickster"
       }
     }
   }
