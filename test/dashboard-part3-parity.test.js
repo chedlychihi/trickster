@@ -22,7 +22,7 @@ test("visual parity with GNG (#85): B1-B10, N1-N3 on the Board and its style she
   const dashboard = await serve(t, where.main);
   const page = await get(dashboard);
 
-  await t.test("B1 column heads: unboxed 24px line, label 13px/600 #b4bac4, the faint count right after it; heads not stretched", async () => {
+  await t.test("B1 column heads: unboxed 24px line, label 13px/600 --colhead (#237), the faint count right after it; heads not stretched", async () => {
     const head = colhead(page, "todo"), chain = [PAGE, '<div class="colheads">', head.slice(0, head.indexOf(">") + 1)];
     const box = look(chain);
     assert.ok(isBare(box.background) && isBare(box["background-color"]), `no background: ${box.background}`);
@@ -30,7 +30,7 @@ test("visual parity with GNG (#85): B1-B10, N1-N3 on the Board and its style she
     assert.ok(isBare(box.border), `no box: ${box.border}`);
     assert.equal(height(box), "24px");
     const label = look(find(head, /^Next$/, chain.slice(0, -1)).chain);
-    assert.deepEqual([label["font-size"], label["font-weight"], String(label.color).toLowerCase()], ["13px", "600", "#b4bac4"]);
+    assert.deepEqual([label["font-size"], label["font-weight"], String(label.color).toLowerCase()], ["13px", "600", "var(--colhead)"]);
     const count = look(find(head, /^4$/, chain.slice(0, -1)).chain);
     assert.equal(count.color, "var(--faint)");
     assert.notEqual(count["margin-left"], "auto", "the count is not pushed right");
@@ -95,11 +95,6 @@ test("visual parity with GNG (#85): B1-B10, N1-N3 on the Board and its style she
     assert.match(String(pill.border || pill["border-color"]), /var\(--line2\)/);
   });
 
-  await t.test("B7 Done days stacked in the Done lane, not side-by-side columns", () => {
-    const d = look([PAGE, '<div class="done-days">']);
-    assert.ok(!(d.display === "flex" && (d["flex-direction"] || "row") !== "column"), `done days: ${d.display} ${d["flex-direction"]}`);
-  });
-
   await t.test("B8 Last runs row: a grid with minutes 64px and age 80px, the status pill, Log 24px", () => {
     const red = lastRun(page, 7), green = lastRun(page, 6), chain = [PAGE, '<section class="running-strip">', red.slice(0, red.indexOf(">") + 1)];
     const row = look(chain);
@@ -148,8 +143,8 @@ test("visual parity with GNG (#85): B1-B10, N1-N3 on the Board and its style she
     assert.equal(look(find(card(page, 6), /^Search box$/, at.slice(0, -1)).chain)["font-size"], "13px");
   });
 
-  await t.test("N2 card PR line: a 7px status dot, PR #n 12px --muted", () => {
-    for (const [id, pr, fill] of [[6, 31, "amber"], [7, 12, "red"], [9, 40, "faint"]]) {
+  await t.test("N2 card PR line: a 7px status dot, PR #n 12px --muted; no github.com origin: the CI state unknown, --faint (#237)", () => {
+    for (const [id, pr, fill] of [[6, 31, "faint"], [7, 12, "faint"], [9, 40, "faint"]]) {
       const html = card(page, id), at = inCard(page, id).slice(0, -1);
       assert.doesNotMatch(text(html), /● PR #/, "no text bullet");
       const label = look(find(html, new RegExp(`^PR #${pr}$`), at).chain);

@@ -70,4 +70,7 @@ Visual-only (screenshot): kbd ink, panel above the column heads, segment size, D
 
 ## Status
 
-Spec agreed 27-11, spec review gaps settled the same day; tests next.
+Spec agreed 27-11, spec review gaps settled the same day. Tests first: the branch's commit "Tests first: #237/#238
+colour pass and Board interaction rest (failing)" (10 failing: 7 in `test/dashboard-colour-pass.test.js`; rewritten:
+parity B1 `--colhead`, N2 dot `--faint` without a github.com origin, On hold drawn at 0; removed: parity B7, Done days
+stacked, now a screenshot check). Code next.
