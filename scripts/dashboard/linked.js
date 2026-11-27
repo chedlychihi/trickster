@@ -65,8 +65,8 @@ function rolledRow(child, state) {
     + `${check ? `<span class="check-dots">${check.lanes.map(laneDot).join("")}</span><span class="muted">${minutes(check.seconds)}</span>` : '<span class="faint">no check yet</span>'}</div>`;
 }
 /** The stories Link existing may pick: no main story, not in the Inbox, not a main story */
-const picks = (items) => items.filter((one) => !one.parent && one.level !== "main" && one.stage !== "inbox")
-  .map((one) => `<li data-link-pick="${one.id}" data-updated="${esc(one.updatedAt)}" hidden><button type="button">#${one.id} ${esc(one.title)} <span class="faint">${esc(one.stage)}</span></button></li>`).join("");
+const picks = (items, label) => items.filter((one) => !one.parent && one.level !== "main" && one.stage !== "inbox")
+  .map((one) => `<li data-link-pick="${one.id}" data-updated="${esc(one.updatedAt)}" hidden><button type="button">#${one.id} ${esc(one.title)} <span class="faint">${esc(label(one.stage))}</span></button></li>`).join("");
 
 /** The panel's Sub-stories section (decisions 5, 6, 8), on main stories only */
 function subsSection(main, state, label = (stage) => stage) {
@@ -76,7 +76,7 @@ function subsSection(main, state, label = (stage) => stage) {
   return `<section class="psec" data-subs><h3>Sub-stories · ${done} of ${total} done</h3><span class="linked-bar">${barOf(shown)}</span>`
     + `${shown.map((child) => subRow(child, state, label)).join("") || '<p class="empty">None yet: add one, or link a story that exists.</p>'}`
     + `<div class="row sub-buttons">${buttons}${next ? `<a class="button" href="/story/${next.id}">Open next sub-story</a>` : ""}</div>`
-    + `${buttons ? `<div data-sub-box></div><ul class="link-list" data-link-list hidden>${picks(items)}</ul>` : ""}`
+    + `${buttons ? `<div data-sub-box></div><ul class="link-list" data-link-list hidden>${picks(items, label)}</ul>` : ""}`
     + `${withPr.length ? `<h3>Their pull requests and checks</h3>${withPr.map((child) => rolledRow(child, state)).join("")}` : ""}</section>`;
 }
 

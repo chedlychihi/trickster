@@ -171,3 +171,7 @@ contract, the subs route's gate and answer, step count via `steps.noTick`, live 
 Tests first: commit "Tests first: #222 Board linked stories (failing)" (24 failing: 21 new in the three Test files, 3
 rewritten in dashboard-part3.test.js and dashboard-part3-cards.test.js where the `[main]` prefix and `part of #` go);
 the rule names and the DOM contract are in each test file's head.
+Built 27-11: `scripts/dashboard/linked.js` (the rules, the Flat main card, the Sub-stories section and rolled-up rows),
+lanes.js, board.js, board-card.js (chip; `titleOf` removed), after-merge.js (chip on Done cards), panel.js, actions.js +
+server.js (`POST /api/stories/<main>/subs`), board-keys.js (`p`), panel-edit.js (Add, Link existing), board.css,
+panel.css, shell.js; the 24 tests pass. Looked at by screenshot against pictures 1, 2, 4, 5, 6, 7.

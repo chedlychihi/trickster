@@ -4,7 +4,7 @@ Every feature of the first project's original workflow, as core / project-only /
 owns this file except the Dashboard section (story #31). It is the one checklist for switching the first project to
 the trickster plugin: a missing feature is looked up here first.
 
-**Core rows done: 174 of 290** (27-11; Dashboard 49 of 107, Workflow 125 of 183). Counted from the rows: one per table
+**Core rows done: 180 of 289** (27-11; Dashboard 55 of 106, Workflow 125 of 183). Counted from the rows: one per table
 line, the status the first word of Trickster today, core when its Story cell does not start with project-only or dropped.
 
 ## Dashboard
@@ -14,8 +14,8 @@ The first project's dashboard: `tools/dashboard/` (119 files, ~15,800 lines; rea
 9c8de94 on 27-11 (story #225). Line refs are the first project's unless a cell names a trickster file. Status: **done**,
 **partial** or **missing**, with the trickster file:line. Story: the open owner: #75 (part 4, the story panel), "#31 part
 5" (Checks and Runs), #222 (linked stories), #232 (gaps without a part); or **project-only**, or **dropped
-(owner decision)** naming the spec that left it out; n/a when done. Counts (27-11): 49 done, 34 partial, 48 missing
-(13 of them project-only, 10 dropped), 1 different (path routes, project-only); 1 partial row is dropped too.
+(owner decision)** naming the spec that left it out; n/a when done. Counts (27-11, #222 built): 55 done, 31 partial, 45 missing
+(13 of them project-only, 10 dropped), 1 different (path routes, project-only); 2 partial rows are dropped too.
 
 **How each draws.** The original dashboard serves one static `page.html` (page.html:1-10); browser modules (`window.X`, UMD so the server
 and tests `require` them) fetch JSON (`/api/tasks?board=1`, `/api/checks`, `/api/nav`), build escaped HTML and redraw on
@@ -83,9 +83,9 @@ server-side.
 | Narrow columns (inbox, merge) | board-page.js:46; look.css:86 | missing | #232 | dashboard-part3.md: "to confirm"; Inbox is a strip now (inbox.js:28-31). |
 | Kind chip (+ size) | board-page.js:32; board-rules.js:64 | done board-card.js:36,49 | n/a | |
 | Coloured area/tag chips | board-page.js:26; linked-look.css:3-4 | done board-card.js:50; roles.js:17-19 | n/a | A colour per tag; the milestone chip too. |
-| Parent chip "↑ #id main title" | board-page.js:11-16; linked-look.css:2 | partial board-card.js:40,49 (`part of #p`, faint; never a main story) | #222 | Copy `parentChip`. |
-| Sub-stories bar (cell per child, N of M) | board-page.js:17-24; linked-rules.js:12-17; linked-look.css:5-7 | partial lanes.js:24-28 (lane head bar, `d of t done`; no main-story card) | #222 | Copy `barOf` + `.linked*`. |
-| Segmented step/task bar | story-card.js:62-73; linked-look.css:16 | partial board-card.js:51 (`☑ d/t` text) | #222 | Copy `taskBar`. |
+| Parent chip "↑ #id main title" | board-page.js:11-16; linked-look.css:2 | done linked.js:23-28 (`parentChip`, outside lanes: Flat, On hold, After merge) | n/a | Replaces the `[main]` prefix and `part of #p`. |
+| Sub-stories bar (cell per child, N of M) | board-page.js:17-24; linked-rules.js:12-17; linked-look.css:5-7 | done linked.js:16-21,42-58 (lane head bar; Flat main card with 2 lines and `+ n more`) | n/a | No Hide/Show (dashboard-linked.md decision 2). |
+| Segmented step/task bar | story-card.js:62-73; linked-look.css:16 | partial board-card.js:51 (`☑ d/t` text) | dropped (owner decision): dashboard-linked.md decision 4 | Cards keep `☑ d/t`. |
 | Steps / pictures badges | board-rules.js:67-68; look.css:70 | partial board-card.js:51 (steps, green when all done; no pictures badge) | #75 | Part 4's spec draws it (dashboard-story-panel.md, Card pictures). |
 | "You" badge + orange left edge | board-rules.js:72; look.css:5 | done board-card.js:48-49; board.css:61 | n/a | |
 | Late/stalled amber edge | board-rules.js:74; look.css:13 | done board-card.js:17-25; board.css:61 | n/a | 24 h, or 1.5x its estimate. |
@@ -102,7 +102,7 @@ server-side.
 | Head filters: All/Mine/Codex, Area, Batch | dashboard-app.js:50-52; shell.js:39 | done board-head.js:9-24; filters.js:16-28 | n/a | Area and Batch became Main story and Milestone (dashboard-part3.md). |
 | Column filter (click a count) | board-page.js:203 | done lanes.js:16; board.js:47 | n/a | `?col=<stage>`. |
 | Group by main story bands | board-page.js:50-56,65; linked-rules.js:20-30; linked-look.css:8-9 | done lanes.js:19-30; board.js:79 | n/a | `?group=off` is Flat. |
-| Keys j/k/h/l, Enter, 1-5, ?, a, p | board-rules.js:109-124; dashboard-app.js:130-148 | partial board-keys.js:53-72; client.js:103-110 (all but `p`) | #222 | `p` is Set parent. |
+| Keys j/k/h/l, Enter, 1-5, ?, a, p | board-rules.js:109-124; dashboard-app.js:130-148 | done board-keys.js:45-56,66-86; client.js:103-110 | n/a | `p` opens the panel's Edit on Main story. |
 | Selected card outline; shortcuts sheet | look.css:5; palette.js:158-161 | done board.css:60; shell.js:72 | n/a | |
 | Drag rank in Next with Undo | board-page.js:157-176 | missing | dropped (owner decision): dashboard-part3.md Not included | |
 | After-merge band (lanes, sort, Show older) | board-page.js:66-133; board-rules.js:130-138 | done after-merge.js:23-35 | n/a | Extension stages after Merge take the release/live lanes. |
@@ -140,9 +140,9 @@ server-side.
 | Edit dialog: title, words, stage, needs, kind, PR, branch | story-panel.js:216-236,263-268; linked-ui.js:124-136 | missing | #75 | `<dialog>`, POST set via typedSet with expect=updatedAt. |
 | Edit: steps add/done/delete with Undo | story-panel.js:221,232,245-255 | missing | #75 (add, tick); delete dropped (owner decision, #22) | |
 | Delete story, delayed Undo, confirm with sub-stories | story-panel.js:256-262; linked-ui.js:137-146 | missing | dropped (owner decision): part 4 spec (#75), an item ends with a resolution (#22) | |
-| Sub-stories section, Add, Link existing, Open next | linked-ui.js:27-58,94-110 | missing | #222 | Children by filtering `parent`. |
-| Rolled-up PRs and checks of sub-stories | linked-ui.js:31-39 | missing | #222 | |
-| Parent line, Set parent (P), one level | linked-ui.js:45-46,63-92 | missing | #222 | Part 4 adds a `Sub-story of #p` chip; links.parentFrom enforces one level. |
+| Sub-stories section, Add, Link existing, Open next | linked-ui.js:27-58,94-110 | done linked.js:72-83; panel-edit.js:84-131 | n/a | Add posts `/api/stories/<main>/subs`; Link existing uses the Edit POST. |
+| Rolled-up PRs and checks of sub-stories | linked-ui.js:31-39 | done linked.js:62-66 (one compact row per child with a PR) | n/a | No full check graph (dashboard-linked.md decision 8). |
+| Parent line, Set parent (P), one level | linked-ui.js:45-46,63-92 | done panel-head.js (`Sub-story of #p` chip); board-keys.js:45-56 (`p`) | n/a | No separate parent line (decision 7); links.parentFrom enforces one level. |
 | Branch facts (not pushed, dirty, last commit) | linked-ui.js:15-25,55-56; tasks.js:170-230 | missing | dropped (owner decision): part 4 spec (#75), the branch log fold | |
 | Technical details JSON fold; h3 section rules | story-panel.js:130; lifecycle.css:72-80 | missing (`.card` boxes, board.js:91-98) | #75 | |
 | Writes send expect=updatedAt | story-panel.js:178,182,191,267 | done client.js:59; board-actions.js:59; actions.js:9-10 | n/a | Part 4 sets `data-updated` after each 200. |
@@ -216,7 +216,7 @@ server-side.
 - **Components.** The original dashboard's lifecycle.css (stepper, run rows, After-merge band, chips, steps),
   linked-look.css (parent chip, bars, bands), shell-look.css (dot, phone bar), look.css:2-105 (cards, strips, columns,
   toasts, dialogs). Trickster's look.css (shell, toasts, dialogs, stepper, panel, phone bar) and board.css (strips, run
-  rows, lanes, cards, After merge); left: linked-look.css's parent chip and bars (#222), lifecycle.css's panel parts
+  rows, lanes, cards, After merge, linked-look.css's parent chip and bars: #222); left: lifecycle.css's panel parts
   (#75).
 
 ### Port order
@@ -230,8 +230,8 @@ the data and live layer (part 2: #70); server render won over a JSON state API. 
 - **#31 part 5**: checks-page.js, checks-insights.js, checks.js, runs-page.js + css, pipeline-render.js graph, Start a
   check and Re-run, the GitHub banner, kept.js and the gh answers cache, the ship queue, the palette's groups and story
   actions.
-- **#222**: linked-rules.js, linked-look.css, linked-ui.js (Sub-stories, Add, Link existing, Open next, rolled-up PRs,
-  Set parent and `p`), story-card.js `taskBar`, board-page.js `parentChip`.
+- **#222** (built in linked.js; `taskBar` dropped, decision 4): linked-rules.js, linked-look.css, linked-ui.js
+  (Sub-stories, Add, Link existing, Open next, rolled-up PRs, Set parent and `p`), board-page.js `parentChip`.
 - **#232**: the error box, runs per agent, the work-submitted tag, number pills on every page, narrow
   columns, opening the browser at start, earlier runs in the panel, the Codex inbox page.
 

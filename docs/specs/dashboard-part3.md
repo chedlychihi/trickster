@@ -148,15 +148,16 @@ What each key touches (everything else stays whole):
   filters, in main-story order (`order`, then id); `No main story` last. Folding is per browser (`trickster:lanes`),
   re-applied by `board-keys.js` after every swap of the `lanes` part.
 - A `level: "main"` item is never a card (it is its lane). A story's lane is its nearest main-story ancestor through
-  `parent`; a part (a story whose parent is a story) is its own card there, with `part of #<p>` faint on line 1.
-- Lane head: the chevron, `#id` faint, the name bold, a bar (a 6px cell per story of the main story, its stage colour;
-  `title` `#id title · stage`), `d of t done` muted, `o/c open` (c = `stories.caps.openPerMain`; at c: `--amber`, title
-  `Full: new stories for it wait in the Inbox`). t = its stories except Inbox items and those resolved `moved`,
-  `duplicate` or `wont-do`; d = those resolved `done`; o = #22's caps check's own count (called, never recomputed).
+  `parent`; a part (a story whose parent is a story) is its own card there (#222: no `part of #<p>` line).
+- Lane head: the chevron, `#id` faint, the name bold, a bar (a cell per story of the main story, its stage colour;
+  `title` `#id title · stage`; #222: dashboard-linked.md decision 1), `d of t done` muted, `o/c open` (c =
+  `stories.caps.openPerMain`; at c: `--amber`, title `Full: new stories for it wait in the Inbox`). t = its stories
+  except Inbox items and those resolved `moved`, `duplicate` or `wont-do`; d = those at Done or resolved `done` (#222);
+  o = #22's caps check's own count (called, never recomputed). A main story at Done has no lane unless `?main` names it.
 - Lane body: a cell per column on the column heads' grid. Without a filter, a lane whose stories are all closed shows
   its head only, folded.
-- Flat (`?group=off`): no lanes; part 2's `col-<stage>` columns under the same column heads, each card titled
-  `[<main story>] <title>` (picture 6).
+- Flat (`?group=off`): no lanes; part 2's `col-<stage>` columns under the same column heads, each card with
+  the parent chip `↑ #p <main title>` and each active main story as its own card (#222, dashboard-linked.md).
 
 ### Card (the reference's, `a.story-card[data-story][data-updated]`)
 
@@ -166,8 +167,8 @@ bg `--card`, border `--line`, radius 8px, padding 8px 9px, gap 6px; hover `--car
    (`--muted` 11px), ` · <size>`, ` · Codex` (`--violet`) with a Codex card or job; right: `you` (`--you`, border
    `--you-line`) when it needs you; the changed dot (6px `--accent`, title `Changed since you last looked`, per
    browser: `trickster:opened`; a browser without the key stores every card as seen and shows no dot).
-2. Title, cut at 2 lines (`…`), the whole title in `title`; form `[<main story>] <title>` where no lane names it (Flat,
-   After merge, On hold).
+2. Title, cut at 2 lines (`…`), the whole title in `title`; under it the parent chip where no lane names the main story
+   (Flat, After merge, On hold; #222).
 3. Chips: the milestone (`--accent-ink`, border `--accent-line`), the work tag (`--muted`, border `--line2`).
 4. Steps `☑ d/t` (11px, muted; `--green` when all done).
 5. The agent: avatar (16px circle in the role colour, the role's first letter in `--bg`) and the role; under it
@@ -231,7 +232,7 @@ two agents):
    hostile value (`"><script>`) is escaped; `/api/part/lanes` with the page's query equals the filtered page's lanes.
 4. Lanes: order, the part in its main story's lane, no card for a main story, `d of t done` and `o/c open` (amber at the
    cap); a closed lane folded. `?group=off`: Flat pressed, no lane, the `col-<stage>` columns, every other block drawn.
-5. Card: id pill colours, `· Codex`, `you` and its edge, the 2-line title with `[main story]` in Flat, the
+5. Card: id pill colours, `· Codex`, `you` and its edge, the 2-line title with the parent chip in Flat (#222), the
    milestone chip, `☑ d/t`, the avatar in the role colour, the check dots, the PR link (github.com origin) and text
    (another host).
 6. Column heads: hint titles, the WIP hint over and at the limit, an empty column folded.
@@ -257,5 +258,5 @@ Specced 25-11 from the owner's side-by-side rounds 1-3 (story #74 steps 6-7, sto
 applied with the owner's yes; routes split into `dashboard-part3-routes.md`. Tests first: 7f44c43 (52 failing: 46 new,
 6 old rewritten). Implementation added 26-11; acceptance open: supplied-test conflicts, Windows process-tree Stop,
 browser comparison, full suite and short-path verification. Tests unchanged. Pure rules: `filters.js` (`queryOf`, `matches`, `mainOf`, `codexOf`),
-`board-card.js` (`stalled`, `titleOf`), `roles.js` (`roleColour`), `inbox.js` (`inboxOf`), `run-rows.js` (`isRunning`, `resultOf`, `usual`),
+`board-card.js` (`stalled`; #222 moved the title rule to `linked.js` `parentChip`), `roles.js` (`roleColour`), `inbox.js` (`inboxOf`), `run-rows.js` (`isRunning`, `resultOf`, `usual`),
 `actions.js` (`triageFields`); lane caps call `story/mains.js` `openFor`.
