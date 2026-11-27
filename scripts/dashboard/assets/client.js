@@ -55,10 +55,11 @@
     event.preventDefault();
     const id = form.dataset.stageForm;
     const stage = form.elements.stage.value;
+    const label = form.elements.stage.selectedOptions?.[0]?.textContent || stage;
     try {
       const answer = await post(`/api/stories/${id}/stage`, { stage, expect: form.dataset.expect });
       form.reset();
-      kit.toast(`#${id} moved to ${stage}`, { label: "Undo", run: async () => {
+      kit.toast(`#${id} moved to ${label}`, { label: "Undo", run: async () => {
         try {
           await post(`/api/stories/${id}/stage`, { stage: answer.from, expect: answer.updatedAt });
         } catch (error) {

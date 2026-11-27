@@ -43,10 +43,10 @@ function pictures(item) {
   const cells = list.map((one, index) => {
     const name = pictureName(one?.path), label = one?.label || (index ? "After" : "Before");
     const src = `/api/pictures/${encodeURIComponent(name)}`;
-    return `<figure><button type="button" class="shot" data-picture-open="${esc(src)}" data-label="${esc(label)}"><img src="${esc(src)}" alt="${esc(label)}" loading="lazy"></button><figcaption>${esc(label)}</figcaption></figure>`;
+    return `<figure><figcaption>${esc(label)}</figcaption><button type="button" class="shot" data-picture-open="${esc(src)}" data-label="${esc(label)}"><img src="${esc(src)}" alt="${esc(label)}" loading="lazy"></button></figure>`;
   }).join("");
   return `<section class="psec" data-pictures><h3>Pictures · ${list.length}</h3>${cells ? `<div class="shots">${cells}</div>` : '<p class="empty">No pictures yet</p>'}`
-    + '<label class="button add-picture">Add a picture<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" data-picture-input hidden></label></section>'
+    + '<div class="add-picture"><span class="muted">Add a picture</span><label class="button">Choose file<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" data-picture-input hidden></label><span class="faint">or paste</span></div></section>'
     + '<dialog class="picture-dialog" data-picture-dialog><form method="dialog" class="row"><b data-picture-title></b><span class="grow"></span><button>Close <kbd>Esc</kbd></button></form><img alt=""></dialog>';
 }
 

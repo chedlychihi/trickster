@@ -1,7 +1,7 @@
 // The story panel's Move log (with Undo last move and Move) and Log (#22's entries grouped by the stage the story was
 // in), and the text chips of a log line (docs/specs/dashboard-part4.md "Move log", "Log"). Pure; every text escaped
 // before a link or chip is made; only http(s) URLs become links. Tests: test/dashboard-part4.test.js.
-const { esc, day } = require("./html");
+const { esc, day, icon } = require("./html");
 const { stageGlyph } = require("./stages");
 const { dayLabel } = require("./after-merge");
 
@@ -41,7 +41,7 @@ function moveLog(item, { label, stages }) {
   const rows = log.map((entry, index) => `<li class="move-row"><div><b>${index ? esc(label(log[index - 1].stage)) : "Created"} → ${esc(label(entry.stage))}</b> · <span class="muted">${esc(entry.by || "?")}</span> · <span class="faint">${esc(stamp(entry.at))}</span></div>${entry.why ? `<div class="muted">${esc(entry.why)}</div>` : ""}</li>`).join("");
   const back = canUndoMove(item);
   const options = stages.filter((stage) => !stage.extension).map((stage) => `<option value="${esc(stage.id)}"${stage.id === item.stage ? " selected" : ""}>${esc(stage.label)}</option>`).join("");
-  return `<section class="psec" data-move-log><h3>Move log</h3>${rows ? `<ol class="move-rows">${rows}</ol>` : ""}<div class="move-bar">${back ? `<button type="button" data-stage-undo="${esc(back)}">↶ Undo last move</button>` : ""}`
+  return `<section class="psec" data-move-log><h3>Move log</h3>${rows ? `<ol class="move-rows">${rows}</ol>` : ""}<div class="move-bar">${back ? `<button type="button" data-stage-undo="${esc(back)}">${icon("undo", 14)} Undo last move</button>` : ""}`
     + `<form class="row" data-stage-form="${item.id}" data-expect="${esc(item.updatedAt)}"><label>Move to <select name="stage">${options}</select></label><button>Move</button></form></div></section>`;
 }
 
