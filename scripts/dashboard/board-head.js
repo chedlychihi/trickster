@@ -15,7 +15,7 @@ function planHtml(state) {
   const path = batch.ids.map((id) => list.items.find((item) => item.id === id)).filter((item) => item && planner.isOpen(item));
   const lanes = planner.parallelNow(path, list, state.facts, planner.SLOTS, ctx.clone);
   const named = (id) => (id === null ? "none" : `#${id}`);
-  return `<p>Goal: ${esc(batch.goal || batch.name)}<br>${path.slice(0, 3).map((item) => `#${item.id} ${esc(planner.shortName(item.title))} · ${storyEstimate(item, ctx).total} min`).join("<br>")}`
+  return `<p>Goal: ${esc(batch.goal || batch.name)}<br>${path.slice(0, 3).map((item) => { const estimated = storyEstimate(item, ctx); return `#${item.id} ${esc(planner.shortName(item.title))} · ${estimated.total} min${estimated.few ? " · few runs" : ""}`; }).join("<br>")}`
     + `<br>Parallel now: you ${named(lanes.you)} · agents ${lanes.agents.map(named).join(", ") || "none"} · test-writer ${named(lanes.testWriter)}<br>${planner.offPath(list, path).length} parked</p>`;
 }
 function filters(state, query) {

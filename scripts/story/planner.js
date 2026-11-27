@@ -48,7 +48,9 @@ function rankPath(list, ctx = {}) {
     placed.push(item.id);
   };
   ranked.forEach(visit);
+  // A cycle's stories leave the path, and so does every story waiting on one that left (placed order: waits come first)
   const looped = new Set(cycles.flat());
+  for (const id of placed) if (waitIds(byId.get(id)).some((wait) => looped.has(wait))) looped.add(id);
   return { path: placed.filter((id) => !looped.has(id)).slice(0, PATH_SIZE).map((id) => entries.get(id)), cycles };
 }
 
