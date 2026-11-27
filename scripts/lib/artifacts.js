@@ -132,7 +132,7 @@ async function removeLock(file, expected) {
 
 /** One atomic attempt, shared by lane locks and heavy slots. A live PID with a different start is stale. */
 async function tryMachineLock(file, fields) {
-  const { processStart, ownStart } = require("./process-start");
+  const { processStart, ownStart, sameStart } = require("./process-start");
   const identity = await ownStart();
   fs.mkdirSync(path.dirname(file), { recursive: true });
   lastStarted = Math.max(Date.now(), lastStarted + 1);
@@ -159,7 +159,7 @@ async function tryMachineLock(file, fields) {
         if (start) holderStarts.set(id, { start, at: Date.now() }); else holderStarts.delete(id); // a failed query is never kept
       }
     }
-    stale = start !== null && start !== holder.processStart;
+    stale = start !== null && !sameStart(start, holder.processStart);
     if (!pidAlive(holder.pid)) stale = true; // the holder may have exited during the query
   }
   if (stale && before !== undefined) {
