@@ -50,14 +50,14 @@ test("2. Head: the id pill in its stage's colours, kind and size, Edit, Copy lin
   assert.doesNotMatch(text(first(await panelFor(dashboard, 4), "<h2\\b", "h2")), /changed by you/);
 });
 
-test("3. Chips: estimate first with its title, branch, PR, milestone, tag, agent, Sub-story link; a missing value is no chip", async (t) => {
+test("3. Chips: estimate first with its title, branch, PR, milestone, tag, agent, Sub-story link, the stalled chip; a missing value is no chip", async (t) => {
   const { dashboard, panel } = await opened(t);
   const chips = chipTexts(panel);
   assert.ok(chips.length, "the chips row: .pchip elements");
   assert.match(chips[0], /title="Estimate \d+-\d+ min/);
   assert.match(text(chips[0]), /^~\d+ min$/);
-  assert.deepEqual(chips.slice(1).map(text), [BRANCH, "● PR #41", "v1", "ui", "tester · Read panel.js", "Sub-story of #2 Search"]);
-  assert.equal(attr(chips.at(-1), "href"), "/story/2");
+  assert.deepEqual(chips.slice(1).map(text), [BRANCH, "● PR #41", "v1", "ui", "tester · Read panel.js", "Sub-story of #2 Search", "Over its estimate"]);
+  assert.equal(attr(chips.at(-2), "href"), "/story/2");
   const bare = chipTexts(await panelFor(dashboard, 4)).map(text);
   assert.ok(bare.every((chip) => !/PR #|feature\//.test(chip)), `no branch or PR chip: ${bare}`);
   assert.deepEqual(bare.slice(1), ["v1", "ui", "Sub-story of #1 Checkout"]);
@@ -215,6 +215,7 @@ test("13. Edit dialog: each field with its value, the PR disabled by its fact, t
   assert.deepEqual([...at].sort((a, b) => a - b), at);
   assert.match(dialog, /value="Panel story"/);
   assert.match(dialog, /<textarea\b[^>]*>The panel draws every section\nEach action has its toast\nNothing typed is lost<\/textarea>/);
+  assert.match(dialog, /<textarea\b(?=[^>]*name="needs")(?=[^>]*rows="2")[^>]*>Which colour for the pill\?\nThe second line<\/textarea>/, "Needs you keeps its lines");
   assert.match(dialog, /<option\b[^>]*value="feature"[^>]*selected|<option\b[^>]*selected[^>]*value="feature"/);
   assert.match(dialog, /<option\b[^>]*value="M"[^>]*selected|<option\b[^>]*selected[^>]*value="M"/);
   assert.match(dialog, /<datalist\b[\s\S]*value="v1"/);
@@ -239,6 +240,6 @@ test("Abuse: hostile title, needs, step, log, note, card, branch and picture lab
   assert.doesNotMatch(page, /<script>alert/);
   assert.doesNotMatch(page, /"><b>x/);
   for (const word of ["T ", "N ", "Note ", "S ", "L ", "P ", "C "]) assert.ok(page.includes(`${word}&quot;&gt;&lt;b&gt;x`), `${word.trim()} shown as text`);
-  assert.match(text(first(page, "<dialog\\b[^>]*data-edit", "dialog")), /T "><b>x<\/b><script>alert\(1\)<\/script>/);
+  assert.match(first(page, "<dialog\\b[^>]*data-edit", "dialog"), /<input\b(?=[^>]*name="title")(?=[^>]*value="T &quot;&gt;&lt;b&gt;x&lt;\/b&gt;&lt;script&gt;alert\(1\)&lt;\/script&gt;")[^>]*>/);
   assert.doesNotMatch(page, /href="\s*javascript:/i);
 });

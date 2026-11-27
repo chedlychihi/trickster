@@ -138,7 +138,7 @@ function makeEnv() {
     return json(status, payload);
   };
   class FileReader {
-    readAsDataURL(blob) { setImmediate(() => { this.result = `data:${blob.type};base64,${Buffer.from(blob.bytes).toString("base64")}`; this.onload?.({ target: this }); this.onloadend?.({ target: this }); (this.listeners?.load || []).forEach((fn) => fn({ target: this })); }); }
+    readAsDataURL(blob) { setImmediate(() => { if (blob.unreadable) { this.error = new Error("unreadable"); this.onerror?.({ target: this }); return; } this.result = `data:${blob.type};base64,${Buffer.from(blob.bytes).toString("base64")}`; this.onload?.({ target: this }); this.onloadend?.({ target: this }); (this.listeners?.load || []).forEach((fn) => fn({ target: this })); }); }
     readAsArrayBuffer(blob) { setImmediate(() => { this.result = new Uint8Array(blob.bytes).buffer; this.onload?.({ target: this }); this.onloadend?.({ target: this }); (this.listeners?.load || []).forEach((fn) => fn({ target: this })); }); }
     addEventListener(type, fn) { ((this.listeners ||= {})[type] ||= []).push(fn); }
   }

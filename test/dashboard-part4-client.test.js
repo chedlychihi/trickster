@@ -43,7 +43,7 @@ function panelPage({ pending = false } = {}) {
   env.noteText = h("textarea", { name: "text", text: "Check the colours" });
   env.noteSave = h("button", {}, "Save note");
   env.edit = h("dialog", { "data-edit": "" }, h("form", {}, field("input", "title", "Panel story"), field("textarea", "details", "Spec at x"),
-    field("textarea", "doneWhen", "One\nTwo\nThree"), field("input", "needs", "Which colour?"), field("select", "kind", "feature", {}),
+    field("textarea", "doneWhen", "One\nTwo\nThree"), field("textarea", "needs", "Which colour?\nThe second line"), field("select", "kind", "feature", {}),
     field("select", "size", "M"), field("input", "milestone", "v1"), field("select", "parent", "2"), field("input", "pr", "41", { disabled: "" }),
     field("input", "branch", "feature/a-27-panel"), h("button", {}, "Save"), h("button", { type: "button" }, "Cancel")));
   env.f = (name) => env.edit.querySelector(`[name="${name}"]`);
@@ -110,6 +110,15 @@ test("Edit: e opens the dialog; Ctrl Enter saves only the changed fields, Done-w
   assert.deepEqual(posts(same), [["/api/stories/27/edit", { fields: { needs: "" }, expect: U0 }]], "Done when unchanged once trimmed: not sent");
 });
 
+test("Edit: a title-only Save sends { title } only; a needs text keeps its lines", async () => {
+  const env = panelPage();
+  env.buttons.edit.click();
+  type(env, env.f("title"), "Panel story 2");
+  key(env, env.f("title"), "Enter", { ctrlKey: true });
+  await env.flush();
+  assert.deepEqual(posts(env), [["/api/stories/27/edit", { fields: { title: "Panel story 2" }, expect: U0 }]]);
+});
+
 test("Copy link, Copy and Start write the clipboard with their toasts", async () => {
   const env = panelPage();
   env.buttons.link.click();
@@ -170,6 +179,15 @@ test("a pasted picture inside the panel posts its type and base64 data; toast Pi
   await env.flush(10);
   assert.deepEqual(posts(env), [["/api/stories/27/pictures", { type: "image/png", data: PNG.toString("base64"), expect: U0 }]]);
   toast(env, /^Picture added to #27$/);
+});
+
+test("a picture that cannot be read shows its toast and posts nothing", async () => {
+  const env = panelPage();
+  const file = { ...env.file("image/png", PNG), unreadable: true };
+  env.dispatch(env.aside, "paste", { clipboardData: { files: [file], items: [], types: ["Files"], getData: () => "" } });
+  await env.flush(10);
+  assert.deepEqual(posts(env), []);
+  toast(env, /^The picture could not be read$/);
 });
 
 test("two steps added and two ticks in a row each send the previous answer's updatedAt, set on the aside and the card", async () => {
