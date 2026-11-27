@@ -52,7 +52,12 @@ async function main(args, cwd = process.cwd()) {
     gh(["pr", "merge", args[0], "--repo", repo, "--merge", "--match-head-commit", head, "--body-file", body], { cwd: ctx.root });
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   console.log(pr.url || `PR #${args[0]} merged`);
-  if (version) tagMerge(ctx, repo, pr.number, version);
+  if (!version) return 0;
+  tagMerge(ctx, repo, pr.number, version);
+  // the dev pin (docs/specs/dev-pin.md): the main checkout moves to the new tag, or one line says why not
+  try { require("../install/latest").afterMerge(ctx.root, { version, base: pr.baseRefName || ctx.config.branches.base }); } catch (error) {
+    console.log(`Update skipped: ${error.message}; run /trickster:update`);
+  }
   return 0;
 }
 
