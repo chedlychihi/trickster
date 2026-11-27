@@ -131,6 +131,7 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync } =
     const errors = validateConfig(next);
     if (errors.length) refuse(`the migrated ${CONFIG_FILE} is not valid: ${errors.join("; ")}`);
     for (const step of MIGRATIONS.filter((one) => one.to > (marker.format ?? 1) && one.state)) { step.state(state); if (!notices.includes(step.notice)) notices.push(step.notice); }
+    for (const step of REPAIRS.filter((one) => one.state)) { const notice = step.state(state); if (notice) notices.push(notice); }
     if (fs.existsSync(copy)) rename(copy, aside);
     rename(staging, copy);
     installed = true;

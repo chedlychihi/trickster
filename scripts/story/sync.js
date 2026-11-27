@@ -1,8 +1,8 @@
 // The facts applied to the stories (spec Flow 4: the stages follow what happened, never a hand edit): each story's
 // unseen facts (past its factsSeen count, in append order) decide its stage, agent and PR, the last one wins. Manual
 // stages (Inbox, Spec, Your look, On hold, Done) stay unless a merged or closed fact beats Your look or Spec; a forced
-// fact (a typed --force with its reason) always wins. A merge that is not a story's last part notes the PR and keeps
-// the stage; a plain main story follows its sub-stories. Pure: store.js reads the facts and saves the list.
+// fact (a typed --force with its reason) always wins. A merge that leaves an open part or sub-story notes the PR and
+// sends the story back to Next ("Migration fixes (#217)"); a plain main story follows its sub-stories. Pure: store.js reads the facts and saves the list.
 // Tests: test/phase3-stories.test.js, test/journeys/two-clones.test.js.
 const { parseRef } = require("./clone");
 const { stageLabel, lookup } = require("./stages");
@@ -57,8 +57,8 @@ function stageRule(item, fact) {
   return { moves: WORKING.includes(item.stage) };
 }
 
-/** One fact applied → { item, changes: [{ story, field, old, new, why }], notes } */
-function applyFact(item, fact, now) {
+/** One fact applied (`items`: the list's, for the sub-stories) → { item, changes: [{ story, field, old, new, why }], notes } */
+function applyFact(item, fact, now, items = []) {
   if (Management.ownKinds.includes(fact.kind)) {
     const next = Management.applyOwn(item, fact, now);
     return { item: { ...next, touchedAt: iso(Math.max(Date.parse(item.touchedAt) || 0, Date.parse(fact.ts) || now)) }, changes: [], notes: [] };
@@ -79,9 +79,12 @@ function applyFact(item, fact, now) {
   const rule = stageRule(item, fact);
   const decided = { ...(item.factsDecided || {}) };
   if (fact.kind === "merged" && target.stage && rule.moves) {
-    const open = stillOpen(next, { number: target.pr });
+    const sub = childrenOf(items, item.id).find((child) => child.stage !== "done");
+    const open = stillOpen(next, { number: target.pr }) || (sub && `#${sub.id} ${sub.title}`);
     if (open) {
-      return { item: notePartial(next, { number: target.pr, title: fact.data?.title, branch: fact.data?.branch }, now), changes, notes };
+      changes.push({ story: item.id, field: "stage", old: item.stage, new: "todo", why });
+      const noted = notePartial(next, { number: target.pr }, now, open);
+      return { item: item.stage === "todo" ? noted : moveTo(noted, "todo", { now, by: fact.by, why: "part merged" }), changes, notes };
     }
     const steps = require("./management").openSteps(next);
     if (steps) return { item: { ...next, pendingMerge: fact, needs: `Move refused: ${steps}` }, changes, notes: [steps] };
@@ -131,7 +134,7 @@ function applyFacts(list, facts = [], { now = Date.now(), clone = null } = {}) {
     counts.set(id, count);
     const item = after.items.find((one) => one.id === id);
     if (!item || count <= (item.factsSeen || 0)) continue;
-    const done = applyFact(item, fact, now);
+    const done = applyFact(item, fact, now, after.items);
     let next = done.item;
     changes.push(...done.changes);
     const at = fact.ts || iso(now);
@@ -144,7 +147,7 @@ function applyFacts(list, facts = [], { now = Date.now(), clone = null } = {}) {
   // A refused merge remains pending while its to-dos are resolved one by one; no fact is lost or replayed twice.
   for (const item of after.items.filter((one) => one.pendingMerge && !require("./management").openSteps(one))) {
     const { pendingMerge, ...ready } = item;
-    const done = applyFact(ready, pendingMerge, now);
+    const done = applyFact(ready, pendingMerge, now, after.items);
     changes.push(...done.changes);
     touched.push(item.id);
     const next = { ...done.item, log: [...(done.item.log || []), ...require("./management").reports(done.notes, pendingMerge.by, iso(now))] };

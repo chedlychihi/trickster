@@ -4,17 +4,19 @@
 // Tests: test/journeys/update.test.js (its fixture ships a step).
 // REPAIRS: { notice(raw) → text | null, config(raw) → raw } run by every update whatever the format (a second run
 // changes nothing): a config the format allowed that a later check refuses. Tests: test/extensions-review.test.js.
+// A step with state(stateDir) → notice | null repairs the state folder the same way (test/story-migration.test.js).
 // Optional keys with defaults (audit.longDocsExempt, #20; prGate.lightPath, #76) need no step or config rewrite.
 // A step has config and notice, or settings(raw) → raw (or both): settings repairs .claude/settings.json, run wherever
 // trickster writes it (setup, update); `trickster update` names the deny rules it removed.
 const MIGRATIONS = [{
   // Story management (#22): steps that are notes, decisions or ideas leave the steps (docs/specs/story-management.md)
   to: 2,
-  notice: "stories sorted: each step that was a note or decision went to its story's log, each idea to the Inbox; nothing was deleted",
+  notice: "stories sorted: each step that was not a to-do went to its story's log; nothing was deleted",
   state: (dir) => require("../story/migrate-steps").migrateState(dir),
 }];
 
 const { stageRepair } = require("./stage-repair");
+const { readJson, writeJson, withLock } = require("./artifacts");
 const STALE_DENY = "Write(**/trickster/approvals.json)";
 const TEXT_DENY = new Set(["git * --no-verify*", "git commit * -n", "git commit * -n *", "*approvals.json*"]
   .flatMap((rule) => [`Bash(${rule})`, `PowerShell(${rule})`]));
@@ -62,6 +64,20 @@ const REPAIRS = [{
     const drop = ({ retry, ...lane }) => lane;
     return { ...raw, ...(raw.lanes ? { lanes: raw.lanes.map(drop) } : {}),
       ...(raw.extensions ? { extensions: raw.extensions.map((one) => one.kind === "lane" ? drop(one) : one) } : {}) };
+  },
+}, {
+  // #217: lists migrated before parents became main kept their area stories at level "story"
+  state: (dir) => {
+    const file = require("node:path").join(dir, "stories.json");
+    return withLock(file, () => {
+      const list = readJson(file, null);
+      if (!Array.isArray(list?.items)) return null;
+      const parents = new Set(list.items.map((item) => item.parent).filter((id) => id != null));
+      const promote = list.items.filter((item) => parents.has(item.id) && item.level !== "main");
+      if (!promote.length) return null;
+      writeJson(file, { ...list, items: list.items.map((item) => (promote.includes(item) ? { ...item, level: "main" } : item)) });
+      return `stories: ${promote.map((item) => `#${item.id}`).join(", ")} became main stories (they have sub-stories)`;
+    });
   },
 }];
 

@@ -191,4 +191,6 @@ choices, main-story re-triage and the migration's Done when round (4 per questio
 warnings match only kind `report` text starting `auto: merged: overrode` or `auto: closed: overrode` (owner 26-11).
 The Board and panel follow in #74 (Dashboard part 3) and #75 (Dashboard
 part 4). Part of #22 (Orchestrate & stories); the references' config keys wait for the v0.1.4 pin.
-Migration fixes (#217): specced 27-11 from the owner's 26-11 Q&A.
+Migration fixes (#217): specced 27-11 from the owner's 26-11 Q&A; tests first `9679ece`, built: no migrated step goes to
+the Inbox (`migrate-steps.js`), a `REPAIRS` `state(dir)` step makes parent stories main on every update, a part
+merge with an open part or sub-story sends the story back to Next (`sync.js`).

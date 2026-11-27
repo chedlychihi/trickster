@@ -6,7 +6,7 @@ const { appendFact } = require("../story/facts");
 const { parseRef } = require("../story/clone");
 const { writeHandoff } = require("../story/handoffs");
 const { writeJson, writeText } = require("../lib/artifacts");
-const { migrateList, appendAdded } = require("../story/migrate-steps");
+const { migrateList } = require("../story/migrate-steps");
 
 function writeState(root, config, stage, data, marker) {
   fs.mkdirSync(stage, { recursive: true });
@@ -24,11 +24,10 @@ function writeState(root, config, stage, data, marker) {
     return { by: "claude", addedAt: at, updatedAt: at, stageLog: [], ...story, steps, link, factsSeen: facts.length };
   });
   // Imported history already contains the single added fact; importing is a restore, not a new story.
-  // The old state is FORMAT 1: its steps are sorted by the migration (a decision or report to the log, an idea to the Inbox)
-  const { list, created } = migrateList({ ...emptyList(), version: 1, items });
+  // The old state is FORMAT 1: its steps are sorted by the migration (every step that is not a to-do to its log)
+  const { list } = migrateList({ ...emptyList(), version: 1, items });
   const saved = store.change(() => ({ status: 200, list: normalize(list, { kinds: store.kinds }), restoring: true }));
   if (saved.error) throw new Error(saved.error);
-  appendAdded(stage, created);
   for (const handoff of data.handoffs) {
     const result = writeHandoff(stage, handoff.id, handoff, { now: Date.parse(handoff.at) });
     if (result.problems) throw new Error(result.problems.join("; "));
