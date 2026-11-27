@@ -32,7 +32,12 @@ function usual(run, checks, now) {
 }
 /** A run chip's title (#237): `<Stage label> · #<id> <title>` */
 const chipTitle = (item) => item ? ` title="${esc(`${stageLabel(item.stage)} · #${item.id} ${item.title}`)}"` : "";
-const storyPill = (id, state) => id ? `<a class="id-pill" href="/story/${Number(id)}"${chipTitle(state.list.items.find((one) => one.id === Number(id)))}>#${Number(id)}</a>` : "";
+/** A Running now chip: the card's id pill, in the story's stage colours with its glyph */
+function storyPill(id, state) {
+  if (!id) return "";
+  const item = state.list.items.find((one) => one.id === Number(id));
+  return `<a class="id-pill" href="/story/${Number(id)}"${chipTitle(item)}${item ? ` style="color:var(--stage-${esc(item.stage)}-ink);background:var(--stage-${esc(item.stage)}-soft)"` : ""}>${item ? stageGlyph(item.stage) : ""}#${Number(id)}</a>`;
+}
 const STATUS = { passed: "✓ passed", failed: "✕ failed", stopped: "stopped" };
 /** The Last runs pill: round, in the story's stage colours, with its glyph; an empty cell keeps the row's grid */
 const runPill = (item, id) => !id ? "<span></span>" : `<a class="run-pill" href="/story/${Number(id)}"${chipTitle(item)}${item ? ` style="color:var(--stage-${esc(item.stage)}-ink);background:var(--stage-${esc(item.stage)}-soft)"` : ""}>${item ? stageGlyph(item.stage) : ""} #${Number(id)}</a>`;

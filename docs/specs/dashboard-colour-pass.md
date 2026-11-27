@@ -73,4 +73,8 @@ Visual-only (screenshot): kbd ink, panel above the column heads, segment size, D
 Spec agreed 27-11, spec review gaps settled the same day. Tests first: the branch's commit "Tests first: #237/#238
 colour pass and Board interaction rest (failing)" (10 failing: 7 in `test/dashboard-colour-pass.test.js`; rewritten:
 parity B1 `--colhead`, N2 dot `--faint` without a github.com origin, On hold drawn at 0; removed: parity B7, Done days
-stacked, now a screenshot check). Code next.
+stacked, now a screenshot check). Built: the GitHub PR read in `scripts/dashboard/prs.js` (the server refreshes it;
+cards read `state.prs`), kind chips, run chip titles, lane segments, `On hold · 0`, the Checks head as its own part
+`head-bare` (no filter row, so a live swap never brings it back); screenshot-checked against picture 1: the Running
+now chips take the stage colours and glyph (the help line's promise), and the column heads stick again (their part
+wrapper is `display:contents`), so the panel is checked above them. Review next.
