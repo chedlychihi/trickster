@@ -5,7 +5,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { board3, serve, ask, lib, first, elements, attr, text, sleep, HOSTILE, ROOT } = require("./helpers/board3");
+const { board3, serve, ask, lib, first, elements, attr, text, sleep, stream, until, clock, fixture, HOSTILE, ROOT } = require("./helpers/board3");
 
 const FAKE_GH = path.join(ROOT, "test", "helpers", "fake-gh.js");
 const get = async (dashboard, route = "/") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
@@ -110,13 +110,57 @@ test("GitHub PR read (2): one gh pr list per refresh, however many PR cards and 
   assert.deepEqual(String(calls[0][calls[0].indexOf("--json") + 1]).split(",").sort(), ["number", "statusCheckRollup"]);
 });
 
+/** The PR list GitHub answers from now on: PR 12's checks failed */
+const failPr12 = (where) => fs.writeFileSync(where.file, JSON.stringify(JSON.parse(fs.readFileSync(where.file, "utf8"))
+  .map((pr) => (pr.number === 12 ? { ...pr, statusCheckRollup: [run("FAILURE")] } : pr))));
+
+test("GitHub PR read (2): a stream opened over 60 s after the last read reads the PRs at once", async (t) => {
+  const where = githubBoard(t);
+  const clock = { at: Date.now() };
+  const dashboard = await serve(t, where.main, { now: () => clock.at });
+  await boardWhen(dashboard, (html) => prDot(card(html, 7)) === "green");
+  failPr12(where);
+  clock.at += 61000;
+  assert.equal(prListCalls(where.file).length, 1, "no read while no stream is open");
+  await stream(t, dashboard);
+  const page = await boardWhen(dashboard, (html) => prDot(card(html, 7)) === "red");
+  assert.equal(prDot(card(page, 7)), "red", "#7: the read at the stream's start");
+  assert.equal(prListCalls(where.file).length, 2);
+});
+
+test("GitHub PR read (2): reads repeat only while a stream is open (a small interval)", async (t) => {
+  const where = githubBoard(t);
+  // A slow stream tick here and a small project as the clock keep the machine free for the reads being counted
+  const dashboard = await serve(t, where.main, { prsEveryMs: 100, tickMs: 1000 });
+  await until(() => prListCalls(where.file).length === 1);
+  const ticks = await clock(t, fixture(t, { bare: true }).main);
+  await ticks(25);
+  assert.equal(prListCalls(where.file).length, 1, "no stream: no read after the one at start");
+  const reader = await stream(t, dashboard);
+  await until(() => prListCalls(where.file).length >= 3);
+  reader.close();
+  await until(() => dashboard.streams() === 0);
+  const after = prListCalls(where.file).length;
+  await ticks(25);
+  assert.ok(prListCalls(where.file).length <= after + 1, `reads after the last stream closed: ${prListCalls(where.file).length - after}`);
+});
+
 test("GitHub PR read (2, 3): gh failing, gh missing or an origin off github.com make every PR dot unknown", async (t) => {
   const unknown = (html) => [6, 7, 9].every((id) => /CI state unknown/.test(prPill(card(html, id))));
-  for (const [why, options] of [["gh fails", { env: { FAKE_GH_DOWN: "1" } }], ["gh missing", { env: { TRICKSTER_GH: path.join(ROOT, "test", "helpers", "no-such-gh.js") } }],
-    ["origin not on github.com", { origin: "https://gitlab.com/alice/shop.git" }]]) {
+  // Each case starts from a good read (known dots), breaks GitHub, then a stream opened 61 s later reads again: the
+  // dots turn unknown only through that read (githubBoard's withEnv restores the env keys set here)
+  for (const [why, breakIt] of [["gh fails", () => { process.env.FAKE_GH_DOWN = "1"; }],
+    ["gh missing", () => { process.env.TRICKSTER_GH = path.join(ROOT, "test", "helpers", "no-such-gh.js"); }],
+    ["origin not on github.com", (where) => where.git("remote", "set-url", "origin", "https://gitlab.com/alice/shop.git")]]) {
     await t.test(why, async (sub) => {
-      const where = githubBoard(sub, options);
-      const page = await boardWhen(await serve(sub, where.main), unknown);
+      const where = githubBoard(sub);
+      const clock = { at: Date.now() };
+      const dashboard = await serve(sub, where.main, { now: () => clock.at });
+      await boardWhen(dashboard, (html) => prDot(card(html, 7)) === "green");
+      breakIt(where);
+      clock.at += 61000;
+      await stream(sub, dashboard);
+      const page = await boardWhen(dashboard, unknown);
       for (const id of [6, 7, 9]) {
         assert.equal(prDot(card(page, id)), "faint", `#${id}`);
         assert.match(prPill(card(page, id)), /\btitle="CI state unknown"/, `#${id}`);
@@ -143,6 +187,15 @@ test("run chips (4): Running now and Last runs chips titled '<Stage label> · #<
     assert.doesNotMatch(chip.slice(0, chip.indexOf(">") + 1), /<script>/);
   }
   assert.match(text(strip), /Chip colour = the story's stage/);
+});
+
+test("run chips (4): a story waiting in an extension stage is titled with that stage's registry label", async (t) => {
+  // #6 is in Build; a stage put after Tests (ending with a fact #6 lacks) is where it waits (registry waitingIn)
+  const where = board3(t, { config: { extensions: [{ kind: "fact", name: "code-ok" }, { kind: "stage", name: "Code review", after: "tests", endsWith: "code-ok" }] } });
+  const strip = first(await get(await serve(t, where.main)), "<section\\b[^>]*\\bdata-running-now", "section");
+  const chips = elements(strip, '<a\\b[^>]*href="/story/6"', "a");
+  assert.ok(chips.length >= 2, "chips in Running now and Last runs");
+  for (const chip of chips) assert.equal(text(`<b>${attr(chip, "title")}</b>`), "Code review · #6 Search box", chip.slice(0, 160));
 });
 
 test("lane head (5): one bar segment per story of the lane, with its stage colour class", async (t) => {
