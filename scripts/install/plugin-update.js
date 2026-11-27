@@ -4,8 +4,10 @@
 // uninstalled from that worktree and its tracked settings restored (`claude plugin update --scope project` updates the
 // first project record, whatever folder it runs in), then `claude plugin marketplace update trickster` and `claude
 // plugin update trickster@trickster`; (3) only when `claude plugin list` still shows another version: marketplace remove
-// (always --scope project), add at the tag, install; (4) `trickster update` of the new plugin. A re-run starts at (1) and
-// changes nothing already done. The tests use a fake `claude`: the real run is the gate.
+// (always with --scope), add at the tag, install; (4) `trickster update` of the new plugin. A re-run starts at (1) and
+// changes nothing already done. The tests use a fake `claude` (TRICKSTER_CLAUDE names a node script run in its place):
+// the real run is the gate. Channel dev (docs/specs/dev-pin.md): no ref in (1); the fallback's remove, add (no #ref) and
+// install use --scope local; then `git checkout -- .claude/settings.json` drops the CLI's edits and (1) runs again.
 // Tests: test/setup-install-part2.test.js.
 const fs = require("node:fs");
 const os = require("node:os");
@@ -14,6 +16,7 @@ const { spawnSync } = require("node:child_process");
 const { gitPaths, OWNER } = require("../../hooks/pinned");
 const { readJson } = require("../lib/artifacts");
 const { prepareSettings } = require("./plugin-settings");
+const { CONFIG_FILE } = require("../lib/config");
 
 const PLUGIN = "trickster@trickster";
 const real = (dir) => { try { return fs.realpathSync.native(dir).toLowerCase(); } catch { return path.resolve(dir).toLowerCase(); } };
@@ -28,14 +31,18 @@ function worktrees(main) {
   return listed.stdout.split(/\r?\n/).filter((line) => line.startsWith("worktree ")).map((line) => line.slice(9)).filter((dir) => real(dir) !== real(main));
 }
 
-function updateFromChat(cwd, { version, claude = ["claude"], home = os.homedir(), runUpdate, out = console.log }) {
+const defaultClaude = () => (process.env.TRICKSTER_CLAUDE ? [process.execPath, process.env.TRICKSTER_CLAUDE] : ["claude"]);
+
+function updateFromChat(cwd, { version, claude = defaultClaude(), home = os.homedir(), runUpdate, out = console.log }) {
   const where = gitPaths(cwd);
   if (!where) { out(`trickster update: not in a git checkout: ${cwd}`); return 1; }
   const main = where.main;
   const [command, ...prefix] = claude;
   const cli = (args, from = main) => { const done = run(command, [...prefix, ...args], from); out(`${done.ok ? "ok  " : "FAIL"} claude ${args.join(" ")}${done.ok ? "" : `: ${done.text}`}`); return done; };
-  prepareSettings(main, version)();
-  out(`.claude/settings.json: the marketplace ref is v${version}`);
+  const channel = readJson(path.join(main, CONFIG_FILE), {})?.channel;
+  const dev = channel === "dev", scope = dev ? "local" : "project";
+  prepareSettings(main, version, channel)();
+  out(dev ? ".claude/settings.json: the marketplace follows the dev tags (no ref)" : `.claude/settings.json: the marketplace ref is v${version}`);
   const mine = new Set(worktrees(main).map(real));
   const records = readJson(path.join(home, ".claude", "plugins", "installed_plugins.json"), {})?.plugins?.[PLUGIN] || [];
   for (const record of records.filter((one) => one.scope === "project" && mine.has(real(String(one.projectPath))))) {
@@ -48,9 +55,15 @@ function updateFromChat(cwd, { version, claude = ["claude"], home = os.homedir()
   // trickster's own entry only: its lines up to the blank line before the next plugin
   const entry = (shown.split(PLUGIN)[1] ?? "").split(/\r?\n[ \t]*\r?\n/)[0];
   if (!new RegExp(`Version:\\s*${version.replace(/[.+]/g, "\\$&")}(?!\\S)`).test(entry)) {
-    out(`The plugin is not on ${version} yet: registering the marketplace at v${version} again.`);
-    cli(["plugin", "marketplace", "remove", "trickster", "--scope", "project"]); // never without --scope: that removes it from every scope
-    if (!cli(["plugin", "marketplace", "add", `${OWNER}/trickster#v${version}`, "--scope", "project"]).ok || !cli(["plugin", "install", PLUGIN, "--scope", "project"]).ok) return 1;
+    out(`The plugin is not on ${version} yet: registering the marketplace${dev ? "" : ` at v${version}`} again.`);
+    cli(["plugin", "marketplace", "remove", "trickster", "--scope", scope]); // never without --scope: that removes it from every scope
+    if (!cli(["plugin", "marketplace", "add", `${OWNER}/trickster${dev ? "" : `#v${version}`}`, "--scope", scope]).ok || !cli(["plugin", "install", PLUGIN, "--scope", scope]).ok) return 1;
+  }
+  if (dev) { // no CLI edit stays; an untracked settings file has nothing to restore (prepareSettings rewrites it)
+    const settings = ".claude/settings.json", tracked = run("git", ["ls-files", "--error-unmatch", "--", settings], main).ok;
+    const reset = tracked ? run("git", ["checkout", "--", settings], main) : { ok: true };
+    if (!reset.ok) { out(`trickster update: could not drop the claude CLI's edits to .claude/settings.json (git checkout: ${reset.text}); fix that, then run /trickster:update again`); return 1; }
+    prepareSettings(main, version, channel)();
   }
   return (runUpdate || ((from) => defaultUpdate(from, { version, home, out })))(main);
 }
@@ -59,7 +72,8 @@ function updateFromChat(cwd, { version, claude = ["claude"], home = os.homedir()
 function defaultUpdate(cwd, { version, home, out }) {
   const bin = path.join(home, ".claude", "plugins", "cache", "trickster", "trickster", version, "bin", "trickster.js");
   if (!fs.existsSync(bin)) { out(`trickster update: the plugin v${version} is not in ${path.dirname(path.dirname(bin))}: reload plugins, then run /trickster:update again`); return 1; }
-  const ran = spawnSync(process.execPath, [bin, "update"], { cwd, stdio: "inherit", windowsHide: true });
+  // HELD: this process may hold the update lock for it (latest.js); update.js lets only its own child through
+  const ran = spawnSync(process.execPath, [bin, "update"], { cwd, stdio: "inherit", windowsHide: true, env: { ...process.env, TRICKSTER_UPDATE_HELD: String(process.pid) } });
   return ran.status ?? 1;
 }
 

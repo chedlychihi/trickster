@@ -38,6 +38,8 @@ const USAGE = `trickster ${VERSION}
   story check-tests <id>              tests-first commits and the tests-written fact's commit in git
   update [--source <repository>]      what /trickster:update runs: check this plugin against its tag, save it as the pinned
                                       copy, back up and migrate the config and state
+  update --latest [--source <repo>]   the newest tag of the project's channel through --from-chat (session start, /sync);
+                                      one update at a time per clone
   update --from-chat <version>        what /trickster:update runs: moves the plugin to <version> through the claude CLI (in the
                                       main checkout), then runs that plugin's update
   doctor --setup                      the setup check: node, git, gh, the config, the pinned copy, the git hooks, .gitignore
@@ -62,7 +64,7 @@ function doctor() {
   const lines = [`trickster ${VERSION}, node ${process.version}, ${process.platform === "win32" ? "Windows" : process.platform}`]; // main() already warned "not tested on"
   if (state.top) lines.push(`project: ${state.top} (main checkout ${state.main})`);
   if (state.skip) lines.push(`not a trickster project here: ${state.skip}`);
-  if (state.pin) lines.push(`pin: ${state.pin} (trickster.config.json)`);
+  if (state.pin) lines.push(state.dev ? `pin: dev → ${state.pin} (current.json)` : `pin: ${state.pin} (trickster.config.json)`);
   if (state.problem) lines.push(`problem: ${state.problem}. ${fixLine(state.pin)}`);
   if (state.dir) lines.push(`pinned copy: ${state.dir}, verified (sha256 ${state.sha.slice(0, 12)})`);
   let configProblem = null;
@@ -161,6 +163,7 @@ function main(argv) {
   if (command === "doctor" && require("../scripts/checks/doctor").FLAGS.some((flag) => rest.includes(flag))) return require("../scripts/checks/doctor").run(rest);
   if (command === "doctor" && rest.includes("--setup")) return require("../scripts/checks/setup").main();
   if (command === "doctor" && rest.includes("--audit")) return audit(rest);
+  if (command === "update" && rest.includes("--latest")) return require("../scripts/install/latest").main(rest);
   if (command === "update" && rest.includes("--from-chat")) return require("../scripts/install/plugin-update").main(rest);
   if (command === "update") return require("../scripts/install/update").main(rest);
   if (command === "setup") return require("../scripts/install/setup").main(rest);

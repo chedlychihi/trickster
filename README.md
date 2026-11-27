@@ -62,8 +62,11 @@ as guards when the hook is skipped. Routine approvals and fact fixes run in chat
 Setup/install part 2 (#19): `/trickster:update` runs `trickster update --from-chat <version>`, which moves the plugin
 through the `claude` CLI in the main checkout (marketplace ref `#v<version>`, a stale worktree install record removed
 first, a re-register fallback when the version did not move), then runs the new plugin's `trickster update`; the owner
-reloads plugins, with no terminal step. `trickster setup --shim` (on your yes) puts `trickster` on your own terminal's
-PATH: `%USERPROFILE%\.trickster\bin\trickster.cmd` and the user Path on Windows (never `setx`, never the machine Path),
+reloads plugins, with no terminal step. The dev pin (#220): a `channel: "dev"` project commits `"trickster": "dev"`
+once; each clone's version is its `.trickster/pkg/current.json`; `trickster merge` updates the main checkout after the
+dev tag, `trickster update --latest` (session start, `/sync`) any other clone; no pin PR.
+`trickster setup --shim` (on your yes) puts `trickster` on your own terminal's PATH:
+`%USERPROFILE%\.trickster\bin\trickster.cmd` and the user Path on Windows (never `setx`, never the machine Path),
 `~/.trickster/bin/trickster` and a printed profile line elsewhere; the shim runs the nearest project's pinned copy;
 `trickster setup --remove-shim` undoes it. `doctor --setup` warns (never fails) for a user-scope plugin; `validateConfig`
 refuses a `devEnv.worktreeRoot` inside `state.dir`; `trickster update` names the deny rules it removed.

@@ -6,12 +6,14 @@
 // the state; refreshes <state>/githooks/plugin.json and pinned.js; warns per override whose core file changed, never
 // editing it. A failure after the backup restores it: still on the old version. Going back (the pin PR reverted): this
 // older version finds the state migrated past what it reads and restores the backup it left. No config command runs.
+// The dev pin (docs/specs/dev-pin.md): a dev-channel config says "dev"; <state>/pkg/current.json, written last, names
+// the version; the PR line prints only when the config's or the settings' bytes changed.
 // It names the source and the tag's commit before it changes anything, and one update runs at a time per clone.
 // Tests: test/journeys/update.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
-const { gitPaths, hashDir, verifyCopy } = require("../../hooks/pinned");
+const { gitPaths, hashDir, verifyCopy, devVersion } = require("../../hooks/pinned");
 const { CONFIG_FILE, FORMAT, validateConfig, withDefaults, isInside } = require("../lib/config");
 const { MIGRATIONS, REPAIRS } = require("../lib/migrations");
 const { isRelease } = require("../lib/dev-version");
@@ -25,6 +27,8 @@ const { prepareSettings, SETTINGS } = require("./plugin-settings");
 const ROOT = path.join(__dirname, "..", "..");
 const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
 const MARKER = "format.json"; // the state's format and the version that wrote it
+const CURRENT = "current.json"; // in <state>/pkg: the dev pin's version in this clone (docs/specs/dev-pin.md)
+const HELD = "TRICKSTER_UPDATE_HELD"; // the pid of a parent that holds the update lock for this run (latest.js)
 
 class UpdateError extends Error {}
 const refuse = (message) => { throw new UpdateError(message); };
@@ -87,16 +91,22 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync } =
   const state = path.join(where.main, stateName);
   if (recoverRunning(state, configFile, out)) return updateNow(root, { source, out, rename }); // from the restored config
   clearStaging(path.join(state, "pkg"));
-  // a version number only: it names folders (pkg/v<from>, the backup)
-  const from = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(raw.trickster) ? raw.trickster : VERSION;
-  if (goBack(state, readJson(path.join(state, MARKER), {}), out) && verifyCopy(state, VERSION).version === VERSION && from === VERSION) {
-    prepareSettings(where.top)();
+  // a version number only: it names folders (pkg/v<from>, the backup); the dev pin's is this clone's current.json
+  const dev = raw.trickster === "dev";
+  const from = dev ? devVersion(state) ?? VERSION : /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(raw.trickster) ? raw.trickster : VERSION;
+  const moveCurrent = () => { if ((raw.channel ?? "release") === "dev") writeJson(path.join(state, "pkg", CURRENT), { version: VERSION, at: new Date().toISOString() }); };
+  if (goBack(state, readJson(path.join(state, MARKER), {}), out) && verifyCopy(state, VERSION).version === VERSION && (dev || from === VERSION)) {
+    prepareSettings(where.top, VERSION, raw.channel)();
+    moveCurrent();
     const refreshed = refreshGitHooks(state, path.join(state, "pkg", `v${VERSION}`));
     out(`On trickster ${VERSION} again${refreshed ? "; the git hooks run it" : ""}.`);
     return 0;
   }
   const marker = readJson(path.join(state, MARKER), {});
-  const saveSettings = prepareSettings(where.top);
+  const saveSettings = prepareSettings(where.top, VERSION, raw.channel);
+  const committed = [configFile, path.join(where.top, SETTINGS)];
+  const bytesOf = () => committed.map((file) => (fs.existsSync(file) ? fs.readFileSync(file, "latin1") : null)).join("\0");
+  const before = bytesOf();
 
   const src = source || defaultSource();
   out(`Fetching trickster v${VERSION} from ${src}`);
@@ -124,10 +134,13 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync } =
     markRunning(state, backup);
     const notices = [];
     let next = structuredClone(raw);
-    for (const step of MIGRATIONS.filter((one) => one.to > format && one.config)) { next = step.config(next); notices.push(step.notice); }
+    for (const step of MIGRATIONS.filter((one) => one.to > format && one.config)) {
+      notices.push(typeof step.notice === "function" ? step.notice(next) : step.notice);
+      next = step.config(next);
+    }
     for (const step of REPAIRS.filter((one) => one.config)) { const notice = step.notice(next); next = step.config(next); if (notice) notices.push(notice); }
     next.version = FORMAT;
-    next.trickster = VERSION;
+    next.trickster = next.channel === "dev" ? "dev" : VERSION; // the dev pin: the exact version is current.json's
     const errors = validateConfig(next);
     if (errors.length) refuse(`the migrated ${CONFIG_FILE} is not valid: ${errors.join("; ")}`);
     for (const step of MIGRATIONS.filter((one) => one.to > (marker.format ?? 1) && one.state)) { step.state(state); if (!notices.includes(step.notice)) notices.push(step.notice); }
@@ -146,8 +159,10 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync } =
     for (const line of overrideWarnings(where.top, next, path.join(state, "pkg", `v${from}`), copy, from)) out(line);
     prune(state, backup);
     fs.rmSync(aside, { recursive: true, force: true });
+    moveCurrent(); // last: current.json never names a copy that is not saved
     out(`Saved trickster ${VERSION} (commit ${commit.slice(0, 12)}) in ${copy}${refreshed ? "; the git hooks run it" : ""}.`);
-    if (from !== VERSION) out(`The pin moved from ${from} to ${VERSION}: commit ${CONFIG_FILE} and .claude/settings.json in a PR (the other clone runs update after it merges).`);
+    const moved = from === VERSION ? `trickster ${VERSION}` : `The pin moved from ${from} to ${VERSION}`;
+    if (bytesOf() !== before) out(`${moved}: commit ${CONFIG_FILE} and .claude/settings.json in a PR (the other clone runs update after it merges).`);
     return 0;
   } catch (error) {
     fs.rmSync(staging, { recursive: true, force: true });
@@ -174,6 +189,8 @@ function update(root, options = {}) {
   const file = path.join(trust, "update");
   try { return withLock(file, () => updateNow(root, options), { timeoutMs: 0 }); } catch (error) {
     const held = error.message.startsWith(file) && /is locked by pid (\S+)/.exec(error.message);
+    // `update --latest` and the merge hold the lock around the new plugin's update, their child
+    if (held && held[1] === String(process.ppid) && process.env[HELD] === held[1]) return updateNow(root, options);
     if (held) refuse(`another trickster update is running in this clone (pid ${held[1]}): let it finish, then run update again. Nothing changed.`);
     throw error;
   }
@@ -189,4 +206,4 @@ function main(args, { cwd = process.cwd(), out = console.log, err = (line) => pr
   }
 }
 
-module.exports = { update, main, VERSION, MARKER, UpdateError };
+module.exports = { update, main, VERSION, MARKER, CURRENT, HELD, UpdateError };

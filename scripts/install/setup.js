@@ -29,7 +29,8 @@ const object = (value) => value !== null && typeof value === "object" && !Array.
 /** The config these answers make, over the current one (its other keys kept) */
 function configOf(answers, current = {}) {
   const { project: p, branches: b, lanes, extras } = answers;
-  const config = { ...current, version: FORMAT, trickster: VERSION, project: { ...current.project, name: p.name } };
+  // the dev pin (docs/specs/dev-pin.md): a dev-channel project keeps "dev", its version is the clone's current.json
+  const config = { ...current, version: FORMAT, trickster: current.channel === "dev" ? "dev" : VERSION, project: { ...current.project, name: p.name } };
   for (const key of ["owner", "brief"]) { if (p[key]) config.project[key] = p[key]; else delete config.project[key]; }
   config.branches = { ...current.branches, base: b.base, live: b.live, protected: [...new Set([b.live, b.base])] };
   config.lanes = lanes;
@@ -82,10 +83,10 @@ function topOf(root) {
 /** { configured, answers, found, hooks }: what setup proposes (the current config first); throws on invalid settings */
 function detect(root, { env = process.env, home = os.homedir() } = {}) {
   const top = topOf(root);
-  prepareSettings(top); // an invalid .claude/settings.json is named before anything
   const configFile = path.join(top, CONFIG_FILE);
   const configured = fs.existsSync(configFile);
   const current = configured ? readJson(configFile, {}, { warn: () => {} }) || {} : {};
+  prepareSettings(top, VERSION, current.channel); // an invalid .claude/settings.json is named before anything
   const facts = analyse(top, { env, home, suggested: SUGGESTED });
   const known = withDefaults(validateConfig(current).length ? {} : current);
   const answers = {
@@ -113,16 +114,16 @@ function apply(root, answers, { out = console.log, err = (line) => process.stder
   let top, saveSettings, config;
   try {
     top = topOf(root);
-    saveSettings = prepareSettings(top);
-    const problems = shapeProblems(answers);
     const configFile = path.join(top, CONFIG_FILE);
     const current = fs.existsSync(configFile) ? readJson(configFile, {}, { warn: () => {} }) || {} : {};
+    saveSettings = prepareSettings(top, VERSION, current.channel);
+    const problems = shapeProblems(answers);
     if (!problems.length) { config = configOf(answers, current); problems.push(...validateConfig(config)); }
     if (problems.length) throw new Error(`nothing written: ${problems.join("; ")}`);
   } catch (error) { err(`trickster setup: ${error.message}`); return 1; }
   const state = withDefaults(config).state.dir;
   saveSettings();
-  out(`${SETTINGS}: the plugin pinned at v${VERSION}; Claude Code asks you before each trickster approve`);
+  out(`${SETTINGS}: the plugin ${config.trickster === "dev" ? "follows the dev tags" : `pinned at v${VERSION}`}; Claude Code asks you before each trickster approve`);
   if (gitignore(top, state)) out(`Added ${state}/ to .gitignore`);
   writeJson(path.join(top, CONFIG_FILE), config);
   out(`Wrote ${CONFIG_FILE}: commit it and ${SETTINGS} in a PR`);

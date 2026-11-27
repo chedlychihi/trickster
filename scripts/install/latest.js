@@ -1,0 +1,97 @@
+// `trickster update --latest` and the merge's update of the main checkout (docs/specs/dev-pin.md, Flow 2-4, "Busy
+// main", "Locks", "update --latest"). The newest tag of the project's channel (`newestFor`, from `git ls-remote --tags`
+// of --source or the default source, never gh) moves the clone through `update --from-chat` (the claude CLI, then the
+// new plugin's update), under the clone's update lock (<git common dir>/trickster/update): a lock held prints the skip
+// line. After `trickster merge` tags a dev version, the main checkout is pulled and updated, unless it is busy: then
+// one line names why, and the merge and the tag stand. Tests: test/dev-pin.test.js, test/dev-pin-merge.test.js.
+const fs = require("node:fs");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { gitPaths, devVersion } = require("../../hooks/pinned");
+const { readJson, withLock, lockFolder } = require("../lib/artifacts");
+const { pidAlive } = require("../lib/parent-watch");
+const { trustDir } = require("../lib/main-checkout");
+const { CONFIG_FILE } = require("../lib/config");
+const { newestFor } = require("../lib/dev-version");
+const { defaultSource, checkSource, listTags } = require("./source");
+const { updateFromChat } = require("./plugin-update");
+
+const ANOTHER = "another trickster update is running in this clone";
+const git = (cwd, ...args) => spawnSync("git", args, { cwd, encoding: "utf8", windowsHide: true, timeout: 120000 });
+const lastLine = (ran) => (ran.stderr || ran.error?.message || `exit ${ran.status}`).trim().split(/\r?\n/).pop();
+
+/** fn() under the clone's update lock (held for the new plugin's update too: update.js HELD); null when another holds it */
+function locked(main, fn) {
+  const file = path.join(trustDir(main), "update");
+  try { return withLock(file, fn, { timeoutMs: 0 }); } catch (error) {
+    if (error.message.startsWith(`${file} is locked`)) return null;
+    throw error;
+  }
+}
+
+/** Two folders are one when their real paths are (8.3 short names, case on Windows) */
+function same(a, b) {
+  const real = (dir) => { const found = fs.realpathSync.native(dir); return process.platform === "win32" ? found.toLowerCase() : found; };
+  try { return real(a) === real(b); } catch { return false; }
+}
+
+/** A live lane lock (artifacts.js acquireLane) whose worktree is `main`: a check runs there */
+function checkRunning(main) {
+  let names = [];
+  try { names = fs.readdirSync(lockFolder()).filter((name) => /^lane-.+\.json$/.test(name)); } catch { return false; }
+  return names.some((name) => {
+    const lock = readJson(path.join(lockFolder(), name), null, { warn: () => {} });
+    return Number.isInteger(lock?.pid) && pidAlive(lock.pid) && typeof lock.worktree === "string" && same(lock.worktree, main);
+  });
+}
+
+/** Why the main checkout cannot be updated now, or null; untracked files do not count */
+function busyReason(main, base) {
+  const branch = git(main, "branch", "--show-current").stdout?.trim();
+  if (branch !== base) return `the main checkout is on ${branch || "a detached HEAD"}, not ${base}`;
+  if (git(main, "status", "--porcelain", "--untracked-files=no").stdout?.trim()) return "the main checkout has uncommitted changes";
+  if (checkRunning(main)) return "a check is running in the main checkout";
+  return null;
+}
+
+/** After `trickster merge` tagged dev `version`: the main checkout pulled and moved to it, or one skip line; exit 0 */
+function afterMerge(root, { version, base, out = console.log }) {
+  const skip = (reason) => { out(`Update skipped: ${reason}; run /trickster:update`); return 0; };
+  const main = gitPaths(root)?.main;
+  if (!main) return skip(`no main checkout found from ${root}`);
+  const busy = busyReason(main, base);
+  if (busy) return skip(busy);
+  const ran = locked(main, () => {
+    const pulled = git(main, "pull", "--ff-only", "--quiet");
+    if (pulled.error || pulled.status !== 0) return skip(`git pull --ff-only failed in the main checkout (${lastLine(pulled)})`);
+    const code = updateFromChat(main, { version, out });
+    out(code === 0 ? `Updated this clone to ${version}: type /reload-plugins` : `Update of this clone to ${version} failed: run /trickster:update`);
+    return 0;
+  });
+  return ran === null ? skip(ANOTHER) : ran;
+}
+
+/** `trickster update --latest [--source <repository>]`: session start and /sync, without asking */
+function main(args, { cwd = process.cwd(), out = console.log, err = (line) => process.stderr.write(`${line}\n`) } = {}) {
+  const at = args.indexOf("--source");
+  if (at >= 0 && !args[at + 1]) { err("trickster update: --source needs a repository (a URL or a folder)"); return 1; }
+  try {
+    const where = gitPaths(cwd);
+    if (!where) throw new Error(`not in a git checkout: ${cwd}`);
+    const raw = readJson(path.join(where.main, CONFIG_FILE), null, { warn: () => {} });
+    if (!raw) throw new Error(`no readable ${CONFIG_FILE} in ${where.main}: run /trickster:setup first`);
+    const ran = locked(where.main, () => {
+      const pin = raw.trickster === "dev" ? devVersion(path.join(where.main, raw.state?.dir ?? ".trickster")) : raw.trickster;
+      const tags = listTags(checkSource(at >= 0 ? args[at + 1] : defaultSource()));
+      const newest = newestFor(raw.channel ?? "release", pin || "0.0.0", tags); // a release project never sees a dev tag
+      if (!newest) { out(`On trickster ${pin || "(none installed)"}, the newest.`); return 0; }
+      const code = updateFromChat(where.main, { version: newest, out });
+      if (code === 0) out(`Updated to ${newest}: type /reload-plugins`);
+      return code;
+    });
+    if (ran === null) out(`Update skipped: ${ANOTHER}`);
+    return ran ?? 0;
+  } catch (error) { err(`trickster update: ${error.message}`); return 1; }
+}
+
+module.exports = { main, afterMerge, busyReason };
