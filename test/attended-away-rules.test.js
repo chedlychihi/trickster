@@ -124,6 +124,8 @@ test("modes: a bad or past awayUntil reads as the default and unsets the keys; t
 
 // --- spawn priority ------------------------------------------------------------------------------------------------
 
+const CHECK_HANG = 240000;
+
 /** A lane that reports its own priority after the worker had time to lower it */
 function priorityOf(t, mode, extra = {}) {
   const { fixture, seed, check, put } = require("./helpers/lanes");
@@ -134,12 +136,14 @@ function priorityOf(t, mode, extra = {}) {
   gitIn(p.wt, "commit", "-qm", "priority lane");
   seed(p);
   if (mode) { p.git("config", "--local", "trickster.mode", mode); p.git("config", "--local", "trickster.awayUntil", new Date(Date.now() + 3600e3).toISOString()); }
-  const run = check(p, ["--lane", "A"], { timeout: 90000 }); // a whole check process: 20 s is too tight while the suite runs in parallel
-  assert.equal(run.status, 0, run.stdout + run.stderr);
+  // spawnSync waits for the check's own end; the limit only guards a hang (an Away lane runs below normal, so a busy
+  // machine slows it most: 89 s seen with one parallel suite)
+  const run = check(p, ["--lane", "A"], { timeout: CHECK_HANG });
+  assert.equal(run.status, 0, `check --lane A (mode ${mode}): status ${run.status}, signal ${run.signal}, ${run.error?.code || "no spawn error"}\n${run.stdout}${run.stderr}`);
   return Number(fs.readFileSync(out, "utf8"));
 }
 
-test("priority: a lane run in Away starts below normal; Normal mode and awayPriority normal leave it alone", (t) => {
+test("priority: a lane run in Away starts below normal; Normal mode and awayPriority normal leave it alone", { timeout: 3 * CHECK_HANG + 60000 }, (t) => {
   const normal = os.constants.priority.PRIORITY_NORMAL ?? 0;
   const below = os.constants.priority.PRIORITY_BELOW_NORMAL;
   assert.notEqual(below, normal);
