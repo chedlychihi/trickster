@@ -149,7 +149,7 @@ What each key touches (everything else stays whole):
   re-applied by `board-keys.js` after every swap of the `lanes` part.
 - A `level: "main"` item is never a card (it is its lane). A story's lane is its nearest main-story ancestor through
   `parent`; a part (a story whose parent is a story) is its own card there, with `part of #<p>` faint on line 1.
-- Lane head: the chevron, `#id` faint, the name bold, a bar (a 6px cell per story of the main story, its stage colour;
+- Lane head: the chevron, `#id` faint, the name bold, a bar (a ~20x6px rounded segment per story, its stage colour, #237;
   `title` `#id title · stage`), `d of t done` muted, `o/c open` (c = `stories.caps.openPerMain`; at c: `--amber`, title
   `Full: new stories for it wait in the Inbox`). t = its stories except Inbox items and those resolved `moved`,
   `duplicate` or `wont-do`; d = those resolved `done`; o = #22's caps check's own count (called, never recomputed).

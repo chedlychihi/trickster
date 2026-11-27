@@ -181,6 +181,7 @@ Touches (part 2): `scripts/dashboard/server.js` (`/api/events`, `/api/part/<id>`
 ### Part 3: Board head, cards and filters, story #74, owner side by side 25-11
 
 In `docs/specs/dashboard-part3.md` (its spec values, test plan, status and target pictures; this file would pass 260 lines).
+Colour pass and Board interaction rest (#237, #238): `docs/specs/dashboard-colour-pass.md`.
 
 ## Test plan
 
