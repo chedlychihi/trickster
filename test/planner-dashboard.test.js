@@ -34,6 +34,10 @@ test("head: with a batch the Plan shows the goal, 3 path stories, parallel and t
   checkPlan(planOf(filters(stateOf(BATCH), {})));
 });
 
+test("head: a path story's estimate from few runs says 'few runs', as today", T, () => {
+  assert.match(planOf(filters(stateOf(BATCH), {})), /#3 [^<]*· \d+ min · few runs/);
+});
+
 test("head: without a batch the Plan says 'No plan yet: say replan'", T, () => {
   const html = filters(stateOf(null), {});
   assert.match(planOf(html), /No plan yet: say replan/);

@@ -60,6 +60,12 @@ test("rank: an after cycle is reported, never looped", T, () => {
   assert.ok(done.path.some((entry) => entry.id === 3));
 });
 
+test("rank: a story waiting on a cycle member stays off the path, as the cycle does", T, () => {
+  const order = ids(listOf(story(1, waits(2)), story(2, waits(1)), story(3, waits(1)), story(4, waits(3)), story(5)));
+  for (const id of [1, 2, 3, 4]) assert.ok(!order.includes(id), `#${id} off the path: ${order}`);
+  assert.deepEqual(order, [5]);
+});
+
 test("rank: the path holds at most 6 stories; Done, Inbox and on-hold stories never", T, () => {
   const list = listOf(...[1, 2, 3, 4, 5, 6, 7, 8].map((id) => story(id)), story(9, { stage: "done" }), story(10, { stage: "inbox" }), story(11, { stage: "hold" }));
   const order = ids(list);
