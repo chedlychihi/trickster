@@ -1,6 +1,7 @@
 // The dev channel of `trickster merge` (docs/specs/setup-install.md, Flow 5, "Dev channel"): when the base's config has
 // `channel: "dev"`, the PR's branch gets one commit "Version <next>-dev.<N>" (package.json and .claude-plugin/plugin.json,
-// made with git plumbing: no checkout, no hook, never on the base), the merge certifies that head itself (the merge gate,
+// made with git plumbing: no checkout, no hook, never on the base; none when the head is already "Version <v>" or both
+// files already carry <v>), the merge certifies that head itself (the merge gate,
 // the prGate status, the PR's checks), and after the merge tag v<version> goes on the merge commit through
 // `gh api repos/<r>/git/refs`. A 422 (the tag exists: another merge won) stops, the merge kept. Tests:
 // test/setup-install-part3.test.js.
@@ -36,11 +37,13 @@ function bump(ctx, pr, version) {
     const sha = pr.headRefOid.toLowerCase();
     if (git(root, "rev-parse", ref).toLowerCase() !== sha) throw new Error(`PR #${pr.number} head moved during the merge; run trickster merge ${pr.number} again`);
     if (git(root, "log", "-1", "--format=%s", sha) === `Version ${version}`) return sha; // a merge that stopped after its bump
+    const jsons = FILES.map((file) => {
+      try { return JSON.parse(git(root, "show", `${sha}:${file}`)); } catch { throw new Error(`channel "dev" bumps ${FILES.join(" and ")}: ${file} is missing or not JSON on PR #${pr.number}'s head`); }
+    });
+    if (jsons.every((json) => json.version === version)) return sha; // the head already carries it: an empty commit would have no green status
     plumb(["read-tree", sha]);
-    for (const file of FILES) {
-      let json;
-      try { json = JSON.parse(git(root, "show", `${sha}:${file}`)); } catch { throw new Error(`channel "dev" bumps ${FILES.join(" and ")}: ${file} is missing or not JSON on PR #${pr.number}'s head`); }
-      const blob = plumb(["hash-object", "-w", "--stdin"], `${JSON.stringify({ ...json, version }, null, 2)}\n`);
+    for (const [i, file] of FILES.entries()) {
+      const blob = plumb(["hash-object", "-w", "--stdin"], `${JSON.stringify({ ...jsons[i], version }, null, 2)}\n`);
       plumb(["update-index", "--add", "--cacheinfo", `100644,${blob},${file}`]);
     }
     const commit = plumb(["commit-tree", plumb(["write-tree"]), "-p", sha, "-m", `Version ${version}`]);
