@@ -130,13 +130,14 @@ async function removeLock(file, expected) {
   return false;
 }
 
-/** One atomic attempt, shared by lane locks and heavy slots. A live PID with a different start is stale. */
-async function tryMachineLock(file, fields) {
-  const { processStart, ownStart } = require("./process-start");
+/** One atomic attempt, shared by lane locks and heavy slots. A live PID with a different start is stale.
+ * `onLive(holder)` runs before the holder's start query is awaited: under load that query takes seconds (#280). */
+async function tryMachineLock(file, fields, onLive) {
+  const { processStart, ownStart, sameStart } = require("./process-start");
   const identity = await ownStart();
   fs.mkdirSync(path.dirname(file), { recursive: true });
   lastStarted = Math.max(Date.now(), lastStarted + 1);
-  const value = { pid: process.pid, ...fields, startedAt: new Date(lastStarted).toISOString(), processStart: identity };
+  const value = { pid: process.pid, ...fields, startedAt: new Date(lastStarted).toISOString(), start: identity }; // not `processStart`: older versions compare that exactly
   const text = JSON.stringify(value);
   try {
     fs.writeFileSync(file, text, { flag: "wx" });
@@ -148,18 +149,20 @@ async function tryMachineLock(file, fields) {
   let holder, before;
   try { before = fs.readFileSync(file, "utf8"); holder = JSON.parse(before); } catch { /* writer still writing, or released */ }
   let stale = holder ? !Number.isInteger(holder.pid) || holder.pid <= 0 || !pidAlive(holder.pid) : state.stale;
-  if (holder && !stale && holder.processStart) {
+  const stored = holder && (holder.start ?? holder.processStart); // `processStart`: a lock of an older version
+  if (holder && !stale && stored) {
     const id = `${holder.pid}:${holder.startedAt}`;
     let start = identity;
     if (holder.pid !== process.pid) {
       const known = holderStarts.get(id);
       if (known && Date.now() - known.at < 5000) start = known.start;
       else {
+        onLive?.(holder);
         start = await processStart(holder.pid).catch(() => null);
         if (start) holderStarts.set(id, { start, at: Date.now() }); else holderStarts.delete(id); // a failed query is never kept
       }
     }
-    stale = start !== null && start !== holder.processStart;
+    stale = start !== null && !sameStart(start, stored);
     if (!pidAlive(holder.pid)) stale = true; // the holder may have exited during the query
   }
   if (stale && before !== undefined) {
@@ -178,16 +181,17 @@ async function acquireLane(name, { onWait = console.log, root = process.cwd(), w
   const worktree = fs.realpathSync.native(root);
   const deadline = Date.now() + waitSeconds * 1000;
   let nextNotice = 0;
+  const waitLine = (held) => `waiting for ${name} (held by ${held?.worktree || "unknown"}, pid ${held?.pid || "unknown"}, since ${held?.startedAt || "unknown"})`;
+  const notice = (held) => { if (Date.now() >= nextNotice) { onWait(waitLine(held)); nextNotice = Date.now() + 60000; } };
   for (;;) {
     signal?.throwIfAborted();
-    const result = await tryMachineLock(file, { worktree });
+    const result = await tryMachineLock(file, { worktree }, notice);
     if (signal?.aborted) { await result.release?.(); signal.throwIfAborted(); }
     if (result.release) return result;
     if (result.again) continue;
     const held = result.holder;
-    const line = `waiting for ${name} (held by ${held?.worktree || "unknown"}, pid ${held?.pid || "unknown"}, since ${held?.startedAt || "unknown"})`;
-    if (held && Date.now() >= nextNotice) { onWait(line); nextNotice = Date.now() + 60000; }
-    if (Date.now() >= deadline) throw new Error(`Lane lock wait timed out: ${line}`);
+    if (held) notice(held);
+    if (Date.now() >= deadline) throw new Error(`Lane lock wait timed out: ${waitLine(held)}`);
     await pauseAsync(Math.min(100, Math.max(1, deadline - Date.now())));
   }
 }
