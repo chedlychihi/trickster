@@ -141,8 +141,7 @@ test("journey update: a migration that throws halfway restores the backup and st
   assert.match(done.stderr, /migration 2 broke halfway/);
   assert.match(done.stderr, new RegExp(`still on ${PIN.replace(/\./g, "\\.")}`));
   assert.equal(fs.readFileSync(path.join(p.wt, "trickster.config.json"), "utf8"), p.configText, "the config restored");
-  assert.ok(fs.existsSync(path.join(p.state, "seen-users.json")), "the state restored");
-  assert.equal(fs.existsSync(path.join(p.state, "users-seen.json")), false);
+  assert.deepEqual(["seen-users.json", "users-seen.json"].map((name) => fs.existsSync(path.join(p.state, name))), [true, false], "the state restored");
   assert.equal(fs.existsSync(path.join(p.state, "pkg", `v${NEXT}`)), false, "no half copy of N+1");
   assert.equal(fs.existsSync(path.join(p.state, "pkg", `v${NEXT}.json`)), false);
   assert.equal(fire(ROOT, p.wt, "shell-traps", bash("sleep 5")).status, 2, "N still runs");
@@ -159,8 +158,7 @@ test("journey update: reverting the pin, N runs on the backup it left", async (t
   const back = update(ROOT, p, src);
   assert.equal(back.status, 0, back.stdout + back.stderr);
   assert.match(back.stdout, /restored/i);
-  assert.ok(fs.existsSync(path.join(p.state, "seen-users.json")));
-  assert.equal(fs.existsSync(path.join(p.state, "users-seen.json")), false);
+  assert.deepEqual(["seen-users.json", "users-seen.json"].map((name) => fs.existsSync(path.join(p.state, name))), [true, false], "the state restored");
   assert.equal(read(path.join(p.state, "format.json")).version, PIN);
   // going back (docs/specs/dev-pin.md): dev keeps "dev" and no ref, current.json names N; a release pin is N with ref v<N>
   const { ref } = read(path.join(p.wt, ".claude/settings.json")).extraKnownMarketplaces.trickster.source;
@@ -199,12 +197,9 @@ test("journey update: a config newer than the package is refused with what to up
   fs.writeFileSync(path.join(p.wt, "trickster.config.json"), JSON.stringify({ version: 99, trickster: PIN, ...DEV_CHANNEL }));
   const again = update(ROOT, p, src);
   assert.equal(again.status, 1);
-  assert.match(again.stderr, /format 99/);
-  assert.match(again.stderr, /newer/);
-  assert.match(again.stderr, /update the plugin.+\/trickster:update/);
+  for (const words of [/format 99/, /newer/, /update the plugin.+\/trickster:update/]) assert.match(again.stderr, words);
   const start = fire(ROOT, p.wt, "welcome", { hook_event_name: "SessionStart" });
-  assert.match(start.stdout, /refused/i);
-  assert.match(start.stdout, /format 99/);
+  for (const words of [/refused/i, /format 99/]) assert.match(start.stdout, words);
   assert.equal(fire(ROOT, p.wt, "shell-traps", bash("git commit -m x")).status, 2);
 });
 
