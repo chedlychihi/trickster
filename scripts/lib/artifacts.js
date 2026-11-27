@@ -136,7 +136,7 @@ async function tryMachineLock(file, fields) {
   const identity = await ownStart();
   fs.mkdirSync(path.dirname(file), { recursive: true });
   lastStarted = Math.max(Date.now(), lastStarted + 1);
-  const value = { pid: process.pid, ...fields, startedAt: new Date(lastStarted).toISOString(), processStart: identity };
+  const value = { pid: process.pid, ...fields, startedAt: new Date(lastStarted).toISOString(), start: identity }; // not `processStart`: older versions compare that exactly
   const text = JSON.stringify(value);
   try {
     fs.writeFileSync(file, text, { flag: "wx" });
@@ -148,7 +148,8 @@ async function tryMachineLock(file, fields) {
   let holder, before;
   try { before = fs.readFileSync(file, "utf8"); holder = JSON.parse(before); } catch { /* writer still writing, or released */ }
   let stale = holder ? !Number.isInteger(holder.pid) || holder.pid <= 0 || !pidAlive(holder.pid) : state.stale;
-  if (holder && !stale && holder.processStart) {
+  const stored = holder && (holder.start ?? holder.processStart); // `processStart`: a lock of an older version
+  if (holder && !stale && stored) {
     const id = `${holder.pid}:${holder.startedAt}`;
     let start = identity;
     if (holder.pid !== process.pid) {
@@ -159,7 +160,7 @@ async function tryMachineLock(file, fields) {
         if (start) holderStarts.set(id, { start, at: Date.now() }); else holderStarts.delete(id); // a failed query is never kept
       }
     }
-    stale = start !== null && !sameStart(start, holder.processStart);
+    stale = start !== null && !sameStart(start, stored);
     if (!pidAlive(holder.pid)) stale = true; // the holder may have exited during the query
   }
   if (stale && before !== undefined) {
