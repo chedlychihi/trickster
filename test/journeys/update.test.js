@@ -152,17 +152,20 @@ test("journey update: a migration that throws halfway restores the backup and st
 test("journey update: reverting the pin, N runs on the backup it left", async (t) => {
   const { p, src } = await installed(t);
   assert.equal(update(src.dir, p, src).status, 0);
-  fs.writeFileSync(path.join(p.wt, "trickster.config.json"), p.configText); // the pin PR reverted
-  const before = fire(ROOT, p.wt, "shell-traps", bash("git commit -m x"));
-  assert.equal(before.status, 2, "N refuses a state migrated past what it reads");
-  assert.match(before.stderr, /trickster update/);
+  fs.writeFileSync(path.join(p.wt, "trickster.config.json"), p.configText); // the pin PR reverted (dev: the config the first update wrote)
+  const before = fire(ROOT, p.wt, "shell-traps", bash("git commit -m x")), dev = Boolean(DEV_CHANNEL.channel);
+  assert.equal(before.status, dev ? 0 : 2, "N refuses a state migrated past what it reads; the dev pin runs N+1 until /reload-plugins");
+  if (!dev) assert.match(before.stderr, /trickster update/);
   const back = update(ROOT, p, src);
   assert.equal(back.status, 0, back.stdout + back.stderr);
   assert.match(back.stdout, /restored/i);
   assert.ok(fs.existsSync(path.join(p.state, "seen-users.json")));
   assert.equal(fs.existsSync(path.join(p.state, "users-seen.json")), false);
   assert.equal(read(path.join(p.state, "format.json")).version, PIN);
-  assert.equal(read(path.join(p.wt, ".claude/settings.json")).extraKnownMarketplaces.trickster.source.ref, `v${PIN}`);
+  // going back (docs/specs/dev-pin.md): dev keeps "dev" and no ref, current.json names N; a release pin is N with ref v<N>
+  const { ref } = read(path.join(p.wt, ".claude/settings.json")).extraKnownMarketplaces.trickster.source;
+  assert.deepEqual([ref, read(path.join(p.wt, "trickster.config.json")).trickster], dev ? [undefined, "dev"] : [`v${PIN}`, PIN]);
+  if (dev) assert.equal(read(path.join(p.state, "pkg", "current.json")).version, PIN);
   assert.match(run(ROOT, p.wt, ["story", "list"]).stdout, /Kept story/);
   assert.equal(fire(ROOT, p.wt, "shell-traps", bash("sleep 5")).status, 2, "N runs its own copy");
   assert.equal(commitIn(p, "back-on-n.txt").status, 0);
