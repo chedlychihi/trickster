@@ -128,12 +128,10 @@ function fakeCheck(t) {
   t.after(() => { try { child.kill("SIGKILL"); } catch { /* gone */ } });
   return child;
 }
-/** The pid of a node child that already exited (never alive for the test) */
+/** A pid no process can hold (#274: an exited child's pid was reused under load); `t` stays for the callers */
 async function deadPid(t) {
-  const child = spawn(process.execPath, ["-e", "0"], { stdio: "ignore", windowsHide: true });
-  t.after(() => { try { child.kill("SIGKILL"); } catch { /* gone */ } });
-  await new Promise((resolve) => child.on("close", resolve));
-  return child.pid;
+  // Not a multiple of 4 (never a Windows pid) and above Linux's highest pid_max (4194304).
+  return 4194307;
 }
 
 const same = (dashboard) => `http://127.0.0.1:${dashboard.address().port}`;

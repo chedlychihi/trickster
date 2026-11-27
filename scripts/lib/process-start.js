@@ -22,10 +22,24 @@ async function processStart(pid) {
   return query("ps", ["-p", String(pid), "-o", "lstart="]);
 }
 
-let own;
-const ownStart = () => (own ??= processStart(process.pid).then((value) => {
-  if (!value) { own = null; throw new Error("Cannot read this process's start time for the machine lock"); }
-  return value;
-}));
+const EPOCH_TICKS = 621355968000000000n; // .NET UTC ticks at 1970-01-01
+const TOLERANCE = { win32: 20000000n, linux: 200n }; // 2 s: Windows ticks are 100 ns, Linux clock ticks 10 ms (USER_HZ 100)
 
-module.exports = { processStart, ownStart };
+/** Two starts of one process: digits within 2 s on Windows and Linux (a derived vs a queried start), else equal text. */
+function sameStart(a, b) {
+  const limit = TOLERANCE[process.platform];
+  if (!limit || !/^\d+$/.test(String(a)) || !/^\d+$/.test(String(b))) return a === b;
+  const diff = BigInt(a) - BigInt(b);
+  return (diff < 0n ? -diff : diff) <= limit;
+}
+
+// Windows: derived from the clock, never a PowerShell child (it can outlast its timeout under load); Linux: a file read.
+let own;
+const ownStart = () => (own ??= process.platform === "win32"
+  ? Promise.resolve((BigInt(Math.round(Date.now() - process.uptime() * 1000)) * 10000n + EPOCH_TICKS).toString())
+  : processStart(process.pid).then((value) => {
+    if (!value) { own = null; throw new Error("Cannot read this process's start time for the machine lock"); }
+    return value;
+  }));
+
+module.exports = { processStart, ownStart, sameStart };

@@ -649,15 +649,15 @@ Codex only). Windows process-tree tests need an unrestricted host: this sandbox 
 
 Phase 9 built: generic project-local importer, read-only dry-run, validated neutral shape, preserved ids and in-flight work, source-hash idempotence and per-clone import guidance; revert uses the untouched old backup.
 Phase 5b1 built: light/docs-only checks, HEAD status and reuse, merge-only base sync, serialized ship queue, PR/story facts, merge/Look OK gate, retained check/ship runs.
-Phase 5b2 (branch `phase-5b2-release`) built: the release run (`check --all`: every lane; `releaseRunsAll: false` lets
-a cached green lane skip); the screenshot lane (`scripts/lanes/screenshots.js`: for a story linked to the check, the
+Phase 5b2 (branch `phase-5b2-release`) built: the release run (`check --all`: every lane; `releaseRunsAll: false` lets a
+cached green lane skip); the screenshot lane (`scripts/lanes/screenshots.js`: for a story linked to the check, the
 approved `ui.screenshotLane.command` runs through the lane worker in a throwaway worktree of `origin/<base>` (Before)
 and in the checkout (After), `url` polled up to 120 s, every page pictured with Playwright's own browser found through
-the project's `playwright`, the server tree killed after each side, the pictures stored on the story labeled
-`before <page>` / `after <page>`, replacing the lane's earlier ones; no `playwright` → skipped and named; a server that
-exits or never answers → red; `TRICKSTER_SCREENSHOTTER` names a test fake like `TRICKSTER_GH`); PR checks (`gh pr
-checks --repo`, reported by ship and merge; the optional `prGate.requiredChecks`, a documented addition to the config
-keys read from the base's config, refuses a required check that is failing, pending or missing, or unreadable checks).
+the project's `playwright`, the server's tree killed and awaited (≤ 10 s) after each side, the pictures stored on the
+story labeled `before <page>` / `after <page>`, replacing earlier ones; no `playwright` → skipped and named; a server
+that exits or never answers → red; `TRICKSTER_SCREENSHOTTER` and `TRICKSTER_TREE_KILL` name test fakes); PR checks (`gh
+pr checks --repo`, reported by ship and merge; the optional `prGate.requiredChecks`, a documented added config key read
+from the base's config, refuses a required check that is failing, pending or missing, or unreadable checks).
 Tests: `test/phase5b2.test.js`, `test/journeys/ui-look.test.js` (the ux-reviewer part stays with the agents). The
 traps PR is not built: the spec names it without defining it.
 Phase 5c built: standalone secret, installed-packages, feature-tests, specs-done and docs-impact checks; secret commits refused by the pinned pre-commit hook.
