@@ -5,11 +5,10 @@ Part of the dashboard parity (#31; `docs/parity.md` rows "Parent chip", "Sub-sto
 "Keys … p", "Sub-stories section", "Rolled-up PRs and checks", "Parent line"). Part 4 (`docs/specs/dashboard-part4.md`,
 #75) left sub-story rows, Add, Link existing and rolled-up PRs to this story. Pictures: the first project's dashboard
 at 1x, 27-11 (`docs/specs/pictures/dashboard-linked-<n>.png`): 1 parent chip on a sub-story card; 2 main-story card
-with its sub-stories bar, `N of M done`, 2 lines and `+ n more`; 3 segmented bar (drawn there for tasks, used here for
-steps); 4 panel Sub-stories section; 5 rolled-up PRs and checks; 6 parent line; 7 Set-parent picker.
+with its sub-stories bar, `N of M done`, 2 lines and `+ n more`; 3 segmented bar (dropped, decision 4); 4 panel Sub-stories section; 5 rolled-up PRs and checks; 6 parent line; 7 Set-parent picker.
 
 Feature: linked stories the first project's way, fitted to trickster's model (a main story is a lane, one level only).
-Targets: docs/specs/pictures/dashboard-linked-1.png@d24ac7e, -2.png@dd8b6d2, -3.png@afb6b91, -4.png@166a417,
+Targets: docs/specs/pictures/dashboard-linked-1.png@d24ac7e, -2.png@dd8b6d2, -4.png@166a417,
   -5.png@47e6c99, -6.png@119e138, -7.png@e4f951d (owner confirmed)
 Reference: 127.0.0.1:4777 (the first project's dashboard, read-only)
 Goal: from the Board alone the owner sees which main story a card belongs to, how far each main story is, how far a
@@ -20,13 +19,13 @@ Flow:
      a lane (the head already is one).
   2. Flat (`?group=off`): each active main story is a card in the column of its children's stage, with the bar, its
      first 2 sub-story lines and `+ n more`; every sub-story card carries the parent chip `↑ #p <main title>`.
-  3. Any card with steps shows the segmented step bar and `d/t steps`.
+  3. Any card with steps keeps today's text `☑ d/t` (decision 4).
   4. The owner opens a main story: the panel's Sub-stories section lists its children, `Add` adds one, `Link
      existing` links a story without a main, `Open next sub-story` opens the first open one; under it, one compact row
      per sub-story with a PR.
   5. On a selected card the owner presses `p`: the story's panel opens (`/story/<id>`), then part 4's Edit dialog
      with `Main story` focused; on a main story a toast refuses (one level only).
-Approach: port `barOf` + `.linked*` cells, `parentChip`, `taskBar` (used for steps) and the Sub-stories list from the
+Approach: port `barOf` + `.linked*` cells, `parentChip` and the Sub-stories list from the
   first project's board-page.js, linked-rules.js, story-card.js, linked-ui.js and linked-look.css; drawn on the server,
   escaped in one place, no build, no dependency.
 Who can do what: reading: anyone who can open the dashboard. Add, Link existing and `p` act as `you` through the same
@@ -42,18 +41,18 @@ Ends / cleanup: nothing stored by the page; a refused Add or link writes nothing
 Settings: none new. Read: `stories.caps.openPerMain`, the registry's stages.
 Notifications: part 2's toasts (refusals, `Added #<id>` or the `warning` text when queued, part 4's `#<id> saved`).
 Touches (on main after part 4): `scripts/dashboard/lanes.js` (bar helper, the Done-main rule, `d` count),
-  `board-card.js` (parent chip, step bar in place of the `card-counts` steps line, `titleOf` prefix and the
+  `board-card.js` (parent chip, the `card-counts` steps line unchanged, `titleOf` prefix and the
   `part of #p` branch removed, the main card), `board.js` (Flat main cards: parts, members), part 4's `panel.js`
   (the Sub-stories section, `.psec` look) and `assets/panel-edit.js` (`p` focus, Link existing), new `linked.js`
   (bar, chip, Sub-stories section, rolled-up rows), `server.js` (`POST_ROUTES`) + `actions.js` (the subs route),
   `assets/board-keys.js` (`p`), `assets/board.css` (`.linked-bar`, chip), `shell.js` (the shortcuts sheet line),
   README, this Status. Files < 260.
 Reuse: `lanes.js` cell markup (stage colour + `#id title · stage` title), `links.childrenOf`, `links.groupStage`,
-  `links.checkParent`/`parentFrom`, `mains.findMain`/`openFor`/`queueFor`/`active`, `steps.noTick`,
+  `links.checkParent`/`parentFrom`, `mains.findMain`/`openFor`/`queueFor`/`active`,
   `filters.mainOf`/`mainsOf`, `drawCard`,
   `stages.stageGlyph`/`stageColour`, part 4's chips row (`Sub-story of #p`), Edit dialog (`Main story`), toasts and
   `expect=updatedAt`, `typedSet`, `run-rows.laneDot`/`minutes`; from the first project: `barOf`, `parentChip`,
-  `taskBar`, the Sub-stories rows.
+  the Sub-stories rows.
 After: #75 (part 4, PR #108) merged: it moves the panel to `panel.js`, rewrites the card's steps line and adds the
   Edit dialog, Edit POST, `steps.noTick` and the `Sub-story of #p` chip this spec builds on. The tests start after it.
 Not included: Hide/Show on the main card (dropped, decision 2); the first project's separate parent line (decision 7);
@@ -82,11 +81,7 @@ The owner's 9 decisions (27-11), each as agreed:
    and tag chips, wherever no lane names the main story: Flat, After merge, On hold. No chip inside a lane. Decided
    per story when its one `card-<id>` part is drawn (outside a lane), never per view, so a live swap keeps it.
    It replaces the `[<main>] ` title prefix (`titleOf`); the `part of #p` branch of `drawCard` is removed.
-4. Step bar: one cell per step up to 20 (done `--green`, open `--line2`, same cell look as 1); above 20 steps one
-   proportional fill bar (6px, `--green` on `--line2`, radius 2px); beside it `d/t steps` (11px `--muted`, green when
-   all done). It replaces the card's steps count. d and t count exactly as part 4's panel does (`steps.noTick`, one
-   helper): a step resolved other than `done` (`wont-do`, `parked`, `moved`, `duplicate`) is in neither d nor t,
-   so the card's `d/t` always equals the panel's `Steps · d/t`.
+4. Step bar: dropped (owner 27-11, #237 Q&A): cards keep today's text `☑ d/t`; no segmented or fill bar.
 5. Panel Sub-stories section, on main stories only, after Steps: h3 `Sub-stories · d of t done` (13px 600 `--muted`),
    the bar full width, one row per sub-story (26px, padding 4px 6px, gap 8px: stage glyph, `#id` bold, title with
    ellipsis, stage `--faint`, PR dot and `#pr` when it has one; hover `--card-h`), then buttons `Add`, `Link existing`,
@@ -113,7 +108,7 @@ The owner's 9 decisions (27-11), each as agreed:
 - Sub-stories bar cells: today fixed 6x6px, target `flex:1; min-width:4px` → target, max 16px (owner 27-11)
 - Main card lines and `+ n more`: today none, target 2 lines + `+ n more` → target (owner 27-11)
 - Main card Hide/Show: today none, target link-btn → none (owner 27-11)
-- Step progress: today `☑ d/t` text, target segmented bar (tasks) → bar for steps, fill bar above 20 (owner 27-11)
+- Step progress: today `☑ d/t` text, target segmented bar (tasks) → today's text kept (owner 27-11, #237 Q&A)
 - Panel Sub-stories section: today none, target section → target, main stories only (owner 27-11)
 - Rolled-up checks: today none, target full stage graph per child → compact row per child with a PR (owner 27-11)
 - Parent line in the panel: today none (part 4 chip), target separate meta line → part 4's chip only (owner 27-11)
@@ -138,15 +133,13 @@ The owner's 9 decisions (27-11), each as agreed:
 
 Journey (`test/dashboard-linked.test.js`, a server the test starts and stops on port 0, a temp project with spaces and
 non-ASCII letters; fixture: main A (open, 3 sub-stories: Build, To do, Done-by-stage without resolution; one with a
-PR and a check record), main B at Done with one child, main C full (cap reached), a plain story D without main, a
-story with 25 steps, a story with 5 steps (2 done, 1 `wont-do`, 1 `moved`)):
+PR and a check record), main B at Done with one child, main C full (cap reached), a plain story D without main):
 1. By main story: A's lane head has 3 cells with each child's stage colour and title, `1 of 3 done`; B has no lane;
    `?main=B` draws B's lane; no main card in any lane; no parent chip in a lane.
 2. Flat: A's main card in its children's column with 2 lines and `+ 1 more`; each child card has `↑ #A <title>` and
    no `[A]` prefix; no `part of #`. Main C (one child queued in the Inbox, one open) has its card in the open child's
    column; B (Done) has none; a filter no child of A matches hides A's card.
-3. Step bar: the 5-step story has 3 cells (2 green), `2/3 steps`, equal to its panel's `Steps · 2/3`; the 25-step
-   story has the fill bar and `d/25 steps`.
+3. Step bar: dropped (decision 4); part 4's `☑ d/t` card tests stay as they are.
 4. Panel on A: `Sub-stories · 1 of 3 done`, 3 rows in order, `Open next sub-story` → the first not Done; rolled-up
    row for the child with a PR (PR dot, lane dots, minutes). Panel on D: no Sub-stories section.
 5. `POST /api/stories/<A>/subs {title}` (token, Origin rules as the other POSTs) answers 200 `{ id, stage: "todo" }`
@@ -156,7 +149,7 @@ story with 25 steps, a story with 5 steps (2 done, 1 `wont-do`, 1 `moved`)):
 7. Live: the `card-<id>` part of an On hold sub-story of A contains the chip (By main story); after a child of A moves,
    the snapshot changes `card-<A>` (Flat), and `col-*` members once A's column changes.
 Abuse: every title above with `<script>` and `"><b>` comes back escaped in the chip, lines, rows, list and toasts.
-Rules (unit, `test/dashboard-linked-rules.test.js`): the bar helper (cells, fill above 20, d/t via `steps.noTick`);
+Rules (unit, `test/dashboard-linked-rules.test.js`): the sub-stories bar helper (a cell per shown child, stage colour, title);
 the `d` count (stage Done or resolution done); the Done-main lane rule; the chip's where-shown rule (per story); the
 Flat main card's column (inbox and moved/duplicate/wont-do children ignored, hold/done none); the next-sub-story pick.
 Client (`test/dashboard-linked-client.test.js`, assets in a `vm` with a fake `fetch`): `p` opens the panel, then
@@ -174,3 +167,4 @@ Spec agreed 27-11; tests start after PR #108 (#75) merges, branch to be updated 
 side-by-side comparison (ux-reviewer, 7 elements measured at 1x) and the owner's Q&A: all 9 recommendations accepted,
 the #46 empty-lane fix included, target pictures owner confirmed, the spec review's 5 findings applied (part 4
 contract, the subs route's gate and answer, step count via `steps.noTick`, live parts, the Flat main card's column).
+27-11 (#237 Q&A): the segmented step bar dropped; cards keep `☑ d/t`. Branch updated from main (part 4 merged).
