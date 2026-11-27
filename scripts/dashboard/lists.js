@@ -1,10 +1,10 @@
 // The to-do list (the story list as `trickster story list` groups it: Needs you, Agents working, Next ranked, Waiting
 // merge, On hold, then Inbox and the latest Done, with the + Idea box) and Today (what needs you, the agents at work,
-// the last check, what was done today, the session's hand-off and a plan for the next two hours from the estimates).
+// the last check, what was done today, the session's hand-off and the Plan from the batch, planner.js).
 // Tests: test/phase6-dashboard.test.js.
 const { statesOf } = require("../story/stages");
-const { plan } = require("../story/estimates");
-const { esc, ago, day, plural } = require("./html");
+const { esc, ago, day } = require("./html");
+const { planHtml } = require("./board-head");
 const { card, needsBlock, needsYou } = require("./board");
 const { runningRows } = require("./running");
 const { cardContext } = require("./board-card");
@@ -33,14 +33,12 @@ function todayPage(state) {
   const { list, now } = state;
   const start = new Date(now).setHours(0, 0, 0, 0);
   const doneToday = list.items.filter((item) => item.stage === "done" && Date.parse(item.doneAt) >= start);
-  const next = statesOf(list.items.filter((item) => item.stage !== "done")).find((one) => one.id === "next").items;
-  const ahead = plan(next, 120, { facts: state.facts, clone: state.store.clone(), kindOf: (n) => list.items.find((one) => one.id === n)?.kind || null, now });
   const session = state.session?.text ? `<pre>${esc(state.session.text)}</pre><p class="faint">${esc(day(state.session.at))}</p>` : '<p class="empty">No hand-off saved.</p>';
   return `${needsBlock(needsYou(list.items)) || '<section class="card"><h2>Needs you</h2><p class="empty">Nothing waits on you.</p></section>'}`
     + `<div class="grid"><section class="card"><h2>Running now</h2>${runningRows(state.agents, state)}</section><section class="card"><h2>Last check</h2>${lastCheck(state.checks, now)}</section></div>`
     + `<div class="grid"><section class="card"><h2>Done today (${doneToday.length})</h2>${doneToday.map((item) => `<a href="/story/${item.id}">#${item.id} ${esc(item.title)}</a>`).join("<br>") || '<p class="empty">Nothing yet.</p>'}</section>`
     + `<section class="card" data-session><h2>Session hand-off</h2>${session}</section></div>`
-    + `<section class="card"><h2>The next 2 hours</h2><pre>${esc(ahead.text)}</pre><p class="faint">${plural(ahead.entries.length, "story", "stories")} fit</p></section>`;
+    + `<section class="card"><h2>Plan</h2>${planHtml(state)}</section>`;
 }
 
 module.exports = { todoPage, todayPage };

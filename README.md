@@ -71,6 +71,7 @@ Phase 3: `trickster story` keeps the clone's stories in `.trickster/` (stages, s
 facts log moves them, `trickster story watch` reads the merged PRs on GitHub (two clones stay in step), and
 `trickster doctor --restore` rebuilds the list from the facts and the PRs. Phase 4: job cards (`trickster story card`,
 refused for a feature or fix story until its failing tests are recorded, except the light path), the orchestrator's check and batch, the
+planner (`trickster story plan --path`: the ranked path, the parallel work and the parked stories), the
 hooks that track running agents and check PR bodies, `trickster doctor --audit`, and overrides of core agents,
 skills and rules (`trickster rule`). Phase 6: `trickster dashboard [--port N] [--restart | --ensure]`, a local dashboard on
 127.0.0.1 (Board with Running now, story panel, to-do list, Checks, Runs, and your project's extension pages);

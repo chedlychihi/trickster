@@ -1,0 +1,41 @@
+# plan (read from the skill's steps)
+
+The planner proposes the session's goal, an ordered path to it, the work that can run in parallel now and what is
+parked off the goal. Only the user confirms or changes it; agents never run it or `batch set`.
+
+## When
+
+- Session start, inside the one start question of `SKILL.md` step 3 (not a second question).
+- A new idea the user wants now (`list.md` triage), and a blocker (a needs-you line of kind `blocker`, a story put on
+  hold), from `notice.md`.
+- By hand: the user says "replan", or skill `checkup` offers it.
+- Never after a merge on its own: the notice line only says the path moved on. Away keeps the confirmed plan and
+  never replans (a blocker in Away becomes a needs-you line).
+
+## The computed part
+
+`trickster story plan --path` prints the ranked path (estimate and what each story unblocks), the parallel lanes for
+now, the parked stories, then any postponed story and any `after` cycle. It never writes. The ranking: a
+`ship-blocker` tag first, then `leverage` work (the dev and release flow, workflow speed, checks, review quality),
+then what unblocks the most open stories, then in progress before Todo, then the Next order, then the smaller
+estimate; a story never precedes a story its `after` names. The path holds at most 6.
+
+## The plan in chat
+
+In this order:
+- Goal: one line (your judgment).
+- Path: "#id (short name) · <estimate> min · unblocks #a, #b" (or "every ship").
+- Parallel now: up to 3 lines, one per role, each one path story: you (spec Q&A, look, merge), agents (build, ship;
+  the command counts Normal's 2 slots, Turbo 3, Light 0), test-writer (failing tests for an agreed spec).
+- Parked: every story the command parks, "#id (short name): <one-line reason>". Never silent.
+- Postponed: each "#id (short name): postponed N times: speeds up <stories>" line, wherever the story sits. The user
+  decides it out loud: on the path, or parked with a reason.
+
+Then one question (question tool): "OK / change". Change: the user's words, the plan again, the same question.
+
+## What OK writes
+
+Only `trickster story batch set <name> <ids…> --goal "<goal>"`, the path's ids in order: the batch's order is the
+path. No `story set --next`, no `story move`. Parked stories keep their stage; nothing is resolved or dropped. A fresh
+session reads the batch line and resumes the path without planning again, unless the hand-off or a blocker says
+otherwise. A new `batch set` replaces the plan; `batch clear` at Batch done removes it.
