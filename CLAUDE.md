@@ -92,6 +92,8 @@ Only changes confined to `docs/**`, `README.md` and `CLAUDE.md` skip CI; product
 ## Issues
 
 - Workflow problems from projects arrive as issues labeled `feedback`: triage them at session start.
+- A missing feature of the first project the owner names is first looked up in `docs/parity.md` (its status and owning
+  story told back); not there: a new row and a story in the same turn.
 
 ## Agents
 

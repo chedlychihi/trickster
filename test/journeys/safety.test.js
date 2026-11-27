@@ -132,6 +132,62 @@ test("killing the runner also kills the lane tree", async (t) => {
   parent.kill("SIGKILL"); await gone(p);
 });
 
+// #267: TRICKSTER_TREE_KILL names a module used in the real tree kill's place (the tests' fake, like
+// TRICKSTER_SCREENSHOTTER): `{ waitMs, kill(pid) }`, kill ends the tree of `pid` and returns the tree's pids; the
+// worker then waits (bounded by waitMs) until every one has exited, and names a pid still alive past it on stderr.
+// spawnWorker passes TRICKSTER_TREE_KILL through its scrubbed environment. This fake ends the tree `lateMs` late.
+function lateKiller(p, { waitMs, lateMs }) {
+  const file = path.join(p.wt, "late-kill.js");
+  put(p.wt, "late-kill.js", `const fs = require("node:fs");
+const at = (name) => require("node:path").join(${JSON.stringify(p.wt)}, name);
+module.exports = { waitMs: ${waitMs}, kill(pid) {
+  const pids = [pid, ...["lane.pid", "child.pid"].map((name) => Number(fs.readFileSync(at(name), "utf8")))];
+  const late = "setTimeout(() => { for (const one of " + JSON.stringify(pids) + ") try { process.kill(one, 'SIGKILL'); } catch {} }, ${lateMs});";
+  const killer = require("node:child_process").spawn(process.execPath, ["-e", late], { detached: true, stdio: "ignore", windowsHide: true });
+  fs.writeFileSync(at("late.pid"), String(killer.pid)); killer.unref();
+  return pids;
+} };`);
+  return file;
+}
+/** Runs hang.js in a lane worker with the fake tree kill, disconnects once its child runs; the worker's exit */
+async function stopThroughSeam(t, p, killer) {
+  const before = process.env.TRICKSTER_TREE_KILL;
+  process.env.TRICKSTER_TREE_KILL = killer;
+  const worker = require("../../scripts/lanes/runner").spawnWorker();
+  if (before === undefined) delete process.env.TRICKSTER_TREE_KILL; else process.env.TRICKSTER_TREE_KILL = before;
+  t.after(() => {
+    if (pidAlive(worker.pid)) worker.kill("SIGKILL");
+    const late = path.join(p.wt, "late.pid");
+    if (fs.existsSync(late)) try { process.kill(Number(fs.readFileSync(late, "utf8")), "SIGKILL"); } catch { /* gone */ }
+  });
+  let stderr = "";
+  worker.stderr.on("data", (chunk) => { stderr += chunk; });
+  const exited = new Promise((resolve) => worker.on("exit", resolve));
+  worker.on("spawn", () => worker.send({ root: p.wt, command: hanging(p).command, timeoutMinutes: 1, env: require("../../scripts/lanes/environment").scrubEnvironment() }));
+  for (let n = 0; n < 200 && !fs.existsSync(path.join(p.wt, "child.pid")); n += 1) await delay(50);
+  assert.ok(fs.existsSync(path.join(p.wt, "child.pid")), "the lane's child started");
+  const start = Date.now();
+  worker.disconnect();
+  await exited;
+  const pids = ["lane.pid", "child.pid"].map((name) => Number(fs.readFileSync(path.join(p.wt, name), "utf8")));
+  return { pids, alive: pids.filter(pidAlive), seconds: (Date.now() - start) / 1000, stderr, used: fs.existsSync(path.join(p.wt, "late.pid")) };
+}
+
+test("a disconnected lane worker exits only after every process of its tree has exited (#267)", async (t) => {
+  const p = fixture(t);
+  const stop = await stopThroughSeam(t, p, lateKiller(p, { waitMs: 10000, lateMs: 1000 }));
+  assert.equal(stop.used, true, "the tree kill went through TRICKSTER_TREE_KILL");
+  assert.deepEqual(stop.alive, [], `still alive when the worker exited: ${stop.alive.join(", ")}`);
+});
+
+test("a tree process still alive past the bound is named on the worker's stderr; the worker does not wait longer (#267)", async (t) => {
+  const p = fixture(t);
+  const stop = await stopThroughSeam(t, p, lateKiller(p, { waitMs: 300, lateMs: 8000 }));
+  assert.equal(stop.used, true, "the tree kill went through TRICKSTER_TREE_KILL");
+  assert.ok(stop.seconds < 6, `the worker waited ${stop.seconds}s past a 0.3 s bound`);
+  for (const pid of stop.pids) assert.match(stop.stderr, new RegExp(`\\b${pid}\\b`), `pid ${pid} named on stderr`);
+});
+
 test("quoted commands, CRLF config, failCount, npm and git work from accented paths and worktrees", async (t) => {
   const p = fixture(t, { state: { dir: ".trickster/custom" } });
   put(p.wt, "quoted script.js", "console.log('# fail 4'); console.log(process.cwd()); process.exit(1)");
