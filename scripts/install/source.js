@@ -51,6 +51,13 @@ function tagCommit(source, version) {
   });
 }
 
+/** The tags of `source` as `git ls-remote --tags` lists them (`v0.1.3`, `v0.1.4-dev.1`, …), never through gh */
+function listTags(source) {
+  checkSource(source);
+  const listed = inTemp((tmp, hooks) => git(["ls-remote", "--tags", "--", source], { cwd: tmp, hooks }));
+  return listed.split(/\r?\n/).map((line) => line.split(/\s+/)[1]).filter((ref) => ref && !ref.endsWith("^{}")).map((ref) => ref.replace(/^refs\/tags\//, ""));
+}
+
 /** Tag v<version>'s package parts copied into `into`; refused when the tag no longer points at `commit` or holds a link */
 function fetchTag(source, version, commit, into) {
   checkSource(source);
@@ -87,4 +94,4 @@ function differences(a, b) {
   return [...new Set([...left.keys(), ...right.keys()])].sort().filter((rel) => !left.has(rel) || !right.has(rel) || text(left.get(rel)) !== text(right.get(rel)));
 }
 
-module.exports = { PARTS, defaultSource, checkSource, tagCommit, fetchTag, differences };
+module.exports = { PARTS, defaultSource, checkSource, tagCommit, fetchTag, listTags, differences };

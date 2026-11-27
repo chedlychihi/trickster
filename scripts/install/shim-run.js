@@ -20,8 +20,12 @@ function main() {
   // a worktree has its own config but shares the main checkout's state folder (git's common dir)
   const common = spawnSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd: dir, encoding: "utf8", windowsHide: true });
   const main = common.status === 0 ? path.dirname(path.resolve(common.stdout.trim())) : dir;
-  const bin = path.join(main, config.state?.dir ?? ".trickster", "pkg", `v${config.trickster}`, "bin", "trickster.js");
-  if (!fs.existsSync(bin)) return fail(`the pinned copy of trickster ${config.trickster} is missing (${bin}): run /trickster:update in Claude Code`);
+  const pkg = path.join(main, config.state?.dir ?? ".trickster", "pkg");
+  let pin = config.trickster;
+  // the dev pin (docs/specs/dev-pin.md): this clone's version is pkg/current.json's
+  if (pin === "dev") { try { pin = JSON.parse(fs.readFileSync(path.join(pkg, "current.json"), "utf8")).version; } catch { return fail("no dev version is installed in this clone: type /trickster:update in Claude Code"); } }
+  const bin = path.join(pkg, `v${pin}`, "bin", "trickster.js");
+  if (!fs.existsSync(bin)) return fail(`the pinned copy of trickster ${pin} is missing (${bin}): run /trickster:update in Claude Code`);
   const ran = spawnSync(process.execPath, [bin, ...process.argv.slice(2)], { stdio: "inherit", windowsHide: true });
   process.exitCode = ran.status ?? 1;
 }

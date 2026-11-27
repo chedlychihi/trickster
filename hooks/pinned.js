@@ -68,7 +68,21 @@ function verifyCopy(state, pin) {
   try { return { dir, version: readJson(path.join(dir, "package.json")).version, sha: found }; } catch (error) { return { dir, problem: `the pinned package's package.json is unreadable (${error.message})` }; }
 }
 
-/** What a hook started in `folder` would run: { skip } (not a trickster project), { problem, pin } or { dir, pin, sha } */
+/** [major, minor, patch, dev N or Infinity for a release], or null (lib/dev-version.js's parse; this file stays self-contained) */
+const parseVersion = (text) => { const found = /^(\d+)\.(\d+)\.(\d+)(?:-dev\.(\d+))?$/.exec(String(text)); return found ? [found[1], found[2], found[3], found[4] ?? Infinity].map(Number) : null; };
+/** true when version `a` sorts before `b` (false when either is no version) */
+function olderThan(a, b) {
+  const [left, right] = [parseVersion(a), parseVersion(b)];
+  const at = left && right ? left.findIndex((part, index) => part !== right[index]) : -1;
+  return at >= 0 && left[at] < right[at];
+}
+
+/** The dev pin's version in this clone (docs/specs/dev-pin.md): <state>/pkg/current.json's, or null */
+function devVersion(state) {
+  try { const { version } = readJson(path.join(state, "pkg", "current.json")); return parseVersion(version) ? version : null; } catch { return null; }
+}
+
+/** What a hook started in `folder` would run: { skip } (not a trickster project), { problem, pin } or { dir, pin, sha, reload } */
 function inspect(folder) {
   const where = gitPaths(folder);
   if (!where) return { skip: "not in a git checkout" };
@@ -76,16 +90,20 @@ function inspect(folder) {
   if (!fs.existsSync(configFile)) return { ...where, skip: `no ${CONFIG}` };
   let raw;
   try { raw = readJson(configFile); } catch (error) { return { ...where, problem: `${CONFIG} is unreadable (${error.message})` }; }
-  const pin = raw?.trickster;
   const stateName = raw?.state?.dir ?? STATE_DIR;
-  if (!isInside(stateName)) return { ...where, pin, problem: `${CONFIG}: state.dir must be a relative folder inside the main checkout (${JSON.stringify(stateName)})` };
+  if (!isInside(stateName)) return { ...where, pin: raw?.trickster === "dev" ? undefined : raw?.trickster, problem: `${CONFIG}: state.dir must be a relative folder inside the main checkout (${JSON.stringify(stateName)})` };
+  const dev = raw?.trickster === "dev"; // the dev pin: the exact version is this clone's current.json
+  const pin = dev ? devVersion(path.join(where.main, stateName)) : raw?.trickster;
+  if (dev && !pin) return { ...where, dev, problem: "no dev version is installed in this clone: type /trickster:update" };
   if (typeof pin !== "string" || !pin) return { ...where, problem: `${CONFIG} has no "trickster" version pin` };
   const copy = verifyCopy(path.join(where.main, stateName), pin);
-  if (copy.problem) return { ...where, pin, problem: copy.problem };
-  if (PLUGIN.version !== pin || copy.version !== pin) return { ...where, pin, problem: `versions differ: plugin ${PLUGIN.version}, package ${copy.version}, pin ${pin}` };
+  if (copy.problem) return { ...where, dev, pin, problem: copy.problem };
+  // dev: a plugin older than current.json runs the copy until /reload-plugins; the copy says so once per session
+  const reload = dev && olderThan(PLUGIN.version, pin);
+  if ((PLUGIN.version !== pin && !reload) || copy.version !== pin) return { ...where, dev, pin, problem: `versions differ: plugin ${PLUGIN.version}, package ${copy.version}, pin ${pin}` };
   const newer = newerThan(copy.dir, pin, raw, path.join(where.main, stateName));
-  if (newer) return { ...where, pin, problem: newer };
-  return { ...where, pin, dir: copy.dir, sha: copy.sha };
+  if (newer) return { ...where, dev, pin, problem: newer };
+  return { ...where, dev, pin, dir: copy.dir, sha: copy.sha, ...(reload ? { reload: pin } : {}) };
 }
 
 /** A config or a state (its format.json, written by `update`) of a format the verified copy does not read, or null */
@@ -132,7 +150,8 @@ function main(argv) {
     process.stderr.write(message);
     return 0;
   }
-  const ran = spawnSync(process.execPath, [path.join(state.dir, "bin", "trickster.js"), "hook", name], { input, stdio: ["pipe", "inherit", "inherit"], env: process.env, windowsHide: true });
+  const env = state.reload ? { ...process.env, TRICKSTER_RELOAD: state.reload } : process.env;
+  const ran = spawnSync(process.execPath, [path.join(state.dir, "bin", "trickster.js"), "hook", name], { input, stdio: ["pipe", "inherit", "inherit"], env, windowsHide: true });
   if (ran.error) process.stderr.write(`trickster hooks/pinned.js: ${name} did not run: ${ran.error.message}\n`);
   return ran.status === 2 ? 2 : 0;
 }
@@ -155,4 +174,4 @@ if (require.main === module) {
   try { process.exitCode = git ? gitHook(argv.slice(1)) : main(argv); } catch (error) { process.stderr.write(`trickster hooks/pinned.js: ${error.message}\n`); process.exitCode = git ? 1 : 0; }
 }
 
-module.exports = { hashDir, verifyCopy, inspect, isGitWrite, fixLine, gitPaths, gitHook, OWNER };
+module.exports = { hashDir, verifyCopy, devVersion, inspect, isGitWrite, fixLine, gitPaths, gitHook, OWNER };

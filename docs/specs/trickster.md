@@ -335,7 +335,7 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
   characters (init warns), hooks run by Node, never by the shell (Git Bash and PowerShell alike).
 - `modes.default: "Normal"`; `modes.awayLengths: [1, 3, 5]` (hours), `modes.morning: "08:00"`, `modes.awayPriority: "below-normal"` (Away, #22).
 
-Config keys (values and an example: "## Config file"): `trickster` (version pin), `channel` (`release` default or
+Config keys (values and an example: "## Config file"): `trickster` (version pin; `"dev"` with channel dev, [dev-pin](dev-pin.md)), `channel` (`release` default or
 `dev`: setup-install spec, "Dev channel"), `project` (name, owner, brief),
 `branches` (base, live, protected, prefixes), `lanes` (name, command, files, cache, lock, lockWaitSeconds, failCount, timeoutMinutes) +
 `fallbackLane` + `releaseRunsAll`, `env` (pass), `ui` (screenshotLane, lookStep, uxReviewer), `runtime` (paths,
@@ -574,6 +574,14 @@ Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/pha
 
 ## Status
 
+Dev pin (#220) built: `channel: "dev"` pins `"dev"` (config format 3, a migration step) and reads the clone's version
+from `<state>/pkg/current.json`; `trickster merge` updates the main checkout after the dev tag or says why not; `trickster
+update --latest` (session start, `/sync`); until `/reload-plugins` hooks run the newer copy and say so. Spec: [dev-pin](dev-pin.md).
+
+Planner (#87) built: `trickster story plan --path` prints the ranked path (ship blockers, `leverage` work, what unblocks
+most, in progress, Next order, estimate), the parallel lanes, the parked and postponed stories (`scripts/story/planner.js`);
+orchestrate's start question shows it, OK sets the batch; the dashboard head and Today show the Plan. Spec: [planner](planner.md).
+
 CPU cap (#86) built: a capped check warns at its start and names the cap in a lane's timeout reason
 (`scripts/lib/cpu.js`, `test/cpu-cap.test.js`).
 
@@ -590,8 +598,7 @@ Migration keeps moved steps' details; Process warnings match only the watcher's 
 
 Ship and merge part 1 (#20) built: the local merge gate (lanes and `doctor --audit` on the PR head before every merge, docs-only
 included), unapproved lanes listed with their approve line (ship exit 5, check exit 1), `approve` saying what it saved, and
-the 800-line doc limit (`audit.longDocsExempt`); the importer contract moved to [importer-contract](importer-contract.md).
-Spec: [ship-merge](ship-merge.md).
+the 800-line doc limit (`audit.longDocsExempt`); the importer contract moved to [importer-contract](importer-contract.md). Spec: [ship-merge](ship-merge.md).
 
 Plugin in the main checkout: `trickster doctor --setup` fails when the main checkout's `.claude/settings.json` lacks
 `trickster@trickster` (the desktop app loads a worktree session's plugins from there), naming `claude plugin install

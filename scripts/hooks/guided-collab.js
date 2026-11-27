@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Hook UserPromptSubmit: a brief or a feature/fix request goes to feature-build and orchestrate (spec, tests first,
 // story, job card, agents); a prompt that is just "sync" runs skill sync, just "tour" gives the 5-step tour. Questions,
-// reviews and read-only asks get nothing. Never blocks: always exit 0, the context goes out as JSON.
+// reviews and read-only asks get nothing. Never blocks: always exit 0, the context goes out as JSON. With
+// TRICKSTER_RELOAD=<version> (hooks/pinned.js: a dev clone's plugin is older than its current.json) it adds the reload
+// line once per session id (marker <state>/reload-seen.json, docs/specs/dev-pin.md).
 // Tests: test/phase4-tests-first.test.js.
 const fs = require("node:fs");
 
@@ -61,6 +63,21 @@ function promptContext(prompt) {
   return request ? QA_CONTEXT : null;
 }
 
+/** The reload line, once per session id and version (one session kept, as known-errors.js); null otherwise */
+function reloadLine(sessionId) {
+  const version = process.env.TRICKSTER_RELOAD;
+  if (!version) return null;
+  try {
+    const file = require("node:path").join(require("../lib/main-checkout").stateDir(process.env.CLAUDE_PROJECT_DIR || process.cwd()), "reload-seen.json");
+    const session = String(sessionId || "none");
+    let seen = {};
+    try { seen = JSON.parse(fs.readFileSync(file, "utf8")); } catch { seen = {}; } // nothing seen yet
+    if (seen[session] === version) return null;
+    fs.writeFileSync(file, JSON.stringify({ [session]: version }));
+  } catch { /* no state folder: say it anyway */ }
+  return `trickster ${version} is installed: type /reload-plugins`;
+}
+
 /** Any message the user types ends Away (mode back to modes.default, awayUntil unset); true when it was Away */
 function endAway() {
   try {
@@ -74,9 +91,9 @@ function endAway() {
 }
 
 function main() {
-  let prompt = "";
-  try { prompt = JSON.parse(fs.readFileSync(0, "utf8") || "{}").prompt; } catch { return 0; } // unreadable input: never block the prompt
-  const additionalContext = [endAway() ? BACK_CONTEXT : null, promptContext(prompt)].filter(Boolean).join("\n") || null;
+  let payload;
+  try { payload = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; } // unreadable input: never block the prompt
+  const additionalContext = [reloadLine(payload?.session_id), endAway() ? BACK_CONTEXT : null, promptContext(payload?.prompt)].filter(Boolean).join("\n") || null;
   if (additionalContext) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext } }));
   return 0;
 }

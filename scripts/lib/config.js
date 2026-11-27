@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const CONFIG_FILE = "trickster.config.json";
-const FORMAT = 2; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
+const FORMAT = 3; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
 const MODES = ["Light", "Normal", "Turbo", "Away"];const KINDS = ["page", "lane", "agents", "skills", "stage", "importer", "override", "kind", "fact"];
 const { KINDS: STORY_KINDS, coreStage } = require("../story/stages");
 const { KINDS: FACT_KINDS, STORYLESS } = require("../story/facts");
@@ -68,8 +68,8 @@ const EXTENSION = {
 
 const SCHEMA = obj({
   version: rule(int(1), (value) => value <= FORMAT, `config format newer than this package knows (${FORMAT}): update trickster`),
-  channel: oneOf(["release", "dev"]), // dev: trickster merge bumps and tags <next>-dev.<N> (spec setup-install)
-  trickster: rule(str, (value) => /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(value), "must be a version number like 1.0.0"),
+  channel: oneOf(["release", "dev"]), // dev: merge tags <next>-dev.<N> (setup-install); pin "dev" = pkg/current.json (dev-pin)
+  trickster: rule(str, (value) => value === "dev" || /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(value), 'must be a version number like 1.0.0, or "dev"'),
   project: obj({ name: str, owner: str, brief: str }),
   branches: obj({ base: branch, live: branch, protected: list(branch), prefixes: list(prefix) }),
   lanes: list(obj(LANE, ["name", "command", "files"])),
@@ -155,6 +155,7 @@ function check(spec, value, at, errors) {
 function validateConfig(raw) {
   const errors = [];
   check(SCHEMA, raw, "", errors);
+  if (raw.trickster === "dev" && raw.channel !== "dev") errors.push('trickster: "trickster": "dev" needs "channel": "dev"');
   if (errors.length) return errors;
   const columns = require("../story/stages").stagesOf(raw.extensions || []).stages.filter((one) => !["inbox", "tests", "done", "hold"].includes(one.id) && !(one.extension && one.after === "merge")).map((one) => one.id);
   for (const key of ["wip", "stageHints"]) for (const stage of Object.keys(raw.dashboard?.[key] || {})) {

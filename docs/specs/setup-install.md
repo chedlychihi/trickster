@@ -25,8 +25,10 @@ Flow:
   5. `trickster merge` of a green PR in a project with `channel: "dev"` → before merging, it commits the version
      bump (`package.json` and `.claude-plugin/plugin.json` to `<next>-dev.<N>`) on the PR's branch, never on the base
      branch; it merges, then creates tag `v<next>-dev.<N>` on the merge commit through `gh api`; tags are never moved.
-  6. Session start or `/sync` in a `channel: dev` project sees a newer dev tag → it runs the update (part 2's flow); the
-     pin moves in a PR as today. A `channel: release` project (the default) is offered releases only.
+  6. Session start or `/sync` in a `channel: dev` project sees a newer dev tag → `trickster update --latest` runs the
+     update (part 2's flow) without asking. The dev pin ([dev-pin](dev-pin.md), #220): the config says `"trickster":
+     "dev"`, the clone's version is `.trickster/pkg/current.json`, so no pin PR; `trickster merge` updates the main
+     checkout after the tag. A `channel: release` project (the default) is offered releases only; its pin moves in a PR.
   Part 4, suggested tools, ruleset, CI check:
   7. Setup's last step → one optional multi-select of each missing suggested tool with its why; Claude runs the install
      of each ticked one (each through Claude Code's permission prompt); a refused one is not offered again.

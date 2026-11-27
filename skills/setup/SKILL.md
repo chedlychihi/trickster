@@ -26,7 +26,8 @@ You guide the whole setup in the chat. The owner never types into a terminal Q&A
    `trickster setup --answers <file>`. It writes:
    - `trickster.config.json`
    - the `.trickster/` line in `.gitignore`
-   - the plugin pin and the `ask` rule for `trickster approve` in `.claude/settings.json`
+   - the plugin pin and the `ask` rule for `trickster approve` in `.claude/settings.json` (a `channel: "dev"` project
+     keeps `"trickster": "dev"` and gets no marketplace ref: its version is the clone's `.trickster/pkg/current.json`)
    - the `## Workflow` block in `CLAUDE.md` (added once, never changed after)
    - the clone letter
    It runs no lane command. With invalid answers it writes nothing: fix them and run it again.

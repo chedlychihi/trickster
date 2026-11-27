@@ -1,0 +1,142 @@
+// The dev pin, Test plan 4 (docs/specs/dev-pin.md, Flow 2-4, "Busy main", "Locks"): `trickster merge` on the dev
+// channel, after the merge and the tag, updates the main checkout (pull, the plugin through the claude CLI, the new
+// plugin's update, current.json), or skips it with one line when the main checkout is busy; two updates at once run the
+// claude steps once. Fake gh and a bare remote (as test/setup-install-part3.test.js), the fake claude through
+// TRICKSTER_CLAUDE and a temp home whose plugin cache holds the new plugin (test/helpers/dev-pin.js). Never the real claude.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { spawn } = require("node:child_process");
+const { project, minimalConfig, gitIn, PIN, ROOT } = require("./helpers/project");
+const { gating } = require("./helpers/merge-gate");
+const { put, read } = require("./helpers/ship");
+const { NEWER, setCurrent, currentOf, tagRepo, claudeHome, laneLock, temp, VERSION_FILES } = require("./helpers/dev-pin");
+const { OWNER } = require(path.join(ROOT, "hooks", "pinned.js"));
+const { ASK, DENY } = require(path.join(ROOT, "scripts", "install", "plugin-settings.js"));
+
+const VERSION = "0.1.3-dev.1"; // the tag the merge makes (the fixture's base is on 0.1.2)
+const BEFORE = "0.1.2";
+// what prepareSettings writes on the dev channel (no ref), committed: an update that ends with it leaves no change
+const DEV_SETTINGS = { extraKnownMarketplaces: { trickster: { source: { source: "github", repo: `${OWNER}/trickster` } } },
+  enabledPlugins: { "trickster@trickster": true }, permissions: { ask: ASK, deny: DENY } };
+const SKIP = (reason) => `Update skipped: ${reason}; run /trickster:update`;
+const nonEmpty = (text) => text.split(/\r?\n/).filter((line) => line.trim());
+
+/** A dev project with PR #1 open (as part 3's devMerge), its main checkout clean on main with current.json at 0.1.2 */
+function devMerge(t, claudeOptions = {}) {
+  const p = gating(t, { channel: "dev" });
+  // the fixture's git runs with core.autocrlf=false: the repository says so too, so the merge's own pull and checkout
+  // (the machine's git config, autocrlf=true on a Windows install) write the same bytes the fixture's status compares
+  p.git("config", "core.autocrlf", "false");
+  for (const file of VERSION_FILES) put(p.wt, file, `${JSON.stringify({ name: "shop", version: BEFORE }, null, 2)}\n`);
+  put(p.wt, ".claude/settings.json", `${JSON.stringify(DEV_SETTINGS, null, 2)}\n`);
+  gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "base: version files and settings");
+  p.git("merge", "-q", "--ff-only", "feature/x"); p.git("push", "-q", "-u", "origin", "main");
+  p.git("tag", `v${BEFORE}`); p.git("push", "-q", "origin", "--tags");
+  p.commit("A/input.txt", "two");
+  p.publish();
+  p.current = setCurrent(p.main, BEFORE);
+  p.claude = claudeHome(t, { main: p.main, from: BEFORE, to: VERSION, ...claudeOptions });
+  Object.assign(p.env, p.claude.env, { FAKE_GH_FOLLOW: "1", FAKE_GH_MERGE_BASE: "1" });
+  p.remoteGit = (...args) => gitIn(p.dir, "--git-dir", p.remote, ...args).trim();
+  p.tagAt = (tag) => { try { return p.remoteGit("rev-parse", "--verify", "--quiet", `refs/tags/${tag}^{commit}`); } catch { return null; } };
+  p.dirty = () => p.git("status", "--porcelain", "--untracked-files=no").trim();
+  assert.equal(p.dirty(), "", "the main checkout starts clean");
+  return p;
+}
+
+test("dev merge, main checkout clean on main: merged and tagged, then pulled, the plugin moved, current.json moved, /reload-plugins last", (t) => {
+  const p = devMerge(t);
+  const run = p.merge();
+  assert.equal(run.status, 0, p.say(run));
+  const merged = read(p.file)[0].mergeCommit.oid;
+  assert.equal(p.tagAt(`v${VERSION}`), merged, "the tag stands as today");
+  assert.equal(p.git("rev-parse", "HEAD").trim(), merged, "the main checkout pulled the merge");
+  const calls = p.claude.calls().map((one) => one.args.join(" "));
+  assert.ok(calls.includes("plugin marketplace update trickster") && calls.includes("plugin update trickster@trickster"), calls.join("\n"));
+  for (const call of p.claude.calls()) assert.equal(fs.realpathSync.native(call.cwd).toLowerCase(), fs.realpathSync.native(p.main).toLowerCase());
+  assert.equal(p.claude.updates().length, 1, "the new plugin's update ran once");
+  assert.equal(currentOf(p.main).version, VERSION);
+  assert.equal(nonEmpty(run.stdout).at(-1), `Updated this clone to ${VERSION}: type /reload-plugins`);
+});
+
+const BUSY = [
+  ["an uncommitted change", "the main checkout has uncommitted changes", (p) => fs.appendFileSync(path.join(p.main, ".gitignore"), "more/\n")],
+  ["another branch", "the main checkout is on side, not main", (p) => p.git("switch", "-q", "-c", "side")],
+  ["a live lane lock naming it", "a check is running in the main checkout", (p) => laneLock(p.claude.home, p.main)],
+];
+for (const [what, reason, make] of BUSY) {
+  test(`dev merge, main checkout busy (${what}): merged and tagged, the update skipped with its reason`, (t) => {
+    const p = devMerge(t);
+    make(p);
+    const head = p.git("rev-parse", "HEAD").trim();
+    const current = fs.readFileSync(p.current);
+    const run = p.merge();
+    assert.equal(run.status, 0, p.say(run));
+    assert.equal(read(p.file)[0].state, "MERGED");
+    assert.equal(p.tagAt(`v${VERSION}`), read(p.file)[0].mergeCommit.oid);
+    assert.ok(nonEmpty(run.stdout).includes(SKIP(reason)), p.say(run));
+    assert.ok(fs.readFileSync(p.current).equals(current), "current.json unchanged");
+    assert.equal(p.git("rev-parse", "HEAD").trim(), head, "nothing pulled");
+    assert.deepEqual(p.claude.calls(), [], "no claude call");
+  });
+}
+
+test("dev merge: an untracked file alone does not make the main checkout busy", (t) => {
+  const p = devMerge(t);
+  put(p.main, "notes é.txt", "mine");
+  const run = p.merge();
+  assert.equal(run.status, 0, p.say(run));
+  assert.equal(currentOf(p.main).version, VERSION);
+  assert.ok(fs.existsSync(path.join(p.main, "notes é.txt")), "the untracked file kept");
+});
+
+test("dev merge: the CLI fallback (local scope, no #ref) edits the settings, the main checkout is left clean", (t) => {
+  const p = devMerge(t, { moves: false, extra: { FAKE_CLAUDE_DIRTY: "1" } });
+  const run = p.merge();
+  assert.equal(run.status, 0, p.say(run));
+  const calls = p.claude.calls().map((one) => one.args.join(" "));
+  assert.ok(calls.includes("plugin marketplace remove trickster --scope local"), calls.join("\n"));
+  assert.ok(calls.includes(`plugin marketplace add ${OWNER}/trickster --scope local`), calls.join("\n"));
+  assert.ok(calls.includes("plugin install trickster@trickster --scope local"), calls.join("\n"));
+  assert.equal(p.dirty(), "", "no tracked change left in the main checkout");
+  assert.equal(currentOf(p.main).version, VERSION);
+});
+
+// ---------- the update lock
+
+/** A child run of `trickster update --latest`, stopped after the test */
+function start(t, cwd, args, env) {
+  const child = spawn(process.execPath, [path.join(ROOT, "bin", "trickster.js"), ...args], { cwd, env: { ...process.env, ...env }, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+  let output = "";
+  child.stdout.on("data", (data) => { output += data; }); child.stderr.on("data", (data) => { output += data; });
+  const done = new Promise((resolve, reject) => { child.on("error", reject); child.on("close", (code) => resolve({ code, output })); });
+  t.after(() => { if (child.exitCode === null) child.kill(); });
+  return done;
+}
+const until = async (check, what) => {
+  const end = Date.now() + 60000;
+  while (!check()) { if (Date.now() > end) throw new Error(`timed out waiting for ${what}`); await new Promise((resolve) => setTimeout(resolve, 50)); }
+};
+
+test("race: two updates at once in one clone run the claude steps once; the other prints the skip line", { timeout: 180000 }, async (t) => {
+  const p = project(t, { config: minimalConfig({ version: 3, trickster: "dev", channel: "dev", branches: { base: "main" } }) });
+  setCurrent(p.main, PIN);
+  const release = path.join(temp(t), "go");
+  const claude = claudeHome(t, { main: p.main, from: PIN, to: NEWER, extra: { FAKE_CLAUDE_WAIT: release } });
+  t.after(() => { try { fs.writeFileSync(release, "go"); } catch { /* the folder is gone */ } }); // a held fake claude ends at once
+  const args = ["update", "--latest", "--source", tagRepo(t, [`v${PIN}`, `v${NEWER}`])];
+  let ended = false;
+  const first = start(t, p.main, args, claude.env).finally(() => { ended = true; });
+  await until(() => claude.calls().length > 0 || ended, "the first update's claude call");
+  const second = await start(t, p.main, args, claude.env);
+  assert.equal(second.code, 0, second.output);
+  assert.ok(nonEmpty(second.output).includes("Update skipped: another trickster update is running in this clone"), second.output);
+  fs.writeFileSync(release, "go");
+  const done = await first;
+  assert.equal(done.code, 0, done.output);
+  assert.equal(nonEmpty(done.output).at(-1), `Updated to ${NEWER}: type /reload-plugins`);
+  assert.equal(claude.calls().filter((one) => one.args.join(" ") === "plugin marketplace update trickster").length, 1, "the claude steps ran once");
+  assert.equal(currentOf(p.main).version, NEWER);
+});

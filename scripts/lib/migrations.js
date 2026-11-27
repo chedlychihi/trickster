@@ -1,6 +1,6 @@
 // Config and state migrations (spec Flow 7), run by `trickster update` of the newer version: every step whose `to` is
 // past the config's `version` migrates the config, past the state's format (<state>/format.json) the state folder.
-// A step: { to, notice, config(raw) → raw, state(stateDir) }; `to` counts up to config.js FORMAT, one step per format.
+// A step: { to, notice (text, or notice(raw) → text | null), config(raw) → raw, state(stateDir) }; `to` counts up to config.js FORMAT, one step per format.
 // Tests: test/journeys/update.test.js (its fixture ships a step).
 // REPAIRS: { notice(raw) → text | null, config(raw) → raw } run by every update whatever the format (a second run
 // changes nothing): a config the format allowed that a later check refuses. Tests: test/extensions-review.test.js.
@@ -13,6 +13,11 @@ const MIGRATIONS = [{
   to: 2,
   notice: "stories sorted: each step that was not a to-do went to its story's log; nothing was deleted",
   state: (dir) => require("../story/migrate-steps").migrateState(dir),
+}, {
+  // The dev pin (#220, docs/specs/dev-pin.md): a dev-channel config pins "dev"; a release config keeps its exact pin
+  to: 3,
+  notice: (raw) => (raw.channel === "dev" ? 'the dev channel pins "dev"; the exact version is local (.trickster/pkg/current.json)' : null),
+  config: (raw) => (raw.channel === "dev" ? { ...raw, trickster: "dev" } : raw),
 }];
 
 const { stageRepair } = require("./stage-repair");
