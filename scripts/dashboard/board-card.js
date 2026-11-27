@@ -1,7 +1,8 @@
 // Card signals use the same context in lanes, Flat, After merge and On hold.
 const { esc } = require("./html");
 const { stageGlyph } = require("./stages");
-const { mainOf, codexOf } = require("./filters");
+const { codexOf } = require("./filters");
+const { parentChip } = require("./linked");
 const { roleColour, tagColour } = require("./roles");
 const { laneDot, minutes, elapsed, isRunning, resultOf } = require("./run-rows");
 const { storyEstimate } = require("../story/estimates");
@@ -23,10 +24,6 @@ function stalled(item, context) {
   const start = log.slice(log.findLastIndex((entry) => entry.stage === "todo") + 1).find((entry) => !["inbox", "todo", "hold", "done"].includes(entry.stage));
   return start && state.now - Date.parse(start.at) > 1.5 * estimates.get(item.id).total * 60000 ? "Over its estimate" : null;
 }
-const titleOf = (item, state, flat) => {
-  const main = flat && mainOf(item, state.list.items);
-  return `${main ? `[${main.title}] ` : ""}${item.title}`;
-};
 function prPill(pr, context, colour = "faint") {
   const url = context.repo && `https://github.com/${context.repo}/pull/${encodeURIComponent(pr)}`;
   // The card is an anchor. An object keeps its secondary PR link valid without closing the outer anchor in HTML parsing.
@@ -48,8 +45,7 @@ function cardShots(item, where) {
 const kindLabel = (kind) => esc(kind ? kind[0].toUpperCase() + kind.slice(1) : "");
 function drawCard(item, context, { flat = false, needs = false } = {}) {
   const { state } = context;
-  const title = titleOf(item, state, flat), warning = stalled(item, context);
-  const parent = state.list.items.find((one) => one.id === item.parent && one.level !== "main");
+  const title = item.title, warning = stalled(item, context);
   const steps = item.steps || [], done = steps.filter((step) => step.done).length;
   const agent = state.agents.find((one) => one.story === item.id);
   const role = agent?.role || item.agent;
@@ -58,8 +54,8 @@ function drawCard(item, context, { flat = false, needs = false } = {}) {
   const key = `${item.id}:${flat}:${needs}`;
   if (context.cards.has(key)) return context.cards.get(key);
   const html = `<a class="story story-card${needs ? " needs-you" : ""}${warning ? " stalled" : ""}" data-story="${item.id}" href="/story/${item.id}" data-updated="${esc(item.updatedAt)}"${warning ? ` title="${warning}"` : ""}>`
-    + `<span class="card-meta"><span class="id-pill" style="color:var(--stage-${esc(item.stage)}-ink);background:var(--stage-${esc(item.stage)}-soft)">${stageGlyph(item.stage)} #${item.id}</span><span class="muted">${kindLabel(item.kind)}${item.size ? ` · ${esc(item.size)}` : ""}${codexOf(item, state) ? ' · <span class="codex-mark">Codex</span>' : ""}</span>${parent ? `<span class="faint">part of #${parent.id}</span>` : ""}<span class="grow"></span>${needs ? '<span class="you-badge">you</span>' : ""}<span class="changed-dot" title="Changed since you last looked" hidden></span></span>`
-    + `<b class="card-title" title="${esc(title)}">${esc(title)}</b>${item.milestone || item.tag ? `<span class="badges">${item.milestone ? `<span class="milestone-chip">${esc(item.milestone)}</span>` : ""}${item.tag ? `<span class="tag-chip" style="color:var(--${tagColour(item.tag)});border:1px solid color-mix(in srgb,var(--${tagColour(item.tag)}) 40%,transparent)">${esc(item.tag)}</span>` : ""}</span>` : ""}`
+    + `<span class="card-meta"><span class="id-pill" style="color:var(--stage-${esc(item.stage)}-ink);background:var(--stage-${esc(item.stage)}-soft)">${stageGlyph(item.stage)} #${item.id}</span><span class="muted">${kindLabel(item.kind)}${item.size ? ` · ${esc(item.size)}` : ""}${codexOf(item, state) ? ' · <span class="codex-mark">Codex</span>' : ""}</span><span class="grow"></span>${needs ? '<span class="you-badge">you</span>' : ""}<span class="changed-dot" title="Changed since you last looked" hidden></span></span>`
+    + `<b class="card-title" title="${esc(title)}">${esc(title)}</b>${flat ? parentChip(item, state.list.items) : ""}${item.milestone || item.tag ? `<span class="badges">${item.milestone ? `<span class="milestone-chip">${esc(item.milestone)}</span>` : ""}${item.tag ? `<span class="tag-chip" style="color:var(--${tagColour(item.tag)});border:1px solid color-mix(in srgb,var(--${tagColour(item.tag)}) 40%,transparent)">${esc(item.tag)}</span>` : ""}</span>` : ""}`
     + `${item.stage === "look" ? cardShots(item, "look") : ""}${steps.length || item.pictures?.length ? `<span class="card-counts">${steps.length ? `<span class="steps${done === steps.length ? " green" : ""}">☑ ${done}/${steps.length}</span>` : ""}${item.pictures?.length ? `<span class="pic-count muted">▣ ${item.pictures.length}</span>` : ""}</span>` : ""}`
     + `${role ? `<span class="card-agent"><span class="avatar" style="background:${roleColour(role, state)}">${esc(role[0]?.toUpperCase())}</span>${esc(role)}</span>${agent ? `<span class="muted ellipsis">${esc(agent.doing || agent.job)} · ${elapsed(agent.since, state.now)}</span>` : ""}` : ""}`
     + `${check ? `<span class="check-dots">${check.lanes.map(laneDot).join("")} <span class="muted">${minutes(check.seconds)}</span></span>` : ""}`
@@ -67,4 +63,4 @@ function drawCard(item, context, { flat = false, needs = false } = {}) {
   context.cards.set(key, html);
   return html;
 }
-module.exports = { cardContext, drawCard, titleOf, prPill, stalled, kindLabel, shot, pictureName };
+module.exports = { cardContext, drawCard, prPill, stalled, kindLabel, shot, pictureName };

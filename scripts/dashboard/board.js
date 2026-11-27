@@ -6,6 +6,7 @@ const { esc, part } = require("./html");
 const { waitingIn } = require("./registry");
 
 const { drawCard, cardContext } = require("./board-card");
+const { mainCard, mainCards } = require("./linked");
 const { queryOf, matches, order } = require("./filters");
 const { headContent } = require("./board-head");
 const { columnHeads, lanesBlock } = require("./lanes");
@@ -43,11 +44,16 @@ function boardParts(state, registry, search = state.query) {
   const active = selected.filter((item) => columns.some((stage) => where(item) === stage.id) && (!query.col || where(item) === query.col));
   const context = cardContext(state);
   const draw = (item, flat = query.group === "off") => card(item, context, { flat, needs: needIds.has(item.id) });
-  const parts = Object.fromEntries(state.list.items.filter((item) => item.level !== "main").map((item) => [`card-${item.id}`, draw(item)])), members = {};
+  // The parent chip shows wherever no lane names the main story (#222): Flat, On hold, After merge
+  const inLane = (item) => query.group !== "off" && columns.some((stage) => where(item) === stage.id);
+  const parts = Object.fromEntries(state.list.items.filter((item) => item.level !== "main").map((item) => [`card-${item.id}`, draw(item, !inLane(item))])), members = {};
+  // Flat main cards (#222): drawn in Flat only, but always their own part and in their column's members
+  const mains = mainCards(state.list.items, (child) => predicate(child) && (!query.col || where(child) === query.col)).filter((one) => !query.col || one.column === query.col);
+  for (const { main, column } of mains) parts[`card-${main.id}`] = part(`card-${main.id}`, mainCard(main, column, state.list.items));
   for (const stage of columns) {
-    const cards = active.filter((item) => where(item) === stage.id);
-    parts[`col-${stage.id}`] = part(`col-${stage.id}`, `<section class="col" data-col="${esc(stage.id)}" data-column="${esc(stage.id)}">${cards.map((item) => parts[`card-${item.id}`]).join("")}</section>`);
-    members[`col-${stage.id}`] = cards.map((item) => item.id);
+    const cards = active.filter((item) => where(item) === stage.id), heads = mains.filter((one) => one.column === stage.id).map((one) => one.main);
+    parts[`col-${stage.id}`] = part(`col-${stage.id}`, `<section class="col" data-col="${esc(stage.id)}" data-column="${esc(stage.id)}">${query.group === "off" ? heads.map((main) => parts[`card-${main.id}`]).join("") : ""}${cards.map((item) => parts[`card-${item.id}`]).join("")}</section>`);
+    members[`col-${stage.id}`] = [...heads, ...cards].map((item) => item.id);
   }
   // Extension columns keep their event membership even when drawn in After merge.
   for (const stage of registry.stages.filter((one) => one.extension)) {
@@ -66,7 +72,7 @@ function boardParts(state, registry, search = state.query) {
   parts.inbox = inboxBlock(state, query);
   parts.colheads = columnHeads(state, query, columns, active, where);
   parts.lanes = lanesBlock(state, query, columns, active, where, draw, predicate);
-  members.lanes = state.list.items.map((item) => item.level === "main" ? [item.id, item.title, item.order] : [item.id, item.parent, where(item), item.resolution?.kind]);
+  members.lanes = state.list.items.map((item) => item.level === "main" ? [item.id, item.title, item.order, item.stage] : [item.id, item.parent, where(item), item.resolution?.kind]);
   parts["after-merge"] = afterMerge(state, query, selected, registry.stages.filter((stage) => stage.extension && stage.after === "merge"), where, context, draw);
   return { parts, members, query, columns };
 }
