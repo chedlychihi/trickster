@@ -23,6 +23,9 @@ estimate; a story never precedes a story its `after` names. The path holds at mo
 The command ranks titles, tags and stages only. Before the Path question, read each path story's spec and card (on
 its branch when it has one): a "Depends on" moves it after that story; two stories that change the same file or
 claim the same config format are said as a clash in the plan, with the order that avoids it.
+Stories that share files, an area or a spec are merged by context into one round: one host story, one spec, one
+branch and PR (the others resolved `duplicate --to <host>`, their steps `moved`), proposed in the same question.
+Never only add steps to a main story or keep related stories as separate jobs.
 
 ## The plan in chat
 
