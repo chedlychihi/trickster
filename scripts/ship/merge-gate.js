@@ -57,12 +57,14 @@ function versionParent(root, sha) {
 
 const countBy = (findings) => findings.reduce((counts, one) => counts.set(one.file, (counts.get(one.file) || 0) + 1), new Map());
 
-/** The lanes of the head's own config whose exact command is approved in this clone (#311): only their timeout credits */
+/** The lanes of the head's own config whose exact command is approved in this clone (#311): only their timeout credits,
+ *  and only for the files the approved command names literally (the head's globs and package.json scripts are its own) */
 function approvedHeadLanes(dir, trust, pass) {
   let lanes;
   try { lanes = JSON.parse(fs.readFileSync(path.join(dir, "trickster.config.json"), "utf8").replace(/^﻿/, "")).lanes; } catch { return []; }
-  return (Array.isArray(lanes) ? lanes : []).filter((lane) => typeof lane?.command === "string" && Array.isArray(lane.files)
-    && lane.files.every((one) => typeof one === "string") && isApproved(trust, lane.command, pass));
+  return (Array.isArray(lanes) ? lanes : [])
+    .filter((lane) => typeof lane?.command === "string" && !/\bnpm\b/.test(lane.command) && isApproved(trust, lane.command, pass))
+    .map((lane) => ({ command: lane.command, files: lane.command.split(/\s+/).map((word) => word.replace(/^["']|["']$/g, "")).filter((word) => word && !/[*?]/.test(word)) }));
 }
 
 /** The audit rule: [{ blocked: [finding], notes: [file] }] of the head's findings against the base's, per changed file */
