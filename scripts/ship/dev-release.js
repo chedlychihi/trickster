@@ -82,6 +82,19 @@ async function shown(ctx, repo, number, sha) {
   }
 }
 
+/** GitHub would merge the PR: no Version commit is left pushed on a branch it refuses (#312). GitHub computes
+ * `mergeable` lazily (UNKNOWN at first): asked again for 30 s; still UNKNOWN then is refused too */
+async function mergeable(ctx, repo, pr) {
+  const end = Date.now() + 30000;
+  for (;;) {
+    const state = ghJson(["pr", "view", String(pr.number), "--repo", repo, "--json", "mergeable"], { cwd: ctx.root })?.mergeable;
+    if (state === "MERGEABLE") return;
+    if (state === "CONFLICTING") throw new Error(`PR #${pr.number} has merge conflicts with its base on GitHub: the Version commit is not pushed; resolve them on ${pr.headRefName} and ship again`);
+    if (Date.now() > end) throw new Error(`PR #${pr.number}'s mergeability is still ${state || "UNKNOWN"} on GitHub after 30 s: the Version commit is not pushed; run trickster merge again`);
+    await pause(2000);
+  }
+}
+
 /** The PR's checks once none is pending and each of `names` (required, or seen on the head before the bump) reported */
 async function settled(ctx, repo, number, names) {
   const end = Date.now() + 30 * 60000;
@@ -117,10 +130,7 @@ async function devHead(ctx, gate, repo, pr, before) {
 
 /** Pushes the gated version commit and certifies it on GitHub (status posted, checks waited for); → head */
 async function publish(ctx, gate, repo, pr, { head, version, before }) {
-  // GitHub would refuse the merge: no Version commit is left pushed on the branch (#312)
-  if (ghJson(["pr", "view", String(pr.number), "--repo", repo, "--json", "mergeable"], { cwd: ctx.root })?.mergeable === "CONFLICTING") {
-    throw new Error(`PR #${pr.number} has merge conflicts with its base on GitHub: the Version commit is not pushed; resolve them on ${pr.headRefName} and ship again`);
-  }
+  await mergeable(ctx, repo, pr);
   push(ctx, pr, head, version);
   await shown(ctx, repo, pr.number, head);
   Status.post({ ...ctx, config: gate.config }, head);

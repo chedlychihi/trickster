@@ -109,5 +109,6 @@ right half never run): tests first: commit "Tests first: #312 train split, stale
 (`test/journeys/merge-train-split.test.js`; the fixture's `behind` option models PR branches behind the base).
 Built: a stale branch merged up to date before its Version commit (a plain `trickster merge <pr>` too), a PR that
 changes no file over the base and the PRs before it red (the rest go on), a group whose Version commit drops out of
-the tip stopped before any push, no Version commit pushed while GitHub says the PR is `CONFLICTING`, and a refused
-`gh pr merge` stops the train naming the PR.
+the tip stopped before any push, no Version commit pushed unless GitHub says the PR is `MERGEABLE` (`UNKNOWN`, computed
+lazily, asked again for 30 s, then refused naming it), a refused `gh pr merge` stops the train naming the PR, and a PR
+left red for conflicts makes the train's run red (test/journeys/merge-train.test.js "build: a PR conflicting …").
