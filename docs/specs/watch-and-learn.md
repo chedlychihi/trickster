@@ -116,7 +116,8 @@ Token cap and cost:
   "Learn: skipped". A later call in the session reads only the windows after the last `learned` fact's `ts`.
 - Two runs at once: the pack file name holds its hash (`learn-<hash>.json`, also the fact's `pack`); `--apply` writes
   the `learned` fact first under the facts file's lock, and a second apply of the same pack finds the fact and
-  files nothing. A transcript deleted between pack and apply does not matter: apply works from the labels and the facts only.
+  files nothing. A transcript deleted between pack and apply does not matter: apply works from the
+  labels and the facts only.
 
 Privacy:
 - The transcript is read on this machine. The script makes no network call. The pack goes, through the agent, to the
