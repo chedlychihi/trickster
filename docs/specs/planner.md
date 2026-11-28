@@ -172,3 +172,5 @@ Spec agreed 27-11 (297f5c8). Built: `scripts/story/planner.js`, `trickster story
 Tests first: the branch's test commit ("Tests first: #87 planner (failing)"), 28 failing: test/planner.test.js (16),
 test/journeys/planner.test.js (4), test/planner-dashboard.test.js (3), test/planner-skills.test.js (5).
 #283 (28-11): Flow 5's own question is retired into the board sweep's Path question (`docs/specs/board-sweep.md`).
+#326 (28-11): the path reads each story's spec and card (Depends on, Clashes, merged, in progress): see
+`docs/specs/spec-aware-planner.md`.
