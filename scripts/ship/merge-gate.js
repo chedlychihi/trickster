@@ -57,9 +57,18 @@ function versionParent(root, sha) {
 
 const countBy = (findings) => findings.reduce((counts, one) => counts.set(one.file, (counts.get(one.file) || 0) + 1), new Map());
 
+/** The lanes of the head's own config whose exact command is approved in this clone (#311): only their timeout credits */
+function approvedHeadLanes(dir, trust, pass) {
+  let lanes;
+  try { lanes = JSON.parse(fs.readFileSync(path.join(dir, "trickster.config.json"), "utf8").replace(/^﻿/, "")).lanes; } catch { return []; }
+  return (Array.isArray(lanes) ? lanes : []).filter((lane) => typeof lane?.command === "string" && Array.isArray(lane.files)
+    && lane.files.every((one) => typeof one === "string") && isApproved(trust, lane.command, pass));
+}
+
 /** The audit rule: [{ blocked: [finding], notes: [file] }] of the head's findings against the base's, per changed file */
 async function judge(ctx, gate, { dir, base, files, baselines }) {
-  const head = audit(dir, gate.config, { baselines }).findings;
+  const timeoutLanes = approvedHeadLanes(dir, ctx.trust, gate.config.env.pass);
+  const head = audit(dir, gate.config, { baselines, timeoutLanes }).findings;
   const changed = new Set(files);
   const touched = [...new Set(head.map((one) => one.file))].filter((file) => changed.has(file));
   const before = touched.length
