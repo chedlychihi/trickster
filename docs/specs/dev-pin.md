@@ -87,6 +87,20 @@ Open questions: none (owner answers 27-11).
   update source (`--source`, else `defaultSource`, `source.js`), never gh; none newer → `On trickster <version>, the
   newest.` and exit 0; a release project behaves as today (releases only).
 
+### Fix #316: every install record on the target (owner Q&A 28-11)
+
+The real run of 28-11 left the main checkout's older `project`-scope record on 0.1.4-dev.6 beside the fallback's
+`local` one on dev.44; the desktop app loaded dev.6, whose hook refused the `"dev"` pin (`pkg\vdev` missing). A
+worktree's `local` record (dev.14) also stayed: `plugin-update.js:48` removes `project` records only.
+- Worktrees: every install record of a worktree of this repository is uninstalled, at its own scope (`project` and
+  `local`), from that worktree, its tracked `.claude/settings.json` restored after.
+- Older main record: after the update and the fallback, each main-checkout record whose `version` is not the target
+  is uninstalled at its own scope (`claude plugin uninstall trickster@trickster --scope <scope>`, from the main
+  checkout), the tracked `.claude/settings.json` restored after; never the last record left on the target.
+- Final check: `installed_plugins.json` read again; a main-checkout record still off the target, or none on it →
+  `FAIL install record <scope> is on <version>, not <target>` (none: `FAIL no install record is on <target>`), exit 1,
+  before `trickster update` saves the pinned copy. A re-run starts at (1) and repeats nothing done.
+
 ## Test plan
 
 `test/dev-pin.test.js` (journeys; fake `claude` and a local tag repository as `test/setup-install-part2.test.js`),
@@ -109,6 +123,10 @@ temp folders with spaces and non-ASCII letters:
    keeps `"dev"` and no `ref`; the "commit … in a PR" line only when a file changed.
 6. Migration (`test/journeys/update.test.js`): a FORMAT 2 dev config migrates to FORMAT 3 with `"dev"` and the
    notice; a release config keeps its exact pin.
+7. Fix #316 (`test/setup-install-part2.test.js`, fake `claude` that writes `installed_plugins.json`): a worktree
+   `local` record is uninstalled with `--scope local`; a main `project` record on an older version beside a `local`
+   one on the target is uninstalled with `--scope project` and settings stay clean; a fake whose uninstall does
+   nothing → the FAIL line, exit 1, `trickster update` not run; one record already on the target → no uninstall.
 
 ## Status
 
@@ -122,3 +140,4 @@ Built 27-11: `hooks/pinned.js` (`devVersion`, the reload run), config FORMAT 3 a
 (`--scope local`, the settings restored), `scripts/install/latest.js` (`update --latest`, the merge's update, the busy
 checks, the update lock), the `guided-collab` reload line. Left for the real run: a `--scope local` marketplace beside
 the project one, and this repository's own move to `"dev"` (after the merge, by the owner).
+Fix #316 specced 28-11 (one Q&A round of 3): older records uninstalled, worktree records at every scope, final check.
