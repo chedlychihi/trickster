@@ -188,4 +188,5 @@ The real run: through Claude Code in this repository: one docs story on the tiny
 Specced 28-11 from the owner's decisions on #300's log (14:44) and the seven answers (21:01); #290 folds in.
 Spec review round 1 (28-11): five gaps, all settled with the owner's answers (21:34) and the writer's choices above;
 #286 and #67 fold in. Round 2 (28-11): config format 5 after #313 part 2, the Depends on line, `story answer`
-and `rounds()` in `route.js`. Next: Part 1's tests first, once #313 part 2 is merged. Nothing built.
+and `rounds()` in `route.js`. Rebased on #313 part 2 (merged). Part 1 tests first: the commit "Tests first: #300
+work router part 1 (failing)" (Route journeys 1-10, the config, the docs and the route-rule tests); Part 1 not built.
