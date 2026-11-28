@@ -74,13 +74,26 @@ async function lanes(root, store, { red = false, trust } = {}) {
 async function collect(root, text, { env = process.env } = {}) {
   const { store, config, item } = context(root, text, env);
   if (!config.enabled) return { off: true };
-  const release = acquireCoordinator(path.join(store.dir, "codex.lock"));
-  let slot;
+  // codex.lock covers reading and saving the job record only, never the lanes: another Codex job may start meanwhile
+  const file = path.join(store.dir, "codex.lock");
+  let release = acquireCoordinator(file), slot;
+  // after the lanes: a run holds the lock only while it clones and saves its job, so wait for it (up to 2 min)
+  const lock = async () => {
+    for (const end = Date.now() + 120000; ;) {
+      try { return acquireCoordinator(file); } catch (error) {
+        if (Date.now() > end || !/^Another coordinator/.test(error.message)) throw error;
+        await new Promise((done) => setTimeout(done, 500));
+      }
+    }
+  };
   try {
     const job = readJob(store, item.id);
     if (!job) throw new Error("No Codex job to collect");
     if (job.state === "collected") return job;
     if (job.state !== "done") throw new Error(`Cannot collect a ${job.state} job; review its report, then run it again (trickster codex run replaces a red job or one whose runner died)`);
+    release(); release = null;
+    /** true when the job record is still the one read above (a second collect may have saved it meanwhile) */
+    const unchanged = () => { const now = readJob(store, item.id); return now?.state === "done" && now.startedAt === job.startedAt; };
     slot = await acquireHeavy({ mode: currentMode(root, store.config), job: "codex-collect", story: item.id });
     checkGitSetup(job);
     if (git(job.worktree, ["rev-parse", "HEAD"]).trim() !== job.base) throw new Error("Job HEAD moved since start; review its commits before collection");
@@ -116,6 +129,8 @@ async function collect(root, text, { env = process.env } = {}) {
       lfAtBase(stage, job.base);
       git(stage, ["add", "-A"]);
       const head = commit(stage, `Codex: #${item.id} ${item.title}`);
+      release = await lock();
+      if (!unchanged()) throw new Error("The Codex job changed while its lanes ran; run trickster codex collect again");
       // the lanes ran the job's code unsandboxed: it could have changed the job clone's git setup meanwhile
       checkGitSetup(job);
       sameTree(target, snapshot(job.worktree));
@@ -131,9 +146,13 @@ async function collect(root, text, { env = process.env } = {}) {
       return done;
     } catch (error) {
       if (error.red) {
-        const red = { ...job, state: "red", reason: error.reason };
-        saveJob(store, red);
-        record(store, red, "codex-red", { reason: red.reason, report: job.report });
+        // a lock that cannot be had keeps the red reason beside its own
+        try { release ||= await lock(); } catch (lockError) { throw new Error(`${error.message}; the red job was not saved: ${lockError.message}`); }
+        if (unchanged()) {
+          const red = { ...job, state: "red", reason: error.reason };
+          saveJob(store, red);
+          record(store, red, "codex-red", { reason: red.reason, report: job.report });
+        }
       }
       throw error;
     } finally {
@@ -143,7 +162,7 @@ async function collect(root, text, { env = process.env } = {}) {
         fs.rmSync(stage, { recursive: true, force: true });
       }
     }
-  } finally { try { await slot?.release(); } finally { release(); } }
+  } finally { try { await slot?.release(); } finally { release?.(); } }
 }
 
 module.exports = { collect };

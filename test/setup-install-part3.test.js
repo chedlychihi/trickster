@@ -141,6 +141,21 @@ test("dev merge: a gate red on the version commit pushes nothing, the PR's head 
   assert.equal(read(p.file)[0].headRefOid, p.prHead, "the PR's head SHA as it was");
 });
 
+// #229: the Version commit changes only the two version files, so the gate reuses its parent's green lanes (lane B
+// covers the PR's notes.txt and the version files); a lane the parent never ran still runs on it (#278's lane B case).
+test("dev merge: the Version commit's gate reuses the PR head's green lanes, no lane runs twice", (t) => {
+  const p = devMerge(t);
+  p.commit("notes.txt", "x"); p.prHead = p.publish();
+  const run = p.merge();
+  assert.equal(run.status, 0, p.say(run));
+  assert.deepEqual(p.ran().sort(), ["A", "B"], "each lane once: on the PR's head, reused for the Version commit");
+});
+test("dev merge: a lane the PR head's gate never ran still runs on the Version commit, the reused one does not", (t) => {
+  const p = devMerge(t);
+  assert.equal(p.merge().status, 0);
+  assert.deepEqual(p.ran(), ["A", "B"], "A on the PR's head; only B (the version files' lane) on the Version commit");
+});
+
 test("release merge: no bump, no tag; the PR merges at its own head", (t) => {
   const p = devMerge(t, { channel: "release" });
   const run = p.merge();

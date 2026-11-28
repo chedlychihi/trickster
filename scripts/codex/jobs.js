@@ -42,10 +42,11 @@ function outside(root, wanted) {
   return target;
 }
 
-async function run(root, text, { env = process.env, timeoutMinutes = 15 } = {}) {
+async function run(root, text, { env = process.env, timeoutMinutes: flag } = {}) {
   const ctx = context(root, text, env);
   const { store, config, item } = ctx;
   if (!config.enabled) return { off: true };
+  const timeoutMinutes = flag ?? config.timeoutMinutes; // the --timeout-minutes flag, else config codex.timeoutMinutes, else 15
   if (!(timeoutMinutes > 0 && timeoutMinutes <= 1440)) throw new Error("timeout-minutes must be greater than 0 and at most 1440");
   const card = Cards.readCard(store.dir, item.id);
   if (!card || card.for === "builder" || !Cards.check(card.text, store.config).ok) throw new Error("A complete Codex or either job card is required");

@@ -101,7 +101,7 @@ and the passed names; changes to what it invokes do not need a new one. Approval
 one attempt and a timeout that kills the process tree; results and timings live in the main checkout's state.
 Test quality (#63): rule `test-quality` guides tests and `doctor --audit` ratchets literal delays, children not
 stopped, temp folders not removed and missing timeouts. Lanes share per-user machine locks across worktrees in
-`<home>/.trickster/locks/`: a waiter names the holder, then reuses a matching green cache result or runs once.
+`<home>/.trickster/locks/` (`TRICKSTER_LOCKS_DIR` moves it; an acquire removes dead lanes' locks): a waiter names the holder, then reuses a matching green cache result or runs once.
 `lanes[].lock` defaults to `true`, `lanes[].lockWaitSeconds` to 1800; update removes the retired `lanes[].retry` key.
 Codex run, collect and the ship check share heavy-job slots: Light/Night 1, Normal/Turbo 2, using the clone's mode.
 Commands still awaiting implementation say which phase builds them. Windows first. Private for
@@ -181,7 +181,8 @@ UI stories without targets get 2-3 drawn options before the spec is final; visua
   (optional, a list of check names, read from the base's config) makes `merge` refuse a required check that is
   failing, pending or missing, or checks that cannot be read.
 
-Phase 7 adds `trickster codex run <story> [--timeout-minutes N]` (default 15) and `trickster codex collect <story>`.
+Phase 7 adds `trickster codex run <story> [--timeout-minutes N]` (default `codex.timeoutMinutes`, else 15) and
+`trickster codex collect <story>` (it frees `codex.lock` while its lanes run).
 `codex.enabled: "auto"` finds Codex on PATH with setup's detector; `true` requires it, `false` makes every Codex
 command print "Codex is off" and exit 0. `codex.worktreeRoot` defaults to `<home>/codex-wt` and must be outside the
 source repository. Each job gets a full local clone of its story branch (without a local branch, of `origin/<base>`,

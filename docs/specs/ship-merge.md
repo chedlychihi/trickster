@@ -106,7 +106,9 @@ Open questions: none (owner's answers 26-11).
   `allLanes(gate.config)`; (5) each lane approved in this clone with the base's command and env.pass, else the list
   (with "approve from a checkout of <base>"), exit 1, nothing run; (6) reuse: a green certificate of this SHA whose
   lanes and command hashes cover the plan → `Merge gate: reused green check of <sha7>`; else each lane runs in the
-  worktree (`runCachedLane`, `gate.config.env.pass`) and the result certifies the SHA; (7) the audit below.
+  worktree (`runCachedLane`, `gate.config.env.pass`) and the result certifies the SHA; a head changing only `package.json`
+  and `.claude-plugin/plugin.json` over its one parent (the dev channel's Version commit) reuses the lanes the parent's
+  green certificate ran (same SHA, command and files) and runs only the others (#229); (7) the audit below.
 - Audit inputs: base baselines = `git show origin/<base>:.trickster-baselines/<f>` for `doc-sizes.json`,
   `near-copies.json` and `test-quality.json` (a missing one is absent) written to a temp folder passed as
   `audit(root, config, { baselines: <folder> })`; `audit` keeps `problems` (strings, as `doctor --audit` prints) and
