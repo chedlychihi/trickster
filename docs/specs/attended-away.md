@@ -8,10 +8,10 @@ Goal: the user's time goes only to decisions, and the machine works the rest of 
   existed but was not offered (issue #65), and the night run then ran three heavy jobs at once.
 Who: the owner and every collaborator running orchestrate on their own checkout.
 Flow:
-  1. Session start â†’ after the doctor and orchestrate lines, the orchestrator says what needs the user and what would
+  1. Session start → after the doctor and orchestrate lines, the orchestrator says what needs the user and what would
      run without them: "Needs you: 3 merges, 2 specs, 4 triage items, 1 look (about 25 min). Then Away for up to 5 h:
      #a, #b, #c (estimates)." One question: "Do the block now / later / skip".
-  2. The user says they are leaving (a whole leaving phrase, see Spec values) â†’ the same offer at once, the block
+  2. The user says they are leaving (a whole leaving phrase, see Spec values) → the same offer at once, the block
      first when anything in it is still open. "wrap up" stays session-end's trigger; session-end offers Away as its
      last step.
   3. The attended block runs in this order, one question-tool round each, nothing skipped silently:
@@ -20,21 +20,21 @@ Flow:
      c. triage: open issues and inbox ideas without a story, each to a step or a sub-story;
      d. spec and re-spec Q&A: every story the Away plan needs that is not fully specced, and areas marked "needs
         re-spec", in the rule's rounds.
-  4. The Away plan â†’ stories in order with `trickster story estimate` times that fit the length; one question:
+  4. The Away plan → stories in order with `trickster story estimate` times that fit the length; one question:
      "Away for 1 h / 3 h / 5 h / until morning" with the plan, the recommended length first.
   5. Away runs (the former Night mode, generalised): one heavy job at a time (Codex run, collect, ship check: the
      heavy-job slot of #63), below-normal process priority for agents' own work only (check, ship and merge
      lanes stay at normal priority, #281), a new question becomes a step "later:
-     â€¦" (named "morning: â€¦" for "until morning"), a choice the spec covers takes the recommended option as "Decided:
-     â€¦", never a merge; it stops at the length, an empty plan or a usage limit, with the list and a session hand-off
+     …" (named "morning: …" for "until morning"), a choice the spec covers takes the recommended option as "Decided:
+     …", never a merge; it stops at the length, an empty plan or a usage limit, with the list and a session hand-off
      saved.
   6. The user is back: any message the user types ends Away (the mode goes back to `modes.default`, `awayUntil` is
      unset) and the block is shown again (step 1).
      Not the user (fix #325, owner 28-11): a prompt whose text starts with `Another Claude session sent a message:`
      or holds an `<agent-message from=` frame (a subagent's hand-back), or starts with `<task-notification>`, keeps
      Away and gets neither the "Away ended" line nor the GUIDED COLLABORATION brief line (`guided-collab`).
-     Test: `test/attended-away.test.js`: both prompt kinds in Away â†’ mode and
-     `awayUntil` unchanged, no additional context; a plain typed prompt in Away still ends it.
+     Test (`test/attended-away.test.js`): both prompt kinds in Away keep the mode and `awayUntil` and add no
+     context; a plain typed prompt in Away still ends it.
 Who can do what: only the user merges, answers the block and picks the length; Away never merges a single PR (a merge
   train may: merge-train.md), approves a lane, stops a process the user did not start, or changes a ruleset.
 Created / changed: `git config trickster.mode` (`away`, with `trickster.awayUntil` = an ISO time); steps on stories;
@@ -81,15 +81,15 @@ Open questions: none (decisions below). Depends on #63 (the heavy-job slot).
 ## Test plan
 
 Journey offer (`test/attended-away.test.js`): session start with 2 green reviewed PRs, one inbox idea and one unspecced
-  planned story â†’ the welcome names "Needs you: 2 merges, 1 spec, 1 triage item" with minutes and the Away plan; a
-  prompt "going gaming" â†’ the offer; "how does away mode work?", "the dialog stays away" and "gn" â†’ no offer.
-Journey away (`test/attended-away.test.js`): `away` for 1 h with two specced stories estimated 40 min each â†’ only the
+  planned story → the welcome names "Needs you: 2 merges, 1 spec, 1 triage item" with minutes and the Away plan; a
+  prompt "going gaming" → the offer; "how does away mode work?", "the dialog stays away" and "gn" → no offer.
+Journey away (`test/attended-away.test.js`): `away` for 1 h with two specced stories estimated 40 min each → only the
   first is planned; an unspecced story is skipped; at `awayUntil` the mode returns to the default; a question during
-  the run becomes "later: â€¦"; `night` reads as away until `modes.morning`; a user message ends Away early.
+  the run becomes "later: …"; `night` reads as away until `modes.morning`; a user message ends Away early.
 Guards: Away never merges a single PR (a train may), approves a lane or stops a process the user started (each a test).
 Rules (unit tests): the phrase matcher (whole phrases, the negatives); the counts and minutes; the plan fit (empty
   list, one story longer than the length, an exact fit); spawn priority per platform; the config keys and the
-  `night` â†’ `away` migration; a bad or past `awayUntil`; two sessions sharing `trickster.mode`; the heavy-job slot
+  `night` → `away` migration; a bad or past `awayUntil`; two sessions sharing `trickster.mode`; the heavy-job slot
   stubbed until #63's lands.
 Test files: `test/attended-away.test.js`
 The real run: on this repo, start a session with open PRs and an unspecced story, do the block, pick 1 h, go away;
