@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { gitIn, bareRemote } = require("./helpers/project");
+const { gitIn, bareRemote, killIfOurs } = require("./helpers/project");
 const { put, read } = require("./helpers/lanes");
 const { fixture } = require("./helpers/codex");
 
@@ -22,14 +22,15 @@ test("run without a local story branch starts from origin/<base> and creates the
 });
 
 test("a timed-out job leaves no process of its clone alive, even a detached grandchild of an exited child", { skip: process.env.TRICKSTER_TEST_NO_TASKKILL === "1" && "sandbox denies taskkill: run on an unrestricted Windows host" }, async (t) => {
-  const p = fixture(t);
+  let p; let orphan = 0;
+  // before fixture(): t.after runs in order, so the project folder is still there for the sweep
+  t.after(() => { if (!p) return; orphan ||= Number(fs.existsSync(pidFile) && fs.readFileSync(pidFile, "utf8")); killIfOurs([orphan], p.dir); });
+  p = fixture(t);
   const pidFile = path.join(p.dir, "orphan.pid");
   // the intermediate starts a detached grandchild in the clone (the cwd) and exits: no tree walk finds the grandchild
   const middle = "const c = require('node:child_process').spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { detached: true, stdio: 'ignore' }); require('node:fs').writeFileSync(process.argv[1], String(c.pid)); c.unref();";
   put(p.bin, "codex", `#!/usr/bin/env node\nrequire('node:child_process').spawnSync(process.execPath, ['-e', ${JSON.stringify(middle)}, ${JSON.stringify(pidFile)}], { stdio: 'ignore' });\nsetInterval(() => {}, 1000);\n`);
   fs.chmodSync(path.join(p.bin, "codex"), 0o755);
-  let orphan = 0;
-  t.after(() => { orphan ||= Number(fs.existsSync(pidFile) && fs.readFileSync(pidFile, "utf8")); if (orphan && alive(orphan)) process.kill(orphan, "SIGKILL"); });
   const out = p.run(["run", "1", "--timeout-minutes", "0.1"]);
   assert.equal(out.status, 1); assert.match(out.stderr, /timeout/);
   orphan = Number(fs.readFileSync(pidFile, "utf8"));
