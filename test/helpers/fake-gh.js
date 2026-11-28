@@ -65,6 +65,11 @@ function other() {
     answer(load(`${file}.issues`, []).filter((one) => state === "ALL" || (one.state || "OPEN") === state)); return;
   }
   if (args[0] === "issue" && args[1] === "comment") return;
+  // gh pr comment <n> --body <text> | --body-file <f>: recorded in FAKE_GH_FILE.comments ({ pr, body } per line)
+  if (args[0] === "pr" && args[1] === "comment") {
+    const body = option("--body-file") ? fs.readFileSync(option("--body-file"), "utf8") : option("--body");
+    fs.appendFileSync(`${file}.comments`, `${JSON.stringify({ pr: Number(args[2]), body })}\n`); return;
+  }
   const prs = load(file, []);
   if (args[0] === "pr" && args[1] === "create") {
     if (process.env.FAKE_GH_RACE) { process.stderr.write(`a pull request for branch "${option("--head")}" into branch "${option("--base")}" already exists:\n`); process.exitCode = 1; return; }
@@ -95,14 +100,44 @@ function other() {
   if (args[0] === "pr" && args[1] === "merge" && pr) {
     const match = option("--match-head-commit"), current = process.env.FAKE_GH_MOVED_HEAD || pr.headRefOid;
     if (match && match !== current) { process.stderr.write("GraphQL: Head branch was modified. Review and try the merge again. (mergePullRequest)\n"); process.exitCode = 1; return; }
+    let made = null;
+    if (process.env.FAKE_GH_MERGE_COMMIT && remote) {
+      made = mergeCommit(pr.baseRefName, current, `Merge pull request #${pr.number}`);
+      if (!made) { process.stderr.write("GraphQL: Pull request is not mergeable (mergePullRequest)\n"); process.exitCode = 1; return; }
+      if (process.env.FAKE_GH_FOREIGN_AFTER === String(pr.number)) foreignCommit(pr.baseRefName);
+    }
     pr.state = "MERGED"; pr.mergedAt = new Date().toISOString(); pr.closedAt = pr.mergedAt;
-    pr.mergeCommit = { oid: process.env.FAKE_GH_FOLLOW ? current : pr.headRefOid };
+    pr.mergeCommit = { oid: made || (process.env.FAKE_GH_FOLLOW ? current : pr.headRefOid) };
     pr.mergeBody = option("--body-file") ? fs.readFileSync(option("--body-file"), "utf8") : option("--body");
     // FAKE_GH_MERGE_BASE: the base branch in FAKE_GH_REMOTE moves to the merged head (what a clone then pulls)
     if (process.env.FAKE_GH_MERGE_BASE && remote) inRemote("update-ref", `refs/heads/${pr.baseRefName}`, pr.mergeCommit.oid);
     save(file, prs); return;
   }
   process.stderr.write(`fake gh: no ${args.join(" ")}\n`); process.exitCode = 1;
+}
+
+// FAKE_GH_MERGE_COMMIT: `pr merge --merge` makes GitHub's merge commit (base, then head) on the remote's base, null on a
+// conflict; FAKE_GH_FOREIGN_AFTER=<n>: right after PR #n merges, another merge lands on the base (a commit adding foreign.txt)
+function remoteGit(argv, extra = {}) {
+  return execFileSync("git", ["--git-dir", remote, ...argv], { encoding: "utf8", windowsHide: true, stdio: ["pipe", "pipe", "ignore"],
+    env: { ...process.env, GIT_AUTHOR_NAME: "gh", GIT_AUTHOR_EMAIL: "gh@example.test", GIT_COMMITTER_NAME: "gh", GIT_COMMITTER_EMAIL: "gh@example.test", ...extra } }).trim();
+}
+function mergeCommit(base, head, message) {
+  const before = remoteGit(["rev-parse", `refs/heads/${base}`]);
+  let tree;
+  try { tree = remoteGit(["merge-tree", "--write-tree", before, head]).split("\n")[0]; } catch { return null; }
+  const sha = remoteGit(["commit-tree", tree, "-p", before, "-p", head, "-m", message]);
+  remoteGit(["update-ref", `refs/heads/${base}`, sha, before]);
+  return sha;
+}
+function foreignCommit(base) {
+  const before = remoteGit(["rev-parse", `refs/heads/${base}`]);
+  const index = { GIT_INDEX_FILE: `${file}.foreign-index` };
+  remoteGit(["read-tree", before], index);
+  const blob = execFileSync("git", ["--git-dir", remote, "hash-object", "-w", "--stdin"], { input: "another merge\n", encoding: "utf8", windowsHide: true }).trim();
+  remoteGit(["update-index", "--add", "--cacheinfo", `100644,${blob},foreign.txt`], index);
+  const sha = remoteGit(["commit-tree", remoteGit(["write-tree"], index), "-p", before, "-m", "Merge pull request #99"]);
+  remoteGit(["update-ref", `refs/heads/${base}`, sha, before]);
 }
 
 // gh api repos/<r>/git/refs: a POST (-f ref=… -f sha=…) creates the ref in FAKE_GH_REMOTE, GitHub's 422 when it exists

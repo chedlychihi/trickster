@@ -90,4 +90,6 @@ Hosted CI; GitLab-style per-PR stacking; retrying a red single PR; forks; priori
 
 ## Status
 
-Spec agreed 28-11 (owner Q&A, 3 rounds); spec review gaps settled; tests next, after #278 and #288 merge.
+Spec agreed 28-11 (owner Q&A, 3 rounds); spec review gaps settled. Tests first: commit "Tests first: #291 merge train
+(failing)" (18 failing: 9 journeys in `test/journeys/merge-train.test.js`, 9 rules in `test/merge-train.test.js`; the
+train's module `scripts/ship/train.js` exports `pick`, `startRule`, `halves`).
