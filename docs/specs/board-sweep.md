@@ -70,7 +70,7 @@ The separate triage question and the stale-items question ("keep, snooze, merge 
 - Chat: the 4 sections, Auto, then the one round.
 - Dashboard: Needs you gets one row without an id pill, `Sweep: n triage, n re-home, n quick wins`, linking to
   `/sweep`, a read-only page drawn through `parts.drawBody` from the sweep's JSON (escaped); hidden when all are 0.
-  Needs you's triage count (`scripts/dashboard/needs-you.js:30`) becomes the sweep's Triage count (#224's bug: it
+  Needs you's triage count (`scripts/story/needs-you.js:30`) becomes the sweep's Triage count (#224's bug: it
   counted snoozed items).
 
 ## Spec values
@@ -83,11 +83,15 @@ The separate triage question and the stale-items question ("keep, snooze, merge 
 - Config: `sweep.quickWins` and `sweep.perSection`, optional integers ≥ 1 (defaults 3 and 4), added to the SCHEMA
   (`scripts/lib/config.js:89`) and DEFAULTS (`:216`); no migration step (`migrations.js:8`: optional keys with
   defaults need none). `stories.staleDays` stays (the dashboard uses it).
+- Apply items (test-writer 28-11): a `rehome` item without `target` makes a new Inbox item first; the batch item is
+  `{ "kind": "batch", "ids": [...] }` with the goal from the file's top-level `goal`. `--json`: each proposal is an apply
+  item plus `ageDays`; sections are cut to `perSection`, `counts` are full totals; `path` is the planner's output; the
+  text output contains `story plan --path`'s text unchanged.
 
 ## Touches and reuse
 
 New: `scripts/story/sweep.js`, `scripts/story/sweep-apply.js`, the `/sweep` page. Changed: `scripts/story/cli.js`,
-`scripts/lib/config.js`, `scripts/dashboard/needs-you.js`, the skills above, `docs/specs/planner.md` (Flow 5, Status).
+`scripts/lib/config.js`, `scripts/story/needs-you.js`, the skills above, `docs/specs/planner.md` (Flow 5, Status).
 Reuse: `planner.js` (path), `migrate-steps.js` (`REPORT`, `IDEA`), `management-facts.js` (`wake`), `inbox.js` and
 `resolve.js` (exits, caps, agent and Away paths), `actions.js` (`changed`), `dashboard/inbox.js` (order).
 
