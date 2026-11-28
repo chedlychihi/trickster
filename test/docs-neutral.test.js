@@ -60,10 +60,10 @@ const TEST_LIMITS = [
 ];
 const flat = (file) => read(file).replace(/\s+/g, " ");
 
-test("test limits: skill reuse-first holds the four limits word for word and the test-writer names them", () => {
+test("test limits: skill reuse-first holds the four limits word for word and the test-writer points to them", () => {
   const skill = flat("skills/reuse-first/SKILL.md");
   for (const limit of TEST_LIMITS) assert.ok(skill.includes(limit), `skills/reuse-first/SKILL.md lacks: ${limit}`);
   const writer = flat("agents/test-writer.md");
   assert.match(writer, /four (?:test )?limits[^.]*`reuse-first`/i, "agents/test-writer.md points to the four limits in skill reuse-first");
-  assert.ok(writer.includes(TEST_LIMITS[2]), "agents/test-writer.md step 2 holds limit 3");
+  assert.ok(!writer.includes(TEST_LIMITS[2]), "limit 3 has one home, skill reuse-first (story #227)");
 });

@@ -7,7 +7,7 @@ description: Use when the user types /triage, "triage" or "sort the inbox".
 
 Read rule `story-writing` (`trickster rule rule:story-writing`) before writing. Keep the user's words; propose any
 rewrite in triage, never silently save it. Skill `orchestrate`'s `list.md` holds the flow (`trickster rule
-skill:orchestrate/list`). Run the `story …` commands below with `trickster`.
+skill:orchestrate/list`).
 
 At session start, without asking, read open GitHub issues (`gh issue list --state open --json number,title`).
 For each issue without a story link ("(#N)" or "issue #N" in a title, details or step, or a recorded link), create an

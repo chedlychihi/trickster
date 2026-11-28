@@ -108,4 +108,6 @@ size budget). Choices made without the owner, for the spec review: the allow lis
 block), the exact-sentence rule only (no near-duplicate detector), status words kept per agent. Review round 1 (28-11)
 applied: `explore-cheap` exempt (30 lines), paragraph joins, per-paragraph report match. Order: land #227 before
 #313 part 2; if #313 part 2 lands first, rebase #227 and re-run the repeat test (its new text may add repeats).
-Next: tests first (`Tests first: #227 …`), then the cuts.
+Tests first: bc1056c. Built 28-11: the three cuts and the report line in 11 agent files. The tests found a 4th repeat,
+`agents/test-writer.md` and `skills/reuse-first/SKILL.md` (a spec change to a shared value rewrites the tests); owner
+`reuse-first`, the agent drops it. Next: the real run (Test plan 6) at ship.
