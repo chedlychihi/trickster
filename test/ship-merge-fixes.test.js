@@ -66,17 +66,18 @@ test("a pending PR check is never merged over: refused with no required checks, 
 });
 
 // #311: the audit stays judged by the base's config, but credits the --test-timeout of a lane in the HEAD's config when
-// that lane's exact command is approved in this clone; nothing else of the head config is read.
+// that lane's exact command is approved in this clone and names the file literally; nothing else of the head config is read.
 const { laneOf, lanesOf } = require("./helpers/merge-gate");
 const { seed } = require("./helpers/lanes");
 const { minimalConfig } = require("./helpers/project");
 const BARE = "const test = require('node:test');\ntest('runs', () => {});\n"; // a test( call without its own timeout
 const timed = () => laneOf("T", "test", ["test/**"]); // gate-lane ignores the --test-timeout argument
-const withTimeout = (lane) => ({ ...lane, command: `${lane.command} --test-timeout=60000` });
-/** PR #1 adding test/new.test.js and, in its own config, lane T (--test-timeout, test/**); `approved`: T's command is approved */
-function headLane(t, approved) {
+const withTimeout = (lane, tail = "") => ({ ...lane, command: `${lane.command} --test-timeout=60000${tail}` });
+/** PR #1 adding test/new.test.js and, in its own config, lane T (--test-timeout, test/**, `tail` after the command);
+ *  `approved`: T's command is approved */
+function headLane(t, approved, tail = " test/new.test.js") {
   const p = gating(t);
-  const lane = withTimeout(timed());
+  const lane = withTimeout(timed(), tail);
   p.commit("trickster.config.json", minimalConfig({ ...p.config, lanes: [...p.config.lanes, lane] }));
   p.commit("test/new.test.js", BARE); p.publish();
   seed(p, [...p.config.lanes.map((one) => one.command), ...(approved ? [lane.command] : [])]);
@@ -96,6 +97,19 @@ test("a PR's new test file in its own lane whose command is not approved earns n
   assert.equal(run.status, 1, p.say(run));
   assert.match(p.say(run), /test\/new\.test\.js:no-timeout/);
   assert.equal(p.merged(), false);
+});
+
+test("abuse: an approved command copied into a head lane with wider globs credits only the files it names; npm run credits none", (t) => {
+  const wide = headLane(t, true, " test/other.test.js"); // approved, files test/**, but test/new.test.js is not named
+  const unnamed = wide.merge();
+  assert.equal(unnamed.status, 1, wide.say(unnamed));
+  assert.match(wide.say(unnamed), /test\/new\.test\.js:no-timeout/);
+  assert.equal(wide.merged(), false);
+  const npm = headLane(t, true, " test/new.test.js && npm run gate"); // the head's package.json scripts are never read
+  const script = npm.merge();
+  assert.equal(script.status, 1, npm.say(script));
+  assert.match(npm.say(script), /test\/new\.test\.js:no-timeout/);
+  assert.equal(npm.merged(), false);
 });
 
 test("guard: a head config cannot drop a base lane's timeout credit, nor change another gate key beside its approved lane", (t) => {
