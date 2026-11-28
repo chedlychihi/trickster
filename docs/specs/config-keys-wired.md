@@ -28,4 +28,4 @@ Who: the owner, in Away, with a game or the browser open.
 
 ## Status
 
-spec 29-11, owner Q&A 1 round.
+spec 29-11, owner Q&A 1 round; tests first: 45a323c; built 29-11.
