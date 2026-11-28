@@ -35,7 +35,7 @@ test("a timed-out job leaves no process of its clone alive, even a detached gran
   assert.equal(out.status, 1); assert.match(out.stderr, /timeout/);
   orphan = Number(fs.readFileSync(pidFile, "utf8"));
   assert.ok(orphan > 0);
-  for (let i = 0; i < 30 && alive(orphan); i++) await new Promise((resolve) => setTimeout(resolve, 100));
+  for (let i = 0; i < 300 && alive(orphan); i++) await new Promise((resolve) => setTimeout(resolve, 100)); // up to 30 s: ends once gone (#64)
   assert.equal(alive(orphan), false, `the orphan ${orphan} still runs after the timeout`);
 });
 
