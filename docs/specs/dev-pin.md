@@ -140,4 +140,5 @@ Built 27-11: `hooks/pinned.js` (`devVersion`, the reload run), config FORMAT 3 a
 (`--scope local`, the settings restored), `scripts/install/latest.js` (`update --latest`, the merge's update, the busy
 checks, the update lock), the `guided-collab` reload line. Left for the real run: a `--scope local` marketplace beside
 the project one, and this repository's own move to `"dev"` (after the merge, by the owner).
-Fix #316 specced 28-11 (one Q&A round of 3): older records uninstalled, worktree records at every scope, final check.
+Fix #316 specced 28-11 (one Q&A round of 3): older records uninstalled, worktree records at every scope, final check;
+tests first: d13f7cd; built 28-11 (`plugin-update.js`; the install-record fixtures of `test/helpers/dev-pin.js` and `test/setup-install-review.test.js` now hold a main record on the target).
