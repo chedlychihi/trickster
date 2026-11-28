@@ -33,7 +33,7 @@ async function main(args, { root = process.cwd(), env = process.env, out = conso
     const collectOptions = options.length === 1 && options[0] === "--yes";
     if (options.length && !(command === "run" ? runOptions : collectOptions)) throw new Error("Unknown Codex option");
     if (command === "collect" && !await confirmed(id, collectOptions, { err, isTTY, ask })) return 1;
-    const done = command === "run" ? await require("./jobs").run(root, id, { env, timeoutMinutes: runOptions ? Number(options[1]) : 15 })
+    const done = command === "run" ? await require("./jobs").run(root, id, { env, timeoutMinutes: runOptions ? Number(options[1]) : undefined })
       : await require("./collect").collect(root, id, { env });
     if (done.off) out("Codex is off; nothing done.");
     else if (done.state === "red") { err(`Codex red: ${done.reason}; report ${done.report}`); return 1; }

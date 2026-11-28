@@ -170,7 +170,8 @@ UI stories without targets get 2-3 drawn options before the spec is final; visua
   (optional, a list of check names, read from the base's config) makes `merge` refuse a required check that is
   failing, pending or missing, or checks that cannot be read.
 
-Phase 7 adds `trickster codex run <story> [--timeout-minutes N]` (default 15) and `trickster codex collect <story>`.
+Phase 7 adds `trickster codex run <story> [--timeout-minutes N]` (default `codex.timeoutMinutes`, else 15) and
+`trickster codex collect <story>` (it frees `codex.lock` while its lanes run).
 `codex.enabled: "auto"` finds Codex on PATH with setup's detector; `true` requires it, `false` makes every Codex
 command print "Codex is off" and exit 0. `codex.worktreeRoot` defaults to `<home>/codex-wt` and must be outside the
 source repository. Each job gets a full local clone of its story branch (without a local branch, of `origin/<base>`,
