@@ -193,3 +193,9 @@ stays out of the gate until part 2.
 Split (owner 28-11): the old story becomes a main (its "Done when" kept) holding the new child; over the mains cap
 the split still happens and `story check` lists it in Needs you. No open questions.
 Part 2 tests first: commit "Tests first: #313 part 2 typed steps, logs, migration (failing)" (22 failing).
+Part 2 built 28-11 (`scripts/story/log-types.js`, `scripts/story/migrate-types.js`): `kind` stays beside `type` (a
+proposal's is `later`); a report needs `role` and `verdict`, its `sha` comes with part 3's fact lines; a tool's report
+text without an agent's verdict is a `note` of kind report; an old `moved-in` entry has `from: null`; a decision or
+report whose fields can't be filled is `imported`; an idea step becomes an Inbox item and the step `parked` naming it;
+a cap-queued Inbox item returns to To do with a `triaged` accept fact naming the cap; a Done story over 10 open steps
+is not split (story check names it); the update backs the list up as `stories.json.before-types.bak`.
