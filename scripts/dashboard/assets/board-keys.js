@@ -41,6 +41,18 @@
     for (const one of cards()) one.classList.toggle("selected", one === card);
     card.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
+  /** `p` (#222): open the card as Enter does, then its panel's Edit dialog on Main story; a main story refuses */
+  function setParent(card) {
+    const id = card.dataset.story;
+    if (card.dataset.level === "main") { kit.toast(`#${id} is a main story: a sub-story can't have its own (one level only)`); return; }
+    card.click();
+    let tries = 40; // the panel arrives after its fetch: look for its Edit dialog for 2 s
+    (function edit() {
+      const aside = document.querySelector(`[data-story-panel="${id}"]`);
+      if (aside?.querySelector("dialog[data-edit]")) kit.editOpen?.(aside, "parent");
+      else if (tries-- > 0) setTimeout(edit, 50);
+    })();
+  }
   document.addEventListener("click", (event) => {
     const card = event.target.closest?.("a.story-card[data-story]");
     if (!card) return;
@@ -64,6 +76,7 @@
         if (next) { select(next); break; }
       }
     } else if (key === "Enter") current?.click();
+    else if (key === "p" && current) setParent(current);
     else if (key === "a" && current) document.querySelector(`[data-need="${current.dataset.story}"]`)?.querySelector("[data-answer]")?.click();
     else if (key === "?") document.querySelector("dialog[data-shortcuts]")?.showModal();
     else if (/^[1-5]$/.test(key)) location.href = ["/", "/todo", "/codex", "/checks", "/runs"][Number(key) - 1];

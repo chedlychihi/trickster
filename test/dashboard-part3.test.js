@@ -109,7 +109,7 @@ test("lanes: main-story order, the part in its lane, no card for a main story, d
   assert.deepEqual(sorted(cardIds(lanes[1])), [4, 5, 11, 13]);
   assert.deepEqual(sorted(cardIds(lanes[2])), [6, 7, 10]);
   assert.deepEqual(sorted(cardIds(lanes.none)), [8, 9, 12, 14]);
-  assert.match(text(first(lanes[2], '<a\\b[^>]*data-story="10"', "a")), /part of #6/);
+  assert.doesNotMatch(text(first(lanes[2], '<a\\b[^>]*data-story="10"', "a")), /part of #|↑ #/, "a raw parent that is no main story: no part-of line, no chip (#222)");
   for (const main of [1, 2, 3]) assert.ok(!cardIds(page).includes(main), `#${main} is a lane, not a card`);
   assert.match(text(lanes[1]), /Checkout/);
   assert.match(text(lanes[1]), /1 of 5 done/, "moved, duplicate and wont-do stories are left out of the total");
@@ -123,15 +123,16 @@ test("lanes: main-story order, the part in its lane, no card for a main story, d
   assert.deepEqual(cardIds(lanes[3]), []);
 });
 
-test("Flat: no lane, the pressed toggle, part 2's columns with [main story] titles, every other block drawn", async (t) => {
+test("Flat: no lane, the pressed toggle, part 2's columns with the parent chip (#222), every other block drawn", async (t) => {
   const dashboard = await serve(t, board3(t).main);
   const flat = await get(dashboard, "?group=off");
   assert.deepEqual(laneIds(flat), []);
   assert.ok(elements(flat, '<a\\b[^>]*aria-pressed="true"', "a").map(text).includes("Flat"), "Flat is pressed");
   assert.match(flat, /data-group/);
   for (const stage of ["todo", "spec", "building", "checks", "look", "merge"]) assert.ok(part(flat, `col-${stage}`), `col-${stage}`);
-  assert.match(text(part(flat, "col-todo")), /\[Checkout\] Cart total/);
-  assert.match(text(part(flat, "col-building")), /\[Search\] Search box/);
+  assert.match(text(part(flat, "card-4")), /↑ #1 Checkout/, "the parent chip replaces the [main story] title prefix (#222)");
+  assert.doesNotMatch(text(part(flat, "col-todo")), /\[Checkout\]/);
+  assert.match(text(part(flat, "col-building")), /Search box/);
   for (const block of ['data-part="head"', "data-needs-you", "data-running-now", "data-inbox", "colheads", "after-merge", "hold-line"]) assert.ok(flat.includes(block), block);
   assert.match(flat, /<title>\(3\) Board/);
 });

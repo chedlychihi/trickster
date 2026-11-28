@@ -66,6 +66,70 @@
       kit.refresh?.();
     } catch (error) { kit.toast(error.message); }
   }
+  // A main story's Sub-stories (#222): Add posts { title } to the subs route; Link existing puts a picked story under
+  // the main story through the Edit POST, with its Undo. Each box's own keys stop at it (Esc never closes the panel).
+  function box(section, make) {
+    const old = section.querySelector("[data-sub-input]");
+    if (old) old.remove();
+    const input = document.createElement("input");
+    input.setAttribute("data-sub-input", "");
+    make(input);
+    (section.querySelector("[data-sub-box]") || section).append(input);
+    input.focus();
+    return input;
+  }
+  function closeBox(input) {
+    input.closest("[data-subs]")?.querySelector("[data-link-list]")?.setAttribute("hidden", "");
+    input.remove();
+  }
+  async function addSub(aside, input) {
+    const title = input.value.trim();
+    if (!title) return;
+    try {
+      const answer = await kit.panel.post(`/api/stories/${aside.dataset.storyPanel}/subs`, { title });
+      closeBox(input);
+      kit.toast(answer.warning || `Added #${answer.id}`);
+      kit.refresh?.();
+    } catch (error) { kit.toast(error.message); }
+  }
+  const matching = (section, words) => [...section.querySelectorAll("[data-link-pick]")].filter((row) => {
+    const text = row.textContent.toLowerCase();
+    return words.every((word) => text.includes(word) || `#${row.dataset.linkPick}`.startsWith(`#${word.replace(/^#/, "")}`));
+  });
+  function filterPicks(section, input) {
+    const hits = matching(section, input.value.toLowerCase().split(/\s+/).filter(Boolean)).slice(0, 8);
+    for (const row of section.querySelectorAll("[data-link-pick]")) row.toggleAttribute("hidden", !hits.includes(row));
+    return hits;
+  }
+  async function linkSub(aside, row) {
+    const id = row.dataset.linkPick, story = { dataset: { storyPanel: id, updated: row.dataset.updated } };
+    try {
+      const answer = await send(story, "edit", { fields: { parent: Number(aside.dataset.storyPanel) } });
+      undoable(story, `#${id} saved`, "edit", { fields: answer.before }, answer);
+      kit.refresh?.();
+    } catch (error) { kit.toast(error.code === "changed" ? `Not linked: #${id} changed since` : error.message); }
+  }
+  function openSubs(target, aside) {
+    const section = target.closest("[data-subs]");
+    if (target.closest("[data-sub-add]")) {
+      const input = box(section, (el) => { el.setAttribute("name", "title"); el.setAttribute("maxlength", "120"); el.setAttribute("placeholder", "Title of the new sub-story"); });
+      input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") { event.preventDefault(); event.stopPropagation(); addSub(aside, input); }
+        else if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); closeBox(input); }
+      });
+      return;
+    }
+    const list = section.querySelector("[data-link-list]");
+    const input = box(section, (el) => { el.setAttribute("data-link-filter", ""); el.setAttribute("placeholder", "A number or a word of the title"); });
+    list?.removeAttribute("hidden");
+    filterPicks(section, input);
+    input.addEventListener("input", () => filterPicks(section, input));
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") { event.preventDefault(); event.stopPropagation(); const first = filterPicks(section, input)[0]; if (first) linkSub(aside, first); }
+      else if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); closeBox(input); }
+    });
+  }
+  kit.editOpen = open;
   const pastedFile = (data) => [...(data?.files || [])][0] || [...(data?.items || [])].find((item) => item.kind === "file")?.getAsFile() || null;
 
   document.addEventListener("click", (event) => {
@@ -75,6 +139,8 @@
     if (target.closest("[data-story-edit]")) { event.preventDefault(); open(aside); }
     else if (target.closest("[data-done-when-add]")) { event.preventDefault(); open(aside, "doneWhen"); }
     else if (target.closest("[data-edit-cancel]")) { event.preventDefault(); target.closest("dialog")?.close(); }
+    else if (target.closest("[data-sub-add], [data-sub-link]")) { event.preventDefault(); openSubs(target, aside); }
+    else if (target.closest("[data-link-pick]")) { event.preventDefault(); linkSub(aside, target.closest("[data-link-pick]")); }
     else if (target.closest("[data-picture-open]")) {
       const button = target.closest("[data-picture-open]"), dialog = document.querySelector("dialog[data-picture-dialog]");
       if (!dialog) return;
