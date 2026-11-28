@@ -155,8 +155,9 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync } =
     finished(state);
     const refreshed = refreshGitHooks(state, copy);
     if (saveSettings.removed.length) notices.push(`removed from ${SETTINGS} permissions.deny: ${saveSettings.removed.join(", ")} (a rule trickster no longer needs)`);
-    // #294: the allow rules added after `from` and not yet allowed; written only by the owner's yes (setup --allow)
-    const offer = allowSince(from).filter((rule) => saveSettings.unallowed.includes(rule));
+    // #294: the allow rules the copy of `from` lacks and not yet allowed; written only on the owner's yes (setup --allow).
+    // No copy of `from` (a first update after setup): setup offered the whole list.
+    const offer = (allowSince(path.join(state, "pkg", `v${from}`)) ?? []).filter((rule) => saveSettings.unallowed.includes(rule));
     if (offer.length) out(`offer: allow trickster's own commands in ${SETTINGS}: ${offer.join(", ")}. On the owner's yes run: trickster setup --allow ${from}`);
     for (const notice of notices.filter(Boolean)) out(`notice: ${notice}`);
     for (const line of overrideWarnings(where.top, next, path.join(state, "pkg", `v${from}`), copy, from)) out(line);

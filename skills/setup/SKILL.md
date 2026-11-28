@@ -14,8 +14,8 @@ You guide the whole setup in the chat. The owner never types into a terminal Q&A
    - `found`: languages, whether Codex is on PATH, the personal tools not installed.
    - `hooks`: the project's own git hooks (`path`, `names`), or `path: null`.
    - `configured`: true when `trickster.config.json` exists (a re-run, or a teammate's clone).
-   - `allow`: trickster's own allow rules not yet in `.claude/settings.json` (its CLI, tests, the git flow, read-only
-     helpers; never an arbitrary-code pattern).
+   - `allow`: trickster's own allow rules not yet in `.claude/settings.json` (its CLI, `npm test`, the git flow,
+     read-only helpers; never an arbitrary-code pattern).
    If it fails on `.claude/settings.json`, name the file and the error, and stop until the owner fixes it.
 2. **Confirm one summary** with the question tool (AskUserQuestion). Show everything detected in one question:
    project, branches, each lane with its command and files, UI, Codex. Offer "Looks right" and "Change something".

@@ -201,7 +201,8 @@ waited for), merges and tags through `gh api`; a merge re-run on its own "Versio
 refuses a dev version in a `release` project; the `sync` and `update` skills name the channel (no session-start
 check: none exists for releases either). The real run (the dev tag on this repo) remains open.
 Part 4 is not built; tests first.
-#294 built (28-11): `ALLOW` in `scripts/install/plugin-settings.js` (26 rules, each group with the version it was added
-in, no rtk); `setup --detect` names the unallowed ones (`allow`), `extras.allow` writes them, `setup --allow <from>`
-writes those added after `<from>`; `trickster update` prints one `offer:` line and writes nothing
+#294 built (28-11): `ALLOW` in `scripts/install/plugin-settings.js` (22 rules; no rtk, no `node --test *` and no
+`git fetch`: both run arbitrary code); `setup --detect` names the unallowed ones (`allow`), `extras.allow` writes them;
+`trickster update` prints one `offer:` line (the rules the pinned copy `<state>/pkg/v<from>` lacks, none without that
+copy) and writes nothing; `setup --allow <from>` writes them, refused without the copy
 (`test/journeys/setup.test.js`, `test/journeys/update-settings.test.js`). The real run through Claude Code remains open.

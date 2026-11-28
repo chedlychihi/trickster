@@ -2,7 +2,7 @@
 // it proposes from the repository (files, git refs and PATH only: nothing runs, nothing is written); Claude shows the
 // owner one summary through the question tool. `--answers <file>` then writes, after that OK: .claude/settings.json
 // (the plugin pin, the `ask` rule for `trickster approve`, and trickster's allow list when `extras.allow` is true;
-// `--allow <from>` writes only the rules added after that version, update's offer), .gitignore (the state folder, once), trickster.config.json,
+// `--allow <from>` writes only the rules the pinned copy of that version lacks, update's offer), .gitignore (the state folder, once), trickster.config.json,
 // the CLAUDE.md Workflow block (once) and the clone letter. Invalid settings or answers are named before anything is
 // written. No lane command runs at setup: the first `trickster check` runs the lanes the owner approved
 // (`trickster approve <lane>`). The pinned copy (`trickster update`) and the git hooks (`trickster doctor --git-hooks`)
@@ -138,13 +138,16 @@ function apply(root, answers, { out = console.log, err = (line) => process.stder
   return 0;
 }
 
-/** `setup --allow <from>`, on the owner's yes to update's offer: writes the allow rules added after version `from` */
+/** `setup --allow <from>`, on the owner's yes to update's offer: writes the allow rules the pinned copy of `from` lacks */
 function allowFrom(root, from, out) {
-  if (!/^\d+\.\d+\.\d+(?:-dev\.\d+)?$/.test(from)) throw new Error(`--allow needs the version the update moved from, not ${from}`);
+  if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(from)) throw new Error(`--allow needs the version the update moved from, not ${from}`);
   const top = topOf(root);
   const configFile = path.join(top, CONFIG_FILE);
   const current = fs.existsSync(configFile) ? readJson(configFile, {}, { warn: () => {} }) || {} : {};
-  const save = prepareSettings(top, VERSION, current.channel, allowSince(from));
+  const copy = path.join(stateDir(top, { config: withDefaults(validateConfig(current).length ? {} : current) }), "pkg", `v${from}`);
+  const rules = allowSince(copy);
+  if (!rules) throw new Error(`no pinned copy of trickster ${from} in ${copy}: nothing written (run it with the version update's offer named)`);
+  const save = prepareSettings(top, VERSION, current.channel, rules);
   save();
   out(save.added.length ? `${SETTINGS}: allowed ${save.added.join(", ")}` : `${SETTINGS}: nothing new to allow`);
   return 0;

@@ -5,7 +5,6 @@ const path = require("node:path");
 const { OWNER } = require("../../hooks/pinned");
 const { writeJson } = require("../lib/artifacts");
 const { REPAIRS } = require("../lib/migrations");
-const { compareVersions } = require("../lib/dev-version");
 const VERSION = require("../../package.json").version;
 const SETTINGS = ".claude/settings.json";
 const ASK = ["Bash(trickster approve:*)", "Bash(trickster.cmd approve:*)", "PowerShell(trickster approve:*)", "PowerShell(trickster.cmd approve:*)",
@@ -15,15 +14,21 @@ const ASK = ["Bash(trickster approve:*)", "Bash(trickster.cmd approve:*)", "Powe
 const DENY = ["Edit(**/trickster/approvals.json)"];
 // #294 trickster's own allow list, written only on the owner's yes (setup, or `setup --allow <from>` after an update's
 // offer): its CLI, the tests and the git flow in both shells, the read-only PowerShell helpers. Never an arbitrary-code
-// pattern. Each group names the version it was added in: an update offers the rules added after the version it leaves.
-const ALLOW_ADDED = [["0.1.4-dev.30", [
-  ...["trickster *", "node --test *", "npm test", "git worktree add *", "git worktree remove *", "git fetch origin*",
-    "git merge origin/*", "git switch *", "git add *", "git commit *"].flatMap((command) => [`Bash(${command})`, `PowerShell(${command})`]),
+// pattern: no `node --test *` (`--import data:` runs inline code), no `git fetch` (`--upload-pack` runs a command).
+const ALLOW = [
+  ...["trickster *", "npm test", "git worktree add *", "git worktree remove *", "git merge origin/*", "git switch *",
+    "git add *", "git commit *"].flatMap((command) => [`Bash(${command})`, `PowerShell(${command})`]),
   ...["Get-Content *", "Select-String *", "Get-ChildItem *", "Get-CimInstance Win32_Process *", "Get-Process *", "Test-Path *"].map((command) => `PowerShell(${command})`),
-]]];
-const ALLOW = ALLOW_ADDED.flatMap(([, rules]) => rules);
-/** The rules added after version `from`; a version compareVersions cannot read gets them all (the offer still asks) */
-const allowSince = (from) => ALLOW_ADDED.filter(([added]) => { try { return compareVersions(added, from) > 0; } catch { return true; } }).flatMap(([, rules]) => rules);
+];
+
+/** The rules of ALLOW the pinned copy `copy` (<state>/pkg/v<from>) does not have, all of them for a copy without ALLOW
+ * (an older trickster, or one that does not load); null when there is no such copy. */
+function allowSince(copy) {
+  if (!fs.existsSync(copy)) return null;
+  let old = [];
+  try { old = require(path.join(copy, "scripts", "install", "plugin-settings.js")).ALLOW ?? []; } catch { /* no ALLOW */ }
+  return ALLOW.filter((rule) => !old.includes(rule));
+}
 const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
 /** Prepare without writing: malformed settings must never be replaced by defaults. On channel "dev" the marketplace
