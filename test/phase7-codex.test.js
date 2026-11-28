@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { gitIn } = require("./helpers/project");
+const { gitIn, killIfOurs } = require("./helpers/project");
 const { put, read, seed, command } = require("./helpers/lanes");
 const lib = (name) => require(`../scripts/codex/${name}`);
 const native = (file) => fs.realpathSync.native(file);
@@ -187,18 +187,39 @@ test("collection honors approvals covering env.pass; passed names stay out of th
 });
 
 test("timeout kills the Codex process tree", { skip: process.env.TRICKSTER_TEST_NO_TASKKILL === "1" && "sandbox denies taskkill: run on an unrestricted Windows host" }, async (t) => {
-  const p = fixture(t);
+  let p;
+  // before fixture(): t.after runs in order, so the project folder is still there for the sweep
+  t.after(() => { if (p) killIfOurs([Number(fs.existsSync(pidFile) && fs.readFileSync(pidFile, "utf8"))], p.dir); });
+  p = fixture(t);
   const pidFile = path.join(p.dir, "codex-child.pid");
   // the fake starts a child of its own: the timeout must kill the whole tree, the child too
   put(p.bin, "codex", `#!/usr/bin/env node\nconst c = require('node:child_process').spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });\nrequire('node:fs').writeFileSync(${JSON.stringify(pidFile)}, String(c.pid));\nsetInterval(() => {}, 1000);\n`);
   fs.chmodSync(path.join(p.bin, "codex"), 0o755);
   const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (error) { return error.code === "EPERM"; } };
-  t.after(() => { const pid = Number(fs.existsSync(pidFile) && fs.readFileSync(pidFile, "utf8")); if (pid && alive(pid)) process.kill(pid); });
   const out = p.run(["run", "1", "--timeout-minutes", "0.1"]);
   assert.equal(out.status, 1); assert.match(out.stderr, /timeout/);
   const child = Number(fs.readFileSync(pidFile, "utf8"));
   assert.ok(child > 0);
   assert.equal(alive(child), false, `the Codex child ${child} still runs after the timeout`);
+});
+
+// #229: config codex.timeoutMinutes replaces the hard-coded 15; its range is the --timeout-minutes flag's (> 0, <= 1440)
+test("run without --timeout-minutes stops the job at the config's codex.timeoutMinutes", { skip: process.env.TRICKSTER_TEST_NO_TASKKILL === "1" && "sandbox denies taskkill: run on an unrestricted Windows host" }, (t) => {
+  let p;
+  t.after(() => { if (p) killIfOurs([Number(fs.existsSync(pidFile) && fs.readFileSync(pidFile, "utf8"))], p.dir); });
+  p = fixture(t, true, "patches", { codex: { enabled: true, timeoutMinutes: 0.05 } });
+  const pidFile = path.join(p.dir, "codex.pid");
+  put(p.bin, "codex", `#!/usr/bin/env node\nrequire('node:fs').writeFileSync(${JSON.stringify(pidFile)}, String(process.pid));\nsetInterval(() => {}, 1000);\n`);
+  fs.chmodSync(path.join(p.bin, "codex"), 0o755);
+  assert.equal(p.run(["run", "1"], 90000).status, 1);
+  const job = read(path.join(p.store.dir, "codex/1.json"));
+  assert.equal(job.state, "red"); assert.match(job.reason, /timeout/);
+});
+
+test("config codex.timeoutMinutes: minutes > 0 and <= 1440, anything else refused naming the key", () => {
+  const { validateConfig } = require("../scripts/lib/config");
+  for (const timeoutMinutes of [0.5, 45, 1440]) assert.deepEqual(validateConfig({ version: 1, codex: { timeoutMinutes } }).filter((one) => /codex/.test(one)), []);
+  for (const timeoutMinutes of [0, -1, 1441, "15"]) assert.match(validateConfig({ version: 1, codex: { timeoutMinutes } }).join("\n"), /codex\.timeoutMinutes/);
 });
 
 test("a collected job is replaceable: the next run starts from the branch head and keeps the old job as collected", (t) => {

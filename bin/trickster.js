@@ -20,7 +20,10 @@ const USAGE = `trickster ${VERSION}
                                       --all is the release run (every lane, no cache with releaseRunsAll)
   ship --title <title> --body <file> [--story <id>] [--base <branch>]  sync, check, push and PR; prints its checks
   merge <pr>                          enforce the local status, required PR checks, template, tests-first, Look OK and the local merge gate
+  merge --train [--max <n>]           merge every ready, approved PR in order after one gate run; a red train splits in halves
   runs [--last N]                     recent check and ship runs
+  shot <url> <out.png> [--width N] [--height N]  a full-page picture with the installed Chrome or Edge, headless, temp profile removed
+                                      (agents never start a browser themselves; ui.browser names another)
   codex run|collect <story>           sandboxed job in a full clone; collect tests-first patches or uncommitted work
   story [<command>]                   stories and facts: list, add, set, show, done, fact, watch, … (scripts/story/cli.js)
   references [<command>]              picked references: add, reject, list [--area <name> | --story <id>], researched, drop
@@ -62,11 +65,16 @@ function doctor() {
   const { inspect, fixLine } = require("../hooks/pinned.js");
   const state = inspect(process.cwd());
   const lines = [`trickster ${VERSION}, node ${process.version}, ${process.platform === "win32" ? "Windows" : process.platform}`]; // main() already warned "not tested on"
+  const { capLine, cpuCap } = require("../scripts/lib/cpu");
+  const cap = capLine(cpuCap());
+  if (cap) lines.push(cap);
   if (state.top) lines.push(`project: ${state.top} (main checkout ${state.main})`);
   if (state.skip) lines.push(`not a trickster project here: ${state.skip}`);
   if (state.pin) lines.push(state.dev ? `pin: dev → ${state.pin} (current.json)` : `pin: ${state.pin} (trickster.config.json)`);
   if (state.problem) lines.push(`problem: ${state.problem}. ${fixLine(state.pin)}`);
   if (state.dir) lines.push(`pinned copy: ${state.dir}, verified (sha256 ${state.sha.slice(0, 12)})`);
+  const shimNote = require("../scripts/install/shim").shimNote(); // a note: the exit code stays
+  if (shimNote) lines.push(shimNote);
   let configProblem = null;
   if (state.top && state.skip === undefined) {
     try {
@@ -77,6 +85,7 @@ function doctor() {
       const loaded = loadOverrides(state.top, config);
       lines.push(...overrideLines(loaded, VERSION));
       lines.push(...require("../scripts/checks/doctor").referenceNotes(state.top, config));
+      lines.push(...require("../scripts/checks/doctor").laneNotes(state.top, config));
       if (loaded.refused.length) configProblem = "override refused";
       try {
         lines.push(...require("../scripts/story/issue-intake").doctorNotes(state.top, config));
@@ -158,6 +167,7 @@ function main(argv) {
   if (command === "ship") return require("../scripts/ship/ship").main(rest);
   if (command === "merge") return require("../scripts/ship/merge").main(rest);
   if (command === "runs") return require("../scripts/lib/runs").main(rest);
+  if (command === "shot") return require("../scripts/lib/browser").main(rest);
   if (command === "rule") return rule(rest[0]);
   if (command === "dashboard") return require("../scripts/dashboard/launch").main(rest);
   if (command === "doctor" && require("../scripts/checks/doctor").FLAGS.some((flag) => rest.includes(flag))) return require("../scripts/checks/doctor").run(rest);

@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { spawnSync } = require("node:child_process");
-const { project, minimalConfig, ROOT, gitIn } = require("./project");
+const { project, minimalConfig, ROOT, gitIn, killIfOurs } = require("./project");
 
 const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 const command = (file) => `"${process.execPath}" "${file}"`;
@@ -12,15 +12,13 @@ const put = (root, file, text) => {
 };
 function fixture(t, extra = {}) {
   let p;
-  // Failed tree assertions still clean up only the processes started by their own fixture.
+  // Failed tree assertions still clean up only the processes started by their own fixture (registered before the
+  // project's removal, so the worktree is still there). late.pid: safety.test.js's late tree killer.
   t.after(() => {
-    for (const name of ["lane.pid", "child.pid"]) {
-      const file = p && path.join(p.wt, name);
-      if (!file || !fs.existsSync(file)) continue;
-      const pid = Number(fs.readFileSync(file, "utf8"));
-      if (!Number.isInteger(pid) || pid <= 0) continue;
-      try { process.kill(pid, "SIGKILL"); } catch (error) { if (error.code !== "ESRCH") throw error; }
-    }
+    if (!p) return;
+    const pids = ["lane.pid", "child.pid", "late.pid"].map((name) => path.join(p.wt, name))
+      .filter((file) => fs.existsSync(file)).map((file) => Number(fs.readFileSync(file, "utf8")));
+    killIfOurs(pids, p.wt);
   });
   const lanes = ["A", "B"].map((name) => ({ name, command: command(`${name}.js`), files: [`${name}/**`], cache: true }));
   const config = { branches: { base: "main" }, lanes, fallbackLane: "B", ...extra };

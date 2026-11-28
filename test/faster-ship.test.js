@@ -51,7 +51,7 @@ test("this repo's config has lanes by area and a full fallback", () => {
   const byName = Object.fromEntries(config.lanes.map((lane) => [lane.name, lane]));
   for (const name of ["docs", "dashboard", "codex", "story", "unit"]) assert.ok(byName[name], `lane ${name}`);
   assert.equal(config.fallbackLane, "unit");
-  assert.equal(byName.unit.command, "npm test");
+  assert.match(byName.unit.command, /^node --test /, "unit names the files no other lane runs (#291 split)");
   for (const name of ["docs", "dashboard", "codex", "story"]) assert.notEqual(byName[name].command, "npm test", `${name} is narrower than the full suite`);
   const expect = { "skills/a/SKILL.md": "docs", "rules/r.md": "docs", "agents/a.md": "docs", "docs/specs/x.md": "docs", "README.md": "docs",
     "scripts/dashboard/page.js": "dashboard", "scripts/codex/collect.js": "codex", "scripts/story/store.js": "story" };

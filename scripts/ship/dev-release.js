@@ -1,7 +1,8 @@
 // The dev channel of `trickster merge` (docs/specs/setup-install.md, Flow 5, "Dev channel"): when the base's config has
 // `channel: "dev"`, the PR's branch gets one commit "Version <next>-dev.<N>" (package.json and .claude-plugin/plugin.json,
 // made with git plumbing: no checkout, no hook, never on the base; none when the head is already "Version <v>" or both
-// files already carry <v>), the merge certifies that head itself (the merge gate,
+// files already carry <v>), pushed only once the merge gate is green on it (#278: a red gate pushes nothing, the PR's
+// head stays as it was); the merge then certifies that head itself (the merge gate,
 // the prGate status, the PR's checks), and after the merge tag v<version> goes on the merge commit through
 // `gh api repos/<r>/git/refs`. A 422 (the tag exists: another merge won) stops, the merge kept. Tests:
 // test/setup-install-part3.test.js.
@@ -13,11 +14,10 @@ const { git } = require("./context");
 const Status = require("./status");
 const { gh, ghJson } = require("../lib/gh");
 const { readChecks, report, refusal } = require("./pr-checks");
-const { localGate } = require("./merge-gate");
+const { localGate, VERSION_FILES: FILES } = require("./merge-gate");
 const { nextDevVersion } = require("../lib/dev-version");
 const { isProtected } = require("../lib/branches");
 
-const FILES = ["package.json", ".claude-plugin/plugin.json"];
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** The version this merge takes, from the remote's tags (GitHub's, not this clone's) */
@@ -26,7 +26,7 @@ function nextVersion(ctx, repo) {
   return nextDevVersion(refs.map((one) => String(one.ref).replace(/^refs\/tags\//, "")));
 }
 
-/** The commit "Version <version>" on the PR's head, pushed to its branch (a fast-forward); the head itself when it is one */
+/** The commit "Version <version>" on the PR's head, local only (pushed after a green gate); the head itself when it is one */
 function bump(ctx, pr, version) {
   const { root } = ctx, ref = `refs/trickster-merge/${process.pid}`;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-bump-"));
@@ -46,16 +46,19 @@ function bump(ctx, pr, version) {
       const blob = plumb(["hash-object", "-w", "--stdin"], `${JSON.stringify({ ...jsons[i], version }, null, 2)}\n`);
       plumb(["update-index", "--add", "--cacheinfo", `100644,${blob},${file}`]);
     }
-    const commit = plumb(["commit-tree", plumb(["write-tree"]), "-p", sha, "-m", `Version ${version}`]);
-    try { git(root, "push", "--quiet", "origin", `${commit}:refs/heads/${pr.headRefName}`); } catch (error) {
-      throw new Error(`could not push the version commit to ${pr.headRefName} (${error.message.split("\n")[0]}); run trickster merge ${pr.number} again`);
-    }
-    console.log(`Version ${version}: committed ${commit.slice(0, 7)} on ${pr.headRefName}`);
-    return commit;
+    return plumb(["commit-tree", plumb(["write-tree"]), "-p", sha, "-m", `Version ${version}`]);
   } finally {
     try { git(root, "update-ref", "-d", ref); } catch { /* never fetched */ }
     fs.rmSync(dir, { recursive: true, force: true });
   }
+}
+
+/** Pushes the gated version commit to the PR's branch (a fast-forward: a head that moved since refuses it) */
+function push(ctx, pr, commit, version) {
+  try { git(ctx.root, "push", "--quiet", "origin", `${commit}:refs/heads/${pr.headRefName}`); } catch (error) {
+    throw new Error(`could not push the version commit to ${pr.headRefName} (${error.message.split("\n")[0]}); run trickster merge ${pr.number} again`);
+  }
+  console.log(`Version ${version}: committed ${commit.slice(0, 7)} on ${pr.headRefName}`);
 }
 
 /** Waits until GitHub shows `sha` as the PR's head */
@@ -78,23 +81,35 @@ async function settled(ctx, repo, number, names) {
   }
 }
 
-/** The head to merge and its version: the bump commit, certified (merge gate, status posted, checks waited for) */
-async function devHead(ctx, gate, repo, pr, before) {
+/** The version commit on the PR's head, local and ungated: { head, version } (head: the PR's own when it needs none) */
+function versionCommit(ctx, gate, repo, pr) {
   // the bump is pushed to origin's branch of that name: a fork's branch is not there, a protected one is never written
   if (pr.isCrossRepository) throw new Error(`PR #${pr.number} comes from a fork: channel "dev" commits the version on the PR's branch in origin; merge it from a branch of origin. Nothing pushed`);
   if (isProtected(gate.config, pr.headRefName)) throw new Error(`PR #${pr.number}'s head ${pr.headRefName} is a protected branch: channel "dev" never commits the version there; merge it from a work branch. Nothing pushed`);
   const version = nextVersion(ctx, repo);
   const head = bump(ctx, pr, version);
-  if (head === pr.headRefOid.toLowerCase()) return { head: pr.headRefOid, version };
+  return { head: head === pr.headRefOid.toLowerCase() ? pr.headRefOid : head, version };
+}
+
+/** The head to merge and its version: the bump commit, certified (merge gate, status posted, checks waited for) */
+async function devHead(ctx, gate, repo, pr, before) {
+  const { head, version } = versionCommit(ctx, gate, repo, pr);
+  if (head === pr.headRefOid) return { head, version };
+  await localGate(ctx, gate, { ...pr, headRefOid: head }, { local: true });
+  return { head: await publish(ctx, gate, repo, pr, { head, version, before }), version };
+}
+
+/** Pushes the gated version commit and certifies it on GitHub (status posted, checks waited for); → head */
+async function publish(ctx, gate, repo, pr, { head, version, before }) {
+  push(ctx, pr, head, version);
   await shown(ctx, repo, pr.number, head);
-  await localGate(ctx, gate, { ...pr, headRefOid: head });
   Status.post({ ...ctx, config: gate.config }, head);
   const required = gate.config.prGate.requiredChecks;
   const checks = await settled(ctx, repo, pr.number, [...new Set([...required, ...(before.checks || []).map((one) => one.name)])]);
   report(checks);
   const red = refusal(checks, required);
   if (red) throw new Error(`${red} (the version commit ${head.slice(0, 7)} is on ${pr.headRefName})`);
-  return { head, version };
+  return head;
 }
 
 /** Tag v<version> on the PR's merge commit; never moved, never retried under another number */
@@ -107,4 +122,4 @@ function tagMerge(ctx, repo, number, version) {
   console.log(`Tagged v${version} on ${sha.slice(0, 7)}`);
 }
 
-module.exports = { devHead, tagMerge };
+module.exports = { devHead, versionCommit, publish, tagMerge };

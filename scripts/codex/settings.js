@@ -7,7 +7,7 @@ const { onPath } = require("../install/analyse");
 function settings(config, env = process.env) {
   const bin = onPath("codex", env);
   return { enabled: config.codex.enabled === true || (config.codex.enabled === "auto" && Boolean(bin)), bin,
-    worktreeRoot: config.codex.worktreeRoot || path.join(os.homedir(), "codex-wt") };
+    worktreeRoot: config.codex.worktreeRoot || path.join(os.homedir(), "codex-wt"), timeoutMinutes: config.codex.timeoutMinutes || 15 };
 }
 
 // npm's Windows shim is not an executable. Resolve its JS entry and invoke Node directly, without cmd.exe.

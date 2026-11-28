@@ -45,6 +45,9 @@ The whole update runs from this chat, with no terminal step. One command moves t
    - When the update prints `commit trickster.config.json and .claude/settings.json in a PR`, say what to commit:
      those two files, in one PR. The other clones run /trickster:update after it merges. A dev-channel project prints
      it once (the move to `"dev"`); later dev moves change only the clone's `current.json`.
+   - When the update prints an `offer:` line, ask with the question tool (AskUserQuestion): "Allow trickster's own
+     commands without a prompt?", listing every rule the line names. On yes, run the `trickster setup --allow <from>`
+     the line names; on no, change nothing. The update itself never writes them.
    - Run `trickster doctor --setup` and report it.
    - A lane whose command changed in the new config needs `trickster approve <lane>` again. The owner answers
      Claude Code's Allow prompt.

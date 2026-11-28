@@ -147,6 +147,43 @@ test("run: the lock is released once the running job is saved; a relative worktr
   try { assert.equal(native(path.dirname(outside(p.main, "../rel jobs"))), native(p.dir)); } finally { process.chdir(cwd); }
 });
 
+// #229: collect holds codex.lock only around the job record, never during its lanes (a second job may start meanwhile)
+test("collect: codex.lock is free while its lanes run, and the job is still collected", (t) => {
+  const p = fixture(t, true, "dirty");
+  assert.equal(p.run(["run", "1"]).status, 0);
+  const job = read(path.join(p.store.dir, "codex/1.json"));
+  const lock = JSON.stringify(path.join(p.store.dir, "codex.lock")), seen = path.join(p.dir, "lock-seen.txt");
+  put(job.worktree, "test/value.test.js", `const fs = require('node:fs');\nfs.appendFileSync(${JSON.stringify(seen)}, String(fs.existsSync(${lock})) + '\\n');\nrequire('node:assert/strict').equal(require('../value'), 42);\n`);
+  const collected = p.run(["collect", "1", "--yes"]); assert.equal(collected.status, 0, collected.stderr);
+  assert.deepEqual(fs.readFileSync(seen, "utf8").trim().split(/\r?\n/), ["false", "false"], "the tests-first and the final lane ran without the lock");
+  assert.equal(read(path.join(p.store.dir, "codex/1.json")).state, "collected");
+});
+
+/** A done job whose test file rewrites the job record while collect's lane runs, then checks value.js against `expected` */
+function rewrittenDuringLanes(t, expected) {
+  const p = fixture(t, true, "dirty");
+  assert.equal(p.run(["run", "1"]).status, 0);
+  const file = path.join(p.store.dir, "codex/1.json"), job = read(file);
+  put(job.worktree, "test/value.test.js", `const fs = require('node:fs'), file = ${JSON.stringify(file)};\nfs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), startedAt: 'rewritten' }));\nrequire('node:assert/strict').equal(require('../value'), ${expected});\n`);
+  return { p, file };
+}
+
+test("collect: a job record rewritten while its lanes run is refused and kept as it is", (t) => {
+  const { p, file } = rewrittenDuringLanes(t, 42);
+  const collected = p.run(["collect", "1", "--yes"]);
+  assert.equal(collected.status, 1, collected.stdout);
+  assert.match(collected.stderr, /changed while its lanes ran/);
+  assert.deepEqual([read(file).state, read(file).startedAt], ["done", "rewritten"], "the other writer's record is not overwritten");
+});
+
+test("collect: a red final lane does not save the job red over a record rewritten meanwhile", (t) => {
+  const { p, file } = rewrittenDuringLanes(t, 7);
+  const collected = p.run(["collect", "1", "--yes"]);
+  assert.equal(collected.status, 1, collected.stdout);
+  assert.match(collected.stderr, /Final tests failed/);
+  assert.deepEqual([read(file).state, read(file).startedAt], ["done", "rewritten"], "no red save over the other writer's record");
+});
+
 test("a fresh clone that fails to set up is removed before any job is saved", (t) => {
   const p = fixture(t);
   const tree = lib("tree");

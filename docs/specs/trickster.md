@@ -158,7 +158,7 @@ Order (phases; each adds its tests; fixture configs are written by hand until ph
      check of touched lanes, the changed-files plan, the test result cache, cheap gates, check slots, lane timings, the
      ship and its queue (readiness, fixes, memory), the merge gate (+ the Look OK gate), base sync and the behind-base
      check, the light check, the docs-only plan, the traps PR, the run log and summary, the installed-packages check,
-     the screenshot lane (Playwright's own browser), PR checks, the secret scan (+ `trickster.config.json`), the PR body
+     the screenshot lane (`trickster shot`: the installed Chrome or Edge), PR checks, the secret scan (+ `trickster.config.json`), the PR body
      check, the feature-tests check, specs done, docs impact (its map from the config). Tests:
      `test/journeys/lanes.test.js`, `test/journeys/story.test.js`, `test/journeys/tests-first-python.test.js`,
      `test/journeys/ui-look.test.js`, `test/journeys/safety.test.js`, `test/journeys/windows-paths.test.js`.
@@ -222,7 +222,7 @@ The owner's answers (24-11), worded for any project:
   - Versions: "a project pins a trickster version and updates it by PR. The plugin and the npm package share one
     version number."
   - Repo: "private, on the owner's GitHub account. No licence or public npm for now."
-  - Platforms: "Windows first. The screenshot lane uses Playwright's own browser."
+  - Platforms: "Windows first. The screenshot lane uses the installed Chrome or Edge (`trickster shot`, #287)."
   - Switch: "GitHub statuses only (no chat posts). A project with two clones switches both the same day with one PR,
     after a dry run on the owner's clone."
   - Skill gaps: "suggest a skill when the same kind of work shows up in 3+ stories with no skill covering it, or when
@@ -281,9 +281,9 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
   no `npm` without it) and the names in `env.pass` (Windows re-adds its own non-secret base: `HOMEDRIVE`, `WINDIR`, ...);
   `.env` is never read by trickster. Commands run through `cmd.exe /d /s /c` on Windows,
   so the config's quoting is cmd's. `check-secrets` covers `trickster.config.json`; the config holds names, never values.
-- CPU cap (#86): when fewer than half the machine's CPUs are usable (an affinity cap, e.g. a game booster), the check
-  prints `warning: <usable> of <total> CPUs usable: ...` once before the lanes and a lane timeout's reason reads
-  `timeout (<usable> of <total> CPUs usable: a CPU affinity cap)`; otherwise the output is unchanged.
+- CPU cap (#86, #223): when fewer than half the machine's CPUs are usable (an affinity cap, e.g. a game booster), the check
+  prints `warning: <usable> of <total> CPUs usable: ...` once before the lanes, a lane timeout's reason reads
+  `timeout (<usable> of <total> CPUs usable: a CPU affinity cap)`, on Windows each lane child runs on every CPU except 0-1 (a failed set: one warning, the lane runs on) and doctor prints `CPU cap: <usable> of <total> CPUs usable: a CPU affinity cap; check lanes run on CPUs 2-<n>`; otherwise the output is unchanged.
 - Codex: the sandbox argv of the proven Codex runner unchanged (`workspace-write`, no network, `/tmp` excluded, memories
   off); a write outside the worktree is the sandbox's refusal.
 - Faster ship (#56, part 1), for any project: (1) the check runs only the lanes whose `files` cover a changed file and
@@ -379,7 +379,7 @@ approves its summary. Every key has a default; the values below are an example w
   "env": { "pass": ["DATABASE_URL_TEST"] },   // names only: the variables a lane may see beyond the base set
 
   "ui": {                             // round 6: only for an app with a UI; absent = no screenshot lane, no look step
-    "screenshotLane": { "command": "npm run dev", "url": "http://localhost:3000", "pages": ["/", "/cart"] },   // Playwright's own browser
+    "screenshotLane": { "command": "npm run dev", "url": "http://localhost:3000", "pages": ["/", "/cart"] },   // trickster shot's browser; "browser": <path> names one
     "lookStep": true,                 // the user's "Look OK" before merge
     "uxReviewer": true                // the ux-reviewer agent; ui-ux-pro-max used only if installed
   },
@@ -410,7 +410,7 @@ approves its summary. Every key has a default; the values below are an example w
 
   "dashboard": { "port": 7777 },      // bound to 127.0.0.1 only, no auth
 
-  "codex": { "enabled": "auto", "worktreeRoot": "<home>/codex-wt" },   // round 1: optional, on when init finds Codex
+  "codex": { "enabled": "auto", "worktreeRoot": "<home>/codex-wt", "timeoutMinutes": 15 },   // optional, on when init finds Codex
 
   "modes": { "default": "Normal" },   // Light / Normal / Turbo / Away
 
@@ -519,7 +519,7 @@ Journey tests-first in a non-JS project (`test/journeys/tests-first-python.test.
   lane that fails on a syntax or import error (not the missing feature) is refused as "wrong failure"; a builder card
   without the fact is refused.
 Journey UI look (`test/journeys/ui-look.test.js`, web-ui fixture): a UI story gets before/after screenshots from
-  Playwright's browser on the story; the ux-reviewer runs (ui-ux-pro-max used only if installed); the merge gate
+  the installed Chrome or Edge (`trickster shot`) on the story; the ux-reviewer runs (ui-ux-pro-max used only if installed); the merge gate
   refuses until the user's "Look OK" (a `look-ok` fact by you); a non-UI project never shows the step.
 Journey safety (`test/journeys/safety.test.js`): a lane that hangs → killed with its child processes at its timeout,
   red "timeout"; a lane printing `process.env` → only the base set and `env.pass` names; a secret value in the
@@ -534,7 +534,7 @@ Journey safety (`test/journeys/safety.test.js`): a lane that hangs → killed wi
 Journey Windows paths (`test/journeys/windows-paths.test.js`): a project and user folder with spaces and non-ASCII
   letters; CRLF in the config and hooks; `linkDirs` junction created and reused; a command with quotes and a
   `failCount` regex through cmd; a worktree path near 240 characters → warned; hooks run the same from Git Bash and
-  PowerShell; `npm test`, `git status` and the Playwright browser start in the scrubbed environment (the Windows base
+  PowerShell; `npm test`, `git status` and the screenshot browser start in the scrubbed environment (the Windows base
   set) with no missing-variable error.
 Journey update (`test/journeys/update.test.js`): the pin moves from N to N+1 → backup made, config and state
   migrated, new rules active, a renamed key migrated with a notice; a migration that throws halfway → backup restored,
@@ -582,8 +582,8 @@ Planner (#87) built: `trickster story plan --path` prints the ranked path (ship 
 most, in progress, Next order, estimate), the parallel lanes, the parked and postponed stories (`scripts/story/planner.js`);
 orchestrate's start question shows it, OK sets the batch; the dashboard head and Today show the Plan. Spec: [planner](planner.md).
 
-CPU cap (#86) built: a capped check warns at its start and names the cap in a lane's timeout reason
-(`scripts/lib/cpu.js`, `test/cpu-cap.test.js`).
+CPU cap (#86, #223) built: a capped check warns at its start, names the cap in a lane's timeout reason, runs Windows lane
+children on every CPU except 0-1, and doctor names the cap (`scripts/lib/cpu.js`, `test/cpu-cap.test.js`). Hook shell-traps (#295) prints a prompting command's prompt-free way.
 
 Light path (#76) built: qualifying fix/chore cards save `--path light`; their builder writes the failing-test and
 fix commits, one review at the end, and one full suite at ship. Config `prGate.lightPath` can tune or disable it;
@@ -632,7 +632,7 @@ main checkout, and the approvals deny rule is Edit-only. Away (#22, docs/specs/a
 Version 0.1.1 fixes plugin installation: root marketplace, Bash/Windows CLI shims, and project settings merged on init/update with the installed version pin.
 
 Phase 7 built: `trickster codex run <story>` sends the saved card and neutral sandbox/patch rules over stdin with
-the exact Codex sandbox argv (no model override), a scrubbed environment, report, timeout and process-tree kill.
+the exact Codex sandbox argv (no model override), a scrubbed environment, report, timeout (`--timeout-minutes`, else `codex.timeoutMinutes` (> 0, <= 1440), else 15) and process-tree kill; collect holds `codex.lock` only around the job record.
 Jobs use full local clones outside the source repository under `codex.worktreeRoot` (default `<home>/codex-wt`),
 never linked worktrees. `codex.enabled: "auto"` shares init's PATH detector; off commands exit 0 without writes.
 The story records codex-started/done/red. `trickster codex collect <story>` replays supplied sequential binary
@@ -652,10 +652,10 @@ Phase 5b1 built: light/docs-only checks, HEAD status and reuse, merge-only base 
 Phase 5b2 (branch `phase-5b2-release`) built: the release run (`check --all`: every lane; `releaseRunsAll: false` lets a
 cached green lane skip); the screenshot lane (`scripts/lanes/screenshots.js`: for a story linked to the check, the
 approved `ui.screenshotLane.command` runs through the lane worker in a throwaway worktree of `origin/<base>` (Before)
-and in the checkout (After), `url` polled up to 120 s, every page pictured with Playwright's own browser found through
-the project's `playwright`, the server's tree killed and awaited (≤ 10 s) after each side, the pictures stored on the
-story labeled `before <page>` / `after <page>`, replacing earlier ones; no `playwright` → skipped and named; a server
-that exits or never answers → red; `TRICKSTER_SCREENSHOTTER` and `TRICKSTER_TREE_KILL` name test fakes); PR checks (`gh
+and in the checkout (After), `url` polled up to 120 s, every page pictured by `trickster shot` (#287: Chrome, Edge or
+`ui.browser`), the server's tree killed and awaited (≤ 10 s) after each side, the pictures stored on the story labeled
+`before <page>` / `after <page>`, replacing earlier ones; no browser → skipped and named; a server that exits or never
+answers → red; `TRICKSTER_SCREENSHOTTER`, `TRICKSTER_BROWSER`, `TRICKSTER_TREE_KILL` name test fakes); PR checks (`gh
 pr checks --repo`, reported by ship and merge; the optional `prGate.requiredChecks`, a documented added config key read
 from the base's config, refuses a required check that is failing, pending or missing, or unreadable checks).
 Tests: `test/phase5b2.test.js`, `test/journeys/ui-look.test.js` (the ux-reviewer part stays with the agents). The
@@ -787,7 +787,7 @@ Known gaps (later phases):
   holder drops out (phase 5b review, item 11).
 - Screenshot lane: the Before side runs the branch's approved command in the base's checkout (a base without the UI
   only notes "no before pictures"); one url and port serve both sides in turn; old picture files stay until the state's
-  cleanup; a Playwright browser that is not downloaded is red, not skipped. The Before worktree gets `devEnv.linkDirs`
+  cleanup; a browser that writes no picture is red, not skipped. The Before worktree gets `devEnv.linkDirs`
   (default `node_modules`) as junctions to this checkout's copies, so it runs the branch's installed packages, not the
   base's; build output, generated files, `.env` files and other gitignored inputs are not there, and a base whose
   `package.json` needs other packages can fail (only noted). A Before worktree left by a killed check is removed by the

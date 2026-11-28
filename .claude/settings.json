@@ -42,6 +42,22 @@
       "PowerShell(trickster.cmd approve:*)",
       "Bash(node *trickster* approve*)",
       "PowerShell(node *trickster* approve*)"
+    ],
+    "allow": [
+      "Bash(rtk grep *)",
+      "Bash(rtk read *)",
+      "Bash(rtk ls *)",
+      "Bash(rtk wc *)",
+      "PowerShell(Get-Content *)",
+      "PowerShell(Select-String *)",
+      "PowerShell(Get-ChildItem *)",
+      "PowerShell(Get-CimInstance Win32_Process *)",
+      "PowerShell(Get-Process *)",
+      "PowerShell(Test-Path *)",
+      "Bash(trickster rule *)",
+      "PowerShell(trickster rule *)",
+      "Bash(trickster story show *)",
+      "PowerShell(trickster story show *)"
     ]
   },
   "enabledPlugins": {

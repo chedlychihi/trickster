@@ -66,7 +66,8 @@ No GitHub Actions minutes are left (owner 28-11): checks are local, as in the fi
 Ubuntu only and only by hand (`workflow_dispatch`); this PC's `trickster check` and the local merge gate decide.
 
 - While building (agents too): the affected test files only.
-- Before the push: `npm test` exits 0 once, as `check --light`'s unit lane; not again per agent. Run it again with `TEMP`/`TMP` set to an 8.3 short path (e.g.
+- Before the push: `npm test` exits 0 once (the lanes are split by area, so `check --light` runs only the changed files'
+  lanes); not again per agent. Run it again with `TEMP`/`TMP` set to an 8.3 short path (e.g.
   `C:\Users\<you>\DOWNLO~1\trk-tmp`) only for path, temp or process changes (`scripts/lib/**`, `scripts/lanes/**`, `test/helpers/**`).
 - Push once, when the required runs are green; gather fixes into one push. A flaky test is fixed, never re-run.
 - Debug from one failing test; keep what it checks; add a regression test.

@@ -110,7 +110,7 @@ function copyTree(from, to) {
 }
 
 const pauseAsync = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const lockFolder = () => path.join(require("node:os").homedir(), ".trickster", "locks");
+const lockFolder = () => process.env.TRICKSTER_LOCKS_DIR || path.join(require("node:os").homedir(), ".trickster", "locks");
 let lastStarted = 0;
 const holderStarts = new Map(); // pid:startedAt -> { start, at }, kept 5 s: a 100 ms poll must not spawn powershell each time, a reused pid is seen within 5 s
 
@@ -171,6 +171,23 @@ async function tryMachineLock(file, fields, onLive) {
   return { holder };
 }
 
+/** Removes the other lane locks in `folder` whose holder pid is dead, and unreadable ones older than 1 hour (a dead
+ * writer): tests and old projects leave locks whose lane is never acquired again. A file that cannot go is skipped. */
+async function reapLaneLocks(folder, own) {
+  let names;
+  try { names = fs.readdirSync(folder).filter((name) => /^lane-.+\.json$/.test(name) && name !== own); } catch { return; }
+  for (const name of names) {
+    const file = path.join(folder, name);
+    try {
+      const text = fs.readFileSync(file, "utf8");
+      let pid = null;
+      try { ({ pid } = JSON.parse(text)); } catch { /* unreadable: judged by its age */ }
+      const dead = pid === null ? Date.now() - fs.statSync(file).mtimeMs > 3600000 : !Number.isInteger(pid) || pid <= 0 || !pidAlive(pid);
+      if (dead) await removeLock(file, text);
+    } catch { /* gone meanwhile, held, or not a file: skipped */ }
+  }
+}
+
 /** A per-user, per-main-checkout, per-lane lock; polling and sharing-error retries are asynchronous. */
 async function acquireLane(name, { onWait = console.log, root = process.cwd(), waitSeconds = 1800, signal } = {}) {
   const { createHash } = require("node:crypto");
@@ -183,6 +200,7 @@ async function acquireLane(name, { onWait = console.log, root = process.cwd(), w
   let nextNotice = 0;
   const waitLine = (held) => `waiting for ${name} (held by ${held?.worktree || "unknown"}, pid ${held?.pid || "unknown"}, since ${held?.startedAt || "unknown"})`;
   const notice = (held) => { if (Date.now() >= nextNotice) { onWait(waitLine(held)); nextNotice = Date.now() + 60000; } };
+  await reapLaneLocks(path.dirname(file), path.basename(file));
   for (;;) {
     signal?.throwIfAborted();
     const result = await tryMachineLock(file, { worktree }, notice);

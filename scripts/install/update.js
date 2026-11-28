@@ -22,7 +22,7 @@ const { trustDir } = require("../lib/main-checkout");
 const { loadOverrides, coreFile } = require("../lib/overrides");
 const { defaultSource, checkSource, tagCommit, fetchTag, differences } = require("./source");
 const { backUp, restore, backups, prune, markRunning, finished, recoverRunning } = require("./backup");
-const { prepareSettings, SETTINGS } = require("./plugin-settings");
+const { prepareSettings, allowSince, SETTINGS } = require("./plugin-settings");
 
 const ROOT = path.join(__dirname, "..", "..");
 const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
@@ -155,11 +155,17 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync } =
     finished(state);
     const refreshed = refreshGitHooks(state, copy);
     if (saveSettings.removed.length) notices.push(`removed from ${SETTINGS} permissions.deny: ${saveSettings.removed.join(", ")} (a rule trickster no longer needs)`);
+    // #294: the allow rules the copy of `from` lacks and not yet allowed; written only on the owner's yes (setup --allow).
+    // No copy of `from` (a first update after setup): setup offered the whole list.
+    const offer = (allowSince(path.join(state, "pkg", `v${from}`)) ?? []).filter((rule) => saveSettings.unallowed.includes(rule));
+    if (offer.length) out(`offer: allow trickster's own commands in ${SETTINGS}: ${offer.join(", ")}. On the owner's yes run: trickster setup --allow ${from}`);
     for (const notice of notices.filter(Boolean)) out(`notice: ${notice}`);
     for (const line of overrideWarnings(where.top, next, path.join(state, "pkg", `v${from}`), copy, from)) out(line);
     prune(state, backup);
     fs.rmSync(aside, { recursive: true, force: true });
     moveCurrent(); // last: current.json never names a copy that is not saved
+    // #275: an installed PATH shim gets this version's runner (never the user Path); a failure only warns, the copy is saved
+    try { require("./shim").refreshShim(); } catch (error) { out(`notice: the PATH shim's runner was not refreshed: ${error.message}`); }
     out(`Saved trickster ${VERSION} (commit ${commit.slice(0, 12)}) in ${copy}${refreshed ? "; the git hooks run it" : ""}.`);
     const moved = from === VERSION ? `trickster ${VERSION}` : `The pin moved from ${from} to ${VERSION}`;
     if (bytesOf() !== before) out(`${moved}: commit ${CONFIG_FILE} and .claude/settings.json in a PR (the other clone runs update after it merges).`);

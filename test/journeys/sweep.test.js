@@ -28,7 +28,7 @@ test("sweep: never writes; --json has the 4 sections, Auto and counts; its Path 
   p.ok("idea", "Inbox é one");
   p.ok("add", "Holder", "--size", "M");
   p.ok("step", "3", "later: try a cache");
-  p.ok("step", "3", "auto: lane timing 3s");
+  reportStep(p, 3, "auto: lane timing 3s"); // #276: the CLI refuses a report as a step; an old store can hold one
   p.ok("add", "Base work", "--size", "S");
   const before = bytes(p);
   const shown = p.ok("sweep");
