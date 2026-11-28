@@ -24,8 +24,9 @@ Compared with: Linear triage (the same four exits, suggestions accepted or decli
 3. Compute: `trickster story sweep` prints the 4 sections; `--json` gives the same plus counts. It never writes. The
    orchestrator adds only judgment: a one-line reason per proposal, proposed "Done when" lines, and a home where the
    code proposes none.
-4. Auto (owner: only non-decisions, no question): steps whose text matches `migrate-steps.js`'s `REPORT` patterns move
-   to their story's log (`--kind report`), one log entry each, listed under Auto in the output.
+4. Auto (owner: only non-decisions, no question; ruling 28-11): steps with an agent-name prefix (`migrate-steps.js`'s
+   `AGENT_REPORT`, #276's rule) are listed under Auto; every `sweep apply`, and `sweep apply --auto` alone, writes each
+   one's text to its story's log as a report and resolves the step `moved` (kept, never deleted); skipped in Away.
 5. Ask (owner): one round, one question per section (Triage, Re-home, Quick wins, Path), at most 4 in one call. Each
    question shows the section's top `sweep.perSection` proposals (default 4) as options; a ticked option is accepted.
    Each unticked item gets one short follow-up (its other exits) in a second round only if needed. Items past the top
@@ -44,7 +45,8 @@ Compared with: Linear triage (the same four exits, suggestions accepted or decli
 - Triage: every Inbox item not snoozed, plus snoozed ones that woke by `management-facts.js`'s `wake` rule (#224).
   Order (owner): oldest `touchedAt` first, then id; each shows its age in days. Each proposes an exit: `accept` (under
   a main story, or `--story <id>` as a step on the open story it names), `duplicate <id>`, `decline`, `snooze`. An
-  accept also proposes 1-2 "Done when" lines (owner), saved on accept. An Inbox item naming `#id` appears here only.
+  accept also proposes 1-2 "Done when" lines (owner), a size (S, M, L; unsized: M) and the `leverage` tag where it fits
+  (ruling 28-11), saved on accept; an accept as a step saves its "Done when" lines on the target story. An Inbox item naming `#id` appears here only.
 - Re-home (owner: all kinds, detection by the code's existing patterns): (a) open steps on a Done story; (b) open steps
   matching `migrate-steps.js`'s `IDEA` patterns (`later:`, `Queued`, `Parked`…) on any story; (c) report lines are
   Auto, not asked. Lows on an open story that match neither stay where they are (CLAUDE.md: lows are steps on their
@@ -52,7 +54,7 @@ Compared with: Linear triage (the same four exits, suggestions accepted or decli
   the open story under the same main story, else a new Inbox item; moving is `resolve <id>.<n> moved --to <target>`,
   with `story idea` first in the same apply item when the target is new.
 - Quick wins (owner: stories that make the next stories easier): at most `sweep.quickWins` (default 3), from Next,
-  the Inbox and the Re-home items, size S or M only. Rank: open stories it unblocks (`after` waiters), then the
+  the Inbox and the Re-home items, size S or M only (unsized counts as M, as `estimates.js`). Rank: open stories it unblocks (`after` waiters), then the
   `leverage` tag, then the smallest estimate. An Inbox item or a buried step proposed as a quick win carries its
   triage or re-home exit in the same option. Accepted quick wins go first in the batch's ids.
 - Path: `planner.js`'s path (at most 6), Parallel now, Parked and Postponed, as `docs/specs/planner.md`; its own
@@ -124,4 +126,5 @@ Spec agreed 28-11 (owner Q&A, 3 rounds, then the spec review's 4 questions). Tes
 board sweep (failing)" (20 failing: `test/story-sweep.test.js` 10, `test/journeys/sweep.test.js` 7, 3 rewritten skill
 assertions in `test/planner-skills.test.js` and `test/story-management-skills.test.js`). Built 28-11:
 `scripts/story/sweep.js`, `sweep-apply.js`, `scripts/dashboard/sweep.js` (Sweep row, `/sweep`), the config keys, Needs
-you's triage count and the skills; Auto lists report steps, the orchestrator moves them (`story log --kind report`).
+you's triage count and the skills. Fix round 1 (rulings 28-11): apply moves the Auto steps, unsized counts as M, the
+accept proposes a size and tag, Needs you reads the facts, `/sweep` shows Parallel now, Parked and Postponed.

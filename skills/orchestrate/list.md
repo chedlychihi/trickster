@@ -13,13 +13,15 @@ Read rule `story-writing` before writing to the list (`trickster rule rule:story
 
 The sweep asks every board decision in one place: at session start, and when the user says "sweep" or "replan".
 After `trickster story orchestrate --fix` and issue intake, `story sweep` prints Triage, Re-home (open steps
-on a Done story; `later:`, `Queued`, `Parked` steps), Quick wins, Path (`plan.md`) and Auto (report steps: move each to
-`story log <id> --kind report`); it never writes. Add a one-line reason per proposal, 1-2 "Done when" lines per accept
-and a home where it has none. Then **one** round, one question per section, its top 4 as options (ticked = accepted);
-an unticked one gets its other exits in a second round only if needed. The accepted ones (`story sweep --json` gives
-each as an apply item; add `doneWhen`, `reason`, `until`; the batch is `{ "kind": "batch", "ids": [...] }`) go in a
-file `{ "sweepAt", "goal", "items" }` for `story sweep apply <file>`, which names each item it dropped.
-Away: apply writes `later` proposals only. A new item between sweeps (skill `triage`):
+on a Done story; `later:`, `Queued`, `Parked` steps), Quick wins (an unsized story counts as M), Path (`plan.md`)
+and Auto (steps with an agent-name prefix or `auto:`: every apply moves them to their log as reports, not in Away);
+it never writes. Add a one-line reason per proposal; per accept 1-2 "Done when" lines, a size (S, M, L) and the
+`leverage` tag where it fits; a home where it has none. Then **one** round, one question per section, its top 4 as
+options (ticked = accepted); an unticked one gets its other exits in a second round only if needed. The accepted
+ones (`story sweep --json` gives each as an apply item; add `doneWhen`, `size`, `tag`, `reason`, `until`; the batch
+is `{ "kind": "batch", "ids": [...] }`, accepted quick wins first in the batch's ids, then the path) go in a file
+`{ "sweepAt", "goal", "items" }` for `story sweep apply <file>`, which names each item it dropped; `story sweep
+apply --auto` does the Auto moves alone. Away: apply writes `later` proposals only. A new item between sweeps (skill `triage`):
 1. Inbox first: each idea, review follow-up, agent finding or unlinked issue is an Inbox item (`story idea`), never a
    step. Split mixed ideas, keep the user's words; propose a rewrite rather than silently changing them.
 2. Use `story triage`: accept under a main story, or as a step on an open story whose "Done when" it fits; duplicate

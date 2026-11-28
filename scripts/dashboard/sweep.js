@@ -18,6 +18,9 @@ function sweepRow(state) {
 const titleOf = (state, id) => shortName(state.list.items.find((item) => item.id === id)?.title);
 const section = (name, count, lines) => `<section class="card" data-sweep="${esc(name)}"><h2>${esc(name)} <span class="faint">${count}</span></h2>${lines.length ? `<ul>${lines.map((line) => `<li>${line}</li>`).join("")}</ul>` : '<p class="empty">None</p>'}</section>`;
 const story = (id) => `<a href="/story/${Number(id)}">#${Number(id)}</a>`;
+const named = (state, id) => id === null || id === undefined ? "none" : `${story(id)} ${esc(titleOf(state, id))}`;
+// The planner's three lanes (planner.js parallelNow), as `story plan --path` prints them
+const parallel = (state, lanes) => [`you: ${named(state, lanes.you)}`, `agents: ${lanes.agents.map((id) => named(state, id)).join(", ") || "none"}`, `test-writer: ${named(state, lanes.testWriter)}`];
 
 /** The /sweep page: Triage, Re-home, Quick wins, Path and Auto; no actions (the sweep is applied from the chat) */
 function sweepPage(state) {
@@ -27,6 +30,9 @@ function sweepPage(state) {
     section("Re-home", swept.counts.rehome, swept.rehome.map((entry) => `${story(entry.id)}.${Number(entry.step)} ${esc(entry.text)} · ${entry.ageDays} d · ${esc(exitLine(entry))}`)),
     section("Quick wins", swept.counts.quickWins, swept.quickWins.map((entry) => `${story(entry.id)} ${esc(shortName(entry.title))} · ${esc(entry.size)}${entry.unblocks.length ? ` · unblocks ${entry.unblocks.map(story).join(", ")}` : ""}${entry.apply ? ` · ${esc(exitLine(entry.apply))}` : ""}`)),
     section("Path", swept.path.path.length, swept.path.path.map((entry, at) => `${at + 1}. ${esc(pathLine(entry))}`)),
+    section("Parallel now", "", parallel(state, swept.path.parallel)),
+    section("Parked", swept.path.parked.length, swept.path.parked.map((id) => `${story(id)} ${esc(titleOf(state, id))}`)),
+    section("Postponed", swept.path.postponed.length, swept.path.postponed.map((one) => esc(one.line))),
     section("Auto", swept.auto.length, swept.auto.map((entry) => `${story(entry.id)}.${Number(entry.step)} ${esc(entry.text)}`)),
   ].join("");
 }

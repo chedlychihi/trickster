@@ -3,7 +3,7 @@
 // `story sweep apply` (sweep-apply.js) writes what the owner accepted. Tests: test/story-sweep.test.js,
 // test/journeys/sweep.test.js.
 const planner = require("./planner");
-const { REPORT, IDEA } = require("./migrate-steps");
+const { AGENT_REPORT, IDEA } = require("./migrate-steps");
 const { wake } = require("./management-facts");
 const { localIdOf } = require("./sync");
 const { groupOf } = require("./stages");
@@ -11,10 +11,11 @@ const { storyEstimate } = require("./estimates");
 
 const DAY = 86400000;
 const QUICK = ["S", "M"];
+const sizeOf = (item) => (["S", "M", "L"].includes(item?.size) ? item.size : "M"); // unsized counts as M, as estimates.js
 const ageOf = (at, now) => Math.max(0, Math.floor((now - (Date.parse(at) || now)) / DAY));
 const namedId = (text, self) => [...String(text ?? "").matchAll(/#(\d+)(?!\d)/g)].map((match) => Number(match[1])).find((id) => id !== self);
 // An entry as its apply item (Spec values "Apply file") plus ageDays; `text` kept for a re-home's line
-const strip = ({ named, size, since, ...entry }) => entry;
+const strip = ({ named, stepSize, since, ...entry }) => entry;
 // Oldest first: the exact time (`since`, ms), then the id and step
 const byAge = (a, b) => a.since - b.since || a.id - b.id || (a.step ?? 0) - (b.step ?? 0);
 
@@ -26,8 +27,8 @@ function triageOf(items, { now, facts = [], clone = null } = {}) {
   const woken = wake({ items: inbox }, counts, now, []).items.filter((item) => !item.snoozeUntil && !item.snoozeOn);
   return woken.map((item) => {
     const named = items.find((one) => one.id === namedId(`${item.title} ${item.details || ""}`, item.id));
-    const exit = !named ? { exit: "accept", ...(item.parent ? { main: item.parent } : {}) }
-      : named.level === "main" ? { exit: "accept", main: named.id }
+    const exit = !named ? { exit: "accept", ...(item.parent ? { main: item.parent } : {}), size: sizeOf(item), ...(item.tag === "leverage" ? { tag: "leverage" } : {}) }
+      : named.level === "main" ? { exit: "accept", main: named.id, size: sizeOf(item) }
         : { exit: planner.isOpen(named) ? "accept" : "duplicate", target: named.id };
     return { kind: "triage", id: item.id, ...exit, updatedAt: item.updatedAt, ageDays: ageOf(item.touchedAt, now), since: Date.parse(item.touchedAt) || now, named: Boolean(named) };
   }).sort(byAge);
@@ -42,17 +43,17 @@ function homeOf(items, item, text) {
   return siblings.length === 1 ? siblings[0].id : undefined;
 }
 
-/** Re-home (open steps on a Done story, IDEA steps anywhere) and Auto (REPORT steps), oldest first */
+/** Re-home (open steps on a Done story, IDEA steps anywhere) and Auto (agent-name prefixes, #276's rule), oldest first */
 function buriedOf(items, now) {
   const rehome = [], auto = [];
   for (const item of items.filter((one) => one.stage !== "inbox")) {
     for (const step of (item.steps || []).filter((one) => !one.done && !one.resolution)) {
       const text = String(step.text ?? "").trim();
-      if (REPORT.test(text)) { auto.push({ id: item.id, step: step.id, text }); continue; }
+      if (AGENT_REPORT.test(text)) { auto.push({ id: item.id, step: step.id, text }); continue; }
       if (item.stage !== "done" && !IDEA.test(text)) continue;
       const target = homeOf(items, item, text);
       rehome.push({ kind: "rehome", id: item.id, step: step.id, exit: "moved", ...(target !== undefined ? { target } : {}), updatedAt: item.updatedAt,
-        ageDays: ageOf(step.addedAt || step.at, now), since: Date.parse(step.addedAt || step.at) || now, text, ...(step.size ? { size: step.size } : {}) });
+        ageDays: ageOf(step.addedAt || step.at, now), since: Date.parse(step.addedAt || step.at) || now, text, ...(step.size ? { stepSize: step.size } : {}) });
     }
   }
   return { rehome: rehome.sort(byAge), auto };
@@ -63,9 +64,9 @@ function quickWinsOf(items, triage, rehome, ctx, limit) {
   const open = items.filter(planner.isOpen);
   const waiters = (id) => open.filter((item) => (item.after || []).some((entry) => entry.id === id)).map((item) => item.id).sort((a, b) => a - b);
   const next = items.filter((item) => item.level !== "main" && groupOf(item) === "next");
-  const inbox = triage.filter((entry) => !entry.named).map((entry) => ({ item: items.find((one) => one.id === entry.id), apply: entry }));
-  const steps = rehome.filter((entry) => entry.size).map((entry) => ({ item: { id: entry.id, title: entry.text, size: entry.size }, apply: entry }));
-  const all = [...next.map((item) => ({ item })), ...inbox, ...steps].filter(({ item }) => QUICK.includes(item.size)).map(({ item, apply }) => ({
+  const inbox = triage.filter((entry) => !entry.named).map((entry) => ({ item: { ...items.find((one) => one.id === entry.id), size: entry.size }, apply: entry }));
+  const steps = rehome.filter((entry) => entry.stepSize).map((entry) => ({ item: { id: entry.id, title: entry.text, size: entry.stepSize }, apply: entry }));
+  const all = [...next.map((item) => ({ item: { ...item, size: sizeOf(item) } })), ...inbox, ...steps].filter(({ item }) => QUICK.includes(item.size)).map(({ item, apply }) => ({
     id: item.id, title: item.title, size: item.size, unblocks: waiters(item.id), leverage: item.tag === "leverage",
     minutes: storyEstimate(item, ctx).total, ...(apply ? { apply: strip(apply) } : {}) }));
   return all.sort((a, b) => b.unblocks.length - a.unblocks.length || Number(b.leverage) - Number(a.leverage) || a.minutes - b.minutes || a.id - b.id).slice(0, limit);
@@ -106,4 +107,4 @@ function sweepText(list, swept, planText) {
   ].join("\n");
 }
 
-module.exports = { sweep, sweepText, triageOf, exitLine };
+module.exports = { sweep, sweepText, triageOf, buriedOf, exitLine };

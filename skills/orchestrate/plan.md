@@ -36,7 +36,6 @@ re-home and quick wins. Change: the user's words, the plan again, the Path quest
 
 ## What an accepted Path writes
 
-Only the batch: the apply file's batch item, or `trickster story batch set <name> <ids…> --goal "<goal>"`, the path's ids in order: the batch's order is the
-path. No `story set --next`, no `story move`. Parked stories keep their stage; nothing is resolved or dropped. A fresh
+Only the batch: the apply file's batch item, or `trickster story batch set <name> <ids…> --goal "<goal>"`: accepted quick wins first in the batch's ids, then the path's ids in order. No `story set --next`, no `story move`. Parked stories keep their stage; nothing is resolved or dropped. A fresh
 session reads the batch line and resumes the path without planning again, unless the hand-off or a blocker says
 otherwise. A new `batch set` replaces the plan; `batch clear` at Batch done removes it.

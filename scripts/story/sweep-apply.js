@@ -2,7 +2,7 @@
 // values "Apply file"). Apply checks the items in file order against a running list (an earlier accept counts against a
 // main story's cap), drops and names an item whose story changed since the sweep or that a rule refuses (inbox.js,
 // resolve.js), and writes the rest in one locked write with one log entry each. Refused for an agent; in Away only
-// `later` proposals are written. Tests: test/journeys/sweep.test.js.
+// `later` proposals are written. Every apply (and `apply --auto` alone) moves the Auto steps to their log, not in Away. Tests: test/journeys/sweep.test.js.
 const fs = require("node:fs");
 const M = require("./management");
 const Inbox = require("./inbox");
@@ -11,7 +11,9 @@ const { readFacts } = require("./facts");
 const { readSession } = require("./handoffs");
 const { applyFacts } = require("./sync");
 const { planText } = require("./planner");
-const { sweep, sweepText, exitLine } = require("./sweep");
+const S = require("./stories");
+const { movedText } = require("./migrate-steps");
+const { sweep, sweepText, buriedOf, exitLine } = require("./sweep");
 
 /** One triage or re-home item on the running list → { list, item, facts } or a refusal */
 function one(list, entry, options) {
@@ -21,10 +23,25 @@ function one(list, entry, options) {
       ...(entry.exit === "accept" && target !== undefined ? { story: target } : {}), ...(entry.exit === "duplicate" ? { to: target } : {}),
       ...(entry.exit === "snooze" && target !== undefined ? { on: target } : {}) };
     const result = Inbox.triage(list, entry.id, entry.exit, fields, options);
-    if (result.error || options.away || entry.exit !== "accept" || entry.doneWhen === undefined) return result;
-    const item = { ...result.item };
-    const bad = M.applyFields(item, { doneWhen: entry.doneWhen }, options.config);
-    return bad || { ...result, item, list: { ...result.list, items: result.list.items.map((other) => other.id === item.id ? item : other) } };
+    if (result.error || options.away || entry.exit !== "accept") return result;
+    // Accept's proposals saved with it: an accept as a step puts its Done when lines on the target story
+    const onTarget = fields.story !== undefined;
+    const old = onTarget ? result.list.items.find((item) => item.id === target)?.doneWhen || [] : [];
+    const saved = { ...(entry.doneWhen !== undefined ? { doneWhen: onTarget ? [...new Set([...old, ...[].concat(entry.doneWhen)])] : entry.doneWhen } : {}),
+      ...(!onTarget && entry.size !== undefined ? { size: entry.size } : {}), ...(!onTarget && entry.tag !== undefined ? { tag: entry.tag } : {}) };
+    if (!Object.keys(saved).length) return result;
+    const set = S.setStory(result.list, onTarget ? target : entry.id, saved, { now: options.now, config: options.config });
+    return set.error ? set : { ...result, list: set.list, item: set.list.items.find((item) => item.id === entry.id) };
+  }
+  if (entry.kind === "auto") {
+    // An Auto step: its text to its story's log as a report, the step resolved `moved` (kept, never deleted)
+    const item = list.items.find((one) => one.id === entry.id);
+    const step = item?.steps?.find((one) => one.id === entry.step);
+    if (!step) return { error: `no step ${entry.step}` };
+    let next = item;
+    for (const text of movedText(step).match(/[\s\S]{1,2000}/g) || []) next = M.logEntry(next, "report", text, options).item || next;
+    const updated = { ...list, items: list.items.map((one) => one.id === item.id ? next : one) };
+    return M.event(updated, next, "resolved", { kind: "moved", step: step.id, stepText: step.text, ...(step.details ? { stepDetails: step.details } : {}), stepAddedAt: step.addedAt || step.at }, options);
   }
   if (entry.kind !== "rehome") return { error: `unknown kind ${JSON.stringify(entry.kind)}` };
   if (entry.exit !== "moved") return { error: "a re-home's exit is moved" };
@@ -46,7 +63,8 @@ function applyAll(list, plan, { known, now, clone, config, by, away }) {
   const options = { by, now, config, away, facts: known, clone };
   const applied = [], dropped = [], events = [];
   let running = list;
-  for (const entry of plan.items) {
+  const auto = away ? [] : buriedOf(list.items, now).auto.map((entry) => ({ kind: "auto", ...entry }));
+  for (const entry of [...plan.items, ...auto]) {
     if (entry?.kind === "batch") {
       const ids = Array.isArray(entry.ids) ? entry.ids : [];
       const absent = ids.filter((id) => !running.items.some((item) => item.id === id && item.stage !== "done"));
@@ -57,12 +75,13 @@ function applyAll(list, plan, { known, now, clone, config, by, away }) {
     }
     const id = entry?.id;
     if (!before.has(id)) { dropped.push(`#${id}: no such story`); continue; }
-    if (before.get(id) !== entry.updatedAt) { dropped.push(`#${id}: changed since the sweep`); continue; }
+    if (entry.kind !== "auto" && before.get(id) !== entry.updatedAt) { dropped.push(`#${id}: changed since the sweep`); continue; }
     const result = one(running, entry, options);
     if (result.error) { dropped.push(`#${id}: ${result.error}`); continue; }
     const facts = result.facts || [];
     running = facts.length ? applyFacts(result.list, [...known, ...events, ...facts], { now, clone }).list : result.list;
     events.push(...facts);
+    if (entry.kind === "auto") { applied.push(`#${id}.${entry.step}: to the log as a report`); continue; }
     const line = `${exitLine(entry)}${entry.reason ? ` (${entry.reason})` : ""}`;
     if (!away) {
       const logged = M.logEntry(running.items.find((item) => item.id === id), "decision", `Sweep: ${line}`, { by, now });
@@ -84,8 +103,8 @@ function run(rest, { store, env, out, err, cwd }) {
     return 0;
   }
   if (env.TRICKSTER_AGENT) { err(`trickster story sweep apply: refused for an agent (${env.TRICKSTER_AGENT}): the owner applies the sweep`); return 1; }
-  let plan;
-  try { plan = JSON.parse(fs.readFileSync(rest[1], "utf8")); } catch (error) { err(`Usage: trickster story sweep apply <file.json>: ${error.message}`); return 1; }
+  let plan = { items: [] };
+  if (rest[1] !== "--auto") try { plan = JSON.parse(fs.readFileSync(rest[1], "utf8")); } catch (error) { err(`Usage: trickster story sweep apply <file.json> | --auto: ${error.message}`); return 1; }
   if (!Array.isArray(plan?.items)) { err("sweep apply: the file needs an items list"); return 1; }
   const away = require("../lib/workflow-mode").currentMode(cwd, store.config) === "Away";
   let report;
