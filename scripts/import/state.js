@@ -7,6 +7,7 @@ const { parseRef } = require("../story/clone");
 const { writeHandoff } = require("../story/handoffs");
 const { writeJson, writeText } = require("../lib/artifacts");
 const { migrateList } = require("../story/migrate-steps");
+const { migrateTypes } = require("../story/migrate-types");
 
 function writeState(root, config, stage, data, marker) {
   fs.mkdirSync(stage, { recursive: true });
@@ -26,7 +27,10 @@ function writeState(root, config, stage, data, marker) {
   // Imported history already contains the single added fact; importing is a restore, not a new story.
   // The old state is FORMAT 1: its steps are sorted by the migration (every step that is not a to-do to its log)
   // maxId: ids the adapter left out (done stories kept in the source) still floor the next new id
-  const { list } = migrateList({ ...emptyList(), version: 1, items, ...(data.maxId === undefined ? {} : { next: data.maxId + 1 }) });
+  // then typed (#313: list version 3), its new stories' facts appended like the update's
+  const sorted = migrateList({ ...emptyList(), version: 1, items, ...(data.maxId === undefined ? {} : { next: data.maxId + 1 }) }).list;
+  const { list, facts: typedFacts } = migrateTypes(sorted, { clone: store.clone() });
+  for (const fact of typedFacts) appendFact(store.factsFile, fact, Date.parse(fact.ts));
   const saved = store.change(() => ({ status: 200, list: normalize(list, { kinds: store.kinds }), restoring: true }));
   if (saved.error) throw new Error(saved.error);
   for (const handoff of data.handoffs) {

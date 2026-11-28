@@ -94,7 +94,7 @@ test("steps are to-dos: 120 characters of text, the rest in details; task, tick 
   p.ok("step-done", "1", "2");
   assert.equal(p.item(1).steps[1].done, true);
 
-  p.ok("log", "1", "--kind", "decision", "Use the hosted form");
+  p.ok("log", "1", "--kind", "decision", "--source", "owner 28-11", "Use the hosted form"); // #313: a decision names its source
   const entry = p.item(1).log.at(-1);
   assert.deepEqual([entry.kind, entry.text, typeof entry.at, typeof entry.by], ["decision", "Use the hosted form", "string", "string"]);
   refused(p.run("log", "1", "--kind", "gossip", "x"), /decision|report|note|later|moved-in/);

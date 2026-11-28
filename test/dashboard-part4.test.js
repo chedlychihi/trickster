@@ -102,7 +102,7 @@ test("6. Done when: its lines unticked; a To-do story without one: the amber lin
   assert.doesNotMatch(await panelFor(dashboard, CODEX), /data-done-when/);
 });
 
-test("7. Steps: 2/3, resolved steps without a box and their trail, done by, the add input; 30 open steps disable it", async (t) => {
+test("7. Steps: 2/3, resolved steps without a box and their trail, done by, the add input; 10 open steps disable it (#313)", async (t) => {
   const { where, dashboard, panel } = await opened(t);
   const steps = section(panel, "<section\\b[^>]*data-steps");
   assert.match(text(first(steps, "<h3\\b", "h3")), /^Steps · 2\/3$/);
@@ -117,9 +117,9 @@ test("7. Steps: 2/3, resolved steps without a box and their trail, done by, the 
   const card = (await ask(dashboard, `/api/part/card-${PANEL}`)).body;
   assert.match(text(card), /☑ 2\/3/, "the board card counts steps as the panel does: wont-do and parked steps left out (#222 review, owner 28-11)");
   assert.match(steps, /maxlength="120"/);
-  where.patch(BARE, { steps: Array.from({ length: 30 }, (_, i) => ({ id: i + 1, text: `Step ${i + 1}`, done: false })), nextStep: 31 });
+  where.patch(BARE, { steps: Array.from({ length: 10 }, (_, i) => ({ id: i + 1, text: `Step ${i + 1}`, done: false })), nextStep: 11 });
   const full = section(await panelFor(dashboard, BARE), "<section\\b[^>]*data-steps");
-  assert.match(full, /<input\b(?=[^>]*placeholder="Add a step")(?=[^>]*\bdisabled\b)(?=[^>]*title="A story keeps at most 30 open steps")[^>]*>/);
+  assert.match(full, /<input\b(?=[^>]*placeholder="Add a step")(?=[^>]*\bdisabled\b)(?=[^>]*title="[^"]*(?:split|park)[^"]*")[^>]*>/);
 });
 
 test("8. Move log: Created → To do first, From → To labels, by, the why lines; Undo last move only when its rule holds", async (t) => {

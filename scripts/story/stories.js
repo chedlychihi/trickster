@@ -8,9 +8,9 @@ const links = require("./links");
 const extras = require("./extras");
 const { ruleFor } = require("./rules");
 const management = require("./management");
-const { makeStep, changeStep } = require("./steps");
+const { makeStep, changeStep, tooLong, tooMany, MAX_OPEN } = require("./steps");
 
-const FORMAT = 2; // the newest list format this package writes
+const FORMAT = 3; // the newest list format this package writes (3: typed steps and log entries, #313)
 const SIZES = ["S", "M", "L"];
 const MAX_AGENT = 40;
 const BY = ["claude", "you"];
@@ -152,8 +152,9 @@ function addStory(list, fields = {}, { by = "claude", now, kinds = [], config = 
   const stage = given.stage ?? "todo";
   if (!OPEN.includes(stage)) return refused(400, `A stage is one of: ${OPEN.join(", ")}`);
   const steps = (given.steps || []).map((text) => String(text).trim()).filter(Boolean);
-  if (steps.some((text) => text.length > MAX_STEP)) return refused(400, `A step is ${MAX_STEP} characters at most`);
-  if (steps.length > 30) return refused(400, "A story keeps at most 30 open steps");
+  const long = steps.map(tooLong).find(Boolean);
+  if (long) return refused(400, long);
+  if (steps.length > MAX_OPEN) return refused(400, tooMany(list.next));
   const at = iso(now);
   const item = {
     id: list.next, title: "", details: "", kind: null, stage, needs: null, agent: null, agentAt: null, link: null, linkedAt: null,

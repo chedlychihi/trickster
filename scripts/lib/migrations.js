@@ -18,6 +18,11 @@ const MIGRATIONS = [{
   to: 3,
   notice: (raw) => (raw.channel === "dev" ? 'the dev channel pins "dev"; the exact version is local (.trickster/pkg/current.json)' : null),
   config: (raw) => (raw.channel === "dev" ? { ...raw, trickster: "dev" } : raw),
+}, {
+  // Self-maintaining stories (#313 part 2, docs/specs/self-maintaining-stories-parts.md): typed steps and log, 10 open steps
+  to: 4,
+  notice: "stories typed: every step and log entry has a type; stories over 10 open steps were split; nothing was deleted",
+  state: (dir) => require("../story/migrate-types").migrateTypesState(dir),
 }];
 
 const { stageRepair } = require("./stage-repair");

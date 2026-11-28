@@ -21,7 +21,7 @@ function answer(store, id, body, now) {
     if (!item.needs) return refused(409, `#${id} has no question for you`);
     const at = new Date(Math.max(now, (Date.parse(item.updatedAt) || 0) + 1)).toISOString();
     const next = { ...item, needs: null, updatedAt: at, touchedAt: at,
-      log: [...(item.log || []), { at, by: "you", kind: "decision", text: `${item.needs.slice(0, 200)} · You: ${body.text.trim()}` }] };
+      log: [...(item.log || []), { at, by: "you", type: "decision", kind: "decision", source: `dashboard answer ${at}`, text: `${item.needs.slice(0, 200)} · You: ${body.text.trim()}` }] };
     return { status: 200, id, updatedAt: at, item: next, list: { ...list, items: list.items.map((one) => one.id === id ? next : one) } };
   });
 }

@@ -46,15 +46,17 @@ test("changeStep through stepStory (the CLI's path): the guard holds and nothing
   assert.equal(list.items[0].steps[1].resolution.kind, "wont-do");
 });
 
-test("changeStep: a parked step is not one of the 30 open steps (owner ruling 26-11); 30 unresolved open steps still refuse the 31st", () => {
+test("changeStep: a parked step is not one of the 10 open steps (owner ruling 26-11, #313); 10 unresolved open steps refuse the 11th naming split or park", () => {
   const { changeStep } = lib("story", "steps.js");
   const open = (n) => Array.from({ length: n }, (_, i) => ({ id: i + 1, text: `Step ${i + 1}`, done: false }));
-  const withParked = [...open(29), { id: 30, text: "Parked", done: false, resolution: res("parked", { until: "2099-01-01" }) }];
-  const added = changeStep(story(withParked), { add: "The 30th open one" }, { now: NOW, by: "you" });
-  assert.equal(added.error, undefined, "29 open and 1 parked: one more fits");
-  assert.equal(added.item.steps.length, 31);
-  const full = changeStep(story(open(30)), { add: "One too many" }, { now: NOW, by: "you" });
-  assert.deepEqual([full.status, full.error], [400, "A story keeps at most 30 open steps"]);
+  const withParked = [...open(9), { id: 10, text: "Parked", done: false, resolution: res("parked", { until: "2099-01-01" }) }];
+  const added = changeStep(story(withParked), { add: "The 10th open one" }, { now: NOW, by: "you" });
+  assert.equal(added.error, undefined, "9 open and 1 parked: one more fits");
+  assert.equal(added.item.steps.length, 11);
+  const full = changeStep(story(open(10)), { add: "One too many" }, { now: NOW, by: "you" });
+  assert.equal(full.status, 400);
+  assert.match(full.error, /split/i);
+  assert.match(full.error, /park/i);
 });
 
 test("extras.clearNote: removes the note, marks a story in progress changed by you as saveNote does; no note: 409 #<id> has no note", () => {
