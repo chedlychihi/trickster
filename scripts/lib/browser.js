@@ -1,6 +1,8 @@
 // trickster shot (#287): a picture of a page through the installed Chrome or Edge, headless (--headless=new), with an
 // absolute temp profile removed after and the browser stopped by its own pid, so no agent starts a browser itself (a
-// relative --user-data-dir opened a visible error dialog). The screenshot lane's shoot.js uses the same takeShot.
+// relative --user-data-dir opened a visible error dialog). Full page (owner 28-11): a first headless pass measures the
+// page's height over DevTools (--remote-debugging-pipe, no dependency), the picture's window gets it, capped at
+// MAX_HEIGHT; --height forces one. The screenshot lane's shoot.js uses the same takeShot.
 // TRICKSTER_BROWSER names a fake browser script run with node (the tests' seam, like TRICKSTER_GH).
 // Tests: test/journeys/shot.test.js, test/journeys/ui-look.test.js.
 const fs = require("node:fs");
@@ -9,10 +11,14 @@ const path = require("node:path");
 const { spawn } = require("node:child_process");
 
 const NO_BROWSER = "No Chrome or Edge found: screenshots are skipped; install one or set ui.browser";
-const HEIGHT = 1000; // the window height with --width (the owner named only the width)
+const WIDTH = 1280; // Playwright's default viewport width, which the lane's pictures had before
+const HEIGHT = 1000; // the measuring viewport, and the window height when the page cannot be measured
+const MAX_HEIGHT = 20000; // owner 28-11: full page, capped
+const HEIGHT_JS = "Math.max(document.documentElement.scrollHeight, document.body ? document.body.scrollHeight : 0)";
 const WAIT_MS = 60000;
+const MEASURE_MS = 30000;
 const POLL_MS = 250;
-const USAGE = "usage: trickster shot <url> <out.png> [--width N]";
+const USAGE = `usage: trickster shot <url> <out.png> [--width N] [--height N] (N at most ${MAX_HEIGHT})`;
 const BROWSER_ENV = "TRICKSTER_SHOT_BROWSER"; // the lane's resolved browserCommand, as JSON, for shoot.js
 
 /** The installed Chrome (first) or Edge, read only from `env`; null when none is there */
@@ -45,52 +51,117 @@ function browserCommand(env, configured) {
 const sizeOf = (file) => fs.statSync(file, { throwIfNoEntry: false })?.size ?? -1;
 
 /**
- * Pictures `url` into `out` (made absolute); done when the png is written and its size holds, or the browser exits.
- * The browser's pid is always stopped and awaited before the profile goes. { path } or { error }.
+ * Starts the browser headless with a fresh absolute temp profile and runs work(child, state); its pid is always
+ * stopped and awaited before the profile goes. { value, failed } (failed: the spawn error).
  */
-async function takeShot(browser, url, out, { width, env = process.env, waitMs = WAIT_MS } = {}) {
-  const target = path.resolve(out);
-  fs.rmSync(target, { force: true }); // an old picture would read as done
+async function withBrowser(browser, args, { env, stdio = "ignore" }, work) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-browser-"));
-  const args = [...browser.args, "--headless=new", `--user-data-dir=${profile}`, `--screenshot=${target}`,
-    ...(width ? [`--window-size=${width},${HEIGHT}`] : []), url];
-  let exited = false, failed = null, size = -1;
-  const child = spawn(browser.file, args, { env, shell: false, windowsHide: true, stdio: "ignore" });
-  const gone = new Promise((resolve) => {
-    child.on("exit", () => { exited = true; resolve(); });
-    child.on("error", (error) => { failed = failed || error; exited = true; resolve(); });
+  const state = { exited: false, failed: null };
+  const child = spawn(browser.file, [...browser.args, "--headless=new", `--user-data-dir=${profile}`, ...args],
+    { env, shell: false, windowsHide: true, stdio });
+  state.gone = new Promise((resolve) => {
+    child.on("exit", () => { state.exited = true; resolve(); });
+    child.on("error", (error) => { state.failed = state.failed || error; state.exited = true; resolve(); });
   });
   try {
-    const end = Date.now() + waitMs;
-    while (!exited && Date.now() < end) {
-      const now = sizeOf(target);
-      if (now > 0 && now === size) break;
-      size = now;
-      await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-    }
+    return { value: await work(child, state), failed: state.failed };
   } finally {
-    if (!exited) child.kill("SIGKILL");
-    await gone;
+    if (!state.exited) child.kill("SIGKILL");
+    await state.gone;
     try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ }
   }
-  if (failed) return { error: `the browser did not start (${browser.file}): ${failed.message}` };
-  return sizeOf(target) > 0 ? { path: target } : { error: `the browser wrote no picture of ${url} within ${waitMs / 1000}s` };
 }
 
-/** `trickster shot <url> <out.png> [--width N]`: exit 0 with the picture's path, 1 on a refusal or error */
-async function main(argv) {
-  const at = argv.indexOf("--width");
-  const width = at < 0 ? undefined : Number(argv[at + 1]);
-  const [url, out, ...extra] = argv.filter((_, index) => at < 0 || (index !== at && index !== at + 1));
-  if (!url || !out || extra.length || (width !== undefined && !(Number.isInteger(width) && width > 0))) {
-    process.stderr.write(`${USAGE}\n`);
-    return 1;
+/** The page's height at `width` over DevTools (fd 3/4, NUL-separated JSON): loaded, then its scrollHeight */
+function devtoolsHeight(child, state, url, width, waitMs) {
+  let next = 0, buffer = "", loaded;
+  const waiting = new Map();
+  const load = new Promise((resolve) => { loaded = resolve; });
+  for (const pipe of [child.stdio[3], child.stdio[4]]) pipe.on("error", () => { /* the browser exited: the race says so */ });
+  child.stdio[4].setEncoding("utf8").on("data", (chunk) => {
+    buffer += chunk;
+    for (let at = buffer.indexOf("\0"); at >= 0; at = buffer.indexOf("\0")) {
+      let message = {};
+      try { message = JSON.parse(buffer.slice(0, at)); } catch { /* not a message */ }
+      buffer = buffer.slice(at + 1);
+      if (waiting.has(message.id)) { waiting.get(message.id)(message); waiting.delete(message.id); }
+      else if (message.method === "Page.loadEventFired") loaded();
+    }
+  });
+  const send = (method, params, sessionId) => new Promise((resolve, reject) => {
+    const id = ++next;
+    waiting.set(id, (message) => (message.error ? reject(new Error(`${method}: ${message.error.message}`)) : resolve(message.result)));
+    child.stdio[3].write(`${JSON.stringify({ id, method, params, ...(sessionId && { sessionId }) })}\0`);
+  });
+  let timer;
+  const stop = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`no answer within ${waitMs / 1000}s`)), waitMs);
+    state.gone.then(() => reject(new Error("the browser exited")));
+  });
+  const steps = (async () => {
+    const { targetId } = await send("Target.createTarget", { url: "about:blank" });
+    const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
+    await send("Page.enable", {}, sessionId);
+    await send("Emulation.setDeviceMetricsOverride", { width, height: HEIGHT, deviceScaleFactor: 1, mobile: false }, sessionId);
+    await send("Page.navigate", { url }, sessionId);
+    await load;
+    const { result } = await send("Runtime.evaluate", { expression: HEIGHT_JS, returnByValue: true }, sessionId);
+    if (!(Number(result?.value) > 0)) throw new Error(`no height (${JSON.stringify(result?.value)})`);
+    return Math.min(MAX_HEIGHT, Math.ceil(Number(result.value)));
+  })();
+  return Promise.race([steps, stop]).finally(() => clearTimeout(timer));
+}
+
+/** { height } of the page at `width`, at most MAX_HEIGHT; not measurable: HEIGHT with a note */
+async function pageHeight(browser, url, width, { env = process.env, waitMs = MEASURE_MS } = {}) {
+  try {
+    const { value, failed } = await withBrowser(browser, ["--remote-debugging-pipe"], { env, stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] },
+      (child, state) => devtoolsHeight(child, state, url, width, waitMs));
+    if (failed) throw failed;
+    return { height: value };
+  } catch (error) {
+    return { height: HEIGHT, note: `the page height was not measured (${error.message}): ${HEIGHT} px` };
   }
+}
+
+/**
+ * Pictures `url` into `out` (made absolute) in a window `width` wide and as tall as the page (measured first) or
+ * `height`; done when the png is written and its size holds, or the browser exits. { path, note } or { error }.
+ */
+async function takeShot(browser, url, out, { width = WIDTH, height, env = process.env, waitMs = WAIT_MS } = {}) {
+  const target = path.resolve(out);
+  const measured = height ? { height } : await pageHeight(browser, url, width, { env });
+  fs.rmSync(target, { force: true }); // an old picture would read as done
+  const { failed } = await withBrowser(browser, [`--screenshot=${target}`, `--window-size=${width},${measured.height}`, url], { env },
+    async (child, state) => {
+      const end = Date.now() + waitMs;
+      for (let size = -1; !state.exited && Date.now() < end;) {
+        const now = sizeOf(target);
+        if (now > 0 && now === size) break;
+        size = now;
+        await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+      }
+    });
+  if (failed) return { error: `the browser did not start (${browser.file}): ${failed.message}` };
+  return sizeOf(target) > 0 ? { path: target, note: measured.note } : { error: `the browser wrote no picture of ${url} within ${waitMs / 1000}s` };
+}
+
+/** `trickster shot <url> <out.png> [--width N] [--height N]`: exit 0 with the picture's path, 1 on a refusal or error */
+async function main(argv) {
+  const sizes = {}, rest = [];
+  for (let at = 0; at < argv.length; at++) {
+    if (argv[at] === "--width" || argv[at] === "--height") sizes[argv[at].slice(2)] = Number(argv[++at]);
+    else rest.push(argv[at]);
+  }
+  const [url, out, ...extra] = rest;
+  const bad = Object.values(sizes).some((value) => !(Number.isInteger(value) && value > 0 && value <= MAX_HEIGHT));
+  if (!url || !out || extra.length || bad) { process.stderr.write(`${USAGE}\n`); return 1; }
   const root = require("../../hooks/pinned.js").gitPaths(process.cwd())?.top || process.cwd();
   const browser = browserCommand(process.env, require("./config").loadConfig(root)?.ui?.browser);
   if (!browser) { process.stderr.write(`${NO_BROWSER}\n`); return 1; }
-  const done = await takeShot(browser, url, out, { width });
+  const done = await takeShot(browser, url, out, sizes);
   if (done.error) { process.stderr.write(`trickster shot: ${done.error}\n`); return 1; }
+  if (done.note) process.stderr.write(`trickster shot: ${done.note}\n`);
   console.log(`shot: ${done.path}`);
   return 0;
 }

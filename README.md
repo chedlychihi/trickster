@@ -158,9 +158,11 @@ UI stories without targets get 2-3 drawn options before the spec is final; visua
   answers before the server starts, is not loopback, or a page on another origin. The browser runs in a child process
   with the scrubbed environment; the Before worktree gets `devEnv.linkDirs` (default `node_modules`) as junctions, and
   a Before worktree left by a killed check is removed by the next one.
-- `trickster shot <url> <out.png> [--width N]`: a picture of a page with the installed Chrome (first) or Edge, or
-  `ui.browser`: headless (`--headless=new`), an absolute temp profile removed after, the browser stopped by its own pid
-  once the png is written. Agents use it instead of starting a browser themselves. No browser: `No Chrome or Edge
+- `trickster shot <url> <out.png> [--width N] [--height N]`: a full-page picture of a page with the installed Chrome
+  (first) or Edge, or `ui.browser`: headless (`--headless=new`), an absolute temp profile removed after, the browser
+  stopped by its own pid once the png is written. A first headless pass measures the page's height over DevTools
+  (`--remote-debugging-pipe`) at the width (default 1280); the picture's window gets it, at most 20000 px (not
+  measurable: 1000 px, with a note). `--height` forces one. Agents use it instead of starting a browser themselves. No browser: `No Chrome or Edge
   found: screenshots are skipped; install one or set ui.browser`, a non-zero exit.
 - PR checks: `ship` and `merge` print the PR's remote checks (`gh pr checks --repo`). `prGate.requiredChecks`
   (optional, a list of check names, read from the base's config) makes `merge` refuse a required check that is
