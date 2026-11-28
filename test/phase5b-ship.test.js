@@ -2,7 +2,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { gitIn } = require("./helpers/project");
+const { spawn } = require("node:child_process");
+const { gitIn, ROOT } = require("./helpers/project");
 const { count, seed, command } = require("./helpers/lanes");
 const { shipping, until, log, put, read } = require("./helpers/ship");
 
@@ -153,7 +154,34 @@ test("ship respects --base and custom localCheck approval, refuses dirty/protect
   assert.equal(p.run("ship", p.args, { cwd: p.main }).status, 2);
 });
 
-test("one ship per clone: a live entry waits, a dead entry drops, errors release the turn", async (t) => {
+// #228: two ships of one clone check at once; one branch still ships one at a time (the test above)
+test("two ships at once: two branches' local checks run together, both ship", { timeout: 240000 }, async (t) => {
+  const p = shipping(t);
+  // lanes A and B each wait (30 s at most) until both have started: green only when the two checks overlap
+  for (const name of ["A", "B"]) p.commit(`${name}.js`, `const fs = require('node:fs'); const path = require('node:path');
+    const common = path.resolve(require('node:child_process').execFileSync('git', ['rev-parse', '--git-common-dir'], { encoding: 'utf8' }).trim());
+    const mark = (lane) => path.join(common, 'started-' + lane); fs.writeFileSync(mark('${name}'), '');
+    const both = () => fs.existsSync(mark('A')) && fs.existsSync(mark('B')); const end = Date.now() + 30000;
+    while (!both() && Date.now() < end) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
+    process.exitCode = both() ? 0 : 1;`);
+  p.git("merge", "-q", "--ff-only", "feature/x"); p.git("push", "-q", "origin", "main");
+  const other = path.join(p.dir, "wt two");
+  p.git("worktree", "add", "-q", "-b", "feature/y", other, "main");
+  p.commit("A/input.txt", "two");
+  put(other, "B/input.txt", "two"); gitIn(other, "add", "-A"); gitIn(other, "commit", "-qm", "change B");
+  put(p.dir, "github-y.json", "[]");
+  const start = (cwd, env) => {
+    const child = spawn(process.execPath, [path.join(ROOT, "bin/trickster.js"), "ship", ...p.args], { cwd, env, shell: false, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+    let output = ""; child.stdout.on("data", (data) => { output += data; }); child.stderr.on("data", (data) => { output += data; });
+    t.after(() => { if (child.exitCode === null) child.kill(); });
+    return new Promise((resolve, reject) => { child.on("error", reject); child.on("close", (code) => resolve({ code, output })); });
+  };
+  const [x, y] = await Promise.all([start(p.wt, p.env), start(other, { ...p.env, FAKE_GH_FILE: path.join(p.dir, "github-y.json") })]);
+  assert.equal(x.code, 0, x.output); assert.equal(y.code, 0, y.output);
+  assert.equal(read(p.file)[0].headRefName, "feature/x"); assert.equal(read(path.join(p.dir, "github-y.json"))[0].headRefName, "feature/y");
+});
+
+test("one ship per branch: a live entry waits, a dead entry drops, errors release the turn", async (t) => {
   const p = shipping(t);
   p.commit("A.js", `const fs = require('node:fs'); fs.writeFileSync('.trickster-count-start', 'yes');
     const end = Date.now() + 60000; while (!fs.existsSync('.trickster-count-release') && Date.now() < end)
