@@ -26,11 +26,14 @@ Flow:
      - files: the backticked paths (`pathsIn`, `scripts/story/cards.js`) of a spec's `Touches:` block (the label
        line and its indented lines) and of a card's `## Files` and `## Build` sections; never Spec values or other
        prose. A glob (`*`, `?`, `[`, `{`) is skipped. A file in `planner.sharedFiles` (see Settings) is skipped;
-     - depends: every `#N` after the words `Depends on` (anywhere on a line, as "Open questions: none. Depends on
-       #63"), to the end of that line and on its indented continuation lines; with or without a colon; part words
-       ("parts 2 and 3") are ignored, the story id counts. An `After:` line does not count;
-     - FORMAT claims: every `FORMAT <n>` and `to: <n>` (with or without backticks around `to: <n>`) outside the
-       depends lines, above the project's config `version`. A story claims each such n, not only its highest.
+     - depends: every `#N` on a line that starts with `Depends on` (after indentation and an optional `- ` or
+       `**`), to the end of that line and on its indented continuation lines; with or without a colon; part words
+       ("parts 2 and 3") are ignored, the story id counts. Never inside `## Test plan` or `## Status`, never in a
+       quote ("…" or `"…"`), never mid-line. An `After:` line does not count;
+     - FORMAT claims: every `FORMAT <n>` and `to: <n>` (with or without backticks around `to: <n>`) read only from
+       a spec's `Created / changed:` and `Touches:` blocks and its `## Migration` section (a heading that starts with
+       Migration), and from a card's Files and Build; above the project's config `version`; outside quotes. A story
+       claims each such n, not only its highest.
   3. Ranking: a depends id that names another open story ranks the story after it, exactly as an `after` link does
      (`rankPath`'s depth-first placing and its cycle report). A depends id that is Done, Inbox, on hold, merged,
      missing or the story itself is ignored. A depends that only repeats an `after` link counts once.
@@ -57,8 +60,11 @@ Flow:
      one warning line on stderr, "Warning: #<id> (short name) on <branch> also changes <file>", and the save still
      exits 0. Never a refusal.
 Settings: `planner.sharedFiles`, a list of paths that never count as a clash or a card-save overlap (owner 28-11);
-  default `["README.md", "CHANGELOG.md"]`. This repo's `trickster.config.json` adds `docs/specs/trickster.md`
-  (every PR changes its Status and README). Its schema goes in a new `scripts/lib/config-planner.js`, since
+  default `["README.md", "CHANGELOG.md"]`. This repo's `trickster.config.json` is not changed in the feature PR: the
+  pinned copy refuses an unknown key (`scripts/lib/config.js:142`, `:255`), so its CLI and hooks would refuse main's
+  config until `trickster update`. A follow-up PR adds `docs/specs/trickster.md` (every PR changes its Status) to
+  this repo's list after the pin moves to the release with the key. Its schema goes in a new
+  `scripts/lib/config-planner.js`, since
   `scripts/lib/config.js` is at 259 lines; `config.js` only spreads it in. An optional key with a default: older
   configs stay valid, so no FORMAT bump.
 Shows in:
@@ -101,8 +107,10 @@ Shows in:
 - The spec's `Touches:` block is its only file source: specs name their files there, not under a Files heading.
 - FORMAT claims count only above the project's config `version` (the format it is on): "migrates FORMAT 2 to
   FORMAT 3" in a FORMAT 3 project claims nothing. Every such n counts (A claims 4, B claims 4 and 5: a clash on
-  4), except on depends lines ("Depends on #313 (FORMAT 4)" claims nothing). A false clash costs one line; a
-  missed one costs a merge.
+  4), read only from the blocks Flow 2 names (a Status or Test plan mention claims nothing). A false clash costs
+  one line; a missed one costs a merge.
+- Depends on counts only at a line's start, outside Test plan, Status and quotes (review round 2): a mid-line one
+  ("Open questions: none. Depends on #63") is missed on purpose; such specs move it to its own line.
 - Merged reuses `merged(item)` facts only (no `gh` call, so the command stays offline) and `startedAfter`; a
   merged part of a story with a next part started stays on the path.
 - "In progress" is the whole Spec to Waiting merge range of `planner.md` rule 3, not only Building; such stories and
@@ -144,7 +152,7 @@ Rule changes (Markdown only):
 
 Touches: `scripts/story/specs.js` (new), `scripts/story/planner.js`, `scripts/story/cli-more.js`,
   `scripts/story/sweep.js`, `scripts/story/cli-cards.js`, `scripts/story/check-invariants.js`,
-  `scripts/lib/config-planner.js` (new), `scripts/lib/config.js`, `trickster.config.json`,
+  `scripts/lib/config-planner.js` (new), `scripts/lib/config.js`,
   `skills/orchestrate/plan.md`, `skills/orchestrate/list.md`, `docs/specs/planner.md` (a line pointing here),
   `README.md`, `docs/specs/trickster.md` Status.
 Reuse: `pathsIn` and `covers` (`cards.js`), `readCard`, `rankPath`'s placing and cycle report, `isOpen`,
@@ -153,7 +161,7 @@ Reuse: `pathsIn` and `covers` (`cards.js`), `readCard`, `rankPath`'s placing and
   `version`, the git runner the story scripts already use (argument arrays); skill `reuse-first` before `specs.js`.
 Not included: writing `after` links from Depends on; refusing a card save; clashes off the path; reading `gh` for
   merged state; a cache file; parsing code imports; real merge conflicts via `git merge-tree` (a later story);
-  Depends on and Clashes on the dashboard's `/sweep` page.
+  the depends order and Clashes on the dashboard's `/sweep` page.
 Open questions: none.
 
 ## Spec values
@@ -161,10 +169,12 @@ Open questions: none.
 - Spec files: `docs/specs/*.md` (top folder only); first `# ` heading; id match `#<id>(?!\d)`.
 - Files read: a spec's `Touches:` block; a card's `## Files` and `## Build`. Globs (`[*?[{]`) and
   `planner.sharedFiles` skipped.
-- `planner.sharedFiles` default: `["README.md", "CHANGELOG.md"]`; this repo adds `docs/specs/trickster.md`.
-- Depends on: `\bDepends on\b` anywhere on a line; ids `#(\d+)` after it to the line's end and on its indented
-  continuation lines.
-- FORMAT claims: `\bFORMAT (\d+)\b` and `\bto: (\d+)\b` outside depends lines; each n > config `version` counts.
+- `planner.sharedFiles` default: `["README.md", "CHANGELOG.md"]`; this repo adds `docs/specs/trickster.md` in a
+  follow-up PR, after the pin moves.
+- The depends line: `^\s*(?:[-*]\s+)?(?:\*\*)?Depends on\b`, outside `## Test plan`, `## Status` and quotes; ids
+  `#(\d+)` on it and on its indented continuation lines.
+- FORMAT claims: `\bFORMAT (\d+)\b` and `\bto: (\d+)\b` in `Created / changed:`, `Touches:`, `## Migration…` (and a
+  card's Files and Build), outside quotes; each n > config `version` counts.
 - Branch by name: `<prefix>/<refOf(id, clone)>-` for each of `branches.prefixes`; local, then `origin/`; ties: local,
   then the newest commit.
 - Path cap: 6 stories outside in progress and their waits; bound: in progress + their waits + 6.
@@ -178,9 +188,12 @@ Open questions: none.
 Rules (unit, `test/planner.test.js` and a new `test/specs.test.js`, pure, fake list, facts and sources):
   - `parseSource`: files from a spec's Touches and a card's Files and Build, none from Spec values; a glob
     (`docs/specs/*.md`) and `README.md` (shared) are skipped; "Depends on: #313 parts 2 and 3" gives [313];
-    "Open questions: none. Depends on #63 (the heavy-job slot)" gives [63]; a wrapped Depends on line's indented
-    continuation counts; `#3130` is not `#313`; FORMAT 4 and `to: 4` give 4; "FORMAT 4 and 5" gives 4 and 5; a
-    FORMAT 2 mention in a config `version` 3 project claims nothing; "Depends on #313 (FORMAT 4)" claims nothing;
+    a line-start "Depends on #63 (the heavy-job slot)" gives [63]; a mid-line one ("Open questions: none. Depends
+    on #63"), a quoted one and one under `## Test plan` or `## Status` give nothing; a wrapped depends line's
+    indented continuation counts; `#3130` is not `#313`; FORMAT 4 and `to: 4` in a `## Migration` section give 4;
+    "FORMAT 4 and 5" in `Created / changed:` gives 4 and 5; FORMAT 4 under `## Status` or in a Flow line claims
+    nothing; a FORMAT 2 mention in a config `version` 3 project claims nothing;
+  - this spec itself (`docs/specs/spec-aware-planner.md`, read as #326's spec) gives no FORMAT claim and no depends;
   - A claims 4, B claims 4 and 5 → a FORMAT 4 clash; two stories naming only `README.md` → no clash;
   - #300 vs #313: both claim FORMAT 4 → "#300 (Work router) and #313 (Self-maintaining stories) both claim config
     FORMAT 4"; #300 depends on #313 → #313 is placed before #300 even when #300 ranks higher;
@@ -199,9 +212,11 @@ Rules (unit, `test/planner.test.js` and a new `test/specs.test.js`, pure, fake l
 Journeys (`test/journeys/planner.test.js`, `test/journeys/sweep.test.js`): a temp git repo whose path has spaces and
   non-ASCII letters (e.g. `trk plán ü`), base branch `main`, config `version` 3, with:
   - branch `feature/a-313-part2-types`: `docs/specs/self-maintaining-stories-parts.md` (heading names #313,
-    `to: 4`, config FORMAT 4, Touches `rules/stories.md`, `skills/orchestrate/SKILL.md`);
+    a `## Migration` section with `to: 4` and config FORMAT 4, Touches `rules/stories.md`,
+    `skills/orchestrate/SKILL.md`);
   - local branch `docs/a-300-work-router` only, story #300 with `link: {}`: `docs/specs/work-router.md` (heading
-    #300, "Depends on #313 parts 2 and 3", config FORMAT 4, Touches `README.md`);
+    #300, a line starting "Depends on #313 parts 2 and 3", "Created / changed: config FORMAT 4", Touches
+    `README.md`);
   - story #227 with a saved card whose Files name `rules/stories.md` and `README.md`, and no branch (its spec on
     `main`);
   - story #223 at Waiting merge with a `merged` fact for its PR; a Building story behind 6 Todo stories;
