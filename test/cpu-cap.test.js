@@ -65,8 +65,9 @@ test("an uncapped process or another platform gets no lane mask", { timeout: 500
 
 /** The CLI with the fake cap ("<usable>/<total>") and the fake affinity call; returns its result and the calls made */
 function cappedRun(t, cwd, args, cpus, spawnOptions = {}) {
-  const log = path.join(fs.mkdtempSync(path.join(require("node:os").tmpdir(), "trickster cpu é ")), "affinity.jsonl");
-  t.after(() => { try { fs.rmSync(path.dirname(log), { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
+  const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "trickster cpu é "));
+  t.after(() => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
+  const log = path.join(dir, "affinity.jsonl");
   // NODE_OPTIONS reads a backslash inside quotes as an escape: the preload's path uses forward slashes
   const env = { ...process.env, NODE_OPTIONS: `${process.env.NODE_OPTIONS || ""} --require "${FAKE.replace(/\\/g, "/")}"`.trim(), FAKE_CPUS: cpus,
     TRICKSTER_AFFINITY: FAKE, FAKE_AFFINITY_LOG: log, TRICKSTER_GH: path.join(ROOT, "test", "helpers", "fake-gh.js"),
@@ -107,4 +108,14 @@ test("doctor names a cap with its counts and prints no cap line when uncapped", 
   const free = cappedRun(t, p.main, ["doctor"], "20/20").run;
   assert.ok(free.stdout.includes("trickster "), free.stdout + free.stderr);
   assert.doesNotMatch(free.stdout, /CPUs.*\bcap\b/i);
+});
+
+test("a failing affinity call is one warning line and never throws", { timeout: 30000 }, async (t) => {
+  const { setAffinity } = lib();
+  const written = [];
+  t.mock.method(process.stderr, "write", (text) => { written.push(String(text)); return true; });
+  await setAffinity(4242, 0xFFFFC, { ...process.env, TRICKSTER_AFFINITY: path.join(ROOT, "test", "helpers", "no such setter.js") });
+  t.mock.restoreAll();
+  assert.equal(written.length, 1, written.join(""));
+  assert.match(written[0], /^warning: could not widen lane 4242's CPUs .*; it runs on as it is\n$/);
 });

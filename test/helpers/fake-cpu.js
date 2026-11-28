@@ -4,7 +4,10 @@
 const fs = require("node:fs");
 const os = require("node:os");
 
-if (require.main === module) {
+// Run as the setter with the preload still in NODE_OPTIONS, the preload cached this file and node never runs it again as
+// main: argv[1] tells the setter apart.
+const same = (file) => { try { return fs.realpathSync.native(file) === fs.realpathSync.native(__filename); } catch { return false; } };
+if (require.main === module || (process.argv[1] && same(process.argv[1]))) {
   const [pid, mask] = process.argv.slice(2);
   fs.appendFileSync(process.env.FAKE_AFFINITY_LOG, `${JSON.stringify({ pid: Number(pid), mask: Number(mask) })}\n`);
 } else if (process.env.FAKE_CPUS) {
