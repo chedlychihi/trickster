@@ -30,5 +30,5 @@ If gh cannot be read, say so; never call it fine.
    Skill `codex` runs a well-carded job when enabled; changes wait in the Codex inbox for review.
 4. Main stories use `story main add|rename|merge|retire`, confirmed by the user. After an add or rename offer re-triage:
    propose which stories move under it, 4 per question, the user confirms each.
-5. Surface stale Inbox, parked and snoozed items (`stories.staleDays`): keep, snooze, merge or drop; nothing closes
-   on its own. Finish with Next ranked and one line per story as `#id (name)`.
+5. Old Inbox items, woken snoozes and buried steps come up in the sweep (`story sweep`, `list.md`), not
+   here; nothing closes on its own. Finish with Next ranked and one line per story as `#id (name)`.

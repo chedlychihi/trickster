@@ -33,12 +33,13 @@ test("agent reports go to the log: agent-reports and notice.md say `story log` w
   assert.match(read("skills", "orchestrate", "notice.md"), /story log[^\n]*report|report[^\n]*story log/i);
 });
 
-test("orchestrate list.md: Inbox first, the four exits, the stale line, the re-triage, the Done when round", () => {
+// board-sweep.md (#283), "Retired": the stale-items question became the sweep's Triage and Re-home sections
+test("orchestrate list.md: Inbox first, the four exits, the sweep for stale items, the re-triage, the Done when round", () => {
   const text = read("skills", "orchestrate", "list.md");
   assert.match(text, /Inbox/);
   for (const exit of EXITS) assert.match(text, new RegExp(exit), exit);
-  assert.match(text, /stale/i);
-  assert.match(text, /staleDays|keep, snooze, merge or drop/i, "the stale line names the setting or the user's choices");
+  assert.match(text, /\bsweep\b/i);
+  assert.doesNotMatch(text, /keep, snooze, merge or drop/i, "no stale-items question of its own");
   assert.match(text, /re-triage/i);
   assert.match(text, /story main/);
   assert.match(text, /Done when/);
@@ -54,11 +55,11 @@ test("triage skill: the four exits through `story triage`, Done when checked, th
   assert.doesNotMatch(text, /become tasks on its\s+story/, "waiting work is an Inbox item, no longer a task on a story");
 });
 
-test("session-end: open work as steps, the stale Inbox, notes to the log", () => {
+test("session-end: open work as steps, the sweep for the Inbox, notes to the log", () => {
   const text = read("skills", "session-end", "SKILL.md");
   assert.match(text, /story step/);
   assert.match(text, /story log/);
-  assert.match(text, /stale/i);
+  assert.match(text, /\bsweep\b/i, "board-sweep.md (#283): the stale Inbox is the sweep's");
   assert.match(text, /Inbox/);
 });
 
