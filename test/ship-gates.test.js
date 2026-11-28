@@ -141,6 +141,18 @@ test("auto-ship: a live ship of the branch in the queue (a resumed reviewer) sta
   assert.equal(fs.existsSync(path.join(p.state, "auto-ship-1.log")), false, "no ship started");
 });
 
+test("auto-ship: a ship that cannot start is logged as not started (ship it by hand) and holds no queue place", (t) => {
+  const p = approving(t);
+  p.env.TRICKSTER_AUTO_SHIP_NODE = path.join(p.dir, "no such node", "node.exe"); // the spawn fails: no executable there
+  assert.equal(p.approve().status, 0);
+  p.watch();
+  const notes = p.notes().join("\n");
+  assert.match(notes, /could not start/i); assert.match(notes, /by hand/i);
+  assert.doesNotMatch(notes, /\bstarted\b/i);
+  const queue = path.join(p.trust, "ship-queue.json");
+  assert.equal(fs.existsSync(queue) && read(queue).items.some((item) => item.branch === "feature/x"), false, "no reservation left");
+});
+
 test("auto-ship: two APPROVEDs in a row start one ship; the second sees the first before its ship has started", { timeout: 180000 }, async (t) => {
   const p = approving(t);
   assert.equal(p.approve().status, 0);
