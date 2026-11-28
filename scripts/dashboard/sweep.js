@@ -12,7 +12,7 @@ function sweepRow(state) {
   const { triage, rehome, quickWins } = sweepOf(state).counts;
   if (!triage && !rehome && !quickWins) return "";
   const text = `Sweep: ${triage} triage, ${rehome} re-home, ${quickWins} quick wins`;
-  return `<div class="need" data-need="sweep" data-kind="sweep"><div class="row"><a class="ellipsis" href="/sweep">${esc(text)}</a><span class="grow"></span><a class="button" href="/sweep">Open</a></div></div>`;
+  return `<div class="need" data-sweep-row><div class="row"><a class="ellipsis" href="/sweep">${esc(text)}</a><span class="grow"></span><a class="button" href="/sweep">Open</a></div></div>`;
 }
 
 const titleOf = (state, id) => shortName(state.list.items.find((item) => item.id === id)?.title);
