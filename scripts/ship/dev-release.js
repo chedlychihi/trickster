@@ -26,8 +26,19 @@ function nextVersion(ctx, repo) {
   return nextDevVersion(refs.map((one) => String(one.ref).replace(/^refs\/tags\//, "")));
 }
 
-/** The commit "Version <version>" on the PR's head, local only (pushed after a green gate); the head itself when it is one */
-function bump(ctx, pr, version) {
+/** A branch behind `onto` ({ sha, name }) merged up to date (as `git merge origin/<base>`, by plumbing, never a reset) */
+function upToDate(root, pr, sha, onto) {
+  if (!onto) return sha;
+  try { git(root, "merge-base", "--is-ancestor", onto.sha, sha); return sha; } catch { /* behind: merged below */ }
+  let tree;
+  try { tree = git(root, "merge-tree", "--write-tree", sha, onto.sha).split("\n")[0]; } catch {
+    throw new Error(`PR #${pr.number}'s branch ${pr.headRefName} is behind ${onto.name} and conflicts with it: merge ${onto.name} into it, then ship again. Nothing pushed`);
+  }
+  return git(root, "commit-tree", tree, "-p", sha, "-p", onto.sha, "-m", `Merge ${onto.name} into ${pr.headRefName}`);
+}
+
+/** The commit "Version <version>" on the PR's head (merged up to date with `onto` first), local only (pushed after a green gate); the head itself when it is one */
+function bump(ctx, pr, version, onto) {
   const { root } = ctx, ref = `refs/trickster-merge/${process.pid}`;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-bump-"));
   const plumb = (args, input) => execFileSync("git", args, { cwd: root, input, encoding: "utf8", windowsHide: true,
@@ -37,16 +48,17 @@ function bump(ctx, pr, version) {
     const sha = pr.headRefOid.toLowerCase();
     if (git(root, "rev-parse", ref).toLowerCase() !== sha) throw new Error(`PR #${pr.number} head moved during the merge; run trickster merge ${pr.number} again`);
     if (git(root, "log", "-1", "--format=%s", sha) === `Version ${version}`) return sha; // a merge that stopped after its bump
+    const parent = upToDate(root, pr, sha, onto);
     const jsons = FILES.map((file) => {
-      try { return JSON.parse(git(root, "show", `${sha}:${file}`)); } catch { throw new Error(`channel "dev" bumps ${FILES.join(" and ")}: ${file} is missing or not JSON on PR #${pr.number}'s head`); }
+      try { return JSON.parse(git(root, "show", `${parent}:${file}`)); } catch { throw new Error(`channel "dev" bumps ${FILES.join(" and ")}: ${file} is missing or not JSON on PR #${pr.number}'s head`); }
     });
-    if (jsons.every((json) => json.version === version)) return sha; // the head already carries it: an empty commit would have no green status
-    plumb(["read-tree", sha]);
+    if (jsons.every((json) => json.version === version)) return parent; // the head already carries it: an empty commit would have no green status
+    plumb(["read-tree", parent]);
     for (const [i, file] of FILES.entries()) {
       const blob = plumb(["hash-object", "-w", "--stdin"], `${JSON.stringify({ ...jsons[i], version }, null, 2)}\n`);
       plumb(["update-index", "--add", "--cacheinfo", `100644,${blob},${file}`]);
     }
-    return plumb(["commit-tree", plumb(["write-tree"]), "-p", sha, "-m", `Version ${version}`]);
+    return plumb(["commit-tree", plumb(["write-tree"]), "-p", parent, "-m", `Version ${version}`]);
   } finally {
     try { git(root, "update-ref", "-d", ref); } catch { /* never fetched */ }
     fs.rmSync(dir, { recursive: true, force: true });
@@ -81,13 +93,14 @@ async function settled(ctx, repo, number, names) {
   }
 }
 
-/** The version commit on the PR's head, local and ungated: { head, version } (head: the PR's own when it needs none) */
-function versionCommit(ctx, gate, repo, pr) {
+/** The version commit on the PR's head, local and ungated: { head, version } (head: the PR's own when it needs none);
+ * onto ({ sha, name }, the train's base): a branch behind it is merged up to date first (#312) */
+function versionCommit(ctx, gate, repo, pr, onto) {
   // the bump is pushed to origin's branch of that name: a fork's branch is not there, a protected one is never written
   if (pr.isCrossRepository) throw new Error(`PR #${pr.number} comes from a fork: channel "dev" commits the version on the PR's branch in origin; merge it from a branch of origin. Nothing pushed`);
   if (isProtected(gate.config, pr.headRefName)) throw new Error(`PR #${pr.number}'s head ${pr.headRefName} is a protected branch: channel "dev" never commits the version there; merge it from a work branch. Nothing pushed`);
   const version = nextVersion(ctx, repo);
-  const head = bump(ctx, pr, version);
+  const head = bump(ctx, pr, version, onto);
   return { head: head === pr.headRefOid.toLowerCase() ? pr.headRefOid : head, version };
 }
 

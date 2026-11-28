@@ -92,11 +92,18 @@ async function runGroup(t, prs) {
   for (const one of first.left) redPr(t, one.pr, { reason: one.with ? `conflicts with PR #${one.with.number}` : `conflicts with ${t.base}` });
   const members = first.members.map(({ head, ...pr }) => pr);
   if (!members.length) return;
+  // a tip with the base's own tree tests nothing: an error, never a green merge (#312)
+  if (git(root, "rev-parse", `${first.tip}^{tree}`) === git(root, "rev-parse", `${base}^{tree}`)) {
+    throw new Error(`Train: PR ${listOf(members)} change${members.length === 1 ? "s" : ""} no file over ${t.base}: nothing to test, nothing merged`);
+  }
   const last = members.at(-1);
-  // the dev channel: the Version commit on the group's last PR, inside the gated tip, pushed only once it is green
-  const { head: lastHead, version } = t.dev ? versionCommit(ctx, gate, repo, last) : { head: last.headRefOid };
+  // the dev channel: the Version commit on the group's last PR (its branch merged up to date with the base first),
+  // inside the gated tip, pushed only once it is green
+  const { head: lastHead, version } = t.dev ? versionCommit(ctx, gate, repo, last, { sha: base, name: `origin/${t.base}` }) : { head: last.headRefOid };
   const heads = members.map((pr) => (pr === last ? lastHead : pr.headRefOid));
-  const { tip } = build(root, base, members.map((pr, i) => ({ ...pr, head: heads[i] })));
+  const { tip, left } = build(root, base, members.map((pr, i) => ({ ...pr, head: heads[i] })));
+  // every PR of the group is in the gated tip, or nothing is gated or pushed
+  if (left.length) throw new Error(`Train: PR #${last.number}'s Version commit does not merge onto ${t.base} with PR ${listOf(members)}: nothing pushed`);
   t.tip = tip;
   try { await localGate(ctx, gate, { ...last, headRefOid: tip }, { local: true }); } catch (error) {
     if (!error.red) throw error;
@@ -124,7 +131,7 @@ async function runGroup(t, prs) {
       t.stopped = true; // exit 1 and a "stopped" run, as a stopped check
       return;
     }
-    mergePr(ctx, repo, pr, head);
+    try { mergePr(ctx, repo, pr, head); } catch (error) { throw new Error(`Train: PR #${pr.number} not merged: ${firstLine(error.message)}; the train stops`); }
     lastMerge = ghJson(["pr", "view", String(pr.number), "--repo", repo, "--json", "mergeCommit"], { cwd: root })?.mergeCommit?.oid || null;
     fact(pr, "merged", { pr: pr.number, base: t.base, sha: lastMerge, train: members.length });
     expected = lastMerge;
