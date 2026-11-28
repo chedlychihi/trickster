@@ -8,7 +8,7 @@ const fs = require("node:fs");
 const net = require("node:net");
 const os = require("node:os");
 const path = require("node:path");
-const { ROOT, gitIn } = require("../helpers/project");
+const { ROOT, gitIn, killIfOurs } = require("../helpers/project");
 const { seed, command } = require("../helpers/lanes");
 const { shipping, put, read } = require("../helpers/ship");
 const { openStore } = require("../../scripts/story/store");
@@ -31,12 +31,15 @@ async function uiProject(t, { server, story = true, ui = {} } = {}) {
   const port = await freePort();
   const serve = command("server.js");
   const lane = { command: serve, url: `http://127.0.0.1:${port}`, pages: ["/", "/cart"], ...ui };
-  const p = shipping(t, { ui: { screenshotLane: lane, lookStep: true } });
+  let p;
+  // before shipping(): t.after runs in order, so the project folder is still there for the sweep
+  t.after(() => { if (p?.started) killIfOurs(p.started(), p.dir); });
+  p = shipping(t, { ui: { screenshotLane: lane, lookStep: true } });
   p.port = port;
   p.pids = path.join(p.dir, "server-pids.txt");
-  t.after(() => {
-    for (const pid of p.started()) try { process.kill(pid, "SIGKILL"); } catch { /* gone */ }
-  });
+  // the base worktree goes in the temp folder: inside p.dir, both sides' servers run under it for the cleanup
+  p.env.TEMP = p.env.TMP = p.env.TMPDIR = path.join(p.dir, "tmp");
+  fs.mkdirSync(p.env.TEMP);
   p.started = () => (fs.existsSync(p.pids) ? fs.readFileSync(p.pids, "utf8").trim().split("\n").map(Number) : []);
   p.worktrees = () => p.git("worktree", "list", "--porcelain").match(/^worktree /gm).length;
   put(p.wt, ".gitignore", ".trickster/\n.trickster-count-*\nnode_modules/\n");

@@ -1,7 +1,8 @@
 // The dev channel of `trickster merge` (docs/specs/setup-install.md, Flow 5, "Dev channel"): when the base's config has
 // `channel: "dev"`, the PR's branch gets one commit "Version <next>-dev.<N>" (package.json and .claude-plugin/plugin.json,
 // made with git plumbing: no checkout, no hook, never on the base; none when the head is already "Version <v>" or both
-// files already carry <v>), the merge certifies that head itself (the merge gate,
+// files already carry <v>), pushed only once the merge gate is green on it (#278: a red gate pushes nothing, the PR's
+// head stays as it was); the merge then certifies that head itself (the merge gate,
 // the prGate status, the PR's checks), and after the merge tag v<version> goes on the merge commit through
 // `gh api repos/<r>/git/refs`. A 422 (the tag exists: another merge won) stops, the merge kept. Tests:
 // test/setup-install-part3.test.js.
@@ -26,7 +27,7 @@ function nextVersion(ctx, repo) {
   return nextDevVersion(refs.map((one) => String(one.ref).replace(/^refs\/tags\//, "")));
 }
 
-/** The commit "Version <version>" on the PR's head, pushed to its branch (a fast-forward); the head itself when it is one */
+/** The commit "Version <version>" on the PR's head, local only (pushed after a green gate); the head itself when it is one */
 function bump(ctx, pr, version) {
   const { root } = ctx, ref = `refs/trickster-merge/${process.pid}`;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-bump-"));
@@ -46,16 +47,19 @@ function bump(ctx, pr, version) {
       const blob = plumb(["hash-object", "-w", "--stdin"], `${JSON.stringify({ ...jsons[i], version }, null, 2)}\n`);
       plumb(["update-index", "--add", "--cacheinfo", `100644,${blob},${file}`]);
     }
-    const commit = plumb(["commit-tree", plumb(["write-tree"]), "-p", sha, "-m", `Version ${version}`]);
-    try { git(root, "push", "--quiet", "origin", `${commit}:refs/heads/${pr.headRefName}`); } catch (error) {
-      throw new Error(`could not push the version commit to ${pr.headRefName} (${error.message.split("\n")[0]}); run trickster merge ${pr.number} again`);
-    }
-    console.log(`Version ${version}: committed ${commit.slice(0, 7)} on ${pr.headRefName}`);
-    return commit;
+    return plumb(["commit-tree", plumb(["write-tree"]), "-p", sha, "-m", `Version ${version}`]);
   } finally {
     try { git(root, "update-ref", "-d", ref); } catch { /* never fetched */ }
     fs.rmSync(dir, { recursive: true, force: true });
   }
+}
+
+/** Pushes the gated version commit to the PR's branch (a fast-forward: a head that moved since refuses it) */
+function push(ctx, pr, commit, version) {
+  try { git(ctx.root, "push", "--quiet", "origin", `${commit}:refs/heads/${pr.headRefName}`); } catch (error) {
+    throw new Error(`could not push the version commit to ${pr.headRefName} (${error.message.split("\n")[0]}); run trickster merge ${pr.number} again`);
+  }
+  console.log(`Version ${version}: committed ${commit.slice(0, 7)} on ${pr.headRefName}`);
 }
 
 /** Waits until GitHub shows `sha` as the PR's head */
@@ -86,8 +90,9 @@ async function devHead(ctx, gate, repo, pr, before) {
   const version = nextVersion(ctx, repo);
   const head = bump(ctx, pr, version);
   if (head === pr.headRefOid.toLowerCase()) return { head: pr.headRefOid, version };
+  await localGate(ctx, gate, { ...pr, headRefOid: head }, { local: true });
+  push(ctx, pr, head, version);
   await shown(ctx, repo, pr.number, head);
-  await localGate(ctx, gate, { ...pr, headRefOid: head });
   Status.post({ ...ctx, config: gate.config }, head);
   const required = gate.config.prGate.requiredChecks;
   const checks = await settled(ctx, repo, pr.number, [...new Set([...required, ...(before.checks || []).map((one) => one.name)])]);

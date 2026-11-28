@@ -68,4 +68,17 @@ function bareRemote(p) {
   return remote;
 }
 
-module.exports = { ROOT, PIN, HOME, DEV_CHANNEL, minimalConfig, project, saveCopy, copyTree, gitIn, tryGit, bareRemote };
+/**
+ * Cleanup for processes a test knows only by pids read from files (#288): by then a process may have exited and
+ * Windows may have given its pid to another test's process. When one still runs, stop only what runs in or names a
+ * path under `root` (scripts/codex/sweep.js's rule), never a pid as such. Never throws: it runs in t.after.
+ */
+function killIfOurs(pids, root) {
+  const { pidAlive } = require(path.join(ROOT, "scripts", "lib", "parent-watch.js"));
+  // shortcut: a removed root is not swept (POSIX removes the folder a process runs in, Windows refuses); scan command
+  // lines alone if a POSIX leak ever shows
+  if (!pids.some((pid) => Number.isInteger(pid) && pid > 0 && pidAlive(pid)) || !fs.existsSync(root)) return;
+  try { require(path.join(ROOT, "scripts", "codex", "sweep.js")).sweep(root); } catch { /* a later cleanup still runs */ }
+}
+
+module.exports = { ROOT, PIN, HOME, DEV_CHANNEL, minimalConfig, project, saveCopy, copyTree, gitIn, tryGit, bareRemote, killIfOurs };
