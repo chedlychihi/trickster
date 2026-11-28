@@ -14,6 +14,7 @@ Visual-only fixes commit target values as a test source, compare the screen to T
 - **Files**: the files to change, one bullet each with a `path`, and the search that finds the rest.
 - **Build**: one bullet per change, each naming its file in backticks (the review checks it).
 - **Tests**: one bullet per test file or rule, the files in backticks; already failing, or the light path builder writes them first.
+  What this breaks elsewhere: the existing tests and config that assert the behaviour this card changes (git grep the old value or name), listed so tests-first updates them.
 - **Spec values**: the spec's path and the exact values it fixes (texts, limits, names, who may do what), word for word.
   A screen change: the spec's `## Compare list`, word for word; `card brief` refuses without confirmed Targets.
 - **Don't touch**: files and folders other agents own (a `dir/**` or `dir/` covers everything under it).

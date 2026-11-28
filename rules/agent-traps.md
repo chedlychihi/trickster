@@ -36,3 +36,7 @@ project keeps its own traps in an override of this rule (`trickster doctor` list
 - `shared machine` (timeouts): a full `npm test` while other agents test gives spawn timeouts that pass alone: run only
   the files you changed; the full suite runs once, in the ship check. Name a load-only failure as such; never edit
   the test or re-run it to green.
+- `new test file` (missing lane): a new test file goes into its area lane's `files` and `command` in the same commit,
+  or no split lane runs it and the merge gate's audit stops it.
+- `json by sed`: edit a JSON file by parse and write, never sed: one pattern can hit a second key (a lane's `files`
+  beside its `command`).
