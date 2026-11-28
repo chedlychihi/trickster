@@ -5,6 +5,7 @@ const path = require("node:path");
 const { OWNER } = require("../../hooks/pinned");
 const { writeJson } = require("../lib/artifacts");
 const { REPAIRS } = require("../lib/migrations");
+const { compareVersions } = require("../lib/dev-version");
 const VERSION = require("../../package.json").version;
 const SETTINGS = ".claude/settings.json";
 const ASK = ["Bash(trickster approve:*)", "Bash(trickster.cmd approve:*)", "PowerShell(trickster approve:*)", "PowerShell(trickster.cmd approve:*)",
@@ -12,11 +13,23 @@ const ASK = ["Bash(trickster approve:*)", "Bash(trickster.cmd approve:*)", "Powe
 // An agent never writes the approvals itself (Claude's file tools; hook git-flags guards shell write targets).
 // Edit(...) covers every file-writing tool; Claude Code never matches a Write(...) rule (REPAIRS removes the old one).
 const DENY = ["Edit(**/trickster/approvals.json)"];
+// #294 trickster's own allow list, written only on the owner's yes (setup, or `setup --allow <from>` after an update's
+// offer): its CLI, the tests and the git flow in both shells, the read-only PowerShell helpers. Never an arbitrary-code
+// pattern. Each group names the version it was added in: an update offers the rules added after the version it leaves.
+const ALLOW_ADDED = [["0.1.4-dev.30", [
+  ...["trickster *", "node --test *", "npm test", "git worktree add *", "git worktree remove *", "git fetch origin*",
+    "git merge origin/*", "git switch *", "git add *", "git commit *"].flatMap((command) => [`Bash(${command})`, `PowerShell(${command})`]),
+  ...["Get-Content *", "Select-String *", "Get-ChildItem *", "Get-CimInstance Win32_Process *", "Get-Process *", "Test-Path *"].map((command) => `PowerShell(${command})`),
+]]];
+const ALLOW = ALLOW_ADDED.flatMap(([, rules]) => rules);
+/** The rules added after version `from`; a version compareVersions cannot read gets them all (the offer still asks) */
+const allowSince = (from) => ALLOW_ADDED.filter(([added]) => { try { return compareVersions(added, from) > 0; } catch { return true; } }).flatMap(([, rules]) => rules);
 const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
 /** Prepare without writing: malformed settings must never be replaced by defaults. On channel "dev" the marketplace
- * has no ref (docs/specs/dev-pin.md): the plugin follows the dev tags, no pin PR moves it. */
-function prepareSettings(top, version = VERSION, channel = "release") {
+ * has no ref (docs/specs/dev-pin.md): the plugin follows the dev tags, no pin PR moves it. `allow`: the rules of ALLOW
+ * the owner said yes to, appended once; `save.unallowed`: the rules of ALLOW the settings do not allow yet. */
+function prepareSettings(top, version = VERSION, channel = "release", allow = []) {
   const file = path.join(top, SETTINGS);
   const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null;
   let next;
@@ -40,8 +53,11 @@ function prepareSettings(top, version = VERSION, channel = "release") {
   if (Object.hasOwn(next, "permissions") && !object(next.permissions)) throw new Error(`${SETTINGS}: permissions must be an object`);
   const ask = next.permissions?.ask ?? [];
   const deny = next.permissions?.deny ?? [];
-  if (!Array.isArray(ask) || !Array.isArray(deny)) throw new Error(`${SETTINGS}: permissions.ask and permissions.deny must be lists`);
-  next.permissions = { ...next.permissions, ask: [...ask, ...ASK.filter((rule) => !ask.includes(rule))], deny: [...deny, ...DENY.filter((rule) => !deny.includes(rule))] };
+  const allowed = next.permissions?.allow ?? [];
+  if (!Array.isArray(ask) || !Array.isArray(deny) || !Array.isArray(allowed)) throw new Error(`${SETTINGS}: permissions.allow, permissions.ask and permissions.deny must be lists`);
+  const unallowed = ALLOW.filter((rule) => !allowed.includes(rule));
+  const add = allow.filter((rule) => unallowed.includes(rule));
+  next.permissions = { ...next.permissions, ...(add.length ? { allow: [...allowed, ...add] } : {}), ask: [...ask, ...ASK.filter((rule) => !ask.includes(rule))], deny: [...deny, ...DENY.filter((rule) => !deny.includes(rule))] };
   // Every update prepares settings, even at the same pin. All repairs and additions share one atomic write.
   const had = next.permissions.deny;
   for (const step of REPAIRS) if (step.settings) next = step.settings(next);
@@ -49,7 +65,8 @@ function prepareSettings(top, version = VERSION, channel = "release") {
     if (text === null || JSON.stringify(JSON.parse(text.trimStart())) !== JSON.stringify(next)) writeJson(file, next);
   };
   save.removed = had.filter((rule) => !next.permissions.deny.includes(rule)); // the deny rules the repairs took out
+  Object.assign(save, { unallowed, added: add });
   return save;
 }
 
-module.exports = { prepareSettings, SETTINGS, ASK, DENY };
+module.exports = { prepareSettings, allowSince, SETTINGS, ASK, DENY, ALLOW };

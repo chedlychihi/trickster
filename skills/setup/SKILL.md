@@ -14,6 +14,8 @@ You guide the whole setup in the chat. The owner never types into a terminal Q&A
    - `found`: languages, whether Codex is on PATH, the personal tools not installed.
    - `hooks`: the project's own git hooks (`path`, `names`), or `path: null`.
    - `configured`: true when `trickster.config.json` exists (a re-run, or a teammate's clone).
+   - `allow`: trickster's own allow rules not yet in `.claude/settings.json` (its CLI, tests, the git flow, read-only
+     helpers; never an arbitrary-code pattern).
    If it fails on `.claude/settings.json`, name the file and the error, and stop until the owner fixes it.
 2. **Confirm one summary** with the question tool (AskUserQuestion). Show everything detected in one question:
    project, branches, each lane with its command and files, UI, Codex. Offer "Looks right" and "Change something".
@@ -21,12 +23,15 @@ You guide the whole setup in the chat. The owner never types into a terminal Q&A
    - the one-paragraph brief (empty is fine),
    - when `hooks.path` is set: "Your repository has its own git hooks in <path> (<names>). Run them after
      trickster's (chain)?" Never change `core.hooksPath` without this yes.
+   - when `allow` is not empty: "Allow trickster's own commands without a prompt?", listing every rule of `allow`.
+     A yes sets `extras.allow` to true in the answers; a no leaves it out (nothing is allowed).
    Nothing is written before the owner's OK.
 3. **Write.** Save the confirmed answers as JSON in your scratchpad (the `answers` shape from step 1). Run
    `trickster setup --answers <file>`. It writes:
    - `trickster.config.json`
    - the `.trickster/` line in `.gitignore`
-   - the plugin pin and the `ask` rule for `trickster approve` in `.claude/settings.json` (a `channel: "dev"` project
+   - the plugin pin, the `ask` rule for `trickster approve` and, with `extras.allow`, the allow rules in
+     `.claude/settings.json` (a `channel: "dev"` project
      keeps `"trickster": "dev"` and gets no marketplace ref: its version is the clone's `.trickster/pkg/current.json`)
    - the `## Workflow` block in `CLAUDE.md` (added once, never changed after)
    - the clone letter

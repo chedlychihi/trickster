@@ -1,7 +1,8 @@
 // `trickster setup` (spec Flow 1-3; #42): what the plugin skill /trickster:setup runs. `--detect` prints, as JSON, what
 // it proposes from the repository (files, git refs and PATH only: nothing runs, nothing is written); Claude shows the
 // owner one summary through the question tool. `--answers <file>` then writes, after that OK: .claude/settings.json
-// (the plugin pin and the `ask` rule for `trickster approve`), .gitignore (the state folder, once), trickster.config.json,
+// (the plugin pin, the `ask` rule for `trickster approve`, and trickster's allow list when `extras.allow` is true;
+// `--allow <from>` writes only the rules added after that version, update's offer), .gitignore (the state folder, once), trickster.config.json,
 // the CLAUDE.md Workflow block (once) and the clone letter. Invalid settings or answers are named before anything is
 // written. No lane command runs at setup: the first `trickster check` runs the lanes the owner approved
 // (`trickster approve <lane>`). The pinned copy (`trickster update`) and the git hooks (`trickster doctor --git-hooks`)
@@ -18,7 +19,7 @@ const { readJson, writeJson, writeText } = require("../lib/artifacts");
 const { cloneIdOf, setCloneId } = require("../story/clone");
 const { ownHooks } = require("../lib/git-hooks");
 const { analyse } = require("./analyse");
-const { prepareSettings, SETTINGS } = require("./plugin-settings");
+const { prepareSettings, allowSince, SETTINGS, ALLOW } = require("./plugin-settings");
 const { resolve } = require("../lib/overrides");
 
 const VERSION = require("../../package.json").version;
@@ -86,7 +87,7 @@ function detect(root, { env = process.env, home = os.homedir() } = {}) {
   const configFile = path.join(top, CONFIG_FILE);
   const configured = fs.existsSync(configFile);
   const current = configured ? readJson(configFile, {}, { warn: () => {} }) || {} : {};
-  prepareSettings(top, VERSION, current.channel); // an invalid .claude/settings.json is named before anything
+  const settings = prepareSettings(top, VERSION, current.channel); // an invalid .claude/settings.json is named before anything
   const facts = analyse(top, { env, home, suggested: SUGGESTED });
   const known = withDefaults(validateConfig(current).length ? {} : current);
   const answers = {
@@ -95,7 +96,7 @@ function detect(root, { env = process.env, home = os.homedir() } = {}) {
     lanes: current.lanes || facts.lanes,
     extras: { ui: current.ui ? { command: current.ui.screenshotLane?.command, url: current.ui.screenshotLane?.url } : facts.ui, codex: current.codex?.enabled ?? facts.codex, need: "" },
   };
-  return { configured, answers, found: { version: VERSION, languages: facts.languages, codexFound: facts.codex, suggestedTools: facts.tools.missing }, hooks: ownHooks(top, path.join(top, known.state.dir, "githooks")) };
+  return { configured, answers, allow: settings.unallowed, found: { version: VERSION, languages: facts.languages, codexFound: facts.codex, suggestedTools: facts.tools.missing }, hooks: ownHooks(top, path.join(top, known.state.dir, "githooks")) };
 }
 
 /** The answers' own shape (the config check below covers the rest) */
@@ -116,7 +117,7 @@ function apply(root, answers, { out = console.log, err = (line) => process.stder
     top = topOf(root);
     const configFile = path.join(top, CONFIG_FILE);
     const current = fs.existsSync(configFile) ? readJson(configFile, {}, { warn: () => {} }) || {} : {};
-    saveSettings = prepareSettings(top, VERSION, current.channel);
+    saveSettings = prepareSettings(top, VERSION, current.channel, answers?.extras?.allow === true ? ALLOW : []);
     const problems = shapeProblems(answers);
     if (!problems.length) { config = configOf(answers, current); problems.push(...validateConfig(config)); }
     if (problems.length) throw new Error(`nothing written: ${problems.join("; ")}`);
@@ -124,6 +125,7 @@ function apply(root, answers, { out = console.log, err = (line) => process.stder
   const state = withDefaults(config).state.dir;
   saveSettings();
   out(`${SETTINGS}: the plugin ${config.trickster === "dev" ? "follows the dev tags" : `pinned at v${VERSION}`}; Claude Code asks you before each trickster approve`);
+  if (saveSettings.added.length) out(`${SETTINGS}: allowed ${saveSettings.added.length} of trickster's own commands (permissions.allow)`);
   if (gitignore(top, state)) out(`Added ${state}/ to .gitignore`);
   writeJson(path.join(top, CONFIG_FILE), config);
   out(`Wrote ${CONFIG_FILE}: commit it and ${SETTINGS} in a PR`);
@@ -136,10 +138,23 @@ function apply(root, answers, { out = console.log, err = (line) => process.stder
   return 0;
 }
 
-/** `trickster setup --detect | --answers <file> | --shim | --remove-shim` (the shim: on the user's yes, scripts/install/shim.js) */
+/** `setup --allow <from>`, on the owner's yes to update's offer: writes the allow rules added after version `from` */
+function allowFrom(root, from, out) {
+  if (!/^\d+\.\d+\.\d+(?:-dev\.\d+)?$/.test(from)) throw new Error(`--allow needs the version the update moved from, not ${from}`);
+  const top = topOf(root);
+  const configFile = path.join(top, CONFIG_FILE);
+  const current = fs.existsSync(configFile) ? readJson(configFile, {}, { warn: () => {} }) || {} : {};
+  const save = prepareSettings(top, VERSION, current.channel, allowSince(from));
+  save();
+  out(save.added.length ? `${SETTINGS}: allowed ${save.added.join(", ")}` : `${SETTINGS}: nothing new to allow`);
+  return 0;
+}
+
+/** `trickster setup --detect | --answers <file> | --allow <from> | --shim | --remove-shim` (the shim: on the user's yes, scripts/install/shim.js) */
 function main(args, { cwd = process.cwd(), out = console.log, err = (line) => process.stderr.write(`${line}\n`) } = {}) {
   try {
     if (args.length === 1 && args[0] === "--detect") { out(JSON.stringify(detect(cwd), null, 2)); return 0; }
+    if (args.length === 2 && args[0] === "--allow") return allowFrom(cwd, args[1], out);
     if (args.length === 1 && (args[0] === "--shim" || args[0] === "--remove-shim")) return require("./shim").main(args, { out });
     if (args.length === 2 && args[0] === "--answers") {
       let answers;
@@ -147,7 +162,7 @@ function main(args, { cwd = process.cwd(), out = console.log, err = (line) => pr
       return apply(cwd, answers, { out, err });
     }
   } catch (error) { err(`trickster setup: ${error.message}`); return 1; }
-  err("trickster setup --detect | --answers <file> | --shim | --remove-shim (type /trickster:setup in Claude Code)");
+  err("trickster setup --detect | --answers <file> | --allow <from> | --shim | --remove-shim (type /trickster:setup in Claude Code)");
   return 1;
 }
 
