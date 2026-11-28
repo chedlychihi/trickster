@@ -112,6 +112,30 @@ test("journey (#276): a merged story whose only open steps are reports ends Done
   assert.ok(item.log.some((entry) => entry.kind === "report" && entry.text.includes(report)), "the report is in the log");
 });
 
+test("journey (#276): only an agent-name prefix is refused as a step; other report-like words are to-dos", (t) => {
+  const p = storyProject(t);
+  p.ok("add", "Ship the cart");
+  for (const text of ["builder: tests pass", "trickster:builder: tests pass", "auto: checks green"]) refused(p.run("step", "1", text), /story log 1 --kind report/);
+  const todos = ["Session hand-off: read it back", "Codex job to collect", "Reference page to read", "cause of the red lane"];
+  for (const text of todos) p.ok("step", "1", text);
+  assert.deepEqual(p.item(1).steps.map((step) => step.text), todos);
+});
+
+test("journey (#276): a merge left pending by a to-do closes on the next fact once only reports are open", (t) => {
+  const p = storyProject(t);
+  p.ok("add", "Ship the cart");
+  const list = p.list(); // the merge was refused while a to-do was open; the to-do is resolved since, a report step is left
+  const at = list.items[0].addedAt;
+  const report = "pr-shipper: PR #9 opened, checks green";
+  list.items[0] = { ...list.items[0], stage: "merge", steps: [{ id: 1, text: report, done: false, at, addedAt: at, stage: "merge" }], nextStep: 2,
+    pendingMerge: { story: "1", kind: "merged", by: "watcher", ts: at, data: { pr: 9 } } };
+  fs.writeFileSync(path.join(p.state, "stories.json"), JSON.stringify(list, null, 2));
+  p.ok("fact", "1", "agent-stopped", "--data", '{"role":"pr-shipper"}');
+  const item = p.item(1);
+  assert.deepEqual([item.stage, item.resolution?.kind, item.resolution?.pr, item.pendingMerge], ["done", "done", 9, undefined], "the pending merge closes it");
+  assert.ok(item.log.some((entry) => entry.kind === "report" && entry.text.includes(report)), "the report is in the log");
+});
+
 test("journey: resolve kinds and their fields: done without a merge needs --no-pr and a reason; wont-do 200 characters; parked holds until a date", (t) => {
   const p = storyProject(t);
   for (const title of ["Docs page", "Skip me", "Park me", "Dup me", "Real one"]) p.ok("add", title);
