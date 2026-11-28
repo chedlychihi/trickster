@@ -101,3 +101,7 @@ of test files no lane names, this repo's lanes split (ship, install, lib; `unit`
 skill's start rule and Away trains, and a Running now row per train (`<state>/checks/<id>.json`, `train · n PRs`,
 lane "merge gate"). Not built: the heavy-job slot for a train's gate (a single merge's gate takes none either); High
 risk reads the story's `risk` field, absent until #290.
+
+Fix #312 (the first real train, 28-11: a split half gated on the bare base, a Version commit on a stale branch, the
+right half never run): tests first: commit "Tests first: #312 train split, stale branches, both halves (failing)"
+(`test/journeys/merge-train-split.test.js`; the fixture's `behind` option models PR branches behind the base).

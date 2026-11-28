@@ -102,6 +102,8 @@ function other() {
   if (args[0] === "pr" && args[1] === "merge" && pr) {
     const match = option("--match-head-commit"), current = process.env.FAKE_GH_MOVED_HEAD || pr.headRefOid;
     if (match && match !== current) { process.stderr.write("GraphQL: Head branch was modified. Review and try the merge again. (mergePullRequest)\n"); process.exitCode = 1; return; }
+    // FAKE_GH_MERGE_REFUSE=<n>: GitHub refuses PR #n's merge (a conflict GitHub sees, as the 28-11 train met)
+    if (process.env.FAKE_GH_MERGE_REFUSE === String(pr.number)) { process.stderr.write("GraphQL: Pull Request has merge conflicts (mergePullRequest)\n"); process.exitCode = 1; return; }
     let made = null;
     if (process.env.FAKE_GH_MERGE_COMMIT && remote) {
       made = mergeCommit(pr.baseRefName, current, `Merge pull request #${pr.number}`);
