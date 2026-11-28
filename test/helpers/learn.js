@@ -55,6 +55,7 @@ function learnProject(t, config = {}) {
     applyAsync(file) {
       return new Promise((resolve) => {
         const child = spawn(process.execPath, [CLI, "story", "learn", "--apply", file], { cwd: p.wt, env: env(), windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+        t.after(() => { if (child.exitCode === null) child.kill(); }); // a failed test never leaves it running
         let stdout = "";
         child.stdout.on("data", (d) => { stdout += d; });
         child.stderr.on("data", () => {});

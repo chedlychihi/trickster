@@ -83,7 +83,7 @@ command, then the forced facts; it never writes the list, saves its breaks to `<
 `--new` reports only breaks missing from that snapshot. `story log` and `story show --full` print every log entry. Phase 4: job cards (`trickster story card`,
 refused for a feature or fix story until its failing tests are recorded, except the light path), the orchestrator's check and batch, the
 planner (`trickster story plan --path`: the ranked path, the parallel work and the parked stories), the board sweep
-(`trickster story sweep [--json]`, `sweep apply <file>`: triage, re-homes, quick wins and the path in one round), the
+(`trickster story sweep [--json]`, `sweep apply <file>`: triage, re-homes, quick wins and the path in one round), watch and learn (#329: `trickster story learn` at session end and Batch done reads this session's transcript on this machine, redacts secrets and sends only a small pack of your prompts, inline, to a haiku agent `prompt-reader` on the same model provider as the session; `learn --apply` files a cause repeated 3 times as an Inbox idea with its evidence, nothing else changes; off: `learn.enabled` false, other keys `learn.minFindings`, `maxIdeas`, `tokenCap`, `timeoutSeconds`), the
 hooks that track running agents and check PR bodies, `trickster doctor --audit`, and overrides of core agents,
 skills and rules (`trickster rule`). Phase 6: `trickster dashboard [--port N] [--restart | --ensure]`, a local dashboard on
 127.0.0.1 (Board with Running now, story panel, to-do list, Checks, Runs, and your project's extension pages);

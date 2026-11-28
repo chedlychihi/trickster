@@ -421,7 +421,6 @@ approves its summary. Every key has a default; the values below are an example w
   "references": [],                  // picks: { name, link, areas: [<area>], researched: "YYYY-MM-DD" | null }
   "referencesRejected": [],          // { name, reason, date: "YYYY-MM-DD" }; never suggested again (case-insensitive)
   "referenceMaxAgeDays": 180,         // positive integer; research is stale after this many calendar days
-
   "extensions": [                     // round 5: a project's own parts
     { "kind": "page",  "name": "Coverage", "module": "tools/dashboard/coverage-page.js" },
     { "kind": "lane",  "name": "e2e", "command": "npm run test:e2e", "files": ["e2e/**", "src/**"] },
@@ -586,8 +585,9 @@ CPU cap (#86, #223) built: a capped check warns at its start, names the cap in a
 children on every CPU except 0-1, and doctor names the cap (`scripts/lib/cpu.js`, `test/cpu-cap.test.js`). Hook shell-traps (#295) prints a prompting command's prompt-free way.
 
 Light path (#76) built: qualifying fix/chore cards save `--path light`; their builder writes the failing-test and
-fix commits, one review at the end, and one full suite at ship. Config `prGate.lightPath` can tune or disable it;
-the tests-first commit-order and merge gates remain unchanged. Spec: [light-path](light-path.md).
+fix commits, one review at the end, and one full suite at ship. Config `prGate.lightPath` can tune or disable it; the tests-first commit-order and merge gates remain unchanged. Spec: [light-path](light-path.md).
+
+Watch and learn (#329) built: `trickster story learn` packs the session's prompts (`scripts/lib/transcript.js`, `scripts/story/learn.js`), agent `prompt-reader` labels them, `--apply` (`learn-apply.js`) files repeated causes as Inbox ideas and one `learned` fact; `learn.*` keys; skills `session-end` step 6 and batch.md. Spec: [watch-and-learn](watch-and-learn.md).
 
 Story management PR 1 (#22) built: model and verbs for main stories, milestones, Inbox exits, resolutions and log,
 with the Done when gate, facts and restore. PR 2 built: the format 2 migration (`scripts/story/migrate-steps.js`, run by
@@ -644,8 +644,7 @@ A lane that ran and failed at collect (the tests-first stage that does not fail,
 saves the job as `red` with a reason naming the lane; `codex run` then replaces it, keeping the old clone, report and
 record with the `replaced-` suffix, as for any red or collected job. The other refusals (moved HEAD or branch, changed git setup, tree
 mismatch, tests in the code patch, an unapproved or broken lane) change nothing: the job stays `done`.
-Skill `codex` and its short prompt rules describe collection and review. Tests: `test/phase7-codex.test.js` (fake
-Codex only). Windows process-tree tests need an unrestricted host: this sandbox denies taskkill.
+Skill `codex` and its short prompt rules describe collection and review. Tests: `test/phase7-codex.test.js` (fake Codex only). Windows process-tree tests need an unrestricted host: this sandbox denies taskkill.
 
 Phase 9 built: generic project-local importer, read-only dry-run, validated neutral shape, preserved ids and in-flight work, source-hash idempotence and per-clone import guidance; revert uses the untouched old backup.
 Phase 5b1 built: light/docs-only checks, HEAD status and reuse, merge-only base sync, a ship queue (one ship per branch, two branches at once), PR/story facts, merge/Look OK gate, retained check/ship runs. Ship gates (#228) built: the audit before the lanes, the first red lane stops the rest (fallback last), PR-body placeholders healed, a card-reviewer's APPROVED auto-ships the hand-off.

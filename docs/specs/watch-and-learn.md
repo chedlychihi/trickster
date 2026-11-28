@@ -190,5 +190,10 @@ approvals never count. The rest was settled alone, each the safe choice:
 
 ## Status
 
-Spec 28-11, owner Q&A 1 round (answers on story #329); spec review round 1 applied. Not built: tests first, after
-`fix/a-325-away-handback` merges.
+Spec 28-11, owner Q&A 1 round (answers on story #329); spec review round 1 applied. Built on branch
+`feature/a-329-watch-and-learn` (after `fix/a-325-away-handback` merged): `scripts/lib/transcript.js`,
+`scripts/lib/not-the-user.js`, `scripts/lib/config-learn.js`, `scripts/story/learn.js` (the pack) and
+`scripts/story/learn-apply.js` (`--apply`, split for the 260-line limit), agent `prompt-reader`, skills `session-end`
+step 6 and `orchestrate/batch.md`. The agent lists `tools: Read`: Claude Code gives an agent without `tools` every
+tool, so "no tools" is the prompt's rule ("never use a tool"). A `learned` fact's `filed` is a list of `{ category,
+total }` (a "seen again" one with `again: true`), the session's marks. Not run yet: the real run of the Test plan.
