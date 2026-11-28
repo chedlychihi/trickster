@@ -15,6 +15,7 @@ const { shipping, put, read } = require("../helpers/ship");
 const { openStore } = require("../../scripts/story/store");
 const { addStory } = require("../../scripts/story/stories");
 const { fakeBrowser } = require("../helpers/fake-browser");
+const { until } = require("../helpers/dashboard-live");
 
 async function freePort() {
   const server = net.createServer();
@@ -78,6 +79,8 @@ test("ui look: before/after pictures of every page on the story, the server tree
   }
   const pids = p.started();
   assert.equal(pids.length, 2, "one server per side");
+  // a stopped process may still be ending under load: poll with a deadline, never check at once (#64)
+  for (const pid of pids) await until(() => !alive(pid), 30000).catch(() => {});
   for (const pid of pids) assert.equal(alive(pid), false, `server ${pid} stopped`);
   assert.equal(p.worktrees(), 2, "the base worktree is removed");
   assert.ok(fs.existsSync(path.join(p.wt, "node_modules/marker/index.js")), "the linked node_modules survives the removal");

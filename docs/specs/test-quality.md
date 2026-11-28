@@ -52,7 +52,8 @@ Open questions: none (decisions below). The rule's lines cite web sources now; t
   - cleanup: removal retries and never throws;
   - one behaviour per test, named for it ("refuses X when Y"); arrange, act and assert read in order;
   - load: a test passes with the whole suite running twice in parallel on the machine; a load-sensitive test proves
-    behaviour by what happened (output, files written, order of events), never by elapsed time (#64);
+    behaviour by what happened (output, files written, order of events), never by elapsed time; a process just
+    stopped is checked with a deadline poll, never at once (#64);
   - flakes: a flaky test is fixed, or skipped with an issue linked in the skip reason; never re-run.
 - Ratchets (`doctor --audit`, counted per call site in `test/**`, baseline in the audit file, same shape as the
   existing ratchets):
