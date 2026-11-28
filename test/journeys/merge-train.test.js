@@ -112,6 +112,11 @@ test("races: the base moved while the dev Version commit was certified: that PR 
   const tags = p.remoteGit("for-each-ref", "--format=%(refname)", "refs/tags").split("\n").filter(Boolean);
   assert.deepEqual(tags, ["refs/tags/v0.1.2"], "no tag for a group that did not merge whole");
   assert.deepEqual(p.left(), { worktrees: [], refs: [] });
+  assert.equal(run.status, 1, "a train stopped before its last merge is not a success");
+  const runs = fs.readFileSync(path.join(p.state, "runs.jsonl"), "utf8").split("\n").filter(Boolean).map(JSON.parse).filter((one) => one.kind === "train");
+  assert.deepEqual(runs.map((one) => one.status), ["stopped"], "the runs log says stopped, as a stopped check does");
+  const records = fs.readdirSync(path.join(p.state, "checks")).filter((name) => name.includes("-train-")).map((name) => JSON.parse(fs.readFileSync(path.join(p.state, "checks", name), "utf8")));
+  assert.deepEqual(records.map((one) => one.lanes.map((lane) => lane.status)), [["stopped"]], "the Running now record is not green");
 });
 
 test("races: a PR pushed while in the train leaves it, the rest restart and merge; nothing unmerged is pushed", TIMEOUT, (t) => {
