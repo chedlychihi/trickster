@@ -404,7 +404,7 @@ gaps.
 | Ship by script: base merged in, cheap gates, check, PR | scripts/qa/ship.js:1-320 | done scripts/ship/ship.js:1-122 | n/a | |
 | Ship self-heals: doc-size baselines, PR body | scripts/qa/ship-fixes.js:1-71 | done hooks/pr-format.js:19-32 (PR body; doc sizes are report only, owner 28-11) | #228 | |
 | Ship queue in merge order, `run` ships them one by one | scripts/qa/ship-queue.js:1-275 | partial scripts/ship/queue.js:17-31 (one branch waits its turn, two branches at once; no order kept) | #228 | |
-| Auto-ship of an APPROVED branch | scripts/qa/ship-ready.js:1-104 | done scripts/ship/auto-ship.js:1-37 | #228 | |
+| Auto-ship of an APPROVED branch | scripts/qa/ship-ready.js:1-104 | done scripts/ship/auto-ship.js:1-40 | #228 | |
 | Cheap gates before the long lanes | scripts/qa/cheap-gates.js:1-57 | done scripts/checks/cheap-gates.js:1-34 | n/a | |
 | Local check, posted as the PR's "local checks" status | scripts/qa/local-checks.js:1-482; lib/pr-checks.js:1-219 | done scripts/lanes/check.js:1-129; ship/status.js:1-37 | n/a | |
 | The check's source certificate | scripts/qa/local-checks-source.js:1-26 | done lib/source.js:1-30 | n/a | |
