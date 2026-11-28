@@ -26,9 +26,12 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
   const clone = () => cloneIdOf(dir);
   const kinds = extensionKinds(settings);
   const factKinds = Facts.extensionFacts(settings);
-  // The next id is past every id this clone's facts name too: a list deleted or set aside never hands out #1 again
+  // The next id is past every id this clone's facts name too: a list deleted or set aside never hands out #1 again;
+  // and past an import's maxId (stories the adapter left in the source)
   const floored = (list) => {
     const ids = Facts.readFacts(factsFile).facts.map((fact) => localIdOf(fact, clone())).filter((id) => id !== null);
+    const maxId = readJson(path.join(dir, "import.json"), null)?.maxId;
+    if (Number.isSafeInteger(maxId)) ids.push(maxId);
     return { ...list, next: Math.max(list.next, ...ids.map((id) => id + 1)) };
   };
   const read = () => floored(normalize(readJson(file, null), { kinds }));

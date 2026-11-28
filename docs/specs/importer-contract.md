@@ -55,14 +55,16 @@ rerun the same adapter with the same source: it rewrites the queue from the adap
 queue, then sets the mark. An `import.json` from before the mark (no `queued` key) counts as queued when its queue file
 exists, and gets `queued: true` written. Once queued, a queue emptied later (e.g. by shipping) is never refilled, so its
 entries never ship twice; only a missing queue file is written again. One narrow window remains: a crash after the queue
-write but before the mark write, then shipping that drains the queue, then a rerun refills it from the source. For an older importer crash that left a queue without `import.json`, stop
-shipping, move that queue aside as a backup, and rerun the import from the untouched old source; inspect the saved
-queue before resuming shipping. Keep the old source and any saved queue until recovery has been verified.
+write but before the mark write, then shipping that drains the queue, then a rerun refills it from the source.
+For an older importer crash that left a queue without `import.json`, stop shipping, move that queue aside as a backup,
+and rerun the import from the untouched old source; inspect the saved queue before resuming shipping. Keep the old
+source and any saved queue until recovery has been verified.
 
-`<state>/import.json` records `version`, `adapter`, `sourceHash`, `counts` and, once the queue is written, `queued`.
-The source hash is SHA-256 over the adapter's returned object with object keys recursively sorted (array order retained).
-The same adapter/hash preserves state, including after new work, and writes the queue only as the recovery rule above says; a changed
-source is refused. Each clone runs its own import. With an importer configured and neither `import.json` nor
+`<state>/import.json` records `version`, `adapter`, `sourceHash`, `counts`, `queued` and the adapter's `maxId` if any
+(the story store floors the next id with it, so a list rebuilt by `doctor --restore` keeps the floor).
+The source hash is SHA-256 over the adapter's returned object with object keys recursively sorted (array order
+retained). The same adapter/hash preserves state, including after new work, and writes the queue only as the recovery
+rule above says; a changed source is refused. Each clone runs its own import. With an importer configured and neither `import.json` nor
 `facts.jsonl`, story commands name `trickster import --from <adapter>` and create no state. An imported clone can rebuild
 a deleted story list with `doctor --restore`. Reverting the adoption PR
 (config and project extensions) makes the old workflow read the untouched old files: all post-import stories and facts
