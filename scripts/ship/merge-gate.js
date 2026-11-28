@@ -56,15 +56,19 @@ async function judge(ctx, gate, { dir, base, files, baselines }) {
     notes: [...new Set(head.filter((one) => !blockedFiles.includes(one.file)).map((one) => one.file || one.text))] };
 }
 
-/** Runs the gate for `pr` (number, headRefOid, baseRefName) against the base's `gate.config`; throws where it stops the merge */
-async function localGate(ctx, gate, pr) {
+/** Runs the gate for `pr` (number, headRefOid, baseRefName) against the base's `gate.config`; throws where it stops the merge.
+ *  `local`: headRefOid is an unpushed commit of this clone (the dev channel's version commit), gated before its push */
+async function localGate(ctx, gate, pr, { local = false } = {}) {
   const { root, trust } = ctx, sha = pr.headRefOid.toLowerCase(), base = pr.baseRefName || gate.config.branches.base;
   const ref = `${REFS}/${process.pid}`, short = sha.slice(0, 7), pass = gate.config.env.pass;
   clearStaleRefs(root);
   try {
-    try { git(root, "fetch", "--quiet", "origin", `+refs/pull/${pr.number}/head:${ref}`); } catch { throw new Error(`could not fetch PR #${pr.number}'s head from origin; the merge gate runs it locally`); }
-    const got = git(root, "rev-parse", ref).toLowerCase();
-    if (got !== sha) throw new Error(`PR #${pr.number} head moved to ${got} during the merge; run trickster merge ${pr.number} again`);
+    if (local) git(root, "update-ref", ref, sha); // the private ref holds the unpushed commit while the gate runs
+    else {
+      try { git(root, "fetch", "--quiet", "origin", `+refs/pull/${pr.number}/head:${ref}`); } catch { throw new Error(`could not fetch PR #${pr.number}'s head from origin; the merge gate runs it locally`); }
+      const got = git(root, "rev-parse", ref).toLowerCase();
+      if (got !== sha) throw new Error(`PR #${pr.number} head moved to ${got} during the merge; run trickster merge ${pr.number} again`);
+    }
     return await withBase(ctx, base, async (dir) => {
       const files = git(root, "diff", "--name-only", "--no-renames", "-z", mergeBase(root, base, sha), sha).split("\0").filter(Boolean);
       const planned = makePlan(gate.config, files).lanes;
