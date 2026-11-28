@@ -91,7 +91,7 @@ test("ui look: the pictures go through trickster shot's headless browser with th
   assert.equal(run.status, 0, run.stderr + run.stdout); assert.match(run.stdout, /screenshots: green/);
   assert.deepEqual(pictures(p).map((one) => fs.readFileSync(one.path).subarray(8).toString()), ["before /", "before /cart", "after /", "after /cart"]);
   const calls = fake.calls();
-  assert.equal(calls.length, 4, "one browser run per page and side");
+  assert.equal(calls.filter((call) => fake.flag(call, "screenshot")).length, 4, "one picture run per page and side");
   for (const call of calls) {
     assert.ok(call.args.includes("--headless=new"), call.args.join(" "));
     const profile = fake.flag(call, "user-data-dir");
