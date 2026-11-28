@@ -9,9 +9,13 @@ function filesOf(root, ...parts) {
   return files;
 }
 
-/** The files (relative to root) under parts whose text matches pattern */
+// A binary file's random bytes can spell a word: skipped by its extension, or a NUL byte in its first 8000 bytes
+const BINARY = /\.(png|jpe?g|gif|ico|woff2?)$/i;
+const binary = (bytes, file) => BINARY.test(file) || bytes.subarray(0, 8000).includes(0);
+
+/** The text files (relative to root) under parts whose text matches pattern */
 const offenders = (root, parts, pattern) => filesOf(root, ...parts)
-  .filter((file) => pattern.test(fs.readFileSync(file, "utf8")))
+  .filter((file) => { const bytes = fs.readFileSync(file); return !binary(bytes, file) && pattern.test(bytes.toString("utf8")); })
   .map((file) => path.relative(root, file));
 
 module.exports = { offenders };

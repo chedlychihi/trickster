@@ -43,6 +43,7 @@ function lockFixture(t, laneExtra = {}) {
   p.git("worktree", "add", "-q", "-b", "feature/y", p.wt2, "feature/x");
   p.home = path.join(p.dir, "home é");
   fs.mkdirSync(p.home);
+  delete process.env.TRICKSTER_LOCKS_DIR; // these tests read the locks in the private HOME
   // after-hooks run in registration order: the project's folder cleanup runs first, so a late release finds no folder
   p.release = () => { if (fs.existsSync(p.dir)) fs.writeFileSync(path.join(p.dir, "release"), "x"); };
   t.after(p.release); // a lane still holding never outlives its test
