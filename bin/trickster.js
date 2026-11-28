@@ -68,6 +68,8 @@ function doctor() {
   if (state.pin) lines.push(state.dev ? `pin: dev → ${state.pin} (current.json)` : `pin: ${state.pin} (trickster.config.json)`);
   if (state.problem) lines.push(`problem: ${state.problem}. ${fixLine(state.pin)}`);
   if (state.dir) lines.push(`pinned copy: ${state.dir}, verified (sha256 ${state.sha.slice(0, 12)})`);
+  const shimNote = require("../scripts/install/shim").shimNote(); // a note: the exit code stays
+  if (shimNote) lines.push(shimNote);
   let configProblem = null;
   if (state.top && state.skip === undefined) {
     try {

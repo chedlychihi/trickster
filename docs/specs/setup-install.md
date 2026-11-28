@@ -107,7 +107,10 @@ Open questions: none (decisions below).
   the nearest `trickster.config.json` upward and runs `<state>/pkg/v<pin>/bin/trickster.js`; outside a project it says
   so. The user PATH is changed only on yes. Windows: the user `Path` value under `HKCU\Environment`, kept as
   `REG_EXPAND_SZ`, the folder appended once, then a settings-change broadcast; never `setx` (it cuts at 1024
-  characters) and never the machine Path.
+  characters) and never the machine Path. `trickster update` re-copies the runner (`trickster-shim.js`) when the shim
+  file is in that folder: no PATH change, no question, nothing created when there is no shim (#275, owner 28-11).
+  Doctor notes a runner whose bytes differ from the package's `shim-run.js`, naming its path and `trickster setup
+  --shim`; a note, the exit code unchanged.
 - Lows built with part 2 (owner 25-11; issues #59 and #31): (a) `scripts/checks/setup.js` main-checkout line: a
   plugin enabled at user scope is a warning naming the project install still needed, never a fail; (b) the unused
   `{ REPAIRS = [] }` defaults in `scripts/install/plugin-settings.js` and `update.js` removed; (c) the settings
@@ -148,7 +151,8 @@ Part 1 (`test/setup-install.test.js`): passes: `git commit -m "x --no-verify"`, 
 Part 2 (`test/setup-install.test.js`, fake `claude` script): from a worktree, the lines run in the main checkout in
   order: update first; the remove/add/install fallback only when the version did not move; `remove` always carries
   `--scope project`; then `trickster update`. The shim runs the pinned copy of the nearest project; outside a project
-  it says so; the PATH change only on yes, once, kept expandable (a fake registry). The marketplace add line carries
+  it says so; the PATH change only on yes, once, kept expandable (a fake registry); update re-copies a stale runner
+  without reading the Path, and doctor notes one (`test/setup-install-part2.test.js`). The marketplace add line carries
   `#v<version>`; a stale worktree install record is uninstalled from its worktree first. Lows: a user-scope plugin
   gives the setup warning, not a fail; the REPAIRS step reports what it removed; a `worktreeRoot` inside the state
   folder is refused naming it; the source's git calls carry `protocol.ext.allow=never`; a failed restore of the old
@@ -185,6 +189,10 @@ Part 2 built (25-11): `trickster update --from-chat <version>` runs the update l
 pinned copy; macOS/Linux write the shim file only and print the one profile line, no profile is edited); lows a-g done
 (d was the test spacing). Automated tests use a fake `claude` and a fake registry; the real run (the `#v<version>` ref,
 update from chat with a stale worktree record, PATH in the owner's PowerShell) remains open.
+#275 built (28-11): `refreshShim` (`scripts/install/shim.js`) runs at the end of `trickster update`, never touching
+the user Path; doctor's `shimNote` flags a stale runner (`test/setup-install-part2.test.js`). `test/helpers/project.js`
+gives each test process a private temp HOME/USERPROFILE, so no test run refreshes or reads the real shim
+(`test/private-home.test.js`).
 Part 3 built (26-11): config `channel` (`release` default, `dev`; an optional key with a default, so no migration
 step); `scripts/lib/dev-version.js` (`compareVersions`, `nextDevVersion`, `newestFor`); `trickster merge` in a `dev`
 project commits the bump on the PR's branch with git plumbing (`scripts/ship/dev-release.js`), certifies that head
