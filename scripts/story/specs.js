@@ -120,7 +120,7 @@ function specSources(store, items, { git = runGit } = {}) {
     if (!texts.has(key)) { const done = call(["show", key]); texts.set(key, done?.status === 0 ? done.stdout : null); }
     return texts.get(key);
   };
-  for (const item of items) {
+  for (const item of items.filter(isOpen)) {
     const branch = readable ? branchOf(item) : null;
     const sources = [], own = new Set([item.id]);
     if (readable) for (const [file, ids] of headingsOf(branch || baseRef)) {

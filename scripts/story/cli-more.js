@@ -1,6 +1,6 @@
 // `trickster story …`, the project's memory around the stories (cli.js keeps the list itself):
 //   estimate <id> | plan <minutes>          a story's phases and total; the Next stories that fit in that time
-//   plan --path                             the planner: Path, Parallel now, Parked, Postponed (planner.js)
+//   plan --path                             the planner: Path, Parallel now, Parked, Postponed, Clashes (planner.js, specs.js)
 //   of --branch <b> [--pr <n>]              the open story of a running check (exit 1: none)
 //   decision add "<what>" [--why …] [--asked-by …] [--path <p>]… [--pr n] | decisions [--path <p>]…
 //   round add <round.json> | round previous <area> | round outcome <round> <finding> '<json>'
@@ -42,7 +42,11 @@ function run(command, rest, { store, env = process.env, out = console.log, err =
       return 0;
     }
     case "plan": {
-      if (rest[0] === "--path") { out(require("./planner").planText(store.read(), handoffs.readSession(store.dir), ctx())); return 0; }
+      if (rest[0] === "--path") {
+        const list = store.read();
+        out(require("./planner").planText(list, handoffs.readSession(store.dir), { ...ctx(), config: store.config, specs: require("./specs").specSources(store, list.items) }));
+        return 0;
+      }
       const minutes = Number(rest[0]);
       if (!(minutes > 0)) return fail("Usage: trickster story plan <minutes> | plan --path");
       const next = statesOf(store.read().items.filter((item) => item.stage !== "done")).find((state) => state.id === "next").items;

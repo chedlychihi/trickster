@@ -85,13 +85,14 @@ function parallelNow(path, list, facts, slots, clone = null) {
   return { you, agents, testWriter };
 }
 
-/** Pure: the open stories off the path that no path story waits on (the parked ones), in Next order */
-function offPath(list, path) {
+/** Pure: the open stories off the path that no path story waits on (the parked ones), in Next order; facts: merged ones left out */
+function offPath(list, path, facts = [], clone = null) {
   const on = new Set((path || []).map((entry) => entry.id));
+  const gone = new Set(mergedOf(list, facts, clone).map((one) => one.id));
   const open = openOf(list);
   const needed = new Set(open.filter((item) => on.has(item.id)).flatMap(afterIds));
   // An in-progress story is always on the path: off it, it merged (Merged, not moved) or sits in a cycle (its own line)
-  return open.filter((item) => !on.has(item.id) && !needed.has(item.id) && !IN_PROGRESS.includes(item.stage)).sort((a, b) => byOrder(a, b) || a.id - b.id);
+  return open.filter((item) => !on.has(item.id) && !gone.has(item.id) && !needed.has(item.id) && !IN_PROGRESS.includes(item.stage)).sort((a, b) => byOrder(a, b) || a.id - b.id);
 }
 
 // A start after `at`: an agent started on the story, or a stage move past To do
@@ -150,7 +151,7 @@ function planText(list, session, ctx = {}) {
   const clashes = pathClashes(path, ctx);
   const lanes = parallelNow(path, list, ctx.facts, SLOTS, ctx.clone);
   const late = postponed(list, session, ctx.facts, ctx.clone);
-  const parked = offPath(list, path);
+  const parked = offPath(list, path, ctx.facts, ctx.clone);
   return [
     "Path", ...path.map((entry, at) => `  ${at + 1}. ${pathLine(entry)}`),
     "Parallel now", `  you: ${lanes.you === null ? "none" : named(list, lanes.you)}`,

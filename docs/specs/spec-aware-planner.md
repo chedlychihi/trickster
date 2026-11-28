@@ -239,4 +239,5 @@ The real run: through Claude Code in this repository: `story plan --path` places
 ## Status
 
 Spec 28-11, owner Q&A 1 round (the decision on #326 of 28-11), review round 1 applied (owner: `planner.sharedFiles`).
-Not built.
+Tests first: 4931a7b. Built 28-11: `scripts/story/specs.js`, `scripts/lib/config-planner.js`, the planner, sweep and card-save
+changes; `story sweep`'s CLI lives in `scripts/story/sweep-apply.js`. The real run in this repository is left.

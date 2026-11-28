@@ -244,3 +244,10 @@ test("in progress (#317): a story ranked 8th is on the path with its open wait p
   assert.equal(order.filter((id) => id <= 7).length, 6, `6 other stories: ${order}`);
   assert.equal(order.length, 8);
 });
+
+test("merged (#317): a To do story whose linked PR merged (a part, nothing started since) is not Parked", T, () => {
+  const list = listOf(story(1), story(19, { title: "Setup: part 3", link: { pr: 94 } }));
+  const text = textOf(list, { facts: [mergedFact(19, 94)] });
+  assert.deepEqual(under(text, "Merged, not moved"), ["  #19 (Setup): PR #94 merged: move it (story set 19 --stage done)"]);
+  assert.ok(!(under(text, "Parked") || []).some((line) => line.includes("#19")), text);
+});

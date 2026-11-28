@@ -1,6 +1,6 @@
 // The planner's journey (docs/specs/planner.md, Test plan "Journey", story #87): a throwaway project (spaces and
 // non-ASCII letters in its path, helpers/project.js) and `trickster story plan --path` run as the user would. 8 stories,
-// not 6: the path holds at most 6 (Spec values), so 2 more give the Parked part something to show.
+// not 6: the path holds at most 6 besides the in-progress #4 (spec-aware-planner.md, #326), so #8 is parked.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -33,11 +33,11 @@ test("plan --path: path with estimates and unblocks, parallel, parked in that or
   assert.ok(at.every((index) => index >= 0) && at[0] < at[1] && at[1] < at[2], `the parts in order:\n${output}`);
   assert.match(output, /#1 \([^)]*\) · \d+ min · unblocks #2, #3/);
   const ids = pathIds(output);
-  assert.equal(ids.length, 6, output);
+  assert.equal(ids.length, 7, `6 stories and the in-progress #4:\n${output}`);
   assert.deepEqual(ids.slice(0, 2), [1, 4], "unblocks most first, then in progress");
   assert.match(partOf(output, "Parallel now", "Parked"), /#4\b/, "the spec Q&A is the user's lane");
   const parked = partOf(output, "Parked");
-  for (const id of [7, 8]) assert.match(parked, new RegExp(`#${id} \\(`));
+  assert.match(parked, /#8 \(/);
   for (const id of ids) assert.doesNotMatch(parked, new RegExp(`#${id} \\(`));
   assert.equal(p.list().batch, undefined, "the command never writes");
   p.ok("batch", "set", "Plan", ...ids.map(String), "--goal", "Base é first");

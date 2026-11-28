@@ -82,7 +82,8 @@ facts log moves them, `trickster story watch` reads the merged PRs on GitHub (tw
 command, then the forced facts; it never writes the list, saves its breaks to `<state>/check-snapshot.json`, and
 `--new` reports only breaks missing from that snapshot. `story log` and `story show --full` print every log entry. Phase 4: job cards (`trickster story card`,
 refused for a feature or fix story until its failing tests are recorded, except the light path), the orchestrator's check and batch, the
-planner (`trickster story plan --path`: the ranked path, the parallel work and the parked stories), the board sweep
+planner (`trickster story plan --path`: the ranked path, the parallel work and the parked stories; it reads each story's spec
+and card for `Depends on` order and file or config-FORMAT clashes, and `card save` warns of another branch's overlap), the board sweep
 (`trickster story sweep [--json]`, `sweep apply <file>`: triage, re-homes, quick wins and the path in one round), the
 hooks that track running agents and check PR bodies, `trickster doctor --audit`, and overrides of core agents,
 skills and rules (`trickster rule`). Phase 6: `trickster dashboard [--port N] [--restart | --ensure]`, a local dashboard on
