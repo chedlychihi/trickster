@@ -67,4 +67,5 @@ test("Needs-you strip escapes data-kind", () => {
   const html = needsBlock([{ id: 1, text: "t", kind: 'a"b<', unblocks: 0, updatedAt: "x" }]);
   assert.match(html, /data-kind="a&quot;b&lt;"/);
   assert.doesNotMatch(html, /data-kind="a"b/);
+  assert.match(needsBlock([]), /Nothing waits on you/, "no row and no Sweep row: the empty line");
 });

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // A lane for the merge-gate and approval tests: `gate-lane.js <name> <dir>` logs one JSON line per run to
 // <git common dir>/lane-runs.log (the folder a worktree of the project shares with its main checkout, so a test reads
-// what ran, where, and what the lane could see), and fails when a file under <dir> holds the word BROKEN.
+// what ran, where, and what the lane could see, `seen`: the files under <dir>), and fails when a file under <dir> holds the word BROKEN.
 // A file `lock-ref` in the folder it runs in makes it lock the private merge refs, so their removal fails; `hold` and
 // `move-head` (below) keep a merge train running or push a PR's branch while it is gated (test/journeys/merge-train.test.js).
 const fs = require("node:fs");
@@ -11,7 +11,8 @@ const { execFileSync } = require("node:child_process");
 const [name, dir = "."] = process.argv.slice(2);
 const common = path.resolve(execFileSync("git", ["rev-parse", "--git-common-dir"], { encoding: "utf8" }).trim());
 fs.appendFileSync(path.join(common, "lane-runs.log"), `${JSON.stringify({ lane: name, cwd: process.cwd(),
-  secret: Boolean(process.env.GATE_SECRET), shared: fs.existsSync("shared") })}\n`);
+  secret: Boolean(process.env.GATE_SECRET), shared: fs.existsSync("shared"),
+  seen: fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true }).map((one) => String(one).replace(/\\/g, "/")).sort() : [] })}\n`);
 if (fs.existsSync("lock-ref")) {
   const refs = path.join(common, "refs", "trickster-merge");
   if (fs.existsSync(refs)) for (const ref of fs.readdirSync(refs)) fs.writeFileSync(path.join(refs, `${ref}.lock`), "");

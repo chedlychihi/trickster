@@ -121,7 +121,7 @@ function main(rest, { store, env, out, cwd = process.cwd() }) {
       ? "Nothing left out: every story's state matches git, gh and the facts."
       : "Nothing left out in the readable local state; the GitHub check is incomplete.");
     const kindOf = (id) => list.items.find((item) => item.id === id)?.kind || null;
-    const needs = needsYou({ prs: data.prsRead ? data.prs : [], unlinked, stories: list.items, config: store.config });
+    const needs = needsYou({ prs: data.prsRead ? data.prs : [], unlinked, stories: list.items, config: store.config, facts: data.facts, clone: store.clone() });
     const away = awayPlan({ stories: list.items, config: store.config, ctx: { facts: data.facts, clone: store.clone(), kindOf, now: store.now() } });
     for (const text of [needs.line, away.line]) if (text) out(text);
     // the story check at session start: saved as the merge gate's snapshot, its breaks shown, never a block (#313)

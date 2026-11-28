@@ -81,7 +81,11 @@ test("Needs you: rows with kind, text, unblocks and their buttons, ordered by un
   const quiet = board3(t);
   quiet.patch(11, { needs: null }); quiet.patch(8, { stage: "building" }); quiet.patch(9, { stage: "building" });
   const empty = await serve(t, quiet.main);
-  assert.match(text(part(await get(empty), "needs-you")), /Nothing waits on you/);
+  // board3 keeps Inbox items, so #283's Sweep row still waits on you: no story row, no empty line
+  const quietBlock = part(await get(empty), "needs-you");
+  assert.equal(elements(quietBlock, '<div\\b[^>]*\\bdata-need="', "div").length, 0);
+  assert.match(text(quietBlock), /Sweep:/);
+  assert.doesNotMatch(text(quietBlock), /Nothing waits on you/);
   assert.match(await get(empty), /<title>Board · trickster<\/title>/, "no (0)");
 });
 

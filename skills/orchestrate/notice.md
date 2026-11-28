@@ -19,8 +19,8 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
    context, a stronger model, a split or a ruling.
 2. Save the report with `story log <id> --kind report "<text>"`, never a step; decisions and notes use their log kinds.
    New findings start in the Inbox (`story idea`), then skill `triage`; only accepted to-dos within "Done when" are
-   steps. Stage, agent and PR follow from facts. Run `trickster story orchestrate`, surface stale items
-   (`stories.staleDays`: keep, snooze, merge or drop); the user confirms drops. Apply `list.md`'s re-triage and the
+   steps. Stage, agent and PR follow from facts. Run `trickster story orchestrate`; stale and buried items
+   wait for the next sweep (`list.md`), never a question here. Apply `list.md`'s re-triage and the
    migration's "Done when" round: the orchestrator proposes lines, 4 per question, the owner confirms or edits.
 3. Built, a card job:
    - Light path: keep owner look/refine rounds with the same builder (message while running, else its hand-off), each

@@ -37,12 +37,14 @@ function startRule(readyPrs, { autoMerge, waitMinutes, now = Date.now() }) {
 /** A red train split by order into two halves, the first one the longer */
 const halves = (list) => [list.slice(0, Math.ceil(list.length / 2)), list.slice(Math.ceil(list.length / 2))];
 
-/** The tip: each PR's `head` merged in order onto `base`, no checkout touched; a PR conflicting with the ones before leaves */
+/** The tip: each PR's `head` merged in order onto `base`, no checkout touched; a PR conflicting with the ones before, or
+ * changing no file over them (its gate would test nothing, #312), leaves */
 function build(root, base, prs) {
   const tree = (onto, head) => { try { return git(root, "merge-tree", "--write-tree", onto, head).split("\n")[0]; } catch { return null; } };
   const tips = [base], members = [], left = [];
   for (const pr of prs) {
     const made = tree(tips.at(-1), pr.head);
+    if (made === git(root, "rev-parse", `${tips.at(-1)}^{tree}`)) { left.push({ pr, empty: true }); continue; }
     if (!made) {
       const at = tips.findIndex((tip) => !tree(tip, pr.head)); // the first PR it conflicts with (0: the base itself)
       left.push({ pr, with: at > 0 ? members[at - 1] : null });
@@ -89,14 +91,20 @@ async function runGroup(t, prs) {
   git(root, "fetch", "--quiet", "origin", `+refs/heads/${t.base}:refs/remotes/origin/${t.base}`);
   const base = git(root, "rev-parse", `origin/${t.base}`);
   const first = build(root, base, prs.map((pr) => ({ ...pr, head: pr.headRefOid })));
-  for (const one of first.left) redPr(t, one.pr, { reason: one.with ? `conflicts with PR #${one.with.number}` : `conflicts with ${t.base}` });
+  for (const one of first.left) {
+    t.red = true;
+    redPr(t, one.pr, { reason: one.empty ? `changes no file over ${t.base} and the PRs before it: nothing to test` : one.with ? `conflicts with PR #${one.with.number}` : `conflicts with ${t.base}` });
+  }
   const members = first.members.map(({ head, ...pr }) => pr);
   if (!members.length) return;
   const last = members.at(-1);
-  // the dev channel: the Version commit on the group's last PR, inside the gated tip, pushed only once it is green
-  const { head: lastHead, version } = t.dev ? versionCommit(ctx, gate, repo, last) : { head: last.headRefOid };
+  // the dev channel: the Version commit on the group's last PR (its branch merged up to date with the base first),
+  // inside the gated tip, pushed only once it is green
+  const { head: lastHead, version } = t.dev ? versionCommit(ctx, gate, repo, last, { sha: base, name: `origin/${t.base}` }) : { head: last.headRefOid };
   const heads = members.map((pr) => (pr === last ? lastHead : pr.headRefOid));
-  const { tip } = build(root, base, members.map((pr, i) => ({ ...pr, head: heads[i] })));
+  const { tip, left } = build(root, base, members.map((pr, i) => ({ ...pr, head: heads[i] })));
+  // every PR of the group is in the gated tip, or nothing is gated or pushed
+  if (left.length) throw new Error(`Train: PR #${last.number}'s Version commit does not merge onto ${t.base} with PR ${listOf(members)}: nothing pushed`);
   t.tip = tip;
   try { await localGate(ctx, gate, { ...last, headRefOid: tip }, { local: true }); } catch (error) {
     if (!error.red) throw error;
@@ -124,7 +132,7 @@ async function runGroup(t, prs) {
       t.stopped = true; // exit 1 and a "stopped" run, as a stopped check
       return;
     }
-    mergePr(ctx, repo, pr, head);
+    try { mergePr(ctx, repo, pr, head); } catch (error) { throw new Error(`Train: PR #${pr.number} not merged: ${firstLine(error.message)}; the train stops`); }
     lastMerge = ghJson(["pr", "view", String(pr.number), "--repo", repo, "--json", "mergeCommit"], { cwd: root })?.mergeCommit?.oid || null;
     fact(pr, "merged", { pr: pr.number, base: t.base, sha: lastMerge, train: members.length });
     expected = lastMerge;

@@ -9,9 +9,19 @@ Read rule `story-writing` before writing to the list (`trickster rule rule:story
 - `trickster story orchestrate` lists every story the list no longer tells the truth about; `--fix` applies the facts
   first. Run it at session start, at every notice and before Batch done, and fix each line.
 
-## Triage
+## The sweep
 
-At session start and when something new appears (skill `triage`):
+The sweep asks every board decision in one place: at session start, and when the user says "sweep" or "replan".
+After `trickster story orchestrate --fix` and issue intake, `story sweep` prints Triage, Re-home (open steps
+on a Done story; `later:`, `Queued`, `Parked` steps), Quick wins (an unsized story counts as M), Path (`plan.md`)
+and Auto (steps with an agent-name prefix or `auto:`: every apply moves them to their log as reports, not in Away);
+it never writes. Add a one-line reason per proposal; per accept 1-2 "Done when" lines, a size (S, M, L) and the
+`leverage` tag where it fits; a home where it has none. Then **one** round, one question per section, its top 4 as
+options (ticked = accepted); an unticked one gets its other exits in a second round only if needed. The accepted
+ones (`story sweep --json` gives each as an apply item; add `doneWhen`, `size`, `tag`, `reason`, `until`; the batch
+is `{ "kind": "batch", "ids": [...] }`, accepted quick wins first in the batch's ids, then the path) go in a file
+`{ "sweepAt", "goal", "items" }` for `story sweep apply <file>`, which names each item it dropped; `story sweep
+apply --auto` does the Auto moves alone. Away: apply writes `later` proposals only. A new item between sweeps (skill `triage`):
 1. Inbox first: each idea, review follow-up, agent finding or unlinked issue is an Inbox item (`story idea`), never a
    step. Split mixed ideas, keep the user's words; propose a rewrite rather than silently changing them.
 2. Use `story triage`: accept under a main story, or as a step on an open story whose "Done when" it fits; duplicate
@@ -40,7 +50,7 @@ After each merge and each agent's report (`trickster:tracker` for a big pass):
 - Reports go to `story log <id> --kind report "<text>"`; decisions and notes use their log kinds, never steps.
 - Resolve each open step before its story: `story resolve <id>[.<step>] done|moved|duplicate|wont-do|parked` with the
   merged PR, destination, user's reason or hold date as required; nothing closes automatically or is deleted.
-- At session start, surface stale Inbox, parked and snoozed items (`stories.staleDays`): keep, snooze, merge or drop.
+- Old Inbox items, woken snoozes and buried steps come up in the sweep, never in a question of their own.
   The user confirms drops and `wont-do`; an agent records either as a `later` proposal.
 - Needs-you lines current: only what is still needed, with the exact command or clicks.
 - Stories linked under their main (`--parent <main id>`, one level); show caps as counts, a full main queues in Inbox.

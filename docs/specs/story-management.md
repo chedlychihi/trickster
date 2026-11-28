@@ -29,7 +29,7 @@ Flow:
   5. A story closes only with a resolution, and only when each open step has one: `done` (its merged PR), `moved` to
      #n, `duplicate` of #n, `wont-do` (reason), `parked` (open, on hold until a date, then back in the Inbox).
   6. Stale: an Inbox, parked or snoozed item untouched for `stories.staleDays` shows at session start and in the
-     Board's Inbox strip: keep, snooze, merge or drop. Nothing closes on its own.
+     Board's Inbox strip; the board sweep (docs/specs/board-sweep.md) proposes its exit. Nothing closes on its own.
   7. Caps are settings, shown as counts ("3/5 open"); a story for a full main story is an Inbox item queued for it.
   8. Migration (one time, `trickster update`): every step that isn't a to-do moves out (Spec values); nothing is
      deleted.

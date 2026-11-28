@@ -1,11 +1,13 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { context, source, git, template, requireRepo } = require("./context");
-const { checkBody } = require("../hooks/pr-format");
+const { checkBody, healBody } = require("../hooks/pr-format");
 const { withTurn } = require("./queue");
 const { syncBase } = require("./base");
 const { linkedStory } = require("./story");
 const { runCheck } = require("../lanes/check");
+const { changedFiles } = require("../lanes/plan");
+const { auditChanged } = require("./merge-gate");
 const { unapprovedLanes, unapprovedText } = require("../lanes/unapproved");
 const { post } = require("./status");
 const { appendRun } = require("../lib/runs");
@@ -48,8 +50,14 @@ async function ship(ctx, opts) {
       return stop(2, lines.join("\n"));
     }
     const bodyFile = path.resolve(ctx.root, opts.body);
-    const body = fs.readFileSync(bodyFile, "utf8");
-    const format = checkBody(body, template(ctx.root, ctx.config));
+    let body = fs.readFileSync(bodyFile, "utf8");
+    // Self-heal (#228): the template's own lines left in the body are dropped, written back so a re-run changes nothing
+    const healed = (text) => {
+      const next = healBody(body, text);
+      if (next !== body) { fs.writeFileSync(bodyFile, next); body = next; console.log("PR body: template placeholder lines dropped"); }
+      return checkBody(body, text);
+    };
+    const format = healed(template(ctx.root, ctx.config));
     if (!format.ok) return stop(2, format.errors.join("\n"));
     linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });
     const base = opts.base || ctx.config.branches.base;
@@ -59,16 +67,19 @@ async function ship(ctx, opts) {
     sha = source(ctx.root).sha;
     if (sync.conflicts) return stop(3, `Conflict with origin/${base}: ${sync.conflicts.join(", ")}. Resolve the merge, then ship again`);
     Object.assign(ctx, context(ctx.root));
-    const currentFormat = checkBody(body, template(ctx.root, ctx.config));
+    const currentFormat = healed(template(ctx.root, ctx.config));
     if (!currentFormat.ok) return stop(2, currentFormat.errors.join("\n"));
     if (isProtected(ctx.config, ctx.branch)) return stop(2, `Never ship protected branch ${ctx.branch}`);
     const merged = unapproved(base);
     if (merged) return merged;
+    // Audit first (#228): a new audit finding in a file the branch changes stops the ship before any lane, nothing pushed
+    const { blocked } = await auditChanged(ctx, { config: ctx.config }, { dir: ctx.root, base, files: changedFiles(ctx.root, base) });
+    if (blocked.length) { reason = "audit"; return stop(4, ["Audit red: doctor --audit finds new problems in files this branch changes:", ...blocked.map((one) => `- ${one.text}`)].join("\n")); }
     const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });
     let checked;
     try {
       const slot = await acquireHeavy({ mode: currentMode(ctx.root, ctx.config), job: "ship-check", story: story?.id ?? opts.story ?? "-" });
-      try { checked = await runCheck(ctx, { light: true, story: opts.story, base }, { post: false }); }
+      try { checked = await runCheck(ctx, { light: true, story: opts.story, base, failFast: true }, { post: false }); }
       finally { await slot.release(); }
     } catch (error) { return stop(4, `Light check red: ${error.message}`); }
     lanes = checked.lanes;

@@ -82,7 +82,8 @@ facts log moves them, `trickster story watch` reads the merged PRs on GitHub (tw
 command, then the forced facts; it never writes the list, saves its breaks to `<state>/check-snapshot.json`, and
 `--new` reports only breaks missing from that snapshot. `story log` and `story show --full` print every log entry. Phase 4: job cards (`trickster story card`,
 refused for a feature or fix story until its failing tests are recorded, except the light path), the orchestrator's check and batch, the
-planner (`trickster story plan --path`: the ranked path, the parallel work and the parked stories), the
+planner (`trickster story plan --path`: the ranked path, the parallel work and the parked stories), the board sweep
+(`trickster story sweep [--json]`, `sweep apply <file>`: triage, re-homes, quick wins and the path in one round), the
 hooks that track running agents and check PR bodies, `trickster doctor --audit`, and overrides of core agents,
 skills and rules (`trickster rule`). Phase 6: `trickster dashboard [--port N] [--restart | --ensure]`, a local dashboard on
 127.0.0.1 (Board with Running now, story panel, to-do list, Checks, Runs, and your project's extension pages);
@@ -91,7 +92,7 @@ it prints its address and a start token every button needs. Dashboard part 1 add
 tokens, for example `"dashboard": { "theme": { "accent": "#ff0000", "stage-building": "#00ff00" } }`.
 The [dashboard spec](docs/specs/dashboard.md) lists every token; the config check names unknown tokens and unsafe
 values. Dashboard part 3 (#74) adds main-story swimlanes and Flat view, shareable URL filters, card signals, Inbox
-triage, answers, check Stop requests, After merge by day and On hold. Running now is on the Board; `/running` and
+triage, answers, check Stop requests, After merge by day and On hold; Needs you's Sweep row opens the read-only `/sweep`. Running now is on the Board; `/running` and
 `/today` return 404. `dashboard.wip` sets advisory column limits (1–99); `dashboard.stageHints` overrides column hints
 (up to 120 characters). The implementation is under acceptance checks; supplied-test conflicts and the Windows
 process-tree and visual checks remain open. Dashboard part 4 (#75) draws the story panel whole (head, chips, stepper,
@@ -130,9 +131,13 @@ A clean green HEAD is saved in `<git common dir>/trickster/checks.json` and post
 Dirty checks remain diagnostic, and `--lane` runs only the named lane without certifying HEAD.
 
 `trickster ship --title "<title>" --body <file> [--story <id>] [--base <branch>]` requires a clean work branch.
-It fetches and merges `origin/<base>` when behind, runs the light check, pushes, creates or finds the open PR,
-posts the status, records the story's `pr` fact, and prints the URL. Conflicts exit 3 and name the files;
-a red check exits 4; unapproved lanes exit 5 before any lane runs, each listed with the `node "<path>/bin/trickster.js" approve <lane>` line (Claude Code's Allow prompt is the approval; `check` exits 1 with the same list). Ships wait in order in `<git common dir>/trickster/ship-queue.json`; dead processes drop out.
+It fetches and merges `origin/<base>` when behind, runs the merge gate's audit on the changed files (a new finding
+exits 4 before any lane, nothing pushed), runs the light check (its first red lane stops the rest; the fallback lane
+runs last), pushes, creates or finds the open PR, posts the status, records the story's `pr` fact, and prints the URL.
+Template lines left in the PR body are dropped first (an emptied section reads `None.`). Conflicts exit 3 and name the files;
+a red check exits 4; unapproved lanes exit 5 before any lane runs, each listed with the `node "<path>/bin/trickster.js" approve <lane>` line (Claude Code's Allow prompt is the approval; `check` exits 1 with the same list). Ships of one branch wait in order in `<git common dir>/trickster/ship-queue.json` (two branches ship at once); dead processes drop out.
+A card-reviewer's APPROVED on a story with a saved hand-off starts a detached `trickster ship --story <id>` in its worktree
+(no hand-off, or a PR already linked: none, the story log says why).
 A custom `prGate.localCheck` also runs after selected lanes, with the same per-clone approval and scrubbed
 environment. Docs-only light checks skip it.
 

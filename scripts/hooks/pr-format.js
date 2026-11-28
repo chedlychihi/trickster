@@ -12,12 +12,31 @@ const lf = (text) => String(text ?? "").replace(/\r\n?/g, "\n");
 // The bullet goes, a checklist box stays: "[ ] x" left unticked is the template's text, "[x] x" is the author's answer
 const strip = (line) => line.trim().replace(/^[-*]\s+/, "");
 
+const HEADING = /^#{2,3}\s+\S/;
+/** The template's own text lines (not headings, comments or blanks), stripped */
+const ownText = (template) => new Set(lf(template).split("\n").filter((line) => line.trim() && !/^#/.test(line.trim()) && !/^<!--/.test(line.trim())).map(strip).filter(Boolean));
+
+/** The body with the template's own lines dropped; a section the drop leaves empty reads "None." (ship's self-heal, #228) */
+function healBody(body, template) {
+  if (template === null) return body;
+  const own = ownText(template), out = [];
+  let heading = -1, dropped = false;
+  const close = () => { if (dropped && heading >= 0 && out.slice(heading + 1).every((line) => !line.trim())) out.splice(heading + 1, Infinity, "None.", ""); };
+  for (const line of lf(body).split("\n")) {
+    if (HEADING.test(line)) { close(); heading = out.length; dropped = false; }
+    if (own.has(strip(line))) dropped = true;
+    else out.push(line);
+  }
+  close();
+  return out.join("\n");
+}
+
 /** { ok, errors } of a PR body against the template's text (null: no template, nothing to check) */
 function checkBody(body, template) {
   if (template === null) return { ok: true, errors: [] };
   const lines = lf(template).split("\n");
-  const headings = lines.filter((line) => /^#{2,3}\s+\S/.test(line)).map((line) => line.replace(/^#+\s+/, "").trim());
-  const own = new Set(lines.filter((line) => line.trim() && !/^#/.test(line.trim()) && !/^<!--/.test(line.trim())).map(strip).filter(Boolean));
+  const headings = lines.filter((line) => HEADING.test(line)).map((line) => line.replace(/^#+\s+/, "").trim());
+  const own = ownText(template);
   const bodyLines = lf(body).split("\n");
   const found = new Set(bodyLines.filter((line) => /^#{2,3}\s+\S/.test(line)).map((line) => line.replace(/^#+\s+/, "").trim().toLowerCase()));
   const errors = headings.filter((heading) => !found.has(heading.toLowerCase())).map((heading) => `missing "## ${heading}" (the PR template's heading)`);
@@ -67,4 +86,4 @@ function main() {
 }
 
 if (require.main === module) process.exitCode = main();
-module.exports = { checkBody, mangledText };
+module.exports = { checkBody, healBody, mangledText };

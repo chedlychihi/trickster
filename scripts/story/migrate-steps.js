@@ -75,4 +75,4 @@ function migrateState(dir) {
   });
 }
 
-module.exports = { migrateList, migrateState, AGENT_REPORT, movedText };
+module.exports = { REPORT, IDEA, migrateList, migrateState, AGENT_REPORT, movedText };

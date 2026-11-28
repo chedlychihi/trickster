@@ -27,7 +27,7 @@ function options(args) {
   return result;
 }
 
-async function lanes(ctx, plan) {
+async function lanes(ctx, plan, { failFast = false } = {}) {
   const { root, config, trust } = ctx;
   const pass = config.env.pass;
   const cache = cacheFor(trust, config.state.retentionDays);
@@ -37,6 +37,8 @@ async function lanes(ctx, plan) {
   try { for (const [index, lane] of plan.lanes.entries()) {
     run.poll();
     if (run.signal.aborted) break;
+    // #228: the ship's check stops at its first red lane; the lanes after it are named, never run
+    if (failFast && run.record.lanes.some((one) => one.status === "red")) { run.end(index, { name: lane.name, status: "unrun", seconds: 0, reason: "an earlier lane is red" }); continue; }
     run.start(index);
     // Approval precedes even a cache hit, so an unapproved changed command cannot borrow a green result.
     const approved = await approve(trust, lane.command, { pass, lane: lane.name, root });
@@ -92,7 +94,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     const saved = approved && !before.dirty && !opts.all && !opts.lane && Status.reusable(ctx, before.sha, checked);
     if (saved) console.log(`Reused green check of ${before.sha}`);
     else {
-      const results = await lanes(ctx, plan);
+      const results = await lanes(ctx, plan, { failFast: opts.failFast });
       if (stopped = results.some((item) => item.status === "stopped")) return { code, sha: before.sha, lanes: names };
       if (custom && !results.some((item) => item.status === "red")) {
         const result = await runLane(ctx.root, { name: "local-check", command: ctx.config.prGate.localCheck }, { trust: ctx.trust, pass: ctx.config.env.pass });
