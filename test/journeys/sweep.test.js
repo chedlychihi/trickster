@@ -10,22 +10,21 @@ const path = require("node:path");
 const { storyProject } = require("../helpers/story-mgmt");
 const { serve, ask, elements, text, partOf, EVIL, sleep } = require("../helpers/board3");
 
-const T = { timeout: 120000 };
 const bytes = (p) => ["stories.json", "facts.jsonl"].map((name) => { const file = path.join(p.state, name); return fs.existsSync(file) ? fs.readFileSync(file, "utf8") : ""; });
 const logs = (p, ...ids) => ids.map((id) => (p.item(id).log || []).length);
 /** The apply file in the project's temp folder; items get the story's current updatedAt unless they carry one */
-function applyFile(p, items, goal = "Clean board é") {
-  const file = path.join(p.dir, "sweep apply é.json");
+function applyFile(p, items, goal = "Clean board Ã©") {
+  const file = path.join(p.dir, "sweep apply Ã©.json");
   const stamped = items.map((item) => (item.kind === "batch" || item.updatedAt ? item : { ...item, updatedAt: p.item(item.id).updatedAt }));
   fs.writeFileSync(file, JSON.stringify({ sweepAt: new Date().toISOString(), goal, items: stamped }));
   return file;
 }
 const said = (done) => `${done.stdout}\n${done.stderr}`;
 
-test("sweep: never writes; --json has the 4 sections, Auto and counts; its Path is plan --path's", T, (t) => {
+test("sweep: never writes; --json has the 4 sections, Auto and counts; its Path is plan --path's", { timeout: 120000 }, (t) => {
   const p = storyProject(t);
   p.ok("main", "add", "Checkout");
-  p.ok("idea", "Inbox é one");
+  p.ok("idea", "Inbox Ã© one");
   p.ok("add", "Holder", "--size", "M");
   p.ok("step", "3", "later: try a cache");
   reportStep(p, 3, "auto: lane timing 3s"); // #276: the CLI refuses a report as a step; an old store can hold one
@@ -42,7 +41,7 @@ test("sweep: never writes; --json has the 4 sections, Auto and counts; its Path 
   assert.deepEqual(json.auto.map((entry) => [entry.id, entry.step]), [[3, 2]]);
 });
 
-test("apply: an accept with Done when, a re-home to a new idea, a decline and the batch write together, one log entry each", T, (t) => {
+test("apply: an accept with Done when, a re-home to a new idea, a decline and the batch write together, one log entry each", { timeout: 120000 }, (t) => {
   const p = storyProject(t);
   p.ok("main", "add", "Checkout");
   p.ok("idea", "Accept me");
@@ -63,11 +62,11 @@ test("apply: an accept with Done when, a re-home to a new idea, a decline and th
   assert.ok(made, "the step's new Inbox item");
   const moved = p.item(4).steps.find((one) => one.id === 1);
   assert.deepEqual([moved.resolution?.kind, moved.resolution?.to], ["moved", made.id]);
-  assert.deepEqual([p.list().batch?.ids, p.list().batch?.goal], [[2, 5], "Clean board é"]);
+  assert.deepEqual([p.list().batch?.ids, p.list().batch?.goal], [[2, 5], "Clean board Ã©"]);
   assert.deepEqual(logs(p, 2, 3, 4), before.map((n) => n + 1), "one log entry per applied item");
 });
 
-test("apply: two accepts into one main story respect its open cap in file order; the second is dropped, named", T, (t) => {
+test("apply: two accepts into one main story respect its open cap in file order; the second is dropped, named", { timeout: 120000 }, (t) => {
   const p = storyProject(t, { stories: { caps: { openPerMain: 1 } } });
   p.ok("main", "add", "Checkout");
   p.ok("idea", "First in");
@@ -81,7 +80,7 @@ test("apply: two accepts into one main story respect its open cap in file order;
   assert.doesNotMatch(said(done), /unknown command/);
 });
 
-test("apply: a stale updatedAt drops only that item, named; the others are written", T, (t) => {
+test("apply: a stale updatedAt drops only that item, named; the others are written", { timeout: 120000 }, (t) => {
   const p = storyProject(t);
   p.ok("main", "add", "Checkout");
   p.ok("idea", "Changed since");
@@ -95,7 +94,7 @@ test("apply: a stale updatedAt drops only that item, named; the others are writt
   assert.doesNotMatch(said(done), /unknown command/);
 });
 
-test("apply as an agent is refused and writes nothing", T, (t) => {
+test("apply as an agent is refused and writes nothing", { timeout: 120000 }, (t) => {
   const p = storyProject(t, {}, { TRICKSTER_AGENT: "builder" });
   p.ok("idea", "Agent idea");
   const file = applyFile(p, [{ kind: "triage", id: 1, exit: "decline", reason: "not needed" }]);
@@ -106,7 +105,7 @@ test("apply as an agent is refused and writes nothing", T, (t) => {
   assert.deepEqual(bytes(p), before);
 });
 
-test("apply in Away writes `later` proposals only: nothing triaged", T, (t) => {
+test("apply in Away writes `later` proposals only: nothing triaged", { timeout: 120000 }, (t) => {
   const p = storyProject(t);
   p.ok("main", "add", "Checkout");
   p.ok("idea", "Away idea");
@@ -118,7 +117,7 @@ test("apply in Away writes `later` proposals only: nothing triaged", T, (t) => {
   assert.ok(!p.facts().some((fact) => fact.kind === "triaged"), "no triaged fact");
 });
 
-test("dashboard: Needs you's Sweep row counts triage (snoozed skipped) and re-home, links /sweep, no id pill, hidden at 0; /sweep is escaped",T, async (t) => {
+test("dashboard: Needs you's Sweep row counts triage (snoozed skipped) and re-home, links /sweep, no id pill, hidden at 0; /sweep is escaped", { timeout: 120000 }, async (t) => {
   const p = storyProject(t);
   p.ok("idea", `${EVIL} idea`);
   p.ok("idea", "Snoozed idea");
@@ -160,16 +159,16 @@ const movedToLog = (p, id, n, text) => {
   return [item.steps.find((one) => one.id === n)?.resolution?.kind, item.log.some((entry) => entry.kind === "report" && entry.text === text)];
 };
 
-test("apply --auto with no file moves each Auto step to its story's log as a report and resolves it moved", T, (t) => {
+test("apply --auto with no file moves each Auto step to its story's log as a report and resolves it moved", { timeout: 120000 }, (t) => {
   const p = storyProject(t);
   p.ok("add", "Holder");
-  const n = reportStep(p, 1, "builder: DONE é, 3/3 pass");
+  const n = reportStep(p, 1, "builder: DONE Ã©, 3/3 pass");
   p.ok("sweep", "apply", "--auto");
-  assert.deepEqual(movedToLog(p, 1, n, "builder: DONE é, 3/3 pass"), ["moved", true], "the step kept, resolved moved; its text in the log");
+  assert.deepEqual(movedToLog(p, 1, n, "builder: DONE Ã©, 3/3 pass"), ["moved", true], "the step kept, resolved moved; its text in the log");
   assert.equal(JSON.parse(p.ok("sweep", "--json")).auto.length, 0, "not listed again");
 });
 
-test("apply with a file also moves the Auto steps", T, (t) => {
+test("apply with a file also moves the Auto steps", { timeout: 120000 }, (t) => {
   const p = storyProject(t);
   p.ok("idea", "Decline me");
   p.ok("add", "Holder");
@@ -178,7 +177,7 @@ test("apply with a file also moves the Auto steps", T, (t) => {
   assert.deepEqual(movedToLog(p, 2, n, "auto: lane timing 3s"), ["moved", true]);
 });
 
-test("apply --auto in Away moves nothing", T, (t) => {
+test("apply --auto in Away moves nothing", { timeout: 120000 }, (t) => {
   const p = storyProject(t);
   p.ok("add", "Holder");
   const n = reportStep(p, 1, "auto: lane timing 3s");
@@ -188,7 +187,7 @@ test("apply --auto in Away moves nothing", T, (t) => {
   assert.deepEqual(movedToLog(p, 1, n, "auto: lane timing 3s"), [undefined, false]);
 });
 
-test("apply: an accept saves its proposed size and tag; an accept as a step writes Done when on the target story", T, (t) => {
+test("apply: an accept saves its proposed size and tag; an accept as a step writes Done when on the target story", { timeout: 120000 }, (t) => {
   const p = storyProject(t);
   p.ok("main", "add", "Checkout");
   p.ok("idea", "Sized idea");
