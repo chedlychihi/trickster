@@ -1,0 +1,100 @@
+// Journey shot (#287, spec 28-11): `trickster shot <url> <out.png> [--width]` pictures a page with the installed Chrome or
+// Edge, headless (--headless=new), with an absolute temp profile removed after, the browser stopped by its pid; no
+// browser: a clear refusal. Never a real browser: TRICKSTER_BROWSER names a fake (test/helpers/fake-browser.js).
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { ROOT } = require("../helpers/project");
+const { fakeBrowser, PNG } = require("../helpers/fake-browser");
+
+const BIN = path.join(ROOT, "bin", "trickster.js");
+const NO_BROWSER = "No Chrome or Edge found: screenshots are skipped; install one or set ui.browser";
+const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (error) { return error.code === "EPERM"; } };
+
+function tempDir(t, name) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `trickster shot é ${name} `));
+  t.after(() => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
+  return dir;
+}
+
+/** A work folder, its own temp folder (TEMP/TMP/TMPDIR) and the fake browser; the fake's pids are killed after */
+function setup(t, options) {
+  const work = tempDir(t, "work"), tmp = tempDir(t, "temp"), fakes = tempDir(t, "fake");
+  const fake = fakeBrowser(fakes, options);
+  t.after(fake.kill);
+  const env = { ...process.env, TRICKSTER_BROWSER: fake.file, TEMP: tmp, TMP: tmp, TMPDIR: tmp };
+  return { work, tmp, fake, env };
+}
+const shot = (cwd, env, args) => spawnSync(process.execPath, [BIN, "shot", ...args], { cwd, env, encoding: "utf8", windowsHide: true, timeout: 30000 });
+
+test("shot: pictures the url headless (--headless=new) into the out png, at the asked width", { timeout: 60000 }, (t) => {
+  const { work, env, fake } = setup(t);
+  const run = shot(work, env, ["http://127.0.0.1:9/board", "board.png", "--width", "800"]);
+  assert.equal(run.status, 0, run.stderr + run.stdout);
+  const out = path.join(work, "board.png");
+  assert.deepEqual(fs.readFileSync(out).subarray(0, 8), PNG);
+  const [call] = fake.calls();
+  assert.ok(call.args.includes("--headless=new"), call.args.join(" "));
+  assert.ok(call.args.includes("http://127.0.0.1:9/board"), call.args.join(" "));
+  assert.match(fake.flag(call, "window-size") || "", /^800,\d+$/);
+  const target = fake.flag(call, "screenshot");
+  assert.ok(path.isAbsolute(target), target);
+  assert.equal(fs.realpathSync.native(target), fs.realpathSync.native(out));
+});
+
+test("shot: the browser's profile is an absolute folder in the temp folder, removed after", { timeout: 60000 }, (t) => {
+  const { work, tmp, env, fake } = setup(t);
+  const run = shot(work, env, ["http://127.0.0.1:9/", "page.png"]);
+  assert.equal(run.status, 0, run.stderr + run.stdout);
+  const profile = fake.flag(fake.calls()[0], "user-data-dir");
+  assert.ok(profile && path.isAbsolute(profile), `an absolute --user-data-dir (${profile})`);
+  let near = profile;
+  while (!fs.existsSync(near)) near = path.dirname(near);
+  const inside = path.relative(fs.realpathSync.native(tmp), fs.realpathSync.native(near));
+  assert.ok(!inside.startsWith("..") && !path.isAbsolute(inside), `${profile} is in the temp folder ${tmp}`);
+  assert.equal(fs.existsSync(profile), false, "the profile is removed");
+  assert.deepEqual(fs.readdirSync(tmp), [], "nothing left in the temp folder");
+});
+
+test("shot: a browser still running after its picture is stopped by its pid", { timeout: 60000 }, (t) => {
+  const { work, env, fake } = setup(t, { hang: true });
+  const run = shot(work, env, ["http://127.0.0.1:9/", "page.png"]);
+  assert.equal(run.status, 0, `shot ends once the picture is written (${run.signal || run.status}) ${run.stderr}`);
+  assert.deepEqual(fs.readFileSync(path.join(work, "page.png")).subarray(0, 8), PNG);
+  const [{ pid }] = fake.calls();
+  assert.equal(alive(pid), false, `browser ${pid} stopped`);
+});
+
+test("shot: no Chrome or Edge on the machine is refused with the way out, no picture", { timeout: 60000 }, (t) => {
+  const empty = tempDir(t, "no browser"), work = tempDir(t, "work"), tmp = tempDir(t, "temp");
+  // nowhere to find a browser: no PATH entry, no Program Files, no LocalAppData, no TRICKSTER_BROWSER
+  const env = { PATH: empty, ProgramFiles: empty, "ProgramFiles(x86)": empty, ProgramW6432: empty, LOCALAPPDATA: empty,
+    SystemRoot: process.env.SystemRoot || "", TEMP: tmp, TMP: tmp, TMPDIR: tmp };
+  const run = shot(work, env, ["http://127.0.0.1:9/", "page.png"]);
+  assert.notEqual(run.status, 0);
+  assert.ok((run.stderr + run.stdout).includes(NO_BROWSER), run.stderr + run.stdout);
+  assert.equal(fs.existsSync(path.join(work, "page.png")), false);
+});
+
+test("shot: the installed Chrome is found first, Edge when there is no Chrome", (t) => {
+  const { findBrowser } = require("../../scripts/lib/browser");
+  const dir = tempDir(t, "installed");
+  const place = (file) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, ""); fs.chmodSync(file, 0o755); return file; };
+  const win = process.platform === "win32";
+  const env = win ? { PATH: dir, ProgramFiles: path.join(dir, "pf"), "ProgramFiles(x86)": path.join(dir, "pf86"), LOCALAPPDATA: path.join(dir, "local") }
+    : { PATH: path.join(dir, "bin") };
+  const edge = place(win ? path.join(dir, "pf86", "Microsoft", "Edge", "Application", "msedge.exe") : path.join(dir, "bin", "microsoft-edge"));
+  assert.equal(fs.realpathSync.native(findBrowser(env)), fs.realpathSync.native(edge));
+  const chrome = place(win ? path.join(dir, "pf", "Google", "Chrome", "Application", "chrome.exe") : path.join(dir, "bin", "google-chrome"));
+  assert.equal(fs.realpathSync.native(findBrowser(env)), fs.realpathSync.native(chrome));
+});
+
+test("shot: the agent-traps rule says never start a browser yourself, use trickster shot", () => {
+  const text = fs.readFileSync(path.join(ROOT, "rules", "agent-traps.md"), "utf8");
+  const trap = text.split("\n- ").find((line) => /never start a browser yourself/i.test(line));
+  assert.ok(trap, "a trap line: never start a browser yourself");
+  assert.match(trap, /trickster shot/);
+});
