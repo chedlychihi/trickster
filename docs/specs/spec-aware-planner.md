@@ -64,9 +64,8 @@ Settings: `planner.sharedFiles`, a list of paths that never count as a clash or 
   pinned copy refuses an unknown key (`scripts/lib/config.js:142`, `:255`), so its CLI and hooks would refuse main's
   config until `trickster update`. A follow-up PR adds `docs/specs/trickster.md` (every PR changes its Status) to
   this repo's list after the pin moves to the release with the key. Its schema goes in a new
-  `scripts/lib/config-planner.js`, since
-  `scripts/lib/config.js` is at 259 lines; `config.js` only spreads it in. An optional key with a default: older
-  configs stay valid, so no FORMAT bump.
+  `scripts/lib/config-planner.js`, since `scripts/lib/config.js` is at 259 lines; `config.js` only spreads it
+  in. An optional key with a default: older configs stay valid, so no FORMAT bump.
 Shows in:
   - `story plan --path` and `story sweep` (Path section): `Merged, not moved` and `Clashes` sections, each only when
     it has lines; a `Specs not read: <reason>` line when git could not be run at all;
@@ -109,7 +108,7 @@ Shows in:
   FORMAT 3" in a FORMAT 3 project claims nothing. Every such n counts (A claims 4, B claims 4 and 5: a clash on
   4), read only from the blocks Flow 2 names (a Status or Test plan mention claims nothing). A false clash costs
   one line; a missed one costs a merge.
-- Depends on counts only at a line's start, outside Test plan, Status and quotes (review round 2): a mid-line one
+- A depends line counts only at a line's start, outside Test plan, Status and quotes (review round 2): a mid-line one
   ("Open questions: none. Depends on #63") is missed on purpose; such specs move it to its own line.
 - Merged reuses `merged(item)` facts only (no `gh` call, so the command stays offline) and `startedAfter`; a
   merged part of a story with a next part started stays on the path.
