@@ -107,8 +107,8 @@ base, CI's mode; `--json` for scripts):
 3. A needs-you line clears when its cause changes (PR merged, story Done, step answered or resolved).
 4. Open steps per story <= 10, each a `todo` for one PR; reports go to the log.
 5. Stored step text is whole (no silent cut).
-6. Agent facts (lifecycle, `tests-written`, `built`, `approved`) have `via: hook`; facts written before the
-   migration (no `via`) are exempt.
+6. Agent facts (lifecycle, `tests-written`, `built`, `approved`) have `via: hook` or `via: tool` (Codex
+   collect, `scripts/codex/collect.js:142`), never a hand fact; facts before the migration (no `via`) are exempt.
 7. A story waiting because of a cap is in To do and carries a fact naming the cap.
 8. Every `link.pr` is a non-closed PR in `gh`; its worktree is removed after the merge. Skipped, and said so,
    without `gh`.
@@ -146,6 +146,7 @@ Part 3, journey facts (`test/journeys/story-facts-by-tool.test.js`):
      `--force` → refused; the retro lists the forced fact.
   3. The agent-stop hook with a test-writer report ending in its fact line → one `tests-written` fact, `via: hook`;
      a malformed line → no fact, one `finding`; a reviewer's `verdict: APPROVED` → `approved` and a `report` entry.
+  4. Codex collect (fake `codex`) → `tests-written` and `built` with `via: tool`; invariant 6 clean.
 Part 4, journey whole text (`test/journeys/story-whole-text.test.js`): a 2000-code-point step with emoji and accents
   reads back whole; 2001 → refused with its length; the Board's step reader shows one line ending "…".
 Part 5, journey merge and caps (`test/journeys/story-merge-sweep.test.js`):
