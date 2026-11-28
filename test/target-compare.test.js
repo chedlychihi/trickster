@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawn, execFileSync } = require("node:child_process");
-const { ROOT, PIN } = require("./helpers/project");
+const { ROOT, PIN, killIfOurs } = require("./helpers/project");
 const { until } = require("./helpers/dashboard-live");
 
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts)); // inside each test: one missing module fails its tests only
@@ -142,15 +142,16 @@ test("measure: no playwright in the project → shoot's 'not installed' error", 
 });
 
 test("measure: the parent killed → the measuring child exits", { timeout: 30000 }, async (t) => {
+  let parent; let pid = 0;
+  // before fakeShooter's folder removal: the measuring child names the fake in that folder
+  t.after(() => { parent?.kill(); if (pid) killIfOurs([pid], dir); });
   const { dir, fake, started } = fakeShooter(t, { hang: true });
   const parentFile = path.join(dir, "parent.js");
   fs.writeFileSync(parentFile, `const c = require("node:child_process").spawn(process.execPath, ${JSON.stringify([SHOOT, "measure", dir, fake, "http://127.0.0.1:9/", ".card"])},
   { stdio: ["ignore", "ignore", "ignore", "ipc"], windowsHide: true, env: { ...process.env, TRICKSTER_PARENT_PID: String(process.pid) } });
 console.log(c.pid); setInterval(() => {}, 1000);\n`);
-  const parent = spawn(process.execPath, [parentFile], { stdio: ["ignore", "pipe", "ignore"], windowsHide: true });
-  let pid = 0;
+  parent = spawn(process.execPath, [parentFile], { stdio: ["ignore", "pipe", "ignore"], windowsHide: true });
   const alive = () => { try { process.kill(pid, 0); return true; } catch (error) { return error.code === "EPERM"; } };
-  t.after(() => { parent.kill(); if (pid && alive()) process.kill(pid); });
   pid = await new Promise((resolve) => parent.stdout.once("data", (data) => resolve(Number(String(data).trim()))));
   await until(() => fs.existsSync(started), 15000); // the child runs the fake's measure
   parent.kill();

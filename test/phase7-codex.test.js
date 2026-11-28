@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { gitIn } = require("./helpers/project");
+const { gitIn, killIfOurs } = require("./helpers/project");
 const { put, read, seed, command } = require("./helpers/lanes");
 const lib = (name) => require(`../scripts/codex/${name}`);
 const native = (file) => fs.realpathSync.native(file);
@@ -193,7 +193,7 @@ test("timeout kills the Codex process tree", { skip: process.env.TRICKSTER_TEST_
   put(p.bin, "codex", `#!/usr/bin/env node\nconst c = require('node:child_process').spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });\nrequire('node:fs').writeFileSync(${JSON.stringify(pidFile)}, String(c.pid));\nsetInterval(() => {}, 1000);\n`);
   fs.chmodSync(path.join(p.bin, "codex"), 0o755);
   const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (error) { return error.code === "EPERM"; } };
-  t.after(() => { const pid = Number(fs.existsSync(pidFile) && fs.readFileSync(pidFile, "utf8")); if (pid && alive(pid)) process.kill(pid); });
+  t.after(() => killIfOurs([Number(fs.existsSync(pidFile) && fs.readFileSync(pidFile, "utf8"))], p.dir));
   const out = p.run(["run", "1", "--timeout-minutes", "0.1"]);
   assert.equal(out.status, 1); assert.match(out.stderr, /timeout/);
   const child = Number(fs.readFileSync(pidFile, "utf8"));

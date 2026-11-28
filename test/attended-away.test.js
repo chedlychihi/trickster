@@ -7,7 +7,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { ROOT, project, minimalConfig, saveCopy } = require("./helpers/project");
+const { ROOT, project, minimalConfig, saveCopy, killIfOurs } = require("./helpers/project");
 
 const CLI = path.join(ROOT, "bin", "trickster.js");
 const hookFile = (name) => path.join(ROOT, "scripts", "hooks", `${name}.js`);
@@ -177,7 +177,7 @@ test("guard: Away never stops a dashboard the user started (--restart is refused
   const pidFile = path.join(p.main, ".trickster", "dashboard.json");
   const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (error) { return error.code === "EPERM"; } };
   const readPid = () => { try { return JSON.parse(fs.readFileSync(pidFile, "utf8")).pid; } catch { return null; } };
-  t.after(() => { for (const pid of new Set([started.pid, readPid()])) { try { process.kill(pid); } catch { /* gone */ } } });
+  t.after(() => { started.kill(); killIfOurs([readPid()], p.main); });
   for (let end = Date.now() + 20000; readPid() !== started.pid && Date.now() < end;) await new Promise((resolve) => setTimeout(resolve, 100));
   assert.equal(readPid(), started.pid, "the user's dashboard is up");
   goAway(p);

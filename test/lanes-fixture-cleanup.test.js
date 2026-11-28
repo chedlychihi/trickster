@@ -20,11 +20,12 @@ function bystander(t) {
   return child;
 }
 
+const ANSWER_BOUND_MS = 20000; // the bound on a reply, never a wait: an answer or an exit ends it at once
 /** "answered" while it runs, "killed" once it has exited; bounded, never a fixed wait */
 function answers(child) {
   if (child.exitCode !== null || child.signalCode !== null) return Promise.resolve("killed");
   return new Promise((resolve) => {
-    const timer = setTimeout(() => resolve("no answer in 20 s"), 20000);
+    const timer = setTimeout(() => resolve("no answer in 20 s"), ANSWER_BOUND_MS);
     child.once("exit", () => { clearTimeout(timer); resolve("killed"); });
     child.once("message", () => { clearTimeout(timer); resolve("answered"); });
     try { child.send("ping"); } catch { /* exited: the exit event answers */ }
@@ -39,4 +40,19 @@ test("the lane fixture's cleanup leaves alone a process its lane did not start (
     fs.writeFileSync(path.join(p.wt, "lane.pid"), String(other.pid));
   }); // the subtest's end runs the fixture's cleanup
   assert.equal(await answers(other), "answered", `the fixture's cleanup killed pid ${other.pid}, a process its lane never started`);
+});
+
+test("the lane fixture's cleanup still stops a lane process its failed test left running in the worktree", { timeout: 90000 }, async (t) => {
+  let left;
+  await t.test("a lane test that ends with its lane still running", async (lane) => {
+    const p = fixture(lane);
+    left = spawn(process.execPath, ["-e", "process.on('message', () => process.send('here'))"], {
+      cwd: p.wt, stdio: ["ignore", "ignore", "ignore", "ipc"], windowsHide: true,
+    });
+    left.on("error", () => {});
+    t.after(() => { if (left.exitCode === null && left.signalCode === null) left.kill(); });
+    await new Promise((resolve) => left.once("spawn", resolve));
+    fs.writeFileSync(path.join(p.wt, "lane.pid"), String(left.pid));
+  }); // the subtest's end runs the fixture's cleanup
+  assert.equal(await answers(left), "killed", `the lane process ${left.pid} still runs after the fixture's cleanup`);
 });

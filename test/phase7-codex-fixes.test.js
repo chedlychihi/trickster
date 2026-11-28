@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { gitIn, bareRemote } = require("./helpers/project");
+const { gitIn, bareRemote, killIfOurs } = require("./helpers/project");
 const { put, read } = require("./helpers/lanes");
 const { fixture } = require("./helpers/codex");
 
@@ -29,7 +29,7 @@ test("a timed-out job leaves no process of its clone alive, even a detached gran
   put(p.bin, "codex", `#!/usr/bin/env node\nrequire('node:child_process').spawnSync(process.execPath, ['-e', ${JSON.stringify(middle)}, ${JSON.stringify(pidFile)}], { stdio: 'ignore' });\nsetInterval(() => {}, 1000);\n`);
   fs.chmodSync(path.join(p.bin, "codex"), 0o755);
   let orphan = 0;
-  t.after(() => { orphan ||= Number(fs.existsSync(pidFile) && fs.readFileSync(pidFile, "utf8")); if (orphan && alive(orphan)) process.kill(orphan, "SIGKILL"); });
+  t.after(() => { orphan ||= Number(fs.existsSync(pidFile) && fs.readFileSync(pidFile, "utf8")); killIfOurs([orphan], p.dir); });
   const out = p.run(["run", "1", "--timeout-minutes", "0.1"]);
   assert.equal(out.status, 1); assert.match(out.stderr, /timeout/);
   orphan = Number(fs.readFileSync(pidFile, "utf8"));
