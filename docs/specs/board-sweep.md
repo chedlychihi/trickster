@@ -1,96 +1,119 @@
 <!-- template: spec -->
-# Feature spec: the board sweep (story #283; owner Q&A 28-11, 3 rounds)
+# Feature spec: the board sweep (story #283; owner Q&A 28-11, 4 rounds incl. the spec review's)
 
 Feature: one pass over the whole story list that proposes, in one question round, every triage exit, every home for
   buried work, the quick wins and the path. It wraps the planner (`docs/specs/planner.md`, #87) and takes over the
-  separate triage and stale-items questions of `skills/orchestrate/list.md`, so each decision is asked in one place.
-  Absorbs #231 (re-home sweep) and #224's triage counts.
+  separate triage and stale-items questions, so each decision is asked in one place. Absorbs #231 (re-home sweep) and
+  #224's triage count; #224's other half ("the Away plan offers main stories") stays on #224.
 Goal: the board stays clean and ordered without the owner hunting through it: nothing is buried in a finished story,
   nothing waits unseen in the Inbox, and the work that makes the next stories easier is offered first.
 Who: the owner and every collaborator running orchestrate on their own clone; the dashboard's reader.
+Compared with: Linear triage (the same four exits, suggestions accepted or declined, oldest first with an age), Jira
+  backlog refinement (an accepted item is made "ready": here its "Done when" lines), GitHub Projects (status follows
+  the merge: here Auto). No auto-close, no auto-archive.
 
 ## Flow
 
-1. When (owner): a full sweep at session start (inside the start question of `skills/orchestrate/SKILL.md`, replacing
-   its separate triage and plan questions) and when the user says "sweep" or "replan" (skill `checkup` may offer
-   it). When an agent slot frees, only its Quick wins and the Path's first line pick the next job, with no question
-   unless no story with an agreed spec is ready. Never after a merge on its own.
-2. Compute: `trickster story sweep` prints the 4 sections below; `--json` gives the same for the dashboard and the
-   orchestrator. It never writes. The orchestrator adds only judgment: a one-line reason per proposal and a home
-   where the code proposes none.
-3. Auto (owner: only non-decisions, no question): before asking, the sweep's apply step moves agent report lines
-   saved as steps into the story's log (`--kind report`), and records `merged` for a story whose PR merged but whose
-   stage did not move. Each is one log entry. Nothing else happens without the owner.
-4. Ask: one round, one multi-select question per section (Triage, Re-home, Quick wins, Path), proposals pre-ticked.
-   A section with more than `sweep.perSection` items (default 8) shows the first 8 by rank; the rest come next sweep.
-   An item the owner unticks gets one short follow-up question (its other options), in a second round only if needed.
-5. Apply: `trickster story sweep apply <file.json>` writes every accepted answer in one locked write: triage exits,
-   homes (resolve `moved` with its target, or a step on the target), drops (`wont-do` with the owner's reason), the
-   batch (`batch set` with the path and the goal). One log entry per item; each is undone like the fact it wrote.
-6. Away (owner): a freed slot takes the next path story or quick win with an agreed spec, without asking; triage and
-   re-home proposals become `later` log entries for the next attended block.
+1. When (owner): a full sweep at session start (inside `skills/orchestrate/SKILL.md` step 2's attended block and step
+   3's start question, replacing their separate triage, stale-items and plan questions) and when the user says
+   "sweep" or "replan" (skill `checkup` may offer it). When an agent slot frees, the next job is the batch's next id
+   with an agreed spec; no question unless none is ready. Never after a merge on its own.
+2. Before computing (as today, outside `sweep.js`): `trickster story orchestrate --fix` (merged-not-moved stories move,
+   `scripts/story/orchestrate.js:39-40`) and issue intake (`story idea` per unlinked open issue). `sweep.js` makes no
+   `gh` call and never creates items.
+3. Compute: `trickster story sweep` prints the 4 sections; `--json` gives the same plus counts. It never writes. The
+   orchestrator adds only judgment: a one-line reason per proposal, proposed "Done when" lines, and a home where the
+   code proposes none.
+4. Auto (owner: only non-decisions, no question): steps whose text matches `migrate-steps.js`'s `REPORT` patterns move
+   to their story's log (`--kind report`), one log entry each, listed under Auto in the output.
+5. Ask (owner): one round, one question per section (Triage, Re-home, Quick wins, Path), at most 4 in one call. Each
+   question shows the section's top `sweep.perSection` proposals (default 4) as options; a ticked option is accepted.
+   Each unticked item gets one short follow-up (its other exits) in a second round only if needed. Items past the top
+   4 come next sweep.
+6. Apply: `trickster story sweep apply <file.json>` (shape in Spec values). Items are checked in file order against a
+   running list (an earlier accept counts against `stories.caps.openPerMain` for a later one); an item whose story
+   changed since the sweep (its `updatedAt`, the dashboard's `changed` rule, `scripts/dashboard/actions.js:9`) or that
+   a rule refuses is dropped and named; the others are written in one locked write, one log entry each.
+7. Undo (owner: honest wording): a story exit is undone with `story undo` (back to To do); step resolutions, log moves
+   and the batch are not undone; a new sweep re-proposes them.
+8. Away (owner): a freed slot takes the batch's next id with an agreed spec (accepted quick wins are at the batch's
+   front), without asking; triage and re-home proposals become `later` log entries for the next attended block.
 
-## The four sections (computed in `scripts/story/sweep.js`, pure)
+## The four sections (`scripts/story/sweep.js`, pure)
 
-- Triage: every Inbox item, stale or not, with a proposed exit (`accept` under a main story or as a step on an open
-  story, `duplicate`, `decline`, `snooze`) and, for accept, the proposed main story. Snoozed items count here when
-  their date or fact has come (#224). Unlinked open GitHub issues join as Inbox items first (as today).
-- Re-home (owner: all four kinds): (a) open steps on a Done or merged story; (b) review lows and "Later" lines left as
-  steps; (c) agent report lines saved as steps (applied in Auto, listed as done); (d) Inbox items that name an open
-  story (`#id` in the title or details). Each gets a proposed home: the open story it names, else the open story whose
-  files or main story match, else a new Inbox item.
-- Quick wins (owner: stories that make the next stories easier): at most `sweep.quickWins` (default 3), from Next, the
-  Inbox and the Re-home items, size S or M only. Rank: open stories it unblocks (its `after` waiters), then the
-  `leverage` tag, then the smallest estimate. A quick win that is an Inbox item or a buried step is proposed as a story
-  with its triage exit in the same answer.
-- Path: `planner.js`'s ranked path (at most 6), Parallel now, Parked and Postponed, as `docs/specs/planner.md`; the
-  planner's own OK/change question is retired into this section.
+- Triage: every Inbox item not snoozed, plus snoozed ones that woke by `management-facts.js`'s `wake` rule (#224).
+  Order (owner): oldest `touchedAt` first, then id; each shows its age in days. Each proposes an exit: `accept` (under
+  a main story, or `--story <id>` as a step on the open story it names), `duplicate <id>`, `decline`, `snooze`. An
+  accept also proposes 1-2 "Done when" lines (owner), saved on accept. An Inbox item naming `#id` appears here only.
+- Re-home (owner: all kinds, detection by the code's existing patterns): (a) open steps on a Done story; (b) open steps
+  matching `migrate-steps.js`'s `IDEA` patterns (`later:`, `Queued`, `Parked`…) on any story; (c) report lines are
+  Auto, not asked. Lows on an open story that match neither stay where they are (CLAUDE.md: lows are steps on their
+  owning story). Order: oldest first, age shown. Each proposes a home: the open story its text names (`#id`), else
+  the open story under the same main story, else a new Inbox item; moving is `resolve <id>.<n> moved --to <target>`,
+  with `story idea` first in the same apply item when the target is new.
+- Quick wins (owner: stories that make the next stories easier): at most `sweep.quickWins` (default 3), from Next,
+  the Inbox and the Re-home items, size S or M only. Rank: open stories it unblocks (`after` waiters), then the
+  `leverage` tag, then the smallest estimate. An Inbox item or a buried step proposed as a quick win carries its
+  triage or re-home exit in the same option. Accepted quick wins go first in the batch's ids.
+- Path: `planner.js`'s path (at most 6), Parallel now, Parked and Postponed, as `docs/specs/planner.md`; its own
+  OK/change question is retired into this section. `story plan --path` stays for scripts.
 
-## Retired (owner: all three)
+## Retired (owner)
 
-- The separate triage question at session start (`skills/orchestrate/list.md` "Triage" step 2 asks inside the sweep).
-- The stale-items question ("keep, snooze, merge or drop", `list.md` "Keep the list clean").
-- The planner's OK/change question (`docs/specs/planner.md` Flow 5); `story plan --path` stays for scripts.
+The separate triage question and the stale-items question ("keep, snooze, merge or drop") wherever they are asked:
+`skills/orchestrate/SKILL.md` step 2 (c) and step 3, `skills/orchestrate/list.md`, `skills/orchestrate/notice.md`,
+`skills/triage/SKILL.md`, `skills/session-end/SKILL.md`; the planner's OK/change question (`planner.md` Flow 5,
+`skills/orchestrate/plan.md`). Each now says: run the sweep.
 
 ## Shows in
 
-- Chat: the 4 sections, then the one round.
-- Dashboard: Needs you gets one line `Sweep: n triage, n re-home, n quick wins`, linking to `/sweep` (a plain list
-  from `story sweep --json`, read only; no actions on the page). Hidden when all three are 0.
+- Chat: the 4 sections, Auto, then the one round.
+- Dashboard: Needs you gets one row without an id pill, `Sweep: n triage, n re-home, n quick wins`, linking to
+  `/sweep`, a read-only page drawn through `parts.drawBody` from the sweep's JSON (escaped); hidden when all are 0.
+  Needs you's triage count (`scripts/dashboard/needs-you.js:30`) becomes the sweep's Triage count (#224's bug: it
+  counted snoozed items).
 
-## Settings
+## Spec values
 
-`sweep.quickWins` (default 3) and `sweep.perSection` (default 8) in `trickster.config.json`, both optional positive
-integers; the path size stays fixed at 6. To confirm by the spec review: whether optional keys need a config format
-step in `scripts/lib/migrations.js` (CLAUDE.md "Releases").
+- `story sweep [--json]`; `story sweep apply <file.json>`; refused for agents (`TRICKSTER_AGENT` set) and, in Away,
+  written as `later` proposals only (the paths `inbox.js:26` and `resolve.js:18` take).
+- Apply file: `{ "sweepAt": "<iso>", "goal": "<text>", "items": [ { "kind": "triage" | "rehome" | "batch",
+  "id": <n>, "step": <n>?, "exit": "accept|duplicate|decline|snooze|moved", "target": <n>?, "main": <n>?,
+  "doneWhen": ["…"]?, "reason": "…"?, "until": "<date>"?, "ids": [<n>…]?, "updatedAt": "<iso>" } ] }`.
+- Config: `sweep.quickWins` and `sweep.perSection`, optional integers ≥ 1 (defaults 3 and 4), added to the SCHEMA
+  (`scripts/lib/config.js:89`) and DEFAULTS (`:216`); no migration step (`migrations.js:8`: optional keys with
+  defaults need none). `stories.staleDays` stays (the dashboard uses it).
 
-## Who can do what
+## Touches and reuse
 
-Only the user answers the round; agents never run `sweep apply` or `batch set`. Agents may run `story sweep` read only.
+New: `scripts/story/sweep.js`, `scripts/story/sweep-apply.js`, the `/sweep` page. Changed: `scripts/story/cli.js`,
+`scripts/lib/config.js`, `scripts/dashboard/needs-you.js`, the skills above, `docs/specs/planner.md` (Flow 5, Status).
+Reuse: `planner.js` (path), `migrate-steps.js` (`REPORT`, `IDEA`), `management-facts.js` (`wake`), `inbox.js` and
+`resolve.js` (exits, caps, agent and Away paths), `actions.js` (`changed`), `dashboard/inbox.js` (order).
 
 ## Not included
 
-Auto-joining duplicates; a sweep after every merge; actions on the dashboard's sweep list; any project word in the
-rules (homes are found from ids, files and main stories only).
+Auto-joining duplicates; a sweep after every merge; actions on the `/sweep` page; undo beyond `story undo`; any
+project word in the rules (homes come from ids, main stories and the code's patterns only).
 
 ## Test plan
 
-Tests in `test/story-sweep.test.js` (pure rules) and `test/journeys/sweep.test.js` (CLI), each failing today:
-1. Triage: every Inbox item appears once with an exit; a snoozed item whose date passed counts; one not yet, not.
-2. Re-home: a step on a Done story, a "Later" step, an Inbox item naming `#id` each get a home; a report-line step is
-   listed under Auto, not asked.
-3. Quick wins: ranked by unblocks, then `leverage`, then estimate; L-size stories never appear; at most
-   `sweep.quickWins`; an Inbox item can be a quick win.
-4. Path: equals `story plan --path`'s path for the same store.
-5. `story sweep` never writes (the store's bytes unchanged); `--json` has the 4 sections and counts.
-6. `sweep apply`: a file with an accept, a home, a decline and a batch writes all in one lock, one log entry each; a
-   story changed since the sweep (its `updatedAt`) is refused with the item named, the rest applied.
-7. Auto: report-line steps move to the log; a merged-not-moved story becomes Done; nothing else changes.
-8. A section over `sweep.perSection` shows the first n by rank; config refuses a non-positive value.
-9. Dashboard: Needs you shows the Sweep line with the counts, hidden at all 0; `/sweep` lists the sections, escaped.
-Rules: `skills/orchestrate/SKILL.md` and `list.md` name the sweep and no longer ask triage, stale items or the plan
-separately (a docs test reads them).
+Tests in `test/story-sweep.test.js` (pure) and `test/journeys/sweep.test.js` (CLI), each failing today:
+1. Triage: each Inbox item once, oldest first with its age; a snoozed item counts only once `wake` says so; an item
+   naming `#id` is in Triage only, proposed as `accept --story` or `duplicate`.
+2. Re-home: a step on a Done story and an `IDEA`-pattern step get a home; a plain low on an open story is not listed;
+   a `REPORT`-pattern step is under Auto.
+3. Quick wins: ranked by unblocks, then `leverage`, then estimate; never size L; at most `sweep.quickWins`.
+4. Path equals `story plan --path`'s for the same store.
+5. `story sweep` leaves the store's bytes unchanged; `--json` has 4 sections, Auto and counts.
+6. Apply: accept (with "Done when"), rehome to a new idea, decline and batch in one file write together, one log
+   entry each; two accepts into one main respect the cap in order; a stale `updatedAt` drops only that item, named.
+7. Apply as an agent is refused; in Away it writes `later` proposals only.
+8. A section over `sweep.perSection` offers only the top n; config refuses 0 and non-integers.
+9. Dashboard: the Sweep row and its counts, hidden at 0; `/sweep` escaped; Needs you's triage count skips snoozed.
+10. Skills: the 5 skill files and `plan.md` name the sweep and no longer ask triage, stale items or the plan
+    separately; `test/planner-skills.test.js`'s "OK / change" assertion is rewritten to the sweep's round.
 
 ## Status
 
-Spec agreed 28-11 (owner Q&A, 3 rounds); spec review next, then the tests.
+Spec agreed 28-11 (owner Q&A, 3 rounds, then the spec review's 4 questions); tests next.
