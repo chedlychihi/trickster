@@ -45,16 +45,33 @@ test("import recovery: a crash between the state rename and the queue write over
   const p = fixture(t);
   put(p.queue, { items: [] });
   ok(p.import());
-  // The crash: state published (import.json without its queued mark), the earlier empty queue never rewritten.
+  // The crash: state published (import.json still queued: false), the earlier empty queue never rewritten.
   const marker = path.join(p.state, "import.json");
-  const { queued, ...published } = read(marker);
-  put(marker, published);
+  put(marker, { ...read(marker), queued: false });
   put(p.queue, { items: [] });
   assert.match(ok(p.import()), /already imported/);
   assert.deepEqual(read(p.queue).items, p.data.shipQueue);
-  put(p.queue, { items: [] });
+  assert.equal(read(marker).queued, true);
+});
+
+test("import recovery: a queue drained after a finished import is not refilled", (t) => {
+  const p = fixture(t);
   ok(p.import());
-  assert.deepEqual(read(p.queue).items, [], "a queue drained after a finished import is not refilled");
+  put(p.queue, { items: [] });
+  assert.match(ok(p.import()), /already imported/);
+  assert.deepEqual(read(p.queue).items, []);
+});
+
+test("import recovery: an import from before the queued mark whose queue was drained is not refilled", (t) => {
+  const p = fixture(t);
+  ok(p.import());
+  const marker = path.join(p.state, "import.json");
+  const { queued, ...old } = read(marker);
+  put(marker, old);
+  put(p.queue, { items: [] });
+  assert.match(ok(p.import()), /already imported/);
+  assert.deepEqual(read(p.queue).items, [], "the shipped entries are not queued again");
+  assert.equal(read(marker).queued, true);
 });
 
 test("import recovery: abandoned stages are removed under the lock, including on a rerun", (t) => {
