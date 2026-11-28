@@ -118,6 +118,11 @@ async function runGroup(t, prs) {
       return runGroup(t, members.slice(i + 1));
     }
     const head = heads[i] === pr.headRefOid ? pr.headRefOid : await publish(ctx, gate, repo, pr, { head: heads[i], version, before: pr.checks });
+    // certifying the Version commit can wait for CI (up to 30 min): the base is checked again right before the merge
+    if (head !== pr.headRefOid && remoteNow(t, pr).base !== expected) {
+      console.log(`Train: ${t.base} moved while the Version commit ${head.slice(0, 7)} on ${pr.headRefName} was certified; PR #${pr.number} not merged: run trickster merge --train again`);
+      return;
+    }
     mergePr(ctx, repo, pr, head);
     lastMerge = ghJson(["pr", "view", String(pr.number), "--repo", repo, "--json", "mergeCommit"], { cwd: root })?.mergeCommit?.oid || null;
     fact(pr, "merged", { pr: pr.number, base: t.base, sha: lastMerge, train: members.length });
