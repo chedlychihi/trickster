@@ -86,7 +86,19 @@ function other() {
   const pr = prs.find((one) => String(one.number) === args[2] || one.headRefName === args[2]);
   // FAKE_GH_FOLLOW: as on GitHub, an open PR's head (pr view, checks, merge) and refs/pull/<n>/head follow a push to its branch
   if (pr && process.env.FAKE_GH_FOLLOW && remote) { pr.headRefOid = headOf(pr); if (pr.state === "OPEN") inRemote("update-ref", `refs/pull/${pr.number}/head`, pr.headRefOid); }
-  if (args[0] === "pr" && args[1] === "view" && pr) { answer(pr); return; }
+  // mergeable: MERGEABLE; FAKE_GH_MERGE_REFUSE=<n> (below): CONFLICTING for PR #n, as GitHub's view says;
+  // FAKE_GH_MERGEABLE=<n>:<state>,<state>…: PR #n's `--json mergeable` answers in turn (the last repeats), counted in FAKE_GH_FILE.mergeable
+  if (args[0] === "pr" && args[1] === "view" && pr) {
+    let mergeable = process.env.FAKE_GH_MERGE_REFUSE === String(pr.number) ? "CONFLICTING" : "MERGEABLE";
+    const [number, states = ""] = (process.env.FAKE_GH_MERGEABLE || "").split(":");
+    if (option("--json") === "mergeable" && number === String(pr.number)) {
+      const seen = fs.existsSync(`${file}.mergeable`) ? Number(fs.readFileSync(`${file}.mergeable`, "utf8")) : 0;
+      fs.writeFileSync(`${file}.mergeable`, String(seen + 1));
+      const list = states.split(",");
+      mergeable = list[Math.min(seen, list.length - 1)];
+    }
+    answer({ ...pr, mergeable }); return;
+  }
   // gh pr checks --json: FAKE_GH_FILE.checks maps a PR number to its checks; like gh, exit 1 when one failed or none
   // exist, 8 when one is pending (the JSON still printed)
   if (args[0] === "pr" && args[1] === "checks" && pr) {
@@ -102,6 +114,8 @@ function other() {
   if (args[0] === "pr" && args[1] === "merge" && pr) {
     const match = option("--match-head-commit"), current = process.env.FAKE_GH_MOVED_HEAD || pr.headRefOid;
     if (match && match !== current) { process.stderr.write("GraphQL: Head branch was modified. Review and try the merge again. (mergePullRequest)\n"); process.exitCode = 1; return; }
+    // FAKE_GH_MERGE_REFUSE=<n>: GitHub refuses PR #n's merge (a conflict GitHub sees, as the 28-11 train met)
+    if (process.env.FAKE_GH_MERGE_REFUSE === String(pr.number)) { process.stderr.write("GraphQL: Pull Request has merge conflicts (mergePullRequest)\n"); process.exitCode = 1; return; }
     let made = null;
     if (process.env.FAKE_GH_MERGE_COMMIT && remote) {
       made = mergeCommit(pr.baseRefName, current, `Merge pull request #${pr.number}`);

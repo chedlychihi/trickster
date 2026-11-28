@@ -241,19 +241,19 @@ test("journey update: format 3 turns a format 2 dev config's pin into \"dev\" wi
   assert.deepEqual(require("../../scripts/lib/migrations").MIGRATIONS.find((one) => one.to === 3)?.config({ version: 2, trickster: "0.1.3", channel: "release" }), { version: 2, trickster: "0.1.3", channel: "release" });
 });
 
-test("journey update: offline after an update the hooks run from the saved copy, each under 1 s", (t) => {
-  const p = project(t, { config: minimalConfig({ ...DEV_CHANNEL, branches: { base: "main" } }) });
-  const src = sourceRepo(t);
+// #64: proven by what the hooks did (their answers, the git commands and gh calls they made), never by elapsed time
+test("journey update: offline after an update the hooks run from the saved copy, with no network call", (t) => {
+  const p = project(t, { config: minimalConfig({ ...DEV_CHANNEL, branches: { base: "main" } }) }), src = sourceRepo(t);
   assert.equal(update(ROOT, p, src).status, 0);
   src.cleanup(); // the source is gone: nothing a hook needs comes from it
-  const offline = { HTTPS_PROXY: "http://127.0.0.1:9", HTTP_PROXY: "http://127.0.0.1:9" };
-  fire(ROOT, p.wt, "shell-traps", bash("ls"), offline); // warm the disk cache once
-  for (const [name, payload, status] of [["shell-traps", bash("sleep 5"), 2], ["no-python", bash("python -c 1"), 2],
-    ["shell-traps", bash("ls"), 0], ["known-errors", { hook_event_name: "PostToolUseFailure", error: "x" }, 0]]) {
-    const start = process.hrtime.bigint();
+  const trace = path.join(p.dir, "git-trace.txt"), gh = path.join(p.dir, "gh.json"); // fake gh: each call appends to gh.json.calls
+  const offline = { HTTPS_PROXY: "http://127.0.0.1:9", HTTP_PROXY: "http://127.0.0.1:9", GIT_ALLOW_PROTOCOL: "file", GIT_TRACE: trace,
+    TRICKSTER_GH: path.join(ROOT, "test", "helpers", "fake-gh.js"), FAKE_GH_FILE: gh };
+  for (const [name, payload, status, said] of [["shell-traps", bash("sleep 5"), 2, /sleep/], ["no-python", bash("python -c 1"), 2, /python/i],
+    ["shell-traps", bash("ls"), 0, /^$/], ["known-errors", { hook_event_name: "PostToolUseFailure", error: "x" }, 0, /^$/]]) {
     const ran = fire(ROOT, p.wt, name, payload, offline);
-    const ms = Number(process.hrtime.bigint() - start) / 1e6;
-    assert.equal(ran.status, status, `${name}: ${ran.stderr}`);
-    assert.ok(ms < 1000, `${name} took ${Math.round(ms)} ms`);
+    assert.deepEqual([ran.status, said.test(ran.stderr), /trickster:update/.test(ran.stderr)], [status, true, false], `${name}: ${ran.stderr}`);
   }
+  const remote = fs.readFileSync(trace, "utf8").split(/\r?\n/).filter((line) => /\bgit[ -](ls-remote|fetch|clone|pull|push|remote-https?)\b/.test(line));
+  assert.deepEqual([remote, fs.existsSync(`${gh}.calls`)], [[], false], "no git command reached a remote, no gh call");
 });

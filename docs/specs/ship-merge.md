@@ -26,7 +26,10 @@ Flow:
      a. the lanes the PR's changed files select, with the base branch's config, never the docs-only skip and never
         zero lanes; a green certificate of that commit in this clone holding the same lanes and commands is reused;
      b. `doctor --audit` on the head and on the base, judged against the base's baselines: in a file the PR changes,
-        the merge blocks when that file's finding count rose over the base's; every other finding is a note.
+        the merge blocks when that file's finding count rose over the base's; every other finding is a note. On the
+        head, a lane of the head's own config whose exact command is approved in this clone also credits its
+        `--test-timeout` (#311), only for the files that command names literally (an `npm` command credits none);
+        nothing else of the head config is read.
   7. Green → `gh pr merge … --match-head-commit <sha>` as today. Red → the merge stops naming the lane or finding.
 Who can do what: only the owner approves (the Allow click); agents and Away never approve; only `trickster merge`
   merges; the PR's branch never chooses its own lanes, commands, env.pass, links or baselines at merge.

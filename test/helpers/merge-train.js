@@ -14,9 +14,11 @@ const BODY = "## Changes\nAdded the requested behavior.\n";
 
 /**
  * prs: [{ files: { path: text }, story: { kind, approved, look } }] in PR number order (createdAt one minute apart, PR #1
- * oldest). extra: the config's extra keys; dev: the channel "dev" base on 0.1.2 (version files, tag v0.1.2).
+ * oldest). extra: the config's extra keys; dev: the channel "dev" base on 0.1.2 (version files, tag v0.1.2); behind: the
+ * base moves after the PR branches were made (B/base.txt; dev: also "Version 0.1.3-dev.1", tagged, as a merge before
+ * the train did), so every branch is behind the base (#312).
  */
-function train(t, prs, { dev = false, ...extra } = {}) {
+function train(t, prs, { dev = false, behind = false, ...extra } = {}) {
   const p = helpers(gating(t, { ...(dev ? { channel: "dev" } : {}), ...extra }));
   p.git("config", "core.autocrlf", "false");
   Object.assign(p.env, { FAKE_GH_FOLLOW: "1", FAKE_GH_MERGE_COMMIT: "1" });
@@ -52,6 +54,14 @@ function train(t, prs, { dev = false, ...extra } = {}) {
   });
   gitIn(p.wt, "checkout", "-q", "feature/x");
   if (gitIn(p.wt, "rev-parse", "HEAD").trim() !== wtHead) throw new Error("fixture moved feature/x");
+  if (behind) {
+    put(p.main, "B/base.txt", "base moved\n");
+    if (dev) for (const file of VERSION_FILES) put(p.main, file, `${JSON.stringify({ name: "shop", version: "0.1.3-dev.1" }, null, 2)}\n`);
+    p.git("add", "-A"); p.git("commit", "-qm", dev ? "Version 0.1.3-dev.1" : "base: moved");
+    p.git("push", "-q", "origin", "main");
+    if (dev) { p.git("tag", "v0.1.3-dev.1"); p.git("push", "-q", "origin", "--tags"); }
+    p.base = p.remoteGit("rev-parse", "refs/heads/main");
+  }
   put(p.dir, "github.json", JSON.stringify(entries));
   put(p.dir, "github.json.statuses", JSON.stringify(statuses));
   p.heads = entries.map((one) => one.headRefOid);

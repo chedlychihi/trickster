@@ -15,6 +15,7 @@ const { shipping, put, read } = require("../helpers/ship");
 const { openStore } = require("../../scripts/story/store");
 const { addStory } = require("../../scripts/story/stories");
 const { fakeBrowser } = require("../helpers/fake-browser");
+const { until } = require("../helpers/dashboard-live");
 
 async function freePort() {
   const server = net.createServer();
@@ -78,6 +79,8 @@ test("ui look: before/after pictures of every page on the story, the server tree
   }
   const pids = p.started();
   assert.equal(pids.length, 2, "one server per side");
+  // a stopped process may still be ending under load: poll with a deadline, never check at once (#64)
+  for (const pid of pids) await until(() => !alive(pid), 30000).catch(() => {});
   for (const pid of pids) assert.equal(alive(pid), false, `server ${pid} stopped`);
   assert.equal(p.worktrees(), 2, "the base worktree is removed");
   assert.ok(fs.existsSync(path.join(p.wt, "node_modules/marker/index.js")), "the linked node_modules survives the removal");
@@ -155,10 +158,10 @@ test("ui look: an unapproved server command is red and never runs; a server that
   let run = p.run("check");
   assert.equal(run.status, 1); assert.match(run.stderr, /approve screenshot\b/); assert.deepEqual(p.started(), []);
   const q = await uiProject(t, { server: "process.exitCode = 3;" });
-  const started = Date.now();
   run = q.run("check");
+  // "exited", never the start wait's "did not answer within": red at the exit, proven by the reason, not a clock (#64)
   assert.equal(run.status, 1); assert.match(run.stdout + run.stderr, /screenshots: red .*exited/);
-  assert.ok(Date.now() - started < 60000); assert.deepEqual(pictures(q), []);
+  assert.deepEqual(pictures(q), []);
   assert.equal(q.worktrees(), 2, "the base worktree is removed after a failed side");
   assert.ok(fs.existsSync(path.join(q.wt, "node_modules/marker/index.js")));
 });

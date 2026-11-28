@@ -126,12 +126,16 @@ test("modes: a bad or past awayUntil reads as the default and unsets the keys; t
 
 const CHECK_HANG = 240000;
 
-/** A lane that reports its own priority after the worker had time to lower it */
+/**
+ * A lane that reports its own priority once the worker is past its spawn step, proven by order, never a wait (#64): a
+ * lowering would run in the runner before it sends the command, or in the worker right after spawn; the worker reads
+ * the lane's output only after that step, and a blocking write larger than any pipe returns only once it was read.
+ */
 function priorityOf(t, mode, extra = {}) {
   const { fixture, seed, check, put } = require("./helpers/lanes");
   const p = fixture(t, extra);
   const out = path.join(p.dir, "prio.txt"); // outside the checkout: a file written inside it trips the check's "source changed" guard
-  put(p.wt, "A.js", `setTimeout(() => require('node:fs').writeFileSync(${JSON.stringify(out)}, String(require('node:os').getPriority())), 800);\n`);
+  put(p.wt, "A.js", `const fs = require('node:fs');\nfs.writeSync(1, '.'.repeat(4 << 20));\nfs.writeFileSync(${JSON.stringify(out)}, String(require('node:os').getPriority()));\n`);
   gitIn(p.wt, "add", "-A");
   gitIn(p.wt, "commit", "-qm", "priority lane");
   seed(p);

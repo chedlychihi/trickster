@@ -42,6 +42,8 @@ test("build: a PR conflicting with an earlier one leaves with red naming it; the
   assert.equal(red.length, 1, JSON.stringify(p.facts("red")));
   assert.equal(red[0].data.pr, 3);
   assert.equal(red[0].data.reason, "conflicts with PR #1");
+  const runs = fs.readFileSync(path.join(p.state, "runs.jsonl"), "utf8").split("\n").filter(Boolean).map(JSON.parse).filter((one) => one.kind === "train");
+  assert.deepEqual(runs.map((one) => one.status), ["red"], "a PR left for conflicts makes the run red (#312)");
   assert.equal(p.gates(), 1, "PR 3 left before the gate: one run for 1 and 2");
   assert.deepEqual({ main: p.git("rev-parse", "HEAD"), mainStatus: p.git("status", "--porcelain"), wt: gitIn(p.wt, "rev-parse", "HEAD"), wtStatus: gitIn(p.wt, "status", "--porcelain") }, before, "the tip is built without a checkout");
   assert.deepEqual(p.left().refs, []);
