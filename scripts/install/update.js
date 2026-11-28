@@ -160,6 +160,8 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync } =
     prune(state, backup);
     fs.rmSync(aside, { recursive: true, force: true });
     moveCurrent(); // last: current.json never names a copy that is not saved
+    // #275: an installed PATH shim gets this version's runner (never the user Path); a failure only warns, the copy is saved
+    try { require("./shim").refreshShim(); } catch (error) { out(`notice: the PATH shim's runner was not refreshed: ${error.message}`); }
     out(`Saved trickster ${VERSION} (commit ${commit.slice(0, 12)}) in ${copy}${refreshed ? "; the git hooks run it" : ""}.`);
     const moved = from === VERSION ? `trickster ${VERSION}` : `The pin moved from ${from} to ${VERSION}`;
     if (bytesOf() !== before) out(`${moved}: commit ${CONFIG_FILE} and .claude/settings.json in a PR (the other clone runs update after it merges).`);
