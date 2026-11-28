@@ -38,7 +38,8 @@ function writeState(root, config, stage, data, marker) {
   writeJson(path.join(stage, "agents-active.json"), data.worktrees.filter((tree) => tree.agent).map((tree) => ({
     ...tree.agent, job: `#${tree.story} ${items.find((story) => story.id === tree.story).title}`, worktree: tree.path, branch: tree.branch,
   })));
-  writeJson(path.join(stage, "import.json"), marker);
+  // queued: false until publish writes the queue (#30); a rerun refills an empty queue only then
+  writeJson(path.join(stage, "import.json"), { ...marker, queued: false });
 }
 
 module.exports = { writeState };

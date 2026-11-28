@@ -49,11 +49,13 @@ destination, renames the state first and writes the queue last, retaining the pr
 ordinary publication errors roll back the queue and restore the previous destination. The old source is still the
 backup after a process or machine crash; publication across state and the git common dir is not one atomic rename.
 If a crash interrupts the state renames, the next import restores the staged `.previous` directory when the destination
-is absent before removing abandoned stages. `import.json` gets `queued: true` only after the queue write. If state was
-published but the queue write was lost (no `queued` mark), rerun the same adapter with the same source: it rewrites the
-queue from the adapter's data even over an existing empty queue, then sets the mark. An `import.json` from before the
-mark counts as queued when its queue holds entries. Once queued, a queue emptied later (e.g. by shipping) is never
-refilled; only a missing queue file is written again. For an older importer crash that left a queue without `import.json`, stop
+is absent before removing abandoned stages. State is published with `queued: false` in `import.json`; it becomes
+`queued: true` only after the queue write. If state was published but the queue write was lost (`queued: false`),
+rerun the same adapter with the same source: it rewrites the queue from the adapter's data even over an existing empty
+queue, then sets the mark. An `import.json` from before the mark (no `queued` key) counts as queued when its queue file
+exists, and gets `queued: true` written. Once queued, a queue emptied later (e.g. by shipping) is never refilled, so its
+entries never ship twice; only a missing queue file is written again. One narrow window remains: a crash after the queue
+write but before the mark write, then shipping that drains the queue, then a rerun refills it from the source. For an older importer crash that left a queue without `import.json`, stop
 shipping, move that queue aside as a backup, and rerun the import from the untouched old source; inspect the saved
 queue before resuming shipping. Keep the old source and any saved queue until recovery has been verified.
 
