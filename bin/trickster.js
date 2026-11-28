@@ -20,6 +20,7 @@ const USAGE = `trickster ${VERSION}
                                       --all is the release run (every lane, no cache with releaseRunsAll)
   ship --title <title> --body <file> [--story <id>] [--base <branch>]  sync, check, push and PR; prints its checks
   merge <pr>                          enforce the local status, required PR checks, template, tests-first, Look OK and the local merge gate
+  merge --train [--max <n>]           merge every ready, approved PR in order after one gate run; a red train splits in halves
   runs [--last N]                     recent check and ship runs
   shot <url> <out.png> [--width N] [--height N]  a full-page picture with the installed Chrome or Edge, headless, temp profile removed
                                       (agents never start a browser themselves; ui.browser names another)
@@ -84,6 +85,7 @@ function doctor() {
       const loaded = loadOverrides(state.top, config);
       lines.push(...overrideLines(loaded, VERSION));
       lines.push(...require("../scripts/checks/doctor").referenceNotes(state.top, config));
+      lines.push(...require("../scripts/checks/doctor").laneNotes(state.top, config));
       if (loaded.refused.length) configProblem = "override refused";
       try {
         lines.push(...require("../scripts/story/issue-intake").doctorNotes(state.top, config));

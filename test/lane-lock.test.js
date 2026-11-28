@@ -127,7 +127,9 @@ test("3a. the holder is killed: the next runner removes the dead lock and runs",
   assert.equal(lockFiles(p).length, 1, "a killed runner leaves its lock behind");
   const next = start(t, p, p.wt2);
   assert.equal(await next.done, 0, next.out());
-  assert.doesNotMatch(next.out(), /waiting for/);
+  // Under load Windows may report the killed pid alive for a moment; #280 prints the waiting line before the start
+  // query answers. One line is allowed; the lock must still be reaped (not waited out).
+  assert.ok((next.out().match(/waiting for/g) || []).length <= 1, next.out());
   assert.equal(fs.existsSync(path.join(p.wt2, ".trickster-count-A")), true, "the lane ran");
   assert.equal(lockFiles(p).length, 0);
 });
