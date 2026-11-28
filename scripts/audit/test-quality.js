@@ -31,6 +31,18 @@ function argsOf(tokens, open) {
 function deadlinePolls(tokens) {
   const regions = [];
   for (let i = 0; i < tokens.length; i += 1) {
+    if (["while", "for"].includes(tokens[i].text) && tokens[i].type === "kw" && punct(tokens[i + 1], "(")) {
+      // A bounded loop: a while on Date.now(), a for whose condition has Date.now() or a number-literal bound
+      const close = endOf(tokens, i + 1);
+      const head = words(tokens.slice(i + 2, close));
+      const condition = tokens[i].text === "for" ? head.split(" ; ")[1] || "" : head;
+      if (!/Date \. now \(/.test(condition) && !(tokens[i].text === "for" && /(?:^| )[<>] (?:= )?\d/.test(condition))) continue;
+      let end = close + 1;
+      if (punct(tokens[end], "{")) end = endOf(tokens, end);
+      else while (end < tokens.length && !punct(tokens[end], ";")) end = tokens[end].type === "p" && ["(", "[", "{"].includes(tokens[end].text) ? endOf(tokens, end) + 1 : end + 1;
+      regions.push([close, end]);
+      continue;
+    }
     let body;
     if (tokens[i].text === "function") {
       let open = i + 1;

@@ -1,7 +1,8 @@
 // Journey UI look (spec Test plan): a UI story's check starts the approved screenshot-lane server on the base and on
 // the branch, takes before/after pictures of its pages, stores them on the story and stops the server's whole tree;
-// without Playwright the lane is skipped and named; the merge gate waits for the user's Look OK. No Playwright needed:
-// TRICKSTER_SCREENSHOTTER names a fake (test/helpers/fake-shooter.js).
+// the pictures go through trickster shot's browser path (#287); without Chrome or Edge the lane is skipped and named; the
+// merge gate waits for the user's Look OK. No browser needed: TRICKSTER_SCREENSHOTTER names a fake
+// (test/helpers/fake-shooter.js), TRICKSTER_BROWSER a fake Chrome (test/helpers/fake-browser.js).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -13,6 +14,7 @@ const { seed, command } = require("../helpers/lanes");
 const { shipping, put, read } = require("../helpers/ship");
 const { openStore } = require("../../scripts/story/store");
 const { addStory } = require("../../scripts/story/stories");
+const { fakeBrowser } = require("../helpers/fake-browser");
 
 async function freePort() {
   const server = net.createServer();
@@ -81,23 +83,26 @@ test("ui look: before/after pictures of every page on the story, the server tree
   assert.ok(fs.existsSync(path.join(p.wt, "node_modules/marker/index.js")), "the linked node_modules survives the removal");
 });
 
-test("ui look: the project's playwright runs in a child with the scrubbed environment only", async (t) => {
+test("ui look: the pictures go through trickster shot's headless browser with the scrubbed environment only", async (t) => {
   const p = await uiProject(t);
   delete p.env.TRICKSTER_SCREENSHOTTER;
+  const fake = fakeBrowser(p.dir, { height: 0 }); // no height: each picture carries the fallback note
+  t.after(fake.kill);
+  p.env.TRICKSTER_BROWSER = fake.file;
   p.env.SECRET_TOKEN = "s3cret";
-  put(p.wt, "node_modules/playwright/index.js", `const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-exports.chromium = { launch: async () => ({ close: async () => {}, newPage: async () => {
-  let url;
-  return { goto: async (to) => { url = to; }, screenshot: async () => Buffer.concat([PNG, Buffer.from(JSON.stringify({ url, env: Object.keys(process.env), pid: process.pid }))]) };
-} }) };`);
   const run = p.run("check");
   assert.equal(run.status, 0, run.stderr + run.stdout); assert.match(run.stdout, /screenshots: green/);
-  const seen = pictures(p).map((one) => JSON.parse(fs.readFileSync(one.path).subarray(8).toString()));
-  assert.equal(seen.length, 4);
-  assert.match(seen[3].url, /\/cart$/);
-  for (const one of seen) {
-    for (const name of ["SECRET_TOKEN", "FAKE_GH_FILE", "TRICKSTER_GH"]) assert.ok(!one.env.includes(name), `${name} reached the browser`);
-    assert.notEqual(one.pid, process.pid);
+  assert.match(run.stdout, /screenshots: http:\/\/127\.0\.0\.1:\d+\/cart: the page height was not measured/, "takeShot's note reaches the lane's output");
+  assert.deepEqual(pictures(p).map((one) => fs.readFileSync(one.path).subarray(8).toString()), ["before /", "before /cart", "after /", "after /cart"]);
+  const calls = fake.calls();
+  assert.equal(calls.filter((call) => fake.flag(call, "screenshot")).length, 4, "one picture run per page and side");
+  for (const call of calls) {
+    assert.ok(call.args.includes("--headless=new"), call.args.join(" "));
+    const profile = fake.flag(call, "user-data-dir");
+    assert.ok(profile && path.isAbsolute(profile), `an absolute profile (${profile})`);
+    assert.equal(fs.existsSync(profile), false, "the profile is removed");
+    for (const name of ["SECRET_TOKEN", "FAKE_GH_FILE", "TRICKSTER_GH"]) assert.ok(!call.env.includes(name), `${name} reached the browser`);
+    assert.notEqual(call.pid, process.pid);
   }
 });
 
@@ -134,12 +139,13 @@ test("ui look: a stale Before worktree of a dead check is removed first, never t
   assert.ok(fs.existsSync(path.join(p.wt, "node_modules/marker/index.js")));
 });
 
-test("ui look: without Playwright the lane is skipped and named, the server never starts, the check stays green", async (t) => {
+test("ui look: without Chrome or Edge the lane is skipped and named, the server never starts, the check stays green", async (t) => {
   const p = await uiProject(t);
   delete p.env.TRICKSTER_SCREENSHOTTER;
+  p.env.TRICKSTER_BROWSER = path.join(p.dir, "no browser here.js"); // the named browser is missing: none found
   const run = p.run("check");
   assert.equal(run.status, 0, run.stderr);
-  assert.match(run.stdout, /screenshots: skipped .*playwright/i);
+  assert.match(run.stdout, /screenshots: skipped .*No Chrome or Edge found: screenshots are skipped; install one or set ui\.browser/);
   assert.deepEqual(p.started(), []); assert.deepEqual(pictures(p), []);
 });
 
