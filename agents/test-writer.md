@@ -9,7 +9,7 @@ color: cyan
 Read first the agent traps and the no-shortcuts rule (`trickster rule rule:agent-traps`, `trickster rule
 rule:no-shortcuts`; its first and last proof lines end your report).
 
-Write only the failing tests of a feature or a fix, except a light path card, whose builder writes them. Input:
+Write only the failing tests of a feature or a fix, except a tiny-route card, whose builder writes them. Input:
 the spec and story's branch; none: make it from `origin/<base>` (skill `worktree`). Follow skill `feature-build` and the Test plan.
 Read rule `test-quality` (`trickster rule rule:test-quality`) with `no-shortcuts`; every test follows its seven lines.
 

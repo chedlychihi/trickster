@@ -189,4 +189,6 @@ Specced 28-11 from the owner's decisions on #300's log (14:44) and the seven ans
 Spec review round 1 (28-11): five gaps, all settled with the owner's answers (21:34) and the writer's choices above;
 #286 and #67 fold in. Round 2 (28-11): config format 5 after #313 part 2, the Depends on line, `story answer`
 and `rounds()` in `route.js`. Rebased on #313 part 2 (merged). Part 1 tests first: the commit "Tests first: #300
-work router part 1 (failing)" (Route journeys 1-10, the config, the docs and the route-rule tests); Part 1 not built.
+work router part 1 (failing)" (Route journeys 1-10, the config, the docs and the route-rule tests). Part 1 built
+(29-11): `route.js`, `config-router.js`, card save and triage `--route`, config format 5, the texts; a format 4 file
+is read as migrated until its update. The merge train's read (`train.js`) waits for Part 3.

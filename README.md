@@ -86,7 +86,7 @@ Steps and log entries are typed (#313 part 2): a step is a `todo`, a `question` 
 a story keeps 10 open steps and a step 2000 characters, longer refused, never cut; `story log <id> --kind <type>` writes
 a typed entry with its fields (`--source`, `--verdict`, `--role`, `--sha`, `--pr`, `--exit`) or is refused naming them.
 `trickster update` types an older list (config format 4) and splits a story over 10 open steps. Phase 4: job cards (`trickster story card`,
-refused for a feature or fix story until its failing tests are recorded, except the light path), the orchestrator's check and batch, the
+refused for a feature or fix story until its failing tests are recorded, except on the tiny route), the orchestrator's check and batch, the
 planner (`trickster story plan --path`: the ranked path, the parallel work and the parked stories), the board sweep
 (`trickster story sweep [--json]`, `sweep apply <file>`: triage, re-homes, quick wins and the path in one round), the
 hooks that track running agents and check PR bodies, `trickster doctor --audit`, and overrides of core agents,
@@ -120,12 +120,13 @@ Codex run, collect and the ship check share heavy-job slots: Light/Night 1, Norm
 Commands still awaiting implementation say which phase builds them. Windows first. Private for
 now: no licence and no npm release.
 
-Small fixes and chores can use the **light path**: `trickster story card save <id> <card.md> --path light`.
-Qualifies: size S, Build expecting at most 50 changed lines outside tests, or visual-only Files (`.css`, `.scss`,
-`.html`, `.svg`, `.png`). Features, safety-gate files and `runtime.protected` paths never qualify; Codex keeps the
-test-writer. `prGate.lightPath` defaults to `{ "maxLines": 50, "sizes": ["S"], "kinds": ["fix", "chore"] }`;
-`false` disables it. The builder commits a failing test first, records `tests-written --by builder`, then commits
-the fix; visual-only fixes use a target check as a test source. One review at the end, affected tests while building,
+Every job card gets a **route** at `trickster story card save` (printed `#<id> route <route>: <reason>`): **risky** when
+a Files path is a safety gate's, `runtime.protected` or `prGate.router.riskyPaths` (it needs `## First real run`),
+**tiny** when every path is `docs/**` or a root `*.md` (never a `CLAUDE.md` or `AGENTS.md`) or the Build expects at most
+`prGate.router.tinyMaxLines` (20) changed lines, else **normal**. The owner may pick one (`story triage … --route`,
+`card save --route tiny|normal|risky`); below a computed risky needs a `decision` log entry; `prGate.router: false`
+routes everything normal. The tiny route replaced the light path (config format 5): its builder commits a failing
+test first, records `tests-written --by builder`, then commits the fix; Codex jobs are never tiny. One review at the end, affected tests while building,
 and the full suite once at ship in `trickster check --light`. The commit-order and merge gates still apply.
 
 Phase 5b1 adds `trickster check --light [--story <id>]`: tests-first for the linked story, secrets in the branch
