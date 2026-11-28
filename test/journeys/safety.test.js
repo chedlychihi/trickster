@@ -143,7 +143,8 @@ const at = (name) => require("node:path").join(${JSON.stringify(p.wt)}, name);
 module.exports = { waitMs: ${waitMs}, kill(pid) {
   const pids = [pid, ...["lane.pid", "child.pid"].map((name) => Number(fs.readFileSync(at(name), "utf8")))];
   const late = "setTimeout(() => { for (const one of " + JSON.stringify(pids) + ") try { process.kill(one, 'SIGKILL'); } catch {} }, ${lateMs});";
-  const killer = require("node:child_process").spawn(process.execPath, ["-e", late], { detached: true, stdio: "ignore", windowsHide: true });
+  // its pid file on its command line: the fixture's cleanup finds it under the worktree (#288)
+  const killer = require("node:child_process").spawn(process.execPath, ["-e", late, at("late.pid")], { detached: true, stdio: "ignore", windowsHide: true });
   fs.writeFileSync(at("late.pid"), String(killer.pid)); killer.unref();
   return pids;
 } };`);
@@ -155,11 +156,7 @@ async function stopThroughSeam(t, p, killer) {
   process.env.TRICKSTER_TREE_KILL = killer;
   const worker = require("../../scripts/lanes/runner").spawnWorker();
   if (before === undefined) delete process.env.TRICKSTER_TREE_KILL; else process.env.TRICKSTER_TREE_KILL = before;
-  t.after(() => {
-    if (pidAlive(worker.pid)) worker.kill("SIGKILL");
-    const late = path.join(p.wt, "late.pid");
-    if (fs.existsSync(late)) try { process.kill(Number(fs.readFileSync(late, "utf8")), "SIGKILL"); } catch { /* gone */ }
-  });
+  t.after(() => { if (pidAlive(worker.pid)) worker.kill("SIGKILL"); }); // the late killer: the fixture's cleanup
   let stderr = "";
   worker.stderr.on("data", (chunk) => { stderr += chunk; });
   const exited = new Promise((resolve) => worker.on("exit", resolve));

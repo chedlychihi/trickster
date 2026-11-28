@@ -487,6 +487,10 @@ test("review: a plugin agent's name (trickster:builder) is its role: the gate bl
   const facts = fs.readFileSync(path.join(main, ".trickster", "facts.jsonl"), "utf8");
   assert.match(facts, /"kind":"built"/);
   assert.match(facts, /"kind":"approved"/);
+  // #276: the stop report lands in the story's log, never as a step
+  const item = JSON.parse(fs.readFileSync(path.join(main, ".trickster", "stories.json"), "utf8")).items.find((one) => one.id === 1);
+  assert.ok(item.log.some((entry) => entry.kind === "report" && entry.text === "builder: DONE: built"), JSON.stringify(item.log));
+  assert.ok(!item.steps.some((step) => /DONE: built|APPROVED/.test(step.text)), "no report became a step");
 });
 
 test("review: a builder start naming no story is refused while prGate.testsFirst is set; none set: it passes", (t) => {
