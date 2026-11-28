@@ -160,7 +160,7 @@ function stop(input, ctx) {
   const approved = role === "card-reviewer" && /^APPROVED/.test(report);
   if (approved) fact(ctx, id, "approved", { agentId });
   // A report goes to the story's log, never a step (#276)
-  const note = (text) => ctx.store.change((list) => require("../story/stories").withItem(list, String(id), (item) => require("../story/management").logEntry(item, "report", clip(text, 300), { by: "hook", now: ctx.now }), { now: ctx.now }));
+  const note = (text) => ctx.store.change((list) => require("../story/stories").withItem(list, String(id), (item) => require("../story/management").logReport(item, clip(text, 300), { by: "hook", now: ctx.now }), { now: ctx.now }));
   if (report) note(`${role}: ${report}`);
   if (approved) note(require("../ship/auto-ship").autoShip(ctx.root, ctx.store, id)); // #228
   return 0;
