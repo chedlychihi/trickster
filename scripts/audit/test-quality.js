@@ -115,9 +115,10 @@ function countsOf(file, text, { timeout = false } = {}) {
   return counts;
 }
 
-/** { "<file>:<ratchet>": count }, including helpers, with lane-wide or package-script timeouts respected. */
-function measure(files, config, scripts = {}) {
-  const lanes = [...config.lanes, ...config.extensions.filter((one) => one.kind === "lane")];
+/** { "<file>:<ratchet>": count }, including helpers, with lane-wide or package-script timeouts respected;
+ *  `extraLanes`: more lanes whose timeouts credit (the merge gate's approved head lanes, #311) */
+function measure(files, config, scripts = {}, extraLanes = []) {
+  const lanes = [...config.lanes, ...config.extensions.filter((one) => one.kind === "lane"), ...extraLanes];
   const counts = {};
   for (const { file, text } of files) {
     const timeout = lanes.some((lane) => {

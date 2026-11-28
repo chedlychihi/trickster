@@ -64,3 +64,66 @@ test("a pending PR check is never merged over: refused with no required checks, 
     assert.equal(p.merged(), false); assert.equal(read(p.file)[0].state, "OPEN");
   }
 });
+
+// #311: the audit stays judged by the base's config, but credits the --test-timeout of a lane in the HEAD's config when
+// that lane's exact command is approved in this clone and names the file literally; nothing else of the head config is read.
+const { laneOf, lanesOf } = require("./helpers/merge-gate");
+const { seed } = require("./helpers/lanes");
+const { minimalConfig } = require("./helpers/project");
+const BARE = "const test = require('node:test');\ntest('runs', () => {});\n"; // a test( call without its own timeout
+const timed = () => laneOf("T", "test", ["test/**"]); // gate-lane ignores the --test-timeout argument
+const withTimeout = (lane, tail = "") => ({ ...lane, command: `${lane.command} --test-timeout=60000${tail}` });
+/** PR #1 adding test/new.test.js and, in its own config, lane T (--test-timeout, test/**, `tail` after the command);
+ *  `approved`: T's command is approved */
+function headLane(t, approved, tail = " test/new.test.js") {
+  const p = gating(t);
+  const lane = withTimeout(timed(), tail);
+  p.commit("trickster.config.json", minimalConfig({ ...p.config, lanes: [...p.config.lanes, lane] }));
+  p.commit("test/new.test.js", BARE); p.publish();
+  seed(p, [...p.config.lanes.map((one) => one.command), ...(approved ? [lane.command] : [])]);
+  return p;
+}
+
+test("a PR's new test file in its own approved --test-timeout lane is credited: the gate merges, no no-timeout", (t) => {
+  const p = headLane(t, true);
+  const run = p.merge();
+  assert.doesNotMatch(p.say(run), /test\/new\.test\.js:no-timeout/);
+  assert.equal(run.status, 0, p.say(run)); assert.equal(read(p.file)[0].state, "MERGED");
+});
+
+test("a PR's new test file in its own lane whose command is not approved earns no credit: red on no-timeout", (t) => {
+  const p = headLane(t, false);
+  const run = p.merge();
+  assert.equal(run.status, 1, p.say(run));
+  assert.match(p.say(run), /test\/new\.test\.js:no-timeout/);
+  assert.equal(p.merged(), false);
+});
+
+test("abuse: an approved command copied into a head lane with wider globs credits only the files it names; npm run credits none", (t) => {
+  const wide = headLane(t, true, " test/other.test.js"); // approved, files test/**, but test/new.test.js is not named
+  const unnamed = wide.merge();
+  assert.equal(unnamed.status, 1, wide.say(unnamed));
+  assert.match(wide.say(unnamed), /test\/new\.test\.js:no-timeout/);
+  assert.equal(wide.merged(), false);
+  const npm = headLane(t, true, " test/new.test.js && npm run gate"); // the head's package.json scripts are never read
+  const script = npm.merge();
+  assert.equal(script.status, 1, npm.say(script));
+  assert.match(npm.say(script), /test\/new\.test\.js:no-timeout/);
+  assert.equal(npm.merged(), false);
+});
+
+test("guard: a head config cannot drop a base lane's timeout credit, nor change another gate key beside its approved lane", (t) => {
+  const p = gating(t, { lanes: [...lanesOf(), withTimeout(timed())] }); // the base's own lane T credits test/**
+  p.commit("trickster.config.json", minimalConfig({ ...p.config, lanes: lanesOf() })); // T dropped by the head
+  p.commit("test/new.test.js", BARE); p.publish();
+  const dropped = p.merge();
+  assert.doesNotMatch(p.say(dropped), /no-timeout/, "the base's lane T still credits the file");
+  assert.equal(dropped.status, 0, p.say(dropped));
+  const q = headLane(t, true); // an approved head lane is read; its audit.longDocsExempt is not
+  q.commit("trickster.config.json", minimalConfig({ ...JSON.parse(q.git("show", "feature/x:trickster.config.json")), audit: { longDocsExempt: ["docs/specs/long.md"] } }));
+  q.commit("docs/specs/long.md", `${Array.from({ length: 801 }, (_, at) => `line ${at}`).join("\n")}\n`); q.publish();
+  const exempt = q.merge();
+  assert.equal(exempt.status, 1, q.say(exempt));
+  assert.match(q.say(exempt), /docs\/specs\/long\.md: 801 lines, over the 800-line limit/);
+  assert.equal(q.merged(), false);
+});
