@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { spawnSync } = require("node:child_process");
+const { spawn, spawnSync } = require("node:child_process");
 const { ROOT } = require("./helpers/project");
 
 const heavy = () => require(path.join(ROOT, "scripts", "lib", "heavy-slot.js")); // a missing module fails its tests only
@@ -87,4 +87,36 @@ test("a dead holder's slot is freed: the next job takes it without waiting", { t
   assert.deepEqual(next.waits, [], "a dead holder is not waited for");
   assert.equal(h.slots().length, 1);
   assert.equal(JSON.parse(fs.readFileSync(path.join(h.locks, h.slots()[0]), "utf8")).pid, process.pid, "the slot is now this job's");
+});
+
+// #281 (as #280 for lane locks, test/lane-lock.test.js 3d): under load the holder's start query took seconds, and the
+// waiting line came only after it. The query is held unanswered here: the line must not wait for it.
+test("a waiter prints the waiting line for a live holder while the holder's start query is still unanswered", { timeout: 30000 }, async (t) => {
+  const h = home(t);
+  const starts = require(path.join(ROOT, "scripts", "lib", "process-start.js"));
+  const real = starts.processStart;
+  t.after(() => { starts.processStart = real; });
+  const idle = spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { shell: false, windowsHide: true, stdio: "ignore" });
+  t.after(() => { try { idle.kill("SIGKILL"); } catch { /* already gone */ } });
+  const first = await h.take("Night", "codex run", 63);
+  const file = path.join(h.locks, "heavy-1.json");
+  const own = fs.readFileSync(file, "utf8");
+  fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(own), pid: idle.pid, start: "holder's start" })); // the process is alive
+  let answer;
+  const query = new Promise((resolve) => { answer = resolve; });
+  starts.processStart = () => query; // a loaded machine: the query has not answered yet
+  const lines = [];
+  const second = heavy().acquireHeavy({ mode: "Night", job: "ship check", story: 64, onWait: (line) => lines.push(line) });
+  t.after(async () => { // on failure too: free the slot so the waiter ends, never a loop left polling
+    answer(null);
+    try { fs.unlinkSync(file); } catch { /* released already */ }
+    try { await (await second).release(); } catch { /* released already */ }
+  });
+  await until(() => lines.length === 1, "the waiting line before the start query answers", 5000);
+  assert.match(lines[0], /^waiting for a heavy-job slot \(held by codex run #63, since \S+\)$/);
+  answer("holder's start"); // the same process: still the holder
+  fs.writeFileSync(file, own); // back to this process's own slot, for its release
+  await first.slot.release();
+  await second;
+  assert.equal(lines.length, 1, "one waiting line");
 });

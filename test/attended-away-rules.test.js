@@ -143,13 +143,10 @@ function priorityOf(t, mode, extra = {}) {
   return Number(fs.readFileSync(out, "utf8"));
 }
 
-test("priority: a lane run in Away starts below normal; Normal mode and awayPriority normal leave it alone", { timeout: 3 * CHECK_HANG + 60000 }, (t) => {
-  const normal = os.constants.priority.PRIORITY_NORMAL ?? 0;
-  const below = os.constants.priority.PRIORITY_BELOW_NORMAL;
-  assert.notEqual(below, normal);
-  assert.equal(priorityOf(t, "away"), below);
-  assert.equal(priorityOf(t, null), normal, "outside Away");
-  assert.equal(priorityOf(t, "away", { modes: { awayPriority: "normal" } }), normal);
+// #281: a check lane below normal under a CPU cap timed out load-sensitive tests; Away lowers only agents' own work,
+// never a check, ship or merge lane, whatever modes.awayPriority says
+test("priority: a lane run in Away starts at normal priority, with the default awayPriority below-normal", { timeout: CHECK_HANG + 60000 }, (t) => {
+  assert.equal(priorityOf(t, "away"), os.constants.priority.PRIORITY_NORMAL ?? 0);
 });
 
 test("priority: the one helper lowers a child's priority right after spawn (scripts/lib/priority.js)", (t) => {
