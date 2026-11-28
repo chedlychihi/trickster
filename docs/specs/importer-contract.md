@@ -28,6 +28,9 @@ Story titles are capped at 300 characters, step text at 2000 and all other strin
 
 Removed stories may be absent from `stories` while their full facts history remains: one added fact and a final
 `removed` or `merged-into` lifecycle fact are required. Their historical ids also floor the next new story id.
+Stories an adapter leaves out entirely (e.g. done ones kept in the source, with no facts or steps brought in) keep
+their ids reserved through the optional top-level `maxId`: an integer at least the highest id left out; the next new
+story id is then at least `maxId + 1` (the larger of it and the imported ids).
 Duplicate story, hand-off, worktree, queue and PR ids, dangling references, missing arrays, and missing/duplicate added
 facts are refused before writing. Adapters map their workflow's names to this shape; the core has no project adapter.
 Dry-run counts and real-import counts use these same arrays. Imported history already applied to the story snapshot
@@ -46,14 +49,17 @@ destination, renames the state first and writes the queue last, retaining the pr
 ordinary publication errors roll back the queue and restore the previous destination. The old source is still the
 backup after a process or machine crash; publication across state and the git common dir is not one atomic rename.
 If a crash interrupts the state renames, the next import restores the staged `.previous` directory when the destination
-is absent before removing abandoned stages. If state was published but the queue is missing, rerun the same adapter
-with the same source to write that queue. For an older importer crash that left a queue without `import.json`, stop
+is absent before removing abandoned stages. `import.json` gets `queued: true` only after the queue write. If state was
+published but the queue write was lost (no `queued` mark), rerun the same adapter with the same source: it rewrites the
+queue from the adapter's data even over an existing empty queue, then sets the mark. An `import.json` from before the
+mark counts as queued when its queue holds entries. Once queued, a queue emptied later (e.g. by shipping) is never
+refilled; only a missing queue file is written again. For an older importer crash that left a queue without `import.json`, stop
 shipping, move that queue aside as a backup, and rerun the import from the untouched old source; inspect the saved
 queue before resuming shipping. Keep the old source and any saved queue until recovery has been verified.
 
-`<state>/import.json` records `version`, `adapter`, `sourceHash` and `counts`. The source hash is SHA-256 over the
-adapter's returned object with object keys recursively sorted (array order retained).
-The same adapter/hash preserves state, including after new work, and writes the queue only if missing; a changed
+`<state>/import.json` records `version`, `adapter`, `sourceHash`, `counts` and, once the queue is written, `queued`.
+The source hash is SHA-256 over the adapter's returned object with object keys recursively sorted (array order retained).
+The same adapter/hash preserves state, including after new work, and writes the queue only as the recovery rule above says; a changed
 source is refused. Each clone runs its own import. With an importer configured and neither `import.json` nor
 `facts.jsonl`, story commands name `trickster import --from <adapter>` and create no state. An imported clone can rebuild
 a deleted story list with `doctor --restore`. Reverting the adoption PR
