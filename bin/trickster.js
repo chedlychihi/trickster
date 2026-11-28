@@ -65,6 +65,9 @@ function doctor() {
   const { inspect, fixLine } = require("../hooks/pinned.js");
   const state = inspect(process.cwd());
   const lines = [`trickster ${VERSION}, node ${process.version}, ${process.platform === "win32" ? "Windows" : process.platform}`]; // main() already warned "not tested on"
+  const { capLine, cpuCap } = require("../scripts/lib/cpu");
+  const cap = capLine(cpuCap());
+  if (cap) lines.push(cap);
   if (state.top) lines.push(`project: ${state.top} (main checkout ${state.main})`);
   if (state.skip) lines.push(`not a trickster project here: ${state.skip}`);
   if (state.pin) lines.push(state.dev ? `pin: dev → ${state.pin} (current.json)` : `pin: ${state.pin} (trickster.config.json)`);
