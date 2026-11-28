@@ -11,8 +11,10 @@ Per entry, first match wins, text and date kept, `by: "migration"`:
 - a step whose `details` begins with its `text` gets the whole `details` back as `text`;
 - a step text over 2000 code points (old `details` reach 20000, `text.js:5` `MAX_STEP`) → moved to the log as an
   `imported` entry, whole; the migration prints each open to-do it moved;
-- a story with more than 10 open steps → the first 10 stay; the rest move to a new child story (its link: the
-  spec's open question), each moved step resolved `moved` with a `moved-in` entry on the child;
+- a story with more than 10 open steps → the first 10 stay; the old story becomes a main (owner 28-11) whose
+  "Done when" is the old story's own, and holds a new child story with the rest, each moved step resolved `moved`
+  with a `moved-in` entry on the child. The promoted main counts against `stories.caps.mains`; with 7/7 used the
+  split still happens and `story check` lists the overflow as a Needs-you item;
 - log kind `later` → `proposal`; `moved-in` → `moved-in`; `report`, `decision`, `note` keep their name when their
   fields can be filled; everything else (`auto:` lines, old free text) → `imported`;
 - facts already in `facts.jsonl` are not rewritten; having no `via`, they are exempt from invariant 6;

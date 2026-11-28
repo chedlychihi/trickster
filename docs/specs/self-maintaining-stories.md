@@ -63,13 +63,13 @@ Touches: `story-management.md` (mains, steps, log kinds, caps, the 120 limit: su
   uncapped) and its test is updated; the five readers that count To do against the cap today: `inbox.js:33`,
   `mains.js:9` and `:40`, `management.js:25`, `stories.js:121`; dashboard `inbox.js:17`, `lanes.js:21`;
   `needs-you.js:31`; `management-facts.js:76`; `typed-set.js:12`; sync.js `applyFact`, restore.js;
-  `agents/test-writer.md`, `agents/builder.md`, `skills/feature-build/SKILL.md` (fact lines replace `story fact … tests-written`); orchestrate,
-  triage and retro skills; the CI workflow.
+  `agents/test-writer.md`, `agents/builder.md`, `skills/feature-build/SKILL.md` (fact lines replace `story fact …
+  tests-written`); orchestrate, triage and retro skills; the CI workflow.
 Reuse: orchestrate.js `--fix` (invariants 1-3); the `--force` gate (facts.js `forcedProblem`, `typed-set.js`);
   `migrate-steps.js` `REPORT`/`IDEA`; `sweep.js`, `sweep-apply.js` (#283); `resolve.js` `moved`; `mains.js`.
 Not included: auto-closing or auto-retiring anything; a main under a main; issue sync beyond today's intake;
   rewriting `imported` text; a full sweep at merge; a Board redesign.
-Open questions: one, in `## Status`.
+Open questions: none.
 
 ## Spec values
 
@@ -136,9 +136,10 @@ Part 2, journey types (`test/journeys/story-types.test.js`):
      11th open step (naming split or park) → each refused by name; nothing written.
   3. An agent's decline → a `proposal` entry, read by Needs you; a duplicate exit → a `moved-in` entry.
 Part 2, migration (`test/story-migration-types.test.js`): each old step and log shape → typed (`later` →
-  `proposal`, `moved-in` kept), the rest `imported` with text, date and `by` kept; a story with 13 open steps → 10
-  kept, 3 in a new child story; a 2001-code-point step → a log entry, whole; a cap-queued Inbox item → To do with a
-  cap fact; `openPerMain` removed with its line; list version 3, config FORMAT 4; a rerun is a no-op.
+  `proposal`, `moved-in` kept), the rest `imported` with text, date and `by` kept; a story with 13 open steps → a main
+  with its "Done when", 10 kept, 3 in a new child; at 7/7 mains → split anyway, a Needs-you line in `story check`;
+  a 2001-code-point step → a log entry, whole; a cap-queued Inbox item → To do with a cap fact;
+  `openPerMain` removed with its line; list version 3, config FORMAT 4; a rerun is a no-op.
 Part 3, journey facts (`test/journeys/story-facts-by-tool.test.js`):
   1. `story fact <id> merged` and `story fact <id> approved` by hand → refused naming the tool; nothing written.
   2. The main conversation's `--force "<reason>"` → a fact with `via: forced`; an agent's (`TRICKSTER_AGENT` set)
@@ -171,6 +172,5 @@ The real run: `trickster update` on a real list's copy, the cleanup round throug
 
 Specced 28-11: the owner's Q&A rounds and decisions on #313's log, the 28-11 audit; spec review 28-11 (CHANGES, 5
 gaps) applied. Parts 5 and 6 wait for the board sweep (#283). Next: part 1's tests first.
-Open question (owner): the split's new child story names the old one as `parent`, but today's `REPAIRS` step makes
-any story named as a parent a main (story-management.md, owner 26-11 b). Link the child by `after` instead, or let
-the parent become a main?
+Split (owner 28-11): the old story becomes a main (its "Done when" kept) holding the new child; over the mains cap
+the split still happens and `story check` lists it in Needs you. No open questions.
