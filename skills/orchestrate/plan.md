@@ -20,6 +20,10 @@ now, the parked stories, then any postponed story and any `after` cycle. It neve
 then what unblocks the most open stories, then in progress before Todo, then the Next order, then the smaller
 estimate; a story never precedes a story its `after` names. The path holds at most 6.
 
+The command ranks titles, tags and stages only. Before the Path question, read each path story's spec and card (on
+its branch when it has one): a "Depends on" moves it after that story; two stories that change the same file or
+claim the same config format are said as a clash in the plan, with the order that avoids it.
+
 ## The plan in chat
 
 In this order:
