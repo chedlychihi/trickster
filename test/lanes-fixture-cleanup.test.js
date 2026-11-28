@@ -56,3 +56,29 @@ test("the lane fixture's cleanup still stops a lane process its failed test left
   }); // the subtest's end runs the fixture's cleanup
   assert.equal(await answers(left), "killed", `the lane process ${left.pid} still runs after the fixture's cleanup`);
 });
+
+/** Every test file under test/ (helpers too), as [relative path, text] */
+function testSources(dir = __dirname) {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const file = path.join(dir, entry.name);
+    if (entry.isDirectory()) return testSources(file);
+    return entry.name.endsWith(".js") ? [[path.relative(__dirname, file), fs.readFileSync(file, "utf8")]] : [];
+  });
+}
+
+// t.after hooks run in the order they were registered: a killIfOurs cleanup registered after project(), fixture() or
+// shipping() finds the folder already removed and stops nothing (killIfOurs sweeps only an existing root).
+test("every killIfOurs cleanup is registered before the call that registers its folder's removal", () => {
+  const late = [];
+  for (const [file, text] of testSources()) {
+    // one block per top-level test or function; its first line (a helper's own header, e.g. fixture(t, …)) is skipped
+    for (const block of text.split(/^(?=test\(|(?:async )?function )/m)) {
+      const body = block.slice(block.indexOf("\n") + 1);
+      const kill = body.search(/killIfOurs\(/);
+      if (kill < 0) continue;
+      const before = body.slice(0, kill).match(/\b\w+\(t[,)]/);
+      if (before) late.push(`${file}: ${before[0]} comes before killIfOurs in ${block.split("\n")[0].trimEnd().slice(0, 80)}`);
+    }
+  }
+  assert.deepEqual(late, []);
+});
