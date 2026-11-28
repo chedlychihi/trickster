@@ -189,7 +189,9 @@ pinned copy; macOS/Linux write the shim file only and print the one profile line
 (d was the test spacing). Automated tests use a fake `claude` and a fake registry; the real run (the `#v<version>` ref,
 update from chat with a stale worktree record, PATH in the owner's PowerShell) remains open.
 #275 built (28-11): `refreshShim` (`scripts/install/shim.js`) runs at the end of `trickster update`, never touching
-the user Path; doctor's `shimNote` flags a stale runner (`test/setup-install-part2.test.js`).
+the user Path; doctor's `shimNote` flags a stale runner (`test/setup-install-part2.test.js`). `test/helpers/project.js`
+gives each test process a private temp HOME/USERPROFILE, so no test run refreshes or reads the real shim
+(`test/private-home.test.js`).
 Part 3 built (26-11): config `channel` (`release` default, `dev`; an optional key with a default, so no migration
 step); `scripts/lib/dev-version.js` (`compareVersions`, `nextDevVersion`, `newestFor`); `trickster merge` in a `dev`
 project commits the bump on the PR's branch with git plumbing (`scripts/ship/dev-release.js`), certifies that head

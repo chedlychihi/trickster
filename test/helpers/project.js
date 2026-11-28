@@ -11,6 +11,13 @@ const PIN = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"))
 const DEV_CHANNEL = require("../../scripts/lib/dev-version").isRelease(PIN) ? {} : { channel: "dev" };
 const minimalConfig = (extra = {}) => JSON.stringify({ version: 1, trickster: PIN, ...extra }, null, 2);
 
+// A private home per test process (#275): update refreshes ~/.trickster/bin and doctor reads it, so no run, child or
+// in-process, may see the owner's real home. Removed at exit; the removal never throws.
+const HOME = fs.mkdtempSync(path.join(os.tmpdir(), "trickster home é ü "));
+process.env.HOME = HOME;
+process.env.USERPROFILE = HOME;
+process.on("exit", () => { try { fs.rmSync(HOME, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
+
 /** git in a folder; throws on failure (stdout returned) */
 const gitIn = (cwd, ...args) => execFileSync("git", ["-c", "core.autocrlf=false", ...args], { cwd, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
 /** git in a folder, never throws: { status, stdout, stderr } */
@@ -61,4 +68,4 @@ function bareRemote(p) {
   return remote;
 }
 
-module.exports = { ROOT, PIN, DEV_CHANNEL, minimalConfig, project, saveCopy, copyTree, gitIn, tryGit, bareRemote };
+module.exports = { ROOT, PIN, HOME, DEV_CHANNEL, minimalConfig, project, saveCopy, copyTree, gitIn, tryGit, bareRemote };
