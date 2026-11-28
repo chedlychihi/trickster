@@ -76,7 +76,7 @@ const SCHEMA = obj({
   fallbackLane: str,
   releaseRunsAll: bool,
   env: obj({ pass: list(rule(str, (value) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(value), "must be an environment variable name")) }),
-  ui: obj({ screenshotLane: obj({ command: str, url: str, pages: list(str) }, ["command", "url"]), lookStep: bool, uxReviewer: bool,
+  ui: obj({ screenshotLane: obj({ command: str, url: str, pages: list(str) }, ["command", "url"]), lookStep: bool, uxReviewer: bool, browser: str,
     reference: obj({ url: httpUrl, pages: list(str) }, ["url"]), files: list(str) }),
   runtime: obj({ paths: list(str), protected: list(str), docsMap: { type: "map", values: str }, scanRoots: list(str) }),
   state: obj({ dir: rule(str, isInside, "must be a relative folder inside the main checkout"), retentionDays: int(1) }),
@@ -87,7 +87,7 @@ const SCHEMA = obj({
   dashboard: obj({ port: int(1, 65535), wip: { type: "map", values: int(1, 99) },
     stageHints: { type: "map", values: rule(str, (value) => value.length <= 120, "must be at most 120 characters") } }),
   stories: obj({ staleDays: int(1), caps: obj({ mains: int(1), openPerMain: int(1) }), doneWhenMax: int(1, 5) }),
-  codex: obj({ enabled: oneOf(["auto", true, false]), worktreeRoot: str }),
+  codex: obj({ enabled: oneOf(["auto", true, false]), worktreeRoot: str, timeoutMinutes: rule({ type: "number" }, (value) => Number.isFinite(value) && value > 0 && value <= 1440, "must be minutes above 0, at most 1440") }),
   modes: obj({ default: oneOf([...MODES, "Night"]), awayLengths: rule(list({ type: "number" }), (value) => value.length > 0 && value.every((hours) => hours > 0), "must be a list of hours above 0"),
     morning: rule(str, (value) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value), "must be a time like 08:00"), awayPriority: oneOf(["below-normal", "normal"]) }),
   playbook: obj({ team: str, owner: str }),
@@ -98,7 +98,7 @@ const SCHEMA = obj({
   referencesRejected: list(obj({ name: rejectedName,
     reason: rule(str, (value) => value.length <= 200 && !/[\r\n\u2028\u2029]/.test(value), "must be one line, at most 200 characters"),
     date }, ["name", "reason", "date"])),
-  referenceMaxAgeDays: int(1),
+  referenceMaxAgeDays: int(1), merge: obj({ trainMax: int(1), trainWaitMinutes: int(1) }), // merge --train (docs/specs/merge-train.md)
   extensions: list({ type: "extension" }),
 }, ["trickster"]);
 // Optional theme entries share their name and value rules with the dashboard's style output.
@@ -220,7 +220,7 @@ const DEFAULTS = {
   tools: { suggested: ["rtk", "caveman", "ponytail", "graphify", "ui-ux-pro-max", "humanizer"] },
   references: [],
   referencesRejected: [],
-  referenceMaxAgeDays: 180,
+  referenceMaxAgeDays: 180, merge: { trainMax: 6, trainWaitMinutes: 15 },
   extensions: [],
 };
 

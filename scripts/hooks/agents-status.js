@@ -157,7 +157,8 @@ function stop(input, ctx) {
   fact(ctx, id, "agent-stopped", { role, agentId });
   if (BUILDS.includes(role) && /^DONE(?!_WITH_CONCERNS)/.test(report)) fact(ctx, id, "built", { agentId, ...handoffOf(id, ctx) });
   if (role === "card-reviewer" && /^APPROVED/.test(report)) fact(ctx, id, "approved", { agentId });
-  if (report) ctx.store.change((list) => require("../story/stories").stepStory(list, String(id), { add: clip(`${role}: ${report}`, 300) }, { now: ctx.now }));
+  // A report goes to the story's log, never a step (#276)
+  if (report) ctx.store.change((list) => require("../story/stories").withItem(list, String(id), (item) => require("../story/management").logEntry(item, "report", clip(`${role}: ${report}`, 300), { by: "hook", now: ctx.now }), { now: ctx.now }));
   return 0;
 }
 

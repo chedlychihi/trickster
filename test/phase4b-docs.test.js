@@ -14,7 +14,7 @@ const SKILLS = ["checkup", "references", "session-end", "triage", "where", "wind
 const RULES = ["feature-spec", "no-shortcuts", "agent-reports", "doc-templates", "team-playbook", "owner-playbook", "playbook-loop", "collaborating", "agent-traps", "workflow", "workflow-block", "test-quality", "story-writing"];
 // Skills a core file may name that trickster does not ship: personal tools, suggested only (spec round 2)
 const OPTIONAL_SKILLS = ["ui-ux-pro-max", "humanizer"];
-const COMMANDS = ["--version", "references", "setup", "approve", "merge", "check", "story", "hook", "dashboard", "doctor", "update", "import", "rule", "codex"];
+const COMMANDS = ["--version", "references", "setup", "approve", "merge", "check", "story", "hook", "dashboard", "doctor", "update", "import", "rule", "codex", "shot"];
 const STORY = ["list", "clone", "add", "set", "show", "log", "done", "undo", "delete", "move", "step", "step-done", "step-undo", "task", "tick", "untick", "note", "note-answered", "picture", "merge", "fact", "watch", "pr-name", "release-import"];
 
 // The first project's words and its owner's folders, spelled in pieces (test/phase1-hooks.test.js does the same)
@@ -63,6 +63,17 @@ test("the process rules exist, one heading each; the playbooks are the mechanism
     const text = read("rules", `${name}.md`);
     assert.doesNotMatch(text, /^\s*[-*] /m, `${name}: no rule lines in the core (each project fills its own)`);
     assert.match(text, /playbook\.(team|owner)/, `${name} names its config key`);
+  }
+});
+
+test("agent traps name each command auto mode sends to the user with its prompt-free alternative (story #295)", () => {
+  const traps = read("rules", "agent-traps.md").split(/\n(?=- )/);
+  const trap = (pattern) => traps.find((one) => pattern.test(one)) || "";
+  const alternatives = [[/git reset --hard origin\/<b>/, /git merge origin\/<b>/], [/scratch merge/i, /PR branch/], [/CPU affinity/i, /CPU-cap starter[^]*?\byet\b/]];
+  for (const [command, alternative] of alternatives) {
+    assert.match(trap(command), /\(prompts\)/, `${command}: a trap marked (prompts)`);
+    assert.match(trap(command), alternative, `${command}: its alternative`);
+    assert.match(trap(command), /shell-traps/, `${command}: names the hook that prints it`);
   }
 });
 

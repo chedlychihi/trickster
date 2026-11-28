@@ -31,7 +31,7 @@ shipped/merged facts tick ship/merge tasks.
 Version 0.1.3 adds faster ship (#56: lanes by area, a green collect certifies the commit, changed-files planning);
 `trickster doctor --setup` checks the plugin is installed for the main checkout, and the approvals deny rule is
 Edit-only (#61).
-Away mode (#22): session start says what needs you ("Needs you: 2 merges, 1 spec ... (about N min)") and what would run without you; a leaving phrase offers the block, then Away for a length (`modes.awayLengths`, `modes.morning`, `modes.awayPriority`). Away never merges, approves a lane or restarts your dashboard; any message from you ends it. Night is Away's old name.
+Away mode (#22): session start says what needs you ("Needs you: 2 merges, 1 spec ... (about N min)") and what would run without you; a leaving phrase offers the block, then Away for a length (`modes.awayLengths`, `modes.morning`, `modes.awayPriority`). Away never merges a single PR (a merge train may), approves a lane or restarts your dashboard; any message from you ends it. Night is Away's old name.
 Version 0.1.2 (Claude-guided setup, #42): install the plugin, then type `/trickster:setup`. Claude runs
 `trickster setup --detect`, which writes nothing, and shows you one summary to confirm. Then it runs
 `trickster setup --answers <file>`, which writes the config, the `.gitignore` line, the plugin pin with an `ask` rule
@@ -55,6 +55,10 @@ Install and update the plugin from the main checkout: the Claude desktop app loa
 there. `trickster doctor --setup` fails when the main checkout's `.claude/settings.json` lacks `trickster@trickster`
 and names the fix (`claude plugin install trickster@trickster --scope project`, run in the main checkout). Setup's
 `approvals.json` deny rule is `Edit(**/trickster/approvals.json)`; update removes the `Write(…)` rule earlier setups wrote.
+Setup offers trickster's own allow list (its CLI, `npm test`, the git worktree/merge/switch/add/commit flow in both
+shells, six read-only PowerShell helpers; never an arbitrary-code pattern) and writes it on the owner's yes;
+`trickster update` prints an `offer:` line with only the rules the pinned copy of the version it moved from lacks,
+written by `trickster setup --allow <from>` (#294).
 Setup/install part 1 (#19): the Bash/PowerShell `git-flags` hook checks git arguments and approvals-file write targets;
 commit messages naming `--no-verify` and reads of `approvals.json` pass. Update removes the four old text rules in both
 shells, preserving owner rules. Guarded-branch push, `core.hooksPath`, and commit/push hook-skip prefix deny rules stay
@@ -68,7 +72,8 @@ dev tag, `trickster update --latest` (session start, `/sync`) any other clone; n
 `trickster setup --shim` (on your yes) puts `trickster` on your own terminal's PATH:
 `%USERPROFILE%\.trickster\bin\trickster.cmd` and the user Path on Windows (never `setx`, never the machine Path),
 `~/.trickster/bin/trickster` and a printed profile line elsewhere; the shim runs the nearest project's pinned copy;
-`trickster setup --remove-shim` undoes it. `doctor --setup` warns (never fails) for a user-scope plugin; `validateConfig`
+`trickster setup --remove-shim` undoes it; `trickster update` refreshes an installed shim's runner and `doctor` notes a
+stale one. `doctor --setup` warns (never fails) for a user-scope plugin; `validateConfig`
 refuses a `devEnv.worktreeRoot` inside `state.dir`; `trickster update` names the deny rules it removed.
 Phase 3: `trickster story` keeps the clone's stories in `.trickster/` (stages, steps, tasks, sub-stories, waits), a
 facts log moves them, `trickster story watch` reads the merged PRs on GitHub (two clones stay in step), and
@@ -100,7 +105,7 @@ and the passed names; changes to what it invokes do not need a new one. Approval
 one attempt and a timeout that kills the process tree; results and timings live in the main checkout's state.
 Test quality (#63): rule `test-quality` guides tests and `doctor --audit` ratchets literal delays, children not
 stopped, temp folders not removed and missing timeouts. Lanes share per-user machine locks across worktrees in
-`<home>/.trickster/locks/`: a waiter names the holder, then reuses a matching green cache result or runs once.
+`<home>/.trickster/locks/` (`TRICKSTER_LOCKS_DIR` moves it; an acquire removes dead lanes' locks): a waiter names the holder, then reuses a matching green cache result or runs once.
 `lanes[].lock` defaults to `true`, `lanes[].lockWaitSeconds` to 1800; update removes the retired `lanes[].retry` key.
 Codex run, collect and the ship check share heavy-job slots: Light/Night 1, Normal/Turbo 2, using the clone's mode.
 Commands still awaiting implementation say which phase builds them. Windows first. Private for
@@ -133,8 +138,19 @@ story's tests-written fact when required, and the user's `look-ok` fact (`tricks
 when `ui.lookStep` is on. The gate (status name, template, testsFirst, lookStep) is the config of `origin/<base>`, never
 the checkout's, and the story is the PR's link or branch (a title naming another story is refused). Every `gh` call
 names origin's repository (`--repo owner/repo`); `trickster check` posts a status only for a commit origin has. It merges with the PR
-body as the commit body; before `gh pr merge` the local merge gate (#20) fetches the PR head into `refs/trickster-merge/<pid>`, runs the base's lanes the changed files select (every lane when none, docs-only PRs included) and `doctor --audit` on a temp worktree of it, and blocks when a changed file's audit findings rose over the base's; `doctor --audit` also flags a tracked `.md` over 800 lines (`audit.longDocsExempt`, default `["CHANGELOG.md"]`). With `channel: "dev"` in the base's config (default `"release"`), merge first commits "Version <next>-dev.<N>" (`package.json` and `.claude-plugin/plugin.json`) on the PR's branch, certifies that head (merge gate, status, PR checks), merges, then tags `v<next>-dev.<N>` on the merge commit through `gh api`; a tag that exists stops it with the merge kept. `trickster update` refuses a dev version in a `release` project. `story watch` records the merged fact. `trickster runs [--last N]` prints check and ship
+body as the commit body; before `gh pr merge` the local merge gate (#20) fetches the PR head into `refs/trickster-merge/<pid>`, runs the base's lanes the changed files select (every lane when none, docs-only PRs included) and `doctor --audit` on a temp worktree of it, and blocks when a changed file's audit findings rose over the base's; `doctor --audit` also flags a tracked `.md` over 800 lines (`audit.longDocsExempt`, default `["CHANGELOG.md"]`). With `channel: "dev"` in the base's config (default `"release"`), merge first commits "Version <next>-dev.<N>" (`package.json` and `.claude-plugin/plugin.json`) on the PR's branch, certifies that head (merge gate on the unpushed commit, pushed only when green; status, PR checks), merges, then tags `v<next>-dev.<N>` on the merge commit through `gh api`; a tag that exists stops it with the merge kept. `trickster update` refuses a dev version in a `release` project. `story watch` records the merged fact. `trickster runs [--last N]` prints check and ship
 records from `<state>/runs.jsonl`, kept for `state.retentionDays`. Installed packages stay a doctor check.
+
+Merge train (#291): `trickster merge --train [--max <n>]` takes every ready PR (all `merge <pr>` checks plus the
+story's `approved` fact; at most `merge.trainMax`, default 6, the batch's order then oldest first), builds them onto the
+base with `git merge-tree` (no checkout), runs the merge gate once on that tip and merges each in order, pinned to its
+tested head; each story gets `merged {pr, base, sha, train: n}`. A PR conflicting with an earlier one leaves with a
+`red` fact; a red tip splits in halves until the red PR is found (a `red` fact, a "Needs you" line and a PR comment);
+a base that moved rebuilds the rest, a PR pushed mid-train leaves it. On the dev channel the Version commit goes on the
+last PR and one tag marks the group. One merge (single or train) runs per repository (the lock
+`<git common dir>/trickster/merge`); Away may merge a train, never a single PR. `doctor` lists test files no lane's
+command names once lanes name test files; this repo's lanes are split (ship, install, lib, …) so a ship runs only the
+lanes of its changed files. Spec: [merge-train](docs/specs/merge-train.md).
 
 Phase 5b2 adds the rest of phase 5:
 
@@ -151,18 +167,26 @@ UI stories without targets get 2-3 drawn options before the spec is final; visua
   counts. With `releaseRunsAll: false` a cached green lane is skipped.
 - The screenshot lane: with `ui.screenshotLane` set, `trickster check` (and the light check of `ship`) for a linked
   story starts the approved `command` (the same per-clone approval as a lane) in a throwaway worktree of
-  `origin/<base>` and then in the checkout, waits for `url`, pictures each of `pages` (default `/`) with Playwright's
-  own browser, and stops the server's whole process tree after each side. The pictures (`before <page>`, `after
-  <page>`) replace the lane's earlier ones on the story, in `<state>/pictures/`. Without `playwright` in the project the
-  lane is skipped and named, never red; a server that exits or never answers (120 s) is red, and so is a `url` that
-  answers before the server starts, is not loopback, or a page on another origin. The browser runs in a child process
-  with the scrubbed environment; the Before worktree gets `devEnv.linkDirs` (default `node_modules`) as junctions, and
+  `origin/<base>` and then in the checkout, waits for `url`, pictures each of `pages` (default `/`) through
+  `trickster shot`'s browser path, and stops the server's whole process tree after each side. The pictures (`before
+  <page>`, `after <page>`) replace the lane's earlier ones on the story, in `<state>/pictures/`. Without Chrome or Edge
+  (or `ui.browser`) the lane is skipped and named, never red; a server that exits or never answers (120 s) is red, and
+  so is a `url` that answers before the server starts, is not loopback, or a page on another origin. A `ui.browser` is
+  part of the lane's approved command: a branch that changes it is unapproved until `trickster approve screenshot`. The
+  browser runs in a child process with the scrubbed environment; the Before worktree gets `devEnv.linkDirs` (default `node_modules`) as junctions, and
   a Before worktree left by a killed check is removed by the next one.
+- `trickster shot <url> <out.png> [--width N] [--height N]`: a full-page picture of a page with the installed Chrome
+  (first) or Edge, or `ui.browser`: headless (`--headless=new`), an absolute temp profile removed after, the browser
+  stopped by its own pid once the png is written. A first headless pass measures the page's height over DevTools
+  (`--remote-debugging-pipe`) at the width (default 1280); the picture's window gets it, at most 20000 px (not
+  measurable: 1000 px, with a note). `--height` forces one. Agents use it instead of starting a browser themselves.
+  No browser: `No Chrome or Edge found: screenshots are skipped; install one or set ui.browser`, a non-zero exit.
 - PR checks: `ship` and `merge` print the PR's remote checks (`gh pr checks --repo`). `prGate.requiredChecks`
   (optional, a list of check names, read from the base's config) makes `merge` refuse a required check that is
   failing, pending or missing, or checks that cannot be read.
 
-Phase 7 adds `trickster codex run <story> [--timeout-minutes N]` (default 15) and `trickster codex collect <story>`.
+Phase 7 adds `trickster codex run <story> [--timeout-minutes N]` (default `codex.timeoutMinutes`, else 15) and
+`trickster codex collect <story>` (it frees `codex.lock` while its lanes run).
 `codex.enabled: "auto"` finds Codex on PATH with setup's detector; `true` requires it, `false` makes every Codex
 command print "Codex is off" and exit 0. `codex.worktreeRoot` defaults to `<home>/codex-wt` and must be outside the
 source repository. Each job gets a full local clone of its story branch (without a local branch, of `origin/<base>`,

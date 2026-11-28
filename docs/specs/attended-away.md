@@ -30,8 +30,8 @@ Flow:
      saved.
   6. The user is back: any message the user types ends Away (the mode goes back to `modes.default`, `awayUntil` is
      unset) and the block is shown again (step 1).
-Who can do what: only the user merges, answers the block and picks the length; Away never merges, approves a lane,
-  stops a process the user did not start, or changes a ruleset.
+Who can do what: only the user merges, answers the block and picks the length; Away never merges a single PR (a merge
+  train may: merge-train.md), approves a lane, stops a process the user did not start, or changes a ruleset.
 Created / changed: `git config trickster.mode` (`away`, with `trickster.awayUntil` = an ISO time); steps on stories;
   the session hand-off.
 Ends / cleanup: at `awayUntil`, an empty plan or a usage limit, the mode goes back to the config's `modes.default` and
@@ -81,7 +81,7 @@ Journey offer (`test/attended-away.test.js`): session start with 2 green reviewe
 Journey away (`test/attended-away.test.js`): `away` for 1 h with two specced stories estimated 40 min each → only the
   first is planned; an unspecced story is skipped; at `awayUntil` the mode returns to the default; a question during
   the run becomes "later: …"; `night` reads as away until `modes.morning`; a user message ends Away early.
-Guards: Away never merges, approves a lane or stops a process the user started (each a test).
+Guards: Away never merges a single PR (a train may), approves a lane or stops a process the user started (each a test).
 Rules (unit tests): the phrase matcher (whole phrases, the negatives); the counts and minutes; the plan fit (empty
   list, one story longer than the length, an exact fit); spawn priority per platform; the config keys and the
   `night` → `away` migration; a bad or past `awayUntil`; two sessions sharing `trickster.mode`; the heavy-job slot

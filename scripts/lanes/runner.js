@@ -5,6 +5,7 @@ const { trustDir } = require("../lib/main-checkout");
 const { PARENT_ENV } = require("../lib/parent-watch");
 const { approve } = require("./approval");
 const { scrubEnvironment } = require("./environment");
+const { cpuCap, laneMask, setAffinity } = require("../lib/cpu");
 const { acquireLane } = require("../lib/artifacts");
 
 /** The lane worker (worker.js): runs one command and kills its whole tree at its timeout or when this process or the
@@ -38,8 +39,14 @@ function attempt(root, lane, env, signal) {
       resolve({ ...result, output: result.output || "", failCount, seconds: (performance.now() - start) / 1000,
         status: signal?.aborted ? "stopped" : result.code === 0 && !result.reason && !result.error && failCount === 0 ? "green" : "red" });
     });
-    worker.on("spawn", () => { if (signal?.aborted) { abort(); return; } worker.send({ root, command: lane.command, executable: lane.executable, args: lane.args,
-      input: lane.input, timeoutMinutes: lane.timeoutMinutes ?? 15, env }); });
+    worker.on("spawn", async () => {
+      if (signal?.aborted) { abort(); return; }
+      const mask = laneMask(cpuCap()); // read per lane: a cap lifted mid-run is seen by the next lane (#223)
+      if (mask) await setAffinity(worker.pid, mask); // before the command starts: the worker's children inherit it
+      if (signal?.aborted) return; // the abort listener already told the worker to stop
+      if (worker.connected) worker.send({ root, command: lane.command, executable: lane.executable, args: lane.args,
+        input: lane.input, timeoutMinutes: lane.timeoutMinutes ?? 15, env });
+    });
   });
 }
 
