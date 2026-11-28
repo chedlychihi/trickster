@@ -54,6 +54,29 @@ const assertRestored = (p, existed) => {
   assert.equal(fs.existsSync(path.join(p.state, "update-in-progress.json")), false);
 };
 
+// #294: update offers only the allow rules new since the version it moves from; the owner's yes runs
+// `trickster setup --allow <that version>`, which writes them; the deny rules stay
+test("update offers only the allow rules new since the pinned version and writes them only on setup --allow", (t) => {
+  const p = fixture(t, true), src = sourceRepo(t);
+  const cli = (args) => spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), ...args], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000 });
+  const { ALLOW } = require("../../scripts/install/plugin-settings");
+  const first = cli(["update", "--source", src.dir]);
+  assert.equal(first.status, 0, first.stdout + first.stderr);
+  const offer = /^offer: .*$/m.exec(first.stdout)?.[0] || "";
+  for (const rule of ALLOW) assert.ok(offer.includes(rule), `offered since 0.0.0: ${rule}`);
+  assert.match(offer, /trickster setup --allow 0\.0\.0/, "names the command the owner's yes runs");
+  const settings = () => JSON.parse(fs.readFileSync(p.settings, "utf8")).permissions;
+  assert.deepEqual(settings().allow, ["Read"], "an offer writes nothing");
+  const deny = settings().deny;
+  const yes = cli(["setup", "--allow", "0.0.0"]);
+  assert.equal(yes.status, 0, yes.stdout + yes.stderr);
+  assert.deepEqual(settings().allow, ["Read", ...ALLOW]);
+  assert.deepEqual(settings().deny, deny, "the deny rules stay");
+  const again = cli(["update", "--source", src.dir]);
+  assert.equal(again.status, 0, again.stdout + again.stderr);
+  assert.doesNotMatch(again.stdout, /^offer: /m, "same version: nothing new to offer");
+});
+
 for (const existed of [true, false]) {
   test(`failed update restores settings after saveSettings (existed: ${existed})`, (t) => {
     const p = fixture(t, existed), src = sourceRepo(t);

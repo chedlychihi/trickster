@@ -101,6 +101,56 @@ test("setup --answers merges the ask rule into existing settings, never replacin
   assert.equal(fs.readFileSync(path.join(p.main, ".gitignore"), "utf8").split(/\r?\n/).filter((line) => line.trim() === ".trickster/").length, 1);
 });
 
+// #294: trickster's own allow list (owner 28-11): its CLI, the tests and the git flow, in both shells, and the read-only
+// PowerShell helpers; rtk is a personal tool, never in the core list
+const ALLOW = [
+  ...["trickster *", "node --test *", "npm test", "git worktree add *", "git worktree remove *", "git fetch origin*",
+    "git merge origin/*", "git switch *", "git add *", "git commit *"].flatMap((command) => [`Bash(${command})`, `PowerShell(${command})`]),
+  ...["Get-Content *", "Select-String *", "Get-ChildItem *", "Get-CimInstance Win32_Process *", "Get-Process *", "Test-Path *"].map((command) => `PowerShell(${command})`),
+];
+const withSettings = (t, permissions) => {
+  const p = nodeApp(t);
+  fs.mkdirSync(path.dirname(p.settings), { recursive: true });
+  fs.writeFileSync(p.settings, JSON.stringify({ permissions }));
+  return p;
+};
+
+test("the offered allow list is trickster's own: no arbitrary-code pattern and no personal tool", () => {
+  const offered = require("../../scripts/install/plugin-settings").ALLOW;
+  assert.deepEqual([...offered].sort(), [...ALLOW].sort());
+  for (const rule of offered) {
+    const command = /^(?:Bash|PowerShell)\((.+)\)$/.exec(rule)?.[1];
+    assert.ok(command && !command.startsWith("*"), `a command rule, never a bare wildcard: ${rule}`);
+    assert.doesNotMatch(command, /^(?:node(?! --test \*$)|npx|npm(?! test$)|bash|sh|cmd|pwsh|powershell|python|iex|invoke-expression|start-process|rtk)\b/i, rule);
+  }
+});
+
+test("setup offers the allow list and writes none of it when the owner says no", (t) => {
+  const p = withSettings(t, { allow: ["Read"] });
+  const found = p.detect();
+  assert.deepEqual(found.allow, ALLOW, "detect names every rule it offers");
+  const answers = { ...found.answers, extras: { ...found.answers.extras, allow: false } };
+  assert.equal(p.apply(answers).code, 0);
+  assert.deepEqual(read(p.settings).permissions.allow, ["Read"]);
+});
+
+test("setup on the owner's yes adds the allow list once, keeping existing allow, ask and deny rules", (t) => {
+  const p = withSettings(t, { allow: ["Read", "Bash(git add *)"], ask: ["Bash(rm:*)"], deny: ["Bash(curl:*)"] });
+  const found = p.detect();
+  assert.deepEqual(found.allow, ALLOW.filter((rule) => rule !== "Bash(git add *)"), "a rule already allowed is not offered");
+  assert.equal(p.apply({ ...found.answers, extras: { ...found.answers.extras, allow: true } }).code, 0);
+  const { permissions } = read(p.settings);
+  const rules = require("../../scripts/install/plugin-settings");
+  assert.deepEqual(permissions.allow, ["Read", "Bash(git add *)", ...found.allow]);
+  assert.deepEqual(permissions.deny, ["Bash(curl:*)", ...rules.DENY], "the deny rules stay");
+  assert.deepEqual(permissions.ask, ["Bash(rm:*)", ...rules.ASK]);
+  const once = fs.readFileSync(p.settings, "utf8");
+  const again = p.detect();
+  assert.deepEqual(again.allow, [], "nothing left to offer");
+  assert.equal(p.apply({ ...again.answers, extras: { ...again.answers.extras, allow: true } }).code, 0);
+  assert.equal(fs.readFileSync(p.settings, "utf8"), once, "no rule twice");
+});
+
 test("setup --answers with invalid answers writes nothing", (t) => {
   const p = nodeApp(t);
   const before = p.snapshot();
