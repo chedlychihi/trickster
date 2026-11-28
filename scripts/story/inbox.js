@@ -25,6 +25,11 @@ function triage(list, id, exit, fields = {}, { by = "you", now, config = {}, age
   const item = found.item;
   if (item.stage !== "inbox") return refused(400, `#${item.id} is not in the Inbox`);
   if (!["accept", "duplicate", "decline", "snooze"].includes(exit)) return refused(400, "An Inbox exit is accept, duplicate, decline or snooze");
+  if (fields.route !== undefined) { // the owner's route pick (#300): main conversation only, on accept
+    if (agent) return refused(403, `#${item.id}: only the main conversation picks a route (--route)`);
+    if (exit !== "accept" || !require("./route").ROUTES.includes(fields.route)) return refused(400, "--route tiny|normal|risky goes with accept");
+    list = { ...list, items: list.items.map((one) => (one.id === item.id ? { ...one, route: { path: fields.route, by: "owner", why: "owner: triage" } } : one)) };
+  }
   if (away || (agent && exit === "decline")) return proposal(list, item, `${exit}: ${fields.reason || item.title}`, { by, now, exit });
   const data = { exit };
   if (exit === "accept") {

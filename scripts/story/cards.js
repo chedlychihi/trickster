@@ -1,7 +1,7 @@
 // Job cards (spec Order 4, "the job card"): one brief format for a builder and a Codex job. A card is a text with the
 // sections of SECTIONS (skill orchestrate, job-card.md, describes them), saved on its story as <state>/cards/<id>.json.
 // The tests-first gate (spec "Who can do what"): a card or a brief for a story whose kind is in prGate.testsFirst is
-// refused without the story's tests-written fact, except a saved light path card; overrides cannot change the gate.
+// refused without the story's tests-written fact, except a tiny-route story (route.js); overrides cannot change the gate.
 // The review checks a card against a diff stat and the branch's commit order. The rules part of job-card.md is
 // filled with the project's bits (project.brief, codex.worktreeRoot). Tests: test/phase4-tests-first.test.js.
 const path = require("node:path");
@@ -19,7 +19,7 @@ const FORS = ["builder", "codex", "either"];
 // A card whose Files touch runtime.protected names how it fails: each mode, then its test or "n/a: <reason>"
 const FAILURE_MODES = ["crash halfway", "stale state", "two at once", "a resumed agent", "a manual change"];
 const FAILURE_REFUSAL = 'A card touching runtime.protected paths needs ## Failure modes: crash halfway, stale state, two at once, a resumed agent, a manual change (each with its test or "n/a: <reason>")';
-// Light path exclusions are additive: runtime.protected can extend, never replace these safety gates.
+// The risky route's core (route.js): runtime.protected and prGate.router.riskyPaths extend, never replace these safety gates.
 const LIGHT_EXCLUDED = ["scripts/checks/**", "scripts/hooks/**", "scripts/ship/**", "scripts/git-guard.js",
   "hooks/pinned.js", "scripts/lib/git-hooks.js", "trickster.config.json"];
 
@@ -34,7 +34,7 @@ function sectionsOf(text) {
     const heading = /^#{1,4}\s+(.+?)\s*$/.exec(line);
     if (heading) {
       const title = plain(heading[1]).replace(/^the\s+/, "");
-      name = [...SECTIONS, "Extras", "Failure modes"].find((one) => plain(one) === title) || null;
+      name = [...SECTIONS, "Extras", "Failure modes", "First real run"].find((one) => plain(one) === title) || null;
       if (name) found[name] = found[name] || "";
       continue;
     }
@@ -88,42 +88,12 @@ function mainStoryRefusal(items, item) {
   return children.length ? `#${item.id} is a main story; use its sub-stories: ${children.map((one) => `#${one.id} ${one.title}`).join(", ")}` : null;
 }
 
-/** null when the gates let the story's card or brief through, else the refusal */
-function gateRefusal(store, item, { card = readCard(store.dir, item.id), for: who = "builder" } = {}) {
+/** null when the gates let the story's card or brief through, else the refusal; a tiny-route story's builder writes its tests */
+function gateRefusal(store, item, { route = item.route?.path, for: who = "builder" } = {}) {
   const main = mainStoryRefusal(store.read().items, item);
   if (main) return main;
-  if (card?.path === "light" && who !== "codex") return lightPathRefusal(store, item, card);
-  if (!needsTests(item, store.config) || testsWrittenOf(store, item.id)) return null;
+  if ((route === "tiny" && who !== "codex") || !needsTests(item, store.config) || testsWrittenOf(store, item.id)) return null;
   return `#${item.id} has no tests-written fact: a ${item.kind} story's card and brief wait for the test-writer's "Tests first:" commit and its fact (trickster story fact ${item.id} tests-written --by test-writer --data '{"branch":…,"commit":…,"failing":…}')`;
-}
-
-// Resolve existing ancestors too: new files and Windows short names/junctions use the same canonical root.
-function lightFile(root, file) {
-  if (!root) return path.posix.normalize(file.replace(/\\/g, "/")).toLowerCase();
-  let ancestor = path.resolve(root, file);
-  const tail = [];
-  while (!fs.existsSync(ancestor)) { tail.unshift(path.basename(ancestor)); ancestor = path.dirname(ancestor); }
-  const directory = /[\\/]$/.test(file) || (!tail.length && fs.statSync(ancestor).isDirectory());
-  const relative = path.relative(fs.realpathSync.native(root), path.join(fs.realpathSync.native(ancestor), ...tail)).replace(/\\/g, "/").toLowerCase();
-  return relative + (directory ? "/" : "");
-}
-
-/** The spec's qualifying rule, from story + card data; no diff sizing before the build. */
-function lightPathRefusal(store, item, card) {
-  const settings = require("../lib/config").withDefaults(store.config).prGate.lightPath;
-  const refuse = (reason) => `#${item.id} can't take the light path: ${reason}; save the card without --path light`;
-  if (settings === false) return refuse("prGate.lightPath is false");
-  if (!["fix", "chore"].includes(item.kind) || !settings.kinds.includes(item.kind)) return refuse(`kind ${item.kind} does not qualify`);
-  if (card.for === "codex") return refuse("Codex jobs keep the test-writer");
-  const sections = sectionsOf(card.text);
-  const files = pathsIn(sections.Files).map((file) => lightFile(store.root, file));
-  const guarded = [...LIGHT_EXCLUDED, ...(store.config.runtime?.protected || [])].map((file) => lightFile(store.root, file));
-  const safety = files.find((file) => guarded.some((one) => covers(one, file) || covers(`${one.replace(/\/$/, "")}/**`, file) || covers(file, one)));
-  if (safety) return refuse(`safety gate or runtime.protected path ${safety}`);
-  const lines = [...String(sections.Build || "").matchAll(/\b(\d+)\s+(?:changed\s+)?lines?\b/gi)].map((one) => Number(one[1]));
-  const small = lines.length > 0 && lines.reduce((sum, count) => sum + count, 0) <= settings.maxLines;
-  const visual = files.length > 0 && files.every((file) => /\.(css|scss|html|svg|png)$/.test(file));
-  return settings.sizes.includes(item.size) || small || visual ? null : refuse(`needs size ${settings.sizes.join("/")}, at most ${settings.maxLines} changed lines in Build, or visual-only Files`);
 }
 
 /** Why a story's kind can't change any more (it has a job card, or an agent started on it), else null: the gate reads the kind */
@@ -136,7 +106,7 @@ function kindFixed(store, item) {
 
 const cardFile = (stateDir, id) => path.join(stateDir, "cards", `${Number(id)}.json`);
 const readCard = (stateDir, id) => readJson(cardFile(stateDir, id), null);
-const saveCard = (stateDir, id, text, { for: who = "either", path: route, now = Date.now() } = {}) => writeJson(cardFile(stateDir, id), { id: Number(id), for: who, ...(route ? { path: route } : {}), text: lf(text), at: new Date(now).toISOString() });
+const saveCard = (stateDir, id, text, { for: who = "either", now = Date.now() } = {}) => writeJson(cardFile(stateDir, id), { id: Number(id), for: who, text: lf(text), at: new Date(now).toISOString() });
 
 /** A builder's brief keeps the spec's compare-first answers verbatim. */
 const brief = ({ id, branch, compare = "" }) => `Job card on story #${id}, branch ${branch}. Read it with: trickster story card show ${id}${compare ? `\n\n${compare}` : ""}`;

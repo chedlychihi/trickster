@@ -56,7 +56,7 @@ function run(command, rest, { store, env, out, err, local, cwd }) {
       return M.event(result.list, result.item, command === "done" ? "resolved" : "forced", command === "done" ? result.item.resolution : { fields: { stage: "todo" }, reason: "story undo" }, options);
     });
   }
-  const fields = { reason: option("--reason"), until: option("--until"), pr: option("--pr"), noPr: rest.includes("--no-pr") };
+  const fields = { reason: option("--reason"), until: option("--until"), pr: option("--pr"), noPr: rest.includes("--no-pr"), route: option("--route") };
   for (const key of ["main", "story", "to", "on"]) {
     const value = command === "triage" && rest[1] === "duplicate" && key === "to" ? rest[2] : option(`--${key}`);
     if (value === undefined) continue;

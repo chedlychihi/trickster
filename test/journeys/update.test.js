@@ -260,7 +260,8 @@ const routeOf = (p) => read(path.join(p.state, "stories.json")).items.find((item
 
 test("journey update: format 5 drops prGate.lightPath naming its value, moves a light card to the tiny route; a second update changes nothing", (t) => {
   const p = lightProject(t, { maxLines: 150 });
-  const done = update(ROOT, p, sourceRepo(t));
+  const src = sourceRepo(t); // one source for both updates: a second source tags another commit (refused as a moved tag)
+  const done = update(ROOT, p, src);
   assert.equal(done.status, 0, done.stdout + done.stderr);
   const config = read(path.join(p.wt, "trickster.config.json"));
   assert.deepEqual([config.version, Object.hasOwn(config.prGate || {}, "lightPath")], [5, false]);
@@ -270,7 +271,7 @@ test("journey update: format 5 drops prGate.lightPath naming its value, moves a 
   assert.match(run(ROOT, p.wt, ["story", "show", "1"]).stdout, /\btiny\b/);
   const files = [path.join(p.wt, "trickster.config.json"), path.join(p.state, "stories.json"), path.join(p.state, "cards", "1.json")];
   const before = files.map((file) => fs.readFileSync(file, "utf8"));
-  const again = update(ROOT, p, sourceRepo(t));
+  const again = update(ROOT, p, src);
   assert.equal(again.status, 0, again.stdout + again.stderr);
   assert.deepEqual(files.map((file) => fs.readFileSync(file, "utf8")), before, "the second update changes nothing");
   assert.doesNotMatch(again.stdout, /prGate\.lightPath/);
