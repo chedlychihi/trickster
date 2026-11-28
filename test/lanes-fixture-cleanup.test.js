@@ -1,0 +1,42 @@
+// #288: the lane fixture's cleanup (helpers/lanes.js) killed the pids named in lane.pid and child.pid after every lane
+// test. By then those processes had exited and Windows can give their pids to new processes (#274 saw it under
+// load), so the kill hit another test's process: a concurrent update journey's
+// `git ls-remote` died with exit 1 and no message ("cannot read <source>: exit 1"). Node's kill on Windows is
+// TerminateProcess(pid, 1): exit 1, no stderr, the exact failure.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { spawn } = require("node:child_process");
+const { fixture } = require("./helpers/lanes");
+
+/** A process this test owns that answers over IPC: what got a lane's dead pid back from Windows */
+function bystander(t) {
+  const child = spawn(process.execPath, ["-e", "process.on('message', () => process.send('here'))"], {
+    stdio: ["ignore", "ignore", "ignore", "ipc"], windowsHide: true,
+  });
+  child.on("error", () => {});
+  t.after(() => { if (child.exitCode === null && child.signalCode === null) child.kill(); });
+  return child;
+}
+
+/** "answered" while it runs, "killed" once it has exited; bounded, never a fixed wait */
+function answers(child) {
+  if (child.exitCode !== null || child.signalCode !== null) return Promise.resolve("killed");
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve("no answer in 20 s"), 20000);
+    child.once("exit", () => { clearTimeout(timer); resolve("killed"); });
+    child.once("message", () => { clearTimeout(timer); resolve("answered"); });
+    try { child.send("ping"); } catch { /* exited: the exit event answers */ }
+  });
+}
+
+test("the lane fixture's cleanup leaves alone a process its lane did not start (a dead lane's pid reused, #288)", { timeout: 90000 }, async (t) => {
+  const other = bystander(t);
+  await new Promise((resolve) => other.once("spawn", resolve));
+  await t.test("a lane test whose lane has exited and whose pid Windows gave to another process", (lane) => {
+    const p = fixture(lane);
+    fs.writeFileSync(path.join(p.wt, "lane.pid"), String(other.pid));
+  }); // the subtest's end runs the fixture's cleanup
+  assert.equal(await answers(other), "answered", `the fixture's cleanup killed pid ${other.pid}, a process its lane never started`);
+});
