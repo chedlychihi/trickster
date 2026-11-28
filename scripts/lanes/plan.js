@@ -62,7 +62,9 @@ function makePlan(config, files, { all = false, lane, light = false } = {}) {
     for (const item of covered) selected.add(item.name);
     if (!covered.length && config.fallbackLane) selected.add(config.fallbackLane);
   }
-  return { lanes: available.filter((item) => selected.has(item.name)), noCache: false };
+  // #228: the fallback lane (the full suite) runs last, so a red area lane stops the ship before it
+  const lanes = available.filter((item) => selected.has(item.name));
+  return { lanes: [...lanes.filter((item) => item.name !== config.fallbackLane), ...lanes.filter((item) => item.name === config.fallbackLane)], noCache: false };
 }
 
 module.exports = { matches, allLanes, changedFiles, mergeBase, makePlan };

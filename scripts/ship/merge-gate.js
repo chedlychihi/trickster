@@ -71,6 +71,13 @@ async function judge(ctx, gate, { dir, base, files, baselines }) {
     notes: [...new Set(head.filter((one) => !blockedFiles.includes(one.file)).map((one) => one.file || one.text))] };
 }
 
+/** judge() of `files` in `dir` against the base's baselines (the merge gate's audit, and ship's audit before its lanes, #228) */
+async function auditChanged(ctx, gate, { dir, base, files }) {
+  const baselines = baseBaselines(ctx.root, base);
+  try { return await judge(ctx, gate, { dir, base, files, baselines }); }
+  finally { fs.rmSync(baselines, { recursive: true, force: true }); }
+}
+
 /** Runs the gate for `pr` (number, headRefOid, baseRefName) against the base's `gate.config`; throws where it stops the merge.
  *  `local`: headRefOid is an unpushed commit of this clone (the dev channel's version commit), gated before its push */
 async function localGate(ctx, gate, pr, { local = false } = {}) {
@@ -109,12 +116,9 @@ async function localGate(ctx, gate, pr, { local = false } = {}) {
         }
         Status.save(certified, sha, lanes);
       }
-      const baselines = baseBaselines(root, base);
-      try {
-        const { blocked, notes } = await judge(ctx, gate, { dir, base, files, baselines });
-        if (blocked.length) throw redError(["Merge gate: doctor --audit finds new problems in files this PR changes:", ...blocked.map((one) => `- ${one.text}`)].join("\n"), "audit", blocked.map((one) => one.text));
-        if (notes.length) console.log(`Audit note (not blocking): ${notes.join(", ")}`);
-      } finally { fs.rmSync(baselines, { recursive: true, force: true }); }
+      const { blocked, notes } = await auditChanged(ctx, gate, { dir, base, files });
+      if (blocked.length) throw redError(["Merge gate: doctor --audit finds new problems in files this PR changes:", ...blocked.map((one) => `- ${one.text}`)].join("\n"), "audit", blocked.map((one) => one.text));
+      if (notes.length) console.log(`Audit note (not blocking): ${notes.join(", ")}`);
       console.log(`Merge gate green: ${lanes.map((lane) => lane.name).join(", ")}; no new audit findings in changed files`);
     }, { ...WORKTREES, commit: sha, config: gate.config });
   } finally {
@@ -122,4 +126,4 @@ async function localGate(ctx, gate, pr, { local = false } = {}) {
   }
 }
 
-module.exports = { localGate, clearStaleRefs, VERSION_FILES };
+module.exports = { localGate, clearStaleRefs, auditChanged, VERSION_FILES };
