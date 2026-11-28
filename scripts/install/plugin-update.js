@@ -8,7 +8,9 @@
 // changes nothing already done. The tests use a fake `claude` (TRICKSTER_CLAUDE names a node script run in its place):
 // the real run is the gate. Channel dev (docs/specs/dev-pin.md): no ref in (1); the fallback's remove, add (no #ref) and
 // install use --scope local; after them each main record off the target is uninstalled at its own scope (never the last
-// one on the target) and a final read of installed_plugins.json prints FAIL lines and returns 1 before runUpdate; then `git checkout -- .claude/settings.json` drops the CLI's edits and (1) runs again.
+// one on the target) and a final read of installed_plugins.json prints FAIL lines and returns 1 before runUpdate (a
+// user-scope record, no projectPath, counts as on the target and is never uninstalled); then `git checkout --
+// .claude/settings.json` drops the CLI's edits and (1) runs again.
 // Tests: test/setup-install-part2.test.js.
 const fs = require("node:fs");
 const os = require("node:os");
@@ -62,8 +64,9 @@ function updateFromChat(cwd, { version, claude = defaultClaude(), home = os.home
   }
   // main-checkout records read again (never the list from the start): an older one goes, never the last one on the target
   const mainRecords = () => readRecords().filter((one) => real(String(one.projectPath)) === real(main));
+  const onTarget = () => [...mainRecords(), ...readRecords().filter((one) => !one.projectPath)].some((one) => one.version === version);
   let removed = false;
-  if (mainRecords().some((one) => one.version === version)) {
+  if (onTarget()) {
     for (const record of mainRecords().filter((one) => one.version !== version)) { cli(["plugin", "uninstall", PLUGIN, "--scope", record.scope]); removed = true; }
   }
   if (dev || removed) { // no CLI edit stays; an untracked settings file has nothing to restore (prepareSettings rewrites it)
@@ -74,8 +77,8 @@ function updateFromChat(cwd, { version, claude = defaultClaude(), home = os.home
   }
   const left = mainRecords(), off = left.filter((one) => one.version !== version);
   for (const one of off) out(`FAIL install record ${one.scope} is on ${one.version}, not ${version}`);
-  if (!left.length) out(`FAIL no install record is on ${version}`);
-  if (off.length || !left.length) return 1;
+  if (!off.length && !onTarget()) out(`FAIL no install record is on ${version}`);
+  if (off.length || !onTarget()) return 1;
   return (runUpdate || ((from) => defaultUpdate(from, { version, home, out })))(main);
 }
 
