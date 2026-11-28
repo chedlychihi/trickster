@@ -118,3 +118,40 @@ test("skills: the five skill files and plan.md name the sweep; no separate stale
     assert.doesNotMatch(text, /OK \/ change/, `${file.join("/")}: the plan's own question is retired`);
   }
 });
+
+// Fix round 1 (owner rulings 28-11): Auto is the agent-name prefixes only (#276's rule), unsized counts as M, the accept
+// proposes a size, Needs you reads the facts, /sweep shows the planner's other parts, quick wins lead the batch.
+test("auto: only an agent-name prefix (with or without trickster:) or auto:; other report-like steps are not Auto", T, () => {
+  const texts = ["builder: done", "trickster:test-writer: tests in", "auto: lane timing", "Codex run notes", "Session notes", "Your note: x"];
+  const list = listOf(story(11, { steps: texts.map((text, at) => step(at + 1, text, 3)) }));
+  assert.deepEqual(sweep(list).auto.map((entry) => entry.step), [1, 2, 3]);
+});
+
+test("quick wins: an unsized Next story counts as M", T, () => {
+  const list = listOf(story(1, { size: undefined }), story(2, { size: "L" }));
+  assert.deepEqual(ids(sweep(list).quickWins), [1]);
+});
+
+test("triage: the accept proposal carries a size, M when the item has none", T, () => {
+  const { triage } = sweep(listOf(idea(1, 3), idea(2, 2, { size: "S" })));
+  assert.deepEqual(triage.map((entry) => [entry.id, entry.exit, entry.size]), [[1, "accept", "M"], [2, "accept", "S"]]);
+});
+
+test("Needs you's triage count wakes an item snoozed on a story that got a new fact", T, () => {
+  const { needsYou } = lib("story", "needs-you.js");
+  const stories = [story(5), idea(1, 2, { snoozeOn: 5, snoozeSeen: 0, exit: "snooze" })];
+  const config = lib("lib", "config.js").withDefaults({ trickster: "1.0.0" });
+  assert.equal(needsYou({ stories, config, facts: [{ story: "5", kind: "note", ts: ago(1) }] }).counts.triage, 1);
+});
+
+test("/sweep's Path shows Parallel now, Parked and Postponed", T, () => {
+  const config = lib("lib", "config.js").withDefaults({ trickster: "1.0.0" });
+  const page = lib("dashboard", "sweep.js").sweepPage({ list: quickList(), now: NOW, facts: [], session: null, config });
+  for (const name of ["Parallel now", "Parked", "Postponed"]) assert.match(page, new RegExp(name), name);
+});
+
+test("skills: list.md and plan.md put accepted quick wins first in the batch's ids", T, () => {
+  for (const file of [["skills", "orchestrate", "list.md"], ["skills", "orchestrate", "plan.md"]]) {
+    assert.match(read(...file), /quick wins[^.]*first[^.]*batch/i, file.join("/"));
+  }
+});

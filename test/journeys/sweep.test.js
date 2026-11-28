@@ -142,3 +142,62 @@ test("dashboard: Needs you's Sweep row counts triage (snoozed skipped) and re-ho
   for (const end = Date.now() + 10000; Date.now() < end; await sleep(50)) if (!/Sweep:/.test(board2 = (await ask(dashboard, "/")).body)) break;
   assert.doesNotMatch(board2, /Sweep:/, "every count 0: the row is hidden");
 });
+
+// Fix round 1 (owner rulings 28-11). A report step is written into stories.json directly: once #276 lands, `story step`
+// refuses an agent-name prefix, and these tests stay about the sweep.
+function reportStep(p, id, text) {
+  const file = path.join(p.state, "stories.json");
+  const list = JSON.parse(fs.readFileSync(file, "utf8"));
+  const item = list.items.find((one) => one.id === id);
+  const n = item.nextStep || (item.steps || []).length + 1;
+  item.steps = [...(item.steps || []), { id: n, text, done: false, at: item.updatedAt, addedAt: item.updatedAt, stage: item.stage }];
+  item.nextStep = n + 1;
+  fs.writeFileSync(file, JSON.stringify(list));
+  return n;
+}
+const movedToLog = (p, id, n, text) => {
+  const item = p.item(id);
+  return [item.steps.find((one) => one.id === n)?.resolution?.kind, item.log.some((entry) => entry.kind === "report" && entry.text === text)];
+};
+
+test("apply --auto with no file moves each Auto step to its story's log as a report and resolves it moved", T, (t) => {
+  const p = storyProject(t);
+  p.ok("add", "Holder");
+  const n = reportStep(p, 1, "builder: DONE é, 3/3 pass");
+  p.ok("sweep", "apply", "--auto");
+  assert.deepEqual(movedToLog(p, 1, n, "builder: DONE é, 3/3 pass"), ["moved", true], "the step kept, resolved moved; its text in the log");
+  assert.equal(JSON.parse(p.ok("sweep", "--json")).auto.length, 0, "not listed again");
+});
+
+test("apply with a file also moves the Auto steps", T, (t) => {
+  const p = storyProject(t);
+  p.ok("idea", "Decline me");
+  p.ok("add", "Holder");
+  const n = reportStep(p, 2, "auto: lane timing 3s");
+  p.ok("sweep", "apply", applyFile(p, [{ kind: "triage", id: 1, exit: "decline", reason: "not needed" }]));
+  assert.deepEqual(movedToLog(p, 2, n, "auto: lane timing 3s"), ["moved", true]);
+});
+
+test("apply --auto in Away moves nothing", T, (t) => {
+  const p = storyProject(t);
+  p.ok("add", "Holder");
+  const n = reportStep(p, 1, "auto: lane timing 3s");
+  p.git("config", "--local", "trickster.mode", "away");
+  p.git("config", "--local", "trickster.awayUntil", new Date(Date.now() + 3600e3).toISOString());
+  p.ok("sweep", "apply", "--auto");
+  assert.deepEqual(movedToLog(p, 1, n, "auto: lane timing 3s"), [undefined, false]);
+});
+
+test("apply: an accept saves its proposed size and tag; an accept as a step writes Done when on the target story", T, (t) => {
+  const p = storyProject(t);
+  p.ok("main", "add", "Checkout");
+  p.ok("idea", "Sized idea");
+  p.ok("add", "Target", "--done-when", "Old line");
+  p.ok("idea", "Step idea");
+  p.ok("sweep", "apply", applyFile(p, [
+    { kind: "triage", id: 2, exit: "accept", main: 1, size: "S", tag: "leverage", doneWhen: ["Works"] },
+    { kind: "triage", id: 4, exit: "accept", target: 3, doneWhen: ["Step done"] }]));
+  assert.deepEqual([p.item(2).size, p.item(2).tag], ["S", "leverage"]);
+  assert.deepEqual(p.item(3).doneWhen, ["Old line", "Step done"]);
+  assert.deepEqual(p.item(4).doneWhen || [], [], "not on the Inbox item");
+});
