@@ -43,7 +43,7 @@ Who can do what: `card save` computes the route; only the main conversation sets
 Created / changed: story field `route` (`{ path, by, why }`); the `question` step from the hook; `report.role` gains
   the lens (`card-reviewer/performance`); `agents/security-reviewer.md`; rules `lens-windows-process`,
   `lens-performance`; card section `## First real run` (risky); the light path's `--path light`, `prGate.lightPath`
-  and card `path` replaced (config format 4, parts file); `scripts/story/route.js`, `scripts/lib/config-router.js`.
+  and card `path` replaced (config format 5, parts file); `scripts/story/route.js`, `scripts/lib/config-router.js`.
 Ends / cleanup: the route lives with the story; the question step ends when answered; nothing else is created.
 Settings: `prGate.router` (Spec values); `false` turns the router off: every story normal, the round cap kept.
 Notifications: the orchestrate story line names the route; the round-cap question is a needs-you line; the
@@ -53,8 +53,8 @@ Touches: new `scripts/story/route.js` (the route rule; `lightPathRefusal` moves 
   `scripts/hooks/agents-status.js` (verdict lines, the question step), `scripts/story/facts.js` (`approved` per
   route; `tests-written --by builder` on tiny; the text at line 53), `scripts/ship/auto-ship.js` (waits for every
   reviewer), `scripts/story/needs-you.js` (`awayPlan` skips an open question), the merge train (its "High-risk PR
-  alone" reads `route.path === "risky"`), `scripts/story/orchestrate.js`, `scripts/lib/config.js` (`FORMAT = 4`),
-  new `scripts/lib/config-router.js`, `scripts/lib/migrations.js` (step `to: 4`); agents `card-reviewer`,
+  alone" reads `route.path === "risky"`), `scripts/story/orchestrate.js`, `scripts/lib/config.js` (`FORMAT = 5`),
+  new `scripts/lib/config-router.js`, `scripts/lib/migrations.js` (step `to: 5`); agents `card-reviewer`,
   `builder`, `test-writer`, `ux-reviewer`, new `security-reviewer`; skills `orchestrate` (`notice.md`, `modes.md`,
   `job-card.md`, `list.md`), `triage`, `feature-build`; rule `feature-spec` (Workflows 2 and 3); specs
   `light-path.md` (superseded note), `merge-train.md`; #290 (folded in), #286 (folded in: the hardcoded 50 at
@@ -67,12 +67,17 @@ Reuse: `lightPathRefusal` and `lightFile` (`scripts/story/cards.js`) for the Bui
   for accept and the triage split for split. Search: no route, lens or round counter exists today. From comparable
   tools: GitHub CODEOWNERS (paths pick reviewers), Google's small-CL guidance (size picks the depth, never the
   gates), the `size/XS` labels of large projects.
+Depends on: #313 part 2 (the `question` step type, `story answer`, config FORMAT 4: Part 1 lands after it);
+  #313 part 3 (the typed `report` `{ role, verdict, sha }`, the verdict-line parse, the facts' `via`: Part 3 lands
+  after it and extends its verdict line with `[lens=<name>]` and its role with `/<lens>`); #291's
+  `scripts/ship/train.js` (the train's read and Rounds journey 6 land after #291 merges). Part 1 also changes
+  #313's fact-line text "or the builder on a light card" to "or the builder on a tiny-route card".
 Not included: changing a safety gate or the merge gate's audit; Codex-side reviewers; a numeric risk score; the
   performance checklist's content (#270; this spec only runs it on the risky route).
 Open questions: none (the owner answered all seven and the spec review's questions, 28-11, on #300's log).
-Decided by the spec writer (owner, check): rounds count from the first report after the latest merged part (or
-  the first ever), and a re-route, a new card save or a BLOCKED round does not reset or add to them; a BLOCKED
-  round does not count toward the cap; `AGENTS.md` is never tiny, as `CLAUDE.md`; `--for either` on a tiny card is
+Decided by the spec writer (owner, check): rounds count from the story's latest `merged` fact or answered
+  round-cap question (else the first report); a re-route, a new card save or a BLOCKED round does not reset or add
+  to them; any path named `AGENTS.md` is never tiny, as any `CLAUDE.md`; `--for either` on a tiny card is
   saved `--for builder`; on drop the branch is kept (only the PR is closed); accept's Inbox ideas are one per
   finding; the light path's texts (#286) change in Part 1, with the migration; the new modules `route.js` and
   `config-router.js` for the 260-line cap.
@@ -82,7 +87,7 @@ Decided by the spec writer (owner, check): rounds count from the first report af
 - Route rule, first match wins, on the card's `## Files` paths and its `## Build`:
   1. risky: any Files path matches `LIGHT_EXCLUDED`, `runtime.protected` or `prGate.router.riskyPaths`.
   2. tiny: every Files path matches `prGate.router.tinyPaths`, or the Build expects at most `tinyMaxLines` (20)
-     changed lines outside tests (`cards.js:123`'s count, `<=`). `CLAUDE.md` and `AGENTS.md` are never tiny.
+     changed lines outside tests (`cards.js:123`'s count, `<=`). No path named `CLAUDE.md` or `AGENTS.md` is tiny.
   3. normal: everything else, and every card whose Files are empty.
   The rule lives in `scripts/story/route.js`; a tiny card saved `--for codex` is refused (parts file).
 - Defaults: `prGate.router: { tinyMaxLines: 20, tinyPaths: ["docs/**", "*.md"], riskyPaths: [".github/workflows/**",
@@ -95,18 +100,24 @@ Decided by the spec writer (owner, check): rounds count from the first report af
   card save → refused: `#<id> is risky (<path>): record the owner's decision first (trickster story log <id> --kind
   decision)`.
 - Rounds: a round is the set of `report` entries on one SHA; its verdict as in Flow 5. CHANGES rounds count from
-  the first report after the story's latest merged part (a story without one: its first report). A re-route or a
-  new card save does not reset the count; a BLOCKED round neither counts nor resets. The hook acts on the third.
+  the first report after the story's latest `merged` fact or answered round-cap question, whichever is later (none:
+  its first report). A re-route or a new card save does not reset the count; a BLOCKED round neither counts nor
+  resets. The hook asks at the third CHANGES round, and at the first one after a "more" answer. A pure
+  `rounds(reports, answers)` in `route.js` computes this; `agents-status.js` only calls it.
+- Late reports: findings reported on the question's SHA after it was written join the open question (within its
+  2000 code points); no second question on one SHA.
 - The round-cap question: `Round cap: #<id> still CHANGES after 2 fix rounds. Open findings: <file:line problem>; …`
-  (up to 2000 code points; longer → the first findings and `more: <hand-off path>`), answers (owner 28-11):
-  - one more round: exactly one more fix round; a further CHANGES asks again;
-  - accept as is: the question step is resolved; each open finding becomes one Inbox idea (`story idea`, text
+  (up to 2000 code points; longer → the first findings and `more: <hand-off path>`), answered by
+  `trickster story answer <id>.<n> "more|accept|split|drop[: <reason>]"` (#313's command; on a round-cap question
+  it applies the effects below itself; with `TRICKSTER_AGENT` refused, as `--route`). Answers (owner 28-11):
+  - more: exactly one more fix round; a further CHANGES asks again;
+  - accept (as is): the question step is resolved; each open finding becomes one Inbox idea (`story idea`, text
     `from #<id>: <finding>`), no step on the story; the round counts as APPROVED for the gate (`approved` fact
     `via: forced`, the reason), so the story merges with no open step and closes at merge (owner 28-11);
   - split: the open findings go to a new story (triage's split), this story's round counts as accepted as above;
-  - drop: the main conversation resolves the question step, closes the PR with a comment naming the reason, then
-    resolves the story `wont-do` with the owner's reason (at most 200 characters, `resolve.js`); the findings stay
-    in its log; the branch is kept (owner 28-11).
+  - drop: the command resolves the question step, closes the PR (`gh pr close <n> --comment <reason>`, an argument
+    array), then resolves the story `wont-do` with the owner's reason (required, at most 200 characters,
+    `resolve.js`); the findings stay in its log; the branch is kept (owner 28-11).
   Each answer resolves the question step first: a story with an open step can neither merge nor be resolved
   (`sync.js:89-91`, `resolve.js:17-18`). The question replaces the card-reviewer's "Ruling: …" steps.
 - Verdict line: `verdict: APPROVED|CHANGES|BLOCKED sha=<sha> [lens=<name>]`; `report.role` = `<agent>` or
@@ -122,7 +133,7 @@ Decided by the spec writer (owner, check): rounds count from the first report af
 
 Parts, one PR each, in order:
 - Part 1, the route (#300, #290, #286): rule (`route.js`), `card save`/`--route`, triage pick, config
-  (`config-router.js`), config format 4, the light path's texts, orchestrate line, the merge train's read. Done
+  (`config-router.js`), config format 5, the light path's texts, orchestrate line, the merge train's read. Done
   when: Route journeys 1-10, the config and the docs tests pass.
 - Part 2, the security-reviewer (#310). Done when: the docs tests pass and one real risky review in this repo
   returns a report with file:line findings or APPROVED and its verdict line.
@@ -141,7 +152,7 @@ Route (`test/journeys/work-router.test.js`):
      → refused; after `story log --kind decision` → saved `by: owner`.
   6. Refused: `--route` with `TRICKSTER_AGENT` set → refused, the route unchanged.
   7. `prGate.router: false` → every card normal; the round cap still applies.
-  8. Update to format 4: a store with a `path: "light"` card and `prGate.lightPath { maxLines: 150 }` → the story
+  8. Update to format 5: a store with a `path: "light"` card and `prGate.lightPath { maxLines: 150 }` → the story
      reads `route tiny`, the key dropped, the notice names `150` and `20`; a second update changes nothing;
      `--path light` → saved as `--route tiny`.
   9. Update with `prGate.lightPath: false` → `tinyMaxLines 0`, `tinyPaths []`: a docs card → normal.
@@ -151,9 +162,10 @@ Rounds (same file, the agent-stop hook fed fake reports):
      `approved` once.
   2. CHANGES on three SHAs → one `question` step with the findings, a needs-you line; no fourth brief offered.
   3. Away: the same → the story stays in Review, `awayPlan` skips it and plans the next story.
-  4. Answers: one more round → a fourth CHANGES asks again; accept → the question step resolved, one Inbox idea
-     per finding, `approved` `via: forced`, the merge fact moves the story to Done; split → a new story with the
-     findings; drop → the PR closed (fake `gh`), resolved `wont-do` with the reason, the branch kept.
+  4. `story answer <id>.<n>`: `more` → the next CHANGES asks again; `accept` → the step resolved, one Inbox idea
+     per finding, `approved` `via: forced`, the merge fact moves the story to Done; `split` → a new story with the
+     findings; `drop: <reason>` → the PR closed (fake `gh`), resolved `wont-do`, the branch kept; `drop` with no
+     reason and any answer with `TRICKSTER_AGENT` → refused. A late report on the question's SHA joins it.
   5. Race: two reviewers' reports for one SHA in the same second → one round, one verdict, at most one question.
   6. The merge train: a risky PR rides alone; a tiny one batches.
   7. BLOCKED, CHANGES, BLOCKED, CHANGES → no question; one more CHANGES → the question.
@@ -166,7 +178,7 @@ Rules (unit, `test/work-router.test.js`): risky wins over tiny, glob edge cases 
   by SHA, the question cut at 2000 code points.
 Test files: `test/journeys/work-router.test.js`, `test/work-router.test.js`, `test/phase5c-checks.test.js`,
   `test/docs-neutral.test.js`, `test/phase4-tests-first.test.js` (light-path tests move to tiny),
-  `test/journeys/update.test.js` (the format 4 step)
+  `test/journeys/update.test.js` (the format 5 step)
 The real run: through Claude Code in this repository: one docs story on the tiny route (one haiku review), one risky
   story (four reviewers in parallel, the security-reviewer's report read), and one forced third CHANGES in Away on a
   throwaway story; the router's own first ship follows its `## First real run` (a stale-branch test).
@@ -175,4 +187,5 @@ The real run: through Claude Code in this repository: one docs story on the tiny
 
 Specced 28-11 from the owner's decisions on #300's log (14:44) and the seven answers (21:01); #290 folds in.
 Spec review round 1 (28-11): five gaps, all settled with the owner's answers (21:34) and the writer's choices above;
-#286 and #67 fold in. Next: Part 1's tests first. Nothing built.
+#286 and #67 fold in. Round 2 (28-11): config format 5 after #313 part 2, the Depends on line, `story answer`
+and `rounds()` in `route.js`. Next: Part 1's tests first, once #313 part 2 is merged. Nothing built.

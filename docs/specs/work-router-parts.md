@@ -42,10 +42,11 @@ The detail of `docs/specs/work-router.md` that does not fit its size limit. That
   lines; `saveCard` calls it, `lightPathRefusal` moves there). The `prGate.router` schema and defaults go in a new
   `scripts/lib/config-router.js` that `config.js` (259 lines) requires in place of the `lightPath` lines.
 
-## Migration: config format 4 (owner 28-11)
+## Migration: config format 5 (owner 28-11)
 
-- `scripts/lib/config.js` `FORMAT = 4`; `scripts/lib/migrations.js` gains one MIGRATIONS step `to: 4` (not a REPAIRS
-  step: the schema refuses the old key once it is gone). Its test: `test/journeys/update.test.js`.
+- After #313 part 2 merges (it takes FORMAT 4): `scripts/lib/config.js` `FORMAT = 5`; `scripts/lib/migrations.js`
+  gains one MIGRATIONS step `to: 5` (not a REPAIRS step: the schema refuses the old key once it is gone). Its
+  test: `test/journeys/update.test.js`.
   - `config(raw)`: drops `prGate.lightPath`. A `false` there becomes `prGate.router: { tinyMaxLines: 0, tinyPaths:
     [] }`: nothing is tiny, risky still applies. An object (any `maxLines` or `sizes`) is dropped: the tiny limit is
     the default 20, not carried over.
