@@ -2,7 +2,8 @@
 // Hooks PreToolUse (Agent), SubagentStart, PostToolUse (inside a subagent) and SubagentStop: the running agents keep
 // their own list (<state>/agents-active.json, the status line's) and their facts: a start is agent-started (with the
 // branch a job card's brief names), a SubagentStart or a tool use with no entry (a resume by message) agent-resumed,
-// a stop agent-stopped (its entry off), a builder's DONE report built, a card-reviewer's APPROVED approved; the
+// a stop agent-stopped (its entry off), a builder's DONE report built, a card-reviewer's APPROVED approved (and the
+// hand-off's auto-ship, scripts/ship/auto-ship.js); the
 // story's stage and agent follow from the facts. The one refusal (exit 2): a builder or Codex job started on a story
 // whose card needs its tests-written fact (cards.js, the tests-first gate), or naming no story while prGate.testsFirst
 // is set (a builder's brief is `trickster story card brief`). A plugin's agent `trickster:builder` is role builder.
@@ -156,9 +157,12 @@ function stop(input, ctx) {
   const agentId = input.agent_id || mine?.agentId || null;
   fact(ctx, id, "agent-stopped", { role, agentId });
   if (BUILDS.includes(role) && /^DONE(?!_WITH_CONCERNS)/.test(report)) fact(ctx, id, "built", { agentId, ...handoffOf(id, ctx) });
-  if (role === "card-reviewer" && /^APPROVED/.test(report)) fact(ctx, id, "approved", { agentId });
+  const approved = role === "card-reviewer" && /^APPROVED/.test(report);
+  if (approved) fact(ctx, id, "approved", { agentId });
   // A report goes to the story's log, never a step (#276)
-  if (report) ctx.store.change((list) => require("../story/stories").withItem(list, String(id), (item) => require("../story/management").logEntry(item, "report", clip(`${role}: ${report}`, 300), { by: "hook", now: ctx.now }), { now: ctx.now }));
+  const note = (text) => ctx.store.change((list) => require("../story/stories").withItem(list, String(id), (item) => require("../story/management").logEntry(item, "report", clip(text, 300), { by: "hook", now: ctx.now }), { now: ctx.now }));
+  if (report) note(`${role}: ${report}`);
+  if (approved) note(require("../ship/auto-ship").autoShip(ctx.root, ctx.store, id)); // #228
   return 0;
 }
 
@@ -176,7 +180,7 @@ function main() {
   try {
     if (!loadConfig(root)) return 0; // not a trickster project
     const store = openStore(root);
-    ctx = { store, now: Number(process.env.TRICKSTER_HOOK_NOW) || Date.now(), agentsFile: path.join(store.dir, "agents-active.json") };
+    ctx = { root, store, now: Number(process.env.TRICKSTER_HOOK_NOW) || Date.now(), agentsFile: path.join(store.dir, "agents-active.json") };
   } catch { return 0; } // a bad config: doctor names it; the session is never blocked for it
   const handlers = { PreToolUse: input.tool_name === "Agent" ? start : null, PostToolUse: tool, SubagentStart: begin, SubagentStop: stop };
   try { return handlers[input.hook_event_name]?.(input, ctx) ?? 0; } catch (error) { failed(ctx, error); return 0; }
