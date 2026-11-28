@@ -106,7 +106,10 @@ function versionCommit(ctx, gate, repo, pr, onto) {
 
 /** The head to merge and its version: the bump commit, certified (merge gate, status posted, checks waited for) */
 async function devHead(ctx, gate, repo, pr, before) {
-  const { head, version } = versionCommit(ctx, gate, repo, pr);
+  const base = pr.baseRefName || gate.config.branches.base;
+  git(ctx.root, "fetch", "--quiet", "origin", `+refs/heads/${base}:refs/remotes/origin/${base}`);
+  const onto = { sha: git(ctx.root, "rev-parse", `origin/${base}`), name: `origin/${base}` };
+  const { head, version } = versionCommit(ctx, gate, repo, pr, onto);
   if (head === pr.headRefOid) return { head, version };
   await localGate(ctx, gate, { ...pr, headRefOid: head }, { local: true });
   return { head: await publish(ctx, gate, repo, pr, { head, version, before }), version };
@@ -114,6 +117,10 @@ async function devHead(ctx, gate, repo, pr, before) {
 
 /** Pushes the gated version commit and certifies it on GitHub (status posted, checks waited for); → head */
 async function publish(ctx, gate, repo, pr, { head, version, before }) {
+  // GitHub would refuse the merge: no Version commit is left pushed on the branch (#312)
+  if (ghJson(["pr", "view", String(pr.number), "--repo", repo, "--json", "mergeable"], { cwd: ctx.root })?.mergeable === "CONFLICTING") {
+    throw new Error(`PR #${pr.number} has merge conflicts with its base on GitHub: the Version commit is not pushed; resolve them on ${pr.headRefName} and ship again`);
+  }
   push(ctx, pr, head, version);
   await shown(ctx, repo, pr.number, head);
   Status.post({ ...ctx, config: gate.config }, head);

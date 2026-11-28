@@ -31,8 +31,8 @@ Builds after: #278 (its `localGate {local:true}` and bump-after-green), #288 (sa
    group (a branch behind the base is first merged up to date with `origin/<base>`, never reset, #312), and the gate
    runs on the tip including it (`localGate {local:true}`); it is pushed only when green (#278). Never a commit on the
    base itself; a Version commit that no longer merges into the tip stops the train with nothing pushed.
-8. Gate: the merge gate runs once on the tip: the lanes of every file the train changes. A tip with the base's own
-   tree (0 changed files) is an error, never green (#312).
+8. Gate: the merge gate runs once on the tip: the lanes of every file the train changes. A PR that changes no
+   file over the base and the PRs before it (0 changed files) leaves red, never green (#312).
 9. Green: before each `gh pr merge`, `ls-remote` checks the base is still at the sha the tip was built on and the PR's
    head is the one tested; each PR merges in order with its own merge commit, pinned with `--match-head-commit`;
    each story gets `merged {pr, base, sha, train: n}`. After the last merge, one dev tag for the group, only if
@@ -107,5 +107,7 @@ risk reads the story's `risk` field, absent until #290.
 Fix #312 (the first real train, 28-11: a split half gated on the bare base, a Version commit on a stale branch, the
 right half never run): tests first: commit "Tests first: #312 train split, stale branches, both halves (failing)"
 (`test/journeys/merge-train-split.test.js`; the fixture's `behind` option models PR branches behind the base).
-Built: a stale branch merged up to date before its Version commit, a tip without changes an error, a group whose
-Version commit drops out of the tip stopped before any push, a refused `gh pr merge` stops the train naming the PR.
+Built: a stale branch merged up to date before its Version commit (a plain `trickster merge <pr>` too), a PR that
+changes no file over the base and the PRs before it red (the rest go on), a group whose Version commit drops out of
+the tip stopped before any push, no Version commit pushed while GitHub says the PR is `CONFLICTING`, and a refused
+`gh pr merge` stops the train naming the PR.
