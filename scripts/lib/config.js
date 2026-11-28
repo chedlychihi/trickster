@@ -87,7 +87,7 @@ const SCHEMA = obj({
   dashboard: obj({ port: int(1, 65535), wip: { type: "map", values: int(1, 99) },
     stageHints: { type: "map", values: rule(str, (value) => value.length <= 120, "must be at most 120 characters") } }),
   stories: obj({ staleDays: int(1), caps: obj({ mains: int(1), openPerMain: int(1) }), doneWhenMax: int(1, 5) }),
-  codex: obj({ enabled: oneOf(["auto", true, false]), worktreeRoot: str }),
+  codex: obj({ enabled: oneOf(["auto", true, false]), worktreeRoot: str, timeoutMinutes: rule({ type: "number" }, (value) => Number.isFinite(value) && value > 0 && value <= 1440, "must be minutes above 0, at most 1440") }),
   modes: obj({ default: oneOf([...MODES, "Night"]), awayLengths: rule(list({ type: "number" }), (value) => value.length > 0 && value.every((hours) => hours > 0), "must be a list of hours above 0"),
     morning: rule(str, (value) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value), "must be a time like 08:00"), awayPriority: oneOf(["below-normal", "normal"]) }),
   playbook: obj({ team: str, owner: str }),

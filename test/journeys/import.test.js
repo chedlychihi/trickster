@@ -39,9 +39,13 @@ test("import 2, 7: counts and numeric ids kept, one added fact per story, rerun 
   assert.deepEqual(snapshot(p.old), before);
 });
 
-test("import 3: running pid, mid-merge queue, old worktree and open PR remain usable", (t) => {
+test("import 3: running pid, mid-merge queue in its order, old worktree and open PR remain usable", (t) => {
   const p = fixture(t);
+  // A second entry whose id sorts first: the queue order is the source's, never re-sorted.
+  p.data.shipQueue.push({ id: "next-ship", pid: process.pid, branch: "feature/y", at: p.data.shipQueue[0].at });
+  put(path.join(p.old, "state.json"), p.data);
   ok(p.import());
+  assert.deepEqual(read(p.queue).items.map((item) => item.id), ["old-merge", "next-ship"]);
   assert.deepEqual(read(p.queue).items, p.data.shipQueue);
   const worktree = read(path.join(p.state, "worktrees.json"))[0];
   assert.equal(fs.realpathSync.native(worktree.path), fs.realpathSync.native(p.wt));
@@ -249,4 +253,17 @@ test("import 7: removed stories' history stays in the facts and floors the next 
   assert.equal(readFacts(openStore(p.main).factsFile).facts.length, 6);
   ok(p.run(["story", "add", "Past the old ids", "--kind", "chore"]));
   assert.match(ok(p.run(["story", "pr-name", "101"])), /chore\/a-101-/);
+});
+
+test("import 7: done stories the adapter left in the source still floor the next id through maxId", (t) => {
+  const p = fixture(t);
+  // The adapter returns only open stories (7, 42); done story 120 stays in the source, no facts or steps of it come in.
+  p.data.maxId = 120;
+  put(path.join(p.old, "state.json"), p.data);
+  ok(p.import());
+  const store = openStore(p.main);
+  assert.deepEqual(store.read().items.map((s) => s.id), [7, 42]);
+  assert.equal(readFacts(store.factsFile).facts.some((fact) => fact.story === "120"), false);
+  ok(p.run(["story", "add", "Past the done ids", "--kind", "chore"]));
+  assert.deepEqual(openStore(p.main).read().items.map((s) => s.id), [7, 42, 121]);
 });

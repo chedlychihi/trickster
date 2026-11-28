@@ -55,6 +55,10 @@ Install and update the plugin from the main checkout: the Claude desktop app loa
 there. `trickster doctor --setup` fails when the main checkout's `.claude/settings.json` lacks `trickster@trickster`
 and names the fix (`claude plugin install trickster@trickster --scope project`, run in the main checkout). Setup's
 `approvals.json` deny rule is `Edit(**/trickster/approvals.json)`; update removes the `Write(…)` rule earlier setups wrote.
+Setup offers trickster's own allow list (its CLI, `npm test`, the git worktree/merge/switch/add/commit flow in both
+shells, six read-only PowerShell helpers; never an arbitrary-code pattern) and writes it on the owner's yes;
+`trickster update` prints an `offer:` line with only the rules the pinned copy of the version it moved from lacks,
+written by `trickster setup --allow <from>` (#294).
 Setup/install part 1 (#19): the Bash/PowerShell `git-flags` hook checks git arguments and approvals-file write targets;
 commit messages naming `--no-verify` and reads of `approvals.json` pass. Update removes the four old text rules in both
 shells, preserving owner rules. Guarded-branch push, `core.hooksPath`, and commit/push hook-skip prefix deny rules stay
@@ -170,7 +174,8 @@ UI stories without targets get 2-3 drawn options before the spec is final; visua
   (optional, a list of check names, read from the base's config) makes `merge` refuse a required check that is
   failing, pending or missing, or checks that cannot be read.
 
-Phase 7 adds `trickster codex run <story> [--timeout-minutes N]` (default 15) and `trickster codex collect <story>`.
+Phase 7 adds `trickster codex run <story> [--timeout-minutes N]` (default `codex.timeoutMinutes`, else 15) and
+`trickster codex collect <story>` (it frees `codex.lock` while its lanes run).
 `codex.enabled: "auto"` finds Codex on PATH with setup's detector; `true` requires it, `false` makes every Codex
 command print "Codex is off" and exit 0. `codex.worktreeRoot` defaults to `<home>/codex-wt` and must be outside the
 source repository. Each job gets a full local clone of its story branch (without a local branch, of `origin/<base>`,
