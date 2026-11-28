@@ -41,6 +41,22 @@ test("import recovery: same hash repairs a missing queue without replacing state
   assert.deepEqual(snapshot(p.dir), held);
 });
 
+test("import recovery: a crash between the state rename and the queue write over an empty queue loses no entry (#30)", (t) => {
+  const p = fixture(t);
+  put(p.queue, { items: [] });
+  ok(p.import());
+  // The crash: state published (import.json without its queued mark), the earlier empty queue never rewritten.
+  const marker = path.join(p.state, "import.json");
+  const { queued, ...published } = read(marker);
+  put(marker, published);
+  put(p.queue, { items: [] });
+  assert.match(ok(p.import()), /already imported/);
+  assert.deepEqual(read(p.queue).items, p.data.shipQueue);
+  put(p.queue, { items: [] });
+  ok(p.import());
+  assert.deepEqual(read(p.queue).items, [], "a queue drained after a finished import is not refilled");
+});
+
 test("import recovery: abandoned stages are removed under the lock, including on a rerun", (t) => {
   const p = fixture(t);
   const orphan = `${p.state}.import-11111111-1111-4111-8111-111111111111`;
