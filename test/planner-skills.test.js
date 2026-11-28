@@ -15,12 +15,13 @@ test("orchestrate SKILL.md step 3 names plan.md", T, () => {
   assert.match(step3[0], /plan\.md/);
 });
 
-test("plan.md: the four parts and the postponed line, one question, what OK writes", T, () => {
+// board-sweep.md (#283), "Retired": the plan's own OK / change question is the sweep round's Path question
+test("plan.md: the four parts and the postponed line, asked in the sweep's round, what OK writes", T, () => {
   const text = read("skills", "orchestrate", "plan.md");
   for (const part of [/Goal/, /Path/, /Parallel now/, /Parked/]) assert.match(text, part);
   assert.match(text, /postponed N times/i);
-  assert.match(text, /OK \/ change/);
-  assert.match(text, /one question/i);
+  assert.doesNotMatch(text, /OK \/ change/, "no question of its own");
+  assert.match(text, /\bsweep\b/i, "its Path is the sweep's Path question");
   assert.match(text, /story plan --path/);
   assert.match(text, /batch set [^\n]*--goal/);
 });

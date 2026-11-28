@@ -116,4 +116,6 @@ Tests in `test/story-sweep.test.js` (pure) and `test/journeys/sweep.test.js` (CL
 
 ## Status
 
-Spec agreed 28-11 (owner Q&A, 3 rounds, then the spec review's 4 questions); tests next.
+Spec agreed 28-11 (owner Q&A, 3 rounds, then the spec review's 4 questions). Tests first: commit "Tests first: #283
+board sweep (failing)" (20 failing: `test/story-sweep.test.js` 10, `test/journeys/sweep.test.js` 7, 3 rewritten skill
+assertions in `test/planner-skills.test.js` and `test/story-management-skills.test.js`); build next.
