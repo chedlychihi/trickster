@@ -40,3 +40,5 @@ project keeps its own traps in an override of this rule (`trickster doctor` list
   or no split lane runs it and the merge gate's audit stops it.
 - `json by sed`: edit a JSON file by parse and write, never sed: one pattern can hit a second key (a lane's `files`
   beside its `command`).
+- `merge from a branch`: a PR merged with a branch's own `bin/trickster.js` was judged by gate code older than the
+  base's: run `trickster merge` with the pinned CLI (`.trickster/pkg/<version>/bin/trickster.js` of the main checkout).
