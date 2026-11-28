@@ -13,21 +13,26 @@ Flow:
   1. `session-end` runs it after the hand-off is saved (after step 5), so a failure or timeout never loses the session
      save; `Batch done` (`skills/orchestrate/batch.md`) runs it before its Improvements line. Both run
      `trickster story learn [--transcript <path>]`: it finds the session transcript, extracts the windows, prints
-     them as JSON (the "pack") and writes the pack file in the scratchpad; it files nothing.
-  2. The orchestrator hands the pack, inline in the prompt, to the agent `prompt-reader` (model haiku, no tools). The
-     agent labels each window with one category and one short cause and returns JSON; it changes nothing.
+     them as JSON (the "pack") and writes it to `<state>/tmp/learn-<hash>.json`; it files nothing.
+  2. The orchestrator hands the pack, inline in the prompt, to the agent `prompt-reader` (model haiku, no tools),
+     started in the background; the skill text tells it to wait 60 s, and past that to stop the agent, print "Learn:
+     skipped" and remove the pack. The agent labels each window with one category and one short cause and returns JSON;
+     it changes nothing.
   3. `trickster story learn --apply <labels.json>` (script, not the agent) validates the labels, adds the counts to
      the session's counts, drops findings under the threshold, drops duplicates, files the rest with `story idea`, and
      removes the pack and labels files.
   4. The findings join the lists that already exist: `batch.md` "Improvements" (up to 3, with evidence) and
-     `session-end` step 4 (problems as Inbox ideas), one shared cap of 3, shown in the same line. No third list.
+     `session-end` step 4 (problems as Inbox ideas), one cap of 3 shared with the manual Improvements list (learn and
+     manual ideas together), shown in the same line.
+     No third list.
   5. The owner meets each idea in the next sweep (`story sweep`, skill `triage`) and says yes or no; a yes becomes a
      normal story (dashboard, rule or workflow change). The finding itself changes nothing.
 Who can do what: the agent only labels. The script files ideas, never stories, never rule or code changes. The owner
   alone accepts an idea. Away and Night: the run still happens and files ideas; nothing is asked.
-Created / changed: Inbox ideas (`story idea`); one fact `learned` per apply (`{ windows, counts, filed, refused }`,
-  counts only, no prompt text), a storyless kind; the session counts are read back from these facts. The pack and
-  labels files live in the scratchpad.
+Created / changed: Inbox ideas (`story idea`); one fact `learned` per apply (`{ pack, windows, counts, filed, refused
+}`,
+  counts only, no prompt text; `pack` is the pack's hash), a storyless kind; the session counts are read back from
+  these facts. The pack and labels files live in `<state>/tmp/`.
 Ends / cleanup: `--apply` removes both temp files, also on error; `learn` alone removes a pack older than 1 day.
 Settings: `learn.enabled` (default true), `learn.minFindings` (3), `learn.maxIdeas` (3), `learn.tokenCap` (12000),
   `learn.timeoutSeconds` (60). No migration or REPAIRS step: every key has a default, and a pin that predates the keys
@@ -58,8 +63,10 @@ Locating the transcript:
   `CLAUDE_CONFIG_DIR` or `~/.claude`; `<folder>` is the project path with every character outside `[A-Za-z0-9]`
   replaced by `-` (as `C--Users-chihi-Desktop-trickster`).
 - Order: `--transcript <path>`; else the `transcript_path` the guided-collab hook (UserPromptSubmit, the only hook that
-  sees the payload) wrote in the state folder (`transcript-path.json`, one small file, the latest session id and
-  path); else the newest `*.jsonl` of the cwd's folder (the current session), then of the main checkout's folder
+  sees the payload) wrote in the state folder (`transcript-path.json`, one small file: a map keyed by the payload's
+  cwd, each entry the latest session id and path, so parallel sessions never overwrite each other; the command reads
+  the entry of its own cwd); else the newest `*.jsonl` of the cwd's folder (the current session), then of the main
+  checkout's folder
   (`scripts/lib/main-checkout.js`), whose mtime is within the batch (`batch.at`) or the last 12 h. None found: print
   "Learn: no transcript found" and exit 0. Not verified: the folder name for paths over about 200 characters.
 - The reader streams the file; a line that does not parse is skipped; a missing field is no error.
@@ -105,10 +112,11 @@ Findings and threshold (script):
 Token cap and cost:
 - Agent model haiku. The pack is cut to `learn.tokenCap` (12000 tokens, about 4 characters per token, so 48000
   characters) before it is sent; an over-long pack drops the oldest windows first and says so. One agent run per call,
-  no retry loop; it stops after `learn.timeoutSeconds` (60) and the line says "Learn: skipped". A later call in the
-  session reads only the windows after the last `learned` fact's `ts`.
-- Two runs at once: the pack file name holds its hash; `--apply` writes the `learned` fact first under the facts
-  file's lock, and a second apply of the same pack finds the fact and files nothing. A transcript deleted between
+  no retry loop; the orchestrator stops it after `learn.timeoutSeconds` (60, read by the skill text) and the line says
+  "Learn:
+  skipped". A later call in the session reads only the windows after the last `learned` fact's `ts`.
+- Two runs at once: the pack file name holds its hash (`learn-<hash>.json`, also the fact's `pack`); `--apply` writes
+  the `learned` fact first under the facts file's lock, and a second apply of the same pack finds the fact and files nothing. A transcript deleted between
   pack and apply does not matter: apply works from the labels and the facts only.
 
 Privacy:
