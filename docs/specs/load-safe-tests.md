@@ -34,4 +34,4 @@ Owner Q&A: 1 round, 29-11 (tests poll; product timeouts scale by a factor the la
 
 ## Status
 
-spec 29-11, owner Q&A 1 round. Not built.
+spec 29-11, owner Q&A 1 round. Tests first: 1210a21. Built 29-11.

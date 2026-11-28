@@ -52,6 +52,9 @@ function attempt(root, lane, env, signal) {
   });
 }
 
+/** on a CPU-capped machine a lane's product timeouts scale by 3 (#323); a value kept through env.pass wins */
+const withLoadFactor = (env) => (cpuCap().capped && env.TRICKSTER_LOAD_FACTOR === undefined ? { ...env, TRICKSTER_LOAD_FACTOR: "3" } : env);
+
 async function runLane(root, lane, { trust = trustDir(root), pass = [], env = process.env,
   reuse, save, onWait = console.log, signal } = {}) {
   if (!trust) throw new Error(`not in a git checkout: ${root}`);
@@ -72,7 +75,7 @@ async function runLane(root, lane, { trust = trustDir(root), pass = [], env = pr
   try {
     if (signal?.aborted) return stopped();
     const cached = await reuse?.(); // after acquiring: another worktree may have just saved a green result
-    const one = cached || await attempt(root, lane, scrubEnvironment(env, pass), signal);
+    const one = cached || await attempt(root, lane, withLoadFactor(scrubEnvironment(env, pass)), signal);
     if (!cached) await save?.(one); // publish before releasing the lock
     return { ...one, name: lane.name, startedAt, seconds: (performance.now() - start) / 1000,
       attempts: cached ? [] : [one], ...(waited ? { waited, output: `${waited}\n${one.output || ""}` } : {}) };

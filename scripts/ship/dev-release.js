@@ -83,14 +83,15 @@ async function shown(ctx, repo, number, sha) {
 }
 
 /** GitHub would merge the PR: no Version commit is left pushed on a branch it refuses (#312). GitHub computes
- * `mergeable` lazily (UNKNOWN at first): asked again for 30 s; still UNKNOWN then is refused too */
+ * `mergeable` lazily (UNKNOWN at first): asked again for 30 s (TRICKSTER_MERGEABLE_WAIT_MS); still UNKNOWN then is refused too */
 async function mergeable(ctx, repo, pr) {
-  const end = Date.now() + 30000;
+  const wait = Number(process.env.TRICKSTER_MERGEABLE_WAIT_MS) || 30000;
+  const end = Date.now() + wait;
   for (;;) {
     const state = ghJson(["pr", "view", String(pr.number), "--repo", repo, "--json", "mergeable"], { cwd: ctx.root })?.mergeable;
     if (state === "MERGEABLE") return;
     if (state === "CONFLICTING") throw new Error(`PR #${pr.number} has merge conflicts with its base on GitHub: the Version commit is not pushed; resolve them on ${pr.headRefName} and ship again`);
-    if (Date.now() > end) throw new Error(`PR #${pr.number}'s mergeability is still ${state || "UNKNOWN"} on GitHub after 30 s: the Version commit is not pushed; run trickster merge again`);
+    if (Date.now() > end) throw new Error(`PR #${pr.number}'s mergeability is still ${state || "UNKNOWN"} on GitHub after ${wait / 1000} s: the Version commit is not pushed; run trickster merge again`);
     await pause(2000);
   }
 }
