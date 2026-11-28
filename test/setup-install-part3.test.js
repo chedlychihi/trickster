@@ -130,6 +130,17 @@ test("dev merge: a PR whose head is a protected branch is refused before the bum
   assertRefusedBeforeBump(p, p.merge(), /protected/);
 });
 
+// #278 (PR #113): a red gate left its pushed Version commit as the PR's head. Lane B (the fallback the version files
+// select) is red on the head's B/old.txt, which the PR's own diff (A/input.txt, lane A) never selects.
+test("dev merge: a gate red on the version commit pushes nothing, the PR's head stays as it was", (t) => {
+  const p = devMerge(t);
+  p.onBase("B/old.txt", "BROKEN");
+  gitIn(p.wt, "merge", "-q", "--no-edit", "main");
+  p.prHead = p.publish();
+  assertRefusedBeforeBump(p, p.merge(), /Merge gate red: lane B/);
+  assert.equal(read(p.file)[0].headRefOid, p.prHead, "the PR's head SHA as it was");
+});
+
 // #229: the Version commit changes only the two version files, so the gate reuses its parent's green lanes (lane B
 // covers the PR's notes.txt and the version files); a lane the parent never ran still runs on it (#278's lane B case).
 test("dev merge: the Version commit's gate reuses the PR head's green lanes, no lane runs twice", (t) => {

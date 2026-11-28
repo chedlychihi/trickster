@@ -118,7 +118,8 @@ Open questions: none (decisions below).
   failing gives one error naming the aside folder, never a raw stack.
 - Dev channel: version `<next>-dev.<N>`, `<next>` the patch after the latest release, `N` one past the highest
   `v<next>-dev.*` tag. `trickster merge` commits the bump of `package.json` and `.claude-plugin/plugin.json` on the
-  PR's branch (one commit, "Version <v>"; its merge gate reuses the PR head's green lanes), waits for its checks, merges, then creates the tag with `gh api
+  PR's branch (one commit, "Version <v>", pushed only after the merge gate is green on it: a red gate pushes nothing,
+  #278; that gate reuses the PR head's green lanes, #229), waits for its checks, merges, then creates the tag with `gh api
   repos/<r>/git/refs`; a 422 (the tag exists: another merge won) stops with that message, the merge kept and the
   next merge taking `N+1`. `update.js`'s check that the tag's versions equal its name holds unchanged. A `release`
   project never moves to a dev tag; semver order (`0.1.3-dev.2` < `0.1.3`).
@@ -187,8 +188,8 @@ update from chat with a stale worktree record, PATH in the owner's PowerShell) r
 Part 3 built (26-11): config `channel` (`release` default, `dev`; an optional key with a default, so no migration
 step); `scripts/lib/dev-version.js` (`compareVersions`, `nextDevVersion`, `newestFor`); `trickster merge` in a `dev`
 project commits the bump on the PR's branch with git plumbing (`scripts/ship/dev-release.js`), certifies that head
-itself (merge gate, the `prGate.status` posted, `gh pr checks` waited for), merges and tags through `gh api`; a merge
-re-run on its own "Version" head reuses it; `trickster update` refuses a dev version in a `release` project; the
-`sync` and `update` skills name the channel (no session-start check: none exists for releases either). The real run
-(the dev tag on this repo) remains open.
+itself (merge gate on the unpushed commit, pushed only when green (#278), the `prGate.status` posted, `gh pr checks`
+waited for), merges and tags through `gh api`; a merge re-run on its own "Version" head reuses it; `trickster update`
+refuses a dev version in a `release` project; the `sync` and `update` skills name the channel (no session-start
+check: none exists for releases either). The real run (the dev tag on this repo) remains open.
 Part 4 is not built; tests first.
