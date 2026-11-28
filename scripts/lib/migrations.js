@@ -24,7 +24,6 @@ const MIGRATIONS = [{
   notice: "stories typed: every step and log entry has a type; stories over 10 open steps were split; nothing was deleted",
   state: (dir) => require("../story/migrate-types").migrateTypesState(dir),
 }];
-const OPEN_PER_MAIN = "stories.caps.openPerMain removed: caps now count in-flight stories (stories.caps.inFlightPerMain)";
 
 const { stageRepair } = require("./stage-repair");
 const { readJson, writeJson, withLock } = require("./artifacts");
@@ -75,14 +74,6 @@ const REPAIRS = [{
     const drop = ({ retry, ...lane }) => lane;
     return { ...raw, ...(raw.lanes ? { lanes: raw.lanes.map(drop) } : {}),
       ...(raw.extensions ? { extensions: raw.extensions.map((one) => one.kind === "lane" ? drop(one) : one) } : {}) };
-  },
-}, {
-  // #313: planned stories are no longer capped per main (in-flight caps come with part 5)
-  notice: (raw) => (raw.stories?.caps && Object.hasOwn(raw.stories.caps, "openPerMain") ? OPEN_PER_MAIN : null),
-  config: (raw) => {
-    if (!raw.stories?.caps || !Object.hasOwn(raw.stories.caps, "openPerMain")) return raw;
-    const { openPerMain, ...caps } = raw.stories.caps;
-    return { ...raw, stories: { ...raw.stories, caps } };
   },
 }, {
   // #217: lists migrated before parents became main kept their area stories at level "story"

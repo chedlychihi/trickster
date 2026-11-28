@@ -2,8 +2,8 @@
 // "Part 2, migration"): MIGRATIONS `to: 4` (config FORMAT 4) turns a version 2 list into version 3: every step and log
 // entry typed (unknown: `imported`, text whole), a story over 10 open steps split (it becomes a main holding a new
 // child with the rest), a text over 2000 code points moved to the log, a cap-queued Inbox item back in To do with a
-// cap fact; the REPAIRS step removes stories.caps.openPerMain with its line; a rerun is a no-op; a crash leaves the
-// old file. Effects on stories.json and facts.jsonl are checked, never wording (the REPAIRS line is fixed by the spec).
+// cap fact; a rerun is a no-op; a crash leaves the old file. Effects on stories.json and facts.jsonl are checked,
+// never wording. The openPerMain REPAIRS step and its test come with part 5 (owner 28-11).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -11,7 +11,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT } = require("./helpers/project");
 const { storyProject, CLI } = require("./helpers/story-mgmt");
-const { MIGRATIONS, REPAIRS } = require("../scripts/lib/migrations");
+const { MIGRATIONS } = require("../scripts/lib/migrations");
 
 const AT = "2026-11-20T10:00:00.000Z";
 const LATER = "2026-11-21T10:00:00.000Z";
@@ -243,15 +243,4 @@ test("migration: a crash before the write leaves the version 2 list as it was", 
   try { assert.throws(() => p.migrate(), /disk gone/); } finally { fs.renameSync = rename; }
   assert.equal(p.raw(), before);
   assert.equal(JSON.parse(p.raw()).version, 2);
-});
-
-test("repair: stories.caps.openPerMain is removed with its one line; a second run changes nothing", () => {
-  const LINE = "stories.caps.openPerMain removed: caps now count in-flight stories (stories.caps.inFlightPerMain)";
-  const raw = { version: 4, stories: { caps: { openPerMain: 20, mains: 7 } } };
-  const repair = REPAIRS.find((one) => typeof one.notice === "function" && one.notice(raw) === LINE);
-  assert.ok(repair, "a REPAIRS step prints the line");
-  const once = repair.config(raw);
-  assert.deepEqual(once, { version: 4, stories: { caps: { mains: 7 } } });
-  assert.equal(repair.notice(once), null);
-  assert.deepEqual(repair.config(once), once);
 });
