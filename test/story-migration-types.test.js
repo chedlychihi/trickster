@@ -122,7 +122,8 @@ test("migration: a step over 2000 code points moves to the log whole as `importe
   const p = fixture(t);
   const printed = p.migrate();
   const one = p.item(1);
-  assert.ok(!one.steps.some((s) => s.text === OVER || s.text.startsWith(OVER.slice(0, 40))), "no step holds it");
+  // whole or as the old cut stored it (FULL, kept as a step, shares OVER's first 1990 emoji: a prefix test can't tell them apart)
+  assert.ok(!one.steps.some((s) => s.text === OVER || s.details === OVER || s.text === OVER.slice(0, 120)), "no step holds it");
   const entry = one.log.find((e) => e.text === OVER);
   assert.ok(entry, "one log entry holds the 2001 code points whole");
   assert.equal(entry.type, "imported");

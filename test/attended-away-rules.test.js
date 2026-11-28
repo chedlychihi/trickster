@@ -26,8 +26,8 @@ function needs(t, { prs = [], issues = [], stories = [], later = [] }) {
   fs.writeFileSync(path.join(p.dir, "gh.json"), JSON.stringify(prs));
   fs.writeFileSync(path.join(p.dir, "gh.json.issues"), JSON.stringify(issues));
   for (const args of stories) assert.equal(cli(p, ["story", "add", ...args]).status, 0);
-  // a `later` log entry (a proposal waiting for the user) on the story with that number (stories are numbered from 1)
-  for (const id of later) assert.equal(cli(p, ["story", "log", String(id), "--kind", "later", "pick a name"]).status, 0);
+  // a `proposal` log entry (kind `later` before #313: a proposal waiting for the user) on the story with that number (stories are numbered from 1)
+  for (const id of later) assert.equal(cli(p, ["story", "log", String(id), "--kind", "proposal", "--exit", "decline", "pick a name"]).status, 0);
   const out = cli(p, ["story", "orchestrate"]);
   assert.equal(out.status, 0, out.stderr);
   return out.stdout.split("\n").find((line) => /Needs you: /.test(line)) || "";

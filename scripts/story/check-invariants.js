@@ -10,7 +10,7 @@ const { ghJson } = require("../lib/gh");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { localIdOf } = require("./sync");
 const { noTick } = require("./steps");
-const { openFor } = require("./mains");
+const { openFor, active } = require("./mains");
 
 const MAX_OPEN = 10;
 const CUT_AT = 120; // the old step limit: a text stored at it with its whole text in details was cut
@@ -118,6 +118,10 @@ function main(rest, { store, env, out }) {
   out(shown.length ? `story check${onlyNew ? " --new" : ""}: ${shown.length} broken` : `story check${onlyNew ? " --new: nothing new" : ": clean"}`);
   for (const one of shown) out(lineOf(one));
   if (result.skipped) out(`invariant 8 skipped: gh did not answer (${result.skipped})`);
+  // the #313 split promotes a story to main over the mains cap (owner 28-11): a Needs-you item, never a refusal
+  const mains = store.read().items.filter(active).length;
+  const most = store.config.stories?.caps?.mains ?? 7;
+  if (mains > most) out(`Needs you: ${mains}/${most} active main stories (stories.caps.mains): merge or retire one (trickster story main merge|retire <id>)`);
   for (const one of result.forced) out(`forced: #${one.story} ${Object.entries(one.fields).map(([key, value]) => `${key}=${value}`).join(" ")} by ${one.by} (${one.ts || "?"}): ${one.reason}`);
   return shown.length ? 1 : 0;
 }
