@@ -4,7 +4,7 @@ Every feature of the first project's original workflow, as core / project-only /
 owns this file except the Dashboard section (story #31). It is the one checklist for switching the first project to
 the trickster plugin: a missing feature is looked up here first.
 
-**Core rows done: 180 of 289** (27-11; Dashboard 55 of 106, Workflow 125 of 183). Counted from the rows: one per table
+**Core rows done: 182 of 289** (28-11; Dashboard 55 of 106, Workflow 127 of 183). Counted from the rows: one per table
 line, the status the first word of Trickster today, core when its Story cell does not start with project-only or dropped.
 
 ## Dashboard
@@ -401,10 +401,10 @@ gaps.
 
 | Feature | Original file:lines | Trickster today | Story | Notes |
 |---|---|---|---|---|
-| Ship by script: base merged in, cheap gates, check, PR | scripts/qa/ship.js:1-320 | done scripts/ship/ship.js:1-111 | n/a | |
-| Ship self-heals: doc-size baselines, PR body | scripts/qa/ship-fixes.js:1-71 | missing | #228 | |
-| Ship queue in merge order, `run` ships them one by one | scripts/qa/ship-queue.js:1-275 | partial scripts/ship/queue.js:6-24 (ships wait their turn; no order kept) | #228 | |
-| Auto-ship of an APPROVED branch | scripts/qa/ship-ready.js:1-104 | missing | #228 | |
+| Ship by script: base merged in, cheap gates, check, PR | scripts/qa/ship.js:1-320 | done scripts/ship/ship.js:1-122 | n/a | |
+| Ship self-heals: doc-size baselines, PR body | scripts/qa/ship-fixes.js:1-71 | done hooks/pr-format.js:19-32 (PR body; doc sizes are report only, owner 28-11) | #228 | |
+| Ship queue in merge order, `run` ships them one by one | scripts/qa/ship-queue.js:1-275 | partial scripts/ship/queue.js:17-31 (one branch waits its turn, two branches at once; no order kept) | #228 | |
+| Auto-ship of an APPROVED branch | scripts/qa/ship-ready.js:1-104 | done scripts/ship/auto-ship.js:1-40 | #228 | |
 | Cheap gates before the long lanes | scripts/qa/cheap-gates.js:1-57 | done scripts/checks/cheap-gates.js:1-34 | n/a | |
 | Local check, posted as the PR's "local checks" status | scripts/qa/local-checks.js:1-482; lib/pr-checks.js:1-219 | done scripts/lanes/check.js:1-129; ship/status.js:1-37 | n/a | |
 | The check's source certificate | scripts/qa/local-checks-source.js:1-26 | done lib/source.js:1-30 | n/a | |
