@@ -3,6 +3,8 @@
 // the facts log are checked, never wording (but the one refusal text the spec fixes). Part 2: story-management-mains.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const { storyProject } = require("./helpers/story-mgmt");
 
 const refused = (done, pattern) => { assert.equal(done.status, 1, `expected a refusal, got exit ${done.status}: ${done.stdout}`); if (pattern) assert.match(done.stderr, pattern); };
@@ -83,6 +85,31 @@ test("journey: closing a story with an open step is refused naming it; resolve t
   assert.ok(resolution.by && resolution.at);
   assert.equal(p.item(1).steps[1].resolution.reason, "the form does it", "the trail reads back");
   assert.ok(p.facts().some((fact) => fact.kind === "resolved" && fact.data.kind === "wont-do"), "a resolved fact for the step or story");
+});
+
+test("journey (#276): an agent's report line is refused as a step, pointing at the story log; a to-do still lands", (t) => {
+  const p = storyProject(t);
+  p.ok("add", "Ship the cart");
+  for (const report of ["pr-shipper: PR #9 opened, checks green", "builder: tests pass, ready for review", "card-reviewer: card approved"]) {
+    refused(p.run("step", "1", report), /story log 1 --kind report/);
+  }
+  assert.equal(p.item(1).steps.length, 0, "no report became a step");
+  p.ok("step", "1", "wire the form");
+  assert.deepEqual(p.item(1).steps.map((step) => step.text), ["wire the form"]);
+});
+
+test("journey (#276): a merged story whose only open steps are reports ends Done; the reports join its log", (t) => {
+  const p = storyProject(t);
+  p.ok("add", "Ship the cart");
+  const list = p.list(); // a report step written before the refusal existed
+  const report = "pr-shipper: PR #9 opened, checks green";
+  list.items[0] = { ...list.items[0], steps: [{ id: 1, text: report, done: false, at: list.items[0].addedAt, addedAt: list.items[0].addedAt, stage: "todo" }], nextStep: 2 };
+  fs.writeFileSync(path.join(p.state, "stories.json"), JSON.stringify(list, null, 2));
+  p.ok("fact", "1", "merged", "--data", '{"pr":9}');
+  const item = p.item(1);
+  assert.deepEqual([item.stage, item.resolution?.kind, item.resolution?.pr], ["done", "done", 9], "the merge closes it");
+  assert.equal(item.steps.filter((step) => !step.done && !step.resolution).length, 0, "no open step is left");
+  assert.ok(item.log.some((entry) => entry.kind === "report" && entry.text.includes(report)), "the report is in the log");
 });
 
 test("journey: resolve kinds and their fields: done without a merge needs --no-pr and a reason; wont-do 200 characters; parked holds until a date", (t) => {
