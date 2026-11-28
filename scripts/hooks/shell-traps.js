@@ -123,8 +123,10 @@ function head(command) {
 
 /** The prompting trap of one simple command (story #295), or null; `cmd /c start …` is read as its `start` */
 function promptingTrap(item, name, args) {
-  const first = item.words.slice(0, 2).map((word) => word.text).join(" ");
-  if (/\.ProcessorAffinity\s*=(?!=)/i.test(first)) return "cpu-affinity";
+  // the property is the command's own first word (a quoted mention is one word after echo); `=` in it or the next word
+  const [first = "", second = ""] = item.words.map((word) => word.text);
+  const property = /\.ProcessorAffinity(\s*=(?!=)|$)/i.exec(first);
+  if (property && (property[1] || /^=(?!=)/.test(second))) return "cpu-affinity";
   if (name === "cmd") {
     const at = args.findIndex((arg) => /^\/[ck]$/i.test(arg.text));
     if (at >= 0) ({ name, args } = head({ words: args.slice(at + 1) }));
@@ -170,7 +172,12 @@ function main() {
   } catch {
     return 0;
   }
-  const trap = trapFor(input.tool_input?.command, { background: input.tool_input?.run_in_background === true });
+  let trap;
+  try {
+    trap = trapFor(input.tool_input?.command, { background: input.tool_input?.run_in_background === true });
+  } catch {
+    return 0; // the hook keeps no state: a throw passes the command, silent
+  }
   if (!trap) return 0;
   if (trap.prompts) {
     process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: trap.message } }));
