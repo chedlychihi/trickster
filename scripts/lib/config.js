@@ -98,7 +98,7 @@ const SCHEMA = obj({
   referencesRejected: list(obj({ name: rejectedName,
     reason: rule(str, (value) => value.length <= 200 && !/[\r\n\u2028\u2029]/.test(value), "must be one line, at most 200 characters"),
     date }, ["name", "reason", "date"])),
-  referenceMaxAgeDays: int(1),
+  referenceMaxAgeDays: int(1), merge: obj({ trainMax: int(1), trainWaitMinutes: int(1) }), // merge --train (docs/specs/merge-train.md)
   extensions: list({ type: "extension" }),
 }, ["trickster"]);
 // Optional theme entries share their name and value rules with the dashboard's style output.
@@ -220,7 +220,7 @@ const DEFAULTS = {
   tools: { suggested: ["rtk", "caveman", "ponytail", "graphify", "ui-ux-pro-max", "humanizer"] },
   references: [],
   referencesRejected: [],
-  referenceMaxAgeDays: 180,
+  referenceMaxAgeDays: 180, merge: { trainMax: 6, trainWaitMinutes: 15 },
   extensions: [],
 };
 

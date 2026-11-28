@@ -1,37 +1,56 @@
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { context, baseGate, requireRepo } = require("./context");
+const { context, baseGate, requireRepo, git } = require("./context");
 const { linkedStory } = require("./story");
 const { needsTests, testsWrittenOf } = require("../story/cards");
 const { checkBody } = require("../hooks/pr-format");
 const { readFacts } = require("../story/facts");
 const { refOf } = require("../story/clone");
 const { gh, ghJson } = require("../lib/gh");
+const { tryMachineLock } = require("../lib/artifacts");
 const { readChecks, report, refusal } = require("./pr-checks");
 const { localGate } = require("./merge-gate");
 const { devHead, tagMerge } = require("./dev-release");
 
-/** The user's Look OK: a look-ok fact recorded by "you" (a step's text carries no author, so it proves nothing) */
-function lookedOk(store, id) {
+const PR_FIELDS = "number,state,title,body,headRefName,headRefOid,baseRefName,url,isCrossRepository";
+
+/** A fact `kind` on the story (the user's Look OK: recorded by "you"; a step's text carries no author, so it proves nothing) */
+function hasFact(store, id, kind, by) {
   const refs = [String(id), refOf(id, store.clone())];
-  return readFacts(store.factsFile).facts.some((one) => one.kind === "look-ok" && one.by === "you" && refs.includes(String(one.story)));
+  return readFacts(store.factsFile).facts.some((one) => one.kind === kind && (!by || one.by === by) && refs.includes(String(one.story)));
 }
 
-async function main(args, cwd = process.cwd()) {
-  if (args.length !== 1 || !/^[1-9]\d*$/.test(args[0])) throw new Error("merge <pr>: name the PR number");
-  const ctx = context(cwd);
-  if (require("../lib/workflow-mode").currentMode(ctx.root, ctx.config) === "Away") throw new Error("Away never merges: only you merge; any message from you ends Away");
-  const repo = requireRepo(ctx);
-  const pr = ghJson(["pr", "view", args[0], "--repo", repo, "--json", "number,state,title,body,headRefName,headRefOid,baseRefName,url,isCrossRepository"], { cwd: ctx.root });
-  if (pr.state !== "OPEN") throw new Error(`PR #${args[0]} is ${pr.state}; merge needs an open PR`);
+/**
+ * The merge lock (docs/specs/merge-train.md, Flow 4): one `merge <pr>` or `merge --train` per repository at a time, in
+ * <git common dir>/trickster/merge; a dead holder's lock is taken over. → { release, relabel(prs) }
+ */
+async function mergeLock(root, prs) {
+  const file = path.join(path.resolve(root, git(root, "rev-parse", "--git-common-dir")), "trickster", "merge");
+  for (;;) {
+    const got = await tryMachineLock(file, { prs });
+    if (got.again) continue;
+    if (got.holder) throw new Error(`a merge is running (PR ${got.holder.prs || "?"}; pid ${got.holder.pid}); wait for it, then run this again`);
+    let text = fs.readFileSync(file, "utf8");
+    return {
+      release: () => { try { if (fs.readFileSync(file, "utf8") === text) fs.unlinkSync(file); } catch { /* gone already */ } },
+      relabel: (label) => { const next = JSON.stringify({ ...JSON.parse(text), prs: label }); fs.writeFileSync(file, next); text = next; },
+    };
+  }
+}
+
+function openHead(pr) {
+  if (pr.state !== "OPEN") throw new Error(`PR #${pr.number} is ${pr.state}; merge needs an open PR`);
   if (!/^[a-f0-9]{40}$/i.test(pr.headRefOid)) throw new Error("PR has no valid head sha");
-  // The base's config and template, never the checkout's: the PR's branch could weaken its own gate.
-  const gate = baseGate(ctx.root, pr.baseRefName || ctx.config.branches.base);
+}
+
+/** Every check `merge <pr>` makes before its gate (and a train's ready rule: `approved` too); throws the first refusal */
+function ready(ctx, gate, repo, pr, { approved = false } = {}) {
+  openHead(pr);
   const statuses = ghJson(["api", `repos/${repo}/commits/${pr.headRefOid}/statuses`, "--paginate", "--slurp"], { cwd: ctx.root }).flat();
   if (statuses.find((one) => one.context === gate.config.prGate.status)?.state !== "success")
     throw new Error(`PR head ${pr.headRefOid} has no green ${gate.config.prGate.status} status; run trickster check on that commit`);
-  // gh pr checks reads the PR's current head; --match-head-commit below refuses a head that moved since pr view
+  // gh pr checks reads the PR's current head; --match-head-commit refuses a head that moved since pr view
   const checks = readChecks(ctx, repo, pr.number);
   report(checks);
   const red = refusal(checks, gate.config.prGate.requiredChecks);
@@ -40,25 +59,51 @@ async function main(args, cwd = process.cwd()) {
   if (!format.ok) throw new Error(format.errors.join("\n"));
   const { story, store } = linkedStory(ctx.root, gate.config, { number: pr.number, title: pr.title, branch: pr.headRefName });
   if (story && needsTests(story, gate.config) && !testsWrittenOf(store, story.id)) throw new Error(`#${story.id} has no tests-written fact`);
-  if (story && gate.config.ui?.lookStep && !lookedOk(store, story.id))
+  if (story && gate.config.ui?.lookStep && !hasFact(store, story.id, "look-ok", "you"))
     throw new Error(`#${story.id} needs the user's Look OK before merge (trickster story fact ${story.id} look-ok --by you)`);
-  await localGate(ctx, gate, pr); // after today's gates, before the merge: lanes and audit on the PR's head, docs-only included
-  // channel dev (the base's config): the version commit on the PR's branch, certified, is the head that merges
-  const { head, version } = gate.config.channel === "dev" ? await devHead(ctx, gate, repo, pr, checks) : { head: pr.headRefOid };
+  if (approved && !(story && hasFact(store, story.id, "approved"))) throw new Error(`PR #${pr.number}: ${story ? `#${story.id} has no approved fact` : "no story linked"}`);
+  return { story, store, checks };
+}
+
+async function main(args, cwd = process.cwd()) {
+  if (args[0] === "--train") return require("./train").main(args.slice(1), cwd);
+  if (args.length !== 1 || !/^[1-9]\d*$/.test(args[0])) throw new Error("merge <pr> | merge --train [--max <n>]: name the PR number");
+  const ctx = context(cwd);
+  if (require("../lib/workflow-mode").currentMode(ctx.root, ctx.config) === "Away") throw new Error("Away never merges: only you merge; any message from you ends Away");
+  const repo = requireRepo(ctx);
+  const lock = await mergeLock(ctx.root, `#${args[0]}`);
+  try {
+    const pr = ghJson(["pr", "view", args[0], "--repo", repo, "--json", PR_FIELDS], { cwd: ctx.root });
+    openHead(pr);
+    // The base's config and template, never the checkout's: the PR's branch could weaken its own gate.
+    const gate = baseGate(ctx.root, pr.baseRefName || ctx.config.branches.base);
+    const { checks } = ready(ctx, gate, repo, pr);
+    await localGate(ctx, gate, pr); // after today's gates, before the merge: lanes and audit on the PR's head, docs-only included
+    // channel dev (the base's config): the version commit on the PR's branch, certified, is the head that merges
+    const { head, version } = gate.config.channel === "dev" ? await devHead(ctx, gate, repo, pr, checks) : { head: pr.headRefOid };
+    mergePr(ctx, repo, pr, head);
+    console.log(pr.url || `PR #${args[0]} merged`);
+    if (version) released(ctx, repo, pr, version);
+    return 0;
+  } finally { lock.release(); }
+}
+
+/** gh pr merge with a merge commit, pinned to `head` (GitHub refuses a head that moved), the PR's body as the message */
+function mergePr(ctx, repo, pr, head) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-merge-"));
   try {
     const body = path.join(dir, "body.md");
     fs.writeFileSync(body, pr.body || "");
-    gh(["pr", "merge", args[0], "--repo", repo, "--merge", "--match-head-commit", head, "--body-file", body], { cwd: ctx.root });
+    gh(["pr", "merge", String(pr.number), "--repo", repo, "--merge", "--match-head-commit", head, "--body-file", body], { cwd: ctx.root });
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
-  console.log(pr.url || `PR #${args[0]} merged`);
-  if (!version) return 0;
+}
+
+/** The dev channel after its merge: tag v<version>, then the dev pin moves the main checkout (docs/specs/dev-pin.md) */
+function released(ctx, repo, pr, version) {
   tagMerge(ctx, repo, pr.number, version);
-  // the dev pin (docs/specs/dev-pin.md): the main checkout moves to the new tag, or one line says why not
   try { require("../install/latest").afterMerge(ctx.root, { version, base: pr.baseRefName || ctx.config.branches.base }); } catch (error) {
     console.log(`Update skipped: ${error.message}; run /trickster:update`);
   }
-  return 0;
 }
 
-module.exports = { main };
+module.exports = { main, ready, mergeLock, mergePr, released, PR_FIELDS };

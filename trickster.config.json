@@ -26,7 +26,8 @@
         "*.md",
         "test/phase4b-docs.test.js",
         "test/phase1-neutral.test.js",
-        "test/tools/ci.test.js"
+        "test/tools/ci.test.js",
+        "test/helpers/**"
       ]
     },
     {
@@ -35,7 +36,8 @@
       "files": [
         "scripts/dashboard/**",
         "test/phase6-dashboard.test.js",
-        "test/phase6-launch.test.js"
+        "test/phase6-launch.test.js",
+        "test/helpers/**"
       ]
     },
     {
@@ -46,7 +48,8 @@
         "test/phase7-codex.test.js",
         "test/phase7-codex-safety.test.js",
         "test/codex-windows-path.test.js",
-        "test/faster-ship.test.js"
+        "test/faster-ship.test.js",
+        "test/helpers/**"
       ]
     },
     {
@@ -59,14 +62,134 @@
         "test/extensions-kinds.test.js",
         "test/extensions-review.test.js",
         "test/journeys/story.test.js",
-        "test/tools/story-id.test.js"
+        "test/tools/story-id.test.js",
+        "test/helpers/**"
+      ]
+    },
+    {
+      "name": "ship",
+      "command": "node --test --test-timeout=300000 test/ship-merge.test.js test/ship-merge-fixes.test.js test/ship-approvals.test.js test/ship-reship.test.js test/phase5b-merge.test.js test/phase5b-ship.test.js test/phase5b2.test.js test/setup-install-part3.test.js test/dev-pin-merge.test.js test/merge-train.test.js test/journeys/merge-train.test.js test/trial1-gaps.test.js",
+      "files": [
+        "scripts/ship/**",
+        "test/ship-merge.test.js",
+        "test/ship-merge-fixes.test.js",
+        "test/ship-approvals.test.js",
+        "test/ship-reship.test.js",
+        "test/phase5b-merge.test.js",
+        "test/phase5b-ship.test.js",
+        "test/phase5b2.test.js",
+        "test/setup-install-part3.test.js",
+        "test/dev-pin-merge.test.js",
+        "test/merge-train.test.js",
+        "test/journeys/merge-train.test.js",
+        "test/trial1-gaps.test.js",
+        "test/helpers/**"
+      ]
+    },
+    {
+      "name": "install",
+      "command": "node --test --test-timeout=300000 test/setup-install.test.js test/setup-install-part2.test.js test/setup-install-lows.test.js test/setup-install-review.test.js test/phase8-update-safety.test.js test/journeys/update.test.js test/journeys/update-settings.test.js test/journeys/update-plugin.test.js test/journeys/setup.test.js test/journeys/plugin-main-checkout.test.js test/plugin-install.test.js test/dev-pin.test.js",
+      "files": [
+        "scripts/install/**",
+        "test/setup-install.test.js",
+        "test/setup-install-part2.test.js",
+        "test/setup-install-lows.test.js",
+        "test/setup-install-review.test.js",
+        "test/phase8-update-safety.test.js",
+        "test/journeys/update.test.js",
+        "test/journeys/update-settings.test.js",
+        "test/journeys/update-plugin.test.js",
+        "test/journeys/setup.test.js",
+        "test/journeys/plugin-main-checkout.test.js",
+        "test/plugin-install.test.js",
+        "test/dev-pin.test.js",
+        "test/helpers/**"
+      ]
+    },
+    {
+      "name": "lib",
+      "command": "node --test --test-timeout=300000 test/phase2-config.test.js test/heavy-slot.test.js test/process-start.test.js test/cpu-cap.test.js test/journeys/state.test.js test/story-migration.test.js test/attended-away-rules.test.js",
+      "files": [
+        "scripts/lib/**",
+        "test/phase2-config.test.js",
+        "test/heavy-slot.test.js",
+        "test/process-start.test.js",
+        "test/cpu-cap.test.js",
+        "test/journeys/state.test.js",
+        "test/story-migration.test.js",
+        "test/attended-away-rules.test.js",
+        "test/helpers/**"
       ]
     },
     {
       "name": "unit",
-      "command": "npm test",
+      "command": "node --test --test-timeout=300000 test/attended-away.test.js test/board3-dead-pid.test.js test/dashboard-colour-pass.test.js test/dashboard-linked-client.test.js test/dashboard-linked-rules.test.js test/dashboard-linked.test.js test/dashboard-part1.test.js test/dashboard-part2-client.test.js test/dashboard-part2-undo.test.js test/dashboard-part2.test.js test/dashboard-part3-actions.test.js test/dashboard-part3-cards.test.js test/dashboard-part3-client.test.js test/dashboard-part3-columns.test.js test/dashboard-part3-fixes.test.js test/dashboard-part3-parity.test.js test/dashboard-part3-rules.test.js test/dashboard-part3-running.test.js test/dashboard-part3-stop.test.js test/dashboard-part3.test.js test/dashboard-part4-actions.test.js test/dashboard-part4-cards.test.js test/dashboard-part4-client.test.js test/dashboard-part4-rules.test.js test/dashboard-part4.test.js test/docs-neutral.test.js test/issue-intake.test.js test/journeys/approve.test.js test/journeys/git-hooks-chain.test.js test/journeys/import-publish.test.js test/journeys/import-recovery.test.js test/journeys/import-shape.test.js test/journeys/import.test.js test/journeys/lanes.test.js test/journeys/planner.test.js test/journeys/safety.test.js test/journeys/two-clones.test.js test/journeys/ui-look.test.js test/lane-lock-rules.test.js test/lane-lock.test.js test/lanes-fixture-cleanup.test.js test/phase1-hooks.test.js test/phase5c-checks.test.js test/phase7-codex-fixes.test.js test/planner-dashboard.test.js test/planner-skills.test.js test/planner.test.js test/references.test.js test/story-management-donewhen.test.js test/story-management-fixes.test.js test/story-management-mains.test.js test/story-management-rules.test.js test/story-management-skills.test.js test/story-management.test.js test/story-readers.test.js test/target-compare.test.js test/test-quality-audit.test.js test/tools/claude-tools.test.js test/tools/known-errors.test.js test/tools/no-python.test.js test/tools/shell-traps.test.js test/workflow-self-fixes.test.js test/workflow-wired-in-regressions.test.js test/workflow-wired-in.test.js",
       "files": [
-        "test/**"
+        "test/attended-away.test.js",
+        "test/board3-dead-pid.test.js",
+        "test/dashboard-colour-pass.test.js",
+        "test/dashboard-linked-client.test.js",
+        "test/dashboard-linked-rules.test.js",
+        "test/dashboard-linked.test.js",
+        "test/dashboard-part1.test.js",
+        "test/dashboard-part2-client.test.js",
+        "test/dashboard-part2-undo.test.js",
+        "test/dashboard-part2.test.js",
+        "test/dashboard-part3-actions.test.js",
+        "test/dashboard-part3-cards.test.js",
+        "test/dashboard-part3-client.test.js",
+        "test/dashboard-part3-columns.test.js",
+        "test/dashboard-part3-fixes.test.js",
+        "test/dashboard-part3-parity.test.js",
+        "test/dashboard-part3-rules.test.js",
+        "test/dashboard-part3-running.test.js",
+        "test/dashboard-part3-stop.test.js",
+        "test/dashboard-part3.test.js",
+        "test/dashboard-part4-actions.test.js",
+        "test/dashboard-part4-cards.test.js",
+        "test/dashboard-part4-client.test.js",
+        "test/dashboard-part4-rules.test.js",
+        "test/dashboard-part4.test.js",
+        "test/docs-neutral.test.js",
+        "test/issue-intake.test.js",
+        "test/journeys/approve.test.js",
+        "test/journeys/git-hooks-chain.test.js",
+        "test/journeys/import-publish.test.js",
+        "test/journeys/import-recovery.test.js",
+        "test/journeys/import-shape.test.js",
+        "test/journeys/import.test.js",
+        "test/journeys/lanes.test.js",
+        "test/journeys/planner.test.js",
+        "test/journeys/safety.test.js",
+        "test/journeys/two-clones.test.js",
+        "test/journeys/ui-look.test.js",
+        "test/lane-lock-rules.test.js",
+        "test/lane-lock.test.js",
+        "test/lanes-fixture-cleanup.test.js",
+        "test/phase1-hooks.test.js",
+        "test/phase5c-checks.test.js",
+        "test/phase7-codex-fixes.test.js",
+        "test/planner-dashboard.test.js",
+        "test/planner-skills.test.js",
+        "test/planner.test.js",
+        "test/references.test.js",
+        "test/story-management-donewhen.test.js",
+        "test/story-management-fixes.test.js",
+        "test/story-management-mains.test.js",
+        "test/story-management-rules.test.js",
+        "test/story-management-skills.test.js",
+        "test/story-management.test.js",
+        "test/story-readers.test.js",
+        "test/target-compare.test.js",
+        "test/test-quality-audit.test.js",
+        "test/tools/claude-tools.test.js",
+        "test/tools/known-errors.test.js",
+        "test/tools/no-python.test.js",
+        "test/tools/shell-traps.test.js",
+        "test/workflow-self-fixes.test.js",
+        "test/workflow-wired-in-regressions.test.js",
+        "test/workflow-wired-in.test.js",
+        "test/helpers/**"
       ]
     }
   ],
@@ -74,7 +197,10 @@
   "prGate": {
     "lightPath": {
       "maxLines": 150,
-      "sizes": ["S", "M"]
+      "sizes": [
+        "S",
+        "M"
+      ]
     }
   },
   "codex": {

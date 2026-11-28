@@ -82,15 +82,26 @@ async function settled(ctx, repo, number, names) {
   }
 }
 
-/** The head to merge and its version: the bump commit, certified (merge gate, status posted, checks waited for) */
-async function devHead(ctx, gate, repo, pr, before) {
+/** The version commit on the PR's head, local and ungated: { head, version } (head: the PR's own when it needs none) */
+function versionCommit(ctx, gate, repo, pr) {
   // the bump is pushed to origin's branch of that name: a fork's branch is not there, a protected one is never written
   if (pr.isCrossRepository) throw new Error(`PR #${pr.number} comes from a fork: channel "dev" commits the version on the PR's branch in origin; merge it from a branch of origin. Nothing pushed`);
   if (isProtected(gate.config, pr.headRefName)) throw new Error(`PR #${pr.number}'s head ${pr.headRefName} is a protected branch: channel "dev" never commits the version there; merge it from a work branch. Nothing pushed`);
   const version = nextVersion(ctx, repo);
   const head = bump(ctx, pr, version);
-  if (head === pr.headRefOid.toLowerCase()) return { head: pr.headRefOid, version };
+  return { head: head === pr.headRefOid.toLowerCase() ? pr.headRefOid : head, version };
+}
+
+/** The head to merge and its version: the bump commit, certified (merge gate, status posted, checks waited for) */
+async function devHead(ctx, gate, repo, pr, before) {
+  const { head, version } = versionCommit(ctx, gate, repo, pr);
+  if (head === pr.headRefOid) return { head, version };
   await localGate(ctx, gate, { ...pr, headRefOid: head }, { local: true });
+  return { head: await publish(ctx, gate, repo, pr, { head, version, before }), version };
+}
+
+/** Pushes the gated version commit and certifies it on GitHub (status posted, checks waited for); → head */
+async function publish(ctx, gate, repo, pr, { head, version, before }) {
   push(ctx, pr, head, version);
   await shown(ctx, repo, pr.number, head);
   Status.post({ ...ctx, config: gate.config }, head);
@@ -99,7 +110,7 @@ async function devHead(ctx, gate, repo, pr, before) {
   report(checks);
   const red = refusal(checks, required);
   if (red) throw new Error(`${red} (the version commit ${head.slice(0, 7)} is on ${pr.headRefName})`);
-  return { head, version };
+  return head;
 }
 
 /** Tag v<version> on the PR's merge commit; never moved, never retried under another number */
@@ -112,4 +123,4 @@ function tagMerge(ctx, repo, number, version) {
   console.log(`Tagged v${version} on ${sha.slice(0, 7)}`);
 }
 
-module.exports = { devHead, tagMerge };
+module.exports = { devHead, versionCommit, publish, tagMerge };
