@@ -68,7 +68,8 @@ dev tag, `trickster update --latest` (session start, `/sync`) any other clone; n
 `trickster setup --shim` (on your yes) puts `trickster` on your own terminal's PATH:
 `%USERPROFILE%\.trickster\bin\trickster.cmd` and the user Path on Windows (never `setx`, never the machine Path),
 `~/.trickster/bin/trickster` and a printed profile line elsewhere; the shim runs the nearest project's pinned copy;
-`trickster setup --remove-shim` undoes it. `doctor --setup` warns (never fails) for a user-scope plugin; `validateConfig`
+`trickster setup --remove-shim` undoes it; `trickster update` refreshes an installed shim's runner and `doctor` notes a
+stale one. `doctor --setup` warns (never fails) for a user-scope plugin; `validateConfig`
 refuses a `devEnv.worktreeRoot` inside `state.dir`; `trickster update` names the deny rules it removed.
 Phase 3: `trickster story` keeps the clone's stories in `.trickster/` (stages, steps, tasks, sub-stories, waits), a
 facts log moves them, `trickster story watch` reads the merged PRs on GitHub (two clones stay in step), and
@@ -133,7 +134,7 @@ story's tests-written fact when required, and the user's `look-ok` fact (`tricks
 when `ui.lookStep` is on. The gate (status name, template, testsFirst, lookStep) is the config of `origin/<base>`, never
 the checkout's, and the story is the PR's link or branch (a title naming another story is refused). Every `gh` call
 names origin's repository (`--repo owner/repo`); `trickster check` posts a status only for a commit origin has. It merges with the PR
-body as the commit body; before `gh pr merge` the local merge gate (#20) fetches the PR head into `refs/trickster-merge/<pid>`, runs the base's lanes the changed files select (every lane when none, docs-only PRs included) and `doctor --audit` on a temp worktree of it, and blocks when a changed file's audit findings rose over the base's; `doctor --audit` also flags a tracked `.md` over 800 lines (`audit.longDocsExempt`, default `["CHANGELOG.md"]`). With `channel: "dev"` in the base's config (default `"release"`), merge first commits "Version <next>-dev.<N>" (`package.json` and `.claude-plugin/plugin.json`) on the PR's branch, certifies that head (merge gate, status, PR checks), merges, then tags `v<next>-dev.<N>` on the merge commit through `gh api`; a tag that exists stops it with the merge kept. `trickster update` refuses a dev version in a `release` project. `story watch` records the merged fact. `trickster runs [--last N]` prints check and ship
+body as the commit body; before `gh pr merge` the local merge gate (#20) fetches the PR head into `refs/trickster-merge/<pid>`, runs the base's lanes the changed files select (every lane when none, docs-only PRs included) and `doctor --audit` on a temp worktree of it, and blocks when a changed file's audit findings rose over the base's; `doctor --audit` also flags a tracked `.md` over 800 lines (`audit.longDocsExempt`, default `["CHANGELOG.md"]`). With `channel: "dev"` in the base's config (default `"release"`), merge first commits "Version <next>-dev.<N>" (`package.json` and `.claude-plugin/plugin.json`) on the PR's branch, certifies that head (merge gate on the unpushed commit, pushed only when green; status, PR checks), merges, then tags `v<next>-dev.<N>` on the merge commit through `gh api`; a tag that exists stops it with the merge kept. `trickster update` refuses a dev version in a `release` project. `story watch` records the merged fact. `trickster runs [--last N]` prints check and ship
 records from `<state>/runs.jsonl`, kept for `state.retentionDays`. Installed packages stay a doctor check.
 
 Phase 5b2 adds the rest of phase 5:
