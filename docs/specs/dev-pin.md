@@ -73,7 +73,7 @@ Open questions: none (owner answers 27-11).
 - Busy main (owner 27-11, "Merge, skip the update"): reasons, word for word: `the main checkout is on <branch>, not
   <base>`, `the main checkout has uncommitted changes`, `a check is running in the main checkout`, `another trickster
   update is running in this clone`. Untracked files do not count as changes. A check runs in the main checkout when a
-  live lane lock (`~/.trickster/locks/lane-<key>-*.json`, `artifacts.js:113,172-177`, its pid alive) names it as its
+  live lane lock (`~/.trickster/locks/lane-<key>-*.json`, `artifacts.js:113,192-197`, its pid alive) names it as its
   `worktree`, compared with `fs.realpathSync.native`.
 - Until reload (owner 27-11, "Warn, don't refuse"): dev channel, plugin version < `current.json` version (semver;
   `pinned.js` keeps its own small compare, it stays self-contained) → run the pinned copy with env

@@ -410,7 +410,7 @@ approves its summary. Every key has a default; the values below are an example w
 
   "dashboard": { "port": 7777 },      // bound to 127.0.0.1 only, no auth
 
-  "codex": { "enabled": "auto", "worktreeRoot": "<home>/codex-wt" },   // round 1: optional, on when init finds Codex
+  "codex": { "enabled": "auto", "worktreeRoot": "<home>/codex-wt", "timeoutMinutes": 15 },   // optional, on when init finds Codex
 
   "modes": { "default": "Normal" },   // Light / Normal / Turbo / Away
 
@@ -583,7 +583,7 @@ most, in progress, Next order, estimate), the parallel lanes, the parked and pos
 orchestrate's start question shows it, OK sets the batch; the dashboard head and Today show the Plan. Spec: [planner](planner.md).
 
 CPU cap (#86) built: a capped check warns at its start and names the cap in a lane's timeout reason
-(`scripts/lib/cpu.js`, `test/cpu-cap.test.js`).
+(`scripts/lib/cpu.js`, `test/cpu-cap.test.js`). Hook shell-traps (#295) prints a prompting command's prompt-free way.
 
 Light path (#76) built: qualifying fix/chore cards save `--path light`; their builder writes the failing-test and
 fix commits, one review at the end, and one full suite at ship. Config `prGate.lightPath` can tune or disable it;
@@ -632,7 +632,7 @@ main checkout, and the approvals deny rule is Edit-only. Away (#22, docs/specs/a
 Version 0.1.1 fixes plugin installation: root marketplace, Bash/Windows CLI shims, and project settings merged on init/update with the installed version pin.
 
 Phase 7 built: `trickster codex run <story>` sends the saved card and neutral sandbox/patch rules over stdin with
-the exact Codex sandbox argv (no model override), a scrubbed environment, report, timeout and process-tree kill.
+the exact Codex sandbox argv (no model override), a scrubbed environment, report, timeout (`--timeout-minutes`, else `codex.timeoutMinutes` (> 0, <= 1440), else 15) and process-tree kill; collect holds `codex.lock` only around the job record.
 Jobs use full local clones outside the source repository under `codex.worktreeRoot` (default `<home>/codex-wt`),
 never linked worktrees. `codex.enabled: "auto"` shares init's PATH detector; off commands exit 0 without writes.
 The story records codex-started/done/red. `trickster codex collect <story>` replays supplied sequential binary

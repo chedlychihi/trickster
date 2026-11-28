@@ -57,6 +57,7 @@ function validate(data, config) {
   bounded(data);
   demand(isClone(data.cloneId), "cloneId: one lowercase letter is required");
   for (const key of COLLECTIONS) demand(Array.isArray(data[key]), `${key}: an array is required`);
+  demand(data.maxId === undefined || (Number.isSafeInteger(data.maxId) && data.maxId >= 0), "maxId: a non-negative integer is required");
   const ids = new Set(data.stories.map((story) => story?.id));
   unique(data.stories.map((story) => story?.id), "stories");
   const storyOf = (value, label) => {
