@@ -1,7 +1,8 @@
 // The same drawers serve full pages and live parts. Only parts used by a page are watched beyond the Board.
 const crypto = require("node:crypto");
 const { esc, part } = require("./html");
-const { boardPage, boardParts, storyPanel } = require("./board");
+const { boardPage, boardParts } = require("./board");
+const { storyPanel } = require("./panel");
 const { navCounts } = require("./shell");
 const { todoPage } = require("./lists");
 const { checksPage, runsPage, runPage } = require("./checks");
@@ -54,7 +55,7 @@ function createParts({ root, config, registry }) {
       draws[`panel-${item.id}`] = () => storyPanel(state, registry, item.id);
     }
     for (const stage of registry.stages.filter((one) => one.id !== "tests")) draws[`col-${stage.id}`] = () => getBoard()[`col-${stage.id}`];
-    for (const id of ["head", "needs-you", "running", "lanes", "colheads", "inbox", "after-merge"]) draws[id] = () => getBoard()[id];
+    for (const id of ["head", "head-bare", "needs-you", "running", "lanes", "colheads", "inbox", "after-merge"]) draws[id] = () => getBoard()[id];
     draws["nav-counts"] = () => navCounts(state, registry, active);
     return draws;
   }

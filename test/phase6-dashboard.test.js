@@ -311,7 +311,7 @@ test("Board: the columns in workflow order, the story cards, what needs you, the
   assert.match((await ask(dashboard, "/assets/look.css")).type, /text\/css/);
 });
 
-test("story panel: the lifecycle stepper, the chips, steps by stage, the stage log; an unknown story → 404", async (t) => {
+test("story panel: the lifecycle stepper, the chips, steps by stage, the move log (part 4 replaces the stage log); an unknown story → 404", async (t) => {
   const where = fixture(t);
   const dashboard = await serve(t, where.main);
   const page = await html(dashboard, "/story/3");
@@ -320,7 +320,7 @@ test("story panel: the lifecycle stepper, the chips, steps by stage, the stage l
   assert.match(page, /data-step="building"[^>]*data-state="now"/);
   assert.match(page, /data-step="merge"[^>]*data-state="todo"/);
   assert.match(page, /feature\/a-3-search/);
-  assert.match(page, /data-stage-log/);
+  assert.match(page, /data-move-log/);
   assert.equal((await ask(dashboard, "/story/99")).status, 404);
   assert.equal((await ask(dashboard, "/story/abc")).status, 404);
 });

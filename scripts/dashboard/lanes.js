@@ -24,7 +24,7 @@ function lanesBlock(state, query, columns, items, where, card, predicate) {
     const history = all.filter((item) => item.level !== "main" && (mainOf(item, all)?.id || "none") === id && item.stage !== "inbox" && !["moved", "duplicate", "wont-do"].includes(item.resolution?.kind));
     if (!members.length && (!main || Object.keys(query).some((key) => ["who", "main", "milestone", "needs", "col"].includes(key)) || !history.some(predicate))) return "";
     const done = history.filter((item) => item.resolution?.kind === "done").length, open = main ? openFor(state.list, main.id).length : 0;
-    const bar = history.map((item) => `<i style="background:${stageColour(item.stage)}" title="${esc(`#${item.id} ${item.title} · ${item.stage}`)}"></i>`).join("");
+    const bar = history.map((item) => `<i class="stage-${esc(item.stage)}" style="background:${stageColour(item.stage)}" title="${esc(`#${item.id} ${item.title} · ${item.stage}`)}"></i>`).join("");
     return `<section class="lane" data-lane="${id}"><details${members.length ? " open" : ""}><summary>${main ? `<span class="faint">#${main.id}</span> <b>${esc(main.title)}</b><span class="lane-bar">${bar}</span><span class="muted">${done} of ${history.length} done</span><span class="lane-cap${open >= cap ? " amber" : ""}"${open >= cap ? ' title="Full: new stories for it wait in the Inbox"' : ""}>${open}/${cap} open</span>` : "<b>No main story</b>"}</summary><div class="lane-grid">${columns.map((stage) => `<div class="lane-cell" data-column="${esc(stage.id)}">${members.filter((item) => where(item) === stage.id).map((item) => card(item)).join("")}</div>`).join("")}</div></details></section>`;
   }).join(""));
 }

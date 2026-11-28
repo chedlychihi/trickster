@@ -1,13 +1,13 @@
 // Story #63 (docs/specs/test-quality.md): one run of a lane per machine (the lane lock in the per-user folder), no
-// flaky retry, and the config/REPAIRS rules around both. The journeys start real `trickster check` runners in two
-// worktrees with a fake lane script that holds until the test releases it; HOME/USERPROFILE point to a temp folder so
+// flaky retry (the page and config/REPAIRS rules: test/lane-lock-rules.test.js). The journeys start real
+// `trickster check` runners in two worktrees with a fake lane script that holds until the test releases it; HOME/USERPROFILE point to a temp folder so
 // no test touches the real lock folder. Every child is stopped in a cleanup that runs on failure too.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
-const { ROOT, PIN, gitIn } = require("./helpers/project");
+const { ROOT, gitIn } = require("./helpers/project");
 const { fixture, seed, count, put, command } = require("./helpers/lanes");
 
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts)); // inside each test: one missing module fails its tests only
@@ -137,7 +137,8 @@ test("3b. the holder's pid is reused by another process: the lock is dead, the n
   fs.writeFileSync(file, JSON.stringify({ ...held, pid: process.pid, start: "another process, not the holder" }));
   const next = start(t, p, p.wt2);
   assert.equal(await next.done, 0, next.out());
-  assert.doesNotMatch(next.out(), /waiting for/, "an alive pid with a different process start is not a holder");
+  // #280: the waiting line may come while the start query runs (it can take seconds); the lane still runs at once
+  assert.match(next.out(), /A: green/, "an alive pid with a different process start is not a holder: the lane ran while it lives");
   assert.equal(lockFiles(p).length, 0);
 });
 
@@ -163,6 +164,41 @@ test("3c. a waiter polls a live holder, then the holder's pid is reused by a pro
   assert.equal(JSON.parse(fs.readFileSync(file, "utf8")).pid, process.pid, "the waiter took the lock");
   await second.release();
   await mine.release();
+  assert.equal(lockFiles(p).length, 0);
+});
+
+// #280: under load the holder's start query (PowerShell on Windows) took 10 s or more, and the waiting line came only
+// after it, so test 1 timed out waiting for it. The query is held unanswered here: the line must not wait for it.
+test("3d. a waiter prints the waiting line for a live holder while the holder's start query is still unanswered", { timeout: 60000 }, async (t) => {
+  const p = lockFixture(t);
+  inProcessHome(t, p);
+  const { acquireLane } = lib("lib", "artifacts.js");
+  const starts = lib("lib", "process-start.js");
+  const real = starts.processStart;
+  t.after(() => { starts.processStart = real; });
+  const idle = spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { shell: false, windowsHide: true, stdio: "ignore" });
+  t.after(() => { try { idle.kill("SIGKILL"); } catch { /* already gone */ } });
+  const mine = await acquireLane("A", { root: p.wt, onWait: () => {} });
+  const { file, ...held } = readLock(p);
+  const own = fs.readFileSync(file, "utf8");
+  fs.writeFileSync(file, JSON.stringify({ ...held, pid: idle.pid, start: "holder's start" })); // the process is alive
+  let answer;
+  const query = new Promise((resolve) => { answer = resolve; });
+  t.after(() => answer(null));
+  starts.processStart = () => query; // a loaded machine: the query has not answered yet
+  const lines = [];
+  const controller = new AbortController();
+  t.after(() => controller.abort());
+  const waiter = acquireLane("A", { root: p.wt2, waitSeconds: 30, onWait: (line) => lines.push(line), signal: controller.signal });
+  waiter.catch(() => {}); // aborted in cleanup when the assertion fails
+  await until(() => lines.length === 1, "the waiting line before the start query answers", 5000);
+  assert.match(lines[0], new RegExp(`^waiting for A \\(held by [^\\n]*wt one[^\\n]*, pid ${idle.pid}, since `));
+  answer("holder's start"); // the same process: still the holder
+  fs.writeFileSync(file, own); // back to this process's own lock, for its release
+  await mine.release();
+  const second = await waiter;
+  assert.equal(lines.length, 1, "one waiting line");
+  await second.release();
   assert.equal(lockFiles(p).length, 0);
 });
 
@@ -208,18 +244,6 @@ test("6. a lane with lock: false runs in both worktrees at once", { timeout: 600
   assert.ok(runners.every((one) => !/waiting for A /.test(one.out()))); // lane B keeps its lock, so its waiting line is allowed
 });
 
-test("7. the checks page shows the waiting line (escaped) and an old two-attempt record, with no retry insight", () => {
-  const { checksPage, runPage } = lib("dashboard", "checks.js");
-  const waited = "waiting for unit (held by <b>wt one</b>, pid 12, since 2026-11-25T10:00:00.000Z)";
-  const state = { now: Date.parse("2026-11-25T11:00:00.000Z"), config: { state: { retentionDays: 30 } },
-    checks: [{ id: "1000-a", at: "2026-11-25T10:30:00.000Z", seconds: 5, red: false, lanes: [{ name: "unit", status: "green", seconds: 5, waited, attempts: [{}, {}] }] }] };
-  const page = checksPage(state) + runPage(state, "1000-a");
-  assert.match(page, /waiting for unit \(held by &lt;b&gt;wt one&lt;\/b&gt;, pid 12, since /);
-  assert.doesNotMatch(page, /<b>wt one/);
-  assert.match(page, /2 attempts/);
-  assert.doesNotMatch(page, /data-insight="retried"/);
-});
-
 test("no retry: a lane red on its first run is red after one run, whatever its retry value", { timeout: 60000 }, async (t) => {
   const p = lockFixture(t);
   inProcessHome(t, p);
@@ -230,31 +254,4 @@ test("no retry: a lane red on its first run is red after one run, whatever its r
   assert.equal(result.status, "red");
   assert.equal(count(p, "once"), 1, "run once");
   assert.ok((result.attempts?.length ?? 1) <= 1);
-});
-
-// ---------- rules (unit)
-
-const errorsOf = (lanes) => lib("lib", "config.js").validateConfig({ version: 1, trickster: PIN, lanes }).map(String);
-const LANE = { name: "unit", command: "npm test", files: ["src/**"] };
-
-test("config: lock is a boolean, lockWaitSeconds a positive number, retry is refused", () => {
-  assert.deepEqual(errorsOf([{ ...LANE, lock: false, lockWaitSeconds: 60 }]), []);
-  assert.match(errorsOf([{ ...LANE, lock: "no" }]).join("\n"), /lanes\[0\]\.lock/);
-  for (const bad of [0, -5, "x"]) assert.match(errorsOf([{ ...LANE, lockWaitSeconds: bad }]).join("\n"), /lanes\[0\]\.lockWaitSeconds/, String(bad));
-  assert.match(errorsOf([{ ...LANE, retry: 1 }]).join("\n"), /lanes\[0\]\.retry/);
-  assert.match(errorsOf([{ ...LANE, retry: 0 }]).join("\n"), /lanes\[0\]\.retry/);
-});
-
-test("REPAIRS: lanes[].retry is dropped from every lane, noticed once, a second run changes nothing", () => {
-  const { REPAIRS } = lib("lib", "migrations.js");
-  const raw = { version: 1, trickster: PIN, lanes: [{ ...LANE, retry: 1 }, { ...LANE, name: "docs", retry: 0 }, { ...LANE, name: "lint" }] };
-  const notices = REPAIRS.map((step) => step.notice?.(structuredClone(raw))).filter(Boolean).join("\n");
-  assert.match(notices, /removed lanes\[\]\.retry from unit: a flaky test is fixed, never re-run/);
-  assert.match(notices, /removed lanes\[\]\.retry from docs/);
-  assert.doesNotMatch(notices, /from lint/);
-  const fixed = REPAIRS.reduce((next, step) => (step.config ? step.config(next) : next), structuredClone(raw));
-  assert.ok(fixed.lanes.every((lane) => !("retry" in lane)));
-  assert.deepEqual(errorsOf(fixed.lanes), []);
-  assert.deepEqual(REPAIRS.reduce((next, step) => (step.config ? step.config(next) : next), structuredClone(fixed)), fixed);
-  assert.doesNotMatch(REPAIRS.map((step) => step.notice?.(fixed)).filter(Boolean).join("\n"), /retry/, "noticed once");
 });

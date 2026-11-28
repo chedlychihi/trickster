@@ -94,10 +94,10 @@ server-side.
 | Agent avatar (role letter, role colour) | board-rules.js:62; dashboard-colours.js:23-26 | done board-card.js:52; roles.js:5-16 | n/a | Colour from the agent file's `color:`. |
 | Current step line ("doing · 12 min") | board-rules.js:70 | done board-card.js:52 | n/a | |
 | Check dots per stage + total minutes | pipeline-render.js:96-103; look.css:102-103 | done board-card.js:53; run-rows.js:16-20 | n/a | |
-| PR dot by state + link | board-rules.js:71; look.css:3 | done board-card.js:30-34,45,54 | n/a | URL from the origin remote (board-card.js:9-16). |
+| PR dot by state + link | board-rules.js:71; look.css:3 | done board-card.js:26-33 | n/a | URL from the origin remote (prs.js githubRepo); the dot is the PR's GitHub CI state (prs.js, #237). |
 | Codex / work-submitted tag | board-page.js:32; story-card.js:16-23 | partial board-card.js:49; filters.js:14-15 (`· Codex`; no "work submitted") | #232 | Part 4 shows `Submitted` in the panel's hand-off only. |
 | Before/After cover on Your-look cards | board-rules.js:69; look.css:69 | missing | #75 | Part 4's spec draws it (dashboard-story-panel.md, Card pictures). |
-| Number pill coloured by state, every page | todo-label.js:18-27; todo-pill.css:4-15 | partial board-card.js:49, run-rows.js:35 (cards, Last runs); plain on Inbox and Running now rows (inbox.js:30, run-rows.js:32) | #232 | Copy `pill`; drop `#/todo`, drop the forced dark tokens (todo-pill.css:4). |
+| Number pill coloured by state, every page | todo-label.js:18-27; todo-pill.css:4-15 | partial board-card.js:49, run-rows.js:39-48 (cards, Last runs, Running now and agent rows, #237); plain on Inbox rows (inbox.js:30) | #232 | Copy `pill`; drop `#/todo`, drop the forced dark tokens (todo-pill.css:4). |
 | Column sort (rank, else number) | board-rules.js:126-128 | done filters.js:2; board.js:46 | n/a | |
 | Head filters: All/Mine/Codex, Area, Batch | dashboard-app.js:50-52; shell.js:39 | done board-head.js:9-24; filters.js:16-28 | n/a | Area and Batch became Main story and Milestone (dashboard-part3.md). |
 | Column filter (click a count) | board-page.js:203 | done lanes.js:16; board.js:47 | n/a | `?col=<stage>`. |

@@ -1,13 +1,9 @@
 // The Board (spec "Screens": Board + Running now, story panel): the stories as cards in columns of the workflow's stages
 // (Tests shares Spec's column, an extension stage gets its own right after its core stage's, Done shows the last week),
-// what needs you on top, the pipeline and Running now strip; the story panel: one story whole with its lifecycle.
+// what needs you on top, the pipeline and Running now strip. The story panel over it: panel.js.
 // The rules here are pure; every story text is escaped. Tests: test/phase6-dashboard.test.js.
-const { esc, day, part } = require("./html");
-const { stepper, chips, stepGroups } = require("./lifecycle");
+const { esc, part } = require("./html");
 const { waitingIn } = require("./registry");
-const { readHandoff } = require("../story/handoffs");
-const { storyEstimate } = require("../story/estimates");
-const { stageLabel } = require("../story/stages");
 
 const { drawCard, cardContext } = require("./board-card");
 const { queryOf, matches, order } = require("./filters");
@@ -33,9 +29,10 @@ function card(item, context, options) {
 }
 const needsBlock = (rows, query = {}) => part("needs-you", `<section class="needs-strip" data-needs-you><h2>Needs you · <a data-needs-filter href="${require("./filters").href(query, "needs", "1")}">${rows.length}</a></h2>${rows.map((row) => `<div class="need" data-need="${row.id}" data-kind="${esc(row.kind)}" data-unblocks="${row.unblocks}" data-updated="${esc(row.updatedAt)}"><div class="row"><a class="id-pill" href="/story/${row.id}">#${row.id}</a><span class="ellipsis" title="${esc(row.text)}">${esc(row.text)}</span><span class="grow"></span>${row.unblocks ? `<span class="faint">unblocks ${row.unblocks}</span>` : ""}<a class="button" data-open-story href="/story/${row.id}">${row.kind === "look" ? "Look" : "Open"}</a>${["question", "blocker"].includes(row.kind) ? '<button data-answer>Answer</button>' : ""}</div>${["question", "blocker"].includes(row.kind) ? `<form class="inline-box" data-answer-form="${row.id}" data-expect="${esc(row.updatedAt)}" hidden><textarea name="text" placeholder="Your answer" maxlength="2000" required></textarea><button class="primary">Send <kbd>Ctrl Enter</kbd></button><button type="button" data-inline-cancel>Cancel</button></form>` : ""}</div>`).join("") || '<p class="empty">Nothing waits on you</p>'}</section>`);
 const columnsOf = (registry) => registry.stages.filter((stage) => !["inbox", "tests", "done", "hold"].includes(stage.id) && !(stage.extension && stage.after === "merge")).map((stage) => ({ ...stage, label: LABELS[stage.id] || stage.label }));
-function boardHead(state, registry, query = {}) {
-  const columns = columnsOf(registry), needs = needsYou(state.list.items);
-  return part("head", headContent(state, columns, query, (item) => columnOf(item, registry.stages, state.kinds), needs)).replace('data-part="head"', `data-part="head" data-needs-n="${needs.length}"`);
+/** The head part; `bare` (the Checks page, #238) draws it without the filter row as its own part `head-bare` */
+function boardHead(state, registry, query = {}, bare = false) {
+  const columns = columnsOf(registry), needs = needsYou(state.list.items), id = bare ? "head-bare" : "head";
+  return part(id, headContent(state, columns, query, (item) => columnOf(item, registry.stages, state.kinds), needs, !bare, registry)).replace(`data-part="${id}"`, `data-part="${id}" data-needs-n="${needs.length}"`);
 }
 /** Draw once per render. Membership signatures keep part 2's column events independent of card edits. */
 function boardParts(state, registry, search = state.query) {
@@ -60,13 +57,14 @@ function boardParts(state, registry, search = state.query) {
     parts[`col-${stage.id}`] ||= part(`col-${stage.id}`, cards.map((item) => draw(item, true)).join(""));
   }
   const hold = selected.filter((item) => item.stage === "hold");
-  parts["col-hold"] = part("col-hold", hold.length ? `<details class="hold-line"${query.col === "hold" ? " open" : ""}><summary>On hold · <a href="${require("./filters").href(query, "col", "hold")}">${hold.length}</a></summary>${hold.map((item) => draw(item, true)).join("")}</details>` : "");
+  parts["col-hold"] = part("col-hold", `<details class="hold-line"${query.col === "hold" ? " open" : ""}><summary>On hold · <a href="${require("./filters").href(query, "col", "hold")}">${hold.length}</a></summary>${hold.map((item) => draw(item, true)).join("")}</details>`);
   members["col-hold"] = hold.map((item) => item.id);
   members["col-inbox"] = state.list.items.filter((item) => item.stage === "inbox").map((item) => item.id);
   parts["col-inbox"] = part("col-inbox", "");
   parts.head = boardHead(state, registry, query);
+  parts["head-bare"] = boardHead(state, registry, {}, true);
   parts["needs-you"] = needsBlock(needs.filter((row) => predicate(state.list.items.find((item) => item.id === row.id))), query);
-  parts.running = part("running", runningBlock(state));
+  parts.running = part("running", runningBlock(state, registry));
   parts.inbox = inboxBlock(state, query);
   parts.colheads = columnHeads(state, query, columns, active, where);
   parts.lanes = lanesBlock(state, query, columns, active, where, draw, predicate);
@@ -79,28 +77,4 @@ function boardPage(state, registry) {
   return `<div class="board-page" style="--board-grid:${columns.map((stage) => parts[`col-${stage.id}`].includes('data-story=') ? 'minmax(170px,1fr)' : '34px').join(' ')}">${parts.head}${parts["needs-you"]}${parts.running}${parts.inbox}${parts.colheads}${query.group === "off" ? `<div class="board">${columns.map((stage) => parts[`col-${stage.id}`]).join("")}</div>` : parts.lanes}${parts["after-merge"]}${parts["col-hold"]}</div>`;
 }
 
-/** The story panel's page for #id; null when there is no such story */
-function storyPage(state, registry, id) {
-  const item = state.list.items.find((one) => one.id === id);
-  if (!item) return null;
-  const waiting = waitingIn(item, registry.stages, state.kinds.get(item.id))?.id || null;
-  const handoff = readHandoff(state.store.dir, item.id);
-  const estimate = storyEstimate(item, { facts: state.facts, clone: state.store.clone(), kindOf: (n) => state.list.items.find((one) => one.id === n)?.kind || null });
-  const log = (item.stageLog || []).map((entry) => `<li>${esc(day(entry.at))} · ${esc(stageLabel(entry.stage))} <span class="faint">(${esc(entry.by || "?")}${entry.why ? `: ${esc(entry.why)}` : ""})</span></li>`).join("");
-  const tasks = (item.tasks || []).map((task) => `<li class="${task.done ? "done" : ""}">${task.done ? "✓" : "○"} ${esc(task.text)}</li>`).join("");
-  return `<article class="panel" data-panel="${item.id}"><h2>#${item.id} ${esc(item.title)}</h2>${chips(item)}${stepper(item, { stages: registry.stages, waiting })}`
-    + `${item.needs ? `<section class="card needs" data-needs-you><h3>Needs you</h3><p>${esc(item.needs)}</p></section>` : ""}`
-    + `${item.details ? `<section class="card"><h3>Details</h3><pre>${esc(item.details)}</pre></section>` : ""}`
-    + `<section class="card"><h3>Steps</h3>${stepGroups(item, registry.stages)}</section>${tasks ? `<section class="card"><h3>Tasks</h3><ul>${tasks}</ul></section>` : ""}`
-    + `${handoff ? `<section class="card" data-handoff><h3>Hand-off</h3><p>${esc(handoff.status)} · ${esc(handoff.branch)} · tests ${esc(handoff.tests)} · ${esc(day(handoff.at))}</p></section>` : ""}`
-    + `<section class="card"><h3>Estimate</h3><p>${esc(estimate.total)} min (${esc(estimate.low)}-${esc(estimate.high)})${estimate.few ? ' <span class="faint">few runs: defaults</span>' : ""}</p></section>`
-    + `<section class="card" data-stage-log><h3>Stage log</h3><ul>${log}</ul></section>`
-    + `<form class="row" data-stage-form="${item.id}" data-expect="${esc(item.updatedAt)}"><label>Move to <select name="stage">${registry.stages.filter((stage) => !stage.extension).map((stage) => `<option value="${esc(stage.id)}"${stage.id === item.stage ? " selected" : ""}>${esc(stage.label)}</option>`).join("")}</select></label><button>Move</button></form></article>`;
-}
-
-function storyPanel(state, registry, id) {
-  const body = storyPage(state, registry, id);
-  return body && part(`panel-${id}`, `<aside class="story-panel" data-story-panel="${id}" aria-label="Story #${id}"><a class="panel-close" href="/" data-panel-close>Close</a>${body}</aside>`);
-}
-
-module.exports = { boardPage, boardParts, boardHead, storyPage, storyPanel, needsYou, columnOf, card, needsBlock };
+module.exports = { boardPage, boardParts, boardHead, needsYou, columnOf, card, needsBlock };

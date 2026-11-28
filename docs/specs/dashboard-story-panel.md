@@ -30,6 +30,28 @@ Open questions: none.
 - Panel: fixed right side, 420px wide (`width:420px`), over the Board; Close and Esc go to `/` with no reload.
 - URL `/story/<id>`; `/story/<unknown>` stays 404.
 
+## Card pictures (story #75, owner 27-11: built as the first project's target shots attached to #75)
+
+A story's `pictures` (`{ path, by, label? }`, the panel's, `dashboard-part4.md` "Pictures") shown on its cards. Every
+picture is an `img` from the existing `GET /api/pictures/<basename of path>` (never a file path), `loading="lazy"`,
+`object-fit:cover`, border `--line2`; its name escaped like every text. Before = the first picture, After = the last.
+
+- Count: `▣ n` (n = the story's pictures) right after the `☑ d/t` steps count, same 11px `--muted` line (alone when
+  the story has no steps); 0 pictures: no count. On every board card (lanes, Flat, On hold).
+- Before/After cover on a Your look card (shot 1, #725): under the title and its chips, above the counts; two
+  thumbnails side by side filling the card's width (gap 4px), each with its label under it (`Before`, `After`, 11px
+  `--muted`, centred); one picture: one thumbnail, labelled `Before`. `alt` = the label. Other columns: the count only
+  (to confirm; Recommended: Your look only, as `docs/parity.md` "Before/After cover on Your-look cards" and the shot,
+  where #658 with a picture in the Inbox shows only `▣ 1`).
+- After merge card (shot 2, #606, a stage-extension column): small thumbnails at the card's right, the label above
+  each (`Before`, `After`, shown uppercase through CSS, 10px `--faint`); one picture: one, `Before`.
+- Done card (shot 2, #707, Done · last 7 days): one thumbnail at the card's right, no label, `alt="After"`: the last
+  picture (to confirm; Recommended: the last, it shows the result).
+- Sizes (to confirm; Recommended, measured on the shots at 100%): cover thumbnails 16:10 at half the card's width;
+  After merge thumbnails 40×44px; Done thumbnail 84×48px; radius 6px.
+- A picture's own `label` is the panel's; the cards keep Before/After (to confirm; Recommended: yes, the shots show
+  only Before/After).
+
 ## Test plan
 
 Journey (test/phase6-dashboard.test.js, "story panel over the Board"), effects not wording:
@@ -41,6 +63,9 @@ Journey (test/phase6-dashboard.test.js, "story panel over the Board"), effects n
 5. `client.js` handles Escape and `[data-panel-close]` by `history.pushState`/`replaceState` to `/` and handles
    `popstate`, with no `location.reload()` on that path.
 6. The existing story-panel, escaping and Board tests stay unchanged and green.
+Card pictures (test/dashboard-part4-cards.test.js, board3 fixture with 0, 1 and 2+ pictures): the count; the cover on
+a Your look card (2+ and 1 picture), none elsewhere; the After merge thumbnails with labels above; the Done thumbnail
+(the last picture); src through /api/pictures/ only, served there; a hostile file name escaped.
 Not testable here: the click/Esc behaviour in a real browser (no DOM in the suite); the builder looks at the screen.
 
 ## Status
