@@ -783,8 +783,8 @@ Known gaps (later phases):
   processes running on every platform (only the runner's death is watched).
 - The branch secret scan reads the branch's final diff: a secret added in one commit and removed in a later one of the
   same branch is not flagged, though it stays in the pushed history (phase 5b review, item 10).
-- A ship queue holder that hangs (alive, never finishing) keeps every later ship in the clone waiting; only a dead
-  holder drops out (phase 5b review, item 11).
+- A ship queue holder that hangs (alive, never finishing) keeps every later ship of its branch waiting (#228: two
+  branches ship at once, with audit first, fail fast, PR-body heal and auto-ship); only a dead holder drops out (item 11).
 - Screenshot lane: the Before side runs the branch's approved command in the base's checkout (a base without the UI
   only notes "no before pictures"); one url and port serve both sides in turn; old picture files stay until the state's
   cleanup; a browser that writes no picture is red, not skipped. The Before worktree gets `devEnv.linkDirs`

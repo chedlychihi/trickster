@@ -127,9 +127,13 @@ A clean green HEAD is saved in `<git common dir>/trickster/checks.json` and post
 Dirty checks remain diagnostic, and `--lane` runs only the named lane without certifying HEAD.
 
 `trickster ship --title "<title>" --body <file> [--story <id>] [--base <branch>]` requires a clean work branch.
-It fetches and merges `origin/<base>` when behind, runs the light check, pushes, creates or finds the open PR,
-posts the status, records the story's `pr` fact, and prints the URL. Conflicts exit 3 and name the files;
-a red check exits 4; unapproved lanes exit 5 before any lane runs, each listed with the `node "<path>/bin/trickster.js" approve <lane>` line (Claude Code's Allow prompt is the approval; `check` exits 1 with the same list). Ships wait in order in `<git common dir>/trickster/ship-queue.json`; dead processes drop out.
+It fetches and merges `origin/<base>` when behind, runs the merge gate's audit on the changed files (a new finding
+exits 4 before any lane, nothing pushed), runs the light check (its first red lane stops the rest; the fallback lane
+runs last), pushes, creates or finds the open PR, posts the status, records the story's `pr` fact, and prints the URL.
+Template lines left in the PR body are dropped first (an emptied section reads `None.`). Conflicts exit 3 and name the files;
+a red check exits 4; unapproved lanes exit 5 before any lane runs, each listed with the `node "<path>/bin/trickster.js" approve <lane>` line (Claude Code's Allow prompt is the approval; `check` exits 1 with the same list). Ships of one branch wait in order in `<git common dir>/trickster/ship-queue.json` (two branches ship at once); dead processes drop out.
+A card-reviewer's APPROVED on a story with a saved hand-off starts a detached `trickster ship --story <id>` in its worktree
+(no hand-off, or a PR already linked: none, the story log says why).
 A custom `prGate.localCheck` also runs after selected lanes, with the same per-clone approval and scrubbed
 environment. Docs-only light checks skip it.
 
