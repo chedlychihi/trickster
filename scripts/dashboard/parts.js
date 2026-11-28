@@ -10,7 +10,7 @@ const { codexPage, changesPage } = require("./codex");
 const { RUN_ID } = require("./data");
 
 const CORE = { "/": ["Board", boardPage], "/todo": ["To-do list", todoPage], "/checks": ["Checks", checksPage],
-  "/runs": ["Runs", runsPage], "/codex": ["Codex inbox", codexPage] };
+  "/runs": ["Runs", runsPage], "/codex": ["Codex inbox", codexPage], "/sweep": ["Sweep", require("./sweep").sweepPage] };
 const hash = (text) => crypto.createHash("sha256").update(text).digest("hex");
 
 function createParts({ root, config, registry }) {
