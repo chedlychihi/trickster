@@ -122,6 +122,32 @@ function board3(t, { config = {}, withRuns = true } = {}) {
   return { ...where, store, dir: store.dir, ids: { checkout: 1, search: 2, legacy: 3 }, patch, move, add, record, records: () => path.join(store.dir, "checks") };
 }
 
+/**
+ * board3 plus the linked stories of docs/specs/dashboard-linked.md (story #222): main A #27 Alpha (open) with #28 Alpha
+ * build (Build, PR 50, a green check record), #29 Alpha next (To do) and #30 Alpha shipped (Done by stage, no
+ * resolution); main B #31 Bygone at Done with #32 Bygone child (Done); main C is #1 Checkout (4/4 open) plus #33 Queued
+ * for checkout (its Inbox child); D #34 Loose end (To do, no main story)
+ */
+function linked(t, options) {
+  const where = board3(t, options);
+  const { add, move, patch, store } = where;
+  const ok = (result) => { if (!result || result.error) throw new Error(`fixture: ${result?.error}`); return result; };
+  const main = (title) => ok(store.change((list) => lib("story", "mains.js").mainStory(list, "add", [title], { config: store.config, by: "you" }))).item.id;
+  const A = main("Alpha");
+  add({ title: "Alpha build", kind: "feature", parent: A }); move(28, "spec"); move(28, "building", { branch: "feature/a-28-alpha", pr: 50 });
+  add({ title: "Alpha next", kind: "feature", parent: A });
+  add({ title: "Alpha shipped", kind: "feature", parent: A }); move(30, "spec"); move(30, "building", { branch: "feature/a-30-x" }); move(30, "done");
+  patch(30, { resolution: undefined });
+  const B = main("Bygone");
+  add({ title: "Bygone child", kind: "feature", parent: B }); move(32, "spec"); move(32, "building", { branch: "feature/a-32-x" }); move(32, "done");
+  patch(B, { stage: "done" });
+  add({ title: "Queued for checkout", kind: "feature", stage: "inbox" }, "you"); patch(33, { parent: 1 });
+  add({ title: "Loose end", kind: "feature" });
+  where.record("6000-alpha", { at: stamp(3 * 60000), pid: 1, branch: "feature/a-28-alpha", sha: "e".repeat(7), pr: 50, story: 28,
+    lanes: [{ name: "unit", status: "green", seconds: 90 }, { name: "docs", status: "green", seconds: 30 }] });
+  return { ...where, A, B, C: 1, D: 34, item: (id) => store.read().items.find((one) => one.id === id) };
+}
+
 /** A node child that lives until stopped (the Stop route cases' fake check); killed after the test in every case */
 function fakeCheck(t) {
   const child = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore", windowsHide: true });
@@ -137,4 +163,4 @@ async function deadPid(t) {
 const same = (dashboard) => `http://127.0.0.1:${dashboard.address().port}`;
 const post = (dashboard, route, body, extra = {}) => live.ask(dashboard, route, { method: "POST", origin: same(dashboard), token: live.TOKEN, body, ...extra });
 
-module.exports = { ...live, board3, elements, first, attr, text, startTag, cardsOf, cardIds, lanesOf, laneIds, part, dayLabel, stamp, HOSTILE, HOUR, DAY, fakeCheck, deadPid, post, same };
+module.exports = { ...live, board3, linked, elements, first, attr, text, startTag, cardsOf, cardIds, lanesOf, laneIds, part, dayLabel, stamp, HOSTILE, HOUR, DAY, fakeCheck, deadPid, post, same };

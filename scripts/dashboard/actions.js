@@ -2,6 +2,8 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { triage } = require("../story/inbox");
+const { addStory } = require("../story/stories");
+const { findMain } = require("../story/mains");
 const { RUN_ID } = require("./data");
 const { readJson, writeJson } = require("../lib/artifacts");
 const { alive, pendingLane } = require("./run-rows");
@@ -62,16 +64,26 @@ function stop(store, id, now) {
   }
   return { status: 202 };
 }
+/** A sub-story added under an active main story, through `story add`'s own rules (a full main story queues it) */
+function addSub(store, id, body, now) {
+  return store.change((list) => {
+    const found = findMain(list, id);
+    if (found.error) return found;
+    const result = addStory(list, { title: typeof body.title === "string" ? body.title : "", parent: found.item.id }, { by: "you", config: store.config, now });
+    return result.error ? result : { ...result, id: result.item.id, stage: result.item.stage };
+  });
+}
 function action(store, parts, body, now) {
   if (parts.length !== 4 || parts[0] !== "api") return null;
   const [, kind, rawId, verb] = parts;
   let result;
   if (kind === "checks" && verb === "stop") result = stop(store, rawId, now);
   else if (/^[1-9]\d*$/.test(rawId) && kind === "stories" && verb === "answer") result = answer(store, Number(rawId), body, now);
+  else if (/^[1-9]\d*$/.test(rawId) && kind === "stories" && verb === "subs") result = addSub(store, rawId, body, now);
   else if (/^[1-9]\d*$/.test(rawId) && kind === "inbox" && verb === "triage") result = inboxTriage(store, Number(rawId), body, now);
   else return null;
   if (result.error) return { status: result.status, body: { error: result.error, ...(result.code ? { code: result.code } : {}) } };
-  const keys = kind === "stories" ? ["status", "id", "updatedAt"] : kind === "inbox" ? ["status", "id", "exit", "to"] : ["status", "gone"];
+  const keys = verb === "subs" ? ["status", "id", "stage", "warning"] : kind === "stories" ? ["status", "id", "updatedAt"] : kind === "inbox" ? ["status", "id", "exit", "to"] : ["status", "gone"];
   return { status: result.status, body: Object.fromEntries(keys.filter((key) => result[key] !== undefined).map((key) => [key, result[key]])) };
 }
 module.exports = { action, answer, inboxTriage, triageFields, stop };
