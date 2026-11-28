@@ -143,7 +143,7 @@ test("auto-ship: a live ship of the branch in the queue (a resumed reviewer) sta
 
 test("auto-ship: a ship that cannot start is logged as not started (ship it by hand) and holds no queue place", (t) => {
   const p = approving(t);
-  p.env.TRICKSTER_AUTO_SHIP_NODE = path.join(p.dir, "no such node", "node.exe"); // the spawn fails: no executable there
+  p.env.TRICKSTER_AUTO_SHIP_EXEC = path.join(p.dir, "no such node", "node.exe"); // the spawn fails: no executable there
   assert.equal(p.approve().status, 0);
   p.watch();
   const notes = p.notes().join("\n");

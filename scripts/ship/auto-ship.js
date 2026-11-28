@@ -23,8 +23,8 @@ function autoShip(root, store, id) {
     const log = fs.openSync(path.join(store.dir, `auto-ship-${id}.log`), "w");
     let child;
     try {
-      // TRICKSTER_AUTO_SHIP_NODE: the tests' seam for a spawn that fails
-      child = spawn(process.env.TRICKSTER_AUTO_SHIP_NODE || process.execPath, [path.join(__dirname, "..", "..", "bin", "trickster.js"), "ship", "--title", story?.title || `Story ${id}`,
+      // TRICKSTER_AUTO_SHIP_EXEC: the tests' seam for a spawn that fails
+      child = spawn(process.env.TRICKSTER_AUTO_SHIP_EXEC || process.execPath, [path.join(__dirname, "..", "..", "bin", "trickster.js"), "ship", "--title", story?.title || `Story ${id}`,
         "--body", handoff.prBody, "--story", String(id)], { cwd: handoff.worktree, detached: true, stdio: ["ignore", log, log], windowsHide: true, shell: false });
       child.on("error", () => {}); // a failed spawn has no pid (below); its error event must not crash the hook
       child.unref();
