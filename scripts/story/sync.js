@@ -86,6 +86,7 @@ function applyFact(item, fact, now, items = []) {
       const noted = notePartial(next, { number: target.pr }, now, open);
       return { item: item.stage === "todo" ? noted : moveTo(noted, "todo", { now, by: fact.by, why: "part merged" }), changes, notes };
     }
+    next = require("./management").moveReports(next, fact.by, Date.parse(fact.ts) || now);
     const steps = require("./management").openSteps(next);
     if (steps) return { item: { ...next, pendingMerge: fact, needs: `Move refused: ${steps}` }, changes, notes: [steps] };
   }
@@ -145,7 +146,7 @@ function applyFacts(list, facts = [], { now = Date.now(), clone = null } = {}) {
     after = Management.related(after, item, fact, counts, now);
   }
   // A refused merge remains pending while its to-dos are resolved one by one; no fact is lost or replayed twice.
-  for (const item of after.items.filter((one) => one.pendingMerge && !require("./management").openSteps(one))) {
+  for (const item of after.items.filter((one) => one.pendingMerge && !require("./management").openSteps(require("./management").moveReports(one, null, now)))) {
     const { pendingMerge, ...ready } = item;
     const done = applyFact(ready, pendingMerge, now, after.items);
     changes.push(...done.changes);

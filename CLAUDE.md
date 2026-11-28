@@ -62,9 +62,8 @@ PowerShell may block npm scripts: `npm.cmd` / `npx.cmd`. Node >= 22, no dependen
 
 ## Checks and CI minutes
 
-The repo is private: GitHub Actions minutes are limited (Windows counts double). CI runs Ubuntu only, on pull
-requests; Windows is this PC's gate.
-Only changes confined to `docs/**`, `README.md` and `CLAUDE.md` skip CI; product Markdown runs it.
+No GitHub Actions minutes are left (owner 28-11): checks are local, as in the first project. The CI workflow runs
+Ubuntu only and only by hand (`workflow_dispatch`); this PC's `trickster check` and the local merge gate decide.
 
 - While building (agents too): the affected test files only.
 - Before the push: `npm test` exits 0 once, as `check --light`'s unit lane; not again per agent. Run it again with `TEMP`/`TMP` set to an 8.3 short path (e.g.
@@ -76,7 +75,7 @@ Only changes confined to `docs/**`, `README.md` and `CLAUDE.md` skip CI; product
 
 - Each change: `git fetch origin`, `git switch -c <feature|fix|chore|docs>/<name> origin/main`, commit, push, one PR.
 - Merge only after an independent review approves (an agent that did not build it, given the code, not the
-  conclusion) and CI is green. Must-fix and high findings, and any finding the change itself introduced, are fixed
+  conclusion) and the local merge gate is green. Must-fix and high findings, and any finding the change itself introduced, are fixed
   tests-first before merging; other lows go on the story list (a step on the owning story), never a GitHub issue:
   issues are for feedback from projects using trickster.
 - The spec's `## Status` and `README.md` change in the same PR as the code.

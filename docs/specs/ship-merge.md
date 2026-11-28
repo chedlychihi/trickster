@@ -37,7 +37,7 @@ Ends / cleanup: worktree and ref removed on green, red and error; ones left by a
   next merge adds its own (as the screenshot lane's Before worktree).
 Settings: `audit.longDocsExempt` (default `["CHANGELOG.md"]`). The base branch's `lanes`, extension lanes,
   `fallbackLane`, `env.pass`, `devEnv.linkDirs`, `runtime.scanRoots` and `.trickster-baselines/`.
-Notifications: the audit note on merge; no CI change (docs-only PRs still skip CI; the local gate covers them).
+Notifications: the audit note on merge; no CI change (this repo's CI runs only by hand since 28-11; the local gate covers every PR).
 Touches: `scripts/ship/merge.js` (the gate step), a new `scripts/ship/merge-gate.js` (ref, worktree, lanes, audit),
   `scripts/lanes/base-worktree.js` (a worktree of any commit, a prefix, the caller's config), `scripts/lanes/check.js`
   and `scripts/ship/ship.js` (the approvals stop), `scripts/lanes/approval.js` (the list and the approve line),

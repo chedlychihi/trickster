@@ -9,7 +9,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { ROOT, PIN, minimalConfig, project, saveCopy, gitIn, tryGit } = require("./helpers/project");
+const { ROOT, PIN, minimalConfig, project, saveCopy, gitIn, tryGit, killIfOurs } = require("./helpers/project");
 
 // Required inside each test: a module not built yet fails its own tests, never the whole file
 const lib = (name) => require(path.join(ROOT, "scripts", "lib", name));
@@ -305,6 +305,8 @@ test("the watch takes its parent's pid from the spawner (TRICKSTER_PARENT_PID), 
 
 test("a real child started with exitWithParent does not outlive its parent", async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-orphan "));
+  let pid = 0;
+  t.after(() => killIfOurs([pid], dir)); // before the folder's removal: the child names child.js in it
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const child = path.join(dir, "child.js");
   const started = path.join(dir, "started");
@@ -312,10 +314,9 @@ test("a real child started with exitWithParent does not outlive its parent", asy
   const parent = path.join(dir, "parent.js");
   // The parent ends at once, often before the child runs a line: the child must still know whom to watch
   fs.writeFileSync(parent, `const c = require("child_process").spawn(process.execPath, [${JSON.stringify(child)}], { detached: true, stdio: "ignore", windowsHide: true, env: { ...process.env, TRICKSTER_PARENT_PID: String(process.pid) } });\nc.unref();\nconsole.log(c.pid);\n`);
-  const pid = Number(spawnSync(process.execPath, [parent], { encoding: "utf8", windowsHide: true }).stdout.trim());
+  pid = Number(spawnSync(process.execPath, [parent], { encoding: "utf8", windowsHide: true }).stdout.trim());
   assert.ok(pid > 0);
   const alive = () => { try { process.kill(pid, 0); return true; } catch (error) { return error.code === "EPERM"; } };
-  t.after(() => { if (alive()) process.kill(pid); });
   for (let i = 0; i < 50 && alive(); i += 1) await new Promise((resolve) => setTimeout(resolve, 100));
   assert.ok(fs.existsSync(started), "the child started its watch (it did not just crash)");
   assert.equal(alive(), false, "the child is still running after its parent ended");
