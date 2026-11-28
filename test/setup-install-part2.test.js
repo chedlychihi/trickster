@@ -135,6 +135,21 @@ test("update from chat (#316): one record already on the target is left alone: n
   assert.deepEqual(lines(c.entries()), UPDATE);
 });
 
+test("update from chat (#316): a user-scope record alone on the target counts: exit 0, no uninstall", (t) => {
+  const c = chatSetup(t, { moves: true });
+  c.records([{ scope: "user", version: PIN }]);
+  assert.equal(c.go(c.p.main), 0, c.said.join(" | "));
+  assert.deepEqual(lines(c.entries()), UPDATE);
+});
+
+test("update from chat (#316): a user-scope record on the target beside an older main record: the main one is uninstalled, the user one kept", (t) => {
+  const c = chatSetup(t, { moves: true });
+  c.records([rec("project", c.p.main, "0.0.1", { stuck: true }), { scope: "user", version: PIN }]);
+  assert.equal(c.go(c.p.main), 0, c.said.join(" | "));
+  assert.deepEqual(lines(c.entries()), [...UPDATE, UNINSTALL("project")]);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(c.home, ".claude", "plugins", "installed_plugins.json"), "utf8")).plugins["trickster@trickster"], [{ scope: "user", version: PIN }]);
+});
+
 // ---------- the PATH shim
 
 const shim = () => require(path.join(ROOT, "scripts", "install", "shim.js"));

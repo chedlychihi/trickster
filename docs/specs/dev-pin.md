@@ -100,6 +100,9 @@ worktree's `local` record (dev.14) also stayed: `plugin-update.js:48` removes `p
 - Final check: `installed_plugins.json` read again; a main-checkout record still off the target, or none on it →
   `FAIL install record <scope> is on <version>, not <target>` (none: `FAIL no install record is on <target>`), exit 1,
   before `trickster update` saves the pinned copy. A re-run starts at (1) and repeats nothing done.
+- User-scope record (owner ruling 28-11): a record with no `projectPath` (Claude Code's default `/plugin install`) on the
+  target counts as on it, for the final check and for "never the last record left on the target"; it is never
+  uninstalled. A user record off the target with no main record on it still gives `FAIL no install record is on <target>`.
 
 ## Test plan
 
@@ -126,7 +129,9 @@ temp folders with spaces and non-ASCII letters:
 7. Fix #316 (`test/setup-install-part2.test.js`, fake `claude` that writes `installed_plugins.json`): a worktree
    `local` record is uninstalled with `--scope local`; a main `project` record on an older version beside a `local`
    one on the target is uninstalled with `--scope project` and settings stay clean; a fake whose uninstall does
-   nothing → the FAIL line, exit 1, `trickster update` not run; one record already on the target → no uninstall.
+   nothing → the FAIL line, exit 1, `trickster update` not run; one record already on the target → no uninstall; a
+   user-scope record alone on the target → exit 0, no uninstall; a user record on the target beside an older main
+   record → the main one uninstalled, the user one kept.
 
 ## Status
 
