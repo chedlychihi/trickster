@@ -106,7 +106,8 @@ function countsOf(file, text, { timeout = false } = {}) {
       const removed = assigned && new RegExp(`\\b(rm|rmSync|rmdir|rmdirSync|cleanup) \\( ${escaped(assigned)}(?: |$)`).test(source);
       if (!removed) add("temp-not-removed");
     }
-    if (["test", "it"].includes(token.text) && !timeout && !fileTimeout) {
+    // A member call (`/a/.test(x)`, `x.it(1)`) is not a test declaration (#299).
+    if (["test", "it"].includes(token.text) && !punct(tokens[i - 1], ".") && !timeout && !fileTimeout) {
       const options = args[1] || [];
       if (!punct(options[0], "{") || !/\btimeout :/.test(words(options))) add("no-timeout");
     }
