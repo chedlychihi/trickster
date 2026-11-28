@@ -21,6 +21,8 @@ const USAGE = `trickster ${VERSION}
   ship --title <title> --body <file> [--story <id>] [--base <branch>]  sync, check, push and PR; prints its checks
   merge <pr>                          enforce the local status, required PR checks, template, tests-first, Look OK and the local merge gate
   runs [--last N]                     recent check and ship runs
+  shot <url> <out.png> [--width N]    a picture of a page with the installed Chrome or Edge, headless, its temp profile removed
+                                      (agents never start a browser themselves; ui.browser names another)
   codex run|collect <story>           sandboxed job in a full clone; collect tests-first patches or uncommitted work
   story [<command>]                   stories and facts: list, add, set, show, done, fact, watch, … (scripts/story/cli.js)
   references [<command>]              picked references: add, reject, list [--area <name> | --story <id>], researched, drop
@@ -158,6 +160,7 @@ function main(argv) {
   if (command === "ship") return require("../scripts/ship/ship").main(rest);
   if (command === "merge") return require("../scripts/ship/merge").main(rest);
   if (command === "runs") return require("../scripts/lib/runs").main(rest);
+  if (command === "shot") return require("../scripts/lib/browser").main(rest);
   if (command === "rule") return rule(rest[0]);
   if (command === "dashboard") return require("../scripts/dashboard/launch").main(rest);
   if (command === "doctor" && require("../scripts/checks/doctor").FLAGS.some((flag) => rest.includes(flag))) return require("../scripts/checks/doctor").run(rest);

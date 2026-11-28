@@ -1,10 +1,13 @@
-// The screenshot lane's browser (screenshots.js), in its own process with the scrubbed environment: a project's
-// `playwright` (code from the checkout, which a branch can change) is resolved and run only here, never inside trickster.
-//   node shoot.js probe <root> <fake|->          exit 0 when a screenshotter exists, 3 when the project has no playwright
+// The screenshot lane's browser (screenshots.js), in its own process with the scrubbed environment. Pictures go through
+// trickster shot's takeShot (#287: the installed Chrome or Edge, headless, named by the lane in TRICKSTER_SHOT_BROWSER);
+// measure mode resolves the project's `playwright` (checkout code, which a branch can change) and runs it only here.
 //   node shoot.js shoot <root> <fake|-> <url>…   sends { pictures: [base64 png] } or { error } over IPC
 //   node shoot.js measure <root> <fake|-> <url> <selector>…   sends { styles: [...] } or { error } over IPC
-// <fake> is TRICKSTER_SCREENSHOTTER's module (the tests' fake) in Playwright's place.
+// <fake> is TRICKSTER_SCREENSHOTTER's module (the tests' fake) in the browser's and Playwright's place.
+const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
+const { BROWSER_ENV, takeShot } = require("../lib/browser");
 
 const [mode, root, fake, ...urls] = process.argv.slice(2);
 require("../lib/parent-watch").exitWithParent({ everyMs: 500 }); // a killed check leaves no browser behind
@@ -15,15 +18,20 @@ function find() {
   try { return require.resolve("playwright", { paths: [root] }); } catch { return null; }
 }
 
-async function shoot(found) {
-  if (fake !== "-") return require(found)(urls);
-  const browser = await require(found).chromium.launch();
+async function shoot() {
+  if (fake !== "-") return require(path.resolve(fake))(urls);
+  const browser = JSON.parse(process.env[BROWSER_ENV] || "null");
+  if (!browser) throw new Error(`no browser named in ${BROWSER_ENV}`);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-shots-"));
   try {
-    const page = await browser.newPage();
     const pictures = [];
-    for (const url of urls) { await page.goto(url); pictures.push(await page.screenshot({ fullPage: true })); }
+    for (const [at, url] of urls.entries()) {
+      const done = await takeShot(browser, url, path.join(dir, `${at}.png`));
+      if (done.error) throw new Error(done.error);
+      pictures.push(fs.readFileSync(done.path));
+    }
     return pictures;
-  } finally { await browser.close(); }
+  } finally { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } }
 }
 
 async function measure(found) {
@@ -44,9 +52,8 @@ async function measure(found) {
   } finally { await browser.close(); }
 }
 
-const found = find();
-if (mode === "probe") process.exitCode = found ? 0 : 3;
+const fail = (error) => answer({ error: String(error?.message || error).split("\n")[0] });
+const found = mode === "measure" && find();
+if (mode !== "measure") shoot().then((pictures) => answer({ pictures: pictures.map((one) => Buffer.from(one).toString("base64")) }), fail);
 else if (!found) answer({ error: "playwright is not installed in this project" });
-else if (mode === "measure") measure(found).then((styles) => answer({ styles }), (error) => answer({ error: String(error?.message || error).split("\n")[0] }));
-else shoot(found).then((pictures) => answer({ pictures: pictures.map((one) => Buffer.from(one).toString("base64")) }),
-  (error) => answer({ error: String(error?.message || error).split("\n")[0] }));
+else measure(found).then((styles) => answer({ styles }), fail);

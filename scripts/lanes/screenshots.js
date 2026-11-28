@@ -1,13 +1,15 @@
 // The screenshot lane (spec round 6, `ui.screenshotLane`): for a UI story, `trickster check` runs the approved server
 // command on the base (a throwaway worktree of origin/<base>, base-worktree.js) and on this checkout, waits for `url`
-// (a loopback address that must not answer before the server starts), pictures every page (same origin) with
-// Playwright's own browser, stores the pictures on the story and stops the server's whole tree after each side (the
-// lane worker kills it when its IPC channel closes). The browser runs in a child (shoot.js) with the scrubbed
-// environment: the project's playwright is checkout code. Without it the lane is skipped and named, never red.
-// TRICKSTER_SCREENSHOTTER names a module used in Playwright's place (the tests' fake, like TRICKSTER_GH).
+// (a loopback address that must not answer before the server starts), pictures every page (same origin) through
+// trickster shot's browser path (#287: the installed Chrome or Edge, or `ui.browser`), stores the pictures on the story
+// and stops the server's whole tree after each side (the lane worker kills it when its IPC channel closes). The browser
+// runs from a child (shoot.js) with the scrubbed environment. Without a browser the lane is skipped and named, never
+// red. TRICKSTER_SCREENSHOTTER names a module used in the browser's place (the tests' fake, like TRICKSTER_GH);
+// TRICKSTER_BROWSER a fake browser script (browser.js).
 // Tests: test/journeys/ui-look.test.js.
 const path = require("node:path");
-const { spawn, spawnSync } = require("node:child_process");
+const { spawn } = require("node:child_process");
+const { NO_BROWSER, BROWSER_ENV, browserCommand } = require("../lib/browser");
 const { approve } = require("./approval");
 const { spawnWorker } = require("./runner");
 const { scrubEnvironment } = require("./environment");
@@ -93,10 +95,9 @@ async function screenshotLane(ctx, store, story, { base = ctx.config.branches.ba
   const pass = ctx.config.env.pass;
   const scrubbed = scrubEnvironment(env, pass);
   const fake = env.TRICKSTER_SCREENSHOTTER ? path.resolve(env.TRICKSTER_SCREENSHOTTER) : "-";
-  const shooterEnv = { ...scrubbed, [PARENT_ENV]: String(process.pid) };
-  const probe = spawnSync(process.execPath, [SHOOT, "probe", ctx.root, fake], { env: shooterEnv, shell: false, windowsHide: true, timeout: 30000 });
-  if (probe.status === 3) return say("skipped", "(playwright is not installed in this project: npm install -D playwright, then npx playwright install chromium)");
-  if (probe.status !== 0) return say("red", `(the screenshotter probe failed: ${probe.error?.message || probe.status})`);
+  const browser = fake === "-" ? browserCommand(env, ctx.config.ui.browser) : null;
+  if (fake === "-" && !browser) return say("skipped", `(${NO_BROWSER})`);
+  const shooterEnv = { ...scrubbed, [PARENT_ENV]: String(process.pid), ...(browser && { [BROWSER_ENV]: JSON.stringify(browser) }) };
   if (!await approve(ctx.trust, lane.command, { pass, lane: "screenshot", root: ctx.root })) return say("red", "unapproved");
   if (await answers(lane.url)) return say("red", `(${lane.url} already answers before the server starts (another server?))`);
   const run = (dir) => side(dir, lane, scrubbed, () => shootIn(ctx.root, fake, shooterEnv, target.urls));

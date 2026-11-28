@@ -23,6 +23,9 @@ project keeps its own traps in an override of this rule (`trickster doctor` list
   or stop every background command you started before you report.
 - `kill by pattern`: stopping "your" tests by matching command lines killed other agents' runs on the same machine:
   stop only the pids you started yourself.
+- `browser` (popup): an agent's own headless Chrome with a relative `--user-data-dir` opened an error dialog on the
+  owner's screen: never start a browser yourself; use `trickster shot <url> <out.png> [--width N]` (headless, temp
+  profile removed, stopped by pid). No Chrome or Edge: report "screens not checked".
 - `shared machine` (timeouts): a full `npm test` while other agents test gives spawn timeouts that pass alone: run only
   the files you changed; the full suite runs once, in the ship check. Name a load-only failure as such; never edit
   the test or re-run it to green.
