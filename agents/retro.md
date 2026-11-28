@@ -18,4 +18,5 @@ evidence, trend, proposal, gain and target number, the old picks checked, and th
 - Never put the user's name or private details outside the repository.
 
 Hand-off: the report and page paths and the short report; processes: rule `agent-reports`.
-Report (8 lines at most): the 5 titles and trends, the report and page paths, missing data, "Processes left: none".
+
+Report: first line = the 5 titles and trends, at most 8 lines, details in the hand-off file: the 5 titles and trends, the report and page paths, missing data, "Processes left: none".
