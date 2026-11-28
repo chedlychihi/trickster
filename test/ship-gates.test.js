@@ -9,7 +9,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT } = require("./helpers/project");
 const { gating, laneOf } = require("./helpers/merge-gate");
-const { shipping, until, log, read } = require("./helpers/ship");
+const { shipping, until, log, read, put } = require("./helpers/ship");
 
 const SLEEP = "setTimeout(() => {}, 500);\n"; // a literal delay: test-quality finding literal-delay
 const SPEC = "<!-- template: spec -->\n## Status\nx\n"; // a spec missing its template's sections: a doc-templates finding
@@ -95,7 +95,11 @@ function approving(t, { handoff = true } = {}) {
   // the detached ship the hook starts: its pid from the ship queue, stopped in cleanup if a failure leaves it running
   const seen = new Set();
   p.watch = () => { const queue = path.join(p.trust, "ship-queue.json"); if (fs.existsSync(queue)) for (const item of read(queue).items) seen.add(item.pid); return true; };
-  t.after(() => { for (const pid of seen) { try { process.kill(pid); } catch { /* already gone */ } } });
+  // the whole tree: a ship's lane workers and their children too (Windows: taskkill /T; POSIX: the detached ship's group)
+  const stopTree = (pid) => { if (process.platform === "win32") spawnSync("taskkill", ["/T", "/F", "/PID", String(pid)], { windowsHide: true, timeout: 10000 }); else process.kill(-pid, "SIGKILL"); };
+  t.after(() => { for (const pid of seen) { if (pid === process.pid) continue; try { stopTree(pid); } catch { /* already gone */ } } });
+  p.story = story;
+  p.notes = () => p.item().log.filter((one) => /^auto-ship/i.test(one.text)).map((one) => one.text);
   return p;
 }
 
@@ -117,4 +121,38 @@ test("auto-ship: an APPROVED story with no hand-off is not shipped; its log tell
   assert.ok(entry, JSON.stringify(p.item().log));
   assert.match(entry.text, /hand-off/i);
   assert.equal(p.calls().length, 0, "no gh call: nothing shipped");
+});
+
+test("auto-ship: a story whose PR is already linked (shipped by hand) is not shipped again", (t) => {
+  const p = approving(t);
+  const linked = p.story(["fact", "1", "pr", "--by", "ship", "--data", JSON.stringify({ pr: 7, branch: "feature/x" })]);
+  assert.equal(linked.status, 0, linked.stderr);
+  assert.equal(p.approve().status, 0);
+  assert.match(p.notes().join("\n"), /already linked/i);
+  assert.equal(p.calls().length, 0, "no gh call: nothing shipped");
+});
+
+test("auto-ship: a live ship of the branch in the queue (a resumed reviewer) starts no second ship", (t) => {
+  const p = approving(t);
+  put(p.trust, "ship-queue.json", JSON.stringify({ items: [{ id: "live", pid: process.pid, branch: "feature/x", at: new Date().toISOString() }] }));
+  assert.equal(p.approve().status, 0);
+  assert.match(p.notes().join("\n"), /already running/i);
+  assert.deepEqual(read(path.join(p.trust, "ship-queue.json")).items.map((item) => item.id), ["live"], "no ship joined the queue");
+  assert.equal(fs.existsSync(path.join(p.state, "auto-ship-1.log")), false, "no ship started");
+});
+
+test("auto-ship: two APPROVEDs in a row start one ship; the second sees the first before its ship has started", { timeout: 180000 }, async (t) => {
+  const p = approving(t);
+  assert.equal(p.approve().status, 0);
+  // the hook itself holds the branch's place in the queue when it returns, before the ship's own start could
+  const queue = path.join(p.trust, "ship-queue.json");
+  assert.ok(fs.existsSync(queue) && read(queue).items.some((item) => item.branch === "feature/x"), "the first APPROVED reserved the branch");
+  p.watch();
+  assert.equal(p.approve().status, 0);
+  p.watch();
+  const notes = p.notes();
+  assert.equal(notes.filter((text) => /started/i.test(text)).length, 1, notes.join("\n"));
+  assert.match(notes.at(-1), /already running/i);
+  // the one ship runs to its end before cleanup removes the project
+  await until(() => p.watch() && fs.existsSync(path.join(p.state, "runs.jsonl")) && log(p).some((row) => row.kind === "ship"));
 });
