@@ -72,7 +72,7 @@ function checked(t, fixture) {
     Object.assign(env, gh ? { TRICKSTER_GH: FAKE_GH, FAKE_GH_FILE: ghFile } : { TRICKSTER_GH: "" });
     return spawnSync(process.execPath, [CLI, "story", ...args], { cwd: p.wt, env, encoding: "utf8", windowsHide: true, timeout: 120000 });
   };
-  return { ...p, bytes, check: (args = [], options) => run(["check", ...args], options) };
+  return { ...p, bytes, story: run, check: (args = [], options) => run(["check", ...args], options) };
 }
 
 /** PATH with every folder holding a gh executable left out (git and the rest stay) */
@@ -176,6 +176,37 @@ test("trickster merge refuses a story-list break new since the last check, and m
   fs.writeFileSync(store.file, JSON.stringify({ ...list, items: list.items.filter((one) => one.id !== 2) }, null, 2));
   run = p.run("merge", ["1"]);
   assert.equal(run.status, 0, run.stdout + run.stderr);
+});
+
+test("trickster merge with no snapshot yet: today's breaks are saved as the snapshot and pass; a break added after it is refused", (t) => {
+  const p = shipping(t); const store = openStore(p.wt);
+  const snapshot = path.join(store.dir, "check-snapshot.json");
+  store.change((list) => addStory(list, { title: "Unlinked chore", kind: "chore" }));
+  addBreak(store.file, 2);
+  p.commit("A/input.txt", "implemented"); assert.equal(p.run("ship", p.args).status, 0);
+  assert.equal(fs.existsSync(snapshot), false, "no check ran yet");
+  let run = p.run("merge", ["1"]);
+  assert.equal(run.status, 0, `an existing break never blocks a fresh install\n${run.stdout}${run.stderr}`);
+  assert.ok(fs.existsSync(snapshot), "the gate saved today's state as the snapshot");
+  p.commit("A/input.txt", "second change"); assert.equal(p.run("ship", p.args).status, 0);
+  addBreak(store.file, 3);
+  run = p.run("merge", ["2"]);
+  assert.equal(run.status, 1, `refused on the break added after the snapshot\n${run.stdout}${run.stderr}`);
+  assert.match(run.stdout + run.stderr, /#3\b/);
+  assert.doesNotMatch(run.stdout + run.stderr, /#2\b/, "the known break is not named");
+});
+
+test("session start (story orchestrate, run by the welcome hook) saves the snapshot and shows the breaks in Needs you without blocking", (t) => {
+  const p = checked(t, BROKEN);
+  const snapshot = path.join(p.state, "check-snapshot.json");
+  const run = p.story(["orchestrate"]);
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.ok(fs.existsSync(snapshot), "the session start saved the snapshot");
+  const out = lines(run.stdout);
+  const head = out.findIndex((line) => /Needs you/.test(line) && /story check/.test(line));
+  assert.ok(head >= 0, `the breaks under Needs you\n${run.stdout}`);
+  assert.ok(out.slice(head).some((line) => /#2\b/.test(line) && /trickster \S+/.test(line)), `a break with its fix\n${run.stdout}`);
+  assert.equal(p.check(["--new"]).status, 0, "the saved snapshot holds today's breaks");
 });
 
 test("story check: a forced fact is listed after the invariants; an old agent fact without via is no break", (t) => {
