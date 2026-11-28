@@ -9,6 +9,7 @@ const path = require("node:path");
 const { gitIn } = require("../helpers/project");
 const { until } = require("../helpers/ship");
 const { train } = require("../helpers/merge-train");
+const { deadPid } = require("../helpers/merge-gate");
 
 const TIMEOUT = { timeout: 300000 };
 const say = (run) => `${run.stdout}\n${run.stderr}`;
@@ -98,6 +99,21 @@ test("races: the base moved by another merge before the next merge: the rest is 
   assert.deepEqual(heads.filter((head) => p.heads.includes(head)), p.heads, "each PR merged at its tested head, in order");
 });
 
+test("races: the base moved while the dev Version commit was certified: that PR is not merged, the line names the commit", TIMEOUT, (t) => {
+  const p = train(t, [{}, {}], { dev: true });
+  const run = p.train([], { FAKE_GH_FOREIGN_ON_STATUS: "main" }); // the status post of the Version commit lets another merge land
+  assert.deepEqual(p.states(), { 1: "MERGED", 2: "OPEN" }, say(run));
+  assert.deepEqual(p.merges().map((one) => one.head), [p.heads[0]], "nothing merged after the base moved");
+  assert.ok(baseHas(p, "foreign.txt"), "the other merge landed");
+  const version = p.remoteGit("rev-parse", "refs/heads/feature/pr2");
+  assert.equal(p.remoteGit("log", "-1", "--format=%s", version), "Version 0.1.3-dev.1", "the certified Version commit stays on PR 2's branch");
+  assert.equal(p.remoteGit("rev-parse", `${version}^`), p.heads[1]);
+  assert.ok(say(run).split(/\r?\n/).some((line) => /moved/.test(line) && line.includes(version.slice(0, 7))), `a line names the pushed Version commit:\n${say(run)}`);
+  const tags = p.remoteGit("for-each-ref", "--format=%(refname)", "refs/tags").split("\n").filter(Boolean);
+  assert.deepEqual(tags, ["refs/tags/v0.1.2"], "no tag for a group that did not merge whole");
+  assert.deepEqual(p.left(), { worktrees: [], refs: [] });
+});
+
 test("races: a PR pushed while in the train leaves it, the rest restart and merge; nothing unmerged is pushed", TIMEOUT, (t) => {
   const pending = { "A/pr2.txt": "change 2\n" };
   const p = train(t, [{}, { files: pending }, {}]);
@@ -154,6 +170,19 @@ test("lock: a train that throws leaves no ref, no worktree and no lock", TIMEOUT
   assert.deepEqual(p.states(), { 1: "OPEN", 2: "OPEN" });
   assert.deepEqual(p.left(), { worktrees: [], refs: [] });
   assert.doesNotMatch(say(p.train()), RUNNING, "the lock went with the error");
+});
+
+test("lock: a dead process's merge lock and private ref are cleared at the next start; the train runs", TIMEOUT, (t) => {
+  const p = train(t, [{}, {}]);
+  const dead = deadPid();
+  fs.mkdirSync(path.dirname(p.lockFile()), { recursive: true });
+  fs.writeFileSync(p.lockFile(), JSON.stringify({ pid: dead, prs: "#7", startedAt: new Date().toISOString() }));
+  p.git("update-ref", `refs/trickster-merge/${dead}`, p.base);
+  const run = p.train();
+  assert.equal(run.status, 0, say(run));
+  assert.deepEqual(p.states(), { 1: "MERGED", 2: "MERGED" });
+  assert.ok(!fs.existsSync(p.lockFile()), "the lock went with the train");
+  assert.deepEqual(p.left(), { worktrees: [], refs: [] }, "the dead process's ref is gone");
 });
 
 test("away: a single merge is still refused, a train merges", TIMEOUT, (t) => {

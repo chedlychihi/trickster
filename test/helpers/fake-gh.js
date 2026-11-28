@@ -56,6 +56,8 @@ function other() {
       const field = (key) => args.find((arg) => arg.startsWith(`${key}=`))?.slice(key.length + 1);
       const status = { context: field("context"), state: field("state"), description: field("description") };
       statuses[sha] = [status, ...(statuses[sha] || [])]; save(name, statuses); answer(status);
+      // FAKE_GH_FOREIGN_ON_STATUS=<base>: the first status posted lets another merge land on <base> (a move while certifying)
+      if (process.env.FAKE_GH_FOREIGN_ON_STATUS && remote && !fs.existsSync(`${file}.foreign-done`)) { fs.writeFileSync(`${file}.foreign-done`, "1"); foreignCommit(process.env.FAKE_GH_FOREIGN_ON_STATUS); }
     } else answer(statuses[sha] || []);
     return;
   }
