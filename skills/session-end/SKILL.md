@@ -14,8 +14,8 @@ Leave the story list as the whole state: the next session runs `orchestrate` and
 2. **Stories cleaned.** Skill `checkup` (wrong stages fixed); every story in progress has its stage, no agent, its next
    step, and its open to-dos as steps (`trickster story step <id> "<verb …>"`). Notes and decisions use `story log`.
    Resolve each open step before its story with `story resolve <id>[.<step>] done|moved|duplicate|wont-do|parked`;
-   the user confirms `wont-do` and drops. Surface stale Inbox, parked and snoozed items (`stories.staleDays`): keep,
-   snooze, merge or drop; nothing closes on its own.
+   the user confirms `wont-do` and drops. Old Inbox items and buried steps wait for the next session's sweep
+   (`story sweep`); nothing closes on its own.
 3. **Next ranked.** The confirmed plan's path left (skill `orchestrate`, `plan.md`) saved as the batch, in order:
    `trickster story batch set "<date> next" <ids…> --goal "<goal>"`.
 4. **Cleanup.** The session's problems start as Inbox items (`story idea`), one each with its evidence. The owner's

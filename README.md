@@ -74,7 +74,8 @@ Phase 3: `trickster story` keeps the clone's stories in `.trickster/` (stages, s
 facts log moves them, `trickster story watch` reads the merged PRs on GitHub (two clones stay in step), and
 `trickster doctor --restore` rebuilds the list from the facts and the PRs. Phase 4: job cards (`trickster story card`,
 refused for a feature or fix story until its failing tests are recorded, except the light path), the orchestrator's check and batch, the
-planner (`trickster story plan --path`: the ranked path, the parallel work and the parked stories), the
+planner (`trickster story plan --path`: the ranked path, the parallel work and the parked stories), the board sweep
+(`trickster story sweep [--json]`, `sweep apply <file>`: triage, re-homes, quick wins and the path in one round), the
 hooks that track running agents and check PR bodies, `trickster doctor --audit`, and overrides of core agents,
 skills and rules (`trickster rule`). Phase 6: `trickster dashboard [--port N] [--restart | --ensure]`, a local dashboard on
 127.0.0.1 (Board with Running now, story panel, to-do list, Checks, Runs, and your project's extension pages);
@@ -83,7 +84,7 @@ it prints its address and a start token every button needs. Dashboard part 1 add
 tokens, for example `"dashboard": { "theme": { "accent": "#ff0000", "stage-building": "#00ff00" } }`.
 The [dashboard spec](docs/specs/dashboard.md) lists every token; the config check names unknown tokens and unsafe
 values. Dashboard part 3 (#74) adds main-story swimlanes and Flat view, shareable URL filters, card signals, Inbox
-triage, answers, check Stop requests, After merge by day and On hold. Running now is on the Board; `/running` and
+triage, answers, check Stop requests, After merge by day and On hold; Needs you's Sweep row opens the read-only `/sweep`. Running now is on the Board; `/running` and
 `/today` return 404. `dashboard.wip` sets advisory column limits (1–99); `dashboard.stageHints` overrides column hints
 (up to 120 characters). The implementation is under acceptance checks; supplied-test conflicts and the Windows
 process-tree and visual checks remain open. Dashboard part 4 (#75) draws the story panel whole (head, chips, stepper,

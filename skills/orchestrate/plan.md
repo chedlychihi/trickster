@@ -5,7 +5,7 @@ parked off the goal. Only the user confirms or changes it; agents never run it o
 
 ## When
 
-- Session start, inside the one start question of `SKILL.md` step 3 (not a second question).
+- Session start, as the sweep's Path question (`SKILL.md` step 3; not a second question).
 - A new idea the user wants now (`list.md` triage), and a blocker (a needs-you line of kind `blocker`, a story put on
   hold), from `notice.md`.
 - By hand: the user says "replan", or skill `checkup` offers it.
@@ -31,11 +31,12 @@ In this order:
 - Postponed: each "#id (short name): postponed N times: speeds up <stories>" line, wherever the story sits. The user
   decides it out loud: on the path, or parked with a reason.
 
-Then one question (question tool): "OK / change". Change: the user's words, the plan again, the same question.
+No question of its own: the plan is the sweep's Path question (`list.md`, "The sweep"), in the same round as triage,
+re-home and quick wins. Change: the user's words, the plan again, the Path question again.
 
-## What OK writes
+## What an accepted Path writes
 
-Only `trickster story batch set <name> <ids…> --goal "<goal>"`, the path's ids in order: the batch's order is the
+Only the batch: the apply file's batch item, or `trickster story batch set <name> <ids…> --goal "<goal>"`, the path's ids in order: the batch's order is the
 path. No `story set --next`, no `story move`. Parked stories keep their stage; nothing is resolved or dropped. A fresh
 session reads the batch line and resumes the path without planning again, unless the hand-off or a blocker says
 otherwise. A new `batch set` replaces the plan; `batch clear` at Batch done removes it.

@@ -21,21 +21,21 @@ file of this folder is read only at the step that names it (`trickster rule skil
    (shipped before any new job); fix each line.
    Without being told, intake open GitHub issues at session start (`gh issue list --state open --json number,title`).
    A story links issue N by "(#N)" or "issue #N" in its title, details or steps, or a recorded link. Each unlinked issue
-   starts in the Inbox (`story idea`), then the four exits through `story triage` (skill `triage`, `list.md`). Record
+   starts in the Inbox (`story idea`), then the sweep's Triage (`list.md`). Record
    "(#N)" in its title or details, then `gh issue comment <n> --body "Tracked as story #<id> (<title>)"`.
    If gh cannot be read, say so; never call it fine.
    The same call prints "Needs you: 3 merges, 2 specs, 4 triage items, 1 look (about 25 min)" and "Then Away for up to
    5 h: #a, #b" (the stories that fit, with specs done). Say both, then **one** question (question tool):
    "Do the block now / later / skip". The same offer comes when the user says they are leaving (the hook adds it), unless they only ask
    about Away. The block, one question-tool round each, in this order, nothing skipped silently: (a) merges: every green,
-   reviewed PR in one multi-select; (b) the `later` log entries (proposals waiting for you) and each UI story's Look OK; (c) triage: open issues
-   and Inbox items through the four exits (`list.md`); (d) spec and re-spec Q&A for every story the Away plan
+   reviewed PR in one multi-select; (b) the `later` log entries (proposals waiting for you) and each UI story's Look OK; (c) triage through the
+   sweep (`list.md`, "The sweep"): Inbox exits, re-homes, quick wins and the path in one round; (d) spec and re-spec Q&A for every story the Away plan
    needs. Then one question: "Away for 1 h / 3 h / 5 h / until morning" (the config's `modes.awayLengths`), with the plan;
    Away: `modes.md`. Any message from the user ends Away: show the block again.
-3. With a hand-off: **one** question (question tool): "Resume as saved / change it". Without: triage (`list.md`),
-   read the team playbook (`playbook.team`; the owner's too on the owner's clone), then the planner (`plan.md`) inside
-   **one** question: the goal, the path, the parallel work and the parked work. On OK: `trickster story batch set
-   <name> <ids…> --goal "<goal>"`, the path's ids in order.
+3. With a hand-off: **one** question (question tool): "Resume as saved / change it". Without: read the team
+   playbook (`playbook.team`; the owner's too on the owner's clone), then the sweep (`list.md`, "The sweep": triage, re-home,
+   quick wins, and the planner's goal and path from `plan.md`) in one round; `story sweep apply` writes the accepted
+   ones, its batch the path's ids. An accepted idea gets its spec Q&A next (`list.md`).
 
 ## The state is the story list
 

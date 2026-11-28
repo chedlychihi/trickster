@@ -29,7 +29,7 @@ Flow:
        (failing tests for an agreed spec). Each names one story of the path.
      - Parked: every story `offPath` returns, "#id (short name): <one-line reason>". Never silent.
      - Postponed: every carried-over story (see Carried over), its own line, wherever it sits.
-  5. One question (question tool): "OK / change". Change: the user's words, the plan again, the same question.
+  5. No question of its own: the plan is the board sweep's Path question (docs/specs/board-sweep.md, #283).
   6. On OK: only `trickster story batch set <name> <ids…> --goal "<goal>"`, the path's ids in order; the order of
      `batch.ids` is the path (to confirm. Recommended: no `story set --next`, which advances the stage
      (`stories.js:186`), no `story move --before`, which refuses cross-group moves (`stories.js:244`), no new
@@ -171,3 +171,4 @@ Spec agreed 27-11 (297f5c8). Built: `scripts/story/planner.js`, `trickster story
 (head and Today), skill `orchestrate` `plan.md` and the rule changes above; the real run is left.
 Tests first: the branch's test commit ("Tests first: #87 planner (failing)"), 28 failing: test/planner.test.js (16),
 test/journeys/planner.test.js (4), test/planner-dashboard.test.js (3), test/planner-skills.test.js (5).
+#283 (28-11): Flow 5's own question is retired into the board sweep's Path question (`docs/specs/board-sweep.md`).

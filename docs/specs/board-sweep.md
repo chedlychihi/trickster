@@ -122,4 +122,6 @@ Tests in `test/story-sweep.test.js` (pure) and `test/journeys/sweep.test.js` (CL
 
 Spec agreed 28-11 (owner Q&A, 3 rounds, then the spec review's 4 questions). Tests first: commit "Tests first: #283
 board sweep (failing)" (20 failing: `test/story-sweep.test.js` 10, `test/journeys/sweep.test.js` 7, 3 rewritten skill
-assertions in `test/planner-skills.test.js` and `test/story-management-skills.test.js`); build next.
+assertions in `test/planner-skills.test.js` and `test/story-management-skills.test.js`). Built 28-11:
+`scripts/story/sweep.js`, `sweep-apply.js`, `scripts/dashboard/sweep.js` (Sweep row, `/sweep`), the config keys, Needs
+you's triage count and the skills; Auto lists report steps, the orchestrator moves them (`story log --kind report`).
