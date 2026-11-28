@@ -22,11 +22,11 @@ function planned(stories, extra) {
 }
 
 /** { counts, minutes, line }: line "" when nothing needs the user. unlinked: the issues no story links (issue-intake) */
-function needsYou({ prs = [], unlinked = [], stories = [], config }) {
+function needsYou({ prs = [], unlinked = [], stories = [], config, now = Date.now() }) {
   const extra = extensionKinds(config);
   const open = stories.filter((item) => item.stage !== "done");
   const counts = {
-    merge: mergeable(prs).length, spec: planned(open, extra).specs.length, triage: unlinked.length + open.filter((item) => item.stage === "inbox").length,
+    merge: mergeable(prs).length, spec: planned(open, extra).specs.length, triage: unlinked.length + require("./sweep").triageOf(open, { now }).length,
     look: open.filter((item) => item.stage === "look").length,
     step: open.reduce((total, item) => total + (item.log || []).filter((entry) => entry.kind === "later").length, 0),
   };
