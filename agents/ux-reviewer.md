@@ -23,5 +23,6 @@ After the review: taste ideas only; target matching belongs to the card-reviewer
 4. A taste seen twice (two screens, or said twice) becomes a rule line for the team playbook, in the hand-off.
 
 Hand-off and processes: rule `agent-reports`; the output `<scratchpad>/handoff/<job>-ux-reviewer.md`.
-Report (10 lines at most): one sentence per idea, its before / after pictures, the file to change, the proposed rule
+
+Report: first line = the count of ideas, at most 8 lines, details in the hand-off file: one sentence per idea, its before / after pictures, the file to change, the proposed rule
 lines; the main conversation shows the pictures and asks once which ideas to apply.

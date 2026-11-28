@@ -2,7 +2,7 @@
 
 ## State: the story list (`trickster story list`)
 
-Read rule `story-writing` before writing to the list (`trickster rule rule:story-writing`).
+Story text: `trickster rule rule:story-writing`.
 - Running = its branch linked and its worktree and hand-off file in the log; facts move its stage and agent.
 - Waits on the user = `trickster story set <id> --needs "<what>"`; only what is asked now, its stage kept.
 - Ship before starting: a built, approved branch ships at once (skill `ship-a-branch`), before a new job.

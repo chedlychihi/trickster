@@ -17,7 +17,7 @@
   "lanes": [
     {
       "name": "docs",
-      "command": "node --test --test-timeout=300000 test/phase4b-docs.test.js test/phase1-neutral.test.js test/tools/ci.test.js",
+      "command": "node --test --test-timeout=300000 test/phase4b-docs.test.js test/phase1-neutral.test.js test/tools/ci.test.js test/fewer-tokens.test.js",
       "files": [
         "skills/**",
         "rules/**",
@@ -27,6 +27,7 @@
         "test/phase4b-docs.test.js",
         "test/phase1-neutral.test.js",
         "test/tools/ci.test.js",
+        "test/fewer-tokens.test.js",
         "test/helpers/**"
       ]
     },
