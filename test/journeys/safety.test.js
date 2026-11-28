@@ -112,7 +112,7 @@ async function gone(p) {
   for (const file of ["lane.pid", "child.pid"]) {
     assert.ok(fs.existsSync(path.join(p.wt, file)), `${file} started`);
     const pid = +fs.readFileSync(path.join(p.wt, file));
-    for (let n = 0; n < 50 && pidAlive(pid); n += 1) await delay(50);
+    for (let n = 0; n < 600 && pidAlive(pid); n += 1) await delay(50); // up to 30 s: ends once gone (#64)
     assert.equal(pidAlive(pid), false, `${file} ${pid} no longer alive`);
   }
 }

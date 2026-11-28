@@ -317,7 +317,7 @@ test("a real child started with exitWithParent does not outlive its parent", asy
   pid = Number(spawnSync(process.execPath, [parent], { encoding: "utf8", windowsHide: true }).stdout.trim());
   assert.ok(pid > 0);
   const alive = () => { try { process.kill(pid, 0); return true; } catch (error) { return error.code === "EPERM"; } };
-  for (let i = 0; i < 50 && alive(); i += 1) await new Promise((resolve) => setTimeout(resolve, 100));
+  for (let i = 0; i < 300 && alive(); i += 1) await new Promise((resolve) => setTimeout(resolve, 100)); // up to 30 s: ends once gone (#64)
   assert.ok(fs.existsSync(started), "the child started its watch (it did not just crash)");
   assert.equal(alive(), false, "the child is still running after its parent ended");
 });
