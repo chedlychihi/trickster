@@ -36,10 +36,10 @@ function openSteps(item) {
 
 /** A merge's open steps when each is a report (#276): they stay as resolved steps, their text joins the log; else the item as it is */
 function moveReports(item, by, now) {
-  const { REPORT, movedText } = require("./migrate-steps");
+  const { AGENT_REPORT, movedText } = require("./migrate-steps");
   const open = (item.steps || []).filter((step) => !step.done);
-  if (!open.length || !open.every((step) => REPORT.test(String(step.text).trim()))) return item;
-  const log = open.flatMap((step) => (movedText(step).match(/[\s\S]{1,2000}/g) || []).map((text) => ({ at: iso(now), by: by || "trickster", kind: String(step.text).trim().startsWith("Your note") ? "note" : "report", text })));
+  if (!open.length || !open.every((step) => AGENT_REPORT.test(String(step.text).trim()))) return item;
+  const log = open.flatMap((step) => (movedText(step).match(/[\s\S]{1,2000}/g) || []).map((text) => ({ at: iso(now), by: by || "trickster", kind: "report", text })));
   const moved = resolution("moved", { reason: "a report: moved to the story's log" }, by || "trickster", now);
   const steps = item.steps.map((step) => open.includes(step) ? { ...step, done: true, doneBy: moved.by, doneAt: moved.at, resolution: moved } : step);
   return { ...item, steps, log: [...(item.log || []), ...log] };

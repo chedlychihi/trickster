@@ -23,7 +23,7 @@ function changeStep(item, change, { now, by = "claude" } = {}) {
   if (change.add !== undefined) {
     const text = clean(change.add);
     if (!text) return refused(400, "Write the step first");
-    if (require("./migrate-steps").REPORT.test(text)) return refused(400, `A report is not a step: trickster story log ${item.id} --kind report "<text>"`);
+    if (require("./migrate-steps").AGENT_REPORT.test(text)) return refused(400, `A report is not a step: trickster story log ${item.id} --kind report "<text>"`);
     if (text.length > MAX_STEP) return refused(400, `Step details are ${MAX_STEP} characters at most`);
     if (!change.done && openSteps(steps) >= 30) return refused(400, "A story keeps at most 30 open steps");
     steps.push(makeStep(nextStep++, change.add, { now, by, stage: item.stage, done: Boolean(change.done) }));
