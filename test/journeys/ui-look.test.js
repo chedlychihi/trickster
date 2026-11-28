@@ -83,12 +83,13 @@ test("ui look: before/after pictures of every page on the story, the server tree
 test("ui look: the pictures go through trickster shot's headless browser with the scrubbed environment only", async (t) => {
   const p = await uiProject(t);
   delete p.env.TRICKSTER_SCREENSHOTTER;
-  const fake = fakeBrowser(p.dir);
+  const fake = fakeBrowser(p.dir, { height: 0 }); // no height: each picture carries the fallback note
   t.after(fake.kill);
   p.env.TRICKSTER_BROWSER = fake.file;
   p.env.SECRET_TOKEN = "s3cret";
   const run = p.run("check");
   assert.equal(run.status, 0, run.stderr + run.stdout); assert.match(run.stdout, /screenshots: green/);
+  assert.match(run.stdout, /screenshots: http:\/\/127\.0\.0\.1:\d+\/cart: the page height was not measured/, "takeShot's note reaches the lane's output");
   assert.deepEqual(pictures(p).map((one) => fs.readFileSync(one.path).subarray(8).toString()), ["before /", "before /cart", "after /", "after /cart"]);
   const calls = fake.calls();
   assert.equal(calls.filter((call) => fake.flag(call, "screenshot")).length, 4, "one picture run per page and side");

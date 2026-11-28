@@ -1,7 +1,7 @@
 // A fake Chrome for the screenshot tests (TRICKSTER_BROWSER names it; trickster runs it with node, like TRICKSTER_GH):
 // it logs its arguments, pid and environment names, writes a profile file in --user-data-dir and a "png" (the png
 // signature, then the page's text, or the url when the page does not answer) at --screenshot. hang: it keeps running
-// after the picture, like a browser that never exits on its own. With --remote-debugging-pipe it answers DevTools
+// after the picture, like a browser that never exits on its own; picture: false writes none. With --remote-debugging-pipe it answers DevTools
 // messages on fd 3/4 (NUL-separated JSON, like Chrome): Page.navigate fires Page.loadEventFired, Runtime.evaluate gives
 // `height` (the page's measured height); every message is logged. Never a real browser.
 const fs = require("node:fs");
@@ -10,7 +10,7 @@ const path = require("node:path");
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 /** Writes the fake into dir: { file, calls() (one { args, pid, env } per run), messages(), flag(call, name), kill() } */
-function fakeBrowser(dir, { hang = false, height = 1500 } = {}) {
+function fakeBrowser(dir, { hang = false, height = 1500, picture = true } = {}) {
   const file = path.join(dir, "fake-browser.js");
   const log = path.join(dir, "fake-browser-calls.jsonl");
   const cdp = path.join(dir, "fake-browser-messages.jsonl");
@@ -42,7 +42,7 @@ if (args.includes("--remote-debugging-pipe")) {
   if (profile) { fs.mkdirSync(path.join(profile, "Default"), { recursive: true }); fs.writeFileSync(path.join(profile, "Default", "Preferences"), "{}"); }
   let text = url;
   try { text = await (await fetch(url, { signal: AbortSignal.timeout(5000) })).text(); } catch { /* no page: the url */ }
-  if (shot) fs.writeFileSync(shot, Buffer.concat([Buffer.from(${JSON.stringify([...PNG])}), Buffer.from(text)]));
+  if (shot && ${picture}) fs.writeFileSync(shot, Buffer.concat([Buffer.from(${JSON.stringify([...PNG])}), Buffer.from(text)]));
   if (${hang}) setInterval(() => {}, 1000);
 })();
 `);

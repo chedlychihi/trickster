@@ -8,7 +8,8 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { ROOT } = require("../helpers/project");
+const { ROOT, project, minimalConfig } = require("../helpers/project");
+const { browserCommand, takeShot } = require("../../scripts/lib/browser");
 const { fakeBrowser, PNG } = require("../helpers/fake-browser");
 
 const BIN = path.join(ROOT, "bin", "trickster.js");
@@ -100,6 +101,34 @@ test("shot: --height forces the window height, with no measuring pass", { timeou
   assert.equal(fake.flag(pictureCall(fake), "window-size"), "800,700");
 });
 
+test("shot: a page whose height cannot be measured is pictured 1000 px tall, with a note", { timeout: 60000 }, (t) => {
+  const { work, env, fake } = setup(t, { height: 0 });
+  const run = shot(work, env, ["http://127.0.0.1:9/", "page.png", "--width", "800"]);
+  assert.equal(run.status, 0, run.stderr + run.stdout);
+  assert.equal(fake.flag(pictureCall(fake), "window-size"), "800,1000");
+  assert.match(run.stderr, /the page height was not measured \(.+\): 1000 px/);
+});
+
+test("shot: a browser that writes no picture in time is stopped and named, no picture", { timeout: 60000 }, async (t) => {
+  const { work, env, fake } = setup(t, { hang: true, picture: false });
+  const out = path.join(work, "page.png");
+  const done = await takeShot(browserCommand(env), "http://127.0.0.1:9/", out, { height: 700, env, waitMs: 1500 });
+  assert.match(done.error || "", /no picture of http:\/\/127\.0\.0\.1:9\/ within 1\.5s/);
+  assert.equal(fs.existsSync(out), false);
+  for (const { pid } of fake.calls()) assert.equal(alive(pid), false, `browser ${pid} stopped`);
+});
+
+test("shot: ui.browser names the browser; one that does not start is refused naming its path", { timeout: 60000 }, (t) => {
+  const missing = path.join(tempDir(t, "nothing"), "my chrome.exe");
+  const p = project(t, { config: minimalConfig({ ui: { browser: missing } }) });
+  const env = { ...process.env };
+  delete env.TRICKSTER_BROWSER;
+  const run = shot(p.wt, env, ["http://127.0.0.1:9/", "page.png", "--height", "700"]);
+  assert.notEqual(run.status, 0);
+  assert.ok(run.stderr.includes(`the browser did not start (${missing})`), run.stderr);
+  assert.equal(fs.existsSync(path.join(p.wt, "page.png")), false);
+});
+
 test("shot: no Chrome or Edge on the machine is refused with the way out, no picture", { timeout: 60000 }, (t) => {
   const empty = tempDir(t, "no browser"), work = tempDir(t, "work"), tmp = tempDir(t, "temp");
   // nowhere to find a browser: no PATH entry, no Program Files, no LocalAppData, no TRICKSTER_BROWSER
@@ -118,9 +147,10 @@ test("shot: the installed Chrome is found first, Edge when there is no Chrome", 
   const win = process.platform === "win32";
   const env = win ? { PATH: dir, ProgramFiles: path.join(dir, "pf"), "ProgramFiles(x86)": path.join(dir, "pf86"), LOCALAPPDATA: path.join(dir, "local") }
     : { PATH: path.join(dir, "bin") };
-  const edge = place(win ? path.join(dir, "pf86", "Microsoft", "Edge", "Application", "msedge.exe") : path.join(dir, "bin", "microsoft-edge"));
+  // Edge in the first folder searched, Chrome in the last: Chrome still wins
+  const edge = place(win ? path.join(dir, "pf", "Microsoft", "Edge", "Application", "msedge.exe") : path.join(dir, "bin", "microsoft-edge"));
   assert.equal(fs.realpathSync.native(findBrowser(env)), fs.realpathSync.native(edge));
-  const chrome = place(win ? path.join(dir, "pf", "Google", "Chrome", "Application", "chrome.exe") : path.join(dir, "bin", "google-chrome"));
+  const chrome = place(win ? path.join(dir, "local", "Google", "Chrome", "Application", "chrome.exe") : path.join(dir, "bin", "google-chrome"));
   assert.equal(fs.realpathSync.native(findBrowser(env)), fs.realpathSync.native(chrome));
 });
 
@@ -129,4 +159,5 @@ test("shot: the agent-traps rule says never start a browser yourself, use tricks
   const trap = text.split("\n- ").find((line) => /never start a browser yourself/i.test(line));
   assert.ok(trap, "a trap line: never start a browser yourself");
   assert.match(trap, /trickster shot/);
+  assert.match(trap, /--height/);
 });
