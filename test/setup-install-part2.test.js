@@ -10,7 +10,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { project, saveCopy, PIN, ROOT, gitIn } = require("./helpers/project");
+const { project, saveCopy, PIN, ROOT, gitIn, minimalConfig, DEV_CHANNEL } = require("./helpers/project");
 const { OWNER } = require(path.join(ROOT, "hooks", "pinned.js"));
 
 const FAKE = path.join(__dirname, "helpers", "fake-claude.js");
@@ -170,4 +170,62 @@ test("the shim outside a project says so and fails", (t) => {
   const ran = runShim(file, temp(t, "no project "), ["doctor"]);
   assert.notEqual(ran.status, 0, ran.out);
   assert.match(ran.out, /trickster\.config\.json|trickster project/i, ran.out);
+});
+
+// ---------- update refreshes the shim (#275): a runner copied by an older version is replaced, never the PATH
+
+const RUNNER_SRC = path.join(ROOT, "scripts", "install", "shim-run.js");
+const STALE = 'process.stderr.write("OLD-RUNNER\n"); process.exitCode = 1;\n';
+/** A home whose shim was installed by an older version: its runner stale. Returns { home, file, runner } */
+function staleShim(t) {
+  const home = temp(t);
+  const reg = fakeRegistry(null);
+  const { file, dir } = shim().installShim({ home, registry: reg, broadcast: reg.broadcast });
+  const runner = path.join(dir, "trickster-shim.js");
+  fs.writeFileSync(runner, STALE);
+  return { home, file, runner };
+}
+const homeEnv = (home) => ({ ...process.env, USERPROFILE: home, HOME: home });
+const cli = (cwd, args, home) => spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), ...args], { cwd, encoding: "utf8", windowsHide: true, timeout: 120000, env: homeEnv(home) });
+const untouched = { get() { throw new Error("the user Path was read"); }, set() { throw new Error("the user Path was written"); } };
+
+test("refreshShim re-copies the runner of an installed shim without reading or writing the user Path", (t) => {
+  const { home, file, runner } = staleShim(t);
+  const shimBytes = fs.readFileSync(file, "utf8");
+  shim().refreshShim({ home, platform: "win32", registry: untouched, broadcast: () => { throw new Error("broadcast"); } });
+  assert.equal(fs.readFileSync(runner, "utf8"), fs.readFileSync(RUNNER_SRC, "utf8"), "the runner is the package's");
+  assert.equal(fs.readFileSync(file, "utf8"), shimBytes, "the shim file itself is unchanged");
+});
+
+test("refreshShim installs nothing when the home holds no shim", (t) => {
+  const home = temp(t);
+  shim().refreshShim({ home, platform: "win32", registry: untouched, broadcast: () => { throw new Error("broadcast"); } });
+  assert.equal(fs.existsSync(path.join(home, ".trickster")), false, "no shim folder created");
+});
+
+test("trickster update refreshes a stale shim runner: the shim then runs the dev-pinned copy", (t) => {
+  const { sourceRepo } = require("./helpers/source");
+  const p = project(t, { config: minimalConfig({ ...DEV_CHANNEL, branches: { base: "main" } }) });
+  const { home, file, runner } = staleShim(t);
+  const done = cli(p.wt, ["update", "--source", sourceRepo(t).dir], home);
+  assert.equal(done.status, 0, done.stdout + done.stderr);
+  assert.equal(fs.readFileSync(runner, "utf8"), fs.readFileSync(RUNNER_SRC, "utf8"), "update re-copied the runner");
+  const ran = runShim(file, p.wt, ["story", "list"]);
+  assert.equal(ran.status, 0, ran.out);
+  assert.doesNotMatch(ran.out, /OLD-RUNNER/);
+});
+
+test("doctor flags a shim runner that differs from the package's", (t) => {
+  const p = project(t);
+  const { home, runner } = staleShim(t);
+  const ran = cli(p.wt, ["doctor"], home);
+  assert.ok(ran.stdout.split(/\r?\n/).some((line) => line.includes(runner) || line.includes("trickster-shim.js")), ran.stdout + ran.stderr);
+});
+
+test("doctor says nothing about a shim runner that matches the package's", (t) => {
+  const p = project(t);
+  const { home, runner } = staleShim(t);
+  fs.copyFileSync(RUNNER_SRC, runner);
+  const ran = cli(p.wt, ["doctor"], home);
+  assert.doesNotMatch(ran.stdout, /trickster-shim\.js/, ran.stdout);
 });

@@ -68,7 +68,8 @@ dev tag, `trickster update --latest` (session start, `/sync`) any other clone; n
 `trickster setup --shim` (on your yes) puts `trickster` on your own terminal's PATH:
 `%USERPROFILE%\.trickster\bin\trickster.cmd` and the user Path on Windows (never `setx`, never the machine Path),
 `~/.trickster/bin/trickster` and a printed profile line elsewhere; the shim runs the nearest project's pinned copy;
-`trickster setup --remove-shim` undoes it. `doctor --setup` warns (never fails) for a user-scope plugin; `validateConfig`
+`trickster setup --remove-shim` undoes it; `trickster update` refreshes an installed shim's runner and `doctor` notes a
+stale one. `doctor --setup` warns (never fails) for a user-scope plugin; `validateConfig`
 refuses a `devEnv.worktreeRoot` inside `state.dir`; `trickster update` names the deny rules it removed.
 Phase 3: `trickster story` keeps the clone's stories in `.trickster/` (stages, steps, tasks, sub-stories, waits), a
 facts log moves them, `trickster story watch` reads the merged PRs on GitHub (two clones stay in step), and
@@ -133,7 +134,7 @@ story's tests-written fact when required, and the user's `look-ok` fact (`tricks
 when `ui.lookStep` is on. The gate (status name, template, testsFirst, lookStep) is the config of `origin/<base>`, never
 the checkout's, and the story is the PR's link or branch (a title naming another story is refused). Every `gh` call
 names origin's repository (`--repo owner/repo`); `trickster check` posts a status only for a commit origin has. It merges with the PR
-body as the commit body; before `gh pr merge` the local merge gate (#20) fetches the PR head into `refs/trickster-merge/<pid>`, runs the base's lanes the changed files select (every lane when none, docs-only PRs included) and `doctor --audit` on a temp worktree of it, and blocks when a changed file's audit findings rose over the base's; `doctor --audit` also flags a tracked `.md` over 800 lines (`audit.longDocsExempt`, default `["CHANGELOG.md"]`). With `channel: "dev"` in the base's config (default `"release"`), merge first commits "Version <next>-dev.<N>" (`package.json` and `.claude-plugin/plugin.json`) on the PR's branch, certifies that head (merge gate, status, PR checks), merges, then tags `v<next>-dev.<N>` on the merge commit through `gh api`; a tag that exists stops it with the merge kept. `trickster update` refuses a dev version in a `release` project. `story watch` records the merged fact. `trickster runs [--last N]` prints check and ship
+body as the commit body; before `gh pr merge` the local merge gate (#20) fetches the PR head into `refs/trickster-merge/<pid>`, runs the base's lanes the changed files select (every lane when none, docs-only PRs included) and `doctor --audit` on a temp worktree of it, and blocks when a changed file's audit findings rose over the base's; `doctor --audit` also flags a tracked `.md` over 800 lines (`audit.longDocsExempt`, default `["CHANGELOG.md"]`). With `channel: "dev"` in the base's config (default `"release"`), merge first commits "Version <next>-dev.<N>" (`package.json` and `.claude-plugin/plugin.json`) on the PR's branch, certifies that head (merge gate on the unpushed commit, pushed only when green; status, PR checks), merges, then tags `v<next>-dev.<N>` on the merge commit through `gh api`; a tag that exists stops it with the merge kept. `trickster update` refuses a dev version in a `release` project. `story watch` records the merged fact. `trickster runs [--last N]` prints check and ship
 records from `<state>/runs.jsonl`, kept for `state.retentionDays`. Installed packages stay a doctor check.
 
 Phase 5b2 adds the rest of phase 5:
@@ -151,13 +152,20 @@ UI stories without targets get 2-3 drawn options before the spec is final; visua
   counts. With `releaseRunsAll: false` a cached green lane is skipped.
 - The screenshot lane: with `ui.screenshotLane` set, `trickster check` (and the light check of `ship`) for a linked
   story starts the approved `command` (the same per-clone approval as a lane) in a throwaway worktree of
-  `origin/<base>` and then in the checkout, waits for `url`, pictures each of `pages` (default `/`) with Playwright's
-  own browser, and stops the server's whole process tree after each side. The pictures (`before <page>`, `after
-  <page>`) replace the lane's earlier ones on the story, in `<state>/pictures/`. Without `playwright` in the project the
-  lane is skipped and named, never red; a server that exits or never answers (120 s) is red, and so is a `url` that
-  answers before the server starts, is not loopback, or a page on another origin. The browser runs in a child process
-  with the scrubbed environment; the Before worktree gets `devEnv.linkDirs` (default `node_modules`) as junctions, and
+  `origin/<base>` and then in the checkout, waits for `url`, pictures each of `pages` (default `/`) through
+  `trickster shot`'s browser path, and stops the server's whole process tree after each side. The pictures (`before
+  <page>`, `after <page>`) replace the lane's earlier ones on the story, in `<state>/pictures/`. Without Chrome or Edge
+  (or `ui.browser`) the lane is skipped and named, never red; a server that exits or never answers (120 s) is red, and
+  so is a `url` that answers before the server starts, is not loopback, or a page on another origin. A `ui.browser` is
+  part of the lane's approved command: a branch that changes it is unapproved until `trickster approve screenshot`. The
+  browser runs in a child process with the scrubbed environment; the Before worktree gets `devEnv.linkDirs` (default `node_modules`) as junctions, and
   a Before worktree left by a killed check is removed by the next one.
+- `trickster shot <url> <out.png> [--width N] [--height N]`: a full-page picture of a page with the installed Chrome
+  (first) or Edge, or `ui.browser`: headless (`--headless=new`), an absolute temp profile removed after, the browser
+  stopped by its own pid once the png is written. A first headless pass measures the page's height over DevTools
+  (`--remote-debugging-pipe`) at the width (default 1280); the picture's window gets it, at most 20000 px (not
+  measurable: 1000 px, with a note). `--height` forces one. Agents use it instead of starting a browser themselves.
+  No browser: `No Chrome or Edge found: screenshots are skipped; install one or set ui.browser`, a non-zero exit.
 - PR checks: `ship` and `merge` print the PR's remote checks (`gh pr checks --repo`). `prGate.requiredChecks`
   (optional, a list of check names, read from the base's config) makes `merge` refuse a required check that is
   failing, pending or missing, or checks that cannot be read.

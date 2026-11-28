@@ -47,7 +47,8 @@ You guide the whole setup in the chat. The owner never types into a terminal Q&A
 9. **Then:**
    - Say what to commit: `trickster.config.json`, `.gitignore`, `.claude/settings.json`, `CLAUDE.md`, in one PR. Its merge goes
      through GitHub, because `trickster merge` needs a config on the base.
-   - For a UI project, offer Playwright's browser (`npx playwright install chromium`). The owner runs it.
+   - For a UI project, screenshots need an installed Chrome or Edge (`trickster shot`, or `ui.browser`); offer Playwright's
+     browser (`npx playwright install chromium`) only for measuring screens against target pictures. The owner runs it.
    - Show the Walkthrough from skill `where`.
 
 Every clone is set up the same way, with no extra steps. When `configured` is true (the config is already committed),

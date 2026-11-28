@@ -74,6 +74,22 @@ function removeShim({ home = require("node:os").homedir(), platform = process.pl
   return { file, dir };
 }
 
+/** `trickster update` (#275): an installed shim gets this version's runner; no shim, nothing written; never the user Path */
+function refreshShim({ home = require("node:os").homedir(), platform = process.platform } = {}) {
+  const { dir, file } = targets({ home, platform });
+  if (fs.existsSync(file)) fs.copyFileSync(path.join(__dirname, "shim-run.js"), path.join(dir, RUNNER));
+}
+
+/** doctor's note when an installed shim's runner differs from this package's, else null */
+function shimNote({ home = require("node:os").homedir(), platform = process.platform } = {}) {
+  const { dir, file } = targets({ home, platform });
+  const runner = path.join(dir, RUNNER);
+  if (!fs.existsSync(file)) return null;
+  const bytes = (name) => { try { return fs.readFileSync(name); } catch { return null; } };
+  if (bytes(runner)?.equals(bytes(path.join(__dirname, "shim-run.js")))) return null;
+  return `note: the PATH shim's runner ${runner} differs from trickster ${require("../../package.json").version}'s: run trickster setup --shim (or trickster update in a project) to refresh it`;
+}
+
 /** `trickster setup --shim | --remove-shim`: what the CLI prints after it */
 function main(args, { out = console.log, platform = process.platform } = {}) {
   try {
@@ -86,4 +102,4 @@ function main(args, { out = console.log, platform = process.platform } = {}) {
   } catch (error) { out(`trickster setup: ${error.message}`); return 1; }
 }
 
-module.exports = { installShim, removeShim, main };
+module.exports = { installShim, removeShim, refreshShim, shimNote, main };
