@@ -35,8 +35,10 @@ Flow:
   8. `trickster story check` reads the list, facts, git and `gh` (when present), and prints each broken invariant
      with the story, cause and fix command, then the forced facts. It never writes the list or the facts; each run
      saves its breaks to `<state>/check-snapshot.json`. Session start (`story orchestrate`) runs it, saves the snapshot
-     and shows the breaks in Needs you, never a block; `trickster merge` refuses a break that is new against that
-     snapshot, and with no snapshot yet saves today's as it and passes (owner 28-11; no CI run: CI has no list). Without `gh`,
+     and puts the count with `trickster story check` in Needs you, never a block; `trickster merge` refuses a break
+     new against that snapshot on the merging PR's own stories (its linked story, the stories linked to its number or
+     branch; invariant 5 left out until part 2), saves today's breaks when there is no snapshot yet, and refreshes
+     the snapshot after the merge; both print "story check: clean" when clean (owner 28-11; no CI run). Without `gh`,
      invariant 8 is skipped and the output says so. `story log` and `story show --full` print every entry, an Inbox
      item's too.
   9. At a story's merge: Done (stage-move and fact entries), its needs-you lines clear, a part story's link moves to
@@ -184,7 +186,9 @@ Part 1 built 28-11 (`scripts/story/check-invariants.js`; `trickster merge` runs 
 reads the snapshot but never saves it, so a refused merge stays refused until the break is fixed or a plain check
 records it; invariant 7 counts today's `stories.caps.openPerMain` until part 5; a `--force` on a field no fact decided
 now leaves a forced fact too. Owner 28-11 (no snapshot): with no snapshot yet the merge gate saves today's breaks as
-the snapshot and passes, blocking only breaks added after it; session start (`story orchestrate`, run by the welcome
-hook) runs the check, saves the snapshot and shows the breaks as Needs-you lines, never a block.
+the snapshot and passes; session start (`story orchestrate`, run by the welcome hook) runs the check, saves the
+snapshot and shows the count in Needs you, never a block. Review 28-11 (CHANGES): "blocks only breaks the merge adds"
+is the merging PR's own stories, never board-wide drift; the snapshot is refreshed after each merge; invariant 5
+stays out of the gate until part 2.
 Split (owner 28-11): the old story becomes a main (its "Done when" kept) holding the new child; over the mains cap
 the split still happens and `story check` lists it in Needs you. No open questions.

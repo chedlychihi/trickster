@@ -122,22 +122,37 @@ function main(rest, { store, env, out }) {
   return shown.length ? 1 : 0;
 }
 
-/** The merge gate (trickster merge): a refusal naming each break new since the last check, else null. No snapshot
- *  yet (a fresh install): today's breaks become the snapshot and pass (owner 28-11) */
-function gate(root, { env = process.env, repo = null } = {}) {
-  let store;
-  try { store = require("./store").openStore(root); } catch (error) { console.log(`Story check skipped: ${error.message}`); return null; }
-  const { fresh, snapshot } = run(store, { env, save: "first", repo });
-  if (!snapshot) { console.log(`Story check: no snapshot yet; today's ${fresh.length} break${fresh.length === 1 ? "" : "s"} saved as known (trickster story check lists them)`); return null; }
-  if (!fresh.length) return null;
-  return [`Merge refused: the story list has ${fresh.length} break${fresh.length === 1 ? "" : "s"} new since the last trickster story check:`,
-    ...fresh.map(lineOf), "Fix them, or run trickster story check to record them as known, then merge again."].join("\n");
+const plural = (n) => `${n} break${n === 1 ? "" : "s"}`;
+const openOrNull = (root) => { try { return require("./store").openStore(root); } catch (error) { console.log(`Story check skipped: ${error.message}`); return null; } };
+
+/**
+ * The merge gate (trickster merge, owner 28-11): a refusal naming each break new since the snapshot on the merging
+ * PR's own stories (its linked story, the stories linked to its number or branch), else null; drift elsewhere and
+ * invariant 5 (cut text, until part 2 stops the cut) never block. No snapshot yet: today's breaks become it and pass.
+ */
+function gate(root, { env = process.env, repo = null, pr = {}, story = null } = {}) {
+  const store = openOrNull(root);
+  if (!store) return null;
+  const { breaks, fresh, snapshot } = run(store, { env, save: "first", repo });
+  const own = new Set(store.read().items.filter((item) => item.id === story?.id || (pr.number && item.link?.pr === pr.number)
+    || (pr.headRefName && item.link?.branch === pr.headRefName)).map((item) => item.id));
+  const blocking = snapshot ? fresh.filter((one) => own.has(one.story) && one.invariant !== 5) : [];
+  if (blocking.length) return [`Merge refused: ${plural(blocking.length)} new on this PR's stories since the last trickster story check:`,
+    ...blocking.map(lineOf), "Fix them, or run trickster story check to record them as known, then merge again."].join("\n");
+  console.log(breaks.length ? `story check: ${plural(breaks.length)} known, none new on this PR's stories (trickster story check)` : "story check: clean");
+  return null;
 }
 
-/** Session start (story orchestrate): the check saved as the snapshot, its breaks as Needs-you lines (never a block) */
+/** After a merge: the snapshot refreshed, so what the merge leaves (its worktree, a story not yet Done) is known */
+function refresh(root, { env = process.env, repo = null } = {}) {
+  const store = openOrNull(root);
+  try { if (store) run(store, { env, repo, save: true }); } catch (error) { console.log(`Story check snapshot not refreshed: ${error.message}`); }
+}
+
+/** Session start (story orchestrate): the check saved as the snapshot; its count in Needs you, never a block */
 function sessionLines(store, pulled) {
   const { breaks } = run(store, { save: true, pulled });
-  return breaks.length ? [`Needs you: story check: ${breaks.length} broken (trickster story check)`, ...breaks.map(lineOf)] : [];
+  return [breaks.length ? `Needs you: story check: ${plural(breaks.length)} (trickster story check)` : "story check: clean"];
 }
 
-module.exports = { checkInvariants, forcedFacts, run, main, gate, sessionLines };
+module.exports = { checkInvariants, forcedFacts, run, main, gate, refresh, sessionLines };
