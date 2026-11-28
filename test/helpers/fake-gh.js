@@ -86,8 +86,19 @@ function other() {
   const pr = prs.find((one) => String(one.number) === args[2] || one.headRefName === args[2]);
   // FAKE_GH_FOLLOW: as on GitHub, an open PR's head (pr view, checks, merge) and refs/pull/<n>/head follow a push to its branch
   if (pr && process.env.FAKE_GH_FOLLOW && remote) { pr.headRefOid = headOf(pr); if (pr.state === "OPEN") inRemote("update-ref", `refs/pull/${pr.number}/head`, pr.headRefOid); }
-  // FAKE_GH_MERGE_REFUSE=<n> (below): PR #n's view says mergeable CONFLICTING, as GitHub's does
-  if (args[0] === "pr" && args[1] === "view" && pr) { answer(process.env.FAKE_GH_MERGE_REFUSE === String(pr.number) ? { ...pr, mergeable: "CONFLICTING" } : pr); return; }
+  // mergeable: MERGEABLE; FAKE_GH_MERGE_REFUSE=<n> (below): CONFLICTING for PR #n, as GitHub's view says;
+  // FAKE_GH_MERGEABLE=<n>:<state>,<state>…: PR #n's `--json mergeable` answers in turn (the last repeats), counted in FAKE_GH_FILE.mergeable
+  if (args[0] === "pr" && args[1] === "view" && pr) {
+    let mergeable = process.env.FAKE_GH_MERGE_REFUSE === String(pr.number) ? "CONFLICTING" : "MERGEABLE";
+    const [number, states = ""] = (process.env.FAKE_GH_MERGEABLE || "").split(":");
+    if (option("--json") === "mergeable" && number === String(pr.number)) {
+      const seen = fs.existsSync(`${file}.mergeable`) ? Number(fs.readFileSync(`${file}.mergeable`, "utf8")) : 0;
+      fs.writeFileSync(`${file}.mergeable`, String(seen + 1));
+      const list = states.split(",");
+      mergeable = list[Math.min(seen, list.length - 1)];
+    }
+    answer({ ...pr, mergeable }); return;
+  }
   // gh pr checks --json: FAKE_GH_FILE.checks maps a PR number to its checks; like gh, exit 1 when one failed or none
   // exist, 8 when one is pending (the JSON still printed)
   if (args[0] === "pr" && args[1] === "checks" && pr) {

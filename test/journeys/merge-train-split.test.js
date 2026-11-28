@@ -73,6 +73,24 @@ test("mergeability: GitHub says the PR carrying the Version commit conflicts: th
   assert.deepEqual(p.remoteGit("for-each-ref", "--format=%(refname)", "refs/tags").split("\n").filter(Boolean), ["refs/tags/v0.1.2"], "no tag");
 });
 
+test("mergeability UNKNOWN (GitHub computes it lazily): the check asks again until MERGEABLE, then the Version commit is pushed and merged", TIMEOUT, (t) => {
+  const p = train(t, [{}, {}], { dev: true });
+  const run = p.train([], { FAKE_GH_MERGEABLE: "2:UNKNOWN,MERGEABLE" });
+  assert.equal(run.status, 0, say(run));
+  assert.deepEqual(p.states(), { 1: "MERGED", 2: "MERGED" }, say(run));
+  assert.ok(Number(fs.readFileSync(`${p.file}.mergeable`, "utf8")) >= 2, "PR 2's mergeable was asked again after UNKNOWN");
+});
+
+test("mergeability UNKNOWN until the deadline: refused naming it, the Version commit never pushed, no tag", TIMEOUT, (t) => {
+  const p = train(t, [{}, {}], { dev: true });
+  const run = p.train([], { FAKE_GH_MERGEABLE: "2:UNKNOWN" });
+  assert.equal(run.status, 1, say(run));
+  assert.equal(p.states()[2], "OPEN", say(run));
+  assert.ok(say(run).split(/\r?\n/).some((line) => /UNKNOWN/.test(line) && /#2\b/.test(line)), `the stop line names PR #2 and UNKNOWN:\n${say(run)}`);
+  assert.equal(p.remoteGit("rev-parse", "refs/heads/feature/pr2"), p.heads[1], "no Version commit pushed on PR 2's branch");
+  assert.deepEqual(p.remoteGit("for-each-ref", "--format=%(refname)", "refs/tags").split("\n").filter(Boolean), ["refs/tags/v0.1.2"], "no tag");
+});
+
 test("single dev merge (trickster merge <pr>): a branch behind the base is merged up to date before its Version commit and merges", TIMEOUT, (t) => {
   const p = train(t, [{}], { dev: true, behind: true });
   const run = p.run("merge", ["1"], { env: p.env });
