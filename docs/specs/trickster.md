@@ -583,7 +583,7 @@ most, in progress, Next order, estimate), the parallel lanes, the parked and pos
 orchestrate's start question shows it, OK sets the batch; the dashboard head and Today show the Plan. Spec: [planner](planner.md).
 
 CPU cap (#86) built: a capped check warns at its start and names the cap in a lane's timeout reason
-(`scripts/lib/cpu.js`, `test/cpu-cap.test.js`).
+(`scripts/lib/cpu.js`, `test/cpu-cap.test.js`). Hook shell-traps (#295) prints a prompting command's prompt-free way.
 
 Light path (#76) built: qualifying fix/chore cards save `--path light`; their builder writes the failing-test and
 fix commits, one review at the end, and one full suite at ship. Config `prGate.lightPath` can tune or disable it;
