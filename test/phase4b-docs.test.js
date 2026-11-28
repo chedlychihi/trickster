@@ -66,6 +66,17 @@ test("the process rules exist, one heading each; the playbooks are the mechanism
   }
 });
 
+test("agent traps name each command auto mode sends to the user with its prompt-free alternative (story #295)", () => {
+  const traps = read("rules", "agent-traps.md").split(/\n(?=- )/);
+  const trap = (pattern) => traps.find((one) => pattern.test(one)) || "";
+  const alternatives = [[/git reset --hard origin\/<b>/, /git merge origin\/<b>/], [/scratch merge/i, /PR branch/], [/CPU affinity/i, /CPU-cap starter[^]*?\byet\b/]];
+  for (const [command, alternative] of alternatives) {
+    assert.match(trap(command), /\(prompts\)/, `${command}: a trap marked (prompts)`);
+    assert.match(trap(command), alternative, `${command}: its alternative`);
+    assert.match(trap(command), /shell-traps/, `${command}: names the hook that prints it`);
+  }
+});
+
 test("agents, skills and rules carry no first-project word and no personal path", () => {
   for (const file of coreFiles()) {
     const text = fs.readFileSync(file, "utf8");

@@ -50,7 +50,8 @@ async function main(args, cwd = process.cwd()) {
     const data = validate(source, config);
     const counts = countsOf(data);
     const sourceHash = createHash("sha256").update(JSON.stringify(canonical(source))).digest("hex");
-    const marker = { version: 1, adapter: from, sourceHash, counts };
+    // maxId kept in import.json: a list rebuilt by doctor --restore still floors the next id past the ids left out
+    const marker = { version: 1, adapter: from, sourceHash, counts, ...(data.maxId === undefined ? {} : { maxId: data.maxId }) };
     if (dryRun) { console.log(`Dry run ${from}: ${countLine(counts)}`); return 0; }
     const dir = stateDir(root, { config });
     const queue = path.join(trustDir(root), "ship-queue.json");

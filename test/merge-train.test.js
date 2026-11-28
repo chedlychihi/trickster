@@ -1,0 +1,120 @@
+// The merge train's pure rules (#291, docs/specs/merge-train.md, Test plan 2, 9 and 10): which ready PRs a train takes,
+// when the orchestrator starts one, how a red train splits, the config keys, and this repo's lane split.
+// Interfaces the tests fix (the spec leaves the names), in the train's own module scripts/ship/train.js:
+//   pick(prs, { max, batch }) -> the PR numbers of the next train; prs [{ number, story, createdAt, risk }], batch: story ids
+//   startRule(ready, { autoMerge, waitMinutes, now }) -> { start, line }; ready [{ number, readyAt }] (readyAt: ms)
+//   halves(list) -> [first, second]: the train split by order, both non-empty for 2 or more
+// The journeys (merge, races, lock, Away): test/journeys/merge-train.test.js.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { ROOT, PIN, project, minimalConfig, saveCopy } = require("./helpers/project");
+
+// Required inside each test: a module not built yet fails its own tests, never the whole file
+const train = () => require(path.join(ROOT, "scripts", "ship", "train.js"));
+const config = () => require(path.join(ROOT, "scripts", "lib", "config.js"));
+const valid = (extra = {}) => ({ version: 1, trickster: PIN, ...extra });
+const at = (minute) => Date.UTC(2026, 10, 1, 8, minute);
+const pr = (number, extra = {}) => ({ number, story: number, createdAt: new Date(at(number)).toISOString(), risk: "Low", ...extra });
+
+// ---------- 2. Pick
+
+test("pick: at most max PRs, in the batch's story order, then oldest first", () => {
+  const prs = [pr(1), pr(2), pr(3), pr(4), pr(5)];
+  assert.deepEqual(train().pick(prs, { max: 6, batch: [] }), [1, 2, 3, 4, 5], "no batch: oldest first");
+  assert.deepEqual(train().pick(prs, { max: 3, batch: [] }), [1, 2, 3], "trainMax caps the train");
+  assert.deepEqual(train().pick(prs, { max: 6, batch: [4, 2] }), [4, 2, 1, 3, 5], "batch order first, the rest oldest first");
+  assert.deepEqual(train().pick([pr(1, { createdAt: new Date(at(9)).toISOString() }), pr(2)], { max: 6, batch: [] }), [2, 1], "createdAt, not the number");
+});
+
+test("pick: a High-risk PR rides alone, never with others", () => {
+  const prs = [pr(1, { risk: "High" }), pr(2), pr(3)];
+  const first = train().pick(prs, { max: 6, batch: [] });
+  assert.ok(!first.includes(1) || first.length === 1, `a High-risk PR in a train of ${first.length}: ${first}`);
+  assert.deepEqual(train().pick([pr(1, { risk: "High" })], { max: 6, batch: [] }), [1], "alone it still merges");
+  assert.deepEqual(train().pick([pr(1), pr(2)], { max: 6, batch: [] }), [1, 2], "no risk known (#290 not built): every PR batches");
+});
+
+test("auto start: only with autoMerge, at 2 ready PRs or one that waited trainWaitMinutes; otherwise one ready line", () => {
+  const now = at(60);
+  const two = [{ number: 1, readyAt: now - 60e3 }, { number: 2, readyAt: now - 60e3 }];
+  const one = (minutes) => [{ number: 1, readyAt: now - minutes * 60e3 }];
+  const rule = (ready, autoMerge) => train().startRule(ready, { autoMerge, waitMinutes: 15, now });
+  assert.equal(rule(two, true).start, true, "2 ready PRs start a train");
+  assert.equal(rule(one(16), true).start, true, "one PR ready for 16 min (wait 15) starts a train");
+  assert.equal(rule(one(5), true).start, false, "one PR ready for 5 min waits");
+  const off = rule(two, false);
+  assert.equal(off.start, false, "no autoMerge: never an automatic train");
+  assert.equal(off.line, "2 PRs ready: trickster merge --train");
+  assert.equal(rule([], true).start, false);
+});
+
+// ---------- 5. Red: the split
+
+test("halves: a red train splits by order into two non-empty halves", () => {
+  assert.deepEqual(train().halves([1, 2, 3, 4]), [[1, 2], [3, 4]]);
+  assert.deepEqual(train().halves([1, 2]), [[1], [2]]);
+  const [a, b] = train().halves([1, 2, 3]);
+  assert.ok(a.length && b.length, "both halves non-empty");
+  assert.deepEqual([...a, ...b], [1, 2, 3], "order kept");
+});
+
+// ---------- 10. Config
+
+test("config: merge.trainMax and merge.trainWaitMinutes default to 6 and 15", () => {
+  assert.deepEqual(config().validateConfig(valid({ merge: { trainMax: 2, trainWaitMinutes: 30 } })), []);
+  const filled = config().withDefaults(valid());
+  assert.equal(filled.merge.trainMax, 6);
+  assert.equal(filled.merge.trainWaitMinutes, 15);
+  assert.equal(config().withDefaults(valid({ merge: { trainMax: 3 } })).merge.trainWaitMinutes, 15, "one key set, the other defaulted");
+});
+
+test("config: merge.trainMax and merge.trainWaitMinutes of 0 or a non-integer are refused, naming the key", () => {
+  for (const key of ["trainMax", "trainWaitMinutes"]) for (const value of [0, 1.5, "3"]) {
+    const errors = config().validateConfig(valid({ merge: { [key]: value } }));
+    assert.equal(errors.length, 1, `${key} ${JSON.stringify(value)}: ${JSON.stringify(errors)}`);
+    assert.match(errors[0], new RegExp(`^merge\\.${key}: .*integer`));
+  }
+});
+
+// ---------- 9. Lanes
+
+const repoConfig = () => config().withDefaults(JSON.parse(fs.readFileSync(path.join(ROOT, "trickster.config.json"), "utf8")));
+
+test("this repo's lanes: a change under scripts/ship, scripts/install or scripts/lib runs its own lane, never npm test", () => {
+  const { makePlan } = require(path.join(ROOT, "scripts", "lanes", "plan.js"));
+  for (const file of ["scripts/ship/merge.js", "scripts/install/update.js", "scripts/lib/config.js"]) {
+    const lanes = makePlan(repoConfig(), [file]).lanes;
+    assert.ok(lanes.length, `${file}: some lane`);
+    assert.ok(lanes.every((lane) => lane.name !== repoConfig().fallbackLane), `${file} runs ${lanes.map((lane) => lane.name)}, not the fallback`);
+    assert.ok(lanes.every((lane) => !/^npm(\.cmd)? test$/.test(lane.command.trim())), `${file}: not the whole suite`);
+  }
+});
+
+test("this repo's lanes: every test file is named by a lane's command", () => {
+  const files = [];
+  const walk = (dir) => { for (const entry of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
+    const rel = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) { if (entry.name !== "fixtures") walk(rel); } else if (entry.name.endsWith(".test.js")) files.push(rel);
+  } };
+  walk("test");
+  const commands = repoConfig().lanes.map((lane) => lane.command).join("\n");
+  assert.deepEqual(files.filter((file) => !commands.includes(file)), [], "test files no lane names");
+});
+
+test("doctor names a test file no lane names, and not one a lane names", (t) => {
+  const lanes = [{ name: "unit", command: "node --test test/named.test.js", files: ["src/**", "test/named.test.js"] }];
+  const p = project(t, { config: minimalConfig({ branches: { base: "main" }, lanes, fallbackLane: "unit" }) });
+  for (const name of ["named", "orphan"]) {
+    fs.mkdirSync(path.join(p.main, "test"), { recursive: true });
+    fs.writeFileSync(path.join(p.main, "test", `${name}.test.js`), "require('node:test')('x', () => {});\n");
+  }
+  p.git("add", "-A"); p.git("commit", "-qm", "tests");
+  saveCopy(p.main); // the pinned copy in place: doctor's only problem would be the unnamed test file
+  const run = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "doctor"], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000 });
+  const said = `${run.stdout}\n${run.stderr}`;
+  assert.match(said, /test\/orphan\.test\.js/, said);
+  assert.doesNotMatch(said, /test\/named\.test\.js/);
+});

@@ -16,6 +16,29 @@ test("import recovery: doctor rebuilds a deleted story list from imported facts"
   assert.match(ok(p.run(["story", "list"])), /Keep the open change/);
 });
 
+test("import recovery: a list rebuilt by doctor keeps the maxId floor of the stories the adapter left out", (t) => {
+  const p = fixture(t);
+  p.data.maxId = 120;
+  put(path.join(p.old, "state.json"), p.data);
+  ok(p.import());
+  fs.rmSync(path.join(p.state, "stories.json"));
+  const gh = path.join(p.dir, "github.json");
+  put(gh, []);
+  const env = { ...process.env, TRICKSTER_GH: path.join(__dirname, "../helpers/fake-gh.js"), FAKE_GH_FILE: gh };
+  ok(p.run(["doctor", "--restore"], p.main, env));
+  ok(p.run(["story", "add", "Past the done ids", "--kind", "chore"]));
+  assert.deepEqual(read(path.join(p.state, "stories.json")).items.map((s) => s.id), [7, 42, 121]);
+});
+
+test("import recovery: a story read leaves a corrupt import.json in place and the list still works", (t) => {
+  const p = fixture(t);
+  ok(p.import());
+  const marker = path.join(p.state, "import.json");
+  fs.writeFileSync(marker, "{ not json");
+  assert.match(ok(p.run(["story", "list"])), /Keep the open change/);
+  assert.equal(fs.readFileSync(marker, "utf8"), "{ not json");
+});
+
 for (const evidence of ["import.json", "facts.jsonl"]) {
   test(`import recovery: ${evidence} alone allows restoring a clone`, (t) => {
     const p = fixture(t);
@@ -39,6 +62,39 @@ test("import recovery: same hash repairs a missing queue without replacing state
   const held = snapshot(p.dir);
   ok(p.import());
   assert.deepEqual(snapshot(p.dir), held);
+});
+
+test("import recovery: a crash between the state rename and the queue write over an empty queue loses no entry (#30)", (t) => {
+  const p = fixture(t);
+  put(p.queue, { items: [] });
+  ok(p.import());
+  // The crash: state published (import.json still queued: false), the earlier empty queue never rewritten.
+  const marker = path.join(p.state, "import.json");
+  put(marker, { ...read(marker), queued: false });
+  put(p.queue, { items: [] });
+  assert.match(ok(p.import()), /already imported/);
+  assert.deepEqual(read(p.queue).items, p.data.shipQueue);
+  assert.equal(read(marker).queued, true);
+});
+
+test("import recovery: a queue drained after a finished import is not refilled", (t) => {
+  const p = fixture(t);
+  ok(p.import());
+  put(p.queue, { items: [] });
+  assert.match(ok(p.import()), /already imported/);
+  assert.deepEqual(read(p.queue).items, []);
+});
+
+test("import recovery: an import from before the queued mark whose queue was drained is not refilled", (t) => {
+  const p = fixture(t);
+  ok(p.import());
+  const marker = path.join(p.state, "import.json");
+  const { queued, ...old } = read(marker);
+  put(marker, old);
+  put(p.queue, { items: [] });
+  assert.match(ok(p.import()), /already imported/);
+  assert.deepEqual(read(p.queue).items, [], "the shipped entries are not queued again");
+  assert.equal(read(marker).queued, true);
 });
 
 test("import recovery: abandoned stages are removed under the lock, including on a rerun", (t) => {

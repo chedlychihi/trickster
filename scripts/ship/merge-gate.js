@@ -22,6 +22,11 @@ const WORKTREES = { prefix: "trickster-merge-", label: "Merge gate" };
 const BASELINES = ["doc-sizes.json", "near-copies.json", "test-quality.json"];
 const VERSION_FILES = ["package.json", ".claude-plugin/plugin.json"];
 const warn = (line) => console.log(`Merge gate: warning: ${line}`);
+// The failing tests a lane printed (node --test "✖ name (12ms)", TAP "not ok 3 - name"), at most 10
+const failing = (output) => [...new Set(String(output || "").split(/\r?\n/)
+  .map((line) => /^\s*(?:✖|not ok \d+ -)\s+(.+?)(?:\s+\([\d.]+m?s\))?$/.exec(line)?.[1]).filter(Boolean))].slice(0, 10);
+// A red the gate found on the commit (a lane, or the audit): a train splits on it; any other error stops the train
+const redError = (text, lane, tests) => Object.assign(new Error(text), { red: { lane, tests } });
 
 /** Removes the private refs of merges whose process is gone */
 function clearStaleRefs(root) {
@@ -99,7 +104,7 @@ async function localGate(ctx, gate, pr, { local = false } = {}) {
           if (result.status === "red") {
             Status.invalidate(certified, sha);
             const tail = String(result.output || "").trimEnd().split(/\r?\n/).slice(-40).join("\n");
-            throw new Error(`${tail ? `${tail}\n` : ""}Merge gate red: lane ${lane.name} failed on ${short}; fix it on the branch and ship again`);
+            throw redError(`${tail ? `${tail}\n` : ""}Merge gate red: lane ${lane.name} failed on ${short}; fix it on the branch and ship again`, lane.name, failing(result.output));
           }
         }
         Status.save(certified, sha, lanes);
@@ -107,7 +112,7 @@ async function localGate(ctx, gate, pr, { local = false } = {}) {
       const baselines = baseBaselines(root, base);
       try {
         const { blocked, notes } = await judge(ctx, gate, { dir, base, files, baselines });
-        if (blocked.length) throw new Error(["Merge gate: doctor --audit finds new problems in files this PR changes:", ...blocked.map((one) => `- ${one.text}`)].join("\n"));
+        if (blocked.length) throw redError(["Merge gate: doctor --audit finds new problems in files this PR changes:", ...blocked.map((one) => `- ${one.text}`)].join("\n"), "audit", blocked.map((one) => one.text));
         if (notes.length) console.log(`Audit note (not blocking): ${notes.join(", ")}`);
       } finally { fs.rmSync(baselines, { recursive: true, force: true }); }
       console.log(`Merge gate green: ${lanes.map((lane) => lane.name).join(", ")}; no new audit findings in changed files`);
@@ -117,4 +122,4 @@ async function localGate(ctx, gate, pr, { local = false } = {}) {
   }
 }
 
-module.exports = { localGate, VERSION_FILES };
+module.exports = { localGate, clearStaleRefs, VERSION_FILES };

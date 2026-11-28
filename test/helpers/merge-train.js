@@ -1,0 +1,77 @@
+// The fixture of the merge train's journeys (docs/specs/merge-train.md, Test plan): the merge gate's project (fake gh,
+// a bare remote, gate-lane.js lanes docs/A/B) with N open PRs, PR #i on branch feature/pr<i> from the base, each linked
+// to story #i (a chore: no tests-first) with its `approved` fact and a green local-checks status. The fake gh makes real
+// merge commits on the remote's base (FAKE_GH_MERGE_COMMIT), so the train's tree check and merge order are real.
+const fs = require("node:fs");
+const path = require("node:path");
+const { gitIn, ROOT } = require("./project");
+const { gating } = require("./merge-gate");
+const { put, read } = require("./ship");
+const { claudeHome, laneLock } = require("./dev-pin");
+
+const VERSION_FILES = ["package.json", ".claude-plugin/plugin.json"];
+const BODY = "## Changes\nAdded the requested behavior.\n";
+
+/**
+ * prs: [{ files: { path: text }, story: { kind, approved, look } }] in PR number order (createdAt one minute apart, PR #1
+ * oldest). extra: the config's extra keys; dev: the channel "dev" base on 0.1.2 (version files, tag v0.1.2).
+ */
+function train(t, prs, { dev = false, ...extra } = {}) {
+  const p = helpers(gating(t, { ...(dev ? { channel: "dev" } : {}), ...extra }));
+  p.git("config", "core.autocrlf", "false");
+  Object.assign(p.env, { FAKE_GH_FOLLOW: "1", FAKE_GH_MERGE_COMMIT: "1" });
+  if (dev) {
+    for (const file of VERSION_FILES) put(p.main, file, `${JSON.stringify({ name: "shop", version: "0.1.2" }, null, 2)}\n`);
+    p.git("add", "-A"); p.git("commit", "-qm", "base: version files"); p.git("push", "-q", "origin", "main");
+    p.git("tag", "v0.1.2"); p.git("push", "-q", "origin", "--tags");
+    // a dev merge then updates the main checkout (docs/specs/dev-pin.md): the parked lane lock skips it; never the real claude
+    const home = claudeHome(t, { main: p.main, from: "0.1.2", to: "0.1.3-dev.1" });
+    Object.assign(p.env, home.env);
+    laneLock(home.home, p.main);
+  }
+  p.remoteGit = (...args) => gitIn(p.dir, "--git-dir", p.remote, ...args).trim();
+  p.base = p.remoteGit("rev-parse", "refs/heads/main");
+  const wtHead = gitIn(p.wt, "rev-parse", "HEAD").trim();
+  const entries = [], statuses = {};
+  prs.forEach((pr, at) => {
+    const number = at + 1, branch = `feature/pr${number}`;
+    gitIn(p.wt, "checkout", "-q", "-B", branch, p.base);
+    for (const [file, text] of Object.entries(pr.files || { [`A/pr${number}.txt`]: `change ${number}\n` })) put(p.wt, file, text);
+    gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", `PR ${number}`);
+    const sha = gitIn(p.wt, "rev-parse", "HEAD").trim();
+    gitIn(p.wt, "push", "-q", "origin", `HEAD:refs/heads/${branch}`);
+    p.remoteGit("update-ref", `refs/pull/${number}/head`, sha);
+    entries.push({ number, state: "OPEN", title: `PR ${number} change`, body: BODY, headRefName: branch, headRefOid: sha, baseRefName: "main",
+      url: `https://example.test/pr/${number}`, isCrossRepository: false, createdAt: new Date(Date.UTC(2026, 10, 1, 8, number)).toISOString() });
+    if (pr.status !== false) statuses[sha] = [{ context: "local checks", state: "success" }];
+    const story = { kind: "chore", approved: true, ...pr.story };
+    const added = p.run("story", ["add", `PR ${number} change`, "--kind", story.kind, "--branch", branch]);
+    if (added.status !== 0) throw new Error(`story add: ${added.stderr}`);
+    if (story.approved) p.fact(number, "approved", "reviewer");
+    if (story.look) p.fact(number, "look-ok", "you");
+  });
+  gitIn(p.wt, "checkout", "-q", "feature/x");
+  if (gitIn(p.wt, "rev-parse", "HEAD").trim() !== wtHead) throw new Error("fixture moved feature/x");
+  put(p.dir, "github.json", JSON.stringify(entries));
+  put(p.dir, "github.json.statuses", JSON.stringify(statuses));
+  p.heads = entries.map((one) => one.headRefOid);
+  return p;
+}
+
+/** helpers every train fixture has: facts, PR states, the merges on the remote's base, gate runs, comments */
+function helpers(p) {
+  const facts = path.join(p.state, "facts.jsonl");
+  p.fact = (story, kind, by, data = {}) => fs.appendFileSync(facts, `${JSON.stringify({ ts: new Date().toISOString(), story, kind, by, data })}\n`);
+  p.facts = (kind) => (fs.existsSync(facts) ? fs.readFileSync(facts, "utf8").split("\n").filter(Boolean).map(JSON.parse) : []).filter((one) => !kind || one.kind === kind);
+  p.states = () => Object.fromEntries(read(p.file).map((pr) => [pr.number, pr.state]));
+  /** the merge commits on the remote's base since the fixture, oldest first: [{ sha, second parent }] */
+  p.merges = () => p.remoteGit("rev-list", "--first-parent", "--merges", "--reverse", "--parents", `${p.base}..refs/heads/main`)
+    .split("\n").filter(Boolean).map((line) => { const [sha, , head] = line.split(" "); return { sha, head }; });
+  p.gates = (lane = "A") => p.ran().filter((name) => name === lane).length;
+  p.comments = () => (fs.existsSync(`${p.file}.comments`) ? fs.readFileSync(`${p.file}.comments`, "utf8").split("\n").filter(Boolean).map(JSON.parse) : []);
+  p.train = (args = [], env = {}) => p.run("merge", ["--train", ...args], { env: { ...p.env, ...env } });
+  p.lockFile = () => path.join(p.main, ".git", "trickster", "merge");
+  return p;
+}
+
+module.exports = { train, VERSION_FILES, ROOT };
