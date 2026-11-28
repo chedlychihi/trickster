@@ -93,6 +93,8 @@ const file = path.join(process.cwd(), ".trickster", "pkg", "current.json");
 fs.mkdirSync(path.dirname(file), { recursive: true });
 fs.writeFileSync(file, JSON.stringify({ version: ${JSON.stringify(to)}, at: new Date().toISOString() }));
 `);
+  // the install record of the main checkout on the target (what the final check of update from chat reads, #316)
+  fs.writeFileSync(path.join(home, ".claude", "plugins", "installed_plugins.json"), JSON.stringify({ version: 2, plugins: { "trickster@trickster": [{ scope: "project", projectPath: main, version: to }] } }));
   const env = { HOME: home, USERPROFILE: home, TRICKSTER_LOCKS_DIR: path.join(home, ".trickster", "locks"), TRICKSTER_CLAUDE: FAKE_CLAUDE, FAKE_CLAUDE_LOG: files.log, FAKE_CLAUDE_STATE: files.state,
     FAKE_CLAUDE_SETTINGS: path.join(main, ".claude", "settings.json"), ...extra };
   const lines = (file) => fs.readFileSync(file, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line));

@@ -24,23 +24,25 @@ const temp = (t, prefix = "trickster é ü ") => {
 // ---------- update from chat
 
 /** The fake claude wired in: its log, its state, and the env it reads (restored after the test) */
-function chatSetup(t, { moves, installed = [] }) {
+function chatSetup(t, { moves, installed = [], extraEnv = {} }) {
   const p = project(t);
   const home = temp(t);
   const files = { log: path.join(home, "calls.jsonl"), state: path.join(home, "state.json") };
   fs.writeFileSync(files.state, JSON.stringify({ version: "0.0.1", target: PIN, moves }));
   fs.writeFileSync(files.log, "");
   fs.mkdirSync(path.join(home, ".claude", "plugins"), { recursive: true });
-  fs.writeFileSync(path.join(home, ".claude", "plugins", "installed_plugins.json"), JSON.stringify({ version: 2, plugins: { "trickster@trickster": installed.map((projectPath) => ({ scope: "project", projectPath, version: "0.0.1" })) } }));
-  const env = { FAKE_CLAUDE_LOG: files.log, FAKE_CLAUDE_STATE: files.state, FAKE_CLAUDE_SETTINGS: path.join(p.main, ".claude", "settings.json") };
+  fs.writeFileSync(path.join(home, ".claude", "plugins", "installed_plugins.json"), JSON.stringify({ version: 2, plugins: { "trickster@trickster": [{ scope: "project", projectPath: p.main, version: "0.0.1" }, ...installed.map((projectPath) => ({ scope: "project", projectPath, version: "0.0.1" }))] } }));
+  const env = { ...extraEnv, FAKE_CLAUDE_RECORDS: path.join(home, ".claude", "plugins", "installed_plugins.json"), FAKE_CLAUDE_LOG: files.log, FAKE_CLAUDE_STATE: files.state, FAKE_CLAUDE_SETTINGS: path.join(p.main, ".claude", "settings.json") };
   const before = Object.fromEntries(Object.keys(env).map((key) => [key, process.env[key]]));
   Object.assign(process.env, env);
   t.after(() => { for (const [key, value] of Object.entries(before)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; } });
   const entries = () => fs.readFileSync(files.log, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line)).filter((one) => one.args[1] !== "list");
+  const said = [];
   const updates = [];
   const runUpdate = (cwd) => { updates.push({ cwd, after: entries().length }); return 0; };
-  const go = (from) => require(path.join(ROOT, "scripts", "install", "plugin-update.js")).updateFromChat(from, { version: PIN, claude: [process.execPath, FAKE], home, runUpdate, out: () => {} });
-  return { p, home, entries, updates, go };
+  const go = (from) => require(path.join(ROOT, "scripts", "install", "plugin-update.js")).updateFromChat(from, { version: PIN, claude: [process.execPath, FAKE], home, runUpdate, out: (line) => said.push(line) });
+  const records = (list) => fs.writeFileSync(env.FAKE_CLAUDE_RECORDS, JSON.stringify({ version: 2, plugins: { "trickster@trickster": list } }));
+  return { p, home, entries, updates, go, said, records };
 }
 
 const lines = (calls) => calls.map((one) => one.args.join(" "));
@@ -83,13 +85,69 @@ test("update from chat: a stale install record for a worktree is uninstalled fro
   gitIn(c.p.wt, "commit", "-q", "-m", "settings");
   // the plugin list names the worktree and a folder that is no worktree of this repository
   fs.writeFileSync(path.join(c.home, ".claude", "plugins", "installed_plugins.json"), JSON.stringify({ version: 2, plugins: { "trickster@trickster": [
-    { scope: "project", projectPath: c.p.wt, version: "0.0.1" }, { scope: "project", projectPath: outside, version: "0.0.1" }] } }));
+    { scope: "project", projectPath: c.p.main, version: "0.0.1" }, { scope: "project", projectPath: c.p.wt, version: "0.0.1" }, { scope: "project", projectPath: outside, version: "0.0.1" }] } }));
   assert.equal(c.go(c.p.main), 0);
   const calls = c.entries();
   assert.deepEqual(lines(calls), ["plugin uninstall trickster@trickster --scope project", ...UPDATE], "one uninstall, before the update lines");
   assert.equal(real(calls[0].cwd), real(c.p.wt), "uninstalled from the worktree's own folder");
   assert.deepEqual(JSON.parse(fs.readFileSync(file, "utf8")), record, "the worktree's tracked settings are back");
   assert.equal(gitIn(c.p.wt, "diff", "--ignore-cr-at-eol", "--stat").trim(), "", "nothing left changed in the worktree");
+});
+
+// ---------- #316: every install record on the target (docs/specs/dev-pin.md, "Fix #316")
+
+const rec = (scope, projectPath, version, more = {}) => ({ scope, projectPath, version, ...more });
+const UNINSTALL = (scope) => `plugin uninstall trickster@trickster --scope ${scope}`;
+
+test("update from chat (#316): a worktree's local record is uninstalled with --scope local, from that worktree", (t) => {
+  const c = chatSetup(t, { moves: true });
+  c.records([rec("project", c.p.main, "0.0.1"), rec("local", c.p.wt, "0.0.1")]);
+  assert.equal(c.go(c.p.main), 0, c.said.join(" | "));
+  const calls = c.entries();
+  assert.deepEqual(lines(calls), [UNINSTALL("local"), ...UPDATE]);
+  assert.equal(real(calls[0].cwd), real(c.p.wt), "uninstalled from the worktree's own folder");
+});
+
+test("update from chat (#316): a main project record on an older version beside a local one on the target is uninstalled with --scope project, settings stay clean", (t) => {
+  const c = chatSetup(t, { moves: true });
+  c.records([rec("project", c.p.main, "0.0.1", { stuck: true }), rec("local", c.p.main, PIN)]);
+  assert.equal(c.go(c.p.main), 0, c.said.join(" | "));
+  const calls = c.entries();
+  assert.deepEqual(lines(calls), [...UPDATE, UNINSTALL("project")], "the older record goes after the update");
+  assert.equal(real(calls[2].cwd), real(c.p.main), "uninstalled from the main checkout");
+  const settings = JSON.parse(fs.readFileSync(path.join(c.p.main, ".claude", "settings.json"), "utf8"));
+  assert.equal(settings.extraKnownMarketplaces?.trickster?.source?.ref, `v${PIN}`, "the uninstall's edit of the tracked settings is undone");
+  assert.equal(c.updates.length, 1);
+});
+
+test("update from chat (#316): an uninstall that does nothing ends with the FAIL line, exit 1, and trickster update does not run", (t) => {
+  const c = chatSetup(t, { moves: true, extraEnv: { FAKE_CLAUDE_KEEP: "1" } });
+  c.records([rec("project", c.p.main, "0.0.1", { stuck: true }), rec("local", c.p.main, PIN)]);
+  assert.equal(c.go(c.p.main), 1);
+  assert.ok(c.said.includes(`FAIL install record project is on 0.0.1, not ${PIN}`), c.said.join(" | "));
+  assert.equal(c.updates.length, 0, "the pinned copy is not saved");
+});
+
+test("update from chat (#316): one record already on the target is left alone: no uninstall", (t) => {
+  const c = chatSetup(t, { moves: true });
+  c.records([rec("project", c.p.main, PIN)]);
+  assert.equal(c.go(c.p.main), 0, c.said.join(" | "));
+  assert.deepEqual(lines(c.entries()), UPDATE);
+});
+
+test("update from chat (#316): a user-scope record alone on the target counts: exit 0, no uninstall", (t) => {
+  const c = chatSetup(t, { moves: true });
+  c.records([{ scope: "user", version: PIN }]);
+  assert.equal(c.go(c.p.main), 0, c.said.join(" | "));
+  assert.deepEqual(lines(c.entries()), UPDATE);
+});
+
+test("update from chat (#316): a user-scope record on the target beside an older main record: the main one is uninstalled, the user one kept", (t) => {
+  const c = chatSetup(t, { moves: true });
+  c.records([rec("project", c.p.main, "0.0.1", { stuck: true }), { scope: "user", version: PIN }]);
+  assert.equal(c.go(c.p.main), 0, c.said.join(" | "));
+  assert.deepEqual(lines(c.entries()), [...UPDATE, UNINSTALL("project")]);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(c.home, ".claude", "plugins", "installed_plugins.json"), "utf8")).plugins["trickster@trickster"], [{ scope: "user", version: PIN }]);
 });
 
 // ---------- the PATH shim
