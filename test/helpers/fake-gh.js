@@ -86,7 +86,8 @@ function other() {
   const pr = prs.find((one) => String(one.number) === args[2] || one.headRefName === args[2]);
   // FAKE_GH_FOLLOW: as on GitHub, an open PR's head (pr view, checks, merge) and refs/pull/<n>/head follow a push to its branch
   if (pr && process.env.FAKE_GH_FOLLOW && remote) { pr.headRefOid = headOf(pr); if (pr.state === "OPEN") inRemote("update-ref", `refs/pull/${pr.number}/head`, pr.headRefOid); }
-  if (args[0] === "pr" && args[1] === "view" && pr) { answer(pr); return; }
+  // FAKE_GH_MERGE_REFUSE=<n> (below): PR #n's view says mergeable CONFLICTING, as GitHub's does
+  if (args[0] === "pr" && args[1] === "view" && pr) { answer(process.env.FAKE_GH_MERGE_REFUSE === String(pr.number) ? { ...pr, mergeable: "CONFLICTING" } : pr); return; }
   // gh pr checks --json: FAKE_GH_FILE.checks maps a PR number to its checks; like gh, exit 1 when one failed or none
   // exist, 8 when one is pending (the JSON still printed)
   if (args[0] === "pr" && args[1] === "checks" && pr) {

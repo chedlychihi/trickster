@@ -39,14 +39,15 @@ test("split: every half is gated on its own PRs, never the bare base; the PR aft
   assert.ok(gatesOfA(p).some((seen) => seen.includes("pr2.txt") && !seen.includes("pr1.txt")), "PR 2 was gated without PR 1");
 });
 
-test("zero changed files: a group whose tip changes nothing over the base is an error, never a green merge", TIMEOUT, (t) => {
-  const p = train(t, [{}]);
-  p.remoteGit("update-ref", "refs/heads/main", p.heads[0]); // PR 1's commit already is the base: its tip adds nothing
+test("zero changed files: a PR that changes nothing over the base is red, never merged untested; the rest of the train merges", TIMEOUT, (t) => {
+  const p = train(t, [{}, {}]);
+  p.remoteGit("update-ref", "refs/heads/main", p.heads[0]); // PR 1's commit already is the base: it adds nothing
   const run = p.train();
-  assert.notEqual(run.status, 0, say(run));
-  assert.deepEqual(p.states(), { 1: "OPEN" }, say(run));
-  assert.deepEqual(p.facts("merged"), [], "no merged fact for an untested PR");
-  assert.notDeepEqual(trainRuns(p).map((one) => one.status), ["green"], "the run is not green");
+  assert.equal(run.status, 0, say(run));
+  assert.deepEqual(p.states(), { 1: "OPEN", 2: "MERGED" }, say(run));
+  assert.deepEqual(p.facts("red").map((one) => [String(one.story), /changes no file/.test(one.data.reason)]), [["1", true]], say(run));
+  assert.deepEqual(p.facts("merged").map((one) => String(one.story)), ["2"], "no merged fact for the PR that changed nothing");
+  assert.deepEqual(trainRuns(p).map((one) => one.status), ["red"], "the run is not green");
 });
 
 test("merge error: GitHub refuses a PR: the train stops naming it, nothing after it merges, no Version commit pushed, state clean", TIMEOUT, (t) => {
@@ -60,4 +61,24 @@ test("merge error: GitHub refuses a PR: the train stops naming it, nothing after
   assert.deepEqual(p.left(), { worktrees: [], refs: [] });
   assert.ok(!fs.existsSync(p.lockFile()), "the lock went with the train");
   assert.notDeepEqual(trainRuns(p).map((one) => one.status), ["green"]);
+});
+
+test("mergeability: GitHub says the PR carrying the Version commit conflicts: the Version commit is never pushed, no tag", TIMEOUT, (t) => {
+  const p = train(t, [{}, {}], { dev: true });
+  const run = p.train([], { FAKE_GH_MERGE_REFUSE: "2" });
+  assert.equal(run.status, 1, say(run));
+  assert.equal(p.states()[2], "OPEN", say(run));
+  assert.ok(say(run).split(/\r?\n/).some((line) => /conflict/i.test(line) && /#2\b/.test(line)), `the stop line names PR #2:\n${say(run)}`);
+  assert.equal(p.remoteGit("rev-parse", "refs/heads/feature/pr2"), p.heads[1], "no Version commit pushed on PR 2's branch");
+  assert.deepEqual(p.remoteGit("for-each-ref", "--format=%(refname)", "refs/tags").split("\n").filter(Boolean), ["refs/tags/v0.1.2"], "no tag");
+});
+
+test("single dev merge (trickster merge <pr>): a branch behind the base is merged up to date before its Version commit and merges", TIMEOUT, (t) => {
+  const p = train(t, [{}], { dev: true, behind: true });
+  const run = p.run("merge", ["1"], { env: p.env });
+  assert.equal(run.status, 0, say(run));
+  assert.deepEqual(p.states(), { 1: "MERGED" }, say(run));
+  for (const file of ["A/pr1.txt", "B/base.txt"]) assert.ok(baseHas(p, file), file);
+  assert.equal(baseVersion(p), "0.1.3-dev.2", "the merge's Version, after the base's own 0.1.3-dev.1");
+  assert.ok(ancestor(p, p.heads[0], "refs/heads/main"), "PR 1's own commits reached the base (never reset away)");
 });
