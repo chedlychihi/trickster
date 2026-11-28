@@ -34,3 +34,40 @@ test("invariant 8: without gh (prs null) a closed PR is not judged; with gh it b
   assert.deepEqual(breaks({ items, prs: null }), []);
   assert.deepEqual(breaks({ items, prs: [{ number: 108, state: "CLOSED" }] }), ["8:1"]);
 });
+
+test("invariant 3: a needs line on a story with an open PR is clean; left on a Done story it breaks", () => {
+  const prs = [{ number: 203, state: "OPEN" }];
+  assert.deepEqual(breaks({ items: [item(1, { stage: "building", needs: "Look at PR #203", link: { pr: 203 } })], prs }), []);
+  const done = item(1, { stage: "done", needs: "Merge PR #203", resolution: { kind: "done", reason: "docs only" } });
+  assert.deepEqual(breaks({ items: [done], prs }), ["3:1"]);
+});
+
+test("invariant 5: a 120-character step whose details say more is clean; one stored cut from its details breaks", () => {
+  const whole = `${"a step text cut at the old limit é ".repeat(5)}and its end`;
+  const own = { id: 1, text: whole.slice(0, 120), details: "a note of its own, not the text", done: false };
+  assert.deepEqual(breaks({ items: [item(1, { steps: [own] })] }), []);
+  assert.deepEqual(breaks({ items: [item(1, { steps: [{ ...own, details: whole }] })] }), ["5:1"]);
+});
+
+test("invariant 7: an Inbox item under a main with room is clean; under a full main it breaks", () => {
+  const main = item(9, { level: "main" });
+  const children = (count) => Array.from({ length: count }, (_, at) => item(10 + at, { parent: 9, stage: "building" }));
+  const queued = item(1, { stage: "inbox", parent: 9 });
+  assert.deepEqual(breaks({ items: [main, ...children(4), queued] }), []);
+  assert.deepEqual(breaks({ items: [main, ...children(5), queued] }), ["7:1"]);
+});
+
+test("without gh the saved snapshot keeps the known invariant 8 breaks, so gh's next run does not call them new", (t) => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const os = require("node:os");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster check é ü "));
+  t.after(() => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
+  const file = path.join(dir, "check-snapshot.json");
+  fs.writeFileSync(file, JSON.stringify({ at: AT, breaks: ["8:4", "2:3"] }));
+  const store = { root: dir, dir, factsFile: path.join(dir, "facts.jsonl"), read: () => ({ items: [item(1, { stage: "done" })] }), clone: () => null, config: {}, now: () => Date.parse(AT) };
+  const { run } = require("../scripts/story/check-invariants");
+  const result = run(store, { pulled: { prs: null, skipped: "gh did not run" } });
+  assert.equal(result.skipped, "gh did not run");
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, "utf8")).breaks.sort(), ["2:1", "8:4"]);
+});

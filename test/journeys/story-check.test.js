@@ -159,54 +159,69 @@ test("story check --new: only a break added since the last check's snapshot is r
   for (const id of [1, 2, 3, 4, 5, 6, 7, 8]) assert.deepEqual(naming(run.stdout, id), [], `#${id} is not new`);
 });
 
-test("trickster merge refuses a story-list break new since the last check, and merges once it is gone", (t) => {
+/** stories.json rewritten through fn(list) (a hand edit, as the owner or an old writer leaves it) */
+const editList = (file, fn) => fs.writeFileSync(file, JSON.stringify(fn(JSON.parse(fs.readFileSync(file, "utf8"))), null, 2));
+const withSteps = (id, stepList) => (list) => ({ ...list, items: list.items.map((one) => (one.id === id ? { ...one, steps: stepList, nextStep: stepList.length + 1 } : one)) });
+
+/** A shipping project whose story #1 is linked to the shipped PR #1 on feature/x, with its tests-written fact */
+function shippedStory(t) {
   const p = shipping(t); const store = openStore(p.wt);
-  store.change((list) => addStory(list, { title: "Gate feature", kind: "feature" }));
+  store.change((list) => addStory(list, { title: "Gate chore", kind: "chore" }));
   p.commit("A/input.txt", "implemented"); assert.equal(p.run("ship", p.args).status, 0);
   store.change((list) => setStory(list, 1, { pr: 1, branch: "feature/x" }));
   store.record({ story: "1", kind: "tests-written", by: "test-writer", data: { commit: "abc1234", branch: "feature/x", failing: 1 } });
+  return { p, store, snapshot: path.join(store.dir, "check-snapshot.json") };
+}
+
+test("trickster merge refuses a break new on the merging PR's own story, and merges with 'story check: clean' once it is gone", (t) => {
+  const { p, store } = shippedStory(t);
   const snapshot = p.run("story", ["check"]);
   assert.equal(snapshot.status, 0, snapshot.stdout + snapshot.stderr);
-  addBreak(store.file, 2);
+  editList(store.file, withSteps(1, steps(11)));
   let run = p.run("merge", ["1"]);
   assert.equal(run.status, 1, `refused on the new break\n${run.stdout}${run.stderr}`);
-  assert.match(run.stdout + run.stderr, /#2\b/);
+  assert.match(run.stdout + run.stderr, /#1\b/);
   assert.equal(read(p.file)[0].state, "OPEN", "nothing merged");
-  const list = JSON.parse(fs.readFileSync(store.file, "utf8"));
-  fs.writeFileSync(store.file, JSON.stringify({ ...list, items: list.items.filter((one) => one.id !== 2) }, null, 2));
+  editList(store.file, withSteps(1, steps(2)));
   run = p.run("merge", ["1"]);
   assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.match(run.stdout, /story check: clean/);
 });
 
-test("trickster merge with no snapshot yet: today's breaks are saved as the snapshot and pass; a break added after it is refused", (t) => {
-  const p = shipping(t); const store = openStore(p.wt);
-  const snapshot = path.join(store.dir, "check-snapshot.json");
-  store.change((list) => addStory(list, { title: "Unlinked chore", kind: "chore" }));
+test("trickster merge with no snapshot yet saves today's breaks as the snapshot and passes", (t) => {
+  const { p, store, snapshot } = shippedStory(t);
   addBreak(store.file, 2);
-  p.commit("A/input.txt", "implemented"); assert.equal(p.run("ship", p.args).status, 0);
   assert.equal(fs.existsSync(snapshot), false, "no check ran yet");
-  let run = p.run("merge", ["1"]);
+  const run = p.run("merge", ["1"]);
   assert.equal(run.status, 0, `an existing break never blocks a fresh install\n${run.stdout}${run.stderr}`);
   assert.ok(fs.existsSync(snapshot), "the gate saved today's state as the snapshot");
-  p.commit("A/input.txt", "second change"); assert.equal(p.run("ship", p.args).status, 0);
-  addBreak(store.file, 3);
-  run = p.run("merge", ["2"]);
-  assert.equal(run.status, 1, `refused on the break added after the snapshot\n${run.stdout}${run.stderr}`);
-  assert.match(run.stdout + run.stderr, /#3\b/);
-  assert.doesNotMatch(run.stdout + run.stderr, /#2\b/, "the known break is not named");
 });
 
-test("session start (story orchestrate, run by the welcome hook) saves the snapshot and shows the breaks in Needs you without blocking", (t) => {
+test("two merges in a row: the first leaves its worktree and a long step, other stories drift, and the second still merges", (t) => {
+  const { p, store, snapshot } = shippedStory(t);
+  editList(store.file, withSteps(1, [{ id: 1, text: LONG.slice(0, 120), details: LONG, done: false, at: AT, addedAt: AT, stage: "todo" }]));
+  let run = p.run("merge", ["1"]);
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.ok(fs.existsSync(snapshot), "refreshed after the merge");
+  addBreak(store.file, 2); // board drift on a story this PR does not touch
+  p.commit("A/input.txt", "second change"); assert.equal(p.run("ship", p.args).status, 0);
+  run = p.run("merge", ["2"]);
+  assert.equal(run.status, 0, `the leftover worktree, the long step and the drift never block\n${run.stdout}${run.stderr}`);
+});
+
+test("session start (story orchestrate, run by the welcome hook) saves the snapshot and puts the count in Needs you, never a block; clean prints 'story check: clean'", (t) => {
   const p = checked(t, BROKEN);
   const snapshot = path.join(p.state, "check-snapshot.json");
-  const run = p.story(["orchestrate"]);
+  let run = p.story(["orchestrate"]);
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.ok(fs.existsSync(snapshot), "the session start saved the snapshot");
   const out = lines(run.stdout);
-  const head = out.findIndex((line) => /Needs you/.test(line) && /story check/.test(line));
-  assert.ok(head >= 0, `the breaks under Needs you\n${run.stdout}`);
-  assert.ok(out.slice(head).some((line) => /#2\b/.test(line) && /trickster \S+/.test(line)), `a break with its fix\n${run.stdout}`);
+  assert.ok(out.some((line) => /Needs you/.test(line) && /\b8\b/.test(line) && /trickster story check/.test(line)), `the count and the command under Needs you\n${run.stdout}`);
+  assert.deepEqual(out.filter((line) => /^- \[\d\] #\d+/.test(line)), [], "not every break line");
   assert.equal(p.check(["--new"]).status, 0, "the saved snapshot holds today's breaks");
+  run = checked(t, CLEAN).story(["orchestrate"]);
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.ok(lines(run.stdout).includes("story check: clean"), run.stdout);
 });
 
 test("story check: a forced fact is listed after the invariants; an old agent fact without via is no break", (t) => {
