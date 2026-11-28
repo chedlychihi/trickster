@@ -172,12 +172,14 @@ test("guard: Away never approves a lane", (t) => {
 
 test("guard: Away never stops a dashboard the user started (--restart is refused, the dashboard keeps running)", async (t) => {
   const { spawn } = require("node:child_process");
-  const p = owned(t);
-  const started = spawn(process.execPath, [CLI, "dashboard", "--port", "0"], { cwd: p.main, windowsHide: true, stdio: "ignore" });
+  let p; let started;
+  // before owned(): t.after runs in order, so the project folder is still there for the sweep
+  t.after(() => { started?.kill(); if (started) killIfOurs([readPid()], p.main); });
+  p = owned(t);
+  started = spawn(process.execPath, [CLI, "dashboard", "--port", "0"], { cwd: p.main, windowsHide: true, stdio: "ignore" });
   const pidFile = path.join(p.main, ".trickster", "dashboard.json");
   const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (error) { return error.code === "EPERM"; } };
   const readPid = () => { try { return JSON.parse(fs.readFileSync(pidFile, "utf8")).pid; } catch { return null; } };
-  t.after(() => { started.kill(); killIfOurs([readPid()], p.main); });
   for (let end = Date.now() + 20000; readPid() !== started.pid && Date.now() < end;) await new Promise((resolve) => setTimeout(resolve, 100));
   assert.equal(readPid(), started.pid, "the user's dashboard is up");
   goAway(p);

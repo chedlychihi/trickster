@@ -187,13 +187,15 @@ test("collection honors approvals covering env.pass; passed names stay out of th
 });
 
 test("timeout kills the Codex process tree", { skip: process.env.TRICKSTER_TEST_NO_TASKKILL === "1" && "sandbox denies taskkill: run on an unrestricted Windows host" }, async (t) => {
-  const p = fixture(t);
+  let p;
+  // before fixture(): t.after runs in order, so the project folder is still there for the sweep
+  t.after(() => { if (p) killIfOurs([Number(fs.existsSync(pidFile) && fs.readFileSync(pidFile, "utf8"))], p.dir); });
+  p = fixture(t);
   const pidFile = path.join(p.dir, "codex-child.pid");
   // the fake starts a child of its own: the timeout must kill the whole tree, the child too
   put(p.bin, "codex", `#!/usr/bin/env node\nconst c = require('node:child_process').spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });\nrequire('node:fs').writeFileSync(${JSON.stringify(pidFile)}, String(c.pid));\nsetInterval(() => {}, 1000);\n`);
   fs.chmodSync(path.join(p.bin, "codex"), 0o755);
   const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (error) { return error.code === "EPERM"; } };
-  t.after(() => killIfOurs([Number(fs.existsSync(pidFile) && fs.readFileSync(pidFile, "utf8"))], p.dir));
   const out = p.run(["run", "1", "--timeout-minutes", "0.1"]);
   assert.equal(out.status, 1); assert.match(out.stderr, /timeout/);
   const child = Number(fs.readFileSync(pidFile, "utf8"));
