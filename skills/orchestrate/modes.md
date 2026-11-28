@@ -13,8 +13,8 @@ session start. Offer Light when the user is busy or a usage limit hit. A mode ch
   attended block is done first (`SKILL.md`), then a plan agreed with a length (`modes.awayLengths`, or until morning):
   stories in order with estimates that fit, every spec Q&A done. `git config trickster.mode away` and
   `trickster.awayUntil <ISO time>` (checked on every read; past it the mode is `modes.default` again). Then unattended:
-  - one heavy job at a time (a Codex run, a collect or a ship check), one `trickster:builder`; lanes and Codex at
-    below-normal priority (`modes.awayPriority`);
+  - one heavy job at a time (a Codex run, a collect or a ship check), one `trickster:builder`; agents' own work at
+    below-normal priority (`modes.awayPriority`), never a check, ship or merge lane (normal priority);
   - proposals and new questions are `later` log entries (`story log <id> --kind later "<text>"`), on the Inbox item
     when no story is in play; a choice the spec covers takes the recommended option as a `decision` log entry;
   - never add `later: …`, `morning: …` or `Decided: …` steps;
