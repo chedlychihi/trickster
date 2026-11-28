@@ -1,18 +1,13 @@
-# trickster's own tests on GitHub's CI: pull requests only, Ubuntu only, Node 22. The repo is private and Actions
-# minutes are limited (Windows counts double), so Windows is the local gate (CLAUDE.md, "Checks and CI minutes"), a
-# merge to main runs nothing, changes only to docs/**, README.md or CLAUDE.md run nothing, and a new push cancels the run it replaces.
-# No secrets, a read-only token; no dependencies to install.
+# trickster's own tests on GitHub's CI, run only by hand (owner 28-11: no Actions minutes left; checks are local, as in
+# the first project). The local merge gate decides (CLAUDE.md, "Checks and CI minutes"). Ubuntu only, Node 22, no
+# secrets, a read-only token, no dependencies to install; a new run cancels the one it replaces.
 name: test
 
 on:
-  pull_request:
-    paths-ignore:
-      - "docs/**"
-      - "README.md"
-      - "CLAUDE.md"
+  workflow_dispatch:
 
 concurrency:
-  group: test-${{ github.event.pull_request.number }}
+  group: test-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:

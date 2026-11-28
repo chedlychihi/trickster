@@ -71,6 +71,12 @@
     }
   ],
   "fallbackLane": "unit",
+  "prGate": {
+    "lightPath": {
+      "maxLines": 150,
+      "sizes": ["S", "M"]
+    }
+  },
   "codex": {
     "enabled": true
   }

@@ -1,6 +1,6 @@
-// trickster's own CI (the owner, 24-11: Actions minutes on a private repo are limited, Windows counts double):
-// `npm test` on pull requests only, Ubuntu only, Node 22, no secrets; documentation changes skip it and a new push cancels
-// the run it replaces. Windows is the local gate (CLAUDE.md, "Checks and CI minutes").
+// trickster's own CI (the owner, 28-11: no Actions minutes left; checks are local, as in the first project): the
+// workflow runs only by hand (workflow_dispatch), Ubuntu only, Node 22, no secrets; a new run cancels the one it
+// replaces. The local merge gate decides (CLAUDE.md, "Checks and CI minutes").
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -9,11 +9,11 @@ const path = require("node:path");
 const ROOT = path.join(__dirname, "..", "..");
 const FILE = path.join(ROOT, ".github", "workflows", "test.yml");
 
-test("the CI workflow runs npm test on pull requests only, Ubuntu only, Node 22, no secrets", () => {
+test("the CI workflow runs npm test only by hand, Ubuntu only, Node 22, no secrets", () => {
   assert.ok(fs.existsSync(FILE), "no .github/workflows/test.yml");
   const yml = fs.readFileSync(FILE, "utf8");
-  assert.match(yml, /^\s*pull_request:/m);
-  assert.doesNotMatch(yml, /^\s*push:/m, "a merge to main runs nothing (the PR already ran)");
+  assert.match(yml, /^on:\s*\r?\n\s*workflow_dispatch:/m);
+  assert.doesNotMatch(yml, /^\s*(push|pull_request|pull_request_target|schedule):/m, "no automatic run: no Actions minutes");
   assert.doesNotMatch(yml, /windows-latest|macos-latest/, "Windows is the local gate");
   assert.match(yml, /runs-on:\s*ubuntu-latest/);
   assert.match(yml, /node-version:\s*["']?22["']?/);
@@ -22,11 +22,9 @@ test("the CI workflow runs npm test on pull requests only, Ubuntu only, Node 22,
   assert.match(yml, /permissions:\s*\r?\n\s*contents:\s*read/, "read-only token");
 });
 
-test("only docs/**, README.md and CLAUDE.md skip CI; product Markdown runs it; a new push cancels the old run", () => {
+test("a new run cancels the one it replaces", () => {
   const yml = fs.readFileSync(FILE, "utf8");
-  const ignored = [...yml.matchAll(/^\s+- "([^"]+)"\s*$/gm)].map((match) => match[1]);
-  assert.deepEqual(ignored.sort(), ["CLAUDE.md", "README.md", "docs/**"], "skills, rules and agents are tested product files");
-  assert.match(yml, /concurrency:\s*\r?\n\s*group:.*pull_request\.number[\s\S]*cancel-in-progress:\s*true/);
+  assert.match(yml, /concurrency:\s*\r?\n\s*group:.*github\.ref[\s\S]*cancel-in-progress:\s*true/);
 });
 
 test("a stuck test or job cannot burn hours: a per-test timeout in npm test, a job timeout in CI", () => {
