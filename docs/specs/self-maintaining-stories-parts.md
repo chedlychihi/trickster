@@ -28,7 +28,7 @@ Then one sweep proposes outcome mains and the move of every story under them, as
 
 ## Build parts (each one PR, its own tests-first commit)
 
-1. Invariant checker and readable log (built 28-11; session start not yet wired). `story check` with the 8 invariants and the forced-fact list, read-only;
+1. Invariant checker and readable log (built 28-11). `story check` with the 8 invariants and the forced-fact list, read-only;
    session start runs it; `trickster merge` runs it `--new` (against the last check's snapshot). `story log` and
    `story show --full` print every entry, an Inbox item's too. Done when: each invariant reports its broken stories
    with a fix command on a fixture; a clean list prints one line and exits 0; the merge gate refuses only a break

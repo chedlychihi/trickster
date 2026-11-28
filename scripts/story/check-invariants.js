@@ -70,10 +70,10 @@ const forcedFacts = (facts, clone) => facts.filter((one) => one.kind === "forced
   .map((one) => ({ story: localIdOf(one, clone) ?? one.story, fields: one.data?.fields || { kind: one.kind }, reason: one.data?.reason || "", by: one.by, ts: one.ts }));
 
 /** git and gh read for the check: { prs (null without gh), skipped (why), worktrees }; repo: the --repo gh names (the merge gate's) */
-function gather(store, { env = process.env, repo = null } = {}) {
+function gather(store, { env = process.env, repo = null, noGh = false } = {}) {
   let prs = null;
   let skipped = null;
-  try { prs = ghJson(["pr", "list", ...(repo ? ["--repo", repo] : []), "--state", "all", "--limit", "500", "--json", "number,state,headRefName"], { env, cwd: store.root }) || []; } catch (error) { skipped = error.message; }
+  if (!noGh) try { prs = ghJson(["pr", "list", ...(repo ? ["--repo", repo] : []), "--state", "all", "--limit", "500", "--json", "number,state,headRefName"], { env, cwd: store.root }) || []; } catch (error) { skipped = error.message; }
   let worktrees = [];
   try {
     const text = execFileSync("git", ["worktree", "list", "--porcelain"], { cwd: store.root, encoding: "utf8", windowsHide: true, timeout: 60000, stdio: ["ignore", "pipe", "ignore"] });
@@ -82,16 +82,19 @@ function gather(store, { env = process.env, repo = null } = {}) {
   return { prs, skipped, worktrees };
 }
 
-/** The whole check of a store → { breaks, fresh (new since the snapshot), skipped, forced, snapshot } */
-function run(store, { env = process.env, save = true, repo = null } = {}) {
-  const { prs, skipped, worktrees } = gather(store, { env, repo });
+/**
+ * The whole check of a store → { breaks, fresh (new since the snapshot), skipped, forced, snapshot }. save: true,
+ * false or "first" (only when there is no snapshot yet); pulled: { prs, skipped } gh already read (story orchestrate)
+ */
+function run(store, { env = process.env, save = true, repo = null, pulled = null } = {}) {
+  const { prs, skipped, worktrees } = pulled ? { ...gather(store, { env, repo: null, noGh: true }), ...pulled } : gather(store, { env, repo });
   const { facts } = require("./facts").readFacts(store.factsFile);
   const breaks = checkInvariants({ items: store.read().items, facts, prs, worktrees, clone: store.clone(), config: store.config });
   const file = path.join(store.dir, SNAPSHOT);
   const snapshot = fs.existsSync(file) ? readJson(file, null) : null;
   const known = new Set(snapshot?.breaks || []);
   const fresh = breaks.filter((one) => !known.has(keyOf(one)));
-  if (save) {
+  if (save === true || (save === "first" && !snapshot)) {
     // invariant 8 unread (no gh) keeps its known breaks, so the next run with gh does not call them new
     const kept = skipped ? [...known].filter((key) => key.startsWith("8:")) : [];
     withLock(file, () => writeJson(file, { at: new Date(store.now()).toISOString(), breaks: [...new Set([...breaks.map(keyOf), ...kept])] }));
@@ -119,14 +122,22 @@ function main(rest, { store, env, out }) {
   return shown.length ? 1 : 0;
 }
 
-/** The merge gate (trickster merge): a refusal naming each break new since the last check, else null */
+/** The merge gate (trickster merge): a refusal naming each break new since the last check, else null. No snapshot
+ *  yet (a fresh install): today's breaks become the snapshot and pass (owner 28-11) */
 function gate(root, { env = process.env, repo = null } = {}) {
   let store;
   try { store = require("./store").openStore(root); } catch (error) { console.log(`Story check skipped: ${error.message}`); return null; }
-  const { fresh, snapshot } = run(store, { env, save: false, repo });
+  const { fresh, snapshot } = run(store, { env, save: "first", repo });
+  if (!snapshot) { console.log(`Story check: no snapshot yet; today's ${fresh.length} break${fresh.length === 1 ? "" : "s"} saved as known (trickster story check lists them)`); return null; }
   if (!fresh.length) return null;
-  return [`Merge refused: the story list has ${fresh.length} break${fresh.length === 1 ? "" : "s"} new since the last trickster story check${snapshot ? "" : " (no snapshot yet: every break counts)"}:`,
+  return [`Merge refused: the story list has ${fresh.length} break${fresh.length === 1 ? "" : "s"} new since the last trickster story check:`,
     ...fresh.map(lineOf), "Fix them, or run trickster story check to record them as known, then merge again."].join("\n");
 }
 
-module.exports = { checkInvariants, forcedFacts, run, main, gate };
+/** Session start (story orchestrate): the check saved as the snapshot, its breaks as Needs-you lines (never a block) */
+function sessionLines(store, pulled) {
+  const { breaks } = run(store, { save: true, pulled });
+  return breaks.length ? [`Needs you: story check: ${breaks.length} broken (trickster story check)`, ...breaks.map(lineOf)] : [];
+}
+
+module.exports = { checkInvariants, forcedFacts, run, main, gate, sessionLines };
