@@ -8,7 +8,7 @@ Targets: none (no screen change).
 Goal: the list drifts from the truth unseen. A 28-11 audit (149 stories) found merged stories not Done, 17 Done
   without a merge record, stale needs-you lines, 29 report steps, 69% of steps cut at 120 characters, 23% of a day's
   facts written by hand; a main read 4/4 done yet held 5 open stories and could not retire.
-Who: the owner, the orchestrator and agents, hooks and tools, CI and session start (the check).
+Who: the owner, the orchestrator and agents, hooks and tools, session start and the local merge gate (the check).
 Flow:
   1. Model. A main story is an outcome: a title and its own "Done when" (1-`stories.doneWhenMax` lines), not an area
      or a release. Releases are milestones (`milestone`); areas are labels (`labels`, no stage, no cap). A story sits
@@ -33,9 +33,11 @@ Flow:
   7. Step text is stored whole, up to 2000 characters (Unicode code points); a longer text is refused with its
      length, never cut or split into `details`. Readers shorten on display with "…"; the store never does.
   8. `trickster story check` reads the list, facts, git and `gh` (when present), and prints each broken invariant
-     with the story, cause and fix command, then the forced facts. It never writes. Session start runs it and
-     offers fixes. In CI a PR fails only for invariants it breaks against its base. Without `gh`, invariant 8 is
-     skipped and the output says so. `story log` and `story show --full` print every entry, an Inbox item's too.
+     with the story, cause and fix command, then the forced facts. It never writes the list or the facts; each run
+     saves its breaks to `<state>/check-snapshot.json`. Session start runs it and offers fixes; `trickster merge`
+     refuses a break that is new against that snapshot (owner 28-11; no CI run: CI has no list). Without `gh`,
+     invariant 8 is skipped and the output says so. `story log` and `story show --full` print every entry, an Inbox
+     item's too.
   9. At a story's merge: Done (stage-move and fact entries), its needs-you lines clear, a part story's link moves to
      its next open PR, and each leftover open step gets a proposed home (a new story, another open story, or
      `wont-do`), asked as one Needs-you question. No full board sweep at merge (the board sweep's rule).
@@ -56,15 +58,15 @@ Settings: `stories.caps.inFlightPerMain` (new, 2), `stories.caps.inFlight` (new,
   active mains), `stories.doneWhenMax` (5, also for a main). `stories.caps.openPerMain` is removed by the update's
   `REPAIRS` step with one line: "stories.caps.openPerMain removed: caps now count in-flight stories
   (stories.caps.inFlightPerMain)".
-Notifications: none. Session start and CI print the check (clean: one line "story check: clean"); the merge's
-  step-home question shows in Needs you.
+Notifications: none. Session start and the merge gate print the check (clean: one line "story check: clean"); the
+  merge's step-home question shows in Needs you.
 Touches: `story-management.md` (mains, steps, log kinds, caps, the 120 limit: superseded here); `board-sweep.md`
   (#283): its rule and test "two accepts into one main respect the cap" are superseded (accepts go to To do,
   uncapped) and its test is updated; the five readers that count To do against the cap today: `inbox.js:33`,
   `mains.js:9` and `:40`, `management.js:25`, `stories.js:121`; dashboard `inbox.js:17`, `lanes.js:21`;
   `needs-you.js:31`; `management-facts.js:76`; `typed-set.js:12`; sync.js `applyFact`, restore.js;
   `agents/test-writer.md`, `agents/builder.md`, `skills/feature-build/SKILL.md` (fact lines replace `story fact …
-  tests-written`); orchestrate, triage and retro skills; the CI workflow.
+  tests-written`); orchestrate, triage and retro skills; the merge gate (`scripts/ship/merge-gate.js`).
 Reuse: orchestrate.js `--fix` (invariants 1-3); the `--force` gate (facts.js `forcedProblem`, `typed-set.js`);
   `migrate-steps.js` `REPORT`/`IDEA`; `sweep.js`, `sweep-apply.js` (#283); `resolve.js` `moved`; `mains.js`.
 Not included: auto-closing or auto-retiring anything; a main under a main; issue sync beyond today's intake;
@@ -100,8 +102,8 @@ A missing or malformed line writes no fact and a `finding` naming the line.
 
 Story field `moves`: the index of the main's "Done when" line it moves, set by triage; null for a loose story.
 
-Invariants (`trickster story check`, exit 1 when any breaks; `--base <ref>` reports only those new against the
-base, CI's mode; `--json` for scripts):
+Invariants (`trickster story check`, exit 1 when any breaks; `--new` reports only those not in the last check's
+snapshot, the merge gate's mode; `--json` for scripts):
 1. A story with a merged linked PR is Done, or its link has moved to the next open PR.
 2. Done implies a merged record (a `pr` fact and a `merged` fact), not only a stage.
 3. A needs-you line clears when its cause changes (PR merged, story Done, step answered or resolved).
@@ -125,7 +127,9 @@ Part 1, journey `story check` (`test/journeys/story-check.test.js`):
   1. A fixture breaking each invariant once → 8 lines, each naming the story, the cause and its fix command; exit 1.
   2. A clean fixture → "story check: clean", exit 0; the store's bytes unchanged after either run.
   3. No `gh` on `PATH` → invariant 8 reported as skipped with the reason, the other 7 still run.
-  4. `--base`: a break present on the base → exit 0; a new break → exit 1 naming it. `--json` → the same as data.
+  4. `--new`: a snapshot taken by `story check`, then `--new` → exit 0; a change adding one break → `--new` names
+     only it, exit 1; `trickster merge` refuses on that new break and passes once it is gone. `--json` → the same
+     as data.
   5. An Inbox item with 4 `decision` entries → `story log` and `story show --full` print all 4.
   6. A forced fact → listed after the invariants; an old fact without `via` → not a break of invariant 6.
 Part 1, rules (`test/story-invariants.test.js`): each invariant's pure function on its edge (a part story with its
@@ -173,7 +177,7 @@ The real run: `trickster update` on a real list's copy, the cleanup round throug
 
 Specced 28-11: the owner's Q&A rounds and decisions on #313's log, the 28-11 audit; spec review 28-11 (CHANGES, 5
 gaps) applied. Parts 5 and 6 wait for the board sweep (#283). Part 1 tests first: commit "Tests first: #313 part 1
-story check (failing)" (10 failing: 6 in `test/journeys/story-check.test.js`, 4 in `test/story-invariants.test.js`;
-`--base` not yet tested: the list is not in git, so its base is undefined).
+story check (failing)", then "Tests first: #313 part 1 snapshot instead of base (failing)" (owner 28-11: `--new`
+against the last check's snapshot and the local merge gate replace `--base` and CI).
 Split (owner 28-11): the old story becomes a main (its "Done when" kept) holding the new child; over the mains cap
 the split still happens and `story check` lists it in Needs you. No open questions.

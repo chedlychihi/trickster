@@ -29,9 +29,10 @@ Then one sweep proposes outcome mains and the move of every story under them, as
 ## Build parts (each one PR, its own tests-first commit)
 
 1. Invariant checker and readable log. `story check` with the 8 invariants and the forced-fact list, read-only;
-   session start runs it; CI runs it `--base`. `story log` and `story show --full` print every entry, an Inbox
-   item's too. Done when: each invariant reports its broken stories with a fix command on a fixture; a clean list
-   prints one line and exits 0; CI fails a PR only for an invariant it newly breaks; an Inbox item's entries print.
+   session start runs it; `trickster merge` runs it `--new` (against the last check's snapshot). `story log` and
+   `story show --full` print every entry, an Inbox item's too. Done when: each invariant reports its broken stories
+   with a fix command on a fixture; a clean list prints one line and exits 0; the merge gate refuses only a break
+   new since the snapshot; an Inbox item's entries print.
 2. Types and migration. Step and log `type` with required fields and writers, the 10-step limit, the migration and
    the `REPAIRS` step above. Done when: every write path stores a type; a write missing a field is refused by name;
    the migration types every entry of a real list copy, no text lost, twice without a change.

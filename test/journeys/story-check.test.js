@@ -1,6 +1,7 @@
 // `trickster story check` (docs/specs/self-maintaining-stories.md Flow 8, Invariants; parts file, part 1): the
 // invariant checker run through the CLI on a fixture list in a temp project, gh faked (TRICKSTER_GH); and `story log`
-// / `story show --full` printing every log entry of an Inbox item.
+// / `story show --full` printing every log entry of an Inbox item; `--new` against the last check's snapshot, and the
+// merge gate refusing a break new since it.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -8,6 +9,9 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT } = require("../helpers/project");
 const { storyProject, CLI } = require("../helpers/story-mgmt");
+const { shipping, read } = require("../helpers/ship");
+const { openStore } = require("../../scripts/story/store");
+const { addStory, setStory } = require("../../scripts/story/stories");
 
 const FAKE_GH = path.join(ROOT, "test", "helpers", "fake-gh.js");
 const AT = "2026-11-20T10:00:00.000Z";
@@ -132,6 +136,46 @@ test("story check without gh on PATH: invariant 8 skipped with its reason, the o
   assert.ok(lines(run.stdout + run.stderr).some((line) => /\b8\b/.test(line) && /skip/i.test(line) && /\bgh\b/.test(line)), `invariant 8 skipped, naming gh\n${run.stdout}`);
   for (const id of [1, 2, 3, 4, 5, 6, 7]) assert.equal(naming(run.stdout, id).length, 1, `#${id} still checked\n${run.stdout}`);
   assert.deepEqual(naming(run.stdout, 8), [], "the closed PR is not judged without gh");
+});
+
+/** A Done story with no merge record nor resolution: an invariant 2 break added to a list */
+const addBreak = (file, id) => {
+  const list = JSON.parse(fs.readFileSync(file, "utf8"));
+  list.items.push(item(id, `New break ${id} é`, { stage: "done", doneAt: AT }));
+  list.next = id + 1;
+  fs.writeFileSync(file, JSON.stringify(list, null, 2));
+};
+
+test("story check --new: only a break added since the last check's snapshot is reported", (t) => {
+  const p = checked(t, BROKEN);
+  assert.equal(p.check().status, 1, "the snapshot: the 8 known breaks");
+  let run = p.check(["--new"]);
+  assert.equal(run.status, 0, `nothing new\n${run.stdout}${run.stderr}`);
+  for (const id of [1, 2, 3, 4, 5, 6, 7, 8]) assert.deepEqual(naming(run.stdout, id), [], `#${id} is known`);
+  addBreak(path.join(p.state, "stories.json"), 15);
+  run = p.check(["--new"]);
+  assert.equal(run.status, 1, run.stdout + run.stderr);
+  assert.equal(naming(run.stdout, 15).length, 1, `the new break named\n${run.stdout}`);
+  for (const id of [1, 2, 3, 4, 5, 6, 7, 8]) assert.deepEqual(naming(run.stdout, id), [], `#${id} is not new`);
+});
+
+test("trickster merge refuses a story-list break new since the last check, and merges once it is gone", (t) => {
+  const p = shipping(t); const store = openStore(p.wt);
+  store.change((list) => addStory(list, { title: "Gate feature", kind: "feature" }));
+  p.commit("A/input.txt", "implemented"); assert.equal(p.run("ship", p.args).status, 0);
+  store.change((list) => setStory(list, 1, { pr: 1, branch: "feature/x" }));
+  store.record({ story: "1", kind: "tests-written", by: "test-writer", data: { commit: "abc1234", branch: "feature/x", failing: 1 } });
+  const snapshot = p.run("story", ["check"]);
+  assert.equal(snapshot.status, 0, snapshot.stdout + snapshot.stderr);
+  addBreak(store.file, 2);
+  let run = p.run("merge", ["1"]);
+  assert.equal(run.status, 1, `refused on the new break\n${run.stdout}${run.stderr}`);
+  assert.match(run.stdout + run.stderr, /#2\b/);
+  assert.equal(read(p.file)[0].state, "OPEN", "nothing merged");
+  const list = JSON.parse(fs.readFileSync(store.file, "utf8"));
+  fs.writeFileSync(store.file, JSON.stringify({ ...list, items: list.items.filter((one) => one.id !== 2) }, null, 2));
+  run = p.run("merge", ["1"]);
+  assert.equal(run.status, 0, run.stdout + run.stderr);
 });
 
 test("story check: a forced fact is listed after the invariants; an old agent fact without via is no break", (t) => {
