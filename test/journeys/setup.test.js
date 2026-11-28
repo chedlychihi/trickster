@@ -102,10 +102,10 @@ test("setup --answers merges the ask rule into existing settings, never replacin
 });
 
 // #294: trickster's own allow list (owner 28-11): its CLI, the tests and the git flow, in both shells, and the read-only
-// PowerShell helpers; rtk is a personal tool, never in the core list
+// PowerShell helpers; rtk is a personal tool, never in the core list. Card review 28-11: no `node --test *` (runs inline
+// code through `--import data:`) and no `git fetch origin*` (`--upload-pack` runs a local command)
 const ALLOW = [
-  ...["trickster *", "node --test *", "npm test", "git worktree add *", "git worktree remove *", "git fetch origin*",
-    "git merge origin/*", "git switch *", "git add *", "git commit *"].flatMap((command) => [`Bash(${command})`, `PowerShell(${command})`]),
+  ...["trickster *", "npm test", "git worktree add *", "git worktree remove *", "git merge origin/*", "git switch *", "git add *", "git commit *"].flatMap((command) => [`Bash(${command})`, `PowerShell(${command})`]),
   ...["Get-Content *", "Select-String *", "Get-ChildItem *", "Get-CimInstance Win32_Process *", "Get-Process *", "Test-Path *"].map((command) => `PowerShell(${command})`),
 ];
 const withSettings = (t, permissions) => {
@@ -121,7 +121,7 @@ test("the offered allow list is trickster's own: no arbitrary-code pattern and n
   for (const rule of offered) {
     const command = /^(?:Bash|PowerShell)\((.+)\)$/.exec(rule)?.[1];
     assert.ok(command && !command.startsWith("*"), `a command rule, never a bare wildcard: ${rule}`);
-    assert.doesNotMatch(command, /^(?:node(?! --test \*$)|npx|npm(?! test$)|bash|sh|cmd|pwsh|powershell|python|iex|invoke-expression|start-process|rtk)\b/i, rule);
+    assert.doesNotMatch(command, /^(?:node|git fetch|npx|npm(?! test$)|bash|sh|cmd|pwsh|powershell|python|iex|invoke-expression|start-process|rtk)\b/i, rule);
   }
 });
 
