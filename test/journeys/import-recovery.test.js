@@ -16,6 +16,20 @@ test("import recovery: doctor rebuilds a deleted story list from imported facts"
   assert.match(ok(p.run(["story", "list"])), /Keep the open change/);
 });
 
+test("import recovery: a list rebuilt by doctor keeps the maxId floor of the stories the adapter left out", (t) => {
+  const p = fixture(t);
+  p.data.maxId = 120;
+  put(path.join(p.old, "state.json"), p.data);
+  ok(p.import());
+  fs.rmSync(path.join(p.state, "stories.json"));
+  const gh = path.join(p.dir, "github.json");
+  put(gh, []);
+  const env = { ...process.env, TRICKSTER_GH: path.join(__dirname, "../helpers/fake-gh.js"), FAKE_GH_FILE: gh };
+  ok(p.run(["doctor", "--restore"], p.main, env));
+  ok(p.run(["story", "add", "Past the done ids", "--kind", "chore"]));
+  assert.deepEqual(read(path.join(p.state, "stories.json")).items.map((s) => s.id), [7, 42, 121]);
+});
+
 for (const evidence of ["import.json", "facts.jsonl"]) {
   test(`import recovery: ${evidence} alone allows restoring a clone`, (t) => {
     const p = fixture(t);
