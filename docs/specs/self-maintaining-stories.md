@@ -192,3 +192,4 @@ is the merging PR's own stories, never board-wide drift; the snapshot is refresh
 stays out of the gate until part 2.
 Split (owner 28-11): the old story becomes a main (its "Done when" kept) holding the new child; over the mains cap
 the split still happens and `story check` lists it in Needs you. No open questions.
+Part 2 tests first: commit "Tests first: #313 part 2 typed steps, logs, migration (failing)" (22 failing).
