@@ -18,7 +18,8 @@ session start. Offer Light when the user is busy or a usage limit hit. A mode ch
   - proposals and new questions are `later` log entries (`story log <id> --kind later "<text>"`), on the Inbox item
     when no story is in play; a choice the spec covers takes the recommended option as a `decision` log entry;
   - never add `later: …`, `morning: …` or `Decided: …` steps;
-  - never merge, approve a lane, restart the user's dashboard or stop a process they started;
+  - never merge a single PR (`trickster merge <pr>`), approve a lane, restart the user's dashboard or stop a process they
+    started; a merge train (`trickster merge --train`) may merge by the start rule of `batch.md`;
   - stop at the length, an empty plan or a usage limit, with the list updated and a session hand-off saved;
   - any message from the user ends Away (mode back to `modes.default`, `awayUntil` unset): show the block again.
 

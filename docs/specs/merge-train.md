@@ -93,3 +93,11 @@ Hosted CI; GitLab-style per-PR stacking; retrying a red single PR; forks; priori
 Spec agreed 28-11 (owner Q&A, 3 rounds); spec review gaps settled. Tests first: commit "Tests first: #291 merge train
 (failing)" (18 failing: 9 journeys in `test/journeys/merge-train.test.js`, 9 rules in `test/merge-train.test.js`; the
 train's module `scripts/ship/train.js` exports `pick`, `startRule`, `halves`).
+
+Built (#291): `trickster merge --train [--max <n>]` (`scripts/ship/train.js`; `merge.js` shares its ready checks and
+holds the merge lock; `merge-gate.js` marks a lane or audit red so a train splits on it; `dev-release.js` split into
+`versionCommit` and `publish`), `merge.trainMax` / `merge.trainWaitMinutes` (config, no migration), `doctor`'s note
+of test files no lane names, this repo's lanes split (ship, install, lib; `unit` names the rest), the orchestrate
+skill's start rule and Away trains, and a Running now row per train (`<state>/checks/<id>.json`, `train · n PRs`,
+lane "merge gate"). Not built: the heavy-job slot for a train's gate (a single merge's gate takes none either); High
+risk reads the story's `risk` field, absent until #290.
