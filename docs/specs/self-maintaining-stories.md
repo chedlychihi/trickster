@@ -17,7 +17,8 @@ Flow:
   2. A main's cycle: `proposed` → `active` (owner accepts) → `done` when every "Done when" line holds and the owner
      confirms; its open children then go through the sweep (a new main, loose, or `wont-do`), never stranded; then
      `retired` (kept, read-only).
-  3. Caps limit work in progress only, per main and overall: a story counts while in Tests, Build, Review or Checks.
+  3. Caps limit work in progress only: 2 per main and 4 across all mains (Settings); a story counts while in Tests,
+     Build, Review or Checks.
      Planned stories (To do) are unlimited, ranked and always visible. A story held by a cap waits in To do with a
      fact naming the cap; the cap-queued Inbox item goes away: nothing hides in the Inbox for capacity.
   4. Steps are typed: `todo` (one thing, at most one PR), `question` (asks the owner; its answer clears the needs-you
@@ -45,11 +46,13 @@ Who can do what: the owner accepts, confirms and retires mains, answers question
   `story check`; only its offered fixes write, each through its own command.
 Created / changed: `stories.json` FORMAT 3 (step and log `type`; main `state`, `doneWhen`; story `moves`; `labels`);
   `MIGRATIONS` `to: 3`; `scripts/story/check-invariants.js` (new); facts.js writer gate; steps.js; sync.js merge path;
-  inbox.js (no cap-queued item); the agent-stop hook (agent facts).
+  inbox.js (no cap-queued item); the agent-stop hook; `story log`/`show --full` print every entry; config.js SCHEMA
+  and DEFAULTS gain `stories.caps.inFlight` (optional integer >= 1; no migration step).
 Ends / cleanup: nothing is deleted; retired mains and `imported` entries stay readable. Worktrees on merged-PR
   branches are named by invariant 8 and removed through `project-cleanup`.
-Settings: `stories.caps.openPerMain` (5, now stories in Tests, Build, Review or Checks), `stories.caps.mains` (7,
-  active mains), `stories.doneWhenMax` (5, also for a main). The overall cap's key: see Status.
+Settings: `stories.caps.openPerMain` (default 2, was 5; stories in Tests, Build, Review or Checks under one main),
+  `stories.caps.inFlight` (new, default 4; the same stages across all mains), `stories.caps.mains` (7, active mains),
+  `stories.doneWhenMax` (5, also for a main).
 Notifications: none. Session start and CI print the check (clean: one line "story check: clean"); the merge's
   step-home question shows in Needs you.
 Touches: `story-management.md` (mains, steps, log kinds, caps, the 120 limit: superseded here); the board sweep
@@ -59,7 +62,7 @@ Reuse: orchestrate.js `--fix` (invariants 1-3); the `--force` gate (facts.js `fo
   `migrate-steps.js` `REPORT`/`IDEA`; `sweep.js`, `sweep-apply.js` (#283); `resolve.js` `moved`; `mains.js`.
 Not included: auto-closing or auto-retiring anything; a main under a main; issue sync beyond today's intake;
   rewriting `imported` text; a full sweep at merge; a Board redesign.
-Open questions: one, in `## Status`.
+Open questions: none.
 
 ## Spec values
 
@@ -104,9 +107,11 @@ Migration typing (per entry, first match wins, text and date kept): a step match
   cap-queued Inbox items return to To do under their main with a cap fact.
 
 Build order (each part one PR, its own tests-first commit):
-1. Invariant checker. `story check` with the 8 invariants, read-only; session start runs it; CI runs it `--base`.
-   Done when: each invariant reports its broken stories with a fix command on a fixture; a clean list prints one
-   line and exits 0; CI fails a pull request only for an invariant it newly breaks.
+1. Invariant checker and readable log. `story check` with the 8 invariants, read-only; session start runs it; CI
+   runs it `--base`. `story log` and `story show --full` print every log entry, also on an Inbox item (today they
+   print none there). Done when: each invariant reports its broken stories with a fix command on a fixture; a clean
+   list prints one line and exits 0; CI fails a PR only for an invariant it newly breaks; an Inbox item's entries
+   all print.
 2. Types and migration. FORMAT 3: step and log `type`, required fields, writers refused by type, the 10-step limit;
    the `to: 3` step. Done when: every write path stores a type; a write missing a field is refused by name; the
    migration types every entry of a real list copy, unknown ones `imported`, no text lost, twice without a change.
@@ -131,6 +136,7 @@ Part 1, journey `story check` (`test/journeys/story-check.test.js`):
   2. A clean fixture → "story check: clean", exit 0; the store's bytes unchanged after either run.
   3. No `gh` on `PATH` → invariant 8 reported as skipped with the reason, the other 7 still run.
   4. `--base`: a break present on the base → exit 0; a new break → exit 1 naming it. `--json` → the same as data.
+  5. An Inbox item with 4 `decision` entries → `story log` and `story show --full` print all 4.
 Part 1, rules (`test/story-invariants.test.js`): each invariant's pure function on its edge (a part story with its
   link on the next PR is clean; a Done story with `--no-pr` resolution is clean; exactly 10 open steps is clean).
 Part 2, journey types (`test/journeys/story-types.test.js`):
@@ -138,10 +144,8 @@ Part 2, journey types (`test/journeys/story-types.test.js`):
   2. Refused: a `report` without `verdict`, a `stage-move` written by a person, a `decision` without `source`, the
      11th open step (naming split or park) → each refused by name; nothing written.
   3. An agent (`TRICKSTER_AGENT` set) writing a `decision` → refused.
-Part 2, migration (`test/story-migration-types.test.js`): a fixture with each old step and log shape (agent prefixes,
-  date-led, `auto:`, `later`, `moved-in`, free text) → every entry typed, the untypeable ones `imported` with text,
-  date and `by` kept; entry count before = after; a cap-queued Inbox item → To do with a cap fact; a second run
-  changes nothing; the `MIGRATIONS` step's own test.
+Part 2, migration (`test/story-migration-types.test.js`): each old step and log shape → typed, the rest `imported`
+  with text, date and `by` kept; counts equal; a cap-queued Inbox item → To do with a cap fact; a rerun is a no-op.
 Part 3, journey facts (`test/journeys/story-facts-by-tool.test.js`):
   1. `story fact <id> merged` and `story fact <id> approved` by hand → refused naming the tool; nothing written.
   2. The owner's `--force "<reason>"` → a `forced` fact with the reason; an agent's `--force` → refused.
@@ -153,14 +157,14 @@ Part 5, journey merge and caps (`test/journeys/story-merge-sweep.test.js`):
   1. A fake merge with two open steps → Done, `stage-move` and `merged` entries, old needs-you lines gone, one
      Needs-you question proposing a home for each step.
   2. A part story's merge with a part open → its link moves to the next PR; invariant 1 clean.
-  3. Five stories in Build/Review under one main, a sixth starts → it stays in To do, ranked, with a cap fact; no
-     Inbox item.
+  3. Two stories in Build/Review under one main, a third starts → it stays in To do, ranked, with a cap fact naming
+     `openPerMain`; four in flight across mains, a fifth → To do with a fact naming `inFlight`; no Inbox item.
   4. Race: two merges for stories under one main at the same second → both Done, one locked write each, no lost fact.
   5. Triage accepts a story on line 2 of a main → `moves` 2; `story show <main>` lists it under that line.
 Part 6, journey cleanup (`test/journeys/story-board-cleanup.test.js`): a messy fixture (area mains, merged-not-moved
   stories, report steps) → one sweep round proposes outcome mains and moves; an apply file of the owner's picks →
   `story check` clean; a declined proposal leaves its story where it was.
-Rules (unit): main states and refusals; the writer table; typing patterns; cap counting by stage.
+Rules (unit): main states; the writer table; typing patterns; cap counting; config refuses `inFlight` 0.
 Test files: `test/journeys/story-check.test.js`, `test/story-invariants.test.js`,
   `test/journeys/story-types.test.js`, `test/story-migration-types.test.js`,
   `test/journeys/story-facts-by-tool.test.js`, `test/journeys/story-whole-text.test.js`,
@@ -169,9 +173,5 @@ The real run: `trickster update` on a real list's copy, the cleanup round throug
 
 ## Status
 
-Drafted 28-11 from the owner's three Q&A rounds on #313's log, the 28-11 story audit and the story-management spec;
-round 3 (merge, caps, agent facts, `moves`, CI, step limits) folded in. Depends on the board sweep (#283), not on
-main yet: parts 5 and 6 wait for it. Next: the spec review, then part 1's tests first.
-
-Open question (for the owner): the overall work-in-progress cap (round 1 "per main and overall") has no key or
-number yet: a new `stories.caps.inFlight`, or today's `dashboard.wip`?
+Specced 28-11: the owner's 3 Q&A rounds on #313's log, the overall cap and readable log (owner 28-11), the 28-11
+audit. Parts 5 and 6 wait for the board sweep (#283). Next: spec review, part 1's tests first. No open questions.
