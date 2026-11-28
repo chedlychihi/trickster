@@ -179,5 +179,9 @@ Specced 28-11: the owner's Q&A rounds and decisions on #313's log, the 28-11 aud
 gaps) applied. Parts 5 and 6 wait for the board sweep (#283). Part 1 tests first: commit "Tests first: #313 part 1
 story check (failing)", then "Tests first: #313 part 1 snapshot instead of base (failing)" (owner 28-11: `--new`
 against the last check's snapshot and the local merge gate replace `--base` and CI).
+Part 1 built 28-11 (`scripts/story/check-invariants.js`; `trickster merge` runs it before its lane gate): `--new`
+reads the snapshot but never saves it, so a refused merge stays refused until the break is fixed or a plain check
+records it; invariant 7 counts today's `stories.caps.openPerMain` until part 5; a `--force` on a field no fact decided
+now leaves a forced fact too. Not yet: session start running the check.
 Split (owner 28-11): the old story becomes a main (its "Done when" kept) holding the new child; over the mains cap
 the split still happens and `story check` lists it in Needs you. No open questions.

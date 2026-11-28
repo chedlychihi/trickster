@@ -69,11 +69,11 @@ function checkInvariants({ items = [], facts = [], prs = [], worktrees = [], clo
 const forcedFacts = (facts, clone) => facts.filter((one) => one.kind === "forced" || one.via === "forced")
   .map((one) => ({ story: localIdOf(one, clone) ?? one.story, fields: one.data?.fields || { kind: one.kind }, reason: one.data?.reason || "", by: one.by, ts: one.ts }));
 
-/** git and gh read for the check: { prs (null without gh), skipped (why), worktrees } */
-function gather(store, { env = process.env } = {}) {
+/** git and gh read for the check: { prs (null without gh), skipped (why), worktrees }; repo: the --repo gh names (the merge gate's) */
+function gather(store, { env = process.env, repo = null } = {}) {
   let prs = null;
   let skipped = null;
-  try { prs = ghJson(["pr", "list", "--state", "all", "--limit", "500", "--json", "number,state,headRefName"], { env, cwd: store.root }) || []; } catch (error) { skipped = error.message; }
+  try { prs = ghJson(["pr", "list", ...(repo ? ["--repo", repo] : []), "--state", "all", "--limit", "500", "--json", "number,state,headRefName"], { env, cwd: store.root }) || []; } catch (error) { skipped = error.message; }
   let worktrees = [];
   try {
     const text = execFileSync("git", ["worktree", "list", "--porcelain"], { cwd: store.root, encoding: "utf8", windowsHide: true, timeout: 60000, stdio: ["ignore", "pipe", "ignore"] });
@@ -83,8 +83,8 @@ function gather(store, { env = process.env } = {}) {
 }
 
 /** The whole check of a store → { breaks, fresh (new since the snapshot), skipped, forced, snapshot } */
-function run(store, { env = process.env, save = true } = {}) {
-  const { prs, skipped, worktrees } = gather(store, { env });
+function run(store, { env = process.env, save = true, repo = null } = {}) {
+  const { prs, skipped, worktrees } = gather(store, { env, repo });
   const { facts } = require("./facts").readFacts(store.factsFile);
   const breaks = checkInvariants({ items: store.read().items, facts, prs, worktrees, clone: store.clone(), config: store.config });
   const file = path.join(store.dir, SNAPSHOT);
@@ -120,10 +120,10 @@ function main(rest, { store, env, out }) {
 }
 
 /** The merge gate (trickster merge): a refusal naming each break new since the last check, else null */
-function gate(root, { env = process.env } = {}) {
+function gate(root, { env = process.env, repo = null } = {}) {
   let store;
   try { store = require("./store").openStore(root); } catch (error) { console.log(`Story check skipped: ${error.message}`); return null; }
-  const { fresh, snapshot } = run(store, { env, save: false });
+  const { fresh, snapshot } = run(store, { env, save: false, repo });
   if (!fresh.length) return null;
   return [`Merge refused: the story list has ${fresh.length} break${fresh.length === 1 ? "" : "s"} new since the last trickster story check${snapshot ? "" : " (no snapshot yet: every break counts)"}:`,
     ...fresh.map(lineOf), "Fix them, or run trickster story check to record them as known, then merge again."].join("\n");
