@@ -106,6 +106,11 @@ test("the prompt-free alternatives, plain commands and mentions get no trap", ()
   ]) assert.equal(kind(command), null, command);
 });
 
+test("a blocking trap later in the same text wins over a prompting one", () => {
+  assert.equal(kind("git reset --hard origin/main; sleep 5"), "sleep");
+  assert.equal(kind("git -C ../work reset --hard origin/main"), "reset-hard");
+});
+
 test("each prompting trap's message names its prompt-free alternative", () => {
   assert.match((trapFor("git reset --hard origin/main")?.message ?? ""), /git merge origin\//);
   assert.match((trapFor("git merge --no-commit origin/feature/x")?.message ?? ""), /PR branch/);
