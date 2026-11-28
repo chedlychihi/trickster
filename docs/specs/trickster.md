@@ -579,8 +579,8 @@ from `<state>/pkg/current.json`; `trickster merge` updates the main checkout aft
 update --latest` (session start, `/sync`); until `/reload-plugins` hooks run the newer copy and say so. Spec: [dev-pin](dev-pin.md).
 
 Planner (#87, #326) built: `story plan --path` prints the ranked path (ship blockers, `leverage`, unblocks, in progress,
-Next order, estimate; each spec's `Depends on`), lanes, parked, postponed, merged-not-moved and file or FORMAT Clashes
-(`planner.js`, `specs.js`); `card save` warns of overlaps. Specs: [planner](planner.md), [spec-aware-planner](spec-aware-planner.md).
+Next order, estimate; each spec's `Depends on`), lanes, parked, postponed, merged-not-moved and file or FORMAT Clashes; `card save` warns of overlaps;
+the sweep's Path question shows it (OK sets the batch); the dashboard head and Today show the Plan. Specs: [planner](planner.md), [spec-aware-planner](spec-aware-planner.md).
 
 CPU cap (#86, #223) built: a capped check warns at its start, names the cap in a lane's timeout reason, runs Windows lane
 children on every CPU except 0-1, and doctor names the cap (`scripts/lib/cpu.js`, `test/cpu-cap.test.js`). Hook shell-traps (#295) prints a prompting command's prompt-free way.
