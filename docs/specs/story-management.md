@@ -80,7 +80,10 @@ Read 25-11 (`docs/references/jira.md`, `linear.md`, `github-issues.md`):
   <n> | decline --reason "…" | snooze --until <YYYY-MM-DD> | snooze --on <n>`.
 - Steps: `story step <id> "<text>"` adds a to-do (text up to 120 characters; longer goes to `details`);
   `step-done` / `step-undo` as today; `story task` / `tick` / `untick` become aliases. `story log <id> --kind <kind>
-  "<text>"` (up to 2000 characters).
+  "<text>"` (up to 2000 characters). A step whose text is an agent report (the migration's report pattern: an agent
+  name and a colon, `auto:`, `Codex`, `Your note`, …) is refused naming `story log <id> --kind report` (#276).
+- A merge whose story's only open steps are reports closes it: each report step stays, resolved `moved`, and its text
+  joins the log (kind `report`; `Your note` lines kind `note`); a real to-do among them keeps the refusal below (#276).
 - Resolve: `story resolve <id>[.<step>] <kind> [--to n] [--pr n] [--reason "…"] [--until date]`; a story with open
   steps is refused: `#<id> has <n> open steps (<ids>): resolve each with trickster story resolve <id>.<step> <kind>`.
   `done` needs the story's merge fact (on a story with parts: the last part's) or `--no-pr --reason` (docs or research
