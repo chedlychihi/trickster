@@ -85,11 +85,13 @@ async function run(root, text, { env = process.env, timeoutMinutes: flag } = {})
     saveJob(store, job); record(store, job, "codex-started");
   } finally { lock(); }
   const rules = Cards.rules("codex", { root, config: store.config });
-  const slot = await acquireHeavy({ mode: currentMode(root, store.config), job: "codex-run", story: item.id });
+  const mode = currentMode(root, store.config); // read once, at job start
+  const slot = await acquireHeavy({ mode, job: "codex-run", story: item.id });
   let result;
   try {
     result = await require("../lanes/runner").attempt(job.worktree, { executable: launch.executable,
-      args: [...launch.prefix, ...codexArgs(job.worktree, job.report)], input: `${card.text}\n\n${rules}\n`, timeoutMinutes },
+      args: [...launch.prefix, ...codexArgs(job.worktree, job.report)], input: `${card.text}\n\n${rules}\n`, timeoutMinutes,
+      lowerPriority: mode === "Away" && store.config.modes.awayPriority === "below-normal" },
     require("../lanes/environment").scrubEnvironment(env));
   } finally { await slot.release(); }
   let reason = result.reason || result.error || (result.code !== 0 ? `exit ${result.code}` : !fs.existsSync(job.report) ? "no report" : null);
