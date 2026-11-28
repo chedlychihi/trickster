@@ -2,7 +2,8 @@
 // (fetched into the private ref refs/trickster-merge/<pid>, never trusted from FETCH_HEAD) runs in a temp worktree: the
 // lanes its changed files select (docs-only PRs included; none selected: every lane) with the BASE's config, then
 // `doctor --audit` with the base's baselines. A changed file whose finding count rises over the base's blocks the merge;
-// every other finding is a note. The worktree and the ref are removed on green, red and error. Tests: test/ship-merge.test.js.
+// every other finding is a note. A head changing only the version files over its one parent (the dev channel's Version
+// commit) reuses the lanes the parent's saved green check ran (same sha, command and files); only the others run. The worktree and the ref are removed on green, red and error. Tests: test/ship-merge.test.js.
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -19,6 +20,7 @@ const { pidAlive } = require("../lib/parent-watch");
 const REFS = "refs/trickster-merge";
 const WORKTREES = { prefix: "trickster-merge-", label: "Merge gate" };
 const BASELINES = ["doc-sizes.json", "near-copies.json", "test-quality.json"];
+const VERSION_FILES = ["package.json", ".claude-plugin/plugin.json"];
 const warn = (line) => console.log(`Merge gate: warning: ${line}`);
 
 /** Removes the private refs of merges whose process is gone */
@@ -40,7 +42,15 @@ function baseBaselines(root, base) {
   return dir;
 }
 
-const countBy = (findings) => findings.reduce((counts, one) => counts.set(one.file, (counts.get(one.file) || 0) + 1), new Map());
+/** The single parent of `sha` when `sha` changes nothing but the version files (the dev channel's Version commit), else null */
+function versionParent(root, sha) {
+  const [, parent, other] = git(root, "rev-list", "--parents", "-n", "1", sha).split(" ");
+  if (!parent || other) return null;
+  const files = git(root, "diff", "--name-only", "--no-renames", "-z", parent, sha).split("\0").filter(Boolean);
+  return files.length && files.every((file) => VERSION_FILES.includes(file)) ? parent : null;
+}
+
+const countBy =(findings) => findings.reduce((counts, one) => counts.set(one.file, (counts.get(one.file) || 0) + 1), new Map());
 
 /** The audit rule: [{ blocked: [finding], notes: [file] }] of the head's findings against the base's, per changed file */
 async function judge(ctx, gate, { dir, base, files, baselines }) {
@@ -76,7 +86,9 @@ async function localGate(ctx, gate, pr) {
       if (Status.reusable(certified, sha, lanes)) console.log(`Merge gate: reused green check of ${short}`);
       else {
         const cache = cacheFor(trust, gate.config.state.retentionDays);
-        for (const lane of lanes) {
+        const parent = versionParent(root, sha), reused = parent ? Status.greenLanes(certified, parent, lanes) : [];
+        if (reused.length) console.log(`Merge gate: ${short} changes only the version files: reused green ${reused.map((lane) => lane.name).join(", ")} of ${parent.slice(0, 7)}`);
+        for (const lane of lanes.filter((one) => !reused.includes(one))) {
           console.log(`${lane.name}: running ${lane.command}`);
           const result = await runCachedLane(dir, lane, { trust, pass, cache, noCache: false });
           console.log(`${lane.name}: ${result.status}${result.reason ? ` ${result.reason}` : ""}`);
@@ -101,4 +113,4 @@ async function localGate(ctx, gate, pr) {
   }
 }
 
-module.exports = { localGate };
+module.exports = { localGate, VERSION_FILES };

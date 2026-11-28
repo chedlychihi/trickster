@@ -13,11 +13,10 @@ const { git } = require("./context");
 const Status = require("./status");
 const { gh, ghJson } = require("../lib/gh");
 const { readChecks, report, refusal } = require("./pr-checks");
-const { localGate } = require("./merge-gate");
+const { localGate, VERSION_FILES: FILES } = require("./merge-gate");
 const { nextDevVersion } = require("../lib/dev-version");
 const { isProtected } = require("../lib/branches");
 
-const FILES = ["package.json", ".claude-plugin/plugin.json"];
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** The version this merge takes, from the remote's tags (GitHub's, not this clone's) */
