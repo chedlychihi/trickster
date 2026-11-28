@@ -14,8 +14,9 @@ const QUICK = ["S", "M"];
 const ageOf = (at, now) => Math.max(0, Math.floor((now - (Date.parse(at) || now)) / DAY));
 const namedId = (text, self) => [...String(text ?? "").matchAll(/#(\d+)(?!\d)/g)].map((match) => Number(match[1])).find((id) => id !== self);
 // An entry as its apply item (Spec values "Apply file") plus ageDays; `text` kept for a re-home's line
-const strip = ({ named, size, ...entry }) => entry;
-const byAge =(a, b) => b.ageDays - a.ageDays || a.id - b.id || (a.step ?? 0) - (b.step ?? 0);
+const strip = ({ named, size, since, ...entry }) => entry;
+// Oldest first: the exact time (`since`, ms), then the id and step
+const byAge = (a, b) => a.since - b.since || a.id - b.id || (a.step ?? 0) - (b.step ?? 0);
 
 /** The Inbox items to triage: not snoozed, or woken by management-facts' `wake`; oldest first, each its proposed exit */
 function triageOf(items, { now, facts = [], clone = null } = {}) {
@@ -28,7 +29,7 @@ function triageOf(items, { now, facts = [], clone = null } = {}) {
     const exit = !named ? { exit: "accept", ...(item.parent ? { main: item.parent } : {}) }
       : named.level === "main" ? { exit: "accept", main: named.id }
         : { exit: planner.isOpen(named) ? "accept" : "duplicate", target: named.id };
-    return { kind: "triage", id: item.id, ...exit, updatedAt: item.updatedAt, ageDays: ageOf(item.touchedAt, now), named: Boolean(named) };
+    return { kind: "triage", id: item.id, ...exit, updatedAt: item.updatedAt, ageDays: ageOf(item.touchedAt, now), since: Date.parse(item.touchedAt) || now, named: Boolean(named) };
   }).sort(byAge);
 }
 
@@ -51,7 +52,7 @@ function buriedOf(items, now) {
       if (item.stage !== "done" && !IDEA.test(text)) continue;
       const target = homeOf(items, item, text);
       rehome.push({ kind: "rehome", id: item.id, step: step.id, exit: "moved", ...(target !== undefined ? { target } : {}), updatedAt: item.updatedAt,
-        ageDays: ageOf(step.addedAt || step.at, now), text, ...(step.size ? { size: step.size } : {}) });
+        ageDays: ageOf(step.addedAt || step.at, now), since: Date.parse(step.addedAt || step.at) || now, text, ...(step.size ? { size: step.size } : {}) });
     }
   }
   return { rehome: rehome.sort(byAge), auto };
@@ -100,7 +101,7 @@ function sweepText(list, swept, planText) {
     ...section("Triage", swept.counts.triage, swept.triage.map((entry) => `#${entry.id} (${titleOf(list, entry.id)}) · ${entry.ageDays} d · ${exitLine(entry)}`)),
     ...section("Re-home", swept.counts.rehome, swept.rehome.map((entry) => `#${entry.id}.${entry.step} (${titleOf(list, entry.id)}) · ${entry.ageDays} d · ${exitLine(entry)}`)),
     ...section("Quick wins", swept.counts.quickWins, swept.quickWins.map((entry) => `#${entry.id} (${planner.shortName(entry.title)}) · ${entry.size} · ${entry.minutes} min${entry.unblocks.length ? ` · unblocks ${entry.unblocks.map((id) => `#${id}`).join(", ")}` : ""}${entry.apply ? ` · ${exitLine(entry.apply)}` : ""}`)),
-    "Path", planText,
+    ...(planText.startsWith("Path") ? [planText] : ["Path", `  ${planText}`]),
     ...section("Auto", swept.auto.length, swept.auto.map((entry) => `#${entry.id}.${entry.step} to the log: ${entry.text}`)),
   ].join("\n");
 }
