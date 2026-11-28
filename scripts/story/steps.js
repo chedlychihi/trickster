@@ -11,6 +11,11 @@ function makeStep(id, value, { now, stage, done = false, by = "claude" } = {}) {
 // A step resolved other than done (moved, duplicate, wont-do, parked) has no tick and is not one of the open steps.
 const noTick = (step) => Boolean(step.resolution) && step.resolution.kind !== "done";
 const openSteps = (steps) => steps.filter((step) => !step.done && !noTick(step)).length;
+/** The steps a count shows (the panel's `Steps · d/t`, a card's `☑ d/t`): those with a tick, d of them done */
+function stepCount(steps = []) {
+  const counted = steps.filter((step) => !noTick(step));
+  return { done: counted.filter((step) => step.done).length, total: counted.length };
+}
 
 function changeStep(item, change, { now, by = "claude" } = {}) {
   const steps = [...(item.steps || [])];
@@ -32,4 +37,4 @@ function changeStep(item, change, { now, by = "claude" } = {}) {
   return { item: { ...item, steps, nextStep } };
 }
 
-module.exports = { makeStep, changeStep, noTick, openSteps };
+module.exports = { makeStep, changeStep, noTick, openSteps, stepCount };

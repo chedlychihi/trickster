@@ -1,16 +1,17 @@
 // The story panel (docs/specs/dashboard-part4.md "Panel, top to bottom"): head, title, chips, stepper, Next line, Answer
-// box (panel-head.js), Done when, Steps, Details, Move log, Log (panel-log.js), PR + last check, Hand-off
+// box (panel-head.js), Done when, Steps, Sub-stories (linked.js, main stories), Details, Move log, Log (panel-log.js), PR + last check, Hand-off
 // (panel-handoff.js), Pictures, Your note, Estimate and Technical details (folded), and the Edit dialog
 // (edit-dialog.js), in the part `panel-<id>` over the Board. Pure; every text escaped. Tests: test/dashboard-part4.test.js.
 const { esc, day, part } = require("./html");
 const { waitingIn } = require("./registry");
 const { cardContext, pictureName } = require("./board-card");
 const { storyEstimate } = require("../story/estimates");
-const { noTick, openSteps } = require("../story/steps");
+const { noTick, openSteps, stepCount } = require("../story/steps");
 const { panelTop } = require("./panel-head");
 const { moveLog, logSection, linked, stamp } = require("./panel-log");
 const { prCheck, handoffCard } = require("./panel-handoff");
 const { editDialog } = require("./edit-dialog");
+const { subsSection } = require("./linked");
 
 const TRAIL = { moved: (r) => `moved to #${Number(r.to)}`, duplicate: (r) => `duplicate of #${Number(r.to)}`, "wont-do": () => "won't do", parked: (r) => `parked until ${esc(r.until)}` };
 
@@ -32,9 +33,9 @@ function stepRow(step) {
 
 function steps(item) {
   const list = [...(item.steps || [])].sort((a, b) => a.id - b.id);
-  const counted = list.filter((step) => !noTick(step));
+  const { done, total } = stepCount(list);
   const full = openSteps(list) >= 30;
-  return `<section class="psec" data-steps><h3>Steps · ${counted.filter((step) => step.done).length}/${counted.length}</h3>${list.map(stepRow).join("")}`
+  return `<section class="psec" data-steps><h3>Steps · ${done}/${total}</h3>${list.map(stepRow).join("")}`
     + `<form class="row step-add"><input name="text" placeholder="Add a step" maxlength="120"${full ? ' disabled title="A story keeps at most 30 open steps"' : ""}><button${full ? " disabled" : ""}>Add</button></form></section>`;
 }
 
@@ -67,12 +68,12 @@ function storyPanel(state, registry, id) {
   const label = (stage) => registry.stages.find((one) => one.id === stage)?.label || stage;
   const chips = { repo: context.repo, prefixes: state.config.branches?.prefixes || [] };
   const technical = { link: item.link ?? null, stageLog: item.stageLog ?? [], factsDecided: item.factsDecided ?? null, touchedAt: item.touchedAt ?? null, resolution: item.resolution ?? null };
-  const body = `<article class="panel" data-panel="${item.id}">${panelTop(item, ctx)}${doneWhen(item)}${steps(item)}`
+  const body = `<article class="panel" data-panel="${item.id}">${panelTop(item, ctx)}${doneWhen(item)}${steps(item)}${item.level === "main" ? subsSection(item, state, label) : ""}`
     + `${item.details ? `<section class="card"><h3>Details</h3><pre>${linked(item.details)}</pre></section>` : ""}`
     + `${moveLog(item, { label, stages: registry.stages })}${logSection(item, { label, chips })}${prCheck(item, state, context.repo)}${handoffCard(item, state)}${pictures(item)}${note(item)}`
     + `<details class="psec" data-estimate><summary>Estimate · ${esc(estimate.total)} min</summary><p>${esc(estimate.total)} min (${esc(estimate.low)}-${esc(estimate.high)})${estimate.few ? ' <span class="faint">few runs: defaults</span>' : ""}</p></details>`
     + `<details class="psec" data-technical><summary>Technical details</summary><pre>${esc(JSON.stringify(technical, null, 2))}</pre></details></article>`;
-  return part(`panel-${id}`, `<aside class="story-panel" data-story-panel="${id}" data-updated="${esc(item.updatedAt)}" aria-label="Story #${id}" tabindex="-1">${body}${editDialog(item, state)}</aside>`);
+  return part(`panel-${id}`, `<aside class="story-panel" data-story-panel="${id}"${item.level === "main" ? ' data-level="main"' : ""} data-updated="${esc(item.updatedAt)}" aria-label="Story #${id}" tabindex="-1">${body}${editDialog(item, state)}</aside>`);
 }
 
 module.exports = { storyPanel, doneWhen, steps, pictures, note };

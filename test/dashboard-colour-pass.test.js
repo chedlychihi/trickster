@@ -169,6 +169,31 @@ test("GitHub PR read (2, 3): gh failing, gh missing or an origin off github.com 
   }
 });
 
+test("GitHub PR read (2, 3): a main story's Sub-stories rows and rolled-up rows take each PR dot from GitHub, not the local check (#222, owner 28-11)", async (t) => {
+  const where = githubBoard(t);
+  const dashboard = await serve(t, where.main);
+  await boardWhen(dashboard, (html) => prDot(card(html, 7)) === "green");
+  const subs = first(await get(dashboard, "/story/2"), "<section\\b[^>]*\\sdata-subs\\b", "section");
+  const row = (id) => first(subs, `<a\\b[^>]*class="sub-row"[^>]*href="/story/${id}"`, "a");
+  const rolled = (id) => elements(subs, '<div\\b[^>]*class="rolled-row"', "div").find((one) => text(one).includes(`#${id} `));
+  for (const [id, colour, why] of [[7, "green", "PR 12 success; its local check is red"], [6, "red", "PR 31 failure; its local check runs"]]) {
+    assert.equal(prDot(row(id)), colour, `row #${id}: ${why}`);
+    assert.ok(rolled(id), `rolled-up row #${id}`);
+    assert.equal(prDot(rolled(id)), colour, `rolled-up #${id}: ${why}`);
+  }
+});
+
+test("GitHub PR read (3): off github.com the Sub-stories and rolled-up PR dots are unknown: faint, titled 'CI state unknown' (#222)", async (t) => {
+  const where = githubBoard(t, { origin: "https://gitlab.com/alice/shop.git" });
+  const subs = first(await get(await serve(t, where.main), "/story/2"), "<section\\b[^>]*\\sdata-subs\\b", "section");
+  const dots = elements(subs, '<i\\b[^>]*\\bpr-dot\\b', "i");
+  assert.equal(dots.length, 4, "two sub-story rows and two rolled-up rows with a PR");
+  for (const dot of dots) {
+    assert.equal(prDot(dot), "faint", dot);
+    assert.match(dot, /\btitle="CI state unknown"/);
+  }
+});
+
 test("run chips (4): Running now and Last runs chips titled '<Stage label> · #<id> <title>', escaped; the help line", async (t) => {
   const where = board3(t);
   where.patch(6, { title: `Search ${HOSTILE}` });
