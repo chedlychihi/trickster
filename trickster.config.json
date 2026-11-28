@@ -54,7 +54,7 @@
     },
     {
       "name": "story",
-      "command": "node --test --test-timeout=300000 test/phase3-stories.test.js test/phase4-tests-first.test.js test/extensions-kinds.test.js test/extensions-review.test.js test/journeys/story.test.js test/tools/story-id.test.js",
+      "command": "node --test --test-timeout=300000 test/phase3-stories.test.js test/phase4-tests-first.test.js test/extensions-kinds.test.js test/extensions-review.test.js test/journeys/story.test.js test/tools/story-id.test.js test/journeys/story-check.test.js test/story-invariants.test.js",
       "files": [
         "scripts/story/**",
         "test/phase3-stories.test.js",
@@ -63,6 +63,8 @@
         "test/extensions-review.test.js",
         "test/journeys/story.test.js",
         "test/tools/story-id.test.js",
+        "test/journeys/story-check.test.js",
+        "test/story-invariants.test.js",
         "test/helpers/**"
       ]
     },
