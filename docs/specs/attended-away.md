@@ -106,3 +106,4 @@ the `Night` default repaired to `Normal` (Away is never a default; fix round c35
 "any message ends Away" in `guided-collab`, the skill texts). Not built: the heavy-job slot in code (skill text only), a
 Codex spawn priority (no Codex spawn exists in `scripts/codex/`), "needs re-spec" areas in the spec count (no data source
 yet). Part of area #22 (Orchestrate & stories); README and `docs/specs/trickster.md` Status name Away.
+Fix #325: tests first e9ac41b, built 28-11.

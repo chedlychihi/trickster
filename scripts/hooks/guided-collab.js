@@ -51,6 +51,12 @@ function looksLikeBrief(text) {
   return text.length >= MIN_BRIEF && headings >= 1 && steps >= 3;
 }
 
+/** A subagent's hand-back or a task notification, not something the user typed (fix #325) */
+function notTheUser(prompt) {
+  const text = String(prompt || "").trimStart();
+  return text.startsWith("Another Claude session sent a message:") || text.includes("<agent-message from=") || text.startsWith("<task-notification>");
+}
+
 /** The context to add for a prompt, or null */
 function promptContext(prompt) {
   const text = String(prompt || "").replace(/\r\n/g, "\n");
@@ -93,7 +99,8 @@ function endAway() {
 function main() {
   let payload;
   try { payload = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; } // unreadable input: never block the prompt
-  const additionalContext = [reloadLine(payload?.session_id), endAway() ? BACK_CONTEXT : null, promptContext(payload?.prompt)].filter(Boolean).join("\n") || null;
+  const user = !notTheUser(payload?.prompt);
+  const additionalContext = [reloadLine(payload?.session_id), user && endAway() ? BACK_CONTEXT : null, user ? promptContext(payload?.prompt) : null].filter(Boolean).join("\n") || null;
   if (additionalContext) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext } }));
   return 0;
 }
