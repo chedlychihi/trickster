@@ -85,6 +85,17 @@ test("baseline: --update-baseline records each ratchet's count per file; at its 
   assert.ok(flagged(grown.stdout, "test/delay.test.js", "literal-delay"), grown.stdout);
 });
 
+// Story #64 step 15: a bounded loop inside a test callback is a poll; the bare delay after it still counts.
+const delays = (body) => lib("audit", "test-quality.js").countsOf("test/poll.test.js", head + `test("a", ${T}, async () => {\n${body}\n  await sleep(500);\n});\n`)["literal-delay"];
+
+test("literal-delay: a while loop on Date.now() inside a test callback is a poll; a bare sleep(500) is still flagged", { timeout: 5000 }, () => {
+  assert.equal(delays("  const deadline = Date.now() + 5000;\n  while (Date.now() < deadline) { if (done()) break; await sleep(200); }"), 1);
+});
+
+test("literal-delay: a for loop with a number-literal bound inside a test callback is a poll; a bare sleep(500) is still flagged", { timeout: 5000 }, () => {
+  assert.equal(delays("  for (let n = 0; n < 30; n += 1) { if (done()) break; await sleep(100); }"), 1);
+});
+
 // ---------- the rule and the agents
 
 const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8");

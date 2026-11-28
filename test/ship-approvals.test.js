@@ -55,6 +55,25 @@ test("a branch adding a screenshot lane: ship exits 5 listing it; `approve scree
   assert.match(p.run("approve", ["screenshot"]).stdout, REPLY);
 });
 
+test("a branch changing ui.browser lists the screenshot lane again, naming the browser, until it is approved", (t) => {
+  const p = gating(t);
+  const command = p.lane("screenshot", ".", []).command;
+  const lane = { command, url: "http://127.0.0.1:9/", pages: ["/"] };
+  branchConfig(p, { ui: { screenshotLane: lane } });
+  assert.equal(p.run("approve", ["screenshot"]).status, 0, "the server command is approved");
+  const browser = path.join(p.dir, "other browser", "chrome.exe");
+  branchConfig(p, { ui: { screenshotLane: lane, browser } });
+  p.commit("A/input.txt", "x");
+  const run = p.run("ship", p.args);
+  assert.equal(run.status, 5, p.say(run)); refused(p, run, ["screenshot"]);
+  assert.ok(run.stderr.includes(browser), `the list names the browser ${browser}`);
+  const checked = p.run("check", []);
+  assert.equal(checked.status, 1, p.say(checked)); refused(p, checked, ["screenshot"]);
+  const approved = p.run("approve", ["screenshot"]);
+  assert.match(approved.stdout, REPLY); assert.ok(approved.stdout.includes(browser), approved.stdout);
+  assert.equal(p.run("ship", p.args).status, 0, "approved, it ships");
+});
+
 test("the base merged in by syncBase adds an unapproved lane: exit 5 after the sync, nothing pushed", (t) => {
   const p = gating(t);
   p.commit("D/input.txt", "x"); // before the sync no lane covers it: the fallback lane B, approved

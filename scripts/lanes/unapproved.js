@@ -10,10 +10,13 @@ const { parseConfig, CONFIG_FILE } = require("../lib/config");
 // prGate.localCheck is trickster's own check (these two forms) or a custom command run after the lanes
 const DEFAULT_CHECK = /^trickster check(?: --light)?$/;
 
+/** The screenshot lane's approvable command: the server command, and ui.browser when the branch names one (#287) */
+const screenshotCommand = (ui) => (ui.browser ? `${ui.screenshotLane.command} with browser ${ui.browser}` : ui.screenshotLane.command);
+
 /** [{ name, command }] every lane a check could run, with its approvable command */
 function laneRows(config) {
   const rows = allLanes(config).map((lane) => ({ name: lane.name, command: lane.command }));
-  if (config.ui?.screenshotLane) rows.push({ name: "screenshot", command: config.ui.screenshotLane.command });
+  if (config.ui?.screenshotLane) rows.push({ name: "screenshot", command: screenshotCommand(config.ui) });
   if (!DEFAULT_CHECK.test(config.prGate.localCheck)) rows.push({ name: "local-check", command: config.prGate.localCheck });
   return rows;
 }
@@ -49,4 +52,4 @@ function unapprovedText(rows, root, footer = "Approve them from the main convers
     footer].join("\n");
 }
 
-module.exports = { DEFAULT_CHECK, laneRows, unapprovedLanes, unapprovedText };
+module.exports = { DEFAULT_CHECK, screenshotCommand, laneRows, unapprovedLanes, unapprovedText };

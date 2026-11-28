@@ -68,7 +68,8 @@ dev tag, `trickster update --latest` (session start, `/sync`) any other clone; n
 `trickster setup --shim` (on your yes) puts `trickster` on your own terminal's PATH:
 `%USERPROFILE%\.trickster\bin\trickster.cmd` and the user Path on Windows (never `setx`, never the machine Path),
 `~/.trickster/bin/trickster` and a printed profile line elsewhere; the shim runs the nearest project's pinned copy;
-`trickster setup --remove-shim` undoes it. `doctor --setup` warns (never fails) for a user-scope plugin; `validateConfig`
+`trickster setup --remove-shim` undoes it; `trickster update` refreshes an installed shim's runner and `doctor` notes a
+stale one. `doctor --setup` warns (never fails) for a user-scope plugin; `validateConfig`
 refuses a `devEnv.worktreeRoot` inside `state.dir`; `trickster update` names the deny rules it removed.
 Phase 3: `trickster story` keeps the clone's stories in `.trickster/` (stages, steps, tasks, sub-stories, waits), a
 facts log moves them, `trickster story watch` reads the merged PRs on GitHub (two clones stay in step), and
@@ -100,7 +101,7 @@ and the passed names; changes to what it invokes do not need a new one. Approval
 one attempt and a timeout that kills the process tree; results and timings live in the main checkout's state.
 Test quality (#63): rule `test-quality` guides tests and `doctor --audit` ratchets literal delays, children not
 stopped, temp folders not removed and missing timeouts. Lanes share per-user machine locks across worktrees in
-`<home>/.trickster/locks/`: a waiter names the holder, then reuses a matching green cache result or runs once.
+`<home>/.trickster/locks/` (`TRICKSTER_LOCKS_DIR` moves it; an acquire removes dead lanes' locks): a waiter names the holder, then reuses a matching green cache result or runs once.
 `lanes[].lock` defaults to `true`, `lanes[].lockWaitSeconds` to 1800; update removes the retired `lanes[].retry` key.
 Codex run, collect and the ship check share heavy-job slots: Light/Night 1, Normal/Turbo 2, using the clone's mode.
 Commands still awaiting implementation say which phase builds them. Windows first. Private for
@@ -151,13 +152,20 @@ UI stories without targets get 2-3 drawn options before the spec is final; visua
   counts. With `releaseRunsAll: false` a cached green lane is skipped.
 - The screenshot lane: with `ui.screenshotLane` set, `trickster check` (and the light check of `ship`) for a linked
   story starts the approved `command` (the same per-clone approval as a lane) in a throwaway worktree of
-  `origin/<base>` and then in the checkout, waits for `url`, pictures each of `pages` (default `/`) with Playwright's
-  own browser, and stops the server's whole process tree after each side. The pictures (`before <page>`, `after
-  <page>`) replace the lane's earlier ones on the story, in `<state>/pictures/`. Without `playwright` in the project the
-  lane is skipped and named, never red; a server that exits or never answers (120 s) is red, and so is a `url` that
-  answers before the server starts, is not loopback, or a page on another origin. The browser runs in a child process
-  with the scrubbed environment; the Before worktree gets `devEnv.linkDirs` (default `node_modules`) as junctions, and
+  `origin/<base>` and then in the checkout, waits for `url`, pictures each of `pages` (default `/`) through
+  `trickster shot`'s browser path, and stops the server's whole process tree after each side. The pictures (`before
+  <page>`, `after <page>`) replace the lane's earlier ones on the story, in `<state>/pictures/`. Without Chrome or Edge
+  (or `ui.browser`) the lane is skipped and named, never red; a server that exits or never answers (120 s) is red, and
+  so is a `url` that answers before the server starts, is not loopback, or a page on another origin. A `ui.browser` is
+  part of the lane's approved command: a branch that changes it is unapproved until `trickster approve screenshot`. The
+  browser runs in a child process with the scrubbed environment; the Before worktree gets `devEnv.linkDirs` (default `node_modules`) as junctions, and
   a Before worktree left by a killed check is removed by the next one.
+- `trickster shot <url> <out.png> [--width N] [--height N]`: a full-page picture of a page with the installed Chrome
+  (first) or Edge, or `ui.browser`: headless (`--headless=new`), an absolute temp profile removed after, the browser
+  stopped by its own pid once the png is written. A first headless pass measures the page's height over DevTools
+  (`--remote-debugging-pipe`) at the width (default 1280); the picture's window gets it, at most 20000 px (not
+  measurable: 1000 px, with a note). `--height` forces one. Agents use it instead of starting a browser themselves.
+  No browser: `No Chrome or Edge found: screenshots are skipped; install one or set ui.browser`, a non-zero exit.
 - PR checks: `ship` and `merge` print the PR's remote checks (`gh pr checks --repo`). `prGate.requiredChecks`
   (optional, a list of check names, read from the base's config) makes `merge` refuse a required check that is
   failing, pending or missing, or checks that cannot be read.
