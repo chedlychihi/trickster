@@ -103,6 +103,7 @@ test("the prompt-free alternatives, plain commands and mentions get no trap", ()
     "git merge origin/main", "git merge --ff-only origin/feature/x", "git merge --abort", "git reset --soft HEAD~1", "git reset HEAD notes.txt",
     "git commit -m \"never git reset --hard origin/main\"", "grep -rn ProcessorAffinity scripts", "(Get-Process -Id $PID).ProcessorAffinity",
     "git commit -m \"start /affinity 3\"", "git status",
+    "echo \"$p.ProcessorAffinity = 3\"", "Write-Output '.ProcessorAffinity = 1'", "echo \".ProcessorAffinity=3\"",
   ]) assert.equal(kind(command), null, command);
 });
 
