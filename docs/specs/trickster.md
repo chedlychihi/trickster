@@ -281,9 +281,9 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
   no `npm` without it) and the names in `env.pass` (Windows re-adds its own non-secret base: `HOMEDRIVE`, `WINDIR`, ...);
   `.env` is never read by trickster. Commands run through `cmd.exe /d /s /c` on Windows,
   so the config's quoting is cmd's. `check-secrets` covers `trickster.config.json`; the config holds names, never values.
-- CPU cap (#86): when fewer than half the machine's CPUs are usable (an affinity cap, e.g. a game booster), the check
-  prints `warning: <usable> of <total> CPUs usable: ...` once before the lanes and a lane timeout's reason reads
-  `timeout (<usable> of <total> CPUs usable: a CPU affinity cap)`; otherwise the output is unchanged.
+- CPU cap (#86, #223): when fewer than half the machine's CPUs are usable (an affinity cap, e.g. a game booster), the check
+  prints `warning: <usable> of <total> CPUs usable: ...` once before the lanes, a lane timeout's reason reads
+  `timeout (<usable> of <total> CPUs usable: a CPU affinity cap)`, on Windows each lane child runs on every CPU except 0-1 (a failed set: one warning, the lane runs on) and doctor prints `CPU cap: <usable> of <total> CPUs usable: a CPU affinity cap; check lanes run on CPUs 2-<n>`; otherwise the output is unchanged.
 - Codex: the sandbox argv of the proven Codex runner unchanged (`workspace-write`, no network, `/tmp` excluded, memories
   off); a write outside the worktree is the sandbox's refusal.
 - Faster ship (#56, part 1), for any project: (1) the check runs only the lanes whose `files` cover a changed file and
@@ -582,8 +582,8 @@ Planner (#87) built: `trickster story plan --path` prints the ranked path (ship 
 most, in progress, Next order, estimate), the parallel lanes, the parked and postponed stories (`scripts/story/planner.js`);
 orchestrate's start question shows it, OK sets the batch; the dashboard head and Today show the Plan. Spec: [planner](planner.md).
 
-CPU cap (#86) built: a capped check warns at its start and names the cap in a lane's timeout reason
-(`scripts/lib/cpu.js`, `test/cpu-cap.test.js`). Hook shell-traps (#295) prints a prompting command's prompt-free way.
+CPU cap (#86, #223) built: a capped check warns at its start, names the cap in a lane's timeout reason, runs Windows lane
+children on every CPU except 0-1, and doctor names the cap (`scripts/lib/cpu.js`, `test/cpu-cap.test.js`). Hook shell-traps (#295) prints a prompting command's prompt-free way.
 
 Light path (#76) built: qualifying fix/chore cards save `--path light`; their builder writes the failing-test and
 fix commits, one review at the end, and one full suite at ship. Config `prGate.lightPath` can tune or disable it;
