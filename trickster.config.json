@@ -214,5 +214,10 @@
   },
   "codex": {
     "enabled": true
+  },
+  "stories": {
+    "caps": {
+      "openPerMain": 20
+    }
   }
 }
