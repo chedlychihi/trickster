@@ -30,7 +30,9 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
   // and past an import's maxId (stories the adapter left in the source)
   const floored = (list) => {
     const ids = Facts.readFacts(factsFile).facts.map((fact) => localIdOf(fact, clone())).filter((id) => id !== null);
-    const maxId = readJson(path.join(dir, "import.json"), null)?.maxId;
+    // A plain read: readJson would move a corrupt import.json aside, and import refuses to rerun without it
+    let maxId;
+    try { maxId = JSON.parse(fs.readFileSync(path.join(dir, "import.json"), "utf8"))?.maxId; } catch { maxId = null; }
     if (Number.isSafeInteger(maxId)) ids.push(maxId);
     return { ...list, next: Math.max(list.next, ...ids.map((id) => id + 1)) };
   };

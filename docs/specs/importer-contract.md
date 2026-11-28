@@ -61,12 +61,13 @@ and rerun the import from the untouched old source; inspect the saved queue befo
 source and any saved queue until recovery has been verified.
 
 `<state>/import.json` records `version`, `adapter`, `sourceHash`, `counts`, `queued` and the adapter's `maxId` if any
-(the story store floors the next id with it, so a list rebuilt by `doctor --restore` keeps the floor).
+(the story store floors the next id with it, so a list rebuilt by `doctor --restore` keeps the floor; an unreadable
+`import.json` gives no floor and is left in place).
 The source hash is SHA-256 over the adapter's returned object with object keys recursively sorted (array order
 retained). The same adapter/hash preserves state, including after new work, and writes the queue only as the recovery
-rule above says; a changed source is refused. Each clone runs its own import. With an importer configured and neither `import.json` nor
-`facts.jsonl`, story commands name `trickster import --from <adapter>` and create no state. An imported clone can rebuild
-a deleted story list with `doctor --restore`. Reverting the adoption PR
+rule above says; a changed source is refused. Each clone runs its own import. With an importer configured and neither
+`import.json` nor `facts.jsonl`, story commands name `trickster import --from <adapter>` and create no state. An
+imported clone can rebuild a deleted story list with `doctor --restore`. Reverting the adoption PR
 (config and project extensions) makes the old workflow read the untouched old files: all post-import stories and facts
 are dropped. No reverse migration exists; `import --back` is an unknown flag (exit 2).
 
