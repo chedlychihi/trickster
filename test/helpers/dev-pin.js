@@ -93,7 +93,7 @@ const file = path.join(process.cwd(), ".trickster", "pkg", "current.json");
 fs.mkdirSync(path.dirname(file), { recursive: true });
 fs.writeFileSync(file, JSON.stringify({ version: ${JSON.stringify(to)}, at: new Date().toISOString() }));
 `);
-  const env = { HOME: home, USERPROFILE: home, TRICKSTER_CLAUDE: FAKE_CLAUDE, FAKE_CLAUDE_LOG: files.log, FAKE_CLAUDE_STATE: files.state,
+  const env = { HOME: home, USERPROFILE: home, TRICKSTER_LOCKS_DIR: path.join(home, ".trickster", "locks"), TRICKSTER_CLAUDE: FAKE_CLAUDE, FAKE_CLAUDE_LOG: files.log, FAKE_CLAUDE_STATE: files.state,
     FAKE_CLAUDE_SETTINGS: path.join(main, ".claude", "settings.json"), ...extra };
   const lines = (file) => fs.readFileSync(file, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line));
   return { home, env, calls: () => lines(files.log).filter((one) => one.args[1] !== "list"), updates: () => lines(files.updates) };
