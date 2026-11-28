@@ -146,7 +146,8 @@ async function collect(root, text, { env = process.env } = {}) {
       return done;
     } catch (error) {
       if (error.red) {
-        release ||= await lock();
+        // a lock that cannot be had keeps the red reason beside its own
+        try { release ||= await lock(); } catch (lockError) { throw new Error(`${error.message}; the red job was not saved: ${lockError.message}`); }
         if (unchanged()) {
           const red = { ...job, state: "red", reason: error.reason };
           saveJob(store, red);

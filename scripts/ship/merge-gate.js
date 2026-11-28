@@ -50,7 +50,7 @@ function versionParent(root, sha) {
   return files.length && files.every((file) => VERSION_FILES.includes(file)) ? parent : null;
 }
 
-const countBy =(findings) => findings.reduce((counts, one) => counts.set(one.file, (counts.get(one.file) || 0) + 1), new Map());
+const countBy = (findings) => findings.reduce((counts, one) => counts.set(one.file, (counts.get(one.file) || 0) + 1), new Map());
 
 /** The audit rule: [{ blocked: [finding], notes: [file] }] of the head's findings against the base's, per changed file */
 async function judge(ctx, gate, { dir, base, files, baselines }) {
