@@ -542,7 +542,7 @@ Journey update (`test/journeys/update.test.js`): the pin moves from N to N+1 →
   start, naming the plugin, the package and the pin; a config newer than the package → refused with what to update;
   the tag `v<N+1>` moved to another commit after the update → refused, naming both SHAs; a config edited to another
   repository owner → ignored, the owner comes from the installed plugin; offline after an update → hooks run from the
-  saved copy, each under 1 s; an override whose core original changed in N+1 → warned, both versions named, the
+  saved copy, no git remote command and no gh call; an override whose core original changed in N+1 → warned, both versions named, the
   override file unchanged.
 Journey import (`test/journeys/import.test.js`, a fake old-workflow state and a fixture adapter):
   1. `import --from <adapter> --dry-run` → the counts of stories, facts, steps, hand-offs and ship-queue entries;

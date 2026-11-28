@@ -120,7 +120,7 @@ test("timeout is red and kills the lane and its child process", async (t) => {
   const p = fixture(t); const lane = hanging(p); seed(p, [lane.command]);
   const result = await require("../../scripts/lanes/runner").runLane(p.wt, lane, { trust: p.trust });
   assert.equal(result.status, "red"); assert.equal(result.reason, "timeout");
-  assert.ok(result.seconds >= 3 && result.seconds < 15); await gone(p);
+  assert.ok(result.seconds >= 3, "not before its 3 s timeout"); await gone(p);
 });
 
 test("killing the runner also kills the lane tree", async (t) => {
@@ -163,25 +163,26 @@ async function stopThroughSeam(t, p, killer) {
   worker.on("spawn", () => worker.send({ root: p.wt, command: hanging(p).command, timeoutMinutes: 1, env: require("../../scripts/lanes/environment").scrubEnvironment() }));
   for (let n = 0; n < 200 && !fs.existsSync(path.join(p.wt, "child.pid")); n += 1) await delay(50);
   assert.ok(fs.existsSync(path.join(p.wt, "child.pid")), "the lane's child started");
-  const start = Date.now();
   worker.disconnect();
   await exited;
   const pids = ["lane.pid", "child.pid"].map((name) => Number(fs.readFileSync(path.join(p.wt, name), "utf8")));
-  return { pids, alive: pids.filter(pidAlive), seconds: (Date.now() - start) / 1000, stderr, used: fs.existsSync(path.join(p.wt, "late.pid")) };
+  return { pids, alive: pids.filter(pidAlive), stderr, used: fs.existsSync(path.join(p.wt, "late.pid")) };
 }
 
+// #64: proven by which processes ran when the worker exited, never by its time: the bound (waitMs) is far beyond the
+// late kill here; in the next test nothing kills the tree (it ends itself after 30 s, or the fixture's cleanup ends it)
 test("a disconnected lane worker exits only after every process of its tree has exited (#267)", async (t) => {
   const p = fixture(t);
-  const stop = await stopThroughSeam(t, p, lateKiller(p, { waitMs: 10000, lateMs: 1000 }));
+  const stop = await stopThroughSeam(t, p, lateKiller(p, { waitMs: 60000, lateMs: 1000 }));
   assert.equal(stop.used, true, "the tree kill went through TRICKSTER_TREE_KILL");
   assert.deepEqual(stop.alive, [], `still alive when the worker exited: ${stop.alive.join(", ")}`);
 });
 
-test("a tree process still alive past the bound is named on the worker's stderr; the worker does not wait longer (#267)", async (t) => {
+test("a tree process still alive past the bound is named on the worker's stderr; the worker does not wait longer (#267)", { timeout: 60000 }, async (t) => {
   const p = fixture(t);
-  const stop = await stopThroughSeam(t, p, lateKiller(p, { waitMs: 300, lateMs: 8000 }));
+  const stop = await stopThroughSeam(t, p, lateKiller(p, { waitMs: 300, lateMs: 600000 }));
   assert.equal(stop.used, true, "the tree kill went through TRICKSTER_TREE_KILL");
-  assert.ok(stop.seconds < 6, `the worker waited ${stop.seconds}s past a 0.3 s bound`);
+  assert.deepEqual(stop.alive, stop.pids, "the worker exited while its whole tree still ran");
   for (const pid of stop.pids) assert.match(stop.stderr, new RegExp(`\\b${pid}\\b`), `pid ${pid} named on stderr`);
 });
 

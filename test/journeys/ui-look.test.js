@@ -155,10 +155,10 @@ test("ui look: an unapproved server command is red and never runs; a server that
   let run = p.run("check");
   assert.equal(run.status, 1); assert.match(run.stderr, /approve screenshot\b/); assert.deepEqual(p.started(), []);
   const q = await uiProject(t, { server: "process.exitCode = 3;" });
-  const started = Date.now();
   run = q.run("check");
+  // "exited", never the start wait's "did not answer within": red at the exit, proven by the reason, not a clock (#64)
   assert.equal(run.status, 1); assert.match(run.stdout + run.stderr, /screenshots: red .*exited/);
-  assert.ok(Date.now() - started < 60000); assert.deepEqual(pictures(q), []);
+  assert.deepEqual(pictures(q), []);
   assert.equal(q.worktrees(), 2, "the base worktree is removed after a failed side");
   assert.ok(fs.existsSync(path.join(q.wt, "node_modules/marker/index.js")));
 });

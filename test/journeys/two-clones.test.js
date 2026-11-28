@@ -96,6 +96,7 @@ test("3. clone b offline for a week: its next run catches up every merged PR sin
   const ago = (days) => new Date(Date.now() - days * DAY).toISOString();
   setPrs([merged(10, "a-2: Cart totals", "feature/a-2-cart-totals", ago(6)), merged(11, "b-1: Fix the login", "fix/b-1-fix-the-login", ago(3)),
     merged(12, "a-3: Docs", "docs/a-3-docs", ago(1)), merged(2, "a-1: Long ago", "feature/a-1-long-ago", ago(30))]);
+  const before = Date.now(); // the catch-up run starts after this: an order, never a time limit (#64)
   b.run("watch", "--once");
   assert.match(calls().at(-1).join(" "), new RegExp(`--search closed:>=${ago(9).slice(0, 10)}`), "asks GitHub from a day before the last sync");
   const factsAfter = b.facts().filter((fact) => fact.kind === "merged");
@@ -105,7 +106,7 @@ test("3. clone b offline for a week: its next run catches up every merged PR sin
   b.run("watch", "--once");
   assert.equal(b.facts().filter((fact) => fact.kind === "merged").length, 3, "a second run records nothing again");
   assert.equal(b.stories().foreign.length, 2);
-  assert.ok(Date.parse(JSON.parse(fs.readFileSync(b.state("sync.json"), "utf8")).lastSync) > Date.now() - 60000, "the last sync moved to now");
+  assert.ok(Date.parse(JSON.parse(fs.readFileSync(b.state("sync.json"), "utf8")).lastSync) >= before, "the last sync moved to the catch-up run");
 });
 
 test("2. GitHub unreachable: the watcher says so, records nothing, keeps its last sync", (t) => {
