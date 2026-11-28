@@ -11,6 +11,7 @@ const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { NO_BROWSER, BROWSER_ENV, browserCommand } = require("../lib/browser");
 const { approve } = require("./approval");
+const { screenshotCommand } = require("./unapproved");
 const { spawnWorker } = require("./runner");
 const { scrubEnvironment } = require("./environment");
 const { withBase } = require("./base-worktree");
@@ -36,6 +37,7 @@ function shootIn(root, fake, env, urls) {
     let answered = false;
     child.on("message", (message) => {
       answered = true;
+      for (const [at, note] of (message?.notes || []).entries()) if (note) console.log(`screenshots: ${urls[at]}: ${note}`);
       if (message?.pictures) resolve(message.pictures.map((one) => Buffer.from(one, "base64")));
       else reject(new Error(message?.error || "the screenshotter gave no pictures"));
     });
@@ -98,7 +100,7 @@ async function screenshotLane(ctx, store, story, { base = ctx.config.branches.ba
   const browser = fake === "-" ? browserCommand(env, ctx.config.ui.browser) : null;
   if (fake === "-" && !browser) return say("skipped", `(${NO_BROWSER})`);
   const shooterEnv = { ...scrubbed, [PARENT_ENV]: String(process.pid), ...(browser && { [BROWSER_ENV]: JSON.stringify(browser) }) };
-  if (!await approve(ctx.trust, lane.command, { pass, lane: "screenshot", root: ctx.root })) return say("red", "unapproved");
+  if (!await approve(ctx.trust, screenshotCommand(ctx.config.ui), { pass, lane: "screenshot", root: ctx.root })) return say("red", "unapproved");
   if (await answers(lane.url)) return say("red", `(${lane.url} already answers before the server starts (another server?))`);
   const run = (dir) => side(dir, lane, scrubbed, () => shootIn(ctx.root, fake, shooterEnv, target.urls));
   const shots = [];

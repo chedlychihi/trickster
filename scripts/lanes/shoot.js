@@ -1,7 +1,7 @@
 // The screenshot lane's browser (screenshots.js), in its own process with the scrubbed environment. Pictures go through
 // trickster shot's takeShot (#287: the installed Chrome or Edge, headless, named by the lane in TRICKSTER_SHOT_BROWSER);
 // measure mode resolves the project's `playwright` (checkout code, which a branch can change) and runs it only here.
-//   node shoot.js shoot <root> <fake|-> <url>…   sends { pictures: [base64 png] } or { error } over IPC
+//   node shoot.js shoot <root> <fake|-> <url>…   sends { pictures: [base64 png], notes: [note|null] } or { error } over IPC
 //   node shoot.js measure <root> <fake|-> <url> <selector>…   sends { styles: [...] } or { error } over IPC
 // <fake> is TRICKSTER_SCREENSHOTTER's module (the tests' fake) in the browser's and Playwright's place.
 const fs = require("node:fs");
@@ -19,18 +19,19 @@ function find() {
 }
 
 async function shoot() {
-  if (fake !== "-") return require(path.resolve(fake))(urls);
+  if (fake !== "-") return { pictures: await require(path.resolve(fake))(urls), notes: [] };
   const browser = JSON.parse(process.env[BROWSER_ENV] || "null");
   if (!browser) throw new Error(`no browser named in ${BROWSER_ENV}`);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-shots-"));
   try {
-    const pictures = [];
+    const pictures = [], notes = [];
     for (const [at, url] of urls.entries()) {
       const done = await takeShot(browser, url, path.join(dir, `${at}.png`));
       if (done.error) throw new Error(done.error);
       pictures.push(fs.readFileSync(done.path));
+      notes.push(done.note || null);
     }
-    return pictures;
+    return { pictures, notes };
   } finally { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } }
 }
 
@@ -54,6 +55,6 @@ async function measure(found) {
 
 const fail = (error) => answer({ error: String(error?.message || error).split("\n")[0] });
 const found = mode === "measure" && find();
-if (mode !== "measure") shoot().then((pictures) => answer({ pictures: pictures.map((one) => Buffer.from(one).toString("base64")) }), fail);
+if (mode !== "measure") shoot().then(({ pictures, notes }) => answer({ pictures: pictures.map((one) => Buffer.from(one).toString("base64")), notes }), fail);
 else if (!found) answer({ error: "playwright is not installed in this project" });
 else measure(found).then((styles) => answer({ styles }), fail);

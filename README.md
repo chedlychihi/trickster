@@ -154,16 +154,17 @@ UI stories without targets get 2-3 drawn options before the spec is final; visua
   `origin/<base>` and then in the checkout, waits for `url`, pictures each of `pages` (default `/`) through
   `trickster shot`'s browser path, and stops the server's whole process tree after each side. The pictures (`before
   <page>`, `after <page>`) replace the lane's earlier ones on the story, in `<state>/pictures/`. Without Chrome or Edge
-  (or `ui.browser`) the lane is skipped and named, never red; a server that exits or never answers (120 s) is red, and so is a `url` that
-  answers before the server starts, is not loopback, or a page on another origin. The browser runs in a child process
-  with the scrubbed environment; the Before worktree gets `devEnv.linkDirs` (default `node_modules`) as junctions, and
+  (or `ui.browser`) the lane is skipped and named, never red; a server that exits or never answers (120 s) is red, and
+  so is a `url` that answers before the server starts, is not loopback, or a page on another origin. A `ui.browser` is
+  part of the lane's approved command: a branch that changes it is unapproved until `trickster approve screenshot`. The
+  browser runs in a child process with the scrubbed environment; the Before worktree gets `devEnv.linkDirs` (default `node_modules`) as junctions, and
   a Before worktree left by a killed check is removed by the next one.
 - `trickster shot <url> <out.png> [--width N] [--height N]`: a full-page picture of a page with the installed Chrome
   (first) or Edge, or `ui.browser`: headless (`--headless=new`), an absolute temp profile removed after, the browser
   stopped by its own pid once the png is written. A first headless pass measures the page's height over DevTools
   (`--remote-debugging-pipe`) at the width (default 1280); the picture's window gets it, at most 20000 px (not
-  measurable: 1000 px, with a note). `--height` forces one. Agents use it instead of starting a browser themselves. No browser: `No Chrome or Edge
-  found: screenshots are skipped; install one or set ui.browser`, a non-zero exit.
+  measurable: 1000 px, with a note). `--height` forces one. Agents use it instead of starting a browser themselves.
+  No browser: `No Chrome or Edge found: screenshots are skipped; install one or set ui.browser`, a non-zero exit.
 - PR checks: `ship` and `merge` print the PR's remote checks (`gh pr checks --repo`). `prGate.requiredChecks`
   (optional, a list of check names, read from the base's config) makes `merge` refuse a required check that is
   failing, pending or missing, or checks that cannot be read.
