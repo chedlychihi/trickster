@@ -68,7 +68,8 @@ dev tag, `trickster update --latest` (session start, `/sync`) any other clone; n
 `trickster setup --shim` (on your yes) puts `trickster` on your own terminal's PATH:
 `%USERPROFILE%\.trickster\bin\trickster.cmd` and the user Path on Windows (never `setx`, never the machine Path),
 `~/.trickster/bin/trickster` and a printed profile line elsewhere; the shim runs the nearest project's pinned copy;
-`trickster setup --remove-shim` undoes it. `doctor --setup` warns (never fails) for a user-scope plugin; `validateConfig`
+`trickster setup --remove-shim` undoes it; `trickster update` refreshes an installed shim's runner and `doctor` notes a
+stale one. `doctor --setup` warns (never fails) for a user-scope plugin; `validateConfig`
 refuses a `devEnv.worktreeRoot` inside `state.dir`; `trickster update` names the deny rules it removed.
 Phase 3: `trickster story` keeps the clone's stories in `.trickster/` (stages, steps, tasks, sub-stories, waits), a
 facts log moves them, `trickster story watch` reads the merged PRs on GitHub (two clones stay in step), and
