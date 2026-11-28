@@ -11,6 +11,13 @@ project keeps its own traps in an override of this rule (`trickster doctor` list
 - `sleep` (blocked): a foreground sleep is refused: start the command in the background and wait for its notice, or
   poll a condition (until <check>; do sleep 2; done) with a monitor.
 - `python` (blocked): no python REPL or heredoc (hook no-python): `node -e` for a one-liner, or a script file.
+- `reset-hard` (prompts): `git reset --hard origin/<b>` stops on a permission prompt in auto mode: bring the branch up
+  to date with `git merge origin/<b>` (hook shell-traps prints this).
+- `scratch-merge` (prompts): a scratch merge (`git merge --no-commit`) to review a branch stops on a permission prompt:
+  review on the PR branch itself, in its own worktree (hook shell-traps prints this).
+- `cpu-affinity` (prompts): a CPU affinity set by hand (`.ProcessorAffinity = …`, `start /affinity`) stops on a
+  permission prompt: use the CPU-cap starter; it is not there yet, so say so in your report (hook shell-traps prints
+  this).
 - `wrong folder`: run from your own worktree with absolute paths; a missing module or repository means the wrong folder.
 - `linked folder` (missing): a worktree without its `devEnv.linkDirs` junctions (e.g. `node_modules`) fails its tests:
   link them (skill `worktree`).

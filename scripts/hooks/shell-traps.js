@@ -6,6 +6,8 @@
 // Python has its own hook (no-python.js). The command is read as words (quotes, heredoc bodies and here-strings kept
 // apart), so text that only mentions these (a commit message, a grep, a heredoc into git or cat) passes.
 // Exit 2 = command blocked, the reason on stderr is given to the agent; unreadable input passes.
+// Story #295: a command auto mode sends to the user as a permission prompt (git reset --hard origin/<b>, a scratch merge,
+// a CPU affinity set by hand) is not blocked: its prompt-free alternative is printed as PreToolUse context, exit 0.
 const fs = require("node:fs");
 
 const MESSAGES = {
@@ -16,6 +18,18 @@ const MESSAGES = {
   inline: [
     "Blocked: a multi-line `node -e` or a heredoc script breaks on quotes and escaping (agent trap `inline script`).",
     "Write the script with the Write tool as a .js file and run it with node (a one-line `node -e \"…\"` is fine).",
+  ].join("\n"),
+  "reset-hard": [
+    "This command prompts the user in auto mode (agent trap `reset-hard`): `git reset --hard origin/<b>` throws away local work.",
+    "Bring the branch up to date with `git merge origin/<b>` instead.",
+  ].join("\n"),
+  "scratch-merge": [
+    "This command prompts the user in auto mode (agent trap `scratch-merge`): a scratch merge (`git merge --no-commit`) to review a branch.",
+    "Review on the PR branch itself, in its own worktree, instead.",
+  ].join("\n"),
+  "cpu-affinity": [
+    "This command prompts the user in auto mode (agent trap `cpu-affinity`): a CPU affinity set by hand.",
+    "Use the CPU-cap starter; it is not there yet, so say so in your report instead of setting the affinity yourself.",
   ].join("\n"),
 };
 
@@ -107,12 +121,34 @@ function head(command) {
   return { name, args: command.words.slice(at + 1) };
 }
 
+/** The prompting trap of one simple command (story #295), or null; `cmd /c start …` is read as its `start` */
+function promptingTrap(item, name, args) {
+  // the property is the command's own first word (a quoted mention is one word after echo); `=` in it or the next word
+  const [first = "", second = ""] = item.words.map((word) => word.text);
+  const property = /\.ProcessorAffinity(\s*=(?!=)|$)/i.exec(first);
+  if (property && (property[1] || /^=(?!=)/.test(second))) return "cpu-affinity";
+  if (name === "cmd") {
+    const at = args.findIndex((arg) => /^\/[ck]$/i.test(arg.text));
+    if (at >= 0) ({ name, args } = head({ words: args.slice(at + 1) }));
+  }
+  if (name === "start" && /^\/affinity$/i.test(args[0]?.text || "")) return "cpu-affinity";
+  if (name !== "git") return null;
+  let at = 0;
+  while (args[at]?.text.startsWith("-")) at += /^-[Cc]$/.test(args[at].text) ? 2 : 1; // git's own flags (-C <dir>, -c <k=v>)
+  const [sub, ...rest] = args.slice(at).map((arg) => arg.text);
+  if (sub === "reset" && rest.includes("--hard") && rest.some((arg) => arg.startsWith("origin/"))) return "reset-hard";
+  if (sub === "merge" && rest.includes("--no-commit")) return "scratch-merge";
+  return null;
+}
+
 /**
- * The trap a shell text falls in, { trap: "sleep" | "inline", message }, or null. options.background: the call runs in
- * the background (a sleep in a waiting loop is what run_in_background is for)
+ * The trap a shell text falls in, { trap: "sleep" | "inline" | a prompting trap, message, prompts? }, or null; a blocking
+ * trap anywhere in the text wins over a prompting one. options.background: the call runs in the background (a sleep in
+ * a waiting loop is what run_in_background is for)
  */
 function trapFor(command, { background = false } = {}) {
   let previous = null;
+  let prompting = null;
   for (const item of parse(command)) {
     const { name, args } = head(item);
     const positional = args.filter((arg) => !arg.text.startsWith("-"));
@@ -123,9 +159,10 @@ function trapFor(command, { background = false } = {}) {
       const fromStdin = !positional.length && (item.heredoc || (item.afterPipe && previous?.heredoc));
       if (multilineEval || fromStdin) return { trap: "inline", message: MESSAGES.inline };
     }
+    prompting = prompting || promptingTrap(item, name, args);
     previous = item;
   }
-  return null;
+  return prompting ? { trap: prompting, message: MESSAGES[prompting], prompts: true } : null;
 }
 
 function main() {
@@ -135,8 +172,17 @@ function main() {
   } catch {
     return 0;
   }
-  const trap = trapFor(input.tool_input?.command, { background: input.tool_input?.run_in_background === true });
+  let trap;
+  try {
+    trap = trapFor(input.tool_input?.command, { background: input.tool_input?.run_in_background === true });
+  } catch {
+    return 0; // the hook keeps no state: a throw passes the command, silent
+  }
   if (!trap) return 0;
+  if (trap.prompts) {
+    process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: trap.message } }));
+    return 0;
+  }
   process.stderr.write(trap.message);
   return 2;
 }
