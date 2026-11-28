@@ -1,6 +1,7 @@
-// Process priority while the user is away (docs/specs/attended-away.md, "Priority"): lane and Codex processes start below
-// normal (Windows below-normal class, nice 10 on Unix; their children inherit it), so a game or the browser stays smooth.
-// `modes.awayPriority: "normal"` turns it off. Tests: test/attended-away-rules.test.js.
+// Process priority for agents' own work while the user is away (docs/specs/attended-away.md, "Priority"): a child starts
+// below normal (Windows below-normal class, nice 10 on Unix; its children inherit it), so a game or the browser stays
+// smooth. Check, ship and merge lanes never use it (#281). `modes.awayPriority: "normal"` turns it off. Tests:
+// test/attended-away-rules.test.js.
 const os = require("node:os");
 
 function awayPriority(root) {
@@ -13,13 +14,4 @@ function lowerPriority(child, root = process.cwd()) {
   try { os.setPriority(child.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* the child already ended */ }
 }
 
-/** lowerPriority, only while this clone's mode is Away */
-function lowerWhenAway(child, root) {
-  try {
-    const { currentMode } = require("./workflow-mode");
-    const config = require("./config").loadConfig(root);
-    if (config && currentMode(root, config) === "Away") lowerPriority(child, root);
-  } catch { /* no git or no config: not away */ }
-}
-
-module.exports = { lowerPriority, lowerWhenAway };
+module.exports = { lowerPriority };

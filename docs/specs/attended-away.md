@@ -23,7 +23,8 @@ Flow:
   4. The Away plan → stories in order with `trickster story estimate` times that fit the length; one question:
      "Away for 1 h / 3 h / 5 h / until morning" with the plan, the recommended length first.
   5. Away runs (the former Night mode, generalised): one heavy job at a time (Codex run, collect, ship check: the
-     heavy-job slot of #63), below-normal process priority for lanes and Codex, a new question becomes a step "later:
+     heavy-job slot of #63), below-normal process priority for agents' own work only (check, ship and merge
+     lanes stay at normal priority, #281), a new question becomes a step "later:
      …" (named "morning: …" for "until morning"), a choice the spec covers takes the recommended option as "Decided:
      …", never a merge; it stops at the length, an empty plan or a usage limit, with the list and a session hand-off
      saved.
@@ -67,9 +68,10 @@ Open questions: none (decisions below). Depends on #63 (the heavy-job slot).
   3 per triage item, 10 per spec round (two rounds per story by default).
 - The Away plan takes stories in list order while the sum of estimates fits the length; a story whose spec is not done
   is never planned.
-- Priority: right after spawn, `os.setPriority(child.pid, os.constants.priority.PRIORITY_BELOW_NORMAL)` for lane
-  and Codex processes (Windows below-normal class, nice 10 on Unix); their children inherit it. One helper in
-  `scripts/lib/priority.js`.
+- Priority: right after spawn, `os.setPriority(child.pid, os.constants.priority.PRIORITY_BELOW_NORMAL)` for agents'
+  own work (Windows below-normal class, nice 10 on Unix); its children inherit it. One helper in
+  `scripts/lib/priority.js`. Check, ship and merge lanes always run at normal priority: below normal under a CPU cap
+  they timed out load-sensitive tests (#281, owner 28-11).
 
 ## Test plan
 
@@ -94,7 +96,7 @@ Specced 25-11 with the owner (one Q&A round): all four block parts, offered at s
 they are leaving, Night generalised to Away with a length, gentle priority while gaming. Spec reviewed 25-11; its
 findings settled with the owner 25-11 (whole phrases only, any message ends Away, `modes.morning` 08:00) and applied.
 Tests first: c89892d. Built: the attended block and Away mode (config keys and `night` alias, `awayUntil` read lazily,
-the `Night` default repaired to `Normal` (Away is never a default; fix round c356765 and its fix commit), `scripts/lib/priority.js` for the lane worker, "Needs you" and "Then Away" lines in
+the `Night` default repaired to `Normal` (Away is never a default; fix round c356765 and its fix commit), `scripts/lib/priority.js` (no longer called by the lane worker: lanes run at normal priority, #281), "Needs you" and "Then Away" lines in
 `trickster story orchestrate` (`scripts/story/needs-you.js`), the three Away guards, the leaving-phrase offer and
 "any message ends Away" in `guided-collab`, the skill texts). Not built: the heavy-job slot in code (skill text only), a
 Codex spawn priority (no Codex spawn exists in `scripts/codex/`), "needs re-spec" areas in the spec count (no data source
