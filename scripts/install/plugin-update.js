@@ -3,11 +3,14 @@
 // ref in .claude/settings.json moves to v<version>; (2) every install record of a worktree of this repository is
 // uninstalled from that worktree and its tracked settings restored (`claude plugin update --scope project` updates the
 // first project record, whatever folder it runs in), then `claude plugin marketplace update trickster` and `claude
-// plugin update trickster@trickster`; (3) only when `claude plugin list` still shows another version: marketplace remove
+// plugin update trickster@trickster` (a worktree's record of any scope goes at its own scope); (3) only when `claude plugin list` still shows another version: marketplace remove
 // (always with --scope), add at the tag, install; (4) `trickster update` of the new plugin. A re-run starts at (1) and
 // changes nothing already done. The tests use a fake `claude` (TRICKSTER_CLAUDE names a node script run in its place):
 // the real run is the gate. Channel dev (docs/specs/dev-pin.md): no ref in (1); the fallback's remove, add (no #ref) and
-// install use --scope local; then `git checkout -- .claude/settings.json` drops the CLI's edits and (1) runs again.
+// install use --scope local; after them each main record off the target is uninstalled at its own scope (never the last
+// one on the target) and a final read of installed_plugins.json prints FAIL lines and returns 1 before runUpdate (a
+// user-scope record, no projectPath, counts as on the target and is never uninstalled); then `git checkout --
+// .claude/settings.json` drops the CLI's edits and (1) runs again.
 // Tests: test/setup-install-part2.test.js.
 const fs = require("node:fs");
 const os = require("node:os");
@@ -44,9 +47,9 @@ function updateFromChat(cwd, { version, claude = defaultClaude(), home = os.home
   prepareSettings(main, version, channel)();
   out(dev ? ".claude/settings.json: the marketplace follows the dev tags (no ref)" : `.claude/settings.json: the marketplace ref is v${version}`);
   const mine = new Set(worktrees(main).map(real));
-  const records = readJson(path.join(home, ".claude", "plugins", "installed_plugins.json"), {})?.plugins?.[PLUGIN] || [];
-  for (const record of records.filter((one) => one.scope === "project" && mine.has(real(String(one.projectPath))))) {
-    cli(["plugin", "uninstall", PLUGIN, "--scope", "project"], record.projectPath);
+  const readRecords = () => readJson(path.join(home, ".claude", "plugins", "installed_plugins.json"), {})?.plugins?.[PLUGIN] || [];
+  for (const record of readRecords().filter((one) => mine.has(real(String(one.projectPath))))) {
+    cli(["plugin", "uninstall", PLUGIN, "--scope", record.scope], record.projectPath);
     run("git", ["checkout", "--", ".claude/settings.json"], record.projectPath); // the uninstall leaves the tracked settings changed
   }
   // a failed update line is not the end: the version check below decides whether the re-register fallback runs
@@ -59,12 +62,23 @@ function updateFromChat(cwd, { version, claude = defaultClaude(), home = os.home
     cli(["plugin", "marketplace", "remove", "trickster", "--scope", scope]); // never without --scope: that removes it from every scope
     if (!cli(["plugin", "marketplace", "add", `${OWNER}/trickster${dev ? "" : `#v${version}`}`, "--scope", scope]).ok || !cli(["plugin", "install", PLUGIN, "--scope", scope]).ok) return 1;
   }
-  if (dev) { // no CLI edit stays; an untracked settings file has nothing to restore (prepareSettings rewrites it)
+  // main-checkout records read again (never the list from the start): an older one goes, never the last one on the target
+  const mainRecords = () => readRecords().filter((one) => real(String(one.projectPath)) === real(main));
+  const onTarget = () => [...mainRecords(), ...readRecords().filter((one) => !one.projectPath)].some((one) => one.version === version);
+  let removed = false;
+  if (onTarget()) {
+    for (const record of mainRecords().filter((one) => one.version !== version)) { cli(["plugin", "uninstall", PLUGIN, "--scope", record.scope]); removed = true; }
+  }
+  if (dev || removed) { // no CLI edit stays; an untracked settings file has nothing to restore (prepareSettings rewrites it)
     const settings = ".claude/settings.json", tracked = run("git", ["ls-files", "--error-unmatch", "--", settings], main).ok;
     const reset = tracked ? run("git", ["checkout", "--", settings], main) : { ok: true };
     if (!reset.ok) { out(`trickster update: could not drop the claude CLI's edits to .claude/settings.json (git checkout: ${reset.text}); fix that, then run /trickster:update again`); return 1; }
     prepareSettings(main, version, channel)();
   }
+  const left = mainRecords(), off = left.filter((one) => one.version !== version);
+  for (const one of off) out(`FAIL install record ${one.scope} is on ${one.version}, not ${version}`);
+  if (!off.length && !onTarget()) out(`FAIL no install record is on ${version}`);
+  if (off.length || !onTarget()) return 1;
   return (runUpdate || ((from) => defaultUpdate(from, { version, home, out })))(main);
 }
 

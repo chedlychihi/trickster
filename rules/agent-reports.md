@@ -5,6 +5,7 @@
   `trickster:builder` also saves its hand-off with `trickster story handoff write` (the hooks read only that file).
 - The hand-off holds the findings, numbers, file paths and the next role's input; read back only the log lines that
   matter, never paste logs.
+- A report's first line is its status; at most 8 lines; details go to the hand-off file.
 - Save the short report with `trickster story log <id> --kind report "<text>"`, never as a step; decisions and notes
   use their log kinds. New findings start in the Inbox (`story idea`); only accepted to-dos within "Done when" are steps.
 - In Away, proposals and questions are `later` log entries, on the Inbox item when no story is in play; a choice

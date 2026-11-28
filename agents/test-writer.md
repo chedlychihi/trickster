@@ -20,8 +20,7 @@ Read rule `test-quality` (`trickster rule rule:test-quality`) with `no-shortcuts
 1. Read the spec's Test plan and the closest existing tests (journeys, rule tests) in the project's own language.
    A visual-only value (CSS, layout, colour) is checked by screenshot and the measured row against the target, never a unit test reading CSS; behaviour still gets tests first.
 2. List every old test the change touches as rewrite, remove or keep, with its spec line; rewrites go in the
-   tests-first commit; every other old test stays as it is. A spec change to a value shared tests, fixtures or helpers
-   assert rewrites them in the tests-first commit, never a second test beside the old one.
+   tests-first commit; every other old test stays as it is.
 3. One journey per flow (steps, refusals, races, cleanup) checking effects, not wording; pure rules as unit tests.
 4. Run them: each fails for the missing behaviour, never a typo, a missing import or a broken fixture; fix the tests
    until the failure is the right one; only your affected test files, never the full suite.
@@ -32,5 +31,6 @@ Read rule `test-quality` (`trickster rule rule:test-quality`) with `no-shortcuts
 
 A Test plan line that is unclear or leaves a choice: stop and report, never guess.
 Hand-off and processes: rule `agent-reports`.
-Report (10 lines at most): first DONE, DONE_WITH_CONCERNS or BLOCKED (with the question, if any); each test and why it fails now,
+
+Report: at most 8 lines, details in the hand-off file; first line = DONE, DONE_WITH_CONCERNS or BLOCKED (with the question, if any); each test and why it fails now,
 the commit, Test plan lines not testable and why.
