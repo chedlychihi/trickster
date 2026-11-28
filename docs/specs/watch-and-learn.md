@@ -61,7 +61,7 @@ Open questions: none (owner Q&A 28-11 and the spec review of round 1 are applied
 Locating the transcript:
 - Claude Code writes one JSONL per session at `<root>/projects/<folder>/<session-id>.jsonl`; `<root>` is
   `CLAUDE_CONFIG_DIR` or `~/.claude`; `<folder>` is the project path with every character outside `[A-Za-z0-9]`
-  replaced by `-` (as `C--Users-chihi-Desktop-trickster`).
+  replaced by `-` (as `C--work-my-app` for `C:\work\my app`).
 - Order: `--transcript <path>`; else the `transcript_path` the guided-collab hook (UserPromptSubmit, the only hook that
   sees the payload) wrote in the state folder (`transcript-path.json`, one small file: a map keyed by the payload's
   cwd, each entry the latest session id and path, so parallel sessions never overwrite each other; the command reads
@@ -151,7 +151,7 @@ Journey (`test/watch-and-learn.test.js`): a temp folder whose path has spaces an
   pack files nothing (dedupe, "seen again"). Two status-questions in run A and two in run B of one session file one
   idea. Two status-questions alone: nothing filed.
 Rules (unit tests): `notTheUser` from its new home (the frames at the start, a pasted frame mid-text is the user);
-  folder name from a path (`C:\Users\x y\é` gives only letters and `-`); transcript order (flag, recorded path, cwd
+  folder name from a path (`C:\work\x y\é` gives only letters and `-`); transcript order (flag, recorded path, cwd
   folder, main checkout, none) and `CLAUDE_CONFIG_DIR`; guided-collab writes `transcript-path.json`; pack cap drops
   the oldest and counts; the 40-window limit; the 600-character cut; `scanText` redaction on an assistant turn and on
   a fact; threshold, `maxIdeas`, the tie to `correction`; the dismissed block; a label outside the list becomes
