@@ -25,8 +25,9 @@ function sourcesOf(root, roots) {
   return files;
 }
 
-/** { problems: [text], findings: [{ file, text }] (the problems with their files), updated: [area] }; `baselines`: a folder of baseline files that judges instead of root's */
-function audit(root, config, { update = false, baselines } = {}) {
+/** { problems: [text], findings: [{ file, text }] (the problems with their files), updated: [area] }; `baselines`: a folder of baseline files that judges instead of root's;
+ *  `timeoutLanes`: more lanes whose --test-timeout credits test files (nothing else of them is read) */
+function audit(root, config, { update = false, baselines, timeoutLanes = [] } = {}) {
   const read = (area) => Baseline.read(area, root, baselines);
   const sizes = Sizes.measureDocs(root);
   const sources = sourcesOf(root, config.runtime.scanRoots || []);
@@ -34,7 +35,7 @@ function audit(root, config, { update = false, baselines } = {}) {
   let scripts = {};
   try { scripts = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).scripts || {}; }
   catch (error) { if (error.code !== "ENOENT") throw error; }
-  const quality = Quality.measure(sourcesOf(root, ["test"]), config, scripts);
+  const quality = Quality.measure(sourcesOf(root, ["test"]), config, scripts, timeoutLanes);
   const counts = {};
   for (const copy of copies) counts[copy.file] = (counts[copy.file] || 0) + 1;
   const updated = [];
