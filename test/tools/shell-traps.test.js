@@ -1,6 +1,8 @@
 // The shell-traps hook (scripts/hooks/shell-traps.js): a Bash / PowerShell command that sleeps in the foreground, or runs
 // a multi-line `node -e` or a heredoc fed to an interpreter, is refused with the trap's fix text; the same words as data
 // (a commit message, a grep, a heredoc body, a heredoc into git or cat) pass. CRLF line ends read the same.
+// Story #295: a command auto mode sends to the user (git reset --hard origin/<b>, a scratch merge, a CPU affinity set by
+// hand) is not refused: the hook prints its prompt-free alternative as context and exits 0.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
@@ -79,4 +81,52 @@ test("the hook refuses with exit 2 on stderr, reads run_in_background, and fails
   assert.equal(run({ command: "node -e \"a\nb\"" }).status, 2);
   assert.equal(run({ command: "ls" }).status, 0);
   assert.equal(spawnSync(process.execPath, [HOOK], { input: "not json", encoding: "utf8" }).status, 0);
+});
+
+// ---------- commands that prompt (story #295)
+
+const PROMPTING = {
+  "reset-hard": ["git reset --hard origin/main", "git reset --hard origin/feature/a-1-x", "git fetch origin && git reset --hard origin/main", "git.exe reset --hard origin/main"],
+  "scratch-merge": ["git merge --no-commit --no-ff origin/feature/x", "cd ../scratch && git merge --no-commit origin/fix/y"],
+  "cpu-affinity": [
+    "$p = Start-Process node -PassThru -NoNewWindow; $p.ProcessorAffinity = [IntPtr]0xFFFFC", "(Get-Process -Id 42).ProcessorAffinity = 0xFFFFC",
+    "cmd /c start /affinity FFFFC node bin/x.js", "start /affinity 0x3 node bin/x.js",
+  ],
+};
+
+test("a command auto mode sends to the user is named by its trap", () => {
+  for (const [trap, commands] of Object.entries(PROMPTING)) for (const command of commands) assert.equal(kind(command), trap, command);
+});
+
+test("the prompt-free alternatives, plain commands and mentions get no trap", () => {
+  for (const command of [
+    "git merge origin/main", "git merge --ff-only origin/feature/x", "git merge --abort", "git reset --soft HEAD~1", "git reset HEAD notes.txt",
+    "git commit -m \"never git reset --hard origin/main\"", "grep -rn ProcessorAffinity scripts", "(Get-Process -Id $PID).ProcessorAffinity",
+    "git commit -m \"start /affinity 3\"", "git status",
+  ]) assert.equal(kind(command), null, command);
+});
+
+test("each prompting trap's message names its prompt-free alternative", () => {
+  assert.match((trapFor("git reset --hard origin/main")?.message ?? ""), /git merge origin\//);
+  assert.match((trapFor("git merge --no-commit origin/feature/x")?.message ?? ""), /PR branch/);
+  const affinity = trapFor("start /affinity 3 node x.js")?.message ?? "";
+  assert.match(affinity, /CPU-cap starter/);
+  assert.match(affinity, /\byet\b/, "no starter ships yet: the message says so");
+});
+
+test("the hook prints the alternative as PreToolUse context and never blocks; a plain command prints nothing", () => {
+  const run = (command, tool_name) => spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ hook_event_name: "PreToolUse", tool_name, tool_input: { command } }), encoding: "utf8", timeout: 30000 });
+  for (const tool of ["Bash", "PowerShell"]) {
+    for (const [trap, commands] of Object.entries(PROMPTING)) {
+      const ran = run(commands[0], tool);
+      assert.equal(ran.status, 0, `${tool} ${trap}: never blocks`);
+      assert.equal(ran.stderr, "", `${tool} ${trap}: nothing on stderr`);
+      const output = JSON.parse(ran.stdout || "{}").hookSpecificOutput || {};
+      assert.equal(output.hookEventName, "PreToolUse", `${tool} ${trap}`);
+      assert.equal(output.additionalContext, trapFor(commands[0])?.message, `${tool} ${trap}: the trap's alternative`);
+    }
+    const plain = run("git merge origin/main", tool);
+    assert.equal(plain.status, 0);
+    assert.equal(plain.stdout, "");
+  }
 });
