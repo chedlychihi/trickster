@@ -5,6 +5,7 @@
   `trickster:builder` also saves its hand-off with `trickster story handoff write` (the hooks read only that file).
 - The hand-off holds the findings, numbers, file paths and the next role's input; read back only the log lines that
   matter, never paste logs.
+- A report's first line is its status; at most 8 lines; details go to the hand-off file.
 - Save the short report with `trickster story log <id> --kind report --role <agent> --verdict <DONE|APPROVED|CHANGES|BLOCKED>
   "<text>"` (no verdict: `--kind note`), never as a step; notes and findings (`--kind finding --sha <sha>`) use their
   log types; a `decision` (`--source "<the owner's message>"`) is the main conversation's. New findings start in the

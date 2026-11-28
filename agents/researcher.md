@@ -26,4 +26,5 @@ Label every fact and pattern `[DOC]` (read in code, docs or spec), `[MKT]` (a li
 Take patterns only, no copied code beyond a one-line identifier. Keep it short; mark unknowns as unknown.
 If every fetch was refused, still record the refused sites; say no fetched research landed in the hand-off,
 so the caller leaves `researched` null. Memory never counts as a successful fetch.
-Report the file, sources read, refusals, and whether any fetched research landed. No other file written.
+
+Report: first line = whether any fetched research landed, at most 8 lines, details in the hand-off file: the file, sources read, refusals. No other file written.

@@ -34,6 +34,6 @@ commit>..HEAD`; then a written "Ruling: …" step per open finding, never a thir
 without a round: on APPROVED record them, `trickster story fact <id> approved --by card-reviewer --data
 '{"later":["…"]}'`.
 
-Hand-off and processes: rule `agent-reports`; the output `<scratchpad>/handoff/<job>-card-reviewer.md`.
-Report (8 lines at most): APPROVED or FIXES first; per verdict file:line, problem and fix; commands and results;
+Report: first line = APPROVED or FIXES, at most 8 lines, details in the hand-off file: per verdict file:line, problem and fix; commands and results;
 "Processes left: none"; the targets' "Checked:" line. Only the owner confirms targets or answers decisions; never redraw a target to match a build.
+Hand-off and processes: rule `agent-reports`; the output `<scratchpad>/handoff/<job>-card-reviewer.md`.

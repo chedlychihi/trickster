@@ -73,7 +73,7 @@ test("update from chat: the version is read from trickster's own plugin list ent
   fs.writeFileSync(files.state, JSON.stringify({ version: "0.0.1", target: PIN, moves: true, list }));
   fs.writeFileSync(files.log, "");
   fs.mkdirSync(path.join(home, ".claude", "plugins"), { recursive: true });
-  fs.writeFileSync(path.join(home, ".claude", "plugins", "installed_plugins.json"), JSON.stringify({ version: 2, plugins: { "trickster@trickster": [] } }));
+  fs.writeFileSync(path.join(home, ".claude", "plugins", "installed_plugins.json"), JSON.stringify({ version: 2, plugins: { "trickster@trickster": [{ scope: "project", projectPath: p.main, version: PIN }] } }));
   withEnv(t, { FAKE_CLAUDE_LOG: files.log, FAKE_CLAUDE_STATE: files.state, FAKE_CLAUDE_SETTINGS: path.join(p.main, ".claude", "settings.json") });
   const code = require(path.join(ROOT, "scripts", "install", "plugin-update.js")).updateFromChat(p.main, { version: PIN, claude: [process.execPath, path.join(__dirname, "helpers", "fake-claude.js")], home, runUpdate: () => 0, out: () => {} });
   assert.equal(code, 0);

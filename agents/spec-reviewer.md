@@ -24,4 +24,6 @@ Skip what open stories already cover (`trickster story list`) and choices the ru
 Output (5 at most, best first): kind (need, quick win, reuse, gap), the problem in one line, the evidence, the spec
 change in one line, effort S/M, recommended yes/no. Hand-off: `<scratchpad>/handoff/<job>-spec-reviewer.md`; return
 the same short list. The main conversation folds it into the last Q&A round as one multi-select.
+
+Report: first line = the count of findings, at most 8 lines, details in the hand-off file.
 Processes: rule `agent-reports`; "Processes left: none".

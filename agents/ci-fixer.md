@@ -21,5 +21,6 @@ fix and the push.
 - Never push to a branch you didn't create, never force-push another's branch, never a protected branch.
 
 Hand-off and processes: rule `agent-reports`.
-Report (12 lines at most, plain words): first DONE, DONE_WITH_CONCERNS or BLOCKED (with the question, if any); then the failed
-check and test, the cause, the fix, the rerun and its result, the pushed commit, what the caller must do.
+
+Report (plain words): first line = DONE, DONE_WITH_CONCERNS or BLOCKED (with the question, if any), at most 8 lines,
+details in the hand-off file: the failed check and test, the cause, the fix, the rerun and its result, the pushed commit, what the caller must do.
