@@ -113,11 +113,10 @@ Token cap and cost:
 - Agent model haiku. The pack is cut to `learn.tokenCap` (12000 tokens, about 4 characters per token, so 48000
   characters) before it is sent; an over-long pack drops the oldest windows first and says so. One agent run per call,
   no retry loop; the orchestrator stops it after `learn.timeoutSeconds` (60, read by the skill text) and the line says
-  "Learn:
-  skipped". A later call in the session reads only the windows after the last `learned` fact's `ts`.
+  "Learn: skipped". A later call in the session reads only the windows after the last `learned` fact's `ts`.
 - Two runs at once: the pack file name holds its hash (`learn-<hash>.json`, also the fact's `pack`); `--apply` writes
-  the `learned` fact first under the facts file's lock, and a second apply of the same pack finds the fact and files nothing. A transcript deleted between
-  pack and apply does not matter: apply works from the labels and the facts only.
+  the `learned` fact first under the facts file's lock, and a second apply of the same pack finds the fact and
+  files nothing. A transcript deleted between pack and apply does not matter: apply works from the labels and the facts only.
 
 Privacy:
 - The transcript is read on this machine. The script makes no network call. The pack goes, through the agent, to the
