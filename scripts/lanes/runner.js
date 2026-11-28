@@ -5,7 +5,6 @@ const { trustDir } = require("../lib/main-checkout");
 const { PARENT_ENV } = require("../lib/parent-watch");
 const { approve } = require("./approval");
 const { scrubEnvironment } = require("./environment");
-const { lowerWhenAway } = require("../lib/priority");
 const { cpuCap, laneMask, setAffinity } = require("../lib/cpu");
 const { acquireLane } = require("../lib/artifacts");
 
@@ -42,7 +41,6 @@ function attempt(root, lane, env, signal) {
     });
     worker.on("spawn", async () => {
       if (signal?.aborted) { abort(); return; }
-      lowerWhenAway(worker, root);
       const mask = laneMask(cpuCap()); // read per lane: a cap lifted mid-run is seen by the next lane (#223)
       if (mask) await setAffinity(worker.pid, mask); // before the command starts: the worker's children inherit it
       if (signal?.aborted) return; // the abort listener already told the worker to stop

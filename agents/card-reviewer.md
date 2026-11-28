@@ -15,7 +15,7 @@ never trust "done" alone.
 
 1. In the branch's worktree: `git diff --stat origin/<base>...<branch>` into a file, then `trickster story card
    review <card.md> <diff-stat.txt> --base origin/<base> --branch <b>`: unmet bullets, files outside the card or in
-   Don't touch, the "Tests first:" commit before the code. Run the affected test files once, never the full suite.
+   Don't touch, "Tests first:" commit before the code. Run the changed files' lanes, not only the card's tests; never the full suite.
 2. Read the diff against the card's Spec values and Build, word for word: changed values, texts, limits, names;
    partial bullets; code nobody asked for; swallowed errors; stale docs.
    Run `trickster references list --story <id>`; read the area's picks in `docs/references/<name>.md`, Worth taking
