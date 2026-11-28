@@ -648,7 +648,7 @@ Skill `codex` and its short prompt rules describe collection and review. Tests: 
 Codex only). Windows process-tree tests need an unrestricted host: this sandbox denies taskkill.
 
 Phase 9 built: generic project-local importer, read-only dry-run, validated neutral shape, preserved ids and in-flight work, source-hash idempotence and per-clone import guidance; revert uses the untouched old backup.
-Phase 5b1 built: light/docs-only checks, HEAD status and reuse, merge-only base sync, serialized ship queue, PR/story facts, merge/Look OK gate, retained check/ship runs.
+Phase 5b1 built: light/docs-only checks, HEAD status and reuse, merge-only base sync, a ship queue (one ship per branch, two branches at once), PR/story facts, merge/Look OK gate, retained check/ship runs. Ship gates (#228) built: the audit before the lanes, the first red lane stops the rest (fallback last), PR-body placeholders healed, a card-reviewer's APPROVED auto-ships the hand-off.
 Phase 5b2 (branch `phase-5b2-release`) built: the release run (`check --all`: every lane; `releaseRunsAll: false` lets a
 cached green lane skip); the screenshot lane (`scripts/lanes/screenshots.js`: for a story linked to the check, the
 approved `ui.screenshotLane.command` runs through the lane worker in a throwaway worktree of `origin/<base>` (Before)
@@ -783,8 +783,8 @@ Known gaps (later phases):
   processes running on every platform (only the runner's death is watched).
 - The branch secret scan reads the branch's final diff: a secret added in one commit and removed in a later one of the
   same branch is not flagged, though it stays in the pushed history (phase 5b review, item 10).
-- A ship queue holder that hangs (alive, never finishing) keeps every later ship of its branch waiting (#228: two
-  branches ship at once, with audit first, fail fast, PR-body heal and auto-ship); only a dead holder drops out (item 11).
+- A ship queue holder that hangs (alive, never finishing) keeps every later ship of its branch waiting; only a dead
+  holder drops out (phase 5b review, item 11).
 - Screenshot lane: the Before side runs the branch's approved command in the base's checkout (a base without the UI
   only notes "no before pictures"); one url and port serve both sides in turn; old picture files stay until the state's
   cleanup; a browser that writes no picture is red, not skipped. The Before worktree gets `devEnv.linkDirs`

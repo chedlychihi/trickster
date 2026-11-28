@@ -5,10 +5,9 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
-const { readJson } = require("../lib/artifacts");
 const { trustDir } = require("../lib/main-checkout");
-const { pidAlive } = require("../lib/parent-watch");
 const { readHandoff } = require("../story/handoffs");
+const { editQueue } = require("./queue");
 
 /** Starts the ship of story `id` or says why not → the line for the story's log */
 function autoShip(root, store, id) {
@@ -17,14 +16,22 @@ function autoShip(root, store, id) {
   const handoff = readHandoff(store.dir, id);
   if (!handoff || handoff.status === "BLOCKED" || !fs.existsSync(handoff.worktree || "") || !fs.existsSync(handoff.prBody || ""))
     return `auto-ship: no shippable hand-off saved; ship it by hand (trickster ship --story ${id})`;
-  const queue = readJson(path.join(trustDir(root), "ship-queue.json"), { items: [] }, { warn: () => {} });
-  if ((queue.items || []).some((item) => item.branch === handoff.branch && pidAlive(item.pid))) return `auto-ship: a ship of ${handoff.branch} is already running`;
-  const log = fs.openSync(path.join(store.dir, `auto-ship-${id}.log`), "w");
-  try {
-    spawn(process.execPath, [path.join(__dirname, "..", "..", "bin", "trickster.js"), "ship", "--title", story?.title || `Story ${id}`,
-      "--body", handoff.prBody, "--story", String(id)], { cwd: handoff.worktree, detached: true, stdio: ["ignore", log, log], windowsHide: true, shell: false }).unref();
-  } finally { fs.closeSync(log); }
-  return `auto-ship: trickster ship of ${handoff.branch} started (log: auto-ship-${id}.log)`;
+  let started = false;
+  // Checked and reserved under the queue's lock: a second APPROVED before the ship's own start sees the reservation
+  editQueue(trustDir(root), (items) => {
+    if (items.some((item) => item.branch === handoff.branch)) return items;
+    const log = fs.openSync(path.join(store.dir, `auto-ship-${id}.log`), "w");
+    let child;
+    try {
+      child = spawn(process.execPath, [path.join(__dirname, "..", "..", "bin", "trickster.js"), "ship", "--title", story?.title || `Story ${id}`,
+        "--body", handoff.prBody, "--story", String(id)], { cwd: handoff.worktree, detached: true, stdio: ["ignore", log, log], windowsHide: true, shell: false });
+      child.on("error", () => {}); // no pid: its reservation reads dead and drops; the story log line names the log file
+      child.unref();
+    } finally { fs.closeSync(log); }
+    started = true;
+    return [...items, { id: `auto-ship-${child.pid}`, pid: child.pid, branch: handoff.branch, at: new Date().toISOString() }];
+  });
+  return started ? `auto-ship: trickster ship of ${handoff.branch} started (log: auto-ship-${id}.log)` : `auto-ship: a ship of ${handoff.branch} is already running`;
 }
 
 module.exports = { autoShip };
