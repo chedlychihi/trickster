@@ -5,7 +5,7 @@
 const { esc } = require("./html");
 const { stageColour, stageGlyph } = require("./stages");
 const { laneDot, minutes } = require("./run-rows");
-const { parentChip, checkOf, checkColour, badges, counts, checkLine } = require("./board-card");
+const { parentChip, checkOf, prDot: ciDot, badges, counts, checkLine } = require("./board-card");
 const { childrenOf, groupStage } = require("../story/links");
 const { active } = require("../story/mains");
 
@@ -28,7 +28,8 @@ function mainColumn(children) {
 }
 const nextSub = (children) => children.find((child) => child.stage !== "done") || null;
 
-const prDot = (item, state) => `<span class="pr-pill"><i class="pr-dot" style="background:var(--${checkColour(checkOf(item, state), state.now)})"></i>#${esc(item.link.pr)}</span>`;
+// A sub-story's PR as every card shows it: its GitHub CI dot (board-card prDot), then `#pr`
+const prDot = (item, state) => `<span class="pr-pill">${ciDot(item.link.pr, state)}#${esc(item.link.pr)}</span>`;
 const line = (child) => `<a class="linked-line" href="/story/${child.id}">${stageGlyph(child.stage)}<span class="ellipsis">#${child.id} ${esc(child.title)}</span></a>`;
 
 /**

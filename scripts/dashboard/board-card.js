@@ -3,7 +3,7 @@ const { esc } = require("./html");
 const { stageGlyph } = require("./stages");
 const { codexOf } = require("./filters");
 const { roleColour, tagColour } = require("./roles");
-const { laneDot, minutes, elapsed, isRunning, resultOf } = require("./run-rows");
+const { laneDot, minutes, elapsed } = require("./run-rows");
 const { storyEstimate } = require("../story/estimates");
 const { stepCount } = require("../story/steps");
 const { githubRepo } = require("./prs");
@@ -21,13 +21,16 @@ function stalled(item, context) {
   return start && state.now - Date.parse(start.at) > 1.5 * estimates.get(item.id).total * 60000 ? "Over its estimate" : null;
 }
 const CI_COLOURS = { success: "green", failure: "red", pending: "amber" };
-/** The PR line; its dot is the PR's GitHub CI state (state.prs, the GitHub PR read): null means unknown */
+/** A PR's dot in its GitHub CI state (state.prs, the GitHub PR read): null means unknown (faint, titled) */
+function prDot(pr, state) {
+  const prs = state.prs, ci = prs ? prs.find((one) => String(one.number) === String(pr))?.ci : null;
+  return `<i class="pr-dot" style="background:var(--${CI_COLOURS[ci] || "faint"})"${prs ? "" : ' title="CI state unknown"'}></i>`;
+}
+/** The PR line: its GitHub CI dot, then the PR, linked when the origin is on github.com */
 function prPill(pr, context) {
   const url = context.repo && `https://github.com/${context.repo}/pull/${encodeURIComponent(pr)}`;
-  const prs = context.state.prs, ci = prs ? prs.find((one) => String(one.number) === String(pr))?.ci : null;
-  const dot = `<i class="pr-dot" style="background:var(--${CI_COLOURS[ci] || "faint"})"${prs ? "" : ' title="CI state unknown"'}></i>`;
   // The card is an anchor. An object keeps its secondary PR link valid without closing the outer anchor in HTML parsing.
-  return `<span class="pr-pill">${dot}${url ? `<object><a href="${esc(url)}">PR #${esc(pr)}</a></object>` : `PR #${esc(pr)}`}</span>`;
+  return `<span class="pr-pill">${prDot(pr, context.state)}${url ? `<object><a href="${esc(url)}">PR #${esc(pr)}</a></object>` : `PR #${esc(pr)}`}</span>`;
 }
 // Card pictures (dashboard-story-panel.md "Card pictures"): Before = the first, After = the last; never a file path
 const pictureName = (file) => String(file || "").split(/[\\/]/).pop();
@@ -52,7 +55,6 @@ function parentChip(item, items) {
 }
 // The card's pieces, shared with the Flat main card (linked.js mainCard)
 const checkOf = (item, state) => state.checks.find((one) => one.story === item.id || (one.branch && one.branch === item.link?.branch));
-const checkColour = (check, now) => (!check || resultOf(check, now) === "stopped" ? "faint" : isRunning(check, now) ? "amber" : check.red ? "red" : "green");
 const badges = (item) => (item.milestone || item.tag ? `<span class="badges">${item.milestone ? `<span class="milestone-chip">${esc(item.milestone)}</span>` : ""}${item.tag ? `<span class="tag-chip" style="color:var(--${tagColour(item.tag)});border:1px solid color-mix(in srgb,var(--${tagColour(item.tag)}) 40%,transparent)">${esc(item.tag)}</span>` : ""}</span>` : "");
 /** `☑ d/t` counted as the panel's Steps (stepCount), and `▣ n` pictures */
 function counts(item) {
@@ -86,4 +88,4 @@ function drawCard(item, context, { flat = false, needs = false } = {}) {
   context.cards.set(key, html);
   return html;
 }
-module.exports = { cardContext, drawCard, prPill, stalled, kindLabel, kindChip, shot, pictureName, parentChip, checkOf, checkColour, badges, counts, checkLine };
+module.exports = { cardContext, drawCard, prPill, prDot, stalled, kindLabel, kindChip, shot, pictureName, parentChip, checkOf, badges, counts, checkLine };
