@@ -1,88 +1,93 @@
 <!-- template: spec -->
-# Feature spec: the merge train (story #291; owner Q&A 28-11, 2 rounds)
+# Feature spec: the merge train (story #291; owner Q&A 28-11, 3 rounds incl. the spec review's)
 
-Feature: approved PRs merge together as one batch, tested once. `trickster merge --train` (and the orchestrator on its
-  own) puts every ready PR onto the base in one temporary branch, runs the merge gate's full suite once, and merges
-  them all when it is green; a red train is split in halves until the bad PR is found. Ship runs only the lanes of
-  its changed files. Folds in #229's "no repeated suites".
-Goal: merging N approved PRs costs about one full suite, not 2N (today: ship and the merge gate each run `npm test`,
-  one PR at a time, ~1 h for 5 PRs on this PC).
+Feature: approved PRs merge together, tested once. The orchestrator (or `trickster merge --train`) puts every ready PR
+  onto the base, runs the merge gate once, and merges them all when it is green; a red train is split in halves until
+  the bad PR is found. Ship runs only the lanes of its changed files, and this repo's lanes are split so that this is
+  a real saving. Folds in #229's "no repeated suites" and #64 step 20's lane split.
+Goal: merging N approved PRs costs about one full suite, not 2N (today ~1 h for 5 PRs on this PC).
 Who: the owner and every collaborator with merge rights; the orchestrator in attended and Away modes.
-Compared with: GitHub's merge queue (batches, re-tests on the combined base), Bors (batches, bisects a red batch),
-  GitLab merge trains (each PR tested on top of the ones ahead). Like Bors, one combined run and a split on red; no
-  hosted CI (this repo's checks are local, #282).
+Compared with: GitHub's merge queue (batches, a PR pushed while queued leaves it), Bors (batches, bisects a red
+  batch, comments on the PR), GitLab merge trains. Like Bors: one combined run, split on red, a PR comment on red.
+Builds after: #278 (its `localGate {local:true}` and bump-after-green), #288 (safe kills in tests).
 
 ## Flow
 
-1. Ready: a PR is ready when `trickster merge <pr>` would pass today except the merge gate itself: approved (review
-   fact), Look OK where the story needs one, a green `local checks` status on its head, its tests-first fact, its
-   template, no conflict with the base.
-2. Start (owner: automatic): the orchestrator starts a train when 2 or more PRs are ready, or when one ready PR has
-   waited 15 minutes; never while a train runs (one train per clone, the machine-wide lane lock as today). Also in
-   Away. By hand: `trickster merge --train`. `trickster merge <pr>` alone stays for one PR.
-3. Pick: at most `merge.trainMax` ready PRs (default 6, owner), in the batch's order, then oldest PR first. A PR whose
-   story is rated High risk (#290) rides alone in a train of one (owner); without #290, every PR batches.
-4. Build: a temp branch from the current base; each PR is merged into it in order. A PR that conflicts with the ones
-   before it leaves the train with a fact `red` (`conflicts with PR #n`) and stays open (owner); the rest go on.
-5. Gate: the merge gate runs once on the train's tip: the lanes of every file the train changes, the unit lane (full
-   `npm test`) included whenever any PR touches its files, with the 8.3 TEMP run when any PR touches
-   `scripts/lib/**`, `scripts/lanes/**` or `test/helpers/**` (CLAUDE.md).
-6. Green: on the dev channel one Version commit on the train's tip, pushed only after green (#278), one dev tag for
-   the whole train (owner); then each PR is merged in order with its own merge commit (`gh pr merge`, pinned with
-   `--match-head-commit`), each story gets its `merged` fact. On the release channel, no bump.
-7. Red (owner: split in halves): the train splits into two halves by order; each half runs the gate; a green half
-   merges as in 6; a red half splits again until a single PR is red. That PR gets a `red` fact naming the failing
-   lane and tests, keeps its PR open, and its story a needs-you line. A single PR's red is not retried.
-8. Base moved during a train: the merge of step 6 is refused by the head pins; the train starts again from step 3
-   with the new base (no partial state: nothing merged is undone, nothing unmerged was pushed).
+1. Ready: everything `trickster merge <pr>` checks today (`scripts/ship/merge.js:32-44`), plus the story's
+   `approved` fact (`facts.js`), Look OK where the story needs one, no conflict with the base.
+2. Start (owner: automatic): only when `trickster.autoMerge` is true, the orchestrator starts a train when 2 or more
+   PRs are ready, or one ready PR has waited `merge.trainWaitMinutes` (default 15); otherwise one line "N PRs ready:
+   trickster merge --train". By hand: `trickster merge --train`. `trickster merge <pr>` stays for one PR.
+3. Away (owner: Away merges trains): Away may start and merge a train; `merge.js:24`'s Away refusal and
+   `skills/orchestrate/modes.md` change for trains (a single `merge <pr>` in Away stays refused).
+4. Lock: a new merge lock (`<git common dir>/trickster/merge`) is held by `merge <pr>` and `--train`; a second start
+   prints `a merge is running (PR …)`.
+5. Pick: at most `merge.trainMax` ready PRs (default 6), batch order, then oldest first. A High-risk PR (#290) rides
+   alone; without #290 every PR batches.
+6. Build: the tip is made without a checkout: `git merge-tree --write-tree` + `commit-tree` per PR onto the current
+   base, held in `refs/trickster-merge/<pid>` (cleared by `clearStaleRefs`). A PR conflicting with the ones before it
+   leaves with `red {pr, reason: "conflicts with PR #n"}`; the rest go on.
+7. Version (owner: on the train's last PR): on the dev channel the Version commit goes on the last PR's head of the
+   group, and the gate runs on the tip including it (`localGate {local:true}`); it is pushed only when green (#278).
+   Never a commit on the base itself.
+8. Gate: the merge gate runs once on the tip: the lanes of every file the train changes.
+9. Green: before each `gh pr merge`, `ls-remote` checks the base is still at the sha the tip was built on and the PR's
+   head is the one tested; each PR merges in order with its own merge commit, pinned with `--match-head-commit`;
+   each story gets `merged {pr, base, sha, train: n}`. After the last merge, one dev tag for the group, only if
+   `origin/<base>^{tree}` equals the gated tree.
+10. Red (owner: split in halves): the train splits by order; each half is rebuilt on the current base (after any
+    half that merged) and gated; green halves merge as in 9; a red half splits again until one PR is red. That PR
+    gets `red {pr, lane, tests}`, a needs-you line and a PR comment naming the lane and the failing tests (as Bors).
+    A single PR's red is not retried.
+11. Races: the base moved (another merge) → stop before the next merge, rebuild the rest on the new base; a PR pushed
+    while in the train leaves it (as GitHub's queue) and the rest restart. Nothing merged is undone; nothing
+    unmerged was pushed.
 
-## Ship (owner: changed files' lanes only)
+## Lanes and ship (owner: split lanes properly)
 
-`trickster ship` runs only the lanes its changed files map to (`lanes[].files`, the fallback lane for unmapped files)
-and posts the `local checks` status from that run. The full suite runs once, in the train. Exception: changes under
-`scripts/lib/**`, `scripts/lanes/**` or `test/helpers/**` still run the full suite at ship (CLAUDE.md's path rule).
+- Ship runs only the lanes its changed files map to (today's light check, `ship.js:108`, `plan.js:52-65`).
+- This repo's `trickster.config.json` lanes are split so each test file runs in the lane of the code it tests: new
+  lanes for ship and merge (`scripts/ship/**`), install and update (`scripts/install/**`), the shared library
+  (`scripts/lib/**`), each with its own test files; `unit` keeps only the tests no lane names, and `fallbackLane`
+  stays `unit` for unmapped code. A check (`doctor`) lists test files no lane names, so the split cannot rot.
+- The full suite runs once per train. The 8.3 TEMP run stays a manual CLAUDE.md rule (no repo paths in the core).
 
 ## Shows in
 
-- Chat and the orchestrator's notices: `Train: PR #a, #b, #c: green, merged as vX` or `red: split …`, one line each.
-- Dashboard Running now: the train as one row (`train · n PRs · lane`), its PRs listed in its title.
-- Each story's log: `merged (train of n)` or `red (train: failing lane …)`.
+- Chat and notices: `Train: PR #a, #b, #c: green, merged as vX` or `red: split …`, one line each.
+- Dashboard Running now: one row per train (`train · n PRs · lane`), from a run record (`appendRun`, `acquireHeavy`).
+- Each story's log: `merged (train of n)` or `red (train: lane …)`.
 
 ## Spec values
 
-- `trickster merge --train [--max <n>]`; `merge.trainMax` (integer ≥ 1, default 6) in the config SCHEMA and DEFAULTS;
-  no migration step (optional key with a default).
-- Start rule constants: 2 ready PRs, or 1 waiting 15 min (`merge.trainWaitMinutes`, default 15).
-- Temp branch `trickster-train/<pid>` (local only, removed on every path, stale ones cleared like `refs/trickster-merge`).
-- One train at a time per clone: the train holds the merge lock; a second start prints `a train is running (PR …)`.
+- `trickster merge --train [--max <n>]`; config `merge.trainMax` (≥ 1, default 6), `merge.trainWaitMinutes` (≥ 1,
+  default 15) in the SCHEMA and DEFAULTS; no migration step (optional keys with defaults).
 
 ## Who can do what
 
-The owner and collaborators start a train by hand; the orchestrator starts one by the rule above (merges stay under
-the owner's auto-merge yes, as today). Agents never start a train. Safety gates are unchanged: every PR in a train
-passes every check `trickster merge <pr>` would ask; the train only shares the gate run.
+The owner and collaborators start a train by hand; the orchestrator starts one by the rule above. Agents never start a
+train. Every PR passes every check `trickster merge <pr>` asks; the train only shares the gate run.
 
 ## Not included
 
-Hosted CI; re-testing each PR on top of the previous ones (GitLab style); retrying a red single PR; merging PRs from
-forks.
+Hosted CI; GitLab-style per-PR stacking; retrying a red single PR; forks; priority or jump-ahead.
 
 ## Test plan
 
-Tests in `test/merge-train.test.js` (rules, pure) and `test/journeys/merge-train.test.js` (fake gh, fake lanes):
-1. Ready: a PR missing approval, Look OK, local status or tests-first is not picked; a ready one is.
-2. Pick: at most trainMax in batch order; a High-risk PR rides alone.
-3. Build: a PR conflicting with an earlier one leaves with a `red` fact naming it; the others go on.
-4. Green: one gate run for 3 PRs (the fake lane counts runs), 3 merge commits in order, one Version commit and one tag,
-   each story `merged`.
-5. Red: with PR 2 of 4 breaking a lane, halves run, PRs 1, 3, 4 merge, PR 2 gets `red` with the lane; gate runs ≤ 5.
-6. Base moved before step 6: nothing pushed, the train restarts on the new base.
-7. The temp branch and refs are gone after green, red and a thrown error.
-8. Ship: a change only under `skills/**` runs only the docs lane, not `npm test`; a change under `test/helpers/**`
-   runs the full suite.
-9. Start rule: 2 ready start a train; 1 ready starts after 15 min (injected clock); none while a train runs.
-10. Config: `merge.trainMax` 0 and non-integers refused.
+`test/merge-train.test.js` (pure rules) and `test/journeys/merge-train.test.js` (fake gh, fake lanes), failing today:
+1. Ready: missing approved fact, Look OK, local status or tests-first → not picked.
+2. Pick: at most trainMax in batch order; a High-risk PR alone; no auto-start without autoMerge (one ready line).
+3. Build: merge-tree tip; a conflicting PR leaves with `red` naming the other PR; no checkout touched.
+4. Green: one gate run for 3 PRs (counted), 3 merge commits in order, the Version commit on the last PR only, one tag,
+   three `merged` facts with `train: 3`.
+5. Red: PR 2 of 4 breaks a lane → halves rebuilt on the current base, 1, 3, 4 merge, PR 2 gets `red`, a needs-you
+   line and a comment (fake gh records it); gate runs ≤ 5.
+6. Races: base moved before a merge → rest rebuilt; a PR pushed mid-train leaves it; nothing unmerged pushed.
+7. Lock: a second `merge` while a train runs is refused; refs gone after green, red and a thrown error.
+8. Away: a train merges in Away; a single `merge <pr>` in Away is still refused.
+9. Lanes: a change under `scripts/ship/**` runs the ship lane, not `npm test`; `doctor` names a test file no lane maps.
+10. Config: `merge.trainMax` / `merge.trainWaitMinutes` 0 and non-integers refused.
 
 ## Status
 
-Spec agreed 28-11 (owner Q&A, 2 rounds); spec review next.
+Spec agreed 28-11 (owner Q&A, 3 rounds); spec review gaps settled; tests next, after #278 and #288 merge.
