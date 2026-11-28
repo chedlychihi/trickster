@@ -77,11 +77,14 @@ async function main(args, cwd = process.cwd()) {
     openHead(pr);
     // The base's config and template, never the checkout's: the PR's branch could weaken its own gate.
     const gate = baseGate(ctx.root, pr.baseRefName || ctx.config.branches.base);
-    const { checks } = ready(ctx, gate, repo, pr);
+    const { checks, story } = ready(ctx, gate, repo, pr);
+    const broken = require("../story/check-invariants").gate(ctx.root, { repo, pr, story }); // a break new on this PR's stories since the last story check
+    if (broken) throw new Error(broken);
     await localGate(ctx, gate, pr); // after today's gates, before the merge: lanes and audit on the PR's head, docs-only included
     // channel dev (the base's config): the version commit on the PR's branch, certified, is the head that merges
     const { head, version } = gate.config.channel === "dev" ? await devHead(ctx, gate, repo, pr, checks) : { head: pr.headRefOid };
     mergePr(ctx, repo, pr, head);
+    require("../story/check-invariants").refresh(ctx.root, { repo }); // what the merge leaves is known, never blocks the next
     console.log(pr.url || `PR #${args[0]} merged`);
     if (version) released(ctx, repo, pr, version);
     return 0;

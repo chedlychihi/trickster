@@ -26,10 +26,12 @@ function typedSet(store, id, fields, { by = "claude", force, actor = by, now = s
   if (decided.length && !force) {
     return { status: 409, error: decided.map((key) => `#${id} ${key} follows from ${item.factsDecided[key].fact}: record a fact, or --force "<reason>"`).join("\n") };
   }
-  const forced = Object.fromEntries(decided.map((key) => [key, fields[key]]));
+  // every field typed with --force leaves a forced fact, decided by a fact or not (story check and the retro list them)
+  const forcedKeys = force ? DERIVED.filter((key) => key in fields) : [];
+  const forced = Object.fromEntries(forcedKeys.map((key) => [key, fields[key]]));
   const typed = Object.fromEntries(Object.entries(fields).filter(([key]) => !decided.includes(key)));
   let result = Object.keys(typed).length || !decided.length ? store.change((list) => S.setStory(list, String(id), typed, { by, now, expect, kinds: store.kinds, config: store.config })) : { status: 200, item };
-  if (!result.error && decided.length) {
+  if (!result.error && forcedKeys.length) {
     const recorded = store.record({ story: String(id), kind: "forced", by: actor, data: { fields: forced, reason: force } });
     if (recorded.error) return { status: 409, error: recorded.error };
     result = { status: 200, item: store.read().items.find((one) => String(one.id) === String(id)) };

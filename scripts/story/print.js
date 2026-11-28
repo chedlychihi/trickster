@@ -1,5 +1,6 @@
 // The story list as text (`trickster story list`): Inbox, the groups in their order, Done, then the other clone's
-// stories; one story whole (`story show`), its long texts clipped to a line unless --full; its stage log.
+// stories; one story whole (`story show`), its long texts clipped to a line unless --full (then its log entries too);
+// its stage log and every log entry (`story log`).
 // Tests: test/phase3-stories.test.js.
 const { statesOf, stageLabel, kindLabel } = require("./stages");
 const { waitsFor } = require("./links");
@@ -47,10 +48,14 @@ function showText(item, { full = false } = {}) {
   for (const task of item.tasks || []) lines.push(`  task ${task.done ? "[x]" : "[ ]"} ${task.id}. ${text(task.text)}${task.doneBy ? ` (${task.doneBy})` : ""}`);
   if (item.pictures?.length) lines.push(`  pictures: ${item.pictures.map((picture) => picture.path).join("  ")}`);
   if (item.note) lines.push(`  your note: ${text(item.note.text)}`);
+  if (full) lines.push(...entries(item));
   return lines.join("\n");
 }
 
-/** A story's stage log: when each stage began, by whom */
-const logText = (item) => [`#${item.id} ${item.title}`, ...(item.stageLog || []).map((entry) => `  ${day(entry.at)}  ${stageLabel(entry.stage)}  (${entry.by || "?"}${entry.why ? `: ${entry.why}` : ""})`)].join("\n");
+/** Every log entry of a story (decision, report, later, moved-in, note), whole */
+const entries = (item) => (item.log || []).map((entry) => `  ${day(entry.at)}  ${entry.kind || "?"}  (${entry.by || "?"}): ${entry.text ?? ""}`);
+
+/** A story's stage log (when each stage began, by whom), then every log entry */
+const logText = (item) => [`#${item.id} ${item.title}`, ...(item.stageLog || []).map((entry) => `  ${day(entry.at)}  ${stageLabel(entry.stage)}  (${entry.by || "?"}${entry.why ? `: ${entry.why}` : ""})`), ...entries(item)].join("\n");
 
 module.exports = { listText, showText, logText };

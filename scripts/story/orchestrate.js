@@ -124,6 +124,9 @@ function main(rest, { store, env, out, cwd = process.cwd() }) {
     const needs = needsYou({ prs: data.prsRead ? data.prs : [], unlinked, stories: list.items, config: store.config, facts: data.facts, clone: store.clone() });
     const away = awayPlan({ stories: list.items, config: store.config, ctx: { facts: data.facts, clone: store.clone(), kindOf, now: store.now() } });
     for (const text of [needs.line, away.line]) if (text) out(text);
+    // the story check at session start: saved as the merge gate's snapshot, its breaks shown, never a block (#313)
+    const pulled = { prs: data.prsRead ? data.prs : null, skipped: data.prsRead ? null : GH_UNREADABLE };
+    for (const text of require("./check-invariants").sessionLines(store, pulled)) out(text);
     const refusal = rest.includes("--batch-done") ? batchDoneRefusal(found) : null;
     if (refusal) { out(refusal); return 1; }
     return 0;
