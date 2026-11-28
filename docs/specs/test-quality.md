@@ -56,20 +56,23 @@ Open questions: none (decisions below). The rule's lines cite web sources now; t
 - Ratchets (`doctor --audit`, counted per call site in `test/**`, baseline in the audit file, same shape as the
   existing ratchets):
   - a literal-delay wait: `setTimeout(` or a `sleep(` whose delay is a number literal over 50 ms, outside a helper
-    that polls with a deadline;
+    that polls with a deadline, a `while` loop on `Date.now()` or a `for` loop whose condition has `Date.now()` or a
+    number-literal bound;
   - a child not stopped: `spawn(`, `fork(` or `execFile(` in a test file whose result is not passed to a kill or to
     the shared helper's cleanup (`test/helpers/project.js` counts as cleaned);
   - a temp folder not removed: `mkdtemp` outside the shared helper with no matching removal in the same file;
   - a test with no timeout: a `test(`/`it(` call with no `timeout` option in a file with no file-level timeout
     (`--test-timeout` in the lane's command counts for every file).
 - Lane lock: `acquireLane(name, { onWait })`, async, polling with `setTimeout` (never a blocking wait), in the per-user
-  folder `<os.homedir()>/.trickster/locks/` (shared by every clone), file `lane-<repo key>-<lane>.json`, where the
+  folder `<os.homedir()>/.trickster/locks/` (shared by every clone; `TRICKSTER_LOCKS_DIR` moves it, and the test
+  helper points it into each temp project), file `lane-<repo key>-<lane>.json`, where the
   repo key is a short hash of the main checkout's `realpathSync.native`. It holds `{ pid, worktree, startedAt,
   start }` (`processStart` read for old locks); a holder whose pid is alive but whose process start is more than 2 s
   from the stored one is dead (pid reuse). Created with
   `wx`; two runners starting in the same second leave exactly one holder. The waiting line prints once (for a live
   pid, before its start query answers: that query can take seconds under load), then every
-  60 s; past `lockWaitSeconds` the waiter gives up red, naming the holder. Windows `EPERM` on delete retries.
+  60 s; past `lockWaitSeconds` the waiter gives up red, naming the holder. Windows `EPERM` on delete retries. Each
+  acquire first removes the other lanes' locks whose pid is dead, and unreadable ones older than 1 hour (#64).
 - Heavy-job slots: `acquireHeavy({ mode, job, story, onWait })`, async, returns `{ release }`; the same per-user folder and
   holder check as the lane lock (dead holder or reused pid freed); one file per slot, `heavy-<n>.json` holding `{ pid,
   job, story, startedAt, start }` (`processStart` read for old locks); slots: Light and Night 1, Normal and Turbo 2; the waiting line prints once, then

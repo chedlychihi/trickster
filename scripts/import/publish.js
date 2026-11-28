@@ -44,8 +44,13 @@ function publish(root, config, dir, queue, data, marker) {
     available(dir, queue, marker);
     return withLock(queue, () => {
       if (!available(dir, queue, marker)) {
-        // State may have been published just before a crash prevented the final queue write.
-        if (!fs.existsSync(queue)) writeJson(queue, { items: data.shipQueue });
+        // State may have been published just before a crash prevented the final queue write (#30): a missing queue is
+        // always rewritten; while import.json says queued: false, an empty one too. An import from before the mark (no
+        // key) counts as queued, so a queue drained by shipping is never refilled (its entries would ship again).
+        const file = path.join(dir, "import.json");
+        const previous = json(file);
+        if (!fs.existsSync(queue) || (previous.queued === false && !json(queue)?.items?.length)) writeJson(queue, { items: data.shipQueue });
+        if (previous.queued !== true) writeJson(file, { ...previous, queued: true });
         return false;
       }
       const stage = `${dir}.import-${randomUUID()}`;
@@ -60,6 +65,7 @@ function publish(root, config, dir, queue, data, marker) {
         fs.renameSync(stage, dir);
         published = true;
         writeJson(queue, { items: data.shipQueue });
+        writeJson(path.join(dir, "import.json"), { ...marker, queued: true });
       } catch (error) {
         if (published) fs.rmSync(dir, { recursive: true, force: true });
         if (moved) fs.renameSync(backup, dir);

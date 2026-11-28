@@ -28,6 +28,11 @@ function project(t, { config = minimalConfig() } = {}) {
   // never throws: a throwing cleanup skips the later ones (a child left alive hangs npm test); Windows may still hold
   // the folder (EBUSY) after a killed child, and a leftover temp folder is harmless (#35)
   t.after(() => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
+  // lane locks of this project (and of the lanes its children run) stay in it, never in the user's locks folder (#64)
+  if (!process.env.TRICKSTER_LOCKS_DIR) {
+    process.env.TRICKSTER_LOCKS_DIR = path.join(dir, "locks");
+    t.after(() => { delete process.env.TRICKSTER_LOCKS_DIR; });
+  }
   const main = path.join(dir, "my project");
   fs.mkdirSync(main);
   const git = (...args) => gitIn(main, ...args);
