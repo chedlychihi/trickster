@@ -121,6 +121,7 @@ async function runGroup(t, prs) {
     // certifying the Version commit can wait for CI (up to 30 min): the base is checked again right before the merge
     if (head !== pr.headRefOid && remoteNow(t, pr).base !== expected) {
       console.log(`Train: ${t.base} moved while the Version commit ${head.slice(0, 7)} on ${pr.headRefName} was certified; PR #${pr.number} not merged: run trickster merge --train again`);
+      t.stopped = true; // exit 1 and a "stopped" run, as a stopped check
       return;
     }
     mergePr(ctx, repo, pr, head);
@@ -173,11 +174,11 @@ async function main(args, cwd = process.cwd()) {
     write = runRecord(ctx, numbers.length);
     await runGroup(t, numbers.map((number) => candidates.find((pr) => pr.number === number)));
     t.done = true;
-    return 0;
+    return t.stopped ? 1 : 0;
   } finally {
     try { git(ctx.root, "update-ref", "-d", `refs/trickster-merge/${process.pid}`); } catch { /* none left */ }
     lock.release();
-    const status = t.done && !t.red ? "green" : "red";
+    const status = t.stopped ? "stopped" : t.done && !t.red ? "green" : "red";
     if (write) { write(status); appendRun(ctx, "train", { sha: t.tip, lanes: [], status, started }); }
   }
 }
