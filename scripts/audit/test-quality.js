@@ -106,7 +106,8 @@ function countsOf(file, text, { timeout = false } = {}) {
       const removed = assigned && new RegExp(`\\b(rm|rmSync|rmdir|rmdirSync|cleanup) \\( ${escaped(assigned)}(?: |$)`).test(source);
       if (!removed) add("temp-not-removed");
     }
-    if (["test", "it"].includes(token.text) && !timeout && !fileTimeout) {
+    // A member call (`/a/.test(x)`, `x.it(1)`) is not a test declaration (#299).
+    if (["test", "it"].includes(token.text) && !punct(tokens[i - 1], ".") && !timeout && !fileTimeout) {
       const options = args[1] || [];
       if (!punct(options[0], "{") || !/\btimeout :/.test(words(options))) add("no-timeout");
     }
@@ -114,9 +115,10 @@ function countsOf(file, text, { timeout = false } = {}) {
   return counts;
 }
 
-/** { "<file>:<ratchet>": count }, including helpers, with lane-wide or package-script timeouts respected. */
-function measure(files, config, scripts = {}) {
-  const lanes = [...config.lanes, ...config.extensions.filter((one) => one.kind === "lane")];
+/** { "<file>:<ratchet>": count }, including helpers, with lane-wide or package-script timeouts respected;
+ *  `extraLanes`: more lanes whose timeouts credit (the merge gate's approved head lanes, #311) */
+function measure(files, config, scripts = {}, extraLanes = []) {
+  const lanes = [...config.lanes, ...config.extensions.filter((one) => one.kind === "lane"), ...extraLanes];
   const counts = {};
   for (const { file, text } of files) {
     const timeout = lanes.some((lane) => {

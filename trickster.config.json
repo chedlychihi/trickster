@@ -68,7 +68,7 @@
     },
     {
       "name": "ship",
-      "command": "node --test --test-timeout=300000 test/ship-merge.test.js test/ship-merge-fixes.test.js test/ship-approvals.test.js test/ship-reship.test.js test/phase5b-merge.test.js test/phase5b-ship.test.js test/phase5b2.test.js test/setup-install-part3.test.js test/dev-pin-merge.test.js test/merge-train.test.js test/journeys/merge-train.test.js test/trial1-gaps.test.js",
+      "command": "node --test --test-timeout=300000 test/ship-merge.test.js test/ship-merge-fixes.test.js test/ship-approvals.test.js test/ship-reship.test.js test/phase5b-merge.test.js test/phase5b-ship.test.js test/phase5b2.test.js test/setup-install-part3.test.js test/dev-pin-merge.test.js test/merge-train.test.js test/journeys/merge-train.test.js test/journeys/merge-train-split.test.js test/trial1-gaps.test.js",
       "files": [
         "scripts/ship/**",
         "test/ship-merge.test.js",
@@ -82,6 +82,7 @@
         "test/dev-pin-merge.test.js",
         "test/merge-train.test.js",
         "test/journeys/merge-train.test.js",
+        "test/journeys/merge-train-split.test.js",
         "test/trial1-gaps.test.js",
         "test/helpers/**"
       ]

@@ -73,6 +73,14 @@ test("no-timeout: a test( or it( call with no timeout option is flagged; a timeo
   assert.equal(ok.status, 0, `a lane-wide --test-timeout covers every file: ${ok.stdout}`);
 });
 
+// Story #299: a member call (`/a/.test(x)`, `x.it(1)`) is not a test declaration; a bare test( still counts.
+const noTimeouts = (body) => lib("audit", "test-quality.js").countsOf("test/member.test.js", head + body)["no-timeout"] || 0;
+
+test("no-timeout: a member call like /a/.test(x) or x.it(1) is never counted; a bare test( without a timeout still is", { timeout: 5000 }, () => {
+  assert.equal(noTimeouts(`test("a", ${T}, () => { /a/.test("a"); x.it(1); });\nit("b", ${T}, () => { obj.test(2); });\n`), 0);
+  assert.equal(noTimeouts(`test("c", () => { /a/.test("a"); });\n`), 1);
+});
+
 test("baseline: --update-baseline records each ratchet's count per file; at its count the audit passes, one more call site fails", (t) => {
   const { p, run } = audit(t, { "test/delay.test.js": `test("a", ${T}, async () => { await sleep(300); });\n` });
   assert.equal(run().status, 1);

@@ -11,6 +11,12 @@ const { spawnSync } = require("node:child_process");
 const { ROOT, project, minimalConfig } = require("../helpers/project");
 const { browserCommand, takeShot } = require("../../scripts/lib/browser");
 const { fakeBrowser, PNG } = require("../helpers/fake-browser");
+const { until } = require("../helpers/dashboard-live");
+// a stopped process may still be ending under load: poll with a deadline, never check at once (#64)
+async function stopped(fake) {
+  for (const { pid } of fake.calls()) await until(() => !alive(pid), 30000).catch(() => {});
+  for (const { pid } of fake.calls()) assert.equal(alive(pid), false, `browser ${pid} stopped`);
+}
 
 const BIN = path.join(ROOT, "bin", "trickster.js");
 const NO_BROWSER = "No Chrome or Edge found: screenshots are skipped; install one or set ui.browser";
@@ -64,15 +70,15 @@ test("shot: the browser's profile is an absolute folder in the temp folder, remo
   assert.deepEqual(fs.readdirSync(tmp), [], "nothing left in the temp folder");
 });
 
-test("shot: a browser still running after its picture is stopped by its pid", { timeout: 60000 }, (t) => {
+test("shot: a browser still running after its picture is stopped by its pid", { timeout: 60000 }, async (t) => {
   const { work, env, fake } = setup(t, { hang: true });
   const run = shot(work, env, ["http://127.0.0.1:9/", "page.png"]);
   assert.equal(run.status, 0, `shot ends once the picture is written (${run.signal || run.status}) ${run.stderr}`);
   assert.deepEqual(fs.readFileSync(path.join(work, "page.png")).subarray(0, 8), PNG);
-  for (const { pid } of fake.calls()) assert.equal(alive(pid), false, `browser ${pid} stopped`);
+  await stopped(fake);
 });
 
-test("shot: the picture's window is as tall as the page, measured first at the asked width (full page)", { timeout: 60000 }, (t) => {
+test("shot: the picture's window is as tall as the page, measured first at the asked width (full page)", { timeout: 60000 }, async (t) => {
   const { work, env, fake } = setup(t, { height: 2400 });
   const run = shot(work, env, ["http://127.0.0.1:9/board", "board.png", "--width", "800"]);
   assert.equal(run.status, 0, run.stderr + run.stdout);
@@ -83,7 +89,7 @@ test("shot: the picture's window is as tall as the page, measured first at the a
   assert.ok(sent.some((one) => one.method === "Page.navigate" && one.params.url === "http://127.0.0.1:9/board"), JSON.stringify(sent));
   assert.ok(sent.some((one) => one.method === "Emulation.setDeviceMetricsOverride" && one.params.width === 800), "measured at the asked width");
   assert.equal(fake.flag(picture, "window-size"), "800,2400");
-  for (const { pid } of fake.calls()) assert.equal(alive(pid), false, `browser ${pid} stopped`);
+  await stopped(fake);
 });
 
 test(`shot: a page taller than ${MAX_HEIGHT} px is pictured ${MAX_HEIGHT} px tall`, { timeout: 60000 }, (t) => {
@@ -115,7 +121,7 @@ test("shot: a browser that writes no picture in time is stopped and named, no pi
   const done = await takeShot(browserCommand(env), "http://127.0.0.1:9/", out, { height: 700, env, waitMs: 1500 });
   assert.match(done.error || "", /no picture of http:\/\/127\.0\.0\.1:9\/ within 1\.5s/);
   assert.equal(fs.existsSync(out), false);
-  for (const { pid } of fake.calls()) assert.equal(alive(pid), false, `browser ${pid} stopped`);
+  await stopped(fake);
 });
 
 test("shot: ui.browser names the browser; one that does not start is refused naming its path", { timeout: 60000 }, (t) => {

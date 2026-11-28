@@ -8,6 +8,7 @@ const { put, read, seed, command } = require("./helpers/lanes");
 const lib = (name) => require(`../scripts/codex/${name}`);
 const native = (file) => fs.realpathSync.native(file);
 const { fixture, CARD } = require("./helpers/codex");
+const { until } = require("./helpers/dashboard-live");
 
 test("auto uses init's PATH detection; explicit off and missing auto do nothing for every command", (t) => {
   const p = fixture(t, false);
@@ -200,6 +201,8 @@ test("timeout kills the Codex process tree", { skip: process.env.TRICKSTER_TEST_
   assert.equal(out.status, 1); assert.match(out.stderr, /timeout/);
   const child = Number(fs.readFileSync(pidFile, "utf8"));
   assert.ok(child > 0);
+  // a stopped process may still be ending under load: poll with a deadline, never check at once (#64)
+  await until(() => !alive(child), 30000).catch(() => {});
   assert.equal(alive(child), false, `the Codex child ${child} still runs after the timeout`);
 });
 
