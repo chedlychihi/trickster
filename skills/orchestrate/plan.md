@@ -24,12 +24,12 @@ then what unblocks the most open stories, then in progress before Todo, then the
 estimate; a story never precedes a story its `after` or `Depends on` names. The path holds at most 6 besides the
 stories in progress and their waits, which are always on it; a story whose PR merged never is.
 
-The command ranks titles, tags and stages only. Before the Path question, read each path story's spec and card (on
-its branch when it has one): a "Depends on" moves it after that story; two stories that change the same file or
-claim the same config format are said as a clash in the plan, with the order that avoids it.
 Stories that share files, an area or a spec are merged by context into one round: one host story, one spec, one
 branch and PR (the others resolved `duplicate --to <host>`, their steps `moved`), proposed in the same question.
 Never only add steps to a main story or keep related stories as separate jobs.
+A story grown by merging 3+ stories or over ~3 h is built in ordered parts: one part in flight, each green and
+reviewed before the next, the part the owner sees most first; the order is proposed and confirmed when the merge
+happens and written on the story; one branch and PR per part.
 
 ## The plan in chat
 
