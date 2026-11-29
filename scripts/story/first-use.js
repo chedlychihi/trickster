@@ -9,15 +9,27 @@ const { readFacts } = require("./facts");
 
 const SPEC_FILE = /^docs\/specs\/[^/]+\.md$/;
 const firstLine = (text) => String(text).split("\n").map((line) => line.replace(/^\s*[-*]\s+/, "").trim()).find(Boolean)?.slice(0, 200) || "";
+const real = (file) => { try { return fs.realpathSync.native(file); } catch { return null; } };
+
+/** A card's spec path as a real file directly in the main checkout's docs/specs (real paths: a link out is refused), or null */
+function specFile(main, rel) {
+  const root = real(main), file = real(path.join(main, rel));
+  if (!root || !file) return null; // a spec not on this checkout
+  const inside = path.relative(path.join(root, "docs", "specs"), file);
+  return inside && !inside.startsWith("..") && !path.isAbsolute(inside) && path.basename(inside) === inside ? file : null;
+}
 
 /** The real run a story's card or its spec asks for (the section's first line), or "" */
 function realRunOf(store, id) {
   const text = readCard(store.dir, id)?.text || "";
   const own = sectionsOf(text)["First real run"];
   if (own) return firstLine(own);
-  for (const file of pathsIn(text).filter((one) => SPEC_FILE.test(one))) {
+  const main = require("../lib/main-checkout").mainCheckout(store.root) || store.root;
+  for (const rel of pathsIn(text).filter((one) => SPEC_FILE.test(one))) {
+    const file = specFile(main, rel);
+    if (!file) continue;
     let spec = "";
-    try { spec = fs.readFileSync(path.join(require("../lib/main-checkout").mainCheckout(store.root) || store.root, file), "utf8"); } catch { continue; } // a spec not on this checkout
+    try { spec = fs.readFileSync(file, "utf8"); } catch { continue; }
     const run = sectionsOf(spec)["First real run"];
     if (run) return firstLine(run);
   }
