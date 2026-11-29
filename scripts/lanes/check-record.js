@@ -13,6 +13,7 @@ function checkRecord(ctx, plan) {
     lanes: plan.lanes.map((lane) => ({ name: lane.name, status: "waiting" })) };
   const controller = new AbortController();
   const write = () => writeJson(file, record);
+  if (ctx.steps) Object.assign(record, { kind: "ship", steps: ctx.steps }), ctx.recordWrite = write; // a ship's steps (ship.js)
   const poll = () => {
     if (controller.signal.aborted || !fs.existsSync(request)) return;
     const wanted = readJson(request, { at: new Date().toISOString(), by: "you" });

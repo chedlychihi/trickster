@@ -102,6 +102,11 @@ test("ship syncs base by merge, pushes, creates one PR, posts after push and rec
   assert.deepEqual(log(p).filter((row) => row.kind === "ship").map((row) => row.status), ["green", "green"]);
   assert.ok(p.allRepo(), JSON.stringify(p.calls()));
   assert.ok(calls.findIndex((args) => args[0] === "auth") < calls.findIndex((args) => args[1] === "create"), "gh login checked before the push");
+  // #342 (docs/specs/board-redesign.md, In flight band): the ship's check record carries its steps for the band's graph
+  const records = fs.readdirSync(path.join(p.state, "checks")).filter((name) => name.endsWith(".json")).map((name) => JSON.parse(fs.readFileSync(path.join(p.state, "checks", name), "utf8")));
+  const ships = records.filter((one) => one.kind === "ship");
+  assert.ok(ships.length >= 1, "a ship's check record");
+  for (const one of ships) assert.deepEqual(one.steps.map((step) => [step.name, step.status]), [["sync", "green"], ["push", "green"], ["PR", "green"]]);
 });
 
 test("ship: gh unreachable stops before the push; a fork's PR on the same branch name is not ours", (t) => {
