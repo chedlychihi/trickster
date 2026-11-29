@@ -3,8 +3,9 @@
 // story, job card, agents); a prompt that is just "sync" runs skill sync, just "tour" gives the 5-step tour. Questions,
 // reviews and read-only asks get nothing. Never blocks: always exit 0, the context goes out as JSON. With
 // TRICKSTER_RELOAD=<version> (hooks/pinned.js: a dev clone's plugin is older than its current.json) it adds the reload
-// line once per session id (marker <state>/reload-seen.json, docs/specs/dev-pin.md).
-// Tests: test/phase4-tests-first.test.js.
+// line once per session id (marker <state>/reload-seen.json, docs/specs/dev-pin.md). It records the payload's
+// transcript_path for `story learn` (docs/specs/watch-and-learn.md).
+// Tests: test/phase4-tests-first.test.js, test/watch-and-learn-lib.test.js.
 const fs = require("node:fs");
 
 const BRIEF_WORDS = /\bMission\b|Your mission|you are working on|implement the module/i;
@@ -51,10 +52,19 @@ function looksLikeBrief(text) {
   return text.length >= MIN_BRIEF && headings >= 1 && steps >= 3;
 }
 
-/** A subagent's hand-back or a task notification, not something the user typed (fix #325) */
-function notTheUser(prompt) {
-  const text = String(prompt || "").trimStart();
-  return text.startsWith("Another Claude session sent a message:") || text.includes("<agent-message from=") || text.startsWith("<task-notification>");
+const { notTheUser } = require("../lib/not-the-user");
+
+/** The session's transcript path, keyed by the payload's cwd (<state>/transcript-path.json), for `story learn` (#329) */
+function recordTranscript(payload) {
+  if (!payload?.transcript_path || !payload?.cwd) return;
+  try {
+    const file = require("node:path").join(require("../lib/main-checkout").stateDir(process.env.CLAUDE_PROJECT_DIR || process.cwd()), "transcript-path.json");
+    let map = {};
+    try { map = JSON.parse(fs.readFileSync(file, "utf8")); } catch { map = {}; } // none yet
+    map[payload.cwd] = { session: String(payload.session_id || ""), path: payload.transcript_path, at: new Date().toISOString() };
+    // the 50 newest cwds: worktrees come and go
+    require("../lib/artifacts").writeJson(file, Object.fromEntries(Object.entries(map).sort((a, b) => String(b[1]?.at).localeCompare(String(a[1]?.at))).slice(0, 50)));
+  } catch { /* no state folder: learn falls back to the folders */ }
 }
 
 /** The context to add for a prompt, or null */
@@ -99,6 +109,7 @@ function endAway() {
 function main() {
   let payload;
   try { payload = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; } // unreadable input: never block the prompt
+  recordTranscript(payload);
   const user = !notTheUser(payload?.prompt);
   const additionalContext = [reloadLine(payload?.session_id), user && endAway() ? BACK_CONTEXT : null, user ? promptContext(payload?.prompt) : null].filter(Boolean).join("\n") || null;
   if (additionalContext) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext } }));
