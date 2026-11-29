@@ -75,6 +75,26 @@ test("first use: a merge writes first-use waiting when the card or its spec asks
   assert.deepEqual(firstUse(none), []);
 });
 
+// The spec a card names is read only when its real path lies under the main checkout's docs/specs (fs.realpathSync.native,
+// never a string compare): a `..` in any form, or a docs/specs that is a link to another folder, is refused.
+test("first use: a card's spec that resolves outside docs/specs (a ../ path, a linked docs/specs) is never read", (t) => {
+  const { storyProject } = require("./helpers/story-mgmt");
+  const p = storyProject(t);
+  for (const title of ["Climbs out", "Linked out"]) p.ok("add", title, "--kind", "feature");
+  const [climbs, linked] = ["Climbs out", "Linked out"].map((title) => p.id(title));
+  const outside = path.join(p.dir, "outside é");
+  fs.mkdirSync(outside, { recursive: true });
+  fs.writeFileSync(path.join(outside, "secret.md"), "# Secret\n\n## First real run\nRead a file outside the specs.\n");
+  fs.mkdirSync(path.join(p.main, "docs"), { recursive: true });
+  fs.writeFileSync(path.join(p.main, "docs", "secret.md"), "# Up one\n\n## First real run\nRead a file outside the specs.\n");
+  fs.symlinkSync(outside, path.join(p.main, "docs", "specs"), "junction");
+  const cards = lib("story", "cards.js");
+  cards.saveCard(p.state, climbs, "## Problem\nSpec: `docs/specs/../secret.md` and `docs\\specs\\..\\secret.md`");
+  cards.saveCard(p.state, linked, "## Problem\nSpec: `docs/specs/secret.md`");
+  for (const [id, pr] of [[climbs, 5], [linked, 6]]) p.ok("fact", String(id), "merged", "--data", JSON.stringify({ pr }));
+  assert.deepEqual(p.facts().filter((one) => one.kind === "first-use"), [], "no first-use from a spec outside docs/specs");
+});
+
 // Look OK / Needs changes from the peek (owner decision 29-11 on #342): POST /api/story/<id>/look is the owner's, from
 // the dashboard page only: the start token plus the browser's same-origin fetch (`Sec-Fetch-Site: same-origin`); an
 // agent's call (no browser fetch) and a call without the token are refused and write nothing.
