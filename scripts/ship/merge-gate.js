@@ -12,7 +12,7 @@ const Status = require("./status");
 const { withBase } = require("../lanes/base-worktree");
 const { allLanes, makePlan, mergeBase } = require("../lanes/plan");
 const { cacheFor, runCachedLane } = require("../lanes/cache");
-const { isApproved } = require("../lanes/approval");
+const { isApproved, refusal } = require("../lanes/approval");
 const { unapprovedText } = require("../lanes/unapproved");
 const { audit } = require("../audit/run");
 const { pidAlive } = require("../lib/parent-watch");
@@ -63,7 +63,7 @@ function approvedHeadLanes(dir, trust, pass) {
   let lanes;
   try { lanes = JSON.parse(fs.readFileSync(path.join(dir, "trickster.config.json"), "utf8").replace(/^﻿/, "")).lanes; } catch { return []; }
   return (Array.isArray(lanes) ? lanes : [])
-    .filter((lane) => typeof lane?.command === "string" && !/\bnpm\b/.test(lane.command) && isApproved(trust, lane.command, pass))
+    .filter((lane) => typeof lane?.command === "string" && !/\bnpm\b/.test(lane.command) && isApproved(trust, lane.command, pass, dir))
     .map((lane) => ({ command: lane.command, files: lane.command.split(/\s+/).map((word) => word.replace(/^["']|["']$/g, "")).filter((word) => word && !/[*?]/.test(word)) }));
 }
 
@@ -107,7 +107,8 @@ async function localGate(ctx, gate, pr, { local = false } = {}) {
       const planned = makePlan(gate.config, files).lanes;
       const lanes = planned.length ? planned : allLanes(gate.config); // never zero lanes
       console.log(`Merge gate: PR #${pr.number} at ${short}: lanes ${lanes.map((lane) => lane.name).join(", ")} on ${files.length} changed file${files.length === 1 ? "" : "s"}`);
-      const refused = lanes.filter((lane) => !isApproved(trust, lane.command, pass)).map((lane) => ({ name: lane.name, command: lane.command, pass: [...new Set(pass)].sort() }));
+      const refused = lanes.map((lane) => ({ name: lane.name, command: lane.command, pass: [...new Set(pass)].sort(), why: refusal(trust, lane.command, pass, dir) }))
+        .filter((row) => row.why !== null);
       if (refused.length) throw new Error(unapprovedText(refused, root, `The base's lanes run here: approve from a checkout of ${base}, then run trickster merge ${pr.number} again. Agents never approve: report this list.`));
       const certified = { trust, config: gate.config };
       if (Status.reusable(certified, sha, lanes)) console.log(`Merge gate: reused green check of ${short}`);
