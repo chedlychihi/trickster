@@ -106,8 +106,14 @@ test("merge race: two stories under one main merge at the same second; both Done
   const p = listed(t, [main(1, "Checkout"), ...[2, 3].map((id) => item(id, `Racer ${id}`, { parent: 1, stage: "merge", link: { pr: 400 + id, branch: `feature/${id}-race` } }))],
     { facts: [fact(2, "pr", { pr: 402 }), fact(3, "pr", { pr: 403 })], prs: [pr(402, "MERGED", "feature/2-race"), pr(403, "MERGED", "feature/3-race")] });
   const env = { ...process.env, TRICKSTER_GH: FAKE_GH };
-  const kids = [2, 3].map((id) => spawn(process.execPath, [CLI, "story", "fact", String(id), "merged", "--data", JSON.stringify({ pr: 400 + id })], { cwd: p.wt, env, windowsHide: true, stdio: "ignore" }));
+  const kids = [];
+  const merge = (id) => {
+    const kid = spawn(process.execPath, [CLI, "story", "fact", String(id), "merged", "--data", JSON.stringify({ pr: 400 + id })], { cwd: p.wt, env, windowsHide: true, stdio: "ignore" });
+    kids.push(kid);
+    return kid;
+  };
   t.after(() => kids.forEach((kid) => { if (kid.exitCode === null) kid.kill(); }));
+  [2, 3].forEach(merge);
   const codes = await Promise.all(kids.map((kid) => new Promise((resolve) => { kid.on("close", resolve); kid.on("error", () => resolve(-1)); })));
   assert.deepEqual(codes, [0, 0]);
   assert.deepEqual([p.item(2).stage, p.item(3).stage], ["done", "done"]);
