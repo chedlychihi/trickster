@@ -388,3 +388,55 @@ test("a refused command is refused before any log step, and an agent's command n
   assert.equal(forge.status, 2);
   assert.match(forge.stderr, /call log/i);
 });
+
+// ---- fix round 8 (#334): the log also holds each call's story fact / story set text; the CLI trusts the latest call in the window whose text matches its own arguments
+
+const loggedCmd = (p, agent, ago, cmd) => fs.appendFileSync(CALLS(p), `${JSON.stringify({ at: new Date(Date.now() - ago).toISOString(), agent, cwd: p.main, cmd })}\n`);
+
+test("the CLI allows a command whose own logged call is the main conversation's, even with an agent's call 2 s earlier", (t) => {
+  const p = setup(t);
+  loggedCmd(p, "builder", 4000, null);
+  loggedCmd(p, null, 1000, "story fact 1 merged --data {} --force live test repair");
+  const done = p.run("fact", "1", "merged", "--data", '{"pr":5}', "--force", "live test repair");
+  assert.equal(done.status, 0, `${done.stdout}${done.stderr}`);
+  assert.equal(p.facts().filter((one) => one.via === "forced" && one.kind === "merged").length, 1);
+});
+
+test("the CLI refuses a command whose own logged call is an agent's, even with a later main-conversation call", (t) => {
+  const p = setup(t);
+  loggedCmd(p, "builder", 5000, "story fact 1 merged --force r");
+  loggedCmd(p, null, 1000, "git status");
+  const before = p.bytes();
+  const done = p.run("fact", "1", "merged", "--data", '{"pr":5}', "--force", "r");
+  assert.equal(done.status, 1, `${done.stdout}${done.stderr}`);
+  assert.match(done.stderr, /builder|agent/i);
+  assert.deepEqual(p.bytes(), before);
+});
+
+test("no logged call matches: an agent call in the window refuses, none allows", (t) => {
+  const p = setup(t);
+  loggedCmd(p, "builder", 5000, null);
+  loggedCmd(p, null, 1000, "story fact 9 merged --force r");
+  assert.equal(p.run("set", "1", "--pr", "7", "--force", "r").status, 1, "no match, an agent in the window");
+  const q = setup(t);
+  loggedCmd(q, null, 1000, "git status");
+  assert.equal(q.run("set", "1", "--pr", "7", "--force", "r").status, 0, "no match, no agent");
+});
+
+test("a match needs the command, the id and the kind or flags: another kind or id is no match", (t) => {
+  const p = setup(t);
+  loggedCmd(p, "builder", 5000, null);
+  loggedCmd(p, null, 1000, "story fact 1 approved --force r");
+  assert.equal(p.run("fact", "1", "merged", "--data", '{"pr":5}', "--force", "r").status, 1, "another kind: the agent in the window decides");
+  assert.equal(p.run("fact", "1", "approved", "--data", "{}", "--force", "r").status, 0, "the same kind matches the main line");
+});
+
+test("the hook logs the story fact and story set text of a call, quotes dropped, and nothing for another command", (t) => {
+  const p = setup(t);
+  guardEnv(p, { tool_name: "Bash", tool_input: { command: "cd x && trickster story fact 1 merged --force 'live test repair' && echo done" } });
+  guardEnv(p, { tool_name: "Bash", tool_input: { command: "git status" } });
+  const [withText, other] = calls(p);
+  assert.match(withText.cmd, /story fact 1 merged --force live test repair/);
+  assert.ok(!other.cmd, "no text for a command that names neither");
+  assert.ok(JSON.stringify(calls(p)).length < 2000, "a short line");
+});
