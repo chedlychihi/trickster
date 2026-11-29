@@ -93,7 +93,7 @@ test("orchestrate and doctor: an issue title with newlines shows on one line, co
 test("welcome: the same hostile title is one line in additionalContext", (t) => {
   const p = withHostile(t);
   const out = spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "welcome.js")], {
-    cwd: p.main, input: "{}", encoding: "utf8", windowsHide: true, env: { ...process.env, ...p.env, CLAUDE_PROJECT_DIR: p.main },
+    cwd: p.main, input: "{}", encoding: "utf8", windowsHide: true, env: { ...process.env, ...p.env, CLAUDE_PROJECT_DIR: p.main, TRICKSTER_LOAD_FACTOR: "3" },
   });
   assert.equal(out.status, 0, out.stderr);
   oneLine(JSON.parse(out.stdout).hookSpecificOutput.additionalContext, "welcome");
