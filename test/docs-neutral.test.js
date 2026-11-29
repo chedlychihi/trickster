@@ -51,7 +51,7 @@ test("tiny route: the agent, skill and rule texts the spec cites name the tiny r
   for (const file of ["agents/builder.md", "agents/test-writer.md", "agents/card-reviewer.md", "rules/feature-spec.md", "skills/orchestrate/modes.md", "skills/orchestrate/notice.md", "skills/orchestrate/job-card.md", "skills/feature-build/SKILL.md"]) {
     assert.match(read(file), /tiny route|tiny-route/i, file);
   }
-  assert.match(read("agents/builder.md"), /--by builder/, "the builder records tests-written on a tiny-route card");
+  assert.match(read("agents/builder.md"), /fact: tests-written/, "the builder records tests-written on a tiny-route card");
   assert.match(read("skills/orchestrate/notice.md"), /prGate\.router\.tinyMaxLines/, "small changes take the tiny route at card save");
   assert.match(read("agents/card-reviewer.md"), /Route: tiny \(at most <n> lines\)/, "the reviewer reads its limit from the brief line");
   assert.match(read("agents/card-reviewer.md"), /route up: normal: <m> lines/);

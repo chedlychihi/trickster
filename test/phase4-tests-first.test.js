@@ -59,7 +59,7 @@ function withStories(t, kinds, config) {
   for (const kind of kinds) assert.equal(story(where.main, ["add", `A ${kind} story`, "--kind", kind]).status, 0);
   return { ...where, card: writeFile(where.dir, "card.md", CARD) };
 }
-const testsWritten = (cwd, id, branch = "feature/x") => story(cwd, ["fact", String(id), "tests-written", "--by", "test-writer", "--data", JSON.stringify({ branch, commit: "abc1234", failing: 3 })]);
+const testsWritten = (cwd, id, branch = "feature/x") => story(cwd, ["fact", String(id), "tests-written", "--force", "test setup: no tool wrote it", "--by", "test-writer", "--data", JSON.stringify({ branch, commit: "abc1234", failing: 3 })]);
 
 // ---------- the job card
 
@@ -637,7 +637,7 @@ test("tiny route order: the builder's Tests first commit, its fact and the fix p
   const commit = (message) => { gitIn(wt, "add", "-A"); gitIn(wt, "commit", "-qm", message); return gitIn(wt, "rev-parse", "HEAD").trim(); };
   writeFile(wt, "test/cart.test.js", "// failing test\n");
   const tests = commit("Tests first: cart (failing)");
-  const fact = story(wt, ["fact", "1", "tests-written", "--by", "builder", "--data", JSON.stringify({ branch: "feature/x", commit: tests, failing: 1 })]);
+  const fact = story(wt, ["fact", "1", "tests-written", "--force", "test setup: no tool wrote it", "--by", "builder", "--data", JSON.stringify({ branch: "feature/x", commit: tests, failing: 1 })]);
   assert.equal(fact.status, 0, fact.stderr);
   writeFile(wt, "src/cart.js", "module.exports = 1;\n");
   commit("Fix cart");

@@ -80,11 +80,11 @@ test("fix 6: a shipped fact ticks the story's ship task, a merged fact its merge
   assert.equal(story(main, ["add", "Ship me", "--kind", "chore"]).status, 0);
   for (const text of ["Write the code", "Ship the branch", "Merge the PR"]) assert.equal(story(main, ["task", "1", text]).status, 0);
   assert.equal(story(main, ["tick", "1", "1"]).status, 0);
-  assert.equal(story(main, ["fact", "1", "shipped", "--data", JSON.stringify({ pr: 7, branch: "chore/x" })]).status, 0);
+  assert.equal(story(main, ["fact", "1", "shipped", "--force", "test setup: no tool wrote it", "--data", JSON.stringify({ pr: 7, branch: "chore/x" })]).status, 0);
   let shown = story(main, ["show", "1"]).stdout;
   assert.match(shown, /\[x\] 2\. Ship the branch/i, "the ship task");
   assert.doesNotMatch(shown, /\[x\] 3\. Merge/i);
-  assert.equal(story(main, ["fact", "1", "merged", "--data", JSON.stringify({ pr: 7, base: "main", sha: "abc1234" })]).status, 0);
+  assert.equal(story(main, ["fact", "1", "merged", "--force", "test setup: no tool wrote it", "--data", JSON.stringify({ pr: 7, base: "main", sha: "abc1234" })]).status, 0);
   shown = story(main, ["show", "1"]).stdout;
   assert.match(shown, /\[x\] 3\. Merge the PR/i, "the merge task");
   assert.match(shown, /· Done/);

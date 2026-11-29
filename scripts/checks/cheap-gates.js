@@ -5,11 +5,14 @@ const { scanText, scanSecrets, hitLine, isEnvFile } = require("./secrets");
 const { docsImpact } = require("./docs-impact");
 const { git } = require("../ship/context");
 const { linkedStory } = require("../ship/story");
+const { recordTestsWritten } = require("./tool-facts");
 
 function cheapGates(ctx, files, { story: id, base = ctx.config.branches.base } = {}) {
   const { root, config, branch } = ctx;
   const { store, story } = linkedStory(root, config, { id, branch });
   if (story) {
+    // Light mode: the Tests first commit is the tests-written fact (never blocks the check by itself)
+    try { recordTestsWritten(root, store, story, { branch, base }); } catch (error) { console.error(`tests-written not recorded: ${error.message}`); }
     const problems = inspectFeatureTests(root, { ...store, config: { ...config, branches: { ...config.branches, base } } },
       { ...story, link: { ...story.link, branch: "HEAD" } });
     if (problems.length) { problems.forEach((line) => console.error(`#${story.id}: ${line}`)); return false; }

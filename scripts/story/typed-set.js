@@ -16,6 +16,8 @@ function agentProposal(list, id, label, reason, { by, now }) {
 
 /** { status, item } or { status, error } */
 function typedSet(store, id, fields, { by = "claude", force, actor = by, now = store.now(), expect, agent = Boolean(process.env.TRICKSTER_AGENT) } = {}) {
+  // a subagent never forces (owner 29-11): cli.js asks the call log (call-log.js) and TRICKSTER_AGENT; this second layer sees only the variable
+  if (agent && force !== undefined) return { status: 403, error: `a subagent's --force is refused: only the main conversation forces a field (${actor})` };
   const item = store.read().items.find((one) => String(one.id) === String(id));
   if (item && agent && (fields.stage === "done" || fields.resolution?.kind === "wont-do" || fields.drop)) {
     return store.change((list) => agentProposal(list, id, "Close", fields.resolution?.reason || fields.reason || force, { by: actor, now }));
@@ -32,7 +34,7 @@ function typedSet(store, id, fields, { by = "claude", force, actor = by, now = s
   const typed = Object.fromEntries(Object.entries(fields).filter(([key]) => !decided.includes(key)));
   let result = Object.keys(typed).length || !decided.length ? store.change((list) => S.setStory(list, String(id), typed, { by, now, expect, kinds: store.kinds, config: store.config })) : { status: 200, item };
   if (!result.error && forcedKeys.length) {
-    const recorded = store.record({ story: String(id), kind: "forced", by: actor, data: { fields: forced, reason: force } });
+    const recorded = store.record({ story: String(id), kind: "forced", by: actor, via: "forced", agent: agent ? actor : null, data: { fields: forced, reason: force } });
     if (recorded.error) return { status: 409, error: recorded.error };
     result = { status: 200, item: store.read().items.find((one) => String(one.id) === String(id)) };
   }

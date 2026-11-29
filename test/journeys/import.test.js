@@ -157,7 +157,7 @@ test("import 6: reverting uses the untouched backup and drops post-import storie
   const before = snapshot(p.old);
   ok(p.import());
   ok(p.run(["story", "add", "After import", "--kind", "chore"]));
-  ok(p.run(["story", "fact", "43", "built"]));
+  ok(p.run(["story", "fact", "43", "built", "--force", "test setup: no tool wrote it"]));
   const ran = p.import("--back");
   assert.equal(ran.status, 2); assert.match(ran.stderr, /unknown flag.*--back/i);
   p.git("revert", "--no-edit", adoption);

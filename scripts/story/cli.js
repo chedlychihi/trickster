@@ -8,7 +8,8 @@
 //   step <id> "<text>" [--question] | answer <id>.<n> "<text>" | step-done <id> <n> | step-undo <id> <n> | task <id> "<text>"
 //   tick <id> <n> [--by <who>] | untick <id> <n> | log <id> --kind <type> [--source|--verdict|--role|--sha|--pr|--exit …] "<text>"
 //   note <id> "<text>" | note-answered <id> "<what I did>" | picture <id> <file>… | merge <from> <into>
-//   fact <id> <kind> [--by <actor>] [--data '<json>']     a fact, then the stories reconciled (facts.js KINDS)
+//   fact <id> <kind> [--by <actor>] [--data '<json>'] [--force "<reason>"]   an extension's fact kind, then the stories reconciled;
+//                                         a core kind comes from its tool or hook: by hand only --force from the main conversation
 //   watch [--once] | clone [<letter>] | pr-name <id> | release-import <gaps.json>
 //   estimate, plan, of, decision, decisions, round, handoff, retro: the project's memory (cli-more.js)
 //   card, batch, orchestrate: the job card and its tests-first gate, the batch, the orchestrator's check (cli-cards.js)
@@ -26,6 +27,7 @@ const { parseRef, branchName, prTitle } = require("./clone");
 const pictures = require("./pictures");
 const { noTick } = require("./steps");
 const { mergeStories } = extras;
+const Facts = require("./facts");
 
 const FIELDS = [["--title", "title"], ["--details", "details"], ["--kind", "kind"], ["--stage", "stage"], ["--needs", "needs"], ["--agent", "agent"], ["--pr", "pr"],
   ["--branch", "branch"], ["--parts", "parts"], ["--parent", "parent"], ["--tag", "tag"], ["--size", "size"], ["--about", "about"], ["--next-up", "nextUp"], ["--release", "release"], ["--milestone", "milestone"]];
@@ -44,6 +46,7 @@ function parse(args) {
 }
 
 function main(args, { cwd = process.cwd(), env = process.env, out = console.log, err = console.error } = {}) {
+  const startedAt = Date.now();
   const [command = "list", ...rest] = args;
   const { option, all, fields } = parse(rest);
   let store;
@@ -53,6 +56,8 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
     throw error;
   }
   const now = store.now;
+  // who called: TRICKSTER_AGENT, else the agent of the logged call that holds this command (call-log.js)
+  const caller = () => env.TRICKSTER_AGENT || require("./call-log").callerAgent(store.dir, startedAt, args);
   const by = option("--by") === "you" ? "you" : "claude";
   const fail = (error) => { err(error); return 1; };
   const told = (result, verb) => {
@@ -98,6 +103,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
       return told(change((list) => S.addStory(list, { ...fields, title: rest[0], steps: all("--step") }, { by, now: now(), kinds: store.kinds, config: store.config })), "Added");
     }
     case "set": {
+      if (rest.includes("--force") && caller()) return fail(`trickster story set: a subagent's --force is refused: only the main conversation forces a field`);
       // The one typed-change gate, shared with the dashboard's moves (typed-set.js)
       let result = typedSet(store, id, fields, { by, force: option("--force"), actor: env.TRICKSTER_AGENT || by, agent: Boolean(env.TRICKSTER_AGENT), now: now() });
       for (const text of all("--step")) if (!result.error) result = change((list) => S.stepStory(list, id, { add: text }, { now: now() }));
@@ -163,7 +169,15 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
         if (target.error) return fail(target.error);
         return told(change((list) => agentProposal(list, target.id, data.kind || data.exit, data.reason, { by: env.TRICKSTER_AGENT, now: now() })), "Proposed on");
       }
-      const done = store.record({ story: String(rest[0] ?? "").replace(/^#/, ""), kind: rest[1], by: option("--by") || env.TRICKSTER_AGENT || "claude", data });
+      // #313 part 3: a core kind is written by its tool or hook; the main conversation repairs one with --force, a subagent never
+      if (rest.includes("--force") && caller()) return fail("trickster story fact: a subagent's --force is refused: only the main conversation repairs a record");
+      if (Facts.OWNERS.includes(rest[1]) && caller()) return fail(`trickster story fact: ${rest[1]} is the owner's fact: a subagent never records it`);
+      const hand = Facts.handProblem(rest[1], rest[0]);
+      const force = option("--force");
+      if (hand && force === undefined) return fail(`trickster story fact: ${hand}`);
+      if (hand && caller()) return fail(`trickster story fact: a subagent's --force is refused: ${hand}`);
+      if (hand && !String(force).trim()) return fail('trickster story fact: --force needs its reason: --force "<reason>"');
+      const done = store.record({ story: String(rest[0] ?? "").replace(/^#/, ""), kind: rest[1], by: option("--by") || env.TRICKSTER_AGENT || "claude", ...(hand ? { via: "forced", agent: caller() || null, data: { ...data, reason: force } } : { data }) });
       if (done.error) return fail(done.error);
       out(`Fact ${rest[1]} recorded for ${rest[0]}${done.refusals?.length ? `; refused: ${done.refusals.join("; ")}` : ""}${done.warning ? `; ${done.warning}` : ""}${done.capped ? `; held by ${done.capped.cap} (${done.capped.reason}): it stays in To do` : ""}`);
       return 0;

@@ -101,7 +101,12 @@ Agent fact lines (the last lines of an agent's final report; the agent-stop hook
 - `fact: tests-written branch=<branch> commit=<sha> failing=<n>` (test-writer, or the builder on a light card);
 - `fact: built branch=<branch> commit=<sha>` (builder);
 - `verdict: APPROVED|CHANGES|BLOCKED sha=<sha>` (reviewers; APPROVED writes `approved`).
-A missing or malformed line writes no fact and a `finding` naming the line.
+A missing or malformed line writes no fact and a `finding` naming the line. Only the report's trailing block of such lines
+counts (a quoted line in the body writes nothing); a verdict whose sha is not the head of the branch the agent was started on
+writes no `approved`, only a `finding`. With no fact or verdict line at all, the first line (`DONE`, `APPROVED`) still gives `built`
+and `approved` (older reports keep working); a malformed line of that kind switches that fallback off.
+The `fact-guard` hook (PreToolUse, Bash, PowerShell and Monitor; owner 29-11) appends every call of a trickster project, with its agent (`agent_type`, else `agent_id`; null for the main conversation), to `<state>/hook-calls.jsonl` (the last 200 lines; `scripts/story/call-log.js`). The story CLI refuses `story fact … --force`, `story fact … look-ok` and `story set … --force` when `TRICKSTER_AGENT` is set or its caller is an agent. The caller is the latest call logged in the 30 s before its start (`WINDOW_MS`) whose `story fact` / `story set` text (the log keeps it, quotes dropped) holds the CLI's own command, id, kind and flags: an agent's line refuses (even with a later main-conversation line), a main-conversation line allows (even with an agent line seconds earlier, so a background agent does not block the main conversation). Only when no line matches (a command hidden in a variable, a script or a command substitution) does any agent call in the window refuse. No agent call in the window (a terminal run, an older call, a project without the hook) is allowed. The hook also covers Monitor (its command field is not documented: `command`, else every string field). Nothing is rewritten: an env rewrite (`export TRICKSTER_AGENT=…; <cmd>`) broke the user's allow rules (live test 29-11). Known limits: with no matching line it errs toward refusing the main conversation, and another session's on the same main checkout, for 30 s after an agent's call (it retries); an agent whose command reaches the CLI after the window passes; a main call with the same words as an agent's, logged later, clears it; the log file is writable by an agent's own shell (the text layer refuses a command naming it, no more); a CLI in another repo or with another `state.dir` than the hook's finds no log. The hook's text match (words, after quotes, escapes and empty `$()`) is a second layer; variables, splatting and command substitution inside a word pass it and are left to the call log. Every forced fact stores `agent` (the caller, or none) and `story check` lists one with an agent as a break of invariant 6.
+A fact or verdict line before other text (e.g. "Processes left" after it) writes a `finding` saying fact lines are the last lines. Known limit: with no `agent-started` fact naming a branch (a start without a job card brief) the verdict sha is not compared.
 
 Story field `moves`: the index of the main's "Done when" line it moves, set by triage; null for a loose story.
 
@@ -202,6 +207,17 @@ is not split (story check names it); the update backs the list up as `stories.js
 Review 28-11 (APPROVED); owner 28-11: these choices are accepted as built (a report needs `role` and `verdict`; an old
 `moved-in` has `from: null`; a Done story is not split; the `.before-types.bak` backup), and so is the migration's
 split of #64, #84 and #313 into mains. `stories.caps.openPerMain` stays until part 5, whose `REPAIRS` step removes it.
+Part 3 tests first: commit "Tests first: #313 part 3 facts by tools (failing)" (7 failing). Part 3 built 29-11 (`scripts/story/fact-lines.js`,
+`facts.js` `handProblem`/`stamp`, the agent-stop hook): `via` is top-level and stamped on every fact the store writes (`hook` for
+the hook, `tool` for the rest, `forced` for `--force` and `set --force`); a core kind typed by hand is refused naming its tool
+(`story fact <id> <kind> --force "<reason>"` repairs, main conversation only), an extension kind stays allowed by hand (owner
+29-11); the hook writes `tests-written`, `built` and `approved` from the fact and verdict lines (a bad line: one `finding`, `sha`
+`none` when it names no commit), `approved` and the report entry from `verdict:`; with no such line the first line (`DONE`,
+`APPROVED`) still gives `built` and `approved`, so older reports keep working; `trickster ship` records `pr` and `shipped`; Codex
+collect records via `tool`. The retro's gathered.json lists the forced facts. Old tests that typed a core fact switched to
+`--force`, assertions unchanged. Fix round 1 (29-11): the `fact-guard` PreToolUse hook refuses a subagent's `story fact … --force`
+and its `look-ok` (the owner's, allowed by hand); Light mode records `tests-written` and `built` through the check
+(`scripts/checks/tool-facts.js`), never forced.
 Part 4 tests first: commit "Tests first: #345 whole step text (failing)" (4 failing: whole storage, tick keeps it, `story show` shortening, panel row shortening).
 Part 4 built (#345): `makeStep` stores the text whole (up to 2000 code points; 2001 refused with its length); `clip` cuts on code points; `story show` and the panel row shorten with `clip` at 200, `show --full` prints it whole; the dashboard's add-step limit is 2000 code points. Changed old tests: `story-management-mains.test.js` and `story-management-rules.test.js` (the 120 cut and `details` copy), `dashboard-part4.test.js` and `dashboard-part4-actions.test.js` (the add input's `maxlength` and refusal text).
 Part 5 tests first: commit "Tests first: #346 merge path and caps (failing)" (14 failing). Part 5 built 29-11

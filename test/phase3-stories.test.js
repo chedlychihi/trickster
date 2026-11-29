@@ -347,7 +347,7 @@ test("a stage or agent a fact decided is not typed: refused without --force; wit
   const p = project(t);
   assert.equal(story(p.wt, ["clone", "a"]).status, 0);
   assert.equal(story(p.wt, ["add", "Add the cart"]).status, 0);
-  assert.equal(story(p.wt, ["fact", "1", "agent-started", "--data", '{"role":"builder","branch":"feature/a-1-add-the-cart"}']).status, 0);
+  assert.equal(story(p.wt, ["fact", "1", "agent-started", "--force", "test setup: no tool wrote it", "--data", '{"role":"builder","branch":"feature/a-1-add-the-cart"}']).status, 0);
   const refused = story(p.wt, ["set", "1", "--stage", "checks"]);
   assert.equal(refused.status, 1);
   assert.match(refused.stderr, /#1 stage follows from agent-started .+--force "<reason>"/);
@@ -904,11 +904,11 @@ test("tiny route: tests-written --by builder is recorded on a tiny-route story; 
   const data = JSON.stringify({ branch: "fix/cart", commit: "abc1234", failing: 2 });
   const written = () => fs.readFileSync(path.join(p.main, ".trickster", "facts.jsonl"), "utf8").trim().split("\n")
     .map((line) => JSON.parse(line)).filter((fact) => fact.kind === "tests-written").map((fact) => [String(fact.story).replace(/^\w+-/, ""), fact.by]);
-  const builder = story(p.main, ["fact", "1", "tests-written", "--by", "builder", "--data", data]);
+  const builder = story(p.main, ["fact", "1", "tests-written", "--force", "test setup: no tool wrote it", "--by", "builder", "--data", data]);
   assert.equal(builder.status, 0, builder.stderr);
-  const refused = story(p.main, ["fact", "2", "tests-written", "--by", "builder", "--data", data]);
+  const refused = story(p.main, ["fact", "2", "tests-written", "--force", "test setup: no tool wrote it", "--by", "builder", "--data", data]);
   assert.equal(refused.status, 1, refused.stdout);
   assert.match(refused.stderr, /#2 is not on the tiny route: the test-writer records tests-written/);
   assert.deepEqual(written(), [["1", "builder"]]);
-  assert.equal(story(p.main, ["fact", "2", "tests-written", "--by", "test-writer", "--data", data]).status, 0, "the test-writer as today");
+  assert.equal(story(p.main, ["fact", "2", "tests-written", "--force", "test setup: no tool wrote it", "--by", "test-writer", "--data", data]).status, 0, "the test-writer as today");
 });

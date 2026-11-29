@@ -27,9 +27,9 @@ skipping a step, read rule `no-shortcuts` (its excuses); each session ends with 
    `## Status` (`<!-- template: spec -->` on its first line).
 3. **Spec review**: the `trickster:spec-reviewer` agent; its findings (5 at most) join the last Q&A round as one multi-select.
    A card on the tiny route (`card save` prints it) skips this review and the test-writer:
-   one builder writes the failing-test commit and `tests-written --by builder` fact before the fix commit.
+   one builder writes the failing-test commit and ends its report with the `tests-written` fact line before the fix commit.
 4. **Tests first**, before any feature code: `trickster:test-writer` writes the failing journey and rule tests, commits
-   "Tests first: <feature> (failing)" and records the `tests-written` fact. Each test fails because the feature is
+   "Tests first: <feature> (failing)" and ends its report with the `fact: tests-written …` line (the agent-stop hook records it; never `story fact`). Each test fails because the feature is
    missing, never a typo or a missing import. Without that fact no card and no `trickster:builder` start (the tests-first gate).
 5. **The build**: the job card (skill `orchestrate`, `job-card.md`), then `trickster:builder`; or the main conversation
    itself in Light mode. Locally only the affected tests, never the full suite; never run `npm test` or `trickster check`.

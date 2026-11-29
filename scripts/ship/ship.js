@@ -118,8 +118,10 @@ async function ship(ctx, opts) {
     post(ctx, sha);
     report(readChecks(ctx, repo, pr.number));
     if (story) {
-      const recorded = store.record({ story: refOf(story.id, store.clone()), kind: "pr", by: "ship", data: { pr: pr.number, branch: ctx.branch } });
-      if (recorded.error) throw new Error(recorded.error);
+      for (const kind of ["pr", "shipped"]) {
+        const recorded = store.record({ story: refOf(story.id, store.clone()), kind, by: "ship", data: { pr: pr.number, branch: ctx.branch } });
+        if (recorded.error) throw new Error(recorded.error);
+      }
     }
     step("PR", "green");
     console.log(pr.url); code = 0; return code;

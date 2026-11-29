@@ -84,6 +84,15 @@ test("collect uncommitted work: tests fail first, binary bytes survive, two comm
   assert.equal(p.git("rev-parse", "HEAD"), before); assert.equal(p.run(["collect", "1", "--yes"]).status, 0);
 });
 
+test("collect records tests-written and built with via tool (#313 part 3)", (t) => {
+  const p = fixture(t, true, "dirty");
+  assert.equal(p.run(["run", "1"]).status, 0);
+  const before = require("../scripts/story/facts").readFacts(p.store.factsFile).facts.length;
+  const collected = p.run(["collect", "1", "--yes"]); assert.equal(collected.status, 0, collected.stderr);
+  const added = require("../scripts/story/facts").readFacts(p.store.factsFile).facts.slice(before);
+  for (const kind of ["tests-written", "built"]) assert.equal(added.find(x => x.kind === kind)?.via, "tool", kind);
+});
+
 test("collect rejects incomplete patches byte for byte, then accepts a complete implementation patch", (t) => {
   const p = fixture(t);
   assert.equal(p.run(["run", "1"]).status, 0);

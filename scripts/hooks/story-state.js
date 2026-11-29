@@ -31,7 +31,7 @@ function main() {
   const label = stateChange(input.tool_input?.command);
   if (!label) return 0;
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PostToolUse",
-    additionalContext: `State changed (${label}): record it on its story as a fact (trickster story fact <id> <kind>: agent-started, shipped, merged, …); the facts move the story's stage, agent and PR.` } }));
+    additionalContext: `State changed (${label}): its facts come from the tools and hooks (trickster ship, trickster merge, the agent-stop hook), never typed: trickster story fact refuses a core kind, and the main conversation repairs one only with --force "<reason>"; the facts move the story's stage, agent and PR.` } }));
   return 0;
 }
 

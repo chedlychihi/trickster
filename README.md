@@ -85,7 +85,13 @@ Steps and log entries are typed (#313 part 2): a step is a `todo`, a `question` 
 `story answer <id>.<n> "<text>"` clears its Needs-you line) or `parked` (`story resolve <id>.<n> parked --to <story>`);
 a story keeps 10 open steps and a step 2000 characters, longer refused, never cut; `story log <id> --kind <type>` writes
 a typed entry with its fields (`--source`, `--verdict`, `--role`, `--sha`, `--pr`, `--exit`) or is refused naming them.
-`trickster update` types an older list (config format 4) and splits a story over 10 open steps. Phase 4: job cards (`trickster story card`,
+`trickster update` types an older list (config format 4) and splits a story over 10 open steps.
+Facts come from tools and hooks (#313 part 3): every fact carries `via` (`hook`, `tool` or `forced`); `trickster story fact <id> <core kind>`
+typed by hand is refused naming the tool (`merged`: `trickster merge`, `shipped`: `trickster ship`, `tests-written`, `built`, `approved`: the
+agent-stop hook, which reads the `fact: tests-written branch=<b> commit=<sha> failing=<n>`, `fact: built branch=<b> commit=<sha>` and
+`verdict: APPROVED|CHANGES|BLOCKED sha=<sha>` lines ending an agent's report; a bad line writes a `finding`, no fact). To repair a record,
+the main conversation adds `--force "<reason>"` (`via: forced`; the `fact-guard` hook logs every call with its agent (`<state>/hook-calls.jsonl`) and the CLI refuses a call an agent made, `story set --force` too; each forced fact stores its agent and `story check` lists one made by an agent; `look-ok` is the owner's, by hand);
+in Light mode `check --light` (and ship) records `tests-written` and `built` itself; `story check` and the retro list every forced fact. Phase 4: job cards (`trickster story card`,
 refused for a feature or fix story until its failing tests are recorded, except on the tiny route), the orchestrator's check and batch, the
 planner (`trickster story plan --path`: the ranked path, the parallel work and the parked stories; it reads each story's spec
 and card for `Depends on` order and file or config-FORMAT clashes, and `card save` warns of another branch's overlap), the board sweep
@@ -158,7 +164,7 @@ A custom `prGate.localCheck` also runs after selected lanes, with the same per-c
 environment. Docs-only light checks skip it.
 
 `trickster merge <pr>` requires the PR head's green status, a body matching `prGate.prTemplate`, the linked
-story's tests-written fact when required, and the user's `look-ok` fact (`trickster story fact <id> look-ok --by you`)
+story's tests-written fact when required, and the user's `look-ok` fact (`trickster story fact <id> look-ok --by you`, the owner's own: a subagent's is refused)
 when `ui.lookStep` is on. The gate (status name, template, testsFirst, lookStep) is the config of `origin/<base>`, never
 the checkout's, and the story is the PR's link or branch (a title naming another story is refused). Every `gh` call
 names origin's repository (`--repo owner/repo`); `trickster check` posts a status only for a commit origin has. It merges with the PR
@@ -265,7 +271,7 @@ each story may carry an `ext` object (the project's own JSON, 2048 bytes at most
 
 A project adds its own story kinds and fact kinds in `extensions`: `{ "kind": "kind", "name": "review", "like": "fix" }`
 is a story kind that takes the branch prefix, skipped stages and tests-first gate of `like`;
-`{ "kind": "fact", "name": "deployed", "requires": ["url"] }` is a fact kind `trickster story fact <id> deployed` records,
+`{ "kind": "fact", "name": "deployed", "requires": ["url"] }` is a fact kind `trickster story fact <id> deployed` records by hand (only core kinds are refused),
 and a stage extension's `endsWith` may name it, so recording it ends that stage. Core kinds cannot be redefined.
 
 - Spec and phase plan: [docs/specs/trickster.md](docs/specs/trickster.md)

@@ -31,9 +31,8 @@ never trust "done" alone.
 On the tiny route, review the whole branch against the spec once at the end, never between owner rounds.
 Fix rounds: at most 2, findings word for word to the same builder, each re-reviewed on `git diff <last reviewed
 commit>..HEAD`; then a written "Ruling: …" step per open finding, never a third round. Minor points go to "later"
-without a round: on APPROVED record them, `trickster story fact <id> approved --by card-reviewer --data
-'{"later":["…"]}'`.
+without a round: list them under "Later:" in the hand-off file.
 
-Report: first line = APPROVED or FIXES, at most 8 lines, details in the hand-off file: per verdict file:line, problem and fix; commands and results;
+Report: first line = APPROVED or FIXES, last line, after "Processes left", `verdict: APPROVED|CHANGES|BLOCKED sha=<reviewed commit>` (the hook records `approved` from it), at most 8 lines, details in the hand-off file: per verdict file:line, problem and fix; commands and results;
 "Processes left: none"; the targets' "Checked:" line. Only the owner confirms targets or answers decisions; never redraw a target to match a build.
 Hand-off and processes: rule `agent-reports`; the output `<scratchpad>/handoff/<job>-card-reviewer.md`.
