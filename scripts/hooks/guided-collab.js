@@ -4,8 +4,9 @@
 // reviews and read-only asks get nothing. Never blocks: always exit 0, the context goes out as JSON. With
 // TRICKSTER_RELOAD=<version> (hooks/pinned.js: a dev clone's plugin is older than its current.json) it adds the reload
 // line once per session id (marker <state>/reload-seen.json, docs/specs/dev-pin.md). It records the payload's
-// transcript_path for `story learn` (docs/specs/watch-and-learn.md).
-// Tests: test/phase4-tests-first.test.js, test/watch-and-learn-lib.test.js.
+// transcript_path for `story learn` (docs/specs/watch-and-learn.md), and adds the context warning once the context
+// reaches handoff.warnTokens (context-size.js, docs/specs/session-checkpoint.md).
+// Tests: test/phase4-tests-first.test.js, test/watch-and-learn-lib.test.js, test/session-checkpoint-warn.test.js.
 const fs = require("node:fs");
 
 const BRIEF_WORDS = /\bMission\b|Your mission|you are working on|implement the module/i;
@@ -111,7 +112,7 @@ function main() {
   try { payload = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; } // unreadable input: never block the prompt
   recordTranscript(payload);
   const user = !notTheUser(payload?.prompt);
-  const additionalContext = [reloadLine(payload?.session_id), user && endAway() ? BACK_CONTEXT : null, user ? promptContext(payload?.prompt) : null].filter(Boolean).join("\n") || null;
+  const additionalContext = [reloadLine(payload?.session_id), user && endAway() ? BACK_CONTEXT : null, user ? promptContext(payload?.prompt) : null, user ? require("./context-size").warningLine(payload, process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) : null].filter(Boolean).join("\n") || null;
   if (additionalContext) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext } }));
   return 0;
 }
