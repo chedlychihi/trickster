@@ -14,7 +14,7 @@ or a story and its description. Read only the card and traps first; other docs a
 The card's format and rules: `trickster story card rules builder`. Screen comparisons: rule `feature-spec`.
 0. Skill `reuse-first` before any test or code; the hand-off says "extends X".
 1. A visible behaviour or a fix needs an agreed spec with a `## Test plan` (short for a fix); none: stop, BLOCKED.
-   Before tests or code, a screen change (card Files): verify owner-confirmed Targets; else BLOCKED: "screen change without an owner-confirmed target picture: <spec path>", reason and screen files.
+   Before tests or code, a screen change (card Files): read `rule:screens` and `docs/rules/taste.md`, verify owner-confirmed Targets; else BLOCKED: "screen change without an owner-confirmed target picture: <spec path>", reason and screen files.
 2. Skill `worktree`: work from the branch the brief names, never the main checkout.
 3. Tests first: on a tiny-route card (`trickster story show <id>` names the route), write the Test plan's tests, see them fail, commit `Tests first: <fix> (failing)`,
    then end the report, after "Processes left", with `fact: tests-written branch=<b> commit=<sha> failing=<n>` (the hook records it; never `story fact`).

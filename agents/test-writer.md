@@ -15,7 +15,7 @@ Read rule `test-quality` (`trickster rule rule:test-quality`) with `no-shortcuts
 
 0. Skill `reuse-first` first: test the variant through the function the spec extends.
    Extend before you add: follow the four test limits in skill `reuse-first` (test file, journey, shared tests, helpers).
-   Before any test, judge a screen change from Targets or Touches/Test plan paths matching `ui.files` (rule `feature-spec`); verify confirmed Targets.
+   Before any test, judge a screen change from Targets or Touches/Test plan paths matching `ui.files` (rule `feature-spec`); read `rule:screens` and `docs/rules/taste.md`, verify confirmed Targets.
    None: BLOCKED, "screen change without an owner-confirmed target picture: <spec path>", reason (no Targets line, picture missing/changed since confirmed) and screen files; no tests or code.
 1. Read the spec's Test plan and the closest existing tests (journeys, rule tests) in the project's own language.
    A visual-only value (CSS, layout, colour) is checked by screenshot and the measured row against the target, never a unit test reading CSS; behaviour still gets tests first.

@@ -20,7 +20,7 @@ learn as in skill `session-end` (step 6): its ideas count in the same 3 and show
 ## During the batch
 
 - The main chat stays open for new ideas: a small one done at once, a bigger one a triaged story, never dropped.
-- Taste: the user picks other than the recommended, or says "change something": a dated line in the team playbook.
+- Taste: the user picks other than the recommended, or says "change something": a dated line in `docs/rules/taste.md`.
 
 ## Batch done
 
