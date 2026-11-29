@@ -17,7 +17,7 @@
   "lanes": [
     {
       "name": "docs",
-      "command": "node --test --test-timeout=300000 test/phase4b-docs.test.js test/phase1-neutral.test.js test/tools/ci.test.js test/fewer-tokens.test.js",
+      "command": "node --test --test-timeout=300000 test/phase4b-docs.test.js test/phase1-neutral.test.js test/tools/ci.test.js test/fewer-tokens.test.js test/session-checkpoint-skills.test.js",
       "files": [
         "skills/**",
         "rules/**",
@@ -28,6 +28,7 @@
         "test/phase1-neutral.test.js",
         "test/tools/ci.test.js",
         "test/fewer-tokens.test.js",
+        "test/session-checkpoint-skills.test.js",
         "test/helpers/**"
       ]
     },
@@ -56,7 +57,7 @@
     },
     {
       "name": "story",
-      "command": "node --test --test-timeout=300000 test/phase3-stories.test.js test/phase4-tests-first.test.js test/extensions-kinds.test.js test/extensions-review.test.js test/journeys/story.test.js test/tools/story-id.test.js test/journeys/story-check.test.js test/story-invariants.test.js test/story-sweep.test.js test/journeys/sweep.test.js test/watch-and-learn.test.js test/watch-and-learn-rules.test.js test/journeys/story-types.test.js test/story-migration-types.test.js test/work-router.test.js test/journeys/work-router.test.js",
+      "command": "node --test --test-timeout=300000 test/phase3-stories.test.js test/phase4-tests-first.test.js test/extensions-kinds.test.js test/extensions-review.test.js test/journeys/story.test.js test/tools/story-id.test.js test/journeys/story-check.test.js test/story-invariants.test.js test/story-sweep.test.js test/journeys/sweep.test.js test/watch-and-learn.test.js test/watch-and-learn-rules.test.js test/journeys/story-types.test.js test/story-migration-types.test.js test/work-router.test.js test/journeys/work-router.test.js test/session-checkpoint-warn.test.js test/session-checkpoint.test.js",
       "files": [
         "scripts/story/**",
         "test/phase3-stories.test.js",
@@ -75,6 +76,8 @@
         "test/story-migration-types.test.js",
         "test/work-router.test.js",
         "test/journeys/work-router.test.js",
+        "test/session-checkpoint-warn.test.js",
+        "test/session-checkpoint.test.js",
         "test/helpers/**"
       ]
     },
@@ -122,7 +125,7 @@
     },
     {
       "name": "lib",
-      "command": "node --test --test-timeout=300000 test/phase2-config.test.js test/heavy-slot.test.js test/process-start.test.js test/cpu-cap.test.js test/load-safe.test.js test/journeys/state.test.js test/story-migration.test.js test/attended-away-rules.test.js test/watch-and-learn-lib.test.js",
+      "command": "node --test --test-timeout=300000 test/phase2-config.test.js test/heavy-slot.test.js test/process-start.test.js test/cpu-cap.test.js test/load-safe.test.js test/journeys/state.test.js test/story-migration.test.js test/attended-away-rules.test.js test/watch-and-learn-lib.test.js test/session-checkpoint-lib.test.js",
       "files": [
         "scripts/lib/**",
         "test/phase2-config.test.js",
@@ -134,6 +137,7 @@
         "test/story-migration.test.js",
         "test/attended-away-rules.test.js",
         "test/watch-and-learn-lib.test.js",
+        "test/session-checkpoint-lib.test.js",
         "test/helpers/**"
       ]
     },
