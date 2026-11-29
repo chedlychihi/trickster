@@ -202,3 +202,4 @@ is not split (story check names it); the update backs the list up as `stories.js
 Review 28-11 (APPROVED); owner 28-11: these choices are accepted as built (a report needs `role` and `verdict`; an old
 `moved-in` has `from: null`; a Done story is not split; the `.before-types.bak` backup), and so is the migration's
 split of #64, #84 and #313 into mains. `stories.caps.openPerMain` stays until part 5, whose `REPAIRS` step removes it.
+Part 4 tests first: commit "Tests first: #345 whole step text (failing)" (4 failing: whole storage, tick keeps it, `story show` shortening, panel row shortening).
