@@ -39,3 +39,24 @@ test("the last line of a kind wins; text without fact lines parses to nothing", 
   assert.deepEqual(two.facts.map((one) => one.data.branch), ["b"]);
   assert.deepEqual(parseReport("DONE: all green, no lines", "builder"), { facts: [], verdict: null, bad: [] });
 });
+
+// ---- fix round 1 (#334)
+
+test("a fact line naming an object key (constructor, __proto__) is bad and never throws; the report's real facts stay", () => {
+  const done = parseReport("fact: __proto__ x\nfact: constructor\nfact: built branch=feature/x commit=abc1234", "builder");
+  assert.deepEqual(done.facts.map((one) => one.kind), ["built"]);
+  assert.equal(done.bad.length, 2);
+  assert.match(done.bad[0].why, /unknown fact kind "__proto__"/);
+});
+
+test("only the trailing block of fact and verdict lines counts: a quoted line in the body writes nothing", () => {
+  const quoted = parseReport("The test-writer ends with:\nfact: built branch=feature/x commit=abc1234\nbut this report is still going.\n", "builder");
+  assert.deepEqual(quoted, { facts: [], verdict: null, bad: [] });
+  const tail = parseReport("fact: built branch=a commit=abc1234\nDone.\nfact: built branch=b commit=def5678\n\n", "builder");
+  assert.deepEqual(tail.facts.map((one) => one.data.branch), ["b"]);
+});
+
+test("a bad line names its kind, so the hook can keep the first-line fallback off for it", () => {
+  assert.equal(parseReport("fact: built branch=x", "builder").bad[0].kind, "built");
+  assert.equal(parseReport("verdict: APPROVED", "card-reviewer").bad[0].kind, "verdict");
+});

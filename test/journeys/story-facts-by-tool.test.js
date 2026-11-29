@@ -106,3 +106,83 @@ test("a reviewer's verdict line writes approved and a report entry; the first li
   assert.ok(report, JSON.stringify(log(p)));
   assert.deepEqual([report.role, report.verdict, report.sha], ["card-reviewer", "APPROVED", "abc1234"]);
 });
+
+// ---- fix round 1 (#334): the subagent guard hook, hostile lines, the first-line fallback, the sha check, the line cap, look-ok
+
+const GUARD = path.join(ROOT, "scripts", "hooks", "fact-guard.js");
+const guard = (p, command, extra = {}) => spawnSync(process.execPath, [GUARD], { input: JSON.stringify({ cwd: p.main, hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command }, ...extra }), cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 120000 });
+const headOf = (p) => spawnSync("git", ["rev-parse", "--short=9", "feature/x"], { cwd: p.main, encoding: "utf8", windowsHide: true }).stdout.trim();
+
+test("the fact guard hook refuses a subagent's story fact --force and its look-ok; the main conversation's passes", (t) => {
+  const p = setup(t);
+  const forced = guard(p, 'trickster story fact 1 merged --data \'{"pr":5}\' --force "I know better"', { agent_id: "b1", agent_type: "trickster:builder" });
+  assert.equal(forced.status, 2, forced.stderr);
+  assert.match(forced.stderr, /subagent|agent/i);
+  assert.equal(guard(p, "node bin/trickster.js story fact 1 look-ok --by you", { agent_id: "b1" }).status, 2, "look-ok by a subagent");
+  assert.equal(guard(p, 'trickster story fact 1 merged --force "repair"').status, 0, "no agent_id: the main conversation");
+  assert.equal(guard(p, "trickster story show 1", { agent_id: "b1" }).status, 0, "a subagent's other commands");
+});
+
+test("a hostile fact line (constructor) writes a finding and never loses the report's real fact line", (t) => {
+  const p = setup(t);
+  startAgent(p, "test-writer");
+  assert.equal(stopAgent(p, "test-writer", "DONE: 3 tests.\nfact: constructor\nfact: tests-written branch=feature/a-1-cart commit=abc1234 failing=3").status, 0);
+  assert.equal(p.facts().filter((one) => one.kind === "tests-written").length, 1);
+  assert.equal(log(p).filter((entry) => entry.type === "finding").length, 1);
+  assert.equal(p.facts().filter((one) => one.kind === "hook-failed").length, 0, "the hook did not fail");
+});
+
+test("a malformed built line stops the DONE first-line fallback; a malformed verdict line stops the APPROVED one", (t) => {
+  const p = setup(t);
+  p.ok("fact", "1", "tests-written", "--force", "test setup: no tool wrote it", "--data", '{"branch":"feature/x","commit":"abc1234","failing":1}');
+  startAgent(p, "builder");
+  stopAgent(p, "builder", "DONE: built it\nfact: built branch=feature/x");
+  assert.equal(p.facts().filter((one) => one.kind === "built").length, 0);
+  startAgent(p, "card-reviewer");
+  stopAgent(p, "card-reviewer", "APPROVED: all good\nverdict: APPROVED");
+  assert.equal(p.facts().filter((one) => one.kind === "approved").length, 0);
+  assert.equal(log(p).filter((entry) => entry.type === "finding").length, 2);
+});
+
+test("a fact line quoted in the body of a report, not at its end, writes nothing", (t) => {
+  const p = setup(t);
+  startAgent(p, "test-writer");
+  stopAgent(p, "test-writer", "I will end with:\nfact: tests-written branch=feature/a-1-cart commit=abc1234 failing=3\nbut first more work.");
+  assert.equal(p.facts().filter((one) => one.kind === "tests-written").length, 0);
+  assert.equal(log(p).filter((entry) => entry.type === "finding").length, 0);
+});
+
+test("a verdict whose sha is not the branch HEAD writes no approved and a finding; the HEAD's sha approves", (t) => {
+  const p = setup(t);
+  const brief = { hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: "card-reviewer", prompt: "Job card on story #1, branch feature/x. Read it with: trickster story card show 1" } };
+  hook(p, brief);
+  stopAgent(p, "card-reviewer", "Reviewed.\nverdict: APPROVED sha=deadbee");
+  assert.equal(p.facts().filter((one) => one.kind === "approved").length, 0);
+  assert.ok(log(p).some((entry) => entry.type === "finding" && /deadbee/.test(entry.text)), JSON.stringify(log(p)));
+  hook(p, brief);
+  stopAgent(p, "card-reviewer", `Reviewed.\nverdict: APPROVED sha=${headOf(p)}`);
+  assert.equal(p.facts().filter((one) => one.kind === "approved").length, 1);
+});
+
+test("a hand-back keeps at most 8 fact lines on the agent's entry", (t) => {
+  const p = setup(t);
+  startAgent(p, "test-writer");
+  const message = `DONE: x\n${Array.from({ length: 10 }, (_, at) => `fact: built branch=feature/x commit=abc123${at}`).join("\n")}`;
+  const done = hook(p, { hook_event_name: "PostToolUse", tool_name: "SubagentHandback", agent_id: "tw-1", agent_type: "trickster:test-writer", tool_input: { message } });
+  assert.equal(done.status, 0, done.stderr);
+  const entries = JSON.parse(fs.readFileSync(path.join(p.state, "agents-active.json"), "utf8"));
+  assert.equal(entries[0].lines.length, 8);
+});
+
+test("look-ok by hand is allowed for the owner and refused for a subagent; the merge gate says so", (t) => {
+  const p = setup(t);
+  const done = p.run("fact", "1", "look-ok", "--by", "you");
+  assert.equal(done.status, 0, done.stderr);
+  const [one] = p.facts().filter((fact) => fact.kind === "look-ok");
+  assert.deepEqual([one.by, one.via], ["you", "tool"]);
+  const before = p.bytes();
+  const agent = p.as("builder", "fact", "1", "look-ok", "--by", "you");
+  assert.equal(agent.status, 1);
+  assert.match(agent.stderr, /owner|subagent|agent/i);
+  assert.deepEqual(p.bytes(), before);
+});

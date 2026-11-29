@@ -71,7 +71,7 @@ test("every plugin hook is the thin stub running a hook the package has", () => 
     assert.ok(fs.existsSync(path.join(ROOT, "scripts", "hooks", `${found[1]}.js`)), `no package hook ${found[1]}`);
     return found[1];
   }));
-  assert.deepEqual(names("PreToolUse", "Bash|PowerShell").sort(), ["git-flags", "no-python", "pr-format", "shell-traps"]); // pr-format: phase 4; git-flags: setup part 1
+  assert.deepEqual(names("PreToolUse", "Bash|PowerShell").sort(), ["fact-guard", "git-flags", "no-python", "pr-format", "shell-traps"]); // pr-format: phase 4; git-flags: setup part 1
   assert.deepEqual(names("PreToolUse", "Agent"), ["agents-status"]); // phase 4, as the next four
   assert.deepEqual(names("SessionStart", undefined), ["welcome"]);
   assert.deepEqual(names("UserPromptSubmit", undefined), ["guided-collab"]);
