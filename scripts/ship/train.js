@@ -157,10 +157,11 @@ async function runGroup(t, prs) {
  * The train's In flight row (the dashboard reads <state>/checks/<id>.json): one per train, with its steps sync, merge
  * gate, merge, tag ({ name, status, startedAt, seconds }; docs/specs/board-redesign.md "In flight band") → { step, write }
  */
-function runRecord(ctx, count) {
+function runRecord(ctx, numbers) {
+  const count = numbers.length;
   const file = path.join(ctx.state, "checks", `${Date.now()}-train-${process.pid}.json`), at = new Date().toISOString();
   const steps = ["sync", "merge gate", "merge", "tag"].map((name) => ({ name, status: "waiting" }));
-  const write = (status) => writeJson(file, { at, pid: process.pid, kind: "train", branch: `train · ${count} PR${count === 1 ? "" : "s"}`, steps,
+  const write = (status) => writeJson(file, { at, pid: process.pid, kind: "train", prs: numbers, branch: `train · ${count} PR${count === 1 ? "" : "s"}`, steps,
     lanes: [{ name: "merge gate", status }] });
   const step = (name, status) => {
     const one = steps.find((entry) => entry.name === name), now = new Date().toISOString();
@@ -200,7 +201,7 @@ async function main(args, cwd = process.cwd()) {
     if (!numbers.length) { console.log("Train: no PR is ready"); return 0; }
     lock.relabel(listOf(numbers));
     console.log(`Train: PR ${listOf(numbers)}`);
-    record = t.record = runRecord(ctx, numbers.length);
+    record = t.record = runRecord(ctx, numbers);
     await runGroup(t, numbers.map((number) => candidates.find((pr) => pr.number === number)));
     t.done = true;
     return t.stopped ? 1 : 0;

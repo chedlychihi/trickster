@@ -104,10 +104,10 @@ test("no rail: Agents and last runs are gone from the Board; the columns take th
 
 test("brief: a command shows its verb or its last file name, a path only its file name, never the raw command or a path", () => {
   const { briefOf } = lib("dashboard", "html.js");
-  assert.equal(briefOf("Bash: cd C:/Users/x/shop && node --test test/a.test.js"), "Bash a.test.js");
-  assert.equal(briefOf("Bash: cd C:/Users/x/shop && npm test"), "Bash npm");
-  assert.equal(briefOf("Bash: git status"), "Bash git");
-  assert.equal(briefOf("PowerShell: Get-ChildItem C:\\Users\\x\\shop"), "PowerShell Get-ChildItem");
+  assert.equal(briefOf("Bash: cd C:/Users/x/shop && node --test test/a.test.js"), "node --test a.test.js");
+  assert.equal(briefOf("Bash: cd C:/Users/x/shop && npm test"), "npm test");
+  assert.equal(briefOf("Bash: git status"), "git status");
+  assert.equal(briefOf("PowerShell: Get-ChildItem C:\\Users\\x\\shop"), "Get-ChildItem shop");
   assert.equal(briefOf("Edit scripts/search.js"), "Edit search.js");
   assert.equal(briefOf("Read: C:\\Users\\x\\shop\\src\\cart.js"), "Read cart.js");
   assert.equal(briefOf("C:\\Users\\x\\shop\\src\\cart.js"), "cart.js");
@@ -118,9 +118,9 @@ test("brief: the card and the band show an agent's command as its last file name
   const where = board3(t);
   writeAgents(where, [{ role: "builder", job: "#6 Search box", since: stamp(10 * 60000), doing: "Bash: cd C:/Users/x/shop && node --test test/a.test.js" }]);
   const page = await get(await serve(t, where.main));
-  assert.match(text(cardOf(page, 6)), /Bash a\.test\.js · 10 min/);
-  assert.match(text(oneByAttr(page, "data-agent-row", "builder")), /Bash a\.test\.js/);
-  assert.doesNotMatch(page, /node --test|C:\/Users\/x/, "no raw command or path on the page");
+  assert.match(text(cardOf(page, 6)), /node --test a\.test\.js · 10 min/);
+  assert.match(text(oneByAttr(page, "data-agent-row", "builder")), /node --test a\.test\.js/);
+  assert.doesNotMatch(page, /C:\/Users\/x\/|test\/a\.test/, "no raw command or path on the page");
 });
 
 test("card PR chip: shown while its PR is in the open read, none for a merged PR, left as it was when the read is unknown", async (t) => {

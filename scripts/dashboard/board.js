@@ -7,6 +7,7 @@
 const { esc, part } = require("./html");
 const { waitingIn } = require("./registry");
 const { mergedByPr } = require("./board-truth");
+const { heldByTrain } = require("./run-rows");
 const { drawCard, cardContext } = require("./board-card");
 const { queryOf, matches, order, href } = require("./filters");
 const { headContent, filterRow } = require("./board-head");
@@ -23,8 +24,9 @@ const COLUMN = { tests: "spec" };
 const columnOf = (item, stages, kinds = new Map(), prs = null) => waitingIn(item, stages, kinds.get(item.id))?.id || (item.stage === "hold" ? null : mergedByPr(item, prs) ? "merge" : COLUMN[item.stage] || item.stage);
 
 /** Needs text wins over look and merge (a story in Merge by its open PR is a merge row); dependent stories give the unblock priority. */
-function needsYou(items, prs = null) {
-  return items.filter((item) => item.level !== "main" && !["done", "inbox", "hold"].includes(item.stage) && (item.needs || ["look", "merge"].includes(item.stage) || mergedByPr(item, prs)))
+function needsYou(items, prs = null, state = null) {
+  // a story whose PR a running merge train holds does not wait on the owner (#363)
+  return items.filter((item) => item.level !== "main" && !(state && heldByTrain(item, state)) && !["done", "inbox", "hold"].includes(item.stage) && (item.needs || ["look", "merge"].includes(item.stage) || mergedByPr(item, prs)))
     .map((item) => ({ id: item.id, updatedAt: item.updatedAt, kind: item.needs ? (item.needs.startsWith("Blocker:") ? "blocker" : "question") : item.stage === "look" ? "look" : "merge",
       unblocks: items.filter((one) => (one.after || []).some((entry) => entry.id === item.id) && one.stage !== "done").length,
       text: item.needs || (item.stage === "look" ? `Your look: ${item.title}${item.link?.pr ? ` (PR #${item.link.pr})` : ""}` : `Waiting merge: ${item.title}, PR #${item.link?.pr || "?"} green`) }))
@@ -36,7 +38,7 @@ const card = (item, context, options) => part(`card-${item.id}`, drawCard(item, 
 const columnsOf = (registry) => registry.stages.filter((stage) => !["inbox", "tests", "done", "hold"].includes(stage.id) && !(stage.extension && stage.after === "merge")).map((stage) => ({ ...stage, label: LABELS[stage.id] || stage.label }));
 /** The head part; `bare` (the Checks page, #238) draws it without the filter row as its own part `head-bare` */
 function boardHead(state, registry, query = {}, bare = false) {
-  const columns = columnsOf(registry), needs = needsYou(state.list.items, state.prs), id = bare ? "head-bare" : "head";
+  const columns = columnsOf(registry), needs = needsYou(state.list.items, state.prs, state), id = bare ? "head-bare" : "head";
   const html = part(id, headContent(state, columns, query, (item) => columnOf(item, registry.stages, state.kinds, state.prs)));
   return html.replace(`data-part="${id}"`, `data-part="${id}" data-needs-n="${needs.length}"`);
 }
@@ -48,7 +50,7 @@ const drawer = (state, inbox) => `<aside class="drawer" data-drawer hidden aria-
 /** Draw once per render. Membership signatures keep part 2's column events independent of card edits. */
 function boardParts(state, registry, search = state.query) {
   const columns = columnsOf(registry), query = queryOf(search, state, columns);
-  const needs = needsYou(state.list.items, state.prs), needIds = new Set(needs.map((row) => row.id));
+  const needs = needsYou(state.list.items, state.prs, state), needIds = new Set(needs.map((row) => row.id));
   const predicate = (item) => matches(item, state, query, needIds);
   const where = (item) => columnOf(item, registry.stages, state.kinds, state.prs);
   const selected = state.list.items.filter((item) => item.level !== "main" && predicate(item)).sort(order);

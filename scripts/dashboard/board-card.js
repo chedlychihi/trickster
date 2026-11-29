@@ -4,7 +4,7 @@ const { clip } = require("../story/text");
 const { stageGlyph } = require("./stages");
 const { codexOf } = require("./filters");
 const { roleColour, tagColour } = require("./roles");
-const { laneDot, minutes, elapsed } = require("./run-rows");
+const { laneDot, minutes, elapsed, heldByTrain } = require("./run-rows");
 const { storyEstimate } = require("../story/estimates");
 const { stepCount, noTick } = require("../story/steps");
 const { githubRepo } = require("./prs");
@@ -60,6 +60,7 @@ function parentChip(item, items) {
 function agentOf(item, state) {
   const agent = (state.agents || []).find((one) => one.story === item.id);
   if (agent) return agent.role;
+  if (heldByTrain(item, state)) return "train";
   return (state.jobs || []).some((job) => job.state === "running" && job.branch && job.branch === item.link?.branch) ? "codex" : null;
 }
 const agentChip = (role, state) => (role ? `<span class="agent-chip" data-agent-chip><i style="background:${roleColour(role, state)}"></i>${esc(role)}</span>` : "");
@@ -119,7 +120,7 @@ function nextRow(item, context, { flat, needs, warning, kindClass }) {
     + `${pictures ? `<span class="pic-count muted">▣ ${pictures}</span>` : ""}${total ? `<span class="mbar" title="${done} of ${total} steps"><i style="width:${Math.round(100 * done / total)}%"></i></span>` : ""}<span class="changed-dot" title="Changed since you last looked" hidden></span>${peekBody(item)}</a>`;
 }
 /** A Merge card's state: "fix round" while an agent works on the story, else "waiting merge" (#355) */
-const statePill = (item, state) => `<span class="state-pill ${agentOf(item, state) ? "fix" : "wait"}" data-state-pill>${agentOf(item, state) ? "fix round" : "waiting merge"}</span>`;
+const statePill = (item, state) => `<span class="state-pill ${agentOf(item, state) ? "fix" : "wait"}" data-state-pill>${heldByTrain(item, state) ? "merging" : agentOf(item, state) ? "fix round" : "waiting merge"}</span>`;
 function drawCard(item, context, { flat = false, needs = false, merge = false } = {}) {
   const { state } = context;
   const title = item.title, warning = stalled(item, context);
