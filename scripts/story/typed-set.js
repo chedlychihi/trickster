@@ -16,7 +16,7 @@ function agentProposal(list, id, label, reason, { by, now }) {
 
 /** { status, item } or { status, error } */
 function typedSet(store, id, fields, { by = "claude", force, actor = by, now = store.now(), expect, agent = Boolean(process.env.TRICKSTER_AGENT) } = {}) {
-  // a subagent never forces (owner 29-11): the hook runs its commands with TRICKSTER_AGENT set, so this refusal holds for it
+  // a subagent never forces (owner 29-11): cli.js asks the call log (call-log.js) and TRICKSTER_AGENT; this second layer sees only the variable
   if (agent && force !== undefined) return { status: 403, error: `a subagent's --force is refused: only the main conversation forces a field (${actor})` };
   const item = store.read().items.find((one) => String(one.id) === String(id));
   if (item && agent && (fields.stage === "done" || fields.resolution?.kind === "wont-do" || fields.drop)) {
