@@ -74,6 +74,15 @@ test("band: a ship's graph is sync, its lanes, PR; a train's is sync, merge gate
     [["sync", "done"], ["merge gate", "running"], ["merge", "waiting"], ["tag", "waiting"]]);
 });
 
+test("band console: a path with spaces and non-ASCII folders shows its file name only, the text around it kept", () => {
+  const { consoleLine } = lib("dashboard", "band.js");
+  const shown = (raw) => text(consoleLine(raw, false));
+  assert.equal(shown("at C:\\Users\\me\\trickster é ü\\my project\\src\\cart.js:12:5"), "at cart.js:12:5");
+  assert.equal(shown("    at run (C:\\Users\\me\\My Docs\\app\\test\\a.test.js:3:1)"), "at run (a.test.js:3:1)");
+  assert.equal(shown("see /home/me/My Docs/app/lib/tax.js for it"), "see tax.js for it");
+  assert.equal(shown("ok 4 - two runners queue"), "ok 4 - two runners queue");
+});
+
 test("band console: the running lane's last 6 lines, newest last with the caret; escaped, ANSI mapped, file names only; Full log to /runs/<id>#<lane>", async (t) => {
   const where = board3(t, { withRuns: false });
   const tail = ["line one", "line two", "\u001b[32mok 1 - cart\u001b[0m", "at C:\\Users\\x\\shop\\src\\cart.js:12:5", "<script>alert(1)</script>",
