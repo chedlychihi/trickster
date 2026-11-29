@@ -47,6 +47,36 @@ test("plan.md names Depends on, Merged, not moved and Clashes; the Path question
   assert.match(text, /Clashes[^\n]*(story set <id> --after|rebase)|(story set <id> --after|rebase)[^\n]*Clashes/s);
 });
 
+// story #324 (owner 29-11): merge related stories by context; a grown story is built in ordered parts
+test("plan.md merges related stories by context into one round, never only steps on a main story", T, () => {
+  const text = read("skills", "orchestrate", "plan.md");
+  assert.match(text, /merged by context into one round/);
+  assert.match(text, /Never only add steps to a main story/);
+});
+
+test("plan.md: a story grown by merging 3+ stories or over ~3 h is built in ordered parts, one in flight", T, () => {
+  const text = read("skills", "orchestrate", "plan.md").replace(/\s+/g, " ");
+  assert.match(text, /3\+ stories or over ~3 h[^.]*built in ordered parts/);
+  assert.match(text, /one part in flight, each green and reviewed before the next/);
+  assert.match(text, /owner sees most first/);
+  assert.match(text, /proposed and confirmed when the merge happens/);
+  assert.match(text, /one branch and PR per part/);
+});
+
+test("plan.md has no hand-read spec paragraph: plan --path reads the specs (#326)", T, () => {
+  assert.doesNotMatch(read("skills", "orchestrate", "plan.md"), /The command ranks titles, tags and stages only/);
+});
+
+// story #339 (owner 29-11): one fixed status shape in chat
+test("notice.md: one line per changed story, a bold state first, at most one why-line, one example", T, () => {
+  const text = read("skills", "orchestrate", "notice.md");
+  assert.match(text, /one line per changed story/);
+  assert.match(text, /Merged, Needs you, Running, Red, Approved/);
+  assert.match(text, /at most one why-line/);
+  assert.match(text, /table only for "where are we"/);
+  assert.match(text, /\n\s*- \*\*Merged\*\* #\d+ \([^)]+\)/, "one example line with a bold state");
+});
+
 test("list.md's sweep carries the Clashes in its Path question", T, () => {
   const sweep = /\n## The sweep\n[\s\S]*?(?=\n## )/.exec(read("skills", "orchestrate", "list.md"));
   assert.ok(sweep, "a sweep section");

@@ -40,5 +40,9 @@ project keeps its own traps in an override of this rule (`trickster doctor` list
   or no split lane runs it and the merge gate's audit stops it.
 - `json by sed`: edit a JSON file by parse and write, never sed: one pattern can hit a second key (a lane's `files`
   beside its `command`).
+- `dead pid` (flaky): a test needing a dead pid used an exited child's pid, which Windows reuses under load:
+  use a pid no process can hold (a helper that checks it), never an exited child's pid.
+- `load fix` (red again): a load-timing fix covers every test spawn of the same hook or probe (grep the tests), not only
+  the failing one; a reviewer's "same gap elsewhere" is must-fix in that PR, never later.
 - `merge from a branch`: a PR merged with a branch's own `bin/trickster.js` was judged by gate code older than the
   base's: run `trickster merge` with the pinned CLI (`.trickster/pkg/<version>/bin/trickster.js` of the main checkout).
