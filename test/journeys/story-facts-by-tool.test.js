@@ -221,3 +221,13 @@ test("the fact guard hook refuses a quoted --force and a command split over line
   }
   assert.equal(asAgent("trickster story fact 1 merged \\\n--data {}"), 0, "a continuation alone is no reason");
 });
+
+// ---- fix round 4 (#334): a flag or look-ok glued to a shell operator
+
+for (const command of ["trickster story fact 5 look-ok&", "trickster story fact 5 look-ok>x", "trickster story fact 5 look-ok<x", "trickster story fact 5 merged --force&", "trickster story fact 5 look-ok&echo", "trickster story fact 5 (look-ok)"]) {
+  test(`the fact guard hook refuses a subagent's ${JSON.stringify(command)}`, (t) => {
+    const p = setup(t);
+    assert.equal(guard(p, command, { agent_id: "b1" }).status, 2);
+    assert.equal(guard(p, command).status, 0, "the main conversation passes");
+  });
+}
