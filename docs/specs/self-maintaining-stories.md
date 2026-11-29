@@ -202,3 +202,16 @@ is not split (story check names it); the update backs the list up as `stories.js
 Review 28-11 (APPROVED); owner 28-11: these choices are accepted as built (a report needs `role` and `verdict`; an old
 `moved-in` has `from: null`; a Done story is not split; the `.before-types.bak` backup), and so is the migration's
 split of #64, #84 and #313 into mains. `stories.caps.openPerMain` stays until part 5, whose `REPAIRS` step removes it.
+
+Part 5 tests first: commit "Tests first: #346 merge path and caps (failing)" (14 failing). Part 5 built 29-11
+(`sync.js`, `mains.js`, `store.js`, `inbox.js`, `migrations.js`): a merge is Done at once, open steps never hold it
+(`closedBy.by` "merge" is exempt from the open-steps rule): a `stage-move` and a `fact` entry, and one `proposal`
+entry (exit `step-home`) listing every open step, clipped to 160 characters each and 2000 in all, so Needs you asks once;
+a part story's merge moves the link to its latest unmerged `pr` fact; a merge an older version left pending
+(`pendingMerge`) is applied at the next reconcile. Away picks (decision on #346): a cap fact is a `capped` fact with
+`data.cap` `inFlightPerMain` or `inFlight`; in flight is Tests, Build, Checks (Your look is not); a start is an
+`agent-started` or `codex-started` fact through `store.record`, which writes the `capped` fact instead when a cap
+holds (the story stays in To do; the CLI says so); planned stories are uncapped everywhere (add, `--parent`, triage
+accept, main merge, the dashboard's menus, which show "n/2 in flight", amber when reached); triage `--moves <n>` (1-based,
+within the main's Done when) is stored as `moves`, `story show <main>` lists its stories per line; invariant 7 counts
+in-flight stories; `stories.caps.openPerMain` is still accepted by the schema and removed by the `REPAIRS` step with its one line.

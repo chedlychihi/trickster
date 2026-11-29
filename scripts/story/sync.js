@@ -9,7 +9,7 @@ const { stageLabel, lookup } = require("./stages");
 const { moveTo } = require("./stories");
 const { stillOpen, notePartial, setTask } = require("./extras");
 const { childrenOf, groupStage } = require("./links");
-const { iso } = require("./text");
+const { iso, clip } = require("./text");
 const Management = require("./management-facts");
 
 const FACT_STAGE = { built: "checks", fixes: "building", approved: "checks", queued: "merge", red: "checks", shipped: "merge", closed: "checks", hold: "hold", "look-asked": "look" };
@@ -57,13 +57,32 @@ function stageRule(item, fact) {
   return { moves: WORKING.includes(item.stage) };
 }
 
-/** One fact applied (`items`: the list's, for the sub-stories) → { item, changes: [{ story, field, old, new, why }], notes } */
-function applyFact(item, fact, now, items = []) {
+/** The PR a part story's merge leaves open: its latest `pr` fact for another PR with no merged fact → { pr, branch, part } or null */
+function nextPart(own, merged) {
+  const done = new Set(own.filter((one) => one.kind === "merged").map((one) => Number(one.data?.pr)));
+  const next = own.filter((one) => one.kind === "pr" && Number(one.data?.pr) !== merged && !done.has(Number(one.data?.pr))).pop();
+  return next ? { pr: Number(next.data.pr), branch: next.data.branch, part: next.data.part === true } : null;
+}
+
+/** The merge's log entries (stage-move, fact) and, for the open steps left, the one question asking each a home */
+function mergeEntries(item, from, fact, at) {
+  const { logEntry } = require("./management");
+  const pr = fact.data?.pr;
+  const open = (item.steps || []).filter((step) => !step.done);
+  const lines = open.map((step) => `${step.id}. ${clip(step.text, 160)}`);
+  const home = open.length ? [`Step home: ${open.length} open step${open.length === 1 ? "" : "s"} left after PR #${pr} merged; give each a new story, another open story, or wont-do: ${lines.join("; ")}`.slice(0, 2000)] : [];
+  return [["stage-move", `${from} → done: PR #${pr} merged`, { from, to: "done", why: "merged" }], ["fact", `merged PR #${pr}`, { kind: "merged", via: fact.via || "tool" }],
+    ...home.map((text) => ["proposal", text, { exit: "step-home" }])].reduce((next, [type, text, fields]) => logEntry(next, type, text, { by: fact.by || "trickster", now: at, fields }).item, item);
+}
+
+/** One fact applied (`items`: the list's, for the sub-stories; `own`: this story's facts) → { item, changes: [{ story, field, old, new, why }], notes } */
+function applyFact(item, fact, now, items = [], own = []) {
   if (Management.ownKinds.includes(fact.kind)) {
     const next = Management.applyOwn(item, fact, now);
     return { item: { ...next, touchedAt: iso(Math.max(Date.parse(item.touchedAt) || 0, Date.parse(fact.ts) || now)) }, changes: [], notes: [] };
   }
   const target = factTarget(item, fact);
+  if (fact.kind === "merged" && fact.data?.part === true) Object.assign(target, nextPart(own, Number(fact.data.pr)) || {}); // the link moves to the next open PR
   const why = `${fact.kind} ${fact.ts || ""}`.trim();
   const changes = [];
   const notes = [];
@@ -80,20 +99,21 @@ function applyFact(item, fact, now, items = []) {
   const decided = { ...(item.factsDecided || {}) };
   if (fact.kind === "merged" && target.stage && rule.moves) {
     const sub = childrenOf(items, item.id).find((child) => child.stage !== "done");
-    const open = stillOpen(next, { number: target.pr }) || (sub && `#${sub.id} ${sub.title}`);
+    const open = stillOpen({ ...next, steps: [] }, { number: target.pr }) || (sub && `#${sub.id} ${sub.title}`); // open steps never hold a merge: they get a question
     if (open) {
       if (item.stage !== "todo") changes.push({ story: item.id, field: "stage", old: item.stage, new: "todo", why });
       const noted = notePartial(next, { number: target.pr }, now, open);
       return { item: item.stage === "todo" ? noted : moveTo(noted, "todo", { now, by: fact.by, why: "part merged" }), changes, notes };
     }
     next = require("./management").moveReports(next, fact.by, Date.parse(fact.ts) || now);
-    const steps = require("./management").openSteps(next);
-    if (steps) return { item: { ...next, pendingMerge: fact, needs: `Move refused: ${steps}` }, changes, notes: [steps] };
   }
   if (target.stage && target.stage !== item.stage && rule.moves) {
     changes.push({ story: item.id, field: "stage", old: item.stage, new: target.stage, why });
     next = moveTo(next, target.stage, { now, by: fact.by, why: fact.kind });
-    if (target.stage === "done" && fact.kind === "merged") next.closedBy = { by: "merge", pr: target.pr };
+    if (target.stage === "done" && fact.kind === "merged") {
+      next.closedBy = { by: "merge", pr: target.pr };
+      next = mergeEntries(next, item.stage, fact, Date.parse(fact.ts) || now);
+    }
     notes.push(rule.note || `${fact.kind} → ${stageLabel(target.stage)}`);
     decided.stage = { value: next.stage, fact: why };
   }
@@ -135,7 +155,7 @@ function applyFacts(list, facts = [], { now = Date.now(), clone = null } = {}) {
     counts.set(id, count);
     const item = after.items.find((one) => one.id === id);
     if (!item || count <= (item.factsSeen || 0)) continue;
-    const done = applyFact(item, fact, now, after.items);
+    const done = applyFact(item, fact, now, after.items, facts.filter((one) => localIdOf(one, clone) === id));
     let next = done.item;
     changes.push(...done.changes);
     const at = fact.ts || iso(now);
@@ -145,8 +165,8 @@ function applyFacts(list, facts = [], { now = Date.now(), clone = null } = {}) {
     after = { ...after, items: after.items.map((one) => one.id === id ? next : one) };
     after = Management.related(after, item, fact, counts, now);
   }
-  // A refused merge remains pending while its to-dos are resolved one by one; no fact is lost or replayed twice.
-  for (const item of after.items.filter((one) => one.pendingMerge && !require("./management").openSteps(require("./management").moveReports(one, null, now)))) {
+  // A merge an older version left pending (open steps) is applied now; no fact is lost or replayed twice.
+  for (const item of after.items.filter((one) => one.pendingMerge)) {
     const { pendingMerge, ...ready } = item;
     const done = applyFact(ready, pendingMerge, now, after.items);
     changes.push(...done.changes);
@@ -172,4 +192,4 @@ function groupChanges(list, now, touched = []) {
   return changed ? { ...list, items } : list;
 }
 
-module.exports = { factTarget, stageRule, applyFact, applyFacts, localIdOf, groupChanges };
+module.exports = { AGENT_STAGE, factTarget, stageRule, applyFact, applyFacts, localIdOf, groupChanges };

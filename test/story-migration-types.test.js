@@ -3,7 +3,7 @@
 // entry typed (unknown: `imported`, text whole), a story over 10 open steps split (it becomes a main holding a new
 // child with the rest), a text over 2000 code points moved to the log, a cap-queued Inbox item back in To do with a
 // cap fact; a rerun is a no-op; a crash leaves the old file. Effects on stories.json and facts.jsonl are checked,
-// never wording. The openPerMain REPAIRS step and its test come with part 5 (owner 28-11).
+// never wording. The openPerMain REPAIRS step and its test: test/story-caps.test.js (part 5).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

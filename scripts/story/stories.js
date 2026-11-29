@@ -118,7 +118,7 @@ function applyFields(list, item, fields, kinds = [], config = {}) {
   if (JSON.stringify(linked.link) !== JSON.stringify(item.link)) item.linkedAt = linked.link ? item.updatedAt : null;
   item.link = linked.link;
   if ("parent" in fields) {
-    const parent = links.parentFrom(list.items, item.id, fields.parent, { force: fields.forceSplit === true, cap: config.stories?.caps?.openPerMain });
+    const parent = links.parentFrom(list.items, item.id, fields.parent);
     if (parent.error) return parent;
     if (parent.parent) item.parent = parent.parent; else delete item.parent;
   }
@@ -163,13 +163,11 @@ function addStory(list, fields = {}, { by = "claude", now, kinds = [], config = 
     order: lastOrder(list) + 1, by, addedAt: at, updatedAt: at, doneAt: null, closedBy: null, stageLog: [{ stage, at, by }],
   };
   const rest = Object.fromEntries(Object.entries(given).filter(([key, value]) => value !== undefined && !["stage", "steps", "text"].includes(key)));
-  const queued = require("./mains").queueFor(list, given, config); // lazy: mains needs stories (cycle)
-  if (queued) { item.stage = "inbox"; item.stageLog[0].stage = "inbox"; }
-  const bad = applyFields(list, item, { title: "", ...rest, ...(queued || stage === "inbox" ? { forceSplit: true } : {}) }, kinds, config);
+  const bad = applyFields(list, item, { title: "", ...rest, ...(stage === "inbox" ? { forceSplit: true } : {}) }, kinds, config);
   if (bad) return bad;
   item.kind = kindOf(item, kinds);
   const result = saved({ ...list, next: list.next + 1 }, item, null, now);
-  return { ...result, ...(queued && !result.error ? { warning: queued } : {}) };
+  return result;
 }
 
 /**
@@ -189,7 +187,7 @@ function setStory(list, ref, fields = {}, { by = "claude", now, expect, why, kin
   const stage = fields.next ? nextStage(item.stage, item.kind, kinds) : fields.stage;
   if (stage !== undefined) {
     if (!STAGE_IDS.includes(stage)) return refused(400, `A stage is one of: ${STAGE_IDS.join(", ")}`);
-    const gate = management.doneWhenGate(item, previous, stage, list, config);
+    const gate = management.doneWhenGate(item, previous, stage);
     if (gate) return gate;
     const group = groupOf(item);
     item = moveTo(item, stage, { now, by, why });

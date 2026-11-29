@@ -1,13 +1,20 @@
-// Main stories are explicit themes. New work beyond a theme's cap waits in the Inbox.
+// Main stories are explicit themes. Caps count work in flight (Tests, Build, Checks), never planned stories (#313 part 5).
 const { MAX_TITLE, clean, refused } = require("./text");
 const { event } = require("./management");
 const active = (item) => item.level === "main" && item.stage !== "done";
 const openFor = (list, id) => list.items.filter((item) => item.parent === Number(id) && !["done", "inbox"].includes(item.stage));
+const IN_FLIGHT = ["tests", "building", "checks"];
+/** The stories in flight (under main `id`, or all of them), `except` left out */
+const inFlight = (list, id, except) => list.items.filter((item) => item.level !== "main" && IN_FLIGHT.includes(item.stage) && item.id !== except && (id === undefined || item.parent === Number(id)));
+const capOf = (config, key) => config?.stories?.caps?.[key] ?? { inFlightPerMain: 2, inFlight: 4 }[key];
 
-function queueFor(list, fields, config = {}) {
-  const parent = list.items.find((item) => item.id === Number(String(fields.parent).replace(/^#/, "")));
-  const cap = config.stories?.caps?.openPerMain ?? 5;
-  return active(parent || {}) && openFor(list, parent.id).length >= cap && fields.stage !== "inbox" ? `#${parent.id}: ${cap}/${cap} open; queued in the Inbox` : null;
+/** The cap a start of `item` would break: { cap, reason } naming inFlightPerMain or inFlight, else null (a story already in flight is no new start) */
+function heldBy(list, item, config) {
+  if (!item || IN_FLIGHT.includes(item.stage) || item.level === "main") return null;
+  const mine = item.parent ? inFlight(list, item.parent, item.id).length : 0;
+  if (item.parent && mine >= capOf(config, "inFlightPerMain")) return { cap: "inFlightPerMain", reason: `#${item.parent}: ${mine}/${capOf(config, "inFlightPerMain")} in flight` };
+  const all = inFlight(list, undefined, item.id).length;
+  return all >= capOf(config, "inFlight") ? { cap: "inFlight", reason: `${all}/${capOf(config, "inFlight")} in flight` } : null;
 }
 
 function findMain(list, id) {
@@ -37,8 +44,6 @@ function mainStory(list, verb, args, { config = {}, by = "you", now } = {}) {
     const into = findMain(list, args[1]);
     if (into.error) return into;
     if (into.item.id === found.item.id) return refused(400, "A main story can't merge into itself");
-    const cap = config.stories?.caps?.openPerMain ?? 5;
-    if (openFor(list, found.item.id).length + openFor(list, into.item.id).length > cap) return refused(409, `#${into.item.id}: the merge would exceed ${cap}/${cap} open; move its stories first`);
     return event(list, found.item, "main-merged", { into: into.item.id }, { by, now });
   }
   const open = list.items.filter((item) => item.parent === found.item.id && item.stage !== "done");
@@ -46,4 +51,4 @@ function mainStory(list, verb, args, { config = {}, by = "you", now } = {}) {
   return event(list, found.item, "main-retired", {}, { by, now });
 }
 
-module.exports = { active, openFor, queueFor, findMain, mainStory };
+module.exports = { active, openFor, inFlight, capOf, heldBy, findMain, mainStory };

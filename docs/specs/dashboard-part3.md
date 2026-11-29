@@ -153,10 +153,10 @@ What each key touches (everything else stays whole):
 - A `level: "main"` item is never a card (it is its lane). A story's lane is its nearest main-story ancestor through
   `parent`; a part (a story whose parent is a story) is its own card there (#222: no `part of #<p>` line).
 - Lane head: the chevron, `#id` faint, the name bold, a bar (a ~20x6px rounded segment per story of the main story, its stage colour, #237;
-  `title` `#id title · stage`; #222: dashboard-linked.md decision 1), `d of t done` muted, `o/c open` (c =
-  `stories.caps.openPerMain`; at c: `--amber`, title `Full: new stories for it wait in the Inbox`). t = its stories
+  `title` `#id title · stage`; #222: dashboard-linked.md decision 1), `d of t done` muted, `o/c in flight` (c =
+  `stories.caps.inFlightPerMain`; at c: `--amber`, title `Full: a new start waits in To do`; #313 part 5). t = its stories
   except Inbox items and those resolved `moved`, `duplicate` or `wont-do`; d = those at Done or resolved `done` (#222);
-  o = #22's caps check's own count (called, never recomputed). A main story at Done has no lane unless `?main` names it.
+  o = mains.js `inFlight` (Tests, Build, Checks; called, never recomputed). A main story at Done has no lane unless `?main` names it.
 - Lane body: a cell per column on the column heads' grid. Without a filter, a lane whose stories are all closed shows
   its head only, folded.
 - Flat (`?group=off`): no lanes; part 2's `col-<stage>` columns under the same column heads, each card with

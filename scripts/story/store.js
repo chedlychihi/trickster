@@ -112,6 +112,7 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
     const problem = Facts.problemOf(fact, factKinds);
     if (problem) return { status: 400, error: problem };
     let story = null;
+    let held = null;
     if (!Facts.STORYLESS.includes(fact.kind)) {
       const ref = parseRef(fact.story);
       if (!ref) return { status: 400, error: `A fact names its story: "${fact.story ?? ""}" is not a story id` };
@@ -121,13 +122,20 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
       const author = Facts.authorProblem(fact, dir, ref.id);
       if (author) return { status: 400, error: author };
       story = own ? refOf(ref.id, clone()) : `${ref.clone}-${ref.id}`;
+      // a start the in-flight caps hold: a `capped` fact names the cap and the story stays where it is (docs/specs/self-maintaining-stories.md Flow 3)
+      const starts = fact.kind === "codex-started" || (fact.kind === "agent-started" && Object.hasOwn(require("./sync").AGENT_STAGE, fact.data?.role));
+      if (own && starts) {
+        const list = read();
+        held = require("./mains").heldBy(list, list.items.find((item) => item.id === ref.id), settings);
+        if (held) fact = { story: fact.story, kind: "capped", by: fact.by, data: { ...held, role: fact.data?.role || "codex" } };
+      }
     }
     Facts.appendFact(factsFile, { ...fact, story }, now());
     // a merge whose card or spec asks for a real run waits for its first use (docs/specs/board-redesign.md, owner 29-11)
     if (fact.kind === "merged" && story && story === refOf(parseRef(story).id, clone())) require("./first-use").afterMerge({ dir, root, factsFile, record }, parseRef(story).id, story);
     if (!then) return { status: 200 };
     const done = reconcile();
-    return done.error ? { status: 200, warning: `Fact recorded, stories not reconciled: ${done.error}` } : { status: 200, refusals: done.refusals || [] };
+    return done.error ? { status: 200, warning: `Fact recorded, stories not reconciled: ${done.error}` } : { status: 200, refusals: done.refusals || [], ...(held ? { capped: held } : {}) };
   }
 
   return { root, dir, file, factsFile, config: settings, kinds, clone, setClone: (letter) => setCloneId(dir, letter), read, change, record, reconcile, now };

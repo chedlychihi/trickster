@@ -14,7 +14,7 @@ function ruleFor(story, previous, list) {
   if (story.stage === "done" && (moved || changed("tasks") || changed("steps"))) {
     if (list.items.some((one) => one.parent === story.id && one.stage !== "done")) return "sub-story still open: finish its sub-stories before Done";
     if ((story.tasks || []).some((task) => !task.done)) return "sub-task still open: tick its sub-tasks before Done";
-    const open = openSteps(story);
+    const open = story.closedBy?.by === "merge" ? null : openSteps(story); // a merge's open steps get a question, never a refusal
     if (open) return open;
   }
   // A plain main story moved by its sub-stories has no branch of its own

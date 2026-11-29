@@ -32,7 +32,7 @@ Compared with: Linear triage (the same four exits, suggestions accepted or decli
    Each unticked item gets one short follow-up (its other exits) in a second round only if needed. Items past the top
    4 come next sweep.
 6. Apply: `trickster story sweep apply <file.json>` (shape in Spec values). Items are checked in file order against a
-   running list (an earlier accept counts against `stories.caps.openPerMain` for a later one); an item whose story
+   running list (accepts go to To do, uncapped: #313 part 5); an item whose story
    changed since the sweep (its `updatedAt`, the dashboard's `changed` rule, `scripts/dashboard/actions.js:9`) or that
    a rule refuses is dropped and named; the others are written in one locked write, one log entry each.
 7. Undo (owner: honest wording): a story exit is undone with `story undo` (back to To do); step resolutions, log moves

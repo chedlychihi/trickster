@@ -207,7 +207,7 @@ test("12. Pictures: Before, the label, the picture route, the dialog; none: No p
   assert.match(text(empty), /Save note/);
 });
 
-test("13. Edit dialog: each field with its value, the PR disabled by its fact, the main-story menu's full", async (t) => {
+test("13. Edit dialog: each field with its value, the PR disabled by its fact, the main-story menu's in-flight counts and no disabled option", async (t) => {
   const { page } = await opened(t);
   const dialog = first(page, "<dialog\\b[^>]*data-edit", "dialog");
   const words = text(dialog);
@@ -223,7 +223,7 @@ test("13. Edit dialog: each field with its value, the PR disabled by its fact, t
   assert.match(dialog, /<datalist\b[\s\S]*value="v1"/);
   assert.match(dialog, /<input\b(?=[^>]*value="41")(?=[^>]*\bdisabled\b)(?=[^>]*title="Follows from pr-opened")[^>]*>/);
   assert.match(dialog, new RegExp(`value="${BRANCH}"`));
-  assert.match(dialog, /<option\b(?=[^>]*\bdisabled\b)[^>]*>#1 Checkout[^<]*full/);
+  assert.match(dialog, /<option\b(?![^>]*\bdisabled\b)[^>]*>#1 Checkout[^<]*\d+\/\d+ in flight/, "planned stories are uncapped (#313 part 5): no main is disabled");
   assert.match(dialog, /<option\b(?=[^>]*value="2")(?=[^>]*\bselected\b)[^>]*>#2 Search/);
   assert.match(words, /Save[\s\S]*Cancel/);
   assert.doesNotMatch(dialog, /name="stage"|Delete/);
