@@ -108,6 +108,7 @@ function run(args, store, { env = process.env, out = console.log, err = console.
         lifecycle: lenses.gatherLifecycle(list.items, { since }),
         parallelism: lenses.gatherParallelism({ stories: list.items, facts, since, now, clone: store.clone() }),
         delivery: lenses.gatherDelivery({ prs, stories: list.items, facts, since, now, live: store.config.branches.live }),
+        forced: require("./check-invariants").forcedFacts(facts.filter((one) => lenses.inPeriod(one.ts, since)), store.clone()),
         stories: { needsYou: list.items.filter((item) => item.needs && item.stage !== "done").map((item) => item.id), reopened: list.items.filter((item) => item.reopened > 0).map((item) => item.id),
           playbookFixes: list.items.flatMap((item) => (item.log || []).filter((entry) => entry.kind === "decision" && /^Playbook:/.test(entry.text) && lenses.inPeriod(entry.at, since)).map((entry) => ({ id: item.id, text: entry.text }))) },
       };

@@ -33,7 +33,7 @@ function setup(t, config) {
   p.card = (name, text) => { const file = path.join(p.dir, `${name}.md`); fs.writeFileSync(file, text); return file; };
   p.as = (agent, ...args) => spawnSync(process.execPath, [CLI, "story", ...args], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, TRICKSTER_AGENT: agent } });
   p.cardJson = (id) => { const file = path.join(p.state, "cards", `${id}.json`); return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : null; };
-  p.testsWritten = (id) => p.ok("fact", String(id), "tests-written", "--by", "test-writer", "--data", JSON.stringify({ branch: "feature/x", commit: "abc1234", failing: 2 }));
+  p.testsWritten = (id) => p.ok("fact", String(id), "tests-written", "--force", "test setup: no tool wrote it", "--by", "test-writer", "--data", JSON.stringify({ branch: "feature/x", commit: "abc1234", failing: 2 }));
   return p;
 }
 const saved = (done) => { assert.equal(done.status, 0, done.stdout + done.stderr); return done.stdout; };
@@ -46,7 +46,7 @@ test("journey 1: a docs-only card routes tiny; story show has it; its brief need
   assert.deepEqual([p.item(1).route?.path, p.item(1).route?.why], ["tiny", "docs only"]);
   assert.match(p.ok("show", "1"), /\btiny\b/);
   assert.match(saved(p.run("card", "brief", "1")).trim(), /^Job card on story #1, branch \S+\. Read it with: trickster story card show 1$/);
-  saved(p.run("fact", "1", "tests-written", "--by", "builder", "--data", JSON.stringify({ branch: "fix/docs", commit: "abc1234", failing: 1 })));
+  saved(p.run("fact", "1", "tests-written", "--force", "test setup: no tool wrote it", "--by", "builder", "--data", JSON.stringify({ branch: "fix/docs", commit: "abc1234", failing: 1 })));
   assert.deepEqual(p.facts().filter((fact) => fact.kind === "tests-written").map((fact) => fact.by), ["builder"]);
 });
 

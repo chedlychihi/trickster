@@ -53,6 +53,8 @@ function checkInvariants({ items = [], facts = [], prs = [], worktrees = [], clo
     const cut = (item.steps || []).find((step) => typeof step.details === "string" && step.text.length >= CUT_AT && step.details.length > step.text.length && step.details.startsWith(step.text));
     if (cut) add(5, item, `step ${cut.id} stored cut at ${cut.text.length} characters (its whole text in details)`, `trickster story step ${item.id} "<the whole text>", then trickster story resolve ${item.id}.${cut.id} duplicate`);
     const hand = (factsOf.get(item.id) || []).find((one) => AGENT_FACTS.includes(one.kind) && one.via !== undefined && !VIA_OK.includes(one.via));
+    const agentForced = (factsOf.get(item.id) || []).find((one) => one.via === "forced" && one.agent);
+    if (!hand && agentForced) add(6, item, `${agentForced.kind} fact forced by an agent (${agentForced.agent}): only the main conversation forces`, `trickster story log ${item.id} --kind note "<why it stands>"; ask the owner to review the forced fact`);
     if (hand) add(6, item, `${hand.kind} fact written by hand (via ${hand.via}, by ${hand.by})`, `trickster story log ${item.id} --kind note "<why it stands>"; the next one comes from its hook or tool`);
     const main = item.stage === "inbox" && item.parent ? items.find((one) => one.id === Number(item.parent) && one.level === "main") : null;
     if (main && inFlight({ items }, main.id).length >= cap) add(7, item, `queued in the Inbox by main #${main.id}'s cap (${cap} in flight), not in To do with a cap fact`, `trickster story triage ${item.id} accept --main ${main.id} once the main has room`);
@@ -71,7 +73,7 @@ function checkInvariants({ items = [], facts = [], prs = [], worktrees = [], clo
 
 /** The forced facts: [{ story, fields, reason, by, ts }] */
 const forcedFacts = (facts, clone) => facts.filter((one) => one.kind === "forced" || one.via === "forced")
-  .map((one) => ({ story: localIdOf(one, clone) ?? one.story, fields: one.data?.fields || { kind: one.kind }, reason: one.data?.reason || "", by: one.by, ts: one.ts }));
+  .map((one) => ({ story: localIdOf(one, clone) ?? one.story, fields: one.data?.fields || { kind: one.kind }, reason: one.data?.reason || "", by: one.by, ts: one.ts, ...(one.agent ? { agent: one.agent } : {}) }));
 
 /** git and gh read for the check: { prs (null without gh), skipped (why), worktrees }; repo: the --repo gh names (the merge gate's) */
 function gather(store, { env = process.env, repo = null, noGh = false } = {}) {

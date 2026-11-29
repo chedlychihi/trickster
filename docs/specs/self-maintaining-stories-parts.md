@@ -40,6 +40,19 @@ Then one sweep proposes outcome mains and the move of every story under them, as
    `agents/builder.md`, `skills/feature-build/SKILL.md` end their reports with fact lines instead of `story fact`;
    a hand fact refused; a subagent's `--force` refused; forced facts listed by check and retro. Done when: a hand
    fact of any kind is refused naming the tool; a test-writer run records `tests-written` through the hook alone.
+   Owner rulings 29-11 for part 3: (a) old tests that record a fact by hand switch to `story fact … --force "<reason>"`;
+   no test env flag, no store bypass; each rewrite is named in the hand-off. (b) Extension fact kinds (config
+   `extensions`) stay allowed by hand; only core kinds are refused. (c) The main conversation writes no agent facts by
+   hand: hooks and tools only; `--force "<reason>"` only to repair; a subagent's `--force` is refused
+   (`TRICKSTER_AGENT`); every forced fact is listed by `story check` and the retro. (d) The refusal names the tool
+   (`merged`: `trickster merge`; `shipped`: `trickster ship`; `approved`, `tests-written`: the agent-stop hook; `built`,
+   `hold`: hook or tool); `via` is a top-level field of the fact; a malformed fact line writes one `finding` and no
+   fact; a reviewer's verdict line writes `approved` plus a `report` entry with role, verdict and sha.
+   Fix round 1, owner 29-11: (e) Light mode forces no fact: the check (`check --light`, which ship runs) records
+   `tests-written` (via tool, `failing: 0`, `counted: false`) when it sees the branch's "Tests first:" commit, and `built`
+   when it goes green with code after it, in Light mode and only when no agent wrote them. (f) `look-ok` stays allowed by
+   hand for the owner and is refused for a subagent (round 6, owner 29-11: the `fact-guard` hook logs every call with its agent and the CLI reads the latest, no command is rewritten, text matching is only a second layer; `TRICKSTER_AGENT` and the `fact-guard` hook, which refuses a subagent's
+   `story fact … --force` too, by the hook input's `agent_id`).
 4. Whole text. steps.js stores up to 2000 code points whole; readers shorten on display. Done when: 2000 code
    points read back whole, 2001 is refused with its length; invariant 5 is clean on the migrated copy.
 5. Merge and caps. The merge path (spec Flow 9); `inFlightPerMain` and `inFlight` count Tests, Build, Review,

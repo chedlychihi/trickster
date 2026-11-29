@@ -10,7 +10,7 @@ changes: no agent starts, nothing ships (skill `orchestrate` does that).
 
 1. Facts, one call each: `trickster story list`, `trickster story orchestrate`, `gh pr list --state all --limit 10`,
    the agents running in this session.
-2. Wrong stages, fixed by a fact (`trickster story fact <id> <kind>`, or `set --force "<reason>"`), one line each:
+2. Wrong stages, fixed by a forced fact (`trickster story fact <id> <kind> --force "<reason>"`, or `set --force "<reason>"`; the tool or hook writes the real ones), one line each:
    - Done without a merged PR of its own (a story that needs one);
    - an agent on a story with no agent running;
    - a merged PR whose story is not Done;

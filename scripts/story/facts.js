@@ -50,6 +50,22 @@ function problemOf(fact, extra = []) {
   return fact.kind === "forced" ? forcedProblem(fact.data.fields) : null;
 }
 
+// The tool that writes each core kind (#313 part 3): a fact typed by hand names it; the rest say "a tool or hook"
+const WRITERS = { merged: "trickster merge (or the merge watcher)", shipped: "trickster ship", approved: "the agent-stop hook (the reviewer's report ends with `verdict: APPROVED sha=<sha>`)",
+  "tests-written": "the agent-stop hook (the test-writer's report ends with `fact: tests-written branch=<b> commit=<sha> failing=<n>`)",
+  built: "the agent-stop hook or trickster codex collect (the builder's report ends with `fact: built branch=<b> commit=<sha>`)", hold: "the hook or tool that holds the story" };
+const isCore = (kind) => [...KINDS, ...STORYLESS].includes(kind);
+
+// Allowed by hand besides an extension's kinds (owner 29-11): the owner's own Look OK, refused for a subagent (cli.js, hooks/fact-guard.js)
+const OWNERS = ["look-ok"];
+
+/** The refusal of a core kind typed by hand (an extension's own kind is allowed by hand: owner 29-11), or null */
+const handProblem = (kind, id = "<id>") => (isCore(kind) && !OWNERS.includes(kind)
+  ? `a ${kind} fact comes from ${WRITERS[kind] || "its tool or hook"}, never from the hand; to repair a record, the main conversation runs: trickster story fact ${id} ${kind} --force "<reason>"` : null);
+
+/** How a fact got written (spec Flow 6): the hook, a tool, or forced by the main conversation; the fact's own `via` wins */
+const stamp = (fact) => ({ ...fact, via: fact.via || (fact.by === "hook" ? "hook" : "tool") });
+
 /** Only a tiny-route story's builder may replace the test-writer as tests-written's author. */
 function authorProblem(fact, stateDir, id) {
   if (fact.kind !== "tests-written" || fact.by !== "builder") return null;
@@ -70,7 +86,7 @@ function forcedProblem(fields) {
 
 /** Appends one fact line (the time stamped here); a torn last line (a crash mid-write) is closed first, never joined */
 function appendFact(file, fact, now = Date.now()) {
-  const line = lineOf({ ts: new Date(now).toISOString(), story: fact.story ?? null, kind: fact.kind, by: String(fact.by || "claude"), data: fact.data || {} });
+  const line = lineOf({ ts: new Date(now).toISOString(), story: fact.story ?? null, kind: fact.kind, by: String(fact.by || "claude"), ...(fact.via ? { via: fact.via } : {}), ...(fact.agent !== undefined ? { agent: fact.agent } : {}), data: fact.data || {} });
   fs.mkdirSync(path.dirname(file), { recursive: true });
   let torn = false;
   try {
@@ -101,4 +117,4 @@ function readFacts(file) {
   return { facts, warnings };
 }
 
-module.exports = { KINDS, STORYLESS, REQUIRED, extensionFacts, factsFileOf, lineOf, problemOf, authorProblem, appendFact, readFacts };
+module.exports = { isCore, handProblem, OWNERS, stamp, KINDS, STORYLESS, REQUIRED, extensionFacts, factsFileOf, lineOf, problemOf, authorProblem, appendFact, readFacts };

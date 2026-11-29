@@ -125,7 +125,7 @@ test("auto-ship: an APPROVED story with no hand-off is not shipped; its log tell
 
 test("auto-ship: a story whose PR is already linked (shipped by hand) is not shipped again", (t) => {
   const p = approving(t);
-  const linked = p.story(["fact", "1", "pr", "--by", "ship", "--data", JSON.stringify({ pr: 7, branch: "feature/x" })]);
+  const linked = p.story(["fact", "1", "pr", "--force", "test setup: no tool wrote it", "--by", "ship", "--data", JSON.stringify({ pr: 7, branch: "feature/x" })]);
   assert.equal(linked.status, 0, linked.stderr);
   assert.equal(p.approve().status, 0);
   assert.match(p.notes().join("\n"), /already linked/i);

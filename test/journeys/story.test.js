@@ -82,7 +82,7 @@ function screenStory(t, spec, card = SCREEN_CARD) {
   put("docs/specs/board.md", spec(`Targets: \`docs/specs/pictures/board-1.png@${sha}\` (owner confirmed)`));
   fs.writeFileSync(path.join(dir, "card.md"), `${card}\n`);
   assert.equal(story("add", "Board card", "--kind", "feature").status, 0);
-  assert.equal(story("fact", "1", "tests-written", "--by", "test-writer", "--data", JSON.stringify({ branch: "feature/a-1-board", commit: "abc1234", failing: 2 })).status, 0);
+  assert.equal(story("fact", "1", "tests-written", "--force", "test setup: no tool wrote it", "--by", "test-writer", "--data", JSON.stringify({ branch: "feature/a-1-board", commit: "abc1234", failing: 2 })).status, 0);
   const saved = story("card", "save", "1", path.join(dir, "card.md")); assert.equal(saved.status, 0, saved.stderr);
   return { brief: () => story("card", "brief", "1") };
 }

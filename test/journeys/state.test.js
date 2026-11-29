@@ -110,7 +110,7 @@ test("3. the story list deleted: doctor --restore rebuilds the stories from the 
   run("story", "clone", "a");
   run("story", "add", "Add the cart page", "--details", "with totals");
   run("story", "add", "Fix the login");
-  run("story", "fact", "1", "agent-started", "--data", '{"role":"builder","branch":"feature/a-1-add-the-cart-page"}');
+  run("story", "fact", "1", "agent-started", "--force", "test setup: no tool wrote it", "--data", '{"role":"builder","branch":"feature/a-1-add-the-cart-page"}');
   const file = path.join(p.main, ".trickster", "stories.json");
   fs.rmSync(file);
   assert.match(run("doctor", "--restore"), /Restored 2 stories \(1 merged on GitHub\), 1 from the other clone/);

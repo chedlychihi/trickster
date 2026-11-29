@@ -13,8 +13,8 @@ Input: merged PRs, an agent's report, or nothing for a check-up.
 
 1. Read `trickster story list`, `trickster story orchestrate`, the open PRs, the last 10 merged PRs, `git worktree
    list` and `git branch --no-merged origin/<base>`.
-2. One story per PR or branch: its branch linked, its steps current; a change of state the facts miss is recorded as
-   its fact (`trickster story fact <id> <kind>`), never typed as a stage; `--needs` only for the user's actions.
+2. One story per PR or branch: its branch linked, its steps current; a change of state the facts miss is repaired as
+   a forced fact (`trickster story fact <id> <kind> --force "<reason>"`, main conversation only), never typed as a stage; `--needs` only for the user's actions.
 3. Merged PRs move their stories by themselves (`trickster story watch --once`); never tick an unmerged PR.
 4. Set each story's work tag (`--tag`: research, writing, ui, tests, …), the count the skill-gap suggestions read.
 5. Reports use `story log <id> --kind report --role <agent> --verdict <verdict> "<text>"` (no verdict: `--kind note`), never steps; new findings start in the Inbox (skill `triage`).

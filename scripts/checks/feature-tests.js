@@ -20,6 +20,14 @@ function isCodeFile(file, config) {
   return !/^docs?\//i.test(file) && /\.(?:[cm]?[jt]sx?|py|rs|go|java|kt|swift|c|cc|cpp|h|hpp|cs|rb|php|sh|ps1|sql|vue|svelte|html|css|scss)$/i.test(file);
 }
 
+/** The qualifying "Tests first:" commits (a test file added or changed before the first code commit) and the index of the first code commit (-1: none) */
+function testsFirst(commits, config) {
+  const firstCode = commits.findIndex((one) => !one.merge && one.files.some((file) => isCodeFile(file, config)));
+  const tests = commits.filter((one, at) => /^Tests first:/i.test(one.subject) && !one.merge
+    && (one.added || one.files).some((file) => isTestSource(file, config)) && (firstCode < 0 || at < firstCode));
+  return { tests, firstCode };
+}
+
 // Commits are the branch's own (first-parent), oldest first: { hash, subject, files, added?, merge? }. `added` lists
 // the added or modified files (default: files); a merge brings the base's work in, so it is never "first code".
 // factCommit is the hash resolved as a git commit by the caller.
@@ -28,9 +36,7 @@ function checkFeatureTests({ story, config, commits, fact, factCommit }) {
   const problems = [];
   if (!fact) problems.push("missing tests-written fact");
   else if (!factCommit) problems.push("tests-written commit does not exist in git");
-  const firstCode = commits.findIndex((one) => !one.merge && one.files.some((file) => isCodeFile(file, config)));
-  const tests = commits.filter((one, at) => /^Tests first:/i.test(one.subject) && !one.merge
-    && (one.added || one.files).some((file) => isTestSource(file, config)) && (firstCode < 0 || at < firstCode));
+  const { tests } = testsFirst(commits, config);
   if (!tests.length) problems.push('branch needs a "Tests first:" commit adding or changing a test file before its first code commit');
   if (factCommit && !tests.some((one) => one.hash === factCommit)) problems.push("tests-written commit is not a qualifying Tests first: commit on this branch");
   return problems;
@@ -44,21 +50,15 @@ function baseRef(root, base) {
   throw new Error(`base branch not found: neither origin/${base} nor ${base} exists here (git fetch, or set branches.base)`);
 }
 
-function inspectFeatureTests(root, store, story) {
-  if (!needsTests(story, store.config)) return [];
-  const fact = testsWrittenOf(store, story.id);
-  let factCommit = null;
-  if (/^[a-f0-9]{4,40}$/i.test(fact?.data?.commit || "")) {
-    try { factCommit = git(root, "rev-parse", "--verify", `${fact.data.commit}^{commit}`).trim(); } catch { /* absent commits refuse below */ }
-  }
-  const branch = story.link?.branch || fact?.data?.branch || "HEAD";
+/** The branch's own commits since its fork from the base, oldest first (checkFeatureTests' shape) */
+function branchCommits(root, store, branch) {
   if (branch.startsWith("-") || !/^[\w./-]+$/.test(branch)) throw new Error("invalid story branch");
   const base = baseRef(root, store.config.branches.base);
   const fork = git(root, "merge-base", base, branch).trim();
   const inBase = (hash) => { try { git(root, "merge-base", "--is-ancestor", hash, base); return true; } catch { return false; } };
   // The branch's own line: a base sync merge's second parent is the base's history, not this branch's work.
   const lines = git(root, "rev-list", "--reverse", "--first-parent", "--parents", `${fork}..${branch}`, "--").trim().split(/\r?\n/).filter(Boolean);
-  const commits = lines.map((line) => {
+  return lines.map((line) => {
     const [hash, parent, ...others] = line.split(" ");
     const status = names(git(root, "diff-tree", "--no-commit-id", "--name-status", "--no-renames", "-r", "-z", parent, hash, "--"));
     const changes = [];
@@ -67,6 +67,16 @@ function inspectFeatureTests(root, store, story) {
     return { hash, subject: git(root, "show", "-s", "--format=%s", hash).trim(), merge: others.length > 0 && others.every(inBase),
       files: changes.map(([, file]) => file), added: changes.filter(([kind]) => /^[AM]/.test(kind)).map(([, file]) => file) };
   });
+}
+
+function inspectFeatureTests(root, store, story) {
+  if (!needsTests(story, store.config)) return [];
+  const fact = testsWrittenOf(store, story.id);
+  let factCommit = null;
+  if (/^[a-f0-9]{4,40}$/i.test(fact?.data?.commit || "")) {
+    try { factCommit = git(root, "rev-parse", "--verify", `${fact.data.commit}^{commit}`).trim(); } catch { /* absent commits refuse below */ }
+  }
+  const commits = branchCommits(root, store, story.link?.branch || fact?.data?.branch || "HEAD");
   return checkFeatureTests({ story, config: store.config, commits, fact, factCommit });
 }
 
@@ -79,4 +89,4 @@ function run(root, store, id, { out = console.log, err = console.error } = {}) {
   return 0;
 }
 
-module.exports = { isTestFile, isTestSource, isCodeFile, checkFeatureTests, inspectFeatureTests, baseRef, run };
+module.exports = { isTestFile, isTestSource, isCodeFile, checkFeatureTests, testsFirst, branchCommits, inspectFeatureTests, baseRef, run };

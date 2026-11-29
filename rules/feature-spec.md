@@ -39,9 +39,9 @@ and correct. The template below is Claude's own checklist; the user sees only th
 2. **Checklist** (below) on the spec; `trickster:spec-reviewer` reads it before the tests, skipped on the tiny route.
 3. **Tests first**: before any feature code the Test plan becomes failing journeys and rule tests, the branch's
    **first commit** ("Tests first: <feature> (failing)"). They fail because the feature is missing, never a typo.
-   `trickster:test-writer` writes them and records `tests-written` with the failing count. On a tiny-route card
-   (`card save` prints the route), the builder writes that commit and records the fact `--by builder`; its card and brief
-   open before the fact. In Light mode the main conversation is that builder and writes both commits itself.
+   `trickster:test-writer` writes them; its report's last line `fact: tests-written …` (with the failing count) is recorded by the hook. On a tiny-route card
+   (`card save` prints the route), the builder writes that commit and ends its report with that fact line; its card and brief
+   open before the fact. In Light mode the main conversation is that builder, writes both commits itself; the check (`check --light`, and ship) records `tests-written` and `built` through the tool, no forced fact.
    All other cards and builder briefs still require the test-writer's fact; Codex jobs keep the test-writer.
    A visual-only value is screenshot-checked and measured against its target, never unit-tested by reading CSS;
    behaviour still gets tests first. Missing/unconfirmed Targets: refuse before tests or code (Screen comparison).

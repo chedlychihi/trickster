@@ -5,7 +5,7 @@ the code once and writes the card; `trickster story card save <id> <card.md> --f
 section missing, on a main story (use its sub-stories), without a required `tests-written` fact, or a risky card without `## First real run`). A `trickster:builder` brief is only
 `trickster story card brief <id>` ("Job card on story #<id>, branch <b>"); it reads the card with `card show <id>`.
 A Codex card gets the sandbox and patch rules from skill `codex` appended (`trickster story card rules codex`).
-The tiny route skips the fact at card time (never `--for codex`): its builder writes the failing-test commit and fact, then the fix commit.
+The tiny route skips the fact at card time (never `--for codex`): its builder writes the failing-test commit and ends its report with the fact line, then the fix commit.
 Visual-only fixes commit target values as a test source, compare the screen to Targets, and add no CSS unit test.
 
 ## The card's sections (a `## ` heading each)
@@ -46,4 +46,4 @@ The project: {{brief}} Other agents work in parallel on this computer: stay insi
 8. [codex] Stop every process you started. Final answer: branch, commits, tests (numbers), then `## Open after this job`.
 8. [builder] Stop every process you started. Hand-off in `{{handoff}}` ("Processes left: none"), then
    `trickster story handoff write <id> --status DONE --branch <b> --worktree <abs> --pr-body <abs> --tests <n/m>`;
-   report in 12 lines at most, first `DONE…` (or `DONE_WITH_CONCERNS…` / `BLOCKED…`). The hook records the built fact.
+   report in 12 lines at most, first `DONE…` (or `DONE_WITH_CONCERNS…` / `BLOCKED…`). The last line, after "Processes left": `fact: built branch=<b> commit=<sha>`; the hook records the built fact.

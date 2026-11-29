@@ -1,0 +1,73 @@
+#!/usr/bin/env node
+// Hook PreToolUse (Bash / PowerShell / Monitor), #313 part 3: a subagent never forces a fact. Two layers (owner 29-11):
+// 1. The call log, the boundary: every Bash, PowerShell and Monitor call of a trickster project is appended to
+//    <state>/hook-calls.jsonl with its agent (agent_type, else agent_id; null for the main conversation), the last 200
+//    kept, with the call's `story fact` / `story set` text (scripts/story/call-log.js). The story CLI asks who called it:
+//    the latest call in the 30 s before its start whose text holds its own command, id, kind and flags decides; with none
+//    matching (the obfuscated forms), any agent call in the window refuses. It then refuses `story fact … --force`, `story fact … look-ok` and `story set … --force` for an agent. Nothing is
+//    rewritten: a rewritten command (`export TRICKSTER_AGENT=…; <cmd>`) broke the user's allow rules (live test).
+//    Known limits (call-log.js): with no matching call it errs toward refusing the main conversation, or another
+//    session's, for 30 s after an agent's call; an agent whose command reaches the CLI after the window passes; a main
+//    call with the same words, logged later, clears an agent's; the log file is writable by an agent's
+//    shell (a command naming it is refused here, no more). Monitor runs a shell command: its input is read from
+//    tool_input.command, and when that is absent from every string field (the field is not documented).
+// 2. The text layer, second: a command part holding `story fact` or `story set` with `--force`, or `look-ok` after
+//    `fact`, typed by a subagent (the input carries agent_id) is refused (exit 2). It matches words, after dropping
+//    quotes, escape characters and empty $() / ${…}; the launcher is not matched (trickster.exe, a quoted path, node
+//    bin/trickster.js). A leading echo is text, unless the part holds a backtick or a parenthesis (a subshell). Known
+//    limits: variables (T=story; trickster $T fact …), splatting and command substitution inside a word; the call log
+//    covers them. A commit message quoting the words is refused too (accepted).
+// Anything else passes and a failure never blocks. Tests: test/journeys/story-facts-by-tool.test.js.
+const fs = require("node:fs");
+const { loadConfig } = require("../lib/config");
+const { stateDir } = require("../lib/main-checkout");
+const { logCall, storyText } = require("../story/call-log");
+
+const FACT = /\bstory\s+(fact|set)\b([^\n]*)/i;
+
+/** The shell text of a call: `command`, else (a Monitor call: its field is not documented) every string field */
+const commandOf = (toolInput) => (typeof toolInput?.command === "string" ? toolInput.command : Object.values(toolInput || {}).filter((one) => typeof one === "string").join("\n"));
+
+/** The refusal for a command a subagent typed, or null */
+function refusal(command) {
+  if (/hook-calls/i.test(String(command || ""))) return "the call log is the hook's: a subagent never writes it";
+  // a line continuation (\ or PowerShell's backtick, then a newline) joins the lines; CR separates statements in PowerShell
+  const joined = String(command || "").replace(/\\\r?\n|`\r?\n/g, " ");
+  for (const raw of joined.split(/[&;|\r\n]/)) {
+    const part = raw.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "");
+    const found = FACT.exec(part);
+    if (!found || (/^\s*echo\b/.test(raw) && !/[`(]/.test(raw))) continue;
+    if (/(^|\s)--force\b/.test(part)) return "a subagent never forces: only the main conversation repairs a record, with story fact|set … --force";
+    if (found[1].toLowerCase() === "fact" && found[2].split(/[\s&<>|;()]+/).includes("look-ok")) return "look-ok is the owner's fact: a subagent never records it";
+  }
+  return null;
+}
+
+/** The call appended to the project's log (never in a project without trickster.config.json); never throws */
+function record(input) {
+  try {
+    const root = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
+    const config = loadConfig(root);
+    if (!config) return;
+    const dir = stateDir(root, { config });
+    const agent = input.agent_id ? (String(input.agent_type || "").replace(/^[\w.-]+:/, "") || String(input.agent_id)) : null;
+    if (dir) logCall(dir, { agent, cwd: input.cwd || root, cmd: storyText(commandOf(input.tool_input)) });
+  } catch { /* a bad config or no git checkout: nothing to log */ }
+}
+
+function main() {
+  let input;
+  try { input = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; }
+  if (!input || typeof input !== "object") return 0;
+  // the pure text check first: a slow git or config step must never let a refused command through
+  const why = input.agent_id ? refusal(commandOf(input.tool_input)) : null;
+  if (why) {
+    process.stderr.write(`Blocked: ${why}. Report the wrong fact in your hand-off; the main conversation repairs it.\n`);
+    return 2;
+  }
+  record(input);
+  return 0;
+}
+
+if (require.main === module) process.exitCode = main();
+module.exports = { refusal };

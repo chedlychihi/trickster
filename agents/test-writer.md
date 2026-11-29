@@ -26,8 +26,8 @@ Read rule `test-quality` (`trickster rule rule:test-quality`) with `no-shortcuts
    until the failure is the right one; only your affected test files, never the full suite.
 5. Commit only the tests (and the spec's Status "tests first: <commit>"), subject "Tests first: <feature> (failing)",
    with the conversation's attribution; never push, never change product code.
-6. Record the fact (it moves the story and opens the card and the builder's brief): `trickster story fact <id>
-   tests-written --by test-writer --data '{"branch":"<b>","commit":"<sha>","failing":<n>}'`.
+6. The fact (it moves the story and opens the card and the builder's brief) is the last line of your report, after "Processes left": `fact: tests-written branch=<b> commit=<sha> failing=<n>`;
+   the agent-stop hook records it, never `story fact`.
 
 A Test plan line that is unclear or leaves a choice: stop and report, never guess.
 Hand-off and processes: rule `agent-reports`.

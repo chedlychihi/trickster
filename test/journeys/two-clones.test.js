@@ -58,7 +58,7 @@ test("1. both clones add a story offline: no collision; clone a's PR title, bran
   assert.match(b.run("add", "Fix the login"), /Added #1/);
   assert.deepEqual(a.run("pr-name", "1").trim().split("\n"), ["feature/a-1-add-the-cart-page", "a-1: Add the cart page"]);
   assert.deepEqual(b.run("pr-name", "1").trim().split("\n"), ["fix/b-1-fix-the-login", "b-1: Fix the login"]);
-  a.run("fact", "1", "agent-started", "--data", '{"role":"builder","branch":"feature/a-1-add-the-cart-page"}');
+  a.run("fact", "1", "agent-started", "--force", "test setup: no tool wrote it", "--data", '{"role":"builder","branch":"feature/a-1-add-the-cart-page"}');
   assert.deepEqual(a.facts().map((fact) => fact.story), ["a-1", "a-1"]);
   assert.deepEqual(b.facts().map((fact) => fact.story), ["b-1"]);
   const config = fs.readFileSync(path.join(a.main, "trickster.config.json"), "utf8");
