@@ -132,16 +132,15 @@ const groups = (html) => {
   return { main: more ? side.slice(0, more.index) : side, more: more?.[1] ?? null };
 };
 
-test("the sidebar has a main group (Board, To-do list) and a More group (Checks, Runs); the shown page is lit", async (t) => {
+// rewritten for #342 (final-board.html, its sidebar): one flat list, Board, Inbox, To-do list, Checks, Runs, What changed;
+// no More fold; the pages that hide on a phone are marked `wide`
+test("the sidebar is one list (Board, Inbox, To-do list, Codex, Checks, Runs, What changed), no More fold; the shown page is lit", async (t) => {
   const { main, more } = groups(await page(t, {}, "/checks"));
-  assert.ok(more !== null, "no More group");
-  assert.match(main, /href="\/"/);
-  assert.match(main, /href="\/todo"/);
-  assert.doesNotMatch(main, /href="\/(checks|runs)"/);
-  assert.match(more, /href="\/checks"/);
-  assert.match(more, /href="\/runs"/);
-  assert.match(more, /class="nav on" href="\/checks"/, "the shown page is lit inside More");
-  assert.doesNotMatch(main, /class="nav on"/);
+  assert.equal(more, null, "no More fold");
+  const hrefs = [...main.matchAll(/<a class="nav[^"]*" href="([^"]+)"/g)].map((hit) => hit[1]);
+  assert.deepEqual(hrefs, ["/", "/#inbox", "/todo", "/codex", "/checks", "/runs", "/changes"], "Codex inbox when Codex is on");
+  assert.match(main, /class="nav on wide" href="\/checks"/, "the shown page is lit");
+  assert.equal((main.match(/class="nav on/g) || []).length, 1);
 });
 
 test("there is no Today page: /today is 404", async (t) => {

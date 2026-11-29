@@ -25,7 +25,7 @@
     form.querySelector("input, select")?.focus();
   }
   document.addEventListener("click", (event) => {
-    if (event.target.closest?.("[data-inbox-open]")) { event.preventDefault(); open(); }
+    if (event.target.closest?.("[data-inbox-open]") && drawer()) { event.preventDefault(); open(); } // elsewhere the sidebar's /#inbox opens it on the Board
     else if (event.target.closest?.("[data-drawer-close]")) close();
   });
   document.addEventListener("keydown", (event) => {
@@ -41,5 +41,6 @@
     else return;
     event.preventDefault();
   });
+  if (location.hash === "#inbox") open();
   (window.trickster ||= {}).drawerSwapped = () => { if (isOpen()) show(at); };
 })();

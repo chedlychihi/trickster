@@ -9,7 +9,7 @@ const stale = require("../lib/stale");
 const CHOICES = [["handoff", "Last hand-off"], ["24h", "24 h"], ["7d", "7 days"]];
 const COLOURS = ["var(--accent)", "var(--violet)", "var(--stage-merge)", "var(--stage-checks)", "var(--blue)", "var(--muted)"];
 
-const prLinks = (prs) => prs.map((pr) => `<span class="pill">PR #${pr}</span>`).join(" ");
+const prLinks = (prs) => prs.map((pr) => `<span class="pr-green">PR #${pr}</span>`).join(" ");
 const storyLinks = (ids) => ids.map((id) => `<a class="mono muted" href="/story/${id}">#${id}</a>`).join(" ");
 
 function lineHtml(line) {

@@ -17,7 +17,7 @@ function columnHtml(state, stage, cards, draw) {
   const over = limit && n > limit ? `<span class="pill amber" data-over-limit title="Limit ${limit}: finish one before starting another">over limit</span>` : "";
   const more = n > shown.length ? `<p class="col-more" data-more data-total="${n}">+${n - shown.length} more in ${esc(stage.label)}</p>` : "";
   return part(`col-${stage.id}`, `<section class="col" data-col="${esc(stage.id)}" data-column="${esc(stage.id)}" style="--c:${stageColour(stage.id)}">`
-    + `<header class="col-head" data-col-head="${esc(stage.id)}">${stageGlyph(stage.id)}<b>${esc(stage.label)}</b>${over}<span class="grow"></span><span class="count">${n}</span></header>`
+    + `<header class="col-head" data-col-head="${esc(stage.id)}">${stageGlyph(stage.id)}<b>${esc(stage.label)}</b><span class="grow"></span>${over}<span class="count">${n}</span></header>`
     + `<div class="col-body">${shown.map(draw).join("")}${more}</div></section>`);
 }
 
@@ -26,7 +26,7 @@ function endRail(state, empty) {
   if (!empty.length) return "";
   return `<aside class="end-rail" data-end-rail>${empty.map((stage) => {
     const hint = state.config.dashboard.stageHints?.[stage.id] || HINTS[stage.id] || stage.label;
-    return `<a class="end-stage" data-end-stage="${esc(stage.id)}" href="?stage=${encodeURIComponent(stage.id)}" title="${esc(`${stage.label}: ${hint}`)}">${stageGlyph(stage.id)}<span>${esc(stage.label)}</span><b>0</b></a>`;
+    return `<a class="end-stage" data-end-stage="${esc(stage.id)}" href="?stage=${encodeURIComponent(stage.id)}" title="${esc(`${stage.label}: ${hint}`)}"><span>${stageGlyph(stage.id)}${esc(stage.label)} 0</span></a>`;
   }).join("")}</aside>`;
 }
 
@@ -43,7 +43,7 @@ function flatBoard(state, columns, active, where, draw) {
   }
   const shown = columns.filter((stage) => members.includes(stage.id));
   const empty = columns.filter((stage) => !members.includes(stage.id));
-  const html = part("board-cols", `<div class="board-cols" data-board-cols style="--cols:${Math.max(1, shown.length)}">${shown.map((stage) => parts[`col-${stage.id}`]).join("")}${endRail(state, empty)}</div>`);
+  const html = part("board-cols", `<div class="board-cols" data-board-cols style="--colw:${shown.map((stage) => (stage.id === "todo" ? "minmax(0,2.3fr)" : "minmax(0,1fr)")).join(" ") || "minmax(0,1fr)"}${empty.length ? " 34px" : ""}">${shown.map((stage) => parts[`col-${stage.id}`]).join("")}${endRail(state, empty)}</div>`);
   return { parts, members, html };
 }
 

@@ -51,7 +51,7 @@ function rowHtml(run, state, stats) {
   return `<article class="flight-row" data-check-running="${esc(run.id)}" data-name="${esc(nameOf(run))}" data-state="${stopping ? "stopping" : "running"}">`
     + `<div class="flight-left"><div class="row flight-head">${run.kind ? `<span class="pill">${esc(run.kind)}</span>` : ""}<b>${esc(nameOf(run))}</b>${item ? `<a class="muted ellipsis" href="/story/${item.id}">#${item.id} ${esc(item.title)}</a>` : ""}<span class="grow"></span><span class="elap muted"${typical ? ` style="--p:${Math.min(100, Math.round(100 * (state.now - Date.parse(run.at)) / 1000 / typical))}%"` : ""}>${elapsed(run.at, state.now)}${typical == null ? "" : ` · usual ${minutes(typical)}<i></i>`}</span>`
     + `${run.pid ? `<button data-stop${stopping ? " disabled" : ""}>${stopping ? "Stopping…" : "Stop"}</button>` : ""}</div>`
-    + `<div class="graph" data-graph>${graph}</div></div><div class="console" data-console><div class="con-head"><span>${esc(focus?.name || "")}</span><span class="grow"></span><a href="${esc(log)}">Full log →</a></div>`
+    + `<div class="graph" data-graph>${graph}</div></div><div class="console" data-console><div class="con-head"><span class="pulse a"></span><b>${esc(focus?.name || "")}</b><span>${run.story ? `#${Number(run.story)} · ` : ""}live</span><span class="grow"></span><a href="${esc(log)}">Full log →</a></div>`
     + `<div class="con-lines">${lines.map((line, i) => consoleLine(line, i === lines.length - 1)).join("") || '<div class="con-line muted" data-line data-caret>waiting for output</div>'}</div></div>`
     + `${run.pid ? `<div data-stop-box hidden>Stop ${esc(nameOf(run))}? Its result is lost. <button data-stop-send>Stop it</button><button data-stop-cancel>Keep running</button></div>` : ""}</article>`;
 }
@@ -65,7 +65,7 @@ function bandHtml(state) {
     const now = run.lanes.find((lane) => lane.status === "running") || (run.steps || []).find((step) => step.status === "running");
     return `<span class="run-summary" data-run-summary>${esc(nameOf(run))}${now ? ` · ${esc(now.name)} running` : ""}</span>`;
   }).join("");
-  return `<details class="inflight" data-inflight open><summary><b>In flight</b> <span class="count">${running.length}</span>${summary}</summary>${running.map((run) => rowHtml(run, state, stats)).join("")}</details>`;
+  return `<details class="inflight" data-inflight open><summary><span class="chev" aria-hidden="true"></span><b>In flight</b> <span class="count">${running.length}</span><span class="sum">${summary}</span><span class="grow"></span><a class="muted" href="/runs">All runs →</a></summary>${running.map((run) => rowHtml(run, state, stats)).join("")}</details>`;
 }
 
 const bandPart = (state) => part("inflight", bandHtml(state));

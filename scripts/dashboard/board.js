@@ -37,7 +37,7 @@ function boardHead(state, registry, query = {}, bare = false) {
   return html.replace(`data-part="${id}"`, `data-part="${id}" data-needs-n="${needs.length}"`);
 }
 /** The Inbox drawer (docs/specs/board-redesign.md "Inbox drawer"): one item at a time, Accept first; board-drawer.js drives it */
-const drawer = (state, inbox) => `<aside class="drawer" data-drawer hidden aria-label="Inbox triage"><header class="row"><b>Inbox</b><span class="muted" data-drawer-pos>1 of ${inboxOf(state).n}</span><span class="grow"></span><span class="muted"><kbd>1</kbd> Accept <kbd>2</kbd> Duplicate <kbd>3</kbd> Decline <kbd>H</kbd> Snooze <kbd>J</kbd>/<kbd>K</kbd></span><button type="button" data-drawer-close>Close</button></header>${inbox}</aside>`;
+const drawer = (state, inbox) => `<aside class="drawer" data-drawer hidden aria-label="Inbox triage"><header class="row"><b>Triage</b><span class="count" data-drawer-pos>1 of ${inboxOf(state).n}</span><span class="grow"></span><span class="muted"><kbd>J</kbd> <kbd>K</kbd> next / previous</span><button type="button" class="ghost" data-drawer-close aria-label="Close">✕</button></header>${inbox}</aside>`;
 
 /** Draw once per render. Membership signatures keep part 2's column events independent of card edits. */
 function boardParts(state, registry, search = state.query) {
@@ -77,7 +77,7 @@ function boardParts(state, registry, search = state.query) {
   parts.colheads = columnHeads(state, query, columns, active, where);
   parts.lanes = lanesBlock(state, query, columns, active, where, draw, predicate);
   members.lanes = state.list.items.map((item) => item.level === "main" ? [item.id, item.title, item.order, item.stage] : [item.id, item.parent, where(item), item.resolution?.kind]);
-  parts["rail-agents"] = agentsPanel(state, registry);
+  parts["rail-agents"] = agentsPanel(state);
   parts["first-use"] = firstUsePanel(state);
   parts.done = doneFold(state, (item) => predicate(item) && where(item) === "done"); // a story waiting in an extension stage is not Done yet
   parts["after-merge"] = afterMerge(state, query, selected, registry.stages.filter((stage) => stage.extension && stage.after === "merge"), where, context, draw);

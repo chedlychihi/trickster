@@ -9,7 +9,7 @@ const { inboxOf } = require("./inbox");
 const { openFor } = require("../story/mains");
 const { storyEstimate } = require("../story/estimates");
 const planner = require("../story/planner");
-const { stageColour } = require("./stages");
+const { stageColour, stageGlyph } = require("./stages");
 
 /** The Plan (docs/specs/planner.md "Shows in"): the batch's goal, its next 3 open stories, the lanes, the parked count; one <p> (board.css pops it up) */
 function planHtml(state) {
@@ -32,7 +32,7 @@ function stageCounts(state, columns, where) {
 function stageBar(stages, query) {
   const bar = stages.filter((one) => one.n).map((one) => `<i data-stage-seg="${esc(one.id)}" style="flex:${one.n};background:${stageColour(one.id)}" title="${esc(one.label)} ${one.n}"></i>`).join("");
   const legend = stages.map((one) => {
-    const body = `<i style="background:${stageColour(one.id)}"></i>${esc(one.label)} <b>${one.n}</b>`, muted = one.n ? "" : " muted";
+    const body = `${stageGlyph(one.id)}${esc(one.label)} ${one.n ? `<b>${one.n}</b>` : one.n}`, muted = one.n ? "" : " muted";
     return one.id === "inbox" ? `<button type="button" class="legend-item${muted}" data-legend="inbox" data-inbox-open>${body}</button>`
       : `<a class="legend-item${muted}" data-legend="${esc(one.id)}" href="${href(query, "stage", query.stage === one.id ? null : one.id)}"${query.stage === one.id ? ' aria-current="true"' : ""}>${body}</a>`;
   }).join("");
@@ -48,10 +48,10 @@ function filterRow(state, query) {
     query.stage ? ["stage", `Stage: ${esc(query.stage)}`] : null, query.needs ? ["needs", "Needs you"] : null].filter(Boolean)
     .map(([key, label]) => `<a class="chip filter-chip" href="${href(query, key, null)}" title="Clear">${label} ✕</a>`).join("");
   const milestones = [...new Set(items.map((item) => item.milestone).filter(Boolean))].sort();
-  const add = `<details class="menu" data-add-filter><summary>+ Filter</summary><nav data-main-filter>${mains.map((one) => link("main", one.id, `#${one.id} ${esc(one.title)} <span class="muted">${openFor(state.list, one.id).length} open</span>`)).join("")}${link("main", "none", `No main story <span class="muted">${items.filter((one) => one.level !== "main" && !mainOf(one, items) && !["done", "inbox", "hold"].includes(one.stage)).length}</span>`)}</nav>`
+  const add = `<details class="menu add" data-add-filter><summary>+ Filter <kbd>F</kbd></summary><nav data-main-filter>${mains.map((one) => link("main", one.id, `#${one.id} ${esc(one.title)} <span class="muted">${openFor(state.list, one.id).length} open</span>`)).join("")}${link("main", "none", `No main story <span class="muted">${items.filter((one) => one.level !== "main" && !mainOf(one, items) && !["done", "inbox", "hold"].includes(one.stage)).length}</span>`)}</nav>`
     + `${milestones.length ? `<nav data-milestone-filter>${milestones.map((name) => link("milestone", name, `Milestone ${esc(name)}`)).join("")}</nav>` : ""}</details>`;
   const grouped = query.group === "main";
-  const display = `<details class="menu" data-display><summary>Display</summary><nav><label><input type="radio" name="group" value="flat"${grouped ? "" : " checked"}> Flat</label><label><input type="radio" name="group" value="main"${grouped ? " checked" : ""}> By main story</label></nav></details>`;
+  const display = `<details class="menu" data-display><summary>☰ Display</summary><nav><label><input type="radio" name="group" value="flat"${grouped ? "" : " checked"}> Flat</label><label><input type="radio" name="group" value="main"${grouped ? " checked" : ""}> By main story</label></nav></details>`;
   const session = state.session || {};
   return `<div class="filter-row" data-filters>${who}${chips}${add}<span class="grow"></span><span class="muted">${grouped ? "By main story" : "Flat"} · ${items.filter((one) => one.level !== "main" && !["done", "inbox", "hold"].includes(one.stage)).length} open</span>${display}<details class="menu" data-session><summary>Hand-off</summary><p>${esc(session.text || "No hand-off yet")}</p></details><details class="menu" data-plan><summary>Plan</summary>${planHtml(state)}</details></div>`;
 }

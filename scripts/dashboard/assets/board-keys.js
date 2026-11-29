@@ -49,7 +49,9 @@
     const grid = document.querySelector("[data-board-grid]"), done = document.querySelector('[data-part="done"]');
     if (!grid || narrow() || typeof window.innerHeight !== "number") return;
     const top = grid.getBoundingClientRect().top + (window.scrollY || 0);
-    grid.style.height = `${Math.max(360, window.innerHeight - top - (done?.getBoundingClientRect().height || 48) - 24)}px`;
+    // the screen height; a still passes it as h<px> in the hash (headless shots report innerHeight ~100 px short)
+    const screen = Number(/h(\d+)/.exec(location.hash || "")?.[1]) || window.innerHeight;
+    grid.style.height = `${Math.max(360, screen - top - (done?.getBoundingClientRect().height || 40) - 36)}px`;
   }
   /** Under 1100 px one stage at a time: the pressed tab's column shows (board.css) */
   function tabs(id) {
