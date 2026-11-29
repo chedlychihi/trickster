@@ -133,7 +133,7 @@ a Files path is a safety gate's, `runtime.protected` or `prGate.router.riskyPath
 **tiny** when every path is `docs/**` or a root `*.md` (never a `CLAUDE.md` or `AGENTS.md`) or the Build expects at most
 `prGate.router.tinyMaxLines` (20) changed lines, else **normal**. The owner may pick one (`story triage … --route`,
 `card save --route tiny|normal|risky`); below a computed risky needs a `decision` log entry; `prGate.router: false`
-routes everything normal. The tiny route replaced the light path (config format 5): its builder commits a failing
+routes everything normal. A risky card is also reviewed by `trickster:security-reviewer` (read-only, `model: opus`, `effort: high`: hooks, process starts, allow lists, secrets, paths; a finding that weakens a safety gate is must-fix; its last report line is `verdict: … sha=<sha>`). The tiny route replaced the light path (config format 5): its builder commits a failing
 test first, records `tests-written --by builder`, then commits the fix; Codex jobs are never tiny. One review at the end, affected tests while building,
 and the full suite once at ship in `trickster check --light`. The commit-order and merge gates still apply.
 
