@@ -26,6 +26,13 @@ test("route rule: risky wins over tiny, naming the first risky path", () => {
   assert.deepEqual(route(["docs/guide.md", "scripts/hooks/x.js"], "- 3 changed lines"), { path: "risky", why: "risky: scripts/hooks/x.js" });
 });
 
+test("route rule: a Files folder or glob that contains a guarded path routes risky, naming the Files path", () => {
+  for (const folder of ["scripts/", "scripts/**", "scripts\\ship", "hooks/"]) {
+    assert.deepEqual(route([folder], "- 5 changed lines"), { path: "risky", why: `risky: ${folder}` }, folder);
+  }
+  assert.deepEqual(route(["scripts/story/"], "- 5 changed lines"), { path: "tiny", why: "tiny: 5 lines" }, "a folder holding no guarded path");
+});
+
 test("route rule: backslashes and letter case in Files paths match as forward-slash, any case", () => {
   assert.equal(route(["scripts\\ship\\x.js"]).path, "risky");
   assert.equal(route(["SCRIPTS/Ship/x.js"]).path, "risky");
