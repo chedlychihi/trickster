@@ -73,14 +73,14 @@ test("milestones: story set --milestone, and story milestones prints done of tot
   assert.match(p.ok("milestones"), /v0\.2\.0.*2\/2.*done/i);
 });
 
-test("steps are to-dos: 120 characters of text, the rest in details; task, tick and untick are aliases; the log keeps decisions", (t) => {
+test("steps are to-dos: the text stored whole (#345); task, tick and untick are aliases; the log keeps decisions", (t) => {
   const p = storyProject(t);
   p.ok("add", "Cart");
   const long = `Wire the order form to the payment service ${"and then check the totals ".repeat(4)}end`;
   assert.ok(long.length > 120 && long.length < 200);
   p.ok("step", "1", long);
-  assert.ok(p.item(1).steps[0].text.length <= 120);
-  assert.equal(p.item(1).steps[0].details, long, "nothing is cut silently");
+  assert.equal(p.item(1).steps[0].text, long, "stored whole, never cut");
+  assert.equal(p.item(1).steps[0].details, undefined);
   p.ok("step", "1", "short one");
   assert.equal(p.item(1).steps[1].details, undefined);
   p.ok("task", "1", "via the task alias");
