@@ -4,7 +4,7 @@ Every feature of the first project's original workflow, as core / project-only /
 owns this file except the Dashboard section (story #31). It is the one checklist for switching the first project to
 the trickster plugin: a missing feature is looked up here first.
 
-**Core rows done: 182 of 289** (28-11; Dashboard 55 of 106, Workflow 127 of 183). Counted from the rows: one per table
+**Core rows done: 185 of 289** (30-11; Dashboard 55 of 106, Workflow 130 of 183). Counted from the rows: one per table
 line, the status the first word of Trickster today, core when its Story cell does not start with project-only or dropped.
 
 ## Dashboard
@@ -342,12 +342,12 @@ done, 29 partial, 43 missing (13 of them project-only, 1 dropped).
 | No shortcuts | docs/rules/no-shortcuts.md:1-32 | done rules/no-shortcuts.md:1-34 | n/a | |
 | Owner and team playbooks | docs/rules/owner-playbook.md:1-61; team-playbook.md:1-75 | done rules/owner-playbook.md:1-17, team-playbook.md:1-18 | n/a | The project's own lines go in its overrides (lib/overrides.js:1-77). |
 | Onboarding | docs/dev/onboarding.md:1-50 | done docs/onboarding.md:1-112 | n/a | |
-| Taste (the owner's design picks, read before a spec question) | docs/rules/taste.md:1-56 | missing | #24 | The store imports it as decisions (scripts/qa/story-store.js:50). |
-| UX references per screen kind | docs/rules/ux-references.md:1-74 | partial skills/references/SKILL.md:1-49 | #24 | |
-| Web design (pages, screenshots) | docs/rules/web-design.md:1-141 | missing | #24 | For UI projects. |
+| Taste (the owner's design picks, read before a spec question) | docs/rules/taste.md:1-56 | done rules/taste.md (template), docs/rules/taste.md (this repo's lines) | #24 | The store imports it as decisions (scripts/qa/story-store.js:50). |
+| UX references per screen kind | docs/rules/ux-references.md:1-74 | done rules/ux-references.md, skills/references/SKILL.md:1-49 | #24 | |
+| Web design (pages, screenshots) | docs/rules/web-design.md:1-141 | done rules/web-design.md | #24 | For UI projects. |
 | Toolbox: every script with its header | docs/dev/toolbox.md:1-208; scripts/qa/toolbox.js:1-82 | missing | #260 | Its audit fails on a script without a header. |
 | Checks concept: PR checks, nightly, release | docs/dev/qa.md:1-396 | partial docs/specs/trickster.md:302 (`check --all` before a release); docs/specs/ship-merge.md | #243 | The QA games and suites are project-only. |
-| Application rules: application code, screens, cards, modules, visual templates, game references | .claude/rules/ (2 files); docs/rules/ (9 files and cards/, templates/) | missing | project-only: the application's own rules | |
+| Application rules: application code, screens, cards, modules, visual templates, game references | .claude/rules/ (2 files); docs/rules/ (9 files and cards/, templates/) | partial rules/screens.md, rules/visual-templates.md | project-only: the application's own rules | The screens and visual-templates rules are ported (#364); the application's own rules stay project-only. |
 
 ### Story store
 

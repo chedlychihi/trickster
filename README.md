@@ -211,6 +211,7 @@ UI stories without targets get 2-3 drawn options before the spec is final; visua
   (`--remote-debugging-pipe`) at the width (default 1280); the picture's window gets it, at most 20000 px (not
   measurable: 1000 px, with a note). `--height` forces one. Agents use it instead of starting a browser themselves.
   No browser: `No Chrome or Edge found: screenshots are skipped; install one or set ui.browser`, a non-zero exit.
+- UI rules (story #364): `trickster rule rule:web-design`, `ux-references`, `visual-templates`, `screens` and the `taste` template ship in `rules/`; a project's taste is `docs/rules/taste.md`, and `.claude/rules/screens.md` (`paths:` its `ui.files`) loads `screens` on screen files. After the card-reviewer, the ux-reviewer shoots the built screen and ends with `Picture check: MATCHES` or `CHANGES <n>` (CHANGES go back to the builder before the owner's Look).
 - PR checks: `ship` and `merge` print the PR's remote checks (`gh pr checks --repo`). `prGate.requiredChecks`
   (optional, a list of check names, read from the base's config) makes `merge` refuse a required check that is
   failing, pending or missing, or checks that cannot be read.

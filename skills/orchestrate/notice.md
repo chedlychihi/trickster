@@ -30,7 +30,7 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
      card's Spec values. Findings go back to `trickster:builder` with card and hand-off: 2 fix rounds, each re-reviewed, then
      your written ruling per open finding.
    - A screen change: the card-reviewer's "Matches the targets"; its decision lines to the owner once (multi-select),
-     then `trickster:ux-reviewer` for taste ideas only (`ui.uxReviewer`), then the user's look (`ui.lookStep`).
+     then `trickster:ux-reviewer` (`ui.uxReviewer`): its picture check (CHANGES go back to the builder, one fix round), then taste ideas, then the user's look (`ui.lookStep`).
    - `trickster:pr-shipper` ships every built, approved branch with trickster ship outside Light; the main conversation never runs the tests, the check or the ship itself (skill `ship-a-branch`).
 4. A slot is free → the pick question: each job's card (`job-card.md`), then the brief (`trickster story card brief
    <id>`). Split a job over 3 fix items, one phase, or 3 pages or screens; files disjoint. A `trickster:builder` past ~150 turns or
