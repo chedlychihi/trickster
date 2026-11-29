@@ -22,8 +22,8 @@ If gh cannot be read, say so; never call it fine.
    - `duplicate <n>`: the text joins #n's log as `moved-in`, the Inbox item resolves `duplicate`.
    - `decline --reason "<reason>"`: resolves `wont-do` with the user's reason.
    - `snooze --until <YYYY-MM-DD>` or `snooze --on <n>`: returns to the Inbox on that date or a new fact on #n.
-   The user confirms declines, drops and `wont-do`; agents record them as `later` log proposals. In Away every
-   proposal is a `later` log entry, on the Inbox item when no story is in play (`story log <id> --kind later "<text>"`).
+   The user confirms declines, drops and `wont-do`; agents record them as `proposal` log entries (kind `later`). In Away every
+   proposal is a `proposal` log entry, on the Inbox item when no story is in play (`story log <id> --kind proposal --exit <exit> "<text>"`).
 3. Accepted work: a bug gets a short spec, one Q&A round, its failing regression test; a feature or behaviour change
    gets spec Q&A now (question tool, skill `feature-build`); a question gets an answer in the log and a resolution.
    Give each story "Done when" (1-5 lines), its first to-do and rank in Next. Add steps only within "Done when".

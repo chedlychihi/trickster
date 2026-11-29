@@ -4,7 +4,8 @@ const M = require("./management");
 const Inbox = require("./inbox");
 const { agentProposal } = require("./typed-set");
 const { readFacts } = require("./facts");
-const COMMANDS = ["main", "idea", "triage", "resolve", "drop", "milestones", "done", "undo"];
+const COMMANDS = ["main", "idea", "triage", "resolve", "answer", "drop", "milestones", "done", "undo"];
+const { OPTIONS } = require("./log-types");
 
 function run(command, rest, { store, env, out, err, local, cwd }) {
   const option = (name) => { const at = rest.indexOf(name); return at < 0 ? undefined : rest[at + 1]; };
@@ -41,7 +42,8 @@ function run(command, rest, { store, env, out, err, local, cwd }) {
     return mutate((list) => Inbox.idea(list, rest[0], { ...options, main: ref.id }));
   }
   const [storyRef, step] = String(rest[0] || "").split(".");
-  if (String(rest[0] || "").split(".").length > 2 || (step !== undefined && (command !== "resolve" || !/^\d+$/.test(step)))) return fail("Resolve needs <id>[.<step>]; other commands need a story id");
+  if (String(rest[0] || "").split(".").length > 2 || (step !== undefined && (!["resolve", "answer"].includes(command) || !/^\d+$/.test(step)))) return fail("Resolve needs <id>[.<step>]; other commands need a story id");
+  if (command === "answer" && step === undefined) return fail('Usage: story answer <id>.<step> "<answer>"');
   const target = id(storyRef);
   if (target.error) return fail(target.error);
   if (["done", "undo"].includes(command)) {
@@ -62,9 +64,12 @@ function run(command, rest, { store, env, out, err, local, cwd }) {
     if (ref.error) return fail(ref.error);
     fields[key] = Number(ref.id);
   }
+  if (command === "answer") return mutate((list) => S.stepStory(list, target.id, { step, answer: rest[1] ?? "" }, options));
   if (command === "log") {
-    const words = rest.slice(1).filter((arg, index, args) => !["--kind", "--by"].includes(arg) && (index === 0 || !["--kind", "--by"].includes(args[index - 1])));
-    return mutate((list) => S.withItem(list, target.id, (item) => M.logEntry(item, option("--kind"), words.join(" "), options), options));
+    const flags = ["--kind", "--by", ...OPTIONS.map((name) => `--${name}`)];
+    const words = rest.slice(1).filter((arg, index, args) => !flags.includes(arg) && (index === 0 || !flags.includes(args[index - 1])));
+    const typed = Object.fromEntries(OPTIONS.map((name) => [name, option(`--${name}`)]).filter(([, value]) => value !== undefined));
+    return mutate((list) => S.withItem(list, target.id, (item) => M.logEntry(item, option("--kind"), words.join(" "), { ...options, fields: typed, cli: true }), options));
   }
   options.away = require("../lib/workflow-mode").currentMode(cwd, store.config) === "Away";
   if (command === "triage") return mutate((list) => Inbox.triage(list, target.id, rest[1], fields, options));

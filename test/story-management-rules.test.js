@@ -28,7 +28,7 @@ test("fields: a new story is level story with a milestone, Done when, a log and 
   assert.match(addStory(emptyList(), { title: "x", doneWhen: ["y".repeat(121)] }, { now: NOW }).error, /120/);
 });
 
-test("steps: text up to 120 characters, the longer text whole in details; 30 steps at most; a step touches the story", () => {
+test("steps: text up to 120 characters, the longer text whole in details; 10 open steps at most (#313), the 11th refused naming split or park; a step touches the story", () => {
   const { stepStory } = lib("story", "stories");
   let list = listOf({ title: "Cart" });
   const long = `${"Wire the order form ".repeat(7)}end`;
@@ -41,8 +41,11 @@ test("steps: text up to 120 characters, the longer text whole in details; 30 ste
   const short = stepStory(list, 1, { add: "write it" }, { now: NOW }).item.steps[0];
   assert.equal(short.details, undefined);
   assert.equal(typeof short.addedAt, "string");
-  for (let index = 0; index < 30; index += 1) list = stepStory(list, 1, { add: `step ${index}` }, { now: NOW }).list;
-  assert.equal(stepStory(list, 1, { add: "one too many" }, { now: NOW }).status, 400);
+  for (let index = 0; index < 10; index += 1) list = stepStory(list, 1, { add: `step ${index}` }, { now: NOW }).list;
+  const full = stepStory(list, 1, { add: "one too many" }, { now: NOW });
+  assert.equal(full.status, 400);
+  assert.match(full.error, /split/i);
+  assert.match(full.error, /park/i);
 });
 
 test("facts: resolved needs a kind and triaged an exit; the main-story facts are known", () => {

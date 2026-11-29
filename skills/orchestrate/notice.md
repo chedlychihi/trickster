@@ -17,7 +17,8 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
    DONE_WITH_CONCERNS → settle each concern or hand it to the reviewer; BLOCKED with a question → answer it from the
    spec and card, then a fresh `trickster:builder` from the hand-off; BLOCKED otherwise → never the same model unchanged: more
    context, a stronger model, a split or a ruling.
-2. Save the report with `story log <id> --kind report "<text>"`, never a step; decisions and notes use their log kinds.
+2. Save the report with `story log <id> --kind report --role <agent> --verdict <verdict> "<text>"`, never a step; decisions
+   (`--source`) and notes use their log types.
    New findings start in the Inbox (`story idea`), then skill `triage`; only accepted to-dos within "Done when" are
    steps. Stage, agent and PR follow from facts. Run `trickster story orchestrate`; stale and buried items
    wait for the next sweep (`list.md`), never a question here. Apply `list.md`'s re-triage and the

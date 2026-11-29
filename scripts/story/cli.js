@@ -5,7 +5,8 @@
 //   set <id> [fields] [--next] [--force "<reason>"]            --part --parts --parent [--force-split] --after <id|PR #n>…
 //                                                              --tag --size S|M|L --about --next-up --release --title --seen
 //   show <id> [--full] | log <id> | done <id> | undo <id> | delete <id> | move <id> [--before <id>]
-//   step <id> "<text>" | step-done <id> <n> | step-undo <id> <n> | task <id> "<text>" | tick <id> <n> [--by <who>] | untick <id> <n>
+//   step <id> "<text>" [--question] | answer <id>.<n> "<text>" | step-done <id> <n> | step-undo <id> <n> | task <id> "<text>"
+//   tick <id> <n> [--by <who>] | untick <id> <n> | log <id> --kind <type> [--source|--verdict|--role|--sha|--pr|--exit …] "<text>"
 //   note <id> "<text>" | note-answered <id> "<what I did>" | picture <id> <file>… | merge <from> <into>
 //   fact <id> <kind> [--by <actor>] [--data '<json>']     a fact, then the stories reconciled (facts.js KINDS)
 //   watch [--once] | clone [<letter>] | pr-name <id> | release-import <gaps.json>
@@ -116,7 +117,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
       return code;
     }
     case "move": return told(change((list) => S.moveStory(list, id, option("--before") ?? null, { now: now() })), "Moved");
-    case "step": case "task": return told(change((list) => S.stepStory(list, id, { add: rest[1] ?? "" }, { now: now() })), "Step added to");
+    case "step": case "task": return told(change((list) => S.stepStory(list, id, { add: rest[1] ?? "", question: rest.includes("--question") }, { now: now() })), "Step added to");
     case "step-done": case "step-undo": case "tick": case "untick": {
       const who = option("--by") || env.TRICKSTER_AGENT || "claude";
       return told(change((list) => {

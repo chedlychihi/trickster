@@ -9,7 +9,7 @@ Leave the story list as the whole state: the next session runs `orchestrate` and
 `story-writing` before writing; steps are to-dos within "Done when", ideas start in the Inbox, reports use the log.
 
 1. **Running work settled.** Each agent: wait for its report if it ends within ~10 min, else ask it to checkpoint (a
-   commit on its branch, a "stopped at …" report via `story log <id> --kind report "<text>"`) and stop it. No process
+   commit on its branch, a "stopped at …" line via `story log <id> --kind note "<text>"`) and stop it. No process
    left (servers, test runs, wait loops you started).
 2. **Stories cleaned.** Skill `checkup` (wrong stages fixed); every story in progress has its stage, no agent, its next
    step, and its open to-dos as steps (`trickster story step <id> "<verb …>"`). Notes and decisions use `story log`.

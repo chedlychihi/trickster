@@ -1,10 +1,20 @@
-// To-dos share one representation and one cap across the step/task aliases.
-const { clean, iso, refused, MAX_STEP } = require("./text");
+// To-dos share one representation and one cap across the step/task aliases. A step is typed (#313): `todo`,
+// `question` (its `answer` clears its needs-you line) or `parked` (`story`: where it went); 10 open at most.
+// Tests: test/journeys/story-types.test.js, test/story-management-rules.test.js.
+const { clean, clip, iso, refused } = require("./text");
 const { resolution } = require("./management");
 
-function makeStep(id, value, { now, stage, done = false, by = "claude" } = {}) {
+const MAX_OPEN = 10;
+const MAX_POINTS = 2000;
+const points = (text) => [...text].length;
+const tooMany = (id) => `#${id} has ${MAX_OPEN} open steps, the most a story keeps: split the story, or park a step (trickster story resolve ${id}.<step> parked --to <story>)`;
+/** A text over 2000 code points: its refusal with its length (never cut), else null */
+const tooLong = (text) => (points(text) > MAX_POINTS ? `A step is ${MAX_POINTS} characters at most (Unicode code points); this one is ${points(text)}: shorten it, the rest goes in the story's details` : null);
+const askLine = (id) => `Answer step ${id}:`;
+
+function makeStep(id, value, { now, stage, done = false, by = "claude", type = "todo" } = {}) {
   const text = clean(value);
-  return { id, text: text.slice(0, 120), ...(text.length > 120 ? { details: String(value).trim() } : {}), done, at: iso(now), addedAt: iso(now), stage,
+  return { id, type, text: text.slice(0, 120), ...(text.length > 120 ? { details: String(value).trim() } : {}), ...(type === "question" ? { answer: null } : {}), done, at: iso(now), addedAt: iso(now), stage,
     ...(done ? { doneBy: by, doneAt: iso(now), resolution: resolution("done", {}, by, now) } : {}) };
 }
 
@@ -17,25 +27,42 @@ function stepCount(steps = []) {
   return { done: counted.filter((step) => step.done).length, total: counted.length };
 }
 
+/** A question's answer: the step done with it, its needs-you line gone; else a refusal */
+function answerStep(item, steps, at, value, { now, by }) {
+  const step = steps[at];
+  if (step.type !== "question") return refused(409, `Step ${step.id} of #${item.id} is not a question`);
+  const answer = clean(value);
+  if (!answer) return refused(400, "Write the answer first");
+  if (tooLong(answer)) return refused(400, tooLong(answer).replace("A step", "An answer"));
+  steps[at] = { ...step, answer, done: true, doneBy: by, doneAt: iso(now), resolution: resolution("done", {}, by, now) };
+  const needs = String(item.needs || "").split("\n").filter((line) => line && !line.startsWith(askLine(step.id))).join("\n") || null;
+  return { item: { ...item, steps, needs } };
+}
+
+/** change: { add, done, question } adds a step; { step, done } ticks or unticks it; { step, answer } answers a question */
 function changeStep(item, change, { now, by = "claude" } = {}) {
   const steps = [...(item.steps || [])];
   let nextStep = item.nextStep || Math.max(1, ...steps.map((step) => step.id + 1));
+  let { needs } = item;
   if (change.add !== undefined) {
     const text = clean(change.add);
     if (!text) return refused(400, "Write the step first");
-    if (require("./migrate-steps").AGENT_REPORT.test(text)) return refused(400, `A report is not a step: trickster story log ${item.id} --kind report "<text>"`);
-    if (text.length > MAX_STEP) return refused(400, `Step details are ${MAX_STEP} characters at most`);
-    if (!change.done && openSteps(steps) >= 30) return refused(400, "A story keeps at most 30 open steps");
-    steps.push(makeStep(nextStep++, change.add, { now, by, stage: item.stage, done: Boolean(change.done) }));
+    if (require("./migrate-steps").AGENT_REPORT.test(text)) return refused(400, `A report is not a step: trickster story log ${item.id} --kind report --role <agent> --verdict <verdict> "<text>"`);
+    if (tooLong(text)) return refused(400, tooLong(text));
+    if (!change.done && openSteps(steps) >= MAX_OPEN) return refused(400, tooMany(item.id));
+    const step = makeStep(nextStep++, change.add, { now, by, stage: item.stage, done: Boolean(change.done), type: change.question ? "question" : "todo" });
+    steps.push(step);
+    if (change.question) needs = [needs, `${askLine(step.id)} ${clip(text, 160)}`].filter(Boolean).join("\n");
   } else {
     const at = steps.findIndex((step) => step.id === Number(change.step));
     if (at < 0) return refused(404, `No step ${change.step} in #${item.id}`);
     if (noTick(steps[at])) return refused(409, `Step ${steps[at].id} is resolved ${steps[at].resolution.kind}: it has no tick`);
-    if (!change.done && steps[at].done && openSteps(steps) >= 30) return refused(400, "A story keeps at most 30 open steps");
+    if (change.answer !== undefined) return answerStep({ ...item, nextStep }, steps, at, change.answer, { now, by });
+    if (!change.done && steps[at].done && openSteps(steps) >= MAX_OPEN) return refused(400, tooMany(item.id));
     const { doneAt, doneBy, resolution: oldResolution, ...step } = steps[at];
     steps[at] = { ...step, done: Boolean(change.done), ...(change.done ? { doneAt: iso(now), doneBy: by, resolution: resolution("done", {}, by, now) } : {}) };
   }
-  return { item: { ...item, steps, nextStep } };
+  return { item: { ...item, steps, nextStep, needs } };
 }
 
-module.exports = { makeStep, changeStep, noTick, openSteps, stepCount };
+module.exports = { MAX_OPEN, MAX_POINTS, makeStep, changeStep, noTick, openSteps, stepCount, tooMany, tooLong };
