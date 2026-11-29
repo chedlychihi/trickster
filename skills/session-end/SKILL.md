@@ -22,7 +22,9 @@ Leave the story list as the whole state: the next session runs `orchestrate` and
    "[Retro] Session problems <date>" story links them in its log. Merged worktrees and branches removed (skill `project-cleanup`).
 5. **Hand-off.** `trickster story handoff session "<text>"`, five lines: the plan's goal, merged this session, in
    flight (branch, stage), the path left in order ("#id" each: the planner counts a story named twice without a start
-   as postponed), anything the user must do. The next `orchestrate` prints it first.
+   as postponed), anything the user must do; then two more lines: "Milestones this session: …" (what reached a new
+   state: specs agreed, branches built, PRs merged) and "Next: …" (the first thing to do on resuming). The next
+   `orchestrate` prints it first (a checkpoint saved by a compact is printed after it, only when it is newer).
    Then one line to the user: "Session saved: /clear, then orchestrate".
 6. **Learn** (after the save, so a failure loses nothing; Away and Night too, asking nothing). Run `trickster story
    learn`; a single "Learn: …" line means nothing to read. Else give its JSON, inline, to agent

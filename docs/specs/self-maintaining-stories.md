@@ -202,7 +202,8 @@ is not split (story check names it); the update backs the list up as `stories.js
 Review 28-11 (APPROVED); owner 28-11: these choices are accepted as built (a report needs `role` and `verdict`; an old
 `moved-in` has `from: null`; a Done story is not split; the `.before-types.bak` backup), and so is the migration's
 split of #64, #84 and #313 into mains. `stories.caps.openPerMain` stays until part 5, whose `REPAIRS` step removes it.
-
+Part 4 tests first: commit "Tests first: #345 whole step text (failing)" (4 failing: whole storage, tick keeps it, `story show` shortening, panel row shortening).
+Part 4 built (#345): `makeStep` stores the text whole (up to 2000 code points; 2001 refused with its length); `clip` cuts on code points; `story show` and the panel row shorten with `clip` at 200, `show --full` prints it whole; the dashboard's add-step limit is 2000 code points. Changed old tests: `story-management-mains.test.js` and `story-management-rules.test.js` (the 120 cut and `details` copy), `dashboard-part4.test.js` and `dashboard-part4-actions.test.js` (the add input's `maxlength` and refusal text).
 Part 5 tests first: commit "Tests first: #346 merge path and caps (failing)" (14 failing). Part 5 built 29-11
 (`sync.js`, `mains.js`, `store.js`, `inbox.js`, `migrations.js`): a merge is Done at once, open steps never hold it
 (`closedBy.by` "merge" is exempt from the open-steps rule): a `stage-move` and a `fact` entry, and one `proposal`

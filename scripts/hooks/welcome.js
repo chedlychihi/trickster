@@ -20,11 +20,12 @@ const TOUR_OFFER = 'Then offer, once: "New here? Type tour for a 5-step tour of 
 const lower = (name) => String(name).trim().toLowerCase();
 
 /** { additionalContext, markSeen }: the lines for this session; markSeen: the name to record as seen (first session) */
-function sessionContext({ names = [], owner = "", seen = [], workflow = "", orchestrate = "", playbook = {}, overrides = { active: [], refused: [] } }) {
+function sessionContext({ names = [], owner = "", seen = [], workflow = "", orchestrate = "", playbook = {}, overrides = { active: [], refused: [] }, source = "" }) {
   const lines = [workflow, orchestrate].filter(Boolean);
   let markSeen = null;
   const isOwner = Boolean(lower(owner)) && names.some((name) => lower(name) === lower(owner));
-  if (lower(owner) && !isOwner) {
+  // after a compact the session already had its first reply: no first-run or non-owner lines (docs/specs/session-checkpoint.md)
+  if (lower(owner) && !isOwner && source !== "compact") {
     lines.push("Start your first reply with these 5 lines, as written:", ...LINES.map((line) => `- ${line}`));
     if (!names.some((name) => seen.map(lower).includes(lower(name)))) { lines.push(TOUR_OFFER); markSeen = names[0] || null; }
   }
@@ -61,7 +62,7 @@ function main() {
   try { workflow = fs.readFileSync(require("../lib/overrides").resolve(root, config, "rule", "workflow"), "utf8"); } catch { /* keep the rest of the welcome when the contract cannot be read */ }
   // Two 4-second identity probes plus this 4-second check leave 3 seconds within the hook's 15-second limit.
   const orchestrate = run(process.execPath, [path.join(__dirname, "..", "..", "bin", "trickster.js"), "story", "orchestrate"], root, orchestrateTimeout());
-  const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], workflow, orchestrate, playbook: existing(root, config.playbook), overrides });
+  const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], workflow, orchestrate, playbook: existing(root, config.playbook), overrides, source: input.source });
   if (markSeen) writeJson(seenFile, [...(Array.isArray(seen) ? seen : []), markSeen]);
   if (additionalContext) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext } }));
 }

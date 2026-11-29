@@ -36,7 +36,7 @@ function changeOne(store, id, expect, now, apply) {
 
 function addStep(store, id, body, now) {
   const text = typeof body.text === "string" ? body.text.trim() : "";
-  if (!text || text.length > 120) return refused(400, "A step is 1 to 120 characters: longer words go in the details");
+  if (!text || [...text].length > 2000) return refused(400, "A step is 1 to 2000 characters (Unicode code points): longer words go in the story's details");
   const result = changeOne(store, id, body.expect, now, (item, at) => (NO_STEP[item.stage] ? refused(409, `#${id} is ${NO_STEP[item.stage]}: a new step goes to the Inbox`)
     : changeStep(item, { add: text }, { now: at, by: "you" })));
   return result.error ? result : { ...result, step: result.item.nextStep - 1 };

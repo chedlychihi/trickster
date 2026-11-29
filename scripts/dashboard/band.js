@@ -1,17 +1,25 @@
-// The In flight band (docs/specs/board-redesign.md "In flight band", target final-board-1440x900.png): foldable, above
-// the board, drawn only while a run's process lives (run-rows.js isRunning, read at the draw). Folded, one line of run
-// summaries. A row per running check, ship or train: elapsed against usual and Stop (today's stop action); left the
+// The In flight band (docs/specs/board-redesign.md "In flight band", target inflight-A.png on #342): foldable, above
+// the board, drawn only while a run's process lives (run-rows.js isRunning, read at the draw) or an agent works. Folded,
+// one line: "N checks · N agents" and the run and agent summaries. Under the runs sits the agent table, one line per agent
+// (role, #story, short title, last file, time; no Stop: no agent stop action exists). A run is named by its story and
+// branch; its PR only while that PR is open (state.prs, the GitHub read). A row per running check, ship or train:
+// elapsed against usual and Stop (today's stop action); left the
 // pipeline graph from the record's `steps` and lanes, right the live console of the running (or first red) lane: its
 // `tail` (the lane worker's last lines), 6 lines, escaped, ANSI colours mapped to tokens, file names only, a caret on
 // the last line. Motion is CSS only (board.css), off under prefers-reduced-motion. Tests: test/board-redesign-band.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
-const { esc, part } = require("./html");
+const { esc, plural, shortTitle, briefOf, part } = require("./html");
 const { isRunning, nameOf, usual, minutes, elapsed } = require("./run-rows");
+const { roleColour } = require("./roles");
 const { laneStats } = require("./checks");
 
 const STATES = { green: "done", skipped: "done", running: "running", red: "failed", stopped: "failed" };
 const clock = (seconds) => `${Math.floor((seconds || 0) / 60)}:${String(Math.round((seconds || 0) % 60)).padStart(2, "0")}`;
+
+/** The run's name: its story, else its branch (a train), else its start time; never the PR (that is drawn only while open) */
+const labelOf = (run) => (run.story ? `#${Number(run.story)}` : nameOf({ ...run, pr: null }));
+const prOpen = (run, state) => Boolean(run.pr) && Array.isArray(state.prs) && state.prs.some((pr) => String(pr.number) === String(run.pr));
 
 /** One console line: ANSI colours to a class, escape codes gone, every path cut to its file name, escaped */
 function consoleLine(raw, last) {
@@ -49,23 +57,35 @@ function rowHtml(run, state, stats) {
   const graph = nodesOf(run).map((node) => nodeHtml(node, run, stats, state.now)).join('<i class="edge"></i>');
   const log = `/runs/${encodeURIComponent(run.id)}#${encodeURIComponent(focus?.name || "")}`;
   return `<article class="flight-row" data-check-running="${esc(run.id)}" data-name="${esc(nameOf(run))}" data-state="${stopping ? "stopping" : "running"}">`
-    + `<div class="flight-left"><div class="row flight-head">${run.kind ? `<span class="pill">${esc(run.kind)}</span>` : ""}<b>${esc(nameOf(run))}</b>${item ? `<a class="muted ellipsis" href="/story/${item.id}">#${item.id} ${esc(item.title)}</a>` : ""}<span class="grow"></span><span class="elap muted"${typical ? ` style="--p:${Math.min(100, Math.round(100 * (state.now - Date.parse(run.at)) / 1000 / typical))}%"` : ""}>${elapsed(run.at, state.now)}${typical == null ? "" : ` · usual ${minutes(typical)}<i></i>`}</span>`
+    + `<div class="flight-left"><div class="row flight-head">${run.kind ? `<span class="pill">${esc(run.kind)}</span>` : ""}<b>${esc(labelOf(run))}</b>${item ? `<a class="ellipsis" href="/story/${item.id}" title="${esc(item.title)}">${esc(shortTitle(item.title))}</a>` : ""}${run.story && run.branch ? `<span class="muted ellipsis">${esc(run.branch)}</span>` : ""}${prOpen(run, state) ? `<span class="pill" data-run-pr>PR #${esc(run.pr)}</span>` : ""}<span class="grow"></span><span class="elap muted"${typical ? ` style="--p:${Math.min(100, Math.round(100 * (state.now - Date.parse(run.at)) / 1000 / typical))}%"` : ""}>${elapsed(run.at, state.now)}${typical == null ? "" : ` · usual ${minutes(typical)}<i></i>`}</span>`
     + `${run.pid ? `<button data-stop${stopping ? " disabled" : ""}>${stopping ? "Stopping…" : "Stop"}</button>` : ""}</div>`
     + `<div class="graph" data-graph>${graph}</div></div><div class="console" data-console><div class="con-head"><span class="pulse a"></span><b>${esc(focus?.name || "")}</b><span>${run.story ? `#${Number(run.story)} · ` : ""}live</span><span class="grow"></span><a href="${esc(log)}">Full log →</a></div>`
     + `<div class="con-lines">${lines.map((line, i) => consoleLine(line, i === lines.length - 1)).join("") || '<div class="con-line muted" data-line data-caret>waiting for output</div>'}</div></div>`
-    + `${run.pid ? `<div data-stop-box hidden>Stop ${esc(nameOf(run))}? Its result is lost. <button data-stop-send>Stop it</button><button data-stop-cancel>Keep running</button></div>` : ""}</article>`;
+    + `${run.pid ? `<div data-stop-box hidden>Stop ${esc(labelOf(run))}? Its result is lost. <button data-stop-send>Stop it</button><button data-stop-cancel>Keep running</button></div>` : ""}</article>`;
+}
+
+/** The agent table: one line per running agent, "" without one */
+function agentsHtml(state) {
+  if (!state.agents.length) return "";
+  const rows = state.agents.map((agent) => {
+    const item = state.list.items.find((one) => one.id === agent.story);
+    return `<div class="agent-row" data-agent="${esc(agent.role)}" data-agent-row="${esc(agent.role)}" style="--role:${roleColour(agent.role, state)}"><i class="dot"></i><b>${esc(agent.role)}</b>${item ? `<a class="id-pill" href="/story/${item.id}">#${item.id}</a>` : "<span></span>"}`
+      + `<span class="ellipsis" data-agent-title title="${esc(item?.title || agent.job)}">${esc(item ? shortTitle(item.title) : agent.job)}</span><code class="file ellipsis">${esc(briefOf(agent.doing))}</code><span class="muted">${agent.since ? elapsed(agent.since, state.now) : ""}</span></div>`;
+  }).join("");
+  return `<div class="agents" data-agents><div class="agents-head"><b>Agents</b> <span class="count">${state.agents.length}</span><span class="grow"></span><span class="muted">last file or command</span></div>${rows}</div>`;
 }
 
 /** The band's html, or "" when nothing is in flight (its part stays, empty) */
 function bandHtml(state) {
   const running = state.checks.filter((run) => isRunning(run, Date.now()) && isRunning(run, state.now));
-  if (!running.length) return "";
+  if (!running.length && !state.agents.length) return "";
   const stats = new Map(laneStats(state.checks.filter((run) => !running.includes(run))).map((one) => [one.name, one.runs ? one.total / one.runs : 0]));
   const summary = running.map((run) => {
     const now = run.lanes.find((lane) => lane.status === "running") || (run.steps || []).find((step) => step.status === "running");
-    return `<span class="run-summary" data-run-summary>${esc(nameOf(run))}${now ? ` · ${esc(now.name)} running` : ""}</span>`;
-  }).join("");
-  return `<details class="inflight" data-inflight open><summary><span class="chev" aria-hidden="true"></span><b>In flight</b> <span class="count">${running.length}</span><span class="sum">${summary}</span><span class="grow"></span><a class="muted" href="/runs">All runs →</a></summary>${running.map((run) => rowHtml(run, state, stats)).join("")}</details>`;
+    return `<span class="run-summary" data-run-summary>${esc(run.kind || "check")} ${esc(labelOf(run))}${now ? ` · ${esc(now.name)} running` : ""}</span>`;
+  }).join("") + state.agents.map((agent) => `<span class="run-summary" data-agent-summary>${esc(agent.role)}${agent.story ? ` #${Number(agent.story)}` : ""}</span>`).join("");
+  const counts = `${running.length ? `<span class="count" data-count="checks">${plural(running.length, "check")}</span>` : ""}${state.agents.length ? `<span class="count" data-count="agents">${plural(state.agents.length, "agent")}</span>` : ""}`;
+  return `<details class="inflight" data-inflight open><summary><span class="chev" aria-hidden="true"></span><b>In flight</b> ${counts}<span class="sum">${summary}</span><span class="grow"></span><a class="muted" href="/runs">All runs →</a></summary><div class="flight-body">${running.map((run) => rowHtml(run, state, stats)).join("")}${agentsHtml(state)}</div></details>`;
 }
 
 const bandPart = (state) => part("inflight", bandHtml(state));

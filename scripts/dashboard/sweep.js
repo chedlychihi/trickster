@@ -1,6 +1,7 @@
 // The board sweep on the dashboard (docs/specs/board-sweep.md, "Shows in"): Needs you's Sweep row and the read-only
 // /sweep page, both from story/sweep.js's result; every text escaped. Tests: test/journeys/sweep.test.js.
 const { esc } = require("./html");
+const { clip } = require("../story/text");
 const { sweep, exitLine } = require("../story/sweep");
 const { pathLine, shortName } = require("../story/planner");
 
@@ -27,13 +28,13 @@ function sweepPage(state) {
   const swept = sweepOf(state);
   return [
     section("Triage", swept.counts.triage, swept.triage.map((entry) => `${story(entry.id)} ${esc(titleOf(state, entry.id))} · ${entry.ageDays} d · ${esc(exitLine(entry))}`)),
-    section("Re-home", swept.counts.rehome, swept.rehome.map((entry) => `${story(entry.id)}.${Number(entry.step)} ${esc(entry.text)} · ${entry.ageDays} d · ${esc(exitLine(entry))}`)),
+    section("Re-home", swept.counts.rehome, swept.rehome.map((entry) => `${story(entry.id)}.${Number(entry.step)} ${esc(clip(entry.text))} · ${entry.ageDays} d · ${esc(exitLine(entry))}`)),
     section("Quick wins", swept.counts.quickWins, swept.quickWins.map((entry) => `${story(entry.id)} ${esc(shortName(entry.title))} · ${esc(entry.size)}${entry.unblocks.length ? ` · unblocks ${entry.unblocks.map(story).join(", ")}` : ""}${entry.apply ? ` · ${esc(exitLine(entry.apply))}` : ""}`)),
     section("Path", swept.path.path.length, swept.path.path.map((entry, at) => `${at + 1}. ${esc(pathLine(entry))}`)),
     section("Parallel now", "", parallel(state, swept.path.parallel)),
     section("Parked", swept.path.parked.length, swept.path.parked.map((id) => `${story(id)} ${esc(titleOf(state, id))}`)),
     section("Postponed", swept.path.postponed.length, swept.path.postponed.map((one) => esc(one.line))),
-    section("Auto", swept.auto.length, swept.auto.map((entry) => `${story(entry.id)}.${Number(entry.step)} ${esc(entry.text)}`)),
+    section("Auto", swept.auto.length, swept.auto.map((entry) => `${story(entry.id)}.${Number(entry.step)} ${esc(clip(entry.text))}`)),
   ].join("");
 }
 

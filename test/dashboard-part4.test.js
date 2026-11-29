@@ -116,7 +116,7 @@ test("7. Steps: 2/3, resolved steps without a box and their trail, done by, the 
   assert.match(steps, /<input\b[^>]*placeholder="Add a step"[^>]*>/);
   const card = (await ask(dashboard, `/api/part/card-${PANEL}`)).body;
   assert.match(text(card), /☑ 2\/3/, "the board card counts steps as the panel does: wont-do and parked steps left out (#222 review, owner 28-11)");
-  assert.match(steps, /maxlength="120"/);
+  assert.match(steps, /maxlength="2000"/);
   where.patch(BARE, { steps: Array.from({ length: 10 }, (_, i) => ({ id: i + 1, text: `Step ${i + 1}`, done: false })), nextStep: 11 });
   const full = section(await panelFor(dashboard, BARE), "<section\\b[^>]*data-steps");
   assert.match(full, /<input\b(?=[^>]*placeholder="Add a step")(?=[^>]*\bdisabled\b)(?=[^>]*title="[^"]*(?:split|park)[^"]*")[^>]*>/);

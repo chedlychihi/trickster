@@ -14,7 +14,7 @@ const askLine = (id) => `Answer step ${id}:`;
 
 function makeStep(id, value, { now, stage, done = false, by = "claude", type = "todo" } = {}) {
   const text = clean(value);
-  return { id, type, text: text.slice(0, 120), ...(text.length > 120 ? { details: String(value).trim() } : {}), ...(type === "question" ? { answer: null } : {}), done, at: iso(now), addedAt: iso(now), stage,
+  return { id, type, text,...(type === "question" ? { answer: null } : {}), done, at: iso(now), addedAt: iso(now), stage,
     ...(done ? { doneBy: by, doneAt: iso(now), resolution: resolution("done", {}, by, now) } : {}) };
 }
 

@@ -64,6 +64,14 @@ test("dashboard story panel: the steps and the log, each text escaped", () => {
   assert.doesNotMatch(stepGroups(story({ log: [{ at: ago(1), by: "claude", kind: "note", text: "Only a log" }] })), /No steps yet/, "a story with only a log shows it");
 });
 
+test("dashboard story panel: a whole 2000-code-point step shows shortened with \"…\" (#345)", () => {
+  const { stepGroups } = lib("dashboard", "lifecycle.js");
+  const whole = "ab😀 ".repeat(500).trim();
+  const html = stepGroups(story({ steps: [{ id: 1, text: whole, done: false, stage: "building" }] }));
+  assert.ok(!html.includes(whole), "not the whole text");
+  assert.match(html, /…<\/li>|… <span class="faint">/, "the row's text ends with …");
+});
+
 test("part merges: the note goes to the log and the PR to mergedPrs, never a step; the story goes back to Next (#217); a Part 2 step no longer holds a merge (#313 part 5)", () => {
   const { applyFact } = lib("story", "sync.js");
   const merged = (pr) => ({ kind: "merged", by: "watcher", ts: ago(0), data: { pr, title: "First half" } });
