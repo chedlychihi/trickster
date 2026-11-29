@@ -117,3 +117,9 @@ Files: `test/board-truth.test.js` (cards, columns, needs, Next, counts, console)
 - Spec written 29-11 from the owner's decisions on #342; targets are the pictures named at the top.
 - Tests first: "Tests first: #355 Board tells the truth (failing)" (25 new tests failing, 5 rewritten old tests failing, the
   rest of the old tests untouched). Next: the build.
+- Built 29-11 (story #355): `board-truth.js` (column rule, "Part N · name"), `goal.js` (part states, the goal rail), the label column in
+  `lanes.js`, stage cells and strips in `board-head.js` and `board-cols.js`, the popover groups in `topbar.js`, the folded console in
+  `band.js`, the remembered Display in `assets/board-keys.js`, the look in `assets/board-truth.css`. Shots in `docs/pictures/355/`.
+- Changed in the tests, not the spec: three regexes had lost their backslashes (`/^Next \d+$/`, `/\sdata-none\b/` in the tests-first
+  commit, `\bmuted\b` in the rewritten `board-redesign.test.js` test); `dashboard-part3.test.js` "lanes: …" now reads the label column
+  (merged, "No main", no fold).

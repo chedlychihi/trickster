@@ -1,7 +1,7 @@
-// The Board (docs/specs/board-redesign.md "Board"; targets: the story pictures on #342): the head part (stage bar, legend,
-// filters, Display), the In flight band (runs and agents), then the board over the full width (Flat by default: columns and
-// the end rail; By main story with ?group=main: the lanes), Waiting first use (only with a story), Done, On hold, After
-// merge and the Inbox drawer. There is no rail (#342 fix round).
+// The Board (docs/specs/board-redesign.md "Board", board-redesign-part2.md; targets: the story pictures on #342): the head part (stage
+// cells, filters, Display), the In flight band (runs and agents), then the board over the full width (Flat by default: columns and slim
+// strips for empty stages; By main story with ?group=main: the lanes with their label column), Waiting first use (only with a story),
+// Done, On hold, After merge and the Inbox drawer. The goal rail (the sidebar of the Board, goal.js) is drawn by shell.js.
 // The header (three zones, the needs-you popover) is the shell's (topbar.js). Every story text is escaped.
 // Tests: test/board-redesign*.test.js, test/phase6-dashboard.test.js.
 const { esc, part } = require("./html");

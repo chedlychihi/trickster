@@ -118,10 +118,9 @@
   kit.boardSwapped = restore;
   restore();
   // The remembered Display (#355): a Board opened without `group` while "main" is stored goes to ?group=main once; "flat" or an explicit group stays
-  const wanted = new URLSearchParams(location.search);
-  if (read("trickster:display") === "main" && location.pathname === "/" && !wanted.has("group")) {
-    wanted.set("group", "main");
-    try { location.search = `?${wanted}`; } catch { /* no navigation */ }
+  const search = location.search || "";
+  if (read("trickster:display") === "main" && location.pathname === "/" && !/[?&]group=/.test(search)) {
+    try { location.search = `${search ? `${search}&` : "?"}group=main`; } catch { /* no navigation */ }
   }
   function select(card) {
     if (!card) return;
