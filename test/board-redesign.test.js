@@ -154,7 +154,7 @@ test("empty columns fold into the end rail with their counts, legend muted; a st
   assert.equal(byAttr(oneByAttr(after, "data-end-rail"), "data-end-stage", "spec").length, 0);
 });
 
-const kindChipOf = (card) => { const chip = byAttr(card, "class").find((one) => /class="[^"]*\bkind-chip\b/.test(one)); assert.ok(chip, "the card has a kind chip"); return chip; };
+const kindChipOf = (card) => { const chip = byAttr(card, "class").find((one) => /class="[^"]*\bkind-chip\b/.test(one.slice(0, one.indexOf(">")))); assert.ok(chip, "the card has a kind chip"); return chip; };
 const cardOf = (page, id) => oneByAttr(page, "data-story", id);
 const writeAgents = (where, agents) => fs.writeFileSync(path.join(where.dir, "agents-active.json"), JSON.stringify(agents));
 
@@ -280,6 +280,8 @@ test("Done: open, the shipped rows newest first with the PR and the last picture
   assert.match(text(top), /PR #60/);
   assert.match(top, /<img\b[^>]*src="\/api\/pictures\/after\.png"[^>]*>/);
   assert.match(top, /<img\b[^>]*loading="lazy"/);
+  assert.match(attr(oneByAttr(panel, "data-done-row", 21), "class"), /\bextra\b/, "the sixth shipped row waits for the With PR view");
+  assert.match(text(oneByAttr(panel, "data-done-more")), /^\+1 more done\b/);
   const head = oneByAttr(panel, "data-closed-head");
   assert.match(text(head), /^Closed without PR 3/);
   assert.ok(panel.indexOf("data-done-row") < panel.indexOf("data-closed-head") && panel.indexOf("data-closed-head") < panel.indexOf("data-closed-row"), "the sub-header sits between the rows");

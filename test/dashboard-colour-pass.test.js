@@ -61,7 +61,7 @@ async function boardWhen(dashboard, ready, ms = 5000) {
   }
 }
 
-test("kind chip (1): Feature in --kind-feature, Docs in --kind-docs, Fix and Chore in the neutral --kind-other, no chip for another kind; the tokens in look.css and TOKENS; no #b4bac4 in board.css", async (t) => {
+test("kind chip (1): Feature in --kind-feature, Docs in --kind-docs, Fix, Chore and an extension kind in the neutral --kind-other; the tokens in look.css and TOKENS; no #b4bac4 in board.css", async (t) => {
   const where = board3(t, { config: { extensions: [{ kind: "kind", name: "screens", like: "fix" }] } });
   where.patch(13, { kind: "screens" });
   const page = await get(await serve(t, where.main));
@@ -71,11 +71,11 @@ test("kind chip (1): Feature in --kind-feature, Docs in --kind-docs, Fix and Cho
     return found[2].trim();
   };
   // rewritten for #342 (docs/specs/board-redesign.md, Cards, owner fix 29-11): Fix and Chore neutral (--kind-other),
-  // never red; no chip for another kind; a Done row carries no kind chip (✓, id, title, main story, PR, picture, age)
+  // never red; an extension kind a neutral chip (#342 fix round, owner 29-11); a Done row carries no kind chip (✓, id, title, main story, PR, picture, age)
   for (const [id, token, label] of [[4, "feature", "Feature"], [7, "other", "Fix"], [9, "docs", "Docs"], [12, "other", "Chore"]]) {
     assert.equal(chip(card(page, id), token), label, `#${id}`);
   }
-  assert.doesNotMatch(card(page, 13), /kind-chip|--kind-/, "#13 (screens): no chip");
+  assert.equal(chip(card(page, 13), "other"), "Screens", "#13 (screens): an extension kind has its own neutral chip");
 
   const { TOKENS } = lib("dashboard", "tokens.js");
   const accentLike = (name) => [`var(--${name})`, TOKENS[name]];

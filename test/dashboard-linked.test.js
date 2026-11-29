@@ -129,7 +129,8 @@ test("Abuse: hostile titles come back escaped in the main label, the card, the p
   const flat = await page(dashboard, "/?group=off");
   raw(flat);
   assert.match(part(flat, "card-28"), /data-main-label title="Evil &quot;&gt;&lt;b&gt;bold&lt;\/b&gt;&lt;script&gt;alert\(1\)&lt;\/script&gt; 27"/, "the label's title, escaped");
-  assert.ok(text(part(flat, "card-28")).includes(`${evil} 28`), "the card shows its title as text");
+  // the card shows the short title (#342 fix round: a long title is cut at 40 characters), the full one escaped in its tooltip
+  assert.ok(text(part(flat, "card-28")).includes('Evil "><b>bold</b><script>alert(1)</scri…'), "the card shows its short title as text");
   const panel = panelOf(await storyPage(dashboard, where.A), where.A);
   raw(panel);
   assert.ok(text(subsOf(panel)).includes(`#28 ${evil} 28`), "the Sub-stories row");

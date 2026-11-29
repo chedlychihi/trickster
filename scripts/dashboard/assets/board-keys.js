@@ -9,6 +9,14 @@
   const folds = read("trickster:lanes") || {};
   const panels = read("trickster:folds") || {}; // #342: each panel head's fold, per viewer
   const wired = new WeakSet();
+  let doneShow = "all"; // the Done panel's view (all, pr, closed), kept across live swaps
+  /** Press the Done segment `id` and let board.css show only its rows (data-done-show on the panel) */
+  function showDone(id) {
+    for (const panel of document.querySelectorAll('[data-panel="done"]')) {
+      panel.dataset.doneShow = id;
+      for (const seg of panel.querySelectorAll("[data-done-seg]")) seg.setAttribute("aria-pressed", String(seg.dataset.doneSeg === id));
+    }
+  }
   function restore() {
     const first = opened === null;
     opened ||= {};
@@ -36,6 +44,7 @@
     }
     const display = read("trickster:display");
     for (const radio of document.querySelectorAll('[data-display] input[name="group"]')) if (display) radio.checked = radio.value === display;
+    if (doneShow !== "all") showDone(doneShow);
     fitGrid();
     fitNext();
     tabs();
@@ -46,12 +55,13 @@
   const narrow = () => Boolean(window.matchMedia?.("(max-width:1100px)").matches);
   /** The board and rail fill the first screen down to the Done fold (none on a narrow screen) */
   function fitGrid() {
-    const grid = document.querySelector("[data-board-grid]"), done = document.querySelector('[data-part="done"]');
+    const grid = document.querySelector("[data-board-grid]"), done = document.querySelector('[data-part="done"]'), first = document.querySelector('[data-part="first-use"]');
     if (!grid || narrow() || typeof window.innerHeight !== "number") return;
     const top = grid.getBoundingClientRect().top + (window.scrollY || 0);
     // the screen height; a still passes it as h<px> in the hash (headless shots report innerHeight ~100 px short)
     const screen = Number(/h(\d+)/.exec(location.hash || "")?.[1]) || window.innerHeight;
-    grid.style.height = `${Math.max(360, screen - top - (done?.getBoundingClientRect().height || 40) - 36)}px`;
+    const least = done?.querySelector('[data-fold][aria-expanded="true"]') ? 170 : 360; // an open Done leaves the board one card per column (done-closed.png)
+    grid.style.height = `${Math.max(least, screen - top - (done?.getBoundingClientRect().height || 40) - (first?.getBoundingClientRect().height || 0) - 36)}px`;
   }
   /** Under 1100 px one stage at a time: the pressed tab's column shows (board.css) */
   function tabs(id) {
@@ -81,7 +91,9 @@
     head.setAttribute("aria-expanded", String(open));
     panels[head.closest("[data-panel]").dataset.panel] = open;
     save("trickster:folds", panels);
+    fitGrid();
   });
+  document.addEventListener("click", (event) => { const seg = event.target.closest?.("[data-done-seg]"); if (seg) { doneShow = seg.dataset.doneSeg; showDone(doneShow); } });
   document.addEventListener("change", (event) => {
     const radio = event.target.closest?.('[data-display] input[name="group"]');
     if (!radio || !radio.checked) return;

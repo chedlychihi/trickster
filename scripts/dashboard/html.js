@@ -75,7 +75,17 @@ const pad = (n) => String(n).padStart(2, "0");
 /** 24-11 10:05 in this PC's time */
 const day = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : `${pad(d.getDate())}-${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+/** A story's short title (#342): the text before its first colon (when that is at most 48 characters), else the first ~40
+ * characters cut on a word boundary with "…"; the full title goes in a tooltip */
+function shortTitle(title) {
+  const text = String(title ?? "").trim(), head = text.includes(":") ? text.split(":")[0].trim() : "";
+  if (head && head.length <= 48) return head;
+  const base = head || text;
+  if (base.length <= 40) return base;
+  const at = base.slice(0, 41).lastIndexOf(" ");
+  return `${base.slice(0, at > 12 ? at : 40).trimEnd()}…`;
+}
 
 const part = (id, body) => `<div data-part="${esc(id)}">${body}</div>`;
 
-module.exports = { esc, icon, ICON_NAMES, colourOf, ago, took, day, plural, part };
+module.exports = { esc, icon, ICON_NAMES, colourOf, ago, took, day, plural, shortTitle, part };

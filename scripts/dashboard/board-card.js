@@ -1,5 +1,5 @@
 // Card signals use the same context in lanes, Flat, After merge and On hold.
-const { esc } = require("./html");
+const { esc, shortTitle } = require("./html");
 const { stageGlyph } = require("./stages");
 const { codexOf } = require("./filters");
 const { roleColour, tagColour } = require("./roles");
@@ -46,14 +46,25 @@ function cardShots(item, where) {
 }
 /** The kind as shown (`Feature`); the store keeps it lowercase */
 const kindLabel = (kind) => esc(kind ? kind[0].toUpperCase() + kind.slice(1) : "");
-/** A main story's short label: its letter prefix ("B. Dashboard parity" → "B · #31"), else "#31" */
-const shortLabel = (main) => { const letter = /^([A-Z])\.\s/.exec(main.title)?.[1]; return letter ? `${letter} · #${main.id}` : `#${main.id}`; };
-/** The main story's short label for a story under one (#342; linked.js re-exports it), its full name in title; else "" */
+/** The top main story's letter prefix with the direct parent's id ("B. Dashboard parity", parent #31 → "B · #31"), else "#31" */
+const shortLabel = (main, id = main.id) => { const letter = /^([A-Z])\.\s/.exec(main.title)?.[1]; return letter ? `${letter} · #${id}` : `#${id}`; };
+/** The main story's label for a story under one (#342; linked.js re-exports it), the main story's full name in title; else "" */
 function parentChip(item, items) {
   const main = require("./filters").mainOf(item, items);
   if (!main) return "";
-  return `<span class="parent-chip" data-main-label title="${esc(main.title)}">${esc(shortLabel(main))}</span>`;
+  return `<span class="parent-chip" data-main-label title="${esc(main.title)}">${esc(shortLabel(main, item.parent ?? main.id))}</span>`;
 }
+/** The role of the agent running on the story (the agents-status hook's list), "codex" for a running Codex job on its branch, else null */
+function agentOf(item, state) {
+  const agent = state.agents.find((one) => one.story === item.id);
+  if (agent) return agent.role;
+  return (state.jobs || []).some((job) => job.state === "running" && job.branch && job.branch === item.link?.branch) ? "codex" : null;
+}
+const agentChip = (role, state) => (role ? `<span class="agent-chip" data-agent-chip><i style="background:${roleColour(role, state)}"></i>${esc(role)}</span>` : "");
+/** The route chip (tiny, normal, risky) when the story has a route */
+const routeChip = (item) => (["tiny", "normal", "risky"].includes(item.route?.path) ? `<span class="route-chip" data-route-chip>${item.route.path}</span>` : "");
+/** The card's labels in one row, in this order: agent, kind, main story, route (#342 fix round, owner 29-11) */
+const chips = (item, context, flat) => `${agentChip(agentOf(item, context.state), context.state)}${kindChip(item.kind)}${flat ? parentChip(item, context.state.list.items) : ""}${routeChip(item)}`;
 // The card's pieces
 const checkOf = (item, state) => state.checks.find((one) => one.story === item.id || (one.branch && one.branch === item.link?.branch));
 const badges = (item) => (item.milestone || item.tag ? `<span class="badges">${item.milestone ? `<span class="milestone-chip">${esc(item.milestone)}</span>` : ""}${item.tag ? `<span class="tag-chip" style="color:var(--${tagColour(item.tag)});border:1px solid color-mix(in srgb,var(--${tagColour(item.tag)}) 40%,transparent)">${esc(item.tag)}</span>` : ""}</span>` : "");
@@ -67,11 +78,13 @@ function checkLine(item, context) {
   const { state } = context, check = checkOf(item, state);
   return `${check ? `<span class="check-dots">${check.lanes.map(laneDot).join("")} <span class="muted">${minutes(check.seconds)}</span></span>` : ""}${item.link?.pr ? prPill(item.link.pr, context) : ""}`;
 }
-/** The kind chip (docs/specs/board-redesign.md "Cards"): Feature accent, Docs its token, Fix and Chore neutral (never red), no chip for another kind */
+/** The kind chip (docs/specs/board-redesign.md "Cards"): Feature accent, Docs its token (kind other shows as Docs), Fix, Chore and
+ * an extension kind neutral (never red) */
 function kindChip(kind) {
-  const token = { feature: "kind-feature", docs: "kind-docs", fix: "kind-other", chore: "kind-other" }[kind];
-  if (!token) return "";
-  return `<span class="kind-chip" style="color:var(--${token});border:1px solid color-mix(in srgb,var(--${token}) 40%,transparent)">${kindLabel(kind)}</span>`;
+  const name = kind === "other" ? "docs" : kind;
+  if (!name) return "";
+  const token = { feature: "kind-feature", docs: "kind-docs" }[name] || "kind-other";
+  return `<span class="kind-chip" style="color:var(--${token});border:1px solid color-mix(in srgb,var(--${token}) 40%,transparent)">${kindLabel(name)}</span>`;
 }
 /** The segmented steps bar (7r C): one cell per counted step, done ones green */
 function stepsBar(item) {
@@ -93,27 +106,25 @@ function peekBody(item) {
 }
 function nextRow(item, context, { flat, needs, warning, kindClass }) {
   const { done, total } = stepCount(item.steps), pictures = item.pictures?.length;
-  return `<a class="story story-card next-row${needs ? " needs-you" : ""}${warning ? " stalled" : ""} ${kindClass}" data-story="${item.id}" href="/story/${item.id}" data-updated="${esc(item.updatedAt)}" title="${esc(warning || item.title)}">`
-    + `<span class="sr-only">${kindChip(item.kind)}</span><b class="card-title">${esc(item.title)}</b>${flat ? parentChip(item, context.state.list.items) : ""}${badges(item)}${needs ? '<span class="you-badge">you</span>' : ""}`
+  return `<a class="story story-card next-row${needs ? " needs-you" : ""}${warning ? " stalled" : ""} ${kindClass}" data-story="${item.id}" href="/story/${item.id}" data-updated="${esc(item.updatedAt)}"${warning ? ` title="${warning}"` : ""}>`
+    + `<b class="card-title" title="${esc(item.title)}">${esc(shortTitle(item.title))}</b><span class="chips">${chips(item, context, flat)}</span>${badges(item)}${needs ? '<span class="you-badge">you</span>' : ""}`
     + `${pictures ? `<span class="pic-count muted">▣ ${pictures}</span>` : ""}${total ? `<span class="mbar" title="${done} of ${total} steps"><i style="width:${Math.round(100 * done / total)}%"></i></span>` : ""}<span class="changed-dot" title="Changed since you last looked" hidden></span>${peekBody(item)}</a>`;
 }
 function drawCard(item, context, { flat = false, needs = false } = {}) {
   const { state } = context;
   const title = item.title, warning = stalled(item, context);
   const agent = state.agents.find((one) => one.story === item.id);
-  const role = agent?.role || item.agent;
   const key = `${item.id}:${flat}:${needs}`;
   if (context.cards.has(key)) return context.cards.get(key);
-  const kindClass = { feature: "k-feature", docs: "k-docs" }[item.kind] || "k-other"; // the Next row's left edge (board.css)
+  const kindClass = { feature: "k-feature", docs: "k-docs", other: "k-docs" }[item.kind] || "k-other"; // the Next row's left edge (board.css)
   if (item.stage === "todo") { const row = nextRow(item, context, { flat, needs, warning, kindClass }); context.cards.set(key, row); return row; }
-  // 7r C with 7r B's labels (final-board): labels and avatar, the cover on Your look, the title, the steps bar, the meta line
-  const avatar = role ? `<span class="avatar" style="background:${roleColour(role, state)}" title="${esc(role)}">${esc(role[0]?.toUpperCase())}</span>` : "";
+  // 7r C with 7r B's labels (final-board): the chips (agent, kind, main story, route), the cover on Your look, the title, the steps bar, the meta line
   const html = `<a class="story story-card rich${needs ? " needs-you" : ""}${warning ? " stalled" : ""} ${kindClass}" data-story="${item.id}" href="/story/${item.id}" data-updated="${esc(item.updatedAt)}"${warning ? ` title="${warning}"` : ""}>`
     + `${item.stage === "look" ? cardShots(item, "look") : ""}`
-    + `<span class="card-meta">${kindChip(item.kind)}${flat ? parentChip(item, state.list.items) : ""}<span class="grow"></span>${needs ? '<span class="you-badge">you</span>' : ""}<span class="changed-dot" title="Changed since you last looked" hidden></span>${avatar}</span>`
-    + `<b class="card-title" title="${esc(title)}">${esc(title)}</b>${badges(item)}${stepsBar(item)}`
+    + `<span class="card-meta">${chips(item, context, flat)}<span class="grow"></span>${needs ? '<span class="you-badge">you</span>' : ""}<span class="changed-dot" title="Changed since you last looked" hidden></span></span>`
+    + `<b class="card-title" title="${esc(title)}">${esc(shortTitle(title))}</b>${badges(item)}${stepsBar(item)}`
     + `<span class="card-line"><span class="id-pill" style="color:var(--stage-${esc(item.stage)}-ink);background:var(--stage-${esc(item.stage)}-soft)">${stageGlyph(item.stage)} #${item.id}</span>${item.size ? `<span class="muted">${esc(item.size)}</span>` : ""}${codexOf(item, state) ? '<span class="codex-mark">· Codex</span>' : ""}`
-    + `${role ? `<span class="card-agent">${esc(role)}</span>${agent ? `<span class="muted ellipsis">${esc(agent.doing || agent.job)} · ${elapsed(agent.since, state.now)}</span>` : ""}` : ""}${counts(item)}</span>`
+    + `${agent ? `<span class="muted ellipsis">${esc(agent.doing || agent.job)} · ${elapsed(agent.since, state.now)}</span>` : ""}${counts(item)}</span>`
     + `${checkLine(item, context)}${item.resolution?.kind === "parked" ? `<span class="amber">Parked until ${esc(item.resolution.until)}</span>` : ""}${item.stage === "done" ? cardShots(item, "after-merge") : ""}${peekBody(item)}</a>`;
   context.cards.set(key, html);
   return html;

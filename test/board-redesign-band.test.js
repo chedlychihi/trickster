@@ -57,6 +57,7 @@ test("band: hidden when nothing runs (no check, no agent) and when the only runn
 
 test("band: a run whose process ends after the state was read is not drawn as in flight", async (t) => {
   const where = board3(t, { withRuns: false });
+  noAgents(where); // an agent at work keeps the band drawn
   const child = fakeCheck(t);
   where.record("2200-ending", { at: stamp(60000), pid: child.pid, branch: "feature/a-6-search", story: 6, lanes: [{ name: "unit", status: "running", startedAt: stamp(60000) }] });
   const state = lib("dashboard", "data.js").readState(where.main);

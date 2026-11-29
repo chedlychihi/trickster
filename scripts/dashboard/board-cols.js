@@ -43,7 +43,7 @@ function flatBoard(state, columns, active, where, draw) {
   }
   const shown = columns.filter((stage) => members.includes(stage.id));
   const empty = columns.filter((stage) => !members.includes(stage.id));
-  const html = part("board-cols", `<div class="board-cols" data-board-cols style="--colw:${shown.map((stage) => (stage.id === "todo" ? "minmax(0,2.3fr)" : "minmax(0,1fr)")).join(" ") || "minmax(0,1fr)"}${empty.length ? " 34px" : ""}">${shown.map((stage) => parts[`col-${stage.id}`]).join("")}${endRail(state, empty)}</div>`);
+  const html = part("board-cols", `<div class="board-cols" data-board-cols style="--colw:${shown.map((stage) => (stage.id === "todo" ? "minmax(0,1.7fr)" : "minmax(0,1fr)")).join(" ") || "minmax(0,1fr)"}${empty.length ? " 34px" : ""}">${shown.map((stage) => parts[`col-${stage.id}`]).join("")}${endRail(state, empty)}</div>`);
   return { parts, members, html };
 }
 
