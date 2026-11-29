@@ -80,8 +80,8 @@ function drawCard(item, context, { flat = false, needs = false } = {}) {
   const role = agent?.role || item.agent;
   const key = `${item.id}:${flat}:${needs}`;
   if (context.cards.has(key)) return context.cards.get(key);
-  const kindToken = { feature: "kind-feature", docs: "kind-docs" }[item.kind] || "kind-other";
-  const html = `<a class="story story-card${needs ? " needs-you" : ""}${warning ? " stalled" : ""}" style="--kind:var(--${kindToken})" data-story="${item.id}" href="/story/${item.id}" data-updated="${esc(item.updatedAt)}"${warning ? ` title="${warning}"` : ""}>`
+  const kindClass = { feature: "k-feature", docs: "k-docs" }[item.kind] || "k-other"; // the Next row's left edge (board.css)
+  const html = `<a class="story story-card${needs ? " needs-you" : ""}${warning ? " stalled" : ""} ${kindClass}" data-story="${item.id}" href="/story/${item.id}" data-updated="${esc(item.updatedAt)}"${warning ? ` title="${warning}"` : ""}>`
     + `<span class="card-meta"><span class="id-pill" style="color:var(--stage-${esc(item.stage)}-ink);background:var(--stage-${esc(item.stage)}-soft)">${stageGlyph(item.stage)} #${item.id}</span>${kindChip(item.kind)}${item.size || codexOf(item, state) ? `<span class="muted">${item.size ? ` · ${esc(item.size)}` : ""}${codexOf(item, state) ? ' · <span class="codex-mark">Codex</span>' : ""}</span>` : ""}<span class="grow"></span>${needs ? '<span class="you-badge">you</span>' : ""}<span class="changed-dot" title="Changed since you last looked" hidden></span></span>`
     + `<b class="card-title" title="${esc(title)}">${esc(title)}</b>${flat ? parentChip(item, state.list.items) : ""}${badges(item)}`
     + `${item.stage === "look" ? cardShots(item, "look") : ""}${counts(item)}`
