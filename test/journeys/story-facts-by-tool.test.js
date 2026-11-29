@@ -314,6 +314,9 @@ test("the call log keeps the last 200 lines; a project without trickster, or an 
   const p = setup(t);
   for (let at = 0; at < 300; at += 1) logged(p, "builder", 400000 - at);
   guardEnv(p, { tool_name: "Bash", tool_input: { command: "git status" } });
+  assert.equal(calls(p).length, 301, "trimmed only past twice the 200 kept, so a busy hook never rewrites the file");
+  for (let at = 300; at < 500; at += 1) logged(p, "builder", 400000 - at);
+  guardEnv(p, { tool_name: "Bash", tool_input: { command: "git status" } });
   const kept = calls(p);
   assert.equal(kept.length, 200);
   assert.equal(kept.at(-1).agent, null, "the newest call is last");
@@ -338,12 +341,50 @@ test("the CLI refuses a forced fact, look-ok and set --force when the latest log
   assert.deepEqual(p.bytes().slice(0, 2), before.slice(0, 2), "no fact, no change");
 });
 
-test("the CLI allows them when the latest logged call is the main conversation's, when no call is logged, and ignores a call logged after it started", (t) => {
+// ---- fix round 7 (#334): any agent call in the window before the CLI start refuses; Monitor; the log file
+
+test("the CLI allows them with no call logged, when the agent's call is older than the 30 s window, and ignores a call logged after it started", (t) => {
   const p = setup(t);
   assert.equal(p.run("fact", "1", "approved", "--data", "{}", "--force", "no log").status, 0, "no log: a terminal run");
-  logged(p, "builder", 5000);
+  logged(p, "builder", 120000);
   logged(p, null, 2000);
-  assert.equal(p.run("set", "1", "--pr", "7", "--force", "main last").status, 0, "the main conversation's call is the latest");
+  assert.equal(p.run("set", "1", "--pr", "7", "--force", "old agent call").status, 0, "an agent's call two minutes ago is no caller");
   fs.appendFileSync(CALLS(p), `${JSON.stringify({ at: new Date(Date.now() + 3600000).toISOString(), agent: "builder", cwd: p.main })}\n`);
   assert.equal(p.run("fact", "1", "look-ok", "--by", "you").status, 0, "a call logged after the CLI started is not its caller");
+});
+
+test("the CLI refuses when any agent call is in the 30 s before its start, even with the main conversation's call logged after it", (t) => {
+  const p = setup(t);
+  logged(p, "builder", 5000);
+  logged(p, null, 2000);
+  const before = p.bytes();
+  for (const args of [["set", "1", "--pr", "7", "--force", "r"], ["fact", "1", "look-ok", "--by", "you"], ["fact", "1", "merged", "--data", '{"pr":5}', "--force", "r"]]) {
+    const done = p.run(...args);
+    assert.equal(done.status, 1, `${args.join(" ")}: ${done.stdout}${done.stderr}`);
+    assert.match(done.stderr, /builder|agent/i);
+  }
+  assert.deepEqual(p.bytes(), before);
+});
+
+test("a Monitor command is checked and logged like a Bash one: the command field, or any string field when it is not named command", (t) => {
+  const p = setup(t);
+  const asAgent = (tool_input) => guardEnv(p, { tool_name: "Monitor", agent_id: "m1", agent_type: "builder", tool_input }).status;
+  assert.equal(asAgent({ command: "until false; do trickster story fact 5 look-ok; done" }), 2);
+  assert.equal(asAgent({ script: "trickster story set 5 --pr 7 --force r", description: "watch" }), 2, "another string field");
+  assert.equal(asAgent({ command: "tail -f build.log", description: "watch" }), 0);
+  assert.ok(calls(p).some((one) => one.agent === "builder"), "the Monitor call is logged");
+  const { hooks } = JSON.parse(fs.readFileSync(path.join(ROOT, "hooks", "hooks.json"), "utf8"));
+  const group = hooks.PreToolUse.find((one) => /\bMonitor\b/.test(one.matcher || ""));
+  assert.ok(group && group.hooks.some((one) => /fact-guard/.test(one.command)), "hooks.json runs fact-guard for Monitor");
+});
+
+test("a refused command is refused before any log step, and an agent's command naming the call log is refused", (t) => {
+  const p = setup(t);
+  assert.equal(guardEnv(p, { tool_name: "Bash", tool_input: { command: "git status" } }).status, 0);
+  const before = calls(p).length;
+  assert.equal(guardEnv(p, { tool_name: "Bash", agent_id: "a1", agent_type: "builder", tool_input: { command: "trickster story fact 1 merged --force r" } }).status, 2);
+  assert.equal(calls(p).length, before, "a refusal writes no log line");
+  const forge = guardEnv(p, { tool_name: "Bash", agent_id: "a1", agent_type: "builder", tool_input: { command: "echo '{\"agent\":null}' >> .trickster/hook-calls.jsonl" } });
+  assert.equal(forge.status, 2);
+  assert.match(forge.stderr, /call log/i);
 });
