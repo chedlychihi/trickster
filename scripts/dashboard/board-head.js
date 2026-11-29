@@ -1,6 +1,6 @@
-// The Board's head part (docs/specs/board-redesign.md "Board"): the proportional stage bar (width = stories per stage)
-// and its legend "Inbox 5 · Next 57 · …" (a legend item filters the board with ?stage=, Inbox opens the drawer, a zero
-// stage muted), then the filter row: All / Mine / Codex, the set filters as chips with "+ Filter", the Display menu
+// The Board's head part (docs/specs/board-redesign.md "Board", board-redesign-part2.md "Stage counts"): seven equal labelled stage cells
+// "Inbox 5 · Next 57 · …" (a cell filters the board with ?stage=, Inbox opens the drawer, a zero cell is dimmed, Your look and Merge
+// carry the owner mark), then the filter row: All / Mine / Codex, the set filters as chips with "+ Filter", the Display menu
 // (Flat or By main story, kept per viewer by board-keys.js), the Hand-off and the Plan. The counts are never filtered.
 // Tests: test/board-redesign.test.js.
 const { esc } = require("./html");
@@ -9,7 +9,7 @@ const { inboxOf } = require("./inbox");
 const { openFor } = require("../story/mains");
 const { storyEstimate } = require("../story/estimates");
 const planner = require("../story/planner");
-const { stageColour, stageGlyph } = require("./stages");
+const { stageGlyph } = require("./stages");
 
 /** The Plan (docs/specs/planner.md "Shows in"): the batch's goal, its next 3 open stories, the lanes, the parked count; one <p> (board.css pops it up) */
 function planHtml(state) {
@@ -29,14 +29,15 @@ function stageCounts(state, columns, where) {
     ...columns.map((stage) => ({ id: stage.id, label: stage.label, n: state.list.items.filter((item) => item.level !== "main" && where(item) === stage.id).length }))];
 }
 
-function stageBar(stages, query) {
-  const bar = stages.filter((one) => one.n).map((one) => `<i data-stage-seg="${esc(one.id)}" style="flex:${one.n};background:${stageColour(one.id)}" title="${esc(one.label)} ${one.n}"></i>`).join("");
+/** Seven equal labelled cells "Next 58" (#355): a zero one dimmed, Your look and Merge with a count marked for the owner */
+function stageCells(stages, query) {
   const legend = stages.map((one) => {
-    const body = `${stageGlyph(one.id)}${esc(one.label)} ${one.n ? `<b>${one.n}</b>` : one.n}`, muted = one.n ? "" : " muted";
-    return one.id === "inbox" ? `<button type="button" class="legend-item${muted}" data-legend="inbox" data-inbox-open>${body}</button>`
-      : `<a class="legend-item${muted}" data-legend="${esc(one.id)}" href="${href(query, "stage", query.stage === one.id ? null : one.id)}"${query.stage === one.id ? ' aria-current="true"' : ""}>${body}</a>`;
+    const body = `${stageGlyph(one.id)}<span>${esc(one.label)}</span><b>${one.n}</b>`, flags = `${one.n ? "" : " data-zero"}${one.n && ["look", "merge"].includes(one.id) ? " data-you" : ""}`;
+    const muted = one.n ? "" : " muted";
+    return one.id === "inbox" ? `<button type="button" class="legend-item${muted}" data-legend="inbox" data-inbox-open${flags}>${body}</button>`
+      : `<a class="legend-item${muted}" data-legend="${esc(one.id)}" href="${href(query, "stage", query.stage === one.id ? null : one.id)}"${query.stage === one.id ? ' aria-current="true"' : ""}${flags}>${body}</a>`;
   }).join("");
-  return `<div class="stage-bar" data-stage-bar>${bar}</div><nav class="legend">${legend}</nav>`;
+  return `<nav class="legend stage-cells">${legend}</nav>`;
 }
 
 function filterRow(state, query) {
@@ -56,9 +57,9 @@ function filterRow(state, query) {
   return `<div class="filter-row" data-filters>${who}${chips}${add}<span class="grow"></span><span class="muted">${grouped ? "By main story" : "Flat"} · ${items.filter((one) => one.level !== "main" && !["done", "inbox", "hold"].includes(one.stage)).length} open</span>${display}<details class="menu" data-session><summary>Hand-off</summary><p>${esc(session.text || "No hand-off yet")}</p></details><details class="menu" data-plan><summary>Plan</summary>${planHtml(state)}</details></div>`;
 }
 
-/** The head part: the stage bar and its legend (the filter row is its own part, under the In flight band) */
+/** The head part: the stage cells (the filter row is its own part, under the In flight band) */
 function headContent(state, columns, query, where) {
-  return stageBar(stageCounts(state, columns, where), query);
+  return stageCells(stageCounts(state, columns, where), query);
 }
 
 module.exports = { headContent, filterRow, stageCounts, planHtml };

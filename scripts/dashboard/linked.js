@@ -59,4 +59,4 @@ function subsSection(main, state, label = (stage) => stage) {
     + `${withPr.length ? `<h3>Their pull requests and checks</h3>${withPr.map((child) => rolledRow(child, state)).join("")}` : ""}</section>`;
 }
 
-module.exports = { barOf, progressOf, mainLaneShown, parentChip, mainColumn, nextSub, subsSection, shownOf };
+module.exports = { barOf, progressOf, mainLaneShown, parentChip, mainColumn, nextSub, subsSection, shownOf, isDone };

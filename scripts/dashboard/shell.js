@@ -5,7 +5,7 @@
 const { esc, icon, part } = require("./html");
 const { themeCss } = require("./tokens");
 const { isOwner } = require("../lib/workflow-mode");
-const { boardHead, needsYou } = require("./board");
+const { boardHead, goalRailPart, needsYou } = require("./board");
 const { isRunning } = require("./run-rows");
 const { topBar } = require("./topbar");
 
@@ -46,7 +46,7 @@ function navCounts(state, registry, active = "/") {
   const { main, more } = navigation(registry, state);
   const checking = state.checks.some((run) => isRunning(run, state.now));
   const red = state.checks.find((run) => !isRunning(run, state.now))?.red;
-  const counts = { "/": ["board", needsYou(state.list.items).length], "/checks": ["checks", red || checking ? 1 : 0],
+  const counts = { "/": ["board", needsYou(state.list.items, state.prs).length], "/checks": ["checks", red || checking ? 1 : 0],
     "/codex": ["codex", (state.jobs || []).filter((job) => ["running", "done"].includes(job.state)).length], "/#inbox": ["inbox", require("./inbox").inboxOf(state).n] };
   const links = (items) => items.map((page) => {
     const [kind, count] = counts[page.path] || [];
@@ -64,12 +64,12 @@ function shell({ title, active, body, registry, state, token, user, version = ""
   const problems = registry.problems.length ? `<section class="problems" data-problems>${icon("alert", 14)} Extensions: <ul>${registry.problems.map((line) => `<li>${esc(line)}</li>`).join("")}</ul></section>` : "";
   const open = (state?.list.items || []).filter((item) => item.stage !== "done");
   const theme = themeCss(state?.config.dashboard?.theme);
-  const n = active === "/" ? needsYou(state.list.items).length : 0;
+  const n = active === "/" ? needsYou(state.list.items, state.prs).length : 0;
   const tab = active === "/" ? `${n ? `(${n}) ` : ""}Board` : title;
   return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(tab)} · trickster</title><link rel="stylesheet" href="/assets/look.css"><link rel="stylesheet" href="/assets/board.css"><link rel="stylesheet" href="/assets/panel.css">${theme ? `<style data-theme>${theme}</style>` : ""}</head>
-<body data-token="${esc(token)}" data-version="${esc(version)}" data-boot="${esc(boot)}"><div id="app"><aside class="side"><div class="brand"><i></i>trickster</div>${nav}</aside>
-<main class="main">${topBar(state, title, state ? needsYou(state.list.items) : [], state ? ownerLine(state.config, user) : "")}
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(tab)} · trickster</title><link rel="stylesheet" href="/assets/look.css"><link rel="stylesheet" href="/assets/board.css"><link rel="stylesheet" href="/assets/board-truth.css"><link rel="stylesheet" href="/assets/panel.css">${theme ? `<style data-theme>${theme}</style>` : ""}</head>
+<body data-token="${esc(token)}" data-version="${esc(version)}" data-boot="${esc(boot)}"><div id="app"><aside class="side"><div class="brand"><i></i>trickster</div>${active === "/" && state ? `<div class="goal-rail" data-goal-rail><nav class="rail-nav" data-rail-nav>${nav}</nav>${goalRailPart(state, registry)}</div>` : nav}</aside>
+<main class="main">${topBar(state, title, state ? needsYou(state.list.items, state.prs) : [], state ? ownerLine(state.config, user) : "")}
 <div class="reconnect" data-reconnect hidden>Connection lost: reconnecting…</div>${problems}${body.includes('data-part="head"') || active === "/changes" ? "" : boardHead(state, registry, {}, active === "/checks")}<div id="view">${body}</div></main></div>
 <dialog class="palette" data-palette aria-label="Search or jump"><input data-palette-input placeholder="Story or page…" aria-label="Search"><nav data-palette-list>${jumps(pages, open)}</nav></dialog>
 <dialog class="idea" data-idea aria-label="New idea"><form data-idea-dialog method="dialog"><h2>New idea</h2><textarea name="text" rows="5" required placeholder="What should change? The first line is the title."></textarea><p class="faint">It goes to the Inbox. Ctrl Enter adds, Esc closes.</p><div class="row"><div class="grow"></div><button type="button" data-idea-cancel>Cancel</button><button class="primary">Add idea</button></div></form></dialog>
