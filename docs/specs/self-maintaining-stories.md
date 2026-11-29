@@ -105,7 +105,7 @@ A missing or malformed line writes no fact and a `finding` naming the line. Only
 counts (a quoted line in the body writes nothing); a verdict whose sha is not the head of the branch the agent was started on
 writes no `approved`, only a `finding`. With no fact or verdict line at all, the first line (`DONE`, `APPROVED`) still gives `built`
 and `approved` (older reports keep working); a malformed line of that kind switches that fallback off.
-The `fact-guard` hook matches words, so variable indirection (`T=story; trickster $T fact …`) is a known limit of text matching: `agent_id` plus `TRICKSTER_AGENT` are the boundary.
+The `fact-guard` hook matches words, so variable indirection (`T=story; trickster $T fact …`) is a known limit of text matching: `agent_id` plus `TRICKSTER_AGENT` are the boundary; no shipped agent sets `TRICKSTER_AGENT`, so for a Claude Code subagent the hook (`agent_id`) is the only boundary.
 A fact or verdict line before other text (e.g. "Processes left" after it) writes a `finding` saying fact lines are the last lines. Known limit: with no `agent-started` fact naming a branch (a start without a job card brief) the verdict sha is not compared.
 
 Story field `moves`: the index of the main's "Done when" line it moves, set by triage; null for a loose story.
