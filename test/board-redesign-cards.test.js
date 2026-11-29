@@ -120,7 +120,7 @@ test("brief: the card and the band show an agent's command as its last file name
   const page = await get(await serve(t, where.main));
   assert.match(text(cardOf(page, 6)), /node --test a\.test\.js · 10 min/);
   assert.match(text(oneByAttr(page, "data-agent-row", "builder")), /node --test a\.test\.js/);
-  assert.doesNotMatch(page, /C:\/Users\/x|test\/a\.test/, "no raw command or path on the page");
+  assert.doesNotMatch(page, /C:\/Users\/x\/|test\/a\.test/, "no raw command or path on the page");
 });
 
 test("card PR chip: shown while its PR is in the open read, none for a merged PR, left as it was when the read is unknown", async (t) => {

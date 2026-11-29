@@ -46,7 +46,7 @@ test("8. a story whose PR the merge train holds is not 'needs you' anywhere and 
 test("9. an agent without a story has no empty cell; its last command is its first words or its file name", async (t) => {
   const where = board3(t);
   fs.writeFileSync(path.join(where.dir, "agents-active.json"), JSON.stringify([
-    { role: "ux-reviewer", job: "drafts", since: stamp(60000), doing: "Bash: cd C:/Users/chihi/AppData/Local/Temp/claude/x && git log --oneline -5" },
+    { role: "ux-reviewer", job: "drafts", since: stamp(60000), doing: "Bash: cd C:/Users/x/AppData/Local/Temp/claude/x && git log --oneline -5" },
     { role: "builder", job: "#6 Search box", since: stamp(60000), doing: "Edit: C:/Users/x/shop/scripts/search.js" }]));
   const page = await get(await serve(t, where.main));
   const row = oneByAttr(page, "data-agent-row", "ux-reviewer");
@@ -55,7 +55,7 @@ test("9. an agent without a story has no empty cell; its last command is its fir
   assert.equal(text(oneByAttr(oneByAttr(page, "data-agent-row", "builder"), "class", "file ellipsis")), "Edit search.js");
   const { briefOf } = lib("dashboard", "html.js");
   assert.equal(briefOf("Bash: cd C:/Users/x/shop && node --test test/board-scroll.test.js"), "node --test board-scroll.test.js");
-  assert.equal(briefOf("Bash: cd C:/Users/chihi/AppData/Local/Temp"), "");
+  assert.equal(briefOf("Bash: cd C:/Users/x/AppData/Local/Temp"), "");
   assert.equal(briefOf("Bash: git status"), "git status");
   assert.equal(briefOf(String.raw`Read: C:\Users\x\shop\src\cart.js`), "Read cart.js");
 });
