@@ -1,0 +1,48 @@
+// The page header in three zones (docs/specs/board-redesign.md "Board", header; target final-board-1440x900.png): left
+// the title with project · branch; middle the quiet Inbox button, the live facts and a red "N lane red" pill only when a
+// lane is red (part `top-live`, refreshed live); right the stale-version pill (only when this dashboard is older than
+// main's pin), the needs-you pill with its popover (part `top-needs`), the live state and + Idea. Every text escaped.
+// Tests: test/board-redesign.test.js, test/what-changed.test.js.
+const { esc, icon, plural, part } = require("./html");
+const { isRunning } = require("./run-rows");
+const { inboxOf } = require("./inbox");
+const stale = require("../lib/stale");
+
+const VERBS = { question: "Answer", blocker: "Resolve", look: "Look", merge: "Merge" };
+
+/** The middle zone: Inbox N · Triage (i), "N agents · N checks running", "N lane red" */
+function liveZone(state) {
+  const running = state.checks.filter((run) => isRunning(run, state.now)).length;
+  const red = state.checks[0]?.lanes.filter((lane) => lane.status === "red").length || 0;
+  return part("top-live", `<button type="button" class="quiet" data-inbox-open>Inbox ${inboxOf(state).n} · Triage <kbd>i</kbd></button>`
+    + `<span class="muted" data-live-facts>${plural(state.agents.length, "agent")} · ${plural(running, "check")} running</span>`
+    + (red ? `<a class="pill red" href="/checks">${plural(red, "lane")} red</a>` : ""));
+}
+
+/** The needs-you pill and its popover: one row per need (id, title, why) with one filled verb */
+function needsZone(state, needs) {
+  const rows = needs.map((row) => {
+    const item = state.list.items.find((one) => one.id === row.id);
+    const why = ["question", "blocker"].includes(row.kind) ? row.text : row.kind === "look" ? "Your look" : `PR #${item?.link?.pr || "?"} waits for its merge`;
+    return `<div class="need-row" data-need="${row.id}" data-kind="${esc(row.kind)}"><a class="id-pill" href="/story/${row.id}">#${row.id}</a><span class="need-text"><b>${esc(item?.title)}</b><span class="muted">${esc(why)}</span></span><a class="button primary" href="/story/${row.id}">${VERBS[row.kind] || "Open"}</a></div>`;
+  }).join("");
+  const label = needs.length ? `● ${needs.length} need you` : "Nothing needs you";
+  return part("top-needs", `<details class="needs-menu"><summary class="needs-pill${needs.length ? " on" : ""}" data-needs-pill>${label} ${icon("down", 12)}</summary><div class="needs-pop" data-needs-pop>${rows || '<p class="empty">Nothing waits on you</p>'}</div></details>`);
+}
+
+/** The amber pill when this dashboard is older than the version main pins, else "" */
+function stalePill(state) {
+  const pin = stale.mainPin(state.root);
+  return stale.older(stale.VERSION, pin) ? `<span class="pill amber stale-pill" data-stale title="Restart it to run main's version">dashboard ${esc(stale.VERSION)} · main pins ${esc(pin)} · ${esc(stale.dashboardFix)}</span>` : "";
+}
+
+/** The whole header; needs: board.js needsYou rows */
+function topBar(state, title, needs, owner = "") {
+  const project = state?.config.project?.name || "this project";
+  const branch = state?.config.branches?.base || "";
+  return `<header class="top" data-head><div class="zone" data-zone="left"><h1>${esc(title)}</h1><span class="muted" data-owner title="${esc(owner)}">${esc(project)}${branch ? ` · ${esc(branch)}` : ""}</span></div>`
+    + `<div class="zone mid" data-zone="middle">${state ? liveZone(state) : ""}</div>`
+    + `<div class="zone right" data-zone="right">${state ? stalePill(state) + needsZone(state, needs) : ""}<button type="button" data-refresh hidden>changed: refresh</button><span class="live" data-live data-state="off">reconnecting</span><button type="button" class="primary" data-idea-open>${icon("plus", 14)} Idea <kbd>N</kbd></button></div></header>`;
+}
+
+module.exports = { topBar, liveZone, needsZone };

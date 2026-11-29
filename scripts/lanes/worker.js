@@ -7,6 +7,8 @@ let stopping = false;
 let timeout;
 const windows = process.platform === "win32";
 const OUTPUT_LIMIT = 64 * 1024;
+const TAIL_LINES = 6; // the live tail the dashboard's In flight console shows (docs/specs/board-redesign.md)
+const TAIL_MS = 1000; // at most one tail message a second
 // TRICKSTER_TREE_KILL names a module { waitMs, kill(pid) -> pids } used in the real tree kill's place (the tests' fake).
 const fake = process.env.TRICKSTER_TREE_KILL ? require(path.resolve(process.env.TRICKSTER_TREE_KILL)) : null;
 const WAIT_MS = fake?.waitMs ?? 10000;
@@ -74,7 +76,9 @@ process.once("message", ({ stop, command, executable: direct, args: argv, input,
   let error;
   let reaped;
   // Only the tail is kept: it holds the summary, and the output goes over IPC and into checks/*.json for retentionDays.
-  const collect = (chunk) => { output = (output + chunk).slice(-OUTPUT_LIMIT); };
+  let tailTimer = null;
+  const sendTail = () => { tailTimer = null; if (!stopping && process.connected) process.send({ tail: output.split(/\r?\n/).filter((line) => line.trim()).slice(-TAIL_LINES) }); };
+  const collect = (chunk) => { output = (output + chunk).slice(-OUTPUT_LIMIT); tailTimer ??= setTimeout(sendTail, TAIL_MS); };
   child.stdout.setEncoding("utf8"); child.stderr.setEncoding("utf8");
   child.stdout.on("data", collect); child.stderr.on("data", collect);
   child.on("error", (err) => { error = err.message; });
@@ -89,6 +93,7 @@ process.once("message", ({ stop, command, executable: direct, args: argv, input,
   child.on("close", async (code, signal) => {
     if (stopping) return; // abandon() is killing the tree and exits once it is gone
     clearTimeout(timeout);
+    clearTimeout(tailTimer);
     stopping = true;
     await reaped;
     // A lane that exits normally may leave background processes. POSIX: its process group goes too. Windows: the shell

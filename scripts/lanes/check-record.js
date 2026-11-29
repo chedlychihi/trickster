@@ -23,6 +23,8 @@ function checkRecord(ctx, plan) {
   const timer = setInterval(poll, 500);
   return { record, signal: controller.signal, poll,
     start(index) { record.lanes[index] = { ...record.lanes[index], status: "running", startedAt: new Date().toISOString() }; write(); },
+    // the lane's live tail (its last lines) while it runs; the worker throttles it to once a second
+    tail(index, lines) { if (record.lanes[index]?.status !== "running") return; record.lanes[index] = { ...record.lanes[index], tail: lines.map(String) }; write(); },
     end(index, result) { record.lanes[index] = { ...record.lanes[index], ...result }; write(); },
     close() {
       clearInterval(timer);

@@ -81,6 +81,7 @@ function action(store, parts, body, now) {
   else if (/^[1-9]\d*$/.test(rawId) && kind === "stories" && verb === "answer") result = answer(store, Number(rawId), body, now);
   else if (/^[1-9]\d*$/.test(rawId) && kind === "stories" && verb === "subs") result = addSub(store, rawId, body, now);
   else if (/^[1-9]\d*$/.test(rawId) && kind === "inbox" && verb === "triage") result = inboxTriage(store, Number(rawId), body, now);
+  else if (/^[1-9]\d*$/.test(rawId) && kind === "story" && verb === "first-use") result = store.record({ story: rawId, kind: "first-use", by: "you", data: { value: "done" } }); // Mark used
   else return null;
   if (result.error) return { status: result.status, body: { error: result.error, ...(result.code ? { code: result.code } : {}) } };
   const keys = verb === "subs" ? ["status", "id", "stage", "warning"] : kind === "stories" ? ["status", "id", "updatedAt"] : kind === "inbox" ? ["status", "id", "exit", "to"] : ["status", "gone"];

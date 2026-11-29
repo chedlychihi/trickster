@@ -99,13 +99,25 @@ function gather(store, { env = process.env, cwd = process.cwd() } = {}) {
   return { branches, prs, prsRead, issues, issuesRead, facts, built };
 }
 
+/** A running dashboard or the loaded plugin older than main's pin, each a line with its fix (#293) */
+async function staleLines(store, cwd, env) {
+  const stale = require("../lib/stale");
+  const record = require("../lib/artifacts").readJson(path.join(store.dir, "dashboard.json"), null, { warn: () => {} });
+  const answer = record?.port && require("../lib/parent-watch").pidAlive(record.pid) ? await require("../dashboard/launch").ping(record.port) : null;
+  const pin = stale.mainPin(cwd);
+  return [answer ? stale.dashboardLine(answer.version, pin) : "", stale.pluginLine(env?.TRICKSTER_RELOAD)].filter(Boolean);
+}
+
 /** `trickster story orchestrate [--fix] [--batch-done]` → exit code */
-function main(rest, { store, env, out, cwd = process.cwd() }) {
+async function main(rest, { store, env, out, cwd = process.cwd() }) {
   let release;
   try { release = acquireCoordinator(path.join(store.dir, "coordinator.json")); } catch (error) { out(error.message); return 1; }
   try {
     const session = require("./handoffs").readSession(store.dir);
     if (session) out(`Hand-off (saved ${session.at}):\n${session.text}\n`);
+    const changed = session ? require("./changes").storeLines(store, session.at) : [];
+    if (changed.length) out(`What changed since the last hand-off:\n${changed.join("\n")}\n`);
+    for (const text of await staleLines(store, cwd, env)) out(text);
     const data = gather(store, { env, cwd });
     if (rest.includes("--fix")) for (const change of store.reconcile().changes || []) out(`fixed #${change.story}: ${change.field} ${change.old ?? "none"} → ${change.new ?? "none"} (${change.why})`);
     const list = store.read();
