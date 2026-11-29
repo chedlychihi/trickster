@@ -126,7 +126,7 @@ test("dashboard: Needs you's Sweep row counts triage (snoozed skipped) and re-ho
   p.ok("step", "3", "later: try a cache");
   const dashboard = await serve(t, p.main);
   const board = await ask(dashboard, "/");
-  const row = elements(partOf(board.body, "needs-you"), '<div\\b[^>]*class="need\\b').find((one) => /Sweep:/.test(text(one)));
+  const row = elements(partOf(board.body, "top-needs"), '<div\\b[^>]*class="need\\b').find((one) => /Sweep:/.test(text(one)));
   assert.ok(row, "a Sweep row in Needs you");
   assert.match(text(row), /Sweep: 1 triage, 1 re-home, \d+ quick wins?/);
   assert.match(row, /href="\/sweep"/);

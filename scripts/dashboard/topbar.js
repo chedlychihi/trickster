@@ -6,6 +6,7 @@
 const { esc, icon, plural, part } = require("./html");
 const { isRunning } = require("./run-rows");
 const { inboxOf } = require("./inbox");
+const { sweepRow } = require("./sweep");
 const stale = require("../lib/stale");
 
 /** The checkout's branch from .git/HEAD (no git spawn per render); a worktree or detached HEAD: the base branch */
@@ -32,7 +33,7 @@ function needsZone(state, needs) {
     return `<div class="need-row" data-need="${row.id}" data-kind="${esc(row.kind)}"><a class="id-pill" href="/story/${row.id}">#${row.id}</a><span class="need-text"><b>${esc(item?.title)}</b><span class="muted">${esc(why)}</span></span><a class="button primary" href="/story/${row.id}">${VERBS[row.kind] || "Open"}</a></div>`;
   }).join("");
   const label = needs.length ? `● ${needs.length} need you` : "Nothing needs you";
-  return part("top-needs", `<details class="needs-menu"><summary class="needs-pill${needs.length ? " on" : ""}" data-needs-pill>${label} ${icon("down", 12)}</summary><div class="needs-pop" data-needs-pop>${rows || '<p class="empty">Nothing waits on you</p>'}</div></details>`);
+  return part("top-needs", `<details class="needs-menu"><summary class="needs-pill${needs.length ? " on" : ""}" data-needs-pill>${label} ${icon("down", 12)}</summary><div class="needs-pop" data-needs-pop>${rows || '<p class="empty">Nothing waits on you</p>'}${sweepRow(state)}</div></details>`);
 }
 
 /** The amber pill when this dashboard is older than the version main pins, else "" */
