@@ -145,10 +145,11 @@ const HOOK = path.join(ROOT, "scripts", "hooks", "agents-status.js");
 /** The PreToolUse input of an agent start on story `id` */
 const startOf = (p, role, id) => ({ hook_event_name: "PreToolUse", tool_name: "Agent", cwd: p.wt, tool_input: { subagent_type: role, description: "job", prompt: `Job card on story #${id}, branch feature/a-${id}-x. Read it with: trickster story card show ${id}` } });
 const runHook = (p, input) => spawnSync(process.execPath, [HOOK], { input: JSON.stringify(input), cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, CLAUDE_PROJECT_DIR: p.wt } });
+const written = (id) => fact(id, "tests-written", { branch: `feature/a-${id}-x`, commit: "abc1234", failing: 1 }); // the builder's tests-first gate
 const flight = (id, stage) => item(id, `In flight ${id}`, { parent: 1, stage, doneWhen: ["x"] });
 
 test("start hook: a builder start over inFlightPerMain is refused naming the cap and the stories in flight; a cap fact is left, the story stays in To do", { timeout: 120000 }, (t) => {
-  const p = listed(t, [main(1, "Checkout"), flight(2, "tests"), flight(3, "building"), item(4, "Waits", { parent: 1, doneWhen: ["x"] })]);
+  const p = listed(t, [main(1, "Checkout"), flight(2, "tests"), flight(3, "building"), item(4, "Waits", { parent: 1, doneWhen: ["x"], factsSeen: 1 })], { facts: [written(4)] }); // factsSeen: its tests-written is already applied, the story still in To do
   const refused = runHook(p, startOf(p, "builder", 4));
   assert.equal(refused.status, 2, refused.stderr);
   assert.match(refused.stderr, /inFlightPerMain/);
@@ -166,7 +167,7 @@ test("start hook: a test-writer start over inFlight is refused naming that cap; 
   assert.equal(refused.status, 2, refused.stderr);
   assert.match(refused.stderr, /inFlight\b/);
   assert.match(refused.stderr, /#4/);
-  const room = listed(t, [main(1, "One"), flight(2, "building"), item(3, "Has room", { parent: 1, doneWhen: ["x"] })]);
+  const room = listed(t, [main(1, "One"), flight(2, "building"), item(3, "Has room", { parent: 1, doneWhen: ["x"], factsSeen: 1 })], { facts: [written(3)] });
   assert.equal(runHook(room, startOf(room, "builder", 3)).status, 0);
   assert.equal(room.item(3).stage, "building");
 });

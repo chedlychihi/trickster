@@ -113,6 +113,7 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
     if (problem) return { status: 400, error: problem };
     let story = null;
     let held = null;
+    let starts = false;
     if (!Facts.STORYLESS.includes(fact.kind)) {
       const ref = parseRef(fact.story);
       if (!ref) return { status: 400, error: `A fact names its story: "${fact.story ?? ""}" is not a story id` };
@@ -123,14 +124,19 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
       if (author) return { status: 400, error: author };
       story = own ? refOf(ref.id, clone()) : `${ref.clone}-${ref.id}`;
       // a start the in-flight caps hold: a `capped` fact names the cap and the story stays where it is (docs/specs/self-maintaining-stories.md Flow 3)
-      const starts = fact.kind === "codex-started" || (fact.kind === "agent-started" && Object.hasOwn(require("./sync").AGENT_STAGE, fact.data?.role));
-      if (own && starts) {
-        const list = read();
-        held = require("./mains").heldBy(list, list.items.find((item) => item.id === ref.id), settings);
-        if (held) fact = { story: fact.story, kind: "capped", by: fact.by, data: { ...held, role: fact.data?.role || "codex" } };
-      }
+      starts = own && (fact.kind === "codex-started" || (fact.kind === "agent-started" && Object.hasOwn(require("./sync").AGENT_STAGE, fact.data?.role)));
     }
-    Facts.appendFact(factsFile, { ...fact, story }, now());
+    if (starts) {
+      // the check and the append under the list's lock, on the list as the facts already written leave it (a start another process appended and has not reconciled yet counts)
+      const done = change((list) => {
+        const fresh = applyFacts(list, Facts.readFacts(factsFile).facts, { now: now(), clone: clone() }).list;
+        held = require("./mains").heldBy(fresh, fresh.items.find((item) => item.id === parseRef(story).id), settings);
+        const line = held ? { story, kind: "capped", by: fact.by, data: { ...held, role: fact.data?.role || "codex" } } : { ...fact, story };
+        Facts.appendFact(factsFile, line, now());
+        return { status: 200, list };
+      });
+      if (done.error) return { status: done.status, error: done.error };
+    } else Facts.appendFact(factsFile, { ...fact, story }, now());
     // a merge whose card or spec asks for a real run waits for its first use (docs/specs/board-redesign.md, owner 29-11)
     if (fact.kind === "merged" && story && story === refOf(parseRef(story).id, clone())) require("./first-use").afterMerge({ dir, root, factsFile, record }, parseRef(story).id, story);
     if (!then) return { status: 200 };

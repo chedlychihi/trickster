@@ -8,13 +8,14 @@ const IN_FLIGHT = ["tests", "building", "checks"];
 const inFlight = (list, id, except) => list.items.filter((item) => item.level !== "main" && IN_FLIGHT.includes(item.stage) && item.id !== except && (id === undefined || item.parent === Number(id)));
 const capOf = (config, key) => config?.stories?.caps?.[key] ?? { inFlightPerMain: 2, inFlight: 4 }[key];
 
-/** The cap a start of `item` would break: { cap, reason } naming inFlightPerMain or inFlight, else null (a story already in flight is no new start) */
+/** The cap a start of `item` would break: { cap, reason } naming inFlightPerMain or inFlight and the stories in flight, else null (a story already in flight is no new start) */
 function heldBy(list, item, config) {
   if (!item || IN_FLIGHT.includes(item.stage) || item.level === "main") return null;
-  const mine = item.parent ? inFlight(list, item.parent, item.id).length : 0;
-  if (item.parent && mine >= capOf(config, "inFlightPerMain")) return { cap: "inFlightPerMain", reason: `#${item.parent}: ${mine}/${capOf(config, "inFlightPerMain")} in flight` };
-  const all = inFlight(list, undefined, item.id).length;
-  return all >= capOf(config, "inFlight") ? { cap: "inFlight", reason: `${all}/${capOf(config, "inFlight")} in flight` } : null;
+  const ids = (stories) => stories.map((one) => `#${one.id}`).join(", ");
+  const mine = item.parent ? inFlight(list, item.parent, item.id) : [];
+  if (item.parent && mine.length >= capOf(config, "inFlightPerMain")) return { cap: "inFlightPerMain", reason: `#${item.parent}: ${mine.length}/${capOf(config, "inFlightPerMain")} in flight (${ids(mine)})` };
+  const all = inFlight(list, undefined, item.id);
+  return all.length >= capOf(config, "inFlight") ? { cap: "inFlight", reason: `${all.length}/${capOf(config, "inFlight")} in flight (${ids(all)})` } : null;
 }
 
 function findMain(list, id) {

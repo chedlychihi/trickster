@@ -215,3 +215,8 @@ holds (the story stays in To do; the CLI says so); planned stories are uncapped 
 accept, main merge, the dashboard's menus, which show "n/2 in flight", amber when reached); triage `--moves <n>` (1-based,
 within the main's Done when) is stored as `moves`, `story show <main>` lists its stories per line; invariant 7 counts
 in-flight stories; `stories.caps.openPerMain` is still accepted by the schema and removed by the `REPAIRS` step with its one line.
+Part 5 fix round 1 (owner 29-11): the start hook (`agents-status.js`) refuses a builder or test-writer start over
+`inFlightPerMain` or `inFlight`, naming the cap, the stories in flight and where to raise it (`stories.caps` in
+`trickster.config.json`), and leaves the `capped` fact; `store.record` checks the cap and appends the start under the
+list's lock on the list as the facts already written leave it, so two starts at once never both pass; this repo sets
+`inFlightPerMain` 3 and `inFlight` 6 (the product defaults stay 2 and 4).
