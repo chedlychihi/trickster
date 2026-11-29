@@ -61,7 +61,7 @@ async function boardWhen(dashboard, ready, ms = 5000) {
   }
 }
 
-test("kind chip (1): Feature in --kind-feature, Docs in --kind-docs, Fix and Chore in the neutral --kind-other, no chip for another kind; the tokens in look.css and TOKENS; no #b4bac4 in board.css", async (t) => {
+test("kind chip (1): Feature in --kind-feature, Docs in --kind-docs, Fix, Chore and an extension kind in the neutral --kind-other; the tokens in look.css and TOKENS; no #b4bac4 in board.css", async (t) => {
   const where = board3(t, { config: { extensions: [{ kind: "kind", name: "screens", like: "fix" }] } });
   where.patch(13, { kind: "screens" });
   const page = await get(await serve(t, where.main));
@@ -71,11 +71,11 @@ test("kind chip (1): Feature in --kind-feature, Docs in --kind-docs, Fix and Cho
     return found[2].trim();
   };
   // rewritten for #342 (docs/specs/board-redesign.md, Cards, owner fix 29-11): Fix and Chore neutral (--kind-other),
-  // never red; no chip for another kind; a Done row carries no kind chip (✓, id, title, main story, PR, picture, age)
+  // never red; an extension kind a neutral chip (#342 fix round, owner 29-11); a Done row carries no kind chip (✓, id, title, main story, PR, picture, age)
   for (const [id, token, label] of [[4, "feature", "Feature"], [7, "other", "Fix"], [9, "docs", "Docs"], [12, "other", "Chore"]]) {
     assert.equal(chip(card(page, id), token), label, `#${id}`);
   }
-  assert.doesNotMatch(card(page, 13), /kind-chip|--kind-/, "#13 (screens): no chip");
+  assert.equal(chip(card(page, 13), "other"), "Screens", "#13 (screens): an extension kind has its own neutral chip");
 
   const { TOKENS } = lib("dashboard", "tokens.js");
   const accentLike = (name) => [`var(--${name})`, TOKENS[name]];
@@ -95,10 +95,11 @@ test("GitHub PR read (2, 3): each rollup sets its card's PR dot, whatever the la
   const dashboard = await serve(t, where.main);
   const page = await boardWhen(dashboard, (html) => prDot(card(html, 7)) === "green");
   for (const [id, colour, why] of [[7, "green", "success; its local check is red"], [6, "red", "a failed check; its local check runs"], [9, "amber", "queued and pending"],
-    [8, "faint", "no checks"], [14, "red", "cancelled"], [12, "red", "timed out beats in progress"], [5, "faint", "merged: not in the open list"]]) {
+    [8, "faint", "no checks"], [14, "red", "cancelled"], [12, "red", "timed out beats in progress"]]) {
     assert.equal(prDot(card(page, id)), colour, `#${id}: ${why}`);
   }
-  for (const id of [7, 6, 9, 8, 14, 12, 5]) assert.doesNotMatch(prPill(card(page, id)), /CI state unknown/, `#${id} has a known state`);
+  for (const id of [7, 6, 9, 8, 14, 12]) assert.doesNotMatch(prPill(card(page, id)), /CI state unknown/, `#${id} has a known state`);
+  assert.doesNotMatch(card(page, 5), /pr-pill/, "#5: its PR merged (not in the open list): no PR chip (#342 fix round 1)");
 });
 
 test("GitHub PR read (2): one gh pr list per refresh, however many PR cards and page loads", async (t) => {

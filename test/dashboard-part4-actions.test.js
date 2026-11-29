@@ -124,8 +124,8 @@ test("Refused steps, ticks and notes: each status and text; nothing written", as
   const { where, dashboard, send } = await setup(t);
   where.patch(BARE, { steps: Array.from({ length: 10 }, (_, i) => ({ id: i + 1, text: `Step ${i + 1}`, done: false })), nextStep: 11 });
   const saved = snapshot(where);
-  await refused(send(PANEL, "steps", { text: "   " }), 400, /^A step is 1 to 120 characters: longer words go in the details$/);
-  await refused(send(PANEL, "steps", { text: "x".repeat(121) }), 400, /^A step is 1 to 120 characters: longer words go in the details$/);
+  await refused(send(PANEL, "steps", { text: "   " }), 400, /^A step is 1 to 2000 characters \(Unicode code points\): longer words go in the story's details$/);
+  await refused(send(PANEL, "steps", { text: "x".repeat(2001) }), 400, /^A step is 1 to 2000 characters \(Unicode code points\): longer words go in the story's details$/);
   await refused(send(BARE, "steps", { text: "One more" }), 400, /^(?=.*split)(?=.*park)/i); // #313: 10 open steps at most
   await refused(send(16, "steps", { text: "Late" }), 409, /^#16 is Done: a new step goes to the Inbox$/);
   await refused(send(PANEL, "steps/99", { done: true }), 404, /^No step 99 in #27$/);

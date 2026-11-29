@@ -28,15 +28,15 @@ test("fields: a new story is level story with a milestone, Done when, a log and 
   assert.match(addStory(emptyList(), { title: "x", doneWhen: ["y".repeat(121)] }, { now: NOW }).error, /120/);
 });
 
-test("steps: text up to 120 characters, the longer text whole in details; 10 open steps at most (#313), the 11th refused naming split or park; a step touches the story", () => {
+test("steps: the text stored whole up to 2000 code points (#345); 10 open steps at most (#313), the 11th refused naming split or park; a step touches the story", () => {
   const { stepStory } = lib("story", "stories");
   let list = listOf({ title: "Cart" });
   const long = `${"Wire the order form ".repeat(7)}end`;
   assert.ok(long.length > 120);
   const step = stepStory(list, 1, { add: long }, { now: NOW + 1000 });
   assert.ok(step.list, step.error);
-  assert.ok(step.item.steps[0].text.length <= 120);
-  assert.equal(step.item.steps[0].details, long);
+  assert.equal(step.item.steps[0].text, long);
+  assert.equal(step.item.steps[0].details, undefined);
   assert.equal(step.item.touchedAt, iso(NOW + 1000));
   const short = stepStory(list, 1, { add: "write it" }, { now: NOW }).item.steps[0];
   assert.equal(short.details, undefined);

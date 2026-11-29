@@ -52,13 +52,17 @@ test("mainLaneShown: an active main story has its lane; one at Done only when ?m
 });
 
 // rewritten for #342 (owner 29-11, board-redesign.md "Cards"): the main story's short label, its full name in title
-test("parentChip: the main story's short label ('B · #1' from a letter prefix, else '#1') with its full name in title; none without one or under a plain story", () => {
+test("parentChip: the main story's short title (no letter prefix, cut at a colon or a parenthesis) with its full name in title; none without one or under a plain story", () => {
   const { parentChip } = linked();
   const items = [{ id: 1, level: "main", stage: "todo", title: 'Main "><b>x' }, { id: 6, level: "story", stage: "building", title: "Plain" }];
   const chip = parentChip(child(2, "building"), items);
-  assert.match(chip, /\sdata-main-label\b[^>]*>#1</);
+  assert.match(chip, /\sdata-main-label\b[^>]*>Main &quot;&gt;&lt;b&gt;x</);
   assert.match(chip, /title="Main &quot;&gt;&lt;b&gt;x"/);
-  assert.match(parentChip(child(2, "building"), [{ ...items[0], title: "B. Dashboard parity" }]), />B · #1</);
+  const label = (title) => parentChip(child(2, "building"), [{ ...items[0], title }]);
+  assert.match(label("B. Dashboard parity"), />Dashboard parity</);
+  assert.match(label("C. Workflow parity (v0.1.5: the first project switches after it)"), />Workflow parity</);
+  assert.match(label("Release: part one"), />Release</);
+  assert.match(label("D. A main story title that runs on and on past forty characters"), />A main story title that runs on and on…</);
   assert.equal(parentChip({ id: 5, stage: "todo", title: "Loose" }, items), "");
   assert.equal(parentChip(child(10, "todo", { parent: 6 }), items), "", "a raw parent that is no main story: no chip");
 });

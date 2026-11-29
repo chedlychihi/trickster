@@ -218,3 +218,5 @@ collect records via `tool`. The retro's gathered.json lists the forced facts. Ol
 `--force`, assertions unchanged. Fix round 1 (29-11): the `fact-guard` PreToolUse hook refuses a subagent's `story fact … --force`
 and its `look-ok` (the owner's, allowed by hand); Light mode records `tests-written` and `built` through the check
 (`scripts/checks/tool-facts.js`), never forced.
+Part 4 tests first: commit "Tests first: #345 whole step text (failing)" (4 failing: whole storage, tick keeps it, `story show` shortening, panel row shortening).
+Part 4 built (#345): `makeStep` stores the text whole (up to 2000 code points; 2001 refused with its length); `clip` cuts on code points; `story show` and the panel row shorten with `clip` at 200, `show --full` prints it whole; the dashboard's add-step limit is 2000 code points. Changed old tests: `story-management-mains.test.js` and `story-management-rules.test.js` (the 120 cut and `details` copy), `dashboard-part4.test.js` and `dashboard-part4-actions.test.js` (the add input's `maxlength` and refusal text).

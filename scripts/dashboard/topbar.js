@@ -1,10 +1,11 @@
 // The page header in three zones (docs/specs/board-redesign.md "Board", header; target final-board-1440x900.png): left
 // the title with project · branch; middle the quiet Inbox button, the live facts and a red "N lane red" pill only when a
 // lane is red (part `top-live`, refreshed live); right the stale-version pill (only when this dashboard is older than
-// main's pin), the needs-you pill with its popover (part `top-needs`), the live state and + Idea. Every text escaped.
+// main's pin), the needs-you pill with its popover (part `top-needs`), the live state and + Idea. The middle zone also
+// holds the "Last run: #id title · result · age →" line to Runs (#342 fix round). Every text escaped.
 // Tests: test/board-redesign.test.js, test/what-changed.test.js.
-const { esc, icon, plural, part } = require("./html");
-const { isRunning } = require("./run-rows");
+const { esc, icon, plural, ago, shortTitle, part } = require("./html");
+const { isRunning, resultOf, nameOf } = require("./run-rows");
 const { inboxOf } = require("./inbox");
 const { sweepRow } = require("./sweep");
 const stale = require("../lib/stale");
@@ -16,12 +17,22 @@ function branchOf(state) {
 
 const VERBS = { question: "Answer", blocker: "Resolve", look: "Look", merge: "Merge" };
 
-/** The middle zone: Inbox N · Triage (i), "N agents · N checks running", "N lane red" */
+/** "Last run: #329 Watch and learn · unit failed · 16 min ago →": the newest finished run, a link to Runs; "" without one */
+function lastRun(state) {
+  const run = state.checks.find((one) => !isRunning(one, state.now));
+  if (!run) return "";
+  const item = state.list.items.find((one) => one.id === run.story), result = resultOf(run, state.now);
+  const red = run.lanes.find((lane) => lane.status === "red")?.name;
+  const tone = { failed: " red", passed: " green" }[result] || "";
+  return `<a class="last-run-line" data-last-run href="/runs">Last run: <b>${item ? `#${item.id} ${esc(shortTitle(item.title))}` : esc(run.branch || nameOf(run))}</b> <span class="pill${tone}" data-last-result>${esc(result === "failed" && red ? `${red} failed` : result)}</span> <span class="muted">${esc(ago(run.at, state.now))} →</span></a>`;
+}
+
+/** The middle zone: Inbox N · Triage (i), "N agents · N checks running", the Last run line, "N lane red" */
 function liveZone(state) {
   const running = state.checks.filter((run) => isRunning(run, state.now)).length;
   const red = state.checks[0]?.lanes.filter((lane) => lane.status === "red").length || 0;
   return part("top-live", `<button type="button" class="quiet" data-inbox-open>Inbox ${inboxOf(state).n} · Triage <kbd>i</kbd></button>`
-    + `<span class="muted" data-live-facts>${plural(state.agents.length, "agent")} · ${plural(running, "check")} running</span>`
+    + `<span class="muted" data-live-facts>${plural(state.agents.length, "agent")} · ${plural(running, "check")} running</span>${lastRun(state)}`
     + (red ? `<a class="pill red" href="/checks">${plural(red, "lane")} red</a>` : ""));
 }
 

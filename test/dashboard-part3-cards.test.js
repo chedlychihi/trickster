@@ -16,12 +16,12 @@ test("card: id pill and kind, Codex, you, milestone and work tag, steps, agent, 
   where.patch(5, { steps: where.store.read().items.find((one) => one.id === 5).steps.map((step, index) => ({ ...step, done: index === 0 })) });
   const page = await get(await serve(t, where.main));
   // rewritten for #342 (final-board, 7r C with B's labels): the kind label first, the id in the meta line
-  assert.match(text(card(page, 6)), /^Feature\b.*#6\b/, "the kind capitalised (#85 B3)");
+  assert.match(text(card(page, 6)), /^builder Feature\b.*#6\b/, "the agent chip, then the kind capitalised (#85 B3; #342 fix round: agent, kind, main story, route)");
   assert.match(text(card(page, 6)), /v1/, "the milestone chip");
   assert.match(text(card(page, 4)), /ui/, "the work tag");
   assert.match(text(card(page, 5)), /☑ 1\/2/);
   assert.match(text(card(page, 6)), /builder/);
-  assert.match(text(card(page, 6)), /Edit scripts\/search\.js · 10 min/, "doing · n min");
+  assert.match(text(card(page, 6)), /Edit search\.js · 10 min/, "doing (cut to its file name) · n min");
   assert.match(card(page, 6), /✓/);
   assert.match(card(page, 6), /●/, "a running lane");
   assert.match(card(page, 7), /✕/, "a red lane");
@@ -52,7 +52,7 @@ test("card: the PR links to github.com when origin names it, else stays text; Fl
   assert.doesNotMatch(card(plain, 6), /\/pull\/31/);
   const flat = await get(await serve(t, elsewhere.main), "?group=off");
   assert.match(card(flat, 4), /title="Cart total"/);
-  assert.match(card(flat, 6), /data-main-label title="Search">#2</, "the main story's short label (#342)");
+  assert.match(card(flat, 6), /data-main-label title="Search">Search</, "the main story's short label (#342)");
   assert.doesNotMatch(text(card(flat, 6)), /\[Search\]/);
 });
 

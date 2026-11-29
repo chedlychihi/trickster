@@ -7,6 +7,7 @@ const { waitingIn } = require("./registry");
 const { cardContext, pictureName } = require("./board-card");
 const { storyEstimate } = require("../story/estimates");
 const { noTick, openSteps, stepCount, MAX_OPEN, tooMany } = require("../story/steps");
+const { clip } = require("../story/text");
 const { panelTop } = require("./panel-head");
 const { moveLog, logSection, linked, stamp } = require("./panel-log");
 const { prCheck, handoffCard } = require("./panel-handoff");
@@ -27,7 +28,7 @@ function stepRow(step) {
   const trail = resolved ? `<span class="faint">${(TRAIL[step.resolution.kind] || (() => esc(step.resolution.kind)))(step.resolution)}</span>`
     : step.done ? `<span class="faint">done by ${esc(step.doneBy || "?")} · ${esc((day(step.doneAt) || "").slice(0, 5))}</span>` : "";
   return `<label class="step-row${step.done || resolved ? " done" : ""}" data-step="${step.id}">${resolved ? '<span class="step-box"></span>' : `<input type="checkbox" data-step-tick${step.done ? " checked" : ""}>`}`
-    + `<span class="faint step-n">${step.id}.</span><span class="step-text" title="${esc(step.text)}">${esc(step.text)}</span>${trail}`
+    + `<span class="faint step-n">${step.id}.</span><span class="step-text" title="${esc(step.text)}">${esc(clip(step.text))}</span>${trail}`
     + `${step.details ? `<details class="step-more"><summary>more</summary>${linked(step.details)}</details>` : ""}</label>`;
 }
 
@@ -36,7 +37,7 @@ function steps(item) {
   const { done, total } = stepCount(list);
   const full = openSteps(list) >= MAX_OPEN;
   return `<section class="psec" data-steps><h3>Steps · ${done}/${total}</h3>${list.map(stepRow).join("")}`
-    + `<form class="row step-add"><input name="text" placeholder="Add a step" maxlength="120"${full ? ` disabled title="${esc(tooMany(item.id))}"` : ""}><button${full ? " disabled" : ""}>Add</button></form></section>`;
+    + `<form class="row step-add"><input name="text" placeholder="Add a step" maxlength="2000"${full ? ` disabled title="${esc(tooMany(item.id))}"` : ""}><button${full ? " disabled" : ""}>Add</button></form></section>`;
 }
 
 function pictures(item) {

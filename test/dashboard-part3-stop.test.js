@@ -12,8 +12,11 @@ const { fixture, seed, put, command } = require("./helpers/lanes");
 
 const CLI = path.join(ROOT, "bin", "trickster.js");
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-async function until(check, what, ms = 30000) {
-  for (const end = Date.now() + ms; Date.now() < end; await sleep(50)) { const found = await check(); if (found) return found; }
+// Every wait is on its condition with a load-scaled deadline (the lanes set TRICKSTER_LOAD_FACTOR on a busy machine); a lane script
+// holds far longer than any wait, so a slow start never meets a lane that already ended (#342 fix: the tail test timed out under load)
+const LOAD = Math.max(1, Number(process.env.TRICKSTER_LOAD_FACTOR) || 1);
+async function until(check, what, ms = 60000) {
+  for (const end = Date.now() + ms * LOAD; Date.now() < end; await sleep(50)) { const found = await check(); if (found) return found; }
   throw new Error(`timed out waiting for ${what}`);
 }
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (error) { return error.code === "EPERM"; } };
@@ -28,7 +31,7 @@ setInterval(() => {}, 1000);
 const GATE = `const fs = require("node:fs"); const path = require("node:path");
 const dir = path.resolve("..");
 fs.writeFileSync(path.join(dir, "started-" + path.basename(process.cwd())), "x");
-const deadline = Date.now() + 40000;
+const deadline = Date.now() + 300000;
 (function poll() { if (fs.existsSync(path.join(dir, "release")) || Date.now() > deadline) return; setTimeout(poll, 50); })();
 `;
 
@@ -72,14 +75,14 @@ test("Stop: the request ends the lane's whole tree; lanes are stopped, never red
   const p = setup(t, TREE);
   const run = start(t, p, p.wt);
   await until(() => fs.existsSync(path.join(p.wt, "child.pid")), "the lane to start its grandchild");
-  const { id, record } = await until(() => recordOf(p, "feature/x"), "the running record (pid, branch) of the started check", 5000);
+  const { id, record } = await until(() => recordOf(p, "feature/x"), "the running record (pid, branch) of the started check");
   assert.equal(typeof record.pid, "number");
   assert.deepEqual(record.lanes.map((lane) => lane.name), ["A", "B"], "every planned lane from the start");
   const grandchild = Number(fs.readFileSync(path.join(p.wt, "child.pid"), "utf8"));
   assert.ok(alive(grandchild));
   fs.writeFileSync(path.join(p.checks, `${id}.stop`), JSON.stringify({ at: new Date().toISOString(), by: "you" }));
   assert.equal(await run.done, 1, run.out());
-  await until(() => !alive(grandchild), "the grandchild to be gone", 15000);
+  await until(() => !alive(grandchild), "the grandchild to be gone");
   const after = finalRecord(p, id);
   assert.deepEqual(after.lanes.map((lane) => lane.status), ["stopped", "stopped"], "the running lane and the waiting one");
   assert.ok(after.stopped && after.stopped.by === "you" && Date.parse(after.stopped.at));
@@ -95,7 +98,7 @@ test("Stop: a run that waits on a held lane lock ends its wait: lanes stopped, e
   await until(() => fs.existsSync(path.join(p.dir, "started-wt one")), "the first run to hold lane A");
   const waiter = start(t, p, p.wt2);
   await until(() => /waiting for A/.test(waiter.out()), "the wait notice");
-  const { id } = await until(() => recordOf(p, "feature/y"), "the waiting run's record (pid, branch)", 5000);
+  const { id } = await until(() => recordOf(p, "feature/y"), "the waiting run's record (pid, branch)");
   fs.writeFileSync(path.join(p.checks, `${id}.stop`), JSON.stringify({ at: new Date().toISOString(), by: "you" }));
   assert.equal(await waiter.done, 1, waiter.out());
   assert.deepEqual(finalRecord(p, id).lanes.map((lane) => lane.status), ["stopped", "stopped"]);
@@ -123,7 +126,7 @@ test("Stop: a stop request older than 12 h is removed by the next check's clean-
 const TAIL = `const fs = require("node:fs"); const path = require("node:path");
 for (let i = 1; i <= 10; i += 1) console.log("line " + i);
 const dir = path.resolve("..");
-const deadline = Date.now() + 40000;
+const deadline = Date.now() + 300000;
 (function poll() { if (fs.existsSync(path.join(dir, "release")) || Date.now() > deadline) return; setTimeout(poll, 50); })();
 `;
 
@@ -134,7 +137,7 @@ test("tail: while lane A runs, its record carries the lane's last 6 lines, newes
   const { record } = await until(() => {
     const found = recordOf(p, "feature/x");
     return found && lines(found.record.lanes[0]).includes("line 10") ? found : null;
-  }, "lane A's tail in the running record", 15000);
+  }, "lane A's tail in the running record");
   assert.equal(record.lanes[0].status, "running", "written while the lane runs");
   assert.deepEqual(lines(record.lanes[0]), ["line 5", "line 6", "line 7", "line 8", "line 9", "line 10"]);
   p.release();
