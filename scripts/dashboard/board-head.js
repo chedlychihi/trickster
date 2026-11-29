@@ -53,11 +53,12 @@ function filterRow(state, query) {
   const grouped = query.group === "main";
   const display = `<details class="menu" data-display><summary>Display</summary><nav><label><input type="radio" name="group" value="flat"${grouped ? "" : " checked"}> Flat</label><label><input type="radio" name="group" value="main"${grouped ? " checked" : ""}> By main story</label></nav></details>`;
   const session = state.session || {};
-  return `<div class="filter-row" data-filters>${who}${chips}${add}<span class="grow"></span>${display}<details class="menu" data-session><summary>Hand-off</summary><p>${esc(session.text || "No hand-off yet")}</p></details><details class="menu" data-plan><summary>Plan</summary>${planHtml(state)}</details></div>`;
+  return `<div class="filter-row" data-filters>${who}${chips}${add}<span class="grow"></span><span class="muted">${grouped ? "By main story" : "Flat"} · ${items.filter((one) => one.level !== "main" && !["done", "inbox", "hold"].includes(one.stage)).length} open</span>${display}<details class="menu" data-session><summary>Hand-off</summary><p>${esc(session.text || "No hand-off yet")}</p></details><details class="menu" data-plan><summary>Plan</summary>${planHtml(state)}</details></div>`;
 }
 
-function headContent(state, columns, query, where, withFilters = true) {
-  return `${stageBar(stageCounts(state, columns, where), query)}${withFilters ? filterRow(state, query) : ""}`;
+/** The head part: the stage bar and its legend (the filter row is its own part, under the In flight band) */
+function headContent(state, columns, query, where) {
+  return stageBar(stageCounts(state, columns, where), query);
 }
 
-module.exports = { headContent, stageCounts, planHtml };
+module.exports = { headContent, filterRow, stageCounts, planHtml };

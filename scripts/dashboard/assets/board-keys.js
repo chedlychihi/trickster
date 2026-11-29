@@ -36,11 +36,31 @@
     }
     const display = read("trickster:display");
     for (const radio of document.querySelectorAll('[data-display] input[name="group"]')) if (display) radio.checked = radio.value === display;
+    fitGrid();
     fitNext();
+    tabs();
     // Grid widths are restored from the swapped heads, including newly empty columns.
     const page = document.querySelector(".board-page");
     if (page) page.style.setProperty("--board-grid", [...document.querySelectorAll(".colheads .ch")].map((head) => head.classList.contains("folded") ? "34px" : "minmax(170px,1fr)").join(" "));
   }
+  const narrow = () => Boolean(window.matchMedia?.("(max-width:1100px)").matches);
+  /** The board and rail fill the first screen down to the Done fold (none on a narrow screen) */
+  function fitGrid() {
+    const grid = document.querySelector("[data-board-grid]"), done = document.querySelector('[data-part="done"]');
+    if (!grid || narrow() || typeof window.innerHeight !== "number") return;
+    const top = grid.getBoundingClientRect().top + (window.scrollY || 0);
+    grid.style.height = `${Math.max(360, window.innerHeight - top - (done?.getBoundingClientRect().height || 48) - 24)}px`;
+  }
+  /** Under 1100 px one stage at a time: the pressed tab's column shows (board.css) */
+  function tabs(id) {
+    const all = [...document.querySelectorAll("[data-stage-tab]")];
+    if (!all.length) return;
+    const on = id || all.find((tab) => tab.getAttribute("aria-pressed") === "true")?.dataset.stageTab || all[0].dataset.stageTab;
+    for (const tab of all) tab.setAttribute("aria-pressed", String(tab.dataset.stageTab === on));
+    for (const col of document.querySelectorAll('.board-cols > [data-part^="col-"]')) col.classList.toggle("tab-on", col.dataset.part === `col-${on}`);
+    if (narrow() && !tabs.folded) { tabs.folded = true; for (const band of document.querySelectorAll("details.inflight")) band.open = false; }
+  }
+  document.addEventListener("click", (event) => { const tab = event.target.closest?.("[data-stage-tab]"); if (tab) tabs(tab.dataset.stageTab); });
   /** Next: hide the rows that do not fit its panel and recount "+N more" (N = the column's count − the rows shown) */
   function fitNext() {
     const body = document.querySelector('[data-col="todo"] .col-body'), more = body?.querySelector("[data-more]");

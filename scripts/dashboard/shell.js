@@ -17,7 +17,6 @@ const MORE = [
   { path: "/checks", label: "Checks", icon: "shield" },
   { path: "/runs", label: "Runs", icon: "clock" },
   { path: "/changes", label: "What changed", icon: "spark" },
-  { path: "/changes", label: "What changed", icon: "spark" },
 ];
 
 /** The owner note (the header's title on the project): whose clone this is */

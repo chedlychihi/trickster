@@ -7,7 +7,7 @@ const { esc, part } = require("./html");
 const { waitingIn } = require("./registry");
 const { drawCard, cardContext } = require("./board-card");
 const { queryOf, matches, order, href } = require("./filters");
-const { headContent } = require("./board-head");
+const { headContent, filterRow } = require("./board-head");
 const { columnHeads, lanesBlock } = require("./lanes");
 const { inboxBlock, inboxOf } = require("./inbox");
 const { afterMerge } = require("./after-merge");
@@ -33,7 +33,7 @@ const columnsOf = (registry) => registry.stages.filter((stage) => !["inbox", "te
 /** The head part; `bare` (the Checks page, #238) draws it without the filter row as its own part `head-bare` */
 function boardHead(state, registry, query = {}, bare = false) {
   const columns = columnsOf(registry), needs = needsYou(state.list.items), id = bare ? "head-bare" : "head";
-  const html = part(id, headContent(state, columns, query, (item) => columnOf(item, registry.stages, state.kinds), !bare));
+  const html = part(id, headContent(state, columns, query, (item) => columnOf(item, registry.stages, state.kinds)));
   return html.replace(`data-part="${id}"`, `data-part="${id}" data-needs-n="${needs.length}"`);
 }
 /** The Inbox drawer (docs/specs/board-redesign.md "Inbox drawer"): one item at a time, Accept first; board-drawer.js drives it */
@@ -72,6 +72,7 @@ function boardParts(state, registry, search = state.query) {
   parts.head = boardHead(state, registry, query);
   parts["head-bare"] = boardHead(state, registry, {}, true);
   parts.inflight = bandPart(state);
+  parts.filters = part("filters", filterRow(state, query));
   parts.inbox = inboxBlock(state, { ...query, col: "inbox" });
   parts.colheads = columnHeads(state, query, columns, active, where);
   parts.lanes = lanesBlock(state, query, columns, active, where, draw, predicate);
@@ -87,7 +88,7 @@ function boardParts(state, registry, search = state.query) {
 function boardPage(state, registry) {
   const { parts, query } = boardParts(state, registry);
   const board = query.group === "main" ? `${parts.colheads}${parts.lanes}` : parts["board-cols"];
-  return `<div class="board-page" data-board>${parts.head}${parts.inflight}<div class="board-grid">${parts.tabs}<div class="board-main">${board}</div><aside class="rail" data-rail>${parts["rail-agents"]}${parts["first-use"]}</aside></div>`
+  return `<div class="board-page" data-board>${parts.head}${parts.inflight}${parts.filters}<div class="board-grid" data-board-grid>${parts.tabs}<div class="board-main">${board}</div><aside class="rail" data-rail>${parts["rail-agents"]}${parts["first-use"]}</aside></div>`
     + `${parts.done}${parts["after-merge"]}${parts["col-hold"]}${drawer(state, parts.inbox)}</div>`;
 }
 
