@@ -153,7 +153,7 @@ test("Refused Edits: the shape check per key, the story rules, the full main sto
   await refused(edit({ pr: "x" }), 400, /^Edit: pr must be a number or null$/);
   await refused(edit({ doneWhen: "one" }), 400, /^Edit: doneWhen must be a list of lines$/);
   await refused(edit({ title: 5 }), 400, /^Edit: title must be a string$/);
-  await refused(edit({ title: "x".repeat(2001) }), 400, /^A title is 120 characters at most \(the rest goes in its details\)$/);
+  await refused(edit({ title: "x".repeat(121) }), 400, /^A title is 120 characters at most \(the rest goes in its details\)$/);
   await refused(edit({ doneWhen: ["1", "2", "3", "4", "5", "6"] }), 400, /^Done when needs at most 5 nonempty lines, each at most 120 characters$/);
   await refused(edit({ parent: 1 }), 409, /^#1: 4\/4 open$/);
   await refused(edit({ pr: 42 }), 409, /^#27 pr follows from pr-opened: record a fact, or --force "<reason>"$/);

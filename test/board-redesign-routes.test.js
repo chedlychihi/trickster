@@ -55,6 +55,15 @@ test("peek content: a card's open steps capped at 4 with +N more, escaped; its p
   assert.doesNotMatch(peek, /<img\b/);
 });
 
+test("peek content: a whole 2000-code-point step shows shortened with \"…\", not whole (#345)", async (t) => {
+  const where = board3(t);
+  const whole = "ab😀 ".repeat(500).trim(); // about 2000 code points
+  where.patch(6, { steps: [{ id: 1, type: "todo", text: whole, done: false, at: stamp(HOUR), addedAt: stamp(HOUR), stage: "building", by: "claude" }] });
+  const [shown] = byAttr(oneByAttr(oneByAttr(await get(await serve(t, where.main)), "data-story", 6), "data-peek-body"), "data-peek-step").map(text);
+  assert.ok(shown.endsWith("…"), `the peek step ends with "…": ${shown.slice(-10)}`);
+  assert.ok([...shown].length <= 200, "one short line");
+});
+
 // First use (owner decision 29-11 on #342): when a story merges, its job card's "First real run" section, or one in a
 // spec its card names, writes `first-use waiting` once (Try: its first line); Mark used then writes `first-use done`.
 test("first use: a merge writes first-use waiting when the card or its spec asks for a real run, once; none without one", (t) => {
