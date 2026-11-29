@@ -110,7 +110,8 @@ its Sub-stories with Add, Link existing, Open next sub-story and their PRs, and 
 changed files select lanes (uncovered files use `fallbackLane`), green results can be cached, and `--all` runs every
 lane. Each command needs the owner's approval in this clone (`trickster approve <lane>`, behind Claude Code's Allow
 prompt; it prints what it saved or why not) before its first run or after its text or the config's `env.pass` changes. Approvals cover the command text
-and the passed names; changes to what it invokes do not need a new one. Approvals and the cache live in `<git common dir>/trickster/`, where no branch can commit them. Runs use a scrubbed environment,
+and the passed names; changes to what it invokes do not need a new one. In a `<runner> --test --test-timeout=N test/...` lane,
+tracked `test/**/*.test.js` paths may be added, removed or reordered without a new approval (#315). Approvals and the cache live in `<git common dir>/trickster/`, where no branch can commit them. Runs use a scrubbed environment,
 one attempt and a timeout that kills the process tree; results and timings live in the main checkout's state.
 Test quality (#63): rule `test-quality` guides tests and `doctor --audit` ratchets literal delays, children not
 stopped, temp folders not removed and missing timeouts. Lanes share per-user machine locks across worktrees in

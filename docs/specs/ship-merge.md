@@ -27,7 +27,7 @@ Flow:
         zero lanes; a green certificate of that commit in this clone holding the same lanes and commands is reused;
      b. `doctor --audit` on the head and on the base, judged against the base's baselines: in a file the PR changes,
         the merge blocks when that file's finding count rose over the base's; every other finding is a note. On the
-        head, a lane of the head's own config whose exact command is approved in this clone also credits its
+        head, a lane of the head's own config whose command is approved in this clone (exactly, or with free test paths, #315) also credits its
         `--test-timeout` (#311), only for the files that command names literally (an `npm` command credits none);
         nothing else of the head config is read.
   7. Green → `gh pr merge … --match-head-commit <sha>` as today. Red → the merge stops naming the lane or finding.

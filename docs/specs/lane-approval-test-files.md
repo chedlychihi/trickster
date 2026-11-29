@@ -46,3 +46,6 @@ Who: the owner, who approves a lane through Claude Code's prompt.
 ## Status
 
 spec 29-11, owner Q&A 1 round.
+built 29-11 (`scripts/lanes/approval.js`): `approve` saves the head key beside the exact one; `isApproved`, `check`,
+`ship` and the merge gate accept free test paths given the checkout root; refusals name the reason. An approval from
+before keeps matching exactly; `approve` on it again adds the head key.

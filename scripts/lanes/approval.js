@@ -6,6 +6,7 @@ const path = require("node:path");
 const { createHash } = require("node:crypto");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { stateDir } = require("../lib/main-checkout");
+const { git } = require("../ship/context");
 
 // Control characters (C0, DEL, C1) and invisible or direction-changing marks can hide text in the prompt.
 const HIDING = /[\x00-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/;
@@ -18,24 +19,77 @@ function commandHash(command, pass = []) {
   return hash.digest("hex");
 }
 
+// #315 (docs/specs/lane-approval-test-files.md): a `<runner> --test --test-timeout=N test/...` lane's head is approved
+// apart from its paths, and each path must be a free path. The rule is code, never config.
+const FLAGS = / --test --test-timeout=\d+$/;
+
+/** { head, paths } of a free-path eligible command (head: the text before the first `test/` token); null otherwise */
+function testParts(command) {
+  const words = command.split(" ");
+  const at = words.findIndex((word) => word.startsWith("test/"));
+  const head = words.slice(0, at).join(" ");
+  return at > 0 && FLAGS.test(head) ? { head, paths: words.slice(at) } : null;
+}
+
+/** The keys an approval of this command saves: the exact command, and for an eligible one its head */
+function keys(command, pass = []) {
+  const parts = testParts(command);
+  return [commandHash(command, pass), ...(parts ? [commandHash(`${parts.head}\0test-files`, pass)] : [])];
+}
+
+/** Why a path is not free, or null: `test/<name>.test.js`, letters, digits and `._-/` only, no `..`, tracked, no link */
+function pathProblem(root, file, tracked) {
+  if (file.split("/").includes("..")) return "..";
+  if (/[^\p{L}\p{Nd}._/-]/u.test(file)) return "shell character";
+  if (!/^test\/.+\.test\.js$/.test(file)) return "not a .test.js under test/";
+  if (!tracked) return null;
+  if (!tracked.has(file)) return "not tracked";
+  for (let at = file.indexOf("/"); ; at = file.indexOf("/", at + 1)) {
+    const part = at < 0 ? file : file.slice(0, at);
+    let stat;
+    try { stat = fs.lstatSync(path.join(root, part)); } catch { return "not tracked"; } // tracked but deleted
+    if (stat.isSymbolicLink()) return "link"; // a junction too
+    if (at < 0) return stat.isFile() ? null : "not tracked";
+  }
+}
+
 // Checking approval must never create state or move a corrupt file.
-function isApproved(dir, command, pass = []) {
-  if (HIDING.test(command)) return false;
+function readSaved(dir) {
   try {
     const saved = JSON.parse(fs.readFileSync(path.join(dir, "approvals.json"), "utf8").replace(/^﻿/, ""));
-    return saved?.[commandHash(command, pass)] === true;
+    return saved && typeof saved === "object" ? saved : {};
   } catch (error) {
-    if (error.code === "ENOENT" || error instanceof SyntaxError) return false;
+    if (error.code === "ENOENT" || error instanceof SyntaxError) return {};
     throw error;
   }
 }
 
-/** Records the approval of this exact command (with these env.pass names); throws on a command that can hide text */
+/** null when approved; else the reason for the refusal line ("" for none). Free paths count only given `root`, the checkout */
+function refusal(dir, command, pass = [], root) {
+  if (HIDING.test(command)) return "";
+  const saved = readSaved(dir), [exact, head] = keys(command, pass);
+  if (saved[exact] === true) return null;
+  const parts = root && head && testParts(command);
+  if (!parts) return "";
+  if (saved[head] !== true) return "(the runner or flags changed)";
+  const first = (tracked) => parts.paths.map((file) => ({ file, problem: pathProblem(root, file, tracked) })).find((one) => one.problem);
+  let bad = first(null); // the shape first: git sees only well-formed paths
+  if (!bad) {
+    let tracked;
+    try { tracked = new Set(git(root, "--literal-pathspecs", "ls-files", "-z", "--", ...parts.paths).split("\0")); } catch { tracked = new Set(); }
+    bad = first(tracked);
+  }
+  return bad ? `(test file paths may change; ${bad.file}: ${bad.problem})` : null;
+}
+
+const isApproved = (dir, command, pass = [], root) => refusal(dir, command, pass, root) === null;
+
+/** Records the approval of this command (with these env.pass names); throws on a command that can hide text */
 function record(dir, command, pass = []) {
   if (HIDING.test(command)) throw new Error(`refused command ${JSON.stringify(command)}: it holds a control character or invisible mark that can hide text`);
   const file = path.join(dir, "approvals.json");
   fs.mkdirSync(dir, { recursive: true });
-  withLock(file, () => writeJson(file, { ...readJson(file, {}), [commandHash(command, pass)]: true }));
+  withLock(file, () => writeJson(file, { ...readJson(file, {}), ...Object.fromEntries(keys(command, pass).map((key) => [key, true])) }));
 }
 
 /**
@@ -56,11 +110,12 @@ function approveLine(lane, root) {
 
 /** true when approved; otherwise names the command and how the owner approves it (never asks) */
 async function approve(dir, command, { pass = [], lane, root, err = (line) => process.stderr.write(`${line}\n`) } = {}) {
-  if (isApproved(dir, command, pass)) return true;
+  const why = refusal(dir, command, pass, root);
+  if (why === null) return true;
   const names = passNames(pass);
   const how = lane ? approveLine(lane, root) : "trickster approve <lane>";
-  err(`trickster: unapproved command ${JSON.stringify(command)}${names.length ? ` with env.pass ${JSON.stringify(names)}` : ""}; the owner approves it in this clone: ${how} (Claude Code asks them first).`);
+  err(`trickster: unapproved command ${JSON.stringify(command)}${why ? ` ${why}` : ""}${names.length ? ` with env.pass ${JSON.stringify(names)}` : ""}; the owner approves it in this clone: ${how} (Claude Code asks them first).`);
   return false;
 }
 
-module.exports = { commandHash, isApproved, record, approve, approveLine, passNames };
+module.exports = { commandHash, isApproved, refusal, record, approve, approveLine, passNames, keys, readSaved, testParts };
