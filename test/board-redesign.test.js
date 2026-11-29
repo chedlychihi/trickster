@@ -219,6 +219,21 @@ test("Waiting first use: stories with a first-use waiting fact, Done left out; M
   assert.equal(byAttr(await get(dashboard), "data-first-use", open).length, 0, "the row goes");
 });
 
+// Card peek content (spec "Card peek", final-board-peek.png): `[data-peek-body]` inside the card (board.css shows it on
+// `[data-peek]`): the open steps (`[data-peek-step]`, 4 at most, then "+N more"), escaped; the pictures from /api/pictures
+// (Your look: its Before/After cover; any other card: thumbnails, lazy)
+test("peek content: a card's open steps capped at 4 with +N more, escaped; its pictures as lazy thumbnails from /api/pictures", async (t) => {
+  const where = board3(t);
+  const step = (id, words, done = false) => ({ id, type: "todo", text: words, done, at: stamp(HOUR), addedAt: stamp(HOUR), stage: "building", by: "claude" });
+  where.patch(6, { steps: [step(1, "Done one", true), step(2, "<b>Bold</b> field"), step(3, "Two"), step(4, "Three"), step(5, "Four"), step(6, "Five")],
+    pictures: [{ path: "/x/search-before.png", by: "you" }, { path: "/x/search-after.png", by: "you" }] });
+  const peek = oneByAttr(oneByAttr(await get(await serve(t, where.main)), "data-story", 6), "data-peek-body");
+  assert.deepEqual(byAttr(peek, "data-peek-step").map(text), ["<b>Bold</b> field", "Two", "Three", "Four"], "the open steps, 4 at most, as text");
+  assert.doesNotMatch(peek, /<b>Bold/);
+  assert.match(text(peek), /\+1 more/);
+  assert.match(peek, /<img\b[^>]*src="\/api\/pictures\/search-after\.png"[^>]*loading="lazy"/);
+});
+
 test("under 1100 px: stage tabs, one per column with its count", async (t) => {
   const where = board3(t);
   const page = await get(await serve(t, where.main));
