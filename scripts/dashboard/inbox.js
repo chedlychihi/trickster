@@ -2,7 +2,7 @@
 const { esc, part } = require("./html");
 const { stageGlyph } = require("./stages");
 const { mainsOf, href } = require("./filters");
-const { openFor } = require("../story/mains");
+const { inFlight, capOf } = require("../story/mains");
 function inboxOf(state) {
   const all = state.list.items.filter((one) => one.stage === "inbox" && one.level !== "main");
   const rows = all.filter((one) => !(one.snoozeUntil && Date.parse(one.snoozeUntil) > state.now) && !(one.snoozeOn && (() => {
@@ -12,12 +12,12 @@ function inboxOf(state) {
   const stale = (item) => state.now - Date.parse(item.touchedAt) >= (state.config.stories.staleDays * 86400000);
   return { rows, stale, n: rows.length, snoozed: all.length - rows.length, staleN: rows.filter(stale).length };
 }
-/** The main-story menu's options (triage, Edit): a full one disabled, unless it is the story's own (selected) */
+/** The main-story menu's options (triage, Edit): the stories in flight out of the cap; planned stories are uncapped, so none is disabled */
 function mainOptions(state, selected = null) {
-  const cap = state.config.stories.caps.openPerMain;
+  const cap = capOf(state.config, "inFlightPerMain");
   return mainsOf(state.list.items).filter((one) => one.stage !== "done").map((main) => {
-    const n = openFor(state.list, main.id).length, own = main.id === selected;
-    return `<option value="${main.id}"${n >= cap && !own ? " disabled" : ""}${own ? " selected" : ""}>#${main.id} ${esc(main.title)} · ${n}/${cap} open${n >= cap ? " · full" : ""}</option>`;
+    const n = inFlight(state.list, main.id).length;
+    return `<option value="${main.id}"${main.id === selected ? " selected" : ""}>#${main.id} ${esc(main.title)} · ${n}/${cap} in flight</option>`;
   }).join("");
 }
 function triageForms(item, state) {

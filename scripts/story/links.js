@@ -1,5 +1,5 @@
-// Linked stories and waits. A sub-story has `parent: <main story id>`, one level only, with a configured open cap (5 by default)
-// unless the user's OK (the orchestrator keeps control of splits); a plain main story (no PR of its own) takes its stage
+// Linked stories and waits. A sub-story has `parent: <main story id>`, one level only, planned stories uncapped (the caps
+// count work in flight, mains.js); a plain main story (no PR of its own) takes its stage
 // from its sub-stories. A story may wait for other stories or PRs (`after`): it is ready once they are all merged
 // (readyAt, the top of Next). Pure rules on a list. Tests: test/phase3-stories.test.js.
 const { WORKFLOW } = require("./stages");
@@ -19,17 +19,13 @@ function groupStage(children) {
   return open.map((child) => child.stage).sort((a, b) => WORKFLOW.indexOf(a) - WORKFLOW.indexOf(b))[0];
 }
 
-/** { ok: true } or a refusal for story `id` getting `parent` (force: the user's OK past the cap) */
-function checkParent(items, id, parent, { force = false, cap = 5 } = {}) {
+/** { ok: true } or a refusal for story `id` getting `parent` */
+function checkParent(items, id, parent) {
   if (id === parent) return refusal(400, `#${id} can't be its own main story`);
   const target = items.find((item) => item.id === parent);
   if (!target) return refusal(404, `No story #${parent}`);
   if (items.some((item) => item.parent === id)) return refusal(400, `#${id} has sub-stories: a sub-story can't have its own (one level only)`);
   if (target.parent) return refusal(400, `#${parent} is a sub-story of #${target.parent}: a main story can't be a sub-story (one level only)`);
-  const open = items.filter((item) => item.parent === parent && item.id !== id && !["done", "inbox"].includes(item.stage));
-  if (!force && open.length >= cap) {
-    return refusal(409, `#${parent} has ${cap} open sub-stories (${cap}/${cap} open; ${open.map((item) => `#${item.id}`).join(", ")}): add it as a step on #${parent}, merge it into one of them, or --force-split with the user's OK`);
-  }
   return { ok: true };
 }
 

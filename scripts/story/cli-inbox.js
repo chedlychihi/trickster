@@ -64,6 +64,7 @@ function run(command, rest, { store, env, out, err, local, cwd }) {
     if (ref.error) return fail(ref.error);
     fields[key] = Number(ref.id);
   }
+  if (option("--moves") !== undefined) fields.moves = Number(option("--moves"));
   if (command === "answer") return mutate((list) => S.stepStory(list, target.id, { step, answer: rest[1] ?? "" }, options));
   if (command === "log") {
     const flags = ["--kind", "--by", ...OPTIONS.map((name) => `--${name}`)];

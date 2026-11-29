@@ -142,7 +142,7 @@ test("Refused steps, ticks and notes: each status and text; nothing written", as
   assert.equal(snapshot(where), saved);
 });
 
-test("Refused Edits: the shape check per key, the story rules, the full main story, the fact-decided PR, the card-fixed kind; nothing written", async (t) => {
+test("Refused Edits: the shape check per key, the story rules, the fact-decided PR, the card-fixed kind; nothing written", async (t) => {
   const { where, send } = await setup(t);
   const saved = snapshot(where);
   const edit = (fields) => send(PANEL, "edit", { fields });
@@ -155,7 +155,6 @@ test("Refused Edits: the shape check per key, the story rules, the full main sto
   await refused(edit({ title: 5 }), 400, /^Edit: title must be a string$/);
   await refused(edit({ title: "x".repeat(121) }), 400, /^A title is 120 characters at most \(the rest goes in its details\)$/);
   await refused(edit({ doneWhen: ["1", "2", "3", "4", "5", "6"] }), 400, /^Done when needs at most 5 nonempty lines, each at most 120 characters$/);
-  await refused(edit({ parent: 1 }), 409, /^#1: 4\/4 open$/);
   await refused(edit({ pr: 42 }), 409, /^#27 pr follows from pr-opened: record a fact, or --force "<reason>"$/);
   await refused(edit({ kind: "fix" }), 409, /^#27's kind is fixed \(feature\): it has a job card/);
   assert.equal(snapshot(where), saved);

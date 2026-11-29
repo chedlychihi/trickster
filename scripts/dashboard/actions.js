@@ -64,7 +64,7 @@ function stop(store, id, now) {
   }
   return { status: 202 };
 }
-/** A sub-story added under an active main story, through `story add`'s own rules (a full main story queues it) */
+/** A sub-story added under an active main story, through `story add`'s own rules (planned stories are uncapped) */
 function addSub(store, id, body, now) {
   return store.change((list) => {
     const found = findMain(list, id);

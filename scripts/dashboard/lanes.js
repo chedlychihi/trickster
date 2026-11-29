@@ -2,7 +2,7 @@
 const { esc, part, plural } = require("./html");
 const { stageGlyph } = require("./stages");
 const { mainsOf, mainOf, href } = require("./filters");
-const { openFor } = require("../story/mains");
+const { inFlight, capOf } = require("../story/mains");
 const { mainLaneShown } = require("./linked");
 const { shortLabel } = require("./board-card");
 const { partsOf, trackHtml, needsMarker } = require("./goal");
@@ -22,16 +22,16 @@ function columnHeads(state, query, columns, items, where) {
 /** The label column of a main story's lane (Group by main, version B): #id, name, the parts track, "N of M merged", the needs marker, its own main and its agents */
 function laneLabel(main, state, where, cap) {
   const parts = partsOf(main, state, where), merged = parts.filter((one) => one.state === "merged").length, agents = parts.filter((one) => one.agent).length;
-  const parent = mainOf(main, state.list.items), open = openFor(state.list, main.id).length;
+  const parent = mainOf(main, state.list.items), open = inFlight(state.list, main.id).length;
   return `<div class="lane-label" data-lane-label><span class="ll-head"><span class="id">#${main.id}</span><b title="${esc(main.title)}">${esc(shortLabel(main))}</b></span>${trackHtml(parts)}`
     + `<span class="ll-line"><span class="ll-merged">${merged} of ${parts.length} merged</span>${needsMarker(parts)}</span>`
     + `<span class="ll-line">${parent ? `<span class="muted" data-lane-parent>${esc(shortLabel(parent))}</span>` : ""}${agents ? `<span class="muted" data-lane-agents>${plural(agents, "agent")}</span>` : ""}`
-    + `<span class="lane-cap${open >= cap ? " amber" : ""}"${open >= cap ? ' title="Full: new stories for it wait in the Inbox"' : ""}>${open}/${cap} open</span></span></div>`;
+    + `<span class="lane-cap${open >= cap ? " amber" : ""}"${open >= cap ? ' title="Full: a new start waits in To do"' : ""}>${open}/${cap} in flight</span></span></div>`;
 }
 /** The lane of the stories outside every main story: "No main", its meaning and how many are open */
 const noMainLabel = (state) => `<div class="lane-label" data-lane-label><span class="ll-head"><b>No main</b></span><span class="muted">stories outside a main story</span><span class="muted">${state.list.items.filter((item) => item.level !== "main" && !mainOf(item, state.list.items) && !["done", "inbox", "hold"].includes(item.stage)).length} open</span></div>`;
 function lanesBlock(state, query, columns, items, where, card, predicate) {
-  const all = state.list.items, cap = state.config.stories.caps.openPerMain;
+  const all = state.list.items, cap = capOf(state.config, "inFlightPerMain");
   const mains = [...mainsOf(all).filter((main) => mainLaneShown(main, query)), null];
   return part("lanes", mains.map((main) => {
     const id = main?.id || "none", members = items.filter((item) => (mainOf(item, all)?.id || "none") === id);

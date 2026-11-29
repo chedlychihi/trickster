@@ -10,7 +10,7 @@ const { ghJson } = require("../lib/gh");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { localIdOf } = require("./sync");
 const { noTick } = require("./steps");
-const { openFor, active } = require("./mains");
+const { inFlight, capOf, active } = require("./mains");
 
 const MAX_OPEN = 10;
 const CUT_AT = 120; // the old step limit: a text stored at it with its whole text in details was cut
@@ -26,7 +26,7 @@ const merged = (item, facts, { prs = [], clone = null } = {}) => Boolean(item.li
 /**
  * The breaks of the list: [{ invariant, story, cause, fix }], at most one per invariant and story, in invariant
  * order. prs: gh's [{ number, state, headRefName }], null when gh is absent (invariant 8 skipped); worktrees:
- * [{ path, branch }]; config: the caps (stories.caps.openPerMain).
+ * [{ path, branch }]; config: the caps (stories.caps.inFlightPerMain).
  */
 function checkInvariants({ items = [], facts = [], prs = [], worktrees = [], clone = null, config = {} }) {
   const factsOf = new Map();
@@ -37,7 +37,7 @@ function checkInvariants({ items = [], facts = [], prs = [], worktrees = [], clo
   const has = (id, kind, pr) => (factsOf.get(id) || []).some((one) => one.kind === kind && (pr === undefined || Number(one.data?.pr) === Number(pr)));
   const prOf = (number) => (prs || []).find((one) => Number(one.number) === Number(number)) || null;
   const isMerged = (item) => merged(item, factsOf.get(item.id), { prs, clone });
-  const cap = config.stories?.caps?.openPerMain ?? 5;
+  const cap = capOf(config, "inFlightPerMain");
   const found = [];
   const add = (invariant, item, cause, fix) => {
     if (!found.some((one) => one.invariant === invariant && one.story === item.id)) found.push({ invariant, story: item.id, title: item.title, cause, fix });
@@ -55,7 +55,7 @@ function checkInvariants({ items = [], facts = [], prs = [], worktrees = [], clo
     const hand = (factsOf.get(item.id) || []).find((one) => AGENT_FACTS.includes(one.kind) && one.via !== undefined && !VIA_OK.includes(one.via));
     if (hand) add(6, item, `${hand.kind} fact written by hand (via ${hand.via}, by ${hand.by})`, `trickster story log ${item.id} --kind note "<why it stands>"; the next one comes from its hook or tool`);
     const main = item.stage === "inbox" && item.parent ? items.find((one) => one.id === Number(item.parent) && one.level === "main") : null;
-    if (main && openFor({ items }, main.id).length >= cap) add(7, item, `queued in the Inbox by main #${main.id}'s cap (${cap}), not in To do with a cap fact`, `trickster story triage ${item.id} accept --main ${main.id} once the main has room`);
+    if (main && inFlight({ items }, main.id).length >= cap) add(7, item, `queued in the Inbox by main #${main.id}'s cap (${cap} in flight), not in To do with a cap fact`, `trickster story triage ${item.id} accept --main ${main.id} once the main has room`);
   }
   if (prs) {
     for (const item of items) {
