@@ -45,7 +45,7 @@ test("Waiting first use: no panel while no story waits; one appears with the fir
   const id = p.id("Lane lock");
   const dashboard = await serve(t, p.main);
   assert.equal(byAttr(await get(dashboard), "data-panel", "first-use").length, 0, "0 stories: hidden");
-  p.ok("fact", String(id), "first-use", "--force", "test setup: no tool wrote it", "waiting");
+  p.ok("fact", String(id), "first-use", "waiting", "--force", "test setup: no tool wrote it");
   assert.equal(byAttr(oneByAttr(await get(dashboard), "data-panel", "first-use"), "data-first-use").length, 1);
   assert.equal((await post(dashboard, `/api/story/${id}/first-use`, {})).status, 200);
   assert.equal(byAttr(await get(dashboard), "data-panel", "first-use").length, 0, "used: hidden again");
