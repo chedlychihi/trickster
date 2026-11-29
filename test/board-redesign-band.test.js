@@ -57,6 +57,18 @@ test("band: a run whose process ends after the state was read is not drawn as in
   assert.equal(band(lib("dashboard", "board.js").boardPage(state, registry)), null, "ended between the read and the draw");
 });
 
+test("band: a ship whose lanes are done but whose PR step is pending is in flight while its pid lives, never with a dead pid", async (t) => {
+  const where = board3(t, { withRuns: false });
+  const lanes = [{ name: "unit", status: "green", seconds: 60 }];
+  const steps = [{ name: "sync", status: "green", seconds: 3 }, { name: "push", status: "green", seconds: 2 }, { name: "PR", status: "running", startedAt: stamp(10000) }];
+  where.record("2600-pr", { at: stamp(2 * 60000), pid: process.pid, kind: "ship", branch: "feature/a-6-search", pr: 31, story: 6, lanes, steps });
+  where.record("2700-gone", { at: stamp(2 * 60000), pid: await deadPid(t), kind: "ship", branch: "fix/a-7-filters", pr: 12, story: 7, lanes, steps });
+  const inflight = band(await get(await serve(t, where.main)));
+  assert.ok(inflight, "the band is drawn");
+  assert.deepEqual(byAttr(inflight, "data-check-running").map((row) => attr(row, "data-check-running")), ["2600-pr"]);
+  assert.deepEqual(nodes(oneByAttr(inflight, "data-check-running", "2600-pr")).at(-1), ["PR", "running"]);
+});
+
 test("band: a ship's graph is sync, its lanes, PR; a train's is sync, merge gate, merge, tag; each node's state from its step or lane", async (t) => {
   const where = board3(t, { withRuns: false });
   const live = { pid: process.pid, at: stamp(4 * 60000) };
