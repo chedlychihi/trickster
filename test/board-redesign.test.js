@@ -244,6 +244,26 @@ test("peek content: a card's open steps capped at 4 with +N more, escaped; its p
   assert.doesNotMatch(peek, /<img\b/);
 });
 
+// First use (owner decision 29-11 on #342): when a story merges, its job card's "First real run" section, or one in a
+// spec its card names, writes `first-use waiting` once (Try: its first line); Mark used then writes `first-use done`.
+test("first use: a merge writes first-use waiting when the card or its spec asks for a real run, once; none without one", (t) => {
+  const { storyProject } = require("./helpers/story-mgmt");
+  const p = storyProject(t);
+  for (const title of ["Card run", "Spec run", "No run"]) p.ok("add", title, "--kind", "feature");
+  const [card, spec, none] = ["Card run", "Spec run", "No run"].map((title) => p.id(title));
+  const cards = lib("story", "cards.js");
+  cards.saveCard(p.state, card, "## Problem\nx\n\n## First real run\n- Start the dashboard on a temp project and shoot it\n- Stop it");
+  fs.mkdirSync(path.join(p.main, "docs", "specs"), { recursive: true });
+  fs.writeFileSync(path.join(p.main, "docs", "specs", "lane-lock.md"), "# Lane lock\n\n## First real run\nRun two worktrees' checks at once.\n");
+  cards.saveCard(p.state, spec, "## Problem\nSpec: `docs/specs/lane-lock.md`");
+  cards.saveCard(p.state, none, "## Problem\nNothing to try");
+  for (const [id, pr] of [[card, 5], [spec, 6], [none, 7], [card, 8]]) p.ok("fact", String(id), "merged", "--data", JSON.stringify({ pr }));
+  const firstUse = (id) => p.facts().filter((one) => one.kind === "first-use" && String(one.story).replace(/^[a-z]-/, "") === String(id));
+  assert.deepEqual(firstUse(card).map((one) => [one.data.value, one.data.try]), [["waiting", "Start the dashboard on a temp project and shoot it"]], "once, from the card");
+  assert.deepEqual(firstUse(spec).map((one) => [one.data.value, one.data.try]), [["waiting", "Run two worktrees' checks at once."]], "from the spec the card names");
+  assert.deepEqual(firstUse(none), []);
+});
+
 // Look OK / Needs changes from the peek (owner decision 29-11 on #342): POST /api/story/<id>/look is the owner's, from
 // the dashboard page only: the start token plus the browser's same-origin fetch (`Sec-Fetch-Site: same-origin`); an
 // agent's call (no browser fetch) and a call without the token are refused and write nothing.
