@@ -18,7 +18,9 @@ function consoleLine(raw, last) {
   const line = String(raw ?? "");
   const tone = /\u001b\[(?:1;)?31m/.test(line) || /^not ok\b/.test(line.replace(/\u001b\[[\d;]*m/g, "")) ? "red" : /\u001b\[(?:1;)?32m/.test(line) ? "green" : "";
   const plain = line.replace(/\u001b\[[\d;]*[A-Za-z]/g, "")
-    .replace(/(?:[A-Za-z]:)?(?:[\\/][^\\/\s:"'<>]+)+[\\/]([^\\/\s:"'<>]+)/g, "$1");
+    // a path starts at a drive (C:\) or a root slash after a space, quote or bracket; its folders may hold spaces up to
+    // the last separator. shortcut: two paths on one line with a space between them merge into the second's file name
+    .replace(/(?:\b[A-Za-z]:[\\/]|(?<=^|[\s("'=[])[\\/])(?:[^\\/:"'<>()\n]*[\\/])*([^\\/\s:"'<>()]+)/g, "$1");
   return `<div class="con-line${tone ? ` ${tone}` : ""}" data-line${last ? " data-caret" : ""}>${esc(plain)}</div>`;
 }
 
