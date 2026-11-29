@@ -8,6 +8,13 @@
         ]
       }
     ],
+    "PreCompact": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" checkpoint", "timeout": 15 }
+        ]
+      }
+    ],
     "UserPromptSubmit": [
       {
         "hooks": [

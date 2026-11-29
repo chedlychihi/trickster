@@ -6,7 +6,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { readJson, writeJson } = require("../lib/artifacts");
+const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { iso } = require("./text");
 
 const STATUSES = ["DONE", "DONE_WITH_CONCERNS", "BLOCKED"];
@@ -72,4 +72,18 @@ function saveSession(stateDir, text, { now = Date.now() } = {}) {
 
 const readSession = (stateDir) => readJson(path.join(folderOf(stateDir), "session.json"), null);
 
-module.exports = { STATUSES, problemsOf, writeHandoff, readHandoff, saveSession, readSession };
+/**
+ * The checkpoint (a hook's hand-off, docs/specs/session-checkpoint.md) saved into session.json's own `checkpoint` field,
+ * replacing the last one; the person's text and history stay. Under the file's lock; a file that does not parse throws
+ * (it is left as it is, never set aside by a hook)
+ */
+function saveCheckpoint(stateDir, checkpoint) {
+  const file = path.join(folderOf(stateDir), "session.json");
+  return withLock(file, () => {
+    let before = {};
+    try { before = JSON.parse(fs.readFileSync(file, "utf8").replace(/^﻿/, "")); } catch (error) { if (error.code !== "ENOENT") throw error; }
+    writeJson(file, { ...before, checkpoint });
+  });
+}
+
+module.exports = { STATUSES, problemsOf, writeHandoff, readHandoff, saveSession, readSession, saveCheckpoint };

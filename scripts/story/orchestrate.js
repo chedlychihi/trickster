@@ -15,7 +15,7 @@ const { readOpenIssues, unlinkedIssues, GH_UNREADABLE } = require("./issue-intak
 const HOUR = 3600000;
 const DAY = 24 * HOUR;
 const SHIPPING = ["building", "checks", "look", "merge"];
-const WORKING = ["tests", "building", "checks"];
+const WORKING = require("./checkpoint").LIVE_STAGES;
 const ORDER = ["ready-to-ship", "merged-not-moved", "agent-silent", "work-not-started", "stalled"];
 const FIX = "trickster story orchestrate --fix";
 const age = (iso, now) => (iso ? now - Date.parse(iso) : Infinity);
@@ -105,7 +105,9 @@ function main(rest, { store, env, out, cwd = process.cwd() }) {
   try { release = acquireCoordinator(path.join(store.dir, "coordinator.json")); } catch (error) { out(error.message); return 1; }
   try {
     const session = require("./handoffs").readSession(store.dir);
-    if (session) out(`Hand-off (saved ${session.at}):\n${session.text}\n`);
+    if (session?.text) out(`Hand-off (saved ${session.at}):\n${session.text}\n`);
+    // the compact's checkpoint, unless a person's hand-off is newer (docs/specs/session-checkpoint.md, Flow 5)
+    if (session?.checkpoint?.text && !(session.text && Date.parse(session.at) > Date.parse(session.checkpoint.at))) out(`${session.checkpoint.text}\n`);
     const data = gather(store, { env, cwd });
     if (rest.includes("--fix")) for (const change of store.reconcile().changes || []) out(`fixed #${change.story}: ${change.field} ${change.old ?? "none"} → ${change.new ?? "none"} (${change.why})`);
     const list = store.read();

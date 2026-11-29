@@ -117,7 +117,7 @@ function run(command, rest, { store, env = process.env, out = console.log, err =
         return 0;
       }
       if (sub === "session") {
-        if (id === undefined) { const saved = handoffs.readSession(store.dir); out(saved ? `Hand-off (saved ${saved.at}):\n${saved.text}` : "No hand-off saved"); return 0; }
+        if (id === undefined) { const saved = handoffs.readSession(store.dir); out(saved?.text ? `Hand-off (saved ${saved.at}):\n${saved.text}` : "No hand-off saved"); return 0; }
         const done = handoffs.saveSession(store.dir, id, { now });
         if (done.error) return fail(done.error);
         out("Session hand-off saved");

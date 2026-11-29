@@ -62,6 +62,16 @@ Not included: a `HANDOFF.md` mirror; a model-written checkpoint summary; warning
 Open questions: none. The spec review (29-11) checked the PreCompact and SessionStart `compact` payloads from what it
   knows of the docs. The real run confirms them.
 
+## Spec values
+
+- `handoff.warnTokens`: integer, at least 1000, default 120000. `handoff.checkpoint`: boolean, default true.
+- Context size: `input_tokens + cache_read_input_tokens + cache_creation_input_tokens` of the last main-thread entry
+  with usage; the transcript's last 256 KB only.
+- Warning lines: "Context <n>k: run /compact now (work is live; a checkpoint is saved first)." and "Context <n>k: save the
+  hand-off (`trickster story handoff session …`), then /clear and orchestrate."; <n> is the size over 1000, rounded.
+- Checkpoint: at most 4000 characters, the template of Flow 3; `history` keeps human hand-offs only.
+- Hand-off lines added to session-end step 5: "Milestones this session: …" and "Next: …".
+
 ## Test plan
 
 - Size: the last usage sums to 119999 → no line; 120000 → the line once; a second prompt → none; after a checkpoint
@@ -83,3 +93,15 @@ Open questions: none. The spec review (29-11) checked the PreCompact and Session
   defaults.
 - Real run: one long session through Claude Code with `warnTokens: 1000`: the warning shows, `/compact` saves the
   checkpoint, and the compacted session shows it.
+
+## Status
+
+Built on branch `feature/a-249-session-checkpoint`; tests first: 1293b63. Hooks `checkpoint` (PreCompact) and the
+context warning in `guided-collab` (`scripts/hooks/context-size.js`), the text in `scripts/story/checkpoint.js`,
+`saveCheckpoint` in `handoffs.js`, orchestrate and welcome (source `compact`), keys in `scripts/lib/config-handoff.js`,
+skills `session-end` step 5 and `orchestrate`. Readings settled with the owner's builder brief: "In flight" lines are
+the stages `tests`, `building` and `checks` (as Live); a checkpoint with no hand-off makes a `session.json` holding only
+`checkpoint`; a broken `session.json` logs a `hook-failed` fact naming `checkpoint`; "Context 120k" is the size over
+1000, rounded; Agents lines read "<role> on #<id>"; a person's hand-off (`saveSession`) drops the checkpoint. Over 4000
+characters the "Path left" titles go first, then the last "In flight" lines become "+<n> more (trickster story list)".
+Not run yet: the real run of the Test plan.
