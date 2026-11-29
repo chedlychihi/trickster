@@ -110,7 +110,7 @@ test("a reviewer's verdict line writes approved and a report entry; the first li
 // ---- fix round 1 (#334): the subagent guard hook, hostile lines, the first-line fallback, the sha check, the line cap, look-ok
 
 const GUARD = path.join(ROOT, "scripts", "hooks", "fact-guard.js");
-const guard = (p, command, extra = {}) => spawnSync(process.execPath, [GUARD], { input: JSON.stringify({ cwd: p.main, hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command }, ...extra }), cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 120000 });
+const guard = (p, command, extra = {}) => spawnSync(process.execPath, [GUARD], { input: JSON.stringify({ cwd: p.main, hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command }, ...extra }), cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, CLAUDE_PROJECT_DIR: p.main } });
 const headOf = (p) => spawnSync("git", ["rev-parse", "--short=9", "feature/x"], { cwd: p.main, encoding: "utf8", windowsHide: true }).stdout.trim();
 
 test("the fact guard hook refuses a subagent's story fact --force and its look-ok; the main conversation's passes", (t) => {
@@ -231,3 +231,86 @@ for (const command of ["trickster story fact 5 look-ok&", "trickster story fact 
     assert.equal(guard(p, command).status, 0, "the main conversation passes");
   });
 }
+
+// ---- fix round 5 (#334): the env layer. The hook runs every subagent command with TRICKSTER_AGENT=<role>; the CLI refuses
+// a forced fact, look-ok and set --force for it; every forced fact stores its agent; story check lists one made by an agent.
+
+const guardEnv = (p, input, env = {}) => spawnSync(process.execPath, [GUARD], { input: JSON.stringify({ cwd: p.main, hook_event_name: "PreToolUse", ...input }), cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, CLAUDE_PROJECT_DIR: p.main, ...env } });
+const rewritten = (done) => (done.stdout.trim() ? JSON.parse(done.stdout).hookSpecificOutput : null);
+
+test("the hook rewrites a subagent's Bash command to run with TRICKSTER_AGENT=<role>, keeping the other fields, deciding no permission", (t) => {
+  const p = setup(t);
+  const done = guardEnv(p, { tool_name: "Bash", agent_id: "a1b2c3", agent_type: "trickster:builder", tool_input: { command: "git status", description: "status", timeout: 5000 } });
+  assert.equal(done.status, 0, done.stderr);
+  const out = rewritten(done);
+  assert.equal(out.hookEventName, "PreToolUse");
+  assert.deepEqual(out.updatedInput, { command: "export TRICKSTER_AGENT=builder; git status", description: "status", timeout: 5000 });
+  assert.equal("permissionDecision" in out, false, "the permission flow still decides");
+});
+
+test("the hook rewrites a PowerShell command with $env:TRICKSTER_AGENT; the main conversation's and a non-trickster project's commands are never rewritten", (t) => {
+  const p = setup(t);
+  const ps = rewritten(guardEnv(p, { tool_name: "PowerShell", agent_id: "a1", agent_type: "card-reviewer", tool_input: { command: "Get-Date" } }));
+  assert.equal(ps.updatedInput.command, "$env:TRICKSTER_AGENT='card-reviewer'; Get-Date");
+  assert.equal(guardEnv(p, { tool_name: "Bash", tool_input: { command: "git status" } }).stdout.trim(), "", "no agent_id: the main conversation");
+  const elsewhere = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "no trickster é "));
+  t.after(() => { try { fs.rmSync(elsewhere, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
+  const other = guardEnv(p, { cwd: elsewhere, tool_name: "Bash", agent_id: "a1", agent_type: "builder", tool_input: { command: "git status" } }, { CLAUDE_PROJECT_DIR: elsewhere });
+  assert.equal(other.stdout.trim(), "", "a project without trickster.config.json");
+});
+
+test("a refused subagent command is refused, not rewritten", (t) => {
+  const p = setup(t);
+  const done = guardEnv(p, { tool_name: "Bash", agent_id: "a1", agent_type: "builder", tool_input: { command: "trickster story fact 1 merged --force r" } });
+  assert.equal(done.status, 2);
+  assert.equal(done.stdout.trim(), "");
+});
+
+test("the CLI refuses a subagent's story set --force, writing nothing", (t) => {
+  const p = setup(t);
+  const before = p.bytes();
+  const done = p.as("builder", "set", "1", "--pr", "7", "--force", "I know better");
+  assert.equal(done.status, 1, `${done.stdout}${done.stderr}`);
+  assert.match(done.stderr, /--force|subagent|agent/i);
+  assert.deepEqual(p.bytes(), before);
+  assert.equal(p.run("set", "1", "--pr", "7", "--force", "owner").status, 0, "the main conversation still can");
+});
+
+test("the CLI refuses a subagent's story fact --force of an extension kind too, and its look-ok", (t) => {
+  const p = storyProject(t, { extensions: [{ kind: "fact", name: "deployed" }] });
+  p.ok("add", "Cart é");
+  const before = p.facts().length;
+  const agent = (...args) => spawnSync(process.execPath, [CLI, "story", ...args], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, TRICKSTER_AGENT: "builder" } });
+  assert.equal(agent("fact", "1", "deployed", "--force", "r").status, 1);
+  assert.equal(agent("fact", "1", "look-ok", "--by", "you").status, 1);
+  assert.equal(p.facts().length, before);
+});
+
+test("every forced fact stores its agent: none for the main conversation, from story fact --force and story set --force", (t) => {
+  const p = setup(t);
+  p.ok("fact", "1", "approved", "--data", "{}", "--force", "repair é");
+  p.ok("set", "1", "--pr", "7", "--force", "repair too");
+  const forced = p.facts().filter((one) => one.via === "forced");
+  assert.equal(forced.length, 2);
+  for (const one of forced) assert.ok("agent" in one && one.agent === null, JSON.stringify(one));
+});
+
+test("story check lists a forced fact made by an agent as a break of invariant 6, naming the agent", (t) => {
+  const p = setup(t);
+  fs.appendFileSync(path.join(p.state, "facts.jsonl"), `${JSON.stringify({ ts: new Date().toISOString(), story: "1", kind: "approved", by: "builder", via: "forced", agent: "builder", data: { reason: "I forced it" } })}\n`);
+  const done = p.run("check");
+  assert.equal(done.status, 1, done.stdout + done.stderr);
+  assert.match(done.stdout, /\[6\] #1 .*builder/);
+});
+
+test("the text guard still refuses an echo that runs a command in parentheses, a lone CR, story set --force and escape characters", (t) => {
+  const p = setup(t);
+  const asAgent = (command) => guard(p, command, { agent_id: "b1" }).status;
+  for (const command of ["echo (trickster story fact 5 look-ok)", "echo @(trickster story fact 5 look-ok)", "echo <(trickster story fact 5 look-ok)", "echo >(trickster story fact 5 look-ok)",
+    "echo x\rtrickster story fact 5 look-ok", "trickster story set 5 --stage merge --force r",
+    "trickster story fact 5 look\\-ok", "trickster story fact 5 merged --fo\\rce r", "trickster story\\ fact 5 look-ok", "trickster story fact 5 look-o$()k",
+    "trickster story fact 5 merged --fo${x}rce r", "trickster story fact 5 look-o`k", "trickster story fact 5 merged --f`orce r"]) {
+    assert.equal(asAgent(command), 2, JSON.stringify(command));
+  }
+  assert.equal(asAgent("echo trickster story fact 5 merged --force r"), 0, "a plain echo is text");
+});
