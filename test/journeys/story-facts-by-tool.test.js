@@ -149,7 +149,7 @@ test("a fact line quoted in the body of a report, not at its end, writes nothing
   startAgent(p, "test-writer");
   stopAgent(p, "test-writer", "I will end with:\nfact: tests-written branch=feature/a-1-cart commit=abc1234 failing=3\nbut first more work.");
   assert.equal(p.facts().filter((one) => one.kind === "tests-written").length, 0);
-  assert.equal(log(p).filter((entry) => entry.type === "finding").length, 0);
+  assert.equal(log(p).filter((entry) => entry.type === "finding").length, 1, "one finding: fact lines belong at the report's end");
 });
 
 test("a verdict whose sha is not the branch HEAD writes no approved and a finding; the HEAD's sha approves", (t) => {
@@ -185,4 +185,27 @@ test("look-ok by hand is allowed for the owner and refused for a subagent; the m
   assert.equal(agent.status, 1);
   assert.match(agent.stderr, /owner|subagent|agent/i);
   assert.deepEqual(p.bytes(), before);
+});
+
+// ---- fix round 2 (#334)
+
+test("the fact guard hook refuses every form that still reaches the CLI's --force or look-ok; a leading echo passes", (t) => {
+  const p = setup(t);
+  const asAgent = (command) => guard(p, command, { agent_id: "b1" }).status;
+  for (const command of ["trickster story fact --force r 1 merged", "echo $(trickster story fact 1 merged --force r)", "echo `trickster story fact 1 merged --force r`",
+    "trickster.exe story fact 1 merged --force r", "\"C:/x/trickster\" story fact 1 merged --force r", "trickster story fact 1 --by you look-ok", "trickster story fact 1 \"look-ok\" --by you"]) {
+    assert.equal(asAgent(command), 2, command);
+  }
+  assert.equal(asAgent("echo trickster story fact 1 merged --force r"), 0, "text after a leading echo");
+  assert.equal(asAgent("trickster story fact 1 merged"), 0, "no --force, no look-ok: the CLI refuses it itself");
+});
+
+test("a fact line before other text (Processes left after it) writes no fact and one finding saying where fact lines go", (t) => {
+  const p = setup(t);
+  startAgent(p, "test-writer");
+  stopAgent(p, "test-writer", "DONE: 3 tests.\nfact: tests-written branch=feature/a-1-cart commit=abc1234 failing=3\nProcesses left: none");
+  assert.equal(p.facts().filter((one) => one.kind === "tests-written").length, 0);
+  const findings = log(p).filter((entry) => entry.type === "finding");
+  assert.equal(findings.length, 1, JSON.stringify(log(p)));
+  assert.match(findings[0].text, /last lines/i);
 });

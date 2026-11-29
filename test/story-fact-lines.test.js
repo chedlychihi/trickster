@@ -60,3 +60,10 @@ test("a bad line names its kind, so the hook can keep the first-line fallback of
   assert.equal(parseReport("fact: built branch=x", "builder").bad[0].kind, "built");
   assert.equal(parseReport("verdict: APPROVED", "card-reviewer").bad[0].kind, "verdict");
 });
+
+test("strayOf names the fact and verdict lines that sit before other text, and none for a trailing block", () => {
+  const { strayOf } = require("../scripts/story/fact-lines");
+  assert.deepEqual(strayOf("fact: built branch=a commit=abc1234\nProcesses left: none"), ["fact: built branch=a commit=abc1234"]);
+  assert.deepEqual(strayOf("Processes left: none\nfact: built branch=a commit=abc1234\n"), []);
+  assert.deepEqual(strayOf("no lines at all"), []);
+});
