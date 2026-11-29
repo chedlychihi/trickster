@@ -51,12 +51,14 @@ test("mainLaneShown: an active main story has its lane; one at Done only when ?m
   assert.equal(mainLaneShown(closed, { main: "1" }), false);
 });
 
-test("parentChip: `↑ #p <main title>` with its title for a sub-story of a main story; none without one or under a plain story", () => {
+// rewritten for #342 (owner 29-11, board-redesign.md "Cards"): the main story's short label, its full name in title
+test("parentChip: the main story's short label ('B · #1' from a letter prefix, else '#1') with its full name in title; none without one or under a plain story", () => {
   const { parentChip } = linked();
   const items = [{ id: 1, level: "main", stage: "todo", title: 'Main "><b>x' }, { id: 6, level: "story", stage: "building", title: "Plain" }];
   const chip = parentChip(child(2, "building"), items);
-  assert.match(chip, /↑ #1 Main &quot;&gt;&lt;b&gt;x/);
-  assert.match(chip, /title="Sub-story of #1 Main &quot;&gt;&lt;b&gt;x"/);
+  assert.match(chip, /\sdata-main-label\b[^>]*>#1</);
+  assert.match(chip, /title="Main &quot;&gt;&lt;b&gt;x"/);
+  assert.match(parentChip(child(2, "building"), [{ ...items[0], title: "B. Dashboard parity" }]), />B · #1</);
   assert.equal(parentChip({ id: 5, stage: "todo", title: "Loose" }, items), "");
   assert.equal(parentChip(child(10, "todo", { parent: 6 }), items), "", "a raw parent that is no main story: no chip");
 });

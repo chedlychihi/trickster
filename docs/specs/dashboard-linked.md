@@ -15,7 +15,7 @@ Goal: from the Board alone the owner sees which main story a card belongs to, ho
   story's steps are, and can add or link sub-stories without a terminal.
 Who: the owner and collaborators, many times a day, from the Board and the story panel.
 Flow:
-  1. By main story (default): each lane head shows the restyled sub-stories bar and `N of M done`; no main card inside
+  1. By main story (`?group=main`, a Display option since #342; Flat is the default): each lane head shows the restyled sub-stories bar and `N of M done`; no main card inside
      a lane (the head already is one).
   2. Flat (`?group=off`): each active main story is a card in the column of its children's stage, with the bar, its
      first 2 sub-story lines and `+ n more`; every sub-story card carries the parent chip `↑ #p <main title>`.

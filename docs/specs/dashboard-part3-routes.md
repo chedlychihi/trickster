@@ -3,6 +3,10 @@
 
 Part of `docs/specs/dashboard-part3.md` (its head lines hold for this file: feature, flow, touches, reuse, after):
 who acts on the Board, the three POST routes, the running record a check writes, Running now and the sidebar.
+Changed by #342 (`docs/specs/board-redesign.md`, part 1): the Running now strip, the pipeline line and the Needs you
+strip give way to the In flight band (running checks, ships and trains: graph and live console), the rail (agents and
+last runs, Waiting first use), the stage bar with its legend and the header's needs-you popover; Flat is the default.
+The running record also carries each lane's live `tail` (its last 6 lines, at most once a second) and a ship's `steps`.
 Pictures: `docs/specs/pictures/dashboard-part3-1.png` (Running now), `-5.png` (Inbox forms).
 Targets: `docs/specs/pictures/dashboard-part3-1.png@1448485`, `-5.png@2383979` (owner confirmed)
 

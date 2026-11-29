@@ -28,61 +28,18 @@ async function setup(t) {
 
 test("1. By main story: A's head bar has a cell per child in its stage colour, `1 of 3 done`; B (Done) has no lane unless ?main=B; no main card and no chip in a lane", async (t) => {
   const { where, dashboard } = await setup(t);
-  const board = await page(dashboard);
+  const board = await page(dashboard, "/?group=main"); // By main story is a Display option (#342, dashboard-linked.md:18)
   const head = first(laneOf(board, where.A), "<summary\\b", "summary");
   const cells = elements(head, '<i\\b[^>]*\\stitle="#', "i");
   assert.deepEqual(cells.map((cell) => attr(cell, "title")), ["#28 Alpha build · building", "#29 Alpha next · todo", "#30 Alpha shipped · done"]);
   cells.forEach((cell, index) => assert.ok(attr(cell, "style").includes(stageColour(["building", "todo", "done"][index])), attr(cell, "style")));
   assert.match(text(head), /\b1 of 3 done\b/, "a child at stage Done counts without a resolution");
   assert.ok(!laneIds(board).includes(String(where.B)), "a main story at Done gets no lane");
-  assert.deepEqual(laneIds(await page(dashboard, `/?main=${where.B}`)), [String(where.B)], "?main=B names it: its lane is drawn");
+  assert.deepEqual(laneIds(await page(dashboard, `/?main=${where.B}&group=main`)), [String(where.B)], "?main=B names it: its lane is drawn");
   for (const lane of lanesOf(board)) {
     assert.doesNotMatch(lane, /data-story="(1|2|3|27|31)"/, `no main card inside lane ${attr(lane, "data-lane")}`);
     assert.ok(!text(lane).includes("↑ #"), `no parent chip inside lane ${attr(lane, "data-lane")}`);
   }
-});
-
-test("2. Flat: A's card in its children's column with 2 lines and `+ 1 more`; children carry the chip, no [A] prefix, no `part of #`; C beside its open children; B none; a filter hides A", async (t) => {
-  const { where, dashboard } = await setup(t);
-  const flat = await page(dashboard, "/?group=off");
-  const col = (id) => part(flat, `col-${id}`);
-  assert.ok(cardIds(col("todo")).includes(where.A), "A sits in To do, the earliest stage of its open children");
-  for (const id of COLUMNS.filter((one) => one !== "todo")) assert.ok(!cardIds(col(id)).includes(where.A), `A not in ${id}`);
-  const card = part(flat, `card-${where.A}`);
-  assert.ok(card, "A's card is its own part");
-  assert.deepEqual(elements(card, '<i\\b[^>]*\\stitle="#', "i").map((cell) => attr(cell, "title")).length, 3, "the bar on the main card");
-  assert.match(card, /href="\/story\/28"[\s\S]*href="\/story\/29"/, "its first 2 sub-stories as links, in order");
-  assert.doesNotMatch(card, /href="\/story\/30"/);
-  assert.match(text(card), /\+ 1 more/);
-  const child = part(flat, "card-28");
-  assert.match(text(child), /↑ #27 Alpha/);
-  assert.match(child, /title="Sub-story of #27 Alpha"/);
-  assert.ok(!text(child).includes("[Alpha]"), "the [main] title prefix is gone");
-  assert.doesNotMatch(flat, /part of #/);
-  assert.ok(cardIds(col("todo")).includes(where.C), "C's queued Inbox child is ignored: its card sits with its open children");
-  assert.ok(!cardIds(flat).includes(where.B), "a Done main story has no card");
-  const filtered = await page(dashboard, "/?group=off&milestone=v1");
-  assert.ok(!cardIds(filtered).includes(where.A), "no child of A has milestone v1");
-  assert.ok(cardIds(filtered).includes(where.C), "C's children 4 and 5 have v1");
-});
-
-test("2b. Flat main card: the main story's own milestone and tag chips under its title, then the bar and lines, then `☑ d/t` (as the panel counts), check dots and the PR row, as every card draws them (owner 28-11)", async (t) => {
-  const { where, dashboard } = await setup(t);
-  const res = { resolution: { kind: "wont-do", by: "you", at: "2026-11-27T10:00:00.000Z", reason: "no" } };
-  where.patch(where.A, { milestone: "v2", tag: "ui", link: { pr: 77 }, nextStep: 4,
-    steps: [{ id: 1, text: "One", done: true }, { id: 2, text: "Two", done: false }, { id: 3, text: "Three", done: false, ...res }] });
-  where.record("7000-main", { at: h.stamp(60000), pid: 1, branch: "feature/a-27-main", sha: "f".repeat(7), pr: 77, story: where.A,
-    lanes: [{ name: "unit", status: "green", seconds: 60 }, { name: "docs", status: "red", seconds: 30 }] });
-  const card = part(await page(dashboard, "/?group=off"), `card-${where.A}`);
-  assert.ok(card, "A's card");
-  const words = text(card);
-  assert.match(words, /\bv2\b/, "the milestone chip");
-  assert.match(card, /class="tag-chip"[^>]*>ui</, "the tag chip");
-  assert.match(words, /☑ 1\/2/, "a wont-do step is not counted, as in the panel's Steps");
-  for (const lane of [{ name: "unit", status: "green" }, { name: "docs", status: "red" }]) assert.ok(card.includes(laneDot(lane)), `lane dot ${lane.name}`);
-  assert.match(words, /PR #77/);
-  const at = ["card-title", "milestone-chip", "linked-bar", "/story/28", "☑ 1/2", "check-dots", "PR #77"].map((mark) => card.indexOf(mark));
-  assert.ok(at.every((one, index) => one >= 0 && (!index || one > at[index - 1])), `title, chips, bar, lines, steps, checks, PR in order: ${at}`);
 });
 
 test("4. Panel on A: `Sub-stories · 1 of 3 done`, 3 rows in order, Open next sub-story to #28, a rolled-up row for #28's PR; panel on D: no section", async (t) => {
@@ -150,28 +107,29 @@ test("6. Link existing: A's panel lists only stories with no main, not Inbox, no
   assert.match(text(subsOf(panelOf(await storyPage(dashboard, where.A), where.A))), /#34 Loose end/, "A's Sub-stories now lists D");
 });
 
-test("7. Live: an On hold child's card part carries the chip (By main story), a lane child's not; a child's move changes card-A and the col-* members", { timeout: 120000 }, async (t) => {
+// rewritten for #342 (owner 29-11): no main card in Flat; the chip is the main story's short label `[data-main-label]`
+test("7. Live: an On hold child's card part carries the main label (By main story), a lane child's not; a child's move changes the col-* members", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await setup(t);
-  assert.ok(!text((await ask(dashboard, "/api/part/card-28")).body).includes("↑ #"), "a child drawn in its lane: no chip");
+  assert.doesNotMatch((await ask(dashboard, "/api/part/card-28?group=main")).body, /data-main-label/, "a child drawn in its lane: no label");
   const reader = await stream(t, dashboard);
   await reader.waitFor((one) => one.events.length >= 1);
   where.move(29, "hold");
-  await reader.waitFor((one) => one.events.some((event) => event.event === "changed" && ["card-27", "col-todo", "col-building"].every((id) => event.data.parts.includes(id))));
+  await reader.waitFor((one) => one.events.some((event) => event.event === "changed" && ["col-todo", "col-hold"].every((id) => event.data.parts.includes(id))));
   const held = await ask(dashboard, "/api/part/card-29");
   assert.equal(held.status, 200);
-  assert.match(text(held.body), /↑ #27 Alpha/, "On hold is outside the lanes: the chip is in its one part");
-  assert.match(text((await ask(dashboard, "/api/part/card-27")).body), /#28 Alpha build/, "A's main card part draws its lines");
+  assert.match(held.body, /\sdata-main-label\b[^>]*title="Alpha"[^>]*>#27</, "On hold is outside the lanes: the label is in its one part");
 });
 
-test("Abuse: hostile titles come back escaped in the chip, the main card's lines, the bar, the panel rows and the Link list", async (t) => {
+// rewritten for #342 (owner 29-11): no main card in Flat; the main label carries the hostile name in its title, escaped
+test("Abuse: hostile titles come back escaped in the main label, the card, the panel rows and the Link list", async (t) => {
   const { where, dashboard } = await setup(t);
   const evil = 'Evil "><b>bold</b><script>alert(1)</script>';
   for (const id of [where.A, 28, where.D]) where.patch(id, { title: `${evil} ${id}` });
   const raw = (html) => { assert.ok(!html.includes('"><b>bold'), "no raw markup"); assert.ok(!html.includes("<script>alert(1)"), "no raw script"); };
   const flat = await page(dashboard, "/?group=off");
   raw(flat);
-  assert.ok(text(part(flat, "card-28")).includes(`↑ #27 ${evil} 27`), "the chip shows the title as text");
-  assert.ok(text(part(flat, `card-${where.A}`)).includes(`#28 ${evil} 28`), "the main card's line shows the title as text");
+  assert.match(part(flat, "card-28"), /data-main-label title="Evil &quot;&gt;&lt;b&gt;bold&lt;\/b&gt;&lt;script&gt;alert\(1\)&lt;\/script&gt; 27"/, "the label's title, escaped");
+  assert.ok(text(part(flat, "card-28")).includes(`${evil} 28`), "the card shows its title as text");
   const panel = panelOf(await storyPage(dashboard, where.A), where.A);
   raw(panel);
   assert.ok(text(subsOf(panel)).includes(`#28 ${evil} 28`), "the Sub-stories row");
