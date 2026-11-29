@@ -67,7 +67,9 @@ Each is updated in the same PR as the part that changes it.
 - In flight band: foldable, above the board, full width. Hidden when nothing runs and no agent works; folded, it is
   one line: "N checks · N agents" chips and the run and agent summaries. Version A of the owner's pick (29-11, `inflight-A`).
   - Running agents sit in the band, under the run graphs, in a small "Agents N" table: one line each with the role,
-    #story, the story's short title (full title on hover), the last file or command cut to its file name, and the time.
+    #story, the story's short title (full title on hover), the last tool line cut to its tool and last file name, else the
+    command's verb ("Bash a.test.js", "Bash git"; never a raw command or a path; the card's agent line uses the same cut,
+    html.js `briefOf`), and the time.
     There is no Stop on an agent row: no agent stop action exists (a new route is out of scope).
   - A run is named by its story and branch ("#249 feature/a-249-…"; a train by its branch label); its PR only while that
     PR is open (state.prs, the GitHub read): never a merged PR, never a PR when the read failed.
@@ -92,7 +94,8 @@ Each is updated in the same PR as the part that changes it.
 - The board is one grid over the full width, sized to the first screen at load (same top and bottom edge). There is no
   rail (owner 29-11): Agents and last runs left the Board. Done is a full-width panel under the grid. There is no empty
   band at 1440×900 or 1920×1080.
-- Columns: each is a panel stretched to the grid's bottom.
+- Columns: each is a panel stretched to the grid's bottom; whole cards past its height are hidden and a dashed
+  "+N more in <column>" box counts them (every column, the client recounts).
   - Next: the server draws up to 30 rows. The client hides the rows that do not fit and writes "+N more in Next",
     with N = column count − shown, so counts still agree.
   - The amber "over limit" pill uses the existing `dashboard.wip.todo` (default 20; lanes.js:17 draws the same
@@ -104,7 +107,8 @@ Each is updated in the same PR as the part that changes it.
     agent runs on the story (a running Codex job on its branch shows "codex"); the kind (Feature accent, Docs its token,
     Fix, Chore and an extension kind neutral; kind `other` shows as Docs); the main story (the top main story's letter and
     the direct parent's id, "C · #313"; "B · #31" when the parent is the main story; full name in `title`); the route
-    (tiny, normal, risky) when the story has one;
+    (tiny, normal, risky) when the story has one; a card's PR chip shows only while its PR is in the open-PR read (an
+    unknown read hides nothing);
   - the short title: the text before the first colon (at most 48 characters), else the first ~40 characters cut on a word
     boundary with "…"; the full title in the `title` tooltip (the story panel keeps it whole); up to 3 lines;
   - a segmented steps bar;
@@ -280,4 +284,5 @@ A separate History page; new routes other than Mark used (`POST /api/story/<id>/
   (dashboard-colour-pass), the card's chip order (dashboard-part3-cards), the cut hostile title (dashboard-linked), the
   part ids without `rail-agents` (dashboard-part2). Open: Stop on an agent row (no agent stop action), the
   screenshot difference list in the hand-off.
+- Fix round 1 (review 29-11): the agent line cut by `briefOf`, the card's PR chip open-only, whole cards with a "+N more" box in every column, Closed-without-PR pills never ellipsed, run titles cut on words; `test/board-redesign.test.js` split (cards: `board-redesign-cards.test.js`).
 - Next: the fix round's review and ship.

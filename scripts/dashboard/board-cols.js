@@ -15,7 +15,8 @@ function columnHtml(state, stage, cards, draw) {
   const n = cards.length, limit = limitOf(state, stage.id);
   const shown = stage.id === "todo" ? cards.slice(0, NEXT_ROWS) : cards;
   const over = limit && n > limit ? `<span class="pill amber" data-over-limit title="Limit ${limit}: finish one before starting another">over limit</span>` : "";
-  const more = n > shown.length ? `<p class="col-more" data-more data-total="${n}">+${n - shown.length} more in ${esc(stage.label)}</p>` : "";
+  // every column has its line: the client (board-keys.js fitCols) fills it when cards do not fit
+  const more = `<p class="col-more" data-more data-total="${n}"${n > shown.length ? "" : " hidden"}>${n > shown.length ? `+${n - shown.length} more in ${esc(stage.label)}` : ""}</p>`;
   return part(`col-${stage.id}`, `<section class="col" data-col="${esc(stage.id)}" data-column="${esc(stage.id)}" style="--c:${stageColour(stage.id)}">`
     + `<header class="col-head" data-col-head="${esc(stage.id)}">${stageGlyph(stage.id)}<b>${esc(stage.label)}</b><span class="grow"></span>${over}<span class="count">${n}</span></header>`
     + `<div class="col-body">${shown.map(draw).join("")}${more}</div></section>`);

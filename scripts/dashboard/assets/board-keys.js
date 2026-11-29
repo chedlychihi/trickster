@@ -46,7 +46,7 @@
     for (const radio of document.querySelectorAll('[data-display] input[name="group"]')) if (display) radio.checked = radio.value === display;
     if (doneShow !== "all") showDone(doneShow);
     fitGrid();
-    fitNext();
+    fitCols();
     tabs();
     // Grid widths are restored from the swapped heads, including newly empty columns.
     const page = document.querySelector(".board-page");
@@ -73,16 +73,21 @@
     if (narrow() && !tabs.folded) { tabs.folded = true; for (const band of document.querySelectorAll("details.inflight")) band.open = false; }
   }
   document.addEventListener("click", (event) => { const tab = event.target.closest?.("[data-stage-tab]"); if (tab) tabs(tab.dataset.stageTab); });
-  /** Next: hide the rows that do not fit its panel and recount "+N more" (N = the column's count − the rows shown) */
-  function fitNext() {
-    const body = document.querySelector('[data-col="todo"] .col-body'), more = body?.querySelector("[data-more]");
-    if (!body || typeof body.getBoundingClientRect !== "function") return;
-    const bottom = body.getBoundingClientRect().bottom, rows = [...body.querySelectorAll("a.story-card")];
-    if (!bottom) return;
-    let shown = 0;
-    for (const row of rows) { row.hidden = false; row.hidden = row.getBoundingClientRect().bottom > bottom - (more ? 24 : 0); if (!row.hidden) shown += 1; }
-    const total = Number(more?.dataset.total || rows.length);
-    if (more) { more.textContent = `+${total - shown} more in Next`; more.hidden = total === shown; }
+  /** Every column: hide the whole cards that do not fit its panel and say "+N more in <column>" (N = the column's count − the cards shown) */
+  function fitCols() {
+    for (const body of document.querySelectorAll("[data-col] .col-body")) {
+      if (typeof body.getBoundingClientRect !== "function") return;
+      const more = body.querySelector("[data-more]"), bottom = (document.querySelector("[data-board-grid]") || body).getBoundingClientRect().bottom - 10, rows = [...body.querySelectorAll("a.story-card")];
+      if (!bottom) continue;
+      let shown = 0;
+      for (const room of [0, 24]) { // the "+N more" line takes 24 px once a card is hidden
+        shown = 0;
+        for (const row of rows) { row.hidden = false; row.hidden = row.getBoundingClientRect().bottom > bottom - (more ? room : 0); if (!row.hidden) shown += 1; }
+        if (shown === rows.length) break;
+      }
+      const total = Number(more?.dataset.total || rows.length);
+      if (more) { more.textContent = `+${total - shown} more in ${body.closest("[data-col]").querySelector(".col-head b")?.textContent || ""}`; more.hidden = total === shown; }
+    }
   }
   document.addEventListener("click", (event) => {
     const head = event.target.closest?.("[data-panel] > button[data-fold]");
@@ -92,6 +97,7 @@
     panels[head.closest("[data-panel]").dataset.panel] = open;
     save("trickster:folds", panels);
     fitGrid();
+    fitCols();
   });
   document.addEventListener("click", (event) => { const seg = event.target.closest?.("[data-done-seg]"); if (seg) { doneShow = seg.dataset.doneSeg; showDone(doneShow); } });
   document.addEventListener("change", (event) => {

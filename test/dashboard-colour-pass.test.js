@@ -95,10 +95,11 @@ test("GitHub PR read (2, 3): each rollup sets its card's PR dot, whatever the la
   const dashboard = await serve(t, where.main);
   const page = await boardWhen(dashboard, (html) => prDot(card(html, 7)) === "green");
   for (const [id, colour, why] of [[7, "green", "success; its local check is red"], [6, "red", "a failed check; its local check runs"], [9, "amber", "queued and pending"],
-    [8, "faint", "no checks"], [14, "red", "cancelled"], [12, "red", "timed out beats in progress"], [5, "faint", "merged: not in the open list"]]) {
+    [8, "faint", "no checks"], [14, "red", "cancelled"], [12, "red", "timed out beats in progress"]]) {
     assert.equal(prDot(card(page, id)), colour, `#${id}: ${why}`);
   }
-  for (const id of [7, 6, 9, 8, 14, 12, 5]) assert.doesNotMatch(prPill(card(page, id)), /CI state unknown/, `#${id} has a known state`);
+  for (const id of [7, 6, 9, 8, 14, 12]) assert.doesNotMatch(prPill(card(page, id)), /CI state unknown/, `#${id} has a known state`);
+  assert.doesNotMatch(card(page, 5), /pr-pill/, "#5: its PR merged (not in the open list): no PR chip (#342 fix round 1)");
 });
 
 test("GitHub PR read (2): one gh pr list per refresh, however many PR cards and page loads", async (t) => {

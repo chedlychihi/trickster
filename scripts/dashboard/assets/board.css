@@ -190,16 +190,18 @@
 .last-run-line{display:inline-flex;gap:6px;align-items:center;font-size:12px;color:var(--muted);overflow:hidden}.last-run-line>b{color:var(--text);font-weight:600;overflow:hidden;text-overflow:ellipsis;max-width:260px}
 .flight-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:14px}.flight-row{display:contents}
 .flight-row>.flight-left{grid-column:1;margin-top:6px}.flight-row>.console{grid-column:2;margin-top:6px;align-self:stretch}.flight-row>[data-stop-box]{grid-column:1/-1}
-.flight-head .ellipsis{min-width:0}.flight-head .elap{flex:none;white-space:nowrap}.flight-head>.muted.ellipsis{flex:0 1 auto}.flight-head .pill{flex:none}.inflight .count[data-count]{font-size:11px}
+.flight-head{flex-wrap:wrap;row-gap:4px}.flight-head>a.ellipsis{flex:0 0 auto;max-width:100%;white-space:normal}.flight-head .elap{flex:none;white-space:nowrap}.flight-head>.muted.ellipsis{flex:0 100 auto;min-width:0}.flight-head .pill{flex:none}.inflight .count[data-count]{font-size:11px}
 .agents{grid-column:1;margin-top:8px}.agents-head{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted);margin-bottom:2px}.agents-head b{color:var(--text)}
 .agent-row{display:grid;grid-template-columns:10px 96px 46px minmax(0,1fr) minmax(0,170px) 48px;gap:10px;align-items:center;min-height:30px;border-top:1px solid var(--line);font-size:12.5px}
 .agent-row .dot{width:8px;height:8px;border-radius:50%;background:var(--green)}.agent-row b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.agent-row .file{color:var(--muted);font:11.5px var(--mono)}.agent-row .muted{text-align:right}
 .panel[data-panel=first-use]{margin-top:10px}.panel[data-panel=done]{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}.panel[data-panel=done]>.panel-body{grid-column:1/-1}
 .done-segs{grid-column:2;grid-row:1}.panel-head[aria-expanded=false]~.done-segs{display:none}
 .done-segs button{border:0;border-radius:0;background:none;color:var(--muted);padding:3px 11px;min-height:26px;font-size:12px}.done-segs button[aria-pressed=true]{background:var(--card-h);color:var(--text)}
-.done-list{max-height:min(48vh,440px);overflow:auto}.done-row{border-top:1px solid var(--line);align-items:center;padding:3px 0}.done-row>[data-cell]{min-width:0}
+.done-list{max-height:min(48vh,440px);overflow:auto}.done-row{border-top:1px solid var(--line);align-items:center;padding:3px 0}.done-row>[data-cell]{min-width:0}.done-row>.pr-green,.done-row>[data-cell]>.pr-green{white-space:nowrap}
+.done-row>a.ellipsis[data-cell]{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow:hidden;overflow-wrap:break-word}
 .closed-head{display:flex;gap:8px;align-items:center;min-height:38px;border-top:1px solid var(--line2);font-size:13px}.closed-head .muted{margin-left:auto;font-size:12px}.closed-head .count{background:var(--line2);color:var(--muted);border-radius:999px;padding:0 7px;font-size:11px}
-.done-row .pill{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:none;border:1px solid var(--line2);color:var(--colhead);font:11px var(--mono);border-radius:999px;padding:1px 8px}
+.done-row .pill{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere;background:none;border:1px solid var(--line2);color:var(--colhead);font:11px var(--mono);border-radius:999px;padding:1px 8px}
+.col-body>[data-part^=card-]{display:contents}.col-more:not([hidden]){border:1px dashed var(--line2);border-radius:6px;text-align:center;padding:8px;margin-top:6px}
 .done-row.extra{display:none}[data-done-show=pr] .done-row.extra:not(.closed-row),[data-done-show=closed] .closed-row.extra{display:grid}.done-more{text-align:center;margin:8px 0 4px;font-size:12px}[data-done-show=pr] .done-more,[data-done-show=closed] .done-more{display:none}
 [data-done-show=pr] .closed-head,[data-done-show=pr] .closed-row,[data-done-show=closed] .done-row:not(.closed-row){display:none}
 @media(max-width:1099px){.flight-body{display:block}.flight-row{display:grid;grid-template-columns:minmax(0,1fr)}.board-grid{display:flex;flex-direction:column;height:auto!important}.board-grid>.stage-tabs{order:1}.board-grid>.board-main{order:2}

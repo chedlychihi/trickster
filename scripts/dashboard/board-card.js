@@ -1,5 +1,5 @@
 // Card signals use the same context in lanes, Flat, After merge and On hold.
-const { esc, shortTitle } = require("./html");
+const { esc, shortTitle, briefOf } = require("./html");
 const { stageGlyph } = require("./stages");
 const { codexOf } = require("./filters");
 const { roleColour, tagColour } = require("./roles");
@@ -73,10 +73,12 @@ function counts(item) {
   const { done, total } = stepCount(item.steps), pictures = item.pictures?.length;
   return total || pictures ? `<span class="card-counts">${total ? `<span class="steps${done === total ? " green" : ""}">☑ ${done}/${total}</span>` : ""}${pictures ? `<span class="pic-count muted">▣ ${pictures}</span>` : ""}</span>` : "";
 }
+/** A PR shows while the GitHub read lists it open; a merged one is gone from the list; an unknown read (null) hides nothing */
+const prOpen = (pr, state) => !Array.isArray(state.prs) || state.prs.some((one) => String(one.number) === String(pr));
 /** The last check's lane dots and minutes, then the PR (its dot: GitHub CI state, #237) */
 function checkLine(item, context) {
   const { state } = context, check = checkOf(item, state);
-  return `${check ? `<span class="check-dots">${check.lanes.map(laneDot).join("")} <span class="muted">${minutes(check.seconds)}</span></span>` : ""}${item.link?.pr ? prPill(item.link.pr, context) : ""}`;
+  return `${check ? `<span class="check-dots">${check.lanes.map(laneDot).join("")} <span class="muted">${minutes(check.seconds)}</span></span>` : ""}${item.link?.pr && prOpen(item.link.pr, state) ? prPill(item.link.pr, context) : ""}`;
 }
 /** The kind chip (docs/specs/board-redesign.md "Cards"): Feature accent, Docs its token (kind other shows as Docs), Fix, Chore and
  * an extension kind neutral (never red) */
@@ -124,7 +126,7 @@ function drawCard(item, context, { flat = false, needs = false } = {}) {
     + `<span class="card-meta">${chips(item, context, flat)}<span class="grow"></span>${needs ? '<span class="you-badge">you</span>' : ""}<span class="changed-dot" title="Changed since you last looked" hidden></span></span>`
     + `<b class="card-title" title="${esc(title)}">${esc(shortTitle(title))}</b>${badges(item)}${stepsBar(item)}`
     + `<span class="card-line"><span class="id-pill" style="color:var(--stage-${esc(item.stage)}-ink);background:var(--stage-${esc(item.stage)}-soft)">${stageGlyph(item.stage)} #${item.id}</span>${item.size ? `<span class="muted">${esc(item.size)}</span>` : ""}${codexOf(item, state) ? '<span class="codex-mark">· Codex</span>' : ""}`
-    + `${agent ? `<span class="muted ellipsis">${esc(agent.doing || agent.job)} · ${elapsed(agent.since, state.now)}</span>` : ""}${counts(item)}</span>`
+    + `${agent ? `<span class="muted ellipsis">${esc(agent.doing ? briefOf(agent.doing) : agent.job)} · ${elapsed(agent.since, state.now)}</span>` : ""}${counts(item)}</span>`
     + `${checkLine(item, context)}${item.resolution?.kind === "parked" ? `<span class="amber">Parked until ${esc(item.resolution.until)}</span>` : ""}${item.stage === "done" ? cardShots(item, "after-merge") : ""}${peekBody(item)}</a>`;
   context.cards.set(key, html);
   return html;

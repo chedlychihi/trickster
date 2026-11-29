@@ -9,7 +9,7 @@
 // the last line. Motion is CSS only (board.css), off under prefers-reduced-motion. Tests: test/board-redesign-band.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
-const { esc, plural, shortTitle, part } = require("./html");
+const { esc, plural, shortTitle, briefOf, part } = require("./html");
 const { isRunning, nameOf, usual, minutes, elapsed } = require("./run-rows");
 const { roleColour } = require("./roles");
 const { laneStats } = require("./checks");
@@ -17,8 +17,6 @@ const { laneStats } = require("./checks");
 const STATES = { green: "done", skipped: "done", running: "running", red: "failed", stopped: "failed" };
 const clock = (seconds) => `${Math.floor((seconds || 0) / 60)}:${String(Math.round((seconds || 0) % 60)).padStart(2, "0")}`;
 
-/** A path cut to its file name ("Edit scripts/search.js" → "Edit search.js"); a command keeps its words */
-const fileOf = (text) => String(text ?? "").replace(/(?:\b[A-Za-z]:[\\/]|(?<=^|[\s("'=])[\\/]|\b(?=[\w.-]+[\\/]))(?:[^\\/:"'<>()\n\s]*[\\/])+([^\\/\s:"'<>()]+)/g, "$1");
 /** The run's name: its story, else its branch (a train), else its start time; never the PR (that is drawn only while open) */
 const labelOf = (run) => (run.story ? `#${Number(run.story)}` : nameOf({ ...run, pr: null }));
 const prOpen = (run, state) => Boolean(run.pr) && Array.isArray(state.prs) && state.prs.some((pr) => String(pr.number) === String(run.pr));
@@ -72,7 +70,7 @@ function agentsHtml(state) {
   const rows = state.agents.map((agent) => {
     const item = state.list.items.find((one) => one.id === agent.story);
     return `<div class="agent-row" data-agent="${esc(agent.role)}" data-agent-row="${esc(agent.role)}" style="--role:${roleColour(agent.role, state)}"><i class="dot"></i><b>${esc(agent.role)}</b>${item ? `<a class="id-pill" href="/story/${item.id}">#${item.id}</a>` : "<span></span>"}`
-      + `<span class="ellipsis" data-agent-title title="${esc(item?.title || agent.job)}">${esc(item ? shortTitle(item.title) : agent.job)}</span><code class="file ellipsis">${esc(fileOf(agent.doing))}</code><span class="muted">${agent.since ? elapsed(agent.since, state.now) : ""}</span></div>`;
+      + `<span class="ellipsis" data-agent-title title="${esc(item?.title || agent.job)}">${esc(item ? shortTitle(item.title) : agent.job)}</span><code class="file ellipsis">${esc(briefOf(agent.doing))}</code><span class="muted">${agent.since ? elapsed(agent.since, state.now) : ""}</span></div>`;
   }).join("");
   return `<div class="agents" data-agents><div class="agents-head"><b>Agents</b> <span class="count">${state.agents.length}</span><span class="grow"></span><span class="muted">last file or command</span></div>${rows}</div>`;
 }
