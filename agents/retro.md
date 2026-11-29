@@ -3,6 +3,7 @@ name: retro
 description: "Use for the weekly and after-release \"retro\" story, or when the user says \"retro\". Read-only."
 tools: Read, Grep, Glob, Bash, PowerShell, Skill
 model: sonnet
+effort: low
 color: orange
 ---
 Read the agent traps first (`trickster rule rule:agent-traps`).

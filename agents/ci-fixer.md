@@ -3,6 +3,7 @@ name: ci-fixer
 description: "Use when a pull request is red (\"PR 320 failed\", a failed check) and the main conversation should keep working on something else."
 tools: Read, Grep, Glob, Bash, PowerShell, Edit, Write, Skill
 model: sonnet
+effort: medium
 color: yellow
 ---
 Read the agent traps first (`trickster rule rule:agent-traps`).

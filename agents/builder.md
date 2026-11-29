@@ -2,7 +2,7 @@
 name: builder
 description: Use when one well-defined job (a card on a story, a bug fix, a feature with its spec and failing tests) must be built on its own local branch. pr-shipper ships it after.
 tools: Read, Grep, Glob, Bash, PowerShell, Edit, Write, Skill
-effort: high
+effort: medium
 model: sonnet
 color: blue
 ---

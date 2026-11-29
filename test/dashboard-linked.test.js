@@ -64,7 +64,7 @@ test("4. Panel on A: `Sub-stories · 1 of 3 done`, 3 rows in order, Open next su
   assert.doesNotMatch(plain, /data-subs\b|Sub-stories/);
 });
 
-test("5. POST subs: 200 { id, stage: todo } with parent A; a full C queues it in the Inbox with the warning; D, B and bad titles 400, nothing written; B's panel has no Add or Link existing", async (t) => {
+test("5. POST subs: 200 { id, stage: todo } with parent A; a main with four open stories still takes it in To do; D, B and bad titles 400, nothing written; B's panel has no Add or Link existing", async (t) => {
   const { where, dashboard } = await setup(t);
   const before = saved(where);
   const route = (id) => `/api/stories/${id}/subs`;
@@ -84,8 +84,8 @@ test("5. POST subs: 200 { id, stage: todo } with parent A; a full C queues it in
   assert.equal(body.warning, undefined);
   assert.deepEqual(((one) => [one.title, one.parent, one.stage])(where.item(body.id)), ["Alpha extra", where.A, "todo"]);
   const queued = json(await post(dashboard, route(where.C), { title: "One too many" }));
-  assert.deepEqual([queued.stage, queued.warning], ["inbox", "#1: 4/4 open; queued in the Inbox"]);
-  assert.deepEqual(((one) => [one.parent, one.stage])(where.item(queued.id)), [where.C, "inbox"]);
+  assert.deepEqual([queued.stage, queued.warning], ["todo", undefined], "planned stories are uncapped: no Inbox queue, no warning");
+  assert.deepEqual(((one) => [one.parent, one.stage])(where.item(queued.id)), [where.C, "todo"]);
   const bygone = panelOf(await storyPage(dashboard, where.B), where.B);
   assert.match(subsOf(bygone), /Sub-stories/);
   assert.doesNotMatch(bygone, /data-sub-add|data-sub-link/, "a main story at Done: no Add, no Link existing");

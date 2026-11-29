@@ -17,14 +17,9 @@ function applyFields(item, fields, config = {}) {
   return null;
 }
 
-function doneWhenGate(item, previous, stage, list, config = {}) {
+function doneWhenGate(item, previous, stage) {
   if (previous.stage === "todo" && !["todo", "inbox", "done", "hold"].includes(stage) && item.level !== "main" && !item.doneWhen?.length) {
     return refused(400, `#${item.id} needs Done when before leaving To do: trickster story set ${item.id} --done-when "…"`);
-  }
-  if (list && ["done", "inbox"].includes(previous.stage) && !["done", "inbox"].includes(stage) && item.parent) {
-    const cap = config.stories?.caps?.openPerMain ?? 5;
-    const count = list.items.filter((one) => one.id !== item.id && one.parent === item.parent && !["done", "inbox"].includes(one.stage)).length;
-    if (count >= cap) return refused(409, `#${item.parent}: ${cap}/${cap} open`);
   }
   return null;
 }

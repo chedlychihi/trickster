@@ -36,7 +36,7 @@ function listText(list, { file } = {}) {
 }
 
 /** One story printed whole but for its long texts (full: as stored) */
-function showText(item, { full = false } = {}) {
+function showText(item, { full = false, list } = {}) {
   const text = (value) => (full ? String(value) : clip(value));
   const lines = [`#${item.id} ${item.title}  · ${stageLabel(item.stage)}  · ${kindLabel(item.kind)}${item.agent ? `  · ${item.agent} on it` : ""}${item.parts ? `  · ${item.parts} parts` : ""}${item.route ? `  · route ${item.route.path}` : ""}${item.tag ? `  · tag: ${item.tag}` : ""}`];
   if (item.about) lines.push(`  about: ${item.about}`);
@@ -44,12 +44,21 @@ function showText(item, { full = false } = {}) {
   if (item.needs) lines.push(`  needs you: ${text(item.needs)}`);
   if (item.link) lines.push(`  → ${linkText(item.link)}`);
   if (item.details) lines.push(`  details: ${text(item.details)}`);
+  if (item.level === "main" && item.doneWhen?.length) lines.push(...doneWhenLines(item, list?.items || []));
   for (const step of item.steps) lines.push(`  ${step.done ? "[x]" : "[ ]"} ${step.id}. ${text(step.text)}${step.doneBy ? ` (${step.doneBy})` : ""}`);
   for (const task of item.tasks || []) lines.push(`  task ${task.done ? "[x]" : "[ ]"} ${task.id}. ${text(task.text)}${task.doneBy ? ` (${task.doneBy})` : ""}`);
   if (item.pictures?.length) lines.push(`  pictures: ${item.pictures.map((picture) => picture.path).join("  ")}`);
   if (item.note) lines.push(`  your note: ${text(item.note.text)}`);
   if (full) lines.push(...entries(item));
   return lines.join("\n");
+}
+
+/** A main's "Done when" lines, each with the stories that move it (their `moves`), then the ones tied to no line */
+function doneWhenLines(main, items) {
+  const kids = items.filter((one) => one.parent === main.id);
+  const row = (one) => `      #${one.id} ${one.title} · ${stageLabel(one.stage)}`;
+  const loose = kids.filter((one) => !(one.moves >= 1 && one.moves <= main.doneWhen.length));
+  return [...main.doneWhen.flatMap((line, at) => [`  Done when ${at + 1}: ${line}`, ...kids.filter((one) => one.moves === at + 1).map(row)]), ...(loose.length ? ["  no line yet:", ...loose.map(row)] : [])];
 }
 
 /** Every log entry of a story (decision, report, later, moved-in, note), whole */

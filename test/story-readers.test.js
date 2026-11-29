@@ -72,15 +72,16 @@ test("dashboard story panel: a whole 2000-code-point step shows shortened with \
   assert.match(html, /…<\/li>|… <span class="faint">/, "the row's text ends with …");
 });
 
-test("part merges: the note goes to the log and the PR to mergedPrs, never a step; the story goes back to Next (#217)", () => {
+test("part merges: the note goes to the log and the PR to mergedPrs, never a step; the story goes back to Next (#217); a Part 2 step no longer holds a merge (#313 part 5)", () => {
   const { applyFact } = lib("story", "sync.js");
   const merged = (pr) => ({ kind: "merged", by: "watcher", ts: ago(0), data: { pr, title: "First half" } });
   const first = applyFact(story({ stage: "merge", link: { pr: 10, branch: "b" }, parts: 2, mergedPrs: [], nextStep: 1 }), merged(10), NOW).item;
   assert.deepEqual([first.stage, first.mergedPrs, first.steps.length], ["todo", [10], 0]);
   assert.ok(first.log.some((one) => one.text.startsWith("part merged (PR #10); next:")), "the part merge line is a log entry");
   const open = applyFact(story({ stage: "merge", link: { pr: 10, branch: "b" }, steps: [{ id: 1, text: "Part 2: the page", done: false }], nextStep: 2 }), merged(10), NOW).item;
-  assert.deepEqual([open.stage, open.mergedPrs], ["todo", [10]], "an open Part 2 step sends the story back to Next");
+  assert.equal(open.stage, "done", "an open Part 2 step is a step, not a part: the merge is Done and the step gets the home question");
   assert.equal(open.steps.length, 1, "and no step was added");
+  assert.equal(open.log.filter((one) => one.type === "proposal").length, 1, "one question for the open step");
   const again = applyFact(story({ stage: "todo", link: { pr: 10, branch: "b" }, parts: 2, mergedPrs: [], nextStep: 1 }), merged(10), NOW);
   assert.deepEqual(again.changes.filter((one) => one.field === "stage"), [], "already in Next: no todo->todo stage change");
   assert.ok(again.item.log.some((one) => one.text.startsWith("part merged (PR #10); next:")), "the part merge line is still logged");

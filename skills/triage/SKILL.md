@@ -18,7 +18,7 @@ If gh cannot be read, say so; never call it fine.
    Split mixed ideas into separate items with the user's words kept; waiting or split-off work stays in the Inbox.
 2. Offer the four exits through `story triage <id>`:
    - `accept --main <m>`: a story under that main; `accept --story <s>`: a step on an open story only if its "Done when"
-     covers it. Outside that scope, keep it in the Inbox for its own story; a full main queues it there too.
+     covers it. Outside that scope, keep it in the Inbox for its own story. `--moves <n>` names the main's "Done when" line it advances.
      The owner may add a route, `--route tiny|normal|risky` (main conversation only); no pick: "route: at card save".
    - `duplicate <n>`: the text joins #n's log as `moved-in`, the Inbox item resolves `duplicate`.
    - `decline --reason "<reason>"`: resolves `wont-do` with the user's reason.

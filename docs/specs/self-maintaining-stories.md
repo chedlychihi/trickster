@@ -220,3 +220,20 @@ and its `look-ok` (the owner's, allowed by hand); Light mode records `tests-writ
 (`scripts/checks/tool-facts.js`), never forced.
 Part 4 tests first: commit "Tests first: #345 whole step text (failing)" (4 failing: whole storage, tick keeps it, `story show` shortening, panel row shortening).
 Part 4 built (#345): `makeStep` stores the text whole (up to 2000 code points; 2001 refused with its length); `clip` cuts on code points; `story show` and the panel row shorten with `clip` at 200, `show --full` prints it whole; the dashboard's add-step limit is 2000 code points. Changed old tests: `story-management-mains.test.js` and `story-management-rules.test.js` (the 120 cut and `details` copy), `dashboard-part4.test.js` and `dashboard-part4-actions.test.js` (the add input's `maxlength` and refusal text).
+Part 5 tests first: commit "Tests first: #346 merge path and caps (failing)" (14 failing). Part 5 built 29-11
+(`sync.js`, `mains.js`, `store.js`, `inbox.js`, `migrations.js`): a merge is Done at once, open steps never hold it
+(`closedBy.by` "merge" is exempt from the open-steps rule): a `stage-move` and a `fact` entry, and one `proposal`
+entry (exit `step-home`) listing every open step, clipped to 160 characters each and 2000 in all, so Needs you asks once;
+a part story's merge moves the link to its latest unmerged `pr` fact; a merge an older version left pending
+(`pendingMerge`) is applied at the next reconcile. Away picks (decision on #346): a cap fact is a `capped` fact with
+`data.cap` `inFlightPerMain` or `inFlight`; in flight is Tests, Build, Checks (Your look is not); a start is an
+`agent-started` or `codex-started` fact through `store.record`, which writes the `capped` fact instead when a cap
+holds (the story stays in To do; the CLI says so); planned stories are uncapped everywhere (add, `--parent`, triage
+accept, main merge, the dashboard's menus, which show "n/2 in flight", amber when reached); triage `--moves <n>` (1-based,
+within the main's Done when) is stored as `moves`, `story show <main>` lists its stories per line; invariant 7 counts
+in-flight stories; `stories.caps.openPerMain` is still accepted by the schema and removed by the `REPAIRS` step with its one line.
+Part 5 fix round 1 (owner 29-11): the start hook (`agents-status.js`) refuses a builder or test-writer start over
+`inFlightPerMain` or `inFlight`, naming the cap, the stories in flight and where to raise it (`stories.caps` in
+`trickster.config.json`), and leaves the `capped` fact; `store.record` checks the cap and appends the start under the
+list's lock on the list as the facts already written leave it, so two starts at once never both pass; this repo sets
+`inFlightPerMain` 3 and `inFlight` 6 (the product defaults stay 2 and 4).

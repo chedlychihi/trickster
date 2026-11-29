@@ -18,7 +18,7 @@ function proposal(list, item, text, { exit, ...options } = {}) {
   return logged.error ? logged : { status: 200, list: { ...list, items: list.items.map((one) => one.id === item.id ? logged.item : one) }, item: logged.item };
 }
 
-function triage(list, id, exit, fields = {}, { by = "you", now, config = {}, agent = false, away = false } = {}) {
+function triage(list, id, exit, fields = {}, { by = "you", now, agent = false, away = false } = {}) {
   const S = require("./stories");
   const found = S.find(list, id);
   if (found.error) return found;
@@ -37,10 +37,14 @@ function triage(list, id, exit, fields = {}, { by = "you", now, config = {}, age
     if (fields.main !== undefined) {
       const target = findMain(list, fields.main);
       if (target.error) return target;
-      const cap = config.stories?.caps?.openPerMain ?? 5;
-      if (require("./mains").openFor(list, target.item.id).length >= cap) return refused(409, `#${target.item.id}: ${cap}/${cap} open`);
       data.main = target.item.id;
+      if (fields.moves !== undefined) { // the main's "Done when" line this story moves (1-based)
+        const lines = target.item.doneWhen?.length || 0;
+        if (!Number.isInteger(fields.moves) || fields.moves < 1 || fields.moves > lines) return refused(400, `--moves is a line of #${target.item.id}'s Done when (1-${lines || "none"})`);
+        data.moves = fields.moves;
+      }
     } else {
+      if (fields.moves !== undefined) return refused(400, "--moves goes with --main");
       const target = S.find(list, fields.story);
       if (target.error) return target;
       if (target.item.id === item.id || target.item.stage === "done" || target.item.level === "main") return refused(400, "Accept as a step needs another open story");

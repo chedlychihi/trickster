@@ -55,4 +55,4 @@ After each merge and each agent's report (`trickster:tracker` for a big pass):
 - Old Inbox items, woken snoozes and buried steps come up in the sweep, never in a question of their own.
   The user confirms drops and `wont-do`; an agent records either as a `later` proposal.
 - Needs-you lines current: only what is still needed, with the exact command or clicks.
-- Stories linked under their main (`--parent <main id>`, one level); show caps as counts, a full main queues in Inbox.
+- Stories linked under their main (`--parent <main id>`, one level); show the in-flight caps as counts ("2/2 in flight"); a start over a cap stays in To do with a `capped` fact, never in the Inbox.

@@ -150,12 +150,10 @@ test("move: a story placed before another of its group; across groups refused", 
 
 // ---------- links, waits, parts, tasks, brief, merge, release, pictures, the work tag
 
-test("links: a sub-story one level only, at most 5 open per main story unless the user's OK (story management, spec Settings); a plain main story follows its sub-stories", () => {
+test("links: a sub-story one level only, planned stories uncapped (#313 part 5: the caps count work in flight); a plain main story follows its sub-stories", () => {
   const { checkParent, groupStage } = lib("links");
   const list = listOf({ title: "main" }, { title: "s1", parent: 1 }, { title: "s2", parent: 1 }, { title: "s3", parent: 1 }, { title: "s4", parent: 1 }, { title: "s5", parent: 1 }, { title: "s6" });
-  assert.equal(checkParent(list.items.filter((item) => item.id !== 6), 7, 1).ok, true, "4 open: a fifth fits");
-  assert.match(checkParent(list.items, 7, 1).error, /5 open sub-stories/);
-  assert.equal(checkParent(list.items, 7, 1, { force: true }).ok, true);
+  assert.equal(checkParent(list.items, 7, 1).ok, true, "5 planned: a sixth fits, no cap on planned stories");
   assert.match(checkParent(list.items, 1, 2).error, /one level/);
   assert.match(checkParent(list.items, 7, 7).error, /own main story/);
   assert.equal(groupStage([{ stage: "done" }, { stage: "done" }]), "done");

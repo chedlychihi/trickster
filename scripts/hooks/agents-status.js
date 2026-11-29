@@ -7,7 +7,8 @@
 // with no such line a builder's DONE first line still gives built, a card-reviewer's APPROVED approved (and the
 // hand-off's auto-ship, scripts/ship/auto-ship.js); the
 // story's stage and agent follow from the facts. The one refusal (exit 2): a builder or Codex job started on a story
-// whose card needs its tests-written fact (cards.js, the tests-first gate), or naming no story while prGate.testsFirst
+// whose card needs its tests-written fact (cards.js, the tests-first gate), a builder or test-writer start over an
+// in-flight cap (mains.js heldBy; the capped fact is left), or naming no story while prGate.testsFirst
 // is set (a builder's brief is `trickster story card brief`). A plugin's agent `trickster:builder` is role builder.
 // Anything else never blocks: bad input or
 // an error exits 0, a failure is a hook-failed fact. Tests: test/phase4-tests-first.test.js.
@@ -71,6 +72,13 @@ function start(input, ctx) {
   if (!story) { edit(ctx, (entries) => [...entries, { role, job: clip(input.tool_input.description || role, 60), since }]); return 0; }
   const refusal = BUILDS.includes(role) ? gateRefusal(ctx.store, story, { for: role }) : null;
   if (refusal) { process.stderr.write(`Blocked: ${refusal}\n`); return 2; }
+  // a builder or test-writer start over an in-flight cap: refused, naming the cap and the stories in flight; the cap fact keeps the story in To do
+  const held = ["builder", "test-writer"].includes(role) ? require("../story/mains").heldBy(ctx.store.read(), story, ctx.store.config) : null;
+  if (held) {
+    fact(ctx, story.id, "agent-started", { role });
+    process.stderr.write(`Blocked: #${story.id} is held by ${held.cap} (${held.reason}): finish one in flight first, or raise stories.caps.${held.cap} in trickster.config.json\n`);
+    return 2;
+  }
   edit(ctx, (entries) => [...entries, entryFor(role, story, since)]);
   const card = /card on story #(\d+), branch ([\w./-]*[\w-])/i.exec(prompt);
   fact(ctx, story.id, "agent-started", { role, ...(card && Number(card[1]) === story.id ? { branch: card[2] } : {}) });
