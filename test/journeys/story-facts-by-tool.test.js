@@ -440,3 +440,29 @@ test("the hook logs the story fact and story set text of a call, quotes dropped,
   assert.ok(!other.cmd, "no text for a command that names neither");
   assert.ok(JSON.stringify(calls(p)).length < 2000, "a short line");
 });
+
+// ---- fix round 9 (#334): a logged part matches by position (command, id, kind), never as a bag of words
+
+for (const [name, cmd] of [["a reason naming the id", "story fact 12 merged --force after 1 was fixed"], ["two parts", "story fact 1 built ; story fact 7 merged --force x"], ["another command's flags", "story fact 7 merged --force x && story set 1 --pr 7"]]) {
+  test(`an obfuscated agent's command is not cleared by a main line with ${name}`, (t) => {
+    const p = setup(t);
+    loggedCmd(p, "builder", 5000, null);
+    loggedCmd(p, null, 1000, cmd);
+    const done = p.run("fact", "1", "merged", "--data", '{"pr":5}', "--force", "r");
+    assert.equal(done.status, 1, `${done.stdout}${done.stderr}`);
+  });
+}
+
+test("a main line whose own part matches by position still clears it, among other parts", (t) => {
+  const p = setup(t);
+  p.ok("add", "Second é");
+  loggedCmd(p, "builder", 5000, null);
+  loggedCmd(p, null, 1000, "story fact 9 built ; story fact 2 merged --data {} --force live");
+  assert.equal(p.run("fact", "2", "merged", "--data", '{"pr":5}', "--force", "live").status, 0);
+});
+
+test("an agent_type that is only a prefix is logged as the agent_id, never as the main conversation", (t) => {
+  const p = setup(t);
+  guardEnv(p, { tool_name: "Bash", agent_id: "a1b2", agent_type: "x:", tool_input: { command: "git status" } });
+  assert.equal(calls(p).at(-1).agent, "a1b2");
+});
