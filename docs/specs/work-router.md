@@ -193,3 +193,5 @@ and `rounds()` in `route.js`. Rebased on #313 part 2 (merged). Part 1 tests firs
 work router part 1 (failing)" (Route journeys 1-10, the config, the docs and the route-rule tests). Part 1 built
 (29-11): `route.js`, `config-router.js`, card save and triage `--route`, config format 5, the texts; a format 4 file
 is read as migrated until its update. The merge train's read (`train.js`) waits for Part 3.
+Part 2 (#310, 29-11): `agents/security-reviewer.md` built, `notice.md` names it on the risky route, the agent is in the
+phase 4b agent list and the README; its real risky run is the hand-off's brief, read by the main conversation.

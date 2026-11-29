@@ -17,7 +17,8 @@ file of this folder is read only at the step that names it (`trickster rule skil
    trickster.mode`, else `modes.default`; "Mode: Normal; say light or turbo") and fix any problem it names.
    Then, without asking, `trickster dashboard --ensure`: none running starts one detached from the main checkout, an
    older version or another folder's is replaced, never in Away. Say its one line (the address) once.
-2. `trickster story orchestrate`: the saved hand-off once, the batch line, then every left-out story, ships first
+2. `trickster story orchestrate`: the saved hand-off once (after a compact, the checkpoint the PreCompact hook saved:
+   resume from it as from a hand-off), the batch line, then every left-out story, ships first
    (shipped before any new job); fix each line.
    Without being told, intake open GitHub issues at session start (`gh issue list --state open --json number,title`).
    A story links issue N by "(#N)" or "issue #N" in its title, details or steps, or a recorded link. Each unlinked issue
