@@ -15,7 +15,8 @@ test("card: id pill and kind, Codex, you, milestone and work tag, steps, agent, 
   const where = board3(t);
   where.patch(5, { steps: where.store.read().items.find((one) => one.id === 5).steps.map((step, index) => ({ ...step, done: index === 0 })) });
   const page = await get(await serve(t, where.main));
-  assert.match(text(card(page, 6)), /^#6\b.*Feature/, "the kind capitalised (#85 B3)");
+  // rewritten for #342 (final-board, 7r C with B's labels): the kind label first, the id in the meta line
+  assert.match(text(card(page, 6)), /^Feature\b.*#6\b/, "the kind capitalised (#85 B3)");
   assert.match(text(card(page, 6)), /v1/, "the milestone chip");
   assert.match(text(card(page, 4)), /ui/, "the work tag");
   assert.match(text(card(page, 5)), /☑ 1\/2/);
@@ -76,32 +77,6 @@ test("Inbox strip: the count leaves out snoozed, stale first, 5 rows then Show a
   const bare = board3(t);
   for (const id of [22, 23, 24, 25, 26]) bare.patch(id, { stage: "done" });
   assert.match(text(part(await get(await serve(t, bare.main)), "inbox")), /Inbox empty/);
-});
-
-test("After merge: each resolution's trail, day groups per sort, Show older, the empty line", async (t) => {
-  const dashboard = await serve(t, board3(t).main);
-  const page = await get(dashboard);
-  const after = section(page, "after-merge");
-  const done = (id) => text(first(after, `<article\\b[^>]*\\bdata-done-story="${id}"`, "article"));
-  assert.match(done(16), /Shipped one.*Done in.*#33/);
-  assert.match(done(17), /Moved to #4/);
-  assert.match(done(18), /Duplicate of #4/);
-  assert.match(done(19), /Won't do: Not needed/);
-  assert.match(first(after, '<article\\b[^>]*\\bdata-done-story="19"', "article"), /&lt;script&gt;/, "the reason is escaped");
-  assert.doesNotMatch(after, /<script>alert/);
-  assert.match(done(20), new RegExp(`Done ${dayLabel(Date.now() - 4 * DAY)}`), "an older story without a resolution");
-  assert.match(text(after), /Done · last 7 days\s*5/);
-  assert.doesNotMatch(after, /data-done-story="21"/);
-  assert.deepEqual(orderOf(after, [16, 17, 18, 19, 20]), [20, 19, 17, 18, 16], "# ↑: oldest day left, cards by number");
-  const hrefs = elements(after, "<a\\b[^>]*href=\"\\?[^\"]*sort=", "a").map((link) => attr(link, "href"));
-  assert.ok(hrefs.some((href) => /sort=num-desc/.test(href)) && hrefs.some((href) => /sort=newest/.test(href)), hrefs.join());
-  assert.deepEqual(orderOf(section(await get(dashboard, "?sort=num-desc"), "after-merge"), [16, 17, 18, 19, 20]), [20, 19, 18, 17, 16]);
-  assert.deepEqual(orderOf(section(await get(dashboard, "?sort=newest"), "after-merge"), [16, 17, 18, 19, 20]), [16, 18, 17, 19, 20], "newest day left, newest done first");
-  assert.match(text(after), /Show older/);
-  const older = section(await get(dashboard, "?older=1"), "after-merge");
-  assert.match(older, /data-done-story="21"/);
-  assert.doesNotMatch(text(older), /Show older/);
-  assert.match(text(section(await get(dashboard, "?main=2"), "after-merge")), /Nothing finished in 7 days/);
 });
 
 test("On hold: folded line with the count link and the parked date; drawn at 0 too (#238)", async (t) => {

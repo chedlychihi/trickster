@@ -252,13 +252,17 @@ test("Board: the stage extension's column follows its core stage's; a done story
   const dashboard = await serve(t, where.main);
   const page = await html(dashboard, "/");
   // rewritten for part 3 (dashboard-part3.md, "Columns", "After merge"): an extension stage after Merge is a lane of After merge
-  const merged = (body) => body.slice(body.indexOf("After merge"));
+  // rewritten for #342 (board-redesign.md "Done fold"): Done is the Board's Done fold, After merge keeps the extension lanes
+  const merged = (body) => body.slice(body.indexOf('data-part="after-merge"'), body.indexOf('data-part="col-hold"'));
+  const done = (body) => body.slice(body.indexOf('data-part="done"'), body.indexOf('data-part="after-merge"'));
   const lanes = merged(page);
-  assert.ok(lanes.indexOf("Waiting for deploy") >= 0 && lanes.indexOf("Waiting for deploy") < lanes.indexOf("Done · last 7 days"), "its lane comes before Done");
-  assert.ok(lanes.indexOf("Old release notes") > lanes.indexOf("Waiting for deploy") && lanes.indexOf("Old release notes") < lanes.indexOf("Done · last 7 days"), "the story waits there");
+  assert.ok(lanes.indexOf("Waiting for deploy") >= 0, "its lane in After merge");
+  assert.ok(lanes.indexOf("Old release notes") > lanes.indexOf("Waiting for deploy"), "the story waits there");
+  assert.doesNotMatch(done(page), /Old release notes/, "not Done yet");
   fs.appendFileSync(path.join(where.dir, "facts.jsonl"), `${JSON.stringify({ ts: new Date().toISOString(), story: "5", kind: "deployed", by: "you", data: {} })}\n`);
-  const after = merged(await html(dashboard, "/"));
-  assert.ok(after.indexOf("Old release notes") > after.indexOf("Done · last 7 days"), "Done once its end fact is recorded");
+  const after = await html(dashboard, "/");
+  assert.doesNotMatch(merged(after), /Old release notes/);
+  assert.match(done(after), /Old release notes/, "Done once its end fact is recorded");
 });
 
 test("a page extension loads from its module; a broken one is named on the page and the core pages still serve", async (t) => {

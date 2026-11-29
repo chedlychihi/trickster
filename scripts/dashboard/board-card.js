@@ -73,6 +73,19 @@ function kindChip(kind) {
   if (!token) return "";
   return `<span class="kind-chip" style="color:var(--${token});border:1px solid color-mix(in srgb,var(--${token}) 40%,transparent)">${kindLabel(kind)}</span>`;
 }
+/** The segmented steps bar (7r C): one cell per counted step, done ones green */
+function stepsBar(item) {
+  const { done, total } = stepCount(item.steps);
+  return total ? `<span class="segs" style="--n:${Math.min(total, 12)}">${Array.from({ length: Math.min(total, 12) }, (_, i) => `<i${i < done * Math.min(total, 12) / total ? ' class="d"' : ""}></i>`).join("")}</span>` : "";
+}
+/** A Next row (40 px, docs/specs/board-redesign.md "Next rows"): the kind as the left edge (its chip kept for screen
+ * readers), the title over the row's width, the main story's short label inline, then ▣ n and a 26 px steps bar */
+function nextRow(item, context, { flat, needs, warning, kindClass }) {
+  const { done, total } = stepCount(item.steps), pictures = item.pictures?.length;
+  return `<a class="story story-card next-row${needs ? " needs-you" : ""}${warning ? " stalled" : ""} ${kindClass}" data-story="${item.id}" href="/story/${item.id}" data-updated="${esc(item.updatedAt)}" title="${esc(`#${item.id} ${item.title}${warning ? ` · ${warning}` : ""}`)}">`
+    + `<span class="sr-only">${kindChip(item.kind)}</span><b class="card-title">${esc(item.title)}</b>${flat ? parentChip(item, context.state.list.items) : ""}${badges(item)}${needs ? '<span class="you-badge">you</span>' : ""}`
+    + `${pictures ? `<span class="pic-count muted">▣ ${pictures}</span>` : ""}${total ? `<span class="mbar" title="${done} of ${total} steps"><i style="width:${Math.round(100 * done / total)}%"></i></span>` : ""}<span class="changed-dot" title="Changed since you last looked" hidden></span></a>`;
+}
 function drawCard(item, context, { flat = false, needs = false } = {}) {
   const { state } = context;
   const title = item.title, warning = stalled(item, context);
@@ -81,11 +94,15 @@ function drawCard(item, context, { flat = false, needs = false } = {}) {
   const key = `${item.id}:${flat}:${needs}`;
   if (context.cards.has(key)) return context.cards.get(key);
   const kindClass = { feature: "k-feature", docs: "k-docs" }[item.kind] || "k-other"; // the Next row's left edge (board.css)
-  const html = `<a class="story story-card${needs ? " needs-you" : ""}${warning ? " stalled" : ""} ${kindClass}" data-story="${item.id}" href="/story/${item.id}" data-updated="${esc(item.updatedAt)}"${warning ? ` title="${warning}"` : ""}>`
-    + `<span class="card-meta"><span class="id-pill" style="color:var(--stage-${esc(item.stage)}-ink);background:var(--stage-${esc(item.stage)}-soft)">${stageGlyph(item.stage)} #${item.id}</span>${kindChip(item.kind)}${item.size || codexOf(item, state) ? `<span class="muted">${item.size ? ` · ${esc(item.size)}` : ""}${codexOf(item, state) ? ' · <span class="codex-mark">Codex</span>' : ""}</span>` : ""}<span class="grow"></span>${needs ? '<span class="you-badge">you</span>' : ""}<span class="changed-dot" title="Changed since you last looked" hidden></span></span>`
-    + `<b class="card-title" title="${esc(title)}">${esc(title)}</b>${flat ? parentChip(item, state.list.items) : ""}${badges(item)}`
-    + `${item.stage === "look" ? cardShots(item, "look") : ""}${counts(item)}`
-    + `${role ? `<span class="card-agent"><span class="avatar" style="background:${roleColour(role, state)}">${esc(role[0]?.toUpperCase())}</span>${esc(role)}</span>${agent ? `<span class="muted ellipsis">${esc(agent.doing || agent.job)} · ${elapsed(agent.since, state.now)}</span>` : ""}` : ""}`
+  if (item.stage === "todo") { const row = nextRow(item, context, { flat, needs, warning, kindClass }); context.cards.set(key, row); return row; }
+  // 7r C with 7r B's labels (final-board): labels and avatar, the cover on Your look, the title, the steps bar, the meta line
+  const avatar = role ? `<span class="avatar" style="background:${roleColour(role, state)}" title="${esc(role)}">${esc(role[0]?.toUpperCase())}</span>` : "";
+  const html = `<a class="story story-card rich${needs ? " needs-you" : ""}${warning ? " stalled" : ""} ${kindClass}" data-story="${item.id}" href="/story/${item.id}" data-updated="${esc(item.updatedAt)}"${warning ? ` title="${warning}"` : ""}>`
+    + `${item.stage === "look" ? cardShots(item, "look") : ""}`
+    + `<span class="card-meta">${kindChip(item.kind)}${flat ? parentChip(item, state.list.items) : ""}<span class="grow"></span>${needs ? '<span class="you-badge">you</span>' : ""}<span class="changed-dot" title="Changed since you last looked" hidden></span>${avatar}</span>`
+    + `<b class="card-title" title="${esc(title)}">${esc(title)}</b>${badges(item)}${stepsBar(item)}`
+    + `<span class="card-line"><span class="id-pill" style="color:var(--stage-${esc(item.stage)}-ink);background:var(--stage-${esc(item.stage)}-soft)">${stageGlyph(item.stage)} #${item.id}</span>${item.size ? `<span class="muted">${esc(item.size)}</span>` : ""}${codexOf(item, state) ? '<span class="codex-mark">· Codex</span>' : ""}`
+    + `${role ? `<span class="card-agent">${esc(role)}</span>${agent ? `<span class="muted ellipsis">${esc(agent.doing || agent.job)} · ${elapsed(agent.since, state.now)}</span>` : ""}` : ""}${counts(item)}</span>`
     + `${checkLine(item, context)}${item.resolution?.kind === "parked" ? `<span class="amber">Parked until ${esc(item.resolution.until)}</span>` : ""}${item.stage === "done" ? cardShots(item, "after-merge") : ""}</a>`;
   context.cards.set(key, html);
   return html;

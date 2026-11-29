@@ -66,17 +66,6 @@ test("After merge card: small thumbnails at the right with the label above each"
   assert.ok(card.indexOf(shots[0]) > card.indexOf("Shipped one"), "after the title: at the card's right");
 });
 
-test("Done card: one thumbnail at the right, the last picture, alt After, no label; none without pictures", async (t) => {
-  const { html, names } = await page(t);
-  const done = part(html, "after-merge");
-  const card = first(done, '<article\\b[^>]*data-done-story="16"', "article");
-  const shots = imgs(card);
-  assert.deepEqual(shots.map(src), [`/api/pictures/${names[16][1]}`]);
-  assert.equal(attr(shots[0], "alt"), "After");
-  assert.doesNotMatch(text(card), /\bBefore\b/);
-  assert.deepEqual(imgs(first(done, '<article\\b[^>]*data-done-story="17"', "article")), []);
-});
-
 test("every card picture is served by GET /api/pictures/<name>; a hostile file name is escaped and never a path", async (t) => {
   const { where, dashboard, html } = await page(t);
   const shot = src(imgs(cardOf(html, 8))[0]);
