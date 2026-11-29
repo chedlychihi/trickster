@@ -35,7 +35,10 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
 4. A slot is free → the pick question: each job's card (`job-card.md`), then the brief (`trickster story card brief
    <id>`). Split a job over 3 fix items, one phase, or 3 pages or screens; files disjoint. A `trickster:builder` past ~150 turns or
    40 minutes hands off; a fresh `trickster:builder` starts from its hand-off.
-5. Tell the user in 1-3 lines only what changed for them (a PR merged, a question, a decision).
+5. Tell the user in 1-3 lines only what changed for them (a PR merged, a question, a decision):
+   one line per changed story, starting with a bold state (Merged, Needs you, Running, Red, Approved),
+   then at most one why-line; a table only for "where are we". For example:
+   - **Merged** #12 (login form): PR #40; the path moves on to #13 (password reset).
    A blocker in a report (a needs-you line of kind `blocker`, a story put on hold) → replan (`plan.md`); Away never.
    A merge → no replan: the goal line only says the path moved on.
 
