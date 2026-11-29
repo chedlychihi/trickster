@@ -1,6 +1,7 @@
 // The Board (docs/specs/board-redesign.md "Board"; targets: the story pictures on #342): the head part (stage bar, legend,
-// filters, Display), the In flight band, then one grid of the board (Flat by default: columns and the end rail; By main
-// story with ?group=main: the lanes) and the rail, Done folded under both, On hold, After merge and the Inbox drawer.
+// filters, Display), the In flight band (runs and agents), then the board over the full width (Flat by default: columns and
+// the end rail; By main story with ?group=main: the lanes), Waiting first use (only with a story), Done, On hold, After
+// merge and the Inbox drawer. There is no rail (#342 fix round).
 // The header (three zones, the needs-you popover) is the shell's (topbar.js). Every story text is escaped.
 // Tests: test/board-redesign*.test.js, test/phase6-dashboard.test.js.
 const { esc, part } = require("./html");
@@ -13,7 +14,7 @@ const { inboxBlock, inboxOf } = require("./inbox");
 const { afterMerge } = require("./after-merge");
 const { bandPart } = require("./band");
 const { flatBoard, stageTabs } = require("./board-cols");
-const { agentsPanel, firstUsePanel, doneFold } = require("./rail");
+const { firstUsePanel, doneFold } = require("./rail");
 const LABELS = { todo: "Next", building: "Build", merge: "Merge" };
 const COLUMN = { tests: "spec" };
 const columnOf = (item, stages, kinds = new Map()) => waitingIn(item, stages, kinds.get(item.id))?.id || (item.stage === "hold" ? null : COLUMN[item.stage] || item.stage);
@@ -77,7 +78,6 @@ function boardParts(state, registry, search = state.query) {
   parts.colheads = columnHeads(state, query, columns, active, where);
   parts.lanes = lanesBlock(state, query, columns, active, where, draw, predicate);
   members.lanes = state.list.items.map((item) => item.level === "main" ? [item.id, item.title, item.order, item.stage] : [item.id, item.parent, where(item), item.resolution?.kind]);
-  parts["rail-agents"] = agentsPanel(state);
   parts["first-use"] = firstUsePanel(state);
   parts.done = doneFold(state, (item) => predicate(item) && where(item) === "done"); // a story waiting in an extension stage is not Done yet
   parts["after-merge"] = afterMerge(state, query, selected, registry.stages.filter((stage) => stage.extension && stage.after === "merge"), where, context, draw);
@@ -88,8 +88,8 @@ function boardParts(state, registry, search = state.query) {
 function boardPage(state, registry) {
   const { parts, query } = boardParts(state, registry);
   const board = query.group === "main" ? `${parts.colheads}${parts.lanes}` : parts["board-cols"];
-  return `<div class="board-page" data-board>${parts.head}${parts.inflight}${parts.filters}<div class="board-grid" data-board-grid>${parts.tabs}<div class="board-main">${board}</div><aside class="rail" data-rail>${parts["rail-agents"]}${parts["first-use"]}</aside></div>`
-    + `${parts.done}${parts["after-merge"]}${parts["col-hold"]}${drawer(state, parts.inbox)}</div>`;
+  return `<div class="board-page" data-board>${parts.head}${parts.inflight}${parts.filters}<div class="board-grid" data-board-grid>${parts.tabs}<div class="board-main">${board}</div></div>`
+    + `${parts["first-use"]}${parts.done}${parts["after-merge"]}${parts["col-hold"]}${drawer(state, parts.inbox)}</div>`;
 }
 
 module.exports = { boardPage, boardParts, boardHead, needsYou, columnOf, card, needsBlock };

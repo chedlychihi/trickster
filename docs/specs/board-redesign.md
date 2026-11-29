@@ -53,8 +53,10 @@ Each is updated in the same PR as the part that changes it.
 ### Board
 - Header, one line, three zones:
   - left: `Board` with project · branch;
-  - middle: a quiet "Inbox N · Triage (i)" button, the live facts "N agents · N checks running", and a red
-    "N lane red" pill only when a lane is red;
+  - middle: a quiet "Inbox N · Triage (i)" button, the live facts "N agents · N checks running", the one line
+    "Last run: #329 Watch and learn · unit failed · 16 min ago →" (the newest finished run, its story's short title,
+    the result as the one red or green pill, a link to Runs; none without a finished run), and a red "N lane red" pill
+    only when a lane is red;
   - right: the stale-version pill (amber, only when the dashboard or the plugin is older than main's pin), then the
     needs-you pill "● N need you ⌄" (the only filled warm control), the live state and `+ Idea`.
   - "reconnecting" is muted text, never red.
@@ -62,8 +64,15 @@ Each is updated in the same PR as the part that changes it.
   Spec 1 …" in tabular numbers; zero stages muted. A legend item filters the board (`?stage=`). Inbox opens the drawer.
 - Needs-you popover: one row per need (id, title, why) with one filled verb (Answer, Resolve, Start). The count
   equals the rows.
-- In flight band: foldable, above the board, full width. Hidden when nothing runs; folded, it is one line of run
-  summaries.
+- In flight band: foldable, above the board, full width. Hidden when nothing runs and no agent works; folded, it is
+  one line: "N checks · N agents" chips and the run and agent summaries. Version A of the owner's pick (29-11, `inflight-A`).
+  - Running agents sit in the band, under the run graphs, in a small "Agents N" table: one line each with the role,
+    #story, the story's short title (full title on hover), the last tool line cut to its tool and last file name, else the
+    command's verb ("Bash a.test.js", "Bash git"; never a raw command or a path; the card's agent line uses the same cut,
+    html.js `briefOf`), and the time.
+    There is no Stop on an agent row: no agent stop action exists (a new route is out of scope).
+  - A run is named by its story and branch ("#249 feature/a-249-…"; a train by its branch label); its PR only while that
+    PR is open (state.prs, the GitHub read): never a merged PR, never a PR when the read failed.
   - One row per running check, ship or train: elapsed against usual (run-rows.js `usual()`) and Stop (today's stop
     action).
   - Left, the pipeline graph from the record's `steps`: ship is sync → lanes (one node per touched lane) → push/PR;
@@ -82,9 +91,11 @@ Each is updated in the same PR as the part that changes it.
 - Filters: All / Mine / Codex, "+ Filter" chips (only set filters show), and one Display menu (grouping, empty
   columns, card fields). Flat by default (#298). In part 1 the Display menu stores per viewer (board-keys.js
   `read`/`save`, beside the "trickster:lanes" folds); part 6 moves it to the config (#241).
-- Board and rail form one grid sized to the first screen at load: same top edge, same bottom edge. Done is a
-  full-width fold under both. There is no empty band at 1440×900 or 1920×1080.
-- Columns: each is a panel stretched to the grid's bottom.
+- The board is one grid over the full width, sized to the first screen at load (same top and bottom edge). There is no
+  rail (owner 29-11): Agents and last runs left the Board. Done is a full-width panel under the grid. There is no empty
+  band at 1440×900 or 1920×1080.
+- Columns: all of equal width (Next included), each a panel stretched to the grid's bottom; whole cards past its height are hidden and a dashed
+  "+N more in <column>" box counts them (every column, the client recounts).
   - Next: the server draws up to 30 rows. The client hides the rows that do not fit and writes "+N more in Next",
     with N = column count − shown, so counts still agree.
   - The amber "over limit" pill uses the existing `dashboard.wip.todo` (default 20; lanes.js:17 draws the same
@@ -92,30 +103,36 @@ Each is updated in the same PR as the part that changes it.
   - Empty stages fold into one end rail with their counts; a story arriving unfolds its column.
 - Cards (rich, Spec to Merge):
   - a stage-coloured left edge (never red);
-  - labels: kind (Feature accent; Fix and Chore neutral; no chip for Other) and the main story's short label
-    ("B · #31", full name in `title`), wrapping, never cut;
-  - the title, up to 3 lines;
+  - chips, in this order, wrapping, never cut, on every card of every column (Next rows too): the agent chip while an
+    agent runs on the story (a running Codex job on its branch shows "codex"); the kind (Feature accent, Docs its token,
+    Fix, Chore and an extension kind neutral; kind `other` shows as Docs); the main story (its short title, owner 29-11: no
+    letter prefix, cut at a colon or a parenthesis, "C. Workflow parity (v0.1.5: …)" → "Workflow parity"; full name in `title`); the route
+    (tiny, normal, risky) when the story has one; a card's PR chip shows only while its PR is in the open-PR read (an
+    unknown read hides nothing);
+  - the short title: the text before the first colon (at most 48 characters), else the first ~40 characters cut on a word
+    boundary with "…"; the full title in the `title` tooltip (the story panel keeps it whole); up to 3 lines;
   - a segmented steps bar;
   - the agent avatar, `▣ n` and the id in the meta line;
   - a failed check is one red pill only.
 - Card pictures (`dashboard-story-panel.md` "Card pictures", Recommended values): a cover on a card with pictures;
   a Before/After split cover on Your look cards; the last picture as an 84×48 thumbnail on Done rows; lazy-loaded.
   `docs/parity.md` rows 89, 99 and 138 move to #342.
-- Next rows (compact, 40 px): the kind as the left edge (neutral for Fix), the title taking the row's width, and
-  `▣ n` plus a 26 px steps bar at the right. A row with no steps shows no bar and no text.
+- Next rows (compact, 40 px): the kind as the left edge (neutral for Fix), the short title taking the row's width, the
+  chips at the right, then `▣ n` and a 26 px steps bar. A row with no steps shows no bar and no text.
 - Card peek: Space on a focused card, or click-and-hold, expands it in place; its column widens and the cards below
   move down. It shows open steps or checks, pictures and one or two verbs (e.g. Look OK / Needs changes). Esc closes
   it; one card is open at a time.
-- Rail (right, 300 px):
-  - Agents and last runs: one line per agent (role, story, file name, time), then a short timeline of the last runs
-    (one red cue per failure; repeats of one branch once, with ×N).
-  - Waiting first use: stories with a `first-use` fact of value `waiting` that are not Done. A story gets it from
+- Last runs are the Runs page's and the header's "Last run" line; Agents are the In flight band's.
+- Waiting first use (a full-width panel under the grid; not drawn while it holds 0 stories):
+  - stories with a `first-use` fact of value `waiting` that are not Done. A story gets it from
     `trickster story fact <id> first-use waiting` (the merge flow writes it when the spec asks for a real run). Each
     row is id + title, the fact's "Try: …" text and "Mark used". Mark used is the one new route this spec allows:
     `POST /api/story/<id>/first-use` writes `first-use done`.
-- Done fold: folded by default to one line, "Done 99 · latest #325 … · 2 h ago". Open, it lists 5 rows newest
-  first (✓, id, title, main story, PR pill, thumbnail, age), scrolls for more, and ends with the "Closed without
-  PR (N)" fold.
+- Done panel (owner pick `done-closed`): folded by default to one line, "Done 99 · latest #325 … · 2 h ago · 15 closed
+  without PR". Open, its head holds the All / With PR / Closed without PR segments with their counts (All = the other
+  two); the rows come newest first (✓, id, title, main story, PR pill, thumbnail, age), the list scrolls, and the
+  closed ones sit under the shipped rows after a "Closed without PR" sub-header, the same seven columns, a neutral reason
+  pill ("moved to #336") in place of the PR pill. A segment shows only its rows.
 - Inbox drawer: opens from the header button, the legend, the sidebar or `i`. One item at a time (n of N, J/K);
   Accept (1 or Enter) is the only filled button. Each other key opens one inline field for today's triage action
   (actions.js:30, the fields inbox.js:27-28 uses), and Enter sends it:
@@ -131,7 +148,7 @@ Each is updated in the same PR as the part that changes it.
   - the board shows one stage at a time as tabs (stage + count);
   - the page never scrolls sideways.
 - Empty state (no stories, no runs): every column shows its stage hint as its empty text, with one "+ Idea" in
-  Next. The rail shows "Nothing running · trickster check" and "No runs yet". The pill reads "Nothing needs you".
+  Next. The band is not drawn and the header has no Last run line. The pill reads "Nothing needs you".
 
 ### Other pages (same shell: workspace sidebar, header pill, chips + Display, capped lists)
 - What changed (`/changes`, page function `whatChangedPage`; `changesPage` is Codex's): groups by main story with
@@ -191,8 +208,12 @@ Each is updated in the same PR as the part that changes it.
      - no Other chip; Fix and Chore are not red; main-story labels are short with the full name in `title`;
        ▣ n and covers follow "Card pictures";
      - peek: Space or hold opens one card in place and Esc closes it;
-     - Done is folded by default, 5 rows newest first, with the Closed-without-PR fold;
-     - first-use rows come from the fact and exclude Done; Mark used writes `first-use done`;
+     - Done is folded by default; open, its segments (All / With PR / Closed without PR) and the shipped rows newest first,
+      then the closed rows with a neutral reason pill in place of the PR (fix round, owner 29-11);
+     - first-use rows come from the fact and exclude Done, the panel is hidden at 0; Mark used writes `first-use done`;
+     - fix round (owner 29-11): no rail; the band holds the running agents (role, #story, short title, file, time) and the
+      "N checks · N agents" counts; the header's Last run line; every card carries agent, kind, main-story and route
+      chips; short titles with the full title in the tooltip; a run's PR only while open;
      - drawer keys 1/2/3/H send the fields actions.js:30 needs;
      - folds and the Display choice survive a reload (board-keys.js);
      - "reconnecting" is muted; reduced motion stops the pulse and the caret;
@@ -255,4 +276,14 @@ A separate History page; new routes other than Mark used (`POST /api/story/<id>/
   ship and train steps), rail, Done fold, Inbox drawer, peek, folds and Display per viewer, `/changes` (#293).
   Open: dashboard-linked Flow 2 (Flat main cards, `↑ #p` chip), the Inbox strip's 5 rows, the old filter menus
   (owner decision, proposed: no main cards in Flat); the screenshot check against the final shots.
-- Next: part 1 review and ship.
+- Part 1 shipped (PR #156). Fix round after the owner's first look (29-11, story #342 card "part 1 fix round"): no rail,
+  agents in the In flight band (version A), the header's Last run line, chips and short titles on every card, a run's PR
+  only while open, Waiting first use hidden at 0, Done as one panel with segments and the closed rows. Tests first:
+  "Tests first: #342 fixes …" (board-redesign, -band, -routes, -client). Old tests changed with it: the band's summary
+  and hidden cases (an agent keeps the band drawn; a run is named `#6`, not `PR #31`), the extension-kind chip
+  (dashboard-colour-pass), the card's chip order (dashboard-part3-cards), the cut hostile title (dashboard-linked), the
+  part ids without `rail-agents` (dashboard-part2). Open: Stop on an agent row (no agent stop action), the
+  screenshot difference list in the hand-off.
+- Fix round 1 (review 29-11): the agent line cut by `briefOf`, the card's PR chip open-only, whole cards with a "+N more" box in every column, Closed-without-PR pills never ellipsed, run titles cut on words; `test/board-redesign.test.js` split (cards: `board-redesign-cards.test.js`).
+- Owner fixes on PR #160 (29-11): equal column widths; the main-story chip reads the main's short title; no Stop on agent rows (already so). Tests first: "Tests first: #342 owner fixes".
+- Next: the fix round's review and ship.

@@ -75,7 +75,29 @@ const pad = (n) => String(n).padStart(2, "0");
 /** 24-11 10:05 in this PC's time */
 const day = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : `${pad(d.getDate())}-${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+/** An agent's last tool line cut for the page: its tool and the last file-looking word cut to its file name, else the
+ * command's verb ("Bash: cd C:/x && node --test test/a.test.js" → "Bash a.test.js", "Bash: git status" → "Bash git"); never a raw
+ * command or a path (#342 fix round 1). shortcut: a file name with spaces is not seen, a quoted script is cut at its words */
+function briefOf(text) {
+  let rest = String(text ?? "").trim();
+  const tool = /^([A-Z][\w-]*):?\s+(?=\S)/.exec(rest)?.[1] || "";
+  if (tool) rest = rest.replace(/^[^\s]+\s+/, "");
+  const words = rest.split(/\s+/).map((word) => word.replace(/^['"`(]+|['"`),;]+$/g, "")).filter(Boolean);
+  const file = words.map((word) => word.split(/[\\/]/).pop()).findLast((name) => /^[^-].*\.\w{1,8}$/.test(name));
+  const verb = (rest.split(/&&|\|\||;|\|/).at(-1) || "").trim().split(/\s+/)[0].split(/[\\/]/).pop();
+  return [tool, file || verb].filter(Boolean).join(" ");
+}
+/** A story's short title (#342): the text before its first colon (when that is at most 48 characters), else the first ~40
+ * characters cut on a word boundary with "…"; the full title goes in a tooltip */
+function shortTitle(title) {
+  const text = String(title ?? "").trim(), head = text.includes(":") ? text.split(":")[0].trim() : "";
+  if (head && head.length <= 48) return head;
+  const base = head || text;
+  if (base.length <= 40) return base;
+  const at = base.slice(0, 41).lastIndexOf(" ");
+  return `${base.slice(0, at > 12 ? at : 40).trimEnd()}…`;
+}
 
 const part = (id, body) => `<div data-part="${esc(id)}">${body}</div>`;
 
-module.exports = { esc, icon, ICON_NAMES, colourOf, ago, took, day, plural, part };
+module.exports = { esc, icon, ICON_NAMES, colourOf, ago, took, day, plural, shortTitle, briefOf, part };
