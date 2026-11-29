@@ -228,5 +228,11 @@
   "prGate": {},
   "codex": {
     "enabled": true
+  },
+  "stories": {
+    "caps": {
+      "inFlightPerMain": 3,
+      "inFlight": 6
+    }
   }
 }
