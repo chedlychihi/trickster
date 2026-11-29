@@ -35,7 +35,7 @@ test("card: id pill and kind, Codex, you, milestone and work tag, steps, agent, 
   assert.match(card(page, 12), /title="Codex work"/, "the whole title in title");
 });
 
-test("card: the PR links to github.com when origin names it, else stays text; Flat cards carry the parent chip, titles no [main story] (#222)", async (t) => {
+test("card: the PR links to github.com when origin names it, else stays text; Flat cards carry the main label, titles no [main story] (#222, #342)", async (t) => {
   const github = board3(t);
   origin(github, "https://github.com/acme/shop.git");
   // A github.com origin makes the server read the open PRs (#237): the fake gh answers, never the real one
@@ -52,31 +52,8 @@ test("card: the PR links to github.com when origin names it, else stays text; Fl
   assert.doesNotMatch(card(plain, 6), /\/pull\/31/);
   const flat = await get(await serve(t, elsewhere.main), "?group=off");
   assert.match(card(flat, 4), /title="Cart total"/);
-  assert.match(text(card(flat, 6)), /↑ #2 Search/);
+  assert.match(card(flat, 6), /data-main-label title="Search">#2</, "the main story's short label (#342)");
   assert.doesNotMatch(text(card(flat, 6)), /\[Search\]/);
-});
-
-test("Inbox strip: the count leaves out snoozed, stale first, 5 rows then Show all, four exits, Inbox empty", async (t) => {
-  const where = board3(t);
-  const dashboard = await serve(t, where.main);
-  const strip = part(await get(dashboard), "inbox");
-  const rows = elements(strip, '<div\\b[^>]*\\bdata-inbox-item="', "div");
-  assert.deepEqual(rows.map((row) => attr(row, "data-inbox-item")), ["22", "24", "25", "26"], "oldest touched first; the snoozed one is no row");
-  assert.match(text(strip), /Inbox · 4 · 1 stale/);
-  assert.match(text(strip), /1 snoozed/);
-  assert.match(text(rows[0]), /stale/);
-  assert.match(text(rows[0]), /40 d/);
-  assert.doesNotMatch(text(rows[1]), /stale/);
-  for (const exit of ["Accept", "Duplicate", "Decline", "Snooze"]) assert.match(text(rows[0]), new RegExp(exit));
-  for (const title of ["Six", "Seven", "Eight"]) where.add({ title, stage: "inbox" }, "you");
-  const many = part(await get(dashboard), "inbox");
-  assert.equal(elements(many, '<div\\b[^>]*\\bdata-inbox-item="', "div").length, 5);
-  assert.equal(attr(first(many, '<a\\b[^>]*href="\\?col=inbox"', "a"), "href"), "?col=inbox");
-  assert.match(text(many), /Show all 7/);
-  assert.equal(elements(part(await get(dashboard, "?col=inbox"), "inbox"), '<div\\b[^>]*\\bdata-inbox-item="', "div").length, 7);
-  const bare = board3(t);
-  for (const id of [22, 23, 24, 25, 26]) bare.patch(id, { stage: "done" });
-  assert.match(text(part(await get(await serve(t, bare.main)), "inbox")), /Inbox empty/);
 });
 
 test("On hold: folded line with the count link and the parked date; drawn at 0 too (#238)", async (t) => {

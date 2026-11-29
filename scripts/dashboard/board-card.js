@@ -54,7 +54,7 @@ function parentChip(item, items) {
   if (!main) return "";
   return `<span class="parent-chip" data-main-label title="${esc(main.title)}">${esc(shortLabel(main))}</span>`;
 }
-// The card's pieces, shared with the Flat main card (linked.js mainCard)
+// The card's pieces
 const checkOf = (item, state) => state.checks.find((one) => one.story === item.id || (one.branch && one.branch === item.link?.branch));
 const badges = (item) => (item.milestone || item.tag ? `<span class="badges">${item.milestone ? `<span class="milestone-chip">${esc(item.milestone)}</span>` : ""}${item.tag ? `<span class="tag-chip" style="color:var(--${tagColour(item.tag)});border:1px solid color-mix(in srgb,var(--${tagColour(item.tag)}) 40%,transparent)">${esc(item.tag)}</span>` : ""}</span>` : "");
 /** `☑ d/t` counted as the panel's Steps (stepCount), and `▣ n` pictures */
@@ -91,7 +91,7 @@ function peekBody(item) {
 }
 function nextRow(item, context, { flat, needs, warning, kindClass }) {
   const { done, total } = stepCount(item.steps), pictures = item.pictures?.length;
-  return `<a class="story story-card next-row${needs ? " needs-you" : ""}${warning ? " stalled" : ""} ${kindClass}" data-story="${item.id}" href="/story/${item.id}" data-updated="${esc(item.updatedAt)}" title="${esc(`#${item.id} ${item.title}${warning ? ` · ${warning}` : ""}`)}">`
+  return `<a class="story story-card next-row${needs ? " needs-you" : ""}${warning ? " stalled" : ""} ${kindClass}" data-story="${item.id}" href="/story/${item.id}" data-updated="${esc(item.updatedAt)}" title="${esc(warning || item.title)}">`
     + `<span class="sr-only">${kindChip(item.kind)}</span><b class="card-title">${esc(item.title)}</b>${flat ? parentChip(item, context.state.list.items) : ""}${badges(item)}${needs ? '<span class="you-badge">you</span>' : ""}`
     + `${pictures ? `<span class="pic-count muted">▣ ${pictures}</span>` : ""}${total ? `<span class="mbar" title="${done} of ${total} steps"><i style="width:${Math.round(100 * done / total)}%"></i></span>` : ""}<span class="changed-dot" title="Changed since you last looked" hidden></span>${peekBody(item)}</a>`;
 }

@@ -1,11 +1,11 @@
 // Linked stories on the Board and in the panel (docs/specs/dashboard-linked.md, story #222): the sub-stories bar and
-// `d of t done`, the Done main story's lane rule, the parent chip, the Flat main card and its column, the next
+// `d of t done`, the Done main story's lane rule, the main story's label (board-card parentChip), a main story's column, the next
 // sub-story, and the panel's Sub-stories section with its rolled-up PR rows. Pure; every story text escaped.
 // Tests: test/dashboard-linked-rules.test.js, test/dashboard-linked.test.js.
 const { esc } = require("./html");
 const { stageColour, stageGlyph } = require("./stages");
 const { laneDot, minutes } = require("./run-rows");
-const { parentChip, checkOf, prDot: ciDot, badges, counts, checkLine } = require("./board-card");
+const { parentChip, checkOf, prDot: ciDot } = require("./board-card");
 const { childrenOf, groupStage } = require("../story/links");
 const { active } = require("../story/mains");
 
@@ -32,26 +32,7 @@ const nextSub = (children) => children.find((child) => child.stage !== "done") |
 const prDot = (item, state) => `<span class="pr-pill">${ciDot(item.link.pr, state)}#${esc(item.link.pr)}</span>`;
 const line = (child) => `<a class="linked-line" href="/story/${child.id}">${stageGlyph(child.stage)}<span class="ellipsis">#${child.id} ${esc(child.title)}</span></a>`;
 
-/**
- * A main story's Flat card (decision 1; owner 28-11: as target 2): its own milestone and tag chips, the bar, `d of t
- * done`, its first 2 sub-stories as links, `+ n more`, then its own `☑ d/t`, check dots and PR, drawn by drawCard's pieces
- */
-function mainCard(main, column, context) {
-  const shown = shownOf(childrenOf(context.state.list.items, main.id)), { done, total } = progressOf(shown);
-  return `<a class="story story-card main-card" data-story="${main.id}" data-level="main" href="/story/${main.id}" data-updated="${esc(main.updatedAt)}">`
-    + `<span class="card-meta"><span class="id-pill" style="color:var(--stage-${esc(column)}-ink);background:var(--stage-${esc(column)}-soft)">${stageGlyph(column)} #${main.id}</span><span class="muted">Main story</span><span class="grow"></span><span class="changed-dot" title="Changed since you last looked" hidden></span></span>`
-    + `<b class="card-title" title="${esc(main.title)}">${esc(main.title)}</b>${badges(main)}<span class="linked-bar">${barOf(shown)}</span><span class="linked-count">${done} of ${total} done</span>`
-    + `<object class="linked-lines">${shown.slice(0, 2).map(line).join("")}</object>${shown.length > 2 ? `<span class="linked-more">+ ${shown.length - 2} more</span>` : ""}`
-    + `${counts(main)}${checkLine(main, context)}</a>`;
-}
 
-/** The Flat main cards by column: active main stories with a column and a shown child the filters keep */
-function mainCards(items, keep) {
-  return items.filter(active).map((main) => {
-    const children = childrenOf(items, main.id);
-    return { main, column: mainColumn(children), kept: shownOf(children).some(keep) };
-  }).filter((one) => one.column && one.kept);
-}
 
 function subRow(child, state, label) {
   return `<a class="sub-row" href="/story/${child.id}">${stageGlyph(child.stage)}<b>#${child.id}</b><span class="ellipsis" title="${esc(child.title)}">${esc(child.title)}</span>`
@@ -78,4 +59,4 @@ function subsSection(main, state, label = (stage) => stage) {
     + `${withPr.length ? `<h3>Their pull requests and checks</h3>${withPr.map((child) => rolledRow(child, state)).join("")}` : ""}</section>`;
 }
 
-module.exports = { barOf, progressOf, mainLaneShown, parentChip, mainColumn, nextSub, mainCard, mainCards, subsSection, shownOf };
+module.exports = { barOf, progressOf, mainLaneShown, parentChip, mainColumn, nextSub, subsSection, shownOf };

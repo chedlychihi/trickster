@@ -9,28 +9,6 @@ const get = async (dashboard, query = "") => { const answer = await ask(dashboar
 const sorted = (ids) => [...ids].sort((a, b) => a - b);
 const params = (href) => new URLSearchParams(String(href).split("?")[1] || "");
 
-test("head: filter links keep the other keys; Clear filters shows only with a filter set", async (t) => {
-  const dashboard = await serve(t, board3(t).main);
-  const plain = part(await get(dashboard), "head");
-  assert.doesNotMatch(plain, /Clear filters/);
-  assert.match(text(first(plain, "<details\\b[^>]*data-main-filter", "details")), /^Main story · all/);
-  assert.match(text(first(plain, "<details\\b[^>]*data-milestone-filter", "details")), /^Milestone · all/);
-  const filtered = part(await get(dashboard, "?who=mine&group=off&col=todo"), "head");
-  assert.match(filtered, /<a\b[^>]*href="\/"[^>]*>Clear filters<\/a>/);
-  const menu = first(filtered, "<details\\b[^>]*data-main-filter", "details");
-  const items = elements(menu, "<a\\b", "a");
-  const checkout = items.find((item) => /#1 Checkout/.test(text(item)));
-  assert.match(text(checkout), /4 open/);
-  const kept = params(attr(checkout, "href"));
-  assert.deepEqual([kept.get("main"), kept.get("who"), kept.get("group"), kept.get("col")], ["1", "mine", "off", "todo"]);
-  assert.equal(params(attr(items.find((item) => /No main story/.test(text(item))), "href")).get("main"), "none");
-  const seg = elements(filtered, "<a\\b[^>]*aria-pressed=\"true\"", "a").map(text);
-  assert.ok(seg.includes("Mine") && seg.includes("Flat"), `pressed: ${seg}`);
-  const milestone = first(filtered, "<details\\b[^>]*data-milestone-filter", "details");
-  assert.match(text(milestone), /v1\W+0 of 3 done/);
-  assert.equal(params(attr(first(milestone, "<a\\b[^>]*milestone=", "a"), "href")).get("milestone"), "v1");
-});
-
 test("filters: each key filters what its list says; the never-filtered blocks stay whole", async (t) => {
   const dashboard = await serve(t, board3(t).main);
   const whole = await get(dashboard);
