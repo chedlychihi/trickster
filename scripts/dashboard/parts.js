@@ -60,7 +60,7 @@ function createParts({ root, config, registry }) {
     for (const id of ["head", "head-bare", "inflight", "filters", "board-cols", "lanes", "colheads", "inbox", "after-merge", "first-use", "done", "goal-rail"]) draws[id] = () => getBoard()[id];
     draws["nav-counts"] = () => navCounts(state, registry, active);
     draws["top-live"] = () => liveZone(state);
-    draws["top-needs"] = () => needsZone(state, needsYou(state.list.items, state.prs));
+    draws["top-needs"] = () => needsZone(state, needsYou(state.list.items, state.prs, state));
     return draws;
   }
 
@@ -80,7 +80,7 @@ function createParts({ root, config, registry }) {
     const { parts, members } = boardParts(state, registry);
     parts["nav-counts"] = navCounts(state, registry);
     parts["top-live"] = liveZone(state); // the header's live parts (topbar.js), on every page
-    parts["top-needs"] = needsZone(state, needsYou(state.list.items, state.prs));
+    parts["top-needs"] = needsZone(state, needsYou(state.list.items, state.prs, state));
     const next = new Map(Object.entries(parts).map(([id, html]) => [id, hash(Object.hasOwn(members, id) ? JSON.stringify(members[id]) : html)]));
     for (const id of watched) {
       try {

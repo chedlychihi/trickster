@@ -44,7 +44,7 @@ function doneFold(state, keep = () => true) {
   // one row, seven cells: mark, id, title, main story, PR or reason, picture, age
   const row = (item, mark, result) => {
     const main = mainOf(item, state.list.items), picture = (item.pictures || []).at(-1);
-    return `<span data-cell>${mark}</span><span data-cell class="id">#${item.id}</span><a data-cell class="ellipsis" href="/story/${item.id}" title="${esc(item.title)}">${esc(item.title)}</a><span data-cell class="muted ellipsis">${main ? esc(main.title) : ""}</span><span data-cell>${result}</span><span data-cell class="done-thumb">${picture ? shot(picture, "After") : ""}</span><span data-cell class="muted">${esc(ago(new Date(at(item)).toISOString(), state.now))}</span>`;
+    return `<span data-cell>${mark}</span><span data-cell class="id">#${item.id}</span><a data-cell class="ellipsis" href="/story/${item.id}" title="${esc(item.title)}">${esc(item.title)}</a><span data-cell class="muted ellipsis">${main ? esc(main.title) : ""}</span><span data-cell>${result}</span><span data-cell class="done-thumb">${picture ? shot(picture, "After") : ""}</span><span data-cell data-time class="muted nowrap" title="${esc(ago(new Date(at(item)).toISOString(), state.now))}">${esc(ago(new Date(at(item)).toISOString(), state.now))}</span>`;
   };
   const SHOWN = 5; // the All view shows this many rows of each kind; the segments show the rest (board.css: .extra)
   const shippedRows = shipped.map((item, i) => {
@@ -52,14 +52,14 @@ function doneFold(state, keep = () => true) {
     return `<div class="done-row${i >= SHOWN ? " extra" : ""}" data-done-row="${item.id}">${row(item, '<span class="green">✓</span>', pr ? `<span class="pr-green">PR #${esc(pr)}</span>` : "")}</div>`;
   }).join("");
   const closedRows = closed.map((item, i) => `<div class="done-row closed-row${i >= SHOWN ? " extra" : ""}" data-closed-row="${item.id}">${row(item, "–", `<span class="pill" data-reason>${esc(why(item))}</span>`)}</div>`).join("");
-  const closedHead = closed.length ? `<div class="closed-head" data-closed-head><b>Closed without PR</b><span class="count">${closed.length}</span><span class="muted">newest first · same columns, the reason in place of the PR</span></div>` : "";
+  const closedHead = closed.length ? `<div class="closed-head" data-closed-head><b>Closed without PR</b><span class="count">${closed.length}</span><span class="muted ellipsis" data-closed-hint title="newest first · same columns, the reason in place of the PR">newest first · same columns, the reason in place of the PR</span></div>` : "";
   const more = [[shipped.length - SHOWN, "done"], [closed.length - SHOWN, "closed"]].filter(([n]) => n > 0).map(([n, what]) => `+${n} more ${what}`);
   const moreHtml = more.length ? `<p class="done-more muted" data-done-more>${more.join(" · ")} · pick With PR or Closed without PR to scroll</p>` : "";
   const latest = shipped[0];
   const summary = `${latest ? `latest #${latest.id} ${esc(latest.title)} · ${esc(ago(new Date(at(latest)).toISOString(), state.now))}` : "nothing shipped yet"}${closed.length ? ` · ${closed.length} closed without PR` : ""}`;
   const segment = (id, label, n) => `<button type="button" data-done-seg="${id}" aria-pressed="${id === "all"}">${label} ${n}</button>`;
   const segs = `<span class="seg done-segs" data-done-segs>${segment("all", "All", done.length)}${segment("pr", "With PR", shipped.length)}${segment("closed", "Closed without PR", closed.length)}</span>`;
-  return part("done", panel("done", "Done", done.length, summary, `<div class="done-list">${shippedRows}${closedHead}${closedRows}${moreHtml}</div>`, false, segs));
+  return part("done", panel("done", "Done", done.length, summary, `<div class="done-list" data-scroll>${shippedRows}${closedHead}${closedRows}${moreHtml}</div>`, false, segs));
 }
 
 module.exports = { firstUsePanel, firstUses, doneFold, panel };

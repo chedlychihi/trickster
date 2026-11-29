@@ -34,7 +34,7 @@ test("8. a story whose PR the merge train holds is not 'needs you' anywhere and 
   const run = await truth(t);
   const train = (prs) => fs.writeFileSync(path.join(run.where.dir, "checks", "5000-train.json"), JSON.stringify({ at: stamp(60000), pid: process.pid, kind: "train", branch: "train · 1 PR", prs,
     steps: [{ name: "merge", status: "running", startedAt: stamp(60000) }], lanes: [{ name: "merge gate", status: "running" }] }));
-  train([run.P.p4]);
+  train([159]); // part 4 (PR 159)
   const page = await run.get("/", run.withPrs);
   assert.equal(byAttr(oneByAttr(page, "data-needs-pop"), "data-need", String(run.P.p4)).length, 0, "not in the popover");
   assert.doesNotMatch(text(oneByAttr(page, "data-needs-pill")), /6 need you/);
@@ -52,10 +52,10 @@ test("9. an agent without a story has no empty cell; its last command is its fir
   const row = oneByAttr(page, "data-agent-row", "ux-reviewer");
   assert.doesNotMatch(row, /<span><\/span>/, "no empty chip cell");
   assert.equal(text(oneByAttr(row, "class", "file ellipsis")), "git log --oneline…");
-  assert.equal(text(oneByAttr(oneByAttr(page, "data-agent-row", "builder"), "class", "file ellipsis")), "search.js");
+  assert.equal(text(oneByAttr(oneByAttr(page, "data-agent-row", "builder"), "class", "file ellipsis")), "Edit search.js");
   const { briefOf } = lib("dashboard", "html.js");
   assert.equal(briefOf("Bash: cd C:/Users/x/shop && node --test test/board-scroll.test.js"), "node --test board-scroll.test.js");
   assert.equal(briefOf("Bash: cd C:/Users/chihi/AppData/Local/Temp"), "");
   assert.equal(briefOf("Bash: git status"), "git status");
-  assert.equal(briefOf(String.raw`Read: C:\Users\x\shop\src\cart.js`), "cart.js");
+  assert.equal(briefOf(String.raw`Read: C:\Users\x\shop\src\cart.js`), "Read cart.js");
 });

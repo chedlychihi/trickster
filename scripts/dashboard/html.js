@@ -75,17 +75,19 @@ const pad = (n) => String(n).padStart(2, "0");
 /** 24-11 10:05 in this PC's time */
 const day = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : `${pad(d.getDate())}-${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-/** An agent's last tool line cut for the page: its tool and the last file-looking word cut to its file name, else the
- * command's verb ("Bash: cd C:/x && node --test test/a.test.js" → "Bash a.test.js", "Bash: git status" → "Bash git"); never a raw
- * command or a path (#342 fix round 1). shortcut: a file name with spaces is not seen, a quoted script is cut at its words */
+/** An agent's last tool line cut for the page (#363): a file tool its name and file name ("Edit: C:/x/a.js" → "Edit a.js"); a command its
+ * first words after any leading `cd` (path words cut to their last part, at most 3 words, "…" when more follows: "git log --oneline…");
+ * a command never shows its tool name or a raw path. shortcut: a file name with spaces is not seen; a clipped line may end mid-word */
 function briefOf(text) {
   let rest = String(text ?? "").trim();
   const tool = /^([A-Z][\w-]*):?\s+(?=\S)/.exec(rest)?.[1] || "";
   if (tool) rest = rest.replace(/^[^\s]+\s+/, "");
-  const words = rest.split(/\s+/).map((word) => word.replace(/^['"`(]+|['"`),;]+$/g, "")).filter(Boolean);
-  const file = words.map((word) => word.split(/[\\/]/).pop()).findLast((name) => /^[^-].*\.\w{1,8}$/.test(name));
-  const verb = (rest.split(/&&|\|\||;|\|/).at(-1) || "").trim().split(/\s+/)[0].split(/[\\/]/).pop();
-  return [tool, file || verb].filter(Boolean).join(" ");
+  const last = (word) => word.replace(/^['"`(]+|['"`),;]+$/g, "").split(/[\\/]/).filter(Boolean).pop() || "";
+  if (/^(Edit|Read|Write|MultiEdit|NotebookEdit)$/.test(tool)) return `${tool} ${last(rest.split(/\s+/).findLast((word) => /\.\w{1,8}\b/.test(word)) || rest)}`;
+  if (!tool && !/\s/.test(rest)) return last(rest);
+  const parts = rest.split(/&&|\|\||;|\|/).map((one) => one.trim()).filter((one) => one && !/^(cd|Set-Location)\b/i.test(one));
+  const words = (parts[0] || "").split(/\s+/).filter(Boolean).map(last).filter(Boolean);
+  return words.slice(0, 3).join(" ") + (words.length > 3 ? "…" : "");
 }
 /** A story's short title (#342): the text before its first colon (when that is at most 48 characters), else the first ~40
  * characters cut on a word boundary with "…"; the full title goes in a tooltip */

@@ -1,7 +1,7 @@
 // The Board's Flat columns (docs/specs/board-redesign.md "Columns", board-redesign-part2.md "Next", "Stage counts and empty
 // columns"): one panel per stage with stories, its head "Next 57" with the amber "over limit" pill (dashboard.wip.<stage>; Next
-// defaults to 20), Next drawn as compact 40 px rows, at most 30 from the server with "+N more in Next" (the client hides the rows
-// that do not fit and recounts); with a goal Next draws the goal path first, the other stories in a closed fold; an empty stage is a
+// defaults to 20), Next drawn as compact 40 px rows, at most 30 from the server with "+N more in Next" (the column body scrolls; no
+// script hides a card); with a goal Next draws the goal path first, the other stories in a closed fold; an empty stage is a
 // slim strip in its own place; under 1100 px stage tabs (stage + count). Every text escaped. Tests: test/board-redesign.test.js,
 // test/board-truth.test.js.
 const { esc, part } = require("./html");
@@ -25,13 +25,13 @@ function columnHtml(state, stage, cards, draw) {
   const goal = stage.id === "todo" && batch?.ids?.length ? cards.filter((item) => batch.ids.includes(item.id)).concat(cards.filter((item) => !batch.ids.includes(item.id))) : cards;
   const shown = stage.id === "todo" ? goal.slice(0, NEXT_ROWS) : cards;
   const over = limit && n > limit ? `<span class="pill amber" data-over-limit title="Limit ${limit}: finish one before starting another">over limit</span>` : "";
-  // every column has its line: the client (board-keys.js fitCols) fills it when cards do not fit
+  // every column has its line: "+N more" past the 30 drawn; the column body scrolls (board.css), no script hides a card
   const more = `<p class="col-more" data-more data-total="${n}"${n > shown.length ? "" : " hidden"}>${n > shown.length ? `+${n - shown.length} more in ${esc(stage.label)}` : ""}</p>`;
   const others = goal === cards ? 0 : cards.filter((item) => !batch.ids.includes(item.id)).length;
   const rows = goal === cards ? shown.map(draw).join("") : goalRows(batch, shown, others, draw);
   return part(`col-${stage.id}`, `<section class="col" data-col="${esc(stage.id)}" data-column="${esc(stage.id)}" style="--c:${stageColour(stage.id)}">`
     + `<header class="col-head" data-col-head="${esc(stage.id)}">${stageGlyph(stage.id)}<b>${esc(stage.label)}</b><span class="grow"></span>${over}<span class="count">${n}</span></header>`
-    + `<div class="col-body">${rows}${more}</div></section>`);
+    + `<div class="col-body" data-scroll>${rows}${more}</div></section>`);
 }
 
 /** An empty stage: a slim strip with its label and 0, its hint in title */

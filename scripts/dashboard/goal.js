@@ -8,9 +8,9 @@ const { childrenOf } = require("../story/links");
 const { shownOf, isDone } = require("./linked");
 const { shortLabel, agentOf } = require("./board-card");
 const { partOf, prListed } = require("./board-truth");
-const { elapsed } = require("./run-rows");
+const { elapsed, heldByTrain } = require("./run-rows");
 
-const TEXT = { "fix-round": "fix round", "waiting-merge": "waiting merge", "your-look": "your look", building: "building", hold: "on hold" };
+const TEXT = { "fix-round": "fix round", merging: "merging", "waiting-merge": "waiting merge", "your-look": "your look", building: "building", hold: "on hold" };
 const WAITING = ["waiting-merge", "your-look"];
 
 /** The parts of a main story in part order → [{ item, state, tone, agent }]; the first To-do part is "next" (`where`: the Board's column of a story) */
@@ -20,11 +20,11 @@ function partsOf(main, state, where) {
     const agent = agentOf(item, state), column = where(item);
     let at = "building";
     if (isDone(item)) at = "merged";
-    else if (column === "merge") at = agent ? "fix-round" : "waiting-merge";
+    else if (column === "merge") at = heldByTrain(item, state) ? "merging" : agent ? "fix-round" : "waiting-merge";
     else if (column === "look") at = "your-look";
     else if (item.stage === "todo") { at = next ? "next" : "todo"; next = false; }
     else if (!column) at = "hold";
-    const tone = { merged: "muted", "waiting-merge": "you", "your-look": agent ? "accent" : "you", next: "dashed", todo: "dashed", hold: "muted", "fix-round": "accent" }[at] || (agent ? "accent" : "muted");
+    const tone = { merged: "muted", "waiting-merge": "you", "your-look": agent ? "accent" : "you", next: "dashed", todo: "dashed", hold: "muted", "fix-round": "accent", merging: "accent" }[at] || (agent ? "accent" : "muted");
     return { item, state: at, tone, agent };
   });
 }

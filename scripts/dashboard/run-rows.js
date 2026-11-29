@@ -19,6 +19,8 @@ function laneDot(lane) {
   const [mark, colour, filled] = Object.hasOwn(marks, lane.status) ? marks[lane.status] : ["○", "faint"];
   return `<span class="lane-dot ${esc(lane.status)}" title="${esc(lane.name)}" style="${filled ? "background" : "color"}:var(--${colour})">${mark}</span>`;
 }
+/** Does a running merge train hold this story's PR (its record's `prs`)? Then the story is merging, not waiting on the owner (#363) */
+const heldByTrain = (item, state) => Boolean(item.link?.pr) && (state.checks || []).some((run) => run.kind === "train" && isRunning(run, state.now) && (run.prs || []).map(String).includes(String(item.link.pr)));
 function usual(run, checks, now) {
   if (!run.branch) return null;
   const names = (one) => one.lanes.map((lane) => lane.name).sort().join("\0");
@@ -28,7 +30,8 @@ function usual(run, checks, now) {
     .slice(0, 5).map((one) => one.seconds).sort((a, b) => a - b);
   if (totals.length < 2) return null;
   const i = Math.floor(totals.length / 2);
-  return totals.length % 2 ? totals[i] : (totals[i - 1] + totals[i]) / 2;
+  const median = totals.length % 2 ? totals[i] : (totals[i - 1] + totals[i]) / 2;
+  return median > 0 ? median : null; // no usual time: the row shows only its elapsed time
 }
 /** A run chip's title (#237): `<Stage label> · #<id> <title>`, the registry's label (an extension stage it waits in first) */
 function chipTitle(item, state, registry) {
@@ -73,4 +76,4 @@ function runningBlock(state, registry) {
   }).join("");
   return `<section class="running-strip" data-running-now><h2>Running now${running.length ? ` · ${running.length}` : ""}</h2><p class="chip-help">Chip colour = the story's stage</p>${rows || `<p class="muted">${last ? `Nothing running · last check ${esc(nameOf(last))} ${resultOf(last, state.now)} ${esc(ageOf(last.at, state.now))}` : "No checks yet"}</p>`}${running.length > 4 ? `<a href="/checks">+${running.length - 4} more</a>` : ""}${agentRows(state, registry)}<div class="row faint">Last runs<span class="grow"></span><a href="/runs">All runs →</a></div>${history || '<p class="empty">No runs yet</p>'}</section>`;
 }
-module.exports = { alive, pendingLane, isRunning, resultOf, nameOf, laneDot, minutes, elapsed, usual, runningBlock, agentRows };
+module.exports = { heldByTrain, alive, pendingLane, isRunning, resultOf, nameOf, laneDot, minutes, elapsed, usual, runningBlock, agentRows };

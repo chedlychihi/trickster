@@ -79,3 +79,7 @@ details.console>summary b{color:var(--text)}.con-last{margin-left:auto;overflow:
 .side .brand{order:1;padding:10px 12px 0}.rail-nav{order:2;padding:0 12px}.main>.top{order:3;margin:0 12px}
 .goal-block,.rail-box{order:4;margin:0 12px 10px}.main>*:not(.top){order:5;margin-left:12px;margin-right:12px}
 }
+/* #363: every column body and the Done list scroll inside their panel; a closed fold shows only its head; times stay on one line; a long hint is cut */
+.col-body[data-scroll]{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}.done-list[data-scroll]{overflow:auto;overscroll-behavior:contain}
+.other-fold:not([open])>:not(summary){display:none}.nowrap{white-space:nowrap}
+.done-row{grid-template-columns:18px 48px minmax(0,1fr) 150px 132px 84px 84px}.closed-head .ellipsis{flex:0 1 auto;min-width:0}.agent-row>[data-agent-title][data-no-story]{grid-column:span 2}
