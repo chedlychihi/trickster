@@ -14,7 +14,7 @@ const kindChipOf = (card) => { const chip = byAttr(card, "class").find((one) => 
 const cardOf = (page, id) => oneByAttr(page, "data-story", id);
 const writeAgents = (where, agents) => fs.writeFileSync(path.join(where.dir, "agents-active.json"), JSON.stringify(agents));
 
-test("card labels: Feature accent, Fix and Chore neutral (never red), an extension kind its own neutral chip, kind other shown as Docs; the main story's label is its letter and the direct parent's id, the full name in title", async (t) => {
+test("card labels: Feature accent, Fix and Chore neutral (never red), an extension kind its own neutral chip, kind other shown as Docs; the main story's label is its short title, the full name in title", async (t) => {
   const where = board3(t, { config: { extensions: [{ kind: "kind", name: "screens", like: "fix" }] } });
   where.patch(13, { kind: "screens" });
   const main = where.store.change((list) => lib("story", "mains.js").mainStory(list, "add", ["B. Dashboard parity"], { config: where.store.config, by: "you" })).item.id;
@@ -32,9 +32,9 @@ test("card labels: Feature accent, Fix and Chore neutral (never red), an extensi
   assert.doesNotMatch(style(chip(7)), /red|kind-fix/);
   assert.notEqual(style(chip(4)), style(chip(7)), "Feature has the accent");
   const label = oneByAttr(cardOf(page, child), "data-main-label");
-  assert.equal(text(label), `B · #${main}`);
+  assert.equal(text(label), "Dashboard parity", "the main story's short title: no letter, no id");
   assert.equal(attr(label, "title"), "B. Dashboard parity");
-  assert.equal(text(oneByAttr(cardOf(page, part), "data-main-label")), `B · #${child}`, "the top main story's letter, the direct parent's id");
+  assert.equal(text(oneByAttr(cardOf(page, part), "data-main-label")), "Dashboard parity", "a part shows its top main story too");
 });
 
 test("chips: a Next card carries the kind, the main story and the route chip, and the agent chip while an agent runs on it", async (t) => {
@@ -44,7 +44,7 @@ test("chips: a Next card carries the kind, the main story and the route chip, an
   const card = cardOf(await get(await serve(t, where.main)), 4);
   assert.doesNotMatch(card, /sr-only/, "the kind chip is drawn, not hidden for screen readers");
   assert.equal(text(kindChipOf(card)), "Feature");
-  assert.equal(text(oneByAttr(card, "data-main-label")), "#1");
+  assert.equal(text(oneByAttr(card, "data-main-label")), "Checkout");
   assert.equal(text(oneByAttr(card, "data-route-chip")), "risky");
   assert.equal(text(oneByAttr(card, "data-agent-chip")), "builder");
 });
@@ -54,7 +54,7 @@ test("chips: a Checks card with a running agent has the agent chip first, then k
   const card = cardOf(page, 7);
   assert.equal(text(oneByAttr(card, "data-agent-chip")), "reviewer", "the agent running on #7");
   assert.equal(text(kindChipOf(card)), "Fix");
-  assert.equal(text(oneByAttr(card, "data-main-label")), "#2");
+  assert.equal(text(oneByAttr(card, "data-main-label")), "Search");
   assert.equal(byAttr(card, "data-route-chip").length, 0);
   assert.ok(card.indexOf("data-agent-chip") < card.indexOf("kind-chip") && card.indexOf("kind-chip") < card.indexOf("data-main-label"), "agent, kind, main story");
   assert.equal(byAttr(cardOf(page, 5), "data-agent-chip").length, 0, "no agent on #5: no chip");

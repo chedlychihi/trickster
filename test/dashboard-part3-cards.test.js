@@ -52,7 +52,7 @@ test("card: the PR links to github.com when origin names it, else stays text; Fl
   assert.doesNotMatch(card(plain, 6), /\/pull\/31/);
   const flat = await get(await serve(t, elsewhere.main), "?group=off");
   assert.match(card(flat, 4), /title="Cart total"/);
-  assert.match(card(flat, 6), /data-main-label title="Search">#2</, "the main story's short label (#342)");
+  assert.match(card(flat, 6), /data-main-label title="Search">Search</, "the main story's short label (#342)");
   assert.doesNotMatch(text(card(flat, 6)), /\[Search\]/);
 });
 
