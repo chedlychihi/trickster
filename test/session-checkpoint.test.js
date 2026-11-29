@@ -158,7 +158,7 @@ test("resume: a checkpoint with no hand-off at all is printed alone", (t) => {
 test("resume: a checkpoint with no hand-off prints no What changed list, and the first hand-off saves none", (t) => {
   const p = checkpointProject(t);
   const old = p.add("Merged long ago", { stage: "todo" });
-  p.ok("fact", String(old), "merged", "--data", '{"pr":5}');
+  p.ok("fact", String(old), "merged", "--force", "test setup: no tool wrote it", "--data", '{"pr":5}');
   writeSession(p, { checkpoint: CHECKPOINT });
   const out = orchestrate(p).stdout;
   assert.doesNotMatch(out, /What changed/, "with no hand-off there is no 'since' to list changes from");
