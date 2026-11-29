@@ -11,7 +11,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { ROOT } = require("../helpers/project");
+const { ROOT, project, minimalConfig } = require("../helpers/project");
 const { storyProject, CLI } = require("../helpers/story-mgmt");
 
 const HOOK = path.join(ROOT, "scripts", "hooks", "agents-status.js");
@@ -232,32 +232,11 @@ for (const command of ["trickster story fact 5 look-ok&", "trickster story fact 
   });
 }
 
-// ---- fix round 5 (#334): the env layer. The hook runs every subagent command with TRICKSTER_AGENT=<role>; the CLI refuses
-// a forced fact, look-ok and set --force for it; every forced fact stores its agent; story check lists one made by an agent.
+// ---- fix round 5 (#334): the env layer (round 6 drops the hook's rewrite: see the call log below). The CLI refuses
+// a forced fact, look-ok and set --force when TRICKSTER_AGENT is set; every forced fact stores its agent; story check lists one made by an agent.
 
 const guardEnv = (p, input, env = {}) => spawnSync(process.execPath, [GUARD], { input: JSON.stringify({ cwd: p.main, hook_event_name: "PreToolUse", ...input }), cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, CLAUDE_PROJECT_DIR: p.main, ...env } });
 const rewritten = (done) => (done.stdout.trim() ? JSON.parse(done.stdout).hookSpecificOutput : null);
-
-test("the hook rewrites a subagent's Bash command to run with TRICKSTER_AGENT=<role>, keeping the other fields, deciding no permission", (t) => {
-  const p = setup(t);
-  const done = guardEnv(p, { tool_name: "Bash", agent_id: "a1b2c3", agent_type: "trickster:builder", tool_input: { command: "git status", description: "status", timeout: 5000 } });
-  assert.equal(done.status, 0, done.stderr);
-  const out = rewritten(done);
-  assert.equal(out.hookEventName, "PreToolUse");
-  assert.deepEqual(out.updatedInput, { command: "export TRICKSTER_AGENT=builder; git status", description: "status", timeout: 5000 });
-  assert.equal("permissionDecision" in out, false, "the permission flow still decides");
-});
-
-test("the hook rewrites a PowerShell command with $env:TRICKSTER_AGENT; the main conversation's and a non-trickster project's commands are never rewritten", (t) => {
-  const p = setup(t);
-  const ps = rewritten(guardEnv(p, { tool_name: "PowerShell", agent_id: "a1", agent_type: "card-reviewer", tool_input: { command: "Get-Date" } }));
-  assert.equal(ps.updatedInput.command, "$env:TRICKSTER_AGENT='card-reviewer'; Get-Date");
-  assert.equal(guardEnv(p, { tool_name: "Bash", tool_input: { command: "git status" } }).stdout.trim(), "", "no agent_id: the main conversation");
-  const elsewhere = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "no trickster é "));
-  t.after(() => { try { fs.rmSync(elsewhere, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
-  const other = guardEnv(p, { cwd: elsewhere, tool_name: "Bash", agent_id: "a1", agent_type: "builder", tool_input: { command: "git status" } }, { CLAUDE_PROJECT_DIR: elsewhere });
-  assert.equal(other.stdout.trim(), "", "a project without trickster.config.json");
-});
 
 test("a refused subagent command is refused, not rewritten", (t) => {
   const p = setup(t);
@@ -313,4 +292,58 @@ test("the text guard still refuses an echo that runs a command in parentheses, a
     assert.equal(asAgent(command), 2, JSON.stringify(command));
   }
   assert.equal(asAgent("echo trickster story fact 5 merged --force r"), 0, "a plain echo is text");
+});
+
+// ---- fix round 6 (#334): the call log replaces the env rewrite (live test: the rewrite broke allow rules)
+
+const CALLS = (p) => path.join(p.state, "hook-calls.jsonl");
+const calls = (p) => (fs.existsSync(CALLS(p)) ? fs.readFileSync(CALLS(p), "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line)) : []);
+const logged = (p, agent, ago = 1000) => fs.appendFileSync(CALLS(p), `${JSON.stringify({ at: new Date(Date.now() - ago).toISOString(), agent, cwd: p.main })}\n`);
+
+test("the hook logs every Bash and PowerShell call with its agent (null for the main conversation) and rewrites nothing", (t) => {
+  const p = setup(t);
+  const agent = guardEnv(p, { tool_name: "Bash", agent_id: "a1b2c3", agent_type: "trickster:builder", tool_input: { command: "git status" } });
+  const ps = guardEnv(p, { tool_name: "PowerShell", agent_id: "a1b2c3", tool_input: { command: "Get-Date" } });
+  const main = guardEnv(p, { tool_name: "Bash", tool_input: { command: "git status" } });
+  for (const done of [agent, ps, main]) { assert.equal(done.status, 0, done.stderr); assert.equal(done.stdout.trim(), "", "no updatedInput"); }
+  assert.deepEqual(calls(p).map((one) => one.agent), ["builder", "a1b2c3", null]);
+  assert.ok(calls(p).every((one) => Number.isFinite(Date.parse(one.at)) && one.cwd), JSON.stringify(calls(p)));
+});
+
+test("the call log keeps the last 200 lines; a project without trickster, or an unwritable state folder, is never an error", (t) => {
+  const p = setup(t);
+  for (let at = 0; at < 300; at += 1) logged(p, "builder", 400000 - at);
+  guardEnv(p, { tool_name: "Bash", tool_input: { command: "git status" } });
+  const kept = calls(p);
+  assert.equal(kept.length, 200);
+  assert.equal(kept.at(-1).agent, null, "the newest call is last");
+  const elsewhere = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "no trickster é "));
+  t.after(() => { try { fs.rmSync(elsewhere, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
+  assert.equal(guardEnv(p, { cwd: elsewhere, tool_name: "Bash", agent_id: "a1", tool_input: { command: "git status" } }, { CLAUDE_PROJECT_DIR: elsewhere }).status, 0);
+  assert.deepEqual(fs.readdirSync(elsewhere), [], "nothing written outside a trickster project");
+  const blocked = project(t, { config: minimalConfig() });
+  fs.writeFileSync(path.join(blocked.main, ".trickster"), "a file where the state folder goes");
+  assert.equal(guardEnv({ main: blocked.main }, { tool_name: "Bash", agent_id: "a1", tool_input: { command: "git status" } }, { CLAUDE_PROJECT_DIR: blocked.main }).status, 0);
+});
+
+test("the CLI refuses a forced fact, look-ok and set --force when the latest logged call is an agent's; writes nothing", (t) => {
+  const p = setup(t);
+  logged(p, "builder");
+  const before = p.bytes();
+  for (const args of [["fact", "1", "merged", "--data", '{"pr":5}', "--force", "r"], ["fact", "1", "look-ok", "--by", "you"], ["set", "1", "--pr", "7", "--force", "r"]]) {
+    const done = p.run(...args);
+    assert.equal(done.status, 1, `${args.join(" ")}: ${done.stdout}${done.stderr}`);
+    assert.match(done.stderr, /agent|subagent/i);
+  }
+  assert.deepEqual(p.bytes().slice(0, 2), before.slice(0, 2), "no fact, no change");
+});
+
+test("the CLI allows them when the latest logged call is the main conversation's, when no call is logged, and ignores a call logged after it started", (t) => {
+  const p = setup(t);
+  assert.equal(p.run("fact", "1", "approved", "--data", "{}", "--force", "no log").status, 0, "no log: a terminal run");
+  logged(p, "builder", 5000);
+  logged(p, null, 2000);
+  assert.equal(p.run("set", "1", "--pr", "7", "--force", "main last").status, 0, "the main conversation's call is the latest");
+  fs.appendFileSync(CALLS(p), `${JSON.stringify({ at: new Date(Date.now() + 3600000).toISOString(), agent: "builder", cwd: p.main })}\n`);
+  assert.equal(p.run("fact", "1", "look-ok", "--by", "you").status, 0, "a call logged after the CLI started is not its caller");
 });
