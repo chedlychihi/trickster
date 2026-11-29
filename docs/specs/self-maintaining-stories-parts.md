@@ -48,6 +48,11 @@ Then one sweep proposes outcome mains and the move of every story under them, as
    (`merged`: `trickster merge`; `shipped`: `trickster ship`; `approved`, `tests-written`: the agent-stop hook; `built`,
    `hold`: hook or tool); `via` is a top-level field of the fact; a malformed fact line writes one `finding` and no
    fact; a reviewer's verdict line writes `approved` plus a `report` entry with role, verdict and sha.
+   Fix round 1, owner 29-11: (e) Light mode forces no fact: the check (`check --light`, which ship runs) records
+   `tests-written` (via tool, `failing: 0`, `counted: false`) when it sees the branch's "Tests first:" commit, and `built`
+   when it goes green with code after it, in Light mode and only when no agent wrote them. (f) `look-ok` stays allowed by
+   hand for the owner and is refused for a subagent (`TRICKSTER_AGENT` and the `fact-guard` hook, which refuses a subagent's
+   `story fact … --force` too, by the hook input's `agent_id`).
 4. Whole text. steps.js stores up to 2000 code points whole; readers shorten on display. Done when: 2000 code
    points read back whole, 2001 is refused with its length; invariant 5 is clean on the migrated copy.
 5. Merge and caps. The merge path (spec Flow 9); `inFlightPerMain` and `inFlight` count Tests, Build, Review,

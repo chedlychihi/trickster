@@ -12,6 +12,7 @@
 // Anything else never blocks: bad input or
 // an error exits 0, a failure is a hook-failed fact. Tests: test/phase4-tests-first.test.js.
 const fs = require("node:fs");
+const { execFileSync } = require("node:child_process");
 const path = require("node:path");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { loadConfig } = require("../lib/config");
@@ -148,6 +149,14 @@ function handoffOf(id, ctx) {
   return saved ? { handoff: { status: saved.status, branch: saved.branch, tests: saved.tests } } : {};
 }
 
+/** The head commit of the branch the story's agent was started on (the card's brief names it), or null when none is known or it does not resolve */
+function branchHead(ctx, id) {
+  const { facts } = require("../story/facts").readFacts(ctx.store.factsFile);
+  const branch = facts.findLast((one) => one.kind === "agent-started" && Number(String(one.story).replace(/^[a-z]-/, "")) === id && one.data?.branch)?.data.branch;
+  if (!branch || !/^[\w./][\w./-]*$/.test(branch)) return null;
+  try { return { branch, head: execFileSync("git", ["rev-parse", "--verify", "--quiet", `${branch}^{commit}`], { cwd: ctx.root, encoding: "utf8", windowsHide: true, timeout: 20000, stdio: ["ignore", "pipe", "ignore"] }).trim() }; } catch { return null; }
+}
+
 function stop(input, ctx) {
   if (!input.agent_id && !input.agent_type) return 0;
   // The entry off first: whatever fails after it, the agent never stays on the list
@@ -166,13 +175,20 @@ function stop(input, ctx) {
   const log = (type, text, fields) => ctx.store.change((list) => require("../story/stories").withItem(list, String(id), (item) => require("../story/management").logEntry(item, type, clip(text, 300), { by: "hook", now: ctx.now, fields, kind: type === "report" ? "report" : undefined }), { now: ctx.now }));
   const note = (text) => ctx.store.change((list) => require("../story/stories").withItem(list, String(id), (item) => require("../story/management").logReport(item, clip(text, 300), { by: "hook", now: ctx.now }), { now: ctx.now }));
   const bad = [...parsed.bad];
+  // a verdict on another commit than the branch's head judged older work: no approval from it
+  const head = parsed.verdict ? branchHead(ctx, id) : null;
+  if (head && !head.head.toLowerCase().startsWith(parsed.verdict.sha.toLowerCase())) {
+    bad.push({ line: `verdict: ${parsed.verdict.verdict} sha=${parsed.verdict.sha}`, kind: "verdict", why: `its sha is not the head of ${head.branch} (${head.head.slice(0, 9)})` });
+    parsed.verdict = null;
+  }
+  const blocked = (kind) => bad.some((one) => one.kind === kind);
   for (const one of parsed.facts) {
     const refused = require("../story/facts").authorProblem({ kind: one.kind, by: role }, ctx.store.dir, id);
-    if (refused) bad.push({ line: `fact: ${one.kind}`, why: refused }); else fact(ctx, id, one.kind, { agentId, ...one.data, ...(one.kind === "built" ? handoffOf(id, ctx) : {}) });
+    if (refused) bad.push({ line: `fact: ${one.kind}`, kind: one.kind, why: refused }); else fact(ctx, id, one.kind, { agentId, ...one.data, ...(one.kind === "built" ? handoffOf(id, ctx) : {}) });
   }
-  // no fact line: the first line still decides, as before the fact lines
-  if (!parsed.facts.some((one) => one.kind === "built") && BUILDS.includes(role) && /^DONE(?!_WITH_CONCERNS)/.test(report)) fact(ctx, id, "built", { agentId, ...handoffOf(id, ctx) });
-  const approved = role === "card-reviewer" && (parsed.verdict ? parsed.verdict.verdict === "APPROVED" : /^APPROVED/.test(report));
+  // no fact line of that kind (and no bad one): the first line still decides, as before the fact lines
+  if (!parsed.facts.some((one) => one.kind === "built") && !blocked("built") && BUILDS.includes(role) && /^DONE(?!_WITH_CONCERNS)/.test(report)) fact(ctx, id, "built", { agentId, ...handoffOf(id, ctx) });
+  const approved = role === "card-reviewer" && (parsed.verdict ? parsed.verdict.verdict === "APPROVED" : !blocked("verdict") && /^APPROVED/.test(report));
   if (approved) fact(ctx, id, "approved", { agentId });
   for (const one of bad) log("finding", `fact line not recorded: "${clip(one.line, 150)}": ${one.why}`, { sha: /commit=([0-9a-f]{7,40})/i.exec(one.line)?.[1] || "none" });
   if (parsed.verdict) log("report", `${role}: ${parsed.verdict.verdict} sha=${parsed.verdict.sha}${report ? ` (${report})` : ""}`, { role, ...parsed.verdict });

@@ -101,7 +101,10 @@ Agent fact lines (the last lines of an agent's final report; the agent-stop hook
 - `fact: tests-written branch=<branch> commit=<sha> failing=<n>` (test-writer, or the builder on a light card);
 - `fact: built branch=<branch> commit=<sha>` (builder);
 - `verdict: APPROVED|CHANGES|BLOCKED sha=<sha>` (reviewers; APPROVED writes `approved`).
-A missing or malformed line writes no fact and a `finding` naming the line.
+A missing or malformed line writes no fact and a `finding` naming the line. Only the report's trailing block of such lines
+counts (a quoted line in the body writes nothing); a verdict whose sha is not the head of the branch the agent was started on
+writes no `approved`, only a `finding`. With no fact or verdict line at all, the first line (`DONE`, `APPROVED`) still gives `built`
+and `approved` (older reports keep working); a malformed line of that kind switches that fallback off.
 
 Story field `moves`: the index of the main's "Done when" line it moves, set by triage; null for a loose story.
 
@@ -210,4 +213,6 @@ the hook, `tool` for the rest, `forced` for `--force` and `set --force`); a core
 `none` when it names no commit), `approved` and the report entry from `verdict:`; with no such line the first line (`DONE`,
 `APPROVED`) still gives `built` and `approved`, so older reports keep working; `trickster ship` records `pr` and `shipped`; Codex
 collect records via `tool`. The retro's gathered.json lists the forced facts. Old tests that typed a core fact switched to
-`--force`, assertions unchanged.
+`--force`, assertions unchanged. Fix round 1 (29-11): the `fact-guard` PreToolUse hook refuses a subagent's `story fact … --force`
+and its `look-ok` (the owner's, allowed by hand); Light mode records `tests-written` and `built` through the check
+(`scripts/checks/tool-facts.js`), never forced.

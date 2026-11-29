@@ -8,6 +8,7 @@ const { screenshotLane } = require("./screenshots");
 const { linkedStory } = require("../ship/story");
 const { context, source } = require("../ship/context");
 const { cheapGates } = require("../checks/cheap-gates");
+const { recordBuilt } = require("../checks/tool-facts");
 const Status = require("../ship/status");
 const { appendRun } = require("../lib/runs");
 const { checkRecord } = require("./check-record");
@@ -112,6 +113,10 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     if (!before.dirty && !opts.lane) {
       Status.save(ctx, before.sha, checked);
       certified = true;
+      try { // Light mode: a green check on committed code is the built fact
+        const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });
+        if (story) recordBuilt(ctx.root, store, story, { branch: ctx.branch, base: opts.base || ctx.config.branches.base });
+      } catch (error) { console.error(`built not recorded: ${error.message}`); }
       // GitHub refuses a status for a commit it lacks (422): an unpushed HEAD is certified here and ship posts it.
       if (post && Status.pushed(ctx, before.sha)) Status.post(ctx, before.sha);
       else if (post) console.log("Check green: certified locally; ship posts it");

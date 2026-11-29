@@ -165,6 +165,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
         return told(change((list) => agentProposal(list, target.id, data.kind || data.exit, data.reason, { by: env.TRICKSTER_AGENT, now: now() })), "Proposed on");
       }
       // #313 part 3: a core kind is written by its tool or hook; the main conversation repairs one with --force, a subagent never
+      if (env.TRICKSTER_AGENT && Facts.OWNERS.includes(rest[1])) return fail(`trickster story fact: ${rest[1]} is the owner's fact: a subagent never records it`);
       const hand = Facts.handProblem(rest[1], rest[0]);
       const force = option("--force");
       if (hand && force === undefined) return fail(`trickster story fact: ${hand}`);
