@@ -111,3 +111,9 @@ Files: `test/board-truth.test.js` (cards, columns, needs, Next, counts, console)
 - How a part's number is known: taken from the title ("… part N: name"); a story without it is not a "Part".
 - Without a batch the rail shows "No goal set" and no boxes.
 - The rail marker excludes a part an agent works on, while the needs-you pill still counts a fix round in Merge.
+
+## Status
+
+- Spec written 29-11 from the owner's decisions on #342; targets are the pictures named at the top.
+- Tests first: "Tests first: #355 Board tells the truth (failing)" (25 new tests failing, 5 rewritten old tests failing, the
+  rest of the old tests untouched). Next: the build.

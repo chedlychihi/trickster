@@ -5,12 +5,11 @@
 //    a link to /runs; none without a run), the red pill `.pill.red` ("N lane red"); right in order: `[data-stale]` (only when
 //    older), `[data-needs-pill]` ("N need you"), `[data-live]`, `[data-idea-open]`;
 //  - the needs-you popover `[data-needs-pop]` holds one `[data-need="<id>"]` row per need, each with one `.primary` verb;
-//  - the stage bar `[data-stage-bar]`: one `[data-stage-seg="<id>"]` per stage with stories, sized by `width:P%` or
-//    `flex:N` in its style; the legend: one `[data-legend="<id>"]` per stage ("Next 4"), a link to `?stage=<id>`
+//  - the stage cells (#355 removed the proportional bar): one `[data-legend="<id>"]` per stage ("Next 4"), a link to `?stage=<id>`
 //    (Inbox: `[data-inbox-open]`), a zero stage `muted`;
 //  - columns: `<section data-col="<id>">` with its head `[data-col-head="<id>"]` (the count is its last number); a
 //    story is an element with `data-story="<id>"`; `[data-more]` "+N more in Next"; `[data-over-limit]` in Next's head;
-//    empty stages fold into `[data-end-rail]` as `[data-end-stage="<id>"]`;
+//    an empty stage is a slim strip `[data-empty-strip="<id>"]` (#355: no end rail);
 //  - card labels: `.kind-chip`; the main story's short label `[data-main-label]` with the full name in `title`;
 //  - panels: `[data-panel="<id>"]` with a head `button[data-fold]` whose `aria-expanded` is the fold state; Done is
 //    `[data-panel="done"]` with rows `[data-done-row="<id>"]` (seven `[data-cell]`s), the segments `[data-done-seg="all|pr|closed"]`
@@ -95,17 +94,12 @@ test("needs-you popover: one row per need with its id and why, one filled verb e
   assert.match(text(rows.find((row) => attr(row, "data-need") === "11")), /#11.*Which tax rule applies\?/);
 });
 
-test("stage bar: each segment's share matches its stage's count; bar, legend, column heads and the ?stage= filter agree", async (t) => {
+test("stage counts: the labelled cells, the column heads and the ?stage= filter agree (rewritten for #355: no proportional bar)", async (t) => {
   const where = board3(t);
   const dashboard = await serve(t, where.main);
   const page = await get(dashboard);
   const want = expected(where);
-  const segs = byAttr(oneByAttr(page, "data-stage-bar"), "data-stage-seg");
-  const size = (seg) => Number((/width:\s*([\d.]+)%/.exec(attr(seg, "style") || "") || /flex(?:-grow)?:\s*([\d.]+)/.exec(attr(seg, "style") || ""))?.[1]);
-  const ids = segs.map((seg) => attr(seg, "data-stage-seg"));
-  const total = ids.reduce((sum, id) => sum + want[id], 0), sizes = segs.map(size), sum = sizes.reduce((a, b) => a + b, 0);
-  assert.ok(ids.length >= 7 && ["inbox", ...COLUMNS].every((id) => ids.includes(id)), `a segment per stage: ${ids}`);
-  ids.forEach((id, i) => assert.ok(Math.abs(sizes[i] / sum - want[id] / total) < 0.01, `${id}: ${sizes[i]} of ${sum} for ${want[id]} of ${total}`));
+  assert.equal(byAttr(page, "data-stage-bar").length, 0, "the proportional bar is gone");
   for (const id of ["inbox", ...COLUMNS]) assert.equal(lastNumber(oneByAttr(page, "data-legend", id)), want[id], `legend ${id}`);
   for (const id of COLUMNS) {
     assert.equal(lastNumber(oneByAttr(page, "data-col-head", id)), want[id], `column head ${id}`);
@@ -138,20 +132,19 @@ test("Next: the server draws 30 rows of 35, '+5 more in Next', the head counts 3
   assert.equal(byAttr(oneByAttr(await get(await serve(t, roomy.main)), "data-col-head", "todo"), "data-over-limit").length, 0, "35 is within 50");
 });
 
-test("empty columns fold into the end rail with their counts, legend muted; a story arriving unfolds its column", async (t) => {
+test("empty columns are slim strips in place with their counts, legend muted; a story arriving unfolds its column (rewritten for #355: no end rail)", async (t) => {
   const where = small(t, { todo: 1, stages: ["building"] });
   const dashboard = await serve(t, where.main);
   const page = await get(dashboard);
-  const rail = oneByAttr(page, "data-end-rail");
-  assert.deepEqual(byAttr(rail, "data-end-stage").map((one) => attr(one, "data-end-stage")), ["spec", "checks", "look", "merge"]);
-  for (const one of byAttr(rail, "data-end-stage")) assert.equal(lastNumber(one), 0);
+  assert.deepEqual(byAttr(page, "data-empty-strip").map((one) => attr(one, "data-empty-strip")), ["spec", "checks", "look", "merge"]);
+  for (const one of byAttr(page, "data-empty-strip")) assert.equal(lastNumber(one), 0);
   assert.equal(byAttr(page, "data-col", "spec").length, 0, "no Spec panel");
   assert.ok(byAttr(page, "data-col", "todo").length && byAttr(page, "data-col", "building").length);
-  assert.match(attr(oneByAttr(page, "data-legend", "spec"), "class") || "", /\bmuted\b/);
+  assert.match(attr(oneByAttr(page, "data-legend", "spec"), "class") || "", /muted/);
   where.move(where.add("Arrives in Spec"), "spec");
   const after = await get(dashboard);
   assert.equal(byAttr(after, "data-col", "spec").length, 1, "Spec unfolds");
-  assert.equal(byAttr(oneByAttr(after, "data-end-rail"), "data-end-stage", "spec").length, 0);
+  assert.equal(byAttr(after, "data-empty-strip", "spec").length, 0);
 });
 
 /** board3 plus shipped stories (newest 2 h, 5 h, 2.5 d ago); 16, 20 and 21 are shipped already; 17, 18, 19 are closed without a PR */

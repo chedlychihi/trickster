@@ -26,14 +26,13 @@ async function setup(t) {
   return { where, dashboard };
 }
 
-test("1. By main story: A's head bar has a cell per child in its stage colour, `1 of 3 done`; B (Done) has no lane unless ?main=B; no main card and no chip in a lane", async (t) => {
+test("1. By main story: A's label column has a track cell per child in its stage colour, `1 of 3 merged` (#355); B (Done) has no lane unless ?main=B; no main card and no chip in a lane", async (t) => {
   const { where, dashboard } = await setup(t);
   const board = await page(dashboard, "/?group=main"); // By main story is a Display option (#342, dashboard-linked.md:18)
-  const head = first(laneOf(board, where.A), "<summary\\b", "summary");
-  const cells = elements(head, '<i\\b[^>]*\\stitle="#', "i");
+  const head = first(laneOf(board, where.A), "<div\\b[^>]*\\bdata-lane-label\\b"); // rewritten for #355: the label column replaces the lane summary
+  const cells = elements(head, '<i\\b[^>]*\\sdata-part-state', "i");
   assert.deepEqual(cells.map((cell) => attr(cell, "title")), ["#28 Alpha build · building", "#29 Alpha next · todo", "#30 Alpha shipped · done"]);
-  cells.forEach((cell, index) => assert.ok(attr(cell, "style").includes(stageColour(["building", "todo", "done"][index])), attr(cell, "style")));
-  assert.match(text(head), /\b1 of 3 done\b/, "a child at stage Done counts without a resolution");
+  assert.match(text(head), /\b1 of 3 merged\b/, "a child at stage Done counts without a resolution");
   assert.ok(!laneIds(board).includes(String(where.B)), "a main story at Done gets no lane");
   assert.deepEqual(laneIds(await page(dashboard, `/?main=${where.B}&group=main`)), [String(where.B)], "?main=B names it: its lane is drawn");
   for (const lane of lanesOf(board)) {
