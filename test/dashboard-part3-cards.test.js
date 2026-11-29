@@ -21,7 +21,7 @@ test("card: id pill and kind, Codex, you, milestone and work tag, steps, agent, 
   assert.match(text(card(page, 4)), /ui/, "the work tag");
   assert.match(text(card(page, 5)), /☑ 1\/2/);
   assert.match(text(card(page, 6)), /builder/);
-  assert.match(text(card(page, 6)), /Edit scripts\/search\.js · 10 min/, "doing · n min");
+  assert.match(text(card(page, 6)), /Edit search\.js · 10 min/, "doing (cut to its file name) · n min");
   assert.match(card(page, 6), /✓/);
   assert.match(card(page, 6), /●/, "a running lane");
   assert.match(card(page, 7), /✕/, "a red lane");

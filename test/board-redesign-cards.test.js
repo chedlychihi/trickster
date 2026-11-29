@@ -1,0 +1,133 @@
+// Board redesign, #342 fix round (docs/specs/board-redesign.md "Cards", "Board" header): the served Board's cards and header over the
+// board3 fixture. Contract: card chips `[data-agent-chip]`, `.kind-chip`, `[data-main-label]`, `[data-route-chip]`; the title
+// `.card-title` is the short title with the full one in its `title`; the header's `[data-last-run]` link to /runs; the Board has no
+// rail (`[data-rail]`); an agent's last file or command is cut by `briefOf` (html.js), never a raw command or path; a card's PR
+// chip shows only while its PR is in the open-PR read.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { board3, serve, ask, byAttr, oneByAttr, attr, text, stamp, lib } = require("./helpers/board3");
+
+const get = async (dashboard, route = "/") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
+const kindChipOf = (card) => { const chip = byAttr(card, "class").find((one) => /class="[^"]*\bkind-chip\b/.test(one.slice(0, one.indexOf(">")))); assert.ok(chip, "the card has a kind chip"); return chip; };
+const cardOf = (page, id) => oneByAttr(page, "data-story", id);
+const writeAgents = (where, agents) => fs.writeFileSync(path.join(where.dir, "agents-active.json"), JSON.stringify(agents));
+
+test("card labels: Feature accent, Fix and Chore neutral (never red), an extension kind its own neutral chip, kind other shown as Docs; the main story's label is its letter and the direct parent's id, the full name in title", async (t) => {
+  const where = board3(t, { config: { extensions: [{ kind: "kind", name: "screens", like: "fix" }] } });
+  where.patch(13, { kind: "screens" });
+  const main = where.store.change((list) => lib("story", "mains.js").mainStory(list, "add", ["B. Dashboard parity"], { config: where.store.config, by: "you" })).item.id;
+  const child = where.add({ title: "Board header", kind: "feature", parent: main });
+  const part = where.add({ title: "Board header part", kind: "other" });
+  where.patch(part, { parent: child }); // raw: the CLI refuses two levels, a list a part came from may hold one
+  const page = await get(await serve(t, where.main));
+  const chip = (id) => kindChipOf(cardOf(page, id));
+  const style = (one) => attr(one, "style") || attr(one, "class");
+  assert.equal(text(chip(13)), "Screens", "an extension kind shows its name");
+  assert.equal(style(chip(13)), style(chip(7)), "and looks like Fix and Chore");
+  assert.equal(text(chip(part)), "Docs", "kind other shows as Docs");
+  assert.doesNotMatch(page, />Other</);
+  assert.equal(style(chip(7)), style(chip(12)), "Fix and Chore share the neutral look");
+  assert.doesNotMatch(style(chip(7)), /red|kind-fix/);
+  assert.notEqual(style(chip(4)), style(chip(7)), "Feature has the accent");
+  const label = oneByAttr(cardOf(page, child), "data-main-label");
+  assert.equal(text(label), `B · #${main}`);
+  assert.equal(attr(label, "title"), "B. Dashboard parity");
+  assert.equal(text(oneByAttr(cardOf(page, part), "data-main-label")), `B · #${child}`, "the top main story's letter, the direct parent's id");
+});
+
+test("chips: a Next card carries the kind, the main story and the route chip, and the agent chip while an agent runs on it", async (t) => {
+  const where = board3(t);
+  where.patch(4, { route: { path: "risky", by: "auto", why: "risky: x" } });
+  writeAgents(where, [{ role: "builder", job: "#4 Cart total", since: stamp(5 * 60000), doing: "Edit scripts/cart.js" }]);
+  const card = cardOf(await get(await serve(t, where.main)), 4);
+  assert.doesNotMatch(card, /sr-only/, "the kind chip is drawn, not hidden for screen readers");
+  assert.equal(text(kindChipOf(card)), "Feature");
+  assert.equal(text(oneByAttr(card, "data-main-label")), "#1");
+  assert.equal(text(oneByAttr(card, "data-route-chip")), "risky");
+  assert.equal(text(oneByAttr(card, "data-agent-chip")), "builder");
+});
+
+test("chips: a Checks card with a running agent has the agent chip first, then kind and main story; no route chip when the story has no route", async (t) => {
+  const page = await get(await serve(t, board3(t).main));
+  const card = cardOf(page, 7);
+  assert.equal(text(oneByAttr(card, "data-agent-chip")), "reviewer", "the agent running on #7");
+  assert.equal(text(kindChipOf(card)), "Fix");
+  assert.equal(text(oneByAttr(card, "data-main-label")), "#2");
+  assert.equal(byAttr(card, "data-route-chip").length, 0);
+  assert.ok(card.indexOf("data-agent-chip") < card.indexOf("kind-chip") && card.indexOf("kind-chip") < card.indexOf("data-main-label"), "agent, kind, main story");
+  assert.equal(byAttr(cardOf(page, 5), "data-agent-chip").length, 0, "no agent on #5: no chip");
+});
+
+test("short title: the text before the first colon, else the first ~40 characters on a word boundary; the full title in the tooltip, on Next rows and rich cards", async (t) => {
+  const where = board3(t);
+  const colon = "Dashboard shows dead checks as running: a run counts as running only while its pid is alive";
+  const plain = "Make the Board columns take the freed width when the rail is gone for good now";
+  where.patch(4, { title: colon });
+  where.patch(7, { title: colon });
+  where.patch(5, { title: plain });
+  const page = await get(await serve(t, where.main));
+  const title = (id) => oneByAttr(cardOf(page, id), "class", "card-title");
+  for (const id of [4, 7]) {
+    assert.equal(text(title(id)), "Dashboard shows dead checks as running", `#${id} up to the colon`);
+    assert.equal(attr(title(id), "title"), colon, `#${id} full title in the tooltip`);
+  }
+  const shown = text(title(5));
+  assert.ok(shown.endsWith("…") && shown.length <= 41, `cut with an ellipsis: ${shown}`);
+  assert.ok(plain.startsWith(shown.slice(0, -1)) && plain[shown.length - 1] === " ", `on a word boundary: ${shown}`);
+  assert.equal(attr(title(5), "title"), plain);
+  assert.equal(text(title(6)), "Search box", "a short title is shown whole");
+});
+
+test("header: the Last run line names the newest finished run's story, its result and age, and links to Runs; none without a finished run", async (t) => {
+  const middle = oneByAttr(await get(await serve(t, board3(t).main)), "data-zone", "middle");
+  const line = oneByAttr(middle, "data-last-run");
+  assert.match(text(line), /^Last run: #7 Filters unit failed 1 min ago/);
+  assert.equal(attr(line, "href"), "/runs");
+  assert.match(oneByAttr(line, "data-last-result"), /class="[^"]*\bpill\b[^"]*\bred\b/, "a failure is the one red cue");
+  const quiet = oneByAttr(await get(await serve(t, board3(t, { withRuns: false }).main)), "data-zone", "middle");
+  assert.equal(byAttr(quiet, "data-last-run").length, 0);
+});
+
+test("no rail: Agents and last runs are gone from the Board; the columns take the width", async (t) => {
+  const page = await get(await serve(t, board3(t).main));
+  const grid = oneByAttr(page, "data-board-grid");
+  assert.equal(byAttr(page, "data-rail").length, 0, "no rail");
+  assert.equal(byAttr(page, "data-panel", "agents").length, 0);
+  assert.doesNotMatch(page, /Agents and last runs|class="tl-row"|class="agent-line"/);
+  assert.equal(byAttr(grid, "data-part").filter((one) => /data-part="(?:rail-agents|first-use)"/.test(one)).length, 0, "nothing sits beside the columns");
+  assert.ok(byAttr(grid, "data-board-cols").length, "the columns are in the grid");
+});
+
+test("brief: a command shows its verb or its last file name, a path only its file name, never the raw command or a path", () => {
+  const { briefOf } = lib("dashboard", "html.js");
+  assert.equal(briefOf("Bash: cd C:/Users/x/shop && node --test test/a.test.js"), "Bash a.test.js");
+  assert.equal(briefOf("Bash: cd C:/Users/x/shop && npm test"), "Bash npm");
+  assert.equal(briefOf("Bash: git status"), "Bash git");
+  assert.equal(briefOf("PowerShell: Get-ChildItem C:\\Users\\x\\shop"), "PowerShell Get-ChildItem");
+  assert.equal(briefOf("Edit scripts/search.js"), "Edit search.js");
+  assert.equal(briefOf("Read: C:\\Users\\x\\shop\\src\\cart.js"), "Read cart.js");
+  assert.equal(briefOf("C:\\Users\\x\\shop\\src\\cart.js"), "cart.js");
+  assert.equal(briefOf(null), "");
+});
+
+test("brief: the card and the band show an agent's command as its last file name, never the raw command or a path", async (t) => {
+  const where = board3(t);
+  writeAgents(where, [{ role: "builder", job: "#6 Search box", since: stamp(10 * 60000), doing: "Bash: cd C:/Users/x/shop && node --test test/a.test.js" }]);
+  const page = await get(await serve(t, where.main));
+  assert.match(text(cardOf(page, 6)), /Bash a\.test\.js · 10 min/);
+  assert.match(text(oneByAttr(page, "data-agent-row", "builder")), /Bash a\.test\.js/);
+  assert.doesNotMatch(page, /node --test|C:\/Users\/x/, "no raw command or path on the page");
+});
+
+test("card PR chip: shown while its PR is in the open read, none for a merged PR, left as it was when the read is unknown", async (t) => {
+  const where = board3(t);
+  const state = lib("dashboard", "data.js").readState(where.main);
+  const registry = lib("dashboard", "registry.js").loadRegistry(where.main, state.config);
+  const drawn = (prs) => lib("dashboard", "board.js").boardPage({ ...state, prs }, registry);
+  const open = drawn([{ number: 31, ci: "success" }]);
+  assert.match(text(cardOf(open, 6)), /PR #31/, "#6's PR is open");
+  assert.doesNotMatch(text(cardOf(open, 7)), /PR #12/, "#7's PR is not in the open read: merged");
+  assert.match(text(cardOf(drawn(null), 7)), /PR #12/, "an unknown read hides nothing");
+});
