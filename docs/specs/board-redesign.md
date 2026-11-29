@@ -286,4 +286,5 @@ A separate History page; new routes other than Mark used (`POST /api/story/<id>/
   screenshot difference list in the hand-off.
 - Fix round 1 (review 29-11): the agent line cut by `briefOf`, the card's PR chip open-only, whole cards with a "+N more" box in every column, Closed-without-PR pills never ellipsed, run titles cut on words; `test/board-redesign.test.js` split (cards: `board-redesign-cards.test.js`).
 - Owner fixes on PR #160 (29-11): equal column widths; the main-story chip reads the main's short title; no Stop on agent rows (already so). Tests first: "Tests first: #342 owner fixes".
+- Part 2 "Board tells the truth" (story #355): `docs/specs/board-redesign-part2.md` (goal rail, cards by part, Group by main).
 - Next: the fix round's review and ship.
