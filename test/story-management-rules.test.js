@@ -86,12 +86,12 @@ test("sync: the notes of a fact are log entries of kind report, never steps", ()
 test("config: stories.* and dashboard.wip, with their defaults; a bad value is refused", () => {
   const { withDefaults, validateConfig } = lib("lib", "config");
   const defaults = withDefaults({});
-  assert.deepEqual(defaults.stories, { staleDays: 14, caps: { mains: 7, openPerMain: 5 }, doneWhenMax: 5 });
+  assert.deepEqual(defaults.stories, { staleDays: 14, caps: { mains: 7, inFlightPerMain: 2, inFlight: 4 }, doneWhenMax: 5 });
   assert.equal("wip" in defaults.dashboard, false, "absent = off");
-  assert.equal(withDefaults({ stories: { caps: { openPerMain: 8 } } }).stories.caps.mains, 7, "a key not given keeps its default");
+  assert.equal(withDefaults({ stories: { caps: { inFlight: 8 } } }).stories.caps.mains, 7, "a key not given keeps its default");
   const base = { version: 1, trickster: "0.1.3" };
-  assert.deepEqual(validateConfig({ ...base, stories: { staleDays: 30, caps: { mains: 3, openPerMain: 4 }, doneWhenMax: 3 }, dashboard: { wip: { building: 2 } } }), []);
-  for (const bad of [{ stories: { staleDays: 0 } }, { stories: { caps: { mains: "7" } } }, { stories: { caps: { openPerMain: 0 } } }, { stories: { doneWhenMax: 0 } }, { dashboard: { wip: { building: "2" } } }]) {
+  assert.deepEqual(validateConfig({ ...base, stories: { staleDays: 30, caps: { mains: 3, inFlightPerMain: 1, inFlight: 4 }, doneWhenMax: 3 }, dashboard: { wip: { building: 2 } } }), []);
+  for (const bad of [{ stories: { staleDays: 0 } }, { stories: { caps: { mains: "7" } } }, { stories: { caps: { inFlightPerMain: 0 } } }, { stories: { caps: { inFlight: 0 } } }, { stories: { doneWhenMax: 0 } }, { dashboard: { wip: { building: "2" } } }]) {
     assert.ok(validateConfig({ ...base, ...bad }).length > 0, `refused: ${JSON.stringify(bad)}`);
   }
 });

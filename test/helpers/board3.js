@@ -79,7 +79,7 @@ const HOSTILE = '"><script>alert(1)</script>';
  * 21 Done 10 days ago · 22-26 Inbox (22 stale 40 d, 23 snoozed, 24-26 fresh)
  */
 function board3(t, { config = {}, withRuns = true } = {}) {
-  const where = project(t, { config: minimalConfig({ project: { name: "shop", owner: "alice" }, stories: { caps: { openPerMain: 4 } },
+  const where = project(t, { config: minimalConfig({ project: { name: "shop", owner: "alice" },
     dashboard: { wip: { building: 1, checks: 1 } }, ...config }) });
   const { openStore } = lib("story", "store.js");
   const { addStory, setStory } = lib("story", "stories.js");
