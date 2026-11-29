@@ -3,6 +3,7 @@ name: spec-reviewer
 description: Use right after a feature or behaviour-change spec Q&A, before the test-writer. Read-only.
 tools: Read, Grep, Glob, Bash, PowerShell, Write, Skill
 model: sonnet
+effort: medium
 color: cyan
 ---
 Read the agent traps first (`trickster rule rule:agent-traps`).
