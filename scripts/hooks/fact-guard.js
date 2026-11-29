@@ -1,20 +1,22 @@
 #!/usr/bin/env node
 // Hook PreToolUse (Bash / PowerShell), #313 part 3: a subagent never forces a fact. Two layers (owner 29-11):
-// 1. The env layer, the boundary: every command a subagent runs (the input carries agent_id) is rewritten through
-//    hookSpecificOutput.updatedInput to run with TRICKSTER_AGENT=<its role> (bash `export …; <cmd>`, PowerShell
-//    `$env:…='…'; <cmd>`), so the story CLI refuses its `--force` (story fact, story set), look-ok and the other agent
-//    rules. updatedInput replaces the whole tool input, so the other fields are copied; no permissionDecision is
-//    returned, the permission flow still decides. Never the main conversation's commands, nor a project without a
-//    trickster.config.json. Known limit: an agent that unsets the variable on purpose (the audit shows it: every forced
-//    fact stores its agent, and story check lists a forced fact with one).
+// 1. The call log, the boundary: every Bash and PowerShell call of a trickster project is appended to
+//    <state>/hook-calls.jsonl with its agent (agent_type, else agent_id; null for the main conversation), the last 200
+//    kept (scripts/story/call-log.js). The story CLI asks who called it, the latest logged call at or before its start,
+//    and refuses `story fact … --force`, `story fact … look-ok` and `story set … --force` for an agent. Nothing is
+//    rewritten: a rewritten command (`export TRICKSTER_AGENT=…; <cmd>`) broke the user's allow rules (live test).
+//    Known limit: two calls at once, the later line wins, so the race errs toward refusing the main conversation.
 // 2. The text layer, second: a command part holding `story fact` or `story set` with `--force`, or `look-ok` after
-//    `fact`, is refused (exit 2). It matches words, after dropping quotes, escape characters and empty $() / ${…};
-//    the launcher is not matched (trickster.exe, a quoted path, node bin/trickster.js). A leading echo is text, unless
-//    the part holds a backtick or a parenthesis (a subshell). Known limits: variables (T=story; trickster $T fact …),
-//    splatting and command substitution inside a word; the env layer covers them. A commit message quoting the words
-//    is refused too (accepted). Tests: test/journeys/story-facts-by-tool.test.js.
+//    `fact`, typed by a subagent (the input carries agent_id) is refused (exit 2). It matches words, after dropping
+//    quotes, escape characters and empty $() / ${…}; the launcher is not matched (trickster.exe, a quoted path, node
+//    bin/trickster.js). A leading echo is text, unless the part holds a backtick or a parenthesis (a subshell). Known
+//    limits: variables (T=story; trickster $T fact …), splatting and command substitution inside a word; the call log
+//    covers them. A commit message quoting the words is refused too (accepted).
+// Anything else passes and a failure never blocks. Tests: test/journeys/story-facts-by-tool.test.js.
 const fs = require("node:fs");
 const { loadConfig } = require("../lib/config");
+const { stateDir } = require("../lib/main-checkout");
+const { logCall } = require("../story/call-log");
 
 const FACT = /\bstory\s+(fact|set)\b([^\n]*)/i;
 
@@ -32,28 +34,29 @@ function refusal(command) {
   return null;
 }
 
-/** The command run with TRICKSTER_AGENT=<role> (the role is the agent's name, as the story rules compare it) */
-function withAgent(command, powershell, role) {
-  const name = String(role).replace(/^[\w.-]+:/, "").replace(/[^\w.-]/g, "_") || "agent";
-  return powershell ? `$env:TRICKSTER_AGENT='${name}'; ${command}` : `export TRICKSTER_AGENT=${name}; ${command}`;
+/** The call appended to the project's log (never in a project without trickster.config.json); never throws */
+function record(input) {
+  try {
+    const root = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
+    const config = loadConfig(root);
+    if (!config) return;
+    const dir = stateDir(root, { config });
+    const agent = input.agent_id ? String(input.agent_type || input.agent_id).replace(/^[\w.-]+:/, "") : null;
+    if (dir) logCall(dir, { agent, cwd: input.cwd || root });
+  } catch { /* a bad config or no git checkout: nothing to log */ }
 }
 
 function main() {
   let input;
   try { input = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; }
-  if (!input?.agent_id) return 0;
-  const command = input.tool_input?.command;
-  const why = refusal(command);
-  if (why) {
-    process.stderr.write(`Blocked: ${why}. Report the wrong fact in your hand-off; the main conversation repairs it.\n`);
-    return 2;
-  }
-  if (typeof command !== "string" || !command.trim()) return 0;
-  try { if (!loadConfig(process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd())) return 0; } catch { return 0; } // not a trickster project
-  const rewritten = withAgent(command, input.tool_name === "PowerShell", input.agent_type || input.agent_id);
-  process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", updatedInput: { ...input.tool_input, command: rewritten } } }));
-  return 0;
+  if (!input || typeof input !== "object") return 0;
+  record(input);
+  if (!input.agent_id) return 0;
+  const why = refusal(input.tool_input?.command);
+  if (!why) return 0;
+  process.stderr.write(`Blocked: ${why}. Report the wrong fact in your hand-off; the main conversation repairs it.\n`);
+  return 2;
 }
 
 if (require.main === module) process.exitCode = main();
-module.exports = { refusal, withAgent };
+module.exports = { refusal };

@@ -90,7 +90,7 @@ Facts come from tools and hooks (#313 part 3): every fact carries `via` (`hook`,
 typed by hand is refused naming the tool (`merged`: `trickster merge`, `shipped`: `trickster ship`, `tests-written`, `built`, `approved`: the
 agent-stop hook, which reads the `fact: tests-written branch=<b> commit=<sha> failing=<n>`, `fact: built branch=<b> commit=<sha>` and
 `verdict: APPROVED|CHANGES|BLOCKED sha=<sha>` lines ending an agent's report; a bad line writes a `finding`, no fact). To repair a record,
-the main conversation adds `--force "<reason>"` (`via: forced`; the `fact-guard` hook runs every subagent command with `TRICKSTER_AGENT=<role>`, which the CLI refuses it for, `story set --force` too; each forced fact stores its agent and `story check` lists one made by an agent; `look-ok` is the owner's, by hand);
+the main conversation adds `--force "<reason>"` (`via: forced`; the `fact-guard` hook logs every call with its agent (`<state>/hook-calls.jsonl`) and the CLI refuses a call an agent made, `story set --force` too; each forced fact stores its agent and `story check` lists one made by an agent; `look-ok` is the owner's, by hand);
 in Light mode `check --light` (and ship) records `tests-written` and `built` itself; `story check` and the retro list every forced fact. Phase 4: job cards (`trickster story card`,
 refused for a feature or fix story until its failing tests are recorded, except on the tiny route), the orchestrator's check and batch, the
 planner (`trickster story plan --path`: the ranked path, the parallel work and the parked stories; it reads each story's spec
