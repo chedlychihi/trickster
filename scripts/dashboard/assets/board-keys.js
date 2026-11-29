@@ -60,7 +60,13 @@
     const top = grid.getBoundingClientRect().top + (window.scrollY || 0);
     // the screen height; a still passes it as h<px> in the hash (headless shots report innerHeight ~100 px short)
     const screen = Number(/h(\d+)/.exec(location.hash || "")?.[1]) || window.innerHeight;
-    const least = done?.querySelector('[data-fold][aria-expanded="true"]') ? 170 : 360; // an open Done leaves the board one card per column (done-closed.png)
+    // an open Done leaves the board one whole card per column (done-closed.png): column head + the tallest first card + the "+N more" line
+    let least = 360;
+    if (done?.querySelector('[data-fold][aria-expanded="true"]')) {
+      const firsts = [...document.querySelectorAll("[data-col] .col-body")].map((body) => body.querySelector("a.story-card"));
+      for (const card of firsts) if (card) card.hidden = false;
+      least = Math.max(170, 50 + Math.max(0, ...firsts.map((card) => card?.getBoundingClientRect().height || 0)) + 36);
+    }
     grid.style.height = `${Math.max(least, screen - top - (done?.getBoundingClientRect().height || 40) - (first?.getBoundingClientRect().height || 0) - 36)}px`;
   }
   /** Under 1100 px one stage at a time: the pressed tab's column shows (board.css) */
@@ -80,9 +86,9 @@
       const more = body.querySelector("[data-more]"), bottom = (document.querySelector("[data-board-grid]") || body).getBoundingClientRect().bottom - 10, rows = [...body.querySelectorAll("a.story-card")];
       if (!bottom) continue;
       let shown = 0;
-      for (const room of [0, 24]) { // the "+N more" line takes 24 px once a card is hidden
+      for (const room of [0, 24]) { // the first card always stays; // the "+N more" line takes 24 px once a card is hidden
         shown = 0;
-        for (const row of rows) { row.hidden = false; row.hidden = row.getBoundingClientRect().bottom > bottom - (more ? room : 0); if (!row.hidden) shown += 1; }
+        for (const row of rows) { row.hidden = false; row.hidden = row !== rows[0] && row.getBoundingClientRect().bottom > bottom - (more ? room : 0); if (!row.hidden) shown += 1; }
         if (shown === rows.length) break;
       }
       const total = Number(more?.dataset.total || rows.length);
