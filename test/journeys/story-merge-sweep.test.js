@@ -108,7 +108,7 @@ test("merge race: two stories under one main merge at the same second; both Done
   const env = { ...process.env, TRICKSTER_GH: FAKE_GH };
   const kids = [];
   const merge = (id) => {
-    const kid = spawn(process.execPath, [CLI, "story", "fact", String(id), "merged", "--data", JSON.stringify({ pr: 400 + id })], { cwd: p.wt, env, windowsHide: true, stdio: "ignore" });
+    const kid = spawn(process.execPath, [CLI, "story", "fact", String(id), "merged", "--force", "test setup: no tool wrote it", "--data", JSON.stringify({ pr: 400 + id })], { cwd: p.wt, env, windowsHide: true, stdio: "ignore" });
     kids.push(kid);
     return kid;
   };
@@ -177,7 +177,7 @@ test("caps: two starts at the same moment under a main with room for one: one bu
   const env = { ...process.env, TRICKSTER_GH: FAKE_GH };
   const kids = [];
   const begin = (id) => {
-    const kid = spawn(process.execPath, [CLI, "story", "fact", String(id), "agent-started", "--data", JSON.stringify({ role: "builder", branch: `feature/a-${id}-x` })], { cwd: p.wt, env, windowsHide: true, stdio: "ignore" });
+    const kid = spawn(process.execPath, [CLI, "story", "fact", String(id), "agent-started", "--force", "test setup: no tool wrote it", "--data", JSON.stringify({ role: "builder", branch: `feature/a-${id}-x` })], { cwd: p.wt, env, windowsHide: true, stdio: "ignore" });
     kids.push(kid);
     return kid;
   };
@@ -198,7 +198,7 @@ test("caps: a start whose fact another process appended but has not reconciled y
   const p = listed(t, [main(1, "Checkout"), ...[2, 3].map((id) => item(id, `Racer ${id}`, { parent: 1, doneWhen: ["x"] }))], { config: { stories: { caps: { inFlightPerMain: 1 } } } });
   fs.appendFileSync(path.join(p.state, "facts.jsonl"), `${JSON.stringify({ ts: AT, story: "2", kind: "agent-started", by: "builder", via: "tool", data: { role: "builder", branch: "feature/a-2-x" } })}\n`);
   assert.equal(p.item(2).stage, "todo", "its reconcile is still to come");
-  const run = p.story("fact", "3", "agent-started", "--data", JSON.stringify({ role: "builder", branch: "feature/a-3-x" }));
+  const run = p.story("fact", "3", "agent-started", "--force", "test setup: no tool wrote it", "--data", JSON.stringify({ role: "builder", branch: "feature/a-3-x" }));
   assert.equal(run.status, 0, run.stderr);
   assert.equal(p.item(3).stage, "todo", "held: #2's start is already in the facts");
   assert.equal(cappedBy(p, 3, "inFlightPerMain").length, 1);
