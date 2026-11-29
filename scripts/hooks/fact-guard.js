@@ -2,11 +2,13 @@
 // Hook PreToolUse (Bash / PowerShell / Monitor), #313 part 3: a subagent never forces a fact. Two layers (owner 29-11):
 // 1. The call log, the boundary: every Bash, PowerShell and Monitor call of a trickster project is appended to
 //    <state>/hook-calls.jsonl with its agent (agent_type, else agent_id; null for the main conversation), the last 200
-//    kept (scripts/story/call-log.js). The story CLI asks who called it, any agent call in the 30 s before its start,
-//    and refuses `story fact … --force`, `story fact … look-ok` and `story set … --force` for an agent. Nothing is
+//    kept, with the call's `story fact` / `story set` text (scripts/story/call-log.js). The story CLI asks who called it:
+//    the latest call in the 30 s before its start whose text holds its own command, id, kind and flags decides; with none
+//    matching (the obfuscated forms), any agent call in the window refuses. It then refuses `story fact … --force`, `story fact … look-ok` and `story set … --force` for an agent. Nothing is
 //    rewritten: a rewritten command (`export TRICKSTER_AGENT=…; <cmd>`) broke the user's allow rules (live test).
-//    Known limits (call-log.js): it errs toward refusing the main conversation, or another session's, for 30 s after an
-//    agent's call; an agent whose command reaches the CLI after the window passes; the log file is writable by an agent's
+//    Known limits (call-log.js): with no matching call it errs toward refusing the main conversation, or another
+//    session's, for 30 s after an agent's call; an agent whose command reaches the CLI after the window passes; a main
+//    call with the same words, logged later, clears an agent's; the log file is writable by an agent's
 //    shell (a command naming it is refused here, no more). Monitor runs a shell command: its input is read from
 //    tool_input.command, and when that is absent from every string field (the field is not documented).
 // 2. The text layer, second: a command part holding `story fact` or `story set` with `--force`, or `look-ok` after
@@ -19,7 +21,7 @@
 const fs = require("node:fs");
 const { loadConfig } = require("../lib/config");
 const { stateDir } = require("../lib/main-checkout");
-const { logCall } = require("../story/call-log");
+const { logCall, storyText } = require("../story/call-log");
 
 const FACT = /\bstory\s+(fact|set)\b([^\n]*)/i;
 
@@ -49,7 +51,7 @@ function record(input) {
     if (!config) return;
     const dir = stateDir(root, { config });
     const agent = input.agent_id ? String(input.agent_type || input.agent_id).replace(/^[\w.-]+:/, "") : null;
-    if (dir) logCall(dir, { agent, cwd: input.cwd || root });
+    if (dir) logCall(dir, { agent, cwd: input.cwd || root, cmd: storyText(commandOf(input.tool_input)) });
   } catch { /* a bad config or no git checkout: nothing to log */ }
 }
 

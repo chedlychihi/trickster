@@ -56,8 +56,8 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
     throw error;
   }
   const now = store.now;
-  // who called: TRICKSTER_AGENT, else the agent of the latest call the fact-guard hook logged before this start (call-log.js)
-  const caller = () => env.TRICKSTER_AGENT || require("./call-log").callerAgent(store.dir, startedAt);
+  // who called: TRICKSTER_AGENT, else the agent of the logged call that holds this command (call-log.js)
+  const caller = () => env.TRICKSTER_AGENT || require("./call-log").callerAgent(store.dir, startedAt, args);
   const by = option("--by") === "you" ? "you" : "claude";
   const fail = (error) => { err(error); return 1; };
   const told = (result, verb) => {
@@ -103,7 +103,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
       return told(change((list) => S.addStory(list, { ...fields, title: rest[0], steps: all("--step") }, { by, now: now(), kinds: store.kinds, config: store.config })), "Added");
     }
     case "set": {
-      if (caller() && rest.includes("--force")) return fail(`trickster story set: a subagent's --force is refused: only the main conversation forces a field`);
+      if (rest.includes("--force") && caller()) return fail(`trickster story set: a subagent's --force is refused: only the main conversation forces a field`);
       // The one typed-change gate, shared with the dashboard's moves (typed-set.js)
       let result = typedSet(store, id, fields, { by, force: option("--force"), actor: env.TRICKSTER_AGENT || by, agent: Boolean(env.TRICKSTER_AGENT), now: now() });
       for (const text of all("--step")) if (!result.error) result = change((list) => S.stepStory(list, id, { add: text }, { now: now() }));
@@ -170,8 +170,8 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
         return told(change((list) => agentProposal(list, target.id, data.kind || data.exit, data.reason, { by: env.TRICKSTER_AGENT, now: now() })), "Proposed on");
       }
       // #313 part 3: a core kind is written by its tool or hook; the main conversation repairs one with --force, a subagent never
-      if (caller() && rest.includes("--force")) return fail("trickster story fact: a subagent's --force is refused: only the main conversation repairs a record");
-      if (caller() && Facts.OWNERS.includes(rest[1])) return fail(`trickster story fact: ${rest[1]} is the owner's fact: a subagent never records it`);
+      if (rest.includes("--force") && caller()) return fail("trickster story fact: a subagent's --force is refused: only the main conversation repairs a record");
+      if (Facts.OWNERS.includes(rest[1]) && caller()) return fail(`trickster story fact: ${rest[1]} is the owner's fact: a subagent never records it`);
       const hand = Facts.handProblem(rest[1], rest[0]);
       const force = option("--force");
       if (hand && force === undefined) return fail(`trickster story fact: ${hand}`);
