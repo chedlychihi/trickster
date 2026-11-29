@@ -114,17 +114,11 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
   try { release = acquireCoordinator(path.join(store.dir, "coordinator.json")); } catch (error) { out(error.message); return 1; }
   try {
     const session = require("./handoffs").readSession(store.dir);
-    if (session?.text) out(`Hand-off (saved ${session.at}):
-${session.text}
-`);
+    if (session?.text) out(`Hand-off (saved ${session.at}):\n${session.text}\n`);
     // the compact's checkpoint, unless a person's hand-off is newer (docs/specs/session-checkpoint.md, Flow 5)
-    if (session?.checkpoint?.text && !(session.text && Date.parse(session.at) > Date.parse(session.checkpoint.at))) out(`${session.checkpoint.text}
-`);
+    if (session?.checkpoint?.text && !(session.text && Date.parse(session.at) > Date.parse(session.checkpoint.at))) out(`${session.checkpoint.text}\n`);
     const changed = session ? require("./changes").storeLines(store, session.at) : [];
-    if (changed.length) out(`What changed since the last hand-off:
-${changed.join("
-")}
-`);
+    if (changed.length) out(`What changed since the last hand-off:\n${changed.join("\n")}\n`);
     for (const text of await staleLines(store, cwd, env)) out(text);
     const data = gather(store, { env, cwd });
     if (rest.includes("--fix")) for (const change of store.reconcile().changes || []) out(`fixed #${change.story}: ${change.field} ${change.old ?? "none"} → ${change.new ?? "none"} (${change.why})`);
