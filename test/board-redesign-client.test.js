@@ -48,6 +48,24 @@ test("peek: Space on the focused card opens it in place; Esc closes it", () => {
   assert.ok(!peeked(card), "Esc closes it");
 });
 
+test("peek: opening a card draws its pictures from their data-src, once", () => {
+  const env = page((h) => [h("a", { class: "story story-card", "data-story": "6", href: "/story/6" }, "Search box",
+    h("span", { class: "peek-body", "data-peek-body": "" }, h("span", { class: "peek-shot", "data-src": "/api/pictures/after.png", "data-alt": "After" })))]);
+  const card = env.document.querySelector('[data-story="6"]');
+  card.focus(); env.key(" "); env.key("Escape"); env.key(" ");
+  const imgs = card.querySelectorAll("img");
+  assert.deepEqual(imgs.map((one) => [one.getAttribute("src"), one.getAttribute("alt"), one.getAttribute("loading")]), [["/api/pictures/after.png", "After", "lazy"]]);
+});
+
+test("peek: a #peek-<id> link opens that card's peek at load", () => {
+  const env = makeEnv();
+  env.window.location.hash = "#peek-5";
+  env.body.append(...cards(env.h));
+  env.load(...boardScripts());
+  assert.ok(peeked(env.document.querySelector('[data-story="5"]')));
+  assert.ok(!peeked(env.document.querySelector('[data-story="4"]')));
+});
+
 test("peek: one card at a time; a second Space moves the peek", () => {
   const env = page(cards);
   const [first, second] = ["4", "5"].map((id) => env.document.querySelector(`[data-story="${id}"]`));

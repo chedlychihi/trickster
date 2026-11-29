@@ -134,7 +134,7 @@
 .console{padding:4px 10px}.con-lines{max-height:84px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}.con-line{line-height:1.45;flex:none}
 .board-page .story.story-card.next-row{flex-direction:row;flex-wrap:nowrap;align-items:center;gap:8px;height:40px;min-height:40px;padding:0 10px}
 .next-row .card-title{display:block;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400;font-size:12.5px}
-.next-row .parent-chip,.next-row .pic-count,.next-row .you-badge{flex:none;font-size:11px;align-self:center}.rich .card-meta{flex-wrap:nowrap;min-width:0}.rich .card-meta .parent-chip,.rich .card-meta .kind-chip{flex:none}.next-row .badges{flex-wrap:nowrap;flex:none}
+.next-row .parent-chip,.next-row .pic-count,.next-row .you-badge{flex:none;font-size:11px;align-self:center}.rich .card-meta{flex-wrap:nowrap;min-width:0}.rich .card-meta .parent-chip,.rich .card-meta .kind-chip{flex:none}.next-row .badges{display:none}.next-row .card-title{min-width:3em}
 .mbar{width:26px;height:4px;border-radius:2px;background:var(--line2);overflow:hidden;flex:none}.mbar i{display:block;height:100%;background:var(--green)}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .board-page .story.story-card.rich{padding:8px 10px;gap:6px;overflow:hidden}.rich .card-cover{margin:-8px -10px 0}
@@ -146,6 +146,8 @@
 .rich .avatar{width:18px;height:18px;font-size:10px;flex:none}.rich .card-agent{color:var(--accent-ink)}
 .done-row .parent-chip,.card-meta .parent-chip{align-self:center}
 .drawer>header{flex-wrap:wrap;gap:6px 10px;font-size:12px;margin-bottom:10px}.drawer .inbox-strip>.row:first-child{display:none}.drawer [data-triage=accept]{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
+.peek-body{display:none}.story-card[data-peek] .peek-body{display:flex;flex:1 1 100%;flex-direction:column;gap:4px;border-top:1px solid var(--line);padding-top:6px;font-size:12px}
+.peek-step:before{content:"☐ ";color:var(--muted)}.peek-shots{display:flex;gap:4px}.peek-shot img{width:84px;height:48px;object-fit:cover;border-radius:4px;border:1px solid var(--line2)}.story-card.next-row[data-peek]{height:auto;flex-wrap:wrap;padding:8px 10px}
 .story-card[data-peek]{box-shadow:0 0 0 1px var(--accent);border-color:var(--accent-line)}.board-cols>[data-part]:has([data-peek]){grid-column:span 2}
 /* What changed (/changes, final-changes.png) */
 .withside{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}.col-stack{display:flex;flex-direction:column;gap:10px;min-width:0}

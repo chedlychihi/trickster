@@ -5,7 +5,7 @@ const { codexOf } = require("./filters");
 const { roleColour, tagColour } = require("./roles");
 const { laneDot, minutes, elapsed } = require("./run-rows");
 const { storyEstimate } = require("../story/estimates");
-const { stepCount } = require("../story/steps");
+const { stepCount, noTick } = require("../story/steps");
 const { githubRepo } = require("./prs");
 function cardContext(state) {
   const repo = githubRepo(state.root || require("node:path").dirname(state.store.dir));
@@ -80,11 +80,20 @@ function stepsBar(item) {
 }
 /** A Next row (40 px, docs/specs/board-redesign.md "Next rows"): the kind as the left edge (its chip kept for screen
  * readers), the title over the row's width, the main story's short label inline, then ▣ n and a 26 px steps bar */
+/** The peek's body (docs/specs/board-redesign.md "Card peek"; board.css shows it on [data-peek]): the open steps, 4 at
+ * most then "+N more", and the pictures (a Your look card has its cover already; others get thumbnails on open) */
+function peekBody(item) {
+  const open = (item.steps || []).filter((step) => !step.done && !noTick(step));
+  const steps = open.slice(0, 4).map((step) => `<span class="peek-step" data-peek-step>${esc(step.text)}</span>`).join("");
+  const pictures = item.stage === "look" ? "" : (item.pictures || []).slice(-3).map((one, i, all) => `<span class="peek-shot" data-src="${esc(shotSrc(one))}" data-alt="${i === all.length - 1 ? "After" : "Before"}"></span>`).join(""); // board-peek.js makes the <img> on open: no cover outside Your look
+  const body = `${steps}${open.length > 4 ? `<span class="muted">+${open.length - 4} more</span>` : ""}${pictures ? `<span class="peek-shots">${pictures}</span>` : ""}`;
+  return `<span class="peek-body" data-peek-body>${body || '<span class="muted">No open steps</span>'}</span>`;
+}
 function nextRow(item, context, { flat, needs, warning, kindClass }) {
   const { done, total } = stepCount(item.steps), pictures = item.pictures?.length;
   return `<a class="story story-card next-row${needs ? " needs-you" : ""}${warning ? " stalled" : ""} ${kindClass}" data-story="${item.id}" href="/story/${item.id}" data-updated="${esc(item.updatedAt)}" title="${esc(`#${item.id} ${item.title}${warning ? ` · ${warning}` : ""}`)}">`
     + `<span class="sr-only">${kindChip(item.kind)}</span><b class="card-title">${esc(item.title)}</b>${flat ? parentChip(item, context.state.list.items) : ""}${badges(item)}${needs ? '<span class="you-badge">you</span>' : ""}`
-    + `${pictures ? `<span class="pic-count muted">▣ ${pictures}</span>` : ""}${total ? `<span class="mbar" title="${done} of ${total} steps"><i style="width:${Math.round(100 * done / total)}%"></i></span>` : ""}<span class="changed-dot" title="Changed since you last looked" hidden></span></a>`;
+    + `${pictures ? `<span class="pic-count muted">▣ ${pictures}</span>` : ""}${total ? `<span class="mbar" title="${done} of ${total} steps"><i style="width:${Math.round(100 * done / total)}%"></i></span>` : ""}<span class="changed-dot" title="Changed since you last looked" hidden></span>${peekBody(item)}</a>`;
 }
 function drawCard(item, context, { flat = false, needs = false } = {}) {
   const { state } = context;
@@ -103,7 +112,7 @@ function drawCard(item, context, { flat = false, needs = false } = {}) {
     + `<b class="card-title" title="${esc(title)}">${esc(title)}</b>${badges(item)}${stepsBar(item)}`
     + `<span class="card-line"><span class="id-pill" style="color:var(--stage-${esc(item.stage)}-ink);background:var(--stage-${esc(item.stage)}-soft)">${stageGlyph(item.stage)} #${item.id}</span>${item.size ? `<span class="muted">${esc(item.size)}</span>` : ""}${codexOf(item, state) ? '<span class="codex-mark">· Codex</span>' : ""}`
     + `${role ? `<span class="card-agent">${esc(role)}</span>${agent ? `<span class="muted ellipsis">${esc(agent.doing || agent.job)} · ${elapsed(agent.since, state.now)}</span>` : ""}` : ""}${counts(item)}</span>`
-    + `${checkLine(item, context)}${item.resolution?.kind === "parked" ? `<span class="amber">Parked until ${esc(item.resolution.until)}</span>` : ""}${item.stage === "done" ? cardShots(item, "after-merge") : ""}</a>`;
+    + `${checkLine(item, context)}${item.resolution?.kind === "parked" ? `<span class="amber">Parked until ${esc(item.resolution.until)}</span>` : ""}${item.stage === "done" ? cardShots(item, "after-merge") : ""}${peekBody(item)}</a>`;
   context.cards.set(key, html);
   return html;
 }

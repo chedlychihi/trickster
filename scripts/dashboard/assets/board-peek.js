@@ -8,7 +8,14 @@
   function peek(card) {
     const was = card.hasAttribute("data-peek");
     close();
-    if (!was) card.setAttribute("data-peek", "");
+    if (was) return;
+    card.setAttribute("data-peek", "");
+    for (const slot of card.querySelectorAll(".peek-shot[data-src]")) {
+      if (slot.querySelector("img")) continue;
+      const img = document.createElement("img");
+      img.setAttribute("src", slot.dataset.src); img.setAttribute("alt", slot.dataset.alt || ""); img.setAttribute("loading", "lazy");
+      slot.append(img);
+    }
   }
   document.addEventListener("keydown", (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -23,6 +30,10 @@
     timer = setTimeout(() => { held = true; peek(card); }, HOLD_MS);
   });
   for (const type of ["pointerup", "pointerleave", "pointercancel"]) document.addEventListener(type, () => { clearTimeout(timer); });
+  // a #peek-<id> link opens that card's peek (shareable; the screen check shoots it)
+  const linked = /^#peek-(\d+)$/.exec(location.hash || "");
+  const target = linked && document.querySelector(`a.story-card[data-story="${linked[1]}"]`);
+  if (target) peek(target);
   document.addEventListener("click", (event) => {
     if (held && event.target.closest?.("a.story-card[data-story]")) { event.preventDefault(); held = false; }
   });
