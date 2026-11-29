@@ -20,8 +20,8 @@ function titleFromText(text) {
 
 /** A text for one printed line: whitespace joined, cut at 200 characters with "…" (the story keeps it whole) */
 const clip = (text, max = PRINT_CLIP) => {
-  const line = clean(text);
-  return line.length > max ? `${line.slice(0, max - 1).trimEnd()}…` : line;
+  const line = [...clean(text)];
+  return line.length > max ? `${line.slice(0, max - 1).join("").trimEnd()}…` : line.join("");
 };
 
 /** The fields of a stored object this code does not know, kept as they were (an older or newer writer drops nothing) */
