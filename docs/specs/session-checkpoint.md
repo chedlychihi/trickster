@@ -1,0 +1,85 @@
+<!-- template: spec -->
+# Feature spec: a checkpoint hand-off before the context runs out
+
+Feature: a long session is warned once before its context is full and told the better way on: `/compact` while work is
+  live, a hand-off and `/clear` between stories. Any compact (auto or manual) first saves a checkpoint, and the
+  compacted session gets it back. Every session hand-off also carries "Milestones this session" and "Next" lines.
+Goal: today a hand-off is only written at wrap-up (skill `session-end`). A long session hits Claude Code's auto-compact
+  first, and its summary loses the plan, the in-flight branches and the agents' state. Prompted by a reel (29-11): the
+  usual tip is "compact, or save a HANDOFF file and clear". Trickster already has that hand-off; it only lacks the
+  mid-session trigger.
+Who: every person running a trickster session (main conversation; agents are not warned).
+Terms:
+  - Live: an agent is running (the agents-status record), or a story is in stage `tests`, `building` or `checks` with
+    an open step.
+  - Checkpoint: a hand-off written by a hook from the state alone, no model call.
+Flow:
+  1. Each prompt, hook `guided-collab` (UserPromptSubmit) reads the context size from the transcript: the last
+     main-thread assistant entry (`isSidechain` not true) with a `usage` whose sum
+     `input_tokens + cache_read_input_tokens + cache_creation_input_tokens` is above 0. It reads the file's last 256 KB
+     only and skips a partial last line.
+  2. Size at or over `handoff.warnTokens` (default 120000) and no warning since this session's last compact → one
+     added-context line:
+     - live → "Context <n>k: run /compact now (work is live; a checkpoint is saved first)."
+     - otherwise → "Context <n>k: save the hand-off (`trickster story handoff session …`), then /clear and orchestrate."
+     The mark is `<state>/context-warned.json`, `{ "<session id>": "<at>" }`, one session kept and overwritten as
+     `reload-seen.json` is. The checkpoint hook clears it, since a compact keeps the session id.
+  3. Hook `checkpoint` (PreCompact, `manual` and `auto`) saves the checkpoint, at most 4000 characters, as:
+     ```
+     Checkpoint (<auto|manual> compact, <at>)
+     Goal: <batch goal or "none">
+     Path left: #<id> (<title>), …
+     In flight: #<id> (<title>): <stage>, <branch or "no branch">, next: <first open step or "none">
+     Agents: <agent> on #<id>, … | none
+     ```
+     One "In flight" line per in-progress story. Over 4000: titles go first, then the last "In flight" lines become
+     "+<n> more (trickster story list)". Never refused for length.
+  4. The checkpoint goes into `session.json`'s own `checkpoint` field (`{ text, at, trigger }`) and replaces the last
+     checkpoint only. It never touches `text` (the person's hand-off) or `history`, which keep human hand-offs only.
+  5. After the compact, hook `welcome` (SessionStart, `source: "compact"`) already runs `story orchestrate`. That command
+     prints the person's hand-off, then the checkpoint when it is newer. On `compact` the welcome skips its first-run and
+     non-owner lines.
+  6. Skill `session-end` step 5 writes the hand-off with a "Milestones this session: …" line and a "Next: …" line on top of
+     its five. A person's hand-off newer than the checkpoint makes orchestrate leave the checkpoint out.
+Who can do what: hooks only warn and save; the person chooses compact or clear. A hook never runs /compact or /clear.
+Created / changed: `session.json` gains the optional `checkpoint` field (old files read as today; no migration);
+  `<state>/context-warned.json` (one entry, overwritten).
+Ends / cleanup: the warning mark holds one session and is overwritten; the checkpoint is replaced by the next one.
+Settings: `handoff.warnTokens` (integer ≥ 1000, default 120000); `handoff.checkpoint` (boolean, default true; false
+  turns off steps 3-4). The section and its defaults live in `scripts/lib/config-handoff.js` (as `config-learn.js`;
+  `config.js` is at 259 lines). Defaults need no migration.
+Notifications: the one warning line. A hook failure exits 0 and is logged as the other hooks log theirs.
+Touches: `hooks/hooks.json` (PreCompact → `checkpoint`); `scripts/hooks/guided-collab.js` plus a small
+  `scripts/hooks/context-size.js`; `scripts/hooks/checkpoint.js` (new); `scripts/hooks/welcome.js` (the `compact` source);
+  `scripts/story/handoffs.js` (`saveCheckpoint`, `readSession` unchanged); `scripts/story/orchestrate.js` (prints the
+  checkpoint); `scripts/lib/config-handoff.js`; skills `session-end` (step 5), `orchestrate` (a checkpoint resumes as
+  a hand-off); `README.md`; `docs/specs/trickster.md` `## Status`.
+Reuse: `writeJson` (atomic) and the `session.json` file (`handoffs.js`); the `reload-seen.json` pattern
+  (`guided-collab.js`); the agents-status record; `batchLine` and the in-progress list (`orchestrate.js`); `WIP_STAGES`
+  (`retro-lenses.js`); the config section pattern of `config-learn.js`.
+Not included: a `HANDOFF.md` mirror; a model-written checkpoint summary; warning agents; changing Claude Code's own
+  compact threshold.
+Open questions: none. The spec review (29-11) checked the PreCompact and SessionStart `compact` payloads from what it
+  knows of the docs. The real run confirms them.
+
+## Test plan
+
+- Size: the last usage sums to 119999 → no line; 120000 → the line once; a second prompt → none; after a checkpoint
+  (same session id) → again; a new session id → again. No usage entry, a zero-usage entry, a partial last line, or a
+  newer sidechain entry with a larger usage → the main-thread size is used (or no line), exit 0.
+- Live: an agent running → the /compact line; a story in `building` with an open step → the /compact line; a story in
+  `spec` only, or none → the hand-off + /clear line.
+- Checkpoint: a PreCompact payload (auto) → `checkpoint.text` follows the template with the batch goal, each in-progress
+  "#id (title)", its branch, its next step and each running agent; `text` and `history` are unchanged. A second
+  checkpoint replaces the first. 60 in-progress stories → at most 4000 characters, ending "+<n> more (trickster story
+  list)". `handoff.checkpoint: false` → nothing written.
+- Resume: orchestrate prints the checkpoint after the hand-off when it is newer; a newer human hand-off → no checkpoint
+  printed. SessionStart `source: "compact"` → no first-run or non-owner lines; `startup` → as today.
+- Session end: step 5's hand-off has the "Milestones this session:" and "Next:" lines (a test on the skill's text).
+- Hooks file: `hooks/hooks.json` has a PreCompact entry running `pinned.js checkpoint`.
+- Failure: an unreadable state folder or a broken `session.json` → exit 0, a log line, no output.
+- Concurrency: two checkpoint saves at once → `session.json` stays valid JSON with one checkpoint.
+- Config: `handoff.warnTokens` of 0, -5, "120k" or 999 is refused naming the key; a config without `handoff` → the
+  defaults.
+- Real run: one long session through Claude Code with `warnTokens: 1000`: the warning shows, `/compact` saves the
+  checkpoint, and the compacted session shows it.
