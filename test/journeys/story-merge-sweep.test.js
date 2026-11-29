@@ -188,6 +188,12 @@ test("caps: two starts at the same moment under a main with room for one: one bu
   assert.equal(cappedBy(p, 2, "inFlightPerMain").length + cappedBy(p, 3, "inFlightPerMain").length, 1, "one cap fact, on the one held");
 });
 
+test("config: this repo's own caps are inFlightPerMain 3 and inFlight 6; the product defaults stay 2 and 4", () => {
+  const own = JSON.parse(fs.readFileSync(path.join(ROOT, "trickster.config.json"), "utf8"));
+  assert.deepEqual([own.stories?.caps?.inFlightPerMain, own.stories?.caps?.inFlight], [3, 6]);
+  assert.deepEqual([require("../../scripts/lib/config").withDefaults({}).stories.caps.inFlightPerMain, require("../../scripts/lib/config").withDefaults({}).stories.caps.inFlight], [2, 4]);
+});
+
 test("caps: a start whose fact another process appended but has not reconciled yet counts: the next start is held", { timeout: 120000 }, (t) => {
   const p = listed(t, [main(1, "Checkout"), ...[2, 3].map((id) => item(id, `Racer ${id}`, { parent: 1, doneWhen: ["x"] }))], { config: { stories: { caps: { inFlightPerMain: 1 } } } });
   fs.appendFileSync(path.join(p.state, "facts.jsonl"), `${JSON.stringify({ ts: AT, story: "2", kind: "agent-started", by: "builder", via: "tool", data: { role: "builder", branch: "feature/a-2-x" } })}\n`);
