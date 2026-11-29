@@ -123,7 +123,7 @@ function run(command, rest, { store, env = process.env, out = console.log, err =
           return 0;
         }
         const before = handoffs.readSession(store.dir);
-        const done = handoffs.saveSession(store.dir, id, { now, changes: before ? require("./changes").storeLines(store, before.at) : [] });
+        const done = handoffs.saveSession(store.dir, id, { now, changes: before?.at ? require("./changes").storeLines(store, before.at) : [] });
         if (done.error) return fail(done.error);
         out("Session hand-off saved");
         return 0;

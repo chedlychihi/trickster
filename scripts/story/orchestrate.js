@@ -117,7 +117,7 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
     if (session?.text) out(`Hand-off (saved ${session.at}):\n${session.text}\n`);
     // the compact's checkpoint, unless a person's hand-off is newer (docs/specs/session-checkpoint.md, Flow 5)
     if (session?.checkpoint?.text && !(session.text && Date.parse(session.at) > Date.parse(session.checkpoint.at))) out(`${session.checkpoint.text}\n`);
-    const changed = session ? require("./changes").storeLines(store, session.at) : [];
+    const changed = session?.at ? require("./changes").storeLines(store, session.at) : [];
     if (changed.length) out(`What changed since the last hand-off:\n${changed.join("\n")}\n`);
     for (const text of await staleLines(store, cwd, env)) out(text);
     const data = gather(store, { env, cwd });
