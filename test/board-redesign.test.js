@@ -195,6 +195,8 @@ test("Done: folded by default with 'Done N · latest #id title · age'; open, 5 
   assert.match(text(closed), /moved to #4/);
   assert.match(text(closed), /duplicate of #4/);
   assert.deepEqual(byAttr(closed, "data-done-row").length, 0, "the closed ones are not Done rows");
+  assert.doesNotMatch(panel, /<script>alert/, "a hostile decline reason is escaped");
+  assert.match(text(closed), /Not needed "><script>alert\(1\)<\/script>/, "and shown as text");
 });
 
 test("Waiting first use: stories with a first-use waiting fact, Done left out; Mark used writes first-use done and the row goes", async (t) => {
@@ -204,11 +206,17 @@ test("Waiting first use: stories with a first-use waiting fact, Done left out; M
   p.ok("add", "Shipped long ago", "--kind", "feature");
   const [open, shipped] = [p.id("Lane lock"), p.id("Shipped long ago")];
   for (const id of [open, shipped]) p.ok("fact", String(id), "first-use", "waiting");
+  p.ok("add", "<script>alert(1)</script> tool", "--kind", "feature");
+  const hostile = p.id("<script>alert(1)</script> tool");
+  p.ok("fact", String(hostile), "first-use", "waiting", "--data", JSON.stringify({ try: "<img src=x onerror=alert(2)>" }));
   const store = lib("story", "store.js").openStore(p.main);
   store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.id === shipped ? { ...one, stage: "done" } : one)) }, item: list.items[0] }));
   const dashboard = await serve(t, p.main);
   const rail = oneByAttr(await get(dashboard), "data-panel", "first-use");
-  assert.deepEqual(byAttr(rail, "data-first-use").map((row) => Number(attr(row, "data-first-use"))), [open]);
+  assert.deepEqual(byAttr(rail, "data-first-use").map((row) => Number(attr(row, "data-first-use"))), [open, hostile]);
+  const evil = oneByAttr(rail, "data-first-use", hostile);
+  assert.doesNotMatch(evil, /<script>|<img/, "a hostile title and Try text are escaped");
+  assert.match(text(evil), /<script>alert\(1\)<\/script> tool.*Try: <img src=x onerror=alert\(2\)>/);
   const row = oneByAttr(rail, "data-first-use", open);
   assert.match(text(row), new RegExp(`#${open}.*Lane lock`));
   assert.match(text(oneByAttr(row, "data-mark-used")), /Mark used/);
