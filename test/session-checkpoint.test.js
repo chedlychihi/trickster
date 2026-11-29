@@ -155,6 +155,18 @@ test("resume: a checkpoint with no hand-off at all is printed alone", (t) => {
   assert.doesNotMatch(out, /Hand-off \(saved/);
 });
 
+test("resume: a checkpoint with no hand-off prints no What changed list, and the first hand-off saves none", (t) => {
+  const p = checkpointProject(t);
+  const old = p.add("Merged long ago", { stage: "todo" });
+  p.ok("fact", String(old), "merged", "--data", '{"pr":5}');
+  writeSession(p, { checkpoint: CHECKPOINT });
+  const out = orchestrate(p).stdout;
+  assert.doesNotMatch(out, /What changed/, "with no hand-off there is no 'since' to list changes from");
+  const saved = spawnSync(process.execPath, [CLI, "story", "handoff", "session", "Next: go"], { cwd: p.main, encoding: "utf8", windowsHide: true, env: ENV(p), timeout: 60000 });
+  assert.equal(saved.status, 0, saved.stderr);
+  assert.deepEqual(JSON.parse(fs.readFileSync(p.sessionFile, "utf8")).changes || [], []);
+});
+
 /** a welcome run as a non-owner (the first-run lines apply to them) with a saved checkpoint */
 function welcome(t, source) {
   const p = checkpointProject(t, { project: { name: "x", owner: "somebody-else" } });
