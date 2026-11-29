@@ -26,14 +26,14 @@ skipping a step, read rule `no-shortcuts` (its excuses); each session ends with 
 2. **Branch** `feature/<name>` from a fresh `origin/<base>`, local only; save the spec with `## Test plan` and
    `## Status` (`<!-- template: spec -->` on its first line).
 3. **Spec review**: the `trickster:spec-reviewer` agent; its findings (5 at most) join the last Q&A round as one multi-select.
-   A qualifying fix or chore on the light path skips this review and the test-writer: save its card `--path light`,
-   then one builder writes the failing-test commit and `tests-written --by builder` fact before the fix commit.
+   A card on the tiny route (`card save` prints it) skips this review and the test-writer:
+   one builder writes the failing-test commit and `tests-written --by builder` fact before the fix commit.
 4. **Tests first**, before any feature code: `trickster:test-writer` writes the failing journey and rule tests, commits
    "Tests first: <feature> (failing)" and records the `tests-written` fact. Each test fails because the feature is
    missing, never a typo or a missing import. Without that fact no card and no `trickster:builder` start (the tests-first gate).
 5. **The build**: the job card (skill `orchestrate`, `job-card.md`), then `trickster:builder`; or the main conversation
    itself in Light mode. Locally only the affected tests, never the full suite; never run `npm test` or `trickster check`.
-   Light path: owner rounds stay with that builder; one card-reviewer review on the whole branch at the end.
+   Tiny route: owner rounds stay with that builder; one card-reviewer review on the whole branch at the end.
 6. **Self-preview**: read every screen or output the feature shows as its user before asking anyone to look; fix
    what is wrong as refine round 1, each fix with its test.
 7. **The user's look** (a UI, `ui.lookStep`): the pictures first, then what to change; each change its test first.

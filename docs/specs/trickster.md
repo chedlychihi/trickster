@@ -584,8 +584,9 @@ the sweep's Path question shows it (OK sets the batch); the dashboard head and T
 CPU cap (#86, #223) built: a capped check warns at its start, names the cap in a lane's timeout reason, runs Windows lane
 children on every CPU except 0-1, and doctor names the cap (`scripts/lib/cpu.js`, `test/cpu-cap.test.js`). Hook shell-traps (#295) prints a prompting command's prompt-free way.
 
-Light path (#76) built: qualifying fix/chore cards save `--path light`; their builder writes the failing-test and
-fix commits, one review at the end, and one full suite at ship. Config `prGate.lightPath` can tune or disable it; the tests-first commit-order and merge gates remain unchanged. Spec: [light-path](light-path.md).
+Work router part 1 (#300) built: card save routes each card tiny, normal or risky from its Files and Build
+(`scripts/story/route.js`, `prGate.router`); the tiny route replaced the light path (#76) in config format 5; the
+tests-first commit-order and merge gates remain unchanged. Spec: [work-router](work-router.md).
 
 Watch and learn (#329) built: `trickster story learn` packs the session's prompts (`scripts/lib/transcript.js`, `scripts/story/learn.js`), agent `prompt-reader` labels them, `--apply` (`learn-apply.js`) files repeated causes as Inbox ideas and one `learned` fact; `learn.*` keys; skills `session-end` step 6 and batch.md. Spec: [watch-and-learn](watch-and-learn.md).
 

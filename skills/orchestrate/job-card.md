@@ -1,11 +1,11 @@
 # Job card: one brief format for trickster:builder and Codex
 
-After the spec is agreed and `trickster:test-writer`'s fact is recorded (or a light path is chosen), the main conversation reads
-the code once and writes the card; `trickster story card save <id> <card.md> --for builder|codex|either [--path light]` saves it (refused with a
-section missing, on a main story (use its sub-stories), or without a required `tests-written` fact). A `trickster:builder` brief is only
+After the spec is agreed and `trickster:test-writer`'s fact is recorded (or the card takes the tiny route), the main conversation reads
+the code once and writes the card; `trickster story card save <id> <card.md> --for builder|codex|either [--route tiny|normal|risky]` saves it and prints its route (refused with a
+section missing, on a main story (use its sub-stories), without a required `tests-written` fact, or a risky card without `## First real run`). A `trickster:builder` brief is only
 `trickster story card brief <id>` ("Job card on story #<id>, branch <b>"); it reads the card with `card show <id>`.
 A Codex card gets the sandbox and patch rules from skill `codex` appended (`trickster story card rules codex`).
-The light path skips the fact at card time: its builder writes the failing-test commit and fact, then the fix commit.
+The tiny route skips the fact at card time (never `--for codex`): its builder writes the failing-test commit and fact, then the fix commit.
 Visual-only fixes commit target values as a test source, compare the screen to Targets, and add no CSS unit test.
 
 ## The card's sections (a `## ` heading each)
@@ -13,7 +13,7 @@ Visual-only fixes commit target values as a test source, compare the screen to T
 - **Problem**: what is wrong or missing, in a few lines.
 - **Files**: the files to change, one bullet each with a `path`, and the search that finds the rest.
 - **Build**: one bullet per change, each naming its file in backticks (the review checks it).
-- **Tests**: one bullet per test file or rule, the files in backticks; already failing, or the light path builder writes them first.
+- **Tests**: one bullet per test file or rule, the files in backticks; already failing, or the tiny-route builder writes them first.
   What this breaks elsewhere: the existing tests and config that assert the behaviour this card changes (git grep the old value or name), listed so tests-first updates them.
 - **Spec values**: the spec's path and the exact values it fixes (texts, limits, names, who may do what), word for word.
   A screen change: the spec's `## Compare list`, word for word; `card brief` refuses without confirmed Targets.

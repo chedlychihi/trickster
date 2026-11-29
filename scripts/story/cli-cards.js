@@ -1,15 +1,16 @@
 // `trickster story …`, the orchestrator's part (cli.js keeps the list, cli-more.js the memory):
-//   card save <id> <card.md> [--for builder|codex|either] [--path light] | card show <id> | card brief <id>
+//   card save <id> <card.md> [--for builder|codex|either] [--route tiny|normal|risky] | card show <id> | card brief <id>
 //   card check <card.md> | card review <card.md> <diff-stat.txt> [--base <ref> --branch <b>]
 //   card rules builder|codex|either [--scratchpad <dir>]
 //   batch set <name> <id>… [--goal "<goal>"] | batch line | batch show | batch clear
 //   orchestrate [--fix] [--batch-done]        the left-out stories (orchestrate.js)
-// Cards and briefs need the tests-written fact for prGate.testsFirst kinds, except a qualifying light path card.
+// Cards and briefs need the tests-written fact for prGate.testsFirst kinds, except a tiny-route story (route.js).
 // Tests: test/phase4-tests-first.test.js.
 const fs = require("node:fs");
 const { execFileSync } = require("node:child_process");
 const Cards = require("./cards");
-const { find } = require("./stories");
+const { find, withItem } = require("./stories");
+const Route = require("./route");
 const { branchName } = require("./clone");
 const { batchLine } = require("./orchestrate");
 
@@ -34,18 +35,29 @@ function card(rest, { store, out, err, local, cwd, env }) {
       if (sub === "check") { out(missing || "Card complete"); return missing ? 1 : 0; }
       const found = storyOf();
       if (found.error) return fail(found.error);
-      const route = option("--path");
-      if (rest.includes("--path") && route !== "light") return fail("--path is light");
-      if (route && env?.TRICKSTER_AGENT) return fail(`#${found.item.id} can't take the light path: only the main conversation picks it; save the card without --path light`);
-      const who = option("--for") || "either";
-      const gate = Cards.gateRefusal(store, found.item, { card: { text, path: route, for: who } });
+      const id = found.item.id;
+      if (env?.TRICKSTER_AGENT) return fail(`Card refused: #${id}: only the main conversation saves a card or picks its route (--route)`);
+      if (rest.includes("--path") && option("--path") !== "light") return fail("--path is gone: --route tiny|normal|risky");
+      if (rest.includes("--path")) err("note: --path light is read as --route tiny (the light path became the tiny route)");
+      const flag = rest.includes("--path") ? "tiny" : option("--route");
+      if (rest.includes("--route") && !Route.ROUTES.includes(flag)) return fail(`--route is one of ${Route.ROUTES.join(", ")}`);
+      const chosen = Route.chooseRoute(found.item, text, { config: store.config, root: store.root, flag, savedAt: Cards.readCard(store.dir, id)?.at });
+      if (chosen.error) return fail(`Card refused: ${chosen.error}`);
+      const { route } = chosen;
+      let who = option("--for") || "either";
+      if (route.path === "tiny" && who === "codex") return fail(`Card refused: #${id} is on the tiny route: its builder writes the test; save it --for builder, or --route normal for Codex`);
+      if (route.path === "tiny" && who === "either") { who = "builder"; err(`note: #${id} is on the tiny route: saved --for builder (its builder writes the test)`); }
+      const gate = Cards.gateRefusal(store, found.item, { route: route.path, for: who });
       if (gate) return fail(`Card refused: ${gate}`);
       if (missing) return fail(missing);
       if (!Cards.FORS.includes(who)) return fail(`--for is one of ${Cards.FORS.join(", ")}`);
-      Cards.saveCard(store.dir, found.item.id, text, { for: who, path: route, now: store.now() });
-      out(`Card saved on #${found.item.id} (for ${who})`);
+      const stored = store.change((list) => withItem(list, id, (item) => ({ item: { ...item, route } }), { now: store.now() }));
+      if (stored.error) return fail(stored.error);
+      Cards.saveCard(store.dir, id, text, { for: who, now: store.now() });
+      out(`Card saved on #${id} (for ${who})`);
+      out(`#${id} route ${route.path}: ${route.why}`);
       // Never a refusal: another open branch changing the same file is a warning (docs/specs/spec-aware-planner.md, Flow 7)
-      for (const line of require("./specs").overlapWarnings(store, found.item.id, Cards.pathsIn(Cards.sectionsOf(text).Files))) err(line);
+      for (const line of require("./specs").overlapWarnings(store, id, Cards.pathsIn(Cards.sectionsOf(text).Files))) err(line);
       return 0;
     }
     case "show": {
