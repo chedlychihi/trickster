@@ -85,7 +85,8 @@ Decided by the spec writer (owner, check): rounds count from the story's latest 
 ## Spec values
 
 - Route rule, first match wins, on the card's `## Files` paths and its `## Build`:
-  1. risky: any Files path matches `LIGHT_EXCLUDED`, `runtime.protected` or `prGate.router.riskyPaths`.
+  1. risky: any Files path matches `LIGHT_EXCLUDED`, `runtime.protected` or `prGate.router.riskyPaths`, or is a
+     folder or glob that contains one of their paths (`scripts/` contains `scripts/ship/**`).
   2. tiny: every Files path matches `prGate.router.tinyPaths`, or the Build expects at most `tinyMaxLines` (20)
      changed lines outside tests (`cards.js:123`'s count, `<=`). No path named `CLAUDE.md` or `AGENTS.md` is tiny.
   3. normal: everything else, and every card whose Files are empty.

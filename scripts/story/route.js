@@ -38,7 +38,8 @@ function routeOf(text, config = {}, root) {
   const named = pathsIn(sections.Files);
   const files = named.map((file) => lightFile(root, file));
   const risky = [...LIGHT_EXCLUDED, ...(config.runtime?.protected || []), ...DEFAULTS.riskyPaths, ...settings.riskyPaths].map((one) => lightFile(root, one));
-  const hit = files.findIndex((file) => risky.some((one) => matches(one, file)));
+  // either way round: a Files folder or glob that contains a risky path is risky too (lightPathRefusal's covers(file, one))
+  const hit = files.findIndex((file) => risky.some((one) => matches(one, file) || matches(file, one)));
   if (hit >= 0) return { path: "risky", why: `risky: ${named[hit]}` };
   if (!files.length || files.some((file) => /(^|\/)(claude|agents)\.md$/.test(file))) return { path: "normal", why: "normal" };
   if (files.every((file) => settings.tinyPaths.some((one) => matches(lightFile(root, one), file)))) return { path: "tiny", why: "tiny: docs only" };
