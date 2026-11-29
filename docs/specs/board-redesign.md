@@ -96,8 +96,8 @@ Each is updated in the same PR as the part that changes it.
   band at 1440×900 or 1920×1080.
 - Columns: all of equal width (Next included), each a panel stretched to the grid's bottom; whole cards past its height are hidden and a dashed
   "+N more in <column>" box counts them (every column, the client recounts).
-  - Next: the server draws up to 30 rows. The client hides the rows that do not fit and writes "+N more in Next",
-    with N = column count − shown, so counts still agree.
+  - Next: the server draws up to 30 rows; the column body scrolls (no script hides a card, #363) and "+N more in Next" is the server's,
+    N = column count − rows drawn.
   - The amber "over limit" pill uses the existing `dashboard.wip.todo` (default 20; lanes.js:17 draws the same
     limit). There is no new key.
   - Empty stages fold into one end rail with their counts; a story arriving unfolds its column.
