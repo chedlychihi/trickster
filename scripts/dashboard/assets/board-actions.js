@@ -21,6 +21,12 @@
       const form = triage.closest("[data-inbox-item]").querySelector(`[data-exit="${triage.dataset.triage}"]`);
       form.hidden = false; form.querySelector("input, select")?.focus();
     }
+    const used = target.closest("[data-mark-used]");
+    if (used) {
+      used.disabled = true;
+      try { await post(`/api/story/${used.dataset.storyId}/first-use`, {}); kit.toast(`#${used.dataset.storyId} marked used`); kit.refresh?.(); }
+      catch (error) { kit.toast(error.message); used.disabled = false; }
+    }
     const row = target.closest("[data-check-running]");
     if (row && target.closest("[data-stop]")) row.querySelector("[data-stop-box]").hidden = false;
     if (row && target.closest("[data-stop-cancel]")) row.querySelector("[data-stop-box]").hidden = true;

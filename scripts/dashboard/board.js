@@ -78,7 +78,7 @@ function boardParts(state, registry, search = state.query) {
   members.lanes = state.list.items.map((item) => item.level === "main" ? [item.id, item.title, item.order, item.stage] : [item.id, item.parent, where(item), item.resolution?.kind]);
   parts["rail-agents"] = agentsPanel(state, registry);
   parts["first-use"] = firstUsePanel(state);
-  parts.done = doneFold(state);
+  parts.done = doneFold(state, predicate);
   parts["after-merge"] = afterMerge(state, query, selected, registry.stages.filter((stage) => stage.extension && stage.after === "merge"), where, context, draw);
   const counts = new Map(columns.map((stage) => [stage.id, state.list.items.filter((item) => item.level !== "main" && where(item) === stage.id).length]));
   parts.tabs = stageTabs(columns, counts, query);

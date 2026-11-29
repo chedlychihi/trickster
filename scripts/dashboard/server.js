@@ -23,7 +23,7 @@ const { action } = require("./actions");
 const { createPrs } = require("./prs");
 const { panelAction, bodyCap, pictureFile } = require("./actions-panel");
 
-const ASSETS = { "look.css": "text/css; charset=utf-8", "board.css": "text/css; charset=utf-8", "board-keys.js": "text/javascript; charset=utf-8", "board-actions.js": "text/javascript; charset=utf-8", "client.js": "text/javascript; charset=utf-8", "live.js": "text/javascript; charset=utf-8",
+const ASSETS = { "look.css": "text/css; charset=utf-8", "board.css": "text/css; charset=utf-8", "board-keys.js": "text/javascript; charset=utf-8", "board-actions.js": "text/javascript; charset=utf-8", "board-drawer.js": "text/javascript; charset=utf-8", "board-peek.js": "text/javascript; charset=utf-8", "client.js": "text/javascript; charset=utf-8", "live.js": "text/javascript; charset=utf-8",
   "panel.js": "text/javascript; charset=utf-8", "panel-edit.js": "text/javascript; charset=utf-8", "panel.css": "text/css; charset=utf-8" };
 const BODY_MAX = 16 * 1024;
 const POST_ROUTES = ["/api/stories", "/api/stories/<id>/stage", "/api/stories/<id>/answer", "/api/inbox/<id>/triage", "/api/checks/<id>/stop",

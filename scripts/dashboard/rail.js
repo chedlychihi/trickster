@@ -49,8 +49,9 @@ function firstUsePanel(state) {
   return part("first-use", panel("first-use", "Waiting first use", rows.length, rows.length ? `${rows.length} waiting` : "none", rows.join("") || '<p class="muted">Nothing waits for a first use</p>'));
 }
 
-function doneFold(state) {
-  const done = state.list.items.filter((item) => item.level !== "main" && item.stage === "done");
+/** keep: the board's filters (who, main story, milestone) */
+function doneFold(state, keep = () => true) {
+  const done = state.list.items.filter((item) => item.level !== "main" && item.stage === "done" && keep(item));
   const at = (item) => Date.parse(item.doneAt || item.resolution?.at || item.updatedAt) || 0;
   const shipped = done.filter((item) => !CLOSED.includes(item.resolution?.kind)).sort((a, b) => at(b) - at(a));
   const closed = done.filter((item) => CLOSED.includes(item.resolution?.kind)).sort((a, b) => at(b) - at(a));
