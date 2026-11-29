@@ -123,6 +123,23 @@ test("journey 6: refused: --route or --path light from an agent (TRICKSTER_AGENT
   assert.equal(p.item(1).route?.path, "tiny");
 });
 
+test("journey 6b: refused: triage --route from an agent, on a non-accept exit, or an unknown route; the idea stays in the Inbox unrouted", T, (t) => {
+  const p = setup(t);
+  p.ok("main", "add", "Area é");
+  p.ok("idea", "Docs idea ü");
+  const [main, idea] = [String(p.id("Area é")), String(p.id("Docs idea ü"))];
+  const tries = [
+    [p.as("builder", "triage", idea, "accept", "--main", main, "--route", "tiny"), `#${idea}: only the main conversation picks a route (--route)`],
+    [p.run("triage", idea, "snooze", "--until", "2099-01-01", "--route", "tiny"), "--route tiny|normal|risky goes with accept"],
+    [p.run("triage", idea, "accept", "--main", main, "--route", "fast"), "--route tiny|normal|risky goes with accept"],
+  ];
+  for (const [done, refusal] of tries) {
+    assert.equal(done.status, 1, done.stdout);
+    assert.ok(done.stderr.includes(refusal), done.stderr);
+  }
+  assert.deepEqual([p.item(idea).stage, p.item(idea).route], ["inbox", undefined], "nothing changed");
+});
+
 test("journey 7: prGate.router false routes every card normal, a risky path's too", T, (t) => {
   const p = setup(t, { prGate: { router: false } });
   p.ok("add", "Docs chore é", "--kind", "chore");
