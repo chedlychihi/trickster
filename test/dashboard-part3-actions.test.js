@@ -141,7 +141,8 @@ test("Abuse: a decline reason and a needs text with <script> come back escaped i
   assert.equal(declined.status, 200, declined.body);
   const page = (await ask(dashboard, "/")).body;
   assert.doesNotMatch(page, /<script>alert/);
-  assert.match(text(part(page, "needs-you")), /Q "><script>alert\(1\)<\/script>/, "shown as text");
+  // #342: the needs text shows in the header's needs-you popover (part top-needs)
+  assert.match(text(part(page, "top-needs")), /Q "><script>alert\(1\)<\/script>/, "shown as text");
 });
 
 // ---------- Stop

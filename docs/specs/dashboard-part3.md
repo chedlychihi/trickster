@@ -7,6 +7,9 @@ The POST routes (Answer, Inbox triage, Stop), who acts, the running record: `doc
 
 Feature: the Board as the reference draws it (head, Needs you, Running now, card, column head, filters, Done apart),
   grouped by main story with the story system's Board values (swimlanes, milestone, Inbox strip, resolved trail, WIP hint).
+Changed by #342 (`docs/specs/board-redesign.md`, part 1): the Running now strip, the pipeline line and the Needs you
+strip give way to the In flight band (running checks, ships and trains: graph and live console), the rail (agents and
+last runs, Waiting first use), the stage bar with its legend and the header's needs-you popover; Flat is the default.
 Goal: one screen answers "what waits on me, what runs, where each main story stands"; trickster keeps its calmer spacing.
 Who: the owner and collaborators, all day, from the Board.
 Flow:

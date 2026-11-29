@@ -59,13 +59,13 @@ function writeHandoff(stateDir, id, values, { now = Date.now() } = {}) {
 const readHandoff = (stateDir, id) => (/^\d+$/.test(String(id)) ? readJson(path.join(folderOf(stateDir), `${Number(id)}.json`), null) : null);
 
 /** The session's hand-off saved; the one before goes to its history (the last 20) → { status, session } or a refusal */
-function saveSession(stateDir, text, { now = Date.now() } = {}) {
+function saveSession(stateDir, text, { now = Date.now(), changes = [] } = {}) {
   const words = String(text ?? "").trim();
   if (!words) return { status: 400, error: "Write the hand-off first" };
   if (words.length > MAX_SESSION) return { status: 400, error: `A hand-off is ${MAX_SESSION} characters at most (long output goes to a file it names)` };
   const file = path.join(folderOf(stateDir), "session.json");
   const before = readJson(file, null);
-  const session = { text: words, at: iso(now), history: [...(before?.history || []), ...(before?.text ? [{ text: before.text, at: before.at }] : [])].slice(-KEEP) };
+  const session = { text: words, at: iso(now), ...(changes.length ? { changes } : {}), history: [...(before?.history || []), ...(before?.text ? [{ text: before.text, at: before.at }] : [])].slice(-KEEP) };
   writeJson(file, session);
   return { status: 200, session };
 }

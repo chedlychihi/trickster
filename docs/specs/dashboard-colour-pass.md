@@ -2,6 +2,10 @@
 
 Targets: `docs/specs/pictures/dashboard-part3-1.png@1448485`, `-2.png@327ff14`, `-3.png@35dd898`, `-4.png@f98878a`,
   `-5.png@2383979`, `-6.png@7b6cb0e` (owner confirmed)
+Changed by #342 (`docs/specs/board-redesign.md`, part 1): the Running now strip, the pipeline line and the Needs you
+strip give way to the In flight band (running checks, ships and trains: graph and live console), the rail (agents and
+last runs, Waiting first use), the stage bar with its legend and the header's needs-you popover; Flat is the default.
+Fix and Chore chips are neutral (`--kind-fix` is `--muted`); another kind has no chip.
 
 The targets were confirmed for part 3; the reference dashboard was compared side by side (ux-reviewer 27-11).
 

@@ -123,6 +123,8 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
       story = own ? refOf(ref.id, clone()) : `${ref.clone}-${ref.id}`;
     }
     Facts.appendFact(factsFile, { ...fact, story }, now());
+    // a merge whose card or spec asks for a real run waits for its first use (docs/specs/board-redesign.md, owner 29-11)
+    if (fact.kind === "merged" && story && story === refOf(parseRef(story).id, clone())) require("./first-use").afterMerge({ dir, root, factsFile, record }, parseRef(story).id, story);
     if (!then) return { status: 200 };
     const done = reconcile();
     return done.error ? { status: 200, warning: `Fact recorded, stories not reconciled: ${done.error}` } : { status: 200, refusals: done.refusals || [] };

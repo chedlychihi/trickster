@@ -13,6 +13,7 @@ function checkRecord(ctx, plan) {
     lanes: plan.lanes.map((lane) => ({ name: lane.name, status: "waiting" })) };
   const controller = new AbortController();
   const write = () => writeJson(file, record);
+  if (ctx.steps) Object.assign(record, { kind: "ship", steps: ctx.steps }), ctx.recordWrite = write; // a ship's steps (ship.js)
   const poll = () => {
     if (controller.signal.aborted || !fs.existsSync(request)) return;
     const wanted = readJson(request, { at: new Date().toISOString(), by: "you" });
@@ -23,6 +24,8 @@ function checkRecord(ctx, plan) {
   const timer = setInterval(poll, 500);
   return { record, signal: controller.signal, poll,
     start(index) { record.lanes[index] = { ...record.lanes[index], status: "running", startedAt: new Date().toISOString() }; write(); },
+    // the lane's live tail (its last lines) while it runs; the worker throttles it to once a second
+    tail(index, lines) { if (record.lanes[index]?.status !== "running") return; record.lanes[index] = { ...record.lanes[index], tail: lines.map(String) }; write(); },
     end(index, result) { record.lanes[index] = { ...record.lanes[index], ...result }; write(); },
     close() {
       clearInterval(timer);

@@ -7,6 +7,7 @@
   const save = (key, value) => { try { window.localStorage.setItem(key, JSON.stringify(value)); } catch { /* Private browsing. */ } };
   let opened = read("trickster:opened");
   const folds = read("trickster:lanes") || {};
+  const panels = read("trickster:folds") || {}; // #342: each panel head's fold, per viewer
   const wired = new WeakSet();
   function restore() {
     const first = opened === null;
@@ -29,10 +30,66 @@
         details.addEventListener("toggle", () => { folds[lane.dataset.lane] = details.open; save("trickster:lanes", folds); });
       }
     }
+    for (const head of document.querySelectorAll("[data-panel] > button[data-fold]")) {
+      const id = head.closest("[data-panel]").dataset.panel;
+      if (Object.hasOwn(panels, id)) head.setAttribute("aria-expanded", String(panels[id]));
+    }
+    const display = read("trickster:display");
+    for (const radio of document.querySelectorAll('[data-display] input[name="group"]')) if (display) radio.checked = radio.value === display;
+    fitGrid();
+    fitNext();
+    tabs();
     // Grid widths are restored from the swapped heads, including newly empty columns.
     const page = document.querySelector(".board-page");
     if (page) page.style.setProperty("--board-grid", [...document.querySelectorAll(".colheads .ch")].map((head) => head.classList.contains("folded") ? "34px" : "minmax(170px,1fr)").join(" "));
   }
+  const narrow = () => Boolean(window.matchMedia?.("(max-width:1100px)").matches);
+  /** The board and rail fill the first screen down to the Done fold (none on a narrow screen) */
+  function fitGrid() {
+    const grid = document.querySelector("[data-board-grid]"), done = document.querySelector('[data-part="done"]');
+    if (!grid || narrow() || typeof window.innerHeight !== "number") return;
+    const top = grid.getBoundingClientRect().top + (window.scrollY || 0);
+    // the screen height; a still passes it as h<px> in the hash (headless shots report innerHeight ~100 px short)
+    const screen = Number(/h(\d+)/.exec(location.hash || "")?.[1]) || window.innerHeight;
+    grid.style.height = `${Math.max(360, screen - top - (done?.getBoundingClientRect().height || 40) - 36)}px`;
+  }
+  /** Under 1100 px one stage at a time: the pressed tab's column shows (board.css) */
+  function tabs(id) {
+    const all = [...document.querySelectorAll("[data-stage-tab]")];
+    if (!all.length) return;
+    const on = id || all.find((tab) => tab.getAttribute("aria-pressed") === "true")?.dataset.stageTab || all[0].dataset.stageTab;
+    for (const tab of all) tab.setAttribute("aria-pressed", String(tab.dataset.stageTab === on));
+    for (const col of document.querySelectorAll('.board-cols > [data-part^="col-"]')) col.classList.toggle("tab-on", col.dataset.part === `col-${on}`);
+    if (narrow() && !tabs.folded) { tabs.folded = true; for (const band of document.querySelectorAll("details.inflight")) band.open = false; }
+  }
+  document.addEventListener("click", (event) => { const tab = event.target.closest?.("[data-stage-tab]"); if (tab) tabs(tab.dataset.stageTab); });
+  /** Next: hide the rows that do not fit its panel and recount "+N more" (N = the column's count − the rows shown) */
+  function fitNext() {
+    const body = document.querySelector('[data-col="todo"] .col-body'), more = body?.querySelector("[data-more]");
+    if (!body || typeof body.getBoundingClientRect !== "function") return;
+    const bottom = body.getBoundingClientRect().bottom, rows = [...body.querySelectorAll("a.story-card")];
+    if (!bottom) return;
+    let shown = 0;
+    for (const row of rows) { row.hidden = false; row.hidden = row.getBoundingClientRect().bottom > bottom - (more ? 24 : 0); if (!row.hidden) shown += 1; }
+    const total = Number(more?.dataset.total || rows.length);
+    if (more) { more.textContent = `+${total - shown} more in Next`; more.hidden = total === shown; }
+  }
+  document.addEventListener("click", (event) => {
+    const head = event.target.closest?.("[data-panel] > button[data-fold]");
+    if (!head) return;
+    const open = head.getAttribute("aria-expanded") !== "true";
+    head.setAttribute("aria-expanded", String(open));
+    panels[head.closest("[data-panel]").dataset.panel] = open;
+    save("trickster:folds", panels);
+  });
+  document.addEventListener("change", (event) => {
+    const radio = event.target.closest?.('[data-display] input[name="group"]');
+    if (!radio || !radio.checked) return;
+    save("trickster:display", radio.value);
+    const query = new URLSearchParams(location.search);
+    if (radio.value === "main") query.set("group", "main"); else query.delete("group");
+    try { location.search = query.toString() ? `?${query}` : ""; } catch { /* no navigation */ }
+  });
   kit.boardSwapped = restore;
   restore();
   function select(card) {
@@ -63,7 +120,7 @@
     if (dot) dot.hidden = true;
   });
   document.addEventListener("keydown", (event) => {
-    if (event.ctrlKey || event.metaKey || event.altKey || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(document.activeElement?.tagName || "")
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(document.activeElement?.tagName || "")
       || document.activeElement?.isContentEditable || document.querySelector("dialog[open]")) return;
     const list = cards(), current = list.find((card) => card.dataset.story === selected), index = list.indexOf(current);
     const key = event.key;
