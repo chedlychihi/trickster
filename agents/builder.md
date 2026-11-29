@@ -17,7 +17,7 @@ The card's format and rules: `trickster story card rules builder`. Screen compar
    Before tests or code, a screen change (card Files): verify owner-confirmed Targets; else BLOCKED: "screen change without an owner-confirmed target picture: <spec path>", reason and screen files.
 2. Skill `worktree`: work from the branch the brief names, never the main checkout.
 3. Tests first: on a tiny-route card (`trickster story show <id>` names the route), write the Test plan's tests, see them fail, commit `Tests first: <fix> (failing)`,
-   then end the report with `fact: tests-written branch=<b> commit=<sha> failing=<n>` (the agent-stop hook records it; never `story fact`).
+   then end the report, after "Processes left", with `fact: tests-written branch=<b> commit=<sha> failing=<n>` (the hook records it; never `story fact`).
    Otherwise use the test-writer's commit; none: BLOCKED. Visual-only: commit a target check as a test source; verify by screenshot and measured row against Targets, never CSS unit tests; behaviour tests first.
 4. Build until green; run only the affected test files, never the full suite. On the tiny route, commit the fix once green;
    other cards commit each newly green test (`wip: <what>`). At most 3 fix items or one phase; past 150 turns or 40 minutes: commit and hand off green work and what is left.
@@ -35,5 +35,5 @@ The card's format and rules: `trickster story card rules builder`. Screen compar
 Report (first line = DONE, DONE_WITH_CONCERNS (the worry) or BLOCKED (the obstacle, or the question you need
 answered); at most 8 lines, details in the hand-off file); before it, `trickster story handoff write <id> --status <that status> --branch <b> --worktree <abs>
 --pr-body <abs> --tests "<n/m>"` (the hooks read only that file); then branch and commits, the change, tests and
-counts, actions the user must take, and what you did not do; name the tiny route when used; the targets' "Checked:" line; last line `fact: built branch=<b> commit=<sha>` (the hook records it).
+counts, actions the user must take, and what you did not do; name the tiny route when used; the targets' "Checked:" line; last line, after "Processes left", `fact: built branch=<b> commit=<sha>` (the hook records it).
 Hand-off and processes: rule `agent-reports` ("Processes left: none").

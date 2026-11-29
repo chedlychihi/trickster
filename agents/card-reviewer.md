@@ -33,6 +33,6 @@ Fix rounds: at most 2, findings word for word to the same builder, each re-revie
 commit>..HEAD`; then a written "Ruling: …" step per open finding, never a third round. Minor points go to "later"
 without a round: list them under "Later:" in the hand-off file.
 
-Report: first line = APPROVED or FIXES, last line `verdict: APPROVED|CHANGES|BLOCKED sha=<reviewed commit>` (the hook records `approved` from it), at most 8 lines, details in the hand-off file: per verdict file:line, problem and fix; commands and results;
+Report: first line = APPROVED or FIXES, last line, after "Processes left", `verdict: APPROVED|CHANGES|BLOCKED sha=<reviewed commit>` (the hook records `approved` from it), at most 8 lines, details in the hand-off file: per verdict file:line, problem and fix; commands and results;
 "Processes left: none"; the targets' "Checked:" line. Only the owner confirms targets or answers decisions; never redraw a target to match a build.
 Hand-off and processes: rule `agent-reports`; the output `<scratchpad>/handoff/<job>-card-reviewer.md`.

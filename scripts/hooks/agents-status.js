@@ -18,7 +18,7 @@ const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { loadConfig } = require("../lib/config");
 const { openStore } = require("../story/store");
 const { gateRefusal, mainStoryRefusal } = require("../story/cards");
-const { parseReport, linesOf } = require("../story/fact-lines");
+const { parseReport, linesOf, strayOf } = require("../story/fact-lines");
 
 const HOOK = "agents-status";
 const THROTTLE_MS = 20000;
@@ -129,7 +129,8 @@ function tool(input, ctx) {
     if (input.tool_name === "SubagentHandback") {
       const report = firstLine(input.tool_input?.message);
       const lines = linesOf(input.tool_input?.message).slice(0, 8).map((line) => clip(line, 300));
-      return report ? Object.assign(mine, { report, agentId: input.agent_id }, lines.length ? { lines } : {}) && entries : null;
+      const stray = strayOf(input.tool_input?.message)[0];
+      return report ? Object.assign(mine, { report, agentId: input.agent_id }, lines.length ? { lines } : {}, stray ? { stray: clip(stray, 300) } : {}) && entries : null;
     }
     if (mine.doingAt && ctx.now - Date.parse(mine.doingAt) < THROTTLE_MS) return null;
     const args = input.tool_input || {};
@@ -175,6 +176,9 @@ function stop(input, ctx) {
   const log = (type, text, fields) => ctx.store.change((list) => require("../story/stories").withItem(list, String(id), (item) => require("../story/management").logEntry(item, type, clip(text, 300), { by: "hook", now: ctx.now, fields, kind: type === "report" ? "report" : undefined }), { now: ctx.now }));
   const note = (text) => ctx.store.change((list) => require("../story/stories").withItem(list, String(id), (item) => require("../story/management").logReport(item, clip(text, 300), { by: "hook", now: ctx.now }), { now: ctx.now }));
   const bad = [...parsed.bad];
+  // a fact or verdict line before other text counts for nothing: one finding says where they belong
+  const stray = mine?.stray || strayOf(input.last_assistant_message)[0];
+  if (stray) bad.push({ line: stray, kind: "stray", why: "fact and verdict lines are the report's last lines, after \"Processes left\"" });
   // a verdict on another commit than the branch's head judged older work: no approval from it
   const head = parsed.verdict ? branchHead(ctx, id) : null;
   if (head && !head.head.toLowerCase().startsWith(parsed.verdict.sha.toLowerCase())) {

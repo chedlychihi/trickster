@@ -33,6 +33,13 @@ function linesOf(text) {
   return lines.slice(lines.findLastIndex((line) => !/^(fact|verdict):/i.test(line)) + 1);
 }
 
+/** The fact and verdict lines of a report text that sit before other text (they are not the last lines, so they count for nothing) */
+function strayOf(text) {
+  const lines = String(text ?? "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const kept = linesOf(text).length;
+  return lines.slice(0, lines.length - kept).filter((line) => /^(fact|verdict):/i.test(line));
+}
+
 /** A report's fact lines → { facts: [{ kind, data }] (the last line of a kind wins), verdict: { verdict, sha } | null, bad: [{ line, kind, why }] } */
 function parseReport(text, role) {
   const facts = new Map();
@@ -52,4 +59,4 @@ function parseReport(text, role) {
   return { facts: [...facts.values()], verdict, bad };
 }
 
-module.exports = { parseReport, linesOf };
+module.exports = { parseReport, linesOf, strayOf };

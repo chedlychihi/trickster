@@ -1,19 +1,22 @@
 #!/usr/bin/env node
-// Hook PreToolUse (Bash / PowerShell), #313 part 3: a subagent never forces a fact. `trickster story fact … --force` and
-// `trickster story fact <id> look-ok` (the owner's) typed by a subagent are refused (exit 2). The hook input carries
-// agent_id only inside a subagent (agents-status.js reads it too); the story command's own TRICKSTER_AGENT check is
-// the second layer. Anything else, and the main conversation, passes. Tests: test/journeys/story-facts-by-tool.test.js.
+// Hook PreToolUse (Bash / PowerShell), #313 part 3: a subagent never forces a fact. A command part holding
+// `story fact` with `--force` anywhere in it, or `look-ok` (the owner's) as any word after `fact`, typed by a subagent
+// is refused (exit 2). Whatever launches the CLI (trickster.exe, a quoted path, node bin/trickster.js, $( ) or
+// backticks) reaches the same CLI, which finds --force anywhere, so the hook matches the words, not the launcher.
+// Only a leading echo with no $( or backtick is text. A commit message quoting the words is refused too (accepted).
+// The hook input carries agent_id only inside a subagent (agents-status.js reads it too); the story command's own
+// TRICKSTER_AGENT check is the second layer. Tests: test/journeys/story-facts-by-tool.test.js.
 const fs = require("node:fs");
 
-const FACT = /\btrickster(?:\.js|\.cmd)?\s+story\s+fact\s+(\S+)\s+(\S+)([^\n]*)/i;
+const FACT = /\bstory\s+fact\b([^\n]*)/i;
 
 /** The refusal for a command a subagent typed, or null */
 function refusal(command) {
   for (const part of String(command || "").split(/&&|\|\||[;|\n]/)) {
     const found = FACT.exec(part);
-    if (!found || /^\s*echo\b/.test(part)) continue;
-    if (/(^|\s)--force\b/.test(found[3])) return "a subagent never forces a fact: only the main conversation repairs a record, with story fact … --force";
-    if (/^["']?look-ok["']?$/.test(found[2])) return "look-ok is the owner's fact: a subagent never records it";
+    if (!found || (/^\s*echo\b/.test(part) && !/\$\(|`/.test(part))) continue;
+    if (/(^|\s)--force\b/.test(part)) return "a subagent never forces a fact: only the main conversation repairs a record, with story fact … --force";
+    if (found[1].split(/\s+/).some((word) => word.replace(/^["'`(]+|["'`)]+$/g, "") === "look-ok")) return "look-ok is the owner's fact: a subagent never records it";
   }
   return null;
 }
