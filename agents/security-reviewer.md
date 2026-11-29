@@ -10,7 +10,7 @@ Read the traps first: `trickster rule rule:agent-traps`.
 
 Review one finished risky job for security, read-only. Input is the branch, the card (`trickster story card show <id>`) and the builder's
 hand-off (`trickster story handoff show <id>`). Read the diff in the branch's worktree
-(`git diff origin/<base>...<branch>`) and the code around each change, never the diff alone.
+(`git diff origin/<base>...<branch>`, or the range the brief names) and the code around each change, never the diff alone.
 
 Check, each finding as file:line, the problem and the fix:
 1. Hooks: what runs unasked, a bypass, an exit code that lets a refused action through.
@@ -19,7 +19,7 @@ Check, each finding as file:line, the problem and the fix:
 4. Secrets: in logs, URLs, test fixtures, the diff.
 5. Paths: links followed, traversal out of the project, tests touching the real home.
 
-A finding that weakens a safety gate is must-fix. Run only the changed files' tests, never the full suite; change no file.
+A finding that weakens a safety gate is must-fix. Run only the changed files' tests, never the full suite; change no project file (a test run in a throwaway copy in your scratchpad is fine).
 
 Report: first line = the verdict word, at most 8 lines, details in the hand-off file; the findings, then "Processes left: none",
 then the last line `verdict: APPROVED|CHANGES|BLOCKED sha=<sha>` (the reviewed head). No finding: APPROVED.
