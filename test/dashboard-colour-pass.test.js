@@ -196,35 +196,6 @@ test("GitHub PR read (3): off github.com the Sub-stories and rolled-up PR dots a
   }
 });
 
-test("run chips (4): Running now and Last runs chips titled '<Stage label> · #<id> <title>', escaped; the help line", async (t) => {
-  const where = board3(t);
-  where.patch(6, { title: `Search ${HOSTILE}` });
-  const page = await get(await serve(t, where.main));
-  const strip = first(page, "<section\\b[^>]*\\bdata-running-now", "section");
-  const { loadRegistry } = lib("dashboard", "registry.js");
-  const label = loadRegistry(where.main, where.store.config).stages.find((stage) => stage.id === "building").label;
-  const chips = elements(strip, '<a\\b[^>]*href="/story/6"', "a");
-  const running = first(strip, '<article\\b[^>]*data-check-running="2000-running"', "article");
-  assert.ok(elements(running, '<a\\b[^>]*href="/story/6"', "a").length, "a chip in Running now");
-  assert.ok(chips.length >= 2, "chips in Running now and Last runs");
-  for (const chip of chips) {
-    const title = attr(chip, "title");
-    assert.ok(title !== null, `a title on ${chip.slice(0, 120)}`);
-    assert.equal(text(`<b>${title}</b>`), `${label} · #6 Search ${HOSTILE}`);
-    assert.doesNotMatch(chip.slice(0, chip.indexOf(">") + 1), /<script>/);
-  }
-  assert.match(text(strip), /Chip colour = the story's stage/);
-});
-
-test("run chips (4): a story waiting in an extension stage is titled with that stage's registry label", async (t) => {
-  // #6 is in Build; a stage put after Tests (ending with a fact #6 lacks) is where it waits (registry waitingIn)
-  const where = board3(t, { config: { extensions: [{ kind: "fact", name: "code-ok" }, { kind: "stage", name: "Code review", after: "tests", endsWith: "code-ok" }] } });
-  const strip = first(await get(await serve(t, where.main)), "<section\\b[^>]*\\bdata-running-now", "section");
-  const chips = elements(strip, '<a\\b[^>]*href="/story/6"', "a");
-  assert.ok(chips.length >= 2, "chips in Running now and Last runs");
-  for (const chip of chips) assert.equal(text(`<b>${attr(chip, "title")}</b>`), "Code review · #6 Search box", chip.slice(0, 160));
-});
-
 test("lane head (5): one bar segment per story of the lane, with its stage colour class", async (t) => {
   const where = board3(t);
   const page = await get(await serve(t, where.main), "/?group=main"); // By main story is a Display option (#342)

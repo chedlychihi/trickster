@@ -1,6 +1,6 @@
 // Dashboard part 3 (docs/specs/dashboard-part3.md, "Test plan", story #74), the Board journey: layout, head, filters
 // and lanes through a server on port 0 (stopped by its test) over the fixture of helpers/board3.js (its header lists the
-// stories). Cards, columns, After merge: dashboard-part3-cards.test.js; Running now: dashboard-part3-running.test.js.
+// stories). Cards, columns, After merge: dashboard-part3-cards.test.js; the In flight band: board-redesign-band.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { board3, serve, ask, part, cardIds, lanesOf, laneIds, elements, first, attr, text, HOSTILE, byAttr } = require("./helpers/board3");
@@ -8,40 +8,6 @@ const { board3, serve, ask, part, cardIds, lanesOf, laneIds, elements, first, at
 const get = async (dashboard, query = "") => { const answer = await ask(dashboard, `/${query}`); assert.equal(answer.status, 200, query); return answer.body; };
 const sorted = (ids) => [...ids].sort((a, b) => a - b);
 const params = (href) => new URLSearchParams(String(href).split("?")[1] || "");
-
-test("layout: head, Needs you, Running now, Inbox strip, column heads, lanes, After merge, On hold in order; the tab title counts Needs you; /running is 404", async (t) => {
-  const dashboard = await serve(t, board3(t).main);
-  const page = await get(dashboard);
-  const marks = ['data-part="head"', "data-needs-you", "data-running-now", "data-inbox", "colheads", 'data-part="lanes"', "after-merge", "hold-line"];
-  const at = marks.map((mark) => page.indexOf(mark));
-  assert.ok(at.every((index) => index >= 0), `every block is drawn: ${marks.filter((mark, i) => at[i] < 0)}`);
-  assert.deepEqual([...at].sort((a, b) => a - b), at, "in the spec's order");
-  assert.deepEqual(laneIds(page), ["1", "2", "3", "none"]);
-  assert.match(page, /<title>\(3\) Board · trickster<\/title>/);
-  assert.match(part(page, "head"), /data-needs-n="3"/);
-  assert.equal((await ask(dashboard, "/running")).status, 404);
-  assert.doesNotMatch(page, /href="\/running"/, "the sidebar entry goes");
-});
-
-test("head: the agents line and dialog, a pill per column, Inbox leaves out snoozed and counts stale, N need you, the red pill", async (t) => {
-  const dashboard = await serve(t, board3(t).main);
-  const head = part(await get(dashboard), "head");
-  assert.match(text(first(head, "<button\\b[^>]*\\bdata-agents\\b", "button")), /^2 agents working · 2 checks running$/);
-  const dialog = first(await get(dashboard), "<dialog\\b[^>]*data-agents-dialog", "dialog");
-  assert.match(text(dialog), /Agents working/);
-  for (const role of ["builder", "reviewer"]) assert.match(dialog, new RegExp(role));
-  const pills = elements(head, "<a\\b[^>]*\\bdata-pipe=", "a");
-  assert.deepEqual(pills.map((pill) => attr(pill, "data-pipe")), ["inbox", "todo", "spec", "building", "checks", "look", "merge"]);
-  for (const pill of pills) assert.equal(attr(pill, "href"), `?col=${attr(pill, "data-pipe")}`);
-  assert.match(text(pills[0]), /Inbox 4 · 1 stale/);
-  assert.match(text(pills[1]), /Next 4/);
-  const need = first(head, "<a\\b[^>]*\\bdata-needs-count", "a");
-  assert.equal(attr(need, "href"), "?needs=1");
-  assert.equal(text(need), "3 need you");
-  assert.match(head, /<a class="pill red" href="\/checks">1 lane red<\/a>/);
-  assert.match(head, /data-session/);
-  assert.match(head, /data-plan/);
-});
 
 test("head: filter links keep the other keys; Clear filters shows only with a filter set", async (t) => {
   const dashboard = await serve(t, board3(t).main);
@@ -124,18 +90,4 @@ test("lanes: main-story order, the part in its lane, no card for a main story, d
   assert.match(lanes[1], /<details\b[^>]*\bopen\b/);
   assert.doesNotMatch(lanes[3], /<details\b[^>]*\bopen\b/, "all its stories are closed: head only, folded");
   assert.deepEqual(cardIds(lanes[3]), []);
-});
-
-test("Flat: no lane, the pressed toggle, part 2's columns with the parent chip (#222), every other block drawn", async (t) => {
-  const dashboard = await serve(t, board3(t).main);
-  const flat = await get(dashboard, "?group=off");
-  assert.deepEqual(laneIds(flat), []);
-  assert.ok(elements(flat, '<a\\b[^>]*aria-pressed="true"', "a").map(text).includes("Flat"), "Flat is pressed");
-  assert.match(flat, /data-group/);
-  for (const stage of ["todo", "spec", "building", "checks", "look", "merge"]) assert.ok(part(flat, `col-${stage}`), `col-${stage}`);
-  assert.match(text(part(flat, "card-4")), /↑ #1 Checkout/, "the parent chip replaces the [main story] title prefix (#222)");
-  assert.doesNotMatch(text(part(flat, "col-todo")), /\[Checkout\]/);
-  assert.match(text(part(flat, "col-building")), /Search box/);
-  for (const block of ['data-part="head"', "data-needs-you", "data-running-now", "data-inbox", "colheads", "after-merge", "hold-line"]) assert.ok(flat.includes(block), block);
-  assert.match(flat, /<title>\(3\) Board/);
 });

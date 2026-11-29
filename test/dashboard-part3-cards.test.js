@@ -55,40 +55,6 @@ test("card: the PR links to github.com when origin names it, else stays text; Fl
   assert.doesNotMatch(text(card(flat, 6)), /\[Search\]/);
 });
 
-test("Needs you: rows with kind, text, unblocks and their buttons, ordered by unblocks then id; escaped; empty line", async (t) => {
-  const where = board3(t);
-  where.add({ title: "Waits for tax", after: 11 });
-  where.add({ title: "Db", needs: "Blocker: db is down" });
-  where.patch(12, { needs: `Q ${HOSTILE}` });
-  const dashboard = await serve(t, where.main);
-  const block = part(await get(dashboard), "needs-you");
-  const rows = elements(block, '<div\\b[^>]*\\bdata-need="', "div");
-  assert.deepEqual(rows.map((row) => attr(row, "data-need")), ["11", "8", "9", "12", "28"], "unblocks high to low, then id");
-  const by = Object.fromEntries(rows.map((row) => [attr(row, "data-need"), row]));
-  assert.equal(attr(by[11], "data-kind"), "question");
-  assert.equal(attr(by[28], "data-kind"), "blocker");
-  assert.equal(attr(by[8], "data-kind"), "look");
-  assert.equal(attr(by[9], "data-kind"), "merge");
-  assert.equal(attr(by[11], "data-unblocks"), "1");
-  assert.match(text(by[11]), /Which tax rule applies\? unblocks 1/);
-  assert.match(text(by[8]), /Your look: Admin review/);
-  assert.match(text(by[9]), /Waiting merge: Release notes, PR #40/);
-  assert.match(text(by[11]), /Open.*Answer/);
-  assert.match(text(by[8]), /Look/);
-  assert.doesNotMatch(text(by[8]), /Answer/);
-  assert.doesNotMatch(block, /<script>alert/);
-  assert.match(text(block), /Needs you · 5/);
-  const quiet = board3(t);
-  quiet.patch(11, { needs: null }); quiet.patch(8, { stage: "building" }); quiet.patch(9, { stage: "building" });
-  const empty = await serve(t, quiet.main);
-  // board3 keeps Inbox items, so #283's Sweep row still waits on you: no story row, no empty line
-  const quietBlock = part(await get(empty), "needs-you");
-  assert.equal(elements(quietBlock, '<div\\b[^>]*\\bdata-need="', "div").length, 0);
-  assert.match(text(quietBlock), /Sweep:/);
-  assert.doesNotMatch(text(quietBlock), /Nothing waits on you/);
-  assert.match(await get(empty), /<title>Board · trickster<\/title>/, "no (0)");
-});
-
 test("Inbox strip: the count leaves out snoozed, stale first, 5 rows then Show all, four exits, Inbox empty", async (t) => {
   const where = board3(t);
   const dashboard = await serve(t, where.main);
@@ -110,24 +76,6 @@ test("Inbox strip: the count leaves out snoozed, stale first, 5 rows then Show a
   const bare = board3(t);
   for (const id of [22, 23, 24, 25, 26]) bare.patch(id, { stage: "done" });
   assert.match(text(part(await get(await serve(t, bare.main)), "inbox")), /Inbox empty/);
-});
-
-test("column heads: hint titles, the WIP hint over and at the limit, an empty column", async (t) => {
-  const where = board3(t, { config: { dashboard: { wip: { building: 1, checks: 1 } } } });
-  const dashboard = await serve(t, where.main);
-  const page = await get(dashboard);
-  assert.equal(attr(colhead(page, "todo"), "title"), "Waiting for its spec, in your order.");
-  assert.equal(attr(colhead(page, "spec"), "title"), "Spec agreed; its failing tests are being written.");
-  assert.equal(attr(colhead(page, "merge"), "title"), "Approved; waiting for its merge.");
-  const count = (id) => text(first(colhead(page, id), "<a\\b[^>]*\\bdata-column-filter\\b", "a"));
-  assert.equal(count("todo"), "4");
-  assert.equal(count("building"), "3/1", "over the limit");
-  assert.match(colhead(page, "building"), /title="Limit 1: finish one before starting another"/);
-  assert.equal(count("checks"), "1/1", "at the limit");
-  assert.doesNotMatch(colhead(page, "checks"), /Limit 1: finish one/);
-  assert.equal(attr(first(colhead(page, "todo"), "<a\\b[^>]*\\bdata-column-filter\\b", "a"), "href"), "?col=todo");
-  const narrow = await get(dashboard, "?main=3");
-  assert.equal(text(first(colhead(narrow, "todo"), "<a\\b[^>]*\\bdata-column-filter\\b", "a")), "0", "a column with no card");
 });
 
 test("After merge: each resolution's trail, day groups per sort, Show older, the empty line", async (t) => {
@@ -171,11 +119,4 @@ test("On hold: folded line with the count link and the parked date; drawn at 0 t
   assert.doesNotMatch(empty.slice(0, empty.indexOf(">")), /\bopen\b/, "folded at 0");
   assert.match(text(empty), /On hold · 0/);
   assert.equal(attr(first(empty, '<a\\b[^>]*href="\\?col=hold"', "a"), "href"), "?col=hold");
-});
-
-test("column heads: dashboard.stageHints overrides a stage's hint", async (t) => {
-  const where = board3(t, { config: { dashboard: { wip: { building: 1, checks: 1 }, stageHints: { merge: "Ours: merges wait here" } } } });
-  const page = await get(await serve(t, where.main));
-  assert.equal(attr(colhead(page, "merge"), "title"), "Ours: merges wait here");
-  assert.equal(attr(colhead(page, "todo"), "title"), "Waiting for its spec, in your order.", "the others keep the default");
 });

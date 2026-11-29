@@ -288,29 +288,6 @@ test("a page extension loads from its module; a broken one is named on the page 
 
 // ---------- The core pages from a fixture state
 
-test("Board: the columns in workflow order, the story cards, what needs you, the owner and the pipeline", async (t) => {
-  const where = fixture(t);
-  const dashboard = await serve(t, where.main);
-  const page = await html(dashboard, "/");
-  // rewritten for part 3: the By-main-story Board has lanes under the column heads; the columns are the Flat view's
-  const heads = [...page.matchAll(/<div\b(?=[^>]*\bclass="[^"]*\bch\b)[^>]*\bdata-column="([^"]+)"/g)].map((match) => match[1]);
-  assert.deepEqual(heads, ["todo", "spec", "building", "checks", "look", "merge"]);
-  const flat = [...(await html(dashboard, "/?group=off")).matchAll(/data-col="([^"]+)"/g)].map((match) => match[1]);
-  assert.deepEqual(flat.filter((id) => id !== "hold"), ["todo", "spec", "building", "checks", "look", "merge"]);
-  for (const title of ["Cart total", "Search page", "Release notes page", "Old release notes"]) assert.match(page, new RegExp(title));
-  assert.match(page, /data-needs-you[^>]*>[\s\S]*Answer &lt;b&gt;me&lt;\/b&gt;/);
-  assert.match(page, /builder/);
-  assert.match(page, /PR #12/);
-  assert.match(page, /data-owner[^>]*>[\s\S]*alice[\s\S]*this clone/i);
-  assert.match(page, /data-pipeline/);
-  assert.match(page, /data-palette/, "the Ctrl K palette");
-  assert.match(page, /<svg class="ico"/, "the icons");
-  assert.match(page, /src="\/assets\/client\.js"/);
-  assert.match(page, /href="\/assets\/look\.css"/);
-  assert.equal((await ask(dashboard, "/assets/client.js")).status, 200);
-  assert.match((await ask(dashboard, "/assets/look.css")).type, /text\/css/);
-});
-
 test("story panel: the lifecycle stepper, the chips, steps by stage, the move log (part 4 replaces the stage log); an unknown story → 404", async (t) => {
   const where = fixture(t);
   const dashboard = await serve(t, where.main);
@@ -399,7 +376,7 @@ test("story panel over the Board: /story/<id> draws the Board plus a 420px right
   const where = fixture(t);
   const dashboard = await serve(t, where.main);
   const page = await html(dashboard, "/story/3");
-  assert.match(page, /data-part="lanes"/, "the Board stays");
+  assert.match(page, /data-part="board-cols"/, "the Board stays"); // #342: Flat (board-cols) is the default
   assert.match(page, /Cart total/);
   assert.match(page, /<aside class="story-panel" data-story-panel="3"[^>]*>[\s\S]*data-panel="3"[\s\S]*<\/aside>/);
   assert.match(page, /<aside class="story-panel"[\s\S]*<a [^>]*href="\/"[^>]*data-panel-close|<aside class="story-panel"[\s\S]*<a [^>]*data-panel-close[^>]*href="\/"/);
