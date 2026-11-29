@@ -214,7 +214,7 @@ test("Waiting first use: stories with a first-use waiting fact, Done left out; M
   assert.match(text(oneByAttr(row, "data-mark-used")), /Mark used/);
   const marked = await post(dashboard, `/api/story/${open}/first-use`, {});
   assert.equal(marked.status, 200, marked.body);
-  const fact = p.facts().filter((one) => one.kind === "first-use" && String(one.story).endsWith(`-${open}`)).at(-1);
+  const fact = p.facts().filter((one) => one.kind === "first-use" && String(one.story).replace(/^[a-z]-/, "") === String(open)).at(-1); // a clone without a letter writes "7"
   assert.match(JSON.stringify(fact?.data ?? null), /done/);
   assert.equal(byAttr(await get(dashboard), "data-first-use", open).length, 0, "the row goes");
 });

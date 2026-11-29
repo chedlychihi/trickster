@@ -8,6 +8,11 @@ const { isRunning } = require("./run-rows");
 const { inboxOf } = require("./inbox");
 const stale = require("../lib/stale");
 
+/** The checkout's branch from .git/HEAD (no git spawn per render); a worktree or detached HEAD: the base branch */
+function branchOf(state) {
+  try { return /^ref: refs\/heads\/(.+)$/m.exec(require("node:fs").readFileSync(require("node:path").join(state.root, ".git", "HEAD"), "utf8"))[1].trim(); } catch { return state.config.branches?.base || ""; }
+}
+
 const VERBS = { question: "Answer", blocker: "Resolve", look: "Look", merge: "Merge" };
 
 /** The middle zone: Inbox N · Triage (i), "N agents · N checks running", "N lane red" */
@@ -39,7 +44,7 @@ function stalePill(state) {
 /** The whole header; needs: board.js needsYou rows */
 function topBar(state, title, needs, owner = "") {
   const project = state?.config.project?.name || "this project";
-  const branch = state?.config.branches?.base || "";
+  const branch = state ? branchOf(state) : "";
   return `<header class="top" data-head><div class="zone" data-zone="left"><h1>${esc(title)}</h1><span class="muted" data-owner title="${esc(owner)}">${esc(project)}${branch ? ` · ${esc(branch)}` : ""}</span></div>`
     + `<div class="zone mid" data-zone="middle">${state ? liveZone(state) : ""}</div>`
     + `<div class="zone right" data-zone="right">${state ? stalePill(state) + needsZone(state, needs) : ""}<button type="button" data-refresh hidden>changed: refresh</button><span class="live" data-live data-state="off">reconnecting</span><button type="button" class="primary" data-idea-open>${icon("plus", 14)} Idea <kbd>N</kbd></button></div></header>`;

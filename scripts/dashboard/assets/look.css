@@ -10,7 +10,7 @@ color-scheme:dark;
 --red-soft:#33191a;--red-line:#5e2629;--red-ink:#f6b4b4;
 --accent-soft:#1e2236;--accent-line:#3a4270;--accent-ink:#d6dbff;
 --you-soft:#1e1712;--you-line:#4a3522;--you-pill:#3a2a1a;
---kind-feature:var(--accent);--kind-fix:var(--red);--kind-docs:#2fb5a5;--kind-other:var(--muted);--colhead:#b4bac4;
+--kind-feature:var(--accent);--kind-fix:var(--muted);--kind-docs:#2fb5a5;--kind-other:var(--muted);--colhead:#b4bac4;
 --mono:"JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
 --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--radius:10px;
 --stage-inbox:#8a8f98;--stage-inbox-soft:#232427;--stage-inbox-ink:#a3a8b0;

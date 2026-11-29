@@ -46,12 +46,13 @@ function cardShots(item, where) {
 }
 /** The kind as shown (`Feature`); the store keeps it lowercase */
 const kindLabel = (kind) => esc(kind ? kind[0].toUpperCase() + kind.slice(1) : "");
-/** `↑ #p <main title>` for a story whose parent is a main story (#222; linked.js re-exports it), else "" */
+/** A main story's short label: its letter prefix ("B. Dashboard parity" → "B · #31"), else "#31" */
+const shortLabel = (main) => { const letter = /^([A-Z])\.\s/.exec(main.title)?.[1]; return letter ? `${letter} · #${main.id}` : `#${main.id}`; };
+/** The main story's short label for a story under one (#342; linked.js re-exports it), its full name in title; else "" */
 function parentChip(item, items) {
-  const main = items.find((one) => one.id === item.parent && one.level === "main");
+  const main = require("./filters").mainOf(item, items);
   if (!main) return "";
-  const words = `#${main.id} ${main.title}`;
-  return `<span class="parent-chip" title="${esc(`Sub-story of ${words}`)}">↑ ${esc(words)}</span>`;
+  return `<span class="parent-chip" data-main-label title="${esc(main.title)}">${esc(shortLabel(main))}</span>`;
 }
 // The card's pieces, shared with the Flat main card (linked.js mainCard)
 const checkOf = (item, state) => state.checks.find((one) => one.story === item.id || (one.branch && one.branch === item.link?.branch));
@@ -66,10 +67,10 @@ function checkLine(item, context) {
   const { state } = context, check = checkOf(item, state);
   return `${check ? `<span class="check-dots">${check.lanes.map(laneDot).join("")} <span class="muted">${minutes(check.seconds)}</span></span>` : ""}${item.link?.pr ? prPill(item.link.pr, context) : ""}`;
 }
-/** The kind chip: the tag chip's shape in --kind-<k> (feature, fix, docs; every other kind `other`) */
+/** The kind chip (docs/specs/board-redesign.md "Cards"): Feature accent, Docs its token, Fix and Chore neutral (never red), no chip for another kind */
 function kindChip(kind) {
-  if (!kind) return "";
-  const token = `kind-${["feature", "fix", "docs"].includes(kind) ? kind : "other"}`;
+  const token = { feature: "kind-feature", docs: "kind-docs", fix: "kind-other", chore: "kind-other" }[kind];
+  if (!token) return "";
   return `<span class="kind-chip" style="color:var(--${token});border:1px solid color-mix(in srgb,var(--${token}) 40%,transparent)">${kindLabel(kind)}</span>`;
 }
 function drawCard(item, context, { flat = false, needs = false } = {}) {
@@ -79,7 +80,8 @@ function drawCard(item, context, { flat = false, needs = false } = {}) {
   const role = agent?.role || item.agent;
   const key = `${item.id}:${flat}:${needs}`;
   if (context.cards.has(key)) return context.cards.get(key);
-  const html = `<a class="story story-card${needs ? " needs-you" : ""}${warning ? " stalled" : ""}" data-story="${item.id}" href="/story/${item.id}" data-updated="${esc(item.updatedAt)}"${warning ? ` title="${warning}"` : ""}>`
+  const kindToken = { feature: "kind-feature", docs: "kind-docs" }[item.kind] || "kind-other";
+  const html = `<a class="story story-card${needs ? " needs-you" : ""}${warning ? " stalled" : ""}" style="--kind:var(--${kindToken})" data-story="${item.id}" href="/story/${item.id}" data-updated="${esc(item.updatedAt)}"${warning ? ` title="${warning}"` : ""}>`
     + `<span class="card-meta"><span class="id-pill" style="color:var(--stage-${esc(item.stage)}-ink);background:var(--stage-${esc(item.stage)}-soft)">${stageGlyph(item.stage)} #${item.id}</span>${kindChip(item.kind)}${item.size || codexOf(item, state) ? `<span class="muted">${item.size ? ` · ${esc(item.size)}` : ""}${codexOf(item, state) ? ' · <span class="codex-mark">Codex</span>' : ""}</span>` : ""}<span class="grow"></span>${needs ? '<span class="you-badge">you</span>' : ""}<span class="changed-dot" title="Changed since you last looked" hidden></span></span>`
     + `<b class="card-title" title="${esc(title)}">${esc(title)}</b>${flat ? parentChip(item, state.list.items) : ""}${badges(item)}`
     + `${item.stage === "look" ? cardShots(item, "look") : ""}${counts(item)}`
@@ -88,4 +90,4 @@ function drawCard(item, context, { flat = false, needs = false } = {}) {
   context.cards.set(key, html);
   return html;
 }
-module.exports = { cardContext, drawCard, prPill, prDot, stalled, kindLabel, kindChip, shot, pictureName, parentChip, checkOf, badges, counts, checkLine };
+module.exports = { shortLabel, cardContext, drawCard, prPill, prDot, stalled, kindLabel, kindChip, shot, pictureName, parentChip, checkOf, badges, counts, checkLine };
