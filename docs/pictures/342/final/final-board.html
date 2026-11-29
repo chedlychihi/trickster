@@ -1,0 +1,206 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Board, final</title><link rel="stylesheet" href="../t.css"><link rel="stylesheet" href="f.css">
+<!-- #342 final target. States by hash, joined by "-": needs (popover), inbox (triage drawer), done (Done open), first (clip 900 px), phone (clip 844 px). -->
+<script>document.documentElement.className = location.hash.slice(1).split("-").join(" ");</script>
+<style>
+.app{display:grid;grid-template-columns:200px minmax(0,1fr);min-height:100vh}
+.main{padding:0 20px 28px;min-width:0;display:flex;flex-direction:column;gap:12px}
+.top{display:flex;align-items:center;gap:12px;padding:14px 0 12px;border-bottom:1px solid var(--line);position:relative}
+.top h1{font-size:18px;margin:0}.sub{color:var(--muted);font-size:12px}
+.needbtn{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:999px;background:var(--you);color:var(--bg);font-weight:600;font-size:13px;border:0}
+.pop{display:none;position:absolute;right:150px;top:52px;width:480px;background:var(--card);border:1px solid var(--you-line);border-radius:var(--radius);box-shadow:0 12px 32px #000c;padding:6px 14px;z-index:10}
+.needs .pop{display:block}
+.need{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;min-height:52px;border-top:1px solid var(--line)}.need:first-child{border-top:0}
+.need .why{font-size:12px;color:var(--muted)}
+.idy{font:12px var(--mono);color:var(--you);background:var(--you-pill);border-radius:999px;padding:2px 8px}
+.pbar{display:flex;height:8px;border-radius:4px;overflow:hidden;gap:2px}.pbar i{background:var(--c);min-width:6px}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--muted);flex-wrap:wrap;align-items:center}.legend b{color:var(--text)}.legend span{display:inline-flex;gap:5px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:6px;overflow:hidden}.seg a{padding:0 11px;height:28px;display:flex;align-items:center;color:var(--muted);font-size:12px}.seg a.on{background:var(--card-h);color:var(--text)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:6px;font-size:12px}
+.chip.set{background:var(--accent-soft);border:1px solid var(--accent-line);color:var(--accent-ink)}.chip.add{border:1px dashed var(--line2);color:var(--muted)}
+.withrail{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:stretch;height:var(--gh,652px)}
+.withrail>.col-stack{min-height:0}.kb{flex:1;min-height:0}.kb>div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.kb>.endrail{padding:10px 0}.kb .colb{flex:1;min-height:0}.nextb{overflow:hidden}.nextb .more{margin-top:auto;flex:none}
+[hidden]{display:none!important}
+.compact{flex:none}.rail b{white-space:nowrap}
+.rail{display:flex;flex-direction:column;min-height:0}.rail>.rp:first-child{flex:1;min-height:0;overflow:auto}.rail>.fu{flex:none}
+.mid{display:flex;align-items:center;gap:14px;flex:1;justify-content:center;min-width:0}.facts{display:flex;gap:12px;align-items:center;font-size:12px;color:var(--muted);white-space:nowrap}.facts>span:not(.pill)+span:before{content:"";}
+.kb{display:grid;grid-template-columns:minmax(0,2.3fr) repeat(4,minmax(0,1fr)) 34px;gap:10px;align-items:stretch}
+.colh{display:flex;align-items:center;gap:7px;padding:2px 2px 8px;font-weight:600;font-size:13px;color:var(--colhead)}
+.colb{display:flex;flex-direction:column;gap:8px}
+.compact{display:flex;align-items:center;gap:8px;height:40px;padding:0 10px;background:var(--card);border:1px solid var(--line);border-radius:6px;font-size:12.5px}
+.rich{background:var(--card);border:1px solid var(--line);border-top:2px solid var(--c);border-radius:8px;padding:9px 11px;display:flex;flex-direction:column;gap:6px}
+.rich .t{font-size:12.5px;line-height:1.4}.rich.run{border-color:var(--accent-line);border-top-color:var(--c)}.rich.you{box-shadow:inset 3px 0 0 var(--you)}
+.more{border:1px dashed var(--line2);border-radius:8px;height:32px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px}
+.endrail{background:var(--panel);border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;align-items:center;gap:14px;padding:10px 0;min-height:200px}
+.endrail span{writing-mode:vertical-rl;font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center}
+/* Card pictures: placeholder drawings stand in for /api/pictures/<name> images (object-fit:cover, border --line2, radius 6px). */
+.shot{border:1px solid var(--line2);border-radius:6px;aspect-ratio:16/10;background:linear-gradient(var(--panel) 0 18%,transparent 0),repeating-linear-gradient(transparent 0 7px,#2a2c31 7px 9px) 12% 32%/60% 50% no-repeat,var(--bg)}
+.shot.after{background:linear-gradient(var(--panel) 0 18%,transparent 0),linear-gradient(var(--accent) 0 0) 70% 82%/24% 12% no-repeat,repeating-linear-gradient(transparent 0 9px,#2a2c31 9px 11px) 12% 32%/70% 44% no-repeat,var(--bg)}
+.cover{display:grid;grid-template-columns:1fr 1fr;gap:4px}.cover figure{margin:0}.cover figcaption{font-size:11px;color:var(--muted);text-align:center;margin-top:2px}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px var(--green-soft);flex:none}
+.pulse.a{background:var(--amber);box-shadow:0 0 0 3px var(--yellow-soft)}
+.ck{border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:8px;background:var(--card);padding:8px 10px;margin-bottom:8px;display:flex;flex-direction:column;gap:7px;font-size:12.5px}
+.lanes{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px;color:var(--muted)}.lanes span{display:inline-flex;align-items:center;gap:4px}
+.lanes span:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--green)}.lanes .a{color:var(--yellow-ink)}.lanes .a:before{background:var(--amber)}.lanes .w:before{background:transparent;border:1px dashed var(--muted)}
+.el{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;font-size:11.5px;color:var(--muted)}.el i{display:block;height:4px;border-radius:2px;background:var(--amber);max-width:100%}
+.x{font-size:11px;color:var(--muted);border:1px solid var(--line2);border-radius:999px;padding:0 6px}
+button.sm{height:24px;padding:0 8px;font-size:11.5px}
+.inboxbtn{height:30px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}.inl{display:inline-flex;gap:5px;align-items:center;color:var(--muted);text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}.inl b{color:var(--text)}
+.rp{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px}
+.rh{display:flex;align-items:center;gap:8px;height:26px;margin-bottom:6px}.rh b{font-size:13px}
+.tl{position:relative;padding-left:16px;display:flex;flex-direction:column;gap:10px;margin-top:10px}.tl:before{content:"";position:absolute;left:4px;top:4px;bottom:4px;width:1px;background:var(--line2)}
+.tl>div{position:relative;font-size:12px}.tl>div:before{content:"";position:absolute;left:-15px;top:5px;width:7px;height:7px;border-radius:50%;background:var(--d)}
+.fu{border-left:4px solid var(--violet)}
+.fr{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:40px;border-top:1px solid var(--line);font-size:12.5px}
+.fr .try{display:block;font-size:11.5px;color:var(--stage-spec-ink)}
+.fold{display:flex;align-items:center;gap:10px;height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:13px}.fold b{font-size:14px}
+.donebody{display:none;border:1px solid var(--line);border-top:0;border-radius:0 0 8px 8px;background:var(--panel);padding:0 14px 6px}
+.done .donebody{display:block}.done .fold.dh{border-radius:8px 8px 0 0}.done .dh .sum{display:none}.done .dh .chev:before{content:"▾"}.dh .chev:before{content:"▸"}
+.dr{display:grid;grid-template-columns:18px 48px minmax(0,1fr) 150px 80px 84px 64px;gap:12px;align-items:center;min-height:36px;border-top:1px solid var(--line);font-size:13px}
+.dr .th{width:84px;height:48px;aspect-ratio:auto}
+.prp{font:11px var(--mono);color:var(--green-ink);background:var(--green-soft);border:1px solid var(--green-line);border-radius:999px;padding:1px 7px;justify-self:start}
+.cw{display:grid;grid-template-columns:48px minmax(0,1fr) 200px;gap:12px;align-items:center;min-height:32px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+/* Inbox triage drawer */
+.scrim,.drawer{display:none}.inbox .scrim{display:block;position:fixed;inset:0;background:#0009;z-index:20}
+.inbox .drawer{display:flex;flex-direction:column;gap:12px;position:fixed;top:0;right:0;bottom:0;width:460px;background:var(--panel);border-left:1px solid var(--line2);padding:16px;z-index:21;box-shadow:-8px 0 24px #000a}
+.item{border:1px solid var(--accent-line);background:var(--accent-soft);border-radius:var(--radius);padding:14px;display:flex;flex-direction:column;gap:10px}
+.item .t{font-size:15px;line-height:1.45}
+.first body{height:900px;overflow:hidden}.phone body{width:390px;height:844px;overflow:hidden}
+.tabs{display:none}
+/* 9B: under 1100 px panels stack folded and the board shows one stage at a time. */
+@media (max-width:1099px){
+.withrail{height:auto}
+.app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+.side-nav{flex-direction:row;align-items:center;overflow:hidden;padding:6px 8px;border-right:0;border-bottom:1px solid var(--line)}
+.side-nav .brand{padding:0 6px 0 2px}.side-nav a{flex:none;min-height:34px;white-space:nowrap}.side-nav .wide{display:none}
+.main{padding:0 16px 24px}.top{flex-wrap:wrap}.top .sub,.top .live,.top .redp{display:none}
+.withrail{grid-template-columns:minmax(0,1fr)}.rail{order:-1}
+.rp .body{display:none}.rp .rh{margin:0}.rp .rh .chev:before{content:"▸"}.rp .rh .sum{display:inline}
+.legend{gap:10px}.legend .z{display:none}.filters .count62{display:none}
+.tabs{display:flex;border-bottom:1px solid var(--line);overflow:hidden;margin:0 -16px;padding:0 16px}
+.tabs a{padding:9px 10px;font-size:12px;color:var(--muted);white-space:nowrap;border-bottom:2px solid transparent;display:flex;gap:5px;align-items:center}
+.tabs a.on{color:var(--text);border-color:var(--stage-building)}
+.kb{grid-template-columns:minmax(0,1fr)}.kb>div{display:none}.kb>.act{display:block}.kb .colh{display:none}
+.dr{grid-template-columns:48px minmax(0,1fr) 64px}.dr>:nth-child(1),.dr>:nth-child(4),.dr>:nth-child(5),.dr>:nth-child(6){display:none}
+.dh .sum{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+.rh .chev:before{content:"▾"}.rh .sum{display:none}
+.flight{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:var(--radius);padding:10px 12px}
+.flight .rh{margin-bottom:8px}
+@media (max-width:1099px){.flight .body{display:none}.flight .rh .sum{display:inline}.flight .rh .chev:before{content:"▸"}}
+.peek .kb{grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr)) minmax(0,1.9fr) 34px}
+@media (max-width:1099px){.top .mid{display:none}}
+/* Next rows: the kind is the left edge (never red), the title takes the row, steps sit compact at the right. */
+.compact{border-left:3px solid var(--k,var(--line2));gap:6px}.compact .mbar{width:26px}.compact .muted{flex:none}
+.compact.kft{--k:var(--accent)}.compact.kch{--k:var(--colhead)}.compact.kfx{--k:var(--muted)}.compact.kot{--k:var(--line2)}
+</style></head><body>
+<div class="app">
+<nav class="side-nav"><div class="brand"><i></i>trickster</div><a class="on">▦ Board</a><a>◌ Inbox <span class="count" style="margin-left:auto">5</span></a><a class="wide">☰ To-do list</a><a>▷ Codex <span class="count" style="margin-left:auto">3</span></a><a class="wide">◷ Checks</a><a class="wide">↻ Runs</a><a class="wide">✦ What changed</a></nav>
+<main class="main">
+<div class="top"><h1>Board</h1><span class="sub">trickster · main</span>
+<span class="mid"><button class="inboxbtn" title="Open the triage drawer">◌ Inbox 5 · Triage <kbd>i</kbd></button><span class="facts"><span>2 agents</span><span>2 checks running</span><span class="pill red">1 lane red</span></span></span>
+<button class="needbtn">● 3 need you ⌄</button><span class="live">live</span><button class="primary">+ Idea</button>
+<div class="pop" role="dialog" aria-label="Needs you">
+<div class="need"><span class="idy">#293</span><div class="ellipsis">What changed: merged work by main story<div class="why">Build · a target picture for /changes before the build</div></div><button class="you">Answer</button></div>
+<div class="need"><span class="idy">#313</span><div class="ellipsis">Self-maintaining stories<div class="why">Waiting merge · move refused: 12 open steps</div></div><button class="you">Resolve</button></div>
+<div class="need"><span class="idy">Sweep</span><div class="ellipsis">Board sweep<div class="why">5 to triage · 0 to re-home · 3 quick wins</div></div><button class="you">Start</button></div></div></div>
+<div class="col-stack" style="gap:6px"><div class="pbar" aria-hidden="true"><i style="--c:var(--stage-inbox);flex:5"></i><i style="--c:var(--stage-todo);flex:57"></i><i style="--c:var(--stage-spec);flex:1"></i><i style="--c:var(--stage-building);flex:2"></i><i style="--c:var(--stage-checks);flex:2"></i><i style="--c:var(--stage-look);flex:1"></i></div>
+<div class="legend"><a class="inl" title="Open the triage drawer"><i class="sg s-inbox"></i>Inbox <b>5</b></a><span><i class="sg s-todo"></i>Next <b>57</b></span><span><i class="sg s-spec"></i>Spec <b>1</b></span><span><i class="sg s-build"></i>Build <b>2</b></span><span><i class="sg s-checks"></i>Checks <b>2</b></span><span><i class="sg s-look"></i>Your look <b>1</b></span><span class="z"><i class="sg s-merge"></i>Merge 0</span></div></div>
+<section class="flight"><div class="rh"><span class="chev"></span><b>In flight</b><span class="count">2</span><span class="muted sum ellipsis grow">ship #329 · unit 4 of ~6 min · train · merge gate 3 of ~5 min</span><span class="grow"></span><a class="muted" style="font-size:12px">All runs →</a></div>
+<div class="body pipe">
+<div><div class="runhead"><span class="x">ship</span><b>#329</b><span class="muted ellipsis">feature/a-329-watch-and-learn</span><span class="grow"></span><span class="elap" style="--p:82%">9 of ~11 min <i></i></span><button class="sm">Stop</button></div>
+<div class="pg"><div class="pn ok">sync<span class="tm">4s</span></div><span class="ed d"></span>
+<div class="lanegrid"><div class="pn ok">docs<span class="tm">25s</span></div><div class="pn ok">dashboard<span class="tm">48s</span></div><div class="pn ok">codex<span class="tm">40s</span></div><div class="pn ok">story<span class="tm">1:02</span></div><div class="pn ok">ship<span class="tm">2:10</span></div><div class="pn ok">install<span class="tm">1:05</span></div><div class="pn ok">lib<span class="tm">58s</span></div><div class="pn run sel" style="--p:.67">unit<span class="tm">4:02</span></div></div>
+<span class="ed"></span><div class="pn wait">PR</div></div>
+<div class="pg" style="margin-top:10px"><span class="x" style="justify-self:start">train</span><span></span><div class="row" style="gap:0"><div class="pn ok">sync<span class="tm">3s</span></div><span class="ed d" style="width:18px"></span><div class="pn run" style="--p:.6">merge gate<span class="tm">3 of ~5</span></div><span class="ed" style="width:18px"></span><div class="pn wait">merge</div><span class="ed" style="width:18px"></span><div class="pn wait">tag</div></div><span></span><button class="sm">Stop</button></div></div>
+<div class="con"><div class="hd"><span class="pulse a" style="width:7px;height:7px"></span><b style="color:var(--text)">unit</b><span>#329 · live</span><span class="grow"></span><a style="color:var(--accent-ink)">Full log →</a></div>
+<div class="dim"># Subtest: welcome</div><div><span class="ok">ok 409</span> - welcome: a second probe reuses the warm server</div><div><span class="ok">ok 410</span> - welcome: the first screen names the clone</div><div><span class="ok">ok 411</span> - lane-lock: the second runner waits on the line</div><div class="caret"><span class="ok">ok 412</span> - welcome: the probe answers within 2 s</div></div>
+</div></section>
+<div class="row filters"><div class="seg"><a class="on">All</a><a>Mine</a><a>Codex</a></div><span class="chip add">+ Filter <kbd>F</kbd></span><span class="grow"></span><span class="muted count62" style="font-size:12px">Flat · 63 open</span><button>☰ Display</button></div>
+<div class="withrail"><div class="col-stack" style="gap:12px">
+<nav class="tabs"><a><i class="sg s-todo"></i>Next 57</a><a>Spec 1</a><a class="on"><i class="sg s-build"></i>Build 2</a><a>Checks 2</a><a>Look 1</a></nav>
+<div class="kb">
+<div><div class="colh"><i class="sg s-todo"></i>Next <span class="count">57</span><span class="grow"></span><span class="pill amber">over limit 20</span></div><div class="colb nextb" style="gap:6px">
+<div class="compact kch"><span class="ellipsis grow">Test suite clean-up: load-sensitive tests</span><span class="mbar"><i style="width:83%"></i></span></div>
+<div class="compact kft"><span class="ellipsis grow">Everyone a collaborator</span></div>
+<div class="compact kft"><span class="ellipsis grow">Optional Linux (WSL) test environment</span></div>
+<div class="compact kft"><span class="ellipsis grow">Setup &amp; install: suggested tools</span><span class="mbar"><i style="width:84%"></i></span></div>
+<div class="compact kfx"><span class="ellipsis grow">Ship &amp; merge: merge gate, merge safety</span><span class="mbar"><i style="width:86%"></i></span></div>
+<div class="compact kft"><span class="ellipsis grow">Roles &amp; reviews: missing roles</span><span class="muted" style="font-size:11px">▣ 3</span><span class="mbar"><i style="width:73%"></i></span></div>
+<div class="compact kft"><span class="ellipsis grow">Parity checklist: docs/parity.md</span><span class="mbar"><i style="width:0"></i></span></div>
+<div class="compact kft"><span class="ellipsis grow">Round run log from transcripts</span><span class="mbar"><i style="width:25%"></i></span></div>
+<div class="compact kft"><span class="ellipsis grow">Round clean-code ratchets</span><span class="mbar"><i style="width:100%"></i></span></div>
+<div class="compact kft"><span class="ellipsis grow">Release flow: a generic release skill</span></div>
+<div class="compact kft"><span class="ellipsis grow">Orchestrator guardrails: spend caps</span><span class="mbar"><i style="width:9%"></i></span></div>
+<div class="compact kch"><span class="ellipsis grow">Worktree paths per branch</span></div>
+<div class="compact kft"><span class="ellipsis grow">Dashboard gaps without a part</span></div>
+<div class="compact kfx"><span class="ellipsis grow">Tests-first gate follow-ups</span><span class="mbar"><i style="width:0"></i></span></div>
+<div class="compact kfx"><span class="ellipsis grow">Ship lows: PR hook scope</span></div>
+<div class="more" data-more>+49 more in Next</div></div></div>
+<div><div class="colh"><i class="sg s-spec"></i>Spec <span class="count">1</span></div><div class="colb">
+<div class="card" style="--c:var(--stage-spec)"><div class="cov1"><div class="shot after"></div></div><div class="in"><div class="row"><span class="lab ft">Feature</span><span class="lab ms" title="B. Dashboard parity">B · #31</span><span class="grow"></span><span class="av" style="background:var(--violet)">G</span></div><span class="t">Board redesign: a clear, calm Board page</span><div class="segs" style="--n:6"><i class="d"></i><i class="d"></i><i></i><i></i><i></i><i></i></div><div class="meta"><span class="id">#342</span><span>☑ 2/6 · ▣ 12</span></div></div></div></div></div>
+<div class="act"><div class="colh"><i class="sg s-build"></i>Build <span class="count">2</span></div><div class="colb">
+<div class="card run" style="--c:var(--stage-building)"><div class="in"><div class="row"><span class="lab fx">Fix</span><span class="lab ms" title="F. Fast loop: tests and checks">F · #218</span><span class="grow"></span><span class="av">B</span></div><span class="t">Load-safe tests: timeouts and waits under the CPU cap</span><div class="segs" style="--n:6"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i></i><i></i></div><div class="meta" style="color:var(--accent-ink)"><span class="id">#323</span>builder · lane-lock.js · 2 min</div></div></div>
+<div class="card you" style="--c:var(--stage-building)"><div class="in"><div class="row"><span class="lab ft">Feature</span><span class="lab ms" title="B. Dashboard parity">B · #31</span><span class="grow"></span><span class="av" style="background:var(--you)">Y</span></div><span class="t">What changed: merged work by main story</span><div class="segs" style="--n:9"><i class="d"></i><i class="d"></i><i class="d"></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="meta"><span class="id">#293</span><span style="color:var(--you)">needs you · target picture</span></div></div></div></div></div>
+<div><div class="colh"><i class="sg s-checks"></i>Checks <span class="count">2</span></div><div class="colb">
+<div class="card" style="--c:var(--stage-checks)"><div class="in"><div class="row"><span class="lab ms" title="D. Improvement loops">D · #33</span><span class="grow"></span><span class="pill red">unit failed</span></div><span class="t">Watch and learn: the orchestrator analyses the session's flow</span><div class="segs" style="--n:8"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i></i></div><div class="meta"><span class="id">#329</span><span>7/8 lanes · 11 min</span></div></div></div>
+<div class="card" style="--c:var(--stage-checks)"><div class="in"><div class="row"><span class="lab ot">Main story</span><span class="grow"></span></div><span class="t">B. Dashboard parity (parts 3-5 in v0.1.5)</span><div class="segs" style="--n:5"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i></i></div><div class="meta"><span class="id">#31</span><span>☑ 20/25</span></div></div></div></div></div>
+<div><div class="colh"><i class="sg s-look"></i>Your look <span class="count">1</span></div><div class="colb">
+<div class="card pk" style="--c:var(--stage-look)"><div class="cov"><div><div class="shot" role="img" aria-label="Before"></div><span>Before</span></div><div><div class="shot after" role="img" aria-label="After"></div><span>After</span></div></div>
+<div class="in"><div class="row"><span class="lab fx">Fix</span><span class="lab ms" title="B. Dashboard parity">B · #31</span><span class="grow"></span><span class="av" style="background:var(--you)">Y</span></div><span class="t">Edit dialog matches its target: hints beside labels, 30 px inputs</span><div class="segs" style="--n:4"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i></div><div class="meta"><span class="id">#292</span><span>☑ 4/4 · ▣ 2</span></div></div>
+<div class="peekx"><span class="muted">Your look: compare with the target, then approve</span><div class="chk"><i class="y">✓</i><span>hints beside labels</span></div><div class="chk"><i class="y">✓</i><span>smaller text boxes, 30 px inputs</span></div><div class="row"><button class="you">Look OK</button><button>Needs changes</button></div></div></div></div></div>
+<div class="endrail" title="Empty stages"><span><i class="sg s-merge"></i>Merge 0</span></div>
+</div>
+</div>
+<aside class="rail col-stack" style="gap:12px">
+<section class="rp"><div class="rh"><span class="chev"></span><b>Agents and last runs</b><span class="count">2</span><span class="muted sum ellipsis grow">builder #323 · card-reviewer #341</span></div>
+<div class="body"><div class="col-stack" style="gap:6px">
+<div class="row" style="font-size:12.5px"><span class="pulse"></span><b>builder</b><span class="idp">◑ #323</span><span class="muted ellipsis">lane-lock.js</span><span class="grow"></span><span class="muted">2m</span></div>
+<div class="row" style="font-size:12.5px"><span class="pulse"></span><b>card-reviewer</b><span class="idp">◕ #341</span><span class="muted ellipsis">node --test</span><span class="grow"></span><span class="muted">1m</span></div></div>
+<div class="tl"><div style="--d:var(--red)"><div>#329 Watch and learn <span class="pill red">failed</span></div><span class="muted">unit · 16 min ago</span></div><div style="--d:var(--green)"><div>#315 Lane approval ×2 <span class="pill green">passed</span></div><span class="muted">39 min ago</span></div><div style="--d:var(--red)"><div>Merge train · 2 PRs <span class="pill red">failed</span></div><span class="muted">1 h ago</span></div><div style="--d:var(--green)"><div>#323 Load-safe tests <span class="pill green">passed</span></div><span class="muted">1 h ago</span></div></div></div></section>
+<section class="rp fu"><div class="rh"><span class="chev"></span><b>Waiting first use</b><span class="count">3</span><span class="muted sum ellipsis grow">#19 update from chat at v0.1.4</span></div>
+<div class="body">
+<div class="fr"><span class="id">#19</span><span class="ellipsis">Setup &amp; install<span class="try ellipsis">Try: update from chat at the v0.1.4 tag</span></span><button>Mark used</button></div>
+<div class="fr"><span class="id">#62</span><span class="ellipsis">References<span class="try ellipsis">Try: run it here, pick four starters</span></span><button>Mark used</button></div>
+<div class="fr"><span class="id">#63</span><span class="ellipsis">Test quality: lane lock<span class="try ellipsis">Try: check in two worktrees at once</span></span><button>Mark used</button></div></div></section>
+</aside></div>
+<div class="fold dh"><span class="chev"></span><b>Done</b><span class="count">99</span><span class="muted sum grow">latest #325 Away ends on a subagent hand-back · 2 h ago</span></div>
+<div class="donebody">
+<div class="dr"><span style="color:var(--green)">✓</span><span class="id">#325</span><span class="ellipsis">Away ends on a subagent hand-back: the UserPromptSubmit hook treats an agent's…</span><span class="muted ellipsis" style="font-size:12px">F. Fast loop</span><span class="prp">PR #142</span><span class="shot after th" role="img" aria-label="After"></span><span class="muted" style="font-size:12px">2 h ago</span></div>
+<div class="dr"><span style="color:var(--green)">✓</span><span class="id">#316</span><span class="ellipsis">Update from chat leaves the project-scope plugin record on the old version</span><span class="muted ellipsis" style="font-size:12px">F. Fast loop</span><span class="prp">PR #143</span><span></span><span class="muted" style="font-size:12px">3 h ago</span></div>
+<div class="dr"><span style="color:var(--green)">✓</span><span class="id">#312</span><span class="ellipsis">Merge train: split halves test their own head</span><span class="muted ellipsis" style="font-size:12px">C. Workflow parity</span><span class="prp">PR #138</span><span></span><span class="muted" style="font-size:12px">5 h ago</span></div>
+<div class="dr"><span style="color:var(--green)">✓</span><span class="id">#311</span><span class="ellipsis">Merge gate audit credits a lane timeout from the PR's own lanes</span><span class="muted ellipsis" style="font-size:12px">C. Workflow parity</span><span class="prp">PR #137</span><span></span><span class="muted" style="font-size:12px">6 h ago</span></div>
+<div class="dr"><span style="color:var(--green)">✓</span><span class="id">#299</span><span class="ellipsis">Audit no-timeout counts a regex .test( member call as a test case</span><span class="muted ellipsis" style="font-size:12px">C. Workflow parity</span><span class="prp">PR #135</span><span></span><span class="muted" style="font-size:12px">8 h ago</span></div>
+<div class="row" style="height:36px;border-top:1px solid var(--line);font-size:12.5px"><span class="chev">▾</span>Closed without PR <span class="count">15</span><span class="grow"></span><span class="muted" style="font-size:12px">scroll for 94 more</span></div>
+<div class="cw"><span class="id">#317</span><span class="ellipsis">Planner ranks merged-not-moved stories as path</span><span>duplicate of #326</span></div>
+<div class="cw"><span class="id">#320</span><span class="ellipsis">Card review: the Don't touch parser misses 'test/** except'</span><span>moved to #64</span></div>
+<div class="cw"><span class="id">#284</span><span class="ellipsis">story list counts every step while the card skips won't-do</span><span>moved to #313</span></div></div>
+</main></div>
+<div class="scrim"></div>
+<aside class="drawer" role="dialog" aria-label="Triage">
+<div class="row"><b style="font-size:16px">Triage</b><span class="count">1 of 5</span><span class="grow"></span><span class="muted" style="font-size:12px"><kbd>J</kbd> <kbd>K</kbd> next / previous</span><button class="ghost" aria-label="Close">✕</button></div>
+<div class="item"><div class="row"><span class="id">#327</span><span class="kind k-chore">Chore</span><span class="grow"></span><span class="muted" style="font-size:12px">you · 28-11 21:54</span></div>
+<div class="t">A builder wrote into another worktree: #313 part 2's panel.js edit landed uncommitted in the orchestrator's worktree</div>
+<div class="muted" style="font-size:12.5px">Seen while #313 part 2 was built; the orchestrator found panel.js changed in its own checkout.</div>
+<div class="row" style="flex-wrap:wrap"><button class="primary">Accept <kbd style="color:var(--bg);border-color:transparent;background:#fff8">1</kbd></button><button>Duplicate <kbd>2</kbd></button><button>Decline <kbd>3</kbd></button><button>Snooze <kbd>H</kbd></button></div></div>
+<div class="muted" style="font-size:12px">Next up: #328 · #330 · #331 · #339</div></aside>
+</body></html>
+<script>
+// Next shows as many rows as fit the shared board+rail height; the rest go in "+N more" (also what the build would do).
+function fitNext() {
+  const box = document.querySelector(".nextb"), more = box.querySelector("[data-more]");
+  const rows = [...box.querySelectorAll(".compact")];
+  rows.forEach((r) => { r.hidden = false; });
+  let shown = rows.length;
+  while (shown > 1 && box.scrollHeight > box.clientHeight + 1) rows[--shown].hidden = true;
+  more.textContent = `+${57 - shown} more in Next`;
+}
+// The grid takes the window height once, at load; a full-page capture that resizes later keeps it.
+{ const root = document.documentElement, top = document.querySelector(".withrail").getBoundingClientRect().top + scrollY;
+  // Fill the first screen: grid + Done fold (40) + gap (12) + page padding (24). Full-page stills use a 900 px screen.
+  // shortcut: headless shot reports innerHeight ~100 px short; stills pass the screen height as h<px> in the hash.
+  const pinned = /h(\d+)/.exec(location.hash);
+  const h = pinned ? +pinned[1] : root.classList.contains("done") || root.classList.contains("full") ? 900 : innerHeight;
+  root.style.setProperty("--gh", Math.max(440, h - top - 76) + "px"); }
+addEventListener("load", fitNext); addEventListener("resize", fitNext);
+</script>

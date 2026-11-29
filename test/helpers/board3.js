@@ -34,6 +34,28 @@ function elements(html, open, tag = "div") {
   }
   return found;
 }
+/**
+ * The elements of `html` carrying the attribute `name` (any tag; `value`: that exact value), each as its outerHTML
+ * (balanced by its own tag name; a void tag is its start tag). The #342 tests find their parts by data attribute.
+ */
+function byAttr(html, name, value) {
+  const found = [];
+  const start = new RegExp(`<([a-z][\\w-]*)\\b[^>]*?\\s${name}${value === undefined ? '(?:="[^"]*")?' : `="${String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`}(?=[\\s>/])[^>]*>`, "g");
+  for (let hit = start.exec(html); hit; hit = start.exec(html)) {
+    const tag = hit[1];
+    if (/^(img|input|br|hr|meta|link)$/.test(tag) || hit[0].endsWith("/>")) { found.push(hit[0]); continue; }
+    const tags = new RegExp(`<${tag}\\b|</${tag}>`, "g");
+    tags.lastIndex = hit.index;
+    let depth = 0;
+    for (let next = tags.exec(html); next; next = tags.exec(html)) {
+      depth += next[0].startsWith("</") ? -1 : 1;
+      if (!depth) { found.push(html.slice(hit.index, next.index + next[0].length)); break; }
+    }
+  }
+  return found;
+}
+/** The first element carrying `name` (= `value`); none: the test fails naming it */
+const oneByAttr = (html, name, value) => { const found = byAttr(html, name, value)[0]; assert.ok(found, `no element with ${name}${value === undefined ? "" : `="${value}"`}`); return found; };
 /** The first element matching `open`; none: the test fails naming it (the feature is missing, not a typo) */
 const first = (html, open, tag = "div") => { const found = elements(html, open, tag)[0]; assert.ok(found, `no <${tag}> matching /${open}/`); return found; };
 const attr = (element, name) => new RegExp(`\\s${name}="([^"]*)"`).exec(element.slice(0, element.indexOf(">") + 1))?.[1] ?? null;
@@ -163,4 +185,4 @@ async function deadPid(t) {
 const same = (dashboard) => `http://127.0.0.1:${dashboard.address().port}`;
 const post = (dashboard, route, body, extra = {}) => live.ask(dashboard, route, { method: "POST", origin: same(dashboard), token: live.TOKEN, body, ...extra });
 
-module.exports = { ...live, board3, linked, elements, first, attr, text, startTag, cardsOf, cardIds, lanesOf, laneIds, part, dayLabel, stamp, HOSTILE, HOUR, DAY, fakeCheck, deadPid, post, same };
+module.exports = { ...live, board3, linked, elements, byAttr, oneByAttr, first, attr, text, startTag, cardsOf, cardIds, lanesOf, laneIds, part, dayLabel, stamp, HOSTILE, HOUR, DAY, fakeCheck, deadPid, post, same };

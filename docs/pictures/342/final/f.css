@@ -1,0 +1,43 @@
+/* #342 final targets: the pipeline (18 A graph + live console on its right) and the cards (7r C with 7r B's labels and covers). Needs ../t.css. */
+/* Pipeline graph, compact: sync → lanes (grid of nodes) → publish nodes. */
+.pipe{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:stretch}
+.pg{display:grid;grid-template-columns:auto 18px minmax(0,1fr) 18px auto;align-items:center;min-width:0}
+.pn{position:relative;display:flex;align-items:center;gap:6px;height:26px;padding:0 8px;border:1px solid var(--line2);border-radius:6px;background:var(--card);font-size:12px;white-space:nowrap;overflow:hidden;z-index:1;min-width:0}
+.pn .tm{margin-left:auto;color:var(--muted);font-size:11px;padding-left:6px}
+.pn.ok{border-color:var(--green-line)}.pn.ok:before{content:"✓";color:var(--green);font-weight:700}
+.pn.run{border-color:var(--yellow-line)}.pn.run:after{content:"";position:absolute;inset:0;width:calc(var(--p) * 100%);background:var(--yellow-soft);z-index:-1;transition:width .6s ease}
+.pn.run:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--amber);animation:fpulse 1.6s ease-in-out infinite;flex:none}
+.pn.wait{border-style:dashed;color:var(--muted)}.pn.wait:before{content:"";width:7px;height:7px;border-radius:50%;border:1px dashed var(--muted);flex:none}
+.pn.bad{border-color:var(--red-line);background:var(--red-soft);color:var(--red-ink)}.pn.bad:before{content:"✕";font-weight:700}
+.pn.sel{box-shadow:0 0 0 1px var(--accent)}
+.lanegrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;position:relative;padding:0 6px;border-left:1px solid var(--green-line);border-right:1px solid var(--line2)}
+.ed{height:1px;background:var(--line2);position:relative}.ed.d{background:var(--green-line)}
+.ed:after{content:"";position:absolute;right:0;top:-3px;border:3.5px solid transparent;border-left:5px solid var(--line2);border-right:0}.ed.d:after{border-left-color:var(--green-line)}
+@keyframes fpulse{50%{opacity:.35}}
+/* Live console: escaped text, ANSI mapped to tokens, caret on the newest line. */
+.con{font:11.5px/1.55 var(--mono);color:var(--colhead);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 10px;overflow:hidden;min-width:0}
+.con>div{white-space:pre;overflow:hidden;text-overflow:ellipsis}
+.con .ok{color:var(--green-ink)}.con .no{color:var(--red-ink)}.con .dim{color:var(--muted)}.con.bad{border-color:var(--red-line)}
+.con .hd{display:flex;gap:8px;font-family:Inter,"Segoe UI",system-ui,sans-serif;font-size:11.5px;color:var(--muted);margin-bottom:2px;white-space:normal}
+.caret:after{content:"▍";color:var(--text);margin-left:2px;animation:fblink 1s steps(1) infinite}@keyframes fblink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.pn.run:before,.caret:after{animation:none}.pn.run:after{transition:none}}
+.runhead{display:flex;align-items:center;gap:8px;font-size:12.5px;margin-bottom:8px}
+.elap{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted)}.elap i{display:inline-block;width:70px;height:4px;border-radius:2px;background:var(--line2);position:relative;overflow:hidden}.elap i:after{content:"";position:absolute;inset:0;width:var(--p);background:var(--amber)}
+/* Cards: 7r C (stage edge, steps bar, avatar) with 7r B labels and covers. */
+.card{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--c,var(--line2));border-radius:8px;display:flex;flex-direction:column;overflow:hidden}
+.card .in{padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.card .t{font-size:12.5px;line-height:1.4}
+.card.run{border-color:var(--accent-line);border-left-color:var(--c)}.card.you{box-shadow:inset 0 0 0 1px var(--you-line)}
+.lab{font-size:10.5px;font-weight:600;border-radius:3px;padding:1px 6px;color:var(--bg);flex:none;white-space:nowrap}
+.lab.fx{background:var(--line2);color:var(--colhead)}.lab.ft{background:var(--accent)}.lab.ch{background:var(--colhead)}.lab.ot{background:var(--muted)}.lab.ms{background:var(--line2);color:var(--colhead);font-weight:500}
+.segs{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:2px}.segs i{height:4px;border-radius:2px;background:var(--line2)}.segs i.d{background:var(--green)}.segs i.r{background:var(--red)}
+.av{width:18px;height:18px;border-radius:50%;color:var(--bg);font-size:10px;font-weight:700;display:grid;place-items:center;flex:none;background:var(--accent)}
+.mbar{width:40px;height:4px;border-radius:2px;background:var(--line2);overflow:hidden;flex:none}.mbar i{display:block;height:100%;background:var(--green)}
+.cov{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line)}.cov>div{position:relative}.cov .shot{border:0;border-radius:0;aspect-ratio:16/11}
+.cov span{position:absolute;left:6px;bottom:3px;font-size:10.5px;color:var(--muted)}
+.cov1 .shot{border:0;border-radius:0;aspect-ratio:16/8;border-bottom:1px solid var(--line)}
+.peekx{display:none;border-top:1px solid var(--line);padding:8px 10px;flex-direction:column;gap:6px;font-size:12px}
+.peek .peekx{display:flex}.peek .card.pk{border-color:var(--accent-line);border-left-color:var(--c)}
+.chk{display:grid;grid-template-columns:16px minmax(0,1fr);gap:8px;align-items:start;font-size:12px}
+.chk i{width:14px;height:14px;border:1px solid var(--line2);border-radius:4px;margin-top:1px;font-style:normal;font-size:10px;display:grid;place-items:center}.chk i.y{background:var(--green);border-color:var(--green);color:var(--bg)}
+.card .in>.row{flex-wrap:wrap;row-gap:4px}.card .in>.row .av{margin-left:auto}

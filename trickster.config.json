@@ -33,11 +33,15 @@
     },
     {
       "name": "dashboard",
-      "command": "node --test --test-timeout=300000 test/phase6-dashboard.test.js test/phase6-launch.test.js",
+      "command": "node --test --test-timeout=300000 test/phase6-dashboard.test.js test/phase6-launch.test.js test/board-redesign.test.js test/board-redesign-band.test.js test/board-redesign-client.test.js test/what-changed.test.js",
       "files": [
         "scripts/dashboard/**",
         "test/phase6-dashboard.test.js",
         "test/phase6-launch.test.js",
+        "test/board-redesign.test.js",
+        "test/board-redesign-band.test.js",
+        "test/board-redesign-client.test.js",
+        "test/what-changed.test.js",
         "test/helpers/**"
       ]
     },

@@ -148,16 +148,17 @@ test("there is no Today page: /today is 404", async (t) => {
   await page(t, {}, "/today", undefined, 404);
 });
 
-test("the head shows 'N agents working · M checks running'", async (t) => {
+test("the head shows 'N agents · M checks running'", async (t) => {
   const agents = (where) => fs.writeFileSync(path.join(where.main, ".trickster", "agents-active.json"), JSON.stringify([
     { role: "builder", job: "#3 Search", since: new Date(Date.now() - 600000).toISOString() },
     { role: "test-writer", job: "#1 Cart", since: new Date(Date.now() - 300000).toISOString() },
   ]));
   const html = await page(t, {}, "/", (where) => { fs.mkdirSync(path.join(where.main, ".trickster"), { recursive: true }); agents(where); });
-  // rewritten for part 3 (dashboard-part3.md, "Head"): the line is the `<button data-agents>`
-  assert.match(/<button\b[^>]*\bdata-agents\b[^>]*>([^<]*)<\/button>/.exec(html)?.[1] ?? "", /^2 agents working · 0 checks running$/);
+  // rewritten for #342 (docs/specs/board-redesign.md, Header): the live facts `[data-live-facts]` in the middle zone
+  const facts = (one) => /<(\w+)\b[^>]*\sdata-live-facts\b[^>]*>([^<]*)<\/\1>/.exec(one)?.[2] ?? "";
+  assert.match(facts(html), /^2 agents · 0 checks running$/);
   const quiet = await page(t, {});
-  assert.match(/<button\b[^>]*\bdata-agents\b[^>]*>([^<]*)<\/button>/.exec(quiet)?.[1] ?? "", /^0 agents working · 0 checks running$/);
+  assert.match(facts(quiet), /^0 agents · 0 checks running$/);
 });
 
 test("look.css turns the sidebar into a scrolling top row under 640 px and hides the search box and the More heading", () => {

@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Part 17 Error box</title><link rel="stylesheet" href="../t.css"><link rel="stylesheet" href="../p.css">
+<style>.lbl{font-size:12px;color:var(--muted);margin-bottom:6px}.wrap{padding:24px 32px;display:flex;flex-direction:column;gap:18px;max-width:1100px}
+.errbox b{color:var(--text);font-weight:600}.errbox .m{color:var(--muted);font-size:12px}
+.errbox.busy{border-color:var(--line2);background:var(--panel);color:var(--muted)}</style></head><body><div class="wrap">
+<div><div class="lbl">Error box with Retry (#232), in the picked style. One red cue (the box) per fact. It says what failed and what still shows, and its one verb is Retry. It stays in the panel it affects; it is never a toast.</div>
+<div class="errbox" role="alert"><span>✕</span><span><b>GitHub did not answer</b>: <code>gh pr list</code> timed out after 10 s. PR states below are from 3 min ago.</span><span class="grow"></span><button>Retry</button></div></div>
+<div><div class="lbl">While retrying: same place, quiet, and the button is busy (polite live region).</div>
+<div class="errbox busy" aria-live="polite"><span class="sg s-build" style="--p:30%"></span><span>Retrying GitHub…</span><span class="grow"></span><button disabled style="opacity:.5">Retry</button></div></div>
+<div><div class="lbl">Inside a panel (Running now in the rail), compact:</div>
+<div class="rp" style="max-width:300px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px"><div class="row" style="margin-bottom:8px"><b>Running now</b><span class="count">2</span></div>
+<div class="errbox" style="padding:8px 10px;font-size:12.5px"><span>Runs could not be read</span><span class="grow"></span><button>Retry</button></div></div></div>
+</div></body></html>

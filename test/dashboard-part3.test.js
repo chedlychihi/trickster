@@ -3,7 +3,7 @@
 // stories). Cards, columns, After merge: dashboard-part3-cards.test.js; Running now: dashboard-part3-running.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { board3, serve, ask, part, cardIds, lanesOf, laneIds, elements, first, attr, text, HOSTILE } = require("./helpers/board3");
+const { board3, serve, ask, part, cardIds, lanesOf, laneIds, elements, first, attr, text, HOSTILE, byAttr } = require("./helpers/board3");
 
 const get = async (dashboard, query = "") => { const answer = await ask(dashboard, `/${query}`); assert.equal(answer.status, 200, query); return answer.body; };
 const sorted = (ids) => [...ids].sort((a, b) => a - b);
@@ -78,11 +78,14 @@ test("filters: each key filters what its list says; the never-filtered blocks st
   assert.deepEqual(await ids("?needs=1"), [8, 9, 11]);
   assert.deepEqual(await ids("?col=todo"), [4, 10, 11, 13]);
   assert.deepEqual(await ids("?who=mine&main=1"), [11, 13], "two keys combine with AND");
-  const filtered = await get(dashboard, "?main=1&milestone=v1");
+  // rewritten for #342 (docs/specs/board-redesign.md): By main story is ?group=main; the Running now strip, the pipeline
+  // and the Needs you strip give way to the In flight band, the stage bar's legend and the needs-you popover
+  const filtered = await get(dashboard, "?main=1&milestone=v1&group=main");
   assert.deepEqual(laneIds(filtered), ["1"], "a lane without a match is not drawn");
-  for (const id of ["running", "inbox"]) assert.equal(part(filtered, id), part(whole, id), `${id} is never filtered`);
-  assert.equal(part(filtered, "head").match(/<a data-pipe="[^"]+"[^>]*>[\s\S]*?<\/a>/g).map(text).join("|"), part(whole, "head").match(/<a data-pipe="[^"]+"[^>]*>[\s\S]*?<\/a>/g).map(text).join("|"), "the pipeline counts stay");
-  assert.match(text(part(filtered, "needs-you")), /Needs you · 0/, "Needs you follows the filters: none of #8, #9, #11 is in milestone v1");
+  assert.equal(part(filtered, "inbox"), part(whole, "inbox"), "inbox is never filtered");
+  const legend = (page) => byAttr(page, "data-legend").map(text).join("|");
+  assert.ok(legend(whole), "the stage bar's legend is drawn");
+  assert.equal(legend(filtered), legend(whole), "the stage counts stay");
   assert.match(filtered, /Shipped one/, "After merge follows the main story filter");
   assert.doesNotMatch(filtered.replace(/<a data-jump[^>]*>[^<]*<\/a>/g, ""), /Old done|Parked story/);
 });
@@ -95,7 +98,7 @@ test("filters: an unknown key or value is no filter; a hostile value is escaped;
     const page = await get(dashboard, `?${key}=${encodeURIComponent(HOSTILE)}`);
     assert.doesNotMatch(page, /<script>alert\(1\)/, key);
   }
-  const query = "?who=mine&main=1";
+  const query = "?who=mine&main=1&group=main"; // the lanes are By main story's (#342)
   const answer = await ask(dashboard, `/api/part/lanes${query}`);
   assert.equal(answer.status, 200);
   assert.equal(answer.body, part(await get(dashboard, query), "lanes"));
@@ -103,7 +106,7 @@ test("filters: an unknown key or value is no filter; a hostile value is escaped;
 
 test("lanes: main-story order, the part in its lane, no card for a main story, d of t done and o/c open, a closed lane folded", async (t) => {
   const dashboard = await serve(t, board3(t).main);
-  const page = await get(dashboard);
+  const page = await get(dashboard, "?group=main"); // By main story is a Display option (#342)
   const lanes = Object.fromEntries(lanesOf(page).map((lane) => [attr(lane, "data-lane"), lane]));
   assert.deepEqual(Object.keys(lanes), ["1", "2", "3", "none"]);
   assert.deepEqual(sorted(cardIds(lanes[1])), [4, 5, 11, 13]);

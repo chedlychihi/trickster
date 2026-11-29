@@ -67,6 +67,10 @@ test("green: 3 PRs, one gate run, 3 merge commits in order, the Version commit o
   const merged = p.facts("merged");
   assert.deepEqual(merged.map((one) => [String(one.story), one.data.pr, one.data.train]).sort(), [["1", 1, 3], ["2", 2, 3], ["3", 3, 3]]);
   assert.match(run.stdout, /Train: PR #1, #2, #3: green, merged as v0\.1\.3-dev\.1/);
+  // #342 (docs/specs/board-redesign.md, In flight band): the train's record carries its steps for the band's graph
+  const records = fs.readdirSync(path.join(p.state, "checks")).filter((name) => name.includes("-train-")).map((name) => JSON.parse(fs.readFileSync(path.join(p.state, "checks", name), "utf8")));
+  assert.deepEqual(records.map((one) => (one.steps || []).map((step) => [step.name, step.status])),
+    [[["sync", "green"], ["merge gate", "green"], ["merge", "green"], ["tag", "green"]]], "sync, merge gate, merge, tag, each done");
   assert.deepEqual(p.left(), { worktrees: [], refs: [] }, "refs and worktrees gone after green");
 });
 

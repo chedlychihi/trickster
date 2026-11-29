@@ -61,7 +61,7 @@ async function boardWhen(dashboard, ready, ms = 5000) {
   }
 }
 
-test("kind chip (1): each kind's chip in --kind-<k> on Board and Done cards; the tokens in look.css and TOKENS; no #b4bac4 in board.css", async (t) => {
+test("kind chip (1): Feature in --kind-feature, Docs in --kind-docs, Fix and Chore in the neutral --kind-other, no chip for another kind; the tokens in look.css and TOKENS; no #b4bac4 in board.css", async (t) => {
   const where = board3(t, { config: { extensions: [{ kind: "kind", name: "screens", like: "fix" }] } });
   where.patch(13, { kind: "screens" });
   const page = await get(await serve(t, where.main));
@@ -70,15 +70,17 @@ test("kind chip (1): each kind's chip in --kind-<k> on Board and Done cards; the
     assert.ok(found, `no element in --kind-${token}: ${text(html)}`);
     return found[2].trim();
   };
-  for (const [id, token, label] of [[4, "feature", "Feature"], [7, "fix", "Fix"], [9, "docs", "Docs"], [12, "other", "Chore"], [13, "other", "Screens"]]) {
+  // rewritten for #342 (docs/specs/board-redesign.md, Cards, owner fix 29-11): Fix and Chore neutral (--kind-other),
+  // never red; no chip for another kind; a Done row carries no kind chip (✓, id, title, main story, PR, picture, age)
+  for (const [id, token, label] of [[4, "feature", "Feature"], [7, "other", "Fix"], [9, "docs", "Docs"], [12, "other", "Chore"]]) {
     assert.equal(chip(card(page, id), token), label, `#${id}`);
   }
-  assert.equal(chip(first(page, '<article\\b[^>]*\\bdata-done-story="16"', "article"), "feature"), "Feature", "a Done card");
+  assert.doesNotMatch(card(page, 13), /kind-chip|--kind-/, "#13 (screens): no chip");
 
   const { TOKENS } = lib("dashboard", "tokens.js");
   const accentLike = (name) => [`var(--${name})`, TOKENS[name]];
   assert.ok(accentLike("accent").includes(TOKENS["kind-feature"]), `kind-feature: ${TOKENS["kind-feature"]}`);
-  assert.ok(accentLike("red").includes(TOKENS["kind-fix"]), `kind-fix: ${TOKENS["kind-fix"]}`);
+  assert.ok(!accentLike("red").includes(TOKENS["kind-fix"]), `kind-fix is never red: ${TOKENS["kind-fix"]}`);
   assert.equal(TOKENS["kind-docs"], "#2fb5a5");
   assert.ok(accentLike("muted").includes(TOKENS["kind-other"]), `kind-other: ${TOKENS["kind-other"]}`);
   assert.equal(TOKENS.colhead, "#b4bac4");
@@ -225,7 +227,7 @@ test("run chips (4): a story waiting in an extension stage is titled with that s
 
 test("lane head (5): one bar segment per story of the lane, with its stage colour class", async (t) => {
   const where = board3(t);
-  const page = await get(await serve(t, where.main));
+  const page = await get(await serve(t, where.main), "/?group=main"); // By main story is a Display option (#342)
   const lane = first(page, '<section\\b[^>]*\\bdata-lane="1"', "section");
   const bar = first(lane, '<span\\b[^>]*\\blane-bar\\b', "span");
   const segments = [...bar.matchAll(/<i\b[^>]*>/g)].map(([tag]) => tag);

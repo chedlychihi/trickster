@@ -28,14 +28,14 @@ async function setup(t) {
 
 test("1. By main story: A's head bar has a cell per child in its stage colour, `1 of 3 done`; B (Done) has no lane unless ?main=B; no main card and no chip in a lane", async (t) => {
   const { where, dashboard } = await setup(t);
-  const board = await page(dashboard);
+  const board = await page(dashboard, "/?group=main"); // By main story is a Display option (#342, dashboard-linked.md:18)
   const head = first(laneOf(board, where.A), "<summary\\b", "summary");
   const cells = elements(head, '<i\\b[^>]*\\stitle="#', "i");
   assert.deepEqual(cells.map((cell) => attr(cell, "title")), ["#28 Alpha build · building", "#29 Alpha next · todo", "#30 Alpha shipped · done"]);
   cells.forEach((cell, index) => assert.ok(attr(cell, "style").includes(stageColour(["building", "todo", "done"][index])), attr(cell, "style")));
   assert.match(text(head), /\b1 of 3 done\b/, "a child at stage Done counts without a resolution");
   assert.ok(!laneIds(board).includes(String(where.B)), "a main story at Done gets no lane");
-  assert.deepEqual(laneIds(await page(dashboard, `/?main=${where.B}`)), [String(where.B)], "?main=B names it: its lane is drawn");
+  assert.deepEqual(laneIds(await page(dashboard, `/?main=${where.B}&group=main`)), [String(where.B)], "?main=B names it: its lane is drawn");
   for (const lane of lanesOf(board)) {
     assert.doesNotMatch(lane, /data-story="(1|2|3|27|31)"/, `no main card inside lane ${attr(lane, "data-lane")}`);
     assert.ok(!text(lane).includes("↑ #"), `no parent chip inside lane ${attr(lane, "data-lane")}`);
@@ -152,7 +152,7 @@ test("6. Link existing: A's panel lists only stories with no main, not Inbox, no
 
 test("7. Live: an On hold child's card part carries the chip (By main story), a lane child's not; a child's move changes card-A and the col-* members", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await setup(t);
-  assert.ok(!text((await ask(dashboard, "/api/part/card-28")).body).includes("↑ #"), "a child drawn in its lane: no chip");
+  assert.ok(!text((await ask(dashboard, "/api/part/card-28?group=main")).body).includes("↑ #"), "a child drawn in its lane: no chip");
   const reader = await stream(t, dashboard);
   await reader.waitFor((one) => one.events.length >= 1);
   where.move(29, "hold");

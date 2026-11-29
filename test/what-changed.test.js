@@ -183,6 +183,24 @@ test("dashboard: the What changed page lists the merges by main story, linked to
   assert.match(board.body, /href="\/changes"/);
 });
 
+// #342 part 1 (docs/specs/board-redesign.md, "What changed"): the side rail's since choice ?since=handoff|24h|7d,
+// handoff (the last session hand-off) by default
+test("dashboard: /changes?since= picks the point: 24h, 7d, and by default the last session hand-off; the rail links each", async (t) => {
+  const { p, ids, letter } = merges(t);
+  lib("story", "facts.js").appendFact(path.join(p.state, "facts.jsonl"), { story: `${letter}-${ids.old}`, kind: "merged", by: "watcher", data: { pr: 50, base: "main" } }, Date.now() - 3 * 24 * HOUR);
+  lib("story", "handoffs.js").saveSession(p.state, "Before the cart", { now: Date.now() - 2 * HOUR });
+  const dashboard = await serve(t, p.main, { now: Date.now });
+  const body = async (route) => { const page = await ask(dashboard, route); assert.equal(page.status, 200, route); return page.body; };
+  const day = await body("/changes?since=24h"), week = await body("/changes?since=7d"), plain = await body("/changes");
+  assert.match(day, /PR #41\b/);
+  assert.doesNotMatch(day, /PR #50\b/, "3 days ago is outside 24 h");
+  assert.match(week, /PR #50\b/);
+  assert.doesNotMatch(week, /PR #30\b/, "November 1 is outside 7 days");
+  assert.match(plain, /PR #41\b/);
+  assert.doesNotMatch(plain, /PR #50\b/, "the default point is the last hand-off, 2 h ago");
+  for (const since of ["handoff", "24h", "7d"]) assert.match(plain, new RegExp(`href="(/changes)?\\?since=${since}"`));
+});
+
 /** The version this test project's main pins: the config's `trickster` */
 const pinned = (version) => minimalConfig({ project: { name: "shop", owner: "alice" } }).replace(`"trickster": "${PIN}"`, `"trickster": "${version}"`);
 
@@ -200,10 +218,11 @@ test("dashboard header: a dashboard older than the version main pins says so, na
   assert.doesNotMatch((await ask(fresh, "/")).body, /data-stale/);
 });
 
-/** orchestrate without blocking this process (the dashboard under test answers from it) */
-const orchestrate = (p, env) => new Promise((resolve) => {
-  execFile(process.execPath, [CLI, "story", "orchestrate"], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, TRICKSTER_RELOAD: undefined, ...env } },
+/** orchestrate without blocking this process (the dashboard under test answers from it); stopped after the test */
+const orchestrate = (t, p, env) => new Promise((resolve) => {
+  const child = execFile(process.execPath, [CLI, "story", "orchestrate"], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, TRICKSTER_RELOAD: undefined, ...env } },
     (error, stdout, stderr) => resolve({ status: error ? error.code ?? 1 : 0, stdout, stderr }));
+  t.after(() => { try { child.kill("SIGKILL"); } catch { /* gone */ } });
 });
 
 test("session start: a running dashboard older than main's version is named with the restart; a current one is not", async (t) => {
@@ -214,13 +233,13 @@ test("session start: a running dashboard older than main's version is named with
   fs.mkdirSync(p.state, { recursive: true });
   fs.writeFileSync(path.join(p.state, "dashboard.json"), JSON.stringify({ pid: process.pid, port, url: `http://127.0.0.1:${port}/`, token: "t", startedAt: new Date().toISOString() }));
   const env = ghEnv(p);
-  const stale = await orchestrate(p, env);
+  const stale = await orchestrate(t, p, env);
   assert.equal(stale.status, 0, stale.stderr);
   const line = lineOf(stale.stdout, /dashboard/i) || "";
   assert.ok(line.includes(PIN) && line.includes(NEWER), stale.stdout);
   assert.match(line, /trickster dashboard --restart/);
   fs.writeFileSync(path.join(p.main, "trickster.config.json"), pinned(PIN));
-  const current = await orchestrate(p, env);
+  const current = await orchestrate(t, p, env);
   assert.doesNotMatch(current.stdout, /dashboard --restart/);
 });
 

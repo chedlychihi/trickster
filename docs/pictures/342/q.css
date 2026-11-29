@@ -1,0 +1,26 @@
+/* Shared pieces for #342 parts 1r, 7r, 19-22 (picked style). Needs t.css and p.css. */
+.nav200{background:var(--panel);border-right:1px solid var(--line);padding:12px 8px;display:flex;flex-direction:column;gap:2px}
+.nav200 a{padding:6px 8px;border-radius:6px;color:var(--muted);display:flex;gap:8px;min-height:30px;align-items:center;font-size:13px}
+.nav200 a.on{background:var(--card-h);color:var(--text)}.nav200 a .count{margin-left:auto}
+.nav200 h6{margin:12px 8px 4px;font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.compact{display:flex;align-items:center;gap:8px;height:40px;padding:0 10px;background:var(--card);border:1px solid var(--line);border-radius:6px;font-size:12.5px}
+.rich{background:var(--card);border:1px solid var(--line);border-top:2px solid var(--c,var(--line2));border-radius:8px;padding:9px 11px;display:flex;flex-direction:column;gap:6px}
+.rich .t{font-size:13px;line-height:1.4}
+.colh{display:flex;align-items:center;gap:7px;padding:2px 2px 8px;font-weight:600;font-size:13px;color:var(--colhead)}
+.colp{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.shot{border:1px solid var(--line2);border-radius:6px;background:linear-gradient(var(--panel) 0 18%,transparent 0),repeating-linear-gradient(transparent 0 7px,#2a2c31 7px 9px) 12% 34%/60% 46% no-repeat,var(--bg)}
+.shot.after{background:linear-gradient(var(--panel) 0 18%,transparent 0),linear-gradient(var(--accent) 0 0) 70% 82%/24% 12% no-repeat,repeating-linear-gradient(transparent 0 9px,#2a2c31 9px 11px) 12% 32%/70% 44% no-repeat,var(--bg)}
+.lbl{font-size:11px;color:var(--muted);text-align:center;margin-top:2px}
+.scrimbg{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.panelR{background:var(--panel);border-left:1px solid var(--line2);box-shadow:-8px 0 24px #000a;display:flex;flex-direction:column;min-height:0}
+.ph2{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.sect{padding:10px 14px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px;font-size:12.5px}
+.sect h5{margin:0;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600;display:flex;gap:6px;align-items:center}
+.prop{display:grid;grid-template-columns:90px minmax(0,1fr);gap:4px 10px;font-size:12.5px}.prop span:nth-child(odd){color:var(--muted)}
+.chk{display:grid;grid-template-columns:16px minmax(0,1fr);gap:8px;align-items:start;font-size:12.5px;line-height:1.45}
+.chk i{width:14px;height:14px;border:1px solid var(--line2);border-radius:4px;margin-top:2px;font-style:normal;font-size:10px;display:grid;place-items:center}
+.chk i.y{background:var(--green);border-color:var(--green);color:var(--bg)}
+.tabs2{display:flex;gap:2px;border-bottom:1px solid var(--line);padding:0 10px}.tabs2 a{padding:9px 10px;font-size:12.5px;color:var(--muted);border-bottom:2px solid transparent;display:flex;gap:6px;align-items:center}.tabs2 a.on{color:var(--text);border-color:var(--accent)}
+.stepper{display:flex;align-items:center;gap:0;font-size:11px}.stepper span{display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);flex:1;position:relative}
+.stepper span i{width:12px;height:12px;border-radius:50%;background:var(--line2);z-index:1}.stepper span.d i{background:var(--green)}.stepper span.n i{background:var(--c);box-shadow:0 0 0 3px var(--panel),0 0 0 5px var(--c)}
+.stepper span:not(:last-child):after{content:"";position:absolute;top:5px;left:50%;width:100%;height:2px;background:var(--line2)}.stepper span.d:not(:last-child):after{background:var(--green-line)}
