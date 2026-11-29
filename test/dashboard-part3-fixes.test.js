@@ -8,7 +8,7 @@ const { spawn } = require("node:child_process");
 const { ROOT, gitIn } = require("./helpers/project");
 const { fixture, seed, put, command, check } = require("./helpers/lanes");
 const { board3, serve, post, json } = require("./helpers/board3");
-const { laneDot } = require("../scripts/dashboard/run-rows");
+const { laneDot, isRunning, resultOf } = require("../scripts/dashboard/run-rows");
 const { needsBlock } = require("../scripts/dashboard/board");
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -68,4 +68,27 @@ test("Needs-you strip escapes data-kind", () => {
   assert.match(html, /data-kind="a&quot;b&lt;"/);
   assert.doesNotMatch(html, /data-kind="a"b/);
   assert.match(needsBlock([]), /Nothing waits on you/, "no row and no Sweep row: the empty line");
+});
+
+// #341: a killed check leaves a lane "running"; its pid decides, the 12 h age only when the record has no pid.
+const fresh = (pid) => ({ at: new Date(Date.now() - 60000).toISOString(), ...(pid === undefined ? {} : { pid }), lanes: [{ name: "unit", status: "running" }] });
+async function exitedPid(t) {
+  const child = spawn(process.execPath, ["-e", ""], { shell: false, windowsHide: true, stdio: "ignore" });
+  t.after(() => { try { child.kill("SIGKILL"); } catch { /* gone */ } });
+  await new Promise((resolve) => child.on("exit", resolve));
+  return child.pid;
+}
+
+test("A 1-minute-old record with a running lane and a dead pid is not running and reads stopped", { timeout: 30000 }, async (t) => {
+  const run = fresh(await exitedPid(t));
+  assert.equal(isRunning(run), false);
+  assert.equal(resultOf(run, Date.now()), "stopped");
+});
+
+test("A record with a live pid and a pending lane is running", () => {
+  assert.equal(isRunning(fresh(process.pid)), true);
+});
+
+test("A record without pid under 12 h old with a pending lane is running", () => {
+  assert.equal(isRunning(fresh()), true);
 });
