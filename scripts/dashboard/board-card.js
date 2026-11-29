@@ -1,5 +1,6 @@
 // Card signals use the same context in lanes, Flat, After merge and On hold.
 const { esc } = require("./html");
+const { clip } = require("../story/text");
 const { stageGlyph } = require("./stages");
 const { codexOf } = require("./filters");
 const { roleColour, tagColour } = require("./roles");
@@ -84,7 +85,7 @@ function stepsBar(item) {
  * most then "+N more", and the pictures (a Your look card has its cover already; others get thumbnails on open) */
 function peekBody(item) {
   const open = (item.steps || []).filter((step) => !step.done && !noTick(step));
-  const steps = open.slice(0, 4).map((step) => `<span class="peek-step" data-peek-step>${esc(step.text)}</span>`).join("");
+  const steps = open.slice(0, 4).map((step) => `<span class="peek-step" data-peek-step>${esc(clip(step.text))}</span>`).join("");
   const pictures = item.stage === "look" ? "" : (item.pictures || []).slice(-3).map((one, i, all) => `<span class="peek-shot" data-src="${esc(shotSrc(one))}" data-alt="${i === all.length - 1 ? "After" : "Before"}"></span>`).join(""); // board-peek.js makes the <img> on open: no cover outside Your look
   const body = `${steps}${open.length > 4 ? `<span class="muted">+${open.length - 4} more</span>` : ""}${pictures ? `<span class="peek-shots">${pictures}</span>` : ""}`;
   // Your look: the owner's two verbs (POST /api/story/<id>/look, board-actions.js; the page's same-origin fetch only)
