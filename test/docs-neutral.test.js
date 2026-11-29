@@ -83,3 +83,47 @@ test("test limits: skill reuse-first holds the four limits word for word and the
   assert.match(writer, /four (?:test )?limits[^.]*`reuse-first`/i, "agents/test-writer.md points to the four limits in skill reuse-first");
   assert.ok(!writer.includes(TEST_LIMITS[2]), "limit 3 has one home, skill reuse-first (story #227)");
 });
+
+// ---------- the security-reviewer (#310, docs/specs/work-router-parts.md "Security-reviewer")
+
+const frontMatter = (file) => Object.fromEntries((read(file).match(/^---\n([\s\S]*?)\n---/) || [, ""])[1].split("\n").map((line) => line.split(/:\s*(.*)/).slice(0, 2)));
+
+test("security-reviewer: read-only like the card-reviewer, model opus at effort high", () => {
+  const agent = frontMatter("agents/security-reviewer.md");
+  assert.equal(agent.name, "security-reviewer");
+  assert.equal(agent.tools, frontMatter("agents/card-reviewer.md").tools, "tools as the card-reviewer");
+  assert.equal(agent.model, "opus");
+  assert.equal(agent.effort, "high");
+});
+
+test("security-reviewer: reads the traps and the input, and names the five check groups", () => {
+  const text = flat("agents/security-reviewer.md");
+  assert.match(text, /rule:agent-traps/);
+  assert.match(text, /trickster story card show/);
+  assert.match(text, /trickster story handoff show/);
+  for (const group of [/\bhooks\b/i, /process starts/i, /allow lists/i, /\bsecrets\b/i, /\bpaths\b/i]) assert.match(text, group, String(group));
+  assert.match(text, /file:line/);
+});
+
+test("security-reviewer: a finding that weakens a safety gate is must-fix", () => {
+  assert.match(flat("agents/security-reviewer.md"), /weakens a safety gate[^.]*must-fix/i);
+});
+
+test("security-reviewer: report shape points to agent-reports, 8 lines, verdict line last, no processes left", () => {
+  const text = flat("agents/security-reviewer.md");
+  assert.match(text, /rule `agent-reports`/);
+  assert.match(text, /8 lines/);
+  assert.match(text, /verdict: (?:APPROVED\|CHANGES\|BLOCKED|…) sha=<sha>[^.]*last|last[^.]*verdict: [^.]*sha=<sha>/i);
+  assert.match(text, /Processes left: none/);
+});
+
+test("security-reviewer: names no project path and no Ruling step", () => {
+  const text = read("agents/security-reviewer.md");
+  assert.doesNotMatch(text, FIRST_PROJECT_WORDS);
+  assert.doesNotMatch(text, PERSONAL_PATH);
+  assert.doesNotMatch(text, /Ruling:/);
+});
+
+test("risky route: the orchestrate chain names the security-reviewer", () => {
+  assert.match(flat("skills/orchestrate/notice.md"), /risky[^.]*`?trickster:security-reviewer`?/i);
+});

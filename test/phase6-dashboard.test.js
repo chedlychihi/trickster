@@ -359,7 +359,7 @@ test("Running now: the agents at work with their story and what they do; an entr
   const page = await html(dashboard, "/");
   assert.match(page, /data-agent="builder"/);
   assert.match(page, /#3/);
-  assert.match(page, /Edit: src\/&lt;search&gt;\.js/);
+  assert.match(page, /Edit &lt;search&gt;\.js/, "the last file, cut to its file name (#342 fix round 1)");
   assert.doesNotMatch(page, /data-agent="test-writer"/);
   const { agentsOf } = lib("dashboard", "running.js");
   assert.deepEqual(agentsOf([{ role: "x", job: "#2 y", since: new Date().toISOString() }, null, "bad"]).map((agent) => agent.story), [2]);

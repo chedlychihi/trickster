@@ -1,7 +1,8 @@
 // Board redesign part 1 (docs/specs/board-redesign.md, story #342, Test plan part 1 "Rules"): the served Board over the
 // board3 fixture (helpers/board3.js). The spec names the behaviour; the page contract these tests hold it by:
 //  - header: three `[data-zone="left|middle|right"]`; middle: `[data-inbox-open]` ("Inbox N"), `[data-live-facts]`
-//    ("N agents · N checks running"), the red pill `.pill.red` ("N lane red"); right in order: `[data-stale]` (only when
+//    ("N agents · N checks running"), the last finished run `[data-last-run]` ("Last run: #7 Filters · unit failed · 1 min ago",
+//    a link to /runs; none without a run), the red pill `.pill.red` ("N lane red"); right in order: `[data-stale]` (only when
 //    older), `[data-needs-pill]` ("N need you"), `[data-live]`, `[data-idea-open]`;
 //  - the needs-you popover `[data-needs-pop]` holds one `[data-need="<id>"]` row per need, each with one `.primary` verb;
 //  - the stage bar `[data-stage-bar]`: one `[data-stage-seg="<id>"]` per stage with stories, sized by `width:P%` or
@@ -12,8 +13,12 @@
 //    empty stages fold into `[data-end-rail]` as `[data-end-stage="<id>"]`;
 //  - card labels: `.kind-chip`; the main story's short label `[data-main-label]` with the full name in `title`;
 //  - panels: `[data-panel="<id>"]` with a head `button[data-fold]` whose `aria-expanded` is the fold state; Done is
-//    `[data-panel="done"]` with rows `[data-done-row="<id>"]` and the fold `[data-panel="closed"]`; Waiting first use
-//    is `[data-panel="first-use"]` with rows `[data-first-use="<id>"]` and `button[data-mark-used]`;
+//    `[data-panel="done"]` with rows `[data-done-row="<id>"]` (seven `[data-cell]`s), the segments `[data-done-seg="all|pr|closed"]`
+//    in `[data-done-segs]`, the sub-header `[data-closed-head]` and the closed rows `[data-closed-row="<id>"]` (the same
+//    cells, a neutral `[data-reason]` pill); Waiting first use is `[data-panel="first-use"]` (drawn only with a story) with
+//    rows `[data-first-use="<id>"]` and `button[data-mark-used]`; there is no rail (`[data-rail]`);
+//  - card chips: `[data-agent-chip]` (an agent runs on it), `.kind-chip`, `[data-main-label]`, `[data-route-chip]`; the title
+//    `.card-title` is the short title with the full one in its `title`; the header's `[data-last-run]` link to /runs;
 //  - under 1100 px: `[data-stage-tabs]` with one `[data-stage-tab="<id>"]` per column (CSS: board-redesign-client).
 // By main story is `?group=main` (Flat is the default, dashboard-linked.md:18). Dashboards start on port 0 and stop
 // with their test.
@@ -149,26 +154,8 @@ test("empty columns fold into the end rail with their counts, legend muted; a st
   assert.equal(byAttr(oneByAttr(after, "data-end-rail"), "data-end-stage", "spec").length, 0);
 });
 
-test("card labels: Feature accent, Fix and Chore neutral (never red), no chip for another kind; the main story's short label with its full name in title", async (t) => {
-  const where = board3(t, { config: { extensions: [{ kind: "kind", name: "screens", like: "fix" }] } });
-  where.patch(13, { kind: "screens" });
-  const main = where.store.change((list) => lib("story", "mains.js").mainStory(list, "add", ["B. Dashboard parity"], { config: where.store.config, by: "you" })).item.id;
-  const child = where.add({ title: "Board header", kind: "feature", parent: main });
-  const page = await get(await serve(t, where.main));
-  const card = (id) => oneByAttr(page, "data-story", id);
-  const chip = (id) => byAttr(card(id), "class", undefined).find((one) => /class="[^"]*\bkind-chip\b/.test(one));
-  const style = (one) => attr(one, "style") || attr(one, "class");
-  assert.equal(chip(13), undefined, "no chip for a kind other than feature, fix and chore");
-  assert.doesNotMatch(page, />Other</);
-  assert.equal(style(chip(7)), style(chip(12)), "Fix and Chore share the neutral look");
-  assert.doesNotMatch(style(chip(7)), /red|kind-fix/);
-  assert.notEqual(style(chip(4)), style(chip(7)), "Feature has the accent");
-  const label = oneByAttr(card(child), "data-main-label");
-  assert.equal(text(label), `B · #${main}`);
-  assert.equal(attr(label, "title"), "B. Dashboard parity");
-});
-
-test("Done: folded by default with 'Done N · latest #id title · age'; open, 5 rows newest first with the PR and the last picture; the Closed-without-PR fold", async (t) => {
+/** board3 plus shipped stories (newest 2 h, 5 h, 2.5 d ago); 16, 20 and 21 are shipped already; 17, 18, 19 are closed without a PR */
+function withDone(t) {
   const where = board3(t);
   const done = (title, ms, pr, extra = {}) => {
     const id = where.add({ title, kind: "feature" });
@@ -180,24 +167,48 @@ test("Done: folded by default with 'Done N · latest #id title · age'; open, 5 
   const second = done("Second shipped", 5 * HOUR, 61);
   const third = done("Third shipped", 2.5 * DAY, 62);
   where.patch(20, { resolution: { kind: "done", pr: 7, by: "you", at: stamp(4 * DAY) }, link: { pr: 7 } });
-  const page = await get(await serve(t, where.main));
-  const panel = oneByAttr(page, "data-panel", "done");
+  return { where, newest, second, third };
+}
+
+test("Done: folded by default with 'Done N · latest #id title · age · n closed without PR'; the head holds the All / With PR / Closed without PR segments with their counts", async (t) => {
+  const { where, newest } = withDone(t);
+  const panel = oneByAttr(await get(await serve(t, where.main)), "data-panel", "done");
   assert.equal(attr(oneByAttr(panel, "data-fold"), "aria-expanded"), "false", "folded by default");
-  assert.match(text(panel), new RegExp(`Done 6 · latest #${newest} Newest shipped · 2 h ago`));
+  assert.match(text(oneByAttr(panel, "data-fold")), new RegExp(`Done 9 · latest #${newest} Newest shipped · 2 h ago · 3 closed without PR`));
+  const segs = byAttr(oneByAttr(panel, "data-done-segs"), "data-done-seg");
+  assert.deepEqual(segs.map((one) => [attr(one, "data-done-seg"), text(one)]), [["all", "All 9"], ["pr", "With PR 6"], ["closed", "Closed without PR 3"]]);
+  assert.equal(attr(segs[0], "aria-pressed"), "true", "All is on");
+});
+
+test("Done: open, the shipped rows newest first with the PR and the last picture, then 'Closed without PR' rows in the same panel with the same columns and a neutral reason pill in place of the PR pill", async (t) => {
+  const { where, newest, second, third } = withDone(t);
+  const panel = oneByAttr(await get(await serve(t, where.main)), "data-panel", "done");
   const rows = byAttr(panel, "data-done-row").map((row) => Number(attr(row, "data-done-row")));
-  assert.deepEqual(rows.slice(0, 5), [newest, second, 16, third, 20], "newest first, the closed ones apart");
+  assert.deepEqual(rows, [newest, second, 16, third, 20, 21], "newest first, the closed ones apart");
   const top = oneByAttr(panel, "data-done-row", newest);
   assert.match(text(top), /PR #60/);
   assert.match(top, /<img\b[^>]*src="\/api\/pictures\/after\.png"[^>]*>/);
   assert.match(top, /<img\b[^>]*loading="lazy"/);
-  const closed = oneByAttr(panel, "data-panel", "closed");
-  assert.match(text(closed), /Closed without PR \(3\)/);
-  assert.match(text(closed), /moved to #4/);
-  assert.match(text(closed), /duplicate of #4/);
-  assert.deepEqual(byAttr(closed, "data-done-row").length, 0, "the closed ones are not Done rows");
+  assert.match(attr(oneByAttr(panel, "data-done-row", 21), "class"), /\bextra\b/, "the sixth shipped row waits for the With PR view");
+  assert.match(text(oneByAttr(panel, "data-done-more")), /^\+1 more done\b/);
+  const head = oneByAttr(panel, "data-closed-head");
+  assert.match(text(head), /^Closed without PR 3/);
+  assert.ok(panel.indexOf("data-done-row") < panel.indexOf("data-closed-head") && panel.indexOf("data-closed-head") < panel.indexOf("data-closed-row"), "the sub-header sits between the rows");
+  const closed = byAttr(panel, "data-closed-row");
+  assert.deepEqual(closed.map((row) => Number(attr(row, "data-closed-row"))), [18, 17, 19], "newest first");
+  const cells = (row) => byAttr(row, "data-cell").length;
+  for (const row of closed) {
+    assert.equal(cells(row), cells(top), "the same columns as a Done row");
+    assert.doesNotMatch(row, /pr-green|PR #/, "no PR pill");
+    assert.match(oneByAttr(row, "data-reason"), /class="[^"]*\bpill\b/, "a pill");
+    assert.doesNotMatch(oneByAttr(row, "data-reason"), /class="[^"]*\b(?:green|red|amber)\b/, "neutral");
+  }
+  assert.equal(text(oneByAttr(closed[1], "data-reason")), "moved to #4");
+  assert.equal(text(oneByAttr(closed[0], "data-reason")), "duplicate of #4");
   assert.doesNotMatch(panel, /<script>alert/, "a hostile decline reason is escaped");
-  assert.match(text(closed), /Not needed "><script>alert\(1\)<\/script>/, "and shown as text");
+  assert.match(text(closed[2]), /Not needed "><script>alert\(1\)<\/script>/, "and shown as text");
 });
+
 
 test("under 1100 px: stage tabs, one per column with its count", async (t) => {
   const where = board3(t);

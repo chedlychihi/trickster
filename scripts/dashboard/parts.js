@@ -57,7 +57,7 @@ function createParts({ root, config, registry }) {
       draws[`panel-${item.id}`] = () => storyPanel(state, registry, item.id);
     }
     for (const stage of registry.stages.filter((one) => one.id !== "tests")) draws[`col-${stage.id}`] = () => getBoard()[`col-${stage.id}`];
-    for (const id of ["head", "head-bare", "inflight", "filters", "board-cols", "lanes", "colheads", "inbox", "after-merge", "rail-agents", "first-use", "done"]) draws[id] = () => getBoard()[id];
+    for (const id of ["head", "head-bare", "inflight", "filters", "board-cols", "lanes", "colheads", "inbox", "after-merge", "first-use", "done"]) draws[id] = () => getBoard()[id];
     draws["nav-counts"] = () => navCounts(state, registry, active);
     draws["top-live"] = () => liveZone(state);
     draws["top-needs"] = () => needsZone(state, needsYou(state.list.items));

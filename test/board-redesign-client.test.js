@@ -143,6 +143,21 @@ test("folds and the Display choice survive a reload", () => {
   assert.equal(after.document.querySelector('input[name="group"][value="main"]').checked, true, "By main story is back");
 });
 
+const doneSegs = (h) => [h("section", { "data-panel": "done" }, h("div", { "data-done-segs": "" },
+  h("button", { "data-done-seg": "all", "aria-pressed": "true" }, "All 9"), h("button", { "data-done-seg": "pr", "aria-pressed": "false" }, "With PR 6"), h("button", { "data-done-seg": "closed", "aria-pressed": "false" }, "Closed without PR 3")))];
+
+test("Done segments: a click picks the panel's view (all, pr, closed) and presses that segment alone", () => {
+  const env = page(doneSegs);
+  const panel = env.document.querySelector('[data-panel="done"]');
+  const pressed = () => env.document.querySelectorAll("[data-done-seg]").filter((one) => one.getAttribute("aria-pressed") === "true").map((one) => one.dataset.doneSeg);
+  env.document.querySelector('[data-done-seg="closed"]').click();
+  assert.equal(panel.dataset.doneShow, "closed");
+  assert.deepEqual(pressed(), ["closed"]);
+  env.document.querySelector('[data-done-seg="pr"]').click();
+  assert.equal(panel.dataset.doneShow, "pr");
+  assert.deepEqual(pressed(), ["pr"]);
+});
+
 // ---------- The style sheets
 
 const css = () => ["look.css", "board.css"].map((name) => fs.readFileSync(path.join(ASSETS, name), "utf8")).join("\n");
