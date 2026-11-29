@@ -120,3 +120,27 @@ test("story: a card with no screen file whose spec has an unconfirmed Targets li
   assert.match(run.stdout, /^Job card on story #1, branch feature\/a-1-board\. Read it with: trickster story card show 1/);
   assert.doesNotMatch(run.stdout + run.stderr, /target picture/);
 });
+
+// docs/specs/spec-aware-planner.md, Flow 7 (story #326): the card-save overlap warning, stderr only, never a refusal.
+const { specProject } = require("../helpers/planner-specs");
+
+test("card save (#326): a card's Files that another open branch also changes warn on stderr; the save still exits 0", { timeout: 120000 }, (t) => {
+  const p = specProject(t);
+  const file = path.join(p.dir, "card é.md");
+  fs.writeFileSync(file, p.cardText("rules/stories.md", "README.md"));
+  const done = p.run("card", "save", "227", file);
+  assert.equal(done.status, 0, done.stderr);
+  const warnings = done.stderr.split("\n").filter((line) => line.startsWith("Warning:"));
+  assert.deepEqual(warnings, ["Warning: #313 (Self-maintaining stories) on feature/a-313-part2-types also changes rules/stories.md"], "README.md is shared; #300's branch is found by name");
+  assert.match(done.stdout, /Card saved on #227/);
+  assert.ok(fs.existsSync(path.join(p.state, "cards", "227.json")));
+});
+
+test("card save (#326): a card with no overlapping file saves with no warning", { timeout: 120000 }, (t) => {
+  const p = specProject(t);
+  const file = path.join(p.dir, "card two.md");
+  fs.writeFileSync(file, p.cardText("lib/unrelated.js"));
+  const done = p.run("card", "save", "227", file);
+  assert.equal(done.status, 0, done.stderr);
+  assert.doesNotMatch(done.stderr, /Warning:/);
+});

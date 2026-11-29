@@ -11,7 +11,7 @@ const { spawnSync } = require("node:child_process");
 const { project, minimalConfig, ROOT } = require("./helpers/project");
 
 const welcome = (cwd) => spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "welcome.js")], {
-  cwd, input: "{}", encoding: "utf8", windowsHide: true, env: { ...process.env, CLAUDE_PROJECT_DIR: cwd },
+  cwd, input: "{}", encoding: "utf8", windowsHide: true, env: { ...process.env, CLAUDE_PROJECT_DIR: cwd, TRICKSTER_LOAD_FACTOR: "3" },
 });
 const contextOf = (run) => (run.stdout ? JSON.parse(run.stdout).hookSpecificOutput.additionalContext : "(no context)");
 const put = (root, name, text) => { fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true }); fs.writeFileSync(path.join(root, name), text); };

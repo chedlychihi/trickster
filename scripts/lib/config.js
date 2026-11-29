@@ -10,7 +10,7 @@ const MODES = ["Light", "Normal", "Turbo", "Away"];const KINDS = ["page", "lane"
 const { KINDS: STORY_KINDS, coreStage } = require("../story/stages");
 const { KINDS: FACT_KINDS, STORYLESS } = require("../story/facts");
 const { stageRepair } = require("./stage-repair");
-const { isThemeToken, isThemeValue } = require("../dashboard/tokens");
+const { isThemeToken, isThemeValue } = require("../dashboard/tokens"); const PLANNER = require("./config-planner");
 const Router = require("./config-router"); // prGate.router (#300)
 
 class ConfigError extends Error {
@@ -98,7 +98,7 @@ const SCHEMA = obj({
   referencesRejected: list(obj({ name: rejectedName,
     reason: rule(str, (value) => value.length <= 200 && !/[\r\n\u2028\u2029]/.test(value), "must be one line, at most 200 characters"),
     date }, ["name", "reason", "date"])),
-  referenceMaxAgeDays: int(1), merge: obj({ trainMax: int(1), trainWaitMinutes: int(1) }), // merge --train (docs/specs/merge-train.md)
+  referenceMaxAgeDays: int(1), merge: obj({ trainMax: int(1), trainWaitMinutes: int(1) }), learn: require("./config-learn").SCHEMA, ...PLANNER.SCHEMA, // merge --train (docs/specs/merge-train.md); learn: config-learn.js; planner: lib/config-planner.js
   extensions: list({ type: "extension" }),
 }, ["trickster"]);
 // Optional theme entries share their name and value rules with the dashboard's style output.
@@ -219,7 +219,7 @@ const DEFAULTS = {
   tools: { suggested: ["rtk", "caveman", "ponytail", "graphify", "ui-ux-pro-max", "humanizer"] },
   references: [],
   referencesRejected: [],
-  referenceMaxAgeDays: 180, merge: { trainMax: 6, trainWaitMinutes: 15 },
+  referenceMaxAgeDays: 180, merge: { trainMax: 6, trainWaitMinutes: 15 }, learn: require("./config-learn").DEFAULTS, ...structuredClone(PLANNER.DEFAULTS),
   extensions: [],
 };
 

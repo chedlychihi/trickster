@@ -56,6 +56,8 @@ function card(rest, { store, out, err, local, cwd, env }) {
       Cards.saveCard(store.dir, id, text, { for: who, now: store.now() });
       out(`Card saved on #${id} (for ${who})`);
       out(`#${id} route ${route.path}: ${route.why}`);
+      // Never a refusal: another open branch changing the same file is a warning (docs/specs/spec-aware-planner.md, Flow 7)
+      for (const line of require("./specs").overlapWarnings(store, id, Cards.pathsIn(Cards.sectionsOf(text).Files))) err(line);
       return 0;
     }
     case "show": {
