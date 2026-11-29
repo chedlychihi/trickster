@@ -28,7 +28,7 @@ const ASSETS = { "look.css": "text/css; charset=utf-8", "board.css": "text/css; 
 const BODY_MAX = 16 * 1024;
 const POST_ROUTES = ["/api/stories", "/api/stories/<id>/stage", "/api/stories/<id>/answer", "/api/inbox/<id>/triage", "/api/checks/<id>/stop",
   "/api/stories/<id>/steps", "/api/stories/<id>/steps/<n>", "/api/stories/<id>/note", "/api/stories/<id>/edit", "/api/stories/<id>/pictures",
-  "/api/stories/<id>/subs", "/api/story/<id>/first-use"];
+  "/api/stories/<id>/subs", "/api/story/<id>/first-use", "/api/story/<id>/look"];
 
 /** This PC's GitHub login through gh's own login, or "" */
 const ghLogin = (root) => ghAsync(["api", "user", "--jq", ".login"], { cwd: root }).then((out) => (out ?? "").trim());
@@ -116,6 +116,9 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
 
   async function post(req, res, parts) {
     if (!tokenOk(req)) return send(res, 403, { error: "This button needs the dashboard's start token: reload the page" });
+    // Look OK feeds the merge gate: only the owner's page may send it (a browser's same-origin fetch), never an agent's call
+    if (parts[0] === "api" && parts[1] === "story" && parts[3] === "look" && (req.headers["sec-fetch-site"] !== "same-origin" || !req.headers.origin))
+      return send(res, 403, { error: "Look OK and Needs changes are the owner's: from the dashboard page only" });
     if (!/^application\/json\b/i.test(String(req.headers["content-type"] || ""))) return send(res, 415, { error: "A JSON body only" });
     const body = await readBody(req, bodyCap(parts) ?? BODY_MAX);
     const store = readState(root, { now: now() }).store;

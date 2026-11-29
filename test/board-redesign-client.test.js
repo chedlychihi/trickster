@@ -66,6 +66,16 @@ test("peek: a #peek-<id> link opens that card's peek at load", () => {
   assert.ok(!peeked(env.document.querySelector('[data-story="4"]')));
 });
 
+test("peek: Look OK posts the verdict to /api/story/<id>/look; Needs changes sends the typed note", async () => {
+  const env = page((h) => [h("a", { class: "story story-card", "data-story": "8", href: "/story/8" }, "Admin review",
+    h("span", { "data-peek-body": "" }, h("button", { type: "button", "data-look": "ok", "data-story-id": "8" }, "Look OK"), h("button", { type: "button", "data-look": "changes", "data-story-id": "8" }, "Needs changes")))]);
+  env.window.prompt = () => "Close the gap";
+  env.document.querySelector('[data-look="ok"]').click();
+  env.document.querySelector('[data-look="changes"]').click();
+  await env.flush();
+  assert.deepEqual(env.fetches.filter((call) => call.url === "/api/story/8/look").map((call) => call.body), [{ verdict: "ok" }, { verdict: "changes", text: "Close the gap" }]);
+});
+
 test("peek: one card at a time; a second Space moves the peek", () => {
   const env = page(cards);
   const [first, second] = ["4", "5"].map((id) => env.document.querySelector(`[data-story="${id}"]`));

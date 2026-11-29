@@ -87,7 +87,9 @@ function peekBody(item) {
   const steps = open.slice(0, 4).map((step) => `<span class="peek-step" data-peek-step>${esc(step.text)}</span>`).join("");
   const pictures = item.stage === "look" ? "" : (item.pictures || []).slice(-3).map((one, i, all) => `<span class="peek-shot" data-src="${esc(shotSrc(one))}" data-alt="${i === all.length - 1 ? "After" : "Before"}"></span>`).join(""); // board-peek.js makes the <img> on open: no cover outside Your look
   const body = `${steps}${open.length > 4 ? `<span class="muted">+${open.length - 4} more</span>` : ""}${pictures ? `<span class="peek-shots">${pictures}</span>` : ""}`;
-  return `<span class="peek-body" data-peek-body>${body || '<span class="muted">No open steps</span>'}</span>`;
+  // Your look: the owner's two verbs (POST /api/story/<id>/look, board-actions.js; the page's same-origin fetch only)
+  const verbs = item.stage === "look" ? `<span class="peek-verbs"><button type="button" class="you" data-look="ok" data-story-id="${item.id}">Look OK</button><button type="button" data-look="changes" data-story-id="${item.id}">Needs changes</button></span>` : "";
+  return `<span class="peek-body" data-peek-body>${body || '<span class="muted">No open steps</span>'}${verbs}</span>`;
 }
 function nextRow(item, context, { flat, needs, warning, kindClass }) {
   const { done, total } = stepCount(item.steps), pictures = item.pictures?.length;

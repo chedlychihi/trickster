@@ -73,6 +73,20 @@ function addSub(store, id, body, now) {
     return result.error ? result : { ...result, id: result.item.id, stage: result.item.stage };
   });
 }
+/** Look OK (the look-ok fact by you, the merge gate's) or Needs changes (a note in the story's log), from the peek of a Your look card */
+function look(store, id, body, now) {
+  const item = store.read().items.find((one) => one.id === id);
+  if (!item) return refused(404, `No story #${id}`);
+  if (item.stage !== "look") return refused(409, `#${id} is not waiting for your look`);
+  if (body.verdict === "ok") return store.record({ story: String(id), kind: "look-ok", by: "you", data: {} });
+  if (body.verdict !== "changes" || typeof body.text !== "string" || !body.text.trim() || body.text.length > 500) return refused(400, "A look is { verdict: \"ok\" } or { verdict: \"changes\", text } (1 to 500 characters)");
+  return store.change((list) => {
+    const at = new Date(now).toISOString();
+    const next = { ...item, ...list.items.find((one) => one.id === id), updatedAt: at, touchedAt: at };
+    next.log = [...(next.log || []), { at, by: "you", type: "decision", kind: "decision", source: `dashboard look ${at}`, text: `Needs changes: ${body.text.trim()}` }];
+    return { status: 200, id, item: next, list: { ...list, items: list.items.map((one) => (one.id === id ? next : one)) } };
+  });
+}
 function action(store, parts, body, now) {
   if (parts.length !== 4 || parts[0] !== "api") return null;
   const [, kind, rawId, verb] = parts;
@@ -81,10 +95,11 @@ function action(store, parts, body, now) {
   else if (/^[1-9]\d*$/.test(rawId) && kind === "stories" && verb === "answer") result = answer(store, Number(rawId), body, now);
   else if (/^[1-9]\d*$/.test(rawId) && kind === "stories" && verb === "subs") result = addSub(store, rawId, body, now);
   else if (/^[1-9]\d*$/.test(rawId) && kind === "inbox" && verb === "triage") result = inboxTriage(store, Number(rawId), body, now);
+  else if (/^[1-9]\d*$/.test(rawId) && kind === "story" && verb === "look") result = look(store, Number(rawId), body, now);
   else if (/^[1-9]\d*$/.test(rawId) && kind === "story" && verb === "first-use") result = store.record({ story: rawId, kind: "first-use", by: "you", data: { value: "done" } }); // Mark used
   else return null;
   if (result.error) return { status: result.status, body: { error: result.error, ...(result.code ? { code: result.code } : {}) } };
   const keys = verb === "subs" ? ["status", "id", "stage", "warning"] : kind === "stories" ? ["status", "id", "updatedAt"] : kind === "inbox" ? ["status", "id", "exit", "to"] : ["status", "gone"];
   return { status: result.status, body: Object.fromEntries(keys.filter((key) => result[key] !== undefined).map((key) => [key, result[key]])) };
 }
-module.exports = { action, answer, inboxTriage, triageFields, stop };
+module.exports = { action, answer, inboxTriage, triageFields, stop, look };
