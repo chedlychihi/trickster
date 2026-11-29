@@ -77,6 +77,19 @@ test("agent traps name each command auto mode sends to the user with its prompt-
   }
 });
 
+// story #323's trap lines (29-11): a dead pid from deadPid; a load-timing fix covers every spawn of the same hook
+test("agent traps: a dead pid comes from deadPid; a load-timing fix covers every spawn of the same hook or probe", () => {
+  const traps = read("rules", "agent-traps.md").split(/\n(?=- )/);
+  const trap = (pattern) => traps.find((one) => pattern.test(one)) || "";
+  assert.match(trap(/`dead pid`/), /deadPid \(`test\/helpers\/board3\.js`\)[^]*never an exited child's pid/);
+  assert.match(trap(/`load fix`/), /every test spawn of the same hook or probe[^]*same gap elsewhere[^]*must-fix in that PR/);
+});
+
+// story #324 (owner 28-11): how stories and pull requests are named to the user
+test("the workflow block names a story #<id> (<short title>) and a pull request PR #<n>", () => {
+  assert.match(read("rules", "workflow-block.md"), /`#<id> \(<short title>\)`[^\n]*`PR #<n>`/);
+});
+
 test("agents, skills and rules carry no first-project word and no personal path", () => {
   for (const file of coreFiles()) {
     const text = fs.readFileSync(file, "utf8");
