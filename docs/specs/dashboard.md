@@ -3,6 +3,10 @@
 
 Feature: the dashboard looks and behaves like the reference dashboard (the first project's, live, read only), project
 neutral, dark only (the owner dropped the light theme on 24-11).
+
+Changed by #342 (`docs/specs/board-redesign.md`, part 1): the Running now strip, the pipeline line and the Needs you
+strip give way to the In flight band (running checks, ships and trains: graph and live console), the rail (agents and
+last runs, Waiting first use), the stage bar with its legend and the header's needs-you popover; Flat is the default.
 Goal: the dashboard was never ported (the reference: about 119 files; trickster's: 15). Port its modules and CSS in five
 shared-first parts, each with its own spec values, tests-first commit and side-by-side real run before merge.
 Who: the owner and collaborators, all day, from the Board.

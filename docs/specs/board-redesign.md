@@ -244,4 +244,8 @@ A separate History page; new routes other than Mark used (`POST /api/story/<id>/
   `?since=` test in `test/what-changed.test.js`, the tail journey in `test/dashboard-part3-stop.test.js`, the train's
   steps in `test/journeys/merge-train.test.js` "green"; rewrites in `dashboard-colour-pass`, `-part1`, `-part3`,
   `-linked`. By main story is `?group=main`.
-- Next: build part 1.
+- Part 1 built on the branch (wip commits): header, stage bar, Flat columns + end rail, In flight band (lane tail,
+  ship and train steps), rail, Done fold, Inbox drawer, peek, folds and Display per viewer, `/changes` (#293).
+  Open: dashboard-linked Flow 2 (Flat main cards, `↑ #p` chip), the Inbox strip's 5 rows, the old filter menus
+  (owner decision, proposed: no main cards in Flat); the screenshot check against the final shots.
+- Next: part 1 review and ship.
