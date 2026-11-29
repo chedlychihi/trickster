@@ -209,3 +209,15 @@ test("a fact line before other text (Processes left after it) writes no fact and
   assert.equal(findings.length, 1, JSON.stringify(log(p)));
   assert.match(findings[0].text, /last lines/i);
 });
+
+// ---- fix round 3 (#334)
+
+test("the fact guard hook refuses a quoted --force and a command split over lines by a continuation", (t) => {
+  const p = setup(t);
+  const asAgent = (command) => guard(p, command, { agent_id: "b1" }).status;
+  for (const command of ["trickster story fact 1 merged \"--force\" r", "trickster story fact 1 merged '--force' r",
+    "trickster story fact 1 merged \\\n--force r", "trickster story \\\r\nfact 1 merged --force r", "trickster story fact 1 merged `\n--force r", "trickster story fact 1 \\\n'look-ok'"]) {
+    assert.equal(asAgent(command), 2, JSON.stringify(command));
+  }
+  assert.equal(asAgent("trickster story fact 1 merged \\\n--data {}"), 0, "a continuation alone is no reason");
+});
