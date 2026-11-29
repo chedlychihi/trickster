@@ -156,7 +156,7 @@ test("migration: a FORMAT 1 import converts through the same sort", (t) => {
   assert.ok(!imported.steps.some((one) => one.text.startsWith("Decided")), "and is no step");
   assert.ok(imported.steps.some((one) => one.text === "Review the change" && one.done), "a to-do stays");
   assert.equal(JSON.parse(fs.readFileSync(path.join(p.state, "stories.json"), "utf8")).version, FORMAT);
-  assert.equal(FORMAT, 2);
+  assert.equal(FORMAT, 3, "#313 part 2: the list's version 3");
 });
 
 // ---------- Migration fixes (#217): the 26-11 update moved these real progress steps into the Inbox
@@ -187,7 +187,7 @@ test("repair (#217): a story another story names as parent becomes main on every
   for (const title of ["Area", "Part one", "Alone"]) p.ok("add", title);
   const file = path.join(p.state, "stories.json");
   const list = p.list();
-  assert.equal(list.version, 2, "a FORMAT 2 list");
+  assert.equal(list.version, FORMAT, "a list of today's format");
   list.items = list.items.map((item) => ({ ...item, level: "story", ...(item.title === "Part one" ? { parent: p.id("Area") } : {}) }));
   fs.writeFileSync(file, JSON.stringify(list, null, 2));
   const repairs = REPAIRS.filter((one) => typeof one.state === "function");

@@ -58,8 +58,8 @@ Created / changed: `stories.json` version 2 → 3 (stories.js:13; step and log `
 Ends / cleanup: nothing is deleted; retired mains and `imported` entries stay readable. Worktrees on merged-PR
   branches are named by invariant 8 and removed through `project-cleanup`.
 Settings: `stories.caps.inFlightPerMain` (new, 2), `stories.caps.inFlight` (new, 4), `stories.caps.mains` (7,
-  active mains), `stories.doneWhenMax` (5, also for a main). `stories.caps.openPerMain` is removed by the update's
-  `REPAIRS` step with one line: "stories.caps.openPerMain removed: caps now count in-flight stories
+  active mains), `stories.doneWhenMax` (5, also for a main). `stories.caps.openPerMain` is removed by part 5's update
+  `REPAIRS` step (kept until then, owner 28-11) with one line: "stories.caps.openPerMain removed: caps now count in-flight stories
   (stories.caps.inFlightPerMain)".
 Notifications: none. Session start and the merge gate print the check (clean: one line "story check: clean"); the
   merge's step-home question shows in Needs you.
@@ -146,7 +146,7 @@ Part 2, migration (`test/story-migration-types.test.js`): each old step and log 
   `proposal`, `moved-in` kept), the rest `imported` with text, date and `by` kept; a story with 13 open steps → a main
   with its "Done when", 10 kept, 3 in a new child; at 7/7 mains → split anyway, a Needs-you line in `story check`;
   a 2001-code-point step → a log entry, whole; a cap-queued Inbox item → To do with a cap fact;
-  `openPerMain` removed with its line; list version 3, config FORMAT 4; a rerun is a no-op.
+  list version 3, config FORMAT 4; a rerun is a no-op. `openPerMain` removed with its line: part 5's test (owner 28-11).
 Part 3, journey facts (`test/journeys/story-facts-by-tool.test.js`):
   1. `story fact <id> merged` and `story fact <id> approved` by hand → refused naming the tool; nothing written.
   2. The main conversation's `--force "<reason>"` → a fact with `via: forced`; an agent's (`TRICKSTER_AGENT` set)
@@ -192,3 +192,13 @@ is the merging PR's own stories, never board-wide drift; the snapshot is refresh
 stays out of the gate until part 2.
 Split (owner 28-11): the old story becomes a main (its "Done when" kept) holding the new child; over the mains cap
 the split still happens and `story check` lists it in Needs you. No open questions.
+Part 2 tests first: commit "Tests first: #313 part 2 typed steps, logs, migration (failing)" (22 failing).
+Part 2 built 28-11 (`scripts/story/log-types.js`, `scripts/story/migrate-types.js`): `kind` stays beside `type` (a
+proposal's is `later`); a report needs `role` and `verdict`, its `sha` comes with part 3's fact lines; a tool's report
+text without an agent's verdict is a `note` of kind report; an old `moved-in` entry has `from: null`; a decision or
+report whose fields can't be filled is `imported`; an idea step becomes an Inbox item and the step `parked` naming it;
+a cap-queued Inbox item returns to To do with a `triaged` accept fact naming the cap; a Done story over 10 open steps
+is not split (story check names it); the update backs the list up as `stories.json.before-types.bak`.
+Review 28-11 (APPROVED); owner 28-11: these choices are accepted as built (a report needs `role` and `verdict`; an old
+`moved-in` has `from: null`; a Done story is not split; the `.before-types.bak` backup), and so is the migration's
+split of #64, #84 and #313 into mains. `stories.caps.openPerMain` stays until part 5, whose `REPAIRS` step removes it.

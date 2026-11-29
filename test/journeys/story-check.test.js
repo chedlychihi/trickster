@@ -241,7 +241,7 @@ test("story log and story show --full print every log entry of an Inbox item", (
   p.ok("idea", "An idea with decisions é");
   const id = p.id("An idea with decisions é");
   const texts = [1, 2, 3, 4].map((n) => `Decision ${n} ü: ${"the owner chose the smaller board and keeps the Inbox as it is ".repeat(4)}end ${n}`);
-  for (const text of texts) p.ok("log", String(id), "--kind", "decision", text);
+  for (const text of texts) p.ok("log", String(id), "--kind", "decision", "--source", "owner 28-11", text); // #313: a decision names its source
   const log = p.ok("log", String(id));
   for (const text of texts) assert.ok(log.includes(text.slice(0, 40)), `story log prints: ${text.slice(0, 40)}\n${log}`);
   const full = p.ok("show", String(id), "--full");

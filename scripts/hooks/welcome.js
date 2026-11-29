@@ -38,6 +38,9 @@ function sessionContext({ names = [], owner = "", seen = [], workflow = "", orch
 /** Only the playbook files this checkout has (a fresh install has none yet) */
 const existing = (root, playbook = {}) => Object.fromEntries(Object.entries(playbook).filter(([, file]) => file && fs.existsSync(path.join(root, file))));
 
+/** the story orchestrate probe's timeout: 4 s scaled by the load factor, at most 11 s (the hook's limit is 15 s) */
+const orchestrateTimeout = (env = process.env) => Math.min(require("../lib/load-factor").scaled(4000, env), 11000);
+
 function run(command, args, cwd, timeout = 4000) {
   try { return execFileSync(command, args, { cwd, encoding: "utf8", timeout, stdio: ["ignore", "pipe", "ignore"], windowsHide: true }).trim(); } catch { return ""; } // a failed probe contributes no context
 }
@@ -57,7 +60,7 @@ function main() {
   let workflow = "";
   try { workflow = fs.readFileSync(require("../lib/overrides").resolve(root, config, "rule", "workflow"), "utf8"); } catch { /* keep the rest of the welcome when the contract cannot be read */ }
   // Two 4-second identity probes plus this 4-second check leave 3 seconds within the hook's 15-second limit.
-  const orchestrate = run(process.execPath, [path.join(__dirname, "..", "..", "bin", "trickster.js"), "story", "orchestrate"], root, 4000);
+  const orchestrate = run(process.execPath, [path.join(__dirname, "..", "..", "bin", "trickster.js"), "story", "orchestrate"], root, orchestrateTimeout());
   const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], workflow, orchestrate, playbook: existing(root, config.playbook), overrides });
   if (markSeen) writeJson(seenFile, [...(Array.isArray(seen) ? seen : []), markSeen]);
   if (additionalContext) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext } }));
@@ -67,4 +70,4 @@ if (require.main === module) {
   try { main(); } catch { /* a session start is never blocked by the welcome */ }
   process.exitCode = 0;
 }
-module.exports = { sessionContext };
+module.exports = { sessionContext, orchestrateTimeout };

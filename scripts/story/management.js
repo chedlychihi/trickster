@@ -1,6 +1,6 @@
 // Shared model rules for story management. Reads fill defaults without advancing the stale clock.
 const { clean, iso, refused } = require("./text");
-const LOG_KINDS = ["decision", "report", "note", "later", "moved-in"];
+const { typedEntry, reportEntry, reportFields } = require("./log-types");
 const defaults = (item) => ({ level: "story", milestone: null, doneWhen: [], log: [], touchedAt: item.updatedAt || item.addedAt || null, ...item });
 const touch = (item, now) => ({ ...item, updatedAt: iso(now), touchedAt: iso(now) });
 
@@ -39,21 +39,23 @@ function moveReports(item, by, now) {
   const { AGENT_REPORT, movedText } = require("./migrate-steps");
   const open = (item.steps || []).filter((step) => !step.done);
   if (!open.length || !open.every((step) => AGENT_REPORT.test(String(step.text).trim()))) return item;
-  const log = open.flatMap((step) => (movedText(step).match(/[\s\S]{1,2000}/g) || []).map((text) => ({ at: iso(now), by: by || "trickster", kind: "report", text })));
+  const log = open.flatMap((step) => (movedText(step).match(/[\s\S]{1,2000}/g) || []).map((text) => reportEntry(text, by, iso(now))));
   const moved = resolution("moved", { reason: "a report: moved to the story's log" }, by || "trickster", now);
   const steps = item.steps.map((step) => open.includes(step) ? { ...step, done: true, doneBy: moved.by, doneAt: moved.at, resolution: moved } : step);
   return { ...item, steps, log: [...(item.log || []), ...log] };
 }
 
-function logEntry(item, kind, text, { by = "claude", now } = {}) {
-  const words = String(text ?? "").trim();
-  if (!LOG_KINDS.includes(kind)) return refused(400, `A log kind is one of: ${LOG_KINDS.join(", ")}`);
-  if (!words || words.length > 2000) return refused(400, "A log entry needs text, up to 2000 characters");
-  return { item: touch({ ...item, log: [...(item.log || []), { at: iso(now), by, kind, text: words }] }, now) };
+/** One typed entry on the story's log (log-types.js: its fields, its writers) → { item } or a refusal */
+function logEntry(item, type, text, { by = "claude", now, fields = {}, cli = false, agent = false, kind } = {}) {
+  const typed = typedEntry(type, text, fields, { by, now, cli, agent, kind });
+  return typed.error ? typed : { item: touch({ ...item, log: [...(item.log || []), typed.entry] }, now) };
 }
 
+/** A tool's report on the log: `report` with the agent's role and verdict when its text names them, else a `note` */
+const logReport = (item, text, options) => logEntry(item, reportFields(text) ? "report" : "note", text, { ...options, fields: reportFields(text) || {}, kind: "report" });
+
 const resolution = (kind, fields, by, now) => ({ kind, ...Object.fromEntries(["to", "pr", "reason", "until"].filter((key) => fields[key] !== undefined).map((key) => [key, fields[key]])), by, at: iso(now) });
-const reports = (notes, by, at) => notes.flatMap((text) => String(text).match(/[\s\S]{1,2000}/g) || []).filter((text) => text.trim()).map((text) => ({ at, by: by || "trickster", kind: "report", text }));
+const reports = (notes, by, at) => notes.flatMap((text) => String(text).match(/[\s\S]{1,2000}/g) || []).filter((text) => text.trim()).map((text) => reportEntry(text, by, at));
 const event = (list, item, kind, data, { by = "you", now } = {}) => ({ status: 200, list, item, facts: [{ story: String(item.id), kind, by, ts: iso(now), data }] });
 const validDate = (date) => typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date;
 
@@ -66,4 +68,4 @@ function milestones(items) {
   }).join("\n") || "No milestones";
 }
 
-module.exports = { defaults, touch, applyFields, doneWhenGate, openSteps, moveReports, logEntry, resolution, reports, event, validDate, milestones };
+module.exports = { defaults, touch, applyFields, doneWhenGate, openSteps, moveReports, logEntry, logReport, resolution, reports, event, validDate, milestones };

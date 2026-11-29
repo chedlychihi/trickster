@@ -39,7 +39,7 @@ function one(list, entry, options) {
     const step = item?.steps?.find((one) => one.id === entry.step);
     if (!step) return { error: `no step ${entry.step}` };
     let next = item;
-    for (const text of movedText(step).match(/[\s\S]{1,2000}/g) || []) next = M.logEntry(next, "report", text, options).item || next;
+    for (const text of movedText(step).match(/[\s\S]{1,2000}/g) || []) next = M.logReport(next, text, options).item || next;
     const updated = { ...list, items: list.items.map((one) => one.id === item.id ? next : one) };
     return M.event(updated, next, "resolved", { kind: "moved", step: step.id, stepText: step.text, ...(step.details ? { stepDetails: step.details } : {}), stepAddedAt: step.addedAt || step.at }, options);
   }
@@ -84,7 +84,7 @@ function applyAll(list, plan, { known, now, clone, config, by, away }) {
     if (entry.kind === "auto") { applied.push(`#${id}.${entry.step}: to the log as a report`); continue; }
     const line = `${exitLine(entry)}${entry.reason ? ` (${entry.reason})` : ""}`;
     if (!away) {
-      const logged = M.logEntry(running.items.find((item) => item.id === id), "decision", `Sweep: ${line}`, { by, now });
+      const logged = M.logEntry(running.items.find((item) => item.id === id), "decision", `Sweep: ${line}`, { by, now, fields: { source: "sweep apply: the owner's picks" } });
       if (logged.item) running = { ...running, items: running.items.map((item) => item.id === id ? logged.item : item) };
     }
     applied.push(`#${id}: ${away ? "proposed (Away): " : ""}${line}`);

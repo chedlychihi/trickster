@@ -45,8 +45,14 @@ function resolve(list, ref, kind, fields = {}, { by = "you", now, agent = false,
     if (!String(fields.reason || "").trim() || fields.reason.length > 200) return refused(400, "wont-do needs a reason, at most 200 characters");
     data.reason = fields.reason;
   }
-  if (kind === "parked") {
-    if (!M.validDate(fields.until)) return refused(400, "Parked needs --until <YYYY-MM-DD date>");
+  if (kind === "parked" && step && fields.to !== undefined) {
+    // a step parked on another story (#313): out of the 10 open steps, its `story` names where it waits
+    const target = S.find(list, fields.to);
+    if (target.error) return target;
+    if (target.item.id === item.id) return refused(400, "Park a step on another story");
+    data.to = target.item.id;
+  } else if (kind === "parked") {
+    if (!M.validDate(fields.until)) return refused(400, "Parked needs --until <YYYY-MM-DD date>, or --to <story> for a step");
     data.until = fields.until;
   }
   return M.event(list, item, "resolved", data, { by, now });

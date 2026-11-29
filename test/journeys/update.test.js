@@ -237,7 +237,7 @@ test("journey update: format 3 turns a format 2 dev config's pin into \"dev\" wi
   const done = update(ROOT, p, sourceRepo(t));
   assert.equal(done.status, 0, done.stdout + done.stderr);
   const config = read(path.join(p.wt, "trickster.config.json")), notice = 'notice: the dev channel pins "dev"; the exact version is local (.trickster/pkg/current.json)';
-  assert.deepEqual([config.version, config.trickster, done.stdout.includes(notice)], [3, "dev", true], done.stdout);
+  assert.deepEqual([config.version, config.trickster, done.stdout.includes(notice)], [4, "dev", true], done.stdout);
   assert.deepEqual(require("../../scripts/lib/migrations").MIGRATIONS.find((one) => one.to === 3)?.config({ version: 2, trickster: "0.1.3", channel: "release" }), { version: 2, trickster: "0.1.3", channel: "release" });
 });
 

@@ -122,11 +122,11 @@ test("6. Each Undo posts its inverse with the answer's updatedAt and the story e
 
 test("Refused steps, ticks and notes: each status and text; nothing written", async (t) => {
   const { where, dashboard, send } = await setup(t);
-  where.patch(BARE, { steps: Array.from({ length: 30 }, (_, i) => ({ id: i + 1, text: `Step ${i + 1}`, done: false })), nextStep: 31 });
+  where.patch(BARE, { steps: Array.from({ length: 10 }, (_, i) => ({ id: i + 1, text: `Step ${i + 1}`, done: false })), nextStep: 11 });
   const saved = snapshot(where);
   await refused(send(PANEL, "steps", { text: "   " }), 400, /^A step is 1 to 120 characters: longer words go in the details$/);
   await refused(send(PANEL, "steps", { text: "x".repeat(121) }), 400, /^A step is 1 to 120 characters: longer words go in the details$/);
-  await refused(send(BARE, "steps", { text: "One more" }), 400, /^A story keeps at most 30 open steps$/);
+  await refused(send(BARE, "steps", { text: "One more" }), 400, /^(?=.*split)(?=.*park)/i); // #313: 10 open steps at most
   await refused(send(16, "steps", { text: "Late" }), 409, /^#16 is Done: a new step goes to the Inbox$/);
   await refused(send(PANEL, "steps/99", { done: true }), 404, /^No step 99 in #27$/);
   await refused(send(PANEL, "steps/3", { done: true }), 409, /^Step 3 is resolved wont-do: it has no tick$/);

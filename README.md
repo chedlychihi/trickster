@@ -80,7 +80,12 @@ facts log moves them, `trickster story watch` reads the merged PRs on GitHub (tw
 `trickster doctor --restore` rebuilds the list from the facts and the PRs. `trickster story check [--new] [--json]`
 (#313) prints each broken invariant of the list (8, `docs/specs/self-maintaining-stories.md`) with its story and fix
 command, then the forced facts; it never writes the list, saves its breaks to `<state>/check-snapshot.json`, and
-`--new` reports only breaks missing from that snapshot. `story log` and `story show --full` print every log entry. Phase 4: job cards (`trickster story card`,
+`--new` reports only breaks missing from that snapshot. `story log` and `story show --full` print every log entry.
+Steps and log entries are typed (#313 part 2): a step is a `todo`, a `question` (`story step <id> "<text>" --question`,
+`story answer <id>.<n> "<text>"` clears its Needs-you line) or `parked` (`story resolve <id>.<n> parked --to <story>`);
+a story keeps 10 open steps and a step 2000 characters, longer refused, never cut; `story log <id> --kind <type>` writes
+a typed entry with its fields (`--source`, `--verdict`, `--role`, `--sha`, `--pr`, `--exit`) or is refused naming them.
+`trickster update` types an older list (config format 4) and splits a story over 10 open steps. Phase 4: job cards (`trickster story card`,
 refused for a feature or fix story until its failing tests are recorded, except the light path), the orchestrator's check and batch, the
 planner (`trickster story plan --path`: the ranked path, the parallel work and the parked stories; it reads each story's spec
 and card for `Depends on` order and file or config-FORMAT clashes, and `card save` warns of another branch's overlap), the board sweep

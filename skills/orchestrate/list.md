@@ -47,7 +47,8 @@ mid-build. Inbox, Done and on-hold stories are exempt.
 ## Keep the list clean
 
 After each merge and each agent's report (`trickster:tracker` for a big pass):
-- Reports go to `story log <id> --kind report "<text>"`; decisions and notes use their log kinds, never steps.
+- Reports go to `story log <id> --kind report --role <agent> --verdict <verdict> "<text>"` (no verdict: `--kind note`);
+  decisions (`--source "<the owner's message>"`) and notes use their log types, never steps.
 - Resolve each open step before its story: `story resolve <id>[.<step>] done|moved|duplicate|wont-do|parked` with the
   merged PR, destination, user's reason or hold date as required; nothing closes automatically or is deleted.
 - Old Inbox items, woken snoozes and buried steps come up in the sweep, never in a question of their own.

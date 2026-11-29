@@ -26,7 +26,9 @@ function applyOwn(item, fact, now) {
       next.steps = next.steps.map((step) => {
         if (step.id !== Number(data.step)) return step;
         const { doneAt, doneBy, ...rest } = step;
-        return { ...rest, done: data.kind !== "parked", ...(data.kind !== "parked" ? { doneBy: by, doneAt: iso(at) } : {}), resolution };
+        // a step parked on another story is a `parked` step naming it (#313)
+        const parked = data.kind === "parked" && data.to !== undefined ? { type: "parked", story: Number(data.to) } : {};
+        return { ...rest, ...parked, done: data.kind !== "parked", ...(data.kind !== "parked" ? { doneBy: by, doneAt: iso(at) } : {}), resolution };
       });
     } else {
       next = moveTo(next, data.kind === "parked" ? "hold" : "done", { by, now: at, why: "resolved" });
@@ -73,7 +75,7 @@ function related(list, source, fact, counts, now) {
       // Long ideas become several bounded log entries, retaining their whole text.
       let next = item;
       for (let offset = 0; offset < text.length; offset += 2000) {
-        const entry = M.logEntry(next, "moved-in", text.slice(offset, offset + 2000), { by: fact.by, now: at });
+        const entry = M.logEntry(next, "moved-in", text.slice(offset, offset + 2000), { by: fact.by, now: at, fields: { from: source.id } });
         if (entry.item) next = entry.item;
       }
       return next;
