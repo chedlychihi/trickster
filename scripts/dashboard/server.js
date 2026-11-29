@@ -116,7 +116,9 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
 
   async function post(req, res, parts) {
     if (!tokenOk(req)) return send(res, 403, { error: "This button needs the dashboard's start token: reload the page" });
-    // Look OK feeds the merge gate: only the owner's page may send it (a browser's same-origin fetch), never an agent's call
+    // Look OK feeds the merge gate. This route asks for the start token, a same-origin Origin and Sec-Fetch-Site:
+    // same-origin (what the dashboard page's own fetch sends); look() then takes only a story in Your look. A local
+    // process that forges both headers still passes: the start token is the lock. The CLI fact path is unchanged.
     if (parts[0] === "api" && parts[1] === "story" && parts[3] === "look" && (req.headers["sec-fetch-site"] !== "same-origin" || !req.headers.origin))
       return send(res, 403, { error: "Look OK and Needs changes are the owner's: from the dashboard page only" });
     if (!/^application\/json\b/i.test(String(req.headers["content-type"] || ""))) return send(res, 415, { error: "A JSON body only" });
