@@ -5,14 +5,17 @@
 // backticks) reaches the same CLI, which finds --force anywhere, so the hook matches the words, not the launcher.
 // Only a leading echo with no $( or backtick is text. A commit message quoting the words is refused too (accepted).
 // The hook input carries agent_id only inside a subagent (agents-status.js reads it too); the story command's own
-// TRICKSTER_AGENT check is the second layer. Tests: test/journeys/story-facts-by-tool.test.js.
+// TRICKSTER_AGENT check is the second layer. Known limit of text matching: a variable (T=story; trickster $T fact …)
+// hides the words; agent_id plus TRICKSTER_AGENT are the boundary. Tests: test/journeys/story-facts-by-tool.test.js.
 const fs = require("node:fs");
 
 const FACT = /\bstory\s+fact\b([^\n]*)/i;
 
 /** The refusal for a command a subagent typed, or null */
 function refusal(command) {
-  for (const part of String(command || "").split(/&&|\|\||[;|\n]/)) {
+  // a line continuation (\ or PowerShell's backtick, then a newline) joins the lines; quotes drop, the shell strips them too
+  const joined = String(command || "").replace(/\\\r?\n|`\r?\n/g, " ");
+  for (const part of joined.split(/&&|\|\||[;|\n]/).map((one) => one.replace(/["']/g, ""))) {
     const found = FACT.exec(part);
     if (!found || (/^\s*echo\b/.test(part) && !/\$\(|`/.test(part))) continue;
     if (/(^|\s)--force\b/.test(part)) return "a subagent never forces a fact: only the main conversation repairs a record, with story fact … --force";
