@@ -97,8 +97,9 @@ function run(rest, { store, env, out, err, cwd }) {
   const facts = () => readFacts(store.factsFile).facts;
   if (rest[0] !== "apply") {
     const list = store.read(), session = readSession(store.dir);
-    const ctx = { now: store.now(), facts: facts(), clone: store.clone(), kindOf: (id) => list.items.find((item) => item.id === id)?.kind || null };
-    const swept = sweep(list, { ...ctx, session, config: store.config });
+    const ctx = { now: store.now(), facts: facts(), clone: store.clone(), kindOf: (id) => list.items.find((item) => item.id === id)?.kind || null,
+      config: store.config, specs: require("./specs").specSources(store, list.items) };
+    const swept = sweep(list, { ...ctx, session });
     out(rest.includes("--json") ? JSON.stringify(swept, null, 2) : sweepText(list, swept, planText(list, session, ctx)));
     return 0;
   }

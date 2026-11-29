@@ -3,6 +3,8 @@
 // orchestrator adds the goal and the parked reasons. Read-only. Tests: test/planner.test.js, test/journeys/planner.test.js.
 const { storyEstimate } = require("./estimates");
 const { localIdOf } = require("./sync");
+const { covers } = require("./cards");
+const { merged } = require("./check-invariants");
 
 const PATH_SIZE = 6;
 const POSTPONED_AFTER = 2;
@@ -16,21 +18,34 @@ const EMPTY = "Nothing open: add a story or pick from the Inbox";
 
 const isOpen = (item) => item.level !== "main" && !["done", "inbox", "hold"].includes(item.stage);
 const openOf = (list) => (list?.items || []).filter(isOpen);
-const waitIds = (item) => (item.after || []).filter((entry) => entry.id !== undefined).map((entry) => entry.id);
+const afterIds = (item) => (item.after || []).filter((entry) => entry.id !== undefined).map((entry) => entry.id);
+// A story's waits: its after links and its spec's Depends on (docs/specs/spec-aware-planner.md), never itself
+const waitsOf = (specs) => (item) => [...new Set([...afterIds(item), ...(specs?.get(item.id)?.depends || [])])].filter((id) => id !== item.id);
 /** The open stories that wait on `id` directly */
-const waitersOf = (open, id) => open.filter((item) => waitIds(item).includes(id)).map((item) => item.id).sort((a, b) => a - b);
+const waitersOf = (open, id, waitIds = waitsOf()) => open.filter((item) => waitIds(item).includes(id)).map((item) => item.id).sort((a, b) => a - b);
 const shortName = (title) => String(title ?? "").split(":")[0].trim().slice(0, 40);
 const hasTag = (item, tag) => item.tag === tag;
 // The Next order: the stories' own order numbers (no number counts as 0)
 const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0);
 
-/** Pure: the path in rank order → { path: [{ id, title, unblocks, minutes, few, shipBlocker }], cycles: [[ids]] }. ctx: storyEstimate's */
+/** Pure: the open stories whose linked PR merged (a merged fact) with no start after it (#317) → [{ id, pr }] */
+function mergedOf(list, facts, clone = null) {
+  return openOf(list).flatMap((item) => {
+    if (!merged(item, facts, { clone })) return [];
+    const at = Math.max(...(facts || []).filter((one) => one.kind === "merged" && localIdOf(one, clone) === item.id && Number(one.data?.pr) === Number(item.link.pr)).map((one) => Date.parse(one.ts)));
+    return startedAfter(item, facts, at, clone) ? [] : [{ id: item.id, pr: item.link.pr }];
+  });
+}
+
+/** Pure: the path in rank order → { path: [{ id, title, unblocks, minutes, few, shipBlocker }], cycles: [[ids]] }. ctx: storyEstimate's + specs */
 function rankPath(list, ctx = {}) {
-  const open = openOf(list);
+  const gone = new Set(mergedOf(list, ctx.facts, ctx.clone).map((one) => one.id));
+  const open = openOf(list).filter((item) => !gone.has(item.id));
+  const waitIds = waitsOf(ctx.specs);
   const byId = new Map(open.map((item) => [item.id, item]));
   const entries = new Map(open.map((item) => {
     const estimated = storyEstimate(item, ctx);
-    return [item.id, { id: item.id, title: item.title, unblocks: waitersOf(open, item.id), minutes: estimated.total, few: estimated.few, shipBlocker: hasTag(item, "ship-blocker") }];
+    return [item.id, { id: item.id, title: item.title, unblocks: waitersOf(open, item.id, waitIds), minutes: estimated.total, few: estimated.few, shipBlocker: hasTag(item, "ship-blocker") }];
   }));
   const key = (item) => [hasTag(item, "ship-blocker") ? 0 : 1, hasTag(item, "leverage") ? 0 : 1, -entries.get(item.id).unblocks.length, IN_PROGRESS.includes(item.stage) ? 0 : 1];
   const rank = (a, b) => key(a).reduce((diff, value, at) => diff || value - key(b)[at], 0) || byOrder(a, b) || entries.get(a.id).minutes - entries.get(b.id).minutes || a.id - b.id;
@@ -51,7 +66,13 @@ function rankPath(list, ctx = {}) {
   // A cycle's stories leave the path, and so does every story waiting on one that left (placed order: waits come first)
   const looped = new Set(cycles.flat());
   for (const id of placed) if (waitIds(byId.get(id)).some((wait) => looped.has(wait))) looped.add(id);
-  return { path: placed.filter((id) => !looped.has(id)).slice(0, PATH_SIZE).map((id) => entries.get(id)), cycles };
+  // In progress stories and their open waits (placed before them) are always on the path; the cap counts the others
+  const kept = placed.filter((id) => !looped.has(id));
+  const must = new Set();
+  const keep = (id) => { if (must.has(id) || !byId.has(id)) return; must.add(id); waitIds(byId.get(id)).forEach(keep); };
+  kept.filter((id) => IN_PROGRESS.includes(byId.get(id).stage)).forEach(keep);
+  let others = 0;
+  return { path: kept.filter((id) => must.has(id) || (others < PATH_SIZE && ++others)).map((id) => entries.get(id)), cycles };
 }
 
 /** Pure: one story per lane, in path order → { you, agents: [ids], testWriter } (null: nothing for that lane); clone: this clone's id */
@@ -64,12 +85,14 @@ function parallelNow(path, list, facts, slots, clone = null) {
   return { you, agents, testWriter };
 }
 
-/** Pure: the open stories off the path that no path story waits on (the parked ones), in Next order */
-function offPath(list, path) {
+/** Pure: the open stories off the path that no path story waits on (the parked ones), in Next order; facts: merged ones left out */
+function offPath(list, path, facts = [], clone = null) {
   const on = new Set((path || []).map((entry) => entry.id));
+  const gone = new Set(mergedOf(list, facts, clone).map((one) => one.id));
   const open = openOf(list);
-  const needed = new Set(open.filter((item) => on.has(item.id)).flatMap(waitIds));
-  return open.filter((item) => !on.has(item.id) && !needed.has(item.id)).sort((a, b) => byOrder(a, b) || a.id - b.id);
+  const needed = new Set(open.filter((item) => on.has(item.id)).flatMap(afterIds));
+  // An in-progress story is always on the path: off it, it merged (Merged, not moved) or sits in a cycle (its own line)
+  return open.filter((item) => !on.has(item.id) && !gone.has(item.id) && !needed.has(item.id) && !IN_PROGRESS.includes(item.stage)).sort((a, b) => byOrder(a, b) || a.id - b.id);
 }
 
 // A start after `at`: an agent started on the story, or a stage move past To do
@@ -92,26 +115,55 @@ function postponed(list, session, facts, clone = null) {
   });
 }
 
+/** Pure: the clashing path pairs → [{ a, b, files, format }], a < b: a file of one covers a file of the other (shared files
+ * left out), or both claim a config FORMAT above `version`; a spec both stories share counts for neither (one spec, one plan) */
+function clashesOf(path, specs, { version = 0, shared = [] } = {}) {
+  const own = (entry, other) => {
+    const keys = new Set((other.sources || []).map((one) => one.key));
+    const sources = entry.sources ? entry.sources.filter((one) => !keys.has(one.key)) : [entry];
+    return { files: sources.flatMap((one) => one.files).filter((file) => !shared.includes(file)), formats: sources.flatMap((one) => one.formats).filter((n) => n > version) };
+  };
+  const ids = [...new Set((path || []).map((entry) => entry.id))].filter((id) => specs?.has(id)).sort((a, b) => a - b);
+  return ids.flatMap((a, at) => ids.slice(at + 1).flatMap((b) => {
+    const [one, two] = [own(specs.get(a), specs.get(b)), own(specs.get(b), specs.get(a))];
+    const files = [...new Set(one.files.flatMap((x) => two.files.flatMap((y) => (covers(x, y) ? [y] : covers(y, x) ? [x] : []))))];
+    const format = one.formats.filter((n) => two.formats.includes(n)).sort((x, y) => x - y)[0] ?? null;
+    return files.length || format !== null ? [{ a, b, files, format }] : [];
+  }));
+}
+
 const named = (list, id) => `#${id} (${shortName(list.items.find((item) => item.id === id)?.title)})`;
 /** Pure: a path story's line, "#id (short name) · <minutes> min · unblocks #a, #b" */
 const pathLine = (entry) => `#${entry.id} (${shortName(entry.title)}) · ${entry.minutes} min${entry.shipBlocker ? " · unblocks every ship" : entry.unblocks.length ? ` · unblocks ${entry.unblocks.map((id) => `#${id}`).join(", ")}` : ""}${entry.few ? " · few runs" : ""}`;
 
-/** Pure: `trickster story plan --path`'s text: Path, Parallel now, Parked, then Postponed and cycles when any. ctx: storyEstimate's + clone */
+const listed = (files) => (files.length > 3 ? `${files.slice(0, 3).join(", ")} and ${files.length - 3} more` : files.join(", "));
+/** Pure: a clash's line, "#a (short name) and #b (short name) both change <files> [and] claim config FORMAT <n>" */
+const clashLine = (list, clash) => `${named(list, clash.a)} and ${named(list, clash.b)} both ${[clash.files.length ? `change ${listed(clash.files)}` : "", clash.format !== null ? `claim config FORMAT ${clash.format}` : ""].filter(Boolean).join(" and ")}`;
+/** Pure: the path's clashes with the project's config (ctx.config: version, planner.sharedFiles); none without ctx.specs */
+const pathClashes = (path, ctx) => (ctx.specs ? clashesOf(path, ctx.specs, { version: ctx.config?.version ?? 0, shared: ctx.config?.planner?.sharedFiles || [] }) : []);
+
+/** Pure: `trickster story plan --path`'s text: Path, Parallel now, Parked, then Merged, not moved, Postponed, Clashes, cycles and
+ * Specs not read when any. ctx: storyEstimate's + clone, specs (specs.js's specSources) and config */
 function planText(list, session, ctx = {}) {
   if (!openOf(list).length) return EMPTY;
   const { path, cycles } = rankPath(list, ctx);
+  const gone = mergedOf(list, ctx.facts, ctx.clone);
+  const clashes = pathClashes(path, ctx);
   const lanes = parallelNow(path, list, ctx.facts, SLOTS, ctx.clone);
   const late = postponed(list, session, ctx.facts, ctx.clone);
-  const parked = offPath(list, path);
+  const parked = offPath(list, path, ctx.facts, ctx.clone);
   return [
     "Path", ...path.map((entry, at) => `  ${at + 1}. ${pathLine(entry)}`),
     "Parallel now", `  you: ${lanes.you === null ? "none" : named(list, lanes.you)}`,
     `  agents (${SLOTS} slots): ${lanes.agents.map((id) => named(list, id)).join(", ") || "none"}`,
     `  test-writer: ${lanes.testWriter === null ? "none" : named(list, lanes.testWriter)}`,
     "Parked", ...(parked.length ? parked.map((item) => `  ${named(list, item.id)}`) : ["  none"]),
+    ...(gone.length ? ["Merged, not moved", ...gone.map((one) => `  ${named(list, one.id)}: PR #${one.pr} merged: move it (story set ${one.id} --stage done)`)] : []),
     ...(late.length ? ["Postponed", ...late.map((one) => `  ${one.line}`)] : []),
+    ...(clashes.length ? ["Clashes", ...clashes.map((clash) => `  ${clashLine(list, clash)}`)] : []),
     ...cycles.map((cycle) => `Cycle in after: ${cycle.map((id) => `#${id}`).join(" → ")}: never planned until one wait goes (story set <id> --after none)`),
+    ...(ctx.specs?.note ? [`Specs not read: ${ctx.specs.note}`] : []),
   ].join("\n");
 }
 
-module.exports = { PATH_SIZE, SLOTS, isOpen, shortName, rankPath, parallelNow, offPath, postponed, pathLine, planText };
+module.exports = { PATH_SIZE, SLOTS, isOpen, shortName, rankPath, mergedOf, clashesOf, pathClashes, parallelNow, offPath, postponed, pathLine, planText };

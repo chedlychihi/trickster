@@ -72,18 +72,19 @@ function quickWinsOf(items, triage, rehome, ctx, limit) {
   return all.sort((a, b) => b.unblocks.length - a.unblocks.length || Number(b.leverage) - Number(a.leverage) || a.minutes - b.minutes || a.id - b.id).slice(0, limit);
 }
 
-/** The planner's part (docs/specs/planner.md): the path, Parallel now, Parked, Postponed and cycles */
+/** The planner's part (docs/specs/planner.md, spec-aware-planner.md): the path, Parallel now, Parked, Postponed, cycles, clashes and merged */
 function pathOf(list, session, ctx) {
   const { path, cycles } = planner.rankPath(list, ctx);
-  return { path, parallel: planner.parallelNow(path, list, ctx.facts, planner.SLOTS, ctx.clone), parked: planner.offPath(list, path).map((item) => item.id),
-    postponed: planner.postponed(list, session, ctx.facts, ctx.clone), cycles };
+  return { path, parallel: planner.parallelNow(path, list, ctx.facts, planner.SLOTS, ctx.clone), parked: planner.offPath(list, path, ctx.facts, ctx.clone).map((item) => item.id),
+    postponed: planner.postponed(list, session, ctx.facts, ctx.clone), cycles, clashes: planner.pathClashes(path, ctx), merged: planner.mergedOf(list, ctx.facts, ctx.clone).map((one) => one.id) };
 }
 
-/** Pure: the sweep of a list → { triage, rehome, quickWins, path, auto, counts }; ctx: { now, facts, session, config, clone, kindOf } */
-function sweep(list, { now = Date.now(), facts = [], session = null, config, clone = null, kindOf } = {}) {
+/** Pure: the sweep of a list → { triage, rehome, quickWins, path, auto, counts }; ctx: { now, facts, session, config, clone, kindOf, specs }
+ * (specs: specs.js's sources; without them, as on the dashboard, no Depends on order and no clashes) */
+function sweep(list, { now = Date.now(), facts = [], session = null, config, clone = null, kindOf, specs } = {}) {
   const items = list?.items || [];
   const { perSection, quickWins: most } = config.sweep;
-  const ctx = { facts, now, clone, ...(kindOf ? { kindOf } : {}) };
+  const ctx = { facts, now, clone, config, ...(kindOf ? { kindOf } : {}), ...(specs ? { specs } : {}) };
   const triage = triageOf(items, { now, facts, clone });
   const { rehome, auto } = buriedOf(items, now);
   const quickWins = quickWinsOf(items, triage, rehome, ctx, most);

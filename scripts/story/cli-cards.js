@@ -44,6 +44,8 @@ function card(rest, { store, out, err, local, cwd, env }) {
       if (!Cards.FORS.includes(who)) return fail(`--for is one of ${Cards.FORS.join(", ")}`);
       Cards.saveCard(store.dir, found.item.id, text, { for: who, path: route, now: store.now() });
       out(`Card saved on #${found.item.id} (for ${who})`);
+      // Never a refusal: another open branch changing the same file is a warning (docs/specs/spec-aware-planner.md, Flow 7)
+      for (const line of require("./specs").overlapWarnings(store, found.item.id, Cards.pathsIn(Cards.sectionsOf(text).Files))) err(line);
       return 0;
     }
     case "show": {
