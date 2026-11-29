@@ -98,7 +98,10 @@ test("events: the 21st stream is 503", async (t) => {
 
 // Rewritten for part 3 (dashboard-part3.md, "Layout"): the By-main-story Board draws the part `lanes`; the part 2 columns
 // `col-<stage>` are the Flat view's (`?group=off`), and a part answers with the page's query
-const IDS = ["head", "needs-you", "running", "inbox", "colheads", "lanes", "after-merge", "nav-counts"];
+// rewritten for #342 (docs/specs/board-redesign.md): the Needs you strip is the header's needs-you popover (top-needs),
+// Running now is the In flight band (inflight); Flat is the default, By main story (colheads, lanes) is ?group=main
+const IDS = ["head", "inflight", "inbox", "board-cols", "rail-agents", "first-use", "done", "after-merge", "nav-counts", "top-live", "top-needs"];
+const GROUPED = ["colheads", "lanes"];
 const FLAT = ["card-1", "card-3", "col-todo", "col-building"];
 
 test("parts: each id answers the same outerHTML as that element of the full page", async (t) => {
@@ -110,6 +113,13 @@ test("parts: each id answers the same outerHTML as that element of the full page
     assert.equal(answer.status, 200, id);
     assert.ok(partOf(board, id), `the Board has data-part="${id}"`);
     assert.equal(answer.body, partOf(board, id), id);
+  }
+  const grouped = (await ask(dashboard, "/?group=main")).body;
+  for (const id of GROUPED) {
+    const answer = await ask(dashboard, `/api/part/${id}?group=main`);
+    assert.equal(answer.status, 200, id);
+    assert.ok(partOf(grouped, id), `By main story has data-part="${id}"`);
+    assert.equal(answer.body, partOf(grouped, id), id);
   }
   const flat = (await ask(dashboard, "/?group=off")).body;
   for (const id of FLAT) {
@@ -127,7 +137,7 @@ test("parts: each id answers the same outerHTML as that element of the full page
   assert.ok(partOf(story, "panel-2"));
 });
 
-test("parts: needs-you exists when empty; a hostile title stays escaped", async (t) => {
+test("parts: the needs-you popover (top-needs, #342) exists when empty; a hostile title stays escaped", async (t) => {
   const where = fixture(t);
   const dashboard = await serve(t, where.main);
   const full = await ask(dashboard, "/api/part/card-2");
@@ -135,10 +145,10 @@ test("parts: needs-you exists when empty; a hostile title stays escaped", async 
   assert.doesNotMatch(full.body, /<img src=x/);
   assert.match(full.body, /&lt;img src=x/);
   edit(where, 2, { needs: null });
-  const empty = await ask(dashboard, "/api/part/needs-you");
+  const empty = await ask(dashboard, "/api/part/top-needs");
   assert.equal(empty.status, 200);
-  assert.match(empty.body, /^<div\b[^>]*\sdata-part="needs-you"/);
-  assert.equal(partOf((await ask(dashboard, "/")).body, "needs-you"), empty.body);
+  assert.match(empty.body, /^<div\b[^>]*\sdata-part="top-needs"/);
+  assert.equal(partOf((await ask(dashboard, "/")).body, "top-needs"), empty.body);
 });
 
 test("parts: a removed story, card-0, card-1e3 and __proto__ are 404; a drawer that throws is 500 and the stream lives", async (t) => {

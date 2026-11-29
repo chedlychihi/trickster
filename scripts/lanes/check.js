@@ -47,7 +47,7 @@ async function lanes(ctx, plan, { failFast = false } = {}) {
     if (!approved) result = { name: lane.name, status: "red", reason: "unapproved", seconds: 0, attempts: [] };
     else {
       console.log(`${lane.name}: running ${lane.command}`);
-      result = await runCachedLane(root, lane, { trust, pass, cache, noCache: plan.noCache, signal: run.signal });
+      result = await runCachedLane(root, lane, { trust, pass, cache, noCache: plan.noCache, signal: run.signal, onTail: (lines) => run.tail(index, lines) });
     }
     if (cap.capped && result.reason) result.reason = capReason(result.reason, cap);
     run.end(index, result);

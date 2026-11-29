@@ -4,7 +4,7 @@
 // replan"; "Next 2 hours" gone. Pure renders of a hand-made state (data.js's shape), no server.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { filters } = require("../scripts/dashboard/board-head");
+const { filterRow: filters } = require("../scripts/dashboard/board-head");
 const { todayPage } = require("../scripts/dashboard/lists");
 
 const NOW = Date.parse("2026-11-27T10:00:00Z");

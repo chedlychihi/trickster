@@ -87,7 +87,8 @@ function redPr(t, pr, { lane, tests = [], reason }) {
 /** One group of the train: built on the current base, gated once, merged in order, split in halves when red */
 async function runGroup(t, prs) {
   if (!prs.length) return;
-  const { ctx, gate, repo } = t, root = ctx.root;
+  const { ctx, gate, repo } = t, root = ctx.root, step = t.record?.step || (() => {});
+  step("sync", "running");
   git(root, "fetch", "--quiet", "origin", `+refs/heads/${t.base}:refs/remotes/origin/${t.base}`);
   const base = git(root, "rev-parse", `origin/${t.base}`);
   const first = build(root, base, prs.map((pr) => ({ ...pr, head: pr.headRefOid })));
@@ -106,14 +107,17 @@ async function runGroup(t, prs) {
   // every PR of the group is in the gated tip, or nothing is gated or pushed
   if (left.length) throw new Error(`Train: PR #${last.number}'s Version commit does not merge onto ${t.base} with PR ${listOf(members)}: nothing pushed`);
   t.tip = tip;
+  step("sync", "green"); step("merge gate", "running");
   try { await localGate(ctx, gate, { ...last, headRefOid: tip }, { local: true }); } catch (error) {
     if (!error.red) throw error;
     t.red = true;
+    step("merge gate", "red");
     if (members.length === 1) return redPr(t, last, error.red);
     console.log(`Train: PR ${listOf(members)}: red: split ${halves(members).map(listOf).join(" | ")}`);
     for (const half of halves(members)) await runGroup(t, half);
     return;
   }
+  step("merge gate", "green"); step("merge", "running");
   let expected = base, lastMerge = null;
   for (const [i, pr] of members.entries()) {
     const now = remoteNow(t, pr);
@@ -137,22 +141,39 @@ async function runGroup(t, prs) {
     fact(pr, "merged", { pr: pr.number, base: t.base, sha: lastMerge, train: members.length });
     expected = lastMerge;
   }
+  step("merge", "green");
   let as = "";
   if (version) {
+    step("tag", "running");
     git(root, "fetch", "--quiet", "origin", `+refs/heads/${t.base}:refs/remotes/origin/${t.base}`);
     // one tag for the group, only on the tree the gate tested
-    if (git(root, "rev-parse", `origin/${t.base}^{tree}`) === git(root, "rev-parse", `${tip}^{tree}`)) { released(ctx, repo, last, version); as = ` as v${version}`; }
+    if (git(root, "rev-parse", `origin/${t.base}^{tree}`) === git(root, "rev-parse", `${tip}^{tree}`)) { released(ctx, repo, last, version); as = ` as v${version}`; step("tag", "green"); }
     else console.log(`Train: ${t.base} is not the gated tree after the merges; v${version} not tagged`);
   }
   console.log(`Train: PR ${listOf(members)}: green, merged${as}${lastMerge ? ` (${lastMerge.slice(0, 7)})` : ""}`);
 }
 
-/** The train's Running now row (the dashboard reads <state>/checks/<id>.json): one per train */
+/**
+ * The train's In flight row (the dashboard reads <state>/checks/<id>.json): one per train, with its steps sync, merge
+ * gate, merge, tag ({ name, status, startedAt, seconds }; docs/specs/board-redesign.md "In flight band") → { step, write }
+ */
 function runRecord(ctx, count) {
   const file = path.join(ctx.state, "checks", `${Date.now()}-train-${process.pid}.json`), at = new Date().toISOString();
-  const write = (status) => writeJson(file, { at, pid: process.pid, branch: `train · ${count} PR${count === 1 ? "" : "s"}`, lanes: [{ name: "merge gate", status }] });
-  write("running");
-  return write;
+  const steps = ["sync", "merge gate", "merge", "tag"].map((name) => ({ name, status: "waiting" }));
+  const write = (status) => writeJson(file, { at, pid: process.pid, kind: "train", branch: `train · ${count} PR${count === 1 ? "" : "s"}`, steps,
+    lanes: [{ name: "merge gate", status }] });
+  const step = (name, status) => {
+    const one = steps.find((entry) => entry.name === name), now = new Date().toISOString();
+    if (status === "running") Object.assign(one, { status, startedAt: one.startedAt || now });
+    else Object.assign(one, { status, seconds: one.startedAt ? Math.round((Date.parse(now) - Date.parse(one.startedAt)) / 1000) : 0 });
+    write(status === "red" ? "red" : "running");
+  };
+  const finish = (status) => {
+    for (const one of steps) if (["waiting", "running"].includes(one.status)) one.status = one.status === "running" && status !== "green" ? status : "skipped";
+    write(status);
+  };
+  step("sync", "running");
+  return { step, finish };
 }
 
 async function main(args, cwd = process.cwd()) {
@@ -164,7 +185,7 @@ async function main(args, cwd = process.cwd()) {
   // Away may merge a train (docs/specs/merge-train.md, Flow 3); a single `merge <pr>` in Away stays refused
   const lock = await mergeLock(ctx.root, "train");
   const t = { ctx, repo, base, red: false };
-  let write = null;
+  let record = null;
   try {
     clearStaleRefs(ctx.root);
     t.gate = baseGate(ctx.root, base);
@@ -179,7 +200,7 @@ async function main(args, cwd = process.cwd()) {
     if (!numbers.length) { console.log("Train: no PR is ready"); return 0; }
     lock.relabel(listOf(numbers));
     console.log(`Train: PR ${listOf(numbers)}`);
-    write = runRecord(ctx, numbers.length);
+    record = t.record = runRecord(ctx, numbers.length);
     await runGroup(t, numbers.map((number) => candidates.find((pr) => pr.number === number)));
     t.done = true;
     return t.stopped ? 1 : 0;
@@ -187,7 +208,7 @@ async function main(args, cwd = process.cwd()) {
     try { git(ctx.root, "update-ref", "-d", `refs/trickster-merge/${process.pid}`); } catch { /* none left */ }
     lock.release();
     const status = t.stopped ? "stopped" : t.done && !t.red ? "green" : "red";
-    if (write) { write(status); appendRun(ctx, "train", { sha: t.tip, lanes: [], status, started }); }
+    if (record) { record.finish(status); appendRun(ctx, "train", { sha: t.tip, lanes: [], status, started }); }
   }
 }
 

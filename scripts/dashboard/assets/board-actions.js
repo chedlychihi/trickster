@@ -21,6 +21,21 @@
       const form = triage.closest("[data-inbox-item]").querySelector(`[data-exit="${triage.dataset.triage}"]`);
       form.hidden = false; form.querySelector("input, select")?.focus();
     }
+    const verdict = target.closest("[data-look]");
+    if (verdict) {
+      event.preventDefault(); // the button sits in the card's link
+      const id = verdict.dataset.storyId, body = { verdict: verdict.dataset.look };
+      if (body.verdict === "changes") { body.text = window.prompt?.(`What needs to change on #${id}?`) || ""; if (!body.text.trim()) return; }
+      verdict.disabled = true;
+      try { await post(`/api/story/${id}/look`, body); kit.toast(body.verdict === "ok" ? `#${id}: Look OK` : `#${id}: needs changes, noted`); kit.refresh?.(); }
+      catch (error) { kit.toast(error.message); verdict.disabled = false; }
+    }
+    const used = target.closest("[data-mark-used]");
+    if (used) {
+      used.disabled = true;
+      try { await post(`/api/story/${used.dataset.storyId}/first-use`, {}); kit.toast(`#${used.dataset.storyId} marked used`); kit.refresh?.(); }
+      catch (error) { kit.toast(error.message); used.disabled = false; }
+    }
     const row = target.closest("[data-check-running]");
     if (row && target.closest("[data-stop]")) row.querySelector("[data-stop-box]").hidden = false;
     if (row && target.closest("[data-stop-cancel]")) row.querySelector("[data-stop-box]").hidden = true;

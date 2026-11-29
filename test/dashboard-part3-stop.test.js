@@ -117,3 +117,26 @@ test("Stop: a stop request older than 12 h is removed by the next check's clean-
   assert.equal(fs.existsSync(old), false, "older than 12 h: removed");
   assert.equal(fs.existsSync(fresh), true, "a fresh request stays");
 });
+
+// #342 part 1 (docs/specs/board-redesign.md, "In flight band", Data source): while a lane runs, the lane worker writes
+// its last 6 lines into the check record next to the lane (`tail`), at most once a second.
+const TAIL = `const fs = require("node:fs"); const path = require("node:path");
+for (let i = 1; i <= 10; i += 1) console.log("line " + i);
+const dir = path.resolve("..");
+const deadline = Date.now() + 40000;
+(function poll() { if (fs.existsSync(path.join(dir, "release")) || Date.now() > deadline) return; setTimeout(poll, 50); })();
+`;
+
+test("tail: while lane A runs, its record carries the lane's last 6 lines, newest last", async (t) => {
+  const p = setup(t, TAIL);
+  const run = start(t, p, p.wt);
+  const lines = (lane) => [].concat(lane?.tail ?? []).join("\n").split(/\r?\n/).filter(Boolean);
+  const { record } = await until(() => {
+    const found = recordOf(p, "feature/x");
+    return found && lines(found.record.lanes[0]).includes("line 10") ? found : null;
+  }, "lane A's tail in the running record", 15000);
+  assert.equal(record.lanes[0].status, "running", "written while the lane runs");
+  assert.deepEqual(lines(record.lanes[0]), ["line 5", "line 6", "line 7", "line 8", "line 9", "line 10"]);
+  p.release();
+  await run.done;
+});

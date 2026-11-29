@@ -57,7 +57,8 @@ Builds after: #278 (its `localGate {local:true}` and bump-after-green), #288 (sa
 ## Shows in
 
 - Chat and notices: `Train: PR #a, #b, #c: green, merged as vX` or `red: split …`, one line each.
-- Dashboard Running now: one row per train (`train · n PRs · lane`), from a run record (`appendRun`, `acquireHeavy`).
+- Dashboard In flight band (#342): one row per train (`train · n PRs`), its record's `steps` sync → merge gate → merge → tag
+  drawn as the graph (`<state>/checks/<id>-train-<pid>.json`).
 - Each story's log: `merged (train of n)` or `red (train: lane …)`.
 
 ## Spec values

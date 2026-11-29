@@ -109,4 +109,4 @@ function released(ctx, repo, pr, version) {
   }
 }
 
-module.exports = { main, ready, mergeLock, mergePr, released, PR_FIELDS };
+module.exports = { main, ready, mergeLock, mergePr, released, hasFact, PR_FIELDS };

@@ -21,7 +21,7 @@ function spawnWorker() {
   });
 }
 
-function attempt(root, lane, env, signal) {
+function attempt(root, lane, env, signal, onTail) {
   return new Promise((resolve) => {
     const start = performance.now();
     const worker = spawnWorker();
@@ -30,7 +30,7 @@ function attempt(root, lane, env, signal) {
     let result;
     let diagnostic = "";
     worker.stderr.on("data", (chunk) => { diagnostic += chunk; });
-    worker.on("message", (message) => { result = message; });
+    worker.on("message", (message) => { if (Array.isArray(message?.tail)) onTail?.(message.tail); else result = message; });
     worker.on("error", (error) => { result = { error: error.message }; });
     worker.on("close", () => {
       signal?.removeEventListener("abort", abort);
@@ -56,7 +56,7 @@ function attempt(root, lane, env, signal) {
 const withLoadFactor = (env) => (cpuCap().capped && env.TRICKSTER_LOAD_FACTOR === undefined ? { ...env, TRICKSTER_LOAD_FACTOR: "3" } : env);
 
 async function runLane(root, lane, { trust = trustDir(root), pass = [], env = process.env,
-  reuse, save, onWait = console.log, signal } = {}) {
+  reuse, save, onWait = console.log, signal, onTail } = {}) {
   if (!trust) throw new Error(`not in a git checkout: ${root}`);
   const startedAt = new Date().toISOString();
   const stopped = () => ({ name: lane.name, status: "stopped", startedAt, seconds: 0, attempts: [] });
@@ -75,7 +75,7 @@ async function runLane(root, lane, { trust = trustDir(root), pass = [], env = pr
   try {
     if (signal?.aborted) return stopped();
     const cached = await reuse?.(); // after acquiring: another worktree may have just saved a green result
-    const one = cached || await attempt(root, lane, withLoadFactor(scrubEnvironment(env, pass)), signal);
+    const one = cached || await attempt(root, lane, withLoadFactor(scrubEnvironment(env, pass)), signal, onTail);
     if (!cached) await save?.(one); // publish before releasing the lock
     return { ...one, name: lane.name, startedAt, seconds: (performance.now() - start) / 1000,
       attempts: cached ? [] : [one], ...(waited ? { waited, output: `${waited}\n${one.output || ""}` } : {}) };

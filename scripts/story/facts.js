@@ -10,10 +10,11 @@ const path = require("node:path");
 const KINDS = ["added", "agent-started", "agent-resumed", "agent-stopped", "tests-written", "built", "fixes", "approved", "queued", "red", "pr", "shipped", "look-asked", "look-ok", "merged", "closed", "hold", "unhold", "forced", "removed", "merged-into"];
 KINDS.push("codex-started", "codex-done", "codex-red");
 KINDS.push("resolved", "triaged", "main-added", "main-renamed", "main-merged", "main-retired");
+KINDS.push("first-use"); // a story waiting for its first real use, then used (docs/specs/board-redesign.md "Waiting first use")
 const STORYLESS = ["hook-failed", "learned"];
 // The data a kind cannot do without (the tests-first commit with its failing count: spec round 6); missing: refused
 const REQUIRED = { added: ["title"], "tests-written": ["branch", "commit", "failing"], pr: ["pr"], merged: ["pr"], closed: ["pr"], forced: ["fields", "reason"], "merged-into": ["into"] };
-Object.assign(REQUIRED, { resolved: ["kind"], triaged: ["exit"], "main-added": ["title"], "main-renamed": ["title"], "main-merged": ["into"], "main-retired": [] });
+Object.assign(REQUIRED, { "first-use": ["value"], resolved: ["kind"], triaged: ["exit"], "main-added": ["title"], "main-renamed": ["title"], "main-merged": ["into"], "main-retired": [] });
 const { STAGE_IDS, lookup } = require("./stages");
 const MAX_LINE = 4000;
 const MAX_TEXT = 300;
@@ -43,6 +44,7 @@ function problemOf(fact, extra = []) {
   const lacking = required.filter((key) => [undefined, null, ""].includes(fact.data?.[key]));
   if (lacking.length) return `a ${fact.kind} fact needs data ${required.join(", ")} (missing: ${lacking.join(", ")})`;
   if (fact.kind === "resolved" && !require("./resolve").KINDS.includes(fact.data.kind)) return "A resolved fact needs kind done, moved, duplicate, wont-do or parked";
+  if (fact.kind === "first-use" && !["waiting", "done"].includes(fact.data.value)) return "A first-use fact is waiting or done";
   if (fact.kind === "triaged" && !["accept", "duplicate", "decline", "snooze"].includes(fact.data.exit)) return "A triaged fact needs exit accept, duplicate, decline or snooze";
   return fact.kind === "forced" ? forcedProblem(fact.data.fields) : null;
 }

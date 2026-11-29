@@ -1,0 +1,40 @@
+// Card peek (docs/specs/board-redesign.md "Card peek"): Space on a focused card, or a click held on it, opens it in place
+// (`data-peek`; board.css widens it); one card at a time; Esc closes. A held click that opened the peek does not open
+// the story panel.
+(function () {
+  const HOLD_MS = 450;
+  let timer = null, held = false;
+  const close = () => { for (const one of document.querySelectorAll("a.story-card[data-peek]")) one.removeAttribute("data-peek"); };
+  function peek(card) {
+    const was = card.hasAttribute("data-peek");
+    close();
+    if (was) return;
+    card.setAttribute("data-peek", "");
+    for (const slot of card.querySelectorAll(".peek-shot[data-src]")) {
+      if (slot.querySelector("img")) continue;
+      const img = document.createElement("img");
+      img.setAttribute("src", slot.dataset.src); img.setAttribute("alt", slot.dataset.alt || ""); img.setAttribute("loading", "lazy");
+      slot.append(img);
+    }
+  }
+  document.addEventListener("keydown", (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const card = document.activeElement?.closest?.("a.story-card[data-story]");
+    if (event.key === " " && card) { event.preventDefault(); peek(card); }
+    else if (event.key === "Escape" && document.querySelector("a.story-card[data-peek]")) { event.preventDefault(); close(); }
+  });
+  document.addEventListener("pointerdown", (event) => {
+    const card = event.target.closest?.("a.story-card[data-story]");
+    if (!card || event.button !== 0) return;
+    held = false;
+    timer = setTimeout(() => { held = true; peek(card); }, HOLD_MS);
+  });
+  for (const type of ["pointerup", "pointerleave", "pointercancel"]) document.addEventListener(type, () => { clearTimeout(timer); });
+  // a #peek-<id> link opens that card's peek (shareable; the screen check shoots it)
+  const linked = /^#peek-(\d+)$/.exec(location.hash || "");
+  const target = linked && document.querySelector(`a.story-card[data-story="${linked[1]}"]`);
+  if (target) peek(target);
+  document.addEventListener("click", (event) => {
+    if (held && event.target.closest?.("a.story-card[data-story]")) { event.preventDefault(); held = false; }
+  });
+})();

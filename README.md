@@ -98,13 +98,19 @@ and card for `Depends on` order and file or config-FORMAT clashes, and `card sav
 (`trickster story sweep [--json]`, `sweep apply <file>`: triage, re-homes, quick wins and the path in one round), watch and learn (#329: `trickster story learn` at session end and Batch done reads this session's transcript on this machine, redacts secrets and sends only a small pack of your prompts, inline, to a haiku agent `prompt-reader` on the same model provider as the session; `learn --apply` files a cause repeated 3 times as an Inbox idea with its evidence, nothing else changes; off: `learn.enabled` false, other keys `learn.minFindings`, `maxIdeas`, `tokenCap`, `timeoutSeconds`), the
 hooks that track running agents and check PR bodies, `trickster doctor --audit`, and overrides of core agents,
 skills and rules (`trickster rule`). Phase 6: `trickster dashboard [--port N] [--restart | --ensure]`, a local dashboard on
-127.0.0.1 (Board with Running now, story panel, to-do list, Checks, Runs, and your project's extension pages);
+127.0.0.1 (Board, story panel, to-do list, Checks, Runs, What changed, and your project's extension pages);
 it prints its address and a start token every button needs. Dashboard part 1 adds the dark palette, stage glyphs,
 44 icons, the main and More sidebar groups, and a scrolling phone top bar. `dashboard.theme` overrides the shared
 tokens, for example `"dashboard": { "theme": { "accent": "#ff0000", "stage-building": "#00ff00" } }`.
 The [dashboard spec](docs/specs/dashboard.md) lists every token; the config check names unknown tokens and unsafe
 values. Dashboard part 3 (#74) adds main-story swimlanes and Flat view, shareable URL filters, card signals, Inbox
-triage, answers, check Stop requests, After merge by day and On hold; Needs you's Sweep row opens the read-only `/sweep`. Running now is on the Board; `/running` and
+triage, answers, check Stop requests, After merge by day and On hold; Needs you's Sweep row opens the read-only `/sweep`. #342 part 1 redraws the Board: a three-zone header with the
+needs-you popover, a stage bar whose legend filters (`?stage=`), Flat columns with an end rail for empty stages (By
+main story is `?group=main`), the In flight band (running checks, ships and trains with their live console), a rail
+(agents and last runs, Waiting first use: `trickster story fact <id> first-use waiting`, Mark used), the Done fold and
+the Inbox drawer (`i`, keys 1/2/3/H). `trickster changes [--since <date|24h|7d|handoff>]` and `/changes` list merged
+work by main story; session start and the hand-off print the same digest and warn about a stale dashboard or plugin.
+`/running` and
 `/today` return 404. `dashboard.wip` sets advisory column limits (1–99); `dashboard.stageHints` overrides column hints
 (up to 120 characters). The implementation is under acceptance checks; supplied-test conflicts and the Windows
 process-tree and visual checks remain open. Dashboard part 4 (#75) draws the story panel whole (head, chips, stepper,

@@ -34,6 +34,14 @@ async function ship(ctx, opts) {
   const started = Date.now();
   let code = 1, sha = source(ctx.root).sha, lanes = [], reason;
   const stop = (exit, line) => { code = exit; console.error(line); return exit; };
+  // The In flight band's steps (docs/specs/board-redesign.md): sync, then the check's lanes, then push and PR, written into the
+  // check record (check-record.js keeps ctx.steps and its writer)
+  const steps = [{ name: "sync", status: "running", startedAt: new Date().toISOString() }, { name: "push", status: "waiting" }, { name: "PR", status: "waiting" }];
+  const step = (name, status) => {
+    const one = steps.find((entry) => entry.name === name), now = Date.now();
+    Object.assign(one, status === "running" ? { status, startedAt: new Date(now).toISOString() } : { status, seconds: one.startedAt ? Math.round((now - Date.parse(one.startedAt)) / 1000) : 0 });
+    ctx.recordWrite?.();
+  };
   // The unapproved lanes stop the ship before a lane runs or anything is pushed; agents report the list, never approve.
   const unapproved = (base) => {
     const rows = unapprovedLanes(ctx, { light: true, base });
@@ -67,6 +75,8 @@ async function ship(ctx, opts) {
     sha = source(ctx.root).sha;
     if (sync.conflicts) return stop(3, `Conflict with origin/${base}: ${sync.conflicts.join(", ")}. Resolve the merge, then ship again`);
     Object.assign(ctx, context(ctx.root));
+    step("sync", "green");
+    ctx.steps = steps;
     const currentFormat = healed(template(ctx.root, ctx.config));
     if (!currentFormat.ok) return stop(2, currentFormat.errors.join("\n"));
     if (isProtected(ctx.config, ctx.branch)) return stop(2, `Never ship protected branch ${ctx.branch}`);
@@ -88,7 +98,9 @@ async function ship(ctx, opts) {
     const repo = requireRepo(ctx);
     // gh's login first: a push whose PR step then fails leaves a pushed branch with no PR and no status
     try { gh(["auth", "status"], { cwd: ctx.root }); } catch (error) { return stop(1, `gh is not logged in or unreachable (${error.message}); run gh auth login, then ship again`); }
+    step("push", "running");
     git(ctx.root, "push", "--set-upstream", "origin", `${sha}:refs/heads/${ctx.branch}`);
+    step("push", "green"); step("PR", "running");
     // Match our branch in this repository even while GitHub reports a stale head SHA after the push.
     const find = () => ghJson(["pr", "list", "--repo", repo, "--state", "open", "--head", ctx.branch, "--base", base,
       "--json", "number,url,headRefName,isCrossRepository", "--limit", "100"], { cwd: ctx.root })
@@ -111,8 +123,11 @@ async function ship(ctx, opts) {
         if (recorded.error) throw new Error(recorded.error);
       }
     }
+    step("PR", "green");
     console.log(pr.url); code = 0; return code;
-  } finally { appendRun(ctx, "ship", { sha, lanes, status: code === 0 ? "green" : "red", reason, started }); }
+  } finally {
+    for (const one of steps) if (["running", "waiting"].includes(one.status)) one.status = one.status === "running" ? "red" : "skipped";
+    ctx.recordWrite?.(); appendRun(ctx, "ship", { sha, lanes, status: code === 0 ? "green" : "red", reason, started }); }
 }
 async function main(args, cwd = process.cwd()) {
   let opts;
