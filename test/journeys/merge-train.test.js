@@ -71,6 +71,7 @@ test("green: 3 PRs, one gate run, 3 merge commits in order, the Version commit o
   const records = fs.readdirSync(path.join(p.state, "checks")).filter((name) => name.includes("-train-")).map((name) => JSON.parse(fs.readFileSync(path.join(p.state, "checks", name), "utf8")));
   assert.deepEqual(records.map((one) => (one.steps || []).map((step) => [step.name, step.status])),
     [[["sync", "green"], ["merge gate", "green"], ["merge", "green"], ["tag", "green"]]], "sync, merge gate, merge, tag, each done");
+  assert.deepEqual(records.map((one) => one.prs), [[1, 2, 3]], "the record names the PRs it holds (the board drops them from needs you, #363)");
   assert.deepEqual(p.left(), { worktrees: [], refs: [] }, "refs and worktrees gone after green");
 });
 

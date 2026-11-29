@@ -43,6 +43,26 @@ test("8. a story whose PR the merge train holds is not 'needs you' anywhere and 
   assert.match(text(oneByAttr(page, "data-story", String(run.P.p4))), /train/, "the card shows the train as its agent");
 });
 
+// 8, negative: a train that does not hold the PR right now leaves the story waiting on the owner
+const NOT_HELD = {
+  "its process is dead": { pid: 4194307, prs: [159] },
+  "its lanes and steps finished green": { prs: [159], done: "green" },
+  "its lanes and steps finished red": { prs: [159], done: "red" },
+  "it holds a different PR": { prs: [160] },
+};
+for (const [name, how] of Object.entries(NOT_HELD)) {
+  test(`8. a train whose ${name} does not hold part 4: it still needs you`, async (t) => {
+    const run = await truth(t);
+    const status = how.done || "running";
+    fs.writeFileSync(path.join(run.where.dir, "checks", "5000-train.json"), JSON.stringify({ at: stamp(60000), pid: how.pid || process.pid, kind: "train", branch: "train · 1 PR", prs: how.prs,
+      steps: [{ name: "merge", status, startedAt: stamp(60000) }], lanes: [{ name: "merge gate", status }] }));
+    const page = await run.get("/", run.withPrs);
+    assert.equal(byAttr(oneByAttr(page, "data-needs-pop"), "data-need", String(run.P.p4)).length, 1, "in the popover");
+    assert.equal(text(oneByAttr(oneByAttr(page, "data-rail-main", String(run.P.main)), "data-needs-marker")), "1 needs you");
+    assert.match(text(oneByAttr(oneByAttr(page, "data-rail-main", String(run.P.main)), "data-rail-part", String(run.P.p4))), /waiting merge/);
+  });
+}
+
 test("9. an agent without a story has no empty cell; its last command is its first words or its file name", async (t) => {
   const where = board3(t);
   fs.writeFileSync(path.join(where.dir, "agents-active.json"), JSON.stringify([
