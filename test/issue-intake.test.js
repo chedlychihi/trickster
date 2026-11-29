@@ -114,7 +114,8 @@ test("doctor: an unreadable story store gives one note line and leaves the exit 
 
 test("welcome: the orchestrate child gets at least 4000 ms", () => {
   const text = fs.readFileSync(path.join(ROOT, "scripts", "hooks", "welcome.js"), "utf8");
-  const call = text.match(/"story", "orchestrate"\], root, (\d+)\)/);
+  const call = text.match(/"story", "orchestrate"\], root, (orchestrateTimeout\(\)|\d+)\)/);
   assert.ok(call, "the orchestrate call passes its own timeout");
-  assert.ok(Number(call[1]) >= 4000, `timeout ${call[1]} ms`);
+  const ms = call[1] === "orchestrateTimeout()" ? require(path.join(ROOT, "scripts", "hooks", "welcome.js")).orchestrateTimeout({}) : Number(call[1]);
+  assert.ok(ms >= 4000, `timeout ${ms} ms`);
 });
