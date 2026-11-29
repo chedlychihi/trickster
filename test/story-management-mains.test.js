@@ -109,7 +109,7 @@ test("the stale clock: touchedAt moves with a step, a log entry, a fact or a set
   p.ok("add", "Clocked");
   const stamps = [p.item(1).touchedAt];
   assert.ok(Date.parse(stamps[0]) > 0, "a new story is touched");
-  for (const args of [["step", "1", "one"], ["log", "1", "--kind", "note", "n"], ["fact", "1", "built"], ["set", "1", "--about", "x"]]) {
+  for (const args of [["step", "1", "one"], ["log", "1", "--kind", "note", "n"], ["fact", "1", "built", "--force", "test setup: no tool wrote it"], ["set", "1", "--about", "x"]]) {
     const before = Date.parse(p.item(1).touchedAt);
     const wait = Date.now() + 15;
     while (Date.now() < wait); // the clock must tick between two writes

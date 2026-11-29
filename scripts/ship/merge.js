@@ -60,7 +60,7 @@ function ready(ctx, gate, repo, pr, { approved = false } = {}) {
   const { story, store } = linkedStory(ctx.root, gate.config, { number: pr.number, title: pr.title, branch: pr.headRefName });
   if (story && needsTests(story, gate.config) && !testsWrittenOf(store, story.id)) throw new Error(`#${story.id} has no tests-written fact`);
   if (story && gate.config.ui?.lookStep && !hasFact(store, story.id, "look-ok", "you"))
-    throw new Error(`#${story.id} needs the user's Look OK before merge (trickster story fact ${story.id} look-ok --by you)`);
+    throw new Error(`#${story.id} needs the user's Look OK before merge (record it: trickster story fact ${story.id} look-ok --by you --force "the owner's Look OK")`);
   if (approved && !(story && hasFact(store, story.id, "approved"))) throw new Error(`PR #${pr.number}: ${story ? `#${story.id} has no approved fact` : "no story linked"}`);
   return { story, store, checks };
 }

@@ -202,3 +202,12 @@ is not split (story check names it); the update backs the list up as `stories.js
 Review 28-11 (APPROVED); owner 28-11: these choices are accepted as built (a report needs `role` and `verdict`; an old
 `moved-in` has `from: null`; a Done story is not split; the `.before-types.bak` backup), and so is the migration's
 split of #64, #84 and #313 into mains. `stories.caps.openPerMain` stays until part 5, whose `REPAIRS` step removes it.
+Part 3 tests first: commit "Tests first: #313 part 3 facts by tools (failing)" (7 failing). Part 3 built 29-11 (`scripts/story/fact-lines.js`,
+`facts.js` `handProblem`/`stamp`, the agent-stop hook): `via` is top-level and stamped on every fact the store writes (`hook` for
+the hook, `tool` for the rest, `forced` for `--force` and `set --force`); a core kind typed by hand is refused naming its tool
+(`story fact <id> <kind> --force "<reason>"` repairs, main conversation only), an extension kind stays allowed by hand (owner
+29-11); the hook writes `tests-written`, `built` and `approved` from the fact and verdict lines (a bad line: one `finding`, `sha`
+`none` when it names no commit), `approved` and the report entry from `verdict:`; with no such line the first line (`DONE`,
+`APPROVED`) still gives `built` and `approved`, so older reports keep working; `trickster ship` records `pr` and `shipped`; Codex
+collect records via `tool`. The retro's gathered.json lists the forced facts. Old tests that typed a core fact switched to
+`--force`, assertions unchanged.

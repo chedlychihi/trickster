@@ -39,8 +39,8 @@ file of this folder is read only at the step that names it (`trickster rule skil
 
 ## The state is the story list
 
-A fresh session resumes from it. **Every change of state is a fact in the same turn** (an agent starts or stops, a
-branch is built, a PR opens or merges): facts move stage, agent and PR; reports use the log, never steps. Nothing lives only in the
+A fresh session resumes from it. **Every change of state is a fact in the same turn, written by its tool or hook, never by hand** (an agent starts or stops, a
+branch is built, a PR opens or merges; a wrong one is repaired with `story fact … --force "<reason>"`): facts move stage, agent and PR; reports use the log, never steps. Nothing lives only in the
 conversation; long output goes to files. Related stories are a round: one branch and one PR. Details: `list.md`.
 
 ## Priorities

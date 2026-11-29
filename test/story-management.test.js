@@ -79,7 +79,7 @@ test("journey: closing a story with an open step is refused naming it; resolve t
   p.ok("resolve", "1.2", "wont-do", "--reason", "the form does it");
   refused(p.run("resolve", "1", "done", "--pr", "9"), /merge/i);
   assert.notEqual(p.item(1).stage, "done", "done needs the story's merge fact");
-  p.ok("fact", "1", "merged", "--data", '{"pr":9}');
+  p.ok("fact", "1", "merged", "--force", "test setup: no tool wrote it", "--data", '{"pr":9}');
   const { resolution } = p.item(1);
   assert.deepEqual([p.item(1).stage, resolution.kind, resolution.pr], ["done", "done", 9], "the merge writes the resolution");
   assert.ok(resolution.by && resolution.at);
@@ -105,7 +105,7 @@ test("journey (#276): a merged story whose only open steps are reports ends Done
   const report = "pr-shipper: PR #9 opened, checks green";
   list.items[0] = { ...list.items[0], steps: [{ id: 1, text: report, done: false, at: list.items[0].addedAt, addedAt: list.items[0].addedAt, stage: "todo" }], nextStep: 2 };
   fs.writeFileSync(path.join(p.state, "stories.json"), JSON.stringify(list, null, 2));
-  p.ok("fact", "1", "merged", "--data", '{"pr":9}');
+  p.ok("fact", "1", "merged", "--force", "test setup: no tool wrote it", "--data", '{"pr":9}');
   const item = p.item(1);
   assert.deepEqual([item.stage, item.resolution?.kind, item.resolution?.pr], ["done", "done", 9], "the merge closes it");
   assert.equal(item.steps.filter((step) => !step.done && !step.resolution).length, 0, "no open step is left");
@@ -130,7 +130,7 @@ test("journey (#276): a merge left pending by a to-do closes on the next fact on
   list.items[0] = { ...list.items[0], stage: "merge", steps: [{ id: 1, text: report, done: false, at, addedAt: at, stage: "merge" }], nextStep: 2,
     pendingMerge: { story: "1", kind: "merged", by: "watcher", ts: at, data: { pr: 9 } } };
   fs.writeFileSync(path.join(p.state, "stories.json"), JSON.stringify(list, null, 2));
-  p.ok("fact", "1", "agent-stopped", "--data", '{"role":"pr-shipper"}');
+  p.ok("fact", "1", "agent-stopped", "--force", "test setup: no tool wrote it", "--data", '{"role":"pr-shipper"}');
   const item = p.item(1);
   assert.deepEqual([item.stage, item.resolution?.kind, item.resolution?.pr, item.pendingMerge], ["done", "done", 9, undefined], "the pending merge closes it");
   assert.ok(item.log.some((entry) => entry.kind === "report" && entry.text.includes(report)), "the report is in the log");
@@ -178,7 +178,7 @@ test("journey: a snooze by date and by --on <n> comes back to the Inbox", (t) =>
   assert.ok(!p.item(3).snoozeUntil, "a date that has come: back in the Inbox");
   p.ok("triage", "4", "snooze", "--on", "1");
   assert.equal(p.item(4).snoozeOn, 1);
-  p.ok("fact", "1", "built");
+  p.ok("fact", "1", "built", "--force", "test setup: no tool wrote it");
   assert.ok(!p.item(4).snoozeOn, "#1 had a new fact: back in the Inbox");
   assert.equal(p.item(2).snoozeUntil, "2099-01-01", "the other snooze stays");
   refused(p.run("triage", "2", "snooze", "--until", "tomorrow"), /date|YYYY/i);
