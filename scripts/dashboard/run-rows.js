@@ -7,7 +7,7 @@ const { stageGlyph } = require("./stages");
 const { waitingIn } = require("./registry");
 const pendingLane = (lane) => ["running", "waiting"].includes(lane.status);
 const alive = (pid) => { if (!Number.isInteger(pid) || pid <= 0) return false; try { process.kill(pid, 0); return true; } catch (error) { return error.code === "EPERM"; } };
-const isRunning = (run, now = Date.now()) => run.lanes.some(pendingLane) && (now - Date.parse(run.at) < 12 * 3600000 || alive(run.pid));
+const isRunning = (run, now = Date.now()) => run.lanes.some(pendingLane) && (Number.isInteger(run.pid) && run.pid > 0 ? alive(run.pid) : now - Date.parse(run.at) < 12 * 3600000);
 const resultOf = (run, now) => run.stopped || (run.lanes.some(pendingLane) && !isRunning(run, now)) ? "stopped" : run.red || run.lanes.some((lane) => lane.status === "red") ? "failed" : "passed";
 const nameOf = (run) => run.pr ? `PR #${run.pr}` : run.branch || `check ${new Date(run.at || 0).toLocaleTimeString("en-GB")}`;
 const minutes = (seconds) => `${Math.max(0, Math.round((seconds || 0) / 60))} min`;
