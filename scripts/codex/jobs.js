@@ -15,7 +15,7 @@ const jobFile = (store, id) => path.join(store.dir, "codex", `${id}.json`);
 const readJob = (store, id) => readJson(jobFile(store, id), null);
 const saveJob = (store, job) => writeJson(jobFile(store, job.id), job);
 const record = (store, job, kind, data = {}) => {
-  const result = store.record({ story: job.id, kind, by: "codex", data: { branch: job.branch, worktree: job.worktree, ...data } });
+  const result = store.record({ story: job.id, kind, by: "codex", via: "tool", data: { branch: job.branch, worktree: job.worktree, ...data } });
   if (result.error) throw new Error(result.error);
 };
 

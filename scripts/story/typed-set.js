@@ -32,7 +32,7 @@ function typedSet(store, id, fields, { by = "claude", force, actor = by, now = s
   const typed = Object.fromEntries(Object.entries(fields).filter(([key]) => !decided.includes(key)));
   let result = Object.keys(typed).length || !decided.length ? store.change((list) => S.setStory(list, String(id), typed, { by, now, expect, kinds: store.kinds, config: store.config })) : { status: 200, item };
   if (!result.error && forcedKeys.length) {
-    const recorded = store.record({ story: String(id), kind: "forced", by: actor, data: { fields: forced, reason: force } });
+    const recorded = store.record({ story: String(id), kind: "forced", by: actor, via: "forced", data: { fields: forced, reason: force } });
     if (recorded.error) return { status: 409, error: recorded.error };
     result = { status: 200, item: store.read().items.find((one) => String(one.id) === String(id)) };
   }

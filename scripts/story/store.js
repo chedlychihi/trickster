@@ -50,9 +50,9 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
         const known = new Set(before.items.map((item) => item.id));
         const kept = new Set(result.list.items.map((item) => item.id));
         const created = result.restoring ? [] : result.list.items.filter((one) => !known.has(one.id));
-        const added = created.map((item) => ({ story: refOf(item.id, clone()), kind: "added", by: item.by, ts: item.addedAt,
+        const added = created.map((item) => Facts.stamp({ story: refOf(item.id, clone()), kind: "added", by: item.by, ts: item.addedAt,
           data: Object.fromEntries(["title", "details", "kind", "stage", "level", "milestone", "doneWhen", "parent"].filter((key) => item[key] !== undefined).map((key) => [key, item[key]])) }));
-        const events = (result.facts || []).map((fact) => ({ ...fact, story: refOf(Number(fact.story), clone()), ts: fact.ts || new Date(now()).toISOString() }));
+        const events = (result.facts || []).map((fact) => Facts.stamp({ ...fact, story: refOf(Number(fact.story), clone()), ts: fact.ts || new Date(now()).toISOString() }));
         for (const fact of events) {
           const problem = Facts.problemOf(fact, factKinds);
           if (problem) return { status: 400, error: problem };
@@ -72,7 +72,7 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
         // A story deleted or merged into another leaves its fact, so a restore never brings it back
         for (const item of result.restoring ? [] : before.items.filter((one) => !kept.has(one.id))) {
           const into = result.removed?.id === item.id && result.item ? { into: refOf(result.item.id, clone()) } : null;
-          Facts.appendFact(factsFile, { story: refOf(item.id, clone()), kind: into ? "merged-into" : "removed", by: "claude", data: into || {} }, now());
+          Facts.appendFact(factsFile, Facts.stamp({ story: refOf(item.id, clone()), kind: into ? "merged-into" : "removed", by: "claude", data: into || {} }), now());
         }
         result.list = { ...result.list, next: Math.max(result.list.next, before.next) };
         writeJson(file, result.list);
@@ -122,7 +122,7 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
       if (author) return { status: 400, error: author };
       story = own ? refOf(ref.id, clone()) : `${ref.clone}-${ref.id}`;
     }
-    Facts.appendFact(factsFile, { ...fact, story }, now());
+    Facts.appendFact(factsFile, Facts.stamp({ ...fact, story }), now());
     if (!then) return { status: 200 };
     const done = reconcile();
     return done.error ? { status: 200, warning: `Fact recorded, stories not reconciled: ${done.error}` } : { status: 200, refusals: done.refusals || [] };

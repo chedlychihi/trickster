@@ -2,7 +2,9 @@
 // Hooks PreToolUse (Agent), SubagentStart, PostToolUse (inside a subagent) and SubagentStop: the running agents keep
 // their own list (<state>/agents-active.json, the status line's) and their facts: a start is agent-started (with the
 // branch a job card's brief names), a SubagentStart or a tool use with no entry (a resume by message) agent-resumed,
-// a stop agent-stopped (its entry off), a builder's DONE report built, a card-reviewer's APPROVED approved (and the
+// a stop agent-stopped (its entry off), then the facts of the report's own lines (#313 part 3, scripts/story/fact-lines.js:
+// `fact: tests-written …`, `fact: built …`, `verdict: APPROVED sha=…`, each `via: hook`; a bad line writes a finding, no fact);
+// with no such line a builder's DONE first line still gives built, a card-reviewer's APPROVED approved (and the
 // hand-off's auto-ship, scripts/ship/auto-ship.js); the
 // story's stage and agent follow from the facts. The one refusal (exit 2): a builder or Codex job started on a story
 // whose card needs its tests-written fact (cards.js, the tests-first gate), or naming no story while prGate.testsFirst
@@ -15,6 +17,7 @@ const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { loadConfig } = require("../lib/config");
 const { openStore } = require("../story/store");
 const { gateRefusal, mainStoryRefusal } = require("../story/cards");
+const { parseReport, linesOf } = require("../story/fact-lines");
 
 const HOOK = "agents-status";
 const THROTTLE_MS = 20000;
@@ -124,7 +127,8 @@ function tool(input, ctx) {
     // The hand-back's message is the agent's real report: its first line waits on the entry for the stop
     if (input.tool_name === "SubagentHandback") {
       const report = firstLine(input.tool_input?.message);
-      return report ? Object.assign(mine, { report, agentId: input.agent_id }) && entries : null;
+      const lines = linesOf(input.tool_input?.message).slice(0, 8).map((line) => clip(line, 300));
+      return report ? Object.assign(mine, { report, agentId: input.agent_id }, lines.length ? { lines } : {}) && entries : null;
     }
     if (mine.doingAt && ctx.now - Date.parse(mine.doingAt) < THROTTLE_MS) return null;
     const args = input.tool_input || {};
@@ -156,12 +160,23 @@ function stop(input, ctx) {
   const report = mine?.report || firstLine(input.last_assistant_message);
   const agentId = input.agent_id || mine?.agentId || null;
   fact(ctx, id, "agent-stopped", { role, agentId });
-  if (BUILDS.includes(role) && /^DONE(?!_WITH_CONCERNS)/.test(report)) fact(ctx, id, "built", { agentId, ...handoffOf(id, ctx) });
-  const approved = role === "card-reviewer" && /^APPROVED/.test(report);
-  if (approved) fact(ctx, id, "approved", { agentId });
+  // The report's own fact and verdict lines: the hand-back's (kept on the entry), else the last message's
+  const parsed = parseReport(mine?.lines?.length ? mine.lines : input.last_assistant_message, role);
   // A report goes to the story's log, never a step (#276)
+  const log = (type, text, fields) => ctx.store.change((list) => require("../story/stories").withItem(list, String(id), (item) => require("../story/management").logEntry(item, type, clip(text, 300), { by: "hook", now: ctx.now, fields, kind: type === "report" ? "report" : undefined }), { now: ctx.now }));
   const note = (text) => ctx.store.change((list) => require("../story/stories").withItem(list, String(id), (item) => require("../story/management").logReport(item, clip(text, 300), { by: "hook", now: ctx.now }), { now: ctx.now }));
-  if (report) note(`${role}: ${report}`);
+  const bad = [...parsed.bad];
+  for (const one of parsed.facts) {
+    const refused = require("../story/facts").authorProblem({ kind: one.kind, by: role }, ctx.store.dir, id);
+    if (refused) bad.push({ line: `fact: ${one.kind}`, why: refused }); else fact(ctx, id, one.kind, { agentId, ...one.data, ...(one.kind === "built" ? handoffOf(id, ctx) : {}) });
+  }
+  // no fact line: the first line still decides, as before the fact lines
+  if (!parsed.facts.some((one) => one.kind === "built") && BUILDS.includes(role) && /^DONE(?!_WITH_CONCERNS)/.test(report)) fact(ctx, id, "built", { agentId, ...handoffOf(id, ctx) });
+  const approved = role === "card-reviewer" && (parsed.verdict ? parsed.verdict.verdict === "APPROVED" : /^APPROVED/.test(report));
+  if (approved) fact(ctx, id, "approved", { agentId });
+  for (const one of bad) log("finding", `fact line not recorded: "${clip(one.line, 150)}": ${one.why}`, { sha: /commit=([0-9a-f]{7,40})/i.exec(one.line)?.[1] || "none" });
+  if (parsed.verdict) log("report", `${role}: ${parsed.verdict.verdict} sha=${parsed.verdict.sha}${report ? ` (${report})` : ""}`, { role, ...parsed.verdict });
+  else if (report) note(`${role}: ${report}`);
   if (approved) note(require("../ship/auto-ship").autoShip(ctx.root, ctx.store, id)); // #228
   return 0;
 }
