@@ -100,7 +100,7 @@ test("events: the 21st stream is 503", async (t) => {
 // `col-<stage>` are the Flat view's (`?group=off`), and a part answers with the page's query
 // rewritten for #342 (docs/specs/board-redesign.md): the Needs you strip is the header's needs-you popover (top-needs),
 // Running now is the In flight band (inflight); Flat is the default, By main story (colheads, lanes) is ?group=main
-const IDS = ["head", "inflight", "inbox", "board-cols", "rail-agents", "first-use", "done", "after-merge", "nav-counts", "top-live", "top-needs"];
+const IDS = ["head", "inflight", "inbox", "board-cols", "first-use", "done", "after-merge", "nav-counts", "top-live", "top-needs"];
 const GROUPED = ["colheads", "lanes"];
 const FLAT = ["card-1", "card-3", "col-todo", "col-building"];
 

@@ -38,6 +38,19 @@ test("Waiting first use: stories with a first-use waiting fact, Done left out; M
   assert.equal(byAttr(await get(dashboard), "data-first-use", open).length, 0, "the row goes");
 });
 
+test("Waiting first use: no panel while no story waits; one appears with the first, and goes with Mark used", async (t) => {
+  const { storyProject } = require("./helpers/story-mgmt");
+  const p = storyProject(t, { project: { name: "shop", owner: "alice" } });
+  p.ok("add", "Lane lock", "--kind", "feature");
+  const id = p.id("Lane lock");
+  const dashboard = await serve(t, p.main);
+  assert.equal(byAttr(await get(dashboard), "data-panel", "first-use").length, 0, "0 stories: hidden");
+  p.ok("fact", String(id), "first-use", "waiting");
+  assert.equal(byAttr(oneByAttr(await get(dashboard), "data-panel", "first-use"), "data-first-use").length, 1);
+  assert.equal((await post(dashboard, `/api/story/${id}/first-use`, {})).status, 200);
+  assert.equal(byAttr(await get(dashboard), "data-panel", "first-use").length, 0, "used: hidden again");
+});
+
 // Card peek content (spec "Card peek", final-board-peek.png): `[data-peek-body]` inside the card (board.css shows it on
 // `[data-peek]`): the open steps (`[data-peek-step]`, 4 at most, then "+N more"), escaped; the pictures from /api/pictures
 // (Your look: its Before/After cover; any other card: thumbnails, made by board-peek.js from `data-src` when the peek opens)
