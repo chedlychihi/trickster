@@ -2,7 +2,7 @@
 // would run, and every lane the branch adds or changes against the merge-base's config, that this clone has not
 // approved, each with the one line that approves it. Lane names: config and extension lanes, `screenshot` for
 // ui.screenshotLane, `local-check` for a custom prGate.localCheck. Tests: test/ship-approvals.test.js.
-const { isApproved, approveLine, passNames } = require("./approval");
+const { refusal, approveLine, passNames } = require("./approval");
 const { allLanes, changedFiles, mergeBase, makePlan } = require("./plan");
 const { git } = require("../ship/context");
 const { parseConfig, CONFIG_FILE } = require("../lib/config");
@@ -41,14 +41,14 @@ function unapprovedLanes(ctx, opts = {}) {
   const passChanged = !before || passNames(before.env.pass).join() !== passNames(config.env.pass).join();
   return laneRows(config)
     .filter((row) => selected.has(row.name) || (extras && ["screenshot", "local-check"].includes(row.name)) || passChanged || was.get(row.name) !== row.command)
-    .filter((row) => !isApproved(trust, row.command, config.env.pass))
-    .map((row) => ({ ...row, pass: passNames(config.env.pass) }));
+    .map((row) => ({ ...row, pass: passNames(config.env.pass), why: refusal(trust, row.command, config.env.pass, ctx.root) }))
+    .filter((row) => row.why !== null);
 }
 
 /** The stop text: each lane, its command and its approve line; `footer` says who approves and what follows */
 function unapprovedText(rows, root, footer = "Approve them from the main conversation, then ship again. Agents never approve: report this list.") {
   return ["Unapproved lanes (the owner approves each in chat; Claude Code asks first):",
-    ...rows.flatMap((row) => [`- ${row.name}: ${row.command}${row.pass.length ? ` with env.pass ${row.pass.join(", ")}` : ""}`, `  ${approveLine(row.name, root)}`]),
+    ...rows.flatMap((row) => [`- ${row.name}: ${row.command}${row.pass.length ? ` with env.pass ${row.pass.join(", ")}` : ""}${row.why ? ` ${row.why}` : ""}`, `  ${approveLine(row.name, root)}`]),
     footer].join("\n");
 }
 

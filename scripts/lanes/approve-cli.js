@@ -7,10 +7,13 @@ const path = require("node:path");
 const { git } = require("../ship/context");
 const { loadConfig, CONFIG_FILE } = require("../lib/config");
 const { trustDir } = require("../lib/main-checkout");
-const { record, isApproved } = require("./approval");
+const { record, isApproved, keys, readSaved, testParts } = require("./approval");
 const { laneRows } = require("./unapproved");
 
-const approved = (dir, command, pass) => { try { return isApproved(dir, command, pass); } catch { return false; } }; // a bad file shows when written
+// Every key saved (an approval from before #315 lacks the head key); a bad file shows when written
+const approved = (dir, command, pass) => {
+  try { const saved = readSaved(dir); return isApproved(dir, command, pass) && keys(command, pass).every((key) => saved[key] === true); } catch { return false; }
+};
 
 function main(args, { cwd = process.cwd(), out = console.log, err = (line) => process.stderr.write(`${line}\n`) } = {}) {
   const [name] = args;
@@ -27,7 +30,7 @@ function main(args, { cwd = process.cwd(), out = console.log, err = (line) => pr
     return 1;
   }
   const trust = trustDir(top), file = path.join(trust, "approvals.json"), pass = config.env.pass;
-  const said = `Approved in this clone: lane ${name} runs ${lane.command}${pass.length ? ` with env.pass ${[...new Set(pass)].sort().join(", ")}` : ""}`;
+  const said = `Approved in this clone: lane ${name} runs ${lane.command}${pass.length ? ` with env.pass ${[...new Set(pass)].sort().join(", ")}` : ""}${testParts(lane.command) ? "; test file paths under test/ may change without a new approval" : ""}`;
   if (approved(trust, lane.command, pass)) { out(`${said}; already approved; ${file}`); return 0; }
   let reason;
   try {
