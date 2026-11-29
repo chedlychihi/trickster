@@ -145,7 +145,7 @@ Order (phases; each adds its tests; fixture configs are written by hand until ph
      sync from merged PRs), estimates, the story check, hand-offs, the retro (lenses, page); the story-state hook; the
      work tag. Tests: `test/phase3-stories.test.js`, `test/journeys/two-clones.test.js`.
   4. Agents, skills, rules: agents explore-cheap, spec-reviewer, builder, card-reviewer, ci-fixer, docs-checker,
-     pr-shipper, retro, test-writer, tracker, ux-reviewer; skills checkup, session-end, triage, where, windows-shell,
+     pr-shipper, retro, security-reviewer, test-writer, tracker, ux-reviewer; skills checkup, session-end, triage, where, windows-shell,
      ci-failure, docs-check, feature-build, hotfix, orchestrate (job card, completion notice), pr-format,
      project-cleanup, retro, reuse-first, ship-a-branch, skills, sync, worktree; process rules feature-spec,
      no-shortcuts, agent-reports, doc templates, the team and owner playbooks (the mechanism, empty content),
