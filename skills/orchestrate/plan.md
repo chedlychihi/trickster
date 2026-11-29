@@ -15,10 +15,14 @@ parked off the goal. Only the user confirms or changes it; agents never run it o
 ## The computed part
 
 `trickster story plan --path` prints the ranked path (estimate and what each story unblocks), the parallel lanes for
-now, the parked stories, then any postponed story and any `after` cycle. It never writes. The ranking: a
+now, the parked stories, then any `Merged, not moved` story, any postponed story, the `Clashes` and any cycle. It
+never writes. It reads each open story's spec (from its branch, else the base branch) and saved card: a line starting
+`Depends on #N` ranks the story after #N as an `after` link does; two path stories that change the same file or
+claim the same config FORMAT print a Clashes line (`planner.sharedFiles` never clash). The ranking: a
 `ship-blocker` tag first, then `leverage` work (the dev and release flow, workflow speed, checks, review quality),
 then what unblocks the most open stories, then in progress before Todo, then the Next order, then the smaller
-estimate; a story never precedes a story its `after` names. The path holds at most 6.
+estimate; a story never precedes a story its `after` or `Depends on` names. The path holds at most 6 besides the
+stories in progress and their waits, which are always on it; a story whose PR merged never is.
 
 ## The plan in chat
 
@@ -30,6 +34,9 @@ In this order:
 - Parked: every story the command parks, "#id (short name): <one-line reason>". Never silent.
 - Postponed: each "#id (short name): postponed N times: speeds up <stories>" line, wherever the story sits. The user
   decides it out loud: on the path, or parked with a reason.
+- Merged, not moved: each line as printed; the story moves to Done (`story set <id> --stage done`).
+- Clashes: each line as printed; the Path question settles each one out loud: order the pair (`story set <id> --after
+  <other>`) or accept that the later one rebases on the earlier.
 
 No question of its own: the plan is the sweep's Path question (`list.md`, "The sweep"), in the same round as triage,
 re-home and quick wins. Change: the user's words, the plan again, the Path question again.

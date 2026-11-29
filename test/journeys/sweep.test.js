@@ -200,3 +200,24 @@ test("apply: an accept saves its proposed size and tag; an accept as a step writ
   assert.deepEqual(p.item(3).doneWhen, ["Old line", "Step done"]);
   assert.deepEqual(p.item(4).doneWhen || [], [], "not on the Inbox item");
 });
+
+// The spec-aware planner (docs/specs/spec-aware-planner.md, "Shows in", story #326): the sweep's Path is plan --path's
+// text, and its --json Path part carries the clashes and the merged ids.
+const { specProject } = require("../helpers/planner-specs");
+
+test("sweep (#326): the Path text has Merged, not moved and Clashes as plan --path; --json path has clashes and merged", { timeout: 120000 }, (t) => {
+  const p = specProject(t);
+  const before = p.snapshot();
+  const shown = p.ok("sweep");
+  const plan = p.ok("plan", "--path").trim();
+  assert.ok(shown.includes(plan), `the Path section is plan --path's:\n${shown}`);
+  assert.match(shown, /^Merged, not moved$/m);
+  assert.match(shown, /^Clashes$/m);
+  const json = JSON.parse(p.ok("sweep", "--json"));
+  assert.deepEqual(json.path.merged, [223]);
+  const format = json.path.clashes.find((clash) => clash.a === 300 && clash.b === 313);
+  assert.equal(format?.format, 4, JSON.stringify(json.path.clashes));
+  const files = json.path.clashes.find((clash) => clash.a === 227 && clash.b === 313);
+  assert.deepEqual(files?.files, ["rules/stories.md"]);
+  assert.equal(p.snapshot(), before, "the sweep never writes");
+});

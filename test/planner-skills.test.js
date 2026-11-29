@@ -39,3 +39,16 @@ test("notice.md: a blocker replans, a merge does not", T, () => {
   assert.match(text, /blocker[^\n]*replan/i);
   assert.match(text, /merge[^\n]*\b(no|never|not)\b[^\n]*replan/i);
 });
+
+// docs/specs/spec-aware-planner.md, "Rule changes" (story #326)
+test("plan.md names Depends on, Merged, not moved and Clashes; the Path question settles each clash", T, () => {
+  const text = read("skills", "orchestrate", "plan.md");
+  for (const word of [/Depends on/, /Merged, not moved/, /Clashes/]) assert.match(text, word);
+  assert.match(text, /Clashes[^\n]*(story set <id> --after|rebase)|(story set <id> --after|rebase)[^\n]*Clashes/s);
+});
+
+test("list.md's sweep carries the Clashes in its Path question", T, () => {
+  const sweep = /\n## The sweep\n[\s\S]*?(?=\n## )/.exec(read("skills", "orchestrate", "list.md"));
+  assert.ok(sweep, "a sweep section");
+  assert.match(sweep[0], /Clashes/);
+});

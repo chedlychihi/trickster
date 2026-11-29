@@ -13,7 +13,7 @@ Story text: `trickster rule rule:story-writing`.
 
 The sweep asks every board decision in one place: at session start, and when the user says "sweep" or "replan".
 After `trickster story orchestrate --fix` and issue intake, `story sweep` prints Triage, Re-home (open steps
-on a Done story; `later:`, `Queued`, `Parked` steps), Quick wins (an unsized story counts as M), Path (`plan.md`)
+on a Done story; `later:`, `Queued`, `Parked` steps), Quick wins (an unsized story counts as M), Path (`plan.md`; its Clashes go into the Path question)
 and Auto (steps with an agent-name prefix or `auto:`: every apply moves them to their log as reports, not in Away);
 it never writes. Add a one-line reason per proposal; per accept 1-2 "Done when" lines, a size (S, M, L) and the
 `leverage` tag where it fits; a home where it has none. Then **one** round, one question per section, its top 4 as
