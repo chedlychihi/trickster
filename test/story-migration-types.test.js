@@ -89,8 +89,8 @@ function fixture(t, list = realShaped()) {
 const openOf = (one) => one.steps.filter((s) => !s.done && !(s.resolution && s.resolution.kind !== "done"));
 const everywhere = (list) => list.items.flatMap((one) => [one.title, one.details, ...one.steps.map((s) => s.text), ...(one.log || []).map((e) => e.text)]);
 
-test("the formats: config FORMAT 4, the list's version 3, MIGRATIONS has its `to: 4` step", () => {
-  assert.equal(require("../scripts/lib/config").FORMAT, 4);
+test("the formats: config FORMAT 4 or later (#300 takes 5), the list's version 3, MIGRATIONS has its `to: 4` step", () => {
+  assert.ok(require("../scripts/lib/config").FORMAT >= 4);
   assert.equal(require("../scripts/story/stories").FORMAT, 3);
   assert.ok(MIGRATIONS.some((one) => one.to === 4 && typeof one.state === "function"), "a `to: 4` step that migrates the state");
 });

@@ -43,7 +43,7 @@ function leftOut({ stories, branches = [], prs = [], built = new Set(), now = Da
     if (pr?.state === "MERGED" && !stillOpen(story, pr) && story.stage !== "done") {
       found.push({ id: story.id, kind: "merged-not-moved", text: `#${story.id} ${story.title}: PR #${pr.number} merged${pr.baseRefName ? ` into ${pr.baseRefName}` : ""}, story still ${story.stage}`, fix: `trickster story watch --once (or ${FIX})` });
     } else if (done && !pr && SHIPPING.includes(story.stage)) {
-      once({ id: story.id, kind: "ready-to-ship", text: `#${story.id} ${story.title}: built on ${branch}, no PR${round(story)}`, fix: "ship it (skill ship-a-branch), then trickster story fact <id> shipped --data '{\"pr\":<n>}'" });
+      once({ id: story.id, kind: "ready-to-ship", text: `#${story.id} ${story.title}: built on ${branch}, no PR${story.route ? `, route ${story.route.path}` : ""}${round(story)}`, fix: "ship it (skill ship-a-branch), then trickster story fact <id> shipped --data '{\"pr\":<n>}'" });
     } else if (isAhead && ["todo", "inbox"].includes(story.stage)) {
       once({ id: story.id, kind: "work-not-started", text: `#${story.id} ${story.title}: commits on ${branch}, story still ${story.stage}${round(story)}`, fix: `the fact of what happened (trickster story fact ${story.id} tests-written|built …) and a step where it is` });
     } else if (story.agent && lastNews(story) > 2 * HOUR) {

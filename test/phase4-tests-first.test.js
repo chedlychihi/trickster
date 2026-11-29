@@ -568,7 +568,7 @@ test("review: batch line: a title past 32 characters is cut there, the goal past
   assert.equal(line, `◆ ${"g".repeat(40)} · next: #3 ${"x".repeat(32)}`);
 });
 
-// ---------- the light path (#76, docs/specs/light-path.md, Test plan "Card gate" and "Order")
+// ---------- the tiny route (#300, docs/specs/work-router.md, replacing the light path of #76; Test plan "Test files")
 
 /** A project with one story per [kind, size] (1, 2, …) on branch feature/x, the card files in its folder */
 function withSized(t, stories, config) {
@@ -579,19 +579,18 @@ function withSized(t, stories, config) {
   }
   return { ...where, card: writeFile(where.dir, "card.md", CARD) };
 }
-const saveLight = (cwd, id, file) => story(cwd, ["card", "save", String(id), file, "--path", "light"]);
-const savedCard = (main, id) => JSON.parse(fs.readFileSync(path.join(main, ".trickster", "cards", `${id}.json`), "utf8"));
-const LIGHT_REFUSAL = (id) => new RegExp(`#${id} can't take the light path: .+; save the card without --path light`);
+// a card the route rule makes tiny: its Build expects at most tinyMaxLines changed lines
+const TINY_CARD = CARD.replace("- The cart total in `src/cart.js`", "- The cart total in `src/cart.js` (about 5 changed lines)");
 
-test("light path: a fix of size S saved with --path light; its card, brief and builder need no tests-written fact; without the flag refused as today", (t) => {
-  const { main, card } = withSized(t, [["fix", "S"]]);
+test("tiny route: a fix whose card routes tiny is saved; its card, brief and builder need no tests-written fact; a normal card refused as today", (t) => {
+  const { main, dir, card } = withSized(t, [["fix", "S"]]);
   const plain = story(main, ["card", "save", "1", card]);
-  assert.equal(plain.status, 1, "no --path light: the tests-first gate as today");
+  assert.equal(plain.status, 1, "a normal card: the tests-first gate as today");
   assert.match(plain.stderr, /#1 has no tests-written fact/);
   assert.match(story(main, ["card", "brief", "1"]).stderr, /#1 has no tests-written fact/);
-  const saved = saveLight(main, 1, card);
+  const saved = story(main, ["card", "save", "1", writeFile(dir, "tiny.md", TINY_CARD)]);
   assert.equal(saved.status, 0, saved.stderr);
-  assert.equal(savedCard(main, 1).path, "light");
+  assert.match(saved.stdout, /#1 route tiny: 5 lines/);
   const brief = story(main, ["card", "brief", "1"]);
   assert.equal(brief.status, 0, brief.stderr);
   assert.match(brief.stdout.trim(), /^Job card on story #1, branch \S+\. Read it with: trickster story card show 1$/);
@@ -599,17 +598,16 @@ test("light path: a fix of size S saved with --path light; its card, brief and b
   assert.equal(start.status, 0, start.stderr);
 });
 
-test("light path: refused for a feature, a code fix of size M over the line limit, a safety gate's file or a runtime.protected path; nothing saved", (t) => {
+test("tiny route: a safety gate's file or a runtime.protected path routes risky and keeps the tests-first gate; nothing saved", (t) => {
   const config = minimalConfig({ runtime: { protected: ["src/core/"] } });
-  const { main, dir, card } = withSized(t, [["feature", "S"], ["fix", "M"], ["fix", "S"], ["fix", "S"]], config);
-  const big = writeFile(dir, "big.md", CARD.replace("- The cart total in `src/cart.js`", "- The cart total in `src/cart.js` (about 120 changed lines)"));
-  const gate = writeFile(dir, "gate.md", CARD.replace(/`src\/cart\.js`/g, "`scripts/checks/feature-tests.js`"));
-  const modes = failureModesOk();
-  const guarded = writeFile(dir, "guarded.md", `${CARD.replace(/`src\/cart\.js`/g, "`src/core/store.js`")}\n## Failure modes\n${modes}\n`);
-  for (const [id, file] of [[1, card], [2, big], [3, gate], [4, guarded]]) {
-    const saved = saveLight(main, id, file);
+  const { main, dir } = withSized(t, [["fix", "S"], ["fix", "S"]], config);
+  const firstRun = "\n## First real run\n- a fresh temp project\n";
+  const gate = writeFile(dir, "gate.md", `${TINY_CARD.replace(/`src\/cart\.js`/g, "`scripts/checks/feature-tests.js`")}${firstRun}`);
+  const guarded = writeFile(dir, "guarded.md", `${TINY_CARD.replace(/`src\/cart\.js`/g, "`src/core/store.js`")}\n## Failure modes\n${failureModesOk()}\n${firstRun}`);
+  for (const [id, file] of [[1, gate], [2, guarded]]) {
+    const saved = story(main, ["card", "save", String(id), file]);
     assert.equal(saved.status, 1, `#${id}: ${saved.stdout}`);
-    assert.match(saved.stderr, LIGHT_REFUSAL(id), `#${id}`);
+    assert.match(saved.stderr, new RegExp(`#${id} has no tests-written fact`), `#${id}: risky is never tiny`);
     assert.equal(story(main, ["card", "show", String(id)]).status, 1, `#${id}: nothing saved`);
   }
 });
@@ -618,28 +616,24 @@ function failureModesOk() {
   return lib("story", "cards.js").FAILURE_MODES.map((mode) => `- ${mode}: n/a: read only`).join("\n");
 }
 
-test("light path: a visual-only fix (Files only .css and .png) of size M is saved light", (t) => {
-  const { main, dir } = withSized(t, [["fix", "M"]]);
+test("tiny route: a visual-only fix (Files only .css and .png) over tinyMaxLines is normal: the tests-first gate as today", (t) => {
+  const { main, dir } = withSized(t, [["fix", "S"]]);
   const visual = writeFile(dir, "visual.md", CARD
     .replace("- `src/cart.js`", "- `web/cart.css`\n- `docs/targets/cart.png`")
-    .replace("- The cart total in `src/cart.js`", "- The total's colour in `web/cart.css`"));
-  const saved = saveLight(main, 1, visual);
-  assert.equal(saved.status, 0, saved.stderr);
-  assert.equal(savedCard(main, 1).path, "light");
-});
-
-test("light path: prGate.lightPath false refuses every --path light, naming the key", (t) => {
-  const { main, card } = withSized(t, [["fix", "S"]], minimalConfig({ prGate: { lightPath: false } }));
-  const saved = saveLight(main, 1, card);
-  assert.equal(saved.status, 1);
-  assert.match(saved.stderr, LIGHT_REFUSAL(1));
-  assert.match(saved.stderr, /prGate\.lightPath/);
+    .replace("- The cart total in `src/cart.js`", "- The total's colour in `web/cart.css` (about 40 changed lines)"));
+  const saved = story(main, ["card", "save", "1", visual]);
+  assert.equal(saved.status, 1, saved.stdout);
+  assert.match(saved.stderr, /#1 has no tests-written fact/);
   assert.equal(story(main, ["card", "show", "1"]).status, 1, "nothing saved");
+  assert.equal(testsWritten(main, 1).status, 0);
+  const after = story(main, ["card", "save", "1", visual]);
+  assert.equal(after.status, 0, after.stderr);
+  assert.match(after.stdout, /#1 route normal\b/);
 });
 
-test("light path order: the builder's Tests first commit, its fact and the fix pass check-tests and the merge gate", (t) => {
-  const { main, wt, card } = withSized(t, [["fix", "S"]], minimalConfig({ branches: { base: "main" } }));
-  assert.equal(saveLight(main, 1, card).status, 0, "the light card");
+test("tiny route order: the builder's Tests first commit, its fact and the fix pass check-tests and the merge gate", (t) => {
+  const { main, wt, dir } = withSized(t, [["fix", "S"]], minimalConfig({ branches: { base: "main" } }));
+  assert.equal(story(main, ["card", "save", "1", writeFile(dir, "tiny.md", TINY_CARD)]).status, 0, "the tiny card");
   const commit = (message) => { gitIn(wt, "add", "-A"); gitIn(wt, "commit", "-qm", message); return gitIn(wt, "rev-parse", "HEAD").trim(); };
   writeFile(wt, "test/cart.test.js", "// failing test\n");
   const tests = commit("Tests first: cart (failing)");
@@ -654,7 +648,7 @@ test("light path order: the builder's Tests first commit, its fact and the fix p
   assert.deepEqual(lib("checks", "feature-tests.js").inspectFeatureTests(wt, store, item), []);
 });
 
-test("light path order: the builder's fact changes nothing else: the fix first, or a Tests first commit of a .css only, refused as today", () => {
+test("tiny route order: the builder's fact changes nothing else: the fix first, or a Tests first commit of a .css only, refused as today", () => {
   const { checkFeatureTests } = lib("checks", "feature-tests.js");
   const config = lib("lib", "config.js").withDefaults({ version: 1, trickster: PIN });
   const tests = { hash: "b", subject: "Tests first: cart (failing)", files: ["test/cart.test.js"] };

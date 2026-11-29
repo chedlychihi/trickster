@@ -27,6 +27,7 @@ apply --auto` does the Auto moves alone. Away: apply writes `later` proposals on
 2. Use `story triage`: accept under a main story, or as a step on an open story whose "Done when" it fits; duplicate
    joins the target's log as `moved-in`; decline resolves `wont-do` with the user's reason; snooze until a date or a
    new fact on another story. The user confirms declines and drops; Away proposals are `later` log entries.
+   An accept may carry the owner's route pick (`--route tiny|normal|risky`, kept by card save); no pick: the line says "route: at card save".
 3. Accepted work: a bug gets a short spec, one Q&A round and its failing regression test; a feature or behaviour
    change gets spec Q&A (skill `feature-build`, `--needs "your spec Q&A"`); a question gets an answer in the log and
    a resolution. Give the story "Done when" (1-5 lines), its first to-do and rank in Next; related work can share a branch.

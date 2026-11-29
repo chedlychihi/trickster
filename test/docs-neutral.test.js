@@ -45,12 +45,28 @@ test("light path: no building text tells an agent to run npm test or the full tr
   }
 });
 
-test("light path: the agent, skill and rule texts the spec cites name the light path", () => {
-  for (const file of ["agents/builder.md", "agents/test-writer.md", "agents/card-reviewer.md", "rules/feature-spec.md", "skills/orchestrate/modes.md", "skills/orchestrate/notice.md"]) {
-    assert.match(read(file), /light[- ]path|light card/i, file);
+// ---------- the work router (#300 Part 1, docs/specs/work-router-parts.md "Texts"; #286: no hardcoded line count)
+
+const textFiles = (dir) => docsFiles(path.join(ROOT, dir)).filter((file) => file.endsWith(".md")).map((file) => path.relative(ROOT, file).replace(/\\/g, "/"));
+const AGENT_TEXTS = () => ["agents", "skills", "rules"].flatMap(textFiles);
+
+test("tiny route: the agent, skill and rule texts the spec cites name the tiny route", () => {
+  for (const file of ["agents/builder.md", "agents/test-writer.md", "agents/card-reviewer.md", "rules/feature-spec.md", "skills/orchestrate/modes.md", "skills/orchestrate/notice.md", "skills/orchestrate/job-card.md", "skills/feature-build/SKILL.md"]) {
+    assert.match(read(file), /tiny route|tiny-route/i, file);
   }
-  assert.match(read("agents/builder.md"), /--by builder/, "the builder records tests-written on a light card");
-  assert.match(read("skills/orchestrate/notice.md"), /--path light/, "the Small fixes line picks the path at card time");
+  assert.match(read("agents/builder.md"), /--by builder/, "the builder records tests-written on a tiny-route card");
+  assert.match(read("skills/orchestrate/notice.md"), /prGate\.router\.tinyMaxLines/, "small changes take the tiny route at card save");
+  assert.match(read("agents/card-reviewer.md"), /Route: tiny \(at most <n> lines\)/, "the reviewer reads its limit from the brief line");
+  assert.match(read("agents/card-reviewer.md"), /route up: normal: <m> lines/);
+});
+
+test("tiny route: no agent, skill or rule text names the light path", () => {
+  for (const file of AGENT_TEXTS()) assert.doesNotMatch(read(file), /light[- ]path|light card|--path light|prGate\.lightPath/i, file);
+});
+
+test("#286: no agent, skill or rule text hardcodes the tiny limit (\"50 changed lines\", \"over 50\", \"20 lines\")", () => {
+  for (const file of AGENT_TEXTS()) assert.doesNotMatch(read(file), /50 changed lines|over 50\b|\b20 (?:changed )?lines/i, file);
+  assert.doesNotMatch(read("agents/card-reviewer.md"), /\b50 lines/, "the description's light-path size goes too");
 });
 
 // ---------- story #64: "extend before you add" and "update shared tests", the four test limits (owner, 27-11)

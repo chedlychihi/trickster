@@ -5,7 +5,7 @@
 // REPAIRS: { notice(raw) → text | null, config(raw) → raw } run by every update whatever the format (a second run
 // changes nothing): a config the format allowed that a later check refuses. Tests: test/extensions-review.test.js.
 // A step with state(stateDir) → notice | null repairs the state folder the same way (test/story-migration.test.js).
-// Optional keys with defaults (audit.longDocsExempt, #20; prGate.lightPath, #76) need no step or config rewrite.
+// Optional keys with defaults (audit.longDocsExempt, #20) need no step or config rewrite.
 // A step has config and notice, or settings(raw) → raw (or both): settings repairs .claude/settings.json, run wherever
 // trickster writes it (setup, update); `trickster update` names the deny rules it removed.
 const MIGRATIONS = [{
@@ -23,6 +23,19 @@ const MIGRATIONS = [{
   to: 4,
   notice: "stories typed: every step and log entry has a type; stories over 10 open steps were split; nothing was deleted",
   state: (dir) => require("../story/migrate-types").migrateTypesState(dir),
+}, {
+  // The work router (#300 part 1, docs/specs/work-router-parts.md "Migration: config format 5"): the tiny route
+  // replaces the light path; a custom light-path limit is not carried over (the default 20)
+  to: 5,
+  notice: (raw) => (!Object.hasOwn(raw.prGate || {}, "lightPath") ? null : raw.prGate.lightPath === false
+    ? "prGate.lightPath false: nothing is tiny (prGate.router.tinyMaxLines 0, tinyPaths [])"
+    : `prGate.lightPath ${JSON.stringify(raw.prGate.lightPath)} replaced by the tiny route: at most 20 changed lines (prGate.router.tinyMaxLines)`),
+  config: (raw) => {
+    if (!Object.hasOwn(raw.prGate || {}, "lightPath")) return raw;
+    const { lightPath, ...prGate } = raw.prGate;
+    return { ...raw, prGate: lightPath === false ? { ...prGate, router: { tinyMaxLines: 0, tinyPaths: [] } } : prGate };
+  },
+  state: (dir) => require("../story/route").migrateLightCards(dir),
 }];
 
 const { stageRepair } = require("./stage-repair");

@@ -49,11 +49,11 @@ function problemOf(fact, extra = []) {
   return fact.kind === "forced" ? forcedProblem(fact.data.fields) : null;
 }
 
-/** Only a light card's builder may replace the test-writer as tests-written's author. */
+/** Only a tiny-route story's builder may replace the test-writer as tests-written's author. */
 function authorProblem(fact, stateDir, id) {
   if (fact.kind !== "tests-written" || fact.by !== "builder") return null;
-  return require("./cards").readCard(stateDir, id)?.path === "light" ? null
-    : `#${id} is not on the light path: the test-writer records tests-written`;
+  const item = require("../lib/artifacts").readJson(require("node:path").join(stateDir, "stories.json"), null)?.items?.find((one) => one?.id === Number(id));
+  return item?.route?.path === "tiny" ? null : `#${id} is not on the tiny route: the test-writer records tests-written`;
 }
 
 /** A forced fact sets only a stage (one of the stages), an agent (a role, or none) or a PR (its number, or none) */

@@ -19,6 +19,7 @@ If gh cannot be read, say so; never call it fine.
 2. Offer the four exits through `story triage <id>`:
    - `accept --main <m>`: a story under that main; `accept --story <s>`: a step on an open story only if its "Done when"
      covers it. Outside that scope, keep it in the Inbox for its own story; a full main queues it there too.
+     The owner may add a route, `--route tiny|normal|risky` (main conversation only); no pick: "route: at card save".
    - `duplicate <n>`: the text joins #n's log as `moved-in`, the Inbox item resolves `duplicate`.
    - `decline --reason "<reason>"`: resolves `wont-do` with the user's reason.
    - `snooze --until <YYYY-MM-DD>` or `snooze --on <n>`: returns to the Inbox on that date or a new fact on #n.

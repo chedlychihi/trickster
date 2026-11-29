@@ -38,7 +38,7 @@ function listText(list, { file } = {}) {
 /** One story printed whole but for its long texts (full: as stored) */
 function showText(item, { full = false } = {}) {
   const text = (value) => (full ? String(value) : clip(value));
-  const lines = [`#${item.id} ${item.title}  · ${stageLabel(item.stage)}  · ${kindLabel(item.kind)}${item.agent ? `  · ${item.agent} on it` : ""}${item.parts ? `  · ${item.parts} parts` : ""}${item.tag ? `  · tag: ${item.tag}` : ""}`];
+  const lines = [`#${item.id} ${item.title}  · ${stageLabel(item.stage)}  · ${kindLabel(item.kind)}${item.agent ? `  · ${item.agent} on it` : ""}${item.parts ? `  · ${item.parts} parts` : ""}${item.route ? `  · route ${item.route.path}` : ""}${item.tag ? `  · tag: ${item.tag}` : ""}`];
   if (item.about) lines.push(`  about: ${item.about}`);
   if (item.nextUp) lines.push(`  next up: ${item.nextUp}`);
   if (item.needs) lines.push(`  needs you: ${text(item.needs)}`);
