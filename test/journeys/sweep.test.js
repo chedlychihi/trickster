@@ -66,17 +66,13 @@ test("apply: an accept with Done when, a re-home to a new idea, a decline and th
   assert.deepEqual(logs(p, 2, 3, 4), before.map((n) => n + 1), "one log entry per applied item");
 });
 
-test("apply: two accepts into one main story respect its open cap in file order; the second is dropped, named", { timeout: 120000 }, (t) => {
-  const p = storyProject(t, { stories: { caps: { openPerMain: 1 } } });
+test("apply: six accepts into one main story are all written in To do (planned stories are uncapped)", { timeout: 120000 }, (t) => {
+  const p = storyProject(t);
   p.ok("main", "add", "Checkout");
-  p.ok("idea", "First in");
-  p.ok("idea", "Second in");
-  const done = p.run("sweep", "apply", applyFile(p, [
-    { kind: "triage", id: 2, exit: "accept", main: 1, doneWhen: ["One"] },
-    { kind: "triage", id: 3, exit: "accept", main: 1, doneWhen: ["Two"] }]));
-  assert.deepEqual([p.item(2).stage, p.item(2).parent], ["todo", 1]);
-  assert.equal(p.item(3).stage, "inbox", "over the cap: not accepted");
-  assert.match(said(done), /#3\b/, "the dropped item is named");
+  const ids = [2, 3, 4, 5, 6, 7];
+  for (const id of ids) p.ok("idea", `Idea ${id} in`);
+  const done = p.run("sweep", "apply", applyFile(p, ids.map((id) => ({ kind: "triage", id, exit: "accept", main: 1, doneWhen: [`Done ${id}`] }))));
+  assert.deepEqual(ids.map((id) => [p.item(id).stage, p.item(id).parent]), ids.map(() => ["todo", 1]), "no cap on planned stories: the sixth is accepted too");
   assert.doesNotMatch(said(done), /unknown command/);
 });
 

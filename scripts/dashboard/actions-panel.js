@@ -79,9 +79,6 @@ function edit(store, id, body, now) {
   const old = stale(item, body.expect);
   if (old) return old;
   const result = typedSet(store, id, { ...fields }, { by: "you", agent: false, now, expect: body.expect });
-  // a full main story: the page's short text (the command line's names --force-split, which the page never sends)
-  const full = /^#(\d+) has \d+ open sub-stories \((\d+\/\d+ open);/.exec(result.error || "");
-  if (full) return refused(409, `#${full[1]}: ${full[2]}`);
   return result.error ? result : { ...result, before: before(item, Object.keys(fields)) };
 }
 

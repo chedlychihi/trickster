@@ -106,7 +106,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
     case "show": case "log": {
       const found = S.find(store.read(), id);
       if (found.error) return fail(found.error);
-      out(command === "log" ? logText(found.item) : showText(found.item, { full: rest.includes("--full") }));
+      out(command === "log" ? logText(found.item) : showText(found.item, { full: rest.includes("--full"), list: store.read() }));
       return 0;
     }
     case "delete": {
@@ -165,7 +165,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
       }
       const done = store.record({ story: String(rest[0] ?? "").replace(/^#/, ""), kind: rest[1], by: option("--by") || env.TRICKSTER_AGENT || "claude", data });
       if (done.error) return fail(done.error);
-      out(`Fact ${rest[1]} recorded for ${rest[0]}${done.refusals?.length ? `; refused: ${done.refusals.join("; ")}` : ""}${done.warning ? `; ${done.warning}` : ""}`);
+      out(`Fact ${rest[1]} recorded for ${rest[0]}${done.refusals?.length ? `; refused: ${done.refusals.join("; ")}` : ""}${done.warning ? `; ${done.warning}` : ""}${done.capped ? `; held by ${done.capped.cap} (${done.capped.reason}): it stays in To do` : ""}`);
       return 0;
     }
     case "watch": return require("./watcher").watch(store, { once: rest.includes("--once"), env, out, err });

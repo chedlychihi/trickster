@@ -46,6 +46,7 @@ function applyOwn(item, fact, now) {
     } else if (data.exit === "accept" && data.main) {
       next = moveTo(next, "todo", { by, now: at, why: "accepted" });
       next.parent = Number(data.main);
+      if (data.moves) next.moves = Number(data.moves);
       delete next.resolution;
     } else {
       next = moveTo(next, "done", { by, now: at, why: data.exit });

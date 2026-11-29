@@ -92,7 +92,7 @@ test("Inbox triage: each exit calls the rule as you; a decline by the Board is w
   assert.ok(facts.every((fact) => fact.by === "you"));
 });
 
-test("Inbox triage: refused per exit's missing or extra field, a story not in the Inbox, a full main story, a missing reason; nothing written", async (t) => {
+test("Inbox triage: refused per exit's missing or extra field, a story not in the Inbox, a missing reason; nothing written", async (t) => {
   const where = board3(t);
   const dashboard = await serve(t, where.main);
   assert.equal((await post(dashboard, "/api/inbox/24/triage", { exit: "decline", reason: "control", expect: item(where, 24).updatedAt })).status, 200, "the control");
@@ -115,11 +115,12 @@ test("Inbox triage: refused per exit's missing or extra field, a story not in th
   await refuse({ exit: "decline", reason: "x".repeat(201) }, 400, /^Decline needs a reason, at most 200 characters$/);
   await refuse({ exit: "snooze", until: "2099-13-45" }, 400, /^Snooze date must be YYYY-MM-DD$/);
   await refuse({ exit: "wave" }, 400, /^An Inbox exit is accept, duplicate, decline or snooze$/);
-  await refuse({ exit: "accept", main: 1 }, 409, /^#1: 4\/4 open$/);
   await refuse({ exit: "decline", reason: "no", expect: item(where, 4).updatedAt }, 400, /^#4 is not in the Inbox$/, 4);
   const stale = await post(dashboard, "/api/inbox/25/triage", { exit: "decline", reason: "no", expect: "2000-01-01T00:00:00.000Z" });
   assert.deepEqual([stale.status, json(stale).code], [409, "changed"]);
   assert.equal(snapshot(where), saved, "nothing written by a refusal");
+  const planned = await post(dashboard, "/api/inbox/25/triage", { exit: "accept", main: 1, expect });
+  assert.equal(planned.status, 200, `planned stories are uncapped, a main with four open stories still takes one: ${planned.body}`);
 });
 
 test("Inbox triage: a Board triage and a CLI triage of one item: one wins, the other is refused under the lock", async (t) => {

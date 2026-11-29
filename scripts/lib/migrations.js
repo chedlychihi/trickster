@@ -89,6 +89,15 @@ const REPAIRS = [{
       ...(raw.extensions ? { extensions: raw.extensions.map((one) => one.kind === "lane" ? drop(one) : one) } : {}) };
   },
 }, {
+  // #313 part 5: the caps count stories in flight, so the per-main open cap (planned stories included) goes
+  notice: (raw) => (Object.hasOwn(raw.stories?.caps || {}, "openPerMain") ? "stories.caps.openPerMain removed: caps now count in-flight stories (stories.caps.inFlightPerMain)" : null),
+  config: (raw) => {
+    if (!Object.hasOwn(raw.stories?.caps || {}, "openPerMain")) return raw;
+    const { openPerMain, ...caps } = raw.stories.caps;
+    const { caps: old, ...stories } = raw.stories;
+    return { ...raw, stories: Object.keys(caps).length ? { ...stories, caps } : stories };
+  },
+}, {
   // #217: lists migrated before parents became main kept their area stories at level "story"
   state: (dir) => {
     const file = require("node:path").join(dir, "stories.json");
