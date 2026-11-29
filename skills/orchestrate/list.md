@@ -2,7 +2,7 @@
 
 ## State: the story list (`trickster story list`)
 
-Read rule `story-writing` before writing to the list (`trickster rule rule:story-writing`).
+Story text: `trickster rule rule:story-writing`.
 - Running = its branch linked and its worktree and hand-off file in the log; facts move its stage and agent.
 - Waits on the user = `trickster story set <id> --needs "<what>"`; only what is asked now, its stage kept.
 - Ship before starting: a built, approved branch ships at once (skill `ship-a-branch`), before a new job.
@@ -13,7 +13,7 @@ Read rule `story-writing` before writing to the list (`trickster rule rule:story
 
 The sweep asks every board decision in one place: at session start, and when the user says "sweep" or "replan".
 After `trickster story orchestrate --fix` and issue intake, `story sweep` prints Triage, Re-home (open steps
-on a Done story; `later:`, `Queued`, `Parked` steps), Quick wins (an unsized story counts as M), Path (`plan.md`)
+on a Done story; `later:`, `Queued`, `Parked` steps), Quick wins (an unsized story counts as M), Path (`plan.md`; its Clashes go into the Path question)
 and Auto (steps with an agent-name prefix or `auto:`: every apply moves them to their log as reports, not in Away);
 it never writes. Add a one-line reason per proposal; per accept 1-2 "Done when" lines, a size (S, M, L) and the
 `leverage` tag where it fits; a home where it has none. Then **one** round, one question per section, its top 4 as
@@ -27,6 +27,7 @@ apply --auto` does the Auto moves alone. Away: apply writes `later` proposals on
 2. Use `story triage`: accept under a main story, or as a step on an open story whose "Done when" it fits; duplicate
    joins the target's log as `moved-in`; decline resolves `wont-do` with the user's reason; snooze until a date or a
    new fact on another story. The user confirms declines and drops; Away proposals are `later` log entries.
+   An accept may carry the owner's route pick (`--route tiny|normal|risky`, kept by card save); no pick: the line says "route: at card save".
 3. Accepted work: a bug gets a short spec, one Q&A round and its failing regression test; a feature or behaviour
    change gets spec Q&A (skill `feature-build`, `--needs "your spec Q&A"`); a question gets an answer in the log and
    a resolution. Give the story "Done when" (1-5 lines), its first to-do and rank in Next; related work can share a branch.
@@ -47,7 +48,8 @@ mid-build. Inbox, Done and on-hold stories are exempt.
 ## Keep the list clean
 
 After each merge and each agent's report (`trickster:tracker` for a big pass):
-- Reports go to `story log <id> --kind report "<text>"`; decisions and notes use their log kinds, never steps.
+- Reports go to `story log <id> --kind report --role <agent> --verdict <verdict> "<text>"` (no verdict: `--kind note`);
+  decisions (`--source "<the owner's message>"`) and notes use their log types, never steps.
 - Resolve each open step before its story: `story resolve <id>[.<step>] done|moved|duplicate|wont-do|parked` with the
   merged PR, destination, user's reason or hold date as required; nothing closes automatically or is deleted.
 - Old Inbox items, woken snoozes and buried steps come up in the sweep, never in a question of their own.

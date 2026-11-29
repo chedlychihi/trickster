@@ -6,6 +6,7 @@ const { PARENT_ENV } = require("../lib/parent-watch");
 const { approve } = require("./approval");
 const { scrubEnvironment } = require("./environment");
 const { cpuCap, laneMask, setAffinity } = require("../lib/cpu");
+const { lowerPriority } = require("../lib/priority");
 const { acquireLane } = require("../lib/artifacts");
 
 /** The lane worker (worker.js): runs one command and kills its whole tree at its timeout or when this process or the
@@ -41,6 +42,7 @@ function attempt(root, lane, env, signal) {
     });
     worker.on("spawn", async () => {
       if (signal?.aborted) { abort(); return; }
+      if (lane.lowerPriority) lowerPriority(worker, root); // agent work in Away only (#318); lanes never set it (#281)
       const mask = laneMask(cpuCap()); // read per lane: a cap lifted mid-run is seen by the next lane (#223)
       if (mask) await setAffinity(worker.pid, mask); // before the command starts: the worker's children inherit it
       if (signal?.aborted) return; // the abort listener already told the worker to stop
@@ -49,6 +51,9 @@ function attempt(root, lane, env, signal) {
     });
   });
 }
+
+/** on a CPU-capped machine a lane's product timeouts scale by 3 (#323); a value kept through env.pass wins */
+const withLoadFactor = (env) => (cpuCap().capped && env.TRICKSTER_LOAD_FACTOR === undefined ? { ...env, TRICKSTER_LOAD_FACTOR: "3" } : env);
 
 async function runLane(root, lane, { trust = trustDir(root), pass = [], env = process.env,
   reuse, save, onWait = console.log, signal } = {}) {
@@ -70,7 +75,7 @@ async function runLane(root, lane, { trust = trustDir(root), pass = [], env = pr
   try {
     if (signal?.aborted) return stopped();
     const cached = await reuse?.(); // after acquiring: another worktree may have just saved a green result
-    const one = cached || await attempt(root, lane, scrubEnvironment(env, pass), signal);
+    const one = cached || await attempt(root, lane, withLoadFactor(scrubEnvironment(env, pass)), signal);
     if (!cached) await save?.(one); // publish before releasing the lock
     return { ...one, name: lane.name, startedAt, seconds: (performance.now() - start) / 1000,
       attempts: cached ? [] : [one], ...(waited ? { waited, output: `${waited}\n${one.output || ""}` } : {}) };

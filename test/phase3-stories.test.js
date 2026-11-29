@@ -893,16 +893,16 @@ test("the story check in a clone with no letter: another clone's branch (b-1) is
   assert.equal(storyFor(list.items, { branch: "fix/b-1-theirs" }, null), null);
 });
 
-// ---------- the light path (#76, docs/specs/light-path.md, Test plan "Fact")
+// ---------- the tiny route (#300, docs/specs/work-router.md, replacing the light path of #76; Touches facts.js:53)
 
-test("light path: tests-written --by builder is recorded on a light card's story; on any other story refused, nothing recorded", (t) => {
+test("tiny route: tests-written --by builder is recorded on a tiny-route story; on any other story refused, nothing recorded", (t) => {
   const p = project(t);
   const card = path.join(p.dir, "card.md");
   fs.writeFileSync(card, ["Problem", "Files", "Build", "Tests", "Spec values", "Don't touch", "Done", "You'd accept when"]
-    .map((name) => `## ${name}\n- \`src/cart.js\`\n`).join("\n"));
+    .map((name) => `## ${name}\n- \`docs/cart.md\`\n`).join("\n"));
   for (const title of ["Fix the cart total", "Fix the cart badge"]) assert.equal(story(p.main, ["add", title, "--kind", "fix", "--size", "S"]).status, 0);
-  const light = story(p.main, ["card", "save", "1", card, "--path", "light"]);
-  assert.equal(light.status, 0, light.stderr);
+  const tiny = story(p.main, ["card", "save", "1", card]);
+  assert.equal(tiny.status, 0, tiny.stderr);
   const data = JSON.stringify({ branch: "fix/cart", commit: "abc1234", failing: 2 });
   const written = () => fs.readFileSync(path.join(p.main, ".trickster", "facts.jsonl"), "utf8").trim().split("\n")
     .map((line) => JSON.parse(line)).filter((fact) => fact.kind === "tests-written").map((fact) => [String(fact.story).replace(/^\w+-/, ""), fact.by]);
@@ -910,7 +910,7 @@ test("light path: tests-written --by builder is recorded on a light card's story
   assert.equal(builder.status, 0, builder.stderr);
   const refused = story(p.main, ["fact", "2", "tests-written", "--by", "builder", "--data", data]);
   assert.equal(refused.status, 1, refused.stdout);
-  assert.match(refused.stderr, /#2 is not on the light path: the test-writer records tests-written/);
+  assert.match(refused.stderr, /#2 is not on the tiny route: the test-writer records tests-written/);
   assert.deepEqual(written(), [["1", "builder"]]);
   assert.equal(story(p.main, ["fact", "2", "tests-written", "--by", "test-writer", "--data", data]).status, 0, "the test-writer as today");
 });

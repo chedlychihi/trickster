@@ -64,8 +64,8 @@ Targets: `docs/specs/pictures/dashboard-part3-1.png@1448485`, `-5.png@2383979` (
   lanes) draws its name as `check <time>`, has no `usual` time and no Stop; no record is rewritten, so no migration.
 - `usual n min`: the median total of the last 5 finished runs of the same branch's lane set, green ones only; under 2
   such runs: not shown.
-- Running: a record counts as running only when a lane is `running` or `waiting` AND (`at` is under 12 h old or its
-  `pid` is alive); otherwise it is a finished run, shown in Last runs as `stopped`. `data.js`'s `readChecks` passes
+- Running: a record counts as running only when a lane is `running` or `waiting` AND its `pid` is alive (a
+  record without a `pid`: `at` is under 12 h old, #341); otherwise it is a finished run, shown in Last runs as `stopped`. `data.js`'s `readChecks` passes
   `pid`, `branch`, `pr`, `story` and `stopped` through to the page.
 
 ### Stop
@@ -143,7 +143,7 @@ Race: two Answers with the same `expect`: one 200, one 409 `changed`; two Stops 
 Cleanup: a gone check (a pid the test made sure is dead): 200 `{ gone: true }` and the lanes `stopped`; a `.stop` file
   older than 12 h removed by the next check.
 Rules (unit, `test/dashboard-part3-rules.test.js`): the record's fields per lane state; `usual` (median, green only,
-  under 2 runs); running vs finished (a running lane over 12 h old with a dead pid shows in Last runs as `stopped`);
+  under 2 runs); running vs finished (a running lane with a dead pid, at any age, shows in Last runs as `stopped`);
   the triage body check per exit; the toast text per result.
 Test files: `test/dashboard-part3-actions.test.js`, `test/dashboard-part3-stop.test.js`, `test/dashboard-part3.test.js`,
   `test/dashboard-part3-rules.test.js`

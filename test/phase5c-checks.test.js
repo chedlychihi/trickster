@@ -310,29 +310,41 @@ test("docs impact: prefix boundaries and same-branch docs changes; notes never r
   assert.equal(cli(p.wt, "doctor", "--docs-impact", "--base", "missing").status, 1);
 });
 
-// ---------- the light path (#76, docs/specs/light-path.md, Test plan "Config")
+// ---------- the work router (#300, docs/specs/work-router.md, Test plan "Config"; replaces the light path of #76)
 
-test("light path config: prGate.lightPath is { maxLines, sizes, kinds } or false; a bad value refused naming the key; the default", () => {
+const ROUTER_DEFAULTS = { tinyMaxLines: 20, tinyPaths: ["docs/**", "*.md"], riskyPaths: [".github/workflows/**",
+  ".githooks/**", ".husky/**", "**/hooks/**", "**/install/**", "**/*install*.*", "**/*auth*", "**/*secret*", "**/*permission*"] };
+
+test("router config: prGate.router is false or { tinyMaxLines, tinyPaths, riskyPaths }; a bad glob or a negative number refused naming the key; the defaults", () => {
   const { validateConfig, withDefaults: defaults } = require("../scripts/lib/config");
   const { PIN } = require("./helpers/project");
-  const raw = (lightPath) => ({ version: 1, trickster: PIN, prGate: { lightPath } });
+  const raw = (router) => ({ version: 1, trickster: PIN, prGate: { router } });
   assert.deepEqual(validateConfig(raw(false)), []);
-  assert.deepEqual(validateConfig(raw({ maxLines: 30, sizes: ["S", "M"], kinds: ["fix"] })), []);
-  for (const [bad, key] of [[true, /prGate\.lightPath\b/], ["S", /prGate\.lightPath\b/], [{ maxLines: "50" }, /prGate\.lightPath\.maxLines/],
-    [{ sizes: ["XL"] }, /prGate\.lightPath\.sizes\[0\]/], [{ kinds: ["dance"] }, /prGate\.lightPath\.kinds\[0\]/]]) {
+  assert.deepEqual(validateConfig(raw(ROUTER_DEFAULTS)), []);
+  assert.deepEqual(validateConfig(raw({ tinyMaxLines: 0, tinyPaths: [] })), [], "the light path false's migration: nothing is tiny");
+  for (const [bad, key] of [[true, /prGate\.router\b/], ["tiny", /prGate\.router\b/], [{ tinyMaxLines: -1 }, /prGate\.router\.tinyMaxLines/],
+    [{ tinyMaxLines: "20" }, /prGate\.router\.tinyMaxLines/], [{ tinyPaths: [""] }, /prGate\.router\.tinyPaths\[0\]/], [{ riskyPaths: [7] }, /prGate\.router\.riskyPaths\[0\]/]]) {
     const errors = validateConfig(raw(bad)).join("\n");
     assert.match(errors, key, JSON.stringify(bad));
     assert.doesNotMatch(errors, /unknown key/, JSON.stringify(bad));
   }
-  assert.deepEqual(defaults({ version: 1, trickster: PIN }).prGate.lightPath, { maxLines: 50, sizes: ["S"], kinds: ["fix", "chore"] });
-  assert.equal(defaults(raw(false)).prGate.lightPath, false);
+  assert.deepEqual(defaults({ version: 1, trickster: PIN }).prGate.router, ROUTER_DEFAULTS);
+  assert.equal(defaults(raw(false)).prGate.router, false);
+  assert.deepEqual(defaults(raw({ tinyMaxLines: 0, tinyPaths: [] })).prGate.router, { ...ROUTER_DEFAULTS, tinyMaxLines: 0, tinyPaths: [] }, "risky still applies");
+  assert.match(validateConfig({ version: 1, trickster: PIN, prGate: { lightPath: false } }).join("\n"), /prGate\.lightPath/, "the light path's key is gone");
 });
 
-test("light path config: the migrations record the optional key and no step rewrites a config with or without it", () => {
+test("router config: the `to: 5` step drops prGate.lightPath (false: nothing tiny), no other step rewrites a router config", () => {
   const { MIGRATIONS, REPAIRS } = require("../scripts/lib/migrations");
   const { PIN } = require("./helpers/project");
-  assert.match(fs.readFileSync(path.join(ROOT, "scripts", "lib", "migrations.js"), "utf8"), /prGate\.lightPath/, "named beside the other optional keys that need no step");
-  for (const raw of [{ version: 1, trickster: PIN }, { version: 1, trickster: PIN, prGate: { lightPath: false } }, { version: 1, trickster: PIN, prGate: { lightPath: { maxLines: 20 } } }]) {
-    for (const step of [...MIGRATIONS, ...REPAIRS]) if (step.config) assert.deepEqual(step.config(structuredClone(raw)), raw);
-  }
+  const step = MIGRATIONS.find((one) => one.to === 5);
+  assert.ok(step && typeof step.config === "function" && typeof step.state === "function", "a `to: 5` step with config and state");
+  const base = { version: 4, trickster: PIN };
+  assert.deepEqual(step.config({ ...base, prGate: { status: "x", lightPath: { maxLines: 150, sizes: ["S", "M"] } } }), { ...base, prGate: { status: "x" } });
+  assert.deepEqual(step.config({ ...base, prGate: { lightPath: false } }), { ...base, prGate: { router: { tinyMaxLines: 0, tinyPaths: [] } } });
+  assert.deepEqual(step.config(structuredClone(base)), base);
+  assert.equal(step.notice(structuredClone(base)), null, "no notice without the key");
+  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, "scripts", "lib", "migrations.js"), "utf8"), /Optional keys[^\n]*prGate\.lightPath/, "the header's no-step example drops it");
+  const routed = { ...base, prGate: { router: { tinyMaxLines: 10 } } };
+  for (const other of [...MIGRATIONS, ...REPAIRS]) if (other.config) assert.deepEqual(other.config(structuredClone(routed)), routed);
 });

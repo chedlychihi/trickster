@@ -89,8 +89,8 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     const checked = [...plan.lanes];
     if (custom) checked.push({ name: "local-check", command: localCheck });
     if (custom) names.push("local-check");
-    const approved = plan.lanes.every((lane) => isApproved(ctx.trust, lane.command, ctx.config.env.pass))
-      && (!custom || isApproved(ctx.trust, ctx.config.prGate.localCheck, ctx.config.env.pass));
+    const approved = plan.lanes.every((lane) => isApproved(ctx.trust, lane.command, ctx.config.env.pass, ctx.root))
+      && (!custom || isApproved(ctx.trust, ctx.config.prGate.localCheck, ctx.config.env.pass, ctx.root));
     const saved = approved && !before.dirty && !opts.all && !opts.lane && Status.reusable(ctx, before.sha, checked);
     if (saved) console.log(`Reused green check of ${before.sha}`);
     else {

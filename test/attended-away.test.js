@@ -36,7 +36,7 @@ function sessionStart(t, extra = {}) {
 
 test("offer: session start names what needs the user, the minutes and the Away plan (the unspecced story is not planned)", (t) => {
   const p = sessionStart(t);
-  const run = spawnSync(process.execPath, [hookFile("welcome")], { cwd: p.main, input: "{}", encoding: "utf8", windowsHide: true, env: env(p), timeout: 30000 });
+  const run = spawnSync(process.execPath, [hookFile("welcome")], { cwd: p.main, input: "{}", encoding: "utf8", windowsHide: true, env: env(p, { TRICKSTER_LOAD_FACTOR: "3" }), timeout: 30000 });
   assert.equal(run.status, 0, run.stderr);
   const text = contextOf(run);
   assert.match(text, /Needs you: 2 merges, 1 spec, 1 triage item\b/, "a red or unreviewed PR is no merge; one spec, one inbox idea");
@@ -138,6 +138,33 @@ test("away: any message the user types ends it, restores modes.default and shows
   assert.equal(gitGet(p, "trickster.awayUntil"), null);
   assert.equal(lib("workflow-mode").currentMode(p.main, lib("config").loadConfig(p.main)), "Light");
   assert.match(contextOf(run), /Do the block now \/ later \/ skip/);
+});
+
+// An agent's hand-back is not the user (fix #325): it keeps Away and adds no context, even when its text reads like a request.
+const HANDBACKS = {
+  "a relayed agent message": 'Another Claude session sent a message:\n<agent-message from="x">\nDONE. Please fix the follow-up and add a feature note.\n</agent-message>',
+  "a task notification": "<task-notification>\n<task-id>abc</task-id>\nPlease fix the follow-up and add a feature note.\n</task-notification>",
+};
+for (const [kind, prompt] of Object.entries(HANDBACKS)) {
+  test(`away: ${kind} keeps Away and adds no context`, (t) => {
+    const p = owned(t, { modes: { default: "Light" } });
+    goAway(p);
+    const until = gitGet(p, "trickster.awayUntil");
+    const run = hook("guided-collab", p, { prompt });
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(gitGet(p, "trickster.mode"), "away", "the mode is unchanged");
+    assert.equal(gitGet(p, "trickster.awayUntil"), until, "awayUntil is unchanged");
+    assert.doesNotMatch(contextOf(run), /Away ended|GUIDED COLLABORATION/);
+    assert.equal(contextOf(run), "", "no additional context at all");
+  });
+}
+
+test("away: a plain typed prompt still ends it (guard for #325)", (t) => {
+  const p = owned(t, { modes: { default: "Light" } });
+  goAway(p);
+  assert.equal(hook("guided-collab", p, { prompt: "Another thought: what is next?" }).status, 0);
+  assert.equal(gitGet(p, "trickster.mode"), null);
+  assert.equal(gitGet(p, "trickster.awayUntil"), null);
 });
 
 test("away: a message typed outside Away leaves the mode alone", (t) => {

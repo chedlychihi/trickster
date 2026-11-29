@@ -1,4 +1,5 @@
 <!-- template: spec -->
+> Superseded by [work-router.md](work-router.md): the tiny route replaced the light path (#300, config format 5).
 # Feature spec: a light path for small fixes (story #76, Practices audit)
 
 Feature: a small bug fix or chore runs a shorter chain: one `trickster:builder` writes the failing test and the fix

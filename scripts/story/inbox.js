@@ -11,8 +11,10 @@ function idea(list, text, { main, by = "you", now, config } = {}) {
   return require("./stories").addStory(list, { text, stage: "inbox", ...(main !== undefined ? { parent: main, forceSplit: true } : {}) }, { by, now, config });
 }
 
-function proposal(list, item, text, options) {
-  const logged = M.logEntry(item, "later", text, options);
+/** A `proposal` entry (an agent's or Away's exit, decided by the user): options.exit names it, else its text's first word */
+function proposal(list, item, text, { exit, ...options } = {}) {
+  const proposed = exit || String(text).split(/[\s:]/)[0].toLowerCase();
+  const logged = M.logEntry(item, "proposal", text, { ...options, fields: { exit: proposed } });
   return logged.error ? logged : { status: 200, list: { ...list, items: list.items.map((one) => one.id === item.id ? logged.item : one) }, item: logged.item };
 }
 
@@ -23,7 +25,12 @@ function triage(list, id, exit, fields = {}, { by = "you", now, config = {}, age
   const item = found.item;
   if (item.stage !== "inbox") return refused(400, `#${item.id} is not in the Inbox`);
   if (!["accept", "duplicate", "decline", "snooze"].includes(exit)) return refused(400, "An Inbox exit is accept, duplicate, decline or snooze");
-  if (away || (agent && exit === "decline")) return proposal(list, item, `${exit}: ${fields.reason || item.title}`, { by, now });
+  if (fields.route !== undefined) { // the owner's route pick (#300): main conversation only, on accept
+    if (agent) return refused(403, `#${item.id}: only the main conversation picks a route (--route)`);
+    if (exit !== "accept" || !require("./route").ROUTES.includes(fields.route)) return refused(400, "--route tiny|normal|risky goes with accept");
+    list = { ...list, items: list.items.map((one) => (one.id === item.id ? { ...one, route: { path: fields.route, by: "owner", why: "owner: triage" } } : one)) };
+  }
+  if (away || (agent && exit === "decline")) return proposal(list, item, `${exit}: ${fields.reason || item.title}`, { by, now, exit });
   const data = { exit };
   if (exit === "accept") {
     if ((fields.main === undefined) === (fields.story === undefined)) return refused(400, "Accept needs --main <id> or --story <id>");

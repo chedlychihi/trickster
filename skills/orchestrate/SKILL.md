@@ -23,7 +23,7 @@ file of this folder is read only at the step that names it (`trickster rule skil
    A story links issue N by "(#N)" or "issue #N" in its title, details or steps, or a recorded link. Each unlinked issue
    starts in the Inbox (`story idea`), then the sweep's Triage (`list.md`). Record
    "(#N)" in its title or details, then `gh issue comment <n> --body "Tracked as story #<id> (<title>)"`.
-   If gh cannot be read, say so; never call it fine.
+   If gh cannot be read, say so as skill `triage` does; never call it fine.
    The same call prints "Needs you: 3 merges, 2 specs, 4 triage items, 1 look (about 25 min)" and "Then Away for up to
    5 h: #a, #b" (the stories that fit, with specs done). Say both, then **one** question (question tool):
    "Do the block now / later / skip". The same offer comes when the user says they are leaving (the hook adds it), unless they only ask

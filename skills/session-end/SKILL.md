@@ -9,7 +9,7 @@ Leave the story list as the whole state: the next session runs `orchestrate` and
 `story-writing` before writing; steps are to-dos within "Done when", ideas start in the Inbox, reports use the log.
 
 1. **Running work settled.** Each agent: wait for its report if it ends within ~10 min, else ask it to checkpoint (a
-   commit on its branch, a "stopped at …" report via `story log <id> --kind report "<text>"`) and stop it. No process
+   commit on its branch, a "stopped at …" line via `story log <id> --kind note "<text>"`) and stop it. No process
    left (servers, test runs, wait loops you started).
 2. **Stories cleaned.** Skill `checkup` (wrong stages fixed); every story in progress has its stage, no agent, its next
    step, and its open to-dos as steps (`trickster story step <id> "<verb …>"`). Notes and decisions use `story log`.
@@ -24,6 +24,12 @@ Leave the story list as the whole state: the next session runs `orchestrate` and
    flight (branch, stage), the path left in order ("#id" each: the planner counts a story named twice without a start
    as postponed), anything the user must do. The next `orchestrate` prints it first.
    Then one line to the user: "Session saved: /clear, then orchestrate".
-6. **Away.** If the user is leaving (not just clearing), offer the block (skill `orchestrate`): "Do the block now /
+6. **Learn** (after the save, so a failure loses nothing; Away and Night too, asking nothing). Run `trickster story
+   learn`; a single "Learn: …" line means nothing to read. Else give its JSON, inline, to agent
+   `trickster:prompt-reader` in the background, and pass on its first-run line. Wait `learn.timeoutSeconds` (60 s); past it, stop the agent, remove the
+   pack (`<state>/tmp/learn-<hash>.json`) and say "Learn: skipped". Its JSON answer goes into a scratchpad file for
+   `trickster story learn --apply <file>`, which files the ideas and prints the line to pass on. Learn's ideas and
+   step 4's share one cap of 3, told in one line; nothing changes without the owner's yes.
+7. **Away.** If the user is leaving (not just clearing), offer the block (skill `orchestrate`): "Do the block now /
    later / skip", then "Away for 1 h / 3 h / 5 h / until morning" with the plan. Away proposals and questions are
    `later` log entries (on the Inbox item when no story is in play); covered choices are `decision` log entries.

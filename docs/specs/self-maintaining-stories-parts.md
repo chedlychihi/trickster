@@ -20,9 +20,9 @@ Per entry, first match wins, text and date kept, `by: "migration"`:
 - facts already in `facts.jsonl` are not rewritten; having no `via`, they are exempt from invariant 6;
 - today's cap-queued Inbox items return to To do under their main with a cap fact.
 
-The update's `REPAIRS` step (every update): removes `stories.caps.openPerMain` from the config and prints
-"stories.caps.openPerMain removed: caps now count in-flight stories (stories.caps.inFlightPerMain)"; a second run
-changes nothing.
+Part 5's `REPAIRS` step (every update from part 5 on; owner 28-11: `openPerMain` stays until then): removes
+`stories.caps.openPerMain` from the config and prints "stories.caps.openPerMain removed: caps now count in-flight
+stories (stories.caps.inFlightPerMain)"; a second run changes nothing.
 
 Then one sweep proposes outcome mains and the move of every story under them, asked in one owner round.
 
@@ -33,8 +33,8 @@ Then one sweep proposes outcome mains and the move of every story under them, as
    `story show --full` print every entry, an Inbox item's too. Done when: each invariant reports its broken stories
    with a fix command on a fixture; a clean list prints one line and exits 0; the merge gate refuses only a break
    new since the snapshot; an Inbox item's entries print.
-2. Types and migration. Step and log `type` with required fields and writers, the 10-step limit, the migration and
-   the `REPAIRS` step above. Done when: every write path stores a type; a write missing a field is refused by name;
+2. Types and migration. Step and log `type` with required fields and writers, the 10-step limit and the migration
+   (the `REPAIRS` step above is part 5's). Done when: every write path stores a type; a write missing a field is refused by name;
    the migration types every entry of a real list copy, no text lost, twice without a change.
 3. Facts by tools. `via` on every fact; the agent-stop hook writes agent facts from fact lines; `agents/test-writer.md`,
    `agents/builder.md`, `skills/feature-build/SKILL.md` end their reports with fact lines instead of `story fact`;
@@ -45,7 +45,8 @@ Then one sweep proposes outcome mains and the move of every story under them, as
 5. Merge and caps. The merge path (spec Flow 9); `inFlightPerMain` and `inFlight` count Tests, Build, Review,
    Checks in the five readers (`inbox.js:33`, `mains.js:9`, `mains.js:40`, `management.js:25`, `stories.js:121`) and
    the dashboard's (`inbox.js:17`, `lanes.js:21`); `moves` stored by triage; board-sweep's cap rule and its test
-   updated. Done when: a merge leaves invariants 1-3 clean and asks one step-home question; a story over a cap stays
+   updated; the `REPAIRS` step removing `stories.caps.openPerMain` with its line and its test (moved from part 2,
+   owner 28-11). Done when: a merge leaves invariants 1-3 clean and asks one step-home question; a story over a cap stays
    in To do with a cap fact; a main lists its stories per "Done when" line.
 6. One-time board cleanup. The migration's sweep round; `sweep apply` writes the owner's picks. Done when: after the
    round, `story check` is clean on the real list and every open story sits under an `active` main or is loose.

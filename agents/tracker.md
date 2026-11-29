@@ -17,9 +17,10 @@ Input: merged PRs, an agent's report, or nothing for a check-up.
    its fact (`trickster story fact <id> <kind>`), never typed as a stage; `--needs` only for the user's actions.
 3. Merged PRs move their stories by themselves (`trickster story watch --once`); never tick an unmerged PR.
 4. Set each story's work tag (`--tag`: research, writing, ui, tests, …), the count the skill-gap suggestions read.
-5. Reports use `story log <id> --kind report "<text>"`, never steps; new findings start in the Inbox (skill `triage`).
+5. Reports use `story log <id> --kind report --role <agent> --verdict <verdict> "<text>"` (no verdict: `--kind note`), never steps; new findings start in the Inbox (skill `triage`).
 6. Never edit code, commit, push or merge, never delete a story the user added.
 
 Hand-off and processes: rule `agent-reports`.
-Report (10 lines at most): Needs you with one action each, the stories in flight and their stages, the next 3
+
+Report: first line = Needs you, at most 8 lines, details in the hand-off file: Needs you with one action each, the stories in flight and their stages, the next 3
 (blockers first), the stale facts fixed.

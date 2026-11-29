@@ -136,3 +136,118 @@ test("carried over: a hand-off history missing or unreadable → no line, no thr
   const list = listOf(story(3));
   for (const saved of [null, undefined, { text: 5, history: "x" }, { history: [null, { text: null }] }]) assert.deepEqual(carried(list, saved), [], JSON.stringify(saved));
 });
+
+// The spec-aware planner (docs/specs/spec-aware-planner.md, Test plan "Rules", story #326). The shapes these tests fix:
+// ctx.specs is specSources' Map(id → { files, depends, formats }) (its `.note` the "Specs not read" reason) and ctx.config
+// the project's { version, planner: { sharedFiles } }; clashesOf(path, specs, { version, shared }) → [{ a, b, files, format }].
+const CONFIG = { version: 3, planner: { sharedFiles: ["README.md", "CHANGELOG.md"] } };
+const specMap = (fields, note) => Object.assign(new Map(Object.entries(fields).map(([id, one]) => [Number(id), { files: [], depends: [], formats: [], ...one }])), note ? { note } : {});
+const rankedWith = (list, extra) => planner().rankPath(list, { facts: [], now: NOW, config: CONFIG, ...extra });
+const textOf = (list, extra) => planner().planText(list, null, { facts: [], now: NOW, config: CONFIG, ...extra });
+// The indented lines under a heading at column 0 (null: no such heading)
+const under = (text, name) => { const all = text.split("\n"); const at = all.indexOf(name); if (at < 0) return null; const rest = all.slice(at + 1); const end = rest.findIndex((line) => !line.startsWith(" ")); return end < 0 ? rest : rest.slice(0, end); };
+const mergedFact = (id, pr, ts = "2026-11-21T10:00:00Z") => ({ ts, kind: "merged", story: String(id), by: "watcher", data: { pr } });
+const mergeStory = (id, pr = 9, fields = {}) => story(id, { stage: "merge", link: { pr }, stageLog: [{ stage: "merge", at: "2026-11-20T10:00:00Z" }], ...fields });
+const onPath = (list, id, extra) => rankedWith(list, extra).path.some((entry) => entry.id === id);
+
+test("depends: a Depends on id ranks the story after it, even when it ranks higher; an after link beside it counts once", T, () => {
+  const list = listOf(story(300, { tag: "leverage" }), story(313));
+  assert.deepEqual(rankedWith(list).path.map((entry) => entry.id), [300, 313], "without the spec #300 leads");
+  const done = rankedWith(list, { specs: specMap({ 300: { depends: [313] } }) });
+  assert.deepEqual(done.path.map((entry) => entry.id), [313, 300]);
+  assert.deepEqual(done.path[0].unblocks, [300]);
+  const both = rankedWith(listOf(story(300, { tag: "leverage", ...waits(313) }), story(313)), { specs: specMap({ 300: { depends: [313] } }) });
+  assert.deepEqual(both.path[0].unblocks, [300], "once");
+});
+
+test("depends: a Done, Inbox, on-hold, merged, missing or own id is ignored", T, () => {
+  const list = listOf(story(1, { tag: "leverage" }), story(2, { stage: "done" }), story(3, { stage: "inbox" }), story(4, { stage: "hold" }), mergeStory(5), story(6));
+  const done = rankedWith(list, { facts: [mergedFact(5, 9)], specs: specMap({ 1: { depends: [2, 3, 4, 5, 77, 1] } }) });
+  assert.deepEqual(done.path.map((entry) => entry.id), [1, 6]);
+  assert.deepEqual(done.cycles, []);
+});
+
+test("depends: a cycle with an after link is reported once, by the existing cycle line", T, () => {
+  const list = listOf(story(300, waits(313)), story(313), story(5));
+  const text = textOf(list, { specs: specMap({ 313: { depends: [300] } }) });
+  assert.equal(text.split("\n").filter((line) => line.startsWith("Cycle in after:")).length, 1, text);
+});
+
+test("clashes: #300 and #313 both claim FORMAT 4 → one line under Clashes, after Parked, naming both, though #300 depends on #313", T, () => {
+  const list = listOf(story(300, { title: "Work router: the next job" }), story(313, { title: "Self-maintaining stories: parts" }));
+  const text = textOf(list, { specs: specMap({ 300: { formats: [4], depends: [313] }, 313: { formats: [4, 5] } }) });
+  assert.deepEqual(under(text, "Clashes"), ["  #300 (Work router) and #313 (Self-maintaining stories) both claim config FORMAT 4"]);
+  assert.ok(text.indexOf("Clashes") > text.indexOf("Parked"));
+});
+
+test("clashes: #227 and #313 both change files → one line with both; at most 3 files then 'and N more'; shared files left out", T, () => {
+  const list = listOf(story(227, { title: "Rules sweep: wording" }), story(313, { title: "Self-maintaining stories: parts" }));
+  const two = textOf(list, { specs: specMap({ 227: { files: ["skills/orchestrate/SKILL.md", "rules/", "README.md"] }, 313: { files: ["skills/orchestrate/SKILL.md", "rules/stories.md", "README.md"] } }) });
+  const lines = under(two, "Clashes");
+  assert.equal(lines.length, 1, two);
+  assert.match(lines[0], /^ {2}#227 \(Rules sweep\) and #313 \(Self-maintaining stories\) both change /);
+  assert.match(lines[0], /skills\/orchestrate\/SKILL\.md/);
+  assert.match(lines[0], /rules\//);
+  assert.doesNotMatch(lines[0], /README/);
+  const many = ["a.js", "b.js", "c.js", "d.js", "e.js"];
+  const five = textOf(list, { specs: specMap({ 227: { files: many }, 313: { files: many } }) });
+  assert.match(under(five, "Clashes")[0], /both change [^,]+, [^,]+, [^,]+ and 2 more$/);
+});
+
+test("clashes: no Clashes section without a clash; none among stories off the path", T, () => {
+  const list = listOf(story(1), story(2));
+  assert.equal(under(textOf(list, { specs: specMap({ 1: { files: ["a.js"] }, 2: { files: ["b.js"] } }) }), "Clashes"), null);
+  const off = listOf(...[1, 2, 3, 4, 5, 6, 7, 8].map((id) => story(id, { order: id })));
+  const text = textOf(off, { specs: specMap({ 7: { files: ["a.js"] }, 8: { files: ["a.js"] } }) });
+  assert.equal(under(text, "Clashes"), null, "#7 and #8 are off the path");
+});
+
+test("no sources: the plan as today plus 'Specs not read: <reason>'", T, () => {
+  const list = listOf(story(1), story(2, waits(1)));
+  const plain = textOf(list);
+  const noted = textOf(list, { specs: specMap({}, "git timed out after 10 s") });
+  assert.match(noted, /^Specs not read: git timed out after 10 s$/m);
+  assert.deepEqual(noted.split("\n").filter((line) => !line.startsWith("Specs not read")), plain.split("\n"));
+});
+
+test("merged (#317): a Waiting merge story with a merged fact for its PR is off the path, off Parked, under Merged, not moved", T, () => {
+  const list = listOf(story(1), mergeStory(223, 9, { title: "Old work: merged" }), story(5, waits(223)));
+  const facts = [mergedFact(223, 9)];
+  assert.deepEqual(under(textOf(list, { facts }), "Merged, not moved"), ["  #223 (Old work): PR #9 merged: move it (story set 223 --stage done)"]);
+  assert.ok(!onPath(list, 223, { facts }));
+  assert.ok(!(under(textOf(list, { facts }), "Parked") || []).some((line) => line.includes("#223")));
+  assert.equal(under(textOf(listOf(story(1))), "Merged, not moved"), null, "only when it has lines");
+});
+
+test("merged (#317): a story waiting only on a merged story counts no wait and is not parked for it", T, () => {
+  const facts = [mergedFact(223, 9)];
+  const done = rankedWith(listOf(mergeStory(223), story(5, waits(223))), { facts });
+  assert.deepEqual(done.path.map((entry) => entry.id), [5]);
+  const wait = listOf(mergeStory(223), ...[1, 2, 3, 4, 5, 6].map((id) => story(id, { order: id })), story(7, { order: 7, ...waits(223) }));
+  const parked = planner().offPath(wait, rankedWith(wait, { facts }).path).map((one) => one.id);
+  assert.ok(!parked.includes(223), `never parked: ${parked}`);
+});
+
+test("merged (#317): an agent-started fact or a stage move after the merged fact puts the story on the path; another PR's fact does not merge it", T, () => {
+  const started = { ts: "2026-11-22T10:00:00Z", kind: "agent-started", story: "223", by: "orchestrator", data: { role: "builder" } };
+  assert.ok(onPath(listOf(mergeStory(223)), 223, { facts: [mergedFact(223, 9), started] }));
+  const moved = mergeStory(223, 9, { stageLog: [{ stage: "merge", at: "2026-11-20T10:00:00Z" }, { stage: "building", at: "2026-11-22T10:00:00Z" }] });
+  assert.ok(onPath(listOf(moved), 223, { facts: [mergedFact(223, 9)] }));
+  assert.ok(onPath(listOf(mergeStory(223)), 223, { facts: [mergedFact(223, 8)] }), "a merged fact of PR #8 is not PR #9's merge");
+});
+
+test("in progress (#317): a story ranked 8th is on the path with its open wait placed before it; the 6 other stories stay", T, () => {
+  const lever = [1, 2, 3, 4, 5, 6, 7].map((id) => story(id, { tag: "leverage", order: id }));
+  const order = ids(listOf(...lever, story(8, { stage: "building", ...waits(9) }), story(9)));
+  assert.ok(order.includes(8) && order.includes(9), `${order}`);
+  before(order, 9, 8);
+  assert.equal(order.filter((id) => id <= 7).length, 6, `6 other stories: ${order}`);
+  assert.equal(order.length, 8);
+});
+
+test("merged (#317): a To do story whose linked PR merged (a part, nothing started since) is not Parked", T, () => {
+  const list = listOf(story(1), story(19, { title: "Setup: part 3", link: { pr: 94 } }));
+  const text = textOf(list, { facts: [mergedFact(19, 94)] });
+  assert.deepEqual(under(text, "Merged, not moved"), ["  #19 (Setup): PR #94 merged: move it (story set 19 --stage done)"]);
+  assert.ok(!(under(text, "Parked") || []).some((line) => line.includes("#19")), text);
+});

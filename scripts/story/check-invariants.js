@@ -10,7 +10,7 @@ const { ghJson } = require("../lib/gh");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { localIdOf } = require("./sync");
 const { noTick } = require("./steps");
-const { openFor } = require("./mains");
+const { openFor, active } = require("./mains");
 
 const MAX_OPEN = 10;
 const CUT_AT = 120; // the old step limit: a text stored at it with its whole text in details was cut
@@ -18,6 +18,10 @@ const AGENT_FACTS = ["agent-started", "agent-resumed", "agent-stopped", "tests-w
 const VIA_OK = ["hook", "tool", "forced"];
 const SNAPSHOT = "check-snapshot.json";
 const keyOf = (one) => `${one.invariant}:${one.story}`;
+
+/** Is the story's linked PR merged: gh's state (prs: [{ number, state }]) or a merged fact for that PR (the planner passes facts only) */
+const merged = (item, facts, { prs = [], clone = null } = {}) => Boolean(item.link?.pr) && ((prs || []).some((one) => Number(one.number) === Number(item.link.pr) && one.state === "MERGED")
+  || (facts || []).some((one) => one.kind === "merged" && Number(one.data?.pr) === Number(item.link.pr) && localIdOf(one, clone) === item.id));
 
 /**
  * The breaks of the list: [{ invariant, story, cause, fix }], at most one per invariant and story, in invariant
@@ -32,7 +36,7 @@ function checkInvariants({ items = [], facts = [], prs = [], worktrees = [], clo
   }
   const has = (id, kind, pr) => (factsOf.get(id) || []).some((one) => one.kind === kind && (pr === undefined || Number(one.data?.pr) === Number(pr)));
   const prOf = (number) => (prs || []).find((one) => Number(one.number) === Number(number)) || null;
-  const merged = (item) => Boolean(item.link?.pr) && (prOf(item.link.pr)?.state === "MERGED" || has(item.id, "merged", item.link.pr));
+  const isMerged = (item) => merged(item, factsOf.get(item.id), { prs, clone });
   const cap = config.stories?.caps?.openPerMain ?? 5;
   const found = [];
   const add = (invariant, item, cause, fix) => {
@@ -40,10 +44,10 @@ function checkInvariants({ items = [], facts = [], prs = [], worktrees = [], clo
   };
   for (const item of items) {
     const done = item.stage === "done";
-    if (!done && merged(item)) add(1, item, `PR #${item.link.pr} merged, story still ${item.stage}`, `trickster story orchestrate --fix (a part: trickster story set ${item.id} --pr <next PR> --part)`);
+    if (!done && isMerged(item)) add(1, item, `PR #${item.link.pr} merged, story still ${item.stage}`, `trickster story orchestrate --fix (a part: trickster story set ${item.id} --pr <next PR> --part)`);
     const record = has(item.id, "pr") && has(item.id, "merged");
     if (done && item.level !== "main" && !record && !item.resolution && !has(item.id, "resolved")) add(2, item, "Done without a merge record (pr and merged facts) or a resolution", `trickster story fact ${item.id} merged --data '{"pr":<n>}', or trickster story resolve ${item.id} done --reason "<why no PR>"`);
-    if (item.needs && (done || merged(item))) add(3, item, `needs-you line left after ${done ? "Done" : "the merge"}: ${String(item.needs).slice(0, 60)}`, `trickster story set ${item.id} --needs ""`);
+    if (item.needs && (done || isMerged(item))) add(3, item, `needs-you line left after ${done ? "Done" : "the merge"}: ${String(item.needs).slice(0, 60)}`, `trickster story set ${item.id} --needs ""`);
     const open = (item.steps || []).filter((step) => !step.done && !noTick(step));
     if (open.length > MAX_OPEN) add(4, item, `${open.length} open steps (at most ${MAX_OPEN})`, `trickster story resolve ${item.id}.<step> parked --to <story>, or split the story`);
     const cut = (item.steps || []).find((step) => typeof step.details === "string" && step.text.length >= CUT_AT && step.details.length > step.text.length && step.details.startsWith(step.text));
@@ -118,6 +122,10 @@ function main(rest, { store, env, out }) {
   out(shown.length ? `story check${onlyNew ? " --new" : ""}: ${shown.length} broken` : `story check${onlyNew ? " --new: nothing new" : ": clean"}`);
   for (const one of shown) out(lineOf(one));
   if (result.skipped) out(`invariant 8 skipped: gh did not answer (${result.skipped})`);
+  // the #313 split promotes a story to main over the mains cap (owner 28-11): a Needs-you item, never a refusal
+  const mains = store.read().items.filter(active).length;
+  const most = store.config.stories?.caps?.mains ?? 7;
+  if (mains > most) out(`Needs you: ${mains}/${most} active main stories (stories.caps.mains): merge or retire one (trickster story main merge|retire <id>)`);
   for (const one of result.forced) out(`forced: #${one.story} ${Object.entries(one.fields).map(([key, value]) => `${key}=${value}`).join(" ")} by ${one.by} (${one.ts || "?"}): ${one.reason}`);
   return shown.length ? 1 : 0;
 }
@@ -155,4 +163,4 @@ function sessionLines(store, pulled) {
   return [breaks.length ? `Needs you: story check: ${plural(breaks.length)} (trickster story check)` : "story check: clean"];
 }
 
-module.exports = { checkInvariants, forcedFacts, run, main, gate, refresh, sessionLines };
+module.exports = { merged, checkInvariants, forcedFacts, run, main, gate, refresh, sessionLines };

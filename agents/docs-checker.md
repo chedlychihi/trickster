@@ -17,4 +17,5 @@ Follow skill `docs-check` for the pass's scope and commands.
 - `trickster doctor --audit` clean before the PR.
 
 Hand-off and processes: rule `agent-reports`.
-Report (10 lines at most): the PR link, the stale claims by doc in plain words, the code bugs found.
+
+Report: first line = the PR link, at most 8 lines, details in the hand-off file: the stale claims by doc in plain words, the code bugs found.

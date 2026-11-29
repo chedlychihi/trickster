@@ -5,11 +5,12 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-// The kinds of a story's fact, in the daily loop's order (spec Flow 4); hook-failed has no story
+// The kinds of a story's fact, in the daily loop's order (spec Flow 4); hook-failed and learned (story learn's counts,
+// docs/specs/watch-and-learn.md) have no story
 const KINDS = ["added", "agent-started", "agent-resumed", "agent-stopped", "tests-written", "built", "fixes", "approved", "queued", "red", "pr", "shipped", "look-asked", "look-ok", "merged", "closed", "hold", "unhold", "forced", "removed", "merged-into"];
 KINDS.push("codex-started", "codex-done", "codex-red");
 KINDS.push("resolved", "triaged", "main-added", "main-renamed", "main-merged", "main-retired");
-const STORYLESS = ["hook-failed"];
+const STORYLESS = ["hook-failed", "learned"];
 // The data a kind cannot do without (the tests-first commit with its failing count: spec round 6); missing: refused
 const REQUIRED = { added: ["title"], "tests-written": ["branch", "commit", "failing"], pr: ["pr"], merged: ["pr"], closed: ["pr"], forced: ["fields", "reason"], "merged-into": ["into"] };
 Object.assign(REQUIRED, { resolved: ["kind"], triaged: ["exit"], "main-added": ["title"], "main-renamed": ["title"], "main-merged": ["into"], "main-retired": [] });
@@ -46,11 +47,11 @@ function problemOf(fact, extra = []) {
   return fact.kind === "forced" ? forcedProblem(fact.data.fields) : null;
 }
 
-/** Only a light card's builder may replace the test-writer as tests-written's author. */
+/** Only a tiny-route story's builder may replace the test-writer as tests-written's author. */
 function authorProblem(fact, stateDir, id) {
   if (fact.kind !== "tests-written" || fact.by !== "builder") return null;
-  return require("./cards").readCard(stateDir, id)?.path === "light" ? null
-    : `#${id} is not on the light path: the test-writer records tests-written`;
+  const item = require("../lib/artifacts").readJson(require("node:path").join(stateDir, "stories.json"), null)?.items?.find((one) => one?.id === Number(id));
+  return item?.route?.path === "tiny" ? null : `#${id} is not on the tiny route: the test-writer records tests-written`;
 }
 
 /** A forced fact sets only a stage (one of the stages), an agent (a role, or none) or a PR (its number, or none) */

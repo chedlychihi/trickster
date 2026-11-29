@@ -80,10 +80,16 @@ facts log moves them, `trickster story watch` reads the merged PRs on GitHub (tw
 `trickster doctor --restore` rebuilds the list from the facts and the PRs. `trickster story check [--new] [--json]`
 (#313) prints each broken invariant of the list (8, `docs/specs/self-maintaining-stories.md`) with its story and fix
 command, then the forced facts; it never writes the list, saves its breaks to `<state>/check-snapshot.json`, and
-`--new` reports only breaks missing from that snapshot. `story log` and `story show --full` print every log entry. Phase 4: job cards (`trickster story card`,
-refused for a feature or fix story until its failing tests are recorded, except the light path), the orchestrator's check and batch, the
-planner (`trickster story plan --path`: the ranked path, the parallel work and the parked stories), the board sweep
-(`trickster story sweep [--json]`, `sweep apply <file>`: triage, re-homes, quick wins and the path in one round), the
+`--new` reports only breaks missing from that snapshot. `story log` and `story show --full` print every log entry.
+Steps and log entries are typed (#313 part 2): a step is a `todo`, a `question` (`story step <id> "<text>" --question`,
+`story answer <id>.<n> "<text>"` clears its Needs-you line) or `parked` (`story resolve <id>.<n> parked --to <story>`);
+a story keeps 10 open steps and a step 2000 characters, longer refused, never cut; `story log <id> --kind <type>` writes
+a typed entry with its fields (`--source`, `--verdict`, `--role`, `--sha`, `--pr`, `--exit`) or is refused naming them.
+`trickster update` types an older list (config format 4) and splits a story over 10 open steps. Phase 4: job cards (`trickster story card`,
+refused for a feature or fix story until its failing tests are recorded, except on the tiny route), the orchestrator's check and batch, the
+planner (`trickster story plan --path`: the ranked path, the parallel work and the parked stories; it reads each story's spec
+and card for `Depends on` order and file or config-FORMAT clashes, and `card save` warns of another branch's overlap), the board sweep
+(`trickster story sweep [--json]`, `sweep apply <file>`: triage, re-homes, quick wins and the path in one round), watch and learn (#329: `trickster story learn` at session end and Batch done reads this session's transcript on this machine, redacts secrets and sends only a small pack of your prompts, inline, to a haiku agent `prompt-reader` on the same model provider as the session; `learn --apply` files a cause repeated 3 times as an Inbox idea with its evidence, nothing else changes; off: `learn.enabled` false, other keys `learn.minFindings`, `maxIdeas`, `tokenCap`, `timeoutSeconds`), the
 hooks that track running agents and check PR bodies, `trickster doctor --audit`, and overrides of core agents,
 skills and rules (`trickster rule`). Phase 6: `trickster dashboard [--port N] [--restart | --ensure]`, a local dashboard on
 127.0.0.1 (Board with Running now, story panel, to-do list, Checks, Runs, and your project's extension pages);
@@ -105,7 +111,8 @@ its Sub-stories with Add, Link existing, Open next sub-story and their PRs, and 
 changed files select lanes (uncovered files use `fallbackLane`), green results can be cached, and `--all` runs every
 lane. Each command needs the owner's approval in this clone (`trickster approve <lane>`, behind Claude Code's Allow
 prompt; it prints what it saved or why not) before its first run or after its text or the config's `env.pass` changes. Approvals cover the command text
-and the passed names; changes to what it invokes do not need a new one. Approvals and the cache live in `<git common dir>/trickster/`, where no branch can commit them. Runs use a scrubbed environment,
+and the passed names; changes to what it invokes do not need a new one. In a `<runner> --test --test-timeout=N test/...` lane,
+tracked `test/**/*.test.js` paths may be added, removed or reordered without a new approval (#315). Approvals and the cache live in `<git common dir>/trickster/`, where no branch can commit them. Runs use a scrubbed environment,
 one attempt and a timeout that kills the process tree; results and timings live in the main checkout's state.
 Test quality (#63): rule `test-quality` guides tests and `doctor --audit` ratchets literal delays, children not
 stopped, temp folders not removed and missing timeouts. Lanes share per-user machine locks across worktrees in
@@ -115,12 +122,13 @@ Codex run, collect and the ship check share heavy-job slots: Light/Night 1, Norm
 Commands still awaiting implementation say which phase builds them. Windows first. Private for
 now: no licence and no npm release.
 
-Small fixes and chores can use the **light path**: `trickster story card save <id> <card.md> --path light`.
-Qualifies: size S, Build expecting at most 50 changed lines outside tests, or visual-only Files (`.css`, `.scss`,
-`.html`, `.svg`, `.png`). Features, safety-gate files and `runtime.protected` paths never qualify; Codex keeps the
-test-writer. `prGate.lightPath` defaults to `{ "maxLines": 50, "sizes": ["S"], "kinds": ["fix", "chore"] }`;
-`false` disables it. The builder commits a failing test first, records `tests-written --by builder`, then commits
-the fix; visual-only fixes use a target check as a test source. One review at the end, affected tests while building,
+Every job card gets a **route** at `trickster story card save` (printed `#<id> route <route>: <reason>`): **risky** when
+a Files path is a safety gate's, `runtime.protected` or `prGate.router.riskyPaths` (it needs `## First real run`),
+**tiny** when every path is `docs/**` or a root `*.md` (never a `CLAUDE.md` or `AGENTS.md`) or the Build expects at most
+`prGate.router.tinyMaxLines` (20) changed lines, else **normal**. The owner may pick one (`story triage … --route`,
+`card save --route tiny|normal|risky`); below a computed risky needs a `decision` log entry; `prGate.router: false`
+routes everything normal. The tiny route replaced the light path (config format 5): its builder commits a failing
+test first, records `tests-written --by builder`, then commits the fix; Codex jobs are never tiny. One review at the end, affected tests while building,
 and the full suite once at ship in `trickster check --light`. The commit-order and merge gates still apply.
 
 Phase 5b1 adds `trickster check --light [--story <id>]`: tests-first for the linked story, secrets in the branch

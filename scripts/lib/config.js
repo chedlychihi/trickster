@@ -5,12 +5,13 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const CONFIG_FILE = "trickster.config.json";
-const FORMAT = 3; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
+const FORMAT = 5; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
 const MODES = ["Light", "Normal", "Turbo", "Away"];const KINDS = ["page", "lane", "agents", "skills", "stage", "importer", "override", "kind", "fact"];
 const { KINDS: STORY_KINDS, coreStage } = require("../story/stages");
 const { KINDS: FACT_KINDS, STORYLESS } = require("../story/facts");
 const { stageRepair } = require("./stage-repair");
-const { isThemeToken, isThemeValue } = require("../dashboard/tokens");
+const { isThemeToken, isThemeValue } = require("../dashboard/tokens"); const PLANNER = require("./config-planner");
+const Router = require("./config-router"); // prGate.router (#300)
 
 class ConfigError extends Error {
   constructor(message, errors = [message]) {
@@ -81,8 +82,7 @@ const SCHEMA = obj({
   runtime: obj({ paths: list(str), protected: list(str), docsMap: { type: "map", values: str }, scanRoots: list(str) }),
   state: obj({ dir: rule(str, isInside, "must be a relative folder inside the main checkout"), retentionDays: int(1) }),
   audit: obj({ longDocsExempt: list(str) }),
-  prGate: obj({ localCheck: str, status: str, testsFirst: list(prefix), prTemplate: str, requiredChecks: list(str),
-    lightPath: { type: "disabled", item: obj({ maxLines: positive, sizes: list(oneOf(["S", "M", "L"])), kinds: list(oneOf(STORY_KINDS)) }) } }),
+  prGate: obj({ localCheck: str, status: str, testsFirst: list(prefix), prTemplate: str, requiredChecks: list(str), router: Router.SCHEMA }),
   devEnv: obj({ start: str, perWorktree: str, worktreeRoot: str, linkDirs: list(str) }),
   dashboard: obj({ port: int(1, 65535), wip: { type: "map", values: int(1, 99) },
     stageHints: { type: "map", values: rule(str, (value) => value.length <= 120, "must be at most 120 characters") } }),
@@ -98,7 +98,7 @@ const SCHEMA = obj({
   referencesRejected: list(obj({ name: rejectedName,
     reason: rule(str, (value) => value.length <= 200 && !/[\r\n\u2028\u2029]/.test(value), "must be one line, at most 200 characters"),
     date }, ["name", "reason", "date"])),
-  referenceMaxAgeDays: int(1), merge: obj({ trainMax: int(1), trainWaitMinutes: int(1) }), // merge --train (docs/specs/merge-train.md)
+  referenceMaxAgeDays: int(1), merge: obj({ trainMax: int(1), trainWaitMinutes: int(1) }), learn: require("./config-learn").SCHEMA, ...PLANNER.SCHEMA, // merge --train (docs/specs/merge-train.md); learn: config-learn.js; planner: lib/config-planner.js
   extensions: list({ type: "extension" }),
 }, ["trickster"]);
 // Optional theme entries share their name and value rules with the dashboard's style output.
@@ -209,8 +209,7 @@ const DEFAULTS = {
   runtime: { paths: [], protected: [], docsMap: {}, scanRoots: [] },
   state: { dir: ".trickster", retentionDays: 30 },
   audit: { longDocsExempt: ["CHANGELOG.md"] },
-  prGate: { localCheck: "trickster check", status: "local checks", testsFirst: ["feature", "fix"], prTemplate: ".github/pull_request_template.md", requiredChecks: [],
-    lightPath: { maxLines: 50, sizes: ["S"], kinds: ["fix", "chore"] } },
+  prGate: { localCheck: "trickster check", status: "local checks", testsFirst: ["feature", "fix"], prTemplate: ".github/pull_request_template.md", requiredChecks: [], router: Router.DEFAULTS },
   devEnv: { start: null, perWorktree: null, worktreeRoot: ".claude/worktrees", linkDirs: [] },
   dashboard: { port: 7777 },
   stories: { staleDays: 14, caps: { mains: 7, openPerMain: 5 }, doneWhenMax: 5 }, sweep: { quickWins: 3, perSection: 4 },
@@ -220,7 +219,7 @@ const DEFAULTS = {
   tools: { suggested: ["rtk", "caveman", "ponytail", "graphify", "ui-ux-pro-max", "humanizer"] },
   references: [],
   referencesRejected: [],
-  referenceMaxAgeDays: 180, merge: { trainMax: 6, trainWaitMinutes: 15 },
+  referenceMaxAgeDays: 180, merge: { trainMax: 6, trainWaitMinutes: 15 }, learn: require("./config-learn").DEFAULTS, ...structuredClone(PLANNER.DEFAULTS),
   extensions: [],
 };
 
@@ -229,7 +228,7 @@ function withDefaults(raw) {
   const config = structuredClone(DEFAULTS);
   for (const [key, value] of Object.entries(structuredClone(raw))) config[key] = isObject(value) && isObject(config[key]) ? { ...config[key], ...value } : value;
   config.stories.caps = { ...DEFAULTS.stories.caps, ...config.stories.caps };
-  if (config.prGate.lightPath !== false) config.prGate.lightPath = { ...structuredClone(DEFAULTS.prGate.lightPath), ...config.prGate.lightPath };
+  config.prGate.router = Router.withDefaults(config.prGate.router);
   config.branches.protected ??= [...new Set([config.branches.live, config.branches.base])];
   if (["away", "night"].includes(String(config.modes.default).toLowerCase())) config.modes.default = "Normal"; // Away is time-boxed (awayUntil), never a default
   config.lanes = config.lanes.map((lane) => ({ lock: true, lockWaitSeconds: 1800, ...lane }));
@@ -251,6 +250,7 @@ function loadConfig(root) {
 function parseConfig(text, where = CONFIG_FILE) {
   let raw;
   try { raw = JSON.parse(text.replace(/^\uFEFF/, "")); } catch (error) { throw new ConfigError(`${where} is not valid JSON (${error.message})`); }
+  if (raw?.version < 5 && Object.hasOwn(raw.prGate || {}, "lightPath")) raw = require("./migrations").MIGRATIONS.find((step) => step.to === 5).config(raw); // a format 4 file before its update (#300)
   const errors = validateConfig(raw);
   if (errors.length) throw new ConfigError(`${where}: ${errors.join("; ")}`, errors);
   return withDefaults(raw);

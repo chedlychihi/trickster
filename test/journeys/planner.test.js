@@ -1,8 +1,10 @@
 // The planner's journey (docs/specs/planner.md, Test plan "Journey", story #87): a throwaway project (spaces and
 // non-ASCII letters in its path, helpers/project.js) and `trickster story plan --path` run as the user would. 8 stories,
-// not 6: the path holds at most 6 (Spec values), so 2 more give the Parked part something to show.
+// not 6: the path holds at most 6 besides the in-progress #4 (spec-aware-planner.md, #326), so #8 is parked.
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const { storyProject } = require("../helpers/story-mgmt");
 
 const T = { timeout: 120000 };
@@ -31,11 +33,11 @@ test("plan --path: path with estimates and unblocks, parallel, parked in that or
   assert.ok(at.every((index) => index >= 0) && at[0] < at[1] && at[1] < at[2], `the parts in order:\n${output}`);
   assert.match(output, /#1 \([^)]*\) · \d+ min · unblocks #2, #3/);
   const ids = pathIds(output);
-  assert.equal(ids.length, 6, output);
+  assert.equal(ids.length, 7, `6 stories and the in-progress #4:\n${output}`);
   assert.deepEqual(ids.slice(0, 2), [1, 4], "unblocks most first, then in progress");
   assert.match(partOf(output, "Parallel now", "Parked"), /#4\b/, "the spec Q&A is the user's lane");
   const parked = partOf(output, "Parked");
-  for (const id of [7, 8]) assert.match(parked, new RegExp(`#${id} \\(`));
+  assert.match(parked, /#8 \(/);
   for (const id of ids) assert.doesNotMatch(parked, new RegExp(`#${id} \\(`));
   assert.equal(p.list().batch, undefined, "the command never writes");
   p.ok("batch", "set", "Plan", ...ids.map(String), "--goal", "Base é first");
@@ -57,4 +59,55 @@ test("plan --path: two hand-offs naming an unstarted story give its postponed li
   p.ok("handoff", "session", "Next: #7 (Seven), then the rest");
   p.ok("handoff", "session", "Still next: #7 (Seven)");
   assert.match(p.ok("plan", "--path"), /#7 \([^)]*\): postponed 2 times/);
+});
+
+// The spec-aware planner (docs/specs/spec-aware-planner.md, Test plan "Journeys", story #326): helpers/planner-specs.js
+// builds the temp git repo, its branches, specs, cards and stories.
+const { specProject } = require("../helpers/planner-specs");
+// The indented lines under a heading at column 0, up to the next heading
+const lines = (output, name) => {
+  const all = output.split("\n");
+  const at = all.indexOf(name);
+  assert.ok(at >= 0, `"${name}" in:\n${output}`);
+  const rest = all.slice(at + 1);
+  const end = rest.findIndex((line) => !line.startsWith(" "));
+  return end < 0 ? rest : rest.slice(0, end);
+};
+
+test("plan --path (#326): Depends on and the branch found by name order #313 before #300; Clashes name the FORMAT and the files; no shared file", T, (t) => {
+  const p = specProject(t);
+  const output = p.ok("plan", "--path");
+  const ids = pathIds(output);
+  assert.ok(ids.includes(313) && ids.includes(300) && ids.indexOf(313) < ids.indexOf(300), `#313 before #300 (#300's branch docs/a-300-work-router found by its name):\n${output}`);
+  const clashes = lines(output, "Clashes").join("\n");
+  assert.match(clashes, /^ {2}#300 \(Work router\) and #313 \(Self-maintaining stories\) both claim config FORMAT 4$/m);
+  assert.match(clashes, /^ {2}#227 \(Rules sweep\) and #313 \(Self-maintaining stories\) both change rules\/stories\.md$/m);
+  assert.match(clashes, /^ {2}#227 \(Rules sweep\) and #250 \(Ghost branch\) both change scripts\/story\/cards\.js$/m, "#227 and #250 specs read from main (#250's link.branch does not exist)");
+  assert.doesNotMatch(clashes, /README\.md/, "planner.sharedFiles default");
+});
+
+test("plan --path (#326): a merged story is under Merged, not moved, never on the path or Parked; a Building story behind 6 others stays on the path", T, (t) => {
+  const p = specProject(t);
+  const output = p.ok("plan", "--path");
+  assert.match(lines(output, "Merged, not moved").join("\n"), /#223 \(Old work\): PR #9 merged: move it \(story set 223 --stage done\)/);
+  const ids = pathIds(output);
+  assert.ok(ids.includes(260) && ids.includes(313), `the in-progress #260 and #313 on the path: ${ids}`);
+  assert.ok(!ids.includes(223));
+  assert.doesNotMatch(lines(output, "Parked").join("\n"), /#223\b/);
+});
+
+test("plan --path (#326): it never writes: the list, facts, git status, refs and worktrees are unchanged", T, (t) => {
+  const p = specProject(t);
+  const before = p.snapshot();
+  p.ok("plan", "--path");
+  assert.equal(p.snapshot(), before);
+});
+
+test("plan --path (#326): a base branch git does not know leaves the cards only and says so", T, (t) => {
+  const p = specProject(t);
+  const config = path.join(p.wt, "trickster.config.json");
+  fs.writeFileSync(config, JSON.stringify({ ...JSON.parse(fs.readFileSync(config, "utf8")), branches: { base: "nowhere" } }));
+  const output = p.ok("plan", "--path");
+  assert.match(output, /Specs not read: base branch nowhere not found/);
+  assert.match(output, /^Path$/m, "the plan still prints");
 });

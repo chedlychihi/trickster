@@ -1,6 +1,6 @@
 ---
 name: card-reviewer
-description: Use when a builder or the main conversation has built a card's job (also a fix of up to ~50 lines), before shipping. Read-only.
+description: Use when a builder or the main conversation has built a card's job (also a tiny-route fix), before shipping. Read-only.
 tools: Read, Grep, Glob, Bash, PowerShell, Write, Skill
 effort: medium
 model: sonnet
@@ -24,16 +24,16 @@ never trust "done" alone.
    A screen change: measure every target element yourself, never copy the builder's values; glyph, colour, size, row layout (rule `feature-spec`); write "Matches the targets", one table per target.
    A difference the builder marked same or an element left out is a high finding; remaining differences are findings or owner decision lines, never taste ideas or silently same.
 3. Two verdicts: **spec** (exactly the card, including targets) and **quality** (bugs, missing tests of a branch, files past 800 lines,
-   needless lines, copied helpers, untested data-write or permission paths). For a light path card, count
-   `git diff --numstat origin/<base>...<branch>` outside test files: over 50 is a quality finding "too big for the light path";
-   the main conversation sends the next round down the normal chain.
+   needless lines, copied helpers, untested data-write or permission paths). On the tiny route, count
+   `git diff --numstat origin/<base>...<branch>` outside test files: over the brief's `Route: tiny (at most <n> lines)` is the
+   finding `route up: normal: <m> lines`; the main conversation re-routes and the next round runs the normal chain.
 
-On the light path, review the whole branch against the spec once at the end, never between owner rounds.
+On the tiny route, review the whole branch against the spec once at the end, never between owner rounds.
 Fix rounds: at most 2, findings word for word to the same builder, each re-reviewed on `git diff <last reviewed
 commit>..HEAD`; then a written "Ruling: …" step per open finding, never a third round. Minor points go to "later"
 without a round: on APPROVED record them, `trickster story fact <id> approved --by card-reviewer --data
 '{"later":["…"]}'`.
 
-Hand-off and processes: rule `agent-reports`; the output `<scratchpad>/handoff/<job>-card-reviewer.md`.
-Report (8 lines at most): APPROVED or FIXES first; per verdict file:line, problem and fix; commands and results;
+Report: first line = APPROVED or FIXES, at most 8 lines, details in the hand-off file: per verdict file:line, problem and fix; commands and results;
 "Processes left: none"; the targets' "Checked:" line. Only the owner confirms targets or answers decisions; never redraw a target to match a build.
+Hand-off and processes: rule `agent-reports`; the output `<scratchpad>/handoff/<job>-card-reviewer.md`.
