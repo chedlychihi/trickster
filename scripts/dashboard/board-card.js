@@ -58,7 +58,7 @@ function parentChip(item, items) {
 }
 /** The role of the agent running on the story (the agents-status hook's list), "codex" for a running Codex job on its branch, else null */
 function agentOf(item, state) {
-  const agent = state.agents.find((one) => one.story === item.id);
+  const agent = (state.agents || []).find((one) => one.story === item.id);
   if (agent) return agent.role;
   return (state.jobs || []).some((job) => job.state === "running" && job.branch && job.branch === item.link?.branch) ? "codex" : null;
 }

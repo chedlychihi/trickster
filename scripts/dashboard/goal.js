@@ -46,7 +46,7 @@ function rangeOf(list, items) {
 
 /** "#id · PR #n (only while open) · agent · time" */
 function metaOf(one, state) {
-  const since = state.agents.find((agent) => agent.story === one.item.id)?.since;
+  const since = (state.agents || []).find((agent) => agent.story === one.item.id)?.since;
   const pr = prListed(one.item.link?.pr, state.prs) ? `PR #${esc(one.item.link.pr)}` : "";
   return `<span class="rl-meta" data-part-meta>${[`#${one.item.id}`, pr, one.agent ? `<b>${esc(one.agent)}</b>` : "", one.agent && since ? elapsed(since, state.now) : ""].filter(Boolean).join(" · ")}</span>`;
 }
