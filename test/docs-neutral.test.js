@@ -16,10 +16,7 @@ function docsFiles(dir) {
 
 test("every file under docs/ has no first-project word and no personal path", () => {
   for (const file of docsFiles(path.join(ROOT, "docs"))) {
-    // a picture's bytes are no text (#342's target shots under docs/pictures); phase1-neutral skips them the same way
-    const bytes = fs.readFileSync(file);
-    if (/\.(png|jpe?g|gif|webp)$/i.test(file) || bytes.subarray(0, 8000).includes(0)) continue;
-    const text = bytes.toString("utf8");
+    const text = fs.readFileSync(file, "utf8");
     const name = path.relative(ROOT, file);
     assert.doesNotMatch(text, FIRST_PROJECT_WORDS, name);
     assert.doesNotMatch(text, PERSONAL_PATH, name);

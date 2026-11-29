@@ -5,23 +5,30 @@ per fact. Folds in #298 (Board Done), #240 (foldable panels), #236 (Waiting firs
 and the merged stories #232, #241, #285, #301 and #330 (their decisions are under "Spec values"). The same look then
 reaches the other dashboard pages (Checks, Runs, What changed, story panel, To-do, Codex inbox).
 
-Targets: the owner accepted the final targets on 29-11. They are in `docs/pictures/342/final/` (html + png; read
-`index.md` for what each shot shows). The rounds before them (`docs/pictures/342/part-*`) are history only.
+Targets: the owner accepted the final targets on 29-11. They are story pictures on #342 (`trickster story show 342`),
+named here by label; the target pictures stay out of git. Earlier rounds are history only.
 References: `docs/references/board-patterns.md`.
 
 ## Final targets
 
-| Screen | Final shot(s) in `docs/pictures/342/final/` |
-|---|---|
-| Board | `final-board-1440x900.png` (first screen), `-1920x1080`, `-full`, `-needs-open`, `-inbox-open`, `-done-open`, `-peek`, `-390x844` |
-| What changed (`/changes`, #293) | `final-changes.png` |
-| Checks (#239) | `final-checks.png` |
-| Runs (#239) | `final-runs.png` |
-| Story panel (`/story/<id>`) | `final-story-panel.png` |
-| To-do + sidebar | `final-todo.png` |
-| Empty Board (fresh repo) | `final-empty.png` |
-| Codex inbox | `final-codex-inbox.png` |
-| Error box with Retry (#232) | `final-error.png` |
+| Label | Screen | Picture on #342 |
+|---|---|---|
+| Board 1440 final | Board, first screen 1440x900 | `20261129133512-503dd283.png` |
+| Board 1920 final | Board 1920x1080 | `20261129133512-f0d6d838.png` |
+| Board 390 final | Board, narrow 390x844 | `20261129133512-56a9b313.png` |
+| Board needs-open final | Board, needs-you popover open | `20261129133512-a1511edd.png` |
+| Board inbox-open final | Board, triage drawer open | `20261129133512-d25fde89.png` |
+| Board done-open final | Board, Done open | `20261129133512-d4586da2.png` |
+| Board peek final | Board, a Your look card's peek | `20261129133512-aed1dc6e.png` |
+| Board full final | Board, full page, folded | `20261129133512-608dda0a.png` |
+| What changed final | What changed (`/changes`, #293) | `20261129133512-d7a7ebbc.png` |
+| Checks final | Checks (#239) | `20261129133512-9664f5db.png` |
+| Runs final | Runs (#239) | `20261129133512-e299d7ec.png` |
+| Story panel final | Story panel (`/story/<id>`) | `20261129133512-8078f172.png` |
+| To-do final | To-do + sidebar | `20261129133512-40c3307d.png` |
+| Empty Board final | Empty Board (fresh repo) | `20261129133512-cc7a96c2.png` |
+| Codex inbox final | Codex inbox | `20261129133512-ff8ab497.png` |
+| Error box final | Error box with Retry (#232) | `20261129133512-eb8be079.png` |
 
 ## Specs this changes
 
@@ -196,27 +203,27 @@ Each is updated in the same PR as the part that changes it.
      - `/changes`, linked and escaped, with `?since=`;
      - the orchestrate digest at session start and the hand-off digest;
      - the stale dashboard pill (`--restart`) and the stale plugin line (`/reload-plugins`).
-   - Screen: `trickster shot` of `/` against `final-board-1440x900.png`, `-1920x1080`, `-390x844`, `-needs-open`,
-     `-inbox-open`, `-done-open` and `-peek`, measured side by side (header y, band height, grid top and bottom,
-     Next rows, column count); `/changes` against `final-changes.png`. One owner look (Look OK).
+   - Screen: `trickster shot` of `/` against Board 1440 final, Board 1920 final, Board 390 final, Board needs-open final,
+     Board inbox-open final, Board done-open final and Board peek final, measured side by side (header y, band height, grid top and bottom,
+     Next rows, column count); `/changes` against What changed final. One owner look (Look OK).
 2. Checks + Runs (#239).
    Test plan:
    - Rules: lane rows from the check files, usual time from `laneStats`; a check and its ship on one sha are one
      run; ×N collapse; an expanded red row opens at the first `not ok`; the console is escaped.
-   - Screen: `/checks` against `final-checks.png`, `/runs` against `final-runs.png`.
+   - Screen: `/checks` against Checks final, `/runs` against Runs final.
 3. Story panel.
    Test plan:
    - Rules: stepper stages and times from `stageLog` (rounds counted); the spine orders log, PR and pictures by
      stage, newest first; "went back" when a stage repeats; steps capped with a fold.
-   - Screen: `/story/75` against `final-story-panel.png`.
+   - Screen: `/story/75` against Story panel final.
 4. To-do + sidebar.
    Test plan:
    - Rules: rank order kept; groups by main story with caps; sidebar main stories show their progress.
-   - Screen: the To-do page against `final-todo.png`; an empty clone's `/` against `final-empty.png`.
+   - Screen: the To-do page against To-do final; an empty clone's `/` against Empty Board final.
 5. Codex inbox + error box (#232).
    Test plan:
    - Rules: job sections by state (done, red, collected); Retry calls the failed read again; one red cue only.
-   - Screen: the Codex inbox against `final-codex-inbox.png`; a forced gh timeout against `final-error.png`.
+   - Screen: the Codex inbox against Codex inbox final; a forced gh timeout against Error box final.
 6. The merged stories' decisions (see "Spec values").
    Test plan:
    - Rules:
@@ -236,7 +243,7 @@ A separate History page; new routes other than Mark used (`POST /api/story/<id>/
 ## Status
 
 - Spec agreed 29-11 (owner picks); final targets accepted 29-11 with three fixes (Fix chip neutral, main-story
-  labels short and uncut, full-width Next titles), drawn in `docs/pictures/342/final/`.
+  labels short and uncut, full-width Next titles), the story pictures on #342 listed under "Final targets".
 - Spec review 29-11: CHANGES, all 5 findings taken (In flight data source, merged decisions, part 1 details, reuse,
   named specs and tests); the Board shots were re-shot without the Other chip and with one red cue per failure.
 - Part 1 tests first: the branch's commit "Tests first: #342 part 1 the Board redesign and /changes (failing)"

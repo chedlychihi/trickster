@@ -1,4 +1,4 @@
-// The Board (docs/specs/board-redesign.md "Board"; targets docs/pictures/342/final/): the head part (stage bar, legend,
+// The Board (docs/specs/board-redesign.md "Board"; targets: the story pictures on #342): the head part (stage bar, legend,
 // filters, Display), the In flight band, then one grid of the board (Flat by default: columns and the end rail; By main
 // story with ?group=main: the lanes) and the rail, Done folded under both, On hold, After merge and the Inbox drawer.
 // The header (three zones, the needs-you popover) is the shell's (topbar.js). Every story text is escaped.
