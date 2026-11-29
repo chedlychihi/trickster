@@ -85,7 +85,7 @@ function forcedProblem(fields) {
 
 /** Appends one fact line (the time stamped here); a torn last line (a crash mid-write) is closed first, never joined */
 function appendFact(file, fact, now = Date.now()) {
-  const line = lineOf({ ts: new Date(now).toISOString(), story: fact.story ?? null, kind: fact.kind, by: String(fact.by || "claude"), ...(fact.via ? { via: fact.via } : {}), data: fact.data || {} });
+  const line = lineOf({ ts: new Date(now).toISOString(), story: fact.story ?? null, kind: fact.kind, by: String(fact.by || "claude"), ...(fact.via ? { via: fact.via } : {}), ...(fact.agent !== undefined ? { agent: fact.agent } : {}), data: fact.data || {} });
   fs.mkdirSync(path.dirname(file), { recursive: true });
   let torn = false;
   try {

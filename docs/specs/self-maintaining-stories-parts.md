@@ -51,7 +51,7 @@ Then one sweep proposes outcome mains and the move of every story under them, as
    Fix round 1, owner 29-11: (e) Light mode forces no fact: the check (`check --light`, which ship runs) records
    `tests-written` (via tool, `failing: 0`, `counted: false`) when it sees the branch's "Tests first:" commit, and `built`
    when it goes green with code after it, in Light mode and only when no agent wrote them. (f) `look-ok` stays allowed by
-   hand for the owner and is refused for a subagent (`TRICKSTER_AGENT` and the `fact-guard` hook, which refuses a subagent's
+   hand for the owner and is refused for a subagent (round 5, owner 29-11: the `fact-guard` hook runs subagent commands with `TRICKSTER_AGENT`, text matching is only a second layer; `TRICKSTER_AGENT` and the `fact-guard` hook, which refuses a subagent's
    `story fact … --force` too, by the hook input's `agent_id`).
 4. Whole text. steps.js stores up to 2000 code points whole; readers shorten on display. Done when: 2000 code
    points read back whole, 2001 is refused with its length; invariant 5 is clean on the migrated copy.
