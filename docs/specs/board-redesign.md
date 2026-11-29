@@ -94,7 +94,7 @@ Each is updated in the same PR as the part that changes it.
 - The board is one grid over the full width, sized to the first screen at load (same top and bottom edge). There is no
   rail (owner 29-11): Agents and last runs left the Board. Done is a full-width panel under the grid. There is no empty
   band at 1440×900 or 1920×1080.
-- Columns: each is a panel stretched to the grid's bottom; whole cards past its height are hidden and a dashed
+- Columns: all of equal width (Next included), each a panel stretched to the grid's bottom; whole cards past its height are hidden and a dashed
   "+N more in <column>" box counts them (every column, the client recounts).
   - Next: the server draws up to 30 rows. The client hides the rows that do not fit and writes "+N more in Next",
     with N = column count − shown, so counts still agree.
@@ -105,8 +105,8 @@ Each is updated in the same PR as the part that changes it.
   - a stage-coloured left edge (never red);
   - chips, in this order, wrapping, never cut, on every card of every column (Next rows too): the agent chip while an
     agent runs on the story (a running Codex job on its branch shows "codex"); the kind (Feature accent, Docs its token,
-    Fix, Chore and an extension kind neutral; kind `other` shows as Docs); the main story (the top main story's letter and
-    the direct parent's id, "C · #313"; "B · #31" when the parent is the main story; full name in `title`); the route
+    Fix, Chore and an extension kind neutral; kind `other` shows as Docs); the main story (its short title, owner 29-11: no
+    letter prefix, cut at a colon or a parenthesis, "C. Workflow parity (v0.1.5: …)" → "Workflow parity"; full name in `title`); the route
     (tiny, normal, risky) when the story has one; a card's PR chip shows only while its PR is in the open-PR read (an
     unknown read hides nothing);
   - the short title: the text before the first colon (at most 48 characters), else the first ~40 characters cut on a word
@@ -285,4 +285,5 @@ A separate History page; new routes other than Mark used (`POST /api/story/<id>/
   part ids without `rail-agents` (dashboard-part2). Open: Stop on an agent row (no agent stop action), the
   screenshot difference list in the hand-off.
 - Fix round 1 (review 29-11): the agent line cut by `briefOf`, the card's PR chip open-only, whole cards with a "+N more" box in every column, Closed-without-PR pills never ellipsed, run titles cut on words; `test/board-redesign.test.js` split (cards: `board-redesign-cards.test.js`).
+- Owner fixes on PR #160 (29-11): equal column widths; the main-story chip reads the main's short title; no Stop on agent rows (already so). Tests first: "Tests first: #342 owner fixes".
 - Next: the fix round's review and ship.

@@ -46,13 +46,13 @@ function cardShots(item, where) {
 }
 /** The kind as shown (`Feature`); the store keeps it lowercase */
 const kindLabel = (kind) => esc(kind ? kind[0].toUpperCase() + kind.slice(1) : "");
-/** The top main story's letter prefix with the direct parent's id ("B. Dashboard parity", parent #31 → "B · #31"), else "#31" */
-const shortLabel = (main, id = main.id) => { const letter = /^([A-Z])\.\s/.exec(main.title)?.[1]; return letter ? `${letter} · #${id}` : `#${id}`; };
-/** The main story's label for a story under one (#342; linked.js re-exports it), the main story's full name in title; else "" */
+/** The main story's short title for its chip: no letter prefix, cut at a colon or a parenthesis ("C. Workflow parity (v0.1.5: …)" → "Workflow parity") */
+const shortLabel = (main) => shortTitle(String(main.title ?? "").replace(/^[A-Z]\.\s+/, "").replace(/\s+\(.*$/, ""));
+/** The main story's short title for a story under one (#342; linked.js re-exports it), its full name in title; else "" */
 function parentChip(item, items) {
   const main = require("./filters").mainOf(item, items);
   if (!main) return "";
-  return `<span class="parent-chip" data-main-label title="${esc(main.title)}">${esc(shortLabel(main, item.parent ?? main.id))}</span>`;
+  return `<span class="parent-chip" data-main-label title="${esc(main.title)}">${esc(shortLabel(main))}</span>`;
 }
 /** The role of the agent running on the story (the agents-status hook's list), "codex" for a running Codex job on its branch, else null */
 function agentOf(item, state) {
