@@ -107,4 +107,4 @@ The real run: through Claude Code on one screen story of this repo: the builder'
 
 ## Status
 
-Spec written 29-11 (story #364). Tests first: not yet.
+Spec written 29-11 (story #364). Tests first: the commit "Tests first: #364 UI rules (failing)" on this branch, right after the spec commit.
