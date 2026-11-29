@@ -244,6 +244,36 @@ test("peek content: a card's open steps capped at 4 with +N more, escaped; its p
   assert.doesNotMatch(peek, /<img\b/);
 });
 
+// Look OK / Needs changes from the peek (owner decision 29-11 on #342): POST /api/story/<id>/look is the owner's, from
+// the dashboard page only: the start token plus the browser's same-origin fetch (`Sec-Fetch-Site: same-origin`); an
+// agent's call (no browser fetch) and a call without the token are refused and write nothing.
+const BROWSER = { "sec-fetch-site": "same-origin" };
+const lookFacts = (where) => lib("story", "facts.js").readFacts(path.join(where.dir, "facts.jsonl")).facts.filter((one) => one.kind === "look-ok");
+
+test("Look OK route: an agent's call (no browser fetch) is refused; a call without the start token is refused; neither writes a fact", async (t) => {
+  const where = board3(t);
+  const dashboard = await serve(t, where.main);
+  assert.equal((await post(dashboard, "/api/story/8/look", { verdict: "ok" })).status, 403, "token and origin but no browser fetch");
+  assert.equal((await post(dashboard, "/api/story/8/look", { verdict: "ok" }, { token: "", headers: BROWSER })).status, 403, "no start token");
+  assert.deepEqual(lookFacts(where), []);
+});
+
+test("Look OK route: the owner's call writes look-ok by you, which merge.js reads; Needs changes logs the note, no look-ok", async (t) => {
+  const where = board3(t);
+  const dashboard = await serve(t, where.main);
+  const ok = await post(dashboard, "/api/story/8/look", { verdict: "ok" }, { headers: BROWSER });
+  assert.equal(ok.status, 200, ok.body);
+  assert.deepEqual(lookFacts(where).map((one) => one.by), ["you"]);
+  assert.equal(lib("ship", "merge.js").hasFact(where.store, 8, "look-ok", "you"), true, "the merge gate reads it");
+  const other = board3(t);
+  const server = await serve(t, other.main);
+  const changes = await post(server, "/api/story/8/look", { verdict: "changes", text: "<b>Close the gap</b>" }, { headers: BROWSER });
+  assert.equal(changes.status, 200, changes.body);
+  assert.deepEqual(lookFacts(other), []);
+  assert.match(other.store.read().items.find((one) => one.id === 8).log.at(-1).text, /^Needs changes: <b>Close the gap<\/b>$/);
+  assert.equal((await post(server, "/api/story/6/look", { verdict: "ok" }, { headers: BROWSER })).status, 409, "only a story in Your look");
+});
+
 test("under 1100 px: stage tabs, one per column with its count", async (t) => {
   const where = board3(t);
   const page = await get(await serve(t, where.main));

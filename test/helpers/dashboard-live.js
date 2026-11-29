@@ -53,10 +53,10 @@ async function serve(t, root, options = {}) {
 }
 
 /** One request; the host and origin default to the dashboard's own → { status, type, body } */
-function ask(dashboard, route, { method = "GET", host, origin, token, body } = {}) {
+function ask(dashboard, route, { method = "GET", host, origin, token, body, headers: more = {} } = {}) {
   const port = dashboard.address().port;
   const data = body === undefined ? null : JSON.stringify(body);
-  const headers = { host: host ?? `127.0.0.1:${port}`, ...(origin ? { origin } : {}), ...(token ? { "x-trickster-token": token } : {}), ...(data ? { "content-type": "application/json", "content-length": Buffer.byteLength(data) } : {}) };
+  const headers = { ...more, host: host ?? `127.0.0.1:${port}`, ...(origin ? { origin } : {}), ...(token ? { "x-trickster-token": token } : {}), ...(data ? { "content-type": "application/json", "content-length": Buffer.byteLength(data) } : {}) };
   return new Promise((resolve, reject) => {
     const req = http.request({ host: "127.0.0.1", port, path: route, method, headers, agent: false }, (res) => {
       let text = "";
