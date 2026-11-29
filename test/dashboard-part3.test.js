@@ -48,7 +48,7 @@ test("filters: an unknown key or value is no filter; a hostile value is escaped;
   assert.equal(answer.body, part(await get(dashboard, query), "lanes"));
 });
 
-test("lanes: main-story order, the part in its lane, no card for a main story, d of t done and o/c open, a closed lane folded", async (t) => {
+test("lanes: main-story order, the part in its lane, no card for a main story, d of t merged and o/c open, a closed lane with no cards", async (t) => {
   const dashboard = await serve(t, board3(t).main);
   const page = await get(dashboard, "?group=main"); // By main story is a Display option (#342)
   const lanes = Object.fromEntries(lanesOf(page).map((lane) => [attr(lane, "data-lane"), lane]));
@@ -59,13 +59,13 @@ test("lanes: main-story order, the part in its lane, no card for a main story, d
   assert.doesNotMatch(text(first(lanes[2], '<a\\b[^>]*data-story="10"', "a")), /part of #|↑ #/, "a raw parent that is no main story: no part-of line, no chip (#222)");
   for (const main of [1, 2, 3]) assert.ok(!cardIds(page).includes(main), `#${main} is a lane, not a card`);
   assert.match(text(lanes[1]), /Checkout/);
-  assert.match(text(lanes[1]), /1 of 5 done/, "moved, duplicate and wont-do stories are left out of the total");
+  assert.match(text(lanes[1]), /1 of 5 merged/, "moved, duplicate and wont-do stories are left out of the total");
   assert.match(text(lanes[1]), /4\/4 open/);
   assert.match(lanes[1], /Full: new stories for it wait in the Inbox/, "at the cap");
   assert.match(text(lanes[2]), /2\/4 open/);
   assert.doesNotMatch(lanes[2], /Full: new stories/);
-  assert.match(text(lanes.none), /No main story/);
-  assert.match(lanes[1], /<details\b[^>]*\bopen\b/);
-  assert.doesNotMatch(lanes[3], /<details\b[^>]*\bopen\b/, "all its stories are closed: head only, folded");
+  assert.match(text(lanes.none), /No main\b/); // rewritten for #355: the label "No main"
+  assert.match(lanes[1], /data-lane-label/); // rewritten for #355: no fold, a label column
+  assert.match(text(lanes[3]), /Legacy.*2 of 2 merged/, "all its stories are closed: its label only"); // rewritten for #355: no fold
   assert.deepEqual(cardIds(lanes[3]), []);
 });

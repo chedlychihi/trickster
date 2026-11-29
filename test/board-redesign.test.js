@@ -140,7 +140,7 @@ test("empty columns are slim strips in place with their counts, legend muted; a 
   for (const one of byAttr(page, "data-empty-strip")) assert.equal(lastNumber(one), 0);
   assert.equal(byAttr(page, "data-col", "spec").length, 0, "no Spec panel");
   assert.ok(byAttr(page, "data-col", "todo").length && byAttr(page, "data-col", "building").length);
-  assert.match(attr(oneByAttr(page, "data-legend", "spec"), "class") || "", /muted/);
+  assert.match(attr(oneByAttr(page, "data-legend", "spec"), "class") || "", /\bmuted\b/);
   where.move(where.add("Arrives in Spec"), "spec");
   const after = await get(dashboard);
   assert.equal(byAttr(after, "data-col", "spec").length, 1, "Spec unfolds");

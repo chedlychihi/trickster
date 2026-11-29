@@ -83,7 +83,7 @@
   function fitCols() {
     for (const body of document.querySelectorAll("[data-col] .col-body")) {
       if (typeof body.getBoundingClientRect !== "function") return;
-      const more = body.querySelector("[data-more]"), bottom = (document.querySelector("[data-board-grid]") || body).getBoundingClientRect().bottom - 10, rows = [...body.querySelectorAll("a.story-card")];
+      const more = body.querySelector("[data-more]"), bottom = (document.querySelector("[data-board-grid]") || body).getBoundingClientRect().bottom - 10, rows = [...body.querySelectorAll("a.story-card")].filter((row) => !row.closest("[data-other-fold]")), folded = body.querySelectorAll("[data-other-fold] a.story-card").length; // the closed fold keeps its rows out of the fit
       if (!bottom) continue;
       let shown = 0;
       for (const room of [0, 24]) { // the first card always stays; // the "+N more" line takes 24 px once a card is hidden
@@ -92,6 +92,7 @@
         if (shown === rows.length) break;
       }
       const total = Number(more?.dataset.total || rows.length);
+      shown += folded;
       if (more) { more.textContent = `+${total - shown} more in ${body.closest("[data-col]").querySelector(".col-head b")?.textContent || ""}`; more.hidden = total === shown; }
     }
   }
@@ -116,6 +117,12 @@
   });
   kit.boardSwapped = restore;
   restore();
+  // The remembered Display (#355): a Board opened without `group` while "main" is stored goes to ?group=main once; "flat" or an explicit group stays
+  const wanted = new URLSearchParams(location.search);
+  if (read("trickster:display") === "main" && location.pathname === "/" && !wanted.has("group")) {
+    wanted.set("group", "main");
+    try { location.search = `?${wanted}`; } catch { /* no navigation */ }
+  }
   function select(card) {
     if (!card) return;
     selected = card.dataset.story;

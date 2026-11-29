@@ -74,7 +74,7 @@ test("chips: a story with no main shows a dashed 'no main' chip first, on a Buil
   for (const id of [12, P.loose]) {
     const card = cardOf(page, id), none = oneByAttr(card, "data-main-label");
     assert.equal(text(none), "no main", `#${id}`);
-    assert.match(startTag(none, "<[^>]*data-main-label[^>]*>"), /sdata-none/);
+    assert.match(startTag(none, "<[^>]*data-main-label[^>]*>"), /\sdata-none\b/);
     assert.ok(card.indexOf("data-main-label") < card.indexOf("kind-chip"), `#${id}: the chip comes first`);
   }
 });
@@ -126,7 +126,7 @@ test("stage counts: seven equal labelled cells, no proportional bar; a zero stag
   const cells = byAttr(page, "data-legend");
   assert.deepEqual(cells.map((one) => attr(one, "data-legend")), ["inbox", "todo", "spec", "building", "checks", "look", "merge"]);
   for (const one of cells) assert.match(text(one), /^[A-Za-z ]+ \d+$/, "a label and its count");
-  assert.match(text(oneByAttr(page, "data-legend", "todo")), /^Next d+$/);
+  assert.match(text(oneByAttr(page, "data-legend", "todo")), /^Next \d+$/);
   assert.match(startTag(oneByAttr(page, "data-legend", "checks"), "<[^>]*data-legend[^>]*>"), /\sdata-zero\b/);
   for (const id of ["look", "merge"]) assert.match(startTag(oneByAttr(page, "data-legend", id), "<[^>]*data-legend[^>]*>"), /\sdata-you\b/, id);
   assert.doesNotMatch(startTag(oneByAttr(page, "data-legend", "building"), "<[^>]*data-legend[^>]*>"), /\sdata-(zero|you)\b/);

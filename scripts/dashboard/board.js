@@ -6,6 +6,7 @@
 // Tests: test/board-redesign*.test.js, test/phase6-dashboard.test.js.
 const { esc, part } = require("./html");
 const { waitingIn } = require("./registry");
+const { mergedByPr } = require("./board-truth");
 const { drawCard, cardContext } = require("./board-card");
 const { queryOf, matches, order, href } = require("./filters");
 const { headContent, filterRow } = require("./board-head");
@@ -15,14 +16,16 @@ const { afterMerge } = require("./after-merge");
 const { bandPart } = require("./band");
 const { flatBoard, stageTabs } = require("./board-cols");
 const { firstUsePanel, doneFold } = require("./rail");
+const { goalBlock } = require("./goal");
 const LABELS = { todo: "Next", building: "Build", merge: "Merge" };
 const COLUMN = { tests: "spec" };
-const columnOf = (item, stages, kinds = new Map()) => waitingIn(item, stages, kinds.get(item.id))?.id || (item.stage === "hold" ? null : COLUMN[item.stage] || item.stage);
+// prs: the open-PR read; a story in Spec, Build or Checks whose PR is open is drawn in Merge (board-truth.js)
+const columnOf = (item, stages, kinds = new Map(), prs = null) => waitingIn(item, stages, kinds.get(item.id))?.id || (item.stage === "hold" ? null : mergedByPr(item, prs) ? "merge" : COLUMN[item.stage] || item.stage);
 
-/** Needs text wins over look and merge; dependent stories give the unblock priority. */
-function needsYou(items) {
-  return items.filter((item) => item.level !== "main" && !["done", "inbox", "hold"].includes(item.stage) && (item.needs || ["look", "merge"].includes(item.stage)))
-    .map((item) => ({ id: item.id, updatedAt: item.updatedAt, kind: item.needs ? (item.needs.startsWith("Blocker:") ? "blocker" : "question") : item.stage,
+/** Needs text wins over look and merge (a story in Merge by its open PR is a merge row); dependent stories give the unblock priority. */
+function needsYou(items, prs = null) {
+  return items.filter((item) => item.level !== "main" && !["done", "inbox", "hold"].includes(item.stage) && (item.needs || ["look", "merge"].includes(item.stage) || mergedByPr(item, prs)))
+    .map((item) => ({ id: item.id, updatedAt: item.updatedAt, kind: item.needs ? (item.needs.startsWith("Blocker:") ? "blocker" : "question") : item.stage === "look" ? "look" : "merge",
       unblocks: items.filter((one) => (one.after || []).some((entry) => entry.id === item.id) && one.stage !== "done").length,
       text: item.needs || (item.stage === "look" ? `Your look: ${item.title}${item.link?.pr ? ` (PR #${item.link.pr})` : ""}` : `Waiting merge: ${item.title}, PR #${item.link?.pr || "?"} green`) }))
     .sort((a, b) => b.unblocks - a.unblocks || a.id - b.id);
@@ -33,25 +36,27 @@ const card = (item, context, options) => part(`card-${item.id}`, drawCard(item, 
 const columnsOf = (registry) => registry.stages.filter((stage) => !["inbox", "tests", "done", "hold"].includes(stage.id) && !(stage.extension && stage.after === "merge")).map((stage) => ({ ...stage, label: LABELS[stage.id] || stage.label }));
 /** The head part; `bare` (the Checks page, #238) draws it without the filter row as its own part `head-bare` */
 function boardHead(state, registry, query = {}, bare = false) {
-  const columns = columnsOf(registry), needs = needsYou(state.list.items), id = bare ? "head-bare" : "head";
-  const html = part(id, headContent(state, columns, query, (item) => columnOf(item, registry.stages, state.kinds)));
+  const columns = columnsOf(registry), needs = needsYou(state.list.items, state.prs), id = bare ? "head-bare" : "head";
+  const html = part(id, headContent(state, columns, query, (item) => columnOf(item, registry.stages, state.kinds, state.prs)));
   return html.replace(`data-part="${id}"`, `data-part="${id}" data-needs-n="${needs.length}"`);
 }
+/** The goal rail's content, the sidebar of the Board (goal.js; shell.js draws it, part `goal-rail`) */
+const goalRailPart = (state, registry) => part("goal-rail", goalBlock(state, (item) => columnOf(item, registry.stages, state.kinds, state.prs)));
 /** The Inbox drawer (docs/specs/board-redesign.md "Inbox drawer"): one item at a time, Accept first; board-drawer.js drives it */
 const drawer = (state, inbox) => `<aside class="drawer" data-drawer hidden aria-label="Inbox triage"><header class="row"><b>Triage</b><span class="count" data-drawer-pos>1 of ${inboxOf(state).n}</span><span class="grow"></span><span class="muted"><kbd>J</kbd> <kbd>K</kbd> next / previous</span><button type="button" class="ghost" data-drawer-close aria-label="Close">✕</button></header>${inbox}</aside>`;
 
 /** Draw once per render. Membership signatures keep part 2's column events independent of card edits. */
 function boardParts(state, registry, search = state.query) {
   const columns = columnsOf(registry), query = queryOf(search, state, columns);
-  const needs = needsYou(state.list.items), needIds = new Set(needs.map((row) => row.id));
+  const needs = needsYou(state.list.items, state.prs), needIds = new Set(needs.map((row) => row.id));
   const predicate = (item) => matches(item, state, query, needIds);
-  const where = (item) => columnOf(item, registry.stages, state.kinds);
+  const where = (item) => columnOf(item, registry.stages, state.kinds, state.prs);
   const selected = state.list.items.filter((item) => item.level !== "main" && predicate(item)).sort(order);
   const col = query.col || query.stage;
   const active = selected.filter((item) => columns.some((stage) => where(item) === stage.id) && (!col || where(item) === col));
   const context = cardContext(state);
   const grouped = query.group === "main";
-  const draw = (item, flat = !grouped) => card(item, context, { flat, needs: needIds.has(item.id) });
+  const draw = (item, flat = !grouped) => card(item, context, { flat, needs: needIds.has(item.id), merge: where(item) === "merge" });
   const inLane = (item) => grouped && columns.some((stage) => where(item) === stage.id);
   const parts = Object.fromEntries(state.list.items.filter((item) => item.level !== "main").map((item) => [`card-${item.id}`, draw(item, !inLane(item))])), members = {};
   const flat = flatBoard(state, columns, active, where, (item) => parts[`card-${item.id}`]);
@@ -79,6 +84,7 @@ function boardParts(state, registry, search = state.query) {
   parts.lanes = lanesBlock(state, query, columns, active, where, draw, predicate);
   members.lanes = state.list.items.map((item) => item.level === "main" ? [item.id, item.title, item.order, item.stage] : [item.id, item.parent, where(item), item.resolution?.kind]);
   parts["first-use"] = firstUsePanel(state);
+  parts["goal-rail"] = goalRailPart(state, registry);
   parts.done = doneFold(state, (item) => predicate(item) && where(item) === "done"); // a story waiting in an extension stage is not Done yet
   parts["after-merge"] = afterMerge(state, query, selected, registry.stages.filter((stage) => stage.extension && stage.after === "merge"), where, context, draw);
   const counts = new Map(columns.map((stage) => [stage.id, state.list.items.filter((item) => item.level !== "main" && where(item) === stage.id).length]));
@@ -92,4 +98,4 @@ function boardPage(state, registry) {
     + `${parts["first-use"]}${parts.done}${parts["after-merge"]}${parts["col-hold"]}${drawer(state, parts.inbox)}</div>`;
 }
 
-module.exports = { boardPage, boardParts, boardHead, needsYou, columnOf, card, needsBlock };
+module.exports = { boardPage, boardParts, boardHead, goalRailPart, needsYou, columnOf, card, needsBlock };

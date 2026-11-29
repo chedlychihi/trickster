@@ -7,6 +7,8 @@
 const { esc, icon, plural, ago, shortTitle, part } = require("./html");
 const { isRunning, resultOf, nameOf } = require("./run-rows");
 const { inboxOf } = require("./inbox");
+const { partName } = require("./board-truth");
+const { agentOf } = require("./board-card");
 const { sweepRow } = require("./sweep");
 const stale = require("../lib/stale");
 
@@ -37,14 +39,20 @@ function liveZone(state) {
 }
 
 /** The needs-you pill and its popover: one row per need (id, title, why) with one filled verb */
+const GROUPS = [["look", "Your look"], ["merge", "Merge"], ["question", "Questions"], ["blocker", "Blockers"]];
 function needsZone(state, needs) {
-  const rows = needs.map((row) => {
+  const rowOf = (row) => {
     const item = state.list.items.find((one) => one.id === row.id);
-    const why = ["question", "blocker"].includes(row.kind) ? row.text : row.kind === "look" ? "Your look" : `PR #${item?.link?.pr || "?"} waits for its merge`;
-    return `<div class="need-row" data-need="${row.id}" data-kind="${esc(row.kind)}"><a class="id-pill" href="/story/${row.id}">#${row.id}</a><span class="need-text"><b>${esc(item?.title)}</b><span class="muted">${esc(why)}</span></span><a class="button primary" href="/story/${row.id}">${VERBS[row.kind] || "Open"}</a></div>`;
-  }).join("");
+    // the story's state: its question, "Your look", or in Merge "fix round" while an agent works on it, else "waiting merge" (#355)
+    const why = ["question", "blocker"].includes(row.kind) ? row.text : row.kind === "look" ? "Your look" : item && agentOf(item, state) ? "fix round" : "waiting merge";
+    const name = (item && partName(item, state.list.items)) || item?.title;
+    return `<div class="need-row" data-need="${row.id}" data-kind="${esc(row.kind)}"><a class="id-pill" href="/story/${row.id}">#${row.id}</a><span class="need-text"><b title="${esc(item?.title)}">${esc(name)}</b><span class="muted" data-need-state>${esc(why)}</span></span><a class="button primary" href="/story/${row.id}">${VERBS[row.kind] || "Open"}</a></div>`;
+  };
+  const groups = GROUPS.map(([kind, label]) => [kind, label, needs.filter((row) => row.kind === kind)]).filter(([, , rows]) => rows.length)
+    .map(([kind, label, rows]) => `<section class="need-group" data-need-group="${kind}"><h4>${label} · ${rows.length}</h4>${rows.map(rowOf).join("")}</section>`).join("");
+  const title = needs.length ? `<p class="need-title" data-needs-title>${needs.length} ${needs.length === 1 ? "story waits" : "stories wait"} on you</p>` : "";
   const label = needs.length ? `● ${needs.length} need you` : "Nothing needs you";
-  return part("top-needs", `<details class="needs-menu"><summary class="needs-pill${needs.length ? " on" : ""}" data-needs-pill>${label} ${icon("down", 12)}</summary><div class="needs-pop" data-needs-pop>${rows || '<p class="empty">Nothing waits on you</p>'}${sweepRow(state)}</div></details>`);
+  return part("top-needs", `<details class="needs-menu"><summary class="needs-pill${needs.length ? " on" : ""}" data-needs-pill>${label} ${icon("down", 12)}</summary><div class="needs-pop" data-needs-pop>${title}${groups || '<p class="empty">Nothing waits on you</p>'}${sweepRow(state)}</div></details>`);
 }
 
 /** The amber pill when this dashboard is older than the version main pins, else "" */
