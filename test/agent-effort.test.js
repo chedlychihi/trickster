@@ -12,7 +12,7 @@ const front = (file) => {
   return Object.fromEntries((m ? m[1] : "").split("\n").map((l) => /^(\w+):\s*(.*)$/.exec(l)).filter(Boolean).map((x) => [x[1], x[2].trim()]));
 };
 
-test("every agent file names a model and an effort below xhigh", () => {
+test("every agent file names a model and an effort below xhigh", { timeout: 10000 }, () => {
   const files = fs.readdirSync(dir).filter((f) => f.endsWith(".md"));
   assert.ok(files.length > 5);
   for (const f of files) {
@@ -22,7 +22,7 @@ test("every agent file names a model and an effort below xhigh", () => {
   }
 });
 
-test("owner's efforts (29-11): builder medium, docs-checker and retro low, only security-reviewer high", () => {
+test("owner's efforts (29-11): builder medium, docs-checker and retro low, only security-reviewer high", { timeout: 10000 }, () => {
   const want = { builder: "medium", "spec-reviewer": "medium", "ci-fixer": "medium", "docs-checker": "low", retro: "low", "security-reviewer": "high" };
   for (const [name, effort] of Object.entries(want)) assert.strictEqual(front(`${name}.md`).effort, effort, name);
   const high = fs.readdirSync(dir).filter((f) => f.endsWith(".md") && front(f).effort === "high");
