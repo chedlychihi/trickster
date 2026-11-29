@@ -49,14 +49,16 @@ test("chips: a Next card carries the kind, the main story and the route chip, an
   assert.equal(text(oneByAttr(card, "data-agent-chip")), "builder");
 });
 
-test("chips: a Checks card with a running agent has the agent chip first, then kind and main story; no route chip when the story has no route", async (t) => {
+test("chips: a Checks card has the main story chip first, then the kind; its running agent is in the foot, not among the chips; no route chip when the story has no route", async (t) => {
   const page = await get(await serve(t, board3(t).main));
   const card = cardOf(page, 7);
   assert.equal(text(oneByAttr(card, "data-agent-chip")), "reviewer", "the agent running on #7");
   assert.equal(text(kindChipOf(card)), "Fix");
   assert.equal(text(oneByAttr(card, "data-main-label")), "Search");
   assert.equal(byAttr(card, "data-route-chip").length, 0);
-  assert.ok(card.indexOf("data-agent-chip") < card.indexOf("kind-chip") && card.indexOf("kind-chip") < card.indexOf("data-main-label"), "agent, kind, main story");
+  // rewritten for #355 (docs/specs/board-redesign-part2.md "Cards"): main chip, kind, route; the agent chip is in [data-card-foot]
+  assert.ok(card.indexOf("data-main-label") < card.indexOf("kind-chip"), "main story, then kind");
+  assert.ok(oneByAttr(card, "data-card-foot").includes("data-agent-chip"), "the agent chip is in the foot");
   assert.equal(byAttr(cardOf(page, 5), "data-agent-chip").length, 0, "no agent on #5: no chip");
 });
 

@@ -57,10 +57,10 @@ function createParts({ root, config, registry }) {
       draws[`panel-${item.id}`] = () => storyPanel(state, registry, item.id);
     }
     for (const stage of registry.stages.filter((one) => one.id !== "tests")) draws[`col-${stage.id}`] = () => getBoard()[`col-${stage.id}`];
-    for (const id of ["head", "head-bare", "inflight", "filters", "board-cols", "lanes", "colheads", "inbox", "after-merge", "first-use", "done"]) draws[id] = () => getBoard()[id];
+    for (const id of ["head", "head-bare", "inflight", "filters", "board-cols", "lanes", "colheads", "inbox", "after-merge", "first-use", "done", "goal-rail"]) draws[id] = () => getBoard()[id];
     draws["nav-counts"] = () => navCounts(state, registry, active);
     draws["top-live"] = () => liveZone(state);
-    draws["top-needs"] = () => needsZone(state, needsYou(state.list.items));
+    draws["top-needs"] = () => needsZone(state, needsYou(state.list.items, state.prs));
     return draws;
   }
 
@@ -80,7 +80,7 @@ function createParts({ root, config, registry }) {
     const { parts, members } = boardParts(state, registry);
     parts["nav-counts"] = navCounts(state, registry);
     parts["top-live"] = liveZone(state); // the header's live parts (topbar.js), on every page
-    parts["top-needs"] = needsZone(state, needsYou(state.list.items));
+    parts["top-needs"] = needsZone(state, needsYou(state.list.items, state.prs));
     const next = new Map(Object.entries(parts).map(([id, html]) => [id, hash(Object.hasOwn(members, id) ? JSON.stringify(members[id]) : html)]));
     for (const id of watched) {
       try {

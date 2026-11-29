@@ -16,7 +16,7 @@ test("card: id pill and kind, Codex, you, milestone and work tag, steps, agent, 
   where.patch(5, { steps: where.store.read().items.find((one) => one.id === 5).steps.map((step, index) => ({ ...step, done: index === 0 })) });
   const page = await get(await serve(t, where.main));
   // rewritten for #342 (final-board, 7r C with B's labels): the kind label first, the id in the meta line
-  assert.match(text(card(page, 6)), /^builder Feature\b.*#6\b/, "the agent chip, then the kind capitalised (#85 B3; #342 fix round: agent, kind, main story, route)");
+  assert.match(text(card(page, 6)), /^Search Feature\b.*builder\b.*#6\b/, "the main chip, the kind capitalised, then the foot: agent chip, id (#355: main, kind, route; the agent in the foot)");
   assert.match(text(card(page, 6)), /v1/, "the milestone chip");
   assert.match(text(card(page, 4)), /ui/, "the work tag");
   assert.match(text(card(page, 5)), /☑ 1\/2/);

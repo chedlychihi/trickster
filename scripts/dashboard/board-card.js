@@ -8,6 +8,7 @@ const { laneDot, minutes, elapsed } = require("./run-rows");
 const { storyEstimate } = require("../story/estimates");
 const { stepCount, noTick } = require("../story/steps");
 const { githubRepo } = require("./prs");
+const { partName } = require("./board-truth");
 function cardContext(state) {
   const repo = githubRepo(state.root || require("node:path").dirname(state.store.dir));
   return { state, repo, estimates: new Map(), cards: new Map() };
@@ -57,15 +58,19 @@ function parentChip(item, items) {
 }
 /** The role of the agent running on the story (the agents-status hook's list), "codex" for a running Codex job on its branch, else null */
 function agentOf(item, state) {
-  const agent = state.agents.find((one) => one.story === item.id);
+  const agent = (state.agents || []).find((one) => one.story === item.id);
   if (agent) return agent.role;
   return (state.jobs || []).some((job) => job.state === "running" && job.branch && job.branch === item.link?.branch) ? "codex" : null;
 }
 const agentChip = (role, state) => (role ? `<span class="agent-chip" data-agent-chip><i style="background:${roleColour(role, state)}"></i>${esc(role)}</span>` : "");
 /** The route chip (tiny, normal, risky) when the story has a route */
 const routeChip = (item) => (["tiny", "normal", "risky"].includes(item.route?.path) ? `<span class="route-chip" data-route-chip>${item.route.path}</span>` : "");
-/** The card's labels in one row, in this order: agent, kind, main story, route (#342 fix round, owner 29-11) */
-const chips = (item, context, flat) => `${agentChip(agentOf(item, context.state), context.state)}${kindChip(item.kind)}${flat ? parentChip(item, context.state.list.items) : ""}${routeChip(item)}`;
+/** The main story chip, or the dashed "no main" chip of a story with none (#355) */
+const mainChip = (item, items) => parentChip(item, items) || '<span class="parent-chip" data-main-label data-none>no main</span>';
+/** The card's labels in one row, in this order: main story (dropped inside its lane), kind, route (#355; the agent chip is in the foot) */
+const chips = (item, context, flat) => `${flat ? mainChip(item, context.state.list.items) : ""}${kindChip(item.kind)}${routeChip(item)}`;
+/** The card's name: "Part N · Name" for a part of a main story, else the short title (the full title goes in title) */
+const nameOf = (item, context) => esc(partName(item, context.state.list.items) || shortTitle(item.title));
 // The card's pieces
 const checkOf = (item, state) => state.checks.find((one) => one.story === item.id || (one.branch && one.branch === item.link?.branch));
 const badges = (item) => (item.milestone || item.tag ? `<span class="badges">${item.milestone ? `<span class="milestone-chip">${esc(item.milestone)}</span>` : ""}${item.tag ? `<span class="tag-chip" style="color:var(--${tagColour(item.tag)});border:1px solid color-mix(in srgb,var(--${tagColour(item.tag)}) 40%,transparent)">${esc(item.tag)}</span>` : ""}</span>` : "");
@@ -110,14 +115,16 @@ function peekBody(item) {
 function nextRow(item, context, { flat, needs, warning, kindClass }) {
   const { done, total } = stepCount(item.steps), pictures = item.pictures?.length;
   return `<a class="story story-card next-row${needs ? " needs-you" : ""}${warning ? " stalled" : ""} ${kindClass}" data-story="${item.id}" href="/story/${item.id}" data-updated="${esc(item.updatedAt)}"${warning ? ` title="${warning}"` : ""}>`
-    + `<b class="card-title" title="${esc(item.title)}">${esc(shortTitle(item.title))}</b><span class="chips">${chips(item, context, flat)}</span>${badges(item)}${needs ? '<span class="you-badge">you</span>' : ""}`
+    + `<b class="card-title" title="${esc(item.title)}">${nameOf(item, context)}</b><span class="chips">${chips(item, context, flat)}</span>${agentChip(agentOf(item, context.state), context.state)}${badges(item)}${needs ? '<span class="you-badge">you</span>' : ""}`
     + `${pictures ? `<span class="pic-count muted">▣ ${pictures}</span>` : ""}${total ? `<span class="mbar" title="${done} of ${total} steps"><i style="width:${Math.round(100 * done / total)}%"></i></span>` : ""}<span class="changed-dot" title="Changed since you last looked" hidden></span>${peekBody(item)}</a>`;
 }
-function drawCard(item, context, { flat = false, needs = false } = {}) {
+/** A Merge card's state: "fix round" while an agent works on the story, else "waiting merge" (#355) */
+const statePill = (item, state) => `<span class="state-pill ${agentOf(item, state) ? "fix" : "wait"}" data-state-pill>${agentOf(item, state) ? "fix round" : "waiting merge"}</span>`;
+function drawCard(item, context, { flat = false, needs = false, merge = false } = {}) {
   const { state } = context;
   const title = item.title, warning = stalled(item, context);
   const agent = state.agents.find((one) => one.story === item.id);
-  const key = `${item.id}:${flat}:${needs}`;
+  const key = `${item.id}:${flat}:${needs}:${merge}`;
   if (context.cards.has(key)) return context.cards.get(key);
   const kindClass = { feature: "k-feature", docs: "k-docs", other: "k-docs" }[item.kind] || "k-other"; // the Next row's left edge (board.css)
   if (item.stage === "todo") { const row = nextRow(item, context, { flat, needs, warning, kindClass }); context.cards.set(key, row); return row; }
@@ -125,11 +132,13 @@ function drawCard(item, context, { flat = false, needs = false } = {}) {
   const html = `<a class="story story-card rich${needs ? " needs-you" : ""}${warning ? " stalled" : ""} ${kindClass}" data-story="${item.id}" href="/story/${item.id}" data-updated="${esc(item.updatedAt)}"${warning ? ` title="${warning}"` : ""}>`
     + `${item.stage === "look" ? cardShots(item, "look") : ""}`
     + `<span class="card-meta">${chips(item, context, flat)}<span class="grow"></span>${needs ? '<span class="you-badge">you</span>' : ""}<span class="changed-dot" title="Changed since you last looked" hidden></span></span>`
-    + `<b class="card-title" title="${esc(title)}">${esc(shortTitle(title))}</b>${badges(item)}${stepsBar(item)}`
-    + `<span class="card-line"><span class="id-pill" style="color:var(--stage-${esc(item.stage)}-ink);background:var(--stage-${esc(item.stage)}-soft)">${stageGlyph(item.stage)} #${item.id}</span>${item.size ? `<span class="muted">${esc(item.size)}</span>` : ""}${codexOf(item, state) ? '<span class="codex-mark">· Codex</span>' : ""}`
-    + `${agent ? `<span class="muted ellipsis">${esc(agent.doing ? briefOf(agent.doing) : agent.job)} · ${elapsed(agent.since, state.now)}</span>` : ""}${counts(item)}</span>`
-    + `${checkLine(item, context)}${item.resolution?.kind === "parked" ? `<span class="amber">Parked until ${esc(item.resolution.until)}</span>` : ""}${item.stage === "done" ? cardShots(item, "after-merge") : ""}${peekBody(item)}</a>`;
+    + `<b class="card-title" title="${esc(title)}">${nameOf(item, context)}</b>${badges(item)}${stepsBar(item)}`
+    + `${item.size || counts(item) ? `<span class="card-line">${item.size ? `<span class="muted">${esc(item.size)}</span>` : ""}${counts(item)}</span>` : ""}`
+    + `${merge ? `<span class="card-pr">${checkLine(item, context)}${statePill(item, state)}</span>` : checkLine(item, context)}${item.resolution?.kind === "parked" ? `<span class="amber">Parked until ${esc(item.resolution.until)}</span>` : ""}${item.stage === "done" ? cardShots(item, "after-merge") : ""}`
+    // the foot, the card's last row: the agent chip, the id, what the agent does and how long (#355)
+    + `<span class="card-foot" data-card-foot>${agentChip(agentOf(item, state), state)}<span class="id-pill" style="color:var(--stage-${esc(item.stage)}-ink);background:var(--stage-${esc(item.stage)}-soft)">${stageGlyph(item.stage)} #${item.id}</span>${codexOf(item, state) ? '<span class="codex-mark">· Codex</span>' : ""}`
+    + `${agent ? `<span class="muted ellipsis">${esc(agent.doing ? briefOf(agent.doing) : agent.job)} · ${elapsed(agent.since, state.now)}</span>` : ""}</span>${peekBody(item)}</a>`;
   context.cards.set(key, html);
   return html;
 }
-module.exports = { shortLabel, cardContext, drawCard, prPill, prDot, stalled, kindLabel, kindChip, shot, pictureName, parentChip, checkOf, badges, counts, checkLine };
+module.exports = { shortLabel, agentOf, cardContext, drawCard, prPill, prDot, stalled, kindLabel, kindChip, shot, pictureName, parentChip, checkOf, badges, counts, checkLine };

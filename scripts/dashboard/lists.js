@@ -34,7 +34,7 @@ function todayPage(state) {
   const start = new Date(now).setHours(0, 0, 0, 0);
   const doneToday = list.items.filter((item) => item.stage === "done" && Date.parse(item.doneAt) >= start);
   const session = state.session?.text ? `<pre>${esc(state.session.text)}</pre><p class="faint">${esc(day(state.session.at))}</p>` : '<p class="empty">No hand-off saved.</p>';
-  return `${needsBlock(needsYou(list.items)) || '<section class="card"><h2>Needs you</h2><p class="empty">Nothing waits on you.</p></section>'}`
+  return `${needsBlock(needsYou(list.items, state.prs)) || '<section class="card"><h2>Needs you</h2><p class="empty">Nothing waits on you.</p></section>'}`
     + `<div class="grid"><section class="card"><h2>Running now</h2>${runningRows(state.agents, state)}</section><section class="card"><h2>Last check</h2>${lastCheck(state.checks, now)}</section></div>`
     + `<div class="grid"><section class="card"><h2>Done today (${doneToday.length})</h2>${doneToday.map((item) => `<a href="/story/${item.id}">#${item.id} ${esc(item.title)}</a>`).join("<br>") || '<p class="empty">Nothing yet.</p>'}</section>`
     + `<section class="card" data-session><h2>Session hand-off</h2>${session}</section></div>`
