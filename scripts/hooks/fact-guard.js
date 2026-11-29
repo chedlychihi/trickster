@@ -50,7 +50,7 @@ function record(input) {
     const config = loadConfig(root);
     if (!config) return;
     const dir = stateDir(root, { config });
-    const agent = input.agent_id ? String(input.agent_type || input.agent_id).replace(/^[\w.-]+:/, "") : null;
+    const agent = input.agent_id ? (String(input.agent_type || "").replace(/^[\w.-]+:/, "") || String(input.agent_id)) : null;
     if (dir) logCall(dir, { agent, cwd: input.cwd || root, cmd: storyText(commandOf(input.tool_input)) });
   } catch { /* a bad config or no git checkout: nothing to log */ }
 }

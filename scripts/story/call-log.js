@@ -41,12 +41,19 @@ function logCall(dir, { agent = null, cwd = null, cmd = null, now = Date.now() }
 }
 
 const escape = (word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-/** Does a logged story text hold the CLI's own command, id, kind (fact) and flags, each as a word? args: [command, id, kind?, …] */
+/**
+ * Does one part of a logged story text ("story fact <id> <kind> …", "story set <id> …"; parts are split at " ; ") hold the
+ * CLI's own command, id and kind by position, and its flags as words? args: [command, id, kind?, …]
+ */
 function matches(cmd, args) {
   if (typeof cmd !== "string" || !args.length) return false;
-  const words = [args[0], String(args[1] ?? "").replace(/^#/, ""), ...(args[0] === "fact" ? [args[2]] : []), ...args.slice(2).filter((one) => /^--[\w-]+$/.test(String(one)) && !/^--(data|by)$/.test(String(one)))]
-    .filter((word) => word !== undefined && word !== "");
-  return /\bstory\s+(fact|set)\b/.test(cmd) && words.every((word) => new RegExp(`(^|[^\\w-])${escape(String(word))}(?![\\w-])`).test(cmd));
+  const flags = args.slice(2).map(String).filter((one) => /^--[\w-]+$/.test(one) && !/^--(data|by)$/.test(one));
+  return cmd.split(" ; ").some((part) => {
+    const head = /^story\s+(fact|set)\s+#?(\S+)(?:\s+(\S+))?/.exec(part.trim());
+    if (!head || head[1] !== args[0] || head[2] !== String(args[1] ?? "").replace(/^#/, "")) return false;
+    if (args[0] === "fact" && head[3] !== args[2]) return false;
+    return flags.every((flag) => new RegExp(`(^|\\s)${escape(flag)}(?![\\w-])`).test(part));
+  });
 }
 
 const agentOf = (call) => (typeof call?.agent === "string" && call.agent ? call.agent : null);
