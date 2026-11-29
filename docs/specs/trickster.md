@@ -145,7 +145,7 @@ Order (phases; each adds its tests; fixture configs are written by hand until ph
      sync from merged PRs), estimates, the story check, hand-offs, the retro (lenses, page); the story-state hook; the
      work tag. Tests: `test/phase3-stories.test.js`, `test/journeys/two-clones.test.js`.
   4. Agents, skills, rules: agents explore-cheap, spec-reviewer, builder, card-reviewer, ci-fixer, docs-checker,
-     pr-shipper, retro, test-writer, tracker, ux-reviewer; skills checkup, session-end, triage, where, windows-shell,
+     pr-shipper, retro, security-reviewer, test-writer, tracker, ux-reviewer; skills checkup, session-end, triage, where, windows-shell,
      ci-failure, docs-check, feature-build, hotfix, orchestrate (job card, completion notice), pr-format,
      project-cleanup, retro, reuse-first, ship-a-branch, skills, sync, worktree; process rules feature-spec,
      no-shortcuts, agent-reports, doc templates, the team and owner playbooks (the mechanism, empty content),
@@ -588,7 +588,7 @@ Work router part 1 (#300) built: card save routes each card tiny, normal or risk
 (`scripts/story/route.js`, `prGate.router`); the tiny route replaced the light path (#76) in config format 5; the
 tests-first commit-order and merge gates remain unchanged. Spec: [work-router](work-router.md).
 
-Watch and learn (#329) built: `trickster story learn` packs the session's prompts (`scripts/lib/transcript.js`, `scripts/story/learn.js`), agent `prompt-reader` labels them, `--apply` (`learn-apply.js`) files repeated causes as Inbox ideas and one `learned` fact; `learn.*` keys; skills `session-end` step 6 and batch.md. Spec: [watch-and-learn](watch-and-learn.md).
+Watch and learn (#329) built: `trickster story learn` packs the session's prompts (`scripts/lib/transcript.js`, `scripts/story/learn.js`), agent `prompt-reader` labels them, `--apply` (`learn-apply.js`) files repeated causes as Inbox ideas and one `learned` fact; `learn.*` keys; skills `session-end` step 6 and batch.md. Spec: [watch-and-learn](watch-and-learn.md). Session checkpoint (#249) built: the prompt hook warns once at `handoff.warnTokens` of context, hook `checkpoint` (PreCompact) saves a state-only checkpoint into `session.json`, orchestrate and welcome (`compact`) give it back, the hand-off gains Milestones and Next lines. Spec: [session-checkpoint](session-checkpoint.md).
 
 Story management PR 1 (#22) built: model and verbs for main stories, milestones, Inbox exits, resolutions and log,
 with the Done when gate, facts and restore. PR 2 built: the format 2 migration (`scripts/story/migrate-steps.js`, run by
