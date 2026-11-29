@@ -3,6 +3,7 @@ name: docs-checker
 description: Use when merges landed (daily), weekly, monthly, after a big refactor or file move, or when asked whether the docs and skills still match the code.
 tools: Read, Grep, Glob, Bash, PowerShell, Edit, Write, Skill
 model: sonnet
+effort: low
 color: purple
 ---
 Read the agent traps first (`trickster rule rule:agent-traps`).
