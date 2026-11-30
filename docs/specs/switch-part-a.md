@@ -1,4 +1,3 @@
-
 # Feature spec: switch must part A, merge and ship safety (story #375)
 
 The first five workflow rows of the owner's switch triage (30-11, `docs/parity.md` "Switch triage"): every merge goes
