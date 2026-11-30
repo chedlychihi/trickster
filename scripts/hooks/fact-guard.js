@@ -2,7 +2,7 @@
 // Hook PreToolUse (Bash / PowerShell / Monitor), #313 part 3: a subagent never forces a fact. Two layers (owner 29-11):
 // 1. The call log, the boundary: every Bash, PowerShell and Monitor call of a trickster project is appended to
 //    <state>/hook-calls.jsonl with its agent (agent_type, else agent_id; null for the main conversation), the last 200
-//    kept, with the call's `story fact` / `story set` text (scripts/story/call-log.js). The story CLI asks who called it:
+//    kept, with the call's `story fact|set|undo|restore` text (scripts/story/call-log.js). The story CLI asks who called it:
 //    the latest call in the 30 s before its start whose text holds its own command, id, kind and flags decides; with none
 //    matching (the obfuscated forms), any agent call in the window refuses. It then refuses `story fact … --force`, `story fact … look-ok` and `story set … --force` for an agent. Nothing is
 //    rewritten: a rewritten command (`export TRICKSTER_AGENT=…; <cmd>`) broke the user's allow rules (live test).
@@ -11,8 +11,8 @@
 //    call with the same words, logged later, clears an agent's; the log file is writable by an agent's
 //    shell (a command naming it is refused here, no more). Monitor runs a shell command: its input is read from
 //    tool_input.command, and when that is absent from every string field (the field is not documented).
-// 2. The text layer, second: a command part holding `story fact` or `story set` with `--force`, or `look-ok` after
-//    `fact`, typed by a subagent (the input carries agent_id) is refused (exit 2). It matches words, after dropping
+// 2. The text layer, second: a command part holding `story fact` or `story set` with `--force`, `look-ok` after
+//    `fact`, or `story undo` / `story restore` (#376), typed by a subagent (the input carries agent_id) is refused (exit 2). It matches words, after dropping
 //    quotes, escape characters and empty $() / ${…}; the launcher is not matched (trickster.exe, a quoted path, node
 //    bin/trickster.js). A leading echo is text, unless the part holds a backtick or a parenthesis (a subshell). Known
 //    limits: variables (T=story; trickster $T fact …), splatting and command substitution inside a word; the call log
@@ -31,12 +31,16 @@ const commandOf = (toolInput) => (typeof toolInput?.command === "string" ? toolI
 /** The refusal for a command a subagent typed, or null */
 function refusal(command) {
   if (/hook-calls/i.test(String(command || ""))) return "the call log is the hook's: a subagent never writes it";
+  // the dashboard's start token opens its owner-only routes (Undo last move, Look OK): a subagent never reads or sends it (#376)
+  if (/dashboard\.json|x-trickster-token/i.test(String(command || ""))) return "the dashboard's start token is the owner's: a subagent never reads or sends it";
   // a line continuation (\ or PowerShell's backtick, then a newline) joins the lines; CR separates statements in PowerShell
   const joined = String(command || "").replace(/\\\r?\n|`\r?\n/g, " ");
   for (const raw of joined.split(/[&;|\r\n]/)) {
     const part = raw.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "");
     const found = FACT.exec(part);
-    if (!found || (/^\s*echo\b/.test(raw) && !/[`(]/.test(raw))) continue;
+    if (/^\s*echo\b/.test(raw) && !/[`(]/.test(raw)) continue;
+    if (/\bstory\s+(undo|restore)\b/i.test(part)) return "a subagent never undoes a move or restores the story list: only the main conversation does (#376)";
+    if (!found) continue;
     if (/(^|\s)--force\b/.test(part)) return "a subagent never forces: only the main conversation repairs a record, with story fact|set … --force";
     if (found[1].toLowerCase() === "fact" && found[2].split(/[\s&<>|;()]+/).includes("look-ok")) return "look-ok is the owner's fact: a subagent never records it";
   }

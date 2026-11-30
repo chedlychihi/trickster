@@ -4,7 +4,7 @@ const M = require("./management");
 const Inbox = require("./inbox");
 const { agentProposal } = require("./typed-set");
 const { readFacts } = require("./facts");
-const COMMANDS = ["main", "idea", "triage", "resolve", "answer", "drop", "milestones", "done", "undo"];
+const COMMANDS = ["main", "idea", "triage", "resolve", "answer", "drop", "milestones", "done"];
 const { OPTIONS } = require("./log-types");
 
 function run(command, rest, { store, env, out, err, local, cwd }) {
@@ -14,7 +14,7 @@ function run(command, rest, { store, env, out, err, local, cwd }) {
   const mutate = (apply) => {
     const result = store.change(apply);
     if (result.error) return fail(result.error);
-    const verb = command === "done" ? "Done" : command === "undo" ? "Open again" : command;
+    const verb = command === "done" ? "Done" : command;
     out(`${verb} #${result.item.id}: ${result.item.title}${result.warning ? `; ${result.warning}` : ""}`);
     return 0;
   };
@@ -46,14 +46,12 @@ function run(command, rest, { store, env, out, err, local, cwd }) {
   if (command === "answer" && step === undefined) return fail('Usage: story answer <id>.<step> "<answer>"');
   const target = id(storyRef);
   if (target.error) return fail(target.error);
-  if (["done", "undo"].includes(command)) {
+  if (command === "done") {
     return mutate((list) => {
-      if (options.agent && command === "done") return agentProposal(list, target.id, "Done", null, options);
-      const found = S.find(list, target.id);
-      if (found.error) return found;
-      const result = (command === "done" ? S.doneStory : S.undoStory)(list, target.id, options);
+      if (options.agent) return agentProposal(list, target.id, "Done", null, options);
+      const result = S.doneStory(list, target.id, options);
       if (result.error) return result;
-      return M.event(result.list, result.item, command === "done" ? "resolved" : "forced", command === "done" ? result.item.resolution : { fields: { stage: "todo" }, reason: "story undo" }, options);
+      return M.event(result.list, result.item, "resolved", result.item.resolution, options);
     });
   }
   const fields = { reason: option("--reason"), until: option("--until"), pr: option("--pr"), noPr: rest.includes("--no-pr"), route: option("--route") };

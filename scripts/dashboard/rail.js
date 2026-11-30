@@ -35,7 +35,7 @@ function firstUsePanel(state) {
 
 /** keep: the board's filters (who, main story, milestone) */
 function doneFold(state, keep = () => true) {
-  const done = state.list.items.filter((item) => item.level !== "main" && item.stage === "done" && keep(item));
+  const done = state.list.items.filter((item) => item.level !== "main" && item.stage === "done" && keep(item) && !require("../story/moves").oldDone(item, state.config, state.now));
   const at = (item) => Date.parse(item.doneAt || item.resolution?.at || item.updatedAt) || 0;
   const shipped = done.filter((item) => !CLOSED.includes(item.resolution?.kind)).sort((a, b) => at(b) - at(a));
   const closed = done.filter((item) => CLOSED.includes(item.resolution?.kind)).sort((a, b) => at(b) - at(a));
