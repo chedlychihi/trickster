@@ -22,23 +22,29 @@ async function until(check, ms = scaled(20000), why = "condition") {
   throw new Error(`timed out waiting for ${why}`);
 }
 
-/** A temp project, its state folder and a fake check script; `waitFor`: a file the check waits for; `hang`: never ends */
-function setup(t, { waitFor = null, hang = false } = {}) {
+/**
+ * A temp project, its state folder and a fake check script; `waitFor`: a file the check waits for; `hang`: never ends;
+ * `tree`: it also starts a hanging child of its own (as a hung git), whose pid goes to `childFile`
+ */
+function setup(t, { waitFor = null, hang = false, tree = false } = {}) {
   const p = project(t);
   const state = path.join(p.main, ".trickster");
   fs.mkdirSync(state, { recursive: true });
   const starts = path.join(p.dir, "starts.txt");
   const pidFile = path.join(p.dir, "check.pid");
+  const childFile = path.join(p.dir, "check child.pid");
   const script = path.join(p.dir, "fake check.js");
   fs.writeFileSync(script, `const fs = require("fs");
 fs.appendFileSync(${JSON.stringify(starts)}, "start\\n");
 fs.writeFileSync(${JSON.stringify(pidFile)}, String(process.pid));
+${tree ? `fs.writeFileSync(${JSON.stringify(childFile)}, String(require("child_process").spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)", ${JSON.stringify(p.dir)}], { stdio: "ignore", windowsHide: true }).pid));` : ""}
 const done = () => process.stdout.write(${JSON.stringify(JSON.stringify(FAIL))});
 ${hang ? "setInterval(() => {}, 1000);" : waitFor ? `const timer = setInterval(() => { if (fs.existsSync(${JSON.stringify(waitFor)})) { clearInterval(timer); done(); } }, 50);` : "done();"}
 `);
-  t.after(() => { let pid = null; try { pid = Number(fs.readFileSync(pidFile, "utf8")); } catch { /* never started */ } killIfOurs([pid], p.dir); });
+  const pidIn = (file) => { try { return Number(fs.readFileSync(file, "utf8")); } catch { return null; } }; // never started
+  t.after(() => killIfOurs([pidIn(pidFile), pidIn(childFile)], p.dir));
   const startCount = () => { try { return fs.readFileSync(starts, "utf8").split("\n").filter(Boolean).length; } catch { return 0; } };
-  return { p, state, check: [process.execPath, script], starts, pidFile, startCount, result: path.join(state, "setup-check.json") };
+  return { p, state, check: [process.execPath, script], starts, pidFile, childFile, startCount, result: path.join(state, "setup-check.json") };
 }
 
 test("setup notice: one capped line per problem, controls removed, and a missing tool with its install labelled", () => {
@@ -50,6 +56,10 @@ test("setup notice: one capped line per problem, controls removed, and a missing
   assert.ok(lines[0].length <= 300 && !/[\u0000-\u001f\u007f]/.test(lines[0]), JSON.stringify(lines[0]));
   assert.equal(lines[1], "Missing tool rtk: you run winget install rtk-ai.rtk; trickster never runs it");
   assert.deepEqual(setupCheck().noticeLines({ checks: [{ level: "ok", text: "fine" }], tools: [{ name: "rtk", installed: true }] }), []);
+});
+
+test("setup notice: a missing tool without an install command is still named (ruling D1)", () => {
+  assert.deepEqual(setupCheck().noticeLines({ checks: [], tools: [{ name: "graphify", installed: false }] }), ["Missing tool graphify"]);
 });
 
 test("setup check: a check done within the budget gives its lines to the welcome itself", async (t) => {
@@ -116,6 +126,16 @@ test("setup check: a hanging check is stopped at its timeout, by its pid, and le
   const { pidAlive } = lib("lib", "parent-watch.js");
   await until(() => !pidAlive(pid), undefined, "the hanging check to be stopped");
   assert.equal(setupCheck().takeSetupLines(s.state, s.p.main), null);
+});
+
+// Windows: libuv puts a node check's own (non-detached) children in a kill-on-close job, so they go with it
+test("setup check: at its timeout the check's own children are stopped too (security F2)", async (t) => {
+  const s = setup(t, { hang: true, tree: true });
+  await setupCheck().startSetupCheck({ root: s.p.main, state: s.state, mode: "Normal", budgetMs: 200, timeoutMs: 1500, check: s.check });
+  await until(() => fs.existsSync(s.childFile), undefined, "the check's child to start");
+  const child = Number(fs.readFileSync(s.childFile, "utf8"));
+  const { pidAlive } = lib("lib", "parent-watch.js");
+  await until(() => !pidAlive(child), undefined, "the check's child to be stopped with it");
 });
 
 test("setup check: Away starts nothing", async (t) => {

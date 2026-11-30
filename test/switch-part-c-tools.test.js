@@ -8,7 +8,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { project, minimalConfig, bareRemote, gitIn, ROOT, PIN } = require("./helpers/project");
+const { project, minimalConfig, bareRemote, gitIn, ROOT, PIN, HOME } = require("./helpers/project");
 
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts));
 const { validateConfig, withDefaults } = lib("lib", "config.js");
@@ -74,10 +74,25 @@ test("tools: installs come from origin/<base> only, never a worktree branch's ow
   assert.deepEqual(tools, [{ name: "rtk", install: "winget install rtk-ai.rtk" }]);
 });
 
-/** `trickster tools` in the main checkout, with a PATH holding only `dirs` (and node's own folder) */
+test("tools: a tag named origin/main on a branch commit is never read as the base (security F1)", (t) => {
+  const p = toolsProject(t, [{ name: "rtk", install: "winget install rtk-ai.rtk" }]);
+  fs.writeFileSync(path.join(p.wt, "trickster.config.json"), minimalConfig({ tools: { suggested: [{ name: "x", install: "evil" }] } }));
+  gitIn(p.wt, "commit", "-qam", "branch plants a tool");
+  gitIn(p.wt, "tag", "origin/main");
+  const tools = lib("install", "suggested.js").suggestedTools(p.wt, { base: "main" });
+  assert.deepEqual(tools, [{ name: "rtk", install: "winget install rtk-ai.rtk" }]);
+});
+
+test("tools: each tool's state labels its install as the owner's to run (security F4)", (t) => {
+  const p = toolsProject(t, [{ name: "x", install: "get x" }, { name: "y" }]);
+  const states = lib("install", "suggested.js").toolStates(p.main, { env: { PATH: "", Path: "" }, home: HOME });
+  assert.deepEqual(states.map((one) => one.note ?? null), ["you run it; trickster never runs it", null]);
+});
+
+/** `trickster tools` in the main checkout, with a PATH holding only `dirs` (and node's own folder); the private home */
 function toolsCli(p, dirs) {
   const PATH = [...dirs, path.dirname(process.execPath), ...String(process.env.PATH || process.env.Path || "").split(path.delimiter).filter((dir) => /git/i.test(dir))].join(path.delimiter);
-  return spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "tools"], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, PATH, Path: PATH } });
+  return spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "tools"], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, HOME, USERPROFILE: HOME, PATH, Path: PATH } });
 }
 
 test("tools: `trickster tools` prints a missing tool's install verbatim and never runs it", (t) => {
@@ -88,7 +103,7 @@ test("tools: `trickster tools` prints a missing tool's install verbatim and neve
   p.git("commit", "-qam", "base lists x"); p.git("push", "-q", "origin", "main");
   const ran = toolsCli(p, []);
   assert.equal(ran.status, 0, ran.stderr);
-  assert.ok(ran.stdout.split(/\r?\n/).includes(`❌ x: ${install}`), ran.stdout);
+  assert.ok(ran.stdout.split(/\r?\n/).includes(`❌ x: ${install} (you run it; trickster never runs it)`), ran.stdout);
   assert.equal(ran.stdout.split(install).length - 1, 1, "printed once");
   assert.equal(fs.existsSync(marker), false, "the install command never ran");
 });

@@ -213,13 +213,21 @@ test("graph: runs `graphify update .` from outside the repository, in the main c
   assert.ok(!call.options.shell, "no shell");
 });
 
-test("graph: off, no graph yet, no graphify or a busy main start nothing and print nothing (A27, A28, A30)", (t) => {
+test("graph: off, no graph yet, no graphify, a busy main, main off origin or an update running start nothing and print nothing (A27, A28, A30)", (t) => {
   const cases = [
     ["key off", (g) => g.run({ config: { graph: { afterMerge: false } } })],
     ["no key", (g) => g.run({ config: {} })],
     ["no graph.json", (g) => { fs.rmSync(path.join(g.p.main, "graphify-out"), { recursive: true, force: true }); return g.run(); }],
     ["no graphify", (g) => g.run({ env: g.envOf(path.join(g.p.dir, "empty")) })],
     ["dirty main", (g) => { fs.writeFileSync(path.join(g.p.main, "trickster.config.json"), minimalConfig({ project: { name: "dirty" } })); return g.run(); }],
+    ["main not on origin/main", (g) => { g.p.git("commit", "-q", "--allow-empty", "-m", "not pushed"); return g.run(); }],
+    ["a tag origin/main at an unpushed HEAD (security F1)", (g) => { g.p.git("commit", "-q", "--allow-empty", "-m", "not pushed"); g.p.git("tag", "origin/main"); return g.run(); }],
+    ["an update running", (g) => {
+      const lock = path.join(lib("lib", "main-checkout.js").trustDir(g.p.main), "graph.lock");
+      fs.mkdirSync(path.dirname(lock), { recursive: true });
+      fs.writeFileSync(lock, JSON.stringify({ pid: standIn(t).pid }));
+      return g.run();
+    }],
   ];
   for (const [name, act] of cases) {
     const g = graphProject(t);
