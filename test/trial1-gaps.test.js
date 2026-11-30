@@ -66,3 +66,10 @@ test("check names each lane and its command before it runs", (t) => {
   const running = run.stdout.indexOf("A: running");
   assert.ok(running >= 0 && running < run.stdout.indexOf("A: green"), run.stdout);
 });
+
+// #375 fix round 1 (security 12): the hook refuses gh pr merge, so the install PR's refusal never names it
+test("the install PR's refusal says to merge it on GitHub's page, never gh pr merge", (t) => {
+  const p = project(t, { config: null });
+  bareRemote(p);
+  assert.throws(() => require("../scripts/ship/context").baseGate(p.main, "main"), (error) => /GitHub's page/.test(error.message) && !/gh pr merge/.test(error.message));
+});

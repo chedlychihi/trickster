@@ -221,3 +221,14 @@ test("journey safety: a config secret refuses an actual commit through the pinne
   gitIn(p.wt, "add", "safe.txt");
   assert.equal(tryGit(p.wt, "commit", "-qm", "safe change").status, 0);
 });
+
+// #375 round 2 (security A): a ship's heavy-slot marker never reaches a lane's processes (a test there spawning
+// `trickster check` would skip its slot); only the custom local check, which may run `trickster check` itself, keeps it
+test("a lane never sees TRICKSTER_HEAVY_HELD; the custom local check does", async (t) => {
+  const p = fixture(t); const { runLane } = require("../../scripts/lanes/runner");
+  put(p.wt, "env.js", "console.log(process.env.TRICKSTER_HEAVY_HELD || 'none')");
+  const lane = { name: "env", command: command("env.js") }; seed(p, [lane.command]);
+  const env = { ...process.env, TRICKSTER_HEAVY_HELD: "123" };
+  assert.equal((await runLane(p.wt, lane, { trust: p.trust, env })).output.trim(), "none");
+  assert.equal((await runLane(p.wt, lane, { trust: p.trust, env, keep: ["TRICKSTER_HEAVY_HELD"] })).output.trim(), "123");
+});
