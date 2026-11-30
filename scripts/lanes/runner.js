@@ -74,8 +74,9 @@ async function runLane(root, lane, { trust = trustDir(root), pass = [], env = pr
   }
   try {
     if (signal?.aborted) return stopped();
-    const cached = await reuse?.(); // after acquiring: another worktree may have just saved a green result
-    const one = cached || await attempt(root, lane, withLoadFactor(scrubEnvironment(env, pass)), signal, onTail);
+    const reused = await reuse?.(); // after acquiring: another worktree may have just saved a green result
+    const cached = reused?.status ? reused : null; // { command }: run that narrower command (the per-file cache, #375)
+    const one = cached || await attempt(root, reused?.command ? { ...lane, command: reused.command } : lane, withLoadFactor(scrubEnvironment(env, pass)), signal, onTail);
     if (!cached) await save?.(one); // publish before releasing the lock
     return { ...one, name: lane.name, startedAt, seconds: (performance.now() - start) / 1000,
       attempts: cached ? [] : [one], ...(waited ? { waited, output: `${waited}\n${one.output || ""}` } : {}) };
