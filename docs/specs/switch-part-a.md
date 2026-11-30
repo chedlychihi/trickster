@@ -58,7 +58,8 @@ the base is checked again only where the base touched it, and a bare check waits
 
 ## Status
 
-Spec agreed with the owner 30-11 (story #375); not built. Tests first: "Tests first: #375 switch part A, merge and ship
+Spec agreed with the owner 30-11 (story #375); built on feature/a-375-switch-part-a (values 1-5; the train applies the
+behind-the-base rule to a one-PR group, a group of several keeps the whole gate). Tests first: "Tests first: #375 switch part A, merge and ship
 safety (failing)" (34 new tests failing; guards that pass today: the hook's let-through cases, the per-file cache's
 lane-file and red-run cases, full reuse behind the base, a Light ship's check taking no second slot). Test files:
 setup-install, heavy-slot, ship-gates, journeys/lanes, ship-merge-fixes, journeys/merge-train-split.
