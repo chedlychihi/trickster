@@ -60,8 +60,9 @@ test("setup check: a check done within the budget gives its lines to the welcome
 });
 
 test("setup check: past the budget it goes on in the background and its lines show once", async (t) => {
-  const go = path.join(fs.mkdtempSync(path.join(require("node:os").tmpdir(), "trk go ")), "go");
-  t.after(() => { try { fs.rmSync(path.dirname(go), { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); } catch { /* left in temp */ } });
+  const goDir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "trk go "));
+  t.after(() => { try { fs.rmSync(goDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); } catch { /* left in temp */ } });
+  const go = path.join(goDir, "go");
   const s = setup(t, { waitFor: go });
   const done = await setupCheck().startSetupCheck({ root: s.p.main, state: s.state, mode: "Normal", budgetMs: 200, timeoutMs: scaled(30000), check: s.check });
   assert.deepEqual(done, { background: true });
@@ -94,8 +95,9 @@ test("setup check: the next prompt's hook shows it as a systemMessage, never in 
 });
 
 test("setup check: two sessions starting at once run one check", async (t) => {
-  const go = path.join(fs.mkdtempSync(path.join(require("node:os").tmpdir(), "trk go ")), "go");
-  t.after(() => { try { fs.rmSync(path.dirname(go), { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); } catch { /* left in temp */ } });
+  const goDir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "trk go "));
+  t.after(() => { try { fs.rmSync(goDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); } catch { /* left in temp */ } });
+  const go = path.join(goDir, "go");
   const s = setup(t, { waitFor: go });
   const start = () => setupCheck().startSetupCheck({ root: s.p.main, state: s.state, mode: "Normal", budgetMs: 200, timeoutMs: scaled(30000), check: s.check });
   await Promise.all([start(), start()]);
