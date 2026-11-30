@@ -117,6 +117,27 @@ test("writeJson refuses to write through a .claude folder that is a link", (t) =
   assert.deepEqual(fs.readdirSync(outside), []);
 });
 
+// E2 (owner's ruling): a settings.json that is itself a link is refused, never replaced or written through. A file
+// symlink needs Developer Mode on Windows; without it a junction named settings.json is the link.
+test("writeJson refuses a .claude/settings.json that is itself a link", (t) => {
+  const p = make(t);
+  const outside = path.join(p.dir, "outside é");
+  fs.mkdirSync(outside);
+  const real = path.join(outside, "settings.json");
+  fs.writeFileSync(real, "{}");
+  const link = path.join(p.main, ".claude", "settings.json");
+  fs.mkdirSync(path.dirname(link));
+  try { fs.symlinkSync(real, link, "file"); } catch (error) {
+    if (error.code !== "EPERM") throw error;
+    fs.symlinkSync(outside, link, "junction");
+  }
+  const { writeJson } = require("../../scripts/lib/artifacts");
+  assert.throws(() => writeJson(link, { permissions: {} }), /link.*settings\.json/);
+  assert.equal(fs.lstatSync(link).isSymbolicLink(), true, "the link is not replaced");
+  assert.equal(fs.readFileSync(real, "utf8"), "{}");
+  assert.deepEqual(fs.readdirSync(path.dirname(link)), ["settings.json"], "no temp file left behind");
+});
+
 test("every settings write asks the owner before trickster setup, also after the owner removed the rule", (t) => {
   const p = make(t);
   prepareSettings(p.main)();
