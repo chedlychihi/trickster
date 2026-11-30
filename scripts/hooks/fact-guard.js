@@ -31,6 +31,8 @@ const commandOf = (toolInput) => (typeof toolInput?.command === "string" ? toolI
 /** The refusal for a command a subagent typed, or null */
 function refusal(command) {
   if (/hook-calls/i.test(String(command || ""))) return "the call log is the hook's: a subagent never writes it";
+  // the dashboard's start token opens its owner-only routes (Undo last move, Look OK): a subagent never reads or sends it (#376)
+  if (/dashboard\.json|x-trickster-token/i.test(String(command || ""))) return "the dashboard's start token is the owner's: a subagent never reads or sends it";
   // a line continuation (\ or PowerShell's backtick, then a newline) joins the lines; CR separates statements in PowerShell
   const joined = String(command || "").replace(/\\\r?\n|`\r?\n/g, " ");
   for (const raw of joined.split(/[&;|\r\n]/)) {

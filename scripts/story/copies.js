@@ -30,7 +30,7 @@ function takeCopy(stateDir, file, text, { now = Date.now(), factsFile } = {}) {
   if (current.equals(Buffer.from(text))) return null;
   const dir = dirOf(stateDir);
   // a link (junction) is never followed: the prune below would delete in the folder it points to
-  const link = [path.dirname(dir), dir, path.join(dir, "daily")].find((one) => { try { return fs.lstatSync(one).isSymbolicLink(); } catch { return false; } });
+  const link = [path.dirname(dir), dir, path.join(dir, "daily"), path.join(dir, MANIFEST), path.join(dir, "daily", `${localDay(now)}.json`)].find((one) => { try { return fs.lstatSync(one).isSymbolicLink(); } catch { return false; } });
   if (link) { process.stderr.write(`trickster: no copy of the story list taken: ${link} is a link\n`); return null; }
   fs.mkdirSync(path.join(dir, "daily"), { recursive: true });
   // two writers in the same millisecond: the later takes the next free name, so none writes over another

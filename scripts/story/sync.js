@@ -115,7 +115,9 @@ function applyFact(item, fact, now, items = [], own = []) {
       next = mergeEntries(next, item.stage, fact, Date.parse(fact.ts) || now);
     }
     notes.push(rule.note || `${fact.kind} → ${stageLabel(target.stage)}`);
-    decided.stage = { value: next.stage, fact: why };
+    // an undo puts the stage back and leaves it open to typed moves, as before the undone move (#376)
+    if (fact.kind === "forced" && fact.data?.why === "undo") delete decided.stage;
+    else decided.stage = { value: next.stage, fact: why };
   }
   if (target.merge && next.stage === "done") next = { ...next, merge: target.merge, resolution: require("./management").resolution("done", { pr: target.pr }, fact.by, Date.parse(fact.ts) || now) };
   if (target.needs !== undefined && next.stage === target.stage && (target.needs ?? null) !== (next.needs ?? null)) next = { ...next, needs: target.needs };

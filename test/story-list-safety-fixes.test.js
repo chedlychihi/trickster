@@ -204,6 +204,7 @@ test("stale agent: an agent the watcher saw running is cleared only 10 minutes a
 test("undo: a typed move after story undo is accepted (the undo leaves no stage lock)", LIMIT, (t) => {
   const p = storyProject(t);
   p.ok("add", "Cart");
+  p.ok("set", "1", "--done-when", "it works");
   p.ok("set", "1", "--stage", "spec");
   p.ok("undo", "1");
   assert.equal(p.item(1).stage, "todo");

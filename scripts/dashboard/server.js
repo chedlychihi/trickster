@@ -119,8 +119,9 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
     // Look OK feeds the merge gate. This route asks for the start token, a same-origin Origin and Sec-Fetch-Site:
     // same-origin (what the dashboard page's own fetch sends); look() then takes only a story in Your look. A local
     // process that forges both headers still passes: the start token is the lock. The CLI fact path is unchanged.
-    if (parts[0] === "api" && parts[1] === "story" && parts[3] === "look" && (req.headers["sec-fetch-site"] !== "same-origin" || !req.headers.origin))
-      return send(res, 403, { error: "Look OK and Needs changes are the owner's: from the dashboard page only" });
+    // Undo last move writes a forced fact (#376): the same bar
+    if (parts[0] === "api" && ["story", "stories"].includes(parts[1]) && ["look", "undo"].includes(parts[3]) && (req.headers["sec-fetch-site"] !== "same-origin" || !req.headers.origin))
+      return send(res, 403, { error: `${parts[3] === "undo" ? "Undo last move" : "Look OK and Needs changes"} is the owner's: from the dashboard page only` });
     if (!/^application\/json\b/i.test(String(req.headers["content-type"] || ""))) return send(res, 415, { error: "A JSON body only" });
     const body = await readBody(req, bodyCap(parts) ?? BODY_MAX);
     const store = readState(root, { now: now() }).store;

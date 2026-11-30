@@ -92,7 +92,7 @@ restore` lists them, `story restore <copy>` checks one against its manifest, kee
 the copy lacks (unless removed or merged since; it names them) and reconciles it with the facts (facts.jsonl never replaced).
 A move logs its `from` and `before`; `story log <id>` shows "from → to", `story log --refused` the open refused moves;
 `story undo <id>` puts the last move back by a forced fact (refused after a later change, and for a subagent by the call
-log too); the dashboard's Undo last move calls it.
+log too); the dashboard's Undo last move calls it (from the page only). The undone stage stays open to typed moves.
 An automatic move to Done needs a merge or a reasoned resolution; a saved job card stands in for Building's branch; the
 watcher clears a builder or test-writer absent from the running agents for 10 minutes. Done stories older than
 `stories.doneDays` (14) leave `story list` (`--all` shows them) and the dashboard's Done lists; `story orchestrate` and

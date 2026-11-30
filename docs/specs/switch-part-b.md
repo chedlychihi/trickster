@@ -107,4 +107,7 @@ import/shape.js). Fix round 1 (card and security reviews): the dashboard's Undo 
 a restore keeps the stories the copy lacks unless a removed or merged-into fact names them; daily copies get manifest
 lines and are restorable as `daily/<day>.json`; a link under `backups/` is never followed; a failed copy warns and the
 write goes on; a typed command checks the move rules only for the stories its own facts name; the stale agent's 10
-minutes run from the last watcher pass that saw it running (sync.json `agentsSeen`).
+minutes run from the last watcher pass that saw it running (sync.json `agentsSeen`). Fix round 2: an undo's forced fact
+leaves the stage open to typed moves (no `factsDecided.stage`); the dashboard's `/undo` takes the Look route's bar
+(Sec-Fetch-Site same-origin and an Origin, else 403); fact-guard refuses a subagent's command naming `dashboard.json` or
+`x-trickster-token`; a file link at `manifest.jsonl` or today's daily copy is never written through.
