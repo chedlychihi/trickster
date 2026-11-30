@@ -20,8 +20,8 @@ function timesSetup(env) {
 /** { "<file>": ms } relative to root, then the temp folder removed; {} when the lane wrote nothing */
 function readTimes({ folder, file }, root) {
   let times = {};
-  try { times = JSON.parse(fs.readFileSync(file, "utf8")); } catch { /* the lane wrote none */ }
-  try { fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* left in temp */ }
+  try { times = JSON.parse(fs.readFileSync(file, "utf8")); } catch { times = {}; } // the lane wrote none
+  try { fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch (error) { console.error(`file times folder left: ${error.message}`); }
   const out = {};
   for (const [name, ms] of Object.entries(times)) {
     const relative = path.relative(root, name);
