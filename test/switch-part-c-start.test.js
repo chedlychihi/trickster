@@ -213,6 +213,14 @@ test("graph: runs `graphify update .` from outside the repository, in the main c
   assert.ok(!call.options.shell, "no shell");
 });
 
+test("graph: graphify starts with a scrubbed environment (security F5)", (t) => {
+  const g = graphProject(t);
+  g.run({ env: { ...g.envOf(g.outside), AWS_SECRET_ACCESS_KEY: "secret" } });
+  assert.equal(g.calls.length, 1);
+  const { env } = g.calls[0].options;
+  assert.ok(env && (env.PATH || env.Path) && env.AWS_SECRET_ACCESS_KEY === undefined, JSON.stringify(env));
+});
+
 test("graph: off, no graph yet, no graphify, a busy main, main off origin or an update running start nothing and print nothing (A27, A28, A30)", (t) => {
   const cases = [
     ["key off", (g) => g.run({ config: { graph: { afterMerge: false } } })],

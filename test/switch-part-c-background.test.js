@@ -1,0 +1,69 @@
+// #377 fix round 2 (docs/specs/switch-part-c.md; security review F5, F6): what session start leaves running in the
+// background gets a scrubbed environment and below-normal priority (scripts/lib/background.js); the dashboard's pin
+// watch retries a copy that failed its check once, so a fixed copy is picked up. The switch-part-c-start file is at its
+// size limit, so these live here. Every child a test starts is stopped by its pid in t.after.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { project, killIfOurs, ROOT } = require("./helpers/project");
+const { scaled } = require("../scripts/lib/load-factor");
+
+const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts));
+const SHA = "a".repeat(64);
+const B = "b".repeat(64);
+
+async function until(check, ms = scaled(20000), why = "condition") {
+  for (const end = Date.now() + ms; Date.now() < end; await new Promise((resolve) => setTimeout(resolve, 20))) if (check()) return;
+  throw new Error(`timed out waiting for ${why}`);
+}
+
+test("background env: keeps PATH, trickster's own and gh's login variables, drops the rest", { timeout: 20000 }, () => {
+  const env = lib("lib", "background.js").backgroundEnv({ PATH: "p", TRICKSTER_PARENT_PID: "1", GH_TOKEN: "g", AWS_SECRET_ACCESS_KEY: "s" });
+  assert.deepEqual([env.PATH, env.TRICKSTER_PARENT_PID, env.GH_TOKEN, env.AWS_SECRET_ACCESS_KEY], ["p", "1", "g", undefined]);
+});
+
+test("setup runner: the check runs without the session's other variables, below normal priority", { timeout: scaled(60000) }, async (t) => {
+  const p = project(t);
+  const state = path.join(p.main, ".trickster");
+  fs.mkdirSync(state, { recursive: true });
+  const seen = path.join(p.dir, "seen é.json");
+  const script = path.join(p.dir, "fake check.js");
+  fs.writeFileSync(script, `require("fs").writeFileSync(${JSON.stringify(seen)}, JSON.stringify({ pid: process.pid, keys: Object.keys(process.env), priority: require("os").getPriority() }));
+process.stdout.write(JSON.stringify({ checks: [], tools: [] }));
+`);
+  const before = process.env.AWS_SECRET_ACCESS_KEY;
+  process.env.AWS_SECRET_ACCESS_KEY = "secret";
+  t.after(() => { if (before === undefined) delete process.env.AWS_SECRET_ACCESS_KEY; else process.env.AWS_SECRET_ACCESS_KEY = before; });
+  t.after(() => { let pid = null; try { pid = JSON.parse(fs.readFileSync(seen, "utf8")).pid; } catch { /* never started */ } killIfOurs([pid], p.dir); });
+  await lib("hooks", "setup-check.js").startSetupCheck({ root: p.main, state, mode: "Normal", budgetMs: 200, timeoutMs: scaled(30000), check: [process.execPath, script] });
+  await until(() => fs.existsSync(seen), undefined, "the check to run");
+  const found = JSON.parse(fs.readFileSync(seen, "utf8"));
+  assert.ok(!found.keys.includes("AWS_SECRET_ACCESS_KEY"), found.keys.join(", "));
+  assert.equal(found.priority, os.constants.priority.PRIORITY_BELOW_NORMAL);
+});
+
+/** watchPin with a pin record that names B and checks answering from `answers` (then a good copy of B) */
+function pinWatch(t, answers) {
+  const counts = { reads: 0, checks: 0 };
+  const started = [];
+  const timer = lib("dashboard", "self-update.js").watchPin({ main: "unused", running: SHA, everyMs: 20,
+    read: () => { counts.reads += 1; return { saved: B }; },
+    check: () => { counts.checks += 1; return answers.shift() ?? { dir: "x", sha: B }; },
+    start: (main, pinned) => started.push(pinned.sha) });
+  t.after(() => clearInterval(timer));
+  return { counts, started };
+}
+
+test("self-update: a copy that failed its check is tried once more, and a fixed copy is picked up (security F6)", { timeout: scaled(30000) }, async (t) => {
+  const w = pinWatch(t, [{ problem: "the pinned package fails its SHA check" }]);
+  await until(() => w.started.length === 1, undefined, "the fixed copy to start");
+  assert.deepEqual([w.started, w.counts.checks], [[B], 2]);
+});
+
+test("self-update: a copy that fails twice is given up, never started", { timeout: scaled(30000) }, async (t) => {
+  const w = pinWatch(t, [{ problem: "fails" }, { problem: "fails" }]);
+  await until(() => w.counts.reads >= 8, undefined, "a few more pin checks");
+  assert.deepEqual([w.started, w.counts.checks], [[], 2]);
+});
