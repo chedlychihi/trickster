@@ -215,3 +215,13 @@ test("in-flight specs: a spec with pictures and no Targets line is caught; every
   assert.equal(caught.length, 1); assert.match(caught[0], /^board\.md: .*no Targets line/);
   assert.deepEqual(unconfirmed(path.join(ROOT, "docs", "specs"), ROOT), []);
 });
+
+test("checks concept (#379): docs/checks.md has PR checks, the local gate and the release run; README and the spec link it; parity row done", () => {
+  assert.ok(fs.existsSync(path.join(ROOT, "docs", "checks.md")), "docs/checks.md");
+  const headings = read("docs", "checks.md").split("\n").filter((line) => line.startsWith("## ")).map((line) => line.slice(3).trim());
+  for (const heading of ["PR checks", "The local gate", "The release run"]) assert.ok(headings.includes(heading), heading);
+  assert.ok(!headings.some((heading) => /nightly/i.test(heading)), "the nightly run is dropped");
+  assert.match(read("README.md"), /\]\((?:\.\/)?docs\/checks\.md(?:#[\w-]+)?\)/);
+  assert.match(read("docs", "specs", "trickster.md"), /\]\((?:\.\.\/)?checks\.md(?:#[\w-]+)?\)/);
+  assert.match(read("docs", "parity.md"), /^\| Checks concept[^|]*\|[^|]*\| done [^|]*docs\/checks\.md/m);
+});
