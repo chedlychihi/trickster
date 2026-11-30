@@ -14,10 +14,12 @@ const ASK = ["Bash(trickster approve:*)", "Bash(trickster.cmd approve:*)", "Powe
 const DENY = ["Edit(**/trickster/approvals.json)"];
 // #294 trickster's own allow list, written only on the owner's yes (setup, or `setup --allow <from>` after an update's
 // offer): its CLI, the tests and the git flow in both shells, the read-only PowerShell helpers. Never an arbitrary-code
-// pattern: no `node --test *` (`--import data:` runs inline code), no `git fetch` (`--upload-pack` runs a command).
+// pattern: no `node --test *` (`--import data:` runs inline code). #383: git fetch and branch only as exact commands
+// (`--upload-pack` runs a command, `--no-list -D` deletes a branch); hook git-flags refuses the reads' `--output`.
 const ALLOW = [
   ...["trickster *", "npm test", "git worktree add *", "git worktree remove *", "git merge origin/*", "git switch *",
-    "git add *", "git commit *"].flatMap((command) => [`Bash(${command})`, `PowerShell(${command})`]),
+    "git add *", "git commit *", "git status *", "git log *", "git diff *", "git show *", "git fetch origin",
+    "git fetch origin main", "git branch --list", "git branch --show-current"].flatMap((command) => [`Bash(${command})`, `PowerShell(${command})`]),
   ...["Get-Content *", "Select-String *", "Get-ChildItem *", "Get-CimInstance Win32_Process *", "Get-Process *", "Test-Path *"].map((command) => `PowerShell(${command})`),
 ];
 
