@@ -1,7 +1,7 @@
 // The config's `tools` and `graph` keys (docs/specs/switch-part-c.md, Spec values 3 and 5), in config.js's schema form;
 // config.js sits at its line limit, so they live here. `tools.suggested` is a list of { name, install }: `install` is
 // only ever printed, so it is one plain line (no control, line break or bidi mark) and its error never echoes it.
-// FORMAT 6 (`to: 6` in migrations.js turns plain names into objects). Tests: test/switch-part-c-tools.test.js.
+// FORMAT 7 (`to: 7` in migrations.js turns plain names into objects). Tests: test/switch-part-c-tools.test.js.
 const rule = (base, test, says, more = {}) => ({ ...base, test, says, ...more });
 const str = { type: "string" };
 

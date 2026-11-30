@@ -1,5 +1,5 @@
 // #377 switch must part C, the suggested tools (docs/specs/switch-part-c.md, Spec values 3, Test plan "Tools"):
-// `tools.suggested` entries are { name, install }; the name and install are checked at the trust boundary; the `to: 6`
+// `tools.suggested` entries are { name, install }; the name and install are checked at the trust boundary; the `to: 7`
 // step turns plain names into objects; installs come only from the base's config and are printed, never run.
 // Interfaces the spec fixes: scripts/install/suggested.js suggestedTools(root, { base }) -> [{ name, install }];
 // `trickster tools` (one line per tool: "✅ <name>" or "❌ <name>: <install>").
@@ -40,16 +40,23 @@ test("tools: an install with a control, a line break, a bidi mark or over 200 ch
   assert.deepEqual(errorsOf([{ name: "rtk", install: "a".repeat(200) }]), "", "200 characters is the cap, inclusive");
 });
 
-test("tools: the `to: 6` step turns plain names into objects and keeps objects", () => {
+test("tools: the `to: 7` step turns plain names into objects and keeps objects", () => {
   const { MIGRATIONS } = lib("lib", "migrations.js");
   const { FORMAT } = lib("lib", "config.js");
-  const step = MIGRATIONS.find((one) => one.to === 6);
-  assert.equal(FORMAT, 6);
-  assert.ok(step && typeof step.config === "function", "a `to: 6` step with a config part");
+  const step = MIGRATIONS.find((one) => one.to === 7);
+  assert.equal(FORMAT, 7);
+  assert.ok(step && typeof step.config === "function", "a `to: 7` step with a config part");
   const raw = { version: 5, trickster: PIN, tools: { suggested: ["rtk", { name: "graphify", install: "uv tool install graphifyy" }] } };
   assert.deepEqual(step.config(structuredClone(raw)).tools.suggested, [{ name: "rtk" }, { name: "graphify", install: "uv tool install graphifyy" }]);
   const none = { version: 5, trickster: PIN };
   assert.deepEqual(step.config(structuredClone(none)), none, "no tools key: unchanged");
+});
+
+test("tools: a format 5 config with plain tool names is read before its update (every step from 5 on)", () => {
+  const { parseConfig } = lib("lib", "config.js");
+  const config = parseConfig(JSON.stringify({ version: 5, trickster: PIN, tools: { suggested: ["rtk"] }, handoff: { warnTokens: 1000 } }));
+  assert.deepEqual(config.tools.suggested, [{ name: "rtk" }]);
+  assert.equal(Object.hasOwn(config.handoff, "warnTokens"), false);
 });
 
 /** A project whose base (origin/main) config lists `suggested`; the worktree branch may list its own */

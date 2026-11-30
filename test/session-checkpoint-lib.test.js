@@ -10,19 +10,38 @@ const config = () => require(path.join(ROOT, "scripts", "lib", "config.js"));
 const base = { version: 1, trickster: PIN };
 
 test("handoff keys: a config without `handoff` gets the defaults", () => {
-  assert.deepEqual(config().withDefaults(base).handoff, { warnTokens: 120000, checkpoint: true });
-  assert.equal(config().withDefaults({ ...base, handoff: { warnTokens: 5000 } }).handoff.checkpoint, true, "a partial block keeps the other default");
+  assert.deepEqual(config().withDefaults(base).handoff, { warnPercent: 40, checkpoint: true });
+  assert.equal(config().withDefaults({ ...base, handoff: { warnPercent: 50 } }).handoff.checkpoint, true, "a partial block keeps the other default");
   assert.ok(fs.existsSync(path.join(ROOT, "scripts", "lib", "config-handoff.js")), "the keys live in config-handoff.js");
 });
 
-test("handoff.warnTokens: 1000 and 120000 are accepted", () => {
-  for (const value of [1000, 120000]) assert.deepEqual(config().validateConfig({ ...base, handoff: { warnTokens: value } }), [], `${value}`);
+test("handoff.warnPercent: 1, 40 and 100 are accepted", () => {
+  for (const value of [1, 40, 100]) assert.deepEqual(config().validateConfig({ ...base, handoff: { warnPercent: value } }), [], `${value}`);
 });
 
-test("handoff.warnTokens: 0, -5, 120k and 999 are refused naming the key", () => {
-  for (const value of [0, -5, "120k", 999]) {
-    assert.ok(config().validateConfig({ ...base, handoff: { warnTokens: value } }).some((error) => /handoff\.warnTokens/.test(error)), `${JSON.stringify(value)} is refused`);
+test("handoff.warnPercent: 0, -5, 101, 40.5 and \"40\" are refused naming the key", () => {
+  for (const value of [0, -5, 101, 40.5, "40"]) {
+    assert.ok(config().validateConfig({ ...base, handoff: { warnPercent: value } }).some((error) => /handoff\.warnPercent/.test(error)), `${JSON.stringify(value)} is refused`);
   }
+});
+
+test("handoff.warnTokens is gone: an unknown key", () => {
+  assert.match(config().validateConfig({ ...base, handoff: { warnTokens: 120000 } }).join("\n"), /handoff\.warnTokens: unknown key/);
+});
+
+test("migration `to: 6` drops handoff.warnTokens naming it, keeps the other handoff keys, leaves a config without it alone", () => {
+  const { MIGRATIONS } = require(path.join(ROOT, "scripts", "lib", "migrations.js"));
+  assert.equal(config().FORMAT, 6, "config FORMAT 6");
+  const step = MIGRATIONS.find((one) => one.to === 6);
+  assert.ok(step && typeof step.config === "function", "a `to: 6` step with config");
+  const old = { version: 5, trickster: PIN };
+  assert.deepEqual(step.config({ ...old, handoff: { warnTokens: 90000, checkpoint: false } }), { ...old, handoff: { checkpoint: false } });
+  assert.deepEqual(config().validateConfig({ ...step.config({ ...old, handoff: { warnTokens: 90000 } }), version: 6 }), [], "the migrated config is valid");
+  assert.deepEqual(step.config(structuredClone(old)), old);
+  const notice = typeof step.notice === "function" ? step.notice({ ...old, handoff: { warnTokens: 90000 } }) : step.notice;
+  assert.match(String(notice), /handoff\.warnTokens/);
+  assert.match(String(notice), /handoff\.warnPercent/);
+  if (typeof step.notice === "function") assert.equal(step.notice(structuredClone(old)), null, "no notice without the key");
 });
 
 test("handoff.checkpoint: a non-boolean is refused naming the key, false is accepted", () => {

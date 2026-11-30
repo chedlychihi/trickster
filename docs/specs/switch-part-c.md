@@ -14,7 +14,7 @@ after the security spec pass (handoff `377-security-spec.md`, N1-N9 and A1-A33 t
   scripts/lib/parent-watch.js `exitWithParent`.
 - scripts/story/watcher.js (`claim`, `watch`); scripts/checks/setup.js (`setupChecks`); scripts/install/analyse.js
   (`onPath`, `installedTools`); scripts/ship/context.js `baseGate` (a config read from origin/<base>);
-  scripts/install/latest.js (`busyReason`, `afterMerge`); scripts/lib/migrations.js (a `to: 6` step).
+  scripts/install/latest.js (`busyReason`, `afterMerge`); scripts/lib/migrations.js (a `to: 7` step).
 - Comparable: VS Code and JetBrains show tool hints as user notifications and never run an install; pre-commit runs
   hooks only from a reviewed config revision.
 
@@ -42,8 +42,8 @@ after the security spec pass (handoff `377-security-spec.md`, N1-N9 and A1-A33 t
 3. Suggested tools. `tools.suggested` is a list of `{ name, install }` (`install` optional); the default is the same
    six names (rtk, caveman, ponytail, graphify, ui-ux-pro-max, humanizer) as objects. `name` matches
    `^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`; `install` is one line of at most 200 characters with no C0/C1 control, DEL,
-   U+2028/2029 or bidi control (U+202A-202E, U+2066-2069); its error never echoes the value. The `to: 6` step turns
-   each plain name into `{ name }` (config FORMAT 6). `install` is only printed, never run, and is read only from the
+   U+2028/2029 or bidi control (U+202A-202E, U+2066-2069); its error never echoes the value. The `to: 7` step turns
+   each plain name into `{ name }` (config FORMAT 7). `install` is only printed, never run, and is read only from the
    config at origin/<base> of the main checkout (scripts/install/suggested.js `suggestedTools(root, { base })`; no
    readable base config: the defaults without installs). `trickster tools` prints one line per tool: `✅ <name>` or
    `❌ <name>: <install>` (verbatim), found on the PATH it is given (`onPath`, never `where`), a skill folder or an
@@ -72,7 +72,7 @@ session).
 
 ## Created / changed
 
-config FORMAT 6 and `to: 6` (`tools.suggested` objects), the `graph.afterMerge` key, `<state>/watcher.pid` as JSON,
+config FORMAT 7 and `to: 7` (`tools.suggested` objects), the `graph.afterMerge` key, `<state>/watcher.pid` as JSON,
 `<state>/setup-check.json` and `.lock`, `<state>/dashboard-ensure.lock`, `/api/ping` `code` and `sha`, the
 `trickster tools` command.
 
@@ -100,7 +100,7 @@ sha; "one from another folder is replaced" becomes "never stopped, a new one sta
 
 - Tools (test/switch-part-c-tools.test.js): defaults are six `{ name }`; schema accepts `{ name, install }`, refuses a
   bad name (`..\..\x`, `a b`, 65 characters; A15) and a bad install (ESC, CR, LF, U+2028, U+202E, U+2066, 201
-  characters; A14) naming `tools.suggested[0].install` without echoing it; `to: 6` turns names into objects (A17);
+  characters; A14) naming `tools.suggested[0].install` without echoing it; `to: 7` turns names into objects (A17);
   `suggestedTools` reads origin/<base> only, a worktree's own entry ignored (A13); `trickster tools` prints the
   install verbatim and never runs it (marker, A12) and finds a tool on the given PATH (pre-existing: `where`).
 - Setup check (test/switch-part-c-setup.test.js): `noticeLines` one line each, capped, no controls (A23), as

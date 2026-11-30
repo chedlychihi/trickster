@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const CONFIG_FILE = "trickster.config.json";
-const FORMAT = 6; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
+const FORMAT = 7; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
 const MODES = ["Light", "Normal", "Turbo", "Away"];const KINDS = ["page", "lane", "agents", "skills", "stage", "importer", "override", "kind", "fact"];
 const { KINDS: STORY_KINDS, coreStage } = require("../story/stages");
 const { KINDS: FACT_KINDS, STORYLESS } = require("../story/facts");
@@ -250,7 +250,7 @@ function loadConfig(root) {
 function parseConfig(text, where = CONFIG_FILE) {
   let raw;
   try { raw = JSON.parse(text.replace(/^\uFEFF/, "")); } catch (error) { throw new ConfigError(`${where} is not valid JSON (${error.message})`); }
-  if (isObject(raw) && (raw.version ?? 1) < 6) for (const to of [5, 6]) if ((raw.version ?? 1) < to) raw = require("./migrations").MIGRATIONS.find((step) => step.to === to).config(raw); // an older file before its update (#300, #377)
+  if (isObject(raw)) for (const step of require("./migrations").MIGRATIONS.filter((one) => one.to >= 5 && one.to > (raw.version ?? 1) && one.config).sort((a, b) => a.to - b.to)) raw = step.config(raw); // an older file before its update (#300 on)
   const errors = validateConfig(raw);
   if (errors.length) throw new ConfigError(`${where}: ${errors.join("; ")}`, errors);
   return withDefaults(raw);

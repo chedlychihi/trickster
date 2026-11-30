@@ -37,8 +37,17 @@ const MIGRATIONS = [{
   },
   state: (dir) => require("../story/route").migrateLightCards(dir),
 }, {
-  // Switch part C (#377, docs/specs/switch-part-c.md Spec values 3): a suggested tool is { name, install }
+  // The context warning (#384, docs/specs/session-checkpoint.md): a percent of the model's window replaces a token count
   to: 6,
+  notice: (raw) => (Object.hasOwn(raw.handoff || {}, "warnTokens") ? "handoff.warnTokens removed: the context warning is now handoff.warnPercent of the model's window (default 40)" : null),
+  config: (raw) => {
+    if (!Object.hasOwn(raw.handoff || {}, "warnTokens")) return raw;
+    const { warnTokens, ...handoff } = raw.handoff;
+    return { ...raw, handoff };
+  },
+}, {
+  // Switch part C (#377, docs/specs/switch-part-c.md Spec values 3): a suggested tool is { name, install }
+  to: 7,
   notice: (raw) => ((raw.tools?.suggested || []).some((one) => typeof one === "string") ? "tools.suggested: each name became { name } (add install to print its install command)" : null),
   config: (raw) => (Array.isArray(raw.tools?.suggested)
     ? { ...raw, tools: { ...raw.tools, suggested: raw.tools.suggested.map((one) => (typeof one === "string" ? { name: one } : one)) } } : raw),

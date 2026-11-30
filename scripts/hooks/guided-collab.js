@@ -5,7 +5,7 @@
 // TRICKSTER_RELOAD=<version> (hooks/pinned.js: a dev clone's plugin is older than its current.json) it adds the reload
 // line once per session id (marker <state>/reload-seen.json, docs/specs/dev-pin.md). It records the payload's
 // transcript_path for `story learn` (docs/specs/watch-and-learn.md), and adds the context warning once the context
-// reaches handoff.warnTokens (context-size.js, docs/specs/session-checkpoint.md).
+// reaches handoff.warnPercent of the window (context-size.js, docs/specs/session-checkpoint.md).
 // Tests: test/phase4-tests-first.test.js, test/watch-and-learn-lib.test.js, test/session-checkpoint-warn.test.js.
 const fs = require("node:fs");
 

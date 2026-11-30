@@ -127,7 +127,7 @@ Open questions: none (decisions below).
   repos/<r>/git/refs`; a 422 (the tag exists: another merge won) stops with that message, the merge kept and the
   next merge taking `N+1`. `update.js`'s check that the tag's versions equal its name holds unchanged. A `release`
   project never moves to a dev tag; semver order (`0.1.3-dev.2` < `0.1.3`).
-- Tools list (replaced by [switch-part-c](switch-part-c.md) Spec values 3, config FORMAT 6): `tools.suggested` is a
+- Tools list (replaced by [switch-part-c](switch-part-c.md) Spec values 3, config FORMAT 7): `tools.suggested` is a
   list of `{ name, install }` (`install` optional, one line of at most 200 characters, only printed, read from the
   config at origin/<base>); the default is the six names of issue #48 without installs. No `tools/suggested.json`.
 - Ruleset: named `trickster: <base>`, found by name before creating (a re-run changes nothing); target the base
