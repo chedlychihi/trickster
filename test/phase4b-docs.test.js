@@ -14,7 +14,7 @@ const SKILLS = ["checkup", "references", "session-end", "triage", "where", "wind
 const RULES = ["feature-spec", "no-shortcuts", "agent-reports", "doc-templates", "team-playbook", "owner-playbook", "playbook-loop", "collaborating", "agent-traps", "workflow", "workflow-block", "test-quality", "story-writing", "web-design", "ux-references", "visual-templates", "screens", "taste"];
 // Skills a core file may name that trickster does not ship: personal tools, suggested only (spec round 2)
 const OPTIONAL_SKILLS = ["ui-ux-pro-max", "humanizer"];
-const COMMANDS = ["--version", "references", "setup", "approve", "merge", "check", "story", "hook", "dashboard", "doctor", "update", "import", "rule", "codex", "shot"];
+const COMMANDS = ["--version", "references", "setup", "approve", "merge", "check", "story", "hook", "dashboard", "doctor", "update", "import", "rule", "codex", "shot", "traps"];
 const STORY = ["list", "clone", "add", "set", "show", "log", "done", "undo", "delete", "move", "step", "step-done", "step-undo", "task", "tick", "untick", "note", "note-answered", "picture", "merge", "fact", "watch", "pr-name", "release-import", "check", "learn"];
 
 // The first project's words and its owner's folders, spelled in pieces (test/phase1-hooks.test.js does the same)

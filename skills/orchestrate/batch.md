@@ -26,7 +26,7 @@ learn as in skill `session-end` (step 6): its ideas count in the same 3 and show
 
 Every batch story merged or waiting only on the user, and `trickster story orchestrate --batch-done` passes (refused
 while a built story waits to ship). Then the improvements noted, every in-flight branch, worktree and question in its
-story, no agent or process running, `trickster story batch clear`, and one line to the user: "Batch done: /clear,
+story, no agent or process running, `trickster traps flush --batch` (the queued agent-trap lines, one docs PR), `trickster story batch clear`, and one line to the user: "Batch done: /clear,
 then orchestrate".
 
 ## Usage limit

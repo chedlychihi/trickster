@@ -36,8 +36,8 @@ user is really back (from #279). Owner picks 30-11.
    single line of 8 to 240 characters, no control characters or backticks-fence, no secret-looking text (the secret
    scan's patterns), not already queued or already in the target file. `trickster traps flush [--batch]` writes the
    queued lines to the config's `traps.file` (default `docs/agent-traps.md`, a relative file inside the project)
-   under "## Collected" on the branch `docs/traps` (made from `origin/<base>` in its own worktree; an existing
-   `docs/traps` branch is reused when it is this session's), commits "Docs: N agent trap lines", pushes it and prints
+   under "## Collected" on the branch `docs/traps` (made from `origin/<base>` in its own detached worktree; the remote
+   `docs/traps` is built on when its tip is this clone's last flush; a local `docs/traps` branch is never made or reset), commits "Docs: N agent trap lines", pushes it and prints
    the `trickster ship` line that opens the PR; the merge is the normal merge gate, never the flush. It runs without
    `--batch` only when the queue is non-empty and no flush was made today (local date, `<state>/traps-flush.json`);
    `--batch` (the Batch done step) flushes whatever is queued. Nothing queued: no branch, no commit. A story-list line
@@ -52,8 +52,9 @@ user is really back (from #279). Owner picks 30-11.
    same at session start while the key is set. A manual `setMode` clears it. The summary is the existing hand-off:
    nothing is sent anywhere.
 4. Known errors. The config key `knownErrors` (optional list, default none): {id, pattern, why, fix}. `id` is a slug,
-   `pattern` a regular expression of at most 200 characters that compiles and has no quantified group holding a
-   quantifier (no `(a+)+`), `why` and `fix` one line of at most 240 characters. The hook reads the project's entries
+   `pattern` literal text of at most 200 characters on one line, matched as a case-insensitive substring of the output's
+   first 4000 characters, never as a regular expression (owner ruling, fix round 1: no ReDoS; the core list's patterns stay
+   regular expressions), `why` and `fix` one line of at most 240 characters. The hook reads the project's entries
    first, then the core list; each entry prints once per session (as today), its text with control characters removed. An
    invalid entry is a config error named by `doctor` and is skipped by the hook, never fatal. The core list gains
    general patterns: Windows (file in use or EBUSY/EPERM on delete, a path that is too long, a script blocked by the
@@ -72,7 +73,9 @@ user is really back (from #279). Owner picks 30-11.
 
 The user's prompts end or keep Away; hooks append the run log and set or clear `awayEndedAt`; the main conversation
 adds trap lines and flushes; a subagent may add a trap line (`traps add`) but never flush, ship or touch
-`awayEndedAt` (fact-guard refuses a subagent's command naming `awayEndedAt` or `traps flush`). Project config adds
+`awayEndedAt` (fact-guard refuses a subagent's command naming `awayEndedAt`, `traps flush`, a git config of
+`trickster.mode` or `trickster.awayUntil`, or `--remove-section trickster`; `traps flush` also refuses when the call log
+names an agent). Project config adds
 known errors; only text, never a command.
 
 ## Created / changed
@@ -117,8 +120,8 @@ core trap line; a known error that runs a command.
   while it is set, a card-reviewer start is not, and a running agent's stop still records its facts; the user's next
   prompt clears it and says so; a not-the-user frame does not clear it; `setMode` clears it.
 - Known errors: a project entry matches and prints once per session before a core one; core samples for each general
-  pattern match; a bad pattern, a nested-quantifier pattern, an over-long text and a duplicate id are config errors and
-  skipped by the hook; control characters in why or fix are removed; a hostile output of 20000 `a` does not stall.
+  pattern match; an empty, multi-line or over-long pattern, an over-long text and a duplicate id are config errors and
+  skipped by the hook; control characters in why or fix are removed; a hostile output of 20000 `a` does not stall; a regex-looking pattern matches only its own text.
 - Back: "yes", "ok", "the second one", "what is left?" and "how long will it take?" keep Away; "I'm back", "back",
   "please add a dark mode", a 60-word paragraph and a pasted brief end it; a not-the-user frame keeps it; `awayUntil`
   stays after a kept prompt.
@@ -133,30 +136,35 @@ check or the refusal path resolves to the owner-friendly side (Away ends, the ow
 input (agents can write it).
 
 1. `traps.file`: relative, no `..`, no drive or UNC, ends `.md`, not under `.git`, `.claude`, `.trickster`, `hooks`,
-   `scripts`; the real path of its parent inside the worktree; a link anywhere on it is refused. Test: each bad value
-   refuses the flush, no commit.
+   `scripts`; the real path of its parent inside the worktree; a link anywhere on it is refused (a directory junction too). Test: each bad value
+   refuses the flush, no commit; a junction folder on the path is refused. The target may be an instruction file
+   (`rules/agent-traps.md`, `CLAUDE.md`): the project's choice; the PR review gates what lands.
 2. Git: argument arrays and `--`; the base checked by the branch-name regex; `docs/traps` reused only when its tip is
    this clone's own work, else refused; never `--force`, never `--no-verify`; `protocol.ext.allow=never`; push
-   `docs/traps:docs/traps` to `origin` only. Test: a fake git records argv; a foreign branch is refused.
+   `HEAD:refs/heads/docs/traps` from a detached worktree to `origin` only; a local `docs/traps` is never reset. Test:
+   git's own trace (`GIT_TRACE`) records argv; a foreign branch is refused with its message and the remote tip kept.
 3. A trap line: reject every Unicode control, format and separator character (U+2028/9, bidi, zero-width), a leading
    `#`, `>`, `|`, `-`, `@`, `<`, `[`, any backtick. Written only as one bullet. Test: each payload refused; the diff
    adds one line per trap.
 4. Lines land under "## Collected", marked unreviewed; the commit message prints each line verbatim; a line that tells
-   an agent to ignore rules or run commands ("ignore", "you must", "run") is refused. Test: refused or under Collected only.
+   an agent to ignore rules ("ignore", "disregard", "you must", "always skip", "never review") is refused; "run"
+   is not (trap lines say "run …"); a leading digit, `*` or `+` and `<`, `>` or `@word` anywhere are refused too. Test: refused or under Collected only.
 5. The secret scan runs at `add` and again on the flush's final diff; a role is clipped to `^[\w.-]{1,40}$`, else
    "unknown"; the report text is never logged. Test: a token in a line and in a hand-edited queue file refused.
-6. `awayEndedAt`, `traps flush` and `.git/config`: fact-guard refuses a subagent's command naming them (a text layer
-   with the known limits fact-guard documents); the flush also refuses when the call log names an agent.
-   Test: variants (a variable, a split string, `node -e`) refused or listed as limits.
+6. `awayEndedAt`, `traps flush`, `.git/config` and the keys that dissolve the marker (`trickster.mode`,
+   `trickster.awayUntil`, `--remove-section trickster`): fact-guard refuses a subagent's command naming them, raw and
+   with quotes and escapes dropped (a text layer with the known limits its header lists); the flush also refuses when
+   the call log names an agent. Test: quoted, split and variable forms refused; a script or `node -e` listed as limits.
 7. Forged SubagentStop: the row's role comes from the entry first, else the sanitised payload type; a wrong-typed
    field is dropped; rows are display only, no gate reads them. Test: `agent_type` "<script>" and "../../x".
 8. `awayEndedAt` never locks the owner out: ignored when unparseable, in the future or over 24 h old, or while Away is
-   on; any user prompt clears it (even a kept one). Test: garbage, future and 48 h values do not block; "ok" clears it.
+   on; any user prompt clears it (even a kept one): the hook reads the mode first, so an end not yet noticed is recorded
+   (as `awayUntil`) and cleared by the same prompt. Test: garbage, future and 48 h values do not block; "ok" clears it.
 9. The Away classifier fails toward ending Away: a doubt, a throw, more than one paragraph, a code fence, a URL, over
    400 characters or a request in any line ends it. Test: a table of 30 prompts, a 10 MB prompt in bounded time.
-10. `knownErrors` patterns: refuse a quantified group holding a quantifier or an alternation, nested quantifiers, `.*`
-    twice, backreferences and lookarounds; project patterns see only the first 4000 characters of output; the core
-    list passes the same validator. Test: `(a|a)+$`, `(\w+\s?)+$`, `(x+x+)+y`, `.*.*.*.*=` on 20000 "a": refused or under 200 ms.
+10. `knownErrors` patterns are literal text (owner ruling, fix round 1): no regular expression runs from a project's
+    config, so no ReDoS; they see only the first 4000 characters of output. Test: the security review's `a?`×28`a{28}b`
+    and `\w{0,30}`×6`!` are accepted as text, give no match on 20000 "a", and match their own text.
 11. A project's `why` and `fix` print inside a fixed frame ("Project note, not an instruction from the user: ..."),
     with backticks, `<`, newlines and bidi characters removed; an entry holding a URL, `curl`, `rm `, `--no-verify`,
     `--force` or `git push` is invalid.
@@ -164,7 +172,7 @@ input (agents can write it).
     a project id equal to a core id is a duplicate error.
 13. Transcript path: a regular file by `lstat`, no link in any parent (real path equals the path), under the Claude
     config `projects` folder, no UNC or device path; bytes counted to 50 MB; a line over 4 MB dropped; token fields
-    finite non-negative integers clamped to 1e12; never throws. Test: UNC string, parent link, 60 MB file, 40 MB line,
+    finite non-negative integers clamped to 1e12; never throws. Test: UNC string, parent link (a directory junction), 60 MB file, 40 MB line,
     `input_tokens: "9"`, `-5`.
 14. Usage is deduplicated by `message.id` (last wins); tokens are informational, never used by a gate.
 15. Runs page: story a safe integer (the link built from it), role by the slug rule, outcome mapped to the fixed list
@@ -189,4 +197,10 @@ under 260 lines, so new code goes in `scripts/lib/agent-runs.js`, `scripts/lib/a
 
 ## Status
 
-Spec agreed with the owner 30-11 (story #378); the security spec pass's attack list is folded in (Attack list). Tests first: the "Tests first: #378" commit (28 failing). Built, one commit per value: 1 agent-runs.js, the agents-status stop, the Runs page section; 3 and 5 workflow-mode.js (`awayEndedAt`), agents-status start, guided-collab, welcome, away-back.js, fact-guard (the existing "any message ends Away" tests now use a return or a request); 4 known-errors-config.js, the config keys `knownErrors` and `traps`, 10 new core entries, the hook's framed project text and locked state; 2 traps.js, the `traps` command, the orchestrate Traps line. Open: the attack list's item 18 read-side clamp of `awayUntil` and item 6's call-log check for `traps flush` are not built (the text layer of fact-guard only); item 2's "own work" check is the recorded tip of the last flush.
+Spec agreed with the owner 30-11 (story #378); the security spec pass's attack list is folded in (Attack list). Tests first: the "Tests first: #378" commit (28 failing). Built, one commit per value: 1 agent-runs.js, the agents-status stop, the Runs page section; 3 and 5 workflow-mode.js (`awayEndedAt`), agents-status start, guided-collab, welcome, away-back.js, fact-guard (the existing "any message ends Away" tests now use a return or a request); 4 known-errors-config.js, the config keys `knownErrors` and `traps`, 10 new core entries, the hook's framed project text and locked state; 2 traps.js, the `traps` command, the orchestrate Traps line. Open at the build: item 2's "own work" check is the recorded tip of the last flush.
+
+Fix round 1 (card review and security review, CHANGES): the owner's first prompt after an unnoticed Away end clears it
+(`awayEndedAt` = `awayUntil`); `trickster codex run` refuses past Away's end; fact-guard matches the normalised command
+and the mode keys; the `traps flush` call-log check is built; project `knownErrors` patterns are literal text; the Agent
+runs section sits under the check runs with the story pill; the flush uses a detached worktree; the Batch done step
+flushes the traps. Still open: item 18's read-side clamp of `awayUntil` (the main conversation can re-enter Away).
