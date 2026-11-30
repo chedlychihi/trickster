@@ -112,7 +112,8 @@ Story field `moves`: the index of the main's "Done when" line it moves, set by t
 
 Invariants (`trickster story check`, exit 1 when any breaks; `--new` reports only those not in the last check's
 snapshot, the merge gate's mode; `--json` for scripts):
-1. A story with a merged linked PR is Done, or its link has moved to the next open PR.
+1. A story with a merged linked PR is Done, or its link has moved to the next open PR; a merged part (`link.part`)
+   leaves the story open (#347).
 2. Done implies a merged record (a `pr` fact and a `merged` fact), not only a stage.
 3. A needs-you line clears when its cause changes (PR merged, story Done, step answered or resolved).
 4. Open steps per story <= 10, each a `todo` for one PR; reports go to the log.
@@ -239,4 +240,5 @@ list's lock on the list as the facts already written leave it, so two starts at 
 `inFlightPerMain` 3 and `inFlight` 6 (the product defaults stay 2 and 4).
 Part 6 (#347) tests first: commit "Tests first: #347 merged parts stay open, cut steps repaired (failing)" (2 failing):
 invariant 1 leaves an open story whose merged PR is a part (`link.part`) clean; a `REPAIRS` state step gives a step
-stored cut by the old step migration its whole text back from `details` (open, done and resolved steps).
+stored cut by the old step migration its whole text back from `details` (open, done and resolved steps). Built:
+`check-invariants.js` skips invariant 1 for `link.part`; the cut-steps repair is the last `REPAIRS` state step.
