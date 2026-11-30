@@ -23,4 +23,4 @@ instead of what` (`over what` against a recommendation); a taste seen twice beco
 - 29-11 · Dashboard tables · equal column widths · instead of widths by content
 - 29-11 · Dashboard story chip · the main's short title as the chip · instead of the story's number alone
 - 29-11 · target drafts · 2 good choices (#342) · over 3 options
-- 30-11 · Dashboard · desktop only: no narrow-screen drafts, shots, CSS or tests · over a 390 px layout
+- 30-11 · Dashboard · desktop only: no narrow-screen drafts, shots, CSS or tests · instead of a narrow-screen layout
