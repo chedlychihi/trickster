@@ -47,8 +47,13 @@ function setupChecks(root, { env = process.env } = {}) {
 
 const setupLines = (root, options) => setupChecks(root, options).map(({ level, text }) => `${level.padEnd(4)} ${text}`);
 
-function main() {
+/** --json (the session-start runner, docs/specs/switch-part-c.md): { checks, tools } on one line */
+function main(args = []) {
   const checks = setupChecks(process.cwd());
+  if (args.includes("--json")) {
+    process.stdout.write(JSON.stringify({ checks, tools: require("../install/suggested").toolStates(process.cwd()) }));
+    return checks.some((one) => one.level === "fail") ? 1 : 0;
+  }
   for (const { level, text } of checks) console.log(`${level.padEnd(4)} ${text}`);
   return checks.some((one) => one.level === "fail") ? 1 : 0;
 }

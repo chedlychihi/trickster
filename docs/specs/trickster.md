@@ -418,7 +418,6 @@ approves its summary. Every key has a default; the values below are an example w
 
   "tools": { "suggested": [{ "name": "rtk", "install": "winget install rtk-ai.rtk" }, { "name": "graphify" }] },   // { name, install? }: install only printed, read from origin/<base> (trickster tools)
   "graph": { "afterMerge": false },  // true: `graphify update .` after trickster merge when graphify-out/graph.json exists
-
   "references": [],                  // picks: { name, link, areas: [<area>], researched: "YYYY-MM-DD" | null }
   "referencesRejected": [],          // { name, reason, date: "YYYY-MM-DD" }; never suggested again (case-insensitive)
   "referenceMaxAgeDays": 180,         // positive integer; research is stale after this many calendar days

@@ -7,7 +7,7 @@
 // override is named. Never blocks. Tests: test/phase4-tests-first.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
-const { execFileSync } = require("node:child_process");
+const { execFile } = require("node:child_process");
 
 const LINES = [
   "Welcome. How we work here: tell me the idea in your own words (no brief needed).",
@@ -42,33 +42,39 @@ const existing = (root, playbook = {}) => Object.fromEntries(Object.entries(play
 /** the story orchestrate probe's timeout: 4 s scaled by the load factor, at most 11 s (the hook's limit is 15 s) */
 const orchestrateTimeout = (env = process.env) => Math.min(require("../lib/load-factor").scaled(4000, env), 11000);
 
-function run(command, args, cwd, timeout = 4000) {
-  try { return execFileSync(command, args, { cwd, encoding: "utf8", timeout, stdio: ["ignore", "pipe", "ignore"], windowsHide: true }).trim(); } catch { return ""; } // a failed probe contributes no context
-}
+const PROBE_MS = 4000;
+const SETUP_BUDGET_MS = 1000; // the setup check's wait (docs/specs/switch-part-c.md, Spec values 2)
+/** The welcome's worst case (the hook's limit is 15 s): the probes, orchestrate and the setup check run side by side,
+ * so the slowest of them, plus the setup budget again as margin for the setup lock and its runner's start */
+const worstCaseMs = (env = process.env) => Math.max(PROBE_MS, orchestrateTimeout(env), SETUP_BUDGET_MS) + SETUP_BUDGET_MS;
 
-function main() {
+const run = (command, args, cwd, timeout = PROBE_MS) => new Promise((resolve) => {
+  execFile(command, args, { cwd, encoding: "utf8", timeout, windowsHide: true }, (error, stdout) => resolve(error ? "" : String(stdout).trim())); // a failed probe contributes no context
+});
+
+async function main() {
   let input = {};
   try { input = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { /* no input: the project folder below */ }
   const root = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
   const config = require("../lib/config").loadConfig(root);
   if (!config) return;
-  const names = [run("git", ["config", "user.name"], root), run("gh", ["api", "user", "-q", ".login"], root)].filter(Boolean);
   const dir = require("../lib/main-checkout").stateDir(root, { config });
+  const setup = require("./setup-check").startSetupCheck({ root, state: dir, mode: require("../lib/workflow-mode").currentMode(root, config), budgetMs: SETUP_BUDGET_MS }).catch(() => ({}));
+  // the probes and the setup check run side by side: the worst case is the slowest one, not their sum
+  const [user, login, orchestrate, checked] = await Promise.all([run("git", ["config", "user.name"], root), run("gh", ["api", "user", "-q", ".login"], root),
+    run(process.execPath, [path.join(__dirname, "..", "..", "bin", "trickster.js"), "story", "orchestrate"], root, orchestrateTimeout()), setup]);
+  const names = [user, login].filter(Boolean);
   const seenFile = path.join(dir, "seen-users.json");
   const { readJson, writeJson } = require("../lib/artifacts");
   const seen = readJson(seenFile, [], { warn: () => {} });
   const overrides = require("../lib/overrides").loadOverrides(root, config);
   let workflow = "";
   try { workflow = fs.readFileSync(require("../lib/overrides").resolve(root, config, "rule", "workflow"), "utf8"); } catch { /* keep the rest of the welcome when the contract cannot be read */ }
-  // Two 4-second identity probes plus this 4-second check leave 3 seconds within the hook's 15-second limit.
-  const orchestrate = run(process.execPath, [path.join(__dirname, "..", "..", "bin", "trickster.js"), "story", "orchestrate"], root, orchestrateTimeout());
   const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], workflow, orchestrate, playbook: existing(root, config.playbook), overrides, source: input.source });
   if (markSeen) writeJson(seenFile, [...(Array.isArray(seen) ? seen : []), markSeen]);
-  if (additionalContext) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext } }));
+  const systemMessage = checked.lines?.length ? checked.lines.join("\n") : null; // the user sees it; never Claude's context
+  if (additionalContext || systemMessage) process.stdout.write(JSON.stringify({ ...(additionalContext ? { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext } } : {}), ...(systemMessage ? { systemMessage } : {}) }));
 }
 
-if (require.main === module) {
-  try { main(); } catch { /* a session start is never blocked by the welcome */ }
-  process.exitCode = 0;
-}
-module.exports = { sessionContext, orchestrateTimeout };
+if (require.main === module) main().catch(() => { /* a session start is never blocked by the welcome */ }).finally(() => { process.exitCode = 0; });
+module.exports = { sessionContext, orchestrateTimeout, worstCaseMs };

@@ -174,7 +174,7 @@ function main(argv) {
   if (command === "rule") return rule(rest[0]);
   if (command === "dashboard") return require("../scripts/dashboard/launch").main(rest);
   if (command === "doctor" && require("../scripts/checks/doctor").FLAGS.some((flag) => rest.includes(flag))) return require("../scripts/checks/doctor").run(rest);
-  if (command === "doctor" && rest.includes("--setup")) return require("../scripts/checks/setup").main();
+  if (command === "doctor" && rest.includes("--setup")) return require("../scripts/checks/setup").main(rest);
   if (command === "doctor" && rest.includes("--audit")) return audit(rest);
   if (command === "update" && rest.includes("--latest")) return require("../scripts/install/latest").main(rest);
   if (command === "update" && rest.includes("--from-chat")) return require("../scripts/install/plugin-update").main(rest);
