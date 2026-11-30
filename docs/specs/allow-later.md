@@ -106,13 +106,18 @@ Real runs (one Claude Code run each, auto mode, after `trickster setup --allow`;
     `git`) prompt; D2 `git diff > .claude/settings.json`, `git log >> ~/.bashrc` prompt or are refused. If Claude
     Code auto-allows a redirect, record it here and add git-flags redirect refusals for `.claude/` and approvals.
   - C4/C5 once in Claude Code (the unit test reads the matcher, the real one decides).
-Not tested: E2 (a `settings.json` symlink) and E7 (a planted `settings.json.<pid>.tmp` link): see Status.
+E2 (owner's ruling): `writeJson` refuses a `settings.json` that is itself a link (allow-later journey; a junction
+  where Windows refuses file symlinks).
+Not tested: E7 (a planted `settings.json.<pid>.tmp` link): see Status.
 Test files: `test/journeys/allow-later.test.js`, `test/journeys/update-settings.test.js`, `test/journeys/setup.test.js`,
   `test/setup-install.test.js`
 
 ## Status
 
 spec 30-11 (owner values; security spec pass narrowed fetch, branch, the ask rules and allowSince).
-tests first: see the branch's first commit (`Tests first: #383 …`).
-Open: E2 (a symlinked `settings.json` should be refused, today the rename replaces the link) is outside spec value 6
-(which names the `.claude` folder): the owner decides whether writeJson refuses a linked file too. E7 (low): story list.
+tests first: see the branch's first commits (`Tests first: #383 …`; the second adds E2).
+built 30-11: spec values 1-6 and E2 (owner: writeJson also refuses a target file that is a link) in
+`plugin-settings.js` (ALLOW 38 rules, the six setup ask rules, `allowHint`, no `allowSince`), `setup.js`
+(`--allow [<from>]`), `update.js` (the offer is `saveSettings.unallowed`), `git-flags.js` (`--output`, a subagent's
+`trickster setup`), `artifacts.js:writeJson` and `doctor`'s hint line.
+Open: the real runs above (B2, B3, D1-D3, C4/C5). E7 (low): story list.
