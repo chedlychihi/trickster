@@ -52,21 +52,14 @@
     if (page) page.style.setProperty("--board-grid", [...document.querySelectorAll(".colheads .ch")].map((head) => head.classList.contains("folded") ? "34px" : "minmax(170px,1fr)").join(" "));
   }
   const narrow = () => Boolean(window.matchMedia?.("(max-width:1100px)").matches);
-  /** The board and rail fill the first screen down to the Done fold (none on a narrow screen) */
+  /** #370: the column row runs from its top to the window's bottom edge; Done sits below, the page scrolls to it (none on a narrow screen) */
   function fitGrid() {
-    const grid = document.querySelector("[data-board-grid]"), done = document.querySelector('[data-part="done"]'), first = document.querySelector('[data-part="first-use"]');
+    const grid = document.querySelector("[data-board-grid]");
     if (!grid || narrow() || typeof window.innerHeight !== "number") return;
     const top = grid.getBoundingClientRect().top + (window.scrollY || 0);
     // the screen height; a still passes it as h<px> in the hash (headless shots report innerHeight ~100 px short)
     const screen = Number(/h(\d+)/.exec(location.hash || "")?.[1]) || window.innerHeight;
-    // an open Done leaves the board one whole card per column (done-closed.png): column head + the tallest first card + the "+N more" line
-    let least = 360;
-    if (done?.querySelector('[data-fold][aria-expanded="true"]')) {
-      const firsts = [...document.querySelectorAll("[data-col] .col-body")].map((body) => body.querySelector("a.story-card"));
-      for (const card of firsts) if (card) card.hidden = false;
-      least = Math.max(170, 50 + Math.max(0, ...firsts.map((card) => card?.getBoundingClientRect().height || 0)) + 36);
-    }
-    grid.style.height = `${Math.max(least, screen - top - (done?.getBoundingClientRect().height || 40) - (first?.getBoundingClientRect().height || 0) - 36)}px`;
+    grid.style.height = `${Math.max(360, screen - top)}px`;
   }
   /** Under 1100 px one stage at a time: the pressed tab's column shows (board.css) */
   function tabs(id) {

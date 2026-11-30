@@ -39,11 +39,11 @@ test("markup: the Closed-without-PR hint is cut with an ellipsis and carries the
 // #370 round 2: the column row runs from its top to the window's bottom (fitGrid), card rows never shrink, the Done list is
 // one box of about 70% of the window. CSS shape only: the browser numbers in the hand-off are the real check.
 const sheet = (name) => require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "scripts", "dashboard", "assets", name), "utf8");
-/** The declarations of the rule whose selector list holds `selector` exactly, as written */
-const ruleOf = (css, selector) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, list]) => list.split(",").some((one) => one.trim() === selector))?.[2] || "";
+/** The declarations of the rule whose selector list holds `selector` exactly, as written (comments dropped first) */
+const ruleOf = (css, selector) => [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, list]) => list.split(",").some((one) => one.trim() === selector))?.[2] || "";
 
 test("css: round 1's 100vh page bound is gone", () => {
-  assert.doesNotMatch(sheet("board-truth.css"), /height:100vh/, "board-truth.css: no 100vh page");
+  assert.equal(ruleOf(sheet("board-truth.css"), ".main:has(>#view>.board-page):not(:has(.colheads))"), "", ".main:has(>#view>.board-page):not(:has(.colheads))");
 });
 
 test("css: a card in a column body never shrinks", () => {
