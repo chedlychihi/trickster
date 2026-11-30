@@ -5,7 +5,7 @@ description: "Use when the user says \"orchestrate\", hands over a batch of stor
 
 # Orchestrate
 
-The main conversation hands out work; it doesn't build (Light mode: it does). Agents can't start agents. Each detail
+The main conversation hands out work; it doesn't build (Light mode and the direct path in `notice.md`: it does). Agents can't start agents. Each detail
 file of this folder is read only at the step that names it (`trickster rule skill:orchestrate/notice` prints
 `notice.md`, and so on, the project's override first).
 
