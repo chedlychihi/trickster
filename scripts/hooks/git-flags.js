@@ -22,6 +22,9 @@ const hooksPath = (text) => /^core\.hookspath(?:=|$)/i.test(text || "");
 const configEnv = (text) => /^(?:\$env:)?(GIT_CONFIG_PARAMETERS|GIT_CONFIG_COUNT)=/i.exec(text || "")?.[1];
 const OPTIONAL = new Set(["untracked-files", "gpg-sign"]);
 const STASH = "git stash";
+// #383: the allowed git reads must not write files: --output writes at any path, for every subcommand
+const OUTPUT = "--output";
+const output = (arg) => arg.split("=")[0] === OUTPUT;
 
 /** Find the subcommand past git's global options, checking config overrides as we go. */
 function gitFlag(args) {
@@ -39,7 +42,10 @@ function gitFlag(args) {
   const sub = args[at++];
   if (sub === "config") return args.slice(at).some(hooksPath) ? "core.hooksPath" : null;
   if (sub === "stash") return STASH; // every form: the stash list is shared by every worktree
-  if (!GUARDED.has(sub)) return null;
+  if (!GUARDED.has(sub)) {
+    const end = args.indexOf("--", at); // later words are paths
+    return args.slice(at, end < 0 ? undefined : end).some(output) ? OUTPUT : null;
+  }
   const [shortValues, longValues] = VALUES[sub];
   const takesLong = new Set(longValues.split(" "));
   for (; at < args.length; at += 1) {
@@ -47,6 +53,7 @@ function gitFlag(args) {
     if (arg === "--") break; // later words are paths, even when they look like flags
     if (arg.startsWith("--")) {
       const [flag] = arg.split("=");
+      if (flag === OUTPUT) return OUTPUT;
       if (flag.startsWith("--no-v") && "--no-verify".startsWith(flag)) return "--no-verify";
       if (!arg.includes("=") && takesLong.has(flag.slice(2)) && !OPTIONAL.has(flag.slice(2))) at += 1;
     } else if (arg.startsWith("-")) {
@@ -158,6 +165,10 @@ function main() {
   if (!reason) return 0;
   if (reason === STASH) {
     process.stderr.write("Blocked: git stash is shared by every worktree: commit WIP on your own branch instead.\n");
+    return 2;
+  }
+  if (reason === OUTPUT) {
+    process.stderr.write("Blocked: git --output writes a file at any path: let the command print to the terminal instead.\n");
     return 2;
   }
   process.stderr.write(`Blocked: ${reason} skips git hooks or writes the approvals file. Use the normal git hooks and the chat approval step.\n`);
