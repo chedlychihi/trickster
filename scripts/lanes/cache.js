@@ -52,10 +52,11 @@ function cacheFor(dir, retentionDays) {
 
 const hashOf = (...parts) => parts.reduce((hash, part) => hash.update(String(part)).update("\0"), createHash("sha256")).digest("hex");
 
-/** The key of a testParts lane's file entries: its command, node major, package.json, test/helpers/** and the lane's non-test files */
+const MANIFESTS = new Set(["package.json", "package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock"]);
+/** The key of a testParts lane's file entries: its command, node major, package.json and its lock files, test/helpers/** and the lane's non-test files */
 function fileBase(root, lane, parts) {
   const tests = new Set(parts.paths);
-  const relevant = (file) => file === "package.json" || file.startsWith("test/helpers/") || (matches(file, lane.files) && !tests.has(file));
+  const relevant = (file) => MANIFESTS.has(file) || file.startsWith("test/helpers/") || (matches(file, lane.files) && !tests.has(file));
   return hashOf(lane.command, process.versions.node.split(".")[0], sourceVersion(root, { relevant }).fingerprint);
 }
 

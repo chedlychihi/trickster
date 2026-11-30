@@ -33,8 +33,10 @@ the base is checked again only where the base touched it, and a bare check waits
    major version. Files are saved green only when their whole run exited 0 (one run gives one exit code); a red run
    saves nothing. A lane whose files are all skipped is green from the cache and says so ("cached: n files"). Other
    lane shapes keep the per-lane cache. Used by `trickster check`, ship and the merge gate. Entries live in the
-   trust-folder cache (a branch cannot commit a green); a change to `package.json`, the lane command or
-   `test/helpers/**` empties the lane's file entries.
+   trust-folder cache (a branch cannot commit a green); a change to `package.json` or a lock file (`package-lock.json`,
+   `npm-shrinkwrap.json`, `pnpm-lock.yaml`, `yarn.lock`), the lane command or `test/helpers/**` empties the lane's file
+   entries. A test file's key leaves out the lane's other test files: a test that reads a sibling test file as data stays
+   cached when only the sibling changes (accepted).
 4. Behind the base: re-check only on overlap. For a PR whose branch is behind the base, the merge gate builds a temp
    merge of the base into the head (`git merge-tree --write-tree`; a conflict blocks), takes the files the base
    changed since the merge base, and runs on that merge the lanes whose `files` match any of them, plus every lane of
@@ -59,7 +61,11 @@ the base is checked again only where the base touched it, and a bare check waits
 ## Status
 
 Spec agreed with the owner 30-11 (story #375); built on feature/a-375-switch-part-a (values 1-5; the train applies the
-behind-the-base rule to a one-PR group, a group of several keeps the whole gate). Tests first: "Tests first: #375 switch part A, merge and ship
+behind-the-base rule to each PR of a group: its head's green lanes that neither the base nor another PR of the group
+touched are reused; on channel dev the Version commit's gate reuses the green of the
+gate's temp merge, whose tree its parent has; the clone keeps one green sha). Fix round 1
+(security and card review): more `gh` merge forms and wrappers refused, a waiting ship's row checked by pid and start,
+a check under a heavy-slot holder (`TRICKSTER_HEAVY_HELD`) takes no slot. Tests first: "Tests first: #375 switch part A, merge and ship
 safety (failing)" (34 new tests failing; guards that pass today: the hook's let-through cases, the per-file cache's
 lane-file and red-run cases, full reuse behind the base, a Light ship's check taking no second slot). Test files:
 setup-install, heavy-slot, ship-gates, journeys/lanes, ship-merge-fixes, journeys/merge-train-split.
