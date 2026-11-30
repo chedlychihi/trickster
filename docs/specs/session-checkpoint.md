@@ -123,4 +123,4 @@ the stages `tests`, `building` and `checks` (as Live); a checkpoint with no hand
 characters the "Path left" titles go first, then the last "In flight" lines become "+<n> more (trickster story list)".
 Not run yet: the real run of the Test plan.
 #384 (Context warning: percent of the window, off with autocompact): on branch `fix/a-384-context-warning`; tests
-first: <pending>.
+first: 4f3cf95.
