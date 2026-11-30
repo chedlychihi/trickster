@@ -17,7 +17,7 @@ const inRemote = (...argv) => {
   try { return execFileSync("git", ["--git-dir", remote, ...argv], { encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return null; }
 };
 const headOf = (pr) => (remote && pr.state === "OPEN" && !pr.fork && !pr.stale ? inRemote("rev-parse", "--verify", "--quiet", `refs/heads/${pr.headRefName}`) || pr.headRefOid : pr.headRefOid);
-fs.appendFileSync(`${file}.calls`, `${JSON.stringify(args)}\n`);
+if (file) fs.appendFileSync(`${file}.calls`, `${JSON.stringify(args)}\n`); // a scrubbed child (the watcher) has none
 if (process.env.FAKE_GH_DOWN) { process.stderr.write("fake gh: could not connect\n"); process.exit(1); }
 if (args[0] === "auth" && args[1] === "status") return;
 if (args[0] !== "pr" || args[1] !== "list") { other(); return; }
