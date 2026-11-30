@@ -21,6 +21,9 @@ the base is checked again only where the base touched it, and a bare check waits
    `iex`, and `gh api` with a PUT to `.../pulls/<n>/merge`. The message names `trickster merge <pr>` (or `trickster
    merge --train`). `gh pr view`, `gh pr list`, `gh pr create` and text that only mentions `gh pr merge` inside a
    quoted message or a file are not refused. The user's own terminal is not a Claude tool call and is untouched.
+   Known limits (not seen by the hook): `pwsh -EncodedCommand`, `Start-Process -ArgumentList`, `env -S`, a graphql
+   query read from a file (`-F query=@f`), `node -e` with child_process, `curl` with a gh token, `wsl`, and a script
+   written now and run later.
 2. Ship order in planner rank. Ships in one clone that wait for a heavy slot (lib/heavy-slot.js, taken by ship.js
    around its check) go in the planner's rank (`rankPath`, scripts/story/planner.js): ship blockers first, then the
    goal path order; a branch with no story, or a story off the path, goes after the ranked ones in request order.
@@ -63,7 +66,7 @@ the base is checked again only where the base touched it, and a bare check waits
 Spec agreed with the owner 30-11 (story #375); built on feature/a-375-switch-part-a (values 1-5; the train applies the
 behind-the-base rule to each PR of a group: its head's green lanes that neither the base nor another PR of the group
 touched are reused; on channel dev the Version commit's gate reuses the green of the
-gate's temp merge, whose tree its parent has; the clone keeps one green sha). Fix round 1
+gate's temp merge, whose tree its parent has; the clone keeps one green check per commit, retentionDays). Fix round 1
 (security and card review): more `gh` merge forms and wrappers refused, a waiting ship's row checked by pid and start,
 a check under a heavy-slot holder (`TRICKSTER_HEAVY_HELD`) takes no slot. Tests first: "Tests first: #375 switch part A, merge and ship
 safety (failing)" (34 new tests failing; guards that pass today: the hook's let-through cases, the per-file cache's

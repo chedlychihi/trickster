@@ -6,9 +6,15 @@ const fs = require("node:fs");
 const { parse } = require("./shell-traps");
 
 const GUARDED = new Set(["commit", "push", "merge", "rebase", "am", "cherry-pick"]);
-const PREFIXES = new Set(["do", "then", "else", "elif", "if", "while", "until", "!", "time", "%", "foreach-object"]);
-// Runners whose next word is the command; their own options (and timeout's duration) come first (#375)
-const RUNNERS = new Set(["command", "exec", "nohup", "xargs", "timeout"]);
+const PREFIXES = new Set(["do", "then", "else", "elif", "if", "while", "until", "!", "time"]);
+// Runners whose next word is the command (#375): name -> its options that take a value (lower case); timeout's duration
+// follows them; a PowerShell script block's braces are dropped, so its -ScriptBlock / -Process is a plain option
+const SCRIPT_BLOCK = "-computername -session -argumentlist -credential -name -initializationscript -begin -end";
+const RUNNERS = new Map(Object.entries({ command: "", exec: "-a", nohup: "", nice: "-n --adjustment", ".": "",
+  env: "-u --unset -c --chdir", sudo: "-u -g -c -d -h -p -r -t --user --group --chdir --host --prompt --role --type --other-user",
+  xargs: "-a -d -e -i -l -n -p -s --arg-file --delimiter --max-args --max-lines --max-procs --max-chars", timeout: "-s -k --signal --kill-after",
+  "invoke-command": SCRIPT_BLOCK, icm: SCRIPT_BLOCK, "start-job": SCRIPT_BLOCK, "foreach-object": SCRIPT_BLOCK, "%": SCRIPT_BLOCK,
+}).map(([name, values]) => [name, new Set(values.split(" ").filter(Boolean))]));
 const GLOBAL_VALUES = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env", "--super-prefix"]);
 const VALUES = {
   commit: ["mFCctUSu", "message file reuse-message reedit-message template author date cleanup fixup squash trailer pathspec-from-file untracked-files gpg-sign unified"],
@@ -74,10 +80,10 @@ function ghMerge(args) {
   };
   const at = pastRepo(0);
   if (args[at] === "pr") return args[pastRepo(at + 1)] === "merge";
-  if (args[at] === "alias") return ["set", "import"].includes(args[at + 1]) && args.slice(at + 2).some((arg) => /\bmerge\b/i.test(arg));
+  if (args[at] === "alias") return args[at + 1] === "import" || (args[at + 1] === "set" && args.slice(at + 2).some((arg) => /\bmerge\b/i.test(arg)));
   if (args[at] !== "api") return false;
   const rest = args.slice(at + 1);
-  if (rest.includes("graphql")) return rest.some((arg) => /\b(?:mergePullRequest|enablePullRequestAutoMerge)\b/.test(arg));
+  if (rest.some((arg) => /(?:^|\/)graphql$/i.test(arg))) return rest.some((arg) => /\b(?:mergePullRequest|enablePullRequestAutoMerge)\b/.test(arg));
   const put = rest.some((arg, i) => /^(?:-X=?|--method=)put$/i.test(arg) || (/^(?:-X|--method)$/.test(arg) && /^put$/i.test(rest[i + 1] || "")));
   return put && rest.some((arg) => /(?:^|\/)pulls\/[^/?\s]+\/merge\/?(?:\?|$)/.test(arg));
 }
@@ -116,8 +122,8 @@ function writeTarget(name, args) {
 }
 
 /** Inspect simple commands, recursively inspecting only shell command arguments (never arbitrary quoted data).
- *  Known limits (#375): pwsh -EncodedCommand, Start-Process -ArgumentList, node -e child_process, curl with a gh token,
- *  wsl, and a script written now and run later are not seen. */
+ *  Known limits (#375, the spec's value 1): pwsh -EncodedCommand, Start-Process -ArgumentList, env -S, a graphql query
+ *  read from a file (-F query=@f), node -e child_process, curl with a gh token, wsl, a script written now and run later. */
 function refusal(command, inherited = new Set()) {
   const environment = new Set(inherited);
   for (const item of parse(command, { redirects: true })) {
@@ -129,6 +135,9 @@ function refusal(command, inherited = new Set()) {
         if (approvals(target)) return target;
       } else if (word.text !== "{" && word.text !== "}") words.push(word.text); // a script block's braces
     }
+    if (words[0]?.startsWith("{")) words[0] = words[0].slice(1); // glued braces: `{gh pr merge 1}`
+    if (words.at(-1)?.endsWith("}")) words[words.length - 1] = words.at(-1).slice(0, -1);
+    if (words[0] === "") words.shift();
     const setter = /^\$env:(GIT_CONFIG_PARAMETERS|GIT_CONFIG_COUNT)(?:=|$)/i.exec(words[0] || "");
     if (setter && (words[0].includes("=") || words[1] === "=")) {
       environment.add(setter[1].toUpperCase());
@@ -136,24 +145,17 @@ function refusal(command, inherited = new Set()) {
     }
     let at = 0;
     const callEnv = new Set(environment);
-    while (at < words.length && (PREFIXES.has(words[at].toLowerCase()) || RUNNERS.has(words[at]) || /^(?:\$env:)?[A-Za-z_]\w*=/.test(words[at]))) {
-      if (RUNNERS.has(words[at])) {
-        const timeout = words[at++] === "timeout";
-        while (/^-/.test(words[at] || "")) at += 1;
-        if (timeout && /^\d/.test(words[at] || "")) at += 1;
+    while (at < words.length && (PREFIXES.has(words[at].toLowerCase()) || RUNNERS.has(words[at].toLowerCase()) || /^(?:\$env:)?[A-Za-z_]\w*=/.test(words[at]))) {
+      const runner = words[at].toLowerCase(), values = RUNNERS.get(runner);
+      if (values) {
+        for (at += 1; /^-/.test(words[at] || ""); at += 1) if (values.has(words[at].toLowerCase())) at += 1;
+        if (runner === "timeout" && /^\d/.test(words[at] || "")) at += 1;
         continue;
       }
       const key = configEnv(words[at++]);
       if (key) callEnv.add(key.toUpperCase());
     }
-    let name = program(words[at++]);
-    if (name === "env") {
-      while (/^[A-Za-z_]\w*=/.test(words[at] || "")) {
-        const key = configEnv(words[at++]);
-        if (key) callEnv.add(key.toUpperCase());
-      }
-      name = program(words[at++]);
-    }
+    const name = program(words[at++]); // `env` is a runner; its VAR=value words are read above
     const args = words.slice(at);
     // Environment setters in an earlier simple command also apply to the subsequent git call.
     if (!name) { for (const key of callEnv) environment.add(key); continue; }
