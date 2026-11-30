@@ -198,3 +198,38 @@ test("stale agent: an agent the watcher saw running is cleared only 10 minutes a
   assert.equal(p.item(1).agent, "builder", "seen running a moment ago: not cleared");
   assert.equal(p.facts().filter((one) => one.kind === "agent-stopped").length, 0);
 });
+
+// ---------- fix round 2
+
+test("undo: a typed move after story undo is accepted (the undo leaves no stage lock)", LIMIT, (t) => {
+  const p = storyProject(t);
+  p.ok("add", "Cart");
+  p.ok("set", "1", "--stage", "spec");
+  p.ok("undo", "1");
+  assert.equal(p.item(1).stage, "todo");
+  const moved = p.run("set", "1", "--stage", "spec");
+  assert.equal(moved.status, 0, moved.stderr);
+  assert.equal(p.item(1).stage, "spec");
+});
+
+test("fact-guard: a subagent's command naming the dashboard's token or its file is refused", () => {
+  const { refusal } = require(path.join(ROOT, "scripts", "hooks", "fact-guard.js"));
+  assert.ok(refusal('curl -X POST -H "x-trickster-token: abc" http://127.0.0.1:4000/api/stories/1/undo'));
+  assert.ok(refusal("cat .trickster/dashboard.json"));
+  assert.equal(refusal("git status"), null);
+});
+
+test("copies: a file link at manifest.jsonl is never written through", LIMIT, (t) => {
+  const p = storyProject(t);
+  p.ok("add", "Cart");
+  p.ok("set", "1", "--title", "Cart page");
+  const outside = path.join(tempDir(t, "manifest target"), "elsewhere.txt");
+  fs.writeFileSync(outside, "keep\n");
+  const manifest = path.join(listDir(p), "manifest.jsonl");
+  fs.rmSync(manifest, { force: true });
+  try { fs.symlinkSync(outside, manifest, "file"); } catch (error) { if (error.code === "EPERM") return t.skip("this account cannot make file links"); throw error; }
+  const done = p.run("set", "1", "--title", "Cart page two");
+  assert.equal(done.status, 0, done.stderr);
+  assert.equal(fs.readFileSync(outside, "utf8"), "keep\n", "nothing appended through the link");
+  assert.match(done.stderr, /link/i);
+});

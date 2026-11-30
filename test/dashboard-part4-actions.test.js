@@ -24,6 +24,7 @@ async function setup(t) {
 const ok = (answer) => { assert.equal(answer.status, 200, answer.body); return json(answer); };
 const refused = async (answer, status, pattern) => { const got = await answer; assert.equal(got.status, status, got.body); if (pattern) assert.match(json(got).error, pattern); return json(got); };
 const png64 = PNG.toString("base64");
+const BROWSER = { headers: { "sec-fetch-site": "same-origin" } }; // what the dashboard page's own fetch sends
 
 test("1. Add a step: 200 with its id, open on the story; tick it: done by you; untick it", async (t) => {
   const { where, send } = await setup(t);
@@ -102,17 +103,28 @@ test("5. Move then Undo last move from the panel: the stage back, both moves by 
 test("5b. Undo last move is story undo (#376): a forced fact with why undo; refused once the story changed after its last move", async (t) => {
   const { where, dashboard, send } = await setup(t);
   const forced = () => fs.readFileSync(path.join(where.dir, "facts.jsonl"), "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line)).filter((one) => one.kind === "forced");
-  ok(await send(PANEL, "stage", { stage: "checks" }));
-  ok(await send(PANEL, "note", { text: "Changed after the move" }));
-  await refused(post(dashboard, `/api/stories/${PANEL}/undo`, { expect: where.item(PANEL).updatedAt }), 409, /changed after its last move/);
-  assert.equal(where.item(PANEL).stage, "checks");
-  assert.equal(forced().length, 0, "no forced fact");
-  ok(await send(PANEL, "stage", { stage: "building" }));
   const moved = ok(await send(PANEL, "stage", { stage: "checks" }));
-  ok(await post(dashboard, `/api/stories/${PANEL}/undo`, { expect: moved.updatedAt }));
+  const undone = ok(await post(dashboard, `/api/stories/${PANEL}/undo`, { expect: moved.updatedAt }, BROWSER));
+  assert.equal(undone.item?.stage ?? where.item(PANEL).stage, "building");
   assert.equal(where.item(PANEL).stage, "building");
   assert.equal(forced().at(-1)?.data?.why, "undo");
   assert.equal(where.item(PANEL).stageLog.at(-1).why, "undo");
+  ok(await send(PANEL, "stage", { stage: "checks" }));
+  ok(await send(PANEL, "note", { text: "Changed after the move" }));
+  const count = forced().length;
+  await refused(post(dashboard, `/api/stories/${PANEL}/undo`, { expect: where.item(PANEL).updatedAt }, BROWSER), 409, /changed after its last move/);
+  assert.equal(where.item(PANEL).stage, "checks");
+  assert.equal(forced().length, count, "no forced fact");
+});
+
+test("5c. Undo last move from outside the page (#376): the token alone, or without Sec-Fetch-Site, is 403; nothing written", async (t) => {
+  const { where, dashboard, send } = await setup(t);
+  const moved = ok(await send(PANEL, "stage", { stage: "checks" }));
+  const facts = fs.readFileSync(path.join(where.dir, "facts.jsonl"), "utf8");
+  await refused(h.ask(dashboard, `/api/stories/${PANEL}/undo`, { method: "POST", token: TOKEN, body: { expect: moved.updatedAt } }), 403);
+  await refused(post(dashboard, `/api/stories/${PANEL}/undo`, { expect: moved.updatedAt }), 403);
+  assert.equal(where.item(PANEL).stage, "checks");
+  assert.equal(fs.readFileSync(path.join(where.dir, "facts.jsonl"), "utf8"), facts, "no forced fact");
 });
 
 test("6. Each Undo posts its inverse with the answer's updatedAt and the story ends as before the action", async (t) => {
