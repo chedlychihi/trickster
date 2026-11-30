@@ -96,4 +96,7 @@ A schedule for module reviews; a config key for the agents; a change to the card
 
 ## Status
 
-Spec written 30-11 (story #380), cloud session; not yet built.
+Spec written 30-11 (story #380), cloud session. Tests first: `test/switch-part-f.test.js` (9 tests; 8 failing at the
+commit) and the AGENTS and SKILLS lists of `phase4b-docs`. Built: Spec values 1-6 (one commit each). Efforts are
+sonnet medium and haiku low, so the "only security-reviewer is high" test stays true. Not run here: the Windows checks,
+the independent review, the real run of each agent through Claude Code.
