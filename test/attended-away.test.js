@@ -129,10 +129,10 @@ test("away: `night` reads as Away until modes.morning (08:00 local, the next day
   assert.deepEqual([until.getHours(), until.getMinutes()], [8, 0]);
 });
 
-test("away: any message the user types ends it, restores modes.default and shows the block again", (t) => {
+test("away: a return or a request ends it (a quick answer or a question keeps it, switch part D), restores modes.default and shows the block again", (t) => {
   const p = owned(t, { modes: { default: "Light" } });
   goAway(p);
-  const run = hook("guided-collab", p, { prompt: "ok, what's next?" });
+  const run = hook("guided-collab", p, { prompt: "I'm back, what's next?" });
   assert.equal(run.status, 0, run.stderr);
   assert.equal(gitGet(p, "trickster.mode"), null, "the mode is unset");
   assert.equal(gitGet(p, "trickster.awayUntil"), null);
@@ -162,7 +162,7 @@ for (const [kind, prompt] of Object.entries(HANDBACKS)) {
 test("away: a plain typed prompt still ends it (guard for #325)", (t) => {
   const p = owned(t, { modes: { default: "Light" } });
   goAway(p);
-  assert.equal(hook("guided-collab", p, { prompt: "Another thought: what is next?" }).status, 0);
+  assert.equal(hook("guided-collab", p, { prompt: "Another thought: please add a search box" }).status, 0);
   assert.equal(gitGet(p, "trickster.mode"), null);
   assert.equal(gitGet(p, "trickster.awayUntil"), null);
 });

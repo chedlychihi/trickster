@@ -43,7 +43,7 @@ test("a running agent's stop still works while awayEndedAt is set (it finishes i
 
 test("awayEndedAt that is garbage, in the future or 48 h old blocks nothing", (t) => {
   const p = owned(t);
-  for (const value of ["x", "9999-12-31T00:00:00Z", hoursAgo(48)]) { set(p, "trickster.awayEndedAt", value); assert.equal(start(p, "builder").status, 0, value); }
+  for (const value of ["x", "9999-12-31T00:00:00Z", hoursAgo(48)]) { set(p, "trickster.awayEndedAt", value); assert.equal(start(p, "test-writer").status, 0, value); }
 });
 
 test("the user's next prompt (even a quick answer) clears awayEndedAt and says the summary waited; a not-the-user frame does not", (t) => {

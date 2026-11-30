@@ -33,6 +33,7 @@ function refusal(command) {
   if (/hook-calls/i.test(String(command || ""))) return "the call log is the hook's: a subagent never writes it";
   // the dashboard's start token opens its owner-only routes (Undo last move, Look OK): a subagent never reads or sends it (#376)
   if (/dashboard\.json|x-trickster-token/i.test(String(command || ""))) return "the dashboard's start token is the owner's: a subagent never reads or sends it";
+  if (/awayEndedAt|traps\s+flush|\.git[\\/]config/i.test(String(command || ""))) return "Away's end marker, the traps flush and the git config are the owner's: a subagent never touches them (switch part D)";
   // a line continuation (\ or PowerShell's backtick, then a newline) joins the lines; CR separates statements in PowerShell
   const joined = String(command || "").replace(/\\\r?\n|`\r?\n/g, " ");
   for (const raw of joined.split(/[&;|\r\n]/)) {
