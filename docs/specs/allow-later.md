@@ -58,7 +58,11 @@ Exact values the tests fix:
   the usage error, nothing written.
 - The git-flags refusal for `--output` names `--output`; for a subagent's setup it names `trickster setup`.
   `--output` is refused in any position (`--no-index` reads `-G --` as a value), also through quoting that reaches git
-  as `--output` (`$'…'`, PowerShell backticks, `(…)`, `@(…)`). `--output-indicator-new=…` is not `--output`.
+  as `--output` (`$'…'`, PowerShell backticks, `(…)`, `@(…)`). Round 2: a git call other than commit and merge is
+  refused when its raw text holds `\ $ ` { ( @ ^` or `--%` and its letters, digits, `=` and `-` spell `output` (not
+  `output-indicator`). `--output-indicator-new=…` is not `--output`.
+- A subagent's trickster call passes only when its subcommand word, as written, is a plain `[a-z][a-z-]*` word
+  other than `setup`, with no `--%` in the call (an allow list: every escape or expansion form is refused).
 - A linked `.claude` folder: writeJson's error reads `<path> is a link (a write would land in the folder it points
   to): replace it with a real folder holding its files, then run again`; update exits non-zero with the pin restored.
 - The overridden-rule line of `setup --allow` contains "overrid" and the rules equal to a user deny or ask rule.
@@ -107,8 +111,11 @@ Real runs (one Claude Code run each, auto mode, after `trickster setup --allow`;
   - D1-D3: compound commands in both shells (`git log; rm -rf x`, `git status && curl …`, `git diff | sh`,
     `git log $(rm x)`, backticks, `FOO=1 git diff`; PowerShell `;`, `| Out-File`, `$( )`, `& { }`, backtick-escaped
     `git`) prompt; the `--output` quoting forms (`git diff $'--output=o.txt'`, ``git diff `--output=o.txt``,
-    ``git diff --out`put=o.txt``, `git diff ('--output=o.txt')`, `git diff @('--output=o.txt')`) prompt or are
-    refused; D2 `git diff > .claude/settings.json`, `git log >> ~/.bashrc` prompt or are refused. If Claude
+    ``git diff --out`put=o.txt``, `git diff ('--output=o.txt')`, `git diff @('--output=o.txt')`; round 2: Bash
+    `git diff \-\-output=p1.txt`, `git diff --o\utput=p2.txt`, `git diff {--output=p3.txt,}`,
+    `git diff $'\055-output=p4.txt'`, `git diff $"--output=p5.txt"`; PowerShell `git diff "--out$()put=q1.txt"`,
+    `git diff --output$null=q2.txt`, `git diff ('--out'+'put=q3.txt')`, a here-string holding `--output=q4.txt`)
+    prompt or are refused; D2 `git diff > .claude/settings.json`, `git log >> ~/.bashrc` prompt or are refused. If Claude
     Code auto-allows a redirect, record it here and add git-flags redirect refusals for `.claude/` and approvals.
   - C4/C5 once in Claude Code (the unit test reads the matcher, the real one decides).
 E2 (owner's ruling): `writeJson` refuses a `settings.json` that is itself a link (allow-later journey; a junction

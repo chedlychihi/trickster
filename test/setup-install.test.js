@@ -34,6 +34,9 @@ const PASSES = [
   'echo "git commit -n" | grep commit', // text, not a command
   // #383: the allowed git reads; --output is refused in any position (fix round 1)
   "git diff --output-indicator-new=+ HEAD",
+  "git diff src/output.js", // a path naming output, no escape or expansion character
+  "git log --format=%H -n 1 -- docs/output-format.md",
+  'git commit -m "write $HOME/output (x)"', // a commit message is data
   "git diff --no-index -- f ../../outside.txt", // reads like Get-Content * (spec, Not included)
   "git log --ext-diff -p", // runs only a command from git config, which no allowed rule can set
   "git diff --textconv",
@@ -97,6 +100,16 @@ const REFUSED = [
   ["git diff --out`put=o.txt", "--output"],
   ["git diff ('--output=o.txt')", "--output"],
   ["git diff @('--output=o.txt')", "--output"],
+  // fix round 2: any escape or expansion in a git call (not commit or merge) whose letters spell output
+  ["git diff \\-\\-output=p1.txt", "--output"],
+  ["git diff --o\\utput=p2.txt", "--output"],
+  ["git diff {--output=p3.txt,}", "--output"],
+  ["git diff $'\\055-output=p4.txt'", "--output"],
+  ["git diff $\"--output=p5.txt\"", "--output"],
+  ["git diff \"--out$()put=q1.txt\"", "--output"],
+  ["git diff --output$null=q2.txt", "--output"],
+  ["git diff ('--out'+'put=q3.txt')", "--output"],
+  ["git diff @'\n--output=q4.txt\n'@", "--output"],
   ["GIT_CONFIG_PARAMETERS=\"'diff.external=x'\" git log", "GIT_CONFIG_PARAMETERS"],
   ["$env:GIT_CONFIG_COUNT=1; git diff", "GIT_CONFIG_COUNT"],
 ];
@@ -127,7 +140,12 @@ const SETUP = ["trickster setup --allow", "trickster.cmd setup --allow", "node .
   "cd x && trickster setup --allow", "trickster setup --answers a.json",
   // fix round 1: through a package runner, a node option with a value, the PowerShell script and cmd
   "npx trickster setup --allow", "npm exec trickster -- setup --allow", "node -r ./x.js .trickster/pkg/v0.1.4/bin/trickster.js setup --allow",
-  "trickster.ps1 setup --allow", "cmd /c trickster setup --allow"];
+  "trickster.ps1 setup --allow", "cmd /c trickster setup --allow",
+  // fix round 2: a subagent's trickster subcommand must be a plain word as written (Bash, then PowerShell forms)
+  "trickster s\\etup --allow", "trickster \\setup --allow", "trickster {setup,} --allow", "trickster se{t,}up --allow",
+  "trickster $\"setup\" --allow", "trickster $'\\x73etup' --allow",
+  "trickster \"set$()up\" --allow", "trickster set$null --allow", "trickster ('set'+'up') --allow",
+  "trickster @'\nsetup\n'@ --allow", "trickster --% setup --allow"];
 for (const command of SETUP) {
   test(`git-flags refuses a subagent's trickster setup: ${command}`, () => {
     for (const tool of ["Bash", "PowerShell"]) {
@@ -141,7 +159,8 @@ for (const command of SETUP) {
 test("git-flags lets the main conversation run trickster setup (the ask rule prompts) and a subagent other trickster commands", () => {
   for (const tool of ["Bash", "PowerShell"]) {
     for (const command of SETUP) assert.equal(run(command, tool).code, 0, `${tool}, main thread: ${command}`);
-    for (const command of ["trickster story list", 'git commit -m "trickster setup --allow"', 'echo "trickster setup --allow"']) {
+    for (const command of ["trickster story list", 'git commit -m "trickster setup --allow"', 'echo "trickster setup --allow"', "trickster check --light",
+      "trickster story fact 19 note --data '{\"text\":\"x\"}'", "node .trickster/pkg/v0.1.4/bin/trickster.js story show 383", "cd x && trickster.cmd story list"]) {
       assert.equal(run(command, tool, { agent_id: "a1b2" }).code, 0, `${tool}, subagent: ${command}`);
     }
   }
