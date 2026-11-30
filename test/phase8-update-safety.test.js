@@ -19,6 +19,23 @@ const fresh = (t) => project(t, { config: minimalConfig({ ...DEV_CHANNEL, branch
 const temp = (t, name) => { const dir = fs.mkdtempSync(path.join(os.tmpdir(), `trickster-${name} é `)); t.after(() => fs.rmSync(dir, { recursive: true, force: true })); return dir; };
 const slash = (file) => file.replace(/\\/g, "/");
 
+test("the story list's copies (backups/list, #376) stay out of the update backup and its prune", (t) => {
+  const p = fresh(t);
+  const state = path.join(p.main, ".trickster");
+  const copies = path.join(state, "backups", "list");
+  fs.mkdirSync(path.join(copies, "daily"), { recursive: true });
+  fs.writeFileSync(path.join(copies, "2026-11-30T10-00-00-000Z.json"), "{\"items\":[]}");
+  fs.writeFileSync(path.join(copies, "daily", "2026-11-30.json"), "{\"items\":[]}");
+  fs.writeFileSync(path.join(state, "stories.json"), "{\"items\":[]}");
+  const { backUp, prune } = require("../scripts/install/backup");
+  const backup = backUp(state, path.join(p.wt, "trickster.config.json"), { from: PIN, to: PIN });
+  assert.ok(fs.existsSync(path.join(backup.dir, "state", "stories.json")), "the list itself is backed up");
+  assert.equal(fs.existsSync(path.join(backup.dir, "state", "backups")), false, "its copies are not");
+  prune(state, backup);
+  assert.ok(fs.existsSync(path.join(copies, "2026-11-30T10-00-00-000Z.json")), "prune leaves the copies");
+  assert.ok(fs.existsSync(path.join(copies, "daily", "2026-11-30.json")));
+});
+
 test("a --source that is a git option is refused; git never reads it as one", (t) => {
   const p = fresh(t);
   const marker = path.join(temp(t, "marker"), "ran.txt");

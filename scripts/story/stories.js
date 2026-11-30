@@ -42,14 +42,7 @@ function find(list, ref) {
   return item ? { item } : refused(404, `No story #${text.replace("#", "")}`);
 }
 
-/** The story moved to a stage: its stage log, the time it started, Done's close (closedBy) or its reopening */
-function moveTo(item, stage, { now, by = "claude", why = "" } = {}) {
-  if (stage === item.stage) return item;
-  const next = { ...item, stage, stageLog: [...(item.stageLog || []), { stage, at: iso(now), by, ...(why ? { why } : {}) }] };
-  if (stage === "done") Object.assign(next, { doneAt: iso(now), closedBy: { by }, resolution: management.resolution("done", item.link?.pr ? { pr: item.link.pr } : {}, by, now), needs: null, agent: null, agentAt: null });
-  else { Object.assign(next, { doneAt: null, closedBy: null }); delete next.resolution; }
-  return next;
-}
+const { moveTo } = require("./moves"); // a move logged with its from and before (moves.js)
 
 const lastOrder = (list) => Math.max(0, ...list.items.map((item) => item.order || 0));
 

@@ -123,6 +123,16 @@ test("the fact guard hook refuses a subagent's story fact --force and its look-o
   assert.equal(guard(p, "trickster story show 1", { agent_id: "b1" }).status, 0, "a subagent's other commands");
 });
 
+test("the fact guard hook refuses a subagent's story undo and story restore (#376); the main conversation's pass", (t) => {
+  const p = setup(t);
+  for (const command of ["trickster story undo 1", "node bin/trickster.js story restore 2026-11-30T10-00-00-000Z.json"]) {
+    const refused = guard(p, command, { agent_id: "b1", agent_type: "trickster:builder" });
+    assert.equal(refused.status, 2, `${command}: ${refused.stderr}`);
+    assert.match(refused.stderr, /subagent|agent/i);
+    assert.equal(guard(p, command).status, 0, `${command}: no agent_id, the main conversation`);
+  }
+});
+
 test("a hostile fact line (constructor) writes a finding and never loses the report's real fact line", (t) => {
   const p = setup(t);
   startAgent(p, "test-writer");
