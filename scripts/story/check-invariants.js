@@ -44,7 +44,7 @@ function checkInvariants({ items = [], facts = [], prs = [], worktrees = [], clo
   };
   for (const item of items) {
     const done = item.stage === "done";
-    if (!done && isMerged(item)) add(1, item, `PR #${item.link.pr} merged, story still ${item.stage}`, `trickster story orchestrate --fix (a part: trickster story set ${item.id} --pr <next PR> --part)`);
+    if (!done && !item.link?.part && isMerged(item)) add(1, item, `PR #${item.link.pr} merged, story still ${item.stage}`, `trickster story orchestrate --fix (a part: trickster story set ${item.id} --pr <next PR> --part)`);
     const record = has(item.id, "pr") && has(item.id, "merged");
     if (done && item.level !== "main" && !record && !item.resolution && !has(item.id, "resolved")) add(2, item, "Done without a merge record (pr and merged facts) or a resolution", `trickster story fact ${item.id} merged --data '{"pr":<n>}', or trickster story resolve ${item.id} done --reason "<why no PR>"`);
     if (item.needs && (done || isMerged(item))) add(3, item, `needs-you line left after ${done ? "Done" : "the merge"}: ${String(item.needs).slice(0, 60)}`, `trickster story set ${item.id} --needs ""`);
