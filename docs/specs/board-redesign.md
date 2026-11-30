@@ -91,13 +91,11 @@ Each is updated in the same PR as the part that changes it.
 - Filters: All / Mine / Codex, "+ Filter" chips (only set filters show), and one Display menu (grouping, empty
   columns, card fields). Flat by default (#298). In part 1 the Display menu stores per viewer (board-keys.js
   `read`/`save`, beside the "trickster:lanes" folds); part 6 moves it to the config (#241).
-- The board is one grid over the full width, sized to the first screen at load (same top and bottom edge). There is no
-  rail (owner 29-11): Agents and last runs left the Board. Done is a full-width panel under the grid. There is no empty
+- The board is one grid over the full width, sized at load from its top to the window's bottom edge (#370). There is no
+  rail (owner 29-11): Agents and last runs left the Board. Done is a full-width panel under the grid; the page scrolls to it. There is no empty
   band at 1440×900 or 1920×1080.
-- Columns: all of equal width (Next included), each a panel stretched to the grid's bottom; whole cards past its height are hidden and a dashed
-  "+N more in <column>" box counts them (every column, the client recounts).
-  - Next: the server draws up to 30 rows; the column body scrolls (no script hides a card, #363) and "+N more in Next" is the server's,
-    N = column count − rows drawn.
+- Columns: all of equal width (Next included), each a panel stretched to the grid's bottom; every column draws all its cards,
+  which keep their height, and its body scrolls inside (#370: no cap, no "+N more" line; no script hides a card, #363).
   - The amber "over limit" pill uses the existing `dashboard.wip.todo` (default 20; lanes.js:17 draws the same
     limit). There is no new key.
   - Empty stages fold into one end rail with their counts; a story arriving unfolds its column.
@@ -128,9 +126,9 @@ Each is updated in the same PR as the part that changes it.
     `trickster story fact <id> first-use waiting` (the merge flow writes it when the spec asks for a real run). Each
     row is id + title, the fact's "Try: …" text and "Mark used". Mark used is the one new route this spec allows:
     `POST /api/story/<id>/first-use` writes `first-use done`.
-- Done panel (owner pick `done-closed`): folded by default to one line, "Done 99 · latest #325 … · 2 h ago · 15 closed
-  without PR". Open, its head holds the All / With PR / Closed without PR segments with their counts (All = the other
-  two); the rows come newest first (✓, id, title, main story, PR pill, thumbnail, age), the list scrolls, and the
+- Done panel: always open (#370, owner 30-11; no fold), its head "Done 99" beside the All / With PR / Closed without PR
+  segments with their counts (All = the other two); every row is drawn, newest first (✓, id, title, main story, PR pill,
+  thumbnail, age), in one list that scrolls inside (max height 70% of the window), and the
   closed ones sit under the shipped rows after a "Closed without PR" sub-header, the same seven columns, a neutral reason
   pill ("moved to #336") in place of the PR pill. A segment shows only its rows.
 - Inbox drawer: opens from the header button, the legend, the sidebar or `i`. One item at a time (n of N, J/K);
@@ -203,12 +201,12 @@ Each is updated in the same PR as the part that changes it.
      - steps per kind (ship, train); the tail is written while a lane runs; a dead pid or a run ended before the draw
        is not in flight; Stop calls the stop action;
      - console lines are escaped and carry no raw path;
-     - Next: the server draws up to 30 rows, "+N more" agrees, the over-limit pill reads `dashboard.wip.todo`;
+     - Next: the server draws every row (#370), the over-limit pill reads `dashboard.wip.todo`;
      - empty columns go to the end rail;
      - no Other chip; Fix and Chore are not red; main-story labels are short with the full name in `title`;
        ▣ n and covers follow "Card pictures";
      - peek: Space or hold opens one card in place and Esc closes it;
-     - Done is folded by default; open, its segments (All / With PR / Closed without PR) and the shipped rows newest first,
+     - Done is always open (#370); its segments (All / With PR / Closed without PR) and the shipped rows newest first,
       then the closed rows with a neutral reason pill in place of the PR (fix round, owner 29-11);
      - first-use rows come from the fact and exclude Done, the panel is hidden at 0; Mark used writes `first-use done`;
      - fix round (owner 29-11): no rail; the band holds the running agents (role, #story, short title, file, time) and the

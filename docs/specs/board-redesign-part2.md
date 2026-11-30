@@ -60,9 +60,8 @@ Orange (`you`) is only for what waits on the owner; a part an agent works on is 
   The rows are the same as before, except that a story in Merge by an open PR is a merge row.
 
 ### Next
-- With a batch, Next draws the goal path first (stories in `batch.ids` order), then `<details data-other-fold>` (closed)
-  whose summary reads "N more · not on the goal" (N = the other Next stories) and which holds their rows. Without a
-  batch, no fold. The 30-row cap and "+N more in Next" keep counting every Next story.
+- With a batch, Next draws the goal path first (stories in `batch.ids` order) under "Goal path N", then every other Next
+  story below it in the same scroll (#370, owner 30-11: no fold, no 30-row cap, no "+N more in Next").
 
 ### Stage counts and empty columns
 - The proportional stage bar is gone. The legend becomes seven equal labelled cells (`[data-legend="<id>"]`, text

@@ -80,7 +80,8 @@ details.console>summary b{color:var(--text)}.con-last{margin-left:auto;overflow:
 .col-body[data-scroll]{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}.done-list[data-scroll]{overflow:auto;overscroll-behavior:contain}
 .nowrap{white-space:nowrap}
 .done-row{grid-template-columns:18px 48px minmax(0,1fr) 150px 132px 84px 84px}.closed-head .ellipsis{flex:0 1 auto;min-width:0}.agent-row>[data-agent-title][data-no-story]{grid-column:span 2}
-/* #370: fitGrid sets the column row's height to the window's bottom edge, so a card would shrink (its title row went at 1440 px):
-   cards keep their height and the column body scrolls; Done, always open, is one box of about 70% of the window */
-.col-body .story-card{flex-shrink:0}
-[data-part=done] .done-list{max-height:70vh}
+/* #370: fitGrid sets the grid's height to the window's bottom edge; the column row's wrapper may shrink to it (else it grows to its
+   cards and nothing scrolls), cards keep their height (a title row went at 1440 px) and the column body scrolls; Done, always open,
+   is one box of about 70% of the window */
+.board-main>[data-part=board-cols]{min-height:0}.col-body .story-card{flex-shrink:0}
+[data-part=done] .done-list{max-height:70vh}[data-part=done] .done-list>*{flex-shrink:0}
