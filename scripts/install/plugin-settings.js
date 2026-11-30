@@ -15,8 +15,8 @@ const ASK = ["Bash(trickster approve:*)", "Bash(trickster.cmd approve:*)", "Powe
 // An agent never writes the approvals itself (Claude's file tools; hook git-flags guards shell write targets).
 // Edit(...) covers every file-writing tool; Claude Code never matches a Write(...) rule (REPAIRS removes the old one).
 const DENY = ["Edit(**/trickster/approvals.json)"];
-// #294 trickster's own allow list, written only on the owner's yes (setup, or `setup --allow <from>` after an update's
-// offer): its CLI, the tests and the git flow in both shells, the read-only PowerShell helpers. Never an arbitrary-code
+// #294 trickster's own allow list, written only on the owner's yes (setup, or `setup --allow` later, also after an
+// update's offer): its CLI, the tests and the git flow in both shells, the read-only PowerShell helpers. Never an arbitrary-code
 // pattern: no `node --test *` (`--import data:` runs inline code). #383: git fetch and branch only as exact commands
 // (`--upload-pack` runs a command, `--no-list -D` deletes a branch); hook git-flags refuses the reads' `--output`.
 const ALLOW = [
@@ -26,14 +26,6 @@ const ALLOW = [
   ...["Get-Content *", "Select-String *", "Get-ChildItem *", "Get-CimInstance Win32_Process *", "Get-Process *", "Test-Path *"].map((command) => `PowerShell(${command})`),
 ];
 
-/** The rules of ALLOW the pinned copy `copy` (<state>/pkg/v<from>) does not have, all of them for a copy without ALLOW
- * (an older trickster, or one that does not load); null when there is no such copy. */
-function allowSince(copy) {
-  if (!fs.existsSync(copy)) return null;
-  let old = [];
-  try { old = require(path.join(copy, "scripts", "install", "plugin-settings.js")).ALLOW ?? []; } catch { /* no ALLOW */ }
-  return ALLOW.filter((rule) => !old.includes(rule));
-}
 const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
 /** Prepare without writing: malformed settings must never be replaced by defaults. On channel "dev" the marketplace
@@ -75,8 +67,18 @@ function prepareSettings(top, version = VERSION, channel = "release", allow = []
     if (text === null || JSON.stringify(JSON.parse(text.trimStart())) !== JSON.stringify(next)) writeJson(file, next);
   };
   save.removed = had.filter((rule) => !next.permissions.deny.includes(rule)); // the deny rules the repairs took out
-  Object.assign(save, { unallowed, added: add });
+  // the added allow rules a user ask or deny rule overrides (Claude Code: deny, then ask, beat allow)
+  Object.assign(save, { unallowed, added: add, overridden: add.filter((rule) => ask.includes(rule) || deny.includes(rule)) });
   return save;
 }
 
-module.exports = { prepareSettings, allowSince, SETTINGS, ASK, DENY, ALLOW };
+/** doctor's hint (#383): the rules of ALLOW not yet allowed, read only; malformed settings are named, never thrown */
+function allowHint(top) {
+  let missing;
+  try { missing = prepareSettings(top).unallowed; } catch (error) {
+    return [`hint: trickster's allow list not checked: ${String(error.message).replace(/\s+/g, " ")}`];
+  }
+  return missing.length ? [`hint: not allowed yet in ${SETTINGS}: ${missing.join(", ")}; on the owner's yes run: trickster setup --allow`] : [];
+}
+
+module.exports = { prepareSettings, allowHint, SETTINGS, ASK, DENY, ALLOW };
