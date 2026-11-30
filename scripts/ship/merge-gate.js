@@ -55,8 +55,8 @@ function versionParent(root, sha) {
   return files.length && files.every((file) => VERSION_FILES.includes(file)) ? parent : null;
 }
 
-/** #375: the temp merge of origin/<base> into `sha` when `sha` is behind it (merge-tree, no checkout), else null; a conflict throws */
 const isBehind = (root, base, sha) => { try { git(root, "merge-base", "--is-ancestor", `origin/${base}`, sha); return false; } catch { return true; } };
+/** #375: the temp merge of origin/<base> into `sha` when `sha` is behind it (merge-tree, no checkout), else null; a conflict throws */
 function tempMerge(root, base, sha) {
   if (!isBehind(root, base, sha)) return null;
   let tree;
