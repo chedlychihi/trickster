@@ -11,8 +11,8 @@
 //    call with the same words, logged later, clears an agent's; the log file is writable by an agent's
 //    shell (a command naming it is refused here, no more). Monitor runs a shell command: its input is read from
 //    tool_input.command, and when that is absent from every string field (the field is not documented).
-// 2. The text layer, second: a command part holding `story fact` or `story set` with `--force`, or `look-ok` after
-//    `fact`, typed by a subagent (the input carries agent_id) is refused (exit 2). It matches words, after dropping
+// 2. The text layer, second: a command part holding `story fact` or `story set` with `--force`, `look-ok` after
+//    `fact`, or `story undo` / `story restore` (#376), typed by a subagent (the input carries agent_id) is refused (exit 2). It matches words, after dropping
 //    quotes, escape characters and empty $() / ${…}; the launcher is not matched (trickster.exe, a quoted path, node
 //    bin/trickster.js). A leading echo is text, unless the part holds a backtick or a parenthesis (a subshell). Known
 //    limits: variables (T=story; trickster $T fact …), splatting and command substitution inside a word; the call log
@@ -36,7 +36,9 @@ function refusal(command) {
   for (const raw of joined.split(/[&;|\r\n]/)) {
     const part = raw.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "");
     const found = FACT.exec(part);
-    if (!found || (/^\s*echo\b/.test(raw) && !/[`(]/.test(raw))) continue;
+    if (/^\s*echo\b/.test(raw) && !/[`(]/.test(raw)) continue;
+    if (/\bstory\s+(undo|restore)\b/i.test(part)) return "a subagent never undoes a move or restores the story list: only the main conversation does (#376)";
+    if (!found) continue;
     if (/(^|\s)--force\b/.test(part)) return "a subagent never forces: only the main conversation repairs a record, with story fact|set … --force";
     if (found[1].toLowerCase() === "fact" && found[2].split(/[\s&<>|;()]+/).includes("look-ok")) return "look-ok is the owner's fact: a subagent never records it";
   }

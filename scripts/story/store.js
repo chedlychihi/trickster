@@ -75,6 +75,8 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
           Facts.appendFact(factsFile, Facts.stamp({ story: refOf(item.id, clone()), kind: into ? "merged-into" : "removed", by: "claude", data: into || {} }), now());
         }
         result.list = { ...result.list, next: Math.max(result.list.next, before.next) };
+        // a copy of the list this write replaces (copies.js); an unchanged write takes none
+        require("./copies").takeCopy(dir, file, `${JSON.stringify(result.list, null, 2)}\n`, { now: now(), factsFile });
         writeJson(file, result.list);
         return result;
       });
@@ -97,7 +99,7 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
         const rule = previous && applied.touched.includes(item.id) ? ruleFor(item, previous, applied.list) : null;
         if (!rule) return item;
         refusals.push(`#${item.id}: ${rule}`);
-        return { ...previous, touchedAt: item.touchedAt, needs: `Move refused: ${rule}` };
+        return require("./moves").refuse(previous, item, rule, applied.changes.filter((one) => one.story === item.id && one.field === "stage").at(-1));
       });
       return { status: 200, list: { ...applied.list, items }, changes: applied.changes, refusals };
     });

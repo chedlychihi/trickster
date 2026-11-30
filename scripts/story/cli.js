@@ -75,6 +75,8 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   };
   const more = require("./cli-more");
   const inbox = require("./cli-inbox");
+  const moves = require("./cli-moves");
+  if (moves.COMMANDS.includes(command) || (command === "log" && rest.includes("--refused"))) return moves.run(command, rest, { store, env, out, err, local });
   if (inbox.COMMANDS.includes(command) || (command === "log" && rest.includes("--kind"))) return inbox.run(command, rest, { store, env, out, err, local, cwd });
   if (more.COMMANDS.includes(command)) return more.run(command, rest, { store, env, out, err, local });
   const cards = require("./cli-cards");
@@ -90,7 +92,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
 
   switch (command) {
     case "check-tests": return require("../checks/feature-tests").run(cwd, store, id, { out, err });
-    case "list": out(listText(store.read(), { file: store.file })); return 0;
+    case "list": out(listText(store.read(), { file: store.file, all: rest.includes("--all"), config: store.config })); return 0;
     case "clone": {
       if (!rest[0]) { out(store.clone() ? `This clone is ${store.clone()}` : "No clone letter yet: trickster story clone <letter>"); return 0; }
       const set = store.setClone(rest[0]);

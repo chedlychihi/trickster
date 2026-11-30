@@ -109,7 +109,7 @@ function applyFact(item, fact, now, items = [], own = []) {
   }
   if (target.stage && target.stage !== item.stage && rule.moves) {
     changes.push({ story: item.id, field: "stage", old: item.stage, new: target.stage, why });
-    next = moveTo(next, target.stage, { now, by: fact.by, why: fact.kind });
+    next = moveTo(next, target.stage, { now, by: fact.by, why: fact.kind === "forced" && fact.data?.why === "undo" ? "undo" : fact.kind });
     if (target.stage === "done" && fact.kind === "merged") {
       next.closedBy = { by: "merge", pr: target.pr };
       next = mergeEntries(next, item.stage, fact, Date.parse(fact.ts) || now);

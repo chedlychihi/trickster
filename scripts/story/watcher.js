@@ -97,6 +97,7 @@ function tick(store, { env = process.env, cwd } = {}) {
     });
     if (kept.error) return { status: kept.status, error: `The other clone's stories not saved: ${kept.error}` };
   }
+  for (const item of staleAgents(store)) store.record({ story: String(item.id), kind: "agent-stopped", by: "watcher", via: "watcher", data: { role: item.agent } }, { reconcile: false });
   const done = store.reconcile();
   if (done.error) return { status: done.status, error: `Stories not reconciled: ${done.error}` };
   const next = { ...sync, lastSync: read.lastSync };
@@ -105,6 +106,20 @@ function tick(store, { env = process.env, cwd } = {}) {
   writeJson(syncFile, next);
   return { status: 200, recorded: found.facts.length, foreign: found.foreign.length, refusals: done.refusals || [],
     ...(read.warning ? { warning: read.warning } : {}) };
+}
+
+/**
+ * The stories whose builder or test-writer has been absent from the running agents (agents-active.json) for over 10
+ * minutes (docs/specs/switch-part-b.md Spec values 4); a missing or unreadable agents file clears nothing, Codex and
+ * other roles are never cleared
+ */
+function staleAgents(store) {
+  let entries;
+  try { entries = JSON.parse(fs.readFileSync(path.join(store.dir, "agents-active.json"), "utf8")); } catch { return []; }
+  if (!Array.isArray(entries)) return [];
+  const running = new Set(entries.map((one) => `${String(one?.role).replace(/^[\w.-]+:/, "")} ${/^#(\d+)(?!\d)/.exec(String(one?.job ?? ""))?.[1]}`));
+  return store.read().items.filter((item) => ["builder", "test-writer"].includes(item.agent) && item.stage !== "done" && !running.has(`${item.agent} ${item.id}`)
+    && store.now() - (Date.parse(item.agentAt) || store.now()) > 10 * 60000);
 }
 
 /** The pid file claimed: true when this process runs the watcher, false when another live one does */
