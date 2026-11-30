@@ -58,7 +58,11 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
 
 - Chain: spec Q&A (main conversation), compare first (a screen change) → `trickster:spec-reviewer` → `trickster:test-writer` → `trickster:builder` →
   `trickster:card-reviewer` → `trickster:ux-reviewer` (a UI) → `trickster:pr-shipper` → `trickster:tracker`.
-- Risky route: after the build, `trickster:card-reviewer` and `trickster:security-reviewer` review the same diff; the security-reviewer's must-fix findings go to the builder as the card-reviewer's do.
+- Risky route: the security-reviewer reviews twice. Spec pass: next to `trickster:spec-reviewer`, a
+  `trickster:security-reviewer` whose brief says "Spec pass: no build yet" reads the spec and the code it names and
+  writes an attack list (bypass forms, unsafe states); the list goes into the spec's Test plan before the
+  test-writer. After the build, `trickster:card-reviewer` and `trickster:security-reviewer` review the same diff
+  against that list and new risks; the security-reviewer's must-fix findings go to the builder as the card-reviewer's do.
 - Tiny route: spec Q&A → builder (failing test commit, then fix commit) → card-reviewer → pr-shipper;
   skip spec-reviewer and test-writer. The full suite runs once in the ship check, `trickster check --light`.
 - Each agent works in its own worktree (skill `worktree`), writes its result to a hand-off file and returns a short
