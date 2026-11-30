@@ -34,10 +34,10 @@ function setupChecks(root, { env = process.env } = {}) {
   else add(enabled ? "ok" : "fail", enabled ? "trickster@trickster enabled in the main checkout's .claude/settings.json" : `the main checkout's .claude/settings.json does not enable trickster@trickster: its agents and /trickster:* commands are missing in every session. Fix: ${FIX}`);
   const dir = path.join(state.main, config.state.dir);
   let hooks = "";
-  try { hooks = execFileSync("git", ["config", "--get", "core.hooksPath"], { cwd: state.top, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { /* unset */ }
+  try { hooks = execFileSync("git", ["config", "--get", "core.hooksPath"], { cwd: state.top, encoding: "utf8", windowsHide: true, timeout: 10000, stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { /* unset */ }
   const guarded = hooks && same(path.resolve(state.top, hooks), path.join(dir, "githooks"));
   add(guarded ? "ok" : "fail", guarded ? "core.hooksPath runs the git safety hooks" : "core.hooksPath does not run the git safety hooks. Fix: trickster doctor --git-hooks (in your own terminal)");
-  const ignored = spawnSync("git", ["check-ignore", "-q", `${config.state.dir}/`], { cwd: state.top, windowsHide: true }).status === 0;
+  const ignored = spawnSync("git", ["check-ignore", "-q", `${config.state.dir}/`], { cwd: state.top, windowsHide: true, timeout: 10000 }).status === 0;
   add(ignored ? "ok" : "fail", ignored ? `${config.state.dir}/ is gitignored` : `${config.state.dir}/ is not gitignored. Fix: add ${config.state.dir}/ to .gitignore`);
   add(cloneIdOf(dir) ? "ok" : "warn", cloneIdOf(dir) ? `this clone is ${cloneIdOf(dir)}` : "no clone letter yet. Fix: trickster story clone a (b for a second clone)");
   const worktrees = path.resolve(state.main, config.devEnv.worktreeRoot);

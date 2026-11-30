@@ -104,9 +104,10 @@ async function main(args, cwd = process.cwd()) {
 /** `story watch` as this dashboard's child (it ends when this process is gone: pid or start changed), and the pin followed */
 async function startWatcher(root, main, sha) {
   const { PARENT_ENV } = require("../lib/parent-watch");
-  const env = { ...process.env, [PARENT_ENV]: String(process.pid), TRICKSTER_PARENT_START: await require("../lib/process-start").ownStart() };
+  const env = { ...require("../lib/background").backgroundEnv(), [PARENT_ENV]: String(process.pid), TRICKSTER_PARENT_START: await require("../lib/process-start").ownStart() };
   const child = require("node:child_process").spawn(process.execPath, [path.join(__dirname, "..", "..", "bin", "trickster.js"), "story", "watch"], { cwd: root, env, stdio: "ignore", windowsHide: true });
   child.on("error", () => {});
+  require("../lib/background").belowNormal(child);
   child.unref();
   require("./self-update").watchPin({ main, running: sha });
 }

@@ -16,9 +16,11 @@ async function main([job]) {
   fs.writeFileSync(lock, mine);
   try {
     const out = await new Promise((resolve) => {
-      const child = spawn(check[0], check.slice(1), { cwd: top, stdio: ["ignore", "pipe", "ignore"], windowsHide: true });
+      // its own children go with it at the timeout: on Windows libuv's kill-on-close job, elsewhere its process group
+      const group = process.platform !== "win32";
+      const child = spawn(check[0], check.slice(1), { cwd: top, stdio: ["ignore", "pipe", "ignore"], windowsHide: true, detached: group });
       let text = "";
-      const timer = setTimeout(() => { try { child.kill(); } catch { /* gone already */ } resolve(null); }, timeoutMs);
+      const timer = setTimeout(() => { try { if (group) process.kill(-child.pid); else child.kill(); } catch { /* gone already */ } resolve(null); }, timeoutMs);
       child.stdout.on("data", (chunk) => { text += chunk; });
       child.on("error", () => { clearTimeout(timer); resolve(null); });
       child.on("close", () => { clearTimeout(timer); resolve(text); });

@@ -1,7 +1,8 @@
 // The dashboard follows the pin itself (docs/specs/switch-part-c.md, Spec values 4): it runs from the SHA-checked
 // pinned copy and, when the pin moves to another verified copy, starts that copy's dashboard with --restart (which
 // stops this one and takes its place; its watcher follows). Once per new SHA, never into a copy that fails its check,
-// never in Away (--restart refuses it). No HTTP route restarts it. Tests: test/switch-part-c-start.test.js.
+// never in Away (--restart refuses it); a copy failing its check is tried once more. No HTTP route restarts it.
+// Tests: test/switch-part-c-start.test.js, test/switch-part-c-background.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
@@ -43,13 +44,16 @@ function runningSha(main) {
 }
 
 /** Checks the pin every `everyMs` (a cheap read; the copy is hashed only when its saved SHA changed) */
-function watchPin({ main, running, everyMs = 60000, start = startCopy }) {
+// A copy failing its check (an update still writing it) is checked once more at a later tick, then given up (F6)
+function watchPin({ main, running, everyMs = 60000, start = startCopy, read = pinOf, check = pinnedCode }) {
   const tried = new Set();
+  const failed = new Map();
   const timer = setInterval(() => {
     try {
-      const found = pinOf(main);
-      if (!found?.saved || found.saved === running || tried.has(found.saved)) return;
-      const pinned = pinnedCode(main);
+      const found = read(main);
+      if (!found?.saved || found.saved === running || tried.has(found.saved) || (failed.get(found.saved) || 0) >= 2) return;
+      const pinned = check(main);
+      if (pinned.problem) { failed.set(found.saved, (failed.get(found.saved) || 0) + 1); return; }
       if (restartPlan({ running, pinned, tried }) !== "restart") { tried.add(found.saved); return; }
       tried.add(pinned.sha);
       start(main, pinned);
@@ -60,7 +64,7 @@ function watchPin({ main, running, everyMs = 60000, start = startCopy }) {
 }
 
 function startCopy(main, pinned) {
-  const child = spawn(process.execPath, [path.join(pinned.dir, "bin", "trickster.js"), "dashboard", "--restart", "--watcher"], { cwd: main, detached: true, stdio: "ignore", windowsHide: true });
+  const child = spawn(process.execPath, [path.join(pinned.dir, "bin", "trickster.js"), "dashboard", "--restart", "--watcher"], { cwd: main, env: require("../lib/background").backgroundEnv(), detached: true, stdio: "ignore", windowsHide: true });
   child.on("error", () => {});
   child.unref();
 }

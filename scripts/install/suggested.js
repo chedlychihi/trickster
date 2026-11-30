@@ -19,8 +19,8 @@ function suggestedTools(root, { base } = {}) {
   if (!base) { try { const { branches: known } = loadConfig(main) || withDefaults({}); branches = [known.base, known.live]; } catch { return DEFAULTS; } }
   for (const branch of branches) {
     try {
-      execFileSync("git", ["check-ref-format", "--branch", branch], { cwd: main, windowsHide: true, stdio: "ignore" });
-      const text = execFileSync("git", ["show", `refs/remotes/origin/${branch}:${CONFIG_FILE}`], { cwd: main, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] });
+      execFileSync("git", ["check-ref-format", "--branch", branch], { cwd: main, windowsHide: true, timeout: 10000, stdio: "ignore" });
+      const text = execFileSync("git", ["show", `refs/remotes/origin/${branch}:${CONFIG_FILE}`], { cwd: main, encoding: "utf8", windowsHide: true, timeout: 10000, stdio: ["ignore", "pipe", "ignore"] });
       return parseConfig(text, `origin/${branch}:${CONFIG_FILE}`).tools.suggested;
     } catch { /* not on origin, or unreadable: the next one */ }
   }

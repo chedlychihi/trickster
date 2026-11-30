@@ -8,6 +8,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { tryMachineLock, writeJson, pauseAsync } = require("../lib/artifacts");
+const { backgroundEnv, belowNormal } = require("../lib/background");
 
 const MAX_LINE = 300;
 const RANGES = [[0x00, 0x1f], [0x7f, 0x9f], [0x2028, 0x2029], [0x202a, 0x202e], [0x2066, 0x2069]];
@@ -49,7 +50,8 @@ async function startSetupCheck({ root, state, mode, budgetMs = 1000, timeoutMs =
   const got = await tryMachineLock(lock, {}).catch(() => ({}));
   if (got.release) {
     const job = JSON.stringify({ state, top: root, timeoutMs, check });
-    const child = spawn(process.execPath, [path.join(__dirname, "setup-runner.js"), job], { cwd: root, detached: true, stdio: "ignore", windowsHide: true });
+    const child = spawn(process.execPath, [path.join(__dirname, "setup-runner.js"), job], { cwd: root, env: backgroundEnv(), detached: true, stdio: "ignore", windowsHide: true });
+    belowNormal(child);
     child.on("error", () => {});
     child.unref();
     // the runner holds the lock from now on (it adds its own start); a runner that never started leaves a dead pid: stale

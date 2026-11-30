@@ -10,6 +10,7 @@ const { spawnSync, spawn: realSpawn } = require("node:child_process");
 const { busyReason } = require("./latest");
 const { trustDir } = require("../lib/main-checkout");
 const { pidAlive } = require("../lib/parent-watch");
+const { backgroundEnv, belowNormal } = require("../lib/background");
 
 const real = (file) => { try { const found = fs.realpathSync.native(file); return process.platform === "win32" ? found.toLowerCase() : found; } catch { return null; } };
 const inside = (file, dir) => { const [a, b] = [real(file), real(dir)]; return Boolean(a && b) && (a === b || a.startsWith(b.endsWith(path.sep) ? b : b + path.sep)); };
@@ -42,8 +43,9 @@ function graphAfterMerge(main, { config, base, env = process.env, spawn = realSp
   // shortcut: a reused pid skips one rebuild (the next merge runs it); add the start time if that ever shows
   try { const { pid } = JSON.parse(fs.readFileSync(lock, "utf8")); if (Number.isInteger(pid) && pid > 0 && pidAlive(pid)) return { skipped: "a graph update is running" }; } catch { /* none running */ }
   const args = ["update", "."];
-  const options = { cwd: main, shell: false, detached: true, stdio: "ignore", windowsHide: true };
+  const options = { cwd: main, env: backgroundEnv(env), shell: false, detached: true, stdio: "ignore", windowsHide: true };
   const child = spawn(command, args, options);
+  belowNormal(child);
   child.on?.("error", () => {});
   child.unref?.();
   try { fs.mkdirSync(path.dirname(lock), { recursive: true }); fs.writeFileSync(lock, JSON.stringify({ pid: child.pid || 0, at: new Date().toISOString() })); } catch { /* the next merge may start another */ }
