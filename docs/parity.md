@@ -4,7 +4,7 @@ Every feature of the first project's original workflow, as core / project-only /
 owns this file except the Dashboard section (story #31). It is the one checklist for switching the first project to
 the trickster plugin: a missing feature is looked up here first.
 
-**Core rows done: 185 of 277** (30-11; Dashboard 55 of 106, Workflow 130 of 171). Counted from the rows: one per table
+**Core rows done: 191 of 277** (30-11; Dashboard 55 of 106, Workflow 136 of 171). Counted from the rows: one per table
 line, the status the first word of Trickster today, core when its Story cell does not start with project-only or dropped.
 
 **Switch triage (owner 30-11).** Every core row not done is a must before the first project switches. The release
@@ -300,8 +300,8 @@ done, 29 partial, 43 missing (13 of them project-only, 1 dropped).
 | windows-shell | .claude/skills/windows-shell/SKILL.md:1-18 | done skills/windows-shell/SKILL.md:1-19 | n/a | |
 | worktree | .claude/skills/worktree/SKILL.md:1-24 | done skills/worktree/SKILL.md:1-23 | n/a | |
 | release (cut, QA, notes, merge, merge back) | .claude/skills/release/SKILL.md:1-16 | missing | project-only (owner 30-11: the first project's release flow is its extension; was #66) | |
-| module-review (map, prove, rank) | .claude/skills/module-review/SKILL.md:1-59 + 2 files | missing | #24 | Made generic: review an area of the code. |
-| ux-research (UX library per screen kind) | .claude/skills/ux-research/SKILL.md:1-26 | partial skills/references/SKILL.md:1-49 (comparable products per area) | #24 | |
+| module-review (map, prove, rank) | .claude/skills/module-review/SKILL.md:1-59 + 2 files | done skills/module-review/SKILL.md:1-18 | #380 | Made generic: review an area of the code. |
+| ux-research (UX library per screen kind) | .claude/skills/ux-research/SKILL.md:1-26 | done skills/ux-research/SKILL.md:1-21 (with skills/references/SKILL.md:1-49) | #380 | |
 | module-qa (simulations, overnight runs) | .claude/skills/module-qa/SKILL.md:1-48 | missing | project-only: QA games and simulations | |
 | embed-style, module-channels, picture-reorder | .claude/skills/embed-style/SKILL.md:1-82; module-channels/SKILL.md:1-52; picture-reorder/SKILL.md:1-36 | missing | project-only: the application's screens and channels | |
 
@@ -309,22 +309,22 @@ done, 29 partial, 43 missing (13 of them project-only, 1 dropped).
 
 | Feature | Original file:lines | Trickster today | Story | Notes |
 |---|---|---|---|---|
-| builder | .claude/agents/builder.md:1-41 | done agents/builder.md:1-39 | n/a | |
+| builder | .claude/agents/builder.md:1-41 | done agents/builder.md:1-41 | n/a | |
 | card-reviewer | .claude/agents/card-reviewer.md:1-27 | done agents/card-reviewer.md:1-39 | n/a | |
 | ci-fixer | .claude/agents/ci-fixer.md:1-27 | done agents/ci-fixer.md:1-25 | n/a | |
 | docs-checker | .claude/agents/docs-checker.md:1-20 | done agents/docs-checker.md:1-20 | n/a | |
 | explore-cheap | .claude/agents/explore-cheap.md:1-13 | done agents/explore-cheap.md:1-11 | n/a | |
-| pr-shipper | .claude/agents/pr-shipper.md:1-28 | done agents/pr-shipper.md:1-29 | n/a | |
+| pr-shipper | .claude/agents/pr-shipper.md:1-28 | done agents/pr-shipper.md:1-31 | n/a | |
 | retro | .claude/agents/retro.md:1-22 | done agents/retro.md:1-21 | n/a | |
 | spec-reviewer | .claude/agents/spec-reviewer.md:1-27 | done agents/spec-reviewer.md:1-27 | n/a | |
 | test-writer | .claude/agents/test-writer.md:1-26 | done agents/test-writer.md:1-36 | n/a | |
 | tracker | .claude/agents/tracker.md:1-25 | done agents/tracker.md:1-25 | n/a | |
-| ux-reviewer | .claude/agents/ux-reviewer.md:1-29 | done agents/ux-reviewer.md:1-27 | n/a | |
-| isolation-reviewer (data, permissions, keys, abuse cases) | .claude/agents/isolation-reviewer.md:1-28 | missing | #67 | |
+| ux-reviewer | .claude/agents/ux-reviewer.md:1-29 | done agents/ux-reviewer.md:1-30 | n/a | |
+| isolation-reviewer (data, permissions, keys, abuse cases) | .claude/agents/isolation-reviewer.md:1-28 | done agents/isolation-reviewer.md:1-31 | #380 | |
 | release-captain | .claude/agents/release-captain.md:1-24 | missing | project-only (owner 30-11: the first project's release flow is its extension; was #66) | |
-| module-reviewer (one area in the background) | .claude/agents/module-reviewer.md:1-23 | missing | #24 | |
-| screens-checker (before / after pictures of a change) | .claude/agents/screens-checker.md:1-29 | missing | #24 | Step 1: screen pictures the first project's way. |
-| qa-runner (long checks in the background, logs kept out) | .claude/agents/qa-runner.md:1-21 | missing | #32 | Its note: the queued QA runner sub-story. |
+| module-reviewer (one area in the background) | .claude/agents/module-reviewer.md:1-23 | done agents/module-reviewer.md:1-17 | #380 | |
+| screens-checker (before / after pictures of a change) | .claude/agents/screens-checker.md:1-29 | done agents/screens-checker.md:1-19 | #380 | Step 1: screen pictures the first project's way. |
+| qa-runner (long checks in the background, logs kept out) | .claude/agents/qa-runner.md:1-21 | done agents/qa-runner.md:1-19 | #380 | Its note: the queued QA runner sub-story. |
 | addon-dev | .claude/agents/addon-dev.md:1-39 | missing | project-only: the game add-on | |
 
 ### Rules and CLAUDE.md

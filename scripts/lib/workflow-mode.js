@@ -73,4 +73,4 @@ function isOwner({ config, user = "" }) {
 /** The playbook's owner file on the owner's clone, else null */
 const ownerPlaybook = ({ config, user }) => (isOwner({ config, user }) ? config.playbook.owner : null);
 
-module.exports = { awayEndedAt, clearEnded, MODES, resolveMode, currentMode, setMode, endAway, nextMorning, isOwner, ownerPlaybook };
+module.exports = { awayEndedAt, clearEnded, gitConfig: read, MODES, resolveMode, currentMode, setMode, endAway, nextMorning, isOwner, ownerPlaybook };

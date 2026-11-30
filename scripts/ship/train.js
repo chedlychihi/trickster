@@ -108,7 +108,9 @@ async function runGroup(t, prs) {
   if (left.length) throw new Error(`Train: PR #${last.number}'s Version commit does not merge onto ${t.base} with PR ${listOf(members)}: nothing pushed`);
   t.tip = tip;
   step("sync", "green"); step("merge gate", "running");
-  try { await localGate(ctx, gate, { ...last, headRefOid: tip }, { local: true }); } catch (error) {
+  // #375: each PR reuses its head's green lanes that neither the base nor another PR of the group touched
+  const reuseFrom = members.map((pr) => pr.headRefOid);
+  try { await localGate(ctx, gate, { ...last, headRefOid: tip }, { local: true, reuseFrom }); } catch (error) {
     if (!error.red) throw error;
     t.red = true;
     step("merge gate", "red");

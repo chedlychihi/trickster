@@ -98,7 +98,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
       const results = await lanes(ctx, plan, { failFast: opts.failFast });
       if (stopped = results.some((item) => item.status === "stopped")) return { code, sha: before.sha, lanes: names };
       if (custom && !results.some((item) => item.status === "red")) {
-        const result = await runLane(ctx.root, { name: "local-check", command: ctx.config.prGate.localCheck }, { trust: ctx.trust, pass: ctx.config.env.pass });
+        const result = await runLane(ctx.root, { name: "local-check", command: ctx.config.prGate.localCheck }, { trust: ctx.trust, pass: ctx.config.env.pass, keep: ["TRICKSTER_HEAVY_HELD"] }); // it may run trickster check itself
         results.push(result); console.log(`local-check: ${result.status}`);
       }
       if (results.some((item) => item.status === "red")) return { code, sha: before.sha, lanes: names };
@@ -129,8 +129,20 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
   }
 }
 
+// #375: a check run on its own takes a heavy slot like ship and Codex; ship's own check (runCheck) runs inside ship's slot
 async function main(args, cwd = process.cwd()) {
-  return (await runCheck(context(cwd), options(args))).code;
+  const opts = options(args);
+  const ctx = context(cwd);
+  const { acquireHeavy, holdsSlot } = require("../lib/heavy-slot");
+  // started under a slot holder (ship's custom localCheck, a Codex agent) that holds a slot of this lock folder: its slot
+  // covers this check, never a wait on it; a marker naming any other process is ignored
+  if (await holdsSlot(Number(process.env.TRICKSTER_HEAVY_HELD))) return (await runCheck(ctx, opts)).code;
+  const { lockFolder } = require("../lib/artifacts");
+  let said = false;
+  const inUse = () => { try { return require("node:fs").readdirSync(lockFolder()).filter((name) => /^heavy-\d+\.json$/.test(name)).length; } catch { return 0; } };
+  const slot = await acquireHeavy({ mode: require("../lib/workflow-mode").currentMode(ctx.root, ctx.config), job: "check", story: opts.story ?? "-",
+    onWait: () => { if (!said) { said = true; console.log(`Waiting for a heavy slot (${inUse()} in use)`); } } });
+  try { return (await runCheck(ctx, opts)).code; } finally { await slot.release(); }
 }
 
 module.exports = { main, runCheck };

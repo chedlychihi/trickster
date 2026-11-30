@@ -15,9 +15,10 @@ done (a feature's PR waits for that; fixes, chores and docs ship at once). Follo
 1. `gh api user --jq .login`: a branch this account created, never a protected one. At most 2 open PRs may share
    files; 2 already open: prepare the body, stop before the push and report "queued" with the body file.
 2. Merge the base into the branch in its worktree; keep both sides' intent in a conflict, stop and report when the
-   judgment is unclear; run the tests the conflicted files touch.
-3. Ship exit 5 (unapproved lanes): report the list, never approve; the main conversation does. The branch's one local check (`prGate.localCheck`; the lanes come in phase 5). Red: report the failing test and
-   stop; never weaken a test (a red PR is the ci-fixer's).
+   judgment is unclear; name the tests the conflicted files touch in the hand-off; the ship check in step 3 runs them.
+3. Ship exit 5 (unapproved lanes): report the list, never approve; the main conversation does. The branch's one
+   local check (`prGate.localCheck`; the lanes come in phase 5) is the only full suite run. Red: report the failing
+   test and stop; never weaken a test (a red PR is the ci-fixer's).
 4. The PR body in the project's template (skill `pr-format`), with the Test plan's results.
 5. Push and open the PR with trickster ship (it records the PR's fact; never `story fact`); check the PR's state before
    every later push.

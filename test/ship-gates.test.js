@@ -168,3 +168,44 @@ test("auto-ship: two APPROVEDs in a row start one ship; the second sees the firs
   // the one ship runs to its end before cleanup removes the project
   await until(() => p.watch() && fs.existsSync(path.join(p.state, "runs.jsonl")) && log(p).some((row) => row.kind === "ship"));
 });
+
+// ---------- #375 (docs/specs/switch-part-a.md, Spec values 2 and 5): the heavy slot of a ship
+
+/** a Light-mode project (one heavy slot) whose feature/x is story #3, a ship blocker: first in the planner's rank */
+function lightShip(t) {
+  const p = gating(t);
+  p.git("config", "trickster.mode", "light");
+  const story = (args) => { const done = p.run("story", args, { cwd: p.main }); assert.equal(done.status, 0, p.say(done)); };
+  story(["add", "First", "--kind", "chore"]); story(["add", "Second", "--kind", "chore"]);
+  story(["add", "Shipped", "--kind", "chore", "--branch", "feature/x", "--tag", "ship-blocker"]);
+  p.commit("A/input.txt", "two");
+  return p;
+}
+
+test("ship --queue lists this clone's ship waiting for a heavy slot (branch, story, rank, since); gone once it shipped", { timeout: 180000 }, async (t) => {
+  const p = lightShip(t);
+  const held = await require("../scripts/lib/heavy-slot").acquireHeavy({ mode: "Light", job: "codex run", story: 9, onWait: () => {} });
+  let released = false;
+  const free = async () => { if (!released) { released = true; await held.release(); } };
+  t.after(free);
+  const ship = p.start("ship", [...p.args, "--story", "3"]);
+  let queue;
+  await until(() => { queue = p.run("ship", ["--queue"]); return queue.status !== 0 || queue.stdout.includes("feature/x"); });
+  assert.equal(queue.status, 0, p.say(queue));
+  const line = queue.stdout.split(/\r?\n/).find((one) => one.includes("feature/x"));
+  assert.match(line, /feature\/x\D+3\D+1\D+\d/, `branch, story 3, rank 1, then since: ${line}`);
+  assert.match(line, /\d\d:\d\d/, `the time it waits since: ${line}`);
+  await free();
+  const done = await ship.done;
+  assert.equal(done.code, 0, done.output);
+  const after = p.run("ship", ["--queue"]);
+  assert.equal(after.status, 0, p.say(after));
+  assert.doesNotMatch(after.stdout, /feature\/x/, "a shipped branch no longer waits");
+});
+
+test("Light mode (guard): the check a ship runs uses the ship's heavy slot and takes no second one: the ship finishes", { timeout: 180000 }, (t) => {
+  const p = lightShip(t);
+  const run = p.run("ship", [...p.args, "--story", "3"]);
+  assert.equal(run.status, 0, p.say(run));
+  assert.equal(created(p).length, 1);
+});

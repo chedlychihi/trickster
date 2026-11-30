@@ -7,6 +7,7 @@ const { sourceVersion } = require("../lib/source");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { retainLanes } = require("../lib/retention");
 const { matches } = require("./plan");
+const { testParts } = require("./approval");
 
 function fingerprint(root, lane) {
   const source = sourceVersion(root, { relevant: (file) => matches(file, lane.files) });
@@ -34,11 +35,76 @@ function cacheFor(dir, retentionDays) {
       else delete entries[name];
       writeJson(file, entries);
     }),
+    // #375: a testParts lane's green files { file: hash } under its base key; another base empties them
+    files: (name, base) => {
+      const entry = retainLanes(read(), { retentionDays })[name];
+      return entry?.hash === base && entry.files ? entry.files : {};
+    },
+    saveFiles: (name, base, { green = {}, drop = [] }) => withLock(file, () => {
+      const entries = retainLanes(readJson(file, {}), { retentionDays });
+      const kept = entries[name]?.hash === base && entries[name].files ? entries[name].files : {};
+      for (const one of drop) delete kept[one];
+      entries[name] = { hash: base, files: { ...kept, ...green }, at: new Date().toISOString() };
+      writeJson(file, entries);
+    }),
   };
+}
+
+const hashOf = (...parts) => parts.reduce((hash, part) => hash.update(String(part)).update("\0"), createHash("sha256")).digest("hex");
+
+const MANIFESTS = new Set(["package.json", "package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock"]);
+/** The key of a testParts lane's file entries: its command, node major, package.json and its lock files, test/helpers/** and the lane's non-test files */
+function fileBase(root, lane, parts) {
+  const tests = new Set(parts.paths);
+  const relevant = (file) => MANIFESTS.has(file) || file.startsWith("test/helpers/") || (matches(file, lane.files) && !tests.has(file));
+  return hashOf(lane.command, process.versions.node.split(".")[0], sourceVersion(root, { relevant }).fingerprint);
+}
+
+const REQUIRE = /require\(\s*(['"])(\.{1,2}\/[^'"]+)\1\s*\)/g;
+/** A test file's hash: its text and every repository file it requires (relative `require`, transitively) */
+function fileHash(root, file) {
+  const seen = new Set(), hash = createHash("sha256");
+  const isFile = (one) => { try { return fs.statSync(path.join(root, one)).isFile(); } catch { return false; } };
+  const visit = (rel) => {
+    if (seen.has(rel)) return;
+    seen.add(rel);
+    let text;
+    try { text = fs.readFileSync(path.join(root, rel), "utf8"); } catch { hash.update(`${rel}\0<missing>\0`); return; }
+    hash.update(`${rel}\0`).update(text).update("\0");
+    for (const [, , spec] of text.matchAll(REQUIRE)) {
+      const base = path.posix.normalize(path.posix.join(path.posix.dirname(rel), spec));
+      if (base.startsWith("../")) continue; // outside the repository
+      visit([base, `${base}.js`, `${base}.json`, `${base}/index.js`].find(isFile) || base);
+    }
+  };
+  visit(file);
+  return hash.digest("hex");
+}
+
+/** #375: a `node --test <files>` lane runs only its files changed since a green run; one exit code: only a green run saves */
+function runFileCachedLane(root, lane, parts, { cache, noCache, ...options }) {
+  let base, hashes, ran;
+  return require("./runner").runLane(root, lane, { ...options,
+    reuse: () => {
+      base = fileBase(root, lane, parts);
+      hashes = Object.fromEntries(parts.paths.map((file) => [file, fileHash(root, file)]));
+      const saved = noCache ? {} : cache.files(lane.name, base);
+      ran = parts.paths.filter((file) => saved[file] !== hashes[file]);
+      if (!ran.length) return { status: "skipped", reason: `cached: ${parts.paths.length} files` };
+      return ran.length < parts.paths.length ? { command: [parts.head, ...ran].join(" ") } : null;
+    },
+    save: (result) => {
+      const green = result.status === "green" && base === fileBase(root, lane, parts);
+      const fresh = green ? ran.filter((file) => fileHash(root, file) === hashes[file]) : [];
+      return cache.saveFiles(lane.name, base, { green: Object.fromEntries(fresh.map((file) => [file, hashes[file]])), drop: green ? [] : ran });
+    },
+  });
 }
 
 /** Lookup and publication share the runner's lock. options carries the check's AbortSignal through the cache. */
 async function runCachedLane(root, lane, { cache, noCache, ...options }) {
+  const parts = lane.cache && testParts(lane.command);
+  if (parts) return runFileCachedLane(root, lane, parts, { cache, noCache, ...options });
   let hash;
   return require("./runner").runLane(root, lane, { ...options,
     reuse: () => {

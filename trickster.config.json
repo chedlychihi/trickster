@@ -17,7 +17,7 @@
   "lanes": [
     {
       "name": "docs",
-      "command": "node --test --test-timeout=300000 test/phase4b-docs.test.js test/phase1-neutral.test.js test/tools/ci.test.js test/fewer-tokens.test.js test/session-checkpoint-skills.test.js test/ui-rules.test.js",
+      "command": "node --test --test-timeout=300000 test/phase4b-docs.test.js test/phase1-neutral.test.js test/tools/ci.test.js test/fewer-tokens.test.js test/session-checkpoint-skills.test.js test/ui-rules.test.js test/switch-part-f.test.js",
       "files": [
         "skills/**",
         "rules/**",
@@ -30,7 +30,8 @@
         "test/fewer-tokens.test.js",
         "test/session-checkpoint-skills.test.js",
         "test/helpers/**",
-        "test/ui-rules.test.js"
+        "test/ui-rules.test.js",
+        "test/switch-part-f.test.js"
       ]
     },
     {
@@ -125,7 +126,7 @@
     },
     {
       "name": "install",
-      "command": "node --test --test-timeout=300000 test/setup-install.test.js test/setup-install-part2.test.js test/setup-install-lows.test.js test/setup-install-review.test.js test/phase8-update-safety.test.js test/journeys/update.test.js test/journeys/update-settings.test.js test/journeys/update-plugin.test.js test/journeys/setup.test.js test/journeys/plugin-main-checkout.test.js test/plugin-install.test.js test/dev-pin.test.js",
+      "command": "node --test --test-timeout=300000 test/setup-install.test.js test/setup-install-part2.test.js test/setup-install-lows.test.js test/setup-install-review.test.js test/phase8-update-safety.test.js test/journeys/update.test.js test/journeys/update-settings.test.js test/journeys/allow-later.test.js test/journeys/update-plugin.test.js test/journeys/setup.test.js test/journeys/plugin-main-checkout.test.js test/plugin-install.test.js test/dev-pin.test.js",
       "files": [
         "scripts/install/**",
         "test/setup-install.test.js",
@@ -140,7 +141,8 @@
         "test/journeys/plugin-main-checkout.test.js",
         "test/plugin-install.test.js",
         "test/dev-pin.test.js",
-        "test/helpers/**"
+        "test/helpers/**",
+        "test/journeys/allow-later.test.js"
       ]
     },
     {
