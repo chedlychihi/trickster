@@ -27,9 +27,9 @@ function nextMorning(morning = "08:00", now = new Date()) {
 /** Ends Away: the keys go, the mode reads as the config's default again */
 const endAway = (root) => { unset(root, "trickster.mode"); unset(root, "trickster.awayUntil"); };
 
-/** When Away's time ran out (docs/specs/switch-part-d.md, value 3), recorded once; a failed write never blocks (fail open) */
-function recordEnded(root) {
-  try { if (!read(root, "trickster.awayEndedAt")) git(root, "config", "--local", "trickster.awayEndedAt", new Date().toISOString()); } catch { /* read-only or locked config: Away still ends */ }
+/** When Away's time ran out (docs/specs/switch-part-d.md, value 3): its awayUntil, recorded once; a failed write never blocks (fail open) */
+function recordEnded(root, until) {
+  try { if (!read(root, "trickster.awayEndedAt")) git(root, "config", "--local", "trickster.awayEndedAt", new Date(Number.isFinite(until) ? until : Date.now()).toISOString()); } catch { /* read-only or locked config: Away still ends */ }
 }
 /** The time Away ran out while the owner was away, or null: unreadable, future, over 24 h old, or Away on again counts as none */
 function awayEndedAt(root, now = Date.now()) {
@@ -47,7 +47,7 @@ function currentMode(root, config) {
     git(root, "config", "--local", "trickster.awayUntil", new Date(until).toISOString());
   }
   if (until > Date.now()) return "Away";
-  recordEnded(root);
+  recordEnded(root, until);
   endAway(root);
   return config.modes.default;
 }

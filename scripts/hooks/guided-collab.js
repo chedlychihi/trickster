@@ -85,6 +85,8 @@ function endedLine() {
   try {
     const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
     const mode = require("../lib/workflow-mode");
+    // read the mode first: an Away whose time ran out unnoticed is recorded now, so this prompt clears it
+    try { const config = require("../lib/config").loadConfig(root); if (config) mode.currentMode(root, config); } catch { /* an unreadable mode: the marker as it is */ }
     const at = mode.awayEndedAt(root);
     mode.clearEnded(root);
     return at ? `Away ended at ${at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}: the summary waited for you (the session hand-off: trickster story handoff).` : null;
