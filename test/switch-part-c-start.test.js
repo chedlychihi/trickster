@@ -103,12 +103,12 @@ test("ensure from a worktree's CLI runs the pinned copy, its watcher follows the
   const pinned = saveCopy(p.main);
   const state = path.join(p.main, ".trickster");
   const pids = [];
-  t.after(() => killIfOurs(pids, p.dir));
+  t.after(() => { try { pids.push(JSON.parse(fs.readFileSync(path.join(state, "dashboard.json"), "utf8")).pid); } catch { /* none started */ } killIfOurs(pids, p.dir); });
   const env = { ...process.env, TRICKSTER_GH: path.join(ROOT, "test", "helpers", "fake-gh.js"), FAKE_GH_FILE: path.join(p.dir, "gh.json") };
-  const ran = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "dashboard", "--ensure"], { cwd: p.wt, env, encoding: "utf8", windowsHide: true, timeout: scaled(60000) });
+  const ran = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "dashboard", "--ensure"], { cwd: p.wt, env, encoding: "utf8", windowsHide: true, timeout: scaled(150000) });
+  assert.equal(ran.status, 0, `${ran.stdout}${ran.stderr}`); // ensure's own start wait is 90 s scaled: this one is longer
   const record = JSON.parse(fs.readFileSync(path.join(state, "dashboard.json"), "utf8"));
   pids.push(record.pid);
-  assert.equal(ran.status, 0, ran.stderr);
   const answer = await getJson(record.port, "/api/ping");
   assert.equal(typeof answer?.code, "string", JSON.stringify(answer));
   assert.equal(real(answer.code), real(pinned), "the dashboard runs the pinned copy, not the worktree's CLI");

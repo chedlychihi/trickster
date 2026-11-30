@@ -92,3 +92,16 @@ test("self-update: a copy that fails twice is given up, never started", { timeou
   await until(() => w.counts.reads >= 8, undefined, "a few more pin checks");
   assert.deepEqual([w.started, w.counts.checks], [[], 2]);
 });
+
+// A1 under load (#377): a below-normal dashboard can take over 20 s to start, so ensure waits on what happens (its pid
+// file, or the dashboard's exit) with headroom, never on a fixed 20 s
+test("ensure: a dashboard that exits before it starts is named as such, with its exit code", { timeout: scaled(120000) }, async (t) => {
+  const p = project(t);
+  const state = path.join(p.main, ".trickster");
+  const code = path.join(p.dir, "copy é");
+  fs.mkdirSync(path.join(code, "bin"), { recursive: true });
+  fs.writeFileSync(path.join(code, "bin", "trickster.js"), "process.exitCode = 3;\n");
+  const done = await lib("dashboard", "ensure.js").ensureDashboard({ main: p.main, state, mode: "Normal", code: { dir: code, sha: SHA } });
+  assert.equal(done.action, "failed");
+  assert.match(done.line, /exited \(code 3\)/);
+});
