@@ -4,7 +4,7 @@ Every feature of the first project's original workflow, as core / project-only /
 owns this file except the Dashboard section (story #31). It is the one checklist for switching the first project to
 the trickster plugin: a missing feature is looked up here first.
 
-**Core rows done: 185 of 277** (30-11; Dashboard 55 of 106, Workflow 130 of 171). Counted from the rows: one per table
+**Core rows done: 190 of 277** (30-11; Dashboard 55 of 106, Workflow 135 of 171). Counted from the rows: one per table
 line, the status the first word of Trickster today, core when its Story cell does not start with project-only or dropped.
 
 **Switch triage (owner 30-11).** Every core row not done is a must before the first project switches. The release
@@ -338,7 +338,7 @@ done, 29 partial, 43 missing (13 of them project-only, 1 dropped).
 | Custom agents run from the main conversation | CLAUDE.md:59-62 | done rules/workflow-block.md:1-6; rules/workflow.md:12 | n/a | |
 | Git workflow: a branch from the base per change, ship, other people's PRs, pointers for moved files | CLAUDE.md:64-77 | done rules/collaborating.md:27-36 | n/a | The MVP run with the dev application and migrations (CLAUDE.md:73-79) are project-only. |
 | Writing docs: one rule per line, one home, size caps (CLAUDE.md 8 KB, a new doc 15 KB) | AGENTS.md:35-42 | done rules/doc-templates.md:17-22; audit/doc-sizes.js:1-61 | n/a | |
-| Clean code ratchets: short files, shared helpers, silent catches | AGENTS.md:22-33 | partial audit/doc-lines.js:1-26 (docs only), audit/near-copies.js:1-215 | #27 | Code files over 800 lines and silent catches are #27's list. |
+| Clean code ratchets: short files, shared helpers, silent catches | AGENTS.md:22-33 | partial audit/doc-lines.js:1-26 (docs only), audit/near-copies.js:1-215, audit/smells.js:1-110 (silent catches) | #27 | Code files over 800 lines are #27's list. |
 | Agent reports | docs/rules/agent-reports.md:1-7 | done rules/agent-reports.md:1-14 | n/a | |
 | Agent traps | docs/dev/agent-traps.md:1-17 | done rules/agent-traps.md:1-28 | n/a | |
 | Collaborating: what to type, branches | docs/dev/collaborating.md:1-60 | done rules/collaborating.md:1-41 | n/a | Its release steps: #66. |
@@ -349,8 +349,8 @@ done, 29 partial, 43 missing (13 of them project-only, 1 dropped).
 | Taste (the owner's design picks, read before a spec question) | docs/rules/taste.md:1-56 | done rules/taste.md (template), docs/rules/taste.md (this repo's lines) | #24 | The store imports it as decisions (scripts/qa/story-store.js:50). |
 | UX references per screen kind | docs/rules/ux-references.md:1-74 | done rules/ux-references.md, skills/references/SKILL.md:1-49 | #24 | |
 | Web design (pages, screenshots) | docs/rules/web-design.md:1-141 | done rules/web-design.md | #24 | For UI projects. |
-| Toolbox: every script with its header | docs/dev/toolbox.md:1-208; scripts/qa/toolbox.js:1-82 | missing | #260 | Its audit fails on a script without a header. |
-| Checks concept: PR checks, nightly, release | docs/dev/qa.md:1-396 | partial docs/specs/trickster.md:302 (`check --all` before a release); docs/specs/ship-merge.md | #243 | The QA games and suites are project-only. |
+| Toolbox: every script with its header | docs/dev/toolbox.md:1-208; scripts/qa/toolbox.js:1-82 | done audit/docs-hygiene.js:1-77 (`no-header`) | n/a | `doctor --audit` fails on a script under `runtime.scanRoots` without a header; no generated toolbox doc (#379). |
+| Checks concept: PR checks, nightly, release | docs/dev/qa.md:1-396 | done docs/checks.md | n/a | The QA games and suites are project-only; the nightly run is dropped (#379). |
 | Application rules: application code, screens, cards, modules, visual templates, game references | .claude/rules/ (2 files); docs/rules/ (9 files and cards/, templates/) | partial rules/screens.md, rules/visual-templates.md | project-only: the application's own rules | The screens and visual-templates rules are ported (#364); the application's own rules stay project-only. |
 
 ### Story store
@@ -441,7 +441,7 @@ gaps.
 | Code graph of origin/<base>, refreshed after merges | scripts/qa/graph-refresh.js:1-66 | missing | #19 | Step 13: worktree sessions don't see the graph. |
 | Dashboard restarted when a merge changed its code | scripts/lib/dashboard-restart.js:1-64 | partial `dashboard --restart` (dashboard/launch.js:1-4), by hand | #232 | |
 | Session start: the dashboard and the watcher | scripts/dev-up.js:1-157 | partial dashboard/ensure.js:5 (`dashboard --ensure`) | #259 | Same story as the watcher row. The dev application is project-only. |
-| Docs: dead paths in the docs | scripts/docs-check.js:1-72 | partial skills/docs-check/SKILL.md:17 (by hand) | #260 | |
+| Docs: dead paths in the docs | scripts/docs-check.js:1-72 | done audit/docs-hygiene.js:1-77 (`dead-path`) | n/a | #379. |
 | Docs a change should have touched | scripts/docs-impact.js:1-55 | done scripts/checks/docs-impact.js:1-11 (`doctor --docs-impact`) | n/a | |
 | A built spec moves to done/ | scripts/specs-done.js:1-77 | done scripts/checks/specs-done.js:1-41 | n/a | |
 | A feature's PR comes with its spec and tests | scripts/check-feature-tests.js:1-72 | done scripts/checks/feature-tests.js:1-82 | n/a | |
@@ -453,8 +453,8 @@ gaps.
 | Before / after pictures of a changed screen | scripts/qa/before-after.js:1-215 | partial lanes/screenshots.js:1-123 (the screenshot lane) | #24 | |
 | Screen kinds against the UX library | scripts/qa/ux-kinds.js:1-61 | missing | #24 | |
 | Audit: doc sizes, doc templates, near copies, ratchet baselines | scripts/audit/doc-sizes.js, doc-templates.js, near-copies.js, baseline.js | done audit/doc-sizes.js:1-61, doc-templates.js:1-59, near-copies.js:1-215, baseline.js:1-33 | n/a | |
-| Audit: silent catches, import cycles, hidden child windows, duplicate keys | scripts/audit/rules.js:1-310, import-cycles.js:1-130, hidden-children.js:1-149, duplicates.js:1-106 | missing | #27 | |
-| Audit: docs keep no prompt for an agent | scripts/audit/docs-guard.js:1-78 | missing | #27 | Not yet on #27's list. |
+| Audit: silent catches, import cycles, hidden child windows, duplicate keys | scripts/audit/rules.js:1-310, import-cycles.js:1-130, hidden-children.js:1-149, duplicates.js:1-106 | done audit/smells.js:1-110 (`codeSmells` ratchet) | n/a | #379. |
+| Audit: docs keep no prompt for an agent | scripts/audit/docs-guard.js:1-78 | done audit/docs-hygiene.js:1-77 (`agent-prompt`) | n/a | #379. |
 | Audit: button routes, missing texts, picture parts | scripts/audit/routes.js, texts.js, parts-keys.js | missing | project-only: the application's code | |
 | QA nights, simulations, database tests, coverage, problems, health | scripts/qa.js:1-453; sim.js; test-db.js; scripts/qa/ (25 files) | missing | project-only: QA games and simulations | The nightly run of changed modules: #243. |
 | Chat-service reports of checks and runs | scripts/qa/report-card.js:1-126, ci-board.js:1-155, ci-summary.js:1-42 | missing | project-only: the chat service | |

@@ -300,7 +300,7 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
   Changed-files planning of the check (part 3) comes later.
   Status: tests-first commits `22a6115`, `7b6165f`; built (area lanes and collect certification with command/files fingerprints).
 - "Before a release" = `trickster check --all` (`releaseRunsAll`): every lane, no cache. A project's release tooling is
-  its own extension.
+  its own extension. The checks in one page: [checks](../checks.md).
 - `state.retentionDays: 30` covers check results, runs, screenshots and logs; stories, facts and hand-offs never expire.
 - Dashboard: `dashboard.port` 7777, bound to 127.0.0.1, no auth (local only).
 - Job card: the project bits come from `project.brief` (one paragraph: what the project is) and `codex.worktreeRoot`;
@@ -582,7 +582,7 @@ Next order, estimate; each spec's `Depends on`), lanes, parked, postponed, merge
 the sweep's Path question shows it (OK sets the batch); the dashboard head and Today show the Plan. Specs: [planner](planner.md), [spec-aware-planner](spec-aware-planner.md).
 
 CPU cap (#86, #223) built: a capped check warns at its start, names the cap in a lane's timeout reason, runs Windows lane
-children on every CPU except 0-1, and doctor names the cap (`scripts/lib/cpu.js`, `test/cpu-cap.test.js`). Hook shell-traps (#295) prints a prompting command's prompt-free way.
+children on every CPU except 0-1, and doctor names the cap (`scripts/lib/cpu.js`, `test/cpu-cap.test.js`). Hook shell-traps (#295) prints a prompting command's prompt-free way. Switch must part E (#379) built: `doctor --audit` counts code smells on the `codeSmells` ratchet and reports docs hygiene, `check` ends with a Slowest line; spec [switch-part-e](switch-part-e.md).
 
 Work router part 1 (#300) built: card save routes each card tiny, normal or risky from its Files and Build
 (`scripts/story/route.js`, `prGate.router`); the tiny route replaced the light path (#76) in config format 5; the

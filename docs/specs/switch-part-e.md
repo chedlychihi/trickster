@@ -91,3 +91,6 @@ Extended: test/journeys/lanes.test.js (the Slowest line), test/phase4b-docs.test
 
 Spec from the owner's values of 30-11 (story #379). Tests first: the "Tests first: #379" commit (12
 failing for the missing behaviour; the no-Slowest-line guard passes today).
+
+Built: commits for the smell audit and ratchet, docs hygiene (28 script headers added), the Slowest line, and
+`docs/checks.md`; this repo sets `runtime.scanRoots` to bin, scripts and hooks and records `code-smells.json`.
