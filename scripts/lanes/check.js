@@ -98,7 +98,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
       const results = await lanes(ctx, plan, { failFast: opts.failFast });
       if (stopped = results.some((item) => item.status === "stopped")) return { code, sha: before.sha, lanes: names };
       if (custom && !results.some((item) => item.status === "red")) {
-        const result = await runLane(ctx.root, { name: "local-check", command: ctx.config.prGate.localCheck }, { trust: ctx.trust, pass: ctx.config.env.pass });
+        const result = await runLane(ctx.root, { name: "local-check", command: ctx.config.prGate.localCheck }, { trust: ctx.trust, pass: ctx.config.env.pass, keep: ["TRICKSTER_HEAVY_HELD"] }); // it may run trickster check itself
         results.push(result); console.log(`local-check: ${result.status}`);
       }
       if (results.some((item) => item.status === "red")) return { code, sha: before.sha, lanes: names };
@@ -133,10 +133,10 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
 async function main(args, cwd = process.cwd()) {
   const opts = options(args);
   const ctx = context(cwd);
-  // started under a slot holder (ship's custom localCheck, a Codex agent): its slot covers this check, never a wait on it
-  const holder = Number(process.env.TRICKSTER_HEAVY_HELD);
-  if (Number.isInteger(holder) && holder > 0 && holder !== process.pid && require("../lib/parent-watch").pidAlive(holder)) return (await runCheck(ctx, opts)).code;
-  const { acquireHeavy } = require("../lib/heavy-slot");
+  const { acquireHeavy, holdsSlot } = require("../lib/heavy-slot");
+  // started under a slot holder (ship's custom localCheck, a Codex agent) that holds a slot of this lock folder: its slot
+  // covers this check, never a wait on it; a marker naming any other process is ignored
+  if (await holdsSlot(Number(process.env.TRICKSTER_HEAVY_HELD))) return (await runCheck(ctx, opts)).code;
   const { lockFolder } = require("../lib/artifacts");
   let said = false;
   const inUse = () => { try { return require("node:fs").readdirSync(lockFolder()).filter((name) => /^heavy-\d+\.json$/.test(name)).length; } catch { return 0; } };

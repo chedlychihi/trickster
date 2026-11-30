@@ -52,10 +52,12 @@ function attempt(root, lane, env, signal, onTail) {
   });
 }
 
+// `keep`: names put back after the scrub for this run only (the custom local check keeps the heavy-slot marker, #375)
+const kept = (scrubbed, env, keep) => ({ ...scrubbed, ...Object.fromEntries(keep.filter((name) => env[name] !== undefined).map((name) => [name, env[name]])) });
 /** on a CPU-capped machine a lane's product timeouts scale by 3 (#323); a value kept through env.pass wins */
 const withLoadFactor = (env) => (cpuCap().capped && env.TRICKSTER_LOAD_FACTOR === undefined ? { ...env, TRICKSTER_LOAD_FACTOR: "3" } : env);
 
-async function runLane(root, lane, { trust = trustDir(root), pass = [], env = process.env,
+async function runLane(root, lane, { trust = trustDir(root), pass = [], env = process.env, keep = [],
   reuse, save, onWait = console.log, signal, onTail } = {}) {
   if (!trust) throw new Error(`not in a git checkout: ${root}`);
   const startedAt = new Date().toISOString();
@@ -76,7 +78,7 @@ async function runLane(root, lane, { trust = trustDir(root), pass = [], env = pr
     if (signal?.aborted) return stopped();
     const reused = await reuse?.(); // after acquiring: another worktree may have just saved a green result
     const cached = reused?.status ? reused : null; // { command }: run that narrower command (the per-file cache, #375)
-    const one = cached || await attempt(root, reused?.command ? { ...lane, command: reused.command } : lane, withLoadFactor(scrubEnvironment(env, pass)), signal, onTail);
+    const one = cached || await attempt(root, reused?.command ? { ...lane, command: reused.command } : lane, withLoadFactor(kept(scrubEnvironment(env, pass), env, keep)), signal, onTail);
     if (!cached) await save?.(one); // publish before releasing the lock
     return { ...one, name: lane.name, startedAt, seconds: (performance.now() - start) / 1000,
       attempts: cached ? [] : [one], ...(waited ? { waited, output: `${waited}\n${one.output || ""}` } : {}) };

@@ -4,12 +4,13 @@ const path = require("node:path");
 const { randomUUID } = require("node:crypto");
 const { tryMachineLock, lockFolder, pauseAsync } = require("./artifacts");
 const { pidAlive } = require("./parent-watch");
-const { processStart, ownStart, sameStart } = require("./process-start");
+const starts = require("./process-start"); // through the module: a test stubs processStart
 
 const slotsOf = (mode) => (["Light", "Night"].includes(mode) ? 1 : 2);
 const cloneKey = (dir) => { try { return fs.realpathSync.native(dir); } catch { return path.resolve(dir); } };
 let lastAt = 0;
-const verdicts = new Map(); // row id -> its pid still runs the process that wrote it (a row's identity never changes)
+const dead = new Set(), asked = new Map(); // row ids whose pid runs another start (never turns back); row id -> last query
+const ASK_EVERY = 10000; // a live row's start is asked again at most this often (a PowerShell spawn on Windows)
 
 /** This clone's ships waiting for a heavy slot (#375), in the order they take it: planner rank (none last), then request order.
  * A row whose pid now runs another process (Windows reuses pids) is a crashed ship's: its start differs, so it is skipped. */
@@ -20,12 +21,13 @@ async function waiting(clone, folder = lockFolder()) {
   const rows = names.flatMap((name) => {
     try { const row = JSON.parse(fs.readFileSync(path.join(folder, name), "utf8")); return row.clone === key && pidAlive(row.pid) ? [row] : []; } catch { return []; }
   });
-  for (const row of rows) {
-    if (!row.start || verdicts.has(row.id)) continue;
-    const start = row.pid === process.pid ? await ownStart() : await processStart(row.pid).catch(() => null);
-    if (start) verdicts.set(row.id, sameStart(start, row.start)); // a failed query is never kept: the row counts as live
+  for (const row of rows) { // a matched row is asked again: its process may end and Windows give the pid to another
+    if (!row.start || dead.has(row.id) || Date.now() - (asked.get(row.id) ?? -Infinity) < ASK_EVERY) continue;
+    asked.set(row.id, Date.now());
+    const start = row.pid === process.pid ? await starts.ownStart() : await starts.processStart(row.pid).catch(() => null);
+    if (start && !starts.sameStart(start, row.start)) dead.add(row.id); // a failed query: the row counts as live
   }
-  const live = rows.filter((row) => verdicts.get(row.id) !== false);
+  const live = rows.filter((row) => !dead.has(row.id));
   const rank = (row) => (Number.isFinite(row.rank) ? row.rank : Infinity);
   return live.sort((a, b) => rank(a) - rank(b) || a.at - b.at || String(a.id).localeCompare(String(b.id)));
 }
@@ -42,7 +44,7 @@ async function acquireHeavy({ mode, job, story, clone, branch, rank, onWait = co
   if (clone) {
     lastAt = Math.max(Date.now(), lastAt + 1);
     me = randomUUID();
-    const row = { id: me, pid: process.pid, start: await ownStart(), clone: cloneKey(clone), branch, story, rank: Number.isFinite(rank) ? rank : null, at: lastAt };
+    const row = { id: me, pid: process.pid, start: await starts.ownStart(), clone: cloneKey(clone), branch, story, rank: Number.isFinite(rank) ? rank : null, at: lastAt };
     fs.mkdirSync(folder, { recursive: true });
     mine = path.join(folder, `heavy-wait-${me}.json`);
     fs.writeFileSync(mine, JSON.stringify(row));
@@ -66,4 +68,20 @@ async function acquireHeavy({ mode, job, story, clone, branch, rank, onWait = co
   } finally { if (mine) fs.rmSync(mine, { force: true }); }
 }
 
-module.exports = { acquireHeavy, waiting };
+/** #375: `pid` holds a heavy slot of this lock folder now (alive, its start the one saved in the slot; an unanswered start
+ *  query counts as it): a `trickster check` it started (TRICKSTER_HEAVY_HELD) runs in that slot */
+async function holdsSlot(pid, folder = lockFolder()) {
+  if (!Number.isInteger(pid) || pid <= 0 || pid === process.pid || !pidAlive(pid)) return false;
+  let names = [];
+  try { names = fs.readdirSync(folder).filter((name) => /^heavy-\d+\.json$/.test(name)); } catch { return false; }
+  for (const name of names) {
+    let slot;
+    try { slot = JSON.parse(fs.readFileSync(path.join(folder, name), "utf8")); } catch { continue; }
+    if (slot.pid !== pid) continue;
+    const start = await starts.processStart(pid).catch(() => null);
+    return !start || !slot.start || starts.sameStart(start, slot.start);
+  }
+  return false;
+}
+
+module.exports = { acquireHeavy, waiting, holdsSlot };
