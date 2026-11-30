@@ -53,7 +53,7 @@ function baseGate(root, base) {
     try { return git(root, "show", `origin/${base}:${file}`); } catch { return null; }
   };
   const text = show(CONFIG_FILE);
-  if (text === null) throw new Error(`origin/${base} has no ${CONFIG_FILE} yet: this is the install PR, which adds it. Merge it on GitHub (gh pr merge); the merge gate applies from the next PR`);
+  if (text === null) throw new Error(`origin/${base} has no ${CONFIG_FILE} yet: this is the install PR, which adds it. Merge it on GitHub's page; the merge gate applies from the next PR`);
   const config = parseConfig(text, `origin/${base}:${CONFIG_FILE}`);
   return { config, template: show(config.prGate.prTemplate.replace(/\\/g, "/").replace(/^\.\//, "")) };
 }

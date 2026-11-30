@@ -96,6 +96,72 @@ for (const command of ["git stash", "git stash push -u -m x", "git stash pop", "
   });
 }
 
+// #375 (docs/specs/switch-part-a.md, Spec value 1): a PR merges only through `trickster merge` (its merge gate); gh's own
+// merge is refused in every form a tool call can take, with its own message naming `trickster merge`
+const GH_MERGES = [
+  "gh pr merge 5", "gh pr merge 5 --squash --delete-branch", "gh pr merge https://github.com/o/r/pull/5 --merge",
+  "gh pr merge feature/x --auto", "gh -R o/r pr merge 5", "gh --repo o/r pr merge 5", "gh.exe pr merge 5",
+  "C:/Users/x/bin/gh.exe pr merge 5", "git fetch && gh pr merge 5", "gh pr view 5; gh pr merge 5", "echo y | gh pr merge 5",
+  "pwsh -c \"gh pr merge 5\"", "powershell -Command \"gh pr merge 5 --squash\"", "bash -c 'gh pr merge 5'", "cmd /c gh pr merge 5",
+  "cmd.exe /c \"gh pr merge 5\"", "iex \"gh pr merge 5\"", "Invoke-Expression 'gh pr merge 5'",
+  "gh api -X PUT repos/o/r/pulls/5/merge", "gh api --method PUT repos/o/r/pulls/5/merge -f merge_method=squash",
+  "gh api repos/o/r/pulls/5/merge -X PUT",
+];
+for (const command of GH_MERGES) {
+  test(`git-flags refuses gh's own PR merge, naming trickster merge: ${command}`, { timeout: 10000 }, () => {
+    for (const tool of ["Bash", "PowerShell"]) {
+      const done = run(command, tool);
+      assert.equal(done.code, 2, `${tool}: should refuse (stderr: ${done.stderr})`);
+      assert.match(done.stderr, /trickster merge/, `${tool}: ${done.stderr}`);
+      assert.doesNotMatch(done.stderr, /skips git hooks/, `${tool}: its own message, not the hook-skip one`);
+    }
+  });
+}
+for (const command of ["gh pr view 5", "gh pr list --state open", "gh pr create --title x --body-file C:/Users/x/body.md", "gh pr checks 5",
+  "gh api repos/o/r/pulls/5/merge", "gh api repos/o/r/pulls/5", "trickster merge 5", "trickster merge --train",
+  'git commit -m "use trickster merge, never gh pr merge"', 'gh pr create --title t --body "do not run gh pr merge 5"',
+  'echo "gh pr merge 5"', "cat notes/gh-pr-merge.md"]) {
+  test(`git-flags lets a gh call or text that merges nothing through: ${command}`, { timeout: 10000 }, () => {
+    for (const tool of ["Bash", "PowerShell"]) {
+      const done = run(command, tool);
+      assert.equal(done.code, 0, `${tool}: ${done.stderr}`);
+    }
+  });
+}
+
+// #375 fix round 1 (security review 1-6): more forms of gh's own merge, and the wrappers that hid a command's name
+const MERGE_FORMS = [
+  "gh pr -R o/r merge 5", "gh pr --repo=o/r merge 5", "gh pr --repo o/r merge 5", // -R after `pr`
+  "gh api -X PUT repos/o/r/pulls/$PR/merge", "gh api -X PUT repos/o/r/pulls/${n}/merge", "gh api -X PUT 'repos/o/r/pulls/1/merge?merge_method=squash'",
+  "gh api -X=PUT repos/o/r/pulls/1/merge", "gh api -Xput repos/o/r/pulls/1/merge", "gh api --method=put repos/o/r/pulls/1/merge",
+  "gh api graphql -f query='mutation{mergePullRequest(input:{pullRequestId:\"x\"}){clientMutationId}}'",
+  "gh api graphql -f query='mutation{enablePullRequestAutoMerge(input:{pullRequestId:\"x\"}){clientMutationId}}'",
+  "gh alias set mm 'pr merge'", "gh alias set --shell mm 'gh pr merge $1'",
+  // round 2 (security C): graphql by path or URL, an alias file
+  "gh api /graphql -f query='mutation{mergePullRequest(input:{})}'", "gh api https://api.github.com/graphql -f query='mutation{mergePullRequest(input:{})}'", "gh alias import aliases.yml",
+];
+const WRAPPERS = [(x) => `& { ${x} }`, (x) => `{ ${x}; }`, (x) => `if ($true) { ${x} }`, (x) => `1 | % { ${x} }`, (x) => `1 | ForEach-Object { ${x} }`,
+  (x) => `command ${x}`, (x) => `exec ${x}`, (x) => `nohup ${x}`, (x) => `echo 5 | xargs ${x}`, (x) => `timeout 60 ${x}`,
+  (x) => `Invoke-Expression -Command '${x}'`, (x) => `cmd /k ${x}`, (x) => `cmd /r ${x}`, (x) => `cmd /c"${x}"`,
+  // round 2 (security C): runner options with a value, nice, sudo, env -i, glued braces, PowerShell script-block runners
+  (x) => `echo 5 | xargs -n 1 ${x}`, (x) => `timeout -s KILL 60 ${x}`, (x) => `timeout --signal KILL 60 ${x}`, (x) => `nice -n 5 ${x}`,
+  (x) => `sudo -u me ${x}`, (x) => `env -i ${x}`, (x) => `& {${x}}`, (x) => `{${x}}`, (x) => `Invoke-Command -ScriptBlock { ${x} }`,
+  (x) => `icm { ${x} }`, (x) => `Start-Job { ${x} }`, (x) => `1 | ForEach-Object -Process { ${x} }`, (x) => `. { ${x} }`,
+  // round 3 (security D): POSIX options are case-sensitive: these take no value, so the next word is the command
+  (x) => `echo 5 | xargs -i ${x}`, (x) => `echo 5 | xargs -l ${x}`, (x) => `sudo -H ${x}`, (x) => `sudo -P ${x}`];
+const refusedAs = (command, message) => test(`git-flags refuses, with its own message: ${command}`, { timeout: 10000 }, () => {
+  for (const tool of ["Bash", "PowerShell"]) {
+    const done = run(command, tool);
+    assert.equal(done.code, 2, `${tool}: should refuse (stderr: ${done.stderr})`);
+    assert.match(done.stderr, message, `${tool}: ${done.stderr}`);
+  }
+});
+for (const command of [...MERGE_FORMS, ...WRAPPERS.map((wrap) => wrap("gh pr merge 5"))]) refusedAs(command, /trickster merge/);
+for (const command of WRAPPERS.map((wrap) => wrap("git commit --no-verify -m x"))) refusedAs(command, /skips git hooks/);
+test("git-flags lets an alias that merges nothing through: gh alias set co 'pr checkout'", { timeout: 10000 }, () => {
+  assert.equal(run("gh alias set co 'pr checkout'").code, 0);
+});
+
 test("hooks.json runs git-flags for Bash and PowerShell before a command", () => {
   const { hooks } = JSON.parse(fs.readFileSync(path.join(ROOT, "hooks", "hooks.json"), "utf8"));
   const entry = hooks.PreToolUse.find((one) => /Bash/.test(one.matcher) && /PowerShell/.test(one.matcher) && one.hooks.some((h) => /pinned\.js"? git-flags/.test(h.command)));
