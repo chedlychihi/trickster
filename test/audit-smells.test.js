@@ -87,6 +87,29 @@ test("ratchet: --update-baseline records the smells; one more fails; lowered, ad
   assert.match(back.stdout, /src\/a\.js: 1 silent-catch, baseline 0/);
 });
 
+test("ratchet: --update-baseline never raises a recorded count; the raised file stays a finding", (t) => {
+  const { p, put, run } = audited(t, { "src/a.js": `${HEAD}try { a(); } catch {}\n` });
+  assert.equal(run("--update-baseline").status, 0);
+  put("src/a.js", `${HEAD}try { a(); } catch {}\ntry { b(); } catch {}\n`);
+  run("--update-baseline");
+  const recorded = JSON.parse(fs.readFileSync(path.join(p.main, ".trickster-baselines", "code-smells.json"), "utf8"));
+  assert.equal(recorded["src/a.js:silent-catch"], 1);
+  const out = run();
+  assert.equal(out.status, 1, out.stdout);
+  assert.match(out.stdout, /src\/a\.js: 2 silent-catch, baseline 1/);
+});
+
+test("window-child: a parameter named exec is no child process call; a spawn taken from child_process is", (t) => {
+  const { run } = audited(t, {
+    "src/param.js": `${HEAD}function dir(root, { exec = (r) => r } = {}) { return exec(root); }\nmodule.exports = dir;\n`,
+    "src/taken.js": `${HEAD}const { spawn } = require("node:child_process");\nspawn("git", ["status"]);\n`,
+  });
+  const out = run();
+  assert.equal(out.status, 1, out.stdout);
+  assert.match(out.stdout, /src\/taken\.js: 1 window-child/);
+  assert.ok(!flagged(out.stdout, "src/param.js", "window-child"), out.stdout);
+});
+
 test("merge gate: judged by the base's baselines folder (none recorded there), a smell is a finding in its file", (t) => {
   const { p, run } = audited(t, { "src/a.js": `${HEAD}try { a(); } catch {}\n` });
   assert.equal(run("--update-baseline").status, 0);
@@ -135,4 +158,11 @@ test("no-header: a script whose first line is not a comment is found; //, /* and
   assert.equal(out.status, 1, out.stdout);
   assert.ok(flagged(out.stdout, "src/bare.js", "no-header"), out.stdout);
   for (const file of ["src/line.js", "src/block.js", "src/bin.js"]) assert.ok(!flagged(out.stdout, file, "no-header"), file);
+});
+
+test("no-header: a blank first line before the comment is no header (the header is the first line)", (t) => {
+  const { run } = audited(t, { "src/late.js": "\n// does x\nconst x = 1;\n" });
+  const out = run();
+  assert.equal(out.status, 1, out.stdout);
+  assert.ok(flagged(out.stdout, "src/late.js", "no-header"), out.stdout);
 });

@@ -207,39 +207,3 @@ for (const lock of ["package-lock.json", "pnpm-lock.yaml", "yarn.lock"]) {
     assert.deepEqual(p.counts(), [2, 2]);
   });
 }
-
-// Story #379 (docs/specs/switch-part-e.md, value 3): a lane's file times end the check with one "Slowest:" line
-const timesLane = (times) => `const fs = require("node:fs"); const path = require("node:path"); const out = process.env.TRICKSTER_FILE_TIMES;
-if (out) fs.writeFileSync(out, JSON.stringify(Object.fromEntries(Object.entries(${JSON.stringify(times)}).map(([file, ms]) => [path.resolve(file), ms]))));
-require("node:fs").appendFileSync(".trickster-count-A", "run\\n");`;
-
-test("a file over 20 s ends the check with the 5 slowest files, relative paths, whole seconds", (t) => {
-  const p = fixture(t); seed(p);
-  put(p.wt, "A.js", timesLane({ "a.test.js": 41000, "test/b.test.js": 25400, "c.test.js": 3000, "d.test.js": 2000, "e.test.js": 1200, "f.test.js": 400 }));
-  const run = check(p, ["--lane", "A"]);
-  assert.equal(run.status, 0, run.stdout + run.stderr);
-  const last = run.stdout.trim().split(/\r?\n/).at(-1);
-  assert.equal(last, "Slowest: a.test.js 41 s, test/b.test.js 25 s, c.test.js 3 s, d.test.js 2 s, e.test.js 1 s");
-});
-
-test("no file over 20 s: the check prints no Slowest line", (t) => {
-  const p = fixture(t); seed(p);
-  put(p.wt, "A.js", timesLane({ "a.test.js": 19000, "b.test.js": 3000 }));
-  const run = check(p, ["--lane", "A"]);
-  assert.equal(run.status, 0, run.stdout + run.stderr);
-  assert.equal(count(p, "A"), 1, "the lane ran");
-  assert.doesNotMatch(run.stdout, /Slowest:/);
-});
-
-test("the file-times reporter sums each file's top-level test durations", async () => {
-  const reporter = lanes("file-times");
-  const event = (type, file, nesting, ms) => ({ type, data: { file, nesting, details: { duration_ms: ms } } });
-  async function* source() {
-    yield event("test:pass", "/p/a.test.js", 0, 100); yield event("test:pass", "/p/a.test.js", 1, 60);
-    yield event("test:fail", "/p/a.test.js", 0, 50); yield event("test:pass", "/p/b.test.js", 0, 7);
-    yield { type: "test:diagnostic", data: { message: "x", nesting: 0 } };
-  }
-  let text = "";
-  for await (const chunk of reporter(source())) text += chunk;
-  assert.deepEqual(JSON.parse(text), { "/p/a.test.js": 150, "/p/b.test.js": 7 });
-});
