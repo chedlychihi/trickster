@@ -18,13 +18,12 @@ const oneLine = (text) => {
 };
 const real = (file) => { try { return fs.realpathSync.native(file).toLowerCase(); } catch { return null; } };
 
-/** The lines to show: one when a check fails or warns, one per missing tool that has an install command */
+/** The lines to show: one when a check fails or warns, one per missing tool (its install command, when it has one) */
 function noticeLines({ checks = [], tools = [] } = {}) {
   const lines = [];
   const open = checks.filter((one) => one?.level === "fail" || one?.level === "warn");
   if (open.length) lines.push(oneLine(`Setup: ${open.length} to fix: ${open[0].text} (trickster doctor --setup)`));
-  // shortcut: a missing tool without an install command gets no line (nothing to run); `trickster tools` lists it
-  for (const tool of tools) if (tool && !tool.installed && tool.install) lines.push(oneLine(`Missing tool ${tool.name}: you run ${tool.install}; trickster never runs it`));
+  for (const tool of tools) if (tool && !tool.installed) lines.push(oneLine(`Missing tool ${tool.name}${tool.install ? `: you run ${tool.install}; trickster never runs it` : ""}`));
   return lines;
 }
 

@@ -33,11 +33,12 @@ after the security spec pass (handoff `377-security-spec.md`, N1-N9 and A1-A33 t
    (atomic). One runner per clone at a time (`<state>/setup-check.lock`). Within the budget the hook shows the lines
    itself (`{ lines }`); past it, `{ background: true }`, and the UserPromptSubmit hook (guided-collab) shows them
    once: `takeSetupLines(state, top)` returns them only when `top` matches (realpath) and removes the file. Away:
-   `{ skipped: true }`, nothing started. The budget counts inside the welcome's limit: `worstCaseMs(env)` (identity
-   probes + orchestrate + the 1 s) stays at or under 14 s at any load factor.
+   `{ skipped: true }`, nothing started. The budget counts inside the welcome's limit: `worstCaseMs(env)` (the identity
+   probes, orchestrate and the setup check run side by side: the slowest of them plus the 1 s as margin) stays at or
+   under 14 s at any load factor.
    `noticeLines({ checks, tools })`: one setup line when a check fails or warns ("Setup: <n> to fix: <first text>
    (trickster doctor --setup)"), one line per missing tool ("Missing tool <name>: you run <install>; trickster never
-   runs it"); each line one line (controls and line breaks removed), at most 300 characters. Hooks print them as
+   runs it", or "Missing tool <name>" without an install); each line one line (controls and line breaks removed), at most 300 characters. Hooks print them as
    `systemMessage` (the user sees them), never in `additionalContext`.
 3. Suggested tools. `tools.suggested` is a list of `{ name, install }` (`install` optional); the default is the same
    six names (rtk, caveman, ponytail, graphify, ui-ux-pro-max, humanizer) as objects. `name` matches
@@ -131,8 +132,10 @@ commit (29 failing: tools 8, setup 9, start 9, the 3 rewritten dashboard-start t
 passes).
 Built 30-11 (the 29 pass): scripts/lib/config-tools.js (`tools`, `graph` keys; config.js at its line limit),
 scripts/install/suggested.js (`trickster tools`; no base given: origin/<base>, else origin/<live>, so a one-branch
-project with the default base `dev` still reads its config), scripts/hooks/setup-check.js and setup-runner.js (the
+project with the default base `dev` still reads its config; always `refs/remotes/origin/<branch>`, never a tag of that
+name, as in the graph check and baseGate), scripts/hooks/setup-check.js and setup-runner.js (the
 welcome runs its probes, orchestrate and the setup check side by side: worst case 12 s; a missing tool without an
-install command gets no line), ensure.js, self-update.js (`watchPin` every 60 s, hashing only when the saved SHA
+install command is named alone, owner 30-11), ensure.js, self-update.js (`watchPin` every 60 s, hashing only when the saved SHA
 changed), watcher.js (`claim`, `stopWatcher`), scripts/install/graph.js (called by `merge` and `merge --train`).
-The real run (A7 restart into a new watcher, A9 two clones) remains open.
+Fix round 1 (30-11): FORMAT 7 / `to: 7` after #384's 6, parseConfig runs every step from 5; `trickster tools` and
+`doctor --setup --json` carry the "you run it; trickster never runs it" label. The real run (A7 restart into a new watcher, A9 two clones) remains open.

@@ -50,7 +50,7 @@ function baseGate(root, base) {
   try { git(root, "check-ref-format", "--branch", base); } catch { throw new Error(`invalid base branch: ${base}`); }
   try { git(root, "fetch", "--quiet", "origin", `refs/heads/${base}:refs/remotes/origin/${base}`); } catch { throw new Error(`could not fetch origin/${base}; the merge gate reads the base's config`); }
   const show = (file) => {
-    try { return git(root, "show", `origin/${base}:${file}`); } catch { return null; }
+    try { return git(root, "show", `refs/remotes/origin/${base}:${file}`); } catch { return null; }
   };
   const text = show(CONFIG_FILE);
   if (text === null) throw new Error(`origin/${base} has no ${CONFIG_FILE} yet: this is the install PR, which adds it. Merge it on GitHub's page; the merge gate applies from the next PR`);

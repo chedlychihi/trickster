@@ -35,7 +35,7 @@ function graphAfterMerge(main, { config, base, env = process.env, spawn = realSp
   const busy = busyReason(main, base);
   if (busy) return { skipped: busy };
   const head = (ref) => spawnSync("git", ["rev-parse", ref], { cwd: main, encoding: "utf8", windowsHide: true }).stdout?.trim();
-  if (!head("HEAD") || head("HEAD") !== head(`origin/${base}`)) return { skipped: `the main checkout is not on origin/${base}` };
+  if (!head("HEAD") || head("HEAD") !== head(`refs/remotes/origin/${base}`)) return { skipped: `the main checkout is not on origin/${base}` };
   const command = graphifyProgram(main, env);
   if (!command) return { skipped: "no graphify on PATH" };
   const lock = path.join(trustDir(main), "graph.lock");

@@ -20,23 +20,26 @@ function suggestedTools(root, { base } = {}) {
   for (const branch of branches) {
     try {
       execFileSync("git", ["check-ref-format", "--branch", branch], { cwd: main, windowsHide: true, stdio: "ignore" });
-      const text = execFileSync("git", ["show", `origin/${branch}:${CONFIG_FILE}`], { cwd: main, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] });
+      const text = execFileSync("git", ["show", `refs/remotes/origin/${branch}:${CONFIG_FILE}`], { cwd: main, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] });
       return parseConfig(text, `origin/${branch}:${CONFIG_FILE}`).tools.suggested;
     } catch { /* not on origin, or unreadable: the next one */ }
   }
   return DEFAULTS;
 }
 
-/** The tools with whether this PC has them: [{ name, install, installed }] */
+// wherever an install command can reach Claude (doctor --setup --json, trickster tools), it is labelled the owner's
+const NOTE = "you run it; trickster never runs it";
+
+/** The tools with whether this PC has them: [{ name, install, note, installed }] */
 function toolStates(root, { env = process.env, home = env.USERPROFILE || env.HOME || os.homedir(), base } = {}) {
   const tools = suggestedTools(root, { base });
   const installed = installedTools(tools.map((one) => one.name), { home, env });
-  return tools.map((one) => ({ ...one, installed: installed.includes(one.name) }));
+  return tools.map((one) => ({ ...one, ...(one.install ? { note: NOTE } : {}), installed: installed.includes(one.name) }));
 }
 
 /** `trickster tools` */
 function main() {
-  for (const one of toolStates(process.cwd())) console.log(one.installed ? `✅ ${one.name}` : `❌ ${one.name}${one.install ? `: ${one.install}` : ""}`);
+  for (const one of toolStates(process.cwd())) console.log(one.installed ? `✅ ${one.name}` : `❌ ${one.name}${one.install ? `: ${one.install} (${NOTE})` : ""}`);
   return 0;
 }
 
