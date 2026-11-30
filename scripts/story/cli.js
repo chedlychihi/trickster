@@ -4,7 +4,8 @@
 //   add "<title>" [fields] [--step "<text>"]… [--by you]      fields: --details --kind --stage --needs --agent --pr --branch
 //   set <id> [fields] [--next] [--force "<reason>"]            --part --parts --parent [--force-split] --after <id|PR #n>…
 //                                                              --tag --size S|M|L --about --next-up --release --title --seen
-//   show <id> [--full] | log <id> | done <id> | undo <id> | delete <id> | move <id> [--before <id>]
+//   show <id> [--full] | log <id> | log --refused | done <id> | undo <id> (its last move, cli-moves.js) | restore [<copy>]
+//   list --all (old Done too) | delete <id> | move <id> [--before <id>]
 //   step <id> "<text>" [--question] | answer <id>.<n> "<text>" | step-done <id> <n> | step-undo <id> <n> | task <id> "<text>"
 //   tick <id> <n> [--by <who>] | untick <id> <n> | log <id> --kind <type> [--source|--verdict|--role|--sha|--pr|--exit …] "<text>"
 //   note <id> "<text>" | note-answered <id> "<what I did>" | picture <id> <file>… | merge <from> <into>

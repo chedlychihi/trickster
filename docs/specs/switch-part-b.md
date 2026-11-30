@@ -98,4 +98,8 @@ New test files, if any, are named in a lane in trickster.config.json (trap `new 
 
 ## Status
 
-Spec agreed with the owner 30-11 (story #376), spec review folded in. tests first: the "Tests first: #376" commit (18 failing; the Done rule and the card-only Build wait for an answer); not built.
+Spec agreed with the owner 30-11 (story #376), spec review folded in. Tests first: the "Tests first: #376" commits (18
+failing, then the Build-with-a-card and automatic-Done tests after the rulings of 30-11: the Done rule binds a fact's
+move only, a typed move to Done is its own resolution, `closedBy` means `closedBy.by === "merge"`; a card-only Build is
+allowed). Built: Spec values 1-7 (copies.js, moves.js, cli-moves.js, rules.js, watcher.js, planner.js idleLines,
+import/shape.js). Not built: the dashboard's Undo still posts a typed stage move (it does not call `story undo` yet).

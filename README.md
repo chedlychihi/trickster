@@ -86,6 +86,15 @@ Steps and log entries are typed (#313 part 2): a step is a `todo`, a `question` 
 a story keeps 10 open steps and a step 2000 characters, longer refused, never cut; `story log <id> --kind <type>` writes
 a typed entry with its fields (`--source`, `--verdict`, `--role`, `--sha`, `--pr`, `--exit`) or is refused naming them.
 `trickster update` types an older list (config format 4) and splits a story over 10 open steps.
+Story list safety (#376, `docs/specs/switch-part-b.md`): every write that changes `stories.json` first copies it to
+`<state>/backups/list/` (the last 50, plus 14 daily copies); `story restore` lists them, `story restore <copy>` checks
+one against its manifest, keeps the current list and reconciles the copy with the facts (facts.jsonl never replaced).
+A move logs its `from` and `before`; `story log <id>` shows "from → to", `story log --refused` the open refused moves;
+`story undo <id>` puts the last move back by a forced fact (refused after a later change, and for a subagent).
+An automatic move to Done needs a merge or a reasoned resolution; a saved job card stands in for Building's branch; the
+watcher clears a builder or test-writer absent from the running agents for 10 minutes. Done stories older than
+`stories.doneDays` (14) leave `story list` (`--all` shows them) and the dashboard's Done lists; `story orchestrate` and
+the In flight band print "Idle slot: #<id> is ready" per free builder slot (Light 0, Normal 2, Turbo 3, Away 1).
 Facts come from tools and hooks (#313 part 3): every fact carries `via` (`hook`, `tool` or `forced`); `trickster story fact <id> <core kind>`
 typed by hand is refused naming the tool (`merged`: `trickster merge`, `shipped`: `trickster ship`, `tests-written`, `built`, `approved`: the
 agent-stop hook, which reads the `fact: tests-written branch=<b> commit=<sha> failing=<n>`, `fact: built branch=<b> commit=<sha>` and
