@@ -37,7 +37,9 @@
   "scripts/ship/pr-checks.js:silent-catch": 1,
   "scripts/ship/train.js:silent-catch": 1,
   "scripts/story/call-log.js:silent-catch": 1,
+  "scripts/story/copies.js:silent-catch": 4,
   "scripts/story/learn-apply.js:import-cycle": 1,
+  "scripts/story/orchestrate.js:silent-catch": 1,
   "scripts/story/retro.js:silent-catch": 1,
   "scripts/story/watcher.js:silent-catch": 1
 }

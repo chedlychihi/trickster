@@ -23,8 +23,9 @@ function line(list, item, when) {
 }
 
 /** The list as the lines `story list` prints */
-function listText(list, { file } = {}) {
+function listText(list, { file, all = false, config } = {}) {
   const open = list.items.filter((item) => item.stage !== "done");
+  if (!all) list = { ...list, items: list.items.filter((item) => !require("./moves").oldDone(item, config)) }; // --all: every Done story
   const lines = [`Stories: ${file || "(this clone)"}`];
   const inbox = open.filter((item) => item.stage === "inbox");
   if (inbox.length) lines.push(`Inbox (${inbox.length}): ideas to triage`, ...inbox.map((item) => line(list, item, `${item.by}, ${day(item.addedAt)}`)));
@@ -65,6 +66,6 @@ function doneWhenLines(main, items) {
 const entries = (item) => (item.log || []).map((entry) => `  ${day(entry.at)}  ${entry.kind || "?"}  (${entry.by || "?"}): ${entry.text ?? ""}`);
 
 /** A story's stage log (when each stage began, by whom), then every log entry */
-const logText = (item) => [`#${item.id} ${item.title}`, ...(item.stageLog || []).map((entry) => `  ${day(entry.at)}  ${stageLabel(entry.stage)}  (${entry.by || "?"}${entry.why ? `: ${entry.why}` : ""})`), ...entries(item)].join("\n");
+const logText = (item) => [`#${item.id} ${item.title}`, ...(item.stageLog || []).map((entry) => `  ${day(entry.at)}  ${entry.from ? `${stageLabel(entry.from)} → ` : ""}${stageLabel(entry.stage)}  (${entry.by || "?"}${entry.why ? `: ${entry.why}` : ""})`), ...entries(item)].join("\n");
 
 module.exports = { listText, showText, logText };

@@ -5,7 +5,7 @@ const { context, source, git, template, requireRepo } = require("./context");
 const { checkBody, healBody } = require("../hooks/pr-format");
 const { withTurn } = require("./queue");
 const { syncBase } = require("./base");
-const { linkedStory } = require("./story");
+const { linkedStory, shipRank } = require("./story");
 const { runCheck } = require("../lanes/check");
 const { changedFiles } = require("../lanes/plan");
 const { auditChanged } = require("./merge-gate");
@@ -16,7 +16,7 @@ const { gh, ghJson } = require("../lib/gh");
 const { readChecks, report } = require("./pr-checks");
 const { refOf } = require("../story/clone");
 const { isProtected } = require("../lib/branches");
-const { acquireHeavy } = require("../lib/heavy-slot");
+const { acquireHeavy, waiting } = require("../lib/heavy-slot");
 const { currentMode } = require("../lib/workflow-mode");
 
 function options(args) {
@@ -89,9 +89,11 @@ async function ship(ctx, opts) {
     const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });
     let checked;
     try {
-      const slot = await acquireHeavy({ mode: currentMode(ctx.root, ctx.config), job: "ship-check", story: story?.id ?? opts.story ?? "-" });
+      const slot = await acquireHeavy({ mode: currentMode(ctx.root, ctx.config), job: "ship-check", story: story?.id ?? opts.story ?? "-",
+        clone: ctx.trust, branch: ctx.branch, rank: shipRank(store, story) });
+      process.env.TRICKSTER_HEAVY_HELD = String(process.pid); // a `trickster check` the lanes start takes no second slot
       try { checked = await runCheck(ctx, { light: true, story: opts.story, base, failFast: true }, { post: false }); }
-      finally { await slot.release(); }
+      finally { delete process.env.TRICKSTER_HEAVY_HELD; await slot.release(); }
     } catch (error) { return stop(4, `Light check red: ${error.message}`); }
     lanes = checked.lanes;
     if (checked.code) return stop(4, "Light check red; fix it and ship again");
@@ -130,7 +132,15 @@ async function ship(ctx, opts) {
     for (const one of steps) if (["running", "waiting"].includes(one.status)) one.status = one.status === "running" ? "red" : "skipped";
     ctx.recordWrite?.(); appendRun(ctx, "ship", { sha, lanes, status: code === 0 ? "green" : "red", reason, started }); }
 }
+/** `ship --queue` (#375): this clone's ships waiting for a heavy slot, in the order they take it */
+async function queueText(ctx) {
+  const rows = await waiting(ctx.trust);
+  const time = (at) => new Date(at).toTimeString().slice(0, 5);
+  console.log(rows.length ? rows.map((row) => `${row.branch}  story ${row.story}  rank ${row.rank ?? "-"}  waiting since ${time(row.at)}`).join("\n") : "No ship waits for a heavy slot in this clone");
+  return 0;
+}
 async function main(args, cwd = process.cwd()) {
+  if (args[0] === "--queue") return queueText(context(cwd));
   let opts;
   try { opts = options(args); } catch (error) { console.error(error.message); return 2; }
   const ctx = context(cwd);

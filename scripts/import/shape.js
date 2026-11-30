@@ -128,7 +128,14 @@ function validate(data, config) {
   unique(data.prs.map((pr) => pr.story), "prs stories");
   unique(data.prs.map((pr) => pr.number), "prs");
   const kept = (story) => Object.fromEntries(Object.entries(story).filter(([key]) => STORY_KEYS.includes(key)));
-  return { ...data, facts, stories: data.stories.map((story) => ({ ...kept(story), stage: waits.get(story.stage) || story.stage })) };
+  return { ...data, facts, stories: data.stories.map((story) => ({ ...kept(story), stage: waits.get(story.stage) || story.stage, ...moveLog(story.stageLog) })) };
+}
+
+/** An adapter's old moves kept as the story's move log (#376): every entry a known stage and time, else none kept */
+function moveLog(log) {
+  const valid = (one) => object(one) && STAGE_IDS.includes(one.stage) && (one.from === undefined || STAGE_IDS.includes(one.from)) && Number.isFinite(Date.parse(one.at));
+  if (!Array.isArray(log) || !log.length || !log.every(valid)) return {};
+  return { stageLog: log.map((one) => Object.fromEntries(["stage", "from", "at", "by", "why"].filter((key) => one[key] !== undefined).map((key) => [key, key === "by" || key === "why" ? String(one[key]).slice(0, 200) : one[key]]))) };
 }
 
 const countsOf = (data) => ({ stories: data.stories.length, facts: data.facts.length, steps: data.steps.length, handoffs: data.handoffs.length, shipQueue: data.shipQueue.length });
