@@ -32,4 +32,15 @@ function linkedStory(root, config, { id, branch, number, title } = {}) {
   return { store, story };
 }
 
-module.exports = { linkedStory };
+/** The story's place on the planner's path (`story plan --path`, 1 = first; #375's ship order); null: no story or off the path */
+function shipRank(store, story) {
+  if (!story) return null;
+  const list = store.read();
+  const facts = require("../story/facts").readFacts(store.factsFile).facts;
+  const kindOf = (id) => list.items.find((item) => item.id === id)?.kind || null;
+  const ctx = { facts, now: store.now(), clone: store.clone(), kindOf, config: store.config, specs: require("../story/specs").specSources(store, list.items) };
+  const at = require("../story/planner").rankPath(list, ctx).path.findIndex((entry) => entry.id === story.id);
+  return at < 0 ? null : at + 1;
+}
+
+module.exports = { linkedStory, shipRank };
