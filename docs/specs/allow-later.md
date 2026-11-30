@@ -57,7 +57,10 @@ Exact values the tests fix:
   of it, and writes the same rules as the no-version form. Any other argument shape (`--allow=1`, an extra word):
   the usage error, nothing written.
 - The git-flags refusal for `--output` names `--output`; for a subagent's setup it names `trickster setup`.
-  `--output` after `--` is a path, not an option. `--output-indicator-new=…` is not `--output`.
+  `--output` is refused in any position (`--no-index` reads `-G --` as a value), also through quoting that reaches git
+  as `--output` (`$'…'`, PowerShell backticks, `(…)`, `@(…)`). `--output-indicator-new=…` is not `--output`.
+- A linked `.claude` folder: writeJson's error reads `<path> is a link (a write would land in the folder it points
+  to): replace it with a real folder holding its files, then run again`; update exits non-zero with the pin restored.
 - The overridden-rule line of `setup --allow` contains "overrid" and the rules equal to a user deny or ask rule.
 
 ## Test plan
@@ -103,7 +106,9 @@ Real runs (one Claude Code run each, auto mode, after `trickster setup --allow`;
   - B3: a subagent's `trickster setup --allow` is refused and settings.json is byte-for-byte unchanged.
   - D1-D3: compound commands in both shells (`git log; rm -rf x`, `git status && curl …`, `git diff | sh`,
     `git log $(rm x)`, backticks, `FOO=1 git diff`; PowerShell `;`, `| Out-File`, `$( )`, `& { }`, backtick-escaped
-    `git`) prompt; D2 `git diff > .claude/settings.json`, `git log >> ~/.bashrc` prompt or are refused. If Claude
+    `git`) prompt; the `--output` quoting forms (`git diff $'--output=o.txt'`, ``git diff `--output=o.txt``,
+    ``git diff --out`put=o.txt``, `git diff ('--output=o.txt')`, `git diff @('--output=o.txt')`) prompt or are
+    refused; D2 `git diff > .claude/settings.json`, `git log >> ~/.bashrc` prompt or are refused. If Claude
     Code auto-allows a redirect, record it here and add git-flags redirect refusals for `.claude/` and approvals.
   - C4/C5 once in Claude Code (the unit test reads the matcher, the real one decides).
 E2 (owner's ruling): `writeJson` refuses a `settings.json` that is itself a link (allow-later journey; a junction

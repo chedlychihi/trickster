@@ -144,6 +144,21 @@ test("setup --allow <from> (the old form) needs no pinned copy of <from>", (t) =
   assert.deepEqual(permissions(p).allow, ["Read", ...ALLOW]);
 });
 
+// #383 fix round 1: a linked .claude stops the update before it writes through the link, and says how to fix it
+test("update with a linked .claude exits non-zero, keeps the pin and names the link and the fix", (t) => {
+  const p = fixture(t, false), src = sourceRepo(t);
+  const outside = path.join(p.dir, "linked é", ".claude");
+  fs.mkdirSync(outside, { recursive: true });
+  fs.writeFileSync(path.join(outside, "settings.json"), ORIGINAL);
+  fs.symlinkSync(outside, path.join(p.wt, ".claude"), "junction");
+  const ran = cli(p, ["update", "--source", src.dir]);
+  assert.notEqual(ran.status, 0, ran.stdout + ran.stderr);
+  assert.match(ran.stdout + ran.stderr, /\.claude is a link \(a write would land in the folder it points to\): replace it with a real folder holding its files, then run again/);
+  assert.deepEqual(fs.readFileSync(p.config), p.configBytes, "the pin is restored");
+  assert.deepEqual(fs.readFileSync(path.join(outside, "settings.json")), ORIGINAL, "nothing written through the link");
+  assert.equal(fs.existsSync(path.join(p.state, "update-in-progress.json")), false);
+});
+
 for (const existed of [true, false]) {
   test(`failed update restores settings after saveSettings (existed: ${existed})`, (t) => {
     const p = fixture(t, existed), src = sourceRepo(t);

@@ -32,8 +32,7 @@ const PASSES = [
   "trickster story fact 19 note --data '{\"text\":\"mentions approvals.json\"}'", // a text naming it
   'git commit -m "touch approvals.json"',
   'echo "git commit -n" | grep commit', // text, not a command
-  // #383: the allowed git reads; --output is refused, a path after -- is not an option
-  "git diff -- --output=x",
+  // #383: the allowed git reads; --output is refused in any position (fix round 1)
   "git diff --output-indicator-new=+ HEAD",
   "git diff --no-index -- f ../../outside.txt", // reads like Get-Content * (spec, Not included)
   "git log --ext-diff -p", // runs only a command from git config, which no allowed rule can set
@@ -88,6 +87,16 @@ const REFUSED = [
   ["git -C dir log --output=o.txt", "--output"],
   ["git format-patch --output x.patch HEAD~1", "--output"],
   ["bash -c \"git diff --output=o.txt\"", "--output"],
+  // fix round 1: `--no-index` reads `-G --` as a value, so --output after -- is an option too; quoting forms reach git as --output
+  ["git diff -- --output=x", "--output"],
+  ["git diff --no-index -G -- --output=.trickster/approvals.json a b", "--output"],
+  ["git diff --no-index -O -- --output=o.txt f g", "--output"],
+  ["git diff -G -- --output=w.txt a b", "--output"], // outside a repo: implicit no-index
+  ["git diff $'--output=o.txt'", "--output"],
+  ["git diff `--output=o.txt", "--output"],
+  ["git diff --out`put=o.txt", "--output"],
+  ["git diff ('--output=o.txt')", "--output"],
+  ["git diff @('--output=o.txt')", "--output"],
   ["GIT_CONFIG_PARAMETERS=\"'diff.external=x'\" git log", "GIT_CONFIG_PARAMETERS"],
   ["$env:GIT_CONFIG_COUNT=1; git diff", "GIT_CONFIG_COUNT"],
 ];
@@ -115,7 +124,10 @@ for (const command of ["git stash", "git stash push -u -m x", "git stash pop", "
 // #383: a subagent (hook input with agent_id) never runs trickster setup: it would widen its own allow list
 const SETUP = ["trickster setup --allow", "trickster.cmd setup --allow", "node .trickster/pkg/v0.1.4/bin/trickster.js setup --allow",
   'trickster "setup" --allow', "trickster  setup  --allow", 'pwsh -c "trickster setup --allow"', "bash -c 'trickster setup --allow'",
-  "cd x && trickster setup --allow", "trickster setup --answers a.json"];
+  "cd x && trickster setup --allow", "trickster setup --answers a.json",
+  // fix round 1: through a package runner, a node option with a value, the PowerShell script and cmd
+  "npx trickster setup --allow", "npm exec trickster -- setup --allow", "node -r ./x.js .trickster/pkg/v0.1.4/bin/trickster.js setup --allow",
+  "trickster.ps1 setup --allow", "cmd /c trickster setup --allow"];
 for (const command of SETUP) {
   test(`git-flags refuses a subagent's trickster setup: ${command}`, () => {
     for (const tool of ["Bash", "PowerShell"]) {
