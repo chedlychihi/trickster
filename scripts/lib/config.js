@@ -5,13 +5,13 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const CONFIG_FILE = "trickster.config.json";
-const FORMAT = 5; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
+const FORMAT = 6; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
 const MODES = ["Light", "Normal", "Turbo", "Away"];const KINDS = ["page", "lane", "agents", "skills", "stage", "importer", "override", "kind", "fact"];
 const { KINDS: STORY_KINDS, coreStage } = require("../story/stages");
 const { KINDS: FACT_KINDS, STORYLESS } = require("../story/facts");
 const { stageRepair } = require("./stage-repair");
 const { isThemeToken, isThemeValue } = require("../dashboard/tokens"); const PLANNER = require("./config-planner");
-const Router = require("./config-router"); // prGate.router (#300)
+const Router = require("./config-router"); const TOOLS = require("./config-tools"); // prGate.router (#300); tools, graph (#377)
 
 class ConfigError extends Error {
   constructor(message, errors = [message]) {
@@ -91,7 +91,7 @@ const SCHEMA = obj({
   modes: obj({ default: oneOf([...MODES, "Night"]), awayLengths: rule(list({ type: "number" }), (value) => value.length > 0 && value.every((hours) => hours > 0), "must be a list of hours above 0"),
     morning: rule(str, (value) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value), "must be a time like 08:00"), awayPriority: oneOf(["below-normal", "normal"]) }),
   playbook: obj({ team: str, owner: str }),
-  tools: obj({ suggested: list(str) }),
+  ...TOOLS.SCHEMA,
   references: list(obj({ name: referenceName, link: httpsLink,
     areas: rule(list(str), (value) => value.length > 0, "must have one or more areas"),
     researched: { type: "nullable", item: date } }, ["name", "link", "areas", "researched"])),
@@ -216,7 +216,7 @@ const DEFAULTS = {
   codex: { enabled: "auto", worktreeRoot: null },
   modes: { default: "Normal", awayLengths: [1, 3, 5], morning: "08:00", awayPriority: "below-normal" },
   playbook: { team: "docs/rules/team-playbook.md", owner: "docs/rules/owner-playbook.md" },
-  tools: { suggested: ["rtk", "caveman", "ponytail", "graphify", "ui-ux-pro-max", "humanizer"] },
+  ...structuredClone(TOOLS.DEFAULTS),
   references: [],
   referencesRejected: [],
   referenceMaxAgeDays: 180, merge: { trainMax: 6, trainWaitMinutes: 15 }, learn: require("./config-learn").DEFAULTS, handoff: require("./config-handoff").DEFAULTS, ...structuredClone(PLANNER.DEFAULTS),
@@ -250,7 +250,7 @@ function loadConfig(root) {
 function parseConfig(text, where = CONFIG_FILE) {
   let raw;
   try { raw = JSON.parse(text.replace(/^\uFEFF/, "")); } catch (error) { throw new ConfigError(`${where} is not valid JSON (${error.message})`); }
-  if (raw?.version < 5 && Object.hasOwn(raw.prGate || {}, "lightPath")) raw = require("./migrations").MIGRATIONS.find((step) => step.to === 5).config(raw); // a format 4 file before its update (#300)
+  if (isObject(raw) && (raw.version ?? 1) < 6) for (const to of [5, 6]) if ((raw.version ?? 1) < to) raw = require("./migrations").MIGRATIONS.find((step) => step.to === to).config(raw); // an older file before its update (#300, #377)
   const errors = validateConfig(raw);
   if (errors.length) throw new ConfigError(`${where}: ${errors.join("; ")}`, errors);
   return withDefaults(raw);

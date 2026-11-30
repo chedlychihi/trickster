@@ -416,7 +416,8 @@ approves its summary. Every key has a default; the values below are an example w
 
   "playbook": { "team": "docs/rules/team-playbook.md", "owner": "docs/rules/owner-playbook.md" },
 
-  "tools": { "suggested": ["rtk", "caveman", "ponytail", "graphify", "ui-ux-pro-max", "humanizer"] },   // never required
+  "tools": { "suggested": [{ "name": "rtk", "install": "winget install rtk-ai.rtk" }, { "name": "graphify" }] },   // { name, install? }: install only printed, read from origin/<base> (trickster tools)
+  "graph": { "afterMerge": false },  // true: `graphify update .` after trickster merge when graphify-out/graph.json exists
 
   "references": [],                  // picks: { name, link, areas: [<area>], researched: "YYYY-MM-DD" | null }
   "referencesRejected": [],          // { name, reason, date: "YYYY-MM-DD" }; never suggested again (case-insensitive)
