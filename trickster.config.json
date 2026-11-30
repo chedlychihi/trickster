@@ -35,7 +35,7 @@
     },
     {
       "name": "dashboard",
-      "command": "node --test --test-timeout=300000 test/phase6-dashboard.test.js test/phase6-launch.test.js test/board-redesign.test.js test/board-redesign-band.test.js test/board-redesign-cards.test.js test/board-redesign-client.test.js test/board-redesign-routes.test.js test/board-truth.test.js test/board-truth-rail.test.js test/board-truth-client.test.js test/board-scroll.test.js test/board-scroll-more.test.js test/what-changed.test.js",
+      "command": "node --test --test-timeout=300000 test/phase6-dashboard.test.js test/phase6-launch.test.js test/board-redesign.test.js test/board-redesign-band.test.js test/board-redesign-cards.test.js test/board-redesign-client.test.js test/board-redesign-routes.test.js test/board-truth.test.js test/board-truth-rail.test.js test/board-truth-client.test.js test/board-scroll.test.js test/board-scroll-more.test.js test/what-changed.test.js test/switch-part-c-start.test.js",
       "files": [
         "scripts/dashboard/**",
         "test/phase6-dashboard.test.js",
@@ -51,7 +51,8 @@
         "test/board-scroll.test.js",
         "test/board-scroll-more.test.js",
         "test/what-changed.test.js",
-        "test/helpers/**"
+        "test/helpers/**",
+        "test/switch-part-c-start.test.js"
       ]
     },
     {
@@ -125,7 +126,7 @@
     },
     {
       "name": "install",
-      "command": "node --test --test-timeout=300000 test/setup-install.test.js test/setup-install-part2.test.js test/setup-install-lows.test.js test/setup-install-review.test.js test/phase8-update-safety.test.js test/journeys/update.test.js test/journeys/update-settings.test.js test/journeys/update-plugin.test.js test/journeys/setup.test.js test/journeys/plugin-main-checkout.test.js test/plugin-install.test.js test/dev-pin.test.js",
+      "command": "node --test --test-timeout=300000 test/setup-install.test.js test/setup-install-part2.test.js test/setup-install-lows.test.js test/setup-install-review.test.js test/phase8-update-safety.test.js test/journeys/update.test.js test/journeys/update-settings.test.js test/journeys/update-plugin.test.js test/journeys/setup.test.js test/journeys/plugin-main-checkout.test.js test/plugin-install.test.js test/dev-pin.test.js test/switch-part-c-tools.test.js test/switch-part-c-setup.test.js",
       "files": [
         "scripts/install/**",
         "test/setup-install.test.js",
@@ -140,7 +141,9 @@
         "test/journeys/plugin-main-checkout.test.js",
         "test/plugin-install.test.js",
         "test/dev-pin.test.js",
-        "test/helpers/**"
+        "test/helpers/**",
+        "test/switch-part-c-tools.test.js",
+        "test/switch-part-c-setup.test.js"
       ]
     },
     {

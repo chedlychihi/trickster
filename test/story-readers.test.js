@@ -122,10 +122,12 @@ test("orchestrate: a merged PR with a part still open is not `merged-not-moved`;
 // ---------- extra c: the dashboard started silently
 
 const VERSION = "9.9.9";
+const SHA = "a".repeat(64); // the pinned copy's SHA the launcher starts from (docs/specs/switch-part-c.md, Spec values 4)
+const CODE = { dir: "pinned copy", sha: SHA };
 function launcher({ alive = true, answer = null, started = { pid: 777, port: 7777, url: "http://127.0.0.1:7777" } } = {}) {
   const calls = [];
   return { calls, alive: (pid) => { calls.push(["alive", pid]); return alive; }, ping: async (port) => { calls.push(["ping", port]); return answer; },
-    stop: async (pid) => { calls.push(["stop", pid]); }, start: async (cwd) => { calls.push(["start", cwd]); return started; } };
+    stop: async (pid) => { calls.push(["stop", pid]); }, start: async (cwd, code) => { calls.push(["start", cwd, code]); return started; } };
 }
 const did = (fake, name) => fake.calls.filter(([call]) => call === name);
 
@@ -135,14 +137,14 @@ function dashboardFixture(t, record) {
   if (record) fs.writeFileSync(path.join(p.state, "dashboard.json"), JSON.stringify(record));
   return p;
 }
-const run = (p, fake, mode = "Normal") => lib("dashboard", "ensure.js").ensureDashboard({ main: p.main, state: p.state, mode, version: VERSION, launcher: fake });
+const run = (p, fake, mode = "Normal") => lib("dashboard", "ensure.js").ensureDashboard({ main: p.main, state: p.state, mode, version: VERSION, code: CODE, launcher: fake });
 const live = { pid: 4242, port: 7777, url: "http://127.0.0.1:7777", token: "t" };
 
 test("dashboard start: none running -> started detached from the main checkout, one line with the address", async (t) => {
   const p = dashboardFixture(t);
   const fake = launcher();
   const done = await run(p, fake);
-  assert.deepEqual(did(fake, "start"), [["start", p.main]]);
+  assert.deepEqual(did(fake, "start"), [["start", p.main, CODE]]);
   assert.equal(done.action, "started");
   assert.ok(done.line.includes("http://127.0.0.1:7777") && !done.line.includes("\n"));
 });
@@ -157,20 +159,27 @@ test("dashboard start: a stale pid (dead, or a pid another program now has) is r
   }
 });
 
-test("dashboard start: one from another folder or an older version is replaced", async (t) => {
-  for (const answerOf of [(p) => ({ pid: 4242, main: p.dir, version: VERSION }), (p) => ({ pid: 4242, main: p.main, version: "0.0.1" })]) {
-    const p = dashboardFixture(t, live);
-    const fake = launcher({ answer: answerOf(p) });
-    const done = await run(p, fake);
-    assert.deepEqual(did(fake, "stop"), [["stop", 4242]]);
-    assert.deepEqual(did(fake, "start"), [["start", p.main]]);
-    assert.equal(done.action, "replaced");
-  }
+test("dashboard start: one started from another pinned SHA is replaced", async (t) => {
+  const p = dashboardFixture(t, live);
+  const fake = launcher({ answer: { pid: 4242, main: p.main, version: VERSION, sha: "b".repeat(64) } });
+  const done = await run(p, fake);
+  assert.deepEqual(did(fake, "stop"), [["stop", 4242]]);
+  assert.deepEqual(did(fake, "start"), [["start", p.main, CODE]]);
+  assert.equal(done.action, "replaced");
+});
+
+test("dashboard start: one answering for another folder is never stopped; a new one is started (A4)", async (t) => {
+  const p = dashboardFixture(t, live);
+  const fake = launcher({ answer: { pid: 4242, main: p.dir, version: VERSION, sha: SHA } });
+  const done = await run(p, fake);
+  assert.equal(did(fake, "stop").length, 0);
+  assert.deepEqual(did(fake, "start"), [["start", p.main, CODE]]);
+  assert.equal(done.action, "started");
 });
 
 test("dashboard start: a live current one is kept (named by its address); Away starts nothing", async (t) => {
   const p = dashboardFixture(t, live);
-  const fake = launcher({ answer: { pid: 4242, main: p.main, version: VERSION } });
+  const fake = launcher({ answer: { pid: 4242, main: p.main, version: VERSION, sha: SHA } });
   const done = await run(p, fake);
   assert.deepEqual([did(fake, "start").length, did(fake, "stop").length, done.action], [0, 0, "kept"]);
   assert.ok(done.line.includes(live.url));
