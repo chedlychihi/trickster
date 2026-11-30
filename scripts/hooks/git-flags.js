@@ -25,6 +25,8 @@ const STASH = "git stash";
 // #383: the allowed git reads must not write files: --output writes at any path, for every subcommand
 const OUTPUT = "--output";
 const output = (arg) => arg.split("=")[0] === OUTPUT;
+// #383 fix round 1: a second pass sees the words as the program gets them: PowerShell backticks, bash $'…', (…), @(…)
+const plain = (command) => String(command || "").replace(/`/g, "").replace(/\$'/g, "'").replace(/@?\(|\)/g, " ");
 // #383: a subagent (hook input with agent_id) never runs trickster setup: it would widen its own allow list
 const SETUP = "trickster setup";
 function setup(name, args) {
@@ -167,7 +169,8 @@ function refusal(command, inherited = new Set(), agent = false) {
 function main() {
   let input;
   try { input = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; }
-  const reason = refusal(input.tool_input?.command, new Set(), Boolean(input.agent_id));
+  const agent = Boolean(input.agent_id);
+  const reason = refusal(input.tool_input?.command, new Set(), agent) || refusal(plain(input.tool_input?.command), new Set(), agent);
   if (!reason) return 0;
   if (reason === SETUP) {
     process.stderr.write("Blocked: a subagent never runs trickster setup (it widens the allow list): ask the owner to run it.\n");
