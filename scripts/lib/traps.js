@@ -87,7 +87,8 @@ function flush(ctx, { batch = false, now = new Date() } = {}) {
     if (remote && remote !== record.tip) throw new Error(`origin already has ${BRANCH} and it is not this clone's work: merge or delete it first`);
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-traps-"));
     try {
-      git(ctx.root, "worktree", "add", "-q", "-B", BRANCH, dir, remote || `origin/${base}`);
+      // detached: a local docs/traps branch is never made or reset (it may hold local-only work); the push names the branch
+      git(ctx.root, "worktree", "add", "-q", "--detach", dir, remote || `origin/${base}`);
       if (!inside(dir, file)) throw new Error(`traps.file ${JSON.stringify(file)}: a link on its path`);
       const target = path.join(dir, ...file.split("/"));
       let text = "";
@@ -103,7 +104,7 @@ function flush(ctx, { batch = false, now = new Date() } = {}) {
         git(dir, "commit", "-q", "-m", `Docs: ${fresh.length} agent trap line${fresh.length === 1 ? "" : "s"}\n\n${fresh.map((line) => `- ${line}`).join("\n")}`);
       }
       const tip = git(dir, "rev-parse", "HEAD");
-      git(dir, "-c", "protocol.ext.allow=never", "push", "-q", "origin", `${BRANCH}:${BRANCH}`);
+      git(dir, "-c", "protocol.ext.allow=never", "push", "-q", "origin", `HEAD:refs/heads/${BRANCH}`);
       writeQueue(queue, []);
       writeText(flushed, JSON.stringify({ day, tip }));
       return { lines: fresh.length, message: `Traps: ${fresh.length} line${fresh.length === 1 ? "" : "s"} pushed to ${BRANCH}. Open the PR with: trickster ship --title "Docs: ${fresh.length} agent trap lines" --body <file> --base ${base}` };
@@ -119,8 +120,12 @@ function flush(ctx, { batch = false, now = new Date() } = {}) {
 const queued = (state) => readLines(path.join(state, "traps-pending.jsonl")).length;
 
 function main(args) {
+  const startedAt = Date.now();
   const ctx = require("../ship/context").context(process.cwd());
   try {
+    // a subagent never flushes (switch part D, item 6): TRICKSTER_AGENT, else the call log, as the story CLI asks it
+    const agent = args[0] === "flush" ? process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(ctx.state, startedAt, ["traps", "flush"]) : null;
+    if (agent) throw new Error(`the flush is the main conversation's: the call log names an agent (${agent})`);
     if (args[0] === "add" && args.length === 2) { add(ctx, args[1]); console.log("Traps: queued"); return 0; }
     if (args[0] === "flush" && args.slice(1).every((one) => one === "--batch")) { console.log(flush(ctx, { batch: args.includes("--batch") }).message); return 0; }
   } catch (error) { process.stderr.write(`trickster traps: ${String(error.message).split("\n")[0]}\n`); return 1; }
@@ -128,4 +133,4 @@ function main(args) {
   return 1;
 }
 
-module.exports = { queued, add, flush, lineProblem, fileProblem, main };
+module.exports = { queued, add, flush, lineProblem, fileProblem, inside, main };
