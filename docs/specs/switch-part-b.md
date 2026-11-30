@@ -98,4 +98,4 @@ New test files, if any, are named in a lane in trickster.config.json (trap `new 
 
 ## Status
 
-Spec agreed with the owner 30-11 (story #376), spec review folded in; not built.
+Spec agreed with the owner 30-11 (story #376), spec review folded in. tests first: the "Tests first: #376" commit (18 failing; the Done rule and the card-only Build wait for an answer); not built.
