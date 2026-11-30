@@ -43,7 +43,7 @@ function graphAfterMerge(main, { config, base, env = process.env, spawn = realSp
   // shortcut: a reused pid skips one rebuild (the next merge runs it); add the start time if that ever shows
   try { const { pid } = JSON.parse(fs.readFileSync(lock, "utf8")); if (Number.isInteger(pid) && pid > 0 && pidAlive(pid)) return { skipped: "a graph update is running" }; } catch { /* none running */ }
   const args = ["update", "."];
-  const options = { cwd: main, env: backgroundEnv(env), shell: false, detached: true, stdio: "ignore", windowsHide: true };
+  const options = { cwd: main, env: backgroundEnv(env, { gh: false, trickster: false }), shell: false, detached: true, stdio: "ignore", windowsHide: true };
   const child = spawn(command, args, options);
   belowNormal(child);
   child.on?.("error", () => {});

@@ -13,6 +13,7 @@ const { spawn } = require("node:child_process");
 const { readJson, tryMachineLock, pauseAsync } = require("../lib/artifacts");
 const { pidAlive } = require("../lib/parent-watch");
 const { scaled } = require("../lib/load-factor");
+const { backgroundEnv, belowNormal } = require("../lib/background");
 
 const real = (file) => { try { return fs.realpathSync.native(file).toLowerCase(); } catch { return null; } };
 const sameFolder = (a, b) => Boolean(a && b) && real(a) !== null && real(a) === real(b);
@@ -31,7 +32,8 @@ function realLauncher(state) {
     },
     start: async (main, code) => {
       // the pinned copy's own CLI, never this process's folder (a worktree's or the plugin's)
-      const child = spawn(process.execPath, [path.join(code.dir, "bin", "trickster.js"), "dashboard", "--watcher"], { cwd: main, detached: true, stdio: "ignore", windowsHide: true });
+      const child = spawn(process.execPath, [path.join(code.dir, "bin", "trickster.js"), "dashboard", "--watcher"], { cwd: main, env: backgroundEnv(), detached: true, stdio: "ignore", windowsHide: true });
+      belowNormal(child); // as its self-update restart (self-update.js startCopy)
       child.on("error", () => {});
       child.unref();
       let record;

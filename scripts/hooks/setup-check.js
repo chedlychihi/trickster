@@ -50,7 +50,7 @@ async function startSetupCheck({ root, state, mode, budgetMs = 1000, timeoutMs =
   const got = await tryMachineLock(lock, {}).catch(() => ({}));
   if (got.release) {
     const job = JSON.stringify({ state, top: root, timeoutMs, check });
-    const child = spawn(process.execPath, [path.join(__dirname, "setup-runner.js"), job], { cwd: root, env: backgroundEnv(), detached: true, stdio: "ignore", windowsHide: true });
+    const child = spawn(process.execPath, [path.join(__dirname, "setup-runner.js"), job], { cwd: root, env: backgroundEnv(process.env, { gh: false }), detached: true, stdio: "ignore", windowsHide: true });
     belowNormal(child);
     child.on("error", () => {});
     child.unref();
