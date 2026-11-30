@@ -65,7 +65,6 @@ function watchPin({ main, running, everyMs = 60000, start = startCopy, read = pi
 
 function startCopy(main, pinned) {
   const child = spawn(process.execPath, [path.join(pinned.dir, "bin", "trickster.js"), "dashboard", "--restart", "--watcher"], { cwd: main, env: require("../lib/background").backgroundEnv(), detached: true, stdio: "ignore", windowsHide: true });
-  require("../lib/background").belowNormal(child);
   child.on("error", () => {});
   child.unref();
 }
