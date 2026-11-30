@@ -4,7 +4,8 @@
 //   add "<title>" [fields] [--step "<text>"]… [--by you]      fields: --details --kind --stage --needs --agent --pr --branch
 //   set <id> [fields] [--next] [--force "<reason>"]            --part --parts --parent [--force-split] --after <id|PR #n>…
 //                                                              --tag --size S|M|L --about --next-up --release --title --seen
-//   show <id> [--full] | log <id> | done <id> | undo <id> | delete <id> | move <id> [--before <id>]
+//   show <id> [--full] | log <id> | log --refused | done <id> | undo <id> (its last move, cli-moves.js) | restore [<copy>]
+//   list --all (old Done too) | delete <id> | move <id> [--before <id>]
 //   step <id> "<text>" [--question] | answer <id>.<n> "<text>" | step-done <id> <n> | step-undo <id> <n> | task <id> "<text>"
 //   tick <id> <n> [--by <who>] | untick <id> <n> | log <id> --kind <type> [--source|--verdict|--role|--sha|--pr|--exit …] "<text>"
 //   note <id> "<text>" | note-answered <id> "<what I did>" | picture <id> <file>… | merge <from> <into>
@@ -75,6 +76,8 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   };
   const more = require("./cli-more");
   const inbox = require("./cli-inbox");
+  const moves = require("./cli-moves");
+  if (moves.COMMANDS.includes(command) || (command === "log" && rest.includes("--refused"))) return moves.run(command, rest, { store, env, out, err, local, caller });
   if (inbox.COMMANDS.includes(command) || (command === "log" && rest.includes("--kind"))) return inbox.run(command, rest, { store, env, out, err, local, cwd });
   if (more.COMMANDS.includes(command)) return more.run(command, rest, { store, env, out, err, local });
   const cards = require("./cli-cards");
@@ -90,7 +93,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
 
   switch (command) {
     case "check-tests": return require("../checks/feature-tests").run(cwd, store, id, { out, err });
-    case "list": out(listText(store.read(), { file: store.file })); return 0;
+    case "list": out(listText(store.read(), { file: store.file, all: rest.includes("--all"), config: store.config })); return 0;
     case "clone": {
       if (!rest[0]) { out(store.clone() ? `This clone is ${store.clone()}` : "No clone letter yet: trickster story clone <letter>"); return 0; }
       const set = store.setClone(rest[0]);

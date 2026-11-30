@@ -69,7 +69,7 @@
     },
     {
       "name": "story",
-      "command": "node --test --test-timeout=300000 test/phase3-stories.test.js test/phase4-tests-first.test.js test/extensions-kinds.test.js test/extensions-review.test.js test/journeys/story.test.js test/tools/story-id.test.js test/journeys/story-check.test.js test/story-invariants.test.js test/story-sweep.test.js test/journeys/sweep.test.js test/watch-and-learn.test.js test/watch-and-learn-rules.test.js test/journeys/story-types.test.js test/journeys/story-facts-by-tool.test.js test/story-fact-lines.test.js test/journeys/story-facts-by-check.test.js test/journeys/story-whole-text.test.js test/story-migration-types.test.js test/journeys/story-merge-sweep.test.js test/story-caps.test.js test/work-router.test.js test/journeys/work-router.test.js test/session-checkpoint-warn.test.js test/session-checkpoint.test.js",
+      "command": "node --test --test-timeout=300000 test/phase3-stories.test.js test/phase4-tests-first.test.js test/extensions-kinds.test.js test/extensions-review.test.js test/journeys/story.test.js test/tools/story-id.test.js test/journeys/story-check.test.js test/story-invariants.test.js test/story-sweep.test.js test/journeys/sweep.test.js test/watch-and-learn.test.js test/watch-and-learn-rules.test.js test/journeys/story-types.test.js test/journeys/story-facts-by-tool.test.js test/story-fact-lines.test.js test/journeys/story-facts-by-check.test.js test/journeys/story-whole-text.test.js test/story-migration-types.test.js test/journeys/story-merge-sweep.test.js test/story-caps.test.js test/work-router.test.js test/journeys/work-router.test.js test/session-checkpoint-warn.test.js test/session-checkpoint.test.js test/story-list-safety.test.js test/story-list-safety-fixes.test.js",
       "files": [
         "scripts/story/**",
         "test/phase3-stories.test.js",
@@ -96,6 +96,8 @@
         "test/journeys/work-router.test.js",
         "test/session-checkpoint-warn.test.js",
         "test/session-checkpoint.test.js",
+        "test/story-list-safety.test.js",
+        "test/story-list-safety-fixes.test.js",
         "test/helpers/**"
       ]
     },

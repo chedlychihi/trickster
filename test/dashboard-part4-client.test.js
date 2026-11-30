@@ -9,7 +9,7 @@
 //  - `button[data-story-edit]` and the `e` key open `dialog[data-edit]` (inside the aside); its fields carry `name` =
 //    the Edit key and their drawn value as `defaultValue`; Ctrl Enter in it saves;
 //  - `button[data-copy-link]`; in `section[data-handoff]`, `button[data-card-copy]` (the text of its `pre`) and
-//    `button[data-card-start]`; `button[data-stage-undo="<stage>"]` (Undo last move posts that stage);
+//    `button[data-card-start]`; `button[data-stage-undo="<stage>"]` (Undo last move posts /undo: `story undo`, #376);
 //  - a toast is `window.trickster.toast(text, { label: "Undo", run })`; a `paste` event inside the aside with
 //    `clipboardData.files` / `items` adds the picture.
 // The script is read inside each test: a script not built yet fails its own tests.
@@ -161,14 +161,13 @@ test("each Undo toast posts its inverse with the answer's updatedAt", async () =
   await env.flush();
   env.buttons.undo.click();
   await env.flush();
-  await toast(env, /^#27 moved to /).action.run();
-  await env.flush();
   assert.deepEqual(posts(env), [
     ["/api/stories/27/steps/5", { done: true, expect: U0 }], ["/api/stories/27/steps/5", { done: false, expect: "2026-11-26T10:00:01.000Z" }],
     ["/api/stories/27/edit", { fields: { milestone: "v2" }, expect: "2026-11-26T10:00:02.000Z" }], ["/api/stories/27/edit", { fields: { milestone: "old milestone" }, expect: "2026-11-26T10:00:03.000Z" }],
     ["/api/stories/27/note", { text: "A newer note", expect: "2026-11-26T10:00:04.000Z" }], ["/api/stories/27/note", { text: "Check the colours", expect: "2026-11-26T10:00:05.000Z" }],
-    ["/api/stories/27/stage", { stage: "building", expect: "2026-11-26T10:00:06.000Z" }], ["/api/stories/27/stage", { stage: "checks", expect: "2026-11-26T10:00:07.000Z" }]]);
-  for (const pattern of [/^Step 5 done$/, /^#27 saved$/, /^#27: your note saved$/, /^#27 moved to /]) assert.equal(toast(env, pattern).action?.label, "Undo");
+    ["/api/stories/27/undo", { expect: "2026-11-26T10:00:06.000Z" }]]);
+  for (const pattern of [/^Step 5 done$/, /^#27 saved$/, /^#27: your note saved$/]) assert.equal(toast(env, pattern).action?.label, "Undo");
+  assert.equal(toast(env, /^#27 moved back to /).action, undefined, "an undone move has no Undo (#376: story undo)");
 });
 
 test("a pasted picture inside the panel posts its type and base64 data; toast Picture added to #27", async () => {

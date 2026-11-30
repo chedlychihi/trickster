@@ -75,6 +75,13 @@ function agentsHtml(state) {
   return `<div class="agents" data-agents><div class="agents-head"><b>Agents</b> <span class="count">${state.agents.length}</span><span class="grow"></span><span class="muted">last file or command</span></div>${rows}</div>`;
 }
 
+/** "Idle slot: #<id> is ready" per free builder slot of this clone's mode (#376, planner.js idleLines) */
+function idleLines(state) {
+  const mode = require("../lib/workflow-mode").currentMode(state.root, state.config);
+  const running = state.agents.filter((agent) => agent.role === "builder").length;
+  return require("../story/planner").idleLines(state.list, { facts: state.facts, clone: state.store.clone(), mode, running, hasCard: state.store.hasCard });
+}
+
 /** The band's html, or "" when nothing is in flight (its part stays, empty) */
 function bandHtml(state) {
   const running = state.checks.filter((run) => isRunning(run, Date.now()) && isRunning(run, state.now));
@@ -83,7 +90,8 @@ function bandHtml(state) {
   const summary = running.map((run) => {
     const now = run.lanes.find((lane) => lane.status === "running") || (run.steps || []).find((step) => step.status === "running");
     return `<span class="run-summary" data-run-summary>${esc(run.kind || "check")} ${esc(labelOf(run))}${now ? ` · ${esc(now.name)} running` : ""}</span>`;
-  }).join("") + state.agents.map((agent) => `<span class="run-summary" data-agent-summary>${esc(agent.role)}${agent.story ? ` #${Number(agent.story)}` : ""}</span>`).join("");
+  }).join("") + state.agents.map((agent) => `<span class="run-summary" data-agent-summary>${esc(agent.role)}${agent.story ? ` #${Number(agent.story)}` : ""}</span>`).join("")
+    + idleLines(state).map((line) => `<span class="run-summary" data-idle-slot>${esc(line)}</span>`).join("");
   const counts = `${running.length ? `<span class="count" data-count="checks">${plural(running.length, "check")}</span>` : ""}${state.agents.length ? `<span class="count" data-count="agents">${plural(state.agents.length, "agent")}</span>` : ""}`;
   return `<details class="inflight" data-inflight open><summary><span class="chev" aria-hidden="true"></span><b>In flight</b> ${counts}<span class="sum">${summary}</span><span class="grow"></span><a class="muted" href="/runs">All runs →</a></summary><div class="flight-body">${running.map((run) => rowHtml(run, state, stats)).join("")}${agentsHtml(state)}</div></details>`;
 }
