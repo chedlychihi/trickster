@@ -479,7 +479,7 @@ gaps.
 
 | Feature | Original file:lines | Trickster today | Story | Notes |
 |---|---|---|---|---|
-| CI on pull requests: the PR body and `--no-verify` commits | .github/workflows/pr-format.yml:1-28 | missing | dropped (owner 30-11: no GitHub Actions minutes, checks are local; was #19) | Part 4: a CI check. |
+| CI on pull requests: the PR body and `--no-verify` commits | .github/workflows/pr-format.yml:1-28 | missing | dropped (owner 30-11: no GitHub Actions minutes, checks are local; was #19) | |
 | Green main: fast checks after each merge, then deploy | .github/workflows/main-gate.yml:1-59 | missing | project-only: the live application's deploy | |
 | Manual QA workflow | .github/workflows/qa.yml:1-126 | missing | project-only: QA games and simulations | |
 | PR template | .github/pull_request_template.md | done `prGate.prTemplate` (lib/config.js:212) | n/a | |
