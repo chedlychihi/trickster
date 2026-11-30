@@ -27,10 +27,11 @@ You guide the whole setup in the chat. The owner never types into a terminal Q&A
      A yes sets `extras.allow` to true in the answers; a no leaves it out (nothing is allowed).
    Nothing is written before the owner's OK.
 3. **Write.** Save the confirmed answers as JSON in your scratchpad (the `answers` shape from step 1). Run
-   `trickster setup --answers <file>`. It writes:
+   `trickster setup --answers <file>` (on a re-run Claude Code asks the owner first: every `trickster setup` has an
+   ask rule, and a subagent never runs it). It writes:
    - `trickster.config.json`
    - the `.trickster/` line in `.gitignore`
-   - the plugin pin, the `ask` rule for `trickster approve` and, with `extras.allow`, the allow rules in
+   - the plugin pin, the `ask` rules for `trickster approve` and `trickster setup` and, with `extras.allow`, the allow rules in
      `.claude/settings.json` (a `channel: "dev"` project
      keeps `"trickster": "dev"` and gets no marketplace ref: its version is the clone's `.trickster/pkg/current.json`)
    - the `## Workflow` block in `CLAUDE.md` (added once, never changed after)

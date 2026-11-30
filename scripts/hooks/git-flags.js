@@ -30,9 +30,10 @@ const plain = (command) => String(command || "").replace(/`/g, "").replace(/\$'/
 // #383: a subagent (hook input with agent_id) never runs trickster setup: it would widen its own allow list
 const SETUP = "trickster setup";
 function setup(name, args) {
-  if (name === "trickster" || name === "trickster.cmd") return args[0] === "setup";
-  const script = args.findIndex((arg) => !arg.startsWith("-"));
-  return name === "node" && script >= 0 && /trickster/i.test(args[script]) && args[script + 1] === "setup";
+  if (/^trickster(?:\.cmd|\.ps1)?$/.test(name)) return args[0] === "setup";
+  if (!["node", "npx", "npm", "pnpm", "yarn", "bunx"].includes(name)) return false;
+  const words = args.filter((arg) => arg !== "--"); // `npm exec trickster -- setup`; node's option values are skipped too
+  return words.some((arg, at) => /trickster/i.test(arg) && words[at + 1] === "setup");
 }
 
 /** Find the subcommand past git's global options, checking config overrides as we go. */
@@ -153,6 +154,11 @@ function refusal(command, inherited = new Set(), agent = false) {
         const nested = refusal(posix ? args[flag + 1] : args.slice(flag + 1).join(" "), callEnv, agent);
         if (nested) return nested;
       }
+    }
+    const slash = name === "cmd" ? args.findIndex((arg) => /^\/[ck]$/i.test(arg)) : -1;
+    if (slash >= 0) {
+      const nested = refusal(args.slice(slash + 1).join(" "), callEnv, agent);
+      if (nested) return nested;
     }
     if (agent && setup(name, args)) return SETUP;
     if (name === "git") {
