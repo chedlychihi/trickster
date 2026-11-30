@@ -8,10 +8,10 @@
 //  - the stage cells (#355 removed the proportional bar): one `[data-legend="<id>"]` per stage ("Next 4"), a link to `?stage=<id>`
 //    (Inbox: `[data-inbox-open]`), a zero stage `muted`;
 //  - columns: `<section data-col="<id>">` with its head `[data-col-head="<id>"]` (the count is its last number); a
-//    story is an element with `data-story="<id>"`; `[data-more]` "+N more in Next"; `[data-over-limit]` in Next's head;
+//    story is an element with `data-story="<id>"`; every card drawn (#370: no `[data-more]`); `[data-over-limit]` in Next's head;
 //    an empty stage is a slim strip `[data-empty-strip="<id>"]` (#355: no end rail);
 //  - card labels: `.kind-chip`; the main story's short label `[data-main-label]` with the full name in `title`;
-//  - panels: `[data-panel="<id>"]` with a head `button[data-fold]` whose `aria-expanded` is the fold state; Done is
+//  - panels: `[data-panel="<id>"]` with a head `button[data-fold]` whose `aria-expanded` is the fold state; Done (#370: always open, no fold) is
 //    `[data-panel="done"]` with rows `[data-done-row="<id>"]` (seven `[data-cell]`s), the segments `[data-done-seg="all|pr|closed"]`
 //    in `[data-done-segs]`, the sub-header `[data-closed-head]` and the closed rows `[data-closed-row="<id>"]` (the same
 //    cells, a neutral `[data-reason]` pill); Waiting first use is `[data-panel="first-use"]` (drawn only with a story) with
@@ -119,12 +119,12 @@ test("legend: an item links to ?stage=<id> and that page shows only that stage; 
   assert.deepEqual(shown, [6, 12, 14], "only the Build stories");
 });
 
-test("Next: the server draws 30 rows of 35, '+5 more in Next', the head counts 35; the over-limit pill reads dashboard.wip.todo (default 20)", async (t) => {
+test("Next: the server draws all 35 rows with no '+N more' line, the head counts 35; the over-limit pill reads dashboard.wip.todo (default 20)", async (t) => {
   const crowded = small(t, { todo: 35 });
   const page = await get(await serve(t, crowded.main));
   const next = oneByAttr(page, "data-col", "todo");
-  assert.equal(storyIds(next).length, 30);
-  assert.match(text(oneByAttr(page, "data-more")), /\+5 more in Next/);
+  assert.equal(storyIds(next).length, 35, "#370: no 30-card cap");
+  assert.equal(byAttr(page, "data-more").length, 0, "#370: no '+N more in <stage>' line");
   assert.equal(lastNumber(oneByAttr(page, "data-col-head", "todo")), 35);
   assert.equal(lastNumber(oneByAttr(page, "data-legend", "todo")), 35);
   assert.ok(byAttr(oneByAttr(page, "data-col-head", "todo"), "data-over-limit").length, "35 is over the default 20");
@@ -163,11 +163,11 @@ function withDone(t) {
   return { where, newest, second, third };
 }
 
-test("Done: folded by default with 'Done N · latest #id title · age · n closed without PR'; the head holds the All / With PR / Closed without PR segments with their counts", async (t) => {
-  const { where, newest } = withDone(t);
+test("Done: always open, its head 'Done N' is no fold button; it holds the All / With PR / Closed without PR segments with their counts", async (t) => {
+  const { where } = withDone(t);
   const panel = oneByAttr(await get(await serve(t, where.main)), "data-panel", "done");
-  assert.equal(attr(oneByAttr(panel, "data-fold"), "aria-expanded"), "false", "folded by default");
-  assert.match(text(oneByAttr(panel, "data-fold")), new RegExp(`Done 9 · latest #${newest} Newest shipped · 2 h ago · 3 closed without PR`));
+  assert.equal(byAttr(panel, "data-fold").length, 0, "#370: not collapsible");
+  assert.match(text(oneByAttr(panel, "data-done-head")), /^Done 9$/);
   const segs = byAttr(oneByAttr(panel, "data-done-segs"), "data-done-seg");
   assert.deepEqual(segs.map((one) => [attr(one, "data-done-seg"), text(one)]), [["all", "All 9"], ["pr", "With PR 6"], ["closed", "Closed without PR 3"]]);
   assert.equal(attr(segs[0], "aria-pressed"), "true", "All is on");
@@ -182,8 +182,8 @@ test("Done: open, the shipped rows newest first with the PR and the last picture
   assert.match(text(top), /PR #60/);
   assert.match(top, /<img\b[^>]*src="\/api\/pictures\/after\.png"[^>]*>/);
   assert.match(top, /<img\b[^>]*loading="lazy"/);
-  assert.match(attr(oneByAttr(panel, "data-done-row", 21), "class"), /\bextra\b/, "the sixth shipped row waits for the With PR view");
-  assert.match(text(oneByAttr(panel, "data-done-more")), /^\+1 more done\b/);
+  assert.doesNotMatch(panel, /class="[^"]*\bextra\b/, "#370: every row drawn alike, none waits for a segment");
+  assert.equal(byAttr(panel, "data-done-more").length, 0, "#370: no '+N more · pick ...' line");
   const head = oneByAttr(panel, "data-closed-head");
   assert.match(text(head), /^Closed without PR 3/);
   assert.ok(panel.indexOf("data-done-row") < panel.indexOf("data-closed-head") && panel.indexOf("data-closed-head") < panel.indexOf("data-closed-row"), "the sub-header sits between the rows");
