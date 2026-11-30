@@ -119,7 +119,7 @@ test("setup check: two sessions starting at once run one check", async (t) => {
 
 test("setup check: a hanging check is stopped at its timeout, by its pid, and leaves no line", async (t) => {
   const s = setup(t, { hang: true });
-  const done = await setupCheck().startSetupCheck({ root: s.p.main, state: s.state, mode: "Normal", budgetMs: 200, timeoutMs: 1500, check: s.check });
+  const done = await setupCheck().startSetupCheck({ root: s.p.main, state: s.state, mode: "Normal", budgetMs: 200, timeoutMs: scaled(3000), check: s.check });
   assert.deepEqual(done, { background: true });
   await until(() => fs.existsSync(s.pidFile), undefined, "the check to start");
   const pid = Number(fs.readFileSync(s.pidFile, "utf8"));
@@ -131,7 +131,7 @@ test("setup check: a hanging check is stopped at its timeout, by its pid, and le
 // Windows: libuv puts a node check's own (non-detached) children in a kill-on-close job, so they go with it
 test("setup check: at its timeout the check's own children are stopped too (security F2)", async (t) => {
   const s = setup(t, { hang: true, tree: true });
-  await setupCheck().startSetupCheck({ root: s.p.main, state: s.state, mode: "Normal", budgetMs: 200, timeoutMs: 1500, check: s.check });
+  await setupCheck().startSetupCheck({ root: s.p.main, state: s.state, mode: "Normal", budgetMs: 200, timeoutMs: scaled(3000), check: s.check });
   await until(() => fs.existsSync(s.childFile), undefined, "the check's child to start");
   const child = Number(fs.readFileSync(s.childFile, "utf8"));
   const { pidAlive } = lib("lib", "parent-watch.js");
@@ -140,7 +140,7 @@ test("setup check: at its timeout the check's own children are stopped too (secu
 
 test("setup check: Away starts nothing", async (t) => {
   const s = setup(t);
-  const done = await setupCheck().startSetupCheck({ root: s.p.main, state: s.state, mode: "Away", budgetMs: 200, timeoutMs: 1500, check: s.check });
+  const done = await setupCheck().startSetupCheck({ root: s.p.main, state: s.state, mode: "Away", budgetMs: 200, timeoutMs: scaled(3000), check: s.check });
   assert.deepEqual(done, { skipped: true });
   assert.deepEqual([s.startCount(), fs.existsSync(s.result)], [0, false]);
 });

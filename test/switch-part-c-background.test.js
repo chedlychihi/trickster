@@ -24,7 +24,15 @@ test("background env: keeps PATH, trickster's own and gh's login variables, drop
   assert.deepEqual([env.PATH, env.TRICKSTER_PARENT_PID, env.GH_TOKEN, env.AWS_SECRET_ACCESS_KEY], ["p", "1", "g", undefined]);
 });
 
-test("setup runner: the check runs without the session's other variables, below normal priority", { timeout: scaled(60000) }, async (t) => {
+test("background env: { gh: false } drops the GitHub tokens, { trickster: false } trickster's variables (R3-1)", { timeout: 20000 }, () => {
+  const all = { PATH: "p", TRICKSTER_LOAD_FACTOR: "1", GH_TOKEN: "g", GITHUB_TOKEN: "g", GH_ENTERPRISE_TOKEN: "g" };
+  const { backgroundEnv } = lib("lib", "background.js");
+  const pick = (env) => [env.PATH, env.TRICKSTER_LOAD_FACTOR, env.GH_TOKEN, env.GITHUB_TOKEN, env.GH_ENTERPRISE_TOKEN];
+  assert.deepEqual(pick(backgroundEnv(all, { gh: false })), ["p", "1", undefined, undefined, undefined]);
+  assert.deepEqual(pick(backgroundEnv(all, { gh: false, trickster: false })), ["p", undefined, undefined, undefined, undefined]);
+});
+
+test("setup runner: the check runs without the session's other variables or a GitHub token, below normal priority", { timeout: scaled(60000) }, async (t) => {
   const p = project(t);
   const state = path.join(p.main, ".trickster");
   fs.mkdirSync(state, { recursive: true });
@@ -33,14 +41,16 @@ test("setup runner: the check runs without the session's other variables, below 
   fs.writeFileSync(script, `require("fs").writeFileSync(${JSON.stringify(seen)}, JSON.stringify({ pid: process.pid, keys: Object.keys(process.env), priority: require("os").getPriority() }));
 process.stdout.write(JSON.stringify({ checks: [], tools: [] }));
 `);
-  const before = process.env.AWS_SECRET_ACCESS_KEY;
-  process.env.AWS_SECRET_ACCESS_KEY = "secret";
-  t.after(() => { if (before === undefined) delete process.env.AWS_SECRET_ACCESS_KEY; else process.env.AWS_SECRET_ACCESS_KEY = before; });
+  for (const name of ["AWS_SECRET_ACCESS_KEY", "GH_TOKEN"]) {
+    const before = process.env[name];
+    process.env[name] = "secret";
+    t.after(() => { if (before === undefined) delete process.env[name]; else process.env[name] = before; });
+  }
   t.after(() => { let pid = null; try { pid = JSON.parse(fs.readFileSync(seen, "utf8")).pid; } catch { /* never started */ } killIfOurs([pid], p.dir); });
   await lib("hooks", "setup-check.js").startSetupCheck({ root: p.main, state, mode: "Normal", budgetMs: 200, timeoutMs: scaled(30000), check: [process.execPath, script] });
-  await until(() => fs.existsSync(seen), undefined, "the check to run");
-  const found = JSON.parse(fs.readFileSync(seen, "utf8"));
-  assert.ok(!found.keys.includes("AWS_SECRET_ACCESS_KEY"), found.keys.join(", "));
+  let found = null;
+  await until(() => { try { found = JSON.parse(fs.readFileSync(seen, "utf8")); return true; } catch { return false; } }, undefined, "the check's whole report");
+  assert.ok(!found.keys.includes("AWS_SECRET_ACCESS_KEY") && !found.keys.includes("GH_TOKEN"), found.keys.join(", "));
   assert.equal(found.priority, os.constants.priority.PRIORITY_BELOW_NORMAL);
 });
 

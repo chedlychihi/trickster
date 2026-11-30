@@ -213,12 +213,12 @@ test("graph: runs `graphify update .` from outside the repository, in the main c
   assert.ok(!call.options.shell, "no shell");
 });
 
-test("graph: graphify starts with a scrubbed environment (security F5)", (t) => {
+test("graph: graphify starts with a scrubbed environment, no GitHub token, no trickster variable (security F5, R3-1)", (t) => {
   const g = graphProject(t);
-  g.run({ env: { ...g.envOf(g.outside), AWS_SECRET_ACCESS_KEY: "secret" } });
+  g.run({ env: { ...g.envOf(g.outside), AWS_SECRET_ACCESS_KEY: "secret", GH_TOKEN: "token", TRICKSTER_LOAD_FACTOR: "1" } });
   assert.equal(g.calls.length, 1);
   const { env } = g.calls[0].options;
-  assert.ok(env && (env.PATH || env.Path) && env.AWS_SECRET_ACCESS_KEY === undefined, JSON.stringify(env));
+  assert.ok(env && (env.PATH || env.Path) && [env.AWS_SECRET_ACCESS_KEY, env.GH_TOKEN, env.TRICKSTER_LOAD_FACTOR].every((one) => one === undefined), JSON.stringify(env));
 });
 
 test("graph: off, no graph yet, no graphify, a busy main, main off origin or an update running start nothing and print nothing (A27, A28, A30)", (t) => {
