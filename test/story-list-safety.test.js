@@ -55,7 +55,7 @@ test("copies: each changing write copies the list it replaces; 51 changes keep t
   const kept = copies(p);
   assert.equal(kept.length, 50, "the last 50 copies kept");
   assert.ok(kept.some((name) => sha(bytes(path.join(listDir(p), name))) === sha(before)), "the newest copy is the list the last write replaced, byte for byte");
-  assert.ok(!copyTitled(p, "Cart 1"), "the oldest copies went first");
+  assert.ok(!copyTitled(p, "Cart") && copyTitled(p, "Cart 1"), "the oldest copy (the list before the first change) went first");
   clock.now += 1000;
   const done = store.reconcile();
   assert.equal(done.error, undefined);
