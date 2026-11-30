@@ -9,6 +9,18 @@ const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 
 
 /** Writes the whole file or nothing: a crash before the rename leaves the old file as it was */
 function writeJson(file, value, options) {
+  // #383 E1/E2: never write through a linked .claude folder or a file that is a link (the write would land elsewhere)
+  const parts = path.resolve(file).split(path.sep);
+  const claude = parts.lastIndexOf(".claude");
+  const folder = claude > 0 ? parts.slice(0, claude + 1).join(path.sep) : null;
+  for (const [target, kind] of [[folder, "folder"], [file, "file"]]) {
+    let link = false;
+    try { link = target !== null && fs.lstatSync(target).isSymbolicLink(); } catch { /* not there yet */ }
+    if (link) {
+      throw new Error(`${target} is a link (a write would land in the ${kind} it points to): replace it with a real ${kind}${
+        kind === "folder" ? " holding its files" : " with its contents"}, then run again`);
+    }
+  }
   writeText(file, `${JSON.stringify(value, null, 2)}\n`, options);
 }
 
