@@ -1,3 +1,4 @@
+// CPU load sampling, used to size how many lanes run at once.
 const os = require("node:os");
 const path = require("node:path");
 const { execFile } = require("node:child_process");

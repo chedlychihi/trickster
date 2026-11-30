@@ -1,3 +1,4 @@
+// `trickster ship`: pushes the branch and opens or updates its PR from the template.
 const fs = require("node:fs");
 const path = require("node:path");
 const { context, source, git, template, requireRepo } = require("./context");

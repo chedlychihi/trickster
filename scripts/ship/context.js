@@ -1,3 +1,4 @@
+// Ship context: the repo, config, base and git helper the ship commands share.
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { loadConfig, parseConfig, CONFIG_FILE } = require("../lib/config");

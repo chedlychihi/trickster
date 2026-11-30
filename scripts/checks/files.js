@@ -1,3 +1,4 @@
+// Shared file helpers of the checks: path slashes, under/matches, git file lists.
 const { execFileSync } = require("node:child_process");
 
 const slash = (file) => file.replace(/\\/g, "/").replace(/^\.\//, "");

@@ -1,3 +1,4 @@
+// `trickster check`: plans the lanes of a change, runs them, records and prints the result.
 const { cleanState } = require("../lib/retention");
 const { isApproved, approve } = require("./approval");
 const { DEFAULT_CHECK, unapprovedLanes, unapprovedText } = require("./unapproved");

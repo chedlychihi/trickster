@@ -1,3 +1,4 @@
+// Lane runner: starts the lane commands with their environment and collects each result.
 const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { performance } = require("node:perf_hooks");
