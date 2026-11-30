@@ -36,6 +36,15 @@ const MIGRATIONS = [{
     return { ...raw, prGate: lightPath === false ? { ...prGate, router: { tinyMaxLines: 0, tinyPaths: [] } } : prGate };
   },
   state: (dir) => require("../story/route").migrateLightCards(dir),
+}, {
+  // The context warning (#384, docs/specs/session-checkpoint.md): a percent of the model's window replaces a token count
+  to: 6,
+  notice: (raw) => (Object.hasOwn(raw.handoff || {}, "warnTokens") ? "handoff.warnTokens removed: the context warning is now handoff.warnPercent of the model's window (default 40)" : null),
+  config: (raw) => {
+    if (!Object.hasOwn(raw.handoff || {}, "warnTokens")) return raw;
+    const { warnTokens, ...handoff } = raw.handoff;
+    return { ...raw, handoff };
+  },
 }];
 
 const { stageRepair } = require("./stage-repair");
