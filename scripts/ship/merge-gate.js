@@ -10,7 +10,7 @@ const path = require("node:path");
 const { git } = require("./context");
 const Status = require("./status");
 const { withBase } = require("../lanes/base-worktree");
-const { allLanes, makePlan, mergeBase } = require("../lanes/plan");
+const { allLanes, makePlan, mergeBase, matches } = require("../lanes/plan");
 const { cacheFor, runCachedLane } = require("../lanes/cache");
 const { isApproved, refusal } = require("../lanes/approval");
 const { unapprovedText } = require("../lanes/unapproved");
@@ -55,6 +55,36 @@ function versionParent(root, sha) {
   return files.length && files.every((file) => VERSION_FILES.includes(file)) ? parent : null;
 }
 
+/** #375: the temp merge of origin/<base> into `sha` when `sha` is behind it (merge-tree, no checkout), else null; a conflict throws */
+const isBehind = (root, base, sha) => { try { git(root, "merge-base", "--is-ancestor", `origin/${base}`, sha); return false; } catch { return true; } };
+function tempMerge(root, base, sha) {
+  if (!isBehind(root, base, sha)) return null;
+  let tree;
+  try { tree = git(root, "merge-tree", "--write-tree", "--name-only", "--no-messages", `origin/${base}`, sha).split(/\r?\n/)[0]; } catch (error) {
+    if (error.status !== 1) throw error;
+    const files = String(error.stdout || "").split(/\r?\n/).slice(1).filter(Boolean);
+    throw new Error(`Merge gate: ${sha.slice(0, 7)} is behind ${base} and conflicts with it in ${files.join(", ") || "its files"}; merge ${base} into the branch and ship again`);
+  }
+  return git(root, "commit-tree", tree, "-p", sha, "-p", `origin/${base}`, "-m", `trickster merge gate: ${base} into ${sha.slice(0, 7)}`);
+}
+
+/** #375: of `lanes` (the PR's) and the base's lanes, what runs on the merge `commit` of a green `from`: the lanes of the
+ *  files the base changed, every PR lane when the base changed a PR file, and the PR lanes not green on `from` â†’ { gated, run, why } */
+function behindPlan(root, config, certified, { from, commit, lanes, files }) {
+  const moved = git(root, "diff", "--name-only", "--no-renames", "-z", from, commit).split("\0").filter(Boolean);
+  const overlap = moved.find((file) => files.includes(file));
+  const touched = allLanes(config).map((lane) => ({ lane, file: moved.find((file) => matches(file, lane.files)) })).filter((one) => one.file);
+  const gated = [...lanes, ...touched.map((one) => one.lane).filter((lane) => !lanes.some((own) => own.name === lane.name))];
+  const green = new Set(Status.greenLanes(certified, from, lanes).map((lane) => lane.name));
+  const why = new Map();
+  for (const lane of gated) {
+    const file = overlap && lanes.includes(lane) ? overlap : touched.find((one) => one.lane.name === lane.name)?.file;
+    if (file) why.set(lane.name, `base changed ${file}`);
+    else if (!green.has(lane.name)) why.set(lane.name, `no green check on ${from.slice(0, 7)}`);
+  }
+  return { gated, run: gated.filter((lane) => why.has(lane.name)), why };
+}
+
 const countBy = (findings) => findings.reduce((counts, one) => counts.set(one.file, (counts.get(one.file) || 0) + 1), new Map());
 
 /** The lanes of the head's own config whose exact command is approved in this clone (#311): only their timeout credits,
@@ -91,7 +121,7 @@ async function auditChanged(ctx, gate, { dir, base, files }) {
 
 /** Runs the gate for `pr` (number, headRefOid, baseRefName) against the base's `gate.config`; throws where it stops the merge.
  *  `local`: headRefOid is an unpushed commit of this clone (the dev channel's version commit), gated before its push */
-async function localGate(ctx, gate, pr, { local = false } = {}) {
+async function localGate(ctx, gate, pr, { local = false, reuseFrom } = {}) {
   const { root, trust } = ctx, sha = pr.headRefOid.toLowerCase(), base = pr.baseRefName || gate.config.branches.base;
   const ref = `${REFS}/${process.pid}`, short = sha.slice(0, 7), pass = gate.config.env.pass;
   clearStaleRefs(root);
@@ -102,37 +132,47 @@ async function localGate(ctx, gate, pr, { local = false } = {}) {
       const got = git(root, "rev-parse", ref).toLowerCase();
       if (got !== sha) throw new Error(`PR #${pr.number} head moved to ${got} during the merge; run trickster merge ${pr.number} again`);
     }
+    // #375: a PR behind the base runs on a temp merge with it (the train's tip already is one): only the base's overlap re-runs
+    const merged = !reuseFrom && !local && tempMerge(root, base, sha);
+    const from = reuseFrom && isBehind(root, base, reuseFrom) ? reuseFrom.toLowerCase() : merged ? sha : null, commit = merged || sha;
     return await withBase(ctx, base, async (dir) => {
-      const files = git(root, "diff", "--name-only", "--no-renames", "-z", mergeBase(root, base, sha), sha).split("\0").filter(Boolean);
+      const files = git(root, "diff", "--name-only", "--no-renames", "-z", mergeBase(root, base, from || sha), from || sha).split("\0").filter(Boolean);
       const planned = makePlan(gate.config, files).lanes;
-      const lanes = planned.length ? planned : allLanes(gate.config); // never zero lanes
+      const own = planned.length ? planned : allLanes(gate.config); // never zero lanes
+      const certified = { trust, config: gate.config };
+      const behind = from && behindPlan(root, gate.config, certified, { from, commit, lanes: own, files });
+      const lanes = behind ? behind.gated : own;
       console.log(`Merge gate: PR #${pr.number} at ${short}: lanes ${lanes.map((lane) => lane.name).join(", ")} on ${files.length} changed file${files.length === 1 ? "" : "s"}`);
+      if (behind) {
+        console.log(`Merge gate: ${from.slice(0, 7)} is behind ${base}: lanes run on its merge with ${base}`);
+        for (const lane of lanes) console.log(`${lane.name}: ${behind.why.get(lane.name) || `reused green check of ${from.slice(0, 7)}`}`);
+      }
       const refused = lanes.map((lane) => ({ name: lane.name, command: lane.command, pass: [...new Set(pass)].sort(), why: refusal(trust, lane.command, pass, dir) }))
         .filter((row) => row.why !== null);
       if (refused.length) throw new Error(unapprovedText(refused, root, `The base's lanes run here: approve from a checkout of ${base}, then run trickster merge ${pr.number} again. Agents never approve: report this list.`));
-      const certified = { trust, config: gate.config };
-      if (Status.reusable(certified, sha, lanes)) console.log(`Merge gate: reused green check of ${short}`);
+      if (Status.reusable(certified, commit, lanes)) console.log(`Merge gate: reused green check of ${commit.slice(0, 7)}`);
       else {
         const cache = cacheFor(trust, gate.config.state.retentionDays);
-        const parent = versionParent(root, sha), reused = parent ? Status.greenLanes(certified, parent, lanes) : [];
-        if (reused.length) console.log(`Merge gate: ${short} changes only the version files: reused green ${reused.map((lane) => lane.name).join(", ")} of ${parent.slice(0, 7)}`);
+        const parent = !behind && versionParent(root, sha);
+        const reused = behind ? lanes.filter((lane) => !behind.run.includes(lane)) : parent ? Status.greenLanes(certified, parent, lanes) : [];
+        if (reused.length && !behind) console.log(`Merge gate: ${short} changes only the version files: reused green ${reused.map((lane) => lane.name).join(", ")} of ${parent.slice(0, 7)}`);
         for (const lane of lanes.filter((one) => !reused.includes(one))) {
           console.log(`${lane.name}: running ${lane.command}`);
           const result = await runCachedLane(dir, lane, { trust, pass, cache, noCache: false });
           console.log(`${lane.name}: ${result.status}${result.reason ? ` ${result.reason}` : ""}`);
           if (result.status === "red") {
-            Status.invalidate(certified, sha);
+            Status.invalidate(certified, commit);
             const tail = String(result.output || "").trimEnd().split(/\r?\n/).slice(-40).join("\n");
             throw redError(`${tail ? `${tail}\n` : ""}Merge gate red: lane ${lane.name} failed on ${short}; fix it on the branch and ship again`, lane.name, failing(result.output));
           }
         }
-        Status.save(certified, sha, lanes);
+        Status.save(certified, commit, lanes);
       }
       const { blocked, notes } = await auditChanged(ctx, gate, { dir, base, files });
       if (blocked.length) throw redError(["Merge gate: doctor --audit finds new problems in files this PR changes:", ...blocked.map((one) => `- ${one.text}`)].join("\n"), "audit", blocked.map((one) => one.text));
       if (notes.length) console.log(`Audit note (not blocking): ${notes.join(", ")}`);
       console.log(`Merge gate green: ${lanes.map((lane) => lane.name).join(", ")}; no new audit findings in changed files`);
-    }, { ...WORKTREES, commit: sha, config: gate.config });
+    }, { ...WORKTREES, commit, config: gate.config });
   } finally {
     try { git(root, "update-ref", "-d", ref); } catch (error) { warn(`could not remove ${ref} (${error.message.split("\n")[0]})`); }
   }
