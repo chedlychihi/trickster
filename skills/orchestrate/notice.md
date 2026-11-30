@@ -43,7 +43,7 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
    <id>`). Split a job over 3 fix items, one phase, or 3 pages or screens; files disjoint. A `trickster:builder` past ~150 turns or
    40 minutes hands off; a fresh `trickster:builder` starts from its hand-off.
 5. Tell the user only what changed for them (a PR merged, a question, a decision), at most 5 lines, no opener,
-   recap or closer:
+   recap or closer (the next-action line below is not one):
    - one line per changed story, starting with a bold state (Merged, Needs you, Running, Red, Approved), then at most
      one why-line; where the path stands ("step 3 of 5"); a table only for "where are we";
    - an error as its cause and its fix, plainly; a time in minutes with its condition ("about 15 min if the lane is
