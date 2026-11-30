@@ -6,7 +6,9 @@ const fs = require("node:fs");
 const { parse } = require("./shell-traps");
 
 const GUARDED = new Set(["commit", "push", "merge", "rebase", "am", "cherry-pick"]);
-const PREFIXES = new Set(["do", "then", "else", "elif", "if", "while", "until", "!", "time"]);
+const PREFIXES = new Set(["do", "then", "else", "elif", "if", "while", "until", "!", "time", "%", "foreach-object"]);
+// Runners whose next word is the command; their own options (and timeout's duration) come first (#375)
+const RUNNERS = new Set(["command", "exec", "nohup", "xargs", "timeout"]);
 const GLOBAL_VALUES = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env", "--super-prefix"]);
 const VALUES = {
   commit: ["mFCctUSu", "message file reuse-message reedit-message template author date cleanup fixup squash trailer pathspec-from-file untracked-files gpg-sign unified"],
@@ -63,15 +65,21 @@ function gitFlag(args) {
 }
 
 const GH_MERGE = "gh pr merge";
-/** gh's own PR merge (#375): `gh [-R repo] pr merge …`, or `gh api` with a PUT to `…/pulls/<n>/merge`. */
+/** gh's own PR merge (#375): `gh [-R repo] pr [-R repo] merge …`, `gh api` with a PUT to `…/pulls/<n>/merge` or a graphql
+ *  merge mutation, and an alias that merges (`gh alias set mm 'pr merge'`: its later use cannot be seen). */
 function ghMerge(args) {
-  let at = 0;
-  while (/^(?:-R|--repo)$/.test(args[at] || "") || /^--repo=/.test(args[at] || "")) at += args[at].includes("=") ? 1 : 2;
-  if (args[at] === "pr") return args[at + 1] === "merge";
+  const pastRepo = (at) => {
+    while (/^(?:-R|--repo)$/.test(args[at] || "") || /^(?:-R.|--repo=)/.test(args[at] || "")) at += /^(?:-R|--repo)$/.test(args[at]) ? 2 : 1;
+    return at;
+  };
+  const at = pastRepo(0);
+  if (args[at] === "pr") return args[pastRepo(at + 1)] === "merge";
+  if (args[at] === "alias") return ["set", "import"].includes(args[at + 1]) && args.slice(at + 2).some((arg) => /\bmerge\b/i.test(arg));
   if (args[at] !== "api") return false;
   const rest = args.slice(at + 1);
-  const put = rest.some((arg, i) => /^(?:-XPUT|--method=PUT)$/i.test(arg) || (/^(?:-X|--method)$/.test(arg) && /^put$/i.test(rest[i + 1] || "")));
-  return put && rest.some((arg) => /\/pulls\/\d+\/merge\/?$/.test(arg));
+  if (rest.includes("graphql")) return rest.some((arg) => /\b(?:mergePullRequest|enablePullRequestAutoMerge)\b/.test(arg));
+  const put = rest.some((arg, i) => /^(?:-X=?|--method=)put$/i.test(arg) || (/^(?:-X|--method)$/.test(arg) && /^put$/i.test(rest[i + 1] || "")));
+  return put && rest.some((arg) => /(?:^|\/)pulls\/[^/?\s]+\/merge\/?(?:\?|$)/.test(arg));
 }
 
 const CONTENT = new Set(["out-file", "set-content", "add-content", "tee", "tee-object"]);
@@ -107,7 +115,9 @@ function writeTarget(name, args) {
   return targets.find(approvals) || null;
 }
 
-/** Inspect simple commands, recursively inspecting only shell command arguments (never arbitrary quoted data). */
+/** Inspect simple commands, recursively inspecting only shell command arguments (never arbitrary quoted data).
+ *  Known limits (#375): pwsh -EncodedCommand, Start-Process -ArgumentList, node -e child_process, curl with a gh token,
+ *  wsl, and a script written now and run later are not seen. */
 function refusal(command, inherited = new Set()) {
   const environment = new Set(inherited);
   for (const item of parse(command, { redirects: true })) {
@@ -117,7 +127,7 @@ function refusal(command, inherited = new Set()) {
       if (word.redirect) {
         const target = item.words[++i]?.text;
         if (approvals(target)) return target;
-      } else words.push(word.text);
+      } else if (word.text !== "{" && word.text !== "}") words.push(word.text); // a script block's braces
     }
     const setter = /^\$env:(GIT_CONFIG_PARAMETERS|GIT_CONFIG_COUNT)(?:=|$)/i.exec(words[0] || "");
     if (setter && (words[0].includes("=") || words[1] === "=")) {
@@ -126,7 +136,13 @@ function refusal(command, inherited = new Set()) {
     }
     let at = 0;
     const callEnv = new Set(environment);
-    while (at < words.length && (PREFIXES.has(words[at]) || /^(?:\$env:)?[A-Za-z_]\w*=/.test(words[at]))) {
+    while (at < words.length && (PREFIXES.has(words[at].toLowerCase()) || RUNNERS.has(words[at]) || /^(?:\$env:)?[A-Za-z_]\w*=/.test(words[at]))) {
+      if (RUNNERS.has(words[at])) {
+        const timeout = words[at++] === "timeout";
+        while (/^-/.test(words[at] || "")) at += 1;
+        if (timeout && /^\d/.test(words[at] || "")) at += 1;
+        continue;
+      }
       const key = configEnv(words[at++]);
       if (key) callEnv.add(key.toUpperCase());
     }
@@ -152,10 +168,11 @@ function refusal(command, inherited = new Set()) {
         if (nested) return nested;
       }
     }
-    const shellText = name === "cmd" ? (args.findIndex((arg) => /^\/c$/i.test(arg)) + 1 || null)
-      : ["iex", "invoke-expression"].includes(name) ? 0 : null;
+    const run = name === "cmd" ? args.findIndex((arg) => /^\/[ckr]/i.test(arg)) : -1; // `/c x`, `/k x`, a glued `/c"x"`
+    const shellText = run >= 0 ? [args[run].slice(2), ...args.slice(run + 1)].join(" ")
+      : ["iex", "invoke-expression"].includes(name) ? args.slice(/^-command$/i.test(args[0] || "") ? 1 : 0).join(" ") : null;
     if (shellText !== null) {
-      const nested = refusal(args.slice(shellText).join(" "), callEnv);
+      const nested = refusal(shellText, callEnv);
       if (nested) return nested;
     }
     if (name === "gh" && ghMerge(args)) return GH_MERGE;
