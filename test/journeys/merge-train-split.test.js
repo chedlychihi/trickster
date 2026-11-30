@@ -112,3 +112,26 @@ test("behind the base: a PR whose head is green re-runs only the lane of the bas
   assert.deepEqual(p.ran(), ["B"], "base changed B/base.txt: lane B only");
   assert.ok(p.logs()[0].seen.includes("base.txt"), "B ran on the tip, with the base's change");
 });
+
+// #375 fix round 1 (card review S1): every PR of a group: its own lanes reuse its head's green unless the base or another
+// PR of the group changed their files; PR 1 changes A, PR 2 docs, the base B: only B runs
+test("behind the base, a group of two green PRs re-runs only the lane of the base's change (B)", TIMEOUT, (t) => {
+  const p = train(t, [{}, { files: { "docs/pr2.md": "change 2\n" } }], { behind: true });
+  const save = require("../../scripts/ship/status").save, laneNamed = (name) => p.config.lanes.filter((lane) => lane.name === name);
+  save({ trust: p.trust }, p.heads[0], laneNamed("A")); save({ trust: p.trust }, p.heads[1], laneNamed("docs"));
+  const run = p.train();
+  assert.equal(run.status, 0, say(run));
+  assert.deepEqual(p.states(), { 1: "MERGED", 2: "MERGED" }, say(run));
+  assert.deepEqual(p.ran(), ["B"], say(run));
+});
+
+// #375 fix round 1 (card review S2): on channel dev the Version commit's gate reuses the PR head's green lanes the base
+// did not touch, as the gate on the temp merge did: lane A (the PR's own) never runs
+test("single dev merge behind the base: the PR's green lane A is reused by both gates, never run", TIMEOUT, (t) => {
+  const p = train(t, [{}], { dev: true, behind: true });
+  require("../../scripts/ship/status").save({ trust: p.trust }, p.heads[0], p.config.lanes.filter((lane) => lane.name === "A"));
+  const run = p.run("merge", ["1"], { env: p.env });
+  assert.equal(run.status, 0, say(run));
+  assert.deepEqual(p.states(), { 1: "MERGED" }, say(run));
+  assert.ok(!p.ran().includes("A"), `lanes run: ${p.ran().join(", ")}\n${say(run)}`);
+});

@@ -129,6 +129,31 @@ for (const command of ["gh pr view 5", "gh pr list --state open", "gh pr create 
   });
 }
 
+// #375 fix round 1 (security review 1-6): more forms of gh's own merge, and the wrappers that hid a command's name
+const MERGE_FORMS = [
+  "gh pr -R o/r merge 5", "gh pr --repo=o/r merge 5", "gh pr --repo o/r merge 5", // -R after `pr`
+  "gh api -X PUT repos/o/r/pulls/$PR/merge", "gh api -X PUT repos/o/r/pulls/${n}/merge", "gh api -X PUT 'repos/o/r/pulls/1/merge?merge_method=squash'",
+  "gh api -X=PUT repos/o/r/pulls/1/merge", "gh api -Xput repos/o/r/pulls/1/merge", "gh api --method=put repos/o/r/pulls/1/merge",
+  "gh api graphql -f query='mutation{mergePullRequest(input:{pullRequestId:\"x\"}){clientMutationId}}'",
+  "gh api graphql -f query='mutation{enablePullRequestAutoMerge(input:{pullRequestId:\"x\"}){clientMutationId}}'",
+  "gh alias set mm 'pr merge'", "gh alias set --shell mm 'gh pr merge $1'",
+];
+const WRAPPERS = [(x) => `& { ${x} }`, (x) => `{ ${x}; }`, (x) => `if ($true) { ${x} }`, (x) => `1 | % { ${x} }`, (x) => `1 | ForEach-Object { ${x} }`,
+  (x) => `command ${x}`, (x) => `exec ${x}`, (x) => `nohup ${x}`, (x) => `echo 5 | xargs ${x}`, (x) => `timeout 60 ${x}`,
+  (x) => `Invoke-Expression -Command '${x}'`, (x) => `cmd /k ${x}`, (x) => `cmd /r ${x}`, (x) => `cmd /c"${x}"`];
+const refusedAs = (command, message) => test(`git-flags refuses, with its own message: ${command}`, { timeout: 10000 }, () => {
+  for (const tool of ["Bash", "PowerShell"]) {
+    const done = run(command, tool);
+    assert.equal(done.code, 2, `${tool}: should refuse (stderr: ${done.stderr})`);
+    assert.match(done.stderr, message, `${tool}: ${done.stderr}`);
+  }
+});
+for (const command of [...MERGE_FORMS, ...WRAPPERS.map((wrap) => wrap("gh pr merge 5"))]) refusedAs(command, /trickster merge/);
+for (const command of WRAPPERS.map((wrap) => wrap("git commit --no-verify -m x"))) refusedAs(command, /skips git hooks/);
+test("git-flags lets an alias that merges nothing through: gh alias set co 'pr checkout'", { timeout: 10000 }, () => {
+  assert.equal(run("gh alias set co 'pr checkout'").code, 0);
+});
+
 test("hooks.json runs git-flags for Bash and PowerShell before a command", () => {
   const { hooks } = JSON.parse(fs.readFileSync(path.join(ROOT, "hooks", "hooks.json"), "utf8"));
   const entry = hooks.PreToolUse.find((one) => /Bash/.test(one.matcher) && /PowerShell/.test(one.matcher) && one.hooks.some((h) => /pinned\.js"? git-flags/.test(h.command)));

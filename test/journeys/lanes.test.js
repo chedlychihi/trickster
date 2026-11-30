@@ -198,3 +198,12 @@ test("per file: the green files are kept in the trust folder's lane cache, nowhe
   assert.equal(fs.existsSync(path.join(p.wt, ".trickster", "lane-cache.json")), false);
   assert.equal(fs.existsSync(path.join(p.state, "lane-cache.json")), false);
 });
+
+// #375 fix round 1 (security 9): a dependency bump that only moves a lock file empties the lane's file entries too
+for (const lock of ["package-lock.json", "pnpm-lock.yaml", "yarn.lock"]) {
+  test(`per file: a changed ${lock} empties the lane's file entries`, FILES, (t) => {
+    const p = fileLane(t); p.runT();
+    put(p.wt, lock, "lock 2\n"); p.runT();
+    assert.deepEqual(p.counts(), [2, 2]);
+  });
+}
