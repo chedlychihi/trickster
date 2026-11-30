@@ -55,12 +55,14 @@ function versionParent(root, sha) {
   return files.length && files.every((file) => VERSION_FILES.includes(file)) ? parent : null;
 }
 
-/** #375: the clone's saved green commit when its tree is `parent`'s (a behind PR's gated temp merge, then merged up the
- *  same way by the dev channel's bump), else `parent`: the clone keeps one green sha, the temp merge's */
+/** #375: `parent`, or when it has no saved green, a saved green commit with its tree (a behind PR's gated temp merge,
+ *  then merged up the same way by the dev channel's bump) */
 function greenTwin(root, certified, parent) {
-  const saved = parent && Status.savedSha(certified);
-  if (!saved || saved === parent) return parent;
-  try { return git(root, "rev-parse", `${saved}^{tree}`) === git(root, "rev-parse", `${parent}^{tree}`) ? saved : parent; } catch { return parent; }
+  const saved = parent ? Status.savedShas(certified) : [];
+  if (!saved.length || saved.includes(parent)) return parent;
+  const tree = (sha) => { try { return git(root, "rev-parse", `${sha}^{tree}`); } catch { return null; } }; // a temp merge may be gone
+  const want = tree(parent);
+  return saved.find((sha) => want && tree(sha) === want) || parent;
 }
 
 const isBehind = (root, base, sha) => { try { git(root, "merge-base", "--is-ancestor", `origin/${base}`, sha); return false; } catch { return true; } };
