@@ -22,7 +22,7 @@ const { trustDir } = require("../lib/main-checkout");
 const { loadOverrides, coreFile } = require("../lib/overrides");
 const { defaultSource, checkSource, tagCommit, fetchTag, differences } = require("./source");
 const { backUp, restore, backups, prune, markRunning, finished, recoverRunning } = require("./backup");
-const { prepareSettings, allowSince, SETTINGS } = require("./plugin-settings");
+const { prepareSettings, SETTINGS } = require("./plugin-settings");
 
 const ROOT = path.join(__dirname, "..", "..");
 const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
@@ -155,10 +155,9 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync } =
     finished(state);
     const refreshed = refreshGitHooks(state, copy);
     if (saveSettings.removed.length) notices.push(`removed from ${SETTINGS} permissions.deny: ${saveSettings.removed.join(", ")} (a rule trickster no longer needs)`);
-    // #294: the allow rules the copy of `from` lacks and not yet allowed; written only on the owner's yes (setup --allow).
-    // No copy of `from` (a first update after setup): setup offered the whole list.
-    const offer = (allowSince(path.join(state, "pkg", `v${from}`)) ?? []).filter((rule) => saveSettings.unallowed.includes(rule));
-    if (offer.length) out(`offer: allow trickster's own commands in ${SETTINGS}: ${offer.join(", ")}. On the owner's yes run: trickster setup --allow ${from}`);
+    // #294, #383: every allow rule not yet allowed; written only on the owner's yes (setup --allow). No old copy is read.
+    const offer = saveSettings.unallowed;
+    if (offer.length) out(`offer: allow trickster's own commands in ${SETTINGS}: ${offer.join(", ")}. On the owner's yes run: trickster setup --allow`);
     for (const notice of notices.filter(Boolean)) out(`notice: ${notice}`);
     for (const line of overrideWarnings(where.top, next, path.join(state, "pkg", `v${from}`), copy, from)) out(line);
     prune(state, backup);

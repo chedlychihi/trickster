@@ -203,6 +203,8 @@ check: none exists for releases either). The real run (the dev tag on this repo)
 Part 4 is not built; tests first.
 #294 built (28-11): `ALLOW` in `scripts/install/plugin-settings.js` (22 rules; no rtk, no `node --test *` and no
 `git fetch`: both run arbitrary code); `setup --detect` names the unallowed ones (`allow`), `extras.allow` writes them;
-`trickster update` prints one `offer:` line (the rules the pinned copy `<state>/pkg/v<from>` lacks, none without that
-copy) and writes nothing; `setup --allow <from>` writes them, refused without the copy
+`trickster update` prints one `offer:` line and writes nothing; `setup --allow <from>` writes them
 (`test/journeys/setup.test.js`, `test/journeys/update-settings.test.js`). The real run through Claude Code remains open.
+#383 (docs/specs/allow-later.md) replaced the version-based offer: the offer names every rule not yet allowed, no
+pinned copy is read, `setup --allow` takes no version (the old form still works), `doctor` prints a `hint:` line, and
+ALLOW gains `git status *` and the exact fetch/branch commands (32 rules; owner 30-11: no diff/log/show, story #388).

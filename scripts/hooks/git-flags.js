@@ -32,6 +32,59 @@ const hooksPath = (text) => /^core\.hookspath(?:=|$)/i.test(text || "");
 const configEnv = (text) => /^(?:\$env:)?(GIT_CONFIG_PARAMETERS|GIT_CONFIG_COUNT)=/i.exec(text || "")?.[1];
 const OPTIONAL = new Set(["untracked-files", "gpg-sign"]);
 const STASH = "git stash";
+// #383: the allowed git reads must not write files: --output writes at any path, for every subcommand
+const OUTPUT = "--output";
+const output = (arg) => arg.split("=")[0] === OUTPUT;
+// #383 fix round 1: a second pass sees the words as the program gets them: PowerShell backticks, bash $'…', (…), @(…)
+const plain = (command) => String(command || "").replace(/`/g, "").replace(/\$'/g, "'").replace(/@?\(|\)/g, " ");
+// #383: a subagent (hook input with agent_id) never runs trickster setup: it would widen its own allow list
+const SETUP = "trickster setup";
+function setup(name, args) {
+  if (/^trickster(?:\.cmd|\.ps1)?$/.test(name)) return args[0] === "setup";
+  if (!["node", "npx", "npm", "pnpm", "yarn", "bunx"].includes(name)) return false;
+  const words = args.filter((arg) => arg !== "--"); // `npm exec trickster -- setup`; node's option values are skipped too
+  return words.some((arg, at) => /trickster/i.test(arg) && words[at + 1] === "setup");
+}
+
+// #383 fix round 2: allow lists on the raw text, since each unquoting step strips only one way of writing a word
+const PACKAGE_RUNNERS = new Set(["node", "npx", "npm", "pnpm", "yarn", "bunx"]);
+const ESCAPE = /[\\$`{(@^]|--%/;
+/** The raw calls of a command: split at ; & | and line breaks outside quotes, so a here-string stays whole */
+function rawCalls(text) {
+  const calls = [];
+  let quote = null;
+  let start = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    const c = text[i];
+    if (quote) { if (c === quote) quote = null; else if (c === "\\" && quote === "\"") i += 1; }
+    else if (c === "'" || c === "\"") quote = c;
+    else if (c === "\\") i += 1;
+    else if (";&|\n".includes(c)) { calls.push(text.slice(start, i)); start = i + 1; }
+  }
+  return [...calls, text.slice(start)];
+}
+/** A git call (not commit or merge: their message is data) with an escape or expansion whose letters spell --output;
+ * for a subagent, a trickster call whose subcommand as written is not a plain word, is setup, or holds --% */
+function rawRefusal(command, agent) {
+  for (const call of rawCalls(String(command || ""))) {
+    const words = call.trim().replace(/^[({!]+/, "").split(/\s+/);
+    let at = 0;
+    while (at < words.length && (PREFIXES.has(words[at]) || /^(?:\$env:)?[A-Za-z_]\w*=/.test(words[at]))) at += 1;
+    const name = program(String(words[at] || "").replace(/["']/g, ""));
+    const rest = words.slice(at + 1);
+    if (name === "git") {
+      let sub = 0;
+      while (sub < rest.length && rest[sub].startsWith("-")) sub += GLOBAL_VALUES.has(rest[sub]) ? 2 : 1;
+      const text = rest.join(" ");
+      if (!["commit", "merge"].includes(rest[sub]) && ESCAPE.test(text) && /output(?!-indicator)/i.test(text.replace(/[^A-Za-z0-9=-]/g, ""))) return OUTPUT;
+    }
+    const script = PACKAGE_RUNNERS.has(name) ? rest.findIndex((word) => /trickster/i.test(word)) : -1;
+    if (!agent || !(/^trickster(?:\.cmd|\.ps1|\.bat)?$/.test(name) || script >= 0)) continue;
+    const [word] = rest.slice(script + 1).filter((one) => one !== "--");
+    if (call.includes("--%") || (word !== undefined && (!/^[a-z][a-z-]*$/.test(word) || word === "setup"))) return SETUP;
+  }
+  return null;
+}
 
 /** Find the subcommand past git's global options, checking config overrides as we go. */
 function gitFlag(args) {
@@ -49,6 +102,8 @@ function gitFlag(args) {
   const sub = args[at++];
   if (sub === "config") return args.slice(at).some(hooksPath) ? "core.hooksPath" : null;
   if (sub === "stash") return STASH; // every form: the stash list is shared by every worktree
+  // any position, `--` included: with --no-index, `-G --` takes `--` as its value and later words are options again
+  if (args.slice(at).some(output)) return OUTPUT;
   if (!GUARDED.has(sub)) return null;
   const [shortValues, longValues] = VALUES[sub];
   const takesLong = new Set(longValues.split(" "));
@@ -126,7 +181,9 @@ function writeTarget(name, args) {
 /** Inspect simple commands, recursively inspecting only shell command arguments (never arbitrary quoted data).
  *  Known limits (#375, the spec's value 1): pwsh -EncodedCommand, Start-Process -ArgumentList, env -S, a graphql query
  *  read from a file (-F query=@f), node -e child_process, curl with a gh token, wsl, a script written now and run later. */
-function refusal(command, inherited = new Set()) {
+function refusal(command, inherited = new Set(), agent = false) {
+  const raw = rawRefusal(command, agent);
+  if (raw) return raw;
   const environment = new Set(inherited);
   for (const item of parse(command, { redirects: true })) {
     const words = [];
@@ -168,7 +225,7 @@ function refusal(command, inherited = new Set()) {
       const posix = name === "bash" || name === "sh";
       const flag = args.findIndex((arg) => posix ? /^-[a-z]*c[a-z]*$/.test(arg) : /^-(?:command|c)$/i.test(arg));
       if (flag >= 0 && args[flag + 1]) {
-        const nested = refusal(posix ? args[flag + 1] : args.slice(flag + 1).join(" "), callEnv);
+        const nested = refusal(posix ? args[flag + 1] : args.slice(flag + 1).join(" "), callEnv, agent);
         if (nested) return nested;
       }
     }
@@ -176,9 +233,10 @@ function refusal(command, inherited = new Set()) {
     const shellText = run >= 0 ? [args[run].slice(2), ...args.slice(run + 1)].join(" ")
       : ["iex", "invoke-expression"].includes(name) ? args.slice(/^-command$/i.test(args[0] || "") ? 1 : 0).join(" ") : null;
     if (shellText !== null) {
-      const nested = refusal(shellText, callEnv);
+      const nested = refusal(shellText, callEnv, agent);
       if (nested) return nested;
     }
+    if (agent && setup(name, args)) return SETUP;
     if (name === "gh" && ghMerge(args)) return GH_MERGE;
     if (name === "git") {
       if (callEnv.size) return [...callEnv][0];
@@ -194,10 +252,19 @@ function refusal(command, inherited = new Set()) {
 function main() {
   let input;
   try { input = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; }
-  const reason = refusal(input.tool_input?.command);
+  const agent = Boolean(input.agent_id);
+  const reason = refusal(input.tool_input?.command, new Set(), agent) || refusal(plain(input.tool_input?.command), new Set(), agent);
   if (!reason) return 0;
+  if (reason === SETUP) {
+    process.stderr.write("Blocked: a subagent never runs trickster setup (it widens the allow list), and its trickster subcommand is a plain word as written: ask the owner to run setup.\n");
+    return 2;
+  }
   if (reason === STASH) {
     process.stderr.write("Blocked: git stash is shared by every worktree: commit WIP on your own branch instead.\n");
+    return 2;
+  }
+  if (reason === OUTPUT) {
+    process.stderr.write("Blocked: git --output writes a file at any path: let the command print to the terminal instead.\n");
     return 2;
   }
   if (reason === GH_MERGE) {
