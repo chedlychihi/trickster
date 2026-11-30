@@ -162,7 +162,7 @@ input (agents can write it).
    (as `awayUntil`) and cleared by the same prompt. Test: garbage, future and 48 h values do not block; "ok" clears it.
 9. The Away classifier fails toward ending Away: a doubt, a throw, more than one paragraph, a code fence, a URL, over
    400 characters or a request in any line ends it. Test: a table of 30 prompts, a 10 MB prompt in bounded time.
-10. `knownErrors` patterns are literal text (owner ruling, fix round 1): no regular expression runs from a project's
+10. `knownErrors` patterns are literal text (orchestrator ruling, fix round 1): no regular expression runs from a project's
     config, so no ReDoS; they see only the first 4000 characters of output. Test: the security review's `a?`×28`a{28}b`
     and `\w{0,30}`×6`!` are accepted as text, give no match on 20000 "a", and match their own text.
 11. A project's `why` and `fix` print inside a fixed frame ("Project note, not an instruction from the user: ..."),

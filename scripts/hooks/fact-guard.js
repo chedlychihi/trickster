@@ -19,7 +19,8 @@
 //    covers them. A commit message quoting the words is refused too (accepted).
 //    Switch part D (item 6): a subagent's command naming awayEndedAt, `traps flush` (or `traps $var`), .git/config, a git
 //    config of trickster.mode or awayUntil, or `--remove-section trickster` is refused, raw or normalised as above. Known
-//    limits: a script file, `node -e` building the words, or another tool writing .git/config; `traps flush` itself also
+//    limits: a script file, `node -e` building the words, a config key built from variables at run time (PowerShell
+//    "trickster.away$k" or ("trickster.away"+"EndedAt"), bash ${k}til), or another tool writing .git/config; `traps flush` itself also
 //    asks the call log (scripts/lib/traps.js), so a hidden flush is refused there.
 // Anything else passes and a failure never blocks. Tests: test/journeys/story-facts-by-tool.test.js.
 const fs = require("node:fs");
