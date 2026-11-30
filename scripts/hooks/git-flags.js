@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// PreToolUse (Bash / PowerShell): refuse hook skips and approvals-file writes, never message or file contents.
+// PreToolUse (Bash / PowerShell): refuse hook skips, gh's own PR merge and approvals-file writes, never message or file contents.
 // parse keeps quoted words and shell commands apart; its opt-in redirect tokens retain the operator's meaning.
 // Exit 2 blocks with the flag or target on stderr; unreadable input passes, like the other plugin hooks.
 const fs = require("node:fs");
@@ -60,6 +60,18 @@ function gitFlag(args) {
     }
   }
   return null;
+}
+
+const GH_MERGE = "gh pr merge";
+/** gh's own PR merge (#375): `gh [-R repo] pr merge …`, or `gh api` with a PUT to `…/pulls/<n>/merge`. */
+function ghMerge(args) {
+  let at = 0;
+  while (/^(?:-R|--repo)$/.test(args[at] || "") || /^--repo=/.test(args[at] || "")) at += args[at].includes("=") ? 1 : 2;
+  if (args[at] === "pr") return args[at + 1] === "merge";
+  if (args[at] !== "api") return false;
+  const rest = args.slice(at + 1);
+  const put = rest.some((arg, i) => /^(?:-XPUT|--method=PUT)$/i.test(arg) || (/^(?:-X|--method)$/.test(arg) && /^put$/i.test(rest[i + 1] || "")));
+  return put && rest.some((arg) => /\/pulls\/\d+\/merge\/?$/.test(arg));
 }
 
 const CONTENT = new Set(["out-file", "set-content", "add-content", "tee", "tee-object"]);
@@ -140,6 +152,13 @@ function refusal(command, inherited = new Set()) {
         if (nested) return nested;
       }
     }
+    const shellText = name === "cmd" ? (args.findIndex((arg) => /^\/c$/i.test(arg)) + 1 || null)
+      : ["iex", "invoke-expression"].includes(name) ? 0 : null;
+    if (shellText !== null) {
+      const nested = refusal(args.slice(shellText).join(" "), callEnv);
+      if (nested) return nested;
+    }
+    if (name === "gh" && ghMerge(args)) return GH_MERGE;
     if (name === "git") {
       if (callEnv.size) return [...callEnv][0];
       const flag = gitFlag(args);
@@ -158,6 +177,10 @@ function main() {
   if (!reason) return 0;
   if (reason === STASH) {
     process.stderr.write("Blocked: git stash is shared by every worktree: commit WIP on your own branch instead.\n");
+    return 2;
+  }
+  if (reason === GH_MERGE) {
+    process.stderr.write("Blocked: gh's own PR merge skips the merge gate: use `trickster merge <pr>` (or `trickster merge --train`).\n");
     return 2;
   }
   process.stderr.write(`Blocked: ${reason} skips git hooks or writes the approvals file. Use the normal git hooks and the chat approval step.\n`);
