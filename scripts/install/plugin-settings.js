@@ -7,8 +7,11 @@ const { writeJson } = require("../lib/artifacts");
 const { REPAIRS } = require("../lib/migrations");
 const VERSION = require("../../package.json").version;
 const SETTINGS = ".claude/settings.json";
+// #383: `trickster setup` too, so only the owner widens the allow list (hook git-flags refuses it to a subagent)
 const ASK = ["Bash(trickster approve:*)", "Bash(trickster.cmd approve:*)", "PowerShell(trickster approve:*)", "PowerShell(trickster.cmd approve:*)",
-  "Bash(node *trickster* approve*)", "PowerShell(node *trickster* approve*)"]; // the CLI through node
+  "Bash(node *trickster* approve*)", "PowerShell(node *trickster* approve*)", // the CLI through node
+  "Bash(trickster setup *)", "Bash(trickster.cmd setup *)", "PowerShell(trickster setup *)", "PowerShell(trickster.cmd setup *)",
+  "Bash(node *trickster* setup*)", "PowerShell(node *trickster* setup*)"];
 // An agent never writes the approvals itself (Claude's file tools; hook git-flags guards shell write targets).
 // Edit(...) covers every file-writing tool; Claude Code never matches a Write(...) rule (REPAIRS removes the old one).
 const DENY = ["Edit(**/trickster/approvals.json)"];

@@ -25,6 +25,13 @@ const STASH = "git stash";
 // #383: the allowed git reads must not write files: --output writes at any path, for every subcommand
 const OUTPUT = "--output";
 const output = (arg) => arg.split("=")[0] === OUTPUT;
+// #383: a subagent (hook input with agent_id) never runs trickster setup: it would widen its own allow list
+const SETUP = "trickster setup";
+function setup(name, args) {
+  if (name === "trickster" || name === "trickster.cmd") return args[0] === "setup";
+  const script = args.findIndex((arg) => !arg.startsWith("-"));
+  return name === "node" && script >= 0 && /trickster/i.test(args[script]) && args[script + 1] === "setup";
+}
 
 /** Find the subcommand past git's global options, checking config overrides as we go. */
 function gitFlag(args) {
@@ -103,7 +110,7 @@ function writeTarget(name, args) {
 }
 
 /** Inspect simple commands, recursively inspecting only shell command arguments (never arbitrary quoted data). */
-function refusal(command, inherited = new Set()) {
+function refusal(command, inherited = new Set(), agent = false) {
   const environment = new Set(inherited);
   for (const item of parse(command, { redirects: true })) {
     const words = [];
@@ -143,10 +150,11 @@ function refusal(command, inherited = new Set()) {
       const posix = name === "bash" || name === "sh";
       const flag = args.findIndex((arg) => posix ? /^-[a-z]*c[a-z]*$/.test(arg) : /^-(?:command|c)$/i.test(arg));
       if (flag >= 0 && args[flag + 1]) {
-        const nested = refusal(posix ? args[flag + 1] : args.slice(flag + 1).join(" "), callEnv);
+        const nested = refusal(posix ? args[flag + 1] : args.slice(flag + 1).join(" "), callEnv, agent);
         if (nested) return nested;
       }
     }
+    if (agent && setup(name, args)) return SETUP;
     if (name === "git") {
       if (callEnv.size) return [...callEnv][0];
       const flag = gitFlag(args);
@@ -161,8 +169,12 @@ function refusal(command, inherited = new Set()) {
 function main() {
   let input;
   try { input = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; }
-  const reason = refusal(input.tool_input?.command);
+  const reason = refusal(input.tool_input?.command, new Set(), Boolean(input.agent_id));
   if (!reason) return 0;
+  if (reason === SETUP) {
+    process.stderr.write("Blocked: a subagent never runs trickster setup (it widens the allow list): ask the owner to run it.\n");
+    return 2;
+  }
   if (reason === STASH) {
     process.stderr.write("Blocked: git stash is shared by every worktree: commit WIP on your own branch instead.\n");
     return 2;
