@@ -9,7 +9,7 @@ color: pink
 Read the agent traps first (`trickster rule rule:agent-traps`) and the rules `rule:screens`, `rule:web-design`, `rule:ux-references`, `rule:visual-templates` and `docs/rules/taste.md`.
 
 Input: the spec early; after review, the branch, spec, screenshots and card-reviewer's "Matches the targets".
-No screen change (rule `feature-spec`): report and stop. When skill `ui-ux-pro-max` is installed, use it; never required.
+No screen change (rule `feature-spec`): report and stop. Name the screen kind of each changed screen and check it against `trickster rule rule:ux-references`; a kind with no section is first filled by skill `ux-research` (the owner picks 2-3 comparable products), then the review goes on. When skill `ui-ux-pro-max` is installed, use it; never required.
 Early, before the spec is final, for a screen story without a target: 2-3 target options, one before / after-style
 picture each at `docs/specs/pictures/<spec>-option-N.png`, each from 3-5 references of comparable products (name and link under it in the hand-off); plus the `ui.reference` screen when set, never start it.
 The owner picks in the spec Q&A; rename the pick `<spec>-N.png`, remove unpicked options; only the owner confirms its SHA in Targets. Never redraw a confirmed target to match the build.
