@@ -264,7 +264,7 @@ test("journey update: format 5 drops prGate.lightPath naming its value, moves a 
   const done = update(ROOT, p, src);
   assert.equal(done.status, 0, done.stdout + done.stderr);
   const config = read(path.join(p.wt, "trickster.config.json"));
-  assert.deepEqual([config.version, Object.hasOwn(config.prGate || {}, "lightPath")], [5, false]);
+  assert.deepEqual([config.version, Object.hasOwn(config.prGate || {}, "lightPath")], [require("../../scripts/lib/config").FORMAT, false]);
   assert.ok(done.stdout.includes('notice: prGate.lightPath {"maxLines":150} replaced by the tiny route: at most 20 changed lines (prGate.router.tinyMaxLines)'), done.stdout);
   assert.deepEqual(routeOf(p), { path: "tiny", by: "auto", why: "light path" });
   assert.equal(Object.hasOwn(read(path.join(p.state, "cards", "1.json")), "path"), false, "the card lost its path");
@@ -282,7 +282,7 @@ test("journey update: format 5 turns prGate.lightPath false into nothing tiny: a
   const done = update(ROOT, p, sourceRepo(t));
   assert.equal(done.status, 0, done.stdout + done.stderr);
   const config = read(path.join(p.wt, "trickster.config.json"));
-  assert.deepEqual([config.version, config.prGate.lightPath, config.prGate.router], [5, undefined, { tinyMaxLines: 0, tinyPaths: [] }]);
+  assert.deepEqual([config.version, config.prGate.lightPath, config.prGate.router], [require("../../scripts/lib/config").FORMAT, undefined, { tinyMaxLines: 0, tinyPaths: [] }]);
   assert.ok(done.stdout.includes("notice: prGate.lightPath false: nothing is tiny (prGate.router.tinyMaxLines 0, tinyPaths [])"), done.stdout);
   assert.equal(run(ROOT, p.wt, ["story", "add", "Docs chore ü", "--kind", "chore"]).status, 0);
   const card = path.join(p.dir, "docs card.md");
