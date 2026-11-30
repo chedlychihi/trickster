@@ -115,6 +115,9 @@ function flush(ctx, { batch = false, now = new Date() } = {}) {
   }, { timeoutMs: 5000 });
 }
 
+/** How many valid lines wait in the queue of this state folder */
+const queued = (state) => readLines(path.join(state, "traps-pending.jsonl")).length;
+
 function main(args) {
   const ctx = require("../ship/context").context(process.cwd());
   try {
@@ -125,4 +128,4 @@ function main(args) {
   return 1;
 }
 
-module.exports = { add, flush, lineProblem, fileProblem, main };
+module.exports = { queued, add, flush, lineProblem, fileProblem, main };

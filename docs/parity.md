@@ -266,7 +266,7 @@ done, 29 partial, 43 missing (13 of them project-only, 1 dropped).
 | Guided collaboration: a brief goes to the spec Q&A; `sync`, `tour` | .claude/hooks/guided-collab.js:1-65 | done scripts/hooks/guided-collab.js:1-102 | n/a | |
 | Welcome for someone who is not the owner | .claude/hooks/welcome.js:1-76; .claude/collaboration.json | done scripts/hooks/welcome.js:1-70 (`project.owner`) | n/a | |
 | Fast setup check at every session start | scripts/setup-check.js:1-3 (run by welcome.js) | partial scripts/checks/setup.js:1-56 (`doctor --setup`, at the end of /trickster:setup only) | #19 | The hook stub already refuses a missing pinned copy. |
-| Known errors explained after a failed command | .claude/hooks/known-errors.js:1-56; known-errors.json:1-14 (6 entries) | partial scripts/hooks/known-errors.js:1-60; known-errors.json:1-6 (2 entries) | #261 | Missing generic entries: a red light check or ship queue, a refused story move. The 2 database entries are project-only. |
+| Known errors explained after a failed command | .claude/hooks/known-errors.js:1-56; known-errors.json:1-14 (6 entries) | done scripts/hooks/known-errors.js; known-errors.json (12 core entries: Windows, git, node); config key `knownErrors` (scripts/lib/known-errors-config.js) | n/a (built #378) | A red light check or ship queue and a refused story move stay unlisted. The 2 database entries are project-only: a project adds them under `knownErrors`. |
 | A state change reminds to record its fact | .claude/hooks/story-state.js:1-34 | done scripts/hooks/story-state.js:1-39 | n/a | |
 | Deny rules: push to main/next/dev, `--no-verify`, `core.hooksPath` | .claude/settings.json:5-33 | done scripts/lib/settings-deny.js:1-32; scripts/hooks/git-flags.js:1-168 | n/a | Branch names from the config (lib/branches.js:1-21). |
 | Git hooks: no commit, local merge or push on main/next; secret scan | .githooks/pre-commit:1-11, pre-merge-commit:1-9, pre-push:1-16 | done scripts/git-guard.js:1-61; lib/git-hooks.js:1-94 (`doctor --git-hooks`); checks/secrets.js:1-141 | n/a | |
@@ -426,13 +426,13 @@ gaps.
 | Hand-off as a file | scripts/qa/handoff.js:1-87 | done story/handoffs.js:1-75 | n/a | |
 | Estimates and plans that fit a time | scripts/qa/story-estimate.js:1-233 | done story/estimates.js:1-118; cli-more.js:2-3 | n/a | |
 | Retro: numbers, report, page, picks | scripts/qa/retro.js:1-422, retro-lenses.js:1-202, retro-page.js:1-53 | done story/retro.js:1-178, retro-lenses.js:1-117 | n/a | |
-| Agent run log from transcripts | scripts/qa/run-log.js:1-453 | missing | #26 | |
-| Trap updates as their own PR | scripts/qa/traps-pr.js:1-165 | missing | #26 | |
+| Agent run log from transcripts | scripts/qa/run-log.js:1-453 | done scripts/lib/agent-runs.js (SubagentStop row in `<state>/runs.jsonl`); scripts/dashboard/checks.js `agentRunsSection` | n/a (built #378) | Tokens, time and outcome per agent; no money cost. |
+| Trap updates as their own PR | scripts/qa/traps-pr.js:1-165 | done scripts/lib/traps.js (`trickster traps add|flush`, branch docs/traps) | n/a (built #378) | The flush pushes the branch; `trickster ship` opens the PR and the merge gate merges it. |
 | Orchestrator's check: stories the list no longer tells the truth about | scripts/qa/orchestrate-check.js:1-179 | done story/orchestrate.js:1-133 | n/a | |
 | Batch line for the status line | scripts/qa/batch-line.js:1-50 | done story/orchestrate.js:77 | n/a | |
 | Watcher of merged and closed PRs | scripts/qa/story-watcher.js:1-123 | done story/watcher.js:1-7 | n/a | |
 | Watcher started at session start, one per PC | scripts/dev-up.js:1-157; orchestrate-check.js:1-3 | missing (`story watch` is started by hand; dashboard/ensure.js starts only the dashboard) | #259 | Merged PRs wait for `watch --once` or the orchestrator's check. |
-| Night guard: an unattended night stopped and told at its end | scripts/qa/night-guard.js:1-110 | partial lib/workflow-mode.js:1-63 (`awayUntil` ends Away on the next read) | #84 | |
+| Night guard: an unattended night stopped and told at its end | scripts/qa/night-guard.js:1-110 | done lib/workflow-mode.js (`awayEndedAt`), hooks agents-status (no new build after the end time), guided-collab, welcome | n/a (built #378) | A running agent finishes its step; the summary waits for the owner. |
 | Usage limit: when the agents can continue | scripts/qa/usage-limit.js:1-33 | done lib/usage-limit.js:1-34 | n/a | |
 | Workflow mode of the clone | scripts/qa/workflow-mode.js:1-54 | done lib/workflow-mode.js:1-63 | n/a | |
 | One coordinator per clone | scripts/qa/coordinator.js:1-22 | done lib/coordinator.js:1-31 | n/a | |

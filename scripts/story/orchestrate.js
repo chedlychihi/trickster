@@ -143,6 +143,8 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
     try { running = JSON.parse(require("node:fs").readFileSync(path.join(store.dir, "agents-active.json"), "utf8")).filter((one) => String(one?.role).replace(/^[\w.-]+:/, "") === "builder").length; } catch { /* no agents file: none running */ }
     const mode = require("../lib/workflow-mode").currentMode(cwd, store.config);
     for (const text of require("./planner").idleLines(list, { facts: data.facts, clone: store.clone(), mode, running, hasCard: store.hasCard })) out(text);
+    // queued agent-trap lines wait for the day's docs PR (switch part D, value 2)
+    try { const waiting = require("../lib/traps").queued(store.dir); if (waiting) out(`Traps: ${waiting} waiting (trickster traps flush; --batch at Batch done)`); } catch { /* no queue: no line */ }
     // the story check at session start: saved as the merge gate's snapshot, its breaks shown, never a block (#313)
     const pulled = { prs: data.prsRead ? data.prs : null, skipped: data.prsRead ? null : GH_UNREADABLE };
     for (const text of require("./check-invariants").sessionLines(store, pulled)) out(text);

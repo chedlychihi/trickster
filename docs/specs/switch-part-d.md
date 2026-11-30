@@ -189,5 +189,4 @@ under 260 lines, so new code goes in `scripts/lib/agent-runs.js`, `scripts/lib/a
 
 ## Status
 
-Spec written 30-11 (story #378); the owner's five picks are the values; the security spec pass's attack list is
-folded in (Attack list; its changes bind the values above). Not yet built.
+Spec agreed with the owner 30-11 (story #378); the security spec pass's attack list is folded in (Attack list). Tests first: the "Tests first: #378" commit (28 failing). Built, one commit per value: 1 agent-runs.js, the agents-status stop, the Runs page section; 3 and 5 workflow-mode.js (`awayEndedAt`), agents-status start, guided-collab, welcome, away-back.js, fact-guard (the existing "any message ends Away" tests now use a return or a request); 4 known-errors-config.js, the config keys `knownErrors` and `traps`, 10 new core entries, the hook's framed project text and locked state; 2 traps.js, the `traps` command, the orchestrate Traps line. Open: the attack list's item 18 read-side clamp of `awayUntil` and item 6's call-log check for `traps flush` are not built (the text layer of fact-guard only); item 2's "own work" check is the recorded tip of the last flush.
