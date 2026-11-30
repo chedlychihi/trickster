@@ -120,3 +120,67 @@ test("a waiter prints the waiting line for a live holder while the holder's star
   await second;
   assert.equal(lines.length, 1, "one waiting line");
 });
+
+// #375 (docs/specs/switch-part-a.md, Spec value 2): ships of one clone waiting for a heavy slot take it in the planner's
+// rank (`rank`, 1 = first; none: after the ranked ones), ties in request order. Each waiter is asked only once the one
+// before it waits (its first waiting line), so the request order is fixed; each releases the slot as soon as it has it.
+const CLONE = "C:/Users/x/shop/.git/trickster";
+function waiters(t, h) {
+  const got = [], pending = [];
+  t.after(async () => { for (const one of pending) { try { await one; } catch { /* never got it */ } } });
+  return {
+    got,
+    ask: async (label, rank) => {
+      const lines = [];
+      pending.push(heavy().acquireHeavy({ mode: "Night", job: "ship-check", story: label, clone: CLONE, branch: `feature/${label}`, rank, onWait: (line) => lines.push(line) })
+        .then(async (slot) => { got.push(label); await slot.release(); }));
+      await until(() => lines.length > 0, `${label}'s waiting line`);
+    },
+    all: () => Promise.all(pending),
+  };
+}
+
+test("one clone: ships waiting for the slot take it in planner rank (1, 3), then the one with no rank", { timeout: 10000 }, async (t) => {
+  const h = home(t);
+  const first = await h.take("Night", "codex run", 63);
+  const w = waiters(t, h);
+  await w.ask("rank3", 3); await w.ask("rank1", 1); await w.ask("none", undefined);
+  await first.slot.release();
+  await w.all();
+  assert.deepEqual(w.got, ["rank1", "rank3", "none"]);
+});
+
+test("one clone: waiting ships of the same rank, and those with none, take the slot in request order", { timeout: 10000 }, async (t) => {
+  const h = home(t);
+  const first = await h.take("Night", "codex run", 63);
+  const w = waiters(t, h);
+  await w.ask("noneA", undefined); await w.ask("twoB", 2); await w.ask("twoC", 2); await w.ask("noneD", undefined);
+  await first.slot.release();
+  await w.all();
+  assert.deepEqual(w.got, ["twoB", "twoC", "noneA", "noneD"]);
+});
+
+// #375 Spec value 5: `trickster check` on its own takes a heavy slot (Light: one) and waits with one line; it runs once freed
+test("a bare check waits for a heavy slot while it is held, says so, then runs its lane", { timeout: 120000 }, async (t) => {
+  const { fixture, seed, count, put } = require("./helpers/lanes");
+  const p = fixture(t); seed(p);
+  p.git("config", "trickster.mode", "light");
+  put(p.wt, "A/input.txt", "two");
+  const held = await heavy().acquireHeavy({ mode: "Light", job: "codex run", story: 9, onWait: () => {} });
+  let released = false;
+  const free = async () => { if (!released) { released = true; await held.release(); } };
+  t.after(free);
+  const child = spawn(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "check"], { cwd: p.wt, shell: false, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+  t.after(() => { if (child.exitCode === null) child.kill(); });
+  let output = "", code = null;
+  child.stdout.on("data", (data) => { output += data; }); child.stderr.on("data", (data) => { output += data; });
+  const done = new Promise((resolve) => child.on("close", (exit) => { code = exit; resolve(); }));
+  await until(() => output.includes("Waiting for a heavy slot") || code !== null, "the waiting line or the check's end", 60000);
+  assert.match(output, /Waiting for a heavy slot \(1 in use\)/, `the check waits for the held slot: ${output}`);
+  assert.equal(count(p, "A"), 0, "no lane runs while the slot is held");
+  await free();
+  await done;
+  assert.equal(code, 0, output);
+  assert.equal(count(p, "A"), 1, "the lane ran once the slot was free");
+  assert.equal(output.match(/Waiting for a heavy slot/g).length, 1, "one waiting line");
+});

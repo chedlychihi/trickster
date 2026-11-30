@@ -100,3 +100,15 @@ test("single dev merge (trickster merge <pr>): a branch behind the base is merge
   assert.equal(baseVersion(p), "0.1.3-dev.2", "the merge's Version, after the base's own 0.1.3-dev.1");
   assert.ok(ancestor(p, p.heads[0], "refs/heads/main"), "PR 1's own commits reached the base (never reset away)");
 });
+
+// #375 (docs/specs/switch-part-a.md, Spec value 4): the train applies the merge gate's behind-the-base rule to each PR:
+// only the lanes of what the base changed run (on the tip), the PR's own lanes reuse its head's green check
+test("behind the base: a PR whose head is green re-runs only the lane of the base's change (B), not its own lane A", TIMEOUT, (t) => {
+  const p = train(t, [{}], { behind: true });
+  require("../../scripts/ship/status").save({ trust: p.trust }, p.heads[0], p.config.lanes.filter((lane) => lane.name === "A"));
+  const run = p.train();
+  assert.equal(run.status, 0, say(run));
+  assert.deepEqual(p.states(), { 1: "MERGED" });
+  assert.deepEqual(p.ran(), ["B"], "base changed B/base.txt: lane B only");
+  assert.ok(p.logs()[0].seen.includes("base.txt"), "B ran on the tip, with the base's change");
+});

@@ -58,4 +58,7 @@ the base is checked again only where the base touched it, and a bare check waits
 
 ## Status
 
-Spec agreed with the owner 30-11 (story #375); not built.
+Spec agreed with the owner 30-11 (story #375); not built. Tests first: "Tests first: #375 switch part A, merge and ship
+safety (failing)" (34 new tests failing; guards that pass today: the hook's let-through cases, the per-file cache's
+lane-file and red-run cases, full reuse behind the base, a Light ship's check taking no second slot). Test files:
+setup-install, heavy-slot, ship-gates, journeys/lanes, ship-merge-fixes, journeys/merge-train-split.

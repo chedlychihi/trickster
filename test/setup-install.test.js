@@ -96,6 +96,39 @@ for (const command of ["git stash", "git stash push -u -m x", "git stash pop", "
   });
 }
 
+// #375 (docs/specs/switch-part-a.md, Spec value 1): a PR merges only through `trickster merge` (its merge gate); gh's own
+// merge is refused in every form a tool call can take, with its own message naming `trickster merge`
+const GH_MERGES = [
+  "gh pr merge 5", "gh pr merge 5 --squash --delete-branch", "gh pr merge https://github.com/o/r/pull/5 --merge",
+  "gh pr merge feature/x --auto", "gh -R o/r pr merge 5", "gh --repo o/r pr merge 5", "gh.exe pr merge 5",
+  "C:/Users/x/bin/gh.exe pr merge 5", "git fetch && gh pr merge 5", "gh pr view 5; gh pr merge 5", "echo y | gh pr merge 5",
+  "pwsh -c \"gh pr merge 5\"", "powershell -Command \"gh pr merge 5 --squash\"", "bash -c 'gh pr merge 5'", "cmd /c gh pr merge 5",
+  "cmd.exe /c \"gh pr merge 5\"", "iex \"gh pr merge 5\"", "Invoke-Expression 'gh pr merge 5'",
+  "gh api -X PUT repos/o/r/pulls/5/merge", "gh api --method PUT repos/o/r/pulls/5/merge -f merge_method=squash",
+  "gh api repos/o/r/pulls/5/merge -X PUT",
+];
+for (const command of GH_MERGES) {
+  test(`git-flags refuses gh's own PR merge, naming trickster merge: ${command}`, { timeout: 10000 }, () => {
+    for (const tool of ["Bash", "PowerShell"]) {
+      const done = run(command, tool);
+      assert.equal(done.code, 2, `${tool}: should refuse (stderr: ${done.stderr})`);
+      assert.match(done.stderr, /trickster merge/, `${tool}: ${done.stderr}`);
+      assert.doesNotMatch(done.stderr, /skips git hooks/, `${tool}: its own message, not the hook-skip one`);
+    }
+  });
+}
+for (const command of ["gh pr view 5", "gh pr list --state open", "gh pr create --title x --body-file C:/Users/x/body.md", "gh pr checks 5",
+  "gh api repos/o/r/pulls/5/merge", "gh api repos/o/r/pulls/5", "trickster merge 5", "trickster merge --train",
+  'git commit -m "use trickster merge, never gh pr merge"', 'gh pr create --title t --body "do not run gh pr merge 5"',
+  'echo "gh pr merge 5"', "cat notes/gh-pr-merge.md"]) {
+  test(`git-flags lets a gh call or text that merges nothing through: ${command}`, { timeout: 10000 }, () => {
+    for (const tool of ["Bash", "PowerShell"]) {
+      const done = run(command, tool);
+      assert.equal(done.code, 0, `${tool}: ${done.stderr}`);
+    }
+  });
+}
+
 test("hooks.json runs git-flags for Bash and PowerShell before a command", () => {
   const { hooks } = JSON.parse(fs.readFileSync(path.join(ROOT, "hooks", "hooks.json"), "utf8"));
   const entry = hooks.PreToolUse.find((one) => /Bash/.test(one.matcher) && /PowerShell/.test(one.matcher) && one.hooks.some((h) => /pinned\.js"? git-flags/.test(h.command)));

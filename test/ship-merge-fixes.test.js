@@ -127,3 +127,56 @@ test("guard: a head config cannot drop a base lane's timeout credit, nor change 
   assert.match(q.say(exempt), /docs\/specs\/long\.md: 801 lines, over the 800-line limit/);
   assert.equal(q.merged(), false);
 });
+
+// #375 (docs/specs/switch-part-a.md, Spec value 4): a PR behind the base is checked again only where the base touched
+// it, on a temp merge of the base into its head; every other lane reuses the head's green check.
+const lines6 = (first, fifth) => ["l0", "l1", "l2", "l3", "l4", "l5"].map((one, at) => (at === 0 ? first : at === 5 ? fifth : one)).join("\n");
+/** PR #1 of `pr` files, its head's green check of `lanes` saved (as ship leaves it); then the base gets `base` files */
+function behind(t, { pr, lanes, base, seed = {}, extra = {} }) {
+  const p = gating(t, extra);
+  for (const [file, text] of Object.entries(seed)) { p.commit(file, text, `base: ${file}`); p.git("merge", "-q", "--ff-only", "feature/x"); p.git("push", "-q", "origin", "main"); }
+  for (const [file, text] of Object.entries(pr)) put(p.wt, file, text);
+  gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "PR change");
+  save({ trust: p.trust }, p.publish(), p.config.lanes.filter((lane) => lanes.includes(lane.name)));
+  for (const [file, text] of Object.entries(base)) put(p.main, file, text);
+  p.git("add", "-A"); p.git("commit", "-qm", "base moved"); p.git("push", "-q", "origin", "main");
+  return p;
+}
+
+test("behind the base: the base touching another lane's file re-runs only that lane, saying why; the PR's lane is reused", (t) => {
+  const p = behind(t, { pr: { "A/pr.txt": "pr\n" }, lanes: ["A"], base: { "B/base.txt": "base\n" } });
+  const run = p.merge();
+  assert.equal(run.status, 0, p.say(run));
+  assert.deepEqual(p.ran(), ["B"]);
+  assert.match(p.say(run), /base changed B\/base\.txt/);
+  assert.equal(read(p.file)[0].state, "MERGED");
+});
+
+test("behind the base: the base touching a file the PR changed re-runs every PR lane, on the temp merge of base and head", (t) => {
+  const p = behind(t, { seed: { "A/shared.txt": lines6("l0", "l5") }, pr: { "A/shared.txt": lines6("pr", "l5"), "A/pr.txt": "pr\n", "docs/guide.md": "# Guide\nfine\n" },
+    lanes: ["A", "docs"], base: { "A/shared.txt": lines6("l0", "base"), "A/base.txt": "base\n" } });
+  const run = p.merge();
+  assert.equal(run.status, 0, p.say(run));
+  assert.deepEqual([...p.ran()].sort(), ["A", "docs"]);
+  const seen = p.logs().find((one) => one.lane === "A").seen;
+  for (const file of ["pr.txt", "base.txt", "shared.txt"]) assert.ok(seen.includes(file), `lane A ran on the merge (head and base): ${seen}`);
+  assert.match(p.say(run), /base changed A\/shared\.txt/);
+});
+
+test("behind the base (guard): a base change no lane of the PR covers reuses the head's green check: no lane runs", (t) => {
+  const p = behind(t, { pr: { "A/pr.txt": "pr\n" }, lanes: ["A"], base: { "Z/notes.txt": "base\n" }, extra: { fallbackLane: undefined } });
+  const run = p.merge();
+  assert.equal(run.status, 0, p.say(run));
+  assert.deepEqual(p.ran(), []);
+  assert.equal(read(p.file)[0].state, "MERGED");
+});
+
+test("behind the base: a conflict between the base and the head blocks the merge, naming the file; no lane runs", (t) => {
+  const p = behind(t, { pr: { "A/input.txt": "from the PR\n" }, lanes: ["A"], base: { "A/input.txt": "from the base\n" } });
+  const run = p.merge();
+  assert.equal(run.status, 1, p.say(run));
+  assert.match(p.say(run), /conflict/i);
+  assert.match(p.say(run), /A\/input\.txt/);
+  assert.equal(p.merged(), false); assert.equal(read(p.file)[0].state, "OPEN");
+  assert.deepEqual(p.ran(), []);
+});
