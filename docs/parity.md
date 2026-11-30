@@ -4,8 +4,12 @@ Every feature of the first project's original workflow, as core / project-only /
 owns this file except the Dashboard section (story #31). It is the one checklist for switching the first project to
 the trickster plugin: a missing feature is looked up here first.
 
-**Core rows done: 185 of 289** (30-11; Dashboard 55 of 106, Workflow 130 of 183). Counted from the rows: one per table
+**Core rows done: 185 of 277** (30-11; Dashboard 55 of 106, Workflow 130 of 171). Counted from the rows: one per table
 line, the status the first word of Trickster today, core when its Story cell does not start with project-only or dropped.
+
+**Switch triage (owner 30-11).** Every core row not done is a must before the first project switches. The release
+flow rows are the first project's extension (project-only), and CI on pull requests and the nightly smoke are dropped
+(checks are local). A Dashboard row is built only after its spec Q&A round on how it fits this dashboard.
 
 ## Dashboard
 
@@ -295,7 +299,7 @@ done, 29 partial, 43 missing (13 of them project-only, 1 dropped).
 | where | .claude/skills/where/SKILL.md:1-10 | done skills/where/SKILL.md:1-51 | n/a | |
 | windows-shell | .claude/skills/windows-shell/SKILL.md:1-18 | done skills/windows-shell/SKILL.md:1-19 | n/a | |
 | worktree | .claude/skills/worktree/SKILL.md:1-24 | done skills/worktree/SKILL.md:1-23 | n/a | |
-| release (cut, QA, notes, merge, merge back) | .claude/skills/release/SKILL.md:1-16 | missing | #66 | |
+| release (cut, QA, notes, merge, merge back) | .claude/skills/release/SKILL.md:1-16 | missing | project-only (owner 30-11: the first project's release flow is its extension; was #66) | |
 | module-review (map, prove, rank) | .claude/skills/module-review/SKILL.md:1-59 + 2 files | missing | #24 | Made generic: review an area of the code. |
 | ux-research (UX library per screen kind) | .claude/skills/ux-research/SKILL.md:1-26 | partial skills/references/SKILL.md:1-49 (comparable products per area) | #24 | |
 | module-qa (simulations, overnight runs) | .claude/skills/module-qa/SKILL.md:1-48 | missing | project-only: QA games and simulations | |
@@ -317,7 +321,7 @@ done, 29 partial, 43 missing (13 of them project-only, 1 dropped).
 | tracker | .claude/agents/tracker.md:1-25 | done agents/tracker.md:1-25 | n/a | |
 | ux-reviewer | .claude/agents/ux-reviewer.md:1-29 | done agents/ux-reviewer.md:1-27 | n/a | |
 | isolation-reviewer (data, permissions, keys, abuse cases) | .claude/agents/isolation-reviewer.md:1-28 | missing | #67 | |
-| release-captain | .claude/agents/release-captain.md:1-24 | missing | #66 | |
+| release-captain | .claude/agents/release-captain.md:1-24 | missing | project-only (owner 30-11: the first project's release flow is its extension; was #66) | |
 | module-reviewer (one area in the background) | .claude/agents/module-reviewer.md:1-23 | missing | #24 | |
 | screens-checker (before / after pictures of a change) | .claude/agents/screens-checker.md:1-29 | missing | #24 | Step 1: screen pictures the first project's way. |
 | qa-runner (long checks in the background, logs kept out) | .claude/agents/qa-runner.md:1-21 | missing | #32 | Its note: the queued QA runner sub-story. |
@@ -395,7 +399,7 @@ gaps.
 | Batch with goal and hand-off; Batch done | scripts/qa/todos.js:16-18 | done story/cli-cards.js:4; cli-more.js:7-8 | n/a | |
 | Stages synced from facts | scripts/qa/todo-sync.js:1-430 | done story/sync.js:1-174 | n/a | |
 | The status line's list belongs to the agents hook | scripts/qa/todo-persistence.js:1-2 | done scripts/hooks/agents-status.js:1-3 | n/a | |
-| Release gaps as stories; Waiting live, `--live` | scripts/qa/release-story-store.js:1-54; todos.js:24 | partial story/extras.js:139-144 (`story release-import`; no Waiting live) | #66 | |
+| Release gaps as stories; Waiting live, `--live` | scripts/qa/release-story-store.js:1-54; todos.js:24 | partial story/extras.js:139-144 (`story release-import`; no Waiting live) | project-only (owner 30-11: the first project's release flow is its extension; was #66) | |
 
 ### Scripts and tools
 
@@ -468,19 +472,19 @@ gaps.
 | `qa:ui`, the session start command | package.json scripts | done `trickster dashboard [--ensure]` | n/a | |
 | `tools` | package.json scripts | partial `npm run tools` in this repo only | #19 | |
 | `ship.js [--light]`, merge | scripts/qa/ship.js:1-320 | done `trickster ship`, `trickster merge` | n/a | |
-| `release.js` (switch, open, refresh, check, finish, merge-back) | scripts/release.js:2-11 | missing | #66 | |
+| `release.js` (switch, open, refresh, check, finish, merge-back) | scripts/release.js:2-11 | missing | project-only (owner 30-11: the first project's release flow is its extension; was #66) | |
 | `test`, `test:db`, `sim`, `qa*`, `doctor`, `start`, `launch-reset`, `site:*`, `new-module` | package.json scripts | missing | project-only: the project's lanes and tools | Its test commands become lanes in the config. |
 
 ### Checks and CI
 
 | Feature | Original file:lines | Trickster today | Story | Notes |
 |---|---|---|---|---|
-| CI on pull requests: the PR body and `--no-verify` commits | .github/workflows/pr-format.yml:1-28 | missing | #19 | Part 4: a CI check. |
+| CI on pull requests: the PR body and `--no-verify` commits | .github/workflows/pr-format.yml:1-28 | missing | dropped (owner 30-11: no GitHub Actions minutes, checks are local; was #19) | Part 4: a CI check. |
 | Green main: fast checks after each merge, then deploy | .github/workflows/main-gate.yml:1-59 | missing | project-only: the live application's deploy | |
 | Manual QA workflow | .github/workflows/qa.yml:1-126 | missing | project-only: QA games and simulations | |
 | PR template | .github/pull_request_template.md | done `prGate.prTemplate` (lib/config.js:212) | n/a | |
 | Lanes from the project's commands | package.json scripts; scripts/qa/changed.js:1-463 | done `lanes` (lib/config.js:75; docs/specs/trickster.md:341) | n/a | |
-| Nightly smoke of the changed modules | CLAUDE.md:47; scripts/qa/nightly-modules.js:1-37 | missing | #243 | |
+| Nightly smoke of the changed modules | CLAUDE.md:47; scripts/qa/nightly-modules.js:1-37 | missing | dropped (owner 30-11: no GitHub Actions minutes, checks are local; was #243) | |
 | Release QA: every lane, no cache | CLAUDE.md:47-48; scripts/qa/release-status.js:1-30 | done `check --all` (`releaseRunsAll`, docs/specs/trickster.md:302) | n/a | The release status a merge waits on: #66. |
 
 ### Release flow
@@ -488,9 +492,9 @@ gaps.
 | Feature | Original file:lines | Trickster today | Story | Notes |
 |---|---|---|---|---|
 | Base and live branches; a hotfix from live | scripts/lib/branches.js:1-35; .claude/skills/hotfix/SKILL.md:1-14 | done lib/branches.js:1-20; skills/hotfix/SKILL.md:1-16 | n/a | |
-| Release candidate cut from the base, one PR into live, QA, merge, finish | scripts/release.js:1-290 | missing | #66 | |
-| Hotfix merged back into the base | scripts/release.js:10 (`merge-back`) | partial skills/hotfix/SKILL.md:15 (by hand) | #66 | |
-| Release notes from tagged PR lines | scripts/lib/release-draft.js:1-126 | missing | #66 | |
-| A GitHub release per merged PR | scripts/release-notes.js:1-68; .github/workflows/release-notes.yml:1-30 | missing | #66 | |
-| Release list (gaps before release day) | scripts/qa/release.js:1-401 | missing | #66 | |
-| Release day: what goes live, backup, rollback | .claude/agents/release-captain.md:1-24; docs/dev/live-server.md | missing | #66 | The live server steps are project-only. |
+| Release candidate cut from the base, one PR into live, QA, merge, finish | scripts/release.js:1-290 | missing | project-only (owner 30-11: the first project's release flow is its extension; was #66) | |
+| Hotfix merged back into the base | scripts/release.js:10 (`merge-back`) | partial skills/hotfix/SKILL.md:15 (by hand) | project-only (owner 30-11: the first project's release flow is its extension; was #66) | |
+| Release notes from tagged PR lines | scripts/lib/release-draft.js:1-126 | missing | project-only (owner 30-11: the first project's release flow is its extension; was #66) | |
+| A GitHub release per merged PR | scripts/release-notes.js:1-68; .github/workflows/release-notes.yml:1-30 | missing | project-only (owner 30-11: the first project's release flow is its extension; was #66) | |
+| Release list (gaps before release day) | scripts/qa/release.js:1-401 | missing | project-only (owner 30-11: the first project's release flow is its extension; was #66) | |
+| Release day: what goes live, backup, rollback | .claude/agents/release-captain.md:1-24; docs/dev/live-server.md | missing | project-only (owner 30-11: the first project's release flow is its extension; was #66) | The live server steps are project-only. |
