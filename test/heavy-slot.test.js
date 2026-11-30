@@ -189,8 +189,7 @@ test("a bare check waits for a heavy slot while it is held, says so, then runs i
 // is stale: its start differs from the row's, so it holds no ship; the row of a live process with another start is used
 test("one clone: a waiting row whose pid is alive but started at another time holds no ship", { timeout: 30000 }, async (t) => {
   const h = home(t);
-  const idle = spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { shell: false, windowsHide: true, stdio: "ignore" });
-  t.after(() => { try { idle.kill("SIGKILL"); } catch { /* already gone */ } });
+  const idle = idleChild(t);
   fs.mkdirSync(h.locks, { recursive: true });
   const stale = path.join(h.locks, "heavy-wait-stale.json");
   fs.writeFileSync(stale, JSON.stringify({ id: "stale", pid: idle.pid, start: "1", clone: path.resolve(CLONE), branch: "feature/crashed", story: 1, rank: 1, at: 0 }));
@@ -204,18 +203,57 @@ test("one clone: a waiting row whose pid is alive but started at another time ho
   assert.equal(got, true);
 });
 
-// #375 fix round 1 (security 8): a check started under a process that holds a heavy slot (TRICKSTER_HEAVY_HELD names it,
-// alive) takes no second slot: Light has one, so it would wait for its own ancestor forever
-test("a check under a live heavy-slot holder (TRICKSTER_HEAVY_HELD) runs at once, taking no slot", { timeout: 120000 }, async (t) => {
+// #375 fix round 1 (security 8) and round 2 (A): a check whose TRICKSTER_HEAVY_HELD names a live process holding a
+// heavy-<n>.json of this lock folder takes no second slot (Light has one: it would wait for its own ancestor forever);
+// a marker naming a live process that holds no slot (a made-up pid, a ship of another lock folder) is ignored: it waits
+const idleChild = (t) => {
+  const idle = spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { shell: false, windowsHide: true, stdio: "ignore" });
+  t.after(() => { try { idle.kill("SIGKILL"); } catch { /* already gone */ } });
+  return idle;
+};
+async function checkUnder(t, marker) {
   const { fixture, seed, count, put } = require("./helpers/lanes");
   const p = fixture(t); seed(p);
-  p.git("config", "trickster.mode", "light");
-  put(p.wt, "A/input.txt", "two");
+  p.git("config", "trickster.mode", "light"); put(p.wt, "A/input.txt", "two");
   const held = await heavy().acquireHeavy({ mode: "Light", job: "ship-check", story: 9, onWait: () => {} });
-  t.after(() => held.release());
-  const run = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "check"], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 90000,
-    env: { ...process.env, TRICKSTER_HEAVY_HELD: String(process.pid) } });
-  assert.equal(run.status, 0, run.stdout + run.stderr);
-  assert.doesNotMatch(run.stdout, /Waiting for a heavy slot/);
-  assert.equal(count(p, "A"), 1, "the lane ran while the holder kept its slot");
+  let released = false;
+  const free = async () => { if (!released) { released = true; await held.release(); } };
+  t.after(free);
+  const child = spawn(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "check"], { cwd: p.wt, shell: false, windowsHide: true,
+    stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, TRICKSTER_HEAVY_HELD: String(marker(t)) } });
+  t.after(() => { if (child.exitCode === null) child.kill(); });
+  let output = "", code = null;
+  child.stdout.on("data", (data) => { output += data; }); child.stderr.on("data", (data) => { output += data; });
+  const done = new Promise((resolve) => child.on("close", (exit) => { code = exit; resolve(); }));
+  await until(() => output.includes("Waiting for a heavy slot") || code !== null, "the waiting line or the check's end", 90000);
+  const waited = output.includes("Waiting for a heavy slot"), ranWhileHeld = count(p, "A");
+  await free(); await done; assert.equal(code, 0, output);
+  return { waited, ranWhileHeld };
+}
+test("a check under a live heavy-slot holder (TRICKSTER_HEAVY_HELD) runs at once, taking no slot", { timeout: 120000 }, async (t) => {
+  assert.deepEqual(await checkUnder(t, () => process.pid), { waited: false, ranWhileHeld: 1 });
+});
+test("a check whose TRICKSTER_HEAVY_HELD names a live process holding no heavy slot still waits for the slot", { timeout: 120000 }, async (t) => {
+  assert.deepEqual(await checkUnder(t, (tt) => idleChild(tt).pid), { waited: true, ranWhileHeld: 0 });
+});
+
+// #375 round 2 (B): a matched waiting row is asked again; its pid then running another start (stubbed S1, S2) frees it
+test("one clone: a waiting row that matched, whose pid then runs another process, stops holding a ship", { timeout: 60000 }, async (t) => {
+  const h = home(t);
+  const starts = require(path.join(ROOT, "scripts", "lib", "process-start.js"));
+  const real = starts.processStart;
+  let now = "S1";
+  starts.processStart = async () => now; t.after(() => { starts.processStart = real; });
+  const idle = idleChild(t);
+  fs.mkdirSync(h.locks, { recursive: true });
+  const row = path.join(h.locks, "heavy-wait-reused.json");
+  fs.writeFileSync(row, JSON.stringify({ id: "reused", pid: idle.pid, start: "S1", clone: path.resolve(CLONE), branch: "feature/killed", story: 1, rank: 1, at: 0 }));
+  const lines = []; let got = false;
+  const pending = heavy().acquireHeavy({ mode: "Night", job: "ship-check", story: 2, clone: CLONE, branch: "feature/next", rank: 2, onWait: (line) => lines.push(line) })
+    .then((slot) => { got = true; return slot; });
+  t.after(async () => { fs.rmSync(row, { force: true }); try { await (await pending).release(); } catch { /* released already */ } });
+  await until(() => lines.length > 0, "the wait behind the live row");
+  assert.match(lines[0], /behind feature\/killed/);
+  now = "S2"; // the pid now runs another process
+  await until(() => got, "the slot once the row is stale", 45000);
 });

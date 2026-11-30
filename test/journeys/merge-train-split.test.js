@@ -113,16 +113,24 @@ test("behind the base: a PR whose head is green re-runs only the lane of the bas
   assert.ok(p.logs()[0].seen.includes("base.txt"), "B ran on the tip, with the base's change");
 });
 
-// #375 fix round 1 (card review S1): every PR of a group: its own lanes reuse its head's green unless the base or another
-// PR of the group changed their files. The clone keeps one green sha (status.js): PR 1's (lane A). PR 1 changes A, PR 2
-// docs, the base B: A is reused; docs (PR 2 has no green) and B (the base's) run
-test("behind the base, a group of two PRs: PR 1's green lane A is reused; docs and B run", TIMEOUT, (t) => {
+// #375 fix round 1 (card review S1), round 2 (S3): every PR of a group reuses its head's green unless the base or another
+// PR of the group changed its lanes' files; the clone keeps one green per commit. PR 1 changes A, PR 2 docs, the base B
+const laneGreen = (p, head, name) => require("../../scripts/ship/status").save({ trust: p.trust, config: p.config }, head, p.config.lanes.filter((lane) => lane.name === name));
+test("behind the base, a group of two green PRs re-runs only the lane of the base's change (B)", TIMEOUT, (t) => {
   const p = train(t, [{}, { files: { "docs/pr2.md": "change 2\n" } }], { behind: true });
-  require("../../scripts/ship/status").save({ trust: p.trust }, p.heads[0], p.config.lanes.filter((lane) => lane.name === "A"));
+  laneGreen(p, p.heads[0], "A"); laneGreen(p, p.heads[1], "docs");
   const run = p.train();
   assert.equal(run.status, 0, say(run));
   assert.deepEqual(p.states(), { 1: "MERGED", 2: "MERGED" }, say(run));
-  assert.deepEqual(p.ran(), ["docs", "B"], say(run));
+  assert.deepEqual(p.ran(), ["B"], say(run));
+});
+
+test("ship A, ship B, merge A behind the base: A's green, saved before B's, is reused: only B (the base's lane) runs", TIMEOUT, (t) => {
+  const p = train(t, [{}, { files: { "docs/pr2.md": "change 2\n" } }], { behind: true });
+  laneGreen(p, p.heads[0], "A"); laneGreen(p, p.heads[1], "docs"); // each ship saves its head's green
+  const run = p.run("merge", ["1"], { env: p.env });
+  assert.equal(run.status, 0, say(run));
+  assert.deepEqual(p.ran(), ["B"], say(run));
 });
 
 // #375 fix round 1 (card review S2): on channel dev the Version commit's gate reuses the green of the first gate's temp
