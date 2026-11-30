@@ -47,7 +47,7 @@ function agentRunsSection(state) {
     const at = new Date(Math.min(Date.parse(row.at), now)).toISOString();
     const outcome = OUTCOMES.includes(row.outcome) ? row.outcome : "ended";
     const tokens = row.tokens && typeof row.tokens === "object" ? [count(row.tokens.input), count(row.tokens.output)] : [null, null];
-    const story = Number.isSafeInteger(row.story) && row.story > 0 ? `<a href="/story/${row.story}">#${row.story}</a>` : "";
+    const story = Number.isSafeInteger(row.story) && row.story > 0 ? `<a class="id-pill" href="/story/${row.story}">#${row.story}</a>` : "";
     return `<tr data-agent-run><td>${esc(ago(at, now))}</td><td>${esc(row.role)}</td><td>${story}</td><td>${tokens[0] == null ? "" : `${tokens[0]} in / ${tokens[1] ?? 0} out`}</td><td>${count(row.seconds) == null ? "" : seconds(row.seconds)}</td><td>${pill(outcome === "ended" ? "stopped" : outcome === "BLOCKED" || outcome === "CHANGES" ? "red" : "green").replace(/>[^<]*</, `>${outcome}<`)}</td></tr>`;
   });
   return rows.length ? `<section class="card" data-agent-runs><h2>Agent runs</h2><table class="runs"><thead><tr><th>When</th><th>Role</th><th>Story</th><th>Tokens</th><th>Time</th><th>Outcome</th></tr></thead><tbody>${rows.join("")}</tbody></table></section>` : "";
@@ -57,7 +57,7 @@ function agentRunsSection(state) {
 function runsPage(state) {
   const agents = agentRunsSection(state);
   if (!state.checks.length) return agents || '<section class="card"><p class="empty">No runs yet: <code>trickster check</code> records each run here.</p></section>';
-  return agents + `<section class="card"><table class="runs"><thead><tr><th>When</th><th>Result</th><th>Lanes</th><th>Time</th></tr></thead><tbody>${state.checks.map((run) => `<tr data-run="${esc(run.id)}"><td><a href="/runs/${esc(run.id)}">${esc(ago(run.at, state.now))}</a></td><td>${pill(run.red ? "red" : "green")}</td><td>${run.lanes.map((lane) => `${esc(lane.name)} ${pill(lane.status)}`).join(" ")}</td><td>${seconds(run.seconds)}</td></tr>`).join("")}</tbody></table></section>`;
+  return `<section class="card"><table class="runs"><thead><tr><th>When</th><th>Result</th><th>Lanes</th><th>Time</th></tr></thead><tbody>${state.checks.map((run) => `<tr data-run="${esc(run.id)}"><td><a href="/runs/${esc(run.id)}">${esc(ago(run.at, state.now))}</a></td><td>${pill(run.red ? "red" : "green")}</td><td>${run.lanes.map((lane) => `${esc(lane.name)} ${pill(lane.status)}`).join(" ")}</td><td>${seconds(run.seconds)}</td></tr>`).join("")}</tbody></table></section>${agents}`;
 }
 
 /** One run's page; null when there is no such run */
