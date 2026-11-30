@@ -99,6 +99,23 @@ test("5. Move then Undo last move from the panel: the stage back, both moves by 
   for (const id of [4, 24, 16]) assert.doesNotMatch(panelOf(await storyPage(dashboard, id), id), /data-stage-undo/, `#${id}`);
 });
 
+test("5b. Undo last move is story undo (#376): a forced fact with why undo; refused once the story changed after its last move", async (t) => {
+  const { where, dashboard, send } = await setup(t);
+  const forced = () => fs.readFileSync(path.join(where.dir, "facts.jsonl"), "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line)).filter((one) => one.kind === "forced");
+  const moved = ok(await send(PANEL, "stage", { stage: "checks" }));
+  const undone = ok(await post(dashboard, `/api/stories/${PANEL}/undo`, { expect: moved.updatedAt }));
+  assert.equal(undone.item?.stage ?? where.item(PANEL).stage, "building");
+  assert.equal(where.item(PANEL).stage, "building");
+  assert.equal(forced().at(-1)?.data?.why, "undo");
+  assert.equal(where.item(PANEL).stageLog.at(-1).why, "undo");
+  ok(await send(PANEL, "stage", { stage: "checks" }));
+  ok(await send(PANEL, "note", { text: "Changed after the move" }));
+  const count = forced().length;
+  await refused(post(dashboard, `/api/stories/${PANEL}/undo`, { expect: where.item(PANEL).updatedAt }), 409, /changed after its last move/);
+  assert.equal(where.item(PANEL).stage, "checks");
+  assert.equal(forced().length, count, "no forced fact");
+});
+
 test("6. Each Undo posts its inverse with the answer's updatedAt and the story ends as before the action", async (t) => {
   const { where, dashboard, send } = await setup(t);
   const strip = (item) => JSON.parse(JSON.stringify({ ...item, updatedAt: 0, touchedAt: 0, stageLog: 0, log: 0, changedByYou: 0, order: 0, note: item.note?.text, steps: item.steps.map(({ at, doneAt, doneBy, resolution, ...one }) => ({ ...one, resolution: resolution?.kind })) }));
