@@ -129,3 +129,10 @@ New test files are named in a lane in trickster.config.json (tools and setup: in
 Spec agreed with the owner 30-11 (story #377), security spec pass folded in. Tests first: the "Tests first: #377"
 commit (29 failing: tools 8, setup 9, start 9, the 3 rewritten dashboard-start tests; the no-restart-route guard
 passes).
+Built 30-11 (the 29 pass): scripts/lib/config-tools.js (`tools`, `graph` keys; config.js at its line limit),
+scripts/install/suggested.js (`trickster tools`; no base given: origin/<base>, else origin/<live>, so a one-branch
+project with the default base `dev` still reads its config), scripts/hooks/setup-check.js and setup-runner.js (the
+welcome runs its probes, orchestrate and the setup check side by side: worst case 12 s; a missing tool without an
+install command gets no line), ensure.js, self-update.js (`watchPin` every 60 s, hashing only when the saved SHA
+changed), watcher.js (`claim`, `stopWatcher`), scripts/install/graph.js (called by `merge` and `merge --train`).
+The real run (A7 restart into a new watcher, A9 two clones) remains open.

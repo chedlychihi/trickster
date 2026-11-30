@@ -110,7 +110,13 @@ and card for `Depends on` order and file or config-FORMAT clashes, and `card sav
 hooks that track running agents and check PR bodies, `trickster doctor --audit`, and overrides of core agents,
 skills and rules (`trickster rule`). Phase 6: `trickster dashboard [--port N] [--restart | --ensure]`, a local dashboard on
 127.0.0.1 (Board, story panel, to-do list, Checks, Runs, What changed, and your project's extension pages);
-it prints its address and a start token every button needs. Dashboard part 1 adds the dark palette, stage glyphs,
+it prints its address and a start token every button needs. Session start (#377, [switch part C](docs/specs/switch-part-c.md)):
+`--ensure` starts the dashboard from the SHA-checked pinned copy only (one per clone, under a lock), with `story watch` as
+its child (`watcher.pid` holds pid and start; it ends with its dashboard), and the dashboard restarts itself once into a
+newly pinned copy; the welcome runs `doctor --setup --json` in the background (1 s budget, else shown once at the next
+prompt) and names each missing suggested tool with its install command, which only you run (`trickster tools` lists
+them; `tools.suggested` is `{ name, install }`, config format 6); `graph.afterMerge` (off by default) runs
+`graphify update .` in the main checkout after `trickster merge`. Dashboard part 1 adds the dark palette, stage glyphs,
 44 icons, the main and More sidebar groups, and a scrolling phone top bar. `dashboard.theme` overrides the shared
 tokens, for example `"dashboard": { "theme": { "accent": "#ff0000", "stage-building": "#00ff00" } }`.
 The [dashboard spec](docs/specs/dashboard.md) lists every token; the config check names unknown tokens and unsafe

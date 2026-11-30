@@ -30,8 +30,9 @@ Flow:
      "dev"`, the clone's version is `.trickster/pkg/current.json`, so no pin PR; `trickster merge` updates the main
      checkout after the tag. A `channel: release` project (the default) is offered releases only; its pin moves in a PR.
   Part 4, suggested tools, ruleset, CI check:
-  7. Setup's last step → one optional multi-select of each missing suggested tool with its why; Claude runs the install
-     of each ticked one (each through Claude Code's permission prompt); a refused one is not offered again.
+  7. Setup's last step and every session start ([switch-part-c](switch-part-c.md), #377) → each missing suggested tool
+     with its install command as one line ("Missing tool <name>: you run <install>; trickster never runs it"); the
+     owner runs installs, trickster and Claude never do. `trickster tools` lists them (✅ found, ❌ with the install).
   7b. graphify installed (just now or before) → setup offers to build the project's graph: on yes, it runs `/graphify`
      on the main checkout (the skill runs graphify through its own Python, so a Windows block on `graphify.exe` does
      not stop it), adds `graphify-out/` to `.gitignore`, and offers graphify's post-commit hook so the code graph stays
@@ -126,10 +127,9 @@ Open questions: none (decisions below).
   repos/<r>/git/refs`; a 422 (the tag exists: another merge won) stops with that message, the merge kept and the
   next merge taking `N+1`. `update.js`'s check that the tag's versions equal its name holds unchanged. A `release`
   project never moves to a dev tag; semver order (`0.1.3-dev.2` < `0.1.3`).
-- Tools list: `tools/suggested.json` is the only list of tools (names, why, installs); `claude-tools.js` `PROGRAMS`
-  and `config.js`'s default names are replaced by reads of it. `tools.suggested` in the config is the project's
-  selection of names only. One entry: `name`, `kind` (`plugin` | `program`), `why` (one line), `install` per platform
-  (plugins: marketplace repo and plugin name, user scope), `when` (e.g. `ui`). The entries and defaults of issue #48.
+- Tools list (replaced by [switch-part-c](switch-part-c.md) Spec values 3, config FORMAT 6): `tools.suggested` is a
+  list of `{ name, install }` (`install` optional, one line of at most 200 characters, only printed, read from the
+  config at origin/<base>); the default is the six names of issue #48 without installs. No `tools/suggested.json`.
 - Ruleset: named `trickster: <base>`, found by name before creating (a re-run changes nothing); target the base
   branch; rules `deletion`, `non_fast_forward`, `pull_request` (0 approvals), `required_status_checks`
   (`prGate.status`, plus `prGate.requiredChecks`); bypass actor: the repository admin role (the owner's hotfix path).
@@ -162,8 +162,8 @@ Part 3 (`test/setup-install.test.js`, a bare remote, fake `gh`): a merge in a `d
   call answering 422 (two merges racing) stops with that message and leaves the merge; `update` pins a `-dev` tag;
   a `release` project gets no bump and no tag and is never moved to a dev tag; sync in a `dev` project with a newer
   tag starts the update.
-Part 4 (`test/setup-install.test.js`, fake `gh`): the missing tools offered with their why, read from the one list; a
-  ticked one installed, a refused one not offered again; graphify present → the graph step offered, on yes
+Part 4 (`test/setup-install.test.js`, fake `gh`): the missing tools and their installs: `test/switch-part-c-tools.test.js`
+  and `test/switch-part-c-setup.test.js` (#377, never run); graphify present → the graph step offered, on yes
   `graphify-out/` joins `.gitignore` once, on no nothing changes, and doctor notes a graph older than the last merge;
   the ruleset created on OK with the four rules, the status
   name from `prGate.status` and the admin bypass; a re-run finds it and creates nothing; a 403 gives the doctor
@@ -200,7 +200,8 @@ itself (merge gate on the unpushed commit, pushed only when green (#278), the `p
 waited for), merges and tags through `gh api`; a merge re-run on its own "Version" head reuses it; `trickster update`
 refuses a dev version in a `release` project; the `sync` and `update` skills name the channel (no session-start
 check: none exists for releases either). The real run (the dev tag on this repo) remains open.
-Part 4 is not built; tests first.
+Part 4: the suggested tools are built by #377 (switch-part-c.md: `{ name, install }`, `trickster tools`, the session
+start line); the graph step, ruleset and CI check are not built; tests first.
 #294 built (28-11): `ALLOW` in `scripts/install/plugin-settings.js` (22 rules; no rtk, no `node --test *` and no
 `git fetch`: both run arbitrary code); `setup --detect` names the unallowed ones (`allow`), `extras.allow` writes them;
 `trickster update` prints one `offer:` line (the rules the pinned copy `<state>/pkg/v<from>` lacks, none without that
