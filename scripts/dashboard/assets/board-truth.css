@@ -83,3 +83,14 @@ details.console>summary b{color:var(--text)}.con-last{margin-left:auto;overflow:
 .col-body[data-scroll]{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}.done-list[data-scroll]{overflow:auto;overscroll-behavior:contain}
 .other-fold:not([open])>:not(summary){display:none}.nowrap{white-space:nowrap}
 .done-row{grid-template-columns:18px 48px minmax(0,1fr) 150px 132px 84px 84px}.closed-head .ellipsis{flex:0 1 auto;min-width:0}.agent-row>[data-agent-title][data-no-story]{grid-column:span 2}
+/* #370: overflow:auto never scrolled, nothing bounded the column row. Desktop Flat board: the page is a 100vh flex column, the grid
+   takes the height left (flex-basis 0 wins over fitGrid's inline height), the column row and an open Done list shrink and scroll */
+@media(min-width:1101px){
+.main:has(>#view>.board-page):not(:has(.colheads)){height:100vh;display:flex;flex-direction:column}.main:has(>#view>.board-page):not(:has(.colheads))>*{flex-shrink:0}
+.main>#view:has(>.board-page):not(:has(.colheads)){flex:1 1 0;min-height:0;display:flex;flex-direction:column}#view>.board-page:not(:has(.colheads)){flex:1 1 0;min-height:0}
+#view>.board-page:not(:has(.colheads))>*{flex-shrink:0}#view>.board-page:not(:has(.colheads))>[data-part]:empty{display:none}
+#view>.board-page:not(:has(.colheads))>.board-grid{flex:1 1 0;min-height:170px}
+.board-main>[data-part=board-cols]{min-height:0}.board-page .col>.col-head{flex-shrink:0}
+#view>.board-page:not(:has(.colheads))>[data-part=done]{flex-shrink:1;min-height:0;display:flex;flex-direction:column}
+[data-part=done]>.panel{min-height:0;grid-template-rows:auto minmax(0,1fr)}[data-part=done] .panel-body{min-height:0;align-self:stretch}[data-part=done] .done-list{min-height:0}
+}
