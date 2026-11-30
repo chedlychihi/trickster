@@ -58,16 +58,22 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
 
 - Chain: spec Q&A (main conversation), compare first (a screen change) → `trickster:spec-reviewer` → `trickster:test-writer` → `trickster:builder` →
   `trickster:card-reviewer` → `trickster:ux-reviewer` (a UI) → `trickster:pr-shipper` → `trickster:tracker`.
-- Risky route: `trickster:security-reviewer` reviews twice. Spec pass: next to `trickster:spec-reviewer`, one
+- Risky route: `trickster:security-reviewer` and `trickster:isolation-reviewer` review twice. Spec pass: next to `trickster:spec-reviewer`, one
   whose brief says "Spec pass: no build yet: read the spec and the code it names, write the attack list (bypass
   forms, unsafe states) to `<scratchpad>/handoff/<id>-attack-list.md`, verdict line with the spec commit's sha";
   the list goes into the spec's Test plan before the test-writer. After the build, `trickster:card-reviewer` and
   `trickster:security-reviewer` review the same diff against that list and new risks; the security-reviewer's
-  must-fix findings go to the builder as the card-reviewer's do.
+  must-fix findings go to the builder as the card-reviewer's do. The isolation-reviewer checks shared state ( worktrees, temp folders, ports, global git config, the user's home, other clones) in both passes; its isolation
+  list (`<id>-isolation-list.md`) goes into the Test plan too, and its must-fix findings go to the builder the same way.
 - A screen change, any route: `trickster:ux-reviewer` reviews twice. Spec pass: next to `trickster:spec-reviewer`
   (the compare-first round), it reads the spec and the targets and writes the picture list (each state and size to
   check) into the spec's Test plan before the test-writer. After the build, its picture check (step 3) checks the
-  screens against that list.
+  screens against that list. `trickster:screens-checker` takes the before pictures at spec time (from the same list)
+  and the after pictures at the end of the build, before the ux-reviewer's picture check; it never judges.
+- Long checks: the main conversation starts `trickster:qa-runner` (failing lines only) for a long test run; builders and
+  `trickster:pr-shipper` ask for it in their hand-off and never run the suite themselves.
+- A module that looks worth a review (large, churned, many fixes): suggest `trickster:module-reviewer` (skill
+  `module-review`) in conversation; the owner decides; no schedule, never started on its own.
 - Tiny route: spec Q&A → builder (failing test commit, then fix commit) → card-reviewer → pr-shipper;
   skip spec-reviewer and test-writer. The full suite runs once in the ship check, `trickster check --light`.
 - Each agent works in its own worktree (skill `worktree`), writes its result to a hand-off file and returns a short
