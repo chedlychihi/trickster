@@ -32,6 +32,21 @@ test("background env: { gh: false } drops the GitHub tokens, { trickster: false 
   assert.deepEqual(pick(backgroundEnv(all, { gh: false, trickster: false })), ["p", undefined, undefined, undefined, undefined]);
 });
 
+test("background env: keeps the proxy, CA and Linux keyring variables in either case (round 4)", { timeout: 20000 }, () => {
+  const names = ["HTTP_PROXY", "https_proxy", "NO_PROXY", "no_proxy", "SSL_CERT_FILE", "SSL_CERT_DIR", "NODE_EXTRA_CA_CERTS", "DBUS_SESSION_BUS_ADDRESS", "XDG_RUNTIME_DIR"];
+  const env = lib("lib", "background.js").backgroundEnv(Object.fromEntries(names.map((name) => [name, "v"])), { gh: false, trickster: false });
+  assert.deepEqual(names.filter((name) => env[name] !== "v"), []);
+});
+
+test("fake gh: without FAKE_GH_FILE it writes no `undefined.calls` (round 4)", { timeout: 30000 }, (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trk fake gh é "));
+  t.after(() => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); } catch { /* left in temp */ } });
+  const env = { ...process.env };
+  delete env.FAKE_GH_FILE;
+  require("node:child_process").spawnSync(process.execPath, [path.join(ROOT, "test", "helpers", "fake-gh.js"), "auth", "status"], { cwd: dir, env, windowsHide: true, timeout: 20000 });
+  assert.deepEqual(fs.readdirSync(dir), []);
+});
+
 test("setup runner: the check runs without the session's other variables or a GitHub token, below normal priority", { timeout: scaled(60000) }, async (t) => {
   const p = project(t);
   const state = path.join(p.main, ".trickster");
