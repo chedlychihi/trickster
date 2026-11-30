@@ -26,6 +26,7 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
   const clone = () => cloneIdOf(dir);
   const kinds = extensionKinds(settings);
   const factKinds = Facts.extensionFacts(settings);
+  const hasCard = (id) => fs.existsSync(path.join(dir, "cards", `${Number(id)}.json`)); // a saved job card (cards.js)
   // The next id is past every id this clone's facts name too: a list deleted or set aside never hands out #1 again;
   // and past an import's maxId (stories the adapter left in the source)
   const floored = (list) => {
@@ -61,7 +62,8 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
           const applied = applyFacts(result.list, [...Facts.readFacts(factsFile).facts, ...added, ...events], { now: now(), clone: clone() });
           for (const item of applied.list.items) {
             const previous = before.items.find((one) => one.id === item.id);
-            const rule = ruleFor(item, previous, applied.list);
+            const typed = result.list.items.find((one) => one.id === item.id); // a move the command made itself is typed, not automatic
+            const rule = ruleFor(item, previous, applied.list, { automatic: typed?.stage !== item.stage, hasCard });
             if (rule) return { status: 409, error: rule.startsWith(`#${item.id} has `) ? rule : `#${item.id}: ${rule}` };
           }
           result.list = applied.list;
@@ -96,7 +98,7 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
       const refusals = [];
       const items = applied.list.items.map((item) => {
         const previous = before.get(item.id);
-        const rule = previous && applied.touched.includes(item.id) ? ruleFor(item, previous, applied.list) : null;
+        const rule = previous && applied.touched.includes(item.id) ? ruleFor(item, previous, applied.list, { automatic: true, hasCard }) : null;
         if (!rule) return item;
         refusals.push(`#${item.id}: ${rule}`);
         return require("./moves").refuse(previous, item, rule, applied.changes.filter((one) => one.story === item.id && one.field === "stage").at(-1));
