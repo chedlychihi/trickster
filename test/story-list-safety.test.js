@@ -46,6 +46,8 @@ test("copies: each changing write copies the list it replaces; 51 changes keep t
   const clock = clockOf(NOON);
   const store = storeOf(p, clock);
   add(store, { title: "Cart" });
+  clock.now += 1000;
+  assert.equal(store.reconcile().error, undefined); // the added fact applied now, so the last reconcile below has nothing new
   let before = null;
   for (let n = 1; n <= 51; n += 1) {
     clock.now += 1000;
