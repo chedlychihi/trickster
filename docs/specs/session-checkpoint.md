@@ -62,7 +62,7 @@ Touches: `hooks/hooks.json` (PreCompact → `checkpoint`); `scripts/hooks/guided
   `scripts/story/handoffs.js` (`saveCheckpoint`, `readSession` unchanged); `scripts/story/orchestrate.js` (prints the
   checkpoint); `scripts/lib/config-handoff.js`; skills `session-end` (step 5), `orchestrate` (a checkpoint resumes as
   a hand-off); `README.md`; `docs/specs/trickster.md` `## Status`. #384: `scripts/hooks/context-size.js`,
-  `scripts/lib/config-handoff.js`, `scripts/lib/config.js` (FORMAT 6), `scripts/lib/migrations.js` (`to: 6`).
+  `scripts/lib/workflow-mode.js` (exports `gitConfig`), `scripts/lib/config-handoff.js`, `scripts/lib/config.js` (FORMAT 6), `scripts/lib/migrations.js` (`to: 6`).
 Reuse: `writeJson` (atomic) and the `session.json` file (`handoffs.js`); the `reload-seen.json` pattern
   (`guided-collab.js`); the agents-status record; `batchLine` and the in-progress list (`orchestrate.js`); `WIP_STAGES`
   (`retro-lenses.js`); the config section pattern of `config-learn.js`.

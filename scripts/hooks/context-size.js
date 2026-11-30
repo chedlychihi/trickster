@@ -61,11 +61,13 @@ function warningLine(payload, root) {
   try {
     if (!payload?.transcript_path) return null;
     const config = require("../lib/config").loadConfig(root);
-    if (!config || autoCompactOn()) return null;
+    if (!config) return null;
     const entry = contextEntry(payload.transcript_path);
     if (!entry?.model) return null;
     const { size } = entry;
-    if (size < (windowOf(entry.model, root) * warnPercent(root, config)) / 100) return null;
+    const window = windowOf(entry.model, root);
+    // cheapest first: under 1% of the window no percent can fire (no git spawn); the large .claude.json is read last
+    if (size < window / 100 || size < (window * warnPercent(root, config)) / 100 || autoCompactOn()) return null;
     const store = require("../story/store").openStore(root, { config });
     const mark = path.join(store.dir, "context-warned.json");
     const session = String(payload.session_id || "none");
