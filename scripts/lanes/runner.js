@@ -9,6 +9,7 @@ const { scrubEnvironment } = require("./environment");
 const { cpuCap, laneMask, setAffinity } = require("../lib/cpu");
 const { lowerPriority } = require("../lib/priority");
 const { acquireLane } = require("../lib/artifacts");
+const { timesSetup, readTimes } = require("./slowest");
 
 /** The lane worker (worker.js): runs one command and kills its whole tree at its timeout or when this process or the
  * IPC channel goes (a disconnect is how the screenshot lane stops its server) */
@@ -25,6 +26,8 @@ function spawnWorker() {
 function attempt(root, lane, env, signal, onTail) {
   return new Promise((resolve) => {
     const start = performance.now();
+    const times = timesSetup(env);
+    env = times.env;
     const worker = spawnWorker();
     const abort = () => { if (worker.connected) worker.send({ stop: true }); }; // not disconnect(): it keeps "close" from firing
     signal?.addEventListener("abort", abort, { once: true });
@@ -38,7 +41,7 @@ function attempt(root, lane, env, signal, onTail) {
       result ??= { error: diagnostic || "lane worker stopped before reporting a result" };
       const match = lane.failCount ? new RegExp(lane.failCount).exec(result.output || "") : null;
       const failCount = match?.[1] !== undefined && /^\d+$/.test(match[1]) ? Number(match[1]) : (result.code === 0 ? 0 : 1);
-      resolve({ ...result, output: result.output || "", failCount, seconds: (performance.now() - start) / 1000,
+      resolve({ ...result, fileTimes: readTimes(times, root), output: result.output || "", failCount, seconds: (performance.now() - start) / 1000,
         status: signal?.aborted ? "stopped" : result.code === 0 && !result.reason && !result.error && failCount === 0 ? "green" : "red" });
     });
     worker.on("spawn", async () => {
@@ -55,6 +58,8 @@ function attempt(root, lane, env, signal, onTail) {
 
 /** on a CPU-capped machine a lane's product timeouts scale by 3 (#323); a value kept through env.pass wins */
 const withLoadFactor = (env) => (cpuCap().capped && env.TRICKSTER_LOAD_FACTOR === undefined ? { ...env, TRICKSTER_LOAD_FACTOR: "3" } : env);
+
+const withoutTimes = ({ fileTimes, ...rest }) => rest; // the times are for the Slowest line, not for the cache or the record
 
 async function runLane(root, lane, { trust = trustDir(root), pass = [], env = process.env,
   reuse, save, onWait = console.log, signal, onTail } = {}) {
@@ -77,9 +82,9 @@ async function runLane(root, lane, { trust = trustDir(root), pass = [], env = pr
     if (signal?.aborted) return stopped();
     const cached = await reuse?.(); // after acquiring: another worktree may have just saved a green result
     const one = cached || await attempt(root, lane, withLoadFactor(scrubEnvironment(env, pass)), signal, onTail);
-    if (!cached) await save?.(one); // publish before releasing the lock
+    if (!cached) await save?.(withoutTimes(one)); // publish before releasing the lock
     return { ...one, name: lane.name, startedAt, seconds: (performance.now() - start) / 1000,
-      attempts: cached ? [] : [one], ...(waited ? { waited, output: `${waited}\n${one.output || ""}` } : {}) };
+      attempts: cached ? [] : [withoutTimes(one)], ...(waited ? { waited, output: `${waited}\n${one.output || ""}` } : {}) };
   } finally { await lock?.release(); }
 }
 
