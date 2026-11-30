@@ -146,7 +146,9 @@ const WRAPPERS = [(x) => `& { ${x} }`, (x) => `{ ${x}; }`, (x) => `if ($true) { 
   // round 2 (security C): runner options with a value, nice, sudo, env -i, glued braces, PowerShell script-block runners
   (x) => `echo 5 | xargs -n 1 ${x}`, (x) => `timeout -s KILL 60 ${x}`, (x) => `timeout --signal KILL 60 ${x}`, (x) => `nice -n 5 ${x}`,
   (x) => `sudo -u me ${x}`, (x) => `env -i ${x}`, (x) => `& {${x}}`, (x) => `{${x}}`, (x) => `Invoke-Command -ScriptBlock { ${x} }`,
-  (x) => `icm { ${x} }`, (x) => `Start-Job { ${x} }`, (x) => `1 | ForEach-Object -Process { ${x} }`, (x) => `. { ${x} }`];
+  (x) => `icm { ${x} }`, (x) => `Start-Job { ${x} }`, (x) => `1 | ForEach-Object -Process { ${x} }`, (x) => `. { ${x} }`,
+  // round 3 (security D): POSIX options are case-sensitive: these take no value, so the next word is the command
+  (x) => `echo 5 | xargs -i ${x}`, (x) => `echo 5 | xargs -l ${x}`, (x) => `sudo -H ${x}`, (x) => `sudo -P ${x}`];
 const refusedAs = (command, message) => test(`git-flags refuses, with its own message: ${command}`, { timeout: 10000 }, () => {
   for (const tool of ["Bash", "PowerShell"]) {
     const done = run(command, tool);
