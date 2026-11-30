@@ -53,12 +53,22 @@ test("qa-runner: haiku low, failing lines only (30), a log file, counts, changes
   assert.match(text, /Processes left: none/);
 });
 
-test("builder and pr-shipper ask the main conversation for qa-runner instead of running the suite", () => {
-  for (const f of ["agents/builder.md", "agents/pr-shipper.md"]) {
-    assert.match(flat(f), /main conversation[^.]*`?trickster:qa-runner`?|`?trickster:qa-runner`?[^.]*main conversation/i, f);
-  }
-  assert.doesNotMatch(flat("agents/pr-shipper.md"), /run the tests the conflicted files touch/i);
-  assert.match(flat("skills/orchestrate/notice.md"), /qa-runner/);
+test("builder names a long check for the main conversation's qa-runner and does not wait for it", () => {
+  const builder = flat("agents/builder.md");
+  assert.match(builder, /main conversation[^.]*`?trickster:qa-runner`?|`?trickster:qa-runner`?[^.]*main conversation/i);
+  assert.match(builder, /qa-runner[^.]*(does not|do not|never) wait|(does not|do not|never) wait[^.]*qa-runner/i);
+  const notice = flat("skills/orchestrate/notice.md");
+  assert.match(notice, /qa-runner[^.]*(does not|never) wait/i);
+});
+
+test("pr-shipper's ship check is the only full suite run; it never asks for a qa-runner", () => {
+  const shipper = flat("agents/pr-shipper.md");
+  assert.doesNotMatch(shipper, /run the tests the conflicted files touch/i);
+  assert.doesNotMatch(shipper, /qa-runner/);
+  assert.match(shipper, /ship check in step 3 runs them/i);
+  const notice = flat("skills/orchestrate/notice.md");
+  assert.doesNotMatch(notice, /never run the suite themselves/i);
+  assert.match(notice, /full suite runs only in[^.]*ship check/i);
 });
 
 test("module-reviewer and skill module-review: map, prove, rank in order; owner decides; no schedule; ideas not steps", () => {
@@ -85,18 +95,28 @@ test("screens-checker: before at spec time, after at the end, trickster shot, ne
   assert.match(text, /spec time/i);
 });
 
-test("ux-reviewer names the screen kind and runs ux-research for a missing kind; the skill has the owner pick 2-3 products", () => {
+test("ux-reviewer names the screen kind and hands a missing kind back to the main conversation as BLOCKED", () => {
   const ux = flat("agents/ux-reviewer.md");
   assert.match(ux, /screen kind/i);
   assert.match(ux, /rule:ux-references/);
-  assert.match(ux, /skill `ux-research`/);
+  assert.match(ux, /BLOCKED: kind <[^>]+> has no ux-references section/);
+  assert.match(ux, /main conversation[^.]*skill `ux-research`/i);
+  assert.doesNotMatch(ux, /then the review goes on/i);
+});
+
+test("skill ux-research runs in the main conversation: the owner picks 2-3 products, one researcher per pick, patterns never from memory", () => {
   assert.equal(front("skills/ux-research/SKILL.md").name, "ux-research");
   assert.match(front("skills/ux-research/SKILL.md").description, /^Use (when|before|whenever)\b/);
   const skill = flat("skills/ux-research/SKILL.md");
+  assert.match(skill, /main conversation/i);
   assert.match(skill, /2-3 comparable products/);
   assert.match(skill, /owner picks/i);
   assert.match(skill, /never invent/i);
   assert.match(skill, /override/i);
+  assert.match(skill, /`trickster:researcher`[^.]*per pick/);
+  assert.match(skill, /docs\/references\/<name>\.md/);
+  assert.match(skill, /never from memory/i);
+  assert.match(skill, /start(s)? the `trickster:ux-reviewer` again/i);
 });
 
 test("notice.md routes: isolation-reviewer on the risky route, screens-checker on a screen change", () => {
