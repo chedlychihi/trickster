@@ -245,5 +245,12 @@
       "inFlightPerMain": 3,
       "inFlight": 6
     }
+  },
+  "runtime": {
+    "scanRoots": [
+      "bin",
+      "scripts",
+      "hooks"
+    ]
   }
 }
