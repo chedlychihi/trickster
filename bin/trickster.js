@@ -28,6 +28,7 @@ const USAGE = `trickster ${VERSION}
   codex run|collect <story>           sandboxed job in a full clone; collect tests-first patches or uncommitted work
   story [<command>]                   stories and facts: list, add, set, show, done, fact, watch, … (scripts/story/cli.js)
   references [<command>]              picked references: add, reject, list [--area <name> | --story <id>], researched, drop
+  traps add "<line>" | flush [--batch]  queue an agent-trap line; flush the queue to the docs/traps branch (one docs PR a day or at Batch done)
   hook <name>                         run one hook of this package (the plugin's hooks call it)
   dashboard [--port N] [--restart]    the local dashboard on 127.0.0.1: prints its address and start token;
                                       --restart replaces the one running; --ensure starts one detached (session start)
@@ -170,6 +171,7 @@ function main(argv) {
   if (command === "runs") return require("../scripts/lib/runs").main(rest);
   if (command === "changes") return require("../scripts/story/changes").main(rest);
   if (command === "shot") return require("../scripts/lib/browser").main(rest);
+  if (command === "traps") return require("../scripts/lib/traps").main(rest);
   if (command === "rule") return rule(rest[0]);
   if (command === "dashboard") return require("../scripts/dashboard/launch").main(rest);
   if (command === "doctor" && require("../scripts/checks/doctor").FLAGS.some((flag) => rest.includes(flag))) return require("../scripts/checks/doctor").run(rest);
