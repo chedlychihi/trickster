@@ -237,3 +237,6 @@ Part 5 fix round 1 (owner 29-11): the start hook (`agents-status.js`) refuses a 
 `trickster.config.json`), and leaves the `capped` fact; `store.record` checks the cap and appends the start under the
 list's lock on the list as the facts already written leave it, so two starts at once never both pass; this repo sets
 `inFlightPerMain` 3 and `inFlight` 6 (the product defaults stay 2 and 4).
+Part 6 (#347) tests first: commit "Tests first: #347 merged parts stay open, cut steps repaired (failing)" (2 failing):
+invariant 1 leaves an open story whose merged PR is a part (`link.part`) clean; a `REPAIRS` state step gives a step
+stored cut by the old step migration its whole text back from `details` (open, done and resolved steps).
