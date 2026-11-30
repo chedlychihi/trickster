@@ -3,7 +3,7 @@
 // story with no main: `data-none`, "no main"), `.kind-chip`, `[data-route-chip]`; a rich card's last row `[data-card-foot]` holds
 // `[data-agent-chip]`; a Merge card's `[data-state-pill]` ("fix round" | "waiting merge"); the popover `[data-needs-pop]` with
 // `[data-needs-title]`, groups `[data-need-group="look|merge|question|blocker"]` (heading first) and rows `[data-need]` with
-// `[data-need-state]`; Next's `<details data-other-fold>`; the stage cells `[data-legend="<id>"]` (`data-zero`, `data-you`), no
+// `[data-need-state]`; Next's goal path head `[data-goal-path]` (#370: no fold); the stage cells `[data-legend="<id>"]` (`data-zero`, `data-you`), no
 // `[data-stage-bar]`; an empty column `[data-empty-strip="<id>"]`, no `[data-end-rail]`; the console `[data-console]` is a closed <details>.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -98,24 +98,18 @@ test("needs-you pill: the popover says what it counts and groups its rows by kin
   assert.equal(state(8), "Your look");
 });
 
-test("Next: with a goal the goal path comes first in batch order, the rest sit in a closed fold 'N more · not on the goal'", async (t) => {
+test("Next: with a goal the goal path comes first in batch order, then every other story in the same column body, no fold", async (t) => {
   const run = await truth(t);
-  const page = await run.get("/");
-  const next = oneByAttr(page, "data-col", "todo");
-  const fold = oneByAttr(next, "data-other-fold");
-  assert.doesNotMatch(startTag(fold, "<details[^>]*>"), /\sopen\b/, "closed by default");
-  assert.deepEqual(idsIn(without(next, fold)).slice(0, 3), [P.p6, P.r3, 4], "the goal path, in batch order");
-  const batch = new Set(run.where.store.read().batch.ids);
-  const others = run.where.store.read().items.filter((one) => one.level !== "main" && one.stage === "todo" && !batch.has(one.id)).map((one) => one.id);
-  assert.match(text(/<summary\b[\s\S]*?<\/summary>/.exec(fold)[0]), new RegExp(`^${others.length} more · not on the goal$`));
-  assert.deepEqual(idsIn(fold).sort((a, b) => a - b), others.sort((a, b) => a - b), "the rest, and only the rest, are in the fold");
-});
-
-test("Next: the fold is the goal's: without a goal there is none", async (t) => {
-  const run = await truth(t);
-  assert.equal(byAttr(await run.get("/"), "data-other-fold").length, 1, "with a goal there is one");
-  run.where.store.change((list) => ({ status: 200, list: { ...list, batch: undefined } }));
-  assert.equal(byAttr(await run.get("/"), "data-other-fold").length, 0);
+  const next = oneByAttr(await run.get("/"), "data-col", "todo");
+  assert.equal(byAttr(next, "data-other-fold").length, 0, "#370: no 'N more · not on the goal' fold");
+  const batch = run.where.store.read().batch.ids;
+  const todo = run.where.store.read().items.filter((one) => one.level !== "main" && one.stage === "todo");
+  const path = todo.filter((one) => batch.includes(one.id)).map((one) => one.id).sort((a, b) => batch.indexOf(a) - batch.indexOf(b));
+  const others = todo.filter((one) => !batch.includes(one.id)).map((one) => one.id);
+  assert.ok(others.length, "the fixture has stories off the goal");
+  const shown = idsIn(next);
+  assert.deepEqual(shown.slice(0, path.length), path, "the goal path first, in batch order");
+  assert.deepEqual(shown.slice(path.length).sort((a, b) => a - b), others.sort((a, b) => a - b), "then every other story");
 });
 
 test("stage counts: seven equal labelled cells, no proportional bar; a zero stage is dimmed, Your look and Merge carry the owner mark", async (t) => {

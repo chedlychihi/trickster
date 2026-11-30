@@ -1,7 +1,6 @@
 // The Board's panels under the grid (docs/specs/board-redesign.md "Board"): Waiting first use (stories with a first-use fact
-// `waiting`, not Done; "Try: …" from the fact's data, Mark used; not drawn at 0 stories) and the Done panel: folded to "Done N ·
-// latest #id title · age · n closed without PR"; open, its head holds the All / With PR / Closed without PR segments
-// (board-keys.js shows the pressed view) and its rows newest first (✓, id, title, main story, PR, the last picture 84×48,
+// `waiting`, not Done; "Try: …" from the fact's data, Mark used; not drawn at 0 stories) and the Done panel, always open (#370):
+// its head "Done N" beside the All / With PR / Closed without PR segments (board-keys.js shows the pressed view) and every row newest first (✓, id, title, main story, PR, the last picture 84×48,
 // age), then the "Closed without PR" sub-header and rows in the same columns with a neutral reason pill in place of the PR.
 // The rail (Agents and last runs) is gone: running agents are in the In flight band (band.js), the last run is in the
 // header (topbar.js). Panel heads are fold buttons (board-keys.js keeps them). Every text escaped. Tests: test/board-redesign*.test.js.
@@ -46,20 +45,16 @@ function doneFold(state, keep = () => true) {
     const main = mainOf(item, state.list.items), picture = (item.pictures || []).at(-1);
     return `<span data-cell>${mark}</span><span data-cell class="id">#${item.id}</span><a data-cell class="ellipsis" href="/story/${item.id}" title="${esc(item.title)}">${esc(item.title)}</a><span data-cell class="muted ellipsis">${main ? esc(main.title) : ""}</span><span data-cell>${result}</span><span data-cell class="done-thumb">${picture ? shot(picture, "After") : ""}</span><span data-cell data-time class="muted nowrap" title="${esc(ago(new Date(at(item)).toISOString(), state.now))}">${esc(ago(new Date(at(item)).toISOString(), state.now))}</span>`;
   };
-  const SHOWN = 5; // the All view shows this many rows of each kind; the segments show the rest (board.css: .extra)
-  const shippedRows = shipped.map((item, i) => {
+  const shippedRows = shipped.map((item) => {
     const pr = item.resolution?.pr || item.link?.pr;
-    return `<div class="done-row${i >= SHOWN ? " extra" : ""}" data-done-row="${item.id}">${row(item, '<span class="green">✓</span>', pr ? `<span class="pr-green">PR #${esc(pr)}</span>` : "")}</div>`;
+    return `<div class="done-row" data-done-row="${item.id}">${row(item, '<span class="green">✓</span>', pr ? `<span class="pr-green">PR #${esc(pr)}</span>` : "")}</div>`;
   }).join("");
-  const closedRows = closed.map((item, i) => `<div class="done-row closed-row${i >= SHOWN ? " extra" : ""}" data-closed-row="${item.id}">${row(item, "–", `<span class="pill" data-reason>${esc(why(item))}</span>`)}</div>`).join("");
+  const closedRows = closed.map((item) => `<div class="done-row closed-row" data-closed-row="${item.id}">${row(item, "–", `<span class="pill" data-reason>${esc(why(item))}</span>`)}</div>`).join("");
   const closedHead = closed.length ? `<div class="closed-head" data-closed-head><b>Closed without PR</b><span class="count">${closed.length}</span><span class="muted ellipsis" data-closed-hint title="newest first · same columns, the reason in place of the PR">newest first · same columns, the reason in place of the PR</span></div>` : "";
-  const more = [[shipped.length - SHOWN, "done"], [closed.length - SHOWN, "closed"]].filter(([n]) => n > 0).map(([n, what]) => `+${n} more ${what}`);
-  const moreHtml = more.length ? `<p class="done-more muted" data-done-more>${more.join(" · ")} · pick With PR or Closed without PR to scroll</p>` : "";
-  const latest = shipped[0];
-  const summary = `${latest ? `latest #${latest.id} ${esc(latest.title)} · ${esc(ago(new Date(at(latest)).toISOString(), state.now))}` : "nothing shipped yet"}${closed.length ? ` · ${closed.length} closed without PR` : ""}`;
   const segment = (id, label, n) => `<button type="button" data-done-seg="${id}" aria-pressed="${id === "all"}">${label} ${n}</button>`;
   const segs = `<span class="seg done-segs" data-done-segs>${segment("all", "All", done.length)}${segment("pr", "With PR", shipped.length)}${segment("closed", "Closed without PR", closed.length)}</span>`;
-  return part("done", panel("done", "Done", done.length, summary, `<div class="done-list" data-scroll>${shippedRows}${closedHead}${closedRows}${moreHtml}</div>`, false, segs));
+  // not a fold: a plain head, the list one box that scrolls inside (board-truth.css)
+  return part("done", `<section class="panel" data-panel="done"><div class="panel-head" data-done-head><b>Done</b><span class="count">${done.length}</span></div>${segs}<div class="panel-body"><div class="done-list" data-scroll>${shippedRows}${closedHead}${closedRows}</div></div></section>`);
 }
 
 module.exports = { firstUsePanel, firstUses, doneFold, panel };
