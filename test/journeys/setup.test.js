@@ -103,11 +103,12 @@ test("setup --answers merges the ask rule into existing settings, never replacin
 
 // #294: trickster's own allow list (owner 28-11): its CLI, the tests and the git flow, in both shells, and the read-only
 // PowerShell helpers; rtk is a personal tool, never in the core list. Card review 28-11: no `node --test *` (runs inline
-// code through `--import data:`) and no `git fetch origin*` (`--upload-pack` runs a local command). #383: the git reads,
-// and fetch and branch only as exact commands (`--no-list -D`, `--upload-p=` and refspecs stay behind a prompt)
+// code through `--import data:`) and no `git fetch origin*` (`--upload-pack` runs a local command). #383: git status,
+// and fetch and branch only as exact commands (`--no-list -D`, `--upload-p=` and refspecs stay behind a prompt); owner
+// 30-11: no `git diff/log/show *` (wrapper and PowerShell-escape bypasses of --output, story #388)
 const ALLOW = [
   ...["trickster *", "npm test", "git worktree add *", "git worktree remove *", "git merge origin/*", "git switch *", "git add *", "git commit *",
-    "git status *", "git log *", "git diff *", "git show *", "git fetch origin", "git fetch origin main", "git branch --list", "git branch --show-current"].flatMap((command) => [`Bash(${command})`, `PowerShell(${command})`]),
+    "git status *", "git fetch origin", "git fetch origin main", "git branch --list", "git branch --show-current"].flatMap((command) => [`Bash(${command})`, `PowerShell(${command})`]),
   ...["Get-Content *", "Select-String *", "Get-ChildItem *", "Get-CimInstance Win32_Process *", "Get-Process *", "Test-Path *"].map((command) => `PowerShell(${command})`),
 ];
 const withSettings = (t, permissions) => {

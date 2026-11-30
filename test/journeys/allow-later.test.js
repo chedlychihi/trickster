@@ -36,14 +36,14 @@ test("setup --allow with no version writes every allow rule not yet allowed, aft
 });
 
 test("setup --allow never removes an ask or deny rule and names the allow rules they override", (t) => {
-  const p = make(t, { permissions: { ask: ["Bash(git log *)", "Bash(rm:*)"], deny: ["Bash(git diff *)", "Bash(curl:*)"] } });
+  const p = make(t, { permissions: { ask: ["Bash(git status *)", "Bash(rm:*)"], deny: ["Bash(git branch --list)", "Bash(curl:*)"] } });
   const ran = cli(p.main, ["setup", "--allow"]);
   assert.equal(ran.status, 0, ran.stdout + ran.stderr);
   const { permissions } = JSON.parse(fs.readFileSync(p.settings, "utf8"));
-  assert.deepEqual(permissions.ask.slice(0, 2), ["Bash(git log *)", "Bash(rm:*)"]);
-  assert.deepEqual(permissions.deny.slice(0, 2), ["Bash(git diff *)", "Bash(curl:*)"]);
+  assert.deepEqual(permissions.ask.slice(0, 2), ["Bash(git status *)", "Bash(rm:*)"]);
+  assert.deepEqual(permissions.deny.slice(0, 2), ["Bash(git branch --list)", "Bash(curl:*)"]);
   const overridden = ran.stdout.split(/\r?\n/).find((line) => /overrid/i.test(line)) ?? "";
-  assert.ok(overridden.includes("Bash(git diff *)") && overridden.includes("Bash(git log *)"), `names the overridden rules: ${ran.stdout}`);
+  assert.ok(overridden.includes("Bash(git branch --list)") && overridden.includes("Bash(git status *)"), `names the overridden rules: ${ran.stdout}`);
 });
 
 test("a second setup --allow writes nothing and says there is nothing new to allow", (t) => {

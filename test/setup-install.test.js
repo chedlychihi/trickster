@@ -244,15 +244,17 @@ test("no pin loaded (the hook skipped): git commit -n and --no-verify are still 
   }
 });
 
-// #383: the git rules of the allow list, read as Claude Code matches them: the reads in both shells, fetch and branch
-// only as the exact commands, so an option that deletes a branch, runs a command or moves a ref still prompts
-test("the allow list lets the git reads through and no fetch or branch command with other options", () => {
+// #383: the git rules of the allow list, read as Claude Code matches them: git status in both shells, fetch and branch
+// only as the exact commands, so an option that deletes a branch, runs a command or moves a ref still prompts; owner
+// 30-11: diff, log and show prompt (their --output bypasses are story #388)
+test("the allow list lets git status through and no diff, log, show or fetch and branch command with other options", () => {
   const { ALLOW } = require(path.join(ROOT, "scripts", "install", "plugin-settings"));
   for (const shell of ["Bash", "PowerShell"]) {
-    for (const command of ["git status", "git status --short", "git log --oneline -n 3", "git diff HEAD", "git show HEAD", "git fetch origin", "git fetch origin main", "git branch --list", "git branch --show-current"]) {
+    for (const command of ["git status", "git status --short", "git fetch origin", "git fetch origin main", "git branch --list", "git branch --show-current"]) {
       assert.equal(denies(ALLOW, shell, command), true, `${shell} allows: ${command}`);
     }
-    for (const command of ["git branch --list --no-list -D main", "git branch --list -D x", "git fetch --upload-pack=calc origin", "git fetch --upload-p=calc .",
+    for (const command of ["git log --oneline -n 3", "git diff HEAD", "git show HEAD",
+      "git branch --list --no-list -D main", "git branch --list -D x", "git fetch --upload-pack=calc origin", "git fetch --upload-p=calc .",
       "git fetch . +HEAD:refs/tags/v0.1.0", "git fetch origin --update-head-ok +x:main", "git fetch origin main --upload-pack=calc"]) {
       assert.equal(denies(ALLOW, shell, command), false, `${shell} prompts: ${command}`);
     }

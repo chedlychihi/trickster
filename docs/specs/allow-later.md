@@ -1,9 +1,9 @@
 <!-- template: spec -->
 # Feature spec: allow list later (story #383)
 
-Feature: `trickster setup --allow` with no version, the git reads in the allow list, and the guards that keep it safe.
+Feature: `trickster setup --allow` with no version, `git status` and the exact fetch/branch reads in the allow list, and the guards that keep it safe.
 Goal: an owner who said no at setup (or before #294) can add trickster's allow list later in one command, and
-  agents stop prompting for read-only git commands, without any rule that lets an agent write files or widen its own
+  agents stop prompting for `git status` and the exact fetch/branch commands, without any rule that lets an agent write files or widen its own
   permissions.
 Who: the owner, once after setup or after an update's offer; agents, on every git read.
 Flow:
@@ -39,7 +39,8 @@ Owner 30-11, narrowed by the security spec pass:
    permissions.allow. It never removes an ask or deny rule. `doctor` names the missing rules once, as a hint, and
    writes nothing.
 2. ALLOW gains, in both Bash and PowerShell:
-   - `git status *`, `git log *`, `git diff *` and `git show *`;
+   - `git status *` (owner 30-11, narrowed to ship: `git log *`, `git diff *` and `git show *` left out, their
+     `--output` bypasses R3-1 and R3-2 moved to story #388);
    - the exact commands `git fetch origin` and `git fetch origin main` (no `*`);
    - the exact commands `git branch --list` and `git branch --show-current`.
 3. git-flags.js refuses `--output` / `--output=…` for every git subcommand.
@@ -74,7 +75,7 @@ Attack list: `handoff/383-security-spec.md` of the #383 security pass; each case
 Journey allow later (`test/journeys/allow-later.test.js`, lane install; temp project with spaces and non-ASCII, a
 private HOME from `test/helpers/project.js`, which covers F1: no test sees the real `~/.claude`):
   1. `setup --allow` writes every missing ALLOW rule after the owner's own, once (spec value 1).
-  2. E4: user deny `Bash(git diff *)` and ask `Bash(git log *)` stay first and in order; the output names both as
+  2. E4: user deny `Bash(git branch --list)` and ask `Bash(git status *)` stay first and in order; the output names both as
      overriding an added allow rule.
   3. E5: a second run writes nothing (bytes and mtime) and says `nothing new to allow`.
   4. E3: a BOM file is read; malformed JSON, a non-object top level and `permissions.allow` as a string → exit 1
@@ -96,7 +97,7 @@ Journey update settings (`test/journeys/update-settings.test.js`, rewritten #294
   allowed". Removed: "offers nothing when the old copy already has every rule", "offers every rule when the old copy
   has no allow list" (no old copy is read any more).
 Rules (unit tests):
-  - `test/journeys/setup.test.js`: the shared ALLOW list rewritten with the eight new commands in both shells (A3: the
+  - `test/journeys/setup.test.js`: the shared ALLOW list rewritten with the five new commands in both shells (A3: the
     list is exact, so every git rule comes as a pair); A1: a `git fetch`/`git branch` rule has no `*`, no `node *`.
   - `test/setup-install.test.js` (git-flags): C1/C2 `--output`/`--output=` refused for diff, log, show, format-patch,
     after `-C`, inside `bash -c`; C3 `git diff -- --output=x` passes; C6 `--no-index`, C7 `--ext-diff`/`--textconv`
