@@ -351,3 +351,34 @@ test("idle slot: no ready story, no line", LIMIT, (t) => {
   mode(p, "turbo");
   assert.deepEqual(idleLines(p), []);
 });
+
+// ---------- move rules (Spec values 4; rulings 30-11 on #376: the Done rule binds automatic moves only, a card-only Build is allowed)
+
+test("rules: a fact's move to Done without a merge or a reasoned resolution is refused; a story following its sub-stories to Done is not", LIMIT, (t) => {
+  const p = storyProject(t);
+  const store = storeOf(p, clockOf(NOON));
+  add(store, { title: "Cart" });
+  fact(store, 1, "hold", {});
+  assert.equal(p.item(1).stage, "hold");
+  fact(store, 1, "unhold", { stage: "done" });
+  assert.equal(p.item(1).stage, "hold", "an unhold to Done with no merge is refused");
+  assert.match(p.item(1).needs, /Move refused: Done needs a merge/);
+  add(store, { title: "Search" });
+  add(store, { title: "Search box", parent: 2, branch: "feature/a-3-box" });
+  fact(store, 3, "shipped", { pr: 9, branch: "feature/a-3-box" });
+  fact(store, 3, "merged", { pr: 9 }, "watcher");
+  assert.deepEqual([p.item(3).stage, p.item(2).stage], ["done", "done"], "the main story follows its sub-story to Done");
+});
+
+test("rules: a builder's start with no branch moves a story with a saved job card to Building; without the card it is refused", LIMIT, (t) => {
+  const p = storyProject(t);
+  const store = storeOf(p, clockOf(NOON));
+  add(store, { title: "Cart" });
+  add(store, { title: "Search" });
+  lib("cards").saveCard(store.dir, 1, "# #1: Cart\n");
+  fact(store, 1, "agent-started", { role: "builder" });
+  fact(store, 2, "agent-started", { role: "builder" });
+  assert.equal(p.item(1).stage, "building", "a saved card stands in for the branch");
+  assert.equal(p.item(2).stage, "todo");
+  assert.match(p.item(2).needs, /Building needs a branch/);
+});
