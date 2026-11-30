@@ -7,12 +7,14 @@ const { parse } = require("./shell-traps");
 
 const GUARDED = new Set(["commit", "push", "merge", "rebase", "am", "cherry-pick"]);
 const PREFIXES = new Set(["do", "then", "else", "elif", "if", "while", "until", "!", "time"]);
-// Runners whose next word is the command (#375): name -> its options that take a value (lower case); timeout's duration
-// follows them; a PowerShell script block's braces are dropped, so its -ScriptBlock / -Process is a plain option
+// Runners whose next word is the command (#375): name -> its options that take a value, POSIX ones case-sensitive as
+// written (xargs -i takes none, -I one), PowerShell ones lower case; timeout's duration follows them; a PowerShell script
+// block's braces are dropped, so its -ScriptBlock / -Process is a plain option
 const SCRIPT_BLOCK = "-computername -session -argumentlist -credential -name -initializationscript -begin -end";
+const POWERSHELL = new Set(["invoke-command", "icm", "start-job", "foreach-object", "%"]);
 const RUNNERS = new Map(Object.entries({ command: "", exec: "-a", nohup: "", nice: "-n --adjustment", ".": "",
-  env: "-u --unset -c --chdir", sudo: "-u -g -c -d -h -p -r -t --user --group --chdir --host --prompt --role --type --other-user",
-  xargs: "-a -d -e -i -l -n -p -s --arg-file --delimiter --max-args --max-lines --max-procs --max-chars", timeout: "-s -k --signal --kill-after",
+  env: "-u --unset -C --chdir", sudo: "-u -g -C -D -h -p -r -t -U --user --group --chdir --host --prompt --role --type --other-user",
+  xargs: "-a -d -E -I -L -n -P -s --arg-file --delimiter --max-args --max-lines --max-procs --max-chars", timeout: "-s -k --signal --kill-after",
   "invoke-command": SCRIPT_BLOCK, icm: SCRIPT_BLOCK, "start-job": SCRIPT_BLOCK, "foreach-object": SCRIPT_BLOCK, "%": SCRIPT_BLOCK,
 }).map(([name, values]) => [name, new Set(values.split(" ").filter(Boolean))]));
 const GLOBAL_VALUES = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env", "--super-prefix"]);
@@ -148,7 +150,7 @@ function refusal(command, inherited = new Set()) {
     while (at < words.length && (PREFIXES.has(words[at].toLowerCase()) || RUNNERS.has(words[at].toLowerCase()) || /^(?:\$env:)?[A-Za-z_]\w*=/.test(words[at]))) {
       const runner = words[at].toLowerCase(), values = RUNNERS.get(runner);
       if (values) {
-        for (at += 1; /^-/.test(words[at] || ""); at += 1) if (values.has(words[at].toLowerCase())) at += 1;
+        for (at += 1; /^-/.test(words[at] || ""); at += 1) if (values.has(POWERSHELL.has(runner) ? words[at].toLowerCase() : words[at])) at += 1;
         if (runner === "timeout" && /^\d/.test(words[at] || "")) at += 1;
         continue;
       }
