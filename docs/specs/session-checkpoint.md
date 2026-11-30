@@ -20,8 +20,9 @@ Flow:
      only and skips a partial last line.
   2. No line while Claude Code's autocompact is on (#384): the PreCompact checkpoint covers it. Claude Code records it
      as `autoCompactEnabled` in its global config `.claude.json` (in `CLAUDE_CONFIG_DIR` when set, else the home
-     folder); a missing file or key reads as on. The window comes from the model of the entry the size was read from:
-     an id with `[1m]` is 1,000,000 tokens, any other 200,000; no model → no line. The limit is the percent of that
+     folder); a missing file or key reads as on. The window comes from the model of the entry the size was read from, or
+     Claude Code's settings model (`ANTHROPIC_MODEL`, else `model` of the local, project or user settings, the user's in
+     `CLAUDE_CONFIG_DIR` when set): `[1m]` in either is 1,000,000 tokens, else 200,000; no model on the entry → no line. The limit is the percent of that
      window: this clone's `git config trickster.compactAt` (an integer 1-100, set from the chat as the mode is; any
      other value is ignored), else `handoff.warnPercent` (default 40). Size at or over the limit and no warning since
      this session's last compact → one added-context line:
@@ -74,7 +75,8 @@ Open questions: none. The spec review (29-11) checked the PreCompact and Session
 
 - `handoff.warnPercent`: integer 1-100, default 40 (80000 tokens of a 200k window, 400000 of a [1m] one).
   `git config trickster.compactAt`: integer 1-100, else ignored. `handoff.checkpoint`: boolean, default true.
-- Window: a model id containing `[1m]` → 1,000,000; any other → 200,000; no model on the size's entry → no line.
+- Window: the entry's model id or the settings model containing `[1m]` → 1,000,000; else 200,000; no model on the
+  size's entry → no line.
 - Autocompact: `autoCompactEnabled` of `<CLAUDE_CONFIG_DIR or home>/.claude.json`; missing file or key → on → no line.
 - Context size: `input_tokens + cache_read_input_tokens + cache_creation_input_tokens` of the last main-thread entry
   with usage; the transcript's last 256 KB only.
@@ -122,5 +124,7 @@ the stages `tests`, `building` and `checks` (as Live); a checkpoint with no hand
 1000, rounded; Agents lines read "<role> on #<id>"; a person's hand-off (`saveSession`) drops the checkpoint. Over 4000
 characters the "Path left" titles go first, then the last "In flight" lines become "+<n> more (trickster story list)".
 Not run yet: the real run of the Test plan.
-#384 (Context warning: percent of the window, off with autocompact): on branch `fix/a-384-context-warning`; tests
-first: 4f3cf95.
+#384 (Context warning: percent of the window, off with autocompact): built on branch `fix/a-384-context-warning`;
+tests first: 4f3cf95. `context-size.js` reads the entry's model, the settings model, `.claude.json` and
+`git config trickster.compactAt` (read by `workflow-mode.js`'s `gitConfig`); `handoff.warnPercent` in
+`config-handoff.js`; config FORMAT 6 with migration `to: 6`. Not run yet: the real run with autocompact off.
