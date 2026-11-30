@@ -129,8 +129,17 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
   }
 }
 
+// #375: a check run on its own takes a heavy slot like ship and Codex; ship's own check (runCheck) runs inside ship's slot
 async function main(args, cwd = process.cwd()) {
-  return (await runCheck(context(cwd), options(args))).code;
+  const opts = options(args);
+  const ctx = context(cwd);
+  const { acquireHeavy } = require("../lib/heavy-slot");
+  const { lockFolder } = require("../lib/artifacts");
+  let said = false;
+  const inUse = () => { try { return require("node:fs").readdirSync(lockFolder()).filter((name) => /^heavy-\d+\.json$/.test(name)).length; } catch { return 0; } };
+  const slot = await acquireHeavy({ mode: require("../lib/workflow-mode").currentMode(ctx.root, ctx.config), job: "check", story: opts.story ?? "-",
+    onWait: () => { if (!said) { said = true; console.log(`Waiting for a heavy slot (${inUse()} in use)`); } } });
+  try { return (await runCheck(ctx, opts)).code; } finally { await slot.release(); }
 }
 
 module.exports = { main, runCheck };
