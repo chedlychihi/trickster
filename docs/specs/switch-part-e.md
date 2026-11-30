@@ -39,7 +39,9 @@ ratchet, docs hygiene, the slowest test files after a check, and one checks-conc
      comment (the toolbox header). The build adds the missing headers.
 3. Slowest files. The runner gives each lane `TRICKSTER_FILE_TIMES` (a temp JSON file) and adds the file-times reporter
    (`scripts/lanes/file-times.js`: the duration of each file's top-level tests, summed, `{ "<file>": ms }`) to the
-   lane's `NODE_OPTIONS` beside the default spec reporter; a lane of another runner may write that file itself. After
+   lane's `NODE_OPTIONS` beside the default spec reporter (each option double-quoted, the reporter as a `file:` URL:
+   Windows and paths with spaces); loaded, the reporter takes its options and the file's name out of the env, so a
+   `node --test` a test starts runs without them. A lane of another runner may write that file itself. After
    the lanes that ran (cached ones have no times), when any file took over 20 s, `trickster check` ends with one line,
    "Slowest: <file> <s> s, …": the 5 slowest files of all lanes, slowest first, paths relative to the project root
    with `/`, whole seconds rounded. None over 20 s: no line.
@@ -85,7 +87,8 @@ Object-literal duplicate keys in `.js`; a toolbox doc generated from the headers
 ## Test files
 
 New: test/audit-smells.test.js (unit lane, beside test-quality-audit.test.js; phase4-tests-first.test.js is 660 lines).
-Extended: test/journeys/lanes.test.js (the Slowest line), test/phase4b-docs.test.js (the checks doc).
+New in fix round 1: test/journeys/slowest.test.js (the Slowest line, unit lane). Extended: test/phase4b-docs.test.js
+(the checks doc), test/journeys/safety.test.js (the lane's `NODE_OPTIONS`).
 
 ## Status
 
@@ -94,3 +97,8 @@ failing for the missing behaviour; the no-Slowest-line guard passes today).
 
 Built: commits for the smell audit and ratchet, docs hygiene (28 script headers added), the Slowest line, and
 `docs/checks.md`; this repo sets `runtime.scanRoots` to bin, scripts and hooks and records `code-smells.json`.
+
+Fix round 1 (review of e19e120): the reporter reaches a real `node --test` lane on Windows (quoted file URL), nested
+test runs drop it, window-child counts only names taken from child_process, `no-header` reads the first line; tests in
+test/journeys/slowest.test.js (the Slowest tests moved there from lanes.test.js) and audit-smells.test.js; safety.test.js's
+scrubbed-lane test now allows the runner's reporter `NODE_OPTIONS`.

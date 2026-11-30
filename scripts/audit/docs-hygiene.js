@@ -66,7 +66,7 @@ function agentPrompts(root) {
 }
 
 function noHeaders(sources) {
-  return sources.filter(({ text }) => !/^(?:#![^\n]*\n)?\s*(?:\/\/|\/\*)/.test(text.replace(/^﻿/, "")))
+  return sources.filter(({ text }) => !/^(?:#![^\n]*\n)?(?:\/\/|\/\*)/.test(text.replace(/^﻿/, "")))
     .map(({ file }) => ({ file, text: `${file}: no-header: start the script with a // comment saying what it does (the toolbox header)` }));
 }
 

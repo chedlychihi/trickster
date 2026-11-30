@@ -279,8 +279,8 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
   tree is killed (`taskkill /T /F` on Windows); the env passes only `PATH`, `HOME`/`USERPROFILE`, `TEMP`/`TMP`,
   `SystemRoot`, `APPDATA`, `LOCALAPPDATA`, `ProgramFiles`, `ProgramData`, `ComSpec`, `USERNAME`, `PATHEXT` (cmd finds
   no `npm` without it) and the names in `env.pass` (Windows re-adds its own non-secret base: `HOMEDRIVE`, `WINDIR`, ...);
-  `.env` is never read by trickster. Commands run through `cmd.exe /d /s /c` on Windows,
-  so the config's quoting is cmd's. `check-secrets` covers `trickster.config.json`; the config holds names, never values.
+  a lane also gets the Slowest line's `TRICKSTER_FILE_TIMES` and test-reporter `NODE_OPTIONS` (#379); `.env` is never
+  read by trickster. Commands run through `cmd.exe /d /s /c` on Windows, so the config's quoting is cmd's. `check-secrets` covers `trickster.config.json`; the config holds names, never values.
 - CPU cap (#86, #223): when fewer than half the machine's CPUs are usable (an affinity cap, e.g. a game booster), the check
   prints `warning: <usable> of <total> CPUs usable: ...` once before the lanes, a lane timeout's reason reads
   `timeout (<usable> of <total> CPUs usable: a CPU affinity cap)`, on Windows each lane child runs on every CPU except 0-1 (a failed set: one warning, the lane runs on) and doctor prints `CPU cap: <usable> of <total> CPUs usable: a CPU affinity cap; check lanes run on CPUs 2-<n>`; otherwise the output is unchanged.

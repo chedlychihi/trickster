@@ -7,6 +7,7 @@ const GAP = String.raw`(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\n]*(?:\n|$))*`;
 const SILENT = [new RegExp(String.raw`\bcatch\s*(?:\([^)]*\))?\s*\{${GAP}\}`, "g"), new RegExp(String.raw`\.catch\(\s*(?:\(\s*\w*\s*\)|\w+)\s*=>\s*\{${GAP}\}\s*\)`, "g")];
 const CHILD = /(?<![\w$])(?:(\w+)\s*\.\s*)?(spawnSync|spawn|execFileSync|execFile|execSync|exec|fork)\s*\(/g;
 const PROCESS_OBJECT = /^(?:cp|child_?process|childProcess|child)$/i;
+const TAKEN = /\{([^}]*)\}\s*(?:=\s*require\(\s*|from\s*)["'](?:node:)?child_process["']/g;
 
 const silentCatches = (text) => SILENT.reduce((sum, re) => sum + (text.match(re) || []).length, 0);
 
@@ -20,12 +21,21 @@ function argumentText(text, from) {
   return text.slice(from, i);
 }
 
+/** The names a file takes from child_process: `const { spawn } = require(...)` or `import { spawn } from ...`;
+ * shortcut: a renamed one (`{ spawn: run }`) is not counted, upgrade when a project renames them */
+function takenNames(text) {
+  const names = new Set();
+  for (const match of text.matchAll(TAKEN)) for (const part of match[1].split(",")) names.add(part.split(/:|\bas\b/)[0].trim());
+  return names;
+}
+
 function windowChildren(text) {
   let count = 0;
+  const taken = takenNames(text);
   for (const match of text.matchAll(CHILD)) {
     if (/function\s+$/.test(text.slice(Math.max(0, match.index - 12), match.index))) continue; // a declaration
     if (match[1] && !PROCESS_OBJECT.test(match[1])) continue; // regex.exec(...), obj.fork(...)
-    if (!match[1] && /^(?:exec)$/.test(match[2]) && /\.\s*$/.test(text.slice(0, match.index))) continue;
+    if (!match[1] && !taken.has(match[2])) continue; // a parameter or local of that name, not child_process's
     if (!/windowsHide/.test(argumentText(text, match.index + match[0].length))) count++;
   }
   return count;

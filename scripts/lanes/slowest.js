@@ -1,8 +1,9 @@
 // The "Slowest:" line of `trickster check` (spec switch-part-e, value 3): the 5 slowest test files of the lanes that ran
-// when any took over 20 s. Tests: test/journeys/lanes.test.js.
+// when any took over 20 s. Tests: test/journeys/slowest.test.js.
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { pathToFileURL } = require("node:url");
 
 const OVER_MS = 20000;
 const TOP = 5;
@@ -13,9 +14,13 @@ const slash = (file) => file.replace(/\\/g, "/");
 function timesSetup(env) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-times-"));
   const file = path.join(folder, "times.json");
-  const options = `--test-reporter=spec --test-reporter-destination=stdout --test-reporter=${slash(reporter)} --test-reporter-destination=${slash(file)}`;
-  return { folder, file, env: { ...env, TRICKSTER_FILE_TIMES: file, NODE_OPTIONS: [env.NODE_OPTIONS, options].filter(Boolean).join(" ") } };
+  // quoted (NODE_OPTIONS splits on spaces); the reporter as a file URL (the ESM loader refuses a bare C:/ path)
+  const options = `"--test-reporter=spec" "--test-reporter-destination=stdout" "--test-reporter=${pathToFileURL(reporter).href}" "--test-reporter-destination=${slash(file)}"`;
+  return { folder, file, env: { ...env, TRICKSTER_FILE_TIMES: file, TRICKSTER_FILE_TIMES_OPTIONS: options,
+    NODE_OPTIONS: [env.NODE_OPTIONS, options].filter(Boolean).join(" ") } };
 }
+
+const real = (name) => { try { return fs.realpathSync.native(name); } catch { return name; } }; // a file gone since
 
 /** { "<file>": ms } relative to root, then the temp folder removed; {} when the lane wrote nothing */
 function readTimes({ folder, file }, root) {
@@ -23,8 +28,9 @@ function readTimes({ folder, file }, root) {
   try { times = JSON.parse(fs.readFileSync(file, "utf8")); } catch { times = {}; } // the lane wrote none
   try { fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch (error) { console.error(`file times folder left: ${error.message}`); }
   const out = {};
+  const base = real(root); // 8.3 short names and case (CLAUDE.md Windows rule)
   for (const [name, ms] of Object.entries(times)) {
-    const relative = path.relative(root, name);
+    const relative = path.relative(base, real(name));
     out[slash(relative && !relative.startsWith("..") && !path.isAbsolute(relative) ? relative : name)] = ms;
   }
   return out;
