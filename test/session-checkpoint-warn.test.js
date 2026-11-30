@@ -92,6 +92,42 @@ test("no line while Claude Code's autocompact is on: autoCompactEnabled true, th
   assert.match(p.hook("guided-collab", promptOf(file, "off")).context, /Context 150k: /, "autocompact off: the line");
 });
 
+test("a broken .claude.json counts as autocompact on: no line, exit 0", (t) => {
+  const p = checkpointProject(t);
+  fs.writeFileSync(path.join(p.claudeDir, ".claude.json"), '{"autoCompactEnabled": fal');
+  const done = p.hook("guided-collab", promptOf(transcript(p, [usageLine(150000)])));
+  assert.equal(done.status, 0, done.stderr);
+  assert.doesNotMatch(done.context, ANY);
+});
+
+/** Claude Code's settings files of p: { local, project, user } as JSON values, or a string written as is */
+const settings = (p, files) => {
+  const where = { local: path.join(p.main, ".claude", "settings.local.json"), project: path.join(p.main, ".claude", "settings.json"), user: path.join(p.claudeDir, "settings.json") };
+  for (const [name, value] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(where[name]), { recursive: true });
+    fs.writeFileSync(where[name], typeof value === "string" ? value : JSON.stringify(value));
+  }
+};
+
+test("a broken settings file is skipped: the next source's model sets the window (user opus[1m]: 399999 no line)", (t) => {
+  const p = checkpointProject(t);
+  settings(p, { local: '{"model": "sonn', user: { model: "opus[1m]" } });
+  const done = p.hook("guided-collab", promptOf(transcript(p, [usageLine(399999)])));
+  assert.equal(done.status, 0, done.stderr);
+  assert.doesNotMatch(done.context, ANY);
+});
+
+test("the settings model comes from local, then project, then user settings", (t) => {
+  const p = checkpointProject(t);
+  settings(p, { local: { model: "sonnet" }, project: { model: "opus[1m]" }, user: { model: "opus[1m]" } });
+  assert.match(p.hook("guided-collab", promptOf(transcript(p, [usageLine(100000)]), "a")).context, /Context 100k: /, "local sonnet: a 200k window");
+  fs.rmSync(path.join(p.main, ".claude", "settings.local.json"), { force: true });
+  settings(p, { project: { model: "sonnet" } });
+  assert.match(p.hook("guided-collab", promptOf(transcript(p, [usageLine(100000)]), "b")).context, /Context 100k: /, "project sonnet over user opus[1m]");
+  settings(p, { project: {} });
+  assert.doesNotMatch(p.hook("guided-collab", promptOf(transcript(p, [usageLine(100000)]), "c")).context, ANY, "no local or project model: the user's opus[1m]");
+});
+
 test("warns once: a second prompt of the same session gets no line", (t) => {
   const p = checkpointProject(t);
   const file = transcript(p, [usageLine(130000)]);

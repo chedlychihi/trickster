@@ -78,6 +78,7 @@ Open questions: none. The spec review (29-11) checked the PreCompact and Session
 - Window: the entry's model id or the settings model containing `[1m]` → 1,000,000; else 200,000; no model on the
   size's entry → no line.
 - Autocompact: `autoCompactEnabled` of `<CLAUDE_CONFIG_DIR or home>/.claude.json`; missing file or key → on → no line.
+- A broken `.claude.json` (not JSON) counts as autocompact on → no line; a broken settings file is skipped (the next source).
 - Context size: `input_tokens + cache_read_input_tokens + cache_creation_input_tokens` of the last main-thread entry
   with usage; the transcript's last 256 KB only.
 - Warning lines: "Context <n>k: run /compact now (work is live; a checkpoint is saved first)." and "Context <n>k: save the
