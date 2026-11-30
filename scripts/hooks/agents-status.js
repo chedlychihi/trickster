@@ -173,6 +173,8 @@ function stop(input, ctx) {
   edit(ctx, (entries) => { mine = entryOf(entries, input) || null; return mine ? entries.filter((entry) => entry !== mine) : null; });
   const ref = mine ? jobId(mine.job) : storyOfAgent(input, ctx);
   const id = Number(String(ref ?? "").replace(/^[a-z]-/, "")) || null;
+  // the run log (switch part D): one row per agent's end; a failure is a hook-failed fact, never a failed stop
+  try { require("../lib/agent-runs").appendAgentRun({ state: ctx.store.dir, config: ctx.store.config }, { input, mine, story: id, report: mine?.report || firstLine(input.last_assistant_message), now: ctx.now }); } catch (error) { failed(ctx, error); }
   if (!id) return 0;
   const role = mine?.role || input.agent_type;
   const report = mine?.report || firstLine(input.last_assistant_message);

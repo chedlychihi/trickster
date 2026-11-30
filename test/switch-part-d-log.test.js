@@ -98,5 +98,5 @@ test("the Runs page lists agent rows escaped and drops a bad row; a future row i
   assert.match(html, /href="\/story\/12"/);
   assert.doesNotMatch(html, /onerror|onmouseover|<img/);
   assert.match(html, /ended/, "an outcome outside the list reads ended");
-  assert.equal((html.match(/data-agent-run/g) || []).length, 2, "the garbage-time row is dropped");
+  assert.equal((html.match(/data-agent-run(?!s)/g) || []).length, 2, "the garbage-time row is dropped");
 });
