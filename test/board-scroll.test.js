@@ -44,6 +44,20 @@ test("markup: the Closed-without-PR hint is cut with an ellipsis and carries the
   assert.equal(attr(hint, "title"), "newest first · same columns, the reason in place of the PR");
 });
 
+// #370: overflow:auto alone never scrolled: nothing bounded the column row. On a desktop window the Flat board's page is a
+// 100vh flex column, the grid takes what is left, the column row and the Done list may shrink. Measured in a browser (hand-off).
+test("css: on a desktop window the Flat board fits the window and its column row and Done list may shrink", () => {
+  const css = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "scripts", "dashboard", "assets", "board-truth.css"), "utf8");
+  const at = css.indexOf("@media(min-width:1101px){");
+  assert.notEqual(at, -1, "a desktop-only block");
+  const desktop = css.slice(at);
+  const rule = (selector) => (desktop.split("}").find((one) => (one.split("{").at(-2) || "").split(",").some((s) => s.trim() === selector)) || "").replace(/\s/g, "");
+  assert.match(rule(".main:has(>#view>.board-page:not(:has(.colheads)))"), /height:100vh/, "the board page's main is the window's height");
+  assert.match(rule("#view>.board-page:not(:has(.colheads))>.board-grid"), /flex:110;min-height:170px/, "the grid takes the height left, not fitGrid's");
+  assert.match(rule(".board-main>[data-part=board-cols]"), /min-height:0/, "the column row may shrink below its cards");
+  assert.match(rule("[data-part=done] .done-list"), /min-height:0/, "the Done list may shrink and scroll");
+});
+
 /** A Next column: 3 cards of which the last two lie below the grid's bottom, and a closed fold with 2 cards */
 function column() {
   const env = makeEnv(), { h } = env;
