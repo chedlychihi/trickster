@@ -90,8 +90,9 @@ async function ship(ctx, opts) {
     try {
       const slot = await acquireHeavy({ mode: currentMode(ctx.root, ctx.config), job: "ship-check", story: story?.id ?? opts.story ?? "-",
         clone: ctx.trust, branch: ctx.branch, rank: shipRank(store, story) });
+      process.env.TRICKSTER_HEAVY_HELD = String(process.pid); // a `trickster check` the lanes start takes no second slot
       try { checked = await runCheck(ctx, { light: true, story: opts.story, base, failFast: true }, { post: false }); }
-      finally { await slot.release(); }
+      finally { delete process.env.TRICKSTER_HEAVY_HELD; await slot.release(); }
     } catch (error) { return stop(4, `Light check red: ${error.message}`); }
     lanes = checked.lanes;
     if (checked.code) return stop(4, "Light check red; fix it and ship again");
@@ -131,8 +132,8 @@ async function ship(ctx, opts) {
     ctx.recordWrite?.(); appendRun(ctx, "ship", { sha, lanes, status: code === 0 ? "green" : "red", reason, started }); }
 }
 /** `ship --queue` (#375): this clone's ships waiting for a heavy slot, in the order they take it */
-function queueText(ctx) {
-  const rows = waiting(ctx.trust);
+async function queueText(ctx) {
+  const rows = await waiting(ctx.trust);
   const time = (at) => new Date(at).toTimeString().slice(0, 5);
   console.log(rows.length ? rows.map((row) => `${row.branch}  story ${row.story}  rank ${row.rank ?? "-"}  waiting since ${time(row.at)}`).join("\n") : "No ship waits for a heavy slot in this clone");
   return 0;

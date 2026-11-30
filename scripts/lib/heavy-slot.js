@@ -4,22 +4,30 @@ const path = require("node:path");
 const { randomUUID } = require("node:crypto");
 const { tryMachineLock, lockFolder, pauseAsync } = require("./artifacts");
 const { pidAlive } = require("./parent-watch");
+const { processStart, ownStart, sameStart } = require("./process-start");
 
 const slotsOf = (mode) => (["Light", "Night"].includes(mode) ? 1 : 2);
 const cloneKey = (dir) => { try { return fs.realpathSync.native(dir); } catch { return path.resolve(dir); } };
 let lastAt = 0;
+const verdicts = new Map(); // row id -> its pid still runs the process that wrote it (a row's identity never changes)
 
 /** This clone's ships waiting for a heavy slot (#375), in the order they take it: planner rank (none last), then request order.
- * shortcut: a dead waiter is found by its pid alone; Windows reuses pids, so a reused one holds its place until that process ends. */
-function waiting(clone, folder = lockFolder()) {
+ * A row whose pid now runs another process (Windows reuses pids) is a crashed ship's: its start differs, so it is skipped. */
+async function waiting(clone, folder = lockFolder()) {
   let names = [];
   try { names = fs.readdirSync(folder).filter((name) => /^heavy-wait-.+\.json$/.test(name)); } catch { return []; }
   const key = cloneKey(clone);
   const rows = names.flatMap((name) => {
     try { const row = JSON.parse(fs.readFileSync(path.join(folder, name), "utf8")); return row.clone === key && pidAlive(row.pid) ? [row] : []; } catch { return []; }
   });
+  for (const row of rows) {
+    if (!row.start || verdicts.has(row.id)) continue;
+    const start = row.pid === process.pid ? await ownStart() : await processStart(row.pid).catch(() => null);
+    if (start) verdicts.set(row.id, sameStart(start, row.start)); // a failed query is never kept: the row counts as live
+  }
+  const live = rows.filter((row) => verdicts.get(row.id) !== false);
   const rank = (row) => (Number.isFinite(row.rank) ? row.rank : Infinity);
-  return rows.sort((a, b) => rank(a) - rank(b) || a.at - b.at || String(a.id).localeCompare(String(b.id)));
+  return live.sort((a, b) => rank(a) - rank(b) || a.at - b.at || String(a.id).localeCompare(String(b.id)));
 }
 
 /** A slot: { release }. A ship passes `clone` (its trust folder), `branch` and its planner `rank`: one clone's waiting ships go in rank order. */
@@ -34,14 +42,14 @@ async function acquireHeavy({ mode, job, story, clone, branch, rank, onWait = co
   if (clone) {
     lastAt = Math.max(Date.now(), lastAt + 1);
     me = randomUUID();
-    const row = { id: me, pid: process.pid, clone: cloneKey(clone), branch, story, rank: Number.isFinite(rank) ? rank : null, at: lastAt };
+    const row = { id: me, pid: process.pid, start: await ownStart(), clone: cloneKey(clone), branch, story, rank: Number.isFinite(rank) ? rank : null, at: lastAt };
     fs.mkdirSync(folder, { recursive: true });
     mine = path.join(folder, `heavy-wait-${me}.json`);
     fs.writeFileSync(mine, JSON.stringify(row));
   }
   try {
     for (;;) {
-      const first = mine ? waiting(clone, folder)[0] : null;
+      const first = mine ? (await waiting(clone, folder))[0] : null;
       if (first && first.id !== me) say(`waiting for a heavy-job slot (behind ${first.branch} in this clone's ship order)`);
       else {
         const holders = [];

@@ -133,6 +133,9 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
 async function main(args, cwd = process.cwd()) {
   const opts = options(args);
   const ctx = context(cwd);
+  // started under a slot holder (ship's custom localCheck, a Codex agent): its slot covers this check, never a wait on it
+  const holder = Number(process.env.TRICKSTER_HEAVY_HELD);
+  if (Number.isInteger(holder) && holder > 0 && holder !== process.pid && require("../lib/parent-watch").pidAlive(holder)) return (await runCheck(ctx, opts)).code;
   const { acquireHeavy } = require("../lib/heavy-slot");
   const { lockFolder } = require("../lib/artifacts");
   let said = false;
