@@ -8,6 +8,13 @@
   changed lines outside tests; a safety gate's, `runtime.protected` or risky path is never tiny (`card save` prints the route).
   Only the main conversation picks one by hand (`card save --route tiny|normal|risky`). One builder (yourself in Light mode),
   then one `trickster:card-reviewer` at the end, started with `model: haiku` and the brief line `Route: tiny (at most <n> lines)`.
+- Direct path: a `docs` or `chore` story that changes only docs, rules, skill text, the taste file, or which lane names a
+  test file (never code, an agent file, a config value, a safety gate key or a risky path) needs no card and no builder,
+  and takes this path, not the tiny route: the main conversation commits it on a `docs/` or `chore/` branch, runs
+  `check --light`, ships, then starts one `trickster:card-reviewer` with `model: haiku` and a prompt that begins
+  `Review of card on story #<id>` (no other `#<number>` in it, so the stop hook records its verdict) and says there is
+  no card: it reviews the diff against `trickster story show <id>` instead of `story card review`. Then the train. Pending direct changes share one branch and merge before the
+  feature branches, so those take them in one merge from the base.
 
 ## On every completion notice
 
@@ -31,7 +38,7 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
      your written ruling per open finding.
    - A screen change: the card-reviewer's "Matches the targets"; its decision lines to the owner once (multi-select),
      then `trickster:ux-reviewer` (`ui.uxReviewer`): its picture check (CHANGES go back to the builder, one fix round), then taste ideas, then the user's look (`ui.lookStep`).
-   - `trickster:pr-shipper` ships every built, approved branch with trickster ship outside Light; the main conversation never runs the tests, the check or the ship itself (skill `ship-a-branch`).
+   - `trickster:pr-shipper` ships every built, approved branch with trickster ship outside Light; the main conversation never runs the tests, the check or the ship itself (skill `ship-a-branch`), except on the direct path.
 4. A slot is free → the pick question: each job's card (`job-card.md`), then the brief (`trickster story card brief
    <id>`). Split a job over 3 fix items, one phase, or 3 pages or screens; files disjoint. A `trickster:builder` past ~150 turns or
    40 minutes hands off; a fresh `trickster:builder` starts from its hand-off.

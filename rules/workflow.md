@@ -9,4 +9,4 @@
 7. Get a review from an agent that did not build the change; resolve its findings.
 8. Run trickster merge when the review and merge gates pass.
 
-The main conversation hands out work and reviews; it doesn't build.
+The main conversation hands out work and reviews; it doesn't build, except a direct-path change (skill orchestrate).

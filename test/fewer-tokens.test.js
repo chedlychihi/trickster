@@ -17,7 +17,7 @@ const POINTERS = ["card-reviewer", "ci-fixer", "docs-checker", "pr-shipper", "re
 const ALLOW = [
   { sentence: POINTER, files: POINTERS,
     reason: "an agent file is a stand-alone prompt; the pointer says where the rule is, it does not copy it" },
-  { sentence: "the main conversation hands out work and reviews; it doesn't build",
+  { sentence: "the main conversation hands out work and reviews; it doesn't build, except a direct-path change (skill orchestrate)",
     files: ["rules/workflow.md", "rules/workflow-block.md"],
     reason: "the block is the part `CLAUDE.md` carries; it must read the same as the rule" },
 ];
