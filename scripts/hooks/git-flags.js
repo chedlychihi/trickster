@@ -49,10 +49,9 @@ function gitFlag(args) {
   const sub = args[at++];
   if (sub === "config") return args.slice(at).some(hooksPath) ? "core.hooksPath" : null;
   if (sub === "stash") return STASH; // every form: the stash list is shared by every worktree
-  if (!GUARDED.has(sub)) {
-    const end = args.indexOf("--", at); // later words are paths
-    return args.slice(at, end < 0 ? undefined : end).some(output) ? OUTPUT : null;
-  }
+  // any position, `--` included: with --no-index, `-G --` takes `--` as its value and later words are options again
+  if (args.slice(at).some(output)) return OUTPUT;
+  if (!GUARDED.has(sub)) return null;
   const [shortValues, longValues] = VALUES[sub];
   const takesLong = new Set(longValues.split(" "));
   for (; at < args.length; at += 1) {
@@ -60,7 +59,6 @@ function gitFlag(args) {
     if (arg === "--") break; // later words are paths, even when they look like flags
     if (arg.startsWith("--")) {
       const [flag] = arg.split("=");
-      if (flag === OUTPUT) return OUTPUT;
       if (flag.startsWith("--no-v") && "--no-verify".startsWith(flag)) return "--no-verify";
       if (!arg.includes("=") && takesLong.has(flag.slice(2)) && !OPTIONAL.has(flag.slice(2))) at += 1;
     } else if (arg.startsWith("-")) {
