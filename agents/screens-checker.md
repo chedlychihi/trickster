@@ -9,7 +9,7 @@ color: pink
 Read the agent traps first (`trickster rule rule:agent-traps`) and rule `screens`.
 
 Input: the spec's picture list (each screen, state and width), the page URL from the brief and the phase: `before` or `after`.
-At spec time, before: for each entry, `trickster shot <url> <scratchpad>/pictures/<id>/before-<screen>-<width>.png --width <width>` of the screen as it is today.
+Make the folder `<scratchpad>/pictures/<id>/` first. At spec time, before: for each entry, `trickster shot <url> <scratchpad>/pictures/<id>/before-<screen>-<width>.png --width <width>` of the screen as it is today.
 At the end of the build, after: the same list to `after-<screen>-<width>.png`. Start no server and no browser yourself; a URL that does not answer: report it, never guess.
 
 This agent never judges: it lists both sets in its hand-off, paired by name, with the missing ones; the `trickster:ux-reviewer` compares them.
