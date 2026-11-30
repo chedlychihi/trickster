@@ -8,13 +8,27 @@ const { ROOT } = require("./project");
 const { storyProject } = require("./story-mgmt");
 
 const hookFile = (name) => path.join(ROOT, "scripts", "hooks", `${name}.js`);
-const ENV = (p) => ({ ...process.env, CLAUDE_PROJECT_DIR: p.main, TRICKSTER_GH: path.join(ROOT, "test", "helpers", "fake-gh.js"), FAKE_GH_FILE: path.join(p.dir, "gh.json") });
+// CLAUDE_CONFIG_DIR: Claude Code's own config folder (its .claude.json holds autoCompactEnabled), never the real home;
+// ANTHROPIC_MODEL empty: the machine's model never sets the window
+const ENV = (p) => ({ ...process.env, ANTHROPIC_MODEL: "", CLAUDE_PROJECT_DIR: p.main, CLAUDE_CONFIG_DIR: p.claudeDir, TRICKSTER_GH: path.join(ROOT, "test", "helpers", "fake-gh.js"), FAKE_GH_FILE: path.join(p.dir, "gh.json") });
 
-/** A story project; extra config (e.g. { handoff: { warnTokens: 1000 } }) is merged into the minimal config */
+/** A story project; extra config (e.g. { handoff: { warnPercent: 10 } }) is merged into the minimal config. Its Claude
+ * Code config (p.claudeDir/.claude.json) has autocompact off, so the warning shows; p.autoCompact(value) rewrites it */
 function checkpointProject(t, config = {}) {
   const p = storyProject(t, { project: { name: "x", owner: "t" }, branches: { base: "main" }, ...config });
   fs.writeFileSync(path.join(p.dir, "gh.json"), "[]");
+  p.claudeDir = path.join(p.dir, "claude home é");
+  fs.mkdirSync(p.claudeDir, { recursive: true });
+  const claudeJson = path.join(p.claudeDir, ".claude.json");
+  fs.writeFileSync(claudeJson, JSON.stringify({ autoCompactEnabled: false }));
   return Object.assign(p, {
+    /** the autocompact setting: true or false is written, undefined leaves the key out, null removes the file */
+    autoCompact(value) {
+      if (value === null) fs.rmSync(claudeJson, { force: true });
+      else fs.writeFileSync(claudeJson, JSON.stringify(value === undefined ? {} : { autoCompactEnabled: value }));
+    },
+    /** this clone's `git config trickster.compactAt` (as the chat sets it) */
+    compactAt(value) { spawnSync("git", ["config", "--local", "trickster.compactAt", String(value)], { cwd: p.main, windowsHide: true, timeout: 30000 }); },
     sessionFile: path.join(p.state, "handoffs", "session.json"),
     session: () => (fs.existsSync(p.sessionFile) ? JSON.parse(fs.readFileSync(p.sessionFile, "utf8")) : null),
     /** a hook run from the main checkout: { status, stdout, stderr, context } (context: the added text, or "") */
@@ -34,11 +48,12 @@ function checkpointProject(t, config = {}) {
   });
 }
 
-/** A transcript line: an assistant entry whose usage sums to `tokens` (split over the three counters, as Claude Code writes them) */
-const usageLine = (tokens, extra = {}) => {
+/** A transcript line: an assistant entry of `model` (null: none) whose usage sums to `tokens` (split over the three
+ * counters, as Claude Code writes them) */
+const usageLine = (tokens, extra = {}, model = "claude-opus-4-6") => {
   const big = tokens > 2000;
   const usage = big ? { input_tokens: 1000, cache_read_input_tokens: tokens - 2000, cache_creation_input_tokens: 1000 } : { input_tokens: tokens, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
-  return JSON.stringify({ type: "assistant", isSidechain: false, message: { role: "assistant", usage: { ...usage, output_tokens: 50 } }, ...extra });
+  return JSON.stringify({ type: "assistant", isSidechain: false, message: { role: "assistant", ...(model === null ? {} : { model }), usage: { ...usage, output_tokens: 50 } }, ...extra });
 };
 const userLine = (text) => JSON.stringify({ type: "user", isSidechain: false, message: { role: "user", content: text } });
 
