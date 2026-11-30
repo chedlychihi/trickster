@@ -111,6 +111,22 @@ const REPAIRS = [{
       return `stories: ${promote.map((item) => `#${item.id}`).join(", ")} became main stories (they have sub-stories)`;
     });
   },
+}, {
+  // #347: the old step migration stored long steps cut at 120 characters with the whole text in details
+  state: (dir) => {
+    const file = require("node:path").join(dir, "stories.json");
+    const cut = (step) => typeof step.details === "string" && typeof step.text === "string" && step.text.length >= 120
+      && step.details.length > step.text.length && step.details.startsWith(step.text);
+    return withLock(file, () => {
+      const list = readJson(file, null);
+      if (!Array.isArray(list?.items)) return null;
+      const hit = list.items.filter((item) => (item.steps || []).some(cut));
+      if (!hit.length) return null;
+      const whole = ({ details, ...step }) => ({ ...step, text: details });
+      writeJson(file, { ...list, items: list.items.map((item) => (hit.includes(item) ? { ...item, steps: item.steps.map((step) => (cut(step) ? whole(step) : step)) } : item)) });
+      return `stories: ${hit.map((item) => `#${item.id}`).join(", ")} got their cut steps' whole text back`;
+    });
+  },
 }];
 
 module.exports = { MIGRATIONS, REPAIRS };

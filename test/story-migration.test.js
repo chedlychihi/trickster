@@ -198,3 +198,29 @@ test("repair (#217): a story another story names as parent becomes main on every
   for (const one of repairs) one.state(p.state);
   assert.equal(fs.readFileSync(file, "utf8"), once, "the second run changes nothing");
 });
+
+test("repair (#347): steps the old migration stored cut get their whole text back on every update; a second run changes nothing", { timeout: 10000 }, (t) => {
+  const { REPAIRS } = require("../scripts/lib/migrations");
+  const { checkInvariants } = require("../scripts/story/check-invariants");
+  const p = storyProject(t);
+  p.ok("add", "Cut steps ü");
+  const file = path.join(p.state, "stories.json");
+  const whole = (n) => `Step ${n}: ${"a whole step text the old migration cut é ".repeat(5)}and its end`;
+  const cut = (id, extra = {}) => step(id, whole(id).slice(0, 120), false, { details: whole(id), ...extra });
+  const own = step(4, whole(4).slice(0, 120), false, { details: "a note of its own, not the text" });
+  const list = p.list();
+  list.items = list.items.map((item) => (item.title === "Cut steps ü" ? { ...item, steps: [cut(1), { ...cut(2), done: true, doneBy: "claude", doneAt: "2026-11-02T11:00:00.000Z" },
+    cut(3, { resolution: { kind: "parked", to: 9, by: "you", at: "2026-11-03T10:00:00.000Z" } }), own], nextStep: 5 } : item));
+  fs.writeFileSync(file, JSON.stringify(list, null, 2));
+  assert.deepEqual(checkInvariants({ items: p.list().items }).map((one) => one.invariant), [5], "the fixture breaks invariant 5");
+  const repairs = REPAIRS.filter((one) => typeof one.state === "function");
+  for (const one of repairs) one.state(p.state);
+  const steps = p.byTitle("Cut steps ü").steps;
+  assert.deepEqual(steps.slice(0, 3).map((one) => [one.text, Object.hasOwn(one, "details")]), [1, 2, 3].map((n) => [whole(n), false]), "open, done and resolved steps all repaired");
+  assert.deepEqual([steps[1].done, steps[2].resolution.kind], [true, "parked"], "the step's state is kept");
+  assert.deepEqual(steps[3], own, "details that do not start with the text are left alone");
+  assert.deepEqual(checkInvariants({ items: p.list().items }), [], "invariant 5 no longer reports the story");
+  const once = fs.readFileSync(file, "utf8");
+  for (const one of repairs) one.state(p.state);
+  assert.equal(fs.readFileSync(file, "utf8"), once, "the second run changes nothing");
+});
