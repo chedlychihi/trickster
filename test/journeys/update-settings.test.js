@@ -54,30 +54,29 @@ const assertRestored = (p, existed) => {
   assert.equal(fs.existsSync(path.join(p.state, "update-in-progress.json")), false);
 };
 
-// #294: update offers the allow rules this version adds over the pinned copy of the version it moves from
-// (<state>/pkg/v<from>), minus the rules already allowed; the owner's yes runs `trickster setup --allow <from>`,
-// which reads the same copy. No old copy: no offer (setup offered the whole list).
+// #294, #383 (docs/specs/allow-later.md): update offers every rule of ALLOW the settings do not allow yet
+// (saveSettings.unallowed), with or without a pinned copy of the version it moves from, and never loads that copy's
+// code; the owner's yes runs `trickster setup --allow` (no version). The old form `--allow <from>` is still accepted.
 const { ALLOW } = require("../../scripts/install/plugin-settings");
 const cli = (p, args) => spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), ...args], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000 });
 const permissions = (p) => JSON.parse(fs.readFileSync(p.settings, "utf8")).permissions;
 const offerOf = (ran) => /^offer: .*$/m.exec(ran.stdout)?.[0] ?? null;
-/** The pinned copy of 0.0.0 with its own allow list (`exports`: the module's exports; an older trickster has no ALLOW) */
+/** The pinned copy of 0.0.0's plugin-settings.js: its exports, or the module's own source text */
 function oldCopy(p, exports) {
   const dir = path.join(p.state, "pkg", "v0.0.0", "scripts", "install");
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, "plugin-settings.js"), `module.exports = ${JSON.stringify(exports)};\n`);
+  fs.writeFileSync(path.join(dir, "plugin-settings.js"), typeof exports === "string" ? exports : `module.exports = ${JSON.stringify(exports)};\n`);
 }
 const OLD = ALLOW.slice(0, 4); // the old copy has some rules, this version more
 
-test("update offers only the allow rules the old pinned copy lacks", (t) => {
+test("update offers every allow rule not yet allowed, also the ones the old pinned copy had, naming setup --allow", (t) => {
   const p = fixture(t, true), src = sourceRepo(t);
   oldCopy(p, { ALLOW: OLD });
   const ran = cli(p, ["update", "--source", src.dir]);
   assert.equal(ran.status, 0, ran.stdout + ran.stderr);
   const offer = offerOf(ran) ?? "";
-  for (const rule of ALLOW.slice(4)) assert.ok(offer.includes(rule), `new in this version: ${rule}`);
-  for (const rule of OLD) assert.ok(!offer.includes(`${rule},`) && !offer.includes(`${rule}.`), `in the old copy already: ${rule}`);
-  assert.match(offer, /trickster setup --allow 0\.0\.0/, "names the command the owner's yes runs");
+  for (const rule of ALLOW) assert.ok(offer.includes(rule), `not allowed yet: ${rule}`);
+  assert.match(offer, /trickster setup --allow\.?$/, "names the no-version command the owner's yes runs");
 });
 
 test("update's offer writes no allow rule", (t) => {
@@ -99,31 +98,33 @@ test("update leaves out a rule the owner already allowed", (t) => {
   assert.ok(!(offerOf(ran) ?? "").includes(ALLOW.at(-1)));
 });
 
-test("update offers nothing when the old copy already has every rule", (t) => {
-  const p = fixture(t, true), src = sourceRepo(t);
-  oldCopy(p, { ALLOW });
+test("update offers nothing when every rule is allowed already", (t) => {
+  const p = fixture(t, false), src = sourceRepo(t);
+  fs.mkdirSync(path.dirname(p.settings), { recursive: true });
+  fs.writeFileSync(p.settings, JSON.stringify({ permissions: { allow: ALLOW } }));
   const ran = cli(p, ["update", "--source", src.dir]);
   assert.equal(ran.status, 0, ran.stdout + ran.stderr);
   assert.equal(offerOf(ran), null);
 });
 
-test("update offers every rule when the old copy has no allow list", (t) => {
+test("update offers the missing rules without the old version's pinned copy", (t) => {
   const p = fixture(t, true), src = sourceRepo(t);
-  oldCopy(p, { ASK: [] });
   const ran = cli(p, ["update", "--source", src.dir]);
   assert.equal(ran.status, 0, ran.stdout + ran.stderr);
   const offer = offerOf(ran) ?? "";
   for (const rule of ALLOW) assert.ok(offer.includes(rule), rule);
 });
 
-test("update offers nothing without the old version's pinned copy", (t) => {
+test("update never loads code from the old pinned copy", (t) => {
   const p = fixture(t, true), src = sourceRepo(t);
+  const marker = path.join(p.dir, "old copy ran.txt");
+  oldCopy(p, `require("node:fs").writeFileSync(${JSON.stringify(marker)}, "ran");\nmodule.exports = { ALLOW: [] };\n`);
   const ran = cli(p, ["update", "--source", src.dir]);
   assert.equal(ran.status, 0, ran.stdout + ran.stderr);
-  assert.equal(offerOf(ran), null);
+  assert.equal(fs.existsSync(marker), false, "the old copy's plugin-settings.js ran");
 });
 
-test("setup --allow <from> writes the rules the copy of <from> lacks, keeping the deny and ask rules", (t) => {
+test("setup --allow <from> (the old form) writes every rule not yet allowed, keeping the deny and ask rules", (t) => {
   const p = fixture(t, false);
   fs.mkdirSync(path.dirname(p.settings), { recursive: true });
   fs.writeFileSync(p.settings, JSON.stringify({ permissions: { allow: ["Read"], ask: ["Bash(rm:*)"], deny: ["Bash(curl:*)"] } }));
@@ -131,17 +132,16 @@ test("setup --allow <from> writes the rules the copy of <from> lacks, keeping th
   const ran = cli(p, ["setup", "--allow", "0.0.0"]);
   assert.equal(ran.status, 0, ran.stdout + ran.stderr);
   const rules = require("../../scripts/install/plugin-settings");
-  assert.deepEqual(permissions(p).allow, ["Read", ...ALLOW.slice(4)]);
+  assert.deepEqual(permissions(p).allow, ["Read", ...ALLOW]);
   assert.deepEqual(permissions(p).deny, ["Bash(curl:*)", ...rules.DENY]);
   assert.deepEqual(permissions(p).ask, ["Bash(rm:*)", ...rules.ASK]);
 });
 
-test("setup --allow refuses a version without a pinned copy and writes nothing", (t) => {
+test("setup --allow <from> (the old form) needs no pinned copy of <from>", (t) => {
   const p = fixture(t, true);
   const ran = cli(p, ["setup", "--allow", "9.9.9"]);
-  assert.equal(ran.status, 1);
-  assert.match(ran.stderr, /no pinned copy of trickster 9\.9\.9/);
-  assert.deepEqual(fs.readFileSync(p.settings), ORIGINAL);
+  assert.equal(ran.status, 0, ran.stdout + ran.stderr);
+  assert.deepEqual(permissions(p).allow, ["Read", ...ALLOW]);
 });
 
 for (const existed of [true, false]) {

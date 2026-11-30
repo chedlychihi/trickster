@@ -12,9 +12,9 @@ const HOOK = path.join(ROOT, "scripts", "hooks", "git-flags.js");
 const lib = (name) => require(path.join(ROOT, "scripts", "lib", name));
 
 /** { code, stderr } of the hook for one command, as the Bash or the PowerShell tool */
-function run(command, tool = "Bash") {
+function run(command, tool = "Bash", extra = {}) {
   const child = spawnSync(process.execPath, [HOOK], {
-    input: JSON.stringify({ tool_name: tool, tool_input: { command } }), encoding: "utf8", windowsHide: true, timeout: 20000,
+    input: JSON.stringify({ tool_name: tool, tool_input: { command }, ...extra }), encoding: "utf8", windowsHide: true, timeout: 20000,
   });
   return { code: child.status, stderr: child.stderr || "" };
 }
@@ -32,6 +32,12 @@ const PASSES = [
   "trickster story fact 19 note --data '{\"text\":\"mentions approvals.json\"}'", // a text naming it
   'git commit -m "touch approvals.json"',
   'echo "git commit -n" | grep commit', // text, not a command
+  // #383: the allowed git reads; --output is refused, a path after -- is not an option
+  "git diff -- --output=x",
+  "git diff --output-indicator-new=+ HEAD",
+  "git diff --no-index -- f ../../outside.txt", // reads like Get-Content * (spec, Not included)
+  "git log --ext-diff -p", // runs only a command from git config, which no allowed rule can set
+  "git diff --textconv",
 ];
 for (const command of PASSES) {
   test(`git-flags lets through: ${command}`, () => {
@@ -74,6 +80,16 @@ const REFUSED = [
   ["mv other.json .trickster/approvals.json", "approvals.json"],
   ["rm .trickster/approvals.json", "approvals.json"],
   ["Remove-Item .trickster/approvals.json", "approvals.json"],
+  // #383: --output writes a file at any path, for every git subcommand
+  ["git diff --output=.trickster/approvals.json", "--output"],
+  ["git log -p --output .trickster/approvals.json", "--output"],
+  ["git show --output=x/approvals.json", "--output"],
+  ["git diff --output=notes.txt", "--output"],
+  ["git -C dir log --output=o.txt", "--output"],
+  ["git format-patch --output x.patch HEAD~1", "--output"],
+  ["bash -c \"git diff --output=o.txt\"", "--output"],
+  ["GIT_CONFIG_PARAMETERS=\"'diff.external=x'\" git log", "GIT_CONFIG_PARAMETERS"],
+  ["$env:GIT_CONFIG_COUNT=1; git diff", "GIT_CONFIG_COUNT"],
 ];
 for (const [command, names] of REFUSED) {
   test(`git-flags refuses, naming ${names}: ${command}`, () => {
@@ -95,6 +111,29 @@ for (const command of ["git stash", "git stash push -u -m x", "git stash pop", "
     }
   });
 }
+
+// #383: a subagent (hook input with agent_id) never runs trickster setup: it would widen its own allow list
+const SETUP = ["trickster setup --allow", "trickster.cmd setup --allow", "node .trickster/pkg/v0.1.4/bin/trickster.js setup --allow",
+  'trickster "setup" --allow', "trickster  setup  --allow", 'pwsh -c "trickster setup --allow"', "bash -c 'trickster setup --allow'",
+  "cd x && trickster setup --allow", "trickster setup --answers a.json"];
+for (const command of SETUP) {
+  test(`git-flags refuses a subagent's trickster setup: ${command}`, () => {
+    for (const tool of ["Bash", "PowerShell"]) {
+      const done = run(command, tool, { agent_id: "a1b2" });
+      assert.equal(done.code, 2, `${tool}: should refuse (stderr: ${done.stderr})`);
+      assert.match(done.stderr, /trickster setup/, `${tool}: the refusal names trickster setup`);
+    }
+  });
+}
+
+test("git-flags lets the main conversation run trickster setup (the ask rule prompts) and a subagent other trickster commands", () => {
+  for (const tool of ["Bash", "PowerShell"]) {
+    for (const command of SETUP) assert.equal(run(command, tool).code, 0, `${tool}, main thread: ${command}`);
+    for (const command of ["trickster story list", 'git commit -m "trickster setup --allow"', 'echo "trickster setup --allow"']) {
+      assert.equal(run(command, tool, { agent_id: "a1b2" }).code, 0, `${tool}, subagent: ${command}`);
+    }
+  }
+});
 
 test("hooks.json runs git-flags for Bash and PowerShell before a command", () => {
   const { hooks } = JSON.parse(fs.readFileSync(path.join(ROOT, "hooks", "hooks.json"), "utf8"));
@@ -171,5 +210,20 @@ test("no pin loaded (the hook skipped): git commit -n and --no-verify are still 
       assert.equal(denies(rules, shell, command), true, `${shell}: ${command}`);
     }
     assert.equal(denies(rules, shell, 'git commit -m "x --no-verify"'), false, "a message naming the flag is no longer denied");
+  }
+});
+
+// #383: the git rules of the allow list, read as Claude Code matches them: the reads in both shells, fetch and branch
+// only as the exact commands, so an option that deletes a branch, runs a command or moves a ref still prompts
+test("the allow list lets the git reads through and no fetch or branch command with other options", () => {
+  const { ALLOW } = require(path.join(ROOT, "scripts", "install", "plugin-settings"));
+  for (const shell of ["Bash", "PowerShell"]) {
+    for (const command of ["git status", "git status --short", "git log --oneline -n 3", "git diff HEAD", "git show HEAD", "git fetch origin", "git fetch origin main", "git branch --list", "git branch --show-current"]) {
+      assert.equal(denies(ALLOW, shell, command), true, `${shell} allows: ${command}`);
+    }
+    for (const command of ["git branch --list --no-list -D main", "git branch --list -D x", "git fetch --upload-pack=calc origin", "git fetch --upload-p=calc .",
+      "git fetch . +HEAD:refs/tags/v0.1.0", "git fetch origin --update-head-ok +x:main", "git fetch origin main --upload-pack=calc"]) {
+      assert.equal(denies(ALLOW, shell, command), false, `${shell} prompts: ${command}`);
+    }
   }
 });
