@@ -12,7 +12,7 @@ const HANDOFFS_READ = 20;
 const IN_PROGRESS = ["spec", "tests", "building", "checks", "look", "merge"];
 const YOURS = ["spec", "look", "merge"];
 const AGENTS = ["tests", "building", "checks"];
-// shortcut: Normal mode's 2 builder slots (skills/orchestrate/notice.md); the orchestrator adjusts for Turbo or Light by hand, read the mode when that bites
+// shortcut: `story plan` shows Normal mode's 2 builder slots (skills/orchestrate/notice.md); the idle line reads the mode (MODE_SLOTS), plan can when that bites
 const SLOTS = 2;
 const EMPTY = "Nothing open: add a story or pick from the Inbox";
 
@@ -166,4 +166,20 @@ function planText(list, session, ctx = {}) {
   ].join("\n");
 }
 
-module.exports = { PATH_SIZE, SLOTS, isOpen, shortName, rankPath, mergedOf, clashesOf, pathClashes, parallelNow, offPath, postponed, pathLine, planText };
+// Builder slots per mode (docs/specs/switch-part-b.md Spec values 6)
+const MODE_SLOTS = { Light: 0, Normal: 2, Turbo: 3, Away: 1 };
+
+/**
+ * Pure: "Idle slot: #<id> is ready", one per free builder slot (the mode's slots less the running builders) with a
+ * ready story: in parallelNow's agents on the path, then a tiny-route story with a saved card (hasCard) and no agent
+ */
+function idleLines(list, { facts = [], clone = null, mode = "Normal", running = 0, hasCard = () => false } = {}) {
+  const free = Math.max(0, (MODE_SLOTS[mode] ?? SLOTS) - running);
+  if (!free || !openOf(list).length) return [];
+  const { path } = rankPath(list, { facts, clone });
+  const ready = parallelNow(path, list, facts, Infinity, clone).agents;
+  for (const item of openOf(list)) if (item.route?.path === "tiny" && !item.agent && !ready.includes(item.id) && hasCard(item.id)) ready.push(item.id);
+  return ready.slice(0, free).map((id) => `Idle slot: #${id} is ready`);
+}
+
+module.exports = { PATH_SIZE, SLOTS, MODE_SLOTS, idleLines, isOpen, shortName, rankPath, mergedOf, clashesOf, pathClashes, parallelNow, offPath, postponed, pathLine, planText };

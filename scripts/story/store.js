@@ -148,7 +148,7 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
     return done.error ? { status: 200, warning: `Fact recorded, stories not reconciled: ${done.error}` } : { status: 200, refusals: done.refusals || [], ...(held ? { capped: held } : {}) };
   }
 
-  return { root, dir, file, factsFile, config: settings, kinds, clone, setClone: (letter) => setCloneId(dir, letter), read, change, record, reconcile, now };
+  return { root, dir, file, factsFile, config: settings, kinds, hasCard, clone, setClone: (letter) => setCloneId(dir, letter), read, change, record, reconcile, now };
 }
 
 module.exports = { openStore };
