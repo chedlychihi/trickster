@@ -20,7 +20,7 @@ const fire = (p, text, session = "s1") => {
 
 test("the core list covers Windows, git and node, each with a sample that matches and a fix", () => {
   const ids = core.map((one) => one.id);
-  for (const want of [/busy|locked|in-use/, /path.*long|long.*path/, /execution-policy|policy/, /non-fast-forward|rejected/, /index-lock|lock/, /conflict/, /not-a-git|no-repo/, /upstream/, /eaddrinuse|port/, /enoent|spawn/, /node-version|engine/]) assert.ok(ids.some((id) => want.test(id)), `a core entry for ${want}`);
+  for (const want of [/busy|locked|in-use/, /path.*long|long.*path/, /powershell|execution-policy|policy/, /non-fast-forward|rejected/, /index-lock|lock/, /conflict/, /not-a-git|no-repo/, /upstream/, /eaddrinuse|port/, /enoent|spawn/, /node-version|engine/]) assert.ok(ids.some((id) => want.test(id)), `a core entry for ${want}`);
   for (const one of core) { assert.equal(checkEntry(one), null, `${one.id}: ${checkEntry(one)}`); assert.match(one.sample, new RegExp(one.pattern, "i"), one.id); }
 });
 
@@ -65,7 +65,7 @@ test("the hook skips an invalid entry and never fails; why and fix lose control 
     entry({ id: "bad", pattern: "(a+)+$" }), entry({ id: "ok", pattern: "boom", why: "it `broke` <b>\u202e</b>\u0007 hard", fix: "retry" })] }));
   const text = fire(p, "boom");
   assert.match(text, /it broke b\/?b? hard|it broke/);
-  assert.doesNotMatch(text, /[`<>\u202e\u0007]/.replace ? /[`\u202e\u0007]/ : /x/);
+  assert.doesNotMatch(text, /[`<>\p{C}]/u);
 });
 
 test("a hostile output cannot stall the hook (20000 'a' against a project pattern)", (t) => {

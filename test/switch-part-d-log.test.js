@@ -78,6 +78,7 @@ test("one garbage line in runs.jsonl keeps the other rows; parallel stops each w
   fs.writeFileSync(path.join(stateOf(s.p), "runs.jsonl"), `${JSON.stringify({ kind: "check", at: new Date().toISOString(), lanes: [] })}\n{garbage\n`);
   await Promise.all(Array.from({ length: 8 }, (_, i) => new Promise((resolve) => {
     const child = require("node:child_process").spawn(process.execPath, [HOOK], { cwd: s.p.main, windowsHide: true, stdio: ["pipe", "ignore", "ignore"], env: { ...process.env, CLAUDE_PROJECT_DIR: s.p.main, CLAUDE_CONFIG_DIR: s.config } });
+    t.after(() => { try { child.kill(); } catch { /* ended */ } });
     child.on("close", resolve);
     child.stdin.end(JSON.stringify({ hook_event_name: "SubagentStop", cwd: s.p.main, agent_type: "builder", agent_id: `p${i}`, agent_transcript_path: s.file, last_assistant_message: "DONE" }));
   })));
