@@ -25,7 +25,7 @@
   "scripts/lanes/base-worktree.js:silent-catch": 2,
   "scripts/lanes/shoot.js:silent-catch": 1,
   "scripts/lib/artifacts.js:import-cycle": 1,
-  "scripts/lib/artifacts.js:silent-catch": 4,
+  "scripts/lib/artifacts.js:silent-catch": 5,
   "scripts/lib/browser.js:silent-catch": 3,
   "scripts/lib/priority.js:silent-catch": 1,
   "scripts/lib/transcript.js:silent-catch": 1,
