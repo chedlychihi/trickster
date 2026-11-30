@@ -54,7 +54,7 @@ conversation; long output goes to files. Related stories are a round: one branch
 ## Every completion notice
 
 `notice.md`: read the report and its hand-off, update the story, review the build, ship, fill the free slot with the
-user's pick, then tell the user in 1-3 lines only what changed for them.
+user's pick, then tell the user in at most 5 lines only what changed for them, ending with their next action.
 
 ## Slots, modes, merging
 
