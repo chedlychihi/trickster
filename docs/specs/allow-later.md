@@ -130,7 +130,11 @@ Test files: `test/journeys/allow-later.test.js`, `test/journeys/update-settings.
 spec 30-11 (owner values; security spec pass narrowed fetch, branch, the ask rules and allowSince).
 tests first: see the branch's first commits (`Tests first: #383 …`; the second adds E2).
 built 30-11: spec values 1-6 and E2 (owner: writeJson also refuses a target file that is a link) in
-`plugin-settings.js` (ALLOW 38 rules, the six setup ask rules, `allowHint`, no `allowSince`), `setup.js`
+`plugin-settings.js` (ALLOW 32 rules, the six setup ask rules, `allowHint`, no `allowSince`), `setup.js`
 (`--allow [<from>]`), `update.js` (the offer is `saveSettings.unallowed`), `git-flags.js` (`--output`, a subagent's
 `trickster setup`), `artifacts.js:writeJson` and `doctor`'s hint line.
+Fix rounds 1-2 (security and card reviews): `--output` in any position and through quoting, a subagent's trickster
+subcommand only as a plain word, the linked-`.claude` message. Owner 30-11, narrowed to ship: ALLOW drops
+`git diff/log/show *`; R3-1 (wrappers such as `timeout`, `nohup`, `env`, `xargs` hide the call from both hook passes)
+and R3-2 (PowerShell split with Bash's escape rules) moved to story #388, which may add the reads back.
 Open: the real runs above (B2, B3, D1-D3, C4/C5). E7 (low): story list.

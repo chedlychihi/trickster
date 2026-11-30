@@ -207,4 +207,4 @@ Part 4 is not built; tests first.
 (`test/journeys/setup.test.js`, `test/journeys/update-settings.test.js`). The real run through Claude Code remains open.
 #383 (docs/specs/allow-later.md) replaced the version-based offer: the offer names every rule not yet allowed, no
 pinned copy is read, `setup --allow` takes no version (the old form still works), `doctor` prints a `hint:` line, and
-ALLOW gains the git reads and the exact fetch/branch commands (38 rules).
+ALLOW gains `git status *` and the exact fetch/branch commands (32 rules; owner 30-11: no diff/log/show, story #388).

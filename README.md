@@ -55,8 +55,8 @@ Install and update the plugin from the main checkout: the Claude desktop app loa
 there. `trickster doctor --setup` fails when the main checkout's `.claude/settings.json` lacks `trickster@trickster`
 and names the fix (`claude plugin install trickster@trickster --scope project`, run in the main checkout). Setup's
 `approvals.json` deny rule is `Edit(**/trickster/approvals.json)`; update removes the `Write(…)` rule earlier setups wrote.
-Setup offers trickster's own allow list (its CLI, `npm test`, the git worktree/merge/switch/add/commit flow and the git
-reads `status`/`log`/`diff`/`show` in both shells, `git fetch origin [main]` and `git branch --list`/`--show-current`
+Setup offers trickster's own allow list (its CLI, `npm test`, the git worktree/merge/switch/add/commit flow and `git
+status` in both shells, `git fetch origin [main]` and `git branch --list`/`--show-current`
 only as exact commands, six read-only PowerShell helpers; never an arbitrary-code pattern) and writes it on the owner's
 yes; `trickster update` prints an `offer:` line with every rule not yet allowed and `trickster doctor` a `hint:` line;
 `trickster setup --allow` writes them later (#294, #383; the old `--allow <from>` still works). Claude Code asks
