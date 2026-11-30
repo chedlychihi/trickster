@@ -37,4 +37,6 @@ function post(ctx, sha) {
     "-f", `context=${ctx.config.prGate.status}`, "-f", "description=Local checks passed"], { cwd: ctx.root });
 }
 
-module.exports = { greenLanes, reusable, save, invalidate, post, pushed };
+/** The sha of the one saved green check of this clone, or null */
+const savedSha = (ctx) => readJson(checkFile(ctx), null)?.sha || null;
+module.exports = { greenLanes, reusable, save, invalidate, post, pushed, savedSha };

@@ -55,6 +55,14 @@ function versionParent(root, sha) {
   return files.length && files.every((file) => VERSION_FILES.includes(file)) ? parent : null;
 }
 
+/** #375: the clone's saved green commit when its tree is `parent`'s (a behind PR's gated temp merge, then merged up the
+ *  same way by the dev channel's bump), else `parent`: the clone keeps one green sha, the temp merge's */
+function greenTwin(root, certified, parent) {
+  const saved = parent && Status.savedSha(certified);
+  if (!saved || saved === parent) return parent;
+  try { return git(root, "rev-parse", `${saved}^{tree}`) === git(root, "rev-parse", `${parent}^{tree}`) ? saved : parent; } catch { return parent; }
+}
+
 const isBehind = (root, base, sha) => { try { git(root, "merge-base", "--is-ancestor", `origin/${base}`, sha); return false; } catch { return true; } };
 /** #375: the temp merge of origin/<base> into `sha` when `sha` is behind it (merge-tree, no checkout), else null; a conflict throws */
 function tempMerge(root, base, sha) {
@@ -68,20 +76,24 @@ function tempMerge(root, base, sha) {
   return git(root, "commit-tree", tree, "-p", sha, "-p", `origin/${base}`, "-m", `trickster merge gate: ${base} into ${sha.slice(0, 7)}`);
 }
 
-/** #375: of `lanes` (the PR's) and the base's lanes, what runs on the merge `commit` of a green `from`: the lanes of the
- *  files the base changed, every PR lane when the base changed a PR file, and the PR lanes not green on `from` â†’ { gated, run, why } */
-function behindPlan(root, config, certified, { from, commit, lanes, files }) {
-  const moved = git(root, "diff", "--name-only", "--no-renames", "-z", from, commit).split("\0").filter(Boolean);
-  const overlap = moved.find((file) => files.includes(file));
-  const touched = allLanes(config).map((lane) => ({ lane, file: moved.find((file) => matches(file, lane.files)) })).filter((one) => one.file);
-  const gated = [...lanes, ...touched.map((one) => one.lane).filter((lane) => !lanes.some((own) => own.name === lane.name))];
-  const green = new Set(Status.greenLanes(certified, from, lanes).map((lane) => lane.name));
-  const why = new Map();
-  for (const lane of gated) {
-    const file = overlap && lanes.includes(lane) ? overlap : touched.find((one) => one.lane.name === lane.name)?.file;
-    if (file) why.set(lane.name, `base changed ${file}`);
-    else if (!green.has(lane.name)) why.set(lane.name, `no green check on ${from.slice(0, 7)}`);
+/** #375: what runs on the merge `commit` of PR heads (`parts`: { from, lanes, files }, one per PR of a train group): per PR,
+ *  the lanes of the files the rest of `commit` changed (the base, the group's other PRs), every lane of the PR when that
+ *  rest changed a PR file, and the PR lanes not green on `from`; a lane one PR reuses is reused → { gated, run, why } */
+function behindPlan(root, config, certified, commit, parts) {
+  const gated = [], why = new Map(), reused = new Set();
+  for (const { from, lanes, files } of parts) {
+    const moved = git(root, "diff", "--name-only", "--no-renames", "-z", from, commit).split("\0").filter(Boolean);
+    const overlap = moved.find((file) => files.includes(file));
+    const touched = allLanes(config).map((lane) => ({ lane, file: moved.find((file) => matches(file, lane.files)) })).filter((one) => one.file);
+    const green = new Set(Status.greenLanes(certified, from, lanes).map((lane) => lane.name));
+    for (const lane of [...lanes, ...touched.map((one) => one.lane)]) {
+      if (!gated.some((one) => one.name === lane.name)) gated.push(lane);
+      const file = overlap && lanes.some((own) => own.name === lane.name) ? overlap : touched.find((one) => one.lane.name === lane.name)?.file;
+      const reason = file ? `base changed ${file}` : green.has(lane.name) ? null : `no green check on ${from.slice(0, 7)}`;
+      if (!reason) reused.add(lane.name); else if (!why.has(lane.name)) why.set(lane.name, reason);
+    }
   }
+  for (const name of reused) why.delete(name);
   return { gated, run: gated.filter((lane) => why.has(lane.name)), why };
 }
 
@@ -134,18 +146,22 @@ async function localGate(ctx, gate, pr, { local = false, reuseFrom } = {}) {
     }
     // #375: a PR behind the base runs on a temp merge with it (the train's tip already is one): only the base's overlap re-runs
     const merged = !reuseFrom && !local && tempMerge(root, base, sha);
-    const from = reuseFrom && isBehind(root, base, reuseFrom) ? reuseFrom.toLowerCase() : merged ? sha : null, commit = merged || sha;
+    // reuseFrom: the PR head (one PR) or every PR head of a train group, whose tip `sha` merges them onto the base
+    const heads = [].concat(reuseFrom || []).map((one) => one.toLowerCase());
+    const froms = merged ? [sha] : heads.length > 1 ? heads : heads.filter((one) => isBehind(root, base, one)), commit = merged || sha;
     return await withBase(ctx, base, async (dir) => {
-      const files = git(root, "diff", "--name-only", "--no-renames", "-z", mergeBase(root, base, from || sha), from || sha).split("\0").filter(Boolean);
-      const planned = makePlan(gate.config, files).lanes;
-      const own = planned.length ? planned : allLanes(gate.config); // never zero lanes
+      const filesOf = (head) => git(root, "diff", "--name-only", "--no-renames", "-z", mergeBase(root, base, head), head).split("\0").filter(Boolean);
+      const ownOf = (changed) => { const planned = makePlan(gate.config, changed).lanes; return planned.length ? planned : allLanes(gate.config); }; // never zero lanes
+      const parts = froms.map((from) => ({ from, files: filesOf(from) })).map((one) => ({ ...one, lanes: ownOf(one.files) }));
+      const files = parts.length ? [...new Set(parts.flatMap((one) => one.files))] : filesOf(sha);
       const certified = { trust, config: gate.config };
-      const behind = from && behindPlan(root, gate.config, certified, { from, commit, lanes: own, files });
-      const lanes = behind ? behind.gated : own;
+      const behind = parts.length && behindPlan(root, gate.config, certified, commit, parts);
+      const lanes = behind ? behind.gated : ownOf(files);
+      const shorts = froms.map((one) => one.slice(0, 7)).join(", ");
       console.log(`Merge gate: PR #${pr.number} at ${short}: lanes ${lanes.map((lane) => lane.name).join(", ")} on ${files.length} changed file${files.length === 1 ? "" : "s"}`);
       if (behind) {
-        console.log(`Merge gate: ${from.slice(0, 7)} is behind ${base}: lanes run on its merge with ${base}`);
-        for (const lane of lanes) console.log(`${lane.name}: ${behind.why.get(lane.name) || `reused green check of ${from.slice(0, 7)}`}`);
+        console.log(`Merge gate: ${shorts} ${froms.length > 1 ? "are" : "is"} behind ${base}: lanes run on the merge with ${base}`);
+        for (const lane of lanes) console.log(`${lane.name}: ${behind.why.get(lane.name) || `reused green check of ${shorts}`}`);
       }
       const refused = lanes.map((lane) => ({ name: lane.name, command: lane.command, pass: [...new Set(pass)].sort(), why: refusal(trust, lane.command, pass, dir) }))
         .filter((row) => row.why !== null);
@@ -153,8 +169,8 @@ async function localGate(ctx, gate, pr, { local = false, reuseFrom } = {}) {
       if (Status.reusable(certified, commit, lanes)) console.log(`Merge gate: reused green check of ${commit.slice(0, 7)}`);
       else {
         const cache = cacheFor(trust, gate.config.state.retentionDays);
-        const parent = !behind && versionParent(root, sha);
-        const reused = behind ? lanes.filter((lane) => !behind.run.includes(lane)) : parent ? Status.greenLanes(certified, parent, lanes) : [];
+        const parent = !behind && greenTwin(root, certified, versionParent(root, sha));
+        const reused = behind ? lanes.filter((lane) => !behind.why.has(lane.name)) : parent ? Status.greenLanes(certified, parent, lanes) : [];
         if (reused.length && !behind) console.log(`Merge gate: ${short} changes only the version files: reused green ${reused.map((lane) => lane.name).join(", ")} of ${parent.slice(0, 7)}`);
         for (const lane of lanes.filter((one) => !reused.includes(one))) {
           console.log(`${lane.name}: running ${lane.command}`);
