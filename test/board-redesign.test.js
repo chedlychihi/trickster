@@ -211,3 +211,38 @@ test("under 1100 px: stage tabs, one per column with its count", async (t) => {
   assert.deepEqual(tabs.map((tab) => attr(tab, "data-stage-tab")), COLUMNS);
   for (const tab of tabs) assert.equal(lastNumber(tab), want[attr(tab, "data-stage-tab")]);
 });
+
+// ---- #376 (docs/specs/switch-part-b.md): old Done leaves the Done lists; the idle-slot line in the In flight band
+
+const patchStory = (where, id, fields) => where.store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.id === id ? { ...one, ...fields } : one)) }, item: list.items.find((one) => one.id === id) }));
+
+test("Done: a Done story over 14 days old leaves the board's Done list and the to-do list's Done (its resolution's time without a doneAt) (#376)", async (t) => {
+  const where = small(t, { todo: 3 });
+  const ago = (days) => new Date(Date.now() - days * DAY).toISOString();
+  patchStory(where, 1, { stage: "done", doneAt: ago(15), closedBy: { by: "merge", pr: 5 }, resolution: { kind: "done", pr: 5, by: "watcher", at: ago(15) } });
+  patchStory(where, 2, { stage: "done", doneAt: ago(3), closedBy: { by: "merge", pr: 6 }, resolution: { kind: "done", pr: 6, by: "watcher", at: ago(3) } });
+  patchStory(where, 3, { stage: "done", doneAt: null, resolution: { kind: "wont-do", reason: "not needed", by: "you", at: ago(15) } });
+  const dashboard = await serve(t, where.main);
+  const board = await get(dashboard);
+  assert.equal(byAttr(board, "data-done-row", "2").length, 1, "3 days old: shown");
+  assert.equal(byAttr(board, "data-done-row", "1").length, 0, "15 days old: hidden");
+  assert.equal(byAttr(board, "data-closed-row", "3").length, 0, "15 days old by its resolution: hidden");
+  const done = oneByAttr(await get(dashboard, "/todo"), "data-group", "done");
+  assert.deepEqual([...new Set(storyIds(done))], [2]);
+});
+
+test("idle slot: the In flight band says which ready story waits for a free builder slot; Light has no slot (#376)", async (t) => {
+  const where = small(t, { todo: 2 });
+  const { spawnSync } = require("node:child_process");
+  const mode = (name) => assert.equal(spawnSync("git", ["config", "--local", "trickster.mode", name], { cwd: where.main, windowsHide: true, timeout: 30000 }).status, 0);
+  const written = where.store.record({ story: "1", kind: "tests-written", by: "test-writer", data: { branch: "feature/a-1-x", commit: "abc1234", failing: 1 } });
+  assert.equal(written.error, undefined);
+  // a builder on #2 holds one of Normal's two slots (and draws the band); the other is free
+  assert.equal(where.store.record({ story: "2", kind: "agent-started", by: "hook", data: { role: "builder", branch: "feature/a-2-x" } }).error, undefined);
+  fs.writeFileSync(path.join(where.store.dir, "agents-active.json"), JSON.stringify([{ role: "builder", job: "#2 Next story 2", since: new Date().toISOString() }]));
+  mode("normal");
+  const dashboard = await serve(t, where.main);
+  assert.match(text(oneByAttr(await get(dashboard), "data-inflight")), /Idle slot: #1 is ready/);
+  mode("light");
+  assert.doesNotMatch(await get(dashboard), /Idle slot/);
+});

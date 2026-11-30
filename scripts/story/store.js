@@ -26,6 +26,7 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
   const clone = () => cloneIdOf(dir);
   const kinds = extensionKinds(settings);
   const factKinds = Facts.extensionFacts(settings);
+  const hasCard = (id) => fs.existsSync(path.join(dir, "cards", `${Number(id)}.json`)); // a saved job card (cards.js)
   // The next id is past every id this clone's facts name too: a list deleted or set aside never hands out #1 again;
   // and past an import's maxId (stories the adapter left in the source)
   const floored = (list) => {
@@ -59,12 +60,17 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
         }
         if (events.length) {
           const applied = applyFacts(result.list, [...Facts.readFacts(factsFile).facts, ...added, ...events], { now: now(), clone: clone() });
+          const named = new Set([...added, ...events].map((fact) => parseRef(fact.story)?.id));
+          const items = [];
           for (const item of applied.list.items) {
             const previous = before.items.find((one) => one.id === item.id);
-            const rule = ruleFor(item, previous, applied.list);
-            if (rule) return { status: 409, error: rule.startsWith(`#${item.id} has `) ? rule : `#${item.id}: ${rule}` };
+            const typed = result.list.items.find((one) => one.id === item.id); // a move the command made itself is typed, not automatic
+            const rule = ruleFor(item, previous, applied.list, { automatic: typed?.stage !== item.stage, hasCard });
+            if (rule && named.has(item.id)) return { status: 409, error: rule.startsWith(`#${item.id} has `) ? rule : `#${item.id}: ${rule}` };
+            // another story's replayed refused move stays as the reconcile left it, never blocks this command
+            items.push(rule ? typed || previous : item);
           }
-          result.list = applied.list;
+          result.list = { ...applied.list, items: items.filter(Boolean) };
           result.item = applied.list.items.find((item) => item.id === result.item?.id);
         }
         // The line first: a crash after it loses no story (doctor --restore reads it; its own rebuild adds none)
@@ -75,6 +81,8 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
           Facts.appendFact(factsFile, Facts.stamp({ story: refOf(item.id, clone()), kind: into ? "merged-into" : "removed", by: "claude", data: into || {} }), now());
         }
         result.list = { ...result.list, next: Math.max(result.list.next, before.next) };
+        // a copy of the list this write replaces (copies.js); an unchanged write takes none; a copy that fails never fails the write
+        try { require("./copies").takeCopy(dir, file, `${JSON.stringify(result.list, null, 2)}\n`, { now: now(), factsFile }); } catch (error) { process.stderr.write(`trickster: no copy of the story list taken: ${error.message}\n`); }
         writeJson(file, result.list);
         return result;
       });
@@ -94,10 +102,10 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
       const refusals = [];
       const items = applied.list.items.map((item) => {
         const previous = before.get(item.id);
-        const rule = previous && applied.touched.includes(item.id) ? ruleFor(item, previous, applied.list) : null;
+        const rule = previous && applied.touched.includes(item.id) ? ruleFor(item, previous, applied.list, { automatic: true, hasCard }) : null;
         if (!rule) return item;
         refusals.push(`#${item.id}: ${rule}`);
-        return { ...previous, touchedAt: item.touchedAt, needs: `Move refused: ${rule}` };
+        return require("./moves").refuse(previous, item, rule, applied.changes.filter((one) => one.story === item.id && one.field === "stage").at(-1));
       });
       return { status: 200, list: { ...applied.list, items }, changes: applied.changes, refusals };
     });
@@ -144,7 +152,7 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
     return done.error ? { status: 200, warning: `Fact recorded, stories not reconciled: ${done.error}` } : { status: 200, refusals: done.refusals || [], ...(held ? { capped: held } : {}) };
   }
 
-  return { root, dir, file, factsFile, config: settings, kinds, clone, setClone: (letter) => setCloneId(dir, letter), read, change, record, reconcile, now };
+  return { root, dir, file, factsFile, config: settings, kinds, hasCard, clone, setClone: (letter) => setCloneId(dir, letter), read, change, record, reconcile, now };
 }
 
 module.exports = { openStore };

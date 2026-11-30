@@ -78,8 +78,9 @@
   async function undoMove(button) {
     const aside = panelOf(button), id = aside.dataset.storyPanel, stage = button.dataset.stageUndo;
     try {
-      const answer = await send(aside, "stage", { stage });
-      undoable(aside, `#${id} moved to ${stageName(aside, stage)}`, "stage", { stage: answer.from }, answer);
+      // `story undo` (#376): a forced fact; an undone move has no Undo
+      await send(aside, "undo", {});
+      kit.toast(`#${id} moved back to ${stageName(aside, stage)}`);
       kit.refresh?.();
     } catch (error) { failed(error); }
   }
