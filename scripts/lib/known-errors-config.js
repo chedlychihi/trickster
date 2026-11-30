@@ -1,6 +1,6 @@
 // Known errors a project adds (config key `knownErrors`; docs/specs/switch-part-d.md, value 4): the entry rules, the config
-// schema, the text frame. A pattern runs in the user's session on every failed command, so it is held to a small safe
-// subset of regular expressions; a text is printed to the model, so it stays plain. Tests: test/switch-part-d-errors.test.js.
+// schema, the text frame. A project pattern runs in the user's session on every failed command, so it is literal text (a
+// case-insensitive substring, no regex: no ReDoS); a text is printed to the model, so it stays plain. Tests: test/switch-part-d-errors.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -8,23 +8,14 @@ const ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const BANNED = /https?:|www\.|\bcurl\b|\bwget\b|\|\s*(?:ba)?sh\b|\brm\s|--no-verify|--force\b|git\s+push/i;
 const plain = (text) => String(text).replace(/[\p{C}\p{Zl}\p{Zp}`<>]|\$\(/gu, "");
 
-/** null when the pattern is in the safe subset, else why not */
+/** null when the pattern is usable, else why not: a project pattern is literal text, never a regular expression (no ReDoS) */
 function checkPattern(pattern) {
-  if (typeof pattern !== "string" || !pattern || pattern.length > 200) return "a pattern of 1 to 200 characters";
-  try { new RegExp(pattern, "i"); } catch { return "a pattern that compiles"; }
-  if (/\\[1-9k]|\(\?<?[=!]/.test(pattern)) return "a pattern without backreferences or lookarounds";
-  let text = pattern.replace(/\\./g, "E").replace(/\[(?:\\.|[^\]\\])*\]/g, "C");
-  if ((text.match(/\.[*+]|\.\{\d*,\}/g) || []).length > 1) return "a pattern with at most one .* or .+";
-  if ((text.match(/[+*]|\{\d+,\}/g) || []).length > 2) return "a pattern with at most two unbounded repeats";
-  for (let guard = 0; guard < 50; guard += 1) {
-    const group = /\(([^()]*)\)([+*{?]?)/.exec(text);
-    if (!group) break;
-    const inner = /[+*{|]/.test(group[1]);
-    if (inner && /[+*{]/.test(group[2])) return "a pattern with no repeated group holding a repeat or an alternative";
-    text = `${text.slice(0, group.index)}${inner ? "Q" : "G"}${group[2] === "?" ? "?" : ""}${text.slice(group.index + group[0].length)}`;
-  }
+  if (typeof pattern !== "string" || !pattern.trim() || pattern.length > 200 || /[\p{C}\p{Zl}\p{Zp}]/u.test(pattern)) return "a pattern of 1 to 200 characters of plain text on one line";
   return null;
 }
+
+/** Pure: does a project's literal pattern occur in the output (case-insensitive substring) */
+const literalHit = (pattern, output) => output.toLowerCase().includes(pattern.toLowerCase());
 
 /** null when the entry is usable, else what is wrong with it */
 function checkEntry(entry) {
@@ -55,7 +46,7 @@ function checkList(entries, coreIds = coreList().map((one) => one.id)) {
 function coreList() { try { return JSON.parse(fs.readFileSync(path.join(__dirname, "..", "hooks", "known-errors.json"), "utf8")); } catch { return []; } }
 
 const entrySchema = { type: "object", required: ["id", "pattern", "why", "fix"], keys: { id: { type: "string" }, pattern: { type: "string" }, why: { type: "string" }, fix: { type: "string" }, sample: { type: "string" } } };
-const SCHEMA = { type: "array", items: entrySchema, test: (value) => checkList(value) === null, says: "has an invalid or duplicate entry (an id is a slug, not repeated, not a core id; a pattern is simple; why and fix are one plain line, no link or command)" };
+const SCHEMA = { type: "array", items: entrySchema, test: (value) => checkList(value) === null, says: "has an invalid or duplicate entry (an id is a slug, not repeated, not a core id; a pattern is plain text matched as is; why and fix are one plain line, no link or command)" };
 
 /** The project's usable entries, read from its config file as is (a bad entry is skipped, never fatal) */
 function projectEntries(root) {
@@ -65,4 +56,4 @@ function projectEntries(root) {
   } catch { return []; }
 }
 
-module.exports = { checkEntry, checkPattern, checkList, SCHEMA, projectEntries, plain };
+module.exports = { checkEntry, checkPattern, checkList, SCHEMA, projectEntries, plain, literalHit };

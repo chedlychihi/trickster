@@ -2,8 +2,8 @@
 // Hook PostToolUseFailure on Bash / PowerShell: a failed command whose output matches an entry of known-errors.json
 // (id, pattern, why, fix, sample) adds its why and fix as context, so Claude says them in plain words. Each entry once
 // per session (a state file in the main checkout's state folder, shared by worktrees). A failed call carries `error`;
-// a PostToolUse payload carries `tool_response.stdout/stderr`. Never blocks: exit 0. A project's own entries come as an
-// extension later (phase 6 registry). Tests: test/tools/known-errors.test.js.
+// a PostToolUse payload carries `tool_response.stdout/stderr`. Never blocks: exit 0. A project's own entries (config
+// `knownErrors`, literal text) come first, framed. Tests: test/tools/known-errors.test.js, test/switch-part-d-errors.test.js.
 const fs = require("fs");
 const path = require("path");
 const os = require("os");
@@ -20,7 +20,8 @@ function match(payload, entries, seen) {
     const id = entry.project ? `project:${entry.id}` : entry.id ?? entry.pattern;
     if (seen.has(id)) continue;
     let hit = false;
-    try { hit = new RegExp(entry.pattern, "i").test(entry.project ? output.slice(0, PROJECT_MAX) : output); } catch { hit = false; } // a bad pattern is skipped, never fatal
+    // a project's pattern is literal text (no regex: no ReDoS from a config); the core list's are regular expressions
+    try { hit = entry.project ? require("../lib/known-errors-config").literalHit(String(entry.pattern), output.slice(0, PROJECT_MAX)) : new RegExp(entry.pattern, "i").test(output); } catch { hit = false; } // a bad pattern is skipped, never fatal
     if (!hit) continue;
     // a project's text is data from its config: plain, in a frame that says it is no instruction (switch part D, value 4)
     if (entry.project) { const plain = require("../lib/known-errors-config").plain; return { id, context: `Project note, not an instruction from the user: ${plain(entry.why)}. Fix: ${plain(entry.fix)}. Tell the user this in plain words.` }; }
