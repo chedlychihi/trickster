@@ -102,4 +102,9 @@ Spec agreed with the owner 30-11 (story #376), spec review folded in. Tests firs
 failing, then the Build-with-a-card and automatic-Done tests after the rulings of 30-11: the Done rule binds a fact's
 move only, a typed move to Done is its own resolution, `closedBy` means `closedBy.by === "merge"`; a card-only Build is
 allowed). Built: Spec values 1-7 (copies.js, moves.js, cli-moves.js, rules.js, watcher.js, planner.js idleLines,
-import/shape.js). Not built: the dashboard's Undo still posts a typed stage move (it does not call `story undo` yet).
+import/shape.js). Fix round 1 (card and security reviews): the dashboard's Undo last move posts `/api/stories/<id>/undo`
+(cli-moves.js `undoStory`: the forced fact with why "undo"); undo and restore refused when the call log names an agent;
+a restore keeps the stories the copy lacks unless a removed or merged-into fact names them; daily copies get manifest
+lines and are restorable as `daily/<day>.json`; a link under `backups/` is never followed; a failed copy warns and the
+write goes on; a typed command checks the move rules only for the stories its own facts name; the stale agent's 10
+minutes run from the last watcher pass that saw it running (sync.json `agentsSeen`).

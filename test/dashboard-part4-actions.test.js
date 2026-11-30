@@ -102,18 +102,17 @@ test("5. Move then Undo last move from the panel: the stage back, both moves by 
 test("5b. Undo last move is story undo (#376): a forced fact with why undo; refused once the story changed after its last move", async (t) => {
   const { where, dashboard, send } = await setup(t);
   const forced = () => fs.readFileSync(path.join(where.dir, "facts.jsonl"), "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line)).filter((one) => one.kind === "forced");
+  ok(await send(PANEL, "stage", { stage: "checks" }));
+  ok(await send(PANEL, "note", { text: "Changed after the move" }));
+  await refused(post(dashboard, `/api/stories/${PANEL}/undo`, { expect: where.item(PANEL).updatedAt }), 409, /changed after its last move/);
+  assert.equal(where.item(PANEL).stage, "checks");
+  assert.equal(forced().length, 0, "no forced fact");
+  ok(await send(PANEL, "stage", { stage: "building" }));
   const moved = ok(await send(PANEL, "stage", { stage: "checks" }));
-  const undone = ok(await post(dashboard, `/api/stories/${PANEL}/undo`, { expect: moved.updatedAt }));
-  assert.equal(undone.item?.stage ?? where.item(PANEL).stage, "building");
+  ok(await post(dashboard, `/api/stories/${PANEL}/undo`, { expect: moved.updatedAt }));
   assert.equal(where.item(PANEL).stage, "building");
   assert.equal(forced().at(-1)?.data?.why, "undo");
   assert.equal(where.item(PANEL).stageLog.at(-1).why, "undo");
-  ok(await send(PANEL, "stage", { stage: "checks" }));
-  ok(await send(PANEL, "note", { text: "Changed after the move" }));
-  const count = forced().length;
-  await refused(post(dashboard, `/api/stories/${PANEL}/undo`, { expect: where.item(PANEL).updatedAt }), 409, /changed after its last move/);
-  assert.equal(where.item(PANEL).stage, "checks");
-  assert.equal(forced().length, count, "no forced fact");
 });
 
 test("6. Each Undo posts its inverse with the answer's updatedAt and the story ends as before the action", async (t) => {

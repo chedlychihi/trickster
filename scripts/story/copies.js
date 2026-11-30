@@ -29,6 +29,9 @@ function takeCopy(stateDir, file, text, { now = Date.now(), factsFile } = {}) {
   try { current = fs.readFileSync(file); } catch (error) { if (error.code === "ENOENT") return null; throw error; }
   if (current.equals(Buffer.from(text))) return null;
   const dir = dirOf(stateDir);
+  // a link (junction) is never followed: the prune below would delete in the folder it points to
+  const link = [path.dirname(dir), dir, path.join(dir, "daily")].find((one) => { try { return fs.lstatSync(one).isSymbolicLink(); } catch { return false; } });
+  if (link) { process.stderr.write(`trickster: no copy of the story list taken: ${link} is a link\n`); return null; }
   fs.mkdirSync(path.join(dir, "daily"), { recursive: true });
   // two writers in the same millisecond: the later takes the next free name, so none writes over another
   let at = now;
@@ -39,9 +42,10 @@ function takeCopy(stateDir, file, text, { now = Date.now(), factsFile } = {}) {
   try { stories = JSON.parse(current.toString("utf8")).items?.length ?? null; } catch { /* a broken list is still copied */ }
   let facts = 0;
   try { facts = fs.readFileSync(factsFile, "utf8").split("\n").filter((line) => line.trim()).length; } catch { /* no facts yet */ }
-  fs.appendFileSync(path.join(dir, MANIFEST), `${JSON.stringify({ at: new Date(now).toISOString(), file: name, stories, facts, sha256: sha(current) })}\n`);
-  const daily = path.join(dir, "daily", `${localDay(now)}.json`);
-  if (!fs.existsSync(daily)) fs.writeFileSync(daily, current);
+  const line = (file) => fs.appendFileSync(path.join(dir, MANIFEST), `${JSON.stringify({ at: new Date(now).toISOString(), file, stories, facts, sha256: sha(current) })}\n`);
+  line(name);
+  const daily = `daily/${localDay(now)}.json`;
+  if (!fs.existsSync(path.join(dir, daily))) { fs.writeFileSync(path.join(dir, daily), current); line(daily); }
   prune(dir, KEEP);
   prune(path.join(dir, "daily"), KEEP_DAILY);
   return name;
@@ -57,15 +61,16 @@ function manifestOf(stateDir, name) {
   return null;
 }
 
-/** The copies, oldest first, each with its manifest line */
-const listCopies = (stateDir) => jsonIn(dirOf(stateDir)).map((name) => ({ name, entry: manifestOf(stateDir, name) }));
+/** The copies, oldest first, then the daily ones (daily/<day>.json), each with its manifest line */
+const listCopies = (stateDir) => [...jsonIn(dirOf(stateDir)), ...jsonIn(path.join(dirOf(stateDir), "daily")).map((name) => `daily/${name}`)]
+  .map((name) => ({ name, entry: manifestOf(stateDir, name) }));
 
-/** A copy checked (a plain name, it parses, its format this version reads, its sha256 the manifest's) → { list } or a refusal */
+/** A copy checked (a listed name, it parses, its format this version reads, its sha256 the manifest's) → { list } or a refusal */
 function checkCopy(stateDir, name, format) {
-  if (!/^[\w.-]+\.json$/.test(String(name || "")) || name.startsWith(".")) return { status: 400, error: `A copy is one of the names story restore lists, not "${name ?? ""}"` };
-  const file = path.join(dirOf(stateDir), name);
-  if (!fs.existsSync(file)) return { status: 404, error: `No copy ${name}: story restore lists them` };
-  const bytes = fs.readFileSync(file);
+  if (!/^(?:daily\/)?\w[\w.-]*\.json$/.test(String(name || ""))) return { status: 400, error: `A copy is one of the names story restore lists, not "${name ?? ""}"` };
+  let bytes;
+  // gone or not a file (a prune between the list and the read): a refusal line, never a stack
+  try { bytes = fs.readFileSync(path.join(dirOf(stateDir), name)); } catch { return { status: 404, error: `No copy ${name}: story restore lists them` }; }
   const entry = manifestOf(stateDir, name);
   if (!entry || entry.sha256 !== sha(bytes)) return { status: 409, error: `Copy ${name} does not match its manifest line (changed or broken): not restored` };
   let list;

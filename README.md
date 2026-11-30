@@ -87,10 +87,12 @@ a story keeps 10 open steps and a step 2000 characters, longer refused, never cu
 a typed entry with its fields (`--source`, `--verdict`, `--role`, `--sha`, `--pr`, `--exit`) or is refused naming them.
 `trickster update` types an older list (config format 4) and splits a story over 10 open steps.
 Story list safety (#376, `docs/specs/switch-part-b.md`): every write that changes `stories.json` first copies it to
-`<state>/backups/list/` (the last 50, plus 14 daily copies); `story restore` lists them, `story restore <copy>` checks
-one against its manifest, keeps the current list and reconciles the copy with the facts (facts.jsonl never replaced).
+`<state>/backups/list/` (the last 50, plus 14 daily copies, `daily/<day>.json`; a link there is never followed); `story
+restore` lists them, `story restore <copy>` checks one against its manifest, keeps the current list, keeps the stories
+the copy lacks (unless removed or merged since; it names them) and reconciles it with the facts (facts.jsonl never replaced).
 A move logs its `from` and `before`; `story log <id>` shows "from → to", `story log --refused` the open refused moves;
-`story undo <id>` puts the last move back by a forced fact (refused after a later change, and for a subagent).
+`story undo <id>` puts the last move back by a forced fact (refused after a later change, and for a subagent by the call
+log too); the dashboard's Undo last move calls it.
 An automatic move to Done needs a merge or a reasoned resolution; a saved job card stands in for Building's branch; the
 watcher clears a builder or test-writer absent from the running agents for 10 minutes. Done stories older than
 `stories.doneDays` (14) leave `story list` (`--all` shows them) and the dashboard's Done lists; `story orchestrate` and

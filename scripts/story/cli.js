@@ -77,7 +77,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   const more = require("./cli-more");
   const inbox = require("./cli-inbox");
   const moves = require("./cli-moves");
-  if (moves.COMMANDS.includes(command) || (command === "log" && rest.includes("--refused"))) return moves.run(command, rest, { store, env, out, err, local });
+  if (moves.COMMANDS.includes(command) || (command === "log" && rest.includes("--refused"))) return moves.run(command, rest, { store, env, out, err, local, caller });
   if (inbox.COMMANDS.includes(command) || (command === "log" && rest.includes("--kind"))) return inbox.run(command, rest, { store, env, out, err, local, cwd });
   if (more.COMMANDS.includes(command)) return more.run(command, rest, { store, env, out, err, local });
   const cards = require("./cli-cards");

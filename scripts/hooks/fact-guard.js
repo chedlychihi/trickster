@@ -2,7 +2,7 @@
 // Hook PreToolUse (Bash / PowerShell / Monitor), #313 part 3: a subagent never forces a fact. Two layers (owner 29-11):
 // 1. The call log, the boundary: every Bash, PowerShell and Monitor call of a trickster project is appended to
 //    <state>/hook-calls.jsonl with its agent (agent_type, else agent_id; null for the main conversation), the last 200
-//    kept, with the call's `story fact` / `story set` text (scripts/story/call-log.js). The story CLI asks who called it:
+//    kept, with the call's `story fact|set|undo|restore` text (scripts/story/call-log.js). The story CLI asks who called it:
 //    the latest call in the 30 s before its start whose text holds its own command, id, kind and flags decides; with none
 //    matching (the obfuscated forms), any agent call in the window refuses. It then refuses `story fact … --force`, `story fact … look-ok` and `story set … --force` for an agent. Nothing is
 //    rewritten: a rewritten command (`export TRICKSTER_AGENT=…; <cmd>`) broke the user's allow rules (live test).

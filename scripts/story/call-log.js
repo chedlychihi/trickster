@@ -1,7 +1,7 @@
 // The call log (#313 part 3, fix rounds 6-8, owner 29-11): the fact-guard hook (scripts/hooks/fact-guard.js) appends every
 // Bash, PowerShell and Monitor call of a project, with the agent that made it (null: the main conversation), to
 // <state>/hook-calls.jsonl, one JSON line { at, agent, cwd, cmd }, about the last 200 kept. `cmd` holds only the
-// `story fact` / `story set` text of the call (quotes dropped, a few hundred characters), null for any other command.
+// `story fact` / `set` / `undo` / `restore` text of the call (quotes dropped, a few hundred characters), null for any other command.
 // The story CLI asks who called it. First, its own call: the latest line in the WINDOW_MS before its start whose cmd holds
 // its command, id, kind and flags; that line's agent decides (an agent: refused; null, the main conversation: allowed), so
 // the main conversation is not blocked by an agent running in the background. Only when no line matches (a command
@@ -20,9 +20,9 @@ const KEEP = 200;
 const WINDOW_MS = 30000;
 const CMD_MAX = 300;
 
-/** The `story fact` / `story set` parts of a shell text, quotes and escapes dropped, or null when it names neither */
+/** The `story fact` / `set` / `undo` / `restore` parts of a shell text, quotes and escapes dropped, or null when it names none */
 function storyText(text) {
-  const parts = [...String(text || "").replace(/["'`\\]/g, "").matchAll(/\bstory\s+(?:fact|set)\b[^\n;&|]*/gi)].map((one) => one[0].trim().slice(0, CMD_MAX));
+  const parts = [...String(text || "").replace(/["'`\\]/g, "").matchAll(/\bstory\s+(?:fact|set|undo|restore)\b[^\n;&|]*/gi)].map((one) => one[0].trim().slice(0, CMD_MAX));
   return parts.length ? parts.slice(0, 4).join(" ; ") : null;
 }
 
@@ -49,7 +49,7 @@ function matches(cmd, args) {
   if (typeof cmd !== "string" || !args.length) return false;
   const flags = args.slice(2).map(String).filter((one) => /^--[\w-]+$/.test(one) && !/^--(data|by)$/.test(one));
   return cmd.split(" ; ").some((part) => {
-    const head = /^story\s+(fact|set)\s+#?(\S+)(?:\s+(\S+))?/.exec(part.trim());
+    const head = /^story\s+(fact|set|undo|restore)\s+#?(\S+)(?:\s+(\S+))?/.exec(part.trim());
     if (!head || head[1] !== args[0] || head[2] !== String(args[1] ?? "").replace(/^#/, "")) return false;
     if (args[0] === "fact" && head[3] !== args[2]) return false;
     return flags.every((flag) => new RegExp(`(^|\\s)${escape(flag)}(?![\\w-])`).test(part));

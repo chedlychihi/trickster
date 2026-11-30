@@ -60,13 +60,17 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
         }
         if (events.length) {
           const applied = applyFacts(result.list, [...Facts.readFacts(factsFile).facts, ...added, ...events], { now: now(), clone: clone() });
+          const named = new Set([...added, ...events].map((fact) => parseRef(fact.story)?.id));
+          const items = [];
           for (const item of applied.list.items) {
             const previous = before.items.find((one) => one.id === item.id);
             const typed = result.list.items.find((one) => one.id === item.id); // a move the command made itself is typed, not automatic
             const rule = ruleFor(item, previous, applied.list, { automatic: typed?.stage !== item.stage, hasCard });
-            if (rule) return { status: 409, error: rule.startsWith(`#${item.id} has `) ? rule : `#${item.id}: ${rule}` };
+            if (rule && named.has(item.id)) return { status: 409, error: rule.startsWith(`#${item.id} has `) ? rule : `#${item.id}: ${rule}` };
+            // another story's replayed refused move stays as the reconcile left it, never blocks this command
+            items.push(rule ? typed || previous : item);
           }
-          result.list = applied.list;
+          result.list = { ...applied.list, items: items.filter(Boolean) };
           result.item = applied.list.items.find((item) => item.id === result.item?.id);
         }
         // The line first: a crash after it loses no story (doctor --restore reads it; its own rebuild adds none)
@@ -77,8 +81,8 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
           Facts.appendFact(factsFile, Facts.stamp({ story: refOf(item.id, clone()), kind: into ? "merged-into" : "removed", by: "claude", data: into || {} }), now());
         }
         result.list = { ...result.list, next: Math.max(result.list.next, before.next) };
-        // a copy of the list this write replaces (copies.js); an unchanged write takes none
-        require("./copies").takeCopy(dir, file, `${JSON.stringify(result.list, null, 2)}\n`, { now: now(), factsFile });
+        // a copy of the list this write replaces (copies.js); an unchanged write takes none; a copy that fails never fails the write
+        try { require("./copies").takeCopy(dir, file, `${JSON.stringify(result.list, null, 2)}\n`, { now: now(), factsFile }); } catch (error) { process.stderr.write(`trickster: no copy of the story list taken: ${error.message}\n`); }
         writeJson(file, result.list);
         return result;
       });

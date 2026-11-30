@@ -26,7 +26,7 @@ const { panelAction, bodyCap, pictureFile } = require("./actions-panel");
 const ASSETS = { "look.css": "text/css; charset=utf-8", "board.css": "text/css; charset=utf-8", "board-truth.css": "text/css; charset=utf-8", "board-keys.js": "text/javascript; charset=utf-8", "board-actions.js": "text/javascript; charset=utf-8", "board-drawer.js": "text/javascript; charset=utf-8", "board-peek.js": "text/javascript; charset=utf-8", "client.js": "text/javascript; charset=utf-8", "live.js": "text/javascript; charset=utf-8",
   "panel.js": "text/javascript; charset=utf-8", "panel-edit.js": "text/javascript; charset=utf-8", "panel.css": "text/css; charset=utf-8" };
 const BODY_MAX = 16 * 1024;
-const POST_ROUTES = ["/api/stories", "/api/stories/<id>/stage", "/api/stories/<id>/answer", "/api/inbox/<id>/triage", "/api/checks/<id>/stop",
+const POST_ROUTES = ["/api/stories", "/api/stories/<id>/stage", "/api/stories/<id>/undo","/api/stories/<id>/answer", "/api/inbox/<id>/triage", "/api/checks/<id>/stop",
   "/api/stories/<id>/steps", "/api/stories/<id>/steps/<n>", "/api/stories/<id>/note", "/api/stories/<id>/edit", "/api/stories/<id>/pictures",
   "/api/stories/<id>/subs", "/api/story/<id>/first-use", "/api/story/<id>/look"];
 
@@ -131,6 +131,9 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
     else if (parts[0] === "api" && parts[1] === "stories" && /^\d+$/.test(parts[2] || "") && parts[3] === "stage" && parts.length === 4) {
       // the same gate as `trickster story set` (a fact-decided stage refused, the story rules); no force from a page
       result = typedSet(store, parts[2], { stage: String(body.stage ?? "") }, { by: "you", agent: false, now: now(), expect: body.expect });
+    } else if (parts[0] === "api" && parts[1] === "stories" && /^\d+$/.test(parts[2] || "") && parts[3] === "undo" && parts.length === 4) {
+      // Undo last move is `story undo` (#376): a forced fact, refused after a later change
+      result = require("../story/cli-moves").undoStory(store, parts[2], { by: "you", expect: body.expect });
     }
     if (!result) return send(res, 404, { error: "Not found" });
     return send(res, result.status, result.error ? { error: result.error, ...(result.code ? { code: result.code } : {}) }

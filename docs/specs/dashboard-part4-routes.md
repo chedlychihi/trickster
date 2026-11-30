@@ -32,7 +32,8 @@ else 404 `Not found`; an unknown story 404 `No story #<id>`.
 | Route | Body | 200 extras | Refusals (status, text) | Toast |
 |---|---|---|---|---|
 | `POST /api/stories/<id>/answer` | part 3's | part 3's | part 3's | part 3's (no Undo) |
-| `POST /api/stories/<id>/stage` (Move, Undo last move) | `{ stage, expect }` | part 2's `from` | part 2's | part 2's `#<id> moved to <Stage>` + Undo |
+| `POST /api/stories/<id>/stage` (Move) | `{ stage, expect }` | part 2's `from` | part 2's | part 2's `#<id> moved to <Stage>` + Undo |
+| `POST /api/stories/<id>/undo` (Undo last move, #376: `story undo`) | `{ expect }` | `updatedAt` | 409 changed; 409 changed after its last move | `#<id> moved back to <Stage>` (no Undo) |
 | `POST /api/stories/<id>/steps` (add) | `{ text, expect }`; `text` 1-120 characters after trim | `step` (its id) | 400 `A step is 1 to 120 characters: longer words go in the details`; 400 `A story keeps at most 30 open steps`; 409 `#<id> is <Stage>: a new step goes to the Inbox` (Inbox, Done); 409 changed | `Added step <n> to #<id>` |
 | `POST /api/stories/<id>/steps/<n>` (tick, untick) | `{ done, expect }`; `done` a boolean | `step`, `done` | 400 `done is true or false`; 404 `No step <n> in #<id>`; 409 `Step <n> is resolved <kind>: it has no tick` (`changeStep`'s); 400 `A story keeps at most 30 open steps` (an untick); #22's rule refusals verbatim (a Done story's); 409 changed | `Step <n> done` / `Step <n> open again` + Undo |
 | `POST /api/stories/<id>/note` (save) | `{ text, expect }` | `was` (the text before, or `null`) | 400 `Write the note first`; 400 `A note is 2000 characters at most`; 409 changed | `#<id>: your note saved` + Undo |
@@ -86,7 +87,7 @@ else 404 `Not found`; an unknown story 404 `No story #<id>`.
 
 | Action | Undo | The inverse it posts |
 |---|---|---|
-| Move (the Move form or `Undo last move`) | toast | `stage` route `{ stage: from }` (part 2) |
+| Move (the Move form) | toast | `stage` route `{ stage: from }` (part 2) |
 | Tick / untick a step | toast | the same step `{ done: !done }` |
 | Edit, Save | toast | `edit` route `{ fields: before }` |
 | Save or clear the note | toast | `note` route `{ text: was }` (`was` null: `{ clear: true }`) |
