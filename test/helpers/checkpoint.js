@@ -8,8 +8,9 @@ const { ROOT } = require("./project");
 const { storyProject } = require("./story-mgmt");
 
 const hookFile = (name) => path.join(ROOT, "scripts", "hooks", `${name}.js`);
-// CLAUDE_CONFIG_DIR: Claude Code's own config folder (its .claude.json holds autoCompactEnabled), never the real home
-const ENV = (p) => ({ ...process.env, CLAUDE_PROJECT_DIR: p.main, CLAUDE_CONFIG_DIR: p.claudeDir, TRICKSTER_GH: path.join(ROOT, "test", "helpers", "fake-gh.js"), FAKE_GH_FILE: path.join(p.dir, "gh.json") });
+// CLAUDE_CONFIG_DIR: Claude Code's own config folder (its .claude.json holds autoCompactEnabled), never the real home;
+// ANTHROPIC_MODEL empty: the machine's model never sets the window
+const ENV = (p) => ({ ...process.env, ANTHROPIC_MODEL: "", CLAUDE_PROJECT_DIR: p.main, CLAUDE_CONFIG_DIR: p.claudeDir, TRICKSTER_GH: path.join(ROOT, "test", "helpers", "fake-gh.js"), FAKE_GH_FILE: path.join(p.dir, "gh.json") });
 
 /** A story project; extra config (e.g. { handoff: { warnPercent: 10 } }) is merged into the minimal config. Its Claude
  * Code config (p.claudeDir/.claude.json) has autocompact off, so the warning shows; p.autoCompact(value) rewrites it */

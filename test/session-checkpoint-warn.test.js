@@ -31,6 +31,24 @@ test("a [1m] model has a 1,000,000 window: 399999 gives no line, 400000 warns", 
   assert.match(p.hook("guided-collab", promptOf(transcript(p, [usageLine(400000, {}, ONE_M)]), "b")).context, /Context 400k: /);
 });
 
+test("ANTHROPIC_MODEL naming [1m] gives a 1,000,000 window to an entry without [1m]: 399999 no line, 400000 warns", (t) => {
+  const p = checkpointProject(t);
+  const env = { ANTHROPIC_MODEL: ONE_M };
+  const below = p.hook("guided-collab", promptOf(transcript(p, [usageLine(399999)]), "a"), env);
+  assert.equal(below.status, 0, below.stderr);
+  assert.doesNotMatch(below.context, ANY);
+  assert.match(p.hook("guided-collab", promptOf(transcript(p, [usageLine(400000)]), "b"), env).context, /Context 400k: /);
+});
+
+test("a user settings model naming [1m] (CLAUDE_CONFIG_DIR/settings.json) gives a 1,000,000 window: 399999 no line, 400000 warns", (t) => {
+  const p = checkpointProject(t);
+  fs.writeFileSync(path.join(p.claudeDir, "settings.json"), JSON.stringify({ model: "opus[1m]" }));
+  const below = p.hook("guided-collab", promptOf(transcript(p, [usageLine(399999)]), "a"));
+  assert.equal(below.status, 0, below.stderr);
+  assert.doesNotMatch(below.context, ANY);
+  assert.match(p.hook("guided-collab", promptOf(transcript(p, [usageLine(400000)]), "b")).context, /Context 400k: /);
+});
+
 test("no model on the size's entry: no line, exit 0, even at 190000", (t) => {
   const p = checkpointProject(t);
   const done = p.hook("guided-collab", promptOf(transcript(p, [usageLine(190000, {}, null)])));
