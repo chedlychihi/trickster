@@ -132,7 +132,7 @@ test("writeJson refuses a .claude/settings.json that is itself a link", (t) => {
     fs.symlinkSync(outside, link, "junction");
   }
   const { writeJson } = require("../../scripts/lib/artifacts");
-  assert.throws(() => writeJson(link, { permissions: {} }), /link.*settings\.json/);
+  assert.throws(() => writeJson(link, { permissions: {} }), /settings\.json is a link/);
   assert.equal(fs.lstatSync(link).isSymbolicLink(), true, "the link is not replaced");
   assert.equal(fs.readFileSync(real, "utf8"), "{}");
   assert.deepEqual(fs.readdirSync(path.dirname(link)), ["settings.json"], "no temp file left behind");

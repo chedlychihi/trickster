@@ -12,10 +12,14 @@ function writeJson(file, value, options) {
   // #383 E1/E2: never write through a linked .claude folder or a file that is a link (the write would land elsewhere)
   const parts = path.resolve(file).split(path.sep);
   const claude = parts.lastIndexOf(".claude");
-  for (const target of [file, ...(claude > 0 ? [parts.slice(0, claude + 1).join(path.sep)] : [])]) {
+  const folder = claude > 0 ? parts.slice(0, claude + 1).join(path.sep) : null;
+  for (const [target, kind] of [[folder, "folder"], [file, "file"]]) {
     let link = false;
-    try { link = fs.lstatSync(target).isSymbolicLink(); } catch { /* not there yet */ }
-    if (link) throw new Error(`refusing to write through a link: ${target}`);
+    try { link = target !== null && fs.lstatSync(target).isSymbolicLink(); } catch { /* not there yet */ }
+    if (link) {
+      throw new Error(`${target} is a link (a write would land in the ${kind} it points to): replace it with a real ${kind}${
+        kind === "folder" ? " holding its files" : " with its contents"}, then run again`);
+    }
   }
   writeText(file, `${JSON.stringify(value, null, 2)}\n`, options);
 }
