@@ -50,18 +50,32 @@ test("an unknown first word is outcome ended; a forged role is sanitised", (t) =
 
 test("a missing, linked, foreign or huge transcript gives tokens null, still a row, and never fails the hook", (t) => {
   const s = setup(t, null);
-  const outside = path.join(os.tmpdir(), `outside-${process.pid}.jsonl`);
+  // outside the projects folder, in the test's own temp folder (spaces, non-ASCII)
+  const away = fs.mkdtempSync(path.join(os.tmpdir(), "outside é "));
+  t.after(() => { try { fs.rmSync(away, { recursive: true, force: true, maxRetries: 5 }); } catch { /* left in temp */ } });
+  const outside = path.join(away, "outside.jsonl");
   fs.writeFileSync(outside, usage("m1", 1, 1) + "\n");
-  t.after(() => fs.rmSync(outside, { force: true }));
-  fs.symlinkSync(outside, s.file);
+  // a parent link: a directory junction (no symlink rights needed on Windows)
+  fs.symlinkSync(away, path.join(s.config, "projects", "linked"), "junction");
+  const files = [path.join(s.config, "projects", "linked", "outside.jsonl"), path.join(s.config, "none.jsonl"), outside, path.join(s.config, "projects", "p", "note.txt")];
+  // a file link only where this machine lets the test make one (Windows needs Developer Mode)
+  try { fs.symlinkSync(outside, s.file); files.push(s.file); } catch (error) { if (error.code !== "EPERM") throw error; }
   fs.writeFileSync(path.join(s.config, "projects", "p", "note.txt"), usage("m1", 1, 1));
   const big = path.join(s.config, "projects", "p", "big.jsonl");
   fs.writeFileSync(big, `${usage("m1", 1, 1)}\n`);
   fs.truncateSync(big, 51 * 1024 * 1024);
-  for (const file of [s.file, path.join(s.config, "none.jsonl"), outside, path.join(s.config, "projects", "p", "note.txt"), big, "\\\\host\\share\\x.jsonl", 7]) assert.equal(stop(s, { agent_transcript_path: file, agent_id: `i${String(file).length}` }).status, 0);
+  files.push(big, "\\\\host\\share\\x.jsonl", 7);
+  for (const file of files) assert.equal(stop(s, { agent_transcript_path: file, agent_id: `i${String(file).length}` }).status, 0);
   const rows = rowsOf(s.p);
-  assert.equal(rows.length, 7);
+  assert.equal(rows.length, files.length);
   assert.ok(rows.every((row) => row.tokens === null), "no readable transcript: null tokens");
+});
+
+test("a 40 MB line is dropped and the other lines still count", (t) => {
+  const s = setup(t, [JSON.stringify({ message: { id: "big", usage: { input_tokens: 1000, output_tokens: 1000 } }, pad: "x".repeat(40 * 1024 * 1024) }), usage("m2", 3, 4)]);
+  assert.equal(stop(s).status, 0);
+  assert.equal(rowsOf(s.p)[0].tokens.input, 3);
+  assert.equal(rowsOf(s.p)[0].tokens.output, 4);
 });
 
 test("token fields: strings and negatives are not counted, huge numbers are clamped", (t) => {
@@ -96,8 +110,16 @@ test("the Runs page lists agent rows escaped and drops a bad row; a future row i
     { kind: "agent", role: "reviewer", story: null, at: new Date(now + 1e10).toISOString(), outcome: "weird" },
   ] });
   assert.match(html, /Agent runs/);
-  assert.match(html, /href="\/story\/12"/);
+  assert.match(html, /<a class="id-pill" href="\/story\/12">#12<\/a>/, "the story as the board's pill");
   assert.doesNotMatch(html, /onerror|onmouseover|<img/);
   assert.match(html, /ended/, "an outcome outside the list reads ended");
   assert.equal((html.match(/data-agent-run(?!s)/g) || []).length, 2, "the garbage-time row is dropped");
+});
+
+test("the Runs page puts Agent runs under the check runs", () => {
+  const { runsPage } = require(path.join(ROOT, "scripts", "dashboard", "checks.js"));
+  const now = Date.now();
+  const html = runsPage({ now, checks: [{ id: "r1", at: new Date(now - 1000).toISOString(), red: false, seconds: 5, lanes: [{ name: "lib", status: "green" }] }],
+    agentRuns: [{ kind: "agent", role: "builder", story: 3, at: new Date(now - 60000).toISOString(), outcome: "DONE" }] });
+  assert.ok(html.indexOf('data-run="r1"') >= 0 && html.indexOf('data-run="r1"') < html.indexOf("Agent runs"), "check runs first");
 });

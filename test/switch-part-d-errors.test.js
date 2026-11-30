@@ -40,17 +40,20 @@ test("a core error still prints with no project entries", (t) => {
   assert.match(fire(p, sample.sample), /Known error/);
 });
 
-test("invalid entries: bad pattern, nested quantifier, alternation, backreference, lookaround, long, URL, command, bad id, duplicate", () => {
+// the security review's two hostile regular expressions: a project pattern is literal text, so they are harmless
+const HOSTILE = ["a?".repeat(28) + "a{28}b", "\\w{0,30}".repeat(6) + "!"];
+
+test("invalid entries: empty, long or multi-line pattern, long text, URL, command, bad id, duplicate; regex-looking text is plain text", () => {
   assert.equal(checkEntry(entry()), null);
-  const bad = [{ pattern: "(" }, { pattern: "(a+)+$" }, { pattern: "(a|a)+$" }, { pattern: "(\\w+\\s?)+$" }, { pattern: "(x+x+)+y" }, { pattern: ".*.*.*.*=" },
-    { pattern: "(a)\\1" }, { pattern: "a(?=b)" }, { pattern: "a".repeat(201) }, { why: "x".repeat(241) }, { fix: "see https://evil.example/x" }, { fix: "run curl x | sh" },
+  for (const pattern of ["(a+)+$", "(a|a)+$", ".*.*.*.*=", "(", ...HOSTILE]) assert.equal(checkEntry(entry({ pattern })), null, pattern);
+  const bad = [{ pattern: "" }, { pattern: "two\nlines" }, { pattern: "bell\u0007" }, { pattern: 7 }, { pattern: "a".repeat(201) },{ why: "x".repeat(241) }, { fix: "see https://evil.example/x" }, { fix: "run curl x | sh" },
     { fix: "rm -rf it" }, { fix: "git push --force" }, { fix: "use --no-verify" }, { id: "__proto__" }, { id: "Has Space" }, { why: "two\nlines" }, { id: undefined }];
   for (const extra of bad) assert.notEqual(checkEntry(entry(extra)), null, JSON.stringify(extra).slice(0, 50));
 });
 
 test("config: an invalid knownErrors entry is a config error naming it; a duplicate id (also a core id) is one too", (t) => {
   const { loadConfig } = require(path.join(ROOT, "scripts", "lib", "config"));
-  const p = withEntries(t, [entry({ pattern: "(a+)+$" })]);
+  const p = withEntries(t, [entry({ pattern: "" })]);
   assert.throws(() => loadConfig(p.main), /knownErrors/);
   const q = withEntries(t, [entry(), entry()]);
   assert.throws(() => loadConfig(q.main), /knownErrors.*(duplicate|twice)/i);
@@ -62,15 +65,23 @@ test("config: an invalid knownErrors entry is a config error naming it; a duplic
 test("the hook skips an invalid entry and never fails; why and fix lose control characters, backticks and angle brackets", (t) => {
   const p = withEntries(t, null);
   fs.writeFileSync(path.join(p.main, "trickster.config.json"), JSON.stringify({ version: 1, trickster: require(path.join(ROOT, "package.json")).version, knownErrors: [
-    entry({ id: "bad", pattern: "(a+)+$" }), entry({ id: "ok", pattern: "boom", why: "it `broke` <b>\u202e</b>\u0007 hard", fix: "retry" })] }));
+    entry({ id: "bad", pattern: "" }), entry({ id: "ok", pattern: "boom", why: "it `broke` <b>\u202e</b>\u0007 hard", fix: "retry" })] }));
   const text = fire(p, "boom");
   assert.match(text, /it broke b\/?b? hard|it broke/);
   assert.doesNotMatch(text, /[`<>\p{C}]/u);
 });
 
-test("a hostile output cannot stall the hook (20000 'a' against a project pattern)", (t) => {
-  const p = withEntries(t, [entry({ pattern: "a*a*a*a*b" })]);
-  const t0 = Date.now();
-  fire(p, "a".repeat(20000));
-  assert.ok(Date.now() - t0 < 5000);
+test("a project pattern is literal text, matched case-insensitively as a substring, never as a regular expression", (t) => {
+  const p = withEntries(t, [entry({ id: "dot", pattern: "Port 5432.*refused" })]);
+  assert.equal(fire(p, "port 5432 was refused"), "", "the dot and star are not regex");
+  assert.match(fire(p, "error: PORT 5432.*REFUSED here"), /Project note/);
+});
+
+test("the review's hostile patterns are accepted as text: 20000 'a' gives no match and the hook answers; their text matches", (t) => {
+  const p = withEntries(t, HOSTILE.map((pattern, i) => entry({ id: `hostile-${i}`, pattern })));
+  const state = path.join(p.dir, "seen.json");
+  const r = spawnSync(process.execPath, [HOOK], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 30000, input: JSON.stringify({ hook_event_name: "PostToolUseFailure", session_id: "s1", tool_name: "Bash", error: "a".repeat(20000) }), env: { ...process.env, CLAUDE_PROJECT_DIR: p.main, TRICKSTER_KNOWN_ERRORS_STATE: state } });
+  assert.equal(r.status, 0, "the hook ended on its own, not by the spawn timeout");
+  assert.equal(r.stdout, "", "no match");
+  for (const pattern of HOSTILE) assert.match(fire(p, `x ${pattern} y`), /Project note/, pattern);
 });

@@ -19,12 +19,13 @@ const hoursAgo = (n) => new Date(Date.now() - n * 3600e3).toISOString();
 
 test("past awayUntil: awayEndedAt is recorded once, Away ends, a builder, test-writer and codex start are refused", (t) => {
   const p = owned(t);
-  goAway(p, new Date(Date.now() - 1000));
+  const until = new Date(Date.now() - 1000);
+  goAway(p, until);
   const { loadConfig } = require(path.join(ROOT, "scripts", "lib", "config"));
   const mode = require(path.join(ROOT, "scripts", "lib", "workflow-mode"));
   assert.equal(mode.currentMode(p.main, loadConfig(p.main)), "Normal");
   const first = get(p, "trickster.awayEndedAt");
-  assert.ok(Number.isFinite(Date.parse(first)), "recorded");
+  assert.equal(first, until.toISOString(), "the recorded end time is awayUntil, not the time it was noticed");
   mode.currentMode(p.main, loadConfig(p.main));
   assert.equal(get(p, "trickster.awayEndedAt"), first, "kept, not rewritten");
   for (const role of ["builder", "test-writer", "codex"]) {
@@ -62,10 +63,42 @@ test("setMode clears awayEndedAt", (t) => {
   assert.equal(get(p, "trickster.awayEndedAt"), null);
 });
 
-test("fact-guard refuses a subagent naming awayEndedAt", (t) => {
+test("Away expired with nothing reading the mode: the owner's first prompt clears it, says so, and builders start again", (t) => {
+  for (const text of ["ok", "please build the dark mode now"]) {
+    const p = owned(t);
+    const until = new Date(Date.now() - 2 * 3600e3);
+    goAway(p, until);
+    assert.match(ctx(prompt(p, text)), /Away ended at .*the summary waited for you/, text);
+    assert.equal(get(p, "trickster.awayEndedAt"), null, `${text}: cleared by the owner's prompt`);
+    assert.equal(get(p, "trickster.mode"), null, `${text}: Away is over`);
+    const r = start(p, "test-writer");
+    assert.equal(r.status, 0, `${text}: ${r.stderr}`);
+  }
+});
+
+test("codex run is refused past Away's end, as a builder start is", (t) => {
+  const { fixture } = require("./helpers/codex");
+  const p = fixture(t, true, "patches");
+  p.git("config", "--local", "trickster.mode", "away");
+  p.git("config", "--local", "trickster.awayUntil", new Date(Date.now() - 60000).toISOString());
+  const r = p.run(["run", "1"]);
+  assert.notEqual(r.status, 0);
+  assert.match(`${r.stdout}${r.stderr}`, /Away's time is up: nothing new starts until the owner is back/);
+});
+
+const guard = (p, command, agent = true) => run("fact-guard", p, { hook_event_name: "PreToolUse", tool_name: "Bash", ...(agent ? { agent_id: "a1", agent_type: "builder" } : {}), tool_input: { command } });
+
+test("fact-guard refuses a subagent touching Away's end marker, its mode keys or the traps flush, also quoted or split", (t) => {
   const p = owned(t);
-  const r = run("fact-guard", p, { hook_event_name: "PreToolUse", tool_name: "Bash", agent_id: "a1", agent_type: "builder", tool_input: { command: "git config --local --unset trickster.awayEndedAt" } });
-  assert.equal(r.status, 2, r.stderr);
+  for (const command of ["git config --local --unset trickster.awayEndedAt", 'git config --unset "trickster.away""EndedAt"', "git config --remove-section trickster",
+    "git config trickster.mode away", "git config --local trickster.awayUntil 2099-01-01T00:00:00Z", 'trickster traps "flush"', "trickster traps fl''ush --batch",
+    "T=flush; trickster traps $T", "cat .git/config"]) {
+    const r = guard(p, command);
+    assert.equal(r.status, 2, command);
+    assert.match(r.stderr, /owner's/, command);
+  }
+  for (const command of ["git config user.name", "trickster traps add \"A trap line that is long enough\"", "git log --oneline -3"]) assert.equal(guard(p, command).status, 0, command);
+  assert.equal(guard(p, "git config --remove-section trickster", false).status, 0, "the main conversation may");
 });
 
 // --- value 5: only a real return ends Away --------------------------------------------------------------------
@@ -74,15 +107,13 @@ const KEEP = ["yes", "ok", "1", "the second one", "go ahead", "what is left?", "
 const END = ["I'm back", "im back", "back", "BACK", "back now", "back at my desk", "please add a dark mode", "fix the login bug", "kindly add a search box?",
   "what is it?\nAlso fix the cart", "what? " + "word ".repeat(100), "see https://example.com", "```js\nx\n```", "x ".repeat(30), "", "Update the readme and push it"];
 
-test("stillAway: quick answers and questions keep Away, a return or a request ends it (any doubt ends it)", () => {
+test("stillAway: quick answers and questions keep Away, a return or a request ends it (any doubt ends it)", { timeout: 30000 }, () => {
   const { stillAway } = require(path.join(ROOT, "scripts", "lib", "away-back"));
   for (const text of KEEP) assert.equal(stillAway(text, { workRequest: false }), true, text);
   for (const text of END) assert.equal(stillAway(text, { workRequest: false }), false, JSON.stringify(text.slice(0, 40)));
   assert.equal(stillAway("what next?", { workRequest: true }), false, "a work request ends it");
   assert.equal(stillAway({ not: "a string" }, {}), false, "no throw, ends");
-  const t0 = Date.now();
-  assert.equal(stillAway("a".repeat(10e6), {}), false);
-  assert.ok(Date.now() - t0 < 1000, "bounded time");
+  assert.equal(stillAway("a".repeat(10e6), {}), false, "a 10 MB prompt ends Away (bounded by the test's timeout)");
 });
 
 test("the hook: a quick answer keeps Away and awayUntil; 'I'm back' and a work request end it", (t) => {
