@@ -29,8 +29,8 @@ function repairLoops(root, config) {
       return { status: 200, list: { ...list, items: cleared.list } };
     });
     return lines;
-  } catch (error) {
-    return [`note: parent loops not checked, the story store couldn't be read: ${String(error.message).replace(/\s+/g, " ").trim()}`];
+  } catch {
+    return []; // doctor's issue intake already notes an unreadable store
   }
 }
 
