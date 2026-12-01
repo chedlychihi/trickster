@@ -57,33 +57,52 @@ function mangledText(command, tool) {
   return values.some((value) => /^\/(?!\/)/.test(value)) ? 'a title or description starting with "/" becomes "C:/Program Files/Git/…" in Git Bash: put MSYS_NO_PATHCONV=1 before gh' : null;
 }
 
-function main() {
-  let input;
-  try { input = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; }
-  const command = String(input.tool_input?.command || "");
+const MAX_BODY = 1024 * 1024;
+/** The text of a --body-file: a regular file of at most 1 MB, else null. A \\ or // path (UNC, device: a pipe never ends, SMB sends the NTLM hash) is never opened */
+function readBody(cwd, file) {
+  if (/^[\\/]{2}/.test(file)) return null;
+  try {
+    const full = path.resolve(cwd, file);
+    const stat = fs.statSync(full);
+    return stat.isFile() && stat.size <= MAX_BODY ? fs.readFileSync(full, "utf8") : null;
+  } catch { return null; }
+}
+
+/** The gate shell-gates runs: { code, message } for a parsed input */
+function gate(input) {
+  const command = String(input?.tool_input?.command || "");
   // Only gh run as a command (at the start, after ; && || | ( or a new line, VAR=value in front), not a grep or echo's text
   const gh = command.replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, '""').match(/(?:^|[;&|(\n]|\b(?:then|do)\s)\s*(?:[A-Za-z_]\w*=\S*\s+)*(?:\S*[\\/])?gh(?:\.exe)?\s+pr\s+(create|edit)\b[^;&|\n]*/);
-  if (!gh) return 0;
-  if (/\s(?:--repo|-R)(?:\s|=)/.test(gh[0])) return 0; // another repository's PR carries none of this project's rules
-  const mangled = mangledText(command, input.tool_name);
-  if (mangled) { process.stderr.write(`Blocked: ${mangled}.\n`); return 2; }
-  if (gh[1] === "edit" && !/(?:--body|--body-file|-b|-F)(?:\s|=)/.test(command)) return 0;
-  const cwd = input.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd();
+  if (!gh) return { code: 0 };
+  if (/\s(?:--repo|-R)(?:\s|=)/.test(gh[0])) return { code: 0 }; // another repository's PR carries none of this project's rules
+  const mangled = mangledText(command, input?.tool_name);
+  if (mangled) return { code: 2, message: `Blocked: ${mangled}.\n` };
+  if (gh[1] === "edit" && !/(?:--body|--body-file|-b|-F)(?:\s|=)/.test(command)) return { code: 0 };
+  const cwd = input?.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd();
   let config;
-  try { config = require("../lib/config").loadConfig(cwd); } catch { return 0; } // a bad config: doctor names it
-  if (!config) return 0;
+  // a bad config (doctor names it) must not switch the template check off: the default template path stands in (#410, fail closed)
+  try { config = require("../lib/config").loadConfig(cwd); } catch { config = { prGate: { prTemplate: ".github/pull_request_template.md" } }; }
+  if (!config) return { code: 0 };
   let template = null;
   try { template = fs.readFileSync(path.join(cwd, config.prGate.prTemplate), "utf8"); } catch { /* no template: nothing to check */ }
   let body = command;
   const file = flag(command, "--body-file|-F");
   if (file && file !== "-") {
-    try { body = fs.readFileSync(path.resolve(cwd, file), "utf8"); } catch { return 0; } // unreadable here (a Git Bash /tmp path): no false refusal
+    body = readBody(cwd, file);
+    if (body === null) return { code: 0 }; // unreadable, not a regular file, too big or a UNC path: no false refusal
   }
   const result = checkBody(body, template);
-  if (result.ok) return 0;
-  process.stderr.write([`Blocked: this PR description doesn't follow the project's PR template (${config.prGate.prTemplate}; skill pr-format):`, ...result.errors.map((error) => `- ${error}`)].join("\n") + "\n");
-  return 2;
+  if (result.ok) return { code: 0 };
+  return { code: 2, message: [`Blocked: this PR description doesn't follow the project's PR template (${config.prGate.prTemplate}; skill pr-format):`, ...result.errors.map((error) => `- ${error}`)].join("\n") + "\n" };
+}
+
+function main() {
+  let input;
+  try { input = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; }
+  const result = gate(input);
+  if (result.message) process.stderr.write(result.message);
+  return result.code;
 }
 
 if (require.main === module) process.exitCode = main();
-module.exports = { checkBody, healBody, mangledText };
+module.exports = { checkBody, healBody, mangledText, readBody, gate };

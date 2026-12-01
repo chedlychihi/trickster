@@ -31,6 +31,27 @@ function branchHead(ctx, id) {
   try { return { branch, head: execFileSync("git", ["rev-parse", "--verify", "--quiet", `${branch}^{commit}`], { cwd: ctx.root, encoding: "utf8", windowsHide: true, timeout: 20000, stdio: ["ignore", "pipe", "ignore"] }).trim() }; } catch { return null; }
 }
 
+/** After Waiting merge (#410: stage merge, a non-forced pr fact): the PR number as a string, else null */
+function lateAt(ctx, id, item) {
+  if (item?.stage !== "merge") return null;
+  const refs = [String(id), refOf(id, ctx.store.clone())];
+  const fact = Facts.readFacts(ctx.store.factsFile).facts.findLast((one) => one.kind === "pr" && one.via !== "forced" && refs.includes(String(one.story)));
+  const number = String(fact?.data?.pr ?? "");
+  return /^[1-9]\d*$/.test(number) ? number : null;
+}
+
+/** The PR's head, branch and state read live from GitHub (8 s), or null with one stderr line when gh fails (nothing is approved then) */
+function liveHead(ctx, number) {
+  try {
+    const view = require("../lib/gh").ghJson(["pr", "view", number, "--json", "headRefOid,headRefName,state"], { cwd: ctx.root, timeout: 8000 });
+    if (typeof view?.headRefOid !== "string") throw new Error("no head in its answer");
+    return { head: view.headRefOid, branch: view.headRefName, state: view.state };
+  } catch (error) {
+    process.stderr.write(`trickster: could not read PR #${number} from GitHub (gh pr view: ${clip(error.message, 120)}); no approval recorded, report again when gh answers\n`);
+    return null;
+  }
+}
+
 /** The `Lens: <name>` line of the brief this agent was started with: on its entry, else its role's last start fact on the story */
 function briefLens(ctx, id, role, mine) {
   if (mine) return mine.lens || null;
@@ -42,15 +63,26 @@ function briefLens(ctx, id, role, mine) {
  * A reviewer's verdict: the report's own line when valid → { role, verdict, sha, … }, else the fail-closed CHANGES fact on
  * the head ("unknown" when the branch does not resolve); `bad` gets each reason as a finding
  */
-function verdictOf(ctx, { id, role, mine, parsed, bad, findings }) {
-  const head = branchHead(ctx, id);
+function verdictOf(ctx, { id, item, role, mine, parsed, bad, findings }) {
   const said = parsed.verdict;
+  let head = branchHead(ctx, id);
+  // #410: after Waiting merge the judged head is the PR's, read live: it is open and on the story's branch (null: gh failed, no verdict fact at all)
+  const number = said && head ? lateAt(ctx, id, item) : null;
+  let closed = null;
+  if (number) {
+    const live = liveHead(ctx, number);
+    if (!live) return null;
+    if (live.state === "OPEN" && live.branch === head.branch) head = { branch: head.branch, head: live.head };
+    else { closed = `PR #${number} is ${live.state === "OPEN" ? `on ${live.branch}, not ${head.branch}` : String(live.state).toLowerCase()}`; head = null; }
+  }
   const line = said && `verdict: ${said.verdict} sha=${said.sha}${said.lens ? ` lens=${said.lens}` : ""}`;
-  const wrong = !said ? null : !head ? "no verdict fact: the branch of its brief does not resolve"
+  const wrong = !said ? null : !head ? `no verdict fact: ${closed || "the branch of its brief does not resolve"}`
     : !head.head.toLowerCase().startsWith(said.sha.toLowerCase()) ? `its sha is not the head of ${head.branch} (${head.head.slice(0, 9)})`
       : head.head.toLowerCase() !== said.sha.toLowerCase() ? `no verdict fact: the sha is not the full head of ${head.branch} (#392)`
         : (said.lens || null) !== briefLens(ctx, id, role, mine) ? `its lens (${said.lens || "none"}) is not the lens its brief named (${briefLens(ctx, id, role, mine) || "none"})` : null;
-  if (wrong) bad.push({ line, kind: head && head.head.toLowerCase().startsWith(said.sha.toLowerCase()) && head.head.toLowerCase() !== said.sha.toLowerCase() ? "verdict-sha" : "verdict", why: wrong });
+  const short = Boolean(wrong && head && head.head.toLowerCase().startsWith(said.sha.toLowerCase()) && head.head.toLowerCase() !== said.sha.toLowerCase());
+  if (short) process.stderr.write(`trickster: verdict refused: sha=${said.sha} is not the full 40-character head sha of ${head.branch} (${head.head}): report the full sha\n`);
+  if (wrong) bad.push({ line, kind: short ? "verdict-sha" : "verdict", why: wrong });
   if (said && !wrong) return { said, data: { role: said.lens ? `${role}/${said.lens}` : role, verdict: said.verdict, sha: head.head, ...(said.verdict === "BLOCKED" ? { findings: findings.length } : {}) }, valid: true };
   return { said: null, data: { role, verdict: "CHANGES", sha: head?.head ?? "unknown", why: WHY }, valid: false };
 }
@@ -63,8 +95,8 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad })
   const reviewer = reviewersOf(ctx.store.config).includes(role);
   if (parsed.verdict && !reviewer) { bad.push({ line: `verdict: ${parsed.verdict.verdict} sha=${parsed.verdict.sha}`, kind: "verdict", why: `a ${role} is not a reviewer: its verdict line is a finding, no verdict` }); parsed.verdict = null; }
   let findings = mine?.findings?.length ? mine.findings : findingsOf(input.last_assistant_message);
-  const result = reviewer ? verdictOf(ctx, { id, role, mine, parsed, bad, findings }) : null;
   const item = ctx.store.read().items.find((one) => one.id === id);
+  const result = reviewer ? verdictOf(ctx, { id, item, role, mine, parsed, bad, findings }) : null;
   const risky = item?.route?.path === "risky";
   const at = new Date(ctx.now).toISOString();
   const refs = [String(id), refOf(id, ctx.store.clone())];

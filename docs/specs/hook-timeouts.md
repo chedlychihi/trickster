@@ -16,3 +16,7 @@ Bug fix. Under load (a merge train and 5 agents), Claude Code printed "A hook di
 - hooks/pinned.js spawns the hook with a 50 s timeout (`TRICKSTER_HOOK_TIMEOUT_MS` shortens it in tests); on a timeout a git commit or push is refused (exit 2), any other action passes with one stderr line naming the hook; bin/trickster.js's spawn is bounded too.
 - Late verdict: after Waiting merge (stage merge, a non-forced `pr` fact) the report's full sha must equal the PR head read live with `gh pr view <n> --json headRefOid,headRefName,state` (n matches `^[1-9]\d*$`, argument array, 8 s timeout): the PR is open and its branch is the story's branch. Else no approved fact, a finding; gh failing is one stderr line, exit 0. A short sha prints the full-sha line. Risky route: both verdict facts are written at the PR head. Before Waiting merge the old rule (local head) stays.
 - Known limit, not a fix round: a non-risky `approved` fact carries no sha.
+
+## Status
+
+Built (01-12, #410): `scripts/hooks/shell-gates.js` runs git-flags, no-python, shell-traps and pr-format (each exports `gate(input)`) in one node start; every PreToolUse hook has 60 s in `hooks/hooks.json`; `hooks/pinned.js` times a hook out at 50 s (`TRICKSTER_HOOK_TIMEOUT_MS`), `bin/trickster.js` kills the child at 80% of that (exit 124); the late verdict reads the PR head live in `scripts/hooks/agent-gates.js`. A bad config no longer switches pr-format off: the default template path is checked.

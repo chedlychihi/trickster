@@ -118,6 +118,7 @@ function newerThan(dir, pin, raw, state) {
   return null;
 }
 
+const HOOK_MS = Number(process.env.TRICKSTER_HOOK_TIMEOUT_MS) > 0 ? Number(process.env.TRICKSTER_HOOK_TIMEOUT_MS) : 50000; // #410: below the plugin's 60 s limit
 const fixLine = (pin) => `Type /trickster:update in Claude Code (it runs trickster update from the plugin at v${pin || "<pin>"}).`;
 
 // shortcut: any `git ... commit|push` in the text counts (an echo of it too): over-refusing is the safe side of fail closed
@@ -151,7 +152,14 @@ function main(argv) {
     return 0;
   }
   const env = state.reload ? { ...process.env, TRICKSTER_RELOAD: state.reload } : process.env;
-  const ran = spawnSync(process.execPath, [path.join(state.dir, "bin", "trickster.js"), "hook", name], { input, stdio: ["pipe", "inherit", "inherit"], env, windowsHide: true });
+  const ran = spawnSync(process.execPath, [path.join(state.dir, "bin", "trickster.js"), "hook", name], { input, stdio: ["pipe", "inherit", "inherit"], env, windowsHide: true, timeout: HOOK_MS, killSignal: "SIGKILL" });
+  // #410: a hook that ran out of time checked nothing: a commit or a push is refused, anything else passes with a line
+  if (ran.error?.code === "ETIMEDOUT" || ran.status === 124) {
+    const line = `trickster hooks/pinned.js: the ${name} hook timed out (${HOOK_MS} ms), so this call was not checked.`;
+    if (refuses(input)) { process.stderr.write(`Blocked: no commit or push while a safety hook times out. ${line} Try again when the machine is less busy.\n`); return 2; }
+    process.stderr.write(`${line}\n`);
+    return 0;
+  }
   if (ran.error) process.stderr.write(`trickster hooks/pinned.js: ${name} did not run: ${ran.error.message}\n`);
   return ran.status === 2 ? 2 : 0;
 }
