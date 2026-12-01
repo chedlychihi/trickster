@@ -4,12 +4,13 @@ Feature (refactor). Owner 30-11: every dashboard change is rebuilt many times be
 reused. The read-only audit (01-12, at 095e9f1) was redone against main efe9883 for the file list, the repeated
 elements and the styles (section "Audit at efe9883"). All page tests are page-level; none tests a component.
 
-Targets: the Board = the final targets accepted 29-11, story pictures on #342 listed in `docs/specs/board-redesign.md`
-"Final targets" (Board 1440 final `20261129133512-503dd283.png`, Board 1920 final `-f0d6d838.png`, needs-open
-`-a1511edd.png`, inbox-open `-d25fde89.png`, done-open `-d4586da2.png`, peek `-aed1dc6e.png`, full `-608dda0a.png`;
-What changed `-d7a7ebbc.png`, Checks `-9664f5db.png`, Runs `-e299d7ec.png`); Board 390 final is not a target
-(desktop only). The story panel and dialogs = `docs/specs/pictures/dashboard-part4-1.png@248b2ed`, `-2.png@7af3506`,
-`-3.png@09fba81`, `-4.png@8dcb74d`, `-5.png@7c33e5f`, `-6.png@17310ae`.
+Targets: `docs/specs/pictures/dashboard-part4-1.png@248b2ed`, `-2.png@7af3506`, `-3.png@09fba81`, `-4.png@8dcb74d`,
+  `-5.png@7c33e5f`, `-6.png@17310ae` (owner confirmed)
+Board targets (owner confirmed 01-12; story pictures, kept out of git): the final targets accepted 29-11 on #342,
+listed in `docs/specs/board-redesign.md` "Final targets" (Board 1440 final `20261129133512-503dd283.png`, Board 1920
+final `-f0d6d838.png`, needs-open `-a1511edd.png`, inbox-open `-d25fde89.png`, done-open `-d4586da2.png`, peek
+`-aed1dc6e.png`, full `-608dda0a.png`; What changed `-d7a7ebbc.png`, Checks `-9664f5db.png`, Runs `-e299d7ec.png`);
+Board 390 final is not a target (desktop only).
 Reuse: `html.js` `esc`/`icon`/`part`; `tokens.js` `TOKENS` and `themeCss` (already inlined by shell.js:66-70 as
 `<style data-theme>`); `stages.js` `stageColour`/`stageGlyph`/`STAGE_MARKS`; `roles.js` `roleColour`/`tagColour`;
 `board-card.js` `cardContext`; `board-truth.js` `prListed`; `run-rows.js` lane `marks`; `filters.js` `href`.
