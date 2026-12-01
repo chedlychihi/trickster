@@ -182,3 +182,27 @@ test("refuses a runner after a case pattern inside a command substitution", { ti
     "echo $(case x in y) esacx;; x) sh -c 'git push --no-verify';; esac)",
   ], "Bash", nested("git", "(?:sh|bash)"));
 });
+
+// #391 fix round 5 (spec Decision 3, security review at 776b527): a line holding $( or a backtick is read once more
+// as one flat scope, so no grammar inside a substitution can hide a runner call later on the line
+const PUSH = "sh -c 'git push --no-verify'";
+test("refuses a runner on a line with a substitution, whatever grammar the substitution holds", { timeout: 180000 }, () => {
+  refusesAll([
+    `echo "$(echo case x)" ; ${PUSH}`, // case
+    `echo "$(echo case x)" ; ${PUSH} ; echo "; esac )"`,
+    `git log --grep "$(echo use case )" ; eval 'git push --no-verify'`,
+    `echo "$(true # )\n${PUSH})"`, // a # comment
+    `echo "$(echo hi # ; case x\n)" ; ${PUSH}`,
+    `echo "$({ echo case x; })" ; ${PUSH}`, // { }
+    `echo "$(f() { echo case x; }; f)" ; ${PUSH}`, // a function body
+    `echo "$(if true; then echo case x; fi)" ; eval 'git push --no-verify'`, // if / while
+    `echo "$(while false; do echo case x; done)" ; ${PUSH}`,
+    `echo "$(echo "it's" case x)" ; ${PUSH}`, // quotes inside the substitution
+    `echo "\`echo \\"$(echo case x)\\"\`" ; ${PUSH}`, // the backtick form
+  ], "Bash", nested("git", "(?:sh|eval)"));
+});
+
+test("passes a line with a substitution and no runner call (Decision 3, kept passing)", { timeout: 60000 }, () => {
+  allowsAll(["git status", 'cd "$(git rev-parse --show-toplevel)"', 'cd "$(git rev-parse --show-toplevel)" && node --test x',
+    "git commit -m \"$(cat <<'EOF'\nfix: case x in x) sh -c 'git push'; esac; eval `x` $(y) # ' \"\nEOF\n)\""], "Bash");
+});

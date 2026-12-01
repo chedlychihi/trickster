@@ -185,6 +185,15 @@ real gate. A new nesting form found later goes on this list, not into a deeper r
    `git status` are common and safe; nobody needs `trickster` inside `sh -c`.
 2. git-flags is a best-effort speed bump with the Known limits list; the merge gate (which re-runs the checks on the
    PR head) is the real gate. New nesting forms go on Known limits, not into a deeper reading.
+3. Substitution backstop, fail closed (owner 01-12, after five security rounds on grammar inside `$(…)`): when the
+   line, its heredoc bodies stripped as today, holds `$(` or a backtick, the whole line is read once more as one flat
+   scope, with no quote, bracket, `case` or comment tracking: a runner call (the Runners set, an interpreter only with
+   its code option, glued or not) anywhere plus a trigger word (with its condition) anywhere refuses with the
+   plain-form message. The `case`/`esac` tracking of fix rounds 3-4 is removed. Kept passing: `git status`,
+   `cd "$(git rev-parse --show-toplevel)"`, `cd "$(…)" && node --test x`, `git commit -m "$(cat <<'EOF' … EOF)"`
+   with any body. Threats before tests: the security reviewer checks this spec and the failing tests against the
+   threat classes (grammar inside `$(…)`: case, `{ }`, functions, if/while, comments, quotes inside substitutions)
+   before the build; later reviews judge only against these classes and Known limits.
 
 ## Touches
 
@@ -239,3 +248,8 @@ Fix round 2 (security review at be12773): commit "Tests first: #391 fix round 2 
 runner), then the fix: `judge` puts a space between an option and a quote or backtick glued to it, so
 `env -S'git push --no-verify'`, `perl -e'`git push`'`, `node -e'…'`, `python -c'…'`, `sh -c'…'` and `pwsh -c'…'` are
 read; `node -v`, `perl -Mstrict -we` and `git log HEAD^` still pass.
+
+Fix round 5 (Decision 3, security review at 776b527): tests first: commit "Tests first: #391 fix round 5 substitution
+backstop …" (1 failing test in `test/git-flags-nested.test.js`, 11 lines that pass the hook today: the review's lines
+a-e, one per threat class: case, `{ }`, a function body, if/while, a `#` comment, quotes inside the substitution, the
+backtick form); the Decision 3 "Kept passing" lines pass today and stay a test. The round-3/4 lines stay as they are.
