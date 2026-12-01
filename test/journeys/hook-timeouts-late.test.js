@@ -149,3 +149,15 @@ test("R2: gh down: a CHANGES on the PR head's full sha lands at that sha, so the
   const { verdictAt, readFacts } = require("../../scripts/story/facts");
   assert.notEqual(verdictAt(readFacts(path.join(p.state, "facts.jsonl")).facts, ["1"], "security-reviewer", p.pr), "APPROVED");
 });
+
+test("R3: gh down: a CHANGES naming a wrong full sha also lands at the local head, and one at the PR head's own sha lands once", T, (t) => {
+  const p = late(t);
+  p.verdict("security-reviewer", "APPROVED", { sha: p.pr });
+  p.env.FAKE_GH_DOWN = "1";
+  const local = p.head();
+  p.verdict("security-reviewer", "CHANGES", { sha: "a".repeat(40), findings: ["src/a.js:1 x"] });
+  const shas = p.verdicts().filter((one) => one.data.verdict === "CHANGES").map((one) => one.data.sha).sort();
+  assert.deepEqual(shas, ["a".repeat(40), local].sort(), "the reported sha and the local head");
+  const { verdictAt, readFacts } = require("../../scripts/story/facts");
+  assert.equal(verdictAt(readFacts(path.join(p.state, "facts.jsonl")).facts, ["1"], "security-reviewer", local), "CHANGES");
+});
