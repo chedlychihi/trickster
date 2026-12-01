@@ -54,7 +54,7 @@ function heredocs(s, i, pending) {
 function scan(s, i, close, ps, out) {
   const escape = ps ? "`" : "\\";
   const commands = [], pending = [], groups = [];
-  let command = { text: "", body: "", pipe: false }, quote = null;
+  let command = { text: "", body: "", pipe: false }, quote = null, cases = 0; // open case … esac: a ) ends a pattern
   const end = (pipe = false) => {
     if (command.text.trim() || command.body) commands.push(command);
     command = { text: "", body: "", pipe };
@@ -77,7 +77,9 @@ function scan(s, i, close, ps, out) {
     }
     if (c === escape && i + 1 < s.length) { command.text += two; i += 1; continue; }
     if (two === "$(" || (!quote && /^[<>@]\($/.test(two))) { i = body(i + 2, ")"); continue; }
-    if (c === close && !groups.length && (!quote || close === "`")) break;
+    const head = !quote && command.text.trim().split(/s+/).every((word) => !word || PREFIXES.has(word));
+    if (head && /^(?:case|esac)(?![w-])/.test(s.slice(i, i + 5))) cases = Math.max(0, cases + (c === "c" ? 1 : -1));
+    if (c === close && !groups.length && !(cases && close === ")") && (!quote || close === "`")) break;
     if (!ps && c === "`") { i = body(i + 1, "`"); continue; }
     if (quote) { command.text += c; if (c === "\"") quote = null; continue; }
     if (c === "'" || c === "\"") { quote = c; command.text += c; continue; }
