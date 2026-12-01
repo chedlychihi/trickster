@@ -52,8 +52,9 @@ function asking(t) {
   if (p.open().length !== 1) throw new Error("the question is not open");
   const pr = (number, branch) => ({ number, state: "OPEN", title: "A change", headRefName: branch, headRefOid: p.head(), baseRefName: "main" });
   put(p.dir, "github.json", JSON.stringify([pr(7, "feature/x"), pr(8, "feature/other")]));
-  const linked = p.story(["fact", "1", "pr", "--force", "test setup: no tool wrote it", "--by", "ship", "--data", JSON.stringify({ pr: 7, branch: "feature/x" })]);
-  if (linked.status !== 0) throw new Error(linked.stdout + linked.stderr);
+  // the PR link a ship tool wrote (a non-forced pr fact: the drop closes only such a PR)
+  require("../../scripts/story/facts").appendFact(path.join(p.state, "facts.jsonl"), { story: p.verdicts()[0].story, kind: "pr", by: "ship", via: "tool", data: { pr: 7, branch: "feature/x" } });
+  require("../../scripts/story/store").openStore(p.main).reconcile();
   p.step = p.open()[0];
   p.items = () => JSON.parse(require("node:fs").readFileSync(path.join(p.state, "stories.json"), "utf8")).items;
   p.ideas = () => p.items().filter((one) => one.stage === "inbox");

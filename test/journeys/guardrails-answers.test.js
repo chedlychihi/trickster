@@ -61,7 +61,7 @@ test("answer drop: the reason closes the PR through gh, resolves the story wont-
   const close = p.calls().find((args) => args[0] === "pr" && args[1] === "close");
   assert.ok(close, JSON.stringify(p.calls()));
   assert.equal(close[2], "7");
-  assert.equal(close[close.indexOf("--comment") + 1], "not worth it é");
+  assert.equal(close.find((arg) => arg.startsWith("--comment=")).slice("--comment=".length), "not worth it é");
   assert.equal(stepOf(p).done, true);
   assert.deepEqual([p.item().stage, p.item().resolution.kind, p.item().resolution.reason], ["done", "wont-do", "not worth it é"]);
   assert.equal(gitIn(p.main, "rev-parse", "--verify", "--quiet", "refs/heads/feature/x").trim(), p.head(), "the branch is kept");

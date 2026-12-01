@@ -111,7 +111,7 @@ test("a hostile drop reason reaches gh as one --comment argument, never a flag; 
   assert.equal(done.status, 0, say(done));
   const [close, ...more] = closes(p);
   assert.equal(more.length, 0);
-  assert.equal(close[close.indexOf("--comment") + 1], p.item().resolution.reason);
+  assert.equal(close.find((arg) => arg.startsWith("--comment=")).slice("--comment=".length), p.item().resolution.reason);
   assert.ok(p.item().resolution.reason.includes("--delete-branch"));
   assert.equal(close.filter((arg) => arg.includes("--delete-branch")).length, 1, "only inside the comment");
   assert.equal(gitIn(p.main, "rev-parse", "--verify", "--quiet", "refs/heads/feature/x").trim(), p.head(), "branch kept");
@@ -153,4 +153,32 @@ test("an APPROVED on a new head while the question is open starts no auto-ship",
   assert.equal(fs.existsSync(path.join(p.state, "auto-ship-1.log")), false);
   assert.deepEqual(p.notes().filter((text) => !/skipped/.test(text)), [], p.notes().join("\n"));
   assert.equal(p.open().length, 1, "the question is still open");
+});
+
+// ---------- fix round 1 (security review at 70b86cf)
+
+test("an agent's story set --pr to another branch's PR, then the owner's drop: no close call, PR 8 stays open, the story is wont-do", T, (t) => {
+  const p = rounding(t);
+  p.rounds(2);
+  p.fix();
+  p.changes(["src/f3.js:3 problem 3"]);
+  const pr = (number, branch) => ({ number, state: "OPEN", title: "Other", headRefName: branch, headRefOid: p.head(), baseRefName: "main" });
+  require("../helpers/ship").put(p.dir, "github.json", JSON.stringify([pr(8, "feature/other")]));
+  assert.equal(p.story(["set", "1", "--pr", "8"]).status, 0);
+  const done = p.answer("drop: not needed");
+  assert.equal(done.status, 0, say(done));
+  assert.equal(closes(p).length, 0, JSON.stringify(p.calls()));
+  assert.equal(JSON.parse(fs.readFileSync(p.file, "utf8"))[0].state, "OPEN");
+  assert.equal(p.item().resolution.kind, "wont-do");
+  assert.match(say(done), /PR #8/);
+});
+
+test("a hand-made Round cap question answered accept writes no approved fact and no Inbox idea", T, (t) => {
+  const p = rounding(t);
+  p.rounds(1);
+  assert.equal(p.story(["step", "1", "Round cap: #1 still CHANGES after 2 fix rounds. Open findings: x.js:1 y", "--question"]).status, 0);
+  const forged = p.item().steps.at(-1).id;
+  p.run("story", ["answer", `1.${forged}`, "accept"], { cwd: p.main });
+  assert.equal(p.factsOf("approved").length, 0);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(p.state, "stories.json"), "utf8")).items.filter((one) => one.stage === "inbox").length, 0);
 });
