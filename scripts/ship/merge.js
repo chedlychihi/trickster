@@ -84,6 +84,14 @@ function ready(ctx, gate, repo, pr, { approved = false } = {}) {
   return { story, store, checks };
 }
 
+/** A refused gate as a retro entry (#395): the red lane, or a conflict with the base; never changes the refusal */
+function redGate(ctx, story, pr, error) {
+  const lane = error.red?.lane, tests = (error.red?.tests || [])[0];
+  const problem = error.conflict ? { signal: "merge-conflict", subject: error.conflict.base, cause: `PR #${pr.number} conflicts with ${error.conflict.base}`, evidence: error.conflict.files.join(", ") }
+    : lane && { signal: "merge-gate", subject: `PR #${pr.number}`, cause: `merge gate red: lane ${lane}`, evidence: `lane ${lane}${tests ? `: ${tests}` : ""}; log ${path.join(ctx.state, "runs.jsonl")}` };
+  if (problem) require("../story/retro-record").recordFor(ctx, [{ ...problem, by: "merge" }], { story: story?.id });
+}
+
 async function main(args, cwd = process.cwd()) {
   if (args[0] === "--train") return require("./train").main(args.slice(1), cwd);
   if (args.length !== 1 || !/^[1-9]\d*$/.test(args[0])) throw new Error("merge <pr> | merge --train [--max <n>]: name the PR number");
@@ -99,7 +107,7 @@ async function main(args, cwd = process.cwd()) {
     const { checks, story } = ready(ctx, gate, repo, pr);
     const broken = require("../story/check-invariants").gate(ctx.root, { repo, pr, story }); // a break new on this PR's stories since the last story check
     if (broken) throw new Error(broken);
-    await localGate(ctx, gate, pr); // after today's gates, before the merge: lanes and audit on the PR's head, docs-only included
+    try { await localGate(ctx, gate, pr); } catch (error) { redGate(ctx, story, pr, error); throw error; } // after today's gates, before the merge: lanes and audit on the PR's head, docs-only included
     // channel dev (the base's config): the version commit on the PR's branch, certified, is the head that merges
     const { head, version } = gate.config.channel === "dev" ? await devHead(ctx, gate, repo, pr, checks) : { head: pr.headRefOid };
     mergePr(ctx, repo, pr, head);

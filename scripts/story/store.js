@@ -40,7 +40,7 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
   const read = () => floored(normalize(readJson(file, null), { kinds }));
 
   /** apply(list) → { list, … } or a refusal, run and saved under the lock; the result comes back (a lock timeout: a refusal) */
-  function change(apply) {
+  function change(apply, { lockMs } = {}) {
     try {
       return withLock(file, () => {
         const raw = readJson(file, null);
@@ -85,7 +85,7 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
         try { require("./copies").takeCopy(dir, file, `${JSON.stringify(result.list, null, 2)}\n`, { now: now(), factsFile }); } catch (error) { process.stderr.write(`trickster: no copy of the story list taken: ${error.message}\n`); }
         writeJson(file, result.list);
         return result;
-      });
+      }, lockMs ? { timeoutMs: lockMs } : {});
     } catch (error) {
       if (/ is locked[: ]/.test(error.message)) return { status: 423, error: error.message };
       throw error;
@@ -147,12 +147,15 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
     } else Facts.appendFact(factsFile, Facts.stamp({ ...fact, story }), now());
     // a merge whose card or spec asks for a real run waits for its first use (docs/specs/board-redesign.md, owner 29-11)
     if (fact.kind === "merged" && story && story === refOf(parseRef(story).id, clone())) require("./first-use").afterMerge({ dir, root, factsFile, record }, parseRef(story).id, story);
+    // a typed --force is a problem for the retro (#395); story undo's forced fact is not
+    if (fact.via === "forced" && fact.data?.why !== "undo") require("./retro-log").forced(api, fact);
     if (!then) return { status: 200 };
     const done = reconcile();
     return done.error ? { status: 200, warning: `Fact recorded, stories not reconciled: ${done.error}` } : { status: 200, refusals: done.refusals || [], ...(held ? { capped: held } : {}) };
   }
 
-  return { root, dir, file, factsFile, config: settings, kinds, hasCard, clone, setClone: (letter) => setCloneId(dir, letter), read, change, record, reconcile, now };
+  const api = { root, dir, file, factsFile, config: settings, kinds, hasCard, clone, setClone: (letter) => setCloneId(dir, letter), read, change, record, reconcile, now };
+  return api;
 }
 
 module.exports = { openStore };

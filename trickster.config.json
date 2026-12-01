@@ -17,7 +17,7 @@
   "lanes": [
     {
       "name": "docs",
-      "command": "node --test --test-timeout=300000 test/phase4b-docs.test.js test/phase1-neutral.test.js test/tools/ci.test.js test/fewer-tokens.test.js test/session-checkpoint-skills.test.js test/ui-rules.test.js test/switch-part-f.test.js test/dev-config-format.test.js",
+      "command": "node --test --test-timeout=300000 test/dev-config-format.test.js test/fewer-tokens.test.js test/phase1-neutral.test.js test/phase4b-docs.test.js test/retro-intake-parity.test.js test/session-checkpoint-skills.test.js test/switch-part-f.test.js test/ui-rules.test.js test/tools/ci.test.js",
       "files": [
         "skills/**",
         "rules/**",
@@ -29,6 +29,7 @@
         "test/tools/ci.test.js",
         "test/fewer-tokens.test.js",
         "test/session-checkpoint-skills.test.js",
+        "test/retro-intake-parity.test.js",
         "test/helpers/**",
         "test/ui-rules.test.js",
         "test/switch-part-f.test.js",
@@ -73,7 +74,7 @@
     },
     {
       "name": "story",
-      "command": "node --test --test-timeout=300000 test/phase3-stories.test.js test/phase4-tests-first.test.js test/extensions-kinds.test.js test/extensions-review.test.js test/journeys/story.test.js test/tools/story-id.test.js test/journeys/story-check.test.js test/story-invariants.test.js test/story-sweep.test.js test/journeys/sweep.test.js test/watch-and-learn.test.js test/watch-and-learn-rules.test.js test/journeys/story-types.test.js test/journeys/story-facts-by-tool.test.js test/story-fact-lines.test.js test/journeys/story-facts-by-check.test.js test/journeys/story-whole-text.test.js test/story-migration-types.test.js test/journeys/story-merge-sweep.test.js test/story-caps.test.js test/work-router.test.js test/journeys/work-router.test.js test/session-checkpoint-warn.test.js test/session-checkpoint.test.js test/story-list-safety.test.js test/story-list-safety-fixes.test.js test/journeys/cloud-return.test.js test/journeys/guardrails-rounds.test.js test/journeys/guardrails-answers.test.js test/journeys/guardrails-threats.test.js test/journeys/guardrails-counting.test.js",
+      "command": "node --test --test-timeout=300000 test/phase3-stories.test.js test/phase4-tests-first.test.js test/extensions-kinds.test.js test/extensions-review.test.js test/journeys/story.test.js test/tools/story-id.test.js test/journeys/story-check.test.js test/story-invariants.test.js test/story-sweep.test.js test/journeys/sweep.test.js test/watch-and-learn.test.js test/watch-and-learn-rules.test.js test/journeys/story-types.test.js test/journeys/story-facts-by-tool.test.js test/story-fact-lines.test.js test/journeys/story-facts-by-check.test.js test/journeys/story-whole-text.test.js test/story-migration-types.test.js test/journeys/story-merge-sweep.test.js test/story-caps.test.js test/work-router.test.js test/journeys/work-router.test.js test/session-checkpoint-warn.test.js test/session-checkpoint.test.js test/story-list-safety.test.js test/story-list-safety-fixes.test.js test/journeys/cloud-return.test.js test/journeys/guardrails-rounds.test.js test/journeys/guardrails-answers.test.js test/journeys/guardrails-threats.test.js test/journeys/guardrails-counting.test.js test/journeys/retro-intake-writer.test.js test/journeys/retro-intake-close.test.js",
       "files": [
         "scripts/story/**",
         "test/phase3-stories.test.js",
@@ -104,6 +105,8 @@
         "test/story-list-safety-fixes.test.js",
         "test/journeys/cloud-return.test.js",
         "test/helpers/**",
+        "test/journeys/retro-intake-writer.test.js",
+        "test/journeys/retro-intake-close.test.js",
         "test/journeys/guardrails-rounds.test.js",
         "test/journeys/guardrails-answers.test.js",
         "test/journeys/guardrails-threats.test.js",
@@ -112,7 +115,7 @@
     },
     {
       "name": "ship",
-      "command": "node --test --test-timeout=300000 test/ship-merge.test.js test/ship-merge-fixes.test.js test/ship-approvals.test.js test/ship-reship.test.js test/phase5b-merge.test.js test/phase5b-ship.test.js test/phase5b2.test.js test/setup-install-part3.test.js test/dev-pin-merge.test.js test/merge-train.test.js test/journeys/merge-train.test.js test/journeys/merge-train-split.test.js test/trial1-gaps.test.js test/ship-gates.test.js test/journeys/risky-approval.test.js test/ship-merge-test-only.test.js test/ship-merge-test-only-train.test.js test/journeys/train-skips-green-lanes.test.js test/lane-skip.test.js",
+      "command": "node --test --test-timeout=300000 test/ship-merge.test.js test/ship-merge-fixes.test.js test/ship-approvals.test.js test/ship-reship.test.js test/phase5b-merge.test.js test/phase5b-ship.test.js test/phase5b2.test.js test/setup-install-part3.test.js test/dev-pin-merge.test.js test/merge-train.test.js test/journeys/merge-train.test.js test/journeys/merge-train-split.test.js test/trial1-gaps.test.js test/ship-gates.test.js test/journeys/risky-approval.test.js test/ship-merge-test-only.test.js test/ship-merge-test-only-train.test.js test/journeys/train-skips-green-lanes.test.js test/lane-skip.test.js test/journeys/retro-intake-signals.test.js",
       "files": [
         "scripts/ship/**",
         "test/ship-merge.test.js",
@@ -130,6 +133,7 @@
         "test/trial1-gaps.test.js",
         "test/ship-gates.test.js",
         "test/journeys/risky-approval.test.js",
+        "test/journeys/retro-intake-signals.test.js",
         "test/ship-merge-test-only.test.js",
         "test/ship-merge-test-only-train.test.js",
         "test/journeys/train-skips-green-lanes.test.js",
@@ -189,7 +193,7 @@
     },
     {
       "name": "unit",
-      "command": "node --test --test-timeout=300000 test/attended-away.test.js test/board3-dead-pid.test.js test/dashboard-colour-pass.test.js test/dashboard-linked-client.test.js test/dashboard-linked-rules.test.js test/dashboard-linked.test.js test/dashboard-part1.test.js test/dashboard-part2-client.test.js test/dashboard-part2-undo.test.js test/dashboard-part2.test.js test/dashboard-part3-actions.test.js test/dashboard-part3-cards.test.js test/dashboard-part3-client.test.js test/dashboard-part3-fixes.test.js test/dashboard-part3-rules.test.js test/dashboard-part3-stop.test.js test/dashboard-part3.test.js test/dashboard-part4-actions.test.js test/dashboard-part4-cards.test.js test/dashboard-part4-client.test.js test/dashboard-part4-rules.test.js test/dashboard-part4.test.js test/agent-effort.test.js test/docs-neutral.test.js test/issue-intake.test.js test/journeys/approve.test.js test/journeys/git-hooks-chain.test.js test/journeys/import-publish.test.js test/journeys/import-recovery.test.js test/journeys/import-shape.test.js test/journeys/import.test.js test/journeys/lanes.test.js test/journeys/slowest.test.js test/journeys/planner.test.js test/journeys/safety.test.js test/journeys/two-clones.test.js test/journeys/ui-look.test.js test/lane-approval-test-files.test.js test/lane-lock-rules.test.js test/lane-lock.test.js test/lane-locks-reap.test.js test/lanes-fixture-cleanup.test.js test/phase1-hooks.test.js test/phase5c-checks.test.js test/tests-first-test-only.test.js test/phase7-codex-fixes.test.js test/planner-dashboard.test.js test/planner-skills.test.js test/planner.test.js test/references.test.js test/specs.test.js test/story-management-donewhen.test.js test/story-management-fixes.test.js test/story-management-mains.test.js test/story-management-rules.test.js test/story-management-skills.test.js test/story-management.test.js test/story-readers.test.js test/target-compare.test.js test/test-quality-audit.test.js test/audit-smells.test.js test/tools/claude-tools.test.js test/tools/known-errors.test.js test/tools/no-python.test.js test/tools/shell-traps.test.js test/workflow-self-fixes.test.js test/workflow-wired-in-regressions.test.js test/workflow-wired-in.test.js test/private-home.test.js test/journeys/shot.test.js",
+      "command": "node --test --test-timeout=300000 test/agent-effort.test.js test/attended-away.test.js test/audit-smells.test.js test/board3-dead-pid.test.js test/dashboard-colour-pass.test.js test/dashboard-linked-client.test.js test/dashboard-linked-rules.test.js test/dashboard-linked.test.js test/dashboard-part1.test.js test/dashboard-part2-client.test.js test/dashboard-part2-undo.test.js test/dashboard-part2.test.js test/dashboard-part3-actions.test.js test/dashboard-part3-cards.test.js test/dashboard-part3-client.test.js test/dashboard-part3-fixes.test.js test/dashboard-part3-rules.test.js test/dashboard-part3-stop.test.js test/dashboard-part3.test.js test/dashboard-part4-actions.test.js test/dashboard-part4-cards.test.js test/dashboard-part4-client.test.js test/dashboard-part4-rules.test.js test/dashboard-part4.test.js test/docs-neutral.test.js test/issue-intake.test.js test/journeys/approve.test.js test/journeys/git-hooks-chain.test.js test/journeys/import-publish.test.js test/journeys/import-recovery.test.js test/journeys/import-shape.test.js test/journeys/import.test.js test/journeys/lanes.test.js test/journeys/planner.test.js test/journeys/retro-intake-hooks.test.js test/journeys/retro-intake-run.test.js test/journeys/retro-intake-threats.test.js test/journeys/safety.test.js test/journeys/shot.test.js test/journeys/slowest.test.js test/journeys/two-clones.test.js test/journeys/ui-look.test.js test/lane-approval-test-files.test.js test/lane-lock-rules.test.js test/lane-lock.test.js test/lane-locks-reap.test.js test/lanes-fixture-cleanup.test.js test/phase1-hooks.test.js test/phase5c-checks.test.js test/phase7-codex-fixes.test.js test/planner-dashboard.test.js test/planner-skills.test.js test/planner.test.js test/private-home.test.js test/references.test.js test/retro-intake-sizes.test.js test/specs.test.js test/story-management-donewhen.test.js test/story-management-fixes.test.js test/story-management-mains.test.js test/story-management-rules.test.js test/story-management-skills.test.js test/story-management.test.js test/story-readers.test.js test/target-compare.test.js test/test-quality-audit.test.js test/tests-first-test-only.test.js test/tools/claude-tools.test.js test/tools/known-errors.test.js test/tools/no-python.test.js test/tools/shell-traps.test.js test/workflow-self-fixes.test.js test/workflow-wired-in-regressions.test.js test/workflow-wired-in.test.js",
       "files": [
         "test/attended-away.test.js",
         "test/board3-dead-pid.test.js",
@@ -261,6 +265,10 @@
         "test/workflow-wired-in.test.js",
         "test/private-home.test.js",
         "test/journeys/shot.test.js",
+        "test/journeys/retro-intake-hooks.test.js",
+        "test/journeys/retro-intake-run.test.js",
+        "test/retro-intake-sizes.test.js",
+        "test/journeys/retro-intake-threats.test.js",
         "test/helpers/**"
       ]
     }

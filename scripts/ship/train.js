@@ -74,6 +74,7 @@ function redPr(t, pr, { lane, tests = [], reason }) {
   fact(pr, "red", reason ? { pr: pr.number, reason } : { pr: pr.number, lane, tests });
   const what = reason || `lane ${lane} failed${tests.length ? ` (${tests.join(", ")})` : ""}`;
   console.log(`Needs you: PR #${pr.number} is red in the merge train: ${what}; fix it on its branch and ship again`);
+  require("../story/retro-log").recordProblems(pr.store, [{ story: pr.story?.id, signal: "merge-gate", subject: `PR #${pr.number}`, cause: `merge train red: ${what}`, evidence: `${what}; log ${path.join(t.ctx.state, "runs.jsonl")}`, by: "merge" }]);
   if (reason) return;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-train-"));
   try {
