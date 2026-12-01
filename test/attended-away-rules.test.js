@@ -181,7 +181,7 @@ test("skills: modes.md describes Away (the former Night) with the rules of the r
   const modes = text("skills", "orchestrate", "modes.md");
   assert.match(modes, /\*\*Away\*\*/);
   assert.doesNotMatch(modes, /\*\*Night\*\*/, "Night is Away's alias, not a mode of its own");
-  for (const rule of [/one heavy job at a time/i, /later: /, /morning: /, /Decided: /, /never merge/i, /usage limit/i, /awayUntil/, /below-normal/, /any message/i, /hand-off/i]) assert.match(modes, rule);
+  for (const rule of [/one heavy job at a time/i, /later: /, /morning: /, /Decided: /, /never merge/i, /usage limit/i, /awayUntil/, /below-normal/, /a quick answer or a question keeps it/i, /hand-off/i]) assert.match(modes, rule);
   assert.match(text("skills", "orchestrate", "notice.md"), /Away/);
 });
 

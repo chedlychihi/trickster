@@ -46,6 +46,14 @@ function run(command, args, cwd, timeout = 4000) {
   try { return execFileSync(command, args, { cwd, encoding: "utf8", timeout, stdio: ["ignore", "pipe", "ignore"], windowsHide: true }).trim(); } catch { return ""; } // a failed probe contributes no context
 }
 
+/** While Away's time-up marker is set: the summary waited for the owner (switch part D, value 3) */
+function endedLine(root) {
+  try {
+    const at = require("../lib/workflow-mode").awayEndedAt(root);
+    return at ? `Away ended at ${at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}: nothing new started after that; the summary waited for you (trickster story handoff).` : "";
+  } catch { return ""; }
+}
+
 function main() {
   let input = {};
   try { input = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { /* no input: the project folder below */ }
@@ -62,7 +70,7 @@ function main() {
   try { workflow = fs.readFileSync(require("../lib/overrides").resolve(root, config, "rule", "workflow"), "utf8"); } catch { /* keep the rest of the welcome when the contract cannot be read */ }
   // Two 4-second identity probes plus this 4-second check leave 3 seconds within the hook's 15-second limit.
   const orchestrate = run(process.execPath, [path.join(__dirname, "..", "..", "bin", "trickster.js"), "story", "orchestrate"], root, orchestrateTimeout());
-  const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], workflow, orchestrate, playbook: existing(root, config.playbook), overrides, source: input.source });
+  const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], workflow, orchestrate: [orchestrate, endedLine(root)].filter(Boolean).join("\n"), playbook: existing(root, config.playbook), overrides, source: input.source });
   if (markSeen) writeJson(seenFile, [...(Array.isArray(seen) ? seen : []), markSeen]);
   if (additionalContext) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext } }));
 }

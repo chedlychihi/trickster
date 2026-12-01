@@ -22,6 +22,6 @@ session start. Offer Light when the user is busy or a usage limit hit. A mode ch
   - never merge a single PR (`trickster merge <pr>`), approve a lane, restart the user's dashboard or stop a process they
     started; a merge train (`trickster merge --train`) may merge by the start rule of `batch.md`;
   - stop at the length, an empty plan or a usage limit, with the list updated and a session hand-off saved;
-  - any message from the user ends Away (mode back to `modes.default`, `awayUntil` unset): show the block again.
+  - the user's "back", a request or anything that is neither a quick answer nor a question ends Away (mode back to `modes.default`, `awayUntil` unset): show the block again; a quick answer or a question keeps it (docs/specs/switch-part-d.md, value 5).
 
 Sessions are short: a batch ends after 4-6 merges or ~3 hours, then "Batch done: /clear".

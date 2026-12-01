@@ -28,13 +28,14 @@ Flow:
      …" (named "morning: …" for "until morning"), a choice the spec covers takes the recommended option as "Decided:
      …", never a merge; it stops at the length, an empty plan or a usage limit, with the list and a session hand-off
      saved.
-  6. The user is back: any message the user types ends Away (the mode goes back to `modes.default`, `awayUntil` is
-     unset) and the block is shown again (step 1).
+  6. The user is back: a return, a request or a longer message ends Away (the mode goes back to `modes.default`,
+     `awayUntil` is unset) and the block is shown again (step 1); a quick answer or a question keeps it (switch part D,
+     value 5: docs/specs/switch-part-d.md).
      Not the user (fix #325, owner 28-11): a prompt whose text starts with `Another Claude session sent a message:`
      or holds an `<agent-message from=` frame (a subagent's hand-back), or starts with `<task-notification>`, keeps
      Away and gets neither the "Away ended" line nor the GUIDED COLLABORATION brief line (`guided-collab`).
      Test (`test/attended-away.test.js`): both prompt kinds in Away keep the mode and `awayUntil` and add no
-     context; a plain typed prompt in Away still ends it.
+     context; a typed return or request in Away still ends it.
 Who can do what: only the user merges, answers the block and picks the length; Away never merges a single PR (a merge
   train may: merge-train.md), approves a lane, stops a process the user did not start, or changes a ruleset.
 Created / changed: `git config trickster.mode` (`away`, with `trickster.awayUntil` = an ISO time); steps on stories;

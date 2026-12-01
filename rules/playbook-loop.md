@@ -10,7 +10,8 @@ the project's shared playbook, not in one computer's private memory or one chat.
   audit), and a step "Playbook: <file> now says …" on the story that caused it. The retro counts those steps.
 - An agent's work comes back wrong → name the rule that was missing or unclear, change it (one line, its one home),
   add the check, and rerun the job from the fixed rule (a fresh brief); never patch it in the chat.
-- A mistake two agents made → one line in the agent traps (`trickster rule rule:agent-traps`).
+- A mistake two agents made → one trap line queued with `trickster traps add "<line>"` (flushed to the traps file's
+  docs PR at Batch done; the agent traps: `trickster rule rule:agent-traps`).
 - Private memory keeps only personal facts (hours, this computer's tools), never a rule.
 
 ## The two playbooks (the mechanism; each project writes its own content)
