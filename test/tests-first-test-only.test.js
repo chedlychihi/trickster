@@ -247,6 +247,7 @@ test("feature tests: real git, a fake base sync rolling base code back, a symlin
     git("update-index", "--add", "--cacheinfo", `160000,${git("rev-parse", "main")},docs/module`);
     git("commit", "-q", "-m", "A submodule under docs");
     git("switch", "-q", "-c", "docs/moved", "main");
+    fs.mkdirSync(path.join(root, "docs"), { recursive: true });
     git("mv", "src/a.js", "docs/a.js");
     git("commit", "-q", "-m", "Move code into docs");
     for (const name of ["docs/link", "docs/module", "docs/moved"]) assert.ok(verdict(name).length, name);
