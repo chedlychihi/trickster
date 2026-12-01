@@ -32,7 +32,7 @@ You need Node 22 or later, git, the GitHub CLI (`gh`), Claude Code, and access t
    (branches, test commands); nothing is written before your OK. It then writes `trickster.config.json`, saves the
    pinned copy, installs the git safety hooks and asks you to Allow each test command once.
 6. Dev channel, once: setup's `trickster update` stops with `set "channel": "dev" to take dev versions`. Add
-   `"channel": "dev",` to `trickster.config.json` and tell Claude "run trickster update again and finish the setup".
+   `"channel": "dev"` (with a comma if another key follows) to `trickster.config.json` and tell Claude "run trickster update again and finish the setup".
 7. Check it: ask Claude to run `trickster doctor --setup`; every line should be `ok`. Setup offers to put `trickster`
    on your own PATH (`trickster setup --shim`) so you can run `trickster doctor` in PowerShell too.
 8. Commit `trickster.config.json`, `.gitignore`, `.claude/settings.json` and `CLAUDE.md` in one PR and merge it on
@@ -46,7 +46,7 @@ the ready PRs. Modes (say the word to switch):
 - **Light**: one story at a time, built by the main conversation.
 - **Normal** (default): up to 2 builder agents at once.
 - **Turbo**: every free slot proposed at once.
-- **Away**: you leave; Claude works an agreed plan for a set time and never merges a single PR.
+- **Away**: you leave; Claude works an agreed plan for a set time and never merges a single PR (a merge train may).
 
 ### The daily loop
 
@@ -109,7 +109,7 @@ Version 0.1.3 adds faster ship (#56: lanes by area, a green collect certifies th
 Edit-only (#61).
 Away mode (#22): session start says what needs you ("Needs you: 2 merges, 1 spec ... (about N min)") and what would run without you; a leaving phrase offers the block, then Away for a length (`modes.awayLengths`, `modes.morning`, `modes.awayPriority`). Away never merges a single PR (a merge train may), approves a lane or restarts your dashboard; "back", a request or anything that is neither a quick answer nor a question ends it; a quick answer or a question keeps it (switch part D). Night is Away's old name.
 
-Switch part D (#378, [spec](docs/specs/switch-part-d.md)): each agent's end adds a row to the run log (`<state>/runs.jsonl`: role, story, tokens, outcome; the Runs page lists them). `trickster traps add "<line>"` queues an agent-trap line and `trickster traps flush [--batch]` pushes the queue to the `docs/traps` branch for one docs PR a day or at Batch done (config `traps.file`, default docs/agent-traps.md). When Away's time runs out no builder, test-writer or Codex job starts until you type again (running agents finish their step). A quick answer or a question keeps Away; "back", a request or anything longer ends it. A failed command whose output matches a known pattern prints the cause and the fix: the core ships Windows, git and node patterns, and a project adds its own under `knownErrors` (`id`, `pattern` as literal text, `why`, `fix`).
+Switch part D (#378, [spec](docs/specs/switch-part-d.md)): each agent's end adds a row to the run log (`<state>/runs.jsonl`: role, story, tokens, outcome; the Runs page lists them). `trickster traps add "<line>"` queues an agent-trap line and `trickster traps flush [--batch]` pushes the queue to the `docs/traps` branch for one docs PR a day or at Batch done (config `traps.file`, default `docs/agent-traps.md`). When Away's time runs out no builder, test-writer or Codex job starts until you type again (running agents finish their step). A quick answer or a question keeps Away; "back", a request or anything longer ends it. A failed command whose output matches a known pattern prints the cause and the fix: the core ships Windows, git and node patterns, and a project adds its own under `knownErrors` (`id`, `pattern` as literal text, `why`, `fix`).
 Version 0.1.2 (Claude-guided setup, #42): install the plugin, then type `/trickster:setup`. Claude runs
 `trickster setup --detect`, which writes nothing, and shows you one summary to confirm. Then it runs
 `trickster setup --answers <file>`, which writes the config, the `.gitignore` line, the plugin pin with an `ask` rule
