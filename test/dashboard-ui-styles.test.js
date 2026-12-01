@@ -1,5 +1,5 @@
 // The dashboard's served style sheets (docs/specs/dashboard-components.md, story #365, Test plan): part 1's clean-up
-// checks; later parts add each component's block in ui.css and ui-pages.css. Desktop only: the media blocks left are
+// checks; later parts add each component's block in ui.css and ui-pages.css. Wide screens only: the media blocks left are
 // the 1099 px stage tabs and reduced motion. Dead CSS = a class no dashboard script draws; duplicate CSS = a
 // declaration a later rule with the same selector and property overrides (outside @-blocks, in served order).
 // Pure reads of the repository's files, no server.
