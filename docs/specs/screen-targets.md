@@ -82,8 +82,12 @@ Who can do what: only the owner picks, confirms a final, and confirms a target's
   never shoot a site outside the picked products; `trickster shot` refuses every other remote host.
 Created / changed: story pictures with labels (finals, compares) in the main checkout's `<state>/pictures/` (gitignored,
   per clone); the spec's `Targets:` line and `## Target checklist`; the kit files (`tokens.css`, `shell.html`) and the
-  drafts in the drafter's own folder; reference pictures (open question 2 for their home); config `ui.tokens`.
-Ends / cleanup: drafts and reference crops end with the drafter's folder (open question 4); a compare replaced by a
+  drafts in the drafter's own worktree or scratchpad (owner 01-12: `story picture` moves the finals into the main
+  checkout's state; the tracked `docs/pictures/` folders stay as they are); reference pictures, live or fetched by the
+  researcher, in `docs/references/<name>/`, gitignored (owner 01-12: third-party pictures never land in the
+  repository; the reference file keeps the link and the one line); config `ui.tokens`.
+Ends / cleanup: only finals and compares go on the story, labelled; round drafts and reference crops end with the
+  drafter's folder (owner 01-12); a compare replaced by a
   newer one of the same label is deleted from `<state>/pictures/`; the browser and its temp profile end with each
   `trickster shot` (today's rule); the compare page's temp folder is removed after its shot.
 Settings: `ui.tokens` (new, a path inside the repository: a `.css` file with a `:root` block, or a `.js`/`.cjs`
@@ -112,9 +116,11 @@ Touches (each line replaced, in the build PR):
     `scripts/lib/config.js` (`ui.tokens`, `FORMAT` 8); `scripts/lib/migrations.js` (step `to: 8`);
     `scripts/story/cli.js` and `print.js` (`--label`, `--replace`, `show --json`, `list --first-use`);
     `scripts/story/cards.js` (the skip notice); `bin/trickster.js` (help lines, `mockup`); `scripts/lanes/shoot.js`
-    unchanged (same `takeShot` call, same picture).
-  - This repository: `trickster.config.json` `version` 8, a `ui` block (open question 1), the lanes' `command` and
-    `files` for the new tests (Spec values, "Lanes"); `README.md` and `docs/specs/trickster.md` Status in the build PR.
+    unchanged (same `takeShot` call, same picture); `scripts/install/setup.js` (its `.gitignore` line
+    `docs/references/*/`) and `trickster doctor --setup` (flags the line missing in an existing project).
+  - This repository: `trickster.config.json` `version` 8, `ui` `{ tokens, files }` (owner 01-12: dashboard changes
+    need confirmed targets), the parity lane extension (Spec values), the lanes' `command` and `files` for the new
+    tests; `.gitignore` `docs/references/*/`; `README.md` and `docs/specs/trickster.md` Status in the build PR.
 Reuse: `devtoolsHeight` (`scripts/lib/browser.js:76`) already opens a CDP session with
   `Emulation.setDeviceMetricsOverride`: the capture moves there (`Page.captureScreenshot`), which fixes the 512 px
   floor and the short window at one root; `withBrowser` and the temp profile unchanged; `--compare` is an HTML page
@@ -130,7 +136,9 @@ Reuse: `devtoolsHeight` (`scripts/lib/browser.js:76`) already opens a CDP sessio
 Not included: a pixel-diff overlay; shooting a page behind a login (redrawn instead); a picture viewer inside the
   question tool or a pick page; committing targets to git (owner 29-11: on the story); sharing targets between
   clones; a third draft choice; the dashboard's own job and agent rows' step source (logged on #404).
-Open questions: at the end of this file (for the owner's next Q&A round).
+Open questions: none (owner answers 01-12, round 2: this repository's `ui`, reference pictures gitignored; the
+  coordinator's picks: the parity check as this repository's extension, finals and compares only on the story, the
+  drafter's own folder).
 
 ## Spec values
 
@@ -167,6 +175,7 @@ In [screen-targets-values](screen-targets-values.md): the shot journey, rules, s
 
 - Targets live in one clone (owner 29-11): another clone, Codex's full clone and CI skip the target check.
 - Reference pictures of a public page show what a visitor sees, not the product's signed-in screens.
+- Reference pictures are gitignored: another clone shoots or fetches them again from the reference file's link.
 - A tokens change during a sitting needs `trickster mockup init` again (it rewrites `tokens.css` only).
 - The question tool shows text only: pictures come in the chat right before each question; a terminal without
   images gets the files' paths (rule `visual-templates`).
@@ -182,26 +191,11 @@ In [screen-targets-values](screen-targets-values.md): the shot journey, rules, s
    `readTargets` and the skip notice; feature-spec and visual-templates lines.
 3. The build check: `shot --compare`, `story picture --replace`, compares on the story, `## Target checklist` filled
    by the reviewer, the "at a glance" line and the remarks round after Look OK (step 3 of the story).
-4. Agent and check tools: `story show --json`, `story list --first-use`, the parity-row check (open question 3).
+4. Agent and check tools: `story show --json`, `story list --first-use`; this repository's parity lane extension
+   (no core change).
 
 ## Status
 
 Spec written 01-12 on `feature/a-343-screen-targets` from #343's log, its 4 steps, the spec review's 5 findings
-(folded) and the owner's answers of 01-12. Next: the owner's Q&A on the open questions below, then the test-writer
-for part 1. No code yet.
-
-## Open questions
-
-1. This repository's `ui` block: (a) `tokens` and `files` (`scripts/dashboard/**`): dashboard changes become screen
-   changes and need targets; (b) `tokens` only with `files: []`: nothing counts as a screen change while the
-   dashboard is parked.
-2. Reference pictures' home: (a) `docs/references/<name>/<part>.png`, committed beside the reference file; (b) the
-   same folder, gitignored (third-party pictures stay out of a public repository).
-3. The parity-row check (a `docs/parity.md` row still missing whose story is Done) must stay neutral: (a) a doctor
-   check over checklist files named by a config key (with its migration step); (b) this repository's own extension,
-   no core change.
-4. Drafts and reference crops after the picks: (a) kept in the drafter's folder and gone with it, only finals and
-   compares go on the story; (b) every round's pictures on the story, labelled, so the panel keeps the history.
-5. Where the drafter writes when the main checkout is refused (story step 3a): (a) its own worktree or scratchpad,
-   and `story picture` moves the finals into the main checkout's state; (b) the main checkout's
-   `docs/pictures/<id>/`, gitignored, through a new move command.
+(folded), the owner's answers of 01-12, the reference-look rule (#343 log 01-12) and the round-2 answers (no open
+question left). Next: the test-writer for part 1. No code yet.

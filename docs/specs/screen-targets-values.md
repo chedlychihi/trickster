@@ -1,6 +1,6 @@
 # Screen targets in one sitting: values and tests (story #343)
 
-The values and the Test plan of [screen-targets](screen-targets.md); the flow, parts and open questions are there.
+The values and the Test plan of [screen-targets](screen-targets.md); the flow and parts are there.
 
 ## Spec values
 
@@ -51,7 +51,19 @@ The values and the Test plan of [screen-targets](screen-targets.md); the flow, p
 - Migration step (`scripts/lib/migrations.js`), `to: 8`: `config(raw)` returns the config unchanged; `notice(raw)`:
   a config with `ui` and no `ui.tokens` → `ui.tokens: name the file holding your screen tokens so drafts load it
   (trickster mockup init)`; without `ui` → null. This repository's `trickster.config.json` goes to `version` 8 with
-  its `ui` block (open question 1) and `ui.tokens` `scripts/dashboard/tokens.js` in the same PR.
+  `ui: { "tokens": "scripts/dashboard/tokens.js", "files": ["scripts/dashboard/**"] }` in the same PR (owner 01-12:
+  dashboard changes need confirmed targets).
+- Reference pictures: `docs/references/<name>/<part>-<n>.png`, live shots and the researcher's fetched pictures alike;
+  `docs/references/*/` is gitignored (owner 01-12): `trickster setup` writes that `.gitignore` line beside the state
+  folder's, `trickster doctor --setup` flags it missing, and this repository's `.gitignore` gains it. The reference
+  file (`docs/references/<name>.md`, committed) keeps the page link and the one line on what is better there.
+- Drafts: the drafter writes kit, drafts and crops in its own worktree or scratchpad; only finals and compares reach
+  the story, through `story picture --label` (the main checkout's state from any worktree). Tracked
+  `docs/pictures/<id>/` folders already in a repository stay as they are.
+- Parity check (this repository only, no core change): a `lane` extension `parity-owners` in `trickster.config.json`,
+  `command` `node docs/tools/parity-owners.js`, `files` `["docs/parity.md", "docs/tools/**"]`. The script reads each
+  `docs/parity.md` row whose status word is `missing` and whose Story cell names `#<id>`, reads that story with
+  `trickster story show <id> --json`, and exits 1 listing `row <n>: missing, owner #<id> is Done` for each.
 - `trickster mockup init <dir>` (`scripts/lib/mockup.js`): creates `<dir>` when absent and writes two files only:
   - `tokens.css`: for a `.css` tokens file one line `@import url("<relative path from dir to the file>");` (the
     file itself is loaded, nothing copied); for a module, the CSS text of its exported `rootCss()` when it is a
@@ -84,7 +96,7 @@ The values and the Test plan of [screen-targets](screen-targets.md); the flow, p
   at), draft (2 strong choices from the picks, every state the spec lists, every shot looked at
   before the report), compose (finals, the target checklist).
 - Lanes (`trickster.config.json`, `command` and `files`): `test/screen-targets-shot.test.js` and
-  `test/screen-targets-rules.test.js` in lane `lib`; `test/screen-targets-docs.test.js` in lane `docs`;
+  `test/screen-targets-rules.test.js` in lane `lib`; `test/screen-targets-docs.test.js` and `test/parity-owners.test.js` in lane `docs`;
   `test/journeys/story.test.js` stays in lane `story`. `test/merge-train.test.js` names every test file.
 
 ## Test plan
@@ -125,6 +137,14 @@ Story CLI (`test/journeys/story.test.js`):
   - `story merge` keeps labels (`scripts/story/extras.js`).
   - `story show <id> --json` → parses, has `steps`, `log`, `pictures[].label`; unknown id → exit 1.
   - `story list --first-use` → a Done story whose latest fact is `first-use waiting` listed; one marked done not.
+This repository and setup (`test/screen-targets-rules.test.js`):
+  - `trickster.config.json` has `ui.tokens` `scripts/dashboard/tokens.js` and `ui.files` `scripts/dashboard/**`, and
+    the `parity-owners` lane extension; `.gitignore` ignores `docs/references/*/` (`git check-ignore`).
+  - `trickster setup --answers` in a fresh temp repository writes the `docs/references/*/` line once (a second run
+    adds none); `trickster doctor --setup` names it when missing.
+Parity owners (`test/parity-owners.test.js`, lane `docs`, this repository's own): `missingOwners(parityText,
+  stageOf)` → a `missing` row owned by a Done story listed with its row; a `done` row, a row without `#<id>`, and a
+  missing row whose story is open not listed; the script exits 1 with the listed lines, 0 with none.
 Docs (`test/screen-targets-docs.test.js`; `test/phase4b-docs.test.js` RULES list gains `screen-targets`):
   - `rules/screen-targets.md`: its headings, at most 150 lines; names 2-3 reference pictures per part, 2 strong
     choices, "redrawn from" for login pages only with "never the project's tokens", the researcher's fetched
@@ -141,7 +161,7 @@ Unchanged: `test/journeys/shot.test.js`, `test/journeys/ui-look.test.js`, `test/
   lanes' journeys pass without edits (the no-flag picture and the path form of `Targets:`).
 Not testable by a test: what a picked product's page looks like, the drafts' quality, the owner's picks.
 Test files: `test/screen-targets-shot.test.js`, `test/screen-targets-rules.test.js`, `test/screen-targets-docs.test.js`,
-  `test/journeys/story.test.js`, `test/phase4b-docs.test.js`, `test/helpers/fake-browser.js`.
+  `test/journeys/story.test.js`, `test/phase4b-docs.test.js`, `test/parity-owners.test.js`, `test/helpers/fake-browser.js`.
 Runs: `test/helpers/**` and `scripts/lib/**` change, so `npm test` runs once more with `TEMP`/`TMP` on an 8.3 short
   path (CLAUDE.md) before the push.
 The real run (each part): through Claude Code in this repository, one screen story from references to saved targets:
