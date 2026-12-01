@@ -150,7 +150,7 @@ test("R2: gh down: a CHANGES on the PR head's full sha lands at that sha, so the
   assert.notEqual(verdictAt(readFacts(path.join(p.state, "facts.jsonl")).facts, ["1"], "security-reviewer", p.pr), "APPROVED");
 });
 
-test("R3: gh down: a CHANGES naming a wrong full sha also lands at the local head, and one at the PR head's own sha lands once", T, (t) => {
+test("R3: gh down: a CHANGES naming a wrong full sha lands at that sha and at the local head", T, (t) => {
   const p = late(t);
   p.verdict("security-reviewer", "APPROVED", { sha: p.pr });
   p.env.FAKE_GH_DOWN = "1";
