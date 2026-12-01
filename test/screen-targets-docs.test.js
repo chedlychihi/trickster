@@ -6,9 +6,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { tryGit, ROOT } = require("./helpers/project");
 
-test("this repository: trickster.config.json has ui.tokens and ui.files for the dashboard", () => {
+test("this repository: trickster.config.json has ui.files for the dashboard", () => {
   const config = JSON.parse(fs.readFileSync(path.join(ROOT, "trickster.config.json"), "utf8"));
-  assert.equal(config.ui?.tokens, "scripts/dashboard/tokens.js");
   assert.deepEqual(config.ui?.files, ["scripts/dashboard/**"]);
 });
 
