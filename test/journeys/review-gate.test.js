@@ -206,3 +206,19 @@ test("an APPROVED stop on a built story with checks.json unreadable is a finding
   assert.equal(p.factsOf("approved").length, 0);
   assert.ok(p.findings().length > 0, JSON.stringify(p.item().log));
 });
+
+// ---------- base branch aliases (security review round 1, F1)
+
+for (const alias of ["refs/heads/main", "heads/main", "refs/heads/MAIN"]) {
+  test(`the base named as ${alias} is refused at the start, and a recorded alias approves nothing at the stop`, T, (t) => {
+    const p = built(t);
+    const mainTip = gitIn(p.main, "rev-parse", "main").trim();
+    p.green(mainTip);
+    const run = p.start("card-reviewer", { branch: alias });
+    assert.equal(run.status, 2, `${alias}: ${run.stderr}`);
+    assert.match(run.stderr, /^Blocked: /m);
+    require("../../scripts/story/facts").appendFact(path.join(p.state, "facts.jsonl"), { story: "1", kind: "agent-started", by: "hook", via: "tool", data: { role: "card-reviewer", branch: alias } });
+    assert.equal(p.approve("card-reviewer", mainTip).status, 0);
+    assert.equal(p.factsOf("approved").length, 0, "the base's tip never approves a story");
+  });
+}
