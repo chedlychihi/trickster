@@ -86,10 +86,10 @@ Builds after: the merge train (merge-train.md), parts (`story set --parts`, `mer
    No PR into or from a story branch rides the train.
 7. Sync. After each merge into the base (`merge <pr>` and each train group, after the tag; never failing the merge),
    at the orchestrate sweep (a merge into the base made elsewhere) and by hand with `trickster story branch <id>
-   --sync`: for each open story branch behind `origin/<base>`, the
-   GitHub merges API (`gh api …/merges`, base = story branch, head = base, message `Sync <base> into <branch>`)
-   writes the merge commit on GitHub; no checkout, no local push. Recorded `synced {branch, base, sha}`.
-   A 403 or 422 is a failure step, never a conflict. A conflict (HTTP 409): `sync-conflict {branch, base, files}` and a story step `resolve the sync conflict`; the
+   --sync`: for each open story branch behind `origin/<base>`, the GitHub merges API (`gh api …/merges`, base =
+   story branch, head = base, message `Sync <base> into <branch>`) writes the merge commit on GitHub; no checkout,
+   no local push. Recorded `synced {branch, base, sha}`. A 403 or 422 is a failure step, never a conflict.
+   A conflict (HTTP 409): `sync-conflict {branch, base, files}` and a story step `resolve the sync conflict`; the
    orchestrator starts `trickster:pr-shipper` on a sync branch `chore/<ref>-sync-<n>` cut from the story branch,
    which merges `origin/<base>` in, keeps both sides, runs the affected tests and ships it with `--base <story
    branch>`; `trickster:card-reviewer` reviews the resolution diff (both sides kept, nothing dropped) and records its
@@ -148,7 +148,7 @@ config or state migration step; this repo's `trickster.config.json` is unchanged
 - Rule: the screen-file matcher of `scripts/lib/ui-targets.js` and the card Files reader of the route rule
   (`scripts/story/route.js`).
 - Guard: a new name test `isStoryBranch` beside `branches()` (`scripts/lib/branches.js`), used by
-  `scripts/git-guard.js` and `ship.js`; not added to `isProtected`, so `dev-release.js` (gates G14) is unchanged.
+  `scripts/git-guard.js` and `ship.js`; not added to `isProtected` (gates G14 writes the Version commit by API).
 - Retention: `state.retentionDays` and `scripts/lib/retention.js`'s age test; cleanup in skill `project-cleanup`.
 - New: none exists for a GitHub-side branch merge or ref creation; `scripts/ship/story-branch.js` (open, sync,
   drop list) over `scripts/lib/gh.js`.
@@ -157,7 +157,7 @@ config or state migration step; this repo's `trickster.config.json` is unchanged
 
 `scripts/ship/ship.js` (base lock, finish rules, no push of a story branch), `merge.js` (gate selection, part, spec,
 sync and final gates, Away rule, sync after merge), `train.js` (skips story heads, sync after a group),
-`merge-gate.js` (no audit on a part), `context.js` (gate config from the base), `dev-release.js` (test only),
+`merge-gate.js` (no audit on a part), `context.js` (gate config from the base), `dev-release.js` (Version by API),
 `scripts/checks/feature-tests.js` (fork point, final-PR rule), `cheap-gates.js` and `tool-facts.js` (final rule on
 a story head), `scripts/lib/branches.js`, `settings-deny.js`, `scripts/git-guard.js` and `scripts/hooks/
 git-flags.js` (guard),
@@ -255,5 +255,5 @@ feature, so it cannot use it).
 
 ## Status
 
-Spec written 01-12 from the owner's decisions; Q1-Q4 answered by the owner 01-12 (decisions 7-10). Review round 1 folded
-in (gate rules in `story-branches-gates.md`). Next: review round 2, then part 1's tests first.
+Spec written 01-12 from the owner's decisions; Q1-Q4 answered by the owner 01-12 (decisions 7-10). Reviews folded (gate
+rules in `story-branches-gates.md`). Ready for the test-writer, part 1 first.
