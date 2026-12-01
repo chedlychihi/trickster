@@ -117,11 +117,12 @@ test("ensure: a second ensure waits for the lock longer than the first can hold 
   t.after(() => held.release?.());
   const realNow = Date.now.bind(Date);
   let skip = 0;
-  t.mock.method(Date, "now", () => realNow() + skip);
+  let tries = 0; // ensure.js's clock reads after the jump: each failed lock try reads it once
+  t.mock.method(Date, "now", () => { if (skip && /ensure\.js/.test(new Error().stack)) tries += 1; return realNow() + skip; });
   const launcher = { alive: () => false, ping: async () => null, stop: async () => {}, start: async () => ({ pid: 1, port: 1, url: "http://started" }) };
   const done = ensureDashboard({ main: p.main, state, mode: "Normal", code: { dir: p.dir, sha: SHA }, launcher });
   skip = scaled(waits.stop) + scaled(waits.start) + 1000;
-  await new Promise((resolve) => setTimeout(resolve, 500)); // several lock tries past the holder's longest hold
+  await until(() => tries >= 3, scaled(20000), "lock tries past the holder's longest hold");
   await held.release();
   assert.deepEqual(await done, { action: "started", line: "Dashboard: http://started" });
 });
