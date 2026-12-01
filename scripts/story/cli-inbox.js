@@ -7,7 +7,7 @@ const { readFacts } = require("./facts");
 const COMMANDS = ["main", "idea", "triage", "resolve", "answer", "drop", "milestones", "done"];
 const { OPTIONS } = require("./log-types");
 
-function run(command, rest, { store, env, out, err, local, cwd }) {
+function run(command, rest, { store, env, out, err, local, cwd, caller }) {
   const option = (name) => { const at = rest.indexOf(name); return at < 0 ? undefined : rest[at + 1]; };
   const fail = (message) => { err(message); return 1; };
   const options = { by: env.TRICKSTER_AGENT || option("--by") || "you", now: store.now(), config: store.config, agent: Boolean(env.TRICKSTER_AGENT) };
@@ -63,7 +63,18 @@ function run(command, rest, { store, env, out, err, local, cwd }) {
     fields[key] = Number(ref.id);
   }
   if (option("--moves") !== undefined) fields.moves = Number(option("--moves"));
-  if (command === "answer") return mutate((list) => S.stepStory(list, target.id, { step, answer: rest[1] ?? "" }, options));
+  if (command === "answer") {
+    // the owner answers: a subagent never does (TRICKSTER_AGENT, or the call log's agent call, #84 Part 0)
+    if (options.agent || caller?.()) return fail("trickster story answer: a subagent never answers a question: the owner does");
+    const RC = require("./round-cap");
+    if (!RC.isRoundCap(S.find(store.read(), target.id).item?.steps?.find((one) => one.id === Number(step)))) return mutate((list) => S.stepStory(list, target.id, { step, answer: rest[1] ?? "" }, options));
+    const done = store.change((list) => RC.answer(list, target.id, step, rest[1] ?? "", { now: options.now, source: "owner", config: store.config, kinds: store.kinds }));
+    if (done.error) return fail(done.error);
+    const dropped = done.drop ? RC.finish(store, target.id, done.drop, { now: store.now(), env }) : null;
+    if (dropped?.error) return fail(dropped.error);
+    out(`answered #${target.id}.${step}: ${String(rest[1]).trim().slice(0, 60)}${dropped ? `; #${target.id} resolved wont-do (its branch is kept)` : ""}`);
+    return 0;
+  }
   if (command === "log") {
     const flags = ["--kind", "--by", ...OPTIONS.map((name) => `--${name}`)];
     const words = rest.slice(1).filter((arg, index, args) => !flags.includes(arg) && (index === 0 || !flags.includes(args[index - 1])));

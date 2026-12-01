@@ -17,9 +17,9 @@ const { devHead, tagMerge } = require("./dev-release");
 const PR_FIELDS = "number,state,title,body,headRefName,headRefOid,baseRefName,url,isCrossRepository";
 
 /** A fact `kind` on the story (the user's Look OK: recorded by "you"; a step's text carries no author, so it proves nothing) */
-function hasFact(store, id, kind, by) {
+function hasFact(store, id, kind, by, { forced = true } = {}) {
   const refs = [String(id), refOf(id, store.clone())];
-  return readFacts(store.factsFile).facts.some((one) => one.kind === kind && (!by || one.by === by) && refs.includes(String(one.story)));
+  return readFacts(store.factsFile).facts.some((one) => one.kind === kind && (!by || one.by === by) && (forced || one.via !== "forced") && refs.includes(String(one.story)));
 }
 
 /**
@@ -65,7 +65,8 @@ function ready(ctx, gate, repo, pr, { approved = false } = {}) {
   // risky route (#392): the security-reviewer's latest verdict at the PR head is APPROVED; none blocks as CHANGES does
   if (story?.route?.path === "risky" && require("../story/facts").verdictAt(require("../story/facts").readFacts(store.factsFile).facts, [String(story.id), refOf(story.id, store.clone())], "security-reviewer", pr.headRefOid) !== "APPROVED")
     throw new Error(`risky route needs the security-reviewer's APPROVED at ${String(pr.headRefOid).slice(0, 7)}`);
-  if (approved && !(story && hasFact(store, story.id, "approved"))) throw new Error(`PR #${pr.number}: ${story ? `#${story.id} has no approved fact` : "no story linked"}`);
+  // the train merges only on an approved fact the hook wrote: a round-cap accept's forced one is the owner's own `trickster merge` (#84 Part 0)
+  if (approved && !(story && hasFact(store, story.id, "approved", undefined, { forced: false }))) throw new Error(`PR #${pr.number}: ${story ? `#${story.id} has no approved fact` : "no story linked"}`);
   return { story, store, checks };
 }
 

@@ -68,6 +68,11 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
   must-fix findings go to the builder as the card-reviewer's do. The isolation-reviewer checks shared state
   (worktrees, temp folders, ports, global git config, the user's home, other clones) in both passes; its isolation
   list (`<id>-isolation-list.md`) goes into the Test plan too, and its must-fix findings go to the builder the same way.
+  After the build, two more `trickster:card-reviewer` start, in parallel, each with one brief line: `Lens: windows-process`
+  (reads only `trickster rule rule:lens-windows-process` and the diff) and `Lens: performance` (rule `lens-performance`);
+  each reports one quality verdict whose line ends `lens=<name>` (the hook counts a lens verdict only when it equals the brief's).
+- Round cap: after 2 fix rounds the hook's next CHANGES writes the question `Round cap: #<id> …`; only the owner answers it
+  (`trickster story answer <id>.<step> "more|accept|split|drop[: <reason>]"`, or the dashboard); you never answer it, and no fix brief goes out before.
 - A screen change, any route: `trickster:ux-reviewer` reviews twice. Spec pass: next to `trickster:spec-reviewer`
   (the compare-first round), it reads the spec and the targets and writes the picture list (each state and size to
   check) into the spec's Test plan before the test-writer. After the build, its picture check (step 3) checks the
