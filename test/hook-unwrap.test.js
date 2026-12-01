@@ -1,37 +1,13 @@
 // #388 hook unwrap (docs/specs/setup-install.md, Test plan "Hook unwrap"): git-flags strips the wrappers Claude Code
-// strips before matching a rule (time, nohup, timeout, nice, env, stdbuf, command, xargs), alone and nested, in both of
+// strips before matching a rule (time, nohup, timeout, nice, env, stdbuf, command), alone and nested, in both of
 // its passes, and splits a PowerShell command with PowerShell's escapes (backtick, '' in single quotes), never the
-// backslash. The hook runs as the plugin runs it: a child process with the PreToolUse JSON on stdin; exit 2 refuses.
+// backslash. #391 redesign (docs/specs/git-flags-nested.md): xargs, shells and iex are runners, refused by the nesting
+// rule. The hook runs as the plugin runs it (test/helpers/git-flags.js).
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const path = require("node:path");
-const { spawnSync } = require("node:child_process");
+const { refusesAll, allowsAll, nested } = require("./helpers/git-flags");
 
-const HOOK = path.join(__dirname, "..", "scripts", "hooks", "git-flags.js");
-
-/** { code, stderr } of the hook for one command, as the Bash or the PowerShell tool (null: no tool_name), as a subagent
- *  when agent is set */
-function run(command, tool = "Bash", agent = false) {
-  const child = spawnSync(process.execPath, [HOOK], {
-    input: JSON.stringify({ ...(tool ? { tool_name: tool } : {}), tool_input: { command }, ...(agent ? { agent_id: "a388" } : {}) }),
-    encoding: "utf8", windowsHide: true, timeout: 20000,
-  });
-  return { code: child.status, stderr: child.stderr || "" };
-}
-/** Each command refused by the hook with its message, or each allowed (exit 0) */
-function refusesAll(commands, tool, message, agent = false) {
-  for (const command of commands) {
-    const done = run(command, tool, agent);
-    assert.equal(done.code, 2, `${tool}${agent ? ", subagent" : ""}: should refuse ${command} (stderr: ${done.stderr})`);
-    assert.match(done.stderr, message, `${tool}: ${command}`);
-  }
-}
-function allowsAll(commands, tool, agent = false) {
-  for (const command of commands) {
-    const done = run(command, tool, agent);
-    assert.equal(done.code, 0, `${tool}${agent ? ", subagent" : ""}: should allow ${command} (stderr: ${done.stderr})`);
-  }
-}
+const NESTED = nested("git");
 const SKIPS = /skips git hooks/;
 const SETUP = /never runs trickster setup/;
 const OUTPUT = /--output writes a file/;
@@ -43,8 +19,8 @@ test("refuses a git hook skip behind each wrapper Claude Code strips, with its o
 
 test("refuses a git hook skip behind nested wrappers, in any order", { timeout: 60000 }, () => {
   refusesAll(["nohup timeout 5 git commit --no-verify", "env A=1 nice -n 5 git commit -n", "stdbuf -o0 nohup git commit -n",
-    "timeout 5 stdbuf -oL git commit -n", "xargs stdbuf -oL git commit -n",
-    "time nice -n 5 stdbuf -oL timeout 5 env A=1 command git commit -n"], "Bash", SKIPS);
+    "timeout 5 stdbuf -oL git commit -n", "time nice -n 5 stdbuf -oL timeout 5 env A=1 command git commit -n"], "Bash", SKIPS);
+  refusesAll(["xargs stdbuf -oL git commit -n"], "Bash", nested("git", "xargs"));
 });
 
 test("refuses a git config override set by env behind a wrapper", { timeout: 30000 }, () => {
@@ -99,7 +75,7 @@ test("unwrap strips Claude Code's wrappers and their options in a loop, down to 
     [["nohup", "timeout", "5", "git", "commit"], ["git", "commit"]],
     [["env", "A=1", "nice", "-n", "5", "git", "commit", "-n"], ["git", "commit", "-n"]],
     [["timeout", "-k", "2", "--signal=KILL", "5s", "git", "push"], ["git", "push"]],
-    [["stdbuf", "-o", "L", "-eL", "time", "-p", "command", "xargs", "-0", "git", "status"], ["git", "status"]],
+    [["stdbuf", "-o", "L", "-eL", "time", "-p", "command", "xargs", "-0", "git", "status"], ["xargs", "-0", "git", "status"]], // xargs is a runner
     [["env", "-u", "HOME", "--", "B=2", "trickster", "setup"], ["trickster", "setup"]],
     [["timeout", "inf", "git", "commit"], ["git", "commit"]],
     [["echo", "nohup"], ["echo", "nohup"]],
@@ -109,7 +85,7 @@ test("unwrap strips Claude Code's wrappers and their options in a loop, down to 
 });
 
 // #388 security review: the bypasses it found, each refused through stdin
-const XARGS = /xargs appends words/;
+const XARGS = nested("git", "xargs");
 
 test("refuses a git hook skip hidden by a line continuation, LF or CRLF", { timeout: 90000 }, () => {
   refusesAll(["git commit `\n-n", "git `\ncommit -n", "git commit `\r\n-n", "git `\r\ncommit -n", "timeout 5 git commit -m x `\n-n"], "PowerShell", SKIPS);
@@ -143,8 +119,8 @@ test("refuses a hook-guarded git subcommand run through xargs, which appends wor
 });
 
 test("a nested pwsh -c or iex is read with PowerShell's escapes", { timeout: 60000 }, () => {
-  refusesAll(["pwsh -c 'git commit -m \"C:\\x\\\" --no-verify'", "powershell -Command 'git commit -m \"C:\\x\\\" -n'"], "Bash", SKIPS);
-  refusesAll(["iex 'git commit -m \"C:\\x\\\" --no-verify'"], "PowerShell", SKIPS);
+  refusesAll(["pwsh -c 'git commit -m \"C:\\x\\\" --no-verify'", "powershell -Command 'git commit -m \"C:\\x\\\" -n'"], "Bash", NESTED);
+  refusesAll(["iex 'git commit -m \"C:\\x\\\" --no-verify'"], "PowerShell", NESTED);
 });
 
 // #391 security review round 2 (N1-N6): each bypass refused through stdin; the guards after them stay allowed
@@ -160,7 +136,8 @@ test("Bash: a backslash and a real line break (LF or CRLF) inside double quotes 
 
 test("refuses a git hook skip behind a wrapper option given abbreviated or in a short cluster", { timeout: 90000 }, () => {
   refusesAll(["timeout --k 1 5 git commit -n", "timeout -vk 1 5 git commit -n", "nice --adj 5 git commit -n",
-    "env --u X git commit -n", "stdbuf --out L git commit -n", "xargs -0n 1 git commit -n", "sudo -Eu root git commit -n"], "Bash", SKIPS);
+    "env --u X git commit -n", "stdbuf --out L git commit -n", "sudo -Eu root git commit -n"], "Bash", SKIPS);
+  refusesAll(["xargs -0n 1 git commit -n"], "Bash", XARGS);
 });
 
 test("refuses a git hook skip behind env's lone - (its -i)", { timeout: 30000 }, () => {
@@ -196,7 +173,8 @@ test("a wrapped harmless call, wrapper words as data, a here-doc message and xar
 // #391 security review round 4 (F1-F3, L4): each bypass refused through stdin; the guards after them stay allowed
 test("refuses a git hook skip whose wrapper option is unclear, even when its value names a program", { timeout: 90000 }, () => {
   refusesAll(["env --u gh git commit -n", "env --un gh git commit -n", "env --u node git push --no-verify",
-    "nohup env --u gh git commit -n", "env --u git sh -c 'git commit -n'", "echo a | xargs -rI gh git commit -n"], "Bash", SKIPS);
+    "nohup env --u gh git commit -n"], "Bash", SKIPS);
+  refusesAll(["env --u git sh -c 'git commit -n'", "echo a | xargs -rI gh git commit -n"], "Bash", /skips git hooks|can't be checked/);
   refusesAll(["env --u gh git diff --output=o.txt"], "Bash", OUTPUT);
   refusesAll(["env --u gh trickster setup"], "Bash", SETUP, true);
 });
@@ -214,7 +192,7 @@ test("Bash keeps a lone CR inside its word, so the value flag before it does not
 
 test("refuses a shell -c under xargs whose script holds the replace string or git", { timeout: 60000 }, () => {
   refusesAll(["echo 'commit -n' | xargs -I{} sh -c 'git {}'", "echo a | xargs -I{} bash -c 'git {}'",
-    "echo -n | xargs sh -c 'git commit \"$@\"' x"], "Bash", XARGS);
+    "echo -n | xargs sh -c 'git commit \"$@\"' x"], "Bash", nested("git", "(?:xargs|sh|bash)"));
 });
 
 test("a read-only git log with the replace string after --, and an xargs shell script without git, stay allowed", { timeout: 60000 }, () => {
