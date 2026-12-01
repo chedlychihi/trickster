@@ -3,6 +3,7 @@ const path = require("node:path");
 const { createHash } = require("node:crypto");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { retainLanes } = require("../lib/retention");
+const { fingerprint: contentOf } = require("../lanes/cache");
 const { ghJson } = require("../lib/gh");
 const { requireRepo, git } = require("./context");
 
@@ -20,18 +21,22 @@ function greens(ctx) {
   if (file?.sha && !all[file.sha]) all[file.sha] = file;
   return retainLanes(all, ctx.config?.state);
 }
-/** The lanes of `lanes` the saved green check of `sha` ran with the same command and files */
-function greenLanes(ctx, sha, lanes) {
+/** The lanes of `lanes` the saved green check of `sha` ran with the same command and files; with `root` (#399: the merged
+ *  checkout) also the same content of the lane's files there, an entry saved without that content never counts */
+function greenLanes(ctx, sha, lanes, { root } = {}) {
   const all = greens(ctx), entry = Object.hasOwn(all, sha) ? all[sha] : null;
   if (!entry?.fingerprints) return [];
-  return lanes.filter((lane) => entry.lanes?.includes(lane.name) && entry.fingerprints[lane.name] === fingerprint(lane));
+  return lanes.filter((lane) => entry.lanes?.includes(lane.name) && entry.fingerprints[lane.name] === fingerprint(lane)
+    && (!root || (entry.contents?.[lane.name] && entry.contents[lane.name] === contentOf(root, lane))));
 }
 function reusable(ctx, sha, lanes) {
   // An empty plan has no completed lane commands to reuse.
   return lanes.length && greenLanes(ctx, sha, lanes).length === lanes.length ? { sha, ...greens(ctx)[sha] } : null;
 }
-function save(ctx, sha, lanes) {
-  const entry = { sha, lanes: lanes.map((lane) => lane.name),
+/** `root`: the checkout the lanes ran in; each lane with files also keeps its content fingerprint there */
+function save(ctx, sha, lanes, { root } = {}) {
+  const contents = root ? Object.fromEntries(lanes.filter((lane) => Array.isArray(lane.files)).map((lane) => [lane.name, contentOf(root, lane)])) : undefined;
+  const entry = { sha, lanes: lanes.map((lane) => lane.name), ...(contents && { contents }),
     fingerprints: Object.fromEntries(lanes.map((lane) => [lane.name, fingerprint(lane)])), at: new Date().toISOString() };
   withLock(checkFile(ctx), () => writeJson(checkFile(ctx), { ...entry, greens: { ...greens(ctx), [sha]: entry } }));
   return entry;
