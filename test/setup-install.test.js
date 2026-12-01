@@ -1,5 +1,5 @@
 // Setup and install, part 1 (docs/specs/setup-install.md, Test plan): hook git-flags (git's arguments, not text
-// matching), the deny list trimmed with its settings repair, the hook registered. Later parts add their tests here.
+// matching) and the hook registered; the deny list and the allow list: test/setup-install-deny.test.js.
 // The hook runs as the plugin runs it: a child process with the PreToolUse JSON on stdin; exit 2 refuses.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -9,7 +9,6 @@ const { spawnSync } = require("node:child_process");
 
 const ROOT = path.join(__dirname, "..");
 const HOOK = path.join(ROOT, "scripts", "hooks", "git-flags.js");
-const lib = (name) => require(path.join(ROOT, "scripts", "lib", name));
 
 /** { code, stderr } of the hook for one command, as the Bash or the PowerShell tool */
 function run(command, tool = "Bash", extra = {}) {
@@ -243,86 +242,4 @@ test("trickster hook git-flags runs the same hook through the CLI", () => {
     input: JSON.stringify({ tool_input: { command: "git commit -n -m x" } }), encoding: "utf8", windowsHide: true, timeout: 20000,
   });
   assert.equal(child.status, 2, child.stderr);
-});
-
-// --- the deny list after part 1 ----------------------------------------------------------------------------------
-
-const TEXT_RULES = ["git * --no-verify*", "git commit * -n", "git commit * -n *", "*approvals.json*"]
-  .flatMap((rule) => [`Bash(${rule})`, `PowerShell(${rule})`]);
-const KEPT_PREFIX = ["git commit --no-verify:*", "git commit -n:*", "git push --no-verify:*"].flatMap((rule) => [`Bash(${rule})`, `PowerShell(${rule})`]);
-
-test("denyRules keeps the prefix rules and the guarded-branch pushes, and no text-matching rule", () => {
-  const { withDefaults } = lib("config");
-  const rules = lib("settings-deny").denyRules(withDefaults({ version: 1, trickster: "0.1.3", project: { name: "x" }, branches: { base: "main", live: "main" } }));
-  for (const rule of KEPT_PREFIX) assert.ok(rules.includes(rule), `kept: ${rule}`);
-  assert.ok(rules.includes("Bash(git push origin main:*)"));
-  for (const rule of TEXT_RULES) assert.ok(!rules.includes(rule), `removed: ${rule}`);
-});
-
-test("the settings deny rules for approvals.json are the Edit rule only", () => {
-  const { DENY } = require(path.join(ROOT, "scripts", "install", "plugin-settings"));
-  assert.deepEqual(DENY, ["Edit(**/trickster/approvals.json)"]);
-});
-
-test("the settings repair removes exactly the text rules once; the owner's rules and the kept ones stay", () => {
-  const { REPAIRS } = lib("migrations");
-  const repair = (settings) => REPAIRS.reduce((next, step) => step.settings ? step.settings(next) : next, structuredClone(settings));
-  const own = ["Bash(curl:*)", "Bash(git * --no-verify-docs*)", "Bash(rm -rf:*)"];
-  const before = { model: "x", permissions: { allow: ["Read"], ask: ["Bash(trickster approve:*)"], deny: [...own.slice(0, 1), ...TEXT_RULES, ...KEPT_PREFIX, "Edit(**/trickster/approvals.json)", ...own.slice(1)] } };
-  const after = repair(before);
-  assert.deepEqual(after.permissions.deny, [own[0], ...KEPT_PREFIX, "Edit(**/trickster/approvals.json)", ...own.slice(1)]);
-  assert.deepEqual(after.permissions.allow, ["Read"]);
-  assert.equal(after.model, "x");
-  assert.deepEqual(repair(after), after, "a second run changes nothing");
-});
-
-test("update runs the repair: prepareSettings drops the old text rules from a project's settings", (t) => {
-  const { prepareSettings } = require(path.join(ROOT, "scripts", "install", "plugin-settings"));
-  const top = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "trickster é ü "));
-  t.after(() => { try { fs.rmSync(top, { recursive: true, force: true, maxRetries: 3 }); } catch { /* never throws */ } });
-  fs.mkdirSync(path.join(top, ".claude"));
-  const file = path.join(top, ".claude", "settings.json");
-  fs.writeFileSync(file, JSON.stringify({ permissions: { deny: ["Bash(curl:*)", ...TEXT_RULES, ...KEPT_PREFIX] } }));
-  prepareSettings(top)();
-  const deny = JSON.parse(fs.readFileSync(file, "utf8")).permissions.deny;
-  for (const rule of TEXT_RULES) assert.ok(!deny.includes(rule), rule);
-  for (const rule of ["Bash(curl:*)", ...KEPT_PREFIX, "Edit(**/trickster/approvals.json)"]) assert.ok(deny.includes(rule), rule);
-});
-
-/** Claude Code's rule matching (the same reading as test/phase2-config.test.js): `prefix:*` is `prefix *` and the bare prefix */
-function denies(rules, shell, command) {
-  return rules.some((item) => {
-    const found = /^(\w+)\((.*)\)$/.exec(item);
-    if (!found || found[1] !== shell) return false;
-    const pattern = found[2].endsWith(":*") ? `${found[2].slice(0, -2)} *` : found[2];
-    const regex = pattern.split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*");
-    return (pattern.endsWith(" *") && pattern.indexOf("*") === pattern.length - 1 && command === pattern.slice(0, -2)) || new RegExp(`^${regex}$`, "s").test(command);
-  });
-}
-
-test("no pin loaded (the hook skipped): git commit -n and --no-verify are still refused by the kept prefix rules", () => {
-  const rules = lib("settings-deny").denyRules(lib("config").withDefaults({ version: 1, trickster: "0.1.3", project: { name: "x" }, branches: { base: "main", live: "main" } }));
-  for (const shell of ["Bash", "PowerShell"]) {
-    for (const command of ["git commit -n", "git commit -n -m x", "git commit --no-verify -m x", "git push --no-verify origin x"]) {
-      assert.equal(denies(rules, shell, command), true, `${shell}: ${command}`);
-    }
-    assert.equal(denies(rules, shell, 'git commit -m "x --no-verify"'), false, "a message naming the flag is no longer denied");
-  }
-});
-
-// #383: the git rules of the allow list, read as Claude Code matches them: git status in both shells, fetch and branch
-// only as the exact commands, so an option that deletes a branch, runs a command or moves a ref still prompts; owner
-// 30-11: diff, log and show prompt (their --output bypasses are story #388)
-test("the allow list lets git status through and no diff, log, show or fetch and branch command with other options", () => {
-  const { ALLOW } = require(path.join(ROOT, "scripts", "install", "plugin-settings"));
-  for (const shell of ["Bash", "PowerShell"]) {
-    for (const command of ["git status", "git status --short", "git fetch origin", "git fetch origin main", "git branch --list", "git branch --show-current"]) {
-      assert.equal(denies(ALLOW, shell, command), true, `${shell} allows: ${command}`);
-    }
-    for (const command of ["git log --oneline -n 3", "git diff HEAD", "git show HEAD",
-      "git branch --list --no-list -D main", "git branch --list -D x", "git fetch --upload-pack=calc origin", "git fetch --upload-p=calc .",
-      "git fetch . +HEAD:refs/tags/v0.1.0", "git fetch origin --update-head-ok +x:main", "git fetch origin main --upload-pack=calc"]) {
-      assert.equal(denies(ALLOW, shell, command), false, `${shell} prompts: ${command}`);
-    }
-  }
 });

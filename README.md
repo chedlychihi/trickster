@@ -65,7 +65,9 @@ only as exact commands, six read-only PowerShell helpers; never an arbitrary-cod
 yes; `trickster update` prints an `offer:` line with every rule not yet allowed and `trickster doctor` a `hint:` line;
 `trickster setup --allow` writes them later (#294, #383; the old `--allow <from>` still works). Claude Code asks
 before every `trickster setup`; hook `git-flags` refuses it to a subagent, refuses git's `--output`, and `writeJson`
-never writes through a linked `.claude` folder or settings file.
+never writes through a linked `.claude` folder or settings file. The hook judges a call behind the wrappers Claude
+Code strips (`time`, `nohup`, `timeout`, `nice`, `env`, `stdbuf`, `command`, `xargs`) and reads a PowerShell command
+with PowerShell's escapes (#388).
 Setup/install part 1 (#19): the Bash/PowerShell `git-flags` hook checks git arguments and approvals-file write targets;
 commit messages naming `--no-verify` and reads of `approvals.json` pass. Update removes the four old text rules in both
 shells, preserving owner rules. Guarded-branch push, `core.hooksPath`, and commit/push hook-skip prefix deny rules stay
