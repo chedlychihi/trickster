@@ -8,7 +8,8 @@ const path = require("node:path");
 const { put, read } = require("./helpers/lanes");
 const { fixture } = require("./helpers/codex");
 
-const NORMAL = os.constants.priority.PRIORITY_NORMAL ?? 0;
+// #390: outside Away the job inherits the runner's class (Windows), so a check started below normal still passes
+const RUNNER = os.getPriority();
 const LOW = os.constants.priority.PRIORITY_BELOW_NORMAL;
 
 /** A Codex job in the given mode; its fake writes its own priority as the report */
@@ -27,10 +28,10 @@ test("a Codex job in Away starts below normal with the default awayPriority", (t
   assert.equal(priorityOf(t, "away"), LOW);
 });
 
-test("a Codex job in Away stays at normal when modes.awayPriority is normal", (t) => {
-  assert.equal(priorityOf(t, "away", { awayPriority: "normal" }), NORMAL);
+test("a Codex job in Away keeps the runner's priority when modes.awayPriority is normal", (t) => {
+  assert.equal(priorityOf(t, "away", { awayPriority: "normal" }), RUNNER);
 });
 
-test("a Codex job outside Away starts at normal priority", (t) => {
-  assert.equal(priorityOf(t, null), NORMAL);
+test("a Codex job outside Away starts at the runner's priority", (t) => {
+  assert.equal(priorityOf(t, null), RUNNER);
 });
