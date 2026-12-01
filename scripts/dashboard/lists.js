@@ -1,12 +1,9 @@
-// The to-do list (the story list as `trickster story list` groups it: Needs you, Agents working, Next ranked, Waiting
-// merge, On hold, then Inbox and the latest Done, with the + Idea box) and Today (what needs you, the agents at work,
-// the last check, what was done today, the session's hand-off and the Plan from the batch, planner.js).
+// The to-do list: the story list as `trickster story list` groups it (Needs you, Agents working, Next ranked, Waiting
+// merge, On hold, then Inbox and the latest Done), with the + Idea box.
 // Tests: test/phase6-dashboard.test.js.
 const { statesOf } = require("../story/stages");
-const { esc, ago, day } = require("./html");
-const { planHtml } = require("./board-head");
-const { card, needsBlock, needsYou } = require("./board");
-const { runningRows } = require("./running");
+const { esc } = require("./html");
+const { card } = require("./board");
 const { cardContext } = require("./board-card");
 const { oldDone } = require("../story/moves");
 
@@ -22,24 +19,4 @@ function todoPage(state) {
     + `${state.list.foreign?.length ? `<section class="card" data-group="foreign"><h2>Other clone</h2><ul>${state.list.foreign.map((one) => `<li>${esc(one.ref)} ${esc(one.title)}${one.pr ? ` · PR #${esc(one.pr)}` : ""}</li>`).join("")}</ul></section>` : ""}`;
 }
 
-/** The last check's lanes as one line each */
-function lastCheck(checks, now) {
-  const run = checks[0];
-  if (!run) return '<p class="empty">No checks yet.</p>';
-  return `<p class="faint">${esc(ago(run.at, now))} · <a href="/runs/${esc(run.id)}">open</a></p><ul>${run.lanes.map((lane) => `<li data-lane="${esc(lane.name)}" data-state="${esc(lane.status)}">${esc(lane.name)} <span class="pill ${esc(lane.status)}">${esc(lane.status)}</span></li>`).join("")}</ul>`;
-}
-
-/** Today's page */
-function todayPage(state) {
-  const { list, now } = state;
-  const start = new Date(now).setHours(0, 0, 0, 0);
-  const doneToday = list.items.filter((item) => item.stage === "done" && Date.parse(item.doneAt) >= start);
-  const session = state.session?.text ? `<pre>${esc(state.session.text)}</pre><p class="faint">${esc(day(state.session.at))}</p>` : '<p class="empty">No hand-off saved.</p>';
-  return `${needsBlock(needsYou(list.items, state.prs, state)) || '<section class="card"><h2>Needs you</h2><p class="empty">Nothing waits on you.</p></section>'}`
-    + `<div class="grid"><section class="card"><h2>Running now</h2>${runningRows(state.agents, state)}</section><section class="card"><h2>Last check</h2>${lastCheck(state.checks, now)}</section></div>`
-    + `<div class="grid"><section class="card"><h2>Done today (${doneToday.length})</h2>${doneToday.map((item) => `<a href="/story/${item.id}">#${item.id} ${esc(item.title)}</a>`).join("<br>") || '<p class="empty">Nothing yet.</p>'}</section>`
-    + `<section class="card" data-session><h2>Session hand-off</h2>${session}</section></div>`
-    + `<section class="card"><h2>Plan</h2>${planHtml(state)}</section>`;
-}
-
-module.exports = { todoPage, todayPage };
+module.exports = { todoPage };

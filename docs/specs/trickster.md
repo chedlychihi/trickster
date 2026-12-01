@@ -722,6 +722,9 @@ cache into the runner's AbortSignal. `dashboard.wip` and `dashboard.stageHints` 
 Open: supplied-test conflicts, full-suite and short-path checks, the browser comparison and Windows process-tree Stop.
 Dashboard part 4 (#75), built: the story panel (dashboard-part4.md) and its five POST routes plus the picture GET.
 Open: a page extension's module is loaded without the per-clone approval (phase 5's).
+Dashboard components part 1 (#365, [dashboard-components](dashboard-components.md)), built: the dead builders (Today,
+the head pipeline, the lifecycle chips and step groups, the Running now list), the phone (640 px) and 900 px blocks, dead
+classes and overridden declarations removed; wide screens only. Test: `test/dashboard-ui-styles.test.js`.
 Kind and fact extensions built (Spec values, "Kind and fact extensions"): a
 project's own story kinds (`like` for the branch prefix, skipped stages and tests-first gate) and fact kinds
 (`requires`), a stage's `endsWith` checked against both, `story fact` recording an extension fact (so it ends its

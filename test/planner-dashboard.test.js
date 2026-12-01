@@ -1,11 +1,10 @@
 // The planner on the dashboard (docs/specs/planner.md, "Shows in", Test plan "Dashboard", story #87): the head's
-// `<details data-plan>` (board-head.js filters) and the card of lists.js todayPage read the batch: "Plan", the goal, the
+// `<details data-plan>` (board-head.js filters) reads the batch (Today's card left with #365): "Plan", the goal, the
 // next 3 path stories, the parallel lanes and the parked count, every text escaped; no batch: "No plan yet: say
 // replan"; "Next 2 hours" gone. Pure renders of a hand-made state (data.js's shape), no server.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { filterRow: filters } = require("../scripts/dashboard/board-head");
-const { todayPage } = require("../scripts/dashboard/lists");
 
 const NOW = Date.parse("2026-11-27T10:00:00Z");
 const T = { timeout: 10000 };
@@ -16,7 +15,6 @@ function stateOf(batch) {
 }
 const BATCH = { name: "Plan", goal: "Ship <b>&</b> rest", ids: [3, 1, 2, 4], at: "2026-11-27T09:00:00Z" };
 const planOf = (html) => { const found = /<details\b[^>]*data-plan[^>]*>[\s\S]*?<\/details>/.exec(html); assert.ok(found, "a data-plan block"); return found[0]; };
-const cardOf = (html) => { const found = /<section\b[^>]*>\s*<h2>Plan\b[\s\S]*?<\/section>/.exec(html); assert.ok(found, `a Plan card in:\n${html}`); return found[0]; };
 
 function checkPlan(block) {
   assert.match(block, /Plan/);
@@ -42,11 +40,4 @@ test("head: without a batch the Plan says 'No plan yet: say replan'", T, () => {
   const html = filters(stateOf(null), {});
   assert.match(planOf(html), /No plan yet: say replan/);
   assert.doesNotMatch(html, /Next 2 hours/);
-});
-
-test("Today's card: with a batch the Plan, without one 'No plan yet: say replan'; no 'The next 2 hours'", T, () => {
-  checkPlan(cardOf(todayPage(stateOf(BATCH))));
-  const plain = todayPage(stateOf(null));
-  assert.match(cardOf(plain), /No plan yet: say replan/);
-  assert.doesNotMatch(plain, /next 2 hours/i);
 });

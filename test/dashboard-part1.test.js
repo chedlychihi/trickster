@@ -1,5 +1,5 @@
 // Dashboard part 1 (docs/specs/dashboard.md, "Spec values", Part 1, story #59): the colour tokens, the stage marks and
-// glyphs, the icon set, the shell (two sidebar groups, the head line, the phone top bar) and the project theme
+// glyphs, the icon set, the shell (two sidebar groups, the head line; desktop only since #365) and the project theme
 // (`dashboard.theme`). Dark only. Modules are required inside each test: a module not built yet fails its own tests.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -158,16 +158,6 @@ test("the head shows 'N agents · M checks running'", async (t) => {
   assert.match(facts(html), /^2 agents · 0 checks running$/);
   const quiet = await page(t, {});
   assert.match(facts(quiet), /^0 agents · 0 checks running$/);
-});
-
-test("look.css turns the sidebar into a scrolling top row under 640 px and hides the search box and the More heading", () => {
-  const text = squash(css());
-  const at = text.indexOf("@media(max-width:640px){");
-  assert.ok(at >= 0, "no phone media rule");
-  const phone = text.slice(at); // shortcut: the rest of the file; the rule is the last block in look.css
-  assert.match(phone, /\.side\{[^}]*flex-direction:row/);
-  assert.match(phone, /\.search[^{]*\{[^}]*display:none/);
-  assert.match(phone, /summary[^{]*\{[^}]*display:none/);
 });
 
 // ---------- the project theme
