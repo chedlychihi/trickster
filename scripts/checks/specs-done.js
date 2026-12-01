@@ -1,3 +1,4 @@
+// Specs check: a finished story has its spec Status marked done.
 const fs = require("node:fs");
 const path = require("node:path");
 const { slash } = require("./files");

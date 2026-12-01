@@ -83,7 +83,9 @@ test("a scrubbed lane sees the spec's base names and env.pass, without inherited
   assert.equal(result.status, "green"); const seen = JSON.parse(result.output.trim());
   const has = (name) => Object.keys(seen).some((key) => (windows ? key.toUpperCase() === name.toUpperCase() : key === name));
   assert.equal(has("LANE_ALLOWED"), windows);
-  for (const name of ["LANE_SECRET", "NODE_OPTIONS", "TRICKSTER_PARENT_PID"]) assert.equal(has(name), false, name);
+  for (const name of ["LANE_SECRET", "TRICKSTER_PARENT_PID"]) assert.equal(has(name), false, name);
+  // #379: NODE_OPTIONS holds only the runner's test-reporter options, never the inherited --trace-warnings
+  assert.match(seen.NODE_OPTIONS ?? "", /^(?:\s*"--test-reporter(?:-destination)?=[^"]*")*$/);
   // the spec's list (Spec values, "Process safety") plus PATHEXT on Windows, where the parent has them
   const spec = windows ? "PATH USERPROFILE TEMP TMP SystemRoot APPDATA LOCALAPPDATA ProgramFiles ProgramData ComSpec USERNAME PATHEXT" : "PATH HOME TEMP TMP";
   for (const name of spec.split(" ")) if (Object.keys(process.env).some((key) => key.toUpperCase() === name.toUpperCase())) assert.ok(has(name), name);

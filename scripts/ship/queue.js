@@ -1,3 +1,4 @@
+// Ship queue: one merge at a time, with its lock and waiting entries.
 const path = require("node:path");
 const { randomUUID } = require("node:crypto");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");

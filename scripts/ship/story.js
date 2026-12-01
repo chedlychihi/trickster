@@ -1,3 +1,4 @@
+// Ship-side story helpers: the story of a branch or PR, read from the store.
 const { openStore } = require("../story/store");
 const { parseRef, refIn, refOf } = require("../story/clone");
 

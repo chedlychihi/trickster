@@ -1,3 +1,4 @@
+// `trickster merge`: the local merge gate and the merge of an approved PR.
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");

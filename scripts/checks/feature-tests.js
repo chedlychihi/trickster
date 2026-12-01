@@ -1,3 +1,4 @@
+// Feature-tests gate: a branch changing code has its tests written first and changed too.
 const { needsTests, testsWrittenOf } = require("../story/cards");
 const { slash, under, matches, git, names } = require("./files");
 

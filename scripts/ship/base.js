@@ -1,3 +1,4 @@
+// Base sync of the ship flow: fetches and validates the base branch before a merge or ship.
 const { git } = require("./context");
 
 function syncBase(root, base) {

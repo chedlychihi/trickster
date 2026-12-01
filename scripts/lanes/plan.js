@@ -1,3 +1,4 @@
+// Lane plan: which lanes a change needs from its changed files and the lane globs.
 const { execFileSync } = require("node:child_process");
 
 function glob(raw) {

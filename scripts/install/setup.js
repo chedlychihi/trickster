@@ -2,7 +2,7 @@
 // it proposes from the repository (files, git refs and PATH only: nothing runs, nothing is written); Claude shows the
 // owner one summary through the question tool. `--answers <file>` then writes, after that OK: .claude/settings.json
 // (the plugin pin, the `ask` rule for `trickster approve`, and trickster's allow list when `extras.allow` is true;
-// `--allow <from>` writes only the rules the pinned copy of that version lacks, update's offer), .gitignore (the state folder, once), trickster.config.json,
+// `--allow` writes every rule of it not yet allowed, on the owner's yes later or to update's offer), .gitignore (the state folder, once), trickster.config.json,
 // the CLAUDE.md Workflow block (once) and the clone letter. Invalid settings or answers are named before anything is
 // written. No lane command runs at setup: the first `trickster check` runs the lanes the owner approved
 // (`trickster approve <lane>`). The pinned copy (`trickster update`) and the git hooks (`trickster doctor --git-hooks`)
@@ -19,7 +19,7 @@ const { readJson, writeJson, writeText } = require("../lib/artifacts");
 const { cloneIdOf, setCloneId } = require("../story/clone");
 const { ownHooks } = require("../lib/git-hooks");
 const { analyse } = require("./analyse");
-const { prepareSettings, allowSince, SETTINGS, ALLOW } = require("./plugin-settings");
+const { prepareSettings, SETTINGS, ALLOW } = require("./plugin-settings");
 const { resolve } = require("../lib/overrides");
 
 const VERSION = require("../../package.json").version;
@@ -138,26 +138,25 @@ function apply(root, answers, { out = console.log, err = (line) => process.stder
   return 0;
 }
 
-/** `setup --allow <from>`, on the owner's yes to update's offer: writes the allow rules the pinned copy of `from` lacks */
+/** `setup --allow`, on the owner's yes (later, or to update's offer): writes every allow rule not yet allowed. The old
+ * form `--allow <from>` (#294) is still accepted: `<from>` must be a version, nothing else reads it. */
 function allowFrom(root, from, out) {
-  if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(from)) throw new Error(`--allow needs the version the update moved from, not ${from}`);
+  if (from !== undefined && !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(from)) throw new Error(`--allow takes no argument (the old form takes a version, not ${from})`);
   const top = topOf(root);
   const configFile = path.join(top, CONFIG_FILE);
   const current = fs.existsSync(configFile) ? readJson(configFile, {}, { warn: () => {} }) || {} : {};
-  const copy = path.join(stateDir(top, { config: withDefaults(validateConfig(current).length ? {} : current) }), "pkg", `v${from}`);
-  const rules = allowSince(copy);
-  if (!rules) throw new Error(`no pinned copy of trickster ${from} in ${copy}: nothing written (run it with the version update's offer named)`);
-  const save = prepareSettings(top, VERSION, current.channel, rules);
+  const save = prepareSettings(top, VERSION, current.channel, ALLOW);
   save();
   out(save.added.length ? `${SETTINGS}: allowed ${save.added.join(", ")}` : `${SETTINGS}: nothing new to allow`);
+  if (save.overridden.length) out(`${SETTINGS}: your own ask or deny rules override ${save.overridden.join(", ")} (left as they are)`);
   return 0;
 }
 
-/** `trickster setup --detect | --answers <file> | --allow <from> | --shim | --remove-shim` (the shim: on the user's yes, scripts/install/shim.js) */
+/** `trickster setup --detect | --answers <file> | --allow | --shim | --remove-shim` (the shim: on the user's yes, scripts/install/shim.js) */
 function main(args, { cwd = process.cwd(), out = console.log, err = (line) => process.stderr.write(`${line}\n`) } = {}) {
   try {
     if (args.length === 1 && args[0] === "--detect") { out(JSON.stringify(detect(cwd), null, 2)); return 0; }
-    if (args.length === 2 && args[0] === "--allow") return allowFrom(cwd, args[1], out);
+    if (args[0] === "--allow" && args.length <= 2) return allowFrom(cwd, args[1], out);
     if (args.length === 1 && (args[0] === "--shim" || args[0] === "--remove-shim")) return require("./shim").main(args, { out });
     if (args.length === 2 && args[0] === "--answers") {
       let answers;
@@ -165,7 +164,7 @@ function main(args, { cwd = process.cwd(), out = console.log, err = (line) => pr
       return apply(cwd, answers, { out, err });
     }
   } catch (error) { err(`trickster setup: ${error.message}`); return 1; }
-  err("trickster setup --detect | --answers <file> | --allow <from> | --shim | --remove-shim (type /trickster:setup in Claude Code)");
+  err("trickster setup --detect | --answers <file> | --allow | --shim | --remove-shim (type /trickster:setup in Claude Code)");
   return 1;
 }
 

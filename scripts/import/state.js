@@ -1,3 +1,4 @@
+// Import state: the story store read and the list prepared for a publish.
 const fs = require("node:fs");
 const path = require("node:path");
 const { openStore } = require("../story/store");
