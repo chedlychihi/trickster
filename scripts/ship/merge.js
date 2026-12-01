@@ -45,14 +45,14 @@ function openHead(pr) {
   if (!/^[a-f0-9]{40}$/i.test(pr.headRefOid)) throw new Error("PR has no valid head sha");
 }
 
-/** Whether the PR's own commits, read at its fetched head (never the local branch), are test files only: no tests-written fact is needed then */
+/** Whether the PR's own commits, read at its fetched head (never the local branch), are test-only or docs-only (net diff too): no tests-written fact is needed then */
 function testOnlyAtHead(ctx, gate, pr) {
-  const { branchCommits, testOnly } = require("../checks/feature-tests");
+  const { branchExempt } = require("../checks/feature-tests");
   const ref = `refs/trickster-merge/tests-${process.pid}-${pr.number}`;
   try {
     git(ctx.root, "fetch", "--quiet", "origin", `+refs/pull/${pr.number}/head:${ref}`);
     if (git(ctx.root, "rev-parse", ref).trim().toLowerCase() !== pr.headRefOid.toLowerCase()) return false;
-    return testOnly(branchCommits(ctx.root, { config: gate.config }, ref), gate.config);
+    return branchExempt(ctx.root, { config: gate.config }, ref);
   } catch (error) {
     console.log(`PR #${pr.number}: head not read (${error.message}); it needs its tests-written fact`);
     return false;
@@ -73,7 +73,7 @@ function ready(ctx, gate, repo, pr, { approved = false } = {}) {
   const format = checkBody(pr.body, gate.template);
   if (!format.ok) throw new Error(format.errors.join("\n"));
   const { story, store } = linkedStory(ctx.root, gate.config, { number: pr.number, title: pr.title, branch: pr.headRefName });
-  if (story && needsTests(story, gate.config) && !testsWrittenOf(store, story.id) && !testOnlyAtHead(ctx, gate, pr)) throw new Error(`#${story.id} has no tests-written fact`);
+  if (story && needsTests(story, gate.config) && !testsWrittenOf(store, story.id, pr.headRefName) && !testOnlyAtHead(ctx, gate, pr)) throw new Error(`#${story.id} has no tests-written fact`);
   if (story && gate.config.ui?.lookStep && !hasFact(store, story.id, "look-ok", "you"))
     throw new Error(`#${story.id} needs the user's Look OK before merge (the owner records it: trickster story fact ${story.id} look-ok --by you; an agent's is refused)`);
   // risky route (#392): the security-reviewer's latest verdict at the PR head is APPROVED; none blocks as CHANGES does

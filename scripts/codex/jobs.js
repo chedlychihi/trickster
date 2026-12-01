@@ -65,7 +65,7 @@ async function run(root, text, { env = process.env, timeoutMinutes: flag } = {})
   try {
     const old = readJob(store, item.id);
     if (old && !replaceable(old)) throw new Error("This story already has a Codex job; collect and review it before creating another story");
-    const branch = Cards.testsWrittenOf(store, item.id)?.data.branch || item.link?.branch || branchName(item, store.clone(), store.config.branches.prefixes, store.kinds);
+    const branch = item.link?.branch || Cards.testsWrittenOf(store, item.id)?.data.branch || branchName(item, store.clone(), store.config.branches.prefixes, store.kinds);
     if (store.config.branches.protected.includes(branch)) throw new Error(`Codex cannot use protected branch ${branch}`);
     // no local story branch: start from origin/<base>; clone() creates the branch in the clone
     const base = [`refs/heads/${branch}`, `refs/remotes/origin/${store.config.branches.base}`].map((ref) => {
