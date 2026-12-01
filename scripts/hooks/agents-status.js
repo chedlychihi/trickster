@@ -217,16 +217,19 @@ function stop(input, ctx) {
   const risky = ctx.store.read().items.find((one) => one.id === id)?.route?.path === "risky";
   let approved = !risky && role === "card-reviewer" && (parsed.verdict ? parsed.verdict.verdict === "APPROVED" : !blocked("verdict") && /^APPROVED/.test(report));
   if (approved) fact(ctx, id, "approved", { agentId });
-  const said = parsed.verdict && { role, verdict: parsed.verdict.verdict, sha: head?.head || parsed.verdict.sha };
-  const both = (facts) => ["card-reviewer", "security-reviewer"].every((who) => require("../story/facts").verdictAt(facts, id, who, said.sha) === "APPROVED");
+  const said = parsed.verdict && head && { role, verdict: parsed.verdict.verdict, sha: head.head }; // only on the branch's resolved head (prefix checked above)
+  let risen = false; const refs = [String(id), require("../story/clone").refOf(id, ctx.store.clone())];
+  const both = (facts) => ["card-reviewer", "security-reviewer"].every((who) => require("../story/facts").verdictAt(facts, refs, who, said.sha) === "APPROVED");
   for (const one of bad) log("finding", `fact line not recorded: "${clip(one.line, 150)}": ${one.why}`, { sha: /commit=([0-9a-f]{7,40})/i.exec(one.line)?.[1] || "none" });
-  if (parsed.verdict) log("report", `${role}: ${parsed.verdict.verdict} sha=${parsed.verdict.sha}${report ? ` (${report})` : ""}`, { role, ...parsed.verdict },
+  const logged = parsed.verdict && log("report", `${role}: ${parsed.verdict.verdict} sha=${parsed.verdict.sha}${report ? ` (${report})` : ""}`, { role, ...parsed.verdict },
     () => {
+      if (!said) return [];
       const before = require("../story/facts").readFacts(ctx.store.factsFile).facts, added = { story: String(id), kind: "verdict", by: "hook", data: said };
-      if (risky && !both(before) && both([...before, added])) approved = true;
+      risen = risky && !both(before) && both([...before, added]);
       return [added];
     });
-  else if (report) note(`${role}: ${report}`);
+  if (!parsed.verdict && report) note(`${role}: ${report}`);
+  if (risen && !logged?.error) approved = true; // a refused write records nothing: no approval from it
   if (risky && approved) fact(ctx, id, "approved", { agentId, sha: said.sha });
   if (approved) note(require("../ship/auto-ship").autoShip(ctx.root, ctx.store, id)); // #228
   return 0;

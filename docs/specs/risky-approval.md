@@ -22,9 +22,10 @@ worked there, and ship's sync left a half-done merge.
   APPROVED with the same `sha=` in their verdict lines. A CHANGES or BLOCKED from either on that SHA writes no fact.
   Auto-ship starts only when that fact is written.
 - Where verdicts are read (fix round 1): the hook writes each reviewer's verdict as a `verdict` fact { role, verdict,
-  sha } with the branch's full head sha; it is a core kind, so `story fact` refuses it by hand (only the main
+  sha } with the branch's full head sha, only when the branch resolves and the reviewer's sha is a prefix of its head; it is a core kind, so `story fact` refuses it by hand (only the main
   conversation's `--force`). The approved rule and the merge gate read only these facts and compare the full sha; a
-  story-log report anyone can type counts for nothing.
+  story-log report anyone can type counts for nothing. A verdict counts only for the story's exact ref (another clone's
+  story with the same number never), and the approved fact only when the report's write succeeded.
 - Train and `merge <pr>`: a risky PR whose story has no security-reviewer APPROVED report on the PR head SHA is not
   ready: `PR #<n> not ready: risky route needs the security-reviewer's APPROVED at <short sha>`.
 - Busy worktree: auto-ship does not start when another agent on the same story is still in the active-agents list
@@ -45,7 +46,7 @@ worked there, and ship's sync left a half-done merge.
 ## Status
 
 Built (#392): the hook's approved rule, `ready`'s risky line and auto-ship's busy-worktree skip; fix round 1 (security
-review): hook-only `verdict` facts on the full sha, more busy states; the 16 tests pass.
+review): hook-only `verdict` facts on the full sha, more busy states; fix round 2: a verdict only on a resolved head, exact refs, no approval from a refused write; the 18 tests pass.
 Tests first: `test/journeys/risky-approval.test.js` (8 failing, 3 guards pass), the commit "Tests first: #392 risky route
 ships and merges only with the security approval".
 

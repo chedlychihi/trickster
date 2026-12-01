@@ -75,8 +75,8 @@ function authorProblem(fact, stateDir, id) {
   return item?.route?.path === "tiny" ? null : `#${id} is not on the tiny route: the test-writer records tests-written`;
 }
 
-/** The latest verdict `role` gave story `id` on commit `sha` (the full sha, never a prefix) from the hook's verdict facts, else null (#392) */
-const verdictAt = (facts, id, role, sha) => (/^[0-9a-f]{40,64}$/i.test(String(sha)) && facts.findLast((one) => one.kind === "verdict" && String(one.story).replace(/^[a-z]-/, "") === String(id)
+/** The latest verdict `role` gave the story (`refs`: its exact refs, as merge.js hasFact) on commit `sha` (the full sha, never a prefix) from the hook's verdict facts, else null (#392) */
+const verdictAt = (facts, refs, role, sha) => (/^[0-9a-f]{40,64}$/i.test(String(sha)) && facts.findLast((one) => one.kind === "verdict" && refs.includes(String(one.story))
   && one.data?.role === role && String(one.data.sha).toLowerCase() === String(sha).toLowerCase())?.data.verdict) || null;
 
 /** A forced fact sets only a stage (one of the stages), an agent (a role, or none) or a PR (its number, or none) */
