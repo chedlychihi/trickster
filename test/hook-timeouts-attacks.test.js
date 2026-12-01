@@ -22,6 +22,7 @@ const { CLAUDE_PROJECT_DIR: _unset, ...ENV } = process.env;
 const gates = (cwd, input, timeout = 60000) => spawnSync(process.execPath, [GATES], {
   input: typeof input === "string" ? input : JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "Bash", cwd, ...input }), cwd: os.tmpdir(), env: ENV, encoding: "utf8", windowsHide: true, timeout,
 });
+const HUNG_MS = 20000; // a gate that has not answered by now is hung
 const bash = (command, more = {}) => ({ tool_input: { command, ...more } });
 
 // ---------- A1: git-flags first, pr-format last and bounded
@@ -61,14 +62,14 @@ test("A1: a --body-file that is a named pipe nobody writes to cannot make a late
   let stderr = "";
   child.stderr.on("data", (chunk) => { stderr += chunk; });
   child.stdin.end(JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "Bash", cwd: dir, tool_input: { command: `gh pr create --title x --body-file ${pipe} ; git commit --no-verify -m x` } }));
-  const code = await new Promise((resolve) => { const timer = setTimeout(() => resolve("hung"), 20000); child.on("close", (status) => { clearTimeout(timer); resolve(status); }); });
+  const code = await new Promise((resolve) => { const timer = setTimeout(() => resolve("hung"), HUNG_MS); child.on("close", (status) => { clearTimeout(timer); resolve(status); }); });
   assert.equal(code, 2, `refused within 20 s (stderr: ${stderr})`);
   assert.match(stderr, /skips git hooks/);
   // the pipe alone (nothing else refuses): pr-format never reads it, so the hook answers 0 within 20 s
   const alone = require("node:child_process").spawn(process.execPath, [GATES], { cwd: dir, windowsHide: true, stdio: ["pipe", "ignore", "ignore"] });
   t.after(() => alone.kill());
   alone.stdin.end(JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "Bash", cwd: dir, tool_input: { command: `gh pr create --title x --body-file ${pipe}` } }));
-  const status = await new Promise((resolve) => { const timer = setTimeout(() => resolve("hung"), 20000); alone.on("close", (done) => { clearTimeout(timer); resolve(done); }); });
+  const status = await new Promise((resolve) => { const timer = setTimeout(() => resolve("hung"), HUNG_MS); alone.on("close", (done) => { clearTimeout(timer); resolve(done); }); });
   assert.equal(status, 0, "the pipe is never read");
 });
 
@@ -195,4 +196,40 @@ test("B1: a hook that runs past pinned.js's timeout refuses a git commit or push
   // the timeout kills the hook's own process too (bin/trickster.js's spawn is bounded): it never gets to its 3 s write
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 4000);
   assert.equal(fs.existsSync(marker), false, "the hook was stopped, not left running");
+});
+
+// ---------- review round 1
+test("R1: a gate that throws on a git commit or push refuses (exit 2); on another command the loop goes on with a stderr line", () => {
+  const { runGates } = require("../scripts/hooks/shell-gates");
+  const io = () => { const seen = { err: [] }; return { seen, err: (text) => seen.err.push(text), out: () => {} }; };
+  const boom = { name: "boom", check: () => { throw new Error("kaboom"); } };
+  const fine = { name: "fine", check: () => ({ code: 0 }) };
+  for (const command of ["git commit --no-verify -m x", "git push origin feature/x"]) {
+    const seen = io();
+    assert.equal(runGates({ tool_input: { command } }, [boom, fine], seen), 2, command);
+    assert.match(seen.seen.err.join(""), /boom/);
+  }
+  assert.equal(runGates({ tool_input: { command: "ls" } }, [boom, fine], io()), 0);
+});
+
+test("R1: TRICKSTER_HOOK_TIMEOUT_MS must be a finite number; the bin's bound is at least 1 ms (0 would mean no limit)", () => {
+  const { hookMs } = require("../hooks/pinned.js");
+  assert.equal(hookMs({ TRICKSTER_HOOK_TIMEOUT_MS: "Infinity" }), 50000);
+  assert.equal(hookMs({ TRICKSTER_HOOK_TIMEOUT_MS: "abc" }), 50000);
+  assert.equal(hookMs({}), 50000);
+  assert.equal(hookMs({ TRICKSTER_HOOK_TIMEOUT_MS: "1" }), 1);
+  const run = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "hook", "shell-gates"], {
+    input: JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "ls" } }),
+    env: { ...ENV, TRICKSTER_HOOK_TIMEOUT_MS: "1" }, encoding: "utf8", windowsHide: true, timeout: 30000,
+  });
+  assert.equal(run.status, 124, `a 1 ms limit kills the hook, not "no limit": ${run.stderr}`);
+});
+
+test("R1: readBody refuses a link to a regular file", (t) => {
+  const { readBody } = require("../scripts/hooks/pr-format");
+  const dir = folder(t);
+  fs.writeFileSync(path.join(dir, "ok.md"), "## A\n");
+  try { fs.symlinkSync(path.join(dir, "ok.md"), path.join(dir, "link.md")); } catch (error) { t.skip(`no symlink here (${error.code})`); return; }
+  assert.equal(readBody(dir, "ok.md"), "## A\n");
+  assert.equal(readBody(dir, "link.md"), null);
 });

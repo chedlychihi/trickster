@@ -130,3 +130,12 @@ test("B2: the late path's gh call is bounded (8 s): a gh that never answers ends
   assert.ok(Date.now() - started < 30000, `the hook finished in ${Date.now() - started} ms, not after gh's 40 s`);
   assert.equal(p.factsOf("approved").length, 0);
 });
+
+test("R1: gh failing at Waiting merge: a CHANGES report still writes its fail-closed CHANGES fact; an APPROVED approves nothing", T, (t) => {
+  const p = late(t);
+  p.env.FAKE_GH_DOWN = "1";
+  p.changes(["a finding"]);
+  assert.deepEqual(p.verdicts().map((one) => one.data.verdict), ["CHANGES"], "the CHANGES round counts although GitHub is down");
+  p.verdict("card-reviewer", "APPROVED", { sha: p.pr });
+  assert.equal(p.factsOf("approved").length, 0);
+});

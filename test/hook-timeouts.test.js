@@ -74,3 +74,8 @@ test("shell-gates: a subagent's call, unreadable input and an empty command pass
   const bad = spawnSync(process.execPath, [path.join(HOOKS, "shell-gates.js")], { input: "not json", encoding: "utf8", windowsHide: true, timeout: 60000 });
   assert.equal(bad.status, 0, bad.stderr);
 });
+
+test("hooks.json: the SubagentStop agents-status hook (the late verdict's gh call) has a 60 s timeout", () => {
+  const { hooks } = JSON.parse(fs.readFileSync(path.join(ROOT, "hooks", "hooks.json"), "utf8"));
+  for (const hook of hooks.SubagentStop.flatMap((entry) => entry.hooks)) assert.equal(hook.timeout, 60, stubName(hook));
+});
