@@ -207,6 +207,10 @@ last PR and one tag marks the group. One merge (single or train) runs per reposi
 command names once lanes name test files; this repo's lanes are split (ship, install, lib, …) so a ship runs only the
 lanes of its changed files. Spec: [merge-train](docs/specs/merge-train.md).
 
+Base refs (#389): ship sync, the merge gate's temp merge and audit, trains, dev releases and lane plans use
+`refs/remotes/origin/<base>` so a tag named `origin/<base>` cannot supply that ref. `doctor` warns when a tag is named
+`<base>` or `origin/<base>`: "a tag shadows the base branch; delete or rename it". Spec: [remote-refs](docs/specs/remote-refs.md).
+
 Phase 5b2 adds the rest of phase 5:
 
 Screen changes compare first against owner-confirmed target pictures: one Q&A round records every difference in

@@ -78,4 +78,12 @@ function laneNotes(root, config) {
   return unnamed.length ? [`note: test files no lane names (they run in no split lane): ${unnamed.join(", ")}`] : [];
 }
 
-module.exports = { FLAGS, run, referenceNotes, laneNotes };
+/** Advisory only: tags matching the base's short names can shadow branch lookups. */
+function tagNotes(root, config) {
+  const tags = new Set(require("../ship/context").git(root, "tag", "--list").split(/\r?\n/));
+  const base = config.branches.base;
+  return [base, `origin/${base}`].filter((name) => tags.has(name))
+    .map((name) => `warning: tag ${name}: a tag shadows the base branch; delete or rename it`);
+}
+
+module.exports = { FLAGS, run, referenceNotes, laneNotes, tagNotes };

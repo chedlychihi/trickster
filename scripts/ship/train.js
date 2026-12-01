@@ -12,6 +12,7 @@ const { context, baseGate, requireRepo, git } = require("./context");
 const { gh, ghJson } = require("../lib/gh");
 const { writeJson } = require("../lib/artifacts");
 const { appendRun } = require("../lib/runs");
+const { remoteBase } = require("../lib/branches");
 const { ready, mergeLock, mergePr, released, PR_FIELDS } = require("./merge");
 const { localGate, clearStaleRefs } = require("./merge-gate");
 const { versionCommit, publish } = require("./dev-release");
@@ -89,8 +90,8 @@ async function runGroup(t, prs) {
   if (!prs.length) return;
   const { ctx, gate, repo } = t, root = ctx.root, step = t.record?.step || (() => {});
   step("sync", "running");
-  git(root, "fetch", "--quiet", "origin", `+refs/heads/${t.base}:refs/remotes/origin/${t.base}`);
-  const base = git(root, "rev-parse", `origin/${t.base}`);
+  git(root, "fetch", "--quiet", "origin", `+refs/heads/${t.base}:${remoteBase(t.base)}`);
+  const base = git(root, "rev-parse", remoteBase(t.base));
   const first = build(root, base, prs.map((pr) => ({ ...pr, head: pr.headRefOid })));
   for (const one of first.left) {
     t.red = true;
@@ -147,9 +148,9 @@ async function runGroup(t, prs) {
   let as = "";
   if (version) {
     step("tag", "running");
-    git(root, "fetch", "--quiet", "origin", `+refs/heads/${t.base}:refs/remotes/origin/${t.base}`);
+    git(root, "fetch", "--quiet", "origin", `+refs/heads/${t.base}:${remoteBase(t.base)}`);
     // one tag for the group, only on the tree the gate tested
-    if (git(root, "rev-parse", `origin/${t.base}^{tree}`) === git(root, "rev-parse", `${tip}^{tree}`)) { released(ctx, repo, last, version); as = ` as v${version}`; step("tag", "green"); }
+    if (git(root, "rev-parse", `${remoteBase(t.base)}^{tree}`) === git(root, "rev-parse", `${tip}^{tree}`)) { released(ctx, repo, last, version); as = ` as v${version}`; step("tag", "green"); }
     else console.log(`Train: ${t.base} is not the gated tree after the merges; v${version} not tagged`);
   }
   console.log(`Train: PR ${listOf(members)}: green, merged${as}${lastMerge ? ` (${lastMerge.slice(0, 7)})` : ""}`);

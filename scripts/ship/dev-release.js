@@ -16,7 +16,7 @@ const { gh, ghJson } = require("../lib/gh");
 const { readChecks, report, refusal } = require("./pr-checks");
 const { localGate, VERSION_FILES: FILES } = require("./merge-gate");
 const { nextDevVersion } = require("../lib/dev-version");
-const { isProtected } = require("../lib/branches");
+const { isProtected, remoteBase } = require("../lib/branches");
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -121,8 +121,8 @@ function versionCommit(ctx, gate, repo, pr, onto) {
 /** The head to merge and its version: the bump commit, certified (merge gate, status posted, checks waited for) */
 async function devHead(ctx, gate, repo, pr, before) {
   const base = pr.baseRefName || gate.config.branches.base;
-  git(ctx.root, "fetch", "--quiet", "origin", `+refs/heads/${base}:refs/remotes/origin/${base}`);
-  const onto = { sha: git(ctx.root, "rev-parse", `origin/${base}`), name: `origin/${base}` };
+  git(ctx.root, "fetch", "--quiet", "origin", `+refs/heads/${base}:${remoteBase(base)}`);
+  const onto = { sha: git(ctx.root, "rev-parse", remoteBase(base)), name: `origin/${base}` };
   const { head, version } = versionCommit(ctx, gate, repo, pr, onto);
   if (head === pr.headRefOid) return { head, version };
   await localGate(ctx, gate, { ...pr, headRefOid: head }, { local: true });

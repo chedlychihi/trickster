@@ -7,6 +7,7 @@ const { spawnSync } = require("node:child_process");
 const Cards = require("./cards");
 const { refOf } = require("./clone");
 const { isOpen, shortName } = require("./planner");
+const { remoteBase } = require("../lib/branches");
 
 const TIMEOUT = 10000;
 const SKIPPED = ["Test plan", "Status"];
@@ -91,7 +92,11 @@ function specSources(store, items, { git = runGit } = {}) {
   if (listed && listed.status !== 0) listed = stop(firstLine(listed.stderr)); // not a repository
   for (const line of lf(listed?.stdout).split("\n").filter(Boolean)) { const at = line.lastIndexOf(" "); refs.set(line.slice(0, at), Number(line.slice(at + 1)) || 0); }
   const base = config.branches?.base || "main";
-  const baseRef = [base, `origin/${base}`].find((name) => refs.has(name));
+  // for-each-ref lengthens short names when tags collide; read origin's base by its full ref.
+  const remote = remoteBase(base);
+  const remoteNames = [remote, remote.slice("refs/".length), remote.slice("refs/remotes/".length)];
+  const baseRef = [base, `heads/${base}`, `refs/heads/${base}`].find((name) => refs.has(name))
+    || (remoteNames.some((name) => refs.has(name)) ? remote : null);
   if (listed && !baseRef) found.note = `base branch ${base} not found`;
   const readable = Boolean(listed && baseRef);
   const newest = (names) => names.sort((a, b) => refs.get(b) - refs.get(a))[0];

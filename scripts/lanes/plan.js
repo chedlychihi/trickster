@@ -1,5 +1,6 @@
 // Lane plan: which lanes a change needs from its changed files and the lane globs.
 const { execFileSync } = require("node:child_process");
+const { remoteBase } = require("../lib/branches");
 
 function glob(raw) {
   // git paths use / and no ./ prefix; a pattern written `A\**` or `./A/**` means the same files
@@ -36,7 +37,7 @@ const gitIn = (root) => (...args) => execFileSync("git", args, { cwd: root, enco
 /** The merge-base of `head` and the base branch (origin/<base> first: a local base branch is often stale) */
 function mergeBase(root, base, head = "HEAD") {
   const git = gitIn(root);
-  const ref = [`origin/${base}`, base].find((name) => {
+  const ref = [remoteBase(base), `refs/heads/${base}`].find((name) => {
     try { git("rev-parse", "--verify", "--quiet", `${name}^{commit}`); return true; } catch { return false; }
   });
   if (!ref) throw new Error(`base branch not found: neither origin/${base} nor ${base} exists here (git fetch, or set branches.base)`);

@@ -573,9 +573,9 @@ Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/pha
 
 ## Status
 
-Dev pin (#220) built: `channel: "dev"` pins `"dev"` (config format 3, a migration step) and reads the clone's version
-from `<state>/pkg/current.json`; `trickster merge` updates the main checkout after the dev tag or says why not; `trickster
-update --latest` (session start, `/sync`); until `/reload-plugins` hooks run the newer copy and say so. Spec: [dev-pin](dev-pin.md).
+Remote refs (#389) built: `remoteBase(base)` names `refs/remotes/origin/<base>` for ship sync, merge-gate merges and audits, trains, dev releases and lane plans. `doctor` warns about tags named `<base>` or `origin/<base>`: "a tag shadows the base branch; delete or rename it". Spec: [remote-refs](remote-refs.md).
+
+Dev pin (#220) built: `channel: "dev"` pins `"dev"` (config format 3, a migration step) and reads the clone's version from `<state>/pkg/current.json`; `trickster merge` updates the main checkout after the dev tag or says why not; `trickster update --latest` (session start, `/sync`); until `/reload-plugins` hooks run the newer copy and say so. Spec: [dev-pin](dev-pin.md).
 
 Planner (#87, #326) built: `story plan --path` prints the ranked path (ship blockers, `leverage`, unblocks, in progress,
 Next order, estimate; each spec's `Depends on`), lanes, parked, postponed, merged-not-moved and file or FORMAT Clashes; `card save` warns of overlaps;
