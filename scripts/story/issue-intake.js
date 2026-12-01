@@ -28,9 +28,9 @@ function unlinkedIssues(issues, stories) {
 
 /** Advisory only: an unavailable GitHub or an untracked issue never changes doctor's exit code. */
 function doctorNotes(root, config) {
+  const stories = require("./store").openStore(root, { config }).read().items;
   const data = readOpenIssues({ cwd: root });
   if (!data.issuesRead) return [`note: ${GH_UNREADABLE}`];
-  const stories = require("./store").openStore(root, { config }).read().items;
   return unlinkedIssues(data.issues, stories).map((issue) => `note: ${issue.text}; ${issue.fix}`);
 }
 
