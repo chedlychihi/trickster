@@ -83,6 +83,12 @@ Orange (`you`) is only for what waits on the owner; a part an agent works on is 
 - The choice is remembered per browser (`trickster:display`): a Board opened without `group` in its URL while "main" is
   stored goes to `?group=main`; a stored "flat" or an explicit `group` in the URL changes nothing.
 
+### Card description (#385, owner 01-12)
+- A rich card (every column but Next) shows the story's details under its title in `[data-card-desc]`: the whole text,
+  escaped, and the same text in its `title` (full text on hover). No details: no element.
+- `board.css` clamps it to 2 lines with an ellipsis (`-webkit-line-clamp: 2`); desktop only. The look is checked by a shot.
+- Tests: `test/board-redesign-cards.test.js` "card description: …" (text and title, none without details, escaped, the clamp rule).
+
 ## Old tests this changes (rewritten in the tests-first commit)
 - `board-redesign.test.js` "stage bar: …": rewritten (no proportional segments; the labelled cells agree with the
   columns and the filter). "empty columns fold into the end rail …": rewritten (in-place strips).
@@ -122,3 +128,5 @@ Files: `test/board-truth.test.js` (cards, columns, needs, Next, counts, console)
 - Changed in the tests, not the spec: three regexes had lost their backslashes (`/^Next \d+$/`, `/\sdata-none\b/` in the tests-first
   commit, `\bmuted\b` in the rewritten `board-redesign.test.js` test); `dashboard-part3.test.js` "lanes: …" now reads the label column
   (merged, "No main", no fold).
+- Tests first #385: "Tests first: #385 Board card description (failing)" (4 new tests in `board-redesign-cards.test.js`,
+  failing; old tests untouched).
