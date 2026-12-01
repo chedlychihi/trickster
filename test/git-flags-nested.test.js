@@ -143,9 +143,10 @@ test("refuses an interpreter's or env's code option in a cluster or abbreviated,
 
 test("answers a megabyte line of alternating wrappers within its budget instead of running on", { timeout: 60000 }, () => {
   const line = "sudo nohup ".repeat(120000) + "git commit -n -m x";
-  const done = run(line, "Bash", false, { TRICKSTER_GIT_FLAGS_BUDGET_MS: "1500" });
+  const done = run(line, "Bash", false, BUDGET); // 1 ms, below the line's read time on any machine: the budget fires
   assert.equal(done.code, 2, `refused, not timed out (stderr: ${done.stderr.slice(0, 200)})`);
-  assert.match(done.stderr, /command too complex to check|-n skips git hooks/);
+  assert.match(done.stderr, /git-flags: command too complex to check; split it/, "the budget fired");
+  assert.doesNotMatch(done.stderr, /-n skips git hooks/, "the budget message only");
 });
 
 // #391 fix round 2 (security review at be12773): a guarded command glued to the runner's option by a quote or backtick
@@ -162,4 +163,14 @@ test("refuses a guarded command glued to a runner's option by a quote or a backt
 test("passes an option glued to nothing guarded: node -v, perl -Mstrict -we, git log HEAD^", { timeout: 60000 }, () => {
   allowsAll(["node -v", "perl -Mstrict -we 'print 1'", "git log HEAD^"], "Bash");
   allowsAll(["git log HEAD^"], "PowerShell");
+});
+
+// #391 fix round 3 (card review at 39430f4): a case pattern's ) inside $(…) ends the pattern, not the substitution
+test("refuses a runner after a case pattern inside a command substitution", { timeout: 120000 }, () => {
+  refusesAll([
+    "$(case x in x) sh -c 'git push --no-verify';; esac)",
+    "x=$(case a in a) bash -c 'git commit -n -m y';; esac)",
+    "echo $( (true) ; case y in y) sh -c 'git commit -n';; esac)",
+    "echo \"$(case x in x) sh -c 'git push --no-verify';; esac)\"",
+  ], "Bash", nested("git", "(?:sh|bash)"));
 });
