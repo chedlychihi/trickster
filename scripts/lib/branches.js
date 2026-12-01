@@ -10,6 +10,7 @@ function branches(config) {
 }
 
 const isProtected = (config, name) => branches(config).protected.includes(name);
+const isStoryBranch = (name) => typeof name === "string" && /^story\//i.test(name);
 
 /** The branch new work starts from: the config's base; TRICKSTER_BASE_BRANCH may pick the live one (a hotfix) */
 function baseBranch(config, { env = process.env } = {}) {
@@ -20,4 +21,4 @@ function baseBranch(config, { env = process.env } = {}) {
 /** Origin's branch in full: a tag named origin/<base> must never stand in for it. */
 const remoteBase = (base) => `refs/remotes/origin/${base}`;
 
-module.exports = { branches, isProtected, baseBranch, remoteBase };
+module.exports = { branches, isProtected, isStoryBranch, baseBranch, remoteBase };

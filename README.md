@@ -160,6 +160,7 @@ dev tag, `trickster update --latest` (session start, `/sync`) any other clone; n
 `trickster setup --remove-shim` undoes it; `trickster update` refreshes an installed shim's runner and `doctor` notes a
 stale one. `doctor --setup` warns (never fails) for a user-scope plugin; `validateConfig`
 refuses a `devEnv.worktreeRoot` inside `state.dir`; `trickster update` names the deny rules it removed.
+Story branches (#408 part 1): `story set <id> --story-branch on|off|auto`; the brief opens `story/<ref>-<slug>` through GitHub, and the guards refuse local writes.
 Phase 3: `trickster story` keeps the clone's stories in `.trickster/` (stages, steps, tasks, sub-stories, waits), a
 facts log moves them, `trickster story watch` reads the merged PRs on GitHub (two clones stay in step) and records a cloud build's
 end (`story card brief <id> --cloud` adds the Windows rules and records the session; its Status push gives a

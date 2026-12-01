@@ -255,5 +255,5 @@ feature, so it cannot use it).
 
 ## Status
 
-Spec written 01-12 from the owner's decisions; Q1-Q4 answered by the owner 01-12 (decisions 7-10). Reviews folded (gate
-rules in `story-branches-gates.md`). Ready for the test-writer, part 1 first. Part 1 tests first: 1e6e869a40c8a22b8074fd34add82d08703b1d24.
+Part 1 built 01-12: setting, frozen rule, brief opening through GitHub refs, and name-based git, agent API and ship guards (G15); parts 2-4 remain.
+Owner decisions 7-10 and gate reviews settled 01-12 (`story-branches-gates.md`). Tests first: 1e6e869a40c8a22b8074fd34add82d08703b1d24 and b8dfdb5.

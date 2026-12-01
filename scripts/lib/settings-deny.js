@@ -14,6 +14,7 @@ function denyRules(config) {
         `${shell}(git push origin HEAD:${branch}:*)`, `${shell}(git push --force origin ${branch}:*)`, `${shell}(git push -f origin ${branch}:*)`);
     }
     rules.push(
+      `${shell}(git push *story/*)`, `${shell}(git push *Story/*)`,
       `${shell}(git commit --no-verify:*)`, `${shell}(git commit -n:*)`, `${shell}(git push --no-verify:*)`,
       `${shell}(git config core.hooksPath:*)`, `${shell}(git config * core.hooksPath*)`, `${shell}(git config * core.hookspath*)`, // --local, --global, --unset
       `${shell}(git -c core.hooksPath*)`, `${shell}(git -c core.hookspath*)`, `${shell}(git * -c core.hooksPath*)`, `${shell}(git * -c core.hookspath*)`,

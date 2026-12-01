@@ -31,7 +31,7 @@ const { mergeStories } = extras;
 const Facts = require("./facts");
 
 const FIELDS = [["--title", "title"], ["--details", "details"], ["--kind", "kind"], ["--stage", "stage"], ["--needs", "needs"], ["--agent", "agent"], ["--pr", "pr"],
-  ["--branch", "branch"], ["--parts", "parts"], ["--parent", "parent"], ["--tag", "tag"], ["--size", "size"], ["--about", "about"], ["--next-up", "nextUp"], ["--release", "release"], ["--milestone", "milestone"]];
+  ["--branch", "branch"], ["--story-branch", "storyBranch"], ["--parts", "parts"], ["--parent", "parent"], ["--tag", "tag"], ["--size", "size"], ["--about", "about"], ["--next-up", "nextUp"], ["--release", "release"], ["--milestone", "milestone"]];
 const SWITCHES = [["--next", "next"], ["--part", "part"], ["--force-split", "forceSplit"], ["--seen", "seen"]];
 const { typedSet, agentProposal } = require("./typed-set");
 
@@ -116,6 +116,8 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
       const found = S.find(store.read(), id);
       if (found.error) return fail(found.error);
       out(command === "log" ? logText(found.item) : showText(found.item, { full: rest.includes("--full"), list: store.read() }));
+      const branchLine = command === "show" && require("./branch-setting").showLine(store, found.item);
+      if (branchLine) out(branchLine);
       return 0;
     }
     case "delete": {

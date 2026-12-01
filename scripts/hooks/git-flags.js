@@ -9,6 +9,7 @@ const fs = require("node:fs");
 const { parse } = require("./shell-traps");
 const { UNCLEAR, TOO_COMPLEX, PREFIXES, POWERSHELL, RUNNERS, GLOBAL_VALUES, OUTPUT, SETUP, approvals, clock, program, plain, pastOptions, rawRefusal, tick, unwrapAt, writeTarget } = require("./git-flags-parse");
 const { ENCODED, nesting } = require("./git-flags-nest");
+const { REF_WRITE, ghRefWrite, storyPush } = require("./story-refs");
 clock.start = START;
 
 const GUARDED = new Set(["commit", "push", "merge", "rebase", "am", "cherry-pick"]);
@@ -101,7 +102,7 @@ function ghMerge(args) {
 }
 /** A call the plain checks guard: git commit/push/merge/rebase/am/cherry-pick, stash or config, gh's merge, a subagent's setup */
 const guarded = (name, args, agent) => (name === "git" && (GUARDED.has(gitSub(args)) || ["stash", "config"].includes(gitSub(args)))) ||
-  (name === "gh" && ghMerge(args)) || (agent && setup(name, args));
+  (name === "gh" && (ghMerge(args) || (agent && ghRefWrite(args)))) || (agent && setup(name, args));
 
 /** The plain checks of a command line's simple commands (a runner's body is never read here: git-flags-nest.js).
  *  Known limits: docs/specs/git-flags-nested.md. */
@@ -156,8 +157,10 @@ function refusal(command, inherited = new Set(), agent = false, powershell = fal
       for (const arg of args) { const key = configEnv(arg); if (key) environment.add(key.toUpperCase()); }
     }
     if (agent && setup(name, args)) return SETUP;
+    if (name === "gh" && agent && ghRefWrite(args)) return REF_WRITE;
     if (name === "gh" && ghMerge(args)) return GH_MERGE;
     if (name === "git") {
+      if (storyPush(args)) return REF_WRITE;
       if (callEnv.size) return [...callEnv][0];
       const flag = gitFlag(args);
       if (flag) return flag;
@@ -171,6 +174,7 @@ function refusal(command, inherited = new Set(), agent = false, powershell = fal
 }
 
 const MESSAGES = {
+  [REF_WRITE]: "Blocked: story branch refs and merges change only through trickster's merge gate; write the endpoint and GraphQL query as plain text.",
   [TOO_COMPLEX]: "git-flags: command too complex to check; split it",
   [ENCODED]: "git-flags: -EncodedCommand can't be checked; run the command as plain text",
   [UNCLEAR]: "git-flags: a wrapper option that is abbreviated or clustered can't be checked and may hide a flag that skips git hooks; write it in full",
