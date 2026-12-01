@@ -31,7 +31,7 @@ test("handoff.warnTokens is gone: an unknown key", () => {
 
 test("migration `to: 6` drops handoff.warnTokens naming it, keeps the other handoff keys, leaves a config without it alone", () => {
   const { MIGRATIONS } = require(path.join(ROOT, "scripts", "lib", "migrations.js"));
-  assert.equal(config().FORMAT, 6, "config FORMAT 6");
+  assert.ok(config().FORMAT >= 6, "config FORMAT 6 or a later one (#377 took 7)");
   const step = MIGRATIONS.find((one) => one.to === 6);
   assert.ok(step && typeof step.config === "function", "a `to: 6` step with config");
   const old = { version: 5, trickster: PIN };

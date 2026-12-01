@@ -3,13 +3,15 @@
 // ref (a-7 in its branch or title) or its link moves that story; a merged PR for a story this clone lacks is recorded
 // as a foreign story (title, PR, branch). <state>/sync.json keeps the last sync: a clone offline for a week asks GitHub
 // from a day before it and catches up once (the facts already recorded are never recorded again).
-//   trickster story watch           every 60 s until stopped (one per clone: <state>/watcher.pid)
+//   trickster story watch           every 60 s until stopped (one per clone: <state>/watcher.pid { pid, start }; the
+//                                   dashboard started by --ensure runs it as its child, docs/specs/switch-part-c.md)
 //   trickster story watch --once    one tick
 // Tests: test/journeys/two-clones.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
-const { readJson, writeJson } = require("../lib/artifacts");
-const { pidAlive } = require("../lib/parent-watch");
+const { readJson, writeJson, tryMachineLock, pauseAsync } = require("../lib/artifacts");
+const { pidAlive, exitWithParent, PARENT_ENV } = require("../lib/parent-watch");
+const { processStart, sameStart } = require("../lib/process-start");
 const { ghJson } = require("../lib/gh");
 const { refIn, refOf, titleWithoutRef } = require("./clone");
 const Facts = require("./facts");
@@ -129,17 +131,40 @@ function staleAgents(store, seen = {}) {
   return { stale, seen: next };
 }
 
-/** The pid file claimed: true when this process runs the watcher, false when another live one does */
-function claim(pidFile, pid = process.pid) {
-  fs.mkdirSync(path.dirname(pidFile), { recursive: true });
-  const take = () => { try { fs.writeFileSync(pidFile, `${pid}\n`, { flag: "wx" }); return true; } catch (error) { if (error.code === "EEXIST") return false; throw error; } };
-  if (take()) return true;
-  const known = Number(String(fs.readFileSync(pidFile, "utf8")).trim()) || null;
-  if (known === pid) return true;
-  if (known && pidAlive(known)) return false;
-  // shortcut: two starts finding the same dead pid at once can both unlink and one of them wins the "wx"; fine for one clone
-  fs.rmSync(pidFile, { force: true });
-  return take();
+/**
+ * The pid file claimed ({ pid, start }, tryMachineLock's shape; docs/specs/switch-part-c.md Spec values 1): true when
+ * this process runs the watcher, false when another live one does. A plain pid (the old format), a dead pid or a pid
+ * whose start differs is stale and taken over; its process is never signalled.
+ */
+async function claim(pidFile) {
+  for (let n = 0; n < 5; n += 1) {
+    const got = await tryMachineLock(pidFile, {});
+    if (got.release) return true;
+    if (got.holder?.pid === process.pid) return true;
+    if (!got.again) return false;
+  }
+  return false;
+}
+
+/** Stops this clone's watcher: signals its pid only when the pid file's pid and start both match that process */
+async function stopWatcher(state) {
+  let held = null;
+  try { held = JSON.parse(fs.readFileSync(path.join(state, "watcher.pid"), "utf8")); } catch { return false; }
+  if (!Number.isInteger(held?.pid) || held.pid <= 0 || !held.start || !pidAlive(held.pid)) return false;
+  const start = await processStart(held.pid);
+  if (!start || !sameStart(start, held.start)) return false;
+  try { process.kill(held.pid); return true; } catch { return false; }
+}
+
+/** Started by a dashboard (TRICKSTER_PARENT_PID): ends when it is gone, its pid dead or its start changed */
+function followParent(env) {
+  if (!env[PARENT_ENV]) return;
+  exitWithParent({ env });
+  const ppid = Number(env[PARENT_ENV]);
+  const parentStart = env.TRICKSTER_PARENT_START;
+  if (!parentStart) return;
+  const timer = setInterval(() => processStart(ppid).then((start) => { if (start && !sameStart(start, parentStart)) process.exit(1); }, () => {}), 30000);
+  timer.unref();
 }
 
 /** `story watch`: one tick (--once), or every 60 s while this process lives */
@@ -151,14 +176,20 @@ function watch(store, { once = false, env = process.env, out = console.log, err 
     return done.error ? 1 : 0;
   };
   if (once) return report(tick(store, { env }));
-  const pidFile = path.join(store.dir, "watcher.pid");
-  if (!claim(pidFile)) { out("The watcher already runs in this clone"); return 0; }
-  process.on("exit", () => { try { if (String(fs.readFileSync(pidFile, "utf8")).trim() === String(process.pid)) fs.rmSync(pidFile); } catch { /* gone already */ } });
-  for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exit(0));
-  const run = () => { try { report(tick(store, { env })); } catch (error) { err(`watcher tick failed: ${error.message}`); } };
-  run();
-  setInterval(run, TICK_MS);
-  return new Promise(() => {}); // runs until stopped
+  return (async () => {
+    const pidFile = path.join(store.dir, "watcher.pid");
+    followParent(env);
+    // a dashboard's restart: the old watcher ends within a second of its dashboard, so wait for it a little
+    let mine = await claim(pidFile);
+    for (const end = Date.now() + (env[PARENT_ENV] ? 10000 : 0); !mine && Date.now() < end; mine = await claim(pidFile)) await pauseAsync(500);
+    if (!mine) { out("The watcher already runs in this clone"); return 0; }
+    process.on("exit", () => { try { if (JSON.parse(fs.readFileSync(pidFile, "utf8")).pid === process.pid) fs.rmSync(pidFile); } catch { /* gone already */ } });
+    for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exit(0));
+    const run = () => { try { report(tick(store, { env })); } catch (error) { err(`watcher tick failed: ${error.message}`); } };
+    run();
+    setInterval(run, TICK_MS);
+    return new Promise(() => {}); // runs until stopped
+  })();
 }
 
-module.exports = { TICK_MS, factsOf, tick, claim, watch, closedPrs };
+module.exports = { TICK_MS, factsOf, tick, claim, stopWatcher, watch, closedPrs };

@@ -45,6 +45,12 @@ const MIGRATIONS = [{
     const { warnTokens, ...handoff } = raw.handoff;
     return { ...raw, handoff };
   },
+}, {
+  // Switch part C (#377, docs/specs/switch-part-c.md Spec values 3): a suggested tool is { name, install }
+  to: 7,
+  notice: (raw) => ((raw.tools?.suggested || []).some((one) => typeof one === "string") ? "tools.suggested: each name became { name } (add install to print its install command)" : null),
+  config: (raw) => (Array.isArray(raw.tools?.suggested)
+    ? { ...raw, tools: { ...raw.tools, suggested: raw.tools.suggested.map((one) => (typeof one === "string" ? { name: one } : one)) } } : raw),
 }];
 
 const { stageRepair } = require("./stage-repair");
