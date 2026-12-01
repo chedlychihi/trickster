@@ -51,7 +51,8 @@ Tests (`test/journeys/guardrails-rounds.test.js`, `test/work-router.test.js` uni
   handler), past the cap with no ruling since: refused (exit 2) a builder, test-writer or Codex start naming the
   story, and a `SendMessage` whose `to` is the `agentId` of an active entry or `built` fact of such a role on it.
   `trickster ship --story <id>` refuses the same. Text: `Blocked: #<id> reached the round cap (<n> fix rounds): the
-  owner rules first (trickster story answer <id>.<step> "more|accept|split|drop")`. Reviewer starts go on.
+  owner rules first (trickster story answer <id>.<step> "more|accept|split|drop")`. Reviewer starts go on, and so does
+  `trickster codex review` (Part 3): a CLI the main conversation runs, not an agent start, so the gate never sees it.
 - `budget.perStoryAgentRuns` (off until set): `agent-started` facts on the story since its latest `merged` fact or
   runs ruling. At 80% one step; at the cap any agent start on the story is refused with a `question` step "Runs
   cap: #<id> started <n> agents" (answers more: one more run each time, or drop), the same needs-you line.
@@ -60,7 +61,8 @@ Tests (`test/journeys/guardrails-rounds.test.js`, `test/work-router.test.js` uni
 Tests (`test/journeys/guardrails-rounds.test.js`): past the cap a builder, test-writer, Codex start and a
 `SendMessage` to the builder's id → exit 2; `ship --story` → refused; a card-reviewer start → allowed; after
 `more` → one start; `review.fixRounds: 1`; `perStoryAgentRuns: 3` → the 4th start refused with the question,
-`more` → one more; an unreadable facts file → refused with the doctor line, while a non-story agent start goes on.
+`more` → one more; past the cap `trickster codex review <story>` runs (fake `codex`), not refused; an unreadable
+facts file → refused with the doctor line, while a non-story agent start goes on.
 
 ### Part 2, parallel reviewers, no approver
 
@@ -77,7 +79,8 @@ once; normal with a screen change waits for the ux-reviewer; the merge gate name
 ### Part 3, the second opinion (opt-in)
 
 - `review.secondOpinion: "codex"`: right after a risky-route story's build (the builder's DONE), the main
-  conversation runs `trickster codex review <story>`, then starts the reviewers. It is never run by a hook.
+  conversation runs `trickster codex review <story>`, then starts the reviewers. It is never run by a hook
+  and is a CLI run, not an agent start: the start gate (which counts `codex` as a build role) never refuses it.
 - The command: one read-only Codex run (`--sandbox read-only`) in a clone at the branch's head, given the card, the
   spec and the diff, stopped at `codex.timeoutMinutes` (15). Its findings go to the story log as a `report` (role
   `codex`, no verdict, no verdict fact) and to `<state>/codex/<id>-review.md`; the card-reviewer's brief names that
@@ -88,7 +91,8 @@ once; normal with a screen change waits for the ux-reviewer; the merge gate name
   `second opinion skipped: <reason>`; the reviews go on.
 Tests (`test/journeys/second-opinion.test.js`): default off → `codex review` refuses with "off"; on → the fake records
 read-only arguments, a `report` with no verdict fact, the findings file; usage-limit log, `enabled: false`, a
-timeout → the skip line; docs test: notice.md runs it before the reviewers and the brief names the file.
+timeout → the skip line; past the cap → it still runs (no gate refusal); docs test: notice.md runs it before the
+reviewers and the brief names the file.
 
 ### Part 4, model and effort per role
 

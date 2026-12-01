@@ -162,7 +162,8 @@ Through Claude Code in this repository, on a throwaway story: two forced CHANGES
 fix message and a `ship` → both refused; the owner's `more` from the dashboard button → one round. One risky
 story: its threat pre-check, `codex review` (opt-in) after the build, then all four reviewers in parallel,
 `approved` only after the last. One direct-path fix of a few lines. The hooks' own first ship: a stale-branch
-test (a branch behind its base) before they run on the real store.
+test (a branch behind its base) before they run on the real store. Check the `SendMessage` input field name
+(`to`) against a real PreToolUse hook input (logged once) before Part 1 relies on it.
 
 ## Build order in parts (one PR each, tests first)
 
