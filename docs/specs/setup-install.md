@@ -170,7 +170,14 @@ Part 4 (`test/setup-install.test.js`, fake `gh`): the missing tools and their in
   note; doctor notes a missing ruleset and a required check never seen.
 Rules (unit tests): the argv splitter (quotes, separators, combined flags); config `channel`; the tools list shape; the
   dev version order (`0.1.3-dev.2` < `0.1.3`).
-Test files: `test/setup-install.test.js`, `test/setup-install-deny.test.js`
+Hook unwrap (#388, `test/hook-unwrap.test.js`; owner Q&A 01-12): one shared `unwrap(words)` in
+  `scripts/hooks/git-flags-parse.js`, used by both hook passes, strips Claude Code's wrappers in a loop: `time` (-p),
+  `nohup`, `timeout` (its options, then the duration), `nice` (-n N), `env` (its flags and VAR=val words, whose config
+  overrides still count), `stdbuf` (-i/-o/-e), `command`, `xargs` (its options). Each wrapper alone and nested is
+  refused like the bare call (a hook skip, a subagent's `trickster setup`, `--output` as raw text); a wrapper's name as
+  data stays allowed. Splitting knows the tool: PowerShell escapes with the backtick and `''` in single quotes, never
+  the backslash (`"C:\x\"` ends the string, `C:\x\;` splits at `;`); Bash is unchanged.
+Test files: `test/setup-install.test.js`, `test/setup-install-deny.test.js`, `test/hook-unwrap.test.js`
 The real run: per part, through Claude Code in a fresh repo (setup, update from chat, PATH in your own PowerShell, the
   dev tag on this repo, a suggested tool installed).
 
@@ -209,3 +216,4 @@ start line); the graph step, ruleset and CI check are not built; tests first.
 #383 (docs/specs/allow-later.md) replaced the version-based offer: the offer names every rule not yet allowed, no
 pinned copy is read, `setup --allow` takes no version (the old form still works), `doctor` prints a `hint:` line, and
 ALLOW gains `git status *` and the exact fetch/branch commands (32 rules; owner 30-11: no diff/log/show, story #388).
+#388 tests first: commit "Tests first: #388 hook unwrap (failing)" (`test/hook-unwrap.test.js`, 9 failing).
