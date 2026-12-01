@@ -61,13 +61,12 @@ user is really back (from #279). Owner picks 30-11.
    execution policy), git (non-fast-forward push, `index.lock` exists, a merge conflict, not a git repository, no
    upstream, a rejected push to a protected branch), node (EADDRINUSE, ENOENT on spawn, an unsupported Node version,
    `ERR_MODULE_NOT_FOUND`); each has a sample line the test matches. The core names no project.
-5. Away ends only when the user is really back (#279). A user prompt ends Away when it is "back" (a whole phrase:
-   "I'm back", "im back", "back", "back now", "back at my desk") or a work request (the brief or change request guided-collab already
-   detects) or anything that is neither a quick answer nor a question. Away is kept by: a quick answer (at most 12
-   words, one line, no request: yes, no, ok, 1, "the second one", "go ahead") and a question (a `?`, or a question
-   word first, up to 400 characters, one paragraph, no request). A kept prompt adds no "Away ended" line and leaves
-   `awayUntil`; the Away rules for the orchestrator (a question becomes "later: …") are unchanged. The not-the-user
-   frames still keep Away. The classifier is a pure function in `scripts/lib/away-back.js`.
+5. Away ends only on an explicit end (#279, #415). A user prompt ends Away only when the whole message (trimmed,
+   case-insensitive, optional trailing punctuation) is "back", "stop away" or "normal mode"; or when `awayUntil` passes.
+   Every other prompt keeps Away: a quick answer, a question, a request ("please fix the README"), a long or multi-line
+   brief, "I'm back from dinner". A kept prompt adds no "Away ended" line and leaves `awayUntil`; the Away rules for the
+   orchestrator (a question becomes "later: …") are unchanged. The not-the-user frames still keep Away; guided-collab's
+   work-request reading no longer ends it. Pure function `stillAway` in `scripts/lib/away-back.js`.
 
 ## Who can do what
 
@@ -122,9 +121,9 @@ core trap line; a known error that runs a command.
 - Known errors: a project entry matches and prints once per session before a core one; core samples for each general
   pattern match; an empty, multi-line or over-long pattern, an over-long text and a duplicate id are config errors and
   skipped by the hook; control characters in why or fix are removed; a hostile output of 20000 `a` does not stall; a regex-looking pattern matches only its own text.
-- Back: "yes", "ok", "the second one", "what is left?" and "how long will it take?" keep Away; "I'm back", "back",
-  "please add a dark mode", a 60-word paragraph and a pasted brief end it; a not-the-user frame keeps it; `awayUntil`
-  stays after a kept prompt.
+- Back: "yes", "what is left?", "please add a dark mode", "where is X in night run =?", "I'm back from dinner", a 60-word
+  paragraph and a 600-character multi-line brief keep Away; "back", "Back.", "stop away" and "normal mode" end it; a
+  not-the-user frame keeps it; `awayUntil` stays after a kept prompt.
 - Attack list (security spec pass, below): each item is a test, or named as covered by one above.
 
 ## Attack list
@@ -160,8 +159,8 @@ input (agents can write it).
 8. `awayEndedAt` never locks the owner out: ignored when unparseable, in the future or over 24 h old, or while Away is
    on; any user prompt clears it (even a kept one): the hook reads the mode first, so an end not yet noticed is recorded
    (as `awayUntil`) and cleared by the same prompt. Test: garbage, future and 48 h values do not block; "ok" clears it.
-9. The Away classifier fails toward ending Away: a doubt, a throw, more than one paragraph, a code fence, a URL, over
-   400 characters or a request in any line ends it. Test: a table of 30 prompts, a 10 MB prompt in bounded time.
+9. The Away classifier ends Away only on an explicit end (#415): a non-string prompt or a throw still ends it; text,
+   however long or odd, keeps it. Test: a table of prompts, a 10 MB prompt in bounded time.
 10. `knownErrors` patterns are literal text (orchestrator ruling, fix round 1): no regular expression runs from a project's
     config, so no ReDoS; they see only the first 4000 characters of output. Test: the security review's `a?`×28`a{28}b`
     and `\w{0,30}`×6`!` are accepted as text, give no match on 20000 "a", and match their own text.
@@ -204,3 +203,5 @@ Fix round 1 (card review and security review, CHANGES): the owner's first prompt
 and the mode keys; the `traps flush` call-log check is built; project `knownErrors` patterns are literal text; the Agent
 runs section sits under the check runs with the story pill; the flush uses a detached worktree; the Batch done step
 flushes the traps. Still open: item 18's read-side clamp of `awayUntil` (the main conversation can re-enter Away).
+
+Fix #415 (Away ends only on an explicit end, value 5): tests first: the "Tests first: #415" commit (3 failing).
