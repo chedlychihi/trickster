@@ -129,6 +129,6 @@ test("doctor names one note when the store can't be written (locked), never sile
   const run = doctor(p);
   const notes = run.stdout.split(/\r?\n/).filter((line) => /^note: .*parent loops/i.test(line));
   assert.equal(notes.length, 1, run.stdout);
-  assert.match(notes[0], /not cleared/);
+  assert.match(notes[0], /^note: parent loops not cleared: .*stories\.json is locked by pid \d+ \(.*stories\.json\.lock\)$/, "the error text keeps its letter s");
   assert.equal(p.item(1).parent, 1, "nothing changed");
 });
