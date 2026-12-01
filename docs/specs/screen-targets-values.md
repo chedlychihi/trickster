@@ -31,10 +31,9 @@ gates and their attack tests: [screen-targets-security](screen-targets-security.
   --label "<text>"` it goes on the story through the picture code in-process (`--replace`). Label convention:
   `<screen> <width>: built vs target`.
 - `trickster story picture <id> <file> [--label "<text>"] [--replace]`: copies the file (the source stays; a source
-  that is a link is refused). A label is 1-120 printable characters, no control character, no `"`; with `--label`
+  that is a link is refused). A label is 1-120 characters with no Unicode Cc (newline, NUL, DEL, C1 included), Zl, Zp or bidi control (U+202A-202E, U+2066-2069), and no `"`; with `--label`
   exactly one file (more: `one file per --label`, exit 1); `--replace` needs `--label`, unlists the story's pictures
-  with that exact label and deletes their files only when their real path lies inside the real `<state>/pictures/`,
-  in the same locked change as the new one; a missing file: today's `No file <file>`. `story show` prints `<label>:
+  with that exact label, of that story only, and deletes their files only when `path.relative(real <state>/pictures, real path)` is not empty, not absolute and does not start with `..` (a sibling folder with the same prefix, the folder itself, a link out stay), in the same locked change as the new one, after the new copy is accepted (a refused or missing source leaves the old picture listed and on disk); a missing file: today's `No file <file>`. `story show` prints `<label>:
   <path>`; the dashboard panel already shows labels (escaped).
 - `trickster story show <id> --json`: the stored story as one JSON object (details, steps, log, pictures with label,
   link), pretty-printed; an unknown id: today's error, exit 1. Agents read stories with it (no multi-line `node -e`).
@@ -51,7 +50,7 @@ gates and their attack tests: [screen-targets-security](screen-targets-security.
   (trickster mockup init)`; without `ui` → null. This repository's `trickster.config.json` goes to `version` 8 with
   `ui: { "tokens": "scripts/dashboard/tokens.js", "files": ["scripts/dashboard/**"] }` (owner 01-12).
 - Setup's `ui` write path (`scripts/install/setup.js:40-41`, the answers' `extras.ui`; shape check `:103-110`):
-  `extras.ui` is an object with any of `command`, `url`, `files`, `tokens`, `reference`, or `false`. A
+  `extras.ui` is an object with any of `command`, `url`, `files`, `tokens`, `reference`, or `false`; any other key (`lookStep`, `uxReviewer`, `browser`, `screenshotLane`) is refused naming it, nothing written. A
   `screenshotLane` is written only when both `command` and `url` are given (else the current lane is kept, or none);
   each other key given replaces the current one, a key set to `null` is removed, a key not given is kept; `extras`
   without `ui` keeps the current `ui` (today it is deleted); `extras.ui: false` removes `ui`. `setup --detect`
@@ -157,7 +156,7 @@ Install (`test/screen-targets-install.test.js`, fresh temp repositories):
   - `extras.ui { files, tokens }` and no lane → `ui` without `screenshotLane`, valid; `extras` without `ui` keeps
     it; `extras.ui: false` removes it; `extras.ui.reference: null` removes that key only; `command` and `url` add the
     lane; `setup --detect` on a project without a UI sends `extras.ui: false`.
-Story CLI (`test/journeys/story.test.js`):
+Story CLI (`test/journeys/story.test.js` for the card brief; the label tests in `test/journeys/story-picture-labels.test.js`, which keeps story.test.js under 260 lines):
   - `story picture <id> <png> --label "Board 1440: final"` → stored with the label; `story show` prints it.
   - `--label` with two files → `one file per --label`, nothing stored; `--replace` without `--label` → refused.
   - `--replace` → the older picture with the label unlisted and its file deleted; another label kept.

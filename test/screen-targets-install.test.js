@@ -122,3 +122,17 @@ test("setup --detect: a project without a UI sends extras.ui false; one with ui 
   assert.equal(p.apply({}, p.detect().answers).code, 0, "a re-run on ui { tokens, files } validates");
   assert.deepEqual(readConfig(p).ui, before);
 });
+
+test("G4 extras.ui keys outside command, url, files, tokens, reference are refused naming the key; nothing written, the current ui kept", (t) => {
+  const p = fresh(t);
+  assert.equal(p.apply({ ui: { files: ["web/**"], tokens: "web/tokens.css" } }).code, 0);
+  const config = fs.readFileSync(path.join(p.main, "trickster.config.json"), "utf8");
+  const ignore = fs.readFileSync(path.join(p.main, ".gitignore"), "utf8");
+  for (const [key, value] of [["lookStep", false], ["uxReviewer", false], ["browser", "C:\\x\\evil.exe"], ["screenshotLane", { command: "x", url: "y" }]]) {
+    const done = p.apply({ ui: { files: ["web/**"], [key]: value } });
+    assert.equal(done.code, 1, key);
+    assert.match(done.text, new RegExp(key), `the refusal names ${key}: ${done.text}`);
+    assert.equal(fs.readFileSync(path.join(p.main, "trickster.config.json"), "utf8"), config, `${key}: config unchanged`);
+    assert.equal(fs.readFileSync(path.join(p.main, ".gitignore"), "utf8"), ignore, `${key}: .gitignore unchanged`);
+  }
+});
