@@ -139,3 +139,13 @@ test("R1: gh failing at Waiting merge: a CHANGES report still writes its fail-cl
   p.verdict("card-reviewer", "APPROVED", { sha: p.pr });
   assert.equal(p.factsOf("approved").length, 0);
 });
+
+test("R2: gh down: a CHANGES on the PR head's full sha lands at that sha, so the earlier APPROVED there no longer stands", T, (t) => {
+  const p = late(t);
+  p.verdict("security-reviewer", "APPROVED", { sha: p.pr });
+  p.env.FAKE_GH_DOWN = "1";
+  p.verdict("security-reviewer", "CHANGES", { sha: p.pr, findings: ["src/a.js:1 a problem"] });
+  assert.deepEqual(p.verdicts().map((one) => [one.data.verdict, one.data.sha]), [["APPROVED", p.pr], ["CHANGES", p.pr]]);
+  const { verdictAt, readFacts } = require("../../scripts/story/facts");
+  assert.notEqual(verdictAt(readFacts(path.join(p.state, "facts.jsonl")).facts, ["1"], "security-reviewer", p.pr), "APPROVED");
+});
