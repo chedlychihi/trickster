@@ -1,4 +1,4 @@
-// The dark palette mirrored by look.css :root. The config check and theme output share the same allowlist.
+// The dark palette, the one source: rootCss() is the page's :root (shell.js inlines it). The config check and theme output share the same allowlist.
 const { STAGE_MARKS } = require("./stages");
 
 const TOKENS = Object.freeze({
@@ -13,6 +13,9 @@ const TOKENS = Object.freeze({
   "kind-feature": "var(--accent)", "kind-fix": "var(--muted)", "kind-docs": "#2fb5a5", "kind-other": "var(--muted)", colhead: "#b4bac4",
   mono: '"JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace',
   s1: "4px", s2: "8px", s3: "12px", s4: "16px", s5: "24px", s6: "32px", radius: "10px",
+  // font sizes and radii of the accepted #342 look (docs/specs/dashboard-components.md, Spec values); a new one adds a token
+  ...Object.fromEntries([8, 10, 10.5, 11, 11.5, 12, 12.5, 13, 14, 14.5, 15, 16, 18].map((px, i) => [`fs-${i + 1}`, `${px}px`])),
+  ...Object.fromEntries([2, 3, 4, 5, 6, 7, 8].map((px, i) => [`r-${i + 1}`, `${px}px`])), "r-pill": "999px",
   ...Object.fromEntries(Object.entries(STAGE_MARKS).flatMap(([id, { colour, soft, ink }]) =>
     [[`stage-${id}`, colour], [`stage-${id}-soft`, soft], [`stage-${id}-ink`, ink]])),
 });
@@ -28,4 +31,7 @@ function themeCss(theme) {
   return entries.length ? `:root{${entries.map(([name, value]) => `--${name}:${value}`).join(";")}}` : "";
 }
 
-module.exports = { TOKENS, isThemeToken, isThemeValue, themeCss };
+/** The page's one palette: every token in :root (dark only), then the project theme's overrides */
+const rootCss = (theme) => `:root{color-scheme:dark;${Object.entries(TOKENS).map(([name, value]) => `--${name}:${value}`).join(";")}}${themeCss(theme)}`;
+
+module.exports = { TOKENS, isThemeToken, isThemeValue, themeCss, rootCss };

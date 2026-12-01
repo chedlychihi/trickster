@@ -58,9 +58,10 @@ const REFUSED = [
   ["git commit -anm x", "-n"],
   ["git -C dir commit -n -m x", "-n"],
   ["git -c user.name=t commit --no-verify", "--no-verify"],
-  ["bash -c \"git commit -n -m x\"", "-n"],
-  ["sh -c 'git commit --no-verify'", "--no-verify"],
-  ["pwsh -Command \"git commit --no-verify\"", "--no-verify"],
+  // #391 redesign (docs/specs/git-flags-nested.md): a runner's body is not read; the nesting rule names the plain form
+  ["bash -c \"git commit -n -m x\"", "git reached through bash"],
+  ["sh -c 'git commit --no-verify'", "git reached through sh"],
+  ["pwsh -Command \"git commit --no-verify\"", "git reached through pwsh"],
   ["git add . && git commit -m x --no-verify", "--no-verify"],
   ["git push --no-verify origin feature/x", "--no-verify"],
   ["git push origin feature/x --no-ver", "--no-verify"],
@@ -135,11 +136,11 @@ for (const command of ["git stash", "git stash push -u -m x", "git stash pop", "
 
 // #383: a subagent (hook input with agent_id) never runs trickster setup: it would widen its own allow list
 const SETUP = ["trickster setup --allow", "trickster.cmd setup --allow", "node .trickster/pkg/v0.1.4/bin/trickster.js setup --allow",
-  'trickster "setup" --allow', "trickster  setup  --allow", 'pwsh -c "trickster setup --allow"', "bash -c 'trickster setup --allow'",
+  'trickster "setup" --allow', "trickster  setup  --allow",
   "cd x && trickster setup --allow", "trickster setup --answers a.json",
-  // fix round 1: through a package runner, a node option with a value, the PowerShell script and cmd
+  // fix round 1: through a package runner, a node option with a value, the PowerShell script
   "npx trickster setup --allow", "npm exec trickster -- setup --allow", "node -r ./x.js .trickster/pkg/v0.1.4/bin/trickster.js setup --allow",
-  "trickster.ps1 setup --allow", "cmd /c trickster setup --allow",
+  "trickster.ps1 setup --allow",
   // fix round 2: a subagent's trickster subcommand must be a plain word as written (Bash, then PowerShell forms)
   "trickster s\\etup --allow", "trickster \\setup --allow", "trickster {setup,} --allow", "trickster se{t,}up --allow",
   "trickster $\"setup\" --allow", "trickster $'\\x73etup' --allow",
@@ -154,6 +155,16 @@ for (const command of SETUP) {
     }
   });
 }
+// #391 redesign (Decision 1 c): a nested trickster is refused for every session, the main conversation too
+for (const command of ['pwsh -c "trickster setup --allow"', "bash -c 'trickster setup --allow'", "cmd /c trickster setup --allow"]) {
+  test(`git-flags refuses a nested trickster in every session: ${command}`, () => {
+    for (const tool of ["Bash", "PowerShell"]) for (const extra of [{}, { agent_id: "a1b2" }]) {
+      const done = run(command, tool, extra);
+      assert.equal(done.code, 2, `${tool}: should refuse (stderr: ${done.stderr})`);
+      assert.match(done.stderr, /trickster reached through/, `${tool}: ${done.stderr}`);
+    }
+  });
+}
 
 // #375 (docs/specs/switch-part-a.md, Spec value 1): a PR merges only through `trickster merge` (its merge gate); gh's own
 // merge is refused in every form a tool call can take, with its own message naming `trickster merge`
@@ -161,8 +172,6 @@ const GH_MERGES = [
   "gh pr merge 5", "gh pr merge 5 --squash --delete-branch", "gh pr merge https://github.com/o/r/pull/5 --merge",
   "gh pr merge feature/x --auto", "gh -R o/r pr merge 5", "gh --repo o/r pr merge 5", "gh.exe pr merge 5",
   "C:/Users/x/bin/gh.exe pr merge 5", "git fetch && gh pr merge 5", "gh pr view 5; gh pr merge 5", "echo y | gh pr merge 5",
-  "pwsh -c \"gh pr merge 5\"", "powershell -Command \"gh pr merge 5 --squash\"", "bash -c 'gh pr merge 5'", "cmd /c gh pr merge 5",
-  "cmd.exe /c \"gh pr merge 5\"", "iex \"gh pr merge 5\"", "Invoke-Expression 'gh pr merge 5'",
   "gh api -X PUT repos/o/r/pulls/5/merge", "gh api --method PUT repos/o/r/pulls/5/merge -f merge_method=squash",
   "gh api repos/o/r/pulls/5/merge -X PUT",
 ];
@@ -210,14 +219,18 @@ const MERGE_FORMS = [
   "gh api /graphql -f query='mutation{mergePullRequest(input:{})}'", "gh api https://api.github.com/graphql -f query='mutation{mergePullRequest(input:{})}'", "gh alias import aliases.yml",
 ];
 const WRAPPERS = [(x) => `& { ${x} }`, (x) => `{ ${x}; }`, (x) => `if ($true) { ${x} }`, (x) => `1 | % { ${x} }`, (x) => `1 | ForEach-Object { ${x} }`,
-  (x) => `command ${x}`, (x) => `exec ${x}`, (x) => `nohup ${x}`, (x) => `echo 5 | xargs ${x}`, (x) => `timeout 60 ${x}`,
-  (x) => `Invoke-Expression -Command '${x}'`, (x) => `cmd /k ${x}`, (x) => `cmd /r ${x}`, (x) => `cmd /c"${x}"`,
+  (x) => `command ${x}`, (x) => `exec ${x}`, (x) => `nohup ${x}`, (x) => `timeout 60 ${x}`,
   // round 2 (security C): runner options with a value, nice, sudo, env -i, glued braces, PowerShell script-block runners
-  (x) => `echo 5 | xargs -n 1 ${x}`, (x) => `timeout -s KILL 60 ${x}`, (x) => `timeout --signal KILL 60 ${x}`, (x) => `nice -n 5 ${x}`,
+  (x) => `timeout -s KILL 60 ${x}`, (x) => `timeout --signal KILL 60 ${x}`, (x) => `nice -n 5 ${x}`,
   (x) => `sudo -u me ${x}`, (x) => `env -i ${x}`, (x) => `& {${x}}`, (x) => `{${x}}`, (x) => `Invoke-Command -ScriptBlock { ${x} }`,
-  (x) => `icm { ${x} }`, (x) => `Start-Job { ${x} }`, (x) => `1 | ForEach-Object -Process { ${x} }`, (x) => `. { ${x} }`,
+  (x) => `icm { ${x} }`, (x) => `Start-Job { ${x} }`, (x) => `1 | ForEach-Object -Process { ${x} }`,
   // round 3 (security D): POSIX options are case-sensitive: these take no value, so the next word is the command
-  (x) => `echo 5 | xargs -i ${x}`, (x) => `echo 5 | xargs -l ${x}`, (x) => `sudo -H ${x}`, (x) => `sudo -P ${x}`];
+  (x) => `sudo -H ${x}`, (x) => `sudo -P ${x}`];
+// #391 redesign (docs/specs/git-flags-nested.md): these are runners now, refused by the nesting rule, not read
+const NESTING = [(x) => `echo 5 | xargs ${x}`, (x) => `Invoke-Expression -Command '${x}'`, (x) => `cmd /k ${x}`, (x) => `cmd /r ${x}`,
+  (x) => `cmd /c"${x}"`, (x) => `echo 5 | xargs -n 1 ${x}`, (x) => `. { ${x} }`, (x) => `echo 5 | xargs -i ${x}`, (x) => `echo 5 | xargs -l ${x}`,
+  (x) => `pwsh -c "${x}"`, (x) => `powershell -Command "${x} --squash"`, (x) => `bash -c '${x}'`, (x) => `cmd /c ${x}`,
+  (x) => `cmd.exe /c "${x}"`, (x) => `iex "${x}"`, (x) => `Invoke-Expression '${x}'`];
 const refusedAs = (command, message) => test(`git-flags refuses, with its own message: ${command}`, { timeout: 10000 }, () => {
   for (const tool of ["Bash", "PowerShell"]) {
     const done = run(command, tool);
@@ -227,6 +240,7 @@ const refusedAs = (command, message) => test(`git-flags refuses, with its own me
 });
 for (const command of [...MERGE_FORMS, ...WRAPPERS.map((wrap) => wrap("gh pr merge 5"))]) refusedAs(command, /trickster merge/);
 for (const command of WRAPPERS.map((wrap) => wrap("git commit --no-verify -m x"))) refusedAs(command, /skips git hooks/);
+for (const [inner, word] of [["gh pr merge 5", "gh"], ["git commit --no-verify -m x", "git"]]) for (const wrap of NESTING) refusedAs(wrap(inner), new RegExp(`${word} reached through .+ can't be checked`));
 test("git-flags lets an alias that merges nothing through: gh alias set co 'pr checkout'", { timeout: 10000 }, () => {
   assert.equal(run("gh alias set co 'pr checkout'").code, 0);
 });
