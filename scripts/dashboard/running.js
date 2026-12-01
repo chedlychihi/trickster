@@ -2,8 +2,6 @@
 // doing }), each with its story ("#<id> <title>" in its job) and what it does; an entry over 12 h old is left out (the
 // hook drops it at its next write). Drawn on the Board; run-rows.js owns check records and the combined strip.
 // Tests: test/phase6-dashboard.test.js.
-const { esc, ago, icon } = require("./html");
-
 const STALE_MS = 12 * 3600000;
 const storyOf = (job) => { const id = /^#(\d+)(?!\d)/.exec(String(job ?? ""))?.[1]; return id ? Number(id) : null; };
 
@@ -14,12 +12,4 @@ function agentsOf(entries, { now = Date.now() } = {}) {
     .map((entry) => ({ role: entry.role, story: storyOf(entry.job), job: String(entry.job ?? ""), doing: entry.doing ? String(entry.doing) : null, since: entry.since || null, cloud: entry.cloud === true }));
 }
 
-/** The agents as rows; none: a quiet line */
-function runningRows(agents, { now = Date.now() } = {}) {
-  if (!agents.length) return '<p class="empty" data-running-none>No agent at work.</p>';
-  return `<ul class="running" data-running>${agents.map((agent) => `<li data-agent="${esc(agent.role)}">${icon("play", 12)}<b>${esc(agent.role)}</b>`
-    + `${agent.story ? ` <a href="/story/${agent.story}">${esc(agent.job)}</a>` : ` <span>${esc(agent.job)}</span>`}`
-    + `${agent.doing ? ` <span class="muted">${esc(agent.doing)}</span>` : ""}<span class="faint">${agent.since ? esc(ago(agent.since, now)) : ""}</span></li>`).join("")}</ul>`;
-}
-
-module.exports = { agentsOf, runningRows };
+module.exports = { agentsOf };

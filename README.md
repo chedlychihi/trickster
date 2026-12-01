@@ -128,8 +128,8 @@ newly pinned copy; the welcome runs `doctor --setup --json` in the background (1
 prompt) and names each missing suggested tool with its install command, which only you run (`trickster tools` lists
 them; `tools.suggested` is `{ name, install }`, config format 7); `graph.afterMerge` (off by default) runs
 `graphify update .` in the main checkout after `trickster merge`. Dashboard part 1 adds the dark palette, stage glyphs,
-44 icons, the main and More sidebar groups, and a scrolling phone top bar. `dashboard.theme` overrides the shared
-tokens, for example `"dashboard": { "theme": { "accent": "#ff0000", "stage-building": "#00ff00" } }`.
+44 icons and the main and More sidebar groups; wide screens only (no phone layout). `dashboard.theme` overrides the
+shared tokens, for example `"dashboard": { "theme": { "accent": "#ff0000", "stage-building": "#00ff00" } }`.
 The [dashboard spec](docs/specs/dashboard.md) lists every token; the config check names unknown tokens and unsafe
 values. Dashboard part 3 (#74) adds main-story swimlanes and Flat view, shareable URL filters, card signals, Inbox
 triage, answers, check Stop requests, After merge by day and On hold; Needs you's Sweep row opens the read-only `/sweep`. #342 part 1 redraws the Board: a three-zone header with the
