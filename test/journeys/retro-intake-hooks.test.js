@@ -5,6 +5,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const { intake } = require("../helpers/retro-intake");
+const { rounding } = require("../helpers/guardrails");
 
 const ENTRY = (p, signal) => p.entries().filter((entry) => entry.signal === signal);
 const AGENT = (role, extra = {}) => ({ hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: role, prompt: "Job card on story #1, branch feature/a-1-cart. Read it with: trickster story card show 1" }, ...extra });
@@ -55,19 +56,17 @@ test("a builder start the gate refuses leaves brief-refused naming the role and 
 });
 
 test("a card-reviewer's CHANGES once leaves nothing, twice review-round, three times round-cap", (t) => {
-  const p = intake(t);
-  const rounds = (n) => {
-    assert.equal(p.hook("agents-status", AGENT("card-reviewer")).status, 0);
-    assert.equal(p.hook("agents-status", STOP("card-reviewer", `Findings.\nverdict: CHANGES sha=abc123${n}`)).status, 0);
-  };
-  rounds(1);
-  assert.deepEqual(p.entries().filter((entry) => ["review-round", "round-cap"].includes(entry.signal)), [], "the first CHANGES is no problem");
-  rounds(2);
-  const second = ENTRY(p, "review-round");
-  assert.deepEqual(second.map((entry) => [entry.story, entry.subject]), [[1, "card-reviewer"]]);
-  assert.deepEqual(ENTRY(p, "round-cap"), []);
-  rounds(3);
-  assert.deepEqual(ENTRY(p, "round-cap").map((entry) => [entry.story, entry.subject]), [[1, "card-reviewer"]]);
+  const p = rounding(t); // real heads: a verdict on a head that does not resolve is no verdict (#84 Part 0)
+  const signals = (signal) => p.item().log.filter((entry) => entry.type === "retro" && entry.signal === signal);
+  p.changes(["src/a.js:1 one"]);
+  assert.deepEqual(["review-round", "round-cap"].flatMap(signals), [], "the first CHANGES is no problem");
+  p.fix();
+  p.changes(["src/a.js:1 one"]);
+  assert.deepEqual(signals("review-round").map((entry) => [entry.subject]), [["card-reviewer"]]);
+  assert.deepEqual(signals("round-cap"), []);
+  p.fix();
+  p.changes(["src/a.js:1 one"]);
+  assert.deepEqual(signals("round-cap").map((entry) => [entry.subject]), [["card-reviewer"]]);
 });
 
 // ---- 10: guided-collab
