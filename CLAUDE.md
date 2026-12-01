@@ -42,7 +42,8 @@ PowerShell may block npm scripts: `npm.cmd` / `npx.cmd`. Node >= 22, no dependen
 - Screen work: compare with the target pictures first (measured side by side), settle every difference in one Q&A
   round, then build once. A visual-only fix (CSS, layout, colour) is checked by its screenshot against the target,
   not by CSS unit tests; one agent builds it, one review at the end.
-- One feature in flight; never a PR on another open PR. Keep replies short.
+- One feature in flight unless the owner accepts more (each on its own branch, no shared files); never a PR on
+  another open PR. Keep replies short.
 - A flow a person uses (install, update, the dashboard, a command) gets one real run before it counts as done. Do it
   the way that person would: from the tag, through Claude Code, and in a fresh repo for an install. Tests through a fake
   terminal never replace it. Reviews also check the spec against how comparable tools do it.
@@ -79,14 +80,16 @@ Ubuntu only and only by hand (`workflow_dispatch`); this PC's `trickster check` 
   conclusion) and the local merge gate is green. Must-fix and high findings, and any finding the change itself introduced, are fixed
   tests-first before merging; other lows go on the story list (a step on the owning story), never a GitHub issue:
   issues are for feedback from projects using trickster.
-- The spec's `## Status` and `README.md` change in the same PR as the code.
+- The spec's `## Status` and `README.md` change in the same PR as the code. `docs/specs/trickster.md` is at its
+  800-line limit: no net line added there (details go in the change's own spec).
 - Commit or push only when asked.
 
 ## Releases
 
 - `package.json` and `.claude-plugin/plugin.json` share one version; bump both.
 - Tag `v<version>` on `main` after the merge; projects pin it (`trickster.config.json` `trickster`).
-- A change to the config or state format adds a step in `scripts/lib/migrations.js` with its test.
+- A change to the config or state format adds a step in `scripts/lib/migrations.js` with its test, and migrates this
+  repo's `trickster.config.json` in the same PR (else updates leave main dirty).
 - A config the format allowed that a later check refuses gets a `REPAIRS` step run by every update, with its test.
 
 ## Issues

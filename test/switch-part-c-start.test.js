@@ -97,7 +97,7 @@ const getJson = (port, route) => new Promise((resolve) => {
   req.on("timeout", () => { req.destroy(); resolve(null); });
 });
 
-test("ensure from a worktree's CLI runs the pinned copy, its watcher follows the dashboard (A1, A6, A11)", { timeout: scaled(180000) }, async (t) => {
+test("ensure from a worktree's CLI runs the pinned copy, its watcher follows the dashboard (A1, A6, A11)", { timeout: scaled(360000) }, async (t) => {
   const port = await freePort();
   let p;
   const pids = [];
@@ -111,15 +111,19 @@ test("ensure from a worktree's CLI runs the pinned copy, its watcher follows the
   assert.equal(ran.status, 0, `${ran.stdout}${ran.stderr}`); // ensure's own start wait is 90 s scaled: this one is longer
   const record = JSON.parse(fs.readFileSync(path.join(state, "dashboard.json"), "utf8"));
   pids.push(record.pid);
-  const answer = await getJson(record.port, "/api/ping");
+  // getJson gives up after 3 s and answers null: on a busy PC the dashboard's first answers can be later than that (#397)
+  const slow = scaled(lib("dashboard", "ensure.js").waits.start);
+  let answer = null;
+  await until(async () => (answer = await getJson(record.port, "/api/ping")) !== null, slow, "the dashboard's ping");
   assert.equal(typeof answer?.code, "string", JSON.stringify(answer));
   assert.equal(real(answer.code), real(pinned), "the dashboard runs the pinned copy, not the worktree's CLI");
   const watcherFile = path.join(state, "watcher.pid");
   let watcher = null;
-  await until(() => { try { watcher = JSON.parse(fs.readFileSync(watcherFile, "utf8")); return Number.isInteger(watcher.pid) && Boolean(watcher.start); } catch { return false; } }, undefined, "the watcher's { pid, start }");
+  // the watcher runs below normal priority: on a busy PC it starts and stops far slower than until's 20 s (#397)
+  await until(() => { try { watcher = JSON.parse(fs.readFileSync(watcherFile, "utf8")); return Number.isInteger(watcher.pid) && Boolean(watcher.start); } catch { return false; } }, slow, "the watcher's { pid, start }");
   pids.push(watcher.pid);
   process.kill(record.pid);
-  await until(() => !pidAlive(watcher.pid), undefined, "the watcher to end with its dashboard");
+  await until(() => !pidAlive(watcher.pid), slow, "the watcher to end with its dashboard");
 });
 
 // ---------- the watcher's pid file
