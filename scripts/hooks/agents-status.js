@@ -190,7 +190,11 @@ function stop(input, ctx) {
   // The report's own fact and verdict lines: the hand-back's (kept on the entry), else the last message's
   const parsed = parseReport(mine?.lines?.length ? mine.lines : input.last_assistant_message, role);
   // A report goes to the story's log, never a step (#276)
-  const log = (type, text, fields) => ctx.store.change((list) => require("../story/stories").withItem(list, String(id), (item) => require("../story/management").logEntry(item, type, clip(text, 300), { by: "hook", now: ctx.now, fields, kind: type === "report" ? "report" : undefined }), { now: ctx.now }));
+  // more(): the facts written with the entry, decided inside the store's lock
+  const log = (type, text, fields, more) => ctx.store.change((list) => {
+    const done = require("../story/stories").withItem(list, String(id), (item) => require("../story/management").logEntry(item, type, clip(text, 300), { by: "hook", now: ctx.now, fields, kind: type === "report" ? "report" : undefined }), { now: ctx.now });
+    return done.error || !more ? done : { ...done, facts: [...(done.facts || []), ...more()] };
+  });
   const note = (text) => ctx.store.change((list) => require("../story/stories").withItem(list, String(id), (item) => require("../story/management").logReport(item, clip(text, 300), { by: "hook", now: ctx.now }), { now: ctx.now }));
   const bad = [...parsed.bad];
   // a fact or verdict line before other text counts for nothing: one finding says where they belong
@@ -201,7 +205,7 @@ function stop(input, ctx) {
   if (head && !head.head.toLowerCase().startsWith(parsed.verdict.sha.toLowerCase())) {
     bad.push({ line: `verdict: ${parsed.verdict.verdict} sha=${parsed.verdict.sha}`, kind: "verdict", why: `its sha is not the head of ${head.branch} (${head.head.slice(0, 9)})` });
     parsed.verdict = null;
-  }
+  } else if (head && head.head.toLowerCase() !== parsed.verdict.sha.toLowerCase()) bad.push({ line: `verdict: ${parsed.verdict.verdict} sha=${parsed.verdict.sha}`, kind: "verdict-sha", why: `no verdict fact: the sha is not the full head of ${head.branch} (#392)` });
   const blocked = (kind) => bad.some((one) => one.kind === kind);
   for (const one of parsed.facts) {
     const refused = require("../story/facts").authorProblem({ kind: one.kind, by: role }, ctx.store.dir, id);
@@ -209,11 +213,24 @@ function stop(input, ctx) {
   }
   // no fact line of that kind (and no bad one): the first line still decides, as before the fact lines
   if (!parsed.facts.some((one) => one.kind === "built") && !blocked("built") && BUILDS.includes(role) && /^DONE(?!_WITH_CONCERNS)/.test(report)) fact(ctx, id, "built", { agentId, ...handoffOf(id, ctx) });
-  const approved = role === "card-reviewer" && (parsed.verdict ? parsed.verdict.verdict === "APPROVED" : !blocked("verdict") && /^APPROVED/.test(report));
+  // risky route (#392): approved once, when this report's verdict fact makes the card and security reviewers' APPROVED meet on one full sha
+  const risky = ctx.store.read().items.find((one) => one.id === id)?.route?.path === "risky";
+  let approved = !risky && role === "card-reviewer" && (parsed.verdict ? parsed.verdict.verdict === "APPROVED" : !blocked("verdict") && /^APPROVED/.test(report));
   if (approved) fact(ctx, id, "approved", { agentId });
+  const said = parsed.verdict && head?.head.toLowerCase() === parsed.verdict.sha.toLowerCase() && { role, verdict: parsed.verdict.verdict, sha: head.head }; // only on the full resolved head
+  let risen = false; const refs = [String(id), require("../story/clone").refOf(id, ctx.store.clone())];
+  const both = (facts) => ["card-reviewer", "security-reviewer"].every((who) => require("../story/facts").verdictAt(facts, refs, who, said.sha) === "APPROVED");
   for (const one of bad) log("finding", `fact line not recorded: "${clip(one.line, 150)}": ${one.why}`, { sha: /commit=([0-9a-f]{7,40})/i.exec(one.line)?.[1] || "none" });
-  if (parsed.verdict) log("report", `${role}: ${parsed.verdict.verdict} sha=${parsed.verdict.sha}${report ? ` (${report})` : ""}`, { role, ...parsed.verdict });
-  else if (report) note(`${role}: ${report}`);
+  const logged = parsed.verdict && log("report", `${role}: ${parsed.verdict.verdict} sha=${parsed.verdict.sha}${report ? ` (${report})` : ""}`, { role, ...parsed.verdict },
+    () => {
+      if (!said) return [];
+      const before = require("../story/facts").readFacts(ctx.store.factsFile).facts, added = { story: String(id), kind: "verdict", by: "hook", data: said };
+      risen = risky && !both(before) && both([...before, added]);
+      return [added];
+    });
+  if (!parsed.verdict && report) note(`${role}: ${report}`);
+  if (risen && !logged?.error) approved = true; // a refused write records nothing: no approval from it
+  if (risky && approved) fact(ctx, id, "approved", { agentId, sha: said.sha });
   if (approved) note(require("../ship/auto-ship").autoShip(ctx.root, ctx.store, id)); // #228
   return 0;
 }
