@@ -31,12 +31,14 @@ function isCodeFile(file, config) {
   return !/^docs?\//i.test(file) && CODE_EXT.test(file);
 }
 
-/** A file of the docs/ or doc/ folder (any letter case) that is not code: no code extension (even under docs/), no runtime path */
+const DOC_EXT = /\.(?:md|txt|rst|adoc|png|jpe?g|gif|svg|webp|pdf)$/i;
+
+/** A file of the docs/ or doc/ folder (any letter case) that is not code: a document extension (allow-list, all else is code), no runtime path */
 function isDocsFile(file, config = {}) {
   file = slash(file);
   const runtime = config.runtime || {};
   const folders = [...(runtime.paths || []), ...(runtime.protected || []), ...(runtime.scanRoots || [])].map((one) => slash(one).toLowerCase());
-  return /^docs?\//i.test(file) && !CODE_EXT.test(file) && !isCodeFile(file, config) && !folders.some((folder) => under(file.toLowerCase(), folder));
+  return /^docs?\//i.test(file) && DOC_EXT.test(file) && !isCodeFile(file, config) && !folders.some((folder) => under(file.toLowerCase(), folder));
 }
 
 /** The qualifying "Tests first:" commits (a test file added or changed before the first code commit) and the index of the first code commit (-1: none) */
@@ -52,7 +54,7 @@ const testOnly = (commits, config = {}, net) => commits.some((one) => !one.merge
   && commits.every((one) => (one.merge ? one.own || [] : one.files).every((file) => isTestFile(file, { runtime: config.runtime })))
   && (!net || net.every((file) => isTestFile(file, { runtime: config.runtime })));
 
-/** Docs-only likewise (a link or submodule entry, `links`, is never docs); `net` is the PR's whole diff */
+/** Docs-only likewise (`links`: a symlink, submodule or any non-100644 entry, is never docs); `net` is the PR's whole diff */
 const docsOnly = (commits, config = {}, net) => commits.some((one) => !one.merge)
   && commits.every((one) => !(one.links || []).length && (one.merge ? one.own || [] : one.files).every((file) => isDocsFile(file, config)))
   && (!net || net.every((file) => isDocsFile(file, config)));
@@ -100,7 +102,7 @@ function branchCommits(root, store, branch) {
     for (let at = 0; at + 1 < raw.length; at += 2) {
       const [from, to, , , kind] = raw[at].slice(1).split(" ");
       changes.push([kind, raw[at + 1]]);
-      if ([from, to].some((mode) => mode === "120000" || mode === "160000")) links.push(raw[at + 1]);
+      if ([from, to].some((mode) => mode !== "100644" && !/^0+$/.test(mode))) links.push(raw[at + 1]);
     }
     // only a base sync is exempt: a merged side branch's code counts (its diff against the first parent holds it)
     const own = [...new Set(others.flatMap((other) => names(git(root, "diff-tree", "--name-only", "--no-renames", "-r", "-z", other, hash, "--"))))];
