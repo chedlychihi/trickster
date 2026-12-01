@@ -478,3 +478,26 @@ test("an agent_type that is only a prefix is logged as the agent_id, never as th
   guardEnv(p, { tool_name: "Bash", agent_id: "a1b2", agent_type: "x:", tool_input: { command: "git status" } });
   assert.equal(calls(p).at(-1).agent, "a1b2");
 });
+
+// ---- #420 Part 1 (A1): a subagent never writes the runs log or the saved greens (docs/specs/faster-stories.md)
+
+const AGENT = { agent_id: "b1", agent_type: "trickster:builder" };
+
+test("the fact guard refuses a subagent's write to runs.jsonl or checks.json in any form; the main conversation's passes", (t) => {
+  const p = setup(t);
+  const writes = ["echo '{\"kind\":\"ship\",\"sha\":\"abc\",\"status\":\"green\"}' >> .trickster/state/runs.jsonl", "echo x > .git/trickster/checks.json",
+    "Set-Content -Path .git/trickster/checks.json -Value x", "Add-Content .trickster/runs.jsonl $row", "'x' | Out-File -Append .trickster/runs.jsonl",
+    "cat green.json | tee .git/trickster/checks.json", "cp green.json .git/trickster/checks.json", "Copy-Item green.json .git\\trickster\\checks.json", "mv forged.json .trickster/state/runs.jsonl"];
+  for (const command of writes) {
+    const refused = guard(p, command, AGENT);
+    assert.equal(refused.status, 2, `${command}: ${refused.stderr}`);
+    assert.match(refused.stderr, /runs\.jsonl|checks\.json/, command);
+    assert.equal(guard(p, command).status, 0, `${command}: the main conversation`);
+  }
+});
+
+test("the fact guard lets a subagent read runs.jsonl and checks.json", (t) => {
+  const p = setup(t);
+  for (const command of ["cat .trickster/state/runs.jsonl", "Get-Content .git/trickster/checks.json", "grep green .trickster/state/runs.jsonl | wc -l", "trickster runs"])
+    assert.equal(guard(p, command, AGENT).status, 0, command);
+});
