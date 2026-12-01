@@ -15,7 +15,7 @@ never trust "done" alone.
 
 1. In the branch's worktree: `git diff --stat origin/<base>...<branch>` into a file, then `trickster story card
    review <card.md> <diff-stat.txt> --base origin/<base> --branch <b>`: unmet bullets, files outside the card or in
-   Don't touch, "Tests first:" commit before the code. The lanes already ran: the start hook lets you start only on a green `trickster check --light` at the head; run one named test only to probe a claim, never the full suite.
+   Don't touch, "Tests first:" commit before the code. The lanes already ran: a green light check at the head is why you started; run one named test only to probe a claim, never the full suite.
    A brief's `Head: <sha>` line is the commit you review: when the branch has moved on, stop BLOCKED and name both commits.
 2. Read the diff against the card's Spec values and Build, word for word: changed values, texts, limits, names;
    partial bullets; code nobody asked for; swallowed errors; stale docs.
