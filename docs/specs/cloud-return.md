@@ -45,5 +45,6 @@ Touches: `scripts/story/cli-cards.js`, `scripts/story/cards.js`, `scripts/story/
 ## Status
 
 Spec written 01-12 (story #387). Tests first: the "Tests first: #387 cloud builds record their facts on return
-(failing)" commit (4 failing: no `--cloud` rules, no cloud entry, so no `cloud-done`). Open: step 3 (suggest cloud
-builds) waits for the owner.
+(failing)" commit (4 failing: no `--cloud` rules, no cloud entry, so no `cloud-done`). Built: values 1-4 pass
+(`cards.js` `cloudRules`, `cloud.js` `recordCloud` / `cloudReturns` run by the watcher's tick, `cloud-done` in
+`facts.js` and `sync.js`). Open: step 3 (suggest cloud builds) waits for the owner.

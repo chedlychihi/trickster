@@ -6,7 +6,7 @@ Flow: the agents-status hook (`scripts/hooks/agents-status.js`) keeps `<state>/a
   (`scripts/dashboard/running.js` `agentsOf`, the Board band `band.js` `agentsHtml`) draws every entry.
 Reuse: `agents-status.js` `start`, `begin`, `tool`, `resume`, `entryOf`; `running.js` `agentsOf`; `band.js` `agentsHtml`.
 Touches: `scripts/hooks/agents-status.js`, `scripts/dashboard/running.js`, `scripts/dashboard/band.js`.
-Open questions: who writes a cloud session's entry and takes it off (see Status).
+Open questions: none (who writes a cloud session's entry and takes it off: answered by docs/specs/cloud-return.md, #387).
 
 ## Spec values
 
@@ -35,5 +35,5 @@ Reproduced 01-12 (each start, SubagentStart, tool use and stop fed to the hook a
 
 Tests first: the "Tests first: #386 running agents (failing)" commit (5 failing, 2 guards passing). Built: (a), (b)
 and (c) pass (`resume` lists a storyless agent under its role and id; `start` lists an Agent with no `subagent_type` as
-`general-purpose`; `entryOf` and `begin` skip a `cloud` entry; the band marks it `data-cloud` and "cloud"). Open: who writes a
-cloud session's entry and takes it off when the session ends (the orchestrator at launch is the likely owner).
+`general-purpose`; `entryOf` and `begin` skip a `cloud` entry; the band marks it `data-cloud` and "cloud"). The cloud
+entry is written by `story card brief <id> --cloud` and taken off by the watcher at the build's Status push (#387).

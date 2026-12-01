@@ -1,5 +1,5 @@
 // `trickster story …`, the orchestrator's part (cli.js keeps the list, cli-more.js the memory):
-//   card save <id> <card.md> [--for builder|codex|either] [--route tiny|normal|risky] | card show <id> | card brief <id>
+//   card save <id> <card.md> [--for builder|codex|either] [--route tiny|normal|risky] | card show <id> | card brief <id> [--cloud]
 //   card check <card.md> | card review <card.md> <diff-stat.txt> [--base <ref> --branch <b>]
 //   card rules builder|codex|either [--scratchpad <dir>]
 //   batch set <name> <id>… [--goal "<goal>"] | batch line | batch show | batch clear
@@ -79,6 +79,10 @@ function card(rest, { store, out, err, local, cwd, env }) {
       if (comparison.reason) return fail(comparison.reason);
       const branch = Cards.testsWrittenOf(store, found.item.id)?.data?.branch || found.item.link?.branch || branchName(found.item, store.clone(), store.config.branches.prefixes, store.kinds);
       out(Cards.brief({ id: found.item.id, branch, compare: comparison.compare }));
+      if (!rest.includes("--cloud")) return 0;
+      // a cloud build (docs/specs/cloud-return.md): the Windows rules, and its session recorded for the watcher
+      out(`\n${Cards.cloudRules({ root: cwd, config: store.config })}`);
+      require("./cloud").recordCloud(store, found.item, branch);
       return 0;
     }
     case "review": {
