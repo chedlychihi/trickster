@@ -23,6 +23,8 @@ function open(store, id, { env = process.env } = {}) {
     if (!ruleOf(store, item).on) return null;
     const branch = checkedBranch(store, nameOf(store, item));
     const pending = path.join(store.dir, `story-branch-${id}.pending.json`);
+    // no origin at all: a local-only project has no branch to open, its brief is as before
+    if (!git(store.root, "remote").split(/\s+/).includes("origin") && !item.link?.storyBranch) return null;
     const repo = repoOf(git(store.root, "config", "--get", "remote.origin.url"));
     if (!repo) throw new Error("opening a story branch requires a GitHub origin");
     const options = { cwd: store.root, env };
