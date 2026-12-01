@@ -7,9 +7,9 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { ROOT } = require("./helpers/project");
 const { gating, laneOf } = require("./helpers/merge-gate");
-const { shipping, until, log, read, put } = require("./helpers/ship");
+const { until, log, read, put } = require("./helpers/ship");
+const { approving } = require("./helpers/review-hook");
 
 const SLEEP = "setTimeout(() => {}, 500);\n"; // a literal delay: test-quality finding literal-delay
 const SPEC = "<!-- template: spec -->\n## Status\nx\n"; // a spec missing its template's sections: a doc-templates finding
@@ -73,35 +73,7 @@ test("self-heal: a template placeholder left in the PR body is dropped (an empti
 
 // ---------- part 3: auto-ship of an APPROVED branch
 
-/** the shipping project with story #1 (a chore) whose builder handed off feature/x; `hook` runs agents-status as Claude Code does */
-function approving(t, { handoff = true } = {}) {
-  const p = shipping(t);
-  p.commit("A/input.txt", "two");
-  const story = (args) => p.run("story", args, { cwd: p.main });
-  assert.equal(story(["add", "A change", "--kind", "chore"]).status, 0);
-  if (handoff) {
-    const saved = story(["handoff", "write", "1", "--status", "DONE", "--branch", "feature/x", "--worktree", p.wt, "--pr-body", p.body, "--tests", "1/1"]);
-    assert.equal(saved.status, 0, saved.stderr);
-  }
-  p.hook = (input) => spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "agents-status.js")], {
-    input: JSON.stringify({ cwd: p.main, ...input }), cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000,
-    env: { ...p.env, CLAUDE_PROJECT_DIR: p.main } });
-  p.approve = () => {
-    assert.equal(p.hook({ hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: "trickster:card-reviewer",
-      prompt: "Job card on story #1, branch feature/x. Read it with: trickster story card show 1" } }).status, 0);
-    return p.hook({ hook_event_name: "SubagentStop", agent_type: "trickster:card-reviewer", agent_id: "r1", last_assistant_message: "APPROVED: spec and quality" });
-  };
-  p.item = () => read(path.join(p.state, "stories.json")).items.find((one) => one.id === 1);
-  // the detached ship the hook starts: its pid from the ship queue, stopped in cleanup if a failure leaves it running
-  const seen = new Set();
-  p.watch = () => { const queue = path.join(p.trust, "ship-queue.json"); if (fs.existsSync(queue)) for (const item of read(queue).items) seen.add(item.pid); return true; };
-  // the whole tree: a ship's lane workers and their children too (Windows: taskkill /T; POSIX: the detached ship's group)
-  const stopTree = (pid) => { if (process.platform === "win32") spawnSync("taskkill", ["/T", "/F", "/PID", String(pid)], { windowsHide: true, timeout: 10000 }); else process.kill(-pid, "SIGKILL"); };
-  t.after(() => { for (const pid of seen) { if (pid === process.pid) continue; try { stopTree(pid); } catch { /* already gone */ } } });
-  p.story = story;
-  p.notes = () => p.item().log.filter((one) => /^auto-ship/i.test(one.text)).map((one) => one.text);
-  return p;
-}
+// approving(): test/helpers/review-hook.js
 
 test("auto-ship: a card-reviewer's APPROVED ships the hand-off's branch with no orchestrator: PR opened, story linked to it", { timeout: 180000 }, async (t) => {
   const p = approving(t);

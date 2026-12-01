@@ -87,7 +87,9 @@ dev tag, `trickster update --latest` (session start, `/sync`) any other clone; n
 stale one. `doctor --setup` warns (never fails) for a user-scope plugin; `validateConfig`
 refuses a `devEnv.worktreeRoot` inside `state.dir`; `trickster update` names the deny rules it removed.
 Phase 3: `trickster story` keeps the clone's stories in `.trickster/` (stages, steps, tasks, sub-stories, waits), a
-facts log moves them, `trickster story watch` reads the merged PRs on GitHub (two clones stay in step), and
+facts log moves them, `trickster story watch` reads the merged PRs on GitHub (two clones stay in step) and records a cloud build's
+end (`story card brief <id> --cloud` adds the Windows rules and records the session; its Status push gives a
+`cloud-done` fact, #387), and
 `trickster doctor --restore` rebuilds the list from the facts and the PRs. `trickster story check [--new] [--json]`
 (#313) prints each broken invariant of the list (8, `docs/specs/self-maintaining-stories.md`) with its story and fix
 command, then the forced facts; it never writes the list, saves its breaks to `<state>/check-snapshot.json`, and
@@ -111,7 +113,7 @@ the In flight band print "Idle slot: #<id> is ready" per free builder slot (Ligh
 Facts come from tools and hooks (#313 part 3): every fact carries `via` (`hook`, `tool` or `forced`); `trickster story fact <id> <core kind>`
 typed by hand is refused naming the tool (`merged`: `trickster merge`, `shipped`: `trickster ship`, `tests-written`, `built`, `approved`: the
 agent-stop hook, which reads the `fact: tests-written branch=<b> commit=<sha> failing=<n>`, `fact: built branch=<b> commit=<sha>` and
-`verdict: APPROVED|CHANGES|BLOCKED sha=<sha>` lines ending an agent's report; a bad line writes a `finding`, no fact). To repair a record,
+`verdict: APPROVED|CHANGES|BLOCKED sha=<full 40-character head sha>` lines ending an agent's report; a bad line writes a `finding`, no fact). To repair a record,
 the main conversation adds `--force "<reason>"` (`via: forced`; the `fact-guard` hook logs every call with its agent (`<state>/hook-calls.jsonl`) and the CLI refuses a call an agent made, `story set --force` too; each forced fact stores its agent and `story check` lists one made by an agent; `look-ok` is the owner's, by hand);
 in Light mode `check --light` (and ship) records `tests-written` and `built` itself; `story check` and the retro list every forced fact. Phase 4: job cards (`trickster story card`,
 refused for a feature or fix story until its failing tests are recorded, except on the tiny route), the orchestrator's check and batch, the
@@ -128,15 +130,15 @@ newly pinned copy; the welcome runs `doctor --setup --json` in the background (1
 prompt) and names each missing suggested tool with its install command, which only you run (`trickster tools` lists
 them; `tools.suggested` is `{ name, install }`, config format 7); `graph.afterMerge` (off by default) runs
 `graphify update .` in the main checkout after `trickster merge`. Dashboard part 1 adds the dark palette, stage glyphs,
-44 icons, the main and More sidebar groups, and a scrolling phone top bar. `dashboard.theme` overrides the shared
-tokens, for example `"dashboard": { "theme": { "accent": "#ff0000", "stage-building": "#00ff00" } }`.
-The [dashboard spec](docs/specs/dashboard.md) lists every token; the config check names unknown tokens and unsafe
+44 icons and the main and More sidebar groups; wide screens only (no phone layout). `dashboard.theme` overrides the
+shared tokens, for example `"dashboard": { "theme": { "accent": "#ff0000", "stage-building": "#00ff00" } }`.
+The [dashboard spec](docs/specs/dashboard.md) lists every token (`tokens.js` is their one source, #365 part 2); the config check names unknown tokens and unsafe
 values. Dashboard part 3 (#74) adds main-story swimlanes and Flat view, shareable URL filters, card signals, Inbox
 triage, answers, check Stop requests, After merge by day and On hold; Needs you's Sweep row opens the read-only `/sweep`. #342 part 1 redraws the Board: a three-zone header with the
 needs-you popover, seven labelled stage cells that filter (`?stage=`), Flat columns with a slim strip for each empty stage (By
 main story is `?group=main`, a label column per main story, remembered per browser). #355 makes the Board tell the truth: a goal rail
 in the sidebar (the goal, parts merged, a box per main story on the goal path), a story whose PR is open drawn in Merge with a
-"fix round" or "waiting merge" pill, "Part N · name" cards, the goal path first in Next, and the console folded to one line; the In flight band (running checks, ships and trains with their live console, and the running agents; the header's "Last run" line links to Runs), chips and short titles on every card, Waiting first use (only
+"fix round" or "waiting merge" pill, "Part N · name" cards, the goal path first in Next, and the console folded to one line; the In flight band (running checks, ships and trains with their live console, and every running agent, of any role or none, a cloud session's entry marked "cloud" (#386); the header's "Last run" line links to Runs), chips and short titles on every card (the story's details in two lines under the title, the whole text on hover), Waiting first use (only
 while a story waits: `trickster story fact <id> first-use waiting`, Mark used), the Done panel (All / With PR / Closed without PR) and
 the Inbox drawer (`i`, keys 1/2/3/H). `trickster changes [--since <date|24h|7d|handoff>]` and `/changes` list merged
 work by main story; session start and the hand-off print the same digest and warn about a stale dashboard or plugin.
@@ -174,7 +176,7 @@ a Files path is a safety gate's, `runtime.protected` or `prGate.router.riskyPath
 **tiny** when every path is `docs/**` or a root `*.md` (never a `CLAUDE.md` or `AGENTS.md`) or the Build expects at most
 `prGate.router.tinyMaxLines` (20) changed lines, else **normal**. The owner may pick one (`story triage … --route`,
 `card save --route tiny|normal|risky`); below a computed risky needs a `decision` log entry; `prGate.router: false`
-routes everything normal. A risky card's spec is first read by `trickster:security-reviewer`, whose attack list goes into the Test plan; after the build it reviews the diff too (read-only, `model: opus`, `effort: high`: hooks, process starts, allow lists, secrets, paths; a finding that weakens a safety gate is must-fix; its last report line is `verdict: … sha=<sha>`). The tiny route replaced the light path (config format 5): its builder commits a failing
+routes everything normal. A risky card's spec is first read by `trickster:security-reviewer`, whose attack list goes into the Test plan; after the build it reviews the diff too (read-only, `model: opus`, `effort: high`: hooks, process starts, allow lists, secrets, paths; a finding that weakens a safety gate is must-fix; its last report line is `verdict: … sha=<full 40-character head sha>`). A risky story is approved and auto-shipped only when the card-reviewer and the security-reviewer both report APPROVED on the same full sha (read from the hook's `verdict` facts, never from a story-log entry anyone can type), and the train and `merge <pr>` need the security-reviewer's APPROVED at the PR head ([risky-approval](docs/specs/risky-approval.md)); auto-ship skips a worktree another agent still works in, one with uncommitted changes or a merge, rebase, cherry-pick or revert in progress, or one on another branch. The tiny route replaced the light path (config format 5): its builder commits a failing
 test first, records `tests-written --by builder`, then commits the fix; Codex jobs are never tiny. One review at the end, affected tests while building,
 and the full suite once at ship in `trickster check --light`. The commit-order and merge gates still apply.
 
@@ -216,6 +218,10 @@ last PR and one tag marks the group. One merge (single or train) runs per reposi
 `<git common dir>/trickster/merge`); Away may merge a train, never a single PR. `doctor` lists test files no lane's
 command names once lanes name test files; this repo's lanes are split (ship, install, lib, …) so a ship runs only the
 lanes of its changed files. Spec: [merge-train](docs/specs/merge-train.md).
+
+Base refs (#389): ship sync, the merge gate's temp merge and audit, trains, dev releases and lane plans use
+`refs/remotes/origin/<base>` so a tag named `origin/<base>` cannot supply that ref. `doctor` warns when a tag is named
+`<base>` or `origin/<base>`: "a tag shadows the base branch; delete or rename it". Spec: [remote-refs](docs/specs/remote-refs.md).
 
 Phase 5b2 adds the rest of phase 5:
 

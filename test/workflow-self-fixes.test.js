@@ -1,4 +1,4 @@
-// Story #38, docs/specs/trickster.md "Workflow self-fixes": role names as trickster:<name>, the agent's story, the main-story
+// Story #38, docs/specs/workflow-self-fixes.md: role names as trickster:<name>, the agent's story, the main-story
 // guard, one parity file, ship by `trickster ship`, and the ship / merge tasks ticking from the shipped / merged facts.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -88,4 +88,80 @@ test("fix 6: a shipped fact ticks the story's ship task, a merged fact its merge
   shown = story(main, ["show", "1"]).stdout;
   assert.match(shown, /\[x\] 3\. Merge the PR/i, "the merge task");
   assert.match(shown, /· Done/);
+});
+
+// ---------- story #386 (docs/specs/running-agents.md): every running agent is on the list, whatever its role or story
+const HOOK = path.join(ROOT, "scripts", "hooks", "agents-status.js");
+const send = (cwd, payload) => spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ cwd, ...payload }), cwd, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, CLAUDE_PROJECT_DIR: cwd } });
+const listed = (main) => { try { return agentsOf(main); } catch { return []; } }; // no file yet: nobody listed
+const rows = (main) => listed(main).map((one) => [one.role, one.agentId || null]);
+const startAgent = (main, tool_input) => assert.equal(send(main, { hook_event_name: "PreToolUse", tool_name: "Agent", tool_input }).status, 0);
+
+test("#386 (a): an agent on no story, resumed by a message after its stop, is listed again under its role and id", (t) => {
+  const { main } = project(t);
+  const me = { agent_id: "sec-1", agent_type: "trickster:security-reviewer" };
+  startAgent(main, { subagent_type: "trickster:security-reviewer", description: "Security re-review", prompt: "Review PR #12 against #1 and #2" });
+  send(main, { hook_event_name: "SubagentStart", ...me });
+  send(main, { hook_event_name: "SubagentStop", ...me, last_assistant_message: "DONE: reviewed" });
+  assert.deepEqual(rows(main), [], "stopped: off the list");
+  send(main, { hook_event_name: "PostToolUse", tool_name: "Read", tool_input: { file_path: "a.js" }, ...me }); // the resumed agent's first tool use
+  assert.deepEqual(rows(main), [["security-reviewer", "sec-1"]]);
+  assert.ok(listed(main)[0].job && listed(main)[0].since, "a job line and a start time to draw");
+});
+
+test("#386 (a) guard: an agent on a story, resumed by a message after its stop, is listed again on its story", (t) => {
+  const { main } = project(t);
+  assert.equal(story(main, ["add", "Story one", "--kind", "chore"]).status, 0);
+  const me = { agent_id: "cr-1", agent_type: "trickster:card-reviewer" };
+  startAgent(main, { subagent_type: "trickster:card-reviewer", description: "review", prompt: "Review the branch of #1" });
+  send(main, { hook_event_name: "SubagentStart", ...me });
+  send(main, { hook_event_name: "SubagentStop", ...me, last_assistant_message: "CHANGES: two findings" });
+  send(main, { hook_event_name: "PostToolUse", tool_name: "Read", tool_input: { file_path: "a.js" }, ...me });
+  assert.deepEqual(listed(main).map((one) => [one.role, one.agentId, one.job.slice(0, 2)]), [["card-reviewer", "cr-1", "#1"]]);
+});
+
+test("#386 (b): an agent whose start the hook never saw, on no story, is listed at its SubagentStart", (t) => {
+  const { main } = project(t);
+  send(main, { hook_event_name: "SubagentStart", agent_id: "gp-1", agent_type: "general-purpose" });
+  assert.deepEqual(rows(main), [["general-purpose", "gp-1"]]);
+});
+
+test("#386 (b): an Agent started with no subagent_type is listed from its start as general-purpose, one entry once claimed", (t) => {
+  const { main } = project(t);
+  startAgent(main, { description: "Look around", prompt: "Find where the list is written" });
+  assert.deepEqual(rows(main), [["general-purpose", null]], "listed at the start");
+  send(main, { hook_event_name: "SubagentStart", agent_id: "gp-2", agent_type: "general-purpose" });
+  assert.deepEqual(rows(main), [["general-purpose", "gp-2"]], "claimed, never a second entry");
+});
+
+test("#386 (b) guard: reviewer, test-writer, shipper and security-reviewer started on a story are each listed", (t) => {
+  const { main } = project(t);
+  assert.equal(story(main, ["add", "Story one", "--kind", "chore"]).status, 0);
+  const roles = ["card-reviewer", "test-writer", "pr-shipper", "security-reviewer"];
+  for (const role of roles) {
+    startAgent(main, { subagent_type: `trickster:${role}`, description: role, prompt: "Work on #1" });
+    send(main, { hook_event_name: "SubagentStart", agent_id: `${role}-1`, agent_type: `trickster:${role}` });
+  }
+  assert.deepEqual(rows(main), roles.map((role) => [role, `${role}-1`]));
+});
+
+test("#386 (c): a cloud session's entry is never claimed nor taken off by a local agent of the same role", (t) => {
+  const { main } = project(t);
+  const cloud = { role: "test-writer", job: "#9 Cloud tests", since: new Date().toISOString(), cloud: true };
+  fs.mkdirSync(path.join(main, ".trickster"), { recursive: true });
+  fs.writeFileSync(path.join(main, ".trickster", "agents-active.json"), JSON.stringify([cloud]));
+  const me = { agent_id: "tw-1", agent_type: "trickster:test-writer" };
+  startAgent(main, { subagent_type: "trickster:test-writer", description: "Write tests", prompt: "Write the failing tests" });
+  send(main, { hook_event_name: "SubagentStart", ...me });
+  send(main, { hook_event_name: "SubagentStop", ...me, last_assistant_message: "DONE" });
+  assert.deepEqual(listed(main), [cloud], "the cloud session is still running: listed, unclaimed");
+});
+
+test("#386 (b) guard: an Agent start with no tool_input exits 0, is listed as general-purpose and records no hook-failed fact", (t) => {
+  const { main } = project(t);
+  const run = send(main, { hook_event_name: "PreToolUse", tool_name: "Agent" });
+  assert.equal(run.status, 0, run.stderr);
+  assert.deepEqual(rows(main), [["general-purpose", null]]);
+  let facts = ""; try { facts = factsOf(main); } catch { /* no facts file: nothing recorded */ }
+  assert.doesNotMatch(facts, /hook-failed/);
 });

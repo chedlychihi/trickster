@@ -28,6 +28,17 @@ Review (`trickster:card-reviewer`): `trickster story card review <card.md> <diff
 (`git diff --stat origin/<base>...<branch>`): unmet Build / Tests bullets, files outside the card or in Don't touch,
 "Tests first" before the code.
 
+## Cloud build
+
+`trickster story card brief <id> --cloud` adds this part (docs/specs/cloud-return.md):
+The cloud is Linux and this project runs on Windows: keep the Windows rules.
+- Paths passed to `import()` or a loader are file URLs (`pathToFileURL`); never a bare drive path (`C:/…`) in an
+  environment value such as `NODE_OPTIONS`.
+- Folder links are junctions, never file symlinks (a symlink fails with EPERM on Windows).
+- Paths with spaces stay quoted: argument arrays, never a shell string.
+- The Windows run stays a review step: the branch runs on Windows before its merge.
+- Your last commit is the Status update only (`docs/specs/**.md`, `README.md`): the watcher reads it as the build's end.
+
 ## Rules for this job (read before anything)
 
 The project: {{brief}} Other agents work in parallel on this computer: stay inside your own worktree and your files.

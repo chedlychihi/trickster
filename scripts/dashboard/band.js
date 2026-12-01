@@ -69,8 +69,8 @@ function agentsHtml(state) {
   if (!state.agents.length) return "";
   const rows = state.agents.map((agent) => {
     const item = state.list.items.find((one) => one.id === agent.story);
-    return `<div class="agent-row" data-agent="${esc(agent.role)}" data-agent-row="${esc(agent.role)}" style="--role:${roleColour(agent.role, state)}"><i class="dot"></i><b>${esc(agent.role)}</b>${item ? `<a class="id-pill" href="/story/${item.id}">#${item.id}</a>` : ""}`
-      + `<span class="ellipsis" data-agent-title${item ? "" : " data-no-story"} title="${esc(item?.title || agent.job)}">${esc(item ? shortTitle(item.title) : agent.job)}</span><code class="file ellipsis">${esc(briefOf(agent.doing))}</code><span class="muted">${agent.since ? elapsed(agent.since, state.now) : ""}</span></div>`;
+    return `<div class="agent-row" data-agent="${esc(agent.role)}" data-agent-row="${esc(agent.role)}"${agent.cloud ? " data-cloud" : ""} style="--role:${roleColour(agent.role, state)}"><i class="dot"></i><b>${esc(agent.role)}</b>${item ? `<a class="id-pill" href="/story/${item.id}">#${item.id}</a>` : ""}`
+      + `<span class="ellipsis" data-agent-title${item ? "" : " data-no-story"} title="${esc(item?.title || agent.job)}">${esc(item ? shortTitle(item.title) : agent.job)}</span><code class="file ellipsis">${agent.cloud ? "cloud" : esc(briefOf(agent.doing))}</code><span class="muted">${agent.since ? elapsed(agent.since, state.now) : ""}</span></div>`;
   }).join("");
   return `<div class="agents" data-agents><div class="agents-head"><b>Agents</b> <span class="count">${state.agents.length}</span><span class="grow"></span><span class="muted">last file or command</span></div>${rows}</div>`;
 }

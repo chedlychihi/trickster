@@ -6,6 +6,7 @@ const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { ghJson } = require("../lib/gh");
 const { acquireCoordinator } = require("../lib/coordinator");
+const { remoteBase } = require("../lib/branches");
 const Facts = require("./facts");
 const { localIdOf } = require("./sync");
 const { needsYou, awayPlan } = require("./needs-you");
@@ -89,7 +90,7 @@ function gather(store, { env = process.env, cwd = process.cwd() } = {}) {
   const base = store.config.branches.base;
   git("fetch", "--quiet", "origin");
   const branches = git("for-each-ref", "--format=%(refname:short)", "refs/heads").split("\n").filter(Boolean)
-    .map((name) => ({ name, ahead: Number(git("rev-list", "--count", `origin/${base}..${name}`)) || 0 }));
+    .map((name) => ({ name, ahead: Number(git("rev-list", "--count", `${remoteBase(base)}..${name}`)) || 0 }));
   let prs = [];
   let prsRead = true;
   try { prs = ghJson(["pr", "list", "--state", "all", "--limit", "200", "--json", "number,state,headRefName,baseRefName,reviewDecision,statusCheckRollup"], { env, cwd }) || []; } catch { prsRead = false; }

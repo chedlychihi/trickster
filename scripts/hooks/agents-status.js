@@ -60,22 +60,22 @@ function storyIn(prompt, items) {
 const entryFor = (role, story, since, more = {}) => ({ role, job: clip(`#${story.id} ${story.title || ""}`, 40), since, ...more });
 
 function start(input, ctx) {
-  const role = input.tool_input?.subagent_type;
-  if (!role) return 0;
+  // no subagent_type: Claude Code's general-purpose agent (#386)
+  const role = input.tool_input?.subagent_type || "general-purpose";
   // Away's time ran out (switch part D, value 3): nothing new builds until the owner is back; running agents finish their step
   if (["builder", "test-writer", "codex"].includes(role)) {
     const mode = require("../lib/workflow-mode");
     try { mode.currentMode(ctx.root, ctx.store.config); } catch { /* an unreadable mode never blocks */ }
     if (mode.awayEndedAt(ctx.root)) { process.stderr.write("Blocked: Away's time is up: nothing new starts until the owner is back (their next message clears this)\n"); return 2; }
   }
-  const prompt = input.tool_input.prompt || "";
+  const prompt = input.tool_input?.prompt || "";
   const since = new Date(ctx.now).toISOString();
   const story = storyIn(prompt, ctx.store.read().items);
   if (!story && BUILDS.includes(role) && (ctx.store.config.prGate?.testsFirst || []).length) {
     process.stderr.write(`Blocked: a ${role} start names no story: its brief is \`trickster story card brief <id>\` ("Job card on story #<id>, branch <b>"), so the tests-first gate can check it\n`);
     return 2;
   }
-  if (!story) { edit(ctx, (entries) => [...entries, { role, job: clip(input.tool_input.description || role, 60), since }]); return 0; }
+  if (!story) { edit(ctx, (entries) => [...entries, { role, job: clip(input.tool_input?.description || role, 60), since }]); return 0; }
   const refusal = BUILDS.includes(role) ? gateRefusal(ctx.store, story, { for: role }) : null;
   if (refusal) { process.stderr.write(`Blocked: ${refusal}\n`); return 2; }
   // a builder or test-writer start over an in-flight cap: refused, naming the cap and the stories in flight; the cap fact keeps the story in To do
@@ -91,9 +91,9 @@ function start(input, ctx) {
   return 0;
 }
 
-/** The entry of an agent: by its id, else the oldest of its role nobody claimed yet */
-const entryOf = (entries, input) => entries.find((entry) => input.agent_id && entry.agentId === input.agent_id)
-  || entries.find((entry) => entry.role === input.agent_type && !entry.agentId);
+/** The entry of an agent: by its id, else the oldest of its role nobody claimed yet; a cloud session's entry is never a local agent's (#386) */
+const entryOf = (entries, input) => entries.find((entry) => !entry.cloud && input.agent_id && entry.agentId === input.agent_id)
+  || entries.find((entry) => !entry.cloud && entry.role === input.agent_type && !entry.agentId);
 
 /** The story of an agent with no entry, from the facts: its own id's last fact, else its role's last start never stopped */
 function storyOfAgent(input, ctx) {
@@ -106,15 +106,16 @@ function storyOfAgent(input, ctx) {
   return stopped ? null : facts[at].story;
 }
 
-/** A resumed agent (no start event) or one whose entry expired: its entry made again, fact agent-resumed */
+/** A resumed agent (no start event) or one whose entry expired: its entry made again, fact agent-resumed; on no story, listed under its role and id (#386) */
 function resume(input, ctx) {
   const ref = storyOfAgent(input, ctx);
   const id = Number(String(ref ?? "").replace(/^[a-z]-/, "")) || null;
-  if (!id) return;
+  const since = new Date(ctx.now).toISOString();
+  if (!id) { edit(ctx, (entries) => (entries.some((one) => one.agentId === input.agent_id) ? null : [...entries, { role: input.agent_type, job: input.agent_type, since, agentId: input.agent_id }])); return; }
   const items = ctx.store.read().items;
   const story = items.find((one) => one.id === id) || { id, title: "" };
   if (mainStoryRefusal(items, story)) return;
-  edit(ctx, (entries) => (entries.some((one) => one.agentId === input.agent_id) ? null : [...entries, entryFor(input.agent_type, story, new Date(ctx.now).toISOString(), { agentId: input.agent_id })]));
+  edit(ctx, (entries) => (entries.some((one) => one.agentId === input.agent_id) ? null : [...entries, entryFor(input.agent_type, story, since, { agentId: input.agent_id })]));
   fact(ctx, id, "agent-resumed", { role: input.agent_type, agentId: input.agent_id });
 }
 
@@ -123,7 +124,7 @@ function begin(input, ctx) {
   let claimed = false;
   edit(ctx, (entries) => {
     if (entries.some((entry) => entry.agentId === input.agent_id)) { claimed = true; return null; }
-    const mine = entries.find((entry) => entry.role === input.agent_type && !entry.agentId);
+    const mine = entryOf(entries, { agent_type: input.agent_type });
     if (!mine) return null;
     claimed = true;
     mine.agentId = input.agent_id;
@@ -189,7 +190,11 @@ function stop(input, ctx) {
   // The report's own fact and verdict lines: the hand-back's (kept on the entry), else the last message's
   const parsed = parseReport(mine?.lines?.length ? mine.lines : input.last_assistant_message, role);
   // A report goes to the story's log, never a step (#276)
-  const log = (type, text, fields) => ctx.store.change((list) => require("../story/stories").withItem(list, String(id), (item) => require("../story/management").logEntry(item, type, clip(text, 300), { by: "hook", now: ctx.now, fields, kind: type === "report" ? "report" : undefined }), { now: ctx.now }));
+  // more(): the facts written with the entry, decided inside the store's lock
+  const log = (type, text, fields, more) => ctx.store.change((list) => {
+    const done = require("../story/stories").withItem(list, String(id), (item) => require("../story/management").logEntry(item, type, clip(text, 300), { by: "hook", now: ctx.now, fields, kind: type === "report" ? "report" : undefined }), { now: ctx.now });
+    return done.error || !more ? done : { ...done, facts: [...(done.facts || []), ...more()] };
+  });
   const note = (text) => ctx.store.change((list) => require("../story/stories").withItem(list, String(id), (item) => require("../story/management").logReport(item, clip(text, 300), { by: "hook", now: ctx.now }), { now: ctx.now }));
   const bad = [...parsed.bad];
   // a fact or verdict line before other text counts for nothing: one finding says where they belong
@@ -200,7 +205,7 @@ function stop(input, ctx) {
   if (head && !head.head.toLowerCase().startsWith(parsed.verdict.sha.toLowerCase())) {
     bad.push({ line: `verdict: ${parsed.verdict.verdict} sha=${parsed.verdict.sha}`, kind: "verdict", why: `its sha is not the head of ${head.branch} (${head.head.slice(0, 9)})` });
     parsed.verdict = null;
-  }
+  } else if (head && head.head.toLowerCase() !== parsed.verdict.sha.toLowerCase()) bad.push({ line: `verdict: ${parsed.verdict.verdict} sha=${parsed.verdict.sha}`, kind: "verdict-sha", why: `no verdict fact: the sha is not the full head of ${head.branch} (#392)` });
   const blocked = (kind) => bad.some((one) => one.kind === kind);
   for (const one of parsed.facts) {
     const refused = require("../story/facts").authorProblem({ kind: one.kind, by: role }, ctx.store.dir, id);
@@ -208,11 +213,24 @@ function stop(input, ctx) {
   }
   // no fact line of that kind (and no bad one): the first line still decides, as before the fact lines
   if (!parsed.facts.some((one) => one.kind === "built") && !blocked("built") && BUILDS.includes(role) && /^DONE(?!_WITH_CONCERNS)/.test(report)) fact(ctx, id, "built", { agentId, ...handoffOf(id, ctx) });
-  const approved = role === "card-reviewer" && (parsed.verdict ? parsed.verdict.verdict === "APPROVED" : !blocked("verdict") && /^APPROVED/.test(report));
+  // risky route (#392): approved once, when this report's verdict fact makes the card and security reviewers' APPROVED meet on one full sha
+  const risky = ctx.store.read().items.find((one) => one.id === id)?.route?.path === "risky";
+  let approved = !risky && role === "card-reviewer" && (parsed.verdict ? parsed.verdict.verdict === "APPROVED" : !blocked("verdict") && /^APPROVED/.test(report));
   if (approved) fact(ctx, id, "approved", { agentId });
+  const said = parsed.verdict && head?.head.toLowerCase() === parsed.verdict.sha.toLowerCase() && { role, verdict: parsed.verdict.verdict, sha: head.head }; // only on the full resolved head
+  let risen = false; const refs = [String(id), require("../story/clone").refOf(id, ctx.store.clone())];
+  const both = (facts) => ["card-reviewer", "security-reviewer"].every((who) => require("../story/facts").verdictAt(facts, refs, who, said.sha) === "APPROVED");
   for (const one of bad) log("finding", `fact line not recorded: "${clip(one.line, 150)}": ${one.why}`, { sha: /commit=([0-9a-f]{7,40})/i.exec(one.line)?.[1] || "none" });
-  if (parsed.verdict) log("report", `${role}: ${parsed.verdict.verdict} sha=${parsed.verdict.sha}${report ? ` (${report})` : ""}`, { role, ...parsed.verdict });
-  else if (report) note(`${role}: ${report}`);
+  const logged = parsed.verdict && log("report", `${role}: ${parsed.verdict.verdict} sha=${parsed.verdict.sha}${report ? ` (${report})` : ""}`, { role, ...parsed.verdict },
+    () => {
+      if (!said) return [];
+      const before = require("../story/facts").readFacts(ctx.store.factsFile).facts, added = { story: String(id), kind: "verdict", by: "hook", data: said };
+      risen = risky && !both(before) && both([...before, added]);
+      return [added];
+    });
+  if (!parsed.verdict && report) note(`${role}: ${report}`);
+  if (risen && !logged?.error) approved = true; // a refused write records nothing: no approval from it
+  if (risky && approved) fact(ctx, id, "approved", { agentId, sha: said.sha });
   if (approved) note(require("../ship/auto-ship").autoShip(ctx.root, ctx.store, id)); // #228
   return 0;
 }

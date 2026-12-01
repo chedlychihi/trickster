@@ -36,7 +36,7 @@
     },
     {
       "name": "dashboard",
-      "command": "node --test --test-timeout=300000 test/phase6-dashboard.test.js test/phase6-launch.test.js test/board-redesign.test.js test/board-redesign-band.test.js test/board-redesign-cards.test.js test/board-redesign-client.test.js test/board-redesign-routes.test.js test/board-truth.test.js test/board-truth-rail.test.js test/board-truth-client.test.js test/board-scroll.test.js test/board-scroll-more.test.js test/what-changed.test.js test/switch-part-c-start.test.js",
+      "command": "node --test --test-timeout=300000 test/phase6-dashboard.test.js test/phase6-launch.test.js test/board-redesign.test.js test/board-redesign-band.test.js test/board-redesign-cards.test.js test/board-redesign-client.test.js test/board-redesign-routes.test.js test/board-truth.test.js test/board-truth-rail.test.js test/board-truth-client.test.js test/board-scroll.test.js test/board-scroll-more.test.js test/what-changed.test.js test/switch-part-c-start.test.js test/dashboard-ui-styles.test.js",
       "files": [
         "scripts/dashboard/**",
         "test/phase6-dashboard.test.js",
@@ -53,7 +53,8 @@
         "test/board-scroll-more.test.js",
         "test/what-changed.test.js",
         "test/helpers/**",
-        "test/switch-part-c-start.test.js"
+        "test/switch-part-c-start.test.js",
+        "test/dashboard-ui-styles.test.js"
       ]
     },
     {
@@ -71,7 +72,7 @@
     },
     {
       "name": "story",
-      "command": "node --test --test-timeout=300000 test/phase3-stories.test.js test/phase4-tests-first.test.js test/extensions-kinds.test.js test/extensions-review.test.js test/journeys/story.test.js test/tools/story-id.test.js test/journeys/story-check.test.js test/story-invariants.test.js test/story-sweep.test.js test/journeys/sweep.test.js test/watch-and-learn.test.js test/watch-and-learn-rules.test.js test/journeys/story-types.test.js test/journeys/story-facts-by-tool.test.js test/story-fact-lines.test.js test/journeys/story-facts-by-check.test.js test/journeys/story-whole-text.test.js test/story-migration-types.test.js test/journeys/story-merge-sweep.test.js test/story-caps.test.js test/work-router.test.js test/journeys/work-router.test.js test/session-checkpoint-warn.test.js test/session-checkpoint.test.js test/story-list-safety.test.js test/story-list-safety-fixes.test.js",
+      "command": "node --test --test-timeout=300000 test/phase3-stories.test.js test/phase4-tests-first.test.js test/extensions-kinds.test.js test/extensions-review.test.js test/journeys/story.test.js test/tools/story-id.test.js test/journeys/story-check.test.js test/story-invariants.test.js test/story-sweep.test.js test/journeys/sweep.test.js test/watch-and-learn.test.js test/watch-and-learn-rules.test.js test/journeys/story-types.test.js test/journeys/story-facts-by-tool.test.js test/story-fact-lines.test.js test/journeys/story-facts-by-check.test.js test/journeys/story-whole-text.test.js test/story-migration-types.test.js test/journeys/story-merge-sweep.test.js test/story-caps.test.js test/work-router.test.js test/journeys/work-router.test.js test/session-checkpoint-warn.test.js test/session-checkpoint.test.js test/story-list-safety.test.js test/story-list-safety-fixes.test.js test/journeys/cloud-return.test.js",
       "files": [
         "scripts/story/**",
         "test/phase3-stories.test.js",
@@ -100,12 +101,13 @@
         "test/session-checkpoint.test.js",
         "test/story-list-safety.test.js",
         "test/story-list-safety-fixes.test.js",
+        "test/journeys/cloud-return.test.js",
         "test/helpers/**"
       ]
     },
     {
       "name": "ship",
-      "command": "node --test --test-timeout=300000 test/ship-merge.test.js test/ship-merge-fixes.test.js test/ship-approvals.test.js test/ship-reship.test.js test/phase5b-merge.test.js test/phase5b-ship.test.js test/phase5b2.test.js test/setup-install-part3.test.js test/dev-pin-merge.test.js test/merge-train.test.js test/journeys/merge-train.test.js test/journeys/merge-train-split.test.js test/trial1-gaps.test.js test/ship-gates.test.js",
+      "command": "node --test --test-timeout=300000 test/ship-merge.test.js test/ship-merge-fixes.test.js test/ship-approvals.test.js test/ship-reship.test.js test/phase5b-merge.test.js test/phase5b-ship.test.js test/phase5b2.test.js test/setup-install-part3.test.js test/dev-pin-merge.test.js test/merge-train.test.js test/journeys/merge-train.test.js test/journeys/merge-train-split.test.js test/trial1-gaps.test.js test/ship-gates.test.js test/journeys/risky-approval.test.js",
       "files": [
         "scripts/ship/**",
         "test/ship-merge.test.js",
@@ -122,6 +124,7 @@
         "test/journeys/merge-train-split.test.js",
         "test/trial1-gaps.test.js",
         "test/ship-gates.test.js",
+        "test/journeys/risky-approval.test.js",
         "test/helpers/**"
       ]
     },
@@ -154,7 +157,7 @@
     },
     {
       "name": "lib",
-      "command": "node --test --test-timeout=300000 test/phase2-config.test.js test/heavy-slot.test.js test/process-start.test.js test/cpu-cap.test.js test/load-safe.test.js test/journeys/state.test.js test/story-migration.test.js test/attended-away-rules.test.js test/watch-and-learn-lib.test.js test/session-checkpoint-lib.test.js test/switch-part-d-log.test.js test/switch-part-d-traps.test.js test/switch-part-d-away.test.js test/switch-part-d-errors.test.js",
+      "command": "node --test --test-timeout=300000 test/phase2-config.test.js test/heavy-slot.test.js test/process-start.test.js test/cpu-cap.test.js test/load-safe.test.js test/journeys/state.test.js test/story-migration.test.js test/attended-away-rules.test.js test/watch-and-learn-lib.test.js test/session-checkpoint-lib.test.js test/switch-part-d-log.test.js test/switch-part-d-traps.test.js test/switch-part-d-away.test.js test/switch-part-d-errors.test.js test/remote-refs.test.js",
       "files": [
         "scripts/lib/**",
         "test/phase2-config.test.js",
@@ -171,7 +174,8 @@
         "test/switch-part-d-log.test.js",
         "test/switch-part-d-traps.test.js",
         "test/switch-part-d-away.test.js",
-        "test/switch-part-d-errors.test.js"
+        "test/switch-part-d-errors.test.js",
+        "test/remote-refs.test.js"
       ]
     },
     {

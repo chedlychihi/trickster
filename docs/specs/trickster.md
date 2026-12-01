@@ -448,22 +448,7 @@ The importer extension kind and `trickster import --from <adapter>`: see [import
 
 ## Workflow self-fixes (story #38)
 
-Six fixes to how the orchestrator and its agents run, met in real batches (causes on story #32). Tests:
-`test/workflow-self-fixes.test.js`.
-
-Status: built; tests-first commit `a146955` (Tests first: workflow self-fixes (failing)).
-
-1. Role names: a skill or rule names an agent as `trickster:<name>` (the Agent tool's type), and `<name>` is a file in
-   `agents/`. Bare in prose is for skills and rules (`skill retro`) only.
-2. The agent's story: `scripts/hooks/agents-status.js` gives an agent a story only from "card on story #N" or when the
-   brief names exactly one story id. Several ids without "card on story #N": no story (the entry shows the description).
-3. Main-story guard: a main story (one with sub-stories) takes no job card (`story card save` refuses, naming its
-   sub-stories) and the hook puts no agent on it.
-4. One parity file: a rule or skill names `docs/parity.md` as the one parity checklist; a brief never invents another.
-5. Ship: `skills/ship-a-branch/SKILL.md` names `trickster ship` (no "by hand", no "phase 5");
-   `skills/orchestrate/notice.md` says `pr-shipper` ships outside Light mode.
-6. Done gate: a `shipped` fact ticks the story's open task whose text starts with "ship", a `merged` fact the one
-   starting with "merge" (case-free), so a merged story reaches Done without hand ticks.
+Six orchestrator and agent fixes: see [workflow-self-fixes](workflow-self-fixes.md).
 
 ## Test plan
 
@@ -573,6 +558,10 @@ Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/pha
 
 ## Status
 
+Remote refs (#389) built: `remoteBase(base)` names `refs/remotes/origin/<base>` for ship sync, merge-gate merges and
+audits, trains, dev releases and lane plans. `doctor` warns about tags named `<base>` or `origin/<base>`: "a tag shadows
+the base branch; delete or rename it". Spec: [remote-refs](remote-refs.md).
+
 Dev pin (#220) built: `channel: "dev"` pins `"dev"` (config format 3, a migration step) and reads the clone's version
 from `<state>/pkg/current.json`; `trickster merge` updates the main checkout after the dev tag or says why not; `trickster
 update --latest` (session start, `/sync`); until `/reload-plugins` hooks run the newer copy and say so. Spec: [dev-pin](dev-pin.md).
@@ -586,7 +575,10 @@ children on every CPU except 0-1, and doctor names the cap (`scripts/lib/cpu.js`
 
 Work router part 1 (#300) built: card save routes each card tiny, normal or risky from its Files and Build
 (`scripts/story/route.js`, `prGate.router`); the tiny route replaced the light path (#76) in config format 5; the
-tests-first commit-order and merge gates remain unchanged. Spec: [work-router](work-router.md).
+tests-first commit-order and merge gates remain unchanged. Spec: [work-router](work-router.md). Risky approval (#392)
+built: a risky story's `approved` fact and auto-ship wait for the card and security reviewers' APPROVED on one sha
+(`scripts/hooks/agents-status.js` writes hook-only `verdict` facts on the full sha, `verdictAt` in `scripts/story/facts.js`); `ready` (`scripts/ship/merge.js`) needs the
+security APPROVED at a risky PR's head; auto-ship skips a busy or dirty worktree. Spec: [risky-approval](risky-approval.md).
 
 Watch and learn (#329) built: `trickster story learn` packs the session's prompts (`scripts/lib/transcript.js`, `scripts/story/learn.js`), agent `prompt-reader` labels them, `--apply` (`learn-apply.js`) files repeated causes as Inbox ideas and one `learned` fact; `learn.*` keys; skills `session-end` step 6 and batch.md. Spec: [watch-and-learn](watch-and-learn.md). Session checkpoint (#249) built: the prompt hook warns once at `handoff.warnPercent` of the model's window (#384: `git config trickster.compactAt` first, no warning while autocompact is on), hook `checkpoint` (PreCompact) saves a state-only checkpoint into `session.json`, orchestrate and welcome (`compact`) give it back, the hand-off gains Milestones and Next lines. Spec: [session-checkpoint](session-checkpoint.md).
 
@@ -730,6 +722,12 @@ cache into the runner's AbortSignal. `dashboard.wip` and `dashboard.stageHints` 
 Open: supplied-test conflicts, full-suite and short-path checks, the browser comparison and Windows process-tree Stop.
 Dashboard part 4 (#75), built: the story panel (dashboard-part4.md) and its five POST routes plus the picture GET.
 Open: a page extension's module is loaded without the per-clone approval (phase 5's).
+Dashboard components part 1 (#365, [dashboard-components](dashboard-components.md)), built: the dead builders (Today,
+the head pipeline, the lifecycle chips and step groups, the Running now list), the phone (640 px) and 900 px blocks, dead
+classes and overridden declarations removed; wide screens only. Test: `test/dashboard-ui-styles.test.js`.
+Dashboard components part 2 (#365), built: one palette source (`tokens.js` `rootCss()`, inlined by the shell; look.css
+holds no `:root`), the font-size and radius tokens (`--fs-1..13`, `--r-1..7`, `--r-pill`) in place of equal literals,
+one `SHEETS` list (shell.js) for the links, the server and the cascade helper, and empty `ui.css`/`ui-pages.css`.
 Kind and fact extensions built (Spec values, "Kind and fact extensions"): a
 project's own story kinds (`like` for the branch prefix, skipped stages and tests-first gate) and fact kinds
 (`requires`), a stage's `endsWith` checked against both, `story fact` recording an extension fact (so it ends its
