@@ -18,9 +18,12 @@ const { backgroundEnv } = require("../lib/background");
 const real = (file) => { try { return fs.realpathSync.native(file).toLowerCase(); } catch { return null; } };
 const sameFolder = (a, b) => Boolean(a && b) && real(a) !== null && real(a) === real(b);
 const oneLine = (text) => String(text).replace(/\s+/g, " ").trim();
+// unscaled ms: a holder's longest hold is stop + start, so a second ensure waits that plus a stop's worth of headroom
+const STOP = 10000, START = 90000;
+const waits = { stop: STOP, start: START, lock: STOP + START + STOP };
 
 /** The real launcher: { alive(pid), ping(port) -> { pid, main, sha } | null, stop(pid), start(main, code) -> { pid, port, url } } */
-function realLauncher(state) {
+function realLauncher(state, { stop = waits.stop, start = waits.start } = {}) {
   const pidFile = path.join(state, "dashboard.json");
   const waitFor = async (test, ms, why) => { for (const end = Date.now() + ms; Date.now() < end; await pauseAsync(100)) if (test()) return; throw new Error(why); };
   return {
@@ -28,7 +31,7 @@ function realLauncher(state) {
     ping: (port) => require("./launch").ping(port),
     stop: async (pid) => {
       try { process.kill(pid); } catch (error) { if (error.code !== "ESRCH") throw error; }
-      await waitFor(() => !pidAlive(pid), scaled(10000), `the running dashboard (pid ${pid}) did not stop`);
+      await waitFor(() => !pidAlive(pid), scaled(stop), `the running dashboard (pid ${pid}) did not stop`);
     },
     start: async (main, code) => {
       // the pinned copy's own CLI, never this process's folder (a worktree's or the plugin's)
@@ -39,8 +42,14 @@ function realLauncher(state) {
       child.unref();
       // on a busy PC it can take over 20 s to start: wait on its pid file or its exit, with headroom
       let record;
-      await waitFor(() => { record = readJson(pidFile, null, { warn: () => {} }); return record?.pid === child.pid || exited !== null; }, scaled(90000), "the dashboard did not start within 90 s (trickster dashboard shows why)");
-      if (record?.pid !== child.pid) throw new Error(`the dashboard ${exited} before it started (trickster dashboard shows why)`);
+      const started = () => Number.isInteger(child.pid) && record?.pid === child.pid; // a failed spawn has no pid
+      try {
+        await waitFor(() => { record = readJson(pidFile, null, { warn: () => {} }); return started() || exited !== null; }, scaled(start), `the dashboard did not start within ${start / 1000} s (trickster dashboard shows why)`);
+      } catch (error) {
+        if (exited === null) try { process.kill(child.pid); } catch { /* gone meanwhile */ } // still ours: no exit event yet
+        throw error;
+      }
+      if (!started()) throw new Error(`the dashboard ${exited} before it started (trickster dashboard shows why)`);
       return { pid: record.pid, port: record.port, url: record.url };
     },
   };
@@ -63,7 +72,7 @@ async function ensureDashboard({ main, state, mode, code, launcher = realLaunche
   if (mode === "Away") return { action: "skipped", line: "" };
   if (!code?.dir || !code.sha) return { action: "failed", line: oneLine(`Dashboard not started: ${code?.problem || code?.skip || "no verified pinned copy"}`) };
   const lock = path.join(state, "dashboard-ensure.lock");
-  for (const end = Date.now() + scaled(60000); ;) {
+  for (const end = Date.now() + scaled(waits.lock); ;) {
     const got = await tryMachineLock(lock, {});
     if (got.release) {
       try { return await decide({ main, state, code, launcher }); } finally { await got.release(); }
@@ -73,4 +82,4 @@ async function ensureDashboard({ main, state, mode, code, launcher = realLaunche
   }
 }
 
-module.exports = { ensureDashboard };
+module.exports = { ensureDashboard, realLauncher, waits };
