@@ -53,8 +53,10 @@ function testOnlyAtHead(ctx, gate, pr) {
     git(ctx.root, "fetch", "--quiet", "origin", `+refs/pull/${pr.number}/head:${ref}`);
     if (git(ctx.root, "rev-parse", ref).trim().toLowerCase() !== pr.headRefOid.toLowerCase()) return false;
     return testOnly(branchCommits(ctx.root, { config: gate.config }, ref), gate.config);
-  } catch (error) { console.log(`PR #${pr.number}: head not read (${String(error.message).split(/?
-/)[0]}); needs its tests-written fact`); return false; } finally { git(ctx.root, "update-ref", "-d", ref); }
+  } catch (error) {
+    console.log(`PR #${pr.number}: head not read (${error.message}); it needs its tests-written fact`);
+    return false;
+  } finally { git(ctx.root, "update-ref", "-d", ref); }
 }
 
 /** Every check `merge <pr>` makes before its gate (and a train's ready rule: `approved` too); throws the first refusal */
