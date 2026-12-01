@@ -35,7 +35,7 @@ function factTarget(item, fact) {
       return { agent: data.role || null, stage, branch: data.branch };
     }
     case "agent-stopped": return { agent: !data.role || data.role === item.agent ? null : item.agent };
-    case "tests-written": return { stage: ["todo", "spec"].includes(item.stage) ? "tests" : undefined, branch: item.link?.branch ? undefined : data.branch }; // a fact of another branch never moves a set link (#353)
+    case "tests-written": return { stage: ["todo", "spec"].includes(item.stage) ? "tests" : undefined, branch: item.link?.branch && !item.link.pr ? undefined : data.branch }; // a fact moves a PR-linked story's branch (as before); a branch-only link is set by hand, a fact of another branch never moves it (#353)
     case "pr": case "shipped": return { stage: item.stage === "look" && pr === item.link?.pr ? undefined : "merge", pr, branch: data.branch, part: data.part === true };
     case "look-asked": return { stage: "look", pr, needs: `your look: PR #${data.pr}, then a "Look OK" step` };
     case "look-ok": return item.stage === "look" ? { stage: "merge", needs: null } : {};
