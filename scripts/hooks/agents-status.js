@@ -205,7 +205,7 @@ function stop(input, ctx) {
   if (head && !head.head.toLowerCase().startsWith(parsed.verdict.sha.toLowerCase())) {
     bad.push({ line: `verdict: ${parsed.verdict.verdict} sha=${parsed.verdict.sha}`, kind: "verdict", why: `its sha is not the head of ${head.branch} (${head.head.slice(0, 9)})` });
     parsed.verdict = null;
-  }
+  } else if (head && head.head.toLowerCase() !== parsed.verdict.sha.toLowerCase()) bad.push({ line: `verdict: ${parsed.verdict.verdict} sha=${parsed.verdict.sha}`, kind: "verdict-sha", why: `no verdict fact: the sha is not the full head of ${head.branch} (#392)` });
   const blocked = (kind) => bad.some((one) => one.kind === kind);
   for (const one of parsed.facts) {
     const refused = require("../story/facts").authorProblem({ kind: one.kind, by: role }, ctx.store.dir, id);
@@ -217,7 +217,7 @@ function stop(input, ctx) {
   const risky = ctx.store.read().items.find((one) => one.id === id)?.route?.path === "risky";
   let approved = !risky && role === "card-reviewer" && (parsed.verdict ? parsed.verdict.verdict === "APPROVED" : !blocked("verdict") && /^APPROVED/.test(report));
   if (approved) fact(ctx, id, "approved", { agentId });
-  const said = parsed.verdict && head && { role, verdict: parsed.verdict.verdict, sha: head.head }; // only on the branch's resolved head (prefix checked above)
+  const said = parsed.verdict && head?.head.toLowerCase() === parsed.verdict.sha.toLowerCase() && { role, verdict: parsed.verdict.verdict, sha: head.head }; // only on the full resolved head
   let risen = false; const refs = [String(id), require("../story/clone").refOf(id, ctx.store.clone())];
   const both = (facts) => ["card-reviewer", "security-reviewer"].every((who) => require("../story/facts").verdictAt(facts, refs, who, said.sha) === "APPROVED");
   for (const one of bad) log("finding", `fact line not recorded: "${clip(one.line, 150)}": ${one.why}`, { sha: /commit=([0-9a-f]{7,40})/i.exec(one.line)?.[1] || "none" });
