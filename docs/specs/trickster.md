@@ -142,7 +142,7 @@ Order (phases; each adds its tests; fixture configs are written by hand until ph
      Tests: `test/phase2-config.test.js`, `test/journeys/state.test.js`.
   3. Stories and facts: the story list and its CLI (states, store, text, print, links, merge, parts, pictures, sync,
      stage log, waits, tasks, brief, kinds, release), facts, story rules, rounds and decisions, the watcher (two-clone
-     sync from merged PRs), estimates, the story check, hand-offs, the retro (lenses, page); the story-state hook; the
+     sync from merged PRs), estimates, the story check, hand-offs, the retro (lenses, page, intake of problems: `retro log`, gather, close, #395); the story-state hook; the
      work tag. Tests: `test/phase3-stories.test.js`, `test/journeys/two-clones.test.js`.
   4. Agents, skills, rules: agents explore-cheap, spec-reviewer, builder, card-reviewer, ci-fixer, docs-checker,
      pr-shipper, retro, security-reviewer, test-writer, tracker, ux-reviewer; skills checkup, session-end, triage, where, windows-shell,

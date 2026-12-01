@@ -6,7 +6,7 @@
 //   round add <round.json> | round previous <area> | round outcome <round> <finding> '<json>'
 //   handoff write <id> --status DONE|DONE_WITH_CONCERNS|BLOCKED --branch <b> --worktree <abs> --pr-body <abs> --tests <n/m>
 //   handoff show <id> | handoff session ["<text>"]
-//   retro gather | report | page | pick | due      (retro.js)
+//   retro gather | report | page | pick | due | log | close      (retro.js, retro-log.js)
 // Tests: test/phase3-stories.test.js.
 const fs = require("node:fs");
 const { find } = require("./stories");
@@ -22,7 +22,7 @@ const COMMANDS = ["estimate", "plan", "of", "decision", "decisions", "round", "h
 const roundLine = (round) => `Round ${round.id} (${round.area}, ${round.kind}): ${round.counts.open} open, ${round.counts.fixed} fixed, ${round.counts.dropped} dropped`;
 const readInput = (value) => JSON.parse(fs.existsSync(value) ? fs.readFileSync(value, "utf8") : value);
 
-function run(command, rest, { store, env = process.env, out = console.log, err = console.error, local }) {
+function run(command, rest, { store, env = process.env, out = console.log, err = console.error, local, caller }) {
   const option = (name) => { const at = rest.indexOf(name); return at < 0 ? undefined : rest[at + 1]; };
   const all = (name) => rest.flatMap((arg, at) => (arg === name && rest[at + 1] !== undefined ? [rest[at + 1]] : []));
   const fail = (line) => { err(line); return 1; };
@@ -130,7 +130,7 @@ function run(command, rest, { store, env = process.env, out = console.log, err =
       }
       return fail("Usage: trickster story handoff write <id> … | show <id> | session [\"<text>\"]");
     }
-    case "retro": return require("./retro").run(rest, store, { env, out, err });
+    case "retro": return require("./retro").run(rest, store, { env, out, err, caller });
     default: return null;
   }
 }

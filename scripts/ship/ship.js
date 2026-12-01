@@ -34,7 +34,8 @@ function options(args) {
 async function ship(ctx, opts) {
   const started = Date.now();
   let code = 1, sha = source(ctx.root).sha, lanes = [], reason;
-  const stop = (exit, line) => { code = exit; console.error(line); return exit; };
+  let said = "";
+  const stop = (exit, line) => { code = exit; said = line; console.error(line); return exit; };
   // The In flight band's steps (docs/specs/board-redesign.md): sync, then the check's lanes, then push and PR, written into the
   // check record (check-record.js keeps ctx.steps and its writer)
   const steps = [{ name: "sync", status: "running", startedAt: new Date().toISOString() }, { name: "push", status: "waiting" }, { name: "PR", status: "waiting" }];
@@ -74,6 +75,7 @@ async function ship(ctx, opts) {
     if (early) return early;
     const sync = syncBase(ctx.root, base);
     sha = source(ctx.root).sha;
+    if (sync.conflicts) require("../story/retro-record").recordFor(ctx, [{ signal: "merge-conflict", subject: base, cause: `ship stopped: conflict with origin/${base}`, evidence: sync.conflicts.join(", "), by: "ship" }], { story: opts.story });
     if (sync.conflicts) return stop(3, `Conflict with origin/${base}: ${sync.conflicts.join(", ")}. Resolve the merge, then ship again`);
     Object.assign(ctx, context(ctx.root));
     step("sync", "green");
@@ -130,7 +132,7 @@ async function ship(ctx, opts) {
     console.log(pr.url); code = 0; return code;
   } finally {
     for (const one of steps) if (["running", "waiting"].includes(one.status)) one.status = one.status === "running" ? "red" : "skipped";
-    ctx.recordWrite?.(); appendRun(ctx, "ship", { sha, lanes, status: code === 0 ? "green" : "red", reason, started }); }
+    ctx.recordWrite?.(); appendRun(ctx, "ship", { sha, lanes, status: code === 0 ? "green" : "red", reason, started, story: opts.story, red: [{ lane: ctx.redLanes?.[0] || "ship", text: said.split("\n")[0].trim() }] }); }
 }
 /** `ship --queue` (#375): this clone's ships waiting for a heavy slot, in the order they take it */
 async function queueText(ctx) {

@@ -55,7 +55,9 @@ function stageAt(item, at) {
 }
 
 function logRow(entry, chips) {
-  const [head, ...rest] = String(entry.text || "").split("\n");
+  // a retro entry (#395): its signal, subject, count and evidence follow the cause, escaped like it
+  const text = entry.type === "retro" ? `${entry.text || ""}\n${entry.signal} · ${entry.subject} · x${entry.count || 1}\nEvidence: ${entry.evidence || ""}` : String(entry.text || "");
+  const [head, ...rest] = text.split("\n");
   return `<div class="log-row"><span class="kind-badge kind-${esc(entry.kind)}">${esc(entry.kind)}</span><span class="mono faint">${esc(ddmm(entry.at))}</span><div class="log-text"><b>${decorate(head, chips)}</b>${entry.by ? ` <span class="faint">· ${esc(entry.by)}</span>` : ""}`
     + `${rest.length ? `<details><summary>more</summary><div class="log-more">${decorate(rest.join("\n"), chips)}</div></details>` : ""}</div></div>`;
 }

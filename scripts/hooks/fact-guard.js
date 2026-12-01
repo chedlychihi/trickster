@@ -12,7 +12,7 @@
 //    shell (a command naming it is refused here, no more). Monitor runs a shell command: its input is read from
 //    tool_input.command, and when that is absent from every string field (the field is not documented).
 // 2. The text layer, second: a command part holding `story fact` or `story set` with `--force`, `look-ok` after
-//    `fact`, `story undo` / `story restore` (#376) or `story answer` (#84 Part 0: the owner answers a question), typed by a subagent (the input carries agent_id) is refused (exit 2). It matches words, after dropping
+//    `fact`, `story undo` / `story restore` (#376), `story retro close` (#395) or `story answer` (#84 Part 0: the owner answers a question), typed by a subagent (the input carries agent_id) is refused (exit 2). It matches words, after dropping
 //    quotes, escape characters and empty $() / ${…}; the launcher is not matched (trickster.exe, a quoted path, node
 //    bin/trickster.js). A leading echo is text, unless the part holds a backtick or a parenthesis (a subshell). Known
 //    limits: variables (T=story; trickster $T fact …), splatting and command substitution inside a word; the call log
@@ -48,6 +48,7 @@ function refusal(command) {
     const part = raw.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "");
     const found = FACT.exec(part);
     if (/^\s*echo\b/.test(raw) && !/[`(]/.test(raw)) continue;
+    if (/\bstory\s+retro\s+close\b/i.test(part)) return "a subagent never closes the retro's problems: only the main conversation does (#395)";
     if (/\bstory\s+(undo|restore)\b/i.test(part)) return "a subagent never undoes a move or restores the story list: only the main conversation does (#376)";
     // the owner answers a question (the round-cap one decides a story's fate, #84 Part 0): a subagent never does
     if (/\bstory\s+answer\b/i.test(part)) return "a subagent never answers a question: the owner does (trickster story answer)";

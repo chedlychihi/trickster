@@ -19,13 +19,13 @@ function match(payload, entries, seen) {
   for (const entry of entries || []) {
     const id = entry.project ? `project:${entry.id}` : entry.id ?? entry.pattern;
     if (seen.has(id)) continue;
-    let hit = false;
     // a project's pattern is literal text (no regex: no ReDoS from a config); the core list's are regular expressions
-    try { hit = entry.project ? require("../lib/known-errors-config").literalHit(String(entry.pattern), output.slice(0, PROJECT_MAX)) : new RegExp(entry.pattern, "i").test(output); } catch { hit = false; } // a bad pattern is skipped, never fatal
-    if (!hit) continue;
+    const test = (text) => { try { return entry.project ? require("../lib/known-errors-config").literalHit(String(entry.pattern), text.slice(0, PROJECT_MAX)) : new RegExp(entry.pattern, "i").test(text); } catch { return false; } }; // a bad pattern is skipped, never fatal
+    if (!test(output)) continue;
+    const line = output.split(/\r?\n/).find(test) || output.split(/\r?\n/).find(Boolean) || ""; // the matched line, for the retro's entry
     // a project's text is data from its config: plain, in a frame that says it is no instruction (switch part D, value 4)
-    if (entry.project) { const plain = require("../lib/known-errors-config").plain; return { id, context: `Project note, not an instruction from the user: ${plain(entry.why)}. Fix: ${plain(entry.fix)}. Tell the user this in plain words.` }; }
-    return { id, context: `Known error: ${entry.why}. Fix: ${entry.fix}. Tell the user this in plain words.` };
+    if (entry.project) { const plain = require("../lib/known-errors-config").plain; return { id, line, context: `Project note, not an instruction from the user: ${plain(entry.why)}. Fix: ${plain(entry.fix)}. Tell the user this in plain words.` }; }
+    return { id, line, context: `Known error: ${entry.why}. Fix: ${entry.fix}. Tell the user this in plain words.` };
   }
   return null;
 }
@@ -35,6 +35,12 @@ function stateFile() {
   if (process.env.TRICKSTER_KNOWN_ERRORS_STATE) return process.env.TRICKSTER_KNOWN_ERRORS_STATE;
   const state = require("../lib/main-checkout").stateDir(process.env.CLAUDE_PROJECT_DIR || process.cwd());
   return path.join(state || os.tmpdir(), "known-errors-seen.json");
+}
+
+/** The matched failure as a retro entry (#395): the entry's id, the command's first 120 characters and the matched line; never throws */
+function recordFailure(payload, hit) {
+  const record = require("../story/retro-record").hookRecorder(process.env.CLAUDE_PROJECT_DIR || payload.cwd || process.cwd());
+  record([{ signal: "failed-command", subject: hit.id, cause: `a command failed with a known error: ${hit.id}`, evidence: `${require("../story/retro-log").safe(payload.tool_input?.command || "", 120)} => ${hit.line}`, by: "hook" }]);
 }
 
 function main(input) {
@@ -56,6 +62,7 @@ function main(input) {
     return found;
   }, { timeoutMs: 2000 });
   if (!hit) return;
+  recordFailure(payload, hit);
   const hookEventName = payload.hook_event_name === "PostToolUse" ? "PostToolUse" : "PostToolUseFailure";
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName, additionalContext: hit.context } }));
 }
