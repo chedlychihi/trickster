@@ -1,5 +1,79 @@
 # trickster
 
+## Get started
+
+trickster is a workflow for [Claude Code](https://claude.com/claude-code). Each change is a story: a short spec Q&A,
+failing tests first, then agents build and review it, local checks pass, and a merge train merges it. A local
+dashboard shows every story's stage.
+
+### Install (Windows, PowerShell)
+
+You need Node 22 or later, git, the GitHub CLI (`gh`), Claude Code, and access to the private
+`chedlychihi/trickster` repository. Run steps 1-4 in PowerShell at your project's root (a git repository).
+
+1. Let git reach the private repository (once per PC):
+   ```powershell
+   gh auth login
+   gh auth setup-git
+   ```
+2. Find the newest dev tag (the first line, for example `refs/tags/v0.1.4-dev.94`):
+   ```powershell
+   git ls-remote --tags --refs --sort=-v:refname https://github.com/chedlychihi/trickster.git "v*-dev.*"
+   ```
+3. Add the marketplace at that tag, for this project only:
+   ```powershell
+   claude plugin marketplace add "chedlychihi/trickster#v0.1.4-dev.94" --scope project
+   ```
+4. Install the plugin for this project:
+   ```powershell
+   claude plugin install trickster@trickster --scope project
+   ```
+5. Start Claude Code in the project and type `/trickster:setup`. Claude reads the repository and shows one summary
+   (branches, test commands); nothing is written before your OK. It then writes `trickster.config.json`, saves the
+   pinned copy, installs the git safety hooks and asks you to Allow each test command once.
+6. Dev channel, once: setup's `trickster update` stops with `set "channel": "dev" to take dev versions`. Add
+   `"channel": "dev"` (with a comma if another key follows) to `trickster.config.json` and tell Claude "run trickster update again and finish the setup".
+7. Check it: ask Claude to run `trickster doctor --setup`; every line should be `ok`. Setup offers to put `trickster`
+   on your own PATH (`trickster setup --shim`) so you can run `trickster doctor` in PowerShell too.
+8. Commit `trickster.config.json`, `.gitignore`, `.claude/settings.json` and `CLAUDE.md` in one PR and merge it on
+   GitHub.
+
+### How it works
+
+One story: idea → spec Q&A (Claude asks, you pick) → failing tests committed first → a builder agent writes the code →
+a reviewer agent approves or sends it back → `trickster ship` checks locally and opens the PR → the merge train merges
+the ready PRs. Modes (say the word to switch):
+- **Light**: one story at a time, built by the main conversation.
+- **Normal** (default): up to 2 builder agents at once.
+- **Turbo**: every free slot proposed at once.
+- **Away**: you leave; Claude works an agreed plan for a set time and never merges a single PR (a merge train may).
+
+### The daily loop
+
+1. Open Claude Code in the project and type `orchestrate`. Claude says the mode and starts the dashboard
+   (`trickster dashboard --ensure`); open the address it prints (default `http://127.0.0.1:7777/`).
+2. Answer its questions ("Needs you": merges, specs, triage) with the buttons.
+3. Watch the Board while agents build, review and ship.
+4. Leaving? Say "going afk" or "done for today": Claude runs the Needs-you block, then offers Away for 1 h / 3 h / 5 h /
+   until morning. Say "back" when you return.
+
+### Examples
+
+- "Add a CSV export to the report page": a feature story, spec Q&A, failing tests, build, review, ship.
+- "Fix: the login form accepts an empty password": a short spec, one failing regression test, then the fix.
+- "Where do things stand?" (or `/trickster:where`): the stories in flight and what needs you; the dashboard shows the
+  same.
+- `/trickster:update`: Claude moves the plugin to the newest dev tag and saves the new pinned copy; then
+  `/reload-plugins`.
+
+### Help
+
+- `trickster doctor` (and `trickster doctor --setup`) names each problem with its fix.
+- Something wrong with the workflow itself? Open a GitHub issue on `chedlychihi/trickster` labelled `feedback`.
+- Full install guide: [docs/onboarding.md](docs/onboarding.md).
+
+## Reference
+
 A development workflow for [Claude Code](https://claude.com/claude-code) that works on any repository. Each change
 moves through the same steps: a story, a spec, failing tests first, the build, a review, a local check, a GitHub
 commit status, and a merge gate. Agents do the work, and a local dashboard shows where each story stands. You
@@ -35,7 +109,7 @@ Version 0.1.3 adds faster ship (#56: lanes by area, a green collect certifies th
 Edit-only (#61).
 Away mode (#22): session start says what needs you ("Needs you: 2 merges, 1 spec ... (about N min)") and what would run without you; a leaving phrase offers the block, then Away for a length (`modes.awayLengths`, `modes.morning`, `modes.awayPriority`). Away never merges a single PR (a merge train may), approves a lane or restarts your dashboard; "back", a request or anything that is neither a quick answer nor a question ends it; a quick answer or a question keeps it (switch part D). Night is Away's old name.
 
-Switch part D (#378, [spec](docs/specs/switch-part-d.md)): each agent's end adds a row to the run log (`<state>/runs.jsonl`: role, story, tokens, outcome; the Runs page lists them). `trickster traps add "<line>"` queues an agent-trap line and `trickster traps flush [--batch]` pushes the queue to the `docs/traps` branch for one docs PR a day or at Batch done (config `traps.file`, default `docs/agent-traps.md`). When Away's time runs out no builder, test-writer or Codex job starts until you type again (running agents finish their step). A quick answer or a question keeps Away; "back", a request or anything longer ends it. A failed command whose output matches a known pattern prints the cause and the fix: the core ships Windows, git and node patterns, and a project adds its own under `knownErrors` (`id`, `pattern` as literal text, `why`, `fix`).
+Switch part D (#378, [spec](docs/specs/switch-part-d.md)): each agent's end adds a row to the run log (`<state>/runs.jsonl`: role, story, tokens, outcome; the Runs page lists them). `trickster traps add "<line>"` queues an agent-trap line and `trickster traps flush [--batch]` pushes the queue to the `docs/traps` branch for one docs PR a day or at Batch done (config `traps.file`, default `agent-traps.md` in `docs/`). When Away's time runs out no builder, test-writer or Codex job starts until you type again (running agents finish their step). A quick answer or a question keeps Away; "back", a request or anything longer ends it. A failed command whose output matches a known pattern prints the cause and the fix: the core ships Windows, git and node patterns, and a project adds its own under `knownErrors` (`id`, `pattern` as literal text, `why`, `fix`).
 Version 0.1.2 (Claude-guided setup, #42): install the plugin, then type `/trickster:setup`. Claude runs
 `trickster setup --detect`, which writes nothing, and shows you one summary to confirm. Then it runs
 `trickster setup --answers <file>`, which writes the config, the `.gitignore` line, the plugin pin with an `ask` rule
