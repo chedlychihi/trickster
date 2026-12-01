@@ -208,3 +208,24 @@ test("auto-ship: the hand-off worktree on another branch: the skip line, no ship
   assert.deepEqual(p.notes(), ["auto-ship: feature/x skipped: the worktree is not on that branch"]);
   assert.equal(spawned(p), false, "no ship spawned");
 });
+
+// ---------- fix round 2 (security review at 4a9af4e): a verdict only on a resolved head, of this clone's story
+
+test("risky: a security APPROVED from a reviewer started on a branch that does not resolve records no verdict; the card's APPROVED then approves nothing", T, (t) => {
+  const p = story(t, "risky");
+  p.review("security-reviewer", { branch: "feature/gone", verdict: "APPROVED", sha: p.head() });
+  assert.equal(p.factsOf("verdict").length, 0, "no verdict fact without a resolved head");
+  p.card("APPROVED");
+  assert.equal(p.approved(), 0);
+  assert.deepEqual(p.notes(), []);
+});
+
+test("merge <pr>: a security APPROVED verdict of another clone's story with the same number is refused, never merged", TRAIN, (t) => {
+  const p = riskyTrain(t);
+  const other = String(p.factsOf("approved")[0].story).startsWith("b-") ? "c-1" : "b-1";
+  appendFact(path.join(p.state, "facts.jsonl"), { story: other, kind: "verdict", by: "hook", via: "hook", data: { role: "security-reviewer", verdict: "APPROVED", sha: p.heads[0] } });
+  const refused = p.run("merge", ["1"]);
+  assert.equal(refused.status, 1, say(refused));
+  assert.ok(say(refused).includes("risky route needs the security-reviewer's APPROVED at"), say(refused));
+  assert.equal(p.states()[1], "OPEN");
+});
