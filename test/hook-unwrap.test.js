@@ -121,7 +121,7 @@ test("refuses a git hook skip hidden by a line continuation, LF or CRLF", { time
 test("refuses a call behind timeout whatever its duration's form", { timeout: 90000 }, () => {
   refusesAll(["timeout inf git commit -n", "timeout +1 git commit -n", "timeout ' 1' git commit -n", "timeout infinity git commit -n"], "Bash", SKIPS);
   refusesAll(["timeout +1 git diff {--output=o.txt,}"], "Bash", OUTPUT);
-  refusesAll(["timeout inf trickster {setup,} --allow"], "Bash", SETUP, true);
+  refusesAll(["timeout inf trickster {setup,} --allow", "timeout ' 1' trickster {setup,} --allow"], "Bash", SETUP, true);
   allowsAll(["timeout inf git status", "timeout 5 git status"], "Bash");
 });
 

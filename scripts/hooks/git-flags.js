@@ -20,6 +20,7 @@ const hooksPath = (text) => /^core\.hookspath(?:=|$)/i.test(text || "");
 const configEnv = (text) => /^(?:\$env:)?(GIT_CONFIG_PARAMETERS|GIT_CONFIG_COUNT)=/i.exec(text || "")?.[1];
 const OPTIONAL = new Set(["untracked-files", "gpg-sign"]);
 const STASH = "git stash";
+const XARGS = "xargs";
 const output = (arg) => arg.split("=")[0] === OUTPUT;
 function setup(name, args) {
   if (/^trickster(?:\.cmd|\.ps1)?$/.test(name)) return args[0] === "setup";
@@ -28,8 +29,9 @@ function setup(name, args) {
   return words.some((arg, at) => /trickster/i.test(arg) && words[at + 1] === "setup");
 }
 
-/** Find the subcommand past git's global options, checking config overrides as we go. */
-function gitFlag(args) {
+/** Find the subcommand past git's global options, checking config overrides as we go; through xargs (#388), which
+ *  appends words read from stdin, a hook-guarded subcommand's flags cannot be seen. */
+function gitFlag(args, xargs = false) {
   let at = 0;
   while (at < args.length && args[at].startsWith("-")) {
     const arg = args[at++];
@@ -66,7 +68,7 @@ function gitFlag(args) {
       }
     }
   }
-  return null;
+  return xargs ? XARGS : null; // a flag seen as written is named first
 }
 
 const GH_MERGE = "gh pr merge";
@@ -145,11 +147,17 @@ function refusal(command, inherited = new Set(), agent = false, powershell = fal
       continue;
     }
     let at = 0;
+    let xargs = false;
     const callEnv = new Set(environment);
     const addKey = (word) => { const key = configEnv(word); if (key) callEnv.add(key.toUpperCase()); };
     while (at < words.length) {
       const inner = words.length - unwrap(words.slice(at)).length; // #388: env's VAR=val words still count
-      if (inner > at) { words.slice(at, inner).forEach(addKey); at = inner; continue; }
+      if (inner > at) {
+        words.slice(at, inner).forEach(addKey);
+        xargs = xargs || words.slice(at, inner).some((word) => word.toLowerCase() === "xargs");
+        at = inner;
+        continue;
+      }
       if (!(PREFIXES.has(words[at].toLowerCase()) || RUNNERS.has(words[at].toLowerCase()) || /^(?:\$env:)?[A-Za-z_]\w*=/.test(words[at]))) break;
       const runner = words[at].toLowerCase(), values = RUNNERS.get(runner);
       if (values) {
@@ -184,7 +192,7 @@ function refusal(command, inherited = new Set(), agent = false, powershell = fal
     if (name === "gh" && ghMerge(args)) return GH_MERGE;
     if (name === "git") {
       if (callEnv.size) return [...callEnv][0];
-      const flag = gitFlag(args);
+      const flag = gitFlag(args, xargs);
       if (flag) return flag;
     }
     const target = writeTarget(name, args);
@@ -197,10 +205,19 @@ function main() {
   let input;
   try { input = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; }
   const agent = Boolean(input.agent_id);
-  const powershell = /^powershell$/i.test(input.tool_name || ""); // #388: its escape is the backtick, never the backslash
+  // #388: PowerShell's escape is the backtick, never the backslash; no or an unknown tool_name gets both readings
+  const tool = String(input.tool_name || "");
+  const readings = /^powershell$/i.test(tool) ? [true] : /^bash$/i.test(tool) ? [false] : [false, true];
   const command = input.tool_input?.command;
-  const reason = refusal(command, new Set(), agent, powershell) || refusal(plain(command, powershell), new Set(), agent, powershell);
+  let reason = null;
+  for (const powershell of readings) {
+    reason = reason || refusal(command, new Set(), agent, powershell) || refusal(plain(command, powershell), new Set(), agent, powershell);
+  }
   if (!reason) return 0;
+  if (reason === XARGS) {
+    process.stderr.write("Blocked: xargs appends words read from stdin to git commit, push, merge, rebase, am or cherry-pick, so their hook-skip flags cannot be checked: write the arguments out.\n");
+    return 2;
+  }
   if (reason === SETUP) {
     process.stderr.write("Blocked: a subagent never runs trickster setup (it widens the allow list), and its trickster subcommand is a plain word as written: ask the owner to run setup.\n");
     return 2;

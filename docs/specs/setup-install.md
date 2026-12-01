@@ -139,8 +139,9 @@ Open questions: none (decisions below).
 
 ## Test plan
 
-Part 1 (`test/setup-install.test.js`; the deny list: `test/setup-install-deny.test.js`): passes: `git commit -m "x --no-verify"`, `git commit -amn` (message `n`),
-  `git push -n`, `git merge -n`, reading the approvals file, a story text naming it. Refused, naming the flag:
+Part 1 (`test/setup-install.test.js`; the deny list: `test/setup-install-deny.test.js`): passes: `git commit -m "x
+  --no-verify"`, `git commit -amn` (message `n`), `git push -n`, `git merge -n`, reading the approvals file, a story
+  text naming it. Refused, naming the flag:
   `git commit --no-verify`, `--no-ver`, `--no-verify=1`, `git commit -n`, `-anm x`, `git -C dir commit -n`,
   `bash -c "git commit -n"`, `git -c core.HooksPath=/x commit`, `GIT_CONFIG_COUNT=1 git commit`, `git push
   --no-verify`; a redirect or `Copy-Item` onto the approvals file. The settings repair removes exactly the four text
@@ -176,7 +177,11 @@ Hook unwrap (#388, `test/hook-unwrap.test.js`; owner Q&A 01-12): one shared `unw
   overrides still count), `stdbuf` (-i/-o/-e), `command`, `xargs` (its options). Each wrapper alone and nested is
   refused like the bare call (a hook skip, a subagent's `trickster setup`, `--output` as raw text); a wrapper's name as
   data stays allowed. Splitting knows the tool: PowerShell escapes with the backtick and `''` in single quotes, never
-  the backslash (`"C:\x\"` ends the string, `C:\x\;` splits at `;`); Bash is unchanged.
+  the backslash (`"C:\x\"` ends the string, `C:\x\;` splits at `;`); Bash is unchanged. Security review fixes:
+  an escaped line break (a continuation, CRLF too) reads as nothing; timeout's duration is one word whatever its form
+  (`inf`, `+1`, `' 1'`); no or an unknown `tool_name` is read both ways, refused if either refuses; the raw-text pass
+  skips `exec` and `sudo`; a hook-guarded git subcommand (commit, push, merge, rebase, am, cherry-pick) behind `xargs`
+  is refused, since xargs appends words from stdin.
 Test files: `test/setup-install.test.js`, `test/setup-install-deny.test.js`, `test/hook-unwrap.test.js`
 The real run: per part, through Claude Code in a fresh repo (setup, update from chat, PATH in your own PowerShell, the
   dev tag on this repo, a suggested tool installed).

@@ -40,8 +40,8 @@ const EVAL_FLAGS = new Set(["-e", "--eval", "-p", "--print", "-pe"]);
 /**
  * The simple commands of a shell text: { words: [{ text, multiline }], heredoc, afterPipe }. Quoted text stays one word
  * (multiline when it holds a line break); heredoc bodies and PowerShell here-strings are skipped and mark their command.
+ * powershell (#388): the escape is the backtick, never the backslash; an escaped line break (a continuation) is nothing.
  */
-// powershell (#388): the escape is the backtick, never the backslash
 function parse(text, { redirects = false, powershell = false } = {}) {
   const s = String(text || "");
   const commands = [];
@@ -92,7 +92,7 @@ function parse(text, { redirects = false, powershell = false } = {}) {
       let j = i + 1;
       while (j < s.length && s[j] !== "\"") j += (s[j] === "\\" && !powershell) || ((redirects || powershell) && s[j] === "`") ? 2 : 1;
       const quoted = s.slice(i + 1, j);
-      const inner = powershell ? quoted.replace(/`(["$`])/g, "$1") : redirects ?quoted.replace(/(?:\\|`)(["\\$`])/g, "$1") : quoted;
+      const inner = powershell ? quoted.replace(/`(["$`])/g, "$1") : redirects ? quoted.replace(/(?:\\|`)(["\\$`])/g, "$1") : quoted;
       add(inner, inner.includes("\n"));
       i = j + 1;
     } else if ((c === "@") && !word && (s[i + 1] === "'" || s[i + 1] === "\"") && /^[ \t]*\r?\n/.test(s.slice(i + 2))) {
@@ -106,7 +106,11 @@ function parse(text, { redirects = false, powershell = false } = {}) {
       const match = /^<<-?[ \t]*(?:'([^']*)'|"([^"]*)"|([^\s;&|()<>]+))/.exec(s.slice(i));
       if (match) { pending.push(match[1] ?? match[2] ?? match[3]); heredoc = true; i += match[0].length; endWord(); }
       else { add(c); i += 1; }
-    } else if (c === (powershell ? "`" : "\\") && s[i + 1]) { add(c + s[i + 1]); i += 2; }
+    } else if (c === (powershell ? "`" : "\\") && s[i + 1]) {
+      const continuation = /^\r?\n/.exec(s.slice(i + 1, i + 3));
+      if (continuation) i += 1 + continuation[0].length;
+      else { add(c + s[i + 1]); i += 2; }
+    }
     else { add(c); i += 1; }
   }
   endCommand("\n");
