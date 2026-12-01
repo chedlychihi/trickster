@@ -59,51 +59,58 @@ Builds after: the merge train (merge-train.md), parts (`story set --parts`, `mer
 3. Opening. The story's spec ship (decision 9) or `trickster story card brief <id>`, whichever comes first for a
    story with the setting on: creates
    `story/<ref>-<slug>` on origin at `origin/<base>`'s sha through the GitHub refs API (`gh api …/git/refs`, no local
-   push), stores `link.storyBranch` and records `story-branch {branch, sha}`. The brief names the story branch as the
-   part's base (`git worktree add -b <part branch> <wt> origin/<story branch>`). Idempotent: an existing branch at a
-   sha the base contains is reused; one with other commits and no `link.storyBranch` refuses, naming it.
-   The spec ships from a spec branch cut from the story branch with `--base <story branch>`; its PR merges through
-   the part gate (step 6) without tests-first (docs only) as the branch's first commit; it is not a part (does not
-   freeze the setting). Turned off while only the spec is on it: the spec ships into the base as today.
-4. Guard. The git safety hooks treat every branch named `story/…` as guarded (no commit, local merge or push by
-   hand), by the name alone (decision 7). `ship` refuses a story branch as its own branch, except the finish (step 8).
-5. A part ships. `trickster ship` on a part branch of a story with `link.storyBranch` targets it by default (`--base`
-   still wins); the base sync merges the story branch into the part; the light check runs the part's lanes, as today.
-6. A part merges: `trickster merge <pr>` with the PR's base a story branch takes the part gate: the open-head,
-   `local checks` status, required checks and template checks of today; the part's tests-first (its own
-   `Tests first:` commit before its first code commit, counted from its fork off the story branch, and its
-   `tests-written` fact); the `approved` fact at the part's head (the card review); a risky part also the
-   security-reviewer's APPROVED at the head (today's #392 check); then `localGate` with the lanes of the part's
-   changed files. Not run on a part: the audit ratchet, the Look OK, the dev channel's Version commit and tag, the
-   story-invariants gate, the graph rebuild. The `merged` fact carries `base: <story branch>` and `part: n`; the
-   watcher's reconcile treats a merge into a story branch as a part (`notePartial`), never as the story's done.
-   Away may merge a part (decision 8). A part never rides the train (the train lists PRs into the base only).
-7. Sync. After each merge into the base (`merge <pr>` and each train group, after the tag; never failing the merge)
-   and by hand with `trickster story branch <id> --sync`: for each open story branch behind `origin/<base>`, the
+   push), stores `link.storyBranch` (checked as in the gates spec's Terms) and records `story-branch {branch, sha}`.
+   The brief names the story branch as the part's base (`git worktree add -b <part branch> <wt> origin/<story
+   branch>`). Idempotent: an existing branch at a sha the base contains is reused; one with other commits and no
+   `link.storyBranch` refuses, naming it.
+   The spec branch is the story's `link.branch`, written (and maybe reviewed) before the story branch exists, cut
+   from the base; its first ship opens the story branch, merges `origin/<story branch>` in (`syncBase`, a no-op or a
+   plain merge, no re-cut) and opens its PR with `--base <story branch>`. It merges as the branch's first commit
+   through the spec gate (gates G7: docs only); it is not a part and does not freeze the setting. Turned off after
+   the spec merged: a drop (step 10) and the spec branch ships into the base as a normal spec PR.
+4. Guard. The git safety hooks treat every branch named `story/…` (any case) as guarded (no commit, local merge,
+   push or delete by hand), by the name alone (decision 7); agent `gh api` writes to refs and merges are refused too
+   (gates G15). `ship` refuses a story branch as its own branch, except the finish (step 8).
+5. A part ships. `trickster ship` on a part branch of a story with `link.storyBranch` targets it, and refuses any
+   other `--base` (gates G2); the base sync merges the story branch into the part; the light check runs the part's
+   lanes, and ship's pre-push audit stays, as today.
+6. A part merges: `trickster merge <pr>` with the PR into its linked story branch (gates G1; any other PR into a
+   `story/…` branch takes the full gate) takes the part gate: the open-head, `local checks` status, required checks
+   and template checks of today, with config and template read from the base (G4); the part's own tests-first (G6);
+   the card-reviewer's APPROVED at the part's head, and the security-reviewer's too for a risky part (G5); then
+   `localGate` with the lanes of the part's changed files. Not run on a part: `merge`'s audit ratchet, the Look OK,
+   the dev channel's Version commit and tag, the story-invariants gate, the graph rebuild. The `merged` fact carries
+   `base: <story branch>`, `gate` and `part: n` (G9); the watcher's reconcile treats a merge into a story branch as
+   partial (`notePartial`), never as the story's done; only `gate: part` merges count as parts.
+   Away may merge spec, part and sync PRs into a linked story branch, never the final PR (decision 8, gates G3).
+   No PR into or from a story branch rides the train.
+7. Sync. After each merge into the base (`merge <pr>` and each train group, after the tag; never failing the merge),
+   at the orchestrate sweep (a merge into the base made elsewhere) and by hand with `trickster story branch <id>
+   --sync`: for each open story branch behind `origin/<base>`, the
    GitHub merges API (`gh api …/merges`, base = story branch, head = base, message `Sync <base> into <branch>`)
    writes the merge commit on GitHub; no checkout, no local push. Recorded `synced {branch, base, sha}`.
-   A conflict (HTTP 409): `sync-conflict {branch, base}` and a story step `resolve the sync conflict`; the
+   A 403 or 422 is a failure step, never a conflict. A conflict (HTTP 409): `sync-conflict {branch, base, files}` and a story step `resolve the sync conflict`; the
    orchestrator starts `trickster:pr-shipper` on a sync branch `chore/<ref>-sync-<n>` cut from the story branch,
    which merges `origin/<base>` in, keeps both sides, runs the affected tests and ships it with `--base <story
    branch>`; `trickster:card-reviewer` reviews the resolution diff (both sides kept, nothing dropped) and records its
-   verdict; the sync PR merges through the part gate (step 6, tests-first not asked: it has no code of its own
-   beyond the two sides). After the reviewer's second CHANGES, one needs-you line names the story, the branch and
+   verdict; the sync PR merges through the sync gate (gates G8: no tests-first; files outside the conflict set
+   refused). After the reviewer's second CHANGES, one needs-you line names the story, the branch and
    the files; until then the owner hears nothing. Story branches sync one at a time, in story order.
-8. Finish. All parts merged (`parts` count reached and no part step open) → the story moves to `look` (Your look);
-   the owner looks at the built story from a worktree of the story branch (the preview as today) and records
-   `look-ok --by you`, the accept, whatever `ui.lookStep` says. Then the main conversation (or pr-shipper) runs
-   `trickster ship --story <id>` from a clean worktree of the story branch: refused without the owner's look-ok,
-   while the story branch is behind `origin/<base>` (sync first) or while a sync PR is open. It runs the light
-   check against the base (every lane the whole story touches), skips the push when origin's story branch already
-   is that head (never pushes a story branch), posts the status and opens the one PR `<ref>: <title>` into the base.
-9. The final PR's gate: everything `trickster merge <pr>` asks today (status, required checks, template, Look OK,
-   the story-invariants gate, `localGate` with every lane the story changes and the audit ratchet, the dev channel's
-   Version commit and tag), plus an `approved` fact at the PR head from a card-reviewer that reviewed the whole diff
-   (`origin/<base>...<story branch>`), plus, when any part's route was risky, the security-reviewer's APPROVED at
-   the head (one whole-story security review). Tests-first on the final PR reads the parts: every first-parent
-   commit of the story branch is the spec merge (docs only), a part merge whose `merged` fact has its part's
-   `tests-written`, a sync merge (its second parent in the base) or test-only; anything else refuses naming it.
-   The train takes the final PR alone (as a High-risk PR). Its merge is the story's `merged` into the base: done as today.
+8. Finish. All parts merged (`parts` set, its count of `gate: part` merges reached, no part step open) → the story
+   moves to `look` (Your look); the owner looks at the built story from a worktree of the story branch (the preview
+   as today) and records `look-ok --by you`, the accept, pinned to the story branch's sha (gates G12), whatever
+   `ui.lookStep` says. Then the main conversation (or pr-shipper) runs `trickster ship --story <id>` from a clean
+   worktree of the story branch: refused without the pinned look-ok, while the story branch is behind
+   `origin/<base>` (sync first), while a sync PR is open, or when the local head differs from origin's. It never runs
+   `syncBase` there, runs the light check against the base (every lane the whole story touches, the secret scan over
+   the whole story diff), never pushes the story branch, posts the status and opens the one PR `<ref>: <title>`
+   into the base.
+9. The final PR's gate (gates G10-G14), through `merge <pr>` only: everything `trickster merge <pr>` asks today
+   (status, required checks, template, the pinned accept in place of Look OK, the story-invariants gate,
+   `localGate` with every lane the story changes and the audit ratchet, the dev channel's Version commit and tag),
+   plus the card-reviewer's APPROVED at the PR head from a review of the whole diff, plus the security-reviewer's
+   APPROVED when any part or the whole diff is risky, plus tests-first read commit by commit (G11). The train never
+   takes it (G3). Its merge is the story's `merged` into the base: done as today.
 10. Drop. `trickster story delete <id>` (or a merge into another story) of a story with an open story branch keeps
     the branch: it records `story-branch-dropped {branch, sha, until: now + state.retentionDays}`, prints the branch
     and the date; the story itself is deleted as today (decision 10). Open part PRs into that branch are closed with a
@@ -111,8 +118,9 @@ Builds after: the merge train (merge-train.md), parts (`story set --parts`, `mer
     the branch at once (nothing to keep).
 11. Cleanup. `trickster story orchestrate`'s sweep and the project-cleanup skill list each dropped story branch whose
     `until` passed; cleanup deletes it on origin (`git push origin --delete` refused by the guard, so through the
-    refs API) after the owner's yes, as for other remote branches. A merged story's branch goes with the merged
-    branches (it is merged into the base). Part branches merged into a story branch go once the story merged.
+    refs API) after the owner's yes, only a recorded branch at its recorded sha (gates G16). A merged story's branch
+    goes with the merged branches (the base contains it). Part branches merged into a story branch go once the story
+    merged.
 
 ## Who can do what
 
@@ -132,23 +140,27 @@ config or state migration step; this repo's `trickster.config.json` is unchanged
 
 - Base targeting: `ship --base` and `syncBase` (`scripts/ship/ship.js`, `base.js`) as they are; the PR's own
   `baseRefName` already picks `baseGate` and `localGate`'s base in `merge.js` and `merge-gate.js`.
-- Part gate: `ready()` in `merge.js`, with a `part` flag that skips Look OK and the invariants gate and asks
-  `approved` (as the train's `{ approved: true }` does).
-- Tests-first: `branchCommits` / `testsFirst` (`scripts/checks/feature-tests.js`) with the fork point taken from the
-  PR's base instead of `branches.base` (one parameter); `testOnly` for sync merges.
+- Part gate: `ready()` in `merge.js`, with a `part` flag that skips Look OK and the invariants gate and reads
+  `verdictAt` (`scripts/story/facts.js`) at the head, never the sha-less `approved` fact.
+- Tests-first: `branchCommits` / `testsFirst` / `checkFeatureTests` (`scripts/checks/feature-tests.js`) with the
+  fork point taken from the PR's base instead of `branches.base` (one parameter); `testOnly`; #353's docs-only rule.
 - Parts: `parts`, `mergedPrs`, `notePartial`, `stillOpen` (`scripts/story/extras.js`).
 - Rule: the screen-file matcher of `scripts/lib/ui-targets.js` and the card Files reader of the route rule
   (`scripts/story/route.js`).
-- Guard: `branches()` / `isProtected` (`scripts/lib/branches.js`) feeding `scripts/git-guard.js`.
+- Guard: a new name test `isStoryBranch` beside `branches()` (`scripts/lib/branches.js`), used by
+  `scripts/git-guard.js` and `ship.js`; not added to `isProtected`, so `dev-release.js` (gates G14) is unchanged.
 - Retention: `state.retentionDays` and `scripts/lib/retention.js`'s age test; cleanup in skill `project-cleanup`.
 - New: none exists for a GitHub-side branch merge or ref creation; `scripts/ship/story-branch.js` (open, sync,
   drop list) over `scripts/lib/gh.js`.
 
 ## Touches
 
-`scripts/ship/ship.js` (default base, finish rules, no push of a story branch), `merge.js` (part gate, sync after
-merge), `train.js` (final PR alone, sync after a group), `merge-gate.js` (no audit on a part), `scripts/checks/
-feature-tests.js` (fork point, final-PR rule), `scripts/lib/branches.js` and `scripts/git-guard.js` (guard),
+`scripts/ship/ship.js` (base lock, finish rules, no push of a story branch), `merge.js` (gate selection, part, spec,
+sync and final gates, Away rule, sync after merge), `train.js` (skips story heads, sync after a group),
+`merge-gate.js` (no audit on a part), `context.js` (gate config from the base), `dev-release.js` (test only),
+`scripts/checks/feature-tests.js` (fork point, final-PR rule), `cheap-gates.js` and `tool-facts.js` (final rule on
+a story head), `scripts/lib/branches.js`, `settings-deny.js`, `scripts/git-guard.js` and `scripts/hooks/
+git-flags.js` (guard),
 `scripts/story/extras.js`, `watcher.js`, `facts.js`, `cli.js`, `cli-cards.js` (setting, brief, partial merges,
 kinds), `scripts/story/orchestrate.js` and the sweep (dropped branches, conflict steps), skills orchestrate
 (`notice.md`, `batch.md`, `job-card.md`), `ship-a-branch`, `project-cleanup`, `worktree` (base = story branch),
@@ -180,16 +192,19 @@ kinds), `scripts/story/orchestrate.js` and the sweep (dropped branches, conflict
 - The part gate skips the audit ratchet; a part may raise a finding that the final PR's audit then blocks.
 - `ui.files` read from card Files at save time: a story whose screen files appear only after its first merge keeps
   its frozen setting.
-
+- No GitHub branch protection on `story/*`: the guard is local, so an edit or merge on GitHub's page is caught only
+  at the final PR (gates G11). Setup suggests a ruleset on `story/*` (require a PR, no force-push), with a bypass
+  for the user's token so the refs and merges APIs still work.
 ## Spec values
 
-- Branch name: `story/<ref>-<slug>` (`<slug>` from `trickster story pr-name`); sync branch `chore/<ref>-sync-<n>`.
+- Branch names: story `story/<ref>-<slug>` (`<slug>` from `trickster story pr-name`, `[a-z0-9-]`, at most 40);
+  spec branch the story's `link.branch`; parts `<prefix>/<ref>-<slug>-part-<n>`; sync `chore/<ref>-sync-<n>`.
 - Setting: `trickster story set <id> --story-branch on|off|auto`; field `storyBranch: "on" | "off"`, absent = rule.
 - Rule: kind `feature` and size `L`, or a card file matching `ui.files`; frozen at the first part's merge.
 - Hand-by-hand sync: `trickster story branch <id> --sync`; `trickster story branch <id>` prints the branch, parts
   merged of total, commits behind the base, the last sync.
 - Sync message: `Sync <base> into <story branch>`. Conflict: at most 2 card-reviewer rounds, then one needs-you line.
-- Keep after drop: `state.retentionDays` (30 by default) from the drop.
+  Keep after drop: `state.retentionDays` (30 by default) from the drop.
 
 ## Test plan
 
@@ -199,10 +214,9 @@ Rules, `test/story-branches.test.js` (failing first: the module and fields are m
 2. Switch: `story set --story-branch on` before any merge → saved; after a part's `merged` → refused with the message
    of Behaviour 2; from an agent → a proposal, nothing changed.
 3. Base pick: ship's default base is `link.storyBranch` for a part, `branches.base` for a normal story.
-4. Part gate: no `approved` at the part head → refused; risky part without security APPROVED → refused; no audit,
-   Look OK or Version commit asked.
-5. Tests-first fork point: a part's commits counted from the story branch, not the base; final PR: part merges with
-   facts, sync merges and test-only commits pass; a direct code commit on the story branch refuses naming it.
+4. Part gate: no audit, Look OK or Version commit asked.
+5. Tests-first: a part's commits counted from the story branch, not the base.
+Gate and safety rules (G1-G16, races): `test/story-branch-gates.test.js`, listed in `story-branches-gates.md`.
 6. Retention: `until` from `state.retentionDays`; a branch past `until` listed, one before not.
 7. Guard: a commit, local merge and push on a `story/…` branch refused by `scripts/git-guard.js`, with no story
    list present too (the name alone).
@@ -217,27 +231,29 @@ non-ASCII letters; failing first):
 4. Sync conflict: the merges API answers 409 → `sync-conflict` and the story step; no needs-you line until a second
    CHANGES fact.
 5. Finish: ship refused without `look-ok --by you`, refused when behind the base, then opens one PR into the base;
-   no push of the story branch (the fake remote's ref unchanged); merge refused without the whole-story `approved`,
-   and without the security APPROVED when a part was risky; green → `merged` into the base, story done.
-6. Train: the final PR rides alone; part PRs are never picked.
+   no push of the story branch (the fake remote's ref unchanged); merge refused without the whole-story APPROVED at
+   the head, and without the security APPROVED when a part was risky; green → `merged` into the base, story done;
+   on `channel: dev` the Version commit and tag land.
+6. Train: neither the final PR nor any part PR is picked.
 7. Drop: delete records `story-branch-dropped` with `until`, closes open part PRs; cleanup lists the branch only
    after `until`, deletes it after the yes.
 Normal stories unchanged: today's `test/journeys/merge-train.test.js` and `test/journeys/story.test.js` stay green.
-Test files: `test/story-branches.test.js`, `test/journeys/story-branches.test.js`.
+Test files: the three named above (rules, gates, journey).
 
 ## Parts
 
 Built in ordered parts, one green part at a time (this story itself merges into the base part by part: it builds the
 feature, so it cannot use it).
 1. Setting and opening: the field, the rule, `story set --story-branch`, `story show`, the brief's opening, the guard
-   (rules 1, 2, 7; journey 1).
+   (rules 1, 2, 7; gates G15 and its tests 1, 15; journey 1).
 2. Spec and parts into the story branch: the spec ship, ship's base, the part gate, the tests-first fork point,
-   partial merges in the watcher (rules 3-5; journey 2, 6's part half).
-3. Sync: after merges and by hand, the conflict hand-off, the orchestrate skill's lines (journeys 3, 4).
+   partial merges in the watcher (rules 3-5; gates G1-G7, G9, tests 2-7, 9; journey 2, 6's part half).
+3. Sync: after merges, at the sweep and by hand, the conflict hand-off, the sync gate, the orchestrate skill's lines
+   (gates G8, test 8, the races; journeys 3, 4).
 4. Finish, drop and cleanup: the look, the finish ship, the final gate, the train rule, the drop and the sweep, the
-   cleanup skill (rule 6; journeys 5, 6's final half, 7).
+   cleanup skill (rule 6; gates G10-G14, G16, tests 10-14, 16, 17; journeys 5, 6's final half, 7).
 
 ## Status
 
-Spec written 01-12 from the owner's decisions; Q1-Q4 answered by the owner 01-12 (decisions 7-10). Next: the spec
-review, then part 1's tests first.
+Spec written 01-12 from the owner's decisions; Q1-Q4 answered by the owner 01-12 (decisions 7-10). Review round 1 folded
+in (gate rules in `story-branches-gates.md`). Next: review round 2, then part 1's tests first.
