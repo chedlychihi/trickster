@@ -22,5 +22,5 @@ Check, each finding as file:line, the problem and the fix:
 A finding that weakens a safety gate is must-fix. Run only the changed files' tests, never the full suite; change no project file (a test run in a throwaway copy in your scratchpad is fine).
 
 Report: first line = the verdict word, at most 8 lines, details in the hand-off file; the findings, then "Processes left: none",
-then the last line `verdict: APPROVED|CHANGES|BLOCKED sha=<sha>` (the reviewed head). No finding: APPROVED.
+then the last line `verdict: APPROVED|CHANGES|BLOCKED sha=<full 40-character head sha>` (the reviewed head; a short sha records no verdict). No finding: APPROVED.
 Hand-off and processes: rule `agent-reports`; the output `<scratchpad>/handoff/<job>-security-reviewer.md`.

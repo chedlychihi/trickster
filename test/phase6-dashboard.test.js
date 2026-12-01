@@ -365,14 +365,18 @@ test("Running now: the agents at work with their story and what they do; an entr
   assert.deepEqual(agentsOf([{ role: "x", job: "#2 y", since: new Date().toISOString() }, null, "bad"]).map((agent) => agent.story), [2]);
 });
 
-test("lifecycle: an on-hold story has no current step; the pipeline counts the open stories per stage", () => {
-  const { stepper, pipeline } = lib("dashboard", "lifecycle.js");
+// rewritten for #365 part 1: the pipeline builder is dead code (the head pipeline left with #342), its half went
+test("lifecycle: an on-hold story has no current step", () => {
+  const { stepper } = lib("dashboard", "lifecycle.js");
   const held = stepper({ stage: "hold", stageLog: [{ stage: "todo", at: "2026-11-24T08:00:00Z" }, { stage: "spec", at: "2026-11-24T09:00:00Z" }, { stage: "hold", at: "2026-11-24T10:00:00Z" }] });
   assert.doesNotMatch(held, /data-state="now"/);
   assert.match(held, /data-hold/);
-  const counts = pipeline([{ stage: "spec" }, { stage: "spec" }, { stage: "building" }, { stage: "done" }]);
-  assert.match(counts, /data-pipe="spec"[^>]*>[\s\S]*?2/);
-  assert.doesNotMatch(counts, /data-pipe="done"/);
+});
+
+test("the dead builders are gone: lifecycle exports only stepper, running only agentsOf, lists only todoPage (#365)", () => {
+  assert.deepEqual(Object.keys(lib("dashboard", "lifecycle.js")), ["stepper"]);
+  assert.deepEqual(Object.keys(lib("dashboard", "running.js")), ["agentsOf"]);
+  assert.deepEqual(Object.keys(lib("dashboard", "lists.js")), ["todoPage"]);
 });
 
 

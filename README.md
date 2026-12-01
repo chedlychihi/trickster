@@ -111,7 +111,7 @@ the In flight band print "Idle slot: #<id> is ready" per free builder slot (Ligh
 Facts come from tools and hooks (#313 part 3): every fact carries `via` (`hook`, `tool` or `forced`); `trickster story fact <id> <core kind>`
 typed by hand is refused naming the tool (`merged`: `trickster merge`, `shipped`: `trickster ship`, `tests-written`, `built`, `approved`: the
 agent-stop hook, which reads the `fact: tests-written branch=<b> commit=<sha> failing=<n>`, `fact: built branch=<b> commit=<sha>` and
-`verdict: APPROVED|CHANGES|BLOCKED sha=<sha>` lines ending an agent's report; a bad line writes a `finding`, no fact). To repair a record,
+`verdict: APPROVED|CHANGES|BLOCKED sha=<full 40-character head sha>` lines ending an agent's report; a bad line writes a `finding`, no fact). To repair a record,
 the main conversation adds `--force "<reason>"` (`via: forced`; the `fact-guard` hook logs every call with its agent (`<state>/hook-calls.jsonl`) and the CLI refuses a call an agent made, `story set --force` too; each forced fact stores its agent and `story check` lists one made by an agent; `look-ok` is the owner's, by hand);
 in Light mode `check --light` (and ship) records `tests-written` and `built` itself; `story check` and the retro list every forced fact. Phase 4: job cards (`trickster story card`,
 refused for a feature or fix story until its failing tests are recorded, except on the tiny route), the orchestrator's check and batch, the
@@ -128,8 +128,8 @@ newly pinned copy; the welcome runs `doctor --setup --json` in the background (1
 prompt) and names each missing suggested tool with its install command, which only you run (`trickster tools` lists
 them; `tools.suggested` is `{ name, install }`, config format 7); `graph.afterMerge` (off by default) runs
 `graphify update .` in the main checkout after `trickster merge`. Dashboard part 1 adds the dark palette, stage glyphs,
-44 icons, the main and More sidebar groups, and a scrolling phone top bar. `dashboard.theme` overrides the shared
-tokens, for example `"dashboard": { "theme": { "accent": "#ff0000", "stage-building": "#00ff00" } }`.
+44 icons and the main and More sidebar groups; wide screens only (no phone layout). `dashboard.theme` overrides the
+shared tokens, for example `"dashboard": { "theme": { "accent": "#ff0000", "stage-building": "#00ff00" } }`.
 The [dashboard spec](docs/specs/dashboard.md) lists every token; the config check names unknown tokens and unsafe
 values. Dashboard part 3 (#74) adds main-story swimlanes and Flat view, shareable URL filters, card signals, Inbox
 triage, answers, check Stop requests, After merge by day and On hold; Needs you's Sweep row opens the read-only `/sweep`. #342 part 1 redraws the Board: a three-zone header with the
@@ -174,7 +174,7 @@ a Files path is a safety gate's, `runtime.protected` or `prGate.router.riskyPath
 **tiny** when every path is `docs/**` or a root `*.md` (never a `CLAUDE.md` or `AGENTS.md`) or the Build expects at most
 `prGate.router.tinyMaxLines` (20) changed lines, else **normal**. The owner may pick one (`story triage … --route`,
 `card save --route tiny|normal|risky`); below a computed risky needs a `decision` log entry; `prGate.router: false`
-routes everything normal. A risky card's spec is first read by `trickster:security-reviewer`, whose attack list goes into the Test plan; after the build it reviews the diff too (read-only, `model: opus`, `effort: high`: hooks, process starts, allow lists, secrets, paths; a finding that weakens a safety gate is must-fix; its last report line is `verdict: … sha=<sha>`). The tiny route replaced the light path (config format 5): its builder commits a failing
+routes everything normal. A risky card's spec is first read by `trickster:security-reviewer`, whose attack list goes into the Test plan; after the build it reviews the diff too (read-only, `model: opus`, `effort: high`: hooks, process starts, allow lists, secrets, paths; a finding that weakens a safety gate is must-fix; its last report line is `verdict: … sha=<full 40-character head sha>`). A risky story is approved and auto-shipped only when the card-reviewer and the security-reviewer both report APPROVED on the same full sha (read from the hook's `verdict` facts, never from a story-log entry anyone can type), and the train and `merge <pr>` need the security-reviewer's APPROVED at the PR head ([risky-approval](docs/specs/risky-approval.md)); auto-ship skips a worktree another agent still works in, one with uncommitted changes or a merge, rebase, cherry-pick or revert in progress, or one on another branch. The tiny route replaced the light path (config format 5): its builder commits a failing
 test first, records `tests-written --by builder`, then commits the fix; Codex jobs are never tiny. One review at the end, affected tests while building,
 and the full suite once at ship in `trickster check --light`. The commit-order and merge gates still apply.
 

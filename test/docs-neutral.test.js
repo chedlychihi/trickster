@@ -113,7 +113,7 @@ test("security-reviewer: report shape points to agent-reports, 8 lines, verdict 
   const text = flat("agents/security-reviewer.md");
   assert.match(text, /rule `agent-reports`/);
   assert.match(text, /8 lines/);
-  assert.match(text, /verdict: (?:APPROVED\|CHANGES\|BLOCKED|…) sha=<sha>[^.]*last|last[^.]*verdict: [^.]*sha=<sha>/i);
+  assert.match(text, /verdict: (?:APPROVED\|CHANGES\|BLOCKED|…) sha=<full 40-character head sha>[^.]*last|last[^.]*verdict: [^.]*sha=<full 40-character head sha>/i);
   assert.match(text, /Processes left: none/);
 });
 

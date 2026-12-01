@@ -36,7 +36,7 @@
     },
     {
       "name": "dashboard",
-      "command": "node --test --test-timeout=300000 test/phase6-dashboard.test.js test/phase6-launch.test.js test/board-redesign.test.js test/board-redesign-band.test.js test/board-redesign-cards.test.js test/board-redesign-client.test.js test/board-redesign-routes.test.js test/board-truth.test.js test/board-truth-rail.test.js test/board-truth-client.test.js test/board-scroll.test.js test/board-scroll-more.test.js test/what-changed.test.js test/switch-part-c-start.test.js",
+      "command": "node --test --test-timeout=300000 test/phase6-dashboard.test.js test/phase6-launch.test.js test/board-redesign.test.js test/board-redesign-band.test.js test/board-redesign-cards.test.js test/board-redesign-client.test.js test/board-redesign-routes.test.js test/board-truth.test.js test/board-truth-rail.test.js test/board-truth-client.test.js test/board-scroll.test.js test/board-scroll-more.test.js test/what-changed.test.js test/switch-part-c-start.test.js test/dashboard-ui-styles.test.js",
       "files": [
         "scripts/dashboard/**",
         "test/phase6-dashboard.test.js",
@@ -53,7 +53,8 @@
         "test/board-scroll-more.test.js",
         "test/what-changed.test.js",
         "test/helpers/**",
-        "test/switch-part-c-start.test.js"
+        "test/switch-part-c-start.test.js",
+        "test/dashboard-ui-styles.test.js"
       ]
     },
     {
@@ -106,7 +107,7 @@
     },
     {
       "name": "ship",
-      "command": "node --test --test-timeout=300000 test/ship-merge.test.js test/ship-merge-fixes.test.js test/ship-approvals.test.js test/ship-reship.test.js test/phase5b-merge.test.js test/phase5b-ship.test.js test/phase5b2.test.js test/setup-install-part3.test.js test/dev-pin-merge.test.js test/merge-train.test.js test/journeys/merge-train.test.js test/journeys/merge-train-split.test.js test/trial1-gaps.test.js test/ship-gates.test.js",
+      "command": "node --test --test-timeout=300000 test/ship-merge.test.js test/ship-merge-fixes.test.js test/ship-approvals.test.js test/ship-reship.test.js test/phase5b-merge.test.js test/phase5b-ship.test.js test/phase5b2.test.js test/setup-install-part3.test.js test/dev-pin-merge.test.js test/merge-train.test.js test/journeys/merge-train.test.js test/journeys/merge-train-split.test.js test/trial1-gaps.test.js test/ship-gates.test.js test/journeys/risky-approval.test.js",
       "files": [
         "scripts/ship/**",
         "test/ship-merge.test.js",
@@ -123,6 +124,7 @@
         "test/journeys/merge-train-split.test.js",
         "test/trial1-gaps.test.js",
         "test/ship-gates.test.js",
+        "test/journeys/risky-approval.test.js",
         "test/helpers/**"
       ]
     },

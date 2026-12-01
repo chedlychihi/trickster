@@ -575,7 +575,10 @@ children on every CPU except 0-1, and doctor names the cap (`scripts/lib/cpu.js`
 
 Work router part 1 (#300) built: card save routes each card tiny, normal or risky from its Files and Build
 (`scripts/story/route.js`, `prGate.router`); the tiny route replaced the light path (#76) in config format 5; the
-tests-first commit-order and merge gates remain unchanged. Spec: [work-router](work-router.md).
+tests-first commit-order and merge gates remain unchanged. Spec: [work-router](work-router.md). Risky approval (#392)
+built: a risky story's `approved` fact and auto-ship wait for the card and security reviewers' APPROVED on one sha
+(`scripts/hooks/agents-status.js` writes hook-only `verdict` facts on the full sha, `verdictAt` in `scripts/story/facts.js`); `ready` (`scripts/ship/merge.js`) needs the
+security APPROVED at a risky PR's head; auto-ship skips a busy or dirty worktree. Spec: [risky-approval](risky-approval.md).
 
 Watch and learn (#329) built: `trickster story learn` packs the session's prompts (`scripts/lib/transcript.js`, `scripts/story/learn.js`), agent `prompt-reader` labels them, `--apply` (`learn-apply.js`) files repeated causes as Inbox ideas and one `learned` fact; `learn.*` keys; skills `session-end` step 6 and batch.md. Spec: [watch-and-learn](watch-and-learn.md). Session checkpoint (#249) built: the prompt hook warns once at `handoff.warnPercent` of the model's window (#384: `git config trickster.compactAt` first, no warning while autocompact is on), hook `checkpoint` (PreCompact) saves a state-only checkpoint into `session.json`, orchestrate and welcome (`compact`) give it back, the hand-off gains Milestones and Next lines. Spec: [session-checkpoint](session-checkpoint.md).
 
@@ -719,6 +722,9 @@ cache into the runner's AbortSignal. `dashboard.wip` and `dashboard.stageHints` 
 Open: supplied-test conflicts, full-suite and short-path checks, the browser comparison and Windows process-tree Stop.
 Dashboard part 4 (#75), built: the story panel (dashboard-part4.md) and its five POST routes plus the picture GET.
 Open: a page extension's module is loaded without the per-clone approval (phase 5's).
+Dashboard components part 1 (#365, [dashboard-components](dashboard-components.md)), built: the dead builders (Today,
+the head pipeline, the lifecycle chips and step groups, the Running now list), the phone (640 px) and 900 px blocks, dead
+classes and overridden declarations removed; wide screens only. Test: `test/dashboard-ui-styles.test.js`.
 Kind and fact extensions built (Spec values, "Kind and fact extensions"): a
 project's own story kinds (`like` for the branch prefix, skipped stages and tests-first gate) and fact kinds
 (`requires`), a stage's `endsWith` checked against both, `story fact` recording an extension fact (so it ends its
