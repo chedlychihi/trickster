@@ -225,4 +225,13 @@ function rules(who, { root, config, scratchpad } = {}) {
   return Object.entries(fill).reduce((out, [token, value]) => out.split(token).join(value), kept.join("\n")).trim();
 }
 
-module.exports = { SECTIONS, FORS, FAILURE_MODES, LIGHT_EXCLUDED, sectionsOf, check, needsTests, testsWrittenOf, mainStoryRefusal, gateRefusal, kindFixed, readCard, saveCard, brief, targetComparison, covers, changedFiles, review, formatReview, commitsOf, testsFirst, pathsIn, rules, isTest };
+/** The `## Cloud build` part of job-card.md (a project's override brings its own), up to the next `## ` heading */
+function cloudRules({ root, config } = {}) {
+  const text = lf(fs.readFileSync(resolve(root, config, "skill", "orchestrate/job-card"), "utf8"));
+  const at = text.indexOf("## Cloud build");
+  if (at < 0) return "";
+  const end = text.indexOf("\n## ", at + 1);
+  return text.slice(at, end < 0 ? undefined : end).trim();
+}
+
+module.exports = { cloudRules, SECTIONS, FORS, FAILURE_MODES, LIGHT_EXCLUDED, sectionsOf, check, needsTests, testsWrittenOf, mainStoryRefusal, gateRefusal, kindFixed, readCard, saveCard, brief, targetComparison, covers, changedFiles, review, formatReview, commitsOf, testsFirst, pathsIn, rules, isTest };

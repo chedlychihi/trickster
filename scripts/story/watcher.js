@@ -101,6 +101,7 @@ function tick(store, { env = process.env, cwd } = {}) {
   }
   const agents = staleAgents(store, sync.agentsSeen);
   for (const item of agents.stale) store.record({ story: String(item.id), kind: "agent-stopped", by: "watcher", via: "watcher", data: { role: item.agent } }, { reconcile: false });
+  const cloud = require("./cloud").cloudReturns(store, { cwd }); // docs/specs/cloud-return.md
   const done = store.reconcile();
   if (done.error) return { status: done.status, error: `Stories not reconciled: ${done.error}` };
   const next = { ...sync, lastSync: read.lastSync, agentsSeen: agents.seen };
@@ -108,7 +109,7 @@ function tick(store, { env = process.env, cwd } = {}) {
   if (read.backlog) next.backlog = read.backlog;
   else delete next.backlog;
   writeJson(syncFile, next);
-  return { status: 200, recorded: found.facts.length, foreign: found.foreign.length, refusals: done.refusals || [],
+  return { status: 200, recorded: found.facts.length, foreign: found.foreign.length, refusals: done.refusals || [], cloud,
     ...(read.warning ? { warning: read.warning } : {}) };
 }
 
@@ -173,6 +174,7 @@ function watch(store, { once = false, env = process.env, out = console.log, err 
     if (done.error) err(done.error);
     if (done.warning) err(done.warning);
     if (!done.error) out(`Watcher: ${done.recorded} fact${done.recorded === 1 ? "" : "s"} recorded, ${done.foreign} from the other clone${done.refusals.length ? `; refused: ${done.refusals.join("; ")}` : ""}`);
+    for (const line of done.cloud || []) out(line);
     return done.error ? 1 : 0;
   };
   if (once) return report(tick(store, { env }));
