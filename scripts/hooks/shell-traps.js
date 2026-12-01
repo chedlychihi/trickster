@@ -92,7 +92,9 @@ function parse(text, { redirects = false, powershell = false } = {}) {
       let j = i + 1;
       while (j < s.length && s[j] !== "\"") j += (s[j] === "\\" && !powershell) || ((redirects || powershell) && s[j] === "`") ? 2 : 1;
       const quoted = s.slice(i + 1, j);
-      const inner = powershell ? quoted.replace(/`(["$`])/g, "$1") : redirects ? quoted.replace(/(?:\\|`)(["\\$`])/g, "$1") : quoted;
+      // #391: Bash drops a backslash-newline inside double quotes too (a continuation)
+      const inner = powershell ? quoted.replace(/`(["$`])/g, "$1")
+        : redirects ? quoted.replace(/\\(\r?\n)|(?:\\|`)(["\\$`])/g, (all, line, char) => (line ? "" : char)) : quoted;
       add(inner, inner.includes("\n"));
       i = j + 1;
     } else if ((c === "@") && !word && (s[i + 1] === "'" || s[i + 1] === "\"") && /^[ \t]*\r?\n/.test(s.slice(i + 2))) {

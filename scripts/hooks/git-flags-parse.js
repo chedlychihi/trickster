@@ -4,24 +4,55 @@
 const PREFIXES = new Set(["do", "then", "else", "elif", "if", "while", "until", "!"]); // time: a wrapper below
 // #388: the wrappers Claude Code strips before matching a rule: name -> its options that take a separate value
 const WRAPPERS = new Map(Object.entries({ time: "-f -o --format --output", nohup: "", timeout: "-s -k --signal --kill-after",
-  nice: "-n --adjustment", env: "-u --unset -C --chdir", stdbuf: "-i -o -e --input --output --error", command: "",
-  xargs: "-a -d -E -I -L -n -P -s --arg-file --delimiter --max-args --max-lines --max-procs --max-chars",
+  nice: "-n --adjustment", env: "-u --unset -C --chdir -a --argv0 -P", stdbuf: "-i -o -e --input --output --error", command: "",
+  xargs: "-a -d -E -I -J -L -R -n -P -s --arg-file --delimiter --max-args --max-lines --max-procs --max-chars",
 }).map(([name, values]) => [name, new Set(values.split(" ").filter(Boolean))]));
-/** The words from the wrapped command on: wrappers, their options, timeout's duration (one word, whatever its form:
- *  inf, +1, ' 1') and env's VAR=val words stripped in a loop; input without a leading wrapper is returned unchanged */
+const program = (text) => String(text || "").split(/[\\/]/).pop().toLowerCase().replace(/\.exe$/, "");
+// #391: the programs a wrapper's unclear option resolves to: the ones the hook judges
+const JUDGED = /^(?:git|gh|trickster(?:\.cmd|\.ps1|\.bat)?|bash|sh|pwsh|powershell|cmd|iex|invoke-expression|node|npx|npm|pnpm|yarn|bunx)$/;
+/** #391: the index past a wrapper's or runner's options and their values (env's lone - is its -i). An option not
+ *  exactly known (an abbreviation of one that takes a value, a short cluster holding one) is not guessed: the words
+ *  jump to the first later judged program, if there is one (jumped: no duration or VAR=val follows). */
+function pastOptions(words, at, values, lower = false) {
+  for (; /^-/.test(words[at] || ""); at += 1) {
+    const flag = lower ? words[at].toLowerCase() : words[at];
+    if (flag === "--") return { at: at + 1 };
+    if (values.has(flag)) { at += 1; continue; }
+    if (flag === "-" || flag.includes("=")) continue;
+    const known = ![...values].some((value) => value.length > 2 && value.startsWith(flag)) &&
+      (flag.startsWith("--") || ![...flag.slice(1)].some((letter) => values.has(`-${letter}`)));
+    const judged = known ? -1 : words.findIndex((word, i) => i > at && JUDGED.test(program(word)));
+    if (judged >= 0) return { at: judged, jumped: true };
+  }
+  return { at };
+}
+/** The words from the wrapped command on: wrappers (by path, escaped or .exe too), their options, timeout's duration
+ *  (one word, whatever its form: inf, +1, ' 1') and env's VAR=val words stripped in a loop; input without a leading
+ *  wrapper is returned unchanged */
 function unwrap(words) {
   let at = 0;
-  for (let values; (values = WRAPPERS.get(String(words[at]).toLowerCase()));) {
-    const name = words[at++].toLowerCase();
-    while (/^-./.test(words[at] || "")) {
-      const flag = words[at++];
-      if (flag === "--") break;
-      if (values.has(flag)) at += 1;
-    }
+  for (let values; (values = WRAPPERS.get(program(words[at])));) {
+    const name = program(words[at]);
+    const past = pastOptions(words, at + 1, values);
+    at = past.at;
+    if (past.jumped) break;
     if (name === "timeout") at += 1;
     if (name === "env") while (/^[A-Za-z_]\w*=/.test(words[at] || "")) at += 1;
   }
   return words.slice(at);
+}
+/** #391: the replace strings of the xargs among wrapper words (-I x, -Ix, -i, --replace[=x]; another cluster with an
+ *  i or I: ""), or null when there is no xargs; a git word holding one is fed from stdin */
+function xargsReplace(words) {
+  let found = null;
+  for (let i = 0; i < words.length; i += 1) {
+    const word = words[i];
+    if (program(word) === "xargs") found = found || [];
+    else if (!found || !/^-/.test(word)) continue;
+    else if (/^--r[a-z-]*(?:=|$)/.test(word) && "--replace".startsWith(word.split("=")[0])) found.push(word.includes("=") ? word.slice(word.indexOf("=") + 1) : "{}");
+    else if (/^-[^-]/.test(word) && /[iI]/.test(word)) found.push(word === "-I" ? words[++i] ?? "" : word === "-i" ? "{}" : /^-[iI]./.test(word) ? word.slice(2) : "");
+  }
+  return found;
 }
 // Runners whose next word is the command (#375): name -> its options that take a value, POSIX ones case-sensitive as
 // written, PowerShell ones lower case; a PowerShell script block's braces are dropped, so its -ScriptBlock / -Process
@@ -33,7 +64,6 @@ const RUNNERS = new Map(Object.entries({ exec: "-a", ".": "",
   "invoke-command": SCRIPT_BLOCK, icm: SCRIPT_BLOCK, "start-job": SCRIPT_BLOCK, "foreach-object": SCRIPT_BLOCK, "%": SCRIPT_BLOCK,
 }).map(([name, values]) => [name, new Set(values.split(" ").filter(Boolean))]));
 const GLOBAL_VALUES = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env", "--super-prefix"]);
-const program = (text) => String(text || "").split(/[\\/]/).pop().toLowerCase().replace(/\.exe$/, "");
 // #383: the allowed git reads must not write files: --output writes at any path, for every subcommand
 const OUTPUT = "--output";
 // #383 fix round 1: a second pass sees the words as the program gets them: backticks dropped, bash $'…', (…), @(…);
@@ -79,8 +109,8 @@ function rawRefusal(command, agent, powershell = false) {
       last = at;
       at = words.length - unwrap(words.slice(at)).length;
       for (let runner; at < words.length;) { // #388: runners (exec, sudo, `.`) and their option values, as refusal() skips them
-        const values = RUNNERS.get((runner = words[at].toLowerCase()));
-        if (values) for (at += 1; /^-/.test(words[at] || ""); at += 1) { if (values.has(POWERSHELL.has(runner) ? words[at].toLowerCase() : words[at])) at += 1; }
+        const values = RUNNERS.get((runner = program(words[at])));
+        if (values) at = pastOptions(words, at + 1, values, POWERSHELL.has(runner)).at;
         else if (PREFIXES.has(words[at]) || /^(?:\$env:)?[A-Za-z_]\w*=/.test(words[at])) at += 1;
         else break;
       }
@@ -101,4 +131,4 @@ function rawRefusal(command, agent, powershell = false) {
   return null;
 }
 
-module.exports = { PREFIXES, POWERSHELL, RUNNERS, GLOBAL_VALUES, OUTPUT, SETUP, program, plain, rawRefusal, unwrap };
+module.exports = { PREFIXES, POWERSHELL, RUNNERS, GLOBAL_VALUES, OUTPUT, SETUP, program, plain, pastOptions, rawRefusal, unwrap, xargsReplace };
