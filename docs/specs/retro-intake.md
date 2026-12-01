@@ -28,7 +28,8 @@ The tests plan, the first real run and the parity row: `retro-intake-tests.md`.
 2. The field is `signal` (the log's own `kind` stays the type name).
 3. The prompt reminder only on prompts with correction words.
 4. Repeats count on the same story only.
-5. Subagents may write `story retro log`, through the same writer.
+5. Subagents may write `story retro log`, through the same writer (security pre-check: `correction` entries only,
+   see Who can do what).
 6. No migration: old "[Retro] Session problems" stories stay as they are and the gather lists them.
 7. Failed shell commands seen by the `known-errors` hook are a signal now; transcripts come later.
 8. `forced-fact` only for a typed `--force`, not for `story undo`.
@@ -60,7 +61,11 @@ The tests plan, the first real run and the parity row: `retro-intake-tests.md`.
 
 - `signal`: one of the closed list below; `subject`: what failed, from the signal's own data. Together they are the
   repeat key, on one story only (answer 4).
-- `count` starts at 1; a repeat sets `count + 1`, `lastAt` and the newest `evidence` (the first cause text kept).
+- `count` starts at 1; a repeat sets `count + 1`, `lastAt` and the newest `evidence` (the first cause text kept). A
+  repeat by a different writer (`by`) than the entry's keeps the earlier evidence: only count and `lastAt` change.
+- Secrets: the writer runs `subject`, cause and evidence through the secret scan (`scanText`, as
+  `scripts/story/learn.js:22`) before clipping; a flagged field is stored as `[redacted]`. Every page that shows an
+  entry escapes all its fields (the story panel, `scripts/dashboard/panel-log.js`, escapes before decorating).
 - `closed`: `{ at, by: "retro <date>" }` once a retro took it; a closed entry is never counted again, and the next
   problem with the same key opens a new entry.
 - One writer: `recordProblem(store, { story, signal, subject, cause, evidence, by }, { lockMs })` in a new
@@ -95,12 +100,17 @@ The tests plan, the first real run and the parity row: `retro-intake-tests.md`.
   (`link.branch`), else the hook's story (agents-status resolves it), else the session's retro story.
 - `failed-command`: no match, no entry (a failed grep or test run is not a problem by itself). The hook already
   names each entry once per session, so a repeat counts once per session.
-- Hooks (`known-errors`, `agents-status`, `hook()`) call the writer with `lockMs` 2000: a store busy past that is
-  skipped with the stderr line, so a hook stays well inside its 10 s timeout (`hooks/hooks.json`). Tools (check, ship,
-  merge, `story`) use the lock's default wait.
-- `blocked-tool` needs `hook()` to pipe stdin and stderr instead of `stdio: "inherit"`; it writes the input through and
-  stdout and stderr back byte for byte, and keeps the exit code. The main conversation's own blocked calls are not
-  recorded (answer 2: "in an agent").
+- Hooks (`known-errors`, `agents-status`, `hook()`) share one 2000 ms lock deadline per hook run, not per signal:
+  the run's signals go into one `store.change` where they can, and after the first "not recorded" line the rest of
+  the run's signals are skipped. Tools (check, ship, merge, `story`) use the lock's default wait; check records all of
+  a run's red lanes in one `store.change`.
+- `blocked-tool`, fail closed: `hook()` pipes stdin, stdout and stderr (`spawnSync` with `maxBuffer` 64 MiB). It
+  settles the child's exit code and output first (on `ran.error` with status 2 the 2 is kept) and writes stdout and
+  stderr back byte for byte; then the whole recording step (parsing the input for `agent_id`, the require of
+  `retro-log.js`, the write) sits in one try/catch that can never change that exit code or output, only add one
+  "retro entry not recorded" line after the hook's stderr. This matters because `hooks/pinned.js:156` turns any exit
+  other than 2 into 0, which lets a refused call through. The main conversation's own blocked calls are not recorded
+  (answer 2: "in an agent").
 - Light mode records too; recording writes only the story log, never a fact, so it moves no stage, agent or gate.
 
 ### Corrections: the orchestrator and the prompt reminder
@@ -131,9 +141,13 @@ The tests plan, the first real run and the parity row: `retro-intake-tests.md`.
 ## Who can do what
 
 - Hooks and tools record their signals; nobody types a `retro` entry with `story log`.
-- The main conversation and subagents write `story retro log` (answer 5), through the same writer and repeat rule.
-- Only the main conversation runs `retro close` (the retro agent never changes stories). The owner closes old
-  "[Retro] Session problems" stories by hand.
+- The main conversation writes `story retro log` with any signal. Subagents (answer 5, narrowed by the security
+  pre-check) write only `--signal correction`; any other signal under `TRICKSTER_AGENT` is refused, since the hook and
+  tool signals belong to their recorders and an agent could otherwise overwrite the record of its own blocked call.
+- Only the main conversation runs `retro close` (the retro agent never changes stories): `story retro close` is
+  refused when `caller()` names an agent (`TRICKSTER_AGENT`, as `cli.js` refuses forced facts), and the `fact-guard`
+  hook refuses a subagent's Bash or PowerShell `story retro close` with exit 2, as it refuses `story undo`. Both fail
+  closed: nothing is closed. The owner closes old "[Retro] Session problems" stories by hand.
 
 ## Ends / cleanup
 
@@ -188,6 +202,11 @@ keep `session` and the entry's fields (test 16). An older copy only validates a 
 - Signals outside trickster (a test run by hand, a GitHub run) are not recorded; the orchestrator logs them by hand.
 - The correction list misses a softly worded correction and can remind on a prompt that is not one.
 - `failed-command` sees only Bash and PowerShell failures, once per known-errors entry per session.
+- Recording in `hook()` runs after the child exited, so it adds up to 2 s inside `pinned.js`'s 15 s hook budget; a
+  gate that already takes near 13 s could time out (Claude Code treats a timeout as non-blocking). Accepted while the
+  gates stay fast; the alternative is a detached recorder.
+- A hook that denies through JSON stdout (`permissionDecision: deny`) with exit 0 is not recorded as `blocked-tool`.
+- The secret scan catches what `scanText` knows; an unknown token shape can still reach an entry (local state only).
 
 ## Touches
 
@@ -197,7 +216,8 @@ keep `session` and the entry's fields (test 16). An older copy only validates a 
 - `scripts/lib/runs.js`, `scripts/lanes/check.js` (the `red` detail), `scripts/ship/train.js`,
   `scripts/ship/merge-gate.js`, `scripts/ship/ship.js` (conflict).
 - `scripts/hooks/agents-status.js` (259 lines: `handoffOf` and `branchHead` move to a helper first, so it stays
-  <= 260), `scripts/hooks/guided-collab.js`, `scripts/hooks/known-errors.js`, `bin/trickster.js` (`hook()`).
+  <= 260), `scripts/hooks/guided-collab.js`, `scripts/hooks/known-errors.js`, `bin/trickster.js` (`hook()`),
+  `scripts/hooks/fact-guard.js` (refuses `story retro close`), `scripts/dashboard/panel-log.js` (if it shows new fields).
 - `skills/session-end/SKILL.md` step 4, `skills/retro/SKILL.md` steps 1 and 3, `agents/retro.md`,
   `skills/orchestrate/SKILL.md` (playbook loop line).
 - `docs/specs/trickster.md` `## Status`, `README.md` (the retro line), `docs/parity.md` (row in the spec's commit).
@@ -205,4 +225,6 @@ keep `session` and the entry's fields (test 16). An older copy only validates a 
 ## Status
 
 Spec agreed 01-12 (owner answers above); spec review round 1 fixed (gather link and close race, settled values,
-reuse, template sections, tests). Not built.
+reuse, template sections, tests); security pre-check fixes (`hook()` fails closed, close and non-correction
+signals refused for agents, evidence kept across writers, secret scan and escaping, one lock deadline per run). Not
+built.
