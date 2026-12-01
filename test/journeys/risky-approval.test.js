@@ -229,3 +229,15 @@ test("merge <pr>: a security APPROVED verdict of another clone's story with the 
   assert.ok(say(refused).includes("risky route needs the security-reviewer's APPROVED at"), say(refused));
   assert.equal(p.states()[1], "OPEN");
 });
+
+// ---------- fix round 3 (security review at 7463341): a verdict fact only on the full head sha
+
+test("risky: a security APPROVED on the head's first 7 characters records no verdict, logs a finding, and the card's APPROVED then approves nothing", T, (t) => {
+  const p = story(t, "risky");
+  p.security("APPROVED", p.head().slice(0, 7));
+  assert.equal(p.factsOf("verdict").length, 0, "no verdict fact from a short sha");
+  assert.ok(p.item().log.some((one) => one.type === "finding" && one.text.includes(`sha=${p.head().slice(0, 7)}`)), JSON.stringify(p.item().log));
+  p.card("APPROVED");
+  assert.equal(p.approved(), 0);
+  assert.deepEqual(p.notes(), []);
+});
