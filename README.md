@@ -134,7 +134,7 @@ triage, answers, check Stop requests, After merge by day and On hold; Needs you'
 needs-you popover, seven labelled stage cells that filter (`?stage=`), Flat columns with a slim strip for each empty stage (By
 main story is `?group=main`, a label column per main story, remembered per browser). #355 makes the Board tell the truth: a goal rail
 in the sidebar (the goal, parts merged, a box per main story on the goal path), a story whose PR is open drawn in Merge with a
-"fix round" or "waiting merge" pill, "Part N · name" cards, the goal path first in Next, and the console folded to one line; the In flight band (running checks, ships and trains with their live console, and the running agents; the header's "Last run" line links to Runs), chips and short titles on every card, Waiting first use (only
+"fix round" or "waiting merge" pill, "Part N · name" cards, the goal path first in Next, and the console folded to one line; the In flight band (running checks, ships and trains with their live console, and every running agent, of any role or none, a cloud session's entry marked "cloud" (#386); the header's "Last run" line links to Runs), chips and short titles on every card, Waiting first use (only
 while a story waits: `trickster story fact <id> first-use waiting`, Mark used), the Done panel (All / With PR / Closed without PR) and
 the Inbox drawer (`i`, keys 1/2/3/H). `trickster changes [--since <date|24h|7d|handoff>]` and `/changes` list merged
 work by main story; session start and the hand-off print the same digest and warn about a stale dashboard or plugin.
