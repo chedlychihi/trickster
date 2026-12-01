@@ -157,6 +157,24 @@ test("card description: a card without details has no description element", asyn
   assert.equal(byAttr(cardOf(page, 7), "data-card-desc").length, 0, "empty details: no element");
 });
 
+test("card description: details of only whitespace draw no element, other details are trimmed", async (t) => {
+  const where = board3(t);
+  where.patch(6, { details: "  \n\t " });
+  where.patch(7, { details: `  ${DETAILS}\n` });
+  const page = await get(await serve(t, where.main));
+  assert.equal(byAttr(cardOf(page, 6), "data-card-desc").length, 0, "whitespace only: no element");
+  assert.equal(text(descOf(page, 7)), DETAILS, "the text is trimmed");
+  assert.equal(attr(descOf(page, 7), "title"), DETAILS, "the title is trimmed");
+});
+
+test("card description: a Next row shows no description", async (t) => {
+  const where = board3(t);
+  where.patch(4, { details: DETAILS });
+  const card = cardOf(await get(await serve(t, where.main)), 4);
+  assert.match(card, /next-row/, "#4 is a Next row");
+  assert.equal(byAttr(card, "data-card-desc").length, 0);
+});
+
 test("card description: HTML in the details is escaped in the text and in the title", async (t) => {
   const where = board3(t);
   const html = `Fix <img src=x onerror="alert(1)"> & 'quotes'`;
