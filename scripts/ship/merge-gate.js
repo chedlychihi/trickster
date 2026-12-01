@@ -82,13 +82,13 @@ function tempMerge(root, base, sha) {
 /** #375: what runs on the merge `commit` of PR heads (`parts`: { from, lanes, files }, one per PR of a train group): per PR,
  *  the lanes of the files the rest of `commit` changed (the base, the group's other PRs), every lane of the PR when that
  *  rest changed a PR file, and the PR lanes not green on `from`; a lane one PR reuses is reused → { gated, run, why } */
-function behindPlan(root, config, certified, commit, parts, tip) {
+function behindPlan(root, config, certified, commit, parts) {
   const gated = [], why = new Map(), reused = new Set();
-  for (const { from, lanes, files } of parts) {
+  for (const { from, lanes, files, tip } of parts) {
     const moved = git(root, "diff", "--name-only", "--no-renames", "-z", from, commit).split("\0").filter(Boolean);
     const overlap = moved.find((file) => files.includes(file));
     const touched = allLanes(config).map((lane) => ({ lane, file: moved.find((file) => matches(file, lane.files)) })).filter((one) => one.file);
-    const green = new Set(Status.greenLanes(certified, from, lanes, { root: tip }).map((lane) => lane.name));
+    const green = new Set(Status.greenLanes(certified, from, lanes, tip ? { root: tip } : {}).map((lane) => lane.name));
     for (const lane of [...lanes, ...touched.map((one) => one.lane)]) {
       if (!gated.some((one) => one.name === lane.name)) gated.push(lane);
       const file = overlap && lanes.some((own) => own.name === lane.name) ? overlap : touched.find((one) => one.lane.name === lane.name)?.file;
@@ -155,10 +155,10 @@ async function localGate(ctx, gate, pr, { local = false, reuseFrom } = {}) {
     return await withBase(ctx, base, async (dir) => {
       const filesOf = (head) => git(root, "diff", "--name-only", "--no-renames", "-z", mergeBase(root, base, head), head).split("\0").filter(Boolean);
       const ownOf = (changed) => { const planned = makePlan(gate.config, changed).lanes; return planned.length ? planned : allLanes(gate.config); }; // never zero lanes
-      const parts = froms.map((from) => ({ from, files: filesOf(from) })).map((one) => ({ ...one, lanes: ownOf(one.files) }));
+      const parts = froms.map((from) => ({ from, files: filesOf(from) })).map((one) => ({ ...one, lanes: ownOf(one.files), tip: isBehind(root, base, one.from) ? null : dir })); // #399: a head not behind must match the tip's lane content; a behind one is judged by the diff (#375)
       const files = parts.length ? [...new Set(parts.flatMap((one) => one.files))] : filesOf(sha);
       const certified = { trust, config: gate.config };
-      const behind = parts.length && behindPlan(root, gate.config, certified, commit, parts, dir);
+      const behind = parts.length && behindPlan(root, gate.config, certified, commit, parts);
       const lanes = behind ? behind.gated : ownOf(files);
       const shorts = froms.map((one) => one.slice(0, 7)).join(", ");
       console.log(`Merge gate: PR #${pr.number} at ${short}: lanes ${lanes.map((lane) => lane.name).join(", ")} on ${files.length} changed file${files.length === 1 ? "" : "s"}`);
