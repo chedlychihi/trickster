@@ -41,7 +41,13 @@
       "PowerShell(trickster approve:*)",
       "PowerShell(trickster.cmd approve:*)",
       "Bash(node *trickster* approve*)",
-      "PowerShell(node *trickster* approve*)"
+      "PowerShell(node *trickster* approve*)",
+      "Bash(trickster setup *)",
+      "Bash(trickster.cmd setup *)",
+      "PowerShell(trickster setup *)",
+      "PowerShell(trickster.cmd setup *)",
+      "Bash(node *trickster* setup*)",
+      "PowerShell(node *trickster* setup*)"
     ],
     "allow": [
       "Bash(rtk grep *)",
