@@ -69,13 +69,14 @@ function verdictOf(ctx, { id, item, role, mine, parsed, bad, findings }) {
   // #410: after Waiting merge the judged head is the PR's, read live: it is open and on the story's branch (null: gh failed, no verdict fact at all)
   const number = said && head ? lateAt(ctx, id, item) : null;
   let closed = null;
+  let also = null; // gh down: the local head, the second place a CHANGES or BLOCKED lands
   if (number) {
     const live = liveHead(ctx, number);
     // gh down: an APPROVED approves nothing (no fact); CHANGES and BLOCKED keep their fail-closed fact, at the full sha the reviewer judged
     // (the PR head, which the local branch may be ahead of), else the local head
     if (!live) {
       if (said.verdict === "APPROVED") return null;
-      if (/^[0-9a-f]{40}$/i.test(said.sha)) head = { branch: head.branch, head: said.sha };
+      if (/^[0-9a-f]{40}$/i.test(said.sha) && said.sha.toLowerCase() !== head.head.toLowerCase()) { also = head.head; head = { branch: head.branch, head: said.sha }; }
     }
     else if (live.state === "OPEN" && live.branch === head.branch) head = { branch: head.branch, head: live.head };
     else { closed = `PR #${number} is ${live.state === "OPEN" ? `on ${live.branch}, not ${head.branch}` : String(live.state).toLowerCase()}`; head = null; }
@@ -88,7 +89,7 @@ function verdictOf(ctx, { id, item, role, mine, parsed, bad, findings }) {
   const short = Boolean(wrong && head && head.head.toLowerCase().startsWith(said.sha.toLowerCase()) && head.head.toLowerCase() !== said.sha.toLowerCase());
   if (short) process.stderr.write(`trickster: verdict refused: sha=${said.sha} is not the full 40-character head sha of ${head.branch} (${head.head}): report the full sha\n`);
   if (wrong) bad.push({ line, kind: short ? "verdict-sha" : "verdict", why: wrong });
-  if (said && !wrong) return { said, data: { role: said.lens ? `${role}/${said.lens}` : role, verdict: said.verdict, sha: head.head, ...(said.verdict === "BLOCKED" ? { findings: findings.length } : {}) }, valid: true };
+  if (said && !wrong) return { said, data: { role: said.lens ? `${role}/${said.lens}` : role, verdict: said.verdict, sha: head.head, ...(said.verdict === "BLOCKED" ? { findings: findings.length } : {}) }, valid: true, also };
   return { said: null, data: { role, verdict: "CHANGES", sha: head?.head ?? "unknown", why: WHY }, valid: false };
 }
 
@@ -106,6 +107,7 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad })
   const at = new Date(ctx.now).toISOString();
   const refs = [String(id), refOf(id, ctx.store.clone())];
   const added = result && { story: String(id), kind: "verdict", by: "hook", ts: at, data: result.data };
+  const second = result?.also && { ...added, data: { ...result.data, sha: result.also } }; // gh down (#410): the local head too, a wrong or stale sha leaves no approval standing there
   const out = { risen: false, held: false };
   const both = (facts) => ["card-reviewer", "security-reviewer"].every((who) => Facts.verdictAt(facts, refs, who, result.data.sha) === "APPROVED");
   if (result && !result.valid && !findings.length) findings = [`${role}: ${WHY}`];
@@ -134,7 +136,7 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad })
       }
       return { item: next };
     }, { now: ctx.now });
-    return changed.error || !added ? changed : { ...changed, facts: [added] };
+    return changed.error || !added ? changed : { ...changed, facts: second ? [added, second] : [added] };
   });
   if (done.error) { io.failed(`verdict of ${role} for #${id}: ${done.error}`); return; }
   const approved = result?.valid && !out.held && item?.stage !== "done" && ((!risky && role === "card-reviewer" && !result.said.lens && result.said.verdict === "APPROVED") || out.risen);

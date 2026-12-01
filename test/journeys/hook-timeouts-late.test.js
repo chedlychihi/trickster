@@ -145,7 +145,7 @@ test("R2: gh down: a CHANGES on the PR head's full sha lands at that sha, so the
   p.verdict("security-reviewer", "APPROVED", { sha: p.pr });
   p.env.FAKE_GH_DOWN = "1";
   p.verdict("security-reviewer", "CHANGES", { sha: p.pr, findings: ["src/a.js:1 a problem"] });
-  assert.deepEqual(p.verdicts().map((one) => [one.data.verdict, one.data.sha]), [["APPROVED", p.pr], ["CHANGES", p.pr]]);
+  assert.deepEqual(p.verdicts().filter((one) => one.data.sha === p.pr).map((one) => one.data.verdict), ["APPROVED", "CHANGES"]); // (the local head gets one too: R3)
   const { verdictAt, readFacts } = require("../../scripts/story/facts");
   assert.notEqual(verdictAt(readFacts(path.join(p.state, "facts.jsonl")).facts, ["1"], "security-reviewer", p.pr), "APPROVED");
 });
