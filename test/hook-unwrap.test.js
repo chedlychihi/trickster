@@ -152,6 +152,12 @@ test("Bash: a line continuation inside double quotes reads as nothing, so the fl
   refusesAll(['git commit -m x "--no-\\nverify"', 'git "comm\\nit" -n'], "Bash", SKIPS);
 });
 
+// the flag's own message, not the escape guard's fail-closed one (which also says "skips git hooks")
+test("Bash: a backslash and a real line break (LF or CRLF) inside double quotes reads as nothing, so the flag it hides is named", { timeout: 30000 }, () => {
+  refusesAll(['git commit -m x "--no-\\\nverify"', 'git commit -m x "--no-\\\r\nverify"'], "Bash", /Blocked: --no-verify skips git hooks/);
+  refusesAll(['git "comm\\\nit" -n', 'git "comm\\\r\nit" -n'], "Bash", /Blocked: -n skips git hooks/);
+});
+
 test("refuses a git hook skip behind a wrapper option given abbreviated or in a short cluster", { timeout: 90000 }, () => {
   refusesAll(["timeout --k 1 5 git commit -n", "timeout -vk 1 5 git commit -n", "nice --adj 5 git commit -n",
     "env --u X git commit -n", "stdbuf --out L git commit -n", "xargs -0n 1 git commit -n", "sudo -Eu root git commit -n"], "Bash", SKIPS);
