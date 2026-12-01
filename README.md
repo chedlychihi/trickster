@@ -66,8 +66,10 @@ yes; `trickster update` prints an `offer:` line with every rule not yet allowed 
 `trickster setup --allow` writes them later (#294, #383; the old `--allow <from>` still works). Claude Code asks
 before every `trickster setup`; hook `git-flags` refuses it to a subagent, refuses git's `--output`, and `writeJson`
 never writes through a linked `.claude` folder or settings file. The hook judges a call behind the wrappers Claude
-Code strips (`time`, `nohup`, `timeout`, `nice`, `env`, `stdbuf`, `command`, `xargs`) and reads a PowerShell command
-with PowerShell's escapes (#388).
+Code strips (`time`, `nohup`, `timeout`, `nice`, `env`, `stdbuf`, `command`) and reads a PowerShell command
+with PowerShell's escapes (#388). A guarded git, gh merge or trickster call reached through a runner (`sh -c`, `cmd /c`,
+`pwsh -c`, `eval`, `xargs`, `node -e`, `ssh`, …) is refused, naming the plain form; `pwsh -EncodedCommand` is refused; a
+line it can't check within 2 s is refused (#391, best effort: the merge gate is the real gate).
 Setup/install part 1 (#19): the Bash/PowerShell `git-flags` hook checks git arguments and approvals-file write targets;
 commit messages naming `--no-verify` and reads of `approvals.json` pass. Update removes the four old text rules in both
 shells, preserving owner rules. Guarded-branch push, `core.hooksPath`, and commit/push hook-skip prefix deny rules stay

@@ -209,3 +209,12 @@ Old tests changed (each keeps its outcome unless named "now refused"):
   Invoke-Expression/iex, cmd /c /k /r, `. { … }`, pwsh/powershell/bash -c) move to NESTING with the nesting message.
 - Kept unchanged, though d's word list alone would let them pass (Behaviour, Kept outcomes):
   `bash -c "git diff --output=o.txt"`, `echo commit -n | xargs git`, `echo a | xargs -I{} bash -c 'git {}'`.
+
+Built (01-12): `scripts/hooks/git-flags-nest.js` (new) splits a line into commands and substitution bodies and judges
+each runner call's scope by its trigger words; `git-flags.js` runs it first on every reading, then the plain checks on
+the line and on each body; `BUDGET_MS`, `clock` and `tick` in `git-flags-parse.js`, the clock set from
+`performance.now()` on the hook's first line (a stack overflow on a too-deep line also reads as over budget). Deleted:
+the `sh -c`/`cmd`/`iex` body reading, `xargsReplace`, `MAX_READINGS` and the unclear-option forks; xargs left
+`WRAPPERS`. A short wrapper cluster now reads as getopt reads it (`-oL` is `-o L`); only an abbreviated long option is
+unclear. The 58 tests pass with no test changed. First real run and the loaded 10 000-character timing: open (main
+conversation).

@@ -174,7 +174,7 @@ Rules (unit tests): the argv splitter (quotes, separators, combined flags); conf
 Hook unwrap (#388, `test/hook-unwrap.test.js`; owner Q&A 01-12): one shared `unwrap(words)` in
   `scripts/hooks/git-flags-parse.js`, used by both hook passes, strips Claude Code's wrappers in a loop: `time` (-p),
   `nohup`, `timeout` (its options, then the duration), `nice` (-n N), `env` (its flags and VAR=val words, whose config
-  overrides still count), `stdbuf` (-i/-o/-e), `command`, `xargs` (its options). Each wrapper alone and nested is
+  overrides still count), `stdbuf` (-i/-o/-e), `command` (`xargs` is a runner since #391: git-flags-nested.md). Each wrapper alone and nested is
   refused like the bare call (a hook skip, a subagent's `trickster setup`, `--output` as raw text); a wrapper's name as
   data stays allowed. Splitting knows the tool: PowerShell escapes with the backtick and `''` in single quotes, never
   the backslash (`"C:\x\"` ends the string, `C:\x\;` splits at `;`); Bash is unchanged. Security review fixes:
