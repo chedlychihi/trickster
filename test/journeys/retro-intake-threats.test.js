@@ -191,7 +191,7 @@ test("a subagent known only from the call log is refused a non-correction signal
 
 test("a token split across the 120-character cut of a failed command is stored as [redacted]", (t) => {
   const p = intake(t);
-  const command = `curl https://example.test/${"x".repeat(80)} -H "Authorization: Bearer ${TOKEN}"`;
+  const command = `curl https://example.test/${"x".repeat(55)} -H "Authorization: Bearer ${TOKEN}"`;
   assert.ok(command.indexOf(TOKEN) < 120 && command.indexOf(TOKEN) + TOKEN.length > 120, "the token crosses the cut");
   p.hook("known-errors", { hook_event_name: "PostToolUseFailure", session_id: "s1", tool_name: "Bash", tool_input: { command }, error: "Cannot find module 'left-pad'" },
     { TRICKSTER_KNOWN_ERRORS_STATE: path.join(p.dir, "seen.json") });

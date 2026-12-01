@@ -175,8 +175,9 @@ function run(args, store, { env = process.env, out = console.log, err = console.
       const missing = ["--signal", "--subject", "--evidence"].filter((name) => !option(name));
       if (missing.length) return fail(`A retro entry needs ${missing.join(", ")}: trickster story retro log [<id>] --signal <signal> --subject <what> --cause "<text>" --evidence "<text>"`);
       if (!SIGNALS.includes(signal)) return fail(`A signal is one of: ${SIGNALS.join(", ")}`);
-      if (env.TRICKSTER_AGENT && signal !== "correction") return fail(`trickster story retro log: a subagent writes only correction entries; ${signal} belongs to its hook or tool`);
-      const by = env.TRICKSTER_AGENT || "claude";
+      const agent = caller(); // env or the call log: a subagent is known by either
+      if (agent && signal !== "correction") return fail(`trickster story retro log: a subagent writes only correction entries; ${signal} belongs to its hook or tool`);
+      const by = agent || "claude";
       const done = recordProblems(store, [{ story: args[1] && !args[1].startsWith("--") ? args[1] : null, signal, subject: option("--subject"), cause: option("--cause") || signal, evidence: option("--evidence"), by }]);
       if (done.error) return 1;
       out(`Retro entry recorded: ${signal} ${option("--subject")}`);
