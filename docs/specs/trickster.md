@@ -722,6 +722,9 @@ Open: a page extension's module is loaded without the per-clone approval (phase 
 Dashboard components part 1 (#365, [dashboard-components](dashboard-components.md)), built: the dead builders (Today,
 the head pipeline, the lifecycle chips and step groups, the Running now list), the phone (640 px) and 900 px blocks, dead
 classes and overridden declarations removed; wide screens only. Test: `test/dashboard-ui-styles.test.js`.
+Dashboard components part 2 (#365), built: one palette source (`tokens.js` `rootCss()`, inlined by the shell; look.css
+holds no `:root`), the font-size and radius tokens (`--fs-1..13`, `--r-1..7`, `--r-pill`) in place of equal literals,
+one `SHEETS` list (shell.js) for the links, the server and the cascade helper, and empty `ui.css`/`ui-pages.css`.
 Kind and fact extensions built (Spec values, "Kind and fact extensions"): a
 project's own story kinds (`like` for the branch prefix, skipped stages and tests-first gate) and fact kinds
 (`requires`), a stage's `endsWith` checked against both, `story fact` recording an extension fact (so it ends its

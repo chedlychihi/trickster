@@ -130,7 +130,7 @@ them; `tools.suggested` is `{ name, install }`, config format 7); `graph.afterMe
 `graphify update .` in the main checkout after `trickster merge`. Dashboard part 1 adds the dark palette, stage glyphs,
 44 icons and the main and More sidebar groups; wide screens only (no phone layout). `dashboard.theme` overrides the
 shared tokens, for example `"dashboard": { "theme": { "accent": "#ff0000", "stage-building": "#00ff00" } }`.
-The [dashboard spec](docs/specs/dashboard.md) lists every token; the config check names unknown tokens and unsafe
+The [dashboard spec](docs/specs/dashboard.md) lists every token (`tokens.js` is their one source, #365 part 2); the config check names unknown tokens and unsafe
 values. Dashboard part 3 (#74) adds main-story swimlanes and Flat view, shareable URL filters, card signals, Inbox
 triage, answers, check Stop requests, After merge by day and On hold; Needs you's Sweep row opens the read-only `/sweep`. #342 part 1 redraws the Board: a three-zone header with the
 needs-you popover, seven labelled stage cells that filter (`?stage=`), Flat columns with a slim strip for each empty stage (By

@@ -66,9 +66,9 @@ Open questions: none.
 
 ### Colour tokens
 
-Names and values below are the dark palette of the reference. `look.css` defines each one in `:root` as
-`--<name>:<value>` (so the stylesheet is the one place a colour lives); `tokens.js` exports `TOKENS`, the same map
-(names without `--`), which the tests and the theme check read. The existing names and values stay.
+Names and values below are the dark palette of the reference. `tokens.js` exports `TOKENS` (names without
+`--`), the one place a colour lives: `rootCss()` writes each as `--<name>:<value>` in the `:root` the shell inlines
+(#365 part 2; no sheet defines a token), and the tests and the theme check read it. The existing names and values stay.
 
 | Group | Tokens |
 |---|---|
@@ -80,7 +80,7 @@ Names and values below are the dark palette of the reference. `look.css` defines
 | Space, shape | `s1 4px`, `s2 8px`, `s3 12px`, `s4 16px`, `s5 24px`, `s6 32px`; `radius 10px` |
 | Stage | `stage-<id>`, `stage-<id>-soft`, `stage-<id>-ink` for every core stage (next section), from `STAGE_MARKS` |
 
-Dark only: `look.css` keeps `color-scheme:dark` and has no `data-theme="light"` rule and no `prefers-color-scheme: light`.
+Dark only: `rootCss()` sets `color-scheme:dark`; `look.css` and has no `data-theme="light"` rule and no `prefers-color-scheme: light`.
 
 ### Stage marks and glyphs
 
@@ -125,12 +125,12 @@ users, mega, home, monitor) are not ported.
   running" (`plural`; both counts always shown, M is 0 until part 2 reads running checks), then `+ Idea`.
 - A phone (`@media (max-width:640px)`): `.side` becomes one scrolling row with `flex-direction:row`, the brand and every
   entry in it, the search box and the More heading hidden, the More group's entries flattened into the row.
-- Project theme: `dashboard.theme` in `trickster.config.json` is a map of token name to value; the shell writes
-  `<style data-theme>:root{--accent:#ff0000}</style>` after the stylesheet link, so a project theme overrides any token
+- Project theme: `dashboard.theme` in `trickster.config.json` is a map of token name to value; the shell's
+  `<style data-theme>` after the stylesheet links holds `rootCss(theme)`: the tokens, then `:root{--accent:#ff0000}`, so a project theme overrides any token
   (stage tokens too). `tokens.js` exports `themeCss(theme)`: only known token names with safe values (letters, digits,
   `# % . , ( ) " '`, space and `-`, up to 200 characters; never `;`, braces, `<`, `>`, `\` or `/`), else nothing for that
-  entry. The config check refuses an unknown name or an unsafe value, naming `dashboard.theme.<name>`. No theme: no
-  `<style data-theme>`.
+  entry. The config check refuses an unknown name or an unsafe value, naming `dashboard.theme.<name>`. No theme: the
+  generated `:root` alone.
 
 ### Part 2: data layer and live layer, story #70, owner Q&A 25-11
 
@@ -194,18 +194,18 @@ In `docs/specs/dashboard-part4.md` and `dashboard-part4-routes.md` (story #75: t
 ## Test plan
 
 Unit and page tests in `test/dashboard-part1.test.js` (each fails today for the missing behaviour):
-1. Tokens: `tokens.js` `TOKENS` holds every value in the table; `look.css` `:root` defines every `TOKENS` entry with the
-   same value; no light theme in `look.css`.
+1. Tokens: `tokens.js` `TOKENS` holds every value in the table; `rootCss()` defines every `TOKENS` entry with the same
+   value (#365 part 2); no light theme in `look.css`.
 2. Stages: every core stage (`scripts/story/stages.js` ids) has a mark (hex colour, one-character glyph, soft, ink) with
    the table's values for Building, Tests and Done; `stageGlyph` is a `stage-glyph` SVG, safe for a hostile name;
-   `colourOf` agrees with the marks, an extension stage keeps `#38bdf8`; `look.css` defines each `--stage-<id>`.
+   `colourOf` agrees with the marks, an extension stage keeps `#38bdf8`; `rootCss()` defines each `--stage-<id>`.
 3. Icons: `ICON_NAMES` is the 44 names; `icon(name)` is an SVG with drawing elements for each; a hostile name or size
    (`constructor`, `"><script>`, `"><b>`) writes none of it into the output.
 4. Shell, through the server: the main group holds Board and To-do list and not Today or Checks; `/today` is 404; the More group holds Checks and
    Runs; `/checks` lights its entry inside More; the head line shows "2 agents working · 0 checks running" for two
    agents; `look.css` has the phone rule.
-5. Theme: a config `dashboard.theme` token appears in `<style data-theme>` after the stylesheet link and overrides a
-   core token and a stage token; no theme, no style tag; `themeCss` drops unknown names and unsafe values; the config
+5. Theme: a config `dashboard.theme` token appears in `<style data-theme>` after the stylesheet links and overrides a
+   core token and a stage token; no theme, the generated `:root` alone; `themeCss` drops unknown names and unsafe values; the config
    check refuses both, naming the key.
 6. Neutrality: every file part 1 adds or changes carries no first-project word and no personal path.
 7. The existing dashboard, config and neutrality tests stay green unchanged.
