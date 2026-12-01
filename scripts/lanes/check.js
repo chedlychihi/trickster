@@ -115,7 +115,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     const after = source(ctx.root);
     if (after.sha !== before.sha || after.dirty !== before.dirty) throw new Error("check source changed while running (HEAD or working tree); run check again");
     if (!before.dirty && !opts.lane) {
-      Status.save(ctx, before.sha, checked);
+      Status.save(ctx, before.sha, checked, { root: ctx.root });
       certified = true;
       try { // Light mode: a green check on committed code is the built fact
         const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });

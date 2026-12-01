@@ -296,7 +296,8 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
   `checks.json` in the clone's trust folder, with each lane's name and a fingerprint of its command and `files`),
   so `trickster check`, `ship` and `merge` on that commit reuse it ("Reused green check of <sha>"), with no second run.
   A certificate is reused only for the same commit and the same lane commands and files that ran; an old certificate
-  without fingerprints requires another check.
+  without fingerprints requires another check. The merge train (#399) also saves each green lane's content fingerprint and
+  reuses a lane on the merged tip only when its files hold the same content there.
   Changed-files planning of the check (part 3) comes later.
   Status: tests-first commits `22a6115`, `7b6165f`; built (area lanes and collect certification with command/files fingerprints).
 - "Before a release" = `trickster check --all` (`releaseRunsAll`): every lane, no cache. A project's release tooling is
