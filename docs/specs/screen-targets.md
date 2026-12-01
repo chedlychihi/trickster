@@ -1,21 +1,22 @@
 <!-- template: spec -->
 # Feature spec: screen targets in one sitting (#343)
 
-Feature: a supported path from references to owner-picked target pictures in one sitting: reference pictures per
-  part, a per-part pick, two strong drafts on the project's own tokens, a per-part pick of the drafts, the final
+Feature: a supported path from references to owner-picked target pictures in one sitting: real reference pictures
+  per part, a per-part pick, two strong drafts on the project's own tokens, a per-part pick of the drafts, the final
   targets saved on the story, then the build checked against them.
 Goal: story #342's targets (29-11) took one sitting but every step needed a workaround (a crop script, a hand-copied
   stylesheet, a shot loop, pictures with no names, picks asked without the picture in view, a builder's wrong "same").
   The screen path of skill `feature-build` turns that sitting into tools and agent text, for any project with a `ui`.
 Who: the owner (picks per part, the final OK, the remarks round); the main conversation (runs the path, shows the
-  pictures, asks); `trickster:ux-reviewer` (critique, reference, draft and compose modes); `trickster:researcher`
-  (fetches a reference's pictures with WebFetch when a live shot is not possible); `trickster:card-reviewer`
-  (the target checklist); every project with a `ui` config.
+  pictures, asks); `trickster:researcher` (image research: names real pictures' URLs); `trickster:ux-reviewer`
+  (critique, reference, draft and compose modes); `trickster:card-reviewer` (the target checklist); every project
+  with a `ui` config.
 Part of: story #343 (4 steps and every gap of its log), before the first project's switch.
 Owner decisions: #343 log 29-11 (drafter, reference shots, pick-now, targets on the story, out of git; the spec
   review's 5 findings taken; parts order), steps 1-4, and the answers of 01-12 (binding):
-  1. Reference pictures are `trickster shot`s of public pages of picked products (https only, every other site
-     refused); a page behind a login is redrawn in HTML, labelled `redrawn from <product>, <page>`.
+  1. References are real pictures: a `trickster shot` of a picked product's public page (https only, every other
+     page refused), or an image found by image research within a budget (the researcher names image URLs from docs,
+     changelogs, blogs and press kits; one gated tool fetches them). No picture is ever redrawn from memory.
   2. Before any draft, per part of the screen: 2-3 reference pictures, one line each on what is better there; the
      owner picks per part; then the drafter draws 2 strong choices (never 3) from those picks.
   3. Pick rounds: the part's pictures go into the chat right before each per-part question (no pick page); each
@@ -23,45 +24,47 @@ Owner decisions: #343 log 29-11 (drafter, reference shots, pick-now, targets on 
   4. Drafts load the project's tokens file, named by the new key `ui.tokens`: nothing copied by hand; its migration
      step and this repository's config in the same PR.
   5. All of #343 before the first project's switch, built in ordered parts, the path to saved targets first.
-  Learned in the #404 mock run (01-12): the drafter looks at every shot before it reports, and draws every state the
-  spec lists (none is optional). Its 3 reference redraws per panel came out near-identical: the ux-reviewer has no
-  web access and redrew from memory in our tokens with our data (#343 log 01-12). So a reference is a live shot or a
-  picture the researcher fetched, in the product's own look; a redraw (login pages only) keeps the product's layout,
-  density and colours, never our tokens; one part's references differ visibly, or fewer than 2 real options is said.
-Values and tests: [screen-targets-values](screen-targets-values.md) (Spec values, Test plan).
+  Round 2 (01-12): this repository's `ui` is `tokens` plus `files` `scripts/dashboard/**`; reference pictures live in
+  gitignored `docs/references/<name>/`; the parity check is this repository's extension; only finals and compares go
+  on the story; the drafter writes in its own folder.
+  Learned in the #404 mock run (01-12, #343 log): the drafter looks at every shot before it reports and draws every
+  state the spec lists; its reference redraws per panel came out near-identical, drawn from memory in our tokens
+  with our data. So one part's references differ visibly, or the report says `<part>: fewer than 2 real options`.
+Values and tests: [screen-targets-values](screen-targets-values.md); the page and image gates:
+  [screen-targets-security](screen-targets-security.md).
 
 ## Flow (skill `feature-build`, the screen path)
 
-Scope: a new screen or a whole-screen redesign takes steps 1-8. A small screen change (a text, a count, a fix that
-keeps the layout) keeps today's path: one drawing, the owner says what is off (rule `visual-templates`).
+Scope: a new screen or a whole-screen redesign takes steps 1-9. A small screen change (a text, a count, a fix that
+keeps the layout) keeps today's path: one drawing, compare first, the owner says what is off (rule `visual-templates`).
 
 1. Ready: the main conversation checks `ui` and the story's area picks (`trickster references list --story <id>`).
-   `ui` or `ui.tokens` unset: one question (the screen files' globs, the tokens file), written through
-   `trickster setup --answers <file>` by the main conversation. No picked product with a public page for the area:
-   skill `references` (suggest, pick) before step 3.
+   `ui`, `ui.files`, `ui.tokens` or `ui.reference` unset: one question round (the screen files' globs, the tokens
+   file, a live reference page or none), written by the main conversation through `trickster setup --answers <file>`
+   (Spec values, "Setup's ui write path"). No picked product for the area: skill `references` (suggest, pick).
 2. Critique (a redesign only): the ux-reviewer's critique mode inspects today's screen part by part: per part its
    job, what to keep, what is off (structure, colours, shapes, text, spacing, alignment) with the measured evidence,
    and the correction; plus one whole-screen line: does the screen answer its user's main question at a glance (its
    current state first, the goal visible), not only pixel differences. Parts come from this critique, or for a new
    screen from the spec's Flow; each part has a name and a place ("top bar", "left rail").
-3. References: the ux-reviewer's reference mode shoots public pages of the picked products (`trickster shot`, crop per
-   part with `--selector` or `--clip`), 2-3 pictures per part, each labelled `<part> · <product> · <page>` with one
-   line on what is better there. A reference is the product's real look: a live `trickster shot`, or a picture
-   `trickster:researcher` fetched (WebFetch: the ux-reviewer has no web access, so it never draws a reference from
-   memory). Only a page behind a login is redrawn in HTML, keeping the product's own layout, density and colours,
-   never the project's tokens or data, labelled `redrawn from <product>, <page>`. One part's references differ
-   visibly (layout, density or colour); near-identical ones count as one, and with fewer than 2 real options the
-   report says so (`<part>: fewer than 2 real options`) instead of padding. It looks at every picture before it reports.
+3. References: `trickster:researcher` runs image research for each picked product within its budget and lists real
+   pictures' URLs per part in the reference file (`## Pictures`). The ux-reviewer's reference mode then makes the
+   pictures: `trickster references picture` for the listed URLs (the image gate), and `trickster shot` of picked
+   public pages, cropped per part with `--selector` or `--clip` (the page gate). 2-3 pictures per part, each
+   labelled `<part> · <product> · <page>` with one line on what is better there. Never a picture drawn from memory;
+   a refusal is reported, never retried another way. One part's pictures differ visibly (layout, density or
+   colour); near-identical ones count as one; with fewer than 2 real options the report says `<part>: fewer than 2
+   real options` instead of padding. It looks at every picture before it reports.
 4. Reference pick: per part, the main conversation shows that part's pictures in the chat (rule `visual-templates`,
    "Showing screens"), then asks one question (the pick format below). The answers are the part's picks.
 5. Draft: the ux-reviewer's draft mode runs `trickster mockup init <dir>` (the kit loads `ui.tokens`), then draws 2
    strong choices per screen from the picks, as HTML, with real data from the repository (invented data marked in the
    index), every state the spec lists (empty, loading, error, long text, many items, each width it names). Each
-   choice has its "Wins on / Costs" line; a self-check drops a choice that would win for no user and redraws it. It
-   shoots every page and state, looks at each picture, and fixes what is crowded before it reports.
+   choice has its "Wins on / Costs" line; a self-check drops a choice that would win for no user and draws it again.
+   It shoots every page and state, looks at each picture, and fixes what is crowded before it reports.
 6. Draft pick: per part, the same format: the part's crop from each choice in the chat, then the question. A mix
-   typed as "Other" or the answer "redraw" is valid: those parts are redrawn knowing the earlier picks (step 5 again,
-   once per round).
+   typed as "Other" or the answer "redraw" is valid: those parts are drawn again knowing the earlier picks (one
+   redraw round per part; after it the owner names a reference instead). The picks fill `## Compare list`.
 7. Compose: one final per screen and width from the picks, shot and shown whole; the owner's OK, with fixes, before
    anything is saved. The ux-reviewer writes the spec's `## Target checklist` from the final's HTML.
 8. Save: each final goes on the story, labelled (`trickster story picture <id> <png> --label "<screen> <width>:
@@ -77,125 +80,134 @@ it sits on the screen); one option per choice, labelled with the choice's letter
 where that choice sits in its picture and what it wins on; never a combination as an option; no "Recommended" label in
 a pick round; the owner may type a mix or "redraw" as Other.
 
-Who can do what: only the owner picks, confirms a final, and confirms a target's SHA; the ux-reviewer shoots, draws,
-  composes and writes the checklist, never confirms; agents never redraw a confirmed target to match the build and
-  never shoot a site outside the picked products; `trickster shot` refuses every other remote host.
-Created / changed: story pictures with labels (finals, compares) in the main checkout's `<state>/pictures/` (gitignored,
-  per clone); the spec's `Targets:` line and `## Target checklist`; the kit files (`tokens.css`, `shell.html`) and the
-  drafts in the drafter's own worktree or scratchpad (owner 01-12: `story picture` moves the finals into the main
-  checkout's state; the tracked `docs/pictures/` folders stay as they are); reference pictures, live or fetched by the
-  researcher, in `docs/references/<name>/`, gitignored (owner 01-12: third-party pictures never land in the
-  repository; the reference file keeps the link and the one line); config `ui.tokens`.
-Ends / cleanup: only finals and compares go on the story, labelled; round drafts and reference crops end with the
-  drafter's folder (owner 01-12); a compare replaced by a
-  newer one of the same label is deleted from `<state>/pictures/`; the browser and its temp profile end with each
-  `trickster shot` (today's rule); the compare page's temp folder is removed after its shot.
+Who can do what: only the owner picks a product, picks per part, confirms a final and a target's SHA; the researcher
+  names URLs and writes its one file; the ux-reviewer fetches, shoots, draws, composes and writes the checklist, never
+  confirms; no agent widens the allow list (the picks come from the main checkout's config, the refusal names no
+  command); agents never redraw a confirmed target to match the build.
+Created / changed: story pictures with labels (finals, compares) in the main checkout's `<state>/pictures/`
+  (gitignored, per clone); the spec's `Targets:` line, `## Compare list` and `## Target checklist`; the kit and the
+  drafts in the drafter's own worktree or scratchpad (`story picture` copies the finals into the main checkout's
+  state; tracked `docs/pictures/` folders stay as they are); reference pictures in gitignored
+  `docs/references/<name>/` (third-party pictures never land in the repository; the reference file keeps each link
+  and its line); `<state>/reference-fetches.json` (the fetch budget); config `ui.tokens`.
+Ends / cleanup: only finals and compares go on the story, labelled; round drafts and crops end with the drafter's
+  folder; a compare replaced by a newer one of the same label is deleted from `<state>/pictures/`; the browser and its
+  temp profile end with each `trickster shot`; the compare page's temp folder and the mockup module's child end with
+  their command; `trickster references drop` removes the reference's picture folder with its file.
 Settings: `ui.tokens` (new, a path inside the repository: a `.css` file with a `:root` block, or a `.js`/`.cjs`
-  module; no default); `references` (existing, the allow list's hosts); `ui.files`, `ui.lookStep`, `ui.uxReviewer`
-  (existing).
+  module; no default); `references` (existing, the page gate's hosts); `ui.files`, `ui.reference`, `ui.lookStep`,
+  `ui.uxReviewer` (existing). The budget numbers are fixed values, no key.
 Notifications: the pick questions; the final OK; the remarks round; a notice when a clone lacks a story's target
-  pictures (the check is skipped, not refused).
+  pictures (the check is skipped, not refused); `doctor --setup` when `docs/references/*/` is not ignored.
 Touches (each line replaced, in the build PR):
   - `skills/feature-build/SKILL.md:23` "A new screen is drawn once: the recommended version, never 2-3 options" →
     "A new screen or a whole-screen redesign: the screen path (rule `screen-targets`); a small change: one drawing".
   - `rules/feature-spec.md`, "Anything users see": the 2-3 options at `<spec>-option-N.png`, the rename and "Never
     generate mock-up code as an option" → the screen path's targets on the story by label, HTML drafts on the kit;
-    the template's `Targets:` line shows both forms; Checklist "Targets" names `## Target checklist`.
-  - `agents/ux-reviewer.md:13-15` (2-3 options, `-option-N.png`, rename) → four modes, one line each, pointing to
-    rule `screen-targets` (critique, reference, draft, compose); the picture check line adds the compare and the
-    checklist; at most 40 lines.
+    the template's `Targets:` line shows both forms; "Screen comparison" (`<picture> missing`: BLOCKED) adds "a
+    label not in this clone: the check is skipped with the notice; a changed SHA is still refused"; Workflow step 1
+    "compare first" applies to a small change, the screen path's picks fill `## Compare list`; Checklist "Targets"
+    names `## Target checklist`.
+  - `agents/ux-reviewer.md`: description (line 3) and lines 13-15 as in Spec values; at most 40 lines.
+  - `agents/researcher.md`: image research and `## Pictures` (Spec values); it still writes one file only.
   - `rules/visual-templates.md` "Draft: two good choices" step 2 "the recommended one first" → "no Recommended label
     until the owner has seen both"; step 3 adds "look at every picture before showing any".
   - `rules/screens.md` "Before a screen" names rule `screen-targets` for a new screen or a redesign.
-  - `skills/orchestrate/notice.md` screen line: the remarks round after Look OK, before the merge.
+  - `skills/orchestrate/notice.md:59` chain "compare first (a screen change)" → "the screen path (rule
+    `screen-targets`) or compare first (a small screen change)"; `:71-74` the ux-reviewer's spec pass writes the
+    picture list from the finals' states and sizes, the screens-checker's before pictures stay (a redesign's critique
+    reads them); the screen line adds the remarks round after Look OK.
   - `agents/card-reviewer.md`: fills `## Target checklist` from `trickster shot --compare` pictures.
   - New `rules/screen-targets.md` (the path, the modes, the pick format), at most 150 lines.
-  - Code: `scripts/lib/browser.js` split into `shot-capture.js` (CDP capture, selector, clip, mobile, batch) and
-    `shot-compare.js` (the side-by-side page); `scripts/lib/shot-allow.js` (the host rule); new
-    `scripts/lib/mockup.js` behind `trickster mockup init`; `scripts/lib/ui-targets.js` (Targets by label);
-    `scripts/lib/config.js` (`ui.tokens`, `FORMAT` 8); `scripts/lib/migrations.js` (step `to: 8`);
-    `scripts/story/cli.js` and `print.js` (`--label`, `--replace`, `show --json`, `list --first-use`);
-    `scripts/story/cards.js` (the skip notice); `bin/trickster.js` (help lines, `mockup`); `scripts/lanes/shoot.js`
-    unchanged (same `takeShot` call, same picture); `scripts/install/setup.js` (its `.gitignore` line
-    `docs/references/*/`) and `trickster doctor --setup` (flags the line missing in an existing project).
-  - This repository: `trickster.config.json` `version` 8, `ui` `{ tokens, files }` (owner 01-12: dashboard changes
-    need confirmed targets), the parity lane extension (Spec values), the lanes' `command` and `files` for the new
-    tests; `.gitignore` `docs/references/*/`; `README.md` and `docs/specs/trickster.md` Status in the build PR.
+  - Code: `scripts/lib/browser.js` split into `shot-capture.js` (CDP capture, Fetch gate, selector, clip, mobile,
+    batch) and `shot-compare.js`; new `scripts/lib/shot-allow.js` (page gate), `scripts/lib/image-fetch.js` (image
+    gate) behind `trickster references picture` (`scripts/references/cli.js`), `scripts/lib/mockup.js` behind
+    `trickster mockup init`; `scripts/lib/ui-targets.js` (Targets by label); `scripts/lib/config.js` (`ui.tokens`,
+    `FORMAT` 8); `scripts/lib/migrations.js` (step `to: 8`); `scripts/install/setup.js` (the `ui` write path and the
+    `.gitignore` line); `scripts/checks/setup.js` (the ignore check); `scripts/story/cli.js` and new
+    `scripts/story/picture-cli.js`, `print.js`; `scripts/story/cards.js` (`pictureOf`, the skip notice);
+    `bin/trickster.js` (help lines, `mockup`); `scripts/lanes/shoot.js` unchanged.
+  - This repository: `trickster.config.json` `version` 8, `ui { tokens, files }`, the `parity-owners` lane extension
+    and the lanes' `command` and `files`; `.gitignore` `docs/references/*/`; `README.md` and `docs/specs/trickster.md`
+    Status in the build PR.
 Reuse: `devtoolsHeight` (`scripts/lib/browser.js:76`) already opens a CDP session with
   `Emulation.setDeviceMetricsOverride`: the capture moves there (`Page.captureScreenshot`), which fixes the 512 px
   floor and the short window at one root; `withBrowser` and the temp profile unchanged; `--compare` is an HTML page
-  of the two pictures shot by the same capture (no image dependency); the story picture format already carries
-  `label` and the panel shows it (`scripts/dashboard/panel.js:46`); `savePicture` and the store's lock for
-  `--replace`; the `first-use` fact (`scripts/story/first-use.js`) for the list; config `references[].link` for the
-  allow list; `isInside` for `ui.tokens`; the dashboard's `rootCss()` (`scripts/dashboard/tokens.js`) as this
-  repository's tokens; `readTargets`'s SHA rule for labels; rule `visual-templates` for showing pictures and the
-  2-choice rule. Comparable tools: Chromatic keys a snapshot by story and viewport and the reviewer's accept makes the
-  baseline (here: the target label and width, the owner's confirm); Percy shows built and baseline side by side per
-  width (here: `--compare`; its pixel overlay is not included); Figma branches keep explorations apart from the one
-  main file (here: drafts in the drafter's folder, finals on the story).
-Not included: a pixel-diff overlay; shooting a page behind a login (redrawn instead); a picture viewer inside the
-  question tool or a pick page; committing targets to git (owner 29-11: on the story); sharing targets between
-  clones; a third draft choice; the dashboard's own job and agent rows' step source (logged on #404).
-Open questions: none (owner answers 01-12, round 2: this repository's `ui`, reference pictures gitignored; the
-  coordinator's picks: the parity check as this repository's extension, finals and compares only on the story, the
-  drafter's own folder).
+  of the two pictures shot by the same capture (no image dependency); the image gate uses node's `https` and `dns`
+  and the signatures and size cap of `scripts/story/pictures.js`; the story picture format already carries `label`
+  and the panel shows it (`scripts/dashboard/panel.js:46`); `savePicture` and the store's lock for `--replace` and the
+  budget; the `first-use` fact (`scripts/story/first-use.js`); config `references[].link` for the page gate;
+  `isInside` plus real paths for `ui.tokens`; setup's `gitignore` helper; the dashboard's `rootCss()`
+  (`scripts/dashboard/tokens.js`) as this repository's tokens; `readTargets`'s SHA rule for labels; rule
+  `visual-templates` for showing pictures and the 2-choice rule. Comparable tools: Chromatic keys a snapshot by story
+  and viewport and the reviewer's accept makes the baseline (here: the target label and width, the owner's confirm);
+  Percy shows built and baseline side by side per width (here: `--compare`; its pixel overlay is not included);
+  Figma branches keep explorations apart from the one main file (here: drafts in the drafter's folder, finals on the
+  story); Mobbin and Page Flows collect real screenshots of products (here: image research of public pictures).
+Not included: a pixel-diff overlay; any picture drawn from memory or redrawn by hand; shooting a page behind a login
+  (only pictures the product made public); a picture viewer inside the question tool or a pick page; committing
+  targets or reference pictures to git; sharing them between clones; a third draft choice; budget numbers as config
+  keys; the dashboard's own job and agent rows' step source (logged on #404).
+Open questions: none (01-12: the owner's answers, round 2 and the image-research decision; review round 1 folded).
 
 ## Spec values
 
-In [screen-targets-values](screen-targets-values.md) (kept apart for size): the shot flags, the allow
-list, `--compare`, `story picture --label/--replace`, `story show --json`, `story list --first-use`, `ui.tokens` and
-its migration step, `mockup init`, Targets by label, `## Target checklist`, the remarks round, the new rule's
-headings, the ux-reviewer's modes and the lanes.
+In [screen-targets-values](screen-targets-values.md) (kept apart for size) and, for both gates,
+[screen-targets-security](screen-targets-security.md).
 
 ## Test plan
 
-In [screen-targets-values](screen-targets-values.md): the shot journey, rules, story CLI and docs tests in
-`test/screen-targets-shot.test.js`, `test/screen-targets-rules.test.js`, `test/screen-targets-docs.test.js` and
+In [screen-targets-values](screen-targets-values.md) and [screen-targets-security](screen-targets-security.md):
+`test/screen-targets-shot.test.js`, `test/screen-targets-lib.test.js`, `test/reference-pictures.test.js`,
+`test/screen-targets-install.test.js`, `test/screen-targets-docs.test.js`, `test/parity-owners.test.js`,
 `test/journeys/story.test.js`, and the real run per part.
 
 ## Failure modes
 
-- No Chrome or Edge: `trickster shot` refuses with today's `NO_BROWSER` line; the path stops at step 3 with that line.
-- A reference host not picked, a remote `http://` page, or a redirect off the picked host: refused, no picture
-  (Spec values, "Allow list"); the reference mode reports the refusal, never retries another way.
-- A cookie banner or a sign-in wall on a public page: the picture shows it; the reference mode crops past it with
-  `--selector`, or redraws the page (labelled, in the product's look) and says so.
-- No live shot and no fetched picture for a part (and no login page to redraw): that part has fewer than 2 real
-  options and the report says so; the owner names another product or page, never a redraw from memory.
+- No Chrome or Edge: `trickster shot` refuses with today's `NO_BROWSER` line; references then come from images only.
+- A page outside the picks, a remote `http://` page, a hop to another host or to a local target: refused before the
+  request is sent, no picture (the page gate); the reference mode reports it, never retries another way.
+- An image URL on a private address, a non-image body, a body over 10 MB, a spent budget: refused, nothing written
+  (the image gate).
+- A cookie banner on a public page: the reference mode crops past it with `--selector`, or uses an image instead.
+- No real picture for a part: `<part>: fewer than 2 real options`; the owner names another product or page.
 - `--selector` matching nothing, `--clip` outside the page: exit 1, no png (never a blank picture).
-- `ui.tokens` unset, missing, outside the repository, or a module with neither `rootCss()` nor a token object:
-  `trickster mockup init` refuses naming the key and the file; no kit written.
-- The owner's picks leave a part with no strong choice: that part is redrawn (step 6), at most one redraw round per
-  part before the owner is asked to name a reference instead.
-- A clone without the story's labelled pictures (another clone, a fresh clone, a lost state folder): the target check
-  is skipped with the notice of Spec values, never BLOCKED (owner 29-11); a SHA that differs is still refused.
+- `ui.tokens` unset, missing, outside the repository, a link out, a module that hangs or throws: `trickster mockup
+  init` refuses naming the key and the file; no kit written.
+- The owner's picks leave a part with no strong choice: one redraw round for that part, then the owner names a
+  reference instead.
+- A clone without the story's labelled pictures: the target check is skipped with the notice, never BLOCKED (owner
+  29-11); a SHA that differs is still refused.
 - Two compares of the same target at once: one picture kept under the store's lock, the other file deleted.
 
 ## Known limits
 
-- Targets live in one clone (owner 29-11): another clone, Codex's full clone and CI skip the target check.
-- Reference pictures of a public page show what a visitor sees, not the product's signed-in screens.
-- Reference pictures are gitignored: another clone shoots or fetches them again from the reference file's link.
+- Targets and reference pictures live in one clone (owner 29-11, 01-12): another clone, Codex's full clone and CI
+  skip the target check, and fetch or shoot the references again from the reference file's links.
+- Public pictures show what a product published, not every signed-in screen.
 - A tokens change during a sitting needs `trickster mockup init` again (it rewrites `tokens.css` only).
 - The question tool shows text only: pictures come in the chat right before each question; a terminal without
   images gets the files' paths (rule `visual-templates`).
-- The allow list matches hosts, not paths: any page of a picked product's host (and its subdomains) is allowed.
+- A deleted labelled picture skips the target check in that clone (owner 29-11).
+- The security limits (DNS rebinding of a page host, shared parent hosts, sub-resources, prompt injection through
+  fetched text): [screen-targets-security](screen-targets-security.md), "Known limits".
 
 ## Parts (one green part at a time; rule: build in parts)
 
-1. References and the reference pick: CDP capture (mobile, height, settle), `--selector`, `--clip`, batch, the allow
-   list; `story picture --label`; `rules/screen-targets.md` steps 1-4 and the pick format; ux-reviewer critique and
-   reference modes (step 1 of the story, and step 4); feature-build line 23.
-2. Draft, pick, save targets: `ui.tokens`, migration step 8, this repository's config; `trickster mockup init`; draft
-   and compose modes (2 choices, every state, every shot looked at; step 2 of the story); Targets by label in
-   `readTargets` and the skip notice; feature-spec and visual-templates lines.
+1. Ready, references and the reference pick: the `docs/references/*/` ignore line and `doctor --setup` check;
+   setup's `ui` write path, `ui.tokens`, migration step 8 and this repository's config (step 1 asks them); CDP
+   capture (Fetch gate, mobile, height, settle), `--selector`, `--clip`, batch, the page gate; the image gate and
+   `trickster references picture`; researcher `## Pictures`; `story picture --label`; `rules/screen-targets.md`
+   with all its headings (steps 1-4 and the pick format filled); ux-reviewer critique and reference modes;
+   feature-build line 23.
+2. Draft, pick, save targets: `trickster mockup init`; draft and compose modes; Targets by label in `readTargets`
+   with `pictureOf` and the skip notice; feature-spec, visual-templates and notice.md chain lines.
 3. The build check: `shot --compare`, `story picture --replace`, compares on the story, `## Target checklist` filled
-   by the reviewer, the "at a glance" line and the remarks round after Look OK (step 3 of the story).
-4. Agent and check tools: `story show --json`, `story list --first-use`; this repository's parity lane extension
-   (no core change).
+   by the reviewer, the "at a glance" line and the remarks round after Look OK.
+4. Agent and check tools: `story show --json`, `story list --first-use`; this repository's parity lane extension.
 
 ## Status
 
-Spec written 01-12 on `feature/a-343-screen-targets` from #343's log, its 4 steps, the spec review's 5 findings
-(folded), the owner's answers of 01-12, the reference-look rule (#343 log 01-12) and the round-2 answers (no open
-question left). Next: the test-writer for part 1. No code yet.
+Spec written 01-12 on `feature/a-343-screen-targets` from #343's log, its 4 steps, the first spec review's 5
+findings, the owner's answers of 01-12 (round 1, round 2, image research), and review round 1 (spec review 3 must,
+6 should, 4 low; security spec pass M1-M4, T1-T19), all folded. Next: the test-writer for part 1. No code yet.
