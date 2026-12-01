@@ -1,3 +1,4 @@
+// Ship status record: the checks and review state kept per branch.
 const path = require("node:path");
 const { createHash } = require("node:crypto");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");

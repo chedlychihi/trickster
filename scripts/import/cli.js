@@ -1,3 +1,4 @@
+// `trickster import` command line: read a project export and publish its stories.
 const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");

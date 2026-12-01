@@ -1,3 +1,4 @@
+// Package check: reads the project package files for the packages gate.
 const fs = require("node:fs");
 const path = require("node:path");
 

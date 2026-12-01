@@ -8,6 +8,8 @@ configure it for your project instead of copying it in.
 It comes in two parts. A Claude Code plugin brings the agents, skills, rules and hooks. An npm package brings the
 `trickster` CLI. Your project keeps only its `trickster.config.json` and a gitignored `.trickster/` state folder.
 
+**Checks:** [docs/checks.md](docs/checks.md) explains the PR checks, the local gate and the release run.
+
 **Status:** phases 1-4, phase 5a (lane engine), 5b1 (light check, ship queue, merge gate and runs), 5b2 (release
 run, screenshot lane, PR checks), 5c (standalone checks), 6 (dashboard), 7 (optional Codex), 8 (installer and update)
 and 9 (generic import). Story management PR 1 (#22): model and verbs built (main stories, milestones, Inbox exits,

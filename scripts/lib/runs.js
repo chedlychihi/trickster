@@ -1,3 +1,4 @@
+// Run records of the checks under the state folder, with retention.
 const fs = require("node:fs");
 const path = require("node:path");
 const { withLock, setAside, writeText } = require("./artifacts");

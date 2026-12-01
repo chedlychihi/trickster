@@ -1,3 +1,4 @@
+// `trickster codex` command line: start, status and collect a Codex job.
 const { loadConfig, withDefaults } = require("../lib/config");
 const { settings } = require("./settings");
 

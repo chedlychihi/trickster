@@ -1,3 +1,4 @@
+// Import publish step: writes the shaped stories and state into the project atomically.
 const fs = require("node:fs");
 const path = require("node:path");
 const { randomUUID } = require("node:crypto");

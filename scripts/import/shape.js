@@ -1,3 +1,4 @@
+// Import shaping: turns an exported story into the story list format, with its problems.
 const fs = require("node:fs");
 const path = require("node:path");
 const { problemOf, lineOf, STORYLESS, extensionFacts } = require("../story/facts");
