@@ -166,3 +166,16 @@ test("band: a run is named by its story and branch; its PR shows only while that
   assert.doesNotMatch(drawn(null).row, /PR #144/, "the PR read failed: no PR is claimed");
   assert.match(drawn([{ number: 144, ci: "success" }]).row, /PR #144/, "open for the run: shown");
 });
+
+test("band: a cloud session's agent (cloud: true in the list) is a row marked cloud; a local agent's row is not (#386)", async (t) => {
+  const where = board3(t, { withRuns: false });
+  fs.writeFileSync(path.join(where.dir, "agents-active.json"), JSON.stringify([
+    { role: "builder", job: "#6 Search box", since: stamp(5 * 60000), doing: "Edit search.js" },
+    { role: "builder", job: "#7 Filters", since: stamp(3 * 60000), cloud: true }]));
+  const rows = byAttr(oneByAttr(band(await get(await serve(t, where.main))), "data-agents"), "data-agent-row");
+  const marked = (row) => /\sdata-cloud\b/.test(row.slice(0, row.indexOf(">")));
+  assert.equal(rows.length, 2, "both sessions listed");
+  assert.deepEqual(rows.map(marked), [false, true], "data-cloud on the cloud row only");
+  assert.match(text(rows[1]), /\bcloud\b/i, "the mark is visible");
+  assert.doesNotMatch(text(rows[0]), /\bcloud\b/i);
+});
