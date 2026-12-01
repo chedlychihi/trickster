@@ -9,10 +9,11 @@ const { spawnSync } = require("node:child_process");
 
 const HOOK = path.join(__dirname, "..", "scripts", "hooks", "git-flags.js");
 
-/** { code, stderr } of the hook for one command, as the Bash or the PowerShell tool, as a subagent when agent is set */
+/** { code, stderr } of the hook for one command, as the Bash or the PowerShell tool (null: no tool_name), as a subagent
+ *  when agent is set */
 function run(command, tool = "Bash", agent = false) {
   const child = spawnSync(process.execPath, [HOOK], {
-    input: JSON.stringify({ tool_name: tool, tool_input: { command }, ...(agent ? { agent_id: "a388" } : {}) }),
+    input: JSON.stringify({ ...(tool ? { tool_name: tool } : {}), tool_input: { command }, ...(agent ? { agent_id: "a388" } : {}) }),
     encoding: "utf8", windowsHide: true, timeout: 20000,
   });
   return { code: child.status, stderr: child.stderr || "" };
@@ -100,8 +101,48 @@ test("unwrap strips Claude Code's wrappers and their options in a loop, down to 
     [["timeout", "-k", "2", "--signal=KILL", "5s", "git", "push"], ["git", "push"]],
     [["stdbuf", "-o", "L", "-eL", "time", "-p", "command", "xargs", "-0", "git", "status"], ["git", "status"]],
     [["env", "-u", "HOME", "--", "B=2", "trickster", "setup"], ["trickster", "setup"]],
+    [["timeout", "inf", "git", "commit"], ["git", "commit"]],
     [["echo", "nohup"], ["echo", "nohup"]],
     [["git", "commit", "-m", "use timeout 5"], ["git", "commit", "-m", "use timeout 5"]],
   ];
   for (const [words, expected] of cases) assert.deepEqual(unwrap(words), expected, words.join(" "));
+});
+
+// #388 security review: the bypasses it found, each refused through stdin
+const XARGS = /xargs appends words/;
+
+test("refuses a git hook skip hidden by a line continuation, LF or CRLF", { timeout: 90000 }, () => {
+  refusesAll(["git commit `\n-n", "git `\ncommit -n", "git commit `\r\n-n", "git `\r\ncommit -n", "timeout 5 git commit -m x `\n-n"], "PowerShell", SKIPS);
+  refusesAll(["git commit \\\n-n", "git \\\ncommit -n", "git commit \\\r\n-n", "git commit -m x \\\n --no-verify"], "Bash", SKIPS);
+  allowsAll(["git commit `\n-m 'a -n'"], "PowerShell");
+  allowsAll(["git commit \\\n-m 'a -n'"], "Bash");
+});
+
+test("refuses a call behind timeout whatever its duration's form", { timeout: 90000 }, () => {
+  refusesAll(["timeout inf git commit -n", "timeout +1 git commit -n", "timeout ' 1' git commit -n", "timeout infinity git commit -n"], "Bash", SKIPS);
+  refusesAll(["timeout +1 git diff {--output=o.txt,}"], "Bash", OUTPUT);
+  refusesAll(["timeout inf trickster {setup,} --allow"], "Bash", SETUP, true);
+  allowsAll(["timeout inf git status", "timeout 5 git status"], "Bash");
+});
+
+test("without a known tool_name, refuses when the Bash or the PowerShell reading refuses", { timeout: 60000 }, () => {
+  refusesAll(['git commit -m "C:\\x\\" --no-verify'], null, SKIPS);
+  refusesAll(['git commit -m "C:\\x\\" --no-verify'], "Shell", SKIPS);
+  allowsAll(['git commit -m "use timeout 5"', "git status"], null);
+});
+
+test("refuses a subagent's raw-text trickster setup and a raw git --output behind exec or sudo", { timeout: 60000 }, () => {
+  refusesAll(["exec trickster {setup,} --allow", "sudo trickster {setup,} --allow", "sudo -u x trickster {setup,} --allow"], "Bash", SETUP, true);
+  refusesAll(["exec git diff {--output=o.txt,}"], "Bash", OUTPUT);
+});
+
+test("refuses a hook-guarded git subcommand run through xargs, which appends words from stdin", { timeout: 60000 }, () => {
+  refusesAll(["echo --no-verify | xargs git commit -m x", "xargs git push", "xargs -0 git -C d commit"], "Bash", XARGS);
+  refusesAll(["echo -n | xargs git commit"], "PowerShell", XARGS);
+  allowsAll(["xargs git status", "echo x | xargs -I{} git log {}", "ls | xargs -n1 wc -l", "git commit -m 'xargs git push'"], "Bash");
+});
+
+test("a nested pwsh -c or iex is read with PowerShell's escapes", { timeout: 60000 }, () => {
+  refusesAll(["pwsh -c 'git commit -m \"C:\\x\\\" --no-verify'", "powershell -Command 'git commit -m \"C:\\x\\\" -n'"], "Bash", SKIPS);
+  refusesAll(["iex 'git commit -m \"C:\\x\\\" --no-verify'"], "PowerShell", SKIPS);
 });
