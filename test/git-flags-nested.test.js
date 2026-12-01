@@ -199,10 +199,17 @@ test("refuses a runner on a line with a substitution, whatever grammar the subst
     `echo "$(while false; do echo case x; done)" ; ${PUSH}`,
     `echo "$(echo "it's" case x)" ; ${PUSH}`, // quotes inside the substitution
     `echo "\`echo \\"$(echo case x)\\"\`" ; ${PUSH}`, // the backtick form
+    // a heredoc opener inside the substitution must not strip the runner line after it
+    `echo "$(true # <<EOF\n)"\n${PUSH}\nEOF`,
+    `x=$(cat <<EOF\nhi\nEOF)\n${PUSH}`,
+    `echo $((1<<EOF\n))\n${PUSH}\nEOF`,
+    `echo \`true # <<EOF\n\`\n${PUSH}\nEOF`,
   ], "Bash", nested("git", "(?:sh|eval)"));
 });
 
 test("passes a line with a substitution and no runner call (Decision 3, kept passing)", { timeout: 60000 }, () => {
   allowsAll(["git status", 'cd "$(git rev-parse --show-toplevel)"', 'cd "$(git rev-parse --show-toplevel)" && node --test x',
-    "git commit -m \"$(cat <<'EOF'\nfix: case x in x) sh -c 'git push'; esac; eval `x` $(y) # ' \"\nEOF\n)\""], "Bash");
+    "git commit -m \"$(cat <<'EOF'\nfix: case x in x) sh -c 'git push'; esac; eval `x` $(y) # ' \"\nEOF\n)\"",
+    "git add . && git commit -m \"$(cat <<'EOF'\nmsg\nEOF\n)\" && git push"], "Bash");
+  allowsAll(["git add .; git commit -m \"a`nb\""], "PowerShell");
 });

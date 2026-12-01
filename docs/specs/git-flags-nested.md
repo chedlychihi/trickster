@@ -194,6 +194,11 @@ real gate. A new nesting form found later goes on this list, not into a deeper r
    with any body. Threats before tests: the security reviewer checks this spec and the failing tests against the
    threat classes (grammar inside `$(…)`: case, `{ }`, functions, if/while, comments, quotes inside substitutions)
    before the build; later reviews judge only against these classes and Known limits.
+   Pre-build check (c2bfc7e): for the backstop, a heredoc body is stripped only when its opener line has no `#` and
+   no `((` before the `<<`, and only up to the first line that starts with its delimiter; otherwise the body stays in
+   the flat scope. The `.` runner counts only with a word after it (`git add . && git commit -m "$(cat <<'EOF' …)" &&
+   git push` and PowerShell ``git add .; git commit -m "a`nb"`` pass). Known false refusals (accepted):
+   `eval "$(ssh-agent -s)" && git push`, `node -e … && git commit -m "$(…)"`, `git rebase -x 'npm test' $(…)`.
 
 ## Touches
 
@@ -253,3 +258,6 @@ Fix round 5 (Decision 3, security review at 776b527): tests first: commit "Tests
 backstop …" (1 failing test in `test/git-flags-nested.test.js`, 11 lines that pass the hook today: the review's lines
 a-e, one per threat class: case, `{ }`, a function body, if/while, a `#` comment, quotes inside the substitution, the
 backtick form); the Decision 3 "Kept passing" lines pass today and stay a test. The round-3/4 lines stay as they are.
+Pre-build check (c2bfc7e): 4 heredoc-opener lines (`#` before `<<`, `EOF)` terminator, `$((1<<EOF`, the backtick form) join
+the refused test (all pass the hook today); `git add . && git commit -m "$(cat <<'EOF' … EOF)" && git push` and
+PowerShell ``git add .; git commit -m "a`nb"`` join the pass test (pass today, guard the `.` runner).
