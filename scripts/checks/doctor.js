@@ -80,7 +80,8 @@ function laneNotes(root, config) {
 
 /** Advisory only: tags matching the base's short names can shadow branch lookups. */
 function tagNotes(root, config) {
-  const tags = new Set(require("../ship/context").git(root, "tag", "--list").split(/\r?\n/));
+  let tags;
+  try { tags = new Set(require("../ship/context").git(root, "tag", "--list").split(/\r?\n/)); } catch { return []; } // a warning only: never fail doctor
   const base = config.branches.base;
   return [base, `origin/${base}`].filter((name) => tags.has(name))
     .map((name) => `warning: tag ${name}: a tag shadows the base branch; delete or rename it`);

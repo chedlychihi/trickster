@@ -94,7 +94,7 @@ function specSources(store, items, { git = runGit } = {}) {
   const base = config.branches?.base || "main";
   // for-each-ref lengthens short names when tags collide; read origin's base by its full ref.
   const remote = remoteBase(base);
-  const remoteNames = [remote, remote.slice("refs/".length), remote.slice("refs/remotes/".length)];
+  const remoteNames = [remote.slice("refs/".length), remote.slice("refs/remotes/".length)];
   const baseRef = [base, `heads/${base}`, `refs/heads/${base}`].find((name) => refs.has(name))
     || (remoteNames.some((name) => refs.has(name)) ? remote : null);
   if (listed && !baseRef) found.note = `base branch ${base} not found`;
