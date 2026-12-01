@@ -17,7 +17,7 @@
   "lanes": [
     {
       "name": "docs",
-      "command": "node --test --test-timeout=300000 test/dev-config-format.test.js test/fewer-tokens.test.js test/phase1-neutral.test.js test/phase4b-docs.test.js test/retro-intake-parity.test.js test/session-checkpoint-skills.test.js test/switch-part-f.test.js test/ui-rules.test.js test/tools/ci.test.js",
+      "command": "node --test --test-timeout=300000 test/dev-config-format.test.js test/fewer-tokens.test.js test/phase1-neutral.test.js test/phase4b-docs.test.js test/retro-intake-parity.test.js test/session-checkpoint-skills.test.js test/switch-part-f.test.js test/ui-rules.test.js test/tools/ci.test.js test/screen-targets-docs.test.js",
       "files": [
         "skills/**",
         "rules/**",
@@ -33,7 +33,8 @@
         "test/helpers/**",
         "test/ui-rules.test.js",
         "test/switch-part-f.test.js",
-        "test/dev-config-format.test.js"
+        "test/dev-config-format.test.js",
+        "test/screen-targets-docs.test.js"
       ]
     },
     {
@@ -143,7 +144,7 @@
     },
     {
       "name": "install",
-      "command": "node --test --test-timeout=300000 test/setup-install.test.js test/setup-install-deny.test.js test/setup-install-part2.test.js test/setup-install-lows.test.js test/setup-install-review.test.js test/hook-unwrap.test.js test/git-flags-nested.test.js test/phase8-update-safety.test.js test/journeys/update.test.js test/journeys/update-settings.test.js test/journeys/allow-later.test.js test/journeys/update-plugin.test.js test/journeys/setup.test.js test/journeys/plugin-main-checkout.test.js test/plugin-install.test.js test/dev-pin.test.js test/switch-part-c-tools.test.js test/switch-part-c-setup.test.js test/switch-part-c-background.test.js",
+      "command": "node --test --test-timeout=300000 test/setup-install.test.js test/setup-install-deny.test.js test/setup-install-part2.test.js test/setup-install-lows.test.js test/setup-install-review.test.js test/hook-unwrap.test.js test/git-flags-nested.test.js test/phase8-update-safety.test.js test/journeys/update.test.js test/journeys/update-settings.test.js test/journeys/allow-later.test.js test/journeys/update-plugin.test.js test/journeys/setup.test.js test/journeys/plugin-main-checkout.test.js test/plugin-install.test.js test/dev-pin.test.js test/switch-part-c-tools.test.js test/switch-part-c-setup.test.js test/switch-part-c-background.test.js test/screen-targets-install.test.js",
       "files": [
         "scripts/install/**",
         "test/setup-install.test.js",
@@ -165,12 +166,13 @@
         "test/switch-part-c-tools.test.js",
         "test/switch-part-c-setup.test.js",
         "test/switch-part-c-background.test.js",
-        "test/journeys/allow-later.test.js"
+        "test/journeys/allow-later.test.js",
+        "test/screen-targets-install.test.js"
       ]
     },
     {
       "name": "lib",
-      "command": "node --test --test-timeout=300000 test/phase2-config.test.js test/heavy-slot.test.js test/process-start.test.js test/cpu-cap.test.js test/load-safe.test.js test/journeys/state.test.js test/story-migration.test.js test/attended-away-rules.test.js test/watch-and-learn-lib.test.js test/session-checkpoint-lib.test.js test/switch-part-d-log.test.js test/switch-part-d-traps.test.js test/switch-part-d-away.test.js test/switch-part-d-errors.test.js test/remote-refs.test.js",
+      "command": "node --test --test-timeout=300000 test/phase2-config.test.js test/heavy-slot.test.js test/process-start.test.js test/cpu-cap.test.js test/load-safe.test.js test/journeys/state.test.js test/story-migration.test.js test/attended-away-rules.test.js test/watch-and-learn-lib.test.js test/session-checkpoint-lib.test.js test/switch-part-d-log.test.js test/switch-part-d-traps.test.js test/switch-part-d-away.test.js test/switch-part-d-errors.test.js test/remote-refs.test.js test/screen-targets-lib.test.js",
       "files": [
         "scripts/lib/**",
         "test/phase2-config.test.js",
@@ -188,7 +190,8 @@
         "test/switch-part-d-traps.test.js",
         "test/switch-part-d-away.test.js",
         "test/switch-part-d-errors.test.js",
-        "test/remote-refs.test.js"
+        "test/remote-refs.test.js",
+        "test/screen-targets-lib.test.js"
       ]
     },
     {

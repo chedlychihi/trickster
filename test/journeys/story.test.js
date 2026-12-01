@@ -144,3 +144,108 @@ test("card save (#326): a card with no overlapping file saves with no warning", 
   assert.equal(done.status, 0, done.stderr);
   assert.doesNotMatch(done.stderr, /Warning:/);
 });
+
+// ---------- story picture --label (docs/specs/screen-targets-values.md, Test plan "Story CLI"; part 1a; security T9, T10, T12)
+
+const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47]), Buffer.alloc(12)]);
+function labelled(t) {
+  const p = project(t); p.items = () => JSON.parse(fs.readFileSync(path.join(p.main, ".trickster", "stories.json"), "utf8")).items;
+  p.story = (...args) => spawnSync(process.execPath, [CLI, "story", ...args], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 60000 });
+  p.png = (name = "shot é.png") => { const file = path.join(p.dir, name); fs.writeFileSync(file, PNG); return file; };
+  p.pictures = (id = 0) => (p.items()[id]?.pictures || []);
+  assert.equal(p.story("add", "Board").status, 0);
+  return p;
+}
+const storeFiles = (p) => { const dir = path.join(p.main, ".trickster", "pictures"); return fs.existsSync(dir) ? fs.readdirSync(dir) : []; };
+
+test("story picture --label stores the label and story show prints it", (t) => {
+  const p = labelled(t);
+  const done = p.story("picture", "1", p.png(), "--label", "Board 1440: final");
+  assert.equal(done.status, 0, done.stderr);
+  assert.equal(p.pictures().length, 1);
+  assert.equal(p.pictures()[0].label, "Board 1440: final");
+  assert.ok(p.story("show", "1").stdout.includes(`Board 1440: final: ${p.pictures()[0].path}`));
+});
+
+test("story picture --label with two files → `one file per --label`, nothing stored; --replace without --label → refused", (t) => {
+  const p = labelled(t);
+  const two = p.story("picture", "1", p.png("a.png"), p.png("b.png"), "--label", "Board 1440: final");
+  assert.equal(two.status, 1); assert.match(two.stderr, /one file per --label/);
+  const bare = p.story("picture", "1", p.png(), "--replace");
+  assert.equal(bare.status, 1); assert.match(bare.stderr, /--replace/); assert.doesNotMatch(bare.stderr, /No file/);
+  assert.deepEqual([p.pictures().length, storeFiles(p).length], [0, 0]);
+});
+
+test("story picture --replace unlists the older picture with that label and deletes its file; another label stays", (t) => {
+  const p = labelled(t);
+  for (const label of ["Board 1440: final", "Rail 1440: final"]) assert.equal(p.story("picture", "1", p.png(), "--label", label).status, 0);
+  const [old, other] = p.pictures().map((one) => one.path);
+  const done = p.story("picture", "1", p.png(), "--label", "Board 1440: final", "--replace");
+  assert.equal(done.status, 0, done.stderr);
+  assert.deepEqual(p.pictures().map((one) => one.label).sort(), ["Board 1440: final", "Rail 1440: final"]);
+  assert.equal(fs.existsSync(old), false, "the replaced file is deleted");
+  assert.ok(fs.existsSync(other), "the other label's file stays");
+  assert.equal(storeFiles(p).length, 2);
+});
+
+test("race: two --replace runs of one label at once leave exactly one picture with it and no orphan file", async (t) => {
+  const p = labelled(t);
+  assert.equal(p.story("picture", "1", p.png(), "--label", "Board 1440: final").status, 0);
+  const run = () => new Promise((resolve) => {
+    const child = require("node:child_process").spawn(process.execPath, [CLI, "story", "picture", "1", p.png(), "--label", "Board 1440: final", "--replace"], { cwd: p.wt, windowsHide: true, stdio: "ignore" });
+    t.after(() => { if (child.exitCode === null) child.kill(); });
+    child.on("close", resolve); child.on("error", resolve);
+  });
+  assert.deepEqual(await Promise.all([run(), run()]), [0, 0]);
+  assert.equal(p.pictures().filter((one) => one.label === "Board 1440: final").length, 1);
+  assert.equal(storeFiles(p).length, 1, storeFiles(p).join(", "));
+});
+
+test("story merge keeps the labels of the merged story's pictures", (t) => {
+  const p = labelled(t);
+  assert.equal(p.story("add", "Second").status, 0);
+  assert.equal(p.story("picture", "2", p.png(), "--label", "Rail 1440: final").status, 0);
+  assert.equal(p.story("merge", "2", "1").status, 0);
+  assert.deepEqual(p.pictures().map((one) => one.label), ["Rail 1440: final"]);
+});
+
+test("T10 a label with a control character or a double quote, empty or over 120 characters is refused; 120 is stored", (t) => {
+  const p = labelled(t);
+  const ok = p.story("picture", "1", p.png(), "--label", "a".repeat(120));
+  assert.equal(ok.status, 0, ok.stderr);
+  for (const bad of ["x\x1b[31mred", "a\rb", "a\tb", "a\u2028b", 'say "x"', "", "a".repeat(121)]) {
+    const run = p.story("picture", "1", p.png(), "--label", bad);
+    assert.equal(run.status, 1, JSON.stringify(bad));
+    assert.match(run.stderr, /label/i, JSON.stringify(bad)); assert.doesNotMatch(run.stderr, /No file/);
+  }
+  assert.equal(p.pictures().length, 1);
+});
+
+test("T9 --replace deletes only inside the real <state>/pictures/: a `..` path, an outside path and a path through a junction are only unlisted", (t) => {
+  const p = labelled(t);
+  const state = path.join(p.main, ".trickster");
+  assert.equal(p.story("picture", "1", p.png(), "--label", "Board 1440: final").status, 0);
+  const outside = path.join(p.dir, "victim é.txt"); fs.writeFileSync(outside, "keep");
+  const sibling = path.join(state, "keep.txt"); fs.writeFileSync(sibling, "keep");
+  const away = path.join(p.dir, "away"); fs.mkdirSync(away); fs.writeFileSync(path.join(away, "far.png"), "keep");
+  fs.symlinkSync(away, path.join(state, "pictures", "link"), "junction");
+  const file = path.join(state, "stories.json"); const list = JSON.parse(fs.readFileSync(file, "utf8"));
+  list.items[0].pictures.push(...[path.join(state, "pictures", "..", "keep.txt"), outside, path.join(state, "pictures", "link", "far.png")].map((one) => ({ path: one, label: "Board 1440: final" })));
+  fs.writeFileSync(file, JSON.stringify(list));
+  const done = p.story("picture", "1", p.png(), "--label", "Board 1440: final", "--replace");
+  assert.equal(done.status, 0, done.stderr);
+  assert.equal(p.pictures().filter((one) => one.label === "Board 1440: final").length, 1, "all the older ones are unlisted");
+  for (const kept of [sibling, outside, path.join(away, "far.png")]) assert.equal(fs.readFileSync(kept, "utf8"), "keep", kept);
+});
+
+test("T12 story picture copies and never deletes its source; a source that is a link is refused", (t) => {
+  const p = labelled(t);
+  const source = p.png();
+  assert.equal(p.story("picture", "1", source, "--label", "Board 1440: final").status, 0);
+  assert.ok(fs.existsSync(source), "the source stays");
+  const link = path.join(p.dir, "link.png");
+  try { fs.symlinkSync(source, link); } catch (error) { if (error.code === "EPERM" || error.code === "EACCES") return; throw error; } // no symlink right on this PC: nothing to check
+  const run = p.story("picture", "1", link, "--label", "Rail 1440: final");
+  assert.equal(run.status, 1); assert.doesNotMatch(run.stderr, /No file/);
+  assert.equal(p.pictures().length, 1);
+});
