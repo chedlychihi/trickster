@@ -81,8 +81,7 @@ Ubuntu only and only by hand (`workflow_dispatch`); this PC's `trickster check` 
   tests-first before merging; other lows go on the story list (a step on the owning story), never a GitHub issue:
   issues are for feedback from projects using trickster.
 - The spec's `## Status` and `README.md` change in the same PR as the code. `docs/specs/trickster.md` is at its
-  800-line limit: a change adds no net line there (one short Status line; details in its own spec), else every PR
-  after the first in a train goes red on the doc line limit.
+  800-line limit: no net line added there (details go in the change's own spec).
 - Commit or push only when asked.
 
 ## Releases
@@ -90,7 +89,7 @@ Ubuntu only and only by hand (`workflow_dispatch`); this PC's `trickster check` 
 - `package.json` and `.claude-plugin/plugin.json` share one version; bump both.
 - Tag `v<version>` on `main` after the merge; projects pin it (`trickster.config.json` `trickster`).
 - A change to the config or state format adds a step in `scripts/lib/migrations.js` with its test, and migrates this
-  repo's own `trickster.config.json` in the same PR (else every update leaves the main checkout dirty and skips).
+  repo's `trickster.config.json` in the same PR (else updates leave main dirty).
 - A config the format allowed that a later check refuses gets a `REPAIRS` step run by every update, with its test.
 
 ## Issues
