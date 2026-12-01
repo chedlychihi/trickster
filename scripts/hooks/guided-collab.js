@@ -46,6 +46,10 @@ const TOUR_CONTEXT = [
   "5. The look (a project with a UI): screens come back as pictures; they say Look OK or what's off. More: /where.",
 ].join(" ");
 
+// An owner's correction (#395, docs/specs/retro-intake.md Spec values): whole English words only; the orchestrator logs it in the same turn
+const CORRECTION = /^\s*(?:no|nope|wrong|stop)\b|\b(?:that['’]s wrong|that is wrong|not what i asked|i said|i told you|you should have|why did you|don['’]t do that|you forgot|that['’]s not right)\b/i;
+const CORRECTION_CONTEXT = 'Owner correction? Log it now: trickster story retro log <id> --signal correction --subject <rule> --cause "<what went wrong>" --evidence "<their words>"';
+
 function looksLikeBrief(text) {
   const headings = (text.match(/^#{1,3}\s+\S/gm) || []).length;
   const steps = (text.match(/^\s*\d+[.)]\s+\S/gm) || []).length;
@@ -108,15 +112,15 @@ function reloadLine(sessionId) {
   return `trickster ${version} is installed: type /reload-plugins`;
 }
 
-/** A return or a request ends Away; a quick answer or question keeps it (mode back to modes.default, awayUntil unset); true when it was Away */
+/** An explicit "back", "stop away" or "normal mode" ends Away; anything else keeps it (mode back to modes.default, awayUntil unset); true when it was Away */
 function endAway(prompt) {
   try {
     const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
     const config = require("../lib/config").loadConfig(root);
     const mode = require("../lib/workflow-mode");
     if (!config || mode.currentMode(root, config) !== "Away") return false;
-    // a quick answer or a question keeps Away; "back", a request or any doubt ends it (switch part D, value 5)
-    if (require("../lib/away-back").stillAway(prompt, { workRequest: promptContext(prompt) === QA_CONTEXT })) return false;
+    // only an explicit "back", "stop away" or "normal mode" ends Away (switch part D, value 5; #415)
+    if (require("../lib/away-back").stillAway(prompt)) return false;
     mode.endAway(root);
     return true;
   } catch { return false; } // never blocks the prompt
@@ -127,7 +131,7 @@ function main() {
   try { payload = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; } // unreadable input: never block the prompt
   recordTranscript(payload);
   const user = !notTheUser(payload?.prompt);
-  const additionalContext = [reloadLine(payload?.session_id), user ? endedLine() : null, user && endAway(payload?.prompt) ? BACK_CONTEXT : null, user ? promptContext(payload?.prompt) : null, user ? require("./context-size").warningLine(payload, process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) : null].filter(Boolean).join("\n") || null;
+  const additionalContext = [reloadLine(payload?.session_id), user ? endedLine() : null, user && endAway(payload?.prompt) ? BACK_CONTEXT : null, user ? promptContext(payload?.prompt) : null, user && CORRECTION.test(String(payload?.prompt || "")) ? CORRECTION_CONTEXT : null, user ? require("./context-size").warningLine(payload, process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) : null].filter(Boolean).join("\n") || null;
   const systemMessage = setupLines(payload);
   if (additionalContext || systemMessage) process.stdout.write(JSON.stringify({ ...(additionalContext ? { hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext } } : {}), ...(systemMessage ? { systemMessage } : {}) }));
   return 0;

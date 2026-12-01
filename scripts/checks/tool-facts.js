@@ -13,7 +13,7 @@ const withBase = (store, base) => ({ ...store, config: { ...store.config, branch
 
 /** Before the gates: the Tests first commit becomes the story's tests-written fact when no agent wrote one */
 function recordTestsWritten(root, store, story, { branch, base }) {
-  if (!light(root, store.config) || !needsTests(story, store.config) || testsWrittenOf(store, story.id)) return;
+  if (!light(root, store.config) || !needsTests(story, store.config) || testsWrittenOf(store, story.id, branch)) return;
   const { tests } = testsFirst(branchCommits(root, withBase(store, base), "HEAD"), store.config);
   if (!tests.length) return;
   // failing: the check runs no test here, so no count is known; counted: false says so

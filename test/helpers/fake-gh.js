@@ -111,6 +111,8 @@ function other() {
     process.exitCode = checks.some((one) => one.bucket === "fail") ? 1 : checks.some((one) => one.bucket === "pending") ? 8 : 0;
     return;
   }
+  // gh pr close <n> --comment <text>: the PR is CLOSED, its comment kept (the round-cap question's drop, #84)
+  if (args[0] === "pr" && args[1] === "close" && pr) { pr.state = "CLOSED"; pr.closedAt = new Date().toISOString(); pr.closeComment = option("--comment"); save(file, prs); return; }
   if (args[0] === "pr" && args[1] === "merge" && pr) {
     const match = option("--match-head-commit"), current = process.env.FAKE_GH_MOVED_HEAD || pr.headRefOid;
     if (match && match !== current) { process.stderr.write("GraphQL: Head branch was modified. Review and try the merge again. (mergePullRequest)\n"); process.exitCode = 1; return; }

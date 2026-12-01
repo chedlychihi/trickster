@@ -14,7 +14,7 @@ evidence, trend, proposal, gain and target number, the old picks checked, and th
 
 - Run every `trickster story` command from the main checkout's project, never a worktree's copy of the package.
 - Never edit code, docs or settings, never commit, push or merge, never change stories: the main conversation runs
-  `retro pick` after the user's choice.
+  `retro pick` and `retro close` after the user's choice. Read the gathered `problems` and `oldProblemStories`.
 - A finding needs a number or a file read; missing data is named, never guessed.
 - Never put the user's name or private details outside the repository.
 

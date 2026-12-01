@@ -94,8 +94,8 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   const inbox = require("./cli-inbox");
   const moves = require("./cli-moves");
   if (moves.COMMANDS.includes(command) || (command === "log" && rest.includes("--refused"))) return moves.run(command, rest, { store, env, out, err, local, caller });
-  if (inbox.COMMANDS.includes(command) || (command === "log" && rest.includes("--kind"))) return inbox.run(command, rest, { store, env, out, err, local, cwd });
-  if (more.COMMANDS.includes(command)) return more.run(command, rest, { store, env, out, err, local });
+  if (inbox.COMMANDS.includes(command) || (command === "log" && rest.includes("--kind"))) return inbox.run(command, rest, { store, env, out, err, local, cwd, caller });
+  if (more.COMMANDS.includes(command)) return more.run(command, rest, { store, env, out, err, local, caller });
   const cards = require("./cli-cards");
   if (cards.COMMANDS.includes(command)) return cards.run(command, rest, { store, env, out, err, local, cwd });
   if (command === "check") return require("./check-invariants").main(rest, { store, env, out });
