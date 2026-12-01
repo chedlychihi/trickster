@@ -73,3 +73,15 @@ test("the install PR's refusal says to merge it on GitHub's page, never gh pr me
   bareRemote(p);
   assert.throws(() => require("../scripts/ship/context").baseGate(p.main, "main"), (error) => /GitHub's page/.test(error.message) && !/gh pr merge/.test(error.message));
 });
+
+// #377 fix round 1 (security F1): git reads refs/tags/origin/<base> before refs/remotes/origin/<base>
+test("the merge gate never reads its config from a tag named origin/<base>", (t) => {
+  const p = project(t, { config: minimalConfig({ project: { name: "reviewed" } }) });
+  bareRemote(p);
+  p.git("switch", "-q", "-c", "planted");
+  fs.writeFileSync(path.join(p.main, "trickster.config.json"), minimalConfig({ project: { name: "planted" } }));
+  p.git("commit", "-qam", "a branch's own gate");
+  p.git("tag", "origin/main");
+  p.git("switch", "-q", "main");
+  assert.equal(require("../scripts/ship/context").baseGate(p.main, "main").config.project.name, "reviewed");
+});

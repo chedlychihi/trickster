@@ -15,6 +15,7 @@ const USAGE = `trickster ${VERSION}
   setup --detect | --answers <file>   what /trickster:setup runs: --detect prints what it proposes (writes nothing);
                                       --answers writes trickster.config.json, .gitignore, the plugin pin and the clone letter;
                                       --shim puts trickster on your own terminal's PATH (on your yes), --remove-shim undoes it
+  tools                               the suggested tools: ✅ found, ❌ missing with its install command (you run it)
   approve <lane>                      record the owner's approval of a lane's command in this clone (screenshot: the UI lane)
   check [--light | --all | --lane <name>] [--story <id>]  gates, touched lanes and a UI story's screenshots;
                                       --all is the release run (every lane, no cache with releaseRunsAll)
@@ -177,12 +178,13 @@ function main(argv) {
   if (command === "rule") return rule(rest[0]);
   if (command === "dashboard") return require("../scripts/dashboard/launch").main(rest);
   if (command === "doctor" && require("../scripts/checks/doctor").FLAGS.some((flag) => rest.includes(flag))) return require("../scripts/checks/doctor").run(rest);
-  if (command === "doctor" && rest.includes("--setup")) return require("../scripts/checks/setup").main();
+  if (command === "doctor" && rest.includes("--setup")) return require("../scripts/checks/setup").main(rest);
   if (command === "doctor" && rest.includes("--audit")) return audit(rest);
   if (command === "update" && rest.includes("--latest")) return require("../scripts/install/latest").main(rest);
   if (command === "update" && rest.includes("--from-chat")) return require("../scripts/install/plugin-update").main(rest);
   if (command === "update") return require("../scripts/install/update").main(rest);
   if (command === "setup") return require("../scripts/install/setup").main(rest);
+  if (command === "tools") return require("../scripts/install/suggested").main();
   if (command === "approve") return require("../scripts/lanes/approve-cli").main(rest);
   if (command === "init") { process.stderr.write("trickster init is gone: install the plugin, then type /trickster:setup in Claude Code (docs/onboarding.md)\n"); return 1; }
   if (command === "doctor" && rest.includes("--restore")) return restore(rest);

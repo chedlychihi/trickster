@@ -71,4 +71,4 @@ function analyse(root, { env = process.env, home, suggested = [] } = {}) {
   };
 }
 
-module.exports = { analyse, onPath, proposeLanes };
+module.exports = { analyse, onPath, proposeLanes, installedTools };

@@ -128,8 +128,17 @@ function main() {
   recordTranscript(payload);
   const user = !notTheUser(payload?.prompt);
   const additionalContext = [reloadLine(payload?.session_id), user ? endedLine() : null, user && endAway(payload?.prompt) ? BACK_CONTEXT : null, user ? promptContext(payload?.prompt) : null, user ? require("./context-size").warningLine(payload, process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) : null].filter(Boolean).join("\n") || null;
-  if (additionalContext) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext } }));
+  const systemMessage = setupLines(payload);
+  if (additionalContext || systemMessage) process.stdout.write(JSON.stringify({ ...(additionalContext ? { hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext } } : {}), ...(systemMessage ? { systemMessage } : {}) }));
   return 0;
+}
+
+/** The setup check's lines a slow check left for this checkout (docs/specs/switch-part-c.md), once, for the user only */
+function setupLines(payload) {
+  try {
+    const root = process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd();
+    return require("./setup-check").takeSetupLines(require("../lib/main-checkout").stateDir(root), root)?.join("\n") || null;
+  } catch { return null; } // never blocks the prompt
 }
 
 if (require.main === module) process.exitCode = main();

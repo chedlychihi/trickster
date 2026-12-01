@@ -23,7 +23,7 @@ const { prepareSettings, SETTINGS, ALLOW } = require("./plugin-settings");
 const { resolve } = require("../lib/overrides");
 
 const VERSION = require("../../package.json").version;
-const SUGGESTED = withDefaults({}).tools.suggested;
+const SUGGESTED = withDefaults({}).tools.suggested.map((one) => one.name);
 const gitName = (cwd) => { try { return execFileSync("git", ["config", "user.name"], { cwd, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return ""; } };
 const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
