@@ -234,3 +234,8 @@ branch) and a `name()` head end a command; a runner name is read again without `
 option in a cluster (`-pe`, `-le`, `-Bc`) puts every later word in scope; env's `-S` in a cluster or `--sp…`;
 PowerShell options after an en dash, em dash or horizontal bar. `unwrapAt` returns an index (no copy per wrapper), so
 `rawRefusal` and `refusal` are linear, and every loop there ticks the clock. The rest of the review: Known limits.
+
+Fix round 2 (security review at be12773): commit "Tests first: #391 fix round 2 …" (1 failing test, one row per
+runner), then the fix: `judge` puts a space between an option and a quote or backtick glued to it, so
+`env -S'git push --no-verify'`, `perl -e'`git push`'`, `node -e'…'`, `python -c'…'`, `sh -c'…'` and `pwsh -c'…'` are
+read; `node -v`, `perl -Mstrict -we` and `git log HEAD^` still pass.
