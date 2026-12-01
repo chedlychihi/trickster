@@ -256,4 +256,4 @@ feature, so it cannot use it).
 ## Status
 
 Spec written 01-12 from the owner's decisions; Q1-Q4 answered by the owner 01-12 (decisions 7-10). Reviews folded (gate
-rules in `story-branches-gates.md`). Ready for the test-writer, part 1 first.
+rules in `story-branches-gates.md`). Ready for the test-writer, part 1 first. Part 1 tests first: 1e6e869a40c8a22b8074fd34add82d08703b1d24.
