@@ -26,6 +26,7 @@ function factTarget(item, fact) {
   switch (fact.kind) {
     case "codex-started": return { agent: "codex", stage: "building", branch: data.branch };
     case "codex-done": return { agent: null, step: "Codex done: collect and review the job's changes" };
+    case "cloud-done": return { agent: null, step: `Cloud build done: fetch ${data.branch}, review it and run it on Windows` };
     case "codex-red": return { agent: null, stage: "checks", step: `Codex red: ${data.reason || "see report"}` };
     case "agent-started": case "agent-resumed": {
       // A test-writer never moves a story back from Tests or later; a builder does (its fix round)

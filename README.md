@@ -85,7 +85,9 @@ dev tag, `trickster update --latest` (session start, `/sync`) any other clone; n
 stale one. `doctor --setup` warns (never fails) for a user-scope plugin; `validateConfig`
 refuses a `devEnv.worktreeRoot` inside `state.dir`; `trickster update` names the deny rules it removed.
 Phase 3: `trickster story` keeps the clone's stories in `.trickster/` (stages, steps, tasks, sub-stories, waits), a
-facts log moves them, `trickster story watch` reads the merged PRs on GitHub (two clones stay in step), and
+facts log moves them, `trickster story watch` reads the merged PRs on GitHub (two clones stay in step) and records a cloud build's
+end (`story card brief <id> --cloud` adds the Windows rules and records the session; its Status push gives a
+`cloud-done` fact, #387), and
 `trickster doctor --restore` rebuilds the list from the facts and the PRs. `trickster story check [--new] [--json]`
 (#313) prints each broken invariant of the list (8, `docs/specs/self-maintaining-stories.md`) with its story and fix
 command, then the forced facts; it never writes the list, saves its breaks to `<state>/check-snapshot.json`, and
