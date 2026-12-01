@@ -147,3 +147,19 @@ test("answers a megabyte line of alternating wrappers within its budget instead 
   assert.equal(done.code, 2, `refused, not timed out (stderr: ${done.stderr.slice(0, 200)})`);
   assert.match(done.stderr, /command too complex to check|-n skips git hooks/);
 });
+
+// #391 fix round 2 (security review at be12773): a guarded command glued to the runner's option by a quote or backtick
+test("refuses a guarded command glued to a runner's option by a quote or a backtick", { timeout: 120000 }, () => {
+  refusesAll(["env -S'git push --no-verify'", "env -iS'git commit -n'"], "Bash", nested("git", "env"));
+  refusesAll(["perl -e'`git push --no-verify`'"], "Bash", nested("git", "perl"));
+  refusesAll(["ruby -e'`git push --no-verify`'"], "Bash", nested("git", "ruby"));
+  refusesAll(["node -e'require(\"child_process\").execSync(\"git commit -n\")'"], "Bash", nested("git", "node"));
+  refusesAll(["python -c'import os; os.system(\"git push\")'"], "Bash", nested("git", "python"));
+  refusesAll(["sh -c'git commit -n'"], "Bash", nested("git", "sh"));
+  refusesAll(["pwsh -c'git push --no-verify'"], "PowerShell", nested("git", "pwsh"));
+});
+
+test("passes an option glued to nothing guarded: node -v, perl -Mstrict -we, git log HEAD^", { timeout: 60000 }, () => {
+  allowsAll(["node -v", "perl -Mstrict -we 'print 1'", "git log HEAD^"], "Bash");
+  allowsAll(["git log HEAD^"], "PowerShell");
+});
