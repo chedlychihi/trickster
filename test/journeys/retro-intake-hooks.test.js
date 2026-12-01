@@ -14,6 +14,10 @@ const STOP = (role, report) => ({ hook_event_name: "SubagentStop", agent_type: `
 
 test("fact --force and set --force leave forced-fact with the reason and the field; story undo leaves none", (t) => {
   const p = intake(t);
+  p.ok("set", "1", "--done-when", "it works");
+  p.ok("set", "1", "--stage", "building", "--branch", "feature/x");
+  p.ok("undo", "1");
+  assert.deepEqual(ENTRY(p, "forced-fact"), [], "the undo's forced fact is no problem");
   p.ok("fact", "1", "approved", "--data", "{}", "--force", "the hook was down é");
   const byFact = ENTRY(p, "forced-fact");
   assert.equal(byFact.length, 1, JSON.stringify(p.entries()));
@@ -23,11 +27,6 @@ test("fact --force and set --force leave forced-fact with the reason and the fie
   const bySet = ENTRY(p, "forced-fact").find((entry) => /owner repair ü/.test(entry.evidence));
   assert.ok(bySet, JSON.stringify(p.entries()));
   assert.match(bySet.subject, /\bpr\b/);
-  const before = ENTRY(p, "forced-fact").length;
-  p.ok("set", "1", "--done-when", "it works");
-  p.ok("set", "1", "--stage", "building", "--branch", "feature/x");
-  p.ok("undo", "1");
-  assert.equal(ENTRY(p, "forced-fact").length, before, "the undo's forced fact is no problem");
 });
 
 // ---- 8: agents-status
