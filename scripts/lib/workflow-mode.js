@@ -27,6 +27,17 @@ function nextMorning(morning = "08:00", now = new Date()) {
 /** Ends Away: the keys go, the mode reads as the config's default again */
 const endAway = (root) => { unset(root, "trickster.mode"); unset(root, "trickster.awayUntil"); };
 
+/** When Away's time ran out (docs/specs/switch-part-d.md, value 3): its awayUntil, recorded once; a failed write never blocks (fail open) */
+function recordEnded(root, until) {
+  try { if (!read(root, "trickster.awayEndedAt")) git(root, "config", "--local", "trickster.awayEndedAt", new Date(Number.isFinite(until) ? until : Date.now()).toISOString()); } catch { /* read-only or locked config: Away still ends */ }
+}
+/** The time Away ran out while the owner was away, or null: unreadable, future, over 24 h old, or Away on again counts as none */
+function awayEndedAt(root, now = Date.now()) {
+  const at = Date.parse(read(root, "trickster.awayEndedAt"));
+  return Number.isFinite(at) && at <= now && now - at <= 24 * 3600e3 && read(root, "trickster.mode").trim().toLowerCase() !== "away" ? new Date(at) : null;
+}
+const clearEnded = (root) => unset(root, "trickster.awayEndedAt");
+
 function currentMode(root, config) {
   const configured = read(root, "trickster.mode");
   if (named(configured) !== "Away") return resolveMode({ configured, config });
@@ -36,6 +47,7 @@ function currentMode(root, config) {
     git(root, "config", "--local", "trickster.awayUntil", new Date(until).toISOString());
   }
   if (until > Date.now()) return "Away";
+  recordEnded(root, until);
   endAway(root);
   return config.modes.default;
 }
@@ -45,6 +57,7 @@ function currentMode(root, config) {
 function setMode(root, mode, { until, morning } = {}) {
   const found = named(mode);
   if (!found) throw new Error(`Mode: ${MODES.join(" | ")}`);
+  clearEnded(root);
   git(root, "config", "--local", "trickster.mode", found.toLowerCase());
   if (found === "Away") git(root, "config", "--local", "trickster.awayUntil", (until || nextMorning(morning)).toISOString());
   else unset(root, "trickster.awayUntil");
@@ -60,4 +73,4 @@ function isOwner({ config, user = "" }) {
 /** The playbook's owner file on the owner's clone, else null */
 const ownerPlaybook = ({ config, user }) => (isOwner({ config, user }) ? config.playbook.owner : null);
 
-module.exports = { gitConfig: read, MODES, resolveMode, currentMode, setMode, endAway, nextMorning, isOwner, ownerPlaybook };
+module.exports = { awayEndedAt, clearEnded, gitConfig: read, MODES, resolveMode, currentMode, setMode, endAway, nextMorning, isOwner, ownerPlaybook };

@@ -17,6 +17,11 @@
 //    bin/trickster.js). A leading echo is text, unless the part holds a backtick or a parenthesis (a subshell). Known
 //    limits: variables (T=story; trickster $T fact …), splatting and command substitution inside a word; the call log
 //    covers them. A commit message quoting the words is refused too (accepted).
+//    Switch part D (item 6): a subagent's command naming awayEndedAt, `traps flush` (or `traps $var`), .git/config, a git
+//    config of trickster.mode or awayUntil, or `--remove-section trickster` is refused, raw or normalised as above. Known
+//    limits: a script file, `node -e` building the words, a config key built from variables at run time (PowerShell
+//    "trickster.away$k" or ("trickster.away"+"EndedAt"), bash ${k}til), or another tool writing .git/config; `traps flush` itself also
+//    asks the call log (scripts/lib/traps.js), so a hidden flush is refused there.
 // Anything else passes and a failure never blocks. Tests: test/journeys/story-facts-by-tool.test.js.
 const fs = require("node:fs");
 const { loadConfig } = require("../lib/config");
@@ -33,6 +38,10 @@ function refusal(command) {
   if (/hook-calls/i.test(String(command || ""))) return "the call log is the hook's: a subagent never writes it";
   // the dashboard's start token opens its owner-only routes (Undo last move, Look OK): a subagent never reads or sends it (#376)
   if (/dashboard\.json|x-trickster-token/i.test(String(command || ""))) return "the dashboard's start token is the owner's: a subagent never reads or sends it";
+  // raw and with quotes, escapes and empty $() / ${…} dropped (`traps "flush"`, `fl''ush`, `"trickster.away""EndedAt"`); a
+  // variable as the traps command (`traps $T`) is refused; the mode keys would dissolve the marker (switch part D, item 6)
+  const text = String(command || "");
+  if ([text, text.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "")].some((one) => /awayEndedAt|traps\s+(?:flush|\$)|\.git[\\/]config|\bconfig\b.*\btrickster\.(?:mode|awayUntil)\b|--(?:remove|rename)-section\s+trickster\b/i.test(one))) return "Away's end marker, its mode keys, the traps flush and the git config are the owner's: a subagent never touches them (switch part D)";
   // a line continuation (\ or PowerShell's backtick, then a newline) joins the lines; CR separates statements in PowerShell
   const joined = String(command || "").replace(/\\\r?\n|`\r?\n/g, " ");
   for (const raw of joined.split(/[&;|\r\n]/)) {

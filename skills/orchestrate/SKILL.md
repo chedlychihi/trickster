@@ -32,7 +32,7 @@ file of this folder is read only at the step that names it (`trickster rule skil
    reviewed PR in one multi-select; (b) the `later` log entries (proposals waiting for you) and each UI story's Look OK; (c) triage through the
    sweep (`list.md`, "The sweep"): Inbox exits, re-homes, quick wins and the path in one round; (d) spec and re-spec Q&A for every story the Away plan
    needs. Then one question: "Away for 1 h / 3 h / 5 h / until morning" (the config's `modes.awayLengths`), with the plan;
-   Away: `modes.md`. Any message from the user ends Away: show the block again.
+   Away: `modes.md`. "back" or a request from the user ends Away (a quick answer or a question keeps it): show the block again.
 3. With a hand-off: **one** question (question tool): "Resume as saved / change it". Without: read the team
    playbook (`playbook.team`; the owner's too on the owner's clone), then the sweep (`list.md`, "The sweep": triage, re-home,
    quick wins, and the planner's goal and path from `plan.md`) in one round; `story sweep apply` writes the accepted

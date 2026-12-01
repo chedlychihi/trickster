@@ -62,6 +62,12 @@ const entryFor = (role, story, since, more = {}) => ({ role, job: clip(`#${story
 function start(input, ctx) {
   const role = input.tool_input?.subagent_type;
   if (!role) return 0;
+  // Away's time ran out (switch part D, value 3): nothing new builds until the owner is back; running agents finish their step
+  if (["builder", "test-writer", "codex"].includes(role)) {
+    const mode = require("../lib/workflow-mode");
+    try { mode.currentMode(ctx.root, ctx.store.config); } catch { /* an unreadable mode never blocks */ }
+    if (mode.awayEndedAt(ctx.root)) { process.stderr.write("Blocked: Away's time is up: nothing new starts until the owner is back (their next message clears this)\n"); return 2; }
+  }
   const prompt = input.tool_input.prompt || "";
   const since = new Date(ctx.now).toISOString();
   const story = storyIn(prompt, ctx.store.read().items);
@@ -173,6 +179,8 @@ function stop(input, ctx) {
   edit(ctx, (entries) => { mine = entryOf(entries, input) || null; return mine ? entries.filter((entry) => entry !== mine) : null; });
   const ref = mine ? jobId(mine.job) : storyOfAgent(input, ctx);
   const id = Number(String(ref ?? "").replace(/^[a-z]-/, "")) || null;
+  // the run log (switch part D): one row per agent's end; a failure is a hook-failed fact, never a failed stop
+  try { require("../lib/agent-runs").appendAgentRun({ state: ctx.store.dir, config: ctx.store.config }, { input, mine, story: id, report: mine?.report || firstLine(input.last_assistant_message), now: ctx.now }); } catch (error) { failed(ctx, error); }
   if (!id) return 0;
   const role = mine?.role || input.agent_type;
   const report = mine?.report || firstLine(input.last_assistant_message);

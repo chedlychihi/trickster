@@ -69,7 +69,7 @@ function readState(root, { now = Date.now() } = {}) {
     const card = readJson(path.join(store.dir, "cards", name), null, { warn: () => {} });
     return card && { ...card, story: Number(name.slice(0, -5)) };
   }).filter(Boolean); } catch { /* No Codex cards. */ }
-  return { root, store, config: store.config, list, facts, kinds, agents, jobs, codexCards: cards, checks: readChecks(store.dir), session: readSession(store.dir), now };
+  return { root, store, config: store.config, list, facts, kinds, agents, jobs, codexCards: cards, checks: readChecks(store.dir), agentRuns: require("../lib/agent-runs").readAgentRuns(store.dir, now), session: readSession(store.dir), now };
 }
 
 module.exports = { readState, readChecks, versionOf, RUN_ID };

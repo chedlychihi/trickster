@@ -52,6 +52,14 @@ const run = (command, args, cwd, timeout = PROBE_MS) => new Promise((resolve) =>
   execFile(command, args, { cwd, encoding: "utf8", timeout, windowsHide: true }, (error, stdout) => resolve(error ? "" : String(stdout).trim())); // a failed probe contributes no context
 });
 
+/** While Away's time-up marker is set: the summary waited for the owner (switch part D, value 3) */
+function endedLine(root) {
+  try {
+    const at = require("../lib/workflow-mode").awayEndedAt(root);
+    return at ? `Away ended at ${at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}: nothing new started after that; the summary waited for you (trickster story handoff).` : "";
+  } catch { return ""; }
+}
+
 async function main() {
   let input = {};
   try { input = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { /* no input: the project folder below */ }
@@ -70,7 +78,7 @@ async function main() {
   const overrides = require("../lib/overrides").loadOverrides(root, config);
   let workflow = "";
   try { workflow = fs.readFileSync(require("../lib/overrides").resolve(root, config, "rule", "workflow"), "utf8"); } catch { /* keep the rest of the welcome when the contract cannot be read */ }
-  const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], workflow, orchestrate, playbook: existing(root, config.playbook), overrides, source: input.source });
+  const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], workflow, orchestrate: [orchestrate, endedLine(root)].filter(Boolean).join("\n"), playbook: existing(root, config.playbook), overrides, source: input.source });
   if (markSeen) writeJson(seenFile, [...(Array.isArray(seen) ? seen : []), markSeen]);
   const systemMessage = checked.lines?.length ? checked.lines.join("\n") : null; // the user sees it; never Claude's context
   if (additionalContext || systemMessage) process.stdout.write(JSON.stringify({ ...(additionalContext ? { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext } } : {}), ...(systemMessage ? { systemMessage } : {}) }));

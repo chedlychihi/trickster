@@ -80,6 +80,19 @@ function promptContext(prompt) {
   return request ? QA_CONTEXT : null;
 }
 
+/** The user is typing: the "Away's time ran out" marker goes, and the line says the summary waited (value 3) */
+function endedLine() {
+  try {
+    const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
+    const mode = require("../lib/workflow-mode");
+    // read the mode first: an Away whose time ran out unnoticed is recorded now, so this prompt clears it
+    try { const config = require("../lib/config").loadConfig(root); if (config) mode.currentMode(root, config); } catch { /* an unreadable mode: the marker as it is */ }
+    const at = mode.awayEndedAt(root);
+    mode.clearEnded(root);
+    return at ? `Away ended at ${at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}: the summary waited for you (the session hand-off: trickster story handoff).` : null;
+  } catch { return null; }
+}
+
 /** The reload line, once per session id and version (one session kept, as known-errors.js); null otherwise */
 function reloadLine(sessionId) {
   const version = process.env.TRICKSTER_RELOAD;
@@ -95,13 +108,15 @@ function reloadLine(sessionId) {
   return `trickster ${version} is installed: type /reload-plugins`;
 }
 
-/** Any message the user types ends Away (mode back to modes.default, awayUntil unset); true when it was Away */
-function endAway() {
+/** A return or a request ends Away; a quick answer or question keeps it (mode back to modes.default, awayUntil unset); true when it was Away */
+function endAway(prompt) {
   try {
     const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
     const config = require("../lib/config").loadConfig(root);
     const mode = require("../lib/workflow-mode");
     if (!config || mode.currentMode(root, config) !== "Away") return false;
+    // a quick answer or a question keeps Away; "back", a request or any doubt ends it (switch part D, value 5)
+    if (require("../lib/away-back").stillAway(prompt, { workRequest: promptContext(prompt) === QA_CONTEXT })) return false;
     mode.endAway(root);
     return true;
   } catch { return false; } // never blocks the prompt
@@ -112,7 +127,7 @@ function main() {
   try { payload = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; } // unreadable input: never block the prompt
   recordTranscript(payload);
   const user = !notTheUser(payload?.prompt);
-  const additionalContext = [reloadLine(payload?.session_id), user && endAway() ? BACK_CONTEXT : null, user ? promptContext(payload?.prompt) : null, user ? require("./context-size").warningLine(payload, process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) : null].filter(Boolean).join("\n") || null;
+  const additionalContext = [reloadLine(payload?.session_id), user ? endedLine() : null, user && endAway(payload?.prompt) ? BACK_CONTEXT : null, user ? promptContext(payload?.prompt) : null, user ? require("./context-size").warningLine(payload, process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) : null].filter(Boolean).join("\n") || null;
   const systemMessage = setupLines(payload);
   if (additionalContext || systemMessage) process.stdout.write(JSON.stringify({ ...(additionalContext ? { hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext } } : {}), ...(systemMessage ? { systemMessage } : {}) }));
   return 0;
