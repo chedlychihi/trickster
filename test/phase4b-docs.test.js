@@ -100,7 +100,7 @@ test("agents, skills and rules carry no first-project word and no personal path"
 });
 
 test("every trickster command, story command, rule and skill the markdown names exists", () => {
-  const story = [...STORY, ...require(path.join(ROOT, "scripts", "story", "cli-more.js")).COMMANDS, ...require(path.join(ROOT, "scripts", "story", "cli-cards.js")).COMMANDS];
+  const story = [...STORY, ...require(path.join(ROOT, "scripts", "story", "cli-more.js")).COMMANDS, ...require(path.join(ROOT, "scripts", "story", "cli-cards.js")).COMMANDS, ...require(path.join(ROOT, "scripts", "story", "cli-inbox.js")).COMMANDS];
   const { resolve } = require(path.join(ROOT, "scripts", "lib", "overrides.js"));
   for (const file of coreFiles()) {
     const where = path.relative(ROOT, file);
