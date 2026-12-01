@@ -17,8 +17,10 @@ const folder = (t) => {
   t.after(() => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } catch { /* never throws */ } });
   return dir;
 };
+// the process runs in another folder with no CLAUDE_PROJECT_DIR (a session sets it): only the input's cwd can reach a gate
+const { CLAUDE_PROJECT_DIR: _unset, ...ENV } = process.env;
 const gates = (cwd, input, timeout = 60000) => spawnSync(process.execPath, [GATES], {
-  input: typeof input === "string" ? input : JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "Bash", cwd, ...input }), cwd, encoding: "utf8", windowsHide: true, timeout,
+  input: typeof input === "string" ? input : JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "Bash", cwd, ...input }), cwd: os.tmpdir(), env: ENV, encoding: "utf8", windowsHide: true, timeout,
 });
 const bash = (command, more = {}) => ({ tool_input: { command, ...more } });
 
@@ -40,6 +42,10 @@ test("A1: pr-format reads a --body-file only when it is a regular file under 1 M
   assert.equal(readBody(dir, "sub"), null, "a directory is not read");
   assert.equal(readBody(dir, "big.md"), null, "a file over the cap is not read");
   assert.equal(readBody(dir, "missing.md"), null);
+  // the device and UNC namespaces are never opened (SMB would send the user's NTLM hash; a pipe never ends): null before any stat
+  const started = Date.now();
+  for (const unc of ["\\\\192.0.2.1\\s\\b.md", "//192.0.2.1/s/b.md", "\\\\.\\pipe\\x", "\\\\?\\C:\\x"]) assert.equal(readBody(dir, unc), null, unc);
+  assert.ok(Date.now() - started < 2000, "returned without touching the network");
 });
 
 test("A1: a --body-file that is a named pipe nobody writes to cannot make a later `git commit --no-verify` pass", { skip: process.platform !== "win32" && "named pipes: Windows" }, async (t) => {
@@ -58,6 +64,12 @@ test("A1: a --body-file that is a named pipe nobody writes to cannot make a late
   const code = await new Promise((resolve) => { const timer = setTimeout(() => resolve("hung"), 20000); child.on("close", (status) => { clearTimeout(timer); resolve(status); }); });
   assert.equal(code, 2, `refused within 20 s (stderr: ${stderr})`);
   assert.match(stderr, /skips git hooks/);
+  // the pipe alone (nothing else refuses): pr-format never reads it, so the hook answers 0 within 20 s
+  const alone = require("node:child_process").spawn(process.execPath, [GATES], { cwd: dir, windowsHide: true, stdio: ["pipe", "ignore", "ignore"] });
+  t.after(() => alone.kill());
+  alone.stdin.end(JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "Bash", cwd: dir, tool_input: { command: `gh pr create --title x --body-file ${pipe}` } }));
+  const status = await new Promise((resolve) => { const timer = setTimeout(() => resolve("hung"), 20000); alone.on("close", (done) => { clearTimeout(timer); resolve(done); }); });
+  assert.equal(status, 0, "the pipe is never read");
 });
 
 // ---------- A2: runGates, one try/catch per gate
@@ -75,6 +87,15 @@ test("A2: runGates runs every gate: a throwing gate never skips the next; 2 only
   assert.equal(b.seen.err.length, 1, "one line for the throw");
   assert.match(b.seen.err[0], /boom/);
   assert.equal(runGates({}, [fine, refuse, boom], io()), 2, "a later throw never undoes a refusal");
+  // a prompting result (code 0 with context) never ends the loop, and on a refusal stdout stays empty
+  const ctx = { name: "ctx", check: () => ({ code: 0, context: "c" }) };
+  const c = io();
+  assert.equal(runGates({}, [ctx, refuse], c), 2);
+  assert.deepEqual(c.seen.out, [], "on exit 2 stderr only");
+  const d = io();
+  assert.equal(runGates({}, [ctx, fine], d), 0);
+  assert.equal(d.seen.out.length, 1, "exactly one JSON object");
+  assert.ok(JSON.stringify(JSON.parse(d.seen.out[0])).includes('"c"'));
 });
 
 test("A2: input `null` passes (exit 0) like each gate alone, never a crash exit 1", (t) => {
@@ -141,7 +162,7 @@ test("A10: shell-gates runs the four gates in its own process (no child_process 
 
 // ---------- B1: pinned.js's own timeout
 const PARTS = ["bin", "scripts", "hooks", ".claude-plugin", "package.json"];
-const SLOW = "setTimeout(() => {}, 8000); // ends by itself: no process is left after a test\n";
+const SLOW = "const fs = require('node:fs');\nsetTimeout(() => { fs.writeFileSync(process.env.SLOW_MARKER, 'ran on'); }, 3000);\nsetTimeout(() => {}, 8000); // ends by itself: no process is left after a test\n";
 
 test("B1: a hook that runs past pinned.js's timeout refuses a git commit or push, and lets any other command pass with a visible line", (t) => {
   const dir = folder(t);
@@ -157,10 +178,11 @@ test("B1: a hook that runs past pinned.js's timeout refuses a git commit or push
   for (const part of PARTS) copyTree(path.join(ROOT, part), path.join(copy, part));
   fs.writeFileSync(path.join(copy, "scripts", "hooks", "slow.js"), SLOW);
   fs.writeFileSync(path.join(main, ".trickster", "pkg", `v${pkg.version}.json`), JSON.stringify({ version: pkg.version, commit: "0".repeat(40), sha256: hashDir(copy) }));
+  const marker = path.join(dir, "slow-ran");
   const fire = (command) => spawnSync(process.execPath, [path.join(ROOT, "hooks", "pinned.js"), "slow"], {
     cwd: main, encoding: "utf8", windowsHide: true, timeout: 30000,
     input: JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command } }),
-    env: { ...process.env, CLAUDE_PROJECT_DIR: main, TRICKSTER_HOOK_TIMEOUT_MS: "1500" },
+    env: { ...process.env, CLAUDE_PROJECT_DIR: main, TRICKSTER_HOOK_TIMEOUT_MS: "1500", SLOW_MARKER: marker },
   });
   for (const command of ["git commit -m x", "git push origin feature/x"]) {
     const run = fire(command);
@@ -170,4 +192,7 @@ test("B1: a hook that runs past pinned.js's timeout refuses a git commit or push
   const other = fire("ls");
   assert.equal(other.status, 0, other.stderr);
   assert.match(other.stderr, /slow.+time|time.+slow/i, "a visible line naming the hook and the timeout");
+  // the timeout kills the hook's own process too (bin/trickster.js's spawn is bounded): it never gets to its 3 s write
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 4000);
+  assert.equal(fs.existsSync(marker), false, "the hook was stopped, not left running");
 });

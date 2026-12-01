@@ -17,9 +17,9 @@ const T = { timeout: 240000 };
 function late(t, { linked = true } = {}) {
   const p = rounding(t);
   p.pr = p.head();
-  p.github = (change = {}) => put(p.dir, "github.json", JSON.stringify([
+  p.github = (change = {}, other = {}) => put(p.dir, "github.json", JSON.stringify([
     { number: 7, state: "OPEN", title: "A change", headRefName: "feature/x", headRefOid: p.pr, baseRefName: "main", ...change },
-    { number: 8, state: "OPEN", title: "Other", headRefName: "feature/other", headRefOid: "b".repeat(40), baseRefName: "main" }]));
+    { number: 8, state: "OPEN", title: "Other", headRefName: "feature/other", headRefOid: "b".repeat(40), baseRefName: "main", ...other }]));
   p.link = (number = 7) => {
     for (const kind of ["pr", "shipped"]) appendFact(path.join(p.state, "facts.jsonl"), { story: "1", kind, by: "ship", via: "tool", data: { pr: number, branch: "feature/x" } });
     require("../../scripts/story/store").openStore(p.main).reconcile();
@@ -56,7 +56,9 @@ test("C2: a stale sha (the PR head moved on GitHub since) approves nothing; the 
 
 test("C3: the pr fact names a PR of another branch: nothing approves; its own branch's PR does", T, (t) => {
   const p = late(t, { linked: false });
+  p.github({}, { headRefOid: p.pr }); // PR #8 has the very sha reported: only its branch name is wrong
   p.link(8); // PR #8 is feature/other
+  assert.equal(p.item().stage, "merge");
   p.verdict("card-reviewer", "APPROVED", { sha: p.pr });
   p.refused("wrong PR");
   p.link(7);
@@ -79,7 +81,7 @@ test("C5: gh failing: the hook exits 0, no approval, one stderr line; with gh ba
   p.env.FAKE_GH_DOWN = "1";
   const stop = p.verdict("card-reviewer", "APPROVED", { sha: p.pr });
   assert.equal(p.factsOf("approved").length, 0);
-  assert.match(stop.stderr, /gh|GitHub/i, stop.stderr);
+  assert.match(stop.stderr, /\bgh\b|GitHub/, stop.stderr);
   delete p.env.FAKE_GH_DOWN;
   p.control();
 });
@@ -92,12 +94,18 @@ test("C6: a short prefix of the PR head on the late path prints the full-sha ref
   p.control();
 });
 
-test("C7: before Waiting merge (no PR linked) the late path does not apply: the PR head's sha approves nothing; once linked it does", T, (t) => {
+test("C7: a fix round after Waiting merge (PR linked, a builder at work, stage building): the PR head's sha approves nothing; back at Waiting merge it does", T, (t) => {
   const p = late(t, { linked: false });
-  assert.notEqual(p.item().stage, "merge");
+  p.link(7);
+  const facts = path.join(p.state, "facts.jsonl");
+  appendFact(facts, { story: "1", kind: "agent-started", by: "hook", via: "hook", data: { role: "builder", branch: "feature/x" } });
+  require("../../scripts/story/store").openStore(p.main).reconcile();
+  assert.equal(p.item().stage, "building");
   p.verdict("card-reviewer", "APPROVED", { sha: p.pr });
   p.refused("not at Waiting merge");
+  appendFact(facts, { story: "1", kind: "agent-stopped", by: "hook", via: "hook", data: { role: "builder" } });
   p.link(7);
+  assert.equal(p.item().stage, "merge");
   p.control();
 });
 

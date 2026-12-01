@@ -9,7 +9,7 @@ Bug fix. Under load (a merge train and 5 agents), Claude Code printed "A hook di
 
 ## Attacks (security spec pass, owner decision 01-12: all taken)
 
-- Order and bounds: gates run git-flags first, then no-python, shell-traps, pr-format last; pr-format reads a `--body-file` only when it is a regular file under 1 MB (`readBody(cwd, file)` → text or null). A hung gate must never let a later `git commit --no-verify` through.
+- Order and bounds: gates run git-flags first, then no-python, shell-traps, pr-format last; pr-format reads a `--body-file` only when it is a regular file under 1 MB (`readBody(cwd, file)` → text or null); a path starting with `\\` or `//` (UNC and device names: a named pipe never ends, SMB sends the user's NTLM hash) is null before any stat, so a pipe `--body-file` alone exits 0 within 20 s. A hung gate must never let a later `git commit --no-verify` through.
 - One process, one try/catch per gate: `runGates(input, gates, { err, out })` (gates `{ name, check(input) → { code, message, context } }`) returns 2 only when a gate refused; a throw writes one stderr line naming the gate and the loop goes on; stdin is read and parsed once; no `child_process`; `process.exitCode`, never `process.exit()`.
 - Output: a prompting trap (reset-hard, scratch-merge, cpu-affinity) never ends the loop; stdout is at most one JSON object, only on exit 0, never a `permissionDecision` or `decision`; on exit 2 stderr only.
 - Every input field reaches the gates: `agent_id` (a subagent's `trickster setup` is refused), `cwd`, `run_in_background`, an absent `tool_name`.
