@@ -17,15 +17,15 @@ const { openStore } = require("../story/store");
 const { esc } = require("./html");
 const { loadRegistry } = require("./registry");
 const { readState, versionOf } = require("./data");
-const { shell } = require("./shell");
+const { shell, SHEETS } = require("./shell");
 const { createParts } = require("./parts");
 const { createEvents } = require("./events");
 const { action } = require("./actions");
 const { createPrs } = require("./prs");
 const { panelAction, bodyCap, pictureFile } = require("./actions-panel");
 
-const ASSETS = { "look.css": "text/css; charset=utf-8", "board.css": "text/css; charset=utf-8", "board-truth.css": "text/css; charset=utf-8", "board-keys.js": "text/javascript; charset=utf-8", "board-actions.js": "text/javascript; charset=utf-8", "board-drawer.js": "text/javascript; charset=utf-8", "board-peek.js": "text/javascript; charset=utf-8", "client.js": "text/javascript; charset=utf-8", "live.js": "text/javascript; charset=utf-8",
-  "panel.js": "text/javascript; charset=utf-8", "panel-edit.js": "text/javascript; charset=utf-8", "panel.css": "text/css; charset=utf-8" };
+const ASSETS = { ...Object.fromEntries(SHEETS.map((name) => [name, "text/css; charset=utf-8"])), "board-keys.js": "text/javascript; charset=utf-8", "board-actions.js": "text/javascript; charset=utf-8", "board-drawer.js": "text/javascript; charset=utf-8", "board-peek.js": "text/javascript; charset=utf-8", "client.js": "text/javascript; charset=utf-8", "live.js": "text/javascript; charset=utf-8",
+  "panel.js": "text/javascript; charset=utf-8", "panel-edit.js": "text/javascript; charset=utf-8" };
 const BODY_MAX = 16 * 1024;
 const POST_ROUTES = ["/api/stories", "/api/stories/<id>/stage", "/api/stories/<id>/undo","/api/stories/<id>/answer", "/api/inbox/<id>/triage", "/api/checks/<id>/stop",
   "/api/stories/<id>/steps", "/api/stories/<id>/steps/<n>", "/api/stories/<id>/note", "/api/stories/<id>/edit", "/api/stories/<id>/pictures",

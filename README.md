@@ -66,8 +66,10 @@ yes; `trickster update` prints an `offer:` line with every rule not yet allowed 
 `trickster setup --allow` writes them later (#294, #383; the old `--allow <from>` still works). Claude Code asks
 before every `trickster setup`; hook `git-flags` refuses it to a subagent, refuses git's `--output`, and `writeJson`
 never writes through a linked `.claude` folder or settings file. The hook judges a call behind the wrappers Claude
-Code strips (`time`, `nohup`, `timeout`, `nice`, `env`, `stdbuf`, `command`, `xargs`) and reads a PowerShell command
-with PowerShell's escapes (#388).
+Code strips (`time`, `nohup`, `timeout`, `nice`, `env`, `stdbuf`, `command`) and reads a PowerShell command
+with PowerShell's escapes (#388). A guarded git, gh merge or trickster call reached through a runner (`sh -c`, `cmd /c`,
+`pwsh -c`, `eval`, `xargs`, `node -e`, `ssh`, …) is refused, naming the plain form; `pwsh -EncodedCommand` is refused; a
+line it can't check within 2 s is refused (#391, best effort: the merge gate is the real gate).
 Setup/install part 1 (#19): the Bash/PowerShell `git-flags` hook checks git arguments and approvals-file write targets;
 commit messages naming `--no-verify` and reads of `approvals.json` pass. Update removes the four old text rules in both
 shells, preserving owner rules. Guarded-branch push, `core.hooksPath`, and commit/push hook-skip prefix deny rules stay
@@ -130,7 +132,7 @@ them; `tools.suggested` is `{ name, install }`, config format 7); `graph.afterMe
 `graphify update .` in the main checkout after `trickster merge`. Dashboard part 1 adds the dark palette, stage glyphs,
 44 icons and the main and More sidebar groups; wide screens only (no phone layout). `dashboard.theme` overrides the
 shared tokens, for example `"dashboard": { "theme": { "accent": "#ff0000", "stage-building": "#00ff00" } }`.
-The [dashboard spec](docs/specs/dashboard.md) lists every token; the config check names unknown tokens and unsafe
+The [dashboard spec](docs/specs/dashboard.md) lists every token (`tokens.js` is their one source, #365 part 2); the config check names unknown tokens and unsafe
 values. Dashboard part 3 (#74) adds main-story swimlanes and Flat view, shareable URL filters, card signals, Inbox
 triage, answers, check Stop requests, After merge by day and On hold; Needs you's Sweep row opens the read-only `/sweep`. #342 part 1 redraws the Board: a three-zone header with the
 needs-you popover, seven labelled stage cells that filter (`?stage=`), Flat columns with a slim strip for each empty stage (By
