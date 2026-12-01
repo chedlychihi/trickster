@@ -78,8 +78,10 @@ The values and the Test plan of [screen-targets](screen-targets.md); the flow, p
   `## Drafts`, `## Compose and save`, `## After the build`; at most 150 lines; no sentence of 8+ words that another
   product file has (`test/fewer-tokens.test.js`).
 - ux-reviewer modes, one line each in `agents/ux-reviewer.md` (at most 40 lines): critique (part by part, the
-  six aspects, the at-a-glance line), reference (2-3 per part, labelled, every picture looked at, login pages
-  redrawn and labelled), draft (2 strong choices from the picks, every state the spec lists, every shot looked at
+  six aspects, the at-a-glance line), reference (2-3 per part, labelled, live shots or the researcher's fetched
+  pictures, never drawn from memory; login pages only redrawn, in the product's layout, density and colours, never the
+  project's tokens; visibly different per part, else `<part>: fewer than 2 real options`; every picture looked
+  at), draft (2 strong choices from the picks, every state the spec lists, every shot looked at
   before the report), compose (finals, the target checklist).
 - Lanes (`trickster.config.json`, `command` and `files`): `test/screen-targets-shot.test.js` and
   `test/screen-targets-rules.test.js` in lane `lib`; `test/screen-targets-docs.test.js` in lane `docs`;
@@ -125,7 +127,8 @@ Story CLI (`test/journeys/story.test.js`):
   - `story list --first-use` → a Done story whose latest fact is `first-use waiting` listed; one marked done not.
 Docs (`test/screen-targets-docs.test.js`; `test/phase4b-docs.test.js` RULES list gains `screen-targets`):
   - `rules/screen-targets.md`: its headings, at most 150 lines; names 2-3 reference pictures per part, 2 strong
-    choices, "redrawn from", the pick format (part, where each choice sits, one choice per option, no combinations,
+    choices, "redrawn from" for login pages only with "never the project's tokens", the researcher's fetched
+    pictures (WebFetch), "fewer than 2 real options", the pick format (part, where each choice sits, one choice per option, no combinations,
     no Recommended), every state the spec lists, every picture looked at before the report.
   - `skills/feature-build/SKILL.md` no longer says "never 2-3 options" and names rule `screen-targets`.
   - `rules/feature-spec.md` no longer names `-option-N.png` nor "Never generate mock-up code"; its template shows the

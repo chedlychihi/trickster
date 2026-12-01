@@ -8,7 +8,8 @@ Goal: story #342's targets (29-11) took one sitting but every step needed a work
   stylesheet, a shot loop, pictures with no names, picks asked without the picture in view, a builder's wrong "same").
   The screen path of skill `feature-build` turns that sitting into tools and agent text, for any project with a `ui`.
 Who: the owner (picks per part, the final OK, the remarks round); the main conversation (runs the path, shows the
-  pictures, asks); `trickster:ux-reviewer` (critique, reference, draft and compose modes); `trickster:card-reviewer`
+  pictures, asks); `trickster:ux-reviewer` (critique, reference, draft and compose modes); `trickster:researcher`
+  (fetches a reference's pictures with WebFetch when a live shot is not possible); `trickster:card-reviewer`
   (the target checklist); every project with a `ui` config.
 Part of: story #343 (4 steps and every gap of its log), before the first project's switch.
 Owner decisions: #343 log 29-11 (drafter, reference shots, pick-now, targets on the story, out of git; the spec
@@ -23,7 +24,10 @@ Owner decisions: #343 log 29-11 (drafter, reference shots, pick-now, targets on 
      step and this repository's config in the same PR.
   5. All of #343 before the first project's switch, built in ordered parts, the path to saved targets first.
   Learned in the #404 mock run (01-12): the drafter looks at every shot before it reports, and draws every state the
-  spec lists (none is optional).
+  spec lists (none is optional). Its 3 reference redraws per panel came out near-identical: the ux-reviewer has no
+  web access and redrew from memory in our tokens with our data (#343 log 01-12). So a reference is a live shot or a
+  picture the researcher fetched, in the product's own look; a redraw (login pages only) keeps the product's layout,
+  density and colours, never our tokens; one part's references differ visibly, or fewer than 2 real options is said.
 Values and tests: [screen-targets-values](screen-targets-values.md) (Spec values, Test plan).
 
 ## Flow (skill `feature-build`, the screen path)
@@ -42,8 +46,12 @@ keeps the layout) keeps today's path: one drawing, the owner says what is off (r
    screen from the spec's Flow; each part has a name and a place ("top bar", "left rail").
 3. References: the ux-reviewer's reference mode shoots public pages of the picked products (`trickster shot`, crop per
    part with `--selector` or `--clip`), 2-3 pictures per part, each labelled `<part> · <product> · <page>` with one
-   line on what is better there. A page behind a login is redrawn in HTML on the kit (step 5's) and labelled
-   `redrawn from <product>, <page>`. It opens and looks at every picture it made before it reports.
+   line on what is better there. A reference is the product's real look: a live `trickster shot`, or a picture
+   `trickster:researcher` fetched (WebFetch: the ux-reviewer has no web access, so it never draws a reference from
+   memory). Only a page behind a login is redrawn in HTML, keeping the product's own layout, density and colours,
+   never the project's tokens or data, labelled `redrawn from <product>, <page>`. One part's references differ
+   visibly (layout, density or colour); near-identical ones count as one, and with fewer than 2 real options the
+   report says so (`<part>: fewer than 2 real options`) instead of padding. It looks at every picture before it reports.
 4. Reference pick: per part, the main conversation shows that part's pictures in the chat (rule `visual-templates`,
    "Showing screens"), then asks one question (the pick format below). The answers are the part's picks.
 5. Draft: the ux-reviewer's draft mode runs `trickster mockup init <dir>` (the kit loads `ui.tokens`), then draws 2
@@ -143,7 +151,9 @@ In [screen-targets-values](screen-targets-values.md): the shot journey, rules, s
 - A reference host not picked, a remote `http://` page, or a redirect off the picked host: refused, no picture
   (Spec values, "Allow list"); the reference mode reports the refusal, never retries another way.
 - A cookie banner or a sign-in wall on a public page: the picture shows it; the reference mode crops past it with
-  `--selector`, or redraws the page (labelled) and says so.
+  `--selector`, or redraws the page (labelled, in the product's look) and says so.
+- No live shot and no fetched picture for a part (and no login page to redraw): that part has fewer than 2 real
+  options and the report says so; the owner names another product or page, never a redraw from memory.
 - `--selector` matching nothing, `--clip` outside the page: exit 1, no png (never a blank picture).
 - `ui.tokens` unset, missing, outside the repository, or a module with neither `rootCss()` nor a token object:
   `trickster mockup init` refuses naming the key and the file; no kit written.
