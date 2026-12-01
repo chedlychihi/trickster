@@ -192,3 +192,32 @@ test("a wrapped harmless call, wrapper words as data, a here-doc message and xar
     "git commit -F - <<'EOF'\nfix: the hook\n\nA second line.\nEOF"], "Bash");
   allowsAll(["git commit -m 'a\u00a0-n'"], "PowerShell");
 });
+
+// #391 security review round 4 (F1-F3, L4): each bypass refused through stdin; the guards after them stay allowed
+test("refuses a git hook skip whose wrapper option is unclear, even when its value names a program", { timeout: 90000 }, () => {
+  refusesAll(["env --u gh git commit -n", "env --un gh git commit -n", "env --u node git push --no-verify",
+    "nohup env --u gh git commit -n", "env --u git sh -c 'git commit -n'"], "Bash", SKIPS);
+  refusesAll(["echo a | xargs -rI gh git commit -n"], "Bash", XARGS);
+  refusesAll(["env --u gh git diff --output=o.txt"], "Bash", OUTPUT);
+  refusesAll(["env --u gh trickster setup"], "Bash", SETUP, true);
+});
+
+test("Bash keeps a blank PowerShell splits on inside its word, so the value flag before it does not swallow the flag", { timeout: 90000 }, () => {
+  const commands = ["\u00a0", "\f", "\v", "\u3000", "\u0085"].map((blank) => `git commit -m ${blank} -n`);
+  refusesAll([...commands, "git commit -m \u00a0 --no-verify"], "Bash", SKIPS);
+  refusesAll(commands, null, SKIPS);
+});
+
+test("Bash keeps a lone CR inside its word, so the value flag before it does not swallow the flag", { timeout: 30000 }, () => {
+  refusesAll(["git commit -m x -m \r -n"], "Bash", SKIPS);
+  refusesAll(["git commit -m x -m \r -n"], null, SKIPS);
+});
+
+test("refuses a shell -c under xargs whose script holds the replace string or git", { timeout: 60000 }, () => {
+  refusesAll(["echo 'commit -n' | xargs -I{} sh -c 'git {}'", "echo a | xargs -I{} bash -c 'git {}'",
+    "echo -n | xargs sh -c 'git commit \"$@\"' x"], "Bash", XARGS);
+});
+
+test("a read-only git log with the replace string after --, and an xargs shell script without git, stay allowed", { timeout: 60000 }, () => {
+  allowsAll(["find . -print0 | xargs -0I{} git log -- {}", "env --u X git log -1", "ls | xargs -n1 sh -c 'echo hi'"], "Bash");
+});
