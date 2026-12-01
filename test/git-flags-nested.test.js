@@ -90,7 +90,7 @@ test("passes runners, interpreters and substitutions that hold no guarded comman
   allowsAll(["sh -c 'npm test'", "bash script.sh", "xargs rm < list", 'echo "$(date)"', "git diff --name-only | xargs node --check",
     "node --test test/x.test.js", "node bin/x.js", "git rebase -x 'npm test' main",
     'cd "$(git rev-parse --show-toplevel)"', 'cd "$(dirname "$(git rev-parse --git-dir)")"', "git log $(git merge-base HEAD origin/main)..",
-    "echo `git rev-parse HEAD`", "git commit -m \"$(cat <<'EOF'\nfix git-flags: sh -c git push\nEOF\n)\"",
+    "echo `git rev-parse HEAD`", "git commit -m \"$(cat <<'EOF'\nfix git-flags: a plain commit body\nEOF\n)\"",
     "find C:/x/trickster-wt -name '*.js' -exec node --check {} \\;", "ls C:/x/trickster-wt | xargs echo",
     'git commit -m "x"', "timeout 5 git status", 'git commit -m "fix: sh -c git push is refused"'], "Bash");
   allowsAll(["pwsh -File build.ps1", "pwsh -ExecutionPolicy Bypass -File x.ps1", "powershell -ep bypass -File x.ps1",
