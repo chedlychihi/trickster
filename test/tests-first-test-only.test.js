@@ -86,3 +86,97 @@ test("feature tests: .claude and runtime paths are code whatever the letter case
   const one = (file) => ({ config: laned, commits: [{ hash: "r", subject: "Change", files: [file], added: [file] }] });
   for (const file of [".CLAUDE/agents/e.test.md", ".Claude/commands/e.test.md", "Scripts/e.test.js"]) assert.ok(checkFeatureTests(feature(one(file))).length, file);
 });
+
+// ---------- #353: the tests-written fact is per branch; a docs-only branch is exempt (docs/specs/tests-fact-per-branch.md)
+const fact = (branch, commit = "t") => ({ data: { branch, commit } });
+const testsFirst = { hash: "t", subject: "Tests first: x (failing)", files: ["test/x.test.js"], added: ["test/x.test.js"] };
+const code = { hash: "c", subject: "Build x", files: ["src/x.js"], added: ["src/x.js"] };
+const onBranch = (extra = {}) => feature({ branch: "fix/this", commits: [...history, testsFirst, code], ...extra });
+
+test("feature tests: a fact of another branch is a missing fact for this branch; this branch's own fact passes", () => {
+  assert.deepEqual(checkFeatureTests(onBranch({ fact: fact("fix/this"), factCommit: "t" })), []);
+  const other = checkFeatureTests(onBranch({ fact: fact("fix/older"), factCommit: "t" }));
+  assert.ok(other.includes("missing tests-written fact"), other.join("; "));
+});
+
+test("feature tests: a fact naming this branch whose commit is not on this branch does not qualify", () => {
+  const problems = checkFeatureTests(onBranch({ fact: fact("fix/this", "elsewhere"), factCommit: "elsewhere" }));
+  assert.ok(problems.includes("tests-written commit is not a qualifying Tests first: commit on this branch"), problems.join("; "));
+});
+
+test("feature tests: a docs-only branch (docs/specs files, a base sync) needs no Tests first and no fact", () => {
+  const docs = { hash: "d", subject: "Spec", files: ["docs/specs/x.md"], added: ["docs/specs/x.md"] };
+  const sync = { hash: "m", subject: "Merge main", files: ["src/base.js"], merge: true, own: [] };
+  assert.deepEqual(checkFeatureTests(feature({ commits: [docs] })), []);
+  assert.deepEqual(checkFeatureTests(feature({ commits: [docs, sync] })), [], "main's code arriving by a sync is not this branch's code");
+  assert.deepEqual(checkFeatureTests(feature({ commits: [docs], fact: fact("fix/older", "gone") })), [], "even a stale fact");
+});
+
+test("feature tests: no docs-only exemption when any commit holds code: a revert, a sync's own code, a runtime path under docs/, another letter case", () => {
+  const rt = withDefaults({ branches: { base: "main" }, runtime: { paths: ["src/", "docs/gen/"] } });
+  const docs = { hash: "d", subject: "Spec", files: ["docs/specs/x.md"], added: ["docs/specs/x.md"] };
+  const revert = { hash: "r", subject: "Revert x", files: ["src/x.js"], added: [] };
+  const attacks = {
+    "code then its revert (net zero)": [code, revert, docs],
+    "a sync bringing its own code": [docs, { hash: "m", subject: "Merge main", files: ["src/evil.js"], merge: true, own: ["src/evil.js"] }],
+    "code renamed under a runtime docs/ folder": [docs, { hash: "g", subject: "Move", files: ["docs/gen/load.js"], added: ["docs/gen/load.js"] }],
+    "the same folder in another letter case": [docs, { hash: "g", subject: "Move", files: ["DOCS/gen/load.js"], added: ["DOCS/gen/load.js"] }],
+    "config beside docs": [docs, { hash: "c", subject: "Keys", files: ["trickster.config.json"] }],
+  };
+  assert.deepEqual(checkFeatureTests(feature({ config: rt, commits: [docs] })), [], "the same config exempts plain docs");
+  for (const [name, commits] of Object.entries(attacks)) assert.ok(checkFeatureTests(feature({ config: rt, commits })).length, name);
+});
+
+// Real git: inspectFeatureTests reads the fact of the story's own branch and judges docs-only over every commit.
+test("feature tests: real git, the fact is read per branch and a docs-only branch with a base sync passes, a revert does not (#353)", () => {
+  const fs = require("node:fs");
+  const os = require("node:os");
+  const path = require("node:path");
+  const { execFileSync } = require("node:child_process");
+  const { inspectFeatureTests } = require("../scripts/checks/feature-tests");
+  const Facts = require("../scripts/story/facts");
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "trk fact é "));
+  const git = (...args) => execFileSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8", stdio: "pipe" });
+  const write = (name, body) => { fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true }); fs.writeFileSync(path.join(root, name), body); };
+  const commit = (message) => { git("add", "."); git("commit", "-q", "-m", message); return git("rev-parse", "HEAD").trim(); };
+  const factsFile = path.join(root, "facts.jsonl");
+  const store = { config, factsFile, clone: () => "" };
+  const record = (branch, commitSha) => Facts.appendFact(factsFile, { story: "1", kind: "tests-written", by: "test-writer", data: { branch, commit: commitSha, failing: 1 } });
+  const verdict = (branch) => inspectFeatureTests(root, store, { id: 1, kind: "feature", link: { branch } });
+  try {
+    git("init", "-q", "-b", "main");
+    write("src/a.js", "v1\n");
+    commit("first");
+    git("switch", "-q", "-c", "fix/old", "main");
+    write("test/old.test.js", "t\n");
+    const oldTests = commit("Tests first: old (failing)");
+    git("switch", "-q", "-c", "fix/new", "main");
+    write("test/new.test.js", "t\n");
+    const newTests = commit("Tests first: new (failing)");
+    write("src/new.js", "code\n");
+    commit("Build new");
+    git("switch", "-q", "-c", "docs/only", "main");
+    write("docs/specs/x.md", "spec\n");
+    commit("Spec x");
+    git("switch", "-q", "-c", "fix/revert", "main");
+    write("src/gone.js", "x\n");
+    commit("Add gone");
+    git("revert", "--no-edit", "HEAD");
+    write("docs/specs/y.md", "spec\n");
+    commit("Spec y");
+    git("switch", "-q", "main");
+    write("src/a.js", "v2\n");
+    commit("base moves");
+    for (const name of ["docs/only", "fix/revert"]) { git("switch", "-q", name); git("merge", "-q", "--no-edit", "main"); }
+    record("fix/old", oldTests);
+    assert.ok(verdict("fix/new").includes("missing tests-written fact"), "a fact only of fix/old");
+    record("fix/new", newTests);
+    assert.deepEqual(verdict("fix/new"), [], "its own fact");
+    record("fix/old", oldTests);
+    assert.deepEqual(verdict("fix/new"), [], "a newer fact of another branch changes nothing");
+    assert.deepEqual(verdict("docs/only"), [], "docs plus a sync of main's code");
+    assert.ok(verdict("fix/revert").length, "code added then reverted still counts");
+  } finally {
+    try { fs.rmSync(root, { recursive: true, force: true, maxRetries: 5 }); } catch { /* never throws */ }
+  }
+});
