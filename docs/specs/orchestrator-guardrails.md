@@ -75,8 +75,9 @@ Detail per part: `docs/specs/orchestrator-guardrails-parts.md` (behaviour and te
 
 Config keys, their defaults and the migration (the behaviour per part: the parts file's Spec values):
 
-- `review: { fixRounds: 2, secondOpinion: "off", directMaxLines: 5 }` (`fixRounds` 1..5, `secondOpinion`
-  "off"|"codex", `directMaxLines` 0..20, 0 turns Part 9 off).
+- `review: { fixRounds: 2, secondOpinion: "off", directMaxLines: 5, reviewers: [] }` (`fixRounds` 1..5,
+  `secondOpinion` "off"|"codex", `directMaxLines` 0..20, 0 turns Part 9 off; `reviewers`: the project's own
+  reviewer agent names, added to the core reviewer roles of Part 0).
 - `codex.timeoutMinutes`: default 15 (today's fallback in `scripts/codex/settings.js`, now named in the spec and
   read by `codex review` too).
 - `models: { escalate: ["sonnet", "opus", "second-opinion"] }` plus optional `<role>: "haiku"|"sonnet"|"opus"`
@@ -118,6 +119,10 @@ Config keys, their defaults and the migration (the behaviour per part: the parts
 - `SendMessage` names its agent by name or agent id (`to`); a send by another name for the same agent is not
   matched. Builders are started without a name, so their id is the address the orchestrate skill uses.
 - Spend numbers (Part 7) are as good as #26's estimates.
+- A script that edits the story store or the facts file directly (not through the CLI) can fake an answer or a
+  reset; the gates read what the store says.
+- The agent-stop hook stays fail open: when it fails, no verdict fact and no question are written for that stop
+  (a `hook-failed` fact is); the next stop or start recomputes `rounds()` from the facts that exist.
 
 ## Decided by the spec writer (owner, check)
 
@@ -148,7 +153,9 @@ Config keys, their defaults and the migration (the behaviour per part: the parts
 `SendMessage`), `scripts/story/route.js` (`rounds()`, required roles), `scripts/story/fact-lines.js` (`[lens=]`),
 `scripts/story/facts.js` (`verdictAt` per role list), `scripts/story/steps.js`, `scripts/story/cli-inbox.js` and
 `scripts/story/resolve.js` (the answers' effects), `scripts/story/cards.js`, new `scripts/story/card-guards.js`,
-`scripts/story/needs-you.js` (`awayPlan` skip), `scripts/dashboard/actions.js` (the button's ruling),
+`scripts/story/needs-you.js` (`awayPlan` skip), `scripts/dashboard/actions.js` and `server.js` (the button's ruling, its same-origin bar),
+`scripts/hooks/fact-guard.js` and `scripts/story/call-log.js` (`story answer` from an agent), `scripts/story/cli.js`
+(tick, step-done and resolve of the question refused),
 `scripts/ship/` (auto-ship, train, merge gate, the ship command's refusals), `scripts/codex/` (new `review.js`,
 `cli.js`), `scripts/lib/config.js`, new `scripts/lib/config-guardrails.js`, `scripts/lib/migrations.js`; agents
 `security-reviewer`, `card-reviewer`, `builder`; new rules `lens-windows-process`, `lens-performance`; skills

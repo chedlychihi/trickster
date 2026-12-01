@@ -12,15 +12,25 @@ Each part's tests are its PR's first commit (`Tests first: …`), verified faili
 
 - Verdict line: `verdict: APPROVED|CHANGES|BLOCKED sha=<full sha> [lens=<name>]` (`fact-lines.js`); the report's
   role is `<agent>` or `<agent>/<lens>`. Rules `lens-windows-process` and `lens-performance` hold the lens
-  checklists of `work-router-parts.md`; the orchestrate skill starts the risky route's two lens briefs.
+  checklists of `work-router-parts.md`; the orchestrate skill starts the risky route's two lens briefs. The
+  agent-started fact keeps the brief's `Lens: <name>` line; a verdict whose `[lens=]` is not that brief's lens (or
+  has a lens its brief lacked) is not valid and falls under fail closed below.
+- Reviewer roles, a listed set: `card-reviewer`, `security-reviewer`, `ux-reviewer`, `isolation-reviewer`, and the
+  project's own reviewer agents in `review.reviewers` (config). Only these stops give verdict facts or fail-closed
+  rounds; any other role's verdict line is a finding.
 - Fail closed (decision 17): a reviewer-role stop whose report has no valid verdict fact (missing, malformed, a
   short sha, a sha that is not the branch's full head) writes a `verdict` fact `{ role, verdict: "CHANGES", sha:
   <the full head, or "unknown" when the branch does not resolve>, why: "no valid verdict line" }`. It counts as a
   CHANGES round on that sha and can never approve (`verdictAt` reads only a 40-64 hex sha). The bare "APPROVED"
   first line (`agents-status.js:218`) no longer approves anything.
 - `rounds(facts, steps)` in `route.js`: verdict facts grouped by sha in order; a round is CHANGES when any of its
-  verdicts is, BLOCKED when all are BLOCKED (not counted), else APPROVED. Counting starts after the story's latest
-  `merged` fact or answered round-cap question, whichever is later; a re-route or card save does not reset it.
+  verdicts is CHANGES, or is BLOCKED with findings (its report names at least one `file:line`); BLOCKED with no
+  finding is not counted; else APPROVED. Each `sha: "unknown"` fact is a round of its own (never grouped).
+- Resets, fail closed: counting starts after the story's latest `merged` fact written by the hook or the merge
+  command (a `via: forced` fact, e.g. `story fact … merged --force`, never resets; forced verdict facts are ignored),
+  or after a round-cap question step written by the hook and answered through `story answer` with one of the four
+  words plus its `decision` entry `source: owner…`, whichever is later. A hand-added question step, a re-route or a
+  card save resets nothing.
 - The question: after `review.fixRounds` (default 2) fix rounds, the next CHANGES round makes the agent-stop hook
   add the `question` step of `work-router.md` Spec values (its text, the 2000-code-point cut, `more: <hand-off>`),
   one per story while open; later findings on its sha join it.
@@ -29,13 +39,23 @@ Each part's tests are its PR's first commit (`Tests first: …`), verified faili
   accept = each open finding one Inbox idea, `approved` `via: forced`; split = the findings to a new story, then as
   accept; drop = the step resolved, `gh pr close <n> --comment <reason>` (an argument array), the story resolved
   `wont-do` (reason required, at most 200 characters), the branch kept. Each answer resolves the step first.
+- No agent answers, fail closed: `story answer` on a round-cap question is refused under `TRICKSTER_AGENT`; the
+  fact-guard hook refuses (exit 2) a Bash or PowerShell input that carries an `agent_id` and runs `story answer`;
+  the call log's agent check (`call-log.js` `caller()`) covers `story answer` as it covers `story fact|set`.
+- Only `story answer` closes it: `step-done`, `tick`, `untick` and `resolve` of a round-cap question are refused:
+  `#<id>.<step> is a round-cap question: answer it (trickster story answer <id>.<step> "more|accept|split|drop")`.
+- After accept or split: the forced `approved` never starts auto-ship and the merge train skips the story; it merges
+  only by the owner's own `trickster merge <pr>`.
 - The dashboard's answer button (`scripts/dashboard/actions.js` `answer`): on a story whose open needs-you line is
   a round-cap question, the text must be one of the four answers (else 400 naming them) and goes through the same
   step answer, `source: owner (dashboard <at>)`; it is the ruling, as in chat. Other questions keep today's path.
-- Away: `awayPlan` skips a story with an open round-cap question (stage stays Review) and plans the next one.
+  The answer route gets the Look OK and Undo bar in `server.js` (same-origin `Origin` and `Sec-Fetch-Site`): 403
+  otherwise, the question left open.
+- Away: `awayPlan` skips a story with an open round-cap question (stage stays Review) and plans the next one; Away
+  never auto-ships such a story.
 Tests (`test/journeys/guardrails-rounds.test.js`, `test/work-router.test.js` unit):
 - CHANGES rounds on three shas → one question step and a needs-you line; two roles' CHANGES on one sha → one round;
-  BLOCKED, CHANGES, BLOCKED, CHANGES → no question; one more CHANGES → the question.
+  BLOCKED (no finding), CHANGES, BLOCKED (no finding), CHANGES → no question; one more CHANGES → the question.
 - A reviewer report with no verdict line, a short sha, or an old sha → a CHANGES verdict fact on the head, counted;
   a bare "APPROVED" first line → no `approved`.
 - `[lens=performance]` → role `card-reviewer/performance`; a bad lens name → a finding, the fail-closed fact.
@@ -44,6 +64,12 @@ Tests (`test/journeys/guardrails-rounds.test.js`, `test/work-router.test.js` uni
   under `TRICKSTER_AGENT` → refused.
 - Dashboard answer `more` on a round-cap question → the step answered, `source: owner (dashboard …)`; `maybe` →
   400 naming the four answers. Away: the story is skipped. Unit: `rounds()` grouping and both resets.
+- Threat rows (security pre-check 01-12): fact-guard on an `agent_id` Bash input running `story answer` → exit 2;
+  a CLI `story answer` after a logged agent call → refused; tick, untick, step-done and resolve of the question →
+  refused; a hand-added answered question and a forced `merged` → no reset; BLOCKED with a `file:line` finding →
+  counted, without → not; two `sha=unknown` stops → two rounds; a non-listed role's verdict line → a finding, no
+  fact; a `[lens=]` not matching its brief → the fail-closed fact; the dashboard answer with no `Sec-Fetch-Site` →
+  403, question open; accept → no auto-ship, the train skips it; Away with an open question → no auto-ship.
 
 ### Part 1, the cap in code
 
