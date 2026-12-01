@@ -121,7 +121,7 @@ Decided by the spec writer (owner, check): rounds count from the story's latest 
     `resolve.js`); the findings stay in its log; the branch is kept (owner 28-11).
   Each answer resolves the question step first: a story with an open step can neither merge nor be resolved
   (`sync.js:89-91`, `resolve.js:17-18`). The question replaces the card-reviewer's "Ruling: …" steps.
-- Verdict line: `verdict: APPROVED|CHANGES|BLOCKED sha=<sha> [lens=<name>]`; `report.role` = `<agent>` or
+- Verdict line: `verdict: APPROVED|CHANGES|BLOCKED sha=<full 40-character head sha> [lens=<name>]`; `report.role` = `<agent>` or
   `<agent>/<lens>`. Required roles: tiny `card-reviewer`; normal `card-reviewer` (+ `ux-reviewer` when it runs
   today); risky `card-reviewer`, `security-reviewer`, `card-reviewer/windows-process`, `card-reviewer/performance`
   (+ `ux-reviewer` on a screen change).
