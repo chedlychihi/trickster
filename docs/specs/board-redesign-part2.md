@@ -85,7 +85,7 @@ Orange (`you`) is only for what waits on the owner; a part an agent works on is 
 
 ### Card description (#385, owner 01-12)
 - A rich card (every column but Next) shows the story's details under its title in `[data-card-desc]`: the whole text,
-  escaped, and the same text in its `title` (full text on hover). No details: no element.
+  escaped, and the same text in its `title` (full text on hover). No details, or only whitespace: no element (the text is trimmed).
 - `board.css` clamps it to 2 lines with an ellipsis (`-webkit-line-clamp: 2`); desktop only. The look is checked by a shot.
 - Tests: `test/board-redesign-cards.test.js` "card description: …" (text and title, none without details, escaped, the clamp rule).
 
