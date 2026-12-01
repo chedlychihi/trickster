@@ -142,7 +142,7 @@ async function collect(root, text, { env = process.env } = {}) {
       if (required || tests.length) record(store, job, "tests-written", { commit: testsCommit, failing });
       record(store, job, "built", { commit: head, report: job.report });
       // Final lanes use the source clone's config, so a changed config needs its own check.
-      if (!changed.includes(CONFIG_FILE)) Status.save({ trust }, head, checked.lanes);
+      if (!changed.includes(CONFIG_FILE)) Status.save({ trust }, head, checked.lanes, { root: stage });
       return done;
     } catch (error) {
       if (error.red) {
