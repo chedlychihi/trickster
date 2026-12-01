@@ -12,7 +12,13 @@ function read(file) {
     return [];
   }
 }
-function appendRun(ctx, kind, { sha, lanes = [], status = "red", reason, started }) {
+/** A red check or ship as retro entries (#395): one per red lane in one write; red: [{ lane, test | text }]; never throws */
+function recordRed(ctx, kind, { red, reason, story }) {
+  const log = path.join(ctx.state, "runs.jsonl");
+  const rows = red?.length ? red : [{ lane: kind === "ship" ? "ship" : reason || "check", text: reason || "red" }];
+  require("../story/retro-log").recordFor(ctx, rows.map((one) => ({ signal: `red-${kind}`, subject: one.lane, cause: `${kind} red: ${one.lane}`, evidence: `${one.test || one.text || "red"}; log ${log}`, by: kind })), { story });
+}
+function appendRun(ctx, kind, { sha, lanes = [], status = "red", reason, started, red, story }) {
   const file = path.join(ctx.state, "runs.jsonl");
   withLock(file, () => {
     const rows = retainRuns(read(file), ctx.config.state);
@@ -20,6 +26,7 @@ function appendRun(ctx, kind, { sha, lanes = [], status = "red", reason, started
     // one atomic rewrite with the new row: a crash leaves the old log, never a half row
     writeText(file, [...rows, row].map((item) => `${JSON.stringify(item)}\n`).join(""));
   });
+  if (status === "red" && ["check", "ship"].includes(kind)) recordRed(ctx, kind, { red, reason, story });
 }
 function main(args, cwd = process.cwd()) {
   let last = 20;

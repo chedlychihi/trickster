@@ -71,7 +71,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
   const started = Date.now();
   const before = source(ctx.root);
   const times = [];
-  let names = [], code = 1, certified = false, stopped = false, reason;
+  let names = [], code = 1, certified = false, stopped = false, reason, results = [];
   try {
     const unapproved = unapprovedLanes(ctx, opts);
     if (unapproved.length) {
@@ -99,7 +99,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     const saved = approved && !before.dirty && !opts.all && !opts.lane && Status.reusable(ctx, before.sha, checked);
     if (saved) console.log(`Reused green check of ${before.sha}`);
     else {
-      const results = await lanes(ctx, plan, { failFast: opts.failFast, times });
+      results = await lanes(ctx, plan, { failFast: opts.failFast, times });
       if (stopped = results.some((item) => item.status === "stopped")) return { code, sha: before.sha, lanes: names };
       if (custom && !results.some((item) => item.status === "red")) {
         const result = await runLane(ctx.root, { name: "local-check", command: ctx.config.prGate.localCheck }, { trust: ctx.trust, pass: ctx.config.env.pass, keep: ["TRICKSTER_HEAVY_HELD"] }); // it may run trickster check itself
@@ -131,7 +131,10 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     const slowest = slowestLine(times);
     if (slowest) console.log(slowest);
     if (code !== 0 && !certified) Status.invalidate(ctx, before.sha);
-    appendRun(ctx, "check", { sha: before.sha, lanes: names, status: code === 0 ? "green" : stopped ? "stopped" : "red", reason, started });
+    // the red lanes with their first failing test: the retro's red-check entries (#395); ship reads ctx.redLanes
+    const red = results.filter((item) => item.status === "red").map((item) => ({ lane: item.name, test: require("../lib/failing-tests").failing(item.output)[0] || item.reason }));
+    ctx.redLanes = red.map((one) => one.lane);
+    appendRun(ctx, "check", { sha: before.sha, lanes: names, status: code === 0 ? "green" : stopped ? "stopped" : "red", reason, started, red, story: opts.story });
   }
 }
 

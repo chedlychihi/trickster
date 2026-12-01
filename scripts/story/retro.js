@@ -91,7 +91,7 @@ ${SECTIONS.map(section).join("\n")}
 const retrosIn = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((name) => /^\d{4}-\d{2}-\d{2}\.json$/.test(name)).sort() : []);
 const localDay = (time) => { const day = new Date(time); return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`; };
 
-function run(args, store, { env = process.env, out = console.log, err = console.error } = {}) {
+function run(args, store, { env = process.env, out = console.log, err = console.error, caller = () => env.TRICKSTER_AGENT } = {}) {
   const option = (name) => { const at = args.indexOf(name); return at < 0 ? undefined : args[at + 1]; };
   const dir = path.join(store.dir, "retros");
   const fail = (line) => { err(line); return 1; };
@@ -116,9 +116,13 @@ function run(args, store, { env = process.env, out = console.log, err = console.
       gathered.numbers = { mergesPerDay: delivery.mergesPerDay, releasesPerWeek: delivery.releasesPerWeek, leadMedian: delivery.lead.median, changeFailurePct: delivery.changeFailurePct, restoreMinutes: delivery.restoreMinutes,
         wipMax: delivery.wip.max, throughput: delivery.throughput, readyWaitMax: parallelism.readyWaitMax, buildersMax: parallelism.builders.max, buildersAvg: parallelism.builders.avg,
         medianTotal: lifecycle.medianTotal, reopened: gathered.stories.reopened.length, playbookFixes: gathered.stories.playbookFixes.length };
+      const intake = require("./retro-log");
+      gathered.problems = intake.openProblems(list.items);
+      gathered.oldProblemStories = intake.oldProblemStories(list.items);
+      Object.assign(gathered.numbers, { problems: gathered.problems.length, problemRepeats: gathered.problems.reduce((sum, one) => sum + one.count, 0) });
       const file = option("--out") || path.join(dir, "gathered.json");
       writeJson(file, gathered);
-      out(`Gathered since ${since}: ${lifecycle.merged.length} stories done, ${delivery.merged} merged PRs -> ${file}`);
+      out(`Gathered since ${since}: ${lifecycle.merged.length} stories done, ${delivery.merged} merged PRs -> ${file}, ${gathered.problems.length} open problems`);
       return 0;
     }
     case "report": {
@@ -129,7 +133,9 @@ function run(args, store, { env = process.env, out = console.log, err = console.
       const before = retrosIn(dir).filter((name) => name < `${date}.json`).at(-1);
       const previous = before ? readJson(path.join(dir, before), null) : null;
       const numbers = input.numbers || {};
-      const report = { date, findings: input.findings, sections: Object.fromEntries(SECTIONS.map((name) => [name, input.sections[name]])), numbers,
+      const gatheredFile = readJson(option("--gathered") || path.join(dir, "gathered.json"), null);
+      const problems = (gatheredFile?.problems || []).map(({ story, signal, subject, at, count, lastAt }) => ({ story, signal, subject, at, count, lastAt }));
+      const report = { date, gatheredAt: gatheredFile?.gatheredAt || null, problems, findings: input.findings, sections: Object.fromEntries(SECTIONS.map((name) => [name, input.sections[name]])), numbers,
         trend: trend(numbers, previous?.numbers), picksHelped: picksHelped(previous?.picks, numbers, previous?.numbers || null), picks: [] };
       const file = path.join(dir, `${date}.json`);
       writeJson(file, report);
@@ -163,6 +169,28 @@ function run(args, store, { env = process.env, out = console.log, err = console.
       writeJson(file, { ...report, picks: chosen.map((one) => ({ id: one.id, metric: one.metric })) });
       return 0;
     }
+    case "log": {
+      const { SIGNALS, recordProblems } = require("./retro-log");
+      const signal = option("--signal");
+      const missing = ["--signal", "--subject", "--evidence"].filter((name) => !option(name));
+      if (missing.length) return fail(`A retro entry needs ${missing.join(", ")}: trickster story retro log [<id>] --signal <signal> --subject <what> --cause "<text>" --evidence "<text>"`);
+      if (!SIGNALS.includes(signal)) return fail(`A signal is one of: ${SIGNALS.join(", ")}`);
+      if (env.TRICKSTER_AGENT && signal !== "correction") return fail(`trickster story retro log: a subagent writes only correction entries; ${signal} belongs to its hook or tool`);
+      const by = env.TRICKSTER_AGENT || "claude";
+      const done = recordProblems(store, [{ story: args[1] && !args[1].startsWith("--") ? args[1] : null, signal, subject: option("--subject"), cause: option("--cause") || signal, evidence: option("--evidence"), by }]);
+      if (done.error) return 1;
+      out(`Retro entry recorded: ${signal} ${option("--subject")}`);
+      return 0;
+    }
+    case "close": {
+      if (caller()) return fail("trickster story retro close: only the main conversation closes problems (a subagent never does)");
+      const report = readJson(option("--report") || "", null);
+      if (!report?.date) return fail("No report file (--report)");
+      const done = require("./retro-log").close(store, report);
+      if (done.error) return fail(done.error);
+      out(`Retro ${report.date}: ${done.closed} problems closed, ${done.left} left open (repeated after the gather)`);
+      return 0;
+    }
     case "due": {
       let user = "";
       try { user = ghJson(["api", "user"], { env })?.login || ""; } catch { /* no login: not the owner */ }
@@ -172,7 +200,7 @@ function run(args, store, { env = process.env, out = console.log, err = console.
       if (!added.length) out("No retro due");
       return 0;
     }
-    default: return fail("Usage: trickster story retro gather | report --findings <file> | page --report <file> | pick --report <file> --ids f1,f3 | due");
+    default: return fail("Usage: trickster story retro gather | report --findings <file> | page --report <file> | pick --report <file> --ids f1,f3 | due | log [<id>] --signal <s> --subject <s> --cause <text> --evidence <text> | close --report <file>");
   }
 }
 

@@ -23,9 +23,7 @@ const WORKTREES = { prefix: "trickster-merge-", label: "Merge gate" };
 const BASELINES = ["doc-sizes.json", "near-copies.json", "test-quality.json"];
 const VERSION_FILES = ["package.json", ".claude-plugin/plugin.json"];
 const warn = (line) => console.log(`Merge gate: warning: ${line}`);
-// The failing tests a lane printed (node --test "✖ name (12ms)", TAP "not ok 3 - name"), at most 10
-const failing = (output) => [...new Set(String(output || "").split(/\r?\n/)
-  .map((line) => /^\s*(?:✖|not ok \d+ -)\s+(.+?)(?:\s+\([\d.]+m?s\))?$/.exec(line)?.[1]).filter(Boolean))].slice(0, 10);
+const { failing } = require("../lib/failing-tests");
 // A red the gate found on the commit (a lane, or the audit): a train splits on it; any other error stops the train
 const redError = (text, lane, tests) => Object.assign(new Error(text), { red: { lane, tests } });
 
@@ -74,7 +72,7 @@ function tempMerge(root, base, sha) {
   try { tree = git(root, "merge-tree", "--write-tree", "--name-only", "--no-messages", remoteBase(base), sha).split(/\r?\n/)[0]; } catch (error) {
     if (error.status !== 1) throw error;
     const files = String(error.stdout || "").split(/\r?\n/).slice(1).filter(Boolean);
-    throw new Error(`Merge gate: ${sha.slice(0, 7)} is behind ${base} and conflicts with it in ${files.join(", ") || "its files"}; merge ${base} into the branch and ship again`);
+    throw Object.assign(new Error(`Merge gate: ${sha.slice(0, 7)} is behind ${base} and conflicts with it in ${files.join(", ") || "its files"}; merge ${base} into the branch and ship again`), { conflict: { base, files: files.length ? files : ["its files"] } });
   }
   return git(root, "commit-tree", tree, "-p", sha, "-p", remoteBase(base), "-m", `trickster merge gate: ${base} into ${sha.slice(0, 7)}`);
 }
