@@ -4,7 +4,7 @@
 const { STAGES } = require("../story/stages");
 const { esc, took, day } = require("./html");
 const { stageColour } = require("./stages");
-const { dayLabel } = require("./after-merge");
+const { dayLabel } = require("./html");
 
 const stepsOf = (stages) => stages.filter((stage) => !["todo", "hold"].includes(stage.id));
 const placeOf = (stage) => (stage === "todo" ? "inbox" : stage);

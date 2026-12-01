@@ -1,7 +1,7 @@
 // Running and finished checks share one rule, including a record left behind by a crashed check process.
 const fs = require("node:fs");
 const path = require("node:path");
-const { esc, ago } = require("./html");
+const { esc, ago, laneTime } = require("./html");
 const { roleColour } = require("./roles");
 const { stageGlyph } = require("./stages");
 const { waitingIn } = require("./registry");
@@ -54,7 +54,7 @@ function checkRow(run, state, registry) {
   const stopping = fs.existsSync(path.join(state.store.dir, "checks", `${run.id}.stop`));
   const log = `/runs/${run.id}#${encodeURIComponent(run.lanes.find((lane) => lane.status === "running")?.name || run.lanes[0]?.name || "")}`;
   return `<article class="run-row" data-check-running="${esc(run.id)}" data-name="${esc(nameOf(run))}" data-state="${stopping ? "stopping" : "running"}"><div class="row"><b>${esc(nameOf(run))}</b>${storyPill(run.story, state, registry)}<span class="muted ellipsis">${esc(item?.title)}</span><span>${elapsed(run.at, state.now)}</span>${typical == null ? "" : `<span class="faint">usual ${minutes(typical)}</span>`}<span class="grow"></span><a class="button" href="${esc(log)}"${stopping ? ' aria-disabled="true" tabindex="-1"' : ""}>Log</a>${run.pid ? `<button data-stop${stopping ? " disabled" : ""}>${stopping ? "Stopping…" : "Stop"}</button>` : ""}</div>`
-    + `<div class="run-lanes">${run.lanes.map((lane) => `<span class="run-cell ${esc(lane.status)}">${esc(lane.name)} ${laneDot(lane)} ${lane.seconds == null ? "" : `${Math.floor(lane.seconds / 60)}:${String(Math.round(lane.seconds % 60)).padStart(2, "0")}`}</span>`).join("")}</div>${run.pid ? `<div data-stop-box hidden>Stop the check of ${esc(nameOf(run))}? Its result is lost. <button data-stop-send>Stop it</button><button data-stop-cancel>Keep running</button></div>` : ""}</article>`;
+    + `<div class="run-lanes">${run.lanes.map((lane) => `<span class="run-cell ${esc(lane.status)}">${esc(lane.name)} ${laneDot(lane)} ${lane.seconds == null ? "" : `${laneTime(lane.seconds)}`}</span>`).join("")}</div>${run.pid ? `<div data-stop-box hidden>Stop the check of ${esc(nameOf(run))}? Its result is lost. <button data-stop-send>Stop it</button><button data-stop-cancel>Keep running</button></div>` : ""}</article>`;
 }
 function agentRows(state, registry) {
   const agents = state.agents.map((agent) => `<article class="agent-row" data-agent="${esc(agent.role)}" style="--role:${roleColour(agent.role, state)}"><b>${esc(agent.role)}</b>${storyPill(agent.story, state, registry)}<span class="tool-line">${esc(agent.doing || agent.job)}</span><span class="faint">since ${elapsed(agent.since, state.now)}</span></article>`);

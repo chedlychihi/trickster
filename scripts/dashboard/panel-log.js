@@ -1,11 +1,9 @@
 // The story panel's Move log (with Undo last move and Move) and Log (#22's entries grouped by the stage the story was
 // in), and the text chips of a log line (docs/specs/dashboard-part4.md "Move log", "Log"). Pure; every text escaped
 // before a link or chip is made; only http(s) URLs become links. Tests: test/dashboard-part4.test.js.
-const { esc, day, icon } = require("./html");
+const { esc, day, icon, pad, dayLabel, githubPrUrl } = require("./html");
 const { stageGlyph } = require("./stages");
-const { dayLabel } = require("./after-merge");
 
-const pad = (n) => String(n).padStart(2, "0");
 const ddmm = (at) => (day(at) || "").slice(0, 5);
 const stamp = (at) => { const d = new Date(at); return Number.isNaN(d.getTime()) ? "" : `${dayLabel(at)}, ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const URL_TEXT = /https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)]/;
@@ -20,7 +18,7 @@ function decorate(text, { repo = null, prefixes = [] } = {}) {
   const chips = new RegExp(`(${URL_TEXT.source})|\\bPR #(\\d+)|(^|[^\\w&/])#(\\d+)\\b|\\b(${branch})`, "g");
   return esc(text).replace(chips, (all, url, pr, before, story, name) => {
     if (url) return `<a href="${url}" rel="noreferrer">${url}</a>`;
-    if (pr) return repo ? `<a href="${esc(`https://github.com/${repo}/pull/${pr}`)}">PR #${pr}</a>` : `<code>PR #${pr}</code>`;
+    if (pr) return githubPrUrl(repo, pr) ? `<a href="${esc(githubPrUrl(repo, pr))}">PR #${pr}</a>` : `<code>PR #${pr}</code>`;
     if (story) return `${before}<a href="/story/${story}">#${story}</a>`;
     return `<code>${name}</code>`;
   });
