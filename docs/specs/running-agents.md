@@ -33,5 +33,7 @@ Reproduced 01-12 (each start, SubagentStart, tool use and stop fed to the hook a
 
 ## Status
 
-Tests first: the "Tests first: #386 running agents (failing)" commit (5 failing, 2 guards passing). Open: who writes a
+Tests first: the "Tests first: #386 running agents (failing)" commit (5 failing, 2 guards passing). Built: (a), (b)
+and (c) pass (`resume` lists a storyless agent under its role and id; `start` lists an Agent with no `subagent_type` as
+`general-purpose`; `entryOf` and `begin` skip a `cloud` entry; the band marks it `data-cloud` and "cloud"). Open: who writes a
 cloud session's entry and takes it off when the session ends (the orchestrator at launch is the likely owner).
