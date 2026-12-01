@@ -108,9 +108,22 @@ test("ensure: a dashboard that exits before it starts is named as such, with its
 
 // Security round 4 lows (#377): the lock outlasts a holder's longest hold; a start that timed out leaves no child; a
 // spawn that failed is named, never taken for a start
-test("ensure: a second ensure waits for the lock longer than the first can hold it (stop + start)", { timeout: 20000 }, () => {
-  const { waits } = lib("dashboard", "ensure.js");
-  assert.ok(waits.lock > waits.stop + waits.start, JSON.stringify(waits));
+// the clock is moved, not waited on: Date.now jumps past a holder's longest hold while the lock is still held
+test("ensure: a second ensure waits for the lock longer than the first can hold it (stop + start)", { timeout: scaled(30000) }, async (t) => {
+  const p = project(t);
+  const state = path.join(p.main, ".trickster");
+  const { ensureDashboard, waits } = lib("dashboard", "ensure.js");
+  const held = await lib("lib", "artifacts.js").tryMachineLock(path.join(state, "dashboard-ensure.lock"), {});
+  t.after(() => held.release?.());
+  const realNow = Date.now.bind(Date);
+  let skip = 0;
+  t.mock.method(Date, "now", () => realNow() + skip);
+  const launcher = { alive: () => false, ping: async () => null, stop: async () => {}, start: async () => ({ pid: 1, port: 1, url: "http://started" }) };
+  const done = ensureDashboard({ main: p.main, state, mode: "Normal", code: { dir: p.dir, sha: SHA }, launcher });
+  skip = scaled(waits.stop) + scaled(waits.start) + 1000;
+  await new Promise((resolve) => setTimeout(resolve, 500)); // several lock tries past the holder's longest hold
+  await held.release();
+  assert.deepEqual(await done, { action: "started", line: "Dashboard: http://started" });
 });
 
 test("ensure: a dashboard that neither starts nor exits within the start wait is stopped", { timeout: scaled(60000) }, async (t) => {
@@ -122,9 +135,12 @@ test("ensure: a dashboard that neither starts nor exits within the start wait is
   fs.writeFileSync(path.join(code, "bin", "trickster.js"), `require("node:fs").writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); setInterval(() => {}, 1000);\n`);
   const pids = [];
   t.after(() => killIfOurs(pids, p.dir));
+  // the real start wait holds under load; the clock jumps past it only once the child is up, so the normal case is fast
   const { realLauncher, waits } = lib("dashboard", "ensure.js");
-  await assert.rejects(realLauncher(state, { ...waits, start: 3000 }).start(p.main, { dir: code, sha: SHA }), /did not start/);
-  await until(() => fs.existsSync(pidFile), undefined, "the child's pid");
+  const realNow = Date.now.bind(Date);
+  const clock = t.mock.method(Date, "now", () => realNow() + (fs.existsSync(pidFile) ? scaled(waits.start) : 0));
+  await assert.rejects(realLauncher(state).start(p.main, { dir: code, sha: SHA }), /did not start/);
+  clock.mock.restore();
   pids.push(Number(fs.readFileSync(pidFile, "utf8")));
   await until(() => !lib("lib", "parent-watch.js").pidAlive(pids[0]), undefined, "the child to be stopped");
 });

@@ -20,7 +20,7 @@ const sameFolder = (a, b) => Boolean(a && b) && real(a) !== null && real(a) === 
 const oneLine = (text) => String(text).replace(/\s+/g, " ").trim();
 // unscaled ms: a holder's longest hold is stop + start, so a second ensure waits that plus a stop's worth of headroom
 const STOP = 10000, START = 90000;
-const waits = { stop: STOP, start: START, lock: STOP + START + STOP };
+const waits = Object.freeze({ stop: STOP, start: START, lock: STOP + START + STOP });
 
 /** The real launcher: { alive(pid), ping(port) -> { pid, main, sha } | null, stop(pid), start(main, code) -> { pid, port, url } } */
 function realLauncher(state, { stop = waits.stop, start = waits.start } = {}) {
@@ -46,7 +46,7 @@ function realLauncher(state, { stop = waits.stop, start = waits.start } = {}) {
       try {
         await waitFor(() => { record = readJson(pidFile, null, { warn: () => {} }); return started() || exited !== null; }, scaled(start), `the dashboard did not start within ${start / 1000} s (trickster dashboard shows why)`);
       } catch (error) {
-        if (exited === null) try { process.kill(child.pid); } catch { /* gone meanwhile */ } // still ours: no exit event yet
+        if (exited === null) child.kill(); // still ours: no exit event yet
         throw error;
       }
       if (!started()) throw new Error(`the dashboard ${exited} before it started (trickster dashboard shows why)`);
