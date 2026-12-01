@@ -16,9 +16,9 @@ These six (today's dashboard, 1440x900, main v0.1.4-dev.86) are part 3's no-chan
 parts 4-6 and 10 (#404's, owner confirmed 01-12; on main with PR #204, then part 4's tests-first commit moves them into
 the Targets line): `docs/specs/pictures/dashboard-plan-1.png@c827d42`, -2.png@705a3dc, -3.png@00c0220,
 -4.png@cd9906f, -7.png@d51dfc6, -9.png@67970a5, -10.png@fa26ae1, -11.png@7d0757e, -12.png@bb9dfc8, -14.png@19cce32,
--16.png@ebffa59. Shots: 1 board, 2 peek, 3 Edit dialog, 4 Inbox triage in the peek, 7 peek error, 9 image modal,
-10 needs-you popover and 11 needs answer in the peek (both MOCK STATE), 12 Stop's confirm, 14 In flight idle, 16
-recent runs open.
+-15.png@604307e, -16.png@ebffa59. Shots: 1 board, 2 peek, 3 Edit dialog, 4 Inbox triage in the peek, 7 peek error,
+9 image modal, 10 needs-you popover and 11 needs answer in the peek (both MOCK STATE), 12 Stop's confirm, 14 In
+flight idle, 15 a check's lane rail and log open, 16 recent runs open.
 Reuse: `html.js` `esc`/`icon`/`part`; `tokens.js` `TOKENS`, `rootCss` and `themeCss`; `stages.js`
 `stageColour`/`stageGlyph`/`STAGE_MARKS`; `roles.js` `roleColour`/`tagColour`; `board-card.js` `cardContext`;
 `board-truth.js` `prListed`; `run-rows.js` lane `marks`; `filters.js` `href`; the `SHEETS` list (part 2).
@@ -73,11 +73,14 @@ component's root carries `data-ui="<family>"` and one `data-<param>` per variant
 | `fold({ summary, count, open, body })` | the `<details>` folds | 6 | chevron fold: In flight, Recent runs, history (1, 14, 16) |
 | `menu({ summary, body, look })` | `<details>` menus and popovers | 6 | `pop`: needs-you popover (10); `menu`: Display, Hand-off, Plan |
 | `section({ title, count, look, empty, actions, body })` | `.psec`, `section.card`, strips, rail-box, `rail.js` panel | 6 | `rule`: AGENTS 2, DETAILS (1, 2); `box`: In flight frame (1); calm empty line (14) |
+| `row({ lead, text, sub, meta, actions, tone, look })` | the Board's row kinds: band agent-row, flight-row, rail-line, first-use-row, done-row, closed-row, need-row, last-run-line | 7 | `two`: agent row 50 px, check head row (1, 12); `one`: run row 32 px (16), lane rail row 26 px (15) |
+| `column({ stage, count, cards, empty })` + `gridOf` | board-cols.js columns, empty strips, stage tabs; the grid rule once | 9 | equal widths, min 200 px; empty stage a slim 78 px box: glyph, name, count (1, 14) |
+| `stageGraph({ stages, at, times, look })` | lifecycle stepper, sub-story bar, `parts-track` | 9 | `stepper`: 9 steps, time under each reached step (2, 4, 11); `bar`: card sub-story bar with n/m (1) |
 | `dialog({ title, body, buttons, width })` | the 5 dialogs (Idea, Edit, picture, confirm, shortcuts) | 10 | Edit 676 px (3), image modal title + Previous / Next / close (9) |
 | `inlineForm({ fields, submit, cancel, hint })` | answer/triage boxes, panel answer box, note, step add, stage move, idea | 10 | answer box with `Ctrl Enter` and Answer (10, 11) |
 
-Merged into other stories (re-spec 01-12): `row` (#404 part 2), `card` (#385), `column` + grid and `stageGraph`
-(#404 parts 2-3), `panel` (#404 part 3). Parts 7-9 below.
+Merged into other stories (re-spec 01-12): `card` (#385, part 8), `panel` (#404 part 3). Every component is adopted
+on the Board only (`/`, its story panel and its dialogs; Decision 4).
 
 The PR dot (part 4): card and panel use one rule. Known = the GitHub read's `ci` (prs.js) is success, failure or
 pending: green, red, amber. Else the local check (`checkOf`): running = amber, red = red, passed = green, none =
@@ -93,7 +96,7 @@ shows the same colour on the card and in the panel. The hand-off card keeps show
   `icon`: an `ICON_NAMES` name (the mock's kind, route and role glyphs), else none.
 - idPill `shape`: round (stage glyph inside, stage-coloured ring) | tag (square, muted, no glyph). button `kind`: plain |
   primary; `tone`: none | red (Stop); `small`: the rows' size (In flight, triage bar). fold: one look. menu `look`:
-  menu | pop. section `look`: rule | box. dialog `width`: the Edit 676 px or the modal's frame (9). No family has more
+  menu | pop. section `look`: rule | box. row `look`: two | one. stageGraph `look`: stepper | bar. dialog `width`: the Edit 676 px or the modal's frame (9). No family has more
   than 2 variants of one parameter.
 - Values: from the mock's CSS for that element, by token name (`tokens.js`); a mock value with no token adds a token
   first (part 2's rule). The look file holds layout deltas only.
@@ -102,8 +105,9 @@ shows the same colour on the card and in the panel. The hand-off card keeps show
   them; each exports its allowlist (`STATUSES`, `TONES`, …) for its test.
 - Sheets: component blocks in `ui.css`; page layout stays in the old sheets until #404 and #405 rewrite those pages.
   A part deletes the old rules its components replace (dead after adoption, part 1's dead-CSS definition).
-- Tests: `test/dashboard-ui-<family>.test.js` (dot, id-pill, pr-link, chip, pill, button, fold, menu, section, dialog,
-  form), `test/dashboard-html-helpers.test.js`, `test/dashboard-pr-dot.test.js`; all in lane `dashboard`
+- Tests: `test/dashboard-ui-<family>.test.js` (dot, id-pill, pr-link, chip, pill, button, fold, menu, section, row,
+  column, stage-graph, dialog, form), `test/dashboard-html-helpers.test.js`, `test/dashboard-pr-dot.test.js`, `test/dashboard-board-rows.test.js`,
+  `test/dashboard-board-columns.test.js`; all in lane `dashboard`
   (`trickster.config.json`, owns `scripts/dashboard/**`), added to its command and paths.
 
 ## Parts (one PR each, in order; build-in-parts; every page test green before the next)
@@ -113,22 +117,27 @@ shows the same colour on the card and in the panel. The hand-off card keeps show
    one `laneTime`, one status map, `pad`, `dayLabel` (moved from after-merge.js); every duplicate site above calls it.
    Target: the six #365 pictures stay equal. Keep-list: no row changes.
 4. **Kept, retargeted: dot, idPill, prLink and the PR dot rule** (a behaviour change: its failing journey is in this
-   part's tests-first commit). Adopted at every current site. Targets 1 (card pill, In flight `tag`, PR chip, changed
+   part's tests-first commit). Adopted on the Board. Targets 1 (card pill, In flight `tag`, PR chip, changed
    dot, connection dot), 2 (peek head pill), 16 (run row `tag`). Keep-list rows 6, 10, 15, 29, 48, 51. Row 1's id
    copy is not here (#404 part 2).
-5. **Kept, retargeted: chip, pill, button.** Adopted at every current site. Targets 1 (status chips, "4 stale", nav
+5. **Kept, retargeted: chip, pill, button.** Adopted on the Board. Targets 1 (status chips, "4 stale", nav
    pills, `+ Idea`, Stop), 4 (triage bar), 7 (Retry, Copy link), 10 (needs-you pill), 12 (Stop it / Keep running).
    Keep-list rows 9, 11, 23, 27, 28 (their buttons and pills only; their placement is #404 part 2).
-6. **Kept, retargeted: fold, menu, section.** Adopted at every current `<details>`, popover and section site; their
+6. **Kept, retargeted: fold, menu, section.** Adopted at the Board's `<details>`, popover and section sites; their
    remembered fold state stays as today (row 3's In flight / After-merge memory is #404 part 2). Targets 1 (In flight
    frame and fold, AGENTS / RUNNING CHECKS sections), 2 (peek DETAILS sections), 10 (needs popover), 14 (calm empty
    line), 16 (Recent runs open). Keep-list rows 3, 8, 12, 13, 14, 46, 49, 50, 72.
-7. **Merged into #404 part 2: row, `.lane` split.** Most row kinds (band agent-row, flight-row, rail-line, need-row,
-   last-run-line) and the board swimlanes are removed by #404 part 2; a row built now restyles rows that go.
+7. **Kept, retargeted (owner 01-12, must before the switch): row, `.lane` split.** `row` replaces the Board's row kinds
+   with the mock's two row looks; the board swimlane becomes `.swimlane` (the Checks page keeps `.lane`, untouched).
+   Targets 1 (agent rows, check head row, goal row), 12 (check row with its confirm), 15 (lane rail rows), 16 (run
+   rows). Keep-list rows 10, 11, 12, 13, 22, 69, 70. #404 part 2 regroups these rows; it reuses `row`.
 8. **Merged into #385: card.** #385 rewrites the card to target 1 before the switch (same files, `board-card.js`); a
    second card build here would restyle toward the old card.
-9. **Merged into #404 parts 2-3: column + grid, stageGraph.** Equal columns and slim empty stages are #404 part 2's
-   layout, the stepper is part 3's peek; the band node graph is dropped (look file: no per-job pipelines).
+9. **Kept, retargeted (owner 01-12, must before the switch): column + grid, stageGraph.** One stage row of equal columns
+   (min 200 px), an empty stage as the slim 78 px box, the Inbox stale count on its head, the grid rule once (the
+   client reads it from a data attribute); the stepper in the story panel, the sub-story bar and parts track as `bar`.
+   Targets 1 (columns, slim stages, sub-story bar), 2, 4 and 11 (stepper), 14. Keep-list rows 1, 2, 15, 23, 47, 70.
+   The band node graph drops: the look file allows no per-job pipelines in In flight.
 10. **Kept, narrowed: dialog, inlineForm.** Adopted on the Idea dialog, the picture dialog (to target 9's frame), the
    Stop and Decline confirms, the shortcuts sheet, the answer, note, step-add and stage-move forms. Targets 3 (Edit
    frame: 676 px, Cancel left, `Ctrl Enter` and Save right), 9, 10 and 11 (answer box). Keep-list rows 8, 28, 33,
@@ -144,11 +153,20 @@ Failing first, per part, in the part's first commit (`Tests first: #406 part <n>
   copies did on one fixture; `laneTime` and `pad` and `dayLabel` on fixed inputs, an invalid date gives ""; the
   status map sends an unknown status to faint; each helper name is defined once under `scripts/dashboard` (a source
   scan). Existing page tests unchanged.
-- Parts 4, 5, 6, 10, one file per family: every variant shows in its `data-<param>`; a `<script>`/quote title and
+- Parts 4, 5, 6, 7, 9, 10, one file per family: every variant shows in its `data-<param>`; a `<script>`/quote title and
   text escaped; a hostile id (`1"><x`) and href (`javascript:` and a quote) escaped; an unknown stage, status, tone,
   icon or shape draws the neutral look with the hostile value nowhere in the HTML; `fold` `open` sets the attribute;
   `section` with no body draws its `empty` line; `dialog` has `role="dialog"`, a labelled title and a close button;
-  `inlineForm` fields carry labels and the submit names its key hint.
+  `inlineForm` fields carry labels and the submit names its key hint; `row` draws `sub` only in `two` and its
+  actions keep their `data-*`; `column` with no cards draws the slim box with name and count, `gridOf` gives one
+  width rule for any count of non-empty stages; `stageGraph` marks the reached steps and `at`, a hostile time is
+  escaped, an unknown stage is not drawn.
+- Part 7 journey (`test/dashboard-board-rows.test.js`): the Board's In flight rows, the check's Stop and its
+  confirm, On hold, Waiting first use and Done rows keep their `data-*` actions working (rows 10-13, 69, 70); the
+  Checks page markup is unchanged (same `.lane` HTML before and after).
+- Part 9 journey (`test/dashboard-board-columns.test.js`): every stage draws one column; empty stages draw the slim
+  box; `?col=` links and the Inbox stale count stay (rows 1, 2, 23); the story panel's stepper shows the times of
+  reached steps (row 47); a story with parts shows its bar with n/m (row 15).
 - Part 4, `test/dashboard-pr-dot.test.js` (journey, server on port 0 in a temp project): one PR with GitHub `ci`
   failure and a green local check, then one with no `ci` and a running local check: card dot and panel dot have the
   same `data-status` and title. Not in a `board-redesign*` file (#404 part 2 rewrites those).
@@ -156,16 +174,17 @@ Failing first, per part, in the part's first commit (`Tests first: #406 part <n>
   `@media (max-width:` under 1099 px, every file in `SHEETS` under 260 lines; it gains no per-component block check.
 - Each part's adoption: the page tests that name a replaced class move to `data-ui` in the same part (named in the PR);
   `test/helpers/cascade.js`, `board-truth.js`, `board3.js` follow.
-- Pictures (parts 4, 5, 6, 10): the Board, a story panel, an Inbox story, the needs popover and the Idea dialog shot at
+- No test reads another page's markup except to show it unchanged (Decision 4).
+- Pictures (parts 4-7, 9, 10): the Board, a story panel, an Inbox story, the needs popover and the Idea dialog shot at
   1440x900; each named element cropped beside the same element of its target, measured (height, padding, radius,
   colour by token); each difference fixed or named. #404 part 2's picture diff does not exist yet.
 
 ## Orchestrator choices (re-spec 01-12)
 
-1. Parts 7, 8, 9 and the panel merge into #404 parts 2-3 and #385: those screens are rewritten there; building them
-   now would restyle toward the old board, and two stories would share `board-card.js`.
-2. Atoms adopt the mock's values now on the current layouts. The board mixes new atoms with the old layout until #404
-   part 2; accepted (#404 Q17: look parts build after the mock, with its values).
+1. Part 8 (card) merges into #385 (same `board-card.js`, same target); the panel shell into #404 part 3. Parts 7 and
+   9 stay here (owner 01-12); #404 parts 2-3 reuse `row`, `column` and `stageGraph`.
+2. Components take the mock's values now on the Board's current layout; it mixes old and new until #404 part 2;
+   accepted (#404 Q17: look parts build after the mock, with its values).
 3. Old sheet deletion leaves #406: page layout CSS lives until #404 and #405 rewrite those pages; each #406 part
    deletes only the rules its components make dead.
 4. Part 3 may start now; parts 4-10 wait for PR #204 (#404's spec and pictures) on main, since the Targets line
@@ -176,29 +195,25 @@ Failing first, per part, in the part's first commit (`Tests first: #406 part <n>
    moves it onto `dialog()` with its tests unchanged.
 7. `dot`'s connection dot and its "speaks only when lost" words are #404 part 2; part 4 only draws the dot.
 
-## Taste choice (owner)
-
-- The other pages (Checks, Runs, Run, Changes, Codex, To-do, Sweep) take the mock's atoms in parts 4-6 too, or keep
-  today's atoms until #405. Recommended: take them (one look per atom; #405 then changes only layout).
-
 ## Not in scope
 
-Page layouts (#404 parts 2-4, #405); the card (#385); the Edit dialog's fields (#292); page extensions getting the
+The other pages (Checks, Runs, Run, Changes, Codex, To-do, Sweep: #405 keeps or drops them); #404's layout changes
+beyond parts 7 and 9; the card (#385); the Edit dialog's fields (#292); page extensions getting the
 components; any new page or feature; mobile (desktop 1440 px only, owner 30-11).
 
 ## Touches
 
 `scripts/dashboard/**` (`ui/` new, `html.js`, the page builders, assets), `test/dashboard-ui-*.test.js`,
-`test/dashboard-html-helpers.test.js`, `test/dashboard-pr-dot.test.js`, the page tests that name a replaced class,
+`test/dashboard-html-helpers.test.js`, `test/dashboard-pr-dot.test.js`, `test/dashboard-board-{rows,columns}.test.js`, the page tests that name a replaced class,
 `test/helpers/cascade.js`, `board-truth.js`, `board3.js`, lane `dashboard` in `trickster.config.json`,
 `docs/specs/trickster.md` `## Status` (net 0), README if a page looks different. Files under 260 lines; no
 dependency; no build step.
 
 ## First real run
 
-After each part that changes a look (4, 5, 6, 10), from the tag through Claude Code: `trickster dashboard --restart`,
+After each part that changes a look (4-7, 9, 10), from the tag through Claude Code: `trickster dashboard --restart`,
 the Board, a story panel, an Inbox story and the needs popover in the browser at 1440x900, the crops against the
-targets; the owner's Look on parts 4, 5 and 10. Part 3: the six #365 pictures re-shot and equal.
+targets; the owner's Look on parts 4, 5, 9 and 10. Part 3: the six #365 pictures re-shot and equal.
 
 ## Decisions (owner 01-12)
 
@@ -206,8 +221,11 @@ targets; the owner's Look on parts 4, 5 and 10. Part 3: the six #365 pictures re
    #405 when they rewrite a page, not by #406.
 2. Tokens are added so the accepted look stays exact; no literal is snapped to a nearby token.
 3. Families split to keep at most 2 variants: fold plus a `menu` component menu|pop; section rule|box.
+4. Board only (owner 01-12): parts 4-10 change the Board (`/`, its story panel and dialogs) and nothing else. The
+   other pages stay untouched; the owner is not sure they are needed, and #405 decides keep or drop.
+5. Parts 7 and 9 stay in #406 as musts before the first project's switch (owner 01-12), retargeted to #404's shots.
 
 ## Status
 
 Spec agreed (owner answers 01-12). Parts 1 and 2 built (#365). Re-spec 01-12 (#406 step 1) to #404's direction: parts
-3-6 and 10 kept, 7-9 merged; no tests and no code yet. Next: PR #204 on main, then part 3's tests first.
+3-7, 9 and 10 kept (Board only), 8 merged into #385; no tests and no code yet. Next: PR #204 on main, then part 3's tests first.
