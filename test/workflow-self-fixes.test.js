@@ -156,3 +156,12 @@ test("#386 (c): a cloud session's entry is never claimed nor taken off by a loca
   send(main, { hook_event_name: "SubagentStop", ...me, last_assistant_message: "DONE" });
   assert.deepEqual(listed(main), [cloud], "the cloud session is still running: listed, unclaimed");
 });
+
+test("#386 (b) guard: an Agent start with no tool_input exits 0, is listed as general-purpose and records no hook-failed fact", (t) => {
+  const { main } = project(t);
+  const run = send(main, { hook_event_name: "PreToolUse", tool_name: "Agent" });
+  assert.equal(run.status, 0, run.stderr);
+  assert.deepEqual(rows(main), [["general-purpose", null]]);
+  let facts = ""; try { facts = factsOf(main); } catch { /* no facts file: nothing recorded */ }
+  assert.doesNotMatch(facts, /hook-failed/);
+});
