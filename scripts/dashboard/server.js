@@ -13,6 +13,7 @@ const { ghAsync } = require("../lib/gh");
 const { mainCheckout } = require("../lib/main-checkout");
 const { addStory } = require("../story/stories");
 const { typedSet } = require("../story/typed-set");
+const { openStore } = require("../story/store");
 const { esc } = require("./html");
 const { loadRegistry } = require("./registry");
 const { readState, versionOf } = require("./data");
@@ -125,7 +126,7 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
     if (!/^application\/json\b/i.test(String(req.headers["content-type"] || ""))) return send(res, 415, { error: "A JSON body only" });
     const body = await readBody(req, bodyCap(parts) ?? BODY_MAX);
     const store = readState(root, { now: now() }).store;
-    const acted = panelAction(store, parts, body, now()) || action(store, parts, body, now());
+    const acted = panelAction(store, parts, body, now()) || action(store, parts, body, now(), { ownerBar: req.headers["sec-fetch-site"] === "same-origin" && Boolean(req.headers.origin) }); // a round-cap answer is the owner's ruling: action() checks the bar under the store lock (#84 Part 0)
     if (acted) return send(res, acted.status, acted.body);
     let result = null;
     if (parts.join("/") === "api/stories") result = store.change((list) => addStory(list, { text: String(body.text ?? ""), stage: "inbox" }, { by: "you", now: now() }));

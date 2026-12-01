@@ -4,7 +4,7 @@
 // Build at most tinyMaxLines changed lines; no CLAUDE.md or AGENTS.md), normal (the rest, and empty Files).
 // API choice of this test (not fixed by the spec): `routeOf(text, config[, root])` in scripts/story/route.js returns
 // `{ path, why }` for a card's text and a config with its defaults.
-// Not here (Part 3, after #313 part 3): `rounds(reports, answers)` grouped by SHA and the question cut at 2000 code points.
+// rounds() and the Away skip (#84 Part 0, built by docs/specs/orchestrator-guardrails.md): the last tests of this file.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
@@ -77,4 +77,88 @@ test("route rule: prGate.router false routes every card normal; tinyMaxLines 0 a
   const none = configOf({ prGate: { router: { tinyMaxLines: 0, tinyPaths: [] } } });
   assert.equal(route(["docs/guide.md"], "- 1 changed line", none).path, "normal");
   assert.equal(route(["scripts/ship/x.js"], "- 1 changed line", none).path, "risky");
+});
+
+// ---------- #84 Part 0 (docs/specs/orchestrator-guardrails-parts.md): rounds(), the Away skip, the lens texts
+// API choice of these tests (not fixed by the spec): `rounds(facts, steps)` takes one story's facts and steps and returns
+// { rounds: [{ sha, verdict }] (the rounds since the reset, in order), changes: <the CHANGES rounds among them> }.
+const fs = require("node:fs");
+const T0 = Date.parse("2026-12-01T10:00:00Z");
+const at = (minutes) => new Date(T0 + minutes * 60000).toISOString();
+const verdict = (sha, said, minutes, role = "card-reviewer") => ({ ts: at(minutes), story: "a-1", kind: "verdict", by: "hook", data: { role, verdict: said, sha } });
+// A legitimate reset: the question step the hook wrote (by hook), answered by the owner with one of the four words through
+// `story answer` (doneBy owner), with its decision entry (source owner) at the step's doneAt; `rounds(facts, steps, log)`.
+const cap = (done, minutes, extra = {}) => ({ id: 3, type: "question", by: "hook", text: "Round cap: #1 still CHANGES after 2 fix rounds. Open findings: x.js:1 y", done, answer: done ? "more" : null, ...(done ? { doneBy: "owner", doneAt: at(minutes) } : {}), ...extra });
+const ruled = (minutes) => ({ at: at(minutes), by: "you", type: "decision", kind: "decision", source: "owner", text: "Round cap: · You: more" });
+const merged = (minutes, extra = {}) => ({ ts: at(minutes), story: "a-1", kind: "merged", by: "tool", via: "tool", data: { pr: 5 }, ...extra });
+const rounds = (facts, steps = [], log = []) => lib("story", "route.js").rounds(facts, steps, log);
+const sha = (one) => String(one).repeat(40);
+
+test("rounds: verdicts group by sha in order; any CHANGES makes it CHANGES, all BLOCKED is BLOCKED, else APPROVED", () => {
+  const facts = [verdict(sha("a"), "CHANGES", 1), verdict(sha("a"), "APPROVED", 2, "security-reviewer"),
+    verdict(sha("b"), "BLOCKED", 3), verdict(sha("b"), "BLOCKED", 4, "security-reviewer"),
+    verdict(sha("c"), "APPROVED", 5), verdict(sha("c"), "BLOCKED", 6, "security-reviewer"), verdict("unknown", "CHANGES", 7)];
+  assert.deepEqual(rounds(facts), { rounds: [{ sha: sha("a"), verdict: "CHANGES" }, { sha: sha("b"), verdict: "BLOCKED" },
+    { sha: sha("c"), verdict: "APPROVED" }, { sha: "unknown", verdict: "CHANGES" }], changes: 2 });
+});
+
+test("rounds: a BLOCKED round is neither counted nor a reset: BLOCKED, CHANGES, BLOCKED, CHANGES counts two", () => {
+  const facts = ["BLOCKED", "CHANGES", "BLOCKED", "CHANGES"].map((said, at) => verdict(String(at).repeat(40), said, at + 1));
+  assert.equal(rounds(facts).changes, 2);
+});
+
+test("rounds: counting starts after the story's latest merged fact written by a tool", () => {
+  const facts = [verdict(sha(1), "CHANGES", 1), verdict(sha(2), "CHANGES", 2), merged(3), verdict(sha(3), "CHANGES", 4)];
+  assert.deepEqual(rounds(facts).rounds.map((one) => one.sha), [sha(3)]);
+  assert.equal(rounds(facts).changes, 1);
+});
+
+test("rounds: a forced merged fact (the main conversation's repair path) resets nothing", () => {
+  const facts = [verdict(sha(1), "CHANGES", 1), verdict(sha(2), "CHANGES", 2), merged(3, { via: "forced", by: "claude" }), verdict(sha(3), "CHANGES", 4)];
+  assert.equal(rounds(facts).changes, 3);
+});
+
+test("rounds: counting starts after a question answered by the owner; the later of it and a merged fact wins", () => {
+  const facts = [verdict(sha(1), "CHANGES", 1), verdict(sha(2), "CHANGES", 2), verdict(sha(3), "CHANGES", 3), verdict(sha(4), "CHANGES", 6)];
+  assert.equal(rounds(facts, [cap(true, 4)], [ruled(4)]).changes, 1, "after the answer at minute 4");
+  assert.equal(rounds([...facts, merged(5), verdict(sha(5), "CHANGES", 7)], [cap(true, 4)], [ruled(4)]).changes, 2, "the merged fact at minute 5 is later than the answer");
+});
+
+test("rounds: each of the four answers, with or without a reason, resets", () => {
+  const facts = [verdict(sha(1), "CHANGES", 1), verdict(sha(2), "CHANGES", 6)];
+  for (const answer of ["more", "accept", "split", "drop: not worth it"]) assert.equal(rounds(facts, [cap(true, 4, { answer })], [ruled(4)]).changes, 1, answer);
+});
+
+test("rounds: a verdict at the very instant of the answer is counted (a fix round is never lost)", () => {
+  assert.equal(rounds([verdict(sha(1), "CHANGES", 1), verdict(sha(2), "CHANGES", 4)], [cap(true, 4)], [ruled(4)]).changes, 1);
+});
+
+test("rounds: an answer that is no ruling resets nothing: not by the owner, no decision entry, not one of the four words, not the hook's step", () => {
+  const facts = [verdict(sha(1), "CHANGES", 1), verdict(sha(2), "CHANGES", 2), verdict(sha(3), "CHANGES", 6)];
+  const cases = { "ticked by someone else": [[cap(true, 4, { doneBy: "claude" })], [ruled(4)]], "no decision entry": [[cap(true, 4)], []],
+    "a decision entry not by the owner": [[cap(true, 4)], [{ ...ruled(4), source: "agent" }]], "free text": [[cap(true, 4, { answer: "maybe" })], [ruled(4)]],
+    "a step the hook did not write": [[cap(true, 4, { by: "claude" })], [ruled(4)]], "a decision entry at another time": [[cap(true, 4)], [ruled(5)]] };
+  for (const [name, [steps, log]] of Object.entries(cases)) assert.equal(rounds(facts, steps, log).changes, 3, name);
+});
+
+test("rounds: an open round-cap question, an answered question of another kind and other facts reset nothing", () => {
+  const facts = [verdict(sha(1), "CHANGES", 1), { ts: at(2), story: "a-1", kind: "triaged", by: "you", data: { exit: "accept" } }, verdict(sha(2), "CHANGES", 3)];
+  assert.equal(rounds(facts, [cap(false, 0), cap(true, 5, { text: "Which tax rule applies?" })], [ruled(5)]).changes, 2);
+});
+
+test("awayPlan skips a story with an open round-cap question and plans the next story", () => {
+  const ask = { id: 1, type: "question", text: "Round cap: #1 still CHANGES after 2 fix rounds. Open findings: x.js:1 y", done: false, answer: null };
+  const story = (id, steps = []) => ({ id, title: `Story ${id}`, stage: "checks", kind: "fix", steps, log: [], needs: null });
+  const plan = lib("story", "needs-you.js").awayPlan({ stories: [story(1, [ask]), story(2)], config: configOf() });
+  assert.deepEqual(plan.ids, [2]);
+});
+
+test("lens rules: windows-process and performance exist, hold their checklists and name no project path; orchestrate starts both lens briefs", () => {
+  const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8");
+  const windows = read("rules", "lens-windows-process.md");
+  for (const word of [/realpath/, /argument array/i, /exitCode/, /non-ASCII/, /retr/i]) assert.match(windows, word);
+  const speed = read("rules", "lens-performance.md");
+  for (const word of [/compression/i, /caching/i, /pagination/i, /timeouts?/i]) assert.match(speed, word);
+  const skill = ["SKILL.md", "notice.md"].map((name) => read("skills", "orchestrate", name)).join("\n");
+  for (const lens of ["windows-process", "performance"]) assert.ok(skill.includes(`Lens: ${lens}`), `orchestrate names the brief line Lens: ${lens}`);
 });

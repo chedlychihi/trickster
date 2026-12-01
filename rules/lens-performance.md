@@ -1,0 +1,8 @@
+# Lens: performance
+
+A risky card's second quality review, started with the brief line `Lens: performance`; its verdict line ends `lens=performance`.
+Only the items for what the project is (web, API, database) apply; a finding is low unless it was measured; each names `file:line`.
+- Responses: compression on, caching headers or a cache where the data allows it.
+- Lists: pagination or a limit, never an unbounded read; images load lazily.
+- Calls: no duplicate calls for the same data; no query per row.
+- Timeouts: every outside call (network, process, lock) has a timeout, and a retry has a bound.
