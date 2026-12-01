@@ -614,7 +614,7 @@ whose files differ from the tag. Trial 1 gaps fixed: the welcome names only play
 any command; `check` names each lane before it runs; ship says "PR checks: none yet"; the merge gate on a base
 without a config (the install PR) is refused cleanly, naming GitHub; a command's synchronous error prints one line,
 never a stack; a `test:<x>` lane covers `test/<x>/**`. Known limits: the `ask` rule covers `trickster approve` (also
-through node); `git-flags` checks shell commands, not git aliases or scripts that write `approvals.json` or run git.
+through node); `git-flags` refuses a guarded command reached through a runner (#391, [git-flags-nested](git-flags-nested.md)), not a script file run by name.
 A hook added to the project's folder after setup is chained only after `doctor --git-hooks --chain` again;
 the kept deny rules still refuse reading `core.hooksPath`.
 
