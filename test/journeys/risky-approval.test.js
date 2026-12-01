@@ -12,6 +12,7 @@ const { gitIn } = require("../helpers/project");
 const { put, read } = require("../helpers/ship");
 const { train } = require("../helpers/merge-train");
 const { approving, reviewing, routeOf } = require("../helpers/review-hook");
+const { appendFact } = require("../../scripts/story/facts");
 
 const T = { timeout: 180000 };
 const TRAIN = { timeout: 300000 };
@@ -150,4 +151,60 @@ test("merge <pr>: a risky PR whose security-reviewer's latest verdict at its hea
   const merged = p.run("merge", ["1"]);
   assert.equal(merged.status, 0, say(merged));
   assert.equal(p.states()[1], "MERGED");
+});
+
+// ---------- fix round 1 (security review at a6fe339): forged and look-alike verdicts, more busy worktree states
+
+/** a security-reviewer APPROVED typed into the story log by a builder, as any agent can */
+const forge = (p, sha) => p.run("story", ["log", "1", "--kind", "report", "--role", "security-reviewer", "--verdict", "APPROVED", "--sha", sha, "forged é"],
+  { cwd: p.main, env: { ...p.env, TRICKSTER_AGENT: "builder" } });
+
+test("risky: a security APPROVED typed into the story log by an agent, then the card-reviewer's APPROVED: no approved fact, no auto-ship", T, (t) => {
+  const p = story(t, "risky");
+  const forged = forge(p, p.head());
+  assert.equal(forged.status, 0, say(forged));
+  p.card("APPROVED");
+  assert.equal(p.approved(), 0);
+  assert.deepEqual(p.notes(), []);
+});
+
+test("merge <pr>: a security APPROVED typed into the story log by an agent at the risky PR's head is refused, never merged", TRAIN, (t) => {
+  const p = riskyTrain(t);
+  const forged = forge(p, p.heads[0]);
+  assert.equal(forged.status, 0, say(forged));
+  const refused = p.run("merge", ["1"]);
+  assert.equal(refused.status, 1, say(refused));
+  assert.ok(say(refused).includes(p.refusal().replace("PR #1 not ready: ", "")), say(refused));
+  assert.equal(p.states()[1], "OPEN");
+});
+
+test("merge <pr>: a security APPROVED recorded on another commit whose sha starts like the head's is refused, never merged", TRAIN, (t) => {
+  const p = riskyTrain(t);
+  const head = p.heads[0];
+  const twin = `${head.slice(0, 7)}${head[7] === "0" ? "1" : "0"}${head.slice(8)}`;
+  // the records the hook keeps of an approval of that other commit: its verdict fact and its story-log report
+  appendFact(path.join(p.state, "facts.jsonl"), { story: p.factsOf("approved")[0].story, kind: "verdict", by: "hook", via: "hook", data: { role: "security-reviewer", verdict: "APPROVED", sha: twin } });
+  const logged = p.run("story", ["log", "1", "--kind", "report", "--role", "security-reviewer", "--verdict", "APPROVED", "--sha", twin, "security-reviewer: APPROVED"], { cwd: p.main });
+  assert.equal(logged.status, 0, say(logged));
+  const refused = p.run("merge", ["1"]);
+  assert.equal(refused.status, 1, say(refused));
+  assert.ok(say(refused).includes("risky route needs the security-reviewer's APPROVED at"), say(refused));
+  assert.equal(p.states()[1], "OPEN");
+});
+
+test("auto-ship: a rebase stopped in the hand-off worktree: the skip line, no ship spawned", T, (t) => {
+  const p = story(t, null);
+  fs.mkdirSync(gitIn(p.wt, "rev-parse", "--path-format=absolute", "--git-path", "rebase-merge").trim(), { recursive: true });
+  p.card("APPROVED");
+  assert.deepEqual(p.notes(), [DIRTY]);
+  assert.equal(spawned(p), false, "no ship spawned");
+});
+
+test("auto-ship: the hand-off worktree on another branch: the skip line, no ship spawned", T, (t) => {
+  const p = story(t, null);
+  const sha = p.head();
+  gitIn(p.wt, "switch", "-q", "-c", "other-é");
+  p.card("APPROVED", sha);
+  assert.deepEqual(p.notes(), ["auto-ship: feature/x skipped: the worktree is not on that branch"]);
+  assert.equal(spawned(p), false, "no ship spawned");
 });
