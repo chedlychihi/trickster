@@ -4,7 +4,7 @@
 // Exit 2 blocks with the flag or target on stderr; unreadable input passes, like the other plugin hooks.
 const fs = require("node:fs");
 const { parse } = require("./shell-traps");
-const { PREFIXES, POWERSHELL, RUNNERS, GLOBAL_VALUES, OUTPUT, SETUP, program, plain, rawRefusal } = require("./git-flags-parse");
+const { PREFIXES, POWERSHELL, RUNNERS, GLOBAL_VALUES, OUTPUT, SETUP, program, plain, rawRefusal, unwrap } = require("./git-flags-parse");
 
 const GUARDED = new Set(["commit", "push", "merge", "rebase", "am", "cherry-pick"]);
 const VALUES = {
@@ -123,11 +123,11 @@ function writeTarget(name, args) {
 /** Inspect simple commands, recursively inspecting only shell command arguments (never arbitrary quoted data).
  *  Known limits (#375, the spec's value 1): pwsh -EncodedCommand, Start-Process -ArgumentList, env -S, a graphql query
  *  read from a file (-F query=@f), node -e child_process, curl with a gh token, wsl, a script written now and run later. */
-function refusal(command, inherited = new Set(), agent = false) {
-  const raw = rawRefusal(command, agent);
+function refusal(command, inherited = new Set(), agent = false, powershell = false) {
+  const raw = rawRefusal(command, agent, powershell);
   if (raw) return raw;
   const environment = new Set(inherited);
-  for (const item of parse(command, { redirects: true })) {
+  for (const item of parse(command, { redirects: true, powershell })) {
     const words = [];
     for (let i = 0; i < item.words.length; i += 1) {
       const word = item.words[i];
@@ -146,17 +146,19 @@ function refusal(command, inherited = new Set(), agent = false) {
     }
     let at = 0;
     const callEnv = new Set(environment);
-    while (at < words.length && (PREFIXES.has(words[at].toLowerCase()) || RUNNERS.has(words[at].toLowerCase()) || /^(?:\$env:)?[A-Za-z_]\w*=/.test(words[at]))) {
+    const addKey = (word) => { const key = configEnv(word); if (key) callEnv.add(key.toUpperCase()); };
+    while (at < words.length) {
+      const inner = words.length - unwrap(words.slice(at)).length; // #388: env's VAR=val words still count
+      if (inner > at) { words.slice(at, inner).forEach(addKey); at = inner; continue; }
+      if (!(PREFIXES.has(words[at].toLowerCase()) || RUNNERS.has(words[at].toLowerCase()) || /^(?:\$env:)?[A-Za-z_]\w*=/.test(words[at]))) break;
       const runner = words[at].toLowerCase(), values = RUNNERS.get(runner);
       if (values) {
         for (at += 1; /^-/.test(words[at] || ""); at += 1) if (values.has(POWERSHELL.has(runner) ? words[at].toLowerCase() : words[at])) at += 1;
-        if (runner === "timeout" && /^\d/.test(words[at] || "")) at += 1;
         continue;
       }
-      const key = configEnv(words[at++]);
-      if (key) callEnv.add(key.toUpperCase());
+      addKey(words[at++]);
     }
-    const name = program(words[at++]); // `env` is a runner; its VAR=value words are read above
+    const name = program(words[at++]);
     const args = words.slice(at);
     // Environment setters in an earlier simple command also apply to the subsequent git call.
     if (!name) { for (const key of callEnv) environment.add(key); continue; }
@@ -167,7 +169,7 @@ function refusal(command, inherited = new Set(), agent = false) {
       const posix = name === "bash" || name === "sh";
       const flag = args.findIndex((arg) => posix ? /^-[a-z]*c[a-z]*$/.test(arg) : /^-(?:command|c)$/i.test(arg));
       if (flag >= 0 && args[flag + 1]) {
-        const nested = refusal(posix ? args[flag + 1] : args.slice(flag + 1).join(" "), callEnv, agent);
+        const nested = refusal(posix ? args[flag + 1] : args.slice(flag + 1).join(" "), callEnv, agent, !posix);
         if (nested) return nested;
       }
     }
@@ -175,7 +177,7 @@ function refusal(command, inherited = new Set(), agent = false) {
     const shellText = run >= 0 ? [args[run].slice(2), ...args.slice(run + 1)].join(" ")
       : ["iex", "invoke-expression"].includes(name) ? args.slice(/^-command$/i.test(args[0] || "") ? 1 : 0).join(" ") : null;
     if (shellText !== null) {
-      const nested = refusal(shellText, callEnv, agent);
+      const nested = refusal(shellText, callEnv, agent, name === "cmd" ? powershell : true);
       if (nested) return nested;
     }
     if (agent && setup(name, args)) return SETUP;
@@ -195,7 +197,9 @@ function main() {
   let input;
   try { input = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; }
   const agent = Boolean(input.agent_id);
-  const reason = refusal(input.tool_input?.command, new Set(), agent) || refusal(plain(input.tool_input?.command), new Set(), agent);
+  const powershell = /^powershell$/i.test(input.tool_name || ""); // #388: its escape is the backtick, never the backslash
+  const command = input.tool_input?.command;
+  const reason = refusal(command, new Set(), agent, powershell) || refusal(plain(command, powershell), new Set(), agent, powershell);
   if (!reason) return 0;
   if (reason === SETUP) {
     process.stderr.write("Blocked: a subagent never runs trickster setup (it widens the allow list), and its trickster subcommand is a plain word as written: ask the owner to run setup.\n");

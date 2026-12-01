@@ -217,3 +217,5 @@ start line); the graph step, ruleset and CI check are not built; tests first.
 pinned copy is read, `setup --allow` takes no version (the old form still works), `doctor` prints a `hint:` line, and
 ALLOW gains `git status *` and the exact fetch/branch commands (32 rules; owner 30-11: no diff/log/show, story #388).
 #388 tests first: commit "Tests first: #388 hook unwrap (failing)" (`test/hook-unwrap.test.js`, 9 failing).
+#388 built (01-12): `unwrap(words)` in `scripts/hooks/git-flags-parse.js` serves both passes; `parse` (shell-traps),
+`rawCalls` and `plain` take the hook's `tool_name`: PowerShell escapes with the backtick only. The real run remains open.
