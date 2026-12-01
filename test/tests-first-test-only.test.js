@@ -264,3 +264,37 @@ test("feature tests: real git, a fake base sync rolling base code back, a symlin
     try { fs.rmSync(root, { recursive: true, force: true, maxRetries: 5 }); } catch { /* never throws */ }
   }
 });
+
+// ---------- #353 security round 2: docs are an allow-list (document extension, regular file), everything else is code
+test("feature tests: under docs/ only a document extension counts as docs; scripts, data, build files and extensionless files need the fact", () => {
+  const docs = { hash: "d", subject: "Spec", files: ["docs/specs/x.md"], added: ["docs/specs/x.md"] };
+  const one = (file) => ({ hash: "m", subject: "Move", files: [file], added: [file] });
+  for (const file of ["docs/build.cmd", "docs/run.bat", "docs/m.psm1", "docs/x.pl", "docs/x.lua", "docs/Makefile", "docs/Dockerfile", "docs/run", "docs/x.json", "docs/x.yml", "docs/x.cmd"])
+    assert.ok(checkFeatureTests(feature({ commits: [docs, one(file)] })).length, file);
+  for (const file of ["docs/a.md", "docs/a.txt", "docs/a.rst", "docs/a.adoc", "docs/a.png", "docs/a.JPG", "docs/a.jpeg", "docs/a.gif", "docs/a.svg", "docs/a.webp", "docs/a.pdf"])
+    assert.deepEqual(checkFeatureTests(feature({ commits: [docs, one(file)] })), [], file);
+});
+
+test("feature tests: real git, an executable file (mode 100755) under docs/ is code, even named .md or .txt", () => {
+  const fs = require("node:fs");
+  const os = require("node:os");
+  const path = require("node:path");
+  const { execFileSync } = require("node:child_process");
+  const { inspectFeatureTests } = require("../scripts/checks/feature-tests");
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "trk mode é "));
+  const git = (...args) => execFileSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8", stdio: "pipe" }).trim();
+  const store = { config, factsFile: path.join(root, "facts.jsonl"), clone: () => "" };
+  const verdict = (branch) => inspectFeatureTests(root, store, { id: 1, kind: "feature", link: { branch } });
+  try {
+    git("init", "-q", "-b", "main");
+    fs.writeFileSync(path.join(root, "a.txt"), "v1\n");
+    git("add", "."); git("commit", "-q", "-m", "first");
+    for (const [name, mode] of [["docs/plain.md", "100644"], ["docs/run.md", "100755"]]) {
+      git("switch", "-q", "-c", `docs/${mode}`, "main");
+      git("update-index", "--add", "--cacheinfo", `${mode},${git("hash-object", "-w", path.join(root, "a.txt"))},${name}`);
+      git("commit", "-q", "-m", "Docs");
+    }
+    assert.deepEqual(verdict("docs/100644"), []);
+    assert.ok(verdict("docs/100755").length);
+  } finally { fs.rmSync(root, { recursive: true, force: true, maxRetries: 5 }); }
+});
