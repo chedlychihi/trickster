@@ -106,7 +106,8 @@ function branchCommits(root, store, branch) {
     }
     // only a base sync is exempt: a merged side branch's code counts (its diff against the first parent holds it)
     const own = [...new Set(others.flatMap((other) => names(git(root, "diff-tree", "--name-only", "--no-renames", "-r", "-z", other, hash, "--"))))];
-    return { hash, own, links, subject: git(root, "show", "-s", "--format=%s", hash).trim(), merge: others.length > 0 && others.every(inBase),
+    // a sync's first-parent diff holds the base's own changes: only links also in `own` are the branch's
+    return { hash, own, links: others.length && others.every(inBase) ? links.filter((file) => own.includes(file)) : links, subject: git(root, "show", "-s", "--format=%s", hash).trim(), merge: others.length > 0 && others.every(inBase),
       files: changes.map(([, file]) => file), added: changes.filter(([kind]) => /^[AM]/.test(kind)).map(([, file]) => file) };
   });
 }

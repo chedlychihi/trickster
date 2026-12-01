@@ -17,10 +17,11 @@ Who: the owner and the agents shipping a story over more than one branch.
   branch whose commit is on another branch, or naming another branch, never qualifies.
 - Docs-only exemption: a branch is exempt from tests-first, like a test-only one, when it has at least one own
   (first-parent, non-merge) commit and every file of every such commit is under `docs/` (the folders `docs/` and
-  `doc/`, any letter case) and is not code. Code means `isCodeFile`, and a `docs/` file with a code extension
-  (`docs/conf.py`, `docs/site/app.js`, `docs/x.sh`) is code even with no runtime config; a `docs/` path under
-  `runtime.paths`, `runtime.protected` or `runtime.scanRoots` is code, compared without letter case. A symlink or
-  submodule entry (mode 120000 or 160000) is never docs. Every first-parent commit counts: code added and later
+  `doc/`, any letter case) and is a document: only the extensions md, txt, rst, adoc, png, jpg, jpeg, gif, svg, webp
+  and pdf, in a regular file of mode 100644, are docs. Everything else under `docs/` is code (`docs/conf.py`,
+  `docs/x.sh`, `docs/build.cmd`, `docs/x.json`, `docs/Makefile`, an extensionless `docs/run`, a 100755 file), and a
+  `docs/` path under `runtime.paths`, `runtime.protected` or `runtime.scanRoots` is code, compared without letter
+  case. A symlink, submodule or any non-100644 entry is never docs. Every first-parent commit counts: code added and later
   reverted, or moved in by a rename from `src/x.js` to `docs/x.js`, keeps the branch non-exempt. A side branch's
   internal commits are not read: its net diff is what merges. A base-sync merge counts through its own files only.
   Config files, README and other root files are not docs; a branch of test files plus docs files is neither test-only
