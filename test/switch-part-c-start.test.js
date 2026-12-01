@@ -99,11 +99,13 @@ const getJson = (port, route) => new Promise((resolve) => {
 
 test("ensure from a worktree's CLI runs the pinned copy, its watcher follows the dashboard (A1, A6, A11)", { timeout: scaled(180000) }, async (t) => {
   const port = await freePort();
-  const p = project(t, { config: minimalConfig({ dashboard: { port } }) });
+  let p;
+  const pids = [];
+  // before project(): t.after runs in order, so the folder is still there for the sweep
+  t.after(() => { if (!p) return; try { pids.push(JSON.parse(fs.readFileSync(path.join(p.main, ".trickster", "dashboard.json"), "utf8")).pid); } catch { /* none started */ } killIfOurs(pids, p.dir); });
+  p = project(t, { config: minimalConfig({ dashboard: { port } }) });
   const pinned = saveCopy(p.main);
   const state = path.join(p.main, ".trickster");
-  const pids = [];
-  t.after(() => { try { pids.push(JSON.parse(fs.readFileSync(path.join(state, "dashboard.json"), "utf8")).pid); } catch { /* none started */ } killIfOurs(pids, p.dir); });
   const env = { ...process.env, TRICKSTER_GH: path.join(ROOT, "test", "helpers", "fake-gh.js"), FAKE_GH_FILE: path.join(p.dir, "gh.json") };
   const ran = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "dashboard", "--ensure"], { cwd: p.wt, env, encoding: "utf8", windowsHide: true, timeout: scaled(150000) });
   assert.equal(ran.status, 0, `${ran.stdout}${ran.stderr}`); // ensure's own start wait is 90 s scaled: this one is longer

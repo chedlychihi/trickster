@@ -48,7 +48,10 @@ test("fake gh: without FAKE_GH_FILE it writes no `undefined.calls` (round 4)", {
 });
 
 test("setup runner: the check runs without the session's other variables or a GitHub token, below normal priority", { timeout: scaled(60000) }, async (t) => {
-  const p = project(t);
+  let p;
+  // before project(): t.after runs in order, so the folder is still there for the sweep (seen: unset if setup failed)
+  t.after(() => { let pid = null; try { pid = JSON.parse(fs.readFileSync(seen, "utf8")).pid; } catch { /* never started */ } if (p) killIfOurs([pid], p.dir); });
+  p = project(t);
   const state = path.join(p.main, ".trickster");
   fs.mkdirSync(state, { recursive: true });
   const seen = path.join(p.dir, "seen é.json");
@@ -61,7 +64,6 @@ process.stdout.write(JSON.stringify({ checks: [], tools: [] }));
     process.env[name] = "secret";
     t.after(() => { if (before === undefined) delete process.env[name]; else process.env[name] = before; });
   }
-  t.after(() => { let pid = null; try { pid = JSON.parse(fs.readFileSync(seen, "utf8")).pid; } catch { /* never started */ } killIfOurs([pid], p.dir); });
   await lib("hooks", "setup-check.js").startSetupCheck({ root: p.main, state, mode: "Normal", budgetMs: 200, timeoutMs: scaled(30000), check: [process.execPath, script] });
   let found = null;
   await until(() => { try { found = JSON.parse(fs.readFileSync(seen, "utf8")); return true; } catch { return false; } }, undefined, "the check's whole report");
@@ -128,14 +130,15 @@ test("ensure: a second ensure waits for the lock longer than the first can hold 
 });
 
 test("ensure: a dashboard that neither starts nor exits within the start wait is stopped", { timeout: scaled(60000) }, async (t) => {
-  const p = project(t);
+  let p;
+  const pids = [];
+  t.after(() => { if (p) killIfOurs(pids, p.dir); }); // before project(): t.after runs in order
+  p = project(t);
   const state = path.join(p.main, ".trickster");
   const code = path.join(p.dir, "copy é");
   const pidFile = path.join(code, "child pid");
   fs.mkdirSync(path.join(code, "bin"), { recursive: true });
   fs.writeFileSync(path.join(code, "bin", "trickster.js"), `require("node:fs").writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); setInterval(() => {}, 1000);\n`);
-  const pids = [];
-  t.after(() => killIfOurs(pids, p.dir));
   // the real start wait holds under load; the clock jumps past it only once the child is up, so the normal case is fast
   const { realLauncher, waits } = lib("dashboard", "ensure.js");
   const realNow = Date.now.bind(Date);

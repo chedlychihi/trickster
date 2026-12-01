@@ -27,7 +27,11 @@ async function until(check, ms = scaled(20000), why = "condition") {
  * `tree`: it also starts a hanging child of its own (as a hung git), whose pid goes to `childFile`
  */
 function setup(t, { waitFor = null, hang = false, tree = false } = {}) {
-  const p = project(t);
+  let p;
+  const pidIn = (file) => { try { return Number(fs.readFileSync(file, "utf8")); } catch { return null; } }; // never started
+  // before project(): t.after runs in order, so the folder is still there for the sweep
+  t.after(() => { try { killIfOurs([pidIn(pidFile), pidIn(childFile)], p.dir); } catch { /* setup failed before its files were named */ } });
+  p = project(t);
   const state = path.join(p.main, ".trickster");
   fs.mkdirSync(state, { recursive: true });
   const starts = path.join(p.dir, "starts.txt");
@@ -41,8 +45,6 @@ ${tree ? `fs.writeFileSync(${JSON.stringify(childFile)}, String(require("child_p
 const done = () => process.stdout.write(${JSON.stringify(JSON.stringify(FAIL))});
 ${hang ? "setInterval(() => {}, 1000);" : waitFor ? `const timer = setInterval(() => { if (fs.existsSync(${JSON.stringify(waitFor)})) { clearInterval(timer); done(); } }, 50);` : "done();"}
 `);
-  const pidIn = (file) => { try { return Number(fs.readFileSync(file, "utf8")); } catch { return null; } }; // never started
-  t.after(() => killIfOurs([pidIn(pidFile), pidIn(childFile)], p.dir));
   const startCount = () => { try { return fs.readFileSync(starts, "utf8").split("\n").filter(Boolean).length; } catch { return 0; } };
   return { p, state, check: [process.execPath, script], starts, pidFile, childFile, startCount, result: path.join(state, "setup-check.json") };
 }
