@@ -17,20 +17,22 @@ function clearLoops(items) {
   return { list, lines };
 }
 
-/** doctor's lines: the loops cleared (or a note when the store can't be read) */
+/** doctor's lines: the loops cleared; a store that can't be written gives one note (an unreadable one: intake notes it) */
 function repairLoops(root, config) {
+  let store;
+  try { store = require("./store").openStore(root, { config }); store.read(); } catch { return []; } // intake notes it
+  const lines = [];
   try {
-    const lines = [];
-    const store = require("./store").openStore(root, { config });
-    store.change((list) => {
+    const done = store.change((list) => {
       const cleared = clearLoops(list.items);
       if (!cleared.lines.length) return { status: 200 };
       lines.push(...cleared.lines);
       return { status: 200, list: { ...list, items: cleared.list } };
-    });
+    }, { lockMs: 2000 });
+    if (done?.status !== 200) return [`note: parent loops not cleared: ${String(done?.error).replace(/s+/g, " ").trim()}`];
     return lines;
-  } catch {
-    return []; // doctor's issue intake already notes an unreadable store
+  } catch (error) {
+    return [`note: parent loops not cleared, the story store couldn't be written: ${String(error.message).replace(/s+/g, " ").trim()}`];
   }
 }
 
