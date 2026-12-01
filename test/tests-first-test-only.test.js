@@ -30,7 +30,7 @@ test("feature tests: only test files make a branch test-only; lane patterns, a m
     "lane-pattern path only": { config: laned, commits: [{ hash: "r", subject: "Rework ship", files: ["scripts/ship/run.js"], added: ["scripts/ship/run.js"] }] },
     "base sync adding src/evil.js": { commits: [testCommit, { hash: "m", subject: "Merge main", files: ["README.md", "src/evil.js"], merge: true, own: ["src/evil.js"] }] },
     "config only": { commits: [{ hash: "c", subject: "Gate keys", files: ["trickster.config.json"] }] },
-    "markdown only": { config: laned, commits: [{ hash: "d", subject: "Docs", files: ["docs/x.md"] }] },
+    "root markdown only": { config: laned, commits: [{ hash: "d", subject: "Docs", files: ["README.md"] }] },
     "test plus config": { commits: [testCommit, { hash: "c", subject: "Gate keys", files: ["trickster.config.json"] }] },
   };
   for (const [name, change] of Object.entries(refused)) assert.ok(checkFeatureTests(feature(change)).length, name);
@@ -176,6 +176,89 @@ test("feature tests: real git, the fact is read per branch and a docs-only branc
     assert.deepEqual(verdict("fix/new"), [], "a newer fact of another branch changes nothing");
     assert.deepEqual(verdict("docs/only"), [], "docs plus a sync of main's code");
     assert.ok(verdict("fix/revert").length, "code added then reverted still counts");
+  } finally {
+    try { fs.rmSync(root, { recursive: true, force: true, maxRetries: 5 }); } catch { /* never throws */ }
+  }
+});
+
+// ---------- #353 security round 1
+test("feature tests: a docs/ file with a code extension is code even with no runtime config; a test plus docs mix is refused; only first-parent commits and at least one own commit count", () => {
+  const docs = { hash: "d", subject: "Spec", files: ["docs/specs/x.md"], added: ["docs/specs/x.md"] };
+  const one = (file) => ({ hash: "g", subject: "Add", files: [file], added: [file] });
+  for (const file of ["docs/conf.py", "docs/site/app.js", "docs/x.sh"]) assert.ok(checkFeatureTests(feature({ commits: [docs, one(file)] })).length, file);
+  assert.ok(checkFeatureTests(feature({ commits: [testsFirst, docs] })).length, "test files plus docs files: neither rule alone covers it");
+  assert.ok(checkFeatureTests(feature({ commits: [{ hash: "m", subject: "Merge main", files: ["docs/base.md"], merge: true, own: [] }] })).length, "a branch of syncs only has no own commit");
+  assert.deepEqual(checkFeatureTests(feature({ commits: [docs, one("docs/notes.md")] })), [], "plain docs files pass");
+});
+
+test("feature tests: the PR's whole diff (net) must also be docs-only or test-only: a net code file refuses both exemptions", () => {
+  const docs = { hash: "d", subject: "Spec", files: ["docs/specs/x.md"], added: ["docs/specs/x.md"] };
+  const sync = { hash: "m", subject: "Merge main", files: ["README.md"], merge: true, own: [] };
+  assert.deepEqual(checkFeatureTests(feature({ commits: [docs, sync], net: ["docs/specs/x.md"] })), []);
+  assert.deepEqual(checkFeatureTests(feature({ commits: [testsFirst, sync], net: ["test/x.test.js"] })), []);
+  assert.ok(checkFeatureTests(feature({ commits: [docs, sync], net: ["docs/specs/x.md", "src/a.js"] })).length, "docs-only");
+  assert.ok(checkFeatureTests(feature({ commits: [testsFirst, sync], net: ["test/x.test.js", "src/a.js"] })).length, "test-only");
+});
+
+// Real git: a merge whose other parent is an old base commit rolls base code back without showing it in its own files.
+test("feature tests: real git, a fake base sync rolling base code back, a symlink or submodule under docs/, a rename into docs/ and the checked branch (#353)", () => {
+  const fs = require("node:fs");
+  const os = require("node:os");
+  const path = require("node:path");
+  const { execFileSync } = require("node:child_process");
+  const { inspectFeatureTests } = require("../scripts/checks/feature-tests");
+  const Facts = require("../scripts/story/facts");
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "trk net é "));
+  const git = (...args) => execFileSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8", stdio: "pipe" }).trim();
+  const write = (name, body) => { fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true }); fs.writeFileSync(path.join(root, name), body); };
+  const commit = (message) => { git("add", "."); git("commit", "-q", "-m", message); return git("rev-parse", "HEAD"); };
+  const factsFile = path.join(root, "facts.jsonl");
+  const store = { config, factsFile, clone: () => "" };
+  const story = (branch) => ({ id: 1, kind: "feature", link: { branch } });
+  const verdict = (branch, options) => inspectFeatureTests(root, store, story(branch), options);
+  /** a merge of the branch tip and the old base commit whose tree puts the old src/a.js back */
+  const fakeSync = (name, old) => {
+    git("switch", "-q", name);
+    git("checkout", old, "--", "src/a.js");
+    const merged = git("commit-tree", git("write-tree"), "-p", "HEAD", "-p", old, "-m", "Merge main");
+    git("update-ref", `refs/heads/${name}`, merged);
+    git("reset", "-q", "--hard", name);
+  };
+  try {
+    git("init", "-q", "-b", "main");
+    write("src/a.js", "v1\n");
+    const old = commit("first");
+    write("src/a.js", "v2\n");
+    commit("base moves");
+    git("switch", "-q", "-c", "fix/tests", "main");
+    write("test/x.test.js", "t\n");
+    commit("Test only");
+    git("switch", "-q", "-c", "docs/rollback", "main");
+    write("docs/specs/x.md", "spec\n");
+    commit("Spec x");
+    fakeSync("fix/tests", old);
+    fakeSync("docs/rollback", old);
+    assert.ok(verdict("fix/tests").length, "test-only branch whose sync rolls base code back");
+    assert.ok(verdict("docs/rollback").length, "docs-only branch whose sync rolls base code back");
+    git("switch", "-q", "-c", "docs/link", "main");
+    git("update-index", "--add", "--cacheinfo", `120000,${git("hash-object", "-w", path.join(root, "src", "a.js"))},docs/link`);
+    git("commit", "-q", "-m", "A link under docs");
+    git("switch", "-q", "-c", "docs/module", "main");
+    git("update-index", "--add", "--cacheinfo", `160000,${git("rev-parse", "main")},docs/module`);
+    git("commit", "-q", "-m", "A submodule under docs");
+    git("switch", "-q", "-c", "docs/moved", "main");
+    git("mv", "src/a.js", "docs/a.js");
+    git("commit", "-q", "-m", "Move code into docs");
+    for (const name of ["docs/link", "docs/module", "docs/moved"]) assert.ok(verdict(name).length, name);
+    git("switch", "-q", "-c", "fix/new", "main");
+    write("test/new.test.js", "t\n");
+    const tests = commit("Tests first: new (failing)");
+    write("src/new.js", "code\n");
+    commit("Build new");
+    Facts.appendFact(factsFile, { story: "1", kind: "tests-written", by: "test-writer", data: { branch: "fix/other", commit: tests, failing: 1 } });
+    assert.ok(verdict("HEAD", { factBranch: "fix/new" }).includes("missing tests-written fact"), "trickster check passes HEAD: the fact lookup uses the checked-out branch");
+    Facts.appendFact(factsFile, { story: "1", kind: "tests-written", by: "test-writer", data: { branch: "fix/new", commit: tests, failing: 1 } });
+    assert.deepEqual(verdict("HEAD", { factBranch: "fix/new" }), []);
   } finally {
     try { fs.rmSync(root, { recursive: true, force: true, maxRetries: 5 }); } catch { /* never throws */ }
   }
