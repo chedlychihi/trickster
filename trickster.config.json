@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 7,
   "trickster": "dev",
   "channel": "dev",
   "project": {
@@ -17,7 +17,7 @@
   "lanes": [
     {
       "name": "docs",
-      "command": "node --test --test-timeout=300000 test/phase4b-docs.test.js test/phase1-neutral.test.js test/tools/ci.test.js test/fewer-tokens.test.js test/session-checkpoint-skills.test.js test/ui-rules.test.js test/switch-part-f.test.js",
+      "command": "node --test --test-timeout=300000 test/phase4b-docs.test.js test/phase1-neutral.test.js test/tools/ci.test.js test/fewer-tokens.test.js test/session-checkpoint-skills.test.js test/ui-rules.test.js test/switch-part-f.test.js test/dev-config-format.test.js",
       "files": [
         "skills/**",
         "rules/**",
@@ -31,7 +31,8 @@
         "test/session-checkpoint-skills.test.js",
         "test/helpers/**",
         "test/ui-rules.test.js",
-        "test/switch-part-f.test.js"
+        "test/switch-part-f.test.js",
+        "test/dev-config-format.test.js"
       ]
     },
     {
