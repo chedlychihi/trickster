@@ -769,7 +769,7 @@ Known gaps (later phases):
 - Tests first counts a test file by its name (`*.test.*`, `*_test.*`, `*.spec.*`, `test_*.py`) or a lane's
   `files`; a test named otherwise (a Rust `tests/x.rs`, a Java `src/test/.../FooTest.java`, a plain `test/x.js`)
   needs a lane pattern that covers it.
-- A test-only branch (every own file a `test/`, `tests/` or test-named file, no lane patterns; a base sync differs from its base parent only in such files) needs no Tests first commit or fact; any other branch is checked as before.
+- A test-only branch (every own file under a top-level `test/` or `tests/` or test-named, never under `.claude/` or a runtime path, no lane patterns; a base sync differs from its base parent only in such files) needs no Tests first commit or fact, and `merge` reads the commits at the fetched PR head; any other branch is checked as before.
 - init probes the lanes only: the screenshot lane's server and the `devEnv` commands are shown, not probed (a server
   keeps running); init does not ask for `devEnv`, the lanes' `files` or `env.pass` (edit the config after it).
 - Skill gaps: init turns a need named in its Q&A into a story; the orchestrator's rule (3 stories with one work tag
