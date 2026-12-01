@@ -41,7 +41,7 @@ const triggered = (list) => list.some((one) => one.kind === "built" || (one.kind
 /** { head } of refs/heads/<branch> only (never a tag or HEAD), or null when it does not resolve */
 function headOf(ctx, branch) {
   if (!/^[\w./][\w./-]*$/.test(branch)) return null;
-  try { return execFileSync("git", ["rev-parse", "--verify", "--quiet", `refs/heads/${branch}^{commit}`], { cwd: ctx.root, encoding: "utf8", windowsHide: true, timeout: 5000, stdio: ["ignore", "pipe", "ignore"] }).trim().toLowerCase() || null; } catch { return null; }
+  try { return execFileSync("git", ["rev-parse", "--verify", "--quiet", `refs/heads/${branch}^{commit}`], { cwd: ctx.root, encoding: "utf8", windowsHide: true, timeout: 2000, stdio: ["ignore", "pipe", "ignore"] }).trim().toLowerCase() || null; } catch { return null; }
 }
 
 /** Whether the judge holds an APPROVED at `sha`: the story was built and no green is saved at that full sha (unreadable = none) */
@@ -65,7 +65,9 @@ function atStart(ctx, { role, story, prompt }) {
   const branch = brief || built || lastBranch(["agent-started"], BUILDS);
   if (!branch) return null;
   const { base, protected: guarded = [] } = ctx.store.config.branches || {};
-  if (branch === "HEAD" || branch === base || guarded.includes(branch)) return { refused: `#${story.id} brief names ${branch}, the base, a protected branch or HEAD: the reviewers start on the story's own branch` };
+  // the base, a protected branch or HEAD, however spelled (case, `refs/heads/`, `heads/`)
+  const plain = (name) => String(name).replace(/^(?:refs\/)?heads\//i, "").toLowerCase();
+  if (plain(branch) === "head" || [base, ...guarded].some((one) => one && plain(one) === plain(branch))) return { refused: `#${story.id} brief names ${branch}, the base, a protected branch or HEAD: the reviewers start on the story's own branch` };
   const head = headOf(ctx, branch);
   if (!head) return null; // no such branch: the judge's approval hold still applies at the stop
   const own = built || lastBranch(["agent-started"], BUILDS);
@@ -76,4 +78,4 @@ function atStart(ctx, { role, story, prompt }) {
   return { head };
 }
 
-module.exports = { atStart, holdsApproval };
+module.exports = { atStart, holdsApproval, headOf };

@@ -5,7 +5,6 @@
 // round-cap question (scripts/story/round-cap.js), written in the same store change as the verdict fact, so two stops at
 // once make one question; an open question holds back every approval from the hook. Only the listed reviewer roles give
 // verdicts. Tests: test/journeys/guardrails-rounds.test.js, guardrails-counting.test.js, guardrails-threats.test.js.
-const { execFileSync } = require("node:child_process");
 const path = require("node:path");
 const Facts = require("../story/facts");
 const { rounds, due } = require("../story/route");
@@ -28,7 +27,8 @@ function branchHead(ctx, id) {
   const { facts } = Facts.readFacts(ctx.store.factsFile);
   const branch = facts.findLast((one) => one.kind === "agent-started" && Number(String(one.story).replace(/^[a-z]-/, "")) === id && one.data?.branch)?.data.branch;
   if (!branch || !/^[\w./][\w./-]*$/.test(branch)) return null;
-  try { return { branch, head: execFileSync("git", ["rev-parse", "--verify", "--quiet", `${branch}^{commit}`], { cwd: ctx.root, encoding: "utf8", windowsHide: true, timeout: 20000, stdio: ["ignore", "pipe", "ignore"] }).trim() }; } catch { return null; }
+  const head = require("./review-gate").headOf(ctx, branch); // refs/heads/<branch> only: never a tag, HEAD or an alias of the base (#420)
+  return head ? { branch, head } : null;
 }
 
 /** The `Lens: <name>` line of the brief this agent was started with: on its entry, else its role's last start fact on the story */
