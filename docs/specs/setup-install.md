@@ -139,8 +139,9 @@ Open questions: none (decisions below).
 
 ## Test plan
 
-Part 1 (`test/setup-install.test.js`; the deny list: `test/setup-install-deny.test.js`): passes: `git commit -m "x --no-verify"`, `git commit -amn` (message `n`),
-  `git push -n`, `git merge -n`, reading the approvals file, a story text naming it. Refused, naming the flag:
+Part 1 (`test/setup-install.test.js`; the deny list: `test/setup-install-deny.test.js`): passes: `git commit -m "x
+  --no-verify"`, `git commit -amn` (message `n`), `git push -n`, `git merge -n`, reading the approvals file, a story
+  text naming it. Refused, naming the flag:
   `git commit --no-verify`, `--no-ver`, `--no-verify=1`, `git commit -n`, `-anm x`, `git -C dir commit -n`,
   `bash -c "git commit -n"`, `git -c core.HooksPath=/x commit`, `GIT_CONFIG_COUNT=1 git commit`, `git push
   --no-verify`; a redirect or `Copy-Item` onto the approvals file. The settings repair removes exactly the four text
@@ -173,10 +174,25 @@ Rules (unit tests): the argv splitter (quotes, separators, combined flags); conf
 Hook unwrap (#388, `test/hook-unwrap.test.js`; owner Q&A 01-12): one shared `unwrap(words)` in
   `scripts/hooks/git-flags-parse.js`, used by both hook passes, strips Claude Code's wrappers in a loop: `time` (-p),
   `nohup`, `timeout` (its options, then the duration), `nice` (-n N), `env` (its flags and VAR=val words, whose config
-  overrides still count), `stdbuf` (-i/-o/-e), `command`, `xargs` (its options). Each wrapper alone and nested is
+  overrides still count), `stdbuf` (-i/-o/-e), `command` (`xargs` is a runner since #391: git-flags-nested.md). Each wrapper alone and nested is
   refused like the bare call (a hook skip, a subagent's `trickster setup`, `--output` as raw text); a wrapper's name as
   data stays allowed. Splitting knows the tool: PowerShell escapes with the backtick and `''` in single quotes, never
-  the backslash (`"C:\x\"` ends the string, `C:\x\;` splits at `;`); Bash is unchanged.
+  the backslash (`"C:\x\"` ends the string, `C:\x\;` splits at `;`); Bash is unchanged. Security review fixes:
+  an escaped line break (a continuation, CRLF too) reads as nothing; timeout's duration is one word whatever its form
+  (`inf`, `+1`, `' 1'`); no or an unknown `tool_name` is read both ways, refused if either refuses; the raw-text pass
+  skips `exec` and `sudo`; a hook-guarded git subcommand (commit, push, merge, rebase, am, cherry-pick) behind `xargs`
+  is refused, since xargs appends words from stdin. Round 2 (#391): a Bash continuation inside double quotes reads
+  as nothing; odd input is refused, not guessed: a wrapper or runner option not exactly known (abbreviated: `--k`,
+  `--adj`, `-comp`; a short cluster holding a value option: `-vk`, `-0n`, `sudo -Eu`) is read both ways, taking the
+  next word and taking none, and refused if either reading refuses (round 4; past 64 readings the call is refused),
+  and a git subcommand or guarded flag name written
+  with an escape (`\` or a backtick) is refused; env's lone `-` is skipped, and env `-a`/`--argv0`/`-P` and xargs
+  `-J`/`-R` take a value; a wrapper given by path, escaped or as `.exe` is unwrapped; `xargs git` with no subcommand,
+  with `config`, with a subcommand that is not a plain word, or with a git word holding xargs' `-I`/`-i`/`--replace`
+  string is refused (`xargs git status`, `xargs -I{} git log {}`, `xargs -0I{} git log -- {}` stay allowed); a shell
+  under xargs is refused when stdin can reach its script (no `-c` script, or one holding git or a replace string); a
+  lone CR ends a statement and NBSP, the Unicode spaces, FF, VT, U+2028 and U+0085 are blanks for PowerShell; Bash
+  keeps them inside the word, and its reading with them as blanks is judged too.
 Test files: `test/setup-install.test.js`, `test/setup-install-deny.test.js`, `test/hook-unwrap.test.js`
 The real run: per part, through Claude Code in a fresh repo (setup, update from chat, PATH in your own PowerShell, the
   dev tag on this repo, a suggested tool installed).
@@ -219,3 +235,12 @@ ALLOW gains `git status *` and the exact fetch/branch commands (32 rules; owner 
 #388 tests first: commit "Tests first: #388 hook unwrap (failing)" (`test/hook-unwrap.test.js`, 9 failing).
 #388 built (01-12): `unwrap(words)` in `scripts/hooks/git-flags-parse.js` serves both passes; `parse` (shell-traps),
 `rawCalls` and `plain` take the hook's `tool_name`: PowerShell escapes with the backtick only. The real run remains open.
+#391 tests first: commit "Tests first: #391 git-flags bypasses (failing)" (`test/hook-unwrap.test.js`, 7 failing).
+#391 built (01-12): `pastOptions` and `xargsReplace` in `scripts/hooks/git-flags-parse.js`; the hook normalizes a lone
+CR and the Unicode blanks before both passes. Still open on #391: command substitution in double quotes or backticks,
+`$F` expansion, `bash -c '… "$@"' _ --no-verify`, `eval`, `setsid`/`doas`, `env -S`, `xargs trickster`, a git read
+given `--output` from stdin through xargs, and a BSD `xargs -J` replace string that is a plain word.
+#391 round 4 tests first: commit "Tests first: #391 round 4 …" (`test/hook-unwrap.test.js`, 5 failing). Built: an
+unclear wrapper option is read both ways (forks, cap 64), Bash keeps odd blanks and a lone CR in the word, a shell
+script under xargs that stdin can reach is refused, and `-0I{}` gives `{}`; `writeTarget` moved to
+`git-flags-parse.js`. Also open: `xargs env` / `xargs timeout 5` with the command from stdin.

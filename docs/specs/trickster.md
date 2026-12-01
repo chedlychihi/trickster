@@ -614,7 +614,7 @@ whose files differ from the tag. Trial 1 gaps fixed: the welcome names only play
 any command; `check` names each lane before it runs; ship says "PR checks: none yet"; the merge gate on a base
 without a config (the install PR) is refused cleanly, naming GitHub; a command's synchronous error prints one line,
 never a stack; a `test:<x>` lane covers `test/<x>/**`. Known limits: the `ask` rule covers `trickster approve` (also
-through node); `git-flags` checks shell commands, not git aliases or scripts that write `approvals.json` or run git.
+through node); `git-flags` refuses a guarded command reached through a runner (#391, [git-flags-nested](git-flags-nested.md)), not a script file run by name.
 A hook added to the project's folder after setup is chained only after `doctor --git-hooks --chain` again;
 the kept deny rules still refuse reading `core.hooksPath`.
 
@@ -725,6 +725,9 @@ Open: a page extension's module is loaded without the per-clone approval (phase 
 Dashboard components part 1 (#365, [dashboard-components](dashboard-components.md)), built: the dead builders (Today,
 the head pipeline, the lifecycle chips and step groups, the Running now list), the phone (640 px) and 900 px blocks, dead
 classes and overridden declarations removed; wide screens only. Test: `test/dashboard-ui-styles.test.js`.
+Dashboard components part 2 (#365), built: one palette source (`tokens.js` `rootCss()`, inlined by the shell; look.css
+holds no `:root`), the font-size and radius tokens (`--fs-1..13`, `--r-1..7`, `--r-pill`) in place of equal literals,
+one `SHEETS` list (shell.js) for the links, the server and the cascade helper, and empty `ui.css`/`ui-pages.css`.
 Kind and fact extensions built (Spec values, "Kind and fact extensions"): a
 project's own story kinds (`like` for the branch prefix, skipped stages and tests-first gate) and fact kinds
 (`requires`), a stage's `endsWith` checked against both, `story fact` recording an extension fact (so it ends its
@@ -766,6 +769,7 @@ Known gaps (later phases):
 - Tests first counts a test file by its name (`*.test.*`, `*_test.*`, `*.spec.*`, `test_*.py`) or a lane's
   `files`; a test named otherwise (a Rust `tests/x.rs`, a Java `src/test/.../FooTest.java`, a plain `test/x.js`)
   needs a lane pattern that covers it.
+- A test-only branch (every own file a `test/`, `tests/` or test-named file, no lane patterns; a base sync differs from its base parent only in such files) needs no Tests first commit or fact; any other branch is checked as before.
 - init probes the lanes only: the screenshot lane's server and the `devEnv` commands are shown, not probed (a server
   keeps running); init does not ask for `devEnv`, the lanes' `files` or `env.pass` (edit the config after it).
 - Skill gaps: init turns a need named in its Q&A into a story; the orchestrator's rule (3 stories with one work tag
