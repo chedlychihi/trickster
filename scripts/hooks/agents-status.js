@@ -60,22 +60,22 @@ function storyIn(prompt, items) {
 const entryFor = (role, story, since, more = {}) => ({ role, job: clip(`#${story.id} ${story.title || ""}`, 40), since, ...more });
 
 function start(input, ctx) {
-  const role = input.tool_input?.subagent_type;
-  if (!role) return 0;
+  // no subagent_type: Claude Code's general-purpose agent (#386)
+  const role = input.tool_input?.subagent_type || "general-purpose";
   // Away's time ran out (switch part D, value 3): nothing new builds until the owner is back; running agents finish their step
   if (["builder", "test-writer", "codex"].includes(role)) {
     const mode = require("../lib/workflow-mode");
     try { mode.currentMode(ctx.root, ctx.store.config); } catch { /* an unreadable mode never blocks */ }
     if (mode.awayEndedAt(ctx.root)) { process.stderr.write("Blocked: Away's time is up: nothing new starts until the owner is back (their next message clears this)\n"); return 2; }
   }
-  const prompt = input.tool_input.prompt || "";
+  const prompt = input.tool_input?.prompt || "";
   const since = new Date(ctx.now).toISOString();
   const story = storyIn(prompt, ctx.store.read().items);
   if (!story && BUILDS.includes(role) && (ctx.store.config.prGate?.testsFirst || []).length) {
     process.stderr.write(`Blocked: a ${role} start names no story: its brief is \`trickster story card brief <id>\` ("Job card on story #<id>, branch <b>"), so the tests-first gate can check it\n`);
     return 2;
   }
-  if (!story) { edit(ctx, (entries) => [...entries, { role, job: clip(input.tool_input.description || role, 60), since }]); return 0; }
+  if (!story) { edit(ctx, (entries) => [...entries, { role, job: clip(input.tool_input?.description || role, 60), since }]); return 0; }
   const refusal = BUILDS.includes(role) ? gateRefusal(ctx.store, story, { for: role }) : null;
   if (refusal) { process.stderr.write(`Blocked: ${refusal}\n`); return 2; }
   // a builder or test-writer start over an in-flight cap: refused, naming the cap and the stories in flight; the cap fact keeps the story in To do
@@ -91,9 +91,9 @@ function start(input, ctx) {
   return 0;
 }
 
-/** The entry of an agent: by its id, else the oldest of its role nobody claimed yet */
-const entryOf = (entries, input) => entries.find((entry) => input.agent_id && entry.agentId === input.agent_id)
-  || entries.find((entry) => entry.role === input.agent_type && !entry.agentId);
+/** The entry of an agent: by its id, else the oldest of its role nobody claimed yet; a cloud session's entry is never a local agent's (#386) */
+const entryOf = (entries, input) => entries.find((entry) => !entry.cloud && input.agent_id && entry.agentId === input.agent_id)
+  || entries.find((entry) => !entry.cloud && entry.role === input.agent_type && !entry.agentId);
 
 /** The story of an agent with no entry, from the facts: its own id's last fact, else its role's last start never stopped */
 function storyOfAgent(input, ctx) {
@@ -106,15 +106,16 @@ function storyOfAgent(input, ctx) {
   return stopped ? null : facts[at].story;
 }
 
-/** A resumed agent (no start event) or one whose entry expired: its entry made again, fact agent-resumed */
+/** A resumed agent (no start event) or one whose entry expired: its entry made again, fact agent-resumed; on no story, listed under its role and id (#386) */
 function resume(input, ctx) {
   const ref = storyOfAgent(input, ctx);
   const id = Number(String(ref ?? "").replace(/^[a-z]-/, "")) || null;
-  if (!id) return;
+  const since = new Date(ctx.now).toISOString();
+  if (!id) { edit(ctx, (entries) => (entries.some((one) => one.agentId === input.agent_id) ? null : [...entries, { role: input.agent_type, job: input.agent_type, since, agentId: input.agent_id }])); return; }
   const items = ctx.store.read().items;
   const story = items.find((one) => one.id === id) || { id, title: "" };
   if (mainStoryRefusal(items, story)) return;
-  edit(ctx, (entries) => (entries.some((one) => one.agentId === input.agent_id) ? null : [...entries, entryFor(input.agent_type, story, new Date(ctx.now).toISOString(), { agentId: input.agent_id })]));
+  edit(ctx, (entries) => (entries.some((one) => one.agentId === input.agent_id) ? null : [...entries, entryFor(input.agent_type, story, since, { agentId: input.agent_id })]));
   fact(ctx, id, "agent-resumed", { role: input.agent_type, agentId: input.agent_id });
 }
 
@@ -123,7 +124,7 @@ function begin(input, ctx) {
   let claimed = false;
   edit(ctx, (entries) => {
     if (entries.some((entry) => entry.agentId === input.agent_id)) { claimed = true; return null; }
-    const mine = entries.find((entry) => entry.role === input.agent_type && !entry.agentId);
+    const mine = entryOf(entries, { agent_type: input.agent_type });
     if (!mine) return null;
     claimed = true;
     mine.agentId = input.agent_id;
