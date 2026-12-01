@@ -30,9 +30,9 @@ function testsFirst(commits, config) {
   return { tests, firstCode };
 }
 
-/** Fail closed: every file of every own commit is a test file by name or folder (no lane patterns), and a base sync brings no files of its own */
+/** Fail closed: every file of every own commit is a test file by name or folder (no lane patterns), and a base sync differs from its base parents only in test files */
 const testOnly = (commits) => commits.some((one) => !one.merge)
-  && commits.every((one) => one.merge ? !(one.own || []).length : one.files.every((file) => isTestFile(file, {})));
+  && commits.every((one) => (one.merge ? one.own || [] : one.files).every((file) => isTestFile(file, {})));
 
 // Commits are the branch's own (first-parent), oldest first: { hash, subject, files, added?, merge? }. `added` lists
 // the added or modified files (default: files); a merge brings the base's work in, so it is never "first code".
@@ -71,7 +71,7 @@ function branchCommits(root, store, branch) {
     const changes = [];
     for (let at = 0; at + 1 < status.length; at += 2) changes.push([status[at], status[at + 1]]);
     // only a base sync is exempt: a merged side branch's code counts (its diff against the first parent holds it)
-    const own = others.length ? names(git(root, "diff-tree", "--cc", "--name-only", "--no-commit-id", "-r", "-z", hash, "--")) : [];
+    const own = [...new Set(others.flatMap((other) => names(git(root, "diff-tree", "--name-only", "--no-renames", "-r", "-z", other, hash, "--"))))];
     return { hash, own, subject: git(root, "show", "-s", "--format=%s", hash).trim(), merge: others.length > 0 && others.every(inBase),
       files: changes.map(([, file]) => file), added: changes.filter(([kind]) => /^[AM]/.test(kind)).map(([, file]) => file) };
   });
