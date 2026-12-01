@@ -4,8 +4,10 @@ Feature (refactor). Owner 30-11: every dashboard change is rebuilt many times be
 reused. The read-only audit (01-12, at 095e9f1) was redone against main efe9883 for the file list, the repeated
 elements and the styles (section "Audit at efe9883"). All page tests are page-level; none tests a component.
 
-Targets: `docs/specs/pictures/dashboard-components-board.png@406b745`, `-panel.png@a003683`, `-checks.png@4845862`,
-  `-runs.png@e11cd43`, `-changes.png@f7579c3`, `-todo.png@7d72d34` (owner confirmed)
+Targets: `docs/specs/pictures/dashboard-components-board.png@406b745`,
+  `docs/specs/pictures/dashboard-components-panel.png@a003683`, `docs/specs/pictures/dashboard-components-checks.png@4845862`,
+  `docs/specs/pictures/dashboard-components-runs.png@e11cd43`, `docs/specs/pictures/dashboard-components-changes.png@f7579c3`,
+  `docs/specs/pictures/dashboard-components-todo.png@7d72d34` (owner confirmed)
 The targets are the current dashboard (owner 01-12: shots of /, /story/365, /checks, /runs, /changes, /todo at
 1440x900 from main v0.1.4-dev.86); every part keeps this look. Look changes come later with the ux-reviewer.
 Reuse: `html.js` `esc`/`icon`/`part`; `tokens.js` `TOKENS` and `themeCss` (already inlined by shell.js:66-70 as
