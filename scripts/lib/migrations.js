@@ -51,6 +51,11 @@ const MIGRATIONS = [{
   notice: (raw) => ((raw.tools?.suggested || []).some((one) => typeof one === "string") ? "tools.suggested: each name became { name } (add install to print its install command)" : null),
   config: (raw) => (Array.isArray(raw.tools?.suggested)
     ? { ...raw, tools: { ...raw.tools, suggested: raw.tools.suggested.map((one) => (typeof one === "string" ? { name: one } : one)) } } : raw),
+}, {
+  // Screen targets (#343 part 1a, docs/specs/screen-targets-values.md): ui.tokens names the file holding the screen tokens
+  to: 8,
+  notice: (raw) => (raw.ui && raw.ui.tokens === undefined ? "ui.tokens: name the file holding your screen tokens so drafts load it (trickster mockup init)" : null),
+  config: (raw) => raw,
 }];
 
 const { stageRepair } = require("./stage-repair");

@@ -8,7 +8,7 @@
 //   list --all (old Done too) | delete <id> | move <id> [--before <id>]
 //   step <id> "<text>" [--question] | answer <id>.<n> "<text>" | step-done <id> <n> | step-undo <id> <n> | task <id> "<text>"
 //   tick <id> <n> [--by <who>] | untick <id> <n> | log <id> --kind <type> [--source|--verdict|--role|--sha|--pr|--exit …] "<text>"
-//   note <id> "<text>" | note-answered <id> "<what I did>" | picture <id> <file>… | merge <from> <into>
+//   note <id> "<text>" | note-answered <id> "<what I did>" | picture <id> <file>… [--label "<text>" [--replace]] | merge <from> <into>
 //   fact <id> <kind> [--by <actor>] [--data '<json>'] [--force "<reason>"]   an extension's fact kind, then the stories reconciled;
 //                                         a core kind comes from its tool or hook: by hand only --force from the main conversation
 //   watch [--once] | clone [<letter>] | pr-name <id> | release-import <gaps.json>
@@ -141,16 +141,35 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
     case "note": return told(change((list) => S.withItem(list, id, (item) => extras.saveNote(item, rest[1], { by, now: now() }), { now: now() })), "Note on");
     case "note-answered": return told(change((list) => S.withItem(list, id, (item) => extras.answerNote(item, rest[1], now()), { now: now() })), "Note answered on");
     case "picture": {
-      const files = rest.slice(1).filter((one) => !one.startsWith("--"));
-      if (!files.length) return fail("Usage: trickster story picture <id> <file.png> [<file>…]");
-      const stored = [];
-      for (const file of files) {
-        if (!fs.existsSync(file)) return fail(`No file ${file}`);
-        const saved = pictures.savePicture(store.dir, { type: pictures.typeOfFile(file), data: fs.readFileSync(file) });
-        if (saved.error) return fail(`${file}: ${saved.error}`);
-        stored.push({ path: saved.path, by });
+      const files = rest.slice(1).filter((one, at, others) => !one.startsWith("--") && !["--label", "--by"].includes(others[at - 1]));
+      const label = rest.includes("--label") ? option("--label") : undefined;
+      const replace = rest.includes("--replace");
+      if (!files.length) return fail("Usage: trickster story picture <id> <file.png> [<file>…] [--label \"<text>\" [--replace]]");
+      if (replace && !rest.includes("--label")) return fail("trickster story picture: --replace needs --label");
+      if (rest.includes("--label")) {
+        const bad = pictures.labelProblem(label);
+        if (bad) return fail(`trickster story picture: ${bad}`);
+        if (files.length > 1) return fail("trickster story picture: one file per --label");
       }
-      return told(change((list) => S.withItem(list, id, (item) => ({ item: { ...item, pictures: [...(item.pictures || []), ...stored] } }), { now: now() })), "Pictures added to");
+      const stored = [];
+      const drop = () => { for (const one of stored) fs.rmSync(one.path, { force: true }); };
+      for (const file of files) {
+        let link; // a link as the source is refused: the copy would read whatever it points at
+        try { link = fs.lstatSync(file).isSymbolicLink(); } catch { drop(); return fail(`No file ${file}`); }
+        if (link) { drop(); return fail(`${file} is a link: name the file itself`); }
+        const saved = pictures.savePicture(store.dir, { type: pictures.typeOfFile(file), data: fs.readFileSync(file) });
+        if (saved.error) { drop(); return fail(`${file}: ${saved.error}`); }
+        stored.push({ path: saved.path, by, ...(label === undefined ? {} : { label }) });
+      }
+      // the new copy is accepted first; the older ones with that label (this story's only) go in the same change, their files after it
+      const gone = [];
+      const result = change((list) => S.withItem(list, id, (item) => {
+        const old = replace ? (item.pictures || []).filter((one) => one.label === label) : [];
+        gone.push(...old.map((one) => one.path));
+        return { item: { ...item, pictures: [...(item.pictures || []).filter((one) => !old.includes(one)), ...stored] } };
+      }, { now: now() }));
+      if (result.error) drop(); else pictures.removePictures(store.dir, gone);
+      return told(result, "Pictures added to");
     }
     case "merge": {
       const into = local(rest[1]);

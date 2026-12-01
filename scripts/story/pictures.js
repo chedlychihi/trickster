@@ -39,4 +39,22 @@ function savePicture(stateDir, { type, data }) {
   return { path: file };
 }
 
-module.exports = { MAX_PICTURE, FOLDER, checkPicture, typeOfFile, savePicture };
+// A label is shown on a page and a terminal: 1-120 characters, no control, line or paragraph separator, bidi control or quote
+const BAD_LABEL = /[\p{Cc}\p{Zl}\p{Zp}‪-‮⁦-⁩"]/u;
+const labelProblem = (label) => (typeof label === "string" && [...label].length >= 1 && [...label].length <= 120 && !BAD_LABEL.test(label) ? null
+  : "--label is 1-120 characters with no control, line-break, bidi or quote character");
+
+/** Deletes the listed files that are real files inside the real <state>/pictures/ (a sibling folder, the folder itself, a link out stay) */
+function removePictures(stateDir, files) {
+  let root;
+  try { root = fs.realpathSync.native(path.join(stateDir, FOLDER)); } catch { return; }
+  for (const file of files) {
+    try {
+      const real = fs.realpathSync.native(file);
+      const relative = path.relative(root, real);
+      if (relative && !path.isAbsolute(relative) && !relative.startsWith("..") && fs.statSync(real).isFile()) fs.rmSync(real, { force: true, maxRetries: 3 });
+    } catch { /* gone already, or not ours */ }
+  }
+}
+
+module.exports = { MAX_PICTURE, FOLDER, checkPicture, typeOfFile, savePicture, labelProblem, removePictures };

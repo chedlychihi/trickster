@@ -220,4 +220,6 @@ Spec ready for the test-writer, part 1a first. Written 01-12 on `feature/a-343-s
 4 steps, the first spec review's 5 findings, the owner's answers of 01-12 (round 1, round 2, image research), review
 round 1 (spec review 3 must, 6 should, 4 low; security M1-M4, T1-T19) and review round 2 (spec review 1 must, 4
 should, 3 low; security R1-R9), all folded. No code yet.
-Tests first: part 1a failing tests committed (see the branch's "Tests first: #343 part 1a" commit).
+Part 1a built (ignore line, doctor warning, setup's `extras.ui` write path, `ui.tokens`, config format 8, `story picture
+--label`/`--replace`, the screens keep-list line). Two failing tests cannot pass as written: the label test's NUL entry
+(argv cannot carry a NUL) and the doctor test's `references` fixture (lacks `areas` and `researched`, so its config is invalid).
