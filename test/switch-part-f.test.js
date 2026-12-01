@@ -35,7 +35,7 @@ test("isolation-reviewer: read-only like the card-reviewer, six shared-state gro
   assert.match(text, /parallel agents/i);
   assert.match(text, /rule `agent-reports`/);
   assert.match(text, /Processes left: none/);
-  assert.match(text, /verdict: APPROVED\|CHANGES\|BLOCKED sha=<sha>/);
+  assert.match(text, /verdict: APPROVED\|CHANGES\|BLOCKED sha=<full 40-character head sha>/);
   assert.match(text, /file:line/);
 });
 
