@@ -2,7 +2,7 @@
 // final report, read by the agent-stop hook (scripts/hooks/agents-status.js), which writes one fact per good line:
 //   fact: tests-written branch=<branch> commit=<sha> failing=<n>     (test-writer, or the builder on a tiny-route card)
 //   fact: built branch=<branch> commit=<sha>                         (builder, Codex)
-//   verdict: APPROVED|CHANGES|BLOCKED sha=<sha>                      (reviewers)
+//   verdict: APPROVED|CHANGES|BLOCKED sha=<sha> [lens=<name>]        (reviewers; the hook checks both, #84 Part 0)
 // Only the report's trailing block of such lines counts (a line quoted in the body writes nothing). A line that does
 // not parse is returned in `bad` with its kind and reason: the hook writes no fact and a finding for it.
 // Tests: test/journeys/story-facts-by-tool.test.js, test/story-fact-lines.test.js.
@@ -12,7 +12,8 @@ const FACTS = {
   "tests-written": { roles: ["test-writer", "builder"], keys: { branch: BRANCH, commit: SHA, failing: /^\d+$/ } },
   built: { roles: ["builder", "codex"], keys: { branch: BRANCH, commit: SHA } },
 };
-const VERDICT = /^verdict:\s*(APPROVED|CHANGES|BLOCKED)\s+sha=(\S+)\s*$/i;
+const VERDICT = /^verdict:\s*(APPROVED|CHANGES|BLOCKED)\s+sha=(\S+)(?:\s+lens=(\S+))?\s*$/i;
+const LENS = /^[a-z][a-z0-9-]{0,39}$/;
 
 /** One `fact:` line → { fact: { kind, data } } or { kind, why } */
 function factOf(line, role) {
@@ -48,8 +49,8 @@ function parseReport(text, role) {
   for (const line of linesOf(text)) {
     if (/^verdict:/i.test(line)) {
       const found = VERDICT.exec(line);
-      if (found && SHA.test(found[2])) verdict = { verdict: found[1].toUpperCase(), sha: found[2] };
-      else bad.push({ line, kind: "verdict", why: "a verdict line is verdict: APPROVED|CHANGES|BLOCKED sha=<sha>" });
+      if (found && SHA.test(found[2]) && (found[3] === undefined || LENS.test(found[3]))) verdict = { verdict: found[1].toUpperCase(), sha: found[2], ...(found[3] ? { lens: found[3] } : {}) };
+      else bad.push({ line, kind: "verdict", why: "a verdict line is verdict: APPROVED|CHANGES|BLOCKED sha=<sha> [lens=<name>] (a lens name is lowercase letters, digits and -)" });
       continue;
     }
     const one = factOf(line, role);
@@ -59,4 +60,7 @@ function parseReport(text, role) {
   return { facts: [...facts.values()], verdict, bad };
 }
 
-module.exports = { parseReport, linesOf, strayOf };
+/** The findings a report lists: its lines that start `<file>:<line>` (a leading "- " allowed), each clipped to 200 characters, at most 20 */
+const findingsOf = (text) => String(text ?? "").split(/\r?\n/).map((line) => /^\s*(?:[-*]\s+)?((?=[^\s:]*[./\\])[^\s:]+:\d+(?:\s.*)?)$/.exec(line)?.[1]?.trim().slice(0, 200)).filter(Boolean).slice(0, 20);
+
+module.exports = { parseReport, linesOf, strayOf, findingsOf };

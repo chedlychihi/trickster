@@ -473,7 +473,7 @@ test("trickster rule: the project's override when one is active, else the core r
 
 // ---------- review fixes (phase 4 review, 24-11)
 
-test("review: a plugin agent's name (trickster:builder) is its role: the gate blocks, built and approved recorded", (t) => {
+test("review: a plugin agent's name (trickster:builder) is its role: the gate blocks, built recorded, a bare APPROVED approves nothing", (t) => {
   const { main } = withStories(t, ["feature"]);
   const start = (role) => hook("agents-status", { hook_event_name: "PreToolUse", tool_name: "Agent", cwd: main, tool_input: { subagent_type: role, prompt: "Job card on story #1, branch feature/x. Read it with: trickster story card show 1" } });
   const blocked = start("trickster:builder");
@@ -486,7 +486,9 @@ test("review: a plugin agent's name (trickster:builder) is its role: the gate bl
   hook("agents-status", { hook_event_name: "SubagentStop", cwd: main, agent_type: "trickster:card-reviewer", agent_id: "r1", last_assistant_message: "APPROVED: spec and quality" });
   const facts = fs.readFileSync(path.join(main, ".trickster", "facts.jsonl"), "utf8");
   assert.match(facts, /"kind":"built"/);
-  assert.match(facts, /"kind":"approved"/);
+  // #84 Part 0 (fail closed): the bare APPROVED first line approves nothing; the stop is a CHANGES verdict fact
+  assert.doesNotMatch(facts, /"kind":"approved"/);
+  assert.match(facts, /"kind":"verdict".*"role":"card-reviewer".*"verdict":"CHANGES"/);
   // #276: the stop report lands in the story's log, never as a step
   const item = JSON.parse(fs.readFileSync(path.join(main, ".trickster", "stories.json"), "utf8")).items.find((one) => one.id === 1);
   assert.ok(item.log.some((entry) => entry.kind === "report" && entry.text === "builder: DONE: built"), JSON.stringify(item.log));

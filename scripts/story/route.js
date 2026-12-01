@@ -81,4 +81,46 @@ function migrateLightCards(dir) {
   return null;
 }
 
-module.exports = { ROUTES, RISKY_REFUSAL, lightFile, matches, routeOf, chooseRoute, migrateLightCards };
+const WORDS = /^(more|accept|split|drop)\b/i;
+const at = (value) => Date.parse(value);
+
+/**
+ * The reset (#84 Part 0, work-router Part 3): the story's latest `merged` fact not forced (strictly after it), or its
+ * latest round-cap question the hook wrote and the owner answered with one of the four words plus a `decision` entry of
+ * source owner at the step's doneAt (from that instant on). Else none. → { from, strict, more } (from: ms)
+ */
+function resetOf(facts, steps = [], log = []) {
+  const merged = Math.max(-1, ...facts.filter((one) => one.kind === "merged" && one.via !== "forced").map((one) => at(one.ts)).filter(Number.isFinite));
+  const ruled = steps.filter((step) => step.by === "hook" && step.type === "question" && /^Round cap: #\d+/.test(step.text) && step.done && step.doneBy === "owner"
+    && WORDS.test(String(step.answer ?? "").trim()) && (log || []).some((entry) => entry.type === "decision" && /^owner\b/.test(String(entry.source)) && entry.at === step.doneAt));
+  const last = ruled.map((step) => ({ step, from: at(step.doneAt) })).filter((one) => Number.isFinite(one.from)).sort((a, b) => a.from - b.from).at(-1);
+  if (last && last.from > merged) return { from: last.from, strict: false, more: /^more\b/i.test(String(last.step.answer).trim()) };
+  return { from: merged, strict: true, more: false };
+}
+
+const effective = (fact) => (fact.data?.verdict === "BLOCKED" && Number(fact.data?.findings) > 0 ? "CHANGES" : fact.data?.verdict);
+
+/**
+ * The review rounds since the reset: the story's verdict facts (not forced) grouped by sha in order, a round CHANGES when
+ * any verdict is (a BLOCKED one that lists findings counts as CHANGES), else APPROVED when any is, else BLOCKED; each
+ * sha "unknown" is a round of its own. → { rounds: [{ sha, verdict }], changes, more? } (more: the reset was an answer "more")
+ */
+function rounds(facts = [], steps = [], log = []) {
+  const reset = resetOf(facts, steps, log);
+  const list = [];
+  for (const fact of facts) {
+    const when = at(fact.ts);
+    if (fact.kind !== "verdict" || fact.via === "forced" || !(reset.strict ? when > reset.from : when >= reset.from)) continue;
+    const said = effective(fact);
+    const round = fact.data.sha === "unknown" ? null : list.find((one) => one.sha === fact.data.sha);
+    if (round) round.said.push(said); else list.push({ sha: fact.data.sha, said: [said] });
+  }
+  const all = list.map((one) => ({ sha: one.sha, verdict: one.said.includes("CHANGES") ? "CHANGES" : one.said.includes("APPROVED") ? "APPROVED" : "BLOCKED" }));
+  const result = { rounds: all, changes: all.filter((one) => one.verdict === "CHANGES").length };
+  return reset.more ? { ...result, more: true } : result;
+}
+
+/** Does the story owe the owner a round-cap question: the CHANGES rounds since the reset passed `fixRounds` (after a "more": the first one) */
+const due = (counted, fixRounds = 2) => counted.changes >= (counted.more ? 1 : fixRounds + 1);
+
+module.exports = { rounds, due, ROUTES, RISKY_REFUSAL, lightFile, matches, routeOf, chooseRoute, migrateLightCards };
