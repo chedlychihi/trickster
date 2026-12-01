@@ -17,4 +17,7 @@ function baseBranch(config, { env = process.env } = {}) {
   return [base, live].includes(env.TRICKSTER_BASE_BRANCH) ? env.TRICKSTER_BASE_BRANCH : base;
 }
 
-module.exports = { branches, isProtected, baseBranch };
+/** Origin's branch in full: a tag named origin/<base> must never stand in for it. */
+const remoteBase = (base) => `refs/remotes/origin/${base}`;
+
+module.exports = { branches, isProtected, baseBranch, remoteBase };

@@ -1,4 +1,4 @@
-// Story #38, docs/specs/trickster.md "Workflow self-fixes": role names as trickster:<name>, the agent's story, the main-story
+// Story #38, docs/specs/workflow-self-fixes.md: role names as trickster:<name>, the agent's story, the main-story
 // guard, one parity file, ship by `trickster ship`, and the ship / merge tasks ticking from the shipped / merged facts.
 const test = require("node:test");
 const assert = require("node:assert/strict");
