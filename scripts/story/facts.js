@@ -11,11 +11,12 @@ const KINDS = ["added", "agent-started", "agent-resumed", "agent-stopped", "test
 KINDS.push("codex-started", "codex-done", "codex-red");
 KINDS.push("resolved", "triaged", "main-added", "main-renamed", "main-merged", "main-retired");
 KINDS.push("capped"); // a start held by an in-flight cap (data.cap names it: inFlightPerMain | inFlight); the story stays in To do
+KINDS.push("verdict"); // a reviewer's verdict line as the agent-stop hook read it, on the full head sha (#392); never typed by hand
 KINDS.push("first-use"); // a story waiting for its first real use, then used (docs/specs/board-redesign.md "Waiting first use")
 const STORYLESS = ["hook-failed", "learned"];
 // The data a kind cannot do without (the tests-first commit with its failing count: spec round 6); missing: refused
 const REQUIRED = { added: ["title"], "tests-written": ["branch", "commit", "failing"], pr: ["pr"], merged: ["pr"], closed: ["pr"], forced: ["fields", "reason"], "merged-into": ["into"] };
-Object.assign(REQUIRED, { "first-use": ["value"], resolved: ["kind"], triaged: ["exit"], "main-added": ["title"], "main-renamed": ["title"], "main-merged": ["into"], "main-retired": [] });
+Object.assign(REQUIRED, { verdict: ["role", "verdict", "sha"], "first-use": ["value"], resolved: ["kind"], triaged: ["exit"], "main-added": ["title"], "main-renamed": ["title"], "main-merged": ["into"], "main-retired": [] });
 const { STAGE_IDS, lookup } = require("./stages");
 const MAX_LINE = 4000;
 const MAX_TEXT = 300;
@@ -53,6 +54,7 @@ function problemOf(fact, extra = []) {
 // The tool that writes each core kind (#313 part 3): a fact typed by hand names it; the rest say "a tool or hook"
 const WRITERS = { merged: "trickster merge (or the merge watcher)", shipped: "trickster ship", approved: "the agent-stop hook (the reviewer's report ends with `verdict: APPROVED sha=<sha>`)",
   "tests-written": "the agent-stop hook (the test-writer's report ends with `fact: tests-written branch=<b> commit=<sha> failing=<n>`)",
+  verdict: "the agent-stop hook (a reviewer's report ends with `verdict: <verdict> sha=<sha>`)",
   built: "the agent-stop hook or trickster codex collect (the builder's report ends with `fact: built branch=<b> commit=<sha>`)", hold: "the hook or tool that holds the story" };
 const isCore = (kind) => [...KINDS, ...STORYLESS].includes(kind);
 
@@ -72,6 +74,10 @@ function authorProblem(fact, stateDir, id) {
   const item = require("../lib/artifacts").readJson(require("node:path").join(stateDir, "stories.json"), null)?.items?.find((one) => one?.id === Number(id));
   return item?.route?.path === "tiny" ? null : `#${id} is not on the tiny route: the test-writer records tests-written`;
 }
+
+/** The latest verdict `role` gave story `id` on commit `sha` (the full sha, never a prefix) from the hook's verdict facts, else null (#392) */
+const verdictAt = (facts, id, role, sha) => (/^[0-9a-f]{40,64}$/i.test(String(sha)) && facts.findLast((one) => one.kind === "verdict" && String(one.story).replace(/^[a-z]-/, "") === String(id)
+  && one.data?.role === role && String(one.data.sha).toLowerCase() === String(sha).toLowerCase())?.data.verdict) || null;
 
 /** A forced fact sets only a stage (one of the stages), an agent (a role, or none) or a PR (its number, or none) */
 function forcedProblem(fields) {
@@ -117,4 +123,4 @@ function readFacts(file) {
   return { facts, warnings };
 }
 
-module.exports = { isCore, handProblem, OWNERS, stamp, KINDS, STORYLESS, REQUIRED, extensionFacts, factsFileOf, lineOf, problemOf, authorProblem, appendFact, readFacts };
+module.exports = { isCore, handProblem, OWNERS, stamp, KINDS, STORYLESS, REQUIRED, extensionFacts, factsFileOf, lineOf, problemOf, authorProblem, verdictAt, appendFact, readFacts };

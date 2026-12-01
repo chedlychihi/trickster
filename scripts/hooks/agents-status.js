@@ -190,12 +190,11 @@ function stop(input, ctx) {
   // The report's own fact and verdict lines: the hand-back's (kept on the entry), else the last message's
   const parsed = parseReport(mine?.lines?.length ? mine.lines : input.last_assistant_message, role);
   // A report goes to the story's log, never a step (#276)
-  // seen(before, after): the story as the entry found and left it, inside the store's lock
-  const log = (type, text, fields, seen) => ctx.store.change((list) => require("../story/stories").withItem(list, String(id), (item) => {
-    const done = require("../story/management").logEntry(item, type, clip(text, 300), { by: "hook", now: ctx.now, fields, kind: type === "report" ? "report" : undefined });
-    seen?.(item, done.item);
-    return done;
-  }, { now: ctx.now }));
+  // more(): the facts written with the entry, decided inside the store's lock
+  const log = (type, text, fields, more) => ctx.store.change((list) => {
+    const done = require("../story/stories").withItem(list, String(id), (item) => require("../story/management").logEntry(item, type, clip(text, 300), { by: "hook", now: ctx.now, fields, kind: type === "report" ? "report" : undefined }), { now: ctx.now });
+    return done.error || !more ? done : { ...done, facts: [...(done.facts || []), ...more()] };
+  });
   const note = (text) => ctx.store.change((list) => require("../story/stories").withItem(list, String(id), (item) => require("../story/management").logReport(item, clip(text, 300), { by: "hook", now: ctx.now }), { now: ctx.now }));
   const bad = [...parsed.bad];
   // a fact or verdict line before other text counts for nothing: one finding says where they belong
@@ -214,16 +213,21 @@ function stop(input, ctx) {
   }
   // no fact line of that kind (and no bad one): the first line still decides, as before the fact lines
   if (!parsed.facts.some((one) => one.kind === "built") && !blocked("built") && BUILDS.includes(role) && /^DONE(?!_WITH_CONCERNS)/.test(report)) fact(ctx, id, "built", { agentId, ...handoffOf(id, ctx) });
-  // risky route (#392): approved once, when this report makes the card and security reviewers' APPROVED on one sha
+  // risky route (#392): approved once, when this report's verdict fact makes the card and security reviewers' APPROVED meet on one full sha
   const risky = ctx.store.read().items.find((one) => one.id === id)?.route?.path === "risky";
   let approved = !risky && role === "card-reviewer" && (parsed.verdict ? parsed.verdict.verdict === "APPROVED" : !blocked("verdict") && /^APPROVED/.test(report));
   if (approved) fact(ctx, id, "approved", { agentId });
-  const both = (item) => ["card-reviewer", "security-reviewer"].every((who) => require("../story/log-types").verdictAt(item, who, parsed.verdict.sha) === "APPROVED");
+  const said = parsed.verdict && { role, verdict: parsed.verdict.verdict, sha: head?.head || parsed.verdict.sha };
+  const both = (facts) => ["card-reviewer", "security-reviewer"].every((who) => require("../story/facts").verdictAt(facts, id, who, said.sha) === "APPROVED");
   for (const one of bad) log("finding", `fact line not recorded: "${clip(one.line, 150)}": ${one.why}`, { sha: /commit=([0-9a-f]{7,40})/i.exec(one.line)?.[1] || "none" });
   if (parsed.verdict) log("report", `${role}: ${parsed.verdict.verdict} sha=${parsed.verdict.sha}${report ? ` (${report})` : ""}`, { role, ...parsed.verdict },
-    (before, after) => { if (risky && !both(before) && both(after)) approved = true; });
+    () => {
+      const before = require("../story/facts").readFacts(ctx.store.factsFile).facts, added = { story: String(id), kind: "verdict", by: "hook", data: said };
+      if (risky && !both(before) && both([...before, added])) approved = true;
+      return [added];
+    });
   else if (report) note(`${role}: ${report}`);
-  if (risky && approved) fact(ctx, id, "approved", { agentId, sha: parsed.verdict.sha });
+  if (risky && approved) fact(ctx, id, "approved", { agentId, sha: said.sha });
   if (approved) note(require("../ship/auto-ship").autoShip(ctx.root, ctx.store, id)); // #228
   return 0;
 }

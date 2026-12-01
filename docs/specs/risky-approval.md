@@ -21,12 +21,17 @@ worked there, and ship's sync left a half-done merge.
 - `approved` fact on a risky story: written once, when the card-reviewer and the security-reviewer have both reported
   APPROVED with the same `sha=` in their verdict lines. A CHANGES or BLOCKED from either on that SHA writes no fact.
   Auto-ship starts only when that fact is written.
+- Where verdicts are read (fix round 1): the hook writes each reviewer's verdict as a `verdict` fact { role, verdict,
+  sha } with the branch's full head sha; it is a core kind, so `story fact` refuses it by hand (only the main
+  conversation's `--force`). The approved rule and the merge gate read only these facts and compare the full sha; a
+  story-log report anyone can type counts for nothing.
 - Train and `merge <pr>`: a risky PR whose story has no security-reviewer APPROVED report on the PR head SHA is not
   ready: `PR #<n> not ready: risky route needs the security-reviewer's APPROVED at <short sha>`.
 - Busy worktree: auto-ship does not start when another agent on the same story is still in the active-agents list
   (`job` starts with `#<id> `), or the hand-off worktree has a merge in progress (`MERGE_HEAD`) or uncommitted
   changes. Log line: `auto-ship: <branch> skipped: an agent is still working there; ship it after (trickster ship
-  --story <id>)` (or `the worktree has uncommitted changes or a merge in progress`).
+  --story <id>)` (or `the worktree has uncommitted changes or a merge in progress`, also for a stopped rebase, cherry-pick or revert;
+  or `the worktree is not on that branch` when its current branch is not the hand-off's).
 
 ## Tests (failing first)
 
@@ -39,7 +44,8 @@ worked there, and ship's sync left a half-done merge.
 
 ## Status
 
-Built (#392): the hook's approved rule, `ready`'s risky line and auto-ship's busy-worktree skip; the 11 tests pass.
+Built (#392): the hook's approved rule, `ready`'s risky line and auto-ship's busy-worktree skip; fix round 1 (security
+review): hook-only `verdict` facts on the full sha, more busy states; the 16 tests pass.
 Tests first: `test/journeys/risky-approval.test.js` (8 failing, 3 guards pass), the commit "Tests first: #392 risky route
 ships and merges only with the security approval".
 

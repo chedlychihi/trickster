@@ -47,8 +47,4 @@ function reportEntry(text, by, at) {
   return { at, by: by || "trickster", type: fields ? "report" : "note", kind: "report", text, ...(fields || {}) };
 }
 
-/** The latest verdict `role` reported on `sha` in a story's log (a short sha matches by its first 7 characters), else null (#392) */
-const verdictAt = (item, role, sha) => (item?.log || []).findLast((one) => one.type === "report" && one.role === role && one.sha
-  && String(one.sha).slice(0, 7).toLowerCase() === String(sha || "").slice(0, 7).toLowerCase())?.verdict || null;
-
-module.exports = { TYPES, VERDICTS, OPTIONS, reportFields, typedEntry, reportEntry, verdictAt };
+module.exports = { TYPES, VERDICTS, OPTIONS, reportFields, typedEntry, reportEntry };
