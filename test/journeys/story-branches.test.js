@@ -34,7 +34,7 @@ function setup(t, { kind = "chore", size = "M" } = {}) {
   const card = path.join(p.dir, "card.md");
   fs.writeFileSync(card, CARD);
   p.ok("card", "save", "1", card, "--route", "normal", "--for", "builder");
-  p.baseSha = () => p.git("rev-parse", "main").trim();
+  p.baseSha = () => p.git("rev-parse", "origin/main").trim(); // origin's base, never the local main
   p.remoteRef = (name) => { try { return gitIn(p.dir, "--git-dir", p.remote, "rev-parse", "--verify", "--quiet", `refs/heads/${name}`).trim(); } catch { return null; } };
   p.calls = () => (fs.existsSync(`${p.env.FAKE_GH_FILE}.calls`) ? fs.readFileSync(`${p.env.FAKE_GH_FILE}.calls`, "utf8").trim().split("\n").map((line) => JSON.parse(line)) : []);
   p.refWrites = () => p.calls().filter((args) => args[0] === "api" && /\/git\/refs$/.test(args[1]) && args.some((arg) => arg.startsWith("ref=")));
@@ -47,8 +47,13 @@ test("open: the first brief of a story with the setting on creates the story bra
   const p = setup(t);
   p.ok("set", "1", "--story-branch", "on");
   const sha = p.baseSha();
+  // an unpushed commit on the local main and one on the worktree's branch: neither is the base
+  p.git("commit", "-q", "--allow-empty", "-m", "local main only");
+  gitIn(p.wt, "commit", "-q", "--allow-empty", "-m", "worktree only");
   const brief = ok(p.run("card", "brief", "1"));
   assert.equal(p.remoteRef(BRANCH), sha, "origin's story branch sits at origin/main's sha");
+  assert.notEqual(sha, p.git("rev-parse", "main").trim());
+  assert.notEqual(sha, gitIn(p.wt, "rev-parse", "HEAD").trim());
   const write = p.refWrites();
   assert.equal(write.length, 1, "one refs call");
   assert.equal(write[0][1], "repos/acme/shop/git/refs");
@@ -105,6 +110,35 @@ test("open: GitHub unreachable refuses the brief: no fallback to the base, nothi
   assert.doesNotMatch(done.stdout, /Job card/, "no brief against the base");
   assert.equal(p.storyFacts().length, 0);
   assert.equal(p.remoteRef(BRANCH), null);
+  assert.equal(p.item(1).link?.storyBranch, undefined, "no link before the API answered");
+});
+
+test("open: a branch deleted on GitHub after the first brief refuses the next brief, naming it missing; no ref is written", T, (t) => {
+  const p = setup(t);
+  p.ok("set", "1", "--story-branch", "on");
+  ok(p.run("card", "brief", "1"));
+  gitIn(p.dir, "--git-dir", p.remote, "update-ref", "-d", `refs/heads/${BRANCH}`);
+  const done = p.run("card", "brief", "1");
+  assert.equal(done.status, 1, done.stdout);
+  assert.ok(done.stderr.includes(BRANCH) && /missing|deleted/i.test(done.stderr), done.stderr);
+  assert.equal(p.refWrites().length, 1, "never re-created at the base: that would drop the merged parts");
+  assert.equal(p.remoteRef(BRANCH), null);
+});
+
+test("open: another branch whose name starts with ours (…-old, other commits) neither blocks nor is reused", T, (t) => {
+  const p = setup(t);
+  p.ok("set", "1", "--story-branch", "on");
+  fs.writeFileSync(path.join(p.wt, "old.txt"), "an older story\n");
+  gitIn(p.wt, "add", "-A");
+  gitIn(p.wt, "commit", "-q", "-m", "old work");
+  gitIn(p.wt, "push", "-q", "origin", `HEAD:refs/heads/${BRANCH}-old`);
+  const old = p.remoteRef(`${BRANCH}-old`);
+  const sha = p.baseSha();
+  const brief = ok(p.run("card", "brief", "1"));
+  assert.equal(p.remoteRef(BRANCH), sha, "our branch is made at the base");
+  assert.equal(p.remoteRef(`${BRANCH}-old`), old, "the other branch is untouched");
+  assert.equal(p.item(1).link?.storyBranch, BRANCH);
+  assert.ok(brief.includes(`origin/${BRANCH}`) && !brief.includes(`${BRANCH}-old`), brief);
 });
 
 test("open: a feature of size L opens its branch by the rule, with no switch typed", T, (t) => {

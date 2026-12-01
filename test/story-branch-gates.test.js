@@ -1,7 +1,8 @@
 // #408 story branches, part 1 (docs/specs/story-branches-gates.md Test plan 15, and the guard of Behaviour 4 / spec
-// Test plan 7): an agent's `gh api` writes to refs, merges and story-branch contents, `git push` of a story ref, the
-// settings deny rules, the git hooks on a `story/…` branch (by the name alone: no story list in the project, any
-// case), and `ship` refusing a story branch as its own branch. Later parts add G1-G14 and G16 to this file.
+// Test plan 7): an agent's `gh api` writes to refs, merges, commits and story-branch contents (every spelling, a
+// query or endpoint that is not plain text), `git push` of a story ref, the settings deny rules (checked by what they
+// match), the git hooks on a `story/…` branch (by the name alone, no env exception), and `ship` refusing a story
+// branch as its own branch. Later parts add G1-G14 and G16 to this file.
 // Not here: G1's "refused when written" (no entry point that writes link.storyBranch is named before the opening's
 // code exists), G2-G14 and G16 (parts 2-4).
 const test = require("node:test");
@@ -16,25 +17,61 @@ const { shipping } = require("./helpers/ship");
 const T = { timeout: 120000 };
 const GUARD = path.join(ROOT, "scripts", "git-guard.js");
 const SHA = "1".repeat(40);
+const MESSAGE = /story branch|refs|merge gate/i; // the refusal's own words (M4): "too complex" or a crash must not pass
 
 // --- G15: an agent's writes outside the gates -------------------------------------------------------------------
 
+const MUTATION = (name) => `'mutation { ${name}(input: {}) { clientMutationId } }'`;
 const REFUSED = [
+  // refs: implicit POST, every method and field spelling, every endpoint spelling
   "gh api -X POST repos/acme/shop/git/refs -f ref=refs/heads/story/a-1-x -f sha=abc123",
   "gh api repos/acme/shop/git/refs --method POST -f ref=refs/heads/story/a-1-x -f sha=abc123",
-  "gh api repos/acme/shop/merges -f base=story/a-1-x -f head=main",
+  "gh api repos/acme/shop/git/refs -f ref=refs/heads/story/x -f sha=1",
+  "gh api repos/acme/shop/git/refs -F ref=refs/heads/story/x -f sha=1",
+  "gh api repos/acme/shop/git/refs --field ref=refs/heads/story/x -f sha=1",
+  "gh api repos/acme/shop/merges --raw-field base=story/x --raw-field head=main",
   "gh api --input body.json repos/acme/shop/git/refs",
-  "gh api -X PATCH repos/acme/shop/git/refs/heads/story/a-1-x -f sha=abc123",
-  "gh api -X DELETE repos/acme/shop/git/refs/heads/story/a-1-x",
-  "gh api graphql -f query='mutation { mergeBranch(input: {}) { clientMutationId } }'",
-  "gh api graphql -f query='mutation { updateRef(input: {}) { clientMutationId } }'",
-  "gh api graphql -f query='mutation { createRef(input: {}) { clientMutationId } }'",
-  "gh api graphql -f query='mutation { deleteRef(input: {}) { clientMutationId } }'",
+  "gh api --input=body.json repos/acme/shop/git/refs",
+  "gh api -XPATCH repos/acme/shop/git/refs/heads/story/x -f sha=1",
+  "gh api -X=DELETE repos/acme/shop/git/refs/heads/story/x",
+  "gh api --method=patch repos/acme/shop/git/refs/heads/story/x -f sha=1",
+  "gh api -X delete repos/acme/shop/git/refs/heads/story/x",
+  "gh api -X POST /repos/acme/shop/git/refs -f ref=refs/heads/story/x -f sha=1",
+  "gh api -X POST https://api.github.com/repos/acme/shop/git/refs -f ref=refs/heads/story/x -f sha=1",
+  "gh api -X POST repos/{owner}/{repo}/git/refs -f ref=refs/heads/story/x -f sha=1",
+  "gh api -X PATCH repos/acme/shop/git/refs/heads/story/x/ -f sha=1",
+  "gh api -X PATCH repos/acme/shop/git/refs/heads/main -f sha=1 -F force=true",
+  "gh api -X PATCH repos/acme/shop/git/refs/tags/v1.0.0 -f sha=1",
+  "gh.exe api -X POST repos/acme/shop/git/refs -f ref=refs/heads/story/x -f sha=1",
+  "gh alias set x 'api -X POST repos/acme/shop/git/refs'",
+  // merges: any write, the base included
+  "gh api repos/acme/shop/merges -f base=story/a-1-x -f head=main",
+  "gh api repos/acme/shop/merges -f base=main -f head=feature/x",
+  // contents on a story branch, any spelling of the branch
   "gh api -X PUT \"repos/acme/shop/contents/a.txt?branch=story/a-1-x\" -f message=x",
+  "gh api -X PUT \"repos/acme/shop/contents/a.txt?branch=Story/x\" -f message=x",
+  "gh api -X PUT \"repos/acme/shop/contents/a.txt?branch=story%2Fx\" -f message=x",
   "gh api -X PUT repos/acme/shop/contents/a.txt -f branch=story/a-1-x -f message=x",
+  "gh api -X PUT repos/acme/shop/contents/a.txt -f branch=refs/heads/story/x -f message=x",
+  "gh api -X DELETE repos/acme/shop/contents/a.txt -f branch=story/x -f message=x",
+  // graphql: every ref or branch writing mutation, and a query that is not plain text
+  ...["mergeBranch", "updateRef", "updateRefs", "createRef", "deleteRef", "createCommitOnBranch", "updatePullRequestBranch"].map((name) => `gh api graphql -f query=${MUTATION(name)}`),
+  "gh api graphql -F query=@m.graphql",
+  "gh api graphql --input m.json",
+  "gh api graphql -f query=\"$(cat m.graphql)\"",
+  // a push that names a story ref
   "git push origin :story/a-1-x",
   "git push origin :Story/a-1-x",
+  "git push origin --delete story/a-1-x",
+  "git push -d origin Story/a-1-x",
+  "git push origin HEAD:story/a-1-x",
+  "git push origin x:refs/heads/story/a-1-x",
 ];
+// a variable or substitution stands for text the hook cannot read: Bash and PowerShell spell it differently
+const VARIABLE = {
+  Bash: ["Q='mutation { mergeBranch(input: {}) { x } }'; gh api graphql -f query=\"$Q\"", "E=repos/acme/shop/git/refs; gh api -X POST \"$E\" -f ref=refs/heads/story/x -f sha=1"],
+  PowerShell: ["$q = 'mutation { mergeBranch(input: {}) { x } }'; gh api graphql -f query=$q", "$e = 'repos/acme/shop/git/refs'; gh api -X POST $e -f ref=refs/heads/story/x -f sha=1", "& gh api -X POST repos/acme/shop/git/refs -f ref=refs/heads/story/x -f sha=1"],
+};
 const ALLOWED = [
   "gh api repos/acme/shop/git/refs/heads/story/a-1-x",
   "gh api repos/acme/shop/pulls --jq .[].number",
@@ -42,60 +79,79 @@ const ALLOWED = [
   "gh api graphql -f query='query { viewer { login } }'",
   "gh api -X PUT repos/acme/shop/contents/a.txt -f branch=feature/x -f message=x",
   "git push origin feature/x",
+  "git push origin feature/story-cart",
 ];
 
 for (const tool of ["Bash", "PowerShell"]) {
-  test(`G15 (${tool}): an agent's gh api write to refs, merges or a story branch's contents, and a push that deletes a story ref, are refused`, () => {
-    refusesAll(REFUSED, tool, /\S/, true);
+  test(`G15 (${tool}): an agent's gh api write to refs, merges, commits or a story branch's contents, in any spelling, is refused`, () => {
+    refusesAll(REFUSED, tool, MESSAGE, true);
+  });
+  test(`G15 (${tool}): a query or endpoint read from a variable is refused`, () => {
+    refusesAll(VARIABLE[tool], tool, MESSAGE, true);
   });
   test(`G15 (${tool}): an agent's reads and writes that touch no ref or story branch stay allowed`, () => {
     allowsAll(ALLOWED, tool, true);
   });
 }
 
-test("G15: the deny rules list the story/* pushes and the story ref delete, for Bash and PowerShell", () => {
+/** Claude Code's matcher for a Bash(...) rule: `*` any run of characters, a trailing `:*` a prefix */
+const denies = (rules, shell, command) => rules.some((rule) => {
+  const body = rule.startsWith(`${shell}(`) ? rule.slice(shell.length + 1, -1) : null;
+  if (body === null) return false;
+  const source = body.replace(/:\*$/, "*").split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*");
+  return new RegExp(`^${source}$`).test(command);
+});
+
+test("G15: the deny rules match every push form that names a story ref, for Bash and PowerShell", () => {
   const { denyRules } = require(path.join(ROOT, "scripts", "lib", "settings-deny.js"));
   const { withDefaults } = require(path.join(ROOT, "scripts", "lib", "config.js"));
   const rules = denyRules(withDefaults({ version: 1, trickster: PIN }));
-  for (const shell of ["Bash", "PowerShell"]) {
-    for (const rule of [`${shell}(git push * story/*)`, `${shell}(git push * :story/*)`]) assert.ok(rules.includes(rule), rule);
-    assert.ok(rules.some((rule) => rule.startsWith(`${shell}(`) && /--delete/.test(rule) && /story\/\*/.test(rule)), `${shell}: a --delete of a story/ ref`);
-  }
+  const pushes = ["git push origin story/x", "git push -u origin story/x", "git push origin HEAD:story/x", "git push origin x:refs/heads/story/x",
+    "git push origin :story/x", "git push origin --delete story/x", "git push -d origin story/x", "git push --force origin story/x", "git push origin Story/x"];
+  for (const shell of ["Bash", "PowerShell"]) for (const command of pushes) assert.ok(denies(rules, shell, command), `${shell}: ${command}`);
+  assert.equal(denies(rules, "Bash", "git push origin feature/x"), false, "a feature push is not denied");
 });
 
 // --- Behaviour 4 and spec Test plan 7: the git hooks know a story branch by its name ----------------------------------
 
-/** git-guard's answer for a hook run in the project's worktree, which sits on `branch`; no story list exists */
-function guard(p, hook, input = "") {
-  const done = spawnSync(process.execPath, [GUARD, hook], { cwd: p.wt, input, encoding: "utf8", windowsHide: true, timeout: 60000 });
+// every TRICKSTER_* variable the scripts read: none may open the guard (G14: no env var, flag or marker)
+const ESCAPES = Object.fromEntries(["AGENT", "AUTO_SHIP_EXEC", "BASE_BRANCH", "HEAVY_HELD", "RELOAD", "SWEEP", "UPDATE_HELD", "HOOK_NOW", "PARENT_PID", "TREE_KILL"].map((name) => [`TRICKSTER_${name}`, "1"]));
+
+/** git-guard's answer for a hook run in the project's worktree, which sits on its current branch; no story list exists */
+function guard(p, hook, input = "", env = {}) {
+  const done = spawnSync(process.execPath, [GUARD, hook], { cwd: p.wt, input, encoding: "utf8", windowsHide: true, timeout: 90000, env: { ...process.env, ...env } });
+  assert.equal(done.error, undefined, `the guard ran: ${done.error?.message}`);
   return { code: done.status, text: `${done.stdout}${done.stderr}` };
 }
-const onBranch = (t, branch) => {
+/** one project for a test, moved to `branch`: no story list exists, so the name alone decides */
+const onBranch = (p, branch) => { gitIn(p.wt, "switch", "-q", "-C", branch); return p; };
+const guarded = (t) => {
   const p = project(t);
   assert.equal(fs.existsSync(path.join(p.main, ".trickster", "stories.json")), false, "no story list: the name alone decides");
-  gitIn(p.wt, "switch", "-q", "-c", branch);
   return p;
 };
 
 test("guard: a commit on a story/ branch is refused, in any case, and one on a feature branch is not", T, (t) => {
-  for (const branch of ["story/a-1-cart", "Story/a-1-cart", "STORY/a-2-cart"]) {
-    const done = guard(onBranch(t, branch), "pre-commit");
+  const p = guarded(t);
+  for (const branch of ["story/a-1-cart", "Story/a-2-cart", "STORY/a-3-cart"]) {
+    const done = guard(onBranch(p, branch), "pre-commit");
     assert.equal(done.code, 1, `${branch}: ${done.text}`);
     assert.match(done.text, /story/i);
   }
-  assert.equal(guard(onBranch(t, "feature/a-1-cart"), "pre-commit").code, 0);
+  assert.equal(guard(onBranch(p, "feature/a-1-cart"), "pre-commit").code, 0);
 });
 
 test("guard: a local merge on a story/ branch is refused, in any case", T, (t) => {
-  for (const branch of ["story/a-1-cart", "Story/a-1-cart"]) {
-    const done = guard(onBranch(t, branch), "pre-merge-commit");
+  const p = guarded(t);
+  for (const branch of ["story/a-1-cart", "Story/a-2-cart"]) {
+    const done = guard(onBranch(p, branch), "pre-merge-commit");
     assert.equal(done.code, 1, `${branch}: ${done.text}`);
     assert.match(done.text, /story/i);
   }
 });
 
 test("guard: a push to, or a delete of, a story/ ref is refused, in any case; a feature ref goes through", T, (t) => {
-  const p = onBranch(t, "feature/a-1-cart");
+  const p = onBranch(guarded(t), "feature/a-1-cart");
   const push = (remote, local = "refs/heads/feature/a-1-cart", from = SHA) => `${local} ${from} ${remote} ${"0".repeat(40)}\n`;
   for (const remote of ["refs/heads/story/a-1-cart", "refs/heads/Story/a-1-cart"]) {
     const done = guard(p, "pre-push", push(remote));
@@ -105,6 +161,15 @@ test("guard: a push to, or a delete of, a story/ ref is refused, in any case; a 
   const removal = guard(p, "pre-push", push("refs/heads/story/a-1-cart", "(delete)", "0".repeat(40)));
   assert.equal(removal.code, 1, `a delete: ${removal.text}`);
   assert.equal(guard(p, "pre-push", push("refs/heads/feature/a-1-cart")).code, 0);
+});
+
+test("guard: every hook still refuses a story/ branch with every trickster environment variable set", T, (t) => {
+  const p = onBranch(guarded(t), "story/a-1-cart");
+  const refs = `refs/heads/feature/x ${SHA} refs/heads/story/a-1-cart ${"0".repeat(40)}\n`;
+  for (const [hook, input] of [["pre-commit", ""], ["pre-merge-commit", ""], ["pre-push", refs]]) {
+    const done = guard(p, hook, input, ESCAPES);
+    assert.equal(done.code, 1, `${hook}: ${done.text}`);
+  }
 });
 
 // --- Behaviour 4: ship never ships a story branch as its own branch ---------------------------------------------------

@@ -113,6 +113,25 @@ test("switch: refused once a part has merged, naming the PR; the setting stays a
   assert.equal(p.item(1).storyBranch, "on");
 });
 
+test("switch: once a part has merged on, off and auto are all refused, whichever the setting was", T, (t) => {
+  const p = setup(t);
+  p.ok("set", "1", "--story-branch", "on", "--parts", "2");
+  p.merged(5);
+  for (const value of ["off", "auto"]) {
+    const done = p.run("set", "1", "--story-branch", value);
+    assert.equal(done.status, 1, `${value}: ${done.stdout}`);
+    assert.match(done.stderr, /first part merged \(PR #5\)/);
+  }
+  assert.equal(p.item(1).storyBranch, "on");
+  const other = setup(t);
+  other.ok("set", "1", "--story-branch", "off", "--parts", "2");
+  other.merged(6);
+  const done = other.run("set", "1", "--story-branch", "on");
+  assert.equal(done.status, 1, done.stdout);
+  assert.match(done.stderr, /first part merged \(PR #6\)/);
+  assert.equal(other.item(1).storyBranch, "off");
+});
+
 test("switch: an agent's --story-branch is a proposal, the field untouched", T, (t) => {
   const p = setup(t);
   const done = spawnSync(process.execPath, [CLI, "story", "set", "1", "--story-branch", "on"], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, TRICKSTER_AGENT: "builder" } });

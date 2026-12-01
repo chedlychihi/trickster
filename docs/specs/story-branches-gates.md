@@ -94,13 +94,16 @@ G14. Version commit (dev channel): `dev-release.js` makes the Version commit for
 
 ## Writes outside the gates
 
-G15. Agent writes: `scripts/hooks/git-flags.js` refuses an agent's `gh api` call that writes (`-X`/`--method` POST,
-     PUT, PATCH, DELETE, `-f`/`-F` fields or `--input`) to `…/git/refs…`, `…/merges`, or `…/contents/…` with
-     `branch=story/…`, and a `gh api graphql` call naming `mergeBranch`, `createRef`, `updateRef`, `updateRefs` or
-     `deleteRef`; trickster's own `execFile` calls do not pass the hook. `settings-deny.js` adds deny rules for
-     pushing `story/*` (`git push * story/*`,
-     `git push * :story/*`, `--delete` of a `story/…` ref). The guard also refuses a pre-push that deletes
-     `refs/heads/story/…`.
+G15. Agent writes: `scripts/hooks/git-flags.js` refuses an agent's `gh api` call that writes (any method spelling, an
+     implicit POST from `-f`/`-F`/`--field`/`--raw-field`, or `--input`) to `…/git/refs…` or `…/merges` (any ref or
+     branch), or to `…/contents/…` with a story branch (`story/…` any case, `story%2F`, `refs/heads/story/…`), in any
+     endpoint spelling, and a `gh api graphql` call naming `mergeBranch`, `createRef`, `updateRef`, `updateRefs`,
+     `deleteRef`, `createCommitOnBranch` or `updatePullRequestBranch`. A query or endpoint that is not plain text
+     (`-F query=@file`, `--input`, a variable, a substitution) refuses, as does `gh alias set` of an api write.
+     Trickster's own `execFile` calls do not pass the hook. `settings-deny.js` adds, for Bash and PowerShell, `git push
+     *story/*` (and `*Story/*`): it matches every push form that names a story ref (`HEAD:story/x`,
+     `x:refs/heads/story/x`, `:story/x`, `--delete`, `-d`, `--force`); the pre-push guard catches the rest. The guard
+     also refuses a pre-push that deletes `refs/heads/story/…`, with no env exception.
 G16. Cleanup deletes only a branch named in this clone's `story-branch` fact, only when origin's sha equals its
      `story-branch-dropped` sha (dropped) or the base contains it (merged), and only after the owner's yes; an
      unrecorded `story/…` branch is never deleted, a moved one is listed with `moved since the drop` and kept.
