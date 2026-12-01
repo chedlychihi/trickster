@@ -50,4 +50,4 @@ Who: the owner and the agents shipping a story over more than one branch.
 
 ## Status
 
-spec 01-12, owner Q&A on #353; security round 1 folded in. tests first: this branch's first two commits.
+spec 01-12, owner Q&A on #353; security round 1 folded in. tests first: this branch's first two commits. built: fact per branch, docs-only and test-only share branchExempt (net diff, fail closed).
