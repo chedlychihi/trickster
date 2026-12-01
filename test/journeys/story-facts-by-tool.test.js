@@ -97,21 +97,23 @@ test("a malformed fact line writes no fact and one finding naming the line", (t)
 
 test("a reviewer's verdict line writes approved and a report entry; the first line of the report no longer decides", (t) => {
   const p = setup(t);
-  startAgent(p, "card-reviewer");
-  stopAgent(p, "card-reviewer", "Reviewed the diff against the card; all findings fixed.\nverdict: APPROVED sha=abc1234");
+  // #84 Part 0 (fail closed): the verdict's sha is the branch's full head, else the stop is a CHANGES round; so the reviewer starts on feature/x
+  hook(p, { hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: "card-reviewer", prompt: "Job card on story #1, branch feature/x. Read it with: trickster story card show 1" } });
+  const sha = spawnSync("git", ["rev-parse", "feature/x"], { cwd: p.main, encoding: "utf8", windowsHide: true }).stdout.trim();
+  stopAgent(p, "card-reviewer", `Reviewed the diff against the card; all findings fixed.\nverdict: APPROVED sha=${sha}`);
   const approved = p.facts().filter((one) => one.kind === "approved");
   assert.equal(approved.length, 1);
   assert.equal(approved[0].via, "hook");
   const report = log(p).find((entry) => entry.type === "report");
   assert.ok(report, JSON.stringify(log(p)));
-  assert.deepEqual([report.role, report.verdict, report.sha], ["card-reviewer", "APPROVED", "abc1234"]);
+  assert.deepEqual([report.role, report.verdict, report.sha], ["card-reviewer", "APPROVED", sha]);
 });
 
 // ---- fix round 1 (#334): the subagent guard hook, hostile lines, the first-line fallback, the sha check, the line cap, look-ok
 
 const GUARD = path.join(ROOT, "scripts", "hooks", "fact-guard.js");
 const guard = (p, command, extra = {}) => spawnSync(process.execPath, [GUARD], { input: JSON.stringify({ cwd: p.main, hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command }, ...extra }), cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, CLAUDE_PROJECT_DIR: p.main } });
-const headOf = (p) => spawnSync("git", ["rev-parse", "--short=9", "feature/x"], { cwd: p.main, encoding: "utf8", windowsHide: true }).stdout.trim();
+const headOf = (p) => spawnSync("git", ["rev-parse", "feature/x"], { cwd: p.main, encoding: "utf8", windowsHide: true }).stdout.trim();
 
 test("the fact guard hook refuses a subagent's story fact --force and its look-ok; the main conversation's passes", (t) => {
   const p = setup(t);
