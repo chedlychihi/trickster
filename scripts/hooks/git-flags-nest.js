@@ -4,6 +4,7 @@
 // commands and collects its substitution bodies, which the hook reads level by level with the plain checks.
 // Best effort: the spec's Known limits; the merge gate is the real gate.
 const { PREFIXES, POWERSHELL, RUNNERS, WRAPPERS, GLOBAL_VALUES, program, pastOptions, tick } = require("./git-flags-parse");
+const { flat } = require("./git-flags-flat");
 
 const SHELLS = new Set(["sh", "bash", "zsh", "dash", "ksh", "fish", "csh", "tcsh", "ash", "mksh", "busybox"]);
 const PWSH = new Set(["powershell", "pwsh"]);
@@ -54,7 +55,7 @@ function heredocs(s, i, pending) {
 function scan(s, i, close, ps, out) {
   const escape = ps ? "`" : "\\";
   const commands = [], pending = [], groups = [];
-  let command = { text: "", body: "", pipe: false }, quote = null, cases = 0; // open case … esac: a ) ends a pattern
+  let command = { text: "", body: "", pipe: false }, quote = null;
   const end = (pipe = false) => {
     if (command.text.trim() || command.body) commands.push(command);
     command = { text: "", body: "", pipe };
@@ -77,11 +78,7 @@ function scan(s, i, close, ps, out) {
     }
     if (c === escape && i + 1 < s.length) { command.text += two; i += 1; continue; }
     if (two === "$(" || (!quote && /^[<>@]\($/.test(two))) { i = body(i + 2, ")"); continue; }
-    // fix round 4, fail closed: case counts as a word anywhere (an extra one only keeps the $(…) open), esac only at a head
-    if (!quote && /[\s;&|({!]/.test(s[i - 1] ?? " ") && /^case\s/.test(s.slice(i, i + 5))) cases += 1;
-    const head = !quote && command.text.trim().split(/\s+/).every((word) => !word || PREFIXES.has(word));
-    if (cases && head && /^esac(?![^\s;&|)])/.test(s.slice(i, i + 5))) cases -= 1;
-    if (c === close && !groups.length && !(cases && close === ")") && (!quote || close === "`")) break;
+    if (c === close && !groups.length &&(!quote || close === "`")) break;
     if (!ps && c === "`") { i = body(i + 1, "`"); continue; }
     if (quote) { command.text += c; if (c === "\"") quote = null; continue; }
     if (c === "'" || c === "\"") { quote = c; command.text += c; continue; }
@@ -237,7 +234,8 @@ function call(command, upstream) {
  *  with the plain checks } for one reading of a command line */
 function nesting(text, ps) {
   const out = { levels: [], bodies: [] };
-  scan(String(text || ""), 0, null, ps, out);
+  const line = String(text || "");
+  scan(line, 0, null, ps, out);
   for (const commands of out.levels) {
     for (let k = 0; k < commands.length; k += 1) {
       tick();
@@ -247,7 +245,7 @@ function nesting(text, ps) {
       if (refusal) return { refusal, bodies: out.bodies };
     }
   }
-  return { refusal: null, bodies: out.bodies };
+  return { refusal: flat(line, isRunner, INTERPRETERS, judge), bodies: out.bodies }; // Decision 3, the flat backstop
 }
 
 module.exports = { ENCODED, nesting };

@@ -103,6 +103,11 @@ real gate. A new nesting form found later goes on this list, not into a deeper r
 - A word check never beats string building: `'gi'+'t'` in an interpreter, base64, bash `$'\x67it'`.
 - A glob in the command name: `sh -c '/usr/bin/gi? commit -n'`. This and `$'\x67it'` are holes at the top level today
   too.
+- False refusals of the substitution backstop (Decision 3, accepted: fail closed): a line holding `$(` or a backtick
+  that also holds a runner name anywhere and a trigger word anywhere is refused, whether or not the runner runs the
+  guarded command: `eval "$(ssh-agent -s)" && git push`, `node -e … && git commit -m "$(…)"`,
+  `git rebase -x 'npm test' $(…)`, `git add . src && git commit -m "$(…)"` (a `.` with a word after it is a runner).
+  A heredoc whose opener line has a `#` or `((` before the `<<`, or whose delimiter line never comes, is read whole.
 - Fix round 1 security review (owner: best effort, the runner set is not widened):
   - quote desync: a `'` inside a Bash `#` comment opens a quote, so the lines after it go unread
     (`echo hi # don't` + newline + `git commit -n -m x`), and so does an ANSI-C quote (`echo $'\'' ; sh -c '…'`);
