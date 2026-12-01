@@ -50,19 +50,28 @@ gates and their attack tests: [screen-targets-security](screen-targets-security.
   a config with `ui` and no `ui.tokens` → `ui.tokens: name the file holding your screen tokens so drafts load it
   (trickster mockup init)`; without `ui` → null. This repository's `trickster.config.json` goes to `version` 8 with
   `ui: { "tokens": "scripts/dashboard/tokens.js", "files": ["scripts/dashboard/**"] }` (owner 01-12).
-- Setup's `ui` write path (`scripts/install/setup.js:40-41`): the answers' `ui` object may carry `command`, `url`,
-  `files`, `tokens` and `reference`; a `screenshotLane` is written only when both `command` and `url` are given (else
-  the current lane is kept, or none); each other key given replaces the current one, each key not given is kept; an
-  answers file without `ui` keeps the current `ui` (today it is deleted); `ui: false` removes it. So a re-run of
-  setup on a config with `ui { tokens, files }` and no lane keeps it and validates.
+- Setup's `ui` write path (`scripts/install/setup.js:40-41`, the answers' `extras.ui`; shape check `:103-110`):
+  `extras.ui` is an object with any of `command`, `url`, `files`, `tokens`, `reference`, or `false`. A
+  `screenshotLane` is written only when both `command` and `url` are given (else the current lane is kept, or none);
+  each other key given replaces the current one, a key set to `null` is removed, a key not given is kept; `extras`
+  without `ui` keeps the current `ui` (today it is deleted); `extras.ui: false` removes `ui`. `setup --detect`
+  (`:97`) sends the current `ui`'s keys, or `false` for a project without a UI; `skills/setup/SKILL.md` (lines 13
+  and 56) sends `false` when the owner says no UI. Step 1 starts from `setup --detect`'s answers and changes only
+  `extras.ui`. Changed tests: `test/journeys/setup.test.js`, `test/dev-pin.test.js`, `test/workflow-wired-in.test.js`
+  (their `extras` fixtures). So a re-run of setup on `ui { tokens, files }` with no lane keeps it and validates.
 - Reference pictures: `docs/references/<name>/<part>-<n>.<ext>`, from `trickster shot` or `trickster references
   picture` only; `docs/references/*/` is gitignored (owner 01-12): `trickster setup` writes that line beside the
-  state folder's (`gitignore(top, line)` generalised), `trickster doctor --setup` fails without it (`Fix: add
-  docs/references/*/ to .gitignore`; `trickster update` does not re-run setup, so existing projects get this
-  notice), and this repository's `.gitignore` gains it. The reference file (committed) keeps each link and its line.
-- Researcher (`agents/researcher.md`): image research within a budget: it searches docs, changelogs, blogs and press
-  kits for real pictures of the product's screens and adds `## Pictures` to its one file: `- <part or area> · <image
-  URL> · <page it came from> · <what it shows>`, at most 6 per part; it never saves a picture.
+  state folder's (`gitignore(top, line)` generalised); `trickster doctor --setup` warns, never fails, without it
+  (`Fix: add docs/references/*/ to .gitignore`), and only when `ui` is set, `references` is not empty or
+  `docs/references/` exists (`trickster update` does not re-run setup, so existing projects get this warning); this
+  repository's `.gitignore` gains it. The reference file (committed) keeps each link and its line.
+- Researcher (`agents/researcher.md`): the main conversation starts it before the ux-reviewer's reference mode, with
+  the part names (slugs, below). Image research within a budget: it searches docs, changelogs, blogs and press kits
+  for real pictures of the product's screens and adds `## Pictures` to its one file: `- <part> · <image URL> ·
+  <page it came from> · <what it shows>`, at most 4 per part; it never saves a picture.
+- Part names: the critique (or the spec's Flow) names the parts; the main conversation turns each into a slug
+  (`^[a-z0-9][a-z0-9-]{0,39}$`, lower case, other characters to `-`) used by the researcher, the image gate and the
+  labels. `<name>` is the picked reference's name as the config holds it.
 - Drafts: the drafter writes kit, drafts and crops in its own worktree or scratchpad; only finals and compares reach
   the story, through `story picture --label` (the main checkout's state from any worktree). Tracked
   `docs/pictures/<id>/` folders already in a repository stay as they are.
@@ -108,7 +117,8 @@ gates and their attack tests: [screen-targets-security](screen-targets-security.
   the picks, every state the spec lists, every shot looked at before the report; one redraw round per part), compose.
 - Lanes (`trickster.config.json` `command` and `files`): `test/screen-targets-shot.test.js`,
   `test/screen-targets-lib.test.js` and `test/reference-pictures.test.js` in lane `lib` (its `files` gain
-  `scripts/references/**`); `test/screen-targets-install.test.js` in lane `install`;
+  `scripts/references/**`); `test/screen-targets-install.test.js` in lane `install` (with the changed `test/journeys/setup.test.js`,
+  `test/dev-pin.test.js`, `test/workflow-wired-in.test.js` in their lanes);
   `test/screen-targets-docs.test.js` and `test/parity-owners.test.js` in lane `docs`; `test/journeys/story.test.js`
   in lane `story`; `test/journeys/shot.test.js` keeps its lane `unit` run. `test/merge-train.test.js` names them.
 
@@ -142,10 +152,11 @@ Lib rules (`test/screen-targets-lib.test.js`, no process except the mockup child
   - `readTargets` by label with a `pictureOf` stub: present with the right SHA → the pictures; absent → `skip`; a
     SHA changed → `changed since confirmed`; mixed forms → `mixed Targets forms`; the path form unchanged.
 Install (`test/screen-targets-install.test.js`, fresh temp repositories):
-  - `trickster setup --answers` writes `docs/references/*/` once (a second run adds none); `doctor --setup` fails
-    naming it when missing.
-  - Answers with `ui { files, tokens }` and no lane → `ui` written without `screenshotLane`, valid; a re-run whose
-    answers have no `ui` keeps it; `ui: false` removes it; answers with `command` and `url` add the lane.
+  - `trickster setup --answers` writes `docs/references/*/` once (a second run adds none); `doctor --setup` warns
+    (exit unchanged) naming it when missing in a project with `ui` or references, and says nothing without either.
+  - `extras.ui { files, tokens }` and no lane → `ui` without `screenshotLane`, valid; `extras` without `ui` keeps
+    it; `extras.ui: false` removes it; `extras.ui.reference: null` removes that key only; `command` and `url` add the
+    lane; `setup --detect` on a project without a UI sends `extras.ui: false`.
 Story CLI (`test/journeys/story.test.js`):
   - `story picture <id> <png> --label "Board 1440: final"` → stored with the label; `story show` prints it.
   - `--label` with two files → `one file per --label`, nothing stored; `--replace` without `--label` → refused.
@@ -176,7 +187,8 @@ Unchanged: `test/journeys/ui-look.test.js`, `test/target-compare.test.js` and th
 Not testable by a test: what a product's pictures look like, the drafts' quality, the owner's picks.
 Test files: `test/screen-targets-shot.test.js`, `test/screen-targets-lib.test.js`, `test/reference-pictures.test.js`,
   `test/screen-targets-install.test.js`, `test/screen-targets-docs.test.js`, `test/parity-owners.test.js`,
-  `test/journeys/story.test.js`, `test/phase4b-docs.test.js`, `test/helpers/fake-browser.js`.
+  `test/journeys/story.test.js`, `test/phase4b-docs.test.js`, `test/helpers/fake-browser.js`; changed:
+  `test/journeys/setup.test.js`, `test/dev-pin.test.js`, `test/workflow-wired-in.test.js`.
 Runs: `test/helpers/**` and `scripts/lib/**` change, so `npm test` runs once more with `TEMP`/`TMP` on an 8.3 short
   path (CLAUDE.md) before the push.
 The real run (each part): through Claude Code in this repository, one screen story from references to saved targets:

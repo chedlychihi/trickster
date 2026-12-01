@@ -30,6 +30,11 @@ Owner decisions: #343 log 29-11 (drafter, reference shots, pick-now, targets on 
   Learned in the #404 mock run (01-12, #343 log): the drafter looks at every shot before it reports and draws every
   state the spec lists; its reference redraws per panel came out near-identical, drawn from memory in our tokens
   with our data. So one part's references differ visibly, or the report says `<part>: fewer than 2 real options`.
+  Decided by the orchestrator 01-12 after review round 2 (every proposed fix taken): the fetch budget (4 listed per
+  part, 4 per call, 3 kept, 40 attempted URLs per story, `--story` required); setup's `extras.ui` semantics from
+  `setup --detect`; `doctor --setup` warns only; part 1 split into 1a, 1b, 1c; the image gate's in-process test seam,
+  explicit TLS, no proxy; slot reservation and `wx` files; the IPv6 ranges; pinning; header size caps and strict
+  signatures; a 20 s total deadline; `allowedUrl` takes the start; the T9-T16 test files.
 Values and tests: [screen-targets-values](screen-targets-values.md); the page and image gates:
   [screen-targets-security](screen-targets-security.md).
 
@@ -47,8 +52,9 @@ keeps the layout) keeps today's path: one drawing, compare first, the owner says
    and the correction; plus one whole-screen line: does the screen answer its user's main question at a glance (its
    current state first, the goal visible), not only pixel differences. Parts come from this critique, or for a new
    screen from the spec's Flow; each part has a name and a place ("top bar", "left rail").
-3. References: `trickster:researcher` runs image research for each picked product within its budget and lists real
-   pictures' URLs per part in the reference file (`## Pictures`). The ux-reviewer's reference mode then makes the
+3. References: the main conversation slugs the part names and starts `trickster:researcher` for each picked product
+   with them; it runs image research within its budget and lists real pictures' URLs per part in the reference file
+   (`## Pictures`, at most 4 per part). The ux-reviewer's reference mode then makes the
    pictures: `trickster references picture` for the listed URLs (the image gate), and `trickster shot` of picked
    public pages, cropped per part with `--selector` or `--clip` (the page gate). 2-3 pictures per part, each
    labelled `<part> · <product> · <page>` with one line on what is better there. Never a picture drawn from memory;
@@ -98,7 +104,8 @@ Settings: `ui.tokens` (new, a path inside the repository: a `.css` file with a `
   module; no default); `references` (existing, the page gate's hosts); `ui.files`, `ui.reference`, `ui.lookStep`,
   `ui.uxReviewer` (existing). The budget numbers are fixed values, no key.
 Notifications: the pick questions; the final OK; the remarks round; a notice when a clone lacks a story's target
-  pictures (the check is skipped, not refused); `doctor --setup` when `docs/references/*/` is not ignored.
+  pictures (the check is skipped, not refused); a `doctor --setup` warning when `docs/references/*/` is not ignored
+  in a project with `ui` or references.
 Touches (each line replaced, in the build PR):
   - `skills/feature-build/SKILL.md:23` "A new screen is drawn once: the recommended version, never 2-3 options" →
     "A new screen or a whole-screen redesign: the screen path (rule `screen-targets`); a small change: one drawing".
@@ -190,16 +197,17 @@ In [screen-targets-values](screen-targets-values.md) and [screen-targets-securit
   images gets the files' paths (rule `visual-templates`).
 - A deleted labelled picture skips the target check in that clone (owner 29-11).
 - The security limits (DNS rebinding of a page host, shared parent hosts, sub-resources, prompt injection through
-  fetched text): [screen-targets-security](screen-targets-security.md), "Known limits".
+  fetched text, data carried out in an image URL's query, a budget an agent can charge to another story):
+  [screen-targets-security](screen-targets-security.md), "Known limits".
 
 ## Parts (one green part at a time; rule: build in parts)
 
-1. Ready, references and the reference pick: the `docs/references/*/` ignore line and `doctor --setup` check;
-   setup's `ui` write path, `ui.tokens`, migration step 8 and this repository's config (step 1 asks them); CDP
-   capture (Fetch gate, mobile, height, settle), `--selector`, `--clip`, batch, the page gate; the image gate and
-   `trickster references picture`; researcher `## Pictures`; `story picture --label`; `rules/screen-targets.md`
-   with all its headings (steps 1-4 and the pick format filled); ux-reviewer critique and reference modes;
-   feature-build line 23.
+1a. Ready: the `docs/references/*/` ignore line and the `doctor --setup` warning; setup's `extras.ui` write path and
+   `setup --detect`; `ui.tokens`, migration step 8 and this repository's config; `story picture --label`.
+1b. The page gate: CDP capture (Fetch gate, mobile, height, settle), `--selector`, `--clip`, batch, `allowedUrl`.
+1c. References and the reference pick: the image gate and `trickster references picture`; researcher
+   `## Pictures`; `rules/screen-targets.md` with all its headings (steps 1-4 and the pick format filled); ux-reviewer
+   critique and reference modes; feature-build line 23.
 2. Draft, pick, save targets: `trickster mockup init`; draft and compose modes; Targets by label in `readTargets`
    with `pictureOf` and the skip notice; feature-spec, visual-templates and notice.md chain lines.
 3. The build check: `shot --compare`, `story picture --replace`, compares on the story, `## Target checklist` filled
@@ -208,6 +216,7 @@ In [screen-targets-values](screen-targets-values.md) and [screen-targets-securit
 
 ## Status
 
-Spec written 01-12 on `feature/a-343-screen-targets` from #343's log, its 4 steps, the first spec review's 5
-findings, the owner's answers of 01-12 (round 1, round 2, image research), and review round 1 (spec review 3 must,
-6 should, 4 low; security spec pass M1-M4, T1-T19), all folded. Next: the test-writer for part 1. No code yet.
+Spec ready for the test-writer, part 1a first. Written 01-12 on `feature/a-343-screen-targets` from #343's log, its
+4 steps, the first spec review's 5 findings, the owner's answers of 01-12 (round 1, round 2, image research), review
+round 1 (spec review 3 must, 6 should, 4 low; security M1-M4, T1-T19) and review round 2 (spec review 1 must, 4
+should, 3 low; security R1-R9), all folded. No code yet.
