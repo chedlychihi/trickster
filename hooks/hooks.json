@@ -80,7 +80,7 @@
     "SubagentStop": [
       {
         "hooks": [
-          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" agents-status", "timeout": 15 }
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" agents-status", "timeout": 60 }
         ]
       }
     ]

@@ -118,7 +118,9 @@ function newerThan(dir, pin, raw, state) {
   return null;
 }
 
-const HOOK_MS = Number(process.env.TRICKSTER_HOOK_TIMEOUT_MS) > 0 ? Number(process.env.TRICKSTER_HOOK_TIMEOUT_MS) : 50000; // #410: below the plugin's 60 s limit
+// #410: a hook's limit, below the plugin's 60 s; the variable only shortens it (tests), and only a finite number counts (0 or Infinity would mean no limit)
+const hookMs = (env) => { const n = Number(env.TRICKSTER_HOOK_TIMEOUT_MS); return Number.isFinite(n) && n > 0 ? Math.min(50000, Math.max(1, Math.floor(n))) : 50000; };
+const HOOK_MS = hookMs(process.env);
 const fixLine = (pin) => `Type /trickster:update in Claude Code (it runs trickster update from the plugin at v${pin || "<pin>"}).`;
 
 // shortcut: any `git ... commit|push` in the text counts (an echo of it too): over-refusing is the safe side of fail closed
@@ -182,4 +184,4 @@ if (require.main === module) {
   try { process.exitCode = git ? gitHook(argv.slice(1)) : main(argv); } catch (error) { process.stderr.write(`trickster hooks/pinned.js: ${error.message}\n`); process.exitCode = git ? 1 : 0; }
 }
 
-module.exports = { hashDir, verifyCopy, devVersion, inspect, isGitWrite, fixLine, gitPaths, gitHook, OWNER };
+module.exports = { hookMs, hashDir, verifyCopy, devVersion, inspect, isGitWrite, fixLine, gitPaths, gitHook, OWNER };

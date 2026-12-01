@@ -64,7 +64,7 @@ function hook(name) {
   try { input = fs.readFileSync(0); } catch { input = Buffer.alloc(0); } // no stdin: the hook sees none
   // #410: bounded below hooks/pinned.js's own limit (50 s, TRICKSTER_HOOK_TIMEOUT_MS): the child is killed here (a killed parent leaves it
   // running on Windows) and exit 124 tells pinned.js it timed out
-  const limit = Math.floor((Number(process.env.TRICKSTER_HOOK_TIMEOUT_MS) > 0 ? Number(process.env.TRICKSTER_HOOK_TIMEOUT_MS) : 50000) * 0.8);
+  const limit = Math.max(1, Math.floor(require("../hooks/pinned.js").hookMs(process.env) * 0.8));
   const ran = spawnSync(process.execPath, [file], { input, env: process.env, windowsHide: true, maxBuffer: 64 * 1024 * 1024, timeout: limit, killSignal: "SIGKILL" });
   if (ran.error?.code === "ETIMEDOUT") { process.stderr.write(`trickster hook: ${name} timed out after ${limit} ms\n`); return 124; }
   if (ran.error && ran.status !== 2) { process.stderr.write(`trickster hook: ${name} did not run: ${ran.error.message}\n`); return 1; }

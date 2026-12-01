@@ -63,7 +63,7 @@ function readBody(cwd, file) {
   if (/^[\\/]{2}/.test(file)) return null;
   try {
     const full = path.resolve(cwd, file);
-    const stat = fs.statSync(full);
+    const stat = fs.lstatSync(full); // a link is never followed
     return stat.isFile() && stat.size <= MAX_BODY ? fs.readFileSync(full, "utf8") : null;
   } catch { return null; }
 }

@@ -71,8 +71,9 @@ function verdictOf(ctx, { id, item, role, mine, parsed, bad, findings }) {
   let closed = null;
   if (number) {
     const live = liveHead(ctx, number);
-    if (!live) return null;
-    if (live.state === "OPEN" && live.branch === head.branch) head = { branch: head.branch, head: live.head };
+    // gh down: an APPROVED approves nothing (no fact); CHANGES and BLOCKED keep their fail-closed fact on the local head
+    if (!live) { if (said.verdict === "APPROVED") return null; }
+    else if (live.state === "OPEN" && live.branch === head.branch) head = { branch: head.branch, head: live.head };
     else { closed = `PR #${number} is ${live.state === "OPEN" ? `on ${live.branch}, not ${head.branch}` : String(live.state).toLowerCase()}`; head = null; }
   }
   const line = said && `verdict: ${said.verdict} sha=${said.sha}${said.lens ? ` lens=${said.lens}` : ""}`;

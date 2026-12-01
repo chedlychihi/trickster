@@ -14,15 +14,21 @@ const GATES = [
   { name: "pr-format", check: (input) => require("./pr-format").gate(input) },
 ];
 
-/** Runs the gates over a parsed input; io.err(text) and io.out(text) write; 2 when a gate refused, else 0 */
+// shortcut: any `git ... commit|push` in the text counts (hooks/pinned.js's rule): over-refusing is the safe side
+const isGitWrite = (command) => /\bgit\b[^\n;&|]*?\s(?:commit|push)\b/i.test(String(command || ""));
+
+/** Runs the gates over a parsed input; io.err(text) and io.out(text) write; 2 when a gate refused, or crashed on a commit or push, else 0 */
 function runGates(input, gates, io) {
   const contexts = [];
+  let crashed = false;
   for (const gate of gates) {
     let result;
-    try { result = gate.check(input); } catch (error) { io.err(`trickster shell-gates: ${gate.name} crashed (${error.message}); the other gates still ran\n`); continue; }
+    try { result = gate.check(input); } catch (error) { crashed = true; io.err(`trickster shell-gates: ${gate.name} crashed (${error.message}); the other gates still ran\n`); continue; }
     if (result?.code === 2) { io.err(result.message || `Blocked by ${gate.name}\n`); return 2; }
     if (result?.context) contexts.push(result.context);
   }
+  // a gate that did not finish checked nothing: a commit or a push is refused (like pinned.js's timeout)
+  if (crashed && isGitWrite(input?.tool_input?.command)) { io.err("Blocked: no commit or push while a safety gate crashes; try again.\n"); return 2; }
   if (contexts.length) io.out(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: contexts.join("\n") } }));
   return 0;
 }
