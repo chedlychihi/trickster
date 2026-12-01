@@ -1,0 +1,124 @@
+// #410 attack list C1-C8 and B2 (docs/specs/hook-timeouts.md "Late verdict"): after Waiting merge a reviewer's verdict is judged
+// against the PR's head read LIVE from GitHub (`gh pr view <n> --json headRefOid,headRefName,state`, n from the story's `pr`
+// fact), never against the report's sha alone. Each attack leaves no approved fact and a finding; each test then shows the true
+// PR head still approves (so the refusal is the rule, not a broken fixture). Fake gh (test/helpers/fake-gh.js).
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { rounding } = require("../helpers/guardrails");
+const { routeOf } = require("../helpers/review-hook");
+const { put } = require("../helpers/ship");
+const { appendFact } = require("../../scripts/story/facts");
+
+const T = { timeout: 240000 };
+
+/** story #1 at Waiting merge on PR #7 (head `p.pr`), the local branch moved on one commit; `p.github(change)` rewrites PR #7 */
+function late(t, { linked = true } = {}) {
+  const p = rounding(t);
+  p.pr = p.head();
+  p.github = (change = {}) => put(p.dir, "github.json", JSON.stringify([
+    { number: 7, state: "OPEN", title: "A change", headRefName: "feature/x", headRefOid: p.pr, baseRefName: "main", ...change },
+    { number: 8, state: "OPEN", title: "Other", headRefName: "feature/other", headRefOid: "b".repeat(40), baseRefName: "main" }]));
+  p.link = (number = 7) => {
+    for (const kind of ["pr", "shipped"]) appendFact(path.join(p.state, "facts.jsonl"), { story: "1", kind, by: "ship", via: "tool", data: { pr: number, branch: "feature/x" } });
+    require("../../scripts/story/store").openStore(p.main).reconcile();
+  };
+  p.github();
+  if (linked) { p.link(); assert.equal(p.item().stage, "merge"); }
+  p.fix();
+  assert.notEqual(p.head(), p.pr);
+  p.findings = () => p.item().log.filter((one) => one.type === "finding");
+  /** the attack ends with no approved fact and a finding */
+  p.refused = (label) => { assert.equal(p.factsOf("approved").length, 0, `${label}: no approved fact`); assert.ok(p.findings().length > 0, `${label}: a finding`); };
+  /** the control: the true PR head approves */
+  p.control = (role = "card-reviewer") => { p.verdict(role, "APPROVED", { sha: p.pr }); assert.equal(p.factsOf("approved").length, 1, "the PR head's own sha approves"); };
+  return p;
+}
+
+test("C1: a forged sha (neither the local head nor the PR head) approves nothing; the PR head's own sha does", T, (t) => {
+  const p = late(t);
+  p.verdict("card-reviewer", "APPROVED", { sha: "a".repeat(40) });
+  p.refused("forged");
+  p.control();
+});
+
+test("C2: a stale sha (the PR head moved on GitHub since) approves nothing; the new PR head does", T, (t) => {
+  const p = late(t);
+  const old = p.pr;
+  p.pr = p.head();
+  p.fix(); // the local branch is ahead of the new PR head too
+  p.github({ headRefOid: p.pr });
+  p.verdict("card-reviewer", "APPROVED", { sha: old });
+  p.refused("stale");
+  p.control();
+});
+
+test("C3: the pr fact names a PR of another branch: nothing approves; its own branch's PR does", T, (t) => {
+  const p = late(t, { linked: false });
+  p.link(8); // PR #8 is feature/other
+  p.verdict("card-reviewer", "APPROVED", { sha: p.pr });
+  p.refused("wrong PR");
+  p.link(7);
+  p.control();
+});
+
+for (const state of ["CLOSED", "MERGED"]) {
+  test(`C4: a ${state} PR approves nothing; the same PR open does`, T, (t) => {
+    const p = late(t);
+    p.github({ state });
+    p.verdict("card-reviewer", "APPROVED", { sha: p.pr });
+    p.refused(state);
+    p.github();
+    p.control();
+  });
+}
+
+test("C5: gh failing: the hook exits 0, no approval, one stderr line; with gh back the verdict approves", T, (t) => {
+  const p = late(t);
+  p.env.FAKE_GH_DOWN = "1";
+  const stop = p.verdict("card-reviewer", "APPROVED", { sha: p.pr });
+  assert.equal(p.factsOf("approved").length, 0);
+  assert.match(stop.stderr, /gh|GitHub/i, stop.stderr);
+  delete p.env.FAKE_GH_DOWN;
+  p.control();
+});
+
+test("C6: a short prefix of the PR head on the late path prints the full-sha refusal line and approves nothing", T, (t) => {
+  const p = late(t);
+  const stop = p.verdict("card-reviewer", "APPROVED", { sha: p.pr.slice(0, 7) });
+  assert.ok(stop.stderr.includes(p.pr.slice(0, 7)) && /full (40-character )?(head )?sha/i.test(stop.stderr), stop.stderr);
+  p.refused("short");
+  p.control();
+});
+
+test("C7: before Waiting merge (no PR linked) the late path does not apply: the PR head's sha approves nothing; once linked it does", T, (t) => {
+  const p = late(t, { linked: false });
+  assert.notEqual(p.item().stage, "merge");
+  p.verdict("card-reviewer", "APPROVED", { sha: p.pr });
+  p.refused("not at Waiting merge");
+  p.link(7);
+  p.control();
+});
+
+test("C8: on the risky route a late card and security APPROVED at the PR head write both verdict facts there and approve once", T, (t) => {
+  const p = late(t, { linked: false });
+  routeOf(p, 1, "risky");
+  p.link(7);
+  p.verdict("card-reviewer", "APPROVED", { sha: p.pr });
+  p.verdict("security-reviewer", "APPROVED", { sha: p.pr });
+  assert.deepEqual(p.verdicts().map((one) => [one.data.role, one.data.verdict, one.data.sha]), [["card-reviewer", "APPROVED", p.pr], ["security-reviewer", "APPROVED", p.pr]]);
+  assert.equal(p.factsOf("approved").length, 1);
+});
+
+test("B2: the late path's gh call is bounded (8 s): a gh that never answers ends with no approval and the hook finishing", T, (t) => {
+  const p = late(t);
+  const hang = path.join(p.dir, "hang-gh.js");
+  fs.writeFileSync(hang, `require("node:fs").writeFileSync(${JSON.stringify(path.join(p.dir, "gh-called"))}, "1");\nsetTimeout(() => {}, 40000); // ends by itself\n`);
+  p.env.TRICKSTER_GH = hang;
+  const started = Date.now();
+  p.verdict("card-reviewer", "APPROVED", { sha: p.pr });
+  assert.ok(fs.existsSync(path.join(p.dir, "gh-called")), "the late path asked GitHub");
+  assert.ok(Date.now() - started < 30000, `the hook finished in ${Date.now() - started} ms, not after gh's 40 s`);
+  assert.equal(p.factsOf("approved").length, 0);
+});
