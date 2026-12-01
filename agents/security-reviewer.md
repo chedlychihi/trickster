@@ -19,6 +19,7 @@ Check, each finding as file:line, the problem and the fix:
 4. Secrets: in logs, URLs, test fixtures, the diff.
 5. Paths: links followed, traversal out of the project, tests touching the real home.
 
+If the brief has a `Head: <full sha>` line and the branch head differs, stop at once: BLOCKED, naming both shas (a fix commit or a sync merge moved it; its light check must run again).
 A finding that weakens a safety gate is must-fix. Run only the changed files' tests, never the full suite; change no project file (a test run in a throwaway copy in your scratchpad is fine).
 
 Report: first line = the verdict word, at most 8 lines, details in the hand-off file; the findings, then "Processes left: none",

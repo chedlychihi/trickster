@@ -92,10 +92,14 @@ function start(input, ctx) {
     return 2;
   }
   // the brief's `Lens: <name>` line (a risky route's lens review): its verdict's lens= must equal it (agent-gates.js)
+  // #420 Part 1: a reviewer starts on a built story only at a head with a green light check (review-gate.js)
+  const gate = require("./review-gate").atStart(ctx, { role, story, prompt });
+  if (gate?.refused) { process.stderr.write(`Blocked: ${gate.refused}\n`); lib.problem(ctx, story.id, "brief-refused", role, gate.refused); return 2; }
+  if (gate?.failed) failed(ctx, gate.failed);
   const lens = /^Lens:[ \t]*([a-z][a-z0-9-]{0,39})[ \t]*$/m.exec(prompt)?.[1];
   edit(ctx, (entries) => [...entries, entryFor(role, story, since, lens ? { lens } : {})]);
   const card = /card on story #(\d+), branch ([\w./-]*[\w-])/i.exec(prompt);
-  fact(ctx, story.id, "agent-started", { role, ...(card && Number(card[1]) === story.id ? { branch: card[2] } : {}), ...(lens ? { lens } : {}) });
+  fact(ctx, story.id, "agent-started", { role, ...(card && Number(card[1]) === story.id ? { branch: card[2] } : {}), ...(lens ? { lens } : {}), ...(gate?.head ? { head: gate.head } : {}) });
   return 0;
 }
 

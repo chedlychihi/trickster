@@ -33,6 +33,9 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
 3. Built, a card job:
    - Tiny route: keep owner look/refine rounds with the same builder (message while running, else its hand-off), each
      a new commit; review once on the whole branch at the end. The orchestrate line and hand-off name the route.
+   - Before any reviewer: one `trickster:qa-runner` in the builder's worktree runs `trickster check --light --story <id>` (Light mode:
+     the main conversation runs it) on the built head. GREEN: the reviewers start (the start hook refuses them without it). RED: the
+     failing lines go back to the same builder as a fix round, never a reviewer round; after 2 red in a row treat the build as BLOCKED otherwise.
    - Check the diff, not the report: `trickster:card-reviewer` runs `trickster story card review` and reads the diff against the
      card's Spec values. Findings go back to `trickster:builder` with card and hand-off: 2 fix rounds, each re-reviewed, then
      your written ruling per open finding.

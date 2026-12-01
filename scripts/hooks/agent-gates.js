@@ -72,6 +72,9 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad })
   const out = { risen: false, held: false };
   const both = (facts) => ["card-reviewer", "security-reviewer"].every((who) => Facts.verdictAt(facts, refs, who, result.data.sha) === "APPROVED");
   if (result && !result.valid && !findings.length) findings = [`${role}: ${WHY}`];
+  // #420 Part 1: an APPROVED on a built story needs a green light check at its sha (review-gate.js); else a finding, no approved fact
+  const held = Boolean(result?.valid && result.said.verdict === "APPROVED" && require("./review-gate").holdsApproval(ctx, id, role, result.data.sha));
+  if (held) bad.push({ line: `verdict: APPROVED sha=${result.data.sha}`, kind: "verdict", why: `no green light check at ${result.data.sha.slice(0, 9)}: the approval is held until trickster:qa-runner goes green` });
   const done = ctx.store.change((list) => {
     const changed = withItem(list, String(id), (current) => {
       let next = current;
@@ -100,7 +103,7 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad })
     return changed.error || !added ? changed : { ...changed, facts: [added] };
   });
   if (done.error) { io.failed(`verdict of ${role} for #${id}: ${done.error}`); return; }
-  const approved = result?.valid && !out.held && item?.stage !== "done" && ((!risky && role === "card-reviewer" && !result.said.lens && result.said.verdict === "APPROVED") || out.risen);
+  const approved = result?.valid && !out.held && !held && item?.stage !== "done" && ((!risky && role === "card-reviewer" && !result.said.lens && result.said.verdict === "APPROVED") || out.risen);
   // (a Done story's reviewer counts rounds and approves nothing: the `done` check above)
   if (approved) io.fact(id, "approved", { agentId, ...(risky ? { sha: result.data.sha } : {}) });
   if (approved) io.note(require("../ship/auto-ship").autoShip(ctx.root, ctx.store, id)); // #228

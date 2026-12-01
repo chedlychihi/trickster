@@ -240,3 +240,5 @@ Ordered; one green part at a time (build-in-parts), each its own PR.
 ## Status
 
 Spec ready for review (01-12, story #420; owner decisions 1-7 from 2 Q&A rounds; spec review round 1 fixes applied; round 2 approved, its Later items applied).
+
+tests first: c2f9b5381d5b72b9856477879092414751f2cf80 (part 1). Part 1 built (review-gate.js, the start refusal, the judge's hold, fact-guard, notice.md and reviewer lines); parts 2-4 open.
