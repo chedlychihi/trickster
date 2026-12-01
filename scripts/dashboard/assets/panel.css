@@ -30,7 +30,7 @@
 .psec>h3,.psec>summary{font-size:13px;font-weight:600;color:var(--muted);margin:0 0 8px;display:flex;align-items:center;gap:6px}
 .done-when{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .step-row{display:flex;align-items:baseline;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
-.step-row input{width:auto}.step-box{width:13px;display:inline-block}.step-n{font-family:var(--mono)}
+.step-row input{width:auto}.step-box{display:inline-block}.step-n{font-family:var(--mono)}
 .step-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .step-row.done .step-text{color:var(--muted)}.step-more{flex-basis:100%;font-size:12px;color:var(--muted)}
 .step-add{margin-top:8px;gap:8px}.step-add input{flex:1}
@@ -50,7 +50,7 @@
 .shot img,.shots img{width:100%;aspect-ratio:16/10;object-fit:cover;border:1px solid var(--line2);border-radius:8px;display:block}
 .shots .shot{padding:0;border:0;width:100%;min-height:0}
 .shots figcaption{font-size:11px;color:var(--muted);text-align:center;margin-top:4px}
-.add-picture{display:inline-block;margin-top:8px;cursor:pointer}
+.add-picture{cursor:pointer}
 .picture-dialog{width:auto;max-width:90vw}.picture-dialog img{max-width:90vw;max-height:85vh;display:block}
 .note-text{white-space:pre-wrap}.note-form{display:grid;gap:8px}
 /* The Edit dialog */
