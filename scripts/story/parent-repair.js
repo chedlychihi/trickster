@@ -29,10 +29,10 @@ function repairLoops(root, config) {
       lines.push(...cleared.lines);
       return { status: 200, list: { ...list, items: cleared.list } };
     }, { lockMs: 2000 });
-    if (done?.status !== 200) return [`note: parent loops not cleared: ${String(done?.error).replace(/s+/g, " ").trim()}`];
+    if (done?.status !== 200) return [`note: parent loops not cleared: ${String(done?.error).replace(/\s+/g, " ").trim()}`];
     return lines;
   } catch (error) {
-    return [`note: parent loops not cleared, the story store couldn't be written: ${String(error.message).replace(/s+/g, " ").trim()}`];
+    return [`note: parent loops not cleared, the story store couldn't be written: ${String(error.message).replace(/\s+/g, " ").trim()}`];
   }
 }
 
