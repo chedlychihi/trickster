@@ -208,3 +208,5 @@ part 4). Part of #22 (Orchestrate & stories); the references' config keys wait f
 Migration fixes (#217): specced 27-11 from the owner's 26-11 Q&A; tests first `9679ece`, built: no migrated step goes to
 the Inbox (`migrate-steps.js`), a `REPAIRS` `state(dir)` step makes parent stories main on every update, a part
 merge with an open part or sub-story sends the story back to Next (`sync.js`).
+Parent loops (#407): `links.js` refuses a self-parent and any loop naming its ids, `story set|add` refuse an unknown flag
+(`cli.js`), `trickster doctor` clears a stored loop's first link (`parent-repair.js`).

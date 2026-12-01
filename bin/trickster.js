@@ -97,6 +97,7 @@ function doctor() {
       } catch (error) {
         lines.push(`note: issue intake couldn't read the story store: ${String(error.message).replace(/\s+/g, " ").trim()}`);
       }
+      lines.push(...require("../scripts/story/parent-repair").repairLoops(state.top, config)); // #407
     } catch (error) {
       configProblem = error.message;
       lines.push(`problem: ${error.message}`);
