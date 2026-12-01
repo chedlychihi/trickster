@@ -12,7 +12,7 @@ Who: the owner, in Away, with a game or the browser open.
 ## Spec values
 
 - Owner Q&A 29-11 (1 round): wire both keys.
-- `codex.timeoutMinutes`: > 0, <= 1440, default 15; `--timeout-minutes` wins, else the key, else 15. One reader
+- `codex.timeoutMinutes`: > 0, <= 1440, default 45; `--timeout-minutes` wins, else the key, else 45. One reader
   (`settings.js`), so `jobs.js` and `cli.js` carry no number of their own. No config change, no migration.
 - Codex timeout (#422, owner 01-12): with no flag and no key the default is 45 minutes (was 15); the flag and the key stay.
 - `modes.awayPriority` (`below-normal` default, `normal`): in Away, the Codex job's process starts through

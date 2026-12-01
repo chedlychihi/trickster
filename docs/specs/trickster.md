@@ -626,7 +626,7 @@ main checkout, and the approvals deny rule is Edit-only. Away (#22, docs/specs/a
 Version 0.1.1 fixes plugin installation: root marketplace, Bash/Windows CLI shims, and project settings merged on init/update with the installed version pin.
 
 Phase 7 built: `trickster codex run <story>` sends the saved card and neutral sandbox/patch rules over stdin with
-the exact Codex sandbox argv (no model override), a scrubbed environment, report, timeout (`--timeout-minutes`, else `codex.timeoutMinutes` (> 0, <= 1440), else 15) and process-tree kill; collect holds `codex.lock` only around the job record.
+the exact Codex sandbox argv (no model override), a scrubbed environment, report, timeout (`--timeout-minutes`, else `codex.timeoutMinutes` (> 0, <= 1440), else 45) and process-tree kill; collect holds `codex.lock` only around the job record.
 Jobs use full local clones outside the source repository under `codex.worktreeRoot` (default `<home>/codex-wt`),
 never linked worktrees. `codex.enabled: "auto"` shares init's PATH detector; off commands exit 0 without writes.
 The story records codex-started/done/red. `trickster codex collect <story>` replays supplied sequential binary

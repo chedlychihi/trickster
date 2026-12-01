@@ -78,7 +78,7 @@ Config keys, their defaults and the migration (the behaviour per part: the parts
 - `review: { fixRounds: 2, secondOpinion: "off", directMaxLines: 5, reviewers: [] }` (`fixRounds` 1..5,
   `secondOpinion` "off"|"codex", `directMaxLines` 0..20, 0 turns Part 9 off; `reviewers`: the project's own
   reviewer agent names, added to the core reviewer roles of Part 0).
-- `codex.timeoutMinutes`: default 15 (today's fallback in `scripts/codex/settings.js`, now named in the spec and
+- `codex.timeoutMinutes`: default 45 (today's fallback in `scripts/codex/settings.js`, now named in the spec and
   read by `codex review` too).
 - `models: { escalate: ["sonnet", "opus", "second-opinion"] }` plus optional `<role>: "haiku"|"sonnet"|"opus"`
   and `efforts: { <role>: "low"|"medium"|"high" }`; `<role>` is an agent name or `<agent>/<lens>` (a lens role
