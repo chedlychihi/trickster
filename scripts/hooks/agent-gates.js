@@ -71,8 +71,12 @@ function verdictOf(ctx, { id, item, role, mine, parsed, bad, findings }) {
   let closed = null;
   if (number) {
     const live = liveHead(ctx, number);
-    // gh down: an APPROVED approves nothing (no fact); CHANGES and BLOCKED keep their fail-closed fact on the local head
-    if (!live) { if (said.verdict === "APPROVED") return null; }
+    // gh down: an APPROVED approves nothing (no fact); CHANGES and BLOCKED keep their fail-closed fact, at the full sha the reviewer judged
+    // (the PR head, which the local branch may be ahead of), else the local head
+    if (!live) {
+      if (said.verdict === "APPROVED") return null;
+      if (/^[0-9a-f]{40}$/i.test(said.sha)) head = { branch: head.branch, head: said.sha };
+    }
     else if (live.state === "OPEN" && live.branch === head.branch) head = { branch: head.branch, head: live.head };
     else { closed = `PR #${number} is ${live.state === "OPEN" ? `on ${live.branch}, not ${head.branch}` : String(live.state).toLowerCase()}`; head = null; }
   }

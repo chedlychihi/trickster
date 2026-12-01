@@ -14,8 +14,8 @@ const GATES = [
   { name: "pr-format", check: (input) => require("./pr-format").gate(input) },
 ];
 
-// shortcut: any `git ... commit|push` in the text counts (hooks/pinned.js's rule): over-refusing is the safe side
-const isGitWrite = (command) => /\bgit\b[^\n;&|]*?\s(?:commit|push)\b/i.test(String(command || ""));
+// the pinned stub's own rule; a stub that cannot load counts every command as a commit (the safe side)
+const isGitWrite = (command) => { try { return require("../../hooks/pinned.js").isGitWrite(command); } catch { return true; } };
 
 /** Runs the gates over a parsed input; io.err(text) and io.out(text) write; 2 when a gate refused, or crashed on a commit or push, else 0 */
 function runGates(input, gates, io) {
