@@ -112,6 +112,16 @@ test("doctor: an unreadable story store gives one note line and leaves the exit 
   assert.doesNotMatch(out.stdout, /^problem:/m, "not a config problem");
 });
 
+test("doctor: an unreadable story store with gh down still gives one store note (#407)", (t) => {
+  const p = withIssues(t, { FAKE_GH_DOWN: "1" });
+  const file = path.join(p.main, ".trickster", "stories.json");
+  fs.rmSync(file);
+  fs.mkdirSync(file);
+  const out = run(p.main, ["doctor"], p.env);
+  const notes = out.stdout.split(/\r?\n/).filter((line) => /^note: (?!Issue #).*(stor(y|ies)|stories\.json)/i.test(line));
+  assert.equal(notes.length, 1, "one note line names the story store problem: " + out.stdout);
+});
+
 test("welcome: the orchestrate child gets at least 4000 ms", () => {
   const text = fs.readFileSync(path.join(ROOT, "scripts", "hooks", "welcome.js"), "utf8");
   const call = text.match(/"story", "orchestrate"\], root, (orchestrateTimeout\(\)|\d+)\)/);
