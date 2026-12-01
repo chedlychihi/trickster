@@ -22,6 +22,13 @@ Builds after: the merge train (merge-train.md), parts (`story set --parts`, `mer
    (security too when any part was risky), through the full merge gate.
 5. A dropped story's branch is kept 30 days (named on the story); then cleanup deletes it.
 6. Normal stories are unchanged: their code parts merge into the base one at a time; spec and docs PRs stay allowed.
+7. Q1: the git hooks know a story branch by its `story/` name prefix (pure, no state read, fails safe). A project
+   that already uses `story/` branch names gets those guarded too.
+8. Q2: Away may merge finished parts into a story branch; the base gets the story only after the owner's accept.
+9. Q3: a story-branch story's spec is its story branch's first commit and reaches the base with the story (no
+   separate spec PR into the base).
+10. Q4: deleting a story-branch story stays a delete; its branch is named in the `story-branch-dropped` fact and in
+    the cleanup list until removed (kept 30 days).
 
 ## Compared with
 
@@ -49,13 +56,17 @@ Builds after: the merge train (merge-train.md), parts (`story set --parts`, `mer
    the first part merged: `#<id>'s first part merged (PR #n); the story branch setting is fixed now`. Refused for an
    agent (`TRICKSTER_AGENT` set): it becomes a proposal, as `story delete` does today. `story show` prints one line
    `story branch: <name> (on by rule: size L | screen files | owner)` or `story branch: off (owner)`.
-3. Opening. `trickster story card brief <id>` for a story with the setting on, first call: creates
+3. Opening. The story's spec ship (decision 9) or `trickster story card brief <id>`, whichever comes first for a
+   story with the setting on: creates
    `story/<ref>-<slug>` on origin at `origin/<base>`'s sha through the GitHub refs API (`gh api …/git/refs`, no local
    push), stores `link.storyBranch` and records `story-branch {branch, sha}`. The brief names the story branch as the
    part's base (`git worktree add -b <part branch> <wt> origin/<story branch>`). Idempotent: an existing branch at a
    sha the base contains is reused; one with other commits and no `link.storyBranch` refuses, naming it.
-4. Guard. The git safety hooks treat every open story branch as guarded (no commit, local merge or push by hand):
-   Decision Q1 picks how they know one. `ship` refuses a story branch as its own branch, except the finish (step 8).
+   The spec ships from a spec branch cut from the story branch with `--base <story branch>`; its PR merges through
+   the part gate (step 6) without tests-first (docs only) as the branch's first commit; it is not a part (does not
+   freeze the setting). Turned off while only the spec is on it: the spec ships into the base as today.
+4. Guard. The git safety hooks treat every branch named `story/…` as guarded (no commit, local merge or push by
+   hand), by the name alone (decision 7). `ship` refuses a story branch as its own branch, except the finish (step 8).
 5. A part ships. `trickster ship` on a part branch of a story with `link.storyBranch` targets it by default (`--base`
    still wins); the base sync merges the story branch into the part; the light check runs the part's lanes, as today.
 6. A part merges: `trickster merge <pr>` with the PR's base a story branch takes the part gate: the open-head,
@@ -66,7 +77,7 @@ Builds after: the merge train (merge-train.md), parts (`story set --parts`, `mer
    changed files. Not run on a part: the audit ratchet, the Look OK, the dev channel's Version commit and tag, the
    story-invariants gate, the graph rebuild. The `merged` fact carries `base: <story branch>` and `part: n`; the
    watcher's reconcile treats a merge into a story branch as a part (`notePartial`), never as the story's done.
-   Away and part merges: Decision Q2. A part never rides the train (the train lists PRs into the base only).
+   Away may merge a part (decision 8). A part never rides the train (the train lists PRs into the base only).
 7. Sync. After each merge into the base (`merge <pr>` and each train group, after the tag; never failing the merge)
    and by hand with `trickster story branch <id> --sync`: for each open story branch behind `origin/<base>`, the
    GitHub merges API (`gh api …/merges`, base = story branch, head = base, message `Sync <base> into <branch>`)
@@ -90,12 +101,12 @@ Builds after: the merge train (merge-train.md), parts (`story set --parts`, `mer
    Version commit and tag), plus an `approved` fact at the PR head from a card-reviewer that reviewed the whole diff
    (`origin/<base>...<story branch>`), plus, when any part's route was risky, the security-reviewer's APPROVED at
    the head (one whole-story security review). Tests-first on the final PR reads the parts: every first-parent
-   commit of the story branch is a part merge whose `merged` fact has its part's `tests-written`, a sync merge (its
-   second parent in the base) or test-only; anything else refuses naming the commit. The train takes the final PR
-   alone (as a High-risk PR). Its merge is the story's `merged` into the base: done as today.
+   commit of the story branch is the spec merge (docs only), a part merge whose `merged` fact has its part's
+   `tests-written`, a sync merge (its second parent in the base) or test-only; anything else refuses naming it.
+   The train takes the final PR alone (as a High-risk PR). Its merge is the story's `merged` into the base: done as today.
 10. Drop. `trickster story delete <id>` (or a merge into another story) of a story with an open story branch keeps
     the branch: it records `story-branch-dropped {branch, sha, until: now + state.retentionDays}`, prints the branch
-    and the date, and how the story stays named: Decision Q3. Open part PRs into that branch are closed with a
+    and the date; the story itself is deleted as today (decision 10). Open part PRs into that branch are closed with a
     comment naming the drop. Turning the setting off before the first merge on a just-opened, empty branch deletes
     the branch at once (nothing to keep).
 11. Cleanup. `trickster story orchestrate`'s sweep and the project-cleanup skill list each dropped story branch whose
@@ -106,8 +117,9 @@ Builds after: the merge train (merge-train.md), parts (`story set --parts`, `mer
 ## Who can do what
 
 The owner: the switch (2), the accept (8), the yes to delete a dropped branch (11). The orchestrator: opening (3),
-sync (7), starting the conflict's pr-shipper, the finish. Builders: part branches only. pr-shipper: part ships, sync
-branches, the finish ship. Nobody commits or pushes on a story branch by hand; agents never toggle the setting.
+sync (7), starting the conflict's pr-shipper, the finish; in Away, part merges too (never the final PR). Builders:
+part branches only. pr-shipper: the spec ship, part ships, sync branches, the finish ship. Nobody commits or pushes
+on a story branch by hand; agents never toggle the setting.
 
 ## Config keys
 
@@ -192,11 +204,14 @@ Rules, `test/story-branches.test.js` (failing first: the module and fields are m
 5. Tests-first fork point: a part's commits counted from the story branch, not the base; final PR: part merges with
    facts, sync merges and test-only commits pass; a direct code commit on the story branch refuses naming it.
 6. Retention: `until` from `state.retentionDays`; a branch past `until` listed, one before not.
-7. Guard: a commit, local merge and push on an open story branch refused by `scripts/git-guard.js`.
+7. Guard: a commit, local merge and push on a `story/…` branch refused by `scripts/git-guard.js`, with no story
+   list present too (the name alone).
 Journey, `test/journeys/story-branches.test.js` (fake gh with the refs and merges APIs, temp repos with spaces and
 non-ASCII letters; failing first):
 1. Open: the first brief creates the branch at the base's sha, records `story-branch`; a second brief reuses it.
-2. Part: ship opens a PR into the story branch; `merge` merges it; the story stays open (`part 1 of 2`), not done.
+2. Spec and part: the spec ship opens the branch and a PR into it, merged without tests-first, setting not frozen;
+   ship opens a part PR into the story branch; `merge` merges it, in Away too; the story stays open (`part 1 of
+   2`), not done.
 3. Sync clean: a merge into the base syncs every open story branch (fake gh records one merges call each, in story
    order), `synced` recorded; the merge itself is green even when a sync call fails.
 4. Sync conflict: the merges API answers 409 → `sync-conflict` and the story step; no needs-you line until a second
@@ -216,26 +231,13 @@ Built in ordered parts, one green part at a time (this story itself merges into 
 feature, so it cannot use it).
 1. Setting and opening: the field, the rule, `story set --story-branch`, `story show`, the brief's opening, the guard
    (rules 1, 2, 7; journey 1).
-2. Parts into the story branch: ship's base, the part gate, the tests-first fork point, partial merges in the
-   watcher (rules 3-5; journey 2, 6's part half).
+2. Spec and parts into the story branch: the spec ship, ship's base, the part gate, the tests-first fork point,
+   partial merges in the watcher (rules 3-5; journey 2, 6's part half).
 3. Sync: after merges and by hand, the conflict hand-off, the orchestrate skill's lines (journeys 3, 4).
 4. Finish, drop and cleanup: the look, the finish ship, the final gate, the train rule, the drop and the sweep, the
    cleanup skill (rule 6; journeys 5, 6's final half, 7).
 
-## Open questions (for the owner; not decided here)
-
-- Q1. How the git hooks know a story branch: (a) by its name prefix `story/` (pure, no state read; a project that
-  already uses `story/` branches gets them guarded); (b) by the story list's `link.storyBranch` names (exact, but
-  the hook reads the state folder, and an unreadable list guards no story branch).
-- Q2. Away and part merges: (a) Away may merge a part into a story branch (the owner still accepts the whole before
-  the base sees it); (b) parts wait for the owner, as a single `merge <pr>` in Away does today.
-- Q3. How a dropped story stays named: (a) `delete` stays a delete; the branch is named in the
-  `story-branch-dropped` fact and in the cleanup list; (b) `delete` of such a story moves it to On hold with a
-  `dropped` note and the branch named, and cleanup deletes story and branch together after the 30 days.
-- Q4. Where a story-branch story's spec lands: (a) a spec PR into the base as today (the plan is not experimental,
-  everyone sees it); (b) the spec is the story branch's first commit, reaching the base with the story.
-
 ## Status
 
-Spec written 01-12 from the owner's decisions; Q1-Q4 open. Next: the owner's answers, the spec review, then part 1's
-tests first.
+Spec written 01-12 from the owner's decisions; Q1-Q4 answered by the owner 01-12 (decisions 7-10). Next: the spec
+review, then part 1's tests first.
