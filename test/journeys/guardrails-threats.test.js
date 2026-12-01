@@ -170,7 +170,7 @@ test("an agent's story set --pr to another branch's PR, then the owner's drop: n
   assert.equal(closes(p).length, 0, JSON.stringify(p.calls()));
   assert.equal(JSON.parse(fs.readFileSync(p.file, "utf8"))[0].state, "OPEN");
   assert.equal(p.item().resolution.kind, "wont-do");
-  assert.match(say(done), /PR #8/);
+  assert.match(say(done), /no PR/);
 });
 
 test("a hand-made Round cap question answered accept writes no approved fact and no Inbox idea", T, (t) => {

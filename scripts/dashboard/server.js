@@ -123,16 +123,10 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
     // Undo last move writes a forced fact (#376): the same bar
     if (parts[0] === "api" && ["story", "stories"].includes(parts[1]) && ["look", "undo"].includes(parts[3]) && (req.headers["sec-fetch-site"] !== "same-origin" || !req.headers.origin))
       return send(res, 403, { error: `${parts[3] === "undo" ? "Undo last move" : "Look OK and Needs changes"} is the owner's: from the dashboard page only` });
-    // the answer to a round-cap question is the owner's ruling (#84 Part 0): the same bar; other answers keep the token check. An unreadable store counts as one (fail closed)
-    if (parts.length === 4 && parts[0] === "api" && parts[1] === "stories" && parts[3] === "answer" && /^[1-9]\d*$/.test(parts[2]) && (req.headers["sec-fetch-site"] !== "same-origin" || !req.headers.origin)) {
-      let capped = true; // stays true when the store cannot be read
-      try { capped = Boolean(require("../story/round-cap").openOf(openStore(root, { config }).read().items.find((one) => one.id === Number(parts[2])))); } catch (error) { capped = Boolean(error); }
-      if (capped) return send(res, 403, { error: "The round-cap ruling is the owner's: from the dashboard page only" });
-    }
     if (!/^application\/json\b/i.test(String(req.headers["content-type"] || ""))) return send(res, 415, { error: "A JSON body only" });
     const body = await readBody(req, bodyCap(parts) ?? BODY_MAX);
     const store = readState(root, { now: now() }).store;
-    const acted = panelAction(store, parts, body, now()) || action(store, parts, body, now());
+    const acted = panelAction(store, parts, body, now()) || action(store, parts, body, now(), { ownerBar: req.headers["sec-fetch-site"] === "same-origin" && Boolean(req.headers.origin) }); // a round-cap answer is the owner's ruling: action() checks the bar under the store lock (#84 Part 0)
     if (acted) return send(res, acted.status, acted.body);
     let result = null;
     if (parts.join("/") === "api/stories") result = store.change((list) => addStory(list, { text: String(body.text ?? ""), stage: "inbox" }, { by: "you", now: now() }));

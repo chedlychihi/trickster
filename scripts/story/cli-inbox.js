@@ -72,7 +72,7 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     if (done.error) return fail(done.error);
     const dropped = done.drop ? RC.finish(store, target.id, done.drop, { now: store.now(), env }) : null;
     if (dropped?.error) return fail(dropped.error);
-    out(`answered #${target.id}.${step}: ${String(rest[1]).trim().slice(0, 60)}${dropped ? `; #${target.id} resolved wont-do (its branch is kept)` : ""}`);
+    out(`answered #${target.id}.${step}: ${String(rest[1]).trim().slice(0, 60)}${dropped ? `; #${target.id} resolved wont-do (its branch is kept)${dropped.note ? `; ${dropped.note}` : ""}` : ""}`);
     return 0;
   }
   if (command === "log") {

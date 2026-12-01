@@ -63,6 +63,7 @@ function answer(list, id, stepId, value, { now, source = "owner", config, kinds 
   if (found.error) return found;
   const step = found.item.steps.find((one) => one.id === Number(stepId));
   if (!step) return refused(404, `No step ${stepId} in #${found.item.id}`);
+  if (step.by !== "hook") return refused(409, `Step ${step.id} of #${found.item.id} is not the hook's round-cap question: it is answered as an ordinary step is, and rules nothing`);
   if (step.done) return refused(409, `Step ${step.id} of #${found.item.id} is answered already`);
   const parsed = parse(value);
   if (parsed.error) return refused(400, parsed.error);
@@ -88,18 +89,36 @@ function answer(list, id, stepId, value, { now, source = "owner", config, kinds 
   }
   if (["accept", "split"].includes(parsed.word)) facts.push({ story: String(item.id), kind: "approved", by: "owner", via: "forced", ts: done.doneAt, data: { reason: `round-cap ${parsed.word}: ${findings.length} open findings accepted` } });
   return { status: 200, id: item.id, list: next, item: next.items.find((one) => one.id === item.id), updatedAt: item.updatedAt, facts,
-    ...(parsed.word === "drop" ? { drop: { pr: item.link?.pr || null, reason: parsed.reason } } : {}) };
+    ...(parsed.word === "drop" ? { drop: { reason: parsed.reason } } : {}) };
 }
 
-/** After a drop's answer: the story's linked PR closed through gh (an argument array, the reason one argument), then the story resolved wont-do; the branch is kept */
+/** The PR a drop may close: the story's latest non-forced `pr` or `shipped` fact's, when gh says it is open and its head is the story's branch → { pr } or { skipped: <why> } */
+function closable(store, id, env) {
+  const { refOf } = require("./clone");
+  const refs = [String(id), refOf(id, store.clone())];
+  const facts = require("./facts").readFacts(store.factsFile).facts.filter((one) => refs.includes(String(one.story)));
+  const named = facts.findLast((one) => ["pr", "shipped"].includes(one.kind) && one.via !== "forced" && Number(one.data?.pr) > 0);
+  const linked = store.read().items.find((one) => one.id === id)?.link?.pr;
+  if (!named) return { skipped: linked ? `no PR closed: PR #${linked} is the story's link, but no ship or merge tool named it` : "no PR to close" };
+  const branch = facts.findLast((one) => one.kind === "agent-started" && one.data?.branch)?.data.branch || store.read().items.find((one) => one.id === id)?.link?.branch;
+  try {
+    const view = JSON.parse(require("../lib/gh").gh(["pr", "view", String(named.data.pr), "--json", "headRefName,state"], { cwd: store.root, env }) || "null");
+    if (view?.state === "OPEN" && branch && view.headRefName === branch) return { pr: Number(named.data.pr) };
+    return { skipped: `no PR closed: PR #${named.data.pr} is not an open PR of ${branch || "the story's branch"}` };
+  } catch (error) { return { skipped: `no PR closed: gh could not show PR #${named.data.pr}: ${error.message}` }; }
+}
+
+/** After a drop's answer: the story's own open PR closed through gh (an argument array, the reason one argument), then the story resolved wont-do; the branch is kept → the store change, with `note` when no PR was closed */
 function finish(store, id, drop, { now, env = process.env } = {}) {
   const resolve = (list) => require("./resolve").resolve(list, String(id), "wont-do", { reason: drop.reason }, { by: "you", now });
   const dry = resolve(store.read());
   if (dry.error) return dry;
-  if (drop.pr) {
-    try { require("../lib/gh").gh(["pr", "close", String(drop.pr), "--comment", drop.reason], { cwd: store.root, env }); } catch (error) { return refused(502, `The question is answered, but gh did not close PR #${drop.pr}: ${error.message}; close it, then trickster story resolve ${id} wont-do --reason "<reason>"`); }
+  const found = closable(store, id, env);
+  if (found.pr) {
+    try { require("../lib/gh").gh(["pr", "close", String(found.pr), `--comment=${drop.reason}`], { cwd: store.root, env }); } catch (error) { return refused(502, `The question is answered, but gh did not close PR #${found.pr}: ${error.message}; close it, then trickster story resolve ${id} wont-do --reason "<reason>"`); }
   }
-  return store.change((list) => resolve(list));
+  const done = store.change((list) => resolve(list));
+  return found.skipped ? { ...done, note: found.skipped } : done;
 }
 
 module.exports = { WORDS, USAGE, isRoundCap, openOf, parse, questionText, ask, answer, finish };
