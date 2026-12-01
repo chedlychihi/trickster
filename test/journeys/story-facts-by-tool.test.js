@@ -97,14 +97,16 @@ test("a malformed fact line writes no fact and one finding naming the line", (t)
 
 test("a reviewer's verdict line writes approved and a report entry; the first line of the report no longer decides", (t) => {
   const p = setup(t);
-  startAgent(p, "card-reviewer");
-  stopAgent(p, "card-reviewer", "Reviewed the diff against the card; all findings fixed.\nverdict: APPROVED sha=abc1234");
+  // #84 Part 0 (fail closed): the verdict's sha is the branch's full head, else the stop is a CHANGES round; so the reviewer starts on feature/x
+  hook(p, { hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: "card-reviewer", prompt: "Job card on story #1, branch feature/x. Read it with: trickster story card show 1" } });
+  const sha = spawnSync("git", ["rev-parse", "feature/x"], { cwd: p.main, encoding: "utf8", windowsHide: true }).stdout.trim();
+  stopAgent(p, "card-reviewer", `Reviewed the diff against the card; all findings fixed.\nverdict: APPROVED sha=${sha}`);
   const approved = p.facts().filter((one) => one.kind === "approved");
   assert.equal(approved.length, 1);
   assert.equal(approved[0].via, "hook");
   const report = log(p).find((entry) => entry.type === "report");
   assert.ok(report, JSON.stringify(log(p)));
-  assert.deepEqual([report.role, report.verdict, report.sha], ["card-reviewer", "APPROVED", "abc1234"]);
+  assert.deepEqual([report.role, report.verdict, report.sha], ["card-reviewer", "APPROVED", sha]);
 });
 
 // ---- fix round 1 (#334): the subagent guard hook, hostile lines, the first-line fallback, the sha check, the line cap, look-ok

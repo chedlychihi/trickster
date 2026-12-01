@@ -188,4 +188,5 @@ question and is refused.
 ## Status
 
 Specced 01-12 from the owner's answers; spec review round 1 (CHANGES, 5 findings) settled with the owner's
-decisions 16-20 and the writer's choices above. Next: `trickster:spec-reviewer` round 2, then Part 0 tests first.
+decisions 16-20 and the writer's choices above. Part 0: tests first: the commit `Tests first: #84 Part 0 …` of this
+branch (failing, verified). Next: the Part 0 build.
