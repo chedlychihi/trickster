@@ -119,3 +119,31 @@ test("passes a 10 000-character ordinary line within the real budget", { timeout
   const done = run(line, "Bash");
   assert.equal(done.code, 0, `a 10 000-character line passes (stderr: ${done.stderr})`);
 });
+
+// #391 fix round 1 (security review at ba7106e): forms the base refused that the redesign let through
+test("refuses a runner behind a redirect, in a case branch or in a function body", { timeout: 90000 }, () => {
+  refusesAll([">/dev/null sh -c 'git push --no-verify'", "2>/dev/null sh -c 'git push --no-verify'", "> out.txt sh -c 'git push'",
+    "case x in x) sh -c 'git commit -n';; esac", "f() { sh -c 'git commit -n'; }; f"], "Bash", nested("git", "sh"));
+  refusesAll([">out.txt bash -c 'git commit -n'"], "Bash", nested("git", "bash"));
+});
+
+test("refuses a runner whose name is written with an escape", { timeout: 60000 }, () => {
+  refusesAll(["ie`x 'git commit -n'"], "PowerShell", nested("git", "iex"));
+  refusesAll(["pw`sh -c 'git push --no-verify'"], "PowerShell", nested("git", "pwsh"));
+  refusesAll(["ev\\al 'git commit -n'"], "Bash", nested("git", "eval"));
+});
+
+test("refuses an interpreter's or env's code option in a cluster or abbreviated, and -EncodedCommand after a dash variant", { timeout: 120000 }, () => {
+  refusesAll(["node -pe \"require('child_process').execSync('git push --no-verify')\""], "Bash", nested("git", "node"));
+  refusesAll(["perl -le 'system(\"git push --no-verify\")'"], "Bash", nested("git", "perl"));
+  refusesAll(["python3 -Bc \"import os; os.system('git commit -n')\""], "Bash", nested("git", "python3"));
+  refusesAll(["env -iS 'git commit -n'", "env --spl='git push --no-verify'"], "Bash", nested("git", "env"));
+  refusesAll(["–", "—", "―"].map((dash) => `pwsh ${dash}ec ZwBpAHQA`), "PowerShell", /-EncodedCommand can't be checked/);
+});
+
+test("answers a megabyte line of alternating wrappers within its budget instead of running on", { timeout: 60000 }, () => {
+  const line = "sudo nohup ".repeat(120000) + "git commit -n -m x";
+  const done = run(line, "Bash", false, { TRICKSTER_GIT_FLAGS_BUDGET_MS: "1500" });
+  assert.equal(done.code, 2, `refused, not timed out (stderr: ${done.stderr.slice(0, 200)})`);
+  assert.match(done.stderr, /command too complex to check|-n skips git hooks/);
+});
