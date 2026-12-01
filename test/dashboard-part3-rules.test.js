@@ -40,13 +40,14 @@ test("config: both keys are absent by default, and a refused value stops the loa
   assert.throws(() => loadConfig(p.main), (error) => error instanceof ConfigError && /dashboard\.wip\.todo/.test(error.message) && /dashboard\.stageHints\.todo/.test(error.message));
 });
 
-test("tokens: you-soft, you-line and you-pill are theme tokens with the reference's values, mirrored by look.css", () => {
-  const { TOKENS, isThemeToken } = lib("dashboard", "tokens.js");
+// rewritten for #365 part 2: the :root is generated (rootCss), look.css carries no palette copy
+test("tokens: you-soft, you-line and you-pill are theme tokens with the reference's values, in the generated :root", () => {
+  const { TOKENS, isThemeToken, rootCss } = lib("dashboard", "tokens.js");
   assert.deepEqual([TOKENS["you-soft"], TOKENS["you-line"], TOKENS["you-pill"]], ["#1e1712", "#4a3522", "#3a2a1a"]);
-  const css = require("node:fs").readFileSync(path.join(ROOT, "scripts", "dashboard", "assets", "look.css"), "utf8");
+  const css = rootCss();
   for (const [name, value] of [["you-soft", "#1e1712"], ["you-line", "#4a3522"], ["you-pill", "#3a2a1a"]]) {
     assert.ok(isThemeToken(name), name);
-    assert.match(css, new RegExp(`--${name}:\\s*${value}`, "i"), `look.css :root has --${name}`);
+    assert.match(css, new RegExp(`--${name}:\\s*${value}`, "i"), `rootCss has --${name}`);
   }
 });
 

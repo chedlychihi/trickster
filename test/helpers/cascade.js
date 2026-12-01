@@ -1,11 +1,17 @@
-// The cascade reader of the dashboard part 3 parity tests (#85): the served style sheets (look.css, then board.css)
+// The cascade reader of the dashboard part 3 parity tests (#85): the served style sheets (look, board, ui, ui-pages)
 // and the rules that reach an element of the rendered Board, given its chain of enclosing start tags.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { elements, attr, text, ROOT } = require("./board3");
 
-const CSS = ["look.css", "board.css"].map((name) => fs.readFileSync(path.join(ROOT, "scripts", "dashboard", "assets", name), "utf8")).join("\n")
+const { SHEETS: SERVED } = require(path.join(ROOT, "scripts", "dashboard", "shell.js"));
+const { TOKENS } = require(path.join(ROOT, "scripts", "dashboard", "tokens.js"));
+// The served sheets the parity tests read, in served order (board-truth.css and panel.css style no Board card)
+const SHEETS = SERVED.filter((name) => ["look.css", "board.css", "ui.css", "ui-pages.css"].includes(name));
+// font-size and radius tokens resolve to their px value, so a font shorthand still yields its size
+const CSS = SHEETS.map((name) => fs.readFileSync(path.join(ROOT, "scripts", "dashboard", "assets", name), "utf8")).join("\n")
+  .replace(/var\(--((?:fs|r)-[\w]+|radius)\)/g, (whole, name) => TOKENS[name] ?? whole)
   .replace(/\/\*[\s\S]*?\*\//g, "").replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, "").replace(/@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, "");
 const declsOf = (body) => Object.fromEntries(body.split(";").map((one) => one.split(/:(.*)/s)).filter(([key, value]) => key && value).map(([key, value]) => [key.trim().toLowerCase(), value.replace(/!important/, "").trim()]));
 const RULES = [...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((hit, order) => ({ selectors: hit[1].trim().split(","), decls: declsOf(hit[2]), order }));
@@ -55,4 +61,4 @@ const find = (html, re, prefix) => { const hit = nodes(html, prefix).filter((nod
 const height = (d) => d.height || d["min-height"];
 const isBare = (value) => value === undefined || /^(none|0|0px|transparent)$/.test(value);
 
-module.exports = { PAGE, declsOf, tagOf, classes, own, look, nodes, find, height, isBare };
+module.exports = { SHEETS, PAGE, declsOf, tagOf, classes, own, look, nodes, find, height, isBare };

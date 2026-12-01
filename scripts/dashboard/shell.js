@@ -3,11 +3,14 @@
 // clone is the owner's, + Idea, the Ctrl K palette) and the page itself. The start token rides on <body> for the page's
 // own buttons (client.js sends it on every POST). Tests: test/phase6-dashboard.test.js.
 const { esc, icon, part } = require("./html");
-const { themeCss } = require("./tokens");
+const { rootCss } = require("./tokens");
 const { isOwner } = require("../lib/workflow-mode");
 const { boardHead, goalRailPart, needsYou } = require("./board");
 const { isRunning } = require("./run-rows");
 const { topBar } = require("./topbar");
+
+// The served style sheets in page order: the old sheets, then ui.css and ui-pages.css (server.js serves each)
+const SHEETS = ["look.css", "board.css", "board-truth.css", "panel.css", "ui.css", "ui-pages.css"];
 
 // One flat list (final-board: Board, Inbox, To-do list, Codex, Checks, Runs, What changed); `wide` ones hide under 1100 px
 const CORE = [
@@ -63,11 +66,10 @@ function shell({ title, active, body, registry, state, token, user, version = ""
   const nav = navCounts(state, registry, active);
   const problems = registry.problems.length ? `<section class="problems" data-problems>${icon("alert", 14)} Extensions: <ul>${registry.problems.map((line) => `<li>${esc(line)}</li>`).join("")}</ul></section>` : "";
   const open = (state?.list.items || []).filter((item) => item.stage !== "done");
-  const theme = themeCss(state?.config.dashboard?.theme);
   const n = active === "/" ? needsYou(state.list.items, state.prs, state).length : 0;
   const tab = active === "/" ? `${n ? `(${n}) ` : ""}Board` : title;
   return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(tab)} · trickster</title><link rel="stylesheet" href="/assets/look.css"><link rel="stylesheet" href="/assets/board.css"><link rel="stylesheet" href="/assets/board-truth.css"><link rel="stylesheet" href="/assets/panel.css">${theme ? `<style data-theme>${theme}</style>` : ""}</head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(tab)} · trickster</title>${SHEETS.map((name) => `<link rel="stylesheet" href="/assets/${name}">`).join("")}<style data-theme>${rootCss(state?.config.dashboard?.theme)}</style></head>
 <body data-token="${esc(token)}" data-version="${esc(version)}" data-boot="${esc(boot)}"><div id="app"><aside class="side"><div class="brand"><i></i>trickster</div>${active === "/" && state ? `<div class="goal-rail" data-goal-rail><nav class="rail-nav" data-rail-nav>${nav}</nav>${goalRailPart(state, registry)}</div>` : nav}</aside>
 <main class="main">${topBar(state, title, state ? needsYou(state.list.items, state.prs, state) : [], state ? ownerLine(state.config, user) : "")}
 <div class="reconnect" data-reconnect hidden>Connection lost: reconnecting…</div>${problems}${body.includes('data-part="head"') || active === "/changes" ? "" : boardHead(state, registry, {}, active === "/checks")}<div id="view">${body}</div></main></div>
@@ -77,4 +79,4 @@ function shell({ title, active, body, registry, state, token, user, version = ""
 <div id="toast-host" role="status" aria-live="polite"></div><script src="/assets/live.js"></script><script src="/assets/client.js"></script><script src="/assets/board-keys.js"></script><script src="/assets/board-actions.js"></script><script src="/assets/board-drawer.js"></script><script src="/assets/board-peek.js"></script><script src="/assets/panel.js"></script><script src="/assets/panel-edit.js"></script></body></html>`;
 }
 
-module.exports = { shell, navCounts, CORE, MORE };
+module.exports = { shell, navCounts, CORE, MORE, SHEETS };

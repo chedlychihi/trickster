@@ -1,0 +1,88 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { withDefaults } = require("../scripts/lib/config");
+const { checkFeatureTests } = require("../scripts/checks/feature-tests");
+
+const config = withDefaults({ branches: { base: "main" }, runtime: { paths: ["src/"], protected: ["core/"] } });
+const history = [{ hash: "a", subject: "Spec agreed", files: ["docs/specs/x.md"] }];
+const feature = (changes = {}) => ({ story: { id: 1, kind: "feature" }, config, commits: history, fact: null, factCommit: null, ...changes });
+
+test("feature tests: a test-only branch (no code commit) needs no Tests first commit and no fact, even a stale one", () => {
+  const testOnly = [{ hash: "t", subject: "#390 priority test", files: ["test/x.test.js", "test/helpers/h.js"], added: ["test/x.test.js"] }, { hash: "d", subject: "More", files: ["pkg/x.test.ts", "pkg/x_test.go"] }];
+  assert.deepEqual(checkFeatureTests(feature({ commits: testOnly })), []);
+  assert.deepEqual(checkFeatureTests(feature({ commits: testOnly, fact: { data: { commit: "gone" } } })), []);
+  assert.deepEqual(checkFeatureTests(feature({ commits: [{ hash: "m", subject: "Merge main", files: ["src/base.js"], merge: true }, ...testOnly] })), []);
+});
+
+test("feature tests: code still needs Tests first, whether added, deleted or carried by a side-branch merge", () => {
+  for (const code of [
+    { hash: "c", subject: "Build x", files: ["src/x.js"], added: ["src/x.js"] },
+    { hash: "c", subject: "Remove x", files: ["src/old.js"], added: [] },
+    { hash: "c", subject: "Merge side", files: ["src/side.js"], added: ["src/side.js"], merge: false },
+  ]) assert.ok(checkFeatureTests(feature({ commits: [...history, code] })).length, code.subject);
+});
+
+// `own`: the files a base-sync merge brings of its own (git diff-tree --cc --name-only), as inspectFeatureTests lists them
+test("feature tests: only test files make a branch test-only; lane patterns, a merge's own code and config or docs do not", () => {
+  const laned = withDefaults({ branches: { base: "main" }, lanes: [{ name: "ship", files: ["scripts/ship/**", "*.md"], command: "node --test" }] });
+  const testCommit = { hash: "t", subject: "Test", files: ["test/x.test.js"], added: ["test/x.test.js"] };
+  const refused = {
+    "lane-pattern path only": { config: laned, commits: [{ hash: "r", subject: "Rework ship", files: ["scripts/ship/run.js"], added: ["scripts/ship/run.js"] }] },
+    "base sync adding src/evil.js": { commits: [testCommit, { hash: "m", subject: "Merge main", files: ["README.md", "src/evil.js"], merge: true, own: ["src/evil.js"] }] },
+    "config only": { commits: [{ hash: "c", subject: "Gate keys", files: ["trickster.config.json"] }] },
+    "markdown only": { config: laned, commits: [{ hash: "d", subject: "Docs", files: ["docs/x.md"] }] },
+    "test plus config": { commits: [testCommit, { hash: "c", subject: "Gate keys", files: ["trickster.config.json"] }] },
+  };
+  for (const [name, change] of Object.entries(refused)) assert.ok(checkFeatureTests(feature(change)).length, name);
+  const sync = { hash: "m", subject: "Merge main", files: ["README.md"], merge: true, own: [] };
+  assert.deepEqual(checkFeatureTests(feature({ config: laned, commits: [testCommit, sync] })), []);
+  assert.deepEqual(checkFeatureTests(feature({ config: laned, commits: [testCommit, { hash: "u", subject: "Helper", files: ["test/helpers/h.js"] }] })), []);
+});
+
+// Real git: a sync that keeps the branch's old code over a base code change shows no `--cc` files, yet reverts the base's fix.
+test("feature tests: a base sync that reverts base code is refused, a clean sync passes (real git)", () => {
+  const fs = require("node:fs");
+  const os = require("node:os");
+  const path = require("node:path");
+  const { execFileSync } = require("node:child_process");
+  const { branchCommits } = require("../scripts/checks/feature-tests");
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "trk sync é "));
+  const git = (...args) => execFileSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", "-c", "commit.gpgsign=false", ...args], { cwd: root, stdio: "pipe" });
+  const write = (file, text) => { fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true }); fs.writeFileSync(path.join(root, file), text); };
+  const store = { config: { branches: { base: "main" } } };
+  const verdict = (branch) => checkFeatureTests(feature({ commits: branchCommits(root, store, branch) }));
+  try {
+    git("init", "-q", "-b", "main");
+    write("src/a.js", "v1\n");
+    git("add", "."); git("commit", "-q", "-m", "first");
+    for (const name of ["ours", "clean"]) {
+      git("switch", "-q", "-c", name, "main");
+      write(`test/${name}.test.js`, "t\n");
+      git("add", "."); git("commit", "-q", "-m", "test only");
+    }
+    git("switch", "-q", "main");
+    write("src/a.js", "v2\n");
+    git("commit", "-q", "-am", "fix a");
+    git("switch", "-q", "ours");
+    git("merge", "-q", "-s", "ours", "-m", "Merge main", "main");
+    git("switch", "-q", "clean");
+    git("merge", "-q", "-m", "Merge main", "main");
+    assert.ok(verdict("ours").length, "ours-sync over a base code change");
+    assert.deepEqual(verdict("clean"), []);
+  } finally {
+    try { fs.rmSync(root, { recursive: true, force: true, maxRetries: 5 }); } catch { /* never throws */ }
+  }
+});
+
+test("feature tests: only a top-level test/ or tests/ folder and test-named files count as test-only; nested test folders, .claude and runtime paths do not", () => {
+  const laned = withDefaults({ branches: { base: "main" }, runtime: { paths: ["src/"] } });
+  const one = (file) => ({ config: laned, commits: [{ hash: "r", subject: "Change", files: [file], added: [file] }] });
+  for (const file of ["src/test/gate.js", ".claude/skills/test/SKILL.md", "scripts/lib/tests/x.js", ".claude/test/x.test.js"]) assert.ok(checkFeatureTests(feature(one(file))).length, file);
+  for (const file of ["test/x.test.js", "tests/helpers/h.js", "pkg/x.spec.ts"]) assert.deepEqual(checkFeatureTests(feature(one(file))), [], file);
+});
+
+test("feature tests: .claude and runtime paths are code whatever the letter case (a case-insensitive checkout writes them there)", () => {
+  const laned = withDefaults({ branches: { base: "main" }, runtime: { paths: ["scripts/"] } });
+  const one = (file) => ({ config: laned, commits: [{ hash: "r", subject: "Change", files: [file], added: [file] }] });
+  for (const file of [".CLAUDE/agents/e.test.md", ".Claude/commands/e.test.md", "Scripts/e.test.js"]) assert.ok(checkFeatureTests(feature(one(file))).length, file);
+});

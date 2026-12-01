@@ -41,11 +41,21 @@ test("TOKENS holds every colour, space and shape value of the reference palette,
   assert.match(TOKENS.mono, /JetBrains Mono.*ui-monospace.*Cascadia Mono/);
 });
 
-test("look.css defines every token in :root with the TOKENS value; dark only", () => {
-  const { TOKENS } = lib("dashboard", "tokens.js");
-  const root = squash(/:root\s*\{[^}]*\}/.exec(css())?.[0] ?? "");
+// rewritten for #365 part 2 (docs/specs/dashboard-components.md, Test plan: "the mirror test becomes rootCss() equals
+// TOKENS"): the :root is generated from TOKENS, a theme's overrides follow it
+test("rootCss() is a :root with every TOKENS entry, then the theme's overrides", () => {
+  const { TOKENS, rootCss, themeCss } = lib("dashboard", "tokens.js");
+  const root = squash(rootCss());
+  assert.match(root, /^:root\{/);
   for (const [name, value] of Object.entries(TOKENS)) assert.ok(root.includes(`--${name}:${squash(value)}`), `:root lacks --${name}`);
-  assert.match(root, /color-scheme:dark/);
+  const theme = { accent: "#ff0000" };
+  assert.equal(squash(rootCss(theme)), squash(rootCss() + themeCss(theme)));
+});
+
+test("look.css carries no palette copy (no custom property defined); dark only", () => {
+  const { rootCss } = lib("dashboard", "tokens.js");
+  assert.deepEqual(squash(css().replace(/\/\*[\s\S]*?\*\//g, "")).match(/--[\w-]+:/g) ?? [], [], "look.css defines custom properties");
+  assert.match(squash(rootCss() + css()), /color-scheme:dark/);
   assert.doesNotMatch(css(), /data-theme\s*=\s*["']?light|prefers-color-scheme\s*:\s*light/);
 });
 
@@ -63,7 +73,7 @@ test("every core stage has a mark with its colour, one glyph, soft and ink value
     assert.equal(TOKENS[`stage-${id}`], colour);
     assert.equal(TOKENS[`stage-${id}-soft`], soft);
     assert.equal(TOKENS[`stage-${id}-ink`], ink);
-    assert.ok(squash(css()).includes(`--stage-${id}:${colour}`), `look.css lacks --stage-${id}`);
+    assert.ok(squash(lib("dashboard", "tokens.js").rootCss()).includes(`--stage-${id}:${colour}`), `rootCss lacks --stage-${id}`); // #365 part 2: was look.css
   }
   assert.deepEqual(stageMark("a-project-stage"), { colour: "#38bdf8", glyph: "◍", soft: "#16303d", ink: "#8fd3f5" });
 });
@@ -162,13 +172,24 @@ test("the head shows 'N agents · M checks running'", async (t) => {
 
 // ---------- the project theme
 
-test("a project theme overrides any token (a core one, a stage one) in a style tag after the stylesheet", async (t) => {
-  const html = await page(t, { dashboard: { theme: { accent: "#ff0000", "stage-building": "#00ff00" } } });
-  const link = html.indexOf('href="/assets/look.css"');
+// rewritten for #365 part 2 (Spec values, `:root`): the style tag always carries rootCss(theme), the overrides last
+test("a project theme overrides any token (a core one, a stage one) in a style tag after the stylesheets", async (t) => {
+  const { rootCss } = lib("dashboard", "tokens.js");
+  const theme = { accent: "#ff0000", "stage-building": "#00ff00" };
+  const html = await page(t, { dashboard: { theme } });
+  const link = html.lastIndexOf('rel="stylesheet"');
   const style = /<style data-theme>([^<]*)<\/style>/.exec(html);
-  assert.ok(style && link >= 0 && style.index > link, "theme style missing or before the stylesheet");
-  assert.match(squash(style[1]), /^:root\{--accent:#ff0000;--stage-building:#00ff00;?\}$/);
-  assert.doesNotMatch(await page(t, {}), /data-theme>/);
+  assert.ok(style && link >= 0 && style.index > link, "theme style missing or before the stylesheets");
+  assert.equal(squash(style[1]), squash(rootCss(theme)));
+  assert.match(squash(style[1]), /:root\{--accent:#ff0000;--stage-building:#00ff00;?\}$/);
+  assert.equal(squash(/<style data-theme>([^<]*)<\/style>/.exec(await page(t, {}))?.[1] ?? ""), squash(rootCss()), "no theme: the generated :root alone");
+});
+
+test("the page links the SHEETS list in order and the server serves each sheet (#365 part 2)", async (t) => {
+  const { SHEETS } = lib("dashboard", "shell.js");
+  const linked = [...(await page(t, {})).matchAll(/<link rel="stylesheet" href="\/assets\/([\w.-]+)">/g)].map((hit) => hit[1]);
+  assert.deepEqual(linked, SHEETS);
+  for (const name of SHEETS) assert.equal(typeof await page(t, {}, `/assets/${name}`), "string", name);
 });
 
 test("themeCss keeps only known tokens with safe values", () => {

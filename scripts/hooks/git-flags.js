@@ -1,10 +1,15 @@
 #!/usr/bin/env node
 // PreToolUse (Bash / PowerShell): refuse hook skips, gh's own PR merge and approvals-file writes, never message or file contents.
 // parse keeps quoted words and shell commands apart; its opt-in redirect tokens retain the operator's meaning.
+// #391 redesign (docs/specs/git-flags-nested.md): a guarded command reached through a runner is refused, never unwrapped
+// (git-flags-nest.js); substitution bodies get the plain checks level by level; one time budget, over it refuses.
 // Exit 2 blocks with the flag or target on stderr; unreadable input passes, like the other plugin hooks.
+const START = performance.now(); // #391: the check's time budget counts from here, the first statement
 const fs = require("node:fs");
 const { parse } = require("./shell-traps");
-const { PREFIXES, POWERSHELL, RUNNERS, GLOBAL_VALUES, OUTPUT, SETUP, program, plain, rawRefusal, unwrap } = require("./git-flags-parse");
+const { UNCLEAR, TOO_COMPLEX, PREFIXES, POWERSHELL, RUNNERS, GLOBAL_VALUES, OUTPUT, SETUP, approvals, clock, program, plain, pastOptions, rawRefusal, tick, unwrapAt, writeTarget } = require("./git-flags-parse");
+const { ENCODED, nesting } = require("./git-flags-nest");
+clock.start = START;
 
 const GUARDED = new Set(["commit", "push", "merge", "rebase", "am", "cherry-pick"]);
 const VALUES = {
@@ -15,11 +20,11 @@ const VALUES = {
   am: ["dpC", "patch-format directory whitespace include exclude"],
   "cherry-pick": ["mXS", "mainline strategy strategy-option cleanup gpg-sign"],
 };
-const approvals = (text) => /(?:^|[\\/])approvals\.json$/i.test(text || "");
 const hooksPath = (text) => /^core\.hookspath(?:=|$)/i.test(text || "");
 const configEnv = (text) => /^(?:\$env:)?(GIT_CONFIG_PARAMETERS|GIT_CONFIG_COUNT)=/i.exec(text || "")?.[1];
 const OPTIONAL = new Set(["untracked-files", "gpg-sign"]);
 const STASH = "git stash";
+const ESCAPED = "escaped";
 const output = (arg) => arg.split("=")[0] === OUTPUT;
 function setup(name, args) {
   if (/^trickster(?:\.cmd|\.ps1)?$/.test(name)) return args[0] === "setup";
@@ -27,8 +32,14 @@ function setup(name, args) {
   const words = args.filter((arg) => arg !== "--"); // `npm exec trickster -- setup`; node's option values are skipped too
   return words.some((arg, at) => /trickster/i.test(arg) && words[at + 1] === "setup");
 }
+/** git's subcommand, past its global options and their values */
+function gitSub(args) {
+  let at = 0;
+  while (at < args.length && args[at].startsWith("-") && args[at] !== "--") at += GLOBAL_VALUES.has(args[at]) ? 2 : 1;
+  return args[at];
+}
 
-/** Find the subcommand past git's global options, checking config overrides as we go. */
+/** Find the subcommand past git's global options, checking config overrides as we go */
 function gitFlag(args) {
   let at = 0;
   while (at < args.length && args[at].startsWith("-")) {
@@ -42,6 +53,7 @@ function gitFlag(args) {
     }
   }
   const sub = args[at++];
+  if (/[\\`]/.test(sub || "")) return ESCAPED; // #391: odd input is refused, not guessed
   if (sub === "config") return args.slice(at).some(hooksPath) ? "core.hooksPath" : null;
   if (sub === "stash") return STASH; // every form: the stash list is shared by every worktree
   // any position, `--` included: with --no-index, `-G --` takes `--` as its value and later words are options again
@@ -52,6 +64,7 @@ function gitFlag(args) {
   for (; at < args.length; at += 1) {
     const arg = args[at];
     if (arg === "--") break; // later words are paths, even when they look like flags
+    if (/^-[^=]*[\\`]/.test(arg)) return ESCAPED;
     if (arg.startsWith("--")) {
       const [flag] = arg.split("=");
       if (flag.startsWith("--no-v") && "--no-verify".startsWith(flag)) return "--no-verify";
@@ -86,48 +99,18 @@ function ghMerge(args) {
   const put = rest.some((arg, i) => /^(?:-X=?|--method=)put$/i.test(arg) || (/^(?:-X|--method)$/.test(arg) && /^put$/i.test(rest[i + 1] || "")));
   return put && rest.some((arg) => /(?:^|\/)pulls\/[^/?\s]+\/merge\/?(?:\?|$)/.test(arg));
 }
+/** A call the plain checks guard: git commit/push/merge/rebase/am/cherry-pick, stash or config, gh's merge, a subagent's setup */
+const guarded = (name, args, agent) => (name === "git" && (GUARDED.has(gitSub(args)) || ["stash", "config"].includes(gitSub(args)))) ||
+  (name === "gh" && ghMerge(args)) || (agent && setup(name, args));
 
-const CONTENT = new Set(["out-file", "set-content", "add-content", "tee", "tee-object"]);
-const COPY = new Set(["cp", "mv", "copy-item", "move-item"]);
-const REMOVE = new Set(["rm", "remove-item"]);
-const TARGETS = new Set(["-path", "-literalpath", "-filepath", "-destination", "-t", "--target-directory"]);
-const PARAM_VALUES = new Set(["-value", "-inputobject", "-encoding", "-filter", "-include", "-exclude", "-credential", "-stream", "-variable", "-width"]);
-
-/** Only write targets count: cp/mv sources and Set-Content's value are data, just like a commit message. */
-function writeTarget(name, args) {
-  if (!CONTENT.has(name) && !COPY.has(name) && !REMOVE.has(name)) return null;
-  const positional = [];
-  const named = [];
-  let source = false;
-  let literal = false;
-  for (let at = 0; at < args.length; at += 1) {
-    const arg = args[at];
-    if (arg === "--") { literal = true; continue; }
-    const [key, ...inline] = arg.toLowerCase().split(/[:=]/);
-    if (!literal && (TARGETS.has(key) || PARAM_VALUES.has(key))) {
-      const value = inline.length ? arg.slice(key.length + 1) : args[++at];
-      const destination = COPY.has(name) ? ["-destination", "-t", "--target-directory"].includes(key) : TARGETS.has(key);
-      if (destination) named.push(value);
-      else if (COPY.has(name) && ["-path", "-literalpath"].includes(key)) source = true;
-    } else if (literal || !arg.startsWith("-")) positional.push(arg);
-  }
-  let targets = named;
-  if (!named.length) {
-    if (COPY.has(name)) targets = positional.length > (source ? 0 : 1) ? positional.slice(-1) : [];
-    else if (REMOVE.has(name) || name === "tee") targets = positional;
-    else targets = positional.slice(0, 1);
-  }
-  return targets.find(approvals) || null;
-}
-
-/** Inspect simple commands, recursively inspecting only shell command arguments (never arbitrary quoted data).
- *  Known limits (#375, the spec's value 1): pwsh -EncodedCommand, Start-Process -ArgumentList, env -S, a graphql query
- *  read from a file (-F query=@f), node -e child_process, curl with a gh token, wsl, a script written now and run later. */
+/** The plain checks of a command line's simple commands (a runner's body is never read here: git-flags-nest.js).
+ *  Known limits: docs/specs/git-flags-nested.md. */
 function refusal(command, inherited = new Set(), agent = false, powershell = false) {
   const raw = rawRefusal(command, agent, powershell);
   if (raw) return raw;
   const environment = new Set(inherited);
   for (const item of parse(command, { redirects: true, powershell })) {
+    tick();
     const words = [];
     for (let i = 0; i < item.words.length; i += 1) {
       const word = item.words[i];
@@ -145,15 +128,22 @@ function refusal(command, inherited = new Set(), agent = false, powershell = fal
       continue;
     }
     let at = 0;
+    let unclear = -1; // #391: the first wrapper option not exactly known
+    const onUnclear = (index) => { if (unclear < 0) unclear = index; };
     const callEnv = new Set(environment);
     const addKey = (word) => { const key = configEnv(word); if (key) callEnv.add(key.toUpperCase()); };
     while (at < words.length) {
-      const inner = words.length - unwrap(words.slice(at)).length; // #388: env's VAR=val words still count
-      if (inner > at) { words.slice(at, inner).forEach(addKey); at = inner; continue; }
-      if (!(PREFIXES.has(words[at].toLowerCase()) || RUNNERS.has(words[at].toLowerCase()) || /^(?:\$env:)?[A-Za-z_]\w*=/.test(words[at]))) break;
-      const runner = words[at].toLowerCase(), values = RUNNERS.get(runner);
+      tick();
+      const inner = unwrapAt(words, at, onUnclear); // #388: env's VAR=val words still count
+      if (inner > at) {
+        words.slice(at, inner).forEach(addKey);
+        at = inner;
+        continue;
+      }
+      if (!(PREFIXES.has(words[at].toLowerCase()) || RUNNERS.has(program(words[at])) || /^(?:\$env:)?[A-Za-z_]\w*=/.test(words[at]))) break;
+      const runner = program(words[at]), values = RUNNERS.get(runner);
       if (values) {
-        for (at += 1; /^-/.test(words[at] || ""); at += 1) if (values.has(POWERSHELL.has(runner) ? words[at].toLowerCase() : words[at])) at += 1;
+        at = pastOptions(words, at + 1, values, POWERSHELL.has(runner), onUnclear);
         continue;
       }
       addKey(words[at++]);
@@ -165,21 +155,6 @@ function refusal(command, inherited = new Set(), agent = false, powershell = fal
     if (name === "export" || name === "set") {
       for (const arg of args) { const key = configEnv(arg); if (key) environment.add(key.toUpperCase()); }
     }
-    if (["bash", "sh", "pwsh", "powershell"].includes(name)) {
-      const posix = name === "bash" || name === "sh";
-      const flag = args.findIndex((arg) => posix ? /^-[a-z]*c[a-z]*$/.test(arg) : /^-(?:command|c)$/i.test(arg));
-      if (flag >= 0 && args[flag + 1]) {
-        const nested = refusal(posix ? args[flag + 1] : args.slice(flag + 1).join(" "), callEnv, agent, !posix);
-        if (nested) return nested;
-      }
-    }
-    const run = name === "cmd" ? args.findIndex((arg) => /^\/[ckr]/i.test(arg)) : -1; // `/c x`, `/k x`, a glued `/c"x"`
-    const shellText = run >= 0 ? [args[run].slice(2), ...args.slice(run + 1)].join(" ")
-      : ["iex", "invoke-expression"].includes(name) ? args.slice(/^-command$/i.test(args[0] || "") ? 1 : 0).join(" ") : null;
-    if (shellText !== null) {
-      const nested = refusal(shellText, callEnv, agent, name === "cmd" ? powershell : true);
-      if (nested) return nested;
-    }
     if (agent && setup(name, args)) return SETUP;
     if (name === "gh" && ghMerge(args)) return GH_MERGE;
     if (name === "git") {
@@ -189,35 +164,65 @@ function refusal(command, inherited = new Set(), agent = false, powershell = fal
     }
     const target = writeTarget(name, args);
     if (target) return target;
+    // a flag seen as written is named first; else an unclear option before a guarded call, in either reading, refuses
+    if (unclear >= 0 && (guarded(name, args, agent) || guarded(program(words[unclear + 1]), words.slice(unclear + 2), agent))) return UNCLEAR;
   }
   return null;
+}
+
+const MESSAGES = {
+  [TOO_COMPLEX]: "git-flags: command too complex to check; split it",
+  [ENCODED]: "git-flags: -EncodedCommand can't be checked; run the command as plain text",
+  [UNCLEAR]: "git-flags: a wrapper option that is abbreviated or clustered can't be checked and may hide a flag that skips git hooks; write it in full",
+  [ESCAPED]: "Blocked: a git subcommand or commit/push/merge flag written with an escape (\\ or `) cannot be checked and may hide one that skips git hooks: write it plainly.",
+  [SETUP]: "Blocked: a subagent never runs trickster setup (it widens the allow list), and its trickster subcommand is a plain word as written: ask the owner to run setup.",
+  [STASH]: "Blocked: git stash is shared by every worktree: commit WIP on your own branch instead.",
+  [OUTPUT]: "Blocked: git --output writes a file at any path: let the command print to the terminal instead.",
+  [GH_MERGE]: "Blocked: gh's own PR merge skips the merge gate: use `trickster merge <pr>` (or `trickster merge --train`).",
+};
+function message(reason) {
+  if (reason.failed) return `git-flags: the check failed (${reason.failed}); split the command`;
+  if (reason.word) return `git-flags: ${reason.word} reached through ${reason.runner} can't be checked; run it as a plain command: ${reason.plain || reason.word} …`;
+  return MESSAGES[reason] || `Blocked: ${reason} skips git hooks or writes the approvals file. Use the normal git hooks and the chat approval step.`;
+}
+
+/** The first refusal of the line's readings: the nesting rule first, then the plain checks on the line and on each
+ *  substitution body; over the budget or a failing check refuses (crash halfway after reading: the spec's Failure modes) */
+function check(readings, agent) {
+  try {
+    const bodies = [];
+    for (const [command, powershell] of readings) {
+      const found = nesting(command, powershell);
+      if (found.refusal) return found.refusal;
+      bodies.push(...found.bodies.map((body) => [body, powershell]));
+    }
+    for (const [command, powershell] of [...readings, ...bodies]) {
+      const reason = refusal(command, new Set(), agent, powershell) || refusal(plain(command, powershell), new Set(), agent, powershell);
+      if (reason) return reason;
+    }
+    return null;
+  } catch (error) {
+    return error.message === TOO_COMPLEX || error instanceof RangeError ? TOO_COMPLEX : { failed: error.message }; // a stack overflow: too deep
+  }
 }
 
 function main() {
   let input;
   try { input = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; }
-  const agent = Boolean(input.agent_id);
-  const powershell = /^powershell$/i.test(input.tool_name || ""); // #388: its escape is the backtick, never the backslash
-  const command = input.tool_input?.command;
-  const reason = refusal(command, new Set(), agent, powershell) || refusal(plain(command, powershell), new Set(), agent, powershell);
+  const agent = Boolean(input?.agent_id);
+  // #388: PowerShell's escape is the backtick, never the backslash; no or an unknown tool_name gets both readings
+  const tool = String(input?.tool_name || "");
+  const shells = /^powershell$/i.test(tool) ? [true] : /^bash$/i.test(tool) ? [false] : [false, true];
+  // #391: a lone CR ends a PowerShell statement; the blanks PowerShell splits words on are spaces (quoted text stays).
+  // Round 4: Bash keeps them in the word (a stand-in that is no blank); its spaced reading keeps the earlier refusals
+  const raw = String(input?.tool_input?.command ?? "");
+  const blanks = /[\f\v\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]/g;
+  const spaced = raw.replace(/\r(?!\n)/g, "\n").replace(blanks, " ");
+  const kept = raw.replace(/\r(?!\n)/g, "\u0001").replace(blanks, "\u0001");
+  const readings = shells.flatMap((powershell) => (powershell ? [spaced] : [kept, spaced]).map((command) => [command, powershell]));
+  const reason = check(readings, agent);
   if (!reason) return 0;
-  if (reason === SETUP) {
-    process.stderr.write("Blocked: a subagent never runs trickster setup (it widens the allow list), and its trickster subcommand is a plain word as written: ask the owner to run setup.\n");
-    return 2;
-  }
-  if (reason === STASH) {
-    process.stderr.write("Blocked: git stash is shared by every worktree: commit WIP on your own branch instead.\n");
-    return 2;
-  }
-  if (reason === OUTPUT) {
-    process.stderr.write("Blocked: git --output writes a file at any path: let the command print to the terminal instead.\n");
-    return 2;
-  }
-  if (reason === GH_MERGE) {
-    process.stderr.write("Blocked: gh's own PR merge skips the merge gate: use `trickster merge <pr>` (or `trickster merge --train`).\n");
-    return 2;
-  }
-  process.stderr.write(`Blocked: ${reason} skips git hooks or writes the approvals file. Use the normal git hooks and the chat approval step.\n`);
+  process.stderr.write(`${message(reason)}\n`);
   return 2;
 }
 
