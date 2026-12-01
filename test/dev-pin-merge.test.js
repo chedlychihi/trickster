@@ -61,6 +61,18 @@ test("dev merge, main checkout clean on main: merged and tagged, then pulled, th
   assert.equal(nonEmpty(run.stdout).at(-1), `Updated this clone to ${VERSION}: type /reload-plugins`);
 });
 
+// #389 (docs/specs/remote-refs.md): the Version commit goes onto origin's main, never onto a tag named origin/main (here a
+// commit conflicting with the PR's A/input.txt): the PR is up to date with the branch, so it merges and is tagged
+test("dev merge: a tag named origin/main is not the base the Version commit merges onto: merged and tagged", (t) => {
+  const p = devMerge(t);
+  p.git("checkout", "-q", "--detach");
+  put(p.main, "A/input.txt", "from the tag\n"); p.git("add", "-A"); p.git("commit", "-qm", "the tag's commit");
+  p.git("tag", "origin/main"); p.git("checkout", "-q", "main");
+  const run = p.merge();
+  assert.equal(run.status, 0, p.say(run));
+  assert.equal(p.tagAt(`v${VERSION}`), read(p.file)[0].mergeCommit.oid);
+});
+
 const BUSY = [
   ["an uncommitted change", "the main checkout has uncommitted changes", (p) => fs.appendFileSync(path.join(p.main, ".gitignore"), "more/\n")],
   ["another branch", "the main checkout is on side, not main", (p) => p.git("switch", "-q", "-c", "side")],

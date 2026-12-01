@@ -1,6 +1,7 @@
 // Feature-tests gate: a branch changing code has its tests written first and changed too.
 const { needsTests, testsWrittenOf } = require("../story/cards");
 const { slash, under, matches, git, names } = require("./files");
+const { remoteBase } = require("../lib/branches");
 
 /** Test-side, never code: a test source or anything under test/ or tests/ (fixtures, helpers) */
 const isTestFile = (file, config = {}) => /(^|\/)(?:test|tests)\//.test(slash(file)) || isTestSource(file, config);
@@ -45,7 +46,7 @@ function checkFeatureTests({ story, config, commits, fact, factCommit }) {
 
 /** origin/<base> first (a local base branch is often stale), then the local one; neither: a named error */
 function baseRef(root, base) {
-  for (const ref of [`origin/${base}`, base]) {
+  for (const ref of [remoteBase(base), `refs/heads/${base}`]) {
     try { git(root, "rev-parse", "--verify", "--quiet", `${ref}^{commit}`); return ref; } catch { /* try the next */ }
   }
   throw new Error(`base branch not found: neither origin/${base} nor ${base} exists here (git fetch, or set branches.base)`);

@@ -8,6 +8,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { git } = require("./context");
+const { remoteBase } = require("../lib/branches");
 const Status = require("./status");
 const { withBase } = require("../lanes/base-worktree");
 const { allLanes, makePlan, mergeBase, matches } = require("../lanes/plan");
@@ -41,7 +42,7 @@ function baseBaselines(root, base) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-baselines-"));
   for (const name of BASELINES) {
     let text;
-    try { text = git(root, "show", `origin/${base}:.trickster-baselines/${name}`); } catch { continue; }
+    try { text = git(root, "show", `${remoteBase(base)}:.trickster-baselines/${name}`); } catch { continue; }
     fs.writeFileSync(path.join(dir, name), `${text}\n`);
   }
   return dir;
@@ -65,17 +66,17 @@ function greenTwin(root, certified, parent) {
   return saved.find((sha) => want && tree(sha) === want) || parent;
 }
 
-const isBehind = (root, base, sha) => { try { git(root, "merge-base", "--is-ancestor", `origin/${base}`, sha); return false; } catch { return true; } };
+const isBehind = (root, base, sha) => { try { git(root, "merge-base", "--is-ancestor", remoteBase(base), sha); return false; } catch { return true; } };
 /** #375: the temp merge of origin/<base> into `sha` when `sha` is behind it (merge-tree, no checkout), else null; a conflict throws */
 function tempMerge(root, base, sha) {
   if (!isBehind(root, base, sha)) return null;
   let tree;
-  try { tree = git(root, "merge-tree", "--write-tree", "--name-only", "--no-messages", `origin/${base}`, sha).split(/\r?\n/)[0]; } catch (error) {
+  try { tree = git(root, "merge-tree", "--write-tree", "--name-only", "--no-messages", remoteBase(base), sha).split(/\r?\n/)[0]; } catch (error) {
     if (error.status !== 1) throw error;
     const files = String(error.stdout || "").split(/\r?\n/).slice(1).filter(Boolean);
     throw new Error(`Merge gate: ${sha.slice(0, 7)} is behind ${base} and conflicts with it in ${files.join(", ") || "its files"}; merge ${base} into the branch and ship again`);
   }
-  return git(root, "commit-tree", tree, "-p", sha, "-p", `origin/${base}`, "-m", `trickster merge gate: ${base} into ${sha.slice(0, 7)}`);
+  return git(root, "commit-tree", tree, "-p", sha, "-p", remoteBase(base), "-m", `trickster merge gate: ${base} into ${sha.slice(0, 7)}`);
 }
 
 /** #375: what runs on the merge `commit` of PR heads (`parts`: { from, lanes, files }, one per PR of a train group): per PR,
@@ -118,7 +119,7 @@ async function judge(ctx, gate, { dir, base, files, baselines }) {
   const changed = new Set(files);
   const touched = [...new Set(head.map((one) => one.file))].filter((file) => changed.has(file));
   const before = touched.length
-    ? countBy(await withBase(ctx, base, (baseDir) => audit(baseDir, gate.config, { baselines }).findings, { ...WORKTREES, commit: git(ctx.root, "rev-parse", `origin/${base}`), config: gate.config }))
+    ? countBy(await withBase(ctx, base, (baseDir) => audit(baseDir, gate.config, { baselines }).findings, { ...WORKTREES, commit: git(ctx.root, "rev-parse", remoteBase(base)), config: gate.config }))
     : new Map();
   const now = countBy(head);
   const blockedFiles = touched.filter((file) => now.get(file) > (before.get(file) || 0));

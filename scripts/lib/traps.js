@@ -8,6 +8,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { withLock, writeText } = require("./artifacts");
+const { remoteBase } = require("./branches");
 
 const BRANCH = "docs/traps";
 const HEADING = "## Collected";
@@ -88,7 +89,7 @@ function flush(ctx, { batch = false, now = new Date() } = {}) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-traps-"));
     try {
       // detached: a local docs/traps branch is never made or reset (it may hold local-only work); the push names the branch
-      git(ctx.root, "worktree", "add", "-q", "--detach", dir, remote || `origin/${base}`);
+      git(ctx.root, "worktree", "add", "-q", "--detach", dir, remote || remoteBase(base));
       if (!inside(dir, file)) throw new Error(`traps.file ${JSON.stringify(file)}: a link on its path`);
       const target = path.join(dir, ...file.split("/"));
       let text = "";

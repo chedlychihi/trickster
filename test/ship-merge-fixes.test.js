@@ -180,3 +180,16 @@ test("behind the base: a conflict between the base and the head blocks the merge
   assert.equal(p.merged(), false); assert.equal(read(p.file)[0].state, "OPEN");
   assert.deepEqual(p.ran(), []);
 });
+
+// #389 (docs/specs/remote-refs.md): a tag named origin/main (on a commit that breaks lane A) never stands in for origin's
+// main: the PR behind the base is gated on its temp merge with the branch (lane B re-runs for B/base.txt) and merges.
+test("behind the base: a tag named origin/main is not the base: the temp merge uses origin's branch, the PR merges", (t) => {
+  const p = behind(t, { pr: { "A/pr.txt": "pr\n" }, lanes: ["A"], base: { "B/base.txt": "base\n" } });
+  p.git("checkout", "-q", "--detach", "HEAD~1");
+  put(p.main, "A/evil.txt", "BROKEN\n"); p.git("add", "-A"); p.git("commit", "-qm", "the tag's commit");
+  p.git("tag", "origin/main"); p.git("checkout", "-q", "main");
+  const run = p.merge();
+  assert.equal(run.status, 0, p.say(run));
+  assert.deepEqual(p.ran(), ["B"], "only the base's B/base.txt re-runs a lane");
+  assert.equal(read(p.file)[0].state, "MERGED");
+});

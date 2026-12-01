@@ -89,6 +89,7 @@ function doctor() {
       lines.push(...overrideLines(loaded, VERSION));
       lines.push(...require("../scripts/checks/doctor").referenceNotes(state.top, config));
       lines.push(...require("../scripts/checks/doctor").laneNotes(state.top, config));
+      lines.push(...require("../scripts/checks/doctor").tagNotes(state.top, config));
       lines.push(...require("../scripts/install/plugin-settings").allowHint(state.top)); // #383: read only
       if (loaded.refused.length) configProblem = "override refused";
       try {
