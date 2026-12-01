@@ -58,8 +58,17 @@ function hook(name) {
   if (!/^[\w-]+$/.test(name || "")) { process.stderr.write(`trickster hook: not a hook name: ${name || "(none)"}\n`); return 1; }
   const file = path.join(ROOT, "scripts", "hooks", `${name}.js`);
   if (!fs.existsSync(file)) { process.stderr.write(`trickster hook: no hook ${name} in ${path.dirname(file)}\n`); return 1; }
-  const ran = spawnSync(process.execPath, [file], { stdio: "inherit", env: process.env, windowsHide: true });
-  if (ran.error) { process.stderr.write(`trickster hook: ${name} did not run: ${ran.error.message}\n`); return 1; }
+  // stdin, stdout and stderr go through byte for byte; the exit code is settled first: recording a blocked call (#395) can never change it
+  // (hooks/pinned.js turns any exit other than 2 into a pass)
+  let input = Buffer.alloc(0);
+  try { input = fs.readFileSync(0); } catch { /* no stdin: the hook sees none */ }
+  const ran = spawnSync(process.execPath, [file], { input, env: process.env, windowsHide: true, maxBuffer: 64 * 1024 * 1024 });
+  if (ran.error && ran.status !== 2) { process.stderr.write(`trickster hook: ${name} did not run: ${ran.error.message}\n`); return 1; }
+  if (ran.stdout?.length) process.stdout.write(ran.stdout);
+  if (ran.stderr?.length) process.stderr.write(ran.stderr);
+  if (ran.status === 2) {
+    try { require("../scripts/story/retro-log").blocked(name, input, ran.stderr); } catch (error) { process.stderr.write(`retro entry not recorded: ${String(error.message).split("\n")[0]}\n`); }
+  }
   return ran.status ?? 1;
 }
 

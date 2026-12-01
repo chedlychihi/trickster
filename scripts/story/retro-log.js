@@ -13,6 +13,7 @@ const { scanText } = require("../checks/secrets");
 const SIGNALS = ["red-check", "red-ship", "merge-gate", "merge-conflict", "forced-fact", "failed-command", "fact-line", "brief-refused",
   "blocked-tool", "review-round", "round-cap", "correction"];
 const CLIP = 300;
+const HOOK_LOCK_MS = 2000;
 const TITLE = "[Retro] Session problems";
 
 /** A text for an entry: a secret-looking one is [redacted] (scanned whole, before the clip), else one line cut to `max` characters */
@@ -61,13 +62,20 @@ function put(list, store, problem, now) {
   return S.withItem(list, target.id, apply, { now });
 }
 
+/** A failed recording: one stderr line, the rest of the run skipped (run.failed); the caller's exit code and output stay as they were */
+function giveUp(run, why) {
+  run.failed = true;
+  process.stderr.write(`retro entry not recorded: ${String(why).split(/\r?\n/)[0]}\n`);
+  return { error: String(why) };
+}
+
 /**
  * The problems written in one `store.change` (so a run's signals take the lock once); run.failed shared by a hook's calls:
  * after the first failure the rest are skipped, so one "not recorded" line and one lock wait. → { ok } or { error }
  */
 function recordProblems(store, problems, { lockMs, run = {} } = {}) {
   if (run.failed || !problems.length) return { ok: true };
-  const fail = (why) => { run.failed = true; process.stderr.write(`retro entry not recorded: ${String(why).split(/\r?\n/)[0]}\n`); return { error: String(why) }; };
+  const fail = (why) => giveUp(run, why);
   try {
     const done = store.change((list) => {
       const now = store.now();
@@ -94,13 +102,38 @@ function recordFor(ctx, problems, { story, ...options } = {}) {
     const store = require("./store").openStore(ctx.root, { config: ctx.config });
     const found = storyOf(store, { story, branch: ctx.branch });
     return recordProblems(store, problems.map((one) => ({ story: found, ...one })), options);
-  } catch (error) { process.stderr.write(`retro entry not recorded: ${String(error.message).split(/\r?\n/)[0]}\n`); return { error: error.message }; }
+  } catch (error) { return giveUp({}, error.message); }
 }
 
 /** A forced fact (fact --force, set --force) as a problem on its story: the fields forced (else the fact's kind), the reason */
 function forced(store, fact) {
   const subject = Object.keys(fact.data?.fields || {}).join(", ") || fact.kind;
   recordProblems(store, [{ story: fact.story, signal: "forced-fact", subject, cause: `forced: ${subject}`, evidence: `${fact.data?.reason || "no reason"} (by ${fact.by || "claude"})`, by: "story" }]);
+}
+
+/** A hook's recorder: record(problems, { story }) with one lock deadline for the whole hook run (HOOK_LOCK_MS), none outside a trickster project; never throws */
+function hookRecorder(root) {
+  const run = {};
+  return (problems, { story } = {}) => {
+    try {
+      if (run.failed || !require("../lib/config").loadConfig(root)) return { ok: true };
+      const store = require("./store").openStore(root);
+      let branch = null;
+      if (story === undefined) try { branch = require("node:child_process").execFileSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], { cwd: root, encoding: "utf8", windowsHide: true, timeout: 10000, stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { /* no branch: the session's story */ }
+      const found = storyOf(store, { story, branch });
+      return recordProblems(store, problems.map((one) => ({ story: found, ...one })), { lockMs: HOOK_LOCK_MS, run });
+    } catch (error) { return giveUp(run, error.message); }
+  };
+}
+
+/** `trickster hook <name>` exited 2: an agent's blocked call (its input has agent_id) is a problem; the main conversation's is not; unreadable input records nothing */
+function blocked(name, input, stderr) {
+  let data;
+  try { data = JSON.parse(Buffer.from(input).toString("utf8")); } catch { return; }
+  if (!data?.agent_id) return;
+  const role = String(data.agent_type || data.agent_id).replace(/^[\w.-]+:/, "");
+  hookRecorder(process.env.CLAUDE_PROJECT_DIR || data.cwd || process.cwd())([{ signal: "blocked-tool", subject: name, cause: `${name} blocked a ${data.tool_name || "tool"} call of ${role}`,
+    evidence: `${role}: ${String(stderr).split(/\r?\n/).find((line) => line.trim()) || "no message"}`, by: "hook" }]);
 }
 
 /** The retro's gathered problems: every open entry, the most repeated first */
@@ -142,4 +175,4 @@ function close(store, report) {
   return done.error ? done : { closed, left: wanted.length - closed };
 }
 
-module.exports = { SIGNALS, TITLE, safe, recordProblems, recordFor, storyOf, forced, openProblems, oldProblemStories, close };
+module.exports = { SIGNALS, TITLE, safe, recordProblems, recordFor, hookRecorder, blocked, storyOf, forced, openProblems, oldProblemStories, close };

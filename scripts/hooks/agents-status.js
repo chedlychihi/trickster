@@ -13,9 +13,10 @@
 // Anything else never blocks: bad input or
 // an error exits 0, a failure is a hook-failed fact. Tests: test/phase4-tests-first.test.js.
 const fs = require("node:fs");
-const { execFileSync } = require("node:child_process");
 const path = require("node:path");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
+const lib = require("./agents-status-lib");
+const { handoffOf, branchHead } = lib;
 const { loadConfig } = require("../lib/config");
 const { openStore } = require("../story/store");
 const { gateRefusal, mainStoryRefusal } = require("../story/cards");
@@ -72,17 +73,21 @@ function start(input, ctx) {
   const since = new Date(ctx.now).toISOString();
   const story = storyIn(prompt, ctx.store.read().items);
   if (!story && BUILDS.includes(role) && (ctx.store.config.prGate?.testsFirst || []).length) {
-    process.stderr.write(`Blocked: a ${role} start names no story: its brief is \`trickster story card brief <id>\` ("Job card on story #<id>, branch <b>"), so the tests-first gate can check it\n`);
+    const why = `a ${role} start names no story: its brief is \`trickster story card brief <id>\` ("Job card on story #<id>, branch <b>"), so the tests-first gate can check it`;
+    process.stderr.write(`Blocked: ${why}\n`);
+    lib.problem(ctx, null, "brief-refused", role, why);
     return 2;
   }
   if (!story) { edit(ctx, (entries) => [...entries, { role, job: clip(input.tool_input?.description || role, 60), since }]); return 0; }
   const refusal = BUILDS.includes(role) ? gateRefusal(ctx.store, story, { for: role }) : null;
-  if (refusal) { process.stderr.write(`Blocked: ${refusal}\n`); return 2; }
+  if (refusal) { process.stderr.write(`Blocked: ${refusal}\n`); lib.problem(ctx, story.id, "brief-refused", role, refusal); return 2; }
   // a builder or test-writer start over an in-flight cap: refused, naming the cap and the stories in flight; the cap fact keeps the story in To do
   const held = ["builder", "test-writer"].includes(role) ? require("../story/mains").heldBy(ctx.store.read(), story, ctx.store.config) : null;
   if (held) {
     fact(ctx, story.id, "agent-started", { role });
-    process.stderr.write(`Blocked: #${story.id} is held by ${held.cap} (${held.reason}): finish one in flight first, or raise stories.caps.${held.cap} in trickster.config.json\n`);
+    const why = `#${story.id} is held by ${held.cap} (${held.reason}): finish one in flight first, or raise stories.caps.${held.cap} in trickster.config.json`;
+    process.stderr.write(`Blocked: ${why}\n`);
+    lib.problem(ctx, story.id, "brief-refused", role, why);
     return 2;
   }
   edit(ctx, (entries) => [...entries, entryFor(role, story, since)]);
@@ -159,20 +164,6 @@ function tool(input, ctx) {
   return 0;
 }
 
-/** The builder's saved hand-off as the built fact carries it (status, branch, tests); none: nothing */
-function handoffOf(id, ctx) {
-  const saved = readJson(path.join(ctx.store.dir, "handoffs", `${id}.json`), null, { warn: () => {} });
-  return saved ? { handoff: { status: saved.status, branch: saved.branch, tests: saved.tests } } : {};
-}
-
-/** The head commit of the branch the story's agent was started on (the card's brief names it), or null when none is known or it does not resolve */
-function branchHead(ctx, id) {
-  const { facts } = require("../story/facts").readFacts(ctx.store.factsFile);
-  const branch = facts.findLast((one) => one.kind === "agent-started" && Number(String(one.story).replace(/^[a-z]-/, "")) === id && one.data?.branch)?.data.branch;
-  if (!branch || !/^[\w./][\w./-]*$/.test(branch)) return null;
-  try { return { branch, head: execFileSync("git", ["rev-parse", "--verify", "--quiet", `${branch}^{commit}`], { cwd: ctx.root, encoding: "utf8", windowsHide: true, timeout: 20000, stdio: ["ignore", "pipe", "ignore"] }).trim() }; } catch { return null; }
-}
-
 function stop(input, ctx) {
   if (!input.agent_id && !input.agent_type) return 0;
   // The entry off first: whatever fails after it, the agent never stays on the list
@@ -220,7 +211,9 @@ function stop(input, ctx) {
   const said = parsed.verdict && head?.head.toLowerCase() === parsed.verdict.sha.toLowerCase() && { role, verdict: parsed.verdict.verdict, sha: head.head }; // only on the full resolved head
   let risen = false; const refs = [String(id), require("../story/clone").refOf(id, ctx.store.clone())];
   const both = (facts) => ["card-reviewer", "security-reviewer"].every((who) => require("../story/facts").verdictAt(facts, refs, who, said.sha) === "APPROVED");
+  for (const one of bad) lib.problem(ctx, id, "fact-line", one.kind, `${one.line}: ${one.why}`);
   for (const one of bad) log("finding", `fact line not recorded: "${clip(one.line, 150)}": ${one.why}`, { sha: /commit=([0-9a-f]{7,40})/i.exec(one.line)?.[1] || "none" });
+  if (parsed.verdict?.verdict === "CHANGES" && /reviewer$/.test(role)) lib.rounds(ctx, id, role, parsed.verdict.sha, lib.changesBefore(ctx, id, role));
   const logged = parsed.verdict && log("report", `${role}: ${parsed.verdict.verdict} sha=${parsed.verdict.sha}${report ? ` (${report})` : ""}`, { role, ...parsed.verdict },
     () => {
       if (!said) return [];
@@ -252,7 +245,7 @@ function main() {
     ctx = { root, store, now: Number(process.env.TRICKSTER_HOOK_NOW) || Date.now(), agentsFile: path.join(store.dir, "agents-active.json") };
   } catch { return 0; } // a bad config: doctor names it; the session is never blocked for it
   const handlers = { PreToolUse: input.tool_name === "Agent" ? start : null, PostToolUse: tool, SubagentStart: begin, SubagentStop: stop };
-  try { return handlers[input.hook_event_name]?.(input, ctx) ?? 0; } catch (error) { failed(ctx, error); return 0; }
+  try { return handlers[input.hook_event_name]?.(input, ctx) ?? 0; } catch (error) { failed(ctx, error); return 0; } finally { lib.flush(ctx); }
 }
 
 if (require.main === module) process.exitCode = main();

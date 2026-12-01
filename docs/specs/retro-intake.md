@@ -226,5 +226,5 @@ keep `session` and the entry's fields (test 16). An older copy only validates a 
 
 Spec agreed 01-12 (owner answers above); spec review round 1 fixed (gather link and close race, settled values,
 reuse, template sections, tests); security pre-check fixes (`hook()` fails closed, close and non-correction
-signals refused for agents, evidence kept across writers, secret scan and escaping, one lock deadline per run). Not
-built.
+signals refused for agents, evidence kept across writers, secret scan and escaping, one lock deadline per run). Built
+(01-12, #395): `scripts/story/retro-log.js`, the signals in `runs.js`, `merge.js`, `train.js`, `ship.js`, the hooks and `hook()`.
