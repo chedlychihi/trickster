@@ -38,3 +38,38 @@ test("feature tests: only test files make a branch test-only; lane patterns, a m
   assert.deepEqual(checkFeatureTests(feature({ config: laned, commits: [testCommit, sync] })), []);
   assert.deepEqual(checkFeatureTests(feature({ config: laned, commits: [testCommit, { hash: "u", subject: "Helper", files: ["test/helpers/h.js"] }] })), []);
 });
+
+// Real git: a sync that keeps the branch's old code over a base code change shows no `--cc` files, yet reverts the base's fix.
+test("feature tests: a base sync that reverts base code is refused, a clean sync passes (real git)", () => {
+  const fs = require("node:fs");
+  const os = require("node:os");
+  const path = require("node:path");
+  const { execFileSync } = require("node:child_process");
+  const { branchCommits } = require("../scripts/checks/feature-tests");
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "trk sync é "));
+  const git = (...args) => execFileSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", "-c", "commit.gpgsign=false", ...args], { cwd: root, stdio: "pipe" });
+  const write = (file, text) => { fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true }); fs.writeFileSync(path.join(root, file), text); };
+  const store = { config: { branches: { base: "main" } } };
+  const verdict = (branch) => checkFeatureTests(feature({ commits: branchCommits(root, store, branch) }));
+  try {
+    git("init", "-q", "-b", "main");
+    write("src/a.js", "v1\n");
+    git("add", "."); git("commit", "-q", "-m", "first");
+    for (const name of ["ours", "clean"]) {
+      git("switch", "-q", "-c", name, "main");
+      write(`test/${name}.test.js`, "t\n");
+      git("add", "."); git("commit", "-q", "-m", "test only");
+    }
+    git("switch", "-q", "main");
+    write("src/a.js", "v2\n");
+    git("commit", "-q", "-am", "fix a");
+    git("switch", "-q", "ours");
+    git("merge", "-q", "-s", "ours", "-m", "Merge main", "main");
+    git("switch", "-q", "clean");
+    git("merge", "-q", "-m", "Merge main", "main");
+    assert.ok(verdict("ours").length, "ours-sync over a base code change");
+    assert.deepEqual(verdict("clean"), []);
+  } finally {
+    try { fs.rmSync(root, { recursive: true, force: true, maxRetries: 5 }); } catch { /* never throws */ }
+  }
+});
