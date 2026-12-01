@@ -207,3 +207,30 @@ test("away: a single merge is still refused, a train merges", TIMEOUT, (t) => {
   assert.equal(run.status, 0, say(run));
   assert.deepEqual(p.states(), { 1: "MERGED", 2: "MERGED" });
 });
+
+// #389 (docs/specs/remote-refs.md): a tag named origin/main (here on a commit conflicting with PR 1's A/pr1.txt) is never
+// the base the train builds on or the tree it tags against: origin's main is
+const shadowBase = (p) => {
+  p.git("checkout", "-q", "--detach", p.base);
+  fs.mkdirSync(path.join(p.main, "A"), { recursive: true });
+  fs.writeFileSync(path.join(p.main, "A", "pr1.txt"), "from the tag\n");
+  p.git("add", "-A"); p.git("commit", "-qm", "the tag's commit"); p.git("tag", "origin/main"); p.git("checkout", "-q", "main");
+};
+
+test("tag: a tag named origin/main is not the base the train builds on: PR 1 merges", TIMEOUT, (t) => {
+  const p = train(t, [{}]);
+  shadowBase(p);
+  const run = p.train();
+  assert.equal(run.status, 0, say(run));
+  assert.deepEqual(p.states(), { 1: "MERGED" });
+  assert.deepEqual(p.merges().map((one) => one.head), [p.heads[0]]);
+});
+
+test("tag: dev train with a tag named origin/main: merged and tagged v0.1.3-dev.1 on the gated tree", TIMEOUT, (t) => {
+  const p = train(t, [{}], { dev: true });
+  shadowBase(p);
+  const run = p.train();
+  assert.equal(run.status, 0, say(run));
+  assert.match(run.stdout, /green, merged as v0\.1\.3-dev\.1/, say(run));
+  assert.equal(p.remoteGit("rev-parse", "refs/tags/v0.1.3-dev.1^{commit}"), p.merges().at(-1).sha);
+});
