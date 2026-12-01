@@ -39,6 +39,7 @@ worked there, and ship's sync left a half-done merge.
 
 ## Status
 
+Built (#392): the hook's approved rule, `ready`'s risky line and auto-ship's busy-worktree skip; the 11 tests pass.
 Tests first: `test/journeys/risky-approval.test.js` (8 failing, 3 guards pass), the commit "Tests first: #392 risky route
 ships and merges only with the security approval".
 
