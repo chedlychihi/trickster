@@ -122,8 +122,12 @@ not one of the safety gates CLAUDE.md lists.
 3. Branch, by the judge's rule: the brief's `card on story #<id>, branch <b>`, else `branchHead`'s (the story's last
    `agent-started` branch). Resolved only as `refs/heads/<b>^{commit}` (never a tag or `HEAD`), git timeout 5 s.
    Refused: `<b>` equal to `branches.base` or a protected branch; a `<b>` other than the branch of the story's last
-   `built` fact that names one (`brief names <b>, built fact says <b2>`).
-4. Green: `Status.savedShas` holds the full head sha (40 characters, lowercase compare, never a prefix).
+   `built` fact that names one (`brief names <b>, built fact says <b2>`); with no `built` fact yet (triggered by a
+   builder or codex stop), a `<b>` other than the story's last `agent-started` branch, with the same refusal text.
+4. Green: the full head sha (40 characters, lowercase compare, never a prefix) is a key of the greens in
+   `checks.json`. `review-gate.js` parses the file itself (the `greens` shape of `status.js`, then `retainLanes`),
+   never through `readJson`, which moves a bad file aside. Both reads (start and stop) retry EBUSY and EPERM a few
+   times. The stop's approval hold counts an unreadable file as no green: a finding, no `approved` fact.
 5. Lane-red rounds (qa-runner RED) are not reviewer rounds: no verdict, never counted toward `review.fixRounds`. The
    orchestrator counts them in its note; after 2 red in a row it treats the build as BLOCKED otherwise (notice.md).
 6. Must-fix (decision 2): a high finding of rule `test-quality` or the card-reviewer's quality list, a missed Spec
@@ -131,9 +135,10 @@ not one of the safety gates CLAUDE.md lists.
 7. The brief prints (full shas): `Round: <n>` (that role's verdicts on the story since its reset, plus 1),
    `Earlier findings: <path of --earlier>`, `Range: <that role's last verdict sha>..<head>`, `Head: <head>`.
 8. Heavy slots: Light 1, every other mode 2; the `"Night"` test in `slotsOf` goes (Away already has 2).
-9. A merge train takes, in order: a heavy slot (job `train`), then the exclusive machine lock `train.json` in the lock
-   folder (`tryMachineLock`: `wx`, a dead or reused pid taken over; the name is outside `^heavy-\d+\.json$`, so no slot
-   count reads it), then the repository's merge lock (it never waits, so no cycle); released in reverse. Every mode.
+9. A merge train takes, in order: the exclusive machine lock `train.json` in the lock folder (`tryMachineLock`: `wx`,
+   a dead or reused pid taken over; the name is outside `^heavy-\d+\.json$`, so no slot count reads it), then a heavy
+   slot (job `train`), then the repository's merge lock (it never waits, so no cycle); released in reverse. A second
+   train waits on `train.json` holding no slot. Every mode.
 10. Timeout marker: `heavy-timeout.json` in the lock folder, `{ at, lane, pid }`, written with `writeText` (temp and
     rename, replaces a link) by the slot holder (check.js `main`, ship.js, train.js) when one of its lanes ends with
     reason `timeout`; runner.js never writes it. While it exists and a live holder (tryMachineLock's rule: pid alive,
@@ -191,7 +196,10 @@ Failing first, per part; temp folders (and `TRICKSTER_LOCKS_DIR`) with spaces an
     its later APPROVED at the real head with no green → a finding, no `approved` fact;
   - builder stopped DONE_WITH_CONCERNS (no built fact) → refused; built fact under `a-<id>` → refused; only a
     `tests-written` fact → allowed; ux-reviewer, isolation-reviewer, builder → never gated by it;
-  - checks.json with bad JSON, or a folder → allowed and a `hook-failed` fact; missing → refused.
+  - checks.json with bad JSON, or a folder → allowed and a `hook-failed` fact, the file left in place; missing → refused;
+  - an APPROVED stop on a built story with checks.json unreadable → a finding, no `approved` fact;
+  - a built fact under `a-<id>` and a brief naming another story id → the gate judges only the named story;
+  - a builder stop and no built fact: a brief branch other than the last `agent-started` branch → refused, same text.
 - Part 1, `test/journeys/story-facts-by-tool.test.js`: a subagent `echo ... >> <state>/runs.jsonl` and a write to
   `checks.json` → fact-guard exit 2; reading them stays allowed.
 - Part 1 text, `test/faster-stories-rules.test.js` (lane `docs`): notice.md names the qa-runner's `check --light`
@@ -205,7 +213,8 @@ Failing first, per part; temp folders (and `TRICKSTER_LOCKS_DIR`) with spaces an
 - Part 3, `test/heavy-slot.test.js` (lane `lib`):
   - guard (passes today): Away gives 2 slots, Light 1 (the `Night` cases become `Away`);
   - two trains started at once in one lock folder: exactly one runs, the other prints the wait; a `train.json` of a
-    dead pid (`deadPid`) is taken over; a ship and a train run together in Away;
+    dead pid (`deadPid`) is taken over; a waiting second train holds no `heavy-N.json` and a ship still runs beside
+    the first train;
   - Away, marker and one live held slot: the next start waits, prints the line, starts after the release; marker gone;
   - Away, marker and a stale `heavy-1.json` of a dead pid: the start proceeds, marker deleted; a future `at`, a
     2-hour-old marker, bad JSON: ignored and deleted; Normal ignores the marker;
@@ -230,4 +239,4 @@ Ordered; one green part at a time (build-in-parts), each its own PR.
 
 ## Status
 
-Spec ready for review (01-12, story #420; owner decisions 1-7 from 2 Q&A rounds; spec review round 1 fixes applied).
+Spec ready for review (01-12, story #420; owner decisions 1-7 from 2 Q&A rounds; spec review round 1 fixes applied; round 2 approved, its Later items applied).
