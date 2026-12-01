@@ -80,3 +80,9 @@ test("feature tests: only a top-level test/ or tests/ folder and test-named file
   for (const file of ["src/test/gate.js", ".claude/skills/test/SKILL.md", "scripts/lib/tests/x.js", ".claude/test/x.test.js"]) assert.ok(checkFeatureTests(feature(one(file))).length, file);
   for (const file of ["test/x.test.js", "tests/helpers/h.js", "pkg/x.spec.ts"]) assert.deepEqual(checkFeatureTests(feature(one(file))), [], file);
 });
+
+test("feature tests: .claude and runtime paths are code whatever the letter case (a case-insensitive checkout writes them there)", () => {
+  const laned = withDefaults({ branches: { base: "main" }, runtime: { paths: ["scripts/"] } });
+  const one = (file) => ({ config: laned, commits: [{ hash: "r", subject: "Change", files: [file], added: [file] }] });
+  for (const file of [".CLAUDE/agents/e.test.md", ".Claude/commands/e.test.md", "Scripts/e.test.js"]) assert.ok(checkFeatureTests(feature(one(file))).length, file);
+});
