@@ -7,7 +7,7 @@
 const START = performance.now(); // #391: the check's time budget counts from here, the first statement
 const fs = require("node:fs");
 const { parse } = require("./shell-traps");
-const { UNCLEAR, TOO_COMPLEX, PREFIXES, POWERSHELL, RUNNERS, GLOBAL_VALUES, OUTPUT, SETUP, approvals, clock, program, plain, pastOptions, rawRefusal, tick, unwrap, writeTarget } = require("./git-flags-parse");
+const { UNCLEAR, TOO_COMPLEX, PREFIXES, POWERSHELL, RUNNERS, GLOBAL_VALUES, OUTPUT, SETUP, approvals, clock, program, plain, pastOptions, rawRefusal, tick, unwrapAt, writeTarget } = require("./git-flags-parse");
 const { ENCODED, nesting } = require("./git-flags-nest");
 clock.start = START;
 
@@ -134,7 +134,7 @@ function refusal(command, inherited = new Set(), agent = false, powershell = fal
     const addKey = (word) => { const key = configEnv(word); if (key) callEnv.add(key.toUpperCase()); };
     while (at < words.length) {
       tick();
-      const inner = words.length - unwrap(words, at, onUnclear).length; // #388: env's VAR=val words still count
+      const inner = unwrapAt(words, at, onUnclear); // #388: env's VAR=val words still count
       if (inner > at) {
         words.slice(at, inner).forEach(addKey);
         at = inner;

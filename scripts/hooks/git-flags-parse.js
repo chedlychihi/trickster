@@ -21,7 +21,7 @@ const tick = () => { if (performance.now() - clock.start > clock.budget) throw n
  *  (-oL, -vk 1). An abbreviation of a long option that takes a value is unclear: read as taking the next word, its
  *  index given to onUnclear. */
 function pastOptions(words, at, values, lower = false, onUnclear = null) {
-  for (; /^-/.test(words[at] || ""); at += 1) {
+  for (; /^-/.test(words[at] || ""); at += 1, tick()) {
     const flag = lower ? words[at].toLowerCase() : words[at];
     if (flag === "--") return at + 1;
     if (values.has(flag)) { at += 1; continue; }
@@ -35,15 +35,17 @@ function pastOptions(words, at, values, lower = false, onUnclear = null) {
 /** The words from the wrapped command on (from index from): wrappers (by path, escaped or .exe too), their options,
  *  timeout's duration (one word, whatever its form: inf, +1, ' 1') and env's VAR=val words stripped in a loop; input
  *  without a leading wrapper is returned unchanged; onUnclear gets an unclear option's index */
-function unwrap(words, from = 0, onUnclear = null) {
-  let at = from;
+const unwrap = (words, from = 0, onUnclear = null) => words.slice(unwrapAt(words, from, onUnclear));
+/** unwrap's index: callers in a loop use it, so a long wrapper chain costs no copy per step (#391 fix round 1) */
+function unwrapAt(words, at = 0, onUnclear = null) {
   for (let values; (values = WRAPPERS.get(program(words[at])));) {
+    tick();
     const name = program(words[at]);
     at = pastOptions(words, at + 1, values, false, onUnclear);
     if (name === "timeout") at += 1;
     if (name === "env") while (/^[A-Za-z_]\w*=/.test(words[at] || "")) at += 1;
   }
-  return words.slice(at);
+  return at;
 }
 // Runners whose next word is the command (#375): name -> its options that take a value, POSIX ones case-sensitive as
 // written, PowerShell ones lower case; a PowerShell script block's braces are dropped, so its -ScriptBlock / -Process
@@ -99,8 +101,8 @@ function rawRefusal(command, agent, powershell = false) {
     let at = 0;
     for (let last = -1; last !== at;) {
       last = at;
-      at = words.length - unwrap(words, at).length;
-      for (let runner; at < words.length;) { // #388: runners (exec, sudo) and their option values, as refusal() skips them
+      at = unwrapAt(words, at);
+      for (let runner; at < words.length; tick()) { // #388: runners (exec, sudo) and their option values, as refusal() skips them
         const values = RUNNERS.get((runner = program(words[at])));
         if (values) at = pastOptions(words, at + 1, values, POWERSHELL.has(runner));
         else if (PREFIXES.has(words[at]) || /^(?:\$env:)?[A-Za-z_]\w*=/.test(words[at])) at += 1;
@@ -157,4 +159,4 @@ function writeTarget(name, args) {
   return targets.find(approvals) || null;
 }
 
-module.exports = { UNCLEAR, TOO_COMPLEX, clock, tick, PREFIXES, POWERSHELL, RUNNERS, WRAPPERS, GLOBAL_VALUES, OUTPUT, SETUP, approvals, program, plain, pastOptions, rawRefusal, unwrap, writeTarget };
+module.exports = { UNCLEAR, TOO_COMPLEX, clock, tick, unwrapAt, PREFIXES, POWERSHELL, RUNNERS, WRAPPERS, GLOBAL_VALUES, OUTPUT, SETUP, approvals, program, plain, pastOptions, rawRefusal, unwrap, writeTarget };

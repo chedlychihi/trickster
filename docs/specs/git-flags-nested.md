@@ -103,6 +103,15 @@ real gate. A new nesting form found later goes on this list, not into a deeper r
 - A word check never beats string building: `'gi'+'t'` in an interpreter, base64, bash `$'\x67it'`.
 - A glob in the command name: `sh -c '/usr/bin/gi? commit -n'`. This and `$'\x67it'` are holes at the top level today
   too.
+- Fix round 1 security review (owner: best effort, the runner set is not widened):
+  - quote desync: a `'` inside a Bash `#` comment opens a quote, so the lines after it go unread
+    (`echo hi # don't` + newline + `git commit -n -m x`), and so does an ANSI-C quote (`echo $'\'' ; sh -c '…'`);
+  - git starting a shell itself: `git -c core.pager='…' log`, `-c core.fsmonitor=…`, `GIT_PAGER=… git log`,
+    `git submodule foreach '…'`, `git bisect run sh -c '…'`;
+  - runners outside the set: `awk 'BEGIN{system("…")}'`, `sed '1e …'`, `script -qc`, `watch`, `su -c`, `flock -c`,
+    `npm exec -c` / `npx -c`;
+  - command-position words the program search does not skip: `function f { sh -c …; }`, `builtin eval '…'`,
+    `coproc sh -c …`, PowerShell `try { sh -c … }` and `$x = bash -c '…'`.
 
 ## Tests (failing first; journeys through the hook's stdin, like today's git-flags tests)
 
@@ -218,3 +227,10 @@ the `sh -c`/`cmd`/`iex` body reading, `xargsReplace`, `MAX_READINGS` and the unc
 `WRAPPERS`. A short wrapper cluster now reads as getopt reads it (`-oL` is `-o L`); only an abbreviated long option is
 unclear. The 58 tests pass with no test changed. First real run and the loaded 10 000-character timing: open (main
 conversation).
+
+Fix round 1 (security review at ba7106e): commit "Tests first: #391 fix round 1 …" (4 failing tests in
+`test/git-flags-nested.test.js`), then the fix. The program search skips redirect words; an unmatched `)` (a case
+branch) and a `name()` head end a command; a runner name is read again without `` ` \ ^ ``; an interpreter's code
+option in a cluster (`-pe`, `-le`, `-Bc`) puts every later word in scope; env's `-S` in a cluster or `--sp…`;
+PowerShell options after an en dash, em dash or horizontal bar. `unwrapAt` returns an index (no copy per wrapper), so
+`rawRefusal` and `refusal` are linear, and every loop there ticks the clock. The rest of the review: Known limits.

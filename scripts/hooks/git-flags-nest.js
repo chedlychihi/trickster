@@ -11,6 +11,17 @@ const INTERPRETERS = new Set(["node", "python", "python3", "py", "perl", "ruby"]
 const STARTERS = new Set(["wsl", "ssh", "start-process", "saps", "start"]);
 const OTHERS = new Set(["cmd", "eval", "source", ".", "xargs", "find", "env", "iex", "invoke-expression"]);
 const isRunner = (name) => [SHELLS, PWSH, INTERPRETERS, STARTERS, OTHERS].some((set) => set.has(name));
+const known = (name) => isRunner(name) || WRAPPERS.has(name) || RUNNERS.has(name);
+/** A program's name, also when written with an escape the shell drops (ie`x, ev\al, c^md; fix round 1) */
+const nameOf = (word) => (known(program(word)) ? program(word) : program(word.replace(/[`\\^]/g, "")));
+/** env's options (before its command) hold -S in a cluster or --split-string abbreviated (-iS, --spl=) */
+function splits(args) {
+  for (const arg of args) {
+    if (/^-[^-]*S|^--sp/.test(arg)) return true;
+    if (!/^-|=/.test(arg)) return false;
+  }
+  return false;
+}
 const XARGS = new Set("-a -d -E -I -J -L -R -n -P -s --arg-file --delimiter --max-args --max-lines --max-procs --max-chars".split(" "));
 const GIT = ["git", "git.exe"];
 const GIT_WORDS = new Set(["commit", "push", "merge", "rebase", "am", "cherry-pick", "stash", "config", "alias", "--output"]); // --output: a kept outcome
@@ -82,7 +93,11 @@ function scan(s, i, close, ps, out) {
       const split = !command.text.trim() || /\s$/.test(command.text);
       groups.push(split);
       if (split) end(); else command.text += c;
-    } else if (c === ")") { if (groups.pop()) end(); else command.text += c; }
+    } else if (c === ")") { // a call's parenthesis stays; a group, an unmatched ) (a case branch) or a name() head ends it
+      const split = groups.pop();
+      if (split === false && !command.text.endsWith("(")) command.text += c;
+      else end();
+    }
     else if (c === "|") { if (s[i + 1] === "|") { end(); i += 1; } else { end(true); if (s[i + 1] === "&") i += 1; } }
     else if (c === "&" && !/[<>]/.test(s[i - 1] || "") && s[i + 1] !== ">") { if (s[i + 1] === "&") i += 1; end(); }
     else if (c === ";") end();
@@ -151,9 +166,10 @@ function call(command, upstream) {
   const words = command.text.match(WORD) || [];
   let at = 0;
   for (; at < words.length; tick()) {
-    const word = bare(words[at]).replace(/^[{&]+/, ""), name = program(word);
+    const word = bare(words[at]).replace(/^[{&]+/, ""), name = nameOf(word);
+    if (/^\d*[<>]/.test(word)) { at += /^\d*[<>]+&?$/.test(word) ? 2 : 1; continue; } // a redirect and its target
     if (!word || name === "}" || PREFIXES.has(name) || /^(?:\$env:)?[A-Za-z_]\w*=/.test(word)) { at += 1; continue; }
-    if (name === "env" && words.slice(at + 1).some((arg) => /^(?:-S|--split-string)/.test(bare(arg)))) break;
+    if (name === "env" && splits(words.slice(at + 1).map(bare))) break;
     const wrapper = WRAPPERS.get(name), runner = RUNNERS.get(name);
     if (!wrapper && !runner) break;
     at = pastOptions(words, at + 1, wrapper || runner, POWERSHELL.has(name));
@@ -161,7 +177,7 @@ function call(command, upstream) {
     if (name === "env") while (/^[A-Za-z_]\w*=/.test(words[at] || "")) at += 1;
   }
   if (at >= words.length) return null;
-  const name = program(bare(words[at])), args = words.slice(at + 1), flat = args.map(bare);
+  const name = nameOf(bare(words[at])), args = words.slice(at + 1), flat = args.map(bare);
   const own = `${args.join(" ")}\n${command.body}`;
   const has = (pattern) => flat.some((arg) => pattern.test(arg));
   const data = () => upstream.map((one) => {
@@ -178,7 +194,7 @@ function call(command, upstream) {
   }
   if (PWSH.has(name)) {
     for (const arg of flat) {
-      const option = /^[-/](\w+)$/.exec(arg)?.[1]?.toLowerCase();
+      const option = /^[-/\u2013\u2014\u2015](\w+)$/.exec(arg)?.[1]?.toLowerCase(); // PowerShell takes the dashes too
       if (!option) continue;
       if ("command".startsWith(option) || "file".startsWith(option)) break;
       if (option === "ec" || (option[0] === "e" && "encodedcommand".startsWith(option))) return ENCODED;
@@ -195,23 +211,20 @@ function call(command, upstream) {
   }
   if (name === "find") return has(/^-(?:exec|execdir|ok|okdir)$/) ? judge(own, name) : null;
   if (STARTERS.has(name)) return judge(own, name);
+  if (INTERPRETERS.has(name)) { // a code option, alone, in a cluster (-pe, -le, -Bc) or long: every later word is in scope
+    const code = flat.findIndex((arg) => /^-[A-Za-z]*[ecp]|^--(?:eval|print)/.test(arg));
+    const stdin = code < 0 && flat.every((arg) => arg.startsWith("-"));
+    return judge(`${code < 0 ? "" : args.slice(code).join(" ")}\n${command.body}\n${stdin ? data() : ""}`, name);
+  }
   const values = [];
   flat.forEach((arg, k) => {
-    if (INTERPRETERS.has(name)) {
-      if (/^(?:-e|-c|-p|--eval|--print)$/.test(arg)) values.push(args[k + 1] || "");
-      else if (/^--(?:eval|print)=/.test(arg)) values.push(arg.slice(arg.indexOf("=") + 1));
-      else if (/^-[ecp][^-]/.test(arg)) values.push(args[k].slice(2));
-    } else if (name === "git") { // rebase's --exec value and a ! alias run a shell
+    if (name === "git") { // rebase's --exec value and a ! alias run a shell
       if (/^(?:-x|--exec)$/.test(arg) && flat.includes("rebase")) values.push(args[k + 1] || "");
       else if (/^--exec=/.test(arg)) values.push(arg.slice(7));
       else if (/^alias\.[^=]*=!/i.test(arg)) values.push(arg.slice(arg.indexOf("!") + 1));
       else if (/^alias\./i.test(arg) && bare(args[k + 1]).startsWith("!")) values.push(args[k + 1]);
     }
   });
-  if (INTERPRETERS.has(name)) {
-    const stdin = !values.length && flat.every((arg) => arg.startsWith("-"));
-    return judge(`${values.join("\n")}\n${command.body}\n${stdin ? data() : ""}`, name);
-  }
   return values.length ? judge(values.join("\n"), name) : null;
 }
 
