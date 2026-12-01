@@ -23,7 +23,7 @@ Notifications: update's offer line; doctor's hint line.
 Touches: #294 (the allow list, update's offer, `setup --allow <from>`); hook git-flags; `writeJson` (every JSON write).
 Reuse: extends `scripts/install/plugin-settings.js:prepareSettings` (`save.unallowed` is the offer and the
   no-version write), `scripts/install/setup.js:allowFrom`, `scripts/hooks/git-flags.js:refusal`/`gitFlag` (a new
-  flag and an input field), `scripts/lib/artifacts.js:writeJson`; the matcher reading in `test/setup-install.test.js`
+  flag and an input field), `scripts/lib/artifacts.js:writeJson`; the matcher reading in `test/setup-install-deny.test.js`
   (`denies`) checks the new allow rules.
 Not included: `git fetch *` and `git branch --list *` (`--upload-pack`/`--upload-p=` run a command, refspecs move
   tags and the checked-out branch, `--no-list -D` deletes a branch); `git diff --no-index` stays allowed (it reads

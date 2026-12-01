@@ -139,7 +139,7 @@ Open questions: none (decisions below).
 
 ## Test plan
 
-Part 1 (`test/setup-install.test.js`): passes: `git commit -m "x --no-verify"`, `git commit -amn` (message `n`),
+Part 1 (`test/setup-install.test.js`; the deny list: `test/setup-install-deny.test.js`): passes: `git commit -m "x --no-verify"`, `git commit -amn` (message `n`),
   `git push -n`, `git merge -n`, reading the approvals file, a story text naming it. Refused, naming the flag:
   `git commit --no-verify`, `--no-ver`, `--no-verify=1`, `git commit -n`, `-anm x`, `git -C dir commit -n`,
   `bash -c "git commit -n"`, `git -c core.HooksPath=/x commit`, `GIT_CONFIG_COUNT=1 git commit`, `git push
@@ -170,7 +170,7 @@ Part 4 (`test/setup-install.test.js`, fake `gh`): the missing tools and their in
   note; doctor notes a missing ruleset and a required check never seen.
 Rules (unit tests): the argv splitter (quotes, separators, combined flags); config `channel`; the tools list shape; the
   dev version order (`0.1.3-dev.2` < `0.1.3`).
-Test files: `test/setup-install.test.js`
+Test files: `test/setup-install.test.js`, `test/setup-install-deny.test.js`
 The real run: per part, through Claude Code in a fresh repo (setup, update from chat, PATH in your own PowerShell, the
   dev tag on this repo, a suggested tool installed).
 
