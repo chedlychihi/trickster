@@ -6,63 +6,51 @@ const PREFIXES = new Set(["do", "then", "else", "elif", "if", "while", "until", 
 // #388: the wrappers Claude Code strips before matching a rule: name -> its options that take a separate value
 const WRAPPERS = new Map(Object.entries({ time: "-f -o --format --output", nohup: "", timeout: "-s -k --signal --kill-after",
   nice: "-n --adjustment", env: "-u --unset -C --chdir -a --argv0 -P", stdbuf: "-i -o -e --input --output --error", command: "",
-  xargs: "-a -d -E -I -J -L -R -n -P -s --arg-file --delimiter --max-args --max-lines --max-procs --max-chars",
 }).map(([name, values]) => [name, new Set(values.split(" ").filter(Boolean))]));
 const program = (text) => String(text || "").split(/[\\/]/).pop().toLowerCase().replace(/\.exe$/, "");
-// #391 round 4: a call with more readings than this (unclear options read both ways) is refused, not judged
+// #391: an option not exactly known before a guarded command is refused, not read both ways (the redesign)
 const UNCLEAR = "unclear";
-const MAX_READINGS = 64;
-/** #391: the index past a wrapper's or runner's options and their values (env's lone - is its -i). An option not
- *  exactly known (an abbreviation of one that takes a value, a short cluster holding one) is read both ways: here as
- *  taking the next word, and in a reading added to forks (when given) as taking none (env's lone - in its place). */
-function pastOptions(words, at, values, lower = false, forks = null) {
+// #391: one time budget for the whole check; git-flags.js sets start from performance.now() on its first line. Every
+// loop ticks; over budget throws, and the hook refuses (a timed-out hook would let the command through)
+const BUDGET_MS = 2000;
+const TOO_COMPLEX = "too complex";
+const clock = { start: performance.now(), budget: Number(process.env.TRICKSTER_GIT_FLAGS_BUDGET_MS) || BUDGET_MS };
+const tick = () => { if (performance.now() - clock.start > clock.budget) throw new Error(TOO_COMPLEX); };
+/** #391: the index past a wrapper's or runner's options and their values (env's lone - is its -i). A short cluster
+ *  reads as getopt reads it: its first value letter takes the rest of the word, or the next word when it is last
+ *  (-oL, -vk 1). An abbreviation of a long option that takes a value is unclear: read as taking the next word, its
+ *  index given to onUnclear. */
+function pastOptions(words, at, values, lower = false, onUnclear = null) {
   for (; /^-/.test(words[at] || ""); at += 1) {
     const flag = lower ? words[at].toLowerCase() : words[at];
     if (flag === "--") return at + 1;
     if (values.has(flag)) { at += 1; continue; }
     if (flag === "-" || flag.includes("=")) continue;
-    const known = ![...values].some((value) => value.length > 2 && value.startsWith(flag)) &&
-      (flag.startsWith("--") || ![...flag.slice(1)].some((letter) => values.has(`-${letter}`)));
-    if (!known) { forks?.push([...words.slice(0, at), "-", ...words.slice(at + 1)]); at += 1; }
+    if ([...values].some((value) => value.length > 2 && value.startsWith(flag))) { onUnclear?.(at); at += 1; continue; }
+    if (flag.startsWith("--") || lower) continue;
+    if ([...flag.slice(1)].findIndex((letter) => values.has(`-${letter}`)) === flag.length - 2) at += 1;
   }
   return at;
 }
 /** The words from the wrapped command on (from index from): wrappers (by path, escaped or .exe too), their options,
  *  timeout's duration (one word, whatever its form: inf, +1, ' 1') and env's VAR=val words stripped in a loop; input
- *  without a leading wrapper is returned unchanged; an unclear option's other reading goes to forks */
-function unwrap(words, from = 0, forks = null) {
+ *  without a leading wrapper is returned unchanged; onUnclear gets an unclear option's index */
+function unwrap(words, from = 0, onUnclear = null) {
   let at = from;
   for (let values; (values = WRAPPERS.get(program(words[at])));) {
     const name = program(words[at]);
-    at = pastOptions(words, at + 1, values, false, forks);
+    at = pastOptions(words, at + 1, values, false, onUnclear);
     if (name === "timeout") at += 1;
     if (name === "env") while (/^[A-Za-z_]\w*=/.test(words[at] || "")) at += 1;
   }
   return words.slice(at);
-}
-/** #391: the replace strings of the xargs among wrapper words (-I x, -Ix, -i, --replace[=x], -0I{}; a cluster with a
- *  value letter before its i or I: ""), or null when there is no xargs; a git word holding one is fed from stdin */
-function xargsReplace(words) {
-  let found = null;
-  for (let i = 0; i < words.length; i += 1) {
-    const word = words[i];
-    if (program(word) === "xargs") found = found || [];
-    else if (!found || !/^-/.test(word)) continue;
-    else if (/^--r[a-z-]*(?:=|$)/.test(word) && "--replace".startsWith(word.split("=")[0])) found.push(word.includes("=") ? word.slice(word.indexOf("=") + 1) : "{}");
-    else if (/^-[^-]/.test(word) && /[iI]/.test(word)) { // a cluster: the text after its i or I (-0I{}), the next word or {}
-      const letter = word.search(/[iI]/), rest = word.slice(letter + 1);
-      const valued = [...word.slice(1, letter)].some((one) => WRAPPERS.get("xargs").has(`-${one}`)); // -dI: d's value
-      found.push(valued ? "" : rest || (word[letter] === "I" ? words[++i] ?? "" : "{}"));
-    }
-  }
-  return found;
 }
 // Runners whose next word is the command (#375): name -> its options that take a value, POSIX ones case-sensitive as
 // written, PowerShell ones lower case; a PowerShell script block's braces are dropped, so its -ScriptBlock / -Process
 // is a plain option
 const SCRIPT_BLOCK = "-computername -session -argumentlist -credential -name -initializationscript -begin -end";
 const POWERSHELL = new Set(["invoke-command", "icm", "start-job", "foreach-object", "%"]);
-const RUNNERS = new Map(Object.entries({ exec: "-a", ".": "",
+const RUNNERS = new Map(Object.entries({ exec: "-a",
   sudo: "-u -g -C -D -h -p -r -t -U --user --group --chdir --host --prompt --role --type --other-user",
   "invoke-command": SCRIPT_BLOCK, icm: SCRIPT_BLOCK, "start-job": SCRIPT_BLOCK, "foreach-object": SCRIPT_BLOCK, "%": SCRIPT_BLOCK,
 }).map(([name, values]) => [name, new Set(values.split(" ").filter(Boolean))]));
@@ -105,34 +93,32 @@ function rawCalls(text, powershell = false) {
  * for a subagent, a trickster call whose subcommand as written is not a plain word, is setup, or holds --% */
 function rawRefusal(command, agent, powershell = false) {
   for (const call of rawCalls(String(command || ""), powershell)) {
+    tick();
     // a quoted space stays in its word (`timeout ' 1' trickster …`): the quotes are kept, as written
-    const lists = [call.trim().replace(/^[({!]+/, "").match(/(?:[^\s'"]+|'[^']*'?|"[^"]*"?)+/g) || [""]];
-    for (const words of lists) { // #391 round 4: each reading of the call's unclear options
-      if (lists.length > MAX_READINGS) return UNCLEAR;
-      let at = 0;
-      for (let last = -1; last !== at;) {
-        last = at;
-        at = words.length - unwrap(words, at, lists).length;
-        for (let runner; at < words.length;) { // #388: runners (exec, sudo, `.`) and their option values, as refusal() skips them
-          const values = RUNNERS.get((runner = program(words[at])));
-          if (values) at = pastOptions(words, at + 1, values, POWERSHELL.has(runner), lists);
-          else if (PREFIXES.has(words[at]) || /^(?:\$env:)?[A-Za-z_]\w*=/.test(words[at])) at += 1;
-          else break;
-        }
+    const words = call.trim().replace(/^[({!]+/, "").match(/(?:[^\s'"]+|'[^']*'?|"[^"]*"?)+/g) || [""];
+    let at = 0;
+    for (let last = -1; last !== at;) {
+      last = at;
+      at = words.length - unwrap(words, at).length;
+      for (let runner; at < words.length;) { // #388: runners (exec, sudo) and their option values, as refusal() skips them
+        const values = RUNNERS.get((runner = program(words[at])));
+        if (values) at = pastOptions(words, at + 1, values, POWERSHELL.has(runner));
+        else if (PREFIXES.has(words[at]) || /^(?:\$env:)?[A-Za-z_]\w*=/.test(words[at])) at += 1;
+        else break;
       }
-      const name = program(String(words[at] || "").replace(/["']/g, ""));
-      const rest = words.slice(at + 1);
-      if (name === "git") {
-        let sub = 0;
-        while (sub < rest.length && rest[sub].startsWith("-")) sub += GLOBAL_VALUES.has(rest[sub]) ? 2 : 1;
-        const text = rest.join(" ");
-        if (!["commit", "merge"].includes(rest[sub]) && ESCAPE.test(text) && /output(?!-indicator)/i.test(text.replace(/[^A-Za-z0-9=-]/g, ""))) return OUTPUT;
-      }
-      const script = PACKAGE_RUNNERS.has(name) ? rest.findIndex((word) => /trickster/i.test(word)) : -1;
-      if (!agent || !(/^trickster(?:\.cmd|\.ps1|\.bat)?$/.test(name) || script >= 0)) continue;
-      const [word] = rest.slice(script + 1).filter((one) => one !== "--");
-      if (call.includes("--%") || (word !== undefined && (!/^[a-z][a-z-]*$/.test(word) || word === "setup"))) return SETUP;
     }
+    const name = program(String(words[at] || "").replace(/["']/g, ""));
+    const rest = words.slice(at + 1);
+    if (name === "git") {
+      let sub = 0;
+      while (sub < rest.length && rest[sub].startsWith("-")) sub += GLOBAL_VALUES.has(rest[sub]) ? 2 : 1;
+      const text = rest.join(" ");
+      if (!["commit", "merge"].includes(rest[sub]) && ESCAPE.test(text) && /output(?!-indicator)/i.test(text.replace(/[^A-Za-z0-9=-]/g, ""))) return OUTPUT;
+    }
+    const script = PACKAGE_RUNNERS.has(name) ? rest.findIndex((word) => /trickster/i.test(word)) : -1;
+    if (!agent || !(/^trickster(?:\.cmd|\.ps1|\.bat)?$/.test(name) || script >= 0)) continue;
+    const [word] = rest.slice(script + 1).filter((one) => one !== "--");
+    if (call.includes("--%") || (word !== undefined && (!/^[a-z][a-z-]*$/.test(word) || word === "setup"))) return SETUP;
   }
   return null;
 }
@@ -171,4 +157,4 @@ function writeTarget(name, args) {
   return targets.find(approvals) || null;
 }
 
-module.exports = { MAX_READINGS, UNCLEAR, PREFIXES, POWERSHELL, RUNNERS, GLOBAL_VALUES, OUTPUT, SETUP, approvals, program, plain, pastOptions, rawRefusal, unwrap, writeTarget, xargsReplace };
+module.exports = { UNCLEAR, TOO_COMPLEX, clock, tick, PREFIXES, POWERSHELL, RUNNERS, WRAPPERS, GLOBAL_VALUES, OUTPUT, SETUP, approvals, program, plain, pastOptions, rawRefusal, unwrap, writeTarget };
