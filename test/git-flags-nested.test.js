@@ -172,5 +172,13 @@ test("refuses a runner after a case pattern inside a command substitution", { ti
     "x=$(case a in a) bash -c 'git commit -n -m y';; esac)",
     "echo $( (true) ; case y in y) sh -c 'git commit -n';; esac)",
     "echo \"$(case x in x) sh -c 'git push --no-verify';; esac)\"",
+    // fix round 4 (security review at 67ff9bf): case anywhere in the substitution, esac only as a whole word
+    "echo $(if false; then :; else case x in x) sh -c 'git push --no-verify';; esac; fi)",
+    "$(if ! case x in x) sh -c 'git push --no-verify';; esac; then :; fi)",
+    "echo $(while ! case x in x) sh -c 'git push --no-verify';; esac; do break; done)",
+    "echo $(time case x in x) sh -c 'git push --no-verify';; esac)",
+    "echo $({ case x in x) sh -c 'git push --no-verify';; esac; })",
+    "echo $(f() { case x in x) sh -c 'git push --no-verify';; esac; }; f)",
+    "echo $(case x in y) esacx;; x) sh -c 'git push --no-verify';; esac)",
   ], "Bash", nested("git", "(?:sh|bash)"));
 });
