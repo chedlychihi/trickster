@@ -241,3 +241,12 @@ test("risky: a security APPROVED on the head's first 7 characters records no ver
   assert.equal(p.approved(), 0);
   assert.deepEqual(p.notes(), []);
 });
+
+// ---------- card review at 848d2a2: the reviewers' verdict line asks for the full head sha the hook records
+
+test("the card, security and isolation reviewers' verdict line asks for the full 40-character head sha", () => {
+  for (const name of ["card-reviewer", "security-reviewer", "isolation-reviewer"]) {
+    const text = fs.readFileSync(path.join(__dirname, "..", "..", "agents", `${name}.md`), "utf8");
+    assert.ok(text.includes("`verdict: APPROVED|CHANGES|BLOCKED sha=<full 40-character head sha>`"), name);
+  }
+});
