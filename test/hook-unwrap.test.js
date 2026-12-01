@@ -196,8 +196,7 @@ test("a wrapped harmless call, wrapper words as data, a here-doc message and xar
 // #391 security review round 4 (F1-F3, L4): each bypass refused through stdin; the guards after them stay allowed
 test("refuses a git hook skip whose wrapper option is unclear, even when its value names a program", { timeout: 90000 }, () => {
   refusesAll(["env --u gh git commit -n", "env --un gh git commit -n", "env --u node git push --no-verify",
-    "nohup env --u gh git commit -n", "env --u git sh -c 'git commit -n'"], "Bash", SKIPS);
-  refusesAll(["echo a | xargs -rI gh git commit -n"], "Bash", XARGS);
+    "nohup env --u gh git commit -n", "env --u git sh -c 'git commit -n'", "echo a | xargs -rI gh git commit -n"], "Bash", SKIPS);
   refusesAll(["env --u gh git diff --output=o.txt"], "Bash", OUTPUT);
   refusesAll(["env --u gh trickster setup"], "Bash", SETUP, true);
 });
