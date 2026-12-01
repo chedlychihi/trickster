@@ -4,7 +4,7 @@ Every feature of the first project's original workflow, as core / project-only /
 owns this file except the Dashboard section (story #404, `docs/specs/dashboard-plan.md`). It is the one checklist for switching the first project to
 the trickster plugin: a missing feature is looked up here first.
 
-**Core rows done: 201 of 278** (01-12; Dashboard 55 of 106, Workflow 146 of 172). Counted from the rows: one per table
+**Core rows done: 201 of 279** (01-12; Dashboard 55 of 107, Workflow 146 of 172). Counted from the rows: one per table
 line, the status the first word of Trickster today, core when its Story cell does not start with project-only or dropped.
 
 **Switch triage (owner 30-11).** Every core row not done is a must before the first project switches. The release
