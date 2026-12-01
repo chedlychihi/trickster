@@ -130,3 +130,5 @@ Files: `test/board-truth.test.js` (cards, columns, needs, Next, counts, console)
   (merged, "No main", no fold).
 - Tests first #385: "Tests first: #385 Board card description (failing)" (4 new tests in `board-redesign-cards.test.js`,
   failing; old tests untouched).
+- Built 01-12 (story #385): `[data-card-desc]` after the title in `board-card.js` `drawCard`, the 2-line clamp `.card-desc` in
+  `assets/board.css` (11px, `--muted`). Checked by a 1280 px shot of board3.

@@ -133,7 +133,7 @@ function drawCard(item, context, { flat = false, needs = false, merge = false } 
   const html = `<a class="story story-card rich${needs ? " needs-you" : ""}${warning ? " stalled" : ""} ${kindClass}" data-story="${item.id}" href="/story/${item.id}" data-updated="${esc(item.updatedAt)}"${warning ? ` title="${warning}"` : ""}>`
     + `${item.stage === "look" ? cardShots(item, "look") : ""}`
     + `<span class="card-meta">${chips(item, context, flat)}<span class="grow"></span>${needs ? '<span class="you-badge">you</span>' : ""}<span class="changed-dot" title="Changed since you last looked" hidden></span></span>`
-    + `<b class="card-title" title="${esc(title)}">${nameOf(item, context)}</b>${badges(item)}${stepsBar(item)}`
+    + `<b class="card-title" title="${esc(title)}">${nameOf(item, context)}</b>${item.details ? `<span class="card-desc" data-card-desc title="${esc(item.details)}">${esc(item.details)}</span>` : ""}${badges(item)}${stepsBar(item)}`
     + `${item.size || counts(item) ? `<span class="card-line">${item.size ? `<span class="muted">${esc(item.size)}</span>` : ""}${counts(item)}</span>` : ""}`
     + `${merge ? `<span class="card-pr">${checkLine(item, context)}${statePill(item, state)}</span>` : checkLine(item, context)}${item.resolution?.kind === "parked" ? `<span class="amber">Parked until ${esc(item.resolution.until)}</span>` : ""}${item.stage === "done" ? cardShots(item, "after-merge") : ""}`
     // the foot, the card's last row: the agent chip, the id, what the agent does and how long (#355)
