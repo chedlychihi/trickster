@@ -105,3 +105,33 @@ test("ensure: a dashboard that exits before it starts is named as such, with its
   assert.equal(done.action, "failed");
   assert.match(done.line, /exited \(code 3\)/);
 });
+
+// Security round 4 lows (#377): the lock outlasts a holder's longest hold; a start that timed out leaves no child; a
+// spawn that failed is named, never taken for a start
+test("ensure: a second ensure waits for the lock longer than the first can hold it (stop + start)", { timeout: 20000 }, () => {
+  const { waits } = lib("dashboard", "ensure.js");
+  assert.ok(waits.lock > waits.stop + waits.start, JSON.stringify(waits));
+});
+
+test("ensure: a dashboard that neither starts nor exits within the start wait is stopped", { timeout: scaled(60000) }, async (t) => {
+  const p = project(t);
+  const state = path.join(p.main, ".trickster");
+  const code = path.join(p.dir, "copy é");
+  const pidFile = path.join(code, "child pid");
+  fs.mkdirSync(path.join(code, "bin"), { recursive: true });
+  fs.writeFileSync(path.join(code, "bin", "trickster.js"), `require("node:fs").writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); setInterval(() => {}, 1000);\n`);
+  const pids = [];
+  t.after(() => killIfOurs(pids, p.dir));
+  const { realLauncher, waits } = lib("dashboard", "ensure.js");
+  await assert.rejects(realLauncher(state, { ...waits, start: 3000 }).start(p.main, { dir: code, sha: SHA }), /did not start/);
+  await until(() => fs.existsSync(pidFile), undefined, "the child's pid");
+  pids.push(Number(fs.readFileSync(pidFile, "utf8")));
+  await until(() => !lib("lib", "parent-watch.js").pidAlive(pids[0]), undefined, "the child to be stopped");
+});
+
+test("ensure: a dashboard that could not be spawned is named by its error", { timeout: scaled(60000) }, async (t) => {
+  const p = project(t);
+  const missing = path.join(p.dir, "no such main ü");
+  const { realLauncher } = lib("dashboard", "ensure.js");
+  await assert.rejects(realLauncher(path.join(p.main, ".trickster")).start(missing, { dir: p.dir, sha: SHA }), /the dashboard .*ENOENT.* before it started/);
+});
