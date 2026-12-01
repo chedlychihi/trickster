@@ -29,7 +29,7 @@ function area(t) {
     git(root, "init", "-q", "-b", "main");
     for (const [file, text] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true }); fs.writeFileSync(path.join(root, file), text); }
     git(root, "add", "-A");
-    git(root, "-c", "user.email=t@example.com", "-c", "user.name=t", "commit", "-qm", "c");
+    git(root, "-c", "user.email=t@example.com", "-c", "user.name=t", "commit", "-qm", `commit ${count}`);
     return { root, sha: git(root, "rev-parse", "HEAD") };
   };
   return { dir, tree, ctx: { trust, config: { state: {} } } };
