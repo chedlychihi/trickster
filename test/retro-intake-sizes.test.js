@@ -11,7 +11,7 @@ const TOUCHED = ["scripts/story/retro-log.js", "scripts/story/log-types.js", "sc
   "scripts/story/cli-more.js", "scripts/story/handoffs.js", "scripts/lib/runs.js", "scripts/lanes/check.js", "scripts/ship/train.js",
   "scripts/ship/merge-gate.js", "scripts/ship/ship.js", "scripts/hooks/agents-status.js", "scripts/hooks/guided-collab.js", "scripts/hooks/known-errors.js",
   "bin/trickster.js", "test/helpers/retro-intake.js",
-  ...["writer", "close", "signals", "hooks", "run"].map((area) => `test/journeys/retro-intake-${area}.test.js`),
+  ...["writer", "close", "signals", "hooks", "run", "threats"].map((area) => `test/journeys/retro-intake-${area}.test.js`),
   "test/retro-intake-parity.test.js", "test/retro-intake-sizes.test.js"];
 const linesOf = (file) => { const text = fs.readFileSync(path.join(ROOT, file), "utf8"); return text.split("\n").length - (text.endsWith("\n") ? 1 : 0); };
 
