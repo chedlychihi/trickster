@@ -156,6 +156,16 @@ Owner 26-11, after the 0.1.3 update moved 128 progress steps into the Inbox:
   open step, it goes back to Next (stage `todo`) with the log line `part merged (PR #n); next: …`; it goes to Done
   only when nothing is left, as before.
 
+## Parent loops and unknown flags (#407)
+
+Owner 01-12, after a story was set its own parent and `--untag` was taken silently:
+- a. `story set --parent` and `story add --parent` refuse a self-parent and any parent loop: exit 1, nothing changed,
+  the message names the loop (the stories in it).
+- b. `trickster doctor` finds a self-parent or loop already in the store, clears the bad parent link and names each.
+- c. `story set` refuses a flag it doesn't know: exit 1, nothing changed, the message names the close match
+  ("unknown flag --untag (did you mean --tag none?)").
+Tests: `test/journeys/story-set-parent.test.js`.
+
 ## Test plan
 
 Journey (`test/story-management.test.js`, temp project): an idea → Inbox; accept as a step; a second idea outside
