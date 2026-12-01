@@ -4,7 +4,7 @@
 Bug: two documented config keys do not do what the docs promise.
 Cause 1: `modes.awayPriority` is validated and documented (`skills/orchestrate/modes.md`, attended-away spec),
   but `scripts/lib/priority.js` `lowerPriority` has no caller: no agent work starts below normal in Away.
-Cause 2: `codex.timeoutMinutes` is read by `scripts/codex/settings.js` (default 15) and reaches the Codex job through
+Cause 2: `codex.timeoutMinutes` is read by `scripts/codex/settings.js` (default was 15, now 45) and reaches the Codex job through
   `scripts/codex/jobs.js` (since #229). The remaining literal 15 is the lane default in `scripts/lanes/runner.js`
   (`lane.timeoutMinutes ?? 15`, a lane's own key, set per lane): it stays, as the spec's lane default.
 Who: the owner, in Away, with a game or the browser open.

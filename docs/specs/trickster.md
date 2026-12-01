@@ -411,7 +411,7 @@ approves its summary. Every key has a default; the values below are an example w
 
   "dashboard": { "port": 7777 },      // bound to 127.0.0.1 only, no auth
 
-  "codex": { "enabled": "auto", "worktreeRoot": "<home>/codex-wt", "timeoutMinutes": 15 },   // optional, on when init finds Codex
+  "codex": { "enabled": "auto", "worktreeRoot": "<home>/codex-wt", "timeoutMinutes": 45 },   // optional, on when init finds Codex
 
   "modes": { "default": "Normal" },   // Light / Normal / Turbo / Away
 

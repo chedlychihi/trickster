@@ -52,7 +52,7 @@ Detail per part: `docs/specs/orchestrator-guardrails-parts.md` (behaviour and te
 16. This spec builds work-router Part 3 (its Part 0).
 17. A CHANGES report without a valid verdict line still counts as a round (fail closed).
 18. Codex runs from the main conversation (`trickster codex review <story>`) right after the build and before the
-    reviews, opt-in, `codex.timeoutMinutes` default 15; never from a hook.
+    reviews, opt-in, `codex.timeoutMinutes` default 45; never from a hook.
 19. `budget.perStoryAgentRuns` now: off until set, counts `agent-started` facts; past it no new agent without the
     owner's ruling.
 20. The 28-11 notes are a part of #84 (Part 10). The guardrail gates fail closed.
