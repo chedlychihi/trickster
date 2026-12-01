@@ -236,6 +236,8 @@ Ordered; one green part at a time (build-in-parts), each its own PR.
    (decisions 4, 7). Route: normal with the `windows-process` lens (locks and child processes).
 4. Faster ship tests: the profile, `cloneFixture`, the 5 files and their helpers (decisions 3, 6); the 8.3 `TEMP` run.
    Route: normal.
+5. Test only what a change touches (owner 01-12): the import-map pick, ship's reuse, full lanes in the train only,
+   and the #223 CPU-cap repair. Spec: [faster-stories-part5](faster-stories-part5.md) (kept apart: the 260-line limit).
 
 ## Status
 
