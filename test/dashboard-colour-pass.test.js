@@ -61,7 +61,7 @@ async function boardWhen(dashboard, ready, ms = 5000) {
   }
 }
 
-test("kind chip (1): Feature in --kind-feature, Docs in --kind-docs, Fix, Chore and an extension kind in the neutral --kind-other; the tokens in look.css and TOKENS; no #b4bac4 in board.css", async (t) => {
+test("kind chip (1): Feature in --kind-feature, Docs in --kind-docs, Fix, Chore and an extension kind in the neutral --kind-other; the tokens in rootCss and TOKENS; no #b4bac4 in board.css", async (t) => {
   const where = board3(t, { config: { extensions: [{ kind: "kind", name: "screens", like: "fix" }] } });
   where.patch(13, { kind: "screens" });
   const page = await get(await serve(t, where.main));
@@ -84,9 +84,8 @@ test("kind chip (1): Feature in --kind-feature, Docs in --kind-docs, Fix, Chore 
   assert.equal(TOKENS["kind-docs"], "#2fb5a5");
   assert.ok(accentLike("muted").includes(TOKENS["kind-other"]), `kind-other: ${TOKENS["kind-other"]}`);
   assert.equal(TOKENS.colhead, "#b4bac4");
-  const look = fs.readFileSync(path.join(ROOT, "scripts", "dashboard", "assets", "look.css"), "utf8");
-  const root = /:root\s*\{([^}]*)\}/.exec(look)[1];
-  for (const name of ["kind-feature", "kind-fix", "kind-docs", "kind-other", "colhead"]) assert.match(root, new RegExp(`--${name}\\s*:`), `look.css :root --${name}`);
+  const root = lib("dashboard", "tokens.js").rootCss(); // rewritten for #365 part 2: the generated :root, was look.css
+  for (const name of ["kind-feature", "kind-fix", "kind-docs", "kind-other", "colhead"]) assert.match(root, new RegExp(`--${name}\\s*:`), `rootCss --${name}`);
   assert.doesNotMatch(fs.readFileSync(path.join(ROOT, "scripts", "dashboard", "assets", "board.css"), "utf8"), /#b4bac4/i);
 });
 
