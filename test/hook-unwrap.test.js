@@ -146,3 +146,43 @@ test("a nested pwsh -c or iex is read with PowerShell's escapes", { timeout: 600
   refusesAll(["pwsh -c 'git commit -m \"C:\\x\\\" --no-verify'", "powershell -Command 'git commit -m \"C:\\x\\\" -n'"], "Bash", SKIPS);
   refusesAll(["iex 'git commit -m \"C:\\x\\\" --no-verify'"], "PowerShell", SKIPS);
 });
+
+// #391 security review round 2 (N1-N6): each bypass refused through stdin; the guards after them stay allowed
+test("Bash: a line continuation inside double quotes reads as nothing, so the flag it hides is judged", { timeout: 30000 }, () => {
+  refusesAll(['git commit -m x "--no-\\nverify"', 'git "comm\\nit" -n'], "Bash", SKIPS);
+});
+
+test("refuses a git hook skip behind a wrapper option given abbreviated or in a short cluster", { timeout: 90000 }, () => {
+  refusesAll(["timeout --k 1 5 git commit -n", "timeout -vk 1 5 git commit -n", "nice --adj 5 git commit -n",
+    "env --u X git commit -n", "stdbuf --out L git commit -n", "xargs -0n 1 git commit -n", "sudo -Eu root git commit -n"], "Bash", SKIPS);
+});
+
+test("refuses a git hook skip behind env's lone - (its -i)", { timeout: 30000 }, () => {
+  refusesAll(["env - git commit -n"], "Bash", SKIPS);
+});
+
+test("refuses a git hook skip behind a wrapper given by path or escaped", { timeout: 30000 }, () => {
+  refusesAll(["/usr/bin/env git commit -n", "\env git commit -n", "/usr/bin/timeout 5 git commit -n"], "Bash", SKIPS);
+  refusesAll(["\\env git commit -n", "env.exe git commit -n", "C:\\x\\timeout.exe 5 git commit -n"], "PowerShell", SKIPS);
+});
+
+test("refuses xargs git with no subcommand written, or with config, since stdin supplies the words", { timeout: 30000 }, () => {
+  refusesAll(["echo commit -n | xargs git", "echo core.hooksPath x | xargs git config"], "Bash", XARGS);
+});
+
+test("PowerShell: a lone CR ends the statement, so the git call after it is judged", { timeout: 30000 }, () => {
+  refusesAll(["echo x\rgit commit -n"], "PowerShell", SKIPS);
+});
+
+test("refuses a git hook skip split by a whitespace PowerShell splits on, under both tools", { timeout: 90000 }, () => {
+  const commands = ["\u00a0", "\u2003", "\f", "\v", "\u2028", "\u0085"].map((blank) => `git commit${blank}-n`);
+  refusesAll(commands, "PowerShell", SKIPS);
+  refusesAll(commands, "Bash", SKIPS);
+});
+
+test("a wrapped harmless call, wrapper words as data, a here-doc message and xargs echo stay allowed", { timeout: 60000 }, () => {
+  allowsAll(["timeout 5 git status", 'git commit -m "use timeout 5"', "echo nohup", "xargs echo",
+    "git commit -m \"$(cat <<'EOF'\nfix: the hook\n\nA second line about timeout 5.\nEOF\n)\"",
+    "git commit -F - <<'EOF'\nfix: the hook\n\nA second line.\nEOF"], "Bash");
+  allowsAll(["git commit -m 'a\u00a0-n'"], "PowerShell");
+});

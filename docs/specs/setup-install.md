@@ -181,7 +181,11 @@ Hook unwrap (#388, `test/hook-unwrap.test.js`; owner Q&A 01-12): one shared `unw
   an escaped line break (a continuation, CRLF too) reads as nothing; timeout's duration is one word whatever its form
   (`inf`, `+1`, `' 1'`); no or an unknown `tool_name` is read both ways, refused if either refuses; the raw-text pass
   skips `exec` and `sudo`; a hook-guarded git subcommand (commit, push, merge, rebase, am, cherry-pick) behind `xargs`
-  is refused, since xargs appends words from stdin.
+  is refused, since xargs appends words from stdin. Round 2 (#391): a Bash continuation inside double quotes reads
+  as nothing; a wrapper option abbreviated (`--k`, `--adj`) or in a short cluster (`-vk`, `-0n`, `sudo -Eu`) takes its
+  value like gitFlag does; env's lone `-` is skipped; a wrapper given by path, escaped or as `.exe` is unwrapped;
+  `xargs git` with no subcommand or with `config` is refused; a lone CR ends a PowerShell statement, and NBSP, the
+  Unicode spaces, FF, VT, U+2028 and U+0085 split words under both tools.
 Test files: `test/setup-install.test.js`, `test/setup-install-deny.test.js`, `test/hook-unwrap.test.js`
 The real run: per part, through Claude Code in a fresh repo (setup, update from chat, PATH in your own PowerShell, the
   dev tag on this repo, a suggested tool installed).
@@ -224,3 +228,4 @@ ALLOW gains `git status *` and the exact fetch/branch commands (32 rules; owner 
 #388 tests first: commit "Tests first: #388 hook unwrap (failing)" (`test/hook-unwrap.test.js`, 9 failing).
 #388 built (01-12): `unwrap(words)` in `scripts/hooks/git-flags-parse.js` serves both passes; `parse` (shell-traps),
 `rawCalls` and `plain` take the hook's `tool_name`: PowerShell escapes with the backtick only. The real run remains open.
+#391 tests first: commit "Tests first: #391 git-flags bypasses (failing)" (`test/hook-unwrap.test.js`, 7 failing).
