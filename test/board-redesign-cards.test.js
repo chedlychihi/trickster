@@ -133,3 +133,64 @@ test("card PR chip: shown while its PR is in the open read, none for a merged PR
   assert.doesNotMatch(text(cardOf(open, 7)), /PR #12/, "#7's PR is not in the open read: merged");
   assert.match(text(cardOf(drawn(null), 7)), /PR #12/, "an unknown read hides nothing");
 });
+
+// #385 (docs/specs/board-redesign-part2.md "Card description"): a rich card shows the story's details under its title in
+// `[data-card-desc]`, the whole text in its title, clamped to 2 lines by the dashboard CSS; no details: no element.
+const DETAILS = "Search must rank exact matches first, then prefix matches, then the rest by how recently the item was sold; ties keep the catalogue order";
+const descOf = (page, id) => oneByAttr(cardOf(page, id), "data-card-desc");
+
+test("card description: a card with details shows them whole under the title, the full text in its title", async (t) => {
+  const where = board3(t);
+  where.patch(6, { details: DETAILS });
+  const card = cardOf(await get(await serve(t, where.main)), 6);
+  const desc = oneByAttr(card, "data-card-desc");
+  assert.equal(text(desc), DETAILS);
+  assert.equal(attr(desc, "title"), DETAILS);
+  assert.ok(card.indexOf("card-title") < card.indexOf("data-card-desc"), "the title, then the description");
+});
+
+test("card description: a card without details has no description element", async (t) => {
+  const where = board3(t);
+  where.patch(7, { details: "" });
+  const page = await get(await serve(t, where.main));
+  assert.equal(byAttr(cardOf(page, 6), "data-card-desc").length, 0, "no details: no element");
+  assert.equal(byAttr(cardOf(page, 7), "data-card-desc").length, 0, "empty details: no element");
+});
+
+test("card description: details of only whitespace draw no element, other details are trimmed", async (t) => {
+  const where = board3(t);
+  where.patch(6, { details: "  \n\t " });
+  where.patch(7, { details: `  ${DETAILS}\n` });
+  const page = await get(await serve(t, where.main));
+  assert.equal(byAttr(cardOf(page, 6), "data-card-desc").length, 0, "whitespace only: no element");
+  assert.equal(text(descOf(page, 7)), DETAILS, "the text is trimmed");
+  assert.equal(attr(descOf(page, 7), "title"), DETAILS, "the title is trimmed");
+});
+
+test("card description: a Next row shows no description", async (t) => {
+  const where = board3(t);
+  where.patch(4, { details: DETAILS });
+  const card = cardOf(await get(await serve(t, where.main)), 4);
+  assert.match(card, /next-row/, "#4 is a Next row");
+  assert.equal(byAttr(card, "data-card-desc").length, 0);
+});
+
+test("card description: HTML in the details is escaped in the text and in the title", async (t) => {
+  const where = board3(t);
+  const html = `Fix <img src=x onerror="alert(1)"> & 'quotes'`;
+  where.patch(6, { details: html });
+  const page = await get(await serve(t, where.main));
+  const desc = descOf(page, 6);
+  assert.doesNotMatch(page, /<img src=x/, "no raw tag on the page");
+  assert.equal(text(desc), html, "the text reads as written");
+  assert.equal(attr(desc, "title"), lib("dashboard", "html.js").esc(html), "the title is escaped");
+});
+
+test("card description: the dashboard CSS clamps it to 2 lines", async (t) => {
+  const { nodes, PAGE, own } = require("./helpers/cascade");
+  const where = board3(t);
+  where.patch(6, { details: DETAILS });
+  const node = nodes(cardOf(await get(await serve(t, where.main)), 6), [PAGE]).find((one) => /\sdata-card-desc[\s=>]/.test(one.start));
+  assert.ok(node, "the description element");
+  assert.equal(own(node.chain)["-webkit-line-clamp"], "2");
+});
