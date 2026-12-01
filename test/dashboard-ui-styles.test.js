@@ -60,3 +60,27 @@ test("no declaration is overridden by a later rule with the same selector and pr
   });
   assert.deepEqual(overridden, [], "declarations a later rule of the same selector overrides");
 });
+
+// ---------- part 2: tokens one source (Spec values: --fs-1..13, --r-1..7, --radius, --r-pill; one SHEETS list)
+const FONT_PX = [8, 10, 10.5, 11, 11.5, 12, 12.5, 13, 14, 14.5, 15, 16, 18];
+const RADIUS_PX = [2, 3, 4, 5, 6, 7, 8];
+
+test("the generated :root holds the font-size and radius tokens with the spec's values", T, () => {
+  const root = require(path.join(DASH, "tokens.js")).rootCss().replace(/\s+/g, "");
+  const want = [...FONT_PX.map((px, i) => `--fs-${i + 1}:${px}px`), ...RADIUS_PX.map((px, i) => `--r-${i + 1}:${px}px`), "--radius:10px", "--r-pill:999px"];
+  assert.deepEqual(want.filter((one) => !root.includes(one)), [], "tokens missing from rootCss()");
+});
+
+test("no served sheet writes a font-size or radius literal equal to a token (each is its var())", T, () => {
+  const tokenOf = { font: new Set(FONT_PX.map(String)), radius: new Set([...RADIUS_PX, 10, 999].map(String)) };
+  const literals = SHEETS.flatMap(({ name, css }) => [...css.matchAll(/(?<![\w-])(font-size|font|[\w-]*radius)\s*:([^;{}]*)/g)]
+    .filter(([, prop, value]) => [...value.matchAll(/(?<![\w.-])(\d+(?:\.\d+)?)px/g)].some(([, px]) => tokenOf[/radius/.test(prop) ? "radius" : "font"].has(px)))
+    .map(([whole]) => `${name}: ${whole.trim()}`));
+  assert.deepEqual(literals, [], "literals that equal a token");
+});
+
+test("SHEETS is the one list: the old sheets, then ui.css and ui-pages.css; the cascade helper reads look, board, ui, ui-pages from it", T, () => {
+  assert.deepEqual(shell.SHEETS, ["look.css", "board.css", "board-truth.css", "panel.css", "ui.css", "ui-pages.css"]);
+  for (const name of shell.SHEETS) assert.ok(fs.existsSync(path.join(DASH, "assets", name)), `${name} exists`);
+  assert.deepEqual(require("./helpers/cascade").SHEETS, ["look.css", "board.css", "ui.css", "ui-pages.css"]);
+});
