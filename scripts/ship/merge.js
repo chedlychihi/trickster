@@ -74,7 +74,7 @@ function redGate(ctx, story, pr, error) {
   const lane = error.red?.lane, tests = (error.red?.tests || [])[0];
   const problem = error.conflict ? { signal: "merge-conflict", subject: error.conflict.base, cause: `PR #${pr.number} conflicts with ${error.conflict.base}`, evidence: error.conflict.files.join(", ") }
     : lane && { signal: "merge-gate", subject: `PR #${pr.number}`, cause: `merge gate red: lane ${lane}`, evidence: `lane ${lane}${tests ? `: ${tests}` : ""}; log ${path.join(ctx.state, "runs.jsonl")}` };
-  if (problem) require("../story/retro-log").recordFor(ctx, [{ ...problem, by: "merge" }], { story: story?.id });
+  if (problem) require("../story/retro-record").recordFor(ctx, [{ ...problem, by: "merge" }], { story: story?.id });
 }
 
 async function main(args, cwd = process.cwd()) {

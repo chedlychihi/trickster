@@ -37,7 +37,7 @@ const changesBefore = (ctx, id, role) => (ctx.store.read().items.find((one) => o
 function flush(ctx) {
   const list = ctx.problems || [];
   ctx.problems = [];
-  if (list.length) try { require("../story/retro-log").recordProblems(ctx.store, list, { lockMs: 2000 }); } catch { /* recordProblems never throws; a bad require is not the hook's failure */ }
+  if (list.length) try { require("../story/retro-log").recordProblems(ctx.store, list, { lockMs: 2000 }); } catch (error) { process.stderr.write(`retro entry not recorded: ${error.message}\n`); }
 }
 
 module.exports = { handoffOf, branchHead, problem, rounds, changesBefore, flush };

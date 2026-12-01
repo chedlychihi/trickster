@@ -39,7 +39,7 @@ function stateFile() {
 
 /** The matched failure as a retro entry (#395): the entry's id, the command's first 120 characters and the matched line; never throws */
 function recordFailure(payload, hit) {
-  const record = require("../story/retro-log").hookRecorder(process.env.CLAUDE_PROJECT_DIR || payload.cwd || process.cwd());
+  const record = require("../story/retro-record").hookRecorder(process.env.CLAUDE_PROJECT_DIR || payload.cwd || process.cwd());
   record([{ signal: "failed-command", subject: hit.id, cause: `a command failed with a known error: ${hit.id}`, evidence: `${String(payload.tool_input?.command || "").slice(0, 120)} => ${hit.line}`, by: "hook" }]);
 }
 

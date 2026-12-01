@@ -96,44 +96,10 @@ function storyOf(store, { story, branch } = {}) {
   try { return require("./check-story").storyFor(store.read().items, { branch }, store.clone())?.id ?? null; } catch { return null; }
 }
 
-/** Problems of a tool run (check, ship, merge: ctx has root, config, branch) recorded; never throws, never changes the run */
-function recordFor(ctx, problems, { story, ...options } = {}) {
-  try {
-    const store = require("./store").openStore(ctx.root, { config: ctx.config });
-    const found = storyOf(store, { story, branch: ctx.branch });
-    return recordProblems(store, problems.map((one) => ({ story: found, ...one })), options);
-  } catch (error) { return giveUp({}, error.message); }
-}
-
 /** A forced fact (fact --force, set --force) as a problem on its story: the fields forced (else the fact's kind), the reason */
 function forced(store, fact) {
   const subject = Object.keys(fact.data?.fields || {}).join(", ") || fact.kind;
   recordProblems(store, [{ story: fact.story, signal: "forced-fact", subject, cause: `forced: ${subject}`, evidence: `${fact.data?.reason || "no reason"} (by ${fact.by || "claude"})`, by: "story" }]);
-}
-
-/** A hook's recorder: record(problems, { story }) with one lock deadline for the whole hook run (HOOK_LOCK_MS), none outside a trickster project; never throws */
-function hookRecorder(root) {
-  const run = {};
-  return (problems, { story } = {}) => {
-    try {
-      if (run.failed || !require("../lib/config").loadConfig(root)) return { ok: true };
-      const store = require("./store").openStore(root);
-      let branch = null;
-      if (story === undefined) try { branch = require("node:child_process").execFileSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], { cwd: root, encoding: "utf8", windowsHide: true, timeout: 10000, stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { /* no branch: the session's story */ }
-      const found = storyOf(store, { story, branch });
-      return recordProblems(store, problems.map((one) => ({ story: found, ...one })), { lockMs: HOOK_LOCK_MS, run });
-    } catch (error) { return giveUp(run, error.message); }
-  };
-}
-
-/** `trickster hook <name>` exited 2: an agent's blocked call (its input has agent_id) is a problem; the main conversation's is not; unreadable input records nothing */
-function blocked(name, input, stderr) {
-  let data;
-  try { data = JSON.parse(Buffer.from(input).toString("utf8")); } catch { return; }
-  if (!data?.agent_id) return;
-  const role = String(data.agent_type || data.agent_id).replace(/^[\w.-]+:/, "");
-  hookRecorder(process.env.CLAUDE_PROJECT_DIR || data.cwd || process.cwd())([{ signal: "blocked-tool", subject: name, cause: `${name} blocked a ${data.tool_name || "tool"} call of ${role}`,
-    evidence: `${role}: ${String(stderr).split(/\r?\n/).find((line) => line.trim()) || "no message"}`, by: "hook" }]);
 }
 
 /** The retro's gathered problems: every open entry, the most repeated first */
@@ -175,4 +141,4 @@ function close(store, report) {
   return done.error ? done : { closed, left: wanted.length - closed };
 }
 
-module.exports = { SIGNALS, TITLE, safe, recordProblems, recordFor, hookRecorder, blocked, storyOf, forced, openProblems, oldProblemStories, close };
+module.exports = { SIGNALS, TITLE, safe, recordProblems, giveUp, HOOK_LOCK_MS, storyOf, forced, openProblems, oldProblemStories, close };

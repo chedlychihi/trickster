@@ -16,7 +16,7 @@ function read(file) {
 function recordRed(ctx, kind, { red, reason, story }) {
   const log = path.join(ctx.state, "runs.jsonl");
   const rows = red?.length ? red : [{ lane: kind === "ship" ? "ship" : reason || "check", text: reason || "red" }];
-  require("../story/retro-log").recordFor(ctx, rows.map((one) => ({ signal: `red-${kind}`, subject: one.lane, cause: `${kind} red: ${one.lane}`, evidence: `${one.test || one.text || "red"}; log ${log}`, by: kind })), { story });
+  require("../story/retro-record").recordFor(ctx, rows.map((one) => ({ signal: `red-${kind}`, subject: one.lane, cause: `${kind} red: ${one.lane}`, evidence: `${one.test || one.text || "red"}; log ${log}`, by: kind })), { story });
 }
 function appendRun(ctx, kind, { sha, lanes = [], status = "red", reason, started, red, story }) {
   const file = path.join(ctx.state, "runs.jsonl");

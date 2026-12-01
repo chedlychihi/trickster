@@ -75,7 +75,7 @@ async function ship(ctx, opts) {
     if (early) return early;
     const sync = syncBase(ctx.root, base);
     sha = source(ctx.root).sha;
-    if (sync.conflicts) require("../story/retro-log").recordFor(ctx, [{ signal: "merge-conflict", subject: base, cause: `ship stopped: conflict with origin/${base}`, evidence: sync.conflicts.join(", "), by: "ship" }], { story: opts.story });
+    if (sync.conflicts) require("../story/retro-record").recordFor(ctx, [{ signal: "merge-conflict", subject: base, cause: `ship stopped: conflict with origin/${base}`, evidence: sync.conflicts.join(", "), by: "ship" }], { story: opts.story });
     if (sync.conflicts) return stop(3, `Conflict with origin/${base}: ${sync.conflicts.join(", ")}. Resolve the merge, then ship again`);
     Object.assign(ctx, context(ctx.root));
     step("sync", "green");
