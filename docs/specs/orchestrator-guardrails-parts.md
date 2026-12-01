@@ -53,6 +53,19 @@ Each part's tests are its PR's first commit (`Tests first: …`), verified faili
   otherwise, the question left open.
 - Away: `awayPlan` skips a story with an open round-cap question (stage stays Review) and plans the next one; Away
   never auto-ships such a story.
+Test contract (the tests at 6b163c2 hold the build to it; it wins over the lines above where they differ):
+- `rounds(facts, steps, log)` in `route.js` (the story's facts, steps and log entries).
+- The round-cap question step the hook writes carries `by: "hook"`; any other question step never resets.
+- A reset: that step done by the owner with an answer whose first word is more, accept, split or drop, plus a
+  `decision` log entry with source owner and `at` equal to the step's `doneAt`; or a `merged` fact not `via:
+  forced`. A verdict at exactly `doneAt` counts after the reset.
+- A BLOCKED whose report lists `file:line` findings counts as CHANGES; a bare BLOCKED does not count.
+- A lens verdict counts only when its `[lens=]` equals the brief's `Lens:` line; a lens on one side only (the
+  verdict or the brief) fails closed.
+- `story answer` from a subagent (fact-guard on an `agent_id` input, the call log) is refused for every question,
+  not only a round-cap one.
+- Only the dashboard answer to a round-cap question needs the same-origin bar; other dashboard answers keep
+  today's token check.
 Tests (`test/journeys/guardrails-rounds.test.js`, `test/work-router.test.js` unit):
 - CHANGES rounds on three shas → one question step and a needs-you line; two roles' CHANGES on one sha → one round;
   BLOCKED (no finding), CHANGES, BLOCKED (no finding), CHANGES → no question; one more CHANGES → the question.

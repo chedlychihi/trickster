@@ -121,6 +121,8 @@ Config keys, their defaults and the migration (the behaviour per part: the parts
 - Spend numbers (Part 7) are as good as #26's estimates.
 - A script that edits the story store or the facts file directly (not through the CLI) can fake an answer or a
   reset; the gates read what the store says.
+- Part 0 has no test row yet for an extension's own review agent, for HTML escaping of findings, or for clipping
+  findings in Inbox titles; they go to a later part.
 - The agent-stop hook stays fail open: when it fails, no verdict fact and no question are written for that stop
   (a `hook-failed` fact is); the next stop or start recomputes `rounds()` from the facts that exist.
 
