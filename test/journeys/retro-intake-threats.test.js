@@ -171,3 +171,32 @@ test("agents-status with the lock held and two signals in one stop waits for the
   assert.ok(notRecorded(done.stderr).length >= 1, "the signals could not be recorded");
   assert.ok(notRecorded(done.stderr).length <= 1, done.stderr);
 });
+
+// ---- 6: fix round 1 (security CHANGES): the agent is found by the call log, secrets are scanned before any clip
+
+test("a subagent known only from the call log is refused a non-correction signal; its correction and the main conversation's other signal work", (t) => {
+  const p = intake(t);
+  const calls = path.join(p.state, "hook-calls.jsonl");
+  fs.writeFileSync(calls, `${JSON.stringify({ at: new Date(Date.now() - 3000).toISOString(), agent: "builder", cwd: p.main, cmd: null })}\n`);
+  const log = (signal) => p.log(1, signal, "git-flags");
+  const refused = log("blocked-tool");
+  assert.notEqual(refused.status, 0, refused.stdout);
+  assert.match(refused.stderr, /correction/);
+  assert.deepEqual(p.entries(), []);
+  assert.equal(log("correction").status, 0);
+  assert.equal(p.entries()[0].by, "builder");
+  fs.rmSync(calls);
+  assert.equal(log("blocked-tool").status, 0, "the main conversation writes any signal");
+});
+
+test("a token split across the 120-character cut of a failed command is stored as [redacted]", (t) => {
+  const p = intake(t);
+  const command = `curl https://example.test/${"x".repeat(80)} -H "Authorization: Bearer ${TOKEN}"`;
+  assert.ok(command.indexOf(TOKEN) < 120 && command.indexOf(TOKEN) + TOKEN.length > 120, "the token crosses the cut");
+  p.hook("known-errors", { hook_event_name: "PostToolUseFailure", session_id: "s1", tool_name: "Bash", tool_input: { command }, error: "Cannot find module 'left-pad'" },
+    { TRICKSTER_KNOWN_ERRORS_STATE: path.join(p.dir, "seen.json") });
+  const [entry] = p.entries().filter((one) => one.signal === "failed-command");
+  assert.ok(entry, JSON.stringify(p.entries()));
+  assert.ok(!stories(p).includes("ghp_"), "no part of the token is stored");
+  assert.match(entry.evidence, /\[redacted\]/);
+});
