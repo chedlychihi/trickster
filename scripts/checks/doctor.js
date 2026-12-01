@@ -1,3 +1,4 @@
+// `trickster doctor` flag checks (--secrets, --packages, --specs, --docs-impact) run on their own.
 const { loadConfig, withDefaults } = require("../lib/config");
 const FLAGS = ["--secrets", "--packages", "--specs", "--docs-impact"];
 

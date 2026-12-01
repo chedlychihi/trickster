@@ -1,3 +1,4 @@
+// Secret scan: changed text checked for tokens, keys and env files.
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");

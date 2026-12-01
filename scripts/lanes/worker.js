@@ -1,3 +1,4 @@
+// Lane worker: runs one lane command as a child, streams its output and reports its result.
 const path = require("node:path");
 const { spawn, spawnSync } = require("node:child_process");
 const { exitWithParent, pidAlive } = require("../lib/parent-watch");

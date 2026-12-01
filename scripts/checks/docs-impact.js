@@ -1,3 +1,4 @@
+// Docs impact check: changed code files whose mapped docs (runtime.docsMap) were not changed too.
 const { under, slash, changedFiles } = require("./files");
 
 function docsImpact(files, docsMap) {

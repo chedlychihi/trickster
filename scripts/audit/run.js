@@ -9,16 +9,18 @@ const { scanDocs } = require("./doc-templates");
 const Near = require("./near-copies");
 const Quality = require("./test-quality");
 const { longDocs } = require("./doc-lines");
+const Smells = require("./smells");
+const { hygiene } = require("./docs-hygiene");
 
 /** The .js files under the scan roots: [{ file, text }] (node_modules and dot folders skipped) */
-function sourcesOf(root, roots) {
+function sourcesOf(root, roots, pattern = /\.(c|m)?js$/) {
   const files = [];
   const walk = (folder) => {
     for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
       if (entry.name === "node_modules" || entry.name.startsWith(".")) continue;
       const full = path.join(folder, entry.name);
       if (entry.isDirectory()) walk(full);
-      else if (/\.(c|m)?js$/.test(entry.name)) files.push({ file: path.relative(root, full).replace(/\\/g, "/"), text: fs.readFileSync(full, "utf8") });
+      else if (pattern.test(entry.name)) files.push({ file: path.relative(root, full).replace(/\\/g, "/"), text: fs.readFileSync(full, "utf8") });
     }
   };
   for (const one of roots) if (fs.existsSync(path.join(root, one))) walk(path.join(root, one));
@@ -36,6 +38,7 @@ function audit(root, config, { update = false, baselines, timeoutLanes = [] } = 
   try { scripts = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).scripts || {}; }
   catch (error) { if (error.code !== "ENOENT") throw error; }
   const quality = Quality.measure(sourcesOf(root, ["test"]), config, scripts, timeoutLanes);
+  const smells = Smells.count(sourcesOf(root, config.runtime.scanRoots || [], /\.((c|m)?js|json)$/));
   const counts = {};
   for (const copy of copies) counts[copy.file] = (counts[copy.file] || 0) + 1;
   const updated = [];
@@ -47,14 +50,21 @@ function audit(root, config, { update = false, baselines, timeoutLanes = [] } = 
     const qualityBefore = read("testQuality");
     const qualityNext = Object.fromEntries(Object.entries(quality).map(([key, count]) => [key, Math.min(count, qualityBefore[key] ?? count)]));
     if (Baseline.write("testQuality", qualityNext, root)) updated.push("testQuality");
+    const smellsBefore = read("codeSmells");
+    const smellsNext = Object.fromEntries(Object.entries(smells).map(([key, count]) => [key, Math.min(count, smellsBefore[key] ?? count)]));
+    if (Baseline.write("codeSmells", smellsNext, root)) updated.push("codeSmells");
   }
   const nearBase = read("nearCopies");
   const qualityBase = read("testQuality");
+  const smellBase = read("codeSmells");
   const findings = [
     ...Sizes.docProblems(sizes, read("docSizes")),
     ...scanDocs(root),
     ...longDocs(root, config),
     ...copies.filter((copy) => counts[copy.file] > (nearBase[copy.file] || 0)).map((copy) => ({ file: copy.file, text: `${copy.file}: ${Near.describe(copy)}: pass the variant as data to the existing function (skill reuse-first)` })),
+    ...Object.entries(smells).filter(([key, count]) => count > (smellBase[key] || 0))
+      .map(([key, count]) => ({ file: key.slice(0, key.lastIndexOf(":")), text: `${key.slice(0, key.lastIndexOf(":"))}: ${count} ${key.slice(key.lastIndexOf(":") + 1)}, baseline ${smellBase[key] || 0}` })),
+    ...hygiene(root, sourcesOf(root, config.runtime.scanRoots || [])),
     ...Object.entries(quality).filter(([key, count]) => count > (qualityBase[key] || 0))
       .map(([key, count]) => ({ file: key.slice(0, key.lastIndexOf(":")), text: `${key}: ${count} call sites, baseline ${qualityBase[key] || 0} (rule test-quality)` })),
   ];

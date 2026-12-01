@@ -1,3 +1,4 @@
+// The cheap gates of `trickster check`: feature tests, secret scan and the other no-lane checks run before the lanes.
 const fs = require("node:fs");
 const path = require("node:path");
 const { inspectFeatureTests, baseRef } = require("./feature-tests");

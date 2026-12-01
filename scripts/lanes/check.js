@@ -1,3 +1,4 @@
+// `trickster check`: plans the lanes of a change, runs them, records and prints the result.
 const { cleanState } = require("../lib/retention");
 const { isApproved, approve } = require("./approval");
 const { DEFAULT_CHECK, unapprovedLanes, unapprovedText } = require("./unapproved");
@@ -12,6 +13,7 @@ const { recordBuilt } = require("../checks/tool-facts");
 const Status = require("../ship/status");
 const { appendRun } = require("../lib/runs");
 const { checkRecord } = require("./check-record");
+const { slowestLine } = require("./slowest");
 const { cpuCap, capWarning, capReason } = require("../lib/cpu");
 
 function options(args) {
@@ -28,7 +30,7 @@ function options(args) {
   return result;
 }
 
-async function lanes(ctx, plan, { failFast = false } = {}) {
+async function lanes(ctx, plan, { failFast = false, times = [] } = {}) {
   const { root, config, trust } = ctx;
   const pass = config.env.pass;
   const cache = cacheFor(trust, config.state.retentionDays);
@@ -50,6 +52,7 @@ async function lanes(ctx, plan, { failFast = false } = {}) {
       result = await runCachedLane(root, lane, { trust, pass, cache, noCache: plan.noCache, signal: run.signal, onTail: (lines) => run.tail(index, lines) });
     }
     if (cap.capped && result.reason) result.reason = capReason(result.reason, cap);
+    if (result.fileTimes) { times.push(result.fileTimes); delete result.fileTimes; }
     run.end(index, result);
     console.log(`${lane.name}: ${result.status}${result.reason ? ` ${result.reason}` : ""} (${result.seconds.toFixed(3)}s)`);
   } } finally { run.close(); }
@@ -67,6 +70,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     throw new Error(`prGate.localCheck ${JSON.stringify(localCheck)} runs trickster check inside the check: use "trickster check" or a custom command`);
   const started = Date.now();
   const before = source(ctx.root);
+  const times = [];
   let names = [], code = 1, certified = false, stopped = false, reason;
   try {
     const unapproved = unapprovedLanes(ctx, opts);
@@ -95,7 +99,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     const saved = approved && !before.dirty && !opts.all && !opts.lane && Status.reusable(ctx, before.sha, checked);
     if (saved) console.log(`Reused green check of ${before.sha}`);
     else {
-      const results = await lanes(ctx, plan, { failFast: opts.failFast });
+      const results = await lanes(ctx, plan, { failFast: opts.failFast, times });
       if (stopped = results.some((item) => item.status === "stopped")) return { code, sha: before.sha, lanes: names };
       if (custom && !results.some((item) => item.status === "red")) {
         const result = await runLane(ctx.root, { name: "local-check", command: ctx.config.prGate.localCheck }, { trust: ctx.trust, pass: ctx.config.env.pass, keep: ["TRICKSTER_HEAVY_HELD"] }); // it may run trickster check itself
@@ -124,6 +128,8 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     code = 0;
     return { code, sha: before.sha, lanes: names };
   } finally {
+    const slowest = slowestLine(times);
+    if (slowest) console.log(slowest);
     if (code !== 0 && !certified) Status.invalidate(ctx, before.sha);
     appendRun(ctx, "check", { sha: before.sha, lanes: names, status: code === 0 ? "green" : stopped ? "stopped" : "red", reason, started });
   }

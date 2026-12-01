@@ -1,3 +1,4 @@
+// Dashboard Codex section: the jobs and their cards as escaped HTML.
 const { esc } = require("./html");
 const { settings } = require("../codex/settings");
 const { readJob } = require("../codex/jobs");

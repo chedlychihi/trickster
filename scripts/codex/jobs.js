@@ -1,3 +1,4 @@
+// Codex job records: read, write and list the jobs of a project under its state folder.
 const fs = require("node:fs");
 const path = require("node:path");
 const { readJson, writeJson } = require("../lib/artifacts");
