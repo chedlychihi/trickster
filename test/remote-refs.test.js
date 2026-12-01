@@ -65,9 +65,12 @@ test("ship syncBase merges origin's branch into the head, never the commit of a 
 });
 
 /** `trickster doctor` in the project, its pinned copy in place → stdout and stderr */
-function doctor(p) {
+function doctorRun(p) {
   saveCopy(p.main);
-  const run = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "doctor"], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000 });
+  return spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "doctor"], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000 });
+}
+function doctor(p) {
+  const run = doctorRun(p);
   return `${run.stdout}\n${run.stderr}`;
 }
 
@@ -93,4 +96,21 @@ test("doctor names no tag when none shadows the base", (t) => {
   const said = doctor(p);
   assert.match(said, /config: valid/, said);
   assert.doesNotMatch(said, /\btag\b.*\bmain\b/i, said);
+});
+
+test("doctor's tag warning has the spec's wording and keeps exit code 0", (t) => {
+  const p = remoteProject(t);
+  tagElsewhere(p, "origin/main", p.start, "tag.txt");
+  const run = doctorRun(p);
+  const said = `${run.stdout}\n${run.stderr}`;
+  assert.match(said, /^warning: tag origin\/main: a tag shadows the base branch; delete or rename it$/m, said);
+  assert.equal(run.status, 0, said);
+});
+
+test("doctor's tag check is skipped when git tag fails", (t) => {
+  const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "trk tag é "));
+  t.after(() => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {} });
+  fs.writeFileSync(path.join(dir, ".git"), "gitdir: nowhere\n"); // a broken repository: every git call fails
+  const notes = lib("checks/doctor.js").tagNotes(dir, { branches: { base: "main" } });
+  assert.deepEqual(notes, []);
 });
