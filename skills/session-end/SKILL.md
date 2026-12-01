@@ -18,7 +18,7 @@ Leave the story list as the whole state: the next session runs `orchestrate` and
    (`story sweep`); nothing closes on its own.
 3. **Next ranked.** The confirmed plan's path left (skill `orchestrate`, `plan.md`) saved as the batch, in order:
    `trickster story batch set "<date> next" <ids…> --goal "<goal>"`.
-4. **Cleanup.** The session's problems are already on their stories (`retro` log entries: a red check, a forced fact,
+4. **Cleanup.** The session's problems are already on their stories (retro log entries: a red check, a forced fact,
    a refused brief, each recorded by its tool or hook). Check only the conversation-only ones (an owner correction, a
    wrong brief) were logged: `trickster story retro log [<id>] --signal correction --subject <rule> --cause "…" --evidence "…"`.
    No Inbox ideas, no links. Merged worktrees and branches removed (skill `project-cleanup`).
