@@ -204,12 +204,18 @@ test("refuses a runner on a line with a substitution, whatever grammar the subst
     `x=$(cat <<EOF\nhi\nEOF)\n${PUSH}`,
     `echo $((1<<EOF\n))\n${PUSH}\nEOF`,
     `echo \`true # <<EOF\n\`\n${PUSH}\nEOF`,
+    // security review at 8b64aa0: a << in quotes or a <<< is no heredoc opener, so no body is stripped
+    `echo '<<EOF' "$(true # )\n${PUSH})"\nEOF=1`,
+    `echo "<<EOF $(true # )\n${PUSH})"\nEOF=1`,
+    `cat <<<EOF "$(true # )\n${PUSH})"\nEOF=1`,
+    // a commit message naming a runner call and a trigger word is refused (use git commit -F <file>)
+    `git commit -m "$(cat <<'EOF'\nrun ${PUSH}\nEOF\n)"`,
   ], "Bash", nested("git", "(?:sh|eval)"));
 });
 
 test("passes a line with a substitution and no runner call (Decision 3, kept passing)", { timeout: 60000 }, () => {
   allowsAll(["git status", 'cd "$(git rev-parse --show-toplevel)"', 'cd "$(git rev-parse --show-toplevel)" && node --test x',
-    "git commit -m \"$(cat <<'EOF'\nfix: case x in x) sh -c 'git push'; esac; eval `x` $(y) # ' \"\nEOF\n)\"",
+    "git commit -m \"$(cat <<'EOF'\nfix: the case x in x) branch; esac, a $(y) and a # note\nEOF\n)\"",
     "git add . && git commit -m \"$(cat <<'EOF'\nmsg\nEOF\n)\" && git push"], "Bash");
   allowsAll(["git add .; git commit -m \"a`nb\""], "PowerShell");
 });

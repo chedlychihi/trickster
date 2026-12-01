@@ -107,7 +107,8 @@ real gate. A new nesting form found later goes on this list, not into a deeper r
   that also holds a runner name anywhere and a trigger word anywhere is refused, whether or not the runner runs the
   guarded command: `eval "$(ssh-agent -s)" && git push`, `node -e … && git commit -m "$(…)"`,
   `git rebase -x 'npm test' $(…)`, `git add . src && git commit -m "$(…)"` (a `.` with a word after it is a runner).
-  A heredoc whose opener line has a `#` or `((` before the `<<`, or whose delimiter line never comes, is read whole.
+  A commit message (a heredoc body) that names a runner call and a trigger word is refused too, e.g. a body with
+  `sh -c` and `git push`: write it with `git commit -F <file>`.
 - Fix round 1 security review (owner: best effort, the runner set is not widened):
   - quote desync: a `'` inside a Bash `#` comment opens a quote, so the lines after it go unread
     (`echo hi # don't` + newline + `git commit -n -m x`), and so does an ANSI-C quote (`echo $'\'' ; sh -c '…'`);
@@ -191,17 +192,16 @@ real gate. A new nesting form found later goes on this list, not into a deeper r
 2. git-flags is a best-effort speed bump with the Known limits list; the merge gate (which re-runs the checks on the
    PR head) is the real gate. New nesting forms go on Known limits, not into a deeper reading.
 3. Substitution backstop, fail closed (owner 01-12, after five security rounds on grammar inside `$(…)`): when the
-   line, its heredoc bodies stripped as today, holds `$(` or a backtick, the whole line is read once more as one flat
+   line, heredoc bodies included (never stripped: owner 01-12, after the security review at 8b64aa0), holds `$(` or a backtick, the whole line is read once more as one flat
    scope, with no quote, bracket, `case` or comment tracking: a runner call (the Runners set, an interpreter only with
    its code option, glued or not) anywhere plus a trigger word (with its condition) anywhere refuses with the
    plain-form message. The `case`/`esac` tracking of fix rounds 3-4 is removed. Kept passing: `git status`,
    `cd "$(git rev-parse --show-toplevel)"`, `cd "$(…)" && node --test x`, `git commit -m "$(cat <<'EOF' … EOF)"`
-   with any body. Threats before tests: the security reviewer checks this spec and the failing tests against the
+   with a plain body. Threats before tests: the security reviewer checks this spec and the failing tests against the
    threat classes (grammar inside `$(…)`: case, `{ }`, functions, if/while, comments, quotes inside substitutions)
    before the build; later reviews judge only against these classes and Known limits.
-   Pre-build check (c2bfc7e): for the backstop, a heredoc body is stripped only when its opener line has no `#` and
-   no `((` before the `<<`, and only up to the first line that starts with its delimiter; otherwise the body stays in
-   the flat scope. The `.` runner counts only with a word after it (`git add . && git commit -m "$(cat <<'EOF' …)" &&
+   Heredoc bodies are never stripped (a `<<` inside quotes or `<<<` fooled every stripper): the body is part of the flat
+   scope. The `.` runner counts only with a word after it (`git add . && git commit -m "$(cat <<'EOF' …)" &&
    git push` and PowerShell ``git add .; git commit -m "a`nb"`` pass). Known false refusals (accepted):
    `eval "$(ssh-agent -s)" && git push`, `node -e … && git commit -m "$(…)"`, `git rebase -x 'npm test' $(…)`.
 
