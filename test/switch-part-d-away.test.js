@@ -103,20 +103,23 @@ test("fact-guard refuses a subagent touching Away's end marker, its mode keys or
 
 // --- value 5: only a real return ends Away --------------------------------------------------------------------
 
-const KEEP = ["yes", "ok", "1", "the second one", "go ahead", "what is left?", "how long will it take?", "which story is next", "no"];
-const END = ["I'm back", "im back", "back", "BACK", "back now", "back at my desk", "please add a dark mode", "fix the login bug", "kindly add a search box?",
-  "what is it?\nAlso fix the cart", "what? " + "word ".repeat(100), "see https://example.com", "```js\nx\n```", "x ".repeat(30), "", "Update the readme and push it"];
+const BRIEF = ("Brief: build the thing.\n" + "A line of the brief with detail.\n").repeat(20).slice(0, 600);
+const KEEP = ["yes", "ok", "1", "the second one", "go ahead", "what is left?", "how long will it take?", "which story is next", "no",
+  "and where is the dashboard work supposed to be in night run =?", "please fix the README", "I'm back from dinner", "back to the plan: what is left", "back, what's next?",
+  "please add a dark mode", "fix the login bug", "kindly add a search box?", "what is it?\nAlso fix the cart", "what? " + "word ".repeat(100), "see https://example.com",
+  "```js\nx\n```", "x ".repeat(30), "Update the readme and push it", "back\nplease fix the cart", "go back", "back to normal mode please", BRIEF];
+const END = ["back", "Back.", "BACK", "  back  ", "back!", "stop away", "Stop away.", "STOP AWAY", "normal mode", "Normal mode."];
 
-test("stillAway: quick answers and questions keep Away, a return or a request ends it (any doubt ends it)", { timeout: 30000 }, () => {
+test("stillAway: only a whole-message back, stop away or normal mode ends Away; a question, a request or a long brief keeps it (#415)", { timeout: 30000 }, () => {
   const { stillAway } = require(path.join(ROOT, "scripts", "lib", "away-back"));
   for (const text of KEEP) assert.equal(stillAway(text, { workRequest: false }), true, text);
   for (const text of END) assert.equal(stillAway(text, { workRequest: false }), false, JSON.stringify(text.slice(0, 40)));
-  assert.equal(stillAway("what next?", { workRequest: true }), false, "a work request ends it");
+  assert.equal(stillAway("please fix the README", { workRequest: true }), true, "the hook's work-request reading no longer ends Away");
   assert.equal(stillAway({ not: "a string" }, {}), false, "no throw, ends");
-  assert.equal(stillAway("a".repeat(10e6), {}), false, "a 10 MB prompt ends Away (bounded by the test's timeout)");
+  assert.equal(stillAway("a".repeat(10e6), {}), true, "a 10 MB prompt is not a 'back' (bounded by the test's timeout)");
 });
 
-test("the hook: a quick answer keeps Away and awayUntil; 'I'm back' and a work request end it", (t) => {
+test("the hook: questions, requests and 'I'm back from dinner' keep Away and awayUntil; 'back', 'stop away' and 'normal mode' end it (#415)", (t) => {
   const p = owned(t);
   const until = new Date(Date.now() + 3600e3);
   goAway(p, until);
@@ -124,10 +127,17 @@ test("the hook: a quick answer keeps Away and awayUntil; 'I'm back' and a work r
   assert.doesNotMatch(ctx(prompt(p, "what is left?")), /Away ended/);
   assert.equal(get(p, "trickster.mode"), "away");
   assert.equal(get(p, "trickster.awayUntil"), until.toISOString());
-  assert.match(ctx(prompt(p, "I'm back")), /Away ended/);
-  assert.equal(get(p, "trickster.mode"), null);
-  goAway(p, until);
-  assert.match(ctx(prompt(p, "please add a search feature to the cart")), /Away ended/);
+  for (const text of ["please add a search feature to the cart", "and where is the dashboard work supposed to be in night run =?", "I'm back from dinner"]) {
+    assert.doesNotMatch(ctx(prompt(p, text)), /Away ended/, text);
+    assert.equal(get(p, "trickster.mode"), "away", text);
+    assert.equal(get(p, "trickster.awayUntil"), until.toISOString(), text);
+  }
+  for (const text of ["back", "Back.", "stop away", "normal mode"]) {
+    goAway(p, until);
+    assert.match(ctx(prompt(p, text)), /Away ended/, text);
+    assert.equal(get(p, "trickster.mode"), null, text);
+    assert.equal(get(p, "trickster.awayUntil"), null, text);
+  }
   goAway(p, until);
   assert.equal(ctx(prompt(p, "Another Claude session sent a message: hi")), "");
   assert.equal(get(p, "trickster.mode"), "away");
