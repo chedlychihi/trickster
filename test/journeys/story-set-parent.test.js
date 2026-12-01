@@ -119,3 +119,16 @@ test("set refuses an unknown flag with no close match, naming it, even beside a 
   assert.deepEqual(p.bytes(), before);
   assert.equal(p.item(1).tag, undefined);
 });
+
+test("doctor names one note when the store can't be written (locked), never silence", (t) => {
+  const p = setup(t);
+  link(p, [1, 1]);
+  const lock = path.join(p.state, "stories.json.lock");
+  fs.writeFileSync(lock, JSON.stringify({ pid: process.pid, at: new Date().toISOString() })); // a live holder: this test
+  t.after(() => fs.rmSync(lock, { force: true }));
+  const run = doctor(p);
+  const notes = run.stdout.split(/\r?\n/).filter((line) => /^note: .*parent loops/i.test(line));
+  assert.equal(notes.length, 1, run.stdout);
+  assert.match(notes[0], /not cleared/);
+  assert.equal(p.item(1).parent, 1, "nothing changed");
+});
