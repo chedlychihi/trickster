@@ -77,8 +77,10 @@ function scan(s, i, close, ps, out) {
     }
     if (c === escape && i + 1 < s.length) { command.text += two; i += 1; continue; }
     if (two === "$(" || (!quote && /^[<>@]\($/.test(two))) { i = body(i + 2, ")"); continue; }
-    const head = !quote && command.text.trim().split(/s+/).every((word) => !word || PREFIXES.has(word));
-    if (head && /^(?:case|esac)(?![w-])/.test(s.slice(i, i + 5))) cases = Math.max(0, cases + (c === "c" ? 1 : -1));
+    // fix round 4, fail closed: case counts as a word anywhere (an extra one only keeps the $(…) open), esac only at a head
+    if (!quote && /[\s;&|({!]/.test(s[i - 1] ?? " ") && /^case\s/.test(s.slice(i, i + 5))) cases += 1;
+    const head = !quote && command.text.trim().split(/\s+/).every((word) => !word || PREFIXES.has(word));
+    if (cases && head && /^esac(?![^\s;&|)])/.test(s.slice(i, i + 5))) cases -= 1;
     if (c === close && !groups.length && !(cases && close === ")") && (!quote || close === "`")) break;
     if (!ps && c === "`") { i = body(i + 1, "`"); continue; }
     if (quote) { command.text += c; if (c === "\"") quote = null; continue; }
