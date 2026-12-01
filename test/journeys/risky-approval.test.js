@@ -211,10 +211,11 @@ test("auto-ship: the hand-off worktree on another branch: the skip line, no ship
 
 // ---------- fix round 2 (security review at 4a9af4e): a verdict only on a resolved head, of this clone's story
 
-test("risky: a security APPROVED from a reviewer started on a branch that does not resolve records no verdict; the card's APPROVED then approves nothing", T, (t) => {
+// #84 Part 0 (fail closed, decision 17): no approval from it, and the stop is a CHANGES verdict fact on sha "unknown"
+test("risky: a security APPROVED from a reviewer started on a branch that does not resolve records a CHANGES verdict on sha unknown; the card's APPROVED then approves nothing", T, (t) => {
   const p = story(t, "risky");
   p.review("security-reviewer", { branch: "feature/gone", verdict: "APPROVED", sha: p.head() });
-  assert.equal(p.factsOf("verdict").length, 0, "no verdict fact without a resolved head");
+  assert.deepEqual(p.factsOf("verdict").map((one) => [one.data.role, one.data.verdict, one.data.sha]), [["security-reviewer", "CHANGES", "unknown"]]);
   p.card("APPROVED");
   assert.equal(p.approved(), 0);
   assert.deepEqual(p.notes(), []);
@@ -232,10 +233,11 @@ test("merge <pr>: a security APPROVED verdict of another clone's story with the 
 
 // ---------- fix round 3 (security review at 7463341): a verdict fact only on the full head sha
 
-test("risky: a security APPROVED on the head's first 7 characters records no verdict, logs a finding, and the card's APPROVED then approves nothing", T, (t) => {
+// #84 Part 0 (fail closed): the short sha is a CHANGES verdict fact on the head, never an APPROVED
+test("risky: a security APPROVED on the head's first 7 characters records a CHANGES verdict on the head, logs a finding, and the card's APPROVED then approves nothing", T, (t) => {
   const p = story(t, "risky");
   p.security("APPROVED", p.head().slice(0, 7));
-  assert.equal(p.factsOf("verdict").length, 0, "no verdict fact from a short sha");
+  assert.deepEqual(p.factsOf("verdict").map((one) => [one.data.role, one.data.verdict, one.data.sha]), [["security-reviewer", "CHANGES", p.head()]]);
   assert.ok(p.item().log.some((one) => one.type === "finding" && one.text.includes(`sha=${p.head().slice(0, 7)}`)), JSON.stringify(p.item().log));
   p.card("APPROVED");
   assert.equal(p.approved(), 0);

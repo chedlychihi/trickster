@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { ROOT } = require("./project");
+const { ROOT, gitIn } = require("./project");
 const { shipping, read } = require("./ship");
 
 const SECTIONS = ["Problem", "Tests", "Spec values", "Don't touch", "Done", "You'd accept when"];
@@ -58,7 +58,7 @@ function approving(t, { handoff = true } = {}) {
   p.approve = () => {
     assert.equal(p.hook({ hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: "trickster:card-reviewer",
       prompt: "Job card on story #1, branch feature/x. Read it with: trickster story card show 1" } }).status, 0);
-    return p.hook({ hook_event_name: "SubagentStop", agent_type: "trickster:card-reviewer", agent_id: "r1", last_assistant_message: "APPROVED: spec and quality" });
+    return p.hook({ hook_event_name: "SubagentStop", agent_type: "trickster:card-reviewer", agent_id: "r1", last_assistant_message: `APPROVED: spec and quality\nProcesses left: none\nverdict: APPROVED sha=${gitIn(p.wt, "rev-parse", "HEAD").trim()}` }); // the bare first line approves nothing (#84 Part 0)
   };
   p.item = () => read(path.join(p.state, "stories.json")).items.find((one) => one.id === 1);
   // the detached ship the hook starts: its pid from the ship queue, stopped in cleanup if a failure leaves it running

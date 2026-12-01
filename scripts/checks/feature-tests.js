@@ -3,8 +3,15 @@ const { needsTests, testsWrittenOf } = require("../story/cards");
 const { slash, under, matches, git, names } = require("./files");
 const { remoteBase } = require("../lib/branches");
 
-/** Test-side, never code: a test source or anything under test/ or tests/ (fixtures, helpers) */
-const isTestFile = (file, config = {}) => /(^|\/)(?:test|tests)\//.test(slash(file)) || isTestSource(file, config);
+/** Test-side, never code: a top-level test/ or tests/ file (fixtures, helpers) or a test source; never under .claude/ or a runtime path */
+const isTestFile = (file, config = {}) => {
+  file = slash(file);
+  const low = file.toLowerCase(); // a case-insensitive checkout writes .CLAUDE/ into .claude/
+  if (under(low, ".claude/")) return false;
+  const runtime = config.runtime || {};
+  if ([...(runtime.paths || []), ...(runtime.protected || []), ...(runtime.scanRoots || [])].some((folder) => under(low, slash(folder).toLowerCase()))) return false;
+  return /^(?:test|tests)\//.test(file) || isTestSource(file, config);
+};
 
 const lanePatterns = (config) => [...(config.lanes || []), ...(config.extensions || []).filter((item) => item.kind === "lane")]
   .flatMap((lane) => lane.files || []);
@@ -31,15 +38,15 @@ function testsFirst(commits, config) {
 }
 
 /** Fail closed: every file of every own commit is a test file by name or folder (no lane patterns), and a base sync differs from its base parents only in test files */
-const testOnly = (commits) => commits.some((one) => !one.merge)
-  && commits.every((one) => (one.merge ? one.own || [] : one.files).every((file) => isTestFile(file, {})));
+const testOnly = (commits, config = {}) => commits.some((one) => !one.merge)
+  && commits.every((one) => (one.merge ? one.own || [] : one.files).every((file) => isTestFile(file, { runtime: config.runtime })));
 
 // Commits are the branch's own (first-parent), oldest first: { hash, subject, files, added?, merge? }. `added` lists
 // the added or modified files (default: files); a merge brings the base's work in, so it is never "first code".
 // factCommit is the hash resolved as a git commit by the caller.
 function checkFeatureTests({ story, config, commits, fact, factCommit }) {
   if (!needsTests(story, config)) return [];
-  if (testOnly(commits)) return [];
+  if (testOnly(commits, config)) return [];
   const problems = [];
   if (!fact) problems.push("missing tests-written fact");
   else if (!factCommit) problems.push("tests-written commit does not exist in git");
@@ -97,4 +104,4 @@ function run(root, store, id, { out = console.log, err = console.error } = {}) {
   return 0;
 }
 
-module.exports = { isTestFile, isTestSource, isCodeFile, checkFeatureTests, testsFirst, branchCommits, inspectFeatureTests, baseRef, run };
+module.exports = { isTestFile, isTestSource, isCodeFile, checkFeatureTests, testsFirst, branchCommits, testOnly, inspectFeatureTests, baseRef, run };
