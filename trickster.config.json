@@ -17,7 +17,7 @@
   "lanes": [
     {
       "name": "docs",
-      "command": "node --test --test-timeout=300000 test/dev-config-format.test.js test/fewer-tokens.test.js test/phase1-neutral.test.js test/phase4b-docs.test.js test/retro-intake-parity.test.js test/session-checkpoint-skills.test.js test/switch-part-f.test.js test/ui-rules.test.js",
+      "command": "node --test --test-timeout=300000 test/dev-config-format.test.js test/fewer-tokens.test.js test/phase1-neutral.test.js test/phase4b-docs.test.js test/retro-intake-parity.test.js test/session-checkpoint-skills.test.js test/switch-part-f.test.js test/ui-rules.test.js test/tools/ci.test.js",
       "files": [
         "skills/**",
         "rules/**",
