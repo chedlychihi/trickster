@@ -8,7 +8,7 @@ const history = [{ hash: "a", subject: "Spec agreed", files: ["docs/specs/x.md"]
 const feature = (changes = {}) => ({ story: { id: 1, kind: "feature" }, config, commits: history, fact: null, factCommit: null, ...changes });
 
 test("feature tests: a test-only branch (no code commit) needs no Tests first commit and no fact, even a stale one", () => {
-  const testOnly = [{ hash: "t", subject: "#390 priority test", files: ["test/x.test.js", "test/helpers/h.js"], added: ["test/x.test.js"] }, { hash: "d", subject: "Docs", files: ["docs/x.md"] }];
+  const testOnly = [{ hash: "t", subject: "#390 priority test", files: ["test/x.test.js", "test/helpers/h.js"], added: ["test/x.test.js"] }, { hash: "d", subject: "More", files: ["pkg/x.test.ts", "pkg/x_test.go"] }];
   assert.deepEqual(checkFeatureTests(feature({ commits: testOnly })), []);
   assert.deepEqual(checkFeatureTests(feature({ commits: testOnly, fact: { data: { commit: "gone" } } })), []);
   assert.deepEqual(checkFeatureTests(feature({ commits: [{ hash: "m", subject: "Merge main", files: ["src/base.js"], merge: true }, ...testOnly] })), []);
@@ -20,4 +20,21 @@ test("feature tests: code still needs Tests first, whether added, deleted or car
     { hash: "c", subject: "Remove x", files: ["src/old.js"], added: [] },
     { hash: "c", subject: "Merge side", files: ["src/side.js"], added: ["src/side.js"], merge: false },
   ]) assert.ok(checkFeatureTests(feature({ commits: [...history, code] })).length, code.subject);
+});
+
+// `own`: the files a base-sync merge brings of its own (git diff-tree --cc --name-only), as inspectFeatureTests lists them
+test("feature tests: only test files make a branch test-only; lane patterns, a merge's own code and config or docs do not", () => {
+  const laned = withDefaults({ branches: { base: "main" }, lanes: [{ name: "ship", files: ["scripts/ship/**", "*.md"], command: "node --test" }] });
+  const testCommit = { hash: "t", subject: "Test", files: ["test/x.test.js"], added: ["test/x.test.js"] };
+  const refused = {
+    "lane-pattern path only": { config: laned, commits: [{ hash: "r", subject: "Rework ship", files: ["scripts/ship/run.js"], added: ["scripts/ship/run.js"] }] },
+    "base sync adding src/evil.js": { commits: [testCommit, { hash: "m", subject: "Merge main", files: ["README.md", "src/evil.js"], merge: true, own: ["src/evil.js"] }] },
+    "config only": { commits: [{ hash: "c", subject: "Gate keys", files: ["trickster.config.json"] }] },
+    "markdown only": { config: laned, commits: [{ hash: "d", subject: "Docs", files: ["docs/x.md"] }] },
+    "test plus config": { commits: [testCommit, { hash: "c", subject: "Gate keys", files: ["trickster.config.json"] }] },
+  };
+  for (const [name, change] of Object.entries(refused)) assert.ok(checkFeatureTests(feature(change)).length, name);
+  const sync = { hash: "m", subject: "Merge main", files: ["README.md"], merge: true, own: [] };
+  assert.deepEqual(checkFeatureTests(feature({ config: laned, commits: [testCommit, sync] })), []);
+  assert.deepEqual(checkFeatureTests(feature({ config: laned, commits: [testCommit, { hash: "u", subject: "Helper", files: ["test/helpers/h.js"] }] })), []);
 });
