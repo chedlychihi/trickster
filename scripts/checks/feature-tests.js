@@ -6,9 +6,10 @@ const { remoteBase } = require("../lib/branches");
 /** Test-side, never code: a top-level test/ or tests/ file (fixtures, helpers) or a test source; never under .claude/ or a runtime path */
 const isTestFile = (file, config = {}) => {
   file = slash(file);
-  if (under(file, ".claude/")) return false;
+  const low = file.toLowerCase(); // a case-insensitive checkout writes .CLAUDE/ into .claude/
+  if (under(low, ".claude/")) return false;
   const runtime = config.runtime || {};
-  if ([...(runtime.paths || []), ...(runtime.protected || []), ...(runtime.scanRoots || [])].some((folder) => under(file, folder))) return false;
+  if ([...(runtime.paths || []), ...(runtime.protected || []), ...(runtime.scanRoots || [])].some((folder) => under(low, slash(folder).toLowerCase()))) return false;
   return /^(?:test|tests)\//.test(file) || isTestSource(file, config);
 };
 

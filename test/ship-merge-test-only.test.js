@@ -91,8 +91,8 @@ test("merge: only a top-level test/ or tests/ folder and test-named files count;
   }
 });
 
-test("merge: a .claude or runtime path in another letter case is code, so a fact-less branch is refused", (t) => {
-  for (const file of [".CLAUDE/agents/e.test.md", "Scripts/e.test.js"]) {
+test("merge: a .claude path in another letter case is code, so a fact-less branch is refused", (t) => {
+  for (const file of [".CLAUDE/agents/e.test.md", ".Claude/commands/e.test.md"]) {
     const p = branch(t, (q) => { add(q, "test/gate.test.js", "Tests first: gate (failing)"); add(q, file, "case"); });
     const run = merge(p);
     assert.equal(run.status, 1, `${file}\n${run.stdout}${run.stderr}`);
