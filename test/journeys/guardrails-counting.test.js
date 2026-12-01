@@ -58,7 +58,7 @@ function lensRefused(name, { brief, lens }) {
   });
 }
 lensRefused("briefed performance, says windows-process", { brief: "performance", lens: "windows-process" });
-lensRefused("a plain card-reviewer says lens=performance", { brief: undefined, lens: "performance" });
+lensRefused("a plain card-reviewer says lens=performance", { brief: "", lens: "performance" });
 lensRefused("briefed performance, drops the lens", { brief: "performance", lens: undefined });
 
 // ---------- class 4: races and a crash
