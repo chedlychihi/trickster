@@ -4,7 +4,7 @@ Every feature of the first project's original workflow, as core / project-only /
 owns this file except the Dashboard section (story #31). It is the one checklist for switching the first project to
 the trickster plugin: a missing feature is looked up here first.
 
-**Core rows done: 196 of 277** (30-11; Dashboard 55 of 106, Workflow 141 of 171). Counted from the rows: one per table
+**Core rows done: 196 of 278** (01-12; Dashboard 55 of 106, Workflow 141 of 172). Counted from the rows: one per table
 line, the status the first word of Trickster today, core when its Story cell does not start with project-only or dropped.
 
 **Switch triage (owner 30-11).** Every core row not done is a must before the first project switches. The release
@@ -290,6 +290,7 @@ done, 29 partial, 43 missing (13 of them project-only, 1 dropped).
 | pr-format | .claude/skills/pr-format/SKILL.md:1-65 | done skills/pr-format/SKILL.md:1-28 | n/a | |
 | project-cleanup | .claude/skills/project-cleanup/SKILL.md:1-54 | done skills/project-cleanup/SKILL.md:1-19 | n/a | Test databases and QA nights are project-only. |
 | retro (with its lenses) | .claude/skills/retro/SKILL.md:1-70, lenses.md:1-19 | done skills/retro/SKILL.md:1-41; story/retro-lenses.js:1-117 | n/a | |
+| Retro intake: problems recorded as they happen, gathered and closed by the retro | .claude/skills/session-end/SKILL.md:18; orchestrate/batch.md:33 | partial skills/session-end/SKILL.md:21-22 (Inbox ideas linked from a "[Retro] Session problems" story; gather leaves them out; steps capped at 10) | #395 | Spec docs/specs/retro-intake.md. |
 | reuse-first | .claude/skills/reuse-first/SKILL.md:1-21 | done skills/reuse-first/SKILL.md:1-33 | n/a | |
 | session-end | .claude/skills/session-end/SKILL.md:1-25 | done skills/session-end/SKILL.md:1-29 | n/a | |
 | ship-a-branch | .claude/skills/ship-a-branch/SKILL.md:1-32 | done skills/ship-a-branch/SKILL.md:1-36 | n/a | |
