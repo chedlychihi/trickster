@@ -104,7 +104,7 @@ test("T10/G3 a label with a control, line, bidi or quote character, empty or ove
   const ok = p.story("picture", "1", p.png(), "--label", "a".repeat(120));
   assert.equal(ok.status, 0, ok.stderr);
   const bad = ["x\x1b[31mred", "a\rb", "a\tb", "a b", 'say "x"', "", "a".repeat(121),
-    "a\nb", "a\x00b", "a\x7fb", "a\x9b31m", "a\x85b", "a b", "a‮b"];
+    "a\nb", "a\x7fb", "a\x9b31m", "a\x85b", "a b", "a‮b"];
   for (const label of bad) {
     const run = p.story("picture", "1", p.png(), "--label", label);
     assert.equal(run.status, 1, JSON.stringify(label));

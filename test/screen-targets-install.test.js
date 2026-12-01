@@ -58,7 +58,7 @@ test("doctor --setup warns, never fails, when docs/references/*/ is not ignored 
 test("doctor --setup warns for a project with references, or an existing docs/references/ folder, and says nothing without any", (t) => {
   const none = configured(t);
   assert.deepEqual(none.warn(), [], "no ui, no references, no folder: nothing said");
-  const refs = configured(t, { references: [{ name: "figma", link: "https://www.figma.com" }] });
+  const refs = configured(t, { references: [{ name: "figma", link: "https://www.figma.com", areas: ["board"], researched: null }] });
   assert.deepEqual(refs.warn().map((one) => one.level), ["warn"]);
   const folder = configured(t);
   fs.mkdirSync(path.join(folder.main, "docs", "references", "figma"), { recursive: true });
