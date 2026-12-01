@@ -142,7 +142,7 @@ Order (phases; each adds its tests; fixture configs are written by hand until ph
      Tests: `test/phase2-config.test.js`, `test/journeys/state.test.js`.
   3. Stories and facts: the story list and its CLI (states, store, text, print, links, merge, parts, pictures, sync,
      stage log, waits, tasks, brief, kinds, release), facts, story rules, rounds and decisions, the watcher (two-clone
-     sync from merged PRs), estimates, the story check, hand-offs, the retro (lenses, page); the story-state hook; the
+     sync from merged PRs), estimates, the story check, hand-offs, the retro (lenses, page, intake of problems: `retro log`, gather, close, #395); the story-state hook; the
      work tag. Tests: `test/phase3-stories.test.js`, `test/journeys/two-clones.test.js`.
   4. Agents, skills, rules: agents explore-cheap, spec-reviewer, builder, card-reviewer, ci-fixer, docs-checker,
      pr-shipper, retro, security-reviewer, test-writer, tracker, ux-reviewer; skills checkup, session-end, triage, where, windows-shell,
@@ -579,7 +579,7 @@ Work router part 1 (#300) built: card save routes each card tiny, normal or risk
 tests-first commit-order and merge gates remain unchanged. Spec: [work-router](work-router.md). Risky approval (#392)
 built: a risky story's `approved` fact and auto-ship wait for the card and security reviewers' APPROVED on one sha
 (`scripts/hooks/agents-status.js` writes hook-only `verdict` facts on the full sha, `verdictAt` in `scripts/story/facts.js`); `ready` (`scripts/ship/merge.js`) needs the
-security APPROVED at a risky PR's head; auto-ship skips a busy or dirty worktree. Spec: [risky-approval](risky-approval.md).
+security APPROVED at a risky PR's head; auto-ship skips a busy or dirty worktree. Spec: [risky-approval](risky-approval.md). Orchestrator guardrails part 0 (#84) built: review-round cap and owner answer. Spec: [orchestrator-guardrails](orchestrator-guardrails.md).
 
 Watch and learn (#329) built: `trickster story learn` packs the session's prompts (`scripts/lib/transcript.js`, `scripts/story/learn.js`), agent `prompt-reader` labels them, `--apply` (`learn-apply.js`) files repeated causes as Inbox ideas and one `learned` fact; `learn.*` keys; skills `session-end` step 6 and batch.md. Spec: [watch-and-learn](watch-and-learn.md). Session checkpoint (#249) built: the prompt hook warns once at `handoff.warnPercent` of the model's window (#384: `git config trickster.compactAt` first, no warning while autocompact is on), hook `checkpoint` (PreCompact) saves a state-only checkpoint into `session.json`, orchestrate and welcome (`compact`) give it back, the hand-off gains Milestones and Next lines. Spec: [session-checkpoint](session-checkpoint.md).
 
@@ -770,7 +770,7 @@ Known gaps (later phases):
 - Tests first counts a test file by its name (`*.test.*`, `*_test.*`, `*.spec.*`, `test_*.py`) or a lane's
   `files`; a test named otherwise (a Rust `tests/x.rs`, a Java `src/test/.../FooTest.java`, a plain `test/x.js`)
   needs a lane pattern that covers it.
-- A test-only branch (every own file a `test/`, `tests/` or test-named file, no lane patterns; a base sync differs from its base parent only in such files) needs no Tests first commit or fact; any other branch is checked as before.
+- A test-only branch (every own file under a top-level `test/` or `tests/` or test-named, never under `.claude/` or a runtime path, no lane patterns; a base sync differs from its base parent only in such files) needs no Tests first commit or fact, and `merge` reads the commits at the fetched PR head; any other branch is checked as before.
 - init probes the lanes only: the screenshot lane's server and the `devEnv` commands are shown, not probed (a server
   keeps running); init does not ask for `devEnv`, the lanes' `files` or `env.pass` (edit the config after it).
 - Skill gaps: init turns a need named in its Q&A into a story; the orchestrator's rule (3 stories with one work tag

@@ -11,6 +11,9 @@ const tooMany = (id) => `#${id} has ${MAX_OPEN} open steps, the most a story kee
 /** A text over 2000 code points: its refusal with its length (never cut), else null */
 const tooLong = (text) => (points(text) > MAX_POINTS ? `A step is ${MAX_POINTS} characters at most (Unicode code points); this one is ${points(text)}: shorten it, the rest goes in the story's details` : null);
 const askLine = (id) => `Answer step ${id}:`;
+/** The hook's round-cap question (#84 Part 0): only `story answer` or the dashboard's answer closes it (change.ruling) */
+const isRoundCap = (step) => step?.type === "question" && /^Round cap: #\d+/.test(step.text);
+const capRefusal = (id, step) => `#${id}.${step.id} is a round-cap question: answer it (trickster story answer ${id}.${step.id} "more|accept|split|drop")`;
 
 function makeStep(id, value, { now, stage, done = false, by = "claude", type = "todo" } = {}) {
   const text = clean(value);
@@ -57,6 +60,7 @@ function changeStep(item, change, { now, by = "claude" } = {}) {
     const at = steps.findIndex((step) => step.id === Number(change.step));
     if (at < 0) return refused(404, `No step ${change.step} in #${item.id}`);
     if (noTick(steps[at])) return refused(409, `Step ${steps[at].id} is resolved ${steps[at].resolution.kind}: it has no tick`);
+    if (isRoundCap(steps[at]) && !change.ruling) return refused(409, capRefusal(item.id, steps[at]));
     if (change.answer !== undefined) return answerStep({ ...item, nextStep }, steps, at, change.answer, { now, by });
     if (!change.done && steps[at].done && openSteps(steps) >= MAX_OPEN) return refused(400, tooMany(item.id));
     const { doneAt, doneBy, resolution: oldResolution, ...step } = steps[at];
@@ -65,4 +69,4 @@ function changeStep(item, change, { now, by = "claude" } = {}) {
   return { item: { ...item, steps, nextStep, needs } };
 }
 
-module.exports = { MAX_OPEN, MAX_POINTS, makeStep, changeStep, noTick, openSteps, stepCount, tooMany, tooLong };
+module.exports = { askLine, isRoundCap, capRefusal, MAX_OPEN, MAX_POINTS, makeStep, changeStep, noTick, openSteps, stepCount, tooMany, tooLong };

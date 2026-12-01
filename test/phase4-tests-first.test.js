@@ -473,7 +473,7 @@ test("trickster rule: the project's override when one is active, else the core r
 
 // ---------- review fixes (phase 4 review, 24-11)
 
-test("review: a plugin agent's name (trickster:builder) is its role: the gate blocks, built and approved recorded", (t) => {
+test("review: a plugin agent's name (trickster:builder) is its role: the gate blocks, built recorded, a bare APPROVED approves nothing", (t) => {
   const { main } = withStories(t, ["feature"]);
   const start = (role) => hook("agents-status", { hook_event_name: "PreToolUse", tool_name: "Agent", cwd: main, tool_input: { subagent_type: role, prompt: "Job card on story #1, branch feature/x. Read it with: trickster story card show 1" } });
   const blocked = start("trickster:builder");
@@ -486,7 +486,9 @@ test("review: a plugin agent's name (trickster:builder) is its role: the gate bl
   hook("agents-status", { hook_event_name: "SubagentStop", cwd: main, agent_type: "trickster:card-reviewer", agent_id: "r1", last_assistant_message: "APPROVED: spec and quality" });
   const facts = fs.readFileSync(path.join(main, ".trickster", "facts.jsonl"), "utf8");
   assert.match(facts, /"kind":"built"/);
-  assert.match(facts, /"kind":"approved"/);
+  // #84 Part 0 (fail closed): the bare APPROVED first line approves nothing; the stop is a CHANGES verdict fact
+  assert.doesNotMatch(facts, /"kind":"approved"/);
+  assert.match(facts, /"kind":"verdict".*"role":"card-reviewer".*"verdict":"CHANGES"/);
   // #276: the stop report lands in the story's log, never as a step
   const item = JSON.parse(fs.readFileSync(path.join(main, ".trickster", "stories.json"), "utf8")).items.find((one) => one.id === 1);
   assert.ok(item.log.some((entry) => entry.kind === "report" && entry.text === "builder: DONE: built"), JSON.stringify(item.log));
@@ -657,4 +659,21 @@ test("tiny route order: the builder's fact changes nothing else: the fix first, 
   assert.deepEqual(run_([tests, fix]), []);
   assert.ok(run_([fix, tests]).length, "the fix before its test");
   assert.ok(run_([{ ...tests, files: ["web/cart.css"] }, fix]).length, "a visual fix needs its target test file");
+});
+
+// #353 (docs/specs/tests-fact-per-branch.md): a story linked to a branch reads the tests-written fact of that branch only
+test("tests first: a fact written for another branch never opens this branch's card or brief; the newest fact of this branch does", (t) => {
+  const { main, card } = withStories(t, []);
+  assert.equal(story(main, ["add", "A part two", "--kind", "feature", "--branch", "fix/new"]).status, 0);
+  assert.equal(testsWritten(main, 1, "fix/old").status, 0);
+  const saved = story(main, ["card", "save", "1", card]);
+  assert.equal(saved.status, 1, "a fact of fix/old does not open the card of fix/new");
+  assert.match(saved.stderr, /#1 has no tests-written fact/);
+  assert.match(story(main, ["card", "brief", "1"]).stderr, /#1 has no tests-written fact/);
+  assert.equal(testsWritten(main, 1, "fix/new").status, 0);
+  assert.equal(story(main, ["card", "save", "1", card]).status, 0);
+  assert.equal(testsWritten(main, 1, "fix/old").status, 0, "a newer fact of the old branch");
+  const brief = story(main, ["card", "brief", "1"]);
+  assert.equal(brief.status, 0, brief.stderr);
+  assert.match(brief.stdout, /branch fix\/new\./);
 });

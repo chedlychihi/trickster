@@ -64,7 +64,8 @@ done: `batch.md`.
 ## The playbook loop
 
 A result came back wrong, or the user corrected you: fix the rule it ran on, not the chat (`trickster rule
-rule:playbook-loop`).
+rule:playbook-loop`), and in the same turn log it for the retro: `trickster story retro log <id> --signal correction
+--subject <rule> --cause "<what went wrong>" --evidence "<their words>"` (no story in play: leave out the id).
 
 ## Codex jobs
 

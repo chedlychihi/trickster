@@ -17,9 +17,9 @@ const { devHead, tagMerge } = require("./dev-release");
 const PR_FIELDS = "number,state,title,body,headRefName,headRefOid,baseRefName,url,isCrossRepository";
 
 /** A fact `kind` on the story (the user's Look OK: recorded by "you"; a step's text carries no author, so it proves nothing) */
-function hasFact(store, id, kind, by) {
+function hasFact(store, id, kind, by, { forced = true } = {}) {
   const refs = [String(id), refOf(id, store.clone())];
-  return readFacts(store.factsFile).facts.some((one) => one.kind === kind && (!by || one.by === by) && refs.includes(String(one.story)));
+  return readFacts(store.factsFile).facts.some((one) => one.kind === kind && (!by || one.by === by) && (forced || one.via !== "forced") && refs.includes(String(one.story)));
 }
 
 /**
@@ -45,6 +45,20 @@ function openHead(pr) {
   if (!/^[a-f0-9]{40}$/i.test(pr.headRefOid)) throw new Error("PR has no valid head sha");
 }
 
+/** Whether the PR's own commits, read at its fetched head (never the local branch), are test-only or docs-only (net diff too): no tests-written fact is needed then */
+function testOnlyAtHead(ctx, gate, pr) {
+  const { branchExempt } = require("../checks/feature-tests");
+  const ref = `refs/trickster-merge/tests-${process.pid}-${pr.number}`;
+  try {
+    git(ctx.root, "fetch", "--quiet", "origin", `+refs/pull/${pr.number}/head:${ref}`);
+    if (git(ctx.root, "rev-parse", ref).trim().toLowerCase() !== pr.headRefOid.toLowerCase()) return false;
+    return branchExempt(ctx.root, { config: gate.config }, ref);
+  } catch (error) {
+    console.log(`PR #${pr.number}: head not read (${error.message}); it needs its tests-written fact`);
+    return false;
+  } finally { git(ctx.root, "update-ref", "-d", ref); }
+}
+
 /** Every check `merge <pr>` makes before its gate (and a train's ready rule: `approved` too); throws the first refusal */
 function ready(ctx, gate, repo, pr, { approved = false } = {}) {
   openHead(pr);
@@ -59,14 +73,23 @@ function ready(ctx, gate, repo, pr, { approved = false } = {}) {
   const format = checkBody(pr.body, gate.template);
   if (!format.ok) throw new Error(format.errors.join("\n"));
   const { story, store } = linkedStory(ctx.root, gate.config, { number: pr.number, title: pr.title, branch: pr.headRefName });
-  if (story && needsTests(story, gate.config) && !testsWrittenOf(store, story.id)) throw new Error(`#${story.id} has no tests-written fact`);
+  if (story && needsTests(story, gate.config) && !testsWrittenOf(store, story.id, pr.headRefName) && !testOnlyAtHead(ctx, gate, pr)) throw new Error(`#${story.id} has no tests-written fact`);
   if (story && gate.config.ui?.lookStep && !hasFact(store, story.id, "look-ok", "you"))
     throw new Error(`#${story.id} needs the user's Look OK before merge (the owner records it: trickster story fact ${story.id} look-ok --by you; an agent's is refused)`);
   // risky route (#392): the security-reviewer's latest verdict at the PR head is APPROVED; none blocks as CHANGES does
   if (story?.route?.path === "risky" && require("../story/facts").verdictAt(require("../story/facts").readFacts(store.factsFile).facts, [String(story.id), refOf(story.id, store.clone())], "security-reviewer", pr.headRefOid) !== "APPROVED")
     throw new Error(`risky route needs the security-reviewer's APPROVED at ${String(pr.headRefOid).slice(0, 7)}`);
-  if (approved && !(story && hasFact(store, story.id, "approved"))) throw new Error(`PR #${pr.number}: ${story ? `#${story.id} has no approved fact` : "no story linked"}`);
+  // the train merges only on an approved fact the hook wrote: a round-cap accept's forced one is the owner's own `trickster merge` (#84 Part 0)
+  if (approved && !(story && hasFact(store, story.id, "approved", undefined, { forced: false }))) throw new Error(`PR #${pr.number}: ${story ? `#${story.id} has no approved fact` : "no story linked"}`);
   return { story, store, checks };
+}
+
+/** A refused gate as a retro entry (#395): the red lane, or a conflict with the base; never changes the refusal */
+function redGate(ctx, story, pr, error) {
+  const lane = error.red?.lane, tests = (error.red?.tests || [])[0];
+  const problem = error.conflict ? { signal: "merge-conflict", subject: error.conflict.base, cause: `PR #${pr.number} conflicts with ${error.conflict.base}`, evidence: error.conflict.files.join(", ") }
+    : lane && { signal: "merge-gate", subject: `PR #${pr.number}`, cause: `merge gate red: lane ${lane}`, evidence: `lane ${lane}${tests ? `: ${tests}` : ""}; log ${path.join(ctx.state, "runs.jsonl")}` };
+  if (problem) require("../story/retro-record").recordFor(ctx, [{ ...problem, by: "merge" }], { story: story?.id });
 }
 
 async function main(args, cwd = process.cwd()) {
@@ -84,7 +107,7 @@ async function main(args, cwd = process.cwd()) {
     const { checks, story } = ready(ctx, gate, repo, pr);
     const broken = require("../story/check-invariants").gate(ctx.root, { repo, pr, story }); // a break new on this PR's stories since the last story check
     if (broken) throw new Error(broken);
-    await localGate(ctx, gate, pr); // after today's gates, before the merge: lanes and audit on the PR's head, docs-only included
+    try { await localGate(ctx, gate, pr); } catch (error) { redGate(ctx, story, pr, error); throw error; } // after today's gates, before the merge: lanes and audit on the PR's head, docs-only included
     // channel dev (the base's config): the version commit on the PR's branch, certified, is the head that merges
     const { head, version } = gate.config.channel === "dev" ? await devHead(ctx, gate, repo, pr, checks) : { head: pr.headRefOid };
     mergePr(ctx, repo, pr, head);

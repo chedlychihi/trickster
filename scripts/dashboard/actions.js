@@ -10,20 +10,27 @@ const { alive, pendingLane } = require("./run-rows");
 const refused = (status, error, code) => ({ status, error, ...(code ? { code } : {}) });
 const changed = (item, expect) => item.updatedAt !== expect ? refused(409, `#${item.id} changed since`, "changed") : null;
 const needExpect = (body) => typeof body.expect === "string" ? null : refused(400, "expect is required");
-function answer(store, id, body, now) {
+function answer(store, id, body, now, opts = {}) {
   if (typeof body.text !== "string" || !body.text.trim() || body.text.trim().length > 2000) return refused(400, "An answer is 1 to 2000 characters");
   if (needExpect(body)) return needExpect(body);
-  return store.change((list) => {
+  const cap = require("../story/round-cap");
+  const done = store.change((list) => {
     const item = list.items.find((one) => one.id === id);
     if (!item) return refused(404, `No story #${id}`);
     const stale = changed(item, body.expect);
     if (stale) return stale;
     if (!item.needs) return refused(409, `#${id} has no question for you`);
     const at = new Date(Math.max(now, (Date.parse(item.updatedAt) || 0) + 1)).toISOString();
+    // a round-cap question: the same ruling as `trickster story answer` (one of the four answers, its effects), as the owner at the page
+    const asked = cap.openOf(item);
+    if (asked && opts.ownerBar === false) return refused(403, "The round-cap ruling is the owner's: from the dashboard page only");
+    if (asked) return cap.answer(list, id, asked.id, body.text, { now: Date.parse(at), source: `owner (dashboard ${at})`, config: store.config, kinds: store.kinds });
     const next = { ...item, needs: null, updatedAt: at, touchedAt: at,
       log: [...(item.log || []), { at, by: "you", type: "decision", kind: "decision", source: `dashboard answer ${at}`, text: `${item.needs.slice(0, 200)} · You: ${body.text.trim()}` }] };
     return { status: 200, id, updatedAt: at, item: next, list: { ...list, items: list.items.map((one) => one.id === id ? next : one) } };
   });
+  if (done.drop && !done.error) { const closed = cap.finish(store, id, done.drop, { now }); if (closed.error) return closed; }
+  return done;
 }
 function triageFields(body) {
   const fields = Object.fromEntries(Object.entries(body).filter(([key]) => !["expect", "exit"].includes(key)));
@@ -87,12 +94,12 @@ function look(store, id, body, now) {
     return { status: 200, id, item: next, list: { ...list, items: list.items.map((one) => (one.id === id ? next : one)) } };
   });
 }
-function action(store, parts, body, now) {
+function action(store, parts, body, now, opts = {}) {
   if (parts.length !== 4 || parts[0] !== "api") return null;
   const [, kind, rawId, verb] = parts;
   let result;
   if (kind === "checks" && verb === "stop") result = stop(store, rawId, now);
-  else if (/^[1-9]\d*$/.test(rawId) && kind === "stories" && verb === "answer") result = answer(store, Number(rawId), body, now);
+  else if (/^[1-9]\d*$/.test(rawId) && kind === "stories" && verb === "answer") result = answer(store, Number(rawId), body, now, opts);
   else if (/^[1-9]\d*$/.test(rawId) && kind === "stories" && verb === "subs") result = addSub(store, rawId, body, now);
   else if (/^[1-9]\d*$/.test(rawId) && kind === "inbox" && verb === "triage") result = inboxTriage(store, Number(rawId), body, now);
   else if (/^[1-9]\d*$/.test(rawId) && kind === "story" && verb === "look") result = look(store, Number(rawId), body, now);

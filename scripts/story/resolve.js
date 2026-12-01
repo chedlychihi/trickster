@@ -12,6 +12,7 @@ function resolve(list, ref, kind, fields = {}, { by = "you", now, agent = false,
   const item = found.item;
   const step = match[2] ? item.steps.find((one) => one.id === Number(match[2])) : null;
   if (match[2] && !step) return refused(404, `No step ${match[2]} in #${item.id}`);
+  if (step && require("./steps").isRoundCap(step)) return refused(409, require("./steps").capRefusal(item.id, step));
   if (!KINDS.includes(kind)) return refused(400, `A resolution is one of: ${KINDS.join(", ")}`);
   if (away || (agent && kind === "wont-do")) return require("./inbox").proposal(list, item, `${kind}${step ? ` step ${step.id}` : ""}: ${fields.reason || item.title}`, { by, now });
   const open = !step && M.openSteps(item);

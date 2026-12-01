@@ -22,7 +22,7 @@ const CMD_MAX = 300;
 
 /** The `story fact` / `set` / `undo` / `restore` parts of a shell text, quotes and escapes dropped, or null when it names none */
 function storyText(text) {
-  const parts = [...String(text || "").replace(/["'`\\]/g, "").matchAll(/\b(?:story\s+(?:fact|set|undo|restore)|traps\s+flush)\b[^\n;&|]*/gi)].map((one) => one[0].trim().slice(0, CMD_MAX));
+  const parts = [...String(text || "").replace(/["'`\\]/g, "").matchAll(/\b(?:story\s+(?:fact|set|undo|restore|answer)|traps\s+flush)\b[^\n;&|]*/gi)].map((one) => one[0].trim().slice(0, CMD_MAX));
   return parts.length ? parts.slice(0, 4).join(" ; ") : null;
 }
 
@@ -50,7 +50,7 @@ function matches(cmd, args) {
   if (args[0] === "traps") return cmd.split(" ; ").some((part) => /^traps\s+flush\b/.test(part.trim())); // the traps CLI: ["traps", "flush"]
   const flags = args.slice(2).map(String).filter((one) => /^--[\w-]+$/.test(one) && !/^--(data|by)$/.test(one));
   return cmd.split(" ; ").some((part) => {
-    const head = /^story\s+(fact|set|undo|restore)\s+#?(\S+)(?:\s+(\S+))?/.exec(part.trim());
+    const head = /^story\s+(fact|set|undo|restore|answer)\s+#?(\S+)(?:\s+(\S+))?/.exec(part.trim());
     if (!head || head[1] !== args[0] || head[2] !== String(args[1] ?? "").replace(/^#/, "")) return false;
     if (args[0] === "fact" && head[3] !== args[2]) return false;
     return flags.every((flag) => new RegExp(`(^|\\s)${escape(flag)}(?![\\w-])`).test(part));

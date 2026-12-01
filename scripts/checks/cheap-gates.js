@@ -15,7 +15,7 @@ function cheapGates(ctx, files, { story: id, base = ctx.config.branches.base } =
     // Light mode: the Tests first commit is the tests-written fact (never blocks the check by itself)
     try { recordTestsWritten(root, store, story, { branch, base }); } catch (error) { console.error(`tests-written not recorded: ${error.message}`); }
     const problems = inspectFeatureTests(root, { ...store, config: { ...config, branches: { ...config.branches, base } } },
-      { ...story, link: { ...story.link, branch: "HEAD" } });
+      { ...story, link: { ...story.link, branch: "HEAD" } }, { factBranch: branch });
     if (problems.length) { problems.forEach((line) => console.error(`#${story.id}: ${line}`)); return false; }
   }
   const fork = git(root, "merge-base", "HEAD", baseRef(root, base));

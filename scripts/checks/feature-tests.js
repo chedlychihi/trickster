@@ -3,8 +3,15 @@ const { needsTests, testsWrittenOf } = require("../story/cards");
 const { slash, under, matches, git, names } = require("./files");
 const { remoteBase } = require("../lib/branches");
 
-/** Test-side, never code: a test source or anything under test/ or tests/ (fixtures, helpers) */
-const isTestFile = (file, config = {}) => /(^|\/)(?:test|tests)\//.test(slash(file)) || isTestSource(file, config);
+/** Test-side, never code: a top-level test/ or tests/ file (fixtures, helpers) or a test source; never under .claude/ or a runtime path */
+const isTestFile = (file, config = {}) => {
+  file = slash(file);
+  const low = file.toLowerCase(); // a case-insensitive checkout writes .CLAUDE/ into .claude/
+  if (under(low, ".claude/")) return false;
+  const runtime = config.runtime || {};
+  if ([...(runtime.paths || []), ...(runtime.protected || []), ...(runtime.scanRoots || [])].some((folder) => under(low, slash(folder).toLowerCase()))) return false;
+  return /^(?:test|tests)\//.test(file) || isTestSource(file, config);
+};
 
 const lanePatterns = (config) => [...(config.lanes || []), ...(config.extensions || []).filter((item) => item.kind === "lane")]
   .flatMap((lane) => lane.files || []);
@@ -15,11 +22,23 @@ function isTestSource(file, config = {}) {
     || lanePatterns(config).some((pattern) => matches(file, pattern) || (pattern.endsWith("/") && under(file, pattern)));
 }
 
+const CODE_EXT = /\.(?:[cm]?[jt]sx?|py|rs|go|java|kt|swift|c|cc|cpp|h|hpp|cs|rb|php|sh|ps1|sql|vue|svelte|html|css|scss)$/i;
+
 function isCodeFile(file, config) {
   if (isTestFile(file, config)) return false;
   const runtime = config.runtime || {};
   if ([...(runtime.paths || []), ...(runtime.protected || []), ...(runtime.scanRoots || [])].some((folder) => under(file, folder))) return true;
-  return !/^docs?\//i.test(file) && /\.(?:[cm]?[jt]sx?|py|rs|go|java|kt|swift|c|cc|cpp|h|hpp|cs|rb|php|sh|ps1|sql|vue|svelte|html|css|scss)$/i.test(file);
+  return !/^docs?\//i.test(file) && CODE_EXT.test(file);
+}
+
+const DOC_EXT = /\.(?:md|txt|rst|adoc|png|jpe?g|gif|svg|webp|pdf)$/i;
+
+/** A file of the docs/ or doc/ folder (any letter case) that is not code: a document extension (allow-list, all else is code), no runtime path */
+function isDocsFile(file, config = {}) {
+  file = slash(file);
+  const runtime = config.runtime || {};
+  const folders = [...(runtime.paths || []), ...(runtime.protected || []), ...(runtime.scanRoots || [])].map((one) => slash(one).toLowerCase());
+  return /^docs?\//i.test(file) && DOC_EXT.test(file) && !isCodeFile(file, config) && !folders.some((folder) => under(file.toLowerCase(), folder));
 }
 
 /** The qualifying "Tests first:" commits (a test file added or changed before the first code commit) and the index of the first code commit (-1: none) */
@@ -31,15 +50,26 @@ function testsFirst(commits, config) {
 }
 
 /** Fail closed: every file of every own commit is a test file by name or folder (no lane patterns), and a base sync differs from its base parents only in test files */
-const testOnly = (commits) => commits.some((one) => !one.merge)
-  && commits.every((one) => (one.merge ? one.own || [] : one.files).every((file) => isTestFile(file, {})));
+const testOnly = (commits, config = {}, net) => commits.some((one) => !one.merge)
+  && commits.every((one) => (one.merge ? one.own || [] : one.files).every((file) => isTestFile(file, { runtime: config.runtime })))
+  && (!net || net.every((file) => isTestFile(file, { runtime: config.runtime })));
+
+/** Docs-only likewise (`links`: a symlink, submodule or any non-100644 entry, is never docs); `net` is the PR's whole diff */
+const docsOnly = (commits, config = {}, net) => commits.some((one) => !one.merge)
+  && commits.every((one) => !(one.links || []).length && (one.merge ? one.own || [] : one.files).every((file) => isDocsFile(file, config)))
+  && (!net || net.every((file) => isDocsFile(file, config)));
+
+/** The one exemption from tests-first: a test-only or a docs-only branch, own commits and net diff alike */
+const exempt = (commits, config, net) => testOnly(commits, config, net) || docsOnly(commits, config, net);
 
 // Commits are the branch's own (first-parent), oldest first: { hash, subject, files, added?, merge? }. `added` lists
 // the added or modified files (default: files); a merge brings the base's work in, so it is never "first code".
 // factCommit is the hash resolved as a git commit by the caller.
-function checkFeatureTests({ story, config, commits, fact, factCommit }) {
+// `branch`: the branch shipped; a fact of another branch is no fact. `net`: the PR's whole diff file list.
+function checkFeatureTests({ story, config, commits, fact, factCommit, branch, net }) {
   if (!needsTests(story, config)) return [];
-  if (testOnly(commits)) return [];
+  if (exempt(commits, config, net)) return [];
+  if (branch && fact?.data?.branch !== branch) fact = factCommit = null;
   const problems = [];
   if (!fact) problems.push("missing tests-written fact");
   else if (!factCommit) problems.push("tests-written commit does not exist in git");
@@ -67,25 +97,40 @@ function branchCommits(root, store, branch) {
   const lines = git(root, "rev-list", "--reverse", "--first-parent", "--parents", `${fork}..${branch}`, "--").trim().split(/\r?\n/).filter(Boolean);
   return lines.map((line) => {
     const [hash, parent, ...others] = line.split(" ");
-    const status = names(git(root, "diff-tree", "--no-commit-id", "--name-status", "--no-renames", "-r", "-z", parent, hash, "--"));
-    const changes = [];
-    for (let at = 0; at + 1 < status.length; at += 2) changes.push([status[at], status[at + 1]]);
+    const raw = names(git(root, "diff-tree", "--no-commit-id", "--raw", "--no-renames", "-r", "-z", parent, hash, "--"));
+    const changes = [], links = [];
+    for (let at = 0; at + 1 < raw.length; at += 2) {
+      const [from, to, , , kind] = raw[at].slice(1).split(" ");
+      changes.push([kind, raw[at + 1]]);
+      if ([from, to].some((mode) => mode !== "100644" && !/^0+$/.test(mode))) links.push(raw[at + 1]);
+    }
     // only a base sync is exempt: a merged side branch's code counts (its diff against the first parent holds it)
     const own = [...new Set(others.flatMap((other) => names(git(root, "diff-tree", "--name-only", "--no-renames", "-r", "-z", other, hash, "--"))))];
-    return { hash, own, subject: git(root, "show", "-s", "--format=%s", hash).trim(), merge: others.length > 0 && others.every(inBase),
+    // a sync's first-parent diff holds the base's own changes: only links also in `own` are the branch's
+    return { hash, own, links: others.length && others.every(inBase) ? links.filter((file) => own.includes(file)) : links, subject: git(root, "show", "-s", "--format=%s", hash).trim(), merge: others.length > 0 && others.every(inBase),
       files: changes.map(([, file]) => file), added: changes.filter(([kind]) => /^[AM]/.test(kind)).map(([, file]) => file) };
   });
 }
 
-function inspectFeatureTests(root, store, story) {
+/** The PR's whole diff, merge-base of base and branch to the branch, no renames */
+function netFiles(root, store, branch) {
+  const fork = git(root, "merge-base", baseRef(root, store.config.branches.base), branch).trim();
+  return names(git(root, "diff", "--name-only", "--no-renames", "-z", fork, branch, "--"));
+}
+
+/** Whether the branch is exempt from tests-first (test-only or docs-only); an unreadable diff throws, the caller refuses */
+const branchExempt = (root, store, branch) => exempt(branchCommits(root, store, branch), store.config, netFiles(root, store, branch));
+
+function inspectFeatureTests(root, store, story, { factBranch } = {}) {
   if (!needsTests(story, store.config)) return [];
-  const fact = testsWrittenOf(store, story.id);
+  const named = factBranch || (story.link?.branch !== "HEAD" ? story.link?.branch : undefined);
+  const fact = testsWrittenOf(store, story.id, named);
   let factCommit = null;
   if (/^[a-f0-9]{4,40}$/i.test(fact?.data?.commit || "")) {
     try { factCommit = git(root, "rev-parse", "--verify", `${fact.data.commit}^{commit}`).trim(); } catch { /* absent commits refuse below */ }
   }
-  const commits = branchCommits(root, store, story.link?.branch || fact?.data?.branch || "HEAD");
-  return checkFeatureTests({ story, config: store.config, commits, fact, factCommit });
+  const ref = story.link?.branch || fact?.data?.branch || "HEAD";
+  return checkFeatureTests({ story, config: store.config, commits: branchCommits(root, store, ref), fact, factCommit, branch: named, net: netFiles(root, store, ref) });
 }
 
 function run(root, store, id, { out = console.log, err = console.error } = {}) {
@@ -97,4 +142,4 @@ function run(root, store, id, { out = console.log, err = console.error } = {}) {
   return 0;
 }
 
-module.exports = { isTestFile, isTestSource, isCodeFile, checkFeatureTests, testsFirst, branchCommits, inspectFeatureTests, baseRef, run };
+module.exports = { isTestFile, isTestSource, isCodeFile, checkFeatureTests, testsFirst, branchCommits, testOnly, docsOnly, exempt, branchExempt, inspectFeatureTests, baseRef, run };
