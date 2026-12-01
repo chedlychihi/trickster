@@ -2,6 +2,8 @@
 // check does); a branch with any code, a base sync that changes code, or a lane-pattern path still needs the fact.
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const { gitIn } = require("./helpers/project");
 const { shipping, openPr, put } = require("./helpers/ship");
 const { addStory } = require("../scripts/story/stories");
@@ -59,4 +61,32 @@ test("merge: a base sync that reverts the base's code is refused", (t) => {
 test("merge: a path under a lane pattern is code, never a test, for a fact-less branch", (t) => {
   const p = branch(t, (q) => add(q, "A/gate.js", "Tests first: gate (failing)"));
   refusedForFact(merge(p));
+});
+
+// ---------- Pre-check rows (security review of 9a64f47, owner decision on what counts as a test)
+
+test("merge: the commits are read at the PR head, never a stale local branch ref", (t) => {
+  let tested;
+  const p = branch(t, (q) => { tested = add(q, "test/gate.test.js", "Tests first: gate (failing)"); add(q, "src/gate.js", "code"); });
+  gitIn(p.wt, "update-ref", "refs/heads/feature/x", tested); // the local ref holds only the test commit; the PR head on origin carries code
+  refusedForFact(merge(p));
+});
+
+test("merge: a branch changing only the allow list, the hooks or the gate's keys, with no fact, is refused", (t) => {
+  for (const file of [".claude/settings.json", "hooks/hooks.json", "trickster.config.json"]) {
+    const text = (q) => (file === "trickster.config.json" ? `${fs.readFileSync(path.join(q.wt, file), "utf8")}\n` : "{}\n"); // the real config stays valid
+    const p = branch(t, (q) => q.commit(file, text(q), "Config only"));
+    const run = merge(p);
+    assert.equal(run.status, 1, `${file}\n${run.stdout}${run.stderr}`);
+    assert.match(run.stderr, /tests-written/, file);
+  }
+});
+
+test("merge: only a top-level test/ or tests/ folder and test-named files count; a nested test folder or .claude is code", (t) => {
+  for (const file of ["src/test/gate.js", ".claude/skills/test/SKILL.md", "scripts/lib/tests/x.js"]) {
+    const p = branch(t, (q) => { add(q, "test/gate.test.js", "Tests first: gate (failing)"); add(q, file, "nested"); });
+    const run = merge(p);
+    assert.equal(run.status, 1, `${file}\n${run.stdout}${run.stderr}`);
+    assert.match(run.stderr, /tests-written/, file);
+  }
 });
