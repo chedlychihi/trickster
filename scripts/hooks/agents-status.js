@@ -68,14 +68,14 @@ function start(input, ctx) {
     try { mode.currentMode(ctx.root, ctx.store.config); } catch { /* an unreadable mode never blocks */ }
     if (mode.awayEndedAt(ctx.root)) { process.stderr.write("Blocked: Away's time is up: nothing new starts until the owner is back (their next message clears this)\n"); return 2; }
   }
-  const prompt = input.tool_input.prompt || "";
+  const prompt = input.tool_input?.prompt || "";
   const since = new Date(ctx.now).toISOString();
   const story = storyIn(prompt, ctx.store.read().items);
   if (!story && BUILDS.includes(role) && (ctx.store.config.prGate?.testsFirst || []).length) {
     process.stderr.write(`Blocked: a ${role} start names no story: its brief is \`trickster story card brief <id>\` ("Job card on story #<id>, branch <b>"), so the tests-first gate can check it\n`);
     return 2;
   }
-  if (!story) { edit(ctx, (entries) => [...entries, { role, job: clip(input.tool_input.description || role, 60), since }]); return 0; }
+  if (!story) { edit(ctx, (entries) => [...entries, { role, job: clip(input.tool_input?.description || role, 60), since }]); return 0; }
   const refusal = BUILDS.includes(role) ? gateRefusal(ctx.store, story, { for: role }) : null;
   if (refusal) { process.stderr.write(`Blocked: ${refusal}\n`); return 2; }
   // a builder or test-writer start over an in-flight cap: refused, naming the cap and the stories in flight; the cap fact keeps the story in To do
