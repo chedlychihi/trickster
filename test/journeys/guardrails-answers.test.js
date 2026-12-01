@@ -7,29 +7,10 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { ROOT, gitIn } = require("../helpers/project");
-const { put } = require("../helpers/ship");
-const { rounding } = require("../helpers/guardrails");
+const { asking: asked, LAST } = require("../helpers/guardrails");
 
 const T = { timeout: 180000 };
 const say = (run) => `${run.stdout}\n${run.stderr}`;
-const LAST = ["src/f3.js:3 problem 3", "src/s.js:4 security finding"];
-
-/** story #1 asked at the round cap: three CHANGES heads, the last with two findings, PR #7 linked and open */
-function asked(t) {
-  const p = rounding(t);
-  p.rounds(2);
-  p.fix();
-  p.changes([LAST[0]]);
-  p.changes([LAST[1]], "security-reviewer");
-  assert.equal(p.open().length, 1, "the question is open");
-  put(p.dir, "github.json", JSON.stringify([{ number: 7, state: "OPEN", title: "A change", headRefName: "feature/x", headRefOid: p.head(), baseRefName: "main" }]));
-  const linked = p.story(["fact", "1", "pr", "--force", "test setup: no tool wrote it", "--by", "ship", "--data", JSON.stringify({ pr: 7, branch: "feature/x" })]);
-  assert.equal(linked.status, 0, say(linked));
-  p.step = p.open()[0];
-  p.items = () => JSON.parse(fs.readFileSync(path.join(p.state, "stories.json"), "utf8")).items;
-  p.ideas = () => p.items().filter((one) => one.stage === "inbox");
-  return p;
-}
 const stepOf = (p) => p.item().steps.find((one) => one.id === p.step.id);
 
 test("answer more: the question step is resolved by the owner with a decision entry, and no new question is open yet", T, (t) => {

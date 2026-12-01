@@ -117,7 +117,7 @@ test("fail closed: a builder's report with no verdict line writes no verdict fac
 
 test("a verdict line with lens=performance records the role card-reviewer/performance in the verdict fact and the report", T, (t) => {
   const p = rounding(t);
-  p.verdict("card-reviewer", "CHANGES", { lens: "performance", findings: ["src/a.js:1 slow"] });
+  p.verdict("card-reviewer", "CHANGES", { lens: "performance", brief: "performance", findings: ["src/a.js:1 slow"] });
   const [fact] = p.verdicts();
   assert.deepEqual([fact.data.role, fact.data.verdict, fact.data.sha], ["card-reviewer/performance", "CHANGES", p.head()]);
   assert.ok(p.item().log.some((one) => one.type === "report" && one.role === "card-reviewer/performance"), JSON.stringify(p.item().log));

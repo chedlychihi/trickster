@@ -86,15 +86,20 @@ const fs = require("node:fs");
 const T0 = Date.parse("2026-12-01T10:00:00Z");
 const at = (minutes) => new Date(T0 + minutes * 60000).toISOString();
 const verdict = (sha, said, minutes, role = "card-reviewer") => ({ ts: at(minutes), story: "a-1", kind: "verdict", by: "hook", data: { role, verdict: said, sha } });
-const cap = (done, minutes, text = "Round cap: #1 still CHANGES after 2 fix rounds. Open findings: x.js:1 y") => ({ id: 3, type: "question", text, done, answer: done ? "more" : null, ...(done ? { doneAt: at(minutes) } : {}) });
-const rounds = (facts, steps = []) => lib("story", "route.js").rounds(facts, steps);
+// A legitimate reset: the question step the hook wrote (by hook), answered by the owner with one of the four words through
+// `story answer` (doneBy owner), with its decision entry (source owner) at the step's doneAt; `rounds(facts, steps, log)`.
+const cap = (done, minutes, extra = {}) => ({ id: 3, type: "question", by: "hook", text: "Round cap: #1 still CHANGES after 2 fix rounds. Open findings: x.js:1 y", done, answer: done ? "more" : null, ...(done ? { doneBy: "owner", doneAt: at(minutes) } : {}), ...extra });
+const ruled = (minutes) => ({ at: at(minutes), by: "you", type: "decision", kind: "decision", source: "owner", text: "Round cap: · You: more" });
+const merged = (minutes, extra = {}) => ({ ts: at(minutes), story: "a-1", kind: "merged", by: "tool", via: "tool", data: { pr: 5 }, ...extra });
+const rounds = (facts, steps = [], log = []) => lib("story", "route.js").rounds(facts, steps, log);
+const sha = (one) => String(one).repeat(40);
 
 test("rounds: verdicts group by sha in order; any CHANGES makes it CHANGES, all BLOCKED is BLOCKED, else APPROVED", () => {
-  const facts = [verdict("a".repeat(40), "CHANGES", 1), verdict("a".repeat(40), "APPROVED", 2, "security-reviewer"),
-    verdict("b".repeat(40), "BLOCKED", 3), verdict("b".repeat(40), "BLOCKED", 4, "security-reviewer"),
-    verdict("c".repeat(40), "APPROVED", 5), verdict("c".repeat(40), "BLOCKED", 6, "security-reviewer"), verdict("unknown", "CHANGES", 7)];
-  assert.deepEqual(rounds(facts), { rounds: [{ sha: "a".repeat(40), verdict: "CHANGES" }, { sha: "b".repeat(40), verdict: "BLOCKED" },
-    { sha: "c".repeat(40), verdict: "APPROVED" }, { sha: "unknown", verdict: "CHANGES" }], changes: 2 });
+  const facts = [verdict(sha("a"), "CHANGES", 1), verdict(sha("a"), "APPROVED", 2, "security-reviewer"),
+    verdict(sha("b"), "BLOCKED", 3), verdict(sha("b"), "BLOCKED", 4, "security-reviewer"),
+    verdict(sha("c"), "APPROVED", 5), verdict(sha("c"), "BLOCKED", 6, "security-reviewer"), verdict("unknown", "CHANGES", 7)];
+  assert.deepEqual(rounds(facts), { rounds: [{ sha: sha("a"), verdict: "CHANGES" }, { sha: sha("b"), verdict: "BLOCKED" },
+    { sha: sha("c"), verdict: "APPROVED" }, { sha: "unknown", verdict: "CHANGES" }], changes: 2 });
 });
 
 test("rounds: a BLOCKED round is neither counted nor a reset: BLOCKED, CHANGES, BLOCKED, CHANGES counts two", () => {
@@ -102,22 +107,43 @@ test("rounds: a BLOCKED round is neither counted nor a reset: BLOCKED, CHANGES, 
   assert.equal(rounds(facts).changes, 2);
 });
 
-test("rounds: counting starts after the story's latest merged fact", () => {
-  const facts = [verdict("1".repeat(40), "CHANGES", 1), verdict("2".repeat(40), "CHANGES", 2), { ts: at(3), story: "a-1", kind: "merged", by: "tool", data: { pr: 5 } }, verdict("3".repeat(40), "CHANGES", 4)];
-  assert.deepEqual(rounds(facts).rounds.map((one) => one.sha), ["3".repeat(40)]);
+test("rounds: counting starts after the story's latest merged fact written by a tool", () => {
+  const facts = [verdict(sha(1), "CHANGES", 1), verdict(sha(2), "CHANGES", 2), merged(3), verdict(sha(3), "CHANGES", 4)];
+  assert.deepEqual(rounds(facts).rounds.map((one) => one.sha), [sha(3)]);
   assert.equal(rounds(facts).changes, 1);
 });
 
-test("rounds: counting starts after an answered round-cap question; the later of it and a merged fact wins", () => {
-  const facts = [verdict("1".repeat(40), "CHANGES", 1), verdict("2".repeat(40), "CHANGES", 2), verdict("3".repeat(40), "CHANGES", 3), verdict("4".repeat(40), "CHANGES", 6)];
-  assert.equal(rounds(facts, [cap(true, 4)]).changes, 1, "after the answer at minute 4");
-  const merged = { ts: at(5), story: "a-1", kind: "merged", by: "tool", data: { pr: 5 } };
-  assert.equal(rounds([...facts, merged, verdict("5".repeat(40), "CHANGES", 7)], [cap(true, 4)]).changes, 2, "the merged fact at minute 5 is later than the answer");
+test("rounds: a forced merged fact (the main conversation's repair path) resets nothing", () => {
+  const facts = [verdict(sha(1), "CHANGES", 1), verdict(sha(2), "CHANGES", 2), merged(3, { via: "forced", by: "claude" }), verdict(sha(3), "CHANGES", 4)];
+  assert.equal(rounds(facts).changes, 3);
 });
 
-test("rounds: an open round-cap question, an answered question of another kind, other facts and a card save reset nothing", () => {
-  const facts = [verdict("1".repeat(40), "CHANGES", 1), { ts: at(2), story: "a-1", kind: "triaged", by: "you", data: { exit: "accept" } }, verdict("2".repeat(40), "CHANGES", 3)];
-  assert.equal(rounds(facts, [cap(false, 0), cap(true, 5, "Which tax rule applies?")]).changes, 2);
+test("rounds: counting starts after a question answered by the owner; the later of it and a merged fact wins", () => {
+  const facts = [verdict(sha(1), "CHANGES", 1), verdict(sha(2), "CHANGES", 2), verdict(sha(3), "CHANGES", 3), verdict(sha(4), "CHANGES", 6)];
+  assert.equal(rounds(facts, [cap(true, 4)], [ruled(4)]).changes, 1, "after the answer at minute 4");
+  assert.equal(rounds([...facts, merged(5), verdict(sha(5), "CHANGES", 7)], [cap(true, 4)], [ruled(4)]).changes, 2, "the merged fact at minute 5 is later than the answer");
+});
+
+test("rounds: each of the four answers, with or without a reason, resets", () => {
+  const facts = [verdict(sha(1), "CHANGES", 1), verdict(sha(2), "CHANGES", 6)];
+  for (const answer of ["more", "accept", "split", "drop: not worth it"]) assert.equal(rounds(facts, [cap(true, 4, { answer })], [ruled(4)]).changes, 1, answer);
+});
+
+test("rounds: a verdict at the very instant of the answer is counted (a fix round is never lost)", () => {
+  assert.equal(rounds([verdict(sha(1), "CHANGES", 1), verdict(sha(2), "CHANGES", 4)], [cap(true, 4)], [ruled(4)]).changes, 1);
+});
+
+test("rounds: an answer that is no ruling resets nothing: not by the owner, no decision entry, not one of the four words, not the hook's step", () => {
+  const facts = [verdict(sha(1), "CHANGES", 1), verdict(sha(2), "CHANGES", 2), verdict(sha(3), "CHANGES", 6)];
+  const cases = { "ticked by someone else": [[cap(true, 4, { doneBy: "claude" })], [ruled(4)]], "no decision entry": [[cap(true, 4)], []],
+    "a decision entry not by the owner": [[cap(true, 4)], [{ ...ruled(4), source: "agent" }]], "free text": [[cap(true, 4, { answer: "maybe" })], [ruled(4)]],
+    "a step the hook did not write": [[cap(true, 4, { by: "claude" })], [ruled(4)]], "a decision entry at another time": [[cap(true, 4)], [ruled(5)]] };
+  for (const [name, [steps, log]] of Object.entries(cases)) assert.equal(rounds(facts, steps, log).changes, 3, name);
+});
+
+test("rounds: an open round-cap question, an answered question of another kind and other facts reset nothing", () => {
+  const facts = [verdict(sha(1), "CHANGES", 1), { ts: at(2), story: "a-1", kind: "triaged", by: "you", data: { exit: "accept" } }, verdict(sha(2), "CHANGES", 3)];
+  assert.equal(rounds(facts, [cap(false, 0), cap(true, 5, { text: "Which tax rule applies?" })], [ruled(5)]).changes, 2);
 });
 
 test("awayPlan skips a story with an open round-cap question and plans the next story", () => {
