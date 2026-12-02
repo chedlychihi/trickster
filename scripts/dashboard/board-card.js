@@ -1,5 +1,5 @@
 // Card signals use the same context in lanes, Flat, After merge and On hold.
-const { esc, shortTitle, briefOf } = require("./html");
+const { esc, shortTitle, briefOf, checkOf, githubPrUrl } = require("./html");
 const { clip } = require("../story/text");
 const { stageGlyph } = require("./stages");
 const { codexOf } = require("./filters");
@@ -30,7 +30,7 @@ function prDot(pr, state) {
 }
 /** The PR line: its GitHub CI dot, then the PR, linked when the origin is on github.com */
 function prPill(pr, context) {
-  const url = context.repo && `https://github.com/${context.repo}/pull/${encodeURIComponent(pr)}`;
+  const url = githubPrUrl(context.repo, pr);
   // The card is an anchor. An object keeps its secondary PR link valid without closing the outer anchor in HTML parsing.
   return `<span class="pr-pill">${prDot(pr, context.state)}${url ? `<object><a href="${esc(url)}">PR #${esc(pr)}</a></object>` : `PR #${esc(pr)}`}</span>`;
 }
@@ -73,7 +73,6 @@ const chips = (item, context, flat) => `${flat ? mainChip(item, context.state.li
 /** The card's name: "Part N · Name" for a part of a main story, else the short title (the full title goes in title) */
 const nameOf = (item, context) => esc(partName(item, context.state.list.items) || shortTitle(item.title));
 // The card's pieces
-const checkOf = (item, state) => state.checks.find((one) => one.story === item.id || (one.branch && one.branch === item.link?.branch));
 const badges = (item) => (item.milestone || item.tag ? `<span class="badges">${item.milestone ? `<span class="milestone-chip">${esc(item.milestone)}</span>` : ""}${item.tag ? `<span class="tag-chip" style="color:var(--${tagColour(item.tag)});border:1px solid color-mix(in srgb,var(--${tagColour(item.tag)}) 40%,transparent)">${esc(item.tag)}</span>` : ""}</span>` : "");
 /** `☑ d/t` counted as the panel's Steps (stepCount), and `▣ n` pictures */
 function counts(item) {
@@ -142,4 +141,4 @@ function drawCard(item, context, { flat = false, needs = false, merge = false } 
   context.cards.set(key, html);
   return html;
 }
-module.exports = { shortLabel, agentOf, cardContext, drawCard, prPill, prDot, stalled, kindLabel, kindChip, shot, pictureName, parentChip, checkOf, badges, counts, checkLine };
+module.exports = { shortLabel, agentOf, cardContext, drawCard, prPill, prDot, stalled, kindLabel, kindChip, shot, pictureName, parentChip, badges, counts, checkLine };

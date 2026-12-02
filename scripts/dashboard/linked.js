@@ -5,7 +5,8 @@
 const { esc } = require("./html");
 const { stageColour, stageGlyph } = require("./stages");
 const { laneDot, minutes } = require("./run-rows");
-const { parentChip, checkOf, prDot: ciDot } = require("./board-card");
+const { parentChip, prDot: ciDot } = require("./board-card");
+const { checkOf } = require("./html");
 const { childrenOf, groupStage } = require("../story/links");
 const { active } = require("../story/mains");
 
