@@ -50,7 +50,7 @@ async function run(root, text, { env = process.env, timeoutMinutes: flag } = {})
   // Away's time ran out (switch part D, value 3): no new Codex job until the owner is back; the read records an unnoticed end
   currentMode(root, store.config);
   if (require("../lib/workflow-mode").awayEndedAt(root)) throw new Error("Away's time is up: nothing new starts until the owner is back (their next message clears this)");
-  const timeoutMinutes = flag ?? config.timeoutMinutes; // the --timeout-minutes flag, else config codex.timeoutMinutes, else 15
+  const timeoutMinutes = flag ?? config.timeoutMinutes; // the --timeout-minutes flag, else config codex.timeoutMinutes, else 45
   if (!(timeoutMinutes > 0 && timeoutMinutes <= 1440)) throw new Error("timeout-minutes must be greater than 0 and at most 1440");
   const card = Cards.readCard(store.dir, item.id);
   if (!card || card.for === "builder" || !Cards.check(card.text, store.config).ok) throw new Error("A complete Codex or either job card is required");
