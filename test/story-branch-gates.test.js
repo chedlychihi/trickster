@@ -88,6 +88,18 @@ const HOLES = {
   "dot-dot segment in the refs path": "gh api -X POST repos/acme/shop/branches/../git/refs -f ref=refs/heads/story/x -f sha=1",
   "any other non-GET gh api call": "gh api -X DELETE repos/acme/shop/branches/story/x/protection",
 };
+// security round 2 (#408): spellings the round 1 fix still let through
+Object.assign(HOLES, {
+  "gh pr close --delete-branch=true": "gh pr close 5 --delete-branch=true",
+  "gh pr close --delete-branch=1": "gh pr close 5 --delete-branch=1",
+  "gh pr close -d=true": "gh pr close 5 -d=true",
+  "a listed graphql call hiding an unlisted one behind a comma": `gh api graphql -f query='mutation { addComment(input: {}) { x } enqueuePullRequest(,input: {}) { x } }'`,
+  "a graphql call after a comment or a string": `gh api graphql -f query='mutation { addComment(input: {body: "x # y"}) { x } enqueuePullRequest(,input: {}) { x } }'`,
+  "a path with a segment named contents (branch rename)": "gh api -X POST repos/acme/shop/branches/contents/rename -f new_name=story/x",
+  "a path with a contents segment (update-branch)": "gh api -X PUT repos/acme/contents/pulls/5/update-branch",
+  "an approving review": "gh api repos/acme/shop/pulls/5/reviews -f body=x -f event=APPROVE",
+  "an approving graphql review": `gh api graphql -f query='mutation { addPullRequestReview(input: {event: APPROVE}) { x } }'`,
+});
 for (const tool of ["Bash", "PowerShell"]) {
   for (const [hole, command] of Object.entries(HOLES)) {
     test(`G15 round 1 (${tool}): an agent's ${hole} is refused`, () => { refusesAll([command], tool, MESSAGE, true); });
