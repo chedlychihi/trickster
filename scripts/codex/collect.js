@@ -30,6 +30,13 @@ function lfAtBase(stage, base) {
     if (!old.includes("\r") && !old.includes(0) && !bytes.includes(0)) fs.writeFileSync(file, bytes.toString("latin1").replace(/\r\n/g, "\n"), "latin1");
   }
 }
+/** `sha` is a commit on the line up to `base` whose subject starts "Tests first:" (a `wip:` subject never counts) */
+function firstCommit(dir, sha, base) {
+  try {
+    git(dir, ["merge-base", "--is-ancestor", sha, base]);
+    return /^Tests first:/i.test(git(dir, ["log", "-1", "--format=%s", sha]));
+  } catch { return false; }
+}
 const redError = (message, reason = message) => Object.assign(new Error(message), { red: true, reason });
 
 function patches(job) {
@@ -108,15 +115,17 @@ async function collect(root, text, { env = process.env } = {}) {
       const tests = names(stage);
       if (tests.some((file) => !Cards.isTest(file))) throw new Error("The tests-only patch contains implementation files");
       const required = Cards.needsTests(item, store.config);
+      let existing = null;
       if (required && !tests.length) {
         // A builder can start from the test-writer's existing failing commit.
         const written = Cards.testsWrittenOf(store, item.id);
-        if (!written || git(stage, ["rev-parse", "--verify", `${written.data.commit}^{commit}`]).trim() !== job.base
-          || !/^Tests first:/i.test(git(stage, ["log", "-1", "--format=%s"]))) throw new Error("No tests-first patch or existing Tests first: commit");
+        // #438 Fix 9d: the recorded commit may sit anywhere on the branch below the job's base (wip commits above it never count)
+        if (!written || !firstCommit(stage, written.data.commit, job.base)) throw new Error("No tests-first patch or existing Tests first: commit");
+        existing = written.data.commit;
       }
       const trust = trustDir(root);
       const { failing } = required || tests.length ? await lanes(stage, store, { red: true, trust }) : { failing: 0 };
-      const testsCommit = tests.length ? commit(stage, `Tests first: #${item.id} ${item.title}`) : job.base;
+      const testsCommit = tests.length ? commit(stage, `Tests first: #${item.id} ${item.title}`) : existing || job.base;
       if (supplied) apply(stage, supplied[1]);
       else materialize(stage, target, false);
       if (names(stage).some(Cards.isTest)) throw new Error("The implementation patch changes tests; put all tests in tests-first.patch");
@@ -165,4 +174,4 @@ async function collect(root, text, { env = process.env } = {}) {
   } finally { try { await slot?.release(); } finally { release?.(); } }
 }
 
-module.exports = { collect };
+module.exports = { collect, materialize, commit };

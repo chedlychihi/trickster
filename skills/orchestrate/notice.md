@@ -3,7 +3,8 @@
 ## Slots
 
 - Normal: 2 `trickster:builder` agents, Turbo: 3, Light: 0 (the main conversation builds); every mode 2 `trickster:test-writer` agents and 1 of every
-  other role. Never two agents on the same files. Away: one heavy job at a time (`modes.md`).
+  other role. Never two agents on the same files. Away: one heavy job at a time (`modes.md`). A night plan starts no more check-running agents than `heavySlots` (config, default 2).
+  A story whose card has over 4 Build items is `too big for a night`: the plan leaves it out; the split is proposed at `card save`.
 - Small changes take the tiny route at card save: docs only, or a Build expecting at most `prGate.router.tinyMaxLines`
   changed lines outside tests; a safety gate's, `runtime.protected` or risky path is never tiny (`card save` prints the route).
   Only the main conversation picks one by hand (`card save --route tiny|normal|risky`). One builder (yourself in Light mode),

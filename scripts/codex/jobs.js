@@ -120,4 +120,4 @@ function setAside(store, job) {
   move(jobFile(store, job.id), path.join(store.dir, "codex", `${job.id}-${suffix}.json`));
 }
 
-module.exports = { context, jobFile, readJob, saveJob, record, run, outside };
+module.exports = { context, jobFile, readJob, saveJob, record, run, outside, setAside };

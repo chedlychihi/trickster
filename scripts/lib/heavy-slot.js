@@ -2,7 +2,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { randomUUID } = require("node:crypto");
-const { tryMachineLock, lockFolder, pauseAsync } = require("./artifacts");
+const { tryMachineLock, lockFolder, pauseAsync, readJson } = require("./artifacts");
 const { pidAlive } = require("./parent-watch");
 const starts = require("./process-start"); // through the module: a test stubs processStart
 
@@ -43,7 +43,7 @@ async function acquireHeavy({ mode, job, story, clone, branch, rank, heavySlots,
   // every live holder is named, not only the one just met; one holder reads "held by <job> #<story>, since <time>"
   const notice = (met) => {
     const live = [];
-    for (let n = 1; n <= 8; n += 1) { try { const row = JSON.parse(fs.readFileSync(path.join(folder, `heavy-${n}.json`), "utf8")); if (pidAlive(row.pid)) live.push(row); } catch { /* no such slot */ } }
+    for (let n = 1; n <= 8; n += 1) { const row = readJson(path.join(folder, `heavy-${n}.json`), null, { warn: () => {} }); if (row && pidAlive(row.pid)) live.push(row); }
     if (!live.some((row) => row.pid === met.pid)) live.push(met);
     say(`waiting for a heavy-job slot (held by ${live.map((row) => `${row.job} #${row.story}`).join(" and ")}, since ${live.map((row) => row.startedAt).sort()[0]})`);
   };

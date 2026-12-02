@@ -77,4 +77,7 @@ A slot count is per machine, not per CPU. A class name is the reviewer's words; 
 
 ## Status
 
-Spec agreed 02-12 (owner Q&A, all recommended; spec review round 1 settled); tests and build pending, after Fixes 1-8.
+Built (story #438): Fix 9a-9d. `heavySlots` (config, format 8 default 2; the merge gate takes a slot), reviewer classes with the `Design fix:` check
+(`classes=` on the verdict line, `earlierClasses` in `agent-gates.js`), the night-size mark (`route.tooBig`, set by `card save`), `codex collect --partial`,
+`codex discard`, the tests-first walk, the `check --light` audit and `red.tests` on the merge gate's `runs.jsonl` row. Kept: a Night mode still gets one
+slot (an old heavy-slot test pins it). The format 8 step adds `heavySlots` only to a config that lists lanes.

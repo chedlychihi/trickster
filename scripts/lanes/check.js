@@ -141,6 +141,17 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
   }
 }
 
+/** #438 Fix 9d: `check --light` audits the files the branch changed, as ship does; a new finding is red (1), else 0 */
+async function audited(ctx, opts) {
+  if (!opts.light) return 0;
+  const base = opts.base || ctx.config.branches.base;
+  const { blocked } = await require("../ship/merge-gate").auditChanged(ctx, { config: ctx.config }, { dir: ctx.root, base, files: changedFiles(ctx.root, base) });
+  if (!blocked.length) return 0;
+  console.error(["Audit red: doctor --audit finds new problems in files this branch changes:", ...blocked.map((one) => `- ${one.text}`)].join("\n"));
+  Status.invalidate(ctx, source(ctx.root).sha);
+  return 1;
+}
+
 // #375: a check run on its own takes a heavy slot like ship and Codex; ship's own check (runCheck) runs inside ship's slot
 async function main(args, cwd = process.cwd()) {
   const opts = options(args);
@@ -148,13 +159,13 @@ async function main(args, cwd = process.cwd()) {
   const { acquireHeavy, holdsSlot } = require("../lib/heavy-slot");
   // started under a slot holder (ship's custom localCheck, a Codex agent) that holds a slot of this lock folder: its slot
   // covers this check, never a wait on it; a marker naming any other process is ignored
-  if (await holdsSlot(Number(process.env.TRICKSTER_HEAVY_HELD))) return (await runCheck(ctx, opts)).code;
+  if (await holdsSlot(Number(process.env.TRICKSTER_HEAVY_HELD))) return (await audited(ctx, opts)) || (await runCheck(ctx, opts)).code;
   const { lockFolder } = require("../lib/artifacts");
   let said = false;
   const inUse = () => { try { return require("node:fs").readdirSync(lockFolder()).filter((name) => /^heavy-\d+\.json$/.test(name)).length; } catch { return 0; } };
   const slot = await acquireHeavy({ mode: require("../lib/workflow-mode").currentMode(ctx.root, ctx.config), job: "check", story: opts.story ?? "-", heavySlots: ctx.config.heavySlots,
     onWait: () => { if (!said) { said = true; console.log(`Waiting for a heavy slot (${inUse()} in use)`); } } });
-  try { return (await runCheck(ctx, opts)).code; } finally { await slot.release(); }
+  try { return (await audited(ctx, opts)) || (await runCheck(ctx, opts)).code; } finally { await slot.release(); }
 }
 
 module.exports = { main, runCheck };

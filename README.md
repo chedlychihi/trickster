@@ -240,7 +240,7 @@ Test quality (#63): rule `test-quality` guides tests and `doctor --audit` ratche
 stopped, temp folders not removed and missing timeouts. Lanes share per-user machine locks across worktrees in
 `<home>/.trickster/locks/` (`TRICKSTER_LOCKS_DIR` moves it; an acquire removes dead lanes' locks): a waiter names the holder, then reuses a matching green cache result or runs once.
 `lanes[].lock` defaults to `true`, `lanes[].lockWaitSeconds` to 1800; update removes the retired `lanes[].retry` key.
-Codex run, collect, the ship check and a bare `trickster check` share heavy-job slots: Light/Night 1, Normal/Turbo 2,
+Codex run, collect, the ship check and a bare `trickster check` and the merge gate share heavy-job slots: `heavySlots` (1-8, default 2; 1 in Light mode),
 using the clone's mode (a bare check waits with "Waiting for a heavy slot (<n> in use)"; ship's own check takes none).
 One clone's ships waiting for a slot take it in the planner's rank (no story or off the path: after, in request order);
 `trickster ship --queue` lists them (#375). A cached `node --test <files>` lane (the approval's test-file shape) skips each
@@ -336,7 +336,10 @@ UI stories without targets get 2-3 drawn options before the spec is final; visua
   failing, pending or missing, or checks that cannot be read.
 
 Phase 7 adds `trickster codex run <story> [--timeout-minutes N]` (default `codex.timeoutMinutes`, else 45) and
-`trickster codex collect <story>` (it frees `codex.lock` while its lanes run).
+`trickster codex collect <story>` (it frees `codex.lock` while its lanes run). `codex collect <story> --partial` applies a done or red (timed-out) job as one
+`wip: #<id> Codex run <n>` commit without the final tests (no slot; the next check runs them); `codex discard <story>` closes it
+with nothing applied (clone and report kept aside); both need `--yes` or a typed yes and refuse a live runner.
+`story card save` over 4 `## Build` items prints `too big for a night` and a `story add --parent` split; `check --light` also audits the changed files.
 `codex.enabled: "auto"` finds Codex on PATH with setup's detector; `true` requires it, `false` makes every Codex
 command print "Codex is off" and exit 0. `codex.worktreeRoot` defaults to `<home>/codex-wt` and must be outside the
 source repository. Each job gets a full local clone of its story branch (without a local branch, of `origin/<base>`,
