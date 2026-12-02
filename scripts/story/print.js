@@ -48,7 +48,7 @@ function showText(item, { full = false, list } = {}) {
   if (item.level === "main" && item.doneWhen?.length) lines.push(...doneWhenLines(item, list?.items || []));
   for (const step of item.steps) lines.push(`  ${step.done ? "[x]" : "[ ]"} ${step.id}. ${text(step.text)}${step.doneBy ? ` (${step.doneBy})` : ""}`);
   for (const task of item.tasks || []) lines.push(`  task ${task.done ? "[x]" : "[ ]"} ${task.id}. ${text(task.text)}${task.doneBy ? ` (${task.doneBy})` : ""}`);
-  if (item.pictures?.length) lines.push(`  pictures: ${item.pictures.map((picture) => picture.path).join("  ")}`);
+  if (item.pictures?.length) lines.push(`  pictures: ${item.pictures.map((picture) => (picture.label ? `${picture.label}: ${picture.path}` : picture.path)).join("  ")}`);
   if (item.note) lines.push(`  your note: ${text(item.note.text)}`);
   if (full) lines.push(...entries(item));
   return lines.join("\n");
