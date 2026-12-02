@@ -98,7 +98,7 @@ async function ship(ctx, opts) {
     let checked;
     try {
       const slot = await acquireHeavy({ mode: currentMode(ctx.root, ctx.config), job: "ship-check", story: story?.id ?? opts.story ?? "-",
-        clone: ctx.trust, branch: ctx.branch, rank: shipRank(store, story) });
+        clone: ctx.trust, branch: ctx.branch, rank: shipRank(store, story), heavySlots: ctx.config.heavySlots });
       process.env.TRICKSTER_HEAVY_HELD = String(process.pid); // a `trickster check` the lanes start takes no second slot
       try { checked = await runCheck(ctx, { light: true, story: opts.story, base, failFast: true }, { post: false }); }
       finally { delete process.env.TRICKSTER_HEAVY_HELD; await slot.release(); }
