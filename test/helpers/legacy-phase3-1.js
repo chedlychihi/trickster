@@ -25,8 +25,11 @@ test("kinds: a valid kind wins, else one is guessed from the title; other when n
 
 test("states: Needs you wins, then On hold, then an agent on it, then Waiting merge; the rest is Next, ranked", () => {
   const { statesOf, groupOf } = lib("stages");
-  const list = listOf({ title: "a" }, { title: "b", needs: "pick one", agent: "builder" }, { title: "c", stage: "hold", agent: "builder" },
-    { title: "d", agent: "builder" }, { title: "e", stage: "merge" }, { title: "f" });
+  // the stage is derived since #438 (the store adds it on every read): the items carry the derived stage the groups read
+  const plain = listOf({ title: "a" }, { title: "b", needs: "pick one", agent: "builder" }, { title: "c", agent: "builder" },
+    { title: "d", agent: "builder" }, { title: "e" }, { title: "f" });
+  const derived = { 3: "hold", 5: "merge" };
+  const list = { ...plain, items: plain.items.map((item) => ({ ...item, stage: derived[item.id] || "todo" })) };
   assert.deepEqual(list.items.map(groupOf), ["next", "needs", "hold", "working", "waiting", "next"]);
   const states = statesOf(list.items);
   assert.deepEqual(states.map((state) => state.id), ["needs", "working", "next", "waiting", "hold"]);
@@ -63,25 +66,23 @@ test("clone refs: <n> locally, <clone>-<n> outside; read from a branch or a PR t
 
 test("add: ids count up, the kind is guessed, steps numbered; a title over 120 characters or a bad stage is refused", () => {
   const { addStory, emptyList } = lib("stories");
-  const list = listOf({ title: "Fix the login", doneWhen: ["it works"], steps: ["one", "two"] }, { title: "Docs page", details: "long text", stage: "spec" });
-  assert.deepEqual(list.items.map((item) => [item.id, item.kind, item.stage]), [[1, "fix", "todo"], [2, "docs", "spec"]]);
+  const list = listOf({ title: "Fix the login", doneWhen: ["it works"], steps: ["one", "two"] }, { title: "Docs page", details: "long text" });
+  assert.deepEqual(list.items.map((item) => [item.id, item.kind, item.stage]), [[1, "fix", "todo"], [2, "docs", "todo"]]);
   assert.equal(list.next, 3);
   assert.deepEqual(byId(list, 1).steps.map((step) => [step.id, step.text, step.done]), [[1, "one", false], [2, "two", false]]);
-  assert.deepEqual(byId(list, 2).stageLog.map((entry) => entry.stage), ["spec"], "the first stage is logged");
+  assert.equal(byId(list, 2).stageLog, undefined, "no stage log: the history is derived from the facts");
   assert.match(addStory(emptyList(), { title: "x".repeat(121) }, { now: NOW }).error, /120 characters/);
-  assert.match(addStory(emptyList(), { title: "x", stage: "done" }, { now: NOW }).error, /A stage is one of/);
+  assert.match(addStory(emptyList(), { title: "x", stage: "done" }, { now: NOW }).error, /A new story is in the Inbox or To do/);
   assert.match(addStory(emptyList(), { title: "x", kind: "epic" }, { now: NOW }).error, /A kind is one of/);
 });
 
-test("set: --next moves along and logs the stage; Done clears its agent and needs; a change since the page read it is refused", () => {
+test("set: Done clears its agent and needs; --next and the stage log are gone; a change since the page read it is refused", () => {
   const { setStory } = lib("stories");
   let list = listOf({ title: "Add the cart", agent: "builder", needs: "which color?", doneWhen: ["x"] });
-  list = ok(setStory(list, 1, { next: true }, { now: at(1) }));
-  assert.equal(byId(list, 1).stage, "spec");
   list = ok(setStory(list, 1, { stage: "done" }, { by: "you", now: at(2) }));
   const done = byId(list, 1);
-  assert.deepEqual([done.stage, done.agent, done.needs, done.closedBy.by], ["done", null, null, "you"]);
-  assert.deepEqual(done.stageLog.map((entry) => entry.stage), ["todo", "spec", "done"]);
+  assert.deepEqual([done.stage, done.agent, done.needs, done.resolution.kind, done.resolution.by], ["done", null, null, "done", "you"]);
+  assert.equal(done.stageLog, undefined, "no stage log: the history is derived from the facts");
   assert.equal(setStory(list, 1, { title: "New" }, { expect: "2026-01-01T00:00:00.000Z", now: at(3) }).status, 409);
   assert.equal(setStory(list, 9, { title: "New" }, { now: at(3) }).status, 404);
 });
@@ -107,7 +108,7 @@ test("undo reopens a Done story to To do and counts it; delete leaves its sub-st
 
 test("move: a story placed before another of its group; across groups refused", () => {
   const { moveStory } = lib("stories");
-  let list = listOf({ title: "a" }, { title: "b" }, { title: "c" }, { title: "d", stage: "merge" });
+  let list = listOf({ title: "a" }, { title: "b" }, { title: "c" }, { title: "d", agent: "builder" }); // d is in the working group (the stage is derived, #438)
   list = ok(moveStory(list, 3, 1, { now: at(1) }));
   const { statesOf } = lib("stages");
   assert.deepEqual(statesOf(list.items).find((state) => state.id === "next").items.map((item) => item.id), [3, 1, 2]);
@@ -130,9 +131,10 @@ test("waits: a story waiting for another is ready once that one is Done; a story
   const { parseAfter } = lib("links");
   let list = listOf({ title: "first" }, { title: "second" });
   list = ok(setStory(list, 2, { after: ["1"] }, { now: at(1) }));
-  assert.equal(byId(list, 2).readyAt, null);
+  const { readyAtOf } = lib("history"); // readyAt is derived since #438 (the store adds it on every read)
+  assert.ok(!readyAtOf(byId(list, 2)), "not ready while #1 is open");
   list = ok(setStory(list, 1, { stage: "done" }, { by: "you", now: at(2) }));
-  assert.equal(byId(list, 2).readyAt, new Date(at(2)).toISOString());
+  assert.equal(readyAtOf(byId(list, 2)), new Date(at(2)).toISOString());
   assert.match(parseAfter(list, 2, ["2"]).error, /itself/);
   assert.match(parseAfter(list, 2, ["9"]).error, /No story #9/);
   assert.deepEqual(parseAfter(list, 2, ["PR #12"]).after, [{ pr: 12 }]);
@@ -226,7 +228,7 @@ test("the work tag: one short word set by the tracker, counted per tag over the 
   assert.equal(byId(list, 3).tag, undefined);
 });
 
-test("rules: Done with an open sub-story or task refused; a sub-story open under a Done main refused; Building needs a branch", () => {
+test("rules: Done with an open sub-story or task refused; a sub-story open under a Done main refused; a typed Building is gone", () => {
   const { setStory, addStory } = lib("stories");
   const { addTask } = lib("extras");
   let list = listOf({ title: "main" }, { title: "sub", parent: 1 });
@@ -238,7 +240,6 @@ test("rules: Done with an open sub-story or task refused; a sub-story open under
   let tasks = listOf({ title: "t", doneWhen: ["x"] });
   tasks = { ...tasks, items: [addTask(byId(tasks, 1), "left", NOW).item] };
   assert.match(setStory(tasks, 1, { stage: "done" }, { by: "you", now: NOW }).error, /sub-task still open/);
-  assert.match(setStory(tasks, 1, { stage: "building" }, { now: NOW }).error, /Building needs a branch/);
-  assert.ok(setStory(tasks, 1, { stage: "building", branch: "feature/a-1-t" }, { now: NOW }).list);
+  assert.match(setStory(tasks, 1, { stage: "building" }, { now: NOW }).error, /A stage is one of/, "Building follows the branch and the PR: it is never typed");
 });
 

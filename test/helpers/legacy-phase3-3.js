@@ -27,8 +27,8 @@ test("retro lenses: minutes per stage and spec to merge of each merged story; de
   const { gatherLifecycle, gatherDelivery, concurrency } = lib("retro-lenses");
   const iso = (minutes) => new Date(at(minutes)).toISOString();
   const stories = [
-    { id: 1, stage: "done", closedBy: { by: "merge", pr: 5 }, stageLog: [{ stage: "todo", at: iso(0) }, { stage: "spec", at: iso(10) }, { stage: "building", at: iso(40) }, { stage: "checks", at: iso(100) }, { stage: "done", at: iso(130) }] },
-    { id: 2, stage: "building", stageLog: [{ stage: "todo", at: iso(0) }, { stage: "building", at: iso(50) }] },
+    { id: 1, stage: "done", closedBy: { by: "merge", pr: 5 }, history: [{ stage: "todo", at: iso(0) }, { stage: "spec", at: iso(10) }, { stage: "building", at: iso(40) }, { stage: "checks", at: iso(100) }, { stage: "done", at: iso(130) }] },
+    { id: 2, stage: "building", history: [{ stage: "todo", at: iso(0) }, { stage: "building", at: iso(50) }] },
   ];
   const life = gatherLifecycle(stories, { since: iso(-60) });
   assert.deepEqual(life.merged, [{ id: 1, stages: { spec: 30, building: 60, checks: 30 }, totalMinutes: 120 }]);

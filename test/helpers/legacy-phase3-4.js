@@ -80,7 +80,8 @@ test("review 8: a forced fact names a real stage, a PR number and an agent", (t)
   assert.match(forced({ pr: "abc" }).error, /PR is its number/);
   assert.match(forced({ color: "red" }).error, /stage, agent or pr/);
   assert.equal(forced({ stage: "merge", pr: 12, agent: "builder" }).status, 200);
-  assert.equal(byId(store.read(), 1).stage, "merge");
+  const item = byId(store.read(), 1); // the stage is derived since #438: a forced stage moves nothing, the PR and the agent are set
+  assert.deepEqual([item.stage, item.link.pr, item.agent], ["todo", 12, "builder"]);
 });
 
 test("review 10: a bad config is one line and exit 1, never a stack", (t) => {
@@ -128,7 +129,7 @@ test("the story check in a clone with no letter: another clone's branch (b-1) is
   assert.equal(storyFor(list.items, { branch: "fix/b-1-theirs" }, null), null);
 });
 
-test("tiny route: tests-written --by builder is recorded on a tiny-route story; on any other story refused, nothing recorded", (t) => {
+test("tiny route: tests-written --by builder is recorded on a tiny-route story, and on the normal route (the small route since #438)", (t) => {
   const p = project(t);
   const card = path.join(p.dir, "card.md");
   fs.writeFileSync(card, ["Problem", "Files", "Build", "Tests", "Spec values", "Don't touch", "Done", "You'd accept when"]
@@ -141,10 +142,10 @@ test("tiny route: tests-written --by builder is recorded on a tiny-route story; 
     .map((line) => JSON.parse(line)).filter((fact) => fact.kind === "tests-written").map((fact) => [String(fact.story).replace(/^\w+-/, ""), fact.by]);
   const builder = story(p.main, ["fact", "1", "tests-written", "--force", "test setup: no tool wrote it", "--by", "builder", "--data", data]);
   assert.equal(builder.status, 0, builder.stderr);
-  const refused = story(p.main, ["fact", "2", "tests-written", "--force", "test setup: no tool wrote it", "--by", "builder", "--data", data]);
-  assert.equal(refused.status, 1, refused.stdout);
-  assert.match(refused.stderr, /#2 is not on the tiny route: the test-writer records tests-written/);
-  assert.deepEqual(written(), [["1", "builder"]]);
+  // the normal route is the small route since #438 (the builder writes the failing tests first): its builder records tests-written too
+  const normal = story(p.main, ["fact", "2", "tests-written", "--force", "test setup: no tool wrote it", "--by", "builder", "--data", data]);
+  assert.equal(normal.status, 0, normal.stderr);
+  assert.deepEqual(written(), [["1", "builder"], ["2", "builder"]]);
   assert.equal(story(p.main, ["fact", "2", "tests-written", "--force", "test setup: no tool wrote it", "--by", "test-writer", "--data", data]).status, 0, "the test-writer as today");
 });
 

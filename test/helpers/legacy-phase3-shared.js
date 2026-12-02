@@ -65,7 +65,7 @@ const backlogPrs = (count) => Array.from({ length: count }, (_, i) => {
   const closedAt = new Date(NOW - (count - i) * 60000).toISOString();
   return { ...mergedPr(i + 1, "a-1: Backlog", "feature/a-1-backlog"), mergedAt: closedAt, closedAt };
 });
-const ghCalls = (env) => fs.readFileSync(`${env.FAKE_GH_FILE}.calls`, "utf8").trim().split("\n").map((line) => JSON.parse(line));
+const ghCalls = (env) => fs.readFileSync(`${env.FAKE_GH_FILE}.calls`, "utf8").trim().split("\n").map((line) => JSON.parse(line)).filter((args) => args[args.indexOf("--state") + 1] === "closed"); // the closed-PR walk only: the tick's view read (--state all, #438) is no page of it
 const watcherPrs = (store) => lib("facts").readFacts(store.factsFile).facts.filter((fact) => fact.by === "watcher").map((fact) => fact.data.pr).sort((a, b) => a - b);
 
 // ---------- the tiny route (#300, docs/specs/work-router.md, replacing the light path of #76; Touches facts.js:53)

@@ -18,14 +18,17 @@ test("facts: each kind moves its story; manual stages stay; merged beats Your lo
     [fact("merged", { pr: 9, base: "dev" }), "done", null],
   ];
   const facts = [];
+  // the stage is derived since #438 (the branch ahead, the PR open in the view); the word the story shows follows the facts
+  const view = { prs: { 9: { state: "OPEN" } }, branches: { "feature/a-1-cart": { ahead: 1 } } };
+  const shown = (item) => lib("history").displayOf(lib("stages").stageOf(item, view), facts);
   for (const [one, stage, agent] of steps) {
     facts.push(one);
-    list = applyFacts(list, facts, { now: NOW, clone: "a" }).list;
-    assert.deepEqual([byId(list, 1).stage, byId(list, 1).agent], [stage, agent], one.kind);
+    list = applyFacts(list, facts, { now: NOW, clone: "a", view }).list;
+    assert.deepEqual([shown(byId(list, 1)), byId(list, 1).agent], [stage, agent], one.kind);
   }
   assert.equal(byId(list, 1).link.pr, 9);
   assert.equal(byId(list, 1).link.branch, "feature/a-1-cart");
-  assert.equal(byId(list, 1).closedBy.by, "merge");
+  assert.equal(byId(list, 1).resolution.merged, true);
   const again = applyFacts(list, facts, { now: at(5), clone: "a" });
   assert.equal(again.changes.length, 0);
   assert.equal(again.list, list, "facts already seen: the same list");
@@ -36,9 +39,10 @@ test("facts: hold and unhold, a forced field, another clone's fact left alone", 
   const fact = (kind, data = {}, story = "a-1") => ({ ts: new Date(NOW).toISOString(), story, kind, by: "t", data });
   let list = listOf({ title: "cart" });
   list = applyFacts(list, [fact("hold"), fact("built")], { now: NOW, clone: "a" }).list;
-  assert.equal(byId(list, 1).stage, "hold", "a working fact never takes a story off hold");
-  list = applyFacts(list, [fact("hold"), fact("built"), fact("unhold"), fact("forced", { fields: { stage: "merge" }, reason: "PR open" })], { now: NOW, clone: "a" }).list;
-  assert.equal(byId(list, 1).stage, "merge");
+  const { stageOf } = lib("stages");
+  assert.equal(stageOf(byId(list, 1)), "hold", "a working fact never takes a story off hold");
+  list = applyFacts(list, [fact("hold"), fact("built"), fact("unhold"), fact("forced", { fields: { agent: "builder" }, reason: "it is at work" })], { now: NOW, clone: "a" }).list;
+  assert.deepEqual([stageOf(byId(list, 1)), byId(list, 1).agent], ["todo", "builder"], "off hold; a forced field is set (the stage is never forced since #438)");
   const other = applyFacts(list, [fact("built", {}, "b-1")], { now: NOW, clone: "a" });
   assert.equal(other.changes.length, 0);
 });
@@ -57,22 +61,22 @@ test("record: one line per fact with the clone prefix, then the story reconciled
   const lines = fs.readFileSync(path.join(p.main, ".trickster", "facts.jsonl"), "utf8").trim().split("\n").map((line) => JSON.parse(line));
   assert.deepEqual(lines.map((line) => [line.story, line.kind]), [["a-1", "added"], ["a-1", "agent-started"]]);
   const item = byId(store.read(), 1);
-  assert.deepEqual([item.stage, item.agent], ["building", "builder"]);
+  assert.deepEqual([item.stage, item.agent], ["todo", "builder"], "the stage is derived: no branch ahead in the view yet");
 });
 
-test("a stage or agent a fact decided is not typed: refused without --force; with --force it is set and a forced fact recorded", (t) => {
+test("a typed stage is gone; an agent typed with --force is set and a forced fact recorded", (t) => {
   const p = project(t);
   assert.equal(story(p.wt, ["clone", "a"]).status, 0);
   assert.equal(story(p.wt, ["add", "Add the cart"]).status, 0);
   assert.equal(story(p.wt, ["fact", "1", "agent-started", "--force", "test setup: no tool wrote it", "--data", '{"role":"builder","branch":"feature/a-1-add-the-cart"}']).status, 0);
-  const refused = story(p.wt, ["set", "1", "--stage", "checks"]);
-  assert.equal(refused.status, 1);
-  assert.match(refused.stderr, /#1 stage follows from agent-started .+--force "<reason>"/);
-  const forced = story(p.wt, ["set", "1", "--stage", "checks", "--force", "the PR is open"]);
+  const gone = story(p.wt, ["set", "1", "--stage", "checks"]);
+  assert.equal(gone.status, 1);
+  assert.match(gone.stderr, /--stage is removed: a stage follows the branch and the PR/, "a typed stage is gone since #438");
+  const forced = story(p.wt, ["set", "1", "--agent", "tester", "--force", "it is at work"]);
   assert.equal(forced.status, 0, forced.stderr);
   const facts = fs.readFileSync(path.join(p.main, ".trickster", "facts.jsonl"), "utf8");
-  assert.match(facts, /"kind":"forced".+"reason":"the PR is open"/);
-  assert.match(story(p.wt, ["show", "1"]).stdout, /Checks/);
+  assert.match(facts, /"kind":"forced".+"reason":"it is at work"/);
+  assert.match(story(p.wt, ["show", "1"]).stdout, /tester/);
 });
 
 test("store: the list lives in the main checkout's state folder from any worktree; a list written by a newer trickster is never written over", (t) => {
@@ -130,8 +134,7 @@ test("CLI: a picture added from a file; the stage log printed; a merge of two st
   fs.writeFileSync(picture, Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47]), Buffer.alloc(8)]));
   run("picture", "1", picture);
   assert.match(run("show", "1"), /pictures: .+\.png/);
-  run("set", "1", "--next");
-  assert.match(run("log", "1"), /To do[\s\S]*Spec/);
+  assert.match(run("log", "1"), /To do/); // no stage log since #438: the log shows the stages the facts took the story through
   assert.match(run("merge", "2", "1"), /Merged #2 into #1/);
   assert.doesNotMatch(run("list"), /#2 /);
 });
