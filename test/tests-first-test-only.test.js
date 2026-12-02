@@ -143,6 +143,8 @@ test("feature tests: real git, the fact is read per branch and a docs-only branc
   const store = { config, factsFile, clone: () => "" };
   const record = (branch, commitSha) => Facts.appendFact(factsFile, { story: "1", kind: "tests-written", by: "test-writer", data: { branch, commit: commitSha, failing: 1 } });
   const verdict = (branch) => inspectFeatureTests(root, store, { id: 1, kind: "feature", link: { branch } });
+  // the index's mode and, where git tracks it (core.fileMode, not Windows), the file's own exec bit
+  const executable = (name) => { git("update-index", "--chmod=+x", name); if (process.platform !== "win32") fs.chmodSync(path.join(root, name), 0o755); };
   try {
     git("init", "-q", "-b", "main");
     write("src/a.js", "v1\n");
@@ -285,6 +287,8 @@ test("feature tests: real git, an executable file (mode 100755) under docs/ is c
   const git = (...args) => execFileSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8", stdio: "pipe" }).trim();
   const store = { config, factsFile: path.join(root, "facts.jsonl"), clone: () => "" };
   const verdict = (branch) => inspectFeatureTests(root, store, { id: 1, kind: "feature", link: { branch } });
+  // the index's mode and, where git tracks it (core.fileMode, not Windows), the file's own exec bit
+  const executable = (name) => { git("update-index", "--chmod=+x", name); if (process.platform !== "win32") fs.chmodSync(path.join(root, name), 0o755); };
   try {
     git("init", "-q", "-b", "main");
     fs.writeFileSync(path.join(root, "a.txt"), "v1\n");
@@ -312,6 +316,8 @@ test("feature tests: real git, a docs branch synced after main made a file execu
   const write = (name, body) => { fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true }); fs.writeFileSync(path.join(root, name), body); };
   const store = { config, factsFile: path.join(root, "facts.jsonl"), clone: () => "" };
   const verdict = (branch) => inspectFeatureTests(root, store, { id: 1, kind: "feature", link: { branch } });
+  // the index's mode and, where git tracks it (core.fileMode, not Windows), the file's own exec bit
+  const executable = (name) => { git("update-index", "--chmod=+x", name); if (process.platform !== "win32") fs.chmodSync(path.join(root, name), 0o755); };
   try {
     git("init", "-q", "-b", "main");
     write("bin/t.js", "v1\n");
@@ -322,10 +328,10 @@ test("feature tests: real git, a docs branch synced after main made a file execu
       git("add", "."); git("commit", "-q", "-m", "Spec");
     }
     git("switch", "-q", "docs/modechange");
-    git("update-index", "--chmod=+x", "docs/specs/x.md");
+    executable("docs/specs/x.md");
     git("commit", "-q", "-m", "Mode");
     git("switch", "-q", "main");
-    git("update-index", "--chmod=+x", "bin/t.js");
+    executable("bin/t.js");
     git("commit", "-q", "-m", "base makes bin executable");
     for (const name of ["docs/synced", "docs/modechange"]) { git("switch", "-q", name); git("merge", "-q", "--no-edit", "main"); }
     assert.deepEqual(verdict("docs/synced"), [], "main's own mode change in a sync");
