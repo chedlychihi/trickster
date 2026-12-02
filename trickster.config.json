@@ -1,5 +1,5 @@
 {
-  "version": 7,
+  "version": 8,
   "trickster": "dev",
   "channel": "dev",
   "project": {
@@ -341,5 +341,6 @@
     "files": [
       "scripts/dashboard/**"
     ]
-  }
+  },
+  "heavySlots": 2
 }
