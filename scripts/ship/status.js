@@ -12,7 +12,7 @@ const pushed = (ctx, sha) => git(ctx.root, "branch", "-r", "--contains", sha, "-
 
 const checkFile = (ctx) => path.join(ctx.trust, "checks.json");
 // Certify the lane config that ran, not just its name. Source bytes are covered by the commit.
-const fingerprint = (lane) => createHash("sha256").update(JSON.stringify({ command: lane.command, files: lane.files })).digest("hex");
+const fingerprint = (lane) => createHash("sha256").update(JSON.stringify({ command: lane.command, files: lane.files, ...(lane.testGlob ? { testGlob: lane.testGlob } : {}) })).digest("hex");
 /** The clone's saved green checks by sha (#375: one per commit, kept for state.retentionDays). checks.json's top-level
  *  fields are the newest save, as before; an older single-entry file reads as its one entry */
 function greens(ctx) {

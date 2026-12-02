@@ -106,7 +106,9 @@ function approvedHeadLanes(dir, trust, pass) {
   let lanes;
   try { lanes = JSON.parse(fs.readFileSync(path.join(dir, "trickster.config.json"), "utf8").replace(/^﻿/, "")).lanes; } catch { return []; }
   return (Array.isArray(lanes) ? lanes : [])
-    .filter((lane) => typeof lane?.command === "string" && !/\bnpm\b/.test(lane.command) && isApproved(trust, lane.command, pass, dir))
+    .filter((lane) => typeof lane?.command === "string" && !/\bnpm\b/.test(lane.command))
+    .flatMap((lane) => { try { return [require("../lanes/globs").expandLane(dir, lane)]; } catch { return []; } })
+    .filter((lane) => isApproved(trust, lane.command, pass, dir, lane.testGlob))
     .map((lane) => ({ command: lane.command, files: lane.command.split(/\s+/).map((word) => word.replace(/^["']|["']$/g, "")).filter((word) => word && !/[*?]/.test(word)) }));
 }
 
@@ -152,12 +154,13 @@ async function localGate(ctx, gate, pr, { local = false, reuseFrom } = {}) {
     const froms = merged ? [sha] : heads.length > 1 ? heads : heads, commit = merged || sha;
     return await withBase(ctx, base, async (dir) => {
       const filesOf = (head) => git(root, "diff", "--name-only", "--no-renames", "-z", mergeBase(root, base, head), head).split("\0").filter(Boolean);
-      const ownOf = (changed) => { const planned = makePlan(gate.config, changed).lanes; return planned.length ? planned : allLanes(gate.config); }; // never zero lanes
+      const expand = (lane) => require("../lanes/globs").expandLane(dir, lane);
+      const ownOf = (changed) => { const planned = makePlan(gate.config, changed).lanes; return (planned.length ? planned : allLanes(gate.config)).map(expand); }; // never zero lanes
       const parts = froms.map((from) => ({ from, files: filesOf(from) })).map((one) => ({ ...one, lanes: ownOf(one.files), tip: isBehind(root, base, one.from) ? null : dir })); // #399: a head not behind must match the tip's lane content; a behind one is judged by the diff (#375)
       const files = parts.length ? [...new Set(parts.flatMap((one) => one.files))] : filesOf(sha);
       const certified = { trust, config: gate.config };
       const behind = parts.length && behindPlan(root, gate.config, certified, commit, parts);
-      const lanes = behind ? behind.gated : ownOf(files);
+      const lanes = behind ? behind.gated.map(expand) : ownOf(files);
       const shorts = froms.map((one) => one.slice(0, 7)).join(", ");
       console.log(`Merge gate: PR #${pr.number} at ${short}: lanes ${lanes.map((lane) => lane.name).join(", ")} on ${files.length} changed file${files.length === 1 ? "" : "s"}`);
       if (behind) {
@@ -166,7 +169,7 @@ async function localGate(ctx, gate, pr, { local = false, reuseFrom } = {}) {
         const kept = lanes.filter((one) => !behind.why.has(one.name)).map((one) => one.name); // #399: ship's green lanes, same content in the tip
         if (kept.length) console.log(`Merge gate: reused green ${kept.join(", ")} of ${shorts}`);
       }
-      const refused = lanes.map((lane) => ({ name: lane.name, command: lane.command, pass: [...new Set(pass)].sort(), why: refusal(trust, lane.command, pass, dir) }))
+      const refused = lanes.map((lane) => ({ name: lane.name, command: lane.command, pass: [...new Set(pass)].sort(), why: refusal(trust, lane.command, pass, dir, lane.testGlob) }))
         .filter((row) => row.why !== null);
       if (refused.length) throw new Error(unapprovedText(refused, root, `The base's lanes run here: approve from a checkout of ${base}, then run trickster merge ${pr.number} again. Agents never approve: report this list.`));
       if (Status.reusable(certified, commit, lanes)) console.log(`Merge gate: reused green check of ${commit.slice(0, 7)}`);

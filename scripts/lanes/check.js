@@ -44,7 +44,7 @@ async function lanes(ctx, plan, { failFast = false, times = [] } = {}) {
     if (failFast && run.record.lanes.some((one) => one.status === "red")) { run.end(index, { name: lane.name, status: "unrun", seconds: 0, reason: "an earlier lane is red" }); continue; }
     run.start(index);
     // Approval precedes even a cache hit, so an unapproved changed command cannot borrow a green result.
-    const approved = await approve(trust, lane.command, { pass, lane: lane.name, root });
+    const approved = await approve(trust, lane.command, { pass, lane: lane.name, root, testGlob: lane.testGlob });
     let result;
     if (!approved) result = { name: lane.name, status: "red", reason: "unapproved", seconds: 0, attempts: [] };
     else {
@@ -87,6 +87,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     }
     const files = opts.lane ? [] : changedFiles(ctx.root, opts.base || ctx.config.branches.base);
     const plan = makePlan(ctx.config, files, opts);
+    plan.lanes = plan.lanes.map((lane) => require("./globs").expandLane(ctx.root, lane));
     names = plan.lanes.map((lane) => lane.name);
     if (plan.docsOnly) console.log("docs-only plan: no lanes");
     if (!opts.lane && !cheapGates(ctx, files, opts)) return { code, sha: before.sha, lanes: names };
@@ -94,7 +95,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     const checked = [...plan.lanes];
     if (custom) checked.push({ name: "local-check", command: localCheck });
     if (custom) names.push("local-check");
-    const approved = plan.lanes.every((lane) => isApproved(ctx.trust, lane.command, ctx.config.env.pass, ctx.root))
+    const approved = plan.lanes.every((lane) => isApproved(ctx.trust, lane.command, ctx.config.env.pass, ctx.root, lane.testGlob))
       && (!custom || isApproved(ctx.trust, ctx.config.prGate.localCheck, ctx.config.env.pass, ctx.root));
     const saved = approved && !before.dirty && !opts.all && !opts.lane && Status.reusable(ctx, before.sha, checked);
     if (saved) console.log(`Reused green check of ${before.sha}`);

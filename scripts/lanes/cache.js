@@ -57,7 +57,7 @@ const MANIFESTS = new Set(["package.json", "package-lock.json", "npm-shrinkwrap.
 function fileBase(root, lane, parts) {
   const tests = new Set(parts.paths);
   const relevant = (file) => MANIFESTS.has(file) || file.startsWith("test/helpers/") || (matches(file, lane.files) && !tests.has(file));
-  return hashOf(lane.command, process.versions.node.split(".")[0], sourceVersion(root, { relevant }).fingerprint);
+  return hashOf(parts.head, JSON.stringify(lane.testGlob || null), process.versions.node.split(".")[0], sourceVersion(root, { relevant }).fingerprint);
 }
 
 const REQUIRE = /require\(\s*(['"])(\.{1,2}\/[^'"]+)\1\s*\)/g;
@@ -91,7 +91,8 @@ function runFileCachedLane(root, lane, parts, { cache, noCache, ...options }) {
       const saved = noCache ? {} : cache.files(lane.name, base);
       ran = parts.paths.filter((file) => saved[file] !== hashes[file]);
       if (!ran.length) return { status: "skipped", reason: `cached: ${parts.paths.length} files` };
-      return ran.length < parts.paths.length ? { command: [parts.head, ...ran].join(" ") } : null;
+      return ran.length < parts.paths.length ? { command: [parts.head, ...ran].join(" "),
+        ...(lane.args ? { args: [...lane.args.slice(0, -parts.paths.length), ...ran] } : {}) } : null;
     },
     save: (result) => {
       const green = result.status === "green" && base === fileBase(root, lane, parts);

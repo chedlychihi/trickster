@@ -23,6 +23,7 @@ function appendRun(ctx, kind, { sha, lanes = [], status = "red", reason, started
   withLock(file, () => {
     const rows = retainRuns(read(file), ctx.config.state);
     const row = { kind, branch: ctx.branch, sha, lanes, status, ...(reason ? { reason } : {}), seconds: (Date.now() - started) / 1000, at: new Date().toISOString() };
+    if (status === "red" && red?.length) row.red = red.slice(0, 10).map((one) => ({ lane: one.lane, test: String(one.test || one.text || "red").slice(0, 200) }));
     // one atomic rewrite with the new row: a crash leaves the old log, never a half row
     writeText(file, [...rows, row].map((item) => `${JSON.stringify(item)}\n`).join(""));
   });

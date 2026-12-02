@@ -1,0 +1,25 @@
+// Non-safety pre-commit lint, strictly bounded by one 3 s budget across all git reads.
+const { execFileSync } = require("node:child_process");
+const { lintFile } = require("./cheap-gates");
+
+function stagedLint(root, { budget = 3000, now = Date.now, err = (line) => process.stderr.write(`${line}\n`) } = {}) {
+  const deadline = now() + budget;
+  const git = (...args) => {
+    const remaining = deadline - now();
+    if (remaining <= 0) throw Object.assign(new Error("lint time"), { code: "ETIMEDOUT" });
+    return execFileSync("git", args, { cwd: root, encoding: "utf8", windowsHide: true, timeout: remaining,
+      maxBuffer: 16 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] });
+  };
+  try {
+    const files = git("diff", "--cached", "--name-only", "--no-renames", "--diff-filter=ACMT", "-z").split("\0").filter((file) => /\.(js|md)$/.test(file));
+    const problems = [];
+    for (const file of files) problems.push(...lintFile(file, git("show", `:${file}`)));
+    if (now() > deadline) throw Object.assign(new Error("lint time"), { code: "ETIMEDOUT" });
+    return problems.length ? `Commit refused by lint:\n${problems.join("\n")}` : null;
+  } catch (error) {
+    if (error.code !== "ETIMEDOUT") throw error;
+    err("lint skipped: time");
+    return null;
+  }
+}
+module.exports = { stagedLint };
