@@ -77,7 +77,7 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad })
   if (result && !result.valid && !findings.length) findings = [`${role}: ${WHY}`];
   // #420 Part 1: an APPROVED on a built story needs a green light check at its sha (review-gate.js); else a finding, no approved fact
   const held = Boolean(result?.valid && result.said.verdict === "APPROVED" && require("./review-gate").holdsApproval(ctx, id, role, result.data.sha));
-  if (held) bad.push({ line: `verdict: APPROVED sha=${result.data.sha}`, kind: "verdict", why: `no green light check at ${result.data.sha.slice(0, 9)}: the approval is held until trickster:qa-runner goes green` });
+  if (held) bad.push({ line: `verdict: APPROVED sha=${result.data.sha}`, kind: "verdict", why: `no green light check at ${result.data.sha.slice(0, 9)}: run \`trickster check --light\` in the worktree, then the reviewers` });
   const done = ctx.store.change((list) => {
     const changed = withItem(list, String(id), (current) => {
       let next = current;

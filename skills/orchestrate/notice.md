@@ -33,7 +33,7 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
 3. Built, a card job:
    - Tiny route: keep owner look/refine rounds with the same builder (message while running, else its hand-off), each
      a new commit; review once on the whole branch at the end. The orchestrate line and hand-off name the route.
-   - Before any reviewer, `trickster:qa-runner` runs `trickster check --light --story <id>` in the builder's worktree (Light: the main conversation). GREEN: the reviewers
+   - Before any reviewer, the builder runs `trickster check --light --story <id>` and reports `check: GREEN <sha9>`. GREEN: the reviewers
      start (the hook refuses them otherwise). RED: failing lines go to the same builder as a fix round, not a reviewer round; 2 red in a row: BLOCKED otherwise.
    - Check the diff, not the report: `trickster:card-reviewer` runs `trickster story card review` and reads the diff against the
      card's Spec values. Findings go back to `trickster:builder` with card and hand-off: 2 fix rounds, each re-reviewed, then
@@ -58,11 +58,10 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
 
 ## Agent rules
 
-- Chain: spec Q&A (main conversation), compare first (a screen change) → `trickster:spec-reviewer` →
-  `trickster:test-writer` → `trickster:builder` → `trickster:card-reviewer` → `trickster:ux-reviewer` (a UI) →
-  `trickster:pr-shipper` → `trickster:tracker`.
-- Risky route: `trickster:security-reviewer` and `trickster:isolation-reviewer` review twice. Spec pass: next to
-  `trickster:spec-reviewer`, one whose brief says "Spec pass: no build yet: read the spec and the code it names,
+- Normal route: one `trickster:builder` writes failing tests first, then code; one `trickster:card-reviewer` reviews.
+  An open normal story already on the full chain finishes on it, as its agent facts record.
+- Risky chain: security-reviewer, isolation-reviewer, test-writer, builder, card-reviewer, security-reviewer.
+  `trickster:security-reviewer` and `trickster:isolation-reviewer` review twice. The spec brief says "Spec pass: no build yet: read the spec and the code it names,
   write the attack list (bypass forms, unsafe states) to `<scratchpad>/handoff/<id>-attack-list.md`, verdict line
   with the spec commit's sha";
   the list goes into the spec's Test plan before the test-writer. After the build, `trickster:card-reviewer` and

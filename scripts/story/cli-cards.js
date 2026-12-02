@@ -4,7 +4,7 @@
 //   card rules builder|codex|either [--scratchpad <dir>]
 //   batch set <name> <id>… [--goal "<goal>"] | batch line | batch show | batch clear
 //   orchestrate [--fix] [--batch-done]        the left-out stories (orchestrate.js)
-// Cards and briefs need the tests-written fact for prGate.testsFirst kinds, except a tiny-route story (route.js).
+// Small-route builders write tests first; risky and already started full chains keep the test-writer's fact gate.
 // Tests: test/phase4-tests-first.test.js.
 const fs = require("node:fs");
 const { execFileSync } = require("node:child_process");
@@ -79,6 +79,7 @@ function card(rest, { store, out, err, local, cwd, env }) {
       if (comparison.reason) return fail(comparison.reason);
       const branch = found.item.link?.branch || Cards.testsWrittenOf(store, found.item.id)?.data?.branch || branchName(found.item, store.clone(), store.config.branches.prefixes, store.kinds);
       out(Cards.brief({ id: found.item.id, branch, compare: comparison.compare }));
+      if (found.item.route?.path !== "tiny") out(`Chain: ${Cards.chainOf(store, found.item)}`);
       if (!rest.includes("--cloud")) return 0;
       // a cloud build (docs/specs/cloud-return.md): the Windows rules, and its session recorded for the watcher
       out(`\n${Cards.cloudRules({ root: cwd, config: store.config })}`);

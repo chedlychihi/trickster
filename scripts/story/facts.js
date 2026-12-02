@@ -70,11 +70,11 @@ const handProblem = (kind, id = "<id>") => (isCore(kind) && !OWNERS.includes(kin
 /** How a fact got written (spec Flow 6): the hook, a tool, or forced by the main conversation; the fact's own `via` wins */
 const stamp = (fact) => ({ ...fact, via: fact.via || (fact.by === "hook" ? "hook" : "tool") });
 
-/** Only a tiny-route story's builder may replace the test-writer as tests-written's author. */
+/** Small-route builders write tests first; risky stories keep the test-writer. */
 function authorProblem(fact, stateDir, id) {
   if (fact.kind !== "tests-written" || fact.by !== "builder") return null;
   const item = require("../lib/artifacts").readJson(require("node:path").join(stateDir, "stories.json"), null)?.items?.find((one) => one?.id === Number(id));
-  return item?.route?.path === "tiny" ? null : `#${id} is not on the tiny route: the test-writer records tests-written`;
+  return item && (item.route?.path || "normal") !== "risky" ? null : `#${id} is on the risky route: the test-writer records tests-written`;
 }
 
 /** The latest verdict `role` gave the story (`refs`: its exact refs, as merge.js hasFact) on commit `sha` (the full sha, never a prefix) from the hook's verdict facts, else null (#392) */

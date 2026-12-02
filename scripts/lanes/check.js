@@ -97,8 +97,9 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     if (custom) names.push("local-check");
     const approved = plan.lanes.every((lane) => isApproved(ctx.trust, lane.command, ctx.config.env.pass, ctx.root, lane.testGlob))
       && (!custom || isApproved(ctx.trust, ctx.config.prGate.localCheck, ctx.config.env.pass, ctx.root));
-    const saved = approved && !before.dirty && !opts.all && !opts.lane && Status.reusable(ctx, before.sha, checked);
-    if (saved) console.log(`Reused green check of ${before.sha}`);
+    const saved = approved && !before.dirty && !opts.all && !opts.lane
+      && (Status.reusable(ctx, before.sha, checked) || Status.reusableTree(ctx, before.sha, checked));
+    if (saved) console.log(saved.sha === before.sha ? `Reused green check of ${before.sha}` : `Reused (tree) green check of ${saved.sha}`);
     else {
       results = await lanes(ctx, plan, { failFast: opts.failFast, times });
       if (stopped = results.some((item) => item.status === "stopped")) return { code, sha: before.sha, lanes: names };
@@ -116,7 +117,8 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     const after = source(ctx.root);
     if (after.sha !== before.sha || after.dirty !== before.dirty) throw new Error("check source changed while running (HEAD or working tree); run check again");
     if (!before.dirty && !opts.lane) {
-      Status.save(ctx, before.sha, checked, { root: ctx.root });
+      if (saved) { if (saved.sha !== before.sha) Status.reuse(ctx, before.sha, saved); }
+      else Status.save(ctx, before.sha, checked, { root: ctx.root });
       certified = true;
       try { // Light mode: a green check on committed code is the built fact
         const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });

@@ -194,7 +194,8 @@ function stop(input, ctx) {
   const blocked = (kind) => bad.some((one) => one.kind === kind);
   for (const one of parsed.facts) {
     const refused = require("../story/facts").authorProblem({ kind: one.kind, by: role }, ctx.store.dir, id);
-    if (refused) bad.push({ line: `fact: ${one.kind}`, kind: one.kind, why: refused }); else fact(ctx, id, one.kind, { agentId, ...one.data, ...(one.kind === "built" ? handoffOf(id, ctx) : {}) });
+    const invalid = refused || (one.kind === "tests-written" && role === "builder" ? lib.testsProblem(ctx, one.data, id) : null);
+    if (invalid) bad.push({ line: `fact: ${one.kind}`, kind: one.kind, why: invalid }); else fact(ctx, id, one.kind, { agentId, ...one.data, ...(one.kind === "built" ? handoffOf(id, ctx) : {}) });
   }
   // no fact line of that kind (and no bad one): the first line still decides, as before the fact lines
   if (!parsed.facts.some((one) => one.kind === "built") && !blocked("built") && BUILDS.includes(role) && /^DONE(?!_WITH_CONCERNS)/.test(report)) fact(ctx, id, "built", { agentId, ...handoffOf(id, ctx) });

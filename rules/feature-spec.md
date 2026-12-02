@@ -36,13 +36,13 @@ and correct. The template below is Claude's own checklist; the user sees only th
    template, `## Spec values` (the exact values the user fixed, word for word), `## Test plan`, `## Status`.
    A screen change: compare first, today's screen measured side by side against every target; EVERY difference in
    one Q&A round (take target, keep today's, or a value); answers in `## Compare list`, one line per element/property.
-2. **Checklist** (below) on the spec; `trickster:spec-reviewer` reads it before the tests, skipped on the tiny route.
+2. **Checklist** (below) on the spec; risky routes keep the security and isolation spec reviews.
 3. **Tests first**: before any feature code the Test plan becomes failing journeys and rule tests, the branch's
    **first commit** ("Tests first: <feature> (failing)"). They fail because the feature is missing, never a typo.
-   `trickster:test-writer` writes them; its report's last line `fact: tests-written …` (with the failing count) is recorded by the hook. On a tiny-route card
-   (`card save` prints the route), the builder writes that commit and ends its report with that fact line; its card and brief
-   open before the fact. In Light mode the main conversation is that builder, writes both commits itself; the check (`check --light`, and ship) records `tests-written` and `built` through the tool, no forced fact.
-   All other cards and builder briefs still require the test-writer's fact; Codex jobs keep the test-writer.
+   On the normal route the builder writes the failing tests first; risky routes keep `trickster:test-writer`.
+   The hook records its last report line `fact: tests-written …` with the failing count; normal and tiny cards open before it.
+   In Light mode the main conversation builds; `check --light` and ship record `tests-written` and `built`, no forced fact.
+   Risky cards and builder briefs require the test-writer's fact; Codex jobs keep the test-writer.
    A visual-only value is screenshot-checked and measured against its target, never unit-tested by reading CSS;
    behaviour still gets tests first. Missing/unconfirmed Targets: refuse before tests or code (Screen comparison).
 4. **Build** until those tests pass; locally only the affected tests.
