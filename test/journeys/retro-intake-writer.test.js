@@ -65,7 +65,7 @@ test("recordProblem: no story gets one session retro story, reused by the next e
   assert.equal(p.log(null, "correction", "rule:two").status, 0);
   let [only, ...others] = p.sessionStories();
   assert.equal(others.length, 0, "one session story");
-  assert.deepEqual([only.stage, only.kind, only.session], ["inbox", "other", first]);
+  assert.deepEqual([only.inbox, only.kind, only.session], [true, "other", first]);
   assert.deepEqual(p.entries().map((entry) => [entry.story, entry.subject]), [[only.id, "rule:one"], [only.id, "rule:two"]]);
   p.handoff("second session");
   assert.equal(p.log(null, "correction", "rule:three").status, 0);

@@ -8,6 +8,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { ROOT, gitIn } = require("../helpers/project");
 const { asking: asked, LAST } = require("../helpers/guardrails");
+const { stageOf } = require("../../scripts/story/stages"); // the stage is derived since #438 Fix 7: the file holds flags and a resolution
 
 const T = { timeout: 180000 };
 const say = (run) => `${run.stdout}\n${run.stderr}`;
@@ -47,7 +48,7 @@ test("answer split: the open findings go to a new story and the round counts as 
   const p = asked(t);
   const done = p.answer("split");
   assert.equal(done.status, 0, say(done));
-  const made = p.items().find((one) => one.id !== 1 && one.stage !== "inbox");
+  const made = p.items().find((one) => one.id !== 1 && !one.inbox);
   assert.ok(made, JSON.stringify(p.items().map((one) => [one.id, one.stage])));
   for (const finding of LAST) assert.ok(JSON.stringify(made).includes(finding), finding);
   assert.equal(stepOf(p).done, true);
@@ -63,7 +64,7 @@ test("answer drop: the reason closes the PR through gh, resolves the story wont-
   assert.equal(close[2], "7");
   assert.equal(close.find((arg) => arg.startsWith("--comment=")).slice("--comment=".length), "not worth it é");
   assert.equal(stepOf(p).done, true);
-  assert.deepEqual([p.item().stage, p.item().resolution.kind, p.item().resolution.reason], ["done", "wont-do", "not worth it é"]);
+  assert.deepEqual([stageOf(p.item()), p.item().resolution.kind, p.item().resolution.reason], ["done", "wont-do", "not worth it é"]);
   assert.equal(gitIn(p.main, "rev-parse", "--verify", "--quiet", "refs/heads/feature/x").trim(), p.head(), "the branch is kept");
 });
 
