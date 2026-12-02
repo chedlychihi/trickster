@@ -114,10 +114,10 @@ test("the retro prints the week's expired and promoted ideas", T, (t) => {
   assert.match(said, /expired: 1, promoted: 1/);
 });
 
-test("a CHANGES verdict with no must-fix finding is refused by the stop hook: a finding, no verdict, no approval", T, (t) => {
+test("a CHANGES verdict with no must-fix finding is refused by the stop hook: a finding, a fail-closed CHANGES fact, no approval", T, (t) => {
   const p = rounding(t);
   p.verdict("card-reviewer", "CHANGES", { findings: [] });
-  assert.equal(p.verdicts().length, 0, "no verdict fact is recorded");
+  assert.deepEqual(p.verdicts().map((one) => one.data.verdict), ["CHANGES"], "the verdict fact is a CHANGES (review round 1: never dropped)");
   assert.equal(p.factsOf("approved").length, 0);
   assert.ok(p.item().log.some((entry) => entry.type === "finding" && /must-fix/i.test(entry.text)), JSON.stringify(p.item().log.map((entry) => [entry.type, entry.text])));
 });
@@ -126,4 +126,13 @@ test("a CHANGES verdict with a must-fix finding line is recorded as before", T, 
   const p = rounding(t);
   p.changes(["src/a.js:1 the cart rounds down"]);
   assert.equal(p.verdicts().length, 1);
+});
+
+test("an empty CHANGES at the sha of an earlier APPROVED leaves CHANGES standing, not the approval", T, (t) => {
+  const p = rounding(t);
+  p.verdict("card-reviewer", "APPROVED");
+  p.verdict("card-reviewer", "CHANGES", { findings: [] });
+  const last = p.verdicts().at(-1);
+  assert.equal(last.data.verdict, "CHANGES");
+  assert.equal(last.data.sha, p.head());
 });

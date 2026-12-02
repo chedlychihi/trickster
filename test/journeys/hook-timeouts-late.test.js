@@ -169,3 +169,13 @@ test("R3: gh down: a CHANGES naming a wrong full sha lands at that sha and at th
   const { verdictAt, readFacts } = require("../../scripts/story/facts");
   assert.equal(verdictAt(readFacts(path.join(p.state, "facts.jsonl")).facts, ["1"], "security-reviewer", local), "CHANGES");
 });
+
+test("C9: a PR number of two digits or more (PR #216) is read live too: a forged sha approves nothing, the PR head does", T, (t) => {
+  const p = late(t, { linked: false });
+  put(p.dir, "github.json", JSON.stringify([{ number: 216, state: "OPEN", title: "A change", headRefName: "feature/x", headRefOid: p.pr, baseRefName: "main" }]));
+  p.link(216);
+  assert.equal(p.stage(), "merge");
+  p.verdict("card-reviewer", "APPROVED", { sha: "a".repeat(40) });
+  p.refused("forged on PR 216");
+  p.control();
+});
