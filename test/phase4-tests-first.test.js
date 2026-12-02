@@ -482,6 +482,7 @@ test("review: a plugin agent's name (trickster:builder) is its role: the gate bl
   testsWritten(main, 1);
   assert.equal(start("trickster:builder").status, 0);
   hook("agents-status", { hook_event_name: "SubagentStop", cwd: main, agent_type: "trickster:builder", agent_id: "b1", last_assistant_message: "DONE: built" });
+  lib("ship", "status.js").save({ trust: lib("lib", "main-checkout.js").trustDir(main) }, gitIn(main, "rev-parse", "feature/x").trim(), []); // #420 Part 1: a reviewer starts on a green light check
   assert.equal(start("trickster:card-reviewer").status, 0);
   hook("agents-status", { hook_event_name: "SubagentStop", cwd: main, agent_type: "trickster:card-reviewer", agent_id: "r1", last_assistant_message: "APPROVED: spec and quality" });
   const facts = fs.readFileSync(path.join(main, ".trickster", "facts.jsonl"), "utf8");

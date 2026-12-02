@@ -2,21 +2,12 @@
 // for the built fact, and the retro intake's signals (#395): collected in ctx.problems while the hook decides, written in
 // one `store.change` with a 2000 ms lock deadline when it is done, so a held lock never delays or changes its exit code.
 const path = require("node:path");
-const { execFileSync } = require("node:child_process");
 const { readJson } = require("../lib/artifacts");
 
 /** The builder's saved hand-off as the built fact carries it (status, branch, tests); none: nothing */
 function handoffOf(id, ctx) {
   const saved = readJson(path.join(ctx.store.dir, "handoffs", `${id}.json`), null, { warn: () => {} });
   return saved ? { handoff: { status: saved.status, branch: saved.branch, tests: saved.tests } } : {};
-}
-
-/** The head commit of the branch the story's agent was started on (the card's brief names it), or null when none is known or it does not resolve */
-function branchHead(ctx, id) {
-  const { facts } = require("../story/facts").readFacts(ctx.store.factsFile);
-  const branch = facts.findLast((one) => one.kind === "agent-started" && Number(String(one.story).replace(/^[a-z]-/, "")) === id && one.data?.branch)?.data.branch;
-  if (!branch || !/^[\w./][\w./-]*$/.test(branch)) return null;
-  try { return { branch, head: execFileSync("git", ["rev-parse", "--verify", "--quiet", `${branch}^{commit}`], { cwd: ctx.root, encoding: "utf8", windowsHide: true, timeout: 20000, stdio: ["ignore", "pipe", "ignore"] }).trim() }; } catch { return null; }
 }
 
 /** A signal waiting for the write at the hook's end (story: an id, or null for the session's retro story) */
@@ -40,4 +31,4 @@ function flush(ctx) {
   if (list.length) try { require("../story/retro-log").recordProblems(ctx.store, list, { lockMs: 2000 }); } catch (error) { process.stderr.write(`retro entry not recorded: ${error.message}\n`); }
 }
 
-module.exports = { handoffOf, branchHead, problem, rounds, changesBefore, flush };
+module.exports = { handoffOf, problem, rounds, changesBefore, flush };

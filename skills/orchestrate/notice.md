@@ -33,6 +33,8 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
 3. Built, a card job:
    - Tiny route: keep owner look/refine rounds with the same builder (message while running, else its hand-off), each
      a new commit; review once on the whole branch at the end. The orchestrate line and hand-off name the route.
+   - Before any reviewer, `trickster:qa-runner` runs `trickster check --light --story <id>` in the builder's worktree (Light: the main conversation). GREEN: the reviewers
+     start (the hook refuses them otherwise). RED: failing lines go to the same builder as a fix round, not a reviewer round; 2 red in a row: BLOCKED otherwise.
    - Check the diff, not the report: `trickster:card-reviewer` runs `trickster story card review` and reads the diff against the
      card's Spec values. Findings go back to `trickster:builder` with card and hand-off: 2 fix rounds, each re-reviewed, then
      your written ruling per open finding.
@@ -76,11 +78,9 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
   check) into the spec's Test plan before the test-writer. After the build, its picture check (step 3) checks the
   screens against that list. `trickster:screens-checker` takes the before pictures at spec time (from the same list)
   and the after pictures at the end of the build, before the ux-reviewer's picture check; it never judges.
-- Long checks: a builder names a long check in its hand-off; the main conversation starts `trickster:qa-runner`
-  (failing lines only) for it. The qa-runner runs after the builder's report; the builder does not wait for it,
-  and a red result goes back as a fix round. The full suite runs only in `trickster:pr-shipper`'s ship check.
-- A module that looks worth a review (large, churned, many fixes): suggest `trickster:module-reviewer` (skill
-  `module-review`) in conversation; the owner decides; no schedule, never started on its own.
+- Long checks: a builder names one in its hand-off; the main conversation starts `trickster:qa-runner` (failing lines only), and the builder
+  never waits for it; red is a fix round. The full suite runs only in `trickster:pr-shipper`'s ship check.
+- A module worth a review (large, churned, many fixes): suggest `trickster:module-reviewer` (skill `module-review`); the owner decides; no schedule.
 - Tiny route: spec Q&A → builder (failing test commit, then fix commit) → card-reviewer → pr-shipper;
   skip spec-reviewer and test-writer. The full suite runs once in the ship check, `trickster check --light`.
 - Each agent works in its own worktree (skill `worktree`), writes its result to a hand-off file and returns a short
