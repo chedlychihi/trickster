@@ -21,13 +21,13 @@ code{font:var(--fs-6) var(--mono)}.ico{vertical-align:-3px;flex:none}.stage-glyp
 .more{border-top:1px solid var(--line);margin-top:var(--s2);padding-top:var(--s2)}.more summary{color:var(--muted);padding:6px 0 6px var(--s2);min-height:32px;cursor:pointer}
 .main{padding:0 20px 24px;min-width:0}.top{display:flex;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);margin-bottom:14px;position:sticky;top:0;background:var(--bg);z-index:2}
 .live{font-size:var(--fs-6);color:var(--muted)}.live[data-state=off]{color:var(--muted)}
-.live:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);margin-right:var(--s1)}.live[data-state=off]:before{background:var(--muted)}
+
 .reconnect{padding:var(--s3) var(--s4);margin-bottom:var(--s3);border:1px solid var(--yellow-line);border-radius:var(--radius);background:var(--yellow-soft);color:var(--yellow-ink)}
 [data-refresh]{color:var(--accent-ink);background:var(--accent-soft);border-color:var(--accent-line);font-size:var(--fs-6)}
 #toast-host{position:fixed;right:var(--s4);bottom:var(--s4);max-width:min(440px,calc(100vw - 32px));z-index:20}
 .toast{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);border:1px solid var(--line2);border-radius:var(--radius);background:var(--card);color:var(--text);box-shadow:0 4px 24px var(--bg);overflow-wrap:anywhere}
 .toast button{flex:none;color:var(--accent-ink);border-color:var(--accent-line);background:var(--accent-soft)}
-.nav-count{margin-left:auto;border-radius:var(--radius);padding:0 6px;background:var(--line2);color:var(--text);font-size:var(--fs-4)}.red-dot{width:6px;height:6px;padding:0;background:var(--red);border-radius:50%}
+.nav-count{margin-left:auto;border-radius:var(--radius);padding:0 6px;background:var(--line2);color:var(--text);font-size:var(--fs-4)}
 .agents{font-size:var(--fs-6);color:var(--muted)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-7);padding:12px;margin-bottom:12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}

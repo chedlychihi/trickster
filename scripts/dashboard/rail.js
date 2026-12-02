@@ -7,6 +7,9 @@
 const { esc, ago, part } = require("./html");
 const { shot } = require("./board-card");
 const { mainOf } = require("./filters");
+const { idPill, prLink } = require("./ui");
+const { checkOf } = require("./html");
+const { githubRepo } = require("./prs");
 
 const CLOSED = ["moved", "duplicate", "wont-do"];
 
@@ -29,12 +32,13 @@ function firstUses(state) {
 function firstUsePanel(state) {
   const uses = firstUses(state);
   if (!uses.length) return part("first-use", "");
-  const rows = uses.map((one) => `<div class="first-use-row" data-first-use="${one.item.id}"><span class="id">#${one.item.id}</span><span class="ellipsis"><a href="/story/${one.item.id}">${esc(one.item.title)}</a>${one.try ? `<span class="try ellipsis">Try: ${esc(one.try)}</span>` : ""}</span><button type="button" data-mark-used data-story-id="${one.item.id}">Mark used</button></div>`);
+  const rows = uses.map((one) => `<div class="first-use-row" data-first-use="${one.item.id}">${idPill({ id: one.item.id, stage: one.item.stage, shape: "tag" })}<span class="ellipsis"><a href="/story/${one.item.id}">${esc(one.item.title)}</a>${one.try ? `<span class="try ellipsis">Try: ${esc(one.try)}</span>` : ""}</span><button type="button" data-mark-used data-story-id="${one.item.id}">Mark used</button></div>`);
   return part("first-use", panel("first-use", "Waiting first use", rows.length, uses.slice(0, 1).map((one) => `#${one.item.id} ${esc(one.try || one.item.title)}`).join(""), rows.join("")));
 }
 
 /** keep: the board's filters (who, main story, milestone) */
 function doneFold(state, keep = () => true) {
+  const repo = githubRepo(state.root || require("node:path").dirname(state.store.dir));
   const done = state.list.items.filter((item) => item.level !== "main" && item.stage === "done" && keep(item) && !require("../story/moves").oldDone(item, state.config, state.now));
   const at = (item) => Date.parse(item.doneAt || item.resolution?.at || item.updatedAt) || 0;
   const shipped = done.filter((item) => !CLOSED.includes(item.resolution?.kind)).sort((a, b) => at(b) - at(a));
@@ -43,11 +47,11 @@ function doneFold(state, keep = () => true) {
   // one row, seven cells: mark, id, title, main story, PR or reason, picture, age
   const row = (item, mark, result) => {
     const main = mainOf(item, state.list.items), picture = (item.pictures || []).at(-1);
-    return `<span data-cell>${mark}</span><span data-cell class="id">#${item.id}</span><a data-cell class="ellipsis" href="/story/${item.id}" title="${esc(item.title)}">${esc(item.title)}</a><span data-cell class="muted ellipsis">${main ? esc(main.title) : ""}</span><span data-cell>${result}</span><span data-cell class="done-thumb">${picture ? shot(picture, "After") : ""}</span><span data-cell data-time class="muted nowrap" title="${esc(ago(new Date(at(item)).toISOString(), state.now))}">${esc(ago(new Date(at(item)).toISOString(), state.now))}</span>`;
+    return `<span data-cell>${mark}</span><span data-cell>${idPill({ id: item.id, stage: item.stage, shape: "tag" })}</span><a data-cell class="ellipsis" href="/story/${item.id}" title="${esc(item.title)}">${esc(item.title)}</a><span data-cell class="muted ellipsis">${main ? esc(main.title) : ""}</span><span data-cell>${result}</span><span data-cell class="done-thumb">${picture ? shot(picture, "After") : ""}</span><span data-cell data-time class="muted nowrap" title="${esc(ago(new Date(at(item)).toISOString(), state.now))}">${esc(ago(new Date(at(item)).toISOString(), state.now))}</span>`;
   };
   const shippedRows = shipped.map((item) => {
     const pr = item.resolution?.pr || item.link?.pr;
-    return `<div class="done-row" data-done-row="${item.id}">${row(item, '<span class="green">✓</span>', pr ? `<span class="pr-green">PR #${esc(pr)}</span>` : "")}</div>`;
+    return `<div class="done-row" data-done-row="${item.id}">${row(item, '<span class="green">✓</span>', pr ? prLink({ pr, repo, check: checkOf(item, state), ci: state.prs?.find((one) => String(one.number) === String(pr))?.ci, now: state.now }) : "")}</div>`;
   }).join("");
   const closedRows = closed.map((item) => `<div class="done-row closed-row" data-closed-row="${item.id}">${row(item, "–", `<span class="pill" data-reason>${esc(why(item))}</span>`)}</div>`).join("");
   const closedHead = closed.length ? `<div class="closed-head" data-closed-head><b>Closed without PR</b><span class="count">${closed.length}</span><span class="muted ellipsis" data-closed-hint title="newest first · same columns, the reason in place of the PR">newest first · same columns, the reason in place of the PR</span></div>` : "";

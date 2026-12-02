@@ -3,7 +3,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { esc, ago, laneTime } = require("./html");
 const { roleColour } = require("./roles");
-const { stageGlyph } = require("./stages");
+const { dot, STATUSES } = require("./ui/dot");
+const { idPill } = require("./ui/id-pill");
 const { waitingIn } = require("./registry");
 const pendingLane = (lane) => ["running", "waiting"].includes(lane.status);
 const alive = (pid) => { if (!Number.isInteger(pid) || pid <= 0) return false; try { process.kill(pid, 0); return true; } catch (error) { return error.code === "EPERM"; } };
@@ -13,12 +14,8 @@ const nameOf = (run) => run.pr ? `PR #${run.pr}` : run.branch || `check ${new Da
 const minutes = (seconds) => `${Math.max(0, Math.round((seconds || 0) / 60))} min`;
 const elapsed = (at, now) => minutes((now - Date.parse(at)) / 1000);
 const ageOf = (at, now) => ago(at, Date.parse(at) + Math.max(0, Math.round((now - Date.parse(at)) / 60000)) * 60000);
-// A filled dot carries its mark in --bg (look.css); an open one draws the mark in its colour.
-const marks = { green: ["✓", "green", true], red: ["✕", "red", true], running: ["●", "amber", true], waiting: ["○", "faint"], stopped: ["■", "faint"], skipped: ["✓", "green", true] };
-function laneDot(lane) {
-  const [mark, colour, filled] = Object.hasOwn(marks, lane.status) ? marks[lane.status] : ["○", "faint"];
-  return `<span class="lane-dot ${esc(lane.status)}" title="${esc(lane.name)}" style="${filled ? "background" : "color"}:var(--${colour})">${mark}</span>`;
-}
+const marks = STATUSES;
+const laneDot = (lane) => dot({ status: Object.hasOwn(marks, lane.status) ? lane.status : "faint", title: lane.name });
 /** Does a running merge train hold this story's PR (its record's `prs`)? Then the story is merging, not waiting on the owner (#363) */
 const heldByTrain = (item, state) => Boolean(item.link?.pr) && (state.checks || []).some((run) => run.kind === "train" && isRunning(run, state.now) && (run.prs || []).map(String).includes(String(item.link.pr)));
 function usual(run, checks, now) {
@@ -37,17 +34,17 @@ function usual(run, checks, now) {
 function chipTitle(item, state, registry) {
   if (!item) return "";
   const stage = waitingIn(item, registry.stages, state.kinds?.get(item.id)) || registry.stages.find((one) => one.id === item.stage);
-  return ` title="${esc(`${stage?.label || item.stage} · #${item.id} ${item.title}`)}"`;
+  return `${stage?.label || item.stage} · #${item.id} ${item.title}`;
 }
-/** A Running now chip: the card's id pill, in the story's stage colours with its glyph */
+/** Running now uses the mock's muted story tag. */
 function storyPill(id, state, registry) {
   if (!id) return "";
   const item = state.list.items.find((one) => one.id === Number(id));
-  return `<a class="id-pill" href="/story/${Number(id)}"${chipTitle(item, state, registry)}${item ? ` style="color:var(--stage-${esc(item.stage)}-ink);background:var(--stage-${esc(item.stage)}-soft)"` : ""}>${item ? stageGlyph(item.stage) : ""}#${Number(id)}</a>`;
+  return idPill({ id, stage: item?.stage, href: `/story/${encodeURIComponent(id)}`, shape: "tag", title: chipTitle(item, state, registry) });
 }
 const STATUS = { passed: "✓ passed", failed: "✕ failed", stopped: "stopped" };
-/** The Last runs pill: round, in the story's stage colours, with its glyph; an empty cell keeps the row's grid */
-const runPill = (item, id, state, registry) => !id ? "<span></span>" : `<a class="run-pill" href="/story/${Number(id)}"${chipTitle(item, state, registry)}${item ? ` style="color:var(--stage-${esc(item.stage)}-ink);background:var(--stage-${esc(item.stage)}-soft)"` : ""}>${item ? stageGlyph(item.stage) : ""} #${Number(id)}</a>`;
+/** Recent runs use the same tag; an empty cell keeps the row's grid. */
+const runPill = (item, id, state, registry) => !id ? "<span></span>" : idPill({ id, stage: item?.stage, href: `/story/${encodeURIComponent(id)}`, shape: "tag", title: chipTitle(item, state, registry) });
 function checkRow(run, state, registry) {
   const item = state.list.items.find((one) => one.id === run.story);
   const typical = usual(run, state.checks, state.now);

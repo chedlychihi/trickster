@@ -1,6 +1,6 @@
 // The GitHub PR read (docs/specs/dashboard-colour-pass.md, "GitHub PR read"): the open PRs' CI state through the async gh
 // helper, read at start and every 60 s while a stream is open, never per render; cached as [{ number, ci }]. gh missing,
-// an error, a timeout or an origin off github.com: null (every PR dot `unknown`). Tests: test/dashboard-colour-pass.test.js.
+// an error, a timeout or an origin off github.com: null (CI unknown; Board dots fall back to the local check).
 const { ghAsync } = require("../lib/gh");
 const { git, repoOf } = require("../ship/context");
 
