@@ -11,7 +11,9 @@ const { testParts } = require("./approval");
 
 function fingerprint(root, lane) {
   const source = sourceVersion(root, { relevant: (file) => matches(file, lane.files) });
-  return createHash("sha256").update(lane.command).update("\0").update(source.fingerprint).digest("hex");
+  const hash = createHash("sha256").update(lane.command).update("\0");
+  if (lane.testGlob) hash.update(`testGlob=${JSON.stringify(lane.testGlob)}\0`);
+  return hash.update(source.fingerprint).digest("hex");
 }
 
 function cacheFor(dir, retentionDays) {
