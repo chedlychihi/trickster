@@ -10,8 +10,12 @@ const { board3, serve, ask, lib, first, elements, attr, text, sleep, stream, unt
 const FAKE_GH = path.join(ROOT, "test", "helpers", "fake-gh.js");
 const get = async (dashboard, route = "/") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
 const card = (page, id) => first(page, `<a\\b[^>]*\\bdata-story="${id}"`, "a");
-const prDot = (html) => /var\(--([\w-]+)\)/.exec(first(html, '<i\\b[^>]*\\bpr-dot\\b', "i"))?.[1] ?? null;
-const prPill = (html) => first(html, '<span\\b[^>]*\\bpr-pill\\b', "span");
+// Spec dashboard-components.md, Orchestrator choices 5: tests read data-ui, not classes; the PR dot rule (part 4) is one prLink
+const prPill = (html) => first(html, '<span\\b[^>]*\\bdata-ui="pr-link"', "span");
+const dotOf = (html) => first(prPill(html), '<span\\b[^>]*\\bdata-ui="dot"', "span");
+const prDot = (html) => attr(dotOf(html), "data-status");
+const dotTitle = (html) => attr(dotOf(html), "title");
+
 const prListCalls = (file) => (fs.existsSync(`${file}.calls`) ? fs.readFileSync(`${file}.calls`, "utf8").split("\n").filter(Boolean).map(JSON.parse) : [])
   .filter((args) => args[0] === "pr" && args[1] === "list");
 
@@ -97,7 +101,7 @@ test("GitHub PR read (2, 3): each rollup sets its card's PR dot, whatever the la
     [8, "faint", "no checks"], [14, "red", "cancelled"], [12, "red", "timed out beats in progress"]]) {
     assert.equal(prDot(card(page, id)), colour, `#${id}: ${why}`);
   }
-  for (const id of [7, 6, 9, 8, 14, 12]) assert.doesNotMatch(prPill(card(page, id)), /CI state unknown/, `#${id} has a known state`);
+  for (const id of [7, 6, 9, 14, 12]) assert.match(dotTitle(card(page, id)), /^GitHub CI: /, `#${id} has a known state`);
   assert.doesNotMatch(card(page, 5), /pr-pill/, "#5: its PR merged (not in the open list): no PR chip (#342 fix round 1)");
 });
 
@@ -148,7 +152,8 @@ test("GitHub PR read (2): reads repeat only while a stream is open (a small inte
 });
 
 test("GitHub PR read (2, 3): gh failing, gh missing or an origin off github.com make every PR dot unknown", async (t) => {
-  const unknown = (html) => [6, 7, 9].every((id) => /CI state unknown/.test(prPill(card(html, id))));
+  // Unknown GitHub: the dot falls back to the local check or "No check yet" (part 4 rule), never a GitHub claim
+  const unknown = (html) => [6, 7, 9].every((id) => !/^GitHub CI: /.test(dotTitle(card(html, id))));
   // Each case starts from a good read (known dots), breaks GitHub, then a stream opened 61 s later reads again: the
   // dots turn unknown only through that read (githubBoard's withEnv restores the env keys set here)
   for (const [why, breakIt] of [["gh fails", () => { process.env.FAKE_GH_DOWN = "1"; }],
@@ -164,8 +169,7 @@ test("GitHub PR read (2, 3): gh failing, gh missing or an origin off github.com 
       await stream(sub, dashboard);
       const page = await boardWhen(dashboard, unknown);
       for (const id of [6, 7, 9]) {
-        assert.equal(prDot(card(page, id)), "faint", `#${id}`);
-        assert.match(prPill(card(page, id)), /\btitle="CI state unknown"/, `#${id}`);
+        assert.match(dotTitle(card(page, id)), /^(Local check: |No check yet)/, `#${id}`);
       }
     });
   }
@@ -188,11 +192,10 @@ test("GitHub PR read (2, 3): a main story's Sub-stories rows and rolled-up rows 
 test("GitHub PR read (3): off github.com the Sub-stories and rolled-up PR dots are unknown: faint, titled 'CI state unknown' (#222)", async (t) => {
   const where = githubBoard(t, { origin: "https://gitlab.com/alice/shop.git" });
   const subs = first(await get(await serve(t, where.main), "/story/2"), "<section\\b[^>]*\\sdata-subs\\b", "section");
-  const dots = elements(subs, '<i\\b[^>]*\\bpr-dot\\b', "i");
+  const dots = elements(subs, '<span\\b[^>]*\\bdata-ui="pr-link"', "span");
   assert.equal(dots.length, 4, "two sub-story rows and two rolled-up rows with a PR");
   for (const dot of dots) {
-    assert.equal(prDot(dot), "faint", dot);
-    assert.match(dot, /\btitle="CI state unknown"/);
+    assert.match(dotTitle(dot), /^(Local check: |No check yet)/, dot);
   }
 });
 

@@ -44,7 +44,7 @@ test("Unapproved plan: approved lanes are recorded unrun, drawn with the grey de
   const record = JSON.parse(fs.readFileSync(path.join(dir, fs.readdirSync(dir).find((name) => name.endsWith(".json"))), "utf8"));
   assert.deepEqual(record.lanes.map((lane) => [lane.name, lane.status]), [["A", "red"], ["B", "unrun"]]);
   const dot = laneDot({ name: "B", status: "unrun" });
-  assert.match(dot, /var\(--faint\)/);
+  assert.match(dot, /data-ui="dot"[^>]*data-status="faint"/); // spec dashboard-components.md, Orchestrator choices 5: data-ui, not classes
   assert.doesNotMatch(dot, /✓|green/);
 });
 

@@ -56,7 +56,7 @@ test("3. Chips: estimate first with its title, branch, PR, milestone, tag, agent
   assert.ok(chips.length, "the chips row: .pchip elements");
   assert.match(chips[0], /title="Estimate \d+-\d+ min/);
   assert.match(text(chips[0]), /^~\d+ min$/);
-  assert.deepEqual(chips.slice(1).map(text), [BRANCH, "● PR #41", "v1", "ui", "tester · Read panel.js", "Sub-story of #2 Search", "Over its estimate"]);
+  assert.deepEqual(chips.slice(1).map(text), [BRANCH, "PR #41", "v1", "ui", "tester · Read panel.js", "Sub-story of #2 Search", "Over its estimate"]);
   assert.equal(attr(chips.at(-2), "href"), "/story/2");
   const bare = chipTexts(await panelFor(dashboard, 4)).map(text);
   assert.ok(bare.every((chip) => !/PR #|feature\//.test(chip)), `no branch or PR chip: ${bare}`);
