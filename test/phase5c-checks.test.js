@@ -313,7 +313,7 @@ test("docs impact: prefix boundaries and same-branch docs changes; notes never r
 // ---------- the work router (#300, docs/specs/work-router.md, Test plan "Config"; replaces the light path of #76)
 
 const ROUTER_DEFAULTS = { tinyMaxLines: 20, tinyPaths: ["docs/**", "*.md"], riskyPaths: [".github/workflows/**",
-  ".githooks/**", ".husky/**", "**/hooks/**", "**/install/**", "**/*install*.*", "**/*auth*", "**/*secret*", "**/*permission*"] };
+  ".githooks/**", ".husky/**", "**/hooks/**", "**/install/**", "**/*install*.*", "**/*auth*", "**/*secret*", "**/*permission*", "scripts/git-guard.js", "scripts/lib/process-start.js", "scripts/lanes/approval*.js"] };
 
 test("router config: prGate.router is false or { tinyMaxLines, tinyPaths, riskyPaths }; a bad glob or a negative number refused naming the key; the defaults", () => {
   const { validateConfig, withDefaults: defaults } = require("../scripts/lib/config");

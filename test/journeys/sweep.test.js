@@ -58,7 +58,7 @@ test("apply: an accept with Done when, a re-home to a new idea, a decline and th
   p.ok("sweep", "apply", file);
   assert.deepEqual([p.item(2).stage, p.item(2).parent, p.item(2).doneWhen], ["todo", 1, ["Totals add up"]]);
   assert.deepEqual([p.item(3).stage, p.item(3).resolution?.kind], ["done", "wont-do"]);
-  const made = p.list().items.find((item) => item.stage === "inbox" && /try a cache/.test(item.title));
+  const made = p.list().items.find((item) => item.inbox === true && /try a cache/.test(item.title));
   assert.ok(made, "the step's new Inbox item");
   const moved = p.item(4).steps.find((one) => one.id === 1);
   assert.deepEqual([moved.resolution?.kind, moved.resolution?.to], ["moved", made.id]);
@@ -207,10 +207,10 @@ test("sweep (#326): the Path text has Merged, not moved and Clashes as plan --pa
   const shown = p.ok("sweep");
   const plan = p.ok("plan", "--path").trim();
   assert.ok(shown.includes(plan), `the Path section is plan --path's:\n${shown}`);
-  assert.match(shown, /^Merged, not moved$/m);
+  assert.doesNotMatch(shown, /^Merged, not moved$/m); // #438 Fix 7: the merged fact closes #223 itself, so none is merged and not moved
   assert.match(shown, /^Clashes$/m);
   const json = JSON.parse(p.ok("sweep", "--json"));
-  assert.deepEqual(json.path.merged, [223]);
+  assert.deepEqual(json.path.merged, []);
   const format = json.path.clashes.find((clash) => clash.a === 300 && clash.b === 313);
   assert.equal(format?.format, 4, JSON.stringify(json.path.clashes));
   const files = json.path.clashes.find((clash) => clash.a === 227 && clash.b === 313);

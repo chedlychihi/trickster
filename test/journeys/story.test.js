@@ -11,7 +11,8 @@ const Facts = require("../../scripts/story/facts");
 
 test("story: spec, failing tests fact, build, review, local status, PR, merge gate, watcher; retained facts", (t) => {
   const p = shipping(t); const store = openStore(p.wt); store.setClone("a");
-  store.change((list) => addStory(list, { title: "Lane feature", kind: "feature", stage: "spec" }));
+  store.change((list) => addStory(list, { title: "Lane feature", kind: "feature" }));
+  store.record({ story: "a-1", kind: "agent-started", by: "test-writer", via: "hook", data: { role: "test-writer" } }); // the full chain has started: the card waits for the tests-written fact
   assert.match(p.run("story", ["card", "brief", "1"]).stderr, /tests-written/);
   gitIn(p.wt, "branch", "-m", "feature/a-1-lane");
   const tests = p.commit("test/feature.test.js", `require('node:test')('feature', () => {
