@@ -16,8 +16,9 @@ test("after Waiting merge, an APPROVED on the full sha of the PR head writes the
   const prHead = p.head();
   put(p.dir, "github.json", JSON.stringify([{ number: 7, state: "OPEN", title: "A change", headRefName: "feature/x", headRefOid: prHead, baseRefName: "main" }]));
   for (const kind of ["pr", "shipped"]) appendFact(path.join(p.state, "facts.jsonl"), { story: "1", kind, by: "ship", via: "tool", data: { pr: 7, branch: "feature/x" } });
+  require("node:fs").writeFileSync(path.join(p.state, "view.json"), JSON.stringify({ at: new Date().toISOString(), prs: { 7: { state: "OPEN", branch: "feature/x" } }, branches: {} })); // the derived stage reads the watcher view (#438)
   require("../../scripts/story/store").openStore(p.main).reconcile();
-  assert.equal(p.item().stage, "merge", "Waiting merge");
+  assert.equal(require("../../scripts/story/store").openStore(p.main).read().items.find((one) => one.id === 1).stage, "merge", "Waiting merge");
   p.fix(); // the local branch is ahead of the PR head the reviewer judged
   assert.notEqual(p.head(), prHead);
   p.verdict("card-reviewer", "APPROVED", { sha: prHead });

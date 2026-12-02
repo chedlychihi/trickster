@@ -45,13 +45,22 @@ function earlierClasses(ctx, id) {
 /** A `Design fix:` line naming a file (name.ext) or a function (name() or name(args)) */
 const designFix = (text) => [...String(text ?? "").matchAll(/^\s*(?:[-*]\s+)?Design fix:\s*(.+)$/gim)].some((one) => /[\w-]+\.[A-Za-z]{1,5}\b|\b[A-Za-z_$][\w$]*\(/.test(one[1]));
 
-/** After Waiting merge (#410: stage merge, a non-forced pr fact): the PR number as a string, else null */
+/** After Waiting merge (#410: derived stage merge, no builder or test-writer at work, a non-forced pr fact): the PR number as a string, else null */
 function lateAt(ctx, id, item) {
   if (item?.stage !== "merge") return null;
   const refs = [String(id), refOf(id, ctx.store.clone())];
-  const fact = Facts.readFacts(ctx.store.factsFile).facts.findLast((one) => one.kind === "pr" && one.via !== "forced" && refs.includes(String(one.story)));
+  const facts = Facts.readFacts(ctx.store.factsFile).facts.filter((one) => refs.includes(String(one.story)));
+  // an open PR is always merge since #438 (derived): a fix round is a builder or test-writer started and not yet stopped
+  const working = new Set();
+  for (const one of facts) {
+    const role = one.data?.role;
+    if (["agent-started", "agent-resumed"].includes(one.kind) && ["builder", "test-writer"].includes(role)) working.add(role);
+    if (one.kind === "agent-stopped") working.delete(role);
+  }
+  if (working.size) return null;
+  const fact = facts.findLast((one) => one.kind === "pr" && one.via !== "forced");
   const number = String(fact?.data?.pr ?? "");
-  return /^[1-9]\d*$/.test(number) ? number : null;
+  return /^[1-9]d*$/.test(number) ? number : null;
 }
 
 /** The PR's head, branch and state read live from GitHub (8 s), or null with one stderr line when gh fails (nothing is approved then) */
