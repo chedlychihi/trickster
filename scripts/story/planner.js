@@ -97,7 +97,7 @@ function offPath(list, path, facts = [], clone = null) {
 
 // A start after `at`: an agent started on the story, or a stage move past To do
 const startedAfter = (item, facts, at, clone) => (facts || []).some((fact) => fact.kind === "agent-started" && localIdOf(fact, clone) === item.id && Date.parse(fact.ts) > at)
-  || (item.stageLog || []).some((entry) => entry?.stage !== "todo" && Date.parse(entry?.at) > at);
+  || (item.history || []).some((entry) => entry?.stage !== "todo" && Date.parse(entry?.at) > at);
 
 /** Pure: the open stories named in 2+ session hand-offs without a start after them → [{ id, times, line }] */
 function postponed(list, session, facts, clone = null) {

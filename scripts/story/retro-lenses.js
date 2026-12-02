@@ -23,7 +23,7 @@ function median(numbers) {
 const percentile = (numbers, fraction) => { const sorted = [...numbers].sort((a, b) => a - b); return sorted.length ? sorted[Math.max(0, Math.ceil(fraction * sorted.length) - 1)] : 0; };
 
 /** A story's stages in time order: [[stage, ms]] from its stage log */
-const stageEntries = (story) => (story.stageLog || []).map((entry) => [entry.stage, Date.parse(entry.at)]).filter(([, time]) => Number.isFinite(time)).sort((a, b) => a[1] - b[1]);
+const stageEntries = (story) => (story.history || []).map((entry) => [entry.stage, Date.parse(entry.at)]).filter(([, time]) => Number.isFinite(time)).sort((a, b) => a[1] - b[1]);
 /** The stages that ended (a later one began): [{ stage, from, to }] */
 const closedStages = (story) => { const entries = stageEntries(story); return entries.slice(0, -1).map(([stage, from], at) => ({ stage, from, to: entries[at + 1][1] })); };
 

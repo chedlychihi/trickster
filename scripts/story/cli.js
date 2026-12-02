@@ -2,9 +2,9 @@
 // worktree). One line per change; a refusal on stderr with exit 1.
 //   list                                  the groups (Needs you, Agents working, Next, Waiting merge, On hold), Done, the other clone's
 //   add "<title>" [fields] [--step "<text>"]… [--by you]      fields: --details --kind --stage --needs --agent --pr --branch
-//   set <id> [fields] [--next] [--force "<reason>"]            --parent [--force-split] --after <id|PR #n>…
+//   set <id> [fields] [--force "<reason>"]                     --parent [--force-split] --after <id|PR #n>…
 //                                                              --tag --size S|M|L --about --next-up --release --title --seen
-//   show <id> [--full] | log <id> | log --refused | done <id> | undo <id> (its last move, cli-moves.js) | restore [<copy>]
+//   show <id> [--full] | log <id> | done <id> | hold <id> "<why>" | resume <id> | restore [<copy>] (cli-moves.js)
 //   list --all (old Done too) | delete <id> | move <id> [--before <id>]
 //   step add <id> task|question "<text>" [--serves <n>] | answer <id>.<n> "<text>" | step-done <id> <n> | step-undo <id> <n>
 //   tick <id> <n> [--by <who>] | untick <id> <n> | log <id> --kind <type> [--source|--verdict|--role|--sha|--pr|--exit …] "<text>"
@@ -17,7 +17,7 @@
 //   check [--new] [--json]                the list's 8 invariants, each break with its fix (check-invariants.js)
 //   sweep [--json] | sweep apply <file.json>: the board sweep and its accepted proposals (sweep.js, sweep-apply.js)
 //   learn [--transcript <path>] | learn --apply <labels.json>: the session's prompts as a pack, the labels filed (learn.js)
-// A stage, agent or PR a fact decided is refused when typed, unless --force "<reason>" (recorded as a forced fact).
+// The stage is derived (stageOf: flags, resolution, PR, branch), never typed: `story hold` and `story resume` set the flag.
 // Tests: test/phase3-stories.test.js, test/journeys/two-clones.test.js.
 const fs = require("node:fs");
 const S = require("./stories");
@@ -32,7 +32,7 @@ const Facts = require("./facts");
 
 const FIELDS = [["--title", "title"], ["--details", "details"], ["--kind", "kind"], ["--stage", "stage"], ["--needs", "needs"], ["--agent", "agent"], ["--pr", "pr"],
   ["--branch", "branch"], ["--parent", "parent"], ["--tag", "tag"], ["--size", "size"], ["--about", "about"], ["--next-up", "nextUp"], ["--release", "release"], ["--milestone", "milestone"]];
-const SWITCHES = [["--next", "next"], ["--force-split", "forceSplit"], ["--seen", "seen"]];
+const SWITCHES = [["--force-split", "forceSplit"], ["--seen", "seen"]];
 const { typedSet, agentProposal } = require("./typed-set");
 
 function parse(args) {
@@ -93,7 +93,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   const more = require("./cli-more");
   const inbox = require("./cli-inbox");
   const moves = require("./cli-moves");
-  if (moves.COMMANDS.includes(command) || (command === "log" && rest.includes("--refused"))) return moves.run(command, rest, { store, env, out, err, local, caller });
+  if (moves.COMMANDS.includes(command)) return moves.run(command, rest, { store, env, out, err, local, caller });
   if (inbox.COMMANDS.includes(command) || (command === "log" && rest.includes("--kind"))) return inbox.run(command, rest, { store, env, out, err, local, cwd, caller });
   if (more.COMMANDS.includes(command)) return more.run(command, rest, { store, env, out, err, local, caller });
   const cards = require("./cli-cards");
@@ -125,12 +125,19 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
       return told(change((list) => S.addStory(list, { ...fields, title: rest[0], steps: all("--step"), serves: option("--serves") }, { by, now: now(), kinds: store.kinds, config: store.config })), "Added");
     }
     case "set": {
+      if (rest.includes("--stage")) return fail("trickster story set: --stage is removed: a stage follows the branch and the PR; `story hold <id> \"<why>\"` and `story resume <id>` set the flag, `story done <id>` resolves");
       if (rest.includes("--force") && caller()) return fail(`trickster story set: a subagent's --force is refused: only the main conversation forces a field`);
       // The one typed-change gate, shared with the dashboard's moves (typed-set.js)
       let result = typedSet(store, id, fields, { by, force: option("--force"), actor: env.TRICKSTER_AGENT || by, agent: Boolean(env.TRICKSTER_AGENT), now: now() });
       for (const text of all("--step")) if (!result.error) result = change((list) => S.stepStory(list, id, { add: text, type: "task", serves: option("--serves") }, { now: now(), agent: Boolean(caller()) }));
       return told(result, "Updated");
     }
+    case "hold": {
+      const why = rest.slice(1).find((arg) => !arg.startsWith("--"));
+      if (!why) return fail('Usage: trickster story hold <id> "<why>" (the one-line reason it waits)');
+      return told(change((list) => S.setStory(list, id, { stage: "hold" }, { by, now: now(), why, kinds: store.kinds, config: store.config })), "Held");
+    }
+    case "resume": return told(change((list) => S.setStory(list, id, { stage: "todo" }, { by, now: now(), kinds: store.kinds, config: store.config })), "Resumed");
     case "show": case "log": {
       const found = S.find(store.read(), id);
       if (found.error) return fail(found.error);

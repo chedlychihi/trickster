@@ -18,7 +18,7 @@ function stalled(item, context) {
   const { state, estimates } = context;
   if (state.now - Date.parse(item.touchedAt) > 24 * 3600000) return "No change for 24 h";
   if (!estimates.has(item.id)) estimates.set(item.id, storyEstimate(item, { facts: state.facts, clone: state.store.clone(), kindOf: (id) => state.list.items.find((one) => one.id === id)?.kind || null }));
-  const log = item.stageLog || [];
+  const log = item.history || [];
   const start = log.slice(log.findLastIndex((entry) => entry.stage === "todo") + 1).find((entry) => !["inbox", "todo", "hold", "done"].includes(entry.stage));
   return start && state.now - Date.parse(start.at) > 1.5 * estimates.get(item.id).total * 60000 ? "Over its estimate" : null;
 }

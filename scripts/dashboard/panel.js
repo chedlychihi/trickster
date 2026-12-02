@@ -69,7 +69,7 @@ function storyPanel(state, registry, id) {
   const ctx = { state, registry, estimate, repo: context.repo, cardContext: context, waiting: waitingIn(item, registry.stages, state.kinds.get(item.id))?.id || null };
   const label = (stage) => registry.stages.find((one) => one.id === stage)?.label || stage;
   const chips = { repo: context.repo, prefixes: state.config.branches?.prefixes || [] };
-  const technical = { link: item.link ?? null, stageLog: item.stageLog ?? [], factsDecided: item.factsDecided ?? null, touchedAt: item.touchedAt ?? null, resolution: item.resolution ?? null };
+  const technical = { link: item.link ?? null, touchedAt: item.touchedAt ?? null, resolution: item.resolution ?? null };
   const body = `<article class="panel" data-panel="${item.id}">${panelTop(item, ctx)}${doneWhen(item)}${steps(item)}${item.level === "main" ? subsSection(item, state, label) : ""}`
     + `${item.details ? `<section class="card"><h3>Details</h3><pre>${linked(item.details)}</pre></section>` : ""}`
     + `${moveLog(item, { label, stages: registry.stages })}${logSection(item, { label, chips })}${prCheck(item, state, context.repo)}${handoffCard(item, state)}${pictures(item)}${note(item)}`

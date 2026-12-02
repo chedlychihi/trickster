@@ -1,61 +1,39 @@
-// The facts applied to the stories (spec Flow 4: the stages follow what happened, never a hand edit): each story's
-// unseen facts (past its factsSeen count, in append order) decide its stage, agent and PR, the last one wins. Manual
-// stages (Inbox, Spec, Your look, On hold, Done) stay unless a merged or closed fact beats Your look or Spec; a forced
-// fact (a typed --force with its reason) always wins. A merge that leaves an open part or sub-story notes the PR and
-// sends the story back to Next ("Migration fixes (#217)"); a plain main story follows its sub-stories. Pure: store.js reads the facts and saves the list.
-// Tests: test/phase3-stories.test.js, test/journeys/two-clones.test.js.
+// The facts applied to the stories (spec Flow 4: the story follows what happened, never a hand edit): each story's unseen
+// facts (past its factsSeen count, in append order) decide its agent, PR, branch, needs line and hold flag, the last one
+// wins; a merged fact writes the story's resolution (its Done). The stage is never decided here: it is derived (stageOf,
+// workflow-simplify-part2.md Fix 7). A forced fact (a typed --force with its reason) sets its fields. Pure: store.js reads
+// the facts and saves the list. Tests: test/phase3-stories.test.js, test/journeys/two-clones.test.js.
 const { parseRef } = require("./clone");
-const { stageLabel, lookup } = require("./stages");
-const { moveTo } = require("./stories");
+const { stageOf } = require("./stages");
 const { setTask } = require("./extras");
 const { samePr } = require("./links");
 const { iso, clip } = require("./text");
 const Management = require("./management-facts");
 
-const FACT_STAGE = { built: "checks", fixes: "building", approved: "checks", queued: "merge", red: "checks", shipped: "merge", closed: "checks", hold: "hold", "look-asked": "look" };
-const AGENT_STAGE = { builder: "building", "test-writer": "tests", codex: "building" };
-const ORDER = ["todo", "spec", "tests", "building", "checks", "look", "merge", "done"];
-// The stages a working fact moves a story from; merged and closed also beat Your look and Spec
-const WORKING = ["todo", "tests", "building", "checks", "merge"];
-const OVERRIDABLE = ["look", "spec"];
+const AGENT_STAGE = { builder: "doing", "test-writer": "doing", codex: "doing" }; // the roles whose start the in-flight caps hold
 
-/** What one fact asks of its story: { stage, agent, pr, branch, needs, step, merge } (each only when it decides it) */
+/** What one fact asks of its story: { agent, pr, branch, needs, step, merge, hold } (each only when it decides it) */
 function factTarget(item, fact) {
   const data = fact.data || {};
   const pr = Number.isInteger(data.pr) ? data.pr : undefined;
   switch (fact.kind) {
-    case "codex-started": return { agent: "codex", stage: "building", branch: data.branch };
+    case "codex-started": return { agent: "codex", branch: data.branch };
     case "codex-done": return { agent: null, step: "Codex done: collect and review the job's changes" };
     case "cloud-done": return { agent: null, step: `Cloud build done: fetch ${data.branch}, review it and run it on Windows` };
-    case "codex-red": return { agent: null, stage: "checks", step: `Codex red: ${data.reason || "see report"}` };
-    case "agent-started": case "agent-resumed": {
-      // A test-writer never moves a story back from Tests or later; a builder does (its fix round)
-      const role = lookup(AGENT_STAGE, data.role);
-      const stage = role === "tests" && ORDER.indexOf(item.stage) >= ORDER.indexOf("tests") ? undefined : role;
-      return { agent: data.role || null, stage, branch: data.branch };
-    }
+    case "codex-red": return { agent: null, step: `Codex red: ${data.reason || "see report"}` };
+    case "agent-started": case "agent-resumed": return { agent: data.role || null, branch: data.branch };
     case "agent-stopped": return { agent: !data.role || data.role === item.agent ? null : item.agent };
-    case "tests-written": return { stage: ["todo", "spec"].includes(item.stage) ? "tests" : undefined, branch: item.link?.branch && !item.link.pr ? undefined : data.branch }; // a fact moves a PR-linked story's branch (as before); a branch-only link is set by hand, a fact of another branch never moves it (#353)
-    case "pr": case "shipped": return { stage: item.stage === "look" && pr === item.link?.pr ? undefined : "merge", pr, branch: data.branch };
-    case "look-asked": return { stage: "look", pr, needs: `your look: PR #${data.pr}, then a "Look OK" step` };
-    case "look-ok": return item.stage === "look" ? { stage: "merge", needs: null } : {};
-    case "merged": return { stage: "done", agent: null, pr, merge: { pr: data.pr, base: data.base || null, sha: data.sha || null, at: data.at || fact.ts } };
-    case "closed": return { stage: "checks", step: `PR #${data.pr} closed without a merge` };
-    case "unhold": return item.stage === "hold" ? { stage: data.stage || "todo" } : {};
-    case "forced": return { ...(data.fields || {}), ...(data.fields?.pr !== undefined ? { pr: Number(data.fields.pr) || null } : {}) };
-    default: return lookup(FACT_STAGE, fact.kind) ? { stage: FACT_STAGE[fact.kind] } : {};
+    case "tests-written": return { branch: item.link?.branch && !item.link.pr ? undefined : data.branch }; // a fact moves a PR-linked story's branch (as before); a branch-only link is set by hand, a fact of another branch never moves it (#353)
+    case "pr": case "shipped": return { pr, branch: data.branch };
+    case "look-asked": return { pr, needs: `your look: PR #${data.pr}, then a "Look OK" step` };
+    case "look-ok": return /^your look:/.test(item.needs || "") ? { needs: null } : {};
+    case "merged": return { agent: null, pr, merge: { pr: data.pr, base: data.base || null, sha: data.sha || null, at: data.at || fact.ts } };
+    case "closed": return { step: `PR #${data.pr} closed without a merge` };
+    case "hold": return item.resolution ? {} : { hold: { reason: String(data.reason || "on hold").slice(0, 200) } };
+    case "unhold": return { hold: null };
+    case "forced": { const { stage, ...fields } = data.fields || {}; return { ...fields, ...(fields.pr !== undefined ? { pr: Number(fields.pr) || null } : {}) }; }
+    default: return {};
   }
-}
-
-/** Whether a fact may move a story out of its stage, and the note when it beats a manual one */
-function stageRule(item, fact) {
-  if (fact.kind === "forced" || (fact.kind === "unhold" && item.stage === "hold") || (fact.kind === "look-ok" && item.stage === "look")) return { moves: true };
-  if (item.stage === "hold") return { moves: false };
-  if (fact.kind === "hold") return { moves: item.stage !== "done" };
-  if (item.stage === "spec" && fact.kind === "tests-written") return { moves: true };
-  if (["merged", "closed"].includes(fact.kind) && OVERRIDABLE.includes(item.stage)) return { moves: true, note: `${fact.kind}: overrode ${stageLabel(item.stage)}` };
-  if (fact.kind === "agent-started" && item.stage === "spec") return { moves: true }; // the spec agreed: its agent starts the next stage
-  return { moves: WORKING.includes(item.stage) };
 }
 
 /** The merge's log entries (stage-move, fact) and, for the open steps left, the one question asking each a home */
@@ -93,39 +71,33 @@ function applyFact(item, fact, now, items = [], own = [], view = {}) {
   for (const step of item.steps || []) {
     if (taskPrefix && !step.done && taskPrefix.test(step.text)) next = require("./steps").changeStep(next, { step: step.id, done: true }, { by: fact.by, now }).item || next;
   }
-  const rule = stageRule(item, fact);
-  const decided = { ...(item.factsDecided || {}) };
-  if (fact.kind === "merged" && target.stage && rule.moves) {
-    next = require("./management").moveReports(next, fact.by, Date.parse(fact.ts) || now);
+  // A merge writes the story's Done (its resolution) unless it already has one, is a held or Inbox idea, or is a main story
+  if (fact.kind === "merged" && !item.resolution && !item.hold && !item.inbox) {
+    const at = Date.parse(fact.ts) || now;
+    const from = stageOf({ ...item, resolution: undefined }, view);
+    next = require("./management").moveReports(next, fact.by, at);
+    next = { ...next, doneAt: iso(at), needs: null, agent: null, resolution: { ...require("./management").resolution("done", { pr: target.pr }, fact.by, at), merged: true } };
+    next = mergeEntries(next, from, fact, at);
+    changes.push({ story: item.id, field: "resolution", old: null, new: "done", why });
+    notes.push("merged → Done");
   }
-  if (target.stage && target.stage !== item.stage && rule.moves) {
-    changes.push({ story: item.id, field: "stage", old: item.stage, new: target.stage, why });
-    next = moveTo(next, target.stage, { now, by: fact.by, why: fact.kind === "forced" && fact.data?.why === "undo" ? "undo" : fact.kind });
-    if (target.stage === "done" && fact.kind === "merged") {
-      next.closedBy = { by: "merge", pr: target.pr };
-      next = mergeEntries(next, item.stage, fact, Date.parse(fact.ts) || now);
-    }
-    notes.push(rule.note || `${fact.kind} → ${stageLabel(target.stage)}`);
-    // an undo puts the stage back and leaves it open to typed moves, as before the undone move (#376)
-    if (fact.kind === "forced" && fact.data?.why === "undo") delete decided.stage;
-    else decided.stage = { value: next.stage, fact: why };
+  if (target.hold !== undefined && (target.hold?.reason ?? null) !== (item.hold?.reason ?? null)) {
+    const { hold, ...rest } = next;
+    next = target.hold ? { ...rest, hold: target.hold } : rest;
+    notes.push(target.hold ? `${fact.kind} → On hold` : `${fact.kind} → off hold`);
   }
-  if (target.merge && next.stage === "done") next = { ...next, merge: target.merge, resolution: require("./management").resolution("done", { pr: target.pr }, fact.by, Date.parse(fact.ts) || now) };
-  if (target.needs !== undefined && next.stage === target.stage && (target.needs ?? null) !== (next.needs ?? null)) next = { ...next, needs: target.needs };
-  const agent = next.stage === "done" ? null : target.agent;
+  if (target.needs !== undefined && (target.needs ?? null) !== (next.needs ?? null)) next = { ...next, needs: target.needs };
+  const agent = next.resolution ? null : target.agent;
   if (agent !== undefined && (agent ?? null) !== (next.agent ?? null)) {
     changes.push({ story: item.id, field: "agent", old: next.agent ?? null, new: agent ?? null, why });
-    next = { ...next, agent: agent ?? null, agentAt: agent ? iso(now) : null };
+    next = { ...next, agent: agent ?? null };
   }
-  if (agent !== undefined) decided.agent = { value: next.agent ?? null, fact: why };
   if (target.pr !== undefined && target.pr !== null && target.pr !== next.link?.pr) {
     changes.push({ story: item.id, field: "pr", old: next.link?.pr ?? null, new: target.pr, why });
     next = { ...next, link: { pr: target.pr, branch: next.link?.branch ?? null }, linkedAt: iso(now) };
-    decided.pr = { value: target.pr, fact: why };
   }
   if (target.branch && target.branch !== next.link?.branch) next = { ...next, link: { ...next.link, pr: next.link?.pr ?? null, branch: target.branch }, linkedAt: next.linkedAt || iso(now) };
   if (target.step) notes.push(target.step);
-  if (Object.keys(decided).length) next = { ...next, factsDecided: decided };
   return { item: next, changes, notes };
 }
 
@@ -176,4 +148,4 @@ function groupChanges(list, now, touched = []) {
   return list;
 }
 
-module.exports = { AGENT_STAGE, factTarget, stageRule, applyFact, applyFacts, localIdOf, groupChanges };
+module.exports = { AGENT_STAGE, factTarget, applyFact, applyFacts, localIdOf, groupChanges };

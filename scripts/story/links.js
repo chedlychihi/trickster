@@ -112,17 +112,15 @@ const finished = (list, entry) => {
 /** The open waits of a story as shown: "<title> (#n)" or "PR #n" */
 const waitsFor = (list, item) => (item.after || []).filter((entry) => !finished(list, entry)).map((entry) => (entry.id !== undefined ? `${storyOf(list, entry)?.title || entry.name} (#${entry.id})` : `PR #${entry.pr}`));
 
-/** The list with each story's readiness in step with its waits: ready since the last one ended (readyAt), taken back when one opens again */
+/** The list with each story's waits settled: a finished one keeps its time (readyAt is derived from them, history.js), taken back when one opens again */
 function settle(list, now) {
   const items = list.items.map((item) => {
-    if (!item.after?.length) return item.readyAt ? { ...item, readyAt: null } : item;
+    if (!item.after?.length) return item;
     const after = item.after.map((entry) => {
       const { doneAt, ...rest } = entry;
       return finished(list, entry) ? { ...rest, doneAt: doneAt || iso(now) } : rest;
     });
-    const ready = after.every((entry) => entry.doneAt);
-    const last = ready ? after.map((entry) => entry.doneAt).sort().at(-1) : null;
-    return { ...item, after, readyAt: ready ? item.readyAt || last : null };
+    return { ...item, after };
   });
   return { ...list, items };
 }

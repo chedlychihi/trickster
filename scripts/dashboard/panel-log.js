@@ -26,7 +26,7 @@ function decorate(text, { repo = null, prefixes = [] } = {}) {
 
 /** Undo last move: two entries or more, the last by you and the story's stage, no Inbox or Done on either side, no triage */
 function canUndoMove(item) {
-  const log = item.stageLog || [];
+  const log = item.history || [];
   if (log.length < 2) return null;
   const [before, last] = log.slice(-2);
   if (last.by !== "you" || last.stage !== item.stage || NOT_UNDONE.includes(last.why)) return null;
@@ -35,7 +35,7 @@ function canUndoMove(item) {
 }
 
 function moveLog(item, { label, stages }) {
-  const log = item.stageLog || [];
+  const log = item.history || [];
   const rows = log.map((entry, index) => `<li class="move-row"><div><b>${index ? esc(label(log[index - 1].stage)) : "Created"} → ${esc(label(entry.stage))}</b> · <span class="muted">${esc(entry.by || "?")}</span> · <span class="faint">${esc(stamp(entry.at))}</span></div>${entry.why ? `<div class="muted">${esc(entry.why)}</div>` : ""}</li>`).join("");
   const back = canUndoMove(item);
   const options = stages.filter((stage) => !stage.extension).map((stage) => `<option value="${esc(stage.id)}"${stage.id === item.stage ? " selected" : ""}>${esc(stage.label)}</option>`).join("");
@@ -45,7 +45,7 @@ function moveLog(item, { label, stages }) {
 
 /** The stage a log entry belongs to: the last stage log entry at or before it; before the first, the first */
 function stageAt(item, at) {
-  const log = item.stageLog || [];
+  const log = item.history || [];
   const time = Date.parse(at);
   let stage = log[0]?.stage || item.stage;
   for (const entry of log) if (Date.parse(entry.at) <= time) stage = entry.stage;

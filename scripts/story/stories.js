@@ -1,8 +1,9 @@
 // The story list as pure functions (spec Flow 4: a story is added, then moves through its stages): a list is
-// { version, next, items, foreign }, a story { id, title, details, kind, stage, needs, agent, link, steps, … }; every
+// { version, next, items, foreign }, a story { id, title, details, kind, needs, agent, link, steps, … } (its stage is derived by
+// stageOf and only read: store.js adds it, never saves it); every
 // change returns { status, list, item } or a refusal { status, error } and nothing is written here (store.js saves).
 // A field this version does not know is kept as it was. Tests: test/phase3-stories.test.js.
-const { STAGE_IDS, OPEN, KINDS, kindOf, nextStage, groupOf, sortedGroup, isTag } = require("./stages");
+const { KINDS, kindOf, groupOf, sortedGroup, isTag } = require("./stages");
 const { MAX_TITLE, MAX_STEP, MAX_DETAILS, clean, iso, titleFromText, refused } = require("./text");
 const links = require("./links");
 const extras = require("./extras");
@@ -14,6 +15,7 @@ const FORMAT = 3; // the newest list format this package writes (3: typed steps 
 const SIZES = ["S", "M", "L"];
 const MAX_AGENT = 40;
 const BY = ["claude", "you"];
+const SETTABLE = ["inbox", "todo", "hold", "done"]; // the stages a typed change can reach: flags and a resolution; the rest follow the branch and the PR
 
 const emptyList = () => ({ version: FORMAT, next: 1, items: [], foreign: [] });
 // A Needs you text or an agent's role: null, "" and "none" clear it
@@ -23,10 +25,10 @@ const cleanDetails = (text) => String(text ?? "").replace(/\r\n/g, "\n").trim();
 /** A list as stored, checked: stories with an id, their steps and next step number, the next id past every id */
 function normalize(raw, { kinds = [] } = {}) {
   if (!raw || !Array.isArray(raw.items)) return emptyList();
-  const items = raw.items.filter((item) => item && Number.isInteger(item.id)).map((item) => {
+  const items = raw.items.filter((item) => item && Number.isInteger(item.id)).map(({ stage: _stored, ...item }) => {
     const steps = (Array.isArray(item.steps) ? item.steps : []).filter((step) => step && Number.isInteger(step.id) && typeof step.text === "string").map((step) => ({ ...step, done: Boolean(step.done) }));
     return {
-      ...management.defaults(item), title: String(item.title || `#${item.id}`), details: String(item.details || ""), kind: typeof item.kind === "string" && item.kind ? item.kind : kindOf(item, kinds), stage: STAGE_IDS.includes(item.stage) ? item.stage : "todo",
+      ...management.defaults(item), title: String(item.title || `#${item.id}`), details: String(item.details || ""), kind: typeof item.kind === "string" && item.kind ? item.kind : kindOf(item, kinds),
       needs: item.needs || null, agent: item.agent || null, link: item.link && (item.link.pr || item.link.branch) ? item.link : null, steps,
       nextStep: Math.max(Number.isInteger(item.nextStep) ? item.nextStep : 1, ...steps.map((step) => step.id + 1)), order: Number.isFinite(item.order) ? item.order : item.id,
     };
@@ -143,17 +145,17 @@ function addStory(list, fields = {}, { by = "claude", now, kinds = [], config = 
   }
   if (!BY.includes(by) && given.stage !== "inbox") return refused(400, "Added by: claude or you");
   const stage = given.stage ?? "todo";
-  if (!OPEN.includes(stage)) return refused(400, `A stage is one of: ${OPEN.join(", ")}`);
+  if (!["inbox", "todo"].includes(stage)) return refused(400, "A new story is in the Inbox or To do: its stage follows its branch and PR");
   const steps = (given.steps || []).map((text) => String(text).trim()).filter(Boolean);
   const long = steps.map(tooLong).find(Boolean);
   if (long) return refused(400, long);
   if (steps.length > MAX_OPEN) return refused(400, tooMany(list.next));
   const at = iso(now);
   const item = {
-    id: list.next, title: "", details: "", kind: null, stage, needs: null, agent: null, agentAt: null, link: null, linkedAt: null,
+    id: list.next, title: "", details: "", kind: null, stage, ...(stage === "inbox" ? { inbox: true } : {}), needs: null, agent: null, agentAt: null, link: null, linkedAt: null,
     level: "story", milestone: null, doneWhen: [], log: [], touchedAt: at,
     steps: [], nextStep: 1,
-    order: lastOrder(list) + 1, by, addedAt: at, updatedAt: at, doneAt: null, closedBy: null, stageLog: [{ stage, at, by }],
+    order: lastOrder(list) + 1, by, addedAt: at, updatedAt: at, doneAt: null,
   };
   const rest = Object.fromEntries(Object.entries(given).filter(([key, value]) => value !== undefined && !["stage", "steps", "text"].includes(key)));
   const bad = applyFields(list, item, { title: "", ...rest, ...(stage === "inbox" ? { forceSplit: true } : {}) }, kinds, config);
@@ -169,8 +171,8 @@ function addStory(list, fields = {}, { by = "claude", now, kinds = [], config = 
 }
 
 /**
- * A story changed: the fields of addStory, plus stage | next (the next stage for its kind); expect: its updatedAt when
- * the reader read it (changed since: refused); a new stage in another group puts it last there
+ * A story changed: the fields of addStory, plus stage (inbox, todo, hold with a reason, done: flags and a resolution; the
+ * others are derived); expect: its updatedAt when the reader read it (changed since: refused); a new group puts it last there
  */
 function setStory(list, ref, fields = {}, { by = "claude", now, expect, why, kinds = [], config = {} } = {}) {
   const found = find(list, ref);
@@ -182,13 +184,11 @@ function setStory(list, ref, fields = {}, { by = "claude", now, expect, why, kin
   let item = { ...previous, updatedAt: iso(now) };
   const bad = applyFields(list, item, fields, kinds, config);
   if (bad) return bad;
-  const stage = fields.next ? nextStage(item.stage, item.kind, kinds) : fields.stage;
+  const stage = fields.stage;
   if (stage !== undefined) {
     const open = stage === "done" ? links.openMainLines(list, item) : [];
     if (open.length) return refused(409, `#${item.id} has open Done-when lines: ${open.join("; ")}`);
-    if (!STAGE_IDS.includes(stage)) return refused(400, `A stage is one of: ${STAGE_IDS.join(", ")}`);
-    const gate = management.doneWhenGate(item, previous, stage);
-    if (gate) return gate;
+    if (!SETTABLE.includes(stage)) return refused(400, `A stage is one of: ${SETTABLE.join(", ")}; the others follow the branch and the PR`);
     const group = groupOf(item);
     item = moveTo(item, stage, { now, by, why });
     if (groupOf(item) !== group || item.stage !== previous.stage) { item.order = lastOrder(list) + 1; }

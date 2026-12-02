@@ -75,7 +75,7 @@ function answerNote(item, text, now) {
 // ---------- two stories made one
 
 // What <from>'s snapshot leaves out: carried as it was into <to>'s own fields
-const CARRIED = ["details", "steps", "pictures", "tasks", "note", "nextStep", "order", "mergedFrom", "stageLog"];
+const CARRIED = ["details", "steps", "pictures", "tasks", "note", "nextStep", "order", "mergedFrom"];
 const sameWait = (a, b) => a.id === b.id && a.pr === b.pr;
 const uniqueWaits = (waits) => waits.filter((entry, index) => waits.findIndex((one) => sameWait(one, entry)) === index);
 const linkText = (link) => [link.pr ? `PR #${link.pr}` : "", link.branch || ""].filter(Boolean).join(" ");

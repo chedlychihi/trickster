@@ -8,6 +8,7 @@ const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { project, minimalConfig } = require("./project");
 const live = require("./dashboard-live");
+const { legacyMove } = require("./stage-moves");
 
 const { lib } = live;
 const HOUR = 3600000;
@@ -89,7 +90,7 @@ function board3(t, { config = {}, withRuns = true } = {}) {
   const ok = (result) => { if (!result || result.error) throw new Error(`fixture: ${result?.error}`); return result; };
   const main = (title) => ok(store.change((list) => mainStory(list, "add", [title], { config: cfg, by: "you" }))).item.id;
   const add = (fields, by = "claude") => ok(store.change((list) => addStory(list, { doneWhen: ["x"], ...fields }, { by, config: cfg }))).item.id;
-  const move = (id, stage, fields = {}) => ok(store.change((list) => setStory(list, String(id), { stage, ...fields }, { by: "claude", config: cfg })));
+  const move = (id, stage, fields = {}) => legacyMove(store, id, stage, fields); // the old stage moves, as the derived-stage model records them
   const patch = (id, fields) => ok(store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.id === id ? { ...one, ...fields } : one)) }, item: list.items.find((one) => one.id === id) })));
   main("Checkout"); main("Search"); main("Legacy");
   add({ title: "Cart total", kind: "feature", parent: 1, milestone: "v1", tag: "ui" });
@@ -162,7 +163,7 @@ function linked(t, options) {
   patch(30, { resolution: undefined });
   const B = main("Bygone");
   add({ title: "Bygone child", kind: "feature", parent: B }); move(32, "spec"); move(32, "building", { branch: "feature/a-32-x" }); move(32, "done");
-  patch(B, { stage: "done" });
+  move(B, "done");
   add({ title: "Queued for checkout", kind: "feature", stage: "inbox" }, "you"); patch(33, { parent: 1 });
   add({ title: "Loose end", kind: "feature" });
   where.record("6000-alpha", { at: stamp(3 * 60000), pid: 1, branch: "feature/a-28-alpha", sha: "e".repeat(7), pr: 50, story: 28,

@@ -39,7 +39,10 @@ function listText(list, { file, all = false, config } = {}) {
 /** One story printed whole but for its long texts (full: as stored) */
 function showText(item, { full = false, list } = {}) {
   const text = (value) => (full ? String(value) : clip(value));
-  const lines = [`#${item.id} ${item.title}  · ${stageLabel(item.stage)}  · ${kindLabel(item.kind)}${item.agent ? `  · ${item.agent} on it` : ""}${item.route ? `  · route ${item.route.path}` : ""}${item.tag ? `  · tag: ${item.tag}` : ""}`];
+  const view = list?.view;
+  const lines = [`#${item.id} ${item.title}  · ${stageLabel(item.stage)}${view?.unreadable ? "?" : ""}  · ${kindLabel(item.kind)}${item.agent ? `  · ${item.agent} on it` : ""}${item.route ? `  · route ${item.route.path}` : ""}${item.tag ? `  · tag: ${item.tag}` : ""}`];
+  const old = require("./view").ageMin(view);
+  if (old) lines.push(`  view: ${old} min old (the stage may have moved: trickster story watch refreshes it)`);
   if (item.about) lines.push(`  about: ${item.about}`);
   if (item.nextUp) lines.push(`  next up: ${item.nextUp}`);
   if (item.needs) lines.push(`  needs you: ${text(item.needs)}`);
@@ -66,6 +69,6 @@ function doneWhenLines(main, items) {
 const entries = (item) => (item.log || []).map((entry) => `  ${day(entry.at)}  ${entry.kind || "?"}  (${entry.by || "?"}): ${entry.text ?? ""}`);
 
 /** A story's stage log (when each stage began, by whom), then every log entry */
-const logText = (item) => [`#${item.id} ${item.title}`, ...(item.stageLog || []).map((entry) => `  ${day(entry.at)}  ${entry.from ? `${stageLabel(entry.from)} → ` : ""}${stageLabel(entry.stage)}  (${entry.by || "?"}${entry.why ? `: ${entry.why}` : ""})`), ...entries(item)].join("\n");
+const logText = (item) => [`#${item.id} ${item.title}`, ...(item.history || []).map((entry) => `  ${day(entry.at)}  ${entry.from ? `${stageLabel(entry.from)} → ` : ""}${stageLabel(entry.stage)}  (${entry.by || "?"}${entry.why ? `: ${entry.why}` : ""})`), ...entries(item)].join("\n");
 
 module.exports = { listText, showText, logText };
