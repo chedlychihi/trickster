@@ -57,11 +57,12 @@ test("retro gather: the playbook fixes are the `decision` log entries starting P
 
 test("a merge closes its story; open steps retain one home question", () => {
   const { applyFact } = lib("story", "sync.js");
+  const { stageOf } = lib("story", "stages.js"); // derived since #438 Fix 7: the merged fact writes the resolution
   const merged = (pr) => ({ kind: "merged", by: "watcher", ts: ago(0), data: { pr } });
   const first = applyFact(story({ stage: "merge", link: { pr: 10, branch: "b" } }), merged(10), NOW).item;
-  assert.deepEqual([first.stage, first.resolution.pr, first.steps.length], ["done", 10, 0]);
+  assert.deepEqual([stageOf(first), first.resolution.pr, first.steps.length], ["done", 10, 0]);
   const open = applyFact(story({ stage: "merge", link: { pr: 10, branch: "b" }, steps: [{ id: 1, type: "task", serves: 1, text: "Build the page", done: false }], nextStep: 2 }), merged(10), NOW).item;
-  assert.equal(open.stage, "done");
+  assert.equal(stageOf(open), "done");
   assert.equal(open.steps.length, 1);
   assert.equal(open.log.filter((one) => one.type === "proposal").length, 1);
 });

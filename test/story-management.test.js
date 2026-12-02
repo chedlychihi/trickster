@@ -156,14 +156,16 @@ test("journey: resolve kinds and their fields: done without a merge needs --no-p
   refused(p.run("resolve", "5", "moved"), /--to|#/);
 });
 
-test("journey: story done and the watcher's merge write resolution done with the PR; story undo clears it", (t) => {
+test("journey: story done and the watcher's merge write resolution done with the PR; story undo is gone (#438 Fix 7), reopening a story is a resume", (t) => {
   const p = storyProject(t);
   p.ok("add", "Typed done", "--pr", "7");
   p.ok("done", "1");
   assert.deepEqual([p.item(1).resolution.kind, p.item(1).resolution.pr], ["done", 7]);
-  p.ok("undo", "1");
-  assert.ok(!p.item(1).resolution, "undo clears the resolution");
-  assert.equal(p.item(1).stage, "todo");
+  const gone = p.run("undo", "1");
+  assert.equal(gone.status, 1, "the command is gone");
+  assert.match(gone.stderr, /unknown command undo/);
+  assert.equal(p.item(1).resolution.kind, "done", "nothing was changed");
+  assert.equal(p.item(1).stage, "done");
 });
 
 test("journey: a snooze by date and by --on <n> comes back to the Inbox", (t) => {

@@ -15,6 +15,7 @@ const listOf = (...stories) => stories.reduce((list, fields) => {
   return done.list;
 }, lib("story", "stories").emptyList());
 const fact = (story, kind, data = {}, extra = {}) => ({ ts: iso(NOW + 60000), story: String(story), kind, by: "you", data, ...extra });
+const stageOf = (item) => lib("story", "stages").stageOf(item); // derived since #438 Fix 7: a resolution is Done, the hold flag On hold
 const apply = (list, ...facts) => lib("story", "sync").applyFacts(list, facts, { now: NOW + 60000 }).list;
 
 test("fields: a new story is level story with a milestone, Done when, a log and touchedAt; an item of an older list reads the same", () => {
@@ -62,10 +63,10 @@ test("sync: a resolved fact sets the resolution and the stage of its kind; a mer
   const next = apply(list, fact(1, "resolved", { kind: "wont-do", reason: "no fit" }), fact(2, "resolved", { kind: "parked", until: "2026-12-31" }),
     fact(3, "resolved", { kind: "duplicate", to: 1 }), fact(4, "merged", { pr: 9 }));
   const [a, b, c, d] = next.items;
-  assert.deepEqual([a.stage, a.resolution.kind, a.resolution.reason, a.resolution.by], ["done", "wont-do", "no fit", "you"]);
-  assert.deepEqual([b.stage, b.resolution.kind, b.resolution.until], ["hold", "parked", "2026-12-31"]);
-  assert.deepEqual([c.stage, c.resolution.kind, c.resolution.to], ["done", "duplicate", 1]);
-  assert.deepEqual([d.stage, d.resolution.kind, d.resolution.pr], ["done", "done", 9]);
+  assert.deepEqual([stageOf(a), a.resolution.kind, a.resolution.reason, a.resolution.by], ["done", "wont-do", "no fit", "you"]);
+  assert.deepEqual([stageOf(b), b.resolution.kind, b.resolution.until], ["hold", "parked", "2026-12-31"]);
+  assert.deepEqual([stageOf(c), c.resolution.kind, c.resolution.to], ["done", "duplicate", 1]);
+  assert.deepEqual([stageOf(d), d.resolution.kind, d.resolution.pr], ["done", "done", 9]);
   assert.equal(a.touchedAt, iso(NOW + 60000), "every fact touches its story");
 });
 
@@ -77,10 +78,11 @@ test("sync: a triaged fact records the exit; a snooze keeps the item in the Inbo
 });
 
 test("sync: the notes of a fact are log entries of kind report, never steps", () => {
-  const next = apply(listOf({ title: "a" }), fact(1, "tests-written", { branch: "feature/a-1-a", commit: "abc", failing: 2 }));
+  // a stage word no longer moves a story, so tests-written leaves no note; a merge still does (merged → Done)
+  const next = apply(listOf({ title: "a" }), fact(1, "tests-written", { branch: "feature/a-1-a", commit: "abc", failing: 2 }), fact(1, "merged", { pr: 9 }));
   const [item] = next.items;
   assert.equal(item.steps.length, 0, "no auto: step");
-  assert.ok(item.log.some((entry) => entry.kind === "report" && /Tests|tests/.test(entry.text) && entry.by), "a report entry");
+  assert.ok(item.log.some((entry) => entry.kind === "report" && /Done/.test(entry.text) && entry.by), "a report entry");
 });
 
 test("config: stories.* and dashboard.wip, with their defaults; a bad value is refused", () => {

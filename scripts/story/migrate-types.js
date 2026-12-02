@@ -69,7 +69,7 @@ function typedSteps(item, ctx) {
 function split(item, ctx) {
   const open = item.steps.filter(isOpen);
   // shortcut: a Done story's left-over steps stay (story check names them); part 5's merge path gives them a home
-  if (open.length <= MAX_OPEN || item.stage === "done") return item;
+  if (open.length <= MAX_OPEN || item.stage === "done" || item.resolution) return item;
   const extra = open.slice(MAX_OPEN);
   const child = ctx.add({ title: titleFromText(`${item.title}: its steps past ${MAX_OPEN}`).title, stage: "todo", parent: item.id, ...(item.kind ? { kind: item.kind } : {}) });
   child.steps = extra.map(({ id, resolution: old, doneBy, doneAt, stage, ...step }, index) => ({ ...step, id: index + 1 }));
