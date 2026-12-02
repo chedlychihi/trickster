@@ -1,10 +1,11 @@
 // #313 part 2, typed steps and log (docs/specs/self-maintaining-stories.md Flow 4-5, Spec values; Test plan "Part 2,
-// journey types"): the story CLI in a temp project (spaces, non-ASCII letters). Steps are `todo`, `question` (its answer
-// clears the needs-you line) or `parked`; at most 10 open per story, the 11th refused naming split or park; a text
+// journey types"), steps retyped by #438 Fix 2 (docs/specs/workflow-simplify.md): the story CLI in a temp project (spaces,
+// non-ASCII letters). Steps are `task` (serves a Done-when line) or `question` (its answer
+// clears the needs-you line); `parked` is a resolution kind only; at most 10 open per story, the 11th refused naming split or park; a text
 // over 2000 code points refused with its length, never cut. Log entries carry a `type` with their fields and writers;
 // a write missing a field or by a writer not allowed is refused by name and writes nothing. An agent's decline is a
 // `proposal` read by Needs you; a duplicate exit a `moved-in` entry on the target.
-// CLI choices of this test (not fixed by the spec): `step <id> "<text>" --question`, `answer <id>.<n> "<text>"`,
+// CLI choices of this test (not fixed by the spec): `step add <id> task|question "<text>" [--serves <n>]`, `answer <id>.<n> "<text>"`,
 // `resolve <id>.<n> parked --to <story>` (check-invariants.js names it), `log <id> --kind <type>` with `--source`,
 // `--verdict`, `--role`, `--sha`, `--pr` for the type's fields.
 const test = require("node:test");
@@ -17,7 +18,7 @@ const { storyProject, CLI } = require("../helpers/story-mgmt");
 /** A project with stories "Cart é" (#1) and "Other ü" (#2); p.bytes() the list and facts; p.as(agent, …) runs as a subagent */
 function setup(t) {
   const p = storyProject(t);
-  p.ok("add", "Cart é");
+  p.ok("add", "Cart é", "--done-when", "the cart totals", "--done-when", "the cart ships");
   p.ok("add", "Other ü");
   p.bytes = () => ["stories.json", "facts.jsonl"].map((name) => fs.readFileSync(path.join(p.state, name), "utf8"));
   p.as = (agent, ...args) => spawnSync(process.execPath, [CLI, "story", ...args], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, TRICKSTER_AGENT: agent } });
@@ -33,11 +34,12 @@ function refusedBy(p, run, patterns) {
   assert.deepEqual(p.bytes(), before, "nothing written");
 }
 
-test("story step adds a `todo`; a question step sets a needs-you line and its answer clears it; a parked step names its story", (t) => {
+test("story step add makes a `task` serving a line; a question step sets a needs-you line and its answer clears it; a parked step is a resolution, not a type", (t) => {
   const p = setup(t);
-  p.ok("step", "1", "Write the page");
-  assert.deepEqual(["type", "text", "done"].map((key) => p.item(1).steps[0][key]), ["todo", "Write the page", false]);
-  p.ok("step", "1", "Which colour should the badge use?", "--question");
+  p.ok("step", "add", "1", "task", "Write the page", "--serves", "2");
+  assert.deepEqual(["type", "text", "serves", "done"].map((key) => p.item(1).steps[0][key]), ["task", "Write the page", 2, false]);
+  assert.equal("stage" in p.item(1).steps[0], false, "a step keeps no stage");
+  p.ok("step", "add", "1", "question", "Which colour should the badge use?");
   const question = p.item(1).steps[1];
   assert.deepEqual([question.type, question.answer], ["question", null]);
   assert.ok(p.item(1).needs, "the question is a needs-you line");
@@ -46,16 +48,16 @@ test("story step adds a `todo`; a question step sets a needs-you line and its an
   assert.equal(p.item(1).needs, null, "the answer clears the needs-you line");
   p.ok("resolve", "1.1", "parked", "--to", "2");
   const parked = p.item(1).steps[0];
-  assert.deepEqual([parked.type, Number(parked.story)], ["parked", 2]);
+  assert.deepEqual([parked.type, parked.resolution.kind, Number(parked.story)], ["task", "parked", 2]);
 });
 
 test("the 11th open step is refused naming split or park, by step, add or re-open; nothing written; no 30-step cap left", (t) => {
   const p = setup(t);
-  for (let n = 1; n <= 10; n += 1) p.ok("step", "1", `Chore ${n} é`);
-  refusedBy(p, () => p.run("step", "1", "Chore 11"), [/split/i, /park/i]);
-  refusedBy(p, () => p.run("add", "Too many", ...Array.from({ length: 11 }, (_, at) => ["--step", `Part ${at + 1}`]).flat()), [/split/i, /park/i]);
+  for (let n = 1; n <= 10; n += 1) p.ok("step", "add", "1", "task", `Chore ${n} é`, "--serves", "1");
+  refusedBy(p, () => p.run("step", "add", "1", "task", "Chore 11", "--serves", "1"), [/split/i, /park/i]);
+  refusedBy(p, () => p.run("add", "Too many", "--done-when", "all of it", ...Array.from({ length: 11 }, (_, at) => ["--step", `Part ${at + 1}`]).flat()), [/split/i, /park/i]);
   p.ok("tick", "1", "1");
-  p.ok("step", "1", "Chore 11");
+  p.ok("step", "add", "1", "task", "Chore 11", "--serves", "1");
   refusedBy(p, () => p.run("untick", "1", "1"), [/split/i, /park/i]);
   assert.equal(p.item(1).steps.filter((s) => !s.done).length, 10);
 });
@@ -64,7 +66,7 @@ test("a step over 2000 code points is refused with its length, never cut; nothin
   const p = setup(t);
   const over = `Ünïcode 😀 ${"😀".repeat(1991)}`; // 2001 code points
   assert.equal([...over].length, 2001);
-  refusedBy(p, () => p.run("step", "1", over), [/2001/, /2000/]);
+  refusedBy(p, () => p.run("step", "add", "1", "task", over, "--serves", "1"), [/2001/, /2000/]);
 });
 
 test("refused log writes: a report without verdict, a person's stage-move, fact or imported, a decision without source; each by name, nothing written", (t) => {
@@ -109,4 +111,48 @@ test("an agent's decline is a `proposal` entry read by Needs you; a duplicate ex
   assert.equal(movedIn.length, 1);
   assert.equal(Number(String(movedIn[0].from).replace(/^#/, "")), twin);
   assert.match(movedIn[0].text, /The badge again ü/);
+});
+
+test("the old form `story step <id> <text>` is refused with the new usage; nothing written", (t) => {
+  const p = setup(t);
+  refusedBy(p, () => p.run("step", "1", "Write the page"), [/story step add <id> task\|question/]);
+  refusedBy(p, () => p.run("task", "1", "Write the page"), [/story step add <id> task\|question/]);
+});
+
+test("a task without --serves is refused listing the story's lines; --serves 9 on a 2-line story is refused the same way", (t) => {
+  const p = setup(t);
+  const lines = /A task serves a Done-when line: --serves <1-n> \(#1 has: .*the cart totals.*the cart ships/;
+  refusedBy(p, () => p.run("step", "add", "1", "task", "Write the page"), [lines]);
+  refusedBy(p, () => p.run("step", "add", "1", "task", "Write the page", "--serves", "9"), [lines]);
+  refusedBy(p, () => p.run("step", "add", "1", "task", "Write the page", "--serves", "0"), [lines]);
+});
+
+test("a question needs no --serves and sets its needs-you line; a story with no Done-when line takes no task", (t) => {
+  const p = setup(t);
+  p.ok("step", "add", "1", "question", "Which colour?");
+  assert.deepEqual([p.item(1).steps[0].type, p.item(1).steps[0].serves ?? null], ["question", null]);
+  assert.ok(p.item(1).needs);
+  assert.deepEqual(p.item(2).doneWhen, [], "story #2 has no line");
+  refusedBy(p, () => p.run("step", "add", "2", "task", "Write the page", "--serves", "1"), [/Done-when/]);
+});
+
+test("a subagent's step add is refused with the idea usage; its idea --from is accepted, nothing becomes a step", (t) => {
+  const p = setup(t);
+  const done = p.as("builder", "step", "add", "1", "task", "Found a bug", "--serves", "1");
+  assert.equal(done.status, 1, done.stdout);
+  assert.match(done.stderr, /Agents add ideas, not steps: story idea "<text>" --from 1/);
+  assert.equal(p.item(1).steps.length, 0);
+  const idea = p.as("builder", "idea", "Found a bug é", "--from", "1");
+  assert.equal(idea.status, 0, idea.stderr);
+  assert.equal(p.item(1).steps.length, 0);
+  assert.equal(String(p.byTitle("Found a bug é").from).replace(/\D/g, ""), "1", "the idea names its story");
+});
+
+test("story add --step is typed too: refused without a line to serve, accepted with --done-when (serving line 1) or --serves", (t) => {
+  const p = setup(t);
+  refusedBy(p, () => p.run("add", "No line é", "--step", "Do the thing"), [/--serves/]);
+  p.ok("add", "One line ü", "--done-when", "it works", "--step", "Do the thing");
+  assert.deepEqual(p.item(p.id("One line ü")).steps.map((step) => [step.type, step.serves]), [["task", 1]]);
+  p.ok("add", "Two lines", "--done-when", "a", "--done-when", "b", "--step", "Do b", "--serves", "2");
+  assert.equal(p.item(p.id("Two lines")).steps[0].serves, 2);
 });

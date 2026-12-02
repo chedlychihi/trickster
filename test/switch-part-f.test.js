@@ -121,7 +121,7 @@ test("skill ux-research runs in the main conversation: the owner picks 2-3 produ
 
 test("notice.md routes: isolation-reviewer on the risky route, screens-checker on a screen change", () => {
   const notice = flat("skills/orchestrate/notice.md");
-  assert.match(notice, /risky[^.]*`?trickster:isolation-reviewer`?/i);
+  assert.match(notice, /risky chain:[^.]*isolation-reviewer/i);
   assert.match(notice, /`?trickster:screens-checker`?[^.]*spec time|spec time[^.]*`?trickster:screens-checker`?/i);
   assert.match(notice, /screens-checker[^.]*(after|end)/i);
 });

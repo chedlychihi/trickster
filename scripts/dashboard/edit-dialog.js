@@ -11,13 +11,13 @@ const option = (value, label, selected) => `<option value="${esc(value)}"${selec
 const field = (label, control, extra = "") => `<label class="field${extra}"><span>${label}</span>${control}</label>`;
 
 function editDialog(item, state) {
-  const decided = (key) => item.factsDecided?.[key] ? ` disabled title="${esc(`Follows from ${item.factsDecided[key].fact}`)}"` : "";
+  const decided = () => ""; // no field follows a fact any more: the stage is derived, never stored
   const fixed = kindFixed(state.store, item);
   const kinds = [...KINDS, ...(state.store.kinds || []).map((one) => one.name).filter((name) => !KINDS.includes(name))];
   const milestones = [...new Set(state.list.items.map((one) => one.milestone).filter(Boolean))];
   const max = state.config.stories?.doneWhenMax ?? 5;
   const size = item.size || "none", parent = item.parent ? String(item.parent) : "";
-  const prNote = item.factsDecided?.pr ? `<span class="faint">PR follows from its ${esc(item.factsDecided.pr.fact)} fact</span>` : "";
+  const prNote = "";
   return `<dialog class="edit-dialog" data-edit aria-label="Edit #${item.id}"><form method="dialog"><h2>Edit #${item.id}</h2>`
     + field("Title", `<input name="title" maxlength="120" value="${esc(item.title)}" required>`)
     + field("Details", `<textarea name="details" rows="4">${esc(item.details || "")}</textarea>`)

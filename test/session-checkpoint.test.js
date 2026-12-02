@@ -37,7 +37,7 @@ test("checkpoint: the PreCompact payload (auto) saves the template, from the sta
     "Goal: Ship the checkpoint",
     `Path left: #${one} (Build one), #${two} (Build two), #${three} (Later one)`,
     `In flight: #${one} (Build one): building, feature/one, next: write the hook`,
-    `In flight: #${two} (Build two): tests, no branch, next: none`,
+    `In flight: #${two} (Build two): tests, feature/legacy-2, next: none`,
     `Agents: builder on #${one}`,
   ]);
 });
@@ -75,7 +75,7 @@ test("checkpoint: 60 stories in progress stay within 4000 characters and end wit
   const file = path.join(p.state, "stories.json");
   const list = JSON.parse(fs.readFileSync(file, "utf8"));
   const model = list.items.find((item) => item.title === "Build one");
-  const extra = Array.from({ length: 58 }, (_, at) => ({ ...model, id: 100 + at, title: `Story ${at} ${"title ".repeat(10)}`.trim(), link: { ...model.link, branch: `feature/${"long-branch-name-".repeat(3)}${at}` }, steps: [{ ...model.steps?.[0], text: `step ${"words ".repeat(8)}${at}` }] }));
+  const extra = Array.from({ length: 58 }, (_, at) => ({ ...model, stage: "building", id: 100 + at, title: `Story ${at} ${"title ".repeat(10)}`.trim(), link: { ...model.link, branch: `feature/${"long-branch-name-".repeat(3)}${at}` }, steps: [{ ...model.steps?.[0], text: `step ${"words ".repeat(8)}${at}` }] }));
   fs.writeFileSync(file, JSON.stringify({ ...list, items: [...list.items, ...extra] }));
   const done = p.hook("checkpoint", compactOf("auto"));
   assert.equal(done.status, 0, done.stderr);

@@ -13,12 +13,11 @@ const STOP = (role, report) => ({ hook_event_name: "SubagentStop", agent_type: `
 
 // ---- 7: forced facts
 
-test("fact --force and set --force leave forced-fact with the reason and the field; story undo leaves none", (t) => {
+test("fact --force and set --force leave forced-fact with the reason and the field; a typed set leaves none (story undo is gone)", (t) => {
   const p = intake(t);
   p.ok("set", "1", "--done-when", "it works");
-  p.ok("set", "1", "--stage", "building", "--branch", "feature/x");
-  p.ok("undo", "1");
-  assert.deepEqual(ENTRY(p, "forced-fact"), [], "the undo's forced fact is no problem");
+  p.ok("set", "1", "--branch", "feature/x");
+  assert.deepEqual(ENTRY(p, "forced-fact"), [], "a typed set is no forced fact");
   p.ok("fact", "1", "approved", "--data", "{}", "--force", "the hook was down é");
   const byFact = ENTRY(p, "forced-fact");
   assert.equal(byFact.length, 1, JSON.stringify(p.entries()));

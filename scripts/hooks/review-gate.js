@@ -1,5 +1,5 @@
 // #420 Part 1 (docs/specs/faster-stories.md, Spec values 1-4): a card-reviewer or security-reviewer starts on a built story
-// only when the head of its branch has a green `trickster check --light` in the clone's checks.json; the judge's approval hold
+// run `trickster check --light` in the worktree, then the reviewers: the head needs a green in checks.json; the judge's approval hold
 // (agent-gates.js) asks the same. checks.json is read here, read-only (never `readJson`, which moves a bad file aside).
 // Tests: test/journeys/review-gate.test.js.
 const fs = require("node:fs");
@@ -74,7 +74,7 @@ function atStart(ctx, { role, story, prompt }) {
   if (own && branch !== own) return { refused: `#${story.id} brief names ${branch}, built fact says ${own}` };
   let greens;
   try { greens = greensOf(ctx); } catch (error) { return { head, failed: error.message }; }
-  if (!Object.hasOwn(greens, head)) return { refused: `#${story.id} head ${head.slice(0, 9)} on ${branch} has no green \`trickster check --light\`: start trickster:qa-runner on it first, then the reviewers` };
+  if (!Object.hasOwn(greens, head)) return { refused: `#${story.id} head ${head.slice(0, 9)} on ${branch} has no green \`trickster check --light\`: run \`trickster check --light\` in the worktree, then the reviewers` };
   return { head };
 }
 

@@ -14,7 +14,7 @@ const { ROOT } = require("./helpers/project");
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts));
 const NOW = Date.parse("2026-11-26T10:00:00Z");
 const res = (kind, extra = {}) => ({ kind, by: "you", at: "2026-11-25T10:00:00.000Z", ...extra });
-const story = (steps, extra = {}) => ({ id: 7, stage: "building", title: "Seven", steps, nextStep: steps.length + 1, ...extra });
+const story = (steps, extra = {}) => ({ id: 7, stage: "building", title: "Seven", doneWhen: ["it works"], steps, nextStep: steps.length + 1, ...extra });
 const resolvedSteps = () => [
   { id: 1, text: "Done one", done: true, doneBy: "you", resolution: res("done") },
   { id: 2, text: "Declined", done: true, doneBy: "you", resolution: res("wont-do", { reason: "no" }) },
@@ -50,10 +50,10 @@ test("changeStep: a parked step is not one of the 10 open steps (owner ruling 26
   const { changeStep } = lib("story", "steps.js");
   const open = (n) => Array.from({ length: n }, (_, i) => ({ id: i + 1, text: `Step ${i + 1}`, done: false }));
   const withParked = [...open(9), { id: 10, text: "Parked", done: false, resolution: res("parked", { until: "2099-01-01" }) }];
-  const added = changeStep(story(withParked), { add: "The 10th open one" }, { now: NOW, by: "you" });
+  const added = changeStep(story(withParked), { add: "The 10th open one", type: "task", serves: 1 }, { now: NOW, by: "you" });
   assert.equal(added.error, undefined, "9 open and 1 parked: one more fits");
   assert.equal(added.item.steps.length, 11);
-  const full = changeStep(story(open(10)), { add: "One too many" }, { now: NOW, by: "you" });
+  const full = changeStep(story(open(10)), { add: "One too many", type: "task", serves: 1 }, { now: NOW, by: "you" });
   assert.equal(full.status, 400);
   assert.match(full.error, /split/i);
   assert.match(full.error, /park/i);

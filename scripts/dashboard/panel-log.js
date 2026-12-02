@@ -1,13 +1,12 @@
 // The story panel's Move log (with Undo last move and Move) and Log (#22's entries grouped by the stage the story was
 // in), and the text chips of a log line (docs/specs/dashboard-part4.md "Move log", "Log"). Pure; every text escaped
 // before a link or chip is made; only http(s) URLs become links. Tests: test/dashboard-part4.test.js.
-const { esc, day, icon, pad, dayLabel, githubPrUrl } = require("./html");
+const { esc, day, pad, dayLabel, githubPrUrl } = require("./html");
 const { stageGlyph } = require("./stages");
 
 const ddmm = (at) => (day(at) || "").slice(0, 5);
 const stamp = (at) => { const d = new Date(at); return Number.isNaN(d.getTime()) ? "" : `${dayLabel(at)}, ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const URL_TEXT = /https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)]/;
-const NOT_UNDONE = ["accepted", "duplicate", "decline", "snooze", "resolved"];
 
 /** A text escaped, its http(s) URLs as links */
 const linked = (text) => esc(text).replace(new RegExp(URL_TEXT.source, "g"), (url) => `<a href="${url}" rel="noreferrer">${url}</a>`);
@@ -24,28 +23,17 @@ function decorate(text, { repo = null, prefixes = [] } = {}) {
   });
 }
 
-/** Undo last move: two entries or more, the last by you and the story's stage, no Inbox or Done on either side, no triage */
-function canUndoMove(item) {
-  const log = item.stageLog || [];
-  if (log.length < 2) return null;
-  const [before, last] = log.slice(-2);
-  if (last.by !== "you" || last.stage !== item.stage || NOT_UNDONE.includes(last.why)) return null;
-  if ([before.stage, last.stage].some((stage) => ["inbox", "done"].includes(stage))) return null;
-  return before.stage;
-}
-
 function moveLog(item, { label, stages }) {
-  const log = item.stageLog || [];
+  const log = item.history || [];
   const rows = log.map((entry, index) => `<li class="move-row"><div><b>${index ? esc(label(log[index - 1].stage)) : "Created"} → ${esc(label(entry.stage))}</b> · <span class="muted">${esc(entry.by || "?")}</span> · <span class="faint">${esc(stamp(entry.at))}</span></div>${entry.why ? `<div class="muted">${esc(entry.why)}</div>` : ""}</li>`).join("");
-  const back = canUndoMove(item);
   const options = stages.filter((stage) => !stage.extension).map((stage) => `<option value="${esc(stage.id)}"${stage.id === item.stage ? " selected" : ""}>${esc(stage.label)}</option>`).join("");
-  return `<section class="psec" data-move-log><h3>Move log</h3>${rows ? `<ol class="move-rows">${rows}</ol>` : ""}<div class="move-bar">${back ? `<button type="button" data-stage-undo="${esc(back)}">${icon("undo", 14)} Undo last move</button>` : ""}`
+  return `<section class="psec" data-move-log><h3>Move log</h3>${rows ? `<ol class="move-rows">${rows}</ol>` : ""}<div class="move-bar">`
     + `<form class="row" data-stage-form="${item.id}" data-expect="${esc(item.updatedAt)}"><label>Move to <select name="stage">${options}</select></label><button>Move</button></form></div></section>`;
 }
 
 /** The stage a log entry belongs to: the last stage log entry at or before it; before the first, the first */
 function stageAt(item, at) {
-  const log = item.stageLog || [];
+  const log = item.history || [];
   const time = Date.parse(at);
   let stage = log[0]?.stage || item.stage;
   for (const entry of log) if (Date.parse(entry.at) <= time) stage = entry.stage;
@@ -80,4 +68,4 @@ function logSection(item, { label, chips }) {
   return `<section class="psec" data-log><h3>Log · ${entries.length}</h3>${body}</section>`;
 }
 
-module.exports = { linked, decorate, canUndoMove, moveLog, stageAt, logSection, stamp, ddmm };
+module.exports = { linked, decorate, moveLog, stageAt, logSection, stamp, ddmm };

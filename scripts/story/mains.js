@@ -2,10 +2,10 @@
 const { MAX_TITLE, clean, refused } = require("./text");
 const { event } = require("./management");
 const active = (item) => item.level === "main" && item.stage !== "done";
-const openFor = (list, id) => list.items.filter((item) => item.parent === Number(id) && !["done", "inbox"].includes(item.stage));
-const IN_FLIGHT = ["tests", "building", "checks"];
+const openFor = (list, id) => list.items.filter((item) => item.parent === Number(id) && !["done", "inbox", "hidden"].includes(item.stage));
+const { IN_FLIGHT } = require("./stages");
 /** The stories in flight (under main `id`, or all of them), `except` left out */
-const inFlight = (list, id, except) => list.items.filter((item) => item.level !== "main" && IN_FLIGHT.includes(item.stage) && item.id !== except && (id === undefined || item.parent === Number(id)));
+const inFlight = (list, id, except) => list.items.filter((item) => item.level !== "main" && (IN_FLIGHT.includes(item.stage) || item.agent) && item.stage !== "done" && item.id !== except && (id === undefined || item.parent === Number(id)));
 const capOf = (config, key) => config?.stories?.caps?.[key] ?? { inFlightPerMain: 2, inFlight: 4 }[key];
 
 /** The cap a start of `item` would break: { cap, reason } naming inFlightPerMain or inFlight and the stories in flight, else null (a story already in flight is no new start) */
@@ -48,6 +48,8 @@ function mainStory(list, verb, args, { config = {}, by = "you", now } = {}) {
     return event(list, found.item, "main-merged", { into: into.item.id }, { by, now });
   }
   const open = list.items.filter((item) => item.parent === found.item.id && item.stage !== "done");
+  const lines = require("./links").openMainLines(list, found.item);
+  if (lines.length) return refused(409, `#${found.item.id} has open Done-when lines: ${lines.join("; ")}`);
   if (open.length) return refused(409, `Move the open stories first: ${open.map((item) => `#${item.id}`).join(", ")}`);
   return event(list, found.item, "main-retired", {}, { by, now });
 }

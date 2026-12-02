@@ -80,7 +80,7 @@ function learnProject(t, config = {}) {
       fs.appendFileSync(path.join(p.state, "facts.jsonl"), facts.map((fact) => `${JSON.stringify({ story: null, by: "claude", data: {}, ...fact })}\n`).join(""));
     },
     packFiles() { return fs.existsSync(tmp) ? fs.readdirSync(tmp).filter((name) => /^learn-.*\.json$/.test(name)) : []; },
-    ideas() { return l.list().items.filter((item) => item.stage === "inbox" && /^Learn /.test(item.title)); },
+    ideas() { return l.list().items.filter((item) => item.inbox === true && /^Learn /.test(item.title)); },
     learned() { return l.facts().filter((fact) => fact.kind === "learned"); },
   };
   return l;

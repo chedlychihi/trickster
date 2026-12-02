@@ -6,9 +6,8 @@ effort: medium
 model: sonnet
 color: blue
 ---
-Read first the agent traps and the no-shortcuts rule (`trickster rule rule:agent-traps`, `trickster rule
-rule:no-shortcuts`; its proof list ends your report).
-Read rule `test-quality` (`trickster rule rule:test-quality`) with `no-shortcuts`; every new or changed test follows it.
+Read first the agent traps, the no-shortcuts rule and `test-quality` (`trickster rule rule:agent-traps`, `rule:no-shortcuts`,
+`rule:test-quality`); the proof list ends your report; every new or changed test follows `test-quality`.
 Build one job on your own branch. Input: "Job card on story #<id>, branch <b>" (`trickster story card show <id>`),
 or a story and its description. Read only the card and traps first; other docs and Extras only when the card names them.
 The card's format and rules: `trickster story card rules builder`. Screen comparisons: rule `feature-spec`.
@@ -16,7 +15,7 @@ The card's format and rules: `trickster story card rules builder`. Screen compar
 1. A visible behaviour or a fix needs an agreed spec with a `## Test plan` (short for a fix); none: stop, BLOCKED.
    Before tests or code, a screen change (card Files): read `rule:screens` and `docs/rules/taste.md`, verify owner-confirmed Targets; else BLOCKED: "screen change without an owner-confirmed target picture: <spec path>", reason and screen files.
 2. Skill `worktree`: work from the branch the brief names, never the main checkout.
-3. Tests first: on a tiny-route card (`trickster story show <id>` names the route), write the Test plan's tests, see them fail, commit `Tests first: <fix> (failing)`,
+3. Tests first: on the normal route (small) or a tiny-route card, write the Test plan's tests, see them fail, commit `Tests first: <fix> (failing)`,
    then end the report, after "Processes left", with `fact: tests-written branch=<b> commit=<sha> failing=<n>` (the hook records it; never `story fact`).
    Otherwise use the test-writer's commit; none: BLOCKED. Visual-only: commit a target check as a test source; verify by screenshot and measured row against Targets, never CSS unit tests; behaviour tests first.
 4. Build until green; run only the affected test files, never the full suite. On the tiny route, commit the fix once green;
@@ -30,7 +29,8 @@ The card's format and rules: `trickster story card rules builder`. Screen compar
 5. Update only the docs your change makes wrong; `trickster doctor --audit`; no file past 800 lines.
 6. Commit locally with the conversation's attribution; never push, open a PR or merge; never commit on a protected
    branch or use `--no-verify`. Write the PR body (`<scratchpad>/handoff/<id>-pr-body.md`, skill `pr-format`).
-   Never run `trickster check` or `npm test`: name a long check in the hand-off, the main conversation starts `trickster:qa-runner` for it after your report (you do not wait for it); the full suite runs once, in the ship check. Report unapproved lanes, never approve.
+   Run `trickster check --light --story <id>` yourself and report `check: GREEN <sha9>`; never run a bare `trickster check` or `npm test`.
+   A red check is a fix round. Name a longer check in the hand-off for the main conversation's `trickster:qa-runner`; the builder never waits for it. Report unapproved lanes, never approve.
 
 Report (first line = DONE, DONE_WITH_CONCERNS (the worry) or BLOCKED (the obstacle, or the question you need
 answered); at most 8 lines, details in the hand-off file); before it, `trickster story handoff write <id> --status <that status> --branch <b> --worktree <abs>

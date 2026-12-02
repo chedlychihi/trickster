@@ -32,7 +32,8 @@ function testParts(command) {
 }
 
 /** The keys an approval of this command saves: the exact command, and for an eligible one its head */
-function keys(command, pass = []) {
+function keys(command, pass = [], testGlob) {
+  if (testGlob) return [commandHash(`${testParts(command)?.head || command}\0testGlob=${JSON.stringify(testGlob)}`, pass)];
   const parts = testParts(command);
   return [commandHash(command, pass), ...(parts ? [commandHash(`${parts.head}\0test-files`, pass)] : [])];
 }
@@ -65,13 +66,15 @@ function readSaved(dir) {
 }
 
 /** null when approved; else the reason for the refusal line ("" for none). Free paths count only given `root`, the checkout */
-function refusal(dir, command, pass = [], root) {
+function refusal(dir, command, pass = [], root, testGlob) {
   if (HIDING.test(command)) return "";
-  const saved = readSaved(dir), [exact, head] = keys(command, pass);
-  if (saved[exact] === true) return null;
-  const parts = root && head && testParts(command);
+  const saved = readSaved(dir), [exact, head] = keys(command, pass, testGlob);
+  if (saved[exact] === true && !testGlob) return null;
+  if (testGlob && saved[exact] !== true) return "(the runner, flags or testGlob changed)";
+  const parts = root && (head || testGlob) && testParts(command);
+  if (testGlob && !parts) return null; // unexpanded lane: expansion validates every path before running
   if (!parts) return "";
-  if (saved[head] !== true) return "(the runner or flags changed)";
+  if (!testGlob && saved[head] !== true) return "(the runner or flags changed)";
   const first = (tracked) => parts.paths.map((file) => ({ file, problem: pathProblem(root, file, tracked) })).find((one) => one.problem);
   let bad = first(null); // the shape first: git sees only well-formed paths
   if (!bad) {
@@ -82,14 +85,14 @@ function refusal(dir, command, pass = [], root) {
   return bad ? `(test file paths may change; ${bad.file}: ${bad.problem})` : null;
 }
 
-const isApproved = (dir, command, pass = [], root) => refusal(dir, command, pass, root) === null;
+const isApproved = (dir, command, pass = [], root, testGlob) => refusal(dir, command, pass, root, testGlob) === null;
 
 /** Records the approval of this command (with these env.pass names); throws on a command that can hide text */
-function record(dir, command, pass = []) {
+function record(dir, command, pass = [], testGlob) {
   if (HIDING.test(command)) throw new Error(`refused command ${JSON.stringify(command)}: it holds a control character or invisible mark that can hide text`);
   const file = path.join(dir, "approvals.json");
   fs.mkdirSync(dir, { recursive: true });
-  withLock(file, () => writeJson(file, { ...readJson(file, {}), ...Object.fromEntries(keys(command, pass).map((key) => [key, true])) }));
+  withLock(file, () => writeJson(file, { ...readJson(file, {}), ...Object.fromEntries(keys(command, pass, testGlob).map((key) => [key, true])) }));
 }
 
 /**
@@ -109,8 +112,8 @@ function approveLine(lane, root) {
 }
 
 /** true when approved; otherwise names the command and how the owner approves it (never asks) */
-async function approve(dir, command, { pass = [], lane, root, err = (line) => process.stderr.write(`${line}\n`) } = {}) {
-  const why = refusal(dir, command, pass, root);
+async function approve(dir, command, { pass = [], lane, root, testGlob, err = (line) => process.stderr.write(`${line}\n`) } = {}) {
+  const why = refusal(dir, command, pass, root, testGlob);
   if (why === null) return true;
   const names = passNames(pass);
   const how = lane ? approveLine(lane, root) : "trickster approve <lane>";
@@ -118,4 +121,4 @@ async function approve(dir, command, { pass = [], lane, root, err = (line) => pr
   return false;
 }
 
-module.exports = { commandHash, isApproved, refusal, record, approve, approveLine, passNames, keys, readSaved, testParts };
+module.exports = { commandHash, isApproved, refusal, record, approve, approveLine, passNames, keys, readSaved, testParts, pathProblem };

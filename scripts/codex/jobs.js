@@ -90,7 +90,7 @@ async function run(root, text, { env = process.env, timeoutMinutes: flag } = {})
   } finally { lock(); }
   const rules = Cards.rules("codex", { root, config: store.config });
   const mode = currentMode(root, store.config); // read once, at job start
-  const slot = await acquireHeavy({ mode, job: "codex-run", story: item.id });
+  const slot = await acquireHeavy({ mode, job: "codex-run", story: item.id, heavySlots: store.config.heavySlots });
   let result;
   try {
     result = await require("../lanes/runner").attempt(job.worktree, { executable: launch.executable,
@@ -120,4 +120,4 @@ function setAside(store, job) {
   move(jobFile(store, job.id), path.join(store.dir, "codex", `${job.id}-${suffix}.json`));
 }
 
-module.exports = { context, jobFile, readJob, saveJob, record, run, outside };
+module.exports = { context, jobFile, readJob, saveJob, record, run, outside, setAside };

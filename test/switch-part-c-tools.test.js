@@ -44,7 +44,7 @@ test("tools: the `to: 7` step turns plain names into objects and keeps objects",
   const { MIGRATIONS } = lib("lib", "migrations.js");
   const { FORMAT } = lib("lib", "config.js");
   const step = MIGRATIONS.find((one) => one.to === 7);
-  assert.equal(FORMAT, 7);
+  assert.ok(FORMAT >= 7, "the step still exists below the newest format (8 since #438)");
   assert.ok(step && typeof step.config === "function", "a `to: 7` step with a config part");
   const raw = { version: 5, trickster: PIN, tools: { suggested: ["rtk", { name: "graphify", install: "uv tool install graphifyy" }] } };
   assert.deepEqual(step.config(structuredClone(raw)).tools.suggested, [{ name: "rtk" }, { name: "graphify", install: "uv tool install graphifyy" }]);

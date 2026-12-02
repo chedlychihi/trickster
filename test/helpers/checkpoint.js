@@ -6,6 +6,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT } = require("./project");
 const { storyProject } = require("./story-mgmt");
+const { legacyMove } = require("./stage-moves");
 
 const hookFile = (name) => path.join(ROOT, "scripts", "hooks", `${name}.js`);
 // CLAUDE_CONFIG_DIR: Claude Code's own config folder (its .claude.json holds autoCompactEnabled), never the real home;
@@ -38,10 +39,15 @@ function checkpointProject(t, config = {}) {
       try { context = JSON.parse(done.stdout).hookSpecificOutput.additionalContext; } catch { /* no output, or not JSON */ }
       return { status: done.status, stdout: done.stdout, stderr: done.stderr, context };
     },
-    /** a story added in a stage (steps: open to-dos, branch: its branch); its number */
+    /** a story in a stage (steps: open to-dos, branch: its branch); its number. A stage is derived since #438 Fix 7: a story in work
+     * gets its branch ahead in the view and the fact of that word (legacyMove); inbox, todo and done are the flags and the resolution */
     add(title, { stage = "building", branch, steps = [] } = {}) {
-      const args = ["add", title, "--kind", "feature", "--stage", stage, ...(branch ? ["--branch", branch] : []), ...steps.flatMap((step) => ["--step", step])];
-      return p.ok(...args) && p.id(title);
+      const flag = ["inbox", "todo"].includes(stage);
+      const args = ["add", title, "--kind", "feature", ...(flag ? ["--stage", stage] : []), ...(branch ? ["--branch", branch] : []), ...(steps.length ? ["--done-when", "It works", "--serves", "1"] : []), ...steps.flatMap((step) => ["--step", step])]; // typed steps serve a Done-when line (#438 Fix 2)
+      p.ok(...args);
+      const id = p.id(title);
+      if (!flag) legacyMove(require("../../scripts/story/store").openStore(p.main), id, stage, {});
+      return id;
     },
     /** a running agent in the agents-status record (the status line's list) */
     agent(role, job) { fs.mkdirSync(p.state, { recursive: true }); fs.writeFileSync(path.join(p.state, "agents-active.json"), JSON.stringify([{ role, job, since: new Date().toISOString() }])); },

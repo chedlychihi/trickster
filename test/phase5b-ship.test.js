@@ -36,7 +36,7 @@ test("docs-only light plan runs no lanes, including matching docs and fallback l
 
 test("agent and rule files are never docs-only, nor is a Markdown file outside the docs folders", (t) => {
   for (const file of ["CLAUDE.md", "AGENTS.md", ".claude/rules/x.md", "agents/builder.md", "skills/x/SKILL.md", "rules/x.md", "docs/../README.md", "notes.md"]) {
-    const p = shipping(t, { lanes: [{ name: "docs", command: command("B.js"), files: ["**"] }], fallbackLane: "docs" });
+    const p = shipping(t, { lanes: [{ name: "docs", command: command("B.js"), files: ["**"] }], fallbackLane: "docs", rules: { churn: false } }); // the rule-churn gate (#438) is another gate
     p.commit(file.replace("docs/../", ""), "words");
     const run = p.run("check", ["--light"]);
     assert.equal(run.status, 0, run.stderr); assert.equal(count(p, "B"), 1, file); assert.doesNotMatch(run.stdout, /docs.only/i, file);
@@ -219,11 +219,12 @@ test("a custom localCheck that is any form of trickster check is refused", (t) =
   }
 });
 
-test("a sync that moves the branch keeps a partial PR link", () => {
+test("a sync naming another branch never moves a PR-linked story's link (one story, one PR; no partial PR link since #438 Fix 7)", () => {
   const { applyFact } = require("../scripts/story/sync");
-  const item = { id: 1, stage: "merge", steps: [], link: { pr: 5, branch: "old", part: true } };
+  const item = { id: 1, steps: [], log: [], link: { pr: 5, branch: "old" } };
   const { item: next } = applyFact(item, { kind: "tests-written", story: "1", data: { branch: "new" }, ts: new Date().toISOString() }, Date.now());
-  assert.deepEqual(next.link, { pr: 5, branch: "new", part: true });
+  assert.deepEqual(next.link, { pr: 5, branch: "old" });
+  assert.match(JSON.stringify(next.log), /ignored: #1 is linked to PR #5/, "a note says why");
 });
 
 test("run log retention removes old rows, keeps facts, and runs --last N prints ordered records", (t) => {

@@ -39,7 +39,10 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     if (!rest[0] || rest[0].startsWith("--")) return fail('Usage: story idea "<text>" [--main <id>]');
     const ref = option("--main") === undefined ? {} : id(option("--main"));
     if (ref.error) return fail(ref.error);
-    return mutate((list) => Inbox.idea(list, rest[0], { ...options, main: ref.id }));
+    const from = option("--from") === undefined ? {} : id(option("--from"));
+    if (from.error) return fail(from.error);
+    if (from.id && S.find(store.read(), from.id).error) return fail(`No story #${from.id}`);
+    return mutate((list) => Inbox.idea(list, rest[0], { ...options, main: ref.id, from: from.id }));
   }
   const [storyRef, step] = String(rest[0] || "").split(".");
   if (String(rest[0] || "").split(".").length > 2 || (step !== undefined && (!["resolve", "answer"].includes(command) || !/^\d+$/.test(step)))) return fail("Resolve needs <id>[.<step>]; other commands need a story id");
@@ -54,7 +57,7 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
       return M.event(result.list, result.item, "resolved", result.item.resolution, options);
     });
   }
-  const fields = { reason: option("--reason"), until: option("--until"), pr: option("--pr"), noPr: rest.includes("--no-pr"), route: option("--route") };
+  const fields = { reason: option("--reason"), until: option("--until"), pr: option("--pr"), noPr: rest.includes("--no-pr"), route: option("--route"), serves: option("--serves") };
   for (const key of ["main", "story", "to", "on"]) {
     const value = command === "triage" && rest[1] === "duplicate" && key === "to" ? rest[2] : option(`--${key}`);
     if (value === undefined) continue;

@@ -47,8 +47,8 @@ test("merge: Look OK is the user's look-ok fact, not a step text or an agent's f
   const p = shipping(t, { ui: { lookStep: true } });
   const store = require("../scripts/story/store").openStore(p.wt);
   const { addStory } = require("../scripts/story/stories");
-  store.change((list) => addStory(list, { title: "UI change", kind: "chore", branch: "feature/x" }));
-  store.change((list) => require("../scripts/story/stories").stepStory(list, 1, { add: "Look OK", done: true }));
+  store.change((list) => addStory(list, { title: "UI change", kind: "chore", branch: "feature/x", doneWhen: ["the UI works"] }));
+  store.change((list) => require("../scripts/story/stories").stepStory(list, 1, { add: "Look OK", type: "task", serves: 1, done: true }));
   p.commit("A/input.txt", "two"); openPr(p);
   assert.match(p.run("merge", ["1"]).stderr, /Look OK/);
   store.record({ story: "1", kind: "look-ok", by: "claude", data: { pr: 1 } });

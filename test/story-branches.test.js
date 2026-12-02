@@ -105,7 +105,7 @@ test("switch: a value other than on, off or auto is refused and nothing changes"
 
 test("switch: refused once a part has merged, naming the PR; the setting stays as it was", T, (t) => {
   const p = setup(t);
-  p.ok("set", "1", "--story-branch", "on", "--parts", "2");
+  p.ok("set", "1", "--story-branch", "on");
   p.merged(5);
   const done = p.run("set", "1", "--story-branch", "off");
   assert.equal(done.status, 1, done.stdout);
@@ -115,7 +115,7 @@ test("switch: refused once a part has merged, naming the PR; the setting stays a
 
 test("switch: once a part has merged on, off and auto are all refused, whichever the setting was", T, (t) => {
   const p = setup(t);
-  p.ok("set", "1", "--story-branch", "on", "--parts", "2");
+  p.ok("set", "1", "--story-branch", "on");
   p.merged(5);
   for (const value of ["off", "auto"]) {
     const done = p.run("set", "1", "--story-branch", value);
@@ -124,7 +124,7 @@ test("switch: once a part has merged on, off and auto are all refused, whichever
   }
   assert.equal(p.item(1).storyBranch, "on");
   const other = setup(t);
-  other.ok("set", "1", "--story-branch", "off", "--parts", "2");
+  other.ok("set", "1", "--story-branch", "off");
   other.merged(6);
   const done = other.run("set", "1", "--story-branch", "on");
   assert.equal(done.status, 1, done.stdout);
@@ -167,7 +167,6 @@ test("frozen: the rule is read again at a card save before any merge (size L, th
 
 test("frozen: after a merged fact a new size and a new card change nothing (off stays off)", T, (t) => {
   const p = setup(t, "M", UI);
-  p.ok("set", "1", "--parts", "2");
   p.card(["src/a.js"]);
   p.merged(5);
   p.ok("set", "1", "--size", "L");
@@ -177,7 +176,6 @@ test("frozen: after a merged fact a new size and a new card change nothing (off 
 
 test("frozen: after a merged fact a smaller size leaves a story that was on, on", T, (t) => {
   const p = setup(t, "L", UI);
-  p.ok("set", "1", "--parts", "2");
   p.card(["src/a.js"]);
   p.merged(5);
   p.ok("set", "1", "--size", "M");

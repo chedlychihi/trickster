@@ -29,7 +29,8 @@ function isDocs(file, config) {
   const named = ["docs/", ...Object.values(config.runtime?.docsMap || {})].map((value) => value.replace(/\\/g, "/").replace(/^\.\//, ""));
   return named.some((value) => (value.endsWith("/") ? file.startsWith(value) : file === value));
 }
-const allLanes = (config) => [...config.lanes, ...(config.extensions || []).filter((item) => item.kind === "lane")];
+const allLanes = (config) => [...config.lanes, ...(config.extensions || []).filter((item) => item.kind === "lane")]
+  .map((lane) => lane.testGlob ? { ...lane, files: [...new Set([...lane.files, ...[].concat(lane.testGlob)])] } : lane);
 
 const gitIn = (root) => (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", shell: false,
   windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }).trimEnd();

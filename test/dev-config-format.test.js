@@ -1,11 +1,37 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const { MIGRATIONS } = require("../scripts/lib/migrations");
 
-test("this repo's trickster.config.json is at the newest config format", { timeout: 20000 }, () => {
-  const config = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "trickster.config.json"), "utf8"));
-  const newest = Math.max(...MIGRATIONS.filter((one) => one.config).map((one) => one.to));
-  assert.strictEqual(config.version, newest, "run the new migration step on trickster.config.json in the same PR");
+const newestOf = (list) => Math.max(...list.filter((one) => one.config).map((one) => one.to));
+
+/** The config versions this repo may sit at: newest, or newest-1 while the pinned copy cannot read newest. */
+function allowed(root, newest) {
+  const current = path.join(root, ".trickster", "pkg", "current.json");
+  if (!fs.existsSync(current)) return [newest, newest - 1];
+  const pinned = path.join(root, ".trickster", "pkg", `v${JSON.parse(fs.readFileSync(current, "utf8")).version}`, "scripts", "lib", "migrations.js");
+  if (!fs.existsSync(pinned)) return [newest, newest - 1];
+  delete require.cache[require.resolve(pinned)];
+  return newestOf(require(pinned).MIGRATIONS) >= newest ? [newest] : [newest, newest - 1];
+}
+
+test("this repo's trickster.config.json is at the newest config format, or one behind while the pinned copy cannot read it", { timeout: 20000 }, () => {
+  const root = path.join(__dirname, "..");
+  const config = JSON.parse(fs.readFileSync(path.join(root, "trickster.config.json"), "utf8"));
+  const newest = newestOf(MIGRATIONS);
+  assert.ok(allowed(root, newest).includes(config.version), `config is at ${config.version}: run the new migration step in the same PR, or move it in the pin chore after the release`);
+});
+
+test("the window is closed once the pinned copy knows the newest format: one behind fails", { timeout: 20000 }, (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "trk fenêtre "));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true, maxRetries: 5 }));
+  const lib = path.join(root, ".trickster", "pkg", "v9.9.9", "scripts", "lib");
+  fs.mkdirSync(lib, { recursive: true });
+  fs.writeFileSync(path.join(root, ".trickster", "pkg", "current.json"), JSON.stringify({ version: "9.9.9" }));
+  fs.writeFileSync(path.join(lib, "migrations.js"), "exports.MIGRATIONS = [{ to: 8, config: () => {} }];\n");
+  assert.deepStrictEqual(allowed(root, 8), [8]);
+  fs.writeFileSync(path.join(lib, "migrations.js"), "exports.MIGRATIONS = [{ to: 7, config: () => {} }];\n");
+  assert.deepStrictEqual(allowed(root, 8), [8, 7]);
 });

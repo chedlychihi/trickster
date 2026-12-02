@@ -47,7 +47,7 @@ function ask(item, { sha, findings, fixRounds, more, now }) {
   }
   const id = item.nextStep || Math.max(1, ...(item.steps || []).map((step) => step.id + 1));
   const text = questionText(item.id, fixRounds, findings, more);
-  const step = { ...makeStep(id, text, { now, stage: item.stage, type: "question" }), by: "hook", sha, findings };
+  const step = { ...makeStep(id, text, { now, type: "question" }), by: "hook", sha, findings };
   const needs = [item.needs, `${askLine(id)} ${clip(text, 160)}`].filter(Boolean).join("\n");
   return { ...item, steps: [...(item.steps || []), step], nextStep: id + 1, needs, updatedAt: at };
 }

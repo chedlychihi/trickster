@@ -4,6 +4,7 @@
 Part 5 of [faster-stories](faster-stories.md). The light check and ship run only the test files that load a changed
 file; the full touched lanes run once, in the merge gate (the train); the CPU-cap fix #223 is repaired. Round 1 of the
 spec review (both reviews, every fix taken; the orchestrator's `decision` entries on #420) is applied.
+Order (owner 02-12): story #438 ([workflow-simplify](workflow-simplify.md)) merges first; Part 5a builds on its `testGlob`.
 
 ## Owner decisions
 
@@ -74,11 +75,11 @@ worker and its descendants until the lane ends; `rewidened > 0` on the first rea
    (`{1}`: the next literal argument, e.g. `"hook": "scripts/hooks/{1}.js"`), and `<entry>` itself counts as not
    dispatching for that test. A test reaching `<entry>` with no declared word keeps `<entry>`'s full graph and flag.
    This repo declares `bin/trickster.js`'s command table in its own `trickster.config.json`.
-4. Pick, per `testParts` lane, from the changed files (`changedFiles`, plus Spec value 6's merge files): the lane's
+4. Pick, per `testParts` lane (a lane with a `testGlob` counts, its files read from the glob expansion, #438), from the changed files (`changedFiles`, plus Spec value 6's merge files): the lane's
    changed test files, the tests whose graph holds a changed file, and the open tests when any changed JS file (of any
    lane) is in some graph. The whole lane runs when a changed file the lane's `files` match is not JS, is JS in no
    test's graph (a deleted or renamed file included), is a manifest (`package.json`, the lock files `fileBase` names),
-   or the lane command changed. Other lane shapes run whole. A pick that selects every file is a full run.
+   or the lane command or `testGlob` text changed. Other lane shapes run whole. A pick that selects every file is a full run.
 5. Lines: `<lane>: picked <n> of <m> test files (<k> changed files; <o> open)`; when `o` is over half of `m`, the line
    adds `mostly open: declare pick.reach`. Whole lane: `<lane>: whole lane: <file> is not JS` / `is in no test's
    import map` / `is a manifest` / `the lane command changed`.

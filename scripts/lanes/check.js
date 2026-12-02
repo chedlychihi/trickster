@@ -44,7 +44,7 @@ async function lanes(ctx, plan, { failFast = false, times = [] } = {}) {
     if (failFast && run.record.lanes.some((one) => one.status === "red")) { run.end(index, { name: lane.name, status: "unrun", seconds: 0, reason: "an earlier lane is red" }); continue; }
     run.start(index);
     // Approval precedes even a cache hit, so an unapproved changed command cannot borrow a green result.
-    const approved = await approve(trust, lane.command, { pass, lane: lane.name, root });
+    const approved = await approve(trust, lane.command, { pass, lane: lane.name, root, testGlob: lane.testGlob });
     let result;
     if (!approved) result = { name: lane.name, status: "red", reason: "unapproved", seconds: 0, attempts: [] };
     else {
@@ -87,6 +87,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     }
     const files = opts.lane ? [] : changedFiles(ctx.root, opts.base || ctx.config.branches.base);
     const plan = makePlan(ctx.config, files, opts);
+    plan.lanes = plan.lanes.map((lane) => require("./globs").expandLane(ctx.root, lane));
     names = plan.lanes.map((lane) => lane.name);
     if (plan.docsOnly) console.log("docs-only plan: no lanes");
     if (!opts.lane && !cheapGates(ctx, files, opts)) return { code, sha: before.sha, lanes: names };
@@ -94,10 +95,11 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     const checked = [...plan.lanes];
     if (custom) checked.push({ name: "local-check", command: localCheck });
     if (custom) names.push("local-check");
-    const approved = plan.lanes.every((lane) => isApproved(ctx.trust, lane.command, ctx.config.env.pass, ctx.root))
+    const approved = plan.lanes.every((lane) => isApproved(ctx.trust, lane.command, ctx.config.env.pass, ctx.root, lane.testGlob))
       && (!custom || isApproved(ctx.trust, ctx.config.prGate.localCheck, ctx.config.env.pass, ctx.root));
-    const saved = approved && !before.dirty && !opts.all && !opts.lane && Status.reusable(ctx, before.sha, checked);
-    if (saved) console.log(`Reused green check of ${before.sha}`);
+    const saved = approved && !before.dirty && !opts.all && !opts.lane
+      && (Status.reusable(ctx, before.sha, checked) || Status.reusableTree(ctx, before.sha, checked));
+    if (saved) console.log(saved.sha === before.sha ? `Reused green check of ${before.sha}` : `Reused (tree) green check of ${saved.sha}`);
     else {
       results = await lanes(ctx, plan, { failFast: opts.failFast, times });
       if (stopped = results.some((item) => item.status === "stopped")) return { code, sha: before.sha, lanes: names };
@@ -115,7 +117,8 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     const after = source(ctx.root);
     if (after.sha !== before.sha || after.dirty !== before.dirty) throw new Error("check source changed while running (HEAD or working tree); run check again");
     if (!before.dirty && !opts.lane) {
-      Status.save(ctx, before.sha, checked, { root: ctx.root });
+      if (saved) { if (saved.sha !== before.sha) Status.reuse(ctx, before.sha, saved); }
+      else Status.save(ctx, before.sha, checked, { root: ctx.root });
       certified = true;
       try { // Light mode: a green check on committed code is the built fact
         const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });
@@ -138,6 +141,17 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
   }
 }
 
+/** #438 Fix 9d: `check --light` audits the files the branch changed, as ship does; a new finding is red (1), else 0 */
+async function audited(ctx, opts) {
+  if (!opts.light) return 0;
+  const base = opts.base || ctx.config.branches.base;
+  const { blocked } = await require("../ship/merge-gate").auditChanged(ctx, { config: ctx.config }, { dir: ctx.root, base, files: changedFiles(ctx.root, base) });
+  if (!blocked.length) return 0;
+  console.error(["Audit red: doctor --audit finds new problems in files this branch changes:", ...blocked.map((one) => `- ${one.text}`)].join("\n"));
+  Status.invalidate(ctx, source(ctx.root).sha);
+  return 1;
+}
+
 // #375: a check run on its own takes a heavy slot like ship and Codex; ship's own check (runCheck) runs inside ship's slot
 async function main(args, cwd = process.cwd()) {
   const opts = options(args);
@@ -145,13 +159,13 @@ async function main(args, cwd = process.cwd()) {
   const { acquireHeavy, holdsSlot } = require("../lib/heavy-slot");
   // started under a slot holder (ship's custom localCheck, a Codex agent) that holds a slot of this lock folder: its slot
   // covers this check, never a wait on it; a marker naming any other process is ignored
-  if (await holdsSlot(Number(process.env.TRICKSTER_HEAVY_HELD))) return (await runCheck(ctx, opts)).code;
+  if (await holdsSlot(Number(process.env.TRICKSTER_HEAVY_HELD))) return (await audited(ctx, opts)) || (await runCheck(ctx, opts)).code;
   const { lockFolder } = require("../lib/artifacts");
   let said = false;
   const inUse = () => { try { return require("node:fs").readdirSync(lockFolder()).filter((name) => /^heavy-\d+\.json$/.test(name)).length; } catch { return 0; } };
-  const slot = await acquireHeavy({ mode: require("../lib/workflow-mode").currentMode(ctx.root, ctx.config), job: "check", story: opts.story ?? "-",
+  const slot = await acquireHeavy({ mode: require("../lib/workflow-mode").currentMode(ctx.root, ctx.config), job: "check", story: opts.story ?? "-", heavySlots: ctx.config.heavySlots,
     onWait: () => { if (!said) { said = true; console.log(`Waiting for a heavy slot (${inUse()} in use)`); } } });
-  try { return (await runCheck(ctx, opts)).code; } finally { await slot.release(); }
+  try { return (await audited(ctx, opts)) || (await runCheck(ctx, opts)).code; } finally { await slot.release(); }
 }
 
 module.exports = { main, runCheck };

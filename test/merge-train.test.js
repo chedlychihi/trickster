@@ -105,10 +105,11 @@ test("this repo's lanes: every test file is named by a lane's command", () => {
 });
 
 test("doctor names a test file no lane names, and not one a lane names", (t) => {
-  const lanes = [{ name: "unit", command: "node --test test/named.test.js", files: ["src/**", "test/named.test.js"] }];
+  // a lane listing test files of two folders stays a list (the format-8 migration only turns one folder into a testGlob)
+  const lanes = [{ name: "unit", command: "node --test test/named.test.js test/more/named.test.js", files: ["src/**", "test/named.test.js", "test/more/named.test.js"] }];
   const p = project(t, { config: minimalConfig({ branches: { base: "main" }, lanes, fallbackLane: "unit" }) });
-  for (const name of ["named", "orphan"]) {
-    fs.mkdirSync(path.join(p.main, "test"), { recursive: true });
+  for (const name of ["named", "orphan", "more/named"]) {
+    fs.mkdirSync(path.dirname(path.join(p.main, "test", `${name}.test.js`)), { recursive: true });
     fs.writeFileSync(path.join(p.main, "test", `${name}.test.js`), "require('node:test')('x', () => {});\n");
   }
   p.git("add", "-A"); p.git("commit", "-qm", "tests");

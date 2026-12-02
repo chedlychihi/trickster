@@ -41,7 +41,7 @@ function clones(t) {
     };
     const state = (name) => path.join(main, ".trickster", name);
     const facts = () => (fs.existsSync(state("facts.jsonl")) ? fs.readFileSync(state("facts.jsonl"), "utf8").trim().split("\n").map((line) => JSON.parse(line)) : []);
-    const stories = () => JSON.parse(fs.readFileSync(state("stories.json"), "utf8"));
+    const stories = () => require("../../scripts/story/store").openStore(main).read(); // derived stage and closedBy, as the commands read it
     run("clone", letter);
     return { main, run, state, facts, stories };
   };
@@ -98,7 +98,7 @@ test("3. clone b offline for a week: its next run catches up every merged PR sin
     merged(12, "a-3: Docs", "docs/a-3-docs", ago(1)), merged(2, "a-1: Long ago", "feature/a-1-long-ago", ago(30))]);
   const before = Date.now(); // the catch-up run starts after this: an order, never a time limit (#64)
   b.run("watch", "--once");
-  assert.match(calls().at(-1).join(" "), new RegExp(`--search closed:>=${ago(9).slice(0, 10)}`), "asks GitHub from a day before the last sync");
+  assert.match(calls().map((call) => call.join(" ")).filter((call) => /--state closed/.test(call)).at(-1), new RegExp(`--search closed:>=${ago(9).slice(0, 10)}`), "asks GitHub from a day before the last sync");
   const factsAfter = b.facts().filter((fact) => fact.kind === "merged");
   assert.deepEqual(factsAfter.map((fact) => fact.data.pr).sort((x, y) => x - y), [10, 11, 12]);
   assert.deepEqual(b.stories().foreign.map((one) => one.ref).sort(), ["a-2", "a-3"]);

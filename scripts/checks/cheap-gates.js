@@ -31,8 +31,20 @@ function cheapGates(ctx, files, { story: id, base = ctx.config.branches.base } =
     }
   }
   if (hits.length) { hits.forEach((hit) => console.error(hitLine(hit))); return false; }
+  const churn = require("./rule-churn").ruleChurn(ctx, { base, story });
+  if (churn) { console.error(churn); return false; }
   for (const note of docsImpact(files, config.runtime.docsMap)) console.log(`Docs note: ${note}`);
   return true;
 }
 
-module.exports = { cheapGates };
+/** Text lint shared by the check, pre-commit and size tests. Count lines, accepting a final newline. */
+function lintFile(file, text) {
+  file = file.replace(/\\/g, "/");
+  if (!/\.(?:js|md)$/.test(file)) return [];
+  const limit = file === "docs/specs/trickster.md" ? 800 : 260;
+  const lines = String(text).replace(/\r\n/g, "\n").replace(/\n$/, "").split("\n").length;
+  const problems = lines > limit ? [`${file}: ${lines} lines (limit ${limit})`] : [];
+  if (/^docs\/specs\/.*\.md$/.test(file) && !/^<!-- template: spec -->\r?$/m.test(text)) problems.push(`${file}: missing <!-- template: spec --> marker`);
+  return problems;
+}
+module.exports = { cheapGates, lintFile };

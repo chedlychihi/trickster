@@ -14,36 +14,35 @@ test("undo: a move answers from and updatedAt; its Undo puts the story back at t
   where.store.change((list) => addStory(list, { title: "Later story", kind: "feature", stage: "todo", doneWhen: ["x"] }, { by: "you" }));
   const dashboard = await serve(t, where.main);
   const first = story(where, 1);
-  const moved = json(await move(dashboard, 1, { stage: "spec", expect: first.updatedAt }));
+  const moved = json(await move(dashboard, 1, { stage: "inbox", expect: first.updatedAt }));
   assert.equal(moved.from, first.stage);
   assert.equal(moved.updatedAt, story(where, 1).updatedAt);
-  assert.equal(story(where, 1).stage, "spec");
+  assert.equal(story(where, 1).stage, "inbox");
   const undone = await move(dashboard, 1, { stage: moved.from, expect: moved.updatedAt });
   assert.equal(undone.status, 200, undone.body);
   const back = story(where, 1);
   assert.equal(back.stage, first.stage);
   assert.ok(back.order > story(where, 5).order, "at the end of its column");
-  const log = back.stageLog.slice(-2);
-  assert.deepEqual(log.map((entry) => [entry.stage, entry.by]), [["spec", "you"], [first.stage, "you"]]);
+  assert.equal(back.inbox, undefined, "the inbox flag is gone again");
 });
 
 test("undo: after another change the Undo is 409 changed and the story is untouched; two Undos at once: one wins", async (t) => {
   const where = fixture(t);
   const dashboard = await serve(t, where.main);
   const { setStory } = lib("story", "stories.js");
-  const moved = json(await move(dashboard, 1, { stage: "spec", expect: story(where, 1).updatedAt }));
+  const moved = json(await move(dashboard, 1, { stage: "inbox", expect: story(where, 1).updatedAt }));
   assert.ok(moved.updatedAt);
   where.store.change((list) => setStory(list, "1", { title: "Edited meanwhile" }, { by: "alice" }));
   const stale = await move(dashboard, 1, { stage: moved.from, expect: moved.updatedAt });
   assert.equal(stale.status, 409);
   assert.equal(json(stale).code, "changed");
-  assert.equal(story(where, 1).stage, "spec", "untouched");
-  const again = json(await move(dashboard, 3, { stage: "hold", expect: story(where, 3).updatedAt }));
+  assert.equal(story(where, 1).stage, "inbox", "untouched");
+  const again = json(await move(dashboard, 2, { stage: "inbox", expect: story(where, 2).updatedAt }));
   assert.ok(again.from, "answers from");
-  const race = await Promise.all([1, 2].map(() => move(dashboard, 3, { stage: again.from, expect: again.updatedAt })));
+  const race = await Promise.all([1, 2].map(() => move(dashboard, 2, { stage: again.from, expect: again.updatedAt })));
   assert.deepEqual(race.map((answer) => answer.status).sort(), [200, 409]);
   assert.equal(race.map(json).find((one) => one.error).code, "changed");
-  assert.equal(story(where, 3).stage, again.from);
+  assert.equal(story(where, 2).stage, again.from);
 });
 
 test("undo: a removed story is 404, a bad stage 400, no start token 403", async (t) => {
@@ -53,10 +52,10 @@ test("undo: a removed story is 404, a bad stage 400, no start token 403", async 
   const known = story(where, 1);
   assert.equal((await move(dashboard, 1, { stage: "flying", expect: known.updatedAt })).status, 400);
   const open = `http://127.0.0.1:${dashboard.address().port}`;
-  const bare = await ask(dashboard, "/api/stories/1/stage", { method: "POST", origin: open, body: { stage: "spec", expect: known.updatedAt } });
+  const bare = await ask(dashboard, "/api/stories/1/stage", { method: "POST", origin: open, body: { stage: "inbox", expect: known.updatedAt } });
   assert.equal(bare.status, 403);
   assert.equal(story(where, 1).stage, known.stage);
-  assert.ok(json(await move(dashboard, 1, { stage: "spec", expect: known.updatedAt })).from, "a move with the token answers from");
+  assert.ok(json(await move(dashboard, 1, { stage: "inbox", expect: known.updatedAt })).from, "a move with the token answers from");
   where.store.change((list) => removeStory(list, "1"));
   assert.equal((await move(dashboard, 1, { stage: known.stage, expect: known.updatedAt })).status, 404);
 });

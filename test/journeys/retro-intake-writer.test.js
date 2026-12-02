@@ -65,7 +65,7 @@ test("recordProblem: no story gets one session retro story, reused by the next e
   assert.equal(p.log(null, "correction", "rule:two").status, 0);
   let [only, ...others] = p.sessionStories();
   assert.equal(others.length, 0, "one session story");
-  assert.deepEqual([only.stage, only.kind, only.session], ["inbox", "other", first]);
+  assert.deepEqual([only.inbox, only.kind, only.session], [true, "other", first]);
   assert.deepEqual(p.entries().map((entry) => [entry.story, entry.subject]), [[only.id, "rule:one"], [only.id, "rule:two"]]);
   p.handoff("second session");
   assert.equal(p.log(null, "correction", "rule:three").status, 0);
@@ -152,11 +152,13 @@ test("session, count, lastAt and closed survive story set, step, log and a fact,
   assert.equal(before.entries[0].count, 2);
   const session = before.sessions[0][0];
   p.ok("set", "1", "--title", "Cart é 2");
-  p.ok("step", "1", "wire the form");
+  p.ok("set", "1", "--done-when", "the cart works");
+  p.ok("step", "add", "1", "task", "wire the form", "--serves", "1");
   p.ok("log", "1", "--kind", "note", "A note ü");
   p.ok("fact", "1", "look-ok", "--by", "you");
   p.ok("set", String(session), "--title", "[Retro] Session problems kept");
-  p.ok("step", String(session), "check the list");
+  p.ok("set", String(session), "--done-when", "problems handled");
+  p.ok("step", "add", String(session), "task", "check the list", "--serves", "1");
   assert.deepEqual(keep().entries, before.entries);
   assert.equal(p.item(session).session, before.sessions[0][1]);
   for (const args of [["show", "1"], ["show", String(session)], ["list"]]) assert.equal(p.run(...args).status, 0, args.join(" "));
