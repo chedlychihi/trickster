@@ -21,7 +21,7 @@ test("Waiting first use: stories with a first-use waiting fact, Done left out; M
   const hostile = p.id("<script>alert(1)</script> tool");
   p.ok("fact", String(hostile), "first-use", "waiting", "--force", "test setup: no tool wrote it", "--data", JSON.stringify({ try: "<img src=x onerror=alert(2)>" }));
   const store = lib("story", "store.js").openStore(p.main);
-  store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.id === shipped ? { ...one, stage: "done" } : one)) }, item: list.items[0] }));
+  store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.id === shipped ? { ...one, resolution: { kind: "done", by: "you", at: new Date().toISOString() } } : one)) }, item: list.items[0] }));
   const dashboard = await serve(t, p.main);
   const rail = oneByAttr(await get(dashboard), "data-panel", "first-use");
   assert.deepEqual(byAttr(rail, "data-first-use").map((row) => Number(attr(row, "data-first-use"))), [open, hostile]);

@@ -94,7 +94,7 @@ function board3(t, { config = {}, withRuns = true } = {}) {
   const patch = (id, fields) => ok(store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.id === id ? { ...one, ...fields } : one)) }, item: list.items.find((one) => one.id === id) })));
   main("Checkout"); main("Search"); main("Legacy");
   add({ title: "Cart total", kind: "feature", parent: 1, milestone: "v1", tag: "ui" });
-  add({ title: "Pay form", kind: "feature", parent: 1, milestone: "v1", steps: ["Card field", "Totals"] }); move(5, "spec");
+  add({ title: "Pay form", kind: "feature", parent: 1, milestone: "v1", steps: ["Card field", "Totals"] }); move(5, "tests"); // the Spec column holds the stories whose tests are being written
   add({ title: "Search box", kind: "feature", parent: 2, milestone: "v1" }); move(6, "spec"); move(6, "building", { agent: "builder", branch: "feature/a-6-search", pr: 31 });
   add({ title: "Filters", kind: "fix", parent: 2 }); move(7, "spec"); move(7, "building", { branch: "fix/a-7-filters" }); move(7, "checks", { pr: 12 });
   add({ title: "Admin review", kind: "feature" }); move(8, "spec"); move(8, "building", { branch: "feature/a-8-admin" }); move(8, "look");
@@ -117,7 +117,7 @@ function board3(t, { config = {}, withRuns = true } = {}) {
   patch(18, { ...at(18, 2 * DAY - 1000), ...res("duplicate", { to: 4 }, 2 * DAY - 1000) }); // 18 closed a second after 17 (the Newest sort)
   patch(19, { ...at(19, 3 * DAY), ...res("wont-do", { reason: `Not needed ${HOSTILE}` }, 3 * DAY) });
   const older = store.read().items.find((one) => one.id === 20);
-  patch(20, { ...at(20, 4 * DAY), resolution: undefined, link: older.link });
+  patch(20, { ...at(20, 4 * DAY), link: older.link }); // a story is Done by its resolution only (#438 Fix 7: no stage-only Done)
   patch(21, { ...at(21, 10 * DAY), ...res("done", { pr: 5 }, 10 * DAY) });
   patch(14, { touchedAt: stamp(30 * HOUR) });
   patch(15, { resolution: { kind: "parked", until: "2099-01-01", by: "you", at: stamp(HOUR) } });
