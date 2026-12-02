@@ -1,9 +1,11 @@
-# trickster's own tests on GitHub's CI, run only by hand (owner 28-11: no Actions minutes left; checks are local, as in
-# the first project). The local merge gate decides (CLAUDE.md, "Checks and CI minutes"). Ubuntu only, Node 22, no
-# secrets, a read-only token, no dependencies to install; a new run cancels the one it replaces.
+# trickster's own tests on GitHub's CI (owner 02-12: the repo is public, Actions minutes are free): every PR and by
+# hand, on Ubuntu and Windows. The local merge gate still decides until #445 (CLAUDE.md, "Checks and CI minutes").
+# Node 22, no secrets, a read-only token, the PR's own trigger only (never the base-token one), no dependencies to
+# install; a new run cancels the one it replaces.
 name: test
 
 on:
+  pull_request:
   workflow_dispatch:
 
 concurrency:
@@ -15,11 +17,17 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15 # the suite takes ~2 min; a stuck test never burns hours (GitHub's default is 6 h)
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30 # a stuck test never burns hours (GitHub's default is 6 h)
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
       - run: npm test
