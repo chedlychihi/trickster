@@ -246,8 +246,8 @@ test("session start: a running dashboard older than main's version is named with
 test("session start: a running dashboard that answers its ping slowly (a loaded machine, past 1.5 s) is still named when older", async (t) => {
   const p = storyProject(t);
   fs.writeFileSync(path.join(p.main, "trickster.config.json"), pinned(NEWER));
-  const http = require("node:http");
-  const slow = http.createServer((req, res) => setTimeout(() => { res.setHeader("content-type", "application/json"); res.end(JSON.stringify({ app: "trickster-dashboard", pid: process.pid, version: PIN })); }, 2500));
+  const http = require("node:http"), SLOW_PING = 2500; // longer than the probe's old 1.5 s
+  const slow = http.createServer((req, res) => setTimeout(() => { res.setHeader("content-type", "application/json"); res.end(JSON.stringify({ app: "trickster-dashboard", pid: process.pid, version: PIN })); }, SLOW_PING));
   t.after(() => { slow.closeAllConnections?.(); slow.close(); });
   await new Promise((resolve) => slow.listen(0, "127.0.0.1", resolve));
   const port = slow.address().port;
