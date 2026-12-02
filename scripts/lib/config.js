@@ -107,7 +107,6 @@ const SCHEMA = obj({
 // Optional theme entries share their name and value rules with the dashboard's style output.
 SCHEMA.keys.dashboard.keys.theme = { type: "map", keys: rule(str, isThemeToken, "unknown theme token"),
   values: rule(str, isThemeValue, "must be a safe CSS token value of up to 200 characters") };
-SCHEMA.keys.ui.keys.tokens = SCHEMA.keys.dashboard.keys.theme;
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
