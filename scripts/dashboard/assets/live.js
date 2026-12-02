@@ -3,6 +3,7 @@
   const kit = window.trickster ||= {};
   const hint = document.querySelector("[data-refresh]");
   const dot = document.querySelector("[data-live]");
+  const connection = document.querySelector('.connection [data-ui="dot"]');
   const banner = document.querySelector("[data-reconnect]");
   const host = document.querySelector("#toast-host");
   let toastTimer;
@@ -117,6 +118,7 @@
   function offline() {
     connected = false;
     dot.dataset.state = "off";
+    if (connection) connection.dataset.status = "faint";
     dot.textContent = "reconnecting";
     if (!bannerTimer) bannerTimer = setTimeout(() => { banner.textContent = "Connection lost: reconnecting…"; banner.hidden = false; }, 5000);
     if (!fallbackTimer) fallbackTimer = setTimeout(fallback, 30000);
@@ -145,6 +147,7 @@
     clearTimeout(fallbackTimer); fallbackTimer = null;
     banner.hidden = true;
     dot.dataset.state = "on";
+    if (connection) connection.dataset.status = "green";
     dot.textContent = "live";
     if (reconnect) queue(all());
   });

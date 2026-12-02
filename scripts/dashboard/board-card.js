@@ -1,7 +1,7 @@
 // Card signals use the same context in lanes, Flat, After merge and On hold.
-const { esc, shortTitle, briefOf, checkOf, githubPrUrl } = require("./html");
+const { esc, shortTitle, briefOf, checkOf } = require("./html");
 const { clip } = require("../story/text");
-const { stageGlyph } = require("./stages");
+const { dot, idPill, prLink } = require("./ui");
 const { codexOf } = require("./filters");
 const { roleColour, tagColour } = require("./roles");
 const { laneDot, minutes, elapsed, heldByTrain } = require("./run-rows");
@@ -9,9 +9,9 @@ const { storyEstimate } = require("../story/estimates");
 const { stepCount, noTick } = require("../story/steps");
 const { githubRepo } = require("./prs");
 const { partName } = require("./board-truth");
-function cardContext(state) {
+function cardContext(state, { components = true } = {}) {
   const repo = githubRepo(state.root || require("node:path").dirname(state.store.dir));
-  return { state, repo, estimates: new Map(), cards: new Map() };
+  return { state, repo, components, estimates: new Map(), cards: new Map() };
 }
 function stalled(item, context) {
   if (["inbox", "todo", "done", "hold"].includes(item.stage)) return null;
@@ -21,18 +21,6 @@ function stalled(item, context) {
   const log = item.history || [];
   const start = log.slice(log.findLastIndex((entry) => entry.stage === "todo") + 1).find((entry) => !["inbox", "todo", "hold", "done"].includes(entry.stage));
   return start && state.now - Date.parse(start.at) > 1.5 * estimates.get(item.id).total * 60000 ? "Over its estimate" : null;
-}
-const CI_COLOURS = { success: "green", failure: "red", pending: "amber" };
-/** A PR's dot in its GitHub CI state (state.prs, the GitHub PR read): null means unknown (faint, titled) */
-function prDot(pr, state) {
-  const prs = state.prs, ci = prs ? prs.find((one) => String(one.number) === String(pr))?.ci : null;
-  return `<i class="pr-dot" style="background:var(--${CI_COLOURS[ci] || "faint"})"${prs ? "" : ' title="CI state unknown"'}></i>`;
-}
-/** The PR line: its GitHub CI dot, then the PR, linked when the origin is on github.com */
-function prPill(pr, context) {
-  const url = githubPrUrl(context.repo, pr);
-  // The card is an anchor. An object keeps its secondary PR link valid without closing the outer anchor in HTML parsing.
-  return `<span class="pr-pill">${prDot(pr, context.state)}${url ? `<object><a href="${esc(url)}">PR #${esc(pr)}</a></object>` : `PR #${esc(pr)}`}</span>`;
 }
 // Card pictures (dashboard-story-panel.md "Card pictures"): Before = the first, After = the last; never a file path
 const pictureName = (file) => String(file || "").split(/[\\/]/).pop();
@@ -81,10 +69,15 @@ function counts(item) {
 }
 /** A PR shows while the GitHub read lists it open; a merged one is gone from the list; an unknown read (null) hides nothing */
 const prOpen = (pr, state) => !Array.isArray(state.prs) || state.prs.some((one) => String(one.number) === String(pr));
-/** The last check's lane dots and minutes, then the PR (its dot: GitHub CI state, #237) */
+// Keep the pre-component export for callers using part 3's helper API.
+const prPill = (pr, context, check = null) => prLink({ pr, repo: context.repo, check, now: context.state.now,
+  ci: context.state.prs?.find((one) => String(one.number) === String(pr))?.ci });
+/** The last check's lane dots and minutes, then the shared PR link (CI first, local fallback). */
 function checkLine(item, context) {
+  if (context.components === false) return require("./list-card-signals").listCardSignals(item, context).check;
   const { state } = context, check = checkOf(item, state);
-  return `${check ? `<span class="check-dots">${check.lanes.map(laneDot).join("")} <span class="muted">${minutes(check.seconds)}</span></span>` : ""}${item.link?.pr && prOpen(item.link.pr, state) ? prPill(item.link.pr, context) : ""}`;
+  const pr = item.link?.pr;
+  return `${check ? `<span class="check-dots">${check.lanes.map(laneDot).join("")} <span class="muted">${minutes(check.seconds)}</span></span>` : ""}${pr && prOpen(pr, state) ? prPill(pr, context, check) : ""}`;
 }
 /** The kind chip (docs/specs/board-redesign.md "Cards"): Feature accent, Docs its token (kind other shows as Docs), Fix, Chore and
  * an extension kind neutral (never red) */
@@ -112,11 +105,13 @@ function peekBody(item) {
   const verbs = item.stage === "look" ? `<span class="peek-verbs"><button type="button" class="you" data-look="ok" data-story-id="${item.id}">Look OK</button><button type="button" data-look="changes" data-story-id="${item.id}">Needs changes</button></span>` : "";
   return `<span class="peek-body" data-peek-body>${body || '<span class="muted">No open steps</span>'}${verbs}</span>`;
 }
+const signals = (item, context) => context.components === false ? require("./list-card-signals").listCardSignals(item, context)
+  : { changed: `<span class="changed-dot" hidden>${dot({ status: "faint", title: "Changed since you last looked" })}</span>`, id: idPill({ id: item.id, stage: item.stage, shape: "round" }) };
 function nextRow(item, context, { flat, needs, warning, kindClass }) {
   const { done, total } = stepCount(item.steps), pictures = item.pictures?.length;
   return `<a class="story story-card next-row${needs ? " needs-you" : ""}${warning ? " stalled" : ""} ${kindClass}" data-story="${item.id}" href="/story/${item.id}" data-updated="${esc(item.updatedAt)}"${warning ? ` title="${warning}"` : ""}>`
     + `<b class="card-title" title="${esc(item.title)}">${nameOf(item, context)}</b><span class="chips">${chips(item, context, flat)}</span>${agentChip(agentOf(item, context.state), context.state)}${badges(item)}${needs ? '<span class="you-badge">you</span>' : ""}`
-    + `${pictures ? `<span class="pic-count muted">▣ ${pictures}</span>` : ""}${total ? `<span class="mbar" title="${done} of ${total} steps"><i style="width:${Math.round(100 * done / total)}%"></i></span>` : ""}<span class="changed-dot" title="Changed since you last looked" hidden></span>${peekBody(item)}</a>`;
+    + `${pictures ? `<span class="pic-count muted">▣ ${pictures}</span>` : ""}${total ? `<span class="mbar" title="${done} of ${total} steps"><i style="width:${Math.round(100 * done / total)}%"></i></span>` : ""}${signals(item, context).changed}${peekBody(item)}</a>`;
 }
 /** A Merge card's state: "fix round" while an agent works on the story, else "waiting merge" (#355) */
 const statePill = (item, state) => `<span class="state-pill ${agentOf(item, state) ? "fix" : "wait"}" data-state-pill>${heldByTrain(item, state) ? "merging" : agentOf(item, state) ? "fix round" : "waiting merge"}</span>`;
@@ -131,14 +126,14 @@ function drawCard(item, context, { flat = false, needs = false, merge = false } 
   // 7r C with 7r B's labels (final-board): the chips (agent, kind, main story, route), the cover on Your look, the title, the steps bar, the meta line
   const html = `<a class="story story-card rich${needs ? " needs-you" : ""}${warning ? " stalled" : ""} ${kindClass}" data-story="${item.id}" href="/story/${item.id}" data-updated="${esc(item.updatedAt)}"${warning ? ` title="${warning}"` : ""}>`
     + `${item.stage === "look" ? cardShots(item, "look") : ""}`
-    + `<span class="card-meta">${chips(item, context, flat)}<span class="grow"></span>${needs ? '<span class="you-badge">you</span>' : ""}<span class="changed-dot" title="Changed since you last looked" hidden></span></span>`
+    + `<span class="card-meta">${chips(item, context, flat)}<span class="grow"></span>${needs ? '<span class="you-badge">you</span>' : ""}${signals(item, context).changed}</span>`
     + `<b class="card-title" title="${esc(title)}">${nameOf(item, context)}</b>${details ? `<span class="card-desc" data-card-desc title="${esc(details)}">${esc(details)}</span>` : ""}${badges(item)}${stepsBar(item)}`
     + `${item.size || counts(item) ? `<span class="card-line">${item.size ? `<span class="muted">${esc(item.size)}</span>` : ""}${counts(item)}</span>` : ""}`
     + `${merge ? `<span class="card-pr">${checkLine(item, context)}${statePill(item, state)}</span>` : checkLine(item, context)}${item.resolution?.kind === "parked" ? `<span class="amber">Parked until ${esc(item.resolution.until)}</span>` : ""}${item.stage === "done" ? cardShots(item, "after-merge") : ""}`
     // the foot, the card's last row: the agent chip, the id, what the agent does and how long (#355)
-    + `<span class="card-foot" data-card-foot>${agentChip(agentOf(item, state), state)}<span class="id-pill" style="color:var(--stage-${esc(item.stage)}-ink);background:var(--stage-${esc(item.stage)}-soft)">${stageGlyph(item.stage)} #${item.id}</span>${codexOf(item, state) ? '<span class="codex-mark">· Codex</span>' : ""}`
+    + `<span class="card-foot" data-card-foot>${agentChip(agentOf(item, state), state)}${signals(item, context).id}${codexOf(item, state) ? '<span class="codex-mark">· Codex</span>' : ""}`
     + `${agent ? `<span class="muted ellipsis">${esc(agent.doing ? briefOf(agent.doing) : agent.job)} · ${elapsed(agent.since, state.now)}</span>` : ""}</span>${peekBody(item)}</a>`;
   context.cards.set(key, html);
   return html;
 }
-module.exports = { shortLabel, agentOf, cardContext, drawCard, prPill, prDot, stalled, kindLabel, kindChip, shot, pictureName, parentChip, badges, counts, checkLine };
+module.exports = { shortLabel, agentOf, cardContext, drawCard, prPill, stalled, kindLabel, kindChip, shot, pictureName, parentChip, badges, counts, checkLine };

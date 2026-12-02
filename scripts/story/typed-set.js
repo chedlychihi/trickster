@@ -4,6 +4,7 @@
 // test/phase3-stories.test.js, test/phase6-dashboard.test.js.
 const S = require("./stories");
 const Inbox = require("./inbox");
+const Branch = require("./branch-setting");
 
 // The fields a fact sets: typed with --force they leave a forced fact (story check and the retro list them)
 const DERIVED = ["agent", "pr"];
@@ -26,6 +27,12 @@ function typedSet(store, id, fields, { by = "claude", force, actor = by, now = s
     const conflict = require("./links").samePr(item, linked.link || { pr: null, branch: null }, list.view);
     if (conflict) return { status: 409, error: conflict };
   }
+  if (item && "storyBranch" in fields) {
+    if (!["on", "off", "auto"].includes(fields.storyBranch)) return { status: 400, error: "--story-branch is on, off or auto" };
+    const merged = Branch.firstMerge(store, item);
+    if (merged) return { status: 409, error: `#${id}'s first part merged (PR #${merged.data.pr}); the story branch setting is fixed now` };
+    if (agent) return store.change((list) => agentProposal(list, id, `Story branch ${fields.storyBranch}`, null, { by: actor, now }));
+  }
   if (item && agent && (fields.stage === "done" || fields.resolution?.kind === "wont-do" || fields.drop)) {
     return store.change((list) => agentProposal(list, id, "Close", fields.resolution?.reason || fields.reason || force, { by: actor, now }));
   }
@@ -34,7 +41,19 @@ function typedSet(store, id, fields, { by = "claude", force, actor = by, now = s
   // every field typed with --force leaves a forced fact, decided by a fact or not (story check and the retro list them)
   const forcedKeys = force ? DERIVED.filter((key) => key in fields) : [];
   const forced = Object.fromEntries(forcedKeys.map((key) => [key, fields[key]]));
-  let result = store.change((list) => S.setStory(list, String(id), fields, { by, now, expect, kinds: store.kinds, config: store.config }));
+  let result = store.change((list) => {
+    const before = S.find(list, id).item;
+    if (before && "storyBranch" in fields) {
+      const merged = Branch.firstMerge(store, before);
+      if (merged) return { status: 409, error: `#${id}'s first part merged (PR #${merged.data.pr}); the story branch setting is fixed now` };
+    }
+    const frozen = before && Branch.firstMerge(store, before) ? Branch.ruleOf(store, before) : null;
+    const changed = S.setStory(list, String(id), fields, { by, now, expect, kinds: store.kinds, config: store.config });
+    if (changed.error) return changed;
+    // stamp only when the setting is typed or frozen: any other edit (and its Undo) leaves the item as it was
+    if (frozen || "storyBranch" in fields) changed.item.storyBranchRule = frozen || Branch.ruleOf(store, changed.item);
+    return changed;
+  });
   if (!result.error && forcedKeys.length) {
     const recorded = store.record({ story: String(id), kind: "forced", by: actor, via: "forced", agent: agent ? actor : null, data: { fields: forced, reason: force } });
     if (recorded.error) return { status: 409, error: recorded.error };

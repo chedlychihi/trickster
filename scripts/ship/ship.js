@@ -15,7 +15,7 @@ const { appendRun } = require("../lib/runs");
 const { gh, ghJson } = require("../lib/gh");
 const { readChecks, report } = require("./pr-checks");
 const { refOf } = require("../story/clone");
-const { isProtected } = require("../lib/branches");
+const { isProtected, isStoryBranch } = require("../lib/branches");
 const { acquireHeavy, waiting } = require("../lib/heavy-slot");
 const { currentMode } = require("../lib/workflow-mode");
 
@@ -51,6 +51,7 @@ async function ship(ctx, opts) {
     return rows.length ? stop(5, unapprovedText(rows, ctx.root)) : null;
   };
   try {
+    if (isStoryBranch(ctx.branch)) return stop(2, `Never ship a story branch (${ctx.branch}); ship a part branch through the merge gate`);
     if (!ctx.branch || isProtected(ctx.config, ctx.branch)) return stop(2, `Never ship ${ctx.branch || "a detached HEAD"}; use a work branch`);
     const dirty = source(ctx.root).dirty;
     if (dirty) {

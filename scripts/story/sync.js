@@ -94,7 +94,7 @@ function applyFact(item, fact, now, items = [], own = [], view = {}) {
   }
   if (target.pr !== undefined && target.pr !== null && target.pr !== next.link?.pr) {
     changes.push({ story: item.id, field: "pr", old: next.link?.pr ?? null, new: target.pr, why });
-    next = { ...next, link: { pr: target.pr, branch: next.link?.branch ?? null }, linkedAt: iso(now) };
+    next = { ...next, link: { ...(next.link?.storyBranch ? { storyBranch: next.link.storyBranch } : {}), pr: target.pr, branch: next.link?.branch ?? null }, linkedAt: iso(now) };
   }
   if (target.branch && target.branch !== next.link?.branch) next = { ...next, link: { ...next.link, pr: next.link?.pr ?? null, branch: target.branch }, linkedAt: next.linkedAt || iso(now) };
   if (target.step) notes.push(target.step);

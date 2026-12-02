@@ -27,6 +27,9 @@ const MESSAGE = [
   "Use `node -e \"…\"` for a one-liner, or write a .js file and run it with node (skill windows-shell).",
 ].join("\n");
 
+/** The gate shell-gates runs: { code, message } for a parsed input */
+const gate = (input) => (runsPython(input?.tool_input?.command) ? { code: 2, message: MESSAGE } : { code: 0 });
+
 function main() {
   let input;
   try {
@@ -34,10 +37,10 @@ function main() {
   } catch {
     return 0;
   }
-  if (!runsPython(input.tool_input?.command)) return 0;
-  process.stderr.write(MESSAGE);
-  return 2;
+  const result = gate(input);
+  if (result.message) process.stderr.write(result.message);
+  return result.code;
 }
 
 if (require.main === module) process.exitCode = main();
-module.exports = { runsPython };
+module.exports = { runsPython, gate };

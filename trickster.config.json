@@ -17,7 +17,7 @@
   "lanes": [
     {
       "name": "docs",
-      "command": "node --test --test-timeout=300000 test/dev-config-format.test.js test/fewer-tokens.test.js test/phase1-neutral.test.js test/phase4b-docs.test.js test/retro-intake-parity.test.js test/session-checkpoint-skills.test.js test/switch-part-f.test.js test/ui-rules.test.js test/tools/ci.test.js test/faster-stories-rules.test.js test/config-format-8.test.js test/orchestrate-skill.test.js",
+      "command": "node --test --test-timeout=300000 test/dev-config-format.test.js test/fewer-tokens.test.js test/phase1-neutral.test.js test/phase4b-docs.test.js test/retro-intake-parity.test.js test/session-checkpoint-skills.test.js test/switch-part-f.test.js test/ui-rules.test.js test/tools/ci.test.js test/faster-stories-rules.test.js test/screen-targets-docs.test.js test/config-format-8.test.js test/orchestrate-skill.test.js",
       "files": [
         "skills/**",
         "rules/**",
@@ -35,13 +35,14 @@
         "test/switch-part-f.test.js",
         "test/dev-config-format.test.js",
         "test/faster-stories-rules.test.js",
+        "test/screen-targets-docs.test.js",
         "test/config-format-8.test.js",
         "test/orchestrate-skill.test.js"
       ]
     },
     {
       "name": "dashboard",
-      "command": "node --test --test-timeout=300000 test/phase6-dashboard.test.js test/phase6-launch.test.js test/board-redesign.test.js test/board-redesign-band.test.js test/board-redesign-cards.test.js test/board-redesign-client.test.js test/board-redesign-routes.test.js test/board-truth.test.js test/board-truth-rail.test.js test/board-truth-client.test.js test/board-scroll.test.js test/board-scroll-more.test.js test/what-changed.test.js test/switch-part-c-start.test.js test/dashboard-ui-styles.test.js",
+      "command": "node --test --test-timeout=300000 test/phase6-dashboard.test.js test/phase6-launch.test.js test/board-redesign.test.js test/board-redesign-band.test.js test/board-redesign-cards.test.js test/board-redesign-client.test.js test/board-redesign-routes.test.js test/board-truth.test.js test/board-truth-rail.test.js test/board-truth-client.test.js test/board-scroll.test.js test/board-scroll-more.test.js test/what-changed.test.js test/switch-part-c-start.test.js test/dashboard-ui-styles.test.js test/dashboard-ui-dot.test.js test/dashboard-ui-id-pill.test.js test/dashboard-ui-pr-link.test.js test/dashboard-pr-dot.test.js test/dashboard-other-pages.test.js",
       "files": [
         "scripts/dashboard/**",
         "test/phase6-dashboard.test.js",
@@ -59,7 +60,13 @@
         "test/what-changed.test.js",
         "test/helpers/**",
         "test/switch-part-c-start.test.js",
-        "test/dashboard-ui-styles.test.js"
+        "test/dashboard-ui-styles.test.js",
+        "test/dashboard-ui-dot.test.js",
+        "test/dashboard-ui-id-pill.test.js",
+        "test/dashboard-ui-pr-link.test.js",
+        "test/dashboard-pr-dot.test.js",
+        "test/dashboard-other-pages.test.js",
+        "test/fixtures/dashboard-other-pages/**"
       ]
     },
     {
@@ -79,7 +86,7 @@
     },
     {
       "name": "story",
-      "command": "node --test --test-timeout=300000 test/phase3-stories.test.js test/phase4-tests-first.test.js test/extensions-kinds.test.js test/extensions-review.test.js test/journeys/story.test.js test/tools/story-id.test.js test/journeys/story-check.test.js test/story-invariants.test.js test/story-sweep.test.js test/journeys/sweep.test.js test/watch-and-learn.test.js test/watch-and-learn-rules.test.js test/journeys/story-types.test.js test/journeys/story-facts-by-tool.test.js test/story-fact-lines.test.js test/journeys/story-facts-by-check.test.js test/journeys/story-whole-text.test.js test/story-migration-types.test.js test/journeys/story-merge-sweep.test.js test/story-caps.test.js test/work-router.test.js test/journeys/work-router.test.js test/session-checkpoint-warn.test.js test/session-checkpoint.test.js test/story-list-safety.test.js test/story-list-safety-fixes.test.js test/journeys/cloud-return.test.js test/journeys/guardrails-rounds.test.js test/journeys/guardrails-answers.test.js test/journeys/guardrails-threats.test.js test/journeys/guardrails-counting.test.js test/journeys/retro-intake-writer.test.js test/journeys/retro-intake-close.test.js test/journeys/review-gate.test.js test/journeys/story-set-parent.test.js test/journeys/one-pr.test.js test/journeys/findings.test.js test/journeys/small-route.test.js test/journeys/derived-stage.test.js test/journeys/derived-caps.test.js test/journeys/scope-lock.test.js test/story-migration-parts.test.js test/story-migration-steps.test.js test/story-migration-stage.test.js test/no-old-model.test.js test/journeys/review-classes.test.js test/night-sized.test.js",
+      "command": "node --test --test-timeout=300000 test/phase3-stories.test.js test/phase4-tests-first.test.js test/extensions-kinds.test.js test/extensions-review.test.js test/journeys/story.test.js test/tools/story-id.test.js test/journeys/story-check.test.js test/story-invariants.test.js test/story-sweep.test.js test/journeys/sweep.test.js test/watch-and-learn.test.js test/watch-and-learn-rules.test.js test/journeys/story-types.test.js test/journeys/story-facts-by-tool.test.js test/story-fact-lines.test.js test/journeys/story-facts-by-check.test.js test/journeys/story-whole-text.test.js test/story-migration-types.test.js test/journeys/story-merge-sweep.test.js test/story-caps.test.js test/work-router.test.js test/journeys/work-router.test.js test/session-checkpoint-warn.test.js test/session-checkpoint.test.js test/story-list-safety.test.js test/story-list-safety-fixes.test.js test/journeys/cloud-return.test.js test/journeys/guardrails-rounds.test.js test/journeys/guardrails-answers.test.js test/journeys/guardrails-threats.test.js test/journeys/guardrails-counting.test.js test/journeys/retro-intake-writer.test.js test/journeys/retro-intake-close.test.js test/journeys/review-gate.test.js test/journeys/story-set-parent.test.js test/journeys/story-picture-labels.test.js test/story-branches.test.js test/journeys/story-branches.test.js test/journeys/one-pr.test.js test/journeys/findings.test.js test/journeys/small-route.test.js test/journeys/derived-stage.test.js test/journeys/derived-caps.test.js test/journeys/scope-lock.test.js test/story-migration-parts.test.js test/story-migration-steps.test.js test/story-migration-stage.test.js test/no-old-model.test.js test/journeys/review-classes.test.js test/night-sized.test.js",
       "files": [
         "scripts/story/**",
         "test/phase3-stories.test.js",
@@ -118,6 +125,9 @@
         "test/journeys/guardrails-counting.test.js",
         "test/journeys/review-gate.test.js",
         "test/journeys/story-set-parent.test.js",
+        "test/journeys/story-picture-labels.test.js",
+        "test/story-branches.test.js",
+        "test/journeys/story-branches.test.js",
         "test/journeys/one-pr.test.js",
         "test/journeys/findings.test.js",
         "test/journeys/small-route.test.js",
@@ -128,12 +138,13 @@
         "test/story-migration-steps.test.js",
         "test/story-migration-stage.test.js",
         "test/no-old-model.test.js",
-        "test/journeys/review-classes.test.js"
+        "test/journeys/review-classes.test.js",
+        "test/night-sized.test.js"
       ]
     },
     {
       "name": "ship",
-      "command": "node --test --test-timeout=300000 test/ship-merge.test.js test/ship-merge-fixes.test.js test/ship-approvals.test.js test/ship-reship.test.js test/phase5b-merge.test.js test/phase5b-ship.test.js test/phase5b2.test.js test/setup-install-part3.test.js test/dev-pin-merge.test.js test/merge-train.test.js test/journeys/merge-train.test.js test/journeys/merge-train-split.test.js test/trial1-gaps.test.js test/ship-gates.test.js test/journeys/risky-approval.test.js test/ship-merge-test-only.test.js test/ship-merge-test-only-train.test.js test/journeys/train-skips-green-lanes.test.js test/lane-skip.test.js test/journeys/retro-intake-signals.test.js test/heavy-slots-config.test.js test/night-gaps.test.js",
+      "command": "node --test --test-timeout=300000 test/ship-merge.test.js test/ship-merge-fixes.test.js test/ship-approvals.test.js test/ship-reship.test.js test/phase5b-merge.test.js test/phase5b-ship.test.js test/phase5b2.test.js test/setup-install-part3.test.js test/dev-pin-merge.test.js test/merge-train.test.js test/journeys/merge-train.test.js test/journeys/merge-train-split.test.js test/trial1-gaps.test.js test/ship-gates.test.js test/journeys/risky-approval.test.js test/journeys/hook-timeouts-verdict.test.js test/journeys/hook-timeouts-late.test.js test/ship-merge-test-only.test.js test/ship-merge-test-only-train.test.js test/journeys/train-skips-green-lanes.test.js test/lane-skip.test.js test/journeys/retro-intake-signals.test.js test/story-branch-gates.test.js test/heavy-slots-config.test.js test/night-gaps.test.js",
       "files": [
         "scripts/ship/**",
         "test/ship-merge.test.js",
@@ -157,13 +168,16 @@
         "test/journeys/train-skips-green-lanes.test.js",
         "test/lane-skip.test.js",
         "test/helpers/**",
+        "test/journeys/hook-timeouts-verdict.test.js",
+        "test/journeys/hook-timeouts-late.test.js",
+        "test/story-branch-gates.test.js",
         "test/heavy-slots-config.test.js",
         "test/night-gaps.test.js"
       ]
     },
     {
       "name": "install",
-      "command": "node --test --test-timeout=300000 test/setup-install.test.js test/setup-install-deny.test.js test/setup-install-part2.test.js test/setup-install-lows.test.js test/setup-install-review.test.js test/hook-unwrap.test.js test/git-flags-nested.test.js test/phase8-update-safety.test.js test/journeys/update.test.js test/journeys/update-settings.test.js test/journeys/allow-later.test.js test/journeys/update-plugin.test.js test/journeys/setup.test.js test/journeys/plugin-main-checkout.test.js test/plugin-install.test.js test/dev-pin.test.js test/switch-part-c-tools.test.js test/switch-part-c-setup.test.js test/switch-part-c-background.test.js",
+      "command": "node --test --test-timeout=300000 test/setup-install.test.js test/setup-install-deny.test.js test/setup-install-part2.test.js test/setup-install-lows.test.js test/setup-install-review.test.js test/hook-unwrap.test.js test/git-flags-nested.test.js test/hook-timeouts.test.js test/hook-timeouts-attacks.test.js test/phase8-update-safety.test.js test/journeys/update.test.js test/journeys/update-settings.test.js test/journeys/allow-later.test.js test/journeys/update-plugin.test.js test/journeys/setup.test.js test/journeys/plugin-main-checkout.test.js test/plugin-install.test.js test/dev-pin.test.js test/switch-part-c-tools.test.js test/switch-part-c-setup.test.js test/switch-part-c-background.test.js test/screen-targets-install.test.js",
       "files": [
         "scripts/install/**",
         "test/setup-install.test.js",
@@ -185,12 +199,15 @@
         "test/switch-part-c-tools.test.js",
         "test/switch-part-c-setup.test.js",
         "test/switch-part-c-background.test.js",
-        "test/journeys/allow-later.test.js"
+        "test/journeys/allow-later.test.js",
+        "test/hook-timeouts.test.js",
+        "test/hook-timeouts-attacks.test.js",
+        "test/screen-targets-install.test.js"
       ]
     },
     {
       "name": "lib",
-      "command": "node --test --test-timeout=300000 test/phase2-config.test.js test/heavy-slot.test.js test/process-start.test.js test/cpu-cap.test.js test/load-safe.test.js test/journeys/state.test.js test/story-migration.test.js test/attended-away-rules.test.js test/watch-and-learn-lib.test.js test/session-checkpoint-lib.test.js test/switch-part-d-log.test.js test/switch-part-d-traps.test.js test/switch-part-d-away.test.js test/switch-part-d-errors.test.js test/remote-refs.test.js",
+      "command": "node --test --test-timeout=300000 test/phase2-config.test.js test/heavy-slot.test.js test/process-start.test.js test/cpu-cap.test.js test/load-safe.test.js test/journeys/state.test.js test/story-migration.test.js test/attended-away-rules.test.js test/watch-and-learn-lib.test.js test/session-checkpoint-lib.test.js test/switch-part-d-log.test.js test/switch-part-d-traps.test.js test/switch-part-d-away.test.js test/switch-part-d-errors.test.js test/remote-refs.test.js test/screen-targets-lib.test.js",
       "files": [
         "scripts/lib/**",
         "test/phase2-config.test.js",
@@ -208,7 +225,8 @@
         "test/switch-part-d-traps.test.js",
         "test/switch-part-d-away.test.js",
         "test/switch-part-d-errors.test.js",
-        "test/remote-refs.test.js"
+        "test/remote-refs.test.js",
+        "test/screen-targets-lib.test.js"
       ]
     },
     {
@@ -316,6 +334,11 @@
       "bin",
       "scripts",
       "hooks"
+    ]
+  },
+  "ui": {
+    "files": [
+      "scripts/dashboard/**"
     ]
   }
 }

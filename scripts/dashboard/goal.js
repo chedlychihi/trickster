@@ -9,6 +9,7 @@ const { shownOf, isDone } = require("./linked");
 const { shortLabel, agentOf } = require("./board-card");
 const { partOf, prListed } = require("./board-truth");
 const { elapsed, heldByTrain } = require("./run-rows");
+const { idPill } = require("./ui");
 
 const TEXT = { "fix-round": "fix round", merging: "merging", "waiting-merge": "waiting merge", "your-look": "your look", building: "building", hold: "on hold" };
 const WAITING = ["waiting-merge", "your-look"];
@@ -61,7 +62,7 @@ function railBox(main, parts, state) {
     ...live.filter((one) => one.state === "next").map((one) => `<div class="rail-line" data-rail-next data-tone="dashed"><span class="rl-name">${nameOf(one, items)}</span><span class="rl-state">next</span>${metaOf(one, state)}</div>`),
     todo.length ? `<div class="rail-line" data-rail-todo data-tone="dashed"><span class="rl-name">${esc(rangeOf(todo, items))} · to do</span></div>` : ""];
   const needs = needsMarker(parts);
-  return `<section class="rail-box${needs ? " needs" : ""}" data-rail-main="${main.id}"><header class="rail-head"><span class="id">#${main.id}</span><b title="${esc(main.title)}">${esc(shortLabel(main))}</b><span class="parts-count" data-parts-count>${done.length}/${parts.length}</span></header>`
+  return `<section class="rail-box${needs ? " needs" : ""}" data-rail-main="${main.id}"><header class="rail-head">${idPill({ id: main.id, stage: main.stage, shape: "tag" })}<b title="${esc(main.title)}">${esc(shortLabel(main))}</b><span class="parts-count" data-parts-count>${done.length}/${parts.length}</span></header>`
     + `<div class="rail-track">${trackHtml(parts)}${needs}</div>${lines.join("")}</section>`;
 }
 

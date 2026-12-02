@@ -225,3 +225,8 @@ test("checks concept (#379): docs/checks.md has PR checks, the local gate and th
   assert.match(read("docs", "specs", "trickster.md"), /\]\((?:\.\.\/)?checks\.md(?:#[\w-]+)?\)/);
   assert.match(read("docs", "parity.md"), /^\| Checks concept[^|]*\|[^|]*\| done [^|]*docs\/checks\.md/m);
 });
+
+test("README stays short (#424): at most 120 lines, build history lives in CHANGELOG.md", () => {
+  assert.ok(read("README.md").split("\n").length <= 121, "README.md is over 120 lines");
+  assert.ok(fs.existsSync(path.join(ROOT, "CHANGELOG.md")), "CHANGELOG.md");
+});

@@ -1,2 +1,37 @@
 /* The dashboard's components, one block per component (docs/specs/dashboard-components.md); served after the old
    sheets. Parts 3-10 move each component's rules here. */
+
+/* dot */
+[data-ui=dot]{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;flex:none;border-radius:var(--r-pill);font-size:var(--fs-2);font-weight:700;line-height:1;color:var(--faint)}
+[data-ui=dot]:before{content:attr(data-glyph)}
+[data-ui=dot][data-status=green],[data-ui=dot][data-status=skipped]{background:var(--green);color:var(--bg)}
+[data-ui=dot][data-status=red]{background:var(--red);color:var(--bg)}
+[data-ui=dot][data-status=amber],[data-ui=dot][data-status=running]{background:var(--amber);color:var(--bg)}
+[data-ui=dot][data-status=running]{animation:board-pulse 1.8s infinite}
+.changed-dot>[data-ui=dot]{width:7px;height:7px;font-size:0;background:var(--accent)}
+.changed-dot:has(>[data-ui=dot]){width:7px;height:7px;background:none}
+.card-pr [data-ui=dot]{width:12px;height:12px;font-size:var(--fs-1)}
+.agent-row>[data-ui=dot],.nav-count>[data-ui=dot],.connection>[data-ui=dot]{width:8px;height:8px;font-size:0}
+.nav-count:has(>[data-ui=dot]){padding:0;background:none}
+.connection{display:inline-flex;align-items:center;gap:var(--s1)}
+.connection>[data-status=faint]{background:var(--faint)}
+
+/* idPill: round stage pill, or the muted tag used in rows. */
+[data-ui=id-pill]{display:inline-flex;align-items:center;justify-self:start;flex:none;text-decoration:none;color:var(--muted);background:var(--card-h);border:1px solid var(--line2);font-variant-numeric:tabular-nums}
+[data-ui=id-pill][data-shape=round]{height:22px;gap:5px;padding:0 8px 0 5px;border-radius:var(--r-pill);font:800 var(--fs-6)/1.45 "Segoe UI",system-ui,sans-serif}
+[data-ui=id-pill][data-shape=tag]{gap:0;padding:0 6px;border-radius:var(--r-5);background:transparent;font:600 var(--fs-5) var(--mono)}
+[data-ui=id-pill]>.stage-glyph{width:16px;height:16px;flex:none}
+
+/* prLink: the shared PR chip; its dot always names the source. */
+[data-ui=pr-link]{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;flex:none;border-radius:var(--r-pill);border:1px solid color-mix(in srgb,var(--muted) 32%,transparent);background:color-mix(in srgb,var(--muted) 14%,transparent);font-size:var(--fs-5);font-weight:600;color:var(--muted);white-space:nowrap}
+[data-ui=pr-link][data-status=green]{color:var(--green-ink);background:var(--green-soft);border-color:var(--green-line)}
+[data-ui=pr-link][data-status=red]{color:var(--red-ink);background:var(--red-soft);border-color:var(--red-line)}
+[data-ui=pr-link][data-status=amber]{color:var(--yellow-ink);background:var(--yellow-soft);border-color:var(--yellow-line)}
+[data-ui=pr-link]>[data-ui=dot]{width:7px;height:7px;font-size:0;background:var(--faint)}
+[data-ui=pr-link]>[data-status=green]{background:var(--green)}
+[data-ui=pr-link]>[data-status=red]{background:var(--red)}
+[data-ui=pr-link]>[data-status=amber]{background:var(--amber)}
+[data-ui=pr-link] a{color:inherit;text-decoration:none}
+[data-ui=pr-link] object{display:inline}
+
+@media (prefers-reduced-motion:reduce){[data-ui=dot]{animation:none}}

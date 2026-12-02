@@ -30,7 +30,7 @@ function normalize(raw, { kinds = [] } = {}) {
     const steps = (Array.isArray(item.steps) ? item.steps : []).filter((step) => step && Number.isInteger(step.id) && typeof step.text === "string").map((step) => ({ ...step, done: Boolean(step.done) }));
     return {
       ...management.defaults(item), ...old, title: String(item.title || `#${item.id}`), details: String(item.details || ""), kind: typeof item.kind === "string" && item.kind ? item.kind : kindOf(item, kinds),
-      needs: item.needs || null, agent: item.agent || null, link: item.link && (item.link.pr || item.link.branch) ? item.link : null, steps,
+      needs: item.needs || null, agent: item.agent || null, link: item.link && (item.link.pr || item.link.branch || item.link.storyBranch) ? item.link : null, steps,
       nextStep: Math.max(Number.isInteger(item.nextStep) ? item.nextStep : 1, ...steps.map((step) => step.id + 1)), order: Number.isFinite(item.order) ? item.order : item.id,
     };
   });
@@ -57,7 +57,7 @@ function linkFrom(fields, current = null) {
   if (pr !== null && (!Number.isInteger(pr) || pr <= 0)) return refused(400, "A PR is its number");
   const branch = "branch" in fields ? (none(fields.branch) ? null : clean(fields.branch)) : current?.branch ?? null;
   if (branch !== null && !/^[\w./-]+$/.test(branch)) return refused(400, "A branch name only");
-  return { link: pr === null && !branch ? null : { pr, branch } };
+  return { link: pr === null && !branch && !current?.storyBranch ? null : { ...(current?.storyBranch ? { storyBranch: current.storyBranch } : {}), pr, branch } };
 }
 
 /** The fields add and set share, put on `item` (a copy); a refusal, else null (kinds: the project's own) */
@@ -101,6 +101,10 @@ function applyFields(list, item, fields, kinds = [], config = {}) {
     if (!tag || tag === "none") delete item.tag;
     else if (isTag(tag)) item.tag = tag;
     else return refused(400, "A work tag is one word: lowercase letters, digits and - (research, ui-tests), or none");
+  }
+  if ("storyBranch" in fields) {
+    if (!["on", "off", "auto"].includes(fields.storyBranch)) return refused(400, "--story-branch is on, off or auto");
+    if (fields.storyBranch === "auto") delete item.storyBranch; else item.storyBranch = fields.storyBranch;
   }
   if ("release" in fields) {
     if (fields.release === "none" || fields.release === null) delete item.release;

@@ -142,6 +142,14 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
       const author = Facts.authorProblem(fact, dir, ref.id);
       if (author) return { status: 400, error: author };
       story = own ? refOf(ref.id, clone()) : `${ref.clone}-${ref.id}`;
+      if (own && fact.kind === "merged") {
+        const frozen = change((list) => {
+          const item = list.items.find((one) => one.id === ref.id);
+          const rule = require("./branch-setting").ruleOf(api, item);
+          return { list: { ...list, items: list.items.map((one) => one.id === ref.id ? { ...one, storyBranchRule: rule } : one) } };
+        });
+        if (frozen.error) return frozen;
+      }
       // a start the in-flight caps hold: a `capped` fact names the cap and the story stays where it is (docs/specs/self-maintaining-stories.md Flow 3)
       starts = own && (fact.kind === "codex-started" || (fact.kind === "agent-started" && Object.hasOwn(require("./sync").AGENT_STAGE, fact.data?.role)));
     }

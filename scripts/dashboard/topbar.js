@@ -11,6 +11,7 @@ const { partName } = require("./board-truth");
 const { agentOf } = require("./board-card");
 const { sweepRow } = require("./sweep");
 const stale = require("../lib/stale");
+const { dot, idPill } = require("./ui");
 
 /** The checkout's branch from .git/HEAD (no git spawn per render); a worktree or detached HEAD: the base branch */
 function branchOf(state) {
@@ -46,7 +47,7 @@ function needsZone(state, needs) {
     // the story's state: its question, "Your look", or in Merge "fix round" while an agent works on it, else "waiting merge" (#355)
     const why = ["question", "blocker"].includes(row.kind) ? row.text : row.kind === "look" ? "Your look" : item && agentOf(item, state) ? "fix round" : "waiting merge";
     const name = (item && partName(item, state.list.items)) || item?.title;
-    return `<div class="need-row" data-need="${row.id}" data-kind="${esc(row.kind)}"><a class="id-pill" href="/story/${row.id}">#${row.id}</a><span class="need-text"><b title="${esc(item?.title)}">${esc(name)}</b><span class="muted" data-need-state>${esc(why)}</span></span><a class="button primary" href="/story/${row.id}">${VERBS[row.kind] || "Open"}</a></div>`;
+    return `<div class="need-row" data-need="${row.id}" data-kind="${esc(row.kind)}">${idPill({ id: row.id, stage: item?.stage, href: `/story/${row.id}`, shape: "tag" })}<span class="need-text"><b title="${esc(item?.title)}">${esc(name)}</b><span class="muted" data-need-state>${esc(why)}</span></span><a class="button primary" href="/story/${row.id}">${VERBS[row.kind] || "Open"}</a></div>`;
   };
   const groups = GROUPS.map(([kind, label]) => [kind, label, needs.filter((row) => row.kind === kind)]).filter(([, , rows]) => rows.length)
     .map(([kind, label, rows]) => `<section class="need-group" data-need-group="${kind}"><h4>${label} · ${rows.length}</h4>${rows.map(rowOf).join("")}</section>`).join("");
@@ -67,7 +68,7 @@ function topBar(state, title, needs, owner = "") {
   const branch = state ? branchOf(state) : "";
   return `<header class="top" data-head><div class="zone" data-zone="left"><h1>${esc(title)}</h1><span class="muted" data-owner title="${esc(owner)}">${esc(project)}${branch ? ` · ${esc(branch)}` : ""}</span></div>`
     + `<div class="zone mid" data-zone="middle">${state ? liveZone(state) : ""}</div>`
-    + `<div class="zone right" data-zone="right">${state ? stalePill(state) + needsZone(state, needs) : ""}<button type="button" data-refresh hidden>changed: refresh</button><span class="live" data-live data-state="off">reconnecting</span><button type="button" class="primary" data-idea-open>${icon("plus", 14)} Idea <kbd>N</kbd></button></div></header>`;
+    + `<div class="zone right" data-zone="right">${state ? stalePill(state) + needsZone(state, needs) : ""}<button type="button" data-refresh hidden>changed: refresh</button><span class="connection">${dot({ status: "faint", title: "Connection" })}<span class="live" data-live data-state="off">reconnecting</span></span><button type="button" class="primary" data-idea-open>${icon("plus", 14)} Idea <kbd>N</kbd></button></div></header>`;
 }
 
 module.exports = { topBar, liveZone, needsZone };

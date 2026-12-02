@@ -10,7 +10,7 @@ You guide the whole setup in the chat. The owner never types into a terminal Q&A
 
 1. **Detect.** Run `trickster setup --detect`. It writes nothing. It prints JSON:
    - `answers`: project (name, owner, brief, clone letter), branches (base, live), lanes (name, command, files),
-     extras (ui, codex, need).
+     extras (ui: `false` for no UI, else command, url, files, tokens, reference; codex, need).
    - `found`: languages, whether Codex is on PATH, the personal tools not installed.
    - `hooks`: the project's own git hooks (`path`, `names`), or `path: null`.
    - `configured`: true when `trickster.config.json` exists (a re-run, or a teammate's clone).

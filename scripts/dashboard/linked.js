@@ -5,7 +5,9 @@
 const { esc } = require("./html");
 const { stageColour, stageGlyph } = require("./stages");
 const { laneDot, minutes } = require("./run-rows");
-const { parentChip, prDot: ciDot } = require("./board-card");
+const { parentChip } = require("./board-card");
+const { prLink } = require("./ui");
+const { githubRepo } = require("./prs");
 const { checkOf } = require("./html");
 const { childrenOf, groupStage } = require("../story/links");
 const { active } = require("../story/mains");
@@ -29,19 +31,19 @@ function mainColumn(children) {
 }
 const nextSub = (children) => children.find((child) => child.stage !== "done") || null;
 
-// A sub-story's PR as every card shows it: its GitHub CI dot (board-card prDot), then `#pr`
-const prDot = (item, state) => `<span class="pr-pill">${ciDot(item.link.pr, state)}#${esc(item.link.pr)}</span>`;
+const subPr = (item, state, repo) => prLink({ pr: item.link.pr, repo, short: true, check: checkOf(item, state),
+  ci: state.prs?.find((one) => String(one.number) === String(item.link.pr))?.ci, now: state.now });
 const line = (child) => `<a class="linked-line" href="/story/${child.id}">${stageGlyph(child.stage)}<span class="ellipsis">#${child.id} ${esc(child.title)}</span></a>`;
 
 
 
-function subRow(child, state, label) {
+function subRow(child, state, label, repo) {
   return `<a class="sub-row" href="/story/${child.id}">${stageGlyph(child.stage)}<b>#${child.id}</b><span class="ellipsis" title="${esc(child.title)}">${esc(child.title)}</span>`
-    + `<span class="faint">${esc(label(child.stage))}</span>${child.link?.pr ? prDot(child, state) : ""}</a>`;
+    + `<span class="faint">${esc(label(child.stage))}</span>${child.link?.pr ? subPr(child, state, repo) : ""}</a>`;
 }
-function rolledRow(child, state) {
+function rolledRow(child, state, repo) {
   const check = checkOf(child, state);
-  return `<div class="rolled-row">${prDot(child, state)}<span class="ellipsis">#${child.id} ${esc(child.title)}</span>`
+  return `<div class="rolled-row">${subPr(child, state, repo)}<span class="ellipsis">#${child.id} ${esc(child.title)}</span>`
     + `${check ? `<span class="check-dots">${check.lanes.map(laneDot).join("")}</span><span class="muted">${minutes(check.seconds)}</span>` : '<span class="faint">no check yet</span>'}</div>`;
 }
 /** The stories Link existing may pick: no main story, not in the Inbox, not a main story */
@@ -52,12 +54,13 @@ const picks = (items, label) => items.filter((one) => !one.parent && one.level !
 function subsSection(main, state, label = (stage) => stage) {
   const items = state.list.items, shown = shownOf(childrenOf(items, main.id)), { done, total } = progressOf(shown);
   const next = nextSub(shown), withPr = shown.filter((child) => child.link?.pr);
+  const repo = githubRepo(state.root || require("node:path").dirname(state.store.dir));
   const buttons = active(main) ? '<button type="button" data-sub-add>Add</button><button type="button" data-sub-link>Link existing</button>' : "";
   return `<section class="psec" data-subs><h3>Sub-stories · ${done} of ${total} done</h3><span class="linked-bar">${barOf(shown)}</span>`
-    + `${shown.map((child) => subRow(child, state, label)).join("") || '<p class="empty">None yet: add one, or link a story that exists.</p>'}`
+    + `${shown.map((child) => subRow(child, state, label, repo)).join("") || '<p class="empty">None yet: add one, or link a story that exists.</p>'}`
     + `<div class="row sub-buttons">${buttons}${next ? `<a class="button" href="/story/${next.id}">Open next sub-story</a>` : ""}</div>`
     + `${buttons ? `<div data-sub-box></div><ul class="link-list" data-link-list hidden>${picks(items, label)}</ul>` : ""}`
-    + `${withPr.length ? `<h3>Their pull requests and checks</h3>${withPr.map((child) => rolledRow(child, state)).join("")}` : ""}</section>`;
+    + `${withPr.length ? `<h3>Their pull requests and checks</h3>${withPr.map((child) => rolledRow(child, state, repo)).join("")}` : ""}</section>`;
 }
 
 module.exports = { barOf, progressOf, mainLaneShown, parentChip, mainColumn, nextSub, subsSection, shownOf, isDone };

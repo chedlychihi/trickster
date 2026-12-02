@@ -559,7 +559,7 @@ Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/pha
 
 ## Status
 
-Remote refs (#389) built: `remoteBase(base)` names `refs/remotes/origin/<base>` for ship sync, merge-gate merges and
+Story branches (#408) part 1 built: setting, rule, brief opening through GitHub refs and name guard ([spec](story-branches.md)); remote refs (#389): `remoteBase(base)` names `refs/remotes/origin/<base>` for ship sync, merge-gate merges and
 audits, trains, dev releases and lane plans. `doctor` warns about tags named `<base>` or `origin/<base>`: "a tag shadows
 the base branch; delete or rename it". Spec: [remote-refs](remote-refs.md).
 

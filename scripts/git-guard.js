@@ -8,17 +8,24 @@
 const fs = require("node:fs");
 const { execFileSync } = require("node:child_process");
 const { loadConfig, CONFIG_FILE } = require("./lib/config");
-const { branches } = require("./lib/branches");
+const { branches, isStoryBranch } = require("./lib/branches");
 
 const HOOKS = ["pre-commit", "pre-merge-commit", "pre-push"];
 const git = (...args) => execFileSync("git", args, { encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }).trim();
 
 function currentBranch() {
-  try { return git("symbolic-ref", "--short", "-q", "HEAD"); } catch { return ""; } // detached HEAD (a rebase): no branch to guard
+  try { return git("symbolic-ref", "-q", "HEAD").replace(/^refs\/heads\//, ""); } catch { return ""; } // the full ref: --short prints "heads/x" when a tag x exists. Detached HEAD (a rebase): no branch to guard
 }
 
 /** The refusal for this hook, or null when git may go on; `input` is pre-push's stdin */
 function refusal(hook, input) {
+  // Name alone, before config or any other check; no environment variable can grant an exception.
+  if (hook === "pre-push") {
+    for (const line of input.split(/\r?\n/)) {
+      const remote = line.trim().split(/\s+/)[2] || "";
+      if (isStoryBranch(remote.replace(/^refs\/heads\//, ""))) return `Push refused: story branch ${remote} changes only through trickster's gates (deletes too).`;
+    }
+  } else if (isStoryBranch(currentBranch())) return `Refused: a story branch allows no local commit or merge; use a part branch and trickster's merge gate.`;
   const top = git("rev-parse", "--show-toplevel");
   if (hook === "pre-commit") {
     const { scanSecrets, hitLine, skippedLine } = require("./checks/secrets");
