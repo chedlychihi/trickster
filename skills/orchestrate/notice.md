@@ -59,7 +59,7 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
 ## Agent rules
 
 - Chain: spec Q&A (main conversation), compare first (a screen change) → `trickster:spec-reviewer` →
-  `trickster:test-writer` → `trickster:builder` → `trickster:card-reviewer` → `trickster:ux-reviewer` (a UI) →
+  `trickster:security-reviewer` (spec pass, risky route only) → `trickster:test-writer` → `trickster:builder` → `trickster:card-reviewer` → `trickster:ux-reviewer` (a UI) →
   `trickster:pr-shipper` → `trickster:tracker`.
 - Risky route: `trickster:security-reviewer` and `trickster:isolation-reviewer` review twice. Spec pass: next to
   `trickster:spec-reviewer`, one whose brief says "Spec pass: no build yet: read the spec and the code it names,

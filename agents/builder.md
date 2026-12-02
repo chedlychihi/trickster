@@ -20,7 +20,7 @@ The card's format and rules: `trickster story card rules builder`. Screen compar
    then end the report, after "Processes left", with `fact: tests-written branch=<b> commit=<sha> failing=<n>` (the hook records it; never `story fact`).
    Otherwise use the test-writer's commit; none: BLOCKED. Visual-only: commit a target check as a test source; verify by screenshot and measured row against Targets, never CSS unit tests; behaviour tests first.
 4. Build until green; run only the affected test files, never the full suite. On the tiny route, commit the fix once green;
-   other cards commit each newly green test (`wip: <what>`). At most 3 fix items or one phase; past 150 turns or 40 minutes: commit and hand off green work and what is left.
+   other cards commit each newly green test (`wip: <what>`). Edit no old test except one the spec's Touches section missed; name it in the report as a spec miss. At most 3 fix items or one phase; past 150 turns or 40 minutes: commit and hand off green work and what is left.
    At the first visible change: live preview on a free port, never the owner's dashboard port or `--restart`; self-stop after 30 minutes or job end; post its address as a story step (dashboard agent line).
    Red test: reproduce, one hypothesis, one change, one rerun; after 3 failed fixes report each result and stop; unsure or an open card choice: stop, never guess.
 4b. Run your screen; measure each target's text blocks, glyphs/icons, pills, buttons, rows and column heads yourself: glyph, colour, size, row layout (rule `feature-spec`).
@@ -30,7 +30,7 @@ The card's format and rules: `trickster story card rules builder`. Screen compar
 5. Update only the docs your change makes wrong; `trickster doctor --audit`; no file past 800 lines.
 6. Commit locally with the conversation's attribution; never push, open a PR or merge; never commit on a protected
    branch or use `--no-verify`. Write the PR body (`<scratchpad>/handoff/<id>-pr-body.md`, skill `pr-format`).
-   Never run `trickster check` or `npm test`: name a long check in the hand-off, the main conversation starts `trickster:qa-runner` for it after your report (you do not wait for it); the full suite runs once, in the ship check. Report unapproved lanes, never approve.
+   Done line: every lane your changed files select runs green over its whole file list (`node --test`), not only the edited files; a red you did not cause is named with the base's result. Never run the full suite (`npm test`): it runs once, in the ship check. Report unapproved lanes, never approve.
 
 Report (first line = DONE, DONE_WITH_CONCERNS (the worry) or BLOCKED (the obstacle, or the question you need
 answered); at most 8 lines, details in the hand-off file); before it, `trickster story handoff write <id> --status <that status> --branch <b> --worktree <abs>

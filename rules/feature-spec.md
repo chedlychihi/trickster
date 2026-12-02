@@ -32,8 +32,10 @@ and correct. The template below is Claude's own checklist; the user sees only th
 
 ## Workflow
 
-1. **Spec** from the Q&A rounds, saved as `docs/specs/<feature>.md` (`<!-- template: spec -->` first): the filled
-   template, `## Spec values` (the exact values the user fixed, word for word), `## Test plan`, `## Status`.
+1. **Spec** from the Q&A rounds, saved as `docs/specs/<feature>.md` (`<!-- template: spec v2 -->` first): the filled
+   template, `## Spec values` (the exact values the user fixed, word for word), `## Touches`, `## Alternatives and
+   non-goals`, `## Rollout`, `## Contract`, `## Test plan`, `## Status`. A fix fills Touches and Contract only; the
+   others are for a feature. Specs marked `spec` (v1: Spec values, Test plan, Status) stay valid.
    A screen change: compare first, today's screen measured side by side against every target; EVERY difference in
    one Q&A round (take target, keep today's, or a value); answers in `## Compare list`, one line per element/property.
 2. **Checklist** (below) on the spec; `trickster:spec-reviewer` reads it before the tests, skipped on the tiny route.
@@ -59,6 +61,7 @@ and correct. The template below is Claude's own checklist; the user sees only th
 ## Template
 
 ```
+<!-- template: spec v2 -->
 Feature: <name>
 Targets: docs/specs/pictures/<spec>-1.png@<sha7>, -2.png@<sha7> (owner confirmed); reference <page path>
 Goal: <one sentence, the user's problem>
@@ -70,13 +73,28 @@ Created / changed: <data, files, messages, and at which step (nothing before a c
 Ends / cleanup: <when each thing created goes; jobs; the feature off>
 Settings: <name, default, where>   (none = say none)
 Notifications: <who is told, how often, never in which case>
-Touches: <existing features using the same state, and how they interact>
-Reuse: <per piece, the function it extends (file:function, the variant as data) or "new: none exists" + the search>
+Reuse: required, filled before the Q&A from a search of the code: per piece, the function it extends (file:function, the variant as data) or "new: none exists" + the search
 Not included: <what this deliberately does not do>
 Open questions: <the 2-3 decisions for the user>
 ```
 
 ```
+## Touches   (filled by grep at spec time; the spec-reviewer re-runs the greps)
+**Files and callers**: the files and functions the change edits, each with its callers
+**Old tests**: the tests reading each form it changes or removes, by file and test name
+**Lanes**: the lanes those files select
+**Build items**: the count (a night's size)
+**In flight**: open stories and PRs changing the same files (story list, `gh pr list`); which lands first
+
+## Alternatives and non-goals
+<2-3 options weighed at the Q&A, why one won, what the change leaves out>
+
+## Rollout
+<pin window: can the pinned copy read the new config or state; the migration step; what undoes it>
+
+## Contract
+<CLI flags, config keys, output lines and messages users, hooks or tests depend on: kept, changed or removed; the readers of a changed or removed one go in Touches>
+
 ## Test plan
 Journey <name> (<test file>):
   1. <who> <does what> → <effect to assert>
