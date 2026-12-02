@@ -17,6 +17,8 @@ test("the CI workflow runs npm test on every PR and by hand, on Ubuntu and Windo
   assert.doesNotMatch(yml, /pull_request_target|^\s*(push|schedule):/m, "never pull_request_target: a PR's code never gets the base's token");
   assert.match(yml, /os:\s*\[\s*ubuntu-latest,\s*windows-latest\s*\]/);
   assert.match(yml, /fail-fast:\s*false/, "both systems report");
+  assert.match(yml, /persist-credentials:\s*false/, "the checkout keeps no token for later steps");
+  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, "README.md"), "utf8"), /runs only by hand/, "README follows the workflow");
   assert.match(yml, /runs-on:\s*\$\{\{\s*matrix\.os\s*\}\}/);
   assert.match(yml, /node-version:\s*["']?22["']?/);
   assert.match(yml, /run:\s*npm test/);
