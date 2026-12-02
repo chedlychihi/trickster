@@ -230,3 +230,47 @@ test("README stays short (#424): at most 120 lines, build history lives in CHANG
   assert.ok(read("README.md").split("\n").length <= 121, "README.md is over 120 lines");
   assert.ok(fs.existsSync(path.join(ROOT, "CHANGELOG.md")), "CHANGELOG.md");
 });
+
+// ---------- specs map what they touch (docs/specs/one-away-mode.md Part 2, values 9-15, and #444's Reuse decision)
+
+test("feature-spec rule: the template is v2 with Touches (In flight row), Alternatives and non-goals, Rollout, Contract and a required Reuse row filled before the Q&A", () => {
+  const rule = read("rules", "feature-spec.md");
+  assert.match(rule, /<!-- template: spec v2 -->/);
+  for (const name of ["Touches", "Alternatives and non-goals", "Rollout", "Contract"]) assert.match(rule, new RegExp(`## ${name}`), name);
+  assert.match(rule, /In flight/);
+  assert.match(rule, /Reuse[^\n]*required|required[^\n]*Reuse/i);
+  assert.match(rule, /Reuse[^\n]*before the Q&A|before the Q&A[^\n]*Reuse/i);
+});
+
+test("spec-reviewer: re-runs the Touches greps, returns CHANGES on a missing row or an empty required section, refuses an unjustified new mechanism, checks fixes against current behaviour", () => {
+  const text = read("agents", "spec-reviewer.md");
+  assert.match(text, /CHANGES/);
+  assert.match(text, /grep/i);
+  assert.match(text, /Touches/);
+  assert.match(text, /caller/i); assert.match(text, /old test/i); assert.match(text, /lane/i);
+  assert.match(text, /Touches and Contract/);
+  assert.match(text, /no existing one fits/i);
+  assert.match(text, /current behaviou?r/i);
+});
+
+test("test-writer: the tests-first commit also updates every old test the Touches section lists; a removed feature's test becomes an 'is gone' check", () => {
+  const text = read("agents", "test-writer.md");
+  assert.match(text, /Touches/);
+  assert.match(text, /old test/i);
+  assert.match(text, /is gone/i);
+});
+
+test("builder: edits no old test but one the Touches section missed (named as a spec miss); runs every selected lane over its whole file list instead of 'Never run'", () => {
+  const text = read("agents", "builder.md");
+  assert.match(text, /spec miss/i);
+  assert.match(text, /every lane/i);
+  assert.match(text, /node --test/);
+  assert.doesNotMatch(text, /Never run `trickster check`/);
+});
+
+test("orchestrate: the security spec pass of a risky route comes after the spec-reviewer and before the test-writer in the chain", () => {
+  const notice = read("skills", "orchestrate", "notice.md");
+  const chain = /- Chain:[\s\S]*?\n- /.exec(notice)[0];
+  const at = (name) => chain.indexOf(`trickster:${name}`);
+  assert.ok(at("spec-reviewer") >= 0 && at("security-reviewer") > at("spec-reviewer") && at("security-reviewer") < at("test-writer"), chain);
+});
