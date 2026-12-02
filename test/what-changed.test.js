@@ -243,6 +243,22 @@ test("session start: a running dashboard older than main's version is named with
   assert.doesNotMatch(current.stdout, /dashboard --restart/);
 });
 
+test("session start: a running dashboard that answers its ping slowly (a loaded machine, past 1.5 s) is still named when older", async (t) => {
+  const p = storyProject(t);
+  fs.writeFileSync(path.join(p.main, "trickster.config.json"), pinned(NEWER));
+  const http = require("node:http");
+  const slow = http.createServer((req, res) => setTimeout(() => { res.setHeader("content-type", "application/json"); res.end(JSON.stringify({ app: "trickster-dashboard", pid: process.pid, version: PIN })); }, 2500));
+  t.after(() => { slow.closeAllConnections?.(); slow.close(); });
+  await new Promise((resolve) => slow.listen(0, "127.0.0.1", resolve));
+  const port = slow.address().port;
+  fs.mkdirSync(p.state, { recursive: true });
+  fs.writeFileSync(path.join(p.state, "dashboard.json"), JSON.stringify({ pid: process.pid, port, url: `http://127.0.0.1:${port}/`, token: "t", startedAt: new Date().toISOString() }));
+  const done = await orchestrate(t, p, ghEnv(p));
+  assert.equal(done.status, 0, done.stderr);
+  const line = lineOf(done.stdout, /dashboard/i) || "";
+  assert.ok(line.includes(PIN) && line.includes(NEWER), done.stdout);
+});
+
 test("session start: a loaded plugin older than main's version (the pinned hook's TRICKSTER_RELOAD) is named with /reload-plugins", (t) => {
   const p = storyProject(t);
   const env = ghEnv(p);
