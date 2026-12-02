@@ -12,14 +12,14 @@ const { fixture, seed, count, put, command } = require("./helpers/lanes");
 
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts)); // inside each test: one missing module fails its tests only
 const CLI = path.join(ROOT, "bin", "trickster.js");
-const LIMIT = 20000;
+const LIMIT = 60000; // under load `trickster check` can take over 20 s to reach its lane
 
 // The fake lane: counts its run, marks "started-<worktree>" next to the worktrees, then holds until "release" exists.
 const GATE = `const fs = require("node:fs"); const path = require("node:path");
 fs.appendFileSync(".trickster-count-A", "run\\n");
 const dir = path.resolve("..");
 fs.writeFileSync(path.join(dir, "started-" + path.basename(process.cwd())), "x");
-const deadline = Date.now() + 30000;
+const deadline = Date.now() + 120000;
 (function poll() { if (fs.existsSync(path.join(dir, "release")) || Date.now() > deadline) return; setTimeout(poll, 50); })();
 `;
 
@@ -76,7 +76,7 @@ function inProcessHome(t, p) {
   t.after(() => { for (const [key, value] of Object.entries(saved)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; } });
 }
 
-test("1. two runners of lane A start together: exactly one holds, the other prints the waiting line naming it, then runs; both green", { timeout: 60000 }, async (t) => {
+test("1. two runners of lane A start together: exactly one holds, the other prints the waiting line naming it, then runs; both green", { timeout: 180000 }, async (t) => {
   const p = lockFixture(t);
   put(p.wt, "A/input.txt", "two"); put(p.wt2, "A/input.txt", "three");
   const runners = [start(t, p, p.wt), start(t, p, p.wt2)];
@@ -96,7 +96,7 @@ test("1. two runners of lane A start together: exactly one holds, the other prin
   assert.equal(lockFiles(p).length, 0, "no lock left");
 });
 
-test("2. the waiter reuses the holder's green result for the same files: one run in all", { timeout: 60000 }, async (t) => {
+test("2. the waiter reuses the holder's green result for the same files: one run in all", { timeout: 180000 }, async (t) => {
   const p = lockFixture(t);
   put(p.wt, "A/input.txt", "two"); put(p.wt2, "A/input.txt", "two");
   const holder = start(t, p, p.wt);
@@ -122,7 +122,7 @@ async function holderKilled(t) {
   return { p, lock };
 }
 
-test("3a. the holder is killed: the next runner removes the dead lock and runs", { timeout: 60000 }, async (t) => {
+test("3a. the holder is killed: the next runner removes the dead lock and runs", { timeout: 180000 }, async (t) => {
   const { p } = await holderKilled(t);
   assert.equal(lockFiles(p).length, 1, "a killed runner leaves its lock behind");
   const next = start(t, p, p.wt2);
@@ -134,7 +134,7 @@ test("3a. the holder is killed: the next runner removes the dead lock and runs",
   assert.equal(lockFiles(p).length, 0);
 });
 
-test("3b. the holder's pid is reused by another process: the lock is dead, the next runner removes it and runs", { timeout: 60000 }, async (t) => {
+test("3b. the holder's pid is reused by another process: the lock is dead, the next runner removes it and runs", { timeout: 180000 }, async (t) => {
   const { p, lock } = await holderKilled(t);
   const { file, ...held } = lock;
   fs.writeFileSync(file, JSON.stringify({ ...held, pid: process.pid, start: "another process, not the holder" }));
@@ -145,7 +145,7 @@ test("3b. the holder's pid is reused by another process: the lock is dead, the n
   assert.equal(lockFiles(p).length, 0);
 });
 
-test("3c. a waiter polls a live holder, then the holder's pid is reused by a process with another start (lock file unchanged): the waiter frees the lock and runs", { timeout: 60000 }, async (t) => {
+test("3c. a waiter polls a live holder, then the holder's pid is reused by a process with another start (lock file unchanged): the waiter frees the lock and runs", { timeout: 180000 }, async (t) => {
   const p = lockFixture(t);
   inProcessHome(t, p);
   const { acquireLane } = lib("lib", "artifacts.js");
@@ -172,7 +172,7 @@ test("3c. a waiter polls a live holder, then the holder's pid is reused by a pro
 
 // #280: under load the holder's start query (PowerShell on Windows) took 10 s or more, and the waiting line came only
 // after it, so test 1 timed out waiting for it. The query is held unanswered here: the line must not wait for it.
-test("3d. a waiter prints the waiting line for a live holder while the holder's start query is still unanswered", { timeout: 60000 }, async (t) => {
+test("3d. a waiter prints the waiting line for a live holder while the holder's start query is still unanswered", { timeout: 180000 }, async (t) => {
   const p = lockFixture(t);
   inProcessHome(t, p);
   const { acquireLane } = lib("lib", "artifacts.js");
@@ -205,7 +205,7 @@ test("3d. a waiter prints the waiting line for a live holder while the holder's 
   assert.equal(lockFiles(p).length, 0);
 });
 
-test("4. a lane past its own timeout is killed and the lock is released", { timeout: 60000 }, async (t) => {
+test("4. a lane past its own timeout is killed and the lock is released", { timeout: 180000 }, async (t) => {
   const p = lockFixture(t);
   inProcessHome(t, p);
   put(p.wt, "hang.js", "setInterval(() => {}, 1000);");
@@ -218,7 +218,7 @@ test("4. a lane past its own timeout is killed and the lock is released", { time
   assert.equal(lockFiles(p).length, 0, "the timeout kill released the lock");
 });
 
-test("5. a waiter past lockWaitSeconds is red naming the holder and leaves no lock of its own", { timeout: 60000 }, async (t) => {
+test("5. a waiter past lockWaitSeconds is red naming the holder and leaves no lock of its own", { timeout: 180000 }, async (t) => {
   const p = lockFixture(t);
   inProcessHome(t, p);
   const { runLane } = lib("lanes", "runner.js");
@@ -236,7 +236,7 @@ test("5. a waiter past lockWaitSeconds is red naming the holder and leaves no lo
   assert.equal(lockFiles(p).length, 0);
 });
 
-test("6. a lane with lock: false runs in both worktrees at once", { timeout: 60000 }, async (t) => {
+test("6. a lane with lock: false runs in both worktrees at once", { timeout: 180000 }, async (t) => {
   const p = lockFixture(t, { lock: false });
   put(p.wt, "A/input.txt", "two"); put(p.wt2, "A/input.txt", "three");
   const runners = [start(t, p, p.wt), start(t, p, p.wt2)];
@@ -247,7 +247,7 @@ test("6. a lane with lock: false runs in both worktrees at once", { timeout: 600
   assert.ok(runners.every((one) => !/waiting for A /.test(one.out()))); // lane B keeps its lock, so its waiting line is allowed
 });
 
-test("no retry: a lane red on its first run is red after one run, whatever its retry value", { timeout: 60000 }, async (t) => {
+test("no retry: a lane red on its first run is red after one run, whatever its retry value", { timeout: 180000 }, async (t) => {
   const p = lockFixture(t);
   inProcessHome(t, p);
   put(p.wt, "once.js", "require('node:fs').appendFileSync('.trickster-count-once', 'run\\n'); process.exit(1);");

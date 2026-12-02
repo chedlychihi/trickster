@@ -210,9 +210,9 @@ function check(readings, agent) {
   }
 }
 
-function main() {
-  let input;
-  try { input = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; }
+/** The gate shell-gates runs: { code, message } for a parsed input (null or a non-object passes) */
+function gate(input) {
+  if (!input || typeof input !== "object") return { code: 0 };
   const agent = Boolean(input?.agent_id);
   // #388: PowerShell's escape is the backtick, never the backslash; no or an unknown tool_name gets both readings
   const tool = String(input?.tool_name || "");
@@ -225,10 +225,16 @@ function main() {
   const kept = raw.replace(/\r(?!\n)/g, "\u0001").replace(blanks, "\u0001");
   const readings = shells.flatMap((powershell) => (powershell ? [spaced] : [kept, spaced]).map((command) => [command, powershell]));
   const reason = check(readings, agent);
-  if (!reason) return 0;
-  process.stderr.write(`${message(reason)}\n`);
-  return 2;
+  return reason ? { code: 2, message: `${message(reason)}\n` } : { code: 0 };
+}
+
+function main() {
+  let input;
+  try { input = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; }
+  const result = gate(input);
+  if (result.message) process.stderr.write(result.message);
+  return result.code;
 }
 
 if (require.main === module) process.exitCode = main();
-module.exports = { refusal };
+module.exports = { refusal, gate };

@@ -1,6 +1,6 @@
 // #387 cloud builds record their facts on return (docs/specs/cloud-return.md, Test plan 1-4): `trickster story card
 // brief <id> --cloud` names the Windows rules and records the cloud session in agents-active.json; the watcher fetches
-// that branch and records `cloud-done` once when its newest commit is the Status update (docs/specs/**.md, README.md).
+// that branch and records `cloud-done` once when its newest commit is the Status update (docs/specs/**.md, README.md, CHANGELOG.md).
 // A temp project (spaces, non-ASCII letters) with a bare origin; a second clone stands in for the cloud session; gh is
 // faked (no PRs). No child outlives its spawnSync.
 const test = require("node:test");
@@ -90,6 +90,14 @@ test("3. the watcher records cloud-done once, on the Status push only, prints it
   const third = ok(p.run("watch", "--once"));
   assert.equal(p.cloudDone().length, 1, "the same sha is never recorded twice");
   assert.doesNotMatch(third, /cloud build/i);
+});
+
+test("3b. a CHANGELOG.md-only push counts as the Status update (#424)", T, (t) => {
+  const p = setup(t);
+  const branch = branchOf(ok(p.run("card", "brief", "1", "--cloud")));
+  const sha = p.cloudPush(branch, ["CHANGELOG.md"], "Status: built");
+  ok(p.run("watch", "--once"));
+  assert.deepEqual(p.cloudDone().map((fact) => [fact.data.branch, fact.data.sha]), [[branch, sha]]);
 });
 
 test("4. a cloud entry whose branch is not on origin yet: the tick succeeds and records nothing", T, (t) => {
