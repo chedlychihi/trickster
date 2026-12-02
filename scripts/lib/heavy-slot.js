@@ -6,8 +6,7 @@ const { tryMachineLock, lockFolder, pauseAsync, readJson } = require("./artifact
 const { pidAlive } = require("./parent-watch");
 const starts = require("./process-start"); // through the module: a test stubs processStart
 
-// shortcut: "Night" stays one slot (an old test pins it) although currentMode never returns it; drop it with that test
-const slotsOf = (mode, heavySlots = 2) => Math.min(heavySlots, ["Light", "Night"].includes(mode) ? 1 : heavySlots);
+const slotsOf = (mode, heavySlots = 2) => Math.min(heavySlots, mode === "Light" ? 1 : heavySlots);
 const cloneKey = (dir) => { try { return fs.realpathSync.native(dir); } catch { return path.resolve(dir); } };
 let lastAt = 0;
 const dead = new Set(), asked = new Map(); // row ids whose pid runs another start (never turns back); row id -> last query
