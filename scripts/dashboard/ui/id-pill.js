@@ -1,3 +1,4 @@
+// The id pill component (#406 part 4): a story id with its stage glyph, round or tag shape.
 const { esc } = require("../html");
 const { STAGE_MARKS, stageGlyph } = require("../stages");
 const SHAPES = Object.freeze(["round", "tag"]);

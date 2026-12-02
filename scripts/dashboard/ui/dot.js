@@ -1,3 +1,4 @@
+// The dot component (#406 part 4): one status dot for lanes, checks and PRs; unknown status draws faint.
 const { esc } = require("../html");
 
 // The lane glyphs and colours also feed run-rows and the In flight graph.

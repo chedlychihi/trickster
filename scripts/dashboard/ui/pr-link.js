@@ -1,3 +1,4 @@
+// The PR link component (#406 part 4): the PR chip with one dot, GitHub CI first, else the local check, else "No check yet".
 const { esc, githubPrUrl } = require("../html");
 const { isRunning, resultOf } = require("../run-rows");
 const { dot } = require("./dot");
