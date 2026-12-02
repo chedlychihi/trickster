@@ -6,7 +6,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { rounding } = require("../helpers/guardrails");
+const { gating: rounding } = require("../helpers/review-gate");
 const { routeOf } = require("../helpers/review-hook");
 const { put } = require("../helpers/ship");
 const { appendFact } = require("../../scripts/story/facts");
@@ -106,6 +106,7 @@ test("C7: a fix round after Waiting merge (PR linked, a builder at work, stage b
   appendFact(facts, { story: "1", kind: "agent-stopped", by: "hook", via: "hook", data: { role: "builder" } });
   p.link(7);
   assert.equal(p.item().stage, "merge");
+  p.green(); p.green(p.pr); // #420 review gate: a green at the local head (the start) and at the PR head (the approval hold)
   p.control();
 });
 
