@@ -100,6 +100,9 @@ function start(input, ctx) {
   edit(ctx, (entries) => [...entries, entryFor(role, story, since, lens ? { lens } : {})]);
   const card = /card on story #(\d+), branch ([\w./-]*[\w-])/i.exec(prompt);
   fact(ctx, story.id, "agent-started", { role, ...(card && Number(card[1]) === story.id ? { branch: card[2] } : {}), ...(lens ? { lens } : {}), ...(gate?.head ? { head: gate.head } : {}) });
+  const gates = require("./agent-gates");
+  const seen = gates.reviewersOf(ctx.store.config).includes(role) ? [...gates.earlierClasses(ctx, story.id).values()] : [];
+  if (seen.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: `Classes of #${story.id}'s earlier review rounds: ${seen.join("; ")}. Name each finding's class on the verdict line (classes=<a>;<b>), reusing these spellings; a repeated class needs a "Design fix:" line naming a file or function.` } }));
   return 0;
 }
 

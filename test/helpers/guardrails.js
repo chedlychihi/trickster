@@ -37,6 +37,7 @@ function rounding(t) {
   p.open = () => p.questions().filter((step) => !step.done);
   p.answer = (text, env = p.env) => p.run("story", ["answer", `1.${p.open()[0].id}`, text], { cwd: p.main, env });
   p.verdicts = () => p.factsOf("verdict");
+  p.findings = () => p.item().log.filter((entry) => entry.type === "finding"); // the story's finding log entries (#438 Fix 9b tests)
   return p;
 }
 

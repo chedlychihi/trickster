@@ -31,6 +31,20 @@ function branchHead(ctx, id) {
   return head ? { branch, head } : null;
 }
 
+/** The classes of the story's earlier verdict facts (#438 Fix 9b), each in its first spelling, compared lowercased and trimmed */
+function earlierClasses(ctx, id) {
+  const refs = [String(id), refOf(id, ctx.store.clone())];
+  const seen = new Map();
+  for (const one of Facts.readFacts(ctx.store.factsFile).facts) {
+    if (one.kind !== "verdict" || !refs.includes(String(one.story))) continue;
+    for (const name of [].concat(one.data?.classes || [])) if (!seen.has(String(name).trim().toLowerCase())) seen.set(String(name).trim().toLowerCase(), String(name).trim());
+  }
+  return seen;
+}
+
+/** A `Design fix:` line naming a file (name.ext) or a function (name() or name(args)) */
+const designFix = (text) => [...String(text ?? "").matchAll(/^\s*(?:[-*]\s+)?Design fix:\s*(.+)$/gim)].some((one) => /[\w-]+\.[A-Za-z]{1,5}\b|\b[A-Za-z_$][\w$]*\(/.test(one[1]));
+
 /** The `Lens: <name>` line of the brief this agent was started with: on its entry, else its role's last start fact on the story */
 function briefLens(ctx, id, role, mine) {
   if (mine) return mine.lens || null;
@@ -42,7 +56,7 @@ function briefLens(ctx, id, role, mine) {
  * A reviewer's verdict: the report's own line when valid → { role, verdict, sha, … }, else the fail-closed CHANGES fact on
  * the head ("unknown" when the branch does not resolve); `bad` gets each reason as a finding
  */
-function verdictOf(ctx, { id, role, mine, parsed, bad, findings }) {
+function verdictOf(ctx, { id, role, mine, parsed, bad, findings, text }) {
   const head = branchHead(ctx, id);
   const said = parsed.verdict;
   const line = said && `verdict: ${said.verdict} sha=${said.sha}${said.lens ? ` lens=${said.lens}` : ""}`;
@@ -51,7 +65,12 @@ function verdictOf(ctx, { id, role, mine, parsed, bad, findings }) {
       : head.head.toLowerCase() !== said.sha.toLowerCase() ? `no verdict fact: the sha is not the full head of ${head.branch} (#392)`
         : (said.lens || null) !== briefLens(ctx, id, role, mine) ? `its lens (${said.lens || "none"}) is not the lens its brief named (${briefLens(ctx, id, role, mine) || "none"})` : null;
   if (wrong) bad.push({ line, kind: head && head.head.toLowerCase().startsWith(said.sha.toLowerCase()) && head.head.toLowerCase() !== said.sha.toLowerCase() ? "verdict-sha" : "verdict", why: wrong });
-  if (said && !wrong) return { said, data: { role: said.lens ? `${role}/${said.lens}` : role, verdict: said.verdict, sha: head.head, ...(said.verdict === "BLOCKED" ? { findings: findings.length } : {}) }, valid: true };
+  const early = said && !wrong ? earlierClasses(ctx, id) : new Map();
+  const repeats = (said?.classes || []).filter((name) => early.has(name.toLowerCase()));
+  const refused = repeats.length > 0 && !designFix(text);
+  if (refused) bad.push({ line, kind: "verdict", why: `the class "${repeats[0]}" came up in an earlier round: add a "Design fix:" line naming a file or function (earlier classes: ${[...early.values()].join("; ")})` });
+  if (said && !wrong && !refused) return { said, data: { role: said.lens ? `${role}/${said.lens}` : role, verdict: said.verdict, sha: head.head, ...(said.classes ? { classes: said.classes } : {}), ...(said.verdict === "BLOCKED" ? { findings: findings.length } : {}) }, valid: true };
+  if (refused) return { said: null, data: { role, verdict: "CHANGES", sha: head.head, why: "repeat class without a Design fix line (naming a file or function)" }, valid: false };
   return { said: null, data: { role, verdict: "CHANGES", sha: head?.head ?? "unknown", why: WHY }, valid: false };
 }
 
@@ -63,7 +82,7 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad })
   const reviewer = reviewersOf(ctx.store.config).includes(role);
   if (parsed.verdict && !reviewer) { bad.push({ line: `verdict: ${parsed.verdict.verdict} sha=${parsed.verdict.sha}`, kind: "verdict", why: `a ${role} is not a reviewer: its verdict line is a finding, no verdict` }); parsed.verdict = null; }
   let findings = mine?.findings?.length ? mine.findings : findingsOf(input.last_assistant_message);
-  let result = reviewer ? verdictOf(ctx, { id, role, mine, parsed, bad, findings }) : null;
+  let result = reviewer ? verdictOf(ctx, { id, role, mine, parsed, bad, findings, text: input.last_assistant_message }) : null;
   const emptyChanges = result?.valid && parsed.verdict?.verdict === "CHANGES" && findings.length === 0;
   if (emptyChanges) bad.push({ line: `verdict: CHANGES sha=${parsed.verdict.sha}`, kind: "verdict", why: "CHANGES needs at least one must-fix finding; use APPROVED with Later: ideas" });
   if (emptyChanges) result = null;
@@ -112,4 +131,4 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad })
   if (approved) io.note(require("../ship/auto-ship").autoShip(ctx.root, ctx.store, id)); // #228
 }
 
-module.exports = { judge, reviewersOf, branchHead, WHY };
+module.exports = { earlierClasses, judge, reviewersOf, branchHead, WHY };
