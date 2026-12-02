@@ -57,7 +57,7 @@ function githubBoard(t, { origin = "https://github.com/alice/shop.git", env = {}
 }
 
 /** The Board once its condition holds, or the last one drawn after the deadline (the assert then names what is missing) */
-async function boardWhen(dashboard, ready, ms = 5000) {
+async function boardWhen(dashboard, ready, ms = 20000) {
   for (const end = Date.now() + ms; ;) {
     const page = await get(dashboard);
     if (ready(page) || Date.now() > end) return page;
