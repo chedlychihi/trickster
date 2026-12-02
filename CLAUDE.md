@@ -80,9 +80,8 @@ Ubuntu only and only by hand (`workflow_dispatch`); this PC's `trickster check` 
   conclusion) and the local merge gate is green. Must-fix and high findings, and any finding the change itself introduced, are fixed
   tests-first before merging; other lows go on the story list (a step on the owning story), never a GitHub issue:
   issues are for feedback from projects using trickster.
-- The spec's `## Status` changes in the same PR as the code. `README.md` changes only when something a user does
-  changes (install, a command, a config key); build history goes to `CHANGELOG.md`. `docs/specs/trickster.md` is at its
-  800-line limit: no net line added there (details go in the change's own spec).
+- The spec's `## Status` changes in the same PR as the code; `README.md` only for what a user does, history in
+  `CHANGELOG.md`. `docs/specs/trickster.md` is at 800 lines: no net line (details in the change's own spec).
 - Commit or push only when asked.
 
 ## Releases
