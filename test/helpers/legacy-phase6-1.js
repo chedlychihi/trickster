@@ -46,14 +46,14 @@ test("a dashboard move obeys the same gate as trickster story set: a fact-decide
   const dashboard = await serve(t, where.main);
   const origin = `http://127.0.0.1:${dashboard.address().port}`;
   const move = (id, stage) => ask(dashboard, `/api/stories/${id}/stage`, { method: "POST", origin, token: TOKEN, body: { stage } });
-  // #1's stage now follows from a fact: the CLI refuses a typed stage without --force
-  assert.equal(where.store.record({ story: "1", kind: "agent-started", by: "builder", data: { role: "builder", branch: "feature/a-1-cart" } }).error, undefined);
+  // the stage is derived since #438: the CLI has no --stage, and a dashboard move reaches only inbox, todo, hold or done
   const cli = spawnSync(process.execPath, [CLI, "story", "set", "1", "--stage", "done"], { cwd: where.main, encoding: "utf8", windowsHide: true });
   assert.equal(cli.status, 1, cli.stdout);
-  const refused = await move(1, "done");
+  assert.match(cli.stderr, /--stage is removed/);
+  const refused = await move(1, "building");
   assert.ok(refused.status >= 400 && refused.status < 500, refused.body);
-  assert.match(refused.body, /follows from agent-started/);
-  assert.equal(where.store.read().items.find((one) => one.id === 1).stage, "building");
+  assert.match(refused.body, /follow the branch and the PR/);
+  assert.equal(where.store.read().items.find((one) => one.id === 1).stage, "todo");
   // #4 has an open sub-task: Done is refused by the story rules
   const { withItem } = lib("story", "stories.js"); const { addTask } = lib("story", "extras.js");
   assert.equal(where.store.change((list) => withItem(list, "4", (item) => addTask(item, "Proofread", Date.now()))).status, 200);

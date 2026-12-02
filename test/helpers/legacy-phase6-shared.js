@@ -7,6 +7,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const { legacyMove } = require("./stage-moves");
 const http = require("node:http");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
@@ -30,12 +31,13 @@ function fixture(t, extra = {}) {
   set(2, { needs: "Answer <b>me</b>" });
   assert.equal(store.change((list) => stepStory(list, "2", { add: "<script>step()</script> done", type: "task", serves: 1 })).status, 200);
   add({ title: "Search page", kind: "feature" }); // 3: building, a builder on it
-  set(3, { stage: "spec", doneWhen: ["Search works"] });
-  set(3, { stage: "building", branch: "feature/a-3-search", agent: "builder" });
+  set(3, { doneWhen: ["Search works"] }); // the stage is derived since #438: the moves below are the view and facts a branch and a PR leave
+  legacyMove(store, 3, "building", { branch: "feature/a-3-search", agent: "builder" });
   add({ title: "Release notes page", kind: "docs" }); // 4: waiting merge
-  set(4, { doneWhen: ["Notes shown"], stage: "merge", pr: 12, branch: "docs/a-4-notes" });
+  set(4, { doneWhen: ["Notes shown"] });
+  legacyMove(store, 4, "merge", { pr: 12, branch: "docs/a-4-notes" });
   add({ title: "Old release notes", kind: "docs" }); // 5: done
-  set(5, { stage: "done" });
+  legacyMove(store, 5, "done");
   const dir = store.dir;
   const since = (minutes) => new Date(Date.now() - minutes * 60000).toISOString();
   fs.writeFileSync(path.join(dir, "agents-active.json"), JSON.stringify([
