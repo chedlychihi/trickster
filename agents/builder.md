@@ -30,7 +30,7 @@ The card's format and rules: `trickster story card rules builder`. Screen compar
 5. Update only the docs your change makes wrong; `trickster doctor --audit`; no file past 800 lines.
 6. Commit locally with the conversation's attribution; never push, open a PR or merge; never commit on a protected
    branch or use `--no-verify`. Write the PR body (`<scratchpad>/handoff/<id>-pr-body.md`, skill `pr-format`).
-   Done line: every lane your changed files select runs green over its whole file list (`node --test`), not only the edited files; a red you did not cause is named with the base's result. Name a long check in the hand-off: the main conversation starts `trickster:qa-runner` for it (you do not wait for it); the full suite (`npm test`) runs once, in the ship check. Report unapproved lanes, never approve.
+   Done line: every lane your changed files select runs green over its whole file list (`node --test`), not only the edited files; a red you did not cause is named with the base's result. Name a long check in the hand-off: the main conversation starts `trickster:qa-runner` for it (you do not wait for it); the whole suite runs once, at ship. Report unapproved lanes, never approve.
 
 Report (first line = DONE, DONE_WITH_CONCERNS (the worry) or BLOCKED (the obstacle, or the question you need
 answered); at most 8 lines, details in the hand-off file); before it, `trickster story handoff write <id> --status <that status> --branch <b> --worktree <abs>
