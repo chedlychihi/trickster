@@ -118,6 +118,9 @@ function newerThan(dir, pin, raw, state) {
   return null;
 }
 
+// #410: a hook's limit, below the plugin's 60 s; the variable only shortens it (tests), and only a finite number counts (0 or Infinity would mean no limit)
+const hookMs = (env) => { const n = Number(env.TRICKSTER_HOOK_TIMEOUT_MS); return Number.isFinite(n) && n > 0 ? Math.min(50000, Math.max(1, Math.floor(n))) : 50000; };
+const HOOK_MS = hookMs(process.env);
 const fixLine = (pin) => `Type /trickster:update in Claude Code (it runs trickster update from the plugin at v${pin || "<pin>"}).`;
 
 // shortcut: any `git ... commit|push` in the text counts (an echo of it too): over-refusing is the safe side of fail closed
@@ -151,7 +154,14 @@ function main(argv) {
     return 0;
   }
   const env = state.reload ? { ...process.env, TRICKSTER_RELOAD: state.reload } : process.env;
-  const ran = spawnSync(process.execPath, [path.join(state.dir, "bin", "trickster.js"), "hook", name], { input, stdio: ["pipe", "inherit", "inherit"], env, windowsHide: true });
+  const ran = spawnSync(process.execPath, [path.join(state.dir, "bin", "trickster.js"), "hook", name], { input, stdio: ["pipe", "inherit", "inherit"], env, windowsHide: true, timeout: HOOK_MS, killSignal: "SIGKILL" });
+  // #410: a hook that ran out of time checked nothing: a commit or a push is refused, anything else passes with a line
+  if (ran.error?.code === "ETIMEDOUT" || ran.status === 124) {
+    const line = `trickster hooks/pinned.js: the ${name} hook timed out (${HOOK_MS} ms), so this call was not checked.`;
+    if (refuses(input)) { process.stderr.write(`Blocked: no commit or push while a safety hook times out. ${line} Try again when the machine is less busy.\n`); return 2; }
+    process.stderr.write(`${line}\n`);
+    return 0;
+  }
   if (ran.error) process.stderr.write(`trickster hooks/pinned.js: ${name} did not run: ${ran.error.message}\n`);
   return ran.status === 2 ? 2 : 0;
 }
@@ -174,4 +184,4 @@ if (require.main === module) {
   try { process.exitCode = git ? gitHook(argv.slice(1)) : main(argv); } catch (error) { process.stderr.write(`trickster hooks/pinned.js: ${error.message}\n`); process.exitCode = git ? 1 : 0; }
 }
 
-module.exports = { hashDir, verifyCopy, devVersion, inspect, isGitWrite, fixLine, gitPaths, gitHook, OWNER };
+module.exports = { hookMs, hashDir, verifyCopy, devVersion, inspect, isGitWrite, fixLine, gitPaths, gitHook, OWNER };

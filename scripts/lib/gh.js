@@ -5,9 +5,9 @@ const { spawnSync, execFile } = require("node:child_process");
 const commandOf = (args, env) => (env.TRICKSTER_GH ? [process.execPath, [env.TRICKSTER_GH, ...args]] : ["gh", args]);
 
 /** gh's raw run: { status, stdout, stderr }; throws only when gh does not run (some commands exit non-zero with an answer) */
-function ghRun(args, { cwd, env = process.env } = {}) {
+function ghRun(args, { cwd, env = process.env, timeout = 120000 } = {}) {
   const [command, argv] = commandOf(args, env);
-  const run = spawnSync(command, argv, { cwd, env, encoding: "utf8", windowsHide: true, maxBuffer: 1 << 26, timeout: 120000 });
+  const run = spawnSync(command, argv, { cwd, env, encoding: "utf8", windowsHide: true, maxBuffer: 1 << 26, timeout });
   if (run.error) throw new Error(`gh did not run (${run.error.code || run.error.message})`);
   return run;
 }
