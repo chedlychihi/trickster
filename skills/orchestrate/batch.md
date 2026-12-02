@@ -26,7 +26,7 @@ learn as in skill `session-end` (step 6): its ideas count in the same 3 and show
 
 Every batch story merged or waiting only on the user, and `trickster story orchestrate --batch-done` passes (refused
 while a built story waits to ship). Then the improvements noted, every in-flight branch, worktree and question in its
-story, no agent or process running, `trickster traps flush --batch` (the queued agent-trap lines, one docs PR), then the intake of open GitHub issues
+story, no agent or process running, `trickster traps flush --batch` (the queued agent-trap lines, one docs PR), then the intake of open GitHub issues, done unprompted
 (`gh issue list --state open --json number,title`; a story links issue N by "(#N)" or "issue #N" in its title, details or steps; each unlinked
 issue starts in the Inbox with `story idea`; record "(#N)" in its title or details, then `gh issue comment <n> --body "Tracked as story #<id> (<title>)"`;
 if gh cannot be read, say so as skill `triage` does), `trickster story batch done` (the ideas kept hidden during the batch appear in the

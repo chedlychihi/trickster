@@ -33,7 +33,7 @@ const sentences = (text) => text.replace(/\n(?!\s*(?:\d+\.|[-*#|]|\n))\s*/g, " "
 test("light path: no building text tells an agent to run npm test or the full trickster check; the suite runs once at ship", () => {
   for (const file of BUILDING_TEXTS) {
     for (const sentence of sentences(read(file))) {
-      const at = sentence.search(/npm test|`trickster check/);
+      const at = sentence.search(/npm test|`trickster check(?! --light)/); // the builder runs its own `check --light` since #438
       if (at >= 0) assert.match(sentence.slice(0, at), /\bnever\b/i, `${file}: ${sentence}`);
     }
   }
@@ -125,5 +125,5 @@ test("security-reviewer: names no project path and no Ruling step", () => {
 });
 
 test("risky route: the orchestrate chain names the security-reviewer", () => {
-  assert.match(flat("skills/orchestrate/notice.md"), /risky[^.]*`?trickster:security-reviewer`?/i);
+  assert.match(flat("skills/orchestrate/notice.md"), /risky chain:[^.]*security-reviewer/i);
 });

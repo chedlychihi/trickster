@@ -36,7 +36,7 @@ test("docs-only light plan runs no lanes, including matching docs and fallback l
 
 test("agent and rule files are never docs-only, nor is a Markdown file outside the docs folders", (t) => {
   for (const file of ["CLAUDE.md", "AGENTS.md", ".claude/rules/x.md", "agents/builder.md", "skills/x/SKILL.md", "rules/x.md", "docs/../README.md", "notes.md"]) {
-    const p = shipping(t, { lanes: [{ name: "docs", command: command("B.js"), files: ["**"] }], fallbackLane: "docs" });
+    const p = shipping(t, { lanes: [{ name: "docs", command: command("B.js"), files: ["**"] }], fallbackLane: "docs", rules: { churn: false } }); // the rule-churn gate (#438) is another gate
     p.commit(file.replace("docs/../", ""), "words");
     const run = p.run("check", ["--light"]);
     assert.equal(run.status, 0, run.stderr); assert.equal(count(p, "B"), 1, file); assert.doesNotMatch(run.stdout, /docs.only/i, file);
