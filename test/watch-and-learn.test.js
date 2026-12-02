@@ -139,7 +139,8 @@ test("learn.enabled false: nothing printed, nothing written, exit 0", (t) => {
   const file = p.write("s.jsonl", conversation(["is it running?"]).lines);
   const done = p.learn(["--transcript", file]);
   assert.equal(done.status, 0, done.stderr);
-  assert.equal(done.stdout + done.stderr, "");
+  // the CLI's own "not tested on <os>" line off Windows (spec, Platforms) is not learn's output
+  assert.equal((done.stdout + done.stderr).replace(/^trickster: not tested on \S+\r?\n/, ""), "");
   assert.deepEqual(p.packFiles(), []);
 });
 
