@@ -10,8 +10,7 @@ const FOR = { builder: "for a builder", codex: "for Codex", either: "for Codex o
 const STATUS = { DONE: "green", DONE_WITH_CONCERNS: "amber", BLOCKED: "red" };
 
 /** The story's PR link: to GitHub when the origin names it, else plain */
-const prLink = (pr, repo) => (githubPrUrl(repo, pr) ? `<a href="${esc(githubPrUrl(repo, pr))}">PR #${esc(pr)}</a>` : `PR #${esc(pr)}`);
-/** The story's newest check record (part 3's running record) */
+const prLink = (pr, repo) => { const url = githubPrUrl(repo, pr); return url ? `<a href="${esc(url)}">PR #${esc(pr)}</a>` : `PR #${esc(pr)}`; };
 
 function prState(item, state) {
   const kinds = state.kinds.get(item.id) || new Set();

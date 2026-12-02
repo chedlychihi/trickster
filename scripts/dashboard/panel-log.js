@@ -18,7 +18,7 @@ function decorate(text, { repo = null, prefixes = [] } = {}) {
   const chips = new RegExp(`(${URL_TEXT.source})|\\bPR #(\\d+)|(^|[^\\w&/])#(\\d+)\\b|\\b(${branch})`, "g");
   return esc(text).replace(chips, (all, url, pr, before, story, name) => {
     if (url) return `<a href="${url}" rel="noreferrer">${url}</a>`;
-    if (pr) return githubPrUrl(repo, pr) ? `<a href="${esc(githubPrUrl(repo, pr))}">PR #${pr}</a>` : `<code>PR #${pr}</code>`;
+    if (pr) { const href = githubPrUrl(repo, pr); return href ? `<a href="${esc(href)}">PR #${pr}</a>` : `<code>PR #${pr}</code>`; }
     if (story) return `${before}<a href="/story/${story}">#${story}</a>`;
     return `<code>${name}</code>`;
   });
