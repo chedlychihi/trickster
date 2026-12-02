@@ -79,7 +79,9 @@ function helpers(p) {
     .split("\n").filter(Boolean).map((line) => { const [sha, , head] = line.split(" "); return { sha, head }; });
   p.gates = (lane = "A") => p.ran().filter((name) => name === lane).length;
   p.comments = () => (fs.existsSync(`${p.file}.comments`) ? fs.readFileSync(`${p.file}.comments`, "utf8").split("\n").filter(Boolean).map(JSON.parse) : []);
-  p.train = (args = [], env = {}) => p.run("merge", ["--train", ...args], { env: { ...p.env, ...env } });
+  // a train gates several groups (a split reruns lanes per half): on a loaded machine it outlasts p.run's 120 s kill, which
+  // left the PRs after the kill OPEN (#439); the budget stays under the journeys' own 300 s test timeout
+  p.train = (args = [], env = {}) => p.run("merge", ["--train", ...args], { env: { ...p.env, ...env }, timeout: 270000 });
   p.lockFile = () => path.join(p.main, ".git", "trickster", "merge");
   return p;
 }
