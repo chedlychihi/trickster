@@ -71,7 +71,7 @@ test("merge: separate children keep their own PRs, and only the merged child clo
   assert.equal(p.store().record({ story: "2", kind: "merged", by: "trickster", data: { pr: 102 } }).status, 200);
   assert.equal(p.item(2).stage, "done");
   assert.equal(p.item(3).link.pr, 103);
-  assert.equal(p.item(3).stage, "merge");
+  assert.equal(p.item(3).resolution, undefined, "the other child is not closed"); // its stage is derived from the view since #438 Fix 7
   assert.equal(p.item(1).stage, "todo");
   assert.doesNotMatch(p.story("check").stdout, /merged, story still/);
 });
@@ -99,7 +99,7 @@ test("caps: a fifth story starting with four in flight across mains stays in To 
 test("caps: stories in To do never count; a third starts when the others only wait", { timeout: 120000 }, (t) => {
   const p = listed(t, [main(1, "Checkout"), ...[2, 3, 4, 5].map((id) => item(id, `Planned ${id}`, { parent: 1, doneWhen: ["x"] }))]);
   started(p, 5);
-  assert.equal(p.item(5).stage, "building", "a planned story is not in flight");
+  assert.ok(p.item(5).agent, "a planned story starts: an agent is on it (a started agent counts in flight before its branch is ahead, #438 Fix 7)");
   assert.equal(cappedBy(p, 5, "inFlightPerMain").length, 0);
 });
 
@@ -170,7 +170,7 @@ test("start hook: a test-writer start over inFlight is refused naming that cap; 
   assert.match(refused.stderr, /#4/);
   const room = listed(t, [main(1, "One"), flight(2, "building"), item(3, "Has room", { parent: 1, doneWhen: ["x"], factsSeen: 1 })], { facts: [written(3)] });
   assert.equal(runHook(room, startOf(room, "builder", 3)).status, 0);
-  assert.equal(room.item(3).stage, "building");
+  assert.ok(room.item(3).agent, "the start went through: an agent is on it");
 });
 
 test("caps: two starts at the same moment under a main with room for one: one builds, the other stays in To do with a cap fact", { timeout: 120000 }, async (t) => {
@@ -185,7 +185,7 @@ test("caps: two starts at the same moment under a main with room for one: one bu
   t.after(() => kids.forEach((kid) => { if (kid.exitCode === null) kid.kill(); }));
   const codes = await Promise.all([2, 3].map(begin).map((kid) => new Promise((resolve) => { kid.on("close", resolve); kid.on("error", () => resolve(-1)); })));
   assert.deepEqual(codes, [0, 0]);
-  assert.deepEqual([p.item(2).stage, p.item(3).stage].sort(), ["building", "todo"], "one slot, one start");
+  assert.deepEqual([Boolean(p.item(2).agent), Boolean(p.item(3).agent)].sort(), [false, true], "one slot, one start");
   assert.equal(cappedBy(p, 2, "inFlightPerMain").length + cappedBy(p, 3, "inFlightPerMain").length, 1, "one cap fact, on the one held");
 });
 
@@ -203,5 +203,5 @@ test("caps: a start whose fact another process appended but has not reconciled y
   assert.equal(run.status, 0, run.stderr);
   assert.equal(p.item(3).stage, "todo", "held: #2's start is already in the facts");
   assert.equal(cappedBy(p, 3, "inFlightPerMain").length, 1);
-  assert.equal(p.item(2).stage, "building", "the reconcile moved #2 too");
+  assert.ok(p.item(2).agent, "the reconcile put the agent of #2 on it too");
 });
