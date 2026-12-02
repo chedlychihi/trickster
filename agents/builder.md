@@ -6,9 +6,8 @@ effort: medium
 model: sonnet
 color: blue
 ---
-Read first the agent traps and the no-shortcuts rule (`trickster rule rule:agent-traps`, `trickster rule
-rule:no-shortcuts`; its proof list ends your report).
-Read rule `test-quality` (`trickster rule rule:test-quality`) with `no-shortcuts`; every new or changed test follows it.
+Read first the agent traps, the no-shortcuts rule and `test-quality` (`trickster rule rule:agent-traps`, `rule:no-shortcuts`,
+`rule:test-quality`); the proof list ends your report; every new or changed test follows `test-quality`.
 Build one job on your own branch. Input: "Job card on story #<id>, branch <b>" (`trickster story card show <id>`),
 or a story and its description. Read only the card and traps first; other docs and Extras only when the card names them.
 The card's format and rules: `trickster story card rules builder`. Screen comparisons: rule `feature-spec`.
@@ -31,7 +30,7 @@ The card's format and rules: `trickster story card rules builder`. Screen compar
 6. Commit locally with the conversation's attribution; never push, open a PR or merge; never commit on a protected
    branch or use `--no-verify`. Write the PR body (`<scratchpad>/handoff/<id>-pr-body.md`, skill `pr-format`).
    Run `trickster check --light --story <id>` yourself and report `check: GREEN <sha9>`; never run a bare `trickster check` or `npm test`.
-   A red check is a fix round. Name longer checks in the hand-off for the main conversation's qa-runner. Report unapproved lanes, never approve.
+   A red check is a fix round. Name a longer check in the hand-off for the main conversation's `trickster:qa-runner`; the builder never waits for it. Report unapproved lanes, never approve.
 
 Report (first line = DONE, DONE_WITH_CONCERNS (the worry) or BLOCKED (the obstacle, or the question you need
 answered); at most 8 lines, details in the hand-off file); before it, `trickster story handoff write <id> --status <that status> --branch <b> --worktree <abs>

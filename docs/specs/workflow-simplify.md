@@ -107,7 +107,7 @@ Safety: the tests-first gate reads facts, not steps.
 
 Current code: `agents/card-reviewer.md:35` and `skills/orchestrate/notice.md` turn `Later:` lines into steps
 (`faster-stories.md` decision 2); `scripts/story/sweep.js:41-52` `buriedOf`. The rule "any open low blocks the next
-install" is an owner memory entry (`gng-install-gate`); a search of `skills`, `rules`, `agents` and `scripts` finds no
+install" is an owner memory entry; a search of `skills`, `rules`, `agents` and `scripts` finds no
 copy, so dropping it is the owner's deletion, not a code change.
 
 New behaviour:
