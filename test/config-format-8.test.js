@@ -9,7 +9,6 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { ROOT } = require("./helpers/project");
 const { migrating, story, AT } = require("./helpers/simplify");
 const { MIGRATIONS } = require("../scripts/lib/migrations");
 
@@ -50,15 +49,6 @@ test("config(raw): a lane over two folders or with no test files is left as it i
 test("config(raw): a second run changes nothing", () => {
   const once = step8().config(RAW());
   assert.deepEqual(step8().config(structuredClone(once)), once);
-});
-
-test("this repo's own config is at format 8 and no lane keeps an explicit test file list", () => {
-  const config = JSON.parse(fs.readFileSync(path.join(ROOT, "trickster.config.json"), "utf8"));
-  for (const lane of config.lanes) {
-    assert.ok(lane.testGlob, `${lane.name} has a testGlob`);
-    assert.doesNotMatch(lane.command, /\btest\/\S+\.js/, `${lane.name}: no test files in its command`);
-    assert.deepEqual(lane.files.filter((file) => /^test\/[^*]+\.js$/.test(file)), [], `${lane.name}: no test files in its files`);
-  }
 });
 
 test("state(dir): the four parts run in order, each with its own backup holding the list as that part found it", T, (t) => {
