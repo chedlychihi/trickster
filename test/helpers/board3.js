@@ -160,7 +160,6 @@ function linked(t, options) {
   add({ title: "Alpha build", kind: "feature", parent: A }); move(28, "spec"); move(28, "building", { branch: "feature/a-28-alpha", pr: 50 });
   add({ title: "Alpha next", kind: "feature", parent: A });
   add({ title: "Alpha shipped", kind: "feature", parent: A }); move(30, "spec"); move(30, "building", { branch: "feature/a-30-x" }); move(30, "done");
-  patch(30, { resolution: undefined });
   const B = main("Bygone");
   add({ title: "Bygone child", kind: "feature", parent: B }); move(32, "spec"); move(32, "building", { branch: "feature/a-32-x" }); move(32, "done");
   move(B, "done");

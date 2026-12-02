@@ -53,7 +53,7 @@ function panelPage({ pending = false } = {}) {
     h("div", { class: "panel-head" }, env.buttons.edit, env.buttons.link, h("a", { "data-panel-close": "", href: "/" }, "Esc")),
     h("div", { class: "asking", "data-asking": "" }, env.answer, h("button", {}, "Send answer")),
     h("section", { "data-steps": "" }, h("label", { class: "step-row", "data-step": "5" }, env.ticks[5], "Open step"), h("label", { class: "step-row", "data-step": "6" }, env.ticks[6], "Other step"),
-      h("form", {}, env.addInput, h("button", {}, "Add"))),
+      h("form", {}, field("select", "type", "task"), field("select", "serves", ""), env.addInput, h("button", {}, "Add"))), // typed steps (#438 Fix 2): the form's type and serves boxes
     h("section", { "data-move-log": "" }, env.buttons.undo),
     h("section", { class: "handoff", "data-handoff": "27" }, h("details", {}, h("summary", {}, "Show prompt"), h("pre", {}, "## Problem\nThe panel card text")), env.buttons.copy, env.buttons.start),
     h("section", { "data-note": "" }, h("form", {}, env.noteText, env.noteSave)), env.edit);
@@ -88,7 +88,7 @@ test("Enter in the add box adds a step; Ctrl Enter sends the answer", async () =
   type(env, env.answer, "Use teal");
   key(env, env.answer, "Enter", { ctrlKey: true });
   await env.flush();
-  assert.deepEqual(posts(env), [["/api/stories/27/steps", { text: "Wire the toast", expect: U0 }], ["/api/stories/27/answer", { text: "Use teal", expect: "2026-11-26T10:00:01.000Z" }]]);
+  assert.deepEqual(posts(env), [["/api/stories/27/steps", { text: "Wire the toast", type: "task", serves: 0, expect: U0 }], ["/api/stories/27/answer", { text: "Use teal", expect: "2026-11-26T10:00:01.000Z" }]]);
 });
 
 test("Edit: e opens the dialog; Ctrl Enter saves only the changed fields, Done-when lines trimmed and blanks dropped", async () => {

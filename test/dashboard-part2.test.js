@@ -3,6 +3,7 @@
 // starts on port 0 in a temp project and is stopped by its test.
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { legacyMove } = require("./helpers/stage-moves");
 const { fixture, withExtensions, serve, ask, stream, partOf, lib, sleep, until, clock } = require("./helpers/dashboard-live");
 
 const changes = (reader) => reader.events.filter((one) => one.event === "changed");
@@ -33,13 +34,13 @@ test("events: a move names both columns and the head in one changed; a title edi
   const dashboard = await serve(t, where.main);
   const reader = await stream(t, dashboard);
   await reader.waitFor((one) => one.events.length >= 1);
-  edit(where, 1, { stage: "spec" });
+  legacyMove(where.store, 1, "building", { branch: "feature/a-1-cart" });
   await reader.waitFor((one) => changes(one).length >= 1);
   const seen = dashboard.ticks.n;
   await until(() => dashboard.ticks.n >= seen + 5); // five more ticks and still one changed
   assert.equal(changes(reader).length, 1, "one changed for one move");
   assert.ok(changes(reader)[0].data.version);
-  for (const part of ["col-todo", "col-spec", "head"]) assert.ok(changes(reader)[0].data.parts.includes(part), part);
+  for (const part of ["col-todo", "col-building", "head"]) assert.ok(changes(reader)[0].data.parts.includes(part), part);
   edit(where, 1, { title: "Cart total, renamed" });
   await reader.waitFor((one) => changes(one).length >= 2);
   assert.deepEqual(changes(reader)[1].data.parts, ["card-1"]);

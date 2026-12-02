@@ -2,8 +2,12 @@
 // reads fact times"): `history` [{ stage, at, by, from? }] (the stages it went through, by the time of the fact that
 // started each), `agentAt` (when its working agent started) and `readyAt` (when its last wait ended, from `after`).
 // Read-only: store.js adds them on read and never saves them. Tests: test/journeys/derived-stage.test.js.
-const STARTS = ["agent-started", "agent-resumed", "codex-started", "tests-written"];
-const STAGE_OF = { "pr": "merge", "shipped": "merge", "look-asked": "merge", "merged": "done" };
+const STARTS = ["agent-started", "agent-resumed", "codex-started", "tests-written", "fixes", "built", "approved", "red"];
+const STAGE_OF = { "pr": "merge", "shipped": "merge", "look-asked": "look", "merged": "done" };
+
+const ROLE = { "test-writer": "tests", builder: "building", codex: "building" };
+const WORK = { "tests-written": "tests", built: "checks", approved: "checks", red: "checks" };
+const workOf = (fact) => (["agent-started", "agent-resumed"].includes(fact.kind) ? ROLE[fact.data?.role] || "building" : WORK[fact.kind] || "building");
 
 /** The stages the facts of one story (in order) took it through, from its added time */
 function historyOf(item, facts) {
@@ -15,16 +19,16 @@ function historyOf(item, facts) {
   for (const fact of facts) {
     if (fact.kind === "hold") enter("hold", fact);
     else if (fact.kind === "unhold") enter("todo", fact);
-    else if (STARTS.includes(fact.kind)) { if (!["merge", "done"].includes(log.at(-1).stage)) enter("doing", fact); }
+    else if (STARTS.includes(fact.kind)) { if (!["merge", "look", "done"].includes(log.at(-1).stage)) enter(workOf(fact), fact); }
     else if (STAGE_OF[fact.kind]) enter(STAGE_OF[fact.kind], fact);
   }
+  if (item.hold && log.at(-1).stage !== "hold") log.push({ stage: "hold", from: log.at(-1).stage, at: item.hold.at || item.updatedAt, by: item.hold.by || "you", why: item.hold.reason });
   if (item.resolution && log.at(-1).stage !== "done") log.push({ stage: "done", from: log.at(-1).stage, at: item.resolution.at, by: item.resolution.by || "you", why: item.resolution.kind });
   return log;
 }
 
 // The word a story in doing (or merge) shows, from its latest fact: tests, building, checks, look (else "doing" / "merge")
 const WORD = { "tests-written": "tests", built: "checks", fixes: "building", approved: "checks", red: "checks", closed: "checks", "codex-started": "building", "codex-red": "checks" };
-const ROLE = { "test-writer": "tests", builder: "building", codex: "building" };
 
 function displayOf(stage, facts) {
   if (stage === "merge") {

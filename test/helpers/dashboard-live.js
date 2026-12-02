@@ -6,6 +6,7 @@ const fs = require("node:fs");
 const http = require("node:http");
 const path = require("node:path");
 const { ROOT, project, minimalConfig } = require("./project");
+const { legacyMove } = require("./stage-moves");
 
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts));
 const TOKEN = "start-token-for-tests"; // trickster: allow-secret (a fixed test value)
@@ -26,10 +27,9 @@ function fixture(t, { extra = {}, bare = false } = {}) {
   if (bare) return { ...where, store, dir: store.dir };
   set(2, { needs: "Answer me" });
   add({ title: "Search page", kind: "feature" });
-  set(3, { stage: "spec" });
-  set(3, { stage: "building", branch: "feature/a-3-search", agent: "builder" });
+  legacyMove(store, 3, "building", { branch: "feature/a-3-search", agent: "builder" });
   add({ title: "Release notes", kind: "docs" });
-  set(4, { stage: "merge", pr: 12, branch: "docs/a-4-notes" });
+  legacyMove(store, 4, "merge", { pr: 12, branch: "docs/a-4-notes" });
   const since = (minutes) => new Date(Date.now() - minutes * 60000).toISOString();
   fs.writeFileSync(path.join(store.dir, "agents-active.json"), JSON.stringify([{ role: "builder", job: "#3 Search page", since: since(10) }]));
   fs.mkdirSync(path.join(store.dir, "checks"), { recursive: true });

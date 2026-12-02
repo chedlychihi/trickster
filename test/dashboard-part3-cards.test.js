@@ -14,6 +14,7 @@ const origin = (where, url) => where.git("remote", "add", "origin", url);
 test("card: id pill and kind, Codex, you, milestone and work tag, steps, agent, check dots, the changed stamp", async (t) => {
   const where = board3(t);
   where.patch(5, { steps: where.store.read().items.find((one) => one.id === 5).steps.map((step, index) => ({ ...step, done: index === 0 })) });
+  where.move(5, "building", { branch: "feature/a-5-pay" }); // a To do story is a one-line row: the steps count is on the rich card of a story in work
   const page = await get(await serve(t, where.main));
   // rewritten for #342 (final-board, 7r C with B's labels): the kind label first, the id in the meta line
   assert.match(text(card(page, 6)), /^Search Feature\b.*builder\b.*#6\b/, "the main chip, the kind capitalised, then the foot: agent chip, id (#355: main, kind, route; the agent in the foot)");
@@ -66,7 +67,8 @@ test("On hold: folded line with the count link and the parked date; drawn at 0 t
   assert.match(text(hold), /Parked story/);
   assert.match(text(hold), /Parked until.*2099/);
   assert.match(section(await get(dashboard, "?col=hold"), "hold-line", "details").slice(0, 200), /\bopen\b/);
-  where.patch(15, { stage: "todo", resolution: undefined });
+  where.move(15, "todo");
+  where.patch(15, { resolution: undefined });
   const empty = section(await get(dashboard), "hold-line", "details");
   assert.doesNotMatch(empty.slice(0, empty.indexOf(">")), /\bopen\b/, "folded at 0");
   assert.match(text(empty), /On hold · 0/);
