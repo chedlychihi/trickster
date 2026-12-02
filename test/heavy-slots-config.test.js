@@ -91,8 +91,8 @@ test("default heavySlots (2): with both slots held a third job waits, and its wa
   const third = acquireHeavy({ mode: "Normal", job: "ship-check", story: 65, onWait: (line) => lines.push(line) });
   t.after(async () => { try { await (await third).release(); } catch { /* never got it */ } });
   await until(() => lines.length > 0, "the waiting line", 20000);
-  assert.match(lines[0], /#63/, lines[0]);
-  assert.match(lines[0], /#64/, lines[0]);
+  assert.match(lines[0], /#63\b/, lines[0]);
+  assert.match(lines[0], /#64\b/, lines[0]);
   await held[0].release();
   await (await third).release();
 });
