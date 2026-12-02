@@ -94,6 +94,8 @@ function applyAll(list, plan, { known, now, clone, config, by, away }) {
 }
 
 function run(rest, { store, env, out, err, cwd }) {
+  const expired = require("./findings").expireIdeas(store);
+  if (expired.error) { err(expired.error); return 1; }
   const facts = () => readFacts(store.factsFile).facts;
   if (rest[0] !== "apply") {
     const list = store.read(), session = readSession(store.dir);

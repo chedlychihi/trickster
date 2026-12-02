@@ -4,7 +4,7 @@
 const path = require("node:path");
 const { readJson } = require("../lib/artifacts");
 
-const LIVE_STAGES = ["tests", "building", "checks"];
+const LIVE_STAGES = ["doing", "tests", "building", "checks"];
 const PAST = ["done", "merge"];
 const MAX = 4000;
 const STALE_MS = 12 * 3600000; // as the agents-status hook drops an entry

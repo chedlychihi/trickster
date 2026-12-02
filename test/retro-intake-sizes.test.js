@@ -1,5 +1,5 @@
 // Retro intake (#395, docs/specs/retro-intake-tests.md test 21): the files the feature touches stay within 260 lines
-// (CLAUDE.md "Code rules"; no audit script counts lines, so this is the size assertion), and the new writer exists.
+// (CLAUDE.md "Code rules"; the limit is lintFile in scripts/checks/cheap-gates.js, #438 Fix 5), and the new writer exists.
 // Pure file reading, no process.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -13,13 +13,14 @@ const TOUCHED = ["scripts/story/retro-log.js", "scripts/story/log-types.js", "sc
   "bin/trickster.js", "test/helpers/retro-intake.js",
   ...["writer", "close", "signals", "hooks", "run", "threats"].map((area) => `test/journeys/retro-intake-${area}.test.js`),
   "test/retro-intake-parity.test.js", "test/retro-intake-sizes.test.js"];
-const linesOf = (file) => { const text = fs.readFileSync(path.join(ROOT, file), "utf8"); return text.split("\n").length - (text.endsWith("\n") ? 1 : 0); };
+const { lintFile } = require("../scripts/checks/cheap-gates");
+const problemsOf = (file) => [].concat(lintFile(file, fs.readFileSync(path.join(ROOT, file), "utf8")) || []);
 
 test("the writer scripts/story/retro-log.js exists", () => {
   assert.ok(fs.existsSync(path.join(ROOT, "scripts", "story", "retro-log.js")));
 });
 
 test("every file the feature touches is at most 260 lines", () => {
-  const long = TOUCHED.filter((file) => fs.existsSync(path.join(ROOT, file)) && linesOf(file) > 260).map((file) => `${file}: ${linesOf(file)}`);
+  const long = TOUCHED.filter((file) => fs.existsSync(path.join(ROOT, file))).flatMap(problemsOf);
   assert.deepEqual(long, []);
 });

@@ -5,13 +5,14 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const CONFIG_FILE = "trickster.config.json";
-const FORMAT = 7; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
-const MODES = ["Light", "Normal", "Turbo", "Away"];const KINDS = ["page", "lane", "agents", "skills", "stage", "importer", "override", "kind", "fact"];
+const FORMAT = 8; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
+const MODES = ["Light", "Normal", "Turbo", "Away"];
 const { KINDS: STORY_KINDS, coreStage } = require("../story/stages");
 const { KINDS: FACT_KINDS, STORYLESS } = require("../story/facts");
 const { stageRepair } = require("./stage-repair");
 const { isThemeToken, isThemeValue } = require("../dashboard/tokens"); const PLANNER = require("./config-planner");
 const Router = require("./config-router"); const TOOLS = require("./config-tools"); const KnownErrors = require("./known-errors-config"); // prGate.router (#300); tools, graph (#377); knownErrors (#378)
+const Workflow = require("./config-workflow");
 
 class ConfigError extends Error {
   constructor(message, errors = [message]) {
@@ -47,7 +48,7 @@ const prefix = rule(str, (value) => /^[A-Za-z0-9][A-Za-z0-9-]*$/.test(value) && 
 // A lane name is a key of the lane cache: a word, so never __proto__ or another prototype name
 const laneName = rule(str, (value) => /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(value) && plain(value), "must be a word like unit (letters, digits, . _ -; not first _ or .; no Object.prototype name)");
 const positive = rule({ type: "number" }, (value) => Number.isFinite(value) && value > 0, "must be a positive number");
-const LANE = { name: laneName, command: str, files: list(str), cache: bool, lock: bool, lockWaitSeconds: positive, timeoutMinutes: int(1, 1440),
+const LANE = { name: laneName, command: str, files: list(str), testGlob: Workflow.testGlob, cache: bool, lock: bool, lockWaitSeconds: positive, timeoutMinutes: int(1, 1440),
   failCount: rule(str, isRegex, "not a valid regular expression") };
 // A project's own story or fact kind: a lowercase word (shown on the story, may name a branch prefix)
 const kindName = rule(str, (value) => /^[a-z][a-z0-9-]*$/.test(value) && plain(value), "must be a lowercase word like review (letters, digits, -; no Object.prototype name)");
@@ -76,6 +77,7 @@ const SCHEMA = obj({
   lanes: list(obj(LANE, ["name", "command", "files"])),
   fallbackLane: str,
   releaseRunsAll: bool,
+  heavySlots: int(1, 8), // how many heavy jobs run at once (1 in Light mode), #438 Fix 9a
   env: obj({ pass: list(rule(str, (value) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(value), "must be an environment variable name")) }),
   ui: obj({ screenshotLane: obj({ command: str, url: str, pages: list(str) }, ["command", "url"]), lookStep: bool, uxReviewer: bool, browser: str,
     reference: obj({ url: httpUrl, pages: list(str) }, ["url"]), files: list(str), tokens: rule(str, (value) => isInside(value) && /\.(css|js|cjs)$/.test(value), "must be a .css, .js or .cjs file path inside the repository") }),
@@ -92,6 +94,7 @@ const SCHEMA = obj({
     morning: rule(str, (value) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value), "must be a time like 08:00"), awayPriority: oneOf(["below-normal", "normal"]) }),
   playbook: obj({ team: str, owner: str }),
   ...TOOLS.SCHEMA,
+  ...Workflow.SCHEMA,
   references: list(obj({ name: referenceName, link: httpsLink,
     areas: rule(list(str), (value) => value.length > 0, "must have one or more areas"),
     researched: { type: "nullable", item: date } }, ["name", "link", "areas", "researched"])),
@@ -107,49 +110,7 @@ SCHEMA.keys.dashboard.keys.theme = { type: "map", keys: rule(str, isThemeToken, 
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
-/** Pushes "<key path>: <problem>" for every way `value` breaks `spec` */
-function check(spec, value, at, errors) {
-  const fail = (problem) => errors.push(`${at}: ${problem}`);
-  switch (spec.type) {
-    case "disabled": return value === false ? undefined : check(spec.item, value, at, errors);
-    case "nullable": return value === null ? undefined : check(spec.item, value, at, errors);
-    case "string": if (typeof value !== "string" || !value.trim()) return fail("must be a non-empty string"); break;
-    case "boolean": if (typeof value !== "boolean") return fail("must be true or false"); break;
-    case "number": if (typeof value !== "number" || !Number.isFinite(value)) return fail("must be a positive number"); break;
-    case "integer":
-      if (!Number.isInteger(value) || value < spec.min || value > spec.max) return fail(spec.max === Infinity ? `must be an integer of at least ${spec.min}` : `must be an integer from ${spec.min} to ${spec.max}`);
-      break;
-    case "enum": if (!spec.values.includes(value)) return fail(`must be one of ${spec.values.map((item) => JSON.stringify(item)).join(", ")}`); break;
-    case "array":
-      if (!Array.isArray(value)) return fail("must be a list");
-      value.forEach((item, index) => check(spec.items, item, `${at}[${index}]`, errors));
-      break;
-    case "map":
-      if (!isObject(value)) return fail("must be an object");
-      for (const [key, item] of Object.entries(value)) {
-        if (spec.keys) check(spec.keys, key, `${at}.${key}`, errors);
-        check(spec.values, item, `${at}.${key}`, errors);
-      }
-      break;
-    case "extension": {
-      if (!isObject(value)) return fail("must be an object");
-      if (!Object.hasOwn(EXTENSION, value.kind)) return errors.push(`${at}.kind: must be one of ${KINDS.join(", ")}`);
-      const { kind, ...rest } = value;
-      return check(EXTENSION[kind], rest, at, errors);
-    }
-    case "object":
-      if (!isObject(value)) return fail("must be an object");
-      for (const key of Object.keys(value)) if (!Object.hasOwn(spec.keys, key)) errors.push(`${at ? `${at}.` : ""}${key}: unknown key`);
-      for (const [key, child] of Object.entries(spec.keys)) {
-        const where = at ? `${at}.${key}` : key;
-        if (value[key] === undefined) { if (spec.required.includes(key)) errors.push(`${where}: missing`); }
-        else check(child, value[key], where, errors);
-      }
-      break;
-    default: throw new Error(`config schema: unknown type ${spec.type}`);
-  }
-  if (spec.test && !spec.test(value)) fail(spec.says + (spec.showValue === false ? "" : ` (${JSON.stringify(value)})`));
-}
+const check = require("./config-check")(EXTENSION);
 
 /** Every problem of a parsed config, as "<key path>: <problem>"; [] when it is valid */
 function validateConfig(raw) {
@@ -204,6 +165,7 @@ const DEFAULTS = {
   lanes: [],
   fallbackLane: null,
   releaseRunsAll: true,
+  heavySlots: 2,
   env: { pass: [] },
   ui: null, // no UI: no screenshot lane, no look step
   runtime: { paths: [], protected: [], docsMap: {}, scanRoots: [] },
@@ -217,6 +179,7 @@ const DEFAULTS = {
   modes: { default: "Normal", awayLengths: [1, 3, 5], morning: "08:00", awayPriority: "below-normal" },
   playbook: { team: "docs/rules/team-playbook.md", owner: "docs/rules/owner-playbook.md" },
   ...structuredClone(TOOLS.DEFAULTS),
+  ...structuredClone(Workflow.DEFAULTS),
   references: [],
   referencesRejected: [],
   referenceMaxAgeDays: 180, merge: { trainMax: 6, trainWaitMinutes: 15 }, learn: require("./config-learn").DEFAULTS, handoff: require("./config-handoff").DEFAULTS, ...structuredClone(PLANNER.DEFAULTS),
@@ -232,7 +195,9 @@ function withDefaults(raw) {
   config.branches.protected ??= [...new Set([config.branches.live, config.branches.base])];
   if (["away", "night"].includes(String(config.modes.default).toLowerCase())) config.modes.default = "Normal"; // Away is time-boxed (awayUntil), never a default
   config.lanes = config.lanes.map((lane) => ({ lock: true, lockWaitSeconds: 1800, ...lane }));
-  return config;
+  // Glob lanes opt into file caching; an explicit releaseRunsAll still forces every test on --all.
+  if (raw.releaseRunsAll === undefined && [...config.lanes, ...config.extensions.filter((one) => one.kind === "lane")].some((lane) => lane.testGlob)) config.releaseRunsAll = false;
+  return Workflow.defaults(config);
 }
 
 /** The config of the project at `root` with its defaults; null without a config file; a ConfigError when invalid */
@@ -250,7 +215,7 @@ function loadConfig(root) {
 function parseConfig(text, where = CONFIG_FILE) {
   let raw;
   try { raw = JSON.parse(text.replace(/^\uFEFF/, "")); } catch (error) { throw new ConfigError(`${where} is not valid JSON (${error.message})`); }
-  if (isObject(raw)) for (const step of require("./migrations").MIGRATIONS.filter((one) => one.to >= 5 && one.to > (raw.version ?? 1) && one.config).sort((a, b) => a.to - b.to)) raw = step.config(raw); // an older file before its update (#300 on)
+  if (isObject(raw)) for (const step of require("./migrations").MIGRATIONS.filter((one) => one.to >= 5 && one.to > (raw.version ?? 1) && one.config).sort((a, b) => a.to - b.to)) raw = step.config(raw, { glob: false }); // an older file before its update (#300 on)
   const errors = validateConfig(raw);
   if (errors.length) throw new ConfigError(`${where}: ${errors.join("; ")}`, errors);
   return withDefaults(raw);

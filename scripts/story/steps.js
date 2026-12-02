@@ -1,5 +1,5 @@
-// To-dos share one representation and one cap across the step/task aliases. A step is typed (#313): `todo`,
-// `question` (its `answer` clears its needs-you line) or `parked` (`story`: where it went); 10 open at most.
+// Typed steps (#438): tasks serve a Done-when line, questions wait for an answer; 10 open at most.
+// Parked is a resolution, never a step type.
 // Tests: test/journeys/story-types.test.js, test/story-management-rules.test.js.
 const { clean, clip, iso, refused } = require("./text");
 const { resolution } = require("./management");
@@ -15,9 +15,9 @@ const askLine = (id) => `Answer step ${id}:`;
 const isRoundCap = (step) => step?.type === "question" && /^Round cap: #\d+/.test(step.text);
 const capRefusal = (id, step) => `#${id}.${step.id} is a round-cap question: answer it (trickster story answer ${id}.${step.id} "more|accept|split|drop")`;
 
-function makeStep(id, value, { now, stage, done = false, by = "claude", type = "todo" } = {}) {
+function makeStep(id, value, { now, done = false, by = "claude", type = "task", serves } = {}) {
   const text = clean(value);
-  return { id, type, text,...(type === "question" ? { answer: null } : {}), done, at: iso(now), addedAt: iso(now), stage,
+  return { id, type, text, ...(type === "question" ? { answer: null } : serves === undefined ? {} : { serves: Number(serves) }), done, at: iso(now), addedAt: iso(now),
     ...(done ? { doneBy: by, doneAt: iso(now), resolution: resolution("done", {}, by, now) } : {}) };
 }
 
@@ -43,19 +43,27 @@ function answerStep(item, steps, at, value, { now, by }) {
 }
 
 /** change: { add, done, question } adds a step; { step, done } ticks or unticks it; { step, answer } answers a question */
-function changeStep(item, change, { now, by = "claude" } = {}) {
+function changeStep(item, change, { now, by = "claude", agent = false, lines = item.doneWhen || [] } = {}) {
   const steps = [...(item.steps || [])];
   let nextStep = item.nextStep || Math.max(1, ...steps.map((step) => step.id + 1));
   let { needs } = item;
   if (change.add !== undefined) {
+    if (agent) return refused(403, `Agents add ideas, not steps: story idea "<text>" --from ${item.id}`);
+    const type = change.type || (change.question ? "question" : "task");
+    if (!["task", "question"].includes(type)) return refused(400, "Usage: story step add <id> task|question \"<text>\" [--serves <n>]");
     const text = clean(change.add);
     if (!text) return refused(400, "Write the step first");
     if (require("./migrate-steps").AGENT_REPORT.test(text)) return refused(400, `A report is not a step: trickster story log ${item.id} --kind report --role <agent> --verdict <verdict> "<text>"`);
+    if (require("./migrate-steps").IDEA.test(text)) return refused(400, `An idea is not a step: story idea "<text>" --from ${item.id}`);
     if (tooLong(text)) return refused(400, tooLong(text));
     if (!change.done && openSteps(steps) >= MAX_OPEN) return refused(400, tooMany(item.id));
-    const step = makeStep(nextStep++, change.add, { now, by, stage: item.stage, done: Boolean(change.done), type: change.question ? "question" : "todo" });
+    const serves = Number(change.serves);
+    if (type === "task" && (!Number.isInteger(serves) || serves < 1 || serves > lines.length)) {
+      return refused(400, `A task serves a Done-when line: --serves <1-n> (#${item.id} has: ${lines.map((line, at) => `${at + 1}. ${line}`).join("; ") || "no lines"})`);
+    }
+    const step = makeStep(nextStep++, text, { now, by, done: Boolean(change.done), type, ...(type === "task" ? { serves } : {}) });
     steps.push(step);
-    if (change.question) needs = [needs, `${askLine(step.id)} ${clip(text, 160)}`].filter(Boolean).join("\n");
+    if (type === "question") needs = [needs, `${askLine(step.id)} ${clip(text, 160)}`].filter(Boolean).join("\n");
   } else {
     const at = steps.findIndex((step) => step.id === Number(change.step));
     if (at < 0) return refused(404, `No step ${change.step} in #${item.id}`);

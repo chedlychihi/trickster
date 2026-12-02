@@ -56,10 +56,11 @@ test("2. Note: save over another answers was, Undo brings it back; clear, Undo b
   assert.equal(where.item(PANEL).steps[2].resolution.kind, "wont-do");
 });
 
-test("3. Edit: title, Done when, milestone, parent and branch in one Save; before holds the old values; Undo puts each back; no stage change", async (t) => {
+test("3. Edit: title, Done when, milestone and parent in one Save; branch replacement refused; Undo puts each back", async (t) => {
   const { where, dashboard, send } = await setup(t);
   const old = where.item(PANEL);
-  const fields = { title: "Panel story two", doneWhen: ["One line", "Two lines"], milestone: "v2", parent: null, branch: `${BRANCH}-two` };
+  await refused(send(PANEL, "edit", { fields: { branch: `${BRANCH}-two` } }), 409, /one story, one PR/);
+  const fields = { title: "Panel story two", doneWhen: ["One line", "Two lines"], milestone: "v2", parent: null, branch: BRANCH };
   const saved = ok(await send(PANEL, "edit", { fields }));
   const now = where.item(PANEL);
   assert.deepEqual([now.title, now.doneWhen, now.milestone, now.parent ?? null, now.link.branch, now.stage], [...Object.values(fields), "building"]);
@@ -86,48 +87,32 @@ test("4. Add a png: the file in <state>/pictures, { path, by: you } on the story
   assert.ok(got.body.equals(PNG), "its bytes, raw");
 });
 
-test("5. Move then Undo last move from the panel: the stage back, both moves by you; no button after Inbox, Done or an accepted triage move", async (t) => {
+// #438 Fix 7: a stage is a flag or a resolution (inbox, todo, hold, done); the rest follow the branch and the PR, so a page
+// can no longer move a story to Checks and has no "Undo last move" button or route (the move log and refused moves are gone).
+test("5. The Move form posts a flag move; a stage that follows the branch is refused; no Undo last move button is drawn", async (t) => {
   const { where, dashboard, send } = await setup(t);
-  ok(await send(PANEL, "stage", { stage: "checks" }));
-  const panel = panelOf(await storyPage(dashboard, PANEL), PANEL);
-  assert.match(panel, /data-stage-undo/);
-  const aside = first(await storyPage(dashboard, PANEL), "<aside\\b[^>]*data-story-panel", "aside");
-  ok(await post(dashboard, `/api/stories/${PANEL}/stage`, { stage: "building", expect: attr(aside, "data-updated") }));
-  assert.equal(where.item(PANEL).stage, "building");
-  assert.deepEqual(where.item(PANEL).stageLog.slice(-2).map((entry) => [entry.stage, entry.by]), [["checks", "you"], ["building", "you"]]);
+  await refused(send(PANEL, "stage", { stage: "checks" }), 400, /^A stage is one of: inbox, todo, hold, done/);
+  assert.equal(where.item(PANEL).stage, "building", "untouched");
   ok(await send(4, "stage", { stage: "inbox" }));
+  assert.equal(where.item(4).stage, "inbox");
   ok(await post(dashboard, "/api/inbox/24/triage", { exit: "accept", main: 2, expect: where.item(24).updatedAt }));
-  for (const id of [4, 24, 16]) assert.doesNotMatch(panelOf(await storyPage(dashboard, id), id), /data-stage-undo/, `#${id}`);
+  for (const id of [PANEL, 4, 24, 16]) assert.doesNotMatch(panelOf(await storyPage(dashboard, id), id), /data-stage-undo/, `#${id}`);
 });
 
-test("5b. Undo last move is story undo (#376): a forced fact with why undo; refused once the story changed after its last move", async (t) => {
+test("5b. The Undo last move route is gone (story undo is gone): 404 with or without the page's headers; nothing written", async (t) => {
   const { where, dashboard, send } = await setup(t);
-  const forced = () => fs.readFileSync(path.join(where.dir, "facts.jsonl"), "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line)).filter((one) => one.kind === "forced");
-  const moved = ok(await send(PANEL, "stage", { stage: "checks" }));
-  const undone = ok(await post(dashboard, `/api/stories/${PANEL}/undo`, { expect: moved.updatedAt }, BROWSER));
-  assert.equal(undone.item?.stage ?? where.item(PANEL).stage, "building");
-  assert.equal(where.item(PANEL).stage, "building");
-  assert.equal(forced().at(-1)?.data?.why, "undo");
-  assert.equal(where.item(PANEL).stageLog.at(-1).why, "undo");
-  ok(await send(PANEL, "stage", { stage: "checks" }));
-  ok(await send(PANEL, "note", { text: "Changed after the move" }));
-  const count = forced().length;
-  await refused(post(dashboard, `/api/stories/${PANEL}/undo`, { expect: where.item(PANEL).updatedAt }, BROWSER), 409, /changed after its last move/);
-  assert.equal(where.item(PANEL).stage, "checks");
-  assert.equal(forced().length, count, "no forced fact");
-});
-
-test("5c. Undo last move from outside the page (#376): the token alone, or without Sec-Fetch-Site, is 403; nothing written", async (t) => {
-  const { where, dashboard, send } = await setup(t);
-  const moved = ok(await send(PANEL, "stage", { stage: "checks" }));
+  const moved = ok(await send(4, "stage", { stage: "inbox" }));
   const facts = fs.readFileSync(path.join(where.dir, "facts.jsonl"), "utf8");
-  await refused(h.ask(dashboard, `/api/stories/${PANEL}/undo`, { method: "POST", token: TOKEN, body: { expect: moved.updatedAt } }), 403);
-  await refused(post(dashboard, `/api/stories/${PANEL}/undo`, { expect: moved.updatedAt }), 403);
-  assert.equal(where.item(PANEL).stage, "checks");
+  const list = fs.readFileSync(path.join(where.dir, "stories.json"), "utf8");
+  await refused(post(dashboard, `/api/stories/4/undo`, { expect: moved.updatedAt }, BROWSER), 404);
+  await refused(post(dashboard, `/api/stories/4/undo`, { expect: moved.updatedAt }), 404);
+  await refused(h.ask(dashboard, `/api/stories/4/undo`, { method: "POST", token: TOKEN, body: { expect: moved.updatedAt } }), 404);
+  assert.equal(where.item(4).stage, "inbox");
   assert.equal(fs.readFileSync(path.join(where.dir, "facts.jsonl"), "utf8"), facts, "no forced fact");
+  assert.equal(fs.readFileSync(path.join(where.dir, "stories.json"), "utf8"), list, "the list is untouched");
 });
 
-test("6. Each Undo posts its inverse with the answer's updatedAt and the story ends as before the action", async (t) => {
+test("6. Each Undo posts its inverse (the stage move has none now) with the answer's updatedAt and the story ends as before the action", async (t) => {
   const { where, dashboard, send } = await setup(t);
   const strip = (item) => JSON.parse(JSON.stringify({ ...item, updatedAt: 0, touchedAt: 0, stageLog: 0, log: 0, changedByYou: 0, order: 0, note: item.note?.text, steps: item.steps.map(({ at, doneAt, doneBy, resolution, ...one }) => ({ ...one, resolution: resolution?.kind })) }));
   const start = strip(where.item(PANEL));
@@ -138,8 +123,6 @@ test("6. Each Undo posts its inverse with the answer's updatedAt and the story e
   ok(await post(dashboard, `/api/stories/${PANEL}/edit`, { fields: edit.before, expect: edit.updatedAt }));
   const note = ok(await send(PANEL, "note", { text: "Other" }));
   ok(await post(dashboard, `/api/stories/${PANEL}/note`, { text: note.was, expect: note.updatedAt }));
-  const moved = ok(await send(PANEL, "stage", { stage: "checks" }));
-  ok(await post(dashboard, `/api/stories/${PANEL}/stage`, { stage: moved.from, expect: moved.updatedAt }));
   assert.deepStrictEqual(strip(where.item(PANEL)), start, "every value restored (key order is irrelevant)");
   assert.equal(where.item(PANEL).needs, "Which colour for the pill?\nThe second line", "the needs text byte-identical, newline kept");
   const fresh = ok(await send(4, "note", { text: "First note" }));
@@ -183,8 +166,8 @@ test("Refused Edits: the shape check per key, the story rules, the fact-decided 
   await refused(edit({ title: 5 }), 400, /^Edit: title must be a string$/);
   await refused(edit({ title: "x".repeat(121) }), 400, /^A title is 120 characters at most \(the rest goes in its details\)$/);
   await refused(edit({ doneWhen: ["1", "2", "3", "4", "5", "6"] }), 400, /^Done when needs at most 5 nonempty lines, each at most 120 characters$/);
-  await refused(edit({ pr: 42 }), 409, /^#27 pr follows from pr-opened: record a fact, or --force "<reason>"$/);
-  await refused(edit({ kind: "fix" }), 409, /^#27's kind is fixed \(feature\): it has a job card/);
+  await refused(edit({ pr: 42 }), 409, /^#27 is linked to PR #41: one story, one PR\./);
+  await refused(edit({ kind: "fix" }), 409, /^#27's kind is fixed \(feature\): it has an agent started on it/);
   assert.equal(snapshot(where), saved);
 });
 

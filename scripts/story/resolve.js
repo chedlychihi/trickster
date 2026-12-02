@@ -17,16 +17,17 @@ function resolve(list, ref, kind, fields = {}, { by = "you", now, agent = false,
   if (away || (agent && kind === "wont-do")) return require("./inbox").proposal(list, item, `${kind}${step ? ` step ${step.id}` : ""}: ${fields.reason || item.title}`, { by, now });
   const open = !step && M.openSteps(item);
   if (open) return refused(409, open);
-  const data = { kind, ...(step ? { step: step.id, stepText: step.text, ...(step.details ? { stepDetails: step.details } : {}), stepAddedAt: step.addedAt || step.at } : {}) };
+  const data = { kind, ...(step ? { step: step.id, stepType: step.type, serves: step.serves, stepText: step.text, ...(step.details ? { stepDetails: step.details } : {}), stepAddedAt: step.addedAt || step.at } : {}) };
   if (["moved", "duplicate"].includes(kind)) {
     if (fields.to === undefined) return refused(400, `${kind} needs --to <story>`);
     const target = S.find(list, fields.to);
     if (target.error) return target;
     if (target.item.id === item.id) return refused(400, "Resolve into another story");
-    if (step && kind === "moved") {
+    if (step && kind === "moved" && target.item.stage !== "inbox") {
       if (target.item.stage === "done") return refused(400, "Move a step to an open story");
-      const checked = require("./steps").changeStep(target.item, { add: step.details || step.text }, { by, now });
+      const checked = require("./steps").changeStep(target.item, { add: step.details || step.text, type: step.type, serves: fields.serves || 1 }, { by, now, lines: target.item.doneWhen?.length ? target.item.doneWhen : list.items.find((one) => one.id === target.item.parent)?.doneWhen || [] });
       if (checked.error) return checked;
+      data.serves = checked.item.steps.at(-1).serves;
     }
     data.to = target.item.id;
   }
@@ -38,7 +39,7 @@ function resolve(list, ref, kind, fields = {}, { by = "you", now, agent = false,
       const merges = facts.filter((fact) => fact.kind === "merged" && require("./sync").localIdOf(fact, clone) === item.id);
       const merge = merges.at(-1);
       const pr = fields.pr === undefined ? merge?.data?.pr : Number(fields.pr);
-      if (!merge || merge.data?.pr !== pr || merge.data?.part || require("./extras").stillOpen(item, { number: pr })) return refused(409, "Done needs the story's last part merge fact, or --no-pr --reason");
+      if (!merge || merge.data?.pr !== pr || (item.link?.pr && item.link.pr !== pr)) return refused(409, "Done needs the story's merge fact, or --no-pr --reason");
       data.pr = pr;
     }
   }

@@ -46,7 +46,7 @@ function refusal(hook, input) {
     return null;
   }
   const branch = currentBranch();
-  if (!guarded.includes(branch)) return null;
+  if (!guarded.includes(branch)) return hook === "pre-commit" ? require("./checks/staged-lint").stagedLint(top) : null;
   if (hook === "pre-merge-commit") return `Merge refused: you are on ${branch}, which is protected (${names}). Merge through a pull request instead.`;
   return `Commit refused: you are on ${branch}, which is protected (${names}). Start a branch: git switch -c ${prefixes[0] || "feature"}/<name> origin/${base}, then open a PR.`;
 }

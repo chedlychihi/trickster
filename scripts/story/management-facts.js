@@ -19,15 +19,14 @@ function applyOwn(item, fact, now) {
     const resolution = M.resolution(data.kind, data, by, at);
     if (data.step !== undefined) {
       if (!next.steps.some((step) => step.id === Number(data.step)) && data.stepText) {
-        const restored = require("./steps").makeStep(Number(data.step), data.stepDetails || data.stepText, { now: at, stage: next.stage });
+        const restored = require("./steps").makeStep(Number(data.step), data.stepDetails || data.stepText, { now: at, type: data.stepType || "task", serves: data.serves });
         next.steps = [...next.steps, { ...restored, addedAt: data.stepAddedAt || restored.addedAt }];
         next.nextStep = Math.max(next.nextStep || 1, Number(data.step) + 1);
       }
       next.steps = next.steps.map((step) => {
         if (step.id !== Number(data.step)) return step;
         const { doneAt, doneBy, ...rest } = step;
-        // a step parked on another story is a `parked` step naming it (#313)
-        const parked = data.kind === "parked" && data.to !== undefined ? { type: "parked", story: Number(data.to) } : {};
+        const parked = data.kind === "parked" && data.to !== undefined ? { story: Number(data.to) } : {};
         return { ...rest, ...parked, done: data.kind !== "parked", ...(data.kind !== "parked" ? { doneBy: by, doneAt: iso(at) } : {}), resolution };
       });
     } else {
@@ -36,6 +35,8 @@ function applyOwn(item, fact, now) {
     }
   }
   if (fact.kind === "triaged") {
+    delete next.expiresAt;
+    if (data.exit !== "snooze") delete next.inbox;
     delete next.snoozeUntil;
     delete next.snoozeOn;
     delete next.snoozeSeen;
@@ -69,7 +70,8 @@ function related(list, source, fact, counts, now) {
   return { ...list, items: list.items.map((item) => {
     if (fact.kind === "main-merged" && item.parent === source.id) return M.touch({ ...item, parent: Number(data.into) }, at);
     if (transfer && item.id === Number(transfer)) {
-      const added = require("./steps").changeStep(item, { add: text }, { by: fact.by, now: at });
+      if (item.stage === "inbox") return item;
+      const added = require("./steps").changeStep(item, { add: text, type: data.stepType || "task", serves: data.serves || 1 }, { by: fact.by, now: at, lines: item.doneWhen?.length ? item.doneWhen : list.items.find((one) => one.id === item.parent)?.doneWhen || [] });
       return added.item ? M.touch(added.item, at) : item;
     }
     if (duplicate && item.id === Number(duplicate)) {

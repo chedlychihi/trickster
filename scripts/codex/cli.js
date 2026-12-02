@@ -14,8 +14,11 @@ function askTerminal(question) {
   });
 }
 
-async function confirmed(id, yes, { err, isTTY, ask }) {
-  err(WARNING(id));
+const PARTIAL = (id) => `trickster codex collect --partial applies the job's changes as one wip commit without running its tests (the next check does). Review the Changes view (the diff, dashboard /codex/${id}/changes) first.`;
+const DISCARD = "trickster codex discard closes the job and applies nothing; its clone and report are kept aside, the branch is untouched.";
+
+async function confirmed(id, yes, { err, isTTY, ask }, what = "collect") {
+  err(what === "discard" ? DISCARD : what === "partial" ? PARTIAL(id) : WARNING(id));
   if (yes) return true;
   if (!isTTY) { err("Refused: pass --yes once you have reviewed the Changes, or answer in your own terminal."); return false; }
   if (String(await ask("Type yes to run it: ") ?? "").trim() === "yes") return true;
@@ -29,13 +32,15 @@ async function main(args, { root = process.cwd(), env = process.env, out = conso
     const config = loadConfig(root) || withDefaults({});
     if (!settings(config, env).enabled) { out("Codex is off; nothing done."); return 0; }
     const [command, id, ...options] = args;
-    if (!["run", "collect"].includes(command) || !id) throw new Error("Usage: trickster codex run <story> [--timeout-minutes N] | collect <story> [--yes]");
+    if (!["run", "collect", "discard"].includes(command) || !id) throw new Error("Usage: trickster codex run <story> [--timeout-minutes N] | collect <story> [--partial] [--yes] | discard <story> [--yes]");
     const runOptions = options.length === 2 && options[0] === "--timeout-minutes";
-    const collectOptions = options.length === 1 && options[0] === "--yes";
-    if (options.length && !(command === "run" ? runOptions : collectOptions)) throw new Error("Unknown Codex option");
-    if (command === "collect" && !await confirmed(id, collectOptions, { err, isTTY, ask })) return 1;
+    const flags = options.every((one) => one === "--yes" || (one === "--partial" && command === "collect")) ? options : null;
+    if (options.length && !(command === "run" ? runOptions : flags)) throw new Error("Unknown Codex option");
+    const partial = command === "collect" && flags.includes("--partial");
+    if (command !== "run" && !await confirmed(id, flags.includes("--yes"), { err, isTTY, ask }, command === "discard" ? "discard" : partial ? "partial" : "collect")) return 1;
     const done = command === "run" ? await require("./jobs").run(root, id, { env, timeoutMinutes: runOptions ? Number(options[1]) : undefined })
-      : await require("./collect").collect(root, id, { env });
+      : command === "discard" ? await require("./partial").discard(root, id, { env })
+        : partial ? await require("./partial").partial(root, id, { env }) : await require("./collect").collect(root, id, { env });
     if (done.off) out("Codex is off; nothing done.");
     else if (done.state === "red") { err(`Codex red: ${done.reason}; report ${done.report}`); return 1; }
     else out(`Codex ${done.state}: #${done.id}, ${done.branch}; worktree ${done.worktree}; report ${done.report}`);

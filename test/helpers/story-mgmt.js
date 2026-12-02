@@ -19,11 +19,12 @@ function storyProject(t, config = {}, env = {}) {
     facts: () => read("facts.jsonl").split("\n").filter(Boolean).map((line) => JSON.parse(line)),
     /** the command must succeed (its stderr in the failure) */
     ok(...args) { const done = run(...args); if (done.status !== 0) throw new Error(`story ${args.join(" ")}: exit ${done.status}: ${done.stderr}`); return done.stdout; },
-    /** the story or Inbox item with this title: the whole item */
-    byTitle(title) { return this.list().items.find((item) => item.title === title); },
+    /** the story or Inbox item with this title: the whole item, its derived fields (stage, history, closedBy) read through the store */
+    byTitle(title) { return this.derived().find((item) => item.title === title); },
+    derived() { return require("../../scripts/story/store").openStore(p.main).read().items; },
     /** a story or Inbox item or main story added by its command; its number */
     id(title) { const item = this.byTitle(title); if (!item) throw new Error(`no item titled "${title}" in stories.json`); return item.id; },
-    item(id) { return this.list().items.find((item) => item.id === Number(id)); },
+    item(id) { return this.derived().find((item) => item.id === Number(id)); },
   };
 }
 

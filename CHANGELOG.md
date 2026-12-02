@@ -59,10 +59,11 @@ Story list safety (#376, `docs/specs/switch-part-b.md`): every write that change
 `<state>/backups/list/` (the last 50, plus 14 daily copies, `daily/<day>.json`; a link there is never followed); `story
 restore` lists them, `story restore <copy>` checks one against its manifest, keeps the current list, keeps the stories
 the copy lacks (unless removed or merged since; it names them) and reconciles it with the facts (facts.jsonl never replaced).
-A move logs its `from` and `before`; `story log <id>` shows "from → to", `story log --refused` the open refused moves;
-`story undo <id>` puts the last move back by a forced fact (refused after a later change, and for a subagent by the call
-log too); the dashboard's Undo last move calls it (from the page only). The undone stage stays open to typed moves.
-An automatic move to Done needs a merge or a reasoned resolution; a saved job card stands in for Building's branch; the
+A story's stage is derived since #438 (`stageOf`: the inbox and hold flags, a resolution or a merged PR, an open PR, a
+branch ahead of the base, else To do; the latest fact gives the display word tests, building, checks or your look), never
+stored: `story set --stage`, `story undo`, the move log and refused moves are gone; `story hold <id> "<why>"` and `story resume
+<id>` set the flag, `story log <id>` shows the stages the facts took it through. The watcher writes
+`<state>/view.json` (PR states, branch heads and commits ahead); a view over 10 minutes old shows its age. The
 watcher clears a builder or test-writer absent from the running agents for 10 minutes. Done stories older than
 `stories.doneDays` (14) leave `story list` (`--all` shows them) and the dashboard's Done lists; `story orchestrate` and
 the In flight band print "Idle slot: #<id> is ready" per free builder slot (Light 0, Normal 2, Turbo 3, Away 1).
@@ -102,7 +103,7 @@ work by main story; session start and the hand-off print the same digest and war
 `/today` return 404. `dashboard.wip` sets advisory column limits (1–99); `dashboard.stageHints` overrides column hints
 (up to 120 characters). The implementation is under acceptance checks; supplied-test conflicts and the Windows
 process-tree and visual checks remain open. Dashboard part 4 (#75) draws the story panel whole (head, chips, stepper,
-Next line, Answer box, Done when, Steps, Move log with Undo last move, Log by stage, PR and last check, hand-off card,
+Next line, Answer box, Done when, Steps, Move log, Log by stage, PR and last check, hand-off card,
 pictures, your note, Edit dialog) and lets you answer, tick or add a step, save or clear the note, edit, add a picture
 and move a story from it, each change but the answer with an Undo toast; cards show their pictures. Linked stories
 (#222): lane heads and Flat main-story cards show the sub-stories bar and `d of t done`, cards outside a lane carry the
@@ -118,7 +119,7 @@ Test quality (#63): rule `test-quality` guides tests and `doctor --audit` ratche
 stopped, temp folders not removed and missing timeouts. Lanes share per-user machine locks across worktrees in
 `<home>/.trickster/locks/` (`TRICKSTER_LOCKS_DIR` moves it; an acquire removes dead lanes' locks): a waiter names the holder, then reuses a matching green cache result or runs once.
 `lanes[].lock` defaults to `true`, `lanes[].lockWaitSeconds` to 1800; update removes the retired `lanes[].retry` key.
-Codex run, collect, the ship check and a bare `trickster check` share heavy-job slots: Light/Night 1, Normal/Turbo 2,
+Codex run, collect, the ship check and a bare `trickster check` and the merge gate share heavy-job slots: `heavySlots` (1-8, default 2; 1 in Light mode),
 using the clone's mode (a bare check waits with "Waiting for a heavy slot (<n> in use)"; ship's own check takes none).
 One clone's ships waiting for a slot take it in the planner's rank (no story or off the path: after, in request order);
 `trickster ship --queue` lists them (#375). A cached `node --test <files>` lane (the approval's test-file shape) skips each
@@ -203,7 +204,10 @@ settings.
 
 ## Earlier
 
-**Status:** phases 1-4, phase 5a (lane engine), 5b1 (light check, ship queue, merge gate and runs), 5b2 (release
+**Status:** #438 (workflow simplification, config format 8, [spec](docs/specs/workflow-simplify.md) and
+[part 2](docs/specs/workflow-simplify-part2.md)): one story, one PR; typed steps; findings as ideas that expire; derived
+stages; lane globs and a faster pre-commit lint; the small route by default; a scope lock during a batch (`story batch
+done`) and a short session start. Phases 1-4, phase 5a (lane engine), 5b1 (light check, ship queue, merge gate and runs), 5b2 (release
 run, screenshot lane, PR checks), 5c (standalone checks), 6 (dashboard), 7 (optional Codex), 8 (installer and update)
 and 9 (generic import). Story management PR 1 (#22): model and verbs built (main stories, milestones, Inbox exits,
 resolutions, log and Done when). PR 2: `trickster update` sorts the old list once (format 2: notes and decisions to a
@@ -274,7 +278,10 @@ UI stories without targets get 2-3 drawn options before the spec is final; visua
   failing, pending or missing, or checks that cannot be read.
 
 Phase 7 adds `trickster codex run <story> [--timeout-minutes N]` (default `codex.timeoutMinutes`, else 45) and
-`trickster codex collect <story>` (it frees `codex.lock` while its lanes run).
+`trickster codex collect <story>` (it frees `codex.lock` while its lanes run). `codex collect <story> --partial` applies a done or red (timed-out) job as one
+`wip: #<id> Codex run <n>` commit without the final tests (no slot; the next check runs them); `codex discard <story>` closes it
+with nothing applied (clone and report kept aside); both need `--yes` or a typed yes and refuse a live runner.
+`story card save` over 4 `## Build` items prints `too big for a night` and a `story add --parent` split; `check --light` also audits the changed files.
 `codex.enabled: "auto"` finds Codex on PATH with setup's detector; `true` requires it, `false` makes every Codex
 command print "Codex is off" and exit 0. `codex.worktreeRoot` defaults to `<home>/codex-wt` and must be outside the
 source repository. Each job gets a full local clone of its story branch (without a local branch, of `origin/<base>`,

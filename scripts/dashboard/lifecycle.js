@@ -12,7 +12,7 @@ const placeOf = (stage) => (stage === "todo" ? "inbox" : stage);
 /** The step a story is on: its stage's (or the extension stage it waits in); on hold, the last stage its log names */
 function positionOf(story, steps, waiting) {
   if (waiting) return steps.findIndex((step) => step.id === waiting);
-  const stage = story.stage === "hold" ? [...(story.stageLog || [])].reverse().find((entry) => entry.stage !== "hold")?.stage : story.stage;
+  const stage = story.stage === "hold" ? [...(story.history || [])].reverse().find((entry) => entry.stage !== "hold")?.stage : story.stage;
   return steps.findIndex((step) => step.id === placeOf(stage));
 }
 
@@ -23,7 +23,7 @@ function stepper(story, { stages = STAGES, waiting = null } = {}) {
   const steps = stepsOf(stages);
   const hold = story.stage === "hold";
   const at = positionOf(story, steps, waiting);
-  const log = story.stageLog || [];
+  const log = story.history || [];
   const cells = steps.map((step, index) => {
     const state = index < at || (hold && index === at) ? "done" : index === at ? "now" : "todo";
     const start = log.findIndex((entry) => placeOf(entry.stage) === step.id);

@@ -68,15 +68,15 @@ test("milestones: story set --milestone, and story milestones prints done of tot
 
 test("steps are to-dos: the text stored whole (#345); task, tick and untick are aliases; the log keeps decisions", (t) => {
   const p = storyProject(t);
-  p.ok("add", "Cart");
+  p.ok("add", "Cart", "--done-when", "it works");
   const long = `Wire the order form to the payment service ${"and then check the totals ".repeat(4)}end`;
   assert.ok(long.length > 120 && long.length < 200);
-  p.ok("step", "1", long);
+  p.ok("step", "add", "1", "task", long, "--serves", "1");
   assert.equal(p.item(1).steps[0].text, long, "stored whole, never cut");
   assert.equal(p.item(1).steps[0].details, undefined);
-  p.ok("step", "1", "short one");
+  p.ok("step", "add", "1", "task", "short one", "--serves", "1");
   assert.equal(p.item(1).steps[1].details, undefined);
-  p.ok("task", "1", "via the task alias");
+  p.ok("step", "add", "1", "task", "via the task alias", "--serves", "1");
   assert.deepEqual(p.item(1).steps.map((step) => step.text).slice(1), ["short one", "via the task alias"]);
   assert.ok(!p.item(1).tasks?.length, "tasks merge into steps");
   p.ok("tick", "1", "3", "--by", "builder");
@@ -99,10 +99,10 @@ test("steps are to-dos: the text stored whole (#345); task, tick and untick are 
 
 test("the stale clock: touchedAt moves with a step, a log entry, a fact or a set, and not with a read", (t) => {
   const p = storyProject(t);
-  p.ok("add", "Clocked");
+  p.ok("add", "Clocked", "--done-when", "it works");
   const stamps = [p.item(1).touchedAt];
   assert.ok(Date.parse(stamps[0]) > 0, "a new story is touched");
-  for (const args of [["step", "1", "one"], ["log", "1", "--kind", "note", "n"], ["fact", "1", "built", "--force", "test setup: no tool wrote it"], ["set", "1", "--about", "x"]]) {
+  for (const args of [["step", "add", "1", "task", "one", "--serves", "1"], ["log", "1", "--kind", "note", "n"], ["fact", "1", "built", "--force", "test setup: no tool wrote it"], ["set", "1", "--about", "x"]]) {
     const before = Date.parse(p.item(1).touchedAt);
     const wait = Date.now() + 15;
     while (Date.now() < wait); // the clock must tick between two writes

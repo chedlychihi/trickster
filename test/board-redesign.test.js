@@ -25,6 +25,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { legacyMove } = require("./helpers/stage-moves");
 const { board3, serve, ask, byAttr, oneByAttr, attr, text, stamp, HOUR, DAY, lib } = require("./helpers/board3");
 const { project, minimalConfig, PIN } = require("./helpers/project");
 const { devAfter } = require("./helpers/dev-pin");
@@ -46,7 +47,7 @@ function small(t, { todo = 1, stages = [], config = {} } = {}) {
   const store = lib("story", "store.js").openStore(where.main);
   const { addStory, setStory } = lib("story", "stories.js");
   const add = (title) => store.change((list) => addStory(list, { title, kind: "feature", doneWhen: ["x"] }, { by: "claude", config: store.config })).item.id;
-  const move = (id, stage, fields = {}) => store.change((list) => setStory(list, String(id), { stage, ...fields }, { by: "claude", config: store.config }));
+  const move = (id, stage, fields = {}) => legacyMove(store, id, stage, fields);
   for (let i = 1; i <= todo; i += 1) add(`Next story ${i}`);
   for (const stage of stages) { const id = add(`In ${stage}`); move(id, "spec"); if (stage !== "spec") move(id, "building", { branch: `feature/a-${id}-x` }); }
   return { ...where, store, add, move };
@@ -141,7 +142,7 @@ test("empty columns are slim strips in place with their counts, legend muted; a 
   assert.equal(byAttr(page, "data-col", "spec").length, 0, "no Spec panel");
   assert.ok(byAttr(page, "data-col", "todo").length && byAttr(page, "data-col", "building").length);
   assert.match(attr(oneByAttr(page, "data-legend", "spec"), "class") || "", /\bmuted\b/);
-  where.move(where.add("Arrives in Spec"), "spec");
+  where.move(where.add("Arrives in Spec"), "tests");
   const after = await get(dashboard);
   assert.equal(byAttr(after, "data-col", "spec").length, 1, "Spec unfolds");
   assert.equal(byAttr(after, "data-empty-strip", "spec").length, 0);
@@ -235,6 +236,7 @@ test("idle slot: the In flight band says which ready story waits for a free buil
   const where = small(t, { todo: 2 });
   const { spawnSync } = require("node:child_process");
   const mode = (name) => assert.equal(spawnSync("git", ["config", "--local", "trickster.mode", name], { cwd: where.main, windowsHide: true, timeout: 30000 }).status, 0);
+  legacyMove(where.store, 1, "tests", { branch: "feature/a-1-x" }); // the branch is ahead of the base in the view: #1 is in work
   const written = where.store.record({ story: "1", kind: "tests-written", by: "test-writer", data: { branch: "feature/a-1-x", commit: "abc1234", failing: 1 } });
   assert.equal(written.error, undefined);
   // a builder on #2 holds one of Normal's two slots (and draws the band); the other is free

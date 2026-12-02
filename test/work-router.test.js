@@ -162,3 +162,15 @@ test("lens rules: windows-process and performance exist, hold their checklists a
   const skill = ["SKILL.md", "notice.md"].map((name) => read("skills", "orchestrate", name)).join("\n");
   for (const lens of ["windows-process", "performance"]) assert.ok(skill.includes(`Lens: ${lens}`), `orchestrate names the brief line Lens: ${lens}`);
 });
+
+// #438 Fix 6 (docs/specs/workflow-simplify-part2.md): the files whose change starts a process or guards a commit or a
+// lane approval route risky; the story CLI's own scripts stay normal.
+test("route rule (#438 Fix 6): scripts/git-guard.js, scripts/lib/process-start.js and scripts/lanes/approval*.js route risky", () => {
+  for (const file of ["scripts/git-guard.js", "scripts/lib/process-start.js", "scripts/lanes/approval.js", "scripts/lanes/approval-cache.js"]) {
+    assert.deepEqual(route([file], "- 3 changed lines"), { path: "risky", why: `risky: ${file}` }, file);
+  }
+});
+
+test("route rule (#438 Fix 6): scripts/story/** is normal", () => {
+  assert.equal(route(["scripts/story/sweep.js", "scripts/story/inbox.js"], "- a 200 line change").path, "normal");
+});

@@ -4,7 +4,7 @@
 //     30 part 1 Done · 31 part 2 Done · 32 part 3 Build, PR 161, agent builder (fix round) · 33 part 4 Merge, PR 159, no agent
 //     34 part 5 Build, a running Codex job · 35 part 6 To do · 36 part 7 To do
 //   main #29 Work router: 37 part 3 To do · 38 Loose work (no main, To do)
-//   goal batch ids: 32 33 34 35 37 4. Open PRs of the fake gh: 161, 159, 31 (#6's); #7's PR 12 and #9's PR 40 are not open.
+//   goal batch ids: 32 33 34 35 37 4. Open PRs of the fake gh: 161, 159, 31 (#6's), 808 (#8's: Your look is an open PR since #438 Fix 7); #7's PR 12 and #9's PR 40 are not open.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -36,11 +36,14 @@ async function truth(t, { github = true } = {}) {
   };
   const at = (ms) => ({ doneAt: stamp(ms), updatedAt: stamp(ms), resolution: { kind: "done", by: "you", at: stamp(ms) } });
   const S = "Self-maintaining stories part";
-  part(P.p1, `${S} 1: invariants`, P.main, { stage: "done", ...at(9 * 3600000) });
-  part(P.p2, `${S} 2: typed steps`, P.main, { stage: "done", ...at(8 * 3600000) });
-  part(P.p3, `${S} 3: facts by tools`, P.main, { stage: "building", link: { pr: 161, branch: "feature/a-313-p3" } });
-  part(P.p4, `${S} 4: whole step text`, P.main, { stage: "merge", link: { pr: 159, branch: "feature/a-345-whole-text" } });
-  part(P.p5, `${S} 5: merge path and caps`, P.main, { stage: "building", link: { pr: null, branch: "feature/a-346-merge-caps" } });
+  part(P.p1, `${S} 1: invariants`, P.main, { ...at(9 * 3600000) }); // Done by its resolution (#438 Fix 7)
+  part(P.p2, `${S} 2: typed steps`, P.main, { ...at(8 * 3600000) });
+  part(P.p3, `${S} 3: facts by tools`, P.main);
+  part(P.p4, `${S} 4: whole step text`, P.main);
+  part(P.p5, `${S} 5: merge path and caps`, P.main);
+  where.move(P.p3, "building", { pr: 161, branch: "feature/a-313-p3" });
+  where.move(P.p4, "merge", { pr: 159, branch: "feature/a-345-whole-text" });
+  where.move(P.p5, "building", { branch: "feature/a-346-merge-caps" });
   part(P.p6, `${S} 6: board cleanup sweep`, P.main);
   part(P.p7, `${S} 7: last bits`, P.main);
   part(P.r3, "Work router part 3: reviewers by route", P.router);
@@ -54,7 +57,7 @@ async function truth(t, { github = true } = {}) {
     where.git("remote", "add", "origin", "https://github.com/alice/shop.git");
     const open = (number) => ({ number, state: "OPEN", headRefName: `branch-${number}`, baseRefName: "main", statusCheckRollup: [] });
     const file = path.join(where.dir, "fake gh prs.json");
-    fs.writeFileSync(file, JSON.stringify([open(161), open(159), open(31)]));
+    fs.writeFileSync(file, JSON.stringify([open(161), open(159), open(31), open(808)]));
     withEnv(t, { TRICKSTER_GH: FAKE_GH, FAKE_GH_FILE: file, FAKE_GH_DOWN: "" });
   }
   const dashboard = await serve(t, where.main);

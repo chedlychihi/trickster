@@ -15,7 +15,7 @@ const screenshotCommand = (ui) => (ui.browser ? `${ui.screenshotLane.command} wi
 
 /** [{ name, command }] every lane a check could run, with its approvable command */
 function laneRows(config) {
-  const rows = allLanes(config).map((lane) => ({ name: lane.name, command: lane.command }));
+  const rows = allLanes(config).map((lane) => ({ name: lane.name, command: lane.command, ...(lane.testGlob ? { testGlob: lane.testGlob } : {}) }));
   if (config.ui?.screenshotLane) rows.push({ name: "screenshot", command: screenshotCommand(config.ui) });
   if (!DEFAULT_CHECK.test(config.prGate.localCheck)) rows.push({ name: "local-check", command: config.prGate.localCheck });
   return rows;
@@ -37,18 +37,19 @@ function unapprovedLanes(ctx, opts = {}) {
   const extras = !opts.lane && !plan.docsOnly; // the screenshot lane and a custom local-check follow the lanes
   const selected = new Set(plan.lanes.map((lane) => lane.name));
   const before = configAtBase(ctx.root, base);
-  const was = new Map((before ? laneRows(before) : []).map((row) => [row.name, row.command]));
+  const command = require("./globs").approvalCommand;
+  const was = new Map((before ? laneRows(before) : []).map((row) => [row.name, command(row)]));
   const passChanged = !before || passNames(before.env.pass).join() !== passNames(config.env.pass).join();
   return laneRows(config)
-    .filter((row) => selected.has(row.name) || (extras && ["screenshot", "local-check"].includes(row.name)) || passChanged || was.get(row.name) !== row.command)
-    .map((row) => ({ ...row, pass: passNames(config.env.pass), why: refusal(trust, row.command, config.env.pass, ctx.root) }))
+    .filter((row) => selected.has(row.name) || (extras && ["screenshot", "local-check"].includes(row.name)) || passChanged || was.get(row.name) !== command(row))
+    .map((row) => ({ ...row, pass: passNames(config.env.pass), why: refusal(trust, row.command, config.env.pass, ctx.root, row.testGlob) }))
     .filter((row) => row.why !== null);
 }
 
 /** The stop text: each lane, its command and its approve line; `footer` says who approves and what follows */
 function unapprovedText(rows, root, footer = "Approve them from the main conversation, then ship again. Agents never approve: report this list.") {
   return ["Unapproved lanes (the owner approves each in chat; Claude Code asks first):",
-    ...rows.flatMap((row) => [`- ${row.name}: ${row.command}${row.pass.length ? ` with env.pass ${row.pass.join(", ")}` : ""}${row.why ? ` ${row.why}` : ""}`, `  ${approveLine(row.name, root)}`]),
+    ...rows.flatMap((row) => [`- ${row.name}: ${row.command}${row.testGlob ? `; testGlob ${JSON.stringify(row.testGlob)}` : ""}${row.pass.length ? ` with env.pass ${row.pass.join(", ")}` : ""}${row.why ? ` ${row.why}` : ""}`, `  ${approveLine(row.name, root)}`]),
     footer].join("\n");
 }
 

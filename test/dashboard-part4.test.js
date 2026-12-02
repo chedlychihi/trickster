@@ -31,7 +31,7 @@ test("1. /story/<id> draws every section in the spec's order, Estimate and Techn
   assert.deepEqual([...at].sort((a, b) => a - b), at, "in the spec's order");
   for (const name of ["data-estimate", "data-technical"]) assert.doesNotMatch(first(panel, `<details\\b[^>]*${name}`, "details").slice(0, 200), /^<details\b[^>]*\bopen\b/, `${name} is folded`);
   const technical = JSON.parse(text(first(first(panel, "<details\\b[^>]*data-technical", "details"), "<pre\\b", "pre")));
-  assert.deepEqual(Object.keys(technical).sort(), ["factsDecided", "link", "resolution", "stageLog", "touchedAt"]);
+  assert.deepEqual(Object.keys(technical).sort(), ["link", "resolution", "touchedAt"]);
   assert.match(text(first(panel, "<details\\b[^>]*data-estimate", "details")), /^Estimate · \d+ min\b[\s\S]*\d+ min \(\d+-\d+\)/);
 });
 
@@ -70,7 +70,7 @@ test("4. Stepper: every configured stage with the extension in place, done / now
   assert.deepEqual(cells.map((cell) => attr(cell, "data-step")), ["inbox", "spec", "tests", "building", "checks", "look", "merge", "ext-sign-off", "done"]);
   assert.deepEqual(cells.map((cell) => attr(cell, "data-state")), ["done", "done", "done", "now", "todo", "todo", "todo", "todo", "todo"]);
   assert.match(text(cells[3]), /now/);
-  assert.match(text(cells[1]), /\d+ d/, "a done stage shows the time it took");
+  assert.match(text(cells[2]), /\d+ d/, "a done stage shows the time it took");
   const held = await panelFor(dashboard, 15);
   assert.match(text(held), /On hold · since \d/);
   assert.doesNotMatch(first(held, "<ol\\b[^>]*data-stepper", "ol"), /data-state="now"/);
@@ -122,24 +122,18 @@ test("7. Steps: 2/3, resolved steps without a box and their trail, done by, the 
   assert.match(full, /<input\b(?=[^>]*placeholder="Add a step")(?=[^>]*\bdisabled\b)(?=[^>]*title="[^"]*(?:split|park)[^"]*")[^>]*>/);
 });
 
-test("8. Move log: Created → To do first, From → To labels, by, the why lines; Undo last move only when its rule holds", async (t) => {
+test("8. Move log: Created → To do first, From → To labels, by, the fact that moved it; the Move form stays (Spec is no stage; no fixture can hold a Spec row)", async (t) => {
   const { where, dashboard, panel } = await opened(t);
   const log = section(panel, "<section\\b[^>]*data-move-log");
   const words = text(log);
-  const order = ["Created → To do", "To do → Spec", "Spec agreed", "Spec → Tests", "Tests → Building", "Building → Checks", "Checks → Building"];
+  const order = ["Created → To do", "To do → Tests", "tests-written", "Tests → Building", "Building → Checks", "Checks → Building"];
   const at = order.map((one) => words.indexOf(one));
   assert.ok(at.every((i) => i >= 0), `rows: ${words}`);
   assert.deepEqual([...at].sort((a, b) => a - b), at);
-  const last = where.item(PANEL).stageLog.at(-1);
+  const last = where.item(PANEL).history.at(-1);
   assert.match(words, new RegExp(`Checks → Building\\W+you\\W+${dayLabel(Date.parse(last.at))}, ${hhmm(last.at)}`));
-  assert.match(log, /data-stage-undo/);
+  assert.doesNotMatch(log, /data-stage-undo/, "the last-move button is gone (#438 Fix 7)");
   assert.match(log, /data-stage-form/, "the Move form stays");
-  const pushed = (id, entries) => where.patch(id, { stageLog: entries.map(([stage, by, why]) => ({ stage, by, at: new Date().toISOString(), ...(why ? { why } : {}) })) });
-  pushed(4, [["todo", "claude"], ["spec", "claude"]]);
-  pushed(5, [["inbox", "you"], ["todo", "you", "accepted"]]);
-  pushed(13, [["todo", "you"], ["spec", "you", "Spec agreed"]]);
-  pushed(CODEX, [["building", "you"], ["done", "you"]]);
-  pushed(BARE, [["todo", "you"]]);
   for (const id of [4, 5, 13, CODEX, BARE]) assert.doesNotMatch(await panelFor(dashboard, id), /data-stage-undo/, `#${id}: no Undo last move`);
 });
 
@@ -221,7 +215,7 @@ test("13. Edit dialog: each field with its value, the PR disabled by its fact, t
   assert.match(dialog, /<option\b[^>]*value="feature"[^>]*selected|<option\b[^>]*selected[^>]*value="feature"/);
   assert.match(dialog, /<option\b[^>]*value="M"[^>]*selected|<option\b[^>]*selected[^>]*value="M"/);
   assert.match(dialog, /<datalist\b[\s\S]*value="v1"/);
-  assert.match(dialog, /<input\b(?=[^>]*value="41")(?=[^>]*\bdisabled\b)(?=[^>]*title="Follows from pr-opened")[^>]*>/);
+  assert.match(dialog, /<input\b(?=[^>]*name="pr")(?=[^>]*value="41")(?![^>]*\bdisabled\b)[^>]*>/, "the PR field shows its number; no fact gate any more (#438 Fix 7)");
   assert.match(dialog, new RegExp(`value="${BRANCH}"`));
   assert.match(dialog, /<option\b(?![^>]*\bdisabled\b)[^>]*>#1 Checkout[^<]*\d+\/\d+ in flight/, "planned stories are uncapped (#313 part 5): no main is disabled");
   assert.match(dialog, /<option\b(?=[^>]*value="2")(?=[^>]*\bselected\b)[^>]*>#2 Search/);

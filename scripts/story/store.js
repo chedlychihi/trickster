@@ -9,11 +9,12 @@ const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { stateDir } = require("../lib/main-checkout");
 const { loadConfig, withDefaults } = require("../lib/config");
 const { FORMAT, normalize } = require("./stories");
-const { extensionKinds } = require("./stages");
+const { extensionKinds, stageOf } = require("./stages");
 const { cloneIdOf, setCloneId, refOf, parseRef } = require("./clone");
 const Facts = require("./facts");
 const { applyFacts, localIdOf } = require("./sync");
 const { ruleFor } = require("./rules");
+const { displayOf, historyOf, agentAtOf, readyAtOf } = require("./history");
 
 function openStore(root, { now = Date.now, config, importing = false } = {}) {
   const settings = config || loadConfig(root) || withDefaults({});
@@ -37,7 +38,24 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
     if (Number.isSafeInteger(maxId)) ids.push(maxId);
     return { ...list, next: Math.max(list.next, ...ids.map((id) => id + 1)) };
   };
-  const read = () => floored(normalize(readJson(file, null), { kinds }));
+  // A story's stage is derived on every read (stageOf: the view, a local merged fact) and never written (stripped on save)
+  const observed = (list) => {
+    const view = require("./view").readView(dir);
+    const mine = new Map();
+    for (const fact of Facts.readFacts(factsFile).facts) {
+      const id = localIdOf(fact, clone());
+      if (id !== null) mine.set(id, [...(mine.get(id) || []), fact]);
+    }
+    const items = list.items.map((item) => {
+      const facts = mine.get(item.id) || [];
+      const stage = displayOf(stageOf(item, view, { merged: item.level !== "main" && facts.some((fact) => fact.kind === "merged") }), facts);
+      const closed = item.resolution ? { closedBy: item.resolution.merged ? { by: "merge", pr: item.resolution.pr } : { by: item.resolution.by, ...(item.resolution.pr ? { pr: item.resolution.pr } : {}) } } : {};
+      return { ...item, stage, ...closed, history: historyOf(item, facts), agentAt: agentAtOf(item, facts), readyAt: readyAtOf(item) };
+    });
+    return Object.defineProperty({ ...list, items }, "view", { value: view, enumerable: false });
+  };
+  const bare = (list) => ({ ...list, items: list.items.map(({ stage, history, agentAt, readyAt, closedBy, legacyStage, ...item }) => item) });
+  const read = () => observed(floored(normalize(readJson(file, null), { kinds })));
 
   /** apply(list) → { list, … } or a refusal, run and saved under the lock; the result comes back (a lock timeout: a refusal) */
   function change(apply, { lockMs } = {}) {
@@ -45,7 +63,7 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
       return withLock(file, () => {
         const raw = readJson(file, null);
         if (raw?.version > FORMAT) return { status: 409, error: `${file} was written by a newer trickster (format ${raw.version}): update trickster first` };
-        const before = floored(normalize(raw, { kinds }));
+        const before = observed(floored(normalize(raw, { kinds })));
         const result = apply(before);
         if (!result?.list) return result;
         const known = new Set(before.items.map((item) => item.id));
@@ -60,12 +78,13 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
         }
         if (events.length) {
           const applied = applyFacts(result.list, [...Facts.readFacts(factsFile).facts, ...added, ...events], { now: now(), clone: clone() });
+          applied.list = observed(applied.list);
           const named = new Set([...added, ...events].map((fact) => parseRef(fact.story)?.id));
           const items = [];
           for (const item of applied.list.items) {
             const previous = before.items.find((one) => one.id === item.id);
             const typed = result.list.items.find((one) => one.id === item.id); // a move the command made itself is typed, not automatic
-            const rule = ruleFor(item, previous, applied.list, { automatic: typed?.stage !== item.stage, hasCard });
+            const rule = ruleFor(item, previous, applied.list);
             if (rule && named.has(item.id)) return { status: 409, error: rule.startsWith(`#${item.id} has `) ? rule : `#${item.id}: ${rule}` };
             // another story's replayed refused move stays as the reconcile left it, never blocks this command
             items.push(rule ? typed || previous : item);
@@ -82,6 +101,7 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
         }
         result.list = { ...result.list, next: Math.max(result.list.next, before.next) };
         // a copy of the list this write replaces (copies.js); an unchanged write takes none; a copy that fails never fails the write
+        result.list = bare(result.list);
         try { require("./copies").takeCopy(dir, file, `${JSON.stringify(result.list, null, 2)}\n`, { now: now(), factsFile }); } catch (error) { process.stderr.write(`trickster: no copy of the story list taken: ${error.message}\n`); }
         writeJson(file, result.list);
         return result;
@@ -96,18 +116,9 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
   function reconcile() {
     const { facts, warnings } = Facts.readFacts(factsFile);
     const done = change((list) => {
-      const applied = applyFacts(list, facts, { now: now(), clone: clone() });
+      const applied = applyFacts(list, facts, { now: now(), clone: clone(), view: list.view });
       if (!applied.touched.length) return { status: 200, list, changes: [], unchanged: true };
-      const before = new Map(list.items.map((item) => [item.id, item]));
-      const refusals = [];
-      const items = applied.list.items.map((item) => {
-        const previous = before.get(item.id);
-        const rule = previous && applied.touched.includes(item.id) ? ruleFor(item, previous, applied.list, { automatic: true, hasCard }) : null;
-        if (!rule) return item;
-        refusals.push(`#${item.id}: ${rule}`);
-        return require("./moves").refuse(previous, item, rule, applied.changes.filter((one) => one.story === item.id && one.field === "stage").at(-1));
-      });
-      return { status: 200, list: { ...applied.list, items }, changes: applied.changes, refusals };
+      return { status: 200, list: applied.list, changes: applied.changes, refusals: [] };
     });
     return { ...done, warnings };
   }

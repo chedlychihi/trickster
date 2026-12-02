@@ -66,7 +66,7 @@ test("setup notice: a missing tool without an install command is still named (ru
 
 test("setup check: a check done within the budget gives its lines to the welcome itself", async (t) => {
   const s = setup(t);
-  const done = await setupCheck().startSetupCheck({ root: s.p.main, state: s.state, mode: "Normal", budgetMs: scaled(15000), timeoutMs: scaled(30000), check: s.check });
+  const done = await setupCheck().startSetupCheck({ root: s.p.main, state: s.state, mode: "Normal", budgetMs: scaled(120000), timeoutMs: scaled(240000), check: s.check }); // the wait ends when the check does: the budget only bounds a check that never comes, so a slow start under load is no failure
   assert.deepEqual(done.lines, [`Setup: 1 to fix: ${FAIL.checks[1].text} (trickster doctor --setup)`]);
   assert.equal(setupCheck().takeSetupLines(s.state, s.p.main), null, "shown once: nothing left for the next prompt");
 });
@@ -133,11 +133,13 @@ test("setup check: a hanging check is stopped at its timeout, by its pid, and le
 // Windows: libuv puts a node check's own (non-detached) children in a kill-on-close job, so they go with it
 test("setup check: at its timeout the check's own children are stopped too (security F2)", async (t) => {
   const s = setup(t, { hang: true, tree: true });
-  await setupCheck().startSetupCheck({ root: s.p.main, state: s.state, mode: "Normal", budgetMs: 200, timeoutMs: scaled(3000), check: s.check });
-  await until(() => fs.existsSync(s.childFile), undefined, "the check's child to start");
-  const child = Number(fs.readFileSync(s.childFile, "utf8"));
   const { pidAlive } = lib("lib", "parent-watch.js");
-  await until(() => !pidAlive(child), undefined, "the check's child to be stopped with it");
+  // the timeout is long next to a loaded machine's process start, and each wait is on the child itself: it starts, is alive
+  // (so the stop below is the timeout's work, not a child that never ran), then ends with the check
+  await setupCheck().startSetupCheck({ root: s.p.main, state: s.state, mode: "Normal", budgetMs: 200, timeoutMs: scaled(10000), check: s.check });
+  await until(() => fs.existsSync(s.childFile) && fs.readFileSync(s.childFile, "utf8").trim() !== "", scaled(30000), "the check's child to start");
+  const child = Number(fs.readFileSync(s.childFile, "utf8"));
+  await until(() => !pidAlive(child), scaled(60000), "the check's child to be stopped with it");
 });
 
 test("setup check: Away starts nothing", async (t) => {

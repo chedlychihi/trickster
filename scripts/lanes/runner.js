@@ -66,10 +66,11 @@ const withoutTimes = ({ fileTimes, ...rest }) => rest; // the times are for the 
 async function runLane(root, lane, { trust = trustDir(root), pass = [], env = process.env, keep = [],
   reuse, save, onWait = console.log, signal, onTail } = {}) {
   if (!trust) throw new Error(`not in a git checkout: ${root}`);
+  if (lane.testGlob && !lane.args) throw new Error(`${lane.name}: a testGlob lane runs only after expandLane (its test files are checked there)`);
   const startedAt = new Date().toISOString();
   const stopped = () => ({ name: lane.name, status: "stopped", startedAt, seconds: 0, attempts: [] });
   if (signal?.aborted) return stopped();
-  if (!await approve(trust, lane.command, { pass, lane: lane.name, root })) return { name: lane.name, status: "red", reason: "unapproved", startedAt, seconds: 0, attempts: [] };
+  if (!await approve(trust, lane.command, { pass, lane: lane.name, root, testGlob: lane.testGlob })) return { name: lane.name, status: "red", reason: "unapproved", startedAt, seconds: 0, attempts: [] };
   const start = performance.now();
   let lock, waited;
   const waiting = (line) => { waited ??= line; onWait(line); };
@@ -84,7 +85,7 @@ async function runLane(root, lane, { trust = trustDir(root), pass = [], env = pr
     if (signal?.aborted) return stopped();
     const reused = await reuse?.(); // after acquiring: another worktree may have just saved a green result
     const cached = reused?.status ? reused : null; // { command }: run that narrower command (the per-file cache, #375)
-    const one = cached || await attempt(root, reused?.command ? { ...lane, command: reused.command } : lane, withLoadFactor(kept(scrubEnvironment(env, pass), env, keep)), signal, onTail);
+    const one = cached || await attempt(root, reused?.command ? { ...lane, ...reused } : lane, withLoadFactor(kept(scrubEnvironment(env, pass), env, keep)), signal, onTail);
     if (!cached) await save?.(withoutTimes(one)); // publish before releasing the lock
     return { ...one, name: lane.name, startedAt, seconds: (performance.now() - start) / 1000,
       attempts: cached ? [] : [withoutTimes(one)], ...(waited ? { waited, output: `${waited}\n${one.output || ""}` } : {}) };

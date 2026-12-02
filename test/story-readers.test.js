@@ -55,31 +55,28 @@ test("retro gather: the playbook fixes are the `decision` log entries starting P
   assert.deepEqual(JSON.parse(fs.readFileSync(out, "utf8")).stories.playbookFixes, [{ id: 1, text: "Playbook: tests first" }]);
 });
 
-test("part merges: the note goes to the log and the PR to mergedPrs, never a step; the story goes back to Next (#217); a Part 2 step no longer holds a merge (#313 part 5)", () => {
+test("a merge closes its story; open steps retain one home question", () => {
   const { applyFact } = lib("story", "sync.js");
-  const merged = (pr) => ({ kind: "merged", by: "watcher", ts: ago(0), data: { pr, title: "First half" } });
-  const first = applyFact(story({ stage: "merge", link: { pr: 10, branch: "b" }, parts: 2, mergedPrs: [], nextStep: 1 }), merged(10), NOW).item;
-  assert.deepEqual([first.stage, first.mergedPrs, first.steps.length], ["todo", [10], 0]);
-  assert.ok(first.log.some((one) => one.text.startsWith("part merged (PR #10); next:")), "the part merge line is a log entry");
-  const open = applyFact(story({ stage: "merge", link: { pr: 10, branch: "b" }, steps: [{ id: 1, text: "Part 2: the page", done: false }], nextStep: 2 }), merged(10), NOW).item;
-  assert.equal(open.stage, "done", "an open Part 2 step is a step, not a part: the merge is Done and the step gets the home question");
-  assert.equal(open.steps.length, 1, "and no step was added");
-  assert.equal(open.log.filter((one) => one.type === "proposal").length, 1, "one question for the open step");
-  const again = applyFact(story({ stage: "todo", link: { pr: 10, branch: "b" }, parts: 2, mergedPrs: [], nextStep: 1 }), merged(10), NOW);
-  assert.deepEqual(again.changes.filter((one) => one.field === "stage"), [], "already in Next: no todo->todo stage change");
-  assert.ok(again.item.log.some((one) => one.text.startsWith("part merged (PR #10); next:")), "the part merge line is still logged");
+  const { stageOf } = lib("story", "stages.js"); // derived since #438 Fix 7: the merged fact writes the resolution
+  const merged = (pr) => ({ kind: "merged", by: "watcher", ts: ago(0), data: { pr } });
+  const first = applyFact(story({ stage: "merge", link: { pr: 10, branch: "b" } }), merged(10), NOW).item;
+  assert.deepEqual([stageOf(first), first.resolution.pr, first.steps.length], ["done", 10, 0]);
+  const open = applyFact(story({ stage: "merge", link: { pr: 10, branch: "b" }, steps: [{ id: 1, type: "task", serves: 1, text: "Build the page", done: false }], nextStep: 2 }), merged(10), NOW).item;
+  assert.equal(stageOf(open), "done");
+  assert.equal(open.steps.length, 1);
+  assert.equal(open.log.filter((one) => one.type === "proposal").length, 1);
 });
 
-test("area merges (#217): an open sub-story sends the merged area story back to Next; nothing left → Done", () => {
+test("a main waits for its owner even after all children merge", () => {
   const { applyFacts } = lib("story", "sync.js");
-  const merged = { story: "1", kind: "merged", by: "watcher", ts: ago(0), data: { pr: 10, title: "First half" } };
-  const area = story({ level: "main", stage: "merge", link: { pr: 10, branch: "b" } });
-  const sub = (stage) => story({ id: 2, title: "A part", parent: 1, stage });
-  const open = applyFacts({ version: 2, items: [area, sub("building")] }, [merged], { now: NOW }).list.items[0];
-  assert.equal(open.stage, "todo", "an open sub-story: back to Next");
-  assert.ok(open.log.some((one) => one.text.startsWith("part merged (PR #10); next:")), "with the part merge line in the log");
-  const done = applyFacts({ version: 2, items: [area, sub("done")] }, [merged], { now: NOW }).list.items[0];
-  assert.equal(done.stage, "done", "nothing left: Done, as before");
+  const merged = { story: "1", kind: "merged", by: "watcher", ts: ago(0), data: { pr: 10 } };
+  const area = story({ level: "main", stage: "todo", doneWhen: ["it works"] });
+  for (const stage of ["building", "done"]) {
+    const child = story({ id: 2, parent: 1, stage });
+    const result = applyFacts({ version: 3, items: [area, child] }, [merged], { now: NOW }).list.items[0];
+    assert.equal(result.stage, "todo");
+    assert.equal(result.resolution, undefined);
+  }
 });
 
 // ---------- extras a and b
@@ -91,15 +88,13 @@ test("issue intake: an issue named only in a step (text or details) is linked", 
   assert.deepEqual(unlinkedIssues(issues, stories).map((one) => one.text.match(/#(\d+)/)[1]), ["73"]);
 });
 
-test("orchestrate: a merged PR with a part still open is not `merged-not-moved`; the last part's is, until moved", () => {
+test("orchestrate: a merged child awaiting reconciliation is named; its main is untouched", () => {
   const { leftOut } = lib("story", "orchestrate.js");
-  const pr = (number) => ({ number, state: "MERGED", headRefName: "feature/x", baseRefName: "main" });
-  const kinds = (stories, prs) => leftOut({ stories, prs, now: NOW }).map((one) => one.kind);
-  const link = { pr: 10, branch: "feature/x" };
-  assert.deepEqual(kinds([story({ stage: "merge", link, parts: 2, mergedPrs: [] })], [pr(10)]), [], "part 1 of 2");
-  assert.deepEqual(kinds([story({ stage: "merge", link, steps: [{ id: 1, text: "Part 2: the page", done: false }] })], [pr(10)]), [], "an open Part 2 step");
-  assert.deepEqual(kinds([story({ stage: "merge", link: { pr: 11, branch: "feature/x" }, parts: 2, mergedPrs: [10] })], [pr(11)]), ["merged-not-moved"], "the last part");
-  assert.deepEqual(kinds([story({ stage: "merge", link })], [pr(10)]), ["merged-not-moved"], "a story without parts, as before");
+  const pr = { number: 10, state: "MERGED", headRefName: "feature/x" };
+  const child = story({ stage: "merge", parent: 2, link: { pr: 10, branch: "feature/x" } });
+  const main = story({ id: 2, level: "main", stage: "todo" });
+  const warnings = leftOut({ stories: [child, main], prs: [pr], now: NOW });
+  assert.deepEqual(warnings.map((one) => [one.id, one.kind]), [[1, "merged-not-moved"]]);
 });
 
 // ---------- extra c: the dashboard started silently

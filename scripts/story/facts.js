@@ -14,6 +14,7 @@ KINDS.push("resolved", "triaged", "main-added", "main-renamed", "main-merged", "
 KINDS.push("capped"); // a start held by an in-flight cap (data.cap names it: inFlightPerMain | inFlight); the story stays in To do
 KINDS.push("verdict"); // a reviewer's verdict line as the agent-stop hook read it, on the full head sha (#392); never typed by hand
 KINDS.push("first-use"); // a story waiting for its first real use, then used (docs/specs/board-redesign.md "Waiting first use")
+KINDS.push("workflow-migrated"); // format 8: the migration's changes, with before-part backups retaining every old field
 KINDS.push("story-branch"); // origin's branch opened by the brief, through the refs API
 const STORYLESS = ["hook-failed", "learned"];
 // The data a kind cannot do without (the tests-first commit with its failing count: spec round 6); missing: refused
@@ -71,11 +72,11 @@ const handProblem = (kind, id = "<id>") => (isCore(kind) && !OWNERS.includes(kin
 /** How a fact got written (spec Flow 6): the hook, a tool, or forced by the main conversation; the fact's own `via` wins */
 const stamp = (fact) => ({ ...fact, via: fact.via || (fact.by === "hook" ? "hook" : "tool") });
 
-/** Only a tiny-route story's builder may replace the test-writer as tests-written's author. */
+/** Small-route builders write tests first; risky stories keep the test-writer. */
 function authorProblem(fact, stateDir, id) {
   if (fact.kind !== "tests-written" || fact.by !== "builder") return null;
   const item = require("../lib/artifacts").readJson(require("node:path").join(stateDir, "stories.json"), null)?.items?.find((one) => one?.id === Number(id));
-  return item?.route?.path === "tiny" ? null : `#${id} is not on the tiny route: the test-writer records tests-written`;
+  return item && (item.route?.path || "normal") !== "risky" ? null : `#${id} is on the risky route: the test-writer records tests-written`;
 }
 
 /** The latest verdict `role` gave the story (`refs`: its exact refs, as merge.js hasFact) on commit `sha` (the full sha, never a prefix) from the hook's verdict facts, else null (#392) */

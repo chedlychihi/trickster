@@ -59,8 +59,11 @@ test("doctor: notes each open issue without a story and still exits 0", (t) => {
 });
 
 test("skills triage and orchestrate: the intake at session start, and how to comment", () => {
-  for (const name of ["triage", "orchestrate"]) {
-    const text = fs.readFileSync(path.join(ROOT, "skills", name, "SKILL.md"), "utf8");
+  // since #438 the intake is no longer in Session start: batch.md (Batch done) holds it in skill orchestrate; skill triage names it
+  const orchestrate = fs.readFileSync(path.join(ROOT, "skills", "orchestrate", "SKILL.md"), "utf8");
+  assert.doesNotMatch(orchestrate, /gh issue comment/, "the session start no longer carries the issue intake");
+  for (const [name, file] of [["triage", "SKILL.md"], ["orchestrate", "batch.md"]]) {
+    const text = fs.readFileSync(path.join(ROOT, "skills", name, file), "utf8");
     assert.match(text, /open (GitHub )?issues?/i, `${name} names the issue intake`);
     assert.match(text, /gh issue comment <n> --body "Tracked as story #<id> \(<title>\)"/, `${name} says how to comment`);
     assert.match(text, /without being told|without asking|unprompted/i, `${name} says to do it unasked`);

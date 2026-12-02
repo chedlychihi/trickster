@@ -20,12 +20,14 @@ const text = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8");
 
 // --- the counts and minutes ----------------------------------------------------------------------------------------
 
-function needs(t, { prs = [], issues = [], stories = [], later = [] }) {
+function needs(t, { prs = [], issues = [], stories = [], later = [], look = [] }) {
   const p = owned(t);
   saveCopy(p.main);
   fs.writeFileSync(path.join(p.dir, "gh.json"), JSON.stringify(prs));
   fs.writeFileSync(path.join(p.dir, "gh.json.issues"), JSON.stringify(issues));
-  for (const args of stories) assert.equal(cli(p, ["story", "add", ...args]).status, 0);
+  for (const args of stories) { const added = cli(p, ["story", "add", ...args]); assert.equal(added.status, 0, added.stderr); }
+  // Your look is derived since #438 Fix 7 (an open PR and a look-asked fact): the story is put there as the old stage move did
+  for (const id of look) require("./helpers/stage-moves").legacyMove(require("../scripts/story/store").openStore(p.main), id, "look");
   // a `proposal` log entry (kind `later` before #313: a proposal waiting for the user) on the story with that number (stories are numbered from 1)
   for (const id of later) assert.equal(cli(p, ["story", "log", String(id), "--kind", "proposal", "--exit", "decline", "pick a name"]).status, 0);
   const out = cli(p, ["story", "orchestrate"]);
@@ -34,10 +36,10 @@ function needs(t, { prs = [], issues = [], stories = [], later = [] }) {
 }
 
 test("counts: a UI story waiting for Look OK is one look, 2 minutes; a `later` log entry is a morning step, a morning: / later: step text no longer is (story management PR 2)", (t) => {
-  const look = needs(t, { stories: [["Pretty page", "--stage", "look", "--done-when", "The page looks right"]] });
+  const look = needs(t, { stories: [["Pretty page", "--done-when", "The page looks right"]], look: [1] });
   assert.match(look, /Needs you: 1 look\b.*\(about 2 min\)/);
-  const steps = needs(t, { stories: [["Fix a", "--kind", "fix", "--step", "morning: check the page"], ["Fix b", "--kind", "fix"], ["Fix c", "--kind", "fix"], ["Fix d", "--kind", "fix", "--step", "write it"]], later: [2, 3] });
-  assert.match(steps, /Needs you: .*2 morning/, "two later log entries; a morning: step text and a plain step are not counted");
+  const steps = needs(t, { stories: [["Fix a", "--kind", "fix", "--done-when", "x", "--serves", "1", "--step", "check the page"], ["Fix b", "--kind", "fix"], ["Fix c", "--kind", "fix"], ["Fix d", "--kind", "fix", "--done-when", "x", "--serves", "1", "--step", "write it"]], later: [2, 3] });
+  assert.match(steps, /Needs you: .*2 morning/, "two later log entries; a plain step is not counted; a morning: step text is refused as an idea since #438 Fix 2");
 });
 
 test("counts: open issues without a story and inbox ideas are each a triage item, 3 minutes each; singular and plural", (t) => {

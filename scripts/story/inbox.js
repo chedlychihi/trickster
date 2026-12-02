@@ -3,12 +3,17 @@ const { refused } = require("./text");
 const M = require("./management");
 const { findMain } = require("./mains");
 
-function idea(list, text, { main, by = "you", now, config } = {}) {
+function idea(list, text, { main, from, by = "you", now, config } = {}) {
   if (main !== undefined) {
     const target = findMain(list, main);
     if (target.error) return target;
   }
-  return require("./stories").addStory(list, { text, stage: "inbox", ...(main !== undefined ? { parent: main, forceSplit: true } : {}) }, { by, now, config });
+  const result = require("./stories").addStory(list, { text, stage: "inbox", ...(main !== undefined ? { parent: main, forceSplit: true } : {}) }, { by, now, config });
+  if (!result.error && from !== undefined) result.item.from = Number(from);
+  // while a batch is open an idea is kept for after it: hidden, its expiry started by Batch done (cli-cards.js)
+  if (!result.error && list.batch) result.item.hidden = true;
+  else if (!result.error) result.item.expiresAt = new Date(Date.parse(result.item.addedAt) + (config?.findings?.inboxDays ?? 14) * 86400000).toISOString();
+  return result;
 }
 
 /** A `proposal` entry (an agent's or Away's exit, decided by the user): options.exit names it, else its text's first word */
@@ -48,8 +53,9 @@ function triage(list, id, exit, fields = {}, { by = "you", now, agent = false, a
       const target = S.find(list, fields.story);
       if (target.error) return target;
       if (target.item.id === item.id || target.item.stage === "done" || target.item.level === "main") return refused(400, "Accept as a step needs another open story");
-      const step = require("./steps").changeStep(target.item, { add: item.details || item.title }, { by, now });
+      const step = require("./steps").changeStep(target.item, { add: item.details || item.title, type: "task", serves: fields.serves || 1 }, { by, now, lines: target.item.doneWhen?.length ? target.item.doneWhen : list.items.find((one) => one.id === target.item.parent)?.doneWhen || [] });
       if (step.error) return step;
+      data.serves = step.item.steps.at(-1).serves;
       data.story = target.item.id;
     }
   }

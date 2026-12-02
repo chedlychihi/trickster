@@ -77,8 +77,8 @@ test("fix 5: ship-a-branch names trickster ship, not by hand; the notice says pr
 
 test("fix 6: a shipped fact ticks the story's ship task, a merged fact its merge task, and the story reaches Done", (t) => {
   const { main } = project(t);
-  assert.equal(story(main, ["add", "Ship me", "--kind", "chore"]).status, 0);
-  for (const text of ["Write the code", "Ship the branch", "Merge the PR"]) assert.equal(story(main, ["task", "1", text]).status, 0);
+  assert.equal(story(main, ["add", "Ship me", "--kind", "chore", "--done-when", "it ships"]).status, 0);
+  for (const text of ["Write the code", "Ship the branch", "Merge the PR"]) assert.equal(story(main, ["step", "add", "1", "task", text, "--serves", "1"]).status, 0);
   assert.equal(story(main, ["tick", "1", "1"]).status, 0);
   assert.equal(story(main, ["fact", "1", "shipped", "--force", "test setup: no tool wrote it", "--data", JSON.stringify({ pr: 7, branch: "chore/x" })]).status, 0);
   let shown = story(main, ["show", "1"]).stdout;

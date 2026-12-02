@@ -7,7 +7,7 @@ const { STAGE_IDS, KINDS, WORKFLOW, extensionKinds, stagesOf } = require("../sto
 const { problemsOf } = require("../story/handoffs");
 
 const COLLECTIONS = ["stories", "facts", "steps", "handoffs", "shipQueue", "worktrees", "prs"];
-const STORY_KEYS = ["id", "title", "kind", "stage", "details", "by", "addedAt", "updatedAt", "link", "parent", "after", "spec", "tasks", "parts", "ext"];
+const STORY_KEYS = ["id", "title", "kind", "stage", "details", "by", "addedAt", "updatedAt", "link", "parent", "after", "spec", "tasks", "ext"];
 // A story's ext (the project's own JSON) in bytes: refused past it, never clipped. Its added fact carries it too (for
 // doctor --restore), and a fact line stays under 4000 bytes, so ext is half of that
 const MAX_EXT = 2048;
@@ -97,7 +97,7 @@ function validate(data, config) {
   for (const step of data.steps) {
     demand(object(step), "steps: an object is required");
     storyOf(step.story, "steps");
-    demand(positive(step.id) && text(step.text) && typeof step.done === "boolean" && time(step.at) && STAGE_IDS.includes(step.stage), "steps: id, text, done, at and stage are required");
+    demand(positive(step.id) && text(step.text) && typeof step.done === "boolean" && time(step.at), "steps: id, text, done and at are required");
   }
   unique(data.steps.map((step) => `${step.story}:${step.id}`), "steps");
   for (const handoff of data.handoffs) {
@@ -128,14 +128,7 @@ function validate(data, config) {
   unique(data.prs.map((pr) => pr.story), "prs stories");
   unique(data.prs.map((pr) => pr.number), "prs");
   const kept = (story) => Object.fromEntries(Object.entries(story).filter(([key]) => STORY_KEYS.includes(key)));
-  return { ...data, facts, stories: data.stories.map((story) => ({ ...kept(story), stage: waits.get(story.stage) || story.stage, ...moveLog(story.stageLog) })) };
-}
-
-/** An adapter's old moves kept as the story's move log (#376): every entry a known stage and time, else none kept */
-function moveLog(log) {
-  const valid = (one) => object(one) && STAGE_IDS.includes(one.stage) && (one.from === undefined || STAGE_IDS.includes(one.from)) && Number.isFinite(Date.parse(one.at));
-  if (!Array.isArray(log) || !log.length || !log.every(valid)) return {};
-  return { stageLog: log.map((one) => Object.fromEntries(["stage", "from", "at", "by", "why"].filter((key) => one[key] !== undefined).map((key) => [key, key === "by" || key === "why" ? String(one[key]).slice(0, 200) : one[key]]))) };
+  return { ...data, facts, stories: data.stories.map((story) => ({ ...kept(story), stage: waits.get(story.stage) || story.stage })) };
 }
 
 const countsOf = (data) => ({ stories: data.stories.length, facts: data.facts.length, steps: data.steps.length, handoffs: data.handoffs.length, shipQueue: data.shipQueue.length });

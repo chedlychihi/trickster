@@ -53,6 +53,14 @@ function writeFile(dir, name, text) {
   return file;
 }
 
+/** The full chain has started on every story of the project (a test-writer ran): the tests-first gate holds a card then (#438 Fix 6: the small route is the default) */
+function startChain(main) {
+  for (let id = 1; id < 20; id += 1) {
+    const done = story(main, ["fact", String(id), "agent-started", "--force", "test setup: the full chain has started", "--by", "test-writer", "--data", JSON.stringify({ role: "test-writer" })]);
+    if (done.status !== 0) break;
+  }
+}
+
 /** A project with one story of each kind given (1, 2, …) and a card file in its folder */
 function withStories(t, kinds, config) {
   const where = project(t, config ? { config } : undefined);
@@ -86,6 +94,7 @@ test("card check: a Files path under runtime.protected needs ## Failure modes, e
 
 test("tests first: a card or a brief for a feature story is refused without its tests-written fact, nothing saved", (t) => {
   const { main, card } = withStories(t, ["feature"]);
+  startChain(main);
   const saved = story(main, ["card", "save", "1", card]);
   assert.equal(saved.status, 1, saved.stdout);
   assert.match(saved.stderr, /tests-written/);
@@ -98,11 +107,12 @@ test("tests first: a card or a brief for a feature story is refused without its 
   assert.match(story(main, ["card", "show", "1"]).stdout, /## Problem\nThe cart page is missing\./);
   const ok = story(main, ["card", "brief", "1"]);
   assert.equal(ok.status, 0, ok.stderr);
-  assert.equal(ok.stdout.trim(), "Job card on story #1, branch feature/x. Read it with: trickster story card show 1");
+  assert.equal(ok.stdout.trim(), "Job card on story #1, branch feature/x. Read it with: trickster story card show 1\nChain: spec-reviewer, test-writer, builder, card-reviewer"); // the chain that started
 });
 
 test("tests first: the branch kinds come from prGate.testsFirst; a docs story's card needs no fact", (t) => {
   const { main, card } = withStories(t, ["docs", "fix", "feature"], minimalConfig({ prGate: { testsFirst: ["feature"] } }));
+  startChain(main);
   assert.equal(story(main, ["card", "save", "1", card]).status, 0, "docs: never tests first");
   assert.equal(story(main, ["card", "save", "2", card]).status, 0, "fix: not in this project's testsFirst");
   assert.equal(story(main, ["card", "save", "3", card]).status, 1, "feature: tests first");
@@ -157,6 +167,7 @@ test("card rules: the project bits come from project.brief and codex.worktreeRoo
 
 test("agents-status: a builder started on a tests-first story without tests-written is blocked (exit 2)", (t) => {
   const { main } = withStories(t, ["feature"]);
+  startChain(main);
   const start = { hook_event_name: "PreToolUse", tool_name: "Agent", cwd: main, tool_input: { subagent_type: "builder", description: "build", prompt: "Job card on story #1, branch feature/x. Read it with: trickster story card show 1" } };
   const blocked = hook("agents-status", start);
   assert.equal(blocked.status, 2);
@@ -226,6 +237,8 @@ test("batch: set with a goal, the line printed, cleared; an unknown story refuse
   assert.equal(set.status, 0, set.stderr);
   assert.equal(story(main, ["batch", "line"]).stdout.trim(), "◆ Docs and the fix · next: #1 A docs story");
   assert.equal(story(main, ["batch", "set", "x", "9"]).status, 1);
+  assert.equal(story(main, ["batch", "clear"]).status, 1, "clear is Batch done now (#438 Fix 8): refused while a batch story is neither Done nor waiting on the owner");
+  for (const id of ["1", "2"]) assert.equal(story(main, ["done", id]).status, 0);
   assert.equal(story(main, ["batch", "clear"]).status, 0);
   assert.equal(story(main, ["batch", "line"]).stdout.trim(), "");
 });
@@ -399,7 +412,7 @@ test("doc line limit: audit.longDocsExempt must be a list of strings, the refusa
 test("doc line limit: no migration step rewrites a config that lacks the key (the default applies)", () => {
   const { MIGRATIONS, REPAIRS } = lib("lib", "migrations.js");
   const raw = { version: 1, trickster: PIN, lanes: [{ name: "a", command: "x", files: ["**"] }] };
-  for (const step of [...MIGRATIONS, ...REPAIRS]) if (step.config) assert.deepEqual(step.config(structuredClone(raw)), raw);
+  for (const step of [...MIGRATIONS, ...REPAIRS]) if (step.config) { const { heavySlots, ...rest } = step.config(structuredClone(raw)); assert.deepEqual(rest, raw); } // the `to: 8` step adds `heavySlots` beside lanes (#438 Fix 9a), never the audit key
 });
 
 test("doc line limit: this repository's measured docs are all at most 800 lines", () => {
@@ -449,6 +462,7 @@ test("overrides: doctor lists each with the core version it replaced; an overrid
     { kind: "override", replaces: "rule:tests-first", file: "docs/rules/tests-first.md" },
   ] });
   const { main, card } = withStories(t, ["feature"], config);
+  startChain(main);
   writeFile(main, ".claude/skills/orchestrate/SKILL.md", "---\nname: orchestrate\ndescription: our own\n---\nOurs.\n");
   writeFile(main, "docs/rules/tests-first.md", "Tests whenever.\n");
   const doctor = run(main, ["doctor"]);
@@ -475,6 +489,7 @@ test("trickster rule: the project's override when one is active, else the core r
 
 test("review: a plugin agent's name (trickster:builder) is its role: the gate blocks, built recorded, a bare APPROVED approves nothing", (t) => {
   const { main } = withStories(t, ["feature"]);
+  startChain(main);
   const start = (role) => hook("agents-status", { hook_event_name: "PreToolUse", tool_name: "Agent", cwd: main, tool_input: { subagent_type: role, prompt: "Job card on story #1, branch feature/x. Read it with: trickster story card show 1" } });
   const blocked = start("trickster:builder");
   assert.equal(blocked.status, 2);
@@ -587,6 +602,7 @@ const TINY_CARD = CARD.replace("- The cart total in `src/cart.js`", "- The cart 
 
 test("tiny route: a fix whose card routes tiny is saved; its card, brief and builder need no tests-written fact; a normal card refused as today", (t) => {
   const { main, dir, card } = withSized(t, [["fix", "S"]]);
+  startChain(main);
   const plain = story(main, ["card", "save", "1", card]);
   assert.equal(plain.status, 1, "a normal card: the tests-first gate as today");
   assert.match(plain.stderr, /#1 has no tests-written fact/);
@@ -621,6 +637,7 @@ function failureModesOk() {
 
 test("tiny route: a visual-only fix (Files only .css and .png) over tinyMaxLines is normal: the tests-first gate as today", (t) => {
   const { main, dir } = withSized(t, [["fix", "S"]]);
+  startChain(main);
   const visual = writeFile(dir, "visual.md", CARD
     .replace("- `src/cart.js`", "- `web/cart.css`\n- `docs/targets/cart.png`")
     .replace("- The cart total in `src/cart.js`", "- The total's colour in `web/cart.css` (about 40 changed lines)"));

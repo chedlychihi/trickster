@@ -11,8 +11,8 @@ const { record, isApproved, keys, readSaved, testParts } = require("./approval")
 const { laneRows } = require("./unapproved");
 
 // Every key saved (an approval from before #315 lacks the head key); a bad file shows when written
-const approved = (dir, command, pass) => {
-  try { const saved = readSaved(dir); return isApproved(dir, command, pass) && keys(command, pass).every((key) => saved[key] === true); } catch { return false; }
+const approved = (dir, command, pass, glob) => {
+  try { const saved = readSaved(dir); return isApproved(dir, command, pass, undefined, glob) && keys(command, pass, glob).every((key) => saved[key] === true); } catch { return false; }
 };
 
 function main(args, { cwd = process.cwd(), out = console.log, err = (line) => process.stderr.write(`${line}\n`) } = {}) {
@@ -30,12 +30,12 @@ function main(args, { cwd = process.cwd(), out = console.log, err = (line) => pr
     return 1;
   }
   const trust = trustDir(top), file = path.join(trust, "approvals.json"), pass = config.env.pass;
-  const said = `Approved in this clone: lane ${name} runs ${lane.command}${pass.length ? ` with env.pass ${[...new Set(pass)].sort().join(", ")}` : ""}${testParts(lane.command) ? "; test file paths under test/ may change without a new approval" : ""}`;
-  if (approved(trust, lane.command, pass)) { out(`${said}; already approved; ${file}`); return 0; }
+  const said = `Approved in this clone: lane ${name} runs ${lane.command}${lane.testGlob ? `; testGlob ${JSON.stringify(lane.testGlob)}` : ""}${pass.length ? ` with env.pass ${[...new Set(pass)].sort().join(", ")}` : ""}${testParts(lane.command) ? "; test file paths under test/ may change without a new approval" : ""}`;
+  if (approved(trust, lane.command, pass, lane.testGlob)) { out(`${said}; already approved; ${file}`); return 0; }
   let reason;
   try {
-    record(trust, lane.command, pass);
-    if (!approved(trust, lane.command, pass)) reason = "file does not hold the approval";
+    record(trust, lane.command, pass, lane.testGlob);
+    if (!approved(trust, lane.command, pass, lane.testGlob)) reason = "file does not hold the approval";
   } catch (error) {
     if (/^refused command /.test(error.message)) { err(`trickster approve: ${error.message}`); return 1; }
     reason = error.message;

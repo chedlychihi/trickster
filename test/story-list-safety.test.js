@@ -21,6 +21,7 @@ const DAY = 24 * 60 * MIN;
 const LIMIT = { timeout: 180000 };
 const NOON = new Date(2026, 10, 10, 12, 0, 0).getTime(); // local noon: a day's writes never cross the local day boundary
 
+const stageMoves = () => require("./helpers/stage-moves");
 const clockOf = (start) => ({ now: start });
 const storeOf = (p, clock) => lib("store").openStore(p.main, { now: () => clock.now });
 const ok = (result) => { assert.ok(result && !result.error, result?.error); return result; };
@@ -96,6 +97,7 @@ test("copies: two writers in the same second each take one whole copy", LIMIT, (
 test("journey: story restore lists the copies, refuses a broken or changed one, keeps the current list first, never touches the facts and reconciles", LIMIT, (t) => {
   const p = storyProject(t);
   p.ok("add", "Cart");
+  stageMoves().legacyMove(lib("store").openStore(p.main), 1, "building", { branch: "feature/a-1-cart" }); // in work: the built fact then reads Checks
   for (const title of ["One", "Two", "Three"]) p.ok("set", "1", "--title", title);
   p.ok("fact", "1", "built", "--force", "test setup: no tool wrote it");
   assert.equal(p.item(1).stage, "checks");
@@ -128,40 +130,21 @@ test("journey: story restore lists the copies, refuses a broken or changed one, 
 
 // ---------- the move log (Spec values 2)
 
-test("move log: a move records from and before (stage, needs, link); story log shows it as from → to", LIMIT, (t) => {
+// #438 Fix 7: the move log, refused moves and story undo are gone (the stage is derived; the history comes from the facts), so the
+// tests of them became this one check that each is gone and changes nothing.
+test("move log and undo are gone: story undo is an unknown command, a typed --stage is refused, nothing is written", LIMIT, (t) => {
   const p = storyProject(t);
-  const store = storeOf(p, clockOf(NOON));
-  add(store, { title: "Cart", needs: "Pick a colour", branch: "feature/a-1-cart" });
-  set(store, 1, { stage: "spec" });
-  const move = p.item(1).stageLog.at(-1);
-  assert.equal(move.stage, "spec");
-  assert.equal(move.from, "todo");
-  assert.equal(move.before?.stage, "todo");
-  assert.equal(move.before?.needs, "Pick a colour");
-  assert.equal(move.before?.link?.branch, "feature/a-1-cart");
-  fact(store, 1, "tests-written", { branch: "feature/a-1-cart", commit: "abc1234", failing: 2 });
-  assert.equal(p.item(1).stageLog.at(-1).from, "spec", "a fact's move records its from too");
-  const log = p.ok("log", "1");
-  assert.match(log, /To do → Spec/);
-  assert.match(log, /Spec → Tests/);
-});
-
-test("move log: a refused fact stays in the log as refused and in story log --refused until the story's next move clears it and its needs line", LIMIT, (t) => {
-  const p = storyProject(t);
-  const store = storeOf(p, clockOf(NOON));
-  add(store, { title: "Cart" });
-  add(store, { title: "Search" });
-  fact(store, 1, "agent-started", { role: "builder" }); // no branch: Building refuses it
-  assert.equal(p.item(1).stage, "todo");
-  assert.match(p.item(1).needs, /Move refused/);
-  assert.match(p.ok("log", "1"), /refused.*Building needs a branch|Building needs a branch.*refused/i);
-  const open = p.run("log", "--refused");
-  assert.equal(open.status, 0, open.stderr);
-  assert.match(open.stdout, /#1\b.*Building needs a branch/);
-  assert.doesNotMatch(open.stdout, /#2\b/, "a story with no refused move is not listed");
-  p.ok("set", "1", "--stage", "spec");
-  assert.equal(p.item(1).needs, null, "the next move clears the refused move's needs line");
-  assert.doesNotMatch(p.ok("log", "--refused"), /#1\b/, "and its open refusal");
+  p.ok("add", "Cart");
+  const before = bytes(path.join(p.state, "stories.json"));
+  const gone = p.run("undo", "1");
+  assert.equal(gone.status, 1);
+  assert.match(gone.stderr, /unknown command undo/);
+  const moved = p.run("set", "1", "--stage", "spec");
+  assert.equal(moved.status, 1);
+  assert.match(moved.stderr, /--stage is removed/);
+  assert.ok(bytes(path.join(p.state, "stories.json")).equals(before), "nothing written");
+  assert.equal("stageLog" in p.item(1), false, "no stored move log");
+  assert.ok(Array.isArray(p.item(1).history), "the history is derived from the facts");
 });
 
 // ---------- undo (Spec values 3)
@@ -179,54 +162,6 @@ function moved(t, env) {
   return { p, store, clock };
 }
 const forcedOf = (p) => p.facts().filter((one) => one.kind === "forced");
-
-test("undo: story undo puts the last move back by a forced fact (stage and PR from before, never the agent), its move logged as undo", LIMIT, (t) => {
-  const { p } = moved(t);
-  const done = p.run("undo", "1");
-  assert.equal(done.status, 0, done.stderr);
-  assert.equal(p.item(1).stage, "building", "back to the move's before");
-  const forced = forcedOf(p).at(-1);
-  assert.ok(forced, "a forced fact");
-  assert.equal(forced.data.fields.stage, "building");
-  assert.ok(!("agent" in forced.data.fields), "undo never sets the agent");
-  assert.match(forced.data.reason, /undo/);
-  assert.equal(p.item(1).stageLog.at(-1).why, "undo");
-});
-
-test("undo: a Done story reopens through the same path, back to its stage before Done with its PR, its agent not restored", LIMIT, (t) => {
-  const { p, store, clock } = moved(t);
-  clock.now += MIN;
-  fact(store, 1, "shipped", { pr: 7, branch: "feature/a-1-cart" });
-  clock.now += MIN;
-  fact(store, 1, "merged", { pr: 7 }, "watcher");
-  assert.deepEqual([p.item(1).stage, p.item(1).agent], ["done", null]);
-  p.ok("undo", "1");
-  assert.equal(p.item(1).stage, "merge", "back to Waiting merge, not To do");
-  assert.equal(p.item(1).link?.pr, 7);
-  assert.equal(p.item(1).agent, null, "the builder named before the merge is not put back");
-  assert.equal(forcedOf(p).at(-1)?.data.fields.stage, "merge");
-});
-
-test("undo: refused when the story changed after its last move, naming the change", LIMIT, (t) => {
-  const { p } = moved(t);
-  p.ok("set", "1", "--title", "Cart page");
-  const before = forcedOf(p).length;
-  const refused = p.run("undo", "1");
-  assert.notEqual(refused.status, 0);
-  assert.match(refused.stderr, /#1/);
-  assert.match(refused.stderr, /chang/i);
-  assert.equal(p.item(1).stage, "checks");
-  assert.equal(forcedOf(p).length, before, "no forced fact");
-});
-
-test("undo: refused for a subagent", LIMIT, (t) => {
-  const { p } = moved(t, { TRICKSTER_AGENT: "builder" });
-  const refused = p.run("undo", "1");
-  assert.notEqual(refused.status, 0);
-  assert.match(refused.stderr, /subagent|agent/i);
-  assert.equal(p.item(1).stage, "checks");
-  assert.equal(forcedOf(p).length, 0);
-});
 
 // ---------- the stale agent (Spec values 4)
 
@@ -321,6 +256,7 @@ function ready(t) {
   fs.writeFileSync(path.join(dir, "gh.json.issues"), "[]");
   const store = storeOf(p, clockOf(Date.now() - 5 * MIN));
   for (const title of ["Cart", "Search", "Notes", "Later"]) add(store, { title });
+  for (const id of [1, 2, 3]) stageMoves().legacyMove(store, id, "tests", { branch: `feature/a-${id}-x` }); // the branch is ahead in the view: in work
   for (const id of [1, 2, 3]) fact(store, id, "tests-written", { branch: `feature/a-${id}-x`, commit: "abc1234", failing: 1 }, "test-writer");
   return p;
 }
@@ -362,17 +298,17 @@ test("rules: a fact's move to Done without a merge or a reasoned resolution is r
   add(store, { title: "Cart" });
   fact(store, 1, "hold", {});
   assert.equal(p.item(1).stage, "hold");
-  fact(store, 1, "unhold", { stage: "done" });
-  assert.equal(p.item(1).stage, "hold", "an unhold to Done with no merge is refused");
-  assert.match(p.item(1).needs, /Move refused: Done needs a merge/);
+  fact(store, 1, "unhold", { stage: "done" }); // a fact names no stage any more (#438 Fix 7): the flag goes, the story is To do, never Done
+  assert.equal(p.item(1).stage, "todo", "an unhold to Done with no merge is not Done");
+  assert.equal(p.item(1).resolution, undefined);
   add(store, { title: "Search" });
   add(store, { title: "Search box", parent: 2, branch: "feature/a-3-box" });
   fact(store, 3, "shipped", { pr: 9, branch: "feature/a-3-box" });
   fact(store, 3, "merged", { pr: 9 }, "watcher");
-  assert.deepEqual([p.item(3).stage, p.item(2).stage], ["done", "done"], "the main story follows its sub-story to Done");
+  assert.deepEqual([p.item(3).stage, p.item(2).stage], ["done", "todo"], "a main story waits for its owner after its sub-story merged (story-readers.test.js); it no longer follows to Done");
 });
 
-test("rules: a builder's start with no branch moves a story with a saved job card to Building; without the card it is refused", LIMIT, (t) => {
+test("rules: a builder's start with no branch moves no story (a saved job card no longer stands in for the branch: the stage follows the branch)", LIMIT, (t) => {
   const p = storyProject(t);
   const store = storeOf(p, clockOf(NOON));
   add(store, { title: "Cart" });
@@ -380,7 +316,7 @@ test("rules: a builder's start with no branch moves a story with a saved job car
   lib("cards").saveCard(store.dir, 1, "# #1: Cart\n");
   fact(store, 1, "agent-started", { role: "builder" });
   fact(store, 2, "agent-started", { role: "builder" });
-  assert.equal(p.item(1).stage, "building", "a saved card stands in for the branch");
+  assert.equal(p.item(1).stage, "todo", "no branch ahead: still To do");
   assert.equal(p.item(2).stage, "todo");
-  assert.match(p.item(2).needs, /Building needs a branch/);
+  assert.ok(!p.item(2).needs, "nothing is refused: there is no stage move to refuse");
 });

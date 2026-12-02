@@ -33,7 +33,7 @@ test("1. By main story: A's label column has a track cell per child in its stage
   const cells = elements(head, '<i\\b[^>]*\\sdata-part-state', "i");
   assert.deepEqual(cells.map((cell) => attr(cell, "title")), ["#28 Alpha build · building", "#29 Alpha next · todo", "#30 Alpha shipped · done"]);
   assert.deepEqual(cells.map((cell) => ((attr(cell, "class") || "").match(/\bstage-(\w+)/) || [])[1]), ["building", "todo", "done"], "each cell in its stage colour");
-  assert.match(text(head), /\b1 of 3 merged\b/, "a child at stage Done counts without a resolution");
+  assert.match(text(head), /\b1 of 3 merged\b/, "a child at stage Done counts (it has its resolution since #438: the stage is derived)");
   assert.ok(!laneIds(board).includes(String(where.B)), "a main story at Done gets no lane");
   assert.deepEqual(laneIds(await page(dashboard, `/?main=${where.B}&group=main`)), [String(where.B)], "?main=B names it: its lane is drawn");
   for (const lane of lanesOf(board)) {

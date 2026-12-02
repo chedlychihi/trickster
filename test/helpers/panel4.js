@@ -28,12 +28,13 @@ function panel4(t, { config = {} } = {}) {
   add({ title: "Panel story", kind: "feature", parent: 2, milestone: "v1", tag: "ui" });
   add({ title: "Codex story", kind: "chore" });
   add({ title: "Bare idea", kind: "feature", doneWhen: [] });
-  const at = (key, plus = 0) => stamp(STAGE_AT[key] - plus);
-  const stageLog = [
-    { stage: "todo", at: at("todo"), by: "claude" }, { stage: "spec", at: at("spec"), by: "claude", why: "Spec agreed" },
-    { stage: "tests", at: at("tests"), by: "test-writer" }, { stage: "building", at: at("building"), by: "builder" },
-    { stage: "checks", at: at("checks"), by: "claude" }, { stage: "building", at: at("again"), by: "you" }];
-  const step = (id, text, extra = {}) => ({ id, text, done: false, at: at("spec"), addedAt: at("spec"), stage: "spec", ...extra });
+  const T0 = Date.now(); // one instant: a log entry at a stage's own time is exactly that fact's time
+  const at = (key, plus = 0) => new Date(T0 - (STAGE_AT[key] - plus)).toISOString();
+  // the old stage log, as the facts that took the story there (Fix 7: the history is derived from facts; Spec is no stage)
+  const { appendFact, stamp: stampFact } = lib("story", "facts.js");
+  const { refOf } = lib("story", "clone.js");
+  const fact = (kind, key, by, data = {}) => appendFact(where.store.factsFile, stampFact({ story: refOf(PANEL, where.store.clone()), kind, by, via: "hook", ts: at(key), data }), Date.parse(at(key)));
+  const step = (id, text, extra = {}) => ({ id, text, done: false, at: at("spec"), addedAt: at("spec"), serves: 1, ...extra });
   const resolved = (kind, by, extra = {}) => ({ kind, by, at: at("checks"), ...extra });
   const steps = [
     step(1, "Write the head", { done: true, doneBy: "builder", doneAt: at("building", HOUR), resolution: resolved("done", "builder") }),
@@ -52,12 +53,18 @@ function panel4(t, { config = {} } = {}) {
   const { savePicture } = lib("story", "pictures.js");
   const pictures = [savePicture(dir, { type: "image/png", data: PNG }).path, savePicture(dir, { type: "image/png", data: PNG }).path];
   patch(PANEL, {
-    stage: "building", stageLog, steps, nextStep: 6, log, size: "M", needs: "Which colour for the pill?\nThe second line",
+    steps, nextStep: 6, log, size: "M", needs: "Which colour for the pill?\nThe second line",
     doneWhen: ["The panel draws every section", "Each action has its toast", "Nothing typed is lost"],
     details: "Spec at https://example.com/spec\nrun javascript:alert(1) never", link: { branch: BRANCH, pr: 41 },
-    factsDecided: { pr: { fact: "pr-opened" } }, changedByYou: true, note: { text: "Check the colours", at: stamp(3 * HOUR) },
+    changedByYou: true, note: { text: "Check the colours", at: stamp(3 * HOUR) },
     pictures: [{ path: pictures[0], by: "you" }, { path: pictures[1], by: "claude", label: "Mockup" }], touchedAt: stamp(HOUR) });
-  patch(CODEX, { stage: "building", doneWhen: [], link: { branch: "chore/a-28-codex" }, stageLog: [{ stage: "todo", at: stamp(2 * DAY), by: "claude" }, { stage: "building", at: stamp(DAY), by: "claude" }] });
+  patch(CODEX, { doneWhen: [], link: { branch: "chore/a-28-codex" } });
+  fact("tests-written", "tests", "test-writer");
+  fact("agent-started", "building", "builder", { role: "builder" });
+  fact("built", "checks", "claude");
+  fact("fixes", "again", "you");
+  where.move(PANEL, "building", { branch: BRANCH }); // PR 41 stays in its link: no open PR row in the view, so it is no Waiting merge
+  where.move(CODEX, "building", { branch: "chore/a-28-codex" });
   const cards = lib("story", "cards.js");
   cards.saveCard(dir, PANEL, "## Problem\nThe panel card text", { for: "builder" });
   cards.saveCard(dir, CODEX, "## Problem\nThe Codex card text", { for: "codex" });

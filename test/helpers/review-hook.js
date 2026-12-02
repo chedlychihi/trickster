@@ -21,7 +21,7 @@ function reviewing(p) {
       prompt: `Job card on story #${story}, branch ${branch}. Read it with: trickster story card show ${story}` } });
     assert.equal(started.status, 0, started.stderr);
     const stop = p.hook({ hook_event_name: "SubagentStop", agent_type: `trickster:${role}`, agent_id: `${role}-${++count}`,
-      last_assistant_message: `${verdict}: reviewed é\nProcesses left: none\nverdict: ${verdict} sha=${sha}` });
+      last_assistant_message: `${verdict}: reviewed é\n${verdict === "CHANGES" ? "src/a.js:1 a problem\n" : ""}Processes left: none\nverdict: ${verdict} sha=${sha}` }); // a CHANGES names a must-fix finding (#438 Fix 9b)
     assert.equal(stop.status, 0, stop.stderr);
     return stop;
   };
