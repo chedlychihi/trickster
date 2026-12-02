@@ -40,15 +40,13 @@ gates and their attack tests: [screen-targets-security](screen-targets-security.
 - `trickster story list --first-use`: the stories whose latest `first-use` fact is `waiting` (any stage, Done
   included), one line each `#<id> (<title>) · <Try text>`; none: `No story waiting first use`.
 - Code size: `scripts/story/cli.js` (207 lines) hands `picture`, `show --json` and `list --first-use` to a new
-  `scripts/story/picture-cli.js`; `scripts/lib/config.js` (259) gets `ui.tokens` inside its existing `ui` line and
-  `FORMAT` 8 on line 8, or moves the `ui` schema to `scripts/lib/config-ui.js` (as `config-planner.js`);
+  `scripts/story/picture-cli.js`; `scripts/lib/config.js` (259) gets `ui.tokens` inside its existing `ui` line (no
+  format bump, #438), or moves the `ui` schema to `scripts/lib/config-ui.js` (as `config-planner.js`);
   `bin/trickster.js` (206) gains one dispatch line and one help line for `mockup`.
 - `ui.tokens` (config): a string path relative to the repository root, inside it (`isInside`), ending `.css`, `.js`
   or `.cjs`; else refused naming the key. `ui.reference` (existing) is asked in step 1 too.
-- Migration step (`scripts/lib/migrations.js`), `to: 8`: `config(raw)` returns the config unchanged; `notice(raw)`:
-  a config with `ui` and no `ui.tokens` → `ui.tokens: name the file holding your screen tokens so drafts load it
-  (trickster mockup init)`; without `ui` → null. This repository's `trickster.config.json` goes to `version` 8 with
-  `ui: { "tokens": "scripts/dashboard/tokens.js", "files": ["scripts/dashboard/**"] }` (owner 01-12).
+- No migration step and no format bump (owner 02-12): `ui.tokens` is optional at format 7 (absent = no tokens file) and
+  joins the next format step (#438), with its notice. This repository sets `ui.files` only; `ui.tokens` waits.
 - Setup's `ui` write path (`scripts/install/setup.js:40-41`, the answers' `extras.ui`; shape check `:103-110`):
   `extras.ui` is an object with any of `command`, `url`, `files`, `tokens`, `reference`, or `false`; any other key (`lookStep`, `uxReviewer`, `browser`, `screenshotLane`) is refused naming it, nothing written. A
   `screenshotLane` is written only when both `command` and `url` are given (else the current lane is kept, or none);
@@ -142,8 +140,7 @@ spaces and non-ASCII letters; every fake pid stopped):
   9. `--compare --story --label` twice → one picture with that label on the story, the first file gone.
 Lib rules (`test/screen-targets-lib.test.js`, no process except the mockup child):
   - Config: `ui.tokens` `.css`, `.js`, `.cjs` accepted; another extension, an absolute path, `../x.css` refused naming
-    the key; `FORMAT` 8; the step `to: 8` leaves the config unchanged and its notice names `ui.tokens` only when `ui`
-    is set without it.
+    the key; a format 7 config with `ui.tokens` is valid.
   - Mockup kit (temp folder with a space and a non-ASCII letter, the tokens file on another folder): a `.css` file →
     `tokens.css` is the one `@import` line with a percent-encoded `file:` URL; a module with `rootCss()` → its text;
     a token object → `--name: value` lines; unset, missing, no export → each refusal, no file; `shell.html` links
@@ -177,7 +174,7 @@ Docs and this repository (`test/screen-targets-docs.test.js`; `test/phase4b-docs
     `-option-N.png` nor "Never generate mock-up code", shows the label form of `Targets:`, its Screen comparison names
     the skip notice, its Checklist names `## Target checklist`; `rules/visual-templates.md` no longer says "the
     recommended one first"; `skills/orchestrate/notice.md` names the screen path in the chain and the remarks round.
-  - This repository: `trickster.config.json` version 8, `ui.tokens` and `ui.files` as above, the `parity-owners`
+  - This repository: `trickster.config.json` with `ui.files` as above (`ui.tokens` waits, #438), the `parity-owners`
     lane; `.gitignore` ignores `docs/references/*/` (`git check-ignore`); neutral words (`test/phase1-neutral.test.js`).
 Parity owners (`test/parity-owners.test.js`, this repository's own): `missingOwners(parityText, stageOf)` → a
   `missing` row owned by a Done story listed; a `done` row, a row without `#<id>`, an open owner not listed; exit 1

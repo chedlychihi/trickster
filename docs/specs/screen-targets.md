@@ -129,8 +129,8 @@ Touches (each line replaced, in the build PR):
   - Code: `scripts/lib/browser.js` split into `shot-capture.js` (CDP capture, Fetch gate, selector, clip, mobile,
     batch) and `shot-compare.js`; new `scripts/lib/shot-allow.js` (page gate), `scripts/lib/image-fetch.js` (image
     gate) behind `trickster references picture` (`scripts/references/cli.js`), `scripts/lib/mockup.js` behind
-    `trickster mockup init`; `scripts/lib/ui-targets.js` (Targets by label); `scripts/lib/config.js` (`ui.tokens`,
-    `FORMAT` 8); `scripts/lib/migrations.js` (step `to: 8`); `scripts/install/setup.js` (the `ui` write path and the
+    `trickster mockup init`; `scripts/lib/ui-targets.js` (Targets by label); `scripts/lib/config.js` (`ui.tokens`, no
+    format bump); `scripts/install/setup.js` (the `ui` write path and the
     `.gitignore` line); `scripts/checks/setup.js` (the ignore check); `scripts/story/cli.js` and new
     `scripts/story/picture-cli.js`, `print.js`; `scripts/story/cards.js` (`pictureOf`, the skip notice);
     `bin/trickster.js` (help lines, `mockup`); `scripts/lanes/shoot.js` unchanged.
@@ -220,6 +220,6 @@ Spec ready for the test-writer, part 1a first. Written 01-12 on `feature/a-343-s
 4 steps, the first spec review's 5 findings, the owner's answers of 01-12 (round 1, round 2, image research), review
 round 1 (spec review 3 must, 6 should, 4 low; security M1-M4, T1-T19) and review round 2 (spec review 1 must, 4
 should, 3 low; security R1-R9), all folded. No code yet.
-Part 1a built (ignore line, doctor warning, setup's `extras.ui` write path, `ui.tokens`, config format 8, `story picture
+Part 1a built (ignore line, doctor warning, setup's `extras.ui` write path, `ui.tokens` (no format bump, #438), `story picture
 --label`/`--replace`, the screens keep-list line). Two failing tests cannot pass as written: the label test's NUL entry
 (argv cannot carry a NUL) and the doctor test's `references` fixture (lacks `areas` and `researched`, so its config is invalid).
