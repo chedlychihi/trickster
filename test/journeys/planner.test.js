@@ -16,8 +16,10 @@ function eight(p) {
   p.ok("add", "Base é work", "--kind", "feature");
   p.ok("add", "Wait one", "--after", "1");
   p.ok("add", "Wait two", "--after", "1");
-  p.ok("add", "Spec talk", "--stage", "spec");
+  p.ok("add", "Spec talk");
   for (const title of ["Five", "Six", "Seven", "Eight"]) p.ok("add", title);
+  // #4 is in progress: Spec is no stage since #438 Fix 7, a branch ahead with its tests written is
+  require("../helpers/stage-moves").legacyMove(require("../../scripts/story/store").openStore(p.main), 4, "tests", {});
 }
 
 test("plan --path: nothing open says so", T, (t) => {
@@ -89,7 +91,9 @@ test("plan --path (#326): Depends on and the branch found by name order #313 bef
 test("plan --path (#326): a merged story is under Merged, not moved, never on the path or Parked; a Building story behind 6 others stays on the path", T, (t) => {
   const p = specProject(t);
   const output = p.ok("plan", "--path");
-  assert.match(lines(output, "Merged, not moved").join("\n"), /#223 \(Old work\): PR #9 merged: move it \(story set 223 --stage done\)/);
+  // #438 Fix 7: the merged fact writes the resolution itself, so no story is "merged, not moved" any more
+  assert.doesNotMatch(output, /Merged, not moved/);
+  assert.doesNotMatch(output, /story set \d+ --stage done/);
   const ids = pathIds(output);
   assert.ok(ids.includes(260) && ids.includes(313), `the in-progress #260 and #313 on the path: ${ids}`);
   assert.ok(!ids.includes(223));
