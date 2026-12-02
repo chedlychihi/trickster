@@ -84,13 +84,16 @@ function ready(ctx, gate, repo, pr, { approved = false } = {}) {
   return { story, store, checks };
 }
 
+/** A failing test's name without colour escapes or control characters (it comes from a lane's output) */
+const plain = (line) => String(line).replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]/g, "").replace(/[\x00-\x1f\x7f-\x9f]/g, "");
+
 /** A refused gate as a retro entry (#395): the red lane, or a conflict with the base; never changes the refusal */
 function redGate(ctx, story, pr, error) {
   const lane = error.red?.lane, tests = (error.red?.tests || [])[0];
   // #438 Fix 9d: the record keeps every failing line, and the refusal prints them (the lane's output tail may drop them)
   if (lane && error.red.tests?.length) {
-    try { require("../lib/runs").appendRun(ctx, "merge", { sha: pr.headRefOid, status: "red", started: Date.now(), red: [{ lane, tests: error.red.tests }] }); } catch (failure) { console.error(`note: the red merge was not recorded: ${failure.message}`); }
-    error.message += `\nFailing tests:\n${error.red.tests.map((line) => `- ${line}`).join("\n")}`;
+    try { require("../lib/runs").appendRun(ctx, "merge", { sha: pr.headRefOid, status: "red", started: Date.now(), red: [{ lane, tests: error.red.tests.map(plain) }] }); } catch (failure) { console.error(`note: the red merge was not recorded: ${failure.message}`); }
+    error.message += `\nFailing tests:\n${error.red.tests.map((line) => `- ${plain(line)}`).join("\n")}`;
   }
   const problem = error.conflict ? { signal: "merge-conflict", subject: error.conflict.base, cause: `PR #${pr.number} conflicts with ${error.conflict.base}`, evidence: error.conflict.files.join(", ") }
     : lane && { signal: "merge-gate", subject: `PR #${pr.number}`, cause: `merge gate red: lane ${lane}`, evidence: `lane ${lane}${tests ? `: ${tests}` : ""}; log ${path.join(ctx.state, "runs.jsonl")}` };

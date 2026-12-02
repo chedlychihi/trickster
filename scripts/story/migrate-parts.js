@@ -3,20 +3,26 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
+/** A branch name safe as one git argument: no leading "-", and one git check-ref-format accepts */
+function validBranch(name) {
+  if (typeof name !== "string" || !name || name.startsWith("-")) return false;
+  return spawnSync("git", ["check-ref-format", "--branch", name], { encoding: "utf8", windowsHide: true, timeout: 5000 }).status === 0;
+}
+
 function migrateParts(raw, ctx) {
   const created = [];
   let next = Math.max(raw.next || 1, ...raw.items.map((item) => item.id + 1));
   const viewFile = path.join(ctx.dir, "view.json");
-  let view = {};
+  let view;
   try { view = JSON.parse(fs.readFileSync(viewFile, "utf8")); } catch { view = {}; /* unreadable view: a non-merged linked PR stays live */ }
   const root = require("../lib/main-checkout").mainCheckout(ctx.dir) || path.dirname(ctx.dir);
-  let base = "main";
-  try { base = JSON.parse(fs.readFileSync(path.join(root, "trickster.config.json"), "utf8"))?.branches?.base || base; } catch { base = "main"; /* default base */ }
+  let base;
+  try { base = JSON.parse(fs.readFileSync(path.join(root, "trickster.config.json"), "utf8"))?.branches?.base || "main"; } catch { base = "main"; /* default base */ }
   if (!view.prs) {
     try {
       const prs = require("../lib/gh").ghJson(["pr", "list", "--state", "all", "--limit", "1000", "--json", "number,state,headRefName,mergedAt"], { cwd: root }) || [];
       view.prs = Object.fromEntries(prs.map((pr) => [pr.number, { state: pr.state, branch: pr.headRefName, mergedAt: pr.mergedAt }]));
-    } catch { delete view.prs; /* offline: keep an unknown linked PR with its owner */ }
+    } catch { view.prs = null; /* offline: keep an unknown linked PR with its owner */ }
   }
   const reparent = new Map();
   const make = (source, fields) => {
@@ -33,7 +39,7 @@ function migrateParts(raw, ctx) {
     const pr = link?.pr;
     const state = view.prs?.[pr]?.state;
     if (state === "MERGED" && !merged.includes(pr)) merged.push(pr);
-    const ahead = link?.branch && spawnSync("git", ["rev-list", "--count", `${base}..${link.branch}`], { cwd: root, encoding: "utf8", windowsHide: true, timeout: 5000 }).stdout;
+    const ahead = validBranch(link?.branch) && validBranch(base) && spawnSync("git", ["rev-list", "--count", `${base}..${link.branch}`], { cwd: root, encoding: "utf8", windowsHide: true, timeout: 5000 }).stdout;
     const live = Boolean(pr && !merged.includes(pr) && !["MERGED", "CLOSED"].includes(state)) || Boolean(!pr && (view.branches?.[link?.branch]?.ahead > 0 || Number(ahead) > 0));
     let mainId = item.parent;
     if (!mainId && live) {
@@ -64,4 +70,4 @@ function migrateParts(raw, ctx) {
   return { ...raw, next, items: all };
 }
 
-module.exports = { migrateParts };
+module.exports = { migrateParts, validBranch };

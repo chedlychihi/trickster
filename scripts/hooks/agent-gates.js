@@ -60,7 +60,7 @@ function lateAt(ctx, id, item) {
   if (working.size) return null;
   const fact = facts.findLast((one) => one.kind === "pr" && one.via !== "forced");
   const number = String(fact?.data?.pr ?? "");
-  return /^[1-9]d*$/.test(number) ? number : null;
+  return /^[1-9]\d*$/.test(number) ? number : null;
 }
 
 /** The PR's head, branch and state read live from GitHub (8 s), or null with one stderr line when gh fails (nothing is approved then) */
@@ -133,7 +133,7 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad })
   let result = reviewer ? verdictOf(ctx, { id, item, role, mine, parsed, bad, findings, text: input.last_assistant_message }) : null;
   const emptyChanges = result?.valid && parsed.verdict?.verdict === "CHANGES" && findings.length === 0;
   if (emptyChanges) bad.push({ line: `verdict: CHANGES sha=${parsed.verdict.sha}`, kind: "verdict", why: "CHANGES needs at least one must-fix finding; use APPROVED with Later: ideas" });
-  if (emptyChanges) result = null;
+  if (emptyChanges) result = { ...result, said: null, valid: false }; // fail closed: a CHANGES at the head, so an earlier APPROVED at that sha no longer stands
   const risky = item?.route?.path === "risky";
   const at = new Date(ctx.now).toISOString();
   const refs = [String(id), refOf(id, ctx.store.clone())];
@@ -141,7 +141,7 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad })
   const second = result?.also && { ...added, data: { ...result.data, sha: result.also } }; // gh down (#410): the local head too, a wrong or stale sha leaves no approval standing there
   const out = { risen: false, held: false };
   const both = (facts) => ["card-reviewer", "security-reviewer"].every((who) => Facts.verdictAt(facts, refs, who, result.data.sha) === "APPROVED");
-  if (result && !result.valid && !findings.length) findings = [`${role}: ${WHY}`];
+  if (result && !result.valid && !emptyChanges && !findings.length) findings = [`${role}: ${WHY}`];
   // #420 Part 1: an APPROVED on a built story needs a green light check at its sha (review-gate.js); else a finding, no approved fact
   const held = Boolean(result?.valid && result.said.verdict === "APPROVED" && require("./review-gate").holdsApproval(ctx, id, role, result.data.sha));
   if (held) bad.push({ line: `verdict: APPROVED sha=${result.data.sha}`, kind: "verdict", why: `no green light check at ${result.data.sha.slice(0, 9)}: run \`trickster check --light\` in the worktree, then the reviewers` });

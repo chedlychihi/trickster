@@ -32,9 +32,10 @@ function migrateWorkflow(dir) {
       const data = Object.fromEntries(["title", "details", "kind", "stage", "level", "doneWhen", "parent", "from", "expiresAt", "link", "resolution"].filter((key) => item[key] !== undefined).map((key) => [key, item[key]]));
       this.facts.push({ story: refOf(item.id, clone), kind: "added", by: "migration", ts: at, data });
     } };
-    let list = JSON.parse(journal.files["stories.json"]);
-    if (!Array.isArray(list?.items)) { fs.rmSync(journalFile, { force: true }); return null; }
+    let list;
     try {
+      list = JSON.parse(journal.files["stories.json"]);
+      if (!Array.isArray(list?.items)) { fs.rmSync(journalFile, { force: true }); return null; }
       const parts = [["parts", require("./migrate-parts").migrateParts], ["steps", require("./migrate-task-steps").migrateTaskSteps],
         ["findings", require("./migrate-task-steps").migrateFindings], ["state", require("./migrate-stage").migrateStage]];
       for (const [name, apply] of parts) {

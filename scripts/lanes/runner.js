@@ -66,6 +66,7 @@ const withoutTimes = ({ fileTimes, ...rest }) => rest; // the times are for the 
 async function runLane(root, lane, { trust = trustDir(root), pass = [], env = process.env, keep = [],
   reuse, save, onWait = console.log, signal, onTail } = {}) {
   if (!trust) throw new Error(`not in a git checkout: ${root}`);
+  if (lane.testGlob && !lane.args) throw new Error(`${lane.name}: a testGlob lane runs only after expandLane (its test files are checked there)`);
   const startedAt = new Date().toISOString();
   const stopped = () => ({ name: lane.name, status: "stopped", startedAt, seconds: 0, attempts: [] });
   if (signal?.aborted) return stopped();

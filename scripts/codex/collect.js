@@ -64,7 +64,7 @@ function materialize(stage, target, tests) {
 
 async function lanes(root, store, { red = false, trust } = {}) {
   const config = store.config;
-  const all = [...config.lanes, ...config.extensions.filter((one) => one.kind === "lane")];
+  const all = [...config.lanes, ...config.extensions.filter((one) => one.kind === "lane")].map((lane) => require("../lanes/globs").expandLane(root, lane));
   if (!all.length) throw new Error("Cannot verify failing tests: configure an approved test lane");
   let failing = 0;
   for (const lane of all) {
@@ -174,4 +174,4 @@ async function collect(root, text, { env = process.env } = {}) {
   } finally { try { await slot?.release(); } finally { release?.(); } }
 }
 
-module.exports = { collect, materialize, commit };
+module.exports = { collect, materialize, commit, lanes };

@@ -164,10 +164,9 @@ test("each Undo toast posts its inverse with the answer's updatedAt", async () =
   assert.deepEqual(posts(env), [
     ["/api/stories/27/steps/5", { done: true, expect: U0 }], ["/api/stories/27/steps/5", { done: false, expect: "2026-11-26T10:00:01.000Z" }],
     ["/api/stories/27/edit", { fields: { milestone: "v2" }, expect: "2026-11-26T10:00:02.000Z" }], ["/api/stories/27/edit", { fields: { milestone: "old milestone" }, expect: "2026-11-26T10:00:03.000Z" }],
-    ["/api/stories/27/note", { text: "A newer note", expect: "2026-11-26T10:00:04.000Z" }], ["/api/stories/27/note", { text: "Check the colours", expect: "2026-11-26T10:00:05.000Z" }],
-    ["/api/stories/27/undo", { expect: "2026-11-26T10:00:06.000Z" }]]);
+    ["/api/stories/27/note", { text: "A newer note", expect: "2026-11-26T10:00:04.000Z" }], ["/api/stories/27/note", { text: "Check the colours", expect: "2026-11-26T10:00:05.000Z" }]]); // the last-move button posts nothing: its route is gone (#438 Fix 7)
   for (const pattern of [/^Step 5 done$/, /^#27 saved$/, /^#27: your note saved$/]) assert.equal(toast(env, pattern).action?.label, "Undo");
-  assert.equal(toast(env, /^#27 moved back to /).action, undefined, "an undone move has no Undo (#376: story undo)");
+  assert.equal(env.toasts.some((one) => /moved back to/.test(one.text)), false, "no move is reversed from the panel any more");
 });
 
 test("a pasted picture inside the panel posts its type and base64 data; toast Picture added to #27", async () => {

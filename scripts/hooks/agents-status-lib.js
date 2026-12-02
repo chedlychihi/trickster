@@ -34,13 +34,14 @@ function flush(ctx) {
 /** Check the builder's tests-written line against the branch's first own commit. */
 function testsProblem(ctx, data, id) {
   if (ctx.store.read().items.find((one) => one.id === id)?.route?.path === "tiny") return null;
+  let certified;
   try {
     const { branchCommits, testsFirst } = require("../checks/feature-tests");
     const commits = branchCommits(ctx.root, ctx.store, data.branch).filter((one) => !one.merge);
     const first = commits[0];
-    if (data.failing > 0 && first?.hash.startsWith(data.commit) && testsFirst(commits, ctx.store.config).tests.includes(first)) return null;
-  } catch { /* an unreadable branch cannot certify tests */ return NEEDS_TESTS; }
-  return NEEDS_TESTS;
+    certified = data.failing > 0 && first?.hash.startsWith(data.commit) && testsFirst(commits, ctx.store.config).tests.includes(first);
+  } catch { certified = false; /* an unreadable branch cannot certify tests */ }
+  return certified ? null : NEEDS_TESTS;
 }
 
 const NEEDS_TESTS = "tests-written needs the branch's first Tests first: commit and failing tests";

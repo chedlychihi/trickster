@@ -1,7 +1,6 @@
 // The story list as pure functions (spec Flow 4: a story is added, then moves through its stages): a list is
 // { version, next, items, foreign }, a story { id, title, details, kind, needs, agent, link, steps, … } (its stage is derived by
-// stageOf and only read: store.js adds it, never saves it); every
-// change returns { status, list, item } or a refusal { status, error } and nothing is written here (store.js saves).
+// stageOf and only read: store.js adds it, never saves it); every change returns { status, list, item } or a refusal { status, error } and nothing is written here (store.js saves).
 // A field this version does not know is kept as it was. Tests: test/phase3-stories.test.js.
 const { KINDS, kindOf, groupOf, sortedGroup, isTag, storedStage } = require("./stages");
 const { MAX_TITLE, MAX_STEP, MAX_DETAILS, clean, iso, titleFromText, refused } = require("./text");
@@ -12,14 +11,11 @@ const management = require("./management");
 const { changeStep, tooLong, tooMany, MAX_OPEN } = require("./steps");
 
 const FORMAT = 3; // the newest list format this package writes (3: typed steps and log entries, #313)
-const SIZES = ["S", "M", "L"];
-const MAX_AGENT = 40;
-const BY = ["claude", "you"];
+const SIZES = ["S", "M", "L"], MAX_AGENT = 40, BY = ["claude", "you"];
 const SETTABLE = ["inbox", "todo", "hold", "done"]; // the stages a typed change can reach: flags and a resolution; the rest follow the branch and the PR
 
 const emptyList = () => ({ version: FORMAT, next: 1, items: [], foreign: [] });
-// A Needs you text or an agent's role: null, "" and "none" clear it
-const flag = (value, max) => { const text = clean(value); return text && text.toLowerCase() !== "none" ? text.slice(0, max) : null; };
+const flag = (value, max) => { const text = clean(value); return text && text.toLowerCase() !== "none" ? text.slice(0, max) : null; }; // a Needs you text or an agent's role: null, "" and "none" clear it
 const cleanDetails = (text) => String(text ?? "").replace(/\r\n/g, "\n").trim();
 
 /** A list as stored, checked: stories with an id, their steps and next step number, the next id past every id */
@@ -243,8 +239,7 @@ function removeStory(list, ref) {
 function moveStory(list, ref, before, { now } = {}) {
   const found = find(list, ref);
   if (!found.item) return found;
-  const item = found.item;
-  const state = groupOf(item);
+  const item = found.item, state = groupOf(item);
   const group = sortedGroup(list.items, state).filter((entry) => entry.id !== item.id);
   let at = group.length;
   if (before !== null && before !== undefined && before !== "") {

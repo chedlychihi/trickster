@@ -56,23 +56,28 @@ const MIGRATIONS = [{
   // test files becomes a testGlob lane; the state parts (one story, one PR; typed steps; findings as ideas; derived stages) run in order
   to: 8,
   notice: (raw) => {
-    const left = lanesOf(raw).filter((lane) => testFolders(lane).length > 1).map((lane) => lane.name);
-    return left.length ? `lanes ${left.join(", ")}: test files in more than one folder stay a list (give each lane one folder, or a testGlob, by hand)` : null;
+    const left = lanesOf(raw).filter((lane) => testFolders(lane).length > 1 || shared(lane, raw.lanes)).map((lane) => lane.name);
+    return left.length ? `lanes ${left.join(", ")}: test files in more than one folder, or a folder another lane lists files of, stay a list (give each lane one folder, or a testGlob, by hand)` : null;
   },
   // heavySlots (#438 Fix 9a) lands beside the lanes it limits; a config with no lanes is left alone (the default fills it)
   // glob: false (an older file read before its update): the lanes stay lists, so an approved list lane keeps its test-path rule until `update` globs it
-  config: (raw, { glob = true } = {}) => (Array.isArray(raw.lanes) ? { ...raw, lanes: glob ? raw.lanes.map(globLane) : raw.lanes, heavySlots: raw.heavySlots ?? 2 } : raw),
+  config: (raw, { glob = true } = {}) => (Array.isArray(raw.lanes) ? { ...raw, lanes: glob ? raw.lanes.map((lane) => globLane(lane, raw.lanes)) : raw.lanes, heavySlots: raw.heavySlots ?? 2 } : raw),
   state: (dir) => require("../story/migrate-workflow").migrateWorkflow(dir),
 }];
 
 const lanesOf = (raw) => (Array.isArray(raw.lanes) ? raw.lanes.filter((lane) => typeof lane?.command === "string" && Array.isArray(lane.files) && !lane.testGlob) : []);
 const testPaths = (lane) => lane.command.split(/\s+/).filter((token) => /^test\/[^*?]+\.js$/.test(token));
 const testFolders = (lane) => [...new Set(testPaths(lane).map((file) => file.slice(0, file.lastIndexOf("/"))))];
+/** Another lane lists a test file of this lane's folder that this lane does not: a glob would widen it over that lane */
+function shared(lane, lanes) {
+  const [folder] = testFolders(lane), mine = new Set(testPaths(lane));
+  return lanes.some((other) => other !== lane && lanesOf({ lanes: [other] }).length && testPaths(other).some((file) => file.slice(0, file.lastIndexOf("/")) === folder && !mine.has(file)));
+}
 /** A lane whose command lists the test files of one folder: its testGlob is that folder's, its command the head only */
-function globLane(lane) {
+function globLane(lane, lanes = []) {
   if (!lanesOf({ lanes: [lane] }).length) return lane;
   const [folder, ...more] = testFolders(lane);
-  if (!folder || more.length) return lane;
+  if (!folder || more.length || shared(lane, lanes)) return lane;
   const listed = new Set(testPaths(lane));
   const glob = `${folder}/*.test.js`;
   return { ...lane, command: lane.command.split(/\s+/).filter((token) => !listed.has(token)).join(" "), testGlob: glob, files: [...lane.files.filter((file) => !listed.has(file) && file !== glob), glob] };
