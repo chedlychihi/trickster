@@ -30,22 +30,38 @@ New behaviour:
 - Inbox accept `--moves <n>` (`inbox.js:41`) links a child to the main's Done-when line.
 
 Spec values:
-1. Refusal status 409, checked in `applyFields` (`stories.js`): the CLI, the dashboard and a fact all pass through it.
-2. Child stories are planned stories; the caps in `mains.js` stay (`inFlightPerMain` 2, `inFlight` 4).
+1. Two places enforce it, one rule function `samePr(item, pr, view)` (`links.js`): `applyFields` (`stories.js`, the CLI
+   and the dashboard; status 409) and the fact sync (`sync.js:39` `pr`/`shipped` facts and `sync.js:131-133`, which
+   write `link` directly). A `pr` fact for a second PR on a linked story keeps the link and adds a `note` log line
+   (`PR #<b> ignored: #<id> is linked to PR #<a>`), never a relink. The exception (linked PR CLOSED unmerged) reads the
+   PR state from `<state>/view.json` (Fix 7); with no view (offline) the relink is refused.
+2. Child stories are planned stories. The caps in `mains.js` stay (`inFlightPerMain` 2, `inFlight` 4); Fix 7 re-derives
+   what they count (part 2).
 
 Migration (config format 8, `to: 8` in `scripts/lib/migrations.js`; state part `scripts/story/migrate-parts.js`): for
 each story with `parts`, `link.part` or `mergedPrs`:
-- With a live link (a PR open, or a branch with commits) it stays as the child that owns it (its facts follow its id)
-  and a new main is made with its title and Done-when. With none it becomes the main.
-- Each PR of `mergedPrs` becomes a Done child "<title> (part <k>)" with `link.pr` and a done resolution; each part still
-  to come becomes a To-do child.
-- `parts`, `mergedPrs`, `link.part` go; each change is a fact and a printed line; backup `stories.json.before-parts.bak`
-  (as `migrate-types.js`). This repo's own data: the parts on #406 become child stories by this step; the main cap (7)
-  is lifted for the run.
+- With a live link (a PR open, or a branch with commits) it stays as the child that owns it (its facts follow its id).
+  A new main is made: title = the story's title, `doneWhen` = the story's lines (moved, the child keeps none and its
+  tasks `serve` the main's line, Fix 2), `details`, `tag`, `size`, `milestone` copied. The child keeps `steps`, `log`,
+  `pictures`, `route`, `needs`, `after`, `order`. With no live link the story itself becomes the main (`level: "main"`,
+  its steps and log stay; it has no PR).
+- If the story already has a `parent` main M, no main is nested (one level only): the story's children go under M, the
+  story becomes the live child (or, with no live link, a Done or To-do child of M) and no new main is made.
+- Other stories' `after: [{ id }]` and `parent` that name the story keep the id (the live child) when it has a live
+  link, else point to the new main.
+- Each PR of `mergedPrs` becomes a Done child "<title> (part <k>)" with `link.pr`, a done resolution and `order` after
+  the live one. Each part still to come (`parts` minus merged minus live; at least 0) becomes a To-do child "<title> (part
+  <k>)" with no Done-when line, no steps.
+- `parts`, `mergedPrs`, `link.part` go; each change is a fact and a printed line; backup `stories.json.before-parts.bak`.
+- The main cap (7) is not checked by the migration (it writes the list directly, as `migrate-types.js` does); a list
+  over the cap prints `N mains: over the cap 7, no new main until one is merged or retired`.
+- This repo's own data: the parts on #406 become child stories by this step. A test checks the order of the state
+  parts (parts, steps, findings, stage).
 
 Test plan:
-- `test/journeys/one-pr.test.js`: a second `--pr` refused with the text; a closed-unmerged PR may be replaced; `ship`
-  refuses a merged story's branch; a child's merge leaves the main alone; `story done <main>` refuses with an open line.
+- `test/journeys/one-pr.test.js` (fake gh state through `test/helpers/ship.js`, written into `view.json`): a second
+  `--pr` refused with the text; a second `pr` fact keeps the link and logs the note; a closed-unmerged PR may be
+  replaced, offline refused; `ship` refuses a merged story's branch; a child's merge leaves the main alone; `story done <main>` refuses with an open line.
 - `test/story-migration.test.js`: `parts: 3` with one merged and one live PR gives a main, a Done child, the live child,
   a To-do child; a second run changes nothing; no live link makes the story the main.
 - grep test: no `link.part`, `stillOpen` or `--parts` in `scripts/`.
@@ -62,6 +78,8 @@ New behaviour:
 - `story step add <id> task|question "<text>" [--serves <n>]`. A task needs `--serves <n>`, a 1-based line of the
   story's `doneWhen` (refused with the lines listed). A question needs none. The old form `story step <id> "<text>"`
   refuses and prints this usage.
+- `story add ... --step "<text>"` (`cli.js:129`) is typed too: `--step` makes a task and needs `--serves <n>` after it
+  (or `--done-when` given in the same call, line 1); otherwise the add refuses.
 - Types are `task` and `question`; `todo` becomes `task`; `parked` is a resolution kind only.
 - A subagent (`TRICKSTER_AGENT` set) may not add a step. Its findings enter only through `story idea "<text>" --from
   <story>` (Fix 3). `AGENT_REPORT` and `IDEA` (`migrate-steps.js:16`) stay as a second refusal for the main chat.
@@ -73,8 +91,8 @@ Spec values:
 2. Refusals: `A task serves a Done-when line: --serves <1-n> (#<id> has: <lines>)`; `Agents add ideas, not steps: story
    idea "<text>" --from <id>`. A story with no Done-when line takes no task.
 
-Migration (`to: 8`): `todo` becomes `task` with `serves` = the Done-when line whose words match best, else line 1 (a
-story with no line gets one from its title, printed); `stage` is dropped from steps. The 87 open steps on Done stories
+Migration (`to: 8`): on an open story `todo` becomes `task` with `serves` 1 (printed; a story with no line gets one from
+its title; a live child of Fix 1 serves its main's line 1); `stage` is dropped from steps. The 87 open steps on Done stories
 go to the Inbox as ideas with a 14-day expiry (`sweep.js` `buriedOf` finds them), each one a fact.
 
 Test plan:
@@ -98,7 +116,9 @@ New behaviour:
 - Every other finding becomes an Inbox idea: `story idea "<text>" --from <id>` sets `from` and `expiresAt` = now + 14
   days. The orchestrator makes them at the reviewer's stop (reviewers stay read-only).
 - Expiry: `story sweep` and `story orchestrate` decline each idea past `expiresAt` through the existing `decline` exit
-  (`inbox.js` `triage`, reason `expired after 14 days`), as a fact. The owner promotes in the sweep (`accept`), which
+  (`inbox.js` `triage`, reason `expired after 14 days`), as a fact. The call uses `by: "trickster"` and no `agent`
+  flag: `inbox.js:33` turns an agent's decline into a proposal that is never decided. A hidden idea (Fix 8) is not
+  expired while the batch is open. The owner promotes in the sweep (`accept`), which
   clears `expiresAt`. A snoozed idea has its expiry stopped.
 - Open Inbox ideas never block an install, a release or a batch.
 
@@ -111,7 +131,7 @@ Migration: ideas already in the Inbox get `expiresAt` = migration day + 14 (a gr
 
 Test plan:
 - `test/journeys/findings.test.js`: `Later:` becomes an idea with `from` and `expiresAt`; on day 15 the sweep declines it
-  (`expired`); `accept` clears the expiry; a snoozed idea is kept; a CHANGES verdict with no must-fix line is refused by
+  (`expired`, decided: the idea leaves the Inbox, not a proposal); `accept` clears the expiry; a snoozed idea is kept; a CHANGES verdict with no must-fix line is refused by
   the stop hook (a finding, no `approved` change).
 - `test/faster-stories-rules.test.js`: card-reviewer.md and notice.md name the 14 days and `story idea --from`.
 
@@ -147,25 +167,27 @@ Safety: the check only refuses more; the `retro/` exemption loosens no other gat
 
 ## Orchestrator choices
 
-Open design choices; the recommended answer first.
+Owner 02-12: A-J all decided as recommended (each line ends with the decided answer).
 
-- A. A story with a live PR in the parts migration: it stays the child and a new main is made. Recommend: yes (the
+- A. A story with a live PR in the parts migration: it stays the child and a new main is made. Decided: yes (the
   branch's facts and PR link stay on one id).
-- B. Old CLI forms (`story step <id> "<text>"`, `--part`, `--parts`, `set --stage`): refuse. Recommend: refuse with the
+- B. Old CLI forms (`story step <id> "<text>"`, `--part`, `--parts`, `set --stage`): refuse. Decided: refuse with the
   new usage; aliases keep the old model alive.
-- C. Who closes a main: the owner (`story done <main>`), refused while a line has no Done child. Recommend: yes.
-- D. `view.json` refresh: `watch`, session start and `story show` only, never in a hook. Recommend: yes.
+- C. Who closes a main: the owner (`story done <main>`), refused while a line has no Done child. Decided: yes.
+- D. `view.json` refresh: `watch`, session start and `story show` only, never in a hook. Decided: yes.
 - E. Move this repo's tests into `test/<lane>/` in one commit (a depth fix of each `require`), or keep a legacy list
-  beside the glob. Recommend: move; a legacy list keeps the shared-line conflicts.
-- F. Rule-churn default paths `CLAUDE.md` and `AGENTS.md`; this repo adds the rest. Recommend: yes.
-- G. Reviewer `Later:` ideas count in the 3-per-batch improvements line. Recommend: no.
-- H. Tree reuse across a sync merge that changes the tree: not reused. Recommend: yes.
-- I. The must-fix rule in Light mode: the same. Recommend: yes.
-- J. A hold's reason is one required line. Recommend: yes.
+  beside the glob. Decided: move; a legacy list keeps the shared-line conflicts.
+- F. Rule-churn default paths `CLAUDE.md` and `AGENTS.md`; this repo adds the rest. Decided: yes.
+- G. Reviewer `Later:` ideas count in the 3-per-batch improvements line. Decided: no.
+- H. Tree reuse across a sync merge that changes the tree: not reused. Decided: yes.
+- I. The must-fix rule in Light mode: the same. Decided: yes.
+- J. A hold's reason is one required line. Decided: yes.
 
 ## Build parts inside the one PR
 
-One branch, one PR; commits in this order, each green on its affected test files before the next.
+Order against faster-stories Part 5 (owner 02-12): #438 merges first; Part 5a
+([faster-stories-part5](faster-stories-part5.md)) comes after and builds on `testGlob`: its pick reads the lane's files
+from the glob. One branch, one PR; commits in this order, each green on its affected test files before the next.
 1. `Tests first: ...`: the failing tests of Fixes 1-8, verified failing; no code.
 2. Fix 5 tooling: `testGlob`, `rule-churn`, pre-commit lint, `red` in `runs.jsonl`.
 3. Fix 2: typed steps, `story step add`, the `step.stage` removal and its migration part.
@@ -175,8 +197,11 @@ One branch, one PR; commits in this order, each green on its affected test files
 7. Fix 7: readers move to `stageOf`, then the writes and `stageLog` go, then the migration.
 8. Fix 8: scope lock and the session-start skill text.
 9. Fix 5: the test-file move into lane folders (one mechanical commit) and this repo's config migration.
-10. `README.md`, the spec `## Status` (no net line in `trickster.md`), the version bump with config format 8. This PR
-    passes its own Fix 4 check: it deletes more rule lines (parts, qa-runner, any-low) than it adds.
+10. `README.md`, the spec `## Status` (no net line in `trickster.md`), the version bump with config format 8.
+    Before commit 1 the builder measures the net rule lines of the 8 fixes (the numstat of `rules/ skills/ agents/
+    CLAUDE.md`, with `rules/feature-spec.md` and the route text). Net not positive: the PR passes its own Fix 4 check.
+    Positive: the PR says so and the owner decides (the any-low memory entry saves no repo line). Commits 2-9 run
+    `check --light` with `rules.churn` off in the worktree's config copy; it is on from commit 10.
 
 Config format 8 has one step in `scripts/lib/migrations.js`: `config(raw)` for lanes, `state(dir)` for Fixes 1, 2, 3 and
 7 in that order, one backup per part.
