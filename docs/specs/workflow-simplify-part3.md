@@ -38,6 +38,11 @@ four answered as recommended; spec review round 1 (8 findings) settled with its 
   `--parent <id>`, new ids; the parent stays their main story and owns the shared spec, closed by the owner as Fix 1
   says). The owner accepts the split in the sweep.
 - A Night plan leaves such a story out with the line `#<id> left out: too big for a night`.
+- Surface (decision logged on #438): `story card save <id> <file>` counts the card's `## Build` items (the card reader in
+  `scripts/story/route.js`); over 4 it prints `too big for a night` and a split proposal of `story add --parent <id>` lines
+  (children of at most 4 items each) and records the mark on the story.
+- The Away line in `scripts/story/needs-you.js` leaves a marked story out, and `trickster story orchestrate` prints
+  `#<id> left out: too big for a night` for it.
 
 ## Fix 9d: tool gaps
 
