@@ -136,7 +136,7 @@ async function auditChanged(ctx, gate, { dir, base, files }) {
 
 /** Runs the gate for `pr` (number, headRefOid, baseRefName) against the base's `gate.config`; throws where it stops the merge.
  *  `local`: headRefOid is an unpushed commit of this clone (the dev channel's version commit), gated before its push */
-async function localGate(ctx, gate, pr, { local = false, reuseFrom } = {}) {
+async function runGate(ctx, gate, pr, { local = false, reuseFrom } = {}) {
   const { root, trust } = ctx, sha = pr.headRefOid.toLowerCase(), base = pr.baseRefName || gate.config.branches.base;
   const ref = `${REFS}/${process.pid}`, short = sha.slice(0, 7), pass = gate.config.env.pass;
   clearStaleRefs(root);
@@ -198,6 +198,14 @@ async function localGate(ctx, gate, pr, { local = false, reuseFrom } = {}) {
   } finally {
     try { git(root, "update-ref", "-d", ref); } catch (error) { warn(`could not remove ${ref} (${error.message.split("\n")[0]})`); }
   }
+}
+
+/** #438 Fix 9a: the gate's lanes take a heavy slot (none when a slot holder started this process, as a check does) */
+async function localGate(ctx, gate, pr, options = {}) {
+  const heavy = require("../lib/heavy-slot");
+  if (await heavy.holdsSlot(Number(process.env.TRICKSTER_HEAVY_HELD))) return runGate(ctx, gate, pr, options);
+  const slot = await heavy.acquireHeavy({ mode: require("../lib/workflow-mode").currentMode(ctx.root, gate.config), job: "merge-gate", story: pr.number, heavySlots: gate.config.heavySlots });
+  try { return await runGate(ctx, gate, pr, options); } finally { await slot.release(); }
 }
 
 module.exports = { localGate, clearStaleRefs, auditChanged, VERSION_FILES };

@@ -77,6 +77,7 @@ const SCHEMA = obj({
   lanes: list(obj(LANE, ["name", "command", "files"])),
   fallbackLane: str,
   releaseRunsAll: bool,
+  heavySlots: int(1, 8), // how many heavy jobs run at once (1 in Light mode), #438 Fix 9a
   env: obj({ pass: list(rule(str, (value) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(value), "must be an environment variable name")) }),
   ui: obj({ screenshotLane: obj({ command: str, url: str, pages: list(str) }, ["command", "url"]), lookStep: bool, uxReviewer: bool, browser: str,
     reference: obj({ url: httpUrl, pages: list(str) }, ["url"]), files: list(str) }),
@@ -165,6 +166,7 @@ const DEFAULTS = {
   lanes: [],
   fallbackLane: null,
   releaseRunsAll: true,
+  heavySlots: 2,
   env: { pass: [] },
   ui: null, // no UI: no screenshot lane, no look step
   runtime: { paths: [], protected: [], docsMap: {}, scanRoots: [] },

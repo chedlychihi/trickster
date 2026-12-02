@@ -59,7 +59,7 @@ const MIGRATIONS = [{
     const left = lanesOf(raw).filter((lane) => testFolders(lane).length > 1).map((lane) => lane.name);
     return left.length ? `lanes ${left.join(", ")}: test files in more than one folder stay a list (give each lane one folder, or a testGlob, by hand)` : null;
   },
-  config: (raw) => (Array.isArray(raw.lanes) ? { ...raw, lanes: raw.lanes.map(globLane) } : raw),
+  config: (raw) => ({ ...(Array.isArray(raw.lanes) ? { ...raw, lanes: raw.lanes.map(globLane) } : raw), heavySlots: raw.heavySlots ?? 2 }),
   state: (dir) => require("../story/migrate-workflow").migrateWorkflow(dir),
 }];
 
