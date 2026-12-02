@@ -143,8 +143,6 @@ test("feature tests: real git, the fact is read per branch and a docs-only branc
   const store = { config, factsFile, clone: () => "" };
   const record = (branch, commitSha) => Facts.appendFact(factsFile, { story: "1", kind: "tests-written", by: "test-writer", data: { branch, commit: commitSha, failing: 1 } });
   const verdict = (branch) => inspectFeatureTests(root, store, { id: 1, kind: "feature", link: { branch } });
-  // the index's mode and, where git tracks it (core.fileMode, not Windows), the file's own exec bit
-  const executable = (name) => { git("update-index", "--chmod=+x", name); if (process.platform !== "win32") fs.chmodSync(path.join(root, name), 0o755); };
   try {
     git("init", "-q", "-b", "main");
     write("src/a.js", "v1\n");
@@ -287,8 +285,6 @@ test("feature tests: real git, an executable file (mode 100755) under docs/ is c
   const git = (...args) => execFileSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8", stdio: "pipe" }).trim();
   const store = { config, factsFile: path.join(root, "facts.jsonl"), clone: () => "" };
   const verdict = (branch) => inspectFeatureTests(root, store, { id: 1, kind: "feature", link: { branch } });
-  // the index's mode and, where git tracks it (core.fileMode, not Windows), the file's own exec bit
-  const executable = (name) => { git("update-index", "--chmod=+x", name); if (process.platform !== "win32") fs.chmodSync(path.join(root, name), 0o755); };
   try {
     git("init", "-q", "-b", "main");
     fs.writeFileSync(path.join(root, "a.txt"), "v1\n");

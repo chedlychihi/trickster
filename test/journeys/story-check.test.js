@@ -77,7 +77,7 @@ function checked(t, fixture) {
 }
 
 /** PATH with every folder holding a gh executable left out (git and the rest stay); a git that shared gh's folder
- * (Ubuntu's /usr/bin) is linked into `spare`, a folder of its own */
+ * (Ubuntu's /usr/bin) is linked (else copied) into `spare`, a folder of its own */
 function withoutGh(spare) {
   const dirs = String(process.env.PATH ?? process.env.Path ?? "").split(path.delimiter).filter(Boolean);
   const kept = dirs.filter((dir) => !["gh", "gh.exe", "gh.cmd"].some((name) => fs.existsSync(path.join(dir, name))));
@@ -85,7 +85,9 @@ function withoutGh(spare) {
   if (!git || onPath("git", { ...process.env, PATH: kept.join(path.delimiter) })) return kept.join(path.delimiter);
   const link = path.join(spare, path.basename(git));
   fs.mkdirSync(spare, { recursive: true });
-  if (!fs.existsSync(link)) fs.symlinkSync(git, link);
+  if (!fs.existsSync(link)) {
+    try { fs.symlinkSync(git, link); } catch (error) { if (error.code !== "EPERM") throw error; fs.copyFileSync(git, link); } // EPERM: no symlink right (Windows)
+  }
   return [spare, ...kept].join(path.delimiter);
 }
 
