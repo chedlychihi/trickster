@@ -215,7 +215,7 @@ function loadConfig(root) {
 function parseConfig(text, where = CONFIG_FILE) {
   let raw;
   try { raw = JSON.parse(text.replace(/^\uFEFF/, "")); } catch (error) { throw new ConfigError(`${where} is not valid JSON (${error.message})`); }
-  if (isObject(raw)) for (const step of require("./migrations").MIGRATIONS.filter((one) => one.to >= 5 && one.to > (raw.version ?? 1) && one.config).sort((a, b) => a.to - b.to)) raw = step.config(raw); // an older file before its update (#300 on)
+  if (isObject(raw)) for (const step of require("./migrations").MIGRATIONS.filter((one) => one.to >= 5 && one.to > (raw.version ?? 1) && one.config).sort((a, b) => a.to - b.to)) raw = step.config(raw, { glob: false }); // an older file before its update (#300 on)
   const errors = validateConfig(raw);
   if (errors.length) throw new ConfigError(`${where}: ${errors.join("; ")}`, errors);
   return withDefaults(raw);

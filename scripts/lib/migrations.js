@@ -60,7 +60,8 @@ const MIGRATIONS = [{
     return left.length ? `lanes ${left.join(", ")}: test files in more than one folder stay a list (give each lane one folder, or a testGlob, by hand)` : null;
   },
   // heavySlots (#438 Fix 9a) lands beside the lanes it limits; a config with no lanes is left alone (the default fills it)
-  config: (raw) => (Array.isArray(raw.lanes) ? { ...raw, lanes: raw.lanes.map(globLane), heavySlots: raw.heavySlots ?? 2 } : raw),
+  // glob: false (an older file read before its update): the lanes stay lists, so an approved list lane keeps its test-path rule until `update` globs it
+  config: (raw, { glob = true } = {}) => (Array.isArray(raw.lanes) ? { ...raw, lanes: glob ? raw.lanes.map(globLane) : raw.lanes, heavySlots: raw.heavySlots ?? 2 } : raw),
   state: (dir) => require("../story/migrate-workflow").migrateWorkflow(dir),
 }];
 
