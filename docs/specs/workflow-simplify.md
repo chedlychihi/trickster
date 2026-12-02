@@ -214,6 +214,7 @@ measures them again.
 
 ## Status
 
-Built (story #438, branch feature/a-438-workflow-simplify): Fixes 1-8 in one PR, config format 8 (`to: 8`). Fix 7's old tests are
-still being brought to the derived stage (see the PR body); this repo's config stays at format 7 until the pin chore. Fixes 5-8:
+Built (story #438, branch feature/a-438-workflow-simplify): Fixes 1-8 in one PR, config format 8 (`to: 8`). Fix 7's old tests read the derived stage
+except 24 (extension kinds and stages, the story-check invariants, the merge-sweep caps, two-clones, sweep; see the PR body); this
+repo's config stays at format 7 until the pin chore. Fixes 5-8:
 [workflow-simplify-part2](workflow-simplify-part2.md). Tests first: the branch's first commit, `Tests first: #438 workflow simplification`.

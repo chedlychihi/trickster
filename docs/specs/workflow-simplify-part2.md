@@ -176,4 +176,4 @@ Safety: nothing gated changes; the lock only defers new work.
 Built (story #438): Fixes 5-8. Fix 5: `testGlob` lanes, staged lint, tree reuse, `red` rows. Fix 6: the small route. Fix 7: the stage derived from
 the view and facts (`<state>/view.json`, written by `story watch` and the migration); `stage`, `stageLog`, `closedBy`, `readyAt`,
 `agentAt` and `factsDecided` read as derived fields, never saved. Fix 8: the scope lock (a hidden idea is derived stage `hidden`).
-Not built: the test move into `test/<lane>/` (commit 9) and the pin chore that moves this repo's config to format 8.
+Not built: the test move into `test/<lane>/` (owner 02-12: it goes to the pin chore) and the pin chore that moves this repo's config to format 8.
