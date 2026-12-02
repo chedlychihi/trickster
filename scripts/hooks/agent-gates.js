@@ -5,7 +5,6 @@
 // round-cap question (scripts/story/round-cap.js), written in the same store change as the verdict fact, so two stops at
 // once make one question; an open question holds back every approval from the hook. Only the listed reviewer roles give
 // verdicts. Tests: test/journeys/guardrails-rounds.test.js, guardrails-counting.test.js, guardrails-threats.test.js.
-const { execFileSync } = require("node:child_process");
 const path = require("node:path");
 const Facts = require("../story/facts");
 const { rounds, due } = require("../story/route");
@@ -28,7 +27,8 @@ function branchHead(ctx, id) {
   const { facts } = Facts.readFacts(ctx.store.factsFile);
   const branch = facts.findLast((one) => one.kind === "agent-started" && Number(String(one.story).replace(/^[a-z]-/, "")) === id && one.data?.branch)?.data.branch;
   if (!branch || !/^[\w./][\w./-]*$/.test(branch)) return null;
-  try { return { branch, head: execFileSync("git", ["rev-parse", "--verify", "--quiet", `${branch}^{commit}`], { cwd: ctx.root, encoding: "utf8", windowsHide: true, timeout: 20000, stdio: ["ignore", "pipe", "ignore"] }).trim() }; } catch { return null; }
+  const head = require("./review-gate").headOf(ctx, branch); // refs/heads/<branch> only: never a tag, HEAD or an alias of the base (#420)
+  return head ? { branch, head } : null;
 }
 
 /** After Waiting merge (#410: stage merge, a non-forced pr fact): the PR number as a string, else null */
@@ -111,6 +111,9 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad })
   const out = { risen: false, held: false };
   const both = (facts) => ["card-reviewer", "security-reviewer"].every((who) => Facts.verdictAt(facts, refs, who, result.data.sha) === "APPROVED");
   if (result && !result.valid && !findings.length) findings = [`${role}: ${WHY}`];
+  // #420 Part 1: an APPROVED on a built story needs a green light check at its sha (review-gate.js); else a finding, no approved fact
+  const held = Boolean(result?.valid && result.said.verdict === "APPROVED" && require("./review-gate").holdsApproval(ctx, id, role, result.data.sha));
+  if (held) bad.push({ line: `verdict: APPROVED sha=${result.data.sha}`, kind: "verdict", why: `no green light check at ${result.data.sha.slice(0, 9)}: the approval is held until trickster:qa-runner goes green` });
   const done = ctx.store.change((list) => {
     const changed = withItem(list, String(id), (current) => {
       let next = current;
@@ -139,7 +142,7 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad })
     return changed.error || !added ? changed : { ...changed, facts: second ? [added, second] : [added] };
   });
   if (done.error) { io.failed(`verdict of ${role} for #${id}: ${done.error}`); return; }
-  const approved = result?.valid && !out.held && item?.stage !== "done" && ((!risky && role === "card-reviewer" && !result.said.lens && result.said.verdict === "APPROVED") || out.risen);
+  const approved = result?.valid && !out.held && !held && item?.stage !== "done" && ((!risky && role === "card-reviewer" && !result.said.lens && result.said.verdict === "APPROVED") || out.risen);
   // (a Done story's reviewer counts rounds and approves nothing: the `done` check above)
   if (approved) io.fact(id, "approved", { agentId, ...(risky ? { sha: result.data.sha } : {}) });
   if (approved) io.note(require("../ship/auto-ship").autoShip(ctx.root, ctx.store, id)); // #228

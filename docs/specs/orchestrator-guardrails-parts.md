@@ -121,7 +121,7 @@ once; normal with a screen change waits for the ux-reviewer; the merge gate name
   conversation runs `trickster codex review <story>`, then starts the reviewers. It is never run by a hook
   and is a CLI run, not an agent start: the start gate (which counts `codex` as a build role) never refuses it.
 - The command: one read-only Codex run (`--sandbox read-only`) in a clone at the branch's head, given the card, the
-  spec and the diff, stopped at `codex.timeoutMinutes` (15). Its findings go to the story log as a `report` (role
+  spec and the diff, stopped at `codex.timeoutMinutes` (45). Its findings go to the story log as a `report` (role
   `codex`, no verdict, no verdict fact) and to `<state>/codex/<id>-review.md`; the card-reviewer's brief names that
   file and its verdict judges each finding.
 - At the round cap: once the round-cap question is written, the orchestrate skill runs `codex review` on that head
