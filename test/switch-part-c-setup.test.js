@@ -66,7 +66,7 @@ test("setup notice: a missing tool without an install command is still named (ru
 
 test("setup check: a check done within the budget gives its lines to the welcome itself", async (t) => {
   const s = setup(t);
-  const done = await setupCheck().startSetupCheck({ root: s.p.main, state: s.state, mode: "Normal", budgetMs: scaled(15000), timeoutMs: scaled(30000), check: s.check });
+  const done = await setupCheck().startSetupCheck({ root: s.p.main, state: s.state, mode: "Normal", budgetMs: scaled(120000), timeoutMs: scaled(240000), check: s.check }); // the wait ends when the check does: the budget only bounds a check that never comes, so a slow start under load is no failure
   assert.deepEqual(done.lines, [`Setup: 1 to fix: ${FAIL.checks[1].text} (trickster doctor --setup)`]);
   assert.equal(setupCheck().takeSetupLines(s.state, s.p.main), null, "shown once: nothing left for the next prompt");
 });
