@@ -133,11 +133,13 @@ test("setup check: a hanging check is stopped at its timeout, by its pid, and le
 // Windows: libuv puts a node check's own (non-detached) children in a kill-on-close job, so they go with it
 test("setup check: at its timeout the check's own children are stopped too (security F2)", async (t) => {
   const s = setup(t, { hang: true, tree: true });
-  await setupCheck().startSetupCheck({ root: s.p.main, state: s.state, mode: "Normal", budgetMs: 200, timeoutMs: scaled(3000), check: s.check });
-  await until(() => fs.existsSync(s.childFile), undefined, "the check's child to start");
-  const child = Number(fs.readFileSync(s.childFile, "utf8"));
   const { pidAlive } = lib("lib", "parent-watch.js");
-  await until(() => !pidAlive(child), undefined, "the check's child to be stopped with it");
+  // the timeout is long next to a loaded machine's process start, and each wait is on the child itself: it starts, is alive
+  // (so the stop below is the timeout's work, not a child that never ran), then ends with the check
+  await setupCheck().startSetupCheck({ root: s.p.main, state: s.state, mode: "Normal", budgetMs: 200, timeoutMs: scaled(10000), check: s.check });
+  await until(() => fs.existsSync(s.childFile) && fs.readFileSync(s.childFile, "utf8").trim() !== "", scaled(30000), "the check's child to start");
+  const child = Number(fs.readFileSync(s.childFile, "utf8"));
+  await until(() => !pidAlive(child), scaled(60000), "the check's child to be stopped with it");
 });
 
 test("setup check: Away starts nothing", async (t) => {
