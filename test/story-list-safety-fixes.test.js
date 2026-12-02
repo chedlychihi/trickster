@@ -55,24 +55,7 @@ test("call log: the hook keeps story undo and story restore text, and a logged u
   assert.ok(!matches("story undo 4", ["undo", "3"]), "another story's undo is not this call");
 });
 
-test("undo: refused when the call log's latest call in the window is an agent's, with no TRICKSTER_AGENT set; nothing written", LIMIT, (t) => {
-  const { p } = moved(t);
-  logged(p, "builder");
-  const refused = p.run("undo", "1");
-  assert.equal(refused.status, 1, refused.stdout);
-  assert.match(refused.stderr, /subagent|agent/i);
-  assert.equal(p.item(1).stage, "checks");
-  assert.equal(forcedOf(p).length, 0);
-});
-
-test("undo: the main conversation's own logged call clears an agent's call in the window", LIMIT, (t) => {
-  const { p } = moved(t);
-  logged(p, "builder", null, 2000);
-  logged(p, null, "story undo 1", 1000);
-  const done = p.run("undo", "1");
-  assert.equal(done.status, 0, done.stderr);
-  assert.equal(p.item(1).stage, "building");
-});
+// #438 Fix 7: story undo is gone, so its call-log windows and its stage lock have nothing left to hold; the restore window is the next tests.
 
 test("restore: a copy is refused when the call log's latest call in the window is an agent's; the list stays", LIMIT, (t) => {
   const p = storyProject(t);
@@ -200,18 +183,6 @@ test("stale agent: an agent the watcher saw running is cleared only 10 minutes a
 });
 
 // ---------- fix round 2
-
-test("undo: a typed move after story undo is accepted (the undo leaves no stage lock)", LIMIT, (t) => {
-  const p = storyProject(t);
-  p.ok("add", "Cart");
-  p.ok("set", "1", "--done-when", "it works");
-  p.ok("set", "1", "--stage", "spec");
-  p.ok("undo", "1");
-  assert.equal(p.item(1).stage, "todo");
-  const moved = p.run("set", "1", "--stage", "spec");
-  assert.equal(moved.status, 0, moved.stderr);
-  assert.equal(p.item(1).stage, "spec");
-});
 
 test("fact-guard: a subagent's command naming the dashboard's token or its file is refused", () => {
   const { refusal } = require(path.join(ROOT, "scripts", "hooks", "fact-guard.js"));
