@@ -4,7 +4,7 @@
 Feature: the dashboard stops being redesigned piece by piece. One plan, one mock, five build parts: a speed base, the
   board (layout, columns, cards, In flight, header), an instant peek, the basics (keys, search, copy, states, image
   modal) and a Screens page in core.
-Targets: docs/specs/pictures/dashboard-plan-1.png@c827d42, -2.png@705a3dc, -3.png@00c0220, -4.png@cd9906f, -5.png@887a2a2, -6.png@d50c352, -7.png@d51dfc6, -8.png@babd64e, -9.png@67970a5, -10.png@fa26ae1, -11.png@7d0757e, -12.png@bb9dfc8, -13.png@ede3b2d, -14.png@19cce32, -15.png@604307e, -16.png@ebffa59 (owner confirmed); confirmed in chat 01-12 and recorded on #404's log; the mock is docs/specs/pictures/dashboard-plan-mock.html; shots 10, 11 and 13 are labelled MOCK STATE (no story needs an answer and no lane is red today).
+Targets: docs/specs/pictures/dashboard-plan-1.png@c827d42, -2.png@705a3dc, -3.png@00c0220, -4.png@cd9906f, -5.png@887a2a2, -6.png@d50c352, -7.png@d51dfc6, -8.png@26502c5, -9.png@67970a5, -10.png@fa26ae1, -11.png@7d0757e, -12.png@bb9dfc8, -13.png@eaf7120, -14.png@19cce32, -15.png@604307e, -16.png@ebffa59 (owner confirmed); confirmed in chat 01-12 and recorded on #404's log; the mock is docs/specs/pictures/dashboard-plan-mock.html; shots 10, 11 and 13 are labelled MOCK STATE (no story needs an answer and no lane is red today).
 Goal: the owner's words (01-12): the story number is hard to see, the story panel takes over 5 s, information is
   messy, basic quality-of-life UX is missing, the dashboard does not feel responsive or light; and redesign after
   redesign never converged.
