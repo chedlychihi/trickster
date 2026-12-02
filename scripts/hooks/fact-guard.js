@@ -49,7 +49,7 @@ function refusal(command) {
   // #420 Part 1: the runs log and the saved greens are the checks' own: a redirect or tee into one, or a writing command naming one
   const NAMED = /runs\.jsonl|checks\.json/i;
   const WRITER = /\b(?:cp|mv|copy|move|ren|rename|rm|del|truncate|dd|install|ln|set-content|add-content|out-file|copy-item|move-item|rename-item|remove-item|clear-content|new-item)\b/i;
-  if (/(?:>>?|\btee\b(?:\s+-\w+)*)\s*(?:"[^"]*|'[^']*|[^\s|;&]*)(?:runs\.jsonl|checks\.json)/i.test(joined) || joined.split(/[;|\r\n]|&&/).some((one) => NAMED.test(one) && (WRITER.test(one) || /\bsed\b.*\s-[a-z]*i/i.test(one)))) return "the runs log and the saved checks are the check's own: a subagent never writes runs.jsonl or checks.json";
+  if (/(?:>>?|\btee\b(?:\s+-\w+)*)\s*(?:"[^"]*|'[^']*|[^\s|;&]*)(?:runs\.jsonl|checks\.json)/i.test(joined) || joined.split(/[;|\r\n]|&&/).some((one) => NAMED.test(one) && (WRITER.test(one) || /\bsed\b.*\s(?:-[a-z]*i|--in-place)/i.test(one)))) return "the runs log and the saved checks are the check's own: a subagent never writes runs.jsonl or checks.json";
   for (const raw of joined.split(/[&;|\r\n]/)) {
     const part = raw.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "");
     const found = FACT.exec(part);

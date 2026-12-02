@@ -504,7 +504,7 @@ test("the fact guard lets a subagent read runs.jsonl and checks.json", (t) => {
 
 test("the fact guard refuses a quoted redirect target and sed -i on the runs log; plain sed reads pass", (t) => {
   const p = setup(t);
-  for (const command of ["echo x >> \".trickster/state/runs.jsonl\"", "echo x > '.git/trickster/checks.json'", "sed -i s/a/b/ .trickster/state/runs.jsonl"])
+  for (const command of ["echo x >> \".trickster/state/runs.jsonl\"", "echo x > '.git/trickster/checks.json'", "sed -i s/a/b/ .trickster/state/runs.jsonl", "sed --in-place s/a/b/ .trickster/state/runs.jsonl"])
     assert.equal(guard(p, command, AGENT).status, 2, command);
   assert.equal(guard(p, "sed -n 1p .trickster/state/runs.jsonl", AGENT).status, 0);
 });
