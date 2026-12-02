@@ -53,7 +53,7 @@ function removePictures(stateDir, files) {
       const real = fs.realpathSync.native(file);
       const relative = path.relative(root, real);
       if (relative && !path.isAbsolute(relative) && !relative.startsWith("..") && fs.statSync(real).isFile()) fs.rmSync(real, { force: true, maxRetries: 3 });
-    } catch { /* gone already, or not ours */ }
+    } catch { continue; } // gone already, or not ours
   }
 }
 
