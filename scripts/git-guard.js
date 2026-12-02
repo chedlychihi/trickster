@@ -14,7 +14,7 @@ const HOOKS = ["pre-commit", "pre-merge-commit", "pre-push"];
 const git = (...args) => execFileSync("git", args, { encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }).trim();
 
 function currentBranch() {
-  try { return git("symbolic-ref", "--short", "-q", "HEAD"); } catch { return ""; } // detached HEAD (a rebase): no branch to guard
+  try { return git("symbolic-ref", "-q", "HEAD").replace(/^refs\/heads\//, ""); } catch { return ""; } // the full ref: --short prints "heads/x" when a tag x exists. Detached HEAD (a rebase): no branch to guard
 }
 
 /** The refusal for this hook, or null when git may go on; `input` is pre-push's stdin */

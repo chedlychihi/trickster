@@ -5,6 +5,17 @@ const REF_WRITE = "story branch refs";
 const dynamic = (value) => /[$`\\]|^@/.test(value || "");
 const decode = (value) => { try { return decodeURIComponent(value); } catch { return null; } };
 const MUTATIONS = /\b(?:mergeBranch|createRef|updateRef|updateRefs|deleteRef|createCommitOnBranch|updatePullRequestBranch)\b/i;
+// Agent writes through gh api are an allow list: comments, reviews and new issues (POST only) and the mutations below.
+const WRITE_OK = /^repos\/[^/]+\/[^/]+\/(?:issues(?:\/\d+\/(?:comments|labels))?|pulls\/\d+\/(?:comments|reviews|replies))$/i;
+const MUTATION_OK = new Set(["addcomment", "addpullrequestreview", "addpullrequestreviewcomment", "addreaction"]);
+/** a mutation is refused unless every field it calls (`name(input:`) is on the list */
+const badMutation = (text) => {
+  if (!/\bmutation\b/i.test(text)) return false;
+  const calls = [...text.matchAll(/(\w+)\s*\(?\s*input\s*:/g)].map((hit) => hit[1].toLowerCase());
+  return !calls.length || calls.some((name) => !MUTATION_OK.has(name));
+};
+/** collapse "//" and "." segments and resolve ".." so a spelling cannot hide a path */
+const normalise = (path) => path.split("/").reduce((out, part) => { if (part === ".." ) out.pop(); else if (part && part !== ".") out.push(part); return out; }, []).join("/");
 const VALUES = new Set(["--hostname", "-H", "--header", "-q", "--jq", "-t", "--template", "--cache", "-p", "--preview"]);
 const FLAGS = new Set(["--paginate", "--slurp", "--silent", "--include", "-i", "--verbose"]);
 
@@ -31,17 +42,18 @@ function apiWrite(args) {
   const decoded = decode(endpoint);
   if (decoded === null) return true;
   const target = decoded.replace(/^https?:\/\/[^/]+\//i, "").replace(/^\//, "");
-  const [pathname, query = ""] = target.split("?");
+  const [rawPath, query = ""] = target.split("?");
+  const pathname = normalise(rawPath);
   if (/(?:^|\/)graphql\/?$/i.test(pathname)) {
     if (input) return true;
     const queries = [...fields, ...query.split("&")].filter((field) => /^query=/.test(field)).map((field) => field.slice(6));
-    return !queries.length || queries.some((text) => dynamic(text) || MUTATIONS.test(text));
+    return !queries.length || queries.some((text) => dynamic(text) || MUTATIONS.test(text) || badMutation(text));
   }
   const writes = method ? !["GET", "HEAD", "OPTIONS"].includes(method) : input || fields.length > 0;
   if (!writes) return false;
   if (dynamic(method)) return true;
   if (/(?:^|\/)git\/refs(?:\/|$)|(?:^|\/)merges\/?$/i.test(pathname)) return true;
-  if (!/(?:^|\/)contents(?:\/|$)/i.test(pathname)) return false;
+  if (!/(?:^|\/)contents(?:\/|$)/i.test(pathname)) return !(WRITE_OK.test(pathname) && (!method || method === "POST"));
   if (input) return true; // the body could select a story branch
   if (fields.some(dynamic)) return true;
   const branchFields = [...fields, ...query.split("&")].filter((field) => /^branch(?:\[\])?=/i.test(field));
@@ -55,6 +67,12 @@ function ghRefWrite(args) {
   let at = 0;
   while (/^(?:-R|--repo|--hostname)$/.test(args[at] || "") || /^(?:-R.|--repo=|--hostname=)/.test(args[at] || "")) at += /^(?:-R|--repo|--hostname)$/.test(args[at]) ? 2 : 1;
   if (args[at] === "api") return apiWrite(args.slice(at + 1));
+  if (args[at] === "repo" && args[at + 1] === "sync") return true;
+  if (args[at] === "pr") {
+    const rest = [];
+    for (let i = at + 1; i < args.length; i += 1) { if (/^(?:-R|--repo|--hostname)$/.test(args[i])) i += 1; else if (!/^(?:-R.|--repo=|--hostname=)/.test(args[i])) rest.push(args[i]); }
+    return rest[0] === "update-branch" || (rest[0] === "close" && rest.some((arg) => /^--delete-branch$|^-[a-z]*d[a-z]*$/i.test(arg)));
+  }
   if (args[at] !== "alias" || args[at + 1] !== "set") return false;
   // Aliases hide their body on later use, so inspect it when defined, including shell aliases.
   return args.slice(at + 2).some((body) => parse(body).some((call) => {
