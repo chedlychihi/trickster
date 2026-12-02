@@ -62,7 +62,7 @@ async function truth(t, { github = true } = {}) {
   }
   const dashboard = await serve(t, where.main);
   /** The page once `ready(page)` holds (`withPrs`: the gh read landed, #7's PR 12 is not open; it lands after the first draw), else the last one after the deadline */
-  const get = async (route = "/", ready = () => true, ms = 8000) => {
+  const get = async (route = "/", ready = () => true, ms = 90000) => { // the deadline only bounds a read that never lands: it ends when `ready` holds (the fake gh is slow on a CPU-capped machine)
     for (const end = Date.now() + ms; ;) {
       const answer = await ask(dashboard, route);
       if (answer.status !== 200) throw new Error(`${route}: ${answer.status}`);
