@@ -23,9 +23,25 @@ const { prepareSettings, SETTINGS, ALLOW } = require("./plugin-settings");
 const { resolve } = require("../lib/overrides");
 
 const VERSION = require("../../package.json").version;
-const SUGGESTED = withDefaults({}).tools.suggested.map((one) => one.name);
+const REFERENCES = "docs/references/*"; // reference pictures: docs/references/<name>/ (screen targets), never committed
+const REFERENCES_PROBE = "docs/references/x/p.png";
+const SUGGESTED =withDefaults({}).tools.suggested.map((one) => one.name);
 const gitName = (cwd) => { try { return execFileSync("git", ["config", "user.name"], { cwd, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return ""; } };
 const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+
+// The answers' extras.ui keys; the look step, ux reviewer, browser and lane are never an answer (the merge gate reads them)
+const UI_ANSWERS = ["command", "url", "files", "tokens", "reference"];
+
+/** The ui block these answers make over the current one: a key given replaces, null removes, not given is kept; the lane needs command and url */
+function uiOf(given, current = {}) {
+  const ui = { lookStep: true, uxReviewer: true, ...current };
+  for (const key of ["files", "tokens", "reference"]) {
+    if (given[key] === null) delete ui[key]; else if (given[key] !== undefined) ui[key] = given[key];
+  }
+  if (given.command === null || given.url === null) delete ui.screenshotLane;
+  else if (given.command !== undefined && given.url !== undefined) ui.screenshotLane = { ...current.screenshotLane, command: given.command, url: given.url };
+  return ui;
+}
 
 /** The config these answers make, over the current one (its other keys kept) */
 function configOf(answers, current = {}) {
@@ -37,26 +53,26 @@ function configOf(answers, current = {}) {
   config.lanes = lanes;
   if (lanes.length) config.fallbackLane = lanes.some((lane) => lane.name === current.fallbackLane) ? current.fallbackLane : lanes[0].name;
   else delete config.fallbackLane;
-  if (extras.ui) config.ui = { lookStep: true, uxReviewer: true, ...current.ui, screenshotLane: { ...current.ui?.screenshotLane, command: extras.ui.command, url: extras.ui.url } };
-  else delete config.ui;
+  if (extras.ui === false) delete config.ui;
+  else if (object(extras.ui)) config.ui = uiOf(extras.ui, current.ui);
   config.codex = { ...current.codex, enabled: Boolean(extras.codex) };
   return config;
 }
 
 /** true when a .gitignore of this checkout ignores `name/` (git decides; a global or info/exclude rule does not count:
  * the other clone would not have it) */
-function ignoredHere(top, name) {
-  const ran = spawnSync("git", ["check-ignore", "-v", "--no-index", "--", `${name}/`], { cwd: top, encoding: "utf8", windowsHide: true });
+function ignoredHere(top, target) {
+  const ran = spawnSync("git", ["check-ignore", "-v", "--no-index", "--", target], { cwd: top, encoding: "utf8", windowsHide: true });
   const found = /^(.*):\d+:(.*)\t/.exec(ran.stdout || "");
   if (ran.status !== 0 || !found || found[2].startsWith("!")) return false;
   const source = path.resolve(top, found[1]);
   return path.basename(source) === ".gitignore" && !path.relative(top, source).startsWith("..");
 }
 
-/** Adds `<state dir>/` to .gitignore (one atomic write) unless git already ignores it there */
-function gitignore(top, dir) {
+/** Adds `<dir>/` to .gitignore (one atomic write) unless git already ignores it there; `probe`: a path the line must ignore */
+function gitignore(top, dir, probe) {
   const name = dir.replace(/\\/g, "/").replace(/\/$/, "");
-  if (ignoredHere(top, name)) return false;
+  if (ignoredHere(top, probe || `${name}/`)) return false;
   const file = path.join(top, ".gitignore");
   const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
   writeText(file, `${text}${text && !text.endsWith("\n") ? "\n" : ""}${name}/\n`);
@@ -94,7 +110,7 @@ function detect(root, { env = process.env, home = os.homedir() } = {}) {
     project: { name: current.project?.name || facts.name, owner: current.project?.owner || gitName(top), brief: current.project?.brief || "", clone: cloneIdOf(stateDir(top, { config: known })) || "a" },
     branches: { base: current.branches?.base || facts.base, live: current.branches?.live || facts.live },
     lanes: current.lanes || facts.lanes,
-    extras: { ui: current.ui ? { command: current.ui.screenshotLane?.command, url: current.ui.screenshotLane?.url } : facts.ui, codex: current.codex?.enabled ?? facts.codex, need: "" },
+    extras: { ui: current.ui ? { command: current.ui.screenshotLane?.command, url: current.ui.screenshotLane?.url, files: current.ui.files, tokens: current.ui.tokens, reference: current.ui.reference } : facts.ui || false, codex: current.codex?.enabled ?? facts.codex, need: "" },
   };
   return { configured, answers, allow: settings.unallowed, found: { version: VERSION, languages: facts.languages, codexFound: facts.codex, suggestedTools: facts.tools.missing }, hooks: ownHooks(top, path.join(top, known.state.dir, "githooks")) };
 }
@@ -107,7 +123,10 @@ function shapeProblems(answers) {
   if (!object(answers.branches) || typeof answers.branches.base !== "string" || typeof answers.branches.live !== "string") problems.push("branches.base and branches.live");
   if (!Array.isArray(answers.lanes) || !answers.lanes.every(object)) problems.push("lanes (a list)");
   if (!object(answers.extras)) problems.push("extras");
-  return problems.map((one) => `answers: ${one} missing or wrong`);
+  else if (answers.extras.ui !== undefined && answers.extras.ui !== null && answers.extras.ui !== false && !object(answers.extras.ui)) problems.push("extras.ui (an object or false)");
+  const wrong = problems.map((one) => `answers: ${one} missing or wrong`);
+  if (object(answers.extras?.ui)) for (const key of Object.keys(answers.extras.ui)) if (!UI_ANSWERS.includes(key)) wrong.push(`answers: extras.ui.${key} is not an answer (only ${UI_ANSWERS.join(", ")})`);
+  return wrong;
 }
 
 /** Writes everything from the confirmed answers; 0, or 1 with nothing written */
@@ -127,6 +146,7 @@ function apply(root, answers, { out = console.log, err = (line) => process.stder
   out(`${SETTINGS}: the plugin ${config.trickster === "dev" ? "follows the dev tags" : `pinned at v${VERSION}`}; Claude Code asks you before each trickster approve`);
   if (saveSettings.added.length) out(`${SETTINGS}: allowed ${saveSettings.added.length} of trickster's own commands (permissions.allow)`);
   if (gitignore(top, state)) out(`Added ${state}/ to .gitignore`);
+  if (gitignore(top, REFERENCES, REFERENCES_PROBE)) out(`Added ${REFERENCES}/ to .gitignore`);
   writeJson(path.join(top, CONFIG_FILE), config);
   out(`Wrote ${CONFIG_FILE}: commit it and ${SETTINGS} in a PR`);
   if (workflowBlock(top, config)) out("Added the ## Workflow block to CLAUDE.md");

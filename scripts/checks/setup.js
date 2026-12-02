@@ -39,6 +39,11 @@ function setupChecks(root, { env = process.env } = {}) {
   add(guarded ? "ok" : "fail", guarded ? "core.hooksPath runs the git safety hooks" : "core.hooksPath does not run the git safety hooks. Fix: trickster doctor --git-hooks (in your own terminal)");
   const ignored = spawnSync("git", ["check-ignore", "-q", `${config.state.dir}/`], { cwd: state.top, windowsHide: true, timeout: 10000 }).status === 0;
   add(ignored ? "ok" : "fail", ignored ? `${config.state.dir}/ is gitignored` : `${config.state.dir}/ is not gitignored. Fix: add ${config.state.dir}/ to .gitignore`);
+  // reference pictures are never committed (screen targets): warn when a project that uses them does not ignore them
+  if ((config.ui || config.references.length || fs.existsSync(path.join(state.top, "docs", "references")))
+    && spawnSync("git", ["check-ignore", "-q", "--no-index", "--", "docs/references/x/p.png"], { cwd: state.top, windowsHide: true, timeout: 10000 }).status !== 0) {
+    add("warn", "docs/references/*/ is not gitignored: reference pictures would be committed. Fix: add docs/references/*/ to .gitignore");
+  }
   add(cloneIdOf(dir) ? "ok" : "warn", cloneIdOf(dir) ? `this clone is ${cloneIdOf(dir)}` : "no clone letter yet. Fix: trickster story clone a (b for a second clone)");
   const worktrees = path.resolve(state.main, config.devEnv.worktreeRoot);
   if (worktrees.length > 180) add("warn", `worktree folder ${worktrees} is ${worktrees.length} characters: Windows paths over 240 break; choose a shorter devEnv.worktreeRoot`);

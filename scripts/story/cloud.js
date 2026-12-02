@@ -1,7 +1,7 @@
 // Cloud builds (docs/specs/cloud-return.md): `card brief <id> --cloud` records the cloud session in
 // <state>/agents-active.json ({ role: "builder", job, since, cloud: true, branch }; the agents-status hook never claims
 // it, #386); each watcher tick fetches each cloud entry's branch and, when its newest commit is the Status update only
-// (.md files under docs/specs/, README.md), records `cloud-done` once per sha and takes the entry off.
+// (.md files under docs/specs/, README.md, CHANGELOG.md), records `cloud-done` once per sha and takes the entry off.
 // Tests: test/journeys/cloud-return.test.js.
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
@@ -27,7 +27,7 @@ function recordCloud(store, item, branch) {
 }
 
 const git = (cwd, args) => execFileSync("git", args, { cwd, encoding: "utf8", windowsHide: true, timeout: 60000, stdio: ["ignore", "pipe", "pipe"] });
-const statusOnly = (file) => file === "README.md" || (file.startsWith("docs/specs/") && file.endsWith(".md"));
+const statusOnly = (file) => file === "README.md" || file === "CHANGELOG.md" || (file.startsWith("docs/specs/") && file.endsWith(".md"));
 
 /** The branch's newest commit on origin → { sha, files }, or null when it can't be fetched (not pushed yet, offline) */
 function newest(cwd, branch) {

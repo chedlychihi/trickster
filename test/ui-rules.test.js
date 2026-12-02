@@ -70,6 +70,14 @@ test("the screens rule names the other rules, the taste file, drawing first and 
   assert.match(text, /trickster rule rule:screens/);
 });
 
+// #404 (docs/specs/dashboard-plan.md, "Rule `screens`"): a screen spec lists every feature it keeps, moves or drops.
+test("the screens rule asks every screen spec for its feature keep-list, drops seen by the owner", () => {
+  const before = read("rules/screens.md").split("## Before a screen")[1].split("\n## ")[0].replace(/\s+/g, " ");
+  assert.match(before, /keep-list/, "no keep-list step");
+  assert.match(before, /kept, moved or dropped/);
+  assert.match(before, /drop names its reason and the owner sees it/);
+});
+
 test("the visual-templates rule asks for 2 good choices and keeps the approved list in the project", () => {
   const text = read("rules/visual-templates.md");
   assert.match(text, /2 good (design )?choices/i);
