@@ -37,7 +37,7 @@ The cloud is Linux and this project runs on Windows: keep the Windows rules.
 - Folder links are junctions, never file symlinks (a symlink fails with EPERM on Windows).
 - Paths with spaces stay quoted: argument arrays, never a shell string.
 - The Windows run stays a review step: the branch runs on Windows before its merge.
-- Your last commit is the Status update only (`docs/specs/**.md`, `README.md`): the watcher reads it as the build's end.
+- Your last commit is the Status update only (`docs/specs/**.md`, `README.md`, `CHANGELOG.md`): the watcher reads it as the build's end.
 
 ## Rules for this job (read before anything)
 
