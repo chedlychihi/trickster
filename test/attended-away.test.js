@@ -129,10 +129,10 @@ test("away: `night` reads as Away until modes.morning (08:00 local, the next day
   assert.deepEqual([until.getHours(), until.getMinutes()], [8, 0]);
 });
 
-test("away: a return or a request ends it (a quick answer or a question keeps it, switch part D), restores modes.default and shows the block again", (t) => {
+test("away: a whole-message back ends it (anything else keeps it, #415), restores modes.default and shows the block again", (t) => {
   const p = owned(t, { modes: { default: "Light" } });
   goAway(p);
-  const run = hook("guided-collab", p, { prompt: "I'm back, what's next?" });
+  const run = hook("guided-collab", p, { prompt: "back" });
   assert.equal(run.status, 0, run.stderr);
   assert.equal(gitGet(p, "trickster.mode"), null, "the mode is unset");
   assert.equal(gitGet(p, "trickster.awayUntil"), null);
@@ -159,12 +159,13 @@ for (const [kind, prompt] of Object.entries(HANDBACKS)) {
   });
 }
 
-test("away: a plain typed prompt still ends it (guard for #325)", (t) => {
+test("away: a plain typed request keeps it (#415; the #325 hand-back guard is above)", (t) => {
   const p = owned(t, { modes: { default: "Light" } });
   goAway(p);
+  const until = gitGet(p, "trickster.awayUntil");
   assert.equal(hook("guided-collab", p, { prompt: "Another thought: please add a search box" }).status, 0);
-  assert.equal(gitGet(p, "trickster.mode"), null);
-  assert.equal(gitGet(p, "trickster.awayUntil"), null);
+  assert.equal(gitGet(p, "trickster.mode"), "away");
+  assert.equal(gitGet(p, "trickster.awayUntil"), until);
 });
 
 test("away: a message typed outside Away leaves the mode alone", (t) => {

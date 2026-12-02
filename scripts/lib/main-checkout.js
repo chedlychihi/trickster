@@ -6,7 +6,7 @@ const { loadConfig } = require("./config");
 
 const STATE_DIR = ".trickster"; // the default of the config's `state.dir`
 
-const gitCommonDir = (cwd) => execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], windowsHide: true });
+const gitCommonDir = (cwd) => execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], windowsHide: true, timeout: 5000 });
 
 /** The main checkout's folder, null when root is not in a git checkout */
 function mainCheckout(root, { exec = gitCommonDir } = {}) {

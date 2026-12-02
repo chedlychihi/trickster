@@ -482,6 +482,7 @@ test("review: a plugin agent's name (trickster:builder) is its role: the gate bl
   testsWritten(main, 1);
   assert.equal(start("trickster:builder").status, 0);
   hook("agents-status", { hook_event_name: "SubagentStop", cwd: main, agent_type: "trickster:builder", agent_id: "b1", last_assistant_message: "DONE: built" });
+  lib("ship", "status.js").save({ trust: lib("lib", "main-checkout.js").trustDir(main) }, gitIn(main, "rev-parse", "feature/x").trim(), []); // #420 Part 1: a reviewer starts on a green light check
   assert.equal(start("trickster:card-reviewer").status, 0);
   hook("agents-status", { hook_event_name: "SubagentStop", cwd: main, agent_type: "trickster:card-reviewer", agent_id: "r1", last_assistant_message: "APPROVED: spec and quality" });
   const facts = fs.readFileSync(path.join(main, ".trickster", "facts.jsonl"), "utf8");
@@ -659,4 +660,21 @@ test("tiny route order: the builder's fact changes nothing else: the fix first, 
   assert.deepEqual(run_([tests, fix]), []);
   assert.ok(run_([fix, tests]).length, "the fix before its test");
   assert.ok(run_([{ ...tests, files: ["web/cart.css"] }, fix]).length, "a visual fix needs its target test file");
+});
+
+// #353 (docs/specs/tests-fact-per-branch.md): a story linked to a branch reads the tests-written fact of that branch only
+test("tests first: a fact written for another branch never opens this branch's card or brief; the newest fact of this branch does", (t) => {
+  const { main, card } = withStories(t, []);
+  assert.equal(story(main, ["add", "A part two", "--kind", "feature", "--branch", "fix/new"]).status, 0);
+  assert.equal(testsWritten(main, 1, "fix/old").status, 0);
+  const saved = story(main, ["card", "save", "1", card]);
+  assert.equal(saved.status, 1, "a fact of fix/old does not open the card of fix/new");
+  assert.match(saved.stderr, /#1 has no tests-written fact/);
+  assert.match(story(main, ["card", "brief", "1"]).stderr, /#1 has no tests-written fact/);
+  assert.equal(testsWritten(main, 1, "fix/new").status, 0);
+  assert.equal(story(main, ["card", "save", "1", card]).status, 0);
+  assert.equal(testsWritten(main, 1, "fix/old").status, 0, "a newer fact of the old branch");
+  const brief = story(main, ["card", "brief", "1"]);
+  assert.equal(brief.status, 0, brief.stderr);
+  assert.match(brief.stdout, /branch fix\/new\./);
 });

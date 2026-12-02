@@ -234,6 +234,12 @@ test("config codex.timeoutMinutes: minutes > 0 and <= 1440, anything else refuse
   for (const timeoutMinutes of [0, -1, 1441, "15"]) assert.match(validateConfig({ version: 1, codex: { timeoutMinutes } }).join("\n"), /codex\.timeoutMinutes/);
 });
 
+// #422: the default with no --timeout-minutes flag and no codex.timeoutMinutes key is 45 minutes (was 15)
+test("codex timeout: no flag and no config key runs the job with 45 minutes; an explicit config value wins", () => {
+  assert.equal(lib("settings").settings({ codex: { enabled: true } }, { PATH: "" }).timeoutMinutes, 45);
+  assert.equal(lib("settings").settings({ codex: { enabled: true, timeoutMinutes: 20 } }, { PATH: "" }).timeoutMinutes, 20);
+});
+
 test("a collected job is replaceable: the next run starts from the branch head and keeps the old job as collected", (t) => {
   const p = fixture(t, true, "dirty");
   assert.equal(p.run(["run", "1"]).status, 0);

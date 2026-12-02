@@ -76,10 +76,10 @@ function needsTests(item, config) {
   return [item.kind, likeOf(item.kind, extra)].some((kind) => (config.prGate?.testsFirst || []).includes(kind));
 }
 
-/** The story's last tests-written fact (its ref with or without the clone letter), or null */
-function testsWrittenOf(store, id) {
+/** The story's last tests-written fact (its ref with or without the clone letter), of `branch` when given, or null */
+function testsWrittenOf(store, id, branch) {
   const refs = [String(id), refOf(id, store.clone())];
-  return Facts.readFacts(store.factsFile).facts.filter((one) => one.kind === "tests-written" && refs.includes(String(one.story))).at(-1) || null;
+  return Facts.readFacts(store.factsFile).facts.filter((one) => one.kind === "tests-written" && refs.includes(String(one.story)) && (!branch || one.data?.branch === branch)).at(-1) || null;
 }
 
 /** A main story takes no card or agent: name the sub-stories that can take the work instead */
@@ -92,7 +92,7 @@ function mainStoryRefusal(items, item) {
 function gateRefusal(store, item, { route = item.route?.path, for: who = "builder" } = {}) {
   const main = mainStoryRefusal(store.read().items, item);
   if (main) return main;
-  if ((route === "tiny" && who !== "codex") || !needsTests(item, store.config) || testsWrittenOf(store, item.id)) return null;
+  if ((route === "tiny" && who !== "codex") || !needsTests(item, store.config) || testsWrittenOf(store, item.id, item.link?.branch)) return null;
   return `#${item.id} has no tests-written fact: a ${item.kind} story's card and brief wait for the test-writer's "Tests first:" commit and its fact (the agent-stop hook records it from the test-writer's report line "fact: tests-written branch=<b> commit=<sha> failing=<n>")`;
 }
 

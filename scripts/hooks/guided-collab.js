@@ -112,15 +112,15 @@ function reloadLine(sessionId) {
   return `trickster ${version} is installed: type /reload-plugins`;
 }
 
-/** A return or a request ends Away; a quick answer or question keeps it (mode back to modes.default, awayUntil unset); true when it was Away */
+/** An explicit "back", "stop away" or "normal mode" ends Away; anything else keeps it (mode back to modes.default, awayUntil unset); true when it was Away */
 function endAway(prompt) {
   try {
     const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
     const config = require("../lib/config").loadConfig(root);
     const mode = require("../lib/workflow-mode");
     if (!config || mode.currentMode(root, config) !== "Away") return false;
-    // a quick answer or a question keeps Away; "back", a request or any doubt ends it (switch part D, value 5)
-    if (require("../lib/away-back").stillAway(prompt, { workRequest: promptContext(prompt) === QA_CONTEXT })) return false;
+    // only an explicit "back", "stop away" or "normal mode" ends Away (switch part D, value 5; #415)
+    if (require("../lib/away-back").stillAway(prompt)) return false;
     mode.endAway(root);
     return true;
   } catch { return false; } // never blocks the prompt
