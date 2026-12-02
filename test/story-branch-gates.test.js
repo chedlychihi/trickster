@@ -72,6 +72,32 @@ const VARIABLE = {
   Bash: ["Q='mutation { mergeBranch(input: {}) { x } }'; gh api graphql -f query=\"$Q\"", "E=repos/acme/shop/git/refs; gh api -X POST \"$E\" -f ref=refs/heads/story/x -f sha=1"],
   PowerShell: ["$q = 'mutation { mergeBranch(input: {}) { x } }'; gh api graphql -f query=$q", "$e = 'repos/acme/shop/git/refs'; gh api -X POST $e -f ref=refs/heads/story/x -f sha=1", "& gh api -X POST repos/acme/shop/git/refs -f ref=refs/heads/story/x -f sha=1"],
 };
+// security round 1 (#408): the agent gate was a deny list; each of these slipped through. One test per hole.
+const HOLES = {
+  "update-branch by REST (PUT .../pulls/N/update-branch)": "gh api -X PUT repos/acme/shop/pulls/5/update-branch",
+  "gh pr update-branch": "gh pr update-branch 5",
+  "gh pr -R update-branch": "gh pr -R acme/shop update-branch 5",
+  "gh pr close --delete-branch": "gh pr close 5 --delete-branch",
+  "gh pr close -d": "gh pr close -d 5",
+  "branch rename by REST": "gh api -X POST repos/acme/shop/branches/part/rename -f new_name=story/a-1-x",
+  "merge-upstream": "gh api -X POST repos/acme/shop/merge-upstream -f branch=story/x",
+  "gh repo sync -b": "gh repo sync acme/shop -b story/x",
+  "graphql enqueuePullRequest": `gh api graphql -f query=${MUTATION("enqueuePullRequest")}`,
+  "graphql any other mutation": `gh api graphql -f query=${MUTATION("deleteBranchProtectionRule")}`,
+  "dot segment in the refs path": "gh api -X POST repos/acme/shop/git/./refs -f ref=refs/heads/story/x -f sha=1",
+  "dot-dot segment in the refs path": "gh api -X POST repos/acme/shop/branches/../git/refs -f ref=refs/heads/story/x -f sha=1",
+  "any other non-GET gh api call": "gh api -X DELETE repos/acme/shop/branches/story/x/protection",
+};
+for (const tool of ["Bash", "PowerShell"]) {
+  for (const [hole, command] of Object.entries(HOLES)) {
+    test(`G15 round 1 (${tool}): an agent's ${hole} is refused`, () => { refusesAll([command], tool, MESSAGE, true); });
+  }
+  test(`G15 round 1 (${tool}): comments, reviews and a plain gh pr close stay allowed`, () => {
+    allowsAll(["gh api -X POST repos/acme/shop/issues/5/comments -f body=x", "gh api repos/acme/shop/pulls/5/reviews -f body=x -f event=COMMENT",
+      "gh pr close 5", "gh pr view 5", `gh api graphql -f query='mutation { addComment(input: {}) { clientMutationId } }'`], tool, true);
+  });
+}
+
 const ALLOWED = [
   "gh api repos/acme/shop/git/refs/heads/story/a-1-x",
   "gh api repos/acme/shop/pulls --jq .[].number",
@@ -139,6 +165,14 @@ test("guard: a commit on a story/ branch is refused, in any case, and one on a f
     assert.match(done.text, /story/i);
   }
   assert.equal(guard(onBranch(p, "feature/a-1-cart"), "pre-commit").code, 0);
+});
+
+test("guard: a story/ branch is refused even when a tag of the same name exists", T, (t) => {
+  const p = guarded(t);
+  gitIn(p.wt, "tag", "story/a-1-cart");
+  const done = guard(onBranch(p, "story/a-1-cart"), "pre-commit");
+  assert.equal(done.code, 1, done.text);
+  assert.equal(guard(p, "pre-merge-commit").code, 1, "a merge as well");
 });
 
 test("guard: a local merge on a story/ branch is refused, in any case", T, (t) => {
