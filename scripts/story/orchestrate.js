@@ -103,7 +103,7 @@ function gather(store, { env = process.env, cwd = process.cwd() } = {}) {
 async function staleLines(store, cwd, env) {
   const stale = require("../lib/stale");
   const record = require("../lib/artifacts").readJson(path.join(store.dir, "dashboard.json"), null, { warn: () => {} });
-  const answer = record?.port && require("../lib/parent-watch").pidAlive(record.pid) ? await require("../dashboard/launch").ping(record.port) : null;
+  const answer = record?.port && require("../lib/parent-watch").pidAlive(record.pid) ? await require("../dashboard/launch").ping(record.port, 20000) : null; // its pid is alive: wait for the answer, a loaded machine answers late
   const pin = stale.mainPin(cwd);
   return [answer ? stale.dashboardLine(answer.version, pin) : "", stale.pluginLine(env?.TRICKSTER_RELOAD)].filter(Boolean);
 }
