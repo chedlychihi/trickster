@@ -8,15 +8,15 @@ function migrateParts(raw, ctx) {
   let next = Math.max(raw.next || 1, ...raw.items.map((item) => item.id + 1));
   const viewFile = path.join(ctx.dir, "view.json");
   let view = {};
-  try { view = JSON.parse(fs.readFileSync(viewFile, "utf8")); } catch { /* offline: a non-merged linked PR stays live */ }
+  try { view = JSON.parse(fs.readFileSync(viewFile, "utf8")); } catch { view = {}; /* unreadable view: a non-merged linked PR stays live */ }
   const root = require("../lib/main-checkout").mainCheckout(ctx.dir) || path.dirname(ctx.dir);
   let base = "main";
-  try { base = JSON.parse(fs.readFileSync(path.join(root, "trickster.config.json"), "utf8"))?.branches?.base || base; } catch { /* default base */ }
+  try { base = JSON.parse(fs.readFileSync(path.join(root, "trickster.config.json"), "utf8"))?.branches?.base || base; } catch { base = "main"; /* default base */ }
   if (!view.prs) {
     try {
       const prs = require("../lib/gh").ghJson(["pr", "list", "--state", "all", "--limit", "1000", "--json", "number,state,headRefName,mergedAt"], { cwd: root }) || [];
       view.prs = Object.fromEntries(prs.map((pr) => [pr.number, { state: pr.state, branch: pr.headRefName, mergedAt: pr.mergedAt }]));
-    } catch { /* offline: keep an unknown linked PR with its owner */ }
+    } catch { delete view.prs; /* offline: keep an unknown linked PR with its owner */ }
   }
   const reparent = new Map();
   const make = (source, fields) => {

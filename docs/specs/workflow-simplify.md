@@ -206,6 +206,14 @@ from the glob. One branch, one PR; commits in this order, each green on its affe
 Config format 8 has one step in `scripts/lib/migrations.js`: `config(raw)` for lanes, `state(dir)` for Fixes 1, 2, 3 and
 7 in that order, one backup per part.
 
+## Spec values
+
+The values are set in the fixes above.
+
+## Test plan
+
+Each fix lists its tests in its own "Test plan:" lines above.
+
 ## Known limits
 
 The GitHub view can be 10 minutes old, so a merged PR shows Done after the next refresh. Tree reuse needs an identical

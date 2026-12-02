@@ -56,6 +56,10 @@ four answered as recommended; spec review round 1 (8 findings) settled with its 
 - The merge gate's record saves each red lane's failing lines from `failing()` (`scripts/lib/failing-tests.js`, its
   10-line cap and `✖` / `not ok` forms unchanged) as `red.tests`; `trickster merge` prints them.
 
+## Spec values
+
+The values are set in the fixes above.
+
 ## Test plan
 
 - 9a: three heavy jobs with `heavySlots` 2: two run, the third waits naming both; Light mode runs one; 0 and 9 are

@@ -44,7 +44,7 @@ function writeFirstView(list, ctx) {
   const View = require("./view");
   const root = require("../lib/main-checkout").mainCheckout(ctx.dir) || path.dirname(ctx.dir);
   let base = "main";
-  try { base = JSON.parse(fs.readFileSync(path.join(root, "trickster.config.json"), "utf8"))?.branches?.base || base; } catch { /* default base */ }
+  try { base = JSON.parse(fs.readFileSync(path.join(root, "trickster.config.json"), "utf8"))?.branches?.base || base; } catch { base = "main"; /* default base */ }
   const seen = View.observe({ root, items: list.items, base, now: ctx.now });
   if (seen) { View.writeView(ctx.dir, seen); return; }
   View.writeView(ctx.dir, { at: ctx.at, prs: {}, branches: {}, stages: ctx.rows });

@@ -143,6 +143,7 @@ test("race: two processes adding a story at the same time both keep theirs, with
   const p = project(t);
   const add = (title) => new Promise((resolve) => {
     const child = spawn(process.execPath, [CLI, "story", "add", title], { cwd: p.wt, windowsHide: true });
+    t.after(() => child.kill());
     child.on("close", resolve);
   });
   assert.deepEqual(await Promise.all([add("one"), add("two"), add("three")]), [0, 0, 0]);

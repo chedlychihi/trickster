@@ -39,8 +39,10 @@ function testsProblem(ctx, data, id) {
     const commits = branchCommits(ctx.root, ctx.store, data.branch).filter((one) => !one.merge);
     const first = commits[0];
     if (data.failing > 0 && first?.hash.startsWith(data.commit) && testsFirst(commits, ctx.store.config).tests.includes(first)) return null;
-  } catch { /* an unreadable branch cannot certify tests */ }
-  return "tests-written needs the branch's first Tests first: commit and failing tests";
+  } catch { /* an unreadable branch cannot certify tests */ return NEEDS_TESTS; }
+  return NEEDS_TESTS;
 }
+
+const NEEDS_TESTS = "tests-written needs the branch's first Tests first: commit and failing tests";
 
 module.exports = { handoffOf, problem, rounds, changesBefore, flush, testsProblem };

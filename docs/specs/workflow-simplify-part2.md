@@ -171,6 +171,14 @@ SKILL.md names the hand-off, the one question and go.
 
 Safety: nothing gated changes; the lock only defers new work.
 
+## Spec values
+
+The values are set in the fixes above.
+
+## Test plan
+
+Each fix lists its tests in its own "Test plan:" lines above.
+
 ## Status
 
 Built (story #438): Fixes 5-8. Fix 5: `testGlob` lanes, staged lint, tree reuse, `red` rows. Fix 6: the small route. Fix 7: the stage derived from
