@@ -245,10 +245,10 @@ test("git-flags lets an alias that merges nothing through: gh alias set co 'pr c
   assert.equal(run("gh alias set co 'pr checkout'").code, 0);
 });
 
-test("hooks.json runs git-flags for Bash and PowerShell before a command", () => {
+test("hooks.json runs shell-gates (git-flags inside) for Bash and PowerShell before a command", () => {
   const { hooks } = JSON.parse(fs.readFileSync(path.join(ROOT, "hooks", "hooks.json"), "utf8"));
-  const entry = hooks.PreToolUse.find((one) => /Bash/.test(one.matcher) && /PowerShell/.test(one.matcher) && one.hooks.some((h) => /pinned\.js"? git-flags/.test(h.command)));
-  assert.ok(entry, "no PreToolUse entry for Bash|PowerShell runs `pinned.js git-flags`");
+  const entry = hooks.PreToolUse.find((one) => /Bash/.test(one.matcher) && /PowerShell/.test(one.matcher) && one.hooks.some((h) => /pinned\.js"? shell-gates/.test(h.command)));
+  assert.ok(entry, "no PreToolUse entry for Bash|PowerShell runs `pinned.js shell-gates` (which runs git-flags, #410)");
 });
 
 test("trickster hook git-flags runs the same hook through the CLI", () => {
