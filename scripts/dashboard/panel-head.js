@@ -8,8 +8,7 @@ const { roleColour } = require("./roles");
 const { stalled, kindLabel } = require("./board-card");
 const { isRunning } = require("./run-rows");
 const { HINTS } = require("./lanes");
-const { dayLabel } = require("./after-merge");
-const { checkOf } = require("./panel-handoff");
+const { dayLabel, checkOf, githubPrUrl } = require("./html");
 const { linked } = require("./panel-log");
 
 function head(item) {
@@ -29,7 +28,8 @@ function chipRow(item, ctx) {
     const check = checkOf(item, state);
     const colour = !check ? "faint" : isRunning(check, state.now) ? "amber" : check.red || check.lanes.some((lane) => lane.status === "red") ? "red" : "green";
     const dot = `<i style="color:var(--${colour})">●</i> PR #${esc(item.link.pr)}`;
-    out.push(repo ? `<a class="pchip" href="${esc(`https://github.com/${repo}/pull/${encodeURIComponent(item.link.pr)}`)}">${dot}</a>` : `<span class="pchip">${dot}</span>`);
+    const url = githubPrUrl(repo, item.link.pr);
+    out.push(url ? `<a class="pchip" href="${esc(url)}">${dot}</a>` : `<span class="pchip">${dot}</span>`);
   }
   if (item.milestone) out.push(`<span class="pchip milestone">${esc(item.milestone)}</span>`);
   if (item.tag) out.push(`<span class="pchip">${esc(item.tag)}</span>`);
