@@ -3,7 +3,7 @@
 // stageOf and only read: store.js adds it, never saves it); every
 // change returns { status, list, item } or a refusal { status, error } and nothing is written here (store.js saves).
 // A field this version does not know is kept as it was. Tests: test/phase3-stories.test.js.
-const { KINDS, kindOf, groupOf, sortedGroup, isTag } = require("./stages");
+const { KINDS, kindOf, groupOf, sortedGroup, isTag, storedStage } = require("./stages");
 const { MAX_TITLE, MAX_STEP, MAX_DETAILS, clean, iso, titleFromText, refused } = require("./text");
 const links = require("./links");
 const extras = require("./extras");
@@ -25,10 +25,11 @@ const cleanDetails = (text) => String(text ?? "").replace(/\r\n/g, "\n").trim();
 /** A list as stored, checked: stories with an id, their steps and next step number, the next id past every id */
 function normalize(raw, { kinds = [] } = {}) {
   if (!raw || !Array.isArray(raw.items)) return emptyList();
-  const items = raw.items.filter((item) => item && Number.isInteger(item.id)).map(({ stage: _stored, ...item }) => {
+  const items = raw.items.filter((item) => item && Number.isInteger(item.id)).map(({ stage: stored, ...item }) => {
+    const old = storedStage(stored, item); // a list the format-8 migration has not seen: read, never saved (store.js strips it)
     const steps = (Array.isArray(item.steps) ? item.steps : []).filter((step) => step && Number.isInteger(step.id) && typeof step.text === "string").map((step) => ({ ...step, done: Boolean(step.done) }));
     return {
-      ...management.defaults(item), title: String(item.title || `#${item.id}`), details: String(item.details || ""), kind: typeof item.kind === "string" && item.kind ? item.kind : kindOf(item, kinds),
+      ...management.defaults(item), ...old, title: String(item.title || `#${item.id}`), details: String(item.details || ""), kind: typeof item.kind === "string" && item.kind ? item.kind : kindOf(item, kinds),
       needs: item.needs || null, agent: item.agent || null, link: item.link && (item.link.pr || item.link.branch) ? item.link : null, steps,
       nextStep: Math.max(Number.isInteger(item.nextStep) ? item.nextStep : 1, ...steps.map((step) => step.id + 1)), order: Number.isFinite(item.order) ? item.order : item.id,
     };

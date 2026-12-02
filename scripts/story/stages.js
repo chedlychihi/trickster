@@ -121,7 +121,7 @@ function stageOf(item, view = {}, { merged = false } = {}) {
   if (item.resolution || merged || state === "MERGED") return "done";
   if (state === "OPEN") return "merge";
   if (item.link?.branch && view.branches?.[item.link.branch]?.ahead > 0) return "doing";
-  return view.stages?.[item.id] || "todo"; // the first view's rows (no gh at the migration): a story's old stage until the first tick
+  return view.stages?.[item.id] || item.legacyStage || "todo"; // the first view's rows (no gh at the migration): a story's old stage until the first tick
 }
 
 /** An old stored stage as the fields that replace it (inbox and hold flags, a done resolution; any other stage: none) */
@@ -132,4 +132,11 @@ function flagsOf(stage, { at, by = "trickster", pr } = {}) {
   return {};
 }
 
-module.exports = { flagsOf, stageOf, IN_FLIGHT, STAGES, STAGE_IDS, WORKFLOW, OPEN, STATES, KINDS, lookup, slug, coreStage, stagesOf, stageLabel, kindLabel, extensionKinds, likeOf, kindOf, nextStage, groupOf, sortedGroup, statesOf, isTag, tagCounts };
+/** What a story's stored stage (a list the format-8 migration has not seen) reads as: flags, a resolution, or a legacy word */
+function storedStage(stored, item) {
+  if (typeof stored !== "string" || item.inbox || item.hold || item.resolution) return {};
+  const legacy = ["spec", "tests", "building", "checks", "look", "merge"].includes(stored) ? { legacyStage: stored } : {};
+  return { ...flagsOf(stored, { at: item.doneAt || item.updatedAt, by: item.closedBy?.by, pr: item.link?.pr }), ...legacy };
+}
+
+module.exports = { storedStage, flagsOf, stageOf, IN_FLIGHT, STAGES, STAGE_IDS, WORKFLOW, OPEN, STATES, KINDS, lookup, slug, coreStage, stagesOf, stageLabel, kindLabel, extensionKinds, likeOf, kindOf, nextStage, groupOf, sortedGroup, statesOf, isTag, tagCounts };

@@ -54,7 +54,7 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
     });
     return Object.defineProperty({ ...list, items }, "view", { value: view, enumerable: false });
   };
-  const bare = (list) => ({ ...list, items: list.items.map(({ stage, history, agentAt, readyAt, closedBy, ...item }) => item) });
+  const bare = (list) => ({ ...list, items: list.items.map(({ stage, history, agentAt, readyAt, closedBy, legacyStage, ...item }) => item) });
   const read = () => observed(floored(normalize(readJson(file, null), { kinds })));
 
   /** apply(list) → { list, … } or a refusal, run and saved under the lock; the result comes back (a lock timeout: a refusal) */
