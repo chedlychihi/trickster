@@ -9,12 +9,14 @@
 // the last line. Motion is CSS only (board.css), off under prefers-reduced-motion. Tests: test/board-redesign-band.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
-const { esc, plural, shortTitle, briefOf, part, laneTime } = require("./html");
+const { esc, plural, shortTitle, briefOf, part, laneTime, checkOf } = require("./html");
 const { isRunning, nameOf, usual, minutes, elapsed } = require("./run-rows");
 const { roleColour } = require("./roles");
 const { laneStats } = require("./checks");
+const { dot, idPill, prLink, STATUSES } = require("./ui");
+const { githubRepo } = require("./prs");
 
-const STATES = { green: "done", skipped: "done", running: "running", red: "failed", stopped: "failed" };
+const STATES = Object.fromEntries(Object.entries(STATUSES).map(([status, mark]) => [status, mark.state]));
 
 /** The run's name: its story, else its branch (a train), else its start time; never the PR (that is drawn only while open) */
 const labelOf = (run) => (run.story ? `#${Number(run.story)}` : nameOf({ ...run, pr: null }));
@@ -47,6 +49,7 @@ function nodeHtml(node, run, stats, now) {
 }
 
 function rowHtml(run, state, stats) {
+  const repo = githubRepo(state.root || path.dirname(state.store.dir));
   const typical = usual(run, state.checks, state.now);
   const stopping = fs.existsSync(path.join(state.store.dir, "checks", `${run.id}.stop`));
   const focus = run.lanes.find((lane) => lane.status === "running" && lane.tail) || run.lanes.find((lane) => lane.status === "red" && lane.tail)
@@ -56,7 +59,7 @@ function rowHtml(run, state, stats) {
   const graph = nodesOf(run).map((node) => nodeHtml(node, run, stats, state.now)).join('<i class="edge"></i>');
   const log = `/runs/${encodeURIComponent(run.id)}#${encodeURIComponent(focus?.name || "")}`;
   return `<article class="flight-row" data-check-running="${esc(run.id)}" data-name="${esc(nameOf(run))}" data-state="${stopping ? "stopping" : "running"}">`
-    + `<div class="flight-left"><div class="row flight-head">${run.kind ? `<span class="pill">${esc(run.kind)}</span>` : ""}<b>${esc(labelOf(run))}</b>${item ? `<a class="ellipsis" href="/story/${item.id}" title="${esc(item.title)}">${esc(shortTitle(item.title))}</a>` : ""}${run.story && run.branch ? `<span class="muted ellipsis">${esc(run.branch)}</span>` : ""}${prOpen(run, state) ? `<span class="pill" data-run-pr>PR #${esc(run.pr)}</span>` : ""}<span class="grow"></span><span class="elap muted"${typical ? ` style="--p:${Math.min(100, Math.round(100 * (state.now - Date.parse(run.at)) / 1000 / typical))}%"` : ""}>${elapsed(run.at, state.now)}${typical == null ? "" : ` · usual ${minutes(typical)}<i></i>`}</span>`
+    + `<div class="flight-left"><div class="row flight-head">${run.kind ? `<span class="pill">${esc(run.kind)}</span>` : ""}${run.story ? idPill({ id: run.story, stage: item?.stage, shape: "tag" }) : `<b>${esc(labelOf(run))}</b>`}${item ? `<a class="ellipsis" href="/story/${item.id}" title="${esc(item.title)}">${esc(shortTitle(item.title))}</a>` : ""}${run.story && run.branch ? `<span class="muted ellipsis">${esc(run.branch)}</span>` : ""}${prOpen(run, state) ? `<span data-run-pr>${prLink({ pr: run.pr, repo, check: item ? checkOf(item, state) : run, ci: state.prs.find((one) => String(one.number) === String(run.pr))?.ci, now: state.now })}</span>` : ""}<span class="grow"></span><span class="elap muted"${typical ? ` style="--p:${Math.min(100, Math.round(100 * (state.now - Date.parse(run.at)) / 1000 / typical))}%"` : ""}>${elapsed(run.at, state.now)}${typical == null ? "" : ` · usual ${minutes(typical)}<i></i>`}</span>`
     + `${run.pid ? `<button data-stop${stopping ? " disabled" : ""}>${stopping ? "Stopping…" : "Stop"}</button>` : ""}</div>`
     + `<div class="graph" data-graph>${graph}</div></div><details class="console" data-console><summary><b>Console</b><span class="muted">${esc(focus?.name || "")} · ${run.story ? `#${Number(run.story)} · ` : ""}live</span><code class="con-last">${lines.length ? consoleLine(lines.at(-1), false).replace(/<[^>]*>/g, "") : "waiting for output"}</code></summary><div class="con-head"><span class="pulse a"></span><b>${esc(focus?.name || "")}</b><span>${run.story ? `#${Number(run.story)} · ` : ""}live</span><span class="grow"></span><a href="${esc(log)}">Full log →</a></div>`
     + `<div class="con-lines">${lines.map((line, i) => consoleLine(line, i === lines.length - 1)).join("") || '<div class="con-line muted" data-line data-caret>waiting for output</div>'}</div></details>`
@@ -68,7 +71,7 @@ function agentsHtml(state) {
   if (!state.agents.length) return "";
   const rows = state.agents.map((agent) => {
     const item = state.list.items.find((one) => one.id === agent.story);
-    return `<div class="agent-row" data-agent="${esc(agent.role)}" data-agent-row="${esc(agent.role)}"${agent.cloud ? " data-cloud" : ""} style="--role:${roleColour(agent.role, state)}"><i class="dot"></i><b>${esc(agent.role)}</b>${item ? `<a class="id-pill" href="/story/${item.id}">#${item.id}</a>` : ""}`
+    return `<div class="agent-row" data-agent="${esc(agent.role)}" data-agent-row="${esc(agent.role)}"${agent.cloud ? " data-cloud" : ""} style="--role:${roleColour(agent.role, state)}">${dot({ status: "green", title: agent.role })}<b>${esc(agent.role)}</b>${item ? idPill({ id: item.id, stage: item.stage, shape: "tag", href: `/story/${item.id}` }) : ""}`
       + `<span class="ellipsis" data-agent-title${item ? "" : " data-no-story"} title="${esc(item?.title || agent.job)}">${esc(item ? shortTitle(item.title) : agent.job)}</span><code class="file ellipsis">${agent.cloud ? "cloud" : esc(briefOf(agent.doing))}</code><span class="muted">${agent.since ? elapsed(agent.since, state.now) : ""}</span></div>`;
   }).join("");
   return `<div class="agents" data-agents><div class="agents-head"><b>Agents</b> <span class="count">${state.agents.length}</span><span class="grow"></span><span class="muted">last file or command</span></div>${rows}</div>`;

@@ -2,18 +2,16 @@
 // box"): the sticky head (id pill, kind and size, Edit, Copy link, Esc), the title, the chips, the stepper, the Next
 // line and the Answer box. Pure; every text escaped. Tests: test/dashboard-part4.test.js.
 const { esc, icon } = require("./html");
-const { stageGlyph } = require("./stages");
+const { idPill, prLink } = require("./ui");
 const { stepper } = require("./lifecycle");
 const { roleColour } = require("./roles");
 const { stalled, kindLabel } = require("./board-card");
-const { isRunning } = require("./run-rows");
 const { HINTS } = require("./lanes");
-const { dayLabel, checkOf, githubPrUrl } = require("./html");
+const { dayLabel, checkOf } = require("./html");
 const { linked } = require("./panel-log");
 
 function head(item) {
-  const s = esc(item.stage);
-  return `<div class="panel-head"><span class="id-pill" style="color:var(--stage-${s}-ink);background:var(--stage-${s}-soft)">${stageGlyph(item.stage)} #${item.id}</span>`
+  return `<div class="panel-head">${idPill({ id: item.id, stage: item.stage, shape: "round" })}`
     + `<span class="muted">${kindLabel(item.kind)}${item.size ? ` · ${esc(item.size)}` : ""}</span><span class="grow"></span>`
     + `<button type="button" data-story-edit>Edit ${icon("pencil", 14)}</button><button type="button" data-copy-link>Copy link ${icon("copy", 14)}</button><a class="button panel-close" href="/" data-panel-close aria-label="Close">Esc</a></div>`;
 }
@@ -26,10 +24,8 @@ function chipRow(item, ctx) {
   if (item.link?.branch) out.push(`<span class="pchip mono">${esc(item.link.branch)}</span>`);
   if (item.link?.pr) {
     const check = checkOf(item, state);
-    const colour = !check ? "faint" : isRunning(check, state.now) ? "amber" : check.red || check.lanes.some((lane) => lane.status === "red") ? "red" : "green";
-    const dot = `<i style="color:var(--${colour})">●</i> PR #${esc(item.link.pr)}`;
-    const url = githubPrUrl(repo, item.link.pr);
-    out.push(url ? `<a class="pchip" href="${esc(url)}">${dot}</a>` : `<span class="pchip">${dot}</span>`);
+    const pr = item.link.pr, ci = state.prs?.find((one) => String(one.number) === String(pr))?.ci;
+    out.push(`<span class="pchip">${prLink({ pr, repo, ci, check, now: state.now })}</span>`);
   }
   if (item.milestone) out.push(`<span class="pchip milestone">${esc(item.milestone)}</span>`);
   if (item.tag) out.push(`<span class="pchip">${esc(item.tag)}</span>`);
