@@ -123,4 +123,8 @@ function rounds(facts = [], steps = [], log = []) {
 /** Does the story owe the owner a round-cap question: the CHANGES rounds since the reset passed `fixRounds` (after a "more": the first one) */
 const due = (counted, fixRounds = 2) => counted.changes >= (counted.more ? 1 : fixRounds + 1);
 
-module.exports = { rounds, due, ROUTES, RISKY_REFUSAL, lightFile, matches, routeOf, chooseRoute, migrateLightCards };
+/** #438 Fix 9c: a card's `## Build` items (list lines); a story is night-sized with at most NIGHT_ITEMS */
+const NIGHT_ITEMS = 4;
+const buildItems = (text) => String(sectionsOf(text).Build || "").split("\n").filter((line) => /^\s*(?:[-*+]|\d+[.)])\s+\S/.test(line)).length;
+
+module.exports = { buildItems, NIGHT_ITEMS, rounds, due, ROUTES, RISKY_REFUSAL, lightFile, matches, routeOf, chooseRoute, migrateLightCards };

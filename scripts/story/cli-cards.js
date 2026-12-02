@@ -51,11 +51,17 @@ function card(rest, { store, out, err, local, cwd, env }) {
       if (gate) return fail(`Card refused: ${gate}`);
       if (missing) return fail(missing);
       if (!Cards.FORS.includes(who)) return fail(`--for is one of ${Cards.FORS.join(", ")}`);
-      const stored = store.change((list) => withItem(list, id, (item) => ({ item: { ...item, route } }), { now: store.now() }));
+      const items = Route.buildItems(text), big = items > Route.NIGHT_ITEMS; // #438 Fix 9c: the mark rides on the route, which each save replaces
+      const { tooBig: _, ...plain } = route;
+      const stored = store.change((list) => withItem(list, id, (item) => ({ item: { ...item, route: big ? { ...plain, tooBig: true } : plain } }), { now: store.now() }));
       if (stored.error) return fail(stored.error);
       Cards.saveCard(store.dir, id, text, { for: who, now: store.now() });
       out(`Card saved on #${id} (for ${who})`);
       out(`#${id} route ${route.path}: ${route.why}`);
+      if (big) {
+        out(`#${id} is too big for a night: ${items} Build items, at most ${Route.NIGHT_ITEMS} fit; split it (the parent keeps the shared spec):`);
+        for (let part = 1; part <= Math.ceil(items / Route.NIGHT_ITEMS); part += 1) out(`trickster story add ${JSON.stringify(`${found.item.title} (part ${part})`)} --parent ${id}`);
+      }
       // Never a refusal: another open branch changing the same file is a warning (docs/specs/spec-aware-planner.md, Flow 7)
       for (const line of require("./specs").overlapWarnings(store, id, Cards.pathsIn(Cards.sectionsOf(text).Files))) err(line);
       return 0;
