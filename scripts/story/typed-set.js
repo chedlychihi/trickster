@@ -48,7 +48,8 @@ function typedSet(store, id, fields, { by = "claude", force, actor = by, now = s
     const frozen = before && Branch.firstMerge(store, before) ? Branch.ruleOf(store, before) : null;
     const changed = S.setStory(list, String(id), typed, { by, now, expect, kinds: store.kinds, config: store.config });
     if (changed.error) return changed;
-    changed.item.storyBranchRule = frozen || Branch.ruleOf(store, changed.item);
+    // stamp only when the setting is typed or frozen: any other edit (and its Undo) leaves the item as it was
+    if (frozen || "storyBranch" in typed) changed.item.storyBranchRule = frozen || Branch.ruleOf(store, changed.item);
     return changed;
   }) : { status: 200, item };
   if (!result.error && forcedKeys.length) {
