@@ -114,12 +114,33 @@ function card(rest, { store, out, err, local, cwd, env }) {
   }
 }
 
+/** A story the batch waits for: not Done and not waiting on the owner (a needs line, a PR open or in your look) */
+const stillWorking = (item) => item && item.stage !== "done" && !item.needs && !["merge", "look"].includes(item.stage);
+
+/** `story batch done` (`clear` is its alias): refused while a batch story is still being worked; the hidden ideas shown with their 14-day expiry */
+function batchDone(store, { out, err, verb }) {
+  const list = store.read();
+  if (!list.batch) { err("No batch open"); return 1; }
+  const open = list.batch.ids.map((id) => list.items.find((item) => item.id === id)).filter(stillWorking);
+  if (open.length) { err(`Batch done waits: ${open.map((item) => `#${item.id}`).join(", ")} neither Done nor waiting on you (trickster story ${verb} again after it)`); return 1; }
+  const days = store.config.findings?.inboxDays ?? 14, at = new Date(store.now()).toISOString();
+  const shown = list.items.filter((item) => item.hidden).length;
+  const done = store.change((current) => {
+    const { batch: _, ...rest } = current;
+    const items = current.items.map(({ hidden, ...item }) => (hidden ? { ...item, expiresAt: new Date(store.now() + days * 86400000).toISOString(), touchedAt: at } : item));
+    return { list: { ...rest, items } };
+  });
+  if (done.error) { err(done.error); return 1; }
+  out(`Batch ${list.batch.name} done: ${shown} idea${shown === 1 ? "" : "s"} kept for after the batch now in the Inbox (they expire in ${days} days)`);
+  return 0;
+}
+
 function batch(rest, { store, out, err, local }) {
   const fail = (line) => { err(line); return 1; };
   const [sub, name] = rest;
   if (sub === "line") { const line = batchLine(store.read()); if (line) out(line); return 0; }
   if (sub === "show") { const saved = store.read().batch; out(saved ? `Batch ${saved.name}${saved.goal ? `: ${saved.goal}` : ""} (${saved.ids.map((id) => `#${id}`).join(", ")})` : "No batch"); return 0; }
-  if (sub === "clear") { const done = store.change((list) => { const { batch: _, ...rest_ } = list; return { list: rest_ }; }); if (done.error) return fail(done.error); out("Batch cleared"); return 0; }
+  if (sub === "done" || sub === "clear") return batchDone(store, { out, err, verb: sub });
   if (sub !== "set" || !name) return fail('Usage: trickster story batch set <name> <id>… [--goal "<goal>"] | line | show | clear');
   const goalAt = rest.indexOf("--goal");
   const refs = rest.slice(2, goalAt < 0 ? undefined : goalAt);

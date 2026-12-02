@@ -2,7 +2,7 @@
 const { MAX_TITLE, clean, refused } = require("./text");
 const { event } = require("./management");
 const active = (item) => item.level === "main" && item.stage !== "done";
-const openFor = (list, id) => list.items.filter((item) => item.parent === Number(id) && !["done", "inbox"].includes(item.stage));
+const openFor = (list, id) => list.items.filter((item) => item.parent === Number(id) && !["done", "inbox", "hidden"].includes(item.stage));
 const { IN_FLIGHT } = require("./stages");
 /** The stories in flight (under main `id`, or all of them), `except` left out */
 const inFlight = (list, id, except) => list.items.filter((item) => item.level !== "main" && IN_FLIGHT.includes(item.stage) && item.id !== except && (id === undefined || item.parent === Number(id)));

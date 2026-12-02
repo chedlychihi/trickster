@@ -16,7 +16,7 @@ const AGENTS = ["tests", "building", "checks"];
 const SLOTS = 2;
 const EMPTY = "Nothing open: add a story or pick from the Inbox";
 
-const isOpen = (item) => item.level !== "main" && !["done", "inbox", "hold"].includes(item.stage);
+const isOpen = (item) => item.level !== "main" && !["done", "inbox", "hidden", "hold"].includes(item.stage);
 const openOf = (list) => (list?.items || []).filter(isOpen);
 const afterIds = (item) => (item.after || []).filter((entry) => entry.id !== undefined).map((entry) => entry.id);
 // A story's waits: its after links and its spec's Depends on (docs/specs/spec-aware-planner.md), never itself

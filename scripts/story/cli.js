@@ -121,6 +121,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
     }
     case "add": {
       if (!rest[0] || rest[0].startsWith("--")) return fail('Usage: trickster story add "<title>" [--details …] [--kind …] [--step "…"]…');
+      if (store.read().batch) return fail("Batch open: new work goes through story idea");
       if (all("--step").length && caller()) return fail('Agents add ideas, not steps: story idea "<text>" --from <id>');
       return told(change((list) => S.addStory(list, { ...fields, title: rest[0], steps: all("--step"), serves: option("--serves") }, { by, now: now(), kinds: store.kinds, config: store.config })), "Added");
     }
