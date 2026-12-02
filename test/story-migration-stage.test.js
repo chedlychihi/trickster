@@ -49,11 +49,12 @@ test("the stage log moves to <state>/stage-log.jsonl, one line per entry with it
   assert.ok(lines.every((line) => Number.isInteger(Number(line.story)) && line.stage && line.at));
 });
 
-test("keeps stories.json.before-state.bak, the list as it was", T, (t) => {
+test("keeps stories.json.before-state.bak, the list after parts 1-3 (backups chain, one per part)", T, (t) => {
   const p = migrating(t, LIST());
-  const before = p.raw();
   p.migrate();
-  assert.equal(fs.readFileSync(path.join(p.state, "stories.json.before-state.bak"), "utf8"), before);
+  const bak = JSON.parse(fs.readFileSync(path.join(p.state, "stories.json.before-state.bak"), "utf8"));
+  assert.equal(bak.items.length, LIST().length);
+  assert.ok(bak.items.every((one) => one.stage && one.stageLog), "the state part had not run: stages still stored");
 });
 
 test("a second run changes no byte of the list and adds no stage-log line", T, (t) => {
