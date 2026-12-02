@@ -3,62 +3,73 @@
 
 The 02-12 night run lost hours to four causes: too many heavy jobs at once (timing tests flaked), review rounds that
 patched one class of hole three times, a story too big for one night, and tool gaps (Codex partial work, the audit only
-at ship, a merge gate that names no failing test). Owner 02-12: they go in with #438, same PR. Q&A 02-12: all four
-answered as recommended. Builds after Fixes 1-8 (commit 9b in the build order of [part 1](workflow-simplify.md)).
+at ship, a merge gate whose record keeps no failing test). Owner 02-12: they go in with #438, same PR. Q&A 02-12: all
+four answered as recommended; spec review round 1 (8 findings) settled with its recommended fixes. Builds after Fixes
+1-8 ([part 1](workflow-simplify.md), [part 2](workflow-simplify-part2.md)).
 
 ## Fix 9a: heavy slots
 
-- Config `heavySlots`, default 2, range 1-8 (format 8 adds it with the default; no repo config change in this PR).
-- A heavy job is a `check` (not `--lane`), a `ship` check, a merge gate, and Codex's final tests in `codex collect`.
-  At most `heavySlots` run at once per machine; the rest wait in arrival order and print the existing waiting line,
-  naming every holder.
-- A Codex job's timeout clock starts when its runner starts Codex, never while it waits for a slot; a check run inside
-  a Codex job counts against its own slot wait, not the job's minutes.
-- The night plan (`modes.md`, `notice.md`) starts no more agents that run checks than `heavySlots`.
+- Config `heavySlots`, default 2, range 1-8 (0 and 9 refused). Slots = `heavySlots`, but 1 in Light mode:
+  `slotsOf(mode)` in `scripts/lib/heavy-slot.js` becomes `min(heavySlots, mode === "light" ? 1 : heavySlots)`; its
+  unreachable "Night" branch goes. Format 8 adds the key with its default; this repo's config does not change here.
+- Slot takers (unchanged unless marked): a whole `codex run` job (up to its minutes), `codex collect`'s final tests,
+  `ship`, a bare `check`, and the merge gate (new: it takes a slot for its lanes). The rest wait in arrival order with
+  the existing waiting line, naming every holder.
+- Unchanged: a Codex job's timeout clock starts after its slot (`jobs.js`); a check started by a slot holder takes no
+  second slot (`TRICKSTER_HEAVY_HELD`); `tryMachineLock` frees a dead or reused-pid holder. A lowered `heavySlots`
+  lets running holders finish and starts nothing new until fewer than `heavySlots` run; `holdsSlot` keeps reading every
+  `heavy-<n>.json`.
+- The night plan (`modes.md`, `notice.md`) starts no more check-running agents than `heavySlots`.
 
 ## Fix 9b: design fix after a repeat class
 
-- A reviewer report names each finding's class (one short noun phrase, e.g. "text matching of gh calls").
-- When a finding's class already appeared in an earlier round on the same story, the report must give the design fix
-  for that class in one line and list further holes of that class under `Known limits`. Known limits never start a
-  round and never count as CHANGES; only a regression or a finding of a new class does.
-- `notice.md` and the reviewer agents' text say this; the review hook refuses a report that repeats a class without a
-  `Design fix:` line.
+- Each reviewer finding names its class (a short noun phrase). The verdict fact records the classes
+  (`classes=<a>;<b>`); the review hook compares them lowercased and trimmed with the story's earlier review facts and
+  lists the earlier classes in its refusal and in the reviewer's brief, so a reviewer reuses one spelling.
+- A finding whose class appeared in an earlier round of the same story needs a `Design fix:` line naming a file or
+  function. Further low or medium holes of that class go under `Known limits` and never start a round. A must-fix or
+  high finding, a regression, or a new class always counts as CHANGES (CLAUDE.md "Git and review" stands).
+- The hook refuses a report that repeats a class without a `Design fix:` line naming a file or function.
 
 ## Fix 9c: night-sized stories
 
-- A story is night-sized when its card's Build list has at most 4 items and its tests-first commits add at most 40
-  tests. The planner marks a bigger one `too big for a night` and proposes the split into stories of at most 4 items
-  (the owner accepts in the sweep).
-- A Night plan (Away "until morning", or a night run) leaves out a story that is not night-sized and says so in its plan
-  line.
+- A story is night-sized when its card's Build list has at most 4 items (counted at card time). The planner marks a
+  bigger one `too big for a night` and proposes a split into child stories of at most 4 items each (`story add` with
+  `--parent <id>`, new ids; the parent stays their main story and owns the shared spec, closed by the owner as Fix 1
+  says). The owner accepts the split in the sweep.
+- A Night plan leaves such a story out with the line `#<id> left out: too big for a night`.
 
 ## Fix 9d: tool gaps
 
-- `codex collect <story> --partial`: for a done, red or timed-out job, after the Changes review, applies the diff as one
-  `wip: #<id> Codex run <n>` commit without the final tests (the next check runs them) and closes the job. A refusal
-  for "no tests-first commit" looks at every ancestor since the base branch, not only the head.
-- `codex discard <story>`: closes a job without applying anything; asks like collect (`--yes` after review).
-- The builder's check runs `doctor --audit` on the changed files, so a missing toolbox header is found before ship.
-- The merge gate saves each red lane's failing test lines (the `✖` lines, at most 40) in its record, and `merge`
-  prints them.
+- `codex collect <story> --partial`: a done or red (timeout included) job, after the Changes review, is applied as one
+  `wip: #<id> Codex run <n>` commit (`n` = the count of earlier such commits on the branch, plus 1) without the final
+  tests, so it takes no slot; the next check runs them. A job whose runner is alive is refused. The tests-first check
+  walks `merge-base..HEAD` for a `^Tests first:` subject, not only the head; a `wip:` subject never counts as one.
+- `codex discard <story> [--yes]`: closes a done or red job without applying anything, keeping its clone and report
+  aside (`setAside`); a live runner is refused; the branch is untouched.
+- `check --light` calls `auditChanged` (as `ship` does) and is red on a new audit finding in a changed file.
+- The merge gate's record saves each red lane's failing lines from `failing()` (`scripts/lib/failing-tests.js`, its
+  10-line cap and `✖` / `not ok` forms unchanged) as `red.tests`; `trickster merge` prints them.
 
 ## Test plan
 
-- 9a: three heavy jobs at once with `heavySlots` 2: two run, the third waits and names both; with 1, one runs. A Codex
-  job waiting 5 min for a slot still has its full minutes.
-- 9b: a report repeating a class without `Design fix:` is refused; with it and a Known limits list, the round counts
-  as APPROVED when nothing else is open.
-- 9c: a 5-item card is marked too big, the planner's split has two stories; a Night plan leaves it out with the line.
-- 9d: collect --partial on a timed-out job makes one wip commit and closes the job; discard closes without a commit;
-  a tests-first commit three commits deep is found; the builder check fails on a missing header; a red merge gate's
-  record holds the failing test line.
+- 9a: three heavy jobs with `heavySlots` 2: two run, the third waits naming both; Light mode runs one; 0 and 9 are
+  refused; with one of two holders killed, the waiting job takes its slot; the merge gate waits for a slot; a Codex
+  job that waited 5 min (fake clock) still gets its full `timeoutMinutes`.
+- 9b: a repeat class without `Design fix:`, or with one naming no file or function, is refused; the same class in
+  other case or spacing counts as a repeat; a repeat high finding stays CHANGES; low repeats under Known limits with a
+  design fix count as APPROVED when nothing else is open.
+- 9c: a 5-item card is marked too big; the split makes two child stories under the parent; the Night plan prints the
+  left-out line.
+- 9d: `--partial` on a timed-out job makes one wip commit (n counted) and closes the job; `--partial` on a live job
+  and `discard` on a live job are refused; `discard` leaves the branch untouched; `--partial --yes` together work; a
+  tests-first commit three commits deep is found; `check --light` on a branch with a header-less new file is red; a
+  red merge gate's record holds the failing test line and `merge` prints it.
 
 ## Known limits
 
-A slot count is per machine, not per CPU; a heavier lane may still need 1. A class name is the reviewer's words; two
-spellings of one class pass as two classes.
+A slot count is per machine, not per CPU. A class name is the reviewer's words; the hook only lowercases and trims.
 
 ## Status
 
-Spec agreed 02-12 (owner Q&A, all recommended); tests and build pending, after Fixes 1-8.
+Spec agreed 02-12 (owner Q&A, all recommended; spec review round 1 settled); tests and build pending, after Fixes 1-8.
