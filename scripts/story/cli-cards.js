@@ -77,7 +77,7 @@ function card(rest, { store, out, err, local, cwd, env }) {
       if (!saved) return fail(`No job card on story #${found.item.id}: trickster story card save ${found.item.id} <card.md>`);
       const comparison = Cards.targetComparison(saved.text, cwd, store.config);
       if (comparison.reason) return fail(comparison.reason);
-      const branch = Cards.testsWrittenOf(store, found.item.id)?.data?.branch || found.item.link?.branch || branchName(found.item, store.clone(), store.config.branches.prefixes, store.kinds);
+      const branch = found.item.link?.branch || Cards.testsWrittenOf(store, found.item.id)?.data?.branch || branchName(found.item, store.clone(), store.config.branches.prefixes, store.kinds);
       out(Cards.brief({ id: found.item.id, branch, compare: comparison.compare }));
       if (!rest.includes("--cloud")) return 0;
       // a cloud build (docs/specs/cloud-return.md): the Windows rules, and its session recorded for the watcher

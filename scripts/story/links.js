@@ -19,9 +19,20 @@ function groupStage(children) {
   return open.map((child) => child.stage).sort((a, b) => WORKFLOW.indexOf(a) - WORKFLOW.indexOf(b))[0];
 }
 
+/** The ids of the loop story `id` under `parent` makes (id, parent, …, id), or null */
+function loopFrom(items, id, parent) {
+  const path = [id];
+  for (let at = parent; at !== undefined && !path.slice(1).includes(at); at = items.find((item) => item.id === at)?.parent) {
+    path.push(at);
+    if (at === id) return path;
+  }
+  return null;
+}
+
 /** { ok: true } or a refusal for story `id` getting `parent` */
 function checkParent(items, id, parent) {
-  if (id === parent) return refusal(400, `#${id} can't be its own main story`);
+  const loop = loopFrom(items, id, parent);
+  if (loop) return refusal(400, id === parent ? `#${id} can't be its own main story (a parent loop: #${id} -> #${id})` : `#${id} under #${parent} makes a parent loop: ${loop.map((one) => `#${one}`).join(" -> ")} (one level only)`);
   const target = items.find((item) => item.id === parent);
   if (!target) return refusal(404, `No story #${parent}`);
   if (items.some((item) => item.parent === id)) return refusal(400, `#${id} has sub-stories: a sub-story can't have its own (one level only)`);
@@ -116,4 +127,4 @@ function markMerged(list, prs, now) {
   return { list: changed ? { ...list, items } : list, changed };
 }
 
-module.exports = { childrenOf, groupStage, checkParent, parentFrom, repoint, parseAfter, waitsFor, settle, markMerged };
+module.exports = { loopFrom, childrenOf, groupStage, checkParent, parentFrom, repoint, parseAfter, waitsFor, settle, markMerged };

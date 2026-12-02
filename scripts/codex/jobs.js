@@ -50,7 +50,7 @@ async function run(root, text, { env = process.env, timeoutMinutes: flag } = {})
   // Away's time ran out (switch part D, value 3): no new Codex job until the owner is back; the read records an unnoticed end
   currentMode(root, store.config);
   if (require("../lib/workflow-mode").awayEndedAt(root)) throw new Error("Away's time is up: nothing new starts until the owner is back (their next message clears this)");
-  const timeoutMinutes = flag ?? config.timeoutMinutes; // the --timeout-minutes flag, else config codex.timeoutMinutes, else 15
+  const timeoutMinutes = flag ?? config.timeoutMinutes; // the --timeout-minutes flag, else config codex.timeoutMinutes, else 45
   if (!(timeoutMinutes > 0 && timeoutMinutes <= 1440)) throw new Error("timeout-minutes must be greater than 0 and at most 1440");
   const card = Cards.readCard(store.dir, item.id);
   if (!card || card.for === "builder" || !Cards.check(card.text, store.config).ok) throw new Error("A complete Codex or either job card is required");
@@ -65,7 +65,7 @@ async function run(root, text, { env = process.env, timeoutMinutes: flag } = {})
   try {
     const old = readJob(store, item.id);
     if (old && !replaceable(old)) throw new Error("This story already has a Codex job; collect and review it before creating another story");
-    const branch = Cards.testsWrittenOf(store, item.id)?.data.branch || item.link?.branch || branchName(item, store.clone(), store.config.branches.prefixes, store.kinds);
+    const branch = item.link?.branch || Cards.testsWrittenOf(store, item.id)?.data.branch || branchName(item, store.clone(), store.config.branches.prefixes, store.kinds);
     if (store.config.branches.protected.includes(branch)) throw new Error(`Codex cannot use protected branch ${branch}`);
     // no local story branch: start from origin/<base>; clone() creates the branch in the clone
     const base = [`refs/heads/${branch}`, `refs/remotes/origin/${store.config.branches.base}`].map((ref) => {

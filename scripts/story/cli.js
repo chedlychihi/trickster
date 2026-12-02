@@ -46,6 +46,22 @@ function parse(args) {
   return { option, all, fields };
 }
 
+const VALUE_FLAGS = [...FIELDS.map(([flag]) => flag), "--after", "--done-when", "--step", "--by", "--force"];
+const UNSET = { "--untag": "--tag none", "--unparent": "--parent none", "--unrelease": "--release none" };
+
+/** The refusal for the first flag `add`/`set` doesn't know (#407), naming the close match; null when all are known */
+function unknownFlag(args) {
+  const known = [...VALUE_FLAGS, ...SWITCHES.map(([flag]) => flag)];
+  for (let at = 1; at < args.length; at++) {
+    if (VALUE_FLAGS.includes(args[at])) { at++; continue; }
+    if (!args[at].startsWith("--") || known.includes(args[at])) continue;
+    const name = args[at].slice(2);
+    const close = UNSET[args[at]] || known.find((flag) => name.length >= 3 && (flag.includes(name) || name.includes(flag.slice(2))));
+    return `unknown flag ${args[at]}${close ? ` (did you mean ${close}?)` : ""}`;
+  }
+  return null;
+}
+
 function main(args, { cwd = process.cwd(), env = process.env, out = console.log, err = console.error } = {}) {
   const startedAt = Date.now();
   const [command = "list", ...rest] = args;
@@ -89,6 +105,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   const needsTarget = !["list", "add", "watch", "clone", "release-import", "fact"].includes(command);
   if (needsTarget && target.error) return fail(target.error);
   const id = target.id;
+  if (command === "set" || command === "add") { const bad = unknownFlag(rest); if (bad) return fail(bad); }
   const change = (apply) => store.change(apply);
 
   switch (command) {
