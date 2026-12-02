@@ -215,4 +215,4 @@ measures them again.
 ## Status
 
 Spec draft (02-12, story #438; owner decisions 1-8; no spec review round yet). Fixes 5-8:
-[workflow-simplify-part2](workflow-simplify-part2.md).
+[workflow-simplify-part2](workflow-simplify-part2.md). Tests first: the branch's first commit, `Tests first: #438 workflow simplification`.

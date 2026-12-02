@@ -13,17 +13,17 @@ const { check, put } = require("../helpers/lanes");
 const { gating } = require("../helpers/review-gate");
 
 const T = { timeout: 180000 };
-const BLOCKED = (p, branch = "feature/x") => new RegExp(`^Blocked: #1 head ${p.sha9()} on ${branch.replace("/", "\\/")} has no green \`trickster check --light\`: start trickster:qa-runner on it first, then the reviewers`, "m");
+const BLOCKED = (p, branch = "feature/x") => new RegExp(`^Blocked: #1 head ${p.sha9()} on ${branch.replace("/", "\\/")} has no green \`trickster check --light\`: run \`trickster check --light\` in the worktree, then the reviewers`, "m");
 const refused = (p, run, branch) => { assert.equal(run.status, 2, run.stdout + run.stderr); assert.match(run.stderr, BLOCKED(p, branch)); };
 const built = (t) => { const p = gating(t); assert.equal(p.build().status, 0); assert.equal(p.factsOf("built").length, 1); return p; };
 
 // ---------- the start: the refusal, the green, the head
 
-test("a card-reviewer start on a built story with no green is refused naming the head and the qa-runner; a brief-refused problem is left", T, (t) => {
+test("a card-reviewer start on a built story with no green is refused naming the head and the check to run; a brief-refused problem is left", T, (t) => {
   const p = built(t);
   refused(p, p.start("card-reviewer"));
   assert.equal(p.refusals().length, 1, JSON.stringify(p.item().log));
-  assert.match(p.refusals()[0].evidence, /qa-runner/);
+  assert.match(p.refusals()[0].evidence, /trickster check --light/);
 });
 
 test("a green at the head allows the start and records the full head on its agent-started fact", T, (t) => {
