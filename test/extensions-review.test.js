@@ -40,11 +40,13 @@ test("lookup tables keyed by a kind ignore prototype keys: nextStage, the facts'
   const { withDefaults } = lib("lib", "config.js");
   // an unvalidated config (openStore takes one as given) naming a prototype key
   const store = lib("story", "store.js").openStore(p.main, { config: withDefaults({ trickster: PIN, extensions: [{ kind: "fact", name: "constructor" }] }) });
-  store.change((list) => lib("story", "stories.js").addStory(list, { title: "Keep me in checks", stage: "checks" }));
+  store.change((list) => lib("story", "stories.js").addStory(list, { title: "Keep me in checks" }));
+  require("./helpers/stage-moves").legacyMove(store, 1, "checks");
+  const before = store.read().items[0].stage; // doing: its branch is ahead
   assert.equal(store.record({ story: "1", kind: "constructor", data: {} }).status, 200);
-  assert.equal(store.read().items[0].stage, "checks");
+  assert.equal(store.read().items[0].stage, before);
   store.record({ story: "1", kind: "agent-started", data: { role: "constructor" } });
-  assert.equal(store.read().items[0].stage, "checks");
+  assert.equal(store.read().items[0].stage, before);
 });
 
 test("problemOf: a core kind is checked as core even when an unvalidated extension uses its name", () => {

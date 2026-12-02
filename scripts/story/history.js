@@ -6,8 +6,9 @@ const STARTS = ["agent-started", "agent-resumed", "codex-started", "tests-writte
 const STAGE_OF = { "pr": "merge", "shipped": "merge", "look-asked": "look", "merged": "done" };
 
 const ROLE = { "test-writer": "tests", builder: "building", codex: "building" };
+const own = (table, key) => (Object.hasOwn(table, key) ? table[key] : undefined); // a role or fact kind named like a prototype key reads as unknown
 const WORK = { "tests-written": "tests", built: "checks", approved: "checks", red: "checks" };
-const workOf = (fact) => (["agent-started", "agent-resumed"].includes(fact.kind) ? ROLE[fact.data?.role] || "building" : WORK[fact.kind] || "building");
+const workOf = (fact) => (["agent-started", "agent-resumed"].includes(fact.kind) ? own(ROLE, fact.data?.role) || "building" : own(WORK, fact.kind) || "building");
 
 /** The stages the facts of one story (in order) took it through, from its added time */
 function historyOf(item, facts) {
@@ -37,8 +38,8 @@ function displayOf(stage, facts) {
   }
   if (stage !== "doing") return stage;
   for (const fact of [...facts].reverse()) {
-    if (["agent-started", "agent-resumed"].includes(fact.kind) && ROLE[fact.data?.role]) return ROLE[fact.data.role];
-    if (WORD[fact.kind]) return WORD[fact.kind];
+    if (["agent-started", "agent-resumed"].includes(fact.kind) && own(ROLE, fact.data?.role)) return ROLE[fact.data.role];
+    if (own(WORD, fact.kind)) return WORD[fact.kind];
   }
   return "doing";
 }
