@@ -138,3 +138,18 @@ test("collect never counts a wip commit as the Tests first commit (guard: it sti
   assert.equal(p.run(["run", "1"]).status, 0);
   assert.match(p.run(["collect", "1", "--yes"]).stderr, /Tests first/);
 });
+
+// collect warns and needs --yes (or a typed yes in a terminal); a lone --partial and a lone discard are refused the same way
+for (const [name, args] of [["collect --partial", ["collect", "1", "--partial"]], ["discard", ["discard", "1"]]]) {
+  test(`${name} without --yes is refused outside a terminal and changes nothing`, { timeout: 120000 }, (t) => {
+    const p = ran(t, "timeout");
+    const job = jobOf(p);
+    const refused = p.run(args, 30000);
+    assert.equal(refused.status, 1, refused.stdout);
+    assert.match(refused.stderr, /--yes/);
+    assert.doesNotMatch(refused.stderr, /unknown|usage/i, "refused for the missing --yes, not an unknown option");
+    assert.equal(jobOf(p).state, "red");
+    assert.deepEqual(subjects(job), []);
+    assert.ok(fs.existsSync(job.worktree), "the clone stays");
+  });
+}
