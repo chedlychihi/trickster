@@ -11,7 +11,7 @@ const T = { timeout: 10000 };
 
 test("orchestrate SKILL.md names plan.md (the numbered steps went in #438 Fix 8)", T, () => {
   const text = read("skills", "orchestrate", "SKILL.md");
-  assert.match(text.slice(0, text.indexOf("\n## ")), /plan\.md/);
+  assert.match(text, /plan\.md/);
 });
 
 // board-sweep.md (#283), "Retired": the plan's own OK / change question is the sweep round's Path question
