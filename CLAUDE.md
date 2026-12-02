@@ -63,8 +63,8 @@ PowerShell may block npm scripts: `npm.cmd` / `npx.cmd`. Node >= 22, no dependen
 
 ## Checks and CI minutes
 
-No GitHub Actions minutes are left (owner 28-11): checks are local, as in the first project. The CI workflow runs
-Ubuntu only and only by hand (`workflow_dispatch`); this PC's `trickster check` and the local merge gate decide.
+The repo is public (owner 02-12), so Actions minutes are free: the CI workflow runs on Ubuntu and Windows on every PR
+(and by hand). Until #445 lands, this PC's `trickster check` and the local merge gate still decide.
 
 - While building (agents too): the affected test files only.
 - Before the push: `npm test` exits 0 once (the lanes are split by area, so `check --light` runs only the changed files'
