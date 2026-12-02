@@ -89,9 +89,10 @@ test("tools: each tool's state labels its install as the owner's to run (securit
   assert.deepEqual(states.map((one) => one.note ?? null), ["you run it; trickster never runs it", null]);
 });
 
-/** `trickster tools` in the main checkout, with a PATH holding only `dirs` (and node's own folder); the private home */
+/** `trickster tools` in the main checkout, with a PATH holding only `dirs` (and node's and git's folders); the private home */
 function toolsCli(p, dirs) {
-  const PATH = [...dirs, path.dirname(process.execPath), ...String(process.env.PATH || process.env.Path || "").split(path.delimiter).filter((dir) => /git/i.test(dir))].join(path.delimiter);
+  const git = lib("install", "analyse.js").onPath("git"); // its folder, wherever git is (Git\cmd, /usr/bin)
+  const PATH = [...dirs, path.dirname(process.execPath), ...(git ? [path.dirname(git)] : [])].join(path.delimiter);
   return spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "tools"], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, HOME, USERPROFILE: HOME, PATH, Path: PATH } });
 }
 
