@@ -9,13 +9,12 @@
 // the last line. Motion is CSS only (board.css), off under prefers-reduced-motion. Tests: test/board-redesign-band.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
-const { esc, plural, shortTitle, briefOf, part } = require("./html");
+const { esc, plural, shortTitle, briefOf, part, laneTime } = require("./html");
 const { isRunning, nameOf, usual, minutes, elapsed } = require("./run-rows");
 const { roleColour } = require("./roles");
 const { laneStats } = require("./checks");
 
 const STATES = { green: "done", skipped: "done", running: "running", red: "failed", stopped: "failed" };
-const clock = (seconds) => `${Math.floor((seconds || 0) / 60)}:${String(Math.round((seconds || 0) % 60)).padStart(2, "0")}`;
 
 /** The run's name: its story, else its branch (a train), else its start time; never the PR (that is drawn only while open) */
 const labelOf = (run) => (run.story ? `#${Number(run.story)}` : nameOf({ ...run, pr: null }));
@@ -43,7 +42,7 @@ function nodeHtml(node, run, stats, now) {
   const state = STATES[node.status] || "waiting";
   const typical = stats.get(node.name);
   const fill = state === "running" && node.startedAt && typical ? Math.min(1, (now - Date.parse(node.startedAt)) / 1000 / typical) : 0;
-  const time = state === "running" && node.startedAt ? clock((now - Date.parse(node.startedAt)) / 1000) : node.seconds != null && state !== "waiting" ? clock(node.seconds) : "";
+  const time = state === "running" && node.startedAt ? laneTime((now - Date.parse(node.startedAt)) / 1000) : node.seconds != null && state !== "waiting" ? laneTime(node.seconds) : "";
   return `<span class="node ${state}" data-node="${esc(node.name)}" data-state="${state}"${fill ? ` style="--p:${fill.toFixed(2)}"` : ""}>${esc(node.name)}${time ? `<small>${time}</small>` : ""}</span>`;
 }
 
