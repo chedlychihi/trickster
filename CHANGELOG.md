@@ -134,7 +134,7 @@ routes everything normal. A risky card's spec is first read by `trickster:securi
 test first, records `tests-written --by builder`, then commits the fix; Codex jobs are never tiny. One review at the end, affected tests while building,
 and the full suite once at ship in `trickster check --light`. The commit-order and merge gates still apply.
 
-More agents (#380, [switch part F](docs/specs/switch-part-f.md)): `trickster:isolation-reviewer` (shared state: worktrees, temp folders, ports, global git config, the home, other clones) reviews a risky card twice beside the security-reviewer; `trickster:qa-runner` (haiku) runs long checks for the main conversation and returns failing lines only; `trickster:module-reviewer` (skill `module-review`: map, prove, rank) is suggested in conversation and the owner decides, no schedule; `trickster:screens-checker` shoots before pictures at spec time and after pictures at the end; the ux-reviewer names the screen kind and reports a kind missing from `ux-references` as BLOCKED; the main conversation then runs skill `ux-research` (the owner picks 2-3 products, one researcher each).
+More agents (#380, [switch part F](docs/specs/switch-part-f.md)): `trickster:isolation-reviewer` (shared state: worktrees, temp folders, ports, global git config, the home, other clones) reviews a risky card twice beside the security-reviewer; `trickster:qa-runner` (haiku) runs long checks for the main conversation and returns failing lines only (after a build its `trickster check --light` runs before any review, and the start hook refuses a card-reviewer or security-reviewer on a head with no green, [faster stories](docs/specs/faster-stories.md)); `trickster:module-reviewer` (skill `module-review`: map, prove, rank) is suggested in conversation and the owner decides, no schedule; `trickster:screens-checker` shoots before pictures at spec time and after pictures at the end; the ux-reviewer names the screen kind and reports a kind missing from `ux-references` as BLOCKED; the main conversation then runs skill `ux-research` (the owner picks 2-3 products, one researcher each).
 
 Phase 5b1 adds `trickster check --light [--story <id>]`: tests-first for the linked story, secrets in the branch
 diff, docs impact notes, then selected lanes. Changes containing only `docs/` files or Markdown run no lanes.
@@ -271,7 +271,7 @@ UI stories without targets get 2-3 drawn options before the spec is final; visua
   (optional, a list of check names, read from the base's config) makes `merge` refuse a required check that is
   failing, pending or missing, or checks that cannot be read.
 
-Phase 7 adds `trickster codex run <story> [--timeout-minutes N]` (default `codex.timeoutMinutes`, else 15) and
+Phase 7 adds `trickster codex run <story> [--timeout-minutes N]` (default `codex.timeoutMinutes`, else 45) and
 `trickster codex collect <story>` (it frees `codex.lock` while its lanes run).
 `codex.enabled: "auto"` finds Codex on PATH with setup's detector; `true` requires it, `false` makes every Codex
 command print "Codex is off" and exit 0. `codex.worktreeRoot` defaults to `<home>/codex-wt` and must be outside the
