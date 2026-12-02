@@ -1,4 +1,4 @@
-// Format 8 state transaction. Every part keeps a backup of the list as it was before writing (stories.json.before-<part>.bak). A failed or interrupted run restores
+// Format 8 state transaction. Every part backs up its input before writing (stories.json.before-<part>.bak). A failed or interrupted run restores
 // the original state under the same story lock; update advances format.json only after this function succeeds.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -38,7 +38,7 @@ function migrateWorkflow(dir) {
       const parts = [["parts", require("./migrate-parts").migrateParts], ["steps", require("./migrate-task-steps").migrateTaskSteps],
         ["findings", require("./migrate-task-steps").migrateFindings], ["state", require("./migrate-stage").migrateStage]];
       for (const [name, apply] of parts) {
-        writeText(`${file}.before-${name}.bak`, journal.files["stories.json"]); // the list as it was before the migration
+        fs.copyFileSync(file, `${file}.before-${name}.bak`);
         list = apply(list, ctx);
         writeJson(file, list);
       }

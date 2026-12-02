@@ -52,9 +52,29 @@ const MIGRATIONS = [{
   config: (raw) => (Array.isArray(raw.tools?.suggested)
     ? { ...raw, tools: { ...raw.tools, suggested: raw.tools.suggested.map((one) => (typeof one === "string" ? { name: one } : one)) } } : raw),
 }, {
+  // Workflow simplification (#438, docs/specs/workflow-simplify.md, workflow-simplify-part2.md): a lane listing one folder's
+  // test files becomes a testGlob lane; the state parts (one story, one PR; typed steps; findings as ideas; derived stages) run in order
   to: 8,
+  notice: (raw) => {
+    const left = lanesOf(raw).filter((lane) => testFolders(lane).length > 1).map((lane) => lane.name);
+    return left.length ? `lanes ${left.join(", ")}: test files in more than one folder stay a list (give each lane one folder, or a testGlob, by hand)` : null;
+  },
+  config: (raw) => (Array.isArray(raw.lanes) ? { ...raw, lanes: raw.lanes.map(globLane) } : raw),
   state: (dir) => require("../story/migrate-workflow").migrateWorkflow(dir),
 }];
+
+const lanesOf = (raw) => (Array.isArray(raw.lanes) ? raw.lanes.filter((lane) => typeof lane?.command === "string" && Array.isArray(lane.files) && !lane.testGlob) : []);
+const testPaths = (lane) => lane.command.split(/\s+/).filter((token) => /^test\/[^*?]+\.js$/.test(token));
+const testFolders = (lane) => [...new Set(testPaths(lane).map((file) => file.slice(0, file.lastIndexOf("/"))))];
+/** A lane whose command lists the test files of one folder: its testGlob is that folder's, its command the head only */
+function globLane(lane) {
+  if (!lanesOf({ lanes: [lane] }).length) return lane;
+  const [folder, ...more] = testFolders(lane);
+  if (!folder || more.length) return lane;
+  const listed = new Set(testPaths(lane));
+  const glob = `${folder}/*.test.js`;
+  return { ...lane, command: lane.command.split(/\s+/).filter((token) => !listed.has(token)).join(" "), testGlob: glob, files: [...lane.files.filter((file) => !listed.has(file) && file !== glob), glob] };
+}
 
 const { stageRepair } = require("./stage-repair");
 const { readJson, writeJson, withLock } = require("./artifacts");
