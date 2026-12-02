@@ -5,6 +5,8 @@ version sits under the newest group its story numbers fit, or under Earlier. Tex
 
 ## 0.1.4 (dev line)
 
+Story branches (#408 part 1): `story set <id> --story-branch on|off|auto`; the brief opens `story/<ref>-<slug>` through GitHub, and the guards refuse local writes.
+
 Away mode (#22): session start says what needs you ("Needs you: 2 merges, 1 spec ... (about N min)") and what would run without you; a leaving phrase offers the block, then Away for a length (`modes.awayLengths`, `modes.morning`, `modes.awayPriority`). Away never merges a single PR (a merge train may), approves a lane or restarts your dashboard; only a whole-message "back", "stop away" or "normal mode" (or its time running out) ends it; a question or a request keeps it (switch part D). Night is Away's old name.
 
 Switch part D (#378, [spec](docs/specs/switch-part-d.md)): each agent's end adds a row to the run log (`<state>/runs.jsonl`: role, story, tokens, outcome; the Runs page lists them). `trickster traps add "<line>"` queues an agent-trap line and `trickster traps flush [--batch]` pushes the queue to the `docs/traps` branch for one docs PR a day or at Batch done (config `traps.file`, default `agent-traps.md` in `docs/`). When Away's time runs out no builder, test-writer or Codex job starts until you type again (running agents finish their step). Only a whole-message "back", "stop away" or "normal mode" ends Away; a question or a request keeps it. A failed command whose output matches a known pattern prints the cause and the fix: the core ships Windows, git and node patterns, and a project adds its own under `knownErrors` (`id`, `pattern` as literal text, `why`, `fix`).

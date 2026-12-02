@@ -13,6 +13,7 @@ const { find, withItem } = require("./stories");
 const Route = require("./route");
 const { branchName } = require("./clone");
 const { batchLine } = require("./orchestrate");
+const Branch = require("./branch-setting");
 
 const COMMANDS = ["card", "batch", "orchestrate"];
 const readFile = (file) => (file && fs.existsSync(file) && fs.statSync(file).isFile() ? fs.readFileSync(file, "utf8") : null);
@@ -51,7 +52,7 @@ function card(rest, { store, out, err, local, cwd, env }) {
       if (gate) return fail(`Card refused: ${gate}`);
       if (missing) return fail(missing);
       if (!Cards.FORS.includes(who)) return fail(`--for is one of ${Cards.FORS.join(", ")}`);
-      const stored = store.change((list) => withItem(list, id, (item) => ({ item: { ...item, route } }), { now: store.now() }));
+      const stored = store.change((list) => withItem(list, id, (item) => ({ item: { ...item, route, storyBranchRule: Branch.ruleOf(store, item, text) } }), { now: store.now() }));
       if (stored.error) return fail(stored.error);
       Cards.saveCard(store.dir, id, text, { for: who, now: store.now() });
       out(`Card saved on #${id} (for ${who})`);
@@ -78,7 +79,10 @@ function card(rest, { store, out, err, local, cwd, env }) {
       const comparison = Cards.targetComparison(saved.text, cwd, store.config);
       if (comparison.reason) return fail(comparison.reason);
       const branch = found.item.link?.branch || Cards.testsWrittenOf(store, found.item.id)?.data?.branch || branchName(found.item, store.clone(), store.config.branches.prefixes, store.kinds);
+      let base;
+      try { base = require("../ship/story-branch").open(store, found.item.id, { env }); } catch (error) { return fail(`Story branch: ${error.message}`); }
       out(Cards.brief({ id: found.item.id, branch, compare: comparison.compare }));
+      if (base) out(`Part base: origin/${base}`);
       if (!rest.includes("--cloud")) return 0;
       // a cloud build (docs/specs/cloud-return.md): the Windows rules, and its session recorded for the watcher
       out(`\n${Cards.cloudRules({ root: cwd, config: store.config })}`);
