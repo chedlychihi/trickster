@@ -26,29 +26,26 @@
       {
         "matcher": "Write|Edit",
         "hooks": [
-          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" references-write", "timeout": 15 }
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" references-write", "timeout": 60 }
         ]
       },
       {
         "matcher": "Bash|PowerShell",
         "hooks": [
-          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" pr-format", "timeout": 15 },
-          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" no-python", "timeout": 15 },
-          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" shell-traps", "timeout": 15 },
-          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" git-flags", "timeout": 15 },
-          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" fact-guard", "timeout": 15 }
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" shell-gates", "timeout": 60 },
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" fact-guard", "timeout": 60 }
         ]
       },
       {
         "matcher": "Monitor",
         "hooks": [
-          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" fact-guard", "timeout": 15 }
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" fact-guard", "timeout": 60 }
         ]
       },
       {
         "matcher": "Agent",
         "hooks": [
-          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" agents-status", "timeout": 15 }
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" agents-status", "timeout": 60 }
         ]
       }
     ],
@@ -83,7 +80,7 @@
     "SubagentStop": [
       {
         "hooks": [
-          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" agents-status", "timeout": 15 }
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" agents-status", "timeout": 60 }
         ]
       }
     ]

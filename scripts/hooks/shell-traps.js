@@ -172,6 +172,18 @@ function trapFor(command, { background = false } = {}) {
   return prompting ? { trap: prompting, message: MESSAGES[prompting], prompts: true } : null;
 }
 
+/** The gate shell-gates runs: { code, message, context } for a parsed input; a prompting trap is code 0 with its context */
+function gate(input) {
+  let trap;
+  try {
+    trap = trapFor(input?.tool_input?.command, { background: input?.tool_input?.run_in_background === true });
+  } catch {
+    return { code: 0 }; // the hook keeps no state: a throw passes the command, silent
+  }
+  if (!trap) return { code: 0 };
+  return trap.prompts ? { code: 0, context: trap.message } : { code: 2, message: trap.message };
+}
+
 function main() {
   let input;
   try {
@@ -179,20 +191,11 @@ function main() {
   } catch {
     return 0;
   }
-  let trap;
-  try {
-    trap = trapFor(input.tool_input?.command, { background: input.tool_input?.run_in_background === true });
-  } catch {
-    return 0; // the hook keeps no state: a throw passes the command, silent
-  }
-  if (!trap) return 0;
-  if (trap.prompts) {
-    process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: trap.message } }));
-    return 0;
-  }
-  process.stderr.write(trap.message);
-  return 2;
+  const result = gate(input);
+  if (result.context) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: result.context } }));
+  if (result.message) process.stderr.write(result.message);
+  return result.code;
 }
 
 if (require.main === module) process.exitCode = main();
-module.exports = { trapFor, parse };
+module.exports = { trapFor, parse, gate };

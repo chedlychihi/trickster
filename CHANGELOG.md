@@ -232,7 +232,7 @@ and card review read the area's picks; Reuse lines cite `from <name>: <pattern>`
 - It backs up and migrates the config and the state; a failure restores the backup.
 - It refreshes the git hooks and warns about changed overrides.
 
-Setup/install part 1 (#19): the Bash/PowerShell `git-flags` hook checks git arguments and approvals-file write targets;
+Setup/install part 1 (#19): the Bash/PowerShell `git-flags` hook checks git arguments and approvals-file write targets (#410: it runs with pr-format, no-python and shell-traps inside one `shell-gates` hook, 60 s limit);
 commit messages naming `--no-verify` and reads of `approvals.json` pass. Update removes the four old text rules in both
 shells, preserving owner rules. Guarded-branch push, `core.hooksPath`, and commit/push hook-skip prefix deny rules stay
 as guards when the hook is skipped. Routine approvals and fact fixes run in chat.
