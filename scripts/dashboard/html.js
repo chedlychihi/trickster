@@ -72,6 +72,14 @@ function ago(iso, now = Date.now()) {
 /** 3 d, 5 h, 20 min: how long something took */
 const took = (ms) => (ms >= 1440 * MINUTE ? `${Math.floor(ms / (1440 * MINUTE))} d` : ms >= 60 * MINUTE ? `${Math.floor(ms / (60 * MINUTE))} h` : ms >= MINUTE ? `${Math.floor(ms / MINUTE)} min` : "<1 min");
 const pad = (n) => String(n).padStart(2, "0");
+/** "7 Nov": day and short month, "" for an invalid date */
+const dayLabel = (at) => { const d = new Date(at); return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }); };
+/** A lane's seconds as m:ss */
+const laneTime = (seconds) => `${Math.floor((seconds || 0) / 60)}:${pad(Math.round((seconds || 0) % 60))}`;
+/** The story's newest check by story id, then by branch; null when none */
+const checkOf = (item, state) => state.checks.find((one) => one.story === item.id || (one.branch && one.branch === item.link?.branch)) || null;
+/** The GitHub pull URL for "owner/name" and a PR number; "" for a repo or number that is not plain (the caller draws text) */
+const githubPrUrl = (repo, pr) => (/^[\w.-]+\/[\w.-]+$/.test(String(repo ?? "")) && /^\d+$/.test(String(pr ?? "")) ? `https://github.com/${repo}/pull/${pr}` : "");
 /** 24-11 10:05 in this PC's time */
 const day = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : `${pad(d.getDate())}-${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -102,4 +110,4 @@ function shortTitle(title) {
 
 const part = (id, body) => `<div data-part="${esc(id)}">${body}</div>`;
 
-module.exports = { esc, icon, ICON_NAMES, colourOf, ago, took, day, plural, shortTitle, briefOf, part };
+module.exports = { esc, icon, ICON_NAMES, colourOf, ago, took, day, pad, dayLabel, laneTime, checkOf, githubPrUrl, plural, shortTitle, briefOf, part };
