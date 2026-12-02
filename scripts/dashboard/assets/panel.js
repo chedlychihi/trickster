@@ -50,7 +50,7 @@
     const text = field.value.trim();
     if (!text) return;
     try {
-      const answer = await send(aside, "steps", { text });
+      const answer = await send(aside, "steps", { text, type: form.querySelector('[name="type"]').value, serves: Number(form.querySelector('[name="serves"]').value) });
       field.value = "";
       kit.toast(`Added step ${answer.step} to #${aside.dataset.storyPanel}`);
       kit.refresh?.();

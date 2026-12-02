@@ -61,6 +61,16 @@ function parseReport(text, role) {
 }
 
 /** The findings a report lists: its lines that start `<file>:<line>` (a leading "- " allowed), each clipped to 200 characters, at most 20 */
-const findingsOf = (text) => String(text ?? "").split(/\r?\n/).map((line) => /^\s*(?:[-*]\s+)?((?=[^\s:]*[./\\])[^\s:]+:\d+(?:\s.*)?)$/.exec(line)?.[1]?.trim().slice(0, 200)).filter(Boolean).slice(0, 20);
+function findingsOf(text) {
+  let later = false;
+  const found = [];
+  for (const line of String(text ?? "").split(/\r?\n/)) {
+    if (/^\s*(?:#{1,4}\s*)?Later:/i.test(line)) { later = true; continue; }
+    if (/^\s*(?:#{1,4}\s*)?(?:Must-fix|Findings|Processes left|verdict):/i.test(line)) later = false;
+    const finding = /^\s*(?:[-*]\s+)?((?=[^\s:]*[./\\])[^\s:]+:\d+(?:\s.*)?)$/.exec(line)?.[1];
+    if (!later && finding) found.push(finding.trim().slice(0, 200));
+  }
+  return found.slice(0, 20);
+}
 
 module.exports = { parseReport, linesOf, strayOf, findingsOf };

@@ -8,7 +8,7 @@ const { clip } = require("./text");
 
 const pad = (n) => String(n).padStart(2, "0");
 const day = (value) => { if (!value) return "?"; const d = new Date(value); return `${pad(d.getDate())}-${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
-const linkText = (link) => (link ? [link.pr ? `PR #${link.pr}${link.part ? " (a part)" : ""}` : "", link.branch || ""].filter(Boolean).join(" ") : "");
+const linkText = (link) => (link ? [link.pr ? `PR #${link.pr}` : "", link.branch || ""].filter(Boolean).join(" ") : "");
 
 function line(list, item, when) {
   const steps = item.steps.length ? `  ${item.steps.filter((step) => step.done).length}/${item.steps.length}` : "";
@@ -39,7 +39,7 @@ function listText(list, { file, all = false, config } = {}) {
 /** One story printed whole but for its long texts (full: as stored) */
 function showText(item, { full = false, list } = {}) {
   const text = (value) => (full ? String(value) : clip(value));
-  const lines = [`#${item.id} ${item.title}  · ${stageLabel(item.stage)}  · ${kindLabel(item.kind)}${item.agent ? `  · ${item.agent} on it` : ""}${item.parts ? `  · ${item.parts} parts` : ""}${item.route ? `  · route ${item.route.path}` : ""}${item.tag ? `  · tag: ${item.tag}` : ""}`];
+  const lines = [`#${item.id} ${item.title}  · ${stageLabel(item.stage)}  · ${kindLabel(item.kind)}${item.agent ? `  · ${item.agent} on it` : ""}${item.route ? `  · route ${item.route.path}` : ""}${item.tag ? `  · tag: ${item.tag}` : ""}`];
   if (item.about) lines.push(`  about: ${item.about}`);
   if (item.nextUp) lines.push(`  next up: ${item.nextUp}`);
   if (item.needs) lines.push(`  needs you: ${text(item.needs)}`);

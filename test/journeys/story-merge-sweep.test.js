@@ -14,7 +14,7 @@ const FAKE_GH = path.join(ROOT, "test", "helpers", "fake-gh.js");
 const AT = "2026-11-20T10:00:00.000Z";
 const item = (id, title, fields = {}) => ({ id, title, details: "", kind: "feature", stage: "todo", needs: null, agent: null, link: null, steps: [], nextStep: 1,
   order: id, by: "you", addedAt: AT, updatedAt: AT, touchedAt: AT, doneAt: null, closedBy: null, level: "story", stageLog: [{ stage: fields.stage || "todo", at: AT, by: "you" }], log: [], ...fields });
-const steps = (texts) => texts.map((text, at) => ({ id: at + 1, text, type: "todo", done: false, at: AT, addedAt: AT, stage: "todo" }));
+const steps = (texts) => texts.map((text, at) => ({ id: at + 1, text, type: "task", done: false, at: AT, addedAt: AT, serves: 1 }));
 const pr = (number, state, branch) => ({ number, state, title: `PR ${number}`, headRefName: branch, baseRefName: "main", ...(state === "MERGED" ? { mergedAt: AT, closedAt: AT } : {}) });
 const main = (id, title, doneWhen = ["The totals add up"]) => item(id, title, { level: "main", mainState: "active", doneWhen });
 
@@ -64,15 +64,16 @@ test("merge: a story under a main with twelve open steps is Done at its merge; i
   assert.equal(done.log.filter((entry) => entry.type === "proposal").length, 1, "one question for all twelve steps");
 });
 
-test("merge: a part story's merge with another part open moves its link to the next PR; invariant 1 stays clean", { timeout: 120000 }, (t) => {
-  const p = listed(t, [item(1, "Importer in two parts", { stage: "merge", parts: 2, link: { pr: 102, branch: "feature/1-part1", part: true } })],
-    { facts: [fact(1, "pr", { pr: 102, part: true }), fact(1, "pr", { pr: 103, branch: "feature/1-part2", part: true })], prs: [pr(102, "MERGED", "feature/1-part1"), pr(103, "OPEN", "feature/1-part2")] });
-  assert.equal(p.store().record({ story: "1", kind: "merged", by: "trickster", data: { pr: 102, part: true } }).status, 200);
-  const after = p.item(1);
-  assert.equal(after.link.pr, 103, "the link moves to the next open PR");
-  assert.notEqual(after.stage, "done");
-  const check = p.story("check");
-  assert.doesNotMatch(check.stdout, /#1\b.*merged, story still/, check.stdout);
+test("merge: separate children keep their own PRs, and only the merged child closes", { timeout: 120000 }, (t) => {
+  const p = listed(t, [main(1, "Importer"), item(2, "Import state", { parent: 1, stage: "merge", link: { pr: 102, branch: "feature/state" } }),
+    item(3, "Import config", { parent: 1, stage: "merge", link: { pr: 103, branch: "feature/config" } })],
+    { facts: [fact(2, "pr", { pr: 102 }), fact(3, "pr", { pr: 103 })], prs: [pr(102, "MERGED", "feature/state"), pr(103, "OPEN", "feature/config")] });
+  assert.equal(p.store().record({ story: "2", kind: "merged", by: "trickster", data: { pr: 102 } }).status, 200);
+  assert.equal(p.item(2).stage, "done");
+  assert.equal(p.item(3).link.pr, 103);
+  assert.equal(p.item(3).stage, "merge");
+  assert.equal(p.item(1).stage, "todo");
+  assert.doesNotMatch(p.story("check").stdout, /merged, story still/);
 });
 
 test("caps: a third story starting under a main with two in flight stays in To do with a fact naming inFlightPerMain; no Inbox item", { timeout: 120000 }, (t) => {

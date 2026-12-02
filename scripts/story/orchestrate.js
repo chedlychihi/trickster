@@ -10,7 +10,6 @@ const { remoteBase } = require("../lib/branches");
 const Facts = require("./facts");
 const { localIdOf } = require("./sync");
 const { needsYou, awayPlan } = require("./needs-you");
-const { stillOpen } = require("./extras");
 const { readOpenIssues, unlinkedIssues, GH_UNREADABLE } = require("./issue-intake");
 
 const HOUR = 3600000;
@@ -41,7 +40,7 @@ function leftOut({ stories, branches = [], prs = [], built = new Set(), now = Da
     const once = (entry) => { if (!flagged.has(branch)) { flagged.add(branch); found.push(entry); } };
     // Shippable only once the builder said so (a built fact, any story of the round): a branch holding only the failing tests is ahead too
     const done = isAhead && [story, ...roundOf(story)].some((one) => built.has(one.id));
-    if (pr?.state === "MERGED" && !stillOpen(story, pr) && story.stage !== "done") {
+    if (pr?.state === "MERGED" && story.level !== "main" && story.stage !== "done") {
       found.push({ id: story.id, kind: "merged-not-moved", text: `#${story.id} ${story.title}: PR #${pr.number} merged${pr.baseRefName ? ` into ${pr.baseRefName}` : ""}, story still ${story.stage}`, fix: `trickster story watch --once (or ${FIX})` });
     } else if (done && !pr && SHIPPING.includes(story.stage)) {
       once({ id: story.id, kind: "ready-to-ship", text: `#${story.id} ${story.title}: built on ${branch}, no PR${story.route ? `, route ${story.route.path}` : ""}${round(story)}`, fix: "ship it (skill ship-a-branch), then trickster story fact <id> shipped --data '{\"pr\":<n>}'" });
@@ -111,6 +110,8 @@ async function staleLines(store, cwd, env) {
 
 /** `trickster story orchestrate [--fix] [--batch-done]` → exit code */
 async function main(rest, { store, env, out, cwd = process.cwd() }) {
+  const expired = require("./findings").expireIdeas(store);
+  if (expired.error) { out(expired.error); return 1; }
   let release;
   try { release = acquireCoordinator(path.join(store.dir, "coordinator.json")); } catch (error) { out(error.message); return 1; }
   try {

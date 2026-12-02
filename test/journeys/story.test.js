@@ -47,13 +47,13 @@ test("story: spec, failing tests fact, build, review, local status, PR, merge ga
 
 test("story: merge refuses missing tests fact and UI Look OK; a missing linked story fails closed", (t) => {
   const p = shipping(t, { ui: { lookStep: true } }); const store = openStore(p.wt);
-  store.change((list) => addStory(list, { title: "UI feature", kind: "feature" }));
+  store.change((list) => addStory(list, { title: "UI feature", kind: "feature", doneWhen: ["the UI works"] }));
   p.commit("A/input.txt", "implemented"); assert.equal(p.run("ship", p.args).status, 0);
   store.change((list) => setStory(list, 1, { pr: 1, branch: "feature/x" }));
   let run = p.run("merge", ["1"]); assert.equal(run.status, 1); assert.match(run.stderr, /tests-written/);
   store.record({ story: "1", kind: "tests-written", by: "test-writer", data: { commit: "abc1234", branch: "feature/x", failing: 1 } });
   run = p.run("merge", ["1"]); assert.equal(run.status, 1); assert.match(run.stderr, /Look OK/);
-  store.change((list) => stepStory(list, 1, { add: "Look OK", done: true }));
+  store.change((list) => stepStory(list, 1, { add: "Look OK", type: "task", serves: 1, done: true }));
   run = p.run("merge", ["1"]); assert.equal(run.status, 1, "a step text is no proof of the user's look"); assert.match(run.stderr, /Look OK/);
   store.record({ story: "1", kind: "look-ok", by: "you", data: { pr: 1 } });
   assert.equal(p.run("merge", ["1"]).status, 0);

@@ -51,6 +51,9 @@ const MIGRATIONS = [{
   notice: (raw) => ((raw.tools?.suggested || []).some((one) => typeof one === "string") ? "tools.suggested: each name became { name } (add install to print its install command)" : null),
   config: (raw) => (Array.isArray(raw.tools?.suggested)
     ? { ...raw, tools: { ...raw.tools, suggested: raw.tools.suggested.map((one) => (typeof one === "string" ? { name: one } : one)) } } : raw),
+}, {
+  to: 8,
+  state: (dir) => require("../story/migrate-workflow").migrateWorkflow(dir),
 }];
 
 const { stageRepair } = require("./stage-repair");

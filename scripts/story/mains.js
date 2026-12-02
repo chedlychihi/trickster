@@ -48,6 +48,8 @@ function mainStory(list, verb, args, { config = {}, by = "you", now } = {}) {
     return event(list, found.item, "main-merged", { into: into.item.id }, { by, now });
   }
   const open = list.items.filter((item) => item.parent === found.item.id && item.stage !== "done");
+  const lines = require("./links").openMainLines(list, found.item);
+  if (lines.length) return refused(409, `#${found.item.id} has open Done-when lines: ${lines.join("; ")}`);
   if (open.length) return refused(409, `Move the open stories first: ${open.map((item) => `#${item.id}`).join(", ")}`);
   return event(list, found.item, "main-retired", {}, { by, now });
 }

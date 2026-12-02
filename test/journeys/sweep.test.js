@@ -26,7 +26,7 @@ test("sweep: never writes; --json has the 4 sections, Auto and counts; its Path 
   p.ok("main", "add", "Checkout");
   p.ok("idea", "Inbox Ã© one");
   p.ok("add", "Holder", "--size", "M");
-  p.ok("step", "3", "later: try a cache");
+  reportStep(p, 3, "later: try a cache");
   reportStep(p, 3, "auto: lane timing 3s"); // #276: the CLI refuses a report as a step; an old store can hold one
   p.ok("add", "Base work", "--size", "S");
   const before = bytes(p);
@@ -47,7 +47,7 @@ test("apply: an accept with Done when, a re-home to a new idea, a decline and th
   p.ok("idea", "Accept me");
   p.ok("idea", "Decline me");
   p.ok("add", "Holder");
-  p.ok("step", "4", "later: try a cache");
+  reportStep(p, 4, "later: try a cache");
   p.ok("add", "Next work");
   const before = logs(p, 2, 3, 4);
   const file = applyFile(p, [
@@ -119,7 +119,7 @@ test("dashboard: Needs you's Sweep row counts triage (snoozed skipped) and re-ho
   p.ok("idea", "Snoozed idea");
   p.ok("triage", "2", "snooze", "--until", "2099-01-01");
   p.ok("add", "Holder", "--size", "L");
-  p.ok("step", "3", "later: try a cache");
+  reportStep(p, 3, "later: try a cache");
   const dashboard = await serve(t, p.main);
   const board = await ask(dashboard, "/");
   const row = elements(partOf(board.body, "top-needs"), '<div\\b[^>]*class="need\\b').find((one) => /Sweep:/.test(text(one)));
@@ -145,7 +145,7 @@ function reportStep(p, id, text) {
   const list = JSON.parse(fs.readFileSync(file, "utf8"));
   const item = list.items.find((one) => one.id === id);
   const n = item.nextStep || (item.steps || []).length + 1;
-  item.steps = [...(item.steps || []), { id: n, text, done: false, at: item.updatedAt, addedAt: item.updatedAt, stage: item.stage }];
+  item.steps = [...(item.steps || []), { id: n, text, done: false, at: item.updatedAt, addedAt: item.updatedAt, type: "task", serves: 1 }];
   item.nextStep = n + 1;
   fs.writeFileSync(file, JSON.stringify(list));
   return n;

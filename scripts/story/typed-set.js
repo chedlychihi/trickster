@@ -18,11 +18,19 @@ function agentProposal(list, id, label, reason, { by, now }) {
 function typedSet(store, id, fields, { by = "claude", force, actor = by, now = store.now(), expect, agent = Boolean(process.env.TRICKSTER_AGENT) } = {}) {
   // a subagent never forces (owner 29-11): cli.js asks the call log (call-log.js) and TRICKSTER_AGENT; this second layer sees only the variable
   if (agent && force !== undefined) return { status: 403, error: `a subagent's --force is refused: only the main conversation forces a field (${actor})` };
-  const item = store.read().items.find((one) => String(one.id) === String(id));
+  const list = store.read();
+  const item = list.items.find((one) => String(one.id) === String(id));
+  if (item && ("pr" in fields || "branch" in fields)) {
+    const linked = S.linkFrom(fields, item.link);
+    if (linked.error) return linked;
+    const conflict = require("./links").samePr(item, linked.link || { pr: null, branch: null }, list.view);
+    if (conflict) return { status: 409, error: conflict };
+  }
   if (item && agent && (fields.stage === "done" || fields.resolution?.kind === "wont-do" || fields.drop)) {
     return store.change((list) => agentProposal(list, id, "Close", fields.resolution?.reason || fields.reason || force, { by: actor, now }));
   }
-  const decided = DERIVED.filter((key) => key in fields && item?.factsDecided?.[key]);
+  const closed = list.view?.prs?.[item?.link?.pr]?.state === "CLOSED";
+  const decided = DERIVED.filter((key) => key in fields && item?.factsDecided?.[key] && !(key === "pr" && closed));
   const fixed = item && "kind" in fields && fields.kind !== item.kind ? require("./cards").kindFixed(store, item) : null;
   if (fixed) return { status: 409, error: fixed };
   if (decided.length && !force) {

@@ -33,7 +33,7 @@ function panel4(t, { config = {} } = {}) {
     { stage: "todo", at: at("todo"), by: "claude" }, { stage: "spec", at: at("spec"), by: "claude", why: "Spec agreed" },
     { stage: "tests", at: at("tests"), by: "test-writer" }, { stage: "building", at: at("building"), by: "builder" },
     { stage: "checks", at: at("checks"), by: "claude" }, { stage: "building", at: at("again"), by: "you" }];
-  const step = (id, text, extra = {}) => ({ id, text, done: false, at: at("spec"), addedAt: at("spec"), stage: "spec", ...extra });
+  const step = (id, text, extra = {}) => ({ id, text, done: false, at: at("spec"), addedAt: at("spec"), serves: 1, ...extra });
   const resolved = (kind, by, extra = {}) => ({ kind, by, at: at("checks"), ...extra });
   const steps = [
     step(1, "Write the head", { done: true, doneBy: "builder", doneAt: at("building", HOUR), resolution: resolved("done", "builder") }),

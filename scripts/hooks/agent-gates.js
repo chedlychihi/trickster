@@ -63,7 +63,10 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad })
   const reviewer = reviewersOf(ctx.store.config).includes(role);
   if (parsed.verdict && !reviewer) { bad.push({ line: `verdict: ${parsed.verdict.verdict} sha=${parsed.verdict.sha}`, kind: "verdict", why: `a ${role} is not a reviewer: its verdict line is a finding, no verdict` }); parsed.verdict = null; }
   let findings = mine?.findings?.length ? mine.findings : findingsOf(input.last_assistant_message);
-  const result = reviewer ? verdictOf(ctx, { id, role, mine, parsed, bad, findings }) : null;
+  let result = reviewer ? verdictOf(ctx, { id, role, mine, parsed, bad, findings }) : null;
+  const emptyChanges = result?.valid && parsed.verdict?.verdict === "CHANGES" && findings.length === 0;
+  if (emptyChanges) bad.push({ line: `verdict: CHANGES sha=${parsed.verdict.sha}`, kind: "verdict", why: "CHANGES needs at least one must-fix finding; use APPROVED with Later: ideas" });
+  if (emptyChanges) result = null;
   const item = ctx.store.read().items.find((one) => one.id === id);
   const risky = item?.route?.path === "risky";
   const at = new Date(ctx.now).toISOString();

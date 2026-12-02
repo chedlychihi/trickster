@@ -11,11 +11,11 @@ const steps = (count) => Array.from({ length: count }, (_, at) => ({ id: at + 1,
 // required in each test, so each fails on its own until the checker exists
 const breaks = (input) => require("../scripts/story/check-invariants").checkInvariants({ facts: [], prs: [], worktrees: [], ...input }).map((one) => `${one.invariant}:${String(one.story).replace(/^#/, "")}`);
 
-test("invariant 1: a part story whose link moved to the next open PR is clean; still on the merged part (link.part), it is clean too", { timeout: 10000 }, () => {
-  const facts = [fact(1, "pr", { pr: 201 }), fact(1, "merged", { pr: 201, part: true }), fact(1, "pr", { pr: 202 })];
+test("invariant 1: separate child stories own their merged and open PRs", { timeout: 10000 }, () => {
+  const facts = [fact(1, "pr", { pr: 201 }), fact(1, "merged", { pr: 201 }), fact(2, "pr", { pr: 202 })];
   const prs = [{ number: 201, state: "MERGED" }, { number: 202, state: "OPEN" }];
-  assert.deepEqual(breaks({ items: [item(1, { stage: "building", parts: 2, link: { pr: 202, part: true } })], facts, prs }), []);
-  assert.deepEqual(breaks({ items: [item(1, { stage: "building", parts: 2, link: { pr: 201, part: true } })], facts, prs }), [], "a merged part leaves the story open");
+  assert.deepEqual(breaks({ items: [item(1, { stage: "done", link: { pr: 201 }, resolution: { kind: "done", pr: 201 } }), item(2, { stage: "building", link: { pr: 202 } })], facts, prs }), []);
+  assert.deepEqual(breaks({ items: [item(1, { stage: "building", link: { pr: 201 } })], facts, prs }), ["1:1"]);
 });
 
 test("invariant 1: an open story whose merged PR is not a part (no link.part) breaks, by gh's state or by its merged fact", { timeout: 10000 }, () => {

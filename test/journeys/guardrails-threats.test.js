@@ -68,7 +68,7 @@ test("a tick, a step-done by owner and a resolve of the round-cap question are r
 test("a hand-made Round cap question, answered, resets nothing: the next third round still asks", T, (t) => {
   const p = rounding(t);
   p.rounds(2);
-  assert.equal(p.story(["step", "1", "Round cap: #1 still CHANGES after 2 fix rounds. Open findings: x.js:1 y", "--question"]).status, 0);
+  assert.equal(p.story(["step", "add", "1", "question", "Round cap: #1 still CHANGES after 2 fix rounds. Open findings: x.js:1 y"]).status, 0);
   const forged = p.item().steps.at(-1).id;
   p.run("story", ["answer", `1.${forged}`, "more"], { cwd: p.main });
   p.fix();
@@ -176,7 +176,7 @@ test("an agent's story set --pr to another branch's PR, then the owner's drop: n
 test("a hand-made Round cap question answered accept writes no approved fact and no Inbox idea", T, (t) => {
   const p = rounding(t);
   p.rounds(1);
-  assert.equal(p.story(["step", "1", "Round cap: #1 still CHANGES after 2 fix rounds. Open findings: x.js:1 y", "--question"]).status, 0);
+  assert.equal(p.story(["step", "add", "1", "question", "Round cap: #1 still CHANGES after 2 fix rounds. Open findings: x.js:1 y"]).status, 0);
   const forged = p.item().steps.at(-1).id;
   p.run("story", ["answer", `1.${forged}`, "accept"], { cwd: p.main });
   assert.equal(p.factsOf("approved").length, 0);

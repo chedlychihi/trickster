@@ -1,0 +1,235 @@
+// Existing regression cases, loaded by test/phase6-dashboard.test.js.
+const { test, assert, fs, http, path, spawnSync, ROOT, project, minimalConfig, lib, CLI, TOKEN, EVIL, fixture, serve, ask, html } = require("./legacy-phase6-shared");
+
+test("the server binds 127.0.0.1 only; the config's dashboard.port defaults to 7777", async (t) => {
+  const where = fixture(t);
+  const dashboard = await serve(t, where.main);
+  assert.equal(dashboard.address().address, "127.0.0.1");
+  assert.equal(lib("lib", "config.js").withDefaults({}).dashboard.port, 7777);
+  const ping = await ask(dashboard, "/api/ping");
+  assert.equal(ping.status, 200);
+  assert.equal(JSON.parse(ping.body).app, "trickster-dashboard");
+});
+
+test("a Host other than 127.0.0.1 or localhost on this port → 403; both own names are served", async (t) => {
+  const where = fixture(t);
+  const dashboard = await serve(t, where.main);
+  const port = dashboard.address().port;
+  // (an empty Host cannot be sent: Node's client puts its own in)
+  for (const host of ["evil.example", `evil.example:${port}`, `127.0.0.1:${port + 1}`, "localhost", `127.0.0.2:${port}`, `localhost.evil.example:${port}`]) {
+    assert.equal((await ask(dashboard, "/", { host })).status, 403, `Host ${host}`);
+  }
+  assert.equal((await ask(dashboard, "/", { host: `localhost:${port}` })).status, 200);
+  assert.equal((await ask(dashboard, "/", { host: `127.0.0.1:${port}` })).status, 200);
+  // pinned: a trailing-dot name and IPv6 loopback are other names; the host's case does not matter
+  for (const host of [`localhost.:${port}`, `[::1]:${port}`]) assert.equal((await ask(dashboard, "/", { host })).status, 403, `Host ${host}`);
+  assert.equal((await ask(dashboard, "/", { host: `LOCALHOST:${port}` })).status, 200);
+});
+
+test("bad requests: an unknown stage → 400, a body over 16 KB → 413, a JSON body that is no object → 400, /assets/__proto__ → 404", async (t) => {
+  const where = fixture(t);
+  const dashboard = await serve(t, where.main);
+  const origin = `http://127.0.0.1:${dashboard.address().port}`;
+  const post = (route, options) => ask(dashboard, route, { method: "POST", origin, token: TOKEN, ...options });
+  assert.equal((await post("/api/stories/1/stage", { body: { stage: "flying" } })).status, 400);
+  const big = await post("/api/stories", { raw: JSON.stringify({ text: "x".repeat(20 * 1024) }) });
+  assert.equal(big.status, 413, big.body);
+  for (const raw of ["null", "[1,2]", '"text"', "7"]) assert.equal((await post("/api/stories", { raw })).status, 400, raw);
+  const proto = await ask(dashboard, "/assets/__proto__");
+  assert.equal(proto.status, 404);
+  assert.doesNotMatch(proto.body, /scripts[\\/]+dashboard/i, "no install path in the answer");
+  assert.equal((await ask(dashboard, "/")).status, 200, "the server still serves");
+});
+
+test("a dashboard move obeys the same gate as trickster story set: a fact-decided stage and an open sub-task are refused", async (t) => {
+  const where = fixture(t);
+  const dashboard = await serve(t, where.main);
+  const origin = `http://127.0.0.1:${dashboard.address().port}`;
+  const move = (id, stage) => ask(dashboard, `/api/stories/${id}/stage`, { method: "POST", origin, token: TOKEN, body: { stage } });
+  // #1's stage now follows from a fact: the CLI refuses a typed stage without --force
+  assert.equal(where.store.record({ story: "1", kind: "agent-started", by: "builder", data: { role: "builder", branch: "feature/a-1-cart" } }).error, undefined);
+  const cli = spawnSync(process.execPath, [CLI, "story", "set", "1", "--stage", "done"], { cwd: where.main, encoding: "utf8", windowsHide: true });
+  assert.equal(cli.status, 1, cli.stdout);
+  const refused = await move(1, "done");
+  assert.ok(refused.status >= 400 && refused.status < 500, refused.body);
+  assert.match(refused.body, /follows from agent-started/);
+  assert.equal(where.store.read().items.find((one) => one.id === 1).stage, "building");
+  // #4 has an open sub-task: Done is refused by the story rules
+  const { withItem } = lib("story", "stories.js"); const { addTask } = lib("story", "extras.js");
+  assert.equal(where.store.change((list) => withItem(list, "4", (item) => addTask(item, "Proofread", Date.now()))).status, 200);
+  const open = await move(4, "done");
+  assert.equal(open.status, 409, open.body); assert.match(open.body, /sub-task/);
+  assert.notEqual(where.store.read().items.find((one) => one.id === 4).stage, "done");
+});
+
+test("a foreign Origin → 403 on a GET and a POST, even with the token", async (t) => {
+  const where = fixture(t);
+  const dashboard = await serve(t, where.main);
+  const port = dashboard.address().port;
+  for (const origin of ["http://evil.example", `http://127.0.0.1:${port + 1}`, "null", `https://127.0.0.1:${port}`]) {
+    assert.equal((await ask(dashboard, "/", { origin })).status, 403, `GET Origin ${origin}`);
+    assert.equal((await ask(dashboard, "/api/stories", { method: "POST", origin, token: TOKEN, body: { text: "From afar" } })).status, 403, `POST Origin ${origin}`);
+  }
+  assert.equal((await ask(dashboard, "/", { origin: `http://localhost:${port}` })).status, 200);
+  assert.ok(!where.store.read().items.some((item) => item.title === "From afar"), "nothing added from a foreign page");
+});
+
+test("every POST needs the start token: none or a wrong one → 403, nothing written; the right one adds the idea", async (t) => {
+  const where = fixture(t);
+  const dashboard = await serve(t, where.main);
+  const origin = `http://127.0.0.1:${dashboard.address().port}`;
+  const before = fs.readFileSync(where.store.file, "utf8");
+  assert.equal((await ask(dashboard, "/api/stories", { method: "POST", origin, body: { text: "No token" } })).status, 403);
+  assert.equal((await ask(dashboard, "/api/stories", { method: "POST", origin, token: "wrong", body: { text: "Wrong token" } })).status, 403);
+  assert.equal((await ask(dashboard, "/api/stories/1/stage", { method: "POST", origin, body: { stage: "hold" } })).status, 403);
+  assert.equal(fs.readFileSync(where.store.file, "utf8"), before, "the story list untouched");
+  const added = await ask(dashboard, "/api/stories", { method: "POST", origin, token: TOKEN, body: { text: "A new idea\n\nwith details" } });
+  assert.equal(added.status, 200, added.body);
+  const item = where.store.read().items.find((one) => one.title === "A new idea");
+  assert.ok(item, "the idea is a story");
+  assert.equal(item.stage, "inbox");
+  assert.equal(item.by, "you");
+  const moved = await ask(dashboard, `/api/stories/${item.id}/stage`, { method: "POST", origin, token: TOKEN, body: { stage: "todo" } });
+  assert.equal(moved.status, 200, moved.body);
+  assert.equal(where.store.read().items.find((one) => one.id === item.id).stage, "todo");
+  assert.equal((await ask(dashboard, "/api/stories", { method: "POST", origin, token: TOKEN, body: { text: "x" }, type: "text/plain" })).status, 415);
+});
+
+test("the page carries the start token for its own buttons; the CLI prints it", async (t) => {
+  const where = fixture(t);
+  const dashboard = await serve(t, where.main);
+  assert.equal(dashboard.token, TOKEN);
+  assert.match(await html(dashboard, "/"), new RegExp(`data-token="${TOKEN}"`));
+  const { createDashboard } = lib("dashboard", "server.js");
+  const fresh = createDashboard({ root: where.main, port: 0 });
+  assert.match(fresh.token, /^[0-9a-f]{32,}$/, "a random token per start");
+  assert.notEqual(fresh.token, createDashboard({ root: where.main, port: 0 }).token);
+});
+
+test("no route approves lane commands or changes approvals", async (t) => {
+  const where = fixture(t);
+  const dashboard = await serve(t, where.main);
+  const origin = `http://127.0.0.1:${dashboard.address().port}`;
+  for (const route of ["/api/approve", "/api/approvals", "/api/lanes/approve", "/api/commands/approve", "/api/config"]) {
+    assert.equal((await ask(dashboard, route, { method: "POST", origin, token: TOKEN, body: { command: "npm test" } })).status, 404, route);
+  }
+  assert.ok(dashboard.postRoutes.length > 0);
+  for (const route of dashboard.postRoutes) assert.doesNotMatch(String(route), /approv|config|lane/i);
+});
+
+test("story text is escaped on every page: titles, needs, steps, details, an agent's doing and a check's output", async (t) => {
+  const where = fixture(t);
+  const dashboard = await serve(t, where.main);
+  for (const route of ["/", "/todo", "/story/2", "/checks", "/runs", "/runs/2000-new"]) {
+    const page = await html(dashboard, route);
+    assert.doesNotMatch(page, /<img src=x/i, route);
+    assert.doesNotMatch(page, /<script>(alert|step)/i, route);
+    assert.doesNotMatch(page, /<b>(me|2 failed)<\/b>/i, route);
+    assert.doesNotMatch(page, /src\/<search>/, route);
+  }
+  assert.match(await html(dashboard, "/story/2"), /&lt;img src=x onerror=alert\(1\)&gt;/);
+  assert.match(await html(dashboard, "/story/2"), /&lt;script&gt;step\(\)&lt;\/script&gt; done/);
+  assert.match(await html(dashboard, "/runs/2000-new"), /&lt;b&gt;2 failed&lt;\/b&gt;/);
+});
+
+test("registry: a stage extension sits right after its core stage; one replacing a core stage or after none is refused, named", () => {
+  const { loadRegistry } = lib("dashboard", "registry.js");
+  const config = lib("lib", "config.js").withDefaults({ trickster: "1.0.0", extensions: [
+    { kind: "stage", name: "Waiting for deploy", after: "merge", endsWith: "deployed" },
+    { kind: "stage", name: "Checks", after: "spec", endsWith: "checked" },
+    { kind: "stage", name: "Somewhere", after: "nowhere", endsWith: "x" },
+    { kind: "lane", name: "e2e", command: "npm run e2e", files: ["e2e/**"] },
+    { kind: "agents", dir: ".claude/agents" },
+    { kind: "skills", dir: ".claude/skills" },
+    { kind: "importer", name: "old", module: "tools/import/old.js" },
+  ] });
+  const registry = loadRegistry(process.cwd(), config);
+  const names = registry.stages.map((stage) => stage.label);
+  assert.equal(names[names.indexOf("Waiting merge") + 1], "Waiting for deploy");
+  assert.deepEqual(names.filter((name) => name === "Checks"), ["Checks"], "the core Checks stays once");
+  assert.ok(!names.includes("Somewhere"));
+  for (const core of lib("story", "stages.js").STAGES) assert.ok(registry.stages.some((stage) => stage.id === core.id), `core stage ${core.id} kept`);
+  assert.equal(registry.problems.length, 2);
+  assert.match(registry.problems.join("\n"), /Checks.*core stage/);
+  assert.match(registry.problems.join("\n"), /Somewhere.*nowhere/);
+  assert.deepEqual(registry.lanes.map((lane) => lane.name), ["e2e"]);
+  assert.deepEqual(registry.agents, [".claude/agents"]);
+  assert.deepEqual(registry.skills, [".claude/skills"]);
+  assert.deepEqual(registry.importers.map((one) => one.name), ["old"]);
+});
+
+test("Board: the stage extension's column follows its core stage's; a done story without its end fact waits there", async (t) => {
+  const where = fixture(t, { extensions: [{ kind: "fact", name: "deployed" }, { kind: "stage", name: "Waiting for deploy", after: "merge", endsWith: "deployed" }] });
+  const dashboard = await serve(t, where.main);
+  const page = await html(dashboard, "/");
+  // rewritten for part 3 (dashboard-part3.md, "Columns", "After merge"): an extension stage after Merge is a lane of After merge
+  // rewritten for #342 (board-redesign.md "Done fold"): Done is the Board's Done fold, After merge keeps the extension lanes
+  const merged = (body) => body.slice(body.indexOf('data-part="after-merge"'), body.indexOf('data-part="col-hold"'));
+  const done = (body) => body.slice(body.indexOf('data-part="done"'), body.indexOf('data-part="after-merge"'));
+  const lanes = merged(page);
+  assert.ok(lanes.indexOf("Waiting for deploy") >= 0, "its lane in After merge");
+  assert.ok(lanes.indexOf("Old release notes") > lanes.indexOf("Waiting for deploy"), "the story waits there");
+  assert.doesNotMatch(done(page), /Old release notes/, "not Done yet");
+  fs.appendFileSync(path.join(where.dir, "facts.jsonl"), `${JSON.stringify({ ts: new Date().toISOString(), story: "5", kind: "deployed", by: "you", data: {} })}\n`);
+  const after = await html(dashboard, "/");
+  assert.doesNotMatch(merged(after), /Old release notes/);
+  assert.match(done(after), /Old release notes/, "Done once its end fact is recorded");
+});
+
+test("a page extension loads from its module; a broken one is named on the page and the core pages still serve", async (t) => {
+  const where = fixture(t, { extensions: [
+    { kind: "page", name: "Coverage", module: "tools/coverage-page.js" },
+    { kind: "page", name: "Broken", module: "tools/broken-page.js" },
+    { kind: "page", name: "Missing", module: "tools/missing-page.js" },
+    { kind: "page", name: "Throws", module: "tools/throws-page.js" },
+  ] });
+  fs.mkdirSync(path.join(where.main, "tools"));
+  fs.writeFileSync(path.join(where.main, "tools", "coverage-page.js"), "module.exports = { render: ({ esc, stories }) => `<p>Coverage of ${esc(stories.length)} stories</p>` };\n");
+  fs.writeFileSync(path.join(where.main, "tools", "broken-page.js"), "throw new Error('broken on load');\n");
+  fs.writeFileSync(path.join(where.main, "tools", "throws-page.js"), "module.exports = { render: () => { throw new Error('broken on render'); } };\n");
+  const dashboard = await serve(t, where.main);
+  const board = await html(dashboard, "/");
+  assert.match(board, /Broken.*broken on load/s);
+  assert.match(board, /Missing.*(not found|Cannot find)/is);
+  assert.match(board, /href="\/x\/coverage"/);
+  for (const route of ["/todo", "/checks", "/runs", "/story/1"]) await html(dashboard, route);
+  assert.match(await html(dashboard, "/x/coverage"), /Coverage of 5 stories/);
+  const throws = await ask(dashboard, "/x/throws");
+  assert.equal(throws.status, 500);
+  assert.match(throws.body, /Throws.*broken on render/s);
+  assert.match(throws.body, /href="\/todo"/, "the shell still draws");
+  assert.equal((await ask(dashboard, "/x/broken")).status, 404);
+});
+
+test("story panel: the lifecycle stepper, the chips, steps by stage, the move log (part 4 replaces the stage log); an unknown story → 404", async (t) => {
+  const where = fixture(t);
+  const dashboard = await serve(t, where.main);
+  const page = await html(dashboard, "/story/3");
+  assert.match(page, /data-stepper/);
+  assert.match(page, /data-step="spec"[^>]*data-state="done"/);
+  assert.match(page, /data-step="building"[^>]*data-state="now"/);
+  assert.match(page, /data-step="merge"[^>]*data-state="todo"/);
+  assert.match(page, /feature\/a-3-search/);
+  assert.match(page, /data-move-log/);
+  assert.equal((await ask(dashboard, "/story/99")).status, 404);
+  assert.equal((await ask(dashboard, "/story/abc")).status, 404);
+});
+
+test("to-do list: the groups in order (Needs you, Agents working, Next, Waiting merge), Inbox, Done, the + Idea form", async (t) => {
+  const where = fixture(t);
+  const dashboard = await serve(t, where.main);
+  const page = await html(dashboard, "/todo");
+  const groups = [...page.matchAll(/data-group="([^"]+)"/g)].map((match) => match[1]);
+  assert.deepEqual(groups.filter((id) => ["needs", "working", "next", "waiting", "done"].includes(id)), ["needs", "working", "next", "waiting", "done"]);
+  assert.match(page, /data-idea-form/);
+  assert.match(page, /Cart total/);
+});
+
+test("Today is gone: /today is 404 (dashboard spec)", async (t) => {
+  const where = fixture(t);
+  const dashboard = await serve(t, where.main);
+  assert.equal((await ask(dashboard, "/today")).status, 404);
+  // TODO part 3: the old Today checks (needs-you titles escaped, "Resume the <cart> story" hand-off, running agent,
+  // last check docs red) move to the Board head's folded hand-off and plan lines.
+});
+

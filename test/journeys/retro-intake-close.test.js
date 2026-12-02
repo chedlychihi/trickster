@@ -17,9 +17,9 @@ test("gather: the open entries with count and lastAt, the numbers, the line's co
   p.problem(1, "red-check", "docs");
   p.problem(1, "red-check", "docs");
   p.problem(1, "correction", "rule:once");
-  const old = p.ok("add", "[Retro] Session problems 2026-11-20").match(/#(\d+)/)?.[1];
-  p.ok("step", old, "an idea filed by hand");
-  p.ok("step", old, "another one");
+  const old = p.ok("add", "[Retro] Session problems 2026-11-20", "--done-when", "problems handled").match(/#(\d+)/)?.[1];
+  p.ok("step", "add", old, "task", "an idea filed by hand", "--serves", "1");
+  p.ok("step", "add", old, "task", "another one", "--serves", "1");
   const said = p.ok("retro", "gather");
   assert.match(said, /, 2 open problems\s*$/m);
   const gathered = p.gathered();

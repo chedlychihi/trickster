@@ -20,7 +20,7 @@ const LONG = "Write the importer's retry so a dropped connection resumes from th
 /** A story as stories.json stores it */
 const item = (id, title, fields = {}) => ({ id, title, details: "", kind: "feature", stage: "todo", needs: null, agent: null, link: null, steps: [],
   nextStep: 1, order: id, by: "you", addedAt: AT, updatedAt: AT, doneAt: null, closedBy: null, stageLog: [{ stage: "todo", at: AT, by: "you" }], log: [], ...fields });
-const steps = (count) => Array.from({ length: count }, (_, at) => ({ id: at + 1, text: `Step ${at + 1} é`, done: false, at: AT, addedAt: AT, stage: "todo" }));
+const steps = (count) => Array.from({ length: count }, (_, at) => ({ id: at + 1, text: `Step ${at + 1} é`, done: false, at: AT, addedAt: AT, serves: 1 }));
 const fact = (story, kind, data = {}, extra = {}) => ({ ts: AT, story: String(story), kind, by: "trickster", data, ...extra });
 const pr = (number, state, branch) => ({ number, state, title: `PR ${number}`, headRefName: branch, baseRefName: "main", ...(state === "MERGED" ? { mergedAt: AT, closedAt: AT } : state === "CLOSED" ? { closedAt: AT } : {}) });
 
@@ -31,7 +31,7 @@ const BROKEN = {
     item(2, "Done without a merge ü", { stage: "done", doneAt: AT }),
     item(3, "Done with a stale needs line", { stage: "done", doneAt: AT, needs: "Merge PR #103 when it is green", link: { pr: 103, branch: "feature/3-merged" }, closedBy: { by: "merge", pr: 103 } }),
     item(4, "Eleven open steps", { steps: steps(11), nextStep: 12 }),
-    item(5, "A step cut at 120", { steps: [{ id: 1, text: LONG.slice(0, 120), details: LONG, done: false, at: AT, addedAt: AT, stage: "todo" }], nextStep: 2 }),
+    item(5, "A step cut at 120", { steps: [{ id: 1, text: LONG.slice(0, 120), details: LONG, done: false, at: AT, addedAt: AT, serves: 1 }], nextStep: 2 }),
     item(6, "Tests fact by hand", { stage: "building" }),
     item(7, "Queued by the cap", { stage: "inbox", parent: 9, stageLog: [{ stage: "inbox", at: AT, by: "you" }] }),
     item(8, "Linked to a closed PR", { stage: "checks", link: { pr: 108, branch: "feature/8-closed" } }),
@@ -199,7 +199,7 @@ test("trickster merge with no snapshot yet saves today's breaks as the snapshot 
 
 test("two merges in a row: the first leaves its worktree and a long step, other stories drift, and the second still merges", (t) => {
   const { p, store, snapshot } = shippedStory(t);
-  editList(store.file, withSteps(1, [{ id: 1, text: LONG.slice(0, 120), details: LONG, done: false, at: AT, addedAt: AT, stage: "todo" }]));
+  editList(store.file, withSteps(1, [{ id: 1, text: LONG.slice(0, 120), details: LONG, done: false, at: AT, addedAt: AT, serves: 1 }]));
   let run = p.run("merge", ["1"]);
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.ok(fs.existsSync(snapshot), "refreshed after the merge");

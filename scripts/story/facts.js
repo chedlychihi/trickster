@@ -14,6 +14,7 @@ KINDS.push("resolved", "triaged", "main-added", "main-renamed", "main-merged", "
 KINDS.push("capped"); // a start held by an in-flight cap (data.cap names it: inFlightPerMain | inFlight); the story stays in To do
 KINDS.push("verdict"); // a reviewer's verdict line as the agent-stop hook read it, on the full head sha (#392); never typed by hand
 KINDS.push("first-use"); // a story waiting for its first real use, then used (docs/specs/board-redesign.md "Waiting first use")
+KINDS.push("workflow-migrated"); // format 8: the migration's changes, with before-part backups retaining every old field
 const STORYLESS = ["hook-failed", "learned"];
 // The data a kind cannot do without (the tests-first commit with its failing count: spec round 6); missing: refused
 const REQUIRED = { added: ["title"], "tests-written": ["branch", "commit", "failing"], pr: ["pr"], merged: ["pr"], closed: ["pr"], forced: ["fields", "reason"], "merged-into": ["into"], "cloud-done": ["branch", "sha"] };

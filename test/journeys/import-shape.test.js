@@ -44,14 +44,14 @@ test("import shape: nested strings are bounded too", (t) => {
 
 test("import shape: documented story fields survive but extra snapshot keys do not", (t) => {
   const p = fixture(t);
-  Object.assign(p.data.stories[0], { details: "Keep details", parent: 42, tasks: [], parts: 2,
+  Object.assign(p.data.stories[0], { details: "Keep details", parent: 42, tasks: [],
     needs: "Adapter-only flag", stageLog: [{ stage: "unknown" }], extra: "drop me" });
   put(path.join(p.old, "state.json"), p.data);
   ok(p.import());
   const story = read(path.join(p.state, "stories.json")).items[0];
   assert.equal(story.details, "Keep details");
   assert.equal(story.parent, 42);
-  assert.equal(story.parts, 2);
+  assert.equal("parts" in story, false);
   assert.equal(Object.hasOwn(story, "tasks"), false, "tasks joined the steps (story management PR 2)");
   assert.equal(story.needs, null);
   assert.deepEqual(story.stageLog, []);

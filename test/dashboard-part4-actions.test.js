@@ -56,10 +56,11 @@ test("2. Note: save over another answers was, Undo brings it back; clear, Undo b
   assert.equal(where.item(PANEL).steps[2].resolution.kind, "wont-do");
 });
 
-test("3. Edit: title, Done when, milestone, parent and branch in one Save; before holds the old values; Undo puts each back; no stage change", async (t) => {
+test("3. Edit: title, Done when, milestone and parent in one Save; branch replacement refused; Undo puts each back", async (t) => {
   const { where, dashboard, send } = await setup(t);
   const old = where.item(PANEL);
-  const fields = { title: "Panel story two", doneWhen: ["One line", "Two lines"], milestone: "v2", parent: null, branch: `${BRANCH}-two` };
+  await refused(send(PANEL, "edit", { fields: { branch: `${BRANCH}-two` } }), 409, /one story, one PR/);
+  const fields = { title: "Panel story two", doneWhen: ["One line", "Two lines"], milestone: "v2", parent: null, branch: BRANCH };
   const saved = ok(await send(PANEL, "edit", { fields }));
   const now = where.item(PANEL);
   assert.deepEqual([now.title, now.doneWhen, now.milestone, now.parent ?? null, now.link.branch, now.stage], [...Object.values(fields), "building"]);
@@ -183,7 +184,7 @@ test("Refused Edits: the shape check per key, the story rules, the fact-decided 
   await refused(edit({ title: 5 }), 400, /^Edit: title must be a string$/);
   await refused(edit({ title: "x".repeat(121) }), 400, /^A title is 120 characters at most \(the rest goes in its details\)$/);
   await refused(edit({ doneWhen: ["1", "2", "3", "4", "5", "6"] }), 400, /^Done when needs at most 5 nonempty lines, each at most 120 characters$/);
-  await refused(edit({ pr: 42 }), 409, /^#27 pr follows from pr-opened: record a fact, or --force "<reason>"$/);
+  await refused(edit({ pr: 42 }), 409, /^#27 is linked to PR #41: one story, one PR\./);
   await refused(edit({ kind: "fix" }), 409, /^#27's kind is fixed \(feature\): it has a job card/);
   assert.equal(snapshot(where), saved);
 });

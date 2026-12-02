@@ -37,7 +37,8 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
     if (Number.isSafeInteger(maxId)) ids.push(maxId);
     return { ...list, next: Math.max(list.next, ...ids.map((id) => id + 1)) };
   };
-  const read = () => floored(normalize(readJson(file, null), { kinds }));
+  const observed = (list) => Object.defineProperty(list, "view", { value: require("./view").readView(dir), enumerable: false });
+  const read = () => observed(floored(normalize(readJson(file, null), { kinds })));
 
   /** apply(list) → { list, … } or a refusal, run and saved under the lock; the result comes back (a lock timeout: a refusal) */
   function change(apply, { lockMs } = {}) {
@@ -45,7 +46,7 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
       return withLock(file, () => {
         const raw = readJson(file, null);
         if (raw?.version > FORMAT) return { status: 409, error: `${file} was written by a newer trickster (format ${raw.version}): update trickster first` };
-        const before = floored(normalize(raw, { kinds }));
+        const before = observed(floored(normalize(raw, { kinds })));
         const result = apply(before);
         if (!result?.list) return result;
         const known = new Set(before.items.map((item) => item.id));
@@ -96,7 +97,7 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
   function reconcile() {
     const { facts, warnings } = Facts.readFacts(factsFile);
     const done = change((list) => {
-      const applied = applyFacts(list, facts, { now: now(), clone: clone() });
+      const applied = applyFacts(list, facts, { now: now(), clone: clone(), view: list.view });
       if (!applied.touched.length) return { status: 200, list, changes: [], unchanged: true };
       const before = new Map(list.items.map((item) => [item.id, item]));
       const refusals = [];

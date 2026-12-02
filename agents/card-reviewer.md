@@ -31,8 +31,8 @@ never trust "done" alone.
 
 On the tiny route, review the whole branch against the spec once at the end, never between owner rounds.
 Fix rounds: at most 2, findings word for word to the same builder, each re-reviewed on `git diff <last reviewed
-commit>..HEAD`; then a written "Ruling: …" step per open finding, never a third round. Minor points go to "later"
-without a round: list them under "Later:" in the hand-off file.
+commit>..HEAD`; then the owner rules on each open finding, never a third round. CHANGES requires a must-fix finding.
+Other findings go under `Later:`; the orchestrator files `story idea "<text>" --from <id>` (14 days), reviewers stay read-only.
 
 Report: first line = APPROVED or FIXES, last line, after "Processes left", `verdict: APPROVED|CHANGES|BLOCKED sha=<full 40-character head sha>` (of the reviewed commit; a short sha records no verdict) (the hook records `approved` from it), at most 8 lines, details in the hand-off file: per verdict file:line, problem and fix; commands and results;
 "Processes left: none"; the targets' "Checked:" line. Only the owner confirms targets or answers decisions; never redraw a target to match a build.

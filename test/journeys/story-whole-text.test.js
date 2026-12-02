@@ -15,7 +15,7 @@ const LONE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\ud
 
 function setup(t) {
   const p = storyProject(t);
-  p.ok("add", "Cart é");
+  p.ok("add", "Cart é", "--done-when", "the cart works");
   return p;
 }
 
@@ -23,7 +23,7 @@ test("a 2000-code-point step with emoji and accents reads back whole: text compl
   assert.equal(points(WHOLE), 2000);
   assert.ok(WHOLE.length > 2000, "UTF-16 units exceed the limit: a unit count would refuse it");
   const p = setup(t);
-  p.ok("step", "1", WHOLE);
+  p.ok("step", "add", "1", "task", WHOLE, "--serves", "1");
   const stored = p.item(1).steps[0];
   assert.equal(stored.text, WHOLE);
   assert.equal(stored.details, undefined, "the store keeps the whole text in text, never a cut text beside details");
@@ -31,7 +31,7 @@ test("a 2000-code-point step with emoji and accents reads back whole: text compl
 
 test("a whole step survives tick and untick unchanged, and `story check` reports no invariant 5 break", (t) => {
   const p = setup(t);
-  p.ok("step", "1", WHOLE);
+  p.ok("step", "add", "1", "task", WHOLE, "--serves", "1");
   p.ok("tick", "1", "1");
   p.ok("untick", "1", "1");
   assert.equal(p.item(1).steps[0].text, WHOLE);
@@ -44,7 +44,7 @@ test("a step of 2001 code points is refused with its length; nothing is stored, 
   assert.equal(points(OVER), 2001);
   const p = setup(t);
   const before = JSON.stringify(p.item(1).steps);
-  const done = p.run("step", "1", OVER);
+  const done = p.run("step", "add", "1", "task", OVER, "--serves", "1");
   assert.equal(done.status, 1, done.stdout + done.stderr);
   assert.match(done.stderr, /2001/);
   assert.deepEqual(JSON.stringify(p.item(1).steps), before);
@@ -52,7 +52,7 @@ test("a step of 2001 code points is refused with its length; nothing is stored, 
 
 test("`story show` shortens a whole step to one line ending \"…\", `show --full` prints it whole", (t) => {
   const p = setup(t);
-  p.ok("step", "1", WHOLE);
+  p.ok("step", "add", "1", "task", WHOLE, "--serves", "1");
   const line = p.ok("show", "1").split("\n").find((one) => one.includes("1. "));
   assert.ok(line.endsWith("…"), `the step line ends with "…": ${line.slice(-20)}`);
   assert.ok(points(line) < 400, "one short line, not the whole text");
@@ -61,7 +61,7 @@ test("`story show` shortens a whole step to one line ending \"…\", `show --ful
 
 test("the shortening of a long step never splits an emoji into a lone surrogate", (t) => {
   const p = setup(t);
-  p.ok("step", "1", `${"a".repeat(198)}${"😀".repeat(100)}`); // the 200-unit cut would fall inside the first emoji
+  p.ok("step", "add", "1", "task", `${"a".repeat(198)}${"😀".repeat(100)}`, "--serves", "1"); // the 200-unit cut would fall inside the first emoji
   const out = p.ok("show", "1");
   assert.ok(!LONE.test(out), "no half emoji in the printed line");
 });

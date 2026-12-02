@@ -152,11 +152,13 @@ test("session, count, lastAt and closed survive story set, step, log and a fact,
   assert.equal(before.entries[0].count, 2);
   const session = before.sessions[0][0];
   p.ok("set", "1", "--title", "Cart é 2");
-  p.ok("step", "1", "wire the form");
+  p.ok("set", "1", "--done-when", "the cart works");
+  p.ok("step", "add", "1", "task", "wire the form", "--serves", "1");
   p.ok("log", "1", "--kind", "note", "A note ü");
   p.ok("fact", "1", "look-ok", "--by", "you");
   p.ok("set", String(session), "--title", "[Retro] Session problems kept");
-  p.ok("step", String(session), "check the list");
+  p.ok("set", String(session), "--done-when", "problems handled");
+  p.ok("step", "add", String(session), "task", "check the list", "--serves", "1");
   assert.deepEqual(keep().entries, before.entries);
   assert.equal(p.item(session).session, before.sessions[0][1]);
   for (const args of [["show", "1"], ["show", String(session)], ["list"]]) assert.equal(p.run(...args).status, 0, args.join(" "));

@@ -72,38 +72,6 @@ function answerNote(item, text, now) {
   return logEntry(rest, "note", `Your note → ${done}`, { now });
 }
 
-// ---------- parts
-
-const MAX_PARTS = 50;
-const PART_STEP = /^(?:part|phase)\s*\d+\b/i;
-const prsIn = (text) => [...String(text).matchAll(/\bPR\s*#(\d+)/gi)].map((match) => Number(match[1]));
-
-/** parts from the fields ("none" or 1 clears); a refusal, else null */
-function applyParts(item, fields) {
-  if (!("parts" in fields)) return null;
-  const given = String(fields.parts ?? "").trim().toLowerCase();
-  if (given === "none" || given === "1") { delete item.parts; return null; }
-  const count = Number(given);
-  if (!Number.isInteger(count) || count < 2 || count > MAX_PARTS) return refused(400, `parts is a number from 2 to ${MAX_PARTS}, or none`);
-  item.parts = count;
-  return null;
-}
-
-/** Why the story has another part left after this merged PR, or null when it is its last open part */
-function stillOpen(item, pr) {
-  if (item.link?.part && item.link.pr === pr.number) return "the PR was linked as a part";
-  const merged = new Set([...(item.mergedPrs || []), pr.number]);
-  if (item.parts && merged.size < item.parts) return `part ${merged.size} of ${item.parts}`;
-  const step = (item.steps || []).find((one) => !one.done && (PART_STEP.test(one.text.trim()) || prsIn(one.text).some((number) => number !== pr.number)));
-  return step ? `a step is still open: ${step.text.slice(0, 80)}` : null;
-}
-
-/** The story after a merge that isn't its last part: the PR in `mergedPrs`, a note in its log (`next`: what is left) */
-const notePartial = (item, pr, now, next) => ({
-  ...item, mergedPrs: [...new Set([...(item.mergedPrs || []), pr.number])], updatedAt: iso(now),
-  log: [...(item.log || []), { at: iso(now), by: "trickster", type: "note", kind: "report", text: next ? `part merged (PR #${pr.number}); next: ${next}` : `PR #${pr.number} merged: ${pr.title || pr.branch || "no title"}` }],
-});
-
 // ---------- two stories made one
 
 // What <from>'s snapshot leaves out: carried as it was into <to>'s own fields
@@ -178,4 +146,4 @@ function importRelease(list, gaps, { now, add }) {
   return { status: 200, list: next, moved, linked };
 }
 
-module.exports = { MAX_TASK, MAX_BRIEF, PRIORITIES, addTask, setTask, applyBrief, saveNote, clearNote, answerNote, applyParts, stillOpen, notePartial, mergeStories, importRelease };
+module.exports = { MAX_TASK, MAX_BRIEF, PRIORITIES, addTask, setTask, applyBrief, saveNote, clearNote, answerNote, mergeStories, importRelease };

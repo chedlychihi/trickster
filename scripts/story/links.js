@@ -7,6 +7,23 @@ const { iso } = require("./text");
 
 const refusal = (status, error) => ({ ok: false, status, error });
 
+/** The one link rule, shared by typed fields, fact replay and ship. A closed, unmerged PR releases its link. */
+function samePr(item, proposed, view = {}) {
+  const link = item.link;
+  if (!link) return null;
+  const fields = typeof proposed === "object" && proposed !== null ? proposed : { pr: proposed };
+  const changed = ["pr", "branch"].some((key) => link[key] != null && fields[key] !== undefined && (fields[key] ?? null) !== link[key]);
+  if (!changed) return null;
+  const observed = view.prs?.[link.pr];
+  if (observed?.state === "CLOSED" && !observed.mergedAt && !item.resolution?.pr) return null;
+  return `#${item.id} is linked to ${link.pr ? `PR #${link.pr}: one story, one PR` : `branch ${link.branch}: one story, one branch`}. Put the rest in a child story (story add "<title>" --parent <main>)`;
+}
+
+function openMainLines(list, item) {
+  if (item.level !== "main") return [];
+  return (item.doneWhen || []).filter((line, at) => !list.items.some((child) => child.parent === item.id && child.moves === at + 1 && (child.stage === "done" || child.resolution?.kind === "done")));
+}
+
 /** The stories whose parent is `id`, by order then number */
 const childrenOf = (items, id) => items.filter((item) => item.parent === id).sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.id - b.id);
 
@@ -127,4 +144,4 @@ function markMerged(list, prs, now) {
   return { list: changed ? { ...list, items } : list, changed };
 }
 
-module.exports = { loopFrom, childrenOf, groupStage, checkParent, parentFrom, repoint, parseAfter, waitsFor, settle, markMerged };
+module.exports = { samePr, openMainLines, loopFrom, childrenOf, groupStage, checkParent, parentFrom, repoint, parseAfter, waitsFor, settle, markMerged };

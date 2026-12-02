@@ -56,7 +56,7 @@ test("Waiting first use: no panel while no story waits; one appears with the fir
 // (Your look: its Before/After cover; any other card: thumbnails, made by board-peek.js from `data-src` when the peek opens)
 test("peek content: a card's open steps capped at 4 with +N more, escaped; its pictures as thumbnails from /api/pictures", async (t) => {
   const where = board3(t);
-  const step = (id, words, done = false) => ({ id, type: "todo", text: words, done, at: stamp(HOUR), addedAt: stamp(HOUR), stage: "building", by: "claude" });
+  const step = (id, words, done = false) => ({ id, type: "task", text: words, done, at: stamp(HOUR), addedAt: stamp(HOUR), serves: 1, by: "claude" });
   where.patch(6, { steps: [step(1, "Done one", true), step(2, "<b>Bold</b> field"), step(3, "Two"), step(4, "Three"), step(5, "Four"), step(6, "Five")],
     pictures: [{ path: "/x/search-before.png", by: "you" }, { path: "/x/search-after.png", by: "you" }] });
   const peek = oneByAttr(oneByAttr(await get(await serve(t, where.main)), "data-story", 6), "data-peek-body");
@@ -71,7 +71,7 @@ test("peek content: a card's open steps capped at 4 with +N more, escaped; its p
 test("peek content: a whole 2000-code-point step shows shortened with \"…\", not whole (#345)", async (t) => {
   const where = board3(t);
   const whole = "ab😀 ".repeat(500).trim(); // about 2000 code points
-  where.patch(6, { steps: [{ id: 1, type: "todo", text: whole, done: false, at: stamp(HOUR), addedAt: stamp(HOUR), stage: "building", by: "claude" }] });
+  where.patch(6, { steps: [{ id: 1, type: "task", text: whole, done: false, at: stamp(HOUR), addedAt: stamp(HOUR), serves: 1, by: "claude" }] });
   const [shown] = byAttr(oneByAttr(oneByAttr(await get(await serve(t, where.main)), "data-story", 6), "data-peek-body"), "data-peek-step").map(text);
   assert.ok(shown.endsWith("…"), `the peek step ends with "…": ${shown.slice(-10)}`);
   assert.ok([...shown].length <= 200, "one short line");

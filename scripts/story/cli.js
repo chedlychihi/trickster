@@ -2,11 +2,11 @@
 // worktree). One line per change; a refusal on stderr with exit 1.
 //   list                                  the groups (Needs you, Agents working, Next, Waiting merge, On hold), Done, the other clone's
 //   add "<title>" [fields] [--step "<text>"]… [--by you]      fields: --details --kind --stage --needs --agent --pr --branch
-//   set <id> [fields] [--next] [--force "<reason>"]            --part --parts --parent [--force-split] --after <id|PR #n>…
+//   set <id> [fields] [--next] [--force "<reason>"]            --parent [--force-split] --after <id|PR #n>…
 //                                                              --tag --size S|M|L --about --next-up --release --title --seen
 //   show <id> [--full] | log <id> | log --refused | done <id> | undo <id> (its last move, cli-moves.js) | restore [<copy>]
 //   list --all (old Done too) | delete <id> | move <id> [--before <id>]
-//   step <id> "<text>" [--question] | answer <id>.<n> "<text>" | step-done <id> <n> | step-undo <id> <n> | task <id> "<text>"
+//   step add <id> task|question "<text>" [--serves <n>] | answer <id>.<n> "<text>" | step-done <id> <n> | step-undo <id> <n>
 //   tick <id> <n> [--by <who>] | untick <id> <n> | log <id> --kind <type> [--source|--verdict|--role|--sha|--pr|--exit …] "<text>"
 //   note <id> "<text>" | note-answered <id> "<what I did>" | picture <id> <file>… | merge <from> <into>
 //   fact <id> <kind> [--by <actor>] [--data '<json>'] [--force "<reason>"]   an extension's fact kind, then the stories reconciled;
@@ -31,8 +31,8 @@ const { mergeStories } = extras;
 const Facts = require("./facts");
 
 const FIELDS = [["--title", "title"], ["--details", "details"], ["--kind", "kind"], ["--stage", "stage"], ["--needs", "needs"], ["--agent", "agent"], ["--pr", "pr"],
-  ["--branch", "branch"], ["--parts", "parts"], ["--parent", "parent"], ["--tag", "tag"], ["--size", "size"], ["--about", "about"], ["--next-up", "nextUp"], ["--release", "release"], ["--milestone", "milestone"]];
-const SWITCHES = [["--next", "next"], ["--part", "part"], ["--force-split", "forceSplit"], ["--seen", "seen"]];
+  ["--branch", "branch"], ["--parent", "parent"], ["--tag", "tag"], ["--size", "size"], ["--about", "about"], ["--next-up", "nextUp"], ["--release", "release"], ["--milestone", "milestone"]];
+const SWITCHES = [["--next", "next"], ["--force-split", "forceSplit"], ["--seen", "seen"]];
 const { typedSet, agentProposal } = require("./typed-set");
 
 function parse(args) {
@@ -46,7 +46,7 @@ function parse(args) {
   return { option, all, fields };
 }
 
-const VALUE_FLAGS = [...FIELDS.map(([flag]) => flag), "--after", "--done-when", "--step", "--by", "--force"];
+const VALUE_FLAGS = [...FIELDS.map(([flag]) => flag), "--after", "--done-when", "--step", "--serves", "--by", "--force"];
 const UNSET = { "--untag": "--tag none", "--unparent": "--parent none", "--unrelease": "--release none" };
 
 /** The refusal for the first flag `add`/`set` doesn't know (#407), naming the close match; null when all are known */
@@ -101,7 +101,8 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   if (command === "check") return require("./check-invariants").main(rest, { store, env, out });
   if (command === "sweep") return require("./sweep-apply").run(rest, { store, env, out, err, cwd });
   if (command === "learn") return require("./learn").run(rest, { store, env, out, err, cwd });
-  const target = local(rest[0]);
+  if (["step", "task"].includes(command) && (command !== "step" || rest[0] !== "add" || !["task", "question"].includes(rest[2]) || !rest[3])) return fail('Usage: story step add <id> task|question "<text>" [--serves <n>]');
+  const target = local(command === "step" ? rest[1] : rest[0]);
   const needsTarget = !["list", "add", "watch", "clone", "release-import", "fact"].includes(command);
   if (needsTarget && target.error) return fail(target.error);
   const id = target.id;
@@ -120,13 +121,14 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
     }
     case "add": {
       if (!rest[0] || rest[0].startsWith("--")) return fail('Usage: trickster story add "<title>" [--details …] [--kind …] [--step "…"]…');
-      return told(change((list) => S.addStory(list, { ...fields, title: rest[0], steps: all("--step") }, { by, now: now(), kinds: store.kinds, config: store.config })), "Added");
+      if (all("--step").length && caller()) return fail('Agents add ideas, not steps: story idea "<text>" --from <id>');
+      return told(change((list) => S.addStory(list, { ...fields, title: rest[0], steps: all("--step"), serves: option("--serves") }, { by, now: now(), kinds: store.kinds, config: store.config })), "Added");
     }
     case "set": {
       if (rest.includes("--force") && caller()) return fail(`trickster story set: a subagent's --force is refused: only the main conversation forces a field`);
       // The one typed-change gate, shared with the dashboard's moves (typed-set.js)
       let result = typedSet(store, id, fields, { by, force: option("--force"), actor: env.TRICKSTER_AGENT || by, agent: Boolean(env.TRICKSTER_AGENT), now: now() });
-      for (const text of all("--step")) if (!result.error) result = change((list) => S.stepStory(list, id, { add: text }, { now: now() }));
+      for (const text of all("--step")) if (!result.error) result = change((list) => S.stepStory(list, id, { add: text, type: "task", serves: option("--serves") }, { now: now(), agent: Boolean(caller()) }));
       return told(result, "Updated");
     }
     case "show": case "log": {
@@ -143,7 +145,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
       return code;
     }
     case "move": return told(change((list) => S.moveStory(list, id, option("--before") ?? null, { now: now() })), "Moved");
-    case "step": case "task": return told(change((list) => S.stepStory(list, id, { add: rest[1] ?? "", question: rest.includes("--question") }, { now: now() })), "Step added to");
+    case "step": return told(change((list) => S.stepStory(list, id, { add: rest[3], type: rest[2], serves: option("--serves") }, { now: now(), agent: Boolean(caller()) })), "Step added to");
     case "step-done": case "step-undo": case "tick": case "untick": {
       const who = option("--by") || env.TRICKSTER_AGENT || "claude";
       return told(change((list) => {

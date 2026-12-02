@@ -30,19 +30,19 @@ test("fields: a new story is level story with a milestone, Done when, a log and 
 
 test("steps: the text stored whole up to 2000 code points (#345); 10 open steps at most (#313), the 11th refused naming split or park; a step touches the story", () => {
   const { stepStory } = lib("story", "stories");
-  let list = listOf({ title: "Cart" });
+  let list = listOf({ title: "Cart", doneWhen: ["the cart works"] });
   const long = `${"Wire the order form ".repeat(7)}end`;
   assert.ok(long.length > 120);
-  const step = stepStory(list, 1, { add: long }, { now: NOW + 1000 });
+  const step = stepStory(list, 1, { add: long, type: "task", serves: 1 }, { now: NOW + 1000 });
   assert.ok(step.list, step.error);
   assert.equal(step.item.steps[0].text, long);
   assert.equal(step.item.steps[0].details, undefined);
   assert.equal(step.item.touchedAt, iso(NOW + 1000));
-  const short = stepStory(list, 1, { add: "write it" }, { now: NOW }).item.steps[0];
+  const short = stepStory(list, 1, { add: "write it", type: "task", serves: 1 }, { now: NOW }).item.steps[0];
   assert.equal(short.details, undefined);
   assert.equal(typeof short.addedAt, "string");
-  for (let index = 0; index < 10; index += 1) list = stepStory(list, 1, { add: `step ${index}` }, { now: NOW }).list;
-  const full = stepStory(list, 1, { add: "one too many" }, { now: NOW });
+  for (let index = 0; index < 10; index += 1) list = stepStory(list, 1, { add: `step ${index}`, type: "task", serves: 1 }, { now: NOW }).list;
+  const full = stepStory(list, 1, { add: "one too many", type: "task", serves: 1 }, { now: NOW });
   assert.equal(full.status, 400);
   assert.match(full.error, /split/i);
   assert.match(full.error, /park/i);
