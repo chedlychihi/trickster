@@ -47,7 +47,7 @@ test("1. a cloud brief names each Windows rule and keeps the Windows run as a re
   const p = setup(t);
   const plain = ok(p.run("card", "brief", "1")).trim();
   const cloud = ok(p.run("card", "brief", "1", "--cloud"));
-  assert.match(plain, /^Job card on story #1, branch \S+\. Read it with: trickster story card show 1$/);
+  assert.match(plain, /^Job card on story #1, branch \S+\. Read it with: trickster story card show 1(\nChain: [\w, -]+)?$/); // the Chain line is #438's
   assert.ok(cloud.startsWith(plain), "the cloud brief starts with the builder's brief");
   assert.match(cloud, /Linux/);
   assert.match(cloud, /file URL|pathToFileURL/i);
