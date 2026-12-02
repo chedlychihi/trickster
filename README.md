@@ -106,5 +106,6 @@ Your project keeps only its `trickster.config.json` and a gitignored `.trickster
 - Setup and update guide: [docs/onboarding.md](docs/onboarding.md)
 - Spec and phase plan: [docs/specs/trickster.md](docs/specs/trickster.md)
 - Build history: [CHANGELOG.md](CHANGELOG.md)
-- Tests: `npm test` (Node 22 or later, no dependencies). Checks are local: `trickster check` and the local merge gate
-  decide; the CI workflow (Ubuntu) runs only by hand ([CLAUDE.md](CLAUDE.md), the rules for developing trickster).
+- Tests: `npm test` (Node 22 or later, no dependencies). The CI workflow runs on every PR, on Ubuntu and Windows;
+  `trickster check` and the local merge gate still decide until #445 ([CLAUDE.md](CLAUDE.md), the rules for
+  developing trickster).
