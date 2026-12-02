@@ -11,8 +11,9 @@ const { board3, serve, ask, ROOT } = require("./helpers/board3");
 const SAVED = path.join(ROOT, "test", "fixtures", "dashboard-other-pages");
 const PAGES = [["checks", "/checks"], ["runs", "/runs"], ["run", "/runs/3000-red"], ["changes", "/changes"], ["codex", "/codex"], ["todo", "/todo"], ["sweep", "/sweep"]];
 
-/** What varies between runs: the temp folder, ISO times, relative ages, clock times, durations, the pid */
-const normal = (html, where) => html
+/** What varies between runs: the temp folder, ISO times, relative ages, clock times, durations, the pid, the release */
+const VERSION = /\b\d+\.\d+\.\d+(?:-[a-z]+\.\d+)?\b/g;
+const normal = (html, where) => html.replace(VERSION, "<version>")
   .split(where.main).join("<project>").split(where.dir).join("<store>")
   .replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, "<iso>")
   .replace(/\b\d+ ?(?:s|sec|min|h|d|w) ago\b|\bjust now\b|\b\d{1,2}:\d{2}(?::\d{2})?\b|\b\d+ min\b|\b\d{1,2} [A-Z][a-z]{2}\b/g, "<time>")
@@ -38,6 +39,6 @@ for (const [name] of PAGES) {
     const html = (await pages(t))[name];
     if (process.env.SAVE_OTHER_PAGES) { fs.mkdirSync(SAVED, { recursive: true }); fs.writeFileSync(file, html); }
     assert.ok(fs.existsSync(file), `no saved copy ${file}: run with SAVE_OTHER_PAGES=1 once`);
-    assert.equal(html, fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n")); // a checkout may turn LF into CRLF
+    assert.equal(html, fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n").replace(VERSION, "<version>")); // a checkout may turn LF into CRLF
   });
 }
