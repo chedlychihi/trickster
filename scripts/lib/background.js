@@ -22,7 +22,7 @@ function setLevel(child, level) {
   try { os.setPriority(child.pid, level); } catch { /* the child already ended */ }
 }
 const belowNormal = (child) => setLevel(child, os.constants.priority.PRIORITY_BELOW_NORMAL);
-/** Normal, whatever class this process inherited (Windows children inherit it, #634) */
+/** Normal, whatever class this process inherited (Windows children inherit it, #634); on POSIX best effort: raising needs privilege */
 const atNormal = (child) => setLevel(child, os.constants.priority.PRIORITY_NORMAL);
 
 module.exports = { backgroundEnv, belowNormal, atNormal };

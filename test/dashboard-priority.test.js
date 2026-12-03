@@ -18,7 +18,7 @@ async function until(check, ms, why) {
   throw new Error(`timed out waiting for ${why}`);
 }
 
-test("ensure started below normal: the dashboard and its watcher still run at normal priority (#634)", { timeout: scaled(360000) }, async (t) => {
+test("ensure started below normal: the dashboard and its watcher still run at normal priority (#634)", { timeout: scaled(360000), skip: process.platform !== "win32" && "the inherited priority class exists on Windows only; on POSIX an unprivileged child cannot lower its nice value" }, async (t) => {
   const own = os.getPriority(0);
   os.setPriority(0, PRIORITY_BELOW_NORMAL);
   t.after(() => { try { os.setPriority(0, own); } catch { /* restored best effort */ } });
