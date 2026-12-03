@@ -218,4 +218,8 @@ a skill rule, not code.
 Spec agreed 02-12 (owner Q&A, all recommended); spec review round 1 settled; Touches mapped; Part 3 added (owner
 02-12); split into three parts; security spec pass (13 findings) settled with its recommended fixes.
 Tests and build after #438.
-Part 2 (values 9-15) built (#444, 02-12): template v2, parseSource reads `## Touches`, spec-reviewer, test-writer, builder and orchestrate chain texts, plus the owner's required Reuse row (filled before the Q&A) and the reviewer-fix-against-current-behaviour check. Parts 1 and 3 remain.
+Part 2 (values 9-15) built (#444, 02-12): template v2, parseSource reads `## Touches`, spec-reviewer, test-writer, builder and orchestrate chain texts, plus the owner's required Reuse row (filled before the Q&A) and the reviewer-fix-against-current-behaviour check.
+Part 3 (story #449) built: `modes.usageCap` (default 85, 50-100, an optional key: no format step) and the pacing rule in
+`notice.md` "Slots" and `modes.md`; `findings.js` declines any non-finding Inbox idea untouched (`touchedAt`) for
+`inboxDays` days, "untouched for <n> days", the format-8 `expiresAt` kept as a floor; finding ideas keep #438's
+`expiresAt` and reason; the retro counts both. Part 1: not built.

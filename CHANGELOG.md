@@ -5,6 +5,8 @@ version sits under the newest group its story numbers fit, or under Earlier. Tex
 
 ## 0.1.4 (dev line)
 
+Usage pacing and Inbox expiry (#449, [spec](docs/specs/one-away-mode.md) Part 3): `modes.usageCap` (default 85) holds new builds, test-writers and Codex jobs at that percent of the weekly limit, in every mode ("paused at <n>% weekly usage"); an Inbox idea untouched for `findings.inboxDays` days is declined, "untouched for <n> days".
+
 Story branches (#408 part 1): `story set <id> --story-branch on|off|auto`; the brief opens `story/<ref>-<slug>` through GitHub, and the guards refuse local writes.
 
 Away mode (#22): session start says what needs you ("Needs you: 2 merges, 1 spec ... (about N min)") and what would run without you; a leaving phrase offers the block, then Away for a length (`modes.awayLengths`, `modes.morning`, `modes.awayPriority`). Away never merges a single PR (a merge train may), approves a lane or restarts your dashboard; only a whole-message "back", "stop away" or "normal mode" (or its time running out) ends it; a question or a request keeps it (switch part D). Night is Away's old name.
