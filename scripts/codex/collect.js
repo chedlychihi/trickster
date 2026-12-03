@@ -9,6 +9,7 @@ const { refusal, testParts, pathProblem } = require("../lanes/approval");
 const { expandLane } = require("../lanes/globs");
 const Status = require("../ship/status");
 const Cards = require("../story/cards");
+const { branchCommits, testsFirst } = require("../checks/feature-tests");
 const { context, readJob, saveJob, record } = require("./jobs");
 const { git, snapshot, sameTree, clone, checkGitSetup } = require("./tree");
 const { acquireHeavy } = require("../lib/heavy-slot");
@@ -32,12 +33,17 @@ function lfAtBase(stage, base) {
     if (!old.includes("\r") && !old.includes(0) && !bytes.includes(0)) fs.writeFileSync(file, bytes.toString("latin1").replace(/\r\n/g, "\n"), "latin1");
   }
 }
-/** `sha` is a commit on the line up to `base` whose subject starts "Tests first:" (a `wip:` subject never counts) */
-function firstCommit(dir, sha, base) {
+/** `sha` is a "Tests first:" commit up to `base` (a `wip:` subject never counts) and, when the branch's own, one the merge gate accepts: before the first code commit */
+function firstCommit(root, store, sha, base) {
+  let full;
   try {
-    git(dir, ["merge-base", "--is-ancestor", sha, base]);
-    return /^Tests first:/i.test(git(dir, ["log", "-1", "--format=%s", sha]));
+    git(root, ["merge-base", "--is-ancestor", sha, base]);
+    if (!/^Tests first:/i.test(git(root, ["log", "-1", "--format=%s", sha]))) return false;
+    full = git(root, ["rev-parse", `${sha}^{commit}`]).trim();
   } catch { return false; }
+  const own = branchCommits(root, store, base);
+  // one already in the base comes before all the branch's own commits
+  return !own.some((one) => one.hash === full) || testsFirst(own, store.config).tests.some((one) => one.hash === full);
 }
 const redError = (message, reason = message) => Object.assign(new Error(message), { red: true, reason });
 
@@ -155,8 +161,8 @@ async function collect(root, text, { env = process.env } = {}) {
       if (required && !tests.length) {
         // A builder can start from the test-writer's existing failing commit.
         const written = Cards.testsWrittenOf(store, item.id);
-        // #438 Fix 9d: the recorded commit may sit anywhere on the branch below the job's base (wip commits above it never count)
-        if (!written || !firstCommit(stage, written.data.commit, job.base)) throw new Error("No tests-first patch or existing Tests first: commit");
+        // #438 Fix 9d: the recorded commit may sit anywhere below the job's base, before the branch's first code commit
+        if (!written || !firstCommit(root, store, written.data.commit, job.base)) throw new Error("No tests-first patch or existing Tests first: commit before the branch's first code commit");
         existing = written.data.commit;
       }
       const trust = trustDir(root);
