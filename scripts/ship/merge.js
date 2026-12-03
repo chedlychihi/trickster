@@ -100,7 +100,7 @@ function redGate(ctx, story, pr, error) {
   if (problem) require("../story/retro-record").recordFor(ctx, [{ ...problem, by: "merge" }], { story: story?.id });
 }
 
-async function main(args, cwd = process.cwd()) {
+async function main(args, cwd = process.cwd(), cause) {
   if (args[0] === "--train") return require("./train").main(args.slice(1), cwd);
   if (args.length !== 1 || !/^[1-9]\d*$/.test(args[0])) throw new Error("merge <pr> | merge --train [--max <n>]: name the PR number");
   const ctx = context(cwd);
@@ -110,10 +110,12 @@ async function main(args, cwd = process.cwd()) {
   const lock = await mergeLock(ctx.root, `#${args[0]}`);
   try {
     const pr = ghJson(["pr", "view", args[0], "--repo", repo, "--json", PR_FIELDS], { cwd: ctx.root });
+    Object.assign(cause, { pr: pr.number, head: pr.headRefOid });
     openHead(pr);
     // The base's config and template, never the checkout's: the PR's branch could weaken its own gate.
     const gate = baseGate(ctx.root, pr.baseRefName || ctx.config.branches.base);
     const { checks, story } = ready(ctx, gate, repo, pr);
+    cause.story = story?.id;
     const broken = require("../story/check-invariants").gate(ctx.root, { repo, pr, story }); // a break new on this PR's stories since the last story check
     if (broken) throw new Error(broken);
     try { await localGate(ctx, gate, pr); } catch (error) { redGate(ctx, story, pr, error); throw error; } // after today's gates, before the merge: lanes and audit on the PR's head, docs-only included
@@ -158,4 +160,4 @@ function rebuildGraph(ctx, config, base) {
   } catch { /* a graph that did not start never fails a merge */ }
 }
 
-module.exports = { main, ready, mergeLock, mergePr, released, rebuildGraph, hasFact, PR_FIELDS };
+module.exports = { main: (args, cwd = process.cwd()) => require("../lib/causes").withCause(cwd, { command: "merge" }, (cause) => main(args, cwd, cause)), ready, mergeLock, mergePr, released, rebuildGraph, hasFact, PR_FIELDS };

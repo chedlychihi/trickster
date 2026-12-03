@@ -204,9 +204,18 @@ function update(root, options = {}) {
 /** `trickster update [--source <repository>]` */
 function main(args, { cwd = process.cwd(), out = console.log, err = (line) => process.stderr.write(`${line}\n`) } = {}) {
   const at = args.indexOf("--source");
-  if (at >= 0 && !args[at + 1]) { err("trickster update: --source needs a repository (a URL or a folder)"); return 1; }
-  try { return update(cwd, { source: at >= 0 ? args[at + 1] : undefined, out }); } catch (error) {
-    err(`trickster update: ${error.message}`);
+  let output = "";
+  try {
+    if (at >= 0 && !args[at + 1]) throw new UpdateError("--source needs a repository (a URL or a folder)");
+    return update(cwd, { source: at >= 0 ? args[at + 1] : undefined, out: (line) => { output += `${line}\n`; out(line); } });
+  } catch (error) {
+    const reason = `trickster update: ${error.message}`;
+    err(reason);
+    try {
+      const { saveCause, causeTrust } = require("../lib/causes");
+      const saved = saveCause(causeTrust(cwd), { command: "update", reason, output: `${output}${reason}\n` }, { err });
+      if (saved) err(saved.line);
+    } catch { err("cause: could not save the cause record"); }
     return 1;
   }
 }

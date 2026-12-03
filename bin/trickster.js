@@ -67,7 +67,8 @@ function hook(name) {
   // (the rule of hookMs in hooks/pinned.js, not loaded here: it needs the plugin's plugin.json beside it, and a crash here is a pass)
   const own = Number(process.env.TRICKSTER_HOOK_TIMEOUT_MS);
   const limit = Math.max(1, Math.floor((Number.isFinite(own) && own > 0 ? Math.min(50000, own) : 50000) * 0.8));
-  const ran = spawnSync(process.execPath, [file], { input, env: process.env, windowsHide: true, maxBuffer: 64 * 1024 * 1024, timeout: limit, killSignal: "SIGKILL" });
+  const ran = spawnSync(process.execPath, [file], { input, env: { ...process.env, TRICKSTER_CAUSE_FD: "3" }, stdio: ["pipe", "pipe", "pipe", "pipe"],
+    windowsHide: true, maxBuffer: 64 * 1024 * 1024, timeout: limit, killSignal: "SIGKILL" });
   if (ran.error?.code === "ETIMEDOUT") { process.stderr.write(`trickster hook: ${name} timed out after ${limit} ms\n`); return 124; }
   if (ran.error && ran.status !== 2) { process.stderr.write(`trickster hook: ${name} did not run: ${ran.error.message}\n`); return 1; }
   if (ran.stdout?.length) process.stdout.write(ran.stdout);
@@ -75,6 +76,7 @@ function hook(name) {
   if (ran.status === 2) {
     try { require("../scripts/story/retro-record").blocked(name, input, ran.stderr); } catch (error) { process.stderr.write(`retro entry not recorded: ${String(error.message).split("\n")[0]}\n`); }
   }
+  if (ran.output?.[3]?.length) process.stderr.write(ran.output[3]);
   return ran.status ?? 1;
 }
 

@@ -67,14 +67,16 @@ async function lanes(root, store, { red = false, trust } = {}) {
   const all = [...config.lanes, ...config.extensions.filter((one) => one.kind === "lane")].map((lane) => require("../lanes/globs").expandLane(root, lane));
   if (!all.length) throw new Error("Cannot verify failing tests: configure an approved test lane");
   let failing = 0;
+  const output = [];
   for (const lane of all) {
     const result = await runLane(root, lane, { trust, pass: config.env.pass });
-    if (result.reason || result.error) throw new Error(`Lane ${lane.name}: ${result.reason || result.error}`);
-    if (!red && result.status !== "green") throw redError(`Final tests failed: ${lane.name}`);
+    output.push(result.output || "");
+    if (result.reason || result.error) throw Object.assign(new Error(`Lane ${lane.name}: ${result.reason || result.error}`), { output: output.join("\n") });
+    if (!red && result.status !== "green") throw Object.assign(redError(`Final tests failed: ${lane.name}`), { output: output.join("\n") });
     if (red && result.code !== 0 && result.failCount > 0) failing += result.failCount;
   }
-  if (red && !failing) throw redError("Tests-first stage must fail before implementation",
-    `Tests-first stage must fail before implementation: ${all.map((lane) => lane.name).join(", ")}`);
+  if (red && !failing) throw Object.assign(redError("Tests-first stage must fail before implementation",
+    `Tests-first stage must fail before implementation: ${all.map((lane) => lane.name).join(", ")}`), { output: output.join("\n") });
   return { failing, lanes: all };
 }
 
