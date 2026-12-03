@@ -1,4 +1,4 @@
-// #636 (docs/specs/ci-route.md): config `runtime.shortTemp` (boolean, default false) makes `trickster check`'s lanes run with
+// #636 (docs/specs/one-ci-loop.md): config `runtime.shortTemp` (boolean, default false) makes `trickster check`'s lanes run with
 // TEMP and TMP set to the 8.3 short form of the temp folder on win32; and this repo's CI is one Ubuntu loop the merge gate waits for.
 const test = require("node:test");
 const assert = require("node:assert/strict");

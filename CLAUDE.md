@@ -65,7 +65,7 @@ PowerShell may block npm scripts: `npm.cmd` / `npx.cmd`. Node >= 22, no dependen
 
 The repo is public (owner 02-12), so Actions minutes are free: the CI workflow runs on Ubuntu only on every PR
 (and by hand), and a merge waits for it (`prGate.requiredChecks`, #636). This PC's `trickster check` covers Windows
-(`runtime.shortTemp`: 8.3 temp); spec `docs/specs/ci-route.md`.
+(`runtime.shortTemp`: 8.3 temp); spec `docs/specs/one-ci-loop.md`.
 
 - While building (agents too): the affected test files only.
 - Before the push: `npm test` exits 0 once (the lanes are split by area, so `check --light` runs only the changed files'
