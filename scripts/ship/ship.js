@@ -148,12 +148,14 @@ async function queueText(ctx) {
   console.log(rows.length ? rows.map((row) => `${row.branch}  story ${row.story}  rank ${row.rank ?? "-"}  waiting since ${time(row.at)}`).join("\n") : "No ship waits for a heavy slot in this clone");
   return 0;
 }
-async function main(args, cwd = process.cwd()) {
+async function main(args, cwd = process.cwd(), cause) {
   if (args[0] === "--queue") return queueText(context(cwd));
   let opts;
   try { opts = options(args); } catch (error) { console.error(error.message); return 2; }
   const ctx = context(cwd);
+  ctx.cause = cause;
+  cause.story = opts.story;
   return withTurn(ctx, () => ship(ctx, opts));
 }
 
-module.exports = { main };
+module.exports = { main: (args, cwd = process.cwd()) => require("../lib/causes").withCause(cwd, { command: "ship" }, (cause) => main(args, cwd, cause)) };

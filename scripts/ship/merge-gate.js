@@ -186,7 +186,7 @@ async function runGate(ctx, gate, pr, { local = false, reuseFrom } = {}) {
           if (result.status === "red") {
             Status.invalidate(certified, commit);
             const tail = String(result.output || "").trimEnd().split(/\r?\n/).slice(-40).join("\n");
-            throw redError(`${tail ? `${tail}\n` : ""}Merge gate red: lane ${lane.name} failed on ${short}; fix it on the branch and ship again`, lane.name, failing(result.output));
+            throw Object.assign(redError(`${tail ? `${tail}\n` : ""}Merge gate red: lane ${lane.name} failed on ${short}; fix it on the branch and ship again`, lane.name, failing(result.output)), { output: result.output });
           }
         }
         Status.save(certified, commit, lanes);

@@ -85,6 +85,7 @@ function main() {
   const why = input.agent_id ? refusal(commandOf(input.tool_input)) : null;
   if (why) {
     process.stderr.write(`Blocked: ${why}. Report the wrong fact in your hand-off; the main conversation repairs it.\n`);
+    try { require("../lib/causes").hookCause(input, "fact-guard", why); } catch { process.stderr.write("cause: could not save the cause record\n"); }
     return 2;
   }
   record(input);

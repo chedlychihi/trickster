@@ -190,6 +190,15 @@ function message(reason) {
   return MESSAGES[reason] || `Blocked: ${reason} skips git hooks or writes the approvals file. Use the normal git hooks and the chat approval step.`;
 }
 
+/** A saved rule never includes the nested command, a target path, or a parser exception's text. */
+function savedRule(reason) {
+  if (reason.failed) return "git-flags check failed; split the command";
+  if (reason.word) return "a guarded command reached through a runner cannot be checked; run it as a plain command";
+  if (MESSAGES[reason]) return MESSAGES[reason];
+  return ["--no-verify", "-n", "core.hooksPath", "GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT"].includes(reason)
+    ? `${reason} skips git hooks; use the normal git hooks` : "approval-file writes require the chat approval step";
+}
+
 /** The first refusal of the line's readings: the nesting rule first, then the plain checks on the line and on each
  *  substitution body; over the budget or a failing check refuses (crash halfway after reading: the spec's Failure modes) */
 function check(readings, agent) {
@@ -225,7 +234,7 @@ function gate(input) {
   const kept = raw.replace(/\r(?!\n)/g, "\u0001").replace(blanks, "\u0001");
   const readings = shells.flatMap((powershell) => (powershell ? [spaced] : [kept, spaced]).map((command) => [command, powershell]));
   const reason = check(readings, agent);
-  return reason ? { code: 2, message: `${message(reason)}\n` } : { code: 0 };
+  return reason ? { code: 2, message: `${message(reason)}\n`, rule: savedRule(reason) } : { code: 0 };
 }
 
 function main() {
