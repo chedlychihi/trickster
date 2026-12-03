@@ -11,6 +11,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const http = require("node:http");
 const net = require("node:net");
+const os = require("node:os");
 const path = require("node:path");
 const { spawn, spawnSync } = require("node:child_process");
 const { project, minimalConfig, saveCopy, bareRemote, killIfOurs, ROOT } = require("./helpers/project");
@@ -119,9 +120,10 @@ test("ensure from a worktree's CLI runs the pinned copy, its watcher follows the
   assert.equal(real(answer.code), real(pinned), "the dashboard runs the pinned copy, not the worktree's CLI");
   const watcherFile = path.join(state, "watcher.pid");
   let watcher = null;
-  // the watcher runs below normal priority: on a busy PC it starts and stops far slower than until's 20 s (#397)
+  // the watcher starts at normal priority: below normal, a busy PC leaves it unscheduled for minutes (#452)
   await until(() => { try { watcher = JSON.parse(fs.readFileSync(watcherFile, "utf8")); return Number.isInteger(watcher.pid) && Boolean(watcher.start); } catch { return false; } }, slow, "the watcher's { pid, start }");
   pids.push(watcher.pid);
+  assert.notEqual(os.getPriority(watcher.pid), os.constants.priority.PRIORITY_BELOW_NORMAL, "the watcher is never started below normal (#452)");
   process.kill(record.pid);
   await until(() => !pidAlive(watcher.pid), slow, "the watcher to end with its dashboard");
 });

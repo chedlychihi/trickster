@@ -60,7 +60,8 @@ function parseSource(text, kind = "spec") {
     return { files: unique(filesIn(body)), depends: [], formats: unique(formatsIn(body)) };
   }
   const lines = specLines(text);
-  const touches = blocksOf(lines, "Touches:").join("\n");
+  const v2 = /^<!--\s*template:\s*spec v2\s*-->/.test(lf(text)); // v2: the `## Touches` section; v1: the `Touches:` field
+  const touches = (v2 ? lines.filter((one) => one.section === "Touches").map((one) => one.line) : blocksOf(lines, "Touches:")).join("\n");
   const claims = [...blocksOf(lines, "Created / changed:"), touches, ...lines.filter((one) => one.section.startsWith("Migration")).map((one) => one.line)].join("\n");
   return { files: unique(filesIn(touches)), depends: unique(dependsIn(lines)), formats: unique(formatsIn(claims)) };
 }

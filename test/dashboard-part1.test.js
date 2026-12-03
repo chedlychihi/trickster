@@ -145,7 +145,8 @@ const groups = (html) => {
 // rewritten for #342 (final-board.html, its sidebar): one flat list, Board, Inbox, To-do list, Checks, Runs, What changed;
 // no More fold; the pages that hide on a phone are marked `wide`
 test("the sidebar is one list (Board, Inbox, To-do list, Codex, Checks, Runs, What changed), no More fold; the shown page is lit", async (t) => {
-  const { main, more } = groups(await page(t, {}, "/checks"));
+  // Codex on by config, not by a `codex` found on this machine's PATH ("auto")
+  const { main, more } = groups(await page(t, { codex: { enabled: true } }, "/checks"));
   assert.equal(more, null, "no More fold");
   const hrefs = [...main.matchAll(/<a class="nav[^"]*" href="([^"]+)"/g)].map((hit) => hit[1]);
   assert.deepEqual(hrefs, ["/", "/#inbox", "/todo", "/codex", "/checks", "/runs", "/changes"], "Codex inbox when Codex is on");

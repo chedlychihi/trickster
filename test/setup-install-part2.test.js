@@ -235,10 +235,10 @@ test("the shim outside a project says so and fails", (t) => {
 const RUNNER_SRC = path.join(ROOT, "scripts", "install", "shim-run.js");
 const STALE = 'process.stderr.write("OLD-RUNNER\n"); process.exitCode = 1;\n';
 /** A home whose shim was installed by an older version: its runner stale. Returns { home, file, runner } */
-function staleShim(t) {
+function staleShim(t, platform = process.platform) {
   const home = temp(t);
   const reg = fakeRegistry(null);
-  const { file, dir } = shim().installShim({ home, registry: reg, broadcast: reg.broadcast });
+  const { file, dir } = shim().installShim({ home, platform, registry: reg, broadcast: reg.broadcast });
   const runner = path.join(dir, "trickster-shim.js");
   fs.writeFileSync(runner, STALE);
   return { home, file, runner };
@@ -248,7 +248,7 @@ const cli = (cwd, args, home) => spawnSync(process.execPath, [path.join(ROOT, "b
 const untouched = { get() { throw new Error("the user Path was read"); }, set() { throw new Error("the user Path was written"); } };
 
 test("refreshShim re-copies the runner of an installed shim without reading or writing the user Path", (t) => {
-  const { home, file, runner } = staleShim(t);
+  const { home, file, runner } = staleShim(t, "win32"); // the Windows shim on every system: refresh never touches the Path
   const shimBytes = fs.readFileSync(file, "utf8");
   shim().refreshShim({ home, platform: "win32", registry: untouched, broadcast: () => { throw new Error("broadcast"); } });
   assert.equal(fs.readFileSync(runner, "utf8"), fs.readFileSync(RUNNER_SRC, "utf8"), "the runner is the package's");
