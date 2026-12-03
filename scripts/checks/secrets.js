@@ -139,4 +139,21 @@ function scanSecrets(root, { paths = [], staged = paths.length === 0 } = {}) {
 const hitLine = ({ file, line, rule }) => `${file}:${line}: ${rule}`;
 const skippedLine = (file) => `skipped (over ${SIZE_CAP / 1024 / 1024} MB, not scanned): ${file}`;
 
-module.exports = { SIZE_CAP, scanText, scanSecrets, hitLine, skippedLine, isEnvFile };
+/** Saved tool output uses the scan's rules too; remove credentials before any clipping. */
+function scrub(text, env = process.env) {
+  let clean = String(text ?? "")
+    .replace(/\x1b\][\s\S]*?(?:\x07|\x1b\\)/g, "")
+    .replace(/(?:\x1b\[|\x9b)[0-?]*[ -/]*[@-~]/g, "")
+    .replace(/\x1b[@-_]/g, "")
+    .replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, "");
+  for (const [name, value] of Object.entries(env)) {
+    if (value && /secret|token|password|passwd|api.?key|private.?key|credential|authorization/i.test(name)) clean = clean.split(value).join("[redacted]");
+  }
+  clean = clean.replace(/-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----|$)/g, "[redacted]")
+    .replace(/\b([a-z][a-z0-9+.-]*:\/\/)[^\s/@]+@/gi, "$1[redacted]@")
+    .replace(/\b(?:authorization|proxy-authorization|cookie|set-cookie|x-api-key)\s*[:=][^\r\n]*/gi, "[redacted header]")
+    .replace(/\bBearer\s+[^\s"']+/gi, "[redacted header]");
+  return clean.split(/\r?\n/).map((line) => RULES.some(([, pattern]) => pattern.test(line)) ? "[redacted]" : line).join("\n");
+}
+
+module.exports = { SIZE_CAP, scanText, scanSecrets, hitLine, skippedLine, isEnvFile, scrub };

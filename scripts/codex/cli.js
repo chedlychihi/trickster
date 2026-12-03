@@ -27,7 +27,9 @@ async function confirmed(id, yes, { err, isTTY, ask }, what = "collect") {
 }
 
 async function main(args, { root = process.cwd(), env = process.env, out = console.log, err = console.error,
-  isTTY = Boolean(process.stdin.isTTY && process.stderr.isTTY), ask = askTerminal } = {}) {
+  isTTY = Boolean(process.stdin.isTTY && process.stderr.isTTY), ask = askTerminal } = {}, cause) {
+  const writeError = err;
+  if (cause) err = (line) => { cause.reason = String(line); cause.output = `${cause.output || ""}${line}\n`; writeError(line); };
   try {
     const config = loadConfig(root) || withDefaults({});
     if (!settings(config, env).enabled) { out("Codex is off; nothing done."); return 0; }
@@ -45,7 +47,12 @@ async function main(args, { root = process.cwd(), env = process.env, out = conso
     else if (done.state === "red") { err(`Codex red: ${done.reason}; report ${done.report}`); return 1; }
     else out(`Codex ${done.state}: #${done.id}, ${done.branch}; worktree ${done.worktree}; report ${done.report}`);
     return 0;
-  } catch (error) { err(`trickster codex: ${error.message}`); return 1; }
+  } catch (error) {
+    if (cause) Object.assign(cause, { reason: error.reason || error.message, output: error.output });
+    err(`trickster codex: ${error.message}`); return 1;
+  }
 }
 
-module.exports = { main, WARNING };
+module.exports = { main: (args, opts = {}) => args[0] === "collect"
+  ? require("../lib/causes").withCause(opts.root || process.cwd(), { command: "codex collect", story: args[1] }, (cause) => main(args, opts, cause), { err: opts.err })
+  : main(args, opts), WARNING };

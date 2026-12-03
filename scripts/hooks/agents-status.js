@@ -60,6 +60,7 @@ function storyIn(prompt, items, { done = false } = {}) {
 }
 
 const entryFor = (role, story, since, more = {}) => ({ role, job: clip(`#${story.id} ${story.title || ""}`, 40), since, ...more });
+const refusalCause = (ctx, reason, story = null) => { ctx.cause = { command: HOOK, reason, story }; };
 
 function start(input, ctx) {
   // no subagent_type: Claude Code's general-purpose agent (#386)
@@ -68,7 +69,7 @@ function start(input, ctx) {
   if (["builder", "test-writer", "codex"].includes(role)) {
     const mode = require("../lib/workflow-mode");
     try { mode.currentMode(ctx.root, ctx.store.config); } catch { /* an unreadable mode never blocks */ }
-    if (mode.awayEndedAt(ctx.root)) { process.stderr.write("Blocked: Away's time is up: nothing new starts until the owner is back (their next message clears this)\n"); return 2; }
+    if (mode.awayEndedAt(ctx.root)) { const why = "Away's time is up: nothing new starts until the owner is back"; process.stderr.write(`Blocked: ${why} (their next message clears this)\n`); refusalCause(ctx, why); return 2; }
   }
   const prompt = input.tool_input?.prompt || "";
   const since = new Date(ctx.now).toISOString();
@@ -77,11 +78,12 @@ function start(input, ctx) {
     const why = `a ${role} start names no story: its brief is \`trickster story card brief <id>\` ("Job card on story #<id>, branch <b>"), so the tests-first gate can check it`;
     process.stderr.write(`Blocked: ${why}\n`);
     lib.problem(ctx, null, "brief-refused", role, why);
+    refusalCause(ctx, why);
     return 2;
   }
   if (!story) { edit(ctx, (entries) => [...entries, { role, job: clip(input.tool_input?.description || role, 60), since }]); return 0; }
   const refusal = BUILDS.includes(role) ? gateRefusal(ctx.store, story, { for: role }) : null;
-  if (refusal) { process.stderr.write(`Blocked: ${refusal}\n`); lib.problem(ctx, story.id, "brief-refused", role, refusal); return 2; }
+  if (refusal) { process.stderr.write(`Blocked: ${refusal}\n`); lib.problem(ctx, story.id, "brief-refused", role, refusal); refusalCause(ctx, refusal, story.id); return 2; }
   // a builder or test-writer start over an in-flight cap: refused, naming the cap and the stories in flight; the cap fact keeps the story in To do
   const held = ["builder", "test-writer"].includes(role) ? require("../story/mains").heldBy(ctx.store.read(), story, ctx.store.config) : null;
   if (held) {
@@ -89,11 +91,12 @@ function start(input, ctx) {
     const why = `#${story.id} is held by ${held.cap} (${held.reason}): finish one in flight first, or raise stories.caps.${held.cap} in trickster.config.json`;
     process.stderr.write(`Blocked: ${why}\n`);
     lib.problem(ctx, story.id, "brief-refused", role, why);
+    refusalCause(ctx, why, story.id);
     return 2;
   }
   // #420 Part 1: a reviewer starts on a built story only at a head with a green light check (review-gate.js)
   const gate = require("./review-gate").atStart(ctx, { role, story, prompt });
-  if (gate?.refused) { process.stderr.write(`Blocked: ${gate.refused}\n`); lib.problem(ctx, story.id, "brief-refused", role, gate.refused); return 2; }
+  if (gate?.refused) { process.stderr.write(`Blocked: ${gate.refused}\n`); lib.problem(ctx, story.id, "brief-refused", role, gate.refused); refusalCause(ctx, gate.refused, story.id); return 2; }
   if (gate?.failed) failed(ctx, gate.failed);
   // the brief's `Lens: <name>` line (a risky route's lens review): its verdict's lens= must equal it (agent-gates.js)
   const lens = /^Lens:[ \t]*([a-z][a-z0-9-]{0,39})[ \t]*$/m.exec(prompt)?.[1];
@@ -176,11 +179,13 @@ function tool(input, ctx) {
 
 function stop(input, ctx) {
   if (!input.agent_id && !input.agent_type) return 0;
+  ctx.cause = { command: "agents-status stop", reason: "agent stopped", output: input.last_assistant_message || "agent stopped" };
   // The entry off first: whatever fails after it, the agent never stays on the list
   let mine = null;
   edit(ctx, (entries) => { mine = entryOf(entries, input) || null; return mine ? entries.filter((entry) => entry !== mine) : null; });
   const ref = mine ? jobId(mine.job) : storyOfAgent(input, ctx);
   const id = Number(String(ref ?? "").replace(/^[a-z]-/, "")) || null;
+  ctx.cause.story = id;
   // the run log (switch part D): one row per agent's end; a failure is a hook-failed fact, never a failed stop
   try { require("../lib/agent-runs").appendAgentRun({ state: ctx.store.dir, config: ctx.store.config }, { input, mine, story: id, report: mine?.report || firstLine(input.last_assistant_message), now: ctx.now }); } catch (error) { failed(ctx, error); }
   if (!id) return 0;
@@ -209,6 +214,8 @@ function stop(input, ctx) {
   // the retro intake's signals (#395): the findings and the CHANGES rounds
   for (const one of bad) lib.problem(ctx, id, "fact-line", one.kind, `${one.line}: ${one.why}`);
   if (parsed.verdict?.verdict === "CHANGES" && /reviewer$/.test(role)) lib.rounds(ctx, id, role, parsed.verdict.sha, before);
+  if (bad.length) ctx.cause.reason = bad.map((one) => `${one.kind}: ${one.why}`).join("; ");
+  else if (parsed.verdict) ctx.cause.reason = `agent stopped: ${parsed.verdict.verdict}`;
   return 0;
 }
 
@@ -229,7 +236,10 @@ function main() {
     ctx = { root, store, now: Number(process.env.TRICKSTER_HOOK_NOW) || Date.now(), agentsFile: path.join(store.dir, "agents-active.json") };
   } catch { return 0; } // a bad config: doctor names it; the session is never blocked for it
   const handlers = { PreToolUse: input.tool_name === "Agent" ? start : null, PostToolUse: tool, SubagentStart: begin, SubagentStop: stop };
-  try { return handlers[input.hook_event_name]?.(input, ctx) ?? 0; } catch (error) { failed(ctx, error); return 0; } finally { lib.flush(ctx); }
+  try { return handlers[input.hook_event_name]?.(input, ctx) ?? 0; } catch (error) { failed(ctx, error); return 0; } finally {
+    lib.flush(ctx);
+    try { if (ctx.cause) require("../lib/causes").hookCause(input, ctx.cause.command, ctx.cause.reason, ctx.cause); } catch { process.stderr.write("cause: could not save the cause record\n"); }
+  }
 }
 
 if (require.main === module) process.exitCode = main();

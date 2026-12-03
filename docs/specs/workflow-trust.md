@@ -120,7 +120,8 @@ command; release automation. Open questions: none.
    truncated read still shows it. Nothing is re-run to explain a red.
    - Safe write: after the decision is made and printed, in its own try/catch (one stderr line on failure); a failed
      write never changes the exit code or output; in `stop` it is the last step, after the facts. `fs` only; id
-     `<ms>-<uuid>` from the writer; log capped to its 64 KB tail, records capped per hour; pruning at session start.
+     `<ms>-<uuid>` from the writer; log capped to its 64 KB tail, at most 500 records in the last hour; pruning at
+     session start. Hooks pass the saved line to `trickster hook`, which prints it last; a direct run keeps stderr.
    - Scrub first: `command`, `reason`, the log and the `cause:` line go through the secret scan's scrub (env values,
      header values, `user:pass@`, token shapes) with control and ANSI characters stripped; a refusing hook records
      its label and rule, never the raw command; the log is owner-only where the OS allows.
@@ -256,4 +257,4 @@ after #448); (d) value 7; (e) value 4; (f) value 8; (g) value 1 ((d), (g) after 
 
 Spec agreed 03-12; security rounds 1-2 settled (must-fix and highs applied, lows in Known limits). Pushed back: H1
 (cwd first): a subagent's cwd is often the parent's worktree (#327), so the story branch wins (S17.2); L3: the gate
-refuses instead (S20). Next: tests first for part (a); the build's security review checks round 2.
+refuses instead (S20). Part (a): tests first 45dac40 (17/23 failing), built, 23/23; its security review checks round 2.

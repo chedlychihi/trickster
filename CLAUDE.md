@@ -47,7 +47,8 @@ PowerShell may block npm scripts: `npm.cmd` / `npx.cmd`. Node >= 22, no dependen
 - A flow a person uses (install, update, the dashboard, a command) gets one real run before it counts as done. Do it
   the way that person would: from the tag, through Claude Code, and in a fresh repo for an install. Tests through a fake
   terminal never replace it. Reviews also check the spec against how comparable tools do it.
-- Corrections: fix the rule where it lives (this file or the spec) in the same turn.
+- Corrections: fix the rule here or in the spec now. Read a red from its saved cause, never by re-running;
+  fix roots in the product on the owning story, not patches.
 
 ## Code rules
 

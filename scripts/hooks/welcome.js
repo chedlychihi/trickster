@@ -66,6 +66,10 @@ async function main() {
   const root = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
   const config = require("../lib/config").loadConfig(root);
   if (!config) return;
+  try {
+    const { pruneCauses, causeTrust } = require("../lib/causes");
+    pruneCauses(causeTrust(root), { retentionDays: config.state.retentionDays });
+  } catch { process.stderr.write("cause: could not prune cause records\n"); }
   const dir = require("../lib/main-checkout").stateDir(root, { config });
   const setup = require("./setup-check").startSetupCheck({ root, state: dir, mode: require("../lib/workflow-mode").currentMode(root, config), budgetMs: SETUP_BUDGET_MS }).catch(() => ({}));
   // the probes and the setup check run side by side: the worst case is the slowest one, not their sum

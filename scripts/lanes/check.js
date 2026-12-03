@@ -138,6 +138,8 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     const red = results.filter((item) => item.status === "red").map((item) => ({ lane: item.name, test: require("../lib/failing-tests").failing(item.output)[0] || item.reason }));
     ctx.redLanes = red.map((one) => one.lane);
     appendRun(ctx, "check", { sha: before.sha, lanes: names, status: code === 0 ? "green" : stopped ? "stopped" : "red", reason, started, red, story: opts.story });
+    if (ctx.cause) Object.assign(ctx.cause, { head: before.sha, output: results.map((item) => item.output || "").join("\n"),
+      ...(code && red.length ? { reason: `lane ${red.map((one) => one.lane).join(", ")} failed` } : {}) });
   }
 }
 
@@ -153,9 +155,11 @@ async function audited(ctx, opts) {
 }
 
 // #375: a check run on its own takes a heavy slot like ship and Codex; ship's own check (runCheck) runs inside ship's slot
-async function main(args, cwd = process.cwd()) {
+async function main(args, cwd = process.cwd(), cause) {
   const opts = options(args);
   const ctx = context(cwd);
+  ctx.cause = cause;
+  cause.story = opts.story;
   const { acquireHeavy, holdsSlot } = require("../lib/heavy-slot");
   // started under a slot holder (ship's custom localCheck, a Codex agent) that holds a slot of this lock folder: its slot
   // covers this check, never a wait on it; a marker naming any other process is ignored
@@ -168,4 +172,5 @@ async function main(args, cwd = process.cwd()) {
   try { return (await audited(ctx, opts)) || (await runCheck(ctx, opts)).code; } finally { await slot.release(); }
 }
 
-module.exports = { main, runCheck };
+module.exports = { main: (args, cwd = process.cwd()) => require("../lib/causes").withCause(cwd,
+  { command: "check" }, (cause) => main(args, cwd, cause)), runCheck };

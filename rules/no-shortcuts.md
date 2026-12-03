@@ -18,6 +18,8 @@ doctor`, keeps the project's own rows).
 | "The reviewer found it, so I change it" | Check each finding against the code first; a wrong one is pushed back with evidence (file:line). |
 | "The agent said done" | The diff, the commit order and one test run say it, never the report (yours included). |
 | "That process will end on its own" | Every process you started is stopped before the report ("Processes left: none"). |
+| "I'll re-run it to see why it failed" | Read the saved cause record; a cause not saved is a product bug. |
+| "A quick patch for tonight" | Fix the root in the product, on the owning story. |
 
 ## Proof before "done"
 
