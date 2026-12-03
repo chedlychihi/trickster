@@ -32,4 +32,7 @@ exist, nothing created them and nothing said so. Q&A 03-12, all recommended.
 
 ## Status
 
-03-12: specced; tests first: the branch's "Tests first: #647" commit; building.
+03-12: built. Setup and update create missing template outlines; welcome and doctor name missing files with the
+owner-only line filtered by identity. The skills require the split table and the owner's yes. Regression tests cover
+preserved bytes, unsafe paths, interrupted creation and a competing writer; a fresh-repo run through this checkout's
+CLI created both playbooks.

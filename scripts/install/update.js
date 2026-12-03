@@ -23,6 +23,7 @@ const { loadOverrides, coreFile } = require("../lib/overrides");
 const { defaultSource, checkSource, tagCommit, fetchTag, differences } = require("./source");
 const { backUp, restore, backups, prune, markRunning, finished, recoverRunning } = require("./backup");
 const { prepareSettings, SETTINGS } = require("./plugin-settings");
+const { playbooks } = require("../lib/playbooks");
 
 const ROOT = path.join(__dirname, "..", "..");
 const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
@@ -88,6 +89,7 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync } =
   if (!isRelease(VERSION) && raw.channel !== "dev") refuse(`trickster ${VERSION} is a dev version and ${CONFIG_FILE} channel is ${raw.channel ?? "release"} (the default): a release project moves to releases only; set "channel": "dev" to take dev versions. Nothing changed.`);
   const stateName = raw.state?.dir ?? ".trickster";
   if (!isInside(stateName)) refuse(`${CONFIG_FILE}: state.dir must be a relative folder inside the main checkout`);
+  playbooks(where.top, withDefaults(raw)); // refuse unsafe destinations before recovery, staging or config writes
   const state = path.join(where.main, stateName);
   if (recoverRunning(state, configFile, out)) return updateNow(root, { source, out, rename }); // from the restored config
   clearStaging(path.join(state, "pkg"));
@@ -96,6 +98,7 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync } =
   const from = dev ? devVersion(state) ?? VERSION : /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(raw.trickster) ? raw.trickster : VERSION;
   const moveCurrent = () => { if ((raw.channel ?? "release") === "dev") writeJson(path.join(state, "pkg", CURRENT), { version: VERSION, at: new Date().toISOString() }); };
   if (goBack(state, readJson(path.join(state, MARKER), {}), out) && verifyCopy(state, VERSION).version === VERSION && (dev || from === VERSION)) {
+    for (const { file } of playbooks(where.top, withDefaults(raw), { create: true })) out(`Created ${file}: commit this project's playbook`);
     prepareSettings(where.top, VERSION, raw.channel)();
     moveCurrent();
     const refreshed = refreshGitHooks(state, path.join(state, "pkg", `v${VERSION}`));
@@ -143,6 +146,7 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync } =
     next.trickster = next.channel === "dev" ? "dev" : VERSION; // the dev pin: the exact version is current.json's
     const errors = validateConfig(next);
     if (errors.length) refuse(`the migrated ${CONFIG_FILE} is not valid: ${errors.join("; ")}`);
+    for (const { file } of playbooks(where.top, withDefaults(next), { create: true })) out(`Created ${file}: commit this project's playbook`);
     for (const step of MIGRATIONS.filter((one) => one.to > (marker.format ?? 1) && one.state)) { step.state(state); if (typeof step.notice === "string" && !notices.includes(step.notice)) notices.push(step.notice); }
     for (const step of REPAIRS.filter((one) => one.state)) { const notice = step.state(state); if (notice) notices.push(notice); }
     if (fs.existsSync(copy)) rename(copy, aside);

@@ -104,6 +104,7 @@ function doctor() {
       const { loadOverrides, overrideLines } = require("../scripts/lib/overrides");
       const loaded = loadOverrides(state.top, config);
       lines.push(...overrideLines(loaded, VERSION));
+      lines.push(...require("../scripts/checks/doctor").playbookNotes(state.top, config));
       lines.push(...require("../scripts/checks/doctor").referenceNotes(state.top, config));
       lines.push(...require("../scripts/checks/doctor").laneNotes(state.top, config));
       lines.push(...require("../scripts/checks/doctor").tagNotes(state.top, config));

@@ -7,6 +7,18 @@ description: "Use when the user types /trickster:update, asks to update or upgra
 
 The whole update runs from this chat, with no terminal step. One command moves the plugin and then the pinned copy.
 
+Inspect `CLAUDE.md` for working rules. If present, show a table of its actual lines grouped by the proposed split:
+
+| Split | Destination | What belongs there |
+| --- | --- | --- |
+| stays | CLAUDE.md | Project facts and hard rules |
+| team | Team playbook (`playbook.team`) | Shared working rules |
+| owner | Owner playbook (`playbook.owner`) | The owner's own workflow |
+
+Ask through the question tool and move lines only on the owner's explicit yes. Without that yes, keep every line in
+place. The update code never edits CLAUDE.md for this; missing playbooks are created from their template outlines,
+and existing ones are left byte for byte. New corrections go to their home under `playbook-loop`.
+
 1. **Which version.** Run `trickster --version` (the plugin's version) and read `trickster` in `trickster.config.json`
    (the pin). The target is the newest release tag (`git ls-remote --tags` of the plugin's repository, or the version
    the owner named); a project with `channel: "dev"` takes the newest tag, dev tags (`v<next>-dev.<N>`) included, and
@@ -40,6 +52,7 @@ The whole update runs from this chat, with no terminal step. One command moves t
    re-register fallback runs when the plugin is still on the old version. When the command exits 1, name its last
    `FAIL` line, and run it again (it starts from the first step and repeats nothing already done).
 4. **Then:**
+   - Include any newly created playbooks in the project's PR; the command names each one it creates.
    - Tell the owner to reload plugins (`/reload-plugins`, or a new session): the running session still has the old
      plugin loaded. You cannot run slash commands for them.
    - When the update prints `commit trickster.config.json and .claude/settings.json in a PR`, say what to commit:
