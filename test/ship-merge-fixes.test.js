@@ -1,5 +1,5 @@
 // Fix round of story #82 after its real run (docs/specs/ship-merge.md): a new file's findings count from 0 in the
-// merge gate's audit, and a pending PR check never merges (required or not). Fixture: test/helpers/merge-gate.js.
+// merge gate's audit, and a pending required PR check never merges (#445: a non-required one is not waited for). Fixture: test/helpers/merge-gate.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { gating } = require("./helpers/merge-gate");
@@ -53,15 +53,15 @@ test("a saved green check of another sha than the version head's parent is never
   assert.deepEqual(p.ran().sort(), ["A", "B"]);
 });
 
-test("a pending PR check is never merged over: refused with no required checks, with the check required or not", (t) => {
-  for (const required of [undefined, ["test"], ["other"]]) {
+test("a pending PR check refuses only when it is a required one; a pending non-required check or none required merges (#445)", (t) => {
+  for (const [required, merges] of [[undefined, true], [["lint"], true], [["test"], false]]) {
     const p = gating(t, required ? { prGate: { requiredChecks: required } } : {});
     p.commit("A/input.txt", "two"); p.publish();
     put(p.dir, "github.json.checks", JSON.stringify({ 1: [ci("test", "pending"), ci("lint", "pass")] }));
     const run = p.merge();
-    assert.equal(run.status, 1, `required ${JSON.stringify(required)}: ${p.say(run)}`);
-    assert.match(run.stderr, /pending/);
-    assert.equal(p.merged(), false); assert.equal(read(p.file)[0].state, "OPEN");
+    assert.equal(run.status, merges ? 0 : 1, `required ${JSON.stringify(required)}: ${p.say(run)}`);
+    assert.equal(p.merged(), merges); assert.equal(read(p.file)[0].state, merges ? "MERGED" : "OPEN");
+    if (!merges) assert.match(run.stderr, /pending/);
   }
 });
 

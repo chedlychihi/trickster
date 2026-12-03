@@ -82,3 +82,9 @@ test("the secret scan still runs first and refuses, before the lint", T, async (
   assert.match(refused.stderr, /check-secrets/);
   assert.doesNotMatch(refused.stderr, /260/, "the lint is not reached");
 });
+
+test("lintFile (#638): the root CHANGELOG.md has no line limit; docs/notes.md and docs/CHANGELOG.md keep 260", () => {
+  assert.deepEqual(problems("CHANGELOG.md", lines(400)), []);
+  assert.equal(problems("docs/notes.md", lines(400)).length, 1);
+  assert.equal(problems("docs/CHANGELOG.md", lines(400)).length, 1);
+});
