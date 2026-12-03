@@ -42,9 +42,11 @@ test("a running agent's stop still works while awayEndedAt is set (it finishes i
   assert.equal(run("agents-status", p, { hook_event_name: "SubagentStop", agent_type: "builder", agent_id: "a1", last_assistant_message: "DONE: built" }).status, 0);
 });
 
-test("awayEndedAt that is garbage, in the future or 48 h old blocks nothing", (t) => {
+test("awayEndedAt that is garbage or in the future blocks nothing; one 48 h old still blocks (no lapse, #448 value 4)", (t) => {
   const p = owned(t);
-  for (const value of ["x", "9999-12-31T00:00:00Z", hoursAgo(48)]) { set(p, "trickster.awayEndedAt", value); assert.equal(start(p, "test-writer").status, 0, value); }
+  for (const value of ["x", "9999-12-31T00:00:00Z"]) { set(p, "trickster.awayEndedAt", value); assert.equal(start(p, "test-writer").status, 0, value); }
+  set(p, "trickster.awayEndedAt", hoursAgo(48));
+  assert.equal(start(p, "test-writer").status, 2, "48 h old: held until the owner's next prompt");
 });
 
 test("the user's next prompt (even a quick answer) clears awayEndedAt and says the summary waited; a not-the-user frame does not", (t) => {
@@ -101,6 +103,51 @@ test("fact-guard refuses a subagent touching Away's end marker, its mode keys or
   assert.equal(guard(p, "git config --remove-section trickster", false).status, 0, "the main conversation may");
 });
 
+test("value 4 (#448): fact-guard refuses a subagent's git config of awayStarted, quoted, split and in PowerShell", (t) => {
+  const p = owned(t);
+  for (const command of ["git config --local trickster.awayStarted 2099-01-01T00:00:00Z", 'git config --unset "trickster.awayStarted"', 'git config "trickster.away""Started" x',
+    "git config trickster.away\\Started x", "& git config --local trickster.awayStarted ([DateTime]::Now)"]) {
+    const r = guard(p, command);
+    assert.equal(r.status, 2, command);
+    assert.match(r.stderr, /owner's/, command);
+  }
+  assert.equal(guard(p, "git config trickster.awayStarted x", false).status, 0, "the main conversation is not covered (Known limits)");
+});
+
+const write = (p, tool, file, agent = true) => run("fact-guard", p, { hook_event_name: "PreToolUse", tool_name: tool, ...(agent ? { agent_id: "a1", agent_type: "builder" } : {}), tool_input: { file_path: file, content: "[trickster]\n\tmode = away\n", old_string: "a", new_string: "b" } });
+
+test("value 4 (#448): the Write|Edit matcher sends fact-guard a subagent's .git/config and .git\\config, and allows another file", (t) => {
+  const p = owned(t);
+  const hooks = JSON.parse(require("node:fs").readFileSync(path.join(ROOT, "hooks", "hooks.json"), "utf8")).hooks.PreToolUse;
+  assert.ok(hooks.some((entry) => entry.matcher === "Write|Edit" && entry.hooks.some((one) => /pinned\.js" fact-guard/.test(one.command))), "fact-guard on Write|Edit");
+  for (const tool of ["Write", "Edit"]) {
+    for (const file of [path.join(p.main, ".git", "config"), `${p.main}/.git/config`, `${p.main}\\.git\\config`]) {
+      const r = write(p, tool, file);
+      assert.equal(r.status, 2, `${tool} ${file}`);
+      assert.match(r.stderr, /owner's/, file);
+    }
+    assert.equal(write(p, tool, path.join(p.main, "src", "app.js")).status, 0, `${tool}: another file`);
+    assert.equal(write(p, tool, path.join(p.main, "notes.md")).status, 0, `${tool}: content naming the keys is not the path`);
+    assert.equal(write(p, tool, path.join(p.main, ".git", "config"), false).status, 0, `${tool}: the main conversation is not covered`);
+  }
+});
+
+test("value 4 (#448): Write|Edit of .git/config through `..` or an 8.3 short name is refused; .git/config.bak and a sibling stay allowed", (t) => {
+  const p = owned(t);
+  const git = path.join(p.main, ".git");
+  const short = process.platform === "win32" ? spawnSync("cmd", ["/c", "for", "%I", "in", `("${git}")`, "do", "@echo", "%~sI"], { encoding: "utf8", windowsHide: true }).stdout.trim() : "";
+  // the platform separator: a backslash is no separator on Linux (a literal file name there), so the backslash form runs only on win32
+  const sneaky = [[git, "hooks", "..", "config"].join(path.sep),`${git}/worktrees/x/../../config`, `${git}/hooks/../config`, ...(short && short !== git ? [path.join(short, "config")] : [])];
+  for (const tool of ["Write", "Edit"]) {
+    for (const file of sneaky) {
+      const r = write(p, tool, file);
+      assert.equal(r.status, 2, `${tool} ${file}`);
+      assert.match(r.stderr, /owner's/, file);
+    }
+    for (const file of [path.join(git, "config.bak"), path.join(git, "configs", "x"), path.join(git, "hooks", "..", "info", "exclude")]) assert.equal(write(p, tool, file).status, 0, `${tool} ${file}`);
+  }
+});
+
 // --- value 5: only a real return ends Away --------------------------------------------------------------------
 
 const BRIEF = ("Brief: build the thing.\n" + "A line of the brief with detail.\n").repeat(20).slice(0, 600);
@@ -115,7 +162,7 @@ test("stillAway: only a whole-message back, stop away or normal mode ends Away; 
   for (const text of KEEP) assert.equal(stillAway(text, { workRequest: false }), true, text);
   for (const text of END) assert.equal(stillAway(text, { workRequest: false }), false, JSON.stringify(text.slice(0, 40)));
   assert.equal(stillAway("please fix the README", { workRequest: true }), true, "the hook's work-request reading no longer ends Away");
-  assert.equal(stillAway({ not: "a string" }, {}), false, "no throw, ends");
+  assert.equal(stillAway({ not: "a string" }, {}), true, "no throw; a non-string keeps Away (#448 value 5)");
   assert.equal(stillAway("a".repeat(10e6), {}), true, "a 10 MB prompt is not a 'back' (bounded by the test's timeout)");
 });
 

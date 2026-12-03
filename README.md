@@ -46,7 +46,9 @@ the ready PRs. Modes (say the word to switch):
 - **Light**: one story at a time, built by the main conversation.
 - **Normal** (default): up to 2 builder agents at once.
 - **Turbo**: every free slot proposed at once.
-- **Away**: you leave; Claude works an agreed plan for a set time and never merges a single PR (a merge train may).
+- **Away**: you leave; Claude works on unattended and never merges a single PR (a merge train may). Say "night" (or
+  pick a length) for the block and a plan with an end time, or "away" / "brb" to keep the current plan going (at most
+  24 h).
 
 ### The daily loop
 
@@ -55,7 +57,7 @@ the ready PRs. Modes (say the word to switch):
 2. Answer its questions ("Needs you": merges, specs, triage) with the buttons.
 3. Watch the Board while agents build, review and ship.
 4. Leaving? Say "going afk" or "done for today": Claude runs the Needs-you block, then offers Away for 1 h / 3 h / 5 h /
-   until morning. Say "back" when you return.
+   until morning. Say "back", "stop away" or "normal mode" when you return; any other message keeps Away.
 
 ### Examples
 

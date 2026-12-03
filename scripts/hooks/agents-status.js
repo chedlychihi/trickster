@@ -69,7 +69,7 @@ function start(input, ctx) {
   if (["builder", "test-writer", "codex"].includes(role)) {
     const mode = require("../lib/workflow-mode");
     try { mode.currentMode(ctx.root, ctx.store.config); } catch { /* an unreadable mode never blocks */ }
-    if (mode.awayEndedAt(ctx.root)) { const why = "Away's time is up: nothing new starts until the owner is back"; process.stderr.write(`Blocked: ${why} (their next message clears this)\n`); refusalCause(ctx, why); return 2; }
+    if (mode.awayEndedAt(ctx.root, Date.now(), { lapse: false })) { const why = "Away's time is up: nothing new starts until the owner is back"; process.stderr.write(`Blocked: ${why} (their next message clears this)\n`); refusalCause(ctx, why); return 2; }
   }
   const prompt = input.tool_input?.prompt || "";
   const since = new Date(ctx.now).toISOString();

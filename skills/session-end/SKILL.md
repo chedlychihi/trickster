@@ -28,7 +28,7 @@ Leave the story list as the whole state: the next session runs `orchestrate` and
    state: specs agreed, branches built, PRs merged) and "Next: …" (the first thing to do on resuming). The next
    `orchestrate` prints it first (a checkpoint saved by a compact is printed after it, only when it is newer).
    Then one line to the user: "Session saved: /clear, then orchestrate".
-6. **Learn** (after the save, so a failure loses nothing; Away and Night too, asking nothing). Run `trickster story
+6. **Learn** (after the save, so a failure loses nothing; in Away too, asking nothing). Run `trickster story
    learn`; a single "Learn: …" line means nothing to read. Else give its JSON, inline, to agent
    `trickster:prompt-reader` in the background, and pass on its first-run line. Wait `learn.timeoutSeconds` (60 s); past it, stop the agent, remove the
    pack (`<state>/tmp/learn-<hash>.json`) and say "Learn: skipped". Its JSON answer goes into a scratchpad file for
