@@ -15,6 +15,10 @@ exist, nothing created them and nothing said so. Q&A 03-12, all recommended.
 4. A configured playbook that is missing gets one line at session start and one `trickster doctor` note, each naming the
    file: `Playbook missing: <file>: run trickster update`. The owner playbook's line shows on the owner's clone only.
 5. This repo's own playbooks are written in this change; the owner's workflow rules move there from private memory.
+6. (Owner 03-12) Every project gets the same split: CLAUDE.md keeps project facts and hard rules; working rules go to
+   the team playbook, the owner's own workflow to the owner playbook. When a project's CLAUDE.md holds working rules,
+   `/trickster:setup` and `/trickster:update` show a table (stays / team / owner) and move lines only on the owner's
+   yes; the code never edits CLAUDE.md by itself. New corrections go to the right home (`rules/playbook-loop.md`).
 
 ## Test plan
 
@@ -23,7 +27,9 @@ exist, nothing created them and nothing said so. Q&A 03-12, all recommended.
 - A playbook path outside the project or through a junction writes nothing.
 - Session start and doctor name a missing playbook; with both present neither says anything; a non-owner clone never
   hears of the owner playbook.
+- The setup and update skills describe the split table and the owner's yes; `rules/playbook-loop.md` names what stays
+  in CLAUDE.md; setup (CLAUDE.md with a Workflow section) and update leave CLAUDE.md byte for byte.
 
 ## Status
 
-03-12: specced; building.
+03-12: specced; tests first: the branch's "Tests first: #647" commit; building.
