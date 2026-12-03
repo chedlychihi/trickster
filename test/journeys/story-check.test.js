@@ -8,6 +8,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT } = require("../helpers/project");
+const { onPath } = require("../../scripts/install/analyse");
 const { storyProject, CLI } = require("../helpers/story-mgmt");
 const { shipping, read } = require("../helpers/ship");
 const { openStore } = require("../../scripts/story/store");
@@ -68,17 +69,26 @@ function checked(t, fixture) {
   const bytes = () => ["stories.json", "facts.jsonl"].map((name) => fs.readFileSync(path.join(p.state, name), "utf8"));
   const run = (args, { gh = true } = {}) => {
     const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^path$/i.test(key)));
-    env.PATH = gh ? process.env.PATH ?? process.env.Path : withoutGh();
+    env.PATH = gh ? process.env.PATH ?? process.env.Path : withoutGh(path.join(p.dir, "git only"));
     Object.assign(env, gh ? { TRICKSTER_GH: FAKE_GH, FAKE_GH_FILE: ghFile } : { TRICKSTER_GH: "" });
     return spawnSync(process.execPath, [CLI, "story", ...args], { cwd: p.wt, env, encoding: "utf8", windowsHide: true, timeout: 120000 });
   };
   return { ...p, bytes, story: run, check: (args = [], options) => run(["check", ...args], options) };
 }
 
-/** PATH with every folder holding a gh executable left out (git and the rest stay) */
-function withoutGh() {
+/** PATH with every folder holding a gh executable left out (git and the rest stay); a git that shared gh's folder
+ * (Ubuntu's /usr/bin) is linked (else copied) into `spare`, a folder of its own */
+function withoutGh(spare) {
   const dirs = String(process.env.PATH ?? process.env.Path ?? "").split(path.delimiter).filter(Boolean);
-  return dirs.filter((dir) => !["gh", "gh.exe", "gh.cmd"].some((name) => fs.existsSync(path.join(dir, name)))).join(path.delimiter);
+  const kept = dirs.filter((dir) => !["gh", "gh.exe", "gh.cmd"].some((name) => fs.existsSync(path.join(dir, name))));
+  const git = onPath("git", { ...process.env, PATH: dirs.join(path.delimiter) });
+  if (!git || onPath("git", { ...process.env, PATH: kept.join(path.delimiter) })) return kept.join(path.delimiter);
+  const link = path.join(spare, path.basename(git));
+  fs.mkdirSync(spare, { recursive: true });
+  if (!fs.existsSync(link)) {
+    try { fs.symlinkSync(git, link); } catch (error) { if (error.code !== "EPERM") throw error; fs.copyFileSync(git, link); } // EPERM: no symlink right (Windows)
+  }
+  return [spare, ...kept].join(path.delimiter);
 }
 
 const lines = (stdout) => String(stdout).split(/\r?\n/).filter((line) => line.trim());

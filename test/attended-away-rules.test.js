@@ -152,6 +152,8 @@ function priorityOf(t, mode, extra = {}) {
 // #281: a check lane below normal under a CPU cap timed out load-sensitive tests; Away lowers only agents' own work,
 // never a check, ship or merge lane, whatever modes.awayPriority says
 test("priority: a lane run in Away starts at normal priority, with the default awayPriority below-normal", { timeout: CHECK_HANG + 60000 }, (t) => {
+  // from normal ourselves: a host that starts us below normal (Windows CI, #452) would pass it down to the lane
+  try { os.setPriority(os.constants.priority.PRIORITY_NORMAL ?? 0); } catch { /* raising needs a right on Unix, where we start at normal */ }
   assert.equal(priorityOf(t, "away"), os.constants.priority.PRIORITY_NORMAL ?? 0);
 });
 
