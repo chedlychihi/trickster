@@ -109,6 +109,7 @@ async function startWatcher(root, main, sha) {
   const env = { ...require("../lib/background").backgroundEnv(), [PARENT_ENV]: String(process.pid), TRICKSTER_PARENT_START: await require("../lib/process-start").ownStart() };
   const child = require("node:child_process").spawn(process.execPath, [path.join(__dirname, "..", "..", "bin", "trickster.js"), "story", "watch"], { cwd: root, env, stdio: "ignore", windowsHide: true });
   child.on("error", () => {});
+  require("../lib/background").atNormal(child);
   child.unref();
   require("./self-update").watchPin({ main, running: sha });
 }
