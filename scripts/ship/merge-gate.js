@@ -7,6 +7,7 @@
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { isDeepStrictEqual } = require("node:util");
 const { git } = require("./context");
 const { remoteBase } = require("../lib/branches");
 const Status = require("./status");
@@ -47,12 +48,21 @@ function baseBaselines(root, base) {
   return dir;
 }
 
-/** The single parent of `sha` when `sha` changes nothing but the version files (the dev channel's Version commit), else null */
+/** The single parent of `sha` when only version fields change in parsed version files, else null */
 function versionParent(root, sha) {
   const [, parent, other] = git(root, "rev-list", "--parents", "-n", "1", sha).split(" ");
   if (!parent || other) return null;
   const files = git(root, "diff", "--name-only", "--no-renames", "-z", parent, sha).split("\0").filter(Boolean);
-  return files.length && files.every((file) => VERSION_FILES.includes(file)) ? parent : null;
+  if (!files.length || !files.every((file) => VERSION_FILES.includes(file))) return null;
+  try {
+    const withoutVersion = (ref, file) => {
+      const json = JSON.parse(git(root, "show", `${ref}:${file}`));
+      delete json.version;
+      return json;
+    };
+    const plain = (ref, file) => git(root, "ls-tree", ref, "--", file).startsWith("100644 "); // a link with the same text is not a version file
+    return files.every((file) => plain(parent, file) && plain(sha, file) && isDeepStrictEqual(withoutVersion(parent, file), withoutVersion(sha, file))) ? parent : null;
+  } catch { return null; } // missing files or invalid JSON never carry a parent's results
 }
 
 /** #375: `parent`, or when it has no saved green, a saved green commit with its tree (a behind PR's gated temp merge,
@@ -211,4 +221,4 @@ async function localGate(ctx, gate, pr, options = {}) {
   try { return await runGate(ctx, gate, pr, options); } finally { await slot.release(); }
 }
 
-module.exports = { localGate, clearStaleRefs, auditChanged, VERSION_FILES };
+module.exports = { localGate, clearStaleRefs, auditChanged, VERSION_FILES, versionParent };

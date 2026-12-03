@@ -24,6 +24,8 @@ const { gitIn } = require("./helpers/project");
 /** PR #1: A/input.txt (lane A), a green check of A saved for `checked(parent)`, then a head changing the version files and `extra` */
 function versionHead(t, extra = [], checked = (parent) => parent) {
   const p = gating(t);
+  // #445 part 2a: version-only means the parent has the version files and only `version` changes in them
+  for (const file of ["package.json", ".claude-plugin/plugin.json"]) put(p.wt, file, '{ "version": "0.1.2" }\n');
   const parent = p.commit("A/input.txt", "two");
   save({ trust: p.trust }, checked(parent, p), p.config.lanes.filter((lane) => lane.name === "A"));
   for (const file of ["package.json", ".claude-plugin/plugin.json", ...extra]) put(p.wt, file, '{ "version": "0.1.3" }\n');

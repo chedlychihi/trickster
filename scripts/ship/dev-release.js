@@ -14,7 +14,7 @@ const { git } = require("./context");
 const Status = require("./status");
 const { gh, ghJson } = require("../lib/gh");
 const { readChecks, report, refusal } = require("./pr-checks");
-const { localGate, VERSION_FILES: FILES } = require("./merge-gate");
+const { localGate, versionParent, VERSION_FILES: FILES } = require("./merge-gate");
 const { nextDevVersion } = require("../lib/dev-version");
 const { isProtected, remoteBase } = require("../lib/branches");
 
@@ -97,11 +97,11 @@ async function mergeable(ctx, repo, pr) {
 }
 
 /** The PR's checks once each required name reported and none of its entries is pending; a non-required check is never waited for (#445) */
-async function settled(ctx, repo, number, required, { now = Date.now, sleep = pause } = {}) {
+async function settled(ctx, repo, number, required, { now = Date.now, sleep = pause, pendingOk = false } = {}) {
   const end = now() + 30 * 60000;
   for (;;) {
     const result = readChecks(ctx, repo, number);
-    const waiting = !result.error && required.some((name) => !result.checks.some((one) => one.name === name) || result.checks.some((one) => one.name === name && one.bucket === "pending"));
+    const waiting = !result.error && required.some((name) => !result.checks.some((one) => one.name === name) || (!pendingOk && result.checks.some((one) => one.name === name && one.bucket === "pending")));
     if (!waiting || now() > end) return result;
     await sleep(15000);
   }
@@ -118,7 +118,7 @@ function versionCommit(ctx, gate, repo, pr, onto) {
   return { head: head === pr.headRefOid.toLowerCase() ? pr.headRefOid : head, version };
 }
 
-/** The head to merge and its version: the bump commit, certified (merge gate, status posted, checks waited for) */
+/** The head to merge and its version: the bump commit, certified (merge gate, status posted, checks read) */
 async function devHead(ctx, gate, repo, pr, before) {
   const base = pr.baseRefName || gate.config.branches.base;
   git(ctx.root, "fetch", "--quiet", "origin", `+refs/heads/${base}:${remoteBase(base)}`);
@@ -129,16 +129,18 @@ async function devHead(ctx, gate, repo, pr, before) {
   return { head: await publish(ctx, gate, repo, pr, { head, version, before }), version };
 }
 
-/** Pushes the gated version commit and certifies it on GitHub (status posted, checks waited for); → head */
+/** Pushes and certifies the gated version commit; a version-only head carries its checked parent's required checks */
 async function publish(ctx, gate, repo, pr, { head, version, before }) {
   await mergeable(ctx, repo, pr);
   push(ctx, pr, head, version);
   await shown(ctx, repo, pr.number, head);
   Status.post({ ...ctx, config: gate.config }, head);
   const required = gate.config.prGate.requiredChecks;
-  const checks = await settled(ctx, repo, pr.number, required);
+  const carries = versionParent(ctx.root, head) === pr.headRefOid && !refusal(before, required);
+  // carried checks need only be listed: GitHub creates a fresh head's check runs a moment after the push
+  const checks = await settled(ctx, repo, pr.number, required, { pendingOk: carries });
   report(checks, required);
-  const red = refusal(checks, required, { anyRed: true });
+  const red = refusal(checks, required, { anyRed: true, parentGreen: carries ? required : [] });
   if (red) throw new Error(`${red} (the version commit ${head.slice(0, 7)} is on ${pr.headRefName})`);
   return head;
 }
