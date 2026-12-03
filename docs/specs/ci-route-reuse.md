@@ -187,4 +187,4 @@ that turns red after the last read of value 6 is not seen. The first run after t
 ## Status
 
 03-12: values 10-13 written from the owner's decisions; review round 1 (spec 12, security 23) settled; tests and
-build in 9c-a after values 1-6. Value 13 tests first: <commit>.
+build in 9c-a after values 1-6. Value 13 tests first: d57eed5.

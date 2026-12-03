@@ -15,21 +15,24 @@ function readChecks(ctx, repo, number) {
   return { error: String(run.stderr || `gh exited ${run.status}`).trim().split("\n")[0] };
 }
 
-function report(result) {
+function report(result, required = []) {
   if (result.error) console.log(`PR checks: not read (${result.error})`);
   else if (!result.checks.length) console.log("PR checks: none yet");
-  else for (const one of result.checks) console.log(`PR check ${one.name}: ${one.bucket}`);
+  else for (const one of result.checks) console.log(`PR check ${one.name}: ${one.bucket}${one.bucket === "pending" && !required.includes(one.name) ? " (not required)" : ""}`);
 }
 
-/** The refusal of a merge with a check still running or whose required checks are not all green, or null */
-function refusal(result, required) {
-  // any check still running, required or not: a merge never goes ahead of CI (real run 26-11, story #82)
-  const running = (result.checks || []).filter((one) => one.bucket === "pending").map((one) => `${one.name} pending`);
+/** The refusal of a merge with a required check still running or not green (every entry of a name is read), or null;
+ * anyRed (the final read before the merge) also refuses a failed or cancelled check of any name. A pending non-required check never refuses */
+function refusal(result, required, { anyRed = false } = {}) {
+  const checks = result.checks || [];
+  const of = (name) => checks.filter((one) => one.name === name);
+  const running = required.filter((name) => of(name).some((one) => one.bucket === "pending")).map((name) => `${name} pending`);
   if (running.length) return `PR checks not done: ${running.join(", ")}; merge again when they are done`;
-  if (!required.length) return null;
-  if (result.error) return `PR checks not read (${result.error}); required: ${required.join(", ")}`;
-  const bad = required.map((name) => [name, result.checks.find((one) => one.name === name)?.bucket || "missing"]).filter(([, bucket]) => bucket !== "pass");
-  return bad.length ? `required PR checks not green: ${bad.map(([name, bucket]) => `${name} ${bucket}`).join(", ")}` : null;
+  if (required.length && result.error) return `PR checks not read (${result.error}); required: ${required.join(", ")}`;
+  const bad = required.map((name) => [name, of(name).find((one) => one.bucket !== "pass")?.bucket || (of(name).length ? "pass" : "missing")]).filter(([, bucket]) => bucket !== "pass");
+  if (bad.length) return `required PR checks not green: ${bad.map(([name, bucket]) => `${name} ${bucket}`).join(", ")}`;
+  const red = anyRed ? checks.filter((one) => one.bucket === "fail" || one.bucket === "cancel") : [];
+  return red.length ? `PR checks red: ${red.map((one) => `${one.name} ${one.bucket}`).join(", ")}` : null;
 }
 
 module.exports = { readChecks, report, refusal };

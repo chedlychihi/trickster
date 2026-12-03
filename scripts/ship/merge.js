@@ -67,7 +67,7 @@ function ready(ctx, gate, repo, pr, { approved = false } = {}) {
     throw new Error(`PR head ${pr.headRefOid} has no green ${gate.config.prGate.status} status; run trickster check on that commit`);
   // gh pr checks reads the PR's current head; --match-head-commit refuses a head that moved since pr view
   const checks = readChecks(ctx, repo, pr.number);
-  report(checks);
+  report(checks, gate.config.prGate.requiredChecks);
   const red = refusal(checks, gate.config.prGate.requiredChecks);
   if (red) throw new Error(red);
   const format = checkBody(pr.body, gate.template);
