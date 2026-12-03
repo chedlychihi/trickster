@@ -60,7 +60,8 @@ function versionParent(root, sha) {
       delete json.version;
       return json;
     };
-    return files.every((file) => isDeepStrictEqual(withoutVersion(parent, file), withoutVersion(sha, file))) ? parent : null;
+    const plain = (ref, file) => git(root, "ls-tree", ref, "--", file).startsWith("100644 "); // a link with the same text is not a version file
+    return files.every((file) => plain(parent, file) && plain(sha, file) && isDeepStrictEqual(withoutVersion(parent, file), withoutVersion(sha, file))) ? parent : null;
   } catch { return null; } // missing files or invalid JSON never carry a parent's results
 }
 

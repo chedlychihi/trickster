@@ -147,7 +147,11 @@ async function runGroup(t, prs) {
     const checks = readChecks(ctx, repo, pr.number);
     report(checks, required);
     const red = refusal(checks, required, { anyRed: true, parentGreen });
-    if (red) { console.log(`PR #${pr.number} left the train: ${red}`); t.red = true; continue; }
+    if (red) { // the gated tip held this PR: the later members are rebuilt and gated without it
+      console.log(`PR #${pr.number} left the train: ${red}`); t.red = true;
+      redPr(t, pr, { reason: red });
+      return runGroup(t, members.slice(i + 1));
+    }
     try { mergePr(ctx, repo, pr, head); } catch (error) { throw new Error(`Train: PR #${pr.number} not merged: ${firstLine(error.message)}; the train stops`); }
     lastMerge = ghJson(["pr", "view", String(pr.number), "--repo", repo, "--json", "mergeCommit"], { cwd: root })?.mergeCommit?.oid || null;
     fact(pr, "merged", { pr: pr.number, base: t.base, sha: lastMerge, train: members.length });

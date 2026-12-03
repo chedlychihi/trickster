@@ -97,11 +97,11 @@ async function mergeable(ctx, repo, pr) {
 }
 
 /** The PR's checks once each required name reported and none of its entries is pending; a non-required check is never waited for (#445) */
-async function settled(ctx, repo, number, required, { now = Date.now, sleep = pause } = {}) {
+async function settled(ctx, repo, number, required, { now = Date.now, sleep = pause, pendingOk = false } = {}) {
   const end = now() + 30 * 60000;
   for (;;) {
     const result = readChecks(ctx, repo, number);
-    const waiting = !result.error && required.some((name) => !result.checks.some((one) => one.name === name) || result.checks.some((one) => one.name === name && one.bucket === "pending"));
+    const waiting = !result.error && required.some((name) => !result.checks.some((one) => one.name === name) || (!pendingOk && result.checks.some((one) => one.name === name && one.bucket === "pending")));
     if (!waiting || now() > end) return result;
     await sleep(15000);
   }
@@ -137,7 +137,8 @@ async function publish(ctx, gate, repo, pr, { head, version, before }) {
   Status.post({ ...ctx, config: gate.config }, head);
   const required = gate.config.prGate.requiredChecks;
   const carries = versionParent(ctx.root, head) === pr.headRefOid && !refusal(before, required);
-  const checks = carries ? readChecks(ctx, repo, pr.number) : await settled(ctx, repo, pr.number, required);
+  // carried checks need only be listed: GitHub creates a fresh head's check runs a moment after the push
+  const checks = await settled(ctx, repo, pr.number, required, { pendingOk: carries });
   report(checks, required);
   const red = refusal(checks, required, { anyRed: true, parentGreen: carries ? required : [] });
   if (red) throw new Error(`${red} (the version commit ${head.slice(0, 7)} is on ${pr.headRefName})`);

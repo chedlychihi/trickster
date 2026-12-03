@@ -23,8 +23,8 @@ only the names are compared; this also tightens the lane reuse). Such a head car
 
 1. **Checks.** In `publish` (`scripts/ship/dev-release.js`), when the version commit is version-only on the PR's
    checked head and that head's required checks were all green (`before`), the merge does not wait for CI on the
-   version commit. It reads the head's checks once: any red or cancelled check of any name still refuses; a pending
-   one does not. The final read in `merge.js` and the train applies the same rule: a required name pending on a
+   version commit. It waits only until every required name is listed on the head, then refuses any red or
+   cancelled check of any name; a pending one does not. The final read in `merge.js` and the train applies the same rule: a required name pending on a
    version-only head counts as green when it was green on the parent. A parent that was not green waits, as today.
 2. **Approvals.** `ready()`'s risky-route verdict: at a version-only head, the security-reviewer's verdict at the
    parent counts (`verdictAt` on the head, else on `versionParent`). Two steps back never count.
@@ -32,7 +32,7 @@ only the names are compared; this also tightens the lane reuse). Such a head car
    `refs/remotes/origin/<branch>`; when one is an ancestor of the other, the newer one is the head. Unrelated refs
    keep the local one. The merge's pushed version commit is then the head a verify pass is recorded on.
 4. **Train.** Right before each `mergePr`, the train reads the PR's checks once more and refuses on the same rule as
-   `merge.js` (`refusal(..., { anyRed: true })`); the PR leaves the train, named, and the train goes on.
+   `merge.js` (`refusal(..., { anyRed: true })`); the PR leaves the train, named and red, and the later members are rebuilt and gated again.
 5. `docs/specs/ship-merge.md`: "this repo's CI runs only by hand since 28-11" becomes "CI runs Ubuntu on every PR
    (#636)".
 
