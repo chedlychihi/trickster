@@ -67,8 +67,8 @@ function ready(ctx, gate, repo, pr, { approved = false } = {}) {
     throw new Error(`PR head ${pr.headRefOid} has no green ${gate.config.prGate.status} status; run trickster check on that commit`);
   // gh pr checks reads the PR's current head; --match-head-commit refuses a head that moved since pr view
   const checks = readChecks(ctx, repo, pr.number);
-  report(checks);
-  const red = refusal(checks, gate.config.prGate.requiredChecks);
+  report(checks, gate.config.prGate.requiredChecks);
+  const red = refusal(checks, gate.config.prGate.requiredChecks, { anyRed: true });
   if (red) throw new Error(red);
   const format = checkBody(pr.body, gate.template);
   if (!format.ok) throw new Error(format.errors.join("\n"));
@@ -118,6 +118,10 @@ async function main(args, cwd = process.cwd()) {
     try { await localGate(ctx, gate, pr); } catch (error) { redGate(ctx, story, pr, error); throw error; } // after today's gates, before the merge: lanes and audit on the PR's head, docs-only included
     // channel dev (the base's config): the version commit on the PR's branch, certified, is the head that merges
     const { head, version } = gate.config.channel === "dev" ? await devHead(ctx, gate, repo, pr, checks) : { head: pr.headRefOid };
+    const finalChecks = readChecks(ctx, repo, pr.number);
+    report(finalChecks, gate.config.prGate.requiredChecks);
+    const red = refusal(finalChecks, gate.config.prGate.requiredChecks, { anyRed: true });
+    if (red) throw new Error(red);
     mergePr(ctx, repo, pr, head);
     require("../story/check-invariants").refresh(ctx.root, { repo }); // what the merge leaves is known, never blocks the next
     console.log(pr.url || `PR #${args[0]} merged`);

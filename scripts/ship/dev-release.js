@@ -96,14 +96,14 @@ async function mergeable(ctx, repo, pr) {
   }
 }
 
-/** The PR's checks once none is pending and each of `names` (required, or seen on the head before the bump) reported */
-async function settled(ctx, repo, number, names) {
-  const end = Date.now() + 30 * 60000;
+/** The PR's checks once each required name reported and none of its entries is pending; a non-required check is never waited for (#445) */
+async function settled(ctx, repo, number, required, { now = Date.now, sleep = pause } = {}) {
+  const end = now() + 30 * 60000;
   for (;;) {
     const result = readChecks(ctx, repo, number);
-    const waiting = !result.error && (result.checks.some((one) => one.bucket === "pending") || names.some((name) => !result.checks.some((one) => one.name === name)));
-    if (!waiting || Date.now() > end) return result;
-    await pause(15000);
+    const waiting = !result.error && required.some((name) => !result.checks.some((one) => one.name === name) || result.checks.some((one) => one.name === name && one.bucket === "pending"));
+    if (!waiting || now() > end) return result;
+    await sleep(15000);
   }
 }
 
@@ -136,9 +136,9 @@ async function publish(ctx, gate, repo, pr, { head, version, before }) {
   await shown(ctx, repo, pr.number, head);
   Status.post({ ...ctx, config: gate.config }, head);
   const required = gate.config.prGate.requiredChecks;
-  const checks = await settled(ctx, repo, pr.number, [...new Set([...required, ...(before.checks || []).map((one) => one.name)])]);
-  report(checks);
-  const red = refusal(checks, required);
+  const checks = await settled(ctx, repo, pr.number, required);
+  report(checks, required);
+  const red = refusal(checks, required, { anyRed: true });
   if (red) throw new Error(`${red} (the version commit ${head.slice(0, 7)} is on ${pr.headRefName})`);
   return head;
 }
@@ -153,4 +153,4 @@ function tagMerge(ctx, repo, number, version) {
   console.log(`Tagged v${version} on ${sha.slice(0, 7)}`);
 }
 
-module.exports = { devHead, versionCommit, publish, tagMerge };
+module.exports = { settled, devHead, versionCommit, publish, tagMerge };
