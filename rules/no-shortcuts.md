@@ -18,8 +18,7 @@ doctor`, keeps the project's own rows).
 | "The reviewer found it, so I change it" | Check each finding against the code first; a wrong one is pushed back with evidence (file:line). |
 | "The agent said done" | The diff, the commit order and one test run say it, never the report (yours included). |
 | "That process will end on its own" | Every process you started is stopped before the report ("Processes left: none"). |
-| "I'll re-run it to see why it failed" | Read the saved cause record; a cause not saved is a product bug. |
-| "A quick patch for tonight" | Fix the root in the product, on the owning story. |
+| "I'll re-run it to see why it failed", "a quick patch for now" | Read the saved cause; re-run only after a change. A cause not saved, or a patch around a root, is a product bug: fix the root on the owning story. |
 
 ## Proof before "done"
 
@@ -32,5 +31,3 @@ with why:
 - [ ] Screens looked at (files), or "no screen changed"
 - [ ] Docs your change made wrong updated, `trickster doctor --audit` clean
 - [ ] Processes left: none
-
-A command re-run on unchanged code proves nothing new: run each once after the last change it covers.
