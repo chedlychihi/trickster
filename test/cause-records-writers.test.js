@@ -2,7 +2,7 @@
 // record `<trust>/causes/<id>.json` for a refusal or a red, with the failing test names and the full output beside it, and end the
 // refusal's stderr with `cause: <reason> (<record path>)`. A file in place of `causes/` changes neither the exit code nor the output.
 // The store, the hooks and the stop: test/cause-records.test.js. Not here: `merge --train` (its refusals are the gate's, tested through
-// merge) and `codex run` (no refusal path of its own in part a).
+// merge).
 // Choices of this test (the spec leaves them open): the cause line is the last line of stderr; record.command names the command
 // (check, ship, merge, update, codex); record.failing holds the lane's failing test names.
 const test = require("node:test");
@@ -15,6 +15,7 @@ const { fixture, seed, check, put } = require("./helpers/lanes");
 const { gating } = require("./helpers/merge-gate");
 const { fixture: codexFixture } = require("./helpers/codex");
 const { sourceRepo } = require("./helpers/source");
+const { storyProject } = require("./helpers/story-mgmt");
 
 const CAUSE_LANE = path.join(ROOT, "test", "helpers", "cause-lane.js");
 const SECRETS = ["SECRET", "SECRET2", "Bearer"];
@@ -124,4 +125,33 @@ test("codex collect refused without --yes saves one codex record", (t) => {
   const run = p.run(["collect", "1"]);
   assert.equal(run.status, 1, run.stderr);
   assertCause(run, p.trust, "codex");
+});
+
+test("codex run refused for an existing job saves one codex record using only fake Codex", (t) => {
+  const p = codexFixture(t);
+  assert.equal(p.run(["run", "1"]).status, 0);
+  const run = p.run(["run", "1"]);
+  assert.equal(run.status, 1, run.stderr);
+  assert.match(run.stderr, /already has a Codex job/);
+  assertCause(run, p.trust, "codex run");
+});
+
+test("a CHANGES stop saves a cause; clean builder and APPROVED stops save none", async (t) => {
+  for (const role of ["security-reviewer", "builder", "ux-reviewer"]) await t.test(role, (t) => {
+    const p = storyProject(t); p.ok("add", "Cart é"); p.git("branch", "feature/a-1-cart");
+    const head = p.git("rev-parse", "HEAD").trim(), trust = path.join(p.main, ".git", "trickster");
+    const report = role === "builder" ? "DONE: built.\nProcesses left: none" : role === "ux-reviewer"
+      ? `APPROVED: looks good.\nProcesses left: none\nverdict: APPROVED sha=${head}`
+      : `CHANGES: fix this.\nsrc/cart.js:1 wrong total\nProcesses left: none\nverdict: CHANGES sha=${head}`;
+    const send = (input) => spawnSync(process.execPath, [path.join(ROOT, "scripts/hooks/agents-status.js")], {
+      cwd: p.main, input: JSON.stringify({ cwd: p.main, ...input }), encoding: "utf8", windowsHide: true,
+      timeout: 60000, env: { ...process.env, CLAUDE_PROJECT_DIR: p.main } });
+    const start = send({ hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: role, prompt: "Job card on story #1, branch feature/a-1-cart." } });
+    assert.equal(start.status, 0, start.stderr);
+    const run = send({ hook_event_name: "SubagentStop", agent_type: role, agent_id: role, last_assistant_message: report });
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(p.facts().filter((one) => one.kind === "agent-stopped").length, 1);
+    assert.equal(records(trust).length, role === "security-reviewer" ? 1 : 0, "only the CHANGES stop saves a cause");
+    if (role === "security-reviewer") assert.match(readRecord(trust, records(trust)[0]).reason, /CHANGES/);
+  });
 });

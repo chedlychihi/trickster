@@ -117,7 +117,7 @@ command; release automation. Open questions: none.
    refusing hook and every agent stop save the cause of a refusal or red as one record kind, `<trust>/causes/<id>.json`:
    `{ at, command, story, pr, head, reason, failing: [test names], output: "<id>.log" }` (`failing` from
    `failing-tests.js`; the full output beside it). The last output line is `cause: <reason> (<record path>)`, so a
-   truncated read still shows it. Nothing is re-run to explain a red.
+   truncated read still shows it. Nothing is re-run to explain a red. The record cuts `reason` at 500 characters; the log is whole.
    - Safe write: after the decision is made and printed, in its own try/catch (one stderr line on failure); a failed
      write never changes the exit code or output; in `stop` it is the last step, after the facts. `fs` only; id
      `<ms>-<uuid>` from the writer; log capped to its 64 KB tail, at most 500 records in the last hour; pruning at

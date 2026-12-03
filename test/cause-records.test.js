@@ -32,6 +32,46 @@ const readRecord = (trust, name) => JSON.parse(fs.readFileSync(path.join(trust, 
 const everything = (trust) => (fs.existsSync(path.join(trust, "causes")) ? fs.readdirSync(path.join(trust, "causes")).map((name) => fs.readFileSync(path.join(trust, "causes", name), "latin1")).join("\n") : "");
 const entry = (extra = {}) => ({ command: "check", story: 7, pr: null, head: "abc1234", reason: "lane unit failed", failing: ["cart total"], output: "✖ cart total (1ms)\n", ...extra });
 
+test("scrub finishes an 80000-pair dotted or dashed lowercase line in under 500 ms", () => {
+  const { scrub } = require("../scripts/checks/secrets");
+  for (const pair of ["a.", "a-"]) {
+    const text = pair.repeat(80000), started = performance.now();
+    scrub(text, {});
+    assert.ok(performance.now() - started < 500, `${pair} scrub exceeded 500 ms`);
+  }
+});
+
+test("a stale causes.lock without a live holder does not stop a save", async (t) => {
+  const pid = Number(spawnSync(process.execPath, ["-e", "console.log(process.pid)"], { encoding: "utf8", windowsHide: true }).stdout.trim());
+  assert.ok(pid > 0);
+  for (const kind of ["directory", "file"]) await t.test(kind, (t) => {
+    const trust = trustFolder(t), lock = path.join(trust, "causes.lock");
+    if (kind === "directory") fs.mkdirSync(lock);
+    else fs.writeFileSync(lock, JSON.stringify({ pid }));
+    const old = new Date(Date.now() - 20000); fs.utimesSync(lock, old, old);
+    assert.ok(lib().saveCause(trust, entry(), { err: () => {} }), "stale lock reaped");
+    assert.equal(records(trust).length, 1);
+    assert.ok(!fs.existsSync(lock), "released after saving");
+  });
+});
+
+test("short secret assignments are stored as [redacted] in records, logs and cause lines", (t) => {
+  const trust = trustFolder(t), { saveCause } = lib();
+  for (const text of ["password=hunter2", "API_TOKEN: abc123", "?access_token=abcd1234"]) {
+    const saved = saveCause(trust, entry({ command: text, reason: text, output: text }));
+    const record = JSON.parse(fs.readFileSync(saved.file, "utf8"));
+    for (const value of [record.command, record.reason, fs.readFileSync(path.join(trust, "causes", record.output), "utf8"), saved.line]) {
+      assert.match(value, /\[redacted\]/); assert.ok(!value.includes(text.split(/[=:] ?/).pop()));
+    }
+  }
+});
+
+test("Unicode direction and formatting controls in a reason never reach the cause line", (t) => {
+  const saved = lib().saveCause(trustFolder(t), entry({ reason: "red\u202e\u200b\u200f\u2028\u202d\u2066\u2069check" }));
+  assert.match(saved.line, /^cause: redcheck \(/);
+  assert.doesNotMatch(saved.line, /[\u200b-\u200f\u2028-\u202e\u2066-\u2069]/);
+});
+
 test("saveCause writes one record and its log; the last line is cause: <reason> (<path>)", (t) => {
   const trust = trustFolder(t);
   const saved = lib().saveCause(trust, entry(), { now: NOW });
