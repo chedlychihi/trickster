@@ -42,9 +42,11 @@ test("a running agent's stop still works while awayEndedAt is set (it finishes i
   assert.equal(run("agents-status", p, { hook_event_name: "SubagentStop", agent_type: "builder", agent_id: "a1", last_assistant_message: "DONE: built" }).status, 0);
 });
 
-test("awayEndedAt that is garbage, in the future or 48 h old blocks nothing", (t) => {
+test("awayEndedAt that is garbage or in the future blocks nothing; one 48 h old still blocks (no lapse, #448 value 4)", (t) => {
   const p = owned(t);
-  for (const value of ["x", "9999-12-31T00:00:00Z", hoursAgo(48)]) { set(p, "trickster.awayEndedAt", value); assert.equal(start(p, "test-writer").status, 0, value); }
+  for (const value of ["x", "9999-12-31T00:00:00Z"]) { set(p, "trickster.awayEndedAt", value); assert.equal(start(p, "test-writer").status, 0, value); }
+  set(p, "trickster.awayEndedAt", hoursAgo(48));
+  assert.equal(start(p, "test-writer").status, 2, "48 h old: held until the owner's next prompt");
 });
 
 test("the user's next prompt (even a quick answer) clears awayEndedAt and says the summary waited; a not-the-user frame does not", (t) => {
@@ -127,6 +129,21 @@ test("value 4 (#448): the Write|Edit matcher sends fact-guard a subagent's .git/
     assert.equal(write(p, tool, path.join(p.main, "src", "app.js")).status, 0, `${tool}: another file`);
     assert.equal(write(p, tool, path.join(p.main, "notes.md")).status, 0, `${tool}: content naming the keys is not the path`);
     assert.equal(write(p, tool, path.join(p.main, ".git", "config"), false).status, 0, `${tool}: the main conversation is not covered`);
+  }
+});
+
+test("value 4 (#448): Write|Edit of .git/config through `..` or an 8.3 short name is refused; .git/config.bak and a sibling stay allowed", (t) => {
+  const p = owned(t);
+  const git = path.join(p.main, ".git");
+  const short = process.platform === "win32" ? spawnSync("cmd", ["/c", "for", "%I", "in", `("${git}")`, "do", "@echo", "%~sI"], { encoding: "utf8", windowsHide: true }).stdout.trim() : "";
+  const sneaky = [`${git}\\hooks\\..\\config`, `${git}/worktrees/x/../../config`, `${git}/hooks/../config`, ...(short && short !== git ? [path.join(short, "config")] : [])];
+  for (const tool of ["Write", "Edit"]) {
+    for (const file of sneaky) {
+      const r = write(p, tool, file);
+      assert.equal(r.status, 2, `${tool} ${file}`);
+      assert.match(r.stderr, /owner's/, file);
+    }
+    for (const file of [path.join(git, "config.bak"), path.join(git, "configs", "x"), path.join(git, "hooks", "..", "info", "exclude")]) assert.equal(write(p, tool, file).status, 0, `${tool} ${file}`);
   }
 });
 

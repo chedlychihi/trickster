@@ -141,6 +141,41 @@ test("value 4: after a ceiling end awayEndedAt holds past 24 h: merge, approve a
   assert.equal(mode().awayHold(p.main, config(p), "restart"), null, "restart allowed");
 });
 
+test("review round 1: dashboard --ensure is held while awayEndedAt is set, as --restart is", (t) => {
+  const p = owned(t);
+  set(p, "trickster.awayEndedAt", new Date(Date.now() - 50 * H).toISOString());
+  const run = cli(p, ["dashboard", "--ensure", "--port", "0"]);
+  assert.equal(run.status, 1);
+  assert.match(run.stdout + run.stderr, /Away's time is up/);
+});
+
+test("review round 1: codex run is refused for an awayEndedAt older than 24 h (no lapse)", (t) => {
+  const { fixture } = require("./helpers/codex");
+  const p = fixture(t, true, "patches");
+  p.git("config", "--local", "trickster.awayEndedAt", new Date(Date.now() - 50 * H).toISOString());
+  const r = p.run(["run", "1"]);
+  assert.notEqual(r.status, 0);
+  assert.match(`${r.stdout}${r.stderr}`, /Away's time is up/);
+});
+
+test("review round 1: when awayEndedAt cannot be written, the mode keys stay (the next read retries); written, they go", (t) => {
+  const p = owned(t);
+  const child = require("node:child_process");
+  const original = child.execFileSync;
+  const file = require.resolve(path.join(ROOT, "scripts", "lib", "workflow-mode"));
+  const readOnce = (failMarker) => {
+    set(p, "trickster.mode", "away");
+    set(p, "trickster.awayUntil", new Date(Date.now() - 1000).toISOString());
+    child.execFileSync = (cmd, args, opts) => { if (failMarker && args[0] === "config" && args[2] === "trickster.awayEndedAt") throw new Error("locked"); return original(cmd, args, opts); };
+    try { delete require.cache[file]; require(file).currentMode(p.main, config(p)); } finally { child.execFileSync = original; delete require.cache[file]; }
+  };
+  readOnce(true);
+  assert.equal(get(p, "trickster.mode"), "away", "marker not written: Away's keys stay");
+  readOnce(false);
+  assert.equal(get(p, "trickster.mode"), null, "marker written: Away ends");
+  assert.ok(get(p, "trickster.awayEndedAt"));
+});
+
 test("value 5: the three refusal texts name the three phrases, the hand exit and the ceiling time", (t) => {
   const { fixture } = require("./helpers/lanes");
   const p = fixture(t, { project: { name: "x", owner: "t" } });
