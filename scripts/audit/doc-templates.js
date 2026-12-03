@@ -6,10 +6,11 @@ const path = require("node:path");
 
 const TEMPLATES = {
   spec: ["Spec values", "Test plan", "Status"],
+  "spec v2": ["Spec values", "Touches", "Alternatives and non-goals", "Rollout", "Contract", "Test plan", "Status"],
   "module-note": ["What it does", "Settings", "Data", "Tests"],
   reference: ["How it was read", "What it does", "How it is built", "Worth taking"],
 };
-const MARK = /^<!--\s*template:\s*([\w-]+)\s*-->/;
+const MARK = /^<!--\s*template:\s*([\w-]+(?: v\d+)?)\s*-->/;
 const lines = (text) => String(text).replace(/\r\n/g, "\n").split("\n");
 const headingsOf = (text) => lines(text).filter((line) => line.startsWith("## ")).map((line) => line.slice(3).trim());
 

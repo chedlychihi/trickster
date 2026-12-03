@@ -9,11 +9,11 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const http = require("node:http");
-const net = require("node:net");
+const os = require("node:os");
 const path = require("node:path");
 const { spawn, spawnSync } = require("node:child_process");
 const { project, minimalConfig, saveCopy, bareRemote, killIfOurs, ROOT } = require("./helpers/project");
+const { freePort, getJson } = require("./helpers/local-http");
 const { scaled } = require("../scripts/lib/load-factor");
 
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts));
@@ -82,20 +82,6 @@ test("ensure: two sessions at once start one dashboard and both name its address
   assert.deepEqual([one.line, two.line], ["Dashboard: http://127.0.0.1:7777", "Dashboard: http://127.0.0.1:7777"]);
 });
 
-const freePort = () => new Promise((resolve, reject) => {
-  const server = net.createServer();
-  server.on("error", reject);
-  server.listen(0, "127.0.0.1", () => { const { port } = server.address(); server.close(() => resolve(port)); });
-});
-const getJson = (port, route) => new Promise((resolve) => {
-  const req = http.get({ host: "127.0.0.1", port, path: route, headers: { host: `127.0.0.1:${port}` }, timeout: 3000 }, (res) => {
-    let text = "";
-    res.on("data", (chunk) => { text += chunk; });
-    res.on("end", () => { try { resolve(JSON.parse(text)); } catch { resolve(null); } });
-  });
-  req.on("error", () => resolve(null));
-  req.on("timeout", () => { req.destroy(); resolve(null); });
-});
 
 test("ensure from a worktree's CLI runs the pinned copy, its watcher follows the dashboard (A1, A6, A11)", { timeout: scaled(360000) }, async (t) => {
   const port = await freePort();
@@ -119,9 +105,10 @@ test("ensure from a worktree's CLI runs the pinned copy, its watcher follows the
   assert.equal(real(answer.code), real(pinned), "the dashboard runs the pinned copy, not the worktree's CLI");
   const watcherFile = path.join(state, "watcher.pid");
   let watcher = null;
-  // the watcher runs below normal priority: on a busy PC it starts and stops far slower than until's 20 s (#397)
+  // the watcher starts at normal priority: below normal, a busy PC leaves it unscheduled for minutes (#452)
   await until(() => { try { watcher = JSON.parse(fs.readFileSync(watcherFile, "utf8")); return Number.isInteger(watcher.pid) && Boolean(watcher.start); } catch { return false; } }, slow, "the watcher's { pid, start }");
   pids.push(watcher.pid);
+  assert.notEqual(os.getPriority(watcher.pid), os.constants.priority.PRIORITY_BELOW_NORMAL, "the watcher is never started below normal (#452)");
   process.kill(record.pid);
   await until(() => !pidAlive(watcher.pid), slow, "the watcher to end with its dashboard");
 });

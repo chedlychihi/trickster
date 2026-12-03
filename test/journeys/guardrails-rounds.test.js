@@ -130,3 +130,15 @@ test("a bad lens name logs a finding and writes the fail-closed CHANGES fact for
   assert.deepEqual(p.verdicts().map((one) => [one.data.role, one.data.verdict, one.data.sha, one.data.why]), [["card-reviewer", "CHANGES", p.head(), WHY]]);
   assert.equal(p.factsOf("approved").length, 0);
 });
+
+// #452: Windows CI's TEMP is an 8.3 name (RUNNER~1) while git gives the long one; a link to the project stands in for it
+test("the more: pointer stays inside the project when the project folder is reached under another name", T, (t) => {
+  const p = rounding(t);
+  const other = require("node:path").join(p.dir, "other name é");
+  require("node:fs").symlinkSync(p.main, other, "junction"); // a junction needs no right on Windows; ignored elsewhere
+  p.main = other;
+  p.rounds(2);
+  p.fix();
+  p.changes(Array.from({ length: 40 }, (_, at) => `src/long${at}.js:${at + 1} ${"é".repeat(120)}`)); // cut: the pointer shows
+  assert.match(p.open()[0].text, /more: (?!\.\.)\S+handoffs\/1\.json$/);
+});
