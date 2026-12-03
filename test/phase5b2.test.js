@@ -46,9 +46,16 @@ test("merge reports the PR's checks; a red, pending or missing required check is
     assert.equal(run.status, 1, JSON.stringify(checks)); assert.match(run.stderr, says);
     assert.equal(read(p.file)[0].state, "OPEN");
   }
-  openPr(p, [ci("ci/test", "pass"), ci("lint", "fail")]);
+  // #445 (owner 03-12, "Any red blocks"): a red or cancelled check of any name refuses; before, a red non-required one merged
+  for (const bucket of ["fail", "cancel"]) {
+    openPr(p, [ci("ci/test", "pass"), ci("lint", bucket)]);
+    const refused = p.run("merge", ["1"]);
+    assert.equal(refused.status, 1, bucket); assert.match(refused.stderr, new RegExp(`lint ${bucket}`));
+    assert.equal(read(p.file)[0].state, "OPEN");
+  }
+  openPr(p, [ci("ci/test", "pass"), ci("lint", "pass")]);
   const run = p.run("merge", ["1"]);
-  assert.equal(run.status, 0, run.stderr); assert.match(run.stdout, /lint: fail/); assert.match(run.stdout, /ci\/test: pass/);
+  assert.equal(run.status, 0, run.stderr); assert.match(run.stdout, /lint: pass/); assert.match(run.stdout, /ci\/test: pass/);
   const call = p.calls().find((args) => args[1] === "checks");
   assert.deepEqual(call.slice(0, 5), ["pr", "checks", "1", "--repo", p.repo]);
   assert.ok(p.allRepo(), JSON.stringify(p.calls()));

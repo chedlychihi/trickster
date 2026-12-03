@@ -68,7 +68,7 @@ function ready(ctx, gate, repo, pr, { approved = false } = {}) {
   // gh pr checks reads the PR's current head; --match-head-commit refuses a head that moved since pr view
   const checks = readChecks(ctx, repo, pr.number);
   report(checks, gate.config.prGate.requiredChecks);
-  const red = refusal(checks, gate.config.prGate.requiredChecks);
+  const red = refusal(checks, gate.config.prGate.requiredChecks, { anyRed: true });
   if (red) throw new Error(red);
   const format = checkBody(pr.body, gate.template);
   if (!format.ok) throw new Error(format.errors.join("\n"));
