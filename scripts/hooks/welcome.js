@@ -52,11 +52,18 @@ const run = (command, args, cwd, timeout = PROBE_MS) => new Promise((resolve) =>
   execFile(command, args, { cwd, encoding: "utf8", timeout, windowsHide: true }, (error, stdout) => resolve(error ? "" : String(stdout).trim())); // a failed probe contributes no context
 });
 
-/** While Away's time-up marker is set: the summary waited for the owner (switch part D, value 3) */
-function endedLine(root) {
+const hhmm = (at) => at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+/** While Away is on: since when, from the parsed awayStarted, never its raw text (docs/specs/one-away-mode.md, value 6);
+ * while Away's time-up marker is set: the summary waited for the owner (switch part D, value 3) */
+function endedLine(root, config) {
   try {
-    const at = require("../lib/workflow-mode").awayEndedAt(root);
-    return at ? `Away ended at ${at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}: nothing new started after that; the summary waited for you (trickster story handoff).` : "";
+    const mode = require("../lib/workflow-mode");
+    if (mode.currentMode(root, config) === "Away") {
+      const since = new Date(Date.parse(mode.gitConfig(root, "trickster.awayStarted")));
+      return `Away is on${Number.isFinite(since.getTime()) ? ` since ${hhmm(since)}` : ""}: say back to end it`;
+    }
+    const at = mode.awayEndedAt(root);
+    return at ? `Away ended at ${hhmm(at)}: nothing new started after that; the summary waited for you (trickster story handoff).` : "";
   } catch { return ""; }
 }
 
@@ -78,7 +85,7 @@ async function main() {
   const overrides = require("../lib/overrides").loadOverrides(root, config);
   let workflow = "";
   try { workflow = fs.readFileSync(require("../lib/overrides").resolve(root, config, "rule", "workflow"), "utf8"); } catch { /* keep the rest of the welcome when the contract cannot be read */ }
-  const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], workflow, orchestrate: [orchestrate, endedLine(root)].filter(Boolean).join("\n"), playbook: existing(root, config.playbook), overrides, source: input.source });
+  const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], workflow, orchestrate: [orchestrate, endedLine(root, config)].filter(Boolean).join("\n"), playbook: existing(root, config.playbook), overrides, source: input.source });
   if (markSeen) writeJson(seenFile, [...(Array.isArray(seen) ? seen : []), markSeen]);
   const systemMessage = checked.lines?.length ? checked.lines.join("\n") : null; // the user sees it; never Claude's context
   if (additionalContext || systemMessage) process.stdout.write(JSON.stringify({ ...(additionalContext ? { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext } } : {}), ...(systemMessage ? { systemMessage } : {}) }));

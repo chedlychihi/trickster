@@ -44,6 +44,7 @@ test("value 4: an absent awayStarted is stamped on the first read; a future one 
   assert.ok(stamped >= before - 1000 && stamped <= Date.now() + 1000, "stamped now");
   const now = Date.now();
   set(p, "trickster.awayStarted", new Date(now + 48 * H).toISOString());
+  assert.equal(mode().currentMode(p.main, config(p), now), "Away", "clamped to now on this read");
   assert.equal(mode().currentMode(p.main, config(p), now + 23 * H), "Away");
   assert.equal(mode().currentMode(p.main, config(p), now + 24 * H + 1000), "Normal", "a future awayStarted ends at now + 24 h at most");
   set(p, "trickster.mode", "away");

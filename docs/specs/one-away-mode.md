@@ -217,4 +217,9 @@ a skill rule, not code.
 
 Spec agreed 02-12 (owner Q&A, all recommended); spec review round 1 settled; Touches mapped; Part 3 added (owner
 02-12); split into three parts; security spec pass (13 findings) settled with its recommended fixes.
-Tests and build after #438.
+Part (a), values 1-8 (story #448): tests first (`test/one-away-mode.test.js`, lib lane) and built: `workflow-mode.js`
+(`awayStarted`, the 24 h ceiling, `awayHold`), fact-guard (`awayStarted`; Write|Edit on `.git/config`), `away-back.js`,
+the three refusals, `BACK_CONTEXT`, the welcome line and the texts. A future `awayStarted` is rewritten to the read's
+time (the clamp holds across reads). `setMode(root, "night")` with no `until` still writes the next morning, so its old
+test keeps passing. The agent-start gate keeps its 24 h lapse; only merge, approve and restart hold without it.
+Parts (b) and (c) open.

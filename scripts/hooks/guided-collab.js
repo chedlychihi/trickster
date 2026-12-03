@@ -37,7 +37,7 @@ const LEAVING_CONTEXT = [
   "Run trickster story orchestrate, say what needs them and what would run without them, then ask with the question tool: Do the block now / later / skip.",
   "After the block (merges, morning steps and looks, triage, specs), ask: Away for 1 h / 3 h / 5 h / until morning, with the plan; never merge while Away.",
 ].join(" ");
-const BACK_CONTEXT = "Away ended: the user is back (any message ends it). Show the block again as at session start: run trickster story orchestrate, say what needs them, and ask: Do the block now / later / skip.";
+const BACK_CONTEXT = 'Away ended: the user is back (only a whole-message "back", "stop away" or "normal mode" ends it). Show the block again as at session start: run trickster story orchestrate, say what needs them, and ask: Do the block now / later / skip.';
 const SYNC_CONTEXT = "The user typed the keyword sync: run skill sync now, nothing else.";
 const TOUR_CONTEXT = [
   "The user typed the keyword tour: give the 5-step tour now, one short paragraph per step, then ask if they want to try step 2:",
@@ -130,7 +130,8 @@ function main() {
   let payload;
   try { payload = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; } // unreadable input: never block the prompt
   recordTranscript(payload);
-  const user = !notTheUser(payload?.prompt);
+  // a missing or non-string prompt is no owner's prompt: it keeps Away and awayEndedAt (docs/specs/one-away-mode.md, value 5)
+  const user = typeof payload?.prompt === "string" && !notTheUser(payload.prompt);
   const additionalContext = [reloadLine(payload?.session_id), user ? endedLine() : null, user && endAway(payload?.prompt) ? BACK_CONTEXT : null, user ? promptContext(payload?.prompt) : null, user && CORRECTION.test(String(payload?.prompt || "")) ? CORRECTION_CONTEXT : null, user ? require("./context-size").warningLine(payload, process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) : null].filter(Boolean).join("\n") || null;
   const systemMessage = setupLines(payload);
   if (additionalContext || systemMessage) process.stdout.write(JSON.stringify({ ...(additionalContext ? { hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext } } : {}), ...(systemMessage ? { systemMessage } : {}) }));

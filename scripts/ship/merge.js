@@ -104,7 +104,8 @@ async function main(args, cwd = process.cwd()) {
   if (args[0] === "--train") return require("./train").main(args.slice(1), cwd);
   if (args.length !== 1 || !/^[1-9]\d*$/.test(args[0])) throw new Error("merge <pr> | merge --train [--max <n>]: name the PR number");
   const ctx = context(cwd);
-  if (require("../lib/workflow-mode").currentMode(ctx.root, ctx.config) === "Away") throw new Error("Away never merges: only you merge; any message from you ends Away");
+  const held = require("../lib/workflow-mode").awayHold(ctx.root, ctx.config, "merge"); // Away on, or its time ran out unseen (#448)
+  if (held) throw new Error(held);
   const repo = requireRepo(ctx);
   const lock = await mergeLock(ctx.root, `#${args[0]}`);
   try {

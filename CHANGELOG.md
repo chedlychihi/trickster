@@ -5,6 +5,8 @@ version sits under the newest group its story numbers fit, or under Earlier. Tex
 
 ## 0.1.4 (dev line)
 
+One Away mode (#448, [spec](docs/specs/one-away-mode.md) part 1): Night is a way into Away, not a mode. `trickster.mode away` with no `awayUntil` is open-ended up to 24 h from `trickster.awayStarted`; after that ceiling, merge, approve and `dashboard --restart` wait for the owner's next prompt. Only a whole-message "back", "stop away" or "normal mode" ends Away (a missing or non-string prompt keeps it); the refusals name the three phrases, the hand exit and the end time; session start says "Away is on since <time>"; fact-guard covers `awayStarted` and a subagent's Write|Edit of `.git/config`.
+
 Story branches (#408 part 1): `story set <id> --story-branch on|off|auto`; the brief opens `story/<ref>-<slug>` through GitHub, and the guards refuse local writes.
 
 Away mode (#22): session start says what needs you ("Needs you: 2 merges, 1 spec ... (about N min)") and what would run without you; a leaving phrase offers the block, then Away for a length (`modes.awayLengths`, `modes.morning`, `modes.awayPriority`). Away never merges a single PR (a merge train may), approves a lane or restarts your dashboard; only a whole-message "back", "stop away" or "normal mode" (or its time running out) ends it; a question or a request keeps it (switch part D). Night is Away's old name.
