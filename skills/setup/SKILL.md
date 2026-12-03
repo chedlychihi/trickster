@@ -8,6 +8,18 @@ description: "Use when the user types /trickster:setup, asks to install, set up 
 You guide the whole setup in the chat. The owner never types into a terminal Q&A. Run each step yourself with the
 `trickster` command (the plugin puts it on your shell's PATH). One command per step; say what each did in one line.
 
+Read `CLAUDE.md`. When it holds working rules, show the owner a table with the actual lines and their proposed home:
+
+| Split | Home | Lines |
+| --- | --- | --- |
+| stays | CLAUDE.md | Project facts and hard rules |
+| team | Team playbook (`playbook.team`) | Working rules for every person, clone and agent |
+| owner | Owner playbook (`playbook.owner`) | The owner's own workflow |
+
+Move those lines only on the owner's explicit yes through the question tool; otherwise leave them where they are.
+The code never edits CLAUDE.md for this split; setup's existing Workflow block append stays. New corrections follow
+`playbook-loop`. Check this split on a configured clone too.
+
 1. **Detect.** Run `trickster setup --detect`. It writes nothing. It prints JSON:
    - `answers`: project (name, owner, brief, clone letter), branches (base, live), lanes (name, command, files),
      extras (ui: `false` for no UI, else command, url, files, tokens, reference; codex, need).
@@ -35,6 +47,7 @@ You guide the whole setup in the chat. The owner never types into a terminal Q&A
      `.claude/settings.json` (a `channel: "dev"` project
      keeps `"trickster": "dev"` and gets no marketplace ref: its version is the clone's `.trickster/pkg/current.json`)
    - the `## Workflow` block in `CLAUDE.md` (added once, never changed after)
+   - missing team and owner playbooks, from the templates' title and headings; existing files are never changed
    - the clone letter
    It runs no lane command. With invalid answers it writes nothing: fix them and run it again.
 4. **Pinned copy.** Run `trickster update`. It saves this version's SHA-verified copy, which the hooks run.
@@ -51,7 +64,7 @@ You guide the whole setup in the chat. The owner never types into a terminal Q&A
    project's pinned copy." On yes, run `trickster setup --shim`; on macOS and Linux it prints one line for the shell
    profile: show it, never edit the profile yourself. On no, change nothing. `trickster setup --remove-shim` undoes it.
 9. **Then:**
-   - Say what to commit: `trickster.config.json`, `.gitignore`, `.claude/settings.json`, `CLAUDE.md`, in one PR. Its merge goes
+   - Say what to commit: `trickster.config.json`, `.gitignore`, `.claude/settings.json`, `CLAUDE.md`, both playbooks, in one PR. Its merge goes
      through GitHub, because `trickster merge` needs a config on the base.
    - For a UI project, screenshots need an installed Chrome or Edge (`trickster shot`, or `ui.browser`); offer Playwright's
      browser (`npx playwright install chromium`) only for measuring screens against target pictures. The owner runs it.
