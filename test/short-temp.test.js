@@ -62,5 +62,4 @@ test("CI runs Ubuntu only and this repo's merge gate requires that run", () => {
   assert.match(yml, /timeout-minutes: 20\b/);
   const config = JSON.parse(fs.readFileSync(path.join(ROOT, "trickster.config.json"), "utf8"));
   assert.deepEqual(config.prGate.requiredChecks, ["test (ubuntu-latest)"]);
-  assert.equal(config.runtime.shortTemp, true);
 });

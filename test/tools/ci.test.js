@@ -15,8 +15,8 @@ test("the CI workflow runs npm test on every PR and by hand, on Ubuntu and Windo
   assert.match(yml, /^\s*pull_request:/m, "every PR runs CI");
   assert.match(yml, /^\s*workflow_dispatch:/m);
   assert.doesNotMatch(yml, /pull_request_target|^\s*(push|schedule):/m, "never pull_request_target: a PR's code never gets the base's token");
-  assert.match(yml, /os:\s*\[\s*ubuntu-latest,\s*windows-latest\s*\]/);
-  assert.match(yml, /fail-fast:\s*false/, "both systems report");
+  assert.match(yml, /os:\s*\[\s*ubuntu-latest\s*\]/);
+  assert.match(yml, /fail-fast:\s*false/, "the one system reports");
   assert.match(yml, /persist-credentials:\s*false/, "the checkout keeps no token for later steps");
   assert.doesNotMatch(fs.readFileSync(path.join(ROOT, "README.md"), "utf8"), /runs only by hand/, "README follows the workflow");
   assert.match(yml, /runs-on:\s*\$\{\{\s*matrix\.os\s*\}\}/);
@@ -79,6 +79,6 @@ test("CLAUDE.md for developing trickster: under the 8 KB cap, naming the local g
   const text = fs.readFileSync(file, "utf8");
   assert.ok(Buffer.byteLength(text) <= 8 * 1024, "CLAUDE.md is read by every session");
   assert.match(text, /8\.3 short path/);
-  assert.match(text, /Ubuntu and Windows on every PR/);
+  assert.match(text, /Ubuntu only on every PR/);
   assert.match(text, /Tests first/);
 });

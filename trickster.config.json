@@ -329,7 +329,11 @@
     }
   ],
   "fallbackLane": "unit",
-  "prGate": {},
+  "prGate": {
+    "requiredChecks": [
+      "test (ubuntu-latest)"
+    ]
+  },
   "codex": {
     "enabled": true
   },
