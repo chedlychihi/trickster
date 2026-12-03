@@ -30,8 +30,8 @@ function options(args) {
 }
 
 /** The trickster dashboard answering on that port: { pid, main (its main checkout), version, code, sha }, or null */
-const ping = (port) => new Promise((resolve) => {
-  const req = http.get({ host: "127.0.0.1", port, path: "/api/ping", headers: { host: `127.0.0.1:${port}` }, timeout: 1500 }, (res) => {
+const ping = (port, timeoutMs = 1500) => new Promise((resolve) => {
+  const req = http.get({ host: "127.0.0.1", port, path: "/api/ping", headers: { host: `127.0.0.1:${port}` }, timeout: timeoutMs }, (res) => {
     let text = "";
     res.on("data", (chunk) => { text += chunk; });
     res.on("end", () => {
