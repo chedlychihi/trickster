@@ -1,5 +1,5 @@
 # Kills every process whose working folder or command line is under one of the folders in $env:TRICKSTER_SWEEP (";"
-# separated). Windows has no cwd in Win32_Process: it is read from the process's PEB (x64, same user; others skipped).
+# separated), except the caller (pid in $env:TRICKSTER_SWEEP_CALLER) and its ancestors. Windows has no cwd in Win32_Process: it is read from the process's PEB (x64, same user; others skipped).
 Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
@@ -32,8 +32,20 @@ public static class Cwd {
 '@
 $roots = @($env:TRICKSTER_SWEEP -split ';' | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\').ToLowerInvariant() })
 $under = { param($text) if (-not $text) { return $false }; $low = $text.ToLowerInvariant().TrimEnd('\'); foreach ($r in $roots) { if ($low -eq $r -or $low.StartsWith($r + '\')) { return $true } }; return $false }
-foreach ($p in Get-CimInstance Win32_Process) {
-  if ($p.ProcessId -eq $PID -or $p.ProcessId -le 4) { continue }
+$all = @(Get-CimInstance Win32_Process)
+$byId = @{}
+foreach ($p in $all) { $byId[[int]$p.ProcessId] = $p }
+$keep = @{ ([int]$PID) = $true }
+$at = $byId[[int]$env:TRICKSTER_SWEEP_CALLER]
+while ($at) {
+  $keep[[int]$at.ProcessId] = $true
+  $parent = $byId[[int]$at.ParentProcessId]
+  # a "parent" younger than its child only reuses a dead parent's pid
+  if (-not $parent -or $keep[[int]$parent.ProcessId] -or $parent.CreationDate -gt $at.CreationDate) { break }
+  $at = $parent
+}
+foreach ($p in $all) {
+  if ($keep[[int]$p.ProcessId] -or $p.ProcessId -le 4) { continue }
   $hit = & $under ([Cwd]::Get([int]$p.ProcessId))
   if (-not $hit -and $p.CommandLine) { $low = $p.CommandLine.ToLowerInvariant(); foreach ($r in $roots) { if ($low.Contains($r + '\')) { $hit = $true } } }
   if ($hit) { Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue }
