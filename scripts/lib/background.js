@@ -16,16 +16,13 @@ const NETWORK = ["HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "ALL_PROXY"].flatMap((
 const backgroundEnv = (env = process.env, { gh = true, trickster = true } = {}) => scrubEnvironment(env,
   [...NETWORK, ...(gh ? GH : []), ...(trickster ? Object.keys(env).filter((name) => /^TRICKSTER_/i.test(name)) : [])]);
 
-/** Right after spawn: the child below normal; a vanished or fake pid is ignored */
-function belowNormal(child) {
+/** Right after spawn: the child at `level`; a vanished or fake pid is ignored */
+function setLevel(child, level) {
   if (!Number.isInteger(child?.pid) || child.pid <= 0) return;
-  try { os.setPriority(child.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* the child already ended */ }
+  try { os.setPriority(child.pid, level); } catch { /* the child already ended */ }
 }
-
-/** Right after spawn: the child at normal priority, whatever class this process inherited (Windows children inherit it, #634) */
-function atNormal(child) {
-  if (!Number.isInteger(child?.pid) || child.pid <= 0) return;
-  try { os.setPriority(child.pid, os.constants.priority.PRIORITY_NORMAL); } catch { /* the child already ended */ }
-}
+const belowNormal = (child) => setLevel(child, os.constants.priority.PRIORITY_BELOW_NORMAL);
+/** Normal, whatever class this process inherited (Windows children inherit it, #634) */
+const atNormal = (child) => setLevel(child, os.constants.priority.PRIORITY_NORMAL);
 
 module.exports = { backgroundEnv, belowNormal, atNormal };
