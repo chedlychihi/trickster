@@ -77,13 +77,14 @@ function resolved(file, cwd) {
   return path.join(fs.realpathSync.native(head), ...tail);
 }
 
-/** Does a Write|Edit path name the clone's .git/config? Resolved against the real git common dir (#448 review); the literal text still counts when git or the path cannot be read */
+/** Does a Write|Edit path name the clone's .git/config or config.lock? Resolved against the real git common dir (#448 review); the literal text still counts when git or the path cannot be read */
 function isGitConfig(file, cwd) {
   const text = String(file || "");
-  if (/\.git[\\/]+config$/i.test(text.trim())) return true;
+  if (/\.git[\\/]+config(\.lock)?$/i.test(text.trim())) return true;
   try {
     const same = (one) => (process.platform === "win32" ? one.toLowerCase() : one);
-    return same(resolved(text, cwd)) === same(path.join(fs.realpathSync.native(gitCommonDir(cwd).trim()), "config"));
+    const full = resolved(text, cwd);
+    return /^config(\.lock)?$/.test(same(path.basename(full))) && same(path.dirname(full)) === same(fs.realpathSync.native(gitCommonDir(cwd).trim()));
   } catch { return false; }
 }
 

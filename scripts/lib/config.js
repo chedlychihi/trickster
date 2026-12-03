@@ -194,7 +194,7 @@ function withDefaults(raw) {
   config.stories.caps = { ...DEFAULTS.stories.caps, ...config.stories.caps };
   config.prGate.router = Router.withDefaults(config.prGate.router);
   config.branches.protected ??= [...new Set([config.branches.live, config.branches.base])];
-  if (["away", "night"].includes(String(config.modes.default).toLowerCase())) config.modes.default = "Normal"; // Away is never a default (night is a way into Away, not a mode)
+  if (["away", "night"].includes(String(config.modes.default).toLowerCase())) config.modes.default = "Normal"; // Away is time-boxed (awayUntil), never a default
   config.lanes = config.lanes.map((lane) => ({ lock: true, lockWaitSeconds: 1800, ...lane }));
   // Glob lanes opt into file caching; an explicit releaseRunsAll still forces every test on --all.
   if (raw.releaseRunsAll === undefined && [...config.lanes, ...config.extensions.filter((one) => one.kind === "lane")].some((lane) => lane.testGlob)) config.releaseRunsAll = false;

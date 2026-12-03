@@ -32,7 +32,7 @@ const setKey = (root, key, value) => git(root, "config", "--local", key, value);
 /** Ends Away: the keys go, the mode reads as the config's default again */
 const endAway = (root) => { unset(root, "trickster.mode"); unset(root, "trickster.awayUntil"); unset(root, "trickster.awayStarted"); };
 
-/** When Away's time ran out (docs/specs/switch-part-d.md, value 3): its end, recorded once; a failed write never blocks (fail open) */
+/** When Away's time ran out (docs/specs/switch-part-d.md, value 3): its end, recorded once; a failed write keeps Away for the next read */
 function recordEnded(root, until) {
   try { if (!read(root, "trickster.awayEndedAt")) setKey(root, "trickster.awayEndedAt", new Date(Number.isFinite(until) ? until : Date.now()).toISOString()); return true; } catch { return false; } // false: the keys stay, the next read retries
 }
@@ -72,7 +72,8 @@ function currentMode(root, config, now = Date.now()) {
   }
   const until = awayEnd(root, configured, config, now);
   if (until > now) return "Away";
-  if (recordEnded(root, until)) endAway(root); // Away ends only once the marker is written
+  if (!recordEnded(root, until)) return "Away"; // Away ends only once the marker is written
+  endAway(root);
   return config.modes.default;
 }
 
