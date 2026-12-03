@@ -1,30 +1,24 @@
 <!-- template: spec -->
 # Feature spec: workflow trust (story #443)
 
-Owner 02-12 (gap review items 1, 3, 8, 9, 10; pulse); spec Q&A and decisions 03-12; review round 1 (spec review
-M1-M6/H1-H9, security pass S1-S26) settled 03-12 with the recommended fixes.
-
+Owner 02-12 (gap review items 1, 3, 8, 9, 10; pulse); decisions 03-12; spec review and security rounds 1-2 settled.
 Feature: workflow trust
 Goal: what the workflow records (counts, verdicts, routes, running work, causes of a red) comes from tools and hooks,
 never from an agent's claim, and shared state survives two writers.
-Who: every session and agent of a project using trickster, all day; the owner reads it on the dashboard.
-Flow: a builder's `built` carries the trusted run's counts or blocks once; a subagent's write into another worktree
-or the state folder is refused; a no-verdict reviewer stop blocks once; a red names its saved cause; the Running row
-lists all running work with its age.
+Who: every session and agent of a project using trickster; the owner reads it on the dashboard.
+Flow: `built` carries the trusted run's counts or blocks once; a stray subagent write is refused; a no-verdict stop
+blocks once; a red names its saved cause; the Running row lists running work with its age.
 Who can do what: hooks and tools write facts and records; agents only report; the owner stops stale work by hand.
-Created / changed: `<trust>/causes/<id>.json` + `.log` (value 9); `checks.json` `runs` (value 1); check record kind
-`merge`; `<state>/background.json`, `<state>/pulse-seen.json`; `docs/status/<id>.md`.
-Ends / cleanup: causes and `runs` pruned by their writer past `state.retentionDays`; `background.json` and
-`pulse-seen.json` cleared at a SessionStart with `source: "startup"`; pulse drops rows past `retentionDays` on read.
-Settings: lane key `passCount` (optional regex, as `failCount`); no other.
-Notifications: the stale notice (value 7); every refusal names its reason, fix and cause record (value 9).
-Reuse: counts `ship/status.js` `save`, `greenLanes`; lock `lib/artifacts.js` `withLock`, `removeLock`; guard
-`hooks/references-write.js` `realFuture`; verdicts `hooks/agent-gates.js` `verdictOf`, `story/route.js` `rounds`;
-risk `story/route.js` `routeOf`, `lightFile`, `matches`; causes `lib/failing-tests.js` `failing`; pulse
-`dashboard/run-rows.js` `isRunning`, `alive`, `lib/heavy-slot.js` `waiting`, `lib/artifacts.js` `lockHolder`.
-New: `lib/pulse.js`, `lib/causes.js` (grep `agents-active|lane-|heavy` and `cause` in `scripts/lib`: none).
-Not included: auto-stop; GitHub Actions results; a new command; release automation.
-Open questions: none.
+Created / changed: `<trust>/causes/`; `checks.json` `runs`; record kind `merge`; `<state>/background.json`,
+`pulse-seen.json`; `docs/status/<id>.md`. Ends / cleanup: causes pruned at session start, `runs` by `save`, both past
+`state.retentionDays`; `background.json` and `pulse-seen.json` cleared at a `startup` SessionStart.
+Settings: lane key `passCount` (optional regex, as `failCount`). Notifications: the stale notice (value 7); every
+refusal names its reason, fix and cause record (value 9).
+Reuse: `ship/status.js` `save`; `lib/artifacts.js` `withLock`, `removeLock`, `lockHolder`; `references-write.js`
+`realFuture`; `agent-gates.js` `verdictOf`; `route.js` `rounds`, `routeOf`, `lightFile`; `lib/failing-tests.js`;
+`dashboard/run-rows.js` `isRunning`; `lib/heavy-slot.js` `waiting`. New: `lib/pulse.js`, `lib/causes.js` (grep
+`agents-active|lane-|heavy|cause` in `scripts/lib`: none). Not included: auto-stop; GitHub Actions results; a new
+command; release automation. Open questions: none.
 
 ## Spec values
 
@@ -32,8 +26,9 @@ Open questions: none.
    - Trusted source: `Status.save` (green) and a red save at a check's end store, in the trust folder's
      `checks.json` `runs[<full sha>]`, the newest finished run of the full plan: `{ kind (check|ship), clean: true,
      tree, ran: [names], lanes: [{ name, status, failCount, passCount }], at }` (<= 12 lanes, names <= 40 chars).
-     Never a `--lane`/`--all` pick, a dirty tree, a stopped run or kind `merge`. A reused lane copies the counts of
-     its source run, marked `reused: <sha>`. `<state>/checks/<id>.json` stays display only.
+     A plain, `--light` or `--all` check of the branch counts (`ran` names its lanes); never a `--lane` pick or a
+     dirty tree (`check.js` line 119 saves neither), a stopped run or kind `merge`. A reused lane copies its source
+     run's counts, marked `reused: <sha>`. `<state>/checks/<id>.json` stays display only.
    - Lookup (one function for the `built` line, the `DONE` fallback (`agents-status.js` line 204),
      `checks/tool-facts.js` `recordBuilt` and `codex/collect.js`): resolve `commit` with `git rev-parse --verify
      --end-of-options <c>^{commit}` (argv; ambiguous refused); it must equal the head of `branch`, `branch` must be
@@ -63,9 +58,10 @@ Open questions: none.
      containing the path wins, compared by `path.relative`; any read error = refused for a story agent.
    - Paths: relative ones against `input.cwd`; `realFuture`; a `..` segment, `\\?\`, a UNC or admin share, a trailing
      dot or space, a `:` stream or a dangling link = refused; win32 compare lowercased after `realpathSync.native`.
-   - Any subagent (story or none) is refused writes to the state and trust folders (`stories.json`, `facts.jsonl`,
-     `agents-active.json`, `checks/`, `checks.json`, `background.json`, `causes/`, `runs.jsonl`); `fact-guard.js`'s
-     shell word list gains `checks/`, `background.json`, `causes/` (#327).
+   - Any subagent (story or none) is refused any file in the whole state folder and the whole trust folder
+     (`<common dir>/trickster`, the command-approval file included; e.g. `stories.json`, `checks.json`, `causes/`);
+     `fact-guard.js`'s shell word list gains `checks/`, `background.json`, `causes/` (#327). A researcher's path that
+     `references-write.js` `referencePath` accepts (`docs/references/<slug>.md`) passes.
 4. **Per-story status files** (owner: no release automation). `docs/status/<id>.md`: line 1 `<word>: <one line>`
    (word: done, partial, open), line 2 `Parity: <row names>` or none. `trickster doctor --status` rewrites README's
    `<!-- status -->`…`<!-- /status -->` block and the first word of each named `docs/parity.md` row plus its count
@@ -110,8 +106,10 @@ Open questions: none.
      contents, GraphQL mutations, `gh pr update-branch`, `gh pr close --delete-branch`, `gh repo sync`, aliases.
      An unreadable ref (dynamic, `--input`, undecodable) is refused; other refs and tags stay allowed.
    - A push whose destination is not named: the shell gate reads `HEAD`, `branch.<b>.*`, `remote.<r>.push` and
-     `push.default` from files (no child process; `include` present = unresolved) and computes `@{push}`.
-     Unresolved, or a `story/**` target, is refused: "name the destination: `git push origin HEAD:<branch>`". The
+     `push.default` from files (no child process; `include` present = unresolved) and computes `@{push}` in the
+     target repository: `-C <dir>`, `--git-dir`, `--work-tree`, a `cd <dir> &&` or `Set-Location` before the push,
+     or `GIT_DIR`/`GIT_WORK_TREE` in the env are resolved first (read with `fs`). Unresolved, or a `story/**`
+     target, is refused: "name the destination: `git push origin HEAD:<branch>`". The
      pre-push hook stays the backstop.
    - `checkedBranch` (`story-branch.js` line 11) or a pure check guards each read of `link.storyBranch`.
    - `setup` and `doctor` print once, when story branches are on: "protect story/** with a GitHub ruleset".
@@ -119,10 +117,16 @@ Open questions: none.
    refusing hook and every agent stop save the cause of a refusal or red as one record kind, `<trust>/causes/<id>.json`:
    `{ at, command, story, pr, head, reason, failing: [test names], output: "<id>.log" }` (`failing` from
    `failing-tests.js`; the full output beside it). The last output line is `cause: <reason> (<record path>)`, so a
-   truncated read still shows it. Nothing is re-run to explain a red. #445 value 14 (merge) writes this record;
-   pulse reads it. Rule rows go in `rules/no-shortcuts.md`: "I'll re-run it to see why it failed" (read the saved
-   record; a cause not saved is a product bug) and "A quick patch for tonight" (fix the root in the product, on the
-   owning story); the same line goes in `CLAUDE.md` under Corrections.
+   truncated read still shows it. Nothing is re-run to explain a red.
+   - Safe write: after the decision is made and printed, in its own try/catch (one stderr line on failure); a failed
+     write never changes the exit code or output; in `stop` it is the last step, after the facts. `fs` only; id
+     `<ms>-<uuid>` from the writer; log capped to its 64 KB tail, records capped per hour; pruning at session start.
+   - Scrub first: `command`, `reason`, the log and the `cause:` line go through the secret scan's scrub (env values,
+     header values, `user:pass@`, token shapes) with control and ANSI characters stripped; a refusing hook records
+     its label and rule, never the raw command; the log is owner-only where the OS allows.
+   - #445 value 14 (merge) writes it; pulse reads it. Rows in `rules/no-shortcuts.md`: "I'll re-run it to see why it
+     failed" (read the saved record; a cause not saved is a product bug) and "A quick patch for tonight" (fix the
+     root in the product, on the owning story); the same line in `CLAUDE.md` under Corrections.
 
 ## Touches
 
@@ -159,53 +163,48 @@ Grep 03-12 against origin/main e5297be.
   `story-fact-lines.test.js`, `helpers/review-gate.js`; `journeys/risky-approval.test.js` (exact head);
   `journeys/update.test.js` (lock text); `git/refs` writes: `journeys/story-branches.test.js`,
   `story-branch-gates.test.js`, `setup-install-part3.test.js`.
-- Survive (read the changed form): `journeys/story-set-parent.test.js` line 132 (the message keeps `is locked by pid
-  <n> (… stories.json.lock)`), `journeys/review-gate.test.js`, `work-router.test.js`, `phase3-stories.test.js`,
-  `journeys/state.test.js`, `phase5c-checks.test.js`, `board3-dead-pid.test.js`.
-**Lanes**: unit, story, lib, ship, install, dashboard, codex, docs.
-**Build items**: 11 (values 1-9; 6 and 8 count 2 each).
+- Survive: `journeys/story-set-parent.test.js` line 132 (keeps `is locked by pid <n> (… stories.json.lock)`),
+  `journeys/review-gate.test.js`, `work-router.test.js`, `phase3-stories.test.js`, `journeys/state.test.js`,
+  `phase5c-checks.test.js`, `board3-dead-pid.test.js`.
+**Lanes**: unit, story, lib, ship, install, dashboard, codex, docs. **Build items**: 11 (6 and 8 count 2 each).
 **In flight**: #445 (`ship/status.js`, `lanes/check.js`, `ship/merge-gate.js`; its value 14 uses value 9) lands
 after part (a) and before parts (d) and (g); #448 (`hooks.json`, `fact-guard.js`, `merge.js`) lands before part (b);
 #451 (friends-release checklist) runs `doctor --status`.
 
 ## Alternatives and non-goals
 
-Won: the trusted run over a hook that runs lanes (no minutes-long stop); existing places over a pulse command; a
-file per story over one shared block; risk computed at each gate over stored (a stored route goes stale, S8). Not
-included: auto-stop; shell writes into another worktree; a ruleset set by trickster; release automation.
+Won: the trusted run over a hook that runs lanes; existing places over a pulse command; a file per story over one
+block; risk computed at each gate over stored (S8). Non-goals: see "Not included" above.
 
 ## Rollout
 
-- Pin window: `passCount` is refused by an older copy's schema (`lib/config.js`): a project adds it only after
-  `trickster update`; adding it changes `laneKey` (#445), so the lane reruns once. An old `{pid, at}` lock reads
-  fine. An older copy has no `worktree-guard` hook (exit 1 = pass): no guard in the pin window.
-- Migration: none; `checks.json` without `runs` = no trusted run (a check before the update must be run again).
-- Undo: each part reverts alone; `docs/status/*.md` and cause records stay readable files.
+Pin window: an older copy's schema refuses `passCount` (add it after `trickster update`; `laneKey` reruns the lane
+once); an old `{pid, at}` lock reads fine; an older copy has no `worktree-guard` (exit 1 = pass). Migration: none;
+`checks.json` without `runs` = no trusted run (check again). Undo: each part reverts alone.
 
 ## Contract
 
-- Kept: the `fact:` and `verdict:` line forms; `is locked by pid <n> (` prefix.
-- Changed: `built`/`tests-written` need a trusted run, block once; a no-verdict stop blocks once, counts no round;
-  risk from the diff; the main conversation's ref writes and bare pushes to `story/**`; the lock error gains `code`.
-- Added: lane key `passCount`; `checks.json` `runs`; verdict `texts`; check record kind `merge`; `background.json`,
-  `pulse-seen.json`, `causes/`; `docs/status/<id>.md`; `doctor --status`; the `cause:` last line; the `Stale:` lines;
-  hook `worktree-guard`.
+Kept: the `fact:` and `verdict:` forms; the `is locked by pid <n> (` prefix. Changed: `built`/`tests-written` need a
+trusted run; a no-verdict stop blocks once, counts no round; risk from the diff; main-conversation ref writes and
+pushes to `story/**`; lock error `code`. Added: `passCount`; `runs`; `texts`; record kind `merge`; `background.json`,
+`pulse-seen.json`, `causes/`; `docs/status/<id>.md`; `doctor --status`; `cause:` and `Stale:` lines; `worktree-guard`.
 
 ## Test plan
 
 Journey counts (`test/journeys/story-facts-by-check.test.js`, story): `built` with a trusted green → `lanes` counts;
 `DONE` with no line and no run → blocked once, then a finding; a 7-hex prefix of another commit, main's sha under the
 story branch, another story's branch, an ambiguous prefix, a moved head, green then red at one sha, a `merge` record,
-a `--light` pick, a forged `<state>/checks/x.json` → refused; `failing=00002` or 21 digits refused; a stored `failing`
-from the record; `lanes=` in the line and a handoff `tests` do not change `lanes`; tiny `built` without lanes.
-Journey lock (`test/journeys/state.test.js`, lib): held lock → `ELOCKED` with label; `what` with `\n\x1b[31m` printed
-clean; `story log --text secret` lock lacks `secret`; two takers on a dead-pid lock never both inside `fn`; N children
-on one counter (stopped by the test). Update (`test/journeys/update.test.js`, install): a fact appended mid-update
-survives the restore; a throwing rename leaves files whole; plugin and pin same version.
+a `--lane` pick, a forged `<state>/checks/x.json` → refused; `failing=00002` or 21 digits refused; a stored `failing`
+from the record; `lanes=` and a handoff `tests` do not change `lanes`; a `--light` green counts; tiny without lanes.
+Journey lock (`test/journeys/state.test.js`, lib): `ELOCKED` with label; `what` `\n\x1b[31m` printed clean; a
+`--text secret` lock lacks `secret`; two takers on a dead-pid lock, N children on one counter: never two in `fn`.
+Update (`test/journeys/update.test.js`, install): a mid-update fact survives the restore; a throwing rename leaves
+files whole; plugin and pin same version.
 Journey guard (`test/phase1-hooks.test.js`, unit; temp folders with spaces and non-ASCII): own worktree and scratchpad
 allowed; main checkout, a sibling `w443` vs `w4430`, a nested own worktree under main, a junction to another worktree,
 `..`, 8.3 and upper case, `\\?\`, a stream `:`, a relative path, each tool name, a resumed agent's first call, a
-state/trust file with no story → refused; main conversation allowed; fact-guard refuses Bash `> .trickster/checks/x`.
+no-story write to the approval file in `<common>/trickster/` or `<state>/anything` → refused; a researcher's
+`docs/references/x.md` and the main conversation allowed; fact-guard refuses Bash `> .trickster/checks/x`.
 Journey verdicts (`test/journeys/guardrails-counting.test.js`, story): no line → `decision: block`, no
 `agent-stopped` fact, entry still listed; with `stop_hook_active` → CHANGES fact, rounds unchanged; two in a row →
 one owner question; the round cap lists security's `texts` after a card APPROVED; `\x1b[2J` stored clean.
@@ -214,29 +213,29 @@ Journey risk (`test/work-router.test.js`, story; `test/journeys/risky-approval.t
 `Scripts/Hooks/x.js`, missing base, no `git` → risky; docs-only → not; a hook pushed after a docs-only start → no
 approved fact at the new head; stored normal + hook in the PR → merge refused. Tree key: pure sync → allowed; parent
 not on base, octopus, evil merge, conflict tree, sync + one commit, CHANGES at H, fake git exit 129 → refused.
-Journey pulse (`test/pulse.test.js`, new, added to the lib lane): an agent silent 16 min with no live row, a live
-ship record of its story, a merge record, a dead-pid lane lock (`TRICKSTER_LOCKS_DIR` temp), a pid-less background
-row → stale only where value 7 says; 15 min exactly not stale; the notice once per row per session. Running row
-(`test/board3-dead-pid.test.js`, unit); merge record (`test/ship-merge.test.js`, ship); background write and startup
-clear (`test/phase1-hooks.test.js`).
+Journey pulse (`test/pulse.test.js`, new, lib lane): a silent agent with no live row, a live ship record, a merge
+record, a dead-pid lane lock, a pid-less background row → stale only where value 7 says; 15 min exactly not stale;
+one notice per row per session. Running row (`test/board3-dead-pid.test.js`, unit); merge record
+(`test/ship-merge.test.js`, ship); background write and startup clear (`test/phase1-hooks.test.js`).
 Journey security lows (`test/journeys/guardrails-threats.test.js`, story; fake `gh`): every S22 form for the main
 conversation refused, a non-story PATCH and a tag POST allowed, `heads%2Fstory%2Fx` and `Story/x` refused; push
 matrix (`git push`, `origin`, `-u origin HEAD`, `@`, `--all`, `--mirror`, `--delete`, `:story/x`, globs, `+HEAD:`,
-wrappers, aliases, `GIT_CONFIG_PARAMETERS`, git off PATH) refused for a `story/**` target or unresolved.
+wrappers, aliases, `GIT_CONFIG_PARAMETERS`, git off PATH; `-C`, `--git-dir`, `--work-tree`, `cd … &&`, `GIT_DIR`
+against a worktree whose upstream is `story/**`) refused; one of those on a non-story branch allowed.
 `test/story-branch-gates.test.js` (ship): hand-edited `link.storyBranch` `main` refused.
 Status (`test/phase5c-checks.test.js`, unit): `statusOf` reads the file first; `doctor --status` rewrites the block
 and two parity rows; `--audit` flags a stale block.
 Causes (`test/cause-records.test.js`, new, added to the lib lane): a red check, a refused merge and a refusing hook
-each save one record with the failing names and the output file; the last line is `cause: … (<path>)`; a cause
-record past `retentionDays` is pruned.
+each save one record with the failing names and the output file; the last line is `cause: … (<path>)`; a file in
+place of `causes/` → `shell-gates`, `fact-guard`, `worktree-guard` still exit 2 with the same message and `stop`
+still writes its facts; 500 refusals stay under the cap; `https://u:SECRET@h` and `Authorization: Bearer SECRET2`
+appear in no record, log or last line; `\x1b[2J` output stored clean; pruning at session start.
 Test files: the 14 named above, each in backticks; two are new (`test/pulse.test.js`, `test/cause-records.test.js`).
 
 ## Build parts
 
-In order, each ships alone: (a) saved causes, value 9 (the others write refusals through it); (b) values 6, 5 (after
-#448); (c) values 2, 3 (after #448); (d) pulse, value 7 (after #445); (e) status files, value 4; (f) security lows,
-value 8; (g) test counts, value 1 (after #445). Risky route (hooks; security spec pass done 03-12): (a), (b), (c),
-(f), (g).
+In order, each alone: (a) value 9 (the others write refusals through it); (b) values 6, 5; (c) values 2, 3 (both
+after #448); (d) value 7; (e) value 4; (f) value 8; (g) value 1 ((d), (g) after #445). Risky: (a), (b), (c), (f), (g).
 
 ## Known limits
 
@@ -244,16 +243,17 @@ value 8; (g) test counts, value 1 (after #445). Risky route (hooks; security spe
   check; a hook timeout passes with a notice; the pin window has no guard.
 - A count is what the lane printed, not independent of the code under test; the trust rests on the trust folder.
 - Value 6's tree key holds for one base sync; a second sync, a rebase or git < 2.38 needs a new verdict; base and
-  branch are not reviewed together. The tiny route still reads the card's words (a diff over `tinyMaxLines` should
-  mean normal: story list).
-- A forged lock with a live pid blocks writes for 10 s; a reused pid keeps a dead holder until the timeout. Lock
-  tests set `TRICKSTER_LOCKS_DIR`; git tests use throwaway repos and a fake `gh`.
+  branch are not reviewed together. The tiny route still reads the card's words.
+- A forged lock with a live pid blocks writes for 10 s (a reused pid until the timeout). Tests: `TRICKSTER_LOCKS_DIR`.
 - Background rows have no end event; `background.json` stores 80 characters of a command (env words, headers and
   `user:pass@` should be stripped; the dashboard escapes it); `agents-active.json` `doing` has the same exposure.
 - `nameOf` validates in pure JS (no `check-ref-format` per read); `open` encodes `#` and `%` per segment; a redacted
   or credentialed origin URL gives `requireRepo`'s line and never prints the URL.
+- Cause records hold text from code under test: readers treat it as untrusted and open `output` only as a
+  `^[\w-]+\.log$` name inside `causes/`, no link followed; Bash writes into `causes/` stay value 3's limit.
+
 ## Status
 
-Spec agreed 03-12; review round 1 settled (must-fix and highs applied, lows in Known limits). Pushed back: H1 (cwd
-first): a subagent's cwd is often the parent's worktree (#327), so the story branch wins, cwd is the fallback (S17.2);
-L3 (fall through): the gate refuses instead (S20; `shell-gates.js` line 7). Next: tests first for part (a).
+Spec agreed 03-12; security rounds 1-2 settled (must-fix and highs applied, lows in Known limits). Pushed back: H1
+(cwd first): a subagent's cwd is often the parent's worktree (#327), so the story branch wins (S17.2); L3: the gate
+refuses instead (S20). Next: tests first for part (a); the build's security review checks round 2.
