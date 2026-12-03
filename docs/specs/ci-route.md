@@ -9,8 +9,8 @@ recommended); spec review round 1 (10 findings) and the security spec pass (18) 
 
 0. **One workflow, two runners** (owner 02-12): the route changes only where the checks run, never which checks run
    or how. Every local optimisation applies on `github` too: the lane plan from the changed files, green-lane reuse
-   for the same tree, command and files (#399; on CI read from the earlier check run of that tree), the version-only
-   commit reusing its parent's lanes, the test-only lane skip, and the train skipping green lanes. A value below that
+   for the same tree, command and files (#399; on CI read only from a base run's artifact, #445 value 10), the
+   version-only commit reusing its parent's lanes, the test-only lane skip, and the train skipping green lanes. A value below that
    would make CI run more or differently than `check --light` is a bug in this spec.
 1. Config `prGate.ci`: `"local"` (default, today's behaviour) or `"github"`. `prGate.ciWaitMinutes`: an integer
    1-120, default 30. Optional keys with defaults (`DEFAULTS.prGate` and the schema, in `scripts/lib/config-ci.js`):
@@ -58,7 +58,9 @@ recommended); spec review round 1 (10 findings) and the security spec pass (18) 
    head moved during the wait; run merge again". Any red → refused, naming the check and its link. A required check
    still missing after 2 min → refused "no CI run started for <name>". Time out → refused "CI still running after <n>
    min". `waitChecks` takes an injectable clock and sleep (tests never wait). `merge <pr>` holds the merge lock while it
-   waits. The local route never calls it.
+   waits. The local route never calls it. After the wait, one more read on the same head sha decides, taken after the
+   base/head re-check (value 4) and immediately before `gh pr merge --match-head-commit`: every entry of each required
+   name `pass`, no `fail`/`cancel` entry of any name; a read that errors refuses.
 7. **The train on github**: per PR in order (no merged tip, no `localGate` on a tip; the merge-tree step is local-only).
    Each PR: up to date, then the one wait; the merge lock is released between PRs. Up to date: a same-repo, unprotected
    branch gets the base merged in and a fast-forward push (never force); a fork, protected or risky-route PR (its
