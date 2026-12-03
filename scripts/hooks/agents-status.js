@@ -179,13 +179,11 @@ function tool(input, ctx) {
 
 function stop(input, ctx) {
   if (!input.agent_id && !input.agent_type) return 0;
-  ctx.cause = { command: "agents-status stop", reason: "agent stopped", output: input.last_assistant_message || "agent stopped" };
   // The entry off first: whatever fails after it, the agent never stays on the list
   let mine = null;
   edit(ctx, (entries) => { mine = entryOf(entries, input) || null; return mine ? entries.filter((entry) => entry !== mine) : null; });
   const ref = mine ? jobId(mine.job) : storyOfAgent(input, ctx);
   const id = Number(String(ref ?? "").replace(/^[a-z]-/, "")) || null;
-  ctx.cause.story = id;
   // the run log (switch part D): one row per agent's end; a failure is a hook-failed fact, never a failed stop
   try { require("../lib/agent-runs").appendAgentRun({ state: ctx.store.dir, config: ctx.store.config }, { input, mine, story: id, report: mine?.report || firstLine(input.last_assistant_message), now: ctx.now }); } catch (error) { failed(ctx, error); }
   if (!id) return 0;
@@ -214,8 +212,10 @@ function stop(input, ctx) {
   // the retro intake's signals (#395): the findings and the CHANGES rounds
   for (const one of bad) lib.problem(ctx, id, "fact-line", one.kind, `${one.line}: ${one.why}`);
   if (parsed.verdict?.verdict === "CHANGES" && /reviewer$/.test(role)) lib.rounds(ctx, id, role, parsed.verdict.sha, before);
-  if (bad.length) ctx.cause.reason = bad.map((one) => `${one.kind}: ${one.why}`).join("; ");
-  else if (parsed.verdict) ctx.cause.reason = `agent stopped: ${parsed.verdict.verdict}`;
+  const verdict = parsed.verdict?.verdict || (require("./agent-gates").reviewersOf(ctx.store.config).includes(role) ? "CHANGES" : null);
+  if (bad.length || (verdict && verdict !== "APPROVED")) ctx.cause = { command: "agents-status stop", story: id,
+    reason: bad.length ? bad.map((one) => `${one.kind}: ${one.why}`).join("; ") : `agent stopped: ${verdict}`,
+    output: input.last_assistant_message || mine?.report || "agent stopped" };
   return 0;
 }
 

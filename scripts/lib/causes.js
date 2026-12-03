@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { scrub } = require("../checks/secrets");
 const { failing } = require("./failing-tests");
+const { withLock } = require("./artifacts");
 
 const HOUR = 3600000, LIMIT = 64 * 1024;
 const plain = (text, max = 500) => scrub(text).replace(/\s+/g, " ").trim().slice(0, max);
@@ -19,7 +20,7 @@ const read = (file) => {
 
 /** { file, line } or null; no failure, including a failed diagnostic, can change the caller's decision. */
 function saveCause(trust, entry, { now = Date.now(), err = console.error } = {}) {
-  let log, file, lock;
+  let log, file;
   let warned = false;
   const warn = () => {
     if (warned) return;
@@ -31,33 +32,33 @@ function saveCause(trust, entry, { now = Date.now(), err = console.error } = {})
     const dir = path.join(trust, "causes");
     fs.mkdirSync(dir, { recursive: true });
     if (!fs.lstatSync(dir).isDirectory()) throw new Error("not a cause directory");
-    // Serialize the rolling-hour count and write. A contended or abandoned lock is a failed save, never a changed decision.
-    const deadline = Date.now() + 2000, wait = new Int32Array(new SharedArrayBuffer(4));
-    for (;;) {
-      try { fs.mkdirSync(path.join(trust, "causes.lock")); lock = path.join(trust, "causes.lock"); break; }
-      catch (error) {
-        if (error.code !== "EEXIST" || Date.now() >= deadline) throw error;
-        Atomics.wait(wait, 0, 0, 10);
-      }
-    }
-    if (files(dir).filter((name) => {
-      const at = Number(name.split("-", 1)[0]); // our id's timestamp is the record's at, without reading hundreds of records
-      return at > now - HOUR; // a queued writer must also count records timestamped after its own call began
-    }).length >= 500) return null;
-    const id = `${now}-${globalThis.crypto.randomUUID()}`;
-    file = path.join(dir, `${id}.json`); log = path.join(dir, `${id}.log`);
-    const output = scrub(entry.output);
-    const record = { at: new Date(now).toISOString(), command: plain(entry.command, 80), story: Number(entry.story) || null,
-      pr: Number(entry.pr) || null, head: plain(entry.head, 80) || null, reason: plain(entry.reason) || "workflow refused",
-      failing: (entry.failing || failing(output)).slice(0, 10).map((name) => plain(name, 300)), output: `${id}.log` };
-    fs.writeFileSync(log, tail(output), { flag: "wx", mode: 0o600 });
-    fs.writeFileSync(file, `${JSON.stringify(record)}\n`, { flag: "wx", mode: 0o600 });
-    return { file, line: `cause: ${record.reason} (${scrub(file).replace(/[\r\n\t]/g, "")})` };
+    // Older writers left an empty, ownerless directory. Reap only an abandoned one; new locks track their holder.
+    const lock = path.join(trust, "causes.lock");
+    try {
+      const stat = fs.lstatSync(lock);
+      if (stat.isDirectory() && Date.now() - stat.mtimeMs > 10000) fs.rmdirSync(lock);
+    } catch (error) { if (error.code !== "ENOENT") throw error; }
+    // Serialize the rolling-hour count and write, using the shared dead-holder recovery.
+    return withLock(dir, () => {
+      if (files(dir).filter((name) => {
+        const at = Number(name.split("-", 1)[0]); // our id's timestamp is the record's at, without reading hundreds of records
+        return at > now - HOUR; // a queued writer must also count records timestamped after its own call began
+      }).length >= 500) return null;
+      const id = `${now}-${globalThis.crypto.randomUUID()}`;
+      file = path.join(dir, `${id}.json`); log = path.join(dir, `${id}.log`);
+      const output = scrub(entry.output);
+      const record = { at: new Date(now).toISOString(), command: plain(entry.command, 80), story: Number(entry.story) || null,
+        pr: Number(entry.pr) || null, head: plain(entry.head, 80) || null, reason: plain(entry.reason) || "workflow refused",
+        failing: (entry.failing || failing(output)).slice(0, 10).map((name) => plain(name, 300)), output: `${id}.log` };
+      fs.writeFileSync(log, tail(output), { flag: "wx", mode: 0o600 });
+      fs.writeFileSync(file, `${JSON.stringify(record)}\n`, { flag: "wx", mode: 0o600 });
+      return { file, line: `cause: ${record.reason} (${scrub(file).replace(/[\r\n\t]/g, "")})` };
+    }, { timeoutMs: 2000, everyMs: 10 });
   } catch {
     for (const target of [file, log].filter(Boolean)) { try { fs.unlinkSync(target); } catch { continue; } }
     warn();
     return null;
-  } finally { if (lock) try { fs.rmdirSync(lock); } catch { warn(); } }
+  }
 }
 
 /** Expire only regular record/log pairs inside causes/, never a path supplied by a record. */

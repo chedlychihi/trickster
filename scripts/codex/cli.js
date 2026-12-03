@@ -53,6 +53,6 @@ async function main(args, { root = process.cwd(), env = process.env, out = conso
   }
 }
 
-module.exports = { main: (args, opts = {}) => args[0] === "collect"
-  ? require("../lib/causes").withCause(opts.root || process.cwd(), { command: "codex collect", story: args[1] }, (cause) => main(args, opts, cause), { err: opts.err })
+module.exports = { main: (args, opts = {}) => ["run", "collect"].includes(args[0])
+  ? require("../lib/causes").withCause(opts.root || process.cwd(), { command: `codex ${args[0]}`, story: args[1] }, (cause) => main(args, opts, cause), { err: opts.err })
   : main(args, opts), WARNING };
