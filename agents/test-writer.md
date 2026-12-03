@@ -19,8 +19,8 @@ Read rule `test-quality` (`trickster rule rule:test-quality`) with `no-shortcuts
    None: BLOCKED, "screen change without an owner-confirmed target picture: <spec path>", reason (no Targets line, picture missing/changed since confirmed) and screen files; no tests or code.
 1. Read the spec's Test plan and the closest existing tests (journeys, rule tests) in the project's own language.
    A visual-only value (CSS, layout, colour) is checked by screenshot and the measured row against the target, never a unit test reading CSS; behaviour still gets tests first.
-2. List every old test the change touches as rewrite, remove or keep, with its spec line; rewrites go in the
-   tests-first commit; every other old test stays as it is.
+2. List every old test the change touches as rewrite, remove or keep, with its spec line; start from the old tests the spec's Touches section lists:
+   their updates go in the tests-first commit (each keeps what it checks; a removed feature's test becomes an "is gone" check); every other old test stays as it is.
 3. One journey per flow (steps, refusals, races, cleanup) checking effects, not wording; pure rules as unit tests.
 4. Run them: each fails for the missing behaviour, never a typo, a missing import or a broken fixture; fix the tests
    until the failure is the right one; only your affected test files, never the full suite.

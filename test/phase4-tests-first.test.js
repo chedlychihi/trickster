@@ -695,3 +695,23 @@ test("tests first: a fact written for another branch never opens this branch's c
   assert.equal(brief.status, 0, brief.stderr);
   assert.match(brief.stdout, /branch fix\/new\./);
 });
+
+// ---------- spec template v2 (docs/specs/one-away-mode.md Part 2, values 9, 14, 15; #444). The order below is the spec's.
+
+const V2_HEADINGS = ["Spec values", "Touches", "Alternatives and non-goals", "Rollout", "Contract", "Test plan", "Status"];
+const specDoc = (marker, headings) => `<!-- template: ${marker} -->\n${headings.map((one) => `## ${one}\n\ntext\n`).join("\n")}`;
+
+test("spec template v2: a marked spec lacking Touches, Alternatives and non-goals, Rollout or Contract is a finding; a complete one is clean", () => {
+  const { templateProblems } = lib("audit", "doc-templates.js");
+  assert.deepEqual(templateProblems({ "docs/specs/ok.md": specDoc("spec v2", V2_HEADINGS) }), []);
+  for (const missing of ["Touches", "Alternatives and non-goals", "Rollout", "Contract"]) {
+    const found = templateProblems({ "docs/specs/s.md": specDoc("spec v2", V2_HEADINGS.filter((one) => one !== missing)) });
+    assert.equal(found.length, 1, `${missing}: ${JSON.stringify(found)}`);
+    assert.match(found[0].text, new RegExp(`section "## ${missing}" is missing`));
+  }
+});
+
+test("spec template v2: a v1 spec (marker `spec`, the old three headings) is not flagged", () => {
+  const { templateProblems } = lib("audit", "doc-templates.js");
+  assert.deepEqual(templateProblems({ "docs/specs/old.md": specDoc("spec", ["Spec values", "Test plan", "Status"]) }), []);
+});
