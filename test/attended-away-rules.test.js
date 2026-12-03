@@ -210,3 +210,30 @@ test("skills: session-end offers Away as its last step", () => {
   assert.ok(last > skill.indexOf("Hand-off"), "Away is offered after the hand-off step");
   assert.match(skill, /Do the block now \/ later \/ skip|Away for/);
 });
+
+// --- #449 usage pacing (docs/specs/one-away-mode.md value 16) -------------------------------------------------------
+
+test("config: modes.usageCap defaults to 85, takes 50-100 whole percents, and refuses 49, 101 and 85.5 by its key", () => {
+  const { withDefaults } = lib("config");
+  assert.equal(withDefaults(valid()).modes.usageCap, 85);
+  assert.equal(withDefaults(valid({ modes: { usageCap: 70 } })).modes.usageCap, 70);
+  for (const cap of [50, 100]) assert.deepEqual(errorsOf(valid({ modes: { usageCap: cap } })), [], `usageCap ${cap}`);
+  for (const cap of [49, 101, 85.5, "85"]) {
+    const errors = errorsOf(valid({ modes: { usageCap: cap } }));
+    assert.equal(errors.length, 1, `usageCap ${cap}: ${JSON.stringify(errors)}`);
+    assert.ok(errors[0].startsWith("modes.usageCap: ") && !/unknown key/.test(errors[0]), errors[0]);
+  }
+});
+
+test("skills: notice.md and modes.md pace every mode by modes.usageCap: no new build, test-writer or Codex job at the cap, the hand-off line, the no-tool case", () => {
+  for (const file of ["notice.md", "modes.md"]) {
+    const skill = text("skills", "orchestrate", file);
+    assert.match(skill, /modes\.usageCap/, `${file} names the cap`);
+    assert.match(skill, /paused at <n>% weekly usage/, `${file} names the hand-off line`);
+  }
+  const notice = text("skills", "orchestrate", "notice.md");
+  assert.match(notice, /builder[^.]*test-writer[^.]*Codex|Codex[^.]*builder[^.]*test-writer/i, "the three job kinds the cap holds back");
+  assert.match(notice, /running agents finish/i);
+  assert.match(notice, /no usage tool[^.]*(says so once|once)/i, "the no-tool case: said once, then goes on");
+  assert.match(text("skills", "orchestrate", "modes.md"), /every mode/i, "the cap is not an Away-only rule");
+});
