@@ -17,6 +17,7 @@ const normal = (html, where) => html.replace(VERSION, "<version>")
   .split(where.main).join("<project>").split(where.dir).join("<store>")
   .replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, "<iso>")
   .replace(/\b\d+ ?(?:s|sec|min|h|d|w) ago\b|\bjust now\b|\b\d{1,2}:\d{2}(?::\d{2})?\b|\b\d+ min\b|\b\d{1,2} [A-Z][a-z]{2}\b/g, "<time>")
+  .replace(/\b\d{4}-\d\d-\d\d (?=<time>)/g, "<date> ") // a date with its clock time is relative to now (a hand-off a day ago)
   .replace(/\bpid[^<"]{0,6}\d+/gi, "<pid>");
 
 let drawn;

@@ -5,6 +5,7 @@
 // round-cap question (scripts/story/round-cap.js), written in the same store change as the verdict fact, so two stops at
 // once make one question; an open question holds back every approval from the hook. Only the listed reviewer roles give
 // verdicts. Tests: test/journeys/guardrails-rounds.test.js, guardrails-counting.test.js, guardrails-threats.test.js.
+const fs = require("node:fs");
 const path = require("node:path");
 const Facts = require("../story/facts");
 const { rounds, due } = require("../story/route");
@@ -13,6 +14,9 @@ const { withItem } = require("../story/stories");
 const { logEntry } = require("../story/management");
 const { findingsOf } = require("../story/fact-lines");
 const { refOf } = require("../story/clone");
+
+/** One spelling of a folder (8.3 short names, case, links): the root and git's state dir may differ (#452) */
+const real = (dir) => { try { return fs.realpathSync.native(dir); } catch { return path.resolve(dir); } };
 
 const CORE = ["card-reviewer", "security-reviewer", "ux-reviewer", "isolation-reviewer"];
 const WHY = "no valid verdict line";
@@ -164,7 +168,7 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad })
         const sha = counted.rounds.findLast((one) => one.verdict === "CHANGES")?.sha;
         const counts = result.data.verdict === "CHANGES" || (result.data.verdict === "BLOCKED" && findings.length > 0);
         if (due(counted, fixRoundsOf(ctx.store.config)) && sha) {
-          next = RC.ask(next, { sha, findings: counts && result.data.sha === sha ? findings : [], fixRounds: fixRoundsOf(ctx.store.config), more: path.relative(ctx.store.root, path.join(ctx.store.dir, "handoffs", `${id}.json`)).replace(/\\/g, "/"), now: ctx.now });
+          next = RC.ask(next, { sha, findings: counts && result.data.sha === sha ? findings : [], fixRounds: fixRoundsOf(ctx.store.config), more: path.relative(real(ctx.store.root), path.join(real(ctx.store.dir), "handoffs", `${id}.json`)).replace(/\\/g, "/"), now: ctx.now });
         }
         out.held = Boolean(RC.openOf(next));
       }
