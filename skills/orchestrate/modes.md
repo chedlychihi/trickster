@@ -2,6 +2,8 @@
 
 `git config trickster.mode <mode>` sets this clone's mode; unset: the config's `modes.default` (Normal). Say it at
 session start. Offer Light when the user is busy or a usage limit hit. A mode changes parallelism, never the checks.
+Every mode is paced by `modes.usageCap` (`notice.md` "Slots"): at or over it no new job starts, and the hand-off says
+"paused at <n>% weekly usage".
 
 - **Light**: one topic in flight, built by the main conversation itself (the failing tests by `trickster:test-writer`,
   `trickster:card-reviewer` on every build and fix). On a tiny-route card the main conversation writes the failing-test

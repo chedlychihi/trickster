@@ -2,13 +2,14 @@
 
 ## Slots
 
+- Pacing, every mode: before starting a `trickster:builder`, a `trickster:test-writer` or a Codex job, read the plan usage (the desktop app's usage tool; with no usage tool, say so once
+  and go on). At or over `modes.usageCap` (% of the weekly limit, default 85) start nothing new; running agents finish; the hand-off says "paused at <n>% weekly usage".
 - Normal: 2 `trickster:builder` agents, Turbo: 3, Light: 0 (the main conversation builds); every mode 2 `trickster:test-writer` agents and 1 of every
   other role. Never two agents on the same files. Away: one heavy job at a time (`modes.md`). A night plan starts no more check-running agents than `heavySlots` (config, default 2).
   A story whose card has over 4 Build items is `too big for a night`: the plan leaves it out; the split is proposed at `card save`.
 - Small changes take the tiny route at card save: docs only, or a Build expecting at most `prGate.router.tinyMaxLines`
   changed lines outside tests; a safety gate's, `runtime.protected` or risky path is never tiny (`card save` prints the route).
-  Only the main conversation picks one by hand (`card save --route tiny|normal|risky`). One builder (yourself in Light mode),
-  then one `trickster:card-reviewer` at the end, started with `model: haiku` and the brief line `Route: tiny (at most <n> lines)`.
+  Only the main conversation picks one by hand (`card save --route tiny|normal|risky`). One builder (yourself in Light mode), then one `trickster:card-reviewer` at the end, started with `model: haiku` and the brief line `Route: tiny (at most <n> lines)`.
 - Direct path: a `docs` or `chore` story that changes only docs, rules, skill text, the taste file, or which lane names a
   test file (never code, an agent file, a config value, a safety gate key or a risky path) needs no card and no builder,
   and takes this path, not the tiny route: the main conversation commits it on a `docs/` or `chore/` branch, runs
@@ -37,8 +38,7 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
    - Before any reviewer, the builder runs `trickster check --light --story <id>` and reports `check: GREEN <sha9>`. GREEN: the reviewers
      start (the hook refuses them otherwise). RED: failing lines go to the same builder as a fix round, not a reviewer round; 2 red in a row: BLOCKED otherwise.
    - Check the diff, not the report: `trickster:card-reviewer` runs `trickster story card review` and reads the diff against the
-     card's Spec values. Findings go back to `trickster:builder` with card and hand-off: 2 fix rounds, each re-reviewed, then
-     your written ruling per open finding.
+     card's Spec values. Findings go back to `trickster:builder` with card and hand-off: 2 fix rounds, each re-reviewed, then your written ruling per open finding.
    - A screen change: the card-reviewer's "Matches the targets"; its decision lines to the owner once (multi-select),
      then `trickster:ux-reviewer` (`ui.uxReviewer`): its picture check (CHANGES go back to the builder, one fix round), then taste ideas, then the user's look (`ui.lookStep`).
    - `trickster:pr-shipper` ships every built, approved branch with trickster ship outside Light; the main conversation never runs the tests, the check or the ship itself (skill `ship-a-branch`), except on the direct path.

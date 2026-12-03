@@ -91,7 +91,8 @@ const SCHEMA = obj({
   stories: obj({ staleDays: int(1), doneDays: int(1), caps: obj({ mains: int(1), inFlightPerMain: int(1), inFlight: int(1), openPerMain: int(1) }), doneWhenMax: int(1, 5) }), knownErrors: KnownErrors.SCHEMA, traps: obj({ file: str }), sweep: obj({ quickWins: int(1), perSection: int(1) }),
   codex: obj({ enabled: oneOf(["auto", true, false]), worktreeRoot: str, timeoutMinutes: rule({ type: "number" }, (value) => Number.isFinite(value) && value > 0 && value <= 1440, "must be minutes above 0, at most 1440") }),
   modes: obj({ default: oneOf([...MODES, "Night"]), awayLengths: rule(list({ type: "number" }), (value) => value.length > 0 && value.every((hours) => hours > 0), "must be a list of hours above 0"),
-    morning: rule(str, (value) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value), "must be a time like 08:00"), awayPriority: oneOf(["below-normal", "normal"]) }),
+    morning: rule(str, (value) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value), "must be a time like 08:00"), awayPriority: oneOf(["below-normal", "normal"]),
+    usageCap: int(50, 100) }), // percent of the weekly plan limit: no new build, test-writer or Codex job at or over it (#449)
   playbook: obj({ team: str, owner: str }),
   ...TOOLS.SCHEMA,
   ...Workflow.SCHEMA,
@@ -176,7 +177,7 @@ const DEFAULTS = {
   dashboard: { port: 7777 },
   stories: { staleDays: 14, caps: { mains: 7, inFlightPerMain: 2, inFlight: 4 }, doneWhenMax: 5 }, sweep: { quickWins: 3, perSection: 4 },
   codex: { enabled: "auto", worktreeRoot: null },
-  modes: { default: "Normal", awayLengths: [1, 3, 5], morning: "08:00", awayPriority: "below-normal" },
+  modes: { default: "Normal", awayLengths: [1, 3, 5], morning: "08:00", awayPriority: "below-normal", usageCap: 85 },
   playbook: { team: "docs/rules/team-playbook.md", owner: "docs/rules/owner-playbook.md" },
   ...structuredClone(TOOLS.DEFAULTS),
   ...structuredClone(Workflow.DEFAULTS),
