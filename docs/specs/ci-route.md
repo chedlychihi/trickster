@@ -201,4 +201,3 @@ Spec review round 1 and the security spec pass (18 findings) settled with their 
 in two parts; tests and build after #440. 03-12: the owner's values 10-13 added to 9c-a (#445); not yet spec-reviewed.
 03-12: #445 part 1 fix round 1 (the four findings): unknown buckets refuse, unread checks fail closed, dev publish blocks any red, and merge reads checks again after its gates.
 03-12: #644 (9c-a items 1-2) tests first: 5677125.
-03-12: #644 (9c-a items 3-4) tests first: 0a8e6c7; open: where the generated workflow text comes from before 9c-b.
