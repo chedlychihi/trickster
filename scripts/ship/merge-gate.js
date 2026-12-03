@@ -16,6 +16,7 @@ const { cacheFor, runCachedLane } = require("../lanes/cache");
 const { isApproved, refusal } = require("../lanes/approval");
 const { unapprovedText } = require("../lanes/unapproved");
 const { audit } = require("../audit/run");
+const { lintFile } = require("../checks/cheap-gates");
 const { pidAlive } = require("../lib/parent-watch");
 
 const REFS = "refs/trickster-merge";
@@ -192,6 +193,8 @@ async function runGate(ctx, gate, pr, { local = false, reuseFrom } = {}) {
       }
       const { blocked, notes } = await auditChanged(ctx, gate, { dir, base, files });
       if (blocked.length) throw redError(["Merge gate: doctor --audit finds new problems in files this PR changes:", ...blocked.map((one) => `- ${one.text}`)].join("\n"), "audit", blocked.map((one) => one.text));
+      const oversize = files.flatMap((file) => { try { return lintFile(file, fs.readFileSync(path.join(dir, file), "utf8")); } catch { return []; } }); // a deleted file has nothing to lint
+      if (oversize.length) throw redError(["Merge gate: lint finds problems in files this PR changes:", ...oversize.map((line) => `- ${line}`)].join("\n"), "lint", oversize);
       if (notes.length) console.log(`Audit note (not blocking): ${notes.join(", ")}`);
       console.log(`Merge gate green: ${lanes.map((lane) => lane.name).join(", ")}; no new audit findings in changed files`);
     }, { ...WORKTREES, commit, config: gate.config });

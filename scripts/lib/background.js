@@ -22,4 +22,10 @@ function belowNormal(child) {
   try { os.setPriority(child.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* the child already ended */ }
 }
 
-module.exports = { backgroundEnv, belowNormal };
+/** Right after spawn: the child at normal priority, whatever class this process inherited (Windows children inherit it, #634) */
+function atNormal(child) {
+  if (!Number.isInteger(child?.pid) || child.pid <= 0) return;
+  try { os.setPriority(child.pid, os.constants.priority.PRIORITY_NORMAL); } catch { /* the child already ended */ }
+}
+
+module.exports = { backgroundEnv, belowNormal, atNormal };

@@ -82,11 +82,6 @@ test("ensure: two sessions at once start one dashboard and both name its address
   assert.deepEqual([one.line, two.line], ["Dashboard: http://127.0.0.1:7777", "Dashboard: http://127.0.0.1:7777"]);
 });
 
-    res.on("end", () => { try { resolve(JSON.parse(text)); } catch { resolve(null); } });
-  });
-  req.on("error", () => resolve(null));
-  req.on("timeout", () => { req.destroy(); resolve(null); });
-});
 
 test("ensure from a worktree's CLI runs the pinned copy, its watcher follows the dashboard (A1, A6, A11)", { timeout: scaled(360000) }, async (t) => {
   const port = await freePort();
