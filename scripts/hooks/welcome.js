@@ -32,7 +32,7 @@ function sessionContext({ names = [], owner = "", seen = [], workflow = "", orch
   }
   if (playbook.team) lines.push(`Read the team playbook before the first job: ${playbook.team} (this project's own rules and corrections).`);
   if (isOwner && playbook.owner) lines.push(`On this clone (the owner's) also read ${playbook.owner}.`);
-  for (const { kind, file } of missing) if (kind === "team" || isOwner) lines.push(missingLine(file));
+  for (const { kind, file, refused } of missing) if (kind === "team" || isOwner) lines.push(refused || missingLine(file));
   for (const one of overrides.active) lines.push(`Override: ${one.kind} ${one.name}: use ${one.relative || one.file}, not trickster's.`);
   for (const one of overrides.refused) lines.push(`Override ${one.replaces} refused: ${one.why}.`);
   return { additionalContext: lines.length ? lines.join("\n") : null, markSeen };
@@ -88,7 +88,10 @@ async function main() {
   const overrides = require("../lib/overrides").loadOverrides(root, config);
   let workflow = "";
   try { workflow = fs.readFileSync(require("../lib/overrides").resolve(root, config, "rule", "workflow"), "utf8"); } catch { /* keep the rest of the welcome when the contract cannot be read */ }
-  const missing = playbooks(root, config);
+  // one kind at a time: a refused path gets its own line and never costs the welcome or the other playbook
+  const missing = Object.entries(config.playbook).flatMap(([kind, file]) => {
+    try { return playbooks(root, { playbook: { [kind]: file } }); } catch (error) { return [{ kind, file, refused: error.message }]; }
+  });
   const existing = Object.fromEntries(Object.entries(config.playbook).filter(([kind]) => !missing.some((one) => one.kind === kind)));
   const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], workflow, orchestrate: [orchestrate, endedLine(root, config)].filter(Boolean).join("\n"), playbook: existing, missing, overrides, source: input.source });
   if (markSeen) writeJson(seenFile, [...(Array.isArray(seen) ? seen : []), markSeen]);

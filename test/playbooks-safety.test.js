@@ -8,7 +8,7 @@ const path = require("node:path");
 const config = { playbook: { team: "notes é/team.md", owner: "notes é/owner.md" } };
 const helper = () => require("../scripts/lib/playbooks").playbooks;
 function folder(t) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "playbooks é ü "));
+  const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "playbooks é ü "))); // the helper writes under the real path
   t.after(() => { try { fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
   return root;
 }
