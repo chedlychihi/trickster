@@ -14,7 +14,8 @@ const { writeJson } = require("../lib/artifacts");
 const { appendRun } = require("../lib/runs");
 const { remoteBase } = require("../lib/branches");
 const { ready, mergeLock, mergePr, released, rebuildGraph, PR_FIELDS } = require("./merge");
-const { localGate, clearStaleRefs } = require("./merge-gate");
+const { localGate, clearStaleRefs, versionParent } = require("./merge-gate");
+const { readChecks, report, refusal } = require("./pr-checks");
 const { versionCommit, publish } = require("./dev-release");
 
 const listOf = (prs) => prs.map((pr) => `#${pr.number ?? pr}`).join(", ");
@@ -122,6 +123,7 @@ async function runGroup(t, prs) {
     return;
   }
   step("merge gate", "green"); step("merge", "running");
+  const merged = [];
   let expected = base, lastMerge = null;
   for (const [i, pr] of members.entries()) {
     const now = remoteNow(t, pr);
@@ -140,12 +142,24 @@ async function runGroup(t, prs) {
       t.stopped = true; // exit 1 and a "stopped" run, as a stopped check
       return;
     }
+    const required = gate.config.prGate.requiredChecks;
+    const parentGreen = versionParent(root, head) === pr.headRefOid && !refusal(pr.checks, required) ? required : [];
+    const checks = readChecks(ctx, repo, pr.number);
+    report(checks, required);
+    const red = refusal(checks, required, { anyRed: true, parentGreen });
+    if (red) { // the gated tip held this PR: the later members are rebuilt and gated without it
+      console.log(`PR #${pr.number} left the train: ${red}`); t.red = true;
+      redPr(t, pr, { reason: red });
+      return runGroup(t, members.slice(i + 1));
+    }
     try { mergePr(ctx, repo, pr, head); } catch (error) { throw new Error(`Train: PR #${pr.number} not merged: ${firstLine(error.message)}; the train stops`); }
     lastMerge = ghJson(["pr", "view", String(pr.number), "--repo", repo, "--json", "mergeCommit"], { cwd: root })?.mergeCommit?.oid || null;
     fact(pr, "merged", { pr: pr.number, base: t.base, sha: lastMerge, train: members.length });
+    merged.push(pr);
     expected = lastMerge;
   }
   step("merge", "green");
+  if (!merged.length) return;
   let as = "";
   if (version) {
     step("tag", "running");
@@ -155,7 +169,7 @@ async function runGroup(t, prs) {
     else console.log(`Train: ${t.base} is not the gated tree after the merges; v${version} not tagged`);
   }
   rebuildGraph(ctx, gate.config, t.base);
-  console.log(`Train: PR ${listOf(members)}: green, merged${as}${lastMerge ? ` (${lastMerge.slice(0, 7)})` : ""}`);
+  console.log(`Train: PR ${listOf(merged)}: green, merged${as}${lastMerge ? ` (${lastMerge.slice(0, 7)})` : ""}`);
 }
 
 /**
