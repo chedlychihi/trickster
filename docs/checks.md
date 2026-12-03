@@ -8,16 +8,25 @@ own commands (`lanes` in `trickster.config.json`), and nothing here needs a host
 - `trickster check` plans the lanes from the files the branch changed (a lane runs when one of its `files` globs
   matches), runs them one attempt each under a timeout that kills the process tree, and prints each lane's result.
   `--lane <name>` runs one lane; `--all` runs every lane without the cache; `--light` is the shipping check.
-- A green check on a clean, committed HEAD is saved with a fingerprint of each lane's command and files, and posted
-  through `gh` as the commit status `prGate.status` (default `local checks`). The same HEAD with the same lanes reuses
-  it ("Reused green check of <sha>").
+- Each green lane on a clean checkout is saved in this clone's `checks.json`, even when another lane fails. Check,
+  ship and the merge gate reuse the newest retained green matching that lane's full entry, files, package manifests,
+  `env.pass`, Node major and platform. They print `reused green <lanes> of <sha>; running <lanes>` and record skipped
+  rows with the source sha. A red lane voids every saved green with its key; an older record without keys reuses nothing.
+- A version-only edit to `package.json` or `.claude-plugin/plugin.json` keeps lane keys unchanged. Other manifest
+  edits still invalidate them. A config change selects changed or new lane entries; unrecognized settings select
+  every lane. The merge gate selects names from the head's changes and runs the base's commands.
+- Approval precedes reuse. Saved greens are not reused with `--all`, `--lane` or a dirty tree, or for a lane forced by
+  an uncovered file or an empty plan. Local-check, screenshots and lanes without files require the same tree. Content
+  is checked before and after each run; only stable green results are saved. Old evidence expires at `state.retentionDays`.
+- Only a fully green check on a clean, committed HEAD certifies the sha and posts through `gh` as `prGate.status`
+  (default `local checks`). The same HEAD with the same lanes prints `Reused green check of <sha>`.
 - After the lanes, a check with a test file over 20 s ends with one line, `Slowest: <file> <s> s, …` (the 5 slowest
   files, paths from the project root); nothing is printed when none is over 20 s.
 - `trickster ship` runs the light check, pushes and opens the PR; its first red lane stops the rest.
 
 ## The local gate
 
-- `trickster merge` is the only way a PR reaches the base branch. It re-runs the lanes and `trickster doctor --audit`
+- `trickster merge` is the only way a PR reaches the base branch. It checks the lanes and `trickster doctor --audit`
   on the PR head and refuses on a red lane, a missing tests-first commit or an audit finding.
 - The audits judge a PR by the base branch's baselines (`.trickster-baselines/`, one file per area: doc sizes, near
   copies, test quality, code smells): a count raised over the base's number is a finding in its file, so a PR cannot

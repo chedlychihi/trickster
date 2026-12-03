@@ -196,7 +196,7 @@ async function collect(root, text, { env = process.env } = {}) {
       if (required || tests.length) record(store, job, "tests-written", { commit: testsCommit, failing });
       record(store, job, "built", { commit: head, report: job.report });
       // A job that changed the config gets no saved status: its lanes need their own check.
-      if (!changed.includes(CONFIG_FILE)) Status.save({ trust }, head, checked.lanes, { root: stage });
+      if (!changed.includes(CONFIG_FILE)) Status.save({ trust, config: stageConfig(stage) }, head, checked.lanes, { root: stage });
       return done;
     } catch (error) {
       if (error.red) {

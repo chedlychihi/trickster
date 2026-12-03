@@ -1,7 +1,7 @@
 // `trickster check`: plans the lanes of a change, runs them, records and prints the result.
 const { cleanState } = require("../lib/retention");
 const { isApproved, approve } = require("./approval");
-const { DEFAULT_CHECK, unapprovedLanes, unapprovedText } = require("./unapproved");
+const { DEFAULT_CHECK, unapprovedLanes, unapprovedText, configChanges, screenshotCommand } = require("./unapproved");
 const { changedFiles, makePlan } = require("./plan");
 const { cacheFor, runCachedLane } = require("./cache");
 const { runLane } = require("./runner");
@@ -16,6 +16,7 @@ const { appendRun } = require("../lib/runs");
 const { checkRecord } = require("./check-record");
 const { slowestLine } = require("./slowest");
 const { cpuCap, capWarning, capReason } = require("../lib/cpu");
+const { sourceVersion } = require("../lib/source");
 
 function options(args) {
   const result = {};
@@ -31,7 +32,7 @@ function options(args) {
   return result;
 }
 
-async function lanes(ctx, plan, { failFast = false, times = [] } = {}) {
+async function lanes(ctx, plan, { failFast = false, times = [], reused = new Map(), remember, handlers = {} } = {}) {
   const { root, config, trust } = ctx;
   const pass = config.env.pass;
   const env = shortTempEnv(process.env, { enabled: config.runtime.shortTemp }); // #636: TEMP/TMP short form on win32
@@ -43,19 +44,22 @@ async function lanes(ctx, plan, { failFast = false, times = [] } = {}) {
     run.poll();
     if (run.signal.aborted) break;
     // #228: the ship's check stops at its first red lane; the lanes after it are named, never run
-    if (failFast && run.record.lanes.some((one) => one.status === "red")) { run.end(index, { name: lane.name, status: "unrun", seconds: 0, reason: "an earlier lane is red" }); continue; }
+    if ((failFast || handlers[lane.name]) && run.record.lanes.some((one) => one.status === "red")) { run.end(index, { name: lane.name, status: "unrun", seconds: 0, reason: "an earlier lane is red" }); continue; }
     run.start(index);
     // Approval precedes even a cache hit, so an unapproved changed command cannot borrow a green result.
     const approved = await approve(trust, lane.command, { pass, lane: lane.name, root, testGlob: lane.testGlob });
     let result;
     if (!approved) result = { name: lane.name, status: "red", reason: "unapproved", seconds: 0, attempts: [] };
+    else if (reused.has(lane.name)) result = { name: lane.name, status: "skipped", reason: `reused green of ${reused.get(lane.name).sha}`, seconds: 0, attempts: [] };
+    else if (handlers[lane.name]) result = await handlers[lane.name](run.signal);
     else {
       console.log(`${lane.name}: running ${lane.command}`);
-      result = await runCachedLane(root, lane, { trust, pass, env, cache, noCache: plan.noCache, signal: run.signal, onTail: (lines) => run.tail(index, lines) });
+      result = await runCachedLane(root, lane, { trust, pass, env, cache, noCache: plan.noCache || plan.forced?.includes(lane.name) || !lane.files?.length, signal: run.signal, onTail: (lines) => run.tail(index, lines) });
     }
     if (cap.capped && result.reason) result.reason = capReason(result.reason, cap);
     if (result.fileTimes) { times.push(result.fileTimes); delete result.fileTimes; }
     run.end(index, result);
+    remember?.(lane, result);
     console.log(`${lane.name}: ${result.status}${result.reason ? ` ${result.reason}` : ""} (${result.seconds.toFixed(3)}s)`);
   } } finally { run.close(); }
   if (run.signal.aborted) console.log("Stopped from the dashboard");
@@ -72,14 +76,18 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     throw new Error(`prGate.localCheck ${JSON.stringify(localCheck)} runs trickster check inside the check: use "trickster check" or a custom command`);
   const started = Date.now();
   const before = source(ctx.root);
+  const content = sourceVersion(ctx.root);
   const times = [];
   let names = [], code = 1, certified = false, stopped = false, reason, results = [];
   try {
-    const unapproved = unapprovedLanes(ctx, opts);
+    const base = opts.base || ctx.config.branches.base;
+    const files = opts.lane ? [] : changedFiles(ctx.root, base);
+    const plan = makePlan(ctx.config, files, { ...opts, configLanes: configChanges(ctx.root, base, ctx.config) });
+    const unapproved = unapprovedLanes(ctx, { ...opts, plan });
     if (unapproved.length) {
       console.error(unapprovedText(unapproved, ctx.root, "Approve them from the main conversation, then check again. Agents never approve: report this list."));
       reason = "unapproved";
-      const planned = makePlan(ctx.config, opts.lane || opts.all ? [] : changedFiles(ctx.root, opts.base || ctx.config.branches.base), opts).lanes;
+      const planned = plan.lanes;
       const rows = [...planned, ...unapproved.filter((lane) => !planned.some((one) => one.name === lane.name))];
       const record = checkRecord(ctx, { lanes: rows });
       try { rows.forEach((lane, index) => record.end(index, unapproved.some((one) => one.name === lane.name)
@@ -87,40 +95,53 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
       finally { record.close(); }
       return { code, sha: before.sha, lanes: names };
     }
-    const files = opts.lane ? [] : changedFiles(ctx.root, opts.base || ctx.config.branches.base);
-    const plan = makePlan(ctx.config, files, opts);
     plan.lanes = plan.lanes.map((lane) => require("./globs").expandLane(ctx.root, lane));
     names = plan.lanes.map((lane) => lane.name);
     if (plan.docsOnly) console.log("docs-only plan: no lanes");
     if (!opts.lane && !cheapGates(ctx, files, opts)) return { code, sha: before.sha, lanes: names };
     const custom = !opts.lane && !plan.docsOnly && !DEFAULT_CHECK.test(ctx.config.prGate.localCheck);
     const checked = [...plan.lanes];
-    if (custom) checked.push({ name: "local-check", command: localCheck });
+    const localLane = { name: "local-check", command: localCheck };
+    const shotLane = !opts.lane && !plan.docsOnly && ctx.config.ui?.screenshotLane
+      ? { ...ctx.config.ui, name: "screenshot", command: screenshotCommand(ctx.config.ui) } : null;
+    if (custom) checked.push(localLane);
+    if (shotLane) checked.push(shotLane);
     if (custom) names.push("local-check");
     const approved = plan.lanes.every((lane) => isApproved(ctx.trust, lane.command, ctx.config.env.pass, ctx.root, lane.testGlob))
       && (!custom || isApproved(ctx.trust, ctx.config.prGate.localCheck, ctx.config.env.pass, ctx.root));
-    const saved = approved && !before.dirty && !opts.all && !opts.lane
-      && (Status.reusable(ctx, before.sha, checked) || Status.reusableTree(ctx, before.sha, checked));
+    const keys = Status.keysOf(ctx, checked, ctx.root);
+    const green = (result) => result?.status === "green" || result?.status === "skipped" && /^(?:reused green of |cached)/.test(result.reason || "");
+    const remember = (lane, result) => {
+      if (result.status === "red") Status.invalidate(ctx, before.sha, [lane], { keys });
+      else if (green(result) && !before.dirty && !opts.lane && !sourceVersion(ctx.root).dirty
+        && source(ctx.root).sha === before.sha) Status.save(ctx, before.sha, [lane], { root: ctx.root, complete: false, keys });
+    };
+    const handlers = {};
+    if (custom) handlers[localLane.name] = (signal) => runLane(ctx.root, localLane, { trust: ctx.trust, pass: ctx.config.env.pass,
+      env: shortTempEnv(process.env, { enabled: ctx.config.runtime.shortTemp }), keep: ["TRICKSTER_HEAVY_HELD"], signal });
+    if (shotLane) handlers[shotLane.name] = async () => {
+      const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });
+      const shots = await screenshotLane(ctx, store, story, { base });
+      return { status: "skipped", reason: "no screenshots required", ...shots, name: "screenshot", seconds: 0 };
+    };
+    const reusable = approved && !before.dirty && !opts.all && !opts.lane;
+    const reused = reusable ? Status.findGreens(ctx, before.sha, checked, { forced: plan.forced }) : new Map();
+    const saved = reused.size === checked.length && checked.length &&
+      (Status.reusable(ctx, before.sha, checked) || Status.reusableTree(ctx, before.sha, checked));
     if (saved) console.log(saved.sha === before.sha ? `Reused green check of ${before.sha}` : `Reused (tree) green check of ${saved.sha}`);
-    else {
-      results = await lanes(ctx, plan, { failFast: opts.failFast, times });
+    {
+      if (!saved && reused.size) {
+        const froms = [...new Set([...reused.values()].map((entry) => entry.sha))];
+        for (const sha of froms) console.log(`reused green ${checked.filter((lane) => reused.get(lane.name)?.sha === sha).map((lane) => lane.name).join(", ")} of ${sha}; running ${checked.filter((lane) => !reused.has(lane.name)).map((lane) => lane.name).join(", ") || "none"}`);
+      }
+      results = await lanes(ctx, { ...plan, lanes: checked }, { failFast: opts.failFast, times, reused, remember, handlers });
       if (stopped = results.some((item) => item.status === "stopped")) return { code, sha: before.sha, lanes: names };
-      if (custom && !results.some((item) => item.status === "red")) {
-        const result = await runLane(ctx.root, { name: "local-check", command: ctx.config.prGate.localCheck }, { trust: ctx.trust, pass: ctx.config.env.pass, env: shortTempEnv(process.env, { enabled: ctx.config.runtime.shortTemp }), keep: ["TRICKSTER_HEAVY_HELD"] }); // it may run trickster check itself
-        results.push(result); console.log(`local-check: ${result.status}`);
-      }
       if (results.some((item) => item.status === "red")) return { code, sha: before.sha, lanes: names };
-      if (!opts.lane && !plan.docsOnly && ctx.config.ui?.screenshotLane) {
-        const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });
-        const shots = await screenshotLane(ctx, store, story, { base: opts.base || ctx.config.branches.base });
-        if (shots?.status === "red") return { code, sha: before.sha, lanes: names };
-      }
     }
     const after = source(ctx.root);
-    if (after.sha !== before.sha || after.dirty !== before.dirty) throw new Error("check source changed while running (HEAD or working tree); run check again");
+    if (after.sha !== before.sha || after.dirty !== before.dirty || sourceVersion(ctx.root).fingerprint !== content.fingerprint) throw new Error("check source changed while running (HEAD or working tree); run check again");
     if (!before.dirty && !opts.lane) {
-      if (saved) { if (saved.sha !== before.sha) Status.reuse(ctx, before.sha, saved); }
-      else Status.save(ctx, before.sha, checked, { root: ctx.root });
+      Status.save(ctx, before.sha, checked.filter((lane) => green(results.find((result) => result.name === lane.name))), { root: ctx.root, keys });
       certified = true;
       try { // Light mode: a green check on committed code is the built fact
         const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });
@@ -135,7 +156,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
   } finally {
     const slowest = slowestLine(times);
     if (slowest) console.log(slowest);
-    if (code !== 0 && !certified) Status.invalidate(ctx, before.sha);
+    if (code !== 0 && !certified) Status.uncertify(ctx, before.sha);
     // the red lanes with their first failing test: the retro's red-check entries (#395); ship reads ctx.redLanes
     const red = results.filter((item) => item.status === "red").map((item) => ({ lane: item.name, test: require("../lib/failing-tests").failing(item.output)[0] || item.reason }));
     ctx.redLanes = red.map((one) => one.lane);

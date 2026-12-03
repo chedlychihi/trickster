@@ -10,7 +10,7 @@ const { matches } = require("./plan");
 const { testParts } = require("./approval");
 
 function fingerprint(root, lane) {
-  const source = sourceVersion(root, { relevant: (file) => matches(file, lane.files) });
+  const source = sourceVersion(root, { blankVersion: true, relevant: (file) => MANIFESTS.has(file) || matches(file, lane.files || []) });
   const hash = createHash("sha256").update(lane.command).update("\0");
   if (lane.testGlob) hash.update(`testGlob=${JSON.stringify(lane.testGlob)}\0`);
   return hash.update(source.fingerprint).digest("hex");
@@ -56,10 +56,12 @@ const hashOf = (...parts) => parts.reduce((hash, part) => hash.update(String(par
 
 const MANIFESTS = new Set(["package.json", "package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock"]);
 /** The key of a testParts lane's file entries: its command, node major, package.json and its lock files, test/helpers/** and the lane's non-test files */
-function fileBase(root, lane, parts) {
+function fileBase(root, lane, parts, pass = []) {
   const tests = new Set(parts.paths);
   const relevant = (file) => MANIFESTS.has(file) || file.startsWith("test/helpers/") || (matches(file, lane.files) && !tests.has(file));
-  return hashOf(parts.head, JSON.stringify(lane.testGlob || null), process.versions.node.split(".")[0], sourceVersion(root, { relevant }).fingerprint);
+  const { command, files, args, ...entry } = lane; // literal test paths have their own hashes below
+  return hashOf(parts.head, JSON.stringify(entry), JSON.stringify(args?.slice(0, -parts.paths.length)),
+    JSON.stringify([...new Set(pass)].sort()), process.platform, process.versions.node.split(".")[0], sourceVersion(root, { relevant, blankVersion: true }).fingerprint);
 }
 
 const REQUIRE = /require\(\s*(['"])(\.{1,2}\/[^'"]+)\1\s*\)/g;
@@ -88,7 +90,7 @@ function runFileCachedLane(root, lane, parts, { cache, noCache, ...options }) {
   let base, hashes, ran;
   return require("./runner").runLane(root, lane, { ...options,
     reuse: () => {
-      base = fileBase(root, lane, parts);
+      base = fileBase(root, lane, parts, options.pass);
       hashes = Object.fromEntries(parts.paths.map((file) => [file, fileHash(root, file)]));
       const saved = noCache ? {} : cache.files(lane.name, base);
       ran = parts.paths.filter((file) => saved[file] !== hashes[file]);
@@ -97,7 +99,7 @@ function runFileCachedLane(root, lane, parts, { cache, noCache, ...options }) {
         ...(lane.args ? { args: [...lane.args.slice(0, -parts.paths.length), ...ran] } : {}) } : null;
     },
     save: (result) => {
-      const green = result.status === "green" && base === fileBase(root, lane, parts);
+      const green = result.status === "green" && base === fileBase(root, lane, parts, options.pass);
       const fresh = green ? ran.filter((file) => fileHash(root, file) === hashes[file]) : [];
       return cache.saveFiles(lane.name, base, { green: Object.fromEntries(fresh.map((file) => [file, hashes[file]])), drop: green ? [] : ran });
     },
@@ -109,12 +111,13 @@ async function runCachedLane(root, lane, { cache, noCache, ...options }) {
   const parts = lane.cache && testParts(lane.command);
   if (parts) return runFileCachedLane(root, lane, parts, { cache, noCache, ...options });
   let hash;
+  const key = () => hashOf(fingerprint(root, lane), JSON.stringify(lane), JSON.stringify([...new Set(options.pass || [])].sort()), process.platform, process.versions.node.split(".")[0]);
   return require("./runner").runLane(root, lane, { ...options,
     reuse: () => {
-      hash = lane.cache ? fingerprint(root, lane) : null;
+      hash = lane.cache ? key() : null;
       return !noCache && lane.cache && cache.has(lane.name, hash) ? { status: "skipped", reason: "cached" } : null;
     },
-    save: (result) => cache.save(lane.name, hash, lane.cache && result.status === "green" && hash === fingerprint(root, lane)),
+    save: (result) => cache.save(lane.name, hash, lane.cache && result.status === "green" && hash === key()),
   });
 }
 

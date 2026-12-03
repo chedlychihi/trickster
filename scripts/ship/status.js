@@ -1,4 +1,4 @@
-// Ship status record: the checks and review state kept per branch.
+// Clone-local lane evidence. A failed check can keep green lanes without certifying its whole commit.
 const path = require("node:path");
 const { createHash } = require("node:crypto");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
@@ -6,71 +6,116 @@ const { retainLanes } = require("../lib/retention");
 const { fingerprint: contentOf } = require("../lanes/cache");
 const { ghJson } = require("../lib/gh");
 const { requireRepo, git } = require("./context");
+const { sourceVersion } = require("../lib/source");
 
-/** true when origin has the commit (a remote-tracking branch of origin contains it): GitHub refuses others (422) */
 const pushed = (ctx, sha) => git(ctx.root, "branch", "-r", "--contains", sha, "--list", "origin/*").trim() !== "";
-
 const checkFile = (ctx) => path.join(ctx.trust, "checks.json");
-// Certify the lane config that ran, not just its name. Source bytes are covered by the commit.
-const fingerprint = (lane) => createHash("sha256").update(JSON.stringify({ command: lane.command, files: lane.files, ...(lane.testGlob ? { testGlob: lane.testGlob } : {}) })).digest("hex");
-/** The clone's saved green checks by sha (#375: one per commit, kept for state.retentionDays). checks.json's top-level
- *  fields are the newest save, as before; an older single-entry file reads as its one entry */
+const hash = (value) => createHash("sha256").update(value).digest("hex");
+const ordered = (value) => Array.isArray(value) ? value.map(ordered) : value && typeof value === "object"
+  ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, ordered(value[key])])) : value;
+const entryKey = (lane, pass = []) => hash(JSON.stringify(ordered({ lane: { lock: true, lockWaitSeconds: 1800, ...lane },
+  pass: [...new Set(pass)].sort(), node: process.versions.node.split(".")[0], platform: process.platform })));
+/** Hash every expanded entry key, its declared content and the package manifests. */
+function laneKey(lane, root, { pass = [] } = {}) {
+  return hash(`${entryKey(lane, pass)}\0${contentOf(root, lane)}`);
+}
+const keysOf = (ctx, lanes, root) => Object.fromEntries(lanes.map((lane) => [lane.name, laneKey(lane, root, { pass: ctx.config?.env?.pass || [] })]));
 function greens(ctx) {
-  const file = readJson(checkFile(ctx), null);
-  const all = { ...(file?.greens || {}) };
-  if (file?.sha && !all[file.sha]) all[file.sha] = file;
+  const file = readJson(checkFile(ctx), null), all = { ...(file?.greens || {}), ...(file?.laneGreens || {}) };
+  if (file?.sha && !all[file.sha]) { const { greens: ignored, ...entry } = file; all[file.sha] = entry; }
   return retainLanes(all, ctx.config?.state);
 }
-/** The lanes of `lanes` the saved green check of `sha` ran with the same command and files; with `root` (#399: the merged
- *  checkout) also the same content of the lane's files there, an entry saved without that content never counts */
-function greenLanes(ctx, sha, lanes, { root } = {}) {
+// Existing readers treat membership in `greens` (or the top-level sha) as a full certificate. Keep partial evidence
+// separate so saving one green lane of a red check cannot open those gates.
+function publish(ctx, all, latest) {
+  const entries = Object.entries(all), certificates = Object.fromEntries(entries.filter(([, entry]) => entry.complete !== false));
+  const top = latest?.complete !== false && latest || Object.values(certificates).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
+  writeJson(checkFile(ctx), { ...top, greens: certificates, laneGreens: Object.fromEntries(entries.filter(([, entry]) => entry.complete === false)) });
+}
+/** Exact-sha lookup remains for behindPlan: its diff is the content check when no checkout is supplied. */
+function greenLanes(ctx, sha, lanes, { root, keys } = {}) {
   const all = greens(ctx), entry = Object.hasOwn(all, sha) ? all[sha] : null;
-  if (!entry?.fingerprints) return [];
-  return lanes.filter((lane) => entry.lanes?.includes(lane.name) && entry.fingerprints[lane.name] === fingerprint(lane)
-    && (!root || (entry.contents?.[lane.name] && entry.contents[lane.name] === contentOf(root, lane))));
+  if (!entry?.laneKeys) return [];
+  const current = root ? keys || keysOf(ctx, lanes, root) : null;
+  return lanes.filter((lane) => entry.lanes?.includes(lane.name) && entry.laneKeys[lane.name]
+    && (current ? entry.laneKeys[lane.name] === current[lane.name]
+      : entry.fingerprints?.[lane.name] === entryKey(lane, ctx.config?.env?.pass || [])));
 }
-function reusable(ctx, sha, lanes) {
-  // An empty plan has no completed lane commands to reuse.
-  return lanes.length && greenLanes(ctx, sha, lanes).length === lanes.length ? { sha, ...greens(ctx)[sha] } : null;
+/** Newest matching evidence per lane, across every retained sha. File-less steps require the same tree. */
+function findGreens(ctx, sha, lanes, { root = ctx.root, forced = [] } = {}) {
+  const keys = keysOf(ctx, lanes, root), tree = git(root, "rev-parse", "HEAD^{tree}"), found = new Map();
+  const versionTree = forced.length ? sourceVersion(root, { blankVersion: true }).fingerprint : null;
+  for (const entry of Object.values(greens(ctx)).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))) {
+    for (const lane of greenLanes(ctx, entry.sha, lanes, { root, keys })) {
+      if (found.has(lane.name)) continue;
+      // A dev Version commit carries a full-source match even when its cumulative PR diff selected a fallback.
+      // Any changed uncovered content breaks this match and forces that lane to run.
+      if (forced.includes(lane.name) && !(entry.tree !== tree && entry.versionTree === versionTree)) continue;
+      if ((!lane.files?.length || ["local-check", "screenshot"].includes(lane.name)) && entry.tree !== tree) continue;
+      found.set(lane.name, entry);
+    }
+  }
+  return found;
 }
-/** An identical committed tree can keep its green across an amend or rebase. */
-function reusableTree(ctx, sha, lanes) {
+function reusable(ctx, sha, lanes, options = {}) {
+  const entry = greens(ctx)[sha];
+  return lanes.length && entry?.complete !== false && greenLanes(ctx, sha, lanes, { root: ctx.root, ...options }).length === lanes.length ? entry : null;
+}
+function reusableTree(ctx, sha, lanes, { root = ctx.root } = {}) {
   if (!lanes.length) return null;
-  const tree = git(ctx.root, "rev-parse", `${sha}^{tree}`);
-  return Object.values(greens(ctx)).find((entry) => entry.tree === tree && entry.sha !== sha
-    && (entry.lanes || []).length === lanes.length && !Object.keys(entry.picked || {}).length
-    && greenLanes(ctx, entry.sha, lanes).length === lanes.length) || null;
+  const tree = git(root, "rev-parse", `${sha}^{tree}`);
+  return Object.values(greens(ctx)).find((entry) => entry.tree === tree && entry.sha !== sha && entry.complete !== false
+    && !Object.keys(entry.picked || {}).length && greenLanes(ctx, entry.sha, lanes, { root }).length === lanes.length) || null;
 }
-/** Copy the evidence without promoting a picked subset to a full lane. */
-function reuse(ctx, sha, entry) {
-  const next = { ...entry, sha, at: new Date().toISOString() };
-  withLock(checkFile(ctx), () => writeJson(checkFile(ctx), { ...next, greens: { ...greens(ctx), [sha]: next } }));
-  return next;
-}
-/** `root`: the checkout the lanes ran in; each lane with files also keeps its content fingerprint there */
-function save(ctx, sha, lanes, { root } = {}) {
-  const contents = root ? Object.fromEntries(lanes.filter((lane) => Array.isArray(lane.files)).map((lane) => [lane.name, contentOf(root, lane)])) : undefined;
-  // Some callers certify a branch from the common trust folder, without a checkout root.
-  const tree = root || ctx.root ? git(root || ctx.root, "rev-parse", `${sha}^{tree}`)
+/** Atomic read/merge/write keeps a concurrent save's unrelated lanes. Partial evidence never certifies a sha. */
+function save(ctx, sha, lanes, { root = ctx.root, complete = true, keys } = {}) {
+  const laneKeys = root ? keysOf(ctx, lanes, root) : {};
+  const stable = lanes.filter((lane) => !keys || keys[lane.name] === laneKeys[lane.name]);
+  const tree = root ? git(root, "rev-parse", `${sha}^{tree}`)
     : git(path.dirname(ctx.trust), "--git-dir", path.dirname(ctx.trust), "rev-parse", `${sha}^{tree}`);
-  const entry = { sha, tree, lanes: lanes.map((lane) => lane.name), ...(contents && { contents }),
-    fingerprints: Object.fromEntries(lanes.map((lane) => [lane.name, fingerprint(lane)])), at: new Date().toISOString() };
-  withLock(checkFile(ctx), () => writeJson(checkFile(ctx), { ...entry, greens: { ...greens(ctx), [sha]: entry } }));
+  const versionTree = root ? sourceVersion(root, { blankVersion: true }).fingerprint : undefined;
+  let entry;
+  withLock(checkFile(ctx), () => {
+    const all = greens(ctx), old = !complete && all[sha];
+    entry = { sha, tree, versionTree, complete: complete && stable.length === lanes.length, at: new Date().toISOString(),
+      lanes: [...new Set([...(old?.lanes || []), ...stable.map((lane) => lane.name)])],
+      laneKeys: { ...old?.laneKeys, ...Object.fromEntries(stable.filter((lane) => laneKeys[lane.name]).map((lane) => [lane.name, laneKeys[lane.name]])) },
+      fingerprints: { ...old?.fingerprints, ...Object.fromEntries(stable.map((lane) => [lane.name, entryKey(lane, ctx.config?.env?.pass || [])])) } };
+    publish(ctx, { ...all, [sha]: entry }, entry);
+  });
   return entry;
 }
-function invalidate(ctx, sha) {
+function reuse(ctx, sha, entry) {
+  const next = { ...entry, sha, at: new Date().toISOString() };
+  withLock(checkFile(ctx), () => publish(ctx, { ...greens(ctx), [sha]: next }, next));
+  return next;
+}
+function uncertify(ctx, sha) {
   withLock(checkFile(ctx), () => {
     const file = readJson(checkFile(ctx), null), all = greens(ctx);
-    if (!Object.hasOwn(all, sha) && file?.sha !== sha) return;
-    delete all[sha];
-    writeJson(checkFile(ctx), file?.sha === sha ? { greens: all } : { ...file, greens: all });
+    if (!all[sha]) return;
+    all[sha].complete = false;
+    publish(ctx, all, all[file?.sha]);
   });
 }
-/** The shas of the clone's saved green checks */
+/** A red lane voids every older green of its key; an infrastructure refusal can still invalidate a whole sha. */
+function invalidate(ctx, sha, lanes, { root = ctx.root, keys } = {}) {
+  const red = lanes && (keys || keysOf(ctx, lanes, root));
+  withLock(checkFile(ctx), () => {
+    const file = readJson(checkFile(ctx), null), all = greens(ctx);
+    if (!lanes) delete all[sha];
+    else for (const entry of Object.values(all)) {
+      const drop = lanes.filter((lane) => red[lane.name] && entry.laneKeys?.[lane.name] === red[lane.name]).map((lane) => lane.name);
+      if (!drop.length) continue;
+      entry.lanes = entry.lanes.filter((name) => !drop.includes(name)); entry.complete = false;
+      for (const name of drop) { delete entry.laneKeys[name]; delete entry.fingerprints?.[name]; }
+    }
+    publish(ctx, all, all[file?.sha]);
+  });
+}
 const savedShas = (ctx) => Object.keys(greens(ctx));
 function post(ctx, sha) {
   ghJson(["api", `repos/${requireRepo(ctx)}/statuses/${sha}`, "--method", "POST", "-f", "state=success",
     "-f", `context=${ctx.config.prGate.status}`, "-f", "description=Local checks passed"], { cwd: ctx.root });
 }
-
-module.exports = { greenLanes, reusable, reusableTree, reuse, save, invalidate, post, pushed, savedShas };
+module.exports = { laneKey, keysOf, findGreens, greenLanes, reusable, reusableTree, reuse, save, invalidate, uncertify, post, pushed, savedShas };

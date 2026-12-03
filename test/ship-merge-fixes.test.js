@@ -27,7 +27,7 @@ function versionHead(t, extra = [], { early = false } = {}) {
   // #445 part 2a: version-only means the parent has the version files and only `version` changes in them
   for (const file of ["package.json", ".claude-plugin/plugin.json"]) put(p.wt, file, '{ "version": "0.1.2" }\n');
   const green = (sha) => save({ trust: p.trust }, sha, p.config.lanes.filter((lane) => lane.name === "A"), { root: p.wt });
-  if (early) green(p.commit("notes.md", "before A changed"));
+  if (early) green(p.commit("B/notes.txt", "before A changed"));
   const parent = p.commit("A/input.txt", "two");
   if (!early) green(parent);
   for (const file of ["package.json", ".claude-plugin/plugin.json", ...extra]) put(p.wt, file, '{ "version": "0.1.3" }\n');
@@ -141,7 +141,7 @@ function behind(t, { pr, lanes, base, seed = {}, extra = {} }) {
   for (const [file, text] of Object.entries(seed)) { p.commit(file, text, `base: ${file}`); p.git("merge", "-q", "--ff-only", "feature/x"); p.git("push", "-q", "origin", "main"); }
   for (const [file, text] of Object.entries(pr)) put(p.wt, file, text);
   gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "PR change");
-  save({ trust: p.trust }, p.publish(), p.config.lanes.filter((lane) => lanes.includes(lane.name)));
+  save({ trust: p.trust }, p.publish(), p.config.lanes.filter((lane) => lanes.includes(lane.name)), { root: p.wt });
   for (const [file, text] of Object.entries(base)) put(p.main, file, text);
   p.git("add", "-A"); p.git("commit", "-qm", "base moved"); p.git("push", "-q", "origin", "main");
   return p;
