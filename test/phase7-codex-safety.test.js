@@ -206,7 +206,7 @@ test("sweep: the caller and its parent under the swept folder survive, another p
   const { spawn, spawnSync } = require("node:child_process");
   const other = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { cwd: root, stdio: "ignore", windowsHide: true });
   const gone = new Promise((done) => other.on("exit", done));
-  t.after(async () => { other.kill(); await gone; fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); });
+  t.after(async () => { other.kill(); await gone; try { fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* a leftover temp folder fails no test */ } });
   const caller = `require(${JSON.stringify(path.join(ROOT, "scripts", "codex", "sweep.js"))}).sweep(process.cwd()); process.stdout.write("caller alive, ");`;
   const parent = `const r = require("node:child_process").spawnSync(process.execPath, ["-e", ${JSON.stringify(caller)}], { encoding: "utf8", windowsHide: true }); process.stdout.write(r.stdout + "parent alive");`;
   const run = spawnSync(process.execPath, ["-e", parent], { cwd: root, encoding: "utf8", windowsHide: true, timeout: 120000 });
