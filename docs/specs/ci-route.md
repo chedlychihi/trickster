@@ -46,7 +46,7 @@ recommended); spec review round 1 (10 findings) and the security spec pass (18) 
      GitHub's "require branches to be up to date" rule as the second lock.
    - `merge` still runs `auditChanged` with the base's baselines on the PR's head (the ratchets stay; no test runs).
    - Then the one wait (value 6) on the PR's head sha; all required checks green and no red check of any kind (required
-     or not) → merge, pinned by `--match-head-commit` as today.
+     or not) on the final fresh read of value 6 (the one just before `gh pr merge`) → merge, pinned by `--match-head-commit` as today.
    - Names, descriptions and links from GitHub are printed through the HIDING strip (`approval.js`) and escaped on the
      dashboard; a link is shown or made an `href` only when it starts with `https://github.com/`.
 5. **github, dev channel**: `publish` pushes the version commit, skips `Status.post`, and runs the one wait on that
