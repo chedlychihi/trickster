@@ -61,7 +61,7 @@ test("missing playbooks are read from disk every time without creating folders",
 test("an absolute configured destination is refused before any folder or file is created", (t) => {
   const root = folder(t);
   const bad = path.join(folder(t), "owner.md");
-  assert.throws(() => helper()(root, { playbook: { ...config.playbook, owner: bad } }, { create: true }), (error) => error.message.includes(bad));
+  assert.throws(() => helper()(root, { playbook: { ...config.playbook, owner: bad } }, { create: true }), (error) => error.message.includes(JSON.stringify(bad)));
   assert.deepEqual(fs.readdirSync(root), []);
   assert.equal(fs.existsSync(bad), false);
 });
@@ -82,3 +82,20 @@ test("a file used as a parent is refused before creating the other playbook", (t
   assert.throws(() => helper()(root, { playbook: { ...config.playbook, owner: "blocked.md/owner.md" } }, { create: true }), /blocked.md\/owner.md/);
   assert.equal(fs.existsSync(path.join(root, config.playbook.team)), false);
 });
+
+for (const [name, bad] of [["a newline", "x.md\n\ninjected line"], ["a C1 control", "x\u0085.md"], ["U+2028", "x\u2028y.md"], ["U+2029", "x\u2029y.md"]]) {
+  test(`a path with ${name} is refused, quoted on one line, and nothing is written`, (t) => {
+    const root = folder(t);
+    assert.throws(() => helper()(root, { playbook: { ...config.playbook, owner: bad } }, { create: true }),
+      (error) => /Playbook path refused: "x/.test(error.message) && !/[\p{Cc}\u2028\u2029]/u.test(error.message));
+    assert.deepEqual(fs.readdirSync(root), []);
+  });
+}
+
+for (const bad of [".git/hooks/pre-push", "docs/.GiT/owner.md", ".git"]) {
+  test(`the git path ${bad} is refused and nothing is written`, (t) => {
+    const root = folder(t);
+    assert.throws(() => helper()(root, { playbook: { ...config.playbook, owner: bad } }, { create: true }), /Playbook path refused/);
+    assert.deepEqual(fs.readdirSync(root), []);
+  });
+}

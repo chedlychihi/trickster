@@ -87,23 +87,24 @@ for (const [name, bad, prepare, landing] of BAD) {
     prepare(p, p.main);
     const run = runSetup(p);
     assert.notEqual(run.status, 0, run.stdout + run.stderr);
-    assert.ok((run.stdout + run.stderr).includes(bad), `names ${bad}: ${run.stderr}`);
+    assert.ok((run.stdout + run.stderr).includes(JSON.stringify(bad)), `names ${bad}: ${run.stderr}`);
     assert.equal(fs.existsSync(landing(p)), false);
     assert.equal(exists(p.main, TEAM), false);
     assert.equal(exists(p.main, ".claude/settings.json"), false);
     assert.equal(read(p.main, "trickster.config.json"), config);
   });
 
-  test(`update refuses ${name} and writes nothing`, (t) => {
-    const config = updateConfig({ playbook });
-    const p = project(t, { config });
+  test(`update resets ${name} to the default and says so in one line`, (t) => {
+    const p = project(t, { config: updateConfig({ playbook }) });
     prepare(p, p.wt);
     const run = cli(p.wt, "update", "--source", sourceRepo(t).dir);
-    assert.notEqual(run.status, 0, run.stdout + run.stderr);
-    assert.ok((run.stdout + run.stderr).includes(bad), `names ${bad}: ${run.stderr}`);
+    assert.equal(run.status, 0, run.stdout + run.stderr);
+    const said = run.stdout.split("\n").filter((line) => line.includes(JSON.stringify(bad)));
+    assert.equal(said.length, 1, run.stdout);
+    assert.match(said[0], /^notice: playbook\.owner .*reset to the default/);
     assert.equal(fs.existsSync(landing(p)), false);
-    assert.equal(exists(p.wt, TEAM), false);
-    assert.equal(read(p.wt, "trickster.config.json"), config);
+    assert.equal(JSON.parse(read(p.wt, "trickster.config.json")).playbook.owner, undefined);
+    assert.ok(exists(p.wt, OWNER), "the default playbook is created");
   });
 }
 
@@ -145,6 +146,31 @@ test("session start keeps the welcome and names a refused playbook path once", (
   assert.equal(text.split(bad).length - 1, 1, text);
   assert.match(text, /Playbook path refused/);
   assert.ok(text.includes(`also read ${OWNER}`), text);
+});
+
+test("doctor names each refused playbook path as a problem, keeps its later notes and exits 1", (t) => {
+  const playbook = { team: "../outside é/team.md", owner: ".git/owner.md" };
+  const p = project(t, { config: minimalConfig({ project: { name: "x", owner: "t" }, branches: { base: "main" }, playbook }) });
+  p.git("tag", "main");
+  const run = cli(p.main, "doctor");
+  assert.equal(run.status, 1, run.stdout + run.stderr);
+  for (const file of Object.values(playbook)) {
+    assert.equal(run.stdout.split("\n").filter((line) => line.startsWith("problem: Playbook path refused") && line.includes(JSON.stringify(file))).length, 1, run.stdout);
+  }
+  assert.match(run.stdout, /warning: tag main:/);
+});
+
+test("REPAIRS: a refused playbook path is dropped for the default, noticed once; a good one stays", () => {
+  const { REPAIRS } = require("../scripts/lib/migrations");
+  const apply = (raw) => REPAIRS.reduce((next, step) => (step.config ? step.config(next) : next), structuredClone(raw));
+  const notices = (raw) => REPAIRS.map((step) => step.notice?.(raw)).filter(Boolean).join("\n");
+  const raw = { playbook: { team: "notes é/team.md", owner: ".GIT/owner.md" } };
+  assert.match(notices(raw), /playbook\.owner "\.GIT\/owner\.md" refused.*reset to the default/);
+  assert.doesNotMatch(notices(raw), /playbook\.team/);
+  const fixed = apply(raw);
+  assert.deepEqual(fixed, { playbook: { team: "notes é/team.md" } });
+  assert.deepEqual(apply(fixed), fixed, "a second run changes nothing");
+  assert.equal(notices(fixed), "");
 });
 
 for (const skill of ["setup", "update"]) {
