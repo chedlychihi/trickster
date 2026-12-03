@@ -136,7 +136,8 @@ test("value 4 (#448): Write|Edit of .git/config through `..` or an 8.3 short nam
   const p = owned(t);
   const git = path.join(p.main, ".git");
   const short = process.platform === "win32" ? spawnSync("cmd", ["/c", "for", "%I", "in", `("${git}")`, "do", "@echo", "%~sI"], { encoding: "utf8", windowsHide: true }).stdout.trim() : "";
-  const sneaky = [`${git}\\hooks\\..\\config`, `${git}/worktrees/x/../../config`, `${git}/hooks/../config`, ...(short && short !== git ? [path.join(short, "config")] : [])];
+  // the platform separator: a backslash is no separator on Linux (a literal file name there), so the backslash form runs only on win32
+  const sneaky = [[git, "hooks", "..", "config"].join(path.sep),`${git}/worktrees/x/../../config`, `${git}/hooks/../config`, ...(short && short !== git ? [path.join(short, "config")] : [])];
   for (const tool of ["Write", "Edit"]) {
     for (const file of sneaky) {
       const r = write(p, tool, file);
