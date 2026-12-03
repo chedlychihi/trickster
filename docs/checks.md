@@ -15,6 +15,11 @@ own commands (`lanes` in `trickster.config.json`), and nothing here needs a host
   files, paths from the project root); nothing is printed when none is over 20 s.
 - `trickster ship` runs the light check, pushes and opens the PR; its first red lane stops the rest.
 
+- `prGate.ci` says where the merge gate's checks run: `local` (default) or `github`, which needs
+  `prGate.requiredChecks` to hold `check (ubuntu-latest)` and `check (windows-latest)`. `prGate.ciWaitMinutes` (1-120,
+  default 30) bounds the wait for GitHub's checks. `ship` and `merge` do not use the `github` route yet
+  (docs/specs/ci-route.md).
+
 ## The local gate
 
 - `trickster merge` is the only way a PR reaches the base branch. It re-runs the lanes and `trickster doctor --audit`
