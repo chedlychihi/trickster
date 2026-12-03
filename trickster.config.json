@@ -216,10 +216,11 @@
     },
     {
       "name": "lib",
-      "command": "node --test --test-timeout=300000 test/phase2-config.test.js test/heavy-slot.test.js test/process-start.test.js test/cpu-cap.test.js test/load-safe.test.js test/journeys/state.test.js test/story-migration.test.js test/attended-away-rules.test.js test/watch-and-learn-lib.test.js test/session-checkpoint-lib.test.js test/switch-part-d-log.test.js test/switch-part-d-traps.test.js test/switch-part-d-away.test.js test/switch-part-d-errors.test.js test/remote-refs.test.js test/screen-targets-lib.test.js",
+      "command": "node --test --test-timeout=300000 test/phase2-config.test.js test/short-temp.test.js test/heavy-slot.test.js test/process-start.test.js test/cpu-cap.test.js test/load-safe.test.js test/journeys/state.test.js test/story-migration.test.js test/attended-away-rules.test.js test/watch-and-learn-lib.test.js test/session-checkpoint-lib.test.js test/switch-part-d-log.test.js test/switch-part-d-traps.test.js test/switch-part-d-away.test.js test/switch-part-d-errors.test.js test/remote-refs.test.js test/screen-targets-lib.test.js",
       "files": [
         "scripts/lib/**",
         "test/phase2-config.test.js",
+        "test/short-temp.test.js",
         "test/heavy-slot.test.js",
         "test/process-start.test.js",
         "test/cpu-cap.test.js",
@@ -329,7 +330,11 @@
     }
   ],
   "fallbackLane": "unit",
-  "prGate": {},
+  "prGate": {
+    "requiredChecks": [
+      "test (ubuntu-latest)"
+    ]
+  },
   "codex": {
     "enabled": true
   },
