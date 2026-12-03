@@ -20,6 +20,7 @@ Check in order:
 2. **Quick wins**: in the same files, ~50 lines each at most, no new screen; they join the same round.
 3. **Reuse**: skill `reuse-first`; extend the function a variant belongs to instead of copying its flow.
 4. **Abuse, races, lifecycle, migration** missing from the Test plan.
+5. **Touches** (a v2 spec): re-run its greps; CHANGES on a missing row (a caller, an old test, a lane) or an empty required section (a fix needs Touches and Contract, a feature every section). A new mechanism: CHANGES unless the Reuse row shows "no existing one fits". Check each reviewer fix against current behaviour first.
 
 Skip what open stories already cover (`trickster story list`) and choices the rules already settle.
 Output (5 at most, best first): kind (need, quick win, reuse, gap), the problem in one line, the evidence, the spec

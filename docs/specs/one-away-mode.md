@@ -225,3 +225,4 @@ test keeps passing. Review round 1: the agent-start gates (builder, test-writer,
 resolves a Write|Edit path (`..`, 8.3 names) against the real git-common-dir `config`; Known limit: the Bash text check
 still matches words, not resolved paths.
 Parts (b) and (c) open.
+Part 2 (values 9-15) built (#444, 02-12): template v2, parseSource reads `## Touches`, spec-reviewer, test-writer, builder and orchestrate chain texts, plus the owner's required Reuse row (filled before the Q&A) and the reviewer-fix-against-current-behaviour check. Parts 1 and 3 remain.

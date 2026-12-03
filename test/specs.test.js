@@ -218,3 +218,8 @@ test("config: planner.sharedFiles is an optional list of paths, default README.m
   assert.deepEqual(validateConfig({ version: 3, trickster: "dev", channel: "dev", planner: { sharedFiles: ["a.md"] } }), []);
   assert.ok(validateConfig({ version: 3, trickster: "dev", channel: "dev", planner: { sharedFiles: "a.md" } }).length > 0);
 });
+
+test("parseSource: a v2 spec's files are its `## Touches` section (rows and bullets), not its other sections (one-away-mode value 15, #444)", T, () => {
+  const spec = "<!-- template: spec v2 -->\n## Spec values\n\n- Reads `scripts/values.js`\n\n## Touches\n\n**Files and callers**\n- `scripts/a.js` (lib): `f`, called by `scripts/b.js`.\n\n**Old tests**\n- `test/a.test.js` \"reads f\"\n\n## Contract\n\n- `scripts/contract.js` kept.\n\n## Test plan\n\n- `test/plan.test.js`\n";
+  assert.deepEqual(parse(spec).files.sort(), ["scripts/a.js", "scripts/b.js", "test/a.test.js"]);
+});

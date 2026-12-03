@@ -106,13 +106,13 @@ async function main(args, cwd = process.cwd()) {
 
 /** `story watch` as this dashboard's child (it ends when this process is gone: pid or start changed), and the pin followed */
 async function startWatcher(root, main, sha) {
-  // the dashboard itself stays at normal priority: below normal on a busy PC it neither started within 90 s nor
-  // answered its ping in time (ensure keeps or replaces by that ping); only its watcher runs below normal
+  // dashboard and watcher both stay at normal priority: below normal on a busy PC the dashboard neither started within
+  // 90 s nor answered its ping in time (ensure keeps or replaces by that ping), and the watcher never claimed its pid file (#452)
   const { PARENT_ENV } = require("../lib/parent-watch");
   const env = { ...require("../lib/background").backgroundEnv(), [PARENT_ENV]: String(process.pid), TRICKSTER_PARENT_START: await require("../lib/process-start").ownStart() };
   const child = require("node:child_process").spawn(process.execPath, [path.join(__dirname, "..", "..", "bin", "trickster.js"), "story", "watch"], { cwd: root, env, stdio: "ignore", windowsHide: true });
   child.on("error", () => {});
-  require("../lib/background").belowNormal(child);
+  require("../lib/background").atNormal(child);
   child.unref();
   require("./self-update").watchPin({ main, running: sha });
 }
