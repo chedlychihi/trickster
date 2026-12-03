@@ -1,5 +1,5 @@
 # trickster: a development workflow for Claude Code, on any repository
-
+<!-- template: spec -->
 Problem: a working Claude Code workflow (stories, facts, agents, skills, rules, checks, a ship queue, a dashboard)
 usually lives inside the one repository it grew in, customised for that product. trickster is that development process
 as its own package: "updated separately and usable on any repository", with an installer so "a new user can start real
@@ -630,8 +630,8 @@ the exact Codex sandbox argv (no model override), a scrubbed environment, report
 Jobs use full local clones outside the source repository under `codex.worktreeRoot` (default `<home>/codex-wt`),
 never linked worktrees. `codex.enabled: "auto"` shares init's PATH detector; off commands exit 0 without writes.
 The story records codex-started/done/red. `trickster codex collect <story>` replays supplied sequential binary
-patches or stages raw uncommitted bytes in an isolated clone, verifies the tests-only stage fails using
-the source clone's approved lanes, checks final file bytes against the job tree and requires green final lanes.
+patches or stages raw uncommitted bytes in an isolated clone, runs the job's own `*.test.js` files there with an approved
+`--test` lane of the job tree's config (must fail), checks final bytes against the job tree, requires lanes and those files green.
 It commits tests before implementation on the job clone's branch; the source checkout stays untouched.
 The Codex inbox lists available/running/done/red/collected jobs with escaped cards and the actual job diff in Changes.
 A lane that ran and failed at collect (the tests-first stage that does not fail, or a final lane that is not green)
