@@ -45,6 +45,16 @@ green before a merge.
     instead of the full one) and the key that restores it. A project whose `prGate.ci` is `local` keeps CI off, so
     value 5 holds with local `affected`.
 
+### Value 10 after review (owner, 03-12)
+
+- A change under `docs/specs/**` keeps the green run but needs a new approval.
+- Before part (a) is built, apply the attack list and spec review: a fixed allow-list in code (exclusions win: nested
+  instruction files, config-named steering docs, links, any mode but 100644); a green is kept only from a real run on
+  an ancestor, with every commit since plain and no later red; an approval only as that role's newest verdict; lanes
+  list every doc their tests read; scan, lint and audit always run at head.
+- Known limit: `ship` merges the base into the branch first, so new code on the base still re-runs everything.
+- Part (a) is deferred behind #445.
+
 ## Build parts
 
 - (a) Value 10, alone: the smallest change with an immediate gain.
