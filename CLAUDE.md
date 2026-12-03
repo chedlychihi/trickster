@@ -63,15 +63,13 @@ PowerShell may block npm scripts: `npm.cmd` / `npx.cmd`. Node >= 22, no dependen
 
 ## Checks and CI minutes
 
-The repo is public (owner 02-12), so Actions minutes are free: the CI workflow runs on Ubuntu only on every PR
-(and by hand), and a merge waits for it (`prGate.requiredChecks`, #636). This PC's `trickster check` covers Windows
-(`runtime.shortTemp`: 8.3 temp); spec `docs/specs/one-ci-loop.md`.
+GitHub CI runs Ubuntu only and a merge waits for it (`prGate.requiredChecks`); this PC's `trickster check` covers
+Windows (spec `docs/specs/one-ci-loop.md`).
 
 - While building (agents too): the affected test files only.
-- Before the push: `npm test` exits 0 once (the lanes are split by area, so `check --light` runs only the changed files'
-  lanes); not again per agent. Run it again with `TEMP`/`TMP` set to an 8.3 short path (e.g.
-  `C:\Users\<you>\DOWNLO~1\trk-tmp`) only for path, temp or process changes (`scripts/lib/**`, `scripts/lanes/**`, `test/helpers/**`).
-- Push once, when the required runs are green; gather fixes into one push. A flaky test is fixed, never re-run.
+- Before the push: `npm test` exits 0 once; until `runtime.shortTemp` is on, path, temp or process changes run it
+  again with `TEMP`/`TMP` at an 8.3 path.
+- Push once, when the required runs are green. A flaky test is fixed, never re-run.
 - Debug from one failing test; keep what it checks; add a regression test.
 
 ## Git and review
