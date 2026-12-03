@@ -9,12 +9,11 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const http = require("node:http");
-const net = require("node:net");
 const os = require("node:os");
 const path = require("node:path");
 const { spawn, spawnSync } = require("node:child_process");
 const { project, minimalConfig, saveCopy, bareRemote, killIfOurs, ROOT } = require("./helpers/project");
+const { freePort, getJson } = require("./helpers/local-http");
 const { scaled } = require("../scripts/lib/load-factor");
 
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts));
@@ -83,15 +82,6 @@ test("ensure: two sessions at once start one dashboard and both name its address
   assert.deepEqual([one.line, two.line], ["Dashboard: http://127.0.0.1:7777", "Dashboard: http://127.0.0.1:7777"]);
 });
 
-const freePort = () => new Promise((resolve, reject) => {
-  const server = net.createServer();
-  server.on("error", reject);
-  server.listen(0, "127.0.0.1", () => { const { port } = server.address(); server.close(() => resolve(port)); });
-});
-const getJson = (port, route) => new Promise((resolve) => {
-  const req = http.get({ host: "127.0.0.1", port, path: route, headers: { host: `127.0.0.1:${port}` }, timeout: 3000 }, (res) => {
-    let text = "";
-    res.on("data", (chunk) => { text += chunk; });
     res.on("end", () => { try { resolve(JSON.parse(text)); } catch { resolve(null); } });
   });
   req.on("error", () => resolve(null));
