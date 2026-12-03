@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Hook PreToolUse (Bash / PowerShell / Monitor), #313 part 3: a subagent never forces a fact. Two layers (owner 29-11):
+// Hook PreToolUse (Bash / PowerShell / Monitor; Write / Edit: the .git/config path only, #448), #313 part 3: a subagent never forces a fact. Two layers (owner 29-11):
 // 1. The call log, the boundary: every Bash, PowerShell and Monitor call of a trickster project is appended to
 //    <state>/hook-calls.jsonl with its agent (agent_type, else agent_id; null for the main conversation), the last 200
 //    kept, with the call's `story fact|set|undo|restore` text (scripts/story/call-log.js). The story CLI asks who called it:
@@ -22,12 +22,15 @@
 //    limits: a script file, `node -e` building the words, a config key built from variables at run time (PowerShell
 //    "trickster.away$k" or ("trickster.away"+"EndedAt"), bash ${k}til), or another tool writing .git/config; `traps flush` itself also
 //    asks the call log (scripts/lib/traps.js), so a hidden flush is refused there.
+//    #448 (docs/specs/one-away-mode.md, value 4): awayStarted joins the mode keys; on Write|Edit (hooks.json) a subagent's
+//    file_path naming .git/config (or .git\config) is refused, the content is never read.
 // #420 Part 1: a subagent's write to runs.jsonl or checks.json is refused (a redirect, tee, a copy or move, a writing cmdlet, sed -i). Known limits: a
 //    variable holding the path, `node -e`, a .NET call, and the Write and Edit tools; the merge gate re-runs the base's lanes, so a forged green costs a review round.
 // Anything else passes and a failure never blocks. Tests: test/journeys/story-facts-by-tool.test.js.
 const fs = require("node:fs");
 const { loadConfig } = require("../lib/config");
-const { stateDir } = require("../lib/main-checkout");
+const path = require("node:path");
+const { stateDir, gitCommonDir } = require("../lib/main-checkout");
 const { logCall, storyText } = require("../story/call-log");
 
 const FACT = /\bstory\s+(fact|set)\b([^\n]*)/i;
@@ -43,7 +46,7 @@ function refusal(command) {
   // raw and with quotes, escapes and empty $() / ${…} dropped (`traps "flush"`, `fl''ush`, `"trickster.away""EndedAt"`); a
   // variable as the traps command (`traps $T`) is refused; the mode keys would dissolve the marker (switch part D, item 6)
   const text = String(command || "");
-  if ([text, text.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "")].some((one) => /awayEndedAt|traps\s+(?:flush|\$)|\.git[\\/]config|\bconfig\b.*\btrickster\.(?:mode|awayUntil)\b|--(?:remove|rename)-section\s+trickster\b/i.test(one))) return "Away's end marker, its mode keys, the traps flush and the git config are the owner's: a subagent never touches them (switch part D)";
+  if ([text, text.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "")].some((one) => /awayEndedAt|traps\s+(?:flush|\$)|\.git[\\/]config|\bconfig\b.*\btrickster\.(?:mode|awayUntil|awayStarted)\b|--(?:remove|rename)-section\s+trickster\b/i.test(one))) return "Away's end marker, its mode keys, the traps flush and the git config are the owner's: a subagent never touches them (switch part D)";
   // a line continuation (\ or PowerShell's backtick, then a newline) joins the lines; CR separates statements in PowerShell
   const joined = String(command || "").replace(/\\\r?\n|`\r?\n/g, " ");
   // #420 Part 1: the runs log and the saved greens are the checks' own: a redirect or tee into one, or a writing command naming one
@@ -65,6 +68,26 @@ function refusal(command) {
   return null;
 }
 
+/** The path with `..` and 8.3 names resolved (the deepest existing folder through realpath, the rest appended) */
+function resolved(file, cwd) {
+  const full = path.resolve(cwd, file);
+  let head = full;
+  const tail = [];
+  while (!fs.existsSync(head) && path.dirname(head) !== head) { tail.unshift(path.basename(head)); head = path.dirname(head); }
+  return path.join(fs.realpathSync.native(head), ...tail);
+}
+
+/** Does a Write|Edit path name the clone's .git/config or config.lock? Resolved against the real git common dir (#448 review); the literal text still counts when git or the path cannot be read */
+function isGitConfig(file, cwd) {
+  const text = String(file || "");
+  if (/\.git[\\/]+config(\.lock)?$/i.test(text.trim())) return true;
+  try {
+    const same = (one) => (process.platform === "win32" ? one.toLowerCase() : one);
+    const full = resolved(text, cwd);
+    return /^config(\.lock)?$/.test(same(path.basename(full))) && same(path.dirname(full)) === same(fs.realpathSync.native(gitCommonDir(cwd).trim()));
+  } catch { return false; }
+}
+
 /** The call appended to the project's log (never in a project without trickster.config.json); never throws */
 function record(input) {
   try {
@@ -81,6 +104,14 @@ function main() {
   let input;
   try { input = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; }
   if (!input || typeof input !== "object") return 0;
+  // Write|Edit: only the path counts (#448); never logged, the call log is the shell's
+  if (["Write", "Edit"].includes(input.tool_name)) {
+    if (input.agent_id && isGitConfig(input.tool_input?.file_path, input.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd())) {
+      process.stderr.write("Blocked: the git config holds Away's mode keys and end marker, the owner's: a subagent never writes .git/config.\n");
+      return 2;
+    }
+    return 0;
+  }
   // the pure text check first: a slow git or config step must never let a refused command through
   const why = input.agent_id ? refusal(commandOf(input.tool_input)) : null;
   if (why) {

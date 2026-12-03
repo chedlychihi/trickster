@@ -124,6 +124,18 @@ test("modes: a bad or past awayUntil reads as the default and unsets the keys; t
   assert.deepEqual([currentMode(p.wt, config), currentMode(p.main, config)], ["Away", "Away"], "worktrees share the clone's setting");
 });
 
+test("review fixes: fact-guard refuses agent Write and Edit of config and config.lock, literal and resolved", async (t) => {
+  const p = owned(t);
+  const guard = path.join(ROOT, "scripts", "hooks", "fact-guard.js");
+  const files = [".git/config", ".git/config.lock", ".git\\config", ".git\\config.lock", `${path.join(p.main, ".git")}/./config`, `${path.join(p.main, ".git")}/./config.lock`];
+  for (const tool_name of ["Write", "Edit"]) for (const file_path of files) await t.test(`${tool_name}: ${file_path}`, () => {
+    const input = { cwd: p.wt, agent_id: "builder", tool_name, tool_input: { file_path } };
+    const run = spawnSync(process.execPath, [guard], { cwd: p.wt, input: JSON.stringify(input), encoding: "utf8", windowsHide: true, timeout: 30000 });
+    assert.equal(run.status, 2, run.stderr);
+    assert.match(run.stderr, /Blocked: the git config/);
+  });
+});
+
 // --- spawn priority ------------------------------------------------------------------------------------------------
 
 const CHECK_HANG = 240000;
@@ -185,8 +197,23 @@ test("skills: modes.md describes Away (the former Night) with the rules of the r
   const modes = text("skills", "orchestrate", "modes.md");
   assert.match(modes, /\*\*Away\*\*/);
   assert.doesNotMatch(modes, /\*\*Night\*\*/, "Night is Away's alias, not a mode of its own");
-  for (const rule of [/one heavy job at a time/i, /later: /, /morning: /, /Decided: /, /never merge/i, /usage limit/i, /awayUntil/, /below-normal/, /a quick answer or a question keeps it/i, /hand-off/i]) assert.match(modes, rule);
+  for (const rule of [/one heavy job at a time/i, /later: /, /morning: /, /Decided: /, /never merge/i, /usage limit/i, /awayUntil/, /below-normal/, /"back", "stop away" or "normal mode"/, /hand-off/i]) assert.match(modes, rule);
   assert.match(text("skills", "orchestrate", "notice.md"), /Away/);
+});
+
+test("value 1/2/5/8 (#448): modes.md has one Away rule list; no text of value 8 names Night as a mode; no text says a request ends Away", () => {
+  const modes = text("skills", "orchestrate", "modes.md");
+  assert.equal((modes.match(/^- \*\*Away\*\*/gm) || []).length, 1, "one Away entry");
+  assert.match(modes, /\bnight\b[^.\n]*\bway into Away\b|\bway into Away\b[^.\n]*\bnight\b/i, "night is a way into Away");
+  assert.match(modes, /\baway\b[^\n]*\bbrb\b|continue until I'm back/i, "the away entry: continue the current plan");
+  assert.match(modes, /24 h/, "the open-ended Away's ceiling");
+  const files = [["skills", "orchestrate", "modes.md"], ["skills", "orchestrate", "SKILL.md"], ["skills", "session-end", "SKILL.md"], ["scripts", "lib", "config.js"], ["README.md"]];
+  for (const parts of files) {
+    const body = text(...parts);
+    assert.doesNotMatch(body, /\bNight(?! is not a mode)\b(?! *"|\]| *\()|\bAway and Night\b|the former Night/, `${parts.join("/")} names Night as a mode`);
+    assert.doesNotMatch(body, /\ba request\b[^.\n]{0,80}\bends Away\b|any message (?:from you )?ends (?:Away|it)/i, `${parts.join("/")}: a request never ends Away`);
+  }
+  assert.match(text("skills", "orchestrate", "SKILL.md"), /"back", "stop away" or "normal mode"/);
 });
 
 test("skills: session-end offers Away as its last step", () => {

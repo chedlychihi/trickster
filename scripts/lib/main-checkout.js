@@ -39,4 +39,4 @@ function trustDir(root, { exec = gitCommonDir } = {}) {
   }
 }
 
-module.exports = { mainCheckout, stateDir, trustDir, STATE_DIR };
+module.exports = { mainCheckout, gitCommonDir, stateDir, trustDir, STATE_DIR };

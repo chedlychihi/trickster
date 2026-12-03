@@ -217,9 +217,16 @@ a skill rule, not code.
 
 Spec agreed 02-12 (owner Q&A, all recommended); spec review round 1 settled; Touches mapped; Part 3 added (owner
 02-12); split into three parts; security spec pass (13 findings) settled with its recommended fixes.
-Tests and build after #438.
-Part 2 (values 9-15) built (#444, 02-12): template v2, parseSource reads `## Touches`, spec-reviewer, test-writer, builder and orchestrate chain texts, plus the owner's required Reuse row (filled before the Q&A) and the reviewer-fix-against-current-behaviour check.
+Part (a), values 1-8 (story #448): tests first (`test/one-away-mode.test.js`, lib lane) and built: `workflow-mode.js`
+(`awayStarted`, the 24 h ceiling, `awayHold`), fact-guard (`awayStarted`; Write|Edit on `.git/config`), `away-back.js`,
+the three refusals, `BACK_CONTEXT`, the welcome line and the texts. A future `awayStarted` is rewritten to the read's
+time (the clamp holds across reads). `setMode(root, "night")` with no `until` still writes the next morning, so its old
+test keeps passing. Review round 1: the agent-start gates (builder, test-writer, codex) hold without the lapse too; fact-guard
+resolves a Write|Edit path (`..`, 8.3 names) against the real git-common-dir `config`; Known limit: the Bash text check
+still matches words, not resolved paths.
+Parts (b) and (c) open.
+Part 2 (values 9-15) built (#444, 02-12): template v2, parseSource reads `## Touches`, spec-reviewer, test-writer, builder and orchestrate chain texts, plus the owner's required Reuse row (filled before the Q&A) and the reviewer-fix-against-current-behaviour check. Part 1 (#448) and Part 3 (#449) built.
 Part 3 (story #449) built: `modes.usageCap` (default 85, 50-100, an optional key: no format step) and the pacing rule in
 `notice.md` "Slots" and `modes.md`; `findings.js` declines any non-finding Inbox idea untouched (`touchedAt`) for
 `inboxDays` days, "untouched for <n> days", the format-8 `expiresAt` kept as a floor; finding ideas keep #438's
-`expiresAt` and reason; the retro counts both. Part 1: not built.
+`expiresAt` and reason; the retro counts both.

@@ -1,10 +1,12 @@
 // A sandboxed job cannot commit. Replay and test in an isolated clone, then publish only to the job's own branch.
 const fs = require("node:fs");
 const path = require("node:path");
-const { CONFIG_FILE } = require("../lib/config");
+const { CONFIG_FILE, loadConfig } = require("../lib/config");
 const { acquireCoordinator } = require("../lib/coordinator");
 const { trustDir } = require("../lib/main-checkout");
 const { runLane } = require("../lanes/runner");
+const { refusal, testParts, pathProblem } = require("../lanes/approval");
+const { expandLane } = require("../lanes/globs");
 const Status = require("../ship/status");
 const Cards = require("../story/cards");
 const { context, readJob, saveJob, record } = require("./jobs");
@@ -62,23 +64,55 @@ function materialize(stage, target, tests) {
   git(stage, ["add", "-A"]);
 }
 
-async function lanes(root, store, { red = false, trust } = {}) {
-  const config = store.config;
-  const all = [...config.lanes, ...config.extensions.filter((one) => one.kind === "lane")].map((lane) => require("../lanes/globs").expandLane(root, lane));
+/** The config of the job's own tree, never the checkout's: main's lanes may name files the job's base lacks (#639) */
+function stageConfig(stage) {
+  try { return loadConfig(stage); } catch (error) { throw new Error(`Job tree: ${error.message}`); }
+}
+
+/** The job's test files as one lane, with the runner and flags of the first approved `<runner> --test ...` lane */
+function jobLane(stage, all, files, { trust, pass }) {
+  const runners = all.filter((lane) => testParts(lane.command));
+  // none approved: the first one is kept, so the refusal names why it is unapproved
+  const lane = runners.find((one) => refusal(trust, one.command, pass, stage, one.testGlob) === null) || runners[0];
+  if (!lane) throw new Error("Cannot run the job's test files: configure an approved `<runner> --test --test-timeout=N test/...` lane");
+  for (const file of files) {
+    // a link in the index is a plain file on a checkout without symlinks, which the approval rule's lstat misses
+    const problem = git(stage, ["ls-files", "--stage", "--", file]).startsWith("120000") ? "link" : pathProblem(stage, file, null);
+    if (problem) throw new Error(`Job test file ${file}: ${problem}`);
+  }
+  const { head, paths } = testParts(lane.command);
+  const command = [head, ...files].join(" ");
+  const why = refusal(trust, command, pass, stage, lane.testGlob);
+  if (why !== null) throw new Error(`Lane ${lane.name}: unapproved ${why}`);
+  if (!lane.testGlob) return { ...lane, command };
+  return { ...lane, command, args: [...lane.args.slice(0, -paths.length), ...files] }; // an expanded lane's args end with its paths
+}
+
+/** `red`: only the job's test files, which must fail. Else the job tree's lanes and its test files, which must pass. */
+async function lanes(root, store, { red = false, trust, files = [] } = {}) {
+  const config = stageConfig(root);
+  const all = config ? [...config.lanes, ...config.extensions.filter((one) => one.kind === "lane")].map((lane) => expandLane(root, lane)) : [];
   if (!all.length) throw new Error("Cannot verify failing tests: configure an approved test lane");
+  const pass = config.env.pass;
+  // after the code, a file an approved-shape lane already names has run with its lane
+  const named = new Set(all.flatMap((lane) => testParts(lane.command)?.paths || []));
+  const left = red ? files : files.filter((file) => !named.has(file));
+  const own = left.length ? [jobLane(root, all, left, { trust, pass })] : [];
   let failing = 0;
   const output = [];
-  for (const lane of all) {
-    const result = await runLane(root, lane, { trust, pass: config.env.pass });
+  for (const lane of red ? own : [...all, ...own]) {
+    const result = await runLane(root, lane, { trust, pass });
     output.push(result.output || "");
     if (result.reason || result.error) throw Object.assign(new Error(`Lane ${lane.name}: ${result.reason || result.error}`), { output: output.join("\n") });
     if (!red && result.status !== "green") throw Object.assign(redError(`Final tests failed: ${lane.name}`), { output: output.join("\n") });
     if (red && result.code !== 0 && result.failCount > 0) failing += result.failCount;
   }
-  if (red && !failing) throw Object.assign(redError("Tests-first stage must fail before implementation",
-    `Tests-first stage must fail before implementation: ${all.map((lane) => lane.name).join(", ")}`), { output: output.join("\n") });
+  if (red && !failing) throw Object.assign(redError(`Tests-first stage must fail before implementation: ${files.join(", ")}`), { output: output.join("\n") });
   return { failing, lanes: all };
 }
+
+/** The `*.test.js` files among these changed paths that the stage still holds (a deleted one cannot run) */
+const testFiles = (stage, changed) => changed.filter((file) => file.endsWith(".test.js") && fs.existsSync(path.join(stage, file)));
 
 async function collect(root, text, { env = process.env } = {}) {
   const { store, config, item } = context(root, text, env);
@@ -126,7 +160,10 @@ async function collect(root, text, { env = process.env } = {}) {
         existing = written.data.commit;
       }
       const trust = trustDir(root);
-      const { failing } = required || tests.length ? await lanes(stage, store, { red: true, trust }) : { failing: 0 };
+      // from an existing Tests first: commit, the job's test files are the ones that commit changed
+      const files = testFiles(stage, existing ? git(stage, ["diff-tree", "--root", "--no-commit-id", "--name-only", "--no-renames", "-r", "-z", existing]).split("\0") : tests);
+      if ((required || tests.length) && !files.length) throw redError(`The tests-only patch has no *.test.js file${tests.length ? `: ${tests.join(", ")}` : ""}`);
+      const { failing } = files.length ? await lanes(stage, store, { red: true, trust, files }) : { failing: 0 };
       const testsCommit = tests.length ? commit(stage, `Tests first: #${item.id} ${item.title}`) : existing || job.base;
       if (supplied) apply(stage, supplied[1]);
       else materialize(stage, target, false);
@@ -134,7 +171,7 @@ async function collect(root, text, { env = process.env } = {}) {
       sameTree(target, snapshot(stage));
       const changed = names(stage);
       if (!changed.length) throw new Error("No implementation changes to collect");
-      const checked = required || tests.length || store.config.lanes.length ? await lanes(stage, store, { trust }) : { lanes: [] };
+      const checked = required || tests.length || stageConfig(stage)?.lanes.length ? await lanes(stage, store, { trust, files }) : { lanes: [] };
       // Commands can alter files. Compare again before committing or changing the job branch.
       sameTree(target, snapshot(stage));
       lfAtBase(stage, job.base);
@@ -152,7 +189,7 @@ async function collect(root, text, { env = process.env } = {}) {
       saveJob(store, done);
       if (required || tests.length) record(store, job, "tests-written", { commit: testsCommit, failing });
       record(store, job, "built", { commit: head, report: job.report });
-      // Final lanes use the source clone's config, so a changed config needs its own check.
+      // A job that changed the config gets no saved status: its lanes need their own check.
       if (!changed.includes(CONFIG_FILE)) Status.save({ trust }, head, checked.lanes, { root: stage });
       return done;
     } catch (error) {
