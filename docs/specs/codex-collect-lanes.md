@@ -42,4 +42,6 @@ run, and it writes no `tests-written` fact, so `check` and `merge` then refuse t
 
 ## Status
 
-Specced 03-12 from the owner's Q&A. Build after the weekly reset. Then #445 part 2a is collected the normal way.
+Specced 03-12 from the owner's Q&A. Built (#639). A tree with no `<runner> --test --test-timeout=N` lane refuses; a
+job test file a lane already names runs only with that lane in the green stage. Next: #445 part 2a is collected the
+normal way.

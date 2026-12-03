@@ -73,7 +73,7 @@
     },
     {
       "name": "codex",
-      "command": "node --test --test-timeout=300000 test/phase7-codex.test.js test/phase7-codex-safety.test.js test/codex-windows-path.test.js test/codex-away-priority.test.js test/faster-ship.test.js test/codex-partial.test.js test/codex-heavy-timeout.test.js",
+      "command": "node --test --test-timeout=300000 test/phase7-codex.test.js test/phase7-codex-safety.test.js test/codex-windows-path.test.js test/codex-away-priority.test.js test/faster-ship.test.js test/codex-partial.test.js test/codex-heavy-timeout.test.js test/codex-collect-lanes.test.js",
       "files": [
         "scripts/codex/**",
         "test/phase7-codex.test.js",
@@ -83,7 +83,8 @@
         "test/codex-away-priority.test.js",
         "test/helpers/**",
         "test/codex-partial.test.js",
-        "test/codex-heavy-timeout.test.js"
+        "test/codex-heavy-timeout.test.js",
+        "test/codex-collect-lanes.test.js"
       ]
     },
     {

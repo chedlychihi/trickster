@@ -89,7 +89,7 @@ test("collect checks the job clone's git setup again right before its git calls 
   const text = fs.readFileSync(path.join(ROOT, "scripts", "codex", "collect.js"), "utf8");
   const fetchAt = text.indexOf('git(job.worktree, ["fetch"');
   const lastCheck = text.lastIndexOf("checkGitSetup(job)", fetchAt);
-  assert.ok(fetchAt > 0 && lastCheck > text.indexOf("lanes(stage, store, { trust })"), "a check after the lanes run, before fetch/update-ref/reset");
+  assert.ok(fetchAt > 0 && lastCheck > text.indexOf("lanes(stage, store, { trust, files })"), "a check after the lanes run, before fetch/update-ref/reset");
 });
 
 test("the Changes view runs no filter, hook or external diff of the job clone, also on the dashboard GET", async (t) => {

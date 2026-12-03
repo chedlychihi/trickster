@@ -11,7 +11,7 @@ Codex is optional: auto uses the same PATH detection as setup; off commands say 
 First review the Changes view (the job's actual diff, dashboard Codex inbox) and the report against the card with
 `trickster:card-reviewer`. Only then `trickster codex collect <story> --yes`: collect runs the job's tests and code on this machine
 (no sandbox, with the network and the `env.pass` names), so code you have not read never runs here. Collection
-verifies failing tests before implementation, checks the final tree byte for byte, runs the approved lanes and commits
+verifies the job's own test files fail before implementation, checks the final tree byte for byte, runs the job tree's approved lanes and commits
 in the job clone; the source stays untouched. The Codex inbox shows available cards, running, done, red and collected
 jobs. A red job, or one whose runner died, is replaced by the next `run` (the old clone and report kept with a suffix).
 Address every Open after this job item, then use the normal ship gate.

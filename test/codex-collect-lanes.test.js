@@ -96,6 +96,20 @@ test("collect refuses a job config it cannot parse, naming it", { timeout: 18000
   assert.match(collected.stderr, /Job tree: trickster\.config\.json is not valid JSON/);
 });
 
+test("collect runs a new test file outside a testGlob lane's glob with that lane's runner", { timeout: 180000 }, (t) => {
+  const glob = "test/old*.test.js";
+  const p = fixture(t, true, "dirty");
+  const config = JSON.parse(fs.readFileSync(path.join(p.main, "trickster.config.json"), "utf8"));
+  config.lanes = [{ name: "unit", command: testCommand().trim(), testGlob: glob, files: ["test/**"] }];
+  put(p.main, "trickster.config.json", JSON.stringify(config));
+  put(p.main, "test/old.test.js", "");
+  p.git("add", "-A"); p.git("commit", "-qm", "glob lane"); p.git("branch", "-f", "feature/a-1-value", "HEAD");
+  approval.record(p.trust, testCommand().trim(), [], glob);
+  assert.equal(p.run(["run", "1"]).status, 0);
+  const collected = p.run(["collect", "1", "--yes"]);
+  assert.equal(collected.status, 0, collected.stderr);
+});
+
 /** Replaces the job's tests with one file and its two patches (a link: mode 120000 over a file holding its target) */
 function patched(p, file, text, mode) {
   const { worktree, base } = p.job();
@@ -123,3 +137,15 @@ for (const [name, change, why] of [
     untouched(p);
   });
 }
+
+test("collection honors approvals covering env.pass; passed names stay out of the Codex job", { timeout: 180000 }, (t) => {
+  const p = fixture(t, true, "dirty", { env: { pass: ["PHASE7_SECRET"] } });
+  const hash = require("../scripts/lanes/approval").commandHash(testCommand("test/value.test.js"), ["PHASE7_SECRET"]);
+  put(p.trust, "approvals.json", JSON.stringify({ [hash]: true }));
+  assert.equal(p.run(["run", "1"]).status, 0);
+  const job = read(path.join(p.store.dir, "codex/1.json"));
+  assert.equal(read(path.join(job.worktree, ".trickster/capture.json")).secret, undefined);
+  const tests = fs.readFileSync(path.join(job.worktree, "test/value.test.js"), "utf8");
+  put(job.worktree, "test/value.test.js", `${tests}require('node:assert/strict').equal(process.env.PHASE7_SECRET, 'hidden');\n`);
+  const result = p.run(["collect", "1", "--yes"]); assert.equal(result.status, 0, result.stderr);
+});
