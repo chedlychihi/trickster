@@ -199,3 +199,47 @@ test("a fresh clone that fails to set up is removed before any job is saved", (t
     assert.deepEqual(fs.existsSync(root) ? fs.readdirSync(root) : [], [], "no clone left");
   });
 });
+
+// #633: the sweep spares its caller and the caller's ancestors, even when they sit under the swept folder
+test("sweep: the caller and its parent under the swept folder survive, another process there dies", { timeout: 180000 }, async (t) => {
+  const root = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "sweep é-"));
+  const { spawn, spawnSync } = require("node:child_process");
+  const other = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { cwd: root, stdio: "ignore", windowsHide: true });
+  const gone = new Promise((done) => other.on("exit", done));
+  t.after(async () => { other.kill(); await gone; try { fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* a leftover temp folder fails no test */ } });
+  const caller = `require(${JSON.stringify(path.join(ROOT, "scripts", "codex", "sweep.js"))}).sweep(process.cwd()); process.stdout.write("caller alive, ");`;
+  const parent = `const r = require("node:child_process").spawnSync(process.execPath, ["-e", ${JSON.stringify(caller)}], { encoding: "utf8", windowsHide: true }); process.stdout.write(r.stdout + "parent alive");`;
+  const run = spawnSync(process.execPath, ["-e", parent], { cwd: root, encoding: "utf8", windowsHide: true, timeout: 120000 });
+  assert.equal(run.stdout, "caller alive, parent alive", run.stderr);
+  await gone; // the unrelated process under the folder was killed
+});
+
+/** A job on a story branch with its own commits (main stays behind), "Tests first:" recorded; Codex then changes only value.js */
+function branched(t, before, after) {
+  const p = fixture(t, true, "dirty");
+  put(p.bin, "codex", "#!/usr/bin/env node\nconst fs = require('node:fs');\nconst args = process.argv.slice(2);\nprocess.stdin.resume();\nprocess.stdin.on('end', () => { fs.writeFileSync('value.js', 'module.exports = 42;\\n'); fs.writeFileSync(args[args.indexOf('-o') + 1], 'DONE 1/1'); });\n");
+  p.git("switch", "-q", "feature/a-1-value");
+  const add = (file, text, subject) => { put(p.main, file, text); p.git("add", "-A"); p.git("commit", "-qm", subject); };
+  if (before) add(...before);
+  add("test/value.test.js", "require('node:assert/strict').equal(require('../value'), 42);\n", "Tests first: #1 Value");
+  const tests = p.git("rev-parse", "HEAD").trim();
+  if (after) add(...after);
+  p.git("switch", "-q", "main");
+  p.store.record({ story: 1, kind: "tests-written", data: { branch: "feature/a-1-value", commit: tests, failing: 1 } });
+  const ran = p.run(["run", "1"]); assert.equal(ran.status, 0, ran.stderr);
+  return p;
+}
+
+test("collect accepts a docs commit after the tests commit", { timeout: 180000 }, (t) => {
+  const p = branched(t, null, ["docs/spec.md", "spec\n", "docs: spec"]);
+  const done = p.run(["collect", "1", "--yes"]);
+  assert.equal(done.status, 0, done.stderr);
+  assert.equal(read(path.join(p.store.dir, "codex/1.json")).state, "collected");
+});
+
+test("collect refuses a Tests first commit that comes after a code commit of the branch", { timeout: 180000 }, (t) => {
+  const p = branched(t, ["other.js", "module.exports = 1;\n", "wip: code first"]);
+  const done = p.run(["collect", "1", "--yes"]);
+  assert.equal(done.status, 1, done.stdout);
+  assert.match(done.stderr, /Tests first/);
+});
