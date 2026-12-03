@@ -2,7 +2,7 @@
 // past the config's `version` migrates the config, past the state's format (<state>/format.json) the state folder.
 // A step: { to, notice (text, or notice(raw) → text | null), config(raw) → raw, state(stateDir) }; `to` counts up to config.js FORMAT, one step per format.
 // Tests: test/journeys/update.test.js (its fixture ships a step).
-// REPAIRS: { notice(raw) → text | null, config(raw) → raw } run by every update whatever the format (a second run
+// REPAIRS: { notice(raw, { root }) → text | null, config(raw, { root }) → raw } run by every update whatever the format (a second run
 // changes nothing): a config the format allowed that a later check refuses. Tests: test/extensions-review.test.js.
 // A step with state(stateDir) → notice | null repairs the state folder the same way (test/story-migration.test.js).
 // Optional keys with defaults (audit.longDocsExempt, #20) need no step or config rewrite.
@@ -84,6 +84,7 @@ function globLane(lane, lanes = []) {
 }
 
 const { stageRepair } = require("./stage-repair");
+const { repairPlaybooks } = require("./playbooks");
 const { readJson, writeJson, withLock } = require("./artifacts");
 const STALE_DENY = "Write(**/trickster/approvals.json)";
 const TEXT_DENY = new Set(["git * --no-verify*", "git commit * -n", "git commit * -n *", "*approvals.json*"]
@@ -96,6 +97,10 @@ function plans(raw) {
 }
 
 const REPAIRS = [{
+  // #647: a playbook path the format allowed is now refused (docs/specs/playbooks.md, value 3)
+  notice: (raw, { root } = {}) => repairPlaybooks(raw, root).notice,
+  config: (raw, { root } = {}) => repairPlaybooks(raw, root).config,
+}, {
   notice: (raw) => plans(raw).map((one) => one.problem || one.notice).filter(Boolean).join("; ") || null,
   config: (raw) => {
     const steps = plans(raw);

@@ -11,7 +11,9 @@ exist, nothing created them and nothing said so. Q&A 03-12, all recommended.
    `rules/owner-playbook.md`: the title and the `##` headings, with a one-line note of what goes there.
 2. `trickster update` creates a missing one the same way, so projects already installed get them.
 3. An existing file is never overwritten or edited. A configured path outside the project, or reached through a link or
-   junction, is refused and nothing is written. At session start a refused path gets one line naming it; the rest of the
+   junction, inside `.git`, or holding a control character or line separator, is refused and nothing is written.
+   `trickster update` resets such a configured path to the default and says so. `trickster doctor` prints a problem line
+   per refused path. At session start a refused path gets one line naming it; the rest of the
    welcome stays.
 4. A configured playbook that is missing gets one line at session start and one `trickster doctor` note, each naming the
    file: `Playbook missing: <file>: run trickster update`. The owner playbook's line shows on the owner's clone only.
@@ -25,7 +27,7 @@ exist, nothing created them and nothing said so. Q&A 03-12, all recommended.
 
 - Setup in a fresh repo creates both files; a second run changes neither.
 - Update creates a missing file and leaves an edited one byte for byte.
-- A playbook path outside the project or through a junction writes nothing.
+- A refused playbook path (outside, junction, `.git`, control characters) writes nothing there; update resets it.
 - Session start and doctor name a missing playbook; with both present neither says anything; a non-owner clone never
   hears of the owner playbook.
 - The setup and update skills describe the split table and the owner's yes; `rules/playbook-loop.md` names what stays

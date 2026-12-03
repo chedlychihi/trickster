@@ -8,7 +8,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFile } = require("node:child_process");
-const { playbooks, missingLine } = require("../lib/playbooks");
+const { playbookStatus, missingLine } = require("../lib/playbooks");
 
 const LINES = [
   "Welcome. How we work here: tell me the idea in your own words (no brief needed).",
@@ -88,10 +88,7 @@ async function main() {
   const overrides = require("../lib/overrides").loadOverrides(root, config);
   let workflow = "";
   try { workflow = fs.readFileSync(require("../lib/overrides").resolve(root, config, "rule", "workflow"), "utf8"); } catch { /* keep the rest of the welcome when the contract cannot be read */ }
-  // one kind at a time: a refused path gets its own line and never costs the welcome or the other playbook
-  const missing = Object.entries(config.playbook).flatMap(([kind, file]) => {
-    try { return playbooks(root, { playbook: { [kind]: file } }); } catch (error) { return [{ kind, file, refused: error.message }]; }
-  });
+  const missing = playbookStatus(root, config);
   const existing = Object.fromEntries(Object.entries(config.playbook).filter(([kind]) => !missing.some((one) => one.kind === kind)));
   const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], workflow, orchestrate: [orchestrate, endedLine(root, config)].filter(Boolean).join("\n"), playbook: existing, missing, overrides, source: input.source });
   if (markSeen) writeJson(seenFile, [...(Array.isArray(seen) ? seen : []), markSeen]);

@@ -2,18 +2,18 @@
 const { loadConfig, withDefaults } = require("../lib/config");
 const FLAGS = ["--secrets", "--packages", "--specs", "--docs-impact"];
 
-/** Missing playbooks are advisory; the owner's file is named only for a matching git name or GitHub login. */
+/** A refused path is a problem line. Missing playbooks are advisory; the owner's file is named only for a matching git name or GitHub login. */
 function playbookNotes(root, config) {
-  const { playbooks, missingLine } = require("../lib/playbooks");
+  const { playbookStatus, missingLine } = require("../lib/playbooks");
   const { isOwner } = require("../lib/workflow-mode");
-  const missing = playbooks(root, config);
+  const missing = playbookStatus(root, config);
   const probe = (command, args) => {
     const result = require("node:child_process").spawnSync(command, args, { cwd: root, encoding: "utf8", windowsHide: true, timeout: 4000, stdio: ["ignore", "pipe", "ignore"] });
     return result.status === 0 ? result.stdout.trim() : "";
   };
-  const owner = Boolean(config.project.owner) && missing.some((one) => one.kind === "owner") &&
+  const owner = Boolean(config.project.owner) && missing.some((one) => one.kind === "owner" && !one.refused) &&
     (isOwner({ config, user: probe("git", ["config", "user.name"]) }) || isOwner({ config, user: probe("gh", ["api", "user", "-q", ".login"]) }));
-  return missing.filter((one) => one.kind === "team" || owner).map(({ file }) => `note: ${missingLine(file)}`);
+  return missing.filter((one) => one.refused || one.kind === "team" || owner).map(({ file, refused }) => (refused ? `problem: ${refused}` : `note: ${missingLine(file)}`));
 }
 
 function run(args) {
