@@ -1,5 +1,5 @@
 # trickster's own tests on GitHub's CI (owner 02-12: the repo is public, Actions minutes are free): every PR and by
-# hand, on Ubuntu and Windows. The local merge gate still decides until #445 (CLAUDE.md, "Checks and CI minutes").
+# hand, on Ubuntu only (#636: the local trickster check covers Windows). The merge waits for this run (prGate.requiredChecks) beside the local gate (CLAUDE.md, "Checks and CI minutes").
 # Node 22, no secrets, a read-only token, the PR's own trigger only (never the base-token one), no dependencies to
 # install; a new run cancels the one it replaces.
 name: test
@@ -20,9 +20,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60 # the Windows suite takes about 30 min (#634); a stuck test never burns hours (GitHub's default is 6 h)
+    timeout-minutes: 20 # a stuck test never burns hours (GitHub's default is 6 h)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
