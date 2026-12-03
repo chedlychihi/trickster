@@ -8,6 +8,7 @@ const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { project, minimalConfig } = require("./project");
 const live = require("./dashboard-live");
+const { legacyMove } = require("./stage-moves");
 
 const { lib } = live;
 const HOUR = 3600000;
@@ -89,11 +90,11 @@ function board3(t, { config = {}, withRuns = true } = {}) {
   const ok = (result) => { if (!result || result.error) throw new Error(`fixture: ${result?.error}`); return result; };
   const main = (title) => ok(store.change((list) => mainStory(list, "add", [title], { config: cfg, by: "you" }))).item.id;
   const add = (fields, by = "claude") => ok(store.change((list) => addStory(list, { doneWhen: ["x"], ...fields }, { by, config: cfg }))).item.id;
-  const move = (id, stage, fields = {}) => ok(store.change((list) => setStory(list, String(id), { stage, ...fields }, { by: "claude", config: cfg })));
+  const move = (id, stage, fields = {}) => legacyMove(store, id, stage, fields); // the old stage moves, as the derived-stage model records them
   const patch = (id, fields) => ok(store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.id === id ? { ...one, ...fields } : one)) }, item: list.items.find((one) => one.id === id) })));
   main("Checkout"); main("Search"); main("Legacy");
   add({ title: "Cart total", kind: "feature", parent: 1, milestone: "v1", tag: "ui" });
-  add({ title: "Pay form", kind: "feature", parent: 1, milestone: "v1", steps: ["Card field", "Totals"] }); move(5, "spec");
+  add({ title: "Pay form", kind: "feature", parent: 1, milestone: "v1", steps: ["Card field", "Totals"] }); move(5, "tests"); // the Spec column holds the stories whose tests are being written
   add({ title: "Search box", kind: "feature", parent: 2, milestone: "v1" }); move(6, "spec"); move(6, "building", { agent: "builder", branch: "feature/a-6-search", pr: 31 });
   add({ title: "Filters", kind: "fix", parent: 2 }); move(7, "spec"); move(7, "building", { branch: "fix/a-7-filters" }); move(7, "checks", { pr: 12 });
   add({ title: "Admin review", kind: "feature" }); move(8, "spec"); move(8, "building", { branch: "feature/a-8-admin" }); move(8, "look");
@@ -116,7 +117,7 @@ function board3(t, { config = {}, withRuns = true } = {}) {
   patch(18, { ...at(18, 2 * DAY - 1000), ...res("duplicate", { to: 4 }, 2 * DAY - 1000) }); // 18 closed a second after 17 (the Newest sort)
   patch(19, { ...at(19, 3 * DAY), ...res("wont-do", { reason: `Not needed ${HOSTILE}` }, 3 * DAY) });
   const older = store.read().items.find((one) => one.id === 20);
-  patch(20, { ...at(20, 4 * DAY), resolution: undefined, link: older.link });
+  patch(20, { ...at(20, 4 * DAY), link: older.link }); // a story is Done by its resolution only (#438 Fix 7: no stage-only Done)
   patch(21, { ...at(21, 10 * DAY), ...res("done", { pr: 5 }, 10 * DAY) });
   patch(14, { touchedAt: stamp(30 * HOUR) });
   patch(15, { resolution: { kind: "parked", until: "2099-01-01", by: "you", at: stamp(HOUR) } });
@@ -159,10 +160,9 @@ function linked(t, options) {
   add({ title: "Alpha build", kind: "feature", parent: A }); move(28, "spec"); move(28, "building", { branch: "feature/a-28-alpha", pr: 50 });
   add({ title: "Alpha next", kind: "feature", parent: A });
   add({ title: "Alpha shipped", kind: "feature", parent: A }); move(30, "spec"); move(30, "building", { branch: "feature/a-30-x" }); move(30, "done");
-  patch(30, { resolution: undefined });
   const B = main("Bygone");
   add({ title: "Bygone child", kind: "feature", parent: B }); move(32, "spec"); move(32, "building", { branch: "feature/a-32-x" }); move(32, "done");
-  patch(B, { stage: "done" });
+  move(B, "done");
   add({ title: "Queued for checkout", kind: "feature", stage: "inbox" }, "you"); patch(33, { parent: 1 });
   add({ title: "Loose end", kind: "feature" });
   where.record("6000-alpha", { at: stamp(3 * 60000), pid: 1, branch: "feature/a-28-alpha", sha: "e".repeat(7), pr: 50, story: 28,

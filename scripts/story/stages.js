@@ -1,7 +1,9 @@
 // A story's stage, kind, state group and work tag (spec Flow 4, the daily loop): the stages in workflow order, the
 // kinds that skip a stage, the groups the list shows (Needs you, Agents working, Next ranked, Waiting merge, On hold;
 // Done apart) and the work tag the tracker agent sets (spec Flow 3: counted per tag for the skill-gap rule).
-// Tests: test/phase3-stories.test.js.
+// A stage is derived, never stored (stageOf: flags, a resolution, the PR, the branch; workflow-simplify-part2.md Fix 7): todo, doing,
+// merge, done, plus the flags inbox and hold. spec, tests, building, checks and look are display words of doing and merge, read
+// from the story's latest fact (history.js displayOf). Tests: test/phase3-stories.test.js, test/journeys/derived-stage.test.js.
 const STAGES = [
   { id: "inbox", label: "Inbox" },
   { id: "todo", label: "To do" },
@@ -15,9 +17,11 @@ const STAGES = [
   { id: "hold", label: "On hold" },
 ];
 const STAGE_IDS = STAGES.map((stage) => stage.id);
+// The stages a story is in flight in: doing (and its display words) and merge; the caps count them (mains.js)
+const IN_FLIGHT = ["doing", "tests", "building", "checks", "look", "merge"];
 const WORKFLOW = STAGE_IDS.filter((id) => id !== "hold");
 const OPEN = STAGE_IDS.filter((id) => id !== "done");
-const stageLabel = (id) => STAGES.find((stage) => stage.id === id)?.label || id;
+const stageLabel = (id) => STAGES.find((stage) => stage.id === id)?.label || String(id).replace(/^./, (c) => c.toUpperCase());
 // A table looked up by a kind, fact or role name: never an Object.prototype key ("constructor" finds nothing)
 const lookup = (table, key) => (Object.hasOwn(table, key) ? table[key] : undefined);
 
@@ -78,7 +82,7 @@ const STATES = [
 
 /** A story's group: inbox | done | needs | hold | working | waiting | next (Needs you wins, then On hold, then an agent) */
 function groupOf(item) {
-  if (item.stage === "inbox" || item.stage === "done") return item.stage;
+  if (["inbox", "done", "hidden"].includes(item.stage)) return item.stage;
   if (item.needs) return "needs";
   if (item.stage === "hold") return "hold";
   if (item.agent) return "working";
@@ -106,4 +110,33 @@ function tagCounts(list) {
   return counts;
 }
 
-module.exports = { STAGES, STAGE_IDS, WORKFLOW, OPEN, STATES, KINDS, lookup, slug, coreStage, stagesOf, stageLabel, kindLabel, extensionKinds, likeOf, kindOf, nextStage, groupOf, sortedGroup, statesOf, isTag, tagCounts };
+/**
+ * A story's stage, derived: flags (inbox, hold), done (a resolution, a local merged fact, or the PR merged), merge (PR open),
+ * doing (its branch ahead of the base, no PR), else todo. view: { prs: { n: { state } }, branches: { b: { ahead } } }
+ */
+function stageOf(item, view = {}, { merged = false } = {}) {
+  if (item.inbox) return item.hidden ? "hidden" : "inbox"; // hidden: an idea kept for after the batch (scope lock), on no board or list
+  if (item.hold) return "hold";
+  const state = item.link?.pr ? view.prs?.[item.link.pr]?.state : undefined;
+  if (item.resolution || merged || state === "MERGED") return "done";
+  if (state === "OPEN") return "merge";
+  if (item.link?.branch && view.branches?.[item.link.branch]?.ahead > 0) return "doing";
+  return view.stages?.[item.id] || item.legacyStage || "todo"; // the first view's rows (no gh at the migration): a story's old stage until the first tick
+}
+
+/** An old stored stage as the fields that replace it (inbox and hold flags, a done resolution; any other stage: none) */
+function flagsOf(stage, { at, by = "trickster", pr } = {}) {
+  if (stage === "inbox") return { inbox: true };
+  if (stage === "hold") return { hold: { reason: "on hold" } };
+  if (stage === "done") return { doneAt: at, resolution: { kind: "done", ...(pr ? { pr } : {}), by, at } };
+  return {};
+}
+
+/** What a story's stored stage (a list the format-8 migration has not seen) reads as: flags, a resolution, or a legacy word */
+function storedStage(stored, item) {
+  if (typeof stored !== "string" || item.inbox || item.hold || item.resolution) return {};
+  const legacy = ["spec", "tests", "building", "checks", "look", "merge"].includes(stored) ? { legacyStage: stored } : {};
+  return { ...flagsOf(stored, { at: item.doneAt || item.updatedAt, by: item.closedBy?.by, pr: item.link?.pr }), ...legacy };
+}
+
+module.exports = { storedStage, flagsOf, stageOf, IN_FLIGHT, STAGES, STAGE_IDS, WORKFLOW, OPEN, STATES, KINDS, lookup, slug, coreStage, stagesOf, stageLabel, kindLabel, extensionKinds, likeOf, kindOf, nextStage, groupOf, sortedGroup, statesOf, isTag, tagCounts };

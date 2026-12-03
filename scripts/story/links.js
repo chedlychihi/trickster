@@ -7,6 +7,23 @@ const { iso } = require("./text");
 
 const refusal = (status, error) => ({ ok: false, status, error });
 
+/** The one link rule, shared by typed fields, fact replay and ship. A closed, unmerged PR releases its link. */
+function samePr(item, proposed, view = {}) {
+  const link = item.link;
+  if (!link) return null;
+  const fields = typeof proposed === "object" && proposed !== null ? proposed : { pr: proposed };
+  const changed = ["pr", "branch"].some((key) => link[key] != null && fields[key] !== undefined && (fields[key] ?? null) !== link[key]);
+  if (!changed) return null;
+  const observed = view.prs?.[link.pr];
+  if (observed?.state === "CLOSED" && !observed.mergedAt && !item.resolution?.pr) return null;
+  return `#${item.id} is linked to ${link.pr ? `PR #${link.pr}: one story, one PR` : `branch ${link.branch}: one story, one branch`}. Put the rest in a child story (story add "<title>" --parent <main>)`;
+}
+
+function openMainLines(list, item) {
+  if (item.level !== "main") return [];
+  return (item.doneWhen || []).filter((line, at) => !list.items.some((child) => child.parent === item.id && child.moves === at + 1 && (child.stage === "done" || child.resolution?.kind === "done")));
+}
+
 /** The stories whose parent is `id`, by order then number */
 const childrenOf = (items, id) => items.filter((item) => item.parent === id).sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.id - b.id);
 
@@ -95,17 +112,15 @@ const finished = (list, entry) => {
 /** The open waits of a story as shown: "<title> (#n)" or "PR #n" */
 const waitsFor = (list, item) => (item.after || []).filter((entry) => !finished(list, entry)).map((entry) => (entry.id !== undefined ? `${storyOf(list, entry)?.title || entry.name} (#${entry.id})` : `PR #${entry.pr}`));
 
-/** The list with each story's readiness in step with its waits: ready since the last one ended (readyAt), taken back when one opens again */
+/** The list with each story's waits settled: a finished one keeps its time (readyAt is derived from them, history.js), taken back when one opens again */
 function settle(list, now) {
   const items = list.items.map((item) => {
-    if (!item.after?.length) return item.readyAt ? { ...item, readyAt: null } : item;
+    if (!item.after?.length) return item;
     const after = item.after.map((entry) => {
       const { doneAt, ...rest } = entry;
       return finished(list, entry) ? { ...rest, doneAt: doneAt || iso(now) } : rest;
     });
-    const ready = after.every((entry) => entry.doneAt);
-    const last = ready ? after.map((entry) => entry.doneAt).sort().at(-1) : null;
-    return { ...item, after, readyAt: ready ? item.readyAt || last : null };
+    return { ...item, after };
   });
   return { ...list, items };
 }
@@ -127,4 +142,4 @@ function markMerged(list, prs, now) {
   return { list: changed ? { ...list, items } : list, changed };
 }
 
-module.exports = { loopFrom, childrenOf, groupStage, checkParent, parentFrom, repoint, parseAfter, waitsFor, settle, markMerged };
+module.exports = { samePr, openMainLines, loopFrom, childrenOf, groupStage, checkParent, parentFrom, repoint, parseAfter, waitsFor, settle, markMerged };

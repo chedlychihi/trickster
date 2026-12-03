@@ -60,7 +60,7 @@ test("lanes: main-story order, the part in its lane, no card for a main story, d
   for (const main of [1, 2, 3]) assert.ok(!cardIds(page).includes(main), `#${main} is a lane, not a card`);
   assert.match(text(lanes[1]), /Checkout/);
   assert.match(text(lanes[1]), /1 of 5 merged/, "moved, duplicate and wont-do stories are left out of the total");
-  assert.match(text(lanes[1]), /0\/2 in flight/, "four planned stories are not in flight (#313 part 5)");
+  assert.match(text(lanes[1]), /1\/2 in flight/, "#5 has its tests written, so it is in flight; the planned stories are not (#313 part 5)");
   assert.doesNotMatch(lanes[1], /Full: a new start/);
   assert.match(text(lanes[2]), /2\/2 in flight/);
   assert.match(lanes[2], /Full: a new start waits in To do/, "at the cap");

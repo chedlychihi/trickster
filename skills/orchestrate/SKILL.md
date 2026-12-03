@@ -11,38 +11,30 @@ file of this folder is read only at the step that names it (`trickster rule skil
 
 ## Session start
 
-1. Skill `sync` (this clone on the latest base branch; on the dev channel its `trickster update --latest` moves the
-   clone to the newest dev tag without asking, and after `trickster merge` its last line says the main checkout's
-   update or why it was skipped: pass on `type /reload-plugins`), then `trickster doctor`: say the mode (`git config
-   trickster.mode`, else `modes.default`; "Mode: Normal; say light or turbo") and fix any problem it names.
-   Then, without asking, `trickster dashboard --ensure`: none running starts one detached from the main checkout, an
-   older version or another folder's is replaced, never in Away. Say its one line (the address) once.
-2. `trickster story orchestrate`: the saved hand-off once (after a compact, the checkpoint the PreCompact hook saved:
-   resume from it as from a hand-off), the batch line, then every left-out story, ships first
-   (shipped before any new job); fix each line.
-   Without being told, intake open GitHub issues at session start (`gh issue list --state open --json number,title`).
-   A story links issue N by "(#N)" or "issue #N" in its title, details or steps, or a recorded link. Each unlinked issue
-   starts in the Inbox (`story idea`), then the sweep's Triage (`list.md`). Record
-   "(#N)" in its title or details, then `gh issue comment <n> --body "Tracked as story #<id> (<title>)"`.
-   If gh cannot be read, say so as skill `triage` does; never call it fine.
-   The same call prints "Needs you: 3 merges, 2 specs, 4 triage items, 1 look (about 25 min)" and "Then Away for up to
-   5 h: #a, #b" (the stories that fit, with specs done). Say both, then **one** question (question tool):
-   "Do the block now / later / skip". The same offer comes when the user says they are leaving (the hook adds it), unless they only ask
-   about Away. The block, one question-tool round each, in this order, nothing skipped silently: (a) merges: every green,
-   reviewed PR in one multi-select; (b) the `later` log entries (proposals waiting for you) and each UI story's Look OK; (c) triage through the
-   sweep (`list.md`, "The sweep"): Inbox exits, re-homes, quick wins and the path in one round; (d) spec and re-spec Q&A for every story the Away plan
-   needs. Then one question: "Away for 1 h / 3 h / 5 h / until morning" (the config's `modes.awayLengths`), with the plan;
-   Away: `modes.md`. "back" or a request from the user ends Away (a quick answer or a question keeps it): show the block again.
-3. With a hand-off: **one** question (question tool): "Resume as saved / change it". Without: read the team
-   playbook (`playbook.team`; the owner's too on the owner's clone), then the sweep (`list.md`, "The sweep": triage, re-home,
-   quick wins, and the planner's goal and path from `plan.md`) in one round; `story sweep apply` writes the accepted
-   ones, its batch the path's ids. An accepted idea gets its spec Q&A next (`list.md`).
+Silent steps first, said only when one needs you: skill `sync` (this clone on the latest base branch; on the dev channel its
+`trickster update --latest` moves the clone to the newest dev tag without asking), `trickster doctor` (fix any problem it names;
+say the mode only when it is not Normal), and `trickster dashboard --ensure` (none running starts one, never in Away; say its one
+address line). Then `trickster story orchestrate`: print the saved hand-off or checkpoint (after a compact, the one the PreCompact
+hook saved) in at most 12 lines with the batch line and what needs you. Ask **one** question (question tool, at most 3 options):
+"Continue the batch, start a new batch, or look at the Inbox?", then go on the answer (`list.md`, the sweep; `plan.md`). Issue intake and the noted
+rules wait for Batch done (`batch.md`); an idea during a batch is kept hidden until then.
 
 ## The state is the story list
 
 A fresh session resumes from it. **Every change of state is a fact in the same turn, written by its tool or hook, never by hand** (an agent starts or stops, a
 branch is built, a PR opens or merges; a wrong one is repaired with `story fact … --force "<reason>"`): facts move stage, agent and PR; reports use the log, never steps. Nothing lives only in the
 conversation; long output goes to files. Related stories are a round: one branch and one PR. Details: `list.md`.
+
+## Leaving: the Away block
+
+The same call prints "Needs you: 3 merges, 2 specs, 4 triage items, 1 look (about 25 min)" and "Then Away for up to
+5 h: #a, #b" (the stories that fit, with specs done). Say both, then **one** question (question tool):
+"Do the block now / later / skip". The same offer comes when the user says they are leaving (the hook adds it), unless they only ask
+about Away. The block, one question-tool round each, in this order, nothing skipped silently: (a) merges: every green,
+reviewed PR in one multi-select; (b) the `later` log entries (proposals waiting for you) and each UI story's Look OK; (c) triage through the
+sweep (`list.md`, "The sweep"): Inbox exits, re-homes, quick wins and the path in one round; (d) spec and re-spec Q&A for every story the Away plan
+needs. Then one question: "Away for 1 h / 3 h / 5 h / until morning" (the config's `modes.awayLengths`), with the plan;
+Away: `modes.md`. "back" or a request from the user ends Away (a quick answer or a question keeps it): show the block again. Triage and spec rounds: `list.md`.
 
 ## Priorities
 

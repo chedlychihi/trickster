@@ -9,10 +9,9 @@ const { ROOT } = require("./helpers/project");
 const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8").replace(/\r\n/g, "\n");
 const T = { timeout: 10000 };
 
-test("orchestrate SKILL.md step 3 names plan.md", T, () => {
-  const step3 = /\n3\. [\s\S]*?(?=\n## |\n\d\. )/.exec(read("skills", "orchestrate", "SKILL.md"));
-  assert.ok(step3, "a step 3");
-  assert.match(step3[0], /plan\.md/);
+test("orchestrate SKILL.md names plan.md (the numbered steps went in #438 Fix 8)", T, () => {
+  const text = read("skills", "orchestrate", "SKILL.md");
+  assert.match(text, /plan\.md/);
 });
 
 // board-sweep.md (#283), "Retired": the plan's own OK / change question is the sweep round's Path question

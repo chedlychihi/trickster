@@ -104,6 +104,10 @@ function tick(store, { env = process.env, cwd } = {}) {
   const cloud = require("./cloud").cloudReturns(store, { cwd }); // docs/specs/cloud-return.md
   const done = store.reconcile();
   if (done.error) return { status: done.status, error: `Stories not reconciled: ${done.error}` };
+  // the view the stages derive from (stageOf); gh unread: the last view stays and shows its age
+  const View = require("./view");
+  const seen = View.observe({ root: store.root, items: store.read().items, base: store.config.branches?.base, env, now: store.now() });
+  if (seen) View.writeView(store.dir, seen);
   const next = { ...sync, lastSync: read.lastSync, agentsSeen: agents.seen };
   if (!Object.keys(agents.seen).length) delete next.agentsSeen; // sync.json unchanged when no agent is watched
   if (read.backlog) next.backlog = read.backlog;

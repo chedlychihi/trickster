@@ -10,7 +10,6 @@ const { remoteBase } = require("../lib/branches");
 const Facts = require("./facts");
 const { localIdOf } = require("./sync");
 const { needsYou, awayPlan } = require("./needs-you");
-const { stillOpen } = require("./extras");
 const { readOpenIssues, unlinkedIssues, GH_UNREADABLE } = require("./issue-intake");
 
 const HOUR = 3600000;
@@ -41,7 +40,7 @@ function leftOut({ stories, branches = [], prs = [], built = new Set(), now = Da
     const once = (entry) => { if (!flagged.has(branch)) { flagged.add(branch); found.push(entry); } };
     // Shippable only once the builder said so (a built fact, any story of the round): a branch holding only the failing tests is ahead too
     const done = isAhead && [story, ...roundOf(story)].some((one) => built.has(one.id));
-    if (pr?.state === "MERGED" && !stillOpen(story, pr) && story.stage !== "done") {
+    if (pr?.state === "MERGED" && story.level !== "main" && story.stage !== "done") {
       found.push({ id: story.id, kind: "merged-not-moved", text: `#${story.id} ${story.title}: PR #${pr.number} merged${pr.baseRefName ? ` into ${pr.baseRefName}` : ""}, story still ${story.stage}`, fix: `trickster story watch --once (or ${FIX})` });
     } else if (done && !pr && SHIPPING.includes(story.stage)) {
       once({ id: story.id, kind: "ready-to-ship", text: `#${story.id} ${story.title}: built on ${branch}, no PR${story.route ? `, route ${story.route.path}` : ""}${round(story)}`, fix: "ship it (skill ship-a-branch), then trickster story fact <id> shipped --data '{\"pr\":<n>}'" });
@@ -104,13 +103,15 @@ function gather(store, { env = process.env, cwd = process.cwd() } = {}) {
 async function staleLines(store, cwd, env) {
   const stale = require("../lib/stale");
   const record = require("../lib/artifacts").readJson(path.join(store.dir, "dashboard.json"), null, { warn: () => {} });
-  const answer = record?.port && require("../lib/parent-watch").pidAlive(record.pid) ? await require("../dashboard/launch").ping(record.port) : null;
+  const answer = record?.port && require("../lib/parent-watch").pidAlive(record.pid) ? await require("../dashboard/launch").ping(record.port, 20000) : null; // its pid is alive: wait for the answer, a loaded machine answers late
   const pin = stale.mainPin(cwd);
   return [answer ? stale.dashboardLine(answer.version, pin) : "", stale.pluginLine(env?.TRICKSTER_RELOAD)].filter(Boolean);
 }
 
 /** `trickster story orchestrate [--fix] [--batch-done]` → exit code */
 async function main(rest, { store, env, out, cwd = process.cwd() }) {
+  const expired = require("./findings").expireIdeas(store);
+  if (expired.error) { out(expired.error); return 1; }
   let release;
   try { release = acquireCoordinator(path.join(store.dir, "coordinator.json")); } catch (error) { out(error.message); return 1; }
   try {
@@ -139,6 +140,7 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
     const needs = needsYou({ prs: data.prsRead ? data.prs : [], unlinked, stories: list.items, config: store.config, facts: data.facts, clone: store.clone() });
     const away = awayPlan({ stories: list.items, config: store.config, ctx: { facts: data.facts, clone: store.clone(), kindOf, now: store.now() } });
     for (const text of [needs.line, away.line]) if (text) out(text);
+    for (const item of list.items.filter((one) => one.stage !== "done" && one.route?.tooBig)) out(`#${item.id} left out: too big for a night`);
     // a free builder slot with a ready story (#376); the running builders from the agents-status hook's list
     let running = 0;
     try { running = JSON.parse(require("node:fs").readFileSync(path.join(store.dir, "agents-active.json"), "utf8")).filter((one) => String(one?.role).replace(/^[\w.-]+:/, "") === "builder").length; } catch { /* no agents file: none running */ }

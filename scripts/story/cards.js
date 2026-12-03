@@ -1,7 +1,7 @@
 // Job cards (spec Order 4, "the job card"): one brief format for a builder and a Codex job. A card is a text with the
 // sections of SECTIONS (skill orchestrate, job-card.md, describes them), saved on its story as <state>/cards/<id>.json.
 // The tests-first gate (spec "Who can do what"): a card or a brief for a story whose kind is in prGate.testsFirst is
-// refused without the story's tests-written fact, except a tiny-route story (route.js); overrides cannot change the gate.
+// refused without the story's tests-written fact on a risky or already started full chain; small-route builders write it.
 // The review checks a card against a diff stat and the branch's commit order. The rules part of job-card.md is
 // filled with the project's bits (project.brief, codex.worktreeRoot). Tests: test/phase4-tests-first.test.js.
 const path = require("node:path");
@@ -82,17 +82,34 @@ function testsWrittenOf(store, id, branch) {
   return Facts.readFacts(store.factsFile).facts.filter((one) => one.kind === "tests-written" && refs.includes(String(one.story)) && (!branch || one.data?.branch === branch)).at(-1) || null;
 }
 
+/** An open normal story that already started the full chain finishes on that chain. */
+function fullChain(store, item) {
+  if (item.route?.path === "risky") return true;
+  if (item.route?.path === "tiny") return false;
+  const refs = [String(item.id), refOf(item.id, store.clone())];
+  return Facts.readFacts(store.factsFile).facts.some((one) => refs.includes(String(one.story))
+    && ((one.kind === "agent-started" && ["test-writer", "spec-reviewer", "security-reviewer", "isolation-reviewer"].includes(one.data?.role))
+      || (one.kind === "tests-written" && one.by === "test-writer")));
+}
+
+/** Brief roles for the chosen route, preserving an already started normal chain. */
+function chainOf(store, item) {
+  if (item.route?.path === "risky") return "security-reviewer, isolation-reviewer, test-writer, builder, card-reviewer, security-reviewer";
+  return fullChain(store, item) ? "spec-reviewer, test-writer, builder, card-reviewer" : "builder, card-reviewer";
+}
+
 /** A main story takes no card or agent: name the sub-stories that can take the work instead */
 function mainStoryRefusal(items, item) {
   const children = childrenOf(items, item.id);
   return children.length ? `#${item.id} is a main story; use its sub-stories: ${children.map((one) => `#${one.id} ${one.title}`).join(", ")}` : null;
 }
 
-/** null when the gates let the story's card or brief through, else the refusal; a tiny-route story's builder writes its tests */
+/** null when the gates let the card or brief through; small-route builders write their own tests. */
 function gateRefusal(store, item, { route = item.route?.path, for: who = "builder" } = {}) {
   const main = mainStoryRefusal(store.read().items, item);
   if (main) return main;
-  if ((route === "tiny" && who !== "codex") || !needsTests(item, store.config) || testsWrittenOf(store, item.id, item.link?.branch)) return null;
+  if ((who !== "codex" && (route === "tiny" || ((route || "normal") === "normal" && !fullChain(store, item))))
+    || !needsTests(item, store.config) || testsWrittenOf(store, item.id, item.link?.branch)) return null;
   return `#${item.id} has no tests-written fact: a ${item.kind} story's card and brief wait for the test-writer's "Tests first:" commit and its fact (the agent-stop hook records it from the test-writer's report line "fact: tests-written branch=<b> commit=<sha> failing=<n>")`;
 }
 
@@ -234,4 +251,4 @@ function cloudRules({ root, config } = {}) {
   return text.slice(at, end < 0 ? undefined : end).trim();
 }
 
-module.exports = { cloudRules, SECTIONS, FORS, FAILURE_MODES, LIGHT_EXCLUDED, sectionsOf, check, needsTests, testsWrittenOf, mainStoryRefusal, gateRefusal, kindFixed, readCard, saveCard, brief, targetComparison, covers, changedFiles, review, formatReview, commitsOf, testsFirst, pathsIn, rules, isTest };
+module.exports = { cloudRules, SECTIONS, FORS, FAILURE_MODES, LIGHT_EXCLUDED, sectionsOf, check, needsTests, testsWrittenOf, fullChain, chainOf, mainStoryRefusal, gateRefusal, kindFixed, readCard, saveCard, brief, targetComparison, covers, changedFiles, review, formatReview, commitsOf, testsFirst, pathsIn, rules, isTest };

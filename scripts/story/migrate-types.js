@@ -36,7 +36,7 @@ function typedSteps(item, ctx) {
   const steps = [];
   const log = [];
   const moved = (step, fields) => ({ ...step, type: "todo", done: true, doneBy: BY, doneAt: ctx.at, resolution: resolution("moved", fields, BY, ctx.now) });
-  for (const old of item.steps || []) {
+  for (const { stage, ...old } of item.steps || []) {
     if (old.type) { steps.push(old); continue; }
     const { details, ...rest } = old;
     const whole = typeof details === "string" && details.startsWith(old.text);
@@ -69,10 +69,10 @@ function typedSteps(item, ctx) {
 function split(item, ctx) {
   const open = item.steps.filter(isOpen);
   // shortcut: a Done story's left-over steps stay (story check names them); part 5's merge path gives them a home
-  if (open.length <= MAX_OPEN || item.stage === "done") return item;
+  if (open.length <= MAX_OPEN || item.stage === "done" || item.resolution) return item;
   const extra = open.slice(MAX_OPEN);
   const child = ctx.add({ title: titleFromText(`${item.title}: its steps past ${MAX_OPEN}`).title, stage: "todo", parent: item.id, ...(item.kind ? { kind: item.kind } : {}) });
-  child.steps = extra.map(({ id, resolution: old, doneBy, doneAt, ...step }, index) => ({ ...step, id: index + 1, stage: child.stage }));
+  child.steps = extra.map(({ id, resolution: old, doneBy, doneAt, stage, ...step }, index) => ({ ...step, id: index + 1 }));
   child.nextStep = extra.length + 1;
   child.log = extra.map((step) => ({ at: ctx.at, by: BY, type: "moved-in", kind: "moved-in", from: item.id, text: step.text }));
   const moved = resolution("moved", { to: child.id, reason: `over ${MAX_OPEN} open steps: moved to #${child.id}` }, BY, ctx.now);

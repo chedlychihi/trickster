@@ -37,6 +37,7 @@ function rounding(t) {
   p.open = () => p.questions().filter((step) => !step.done);
   p.answer = (text, env = p.env) => p.run("story", ["answer", `1.${p.open()[0].id}`, text], { cwd: p.main, env });
   p.verdicts = () => p.factsOf("verdict");
+  p.findings = () => p.item().log.filter((entry) => entry.type === "finding"); // the story's finding log entries (#438 Fix 9b tests)
   return p;
 }
 
@@ -57,7 +58,7 @@ function asking(t) {
   require("../../scripts/story/store").openStore(p.main).reconcile();
   p.step = p.open()[0];
   p.items = () => JSON.parse(require("node:fs").readFileSync(path.join(p.state, "stories.json"), "utf8")).items;
-  p.ideas = () => p.items().filter((one) => one.stage === "inbox");
+  p.ideas = () => p.items().filter((one) => one.inbox === true);
   return p;
 }
 

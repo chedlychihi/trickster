@@ -16,7 +16,7 @@ const AGENTS = ["tests", "building", "checks"];
 const SLOTS = 2;
 const EMPTY = "Nothing open: add a story or pick from the Inbox";
 
-const isOpen = (item) => item.level !== "main" && !["done", "inbox", "hold"].includes(item.stage);
+const isOpen = (item) => item.level !== "main" && !["done", "inbox", "hidden", "hold"].includes(item.stage);
 const openOf = (list) => (list?.items || []).filter(isOpen);
 const afterIds = (item) => (item.after || []).filter((entry) => entry.id !== undefined).map((entry) => entry.id);
 // A story's waits: its after links and its spec's Depends on (docs/specs/spec-aware-planner.md), never itself
@@ -97,7 +97,7 @@ function offPath(list, path, facts = [], clone = null) {
 
 // A start after `at`: an agent started on the story, or a stage move past To do
 const startedAfter = (item, facts, at, clone) => (facts || []).some((fact) => fact.kind === "agent-started" && localIdOf(fact, clone) === item.id && Date.parse(fact.ts) > at)
-  || (item.stageLog || []).some((entry) => entry?.stage !== "todo" && Date.parse(entry?.at) > at);
+  || (item.history || []).some((entry) => entry?.stage !== "todo" && Date.parse(entry?.at) > at);
 
 /** Pure: the open stories named in 2+ session hand-offs without a start after them → [{ id, times, line }] */
 function postponed(list, session, facts, clone = null) {

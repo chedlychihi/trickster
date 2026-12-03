@@ -73,8 +73,9 @@ test("an extension kind behaves as its like: the branch prefix and the skipped s
   p.ok("add", "Word the shop page", "--kind", "copy");
   assert.match(p.ok("pr-name", "1"), /^fix\/1-draw-the-shop-page/);
   assert.match(p.ok("pr-name", "2"), /^docs\/2-word-the-shop-page/);
-  p.ok("set", "1", "--next");
-  assert.equal(lib("story", "store.js").openStore(p.main).read().items[0].stage, "tests", "like fix: no Spec");
+  const { nextStage } = lib("story", "stages.js");
+  assert.equal(nextStage("todo", "screens", [KIND]), "tests", "like fix: no Spec");
+  assert.equal(nextStage("todo", "copy", [KIND, { kind: "kind", name: "copy", like: "docs" }]), "building", "like docs: no Spec, no Tests");
   const { branchName } = lib("story", "clone.js");
   assert.equal(branchName({ id: 3, kind: "screens", title: "X" }, "a", ["feature", "screens"], [KIND]), "screens/a-3-x", "a prefix named like the kind wins");
 });
@@ -92,6 +93,7 @@ test("tests-first gate: an extension kind is gated when its like or the kind its
 test("story card: an extension kind like fix waits for its tests-written fact", (t) => {
   const p = setup(t);
   p.ok("add", "Draw the shop page", "--kind", "screens", "--done-when", "Page drawn");
+  p.ok("fact", "1", "agent-started", "--force", "test setup: the full chain has started", "--by", "test-writer", "--data", '{"role":"test-writer"}');
   const brief = p.story("card", "brief", "1");
   assert.notEqual(brief.status, 0);
   assert.match(brief.stderr, /no tests-written fact: a screens story/);
@@ -124,7 +126,7 @@ test("problemOf: configured fact kinds are accepted, core kinds unchanged", () =
 test("a stage extension ending with a fact extension: recording that fact ends the stage", (t) => {
   const p = setup(t);
   p.ok("add", "Ship the page", "--kind", "screens");
-  p.ok("set", "1", "--stage", "done");
+  p.ok("done", "1");
   const store = lib("story", "store.js").openStore(p.main);
   const { loadRegistry, waitingIn } = lib("dashboard", "registry.js");
   const { stages, problems } = loadRegistry(p.main, store.config);
@@ -151,7 +153,8 @@ test("import: extension kinds, stages and facts are accepted; ext is kept as sup
   const store = lib("story", "store.js").openStore(p.main);
   const story = store.read().items.find((item) => item.id === 42);
   assert.equal(story.kind, "screens");
-  assert.equal(story.stage, "spec", "an extension stage is stored as the core stage it waits in");
+  assert.equal(story.stage, "todo", "the stage is derived from the branch and the PR: a story with neither is To do");
+  assert.equal(lib("import", "shape.js").validate(p.data, lib("lib", "config.js").loadConfig(p.main)).stories.find((one) => one.id === 42).stage, "spec", "an extension stage is read as the core stage it waits in");
   assert.deepEqual(story.ext, { project: { area: "shop", ids: [1, 2] } });
   assert.deepEqual(read(store.file).items.find((item) => item.id === 42).ext, { project: { area: "shop", ids: [1, 2] } });
   assert.ok(lib("story", "facts.js").readFacts(store.factsFile).facts.some((one) => one.kind === "feature-done"));

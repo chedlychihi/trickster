@@ -22,7 +22,7 @@ function sort(step, item) {
   if (DECISION.test(text)) return { to: "log", kind: "decision" };
   if (REPORT.test(text)) return { to: "log", kind: text.startsWith("Your note") ? "note" : "report" };
   if (step.done) return { to: "step" };
-  return IDEA.test(text) || item.stage === "done" ? { to: "log", kind: "note" } : { to: "step" };
+  return IDEA.test(text) || item.stage === "done" || Boolean(item.resolution) ? { to: "log", kind: "note" } : { to: "step" };
 }
 
 /** A to-do with a short `text` (120 characters), the whole in `details` */

@@ -153,8 +153,10 @@ const REFUSAL = /screen change without an owner-confirmed target picture/;
 const PROPERTIES = [/glyph/i, /colou?r/i, /size/i, /row layout/i];
 
 test("compare first: the Chain line names it before the spec-reviewer; feature-spec names the round and ## Compare list", () => {
-  const chain = read("skills", "orchestrate", "notice.md").split("\n").find((line) => line.startsWith("- Chain:"));
-  assert.match(chain, /compare first[^\n]*`trickster:spec-reviewer`/i);
+  // the Chain line is gone since #438 (the brief prints it): notice.md names the compare-first round next to the spec-reviewer
+  const notice = read("skills", "orchestrate", "notice.md").replace(/\s+/g, " ");
+  assert.doesNotMatch(notice, /- Chain:/);
+  assert.match(notice, /`trickster:spec-reviewer`[^.]*compare-first/i);
   const rule = read("rules", "feature-spec.md");
   assert.match(rule, /compare first/i); assert.match(rule, /## Compare list/);
   assert.match(rule, /^Targets: /m, "the template has the Targets: line");
@@ -270,7 +272,7 @@ test("builder: edits no old test but one the Touches section missed (named as a 
 
 test("orchestrate: the security spec pass of a risky route comes after the spec-reviewer and before the test-writer in the chain", () => {
   const notice = read("skills", "orchestrate", "notice.md");
-  const chain = /- Chain:[\s\S]*?\n- /.exec(notice)[0];
-  const at = (name) => chain.indexOf(`trickster:${name}`);
+  const chain = /- Risky chain:.*/.exec(notice)[0];
+  const at = (name) => chain.indexOf(name);
   assert.ok(at("spec-reviewer") >= 0 && at("security-reviewer") > at("spec-reviewer") && at("security-reviewer") < at("test-writer"), chain);
 });

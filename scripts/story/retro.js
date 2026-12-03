@@ -120,9 +120,12 @@ function run(args, store, { env = process.env, out = console.log, err = console.
       gathered.problems = intake.openProblems(list.items);
       gathered.oldProblemStories = intake.oldProblemStories(list.items);
       Object.assign(gathered.numbers, { problems: gathered.problems.length, problemRepeats: gathered.problems.reduce((sum, one) => sum + one.count, 0) });
+      const findingIdeas = require("./findings").counts(facts, since, now);
+      Object.assign(gathered.numbers, findingIdeas);
       const file = option("--out") || path.join(dir, "gathered.json");
       writeJson(file, gathered);
       out(`Gathered since ${since}: ${lifecycle.merged.length} stories done, ${delivery.merged} merged PRs -> ${file}, ${gathered.problems.length} open problems`);
+      out(`expired: ${findingIdeas.expired}, promoted: ${findingIdeas.promoted}`);
       return 0;
     }
     case "report": {

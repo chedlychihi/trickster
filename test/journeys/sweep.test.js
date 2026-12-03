@@ -26,7 +26,7 @@ test("sweep: never writes; --json has the 4 sections, Auto and counts; its Path 
   p.ok("main", "add", "Checkout");
   p.ok("idea", "Inbox Ã© one");
   p.ok("add", "Holder", "--size", "M");
-  p.ok("step", "3", "later: try a cache");
+  reportStep(p, 3, "later: try a cache");
   reportStep(p, 3, "auto: lane timing 3s"); // #276: the CLI refuses a report as a step; an old store can hold one
   p.ok("add", "Base work", "--size", "S");
   const before = bytes(p);
@@ -47,7 +47,7 @@ test("apply: an accept with Done when, a re-home to a new idea, a decline and th
   p.ok("idea", "Accept me");
   p.ok("idea", "Decline me");
   p.ok("add", "Holder");
-  p.ok("step", "4", "later: try a cache");
+  reportStep(p, 4, "later: try a cache");
   p.ok("add", "Next work");
   const before = logs(p, 2, 3, 4);
   const file = applyFile(p, [
@@ -58,7 +58,7 @@ test("apply: an accept with Done when, a re-home to a new idea, a decline and th
   p.ok("sweep", "apply", file);
   assert.deepEqual([p.item(2).stage, p.item(2).parent, p.item(2).doneWhen], ["todo", 1, ["Totals add up"]]);
   assert.deepEqual([p.item(3).stage, p.item(3).resolution?.kind], ["done", "wont-do"]);
-  const made = p.list().items.find((item) => item.stage === "inbox" && /try a cache/.test(item.title));
+  const made = p.list().items.find((item) => item.inbox === true && /try a cache/.test(item.title));
   assert.ok(made, "the step's new Inbox item");
   const moved = p.item(4).steps.find((one) => one.id === 1);
   assert.deepEqual([moved.resolution?.kind, moved.resolution?.to], ["moved", made.id]);
@@ -119,7 +119,7 @@ test("dashboard: Needs you's Sweep row counts triage (snoozed skipped) and re-ho
   p.ok("idea", "Snoozed idea");
   p.ok("triage", "2", "snooze", "--until", "2099-01-01");
   p.ok("add", "Holder", "--size", "L");
-  p.ok("step", "3", "later: try a cache");
+  reportStep(p, 3, "later: try a cache");
   const dashboard = await serve(t, p.main);
   const board = await ask(dashboard, "/");
   const row = elements(partOf(board.body, "top-needs"), '<div\\b[^>]*class="need\\b').find((one) => /Sweep:/.test(text(one)));
@@ -145,7 +145,7 @@ function reportStep(p, id, text) {
   const list = JSON.parse(fs.readFileSync(file, "utf8"));
   const item = list.items.find((one) => one.id === id);
   const n = item.nextStep || (item.steps || []).length + 1;
-  item.steps = [...(item.steps || []), { id: n, text, done: false, at: item.updatedAt, addedAt: item.updatedAt, stage: item.stage }];
+  item.steps = [...(item.steps || []), { id: n, text, done: false, at: item.updatedAt, addedAt: item.updatedAt, type: "task", serves: 1 }];
   item.nextStep = n + 1;
   fs.writeFileSync(file, JSON.stringify(list));
   return n;
@@ -207,10 +207,10 @@ test("sweep (#326): the Path text has Merged, not moved and Clashes as plan --pa
   const shown = p.ok("sweep");
   const plan = p.ok("plan", "--path").trim();
   assert.ok(shown.includes(plan), `the Path section is plan --path's:\n${shown}`);
-  assert.match(shown, /^Merged, not moved$/m);
+  assert.doesNotMatch(shown, /^Merged, not moved$/m); // #438 Fix 7: the merged fact closes #223 itself, so none is merged and not moved
   assert.match(shown, /^Clashes$/m);
   const json = JSON.parse(p.ok("sweep", "--json"));
-  assert.deepEqual(json.path.merged, [223]);
+  assert.deepEqual(json.path.merged, []);
   const format = json.path.clashes.find((clash) => clash.a === 300 && clash.b === 313);
   assert.equal(format?.format, 4, JSON.stringify(json.path.clashes));
   const files = json.path.clashes.find((clash) => clash.a === 227 && clash.b === 313);

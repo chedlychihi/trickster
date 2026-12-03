@@ -1,5 +1,5 @@
 // Story #63 (docs/specs/test-quality.md, "Heavy jobs"): a Codex run, a `codex collect` and a ship check take one slot of
-// the machine's heavy-job slots (heavy-<n>.json in the per-user lock folder): 1 in Light and Night mode, 2 in Normal
+// the machine's heavy-job slots (heavy-<n>.json in the per-user lock folder): 1 in Light mode, `heavySlots` (2) in Normal
 // and Turbo. Run in-process with a private HOME; every slot taken is released in a cleanup that runs on failure too.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -41,7 +41,7 @@ async function until(check, what, ms = 15000) {
   throw new Error(`timed out waiting for ${what}`);
 }
 
-for (const mode of ["Night", "Light"]) {
+for (const mode of ["Light"]) {
   test(`${mode} mode: two heavy jobs, the second waits (and says who holds) until the first ends`, { timeout: 30000 }, async (t) => {
     const h = home(t);
     const first = await h.take(mode, "codex run", 63);
@@ -83,7 +83,7 @@ test("a dead holder's slot is freed: the next job takes it without waiting", { t
   const gone = spawnSync(process.execPath, ["-e", "process.stdout.write(String(process.pid))"], { encoding: "utf8", windowsHide: true });
   fs.mkdirSync(h.locks, { recursive: true });
   fs.writeFileSync(path.join(h.locks, "heavy-1.json"), JSON.stringify({ pid: Number(gone.stdout), job: "codex run", story: 9, startedAt: "2026-11-25T10:00:00.000Z", processStart: "gone" }));
-  const next = await h.take("Night", "codex collect", 10);
+  const next = await h.take("Light", "codex collect", 10);
   assert.deepEqual(next.waits, [], "a dead holder is not waited for");
   assert.equal(h.slots().length, 1);
   assert.equal(JSON.parse(fs.readFileSync(path.join(h.locks, h.slots()[0]), "utf8")).pid, process.pid, "the slot is now this job's");
@@ -98,7 +98,7 @@ test("a waiter prints the waiting line for a live holder while the holder's star
   t.after(() => { starts.processStart = real; });
   const idle = spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { shell: false, windowsHide: true, stdio: "ignore" });
   t.after(() => { try { idle.kill("SIGKILL"); } catch { /* already gone */ } });
-  const first = await h.take("Night", "codex run", 63);
+  const first = await h.take("Light", "codex run", 63);
   const file = path.join(h.locks, "heavy-1.json");
   const own = fs.readFileSync(file, "utf8");
   fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(own), pid: idle.pid, start: "holder's start" })); // the process is alive
@@ -106,7 +106,7 @@ test("a waiter prints the waiting line for a live holder while the holder's star
   const query = new Promise((resolve) => { answer = resolve; });
   starts.processStart = () => query; // a loaded machine: the query has not answered yet
   const lines = [];
-  const second = heavy().acquireHeavy({ mode: "Night", job: "ship check", story: 64, onWait: (line) => lines.push(line) });
+  const second = heavy().acquireHeavy({ mode: "Light", job: "ship check", story: 64, onWait: (line) => lines.push(line) });
   t.after(async () => { // on failure too: free the slot so the waiter ends, never a loop left polling
     answer(null);
     try { fs.unlinkSync(file); } catch { /* released already */ }
@@ -132,7 +132,7 @@ function waiters(t, h) {
     got,
     ask: async (label, rank) => {
       const lines = [];
-      pending.push(heavy().acquireHeavy({ mode: "Night", job: "ship-check", story: label, clone: CLONE, branch: `feature/${label}`, rank, onWait: (line) => lines.push(line) })
+      pending.push(heavy().acquireHeavy({ mode: "Light", job: "ship-check", story: label, clone: CLONE, branch: `feature/${label}`, rank, onWait: (line) => lines.push(line) })
         .then(async (slot) => { got.push(label); await slot.release(); }));
       await until(() => lines.length > 0, `${label}'s waiting line`);
     },
@@ -142,7 +142,7 @@ function waiters(t, h) {
 
 test("one clone: ships waiting for the slot take it in planner rank (1, 3), then the one with no rank", { timeout: 10000 }, async (t) => {
   const h = home(t);
-  const first = await h.take("Night", "codex run", 63);
+  const first = await h.take("Light", "codex run", 63);
   const w = waiters(t, h);
   await w.ask("rank3", 3); await w.ask("rank1", 1); await w.ask("none", undefined);
   await first.slot.release();
@@ -152,7 +152,7 @@ test("one clone: ships waiting for the slot take it in planner rank (1, 3), then
 
 test("one clone: waiting ships of the same rank, and those with none, take the slot in request order", { timeout: 10000 }, async (t) => {
   const h = home(t);
-  const first = await h.take("Night", "codex run", 63);
+  const first = await h.take("Light", "codex run", 63);
   const w = waiters(t, h);
   await w.ask("noneA", undefined); await w.ask("twoB", 2); await w.ask("twoC", 2); await w.ask("noneD", undefined);
   await first.slot.release();
@@ -195,7 +195,7 @@ test("one clone: a waiting row whose pid is alive but started at another time ho
   fs.writeFileSync(stale, JSON.stringify({ id: "stale", pid: idle.pid, start: "1", clone: path.resolve(CLONE), branch: "feature/crashed", story: 1, rank: 1, at: 0 }));
   const lines = [];
   let got = false;
-  const pending = heavy().acquireHeavy({ mode: "Night", job: "ship-check", story: 2, clone: CLONE, branch: "feature/next", rank: 2, onWait: (line) => lines.push(line) })
+  const pending = heavy().acquireHeavy({ mode: "Light", job: "ship-check", story: 2, clone: CLONE, branch: "feature/next", rank: 2, onWait: (line) => lines.push(line) })
     .then((slot) => { got = true; return slot; });
   t.after(async () => { fs.rmSync(stale, { force: true }); try { await (await pending).release(); } catch { /* released already */ } }); // on failure too: the waiter ends
   await until(() => got || lines.length > 0, "the slot or a waiting line", 20000);
@@ -249,7 +249,7 @@ test("one clone: a waiting row that matched, whose pid then runs another process
   const row = path.join(h.locks, "heavy-wait-reused.json");
   fs.writeFileSync(row, JSON.stringify({ id: "reused", pid: idle.pid, start: "S1", clone: path.resolve(CLONE), branch: "feature/killed", story: 1, rank: 1, at: 0 }));
   const lines = []; let got = false;
-  const pending = heavy().acquireHeavy({ mode: "Night", job: "ship-check", story: 2, clone: CLONE, branch: "feature/next", rank: 2, onWait: (line) => lines.push(line) })
+  const pending = heavy().acquireHeavy({ mode: "Light", job: "ship-check", story: 2, clone: CLONE, branch: "feature/next", rank: 2, onWait: (line) => lines.push(line) })
     .then((slot) => { got = true; return slot; });
   t.after(async () => { fs.rmSync(row, { force: true }); try { await (await pending).release(); } catch { /* released already */ } });
   await until(() => lines.length > 0, "the wait behind the live row");

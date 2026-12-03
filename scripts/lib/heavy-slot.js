@@ -2,11 +2,11 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { randomUUID } = require("node:crypto");
-const { tryMachineLock, lockFolder, pauseAsync } = require("./artifacts");
+const { tryMachineLock, lockFolder, pauseAsync, readJson } = require("./artifacts");
 const { pidAlive } = require("./parent-watch");
 const starts = require("./process-start"); // through the module: a test stubs processStart
 
-const slotsOf = (mode) => (["Light", "Night"].includes(mode) ? 1 : 2);
+const slotsOf = (mode, heavySlots = 2) => Math.min(heavySlots, mode === "Light" ? 1 : heavySlots);
 const cloneKey = (dir) => { try { return fs.realpathSync.native(dir); } catch { return path.resolve(dir); } };
 let lastAt = 0;
 const dead = new Set(), asked = new Map(); // row ids whose pid runs another start (never turns back); row id -> last query
@@ -33,13 +33,19 @@ async function waiting(clone, folder = lockFolder()) {
 }
 
 /** A slot: { release }. A ship passes `clone` (its trust folder), `branch` and its planner `rank`: one clone's waiting ships go in rank order. */
-async function acquireHeavy({ mode, job, story, clone, branch, rank, onWait = console.log }) {
-  const slots = slotsOf(mode);
+async function acquireHeavy({ mode, job, story, clone, branch, rank, heavySlots, onWait = console.log }) {
+  const slots = slotsOf(mode, heavySlots);
   const folder = lockFolder();
   let nextNotice = 0;
   // onLive prints before the holder's start query is awaited (seconds under load, #281), as acquireLane does
   const say = (line) => { if (Date.now() >= nextNotice) { onWait(line); nextNotice = Date.now() + 60000; } };
-  const notice = (held) => say(`waiting for a heavy-job slot (held by ${held.job} #${held.story}, since ${held.startedAt})`);
+  // every live holder is named, not only the one just met; one holder reads "held by <job> #<story>, since <time>"
+  const notice = (met) => {
+    const live = [];
+    for (let n = 1; n <= 8; n += 1) { const row = readJson(path.join(folder, `heavy-${n}.json`), null, { warn: () => {} }); if (row && pidAlive(row.pid)) live.push(row); }
+    if (!live.some((row) => row.pid === met.pid)) live.push(met);
+    say(`waiting for a heavy-job slot (held by ${live.map((row) => `${row.job} #${row.story}`).join(" and ")}, since ${live.map((row) => row.startedAt).sort()[0]})`);
+  };
   let mine = null, me = null;
   if (clone) {
     lastAt = Math.max(Date.now(), lastAt + 1);

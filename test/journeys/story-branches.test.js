@@ -153,7 +153,7 @@ test("open: a story with the setting off makes no branch and its brief is the on
   const p = setup(t);
   p.ok("set", "1", "--story-branch", "off");
   const brief = ok(p.run("card", "brief", "1")).trim();
-  assert.match(brief, /^Job card on story #1, branch \S+\. Read it with: trickster story card show 1$/);
+  assert.match(brief, /^Job card on story #1, branch \S+\. Read it with: trickster story card show 1(\nChain: [\w, -]+)?$/); // the Chain line is #438's
   assert.equal(p.refWrites().length, 0);
   assert.equal(p.storyFacts().length, 0);
 });

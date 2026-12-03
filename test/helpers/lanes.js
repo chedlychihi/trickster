@@ -40,7 +40,10 @@ function fixture(t, extra = {}) {
 // Fixtures model approvals previously typed in the user's terminal; the CLI has no approval flag.
 const hashOf = (text) => crypto.createHash("sha256").update(text).digest("hex");
 function seed(p, commands = p.config.lanes.map((lane) => lane.command), dir = p.trust) {
-  put(dir, "approvals.json", JSON.stringify(Object.fromEntries(commands.map((text) => [hashOf(text), true]))));
+  // a command listing one folder's test files is read as a testGlob lane since #438 (config format 8): that approval is saved too
+  const { keys, testParts } = require("../../scripts/lanes/approval");
+  const hashes = commands.flatMap((text) => [hashOf(text), ...(testParts(text) ? keys(text, [], "test/*.test.js") : [])]);
+  put(dir, "approvals.json", JSON.stringify(Object.fromEntries(hashes.map((hash) => [hash, true]))));
 }
 function check(p, args = [], options = {}) {
   return spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "check", ...args], {

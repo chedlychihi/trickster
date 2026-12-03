@@ -128,7 +128,7 @@ test("carried over: named once, or started after the second hand-off → no line
   assert.deepEqual(carried(list, session(["#3 next", "Other work"])), []);
   const started = [{ ts: "2026-11-26T23:00:00Z", kind: "agent-started", story: "3", by: "orchestrator", data: { role: "builder" } }];
   assert.deepEqual(carried(list, session(["#3 next", "#3 next"]), started), []);
-  const moved = listOf(story(3, { stage: "spec", stageLog: [{ stage: "spec", at: "2026-11-26T23:00:00Z", by: "claude" }] }), story(4, waits(3)));
+  const moved = listOf(story(3, { stage: "spec", history: [{ stage: "spec", at: "2026-11-26T23:00:00Z", by: "claude" }] }), story(4, waits(3)));
   assert.deepEqual(carried(moved, session(["#3 next", "#3 next"])), []);
 });
 
@@ -147,7 +147,7 @@ const textOf = (list, extra) => planner().planText(list, null, { facts: [], now:
 // The indented lines under a heading at column 0 (null: no such heading)
 const under = (text, name) => { const all = text.split("\n"); const at = all.indexOf(name); if (at < 0) return null; const rest = all.slice(at + 1); const end = rest.findIndex((line) => !line.startsWith(" ")); return end < 0 ? rest : rest.slice(0, end); };
 const mergedFact = (id, pr, ts = "2026-11-21T10:00:00Z") => ({ ts, kind: "merged", story: String(id), by: "watcher", data: { pr } });
-const mergeStory = (id, pr = 9, fields = {}) => story(id, { stage: "merge", link: { pr }, stageLog: [{ stage: "merge", at: "2026-11-20T10:00:00Z" }], ...fields });
+const mergeStory = (id, pr = 9, fields = {}) => story(id, { stage: "merge", link: { pr }, history: [{ stage: "merge", at: "2026-11-20T10:00:00Z" }], ...fields });
 const onPath = (list, id, extra) => rankedWith(list, extra).path.some((entry) => entry.id === id);
 
 test("depends: a Depends on id ranks the story after it, even when it ranks higher; an after link beside it counts once", T, () => {
@@ -231,7 +231,7 @@ test("merged (#317): a story waiting only on a merged story counts no wait and i
 test("merged (#317): an agent-started fact or a stage move after the merged fact puts the story on the path; another PR's fact does not merge it", T, () => {
   const started = { ts: "2026-11-22T10:00:00Z", kind: "agent-started", story: "223", by: "orchestrator", data: { role: "builder" } };
   assert.ok(onPath(listOf(mergeStory(223)), 223, { facts: [mergedFact(223, 9), started] }));
-  const moved = mergeStory(223, 9, { stageLog: [{ stage: "merge", at: "2026-11-20T10:00:00Z" }, { stage: "building", at: "2026-11-22T10:00:00Z" }] });
+  const moved = mergeStory(223, 9, { history: [{ stage: "merge", at: "2026-11-20T10:00:00Z" }, { stage: "building", at: "2026-11-22T10:00:00Z" }] });
   assert.ok(onPath(listOf(moved), 223, { facts: [mergedFact(223, 9)] }));
   assert.ok(onPath(listOf(mergeStory(223)), 223, { facts: [mergedFact(223, 8)] }), "a merged fact of PR #8 is not PR #9's merge");
 });

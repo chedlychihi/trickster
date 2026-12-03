@@ -18,7 +18,7 @@ const mergeable = (prs) => prs.filter((pr) => pr.state === "OPEN" && pr.reviewDe
 /** The next stories the Away plan can take: not waiting for the user's look, spec done, no open round-cap question (#84 Part 0) */
 function planned(stories, extra) {
   const next = statesOf(stories).find((state) => state.id === "next").items;
-  return { next, ready: next.filter((item) => item.stage !== "look" && !needsSpec(item, extra) && !(item.steps || []).some((step) => !step.done && require("./steps").isRoundCap(step))), specs: next.filter((item) => needsSpec(item, extra)) };
+  return { next, ready: next.filter((item) => item.stage !== "look" && !item.route?.tooBig && !needsSpec(item, extra) && !(item.steps || []).some((step) => !step.done && require("./steps").isRoundCap(step))), specs: next.filter((item) => needsSpec(item, extra)) };
 }
 
 /** { counts, minutes, line }: line "" when nothing needs the user. unlinked: the issues no story links (issue-intake) */

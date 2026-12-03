@@ -88,14 +88,15 @@ test("needs-you pill: the popover says what it counts and groups its rows by kin
   assert.match(text(oneByAttr(page, "data-needs-pill")), /6 need you/);
   assert.equal(text(oneByAttr(pop, "data-needs-title")), "6 stories wait on you");
   const group = (kind) => oneByAttr(pop, "data-need-group", kind);
-  assert.deepEqual(byAttr(group("look"), "data-need").map((row) => attr(row, "data-need")), ["8"]);
+  // the look-asked fact that puts #8 in Your look writes its needs line (sync.js), and a needs line is a question row (#438 Fix 7: no stage-only look)
+  assert.equal(byAttr(pop, "data-need-group", "look").length, 0);
   assert.deepEqual(byAttr(group("merge"), "data-need").map((row) => Number(attr(row, "data-need"))).sort((a, b) => a - b), [6, 9, P.p3, P.p4]);
-  assert.deepEqual(byAttr(group("question"), "data-need").map((row) => attr(row, "data-need")), ["11"]);
+  assert.deepEqual(byAttr(group("question"), "data-need").map((row) => attr(row, "data-need")), ["8", "11"]);
   assert.match(text(group("merge")), /^\s*Merge\b[^]*\b4\b/, "the group's heading names it and its count");
   const state = (id) => text(oneByAttr(oneByAttr(pop, "data-need", id), "data-need-state"));
   assert.equal(state(P.p3), "fix round");
   assert.equal(state(P.p4), "waiting merge");
-  assert.equal(state(8), "Your look");
+  assert.match(state(8), /^your look: PR #808/);
 });
 
 test("Next: with a goal the goal path comes first in batch order, then every other story in the same column body, no fold", async (t) => {
@@ -114,7 +115,7 @@ test("Next: with a goal the goal path comes first in batch order, then every oth
 
 test("stage counts: seven equal labelled cells, no proportional bar; a zero stage is dimmed, Your look and Merge carry the owner mark", async (t) => {
   const run = await truth(t);
-  run.where.patch(7, { stage: "building" }); // Checks is now empty
+  run.where.move(7, "building"); // Checks is now empty
   const page = await run.get("/", run.withPrs);
   assert.equal(byAttr(page, "data-stage-bar").length, 0, "the proportional bar is gone");
   const cells = byAttr(page, "data-legend");
@@ -128,7 +129,7 @@ test("stage counts: seven equal labelled cells, no proportional bar; a zero stag
 
 test("empty column: a slim strip in its own place among the columns with its label and 0; no end rail", async (t) => {
   const run = await truth(t);
-  run.where.patch(7, { stage: "building" });
+  run.where.move(7, "building");
   const page = await run.get("/", run.withPrs);
   assert.equal(byAttr(page, "data-end-rail").length, 0);
   assert.equal(byAttr(page, "data-col", "checks").length, 0, "no Checks panel");

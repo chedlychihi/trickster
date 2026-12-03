@@ -68,9 +68,9 @@ test("journey: a duplicate exit into a Done story still joins its log; a bad exi
 test("journey: closing a story with an open step is refused naming it; resolve the steps, then the merge closes it with its PR", (t) => {
   const p = storyProject(t);
   p.ok("add", "Build the cart", "--done-when", "The cart works");
-  p.ok("add", "Other story");
-  p.ok("step", "1", "wire the form");
-  p.ok("step", "1", "write the tests");
+  p.ok("add", "Other story", "--done-when", "it works");
+  p.ok("step", "add", "1", "task", "wire the form", "--serves", "1");
+  p.ok("step", "add", "1", "task", "write the tests", "--serves", "1");
   refused(p.run("resolve", "1", "done", "--pr", "9"), /#1 has 2 open steps \(.+\): resolve each with trickster story resolve 1\./);
   p.ok("resolve", "1.1", "moved", "--to", "2");
   assert.deepEqual([p.item(1).steps[0].resolution.kind, p.item(1).steps[0].resolution.to], ["moved", 2]);
@@ -89,21 +89,21 @@ test("journey: closing a story with an open step is refused naming it; resolve t
 
 test("journey (#276): an agent's report line is refused as a step, pointing at the story log; a to-do still lands", (t) => {
   const p = storyProject(t);
-  p.ok("add", "Ship the cart");
+  p.ok("add", "Ship the cart", "--done-when", "it works");
   for (const report of ["pr-shipper: PR #9 opened, checks green", "builder: tests pass, ready for review", "card-reviewer: card approved"]) {
-    refused(p.run("step", "1", report), /story log 1 --kind report/);
+    refused(p.run("step", "add", "1", "task", report, "--serves", "1"), /story log 1 --kind report/);
   }
   assert.equal(p.item(1).steps.length, 0, "no report became a step");
-  p.ok("step", "1", "wire the form");
+  p.ok("step", "add", "1", "task", "wire the form", "--serves", "1");
   assert.deepEqual(p.item(1).steps.map((step) => step.text), ["wire the form"]);
 });
 
 test("journey (#276): a merged story whose only open steps are reports ends Done; the reports join its log", (t) => {
   const p = storyProject(t);
-  p.ok("add", "Ship the cart");
+  p.ok("add", "Ship the cart", "--done-when", "it works");
   const list = p.list(); // a report step written before the refusal existed
   const report = "pr-shipper: PR #9 opened, checks green";
-  list.items[0] = { ...list.items[0], steps: [{ id: 1, text: report, done: false, at: list.items[0].addedAt, addedAt: list.items[0].addedAt, stage: "todo" }], nextStep: 2 };
+  list.items[0] = { ...list.items[0], steps: [{ id: 1, text: report, done: false, at: list.items[0].addedAt, addedAt: list.items[0].addedAt, type: "task", serves: 1 }], nextStep: 2 };
   fs.writeFileSync(path.join(p.state, "stories.json"), JSON.stringify(list, null, 2));
   p.ok("fact", "1", "merged", "--force", "test setup: no tool wrote it", "--data", '{"pr":9}');
   const item = p.item(1);
@@ -114,20 +114,20 @@ test("journey (#276): a merged story whose only open steps are reports ends Done
 
 test("journey (#276): only an agent-name prefix is refused as a step; other report-like words are to-dos", (t) => {
   const p = storyProject(t);
-  p.ok("add", "Ship the cart");
-  for (const text of ["builder: tests pass", "trickster:builder: tests pass", "auto: checks green"]) refused(p.run("step", "1", text), /story log 1 --kind report/);
+  p.ok("add", "Ship the cart", "--done-when", "it works");
+  for (const text of ["builder: tests pass", "trickster:builder: tests pass", "auto: checks green"]) refused(p.run("step", "add", "1", "task", text, "--serves", "1"), /story log 1 --kind report/);
   const todos = ["Session hand-off: read it back", "Codex job to collect", "Reference page to read", "cause of the red lane"];
-  for (const text of todos) p.ok("step", "1", text);
+  for (const text of todos) p.ok("step", "add", "1", "task", text, "--serves", "1");
   assert.deepEqual(p.item(1).steps.map((step) => step.text), todos);
 });
 
 test("journey (#276): a merge left pending by a to-do closes on the next fact once only reports are open", (t) => {
   const p = storyProject(t);
-  p.ok("add", "Ship the cart");
+  p.ok("add", "Ship the cart", "--done-when", "it works");
   const list = p.list(); // the merge was refused while a to-do was open; the to-do is resolved since, a report step is left
   const at = list.items[0].addedAt;
   const report = "pr-shipper: PR #9 opened, checks green";
-  list.items[0] = { ...list.items[0], stage: "merge", steps: [{ id: 1, text: report, done: false, at, addedAt: at, stage: "merge" }], nextStep: 2,
+  list.items[0] = { ...list.items[0], stage: "merge", steps: [{ id: 1, text: report, done: false, at, addedAt: at, type: "task", serves: 1 }], nextStep: 2,
     pendingMerge: { story: "1", kind: "merged", by: "watcher", ts: at, data: { pr: 9 } } };
   fs.writeFileSync(path.join(p.state, "stories.json"), JSON.stringify(list, null, 2));
   p.ok("fact", "1", "agent-stopped", "--force", "test setup: no tool wrote it", "--data", '{"role":"pr-shipper"}');
@@ -156,14 +156,16 @@ test("journey: resolve kinds and their fields: done without a merge needs --no-p
   refused(p.run("resolve", "5", "moved"), /--to|#/);
 });
 
-test("journey: story done and the watcher's merge write resolution done with the PR; story undo clears it", (t) => {
+test("journey: story done and the watcher's merge write resolution done with the PR; story undo is gone (#438 Fix 7), reopening a story is a resume", (t) => {
   const p = storyProject(t);
   p.ok("add", "Typed done", "--pr", "7");
   p.ok("done", "1");
   assert.deepEqual([p.item(1).resolution.kind, p.item(1).resolution.pr], ["done", 7]);
-  p.ok("undo", "1");
-  assert.ok(!p.item(1).resolution, "undo clears the resolution");
-  assert.equal(p.item(1).stage, "todo");
+  const gone = p.run("undo", "1");
+  assert.equal(gone.status, 1, "the command is gone");
+  assert.match(gone.stderr, /unknown command undo/);
+  assert.equal(p.item(1).resolution.kind, "done", "nothing was changed");
+  assert.equal(p.item(1).stage, "done");
 });
 
 test("journey: a snooze by date and by --on <n> comes back to the Inbox", (t) => {

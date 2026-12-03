@@ -70,7 +70,13 @@ async function ship(ctx, opts) {
     };
     const format = healed(template(ctx.root, ctx.config));
     if (!format.ok) return stop(2, format.errors.join("\n"));
-    linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });
+    const linked = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });
+    if (linked.story?.link?.pr) {
+      const { readFacts } = require("../story/facts");
+      const merged = linked.story.resolution?.pr || readFacts(linked.store.factsFile).facts.some((fact) => fact.kind === "merged" && require("../story/sync").localIdOf(fact, linked.store.clone()) === linked.story.id && fact.data?.pr === linked.story.link.pr)
+        || require("../story/view").readView(linked.store.dir).prs?.[linked.story.link.pr]?.state === "MERGED";
+      if (merged) return stop(2, require("../story/links").samePr(linked.story, 0));
+    }
     const base = opts.base || ctx.config.branches.base;
     const early = unapproved(base);
     if (early) return early;
@@ -93,7 +99,7 @@ async function ship(ctx, opts) {
     let checked;
     try {
       const slot = await acquireHeavy({ mode: currentMode(ctx.root, ctx.config), job: "ship-check", story: story?.id ?? opts.story ?? "-",
-        clone: ctx.trust, branch: ctx.branch, rank: shipRank(store, story) });
+        clone: ctx.trust, branch: ctx.branch, rank: shipRank(store, story), heavySlots: ctx.config.heavySlots });
       process.env.TRICKSTER_HEAVY_HELD = String(process.pid); // a `trickster check` the lanes start takes no second slot
       try { checked = await runCheck(ctx, { light: true, story: opts.story, base, failFast: true }, { post: false }); }
       finally { delete process.env.TRICKSTER_HEAVY_HELD; await slot.release(); }

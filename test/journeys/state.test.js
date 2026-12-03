@@ -9,6 +9,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
 const ROOT = path.join(__dirname, "..", "..");
+const { stageOf } = require(path.join(ROOT, "scripts", "story", "stages")); // derived since #438 Fix 7
 const ARTIFACTS = path.join(ROOT, "scripts", "lib", "artifacts.js");
 const artifacts = () => require(ARTIFACTS); // inside each test: not built yet fails each test, not the file
 
@@ -115,7 +116,7 @@ test("3. the story list deleted: doctor --restore rebuilds the stories from the 
   fs.rmSync(file);
   assert.match(run("doctor", "--restore"), /Restored 2 stories \(1 merged on GitHub\), 1 from the other clone/);
   const list = read(file);
-  assert.deepEqual(list.items.map((item) => [item.id, item.title, item.stage]), [[1, "Add the cart page", "building"], [2, "Fix the login", "done"]]);
+  assert.deepEqual(list.items.map((item) => [item.id, item.title, stageOf(item)]), [[1, "Add the cart page", "todo"], [2, "Fix the login", "done"]]);
   assert.equal(list.items[0].details, "with totals");
   assert.equal(list.next, 3);
   assert.deepEqual(list.foreign.map((one) => one.ref), ["b-9"]);
@@ -133,7 +134,7 @@ test("3. .trickster/ deleted: doctor --restore needs the clone's letter, then re
   const done = trickster(p.wt, ["doctor", "--restore", "--clone", "a"], env);
   assert.equal(done.status, 0, done.stderr);
   const list = read(path.join(p.main, ".trickster", "stories.json"));
-  assert.deepEqual(list.items.map((item) => [item.id, item.title, item.stage, item.link.pr]), [[2, "Fix the login", "done", 4]]);
+  assert.deepEqual(list.items.map((item) => [item.id, item.title, stageOf(item), item.link.pr]), [[2, "Fix the login", "done", 4]]);
   assert.equal(list.next, 3, "a new story never reuses a merged one's id");
   assert.equal(read(path.join(p.main, ".trickster", "clone.json")).cloneId, "a");
 });

@@ -66,7 +66,8 @@ test("On hold: folded line with the count link and the parked date; drawn at 0 t
   assert.match(text(hold), /Parked story/);
   assert.match(text(hold), /Parked until.*2099/);
   assert.match(section(await get(dashboard, "?col=hold"), "hold-line", "details").slice(0, 200), /\bopen\b/);
-  where.patch(15, { stage: "todo", resolution: undefined });
+  where.move(15, "todo");
+  where.patch(15, { resolution: undefined });
   const empty = section(await get(dashboard), "hold-line", "details");
   assert.doesNotMatch(empty.slice(0, empty.indexOf(">")), /\bopen\b/, "folded at 0");
   assert.match(text(empty), /On hold · 0/);

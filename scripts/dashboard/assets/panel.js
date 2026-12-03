@@ -1,5 +1,5 @@
 // The story panel's actions (docs/specs/dashboard-part4.md, routes in dashboard-part4-routes.md): tick and add a step,
-// the Answer box, the note, Copy link, a hand-off card's Copy and Start, Undo last move. Every POST carries the start
+// the Answer box, the note, Copy link, a hand-off card's Copy and Start. Every POST carries the start
 // token and `expect` = the aside's data-updated; each 200 sets data-updated on the aside and the story's card, so the
 // next action holds while a busy panel is not redrawn. An Undo is held in its toast only. Edit and pictures:
 // panel-edit.js. Tests: test/dashboard-part4-client.test.js.
@@ -34,7 +34,6 @@
     } });
   }
   const failed = (error) => kit.toast(error.message);
-  const stageName = (aside, stage) => aside.querySelector(`[data-stage-form] option[value="${stage}"]`)?.textContent || stage;
 
   async function tick(box) {
     const aside = panelOf(box), row = box.closest("[data-step]");
@@ -50,7 +49,7 @@
     const text = field.value.trim();
     if (!text) return;
     try {
-      const answer = await send(aside, "steps", { text });
+      const answer = await send(aside, "steps", { text, type: form.querySelector('[name="type"]').value, serves: Number(form.querySelector('[name="serves"]').value) });
       field.value = "";
       kit.toast(`Added step ${answer.step} to #${aside.dataset.storyPanel}`);
       kit.refresh?.();
@@ -75,15 +74,6 @@
       kit.refresh?.();
     } catch (error) { failed(error); }
   }
-  async function undoMove(button) {
-    const aside = panelOf(button), id = aside.dataset.storyPanel, stage = button.dataset.stageUndo;
-    try {
-      // `story undo` (#376): a forced fact; an undone move has no Undo
-      await send(aside, "undo", {});
-      kit.toast(`#${id} moved back to ${stageName(aside, stage)}`);
-      kit.refresh?.();
-    } catch (error) { failed(error); }
-  }
   async function copy(text, message) {
     try { await navigator.clipboard.writeText(text); kit.toast(message); } catch { kit.toast("Copy failed: the browser refused the clipboard"); }
   }
@@ -105,8 +95,7 @@
     else if (hit("[data-card-start]")) {
       const command = `trickster codex run ${hit("[data-handoff]").dataset.handoff || aside.dataset.storyPanel}`;
       copy(command, `Copied: ${command}. Run it in a terminal`);
-    } else if (hit("[data-stage-undo]")) undoMove(hit("[data-stage-undo]"));
-    else if (hit("[data-note-clear]")) note(aside, { clear: true });
+    } else if (hit("[data-note-clear]")) note(aside, { clear: true });
     else if (hit("[data-note-edit]")) { const form = aside.querySelector("[data-note] form"); if (form) { form.hidden = false; form.querySelector("textarea")?.focus(); } }
   });
   document.addEventListener("keydown", (event) => {

@@ -31,4 +31,19 @@ function flush(ctx) {
   if (list.length) try { require("../story/retro-log").recordProblems(ctx.store, list, { lockMs: 2000 }); } catch (error) { process.stderr.write(`retro entry not recorded: ${error.message}\n`); }
 }
 
-module.exports = { handoffOf, problem, rounds, changesBefore, flush };
+/** Check the builder's tests-written line against the branch's first own commit. */
+function testsProblem(ctx, data, id) {
+  if (ctx.store.read().items.find((one) => one.id === id)?.route?.path === "tiny") return null;
+  let certified;
+  try {
+    const { branchCommits, testsFirst } = require("../checks/feature-tests");
+    const commits = branchCommits(ctx.root, ctx.store, data.branch).filter((one) => !one.merge);
+    const first = commits[0];
+    certified = data.failing > 0 && first?.hash.startsWith(data.commit) && testsFirst(commits, ctx.store.config).tests.includes(first);
+  } catch { certified = false; /* an unreadable branch cannot certify tests */ }
+  return certified ? null : NEEDS_TESTS;
+}
+
+const NEEDS_TESTS = "tests-written needs the branch's first Tests first: commit and failing tests";
+
+module.exports = { handoffOf, problem, rounds, changesBefore, flush, testsProblem };
