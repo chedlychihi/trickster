@@ -69,7 +69,7 @@ test("merge: a branch that drops requiredChecks from its own config is still gat
   const run = p.run("merge", ["1"]); assert.equal(run.status, 1); assert.match(run.stderr, /ci\/test/);
 });
 
-test("merge without required checks: no checks or unreadable checks are reported, never a refusal", (t) => {
+test("merge without required checks: no checks merge, unreadable checks refuse because any red must block", (t) => {
   const p = shipping(t); p.commit("A/input.txt", "two"); p.push();
   openPr(p);
   let run = p.run("merge", ["1"]);
@@ -77,7 +77,8 @@ test("merge without required checks: no checks or unreadable checks are reported
   const q = shipping(t); q.commit("A/input.txt", "two"); q.push();
   openPr(q); put(q.dir, "github.json.checks", "not json");
   run = q.run("merge", ["1"]);
-  assert.equal(run.status, 0, run.stderr); assert.match(run.stdout, /PR checks: not read/);
+  assert.equal(run.status, 1, run.stdout); assert.match(run.stderr, /PR checks not read/);
+  assert.equal(read(q.file)[0].state, "OPEN");
 });
 
 test("required checks that cannot be read refuse the merge", (t) => {
