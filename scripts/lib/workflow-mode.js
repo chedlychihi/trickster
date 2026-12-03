@@ -34,7 +34,7 @@ const endAway = (root) => { unset(root, "trickster.mode"); unset(root, "trickste
 
 /** When Away's time ran out (docs/specs/switch-part-d.md, value 3): its end, recorded once; a failed write never blocks (fail open) */
 function recordEnded(root, until) {
-  try { if (!read(root, "trickster.awayEndedAt")) setKey(root, "trickster.awayEndedAt", new Date(Number.isFinite(until) ? until : Date.now()).toISOString()); } catch { /* read-only or locked config: Away still ends */ }
+  try { if (!read(root, "trickster.awayEndedAt")) setKey(root, "trickster.awayEndedAt", new Date(Number.isFinite(until) ? until : Date.now()).toISOString()); return true; } catch { return false; } // false: the keys stay, the next read retries
 }
 /** The time Away ran out while the owner was away, or null: unreadable, future or Away on again counts as none; with
  * lapse (agent starts), also over 24 h old. Merge, approve and dashboard --restart hold without the lapse (#448, value 4) */
@@ -72,8 +72,7 @@ function currentMode(root, config, now = Date.now()) {
   }
   const until = awayEnd(root, configured, config, now);
   if (until > now) return "Away";
-  recordEnded(root, until);
-  endAway(root);
+  if (recordEnded(root, until)) endAway(root); // Away ends only once the marker is written
   return config.modes.default;
 }
 

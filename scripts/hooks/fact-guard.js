@@ -29,7 +29,8 @@
 // Anything else passes and a failure never blocks. Tests: test/journeys/story-facts-by-tool.test.js.
 const fs = require("node:fs");
 const { loadConfig } = require("../lib/config");
-const { stateDir } = require("../lib/main-checkout");
+const path = require("node:path");
+const { stateDir, gitCommonDir } = require("../lib/main-checkout");
 const { logCall, storyText } = require("../story/call-log");
 
 const FACT = /\bstory\s+(fact|set)\b([^\n]*)/i;
@@ -67,6 +68,25 @@ function refusal(command) {
   return null;
 }
 
+/** The path with `..` and 8.3 names resolved (the deepest existing folder through realpath, the rest appended) */
+function resolved(file, cwd) {
+  const full = path.resolve(cwd, file);
+  let head = full;
+  const tail = [];
+  while (!fs.existsSync(head) && path.dirname(head) !== head) { tail.unshift(path.basename(head)); head = path.dirname(head); }
+  return path.join(fs.realpathSync.native(head), ...tail);
+}
+
+/** Does a Write|Edit path name the clone's .git/config? Resolved against the real git common dir (#448 review); the literal text still counts when git or the path cannot be read */
+function isGitConfig(file, cwd) {
+  const text = String(file || "");
+  if (/\.git[\\/]+config$/i.test(text.trim())) return true;
+  try {
+    const same = (one) => (process.platform === "win32" ? one.toLowerCase() : one);
+    return same(resolved(text, cwd)) === same(path.join(fs.realpathSync.native(gitCommonDir(cwd).trim()), "config"));
+  } catch { return false; }
+}
+
 /** The call appended to the project's log (never in a project without trickster.config.json); never throws */
 function record(input) {
   try {
@@ -85,7 +105,7 @@ function main() {
   if (!input || typeof input !== "object") return 0;
   // Write|Edit: only the path counts (#448); never logged, the call log is the shell's
   if (["Write", "Edit"].includes(input.tool_name)) {
-    if (input.agent_id && /\.git[\\/]+config\b/i.test(String(input.tool_input?.file_path || ""))) {
+    if (input.agent_id && isGitConfig(input.tool_input?.file_path, input.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd())) {
       process.stderr.write("Blocked: the git config holds Away's mode keys and end marker, the owner's: a subagent never writes .git/config.\n");
       return 2;
     }

@@ -221,5 +221,7 @@ Part (a), values 1-8 (story #448): tests first (`test/one-away-mode.test.js`, li
 (`awayStarted`, the 24 h ceiling, `awayHold`), fact-guard (`awayStarted`; Write|Edit on `.git/config`), `away-back.js`,
 the three refusals, `BACK_CONTEXT`, the welcome line and the texts. A future `awayStarted` is rewritten to the read's
 time (the clamp holds across reads). `setMode(root, "night")` with no `until` still writes the next morning, so its old
-test keeps passing. The agent-start gate keeps its 24 h lapse; only merge, approve and restart hold without it.
+test keeps passing. Review round 1: the agent-start gates (builder, test-writer, codex) hold without the lapse too; fact-guard
+resolves a Write|Edit path (`..`, 8.3 names) against the real git-common-dir `config`; Known limit: the Bash text check
+still matches words, not resolved paths.
 Parts (b) and (c) open.
