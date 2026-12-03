@@ -2,6 +2,10 @@
 
 ## Slots
 
+- Pacing, every mode: before starting a `trickster:builder`, a `trickster:test-writer` or a Codex job, read the plan
+  usage (the desktop app's usage tool). At or over `modes.usageCap` (percent of the weekly limit, default 85) start
+  nothing new; running agents finish; the hand-off says "paused at <n>% weekly usage". With no usage tool, say so once
+  and go on. The hit-limit wake-up (`usage-limit.js`) is unchanged.
 - Normal: 2 `trickster:builder` agents, Turbo: 3, Light: 0 (the main conversation builds); every mode 2 `trickster:test-writer` agents and 1 of every
   other role. Never two agents on the same files. Away: one heavy job at a time (`modes.md`). A night plan starts no more check-running agents than `heavySlots` (config, default 2).
   A story whose card has over 4 Build items is `too big for a night`: the plan leaves it out; the split is proposed at `card save`.

@@ -1,7 +1,20 @@
-// Finding ideas expire through the normal, decided Inbox decline exit. The hourly marker is clone-local.
+// Inbox ideas expire through the normal, decided Inbox decline exit. The hourly marker is clone-local.
+// A finding idea (`from`) at its `expiresAt` (#438); any other idea once untouched (no edit, log or fact: `touchedAt`)
+// for findings.inboxDays days, its `expiresAt` (the format-8 grace) kept as a floor (#449). Hidden and snoozed: never.
 const path = require("node:path");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { triage } = require("./inbox");
+
+const DAY = 86400000;
+
+/** The decline reason of an Inbox idea due at `now`, or null */
+function dueReason(item, days, now) {
+  if (!(item.inbox || item.stage === "inbox") || item.hidden || item.snoozeUntil || item.snoozeOn) return null;
+  const expired = Date.parse(item.expiresAt) <= now;
+  if (item.from !== undefined && item.from !== null) return expired ? `expired after ${days} days` : null;
+  const touched = Date.parse(item.touchedAt ?? item.updatedAt ?? item.addedAt);
+  return Number.isFinite(touched) && touched + days * DAY <= now && (item.expiresAt === undefined || expired) ? `untouched for ${days} days` : null;
+}
 
 function expireIdeas(store) {
   const marker = path.join(store.dir, "findings-expiry.json");
@@ -13,8 +26,9 @@ function expireIdeas(store) {
     const done = store.change((list) => {
       const facts = [];
       for (const item of list.items) {
-        if (!(item.inbox || item.stage === "inbox") || item.hidden || item.snoozeUntil || item.snoozeOn || !(Date.parse(item.expiresAt) <= now)) continue;
-        const result = triage(list, item.id, "decline", { reason: `expired after ${store.config.findings.inboxDays} days` }, { by: "trickster", now });
+        const reason = dueReason(item, store.config.findings.inboxDays, now);
+        if (!reason) continue;
+        const result = triage(list, item.id, "decline", { reason }, { by: "trickster", now });
         if (result.error) return result;
         facts.push(...result.facts);
         expired++;
@@ -29,7 +43,7 @@ function expireIdeas(store) {
 
 const counts = (facts, since, until = Infinity) => {
   const relevant = facts.filter((fact) => fact.kind === "triaged" && Date.parse(fact.ts) >= Date.parse(since) && Date.parse(fact.ts) <= until);
-  return { expired: relevant.filter((fact) => fact.data?.exit === "decline" && /^expired after \d+ days$/.test(fact.data.reason)).length,
+  return { expired: relevant.filter((fact) => fact.data?.exit === "decline" && /^(expired after|untouched for) \d+ days$/.test(fact.data.reason)).length,
     promoted: relevant.filter((fact) => fact.data?.exit === "accept").length };
 };
 

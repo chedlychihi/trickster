@@ -218,3 +218,7 @@ a skill rule, not code.
 Spec agreed 02-12 (owner Q&A, all recommended); spec review round 1 settled; Touches mapped; Part 3 added (owner
 02-12); split into three parts; security spec pass (13 findings) settled with its recommended fixes.
 Tests and build after #438.
+Part 3 (story #449) built: `modes.usageCap` (default 85, 50-100, an optional key: no format step) and the pacing rule in
+`notice.md` "Slots" and `modes.md`; `findings.js` declines any non-finding Inbox idea untouched (`touchedAt`) for
+`inboxDays` days, "untouched for <n> days", the format-8 `expiresAt` kept as a floor; finding ideas keep #438's
+`expiresAt` and reason; the retro counts both. Parts 1-2: not built.
