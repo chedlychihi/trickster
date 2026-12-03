@@ -136,3 +136,59 @@ test("an empty CHANGES at the sha of an earlier APPROVED leaves CHANGES standing
   assert.equal(last.data.verdict, "CHANGES");
   assert.equal(last.data.sha, p.head());
 });
+
+// #449 (docs/specs/one-away-mode.md value 17): any Inbox idea with no edit, log or fact for findings.inboxDays days is
+// declined the same way, reason "untouched for <n> days"; the clock is `touchedAt` (time travel: set in the past).
+const OLD = { addedAt: PAST, updatedAt: PAST, touchedAt: PAST };
+
+test("an idea untouched for inboxDays days is declined by the sweep, \"untouched for 14 days\", decided by trickster", T, (t) => {
+  const p = simplify(t);
+  p.ok("idea", "Plain idea é");
+  const id = p.id("Plain idea é");
+  p.patch(id, { ...OLD, expiresAt: PAST });
+  p.ok("sweep");
+  assert.equal(isIdea(p.item(id)), false, "the idea left the Inbox");
+  const [fact] = declines(p);
+  assert.equal(fact?.by, "trickster");
+  assert.equal(fact.data.reason, "untouched for 14 days");
+});
+
+test("an Inbox idea with no expiresAt (added with --stage inbox) is declined once untouched, with findings.inboxDays in the reason", T, (t) => {
+  const p = simplify(t, { findings: { inboxDays: 30 } });
+  p.ok("add", "Old inbox idea ü", "--stage", "inbox");
+  const id = p.id("Old inbox idea ü");
+  p.patch(id, { ...OLD, expiresAt: undefined });
+  p.run("orchestrate");
+  assert.equal(isIdea(p.item(id)), false);
+  assert.equal(declines(p)[0]?.data.reason, "untouched for 30 days");
+});
+
+test("a touched idea stays: an edit within inboxDays keeps an old, unexpired-by-touch idea in the Inbox", T, (t) => {
+  const p = simplify(t);
+  p.ok("idea", "Edited idea é");
+  const id = p.id("Edited idea é");
+  p.patch(id, { addedAt: PAST, expiresAt: PAST, updatedAt: PAST, touchedAt: new Date(Date.now() - 2 * DAY).toISOString() });
+  p.ok("sweep");
+  assert.equal(isIdea(p.item(id)), true, "touched 2 days ago: not untouched for 14");
+  assert.equal(declines(p).length, 0);
+});
+
+test("a fresh idea and a snoozed untouched idea are not declined", T, (t) => {
+  const p = simplify(t);
+  p.ok("idea", "Fresh idea é");
+  p.ok("idea", "Snoozed idea ü");
+  const [fresh, snoozed] = [p.id("Fresh idea é"), p.id("Snoozed idea ü")];
+  p.ok("triage", String(snoozed), "snooze", "--until", "2099-01-01");
+  p.patch(snoozed, OLD);
+  p.ok("sweep");
+  assert.deepEqual([isIdea(p.item(fresh)), declines(p).length], [true, 0]);
+  assert.ok(p.item(snoozed).snoozeUntil, "still snoozed");
+});
+
+test("the retro counts an untouched idea as expired", T, (t) => {
+  const p = simplify(t);
+  p.ok("idea", "Forgotten idea é");
+  p.patch(p.id("Forgotten idea é"), { ...OLD, expiresAt: PAST });
+  p.ok("sweep");
+  assert.match(p.ok("retro", "gather", "--out", `${p.dir}/gathered.json`), /expired: 1, promoted: 0/);
+});
