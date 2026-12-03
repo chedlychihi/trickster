@@ -128,7 +128,7 @@ async function ship(ctx, opts) {
     }
     if (!pr?.number || !pr.url) throw new Error("GitHub did not return the open PR number and URL");
     post(ctx, sha);
-    report(readChecks(ctx, repo, pr.number));
+    report(readChecks(ctx, repo, pr.number), ctx.config.prGate?.requiredChecks || []);
     if (story) {
       for (const kind of ["pr", "shipped"]) {
         const recorded = store.record({ story: refOf(story.id, store.clone()), kind, by: "ship", data: { pr: pr.number, branch: ctx.branch } });

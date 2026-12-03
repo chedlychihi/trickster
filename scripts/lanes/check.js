@@ -5,6 +5,7 @@ const { DEFAULT_CHECK, unapprovedLanes, unapprovedText } = require("./unapproved
 const { changedFiles, makePlan } = require("./plan");
 const { cacheFor, runCachedLane } = require("./cache");
 const { runLane } = require("./runner");
+const { shortTempEnv } = require("./short-temp");
 const { screenshotLane } = require("./screenshots");
 const { linkedStory } = require("../ship/story");
 const { context, source } = require("../ship/context");
@@ -33,6 +34,7 @@ function options(args) {
 async function lanes(ctx, plan, { failFast = false, times = [] } = {}) {
   const { root, config, trust } = ctx;
   const pass = config.env.pass;
+  const env = shortTempEnv(process.env, { enabled: config.runtime.shortTemp }); // #636: TEMP/TMP short form on win32
   const cache = cacheFor(trust, config.state.retentionDays);
   const run = checkRecord(ctx, plan);
   const cap = cpuCap();
@@ -49,7 +51,7 @@ async function lanes(ctx, plan, { failFast = false, times = [] } = {}) {
     if (!approved) result = { name: lane.name, status: "red", reason: "unapproved", seconds: 0, attempts: [] };
     else {
       console.log(`${lane.name}: running ${lane.command}`);
-      result = await runCachedLane(root, lane, { trust, pass, cache, noCache: plan.noCache, signal: run.signal, onTail: (lines) => run.tail(index, lines) });
+      result = await runCachedLane(root, lane, { trust, pass, env, cache, noCache: plan.noCache, signal: run.signal, onTail: (lines) => run.tail(index, lines) });
     }
     if (cap.capped && result.reason) result.reason = capReason(result.reason, cap);
     if (result.fileTimes) { times.push(result.fileTimes); delete result.fileTimes; }
@@ -104,7 +106,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
       results = await lanes(ctx, plan, { failFast: opts.failFast, times });
       if (stopped = results.some((item) => item.status === "stopped")) return { code, sha: before.sha, lanes: names };
       if (custom && !results.some((item) => item.status === "red")) {
-        const result = await runLane(ctx.root, { name: "local-check", command: ctx.config.prGate.localCheck }, { trust: ctx.trust, pass: ctx.config.env.pass, keep: ["TRICKSTER_HEAVY_HELD"] }); // it may run trickster check itself
+        const result = await runLane(ctx.root, { name: "local-check", command: ctx.config.prGate.localCheck }, { trust: ctx.trust, pass: ctx.config.env.pass, env: shortTempEnv(process.env, { enabled: ctx.config.runtime.shortTemp }), keep: ["TRICKSTER_HEAVY_HELD"] }); // it may run trickster check itself
         results.push(result); console.log(`local-check: ${result.status}`);
       }
       if (results.some((item) => item.status === "red")) return { code, sha: before.sha, lanes: names };
