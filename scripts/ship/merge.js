@@ -11,7 +11,7 @@ const { refOf } = require("../story/clone");
 const { gh, ghJson } = require("../lib/gh");
 const { tryMachineLock } = require("../lib/artifacts");
 const { readChecks, report, refusal } = require("./pr-checks");
-const { localGate } = require("./merge-gate");
+const { localGate, versionParent } = require("./merge-gate");
 const { devHead, tagMerge } = require("./dev-release");
 
 const PR_FIELDS = "number,state,title,body,headRefName,headRefOid,baseRefName,url,isCrossRepository";
@@ -120,9 +120,11 @@ async function main(args, cwd = process.cwd(), cause) {
     try { await localGate(ctx, gate, pr); } catch (error) { redGate(ctx, story, pr, error); throw error; } // after today's gates, before the merge: lanes and audit on the PR's head, docs-only included
     // channel dev (the base's config): the version commit on the PR's branch, certified, is the head that merges
     const { head, version } = gate.config.channel === "dev" ? await devHead(ctx, gate, repo, pr, checks) : { head: pr.headRefOid };
+    const required = gate.config.prGate.requiredChecks;
+    const parentGreen = versionParent(ctx.root, head) === pr.headRefOid && !refusal(checks, required) ? required : [];
     const finalChecks = readChecks(ctx, repo, pr.number);
-    report(finalChecks, gate.config.prGate.requiredChecks);
-    const red = refusal(finalChecks, gate.config.prGate.requiredChecks, { anyRed: true });
+    report(finalChecks, required);
+    const red = refusal(finalChecks, required, { anyRed: true, parentGreen });
     if (red) throw new Error(red);
     mergePr(ctx, repo, pr, head);
     require("../story/check-invariants").refresh(ctx.root, { repo }); // what the merge leaves is known, never blocks the next

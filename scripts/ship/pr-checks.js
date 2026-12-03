@@ -22,15 +22,17 @@ function report(result, required = []) {
 }
 
 /** The refusal of a merge with a required check still running or not green (every entry of a name is read), or null;
- * anyRed (the final read before the merge) also refuses unread checks or a failed or cancelled check of any name. A pending non-required check never refuses */
-function refusal(result, required, { anyRed = false } = {}) {
+ * parentGreen carries only pending required names; anyRed also refuses unread checks or a failed or cancelled check
+ * of any name. A pending non-required check never refuses */
+function refusal(result, required, { anyRed = false, parentGreen = [] } = {}) {
   if ((anyRed || required.length) && result.error) return `PR checks not read (${result.error})${required.length ? `; required: ${required.join(", ")}` : ""}`;
   const checks = result.checks || [];
   const of = (name) => checks.filter((one) => one.name === name);
-  const running = required.filter((name) => of(name).some((one) => one.bucket === "pending")).map((name) => `${name} pending`);
+  const carried = (one) => one.bucket === "pending" && parentGreen.includes(one.name);
+  const running = required.filter((name) => of(name).some((one) => one.bucket === "pending" && !carried(one))).map((name) => `${name} pending`);
   if (running.length) return `PR checks not done: ${running.join(", ")}; merge again when they are done`;
   const bad = required.map((name) => {
-    const entries = of(name), notGreen = entries.find((one) => one.bucket !== "pass");
+    const entries = of(name), notGreen = entries.find((one) => one.bucket !== "pass" && !carried(one));
     return [name, notGreen ? notGreen.bucket || "unknown" : entries.length ? "pass" : "missing"];
   }).filter(([, bucket]) => bucket !== "pass");
   if (bad.length) return `required PR checks not green: ${bad.map(([name, bucket]) => `${name} ${bucket}`).join(", ")}`;
