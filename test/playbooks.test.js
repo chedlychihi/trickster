@@ -134,6 +134,19 @@ for (const [name, output] of SEEN) {
   });
 }
 
+test("session start keeps the welcome and names a refused playbook path once", (t) => {
+  const bad = "../outside é/team.md";
+  const p = project(t, { config: minimalConfig({ project: { name: "x", owner: "t" }, playbook: { team: bad, owner: OWNER } }) });
+  write(p.main, OWNER, "# Playbook\n");
+  const run = welcome(p.main);
+  assert.equal(run.status, 0, run.stderr);
+  assert.ok(run.stdout, "the welcome is not lost");
+  const text = JSON.parse(run.stdout).hookSpecificOutput.additionalContext;
+  assert.equal(text.split(bad).length - 1, 1, text);
+  assert.match(text, /Playbook path refused/);
+  assert.ok(text.includes(`also read ${OWNER}`), text);
+});
+
 for (const skill of ["setup", "update"]) {
   test(`the ${skill} skill moves CLAUDE.md working rules to the playbooks only through a table and the owner's yes`, () => {
     const text = read(ROOT, `skills/${skill}/SKILL.md`);
