@@ -34,8 +34,10 @@ green before a merge.
 8. **Fixed in every profile:** protected branches, no `--no-verify`, the secret scan, the pinned-copy SHA check, one
    story = one branch = one PR.
 9. **Tests first.** `standard` and `strict` keep the tests-first gate. `quick` does not require it.
-10. **No re-run for docs.** A commit that changes only docs (`*.md`) after a green run or an approval keeps both; only
-    the docs lane runs again.
+10. **No re-run for docs.** When every file changed since a green run or an approval is a plain doc (`docs/**/*.md`,
+    `README.md`, `CHANGELOG.md`), both are kept; only the lanes naming those files run again. Instruction files
+    (`CLAUDE.md`, `AGENTS.md`, `agents/**`, `skills/**`, `rules/**`), links, renames from or to another path and
+    anything else are not plain docs.
 11. **Shown.** `check`, `ship`, `merge` and the dashboard name the story's profile and why (default, owner, forced).
 
 12. **Existing projects switch to `standard`** on update (owner, 03-12): the migration step writes the profile keys with
