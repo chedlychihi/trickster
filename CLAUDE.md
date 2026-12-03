@@ -70,6 +70,7 @@ covers Windows (spec `docs/specs/one-ci-loop.md`).
 - Each change: `git fetch origin`, `git switch -c <feature|fix|chore|docs>/<name> origin/main`, commit, push, one PR.
 - Merge only after an independent review approves (an agent that did not build it, given the code, not the
   conclusion) and the local merge gate is green.
+- Commit or push only when asked.
 
 ## Releases
 

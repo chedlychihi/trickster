@@ -16,7 +16,6 @@ in the team playbook.
 - No cloud sessions: builds go to local builder agents or Codex.
 - Every hand-off has "Milestones this session:" and "Next:" lines.
 - Keep replies short.
-- Commit or push only when asked.
 
 ## Questions
 
