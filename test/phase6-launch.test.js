@@ -51,8 +51,15 @@ async function until(check, what, ms = 20000) {
 const pidFile = (main) => path.join(main, ".trickster", "dashboard.json");
 const readPid = (main) => { try { return JSON.parse(fs.readFileSync(pidFile(main), "utf8")); } catch { return null; } };
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (error) { return error.code === "EPERM"; } };
-/** resolves once a dashboard started by startCli is gone */
-const gone = (run, what, ms = 20000) => until(() => !alive(run.child.pid), what, ms);
+/**
+ * resolves once a dashboard started by startCli is gone: its own exit event, never its pid, which Windows may give to
+ * another process as soon as this test has reaped it (#452)
+ */
+async function gone(run, what, ms = 20000) {
+  let timer;
+  const late = new Promise((resolve, reject) => { timer = setTimeout(() => reject(new Error(`timed out waiting for ${what}`)), ms); });
+  try { await Promise.race([run.exited, late]); } finally { clearTimeout(timer); }
+}
 
 test("a stopped dashboard counts as gone even when Windows already gave its pid to another process", async () => {
   // the test's own pid stands for the reused one: alive, but no longer the dashboard that exited
