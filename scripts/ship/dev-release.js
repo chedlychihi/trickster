@@ -138,7 +138,7 @@ async function publish(ctx, gate, repo, pr, { head, version, before }) {
   const required = gate.config.prGate.requiredChecks;
   const checks = await settled(ctx, repo, pr.number, required);
   report(checks, required);
-  const red = refusal(checks, required);
+  const red = refusal(checks, required, { anyRed: true });
   if (red) throw new Error(`${red} (the version commit ${head.slice(0, 7)} is on ${pr.headRefName})`);
   return head;
 }
