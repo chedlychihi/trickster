@@ -124,6 +124,18 @@ test("modes: a bad or past awayUntil reads as the default and unsets the keys; t
   assert.deepEqual([currentMode(p.wt, config), currentMode(p.main, config)], ["Away", "Away"], "worktrees share the clone's setting");
 });
 
+test("review fixes: fact-guard refuses agent Write and Edit of config and config.lock, literal and resolved", async (t) => {
+  const p = owned(t);
+  const guard = path.join(ROOT, "scripts", "hooks", "fact-guard.js");
+  const files = [".git/config", ".git/config.lock", ".git\\config", ".git\\config.lock", `${path.join(p.main, ".git")}/./config`, `${path.join(p.main, ".git")}/./config.lock`];
+  for (const tool_name of ["Write", "Edit"]) for (const file_path of files) await t.test(`${tool_name}: ${file_path}`, () => {
+    const input = { cwd: p.wt, agent_id: "builder", tool_name, tool_input: { file_path } };
+    const run = spawnSync(process.execPath, [guard], { cwd: p.wt, input: JSON.stringify(input), encoding: "utf8", windowsHide: true, timeout: 30000 });
+    assert.equal(run.status, 2, run.stderr);
+    assert.match(run.stderr, /Blocked: the git config/);
+  });
+});
+
 // --- spawn priority ------------------------------------------------------------------------------------------------
 
 const CHECK_HANG = 240000;

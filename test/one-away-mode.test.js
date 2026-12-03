@@ -74,6 +74,26 @@ test("value 4: a failing stamp write (locked .git/config) does not throw and rea
   assert.ok(get(p, "trickster.awayStarted"), "stamped on the next read");
 });
 
+test("review fixes: expired Away holds while config.lock prevents the end marker; the next read retries", async (t) => {
+  for (const timed of [true, false]) await t.test(timed ? "awayUntil expired" : "24 h ceiling expired", (t) => {
+    const p = owned(t, { modes: { default: "Turbo" } });
+    const cfg = config(p), lock = path.join(p.main, ".git", "config.lock");
+    const ended = new Date(Date.now() - H).toISOString();
+    const keys = { "trickster.mode": "away", "trickster.awayStarted": new Date(Date.parse(ended) - 24 * H).toISOString(), ...(timed ? { "trickster.awayUntil": ended } : {}) };
+    for (const [key, value] of Object.entries(keys)) set(p, key, value);
+    fs.writeFileSync(lock, "");
+    try {
+      assert.equal(mode().currentMode(p.main, cfg), "Away");
+      assert.match(mode().awayHold(p.main, cfg, "merge") || "", /Away never merges/);
+      assert.equal(get(p, "trickster.awayEndedAt"), null, "the marker write failed");
+      for (const [key, value] of Object.entries(keys)) assert.equal(get(p, key), value, `${key} stays for the retry`);
+    } finally { fs.rmSync(lock, { force: true }); }
+    assert.equal(mode().currentMode(p.main, cfg), cfg.modes.default);
+    assert.equal(get(p, "trickster.awayEndedAt"), ended, "the next read records the expiry");
+    for (const key of ["trickster.mode", "trickster.awayStarted", "trickster.awayUntil"]) assert.equal(get(p, key), null, key);
+  });
+});
+
 test("value 4: a stale awayStarted is unset on a non-Away read and on setMode non-Away; a later hand-set away gets a fresh 24 h", (t) => {
   const p = owned(t);
   set(p, "trickster.awayStarted", new Date(Date.now() - 30 * H).toISOString());
