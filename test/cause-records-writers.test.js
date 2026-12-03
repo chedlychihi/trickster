@@ -40,7 +40,8 @@ function assertCause(run, trust, command, { names = false } = {}) {
   if (names) assert.deepEqual(record.failing, NAMES);
   const line = lastLine(run.stderr);
   assert.match(line, /^cause: .+ \(.+\)$/);
-  assert.equal(line.slice(line.lastIndexOf("(") + 1, -1), path.join(trust, "causes", found[0]));
+  const real = (f) => fs.realpathSync.native(f);
+  assert.equal(real(line.slice(line.lastIndexOf("(") + 1, -1)), real(path.join(trust, "causes", found[0])));
   const all = `${everything(trust)}\n${line}`;
   for (const word of SECRETS) assert.ok(!all.includes(word), `${word} saved`);
   assert.ok(!/\u001b/.test(all), "ANSI stored clean");
