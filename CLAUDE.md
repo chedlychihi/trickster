@@ -39,15 +39,8 @@ PowerShell may block npm scripts: `npm.cmd` / `npx.cmd`. Node >= 22, no dependen
 - A new feature or behaviour change: a spec Q&A (question tool, never a wall of text), the spec updated, then the
   failing tests as the branch's first commit (`Tests first: …`, verified failing), then the code.
 - A bug fix: a short spec, one Q&A round, then its failing regression test.
-- Screen work: compare with the target pictures first (measured side by side), settle every difference in one Q&A
-  round, then build once. A visual-only fix (CSS, layout, colour) is checked by its screenshot against the target,
-  not by CSS unit tests; one agent builds it, one review at the end.
-- One feature in flight unless the owner accepts more (each on its own branch, no shared files); never a PR on
-  another open PR. Keep replies short.
-- A flow a person uses (install, update, the dashboard, a command) gets one real run before it counts as done. Do it
-  the way that person would: from the tag, through Claude Code, and in a fresh repo for an install. Tests through a fake
-  terminal never replace it. Reviews also check the spec against how comparable tools do it.
-- Corrections: fix the rule where it lives, same turn; read a red from its saved cause, never by re-running.
+- How we work (screens, real runs, reviews, issues, agents): the team playbook `docs/rules/team-playbook.md`; the
+  owner's own workflow: `docs/rules/owner-playbook.md`.
 
 ## Code rules
 
@@ -76,11 +69,7 @@ covers Windows (spec `docs/specs/one-ci-loop.md`).
 
 - Each change: `git fetch origin`, `git switch -c <feature|fix|chore|docs>/<name> origin/main`, commit, push, one PR.
 - Merge only after an independent review approves (an agent that did not build it, given the code, not the
-  conclusion) and the local merge gate is green. Must-fix and high findings, and any finding the change itself introduced, are fixed
-  tests-first before merging; other lows go on the story list (a step on the owning story), never a GitHub issue:
-  issues are for feedback from projects using trickster.
-- The spec's `## Status` changes in the same PR as the code; `README.md` only for what a user does, history in
-  `CHANGELOG.md`. `docs/specs/trickster.md` is at 800 lines: no net line (details in the change's own spec).
+  conclusion) and the local merge gate is green.
 - Commit or push only when asked.
 
 ## Releases
@@ -90,13 +79,3 @@ covers Windows (spec `docs/specs/one-ci-loop.md`).
 - A change to the config or state format adds a step in `scripts/lib/migrations.js` with its test, and migrates this
   repo's `trickster.config.json` in the same PR (else updates leave main dirty).
 - A config the format allowed that a later check refuses gets a `REPAIRS` step run by every update, with its test.
-
-## Issues
-
-- Workflow problems from projects arrive as issues labeled `feedback`: triage them at session start.
-- A missing feature of the first project the owner names is first looked up in `docs/parity.md` (its status and owning
-  story told back); not there: a new row and a story in the same turn.
-
-## Agents
-
-Custom agents only when the user asks.
