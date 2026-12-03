@@ -12,7 +12,10 @@ const shown = (link) => (clean(link || "").startsWith("https://github.com/") ? `
 const isRed = (one) => one.bucket === "fail" || one.bucket === "cancel";
 // owner and repository names are case-insensitive on GitHub
 const isRun = (one, repo) => one.workflow === "trickster-ci" && one.event === "pull_request" && String(one.link).toLowerCase().startsWith(`https://github.com/${repo}/actions/runs/`.toLowerCase());
-const state = (one, github) => (!github ? clean(one.bucket) : `${one.bucket === "cancel" ? "cancelled: run it again" : clean(one.bucket)}${shown(one.link)}`);
+const state = (one, github) => {
+  const bucket = clean(one.bucket || "") || "unknown";
+  return !github ? bucket : `${bucket === "cancel" ? "cancelled: run it again" : bucket}${shown(one.link)}`;
+};
 const redLine = (red, github) => `PR checks red: ${red.map((one) => `${clean(one.name)} ${state(one, github)}`).join(", ")}`;
 
 /** { checks: [{ name, bucket, link, workflow, event }] } or { error } (never throws: callers decide whether an unread result refuses) */
