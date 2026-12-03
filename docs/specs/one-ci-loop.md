@@ -4,7 +4,7 @@
 Owner decisions, night 03-12. The Windows CI matrix took about 30 minutes and failed on temp paths the local check
 passes, so CI keeps one Ubuntu run and the local `trickster check` covers Windows.
 
-## Behaviour
+## Spec values
 
 - `.github/workflows/test.yml`: the matrix runs `ubuntu-latest` only; `timeout-minutes` is 20.
 - This repo's `prGate.requiredChecks` is `["test (ubuntu-latest)"]`: a merge waits for that run.
