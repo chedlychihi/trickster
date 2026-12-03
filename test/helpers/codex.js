@@ -3,13 +3,15 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT, project, minimalConfig } = require("./project");
-const { put, seed, command } = require("./lanes");
+const { put, seed } = require("./lanes");
+/** A `<runner> --test` lane: collect runs a job's own test files with its runner and flags (#639) */
+const testCommand = (...files) => `"${process.execPath}" --test --test-timeout=60000 ${files.join(" ")}`;
 const CARD = require("../../scripts/story/cards").SECTIONS.map((name) => `## ${name}\nJob <script>alert(1)</script>`).join("\n\n");
 
 function fixture(t, enabled = true, mode = "patches", extra = {}) {
   const p = project(t, { config: minimalConfig({ branches: { base: "main" }, codex: { enabled },
-    lanes: [{ name: "unit", command: command("test/value.test.js"), files: ["test/**"] }], ...extra }) });
-  p.config = { lanes: [{ command: command("test/value.test.js") }] };
+    lanes: [{ name: "unit", command: testCommand("test/value.test.js"), files: ["test/**"] }], ...extra }) });
+  p.config = { lanes: [{ command: testCommand("test/value.test.js") }] };
   p.trust = path.join(p.main, ".git", "trickster");
   seed(p);
   put(p.main, "value.js", "module.exports = 0;\n");
@@ -60,4 +62,4 @@ process.stdin.on('end', () => {
   return p;
 }
 
-module.exports = { fixture, CARD };
+module.exports = { fixture, testCommand, CARD };

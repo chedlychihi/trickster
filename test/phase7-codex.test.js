@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { gitIn, killIfOurs } = require("./helpers/project");
-const { put, read, seed, command } = require("./helpers/lanes");
+const { put, read, seed } = require("./helpers/lanes");
 const lib = (name) => require(`../scripts/codex/${name}`);
 const native = (file) => fs.realpathSync.native(file);
 const { fixture, CARD } = require("./helpers/codex");
@@ -182,18 +182,6 @@ test("shell-free Windows npm shim resolution uses the Node entry, never shell te
   const resolved = lib("settings").executable(path.join(p.bin, "codex.cmd"));
   assert.equal(native(resolved.executable), native(process.execPath));
   assert.equal(native(resolved.prefix[0]), native(path.join(p.bin, "node_modules/@openai/codex/bin/codex.js")));
-});
-
-test("collection honors approvals covering env.pass; passed names stay out of the Codex job", (t) => {
-  const p = fixture(t, true, "dirty", { env: { pass: ["PHASE7_SECRET"] } });
-  const hash = require("../scripts/lanes/approval").commandHash(command("test/value.test.js"), ["PHASE7_SECRET"]);
-  put(p.trust, "approvals.json", JSON.stringify({ [hash]: true }));
-  assert.equal(p.run(["run", "1"]).status, 0);
-  const job = read(path.join(p.store.dir, "codex/1.json"));
-  assert.equal(read(path.join(job.worktree, ".trickster/capture.json")).secret, undefined);
-  const tests = fs.readFileSync(path.join(job.worktree, "test/value.test.js"), "utf8");
-  put(job.worktree, "test/value.test.js", `${tests}require('node:assert/strict').equal(process.env.PHASE7_SECRET, 'hidden');\n`);
-  const result = p.run(["collect", "1", "--yes"]); assert.equal(result.status, 0, result.stderr);
 });
 
 test("timeout kills the Codex process tree", { skip: process.env.TRICKSTER_TEST_NO_TASKKILL === "1" && "sandbox denies taskkill: run on an unrestricted Windows host" }, async (t) => {

@@ -6,7 +6,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT, gitIn } = require("./helpers/project");
 const lanes = require("./helpers/lanes");
-const { fixture: codexFixture } = require("./helpers/codex");
+const { fixture: codexFixture, testCommand } = require("./helpers/codex");
 const { makePlan } = require("../scripts/lanes/plan");
 
 const repoConfig = () => JSON.parse(fs.readFileSync(path.join(ROOT, "trickster.config.json"), "utf8"));
@@ -102,11 +102,11 @@ const setCommand = (dir, name, text) => {
 
 test("a codex patch that changes a lane command is not certified: check runs the lanes", (t) => {
   const p = codexFixture(t, true, "dirty");
-  const changed = `${lanes.command("test/value.test.js")} extra`;
+  const changed = `${testCommand("test/value.test.js")} extra`;
   const script = path.join(p.bin, "codex");
   fs.writeFileSync(script, fs.readFileSync(script, "utf8").replace("fs.rmSync('obsolete.txt'",
     `{const c = JSON.parse(fs.readFileSync('trickster.config.json','utf8')); c.lanes[0].command = ${JSON.stringify(changed)}; fs.writeFileSync('trickster.config.json', JSON.stringify(c));}\n fs.rmSync('obsolete.txt'`));
-  lanes.seed(p, [lanes.command("test/value.test.js"), changed]);
+  lanes.seed(p, [testCommand("test/value.test.js"), changed]);
   assert.equal(p.run(["run", "1"]).status, 0);
   const collected = p.run(["collect", "1", "--yes"]); assert.equal(collected.status, 0, collected.stderr);
   const job = JSON.parse(fs.readFileSync(path.join(p.store.dir, "codex/1.json"), "utf8"));
