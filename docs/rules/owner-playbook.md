@@ -15,6 +15,8 @@ in the team playbook.
 - When the owner is stopping for the day with specced work left, offer a Night plan before they leave.
 - No cloud sessions: builds go to local builder agents or Codex.
 - Every hand-off has "Milestones this session:" and "Next:" lines.
+- Keep replies short.
+- Commit or push only when asked.
 
 ## Questions
 
