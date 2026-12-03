@@ -58,6 +58,7 @@ Test plan:
 - `test/lane-glob.test.js`: tracked files only; an untracked file and a link not run; a new file runs with no edit; the
   approval holds after a file is added.
 - `test/lane-glob.test.js` also: a glob lane gets the per-file cache and the pick (the expansion reaches `testParts`).
+- `lintFile` never applies the line limit to the root `CHANGELOG.md` (append-only history, #638); a nested one keeps it.
 - `test/git-guard-lint.test.js` and the docs-lane size tests call `lintFile`; `trickster.md` at 800 lines passes, 801
   fails; a 261-line staged `.js` refused; the secret scan still runs first and refuses.
 - `test/journeys/tree-reuse.test.js`: amend then rebase: `reused (tree)` and a green at the new head; one changed byte:
@@ -184,4 +185,5 @@ Each fix lists its tests in its own "Test plan:" lines above.
 Built (story #438): Fixes 5-8. Fix 5: `testGlob` lanes, staged lint, tree reuse, `red` rows. Fix 6: the small route. Fix 7: the stage derived from
 the view and facts (`<state>/view.json`, written by `story watch` and the migration); `stage`, `stageLog`, `closedBy`, `readyAt`,
 `agentAt` and `factsDecided` read as derived fields, never saved. Fix 8: the scope lock (a hidden idea is derived stage `hidden`).
+Fix (#638): the root `CHANGELOG.md` is exempt from the `lintFile` line limit.
 Not built: the test move into `test/<lane>/` (owner 02-12: it goes to the pin chore) and the pin chore that moves this repo's config to format 8.

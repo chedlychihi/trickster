@@ -43,7 +43,7 @@ function lintFile(file, text) {
   if (!/\.(?:js|md)$/.test(file)) return [];
   const limit = file === "docs/specs/trickster.md" ? 800 : 260;
   const lines = String(text).replace(/\r\n/g, "\n").replace(/\n$/, "").split("\n").length;
-  const problems = lines > limit ? [`${file}: ${lines} lines (limit ${limit})`] : [];
+  const problems = lines > limit && file !== "CHANGELOG.md" ? [`${file}: ${lines} lines (limit ${limit})`] : [];
   if (/^docs\/specs\/.*\.md$/.test(file) && !/^<!-- template: spec -->\r?$/m.test(text)) problems.push(`${file}: missing <!-- template: spec --> marker`);
   return problems;
 }
