@@ -81,7 +81,7 @@ const SCHEMA = obj({
   env: obj({ pass: list(rule(str, (value) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(value), "must be an environment variable name")) }),
   ui: obj({ screenshotLane: obj({ command: str, url: str, pages: list(str) }, ["command", "url"]), lookStep: bool, uxReviewer: bool, browser: str,
     reference: obj({ url: httpUrl, pages: list(str) }, ["url"]), files: list(str), tokens: rule(str, (value) => isInside(value) && /\.(css|js|cjs)$/.test(value), "must be a .css, .js or .cjs file path inside the repository") }),
-  runtime: obj({ paths: list(str), protected: list(str), docsMap: { type: "map", values: str }, scanRoots: list(str) }),
+  runtime: obj({ shortTemp: bool, paths: list(str), protected: list(str), docsMap: { type: "map", values: str }, scanRoots: list(str) }),
   state: obj({ dir: rule(str, isInside, "must be a relative folder inside the main checkout"), retentionDays: int(1) }),
   audit: obj({ longDocsExempt: list(str) }),
   prGate: obj({ localCheck: str, status: str, testsFirst: list(prefix), prTemplate: str, requiredChecks: list(str), router: Router.SCHEMA }),
@@ -169,7 +169,7 @@ const DEFAULTS = {
   heavySlots: 2,
   env: { pass: [] },
   ui: null, // no UI: no screenshot lane, no look step
-  runtime: { paths: [], protected: [], docsMap: {}, scanRoots: [] },
+  runtime: { shortTemp: false, paths: [], protected: [], docsMap: {}, scanRoots: [] },
   state: { dir: ".trickster", retentionDays: 30 },
   audit: { longDocsExempt: ["CHANGELOG.md"] },
   prGate: { localCheck: "trickster check", status: "local checks", testsFirst: ["feature", "fix"], prTemplate: ".github/pull_request_template.md", requiredChecks: [], router: Router.DEFAULTS },
