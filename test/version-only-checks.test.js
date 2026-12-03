@@ -84,6 +84,16 @@ test("the final single-PR read refuses a head that turned red after publish", TI
   assert.equal(waits(p), 0);
 });
 
+test("publish waits until a carried required check is listed on the fresh version head, then merges while it is pending", TIMEOUT, (t) => {
+  const p = fixture(t);
+  route(p, { 1: [green, [], pending, pending] });
+  const run = p.merge();
+  assert.equal(run.status, 0, say(run));
+  assert.deepEqual(p.states(), { 1: "MERGED" });
+  assert.equal(checksCalls(p).length, 4);
+  assert.equal(waits(p), 1);
+});
+
 // Direct publish exercises guards that ready() normally rejects before the version commit is built.
 async function publish(t, p, head, before) {
   const previous = Object.fromEntries(Object.keys(p.env).map((key) => [key, process.env[key]]));
@@ -151,7 +161,19 @@ test("versionParent compares parsed JSON deeply, rejects unread JSON and require
   for (const sha of [empty, merge, root]) assert.equal(versionParent(p.wt, sha), null);
 });
 
-test("refusal carries only named pending requirements and still refuses red, cancelled, missing and unread checks", () => {
+test("versionParent refuses a version file that is not a plain file on either side", TIMEOUT, (t) => {
+  const p = fixture(t);
+  const plain = commit(p, { "package.json": { name: "shop", version: "old" } });
+  put(p.wt, "link.txt", '{"name":"shop","version":"new"}');
+  const blob = gitIn(p.wt, "hash-object", "-w", "link.txt").trim();
+  gitIn(p.wt, "update-index", "--cacheinfo", `120000,${blob},package.json`);
+  const link = gitIn(p.wt, "commit-tree", gitIn(p.wt, "write-tree").trim(), "-p", plain, "-m", "link").trim();
+  const back = gitIn(p.wt, "commit-tree", `${plain}^{tree}`, "-p", link, "-m", "back").trim();
+  assert.equal(versionParent(p.wt, link), null);
+  assert.equal(versionParent(p.wt, back), null);
+});
+
+test("refusal carries only named pending requirements and still refuses red, cancelled, missing and unread checks", TIMEOUT, () => {
   const { refusal } = require("../scripts/ship/pr-checks");
   const options = { anyRed: true, parentGreen: REQUIRED };
   assert.equal(refusal({ checks: pending }, REQUIRED, options), null);
@@ -176,7 +198,7 @@ test("the train carries its version commit's pending check through its final rea
   assert.equal(waits(p), 0);
 });
 
-test("the train leaves out a PR whose checks turned red after its gate and merges the other members", TIMEOUT, (t) => {
+test("the train leaves out a PR whose checks turned red after its gate, then re-gates and merges the later members", TIMEOUT, (t) => {
   const p = fixture(t, [{}, {}, {}], { dev: false });
   route(p, { 1: [green, green], 2: [green, [ci("optional/lint", "fail"), ...green]], 3: [green, green] });
   const run = p.train();
@@ -184,5 +206,8 @@ test("the train leaves out a PR whose checks turned red after its gate and merge
   assert.deepEqual(p.states(), { 1: "MERGED", 2: "OPEN", 3: "MERGED" }, say(run));
   assert.deepEqual(p.merges().map((one) => one.head), [p.heads[0], p.heads[2]]);
   assert.match(say(run), /PR #2 left the train: .*optional\/lint fail/);
+  assert.match(say(run), /Needs you: PR #2 is red in the merge train/);
+  assert.equal(p.facts("red").some((one) => String(one.story) === "2"), true);
   assert.equal(p.facts("merged").some((one) => String(one.story) === "2"), false);
+  assert.equal(say(run).match(/^Merge gate: PR #3 at /gm).length, 2, "PR #3 is gated again without PR #2");
 });
