@@ -63,12 +63,12 @@ PowerShell may block npm scripts: `npm.cmd` / `npx.cmd`. Node >= 22, no dependen
 
 ## Checks and CI minutes
 
-GitHub CI runs Ubuntu only and a merge waits for it (`prGate.requiredChecks`); this PC's `trickster check` covers
-Windows (spec `docs/specs/one-ci-loop.md`).
+GitHub CI runs Ubuntu only on every PR and a merge waits for it (`prGate.requiredChecks`); this PC's `trickster check`
+covers Windows (spec `docs/specs/one-ci-loop.md`).
 
 - While building (agents too): the affected test files only.
 - Before the push: `npm test` exits 0 once; until `runtime.shortTemp` is on, path, temp or process changes run it
-  again with `TEMP`/`TMP` at an 8.3 path.
+  again with `TEMP`/`TMP` at an 8.3 short path.
 - Push once, when the required runs are green. A flaky test is fixed, never re-run.
 - Debug from one failing test; keep what it checks; add a regression test.
 
