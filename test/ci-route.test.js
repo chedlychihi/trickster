@@ -113,6 +113,10 @@ test("green rule: a cancelled required check reads 'cancelled: run it again', a 
   assert.match(green([run(LINUX), run(WINDOWS, "skipping")]) || "", /windows-latest[^]*skipping/);
 });
 
+test("green rule: a required entry with an empty bucket reads unknown, with its link", () => {
+  assert.match(green([run(LINUX, ""), run(WINDOWS)]) || "", literal(`${LINUX} unknown ${LINK}`));
+});
+
 test("green rule: a second, red entry of a required name is refused naming it and its link", () => {
   const says = green([...both(), run(WINDOWS, "fail")]) || "";
   assert.match(says, literal(WINDOWS)); assert.match(says, literal(LINK));
