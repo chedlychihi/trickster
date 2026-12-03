@@ -193,3 +193,21 @@ test("behind the base: a tag named origin/main is not the base: the temp merge u
   assert.deepEqual(p.ran(), ["B"], "only the base's B/base.txt re-runs a lane");
   assert.equal(read(p.file)[0].state, "MERGED");
 });
+
+// #634: the gate lints the size of every changed file (lintFile): an oversize file refuses the merge, a 260-line one passes
+test("a PR changing a .js file past 260 lines is refused with the lintFile line; the merge does not happen", (t) => {
+  const p = gating(t);
+  p.commit("A/big.js", "// x\n".repeat(261)); p.publish();
+  const run = p.merge();
+  assert.equal(run.status, 1, p.say(run));
+  assert.match(p.say(run), /A\/big\.js: 261 lines \(limit 260\)/);
+  assert.equal(p.merged(), false);
+});
+
+test("a PR changing a .js file of exactly 260 lines is merged: the size lint lets it through", (t) => {
+  const p = gating(t);
+  p.commit("A/ok.js", "// x\n".repeat(260)); p.publish();
+  const run = p.merge();
+  assert.equal(run.status, 0, p.say(run));
+  assert.equal(p.merged(), true);
+});

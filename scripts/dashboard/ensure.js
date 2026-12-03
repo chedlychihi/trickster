@@ -36,6 +36,7 @@ function realLauncher(state, { stop = waits.stop, start = waits.start } = {}) {
     start: async (main, code) => {
       // the pinned copy's own CLI, never this process's folder (a worktree's or the plugin's)
       const child = spawn(process.execPath, [path.join(code.dir, "bin", "trickster.js"), "dashboard", "--watcher"], { cwd: main, env: backgroundEnv(), detached: true, stdio: "ignore", windowsHide: true });
+      require("../lib/background").atNormal(child);
       let exited = null;
       child.on("error", (error) => { exited ??= error.message; });
       child.on("exit", (status) => { exited ??= `exited (code ${status})`; });
