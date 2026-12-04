@@ -106,8 +106,11 @@ async function lanes(root, store, { red = false, trust, files = [] } = {}) {
   const own = left.length ? [jobLane(root, all, left, { trust, pass })] : [];
   let failing = 0;
   const output = [];
+  const ctx = { root, trust, config }, sha = git(root, ["rev-parse", "HEAD"]).trim();
   for (const lane of red ? own : [...all, ...own]) {
+    const keys = Status.keysOf(ctx, [lane], root);
     const result = await runLane(root, lane, { trust, pass });
+    if (result.status === "red") Status.invalidate(ctx, sha, [lane], { keys });
     output.push(result.output || "");
     if (result.reason || result.error) throw Object.assign(new Error(`Lane ${lane.name}: ${result.reason || result.error}`), { output: output.join("\n") });
     if (!red && result.status !== "green") throw Object.assign(redError(`Final tests failed: ${lane.name}`), { output: output.join("\n") });
@@ -196,7 +199,7 @@ async function collect(root, text, { env = process.env } = {}) {
       if (required || tests.length) record(store, job, "tests-written", { commit: testsCommit, failing });
       record(store, job, "built", { commit: head, report: job.report });
       // A job that changed the config gets no saved status: its lanes need their own check.
-      if (!changed.includes(CONFIG_FILE)) Status.save({ trust }, head, checked.lanes, { root: stage });
+      if (!changed.includes(CONFIG_FILE)) Status.save({ trust, config: stageConfig(stage) }, head, checked.lanes, { root: stage });
       return done;
     } catch (error) {
       if (error.red) {

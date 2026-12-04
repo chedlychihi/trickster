@@ -132,7 +132,7 @@ test("a version-only commit whose parent was not green still waits", TIMEOUT, as
 
 test("version plus scripts changes neither carry checks nor reuse the parent's green lanes", TIMEOUT, async (t) => {
   const p = fixture(t);
-  save({ trust: p.trust }, p.heads[0], p.config.lanes.filter((lane) => lane.name === "A"));
+  require("./helpers/saved-green").savedGreen(p, p.heads[0], ["A"]);
   const head = commit(p, { "package.json": { name: "shop", version: "0.1.3-dev.1", scripts: { test: "node changed.js" } } });
   route(p, { 1: [pending, green] });
   assert.equal(await publish(t, p, head, { checks: green }), 1);

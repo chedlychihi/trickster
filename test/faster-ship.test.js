@@ -119,6 +119,7 @@ test("a codex patch that changes a lane command is not certified: check runs the
 
 test("a lane command edited after a green check is not reused", (t) => {
   const p = lanes.fixture(t);
+  lanes.seed(p);
   assert.equal(lanes.check(p).status, 0);
   const sha = gitIn(p.wt, "rev-parse", "HEAD").trim();
   const edited = `${lanes.command("B.js")} extra`;

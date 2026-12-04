@@ -5,6 +5,14 @@ version sits under the newest group its story numbers fit, or under Earlier. Tex
 
 ## 0.1.4 (dev line)
 
+Local lane reuse (#651): check, ship and the merge gate keep stable green lanes after a red run and reuse matching
+retained lane keys independently. Keys cover the whole lane entry, declared content, manifests, environment names,
+Node major and platform; version-only edits keep test lanes green. Config changes select changed lane entries, with
+the base's commands at the gate. Approval still precedes reuse; old unkeyed records reuse nothing. Review fixes force
+all lanes for unlisted config changes, count plugin metadata and submodule ids, and keep diff reuse from saving keys
+for unrun manifests. Forced lanes reuse only identical full source with version strings blanked, including retries
+and the dev Version commit. Approval refusals precede planning a release run, and checks without a linked UI story
+omit screenshots. Changed gate content drops evidence without refusing the merge.
 Playbooks (#647): setup and update create missing template outlines without overwriting files or following links; welcome and doctor name missing files, and the skills move CLAUDE.md working rules only on the owner's yes. A refused path is a doctor problem line, and update resets it to the default.
 
 One Away mode (#448, [spec](docs/specs/one-away-mode.md) part 1): Night is a way into Away, not a mode. `trickster.mode away` with no `awayUntil` is open-ended up to 24 h from `trickster.awayStarted`; after that ceiling, merge, approve and `dashboard --restart` wait for the owner's next prompt. Only a whole-message "back", "stop away" or "normal mode" ends Away (a missing or non-string prompt keeps it); the refusals name the three phrases, the hand exit and the end time; session start says "Away is on since <time>"; fact-guard covers `awayStarted` and a subagent's Write|Edit of `.git/config`.

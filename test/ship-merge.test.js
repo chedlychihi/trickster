@@ -88,14 +88,14 @@ test("a green certificate of the head with the same lanes is reused, no lane run
   p.commit("docs/guide.md", "# Guide\n"); const sha = p.commit("A/input.txt", "two"); p.publish();
   const { save } = lib("ship", "status.js");
   const named = (...names) => p.config.lanes.filter((lane) => names.includes(lane.name));
-  save({ trust: p.trust }, sha, named("A")); // ship's light certificate of a smaller plan
+  save({ trust: p.trust }, sha, named("A"), { root: p.wt }); // ship's light certificate of a smaller plan
   const wider = p.merge();
   assert.equal(wider.status, 0, p.say(wider));
   assert.ok(p.ran().includes("docs"), "the lane the certificate lacks ran");
   assert.doesNotMatch(wider.stdout, /reused green check/);
   const q = gating(t);
   q.commit("docs/guide.md", "# Guide\n"); const head = q.commit("A/input.txt", "two"); q.publish();
-  save({ trust: q.trust }, head, q.config.lanes.filter((lane) => ["docs", "A"].includes(lane.name)));
+  save({ trust: q.trust }, head, q.config.lanes.filter((lane) => ["docs", "A"].includes(lane.name)), { root: q.wt });
   const same = q.merge();
   assert.equal(same.status, 0, q.say(same));
   assert.match(same.stdout, new RegExp(`Merge gate: reused green check of ${head.slice(0, 7)}`));
