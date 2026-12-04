@@ -13,11 +13,15 @@ own commands (`lanes` in `trickster.config.json`), and nothing here needs a host
   `env.pass`, Node major and platform. They print `reused green <lanes> of <sha>; running <lanes>` and record skipped
   rows with the source sha. A red lane voids every saved green with its key; an older record without keys reuses nothing.
 - A version-only edit to `package.json` or `.claude-plugin/plugin.json` keeps lane keys unchanged. Other manifest
-  edits still invalidate them. A config change selects changed or new lane entries; unrecognized settings select
-  every lane. The merge gate selects names from the head's changes and runs the base's commands.
+  edits, including plugin metadata, still invalidate them. A config change selects changed or new lane entries;
+  unrecognized settings force every lane to run. The merge gate selects names from the head's changes and runs the
+  base's commands.
 - Approval precedes reuse. Saved greens are not reused with `--all`, `--lane` or a dirty tree, or for a lane forced by
   an uncovered file or an empty plan. Local-check, screenshots and lanes without files require the same tree. Content
-  is checked before and after each run; only stable green results are saved. Old evidence expires at `state.retentionDays`.
+  is checked before and after each run; only stable green results are saved. Version files themselves never force a
+  lane; a forced lane always runs, including at the gate. A behind gate's diff reuse saves no new content key for
+  manifests the lane never ran on. Changed gate content saves nothing; check retains its HEAD and tree-status refusals.
+  Old evidence expires at `state.retentionDays`.
 - Only a fully green check on a clean, committed HEAD certifies the sha and posts through `gh` as `prGate.status`
   (default `local checks`). The same HEAD with the same lanes prints `Reused green check of <sha>`.
 - After the lanes, a check with a test file over 20 s ends with one line, `Slowest: <file> <s> s, …` (the 5 slowest

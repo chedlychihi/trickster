@@ -139,8 +139,9 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
       if (results.some((item) => item.status === "red")) return { code, sha: before.sha, lanes: names };
     }
     const after = source(ctx.root);
-    if (after.sha !== before.sha || after.dirty !== before.dirty || sourceVersion(ctx.root).fingerprint !== content.fingerprint) throw new Error("check source changed while running (HEAD or working tree); run check again");
-    if (!before.dirty && !opts.lane) {
+    const unchanged = sourceVersion(ctx.root).fingerprint === content.fingerprint;
+    if (after.sha !== before.sha || after.dirty !== before.dirty) throw new Error("check source changed while running (HEAD or working tree); run check again");
+    if (!before.dirty && !opts.lane && unchanged) {
       Status.save(ctx, before.sha, checked.filter((lane) => green(results.find((result) => result.name === lane.name))), { root: ctx.root, keys });
       certified = true;
       try { // Light mode: a green check on committed code is the built fact

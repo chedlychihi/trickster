@@ -6,7 +6,6 @@ const { retainLanes } = require("../lib/retention");
 const { fingerprint: contentOf } = require("../lanes/cache");
 const { ghJson } = require("../lib/gh");
 const { requireRepo, git } = require("./context");
-const { sourceVersion } = require("../lib/source");
 
 const pushed = (ctx, sha) => git(ctx.root, "branch", "-r", "--contains", sha, "--list", "origin/*").trim() !== "";
 const checkFile = (ctx) => path.join(ctx.trust, "checks.json");
@@ -44,13 +43,10 @@ function greenLanes(ctx, sha, lanes, { root, keys } = {}) {
 /** Newest matching evidence per lane, across every retained sha. File-less steps require the same tree. */
 function findGreens(ctx, sha, lanes, { root = ctx.root, forced = [] } = {}) {
   const keys = keysOf(ctx, lanes, root), tree = git(root, "rev-parse", "HEAD^{tree}"), found = new Map();
-  const versionTree = forced.length ? sourceVersion(root, { blankVersion: true }).fingerprint : null;
   for (const entry of Object.values(greens(ctx)).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))) {
     for (const lane of greenLanes(ctx, entry.sha, lanes, { root, keys })) {
       if (found.has(lane.name)) continue;
-      // A dev Version commit carries a full-source match even when its cumulative PR diff selected a fallback.
-      // Any changed uncovered content breaks this match and forces that lane to run.
-      if (forced.includes(lane.name) && !(entry.tree !== tree && entry.versionTree === versionTree)) continue;
+      if (forced.includes(lane.name)) continue;
       if ((!lane.files?.length || ["local-check", "screenshot"].includes(lane.name)) && entry.tree !== tree) continue;
       found.set(lane.name, entry);
     }
@@ -68,18 +64,24 @@ function reusableTree(ctx, sha, lanes, { root = ctx.root } = {}) {
     && !Object.keys(entry.picked || {}).length && greenLanes(ctx, entry.sha, lanes, { root }).length === lanes.length) || null;
 }
 /** Atomic read/merge/write keeps a concurrent save's unrelated lanes. Partial evidence never certifies a sha. */
-function save(ctx, sha, lanes, { root = ctx.root, complete = true, keys } = {}) {
+function save(ctx, sha, lanes, { root = ctx.root, complete = true, keys, reusedFrom = {} } = {}) {
   const laneKeys = root ? keysOf(ctx, lanes, root) : {};
   const stable = lanes.filter((lane) => !keys || keys[lane.name] === laneKeys[lane.name]);
   const tree = root ? git(root, "rev-parse", `${sha}^{tree}`)
     : git(path.dirname(ctx.trust), "--git-dir", path.dirname(ctx.trust), "rev-parse", `${sha}^{tree}`);
-  const versionTree = root ? sourceVersion(root, { blankVersion: true }).fingerprint : undefined;
   let entry;
   withLock(checkFile(ctx), () => {
     const all = greens(ctx), old = !complete && all[sha];
-    entry = { sha, tree, versionTree, complete: complete && stable.length === lanes.length, at: new Date().toISOString(),
+    const evidence = { ...old?.laneKeys };
+    for (const lane of stable) {
+      delete evidence[lane.name];
+      // behindPlan certifies by diff. It cannot turn a changed manifest into evidence the lane ran on it.
+      const from = reusedFrom[lane.name];
+      if (laneKeys[lane.name] && (!from || all[from]?.laneKeys?.[lane.name] === laneKeys[lane.name])) evidence[lane.name] = laneKeys[lane.name];
+    }
+    entry = { sha, tree, complete: complete && stable.length === lanes.length, at: new Date().toISOString(),
       lanes: [...new Set([...(old?.lanes || []), ...stable.map((lane) => lane.name)])],
-      laneKeys: { ...old?.laneKeys, ...Object.fromEntries(stable.filter((lane) => laneKeys[lane.name]).map((lane) => [lane.name, laneKeys[lane.name]])) },
+      laneKeys: evidence,
       fingerprints: { ...old?.fingerprints, ...Object.fromEntries(stable.map((lane) => [lane.name, entryKey(lane, ctx.config?.env?.pass || [])])) } };
     publish(ctx, { ...all, [sha]: entry }, entry);
   });
@@ -113,9 +115,8 @@ function invalidate(ctx, sha, lanes, { root = ctx.root, keys } = {}) {
     publish(ctx, all, all[file?.sha]);
   });
 }
-const savedShas = (ctx) => Object.keys(greens(ctx));
 function post(ctx, sha) {
   ghJson(["api", `repos/${requireRepo(ctx)}/statuses/${sha}`, "--method", "POST", "-f", "state=success",
     "-f", `context=${ctx.config.prGate.status}`, "-f", "description=Local checks passed"], { cwd: ctx.root });
 }
-module.exports = { laneKey, keysOf, findGreens, greenLanes, reusable, reusableTree, reuse, save, invalidate, uncertify, post, pushed, savedShas };
+module.exports = { laneKey, keysOf, findGreens, greenLanes, reusable, reusableTree, reuse, save, invalidate, uncertify, post, pushed };

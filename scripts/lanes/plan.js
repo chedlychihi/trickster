@@ -65,6 +65,7 @@ function makePlan(config, files, { all = false, lane, light = false, configLanes
     for (const item of covered) selected.add(item.name);
     if (file === "trickster.config.json") {
       for (const name of configLanes || available.map((item) => item.name)) selected.add(name);
+      if (configLanes === null) for (const item of available) forced.add(item.name);
     } else if (!covered.length && config.fallbackLane) {
       selected.add(config.fallbackLane);
       // Version strings are blanked in keys; other manifest edits invalidate every affected key themselves.

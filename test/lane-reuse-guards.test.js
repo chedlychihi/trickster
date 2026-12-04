@@ -11,6 +11,8 @@ const { loadConfig } = require("../scripts/lib/config");
 const { makePlan } = require("../scripts/lanes/plan");
 const T = { timeout: 240000 };
 const names = (plan) => plan.lanes.map((lane) => lane.name).sort();
+const configFile = "trickster.config.json";
+const select = (...args) => require("../scripts/lanes/unapproved").configChanges(...args);
 const commit = (p, file, text) => {
   put(p.wt, file, text); gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "change");
   return gitIn(p.wt, "rev-parse", "HEAD").trim();
@@ -28,36 +30,61 @@ test("an old saved entry without a lane key reuses nothing, even on the same sha
   assert.equal(count(p, "A"), 1, "missing keys run the lane");
 });
 
-test("an unparsable base or head config selects every lane; makePlan takes names without reading git", T, (t) => {
-  const p = fixture(t);
-  const config = loadConfig(p.wt), file = "trickster.config.json";
-  const select = (...args) => require("../scripts/lanes/unapproved").configChanges(...args);
-  assert.deepEqual(names(makePlan(config, [file], { configLanes: ["A"] })), ["A"]);
-  assert.deepEqual(names(makePlan(config, [file], { configLanes: null })), ["A", "B"]);
-  commit(p, file, "{ broken head");
-  assert.deepEqual(names(makePlan(config, [file], { configLanes: select(p.wt, "main", undefined, "HEAD") })), ["A", "B"]);
-  gitIn(p.wt, "reset", "--hard", "main");
-  put(p.main, file, "{ broken base"); p.git("add", "-A"); p.git("commit", "-qm", "broken base");
-  gitIn(p.wt, "merge", "-q", "--no-edit", "main");
-  commit(p, file, JSON.stringify(config));
-  assert.deepEqual(names(makePlan(config, [file], { configLanes: select(p.wt, "main", config) })), ["A", "B"]);
-  assert.deepEqual(names(makePlan(config, [file], { configLanes: select(p.wt, "missing", config) })), ["A", "B"]);
+test("makePlan selects supplied config names without reading git", T, () => {
+  const config = { lanes: [{ name: "A", files: [] }, { name: "B", files: [] }] };
+  assert.deepEqual(names(makePlan(config, [configFile], { configLanes: ["A"] })), ["A"]);
 });
 
-test("config allow list, lane extensions and empty plans select conservatively", T, (t) => {
-  const p = fixture(t), config = loadConfig(p.wt), file = "trickster.config.json";
-  const select = (next) => require("../scripts/lanes/unapproved").configChanges(p.wt, "main", next);
+test("an unparsable head config selects every lane", T, (t) => {
+  const p = fixture(t), config = loadConfig(p.wt);
+  commit(p, configFile, "{ broken head");
+  assert.deepEqual(names(makePlan(config, [configFile], { configLanes: select(p.wt, "main", undefined, "HEAD") })), ["A", "B"]);
+});
+
+test("an unparsable base config selects every lane", T, (t) => {
+  const p = fixture(t), config = loadConfig(p.wt);
+  put(p.main, configFile, "{ broken base"); p.git("add", "-A"); p.git("commit", "-qm", "broken base");
+  gitIn(p.wt, "merge", "-q", "--no-edit", "main");
+  commit(p, configFile, JSON.stringify(config));
+  assert.deepEqual(names(makePlan(config, [configFile], { configLanes: select(p.wt, "main", config) })), ["A", "B"]);
+});
+
+test("a missing merge base selects every lane", T, (t) => {
+  const p = fixture(t), config = loadConfig(p.wt);
+  assert.deepEqual(names(makePlan(config, [configFile], { configLanes: select(p.wt, "missing", config) })), ["A", "B"]);
+});
+
+test("a changed lane entry selects that lane", T, (t) => {
+  const p = fixture(t), config = loadConfig(p.wt);
   const changed = structuredClone(config); changed.lanes[0].timeoutMinutes = 7;
-  assert.deepEqual(select(changed), ["A"]);
+  assert.deepEqual(select(p.wt, "main", changed), ["A"]);
+});
+
+test("an allow-listed config key selects no lane", T, (t) => {
+  const p = fixture(t), config = loadConfig(p.wt);
   const allowed = structuredClone(config); allowed.prGate.status = "another status";
-  assert.deepEqual(select(allowed), []);
-  assert.deepEqual(names(makePlan(allowed, [file], { configLanes: [] })), ["B"], "empty plan runs fallback");
-  for (const edit of [(next) => { next.env.pass = ["X"]; }, (next) => { next.unknownKey = true; },
-    (next) => { next.fallbackLane = "A"; }, (next) => { next.prGate.localCheck = "node extra.js"; }]) {
-    const next = structuredClone(config); edit(next); assert.equal(select(next), null, "unlisted changes select all");
-  }
+  assert.deepEqual(select(p.wt, "main", allowed), []);
+});
+
+test("an empty config plan forces the fallback lane", T, (t) => {
+  const p = fixture(t), plan = makePlan(loadConfig(p.wt), [configFile], { configLanes: [] });
+  assert.deepEqual(names(plan), ["B"]);
+  assert.deepEqual(plan.forced, ["B"]);
+});
+
+for (const [name, edit] of [["env.pass", (next) => { next.env.pass = ["X"]; }],
+  ["unknown key", (next) => { next.unknownKey = true; }], ["fallbackLane", (next) => { next.fallbackLane = "A"; }],
+  ["localCheck", (next) => { next.prGate.localCheck = "node extra.js"; }]])
+  test(`an unlisted ${name} config change selects every lane`, T, (t) => {
+    const p = fixture(t), next = loadConfig(p.wt);
+    edit(next);
+    assert.equal(select(p.wt, "main", next), null);
+  });
+
+test("a new lane extension selects that lane", T, (t) => {
+  const p = fixture(t), config = loadConfig(p.wt);
   const extension = structuredClone(config); extension.extensions.push({ kind: "lane", name: "C", command: "node C.js", files: ["C/**"] });
-  assert.deepEqual(select(extension), ["C"]);
+  assert.deepEqual(select(p.wt, "main", extension), ["C"]);
 });
 
 test("the merge gate refuses an unapproved lane even when its content has a saved green", T, (t) => {
@@ -72,24 +99,45 @@ test("the merge gate refuses an unapproved lane even when its content has a save
   assert.equal(p.merged(), false);
 });
 
-test("source hashes link targets without reading through them, and tracked env blobs without reading secrets", T, (t) => {
+const { sourceVersion } = require("../scripts/lib/source");
+test("a tracked env edit forbids reuse", T, (t) => {
   const p = fixture(t);
   commit(p, "A/.env.test", "TOKEN=one");
-  const { sourceVersion } = require("../scripts/lib/source");
+  put(p.wt, "A/.env.test", "TOKEN=two");
+  assert.equal(sourceVersion(p.wt).dirty, true);
+});
+
+test("env working bytes do not affect the source fingerprint", T, (t) => {
+  const p = fixture(t);
+  commit(p, "A/.env.test", "TOKEN=one");
   const before = sourceVersion(p.wt);
   put(p.wt, "A/.env.test", "TOKEN=two");
-  const dirty = sourceVersion(p.wt);
-  assert.equal(dirty.dirty, true, "a tracked env edit forbids reuse");
-  assert.equal(dirty.fingerprint, before.fingerprint, "only the index blob, never working env bytes");
+  assert.equal(sourceVersion(p.wt).fingerprint, before.fingerprint);
+});
+
+test("an env index blob change changes the source fingerprint", T, (t) => {
+  const p = fixture(t);
+  commit(p, "A/.env.test", "TOKEN=one");
+  const before = sourceVersion(p.wt);
+  put(p.wt, "A/.env.test", "TOKEN=two");
   gitIn(p.wt, "add", "A/.env.test");
   assert.notEqual(sourceVersion(p.wt).fingerprint, before.fingerprint);
+});
+
+test("source output contains no env secret bytes", T, (t) => {
+  const p = fixture(t);
+  commit(p, "A/.env.test", "TOKEN=one");
+  assert.equal(JSON.stringify(sourceVersion(p.wt)).includes("TOKEN="), false);
+});
+
+test("source hashes link targets without reading through them", T, (t) => {
+  const p = fixture(t);
   const link = path.join(p.wt, "A", "link");
   try { fs.symlinkSync("missing-target", link); } catch (error) {
-    if (["EPERM", "EACCES", "ENOTSUP"].includes(error.code)) { t.diagnostic("symlink creation unavailable"); return; }
+    if (["EPERM", "EACCES", "ENOTSUP"].includes(error.code)) { t.skip("symlink creation unavailable"); return; }
     throw error;
   }
   const linked = sourceVersion(p.wt);
   fs.unlinkSync(link); fs.symlinkSync("another-missing-target", link);
   assert.notEqual(sourceVersion(p.wt).fingerprint, linked.fingerprint);
-  assert.equal(JSON.stringify(sourceVersion(p.wt)).includes("TOKEN="), false);
 });

@@ -54,7 +54,7 @@ function cacheFor(dir, retentionDays) {
 
 const hashOf = (...parts) => parts.reduce((hash, part) => hash.update(String(part)).update("\0"), createHash("sha256")).digest("hex");
 
-const MANIFESTS = new Set(["package.json", "package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock"]);
+const MANIFESTS = new Set(["package.json", ".claude-plugin/plugin.json", "package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock"]);
 /** The key of a testParts lane's file entries: its command, node major, package.json and its lock files, test/helpers/** and the lane's non-test files */
 function fileBase(root, lane, parts, pass = []) {
   const tests = new Set(parts.paths);

@@ -23,14 +23,18 @@ function sourceVersion(root, { relevant: wanted = () => true, blankVersion = fal
   const git = (...args) => execFileSync("git", args, { windowsHide: true, cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
   const commit = git("rev-parse", "HEAD").trim();
   const branch = git("branch", "--show-current").trim();
-  const tracked = new Map(git("ls-files", "-s", "-z").split("\0").filter(Boolean).map((row) => [row.slice(row.indexOf("\t") + 1), row.split(" ")[1]]));
+  const tracked = new Map(git("ls-files", "-s", "-z").split("\0").filter(Boolean).map((row) => {
+    const [mode, id] = row.split(" ");
+    return [row.slice(row.indexOf("\t") + 1), { mode, id }];
+  }));
   const relevant = (file) => wanted(file) && (!isEnvFile(file) || tracked.has(file));
   const files = [...new Set([...tracked.keys(), ...git("ls-files", "--others", "--exclude-standard", "-z").split("\0")])].filter((file) => file && relevant(file)).sort();
   const hash = crypto.createHash("sha256");
   for (const file of files) {
     const absolute = path.join(root, file);
     let content;
-    if (isEnvFile(file)) content = `blob:${tracked.get(file)}`;
+    if (tracked.get(file)?.mode === "160000") content = `gitlink:${tracked.get(file).id}`;
+    else if (isEnvFile(file)) content = `blob:${tracked.get(file).id}`;
     else {
       let stat;
       try { stat = fs.lstatSync(absolute); } catch (error) { if (error.code !== "ENOENT") throw error; }

@@ -191,3 +191,7 @@ build in 9c-a after values 1-6. Value 13 tests first: d57eed5.
 #651 (values 10 and 11, local greens only; no CI artifact reader) tests first: the commit "Tests first: #651".
 04-12: local per-lane keys and partial green saves implemented for check, ship and the merge gate, with config-aware
 selection and version normalization. The github artifact route of value 10 remains unbuilt; values 12 and 13 are unchanged.
+04-12 review fixes: all-lane config changes force execution, plugin metadata is included in normalized manifest keys,
+and gitlinks count by index id. Forced lanes never reuse, including whole-sha and behind gate paths. Diff reuse saves
+no key for unrun content; changed gate content saves nothing without adding a refusal. Guard tests cover one behaviour
+each and explicitly skip unavailable symlinks.

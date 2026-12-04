@@ -82,7 +82,7 @@ function tempMerge(root, base, sha) {
  *  the lanes of the files the rest of `commit` changed (the base, the group's other PRs), every lane of the PR when that
  *  rest changed a PR file, and the PR lanes not green on `from`; a lane one PR reuses is reused → { gated, run, why } */
 function behindPlan(root, config, certified, commit, parts) {
-  const gated = [], why = new Map(), reused = new Set();
+  const gated = [], why = new Map(), reused = new Map();
   for (const { from, lanes, files, tip } of parts) {
     const moved = git(root, "diff", "--name-only", "--no-renames", "-z", from, commit).split("\0").filter(Boolean);
     const overlap = moved.find((file) => files.includes(file));
@@ -92,11 +92,11 @@ function behindPlan(root, config, certified, commit, parts) {
       if (!gated.some((one) => one.name === lane.name)) gated.push(lane);
       const file = overlap && lanes.some((own) => own.name === lane.name) ? overlap : touched.find((one) => one.lane.name === lane.name)?.file;
       const reason = file ? `base changed ${file}` : green.has(lane.name) ? null : `no green check on ${from.slice(0, 7)}`;
-      if (!reason) reused.add(lane.name); else if (!why.has(lane.name)) why.set(lane.name, reason);
+      if (!reason) reused.set(lane.name, from); else if (!why.has(lane.name)) why.set(lane.name, reason);
     }
   }
-  for (const name of reused) why.delete(name);
-  return { gated, run: gated.filter((lane) => why.has(lane.name)), why };
+  for (const name of reused.keys()) why.delete(name);
+  return { gated, run: gated.filter((lane) => why.has(lane.name)), why, reusedFrom: Object.fromEntries(reused) };
 }
 
 const countBy = (findings) => findings.reduce((counts, one) => counts.set(one.file, (counts.get(one.file) || 0) + 1), new Map());
@@ -174,6 +174,8 @@ async function runGate(ctx, gate, pr, { local = false, reuseFrom } = {}) {
       if (refused.length) throw new Error(unapprovedText(refused, root, `The base's lanes run here: approve from a checkout of ${base}, then run trickster merge ${pr.number} again. Agents never approve: report this list.`));
       const content = sourceVersion(dir), keys = Status.keysOf(certified, lanes, dir);
       const found = content.dirty ? new Map() : Status.findGreens(certified, commit, lanes, { root: dir, forced: plan.forced });
+      const reusedFrom = {};
+      if (behind) for (const name of plan.forced || []) behind.why.set(name, "forced lane");
       if (behind) for (const lane of lanes.filter((one) => !one.files?.length && !found.has(one.name)))
         behind.why.set(lane.name, "no green check on the same tree");
       if (behind) {
@@ -182,13 +184,16 @@ async function runGate(ctx, gate, pr, { local = false, reuseFrom } = {}) {
         const kept = lanes.filter((one) => !behind.why.has(one.name)).map((one) => one.name); // #399: ship's green lanes, same content in the tip
         if (kept.length) console.log(`Merge gate: reused green ${kept.join(", ")} of ${shorts}`);
       }
-      if (!content.dirty && Status.reusable(certified, commit, lanes, { root: dir })) console.log(`Merge gate: reused green check of ${commit.slice(0, 7)}`);
+      if (!content.dirty && found.size === lanes.length && Status.reusable(certified, commit, lanes, { root: dir })) console.log(`Merge gate: reused green check of ${commit.slice(0, 7)}`);
       else {
         const cache = cacheFor(trust, gate.config.state.retentionDays);
         const reused = content.dirty ? [] : behind ? lanes.filter((lane) => !behind.why.has(lane.name)) : lanes.filter((lane) => found.has(lane.name));
         if (reused.length && !behind) for (const from of new Set(reused.map((lane) => found.get(lane.name).sha)))
           console.log(`Merge gate: reused green ${reused.filter((lane) => found.get(lane.name).sha === from).map((lane) => lane.name).join(", ")} of ${from}; running ${lanes.filter((lane) => !reused.includes(lane)).map((lane) => lane.name).join(", ") || "none"}`);
-        for (const lane of reused) Status.save(certified, commit, [lane], { root: dir, complete: false, keys });
+        for (const lane of reused) {
+          if (behind) reusedFrom[lane.name] = behind.reusedFrom[lane.name];
+          Status.save(certified, commit, [lane], { root: dir, complete: false, keys, reusedFrom });
+        }
         for (const lane of lanes.filter((one) => !reused.includes(one))) {
           console.log(`${lane.name}: running ${lane.command}`);
           const result = await runCachedLane(dir, lane, { trust, pass, cache, noCache: plan.forced?.includes(lane.name) || !lane.files?.length });
@@ -203,9 +208,9 @@ async function runGate(ctx, gate, pr, { local = false, reuseFrom } = {}) {
         }
       }
       const after = sourceVersion(dir);
-      if (after.commit !== content.commit || after.dirty !== content.dirty || after.fingerprint !== content.fingerprint)
-        throw new Error("Merge gate: source changed while running; run the gate again");
-      if (!content.dirty) Status.save(certified, commit, lanes, { root: dir, keys });
+      const unchanged = after.commit === content.commit && after.dirty === content.dirty && after.fingerprint === content.fingerprint;
+      if (!unchanged) Status.invalidate(certified, commit);
+      else if (!content.dirty) Status.save(certified, commit, lanes, { root: dir, keys, reusedFrom });
       const { blocked, notes } = await auditChanged(ctx, gate, { dir, base, files });
       if (blocked.length) throw redError(["Merge gate: doctor --audit finds new problems in files this PR changes:", ...blocked.map((one) => `- ${one.text}`)].join("\n"), "audit", blocked.map((one) => one.text));
       const oversize = files.filter((file) => fs.existsSync(path.join(dir, file))).flatMap((file) => lintFile(file, fs.readFileSync(path.join(dir, file), "utf8"))); // a deleted file has nothing to lint
