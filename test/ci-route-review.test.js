@@ -134,3 +134,49 @@ test("absent workflows and a deleted unrelated workflow remain allowed", slow, (
   assert.doesNotThrow(workflow(t).check);
   assert.doesNotThrow(workflow(t, { base: { [FILE]: OTHER }, head: { [FILE]: null } }).check);
 });
+
+const job = (body) => `name: other\non: pull_request\njobs:\n  lint:\n    runs-on: ubuntu-latest\n${body}    steps: []\n`;
+const GAPS = {
+  "a BOM before the trickster-ci name": [OTHER.replace("name: other", "\uFEFFname: trickster-ci")],
+  "a top-level or job name continued, blocked or tagged": [
+    OTHER.replace("name: other", "name:\n  trickster-ci"),
+    OTHER.replace("name: other", "name: # next line\n  trickster-ci"),
+    OTHER.replace("name: other", "name: |-\n  trickster-ci"),
+    OTHER.replace("name: other", "'name': >-\n  trickster-ci"),
+    OTHER.replace("name: other", "name: !!str trickster-ci"),
+    job(`    name:\n      ${NAMES[0]}\n`),
+    job(`    name: |-\n      ${NAMES[0]}\n`),
+    job(`    "name": >\n      ${NAMES[0]}\n`),
+    job(`    name: !!str ${NAMES[0]}\n`),
+  ],
+  "a whole document written as a flow mapping": [
+    "{name: trickster-ci, on: push, jobs: {}}\n",
+    "# generated\n---\n{\n  \"name\": \"other\", \"on\": \"push\", \"jobs\": {}\n}\n",
+    "--- {name: other, on: push, jobs: {}}\n",
+  ],
+  "an inline flow job with an expression in its name": [
+    OTHER + '  extra: {runs-on: ubuntu-latest, name: "${{ matrix.label }}", steps: []}\n',
+    OTHER + "  extra: {runs-on: ubuntu-latest, 'name': '${{ matrix.label }}', steps: []}\n",
+    OTHER + '  extra: {\n    runs-on: ubuntu-latest, name: "${{ matrix.label }}",\n    steps: [] }\n',
+    OTHER + '  extra:\n    {env: {A: it\'s}, name: "${{ matrix.label }}"}\n',
+    'name: other\non: push\njobs: {extra: {runs-on: ubuntu-latest, name: "${{ matrix.label }}", steps: []}}\n',
+  ],
+};
+
+for (const [what, texts] of Object.entries(GAPS)) {
+  test(`refuses ${what}, on base or changed head`, slow, async (t) => {
+    for (const [i, text] of texts.entries()) {
+      for (const side of ["base", "head"]) await t.test(`${side} ${i + 1}`, (t) => {
+        const p = workflow(t, { [side]: { [FILE]: text }, ...(side === "base" ? { head: { "note.txt": "x\n" } } : {}) });
+        assert.throws(p.check, /cannot be certified|setup\/update/i);
+      });
+    }
+  });
+}
+
+test("allows a step name block scalar and an expression in a flow step or with mapping", slow, (t) => {
+  const text = job("").replace("    steps: []\n", "    steps:\n    - run: echo a\n      name: |\n        two\n        lines\n    - uses: a/b@v1\n      with: {name: \"out-${{ matrix.os }}\"}\n")
+    + '  extra: {runs-on: "${{ matrix.os }}", steps: [{run: a, name: "${{ matrix.os }}"}]}\n';
+  assert.doesNotThrow(workflow(t, { base: { [FILE]: text } }).check);
+  assert.doesNotThrow(workflow(t, { head: { [FILE]: text } }).check);
+});
