@@ -1,0 +1,99 @@
+// Canonical GitHub workflow and clone-local saved pins (ci-route values 4 and 8). Never read a generator from a PR.
+const fs = require("node:fs");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { OWNER } = require("../../hooks/pinned");
+const { stateDir } = require("../lib/main-checkout");
+const { defaultSource } = require("./source");
+
+const FLOW = ".github/workflows/trickster-ci.yml";
+const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
+const SHA = /^[0-9a-f]{40}$/;
+const json = (file) => JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
+const pkgOf = (root, config) => path.join(stateDir(root, { config }), "pkg");
+
+/** Read the disk every time: a release config's version, or the dev clone's current.json, selects the saved SHA. */
+function currentPin(root, config) {
+  try {
+    const pkg = pkgOf(root, config);
+    const version = config.trickster === "dev" ? json(path.join(pkg, "current.json")).version : config.trickster;
+    if (!VERSION.test(version)) throw new Error("no version");
+    const pin = json(path.join(pkg, `v${version}.json`));
+    if (!SHA.test(pin.commit)) throw new Error("no commit");
+    return pin.commit;
+  } catch (error) { throw new Error(`no saved pin commit: run trickster update before setup/merge (${error.message})`); }
+}
+
+/** Historical pins need only their saved commit, including pins superseded by a dev update. No tags are resolved. */
+function savedPins(root, config) {
+  const pkg = pkgOf(root, config);
+  let names;
+  try { names = fs.readdirSync(pkg); } catch (error) { throw new Error(`saved pins could not be read: ${error.message}`); }
+  return names.filter((name) => name.startsWith("v") && name.endsWith(".json") && VERSION.test(name.slice(1, -5)))
+    .map((name) => json(path.join(pkg, name)).commit).filter((commit) => SHA.test(commit));
+}
+
+/** Probe the canonical public URL without credential helpers or an interactive prompt; local mirrors work too. */
+function publiclyReadable(root) {
+  const result = spawnSync("git", ["-c", "credential.helper=", "-c", "core.askPass=", "-c", "http.extraHeader=",
+    "ls-remote", "--", defaultSource(), "HEAD"], { cwd: root, encoding: "utf8", windowsHide: true, timeout: 15000,
+    env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "Never", GIT_ASKPASS: "", SSH_ASKPASS: "" } });
+  if (result.error || result.status !== 0 || !result.stdout.trim()) throw new Error("the trickster pin source is not publicly readable; no CI workflow written");
+}
+
+function generate(commit) {
+  if (!SHA.test(commit)) throw new Error("the CI workflow needs a saved 40-character pin commit");
+  return `name: trickster-ci
+
+on:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 3 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trickster-ci-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: \${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ${OWNER}/trickster
+          ref: ${commit}
+          path: pin
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: project
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the trickster pin
+        working-directory: pin
+        shell: bash
+        run: test "$(git rev-parse HEAD)" = "${commit}"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+      - name: Check the PR
+        if: github.event_name != 'schedule'
+        working-directory: project
+        run: node ../pin/bin/trickster.js check --no-post
+      - name: Check every lane nightly
+        if: github.event_name == 'schedule'
+        working-directory: project
+        run: node ../pin/bin/trickster.js check --all --no-post
+`;
+}
+
+module.exports = { FLOW, generate, currentPin, savedPins, publiclyReadable };
