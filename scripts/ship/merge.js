@@ -10,11 +10,12 @@ const { readFacts } = require("../story/facts");
 const { refOf } = require("../story/clone");
 const { gh, ghJson } = require("../lib/gh");
 const { tryMachineLock } = require("../lib/artifacts");
-const { readChecks, report, refusal } = require("./pr-checks");
+const { readChecks, report, refusal, waitChecks } = require("./pr-checks");
+const CI = require("./ci-merge");
 const { localGate, versionParent } = require("./merge-gate");
 const { devHead, tagMerge } = require("./dev-release");
 
-const PR_FIELDS = "number,state,title,body,headRefName,headRefOid,baseRefName,url,isCrossRepository";
+const PR_FIELDS = "number,state,title,body,headRefName,headRefOid,baseRefName,url,isCrossRepository,files,mergeable";
 
 /** A fact `kind` on the story (the user's Look OK: recorded by "you"; a step's text carries no author, so it proves nothing) */
 function hasFact(store, id, kind, by, { forced = true } = {}) {
@@ -34,7 +35,9 @@ async function mergeLock(root, prs) {
     if (got.holder) throw new Error(`a merge is running (PR ${got.holder.prs || "?"}; pid ${got.holder.pid}); wait for it, then run this again`);
     let text = fs.readFileSync(file, "utf8");
     return {
-      release: () => { try { if (fs.readFileSync(file, "utf8") === text) fs.unlinkSync(file); } catch { /* gone already */ } },
+      release: () => { try { if (fs.readFileSync(file, "utf8") === text) fs.unlinkSync(file); } catch (error) {
+        if (error.code !== "ENOENT") console.error(`Merge lock not released: ${error.message}`);
+      } },
       relabel: (label) => { const next = JSON.stringify({ ...JSON.parse(text), prs: label }); fs.writeFileSync(file, next); text = next; },
     };
   }
@@ -60,15 +63,18 @@ function testOnlyAtHead(ctx, gate, pr) {
 }
 
 /** Every check `merge <pr>` makes before its gate (and a train's ready rule: `approved` too); throws the first refusal */
-function ready(ctx, gate, repo, pr, { approved = false } = {}) {
+function ready(ctx, gate, repo, pr, { approved = false, fallback = false } = {}) {
   openHead(pr);
-  const statuses = ghJson(["api", `repos/${repo}/commits/${pr.headRefOid}/statuses`, "--paginate", "--slurp"], { cwd: ctx.root }).flat();
-  if (statuses.find((one) => one.context === gate.config.prGate.status)?.state !== "success")
-    throw new Error(`PR head ${pr.headRefOid} has no green ${gate.config.prGate.status} status; run trickster check on that commit`);
+  const github = gate.config.prGate.ci === "github";
+  if (!github) {
+    const statuses = ghJson(["api", `repos/${repo}/commits/${pr.headRefOid}/statuses`, "--paginate", "--slurp"], { cwd: ctx.root }).flat();
+    if (statuses.find((one) => one.context === gate.config.prGate.status)?.state !== "success")
+      throw new Error(`PR head ${pr.headRefOid} has no green ${gate.config.prGate.status} status; run trickster check on that commit`);
+  }
   // gh pr checks reads the PR's current head; --match-head-commit refuses a head that moved since pr view
   const checks = readChecks(ctx, repo, pr.number);
   report(checks, gate.config.prGate.requiredChecks);
-  const red = refusal(checks, gate.config.prGate.requiredChecks, { anyRed: true });
+  const red = !github || fallback ? refusal(checks, CI.requiredFor(gate, checks, fallback), { anyRed: true }) : null;
   if (red) throw new Error(red);
   const format = checkBody(pr.body, gate.template);
   if (!format.ok) throw new Error(format.errors.join("\n"));
@@ -114,19 +120,35 @@ async function main(args, cwd = process.cwd(), cause) {
     openHead(pr);
     // The base's config and template, never the checkout's: the PR's branch could weaken its own gate.
     const gate = baseGate(ctx.root, pr.baseRefName || ctx.config.branches.base);
-    const { checks, story } = ready(ctx, gate, repo, pr);
+    const github = gate.config.prGate.ci === "github";
+    const route = github ? CI.route(ctx, gate, pr) : { fallback: false };
+    gate.githubFallback = route.fallback;
+    const { checks, story } = ready(ctx, gate, repo, pr, route);
     cause.story = story?.id;
     const broken = require("../story/check-invariants").gate(ctx.root, { repo, pr, story }); // a break new on this PR's stories since the last story check
     if (broken) throw new Error(broken);
-    try { await localGate(ctx, gate, pr); } catch (error) { redGate(ctx, story, pr, error); throw error; } // after today's gates, before the merge: lanes and audit on the PR's head, docs-only included
+    try {
+      if (github && !route.fallback) {
+        CI.upToDate(ctx, gate, pr);
+        await CI.auditHead(ctx, gate, pr, route.files);
+      } else await localGate(ctx, gate, pr);
+    } catch (error) { redGate(ctx, story, pr, error); throw error; }
     // channel dev (the base's config): the version commit on the PR's branch, certified, is the head that merges
     const { head, version } = gate.config.channel === "dev" ? await devHead(ctx, gate, repo, pr, checks) : { head: pr.headRefOid };
     const required = gate.config.prGate.requiredChecks;
-    const parentGreen = versionParent(ctx.root, head) === pr.headRefOid && !refusal(checks, required) ? required : [];
-    const finalChecks = readChecks(ctx, repo, pr.number);
-    report(finalChecks, required);
-    const red = refusal(finalChecks, required, { anyRed: true, parentGreen });
-    if (red) throw new Error(red);
+    if (github) {
+      const current = { ...pr, headRefOid: head };
+      // publish already waited for a new version head; a rerun with the version already present waits here again.
+      if (!route.fallback && head === pr.headRefOid) await waitChecks(ctx, repo, current, required, { minutes: gate.config.prGate.ciWaitMinutes });
+      if (!route.fallback) CI.upToDate(ctx, gate, current, { after: true });
+      CI.finalChecks(ctx, gate, repo, current, route);
+    } else {
+      const parentGreen = versionParent(ctx.root, head) === pr.headRefOid && !refusal(checks, required) ? required : [];
+      const finalChecks = readChecks(ctx, repo, pr.number);
+      report(finalChecks, required);
+      const red = refusal(finalChecks, required, { anyRed: true, parentGreen });
+      if (red) throw new Error(red);
+    }
     mergePr(ctx, repo, pr, head);
     require("../story/check-invariants").refresh(ctx.root, { repo }); // what the merge leaves is known, never blocks the next
     console.log(pr.url || `PR #${args[0]} merged`);

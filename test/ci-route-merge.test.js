@@ -1,0 +1,235 @@
+// The GitHub checks route through the CLI (docs/specs/ci-route.md, values 3-5; Build parts 9c-a 3-4): ship, merge,
+// the fallback to the local gate and the dev channel. Fake gh, a bare remote, gate-lane.js lanes (p.ran() = what ran).
+// The wait's clock is faked in the CLI process (test/helpers/ci-clock.js).
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { gitIn, ROOT } = require("./helpers/project");
+const { gating } = require("./helpers/merge-gate");
+const { train } = require("./helpers/merge-train");
+const { put, read } = require("./helpers/ship");
+const { fastClock, NAMES, run, both } = require("./helpers/ci-clock");
+
+const [LINUX, WINDOWS] = NAMES;
+const GITHUB = { ci: "github", requiredChecks: NAMES, ciWaitMinutes: 3 };
+const FLOW = ".github/workflows/trickster-ci.yml";
+const slow = { timeout: 240000 };
+
+/** A project whose base is on the github route. `base`: files on the base first; `files`: the PR's; ship posted no status */
+function hosted(t, { files = { "A/input.txt": "two" }, base = {}, checks = both(), prGate = GITHUB, on } = {}) {
+  const p = gating(t, { prGate });
+  for (const [file, text] of Object.entries(base)) p.commit(file, text, `base: ${file}`);
+  if (Object.keys(base).length) { p.git("merge", "-q", "--ff-only", "feature/x"); p.git("push", "-q", "origin", "main"); }
+  for (const [file, text] of Object.entries(files)) p.commit(file, text);
+  p.checks = (list) => put(p.dir, "github.json.checks", JSON.stringify({ 1: list }));
+  p.checks(checks);
+  p.open = () => { const sha = p.publish(); put(p.dir, "github.json.statuses", "{}"); return sha; };
+  p.sha = p.open();
+  fastClock(p, on);
+  return p;
+}
+function refused(p, result, pattern) {
+  assert.equal(result.status, 1, p.say(result));
+  assert.match(p.say(result), pattern);
+  assert.equal(p.merged(), false, "pr merge never called");
+  assert.equal(read(p.file)[0].state, "OPEN");
+}
+function merged(p, result) {
+  assert.equal(result.status, 0, p.say(result));
+  assert.equal(read(p.file)[0].state, "MERGED");
+}
+const posts = (p) => p.calls().filter((args) => args[0] === "api" && (args.includes("--method") || args.includes("-X")) && /statuses/.test(args[1]));
+
+// --- value 3: ship -----------------------------------------------------------------------------------------------
+test("ship on github: the cheap gates still refuse before the push; a clean branch opens its PR, no lane run, no status", slow, (t) => {
+  const p = gating(t, { prGate: GITHUB });
+  const created = () => p.calls().filter((args) => args[1] === "create").length;
+  const pushed = () => gitIn(p.dir, "--git-dir", p.remote, "for-each-ref", "--format=%(refname)", "refs/heads/feature/x").trim();
+  const { openStore } = require("../scripts/story/store"); const { addStory } = require("../scripts/story/stories");
+  openStore(p.wt).change((list) => addStory(list, { title: "Feature", kind: "feature" }));
+  p.commit("A/input.txt", "two");
+  const untested = p.run("ship", [...p.args, "--story", "1"]);
+  assert.notEqual(untested.status, 0); assert.match(p.say(untested), /tests-written/);
+  p.commit("A/secret.txt", `token = "${"ghp_" + "a".repeat(30)}"`);
+  const secret = p.run("ship", p.args);
+  assert.notEqual(secret.status, 0); assert.match(p.say(secret), /secret\.txt/);
+  assert.equal(created(), 0); assert.equal(pushed(), "", "nothing pushed"); assert.deepEqual(p.ran(), []);
+  gitIn(p.wt, "rm", "-q", "A/secret.txt"); gitIn(p.wt, "commit", "-qm", "no secret");
+  const shipped = p.run("ship", p.args);
+  assert.equal(shipped.status, 0, p.say(shipped));
+  assert.equal(created(), 1);
+  assert.deepEqual(p.ran(), [], "no test lane runs");
+  assert.deepEqual(posts(p), [], "no prGate.status posted");
+});
+
+// --- value 4: merge ----------------------------------------------------------------------------------------------
+test("merge on github: green checks merge the pinned head with no local status and no lane", slow, (t) => {
+  const p = hosted(t);
+  merged(p, p.merge());
+  assert.deepEqual(p.ran(), [], "no localGate");
+  const call = p.calls().find((args) => args[1] === "merge");
+  assert.equal(call[call.indexOf("--match-head-commit") + 1], p.sha);
+});
+
+test("merge on github: a finding the PR adds is still refused by the audit, no lane run", slow, (t) => {
+  const p = hosted(t, { files: { "test/slow.test.js": "setTimeout(() => {}, 500);\n" } });
+  refused(p, p.merge(), /doctor --audit finds new problems[\s\S]*test\/slow\.test\.js:literal-delay/);
+  assert.deepEqual(p.ran(), []);
+});
+
+test("merge on github: pending checks are waited for, the merge lock held, then merged", slow, (t) => {
+  const p = hosted(t, { checks: both("pending"), on: (n, tools) => { tools.lock(); if (n === 2) tools.green(); } });
+  merged(p, p.merge());
+  assert.equal(p.waits(), 2);
+  assert.equal(fs.readFileSync(`${p.file}.locked`, "utf8"), "true true ");
+});
+
+test("merge on github refuses what is not green, each with its line", slow, async (t) => {
+  const cases = {
+    "a red check, with its link": [[run(LINUX, "fail"), run(WINDOWS)], /check \(ubuntu-latest\)[\s\S]*actions\/runs\/1\/job\/2/],
+    "pending at the base's wait": [both("pending"), /CI still running after 3 min/],
+    "a required check never started": [[run(LINUX)], /no CI run started for check \(windows-latest\)/],
+    "a cancelled check": [[run(LINUX, "cancel"), run(WINDOWS)], /cancelled: run it again/],
+    "a skipped required check": [[run(LINUX), run(WINDOWS, "skipping")], /windows-latest[\s\S]*skipping/],
+    "a status named like a required check": [[run(LINUX), run(WINDOWS, "pass", { workflow: "", event: "", link: "" })], /check \(windows-latest\)/],
+  };
+  for (const [name, [checks, line]] of Object.entries(cases)) await t.test(name, slow, (t) => {
+    const p = hosted(t, { checks });
+    refused(p, p.merge(), line);
+    assert.deepEqual(p.ran(), [], "never falls back to the local gate");
+  });
+});
+
+test("merge on github: a conflicting PR is refused first, and a behind one before any wait", slow, (t) => {
+  const p = hosted(t, { checks: both("pending") });
+  refused(p, p.merge({ FAKE_GH_MERGE_REFUSE: "1" }), /conflict/i);
+  p.onBase("B/base.txt", "moved");
+  refused(p, p.merge(), /behind main: merge it in, CI runs again/);
+  assert.equal(p.waits(), 0);
+  assert.deepEqual(p.ran(), []);
+});
+
+test("merge on github: a base or a head that moves during the wait stops the merge", slow, async (t) => {
+  const cases = {
+    base: [(n, tools) => { tools.moveBase(); tools.green(); },
+      /base moved during the wait: merge it in, CI runs again/],
+    head: [(n, tools) => tools.moveHead(), /PR head moved during the wait; run merge again/],
+  };
+  for (const [name, [on, line]] of Object.entries(cases)) await t.test(name, slow, (t) => {
+    const p = hosted(t, { checks: both("pending"), on });
+    refused(p, p.merge(), line);
+  });
+});
+
+test("merge on github: the fresh read after the wait decides: a red or unread one refuses", slow, async (t) => {
+  const red = JSON.stringify({ 1: [run(LINUX), run(WINDOWS), run("lint", "fail", { workflow: "other" })] });
+  for (const [name, text, line] of [["red", red, /lint/], ["unread", "not json", /PR checks not read/]]) await t.test(name, slow, (t) => {
+    const p = hosted(t, { checks: both("pending") });
+    // the first read after the wait began is the wait's own green one; every later read gets `text`
+    const router = path.join(p.dir, "checks router.js");
+    fs.writeFileSync(router, `const fs = require("node:fs"), args = process.argv.slice(2), file = process.env.FAKE_GH_FILE;
+if (args[0] === "pr" && args[1] === "checks" && fs.existsSync(file + ".waits")) {
+  if (fs.existsSync(file + ".seen")) fs.writeFileSync(file + ".checks", ${JSON.stringify(text)});
+  else { fs.writeFileSync(file + ".seen", ""); fs.writeFileSync(file + ".checks", ${JSON.stringify(JSON.stringify({ 1: both() }))}); }
+}
+require(${JSON.stringify(path.join(ROOT, "test", "helpers", "fake-gh.js"))});
+`);
+    p.env.TRICKSTER_GH = router;
+    refused(p, p.merge(), line);
+    assert.equal(p.waits(), 1);
+  });
+});
+
+test("merge: the base's config decides the route, never the checkout's", slow, (t) => {
+  const local = gating(t);
+  local.commit("A/input.txt", "two"); local.publish();
+  const config = (p, prGate) => put(p.wt, "trickster.config.json", JSON.stringify({ ...read(path.join(p.wt, "trickster.config.json")), prGate }));
+  config(local, GITHUB); // uncommitted: the checkout says github, the base local
+  merged(local, local.merge());
+  assert.ok(local.ran().includes("A"), "base local: localGate");
+  const hub = hosted(t);
+  config(hub, { ci: "local" });
+  merged(hub, hub.merge());
+  assert.deepEqual(hub.ran(), [], "base github: no localGate");
+});
+
+// --- value 4: the fallback to the local gate, and the workflow check ---------------------------------------------
+const OTHER = "name: other\non: pull_request\njobs:\n  lint:\n    runs-on: ubuntu-latest\n    steps: []\n";
+test("merge on github: a PR touching the workflows or the config is certified by localGate alone", slow, async (t) => {
+  const config = (p) => JSON.stringify({ ...read(path.join(p.wt, "trickster.config.json")), project: { name: "renamed" } });
+  const cases = {
+    "a workflow file": { files: { ".github/workflows/x.yml": OTHER } },
+    "another letter case": { files: { ".GitHub/notes.txt": "x" } },
+    "trickster.config.json": { change: (p) => p.commit("trickster.config.json", config(p)) },
+    "a rename out of .github/": { base: { ".github/notes.txt": "kept" }, files: {}, change: (p) => { fs.mkdirSync(path.join(p.wt, "docs"), { recursive: true }); gitIn(p.wt, "mv", ".github/notes.txt", "docs/notes.txt"); gitIn(p.wt, "commit", "-qm", "move"); } },
+  };
+  for (const [name, { change, ...options }] of Object.entries(cases)) await t.test(name, slow, (t) => {
+    const p = hosted(t, { ...options, checks: [run("lint", "pending", { workflow: "other" })] });
+    if (change) { change(p); p.open(); }
+    merged(p, p.merge()); // no required check demanded, the pending other one not waited for
+    assert.ok(p.ran().length > 0, "localGate ran");
+    assert.equal(p.waits(), 0);
+  });
+});
+
+test("merge on github: a fallback PR is still blocked by any red check and by a pending required one", slow, (t) => {
+  const p = hosted(t, { files: { ".github/workflows/x.yml": OTHER }, checks: [run("lint", "fail", { workflow: "other" })] });
+  refused(p, p.merge(), /lint fail/);
+  p.checks([run(LINUX, "pending")]);
+  refused(p, p.merge(), /not done[\s\S]*check \(ubuntu-latest\) pending/);
+});
+
+test("merge on github: a CI workflow that differs from the generated one, or a look-alike job, is refused", slow, async (t) => {
+  const alike = OTHER.replace("  lint:\n", `  lint:\n    name: ${LINUX}\n`);
+  const cases = {
+    "the base's differs": [{ base: { [FLOW]: OTHER } }, /the CI workflow differs from the generated one: run trickster setup\/update/],
+    "the PR edits it": [{ files: { [FLOW]: OTHER } }, /CI workflow|trickster-ci\.yml/],
+    "the PR adds a job named like a required check": [{ files: { ".github/workflows/alike.yml": alike } }, /alike\.yml/],
+  };
+  for (const [name, [options, line]] of Object.entries(cases)) await t.test(name, slow, (t) => {
+    const p = hosted(t, options);
+    refused(p, p.merge(), line);
+  });
+});
+
+// --- value 5: the dev channel ------------------------------------------------------------------------------------
+/** A dev-channel project on the github route with PR #1 green at its head; the Version commit's checks start pending */
+function dev(t, on) {
+  const p = train(t, [{}], { dev: true, prGate: GITHUB });
+  put(p.dir, "github.json.statuses", "{}");
+  const router = path.join(p.dir, "checks router.js");
+  fs.writeFileSync(router, `const fs = require("node:fs"), { execFileSync } = require("node:child_process"), args = process.argv.slice(2), file = process.env.FAKE_GH_FILE;
+if (args[0] === "pr" && args[1] === "checks") {
+  const head = execFileSync("git", ["--git-dir", process.env.FAKE_GH_REMOTE, "rev-parse", "refs/heads/feature/pr1"], { encoding: "utf8" }).trim();
+  const green = head === ${JSON.stringify(p.heads[0])} || fs.existsSync(file + ".version-green");
+  fs.writeFileSync(file + ".checks", JSON.stringify({ 1: green ? ${JSON.stringify(both())} : ${JSON.stringify(both("pending"))} }));
+}
+require(${JSON.stringify(path.join(ROOT, "test", "helpers", "fake-gh.js"))});
+`);
+  p.env.TRICKSTER_GH = router;
+  fastClock(p, on);
+  return p;
+}
+
+test("dev merge on github: the version commit waits for its own green, then merges pinned to it; no status, no lane", slow, (t) => {
+  const p = dev(t, (n, tools) => { if (n === 2) tools.mark(".version-green"); });
+  const result = p.merge();
+  assert.equal(result.status, 0, p.say(result));
+  assert.deepEqual(p.states(), { 1: "MERGED" });
+  assert.equal(p.waits(), 2);
+  const head = p.merges()[0].head;
+  assert.match(p.remoteGit("log", "-1", "--format=%s", head), /^Version /);
+  const call = p.calls().find((args) => args[1] === "merge");
+  assert.equal(call[call.indexOf("--match-head-commit") + 1], head);
+  assert.deepEqual(posts(p), []);
+  assert.deepEqual(p.ran(), []);
+});
+
+test("dev merge on github: the old head's green never counts for the version commit", slow, (t) => {
+  const p = dev(t);
+  const result = p.merge();
+  assert.equal(result.status, 1, p.say(result));
+  assert.match(p.say(result), /CI still running after 3 min/);
+  assert.deepEqual(p.states(), { 1: "OPEN" });
+});

@@ -1,0 +1,182 @@
+// Review regressions for the staged GitHub route: train refusal and workflow identity/read guards.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { project, gitIn } = require("./helpers/project");
+const { train } = require("./helpers/merge-train");
+const { gating } = require("./helpers/merge-gate");
+const { put, read } = require("./helpers/ship");
+const { NAMES } = require("./helpers/ci-clock");
+
+const GITHUB = { ci: "github", requiredChecks: NAMES, ciWaitMinutes: 3 };
+const OTHER = "name: other\non: pull_request\njobs:\n  lint:\n    runs-on: ubuntu-latest\n    steps: []\n";
+const FILE = ".github/workflows/other.yaml";
+const slow = { timeout: 240000 };
+
+function checkoutRoute(p, prGate) {
+  const file = path.join(p.wt, "trickster.config.json");
+  fs.writeFileSync(file, JSON.stringify({ ...read(file), prGate }));
+}
+
+test("github train refuses using the base route, before lanes or merges, and releases its lock", slow, (t) => {
+  const p = train(t, [{}], { prGate: GITHUB });
+  checkoutRoute(p, { ci: "local" });
+  const result = p.train();
+  assert.equal(result.status, 1, p.say(result));
+  assert.match(p.say(result), /github.*train|train.*github/i);
+  assert.match(p.say(result), /one at a time.*merge <pr>/);
+  assert.deepEqual(p.ran(), []);
+  assert.deepEqual(p.states(), { 1: "OPEN" });
+  assert.deepEqual(p.merges(), []);
+  assert.equal(fs.existsSync(p.lockFile()), false);
+});
+
+test("local train still uses the base route and gates its tip when the checkout says github", slow, (t) => {
+  const p = train(t, [{}]);
+  checkoutRoute(p, GITHUB);
+  const result = p.train();
+  assert.equal(result.status, 0, p.say(result));
+  assert.deepEqual(p.states(), { 1: "MERGED" });
+  assert.ok(p.gates() > 0);
+});
+
+test("other workflows merge with expressions in runs-on, shell && and cron *", slow, (t) => {
+  const p = gating(t, { prGate: GITHUB });
+  p.commit(FILE, "name: other\non:\n  pull_request:\n  schedule:\n    - cron: '0 * * * *'\njobs:\n  lint:\n    strategy:\n      matrix:\n        os: [ubuntu-latest, windows-latest]\n    runs-on: ${{ matrix.os }}\n    steps:\n      - run: echo a && echo b\n");
+  p.publish();
+  put(p.dir, "github.json.checks", JSON.stringify({ 1: [] }));
+  const result = p.merge();
+  assert.equal(result.status, 0, p.say(result));
+  assert.equal(read(p.file)[0].state, "MERGED");
+  assert.ok(p.ran().length > 0, "workflow changes still use the local fallback");
+});
+
+// Real git trees distinguish a deleted file from an unread object/ref. No workflow text is executed.
+function workflow(t, { base = {}, head = {} } = {}) {
+  const p = project(t);
+  for (const [file, text] of Object.entries(base)) put(p.main, file, text);
+  if (Object.keys(base).length) { p.git("add", "-A"); p.git("commit", "-qm", "base workflows"); }
+  p.git("update-ref", "refs/remotes/origin/main", "main");
+  gitIn(p.wt, "merge", "-q", "--ff-only", "main");
+  for (const [file, text] of Object.entries(head)) {
+    if (text === null) gitIn(p.wt, "rm", "-q", file);
+    else put(p.wt, file, text);
+  }
+  if (Object.keys(head).length) { gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "head workflows"); }
+  const pr = { baseRefName: "main", headRefOid: gitIn(p.wt, "rev-parse", "HEAD").trim() };
+  const modulePath = require.resolve("../scripts/ship/ci-workflow");
+  p.check = () => {
+    delete require.cache[modulePath];
+    return require(modulePath).workflowCheck({ root: p.wt }, { config: { branches: { base: "main" }, prGate: GITHUB } }, pr, Object.keys(head));
+  };
+  t.after(() => { delete require.cache[modulePath]; });
+  return { ...p, pr };
+}
+
+test("dynamic names, anchors and aliases refuse only in name lines or job keys", slow, async (t) => {
+  const cases = [
+    OTHER.replace("  lint:", "  '${{ matrix.job }}':"),
+    OTHER.replace("  lint:", "  *job:"),
+    OTHER.replace("  lint:", "  &job lint:"),
+    OTHER.replace("    runs-on:", "    name: ${{ matrix.label }}\n    runs-on:"),
+    OTHER.replace("    runs-on:", "    'name': *label\n    runs-on:"),
+    OTHER.replace("    runs-on:", '    "name": &label lint\n    runs-on:'),
+    OTHER.replace("  lint:", '  "check":'),
+    OTHER.replace("    runs-on:", `    'name': '${NAMES[0]}'\n    runs-on:`),
+  ];
+  for (const [i, text] of cases.entries()) await t.test(`unsafe label ${i + 1}`, (t) => {
+    const p = workflow(t, { head: { [FILE]: text } });
+    assert.throws(p.check, /job.*(name|check)|dynamic/i);
+  });
+  const p = workflow(t, { head: { [FILE]: OTHER.replace("    steps: []", "    env:\n      SCRIPT: a && b\n      GLOB: '*.js'\n      OS: ${{ matrix.os }}\n    steps: []") } });
+  assert.doesNotThrow(p.check);
+});
+
+test("trickster-ci workflow identity refuses on any base path or changed head path, including quotes", slow, async (t) => {
+  for (const label of ["name: trickster-ci", "'name': 'trickster-ci'", '"name": "trickster-ci"']) {
+    for (const side of ["base", "head"]) await t.test(`${side} ${label}`, (t) => {
+      const p = workflow(t, { [side]: { [FILE]: OTHER.replace("name: other", label) } });
+      assert.throws(p.check, /workflow.*(generated|certified|setup\/update)/i);
+    });
+  }
+});
+
+test("workflow reads fail closed for bad refs, listing failures and unread existing files", slow, async (t) => {
+  for (const side of ["base", "head"]) await t.test(`unread ${side} ref`, (t) => {
+    const p = workflow(t, { head: { [FILE]: OTHER } });
+    if (side === "base") p.git("update-ref", "-d", "refs/remotes/origin/main");
+    else p.pr.headRefOid = "a".repeat(40);
+    assert.throws(p.check, /workflow.*(read|certif)|read.*workflow/i);
+  });
+  for (const side of ["base", "head"]) await t.test(`unread ${side} file`, (t) => {
+    const p = workflow(t, { [side]: { [FILE]: OTHER } });
+    const context = require("../scripts/ship/context"), original = context.git;
+    const ref = side === "base" ? "refs/remotes/origin/main" : p.pr.headRefOid;
+    t.mock.method(context, "git", (root, ...args) => {
+      if (args[0] === "show" && args[1] === `${ref}:${FILE}`) throw new Error("object could not be read");
+      return original(root, ...args);
+    });
+    assert.throws(p.check, /workflow.*(read|certif)|read.*workflow/i);
+  });
+  await t.test("unread listing", (t) => {
+    const p = workflow(t);
+    const context = require("../scripts/ship/context"), original = context.git;
+    t.mock.method(context, "git", (root, ...args) => {
+      if (args[0] === "ls-tree") throw new Error("tree could not be read");
+      return original(root, ...args);
+    });
+    assert.throws(p.check, /workflow.*(read|certif)|read.*workflow/i);
+  });
+});
+
+test("absent workflows and a deleted unrelated workflow remain allowed", slow, (t) => {
+  assert.doesNotThrow(workflow(t).check);
+  assert.doesNotThrow(workflow(t, { base: { [FILE]: OTHER }, head: { [FILE]: null } }).check);
+});
+
+const job = (body) => `name: other\non: pull_request\njobs:\n  lint:\n    runs-on: ubuntu-latest\n${body}    steps: []\n`;
+const GAPS = {
+  "a BOM before the trickster-ci name": [OTHER.replace("name: other", "\uFEFFname: trickster-ci")],
+  "a top-level or job name continued, blocked or tagged": [
+    OTHER.replace("name: other", "name:\n  trickster-ci"),
+    OTHER.replace("name: other", "name: # next line\n  trickster-ci"),
+    OTHER.replace("name: other", "name: |-\n  trickster-ci"),
+    OTHER.replace("name: other", "'name': >-\n  trickster-ci"),
+    OTHER.replace("name: other", "name: !!str trickster-ci"),
+    job(`    name:\n      ${NAMES[0]}\n`),
+    job(`    name: |-\n      ${NAMES[0]}\n`),
+    job(`    "name": >\n      ${NAMES[0]}\n`),
+    job(`    name: !!str ${NAMES[0]}\n`),
+  ],
+  "a whole document written as a flow mapping": [
+    "{name: trickster-ci, on: push, jobs: {}}\n",
+    "# generated\n---\n{\n  \"name\": \"other\", \"on\": \"push\", \"jobs\": {}\n}\n",
+    "--- {name: other, on: push, jobs: {}}\n",
+  ],
+  "an inline flow job with an expression in its name": [
+    OTHER + '  extra: {runs-on: ubuntu-latest, name: "${{ matrix.label }}", steps: []}\n',
+    OTHER + "  extra: {runs-on: ubuntu-latest, 'name': '${{ matrix.label }}', steps: []}\n",
+    OTHER + '  extra: {\n    runs-on: ubuntu-latest, name: "${{ matrix.label }}",\n    steps: [] }\n',
+    OTHER + '  extra:\n    {env: {A: it\'s}, name: "${{ matrix.label }}"}\n',
+    'name: other\non: push\njobs: {extra: {runs-on: ubuntu-latest, name: "${{ matrix.label }}", steps: []}}\n',
+  ],
+};
+
+for (const [what, texts] of Object.entries(GAPS)) {
+  test(`refuses ${what}, on base or changed head`, slow, async (t) => {
+    for (const [i, text] of texts.entries()) {
+      for (const side of ["base", "head"]) await t.test(`${side} ${i + 1}`, (t) => {
+        const p = workflow(t, { [side]: { [FILE]: text }, ...(side === "base" ? { head: { "note.txt": "x\n" } } : {}) });
+        assert.throws(p.check, /cannot be certified|setup\/update/i);
+      });
+    }
+  });
+}
+
+test("allows a step name block scalar and an expression in a flow step or with mapping", slow, (t) => {
+  const text = job("").replace("    steps: []\n", "    steps:\n    - run: echo a\n      name: |\n        two\n        lines\n    - uses: a/b@v1\n      with: {name: \"out-${{ matrix.os }}\"}\n")
+    + '  extra: {runs-on: "${{ matrix.os }}", steps: [{run: a, name: "${{ matrix.os }}"}]}\n';
+  assert.doesNotThrow(workflow(t, { base: { [FILE]: text } }).check);
+  assert.doesNotThrow(workflow(t, { head: { [FILE]: text } }).check);
+});

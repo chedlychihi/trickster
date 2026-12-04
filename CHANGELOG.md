@@ -5,6 +5,10 @@ version sits under the newest group its story numbers fit, or under Earlier. Tex
 
 ## 0.1.4 (dev line)
 
+GitHub CI routing (#644): ship uses the cheap gates without test lanes or a local status. Merge reads the base's route, keeps the audit and lock, waits once for required GitHub checks, then fetches the base/head and reads checks
+again before merging the exact head. Workflow/config changes fall back to the local gate; local per-lane reuse stays. Dev publish waits for the version commit's own checks without posting a status. Workflow generation and canonical
+comparison remain the next job; existing CI workflow files refuse in this staged build. This repo stays local.
+
 Local lane reuse (#651): check, ship and the merge gate keep stable green lanes after a red run and reuse matching
 retained lane keys independently. Keys cover the whole lane entry, declared content, manifests, environment names,
 Node major and platform; version-only edits keep test lanes green. Config changes select changed lane entries, with
