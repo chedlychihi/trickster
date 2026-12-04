@@ -28,9 +28,46 @@ green before a merge.
    | standard | affected | linux, windows | linux          | one    |
    | strict   | full     | linux, windows | linux, windows | risky  |
 
-   An optional system is not waited for; when it is already red at the merge's last read it still blocks
-   (`ci-route.md`, value 4). Required names come from the profile, so `prGate.ci: "github"` needs only the required
-   ones in `prGate.requiredChecks`.
+   An optional system never blocks (owner, 05-12): it is not waited for, and one that is red at the merge's last read
+   is printed with its link and logged on the story, then the merge goes on. This is the one exception to "any red
+   check blocks" (`ci-route.md`, value 4), for a generated name the profile lists under `runs` but not `required`.
+
+### Part (b) after spec review (owner, 05-12)
+
+- **Owner proof.** A stricter choice needs no proof (anyone, agents too). A choice looser than the config's default
+  needs one of two proofs: the dashboard's start token (the dashboard has a profile switch), or the owner's own chat
+  message naming the profile ("quick", "profile quick for #123"), read by the prompt hook, which writes an owner
+  `decision` entry; `trickster profile` then accepts within 10 minutes of it. Without proof `trickster profile`
+  refuses and says how. The hook refuses a subagent's call and any shell write to the profile file. A git user name
+  is never proof.
+- **State.** `<stateDir>/profile.json` = `{ clone, stories: { <id>: { profile, at, by } } }`, shared by the clone's
+  worktrees, never in a branch, written only by `trickster profile` (atomic). An unknown name or story id is refused;
+  `--clear [--story <id>]` removes a choice. A story's override ends when its story merges. Every change writes a
+  `profile-set` fact (by, from, to, story), shown by check and merge.
+- **Effective profile** = the strictest of forced, story, clone and the base's default, worked out at merge on the
+  final diff (after the base merge). Forced strict only raises. A choice loosened after a green run never reuses a
+  stricter run's verdict silently.
+- **One source per key.** `prGate.ci` stays the only route switch; the profile's CI knob is `runs` and `required`,
+  both within the generated names. The effective required list is the profile's `required` plus
+  `prGate.requiredChecks`, which keeps only a project's extra names. With `prGate.ci: "local"` the CI knob is ignored.
+  `prGate.testsFirst` off wins over value 9. Forced strict uses the router's risky paths (`routeOf`) plus
+  `trickster.config.json`: no second list.
+- **Schema.** `prGate.profiles` = `{ default, quick|standard|strict: { local, ci: { runs, required }, review } }`, every
+  key optional, defaults from value 4. The config check refuses an unknown profile, `required` outside `runs`, a
+  system the workflow does not generate and an undefined `default`. Read through the base-config loader.
+- **Per route.**
+
+  | Profile  | `ci: "local"`: runs here, merge waits on  | `ci: "github"`: runs here, merge waits on |
+  |----------|--------------------------------------------|-------------------------------------------|
+  | quick    | refused when chosen (value 5), names why   | nothing; Linux                            |
+  | standard | affected lanes; the local gate             | affected test files; Linux                |
+  | strict   | every lane; the local gate                 | every lane; Linux and Windows             |
+
+- **Quick** skips only the tests-first check and the review; the secret scan, lint and audit stay.
+- **Output.** `trickster profile` prints the effective profile, its source (default, clone, story, forced) and its
+  knobs; `trickster profile <name>` prints what got looser and the command that restores it.
+- **Migration.** A `FORMAT` step in `scripts/lib/migrations.js` with its test; this repo's `trickster.config.json` is
+  migrated in the same PR.
 
 5. **One real test run always decides a merge.** With CI off (project or profile), a profile whose local run is
    `none` requires `affected`. A config with neither is refused.
