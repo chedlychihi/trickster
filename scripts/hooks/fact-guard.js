@@ -38,8 +38,17 @@ const FACT = /\bstory\s+(fact|set)\b([^\n]*)/i;
 /** The shell text of a call: `command`, else (a Monitor call: its field is not documented) every string field */
 const commandOf = (toolInput) => (typeof toolInput?.command === "string" ? toolInput.command : Object.values(toolInput || {}).filter((one) => typeof one === "string").join("\n"));
 
+/** Profile files are written by the CLI and prompt hook, never a shell edit (owner or agent). */
+function profileWrite(command) {
+  const text = String(command || "").replace(/\\\r?\n|`\r?\n/g, " ").replace(/["'`]/g, "");
+  const target = /profile(?:\.json|\-decisions\.jsonl)\b/i;
+  const writer = /(?:>>?|\b(?:tee|cp|mv|copy|move|ren|rename|rm|del|truncate|dd|install|ln|set-content|add-content|out-file|copy-item|move-item|rename-item|remove-item|clear-content|new-item|set-item|writeFileSync|appendFileSync|writeFile|appendFile|writeText|writeAllText|writeAllLines|openWrite|write|append|write_text|write_bytes|unlinkSync|renameSync)\b|\bopen(?:Sync)?\s*\([^)]*,\s*[wa+]\b|\b(?:sed|perl)\b.*(?:-[a-z]*i|--in-place))/i;
+  return text.split(/[;|\r\n]|&&/).some((part) => target.test(part) && writer.test(part));
+}
+
 /** The refusal for a command a subagent typed, or null */
 function refusal(command) {
+  if (profileWrite(command)) return "profile files belong to trickster profile and the prompt hook; shell writes to profile.json or profile-decisions.jsonl are refused";
   if (/hook-calls/i.test(String(command || ""))) return "the call log is the hook's: a subagent never writes it";
   // the dashboard's start token opens its owner-only routes (Undo last move, Look OK): a subagent never reads or sends it (#376)
   if (/dashboard\.json|x-trickster-token/i.test(String(command || ""))) return "the dashboard's start token is the owner's: a subagent never reads or sends it";
@@ -57,6 +66,16 @@ function refusal(command) {
     const part = raw.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "");
     const found = FACT.exec(part);
     if (/^\s*echo\b/.test(raw) && !/[`(]/.test(raw)) continue;
+    const profile = /trickster(?:\.(?:exe|cmd|ps1|js))?\s+profile(?=\s|$)(.*)/i.exec(part);
+    if (profile) {
+      const words = profile[1].trim().split(/\s+/).filter(Boolean);
+      let choice = null;
+      for (let at = 0; at < words.length; at++) {
+        if (["--story", "--token"].includes(words[at])) { at++; continue; }
+        if (words[at] === "--clear" || !words[at].startsWith("--")) { choice = words[at]; break; }
+      }
+      if (words.includes("--clear") || (choice && choice !== "strict")) return "only the owner chooses a profile: an agent may only print or choose strict";
+    }
     if (/\bstory\s+retro\s+close\b/i.test(part)) return "a subagent never closes the retro's problems: only the main conversation does (#395)";
     if (/\bstory\s+(undo|restore)\b/i.test(part)) return "a subagent never undoes a move or restores the story list: only the main conversation does (#376)";
     // the owner answers a question (the round-cap one decides a story's fate, #84 Part 0): a subagent never does
@@ -113,7 +132,8 @@ function main() {
     return 0;
   }
   // the pure text check first: a slow git or config step must never let a refused command through
-  const why = input.agent_id ? refusal(commandOf(input.tool_input)) : null;
+  const command = commandOf(input.tool_input);
+  const why = profileWrite(command) ? "profile files belong to trickster profile and the prompt hook; shell writes are refused" : input.agent_id ? refusal(command) : null;
   if (why) {
     process.stderr.write(`Blocked: ${why}. Report the wrong fact in your hand-off; the main conversation repairs it.\n`);
     try { require("../lib/causes").hookCause(input, "fact-guard", why); } catch { process.stderr.write("cause: could not save the cause record\n"); }

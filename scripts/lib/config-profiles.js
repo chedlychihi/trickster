@@ -1,0 +1,35 @@
+// Check profile definitions (#641): optional keys, merged down to each profile's CI keys.
+const NAMES = ["quick", "standard", "strict"];
+const DEFAULTS = {
+  default: "standard",
+  quick: { local: "none", ci: { runs: ["linux"], required: ["linux"] }, review: "none" },
+  standard: { local: "affected", ci: { runs: ["linux", "windows"], required: ["linux"] }, review: "one" },
+  strict: { local: "full", ci: { runs: ["linux", "windows"], required: ["linux", "windows"] }, review: "risky" },
+};
+const choice = (values) => ({ type: "enum", values });
+const object = (keys) => ({ type: "object", keys, required: [] });
+const systems = { type: "array", items: { type: "string", test: (value) => ["linux", "windows"].includes(value), says: "unknown CI system" } };
+const profile = object({ local: choice(["full", "affected", "none"]),
+  ci: object({ runs: systems, required: systems }), review: choice(["none", "one", "risky"]) });
+const SCHEMA = object({ default: choice(NAMES), ...Object.fromEntries(NAMES.map((name) => [name, profile])) });
+
+function withDefaults(raw = {}) {
+  const table = structuredClone(DEFAULTS);
+  table.default = raw.default ?? table.default;
+  for (const name of NAMES) table[name] = { ...table[name], ...structuredClone(raw[name]), ci: { ...table[name].ci, ...structuredClone(raw[name]?.ci) } };
+  return table;
+}
+
+/** Cross-key refusals, after the schema has checked the types. */
+function errors(raw) {
+  const table = withDefaults(raw);
+  const bad = [];
+  for (const name of NAMES) {
+    const { local, ci } = table[name], at = `prGate.profiles.${name}`;
+    for (const system of ci.required) if (!ci.runs.includes(system)) bad.push(`${at}.ci.required: ${system} is outside ci.runs`);
+    if (!ci.runs.length && local === "none") bad.push(`${at}: CI off and local none leave no real test run; choose local affected or full`);
+  }
+  return bad;
+}
+
+module.exports = { NAMES, DEFAULTS, SCHEMA, withDefaults, errors };

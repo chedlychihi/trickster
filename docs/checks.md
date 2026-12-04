@@ -3,6 +3,32 @@
 How a change is checked from a branch to a release. The lanes are the project's own commands (`lanes` in
 `trickster.config.json`); `prGate.ci` chooses the developer's machine (`local`, the default) or GitHub (`github`).
 
+## Choosing a check profile
+
+`trickster profile` prints the effective choice, its source and its knobs. Set a clone-wide choice with
+`trickster profile strict`, or one story with `trickster profile strict --story 123`. `--clear` removes the clone's
+choice; `--clear --story 123` removes only that story's override. The order is story, clone, then the base config's
+`prGate.profiles.default` (`standard`). Choices live in the clone's shared state folder, outside branches.
+A story's override ends when it merges; an unknown hand-edited profile name is reported and uses the default.
+
+The definitions under `prGate.profiles` have these defaults; each key can be changed in the project's base config:
+
+| Profile | Local | CI runs | CI required | Review |
+|---------|-------|---------|-------------|--------|
+| quick | none | linux | linux | none |
+| standard | affected | linux, windows | linux | one |
+| strict | full | linux, windows | linux, windows | risky |
+
+A choice looser than the default needs owner proof: say `standard` or `profile standard for #123` in chat, then run
+the matching command within ten minutes; or supply the dashboard's start token with `--token <t>`. The chat choice
+authorizes only its named profile and scope. A clone choice needs a message without a story number. A stricter
+choice needs no proof. Agents can print or choose `strict`; shell edits of either profile state file are refused.
+`quick` is refused when `prGate.ci` is `local`. A profile with CI off and local `none` is invalid.
+
+Updates write the defaults and announce that `standard` selects affected local tests instead of a full run; setting
+`prGate.profiles.default` to `strict` restores the full definition. Part b1 stores choices and records effective
+changes as `profile-set` facts. Gates and the dashboard do not read these choices yet; current checks still apply.
+
 ## PR checks
 
 - `trickster check` plans the lanes from the files the branch changed (a lane runs when one of its `files` globs

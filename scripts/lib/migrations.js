@@ -63,6 +63,13 @@ const MIGRATIONS = [{
   // glob: false (an older file read before its update): the lanes stay lists, so an approved list lane keeps its test-path rule until `update` globs it
   config: (raw, { glob = true } = {}) => (Array.isArray(raw.lanes) ? { ...raw, lanes: glob ? raw.lanes.map((lane) => globLane(lane, raw.lanes)) : raw.lanes, heavySlots: raw.heavySlots ?? 2 } : raw),
   state: (dir) => require("../story/migrate-workflow").migrateWorkflow(dir),
+}, {
+  // Check profiles (#641 b1): existing projects select standard; the CI route stays as it was.
+  to: 9,
+  notice: (raw) => (Object.hasOwn(raw.prGate || {}, "profiles") ? null
+    : 'check profile is now standard: local affected instead of full; set prGate.profiles.default to "strict" to restore the full run'),
+  config: (raw) => (Object.hasOwn(raw.prGate || {}, "profiles") ? raw
+    : { ...raw, prGate: { ...raw.prGate, profiles: structuredClone(require("./config-profiles").DEFAULTS) } }),
 }];
 
 const lanesOf = (raw) => (Array.isArray(raw.lanes) ? raw.lanes.filter((lane) => typeof lane?.command === "string" && Array.isArray(lane.files) && !lane.testGlob) : []);

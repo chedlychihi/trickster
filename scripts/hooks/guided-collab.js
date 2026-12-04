@@ -69,7 +69,7 @@ function recordTranscript(payload) {
     map[payload.cwd] = { session: String(payload.session_id || ""), path: payload.transcript_path, at: new Date().toISOString() };
     // the 50 newest cwds: worktrees come and go
     require("../lib/artifacts").writeJson(file, Object.fromEntries(Object.entries(map).sort((a, b) => String(b[1]?.at).localeCompare(String(a[1]?.at))).slice(0, 50)));
-  } catch { /* no state folder: learn falls back to the folders */ }
+  } catch (error) { process.stderr.write(`transcript path not recorded: ${error.message}\n`); }
 }
 
 /** The context to add for a prompt, or null */
@@ -132,6 +132,13 @@ function main() {
   recordTranscript(payload);
   // a missing or non-string prompt is no owner's prompt: it keeps Away and awayEndedAt (docs/specs/one-away-mode.md, value 5)
   const user = typeof payload?.prompt === "string" && !notTheUser(payload.prompt);
+  if (user && !payload.agent_id && !process.env.TRICKSTER_AGENT) {
+    try {
+      const root = process.env.CLAUDE_PROJECT_DIR || payload.cwd || process.cwd();
+      const dir = require("../lib/main-checkout").stateDir(root);
+      if (dir) require("../lib/profile").recordDecision(dir, payload.prompt);
+    } catch (error) { process.stderr.write(`profile decision not recorded: ${error.message}\n`); }
+  }
   const additionalContext = [reloadLine(payload?.session_id), user ? endedLine() : null, user && endAway(payload?.prompt) ? BACK_CONTEXT : null, user ? promptContext(payload?.prompt) : null, user && CORRECTION.test(String(payload?.prompt || "")) ? CORRECTION_CONTEXT : null, user ? require("./context-size").warningLine(payload, process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) : null].filter(Boolean).join("\n") || null;
   const systemMessage = setupLines(payload);
   if (additionalContext || systemMessage) process.stdout.write(JSON.stringify({ ...(additionalContext ? { hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext } } : {}), ...(systemMessage ? { systemMessage } : {}) }));

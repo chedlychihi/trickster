@@ -124,6 +124,9 @@ Both change safety gates, so both run on the risky chain.
 
 Specced 03-12 from the owner's Q&A. 05-12: values 2, 3, 4 and 7 changed by the owner (per-clone setting plus per-story
 override; both CI systems run, one required). Part (b) is built first, in parallel with #656 (CI runs the tests); part
-(a) shrinks to "an approval survives a docs-only commit" (#651 already re-runs only the lanes that changed). Not built.
+(a) shrinks to "an approval survives a docs-only commit" (#651 already re-runs only the lanes that changed).
 
-Part b1 (profile keys, migration step 9, `trickster profile`, owner proof, effective rule; no gate reads it yet): tests first: 9170bea.
+Part b1 built: profile keys, migration step 9, `trickster profile`, owner proof and the effective rule; tests first:
+9170bea. Choices are saved per clone or story; agents can print or choose strict. No gate or dashboard reads the
+profile yet (b2/b3); merged-story overrides expire when read, and forced strict at the gate remains for b2/b3. Part (a)
+remains unbuilt.

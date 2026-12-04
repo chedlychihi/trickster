@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 9,
   "trickster": "dev",
   "channel": "dev",
   "project": {
@@ -369,7 +369,49 @@
   "prGate": {
     "requiredChecks": [
       "test (ubuntu-latest)"
-    ]
+    ],
+    "profiles": {
+      "default": "standard",
+      "quick": {
+        "local": "none",
+        "ci": {
+          "runs": [
+            "linux"
+          ],
+          "required": [
+            "linux"
+          ]
+        },
+        "review": "none"
+      },
+      "standard": {
+        "local": "affected",
+        "ci": {
+          "runs": [
+            "linux",
+            "windows"
+          ],
+          "required": [
+            "linux"
+          ]
+        },
+        "review": "one"
+      },
+      "strict": {
+        "local": "full",
+        "ci": {
+          "runs": [
+            "linux",
+            "windows"
+          ],
+          "required": [
+            "linux",
+            "windows"
+          ]
+        },
+        "review": "risky"
+      }
+    }
   },
   "codex": {
     "enabled": true
