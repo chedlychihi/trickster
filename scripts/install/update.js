@@ -89,7 +89,8 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync } =
   if (!isRelease(VERSION) && raw.channel !== "dev") refuse(`trickster ${VERSION} is a dev version and ${CONFIG_FILE} channel is ${raw.channel ?? "release"} (the default): a release project moves to releases only; set "channel": "dev" to take dev versions. Nothing changed.`);
   const stateName = raw.state?.dir ?? ".trickster";
   if (!isInside(stateName)) refuse(`${CONFIG_FILE}: state.dir must be a relative folder inside the main checkout`);
-  const usable = withDefaults(repairPlaybooks(raw, where.top).config); // a refused path counts as its default (REPAIRS saves that)
+  const repaired = repairPlaybooks(raw, where.top);
+  const usable = withDefaults(repaired.config); // a refused path counts as its default; both update paths save the reset
   playbooks(where.top, usable); // an unsafe default is refused before recovery, staging or config writes
   const state = path.join(where.main, stateName);
   if (recoverRunning(state, configFile, out)) return updateNow(root, { source, out, rename }); // from the restored config
@@ -99,6 +100,11 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync } =
   const from = dev ? devVersion(state) ?? VERSION : /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(raw.trickster) ? raw.trickster : VERSION;
   const moveCurrent = () => { if ((raw.channel ?? "release") === "dev") writeJson(path.join(state, "pkg", CURRENT), { version: VERSION, at: new Date().toISOString() }); };
   if (goBack(state, readJson(path.join(state, MARKER), {}), out) && verifyCopy(state, VERSION).version === VERSION && (dev || from === VERSION)) {
+    if (repaired.notice) {
+      writeJson(configFile, repaired.config); // save before creating a default; a failed save must create nothing
+      out(`notice: ${repaired.notice}`);
+      out(`On trickster ${VERSION} again: commit ${CONFIG_FILE} in a PR (the other clone runs update after it merges).`);
+    }
     for (const { file } of playbooks(where.top, usable, { create: true })) out(`Created ${file}: commit this project's playbook`);
     prepareSettings(where.top, VERSION, raw.channel)();
     moveCurrent();
