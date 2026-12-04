@@ -209,6 +209,7 @@ async function main(args, cwd = process.cwd()) {
   try {
     clearStaleRefs(ctx.root);
     t.gate = baseGate(ctx.root, base);
+    if (t.gate.config.prGate.ci === "github") throw new Error("The github merge train is not available yet; merge one at a time with merge <pr>");
     t.dev = t.gate.config.channel === "dev";
     const open = ghJson(["pr", "list", "--repo", repo, "--state", "open", "--base", base, "--json", `${PR_FIELDS},createdAt`, "--limit", "100"], { cwd: ctx.root }) || [];
     const candidates = [];
