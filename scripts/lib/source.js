@@ -14,8 +14,8 @@ function versionBytes(bytes) {
   try {
     const json = JSON.parse(bytes.toString("utf8"));
     if (typeof json?.version === "string") return JSON.stringify({ ...json, version: "" });
-  } catch { /* Invalid version files count byte for byte. */ }
-  return bytes;
+    return bytes;
+  } catch { /* Invalid version files count byte for byte. */ return bytes; }
 }
 
 /** relevant(file): repository paths to count; untracked env files are omitted, tracked env files use blob ids. */
