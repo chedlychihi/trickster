@@ -10,7 +10,9 @@ retained lane keys independently. Keys cover the whole lane entry, declared cont
 Node major and platform; version-only edits keep test lanes green. Config changes select changed lane entries, with
 the base's commands at the gate. Approval still precedes reuse; old unkeyed records reuse nothing. Review fixes force
 all lanes for unlisted config changes, count plugin metadata and submodule ids, and keep diff reuse from saving keys
-for unrun manifests. Forced lanes always run; changed gate content drops evidence without refusing the merge.
+for unrun manifests. Forced lanes reuse only identical full source with version strings blanked, including retries
+and the dev Version commit. Approval refusals precede planning a release run, and checks without a linked UI story
+omit screenshots. Changed gate content drops evidence without refusing the merge.
 
 One Away mode (#448, [spec](docs/specs/one-away-mode.md) part 1): Night is a way into Away, not a mode. `trickster.mode away` with no `awayUntil` is open-ended up to 24 h from `trickster.awayStarted`; after that ceiling, merge, approve and `dashboard --restart` wait for the owner's next prompt. Only a whole-message "back", "stop away" or "normal mode" ends Away (a missing or non-string prompt keeps it); the refusals name the three phrases, the hand exit and the end time; session start says "Away is on since <time>"; fact-guard covers `awayStarted` and a subagent's Write|Edit of `.git/config`.
 Usage pacing and Inbox expiry (#449, [spec](docs/specs/one-away-mode.md) Part 3): `modes.usageCap` (default 85) holds new builds, test-writers and Codex jobs at that percent of the weekly limit, in every mode ("paused at <n>% weekly usage"); an Inbox idea untouched for `findings.inboxDays` days is declined, "untouched for <n> days".

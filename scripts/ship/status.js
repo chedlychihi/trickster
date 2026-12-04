@@ -3,6 +3,7 @@ const path = require("node:path");
 const { createHash } = require("node:crypto");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { retainLanes } = require("../lib/retention");
+const { sourceVersion } = require("../lib/source");
 const { fingerprint: contentOf } = require("../lanes/cache");
 const { ghJson } = require("../lib/gh");
 const { requireRepo, git } = require("./context");
@@ -43,10 +44,11 @@ function greenLanes(ctx, sha, lanes, { root, keys } = {}) {
 /** Newest matching evidence per lane, across every retained sha. File-less steps require the same tree. */
 function findGreens(ctx, sha, lanes, { root = ctx.root, forced = [] } = {}) {
   const keys = keysOf(ctx, lanes, root), tree = git(root, "rev-parse", "HEAD^{tree}"), found = new Map();
+  const versionTree = forced.length ? sourceVersion(root, { blankVersion: true }).fingerprint : null;
   for (const entry of Object.values(greens(ctx)).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))) {
     for (const lane of greenLanes(ctx, entry.sha, lanes, { root, keys })) {
       if (found.has(lane.name)) continue;
-      if (forced.includes(lane.name)) continue;
+      if (forced.includes(lane.name) && entry.versionTree !== versionTree) continue;
       if ((!lane.files?.length || ["local-check", "screenshot"].includes(lane.name)) && entry.tree !== tree) continue;
       found.set(lane.name, entry);
     }
@@ -66,12 +68,13 @@ function reusableTree(ctx, sha, lanes, { root = ctx.root } = {}) {
 /** Atomic read/merge/write keeps a concurrent save's unrelated lanes. Partial evidence never certifies a sha. */
 function save(ctx, sha, lanes, { root = ctx.root, complete = true, keys, reusedFrom = {} } = {}) {
   const laneKeys = root ? keysOf(ctx, lanes, root) : {};
+  const versionTree = root ? sourceVersion(root, { blankVersion: true }).fingerprint : undefined;
   const stable = lanes.filter((lane) => !keys || keys[lane.name] === laneKeys[lane.name]);
   const tree = root ? git(root, "rev-parse", `${sha}^{tree}`)
     : git(path.dirname(ctx.trust), "--git-dir", path.dirname(ctx.trust), "rev-parse", `${sha}^{tree}`);
   let entry;
   withLock(checkFile(ctx), () => {
-    const all = greens(ctx), old = !complete && all[sha];
+    const all = greens(ctx), old = !complete && all[sha]?.versionTree === versionTree && all[sha];
     const evidence = { ...old?.laneKeys };
     for (const lane of stable) {
       delete evidence[lane.name];
@@ -79,7 +82,7 @@ function save(ctx, sha, lanes, { root = ctx.root, complete = true, keys, reusedF
       const from = reusedFrom[lane.name];
       if (laneKeys[lane.name] && (!from || all[from]?.laneKeys?.[lane.name] === laneKeys[lane.name])) evidence[lane.name] = laneKeys[lane.name];
     }
-    entry = { sha, tree, complete: complete && stable.length === lanes.length, at: new Date().toISOString(),
+    entry = { sha, tree, versionTree, complete: complete && stable.length === lanes.length, at: new Date().toISOString(),
       lanes: [...new Set([...(old?.lanes || []), ...stable.map((lane) => lane.name)])],
       laneKeys: evidence,
       fingerprints: { ...old?.fingerprints, ...Object.fromEntries(stable.map((lane) => [lane.name, entryKey(lane, ctx.config?.env?.pass || [])])) } };
@@ -105,7 +108,10 @@ function invalidate(ctx, sha, lanes, { root = ctx.root, keys } = {}) {
   const red = lanes && (keys || keysOf(ctx, lanes, root));
   withLock(checkFile(ctx), () => {
     const file = readJson(checkFile(ctx), null), all = greens(ctx);
-    if (!lanes) delete all[sha];
+    if (!lanes) {
+      if (!Object.hasOwn(all, sha)) return;
+      delete all[sha];
+    }
     else for (const entry of Object.values(all)) {
       const drop = lanes.filter((lane) => red[lane.name] && entry.laneKeys?.[lane.name] === red[lane.name]).map((lane) => lane.name);
       if (!drop.length) continue;

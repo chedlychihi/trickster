@@ -175,7 +175,10 @@ async function runGate(ctx, gate, pr, { local = false, reuseFrom } = {}) {
       const content = sourceVersion(dir), keys = Status.keysOf(certified, lanes, dir);
       const found = content.dirty ? new Map() : Status.findGreens(certified, commit, lanes, { root: dir, forced: plan.forced });
       const reusedFrom = {};
-      if (behind) for (const name of plan.forced || []) behind.why.set(name, "forced lane");
+      if (behind) for (const name of plan.forced || []) {
+        if (found.has(name)) { behind.why.delete(name); behind.reusedFrom[name] = found.get(name).sha; }
+        else behind.why.set(name, "forced lane");
+      }
       if (behind) for (const lane of lanes.filter((one) => !one.files?.length && !found.has(one.name)))
         behind.why.set(lane.name, "no green check on the same tree");
       if (behind) {

@@ -135,20 +135,46 @@ test("a changed gate worktree saves nothing and does not refuse the merge", T, (
   assert.deepEqual(Object.keys(entries(p)), []);
 });
 
-test("a forced lane never reuses a saved whole-sha certificate at the gate", T, (t) => {
+test("a forced lane reuses a saved whole-sha certificate with identical full source at the gate", T, (t) => {
   const p = gating(t), sha = p.commit("uncovered.txt", "fallback must run");
   savedGreen(p, sha, ["B"]); p.publish();
   const done = p.merge(); assert.equal(done.status, 0, p.say(done));
-  assert.deepEqual(p.ran(), ["B"]);
+  assert.deepEqual(p.ran(), []);
 });
 
-test("a forced lane never reuses across a version-only tree change", T, (t) => {
+test("a forced lane reuses across a version-only tree change", T, (t) => {
   const p = fixture(t);
   const parent = commit(p, "package.json", '{"version":"1.0.0"}');
   savedGreen(p, parent, ["B"]);
   const sha = commit(p, "package.json", '{"version":"1.0.1"}');
   const config = loadConfig(p.wt);
   const found = Status.findGreens({ root: p.wt, trust: p.trust, config }, sha, config.lanes, { forced: ["B"] });
+  assert.equal(found.has("B"), true);
+});
+
+test("a forced fallback lane reuses its stable green on a check retry", T, (t) => {
+  const p = fixture(t); seed(p);
+  commit(p, "uncovered.txt", "fallback must run once");
+  const first = check(p); assert.equal(first.status, 0, say(first));
+  const again = check(p); assert.equal(again.status, 0, say(again));
+  assert.equal(count(p, "B"), 1);
+});
+
+test("a forced lane runs when full source changed outside its own files", T, (t) => {
+  const p = fixture(t); seed(p);
+  commit(p, "uncovered.txt", "first");
+  const first = check(p); assert.equal(first.status, 0, say(first));
+  commit(p, "uncovered.txt", "second");
+  const again = check(p); assert.equal(again.status, 0, say(again));
+  assert.equal(count(p, "B"), 2);
+});
+
+test("a forced lane cannot reuse keyed evidence without a full-source fingerprint", T, (t) => {
+  const p = fixture(t), sha = commit(p, "uncovered.txt", "fallback must run");
+  const entry = savedGreen(p, sha, ["B"]);
+  delete entry.versionTree;
+  put(p.trust, "checks.json", JSON.stringify({ ...entry, greens: { [sha]: entry } }));
+  const found = Status.findGreens({ root: p.wt, trust: p.trust, config: loadConfig(p.wt) }, sha, loadConfig(p.wt).lanes, { forced: ["B"] });
   assert.equal(found.has("B"), false);
 });
 

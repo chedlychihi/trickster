@@ -81,7 +81,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
   let names = [], code = 1, certified = false, stopped = false, reason, results = [];
   try {
     const base = opts.base || ctx.config.branches.base;
-    const files = opts.lane ? [] : changedFiles(ctx.root, base);
+    let files = opts.lane || opts.all ? [] : changedFiles(ctx.root, base);
     const plan = makePlan(ctx.config, files, { ...opts, configLanes: configChanges(ctx.root, base, ctx.config) });
     const unapproved = unapprovedLanes(ctx, { ...opts, plan });
     if (unapproved.length) {
@@ -98,11 +98,14 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     plan.lanes = plan.lanes.map((lane) => require("./globs").expandLane(ctx.root, lane));
     names = plan.lanes.map((lane) => lane.name);
     if (plan.docsOnly) console.log("docs-only plan: no lanes");
+    if (opts.all) files = changedFiles(ctx.root, base);
     if (!opts.lane && !cheapGates(ctx, files, opts)) return { code, sha: before.sha, lanes: names };
     const custom = !opts.lane && !plan.docsOnly && !DEFAULT_CHECK.test(ctx.config.prGate.localCheck);
     const checked = [...plan.lanes];
     const localLane = { name: "local-check", command: localCheck };
-    const shotLane = !opts.lane && !plan.docsOnly && ctx.config.ui?.screenshotLane
+    const shotStory = !opts.lane && !plan.docsOnly && ctx.config.ui?.screenshotLane
+      ? linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch }) : null;
+    const shotLane = shotStory?.story
       ? { ...ctx.config.ui, name: "screenshot", command: screenshotCommand(ctx.config.ui) } : null;
     if (custom) checked.push(localLane);
     if (shotLane) checked.push(shotLane);
@@ -113,14 +116,17 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     const green = (result) => result?.status === "green" || result?.status === "skipped" && /^(?:reused green of |cached)/.test(result.reason || "");
     const remember = (lane, result) => {
       if (result.status === "red") Status.invalidate(ctx, before.sha, [lane], { keys });
-      else if (green(result) && !before.dirty && !opts.lane && !sourceVersion(ctx.root).dirty
-        && source(ctx.root).sha === before.sha) Status.save(ctx, before.sha, [lane], { root: ctx.root, complete: false, keys });
+      else if (green(result) && !before.dirty && !opts.lane) {
+        const after = sourceVersion(ctx.root);
+        if (!after.dirty && after.commit === content.commit && after.fingerprint === content.fingerprint)
+          Status.save(ctx, before.sha, [lane], { root: ctx.root, complete: false, keys });
+      }
     };
     const handlers = {};
     if (custom) handlers[localLane.name] = (signal) => runLane(ctx.root, localLane, { trust: ctx.trust, pass: ctx.config.env.pass,
       env: shortTempEnv(process.env, { enabled: ctx.config.runtime.shortTemp }), keep: ["TRICKSTER_HEAVY_HELD"], signal });
     if (shotLane) handlers[shotLane.name] = async () => {
-      const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });
+      const { store, story } = shotStory;
       const shots = await screenshotLane(ctx, store, story, { base });
       return { status: "skipped", reason: "no screenshots required", ...shots, name: "screenshot", seconds: 0 };
     };

@@ -40,6 +40,7 @@ function project(t, { config = minimalConfig() } = {}) {
   git("config", "user.email", "t@example.com");
   git("config", "user.name", "t");
   git("config", "commit.gpgsign", "false");
+  git("config", "core.autocrlf", "false"); // gate worktrees must check out the same bytes the fixture writes
   if (config !== null) fs.writeFileSync(path.join(main, "trickster.config.json"), config);
   fs.writeFileSync(path.join(main, ".gitignore"), ".trickster/\n");
   git("add", "-A");
