@@ -199,3 +199,41 @@ test("Pin move: update names and leaves an absent or hand-edited workflow", slow
     assert.deepEqual(fs.existsSync(p.flow) ? fs.readFileSync(p.flow) : null, before);
   });
 });
+
+function checkoutCRLF(p) {
+  p.git("config", "core.autocrlf", "true");
+  p.git("-c", "core.autocrlf=true", "add", "--", FLOW);
+  p.git("commit", "-qm", "generated workflow");
+  fs.unlinkSync(p.flow);
+  p.git("-c", "core.autocrlf=true", "checkout", "--", FLOW);
+  const bytes = fs.readFileSync(p.flow);
+  assert.match(bytes.toString(), /\r\n/);
+  return bytes;
+}
+
+test("setup treats a committed workflow checked out with autocrlf=true as identical", slow, (t) => {
+  const p = generated(t), before = checkoutCRLF(p);
+  fs.utimesSync(p.flow, 1000000000, 1000000000);
+  const stamp = fs.statSync(p.flow).mtimeMs;
+  const done = setup(p);
+  assert.equal(done.status, 0, done.text);
+  assert.deepEqual(fs.readFileSync(p.flow), before);
+  assert.equal(fs.statSync(p.flow).mtimeMs, stamp);
+});
+
+test("update rewrites the pin of a committed workflow checked out with autocrlf=true", slow, (t) => {
+  const p = aged(t);
+  checkoutCRLF(p);
+  const done = cli(p.main, ["update"]);
+  assert.equal(done.status, 0, done.stdout + done.stderr);
+  assert.equal(fs.readFileSync(p.flow, "utf8").replace(/\r\n/g, "\n"), p.fresh);
+});
+
+test("restoring a rewritten CRLF workflow preserves its original checkout bytes", slow, (t) => {
+  const p = aged(t), before = checkoutCRLF(p);
+  const workflow = require("../scripts/install/ci-file").update(p.main, read(p.config), () => {});
+  workflow.save(p.commit);
+  assert.equal(fs.readFileSync(p.flow, "utf8"), p.fresh);
+  workflow.restore();
+  assert.deepEqual(fs.readFileSync(p.flow), before);
+});

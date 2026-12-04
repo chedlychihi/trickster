@@ -197,9 +197,10 @@ test("merge on github: a CI workflow that differs from the generated one, or a l
   });
 });
 
-test("merge on github: a base holding exactly the generated workflow merges", slow, (t) => {
+test("merge on github: a generated workflow and untouched base matrix names or required job ids merge", slow, (t) => {
   assert.ok(flowText(), `setup wrote no ${FLOW}`);
-  const p = hosted(t);
+  const text = OTHER.replace("  lint:", "  check:\n    name: docs (${{ matrix.v }})");
+  const p = hosted(t, { base: { ".github/workflows/docs.yml": text } });
   merged(p, p.merge());
   assert.deepEqual(p.ran(), [], "no localGate");
 });

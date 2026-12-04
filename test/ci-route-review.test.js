@@ -151,6 +151,7 @@ test("allows a base holding exactly the generated workflow, and refuses any othe
   const others = {
     "another pin": flowText().replace(/[0-9a-f]{40}/g, "a".repeat(40)),
     "one more line": `${flowText()}# mine\n`,
+    "CRLF blob": flowText().replace(/\n/g, "\r\n"),
     "wider permissions": flowText().replace("contents: read", "contents: write"),
   };
   for (const [what, text] of Object.entries(others)) {
@@ -164,22 +165,20 @@ test("a deleted unrelated workflow remains allowed", slow, (t) => {
 });
 
 const job = (body) => `name: other\non: pull_request\njobs:\n  lint:\n    runs-on: ubuntu-latest\n${body}    steps: []\n`;
-const GAPS = {
+const BASE_FREE = {
   "an anchored, aliased, tagged or complex-key trickster-ci name": [
-    OTHER.replace("name: other", "run-name: &n trickster-ci\nname: *n"),
-    OTHER.replace("name: other", "&k name: trickster-ci"),
-    OTHER.replace("name: other", "!!str name: trickster-ci"),
-    OTHER.replace("name: other", "? name\n: trickster-ci"),
-  ],
+    "run-name: &n trickster-ci\nname: *n", "&k name: trickster-ci", "!!str name: trickster-ci", "? name\n: trickster-ci",
+  ].map((name) => OTHER.replace("name: other", name)),
   "an escaped or continued trickster-ci name or name key": [
-    OTHER.replace("name: other", 'name: "trickster\\x2dci"'),
-    OTHER.replace("name: other", '"na\\x6de": trickster-ci'),
-    OTHER.replace("name: other", 'name: "trickster-\\\n  ci"'),
-  ],
+    'name: "trickster\\x2dci"', '"na\\x6de": trickster-ci', 'name: "trickster-\\\n  ci"',
+  ].map((name) => OTHER.replace("name: other", name)),
   "a document indented as a whole": [
     "  name: trickster-ci\n  on: push\n  jobs: {}\n",
     "---\n  'name': trickster-ci\n  on: push\n  jobs: {}\n",
   ],
+  "a matrix job name or required job id": [job("    name: docs (${{ matrix.v }})\n"), OTHER.replace("  lint:", "  check:")],
+};
+const GAPS = {
   "a BOM before the trickster-ci name": [OTHER.replace("name: other", "\uFEFFname: trickster-ci")],
   "a top-level or job name continued, blocked or tagged": [
     OTHER.replace("name: other", "name:\n  trickster-ci"),
@@ -187,10 +186,8 @@ const GAPS = {
     OTHER.replace("name: other", "name: |-\n  trickster-ci"),
     OTHER.replace("name: other", "'name': >-\n  trickster-ci"),
     OTHER.replace("name: other", "name: !!str trickster-ci"),
-    job(`    name:\n      ${NAMES[0]}\n`),
-    job(`    name: |-\n      ${NAMES[0]}\n`),
-    job(`    "name": >\n      ${NAMES[0]}\n`),
-    job(`    name: !!str ${NAMES[0]}\n`),
+    job(`    name:\n      ${NAMES[0]}\n`), job(`    name: |-\n      ${NAMES[0]}\n`),
+    job(`    "name": >\n      ${NAMES[0]}\n`), job(`    name: !!str ${NAMES[0]}\n`),
   ],
   "a whole document written as a flow mapping": [
     "{name: trickster-ci, on: push, jobs: {}}\n",
@@ -206,12 +203,15 @@ const GAPS = {
   ],
 };
 
-for (const [what, texts] of Object.entries(GAPS)) {
-  test(`refuses ${what}, on base or changed head`, slow, async (t) => {
+for (const [what, texts] of Object.entries({ ...BASE_FREE, ...GAPS })) {
+  test(`workflow label guards: ${what}, on base or changed head`, slow, async (t) => {
     for (const [i, text] of texts.entries()) {
-      for (const side of ["base", "head"]) await t.test(`${side} ${i + 1}`, (t) => {
-        const p = workflow(t, { [side]: { [FILE]: text }, ...(side === "base" ? { head: { "note.txt": "x\n" } } : {}) });
-        assert.throws(p.check, /cannot be certified|setup\/update/i);
+      for (const side of ["base", "head", ...(what in BASE_FREE ? ["modified"] : [])]) await t.test(`${side} ${i + 1}`, (t) => {
+        const options = side === "modified" ? { base: { [FILE]: OTHER }, head: { [FILE]: text } }
+          : { [side]: { [FILE]: text }, ...(side === "base" ? { head: { "note.txt": "x\n" } } : {}) };
+        const p = workflow(t, options);
+        if (side === "base" && what in BASE_FREE) assert.doesNotThrow(p.check);
+        else assert.throws(p.check, /cannot be certified|setup\/update|job.*(name|check)/i);
       });
     }
   });

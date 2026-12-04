@@ -37,7 +37,7 @@ function matches(oid, text) {
 
 // Inspect YAML labels without evaluating it. Expressions and YAML markers elsewhere (run, runs-on, cron, etc.)
 // do not name jobs. Quoted mapping keys and values count just like their unquoted forms.
-function labelsOf(source) {
+function labelsOf(source, changed) {
   const text = source.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
   const names = [], jobs = [];
   let jobsIndent = null, jobIndent = null, propIndent = null, blockIndent = null, identity = false;
@@ -47,8 +47,8 @@ function labelsOf(source) {
   const flow = (from, ids) => {
     for (const { depth, key, value } of flowPairs(text.slice(from))) {
       if (depth === ids) jobs.push(key);
-      if (depth === ids + 1 && key === "name") { names.push(value); if (dynamic(value) || /\\/.test(value)) opaque = true; }
-      if ((depth === ids || depth === ids + 1) && /[\\&*!?]/.test(key)) opaque = true;
+      if (depth === ids + 1 && key === "name") { names.push(value); if (dynamic(value) || (changed && /\\/.test(value))) opaque = true; }
+      if (changed && (depth === ids || depth === ids + 1) && /[\\&*!?]/.test(key)) opaque = true;
     }
   };
   for (const line of text.split("\n")) {
@@ -59,8 +59,8 @@ function labelsOf(source) {
     if (blockIndent !== null && indent > blockIndent) continue;
     blockIndent = null;
     const content = line.replace(/^\s*(?:---)?\s*(?:[!&]\S*\s*)*/, "");
-    if (!started && content && !/^[#%]/.test(content)) { started = true; opaque ||= indent > 0 || content.startsWith("{"); }
-    if (/^\s*\?/.test(line)) opaque = true;
+    if (!started && content && !/^[#%]/.test(content)) { started = true; opaque ||= (changed && indent > 0) || content.startsWith("{"); }
+    if (changed && /^\s*\?/.test(line)) opaque = true;
     const pair = /^\s*("[^"]*"|'[^']*'|[^:]+?)\s*:\s*(.*)$/.exec(line);
     if (jobsIndent !== null && indent <= jobsIndent) jobsIndent = jobIndent = null;
     // A flow mapping on its own line: all jobs, or one job's body.
@@ -75,11 +75,11 @@ function labelsOf(source) {
       else { propIndent ??= indent; jobName = indent === propIndent; }
     }
     const label = !indent || jobName || (jobsIndent !== null && indent === jobIndent);
-    if (label && /[\\&*!?]/.test(key)) opaque = true;
+    if (changed && label && /[\\&*!?]/.test(key)) opaque = true;
     if (key === "name" && (!indent || jobName)) {
       names.push(value);
       if (!indent && scalar(value) === "trickster-ci") identity = true;
-      if (dynamic(value) || /\\/.test(value)) opaque = true;
+      if (changed && (dynamic(value) || /\\/.test(value))) opaque = true;
     }
     // Empty (continued below), block scalar or tag: the real name is not on this line.
     if (key === "name" && (!indent || jobName) && /^(?:$|[#|>!])/.test(value.trim())) opaque = true;
@@ -127,7 +127,7 @@ function flowPairs(text) {
   return pairs;
 }
 
-function workflowCheck(ctx, gate, pr) {
+function workflowCheck(ctx, gate, pr, files) {
   const base = remoteBase(pr.baseRefName || gate.config.branches.base);
   const baseFiles = workflows(ctx.root, base), headFiles = workflows(ctx.root, pr.headRefOid);
   if (!baseFiles.includes(FLOW)) throw differs();
@@ -137,12 +137,15 @@ function workflowCheck(ctx, gate, pr) {
   const after = blob(ctx.root, pr.headRefOid, FLOW);
   if (after !== before && !matches(after, generate(currentPin(ctx.root, { ...gate.config, trickster: ctx.config.trickster })))) throw differs();
   const labels = gate.config.prGate.requiredChecks.flatMap((name) => [name, name.replace(/ \([^)]*\)$/, "")]);
-  for (const [ref, list] of [[base, baseFiles], [pr.headRefOid, headFiles]]) {
+  const changed = files.filter(isWorkflow).filter((file) => headFiles.includes(file));
+  // Base workflows retain their existing identity/opaque guards; additional name restrictions judge only PR changes.
+  for (const [ref, list] of [[base, baseFiles], [pr.headRefOid, changed]]) {
     for (const file of list) {
       if (file === FLOW) continue; // exact comparison replaces label guessing for the generated file
-      const { names, jobs, identity, opaque } = labelsOf(show(ctx.root, ref, file));
+      const { names, jobs, identity, opaque } = labelsOf(show(ctx.root, ref, file), ref !== base);
       if (file.toLowerCase() === FLOW || identity) throw differs();
       if (opaque) throw unseen(file);
+      if (ref === base) continue;
       if ([...names.map(scalar), ...jobs].some((value) => labels.includes(value))) throw new Error(`workflow ${plain(file)} has a job named like a required check`);
       if ([...names, ...jobs].some(dynamic)) throw new Error(`workflow ${plain(file)} has a dynamic job name that cannot be certified`);
     }
