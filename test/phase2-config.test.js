@@ -262,7 +262,7 @@ test("source: .env and .env.* files are never read, tracked or not", (t) => {
   for (const name of [".env", ".env.local", path.join("app", ".env.test")]) fs.writeFileSync(path.join(p.wt, name), "TOKEN=secret");
   const after = sourceVersion(p.wt);
   assert.equal(sameSource(before, after), true, "a changed .env file changes nothing");
-  assert.equal(after.dirty, false);
+  assert.equal(after.dirty, true, "an edited tracked .env file makes the tree dirty");
   fs.writeFileSync(path.join(p.wt, ".envrc-notes.md"), "x"); // only .env and .env.<suffix> are left out
   assert.equal(sameSource(before, sourceVersion(p.wt)), false);
 });
