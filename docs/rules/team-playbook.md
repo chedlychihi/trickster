@@ -1,0 +1,56 @@
+# Team playbook
+
+The rules every session of trickster's own development follows, the same for every person, clone and agent. One line per
+rule; a correction lands here (or in its own rule file) the same turn (rule `playbook-loop`). `CLAUDE.md` holds the
+rest. Owner-only workflow: the owner playbook.
+
+## Looks and wording
+
+- A story is written `#<id> (<short title>)`, a pull request `PR #<n>`, never a bare number, also in lists, recaps and questions.
+- A status line starts with a bold state and names the story; no commit shas or agent ids.
+- The dashboard is desktop only: no narrow or mobile drafts, shots, CSS or tests.
+- Screen work: compare with the target pictures first (measured side by side), settle every difference in one Q&A round, then build once.
+- A visual-only fix (CSS, layout, colour) is checked by its screenshot against the target, not by CSS unit tests; one agent builds it, one review at the end.
+
+## Specs and features
+
+- A risky card (hook, parser, gate) lists its threat classes and gets spec and failing tests read by the security reviewer first.
+- One review round per review (spec and code); its fixes are checked by the next stage. A finding a spec Decision sends to Known limits is no fix round.
+- Unattended (Away): leftovers with a recommended fix are settled as decisions the same night; only a pure taste choice waits.
+
+- One feature in flight unless the owner accepts more (each on its own branch, no shared files); never a PR on another open PR.
+- A flow a person uses (install, update, the dashboard, a command) gets one real run before it counts as done: from the tag, through Claude Code, in a fresh repo for an install. Tests through a fake terminal never replace it.
+- Reviews also check the spec against how comparable tools do it.
+- The spec's `## Status` changes in the same PR as the code; `README.md` only for what a user does, history in `CHANGELOG.md`. `docs/specs/trickster.md` is at 800 lines: no net line (details in the change's own spec).
+
+## Stories
+
+- Workflow problems from projects arrive as issues labeled `feedback`: triage them at session start.
+- A missing feature of the first project the owner names is first looked up in `docs/parity.md` (its status and owning story told back); not there: a new row and a story in the same turn.
+- Must-fix and high findings, and any finding the change itself introduced, are fixed tests-first before merging; other lows go on the story list (a step on the owning story), never a GitHub issue.
+- A story with commits on its branch or an open PR is finished before anything new starts.
+- A bug found while building is fixed in that story; another open story when it owns the files; its own fix story only when none does.
+- Stories sharing files, area or spec are merged into one, built in ordered parts: one part in flight, the part the owner sees first.
+- Decide a change's home (story, branch, worktree) before the first write; a blocked tool means re-plan, never a workaround.
+- A new thing found on the way is fixed only if it blocks the session's goal, else parked as one line on its story.
+
+## Agents and cost
+
+- Every agent brief starts "Job card on story #<id>, branch <b>." and asks for the fact or verdict line as the very last line.
+- Save the card before every builder brief. Create agent worktrees with `git worktree add --no-track`.
+- Every report is ticked against its brief; a skipped item goes back with "why" the same turn.
+- A CHANGES verdict goes back to the same builder, tests first.
+- Check Codex's usage limit (newest `.trickster/codex/*.log`) before giving it work.
+- Custom agents only when the user asks.
+- Correct the rule where it lives, the same turn.
+
+## Checks
+
+- A problem is fixed at its root in the product; a red is read from its saved cause, never by re-running; never cut a background run's output.
+- Each red also fixes the plan-time step that would have caught it (card line, rule, trap, earlier check) and is logged with `trickster story retro log` the same turn.
+- An open PR's new head goes out with `trickster ship`, never `git push`. CI green first, then the reviews.
+- Several ready PRs: one `trickster merge --train`. A lone one: merge, wait for CI once, merge again.
+
+## Releases
+
+- A pin or channel move: idle the agents, merge the pin PR on main, then branches merge main.

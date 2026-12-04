@@ -121,4 +121,4 @@ async function approve(dir, command, { pass = [], lane, root, testGlob, err = (l
   return false;
 }
 
-module.exports = { commandHash, isApproved, refusal, record, approve, approveLine, passNames, keys, readSaved, testParts, pathProblem };
+module.exports = { HIDING, commandHash, isApproved, refusal, record, approve, approveLine, passNames, keys, readSaved, testParts, pathProblem };

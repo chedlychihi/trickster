@@ -107,7 +107,9 @@ function other() {
     let checks;
     try { checks = JSON.parse(text)[pr.number] || []; } catch { process.stdout.write(text); process.exitCode = 1; return; }
     if (!checks.length) { process.stderr.write(`no checks reported on the '${pr.headRefName}' branch\n`); process.exitCode = 1; return; }
-    answer(checks);
+    // as gh, only the fields --json asks for
+    const fields = option("--json")?.split(",");
+    answer(fields ? checks.map((one) => Object.fromEntries(fields.filter((key) => key in one).map((key) => [key, one[key]]))) : checks);
     process.exitCode = checks.some((one) => one.bucket === "fail") ? 1 : checks.some((one) => one.bucket === "pending") ? 8 : 0;
     return;
   }

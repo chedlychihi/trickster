@@ -2,6 +2,20 @@
 const { loadConfig, withDefaults } = require("../lib/config");
 const FLAGS = ["--secrets", "--packages", "--specs", "--docs-impact"];
 
+/** A refused path is a problem line. Missing playbooks are advisory; the owner's file is named only for a matching git name or GitHub login. */
+function playbookNotes(root, config) {
+  const { playbookStatus, missingLine } = require("../lib/playbooks");
+  const { isOwner } = require("../lib/workflow-mode");
+  const missing = playbookStatus(root, config);
+  const probe = (command, args) => {
+    const result = require("node:child_process").spawnSync(command, args, { cwd: root, encoding: "utf8", windowsHide: true, timeout: 4000, stdio: ["ignore", "pipe", "ignore"] });
+    return result.status === 0 ? result.stdout.trim() : "";
+  };
+  const owner = Boolean(config.project.owner) && missing.some((one) => one.kind === "owner" && !one.refused) &&
+    (isOwner({ config, user: probe("git", ["config", "user.name"]) }) || isOwner({ config, user: probe("gh", ["api", "user", "-q", ".login"]) }));
+  return missing.filter((one) => one.refused || one.kind === "team" || owner).map(({ file, refused }) => (refused ? `problem: ${refused}` : `note: ${missingLine(file)}`));
+}
+
 function run(args) {
   const root = require("../../hooks/pinned").gitPaths(process.cwd())?.top || process.cwd();
   if (args.filter((arg) => FLAGS.includes(arg)).length !== 1) throw new Error("choose one doctor check at a time");
@@ -87,4 +101,4 @@ function tagNotes(root, config) {
     .map((name) => `warning: tag ${name}: a tag shadows the base branch; delete or rename it`);
 }
 
-module.exports = { FLAGS, run, referenceNotes, laneNotes, tagNotes };
+module.exports = { FLAGS, run, playbookNotes, referenceNotes, laneNotes, tagNotes };

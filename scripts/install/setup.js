@@ -21,6 +21,7 @@ const { ownHooks } = require("../lib/git-hooks");
 const { analyse } = require("./analyse");
 const { prepareSettings, SETTINGS, ALLOW } = require("./plugin-settings");
 const { resolve } = require("../lib/overrides");
+const { playbooks } = require("../lib/playbooks");
 
 const VERSION = require("../../package.json").version;
 const REFERENCES = "docs/references/*"; // reference pictures: docs/references/<name>/ (screen targets), never committed
@@ -140,6 +141,7 @@ function apply(root, answers, { out = console.log, err = (line) => process.stder
     const problems = shapeProblems(answers);
     if (!problems.length) { config = configOf(answers, current); problems.push(...validateConfig(config)); }
     if (problems.length) throw new Error(`nothing written: ${problems.join("; ")}`);
+    for (const { file } of playbooks(top, withDefaults(config), { create: true })) out(`Created ${file}: commit this project's playbook`);
   } catch (error) { err(`trickster setup: ${error.message}`); return 1; }
   const state = withDefaults(config).state.dir;
   saveSettings();

@@ -8,6 +8,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFile } = require("node:child_process");
+const { playbookStatus, missingLine } = require("../lib/playbooks");
 
 const LINES = [
   "Welcome. How we work here: tell me the idea in your own words (no brief needed).",
@@ -20,7 +21,7 @@ const TOUR_OFFER = 'Then offer, once: "New here? Type tour for a 5-step tour of 
 const lower = (name) => String(name).trim().toLowerCase();
 
 /** { additionalContext, markSeen }: the lines for this session; markSeen: the name to record as seen (first session) */
-function sessionContext({ names = [], owner = "", seen = [], workflow = "", orchestrate = "", playbook = {}, overrides = { active: [], refused: [] }, source = "" }) {
+function sessionContext({ names = [], owner = "", seen = [], workflow = "", orchestrate = "", playbook = {}, missing = [], overrides = { active: [], refused: [] }, source = "" }) {
   const lines = [workflow, orchestrate].filter(Boolean);
   let markSeen = null;
   const isOwner = Boolean(lower(owner)) && names.some((name) => lower(name) === lower(owner));
@@ -31,13 +32,11 @@ function sessionContext({ names = [], owner = "", seen = [], workflow = "", orch
   }
   if (playbook.team) lines.push(`Read the team playbook before the first job: ${playbook.team} (this project's own rules and corrections).`);
   if (isOwner && playbook.owner) lines.push(`On this clone (the owner's) also read ${playbook.owner}.`);
+  for (const { kind, file, refused } of missing) if (kind === "team" || isOwner) lines.push(refused || missingLine(file));
   for (const one of overrides.active) lines.push(`Override: ${one.kind} ${one.name}: use ${one.relative || one.file}, not trickster's.`);
   for (const one of overrides.refused) lines.push(`Override ${one.replaces} refused: ${one.why}.`);
   return { additionalContext: lines.length ? lines.join("\n") : null, markSeen };
 }
-
-/** Only the playbook files this checkout has (a fresh install has none yet) */
-const existing = (root, playbook = {}) => Object.fromEntries(Object.entries(playbook).filter(([, file]) => file && fs.existsSync(path.join(root, file))));
 
 /** the story orchestrate probe's timeout: 4 s scaled by the load factor, at most 11 s (the hook's limit is 15 s) */
 const orchestrateTimeout = (env = process.env) => Math.min(require("../lib/load-factor").scaled(4000, env), 11000);
@@ -89,7 +88,9 @@ async function main() {
   const overrides = require("../lib/overrides").loadOverrides(root, config);
   let workflow = "";
   try { workflow = fs.readFileSync(require("../lib/overrides").resolve(root, config, "rule", "workflow"), "utf8"); } catch { /* keep the rest of the welcome when the contract cannot be read */ }
-  const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], workflow, orchestrate: [orchestrate, endedLine(root, config)].filter(Boolean).join("\n"), playbook: existing(root, config.playbook), overrides, source: input.source });
+  const missing = playbookStatus(root, config);
+  const existing = Object.fromEntries(Object.entries(config.playbook).filter(([kind]) => !missing.some((one) => one.kind === kind)));
+  const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], workflow, orchestrate: [orchestrate, endedLine(root, config)].filter(Boolean).join("\n"), playbook: existing, missing, overrides, source: input.source });
   if (markSeen) writeJson(seenFile, [...(Array.isArray(seen) ? seen : []), markSeen]);
   const systemMessage = checked.lines?.length ? checked.lines.join("\n") : null; // the user sees it; never Claude's context
   if (additionalContext || systemMessage) process.stdout.write(JSON.stringify({ ...(additionalContext ? { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext } } : {}), ...(systemMessage ? { systemMessage } : {}) }));

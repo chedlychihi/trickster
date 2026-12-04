@@ -3,6 +3,10 @@
 A correction given once is followed by every later session, on every clone and by every agent, because it lives in
 the project's shared playbook, not in one computer's private memory or one chat.
 
+CLAUDE.md keeps project facts and hard rules. Shared working rules go to the team playbook; the owner's own workflow
+goes to the owner playbook. Setup and update show a stays / team / owner table for existing working rules and move
+lines only on the owner's yes; the code never moves them by itself (setup may append its existing Workflow block).
+
 ## The loop
 
 - The user corrects Claude ("never do X") → in the same turn Claude writes the rule line into its one home (the
