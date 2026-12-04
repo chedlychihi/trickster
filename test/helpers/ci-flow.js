@@ -70,4 +70,27 @@ function flowText() {
 /** The generated workflow as base files ({} while setup writes none, so a base without it is what the test gets) */
 const flowFiles = () => (flowText() === null ? {} : { [FLOW]: flowText() });
 
-module.exports = { FLOW, trickster, publicEnv, savedPin, cli, setup, configured, flowText, flowFiles };
+/** A pin PR with old and current pins saved in this clone; `head` selects a changed workflow or deletes it. */
+function pinMerge(t, { dev = false, base = "old", head } = {}) {
+  const { gating } = require("./merge-gate");
+  const { gitIn } = require("./project");
+  const { put, read } = require("./ship");
+  const p = gating(t, { prGate: { ci: "github", requiredChecks: NAMES }, ...(dev ? { trickster: "dev", channel: "dev" } : {}) });
+  const current = savedPin(p.main), old = "a".repeat(40), unknown = "b".repeat(40);
+  fs.writeFileSync(path.join(p.main, ".trickster/pkg/v0.0.1.json"), JSON.stringify({ version: "0.0.1", commit: old }));
+  assertFlow();
+  const text = (which) => flowText().split(current).join({ current, old, unknown }[which]);
+  p.commit(FLOW, text(base), "base workflow");
+  p.git("merge", "-q", "--ff-only", "feature/x"); p.git("push", "-q", "origin", "main");
+  if (head === null) { gitIn(p.wt, "rm", "-q", FLOW); gitIn(p.wt, "commit", "-qm", "delete workflow"); }
+  else if (head) p.commit(FLOW, text(head), "pin workflow");
+  else p.commit("A/input.txt", "two");
+  const pr = { number: 1, baseRefName: "main", headRefOid: p.publish() };
+  put(p.dir, "github.json.checks", JSON.stringify({ 1: [] }));
+  p.route = () => require("../../scripts/ship/ci-merge").route(require("../../scripts/ship/context").context(p.wt),
+    { config: require("../../scripts/lib/config").withDefaults(read(path.join(p.main, "trickster.config.json"))) }, pr);
+  return p;
+}
+function assertFlow() { if (!flowText()) throw new Error(`setup wrote no ${FLOW}`); }
+
+module.exports = { FLOW, trickster, publicEnv, savedPin, cli, setup, configured, flowText, flowFiles, pinMerge };

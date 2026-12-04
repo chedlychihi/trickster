@@ -8,7 +8,7 @@ const { train } = require("./helpers/merge-train");
 const { gating } = require("./helpers/merge-gate");
 const { put, read } = require("./helpers/ship");
 const { NAMES } = require("./helpers/ci-clock");
-const { FLOW, savedPin, flowText, flowFiles } = require("./helpers/ci-flow");
+const { FLOW, savedPin, flowText, flowFiles, pinMerge } = require("./helpers/ci-flow");
 const { context } = require("../scripts/ship/context");
 const { withDefaults } = require("../scripts/lib/config");
 
@@ -230,4 +230,29 @@ test("allows a step name block scalar and an expression in a flow step or with m
     + '  extra: {runs-on: "${{ matrix.os }}", steps: [{run: a, name: "${{ matrix.os }}"}]}\n';
   assert.doesNotThrow(workflow(t, { base: { [FILE]: text } }).check);
   assert.doesNotThrow(workflow(t, { head: { [FILE]: text } }).check);
+});
+
+test("Pin move: a base generated for any saved pin passes on release and dev", slow, async (t) => {
+  for (const dev of [false, true]) await t.test(dev ? "dev" : "release", (t) => {
+    assert.equal(pinMerge(t, { dev }).route().fallback, false);
+  });
+});
+
+test("Pin move: a workflow change must name the current pin and merge through the local fallback", slow, (t) => {
+  const p = pinMerge(t, { head: "current" });
+  assert.equal(p.route().fallback, true);
+  const done = p.merge();
+  assert.equal(done.status, 0, p.say(done));
+  assert.equal(p.merged(), true);
+  assert.ok(p.ran().length > 0);
+});
+
+test("Pin move: old or unknown changed pins and deletion refuse before lanes or merge", slow, async (t) => {
+  for (const head of ["old", "unknown", null]) await t.test(String(head), (t) => {
+    const p = pinMerge(t, { base: "current", head });
+    assert.throws(p.route, /CI workflow|trickster-ci\.yml/i);
+    const done = p.merge();
+    assert.equal(done.status, 1, p.say(done));
+    assert.equal(p.merged(), false); assert.deepEqual(p.ran(), []);
+  });
 });

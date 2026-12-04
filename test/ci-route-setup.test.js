@@ -14,8 +14,8 @@ const slow = { timeout: 240000 };
 const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 
 /** setup on a github-route project: the workflow it wrote, comments dropped, and the saved pin's commit */
-function generated(t) {
-  const p = configured(t);
+function generated(t, extra = {}) {
+  const p = configured(t, undefined, extra);
   const done = setup(p);
   assert.equal(done.status, 0, done.text);
   assert.ok(fs.existsSync(p.flow), `setup wrote no ${FLOW}:\n${done.text}`);
@@ -164,4 +164,38 @@ test("update refuses to rewrite the workflow through a linked .github", slow, (t
   assert.notEqual(done.status, 0, done.stdout + done.stderr);
   assert.match(done.stdout + done.stderr, /link|junction/i);
   assert.equal(fs.readFileSync(path.join(target, "workflows", "trickster-ci.yml"), "utf8"), p.stale);
+});
+
+test("Pin move: setup without a saved pin refuses without writing project files", slow, (t) => {
+  const p = configured(t);
+  fs.unlinkSync(path.join(p.main, ".trickster/pkg", `v${PIN}.json`));
+  const before = fs.readFileSync(p.config);
+  const done = setup(p);
+  assert.notEqual(done.status, 0, done.text);
+  assert.match(done.text, /saved pin|saved.*commit/i);
+  assert.deepEqual(fs.readFileSync(p.config), before);
+  for (const file of [p.flow, path.join(p.main, ".claude"), path.join(p.main, "CLAUDE.md")]) assert.equal(fs.existsSync(file), false);
+});
+
+test("Pin move: setup on an identical workflow leaves its bytes and timestamp alone", slow, (t) => {
+  const p = generated(t), before = fs.readFileSync(p.flow);
+  fs.utimesSync(p.flow, 1000000000, 1000000000);
+  const stamp = fs.statSync(p.flow).mtimeMs;
+  const done = setup(p);
+  assert.equal(done.status, 0, done.text);
+  assert.deepEqual(fs.readFileSync(p.flow), before);
+  assert.equal(fs.statSync(p.flow).mtimeMs, stamp);
+});
+
+test("Pin move: update names and leaves an absent or hand-edited workflow", slow, async (t) => {
+  for (const edited of [null, "name: mine\n", "# edited\n"]) await t.test(String(edited), (t) => {
+    const p = generated(t, { trickster: "dev", channel: "dev" });
+    if (edited === null) fs.unlinkSync(p.flow);
+    else fs.writeFileSync(p.flow, edited === "# edited\n" ? fs.readFileSync(p.flow, "utf8") + edited : edited);
+    const before = fs.existsSync(p.flow) ? fs.readFileSync(p.flow) : null;
+    const done = cli(p.main, ["update"]);
+    assert.equal(done.status, 0, done.stdout + done.stderr);
+    assert.ok((done.stdout + done.stderr).includes(FLOW));
+    assert.deepEqual(fs.existsSync(p.flow) ? fs.readFileSync(p.flow) : null, before);
+  });
 });
