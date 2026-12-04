@@ -46,10 +46,17 @@ function sectionsOf(text) {
 
 // A file name in a card line: a backticked word with a slash or an extension (not a flag, not a URL)
 const looksLikePath = (word) => !word.startsWith("-") && (word.includes("/") || /[\w-]\.[a-z0-9]{1,6}$/i.test(word)) && !/^https?:/.test(word);
-const pathsIn = (text) => [...String(text).matchAll(/`([^`]+)`/g)]
-  .flatMap((one) => one[1].split(/\s+/))
-  .map((word) => word.replace(/^["'(]+|["'),:;]+$/g, "").replace(/\\/g, "/").replace(/^\.\//, ""))
+const cleanPath = (word) => word.replace(/^["'(]+|["'),:;]+$/g, "").replace(/\\/g, "/").replace(/^\.\//, "");
+const pathWords = (text) => String(text).split(/\s+/).map(cleanPath)
   .filter((word) => word && looksLikePath(word) && !/^[<{]/.test(word));
+const leadingPaths = (text) => [...String(text).matchAll(/^\s*[-*]\s+([^`\s]\S*)/gm)].flatMap((one) => pathWords(one[1]));
+// Gates keep every word in backticks, including command arguments; bare bullets add their leading path.
+const pathsIn = (text) => [...String(text).matchAll(/`([^`]+)`/g)].flatMap((one) => pathWords(one[1])).concat(leadingPaths(text));
+// Review names a span's first word, never a command's arguments. Bare directories count only when explicitly listed.
+const reviewPathsIn = (text, bare = false) => [
+  ...[...String(text).matchAll(/`([^`]+)`/g)].flatMap((one) => pathWords(one[1].split(/\s+/)[0])),
+  ...(bare ? leadingPaths(text).filter((file) => bare === true || (file.includes("/") && /[\w-]\.[a-z0-9]{1,6}$/i.test(file))) : []),
+];
 const bulletsOf = (body) => String(body || "").split("\n").filter((line) => /^\s*[-*]\s+/.test(line)).map((line) => line.replace(/^\s*[-*]\s+/, "").trim());
 
 /** { ok, missing, refusal? }: the sections the card lacks (no heading or no text), in order; Failure modes when needed */
@@ -64,8 +71,6 @@ function check(text, config = {}) {
   const result = { ok: missing.length === 0, missing };
   return missing.some((name) => name.startsWith("Failure modes")) ? { ...result, refusal: FAILURE_REFUSAL } : result;
 }
-
-// ---------- the tests-first gate
 
 /** Whether a story's card or brief needs its tests-written fact (its kind is one of prGate.testsFirst) */
 // a project's own kind is gated when it or the kind it behaves as (its like) is listed; a kind neither core nor
@@ -150,8 +155,6 @@ function targetComparison(text, root, config) {
   return { compare: compare.join("\n\n") };
 }
 
-// ---------- the review
-
 /** Does a card path (a file, `dir/`, `dir/**`, a `*` glob, or a short path) cover this changed file? */
 function covers(pattern, file) {
   const wanted = pattern.replace(/\\/g, "/");
@@ -169,8 +172,8 @@ function review(card, diffStat) {
   const sections = sectionsOf(card);
   const files = changedFiles(diffStat);
   const unmet = ["Build", "Tests"].flatMap((name) => bulletsOf(sections[name]))
-    .filter((bullet) => { const named = pathsIn(bullet); return named.length > 0 && !files.some((file) => named.some((one) => covers(one, file))); });
-  const allowed = ["Files", "Build", "Tests", "Done"].flatMap((name) => pathsIn(sections[name]));
+    .filter((bullet) => { const named = reviewPathsIn(`- ${bullet}`, "file"); return named.length > 0 && !files.some((file) => named.some((one) => covers(one, file))); });
+  const allowed = ["Files", "Build", "Tests", "Done"].flatMap((name) => reviewPathsIn(sections[name], name === "Files"));
   const barred = pathsIn(sections["Don't touch"]);
   const forbidden = files.filter((file) => barred.some((one) => covers(one, file)));
   const outside = files.filter((file) => !allowed.some((one) => covers(one, file)));
@@ -205,8 +208,6 @@ function testsFirst(commits) {
   const late = commits.slice(0, at).find((one) => one.files.some(isCode));
   return late ? { ok: false, problem: `"${late.subject}" changes code before the "Tests first:" commit` } : { ok: true };
 }
-
-// ---------- the rules part of job-card.md
 
 /**
  * The rules of job-card.md (skill orchestrate; a project's override of that skill can bring its own) for one agent:
