@@ -47,7 +47,7 @@ function configChanges(root, base, headConfig, head = "HEAD") {
  * The unapproved lanes of a check of this checkout: [{ name, command, pass }]. `opts` as the check's (all, lane, light,
  * base); `plan` is the one the check made, so the list and the run agree.
  */
-function unapprovedLanes(ctx, opts = {}) {
+function unapprovedLanes(ctx, opts = {}, approved = new Set()) {
   const { config, trust } = ctx;
   const base = opts.base || config.branches.base;
   const plan = opts.plan || makePlan(config, opts.lane || opts.all ? [] : changedFiles(ctx.root, base), { ...opts, configLanes: configChanges(ctx.root, base, config) });
@@ -59,6 +59,7 @@ function unapprovedLanes(ctx, opts = {}) {
   const passChanged = !before || passNames(before.env.pass).join() !== passNames(config.env.pass).join();
   return laneRows(config)
     .filter((row) => selected.has(row.name) || (extras && ["screenshot", "local-check"].includes(row.name)) || passChanged || was.get(row.name) !== command(row))
+    .filter((row) => !approved.has(row.name)) // Invocation-only approval is checked before reading clone approvals.
     .map((row) => ({ ...row, pass: passNames(config.env.pass), why: refusal(trust, row.command, config.env.pass, ctx.root, row.testGlob) }))
     .filter((row) => row.why !== null);
 }

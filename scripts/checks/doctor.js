@@ -101,4 +101,12 @@ function tagNotes(root, config) {
     .map((name) => `warning: tag ${name}: a tag shadows the base branch; delete or rename it`);
 }
 
-module.exports = { FLAGS, run, playbookNotes, referenceNotes, laneNotes, tagNotes };
+/** CI safety rules and GitHub's fork approval setting, advisory only. */
+function ciNotes(config) {
+  return ["rule: shell-traps refuses commands that set GITHUB_ACTIONS by hand; local lanes require clone approval.",
+    ...(config.prGate.ci === "github" ? [
+      "hint: GitHub Actions fork-PR approval: require approval for all outside collaborators.",
+    ] : [])];
+}
+
+module.exports = { FLAGS, run, playbookNotes, referenceNotes, laneNotes, tagNotes, ciNotes };

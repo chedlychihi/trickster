@@ -88,11 +88,17 @@ jobs:
       - name: Check the PR
         if: github.event_name != 'schedule'
         working-directory: project
-        run: node ../pin/bin/trickster.js check --no-post
+        shell: bash
+        run: |
+          export GITHUB_WORKSPACE="$(node -p 'process.cwd()')"
+          node ../pin/bin/trickster.js check --no-post
       - name: Check every lane nightly
         if: github.event_name == 'schedule'
         working-directory: project
-        run: node ../pin/bin/trickster.js check --all --no-post
+        shell: bash
+        run: |
+          export GITHUB_WORKSPACE="$(node -p 'process.cwd()')"
+          node ../pin/bin/trickster.js check --all --no-post
 `;
 }
 

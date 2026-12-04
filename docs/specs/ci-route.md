@@ -201,13 +201,4 @@ falls back to the local gate.
 
 ## Status
 
-Spec review round 1 and the security spec pass (18 findings) settled with their recommended fixes; Touches mapped; split
-in two parts; tests and build after #440. 03-12: the owner's values 10-13 added to 9c-a (#445); not yet spec-reviewed.
-03-12: #445 part 1 fix round 1 (the four findings): unknown buckets refuse, unread checks fail closed, dev publish blocks any red, and merge reads checks again after its gates.
-03-12: #644: part 9c-a items 1-2 built (tests first 5677125); owner 03-12: the workflow generator is built in 9c-a with items 3-4.
-04-12: #644: items 3-4 routing built: cheap ship gates, base-selected merge, local fallback, audit, one wait and fresh
-head/base/check reads; dev publish waits on its version head without a local status. Local per-lane reuse retained.
-04-12: #446: 9c-b item 1 (workflow generator, exact compare) tests first: 1f7b903.
-04-12: #446: 9c-b item 1 built, including Pin move regressions: setup generates the saved SHA workflow and unions
-required names; update refreshes its pin; merge compares exact bytes against saved/current pins. Edited files and
-linked paths are preserved/refused. Lane trust, --no-post, release/nightly certification and the train remain separate.
+05-12: #656: 9c-b item 2 built (tests first 4abbd7a): runner lane trust, --no-post, shell-traps and doctor hints; #644 routing and #446 workflow generation retained; train and release/nightly certification remain separate.
