@@ -13,7 +13,7 @@ const { execFileSync } = require("node:child_process");
 const { git } = require("./context");
 const Status = require("./status");
 const { gh, ghJson } = require("../lib/gh");
-const { readChecks, report, refusal } = require("./pr-checks");
+const { readChecks, report, refusal, waitChecks } = require("./pr-checks");
 const { localGate, versionParent, VERSION_FILES: FILES } = require("./merge-gate");
 const { nextDevVersion } = require("../lib/dev-version");
 const { isProtected, remoteBase } = require("../lib/branches");
@@ -125,7 +125,7 @@ async function devHead(ctx, gate, repo, pr, before) {
   const onto = { sha: git(ctx.root, "rev-parse", remoteBase(base)), name: `origin/${base}` };
   const { head, version } = versionCommit(ctx, gate, repo, pr, onto);
   if (head === pr.headRefOid) return { head, version };
-  await localGate(ctx, gate, { ...pr, headRefOid: head }, { local: true });
+  if (gate.config.prGate.ci !== "github" || gate.githubFallback) await localGate(ctx, gate, { ...pr, headRefOid: head }, { local: true });
   return { head: await publish(ctx, gate, repo, pr, { head, version, before }), version };
 }
 
@@ -134,8 +134,12 @@ async function publish(ctx, gate, repo, pr, { head, version, before }) {
   await mergeable(ctx, repo, pr);
   push(ctx, pr, head, version);
   await shown(ctx, repo, pr.number, head);
-  Status.post({ ...ctx, config: gate.config }, head);
   const required = gate.config.prGate.requiredChecks;
+  if (gate.config.prGate.ci === "github") {
+    if (!gate.githubFallback) await waitChecks(ctx, repo, { ...pr, headRefOid: head }, required, { minutes: gate.config.prGate.ciWaitMinutes });
+    return head;
+  }
+  Status.post({ ...ctx, config: gate.config }, head);
   const carries = versionParent(ctx.root, head) === pr.headRefOid && !refusal(before, required);
   // carried checks need only be listed: GitHub creates a fresh head's check runs a moment after the push
   const checks = await settled(ctx, repo, pr.number, required, { pendingOk: carries });

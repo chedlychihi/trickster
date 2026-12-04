@@ -201,3 +201,7 @@ Spec review round 1 and the security spec pass (18 findings) settled with their 
 in two parts; tests and build after #440. 03-12: the owner's values 10-13 added to 9c-a (#445); not yet spec-reviewed.
 03-12: #445 part 1 fix round 1 (the four findings): unknown buckets refuse, unread checks fail closed, dev publish blocks any red, and merge reads checks again after its gates.
 03-12: #644: part 9c-a items 1-2 built (tests first 5677125); owner 03-12: the workflow generator is built in 9c-a with items 3-4.
+04-12: #644: items 3-4 routing built: cheap ship gates, base-selected merge, local fallback, audit, one wait and fresh
+head/base/check reads; dev publish waits on its version head without a local status. Local per-lane reuse retained.
+This job leaves setup/workflow generation for the next job: existing CI workflow files refuse until canonical
+generation and exact comparison land. An absent base workflow is allowed by this staged build's fake-GitHub fixtures.

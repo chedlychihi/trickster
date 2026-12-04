@@ -1,0 +1,95 @@
+// GitHub merge gates: the base chooses the route, a fresh fetched head supplies the diff and audit, and the final
+// check read is bound to the same head after fetching the base again. No clone-local green evidence is read here.
+const fs = require("node:fs");
+const path = require("node:path");
+const { git } = require("./context");
+const { remoteBase } = require("../lib/branches");
+const { withBase } = require("../lanes/base-worktree");
+const { auditChanged } = require("./merge-gate");
+const { lintFile } = require("../checks/cheap-gates");
+const { ghJson } = require("../lib/gh");
+const { readChecks, report, refusal } = require("./pr-checks");
+const { workflowCheck } = require("./ci-workflow");
+
+const baseOf = (gate, pr) => pr.baseRefName || gate.config.branches.base;
+const headMoved = () => new Error("PR head moved during the wait; run merge again");
+
+/** A fetched PR ref lives only for this operation. An unread or different head never supplies evidence. */
+function fetched(ctx, pr, run) {
+  const ref = `refs/trickster-ci/${process.pid}-${pr.number}`;
+  try {
+    git(ctx.root, "fetch", "--quiet", "origin", `+refs/pull/${pr.number}/head:${ref}`);
+    if (git(ctx.root, "rev-parse", ref).toLowerCase() !== pr.headRefOid.toLowerCase()) throw headMoved();
+    return run(ref);
+  } finally { git(ctx.root, "update-ref", "-d", ref); }
+}
+
+/** Config and workflow changes, including both sides of renames and deletions, need the base's local commands. */
+function route(ctx, gate, pr) {
+  if (pr.mergeable === "CONFLICTING") throw new Error(`PR #${pr.number} has merge conflicts with its base on GitHub: resolve them and run merge again`);
+  let files = [], fallback = false;
+  try {
+    files = fetched(ctx, pr, (ref) => {
+      const fork = git(ctx.root, "merge-base", remoteBase(baseOf(gate, pr)), ref);
+      return git(ctx.root, "diff", "--name-only", "--no-renames", "-z", fork, ref).split("\0").filter(Boolean);
+    });
+  } catch (error) {
+    if (error.message === headMoved().message) throw error;
+    console.log("GitHub route: diff not read; using the local merge gate");
+    fallback = true;
+  }
+  workflowCheck(ctx, gate, pr, files);
+  return { fallback: fallback || files.some((file) => /^\.github\//i.test(file) || /^trickster\.config\.json$/i.test(file)), files };
+}
+
+/** Unknown ancestry is behind, never permission to merge. The second call follows the wait, under the merge lock. */
+function upToDate(ctx, gate, pr, { after = false } = {}) {
+  const base = baseOf(gate, pr);
+  const behind = after ? "base moved during the wait: merge it in, CI runs again" : `behind ${base}: merge it in, CI runs again`;
+  if (after) {
+    const current = ghJson(["pr", "view", String(pr.number), "--repo", ctx.repo, "--json", "headRefOid"], { cwd: ctx.root });
+    if (current.headRefOid !== pr.headRefOid) throw headMoved();
+  }
+  try {
+    git(ctx.root, "fetch", "--quiet", "origin", `refs/heads/${base}:${remoteBase(base)}`);
+    fetched(ctx, pr, (ref) => git(ctx.root, "merge-base", "--is-ancestor", remoteBase(base), ref));
+  } catch (error) {
+    if (error.message === headMoved().message) throw error;
+    throw new Error(behind);
+  }
+}
+
+/** The audit still judges the PR's tree against the base's baselines, with no lane execution or green reuse. */
+async function auditHead(ctx, gate, pr, files) {
+  const base = baseOf(gate, pr);
+  await withBase(ctx, base, async (dir) => {
+    const { blocked, notes } = await auditChanged(ctx, gate, { dir, base, files });
+    if (blocked.length) throw new Error(["Merge gate: doctor --audit finds new problems in files this PR changes:", ...blocked.map((one) => `- ${one.text}`)].join("\n"));
+    const oversize = files.filter((file) => fs.existsSync(path.join(dir, file)))
+      .flatMap((file) => lintFile(file, fs.readFileSync(path.join(dir, file), "utf8")));
+    if (oversize.length) throw new Error(["Merge gate: lint finds problems in files this PR changes:", ...oversize].join("\n"));
+    if (notes.length) console.log(`Audit note (not blocking): ${notes.join(", ")}`);
+  }, { commit: pr.headRefOid, config: gate.config, prefix: "trickster-ci-", label: "CI audit" });
+}
+
+/** The last decision, after the base/head re-check. A new head, unread checks or an unknown required entry refuses. */
+function finalChecks(ctx, gate, repo, pr, { fallback = false } = {}) {
+  const checkHead = () => {
+    const current = ghJson(["pr", "view", String(pr.number), "--repo", repo, "--json", "headRefOid,mergeable"], { cwd: ctx.root });
+    if (current.headRefOid !== pr.headRefOid) throw headMoved();
+    if (current.mergeable === "CONFLICTING") throw new Error(`PR #${pr.number} has merge conflicts with its base on GitHub`);
+  };
+  checkHead();
+  const result = readChecks(ctx, repo, pr.number);
+  checkHead();
+  const required = requiredFor(gate, result, fallback);
+  report(result, required);
+  const why = refusal(result, required, { anyRed: true, ...(fallback ? {} : { github: repo }) });
+  if (why) throw new Error(why);
+}
+
+// Fallback is certified locally: absent required runs are not demanded, existing pending/red entries still refuse.
+const requiredFor = (gate, result, fallback) => gate.config.prGate.requiredChecks
+  .filter((name) => !fallback || result.checks?.some((one) => one.name === name));
+
+module.exports = { route, upToDate, auditHead, finalChecks, requiredFor };

@@ -81,13 +81,13 @@ function tempMerge(root, base, sha) {
 /** #375: what runs on the merge `commit` of PR heads (`parts`: { from, lanes, files }, one per PR of a train group): per PR,
  *  the lanes of the files the rest of `commit` changed (the base, the group's other PRs), every lane of the PR when that
  *  rest changed a PR file, and the PR lanes not green on `from`; a lane one PR reuses is reused → { gated, run, why } */
-function behindPlan(root, config, certified, commit, parts) {
+function behindPlan(root, config, certified, commit, parts, { evidence = true } = {}) {
   const gated = [], why = new Map(), reused = new Map();
   for (const { from, lanes, files, tip } of parts) {
     const moved = git(root, "diff", "--name-only", "--no-renames", "-z", from, commit).split("\0").filter(Boolean);
     const overlap = moved.find((file) => files.includes(file));
     const touched = allLanes(config).map((lane) => ({ lane, file: moved.find((file) => matches(file, lane.files)) })).filter((one) => one.file);
-    const green = new Set(Status.greenLanes(certified, from, lanes, tip ? { root: tip } : {}).map((lane) => lane.name));
+    const green = new Set(evidence ? Status.greenLanes(certified, from, lanes, tip ? { root: tip } : {}).map((lane) => lane.name) : []);
     for (const lane of [...lanes, ...touched.map((one) => one.lane)]) {
       if (!gated.some((one) => one.name === lane.name)) gated.push(lane);
       const file = overlap && lanes.some((own) => own.name === lane.name) ? overlap : touched.find((one) => one.lane.name === lane.name)?.file;
@@ -139,6 +139,7 @@ async function auditChanged(ctx, gate, { dir, base, files }) {
  *  `local`: headRefOid is an unpushed commit of this clone (the dev channel's version commit), gated before its push */
 async function runGate(ctx, gate, pr, { local = false, reuseFrom } = {}) {
   const { root, trust } = ctx, sha = pr.headRefOid.toLowerCase(), base = pr.baseRefName || gate.config.branches.base;
+  const evidence = gate.config.prGate.ci !== "github"; // a GitHub fallback runs locally without checks.json proof
   const ref = `${REFS}/${process.pid}`, short = sha.slice(0, 7), pass = gate.config.env.pass;
   clearStaleRefs(root);
   try {
@@ -165,15 +166,15 @@ async function runGate(ctx, gate, pr, { local = false, reuseFrom } = {}) {
       const parts = froms.map((from) => ({ from, files: filesOf(from) })).map((one) => ({ ...one, lanes: planOf(one.files, one.from).lanes, tip: isBehind(root, base, one.from) ? null : dir })); // a behind head is judged by its diff (#375)
       const files = parts.length ? [...new Set(parts.flatMap((one) => one.files))] : filesOf(sha);
       const certified = { trust, config: gate.config };
-      const behind = parts.length && behindPlan(root, gate.config, certified, commit, parts);
+      const behind = parts.length && behindPlan(root, gate.config, certified, commit, parts, { evidence });
       const plan = planOf(files, sha), lanes = behind ? behind.gated.map(expand) : plan.lanes;
       const shorts = froms.map((one) => one.slice(0, 7)).join(", ");
       console.log(`Merge gate: PR #${pr.number} at ${short}: lanes ${lanes.map((lane) => lane.name).join(", ")} on ${files.length} changed file${files.length === 1 ? "" : "s"}`);
       const refused = lanes.map((lane) => ({ name: lane.name, command: lane.command, pass: [...new Set(pass)].sort(), why: refusal(trust, lane.command, pass, dir, lane.testGlob) }))
         .filter((row) => row.why !== null);
       if (refused.length) throw new Error(unapprovedText(refused, root, `The base's lanes run here: approve from a checkout of ${base}, then run trickster merge ${pr.number} again. Agents never approve: report this list.`));
-      const content = sourceVersion(dir), keys = Status.keysOf(certified, lanes, dir);
-      const found = content.dirty ? new Map() : Status.findGreens(certified, commit, lanes, { root: dir, forced: plan.forced });
+      const content = sourceVersion(dir), keys = evidence ? Status.keysOf(certified, lanes, dir) : {};
+      const found = !evidence || content.dirty ? new Map() : Status.findGreens(certified, commit, lanes, { root: dir, forced: plan.forced });
       const reusedFrom = {};
       if (behind) for (const name of plan.forced || []) {
         if (found.has(name)) { behind.why.delete(name); behind.reusedFrom[name] = found.get(name).sha; }
@@ -189,31 +190,31 @@ async function runGate(ctx, gate, pr, { local = false, reuseFrom } = {}) {
       }
       const reused = content.dirty ? [] : behind ? lanes.filter((lane) => !behind.why.has(lane.name)) : lanes.filter((lane) => found.has(lane.name));
       for (const lane of reused) reusedFrom[lane.name] = behind ? behind.reusedFrom[lane.name] : found.get(lane.name).sha;
-      if (!content.dirty && found.size === lanes.length && Status.reusable(certified, commit, lanes, { root: dir })) console.log(`Merge gate: reused green check of ${commit.slice(0, 7)}`);
+      if (evidence && !content.dirty && found.size === lanes.length && Status.reusable(certified, commit, lanes, { root: dir })) console.log(`Merge gate: reused green check of ${commit.slice(0, 7)}`);
       else {
         const cache = cacheFor(trust, gate.config.state.retentionDays);
         if (reused.length && !behind) for (const from of new Set(reused.map((lane) => found.get(lane.name).sha)))
           console.log(`Merge gate: reused green ${reused.filter((lane) => found.get(lane.name).sha === from).map((lane) => lane.name).join(", ")} of ${from}; running ${lanes.filter((lane) => !reused.includes(lane)).map((lane) => lane.name).join(", ") || "none"}`);
         for (const lane of reused) {
-          Status.save(certified, commit, [lane], { root: dir, complete: false, keys, reusedFrom });
+          if (evidence) Status.save(certified, commit, [lane], { root: dir, complete: false, keys, reusedFrom });
         }
         for (const lane of lanes.filter((one) => !reused.includes(one))) {
           console.log(`${lane.name}: running ${lane.command}`);
           const result = await runCachedLane(dir, lane, { trust, pass, cache, noCache: plan.forced?.includes(lane.name) || !lane.files?.length });
           console.log(`${lane.name}: ${result.status}${result.reason ? ` ${result.reason}` : ""}`);
           if (result.status === "red") {
-            Status.invalidate(certified, commit, [lane], { root: dir, keys });
+            if (evidence) Status.invalidate(certified, commit, [lane], { root: dir, keys });
             const tail = String(result.output || "").trimEnd().split(/\r?\n/).slice(-40).join("\n");
             throw Object.assign(redError(`${tail ? `${tail}\n` : ""}Merge gate red: lane ${lane.name} failed on ${short}; fix it on the branch and ship again`, lane.name, failing(result.output)), { output: result.output });
           }
-          if (["green", "skipped"].includes(result.status) && !content.dirty && !sourceVersion(dir).dirty)
+          if (evidence && ["green", "skipped"].includes(result.status) && !content.dirty && !sourceVersion(dir).dirty)
             Status.save(certified, commit, [lane], { root: dir, complete: false, keys });
         }
       }
       const after = sourceVersion(dir);
       const unchanged = after.commit === content.commit && after.dirty === content.dirty && after.fingerprint === content.fingerprint;
-      if (!unchanged) Status.invalidate(certified, commit);
-      else if (!content.dirty) Status.save(certified, commit, lanes, { root: dir, keys, reusedFrom });
+      if (evidence && !unchanged) Status.invalidate(certified, commit);
+      else if (evidence && !content.dirty) Status.save(certified, commit, lanes, { root: dir, keys, reusedFrom });
       const { blocked, notes } = await auditChanged(ctx, gate, { dir, base, files });
       if (blocked.length) throw redError(["Merge gate: doctor --audit finds new problems in files this PR changes:", ...blocked.map((one) => `- ${one.text}`)].join("\n"), "audit", blocked.map((one) => one.text));
       const oversize = files.filter((file) => fs.existsSync(path.join(dir, file))).flatMap((file) => lintFile(file, fs.readFileSync(path.join(dir, file), "utf8"))); // a deleted file has nothing to lint
