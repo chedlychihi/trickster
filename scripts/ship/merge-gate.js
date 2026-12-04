@@ -187,14 +187,14 @@ async function runGate(ctx, gate, pr, { local = false, reuseFrom } = {}) {
         const kept = lanes.filter((one) => !behind.why.has(one.name)).map((one) => one.name); // #399: ship's green lanes, same content in the tip
         if (kept.length) console.log(`Merge gate: reused green ${kept.join(", ")} of ${shorts}`);
       }
+      const reused = content.dirty ? [] : behind ? lanes.filter((lane) => !behind.why.has(lane.name)) : lanes.filter((lane) => found.has(lane.name));
+      for (const lane of reused) reusedFrom[lane.name] = behind ? behind.reusedFrom[lane.name] : found.get(lane.name).sha;
       if (!content.dirty && found.size === lanes.length && Status.reusable(certified, commit, lanes, { root: dir })) console.log(`Merge gate: reused green check of ${commit.slice(0, 7)}`);
       else {
         const cache = cacheFor(trust, gate.config.state.retentionDays);
-        const reused = content.dirty ? [] : behind ? lanes.filter((lane) => !behind.why.has(lane.name)) : lanes.filter((lane) => found.has(lane.name));
         if (reused.length && !behind) for (const from of new Set(reused.map((lane) => found.get(lane.name).sha)))
           console.log(`Merge gate: reused green ${reused.filter((lane) => found.get(lane.name).sha === from).map((lane) => lane.name).join(", ")} of ${from}; running ${lanes.filter((lane) => !reused.includes(lane)).map((lane) => lane.name).join(", ") || "none"}`);
         for (const lane of reused) {
-          if (behind) reusedFrom[lane.name] = behind.reusedFrom[lane.name];
           Status.save(certified, commit, [lane], { root: dir, complete: false, keys, reusedFrom });
         }
         for (const lane of lanes.filter((one) => !reused.includes(one))) {

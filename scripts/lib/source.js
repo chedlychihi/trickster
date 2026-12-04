@@ -40,6 +40,7 @@ function sourceVersion(root, { relevant: wanted = () => true, blankVersion = fal
       try { stat = fs.lstatSync(absolute); } catch (error) { if (error.code !== "ENOENT") throw error; }
       if (!stat) content = "<deleted>";
       else if (stat.isSymbolicLink()) content = `link:${digest(fs.readlinkSync(absolute))}`;
+      else if (stat.isDirectory()) content = "directory"; // Git lists an untracked nested repository as one folder.
       else {
         const bytes = fs.readFileSync(absolute);
         content = `file:${digest(blankVersion && VERSION_FILES.includes(file) ? versionBytes(bytes) : bytes)}`;

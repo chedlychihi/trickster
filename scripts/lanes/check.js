@@ -113,13 +113,14 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     const approved = plan.lanes.every((lane) => isApproved(ctx.trust, lane.command, ctx.config.env.pass, ctx.root, lane.testGlob))
       && (!custom || isApproved(ctx.trust, ctx.config.prGate.localCheck, ctx.config.env.pass, ctx.root));
     const keys = Status.keysOf(ctx, checked, ctx.root);
+    const reusedFrom = {};
     const green = (result) => result?.status === "green" || result?.status === "skipped" && /^(?:reused green of |cached)/.test(result.reason || "");
     const remember = (lane, result) => {
       if (result.status === "red") Status.invalidate(ctx, before.sha, [lane], { keys });
       else if (green(result) && !before.dirty && !opts.lane) {
         const after = sourceVersion(ctx.root);
         if (!after.dirty && after.commit === content.commit && after.fingerprint === content.fingerprint)
-          Status.save(ctx, before.sha, [lane], { root: ctx.root, complete: false, keys });
+          Status.save(ctx, before.sha, [lane], { root: ctx.root, complete: false, keys, reusedFrom });
       }
     };
     const handlers = {};
@@ -132,6 +133,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     };
     const reusable = approved && !before.dirty && !opts.all && !opts.lane;
     const reused = reusable ? Status.findGreens(ctx, before.sha, checked, { forced: plan.forced }) : new Map();
+    for (const [name, entry] of reused) reusedFrom[name] = entry.sha;
     const saved = reused.size === checked.length && checked.length &&
       (Status.reusable(ctx, before.sha, checked) || Status.reusableTree(ctx, before.sha, checked));
     if (saved) console.log(saved.sha === before.sha ? `Reused green check of ${before.sha}` : `Reused (tree) green check of ${saved.sha}`);
@@ -148,7 +150,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     const unchanged = sourceVersion(ctx.root).fingerprint === content.fingerprint;
     if (after.sha !== before.sha || after.dirty !== before.dirty) throw new Error("check source changed while running (HEAD or working tree); run check again");
     if (!before.dirty && !opts.lane && unchanged) {
-      Status.save(ctx, before.sha, checked.filter((lane) => green(results.find((result) => result.name === lane.name))), { root: ctx.root, keys });
+      Status.save(ctx, before.sha, checked.filter((lane) => green(results.find((result) => result.name === lane.name))), { root: ctx.root, keys, reusedFrom });
       certified = true;
       try { // Light mode: a green check on committed code is the built fact
         const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });

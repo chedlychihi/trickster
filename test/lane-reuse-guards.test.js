@@ -141,3 +141,20 @@ test("source hashes link targets without reading through them", T, (t) => {
   fs.unlinkSync(link); fs.symlinkSync("another-missing-target", link);
   assert.notEqual(sourceVersion(p.wt).fingerprint, linked.fingerprint);
 });
+
+test("source counts an untracked nested repository by folder name without reading its contents", T, (t) => {
+  const p = fixture(t), before = sourceVersion(p.wt);
+  const nested = path.join(p.wt, "inner");
+  fs.mkdirSync(nested);
+  gitIn(nested, "init", "-q");
+  put(nested, "input.txt", "one");
+  gitIn(nested, "add", "-A");
+  gitIn(nested, "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", "commit", "-qm", "nested");
+  const added = sourceVersion(p.wt);
+  assert.notEqual(added.fingerprint, before.fingerprint);
+  assert.equal(added.dirty, true);
+  put(nested, "input.txt", "two");
+  assert.equal(sourceVersion(p.wt).fingerprint, added.fingerprint);
+  fs.renameSync(nested, path.join(p.wt, "renamed"));
+  assert.notEqual(sourceVersion(p.wt).fingerprint, added.fingerprint);
+});

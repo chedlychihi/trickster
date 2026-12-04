@@ -20,6 +20,7 @@ function laneKey(lane, root, { pass = [] } = {}) {
   return hash(`${entryKey(lane, pass)}\0${contentOf(root, lane)}`);
 }
 const keysOf = (ctx, lanes, root) => Object.fromEntries(lanes.map((lane) => [lane.name, laneKey(lane, root, { pass: ctx.config?.env?.pass || [] })]));
+const laneVersion = (entry, name) => entry?.versionTree && (entry.versionTrees ? entry.versionTrees[name] : entry.versionTree);
 function greens(ctx) {
   const file = readJson(checkFile(ctx), null), all = { ...(file?.greens || {}), ...(file?.laneGreens || {}) };
   if (file?.sha && !all[file.sha]) { const { greens: ignored, ...entry } = file; all[file.sha] = entry; }
@@ -48,7 +49,7 @@ function findGreens(ctx, sha, lanes, { root = ctx.root, forced = [] } = {}) {
   for (const entry of Object.values(greens(ctx)).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))) {
     for (const lane of greenLanes(ctx, entry.sha, lanes, { root, keys })) {
       if (found.has(lane.name)) continue;
-      if (forced.includes(lane.name) && entry.versionTree !== versionTree) continue;
+      if (forced.includes(lane.name) && laneVersion(entry, lane.name) !== versionTree) continue;
       if ((!lane.files?.length || ["local-check", "screenshot"].includes(lane.name)) && entry.tree !== tree) continue;
       found.set(lane.name, entry);
     }
@@ -76,15 +77,18 @@ function save(ctx, sha, lanes, { root = ctx.root, complete = true, keys, reusedF
   withLock(checkFile(ctx), () => {
     const all = greens(ctx), old = !complete && all[sha]?.versionTree === versionTree && all[sha];
     const evidence = { ...old?.laneKeys };
+    const versionTrees = Object.fromEntries((old?.lanes || []).map((name) => [name, laneVersion(old, name) ?? null]));
     for (const lane of stable) {
       delete evidence[lane.name];
       // behindPlan certifies by diff. It cannot turn a changed manifest into evidence the lane ran on it.
       const from = reusedFrom[lane.name];
+      // Carried greens keep their original full source, including an unknown legacy source.
+      versionTrees[lane.name] = (from ? laneVersion(all[from], lane.name) : versionTree) ?? null;
       if (laneKeys[lane.name] && (!from || all[from]?.laneKeys?.[lane.name] === laneKeys[lane.name])) evidence[lane.name] = laneKeys[lane.name];
     }
     entry = { sha, tree, versionTree, complete: complete && stable.length === lanes.length, at: new Date().toISOString(),
       lanes: [...new Set([...(old?.lanes || []), ...stable.map((lane) => lane.name)])],
-      laneKeys: evidence,
+      laneKeys: evidence, versionTrees,
       fingerprints: { ...old?.fingerprints, ...Object.fromEntries(stable.map((lane) => [lane.name, entryKey(lane, ctx.config?.env?.pass || [])])) } };
     publish(ctx, { ...all, [sha]: entry }, entry);
   });
