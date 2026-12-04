@@ -136,3 +136,28 @@ test("the hook prints the alternative as PreToolUse context and never blocks; a 
     assert.equal(plain.stdout, "");
   }
 });
+
+// ---------- #656 (docs/specs/ci-route.md value 8): a command that sets the runner flag outside a runner
+
+const outsideRunner = () => { const env = { ...process.env }; for (const key of ["GITHUB_ACTIONS", "CI"]) delete env[key]; return env; };
+const runHook = (command, tool_name = "Bash") => spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ tool_name, tool_input: { command } }), encoding: "utf8", timeout: 30000, env: outsideRunner() });
+
+test("a command that sets GITHUB_ACTIONS is refused with exit 2, naming the variable, in Bash and PowerShell", () => {
+  for (const [tool, command] of [
+    ["Bash", "GITHUB_ACTIONS=true node bin/trickster.js check"], ["Bash", "export GITHUB_ACTIONS=true && trickster check"],
+    ["Bash", "env GITHUB_ACTIONS=1 trickster check"], ["Bash", "cd x; GITHUB_ACTIONS=true CI=true RUNNER_OS=Windows trickster check"],
+    ["PowerShell", "$env:GITHUB_ACTIONS = \"true\"; trickster check"], ["PowerShell", "$env:GITHUB_ACTIONS='true'; trickster check"],
+    ["PowerShell", "Set-Item Env:GITHUB_ACTIONS true"], ["PowerShell", "cmd /c \"set GITHUB_ACTIONS=true && trickster check\""],
+  ]) {
+    const ran = runHook(command, tool);
+    assert.equal(ran.status, 2, `${tool}: ${command}`);
+    assert.match(ran.stderr, /GITHUB_ACTIONS/, command);
+  }
+});
+
+test("text that only mentions GITHUB_ACTIONS passes", () => {
+  for (const command of [
+    "grep -rn GITHUB_ACTIONS scripts", "echo \"GITHUB_ACTIONS=true\"", "git commit -m \"never set GITHUB_ACTIONS=true by hand\"",
+    "echo $GITHUB_ACTIONS", "printenv GITHUB_ACTIONS", "git commit -F - <<'EOF'\nGITHUB_ACTIONS=true\nEOF",
+  ]) assert.equal(runHook(command).status, 0, command);
+});
