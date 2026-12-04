@@ -44,8 +44,10 @@ green before a merge.
   worktrees, never in a branch, written only by `trickster profile` (atomic). An unknown name or story id is refused;
   `--clear [--story <id>]` removes a choice. A story's override ends when its story merges. Every change writes a
   `profile-set` fact (by, from, to, story), shown by check and merge.
-- **Effective profile** = the strictest of forced, story, clone and the base's default, worked out at merge on the
-  final diff (after the base merge). Forced strict only raises. A choice loosened after a green run never reuses a
+- **Effective profile** = the story's choice, else the clone's, else the base's default, worked out at merge on the
+  final diff (after the base merge); forced strict then only raises it. The owner's chat proof for a clone-wide choice
+  is an entry in `<stateDir>/profile-decisions.jsonl`; the dashboard proof is `--token`. The hook lets an agent run
+  `trickster profile` only to print or to name `strict`; the command judges the rest. A choice loosened after a green run never reuses a
   stricter run's verdict silently.
 - **One source per key.** `prGate.ci` stays the only route switch; the profile's CI knob is `runs` and `required`,
   both within the generated names. The effective required list is the profile's `required` plus
