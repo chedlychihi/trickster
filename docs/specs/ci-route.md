@@ -44,6 +44,10 @@ recommended); spec review round 1 (10 findings) and the security spec pass (18) 
      immediately before `gh pr merge`, origin/<base> and the PR head are fetched and not-behind is checked again (an
      unknown ancestry counts as behind): "base moved during the wait: merge it in, CI runs again". Doctor and setup hint
      GitHub's "require branches to be up to date" rule as the second lock.
+   - Pin move (owner 04-12): the base file may be the generated text for any pin this clone saved
+     (`<state>/pkg/v*.json`, old or new). A PR that changes the file must give exactly the text for the clone's current
+     pin and is a fallback PR (local gate). Also: no saved pin refuses at setup; setup on an identical file is a no-op;
+     a PR deleting the file is refused; update leaves an absent or hand-edited file and names it.
    - `merge` still runs `auditChanged` with the base's baselines on the PR's head (the ratchets stay; no test runs).
    - Then the one wait (value 6) on the PR's head sha; all required checks green and no red check of any kind (required
      or not) on the final fresh read of value 6 (the one just before `gh pr merge`) → merge, pinned by `--match-head-commit` as today.
