@@ -205,3 +205,4 @@ in two parts; tests and build after #440. 03-12: the owner's values 10-13 added 
 head/base/check reads; dev publish waits on its version head without a local status. Local per-lane reuse retained.
 This job leaves setup/workflow generation for the next job: existing CI workflow files refuse until canonical
 generation and exact comparison land. An absent base workflow is allowed by this staged build's fake-GitHub fixtures.
+04-12: #446: 9c-b item 1 (workflow generator, exact compare) tests first: 1f7b903.
