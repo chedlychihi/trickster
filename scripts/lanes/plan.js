@@ -52,22 +52,32 @@ function changedFiles(root, base) {
     .split("\0").filter(Boolean))].sort();
 }
 
-function makePlan(config, files, { all = false, lane, light = false } = {}) {
+function makePlan(config, files, { all = false, lane, light = false, configLanes = null } = {}) {
   const available = allLanes(config);
   if (lane && !available.some((item) => item.name === lane)) throw new Error(`no lane ${lane}`);
   // The release run ("Before a release"): every lane; releaseRunsAll (default true) also bypasses the cache.
   if (all) return { lanes: available, noCache: config.releaseRunsAll !== false };
   if (lane) return { lanes: available.filter((item) => item.name === lane), noCache: false };
   if (light && files.length && files.every((file) => isDocs(file, config))) return { lanes: [], noCache: false, docsOnly: true };
-  const selected = new Set();
+  const selected = new Set(), forced = new Set();
   for (const file of files) {
     const covered = available.filter((item) => matches(file, item.files));
     for (const item of covered) selected.add(item.name);
-    if (!covered.length && config.fallbackLane) selected.add(config.fallbackLane);
+    if (file === "trickster.config.json") {
+      for (const name of configLanes || available.map((item) => item.name)) selected.add(name);
+      if (configLanes === null) for (const item of available) forced.add(item.name);
+    } else if (!covered.length && config.fallbackLane) {
+      selected.add(config.fallbackLane);
+      // Version strings are blanked in keys; other manifest edits invalidate every affected key themselves.
+      if (!require("../lib/source").VERSION_FILES.includes(file)) forced.add(config.fallbackLane);
+    }
   }
+  const empty = !selected.size;
+  if (empty && config.fallbackLane) { selected.add(config.fallbackLane); forced.add(config.fallbackLane); }
   // #228: the fallback lane (the full suite) runs last, so a red area lane stops the ship before it
   const lanes = available.filter((item) => selected.has(item.name));
-  return { lanes: [...lanes.filter((item) => item.name !== config.fallbackLane), ...lanes.filter((item) => item.name === config.fallbackLane)], noCache: false };
+  return { lanes: [...lanes.filter((item) => item.name !== config.fallbackLane), ...lanes.filter((item) => item.name === config.fallbackLane)],
+    noCache: false, forced: [...forced], empty };
 }
 
 module.exports = { matches, allLanes, changedFiles, mergeBase, makePlan };

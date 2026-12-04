@@ -21,13 +21,15 @@ test("a PR adding a NEW test file with a literal delay is refused by the audit (
 // check (lane A here); a head that also changes another file, or a saved check of another sha, reuses nothing.
 const { save } = require("../scripts/ship/status");
 const { gitIn } = require("./helpers/project");
-/** PR #1: A/input.txt (lane A), a green check of A saved for `checked(parent)`, then a head changing the version files and `extra` */
-function versionHead(t, extra = [], checked = (parent) => parent) {
+/** PR #1: A/input.txt (lane A), a green check of A saved with its content (#651) before or after that commit (`early`), then a head changing the version files and `extra` */
+function versionHead(t, extra = [], { early = false } = {}) {
   const p = gating(t);
   // #445 part 2a: version-only means the parent has the version files and only `version` changes in them
   for (const file of ["package.json", ".claude-plugin/plugin.json"]) put(p.wt, file, '{ "version": "0.1.2" }\n');
+  const green = (sha) => save({ trust: p.trust }, sha, p.config.lanes.filter((lane) => lane.name === "A"), { root: p.wt });
+  if (early) green(p.commit("B/notes.txt", "before A changed"));
   const parent = p.commit("A/input.txt", "two");
-  save({ trust: p.trust }, checked(parent, p), p.config.lanes.filter((lane) => lane.name === "A"));
+  if (!early) green(parent);
   for (const file of ["package.json", ".claude-plugin/plugin.json", ...extra]) put(p.wt, file, '{ "version": "0.1.3" }\n');
   gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "Version 0.1.3");
   p.publish();
@@ -41,15 +43,15 @@ test("a head changing only the version files reuses its parent's green lane A; o
   assert.deepEqual(p.ran(), ["B"]);
 });
 
-test("a head changing the version files and another file (a hand edit) reuses nothing: every lane runs", (t) => {
-  const p = versionHead(t, ["notes.txt"]);
+test("a head changing the version files and another file (a hand edit of lane A) reuses nothing: every lane runs", (t) => {
+  const p = versionHead(t, ["A/other.txt"]);
   const run = p.merge();
   assert.equal(run.status, 0, p.say(run));
   assert.deepEqual(p.ran().sort(), ["A", "B"]);
 });
 
-test("a saved green check of another sha than the version head's parent is never reused: every lane runs", (t) => {
-  const p = versionHead(t, [], (parent, q) => q.git("rev-parse", "main").trim());
+test("a saved green check with other content of lane A is never reused: every lane runs", (t) => {
+  const p = versionHead(t, [], { early: true });
   const run = p.merge();
   assert.equal(run.status, 0, p.say(run));
   assert.deepEqual(p.ran().sort(), ["A", "B"]);
@@ -139,7 +141,7 @@ function behind(t, { pr, lanes, base, seed = {}, extra = {} }) {
   for (const [file, text] of Object.entries(seed)) { p.commit(file, text, `base: ${file}`); p.git("merge", "-q", "--ff-only", "feature/x"); p.git("push", "-q", "origin", "main"); }
   for (const [file, text] of Object.entries(pr)) put(p.wt, file, text);
   gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "PR change");
-  save({ trust: p.trust }, p.publish(), p.config.lanes.filter((lane) => lanes.includes(lane.name)));
+  save({ trust: p.trust }, p.publish(), p.config.lanes.filter((lane) => lanes.includes(lane.name)), { root: p.wt });
   for (const [file, text] of Object.entries(base)) put(p.main, file, text);
   p.git("add", "-A"); p.git("commit", "-qm", "base moved"); p.git("push", "-q", "origin", "main");
   return p;

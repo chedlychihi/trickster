@@ -24,6 +24,8 @@ const { defaultSource, checkSource, tagCommit, fetchTag, differences } = require
 const { backUp, restore, backups, prune, markRunning, finished, recoverRunning } = require("./backup");
 const { prepareSettings, SETTINGS } = require("./plugin-settings");
 const { playbooks, repairPlaybooks } = require("../lib/playbooks");
+const CI = require("./ci-file");
+const { FLOW, currentPin } = require("./ci-workflow");
 
 const ROOT = path.join(__dirname, "..", "..");
 const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
@@ -93,6 +95,7 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync } =
   const usable = withDefaults(repaired.config); // a refused path counts as its default; both update paths save the reset
   playbooks(where.top, usable); // an unsafe default is refused before recovery, staging or config writes
   const state = path.join(where.main, stateName);
+  const workflow = CI.update(where.top, usable, out); // path/link refusal precedes recovery, staging and every write
   if (recoverRunning(state, configFile, out)) return updateNow(root, { source, out, rename }); // from the restored config
   clearStaging(path.join(state, "pkg"));
   // a version number only: it names folders (pkg/v<from>, the backup); the dev pin's is this clone's current.json
@@ -108,13 +111,14 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync } =
     for (const { file } of playbooks(where.top, usable, { create: true })) out(`Created ${file}: commit this project's playbook`);
     prepareSettings(where.top, VERSION, raw.channel)();
     moveCurrent();
+    if (raw.prGate?.ci === "github") workflow.save(currentPin(root, usable));
     const refreshed = refreshGitHooks(state, path.join(state, "pkg", `v${VERSION}`));
     out(`On trickster ${VERSION} again${refreshed ? "; the git hooks run it" : ""}.`);
     return 0;
   }
   const marker = readJson(path.join(state, MARKER), {});
   const saveSettings = prepareSettings(where.top, VERSION, raw.channel);
-  const committed = [configFile, path.join(where.top, SETTINGS)];
+  const committed = [configFile, path.join(where.top, SETTINGS), ...(raw.prGate?.ci === "github" ? [path.join(where.top, FLOW)] : [])];
   const bytesOf = () => committed.map((file) => (fs.existsSync(file) ? fs.readFileSync(file, "latin1") : null)).join("\0");
   const before = bytesOf();
 
@@ -164,6 +168,7 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync } =
     saveSettings();
     if (JSON.stringify(next) !== JSON.stringify(raw)) writeJson(configFile, next);
     writeJson(path.join(state, MARKER), { format: FORMAT, version: VERSION });
+    workflow.save(commit);
     finished(state);
     const refreshed = refreshGitHooks(state, copy);
     if (saveSettings.removed.length) notices.push(`removed from ${SETTINGS} permissions.deny: ${saveSettings.removed.join(", ")} (a rule trickster no longer needs)`);
@@ -179,9 +184,10 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync } =
     try { require("./shim").refreshShim(); } catch (error) { out(`notice: the PATH shim's runner was not refreshed: ${error.message}`); }
     out(`Saved trickster ${VERSION} (commit ${commit.slice(0, 12)}) in ${copy}${refreshed ? "; the git hooks run it" : ""}.`);
     const moved = from === VERSION ? `trickster ${VERSION}` : `The pin moved from ${from} to ${VERSION}`;
-    if (bytesOf() !== before) out(`${moved}: commit ${CONFIG_FILE} and .claude/settings.json in a PR (the other clone runs update after it merges).`);
+    if (bytesOf() !== before) out(`${moved}: commit ${CONFIG_FILE} and .claude/settings.json${raw.prGate?.ci === "github" ? ` and ${FLOW}` : ""} in a PR (the other clone runs update after it merges).`);
     return 0;
   } catch (error) {
+    workflow.restore();
     fs.rmSync(staging, { recursive: true, force: true });
     // the old copy back whenever it was moved aside, also when the new one never landed
     if (fs.existsSync(aside)) {

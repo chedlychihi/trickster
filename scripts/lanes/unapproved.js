@@ -6,6 +6,7 @@ const { refusal, approveLine, passNames } = require("./approval");
 const { allLanes, changedFiles, mergeBase, makePlan } = require("./plan");
 const { git } = require("../ship/context");
 const { parseConfig, CONFIG_FILE } = require("../lib/config");
+const { isDeepStrictEqual: equal } = require("node:util");
 
 // prGate.localCheck is trickster's own check (these two forms) or a custom command run after the lanes
 const DEFAULT_CHECK = /^trickster check(?: --light)?$/;
@@ -22,8 +23,24 @@ function laneRows(config) {
 }
 
 /** The config at the merge-base of HEAD and the base; null when it has none or cannot be read */
-function configAtBase(root, base) {
-  try { return parseConfig(git(root, "show", `${mergeBase(root, base)}:${CONFIG_FILE}`)); } catch { return null; }
+function configAtBase(root, base, head = "HEAD") {
+  try { return parseConfig(git(root, "show", `${mergeBase(root, base, head)}:${CONFIG_FILE}`)); } catch { return null; }
+}
+
+const UNSELECTING = new Set(["heavySlots", "state", "dashboard", "stories", "codex", "modes", "playbook", "merge", "learn"]);
+const PR_UNSELECTING = new Set(["status", "ciWaitMinutes", "requiredChecks", "testsFirst", "prTemplate", "router"]);
+/** Names whose loaded entries differ; null means every lane. Git reads stay outside the pure planner. */
+function configChanges(root, base, headConfig, head = "HEAD") {
+  const before = configAtBase(root, base, head);
+  let after = headConfig;
+  if (!after) try { after = parseConfig(git(root, "show", `${head}:${CONFIG_FILE}`)); } catch { return null; }
+  if (!before) return null;
+  const rest = (config) => Object.fromEntries(Object.entries(config).filter(([key]) => key !== "lanes" && !UNSELECTING.has(key) && !key.startsWith("references"))
+    .map(([key, value]) => [key, key === "extensions" ? value.filter((one) => one.kind !== "lane")
+      : key === "prGate" ? Object.fromEntries(Object.entries(value).filter(([name]) => !PR_UNSELECTING.has(name))) : value]));
+  if (!equal(rest(before), rest(after))) return null;
+  const was = new Map(allLanes(before).map((lane) => [lane.name, lane]));
+  return allLanes(after).filter((lane) => !equal(was.get(lane.name), lane)).map((lane) => lane.name);
 }
 
 /**
@@ -33,7 +50,7 @@ function configAtBase(root, base) {
 function unapprovedLanes(ctx, opts = {}) {
   const { config, trust } = ctx;
   const base = opts.base || config.branches.base;
-  const plan = makePlan(config, opts.lane || opts.all ? [] : changedFiles(ctx.root, base), opts);
+  const plan = opts.plan || makePlan(config, opts.lane || opts.all ? [] : changedFiles(ctx.root, base), { ...opts, configLanes: configChanges(ctx.root, base, config) });
   const extras = !opts.lane && !plan.docsOnly; // the screenshot lane and a custom local-check follow the lanes
   const selected = new Set(plan.lanes.map((lane) => lane.name));
   const before = configAtBase(ctx.root, base);
@@ -53,4 +70,4 @@ function unapprovedText(rows, root, footer = "Approve them from the main convers
     footer].join("\n");
 }
 
-module.exports = { DEFAULT_CHECK, screenshotCommand, laneRows, unapprovedLanes, unapprovedText };
+module.exports = { DEFAULT_CHECK, screenshotCommand, laneRows, unapprovedLanes, unapprovedText, configChanges };

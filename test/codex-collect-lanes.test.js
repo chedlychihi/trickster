@@ -149,3 +149,24 @@ test("collection honors approvals covering env.pass; passed names stay out of th
   put(job.worktree, "test/value.test.js", `${tests}require('node:assert/strict').equal(process.env.PHASE7_SECRET, 'hidden');\n`);
   const result = p.run(["collect", "1", "--yes"]); assert.equal(result.status, 0, result.stderr);
 });
+
+test("a red collect lane voids every saved green of its key and keeps other lanes", { timeout: 180000 }, async (t) => {
+  const { fixture: laneFixture, seed } = require("./helpers/lanes");
+  const Status = require("../scripts/ship/status");
+  const { loadConfig } = require("../scripts/lib/config");
+  const p = laneFixture(t);
+  put(p.wt, "A.js", "if (require('node:fs').existsSync('.trickster-count-failA')) throw new Error('red');\n");
+  gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "conditional lane");
+  seed(p);
+  const config = loadConfig(p.wt), ctx = { root: p.wt, trust: p.trust, config };
+  const parent = gitIn(p.wt, "rev-parse", "HEAD").trim();
+  Status.save(ctx, parent, config.lanes);
+  put(p.wt, "uncovered.txt", "another source with the same lane keys");
+  gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "unrelated");
+  const head = gitIn(p.wt, "rev-parse", "HEAD").trim();
+  Status.save(ctx, head, config.lanes);
+  put(p.wt, ".trickster-count-failA", "fail");
+  await assert.rejects(require("../scripts/codex/collect").lanes(p.wt, null, { trust: p.trust }), /Final tests failed: A/);
+  for (const sha of [parent, head])
+    assert.deepEqual(Status.greenLanes(ctx, sha, config.lanes, { root: p.wt }).map((lane) => lane.name), ["B"]);
+});

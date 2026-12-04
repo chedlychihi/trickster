@@ -18,6 +18,7 @@ const { refOf } = require("../story/clone");
 const { isProtected, isStoryBranch } = require("../lib/branches");
 const { acquireHeavy, waiting } = require("../lib/heavy-slot");
 const { currentMode } = require("../lib/workflow-mode");
+const { cheapGates } = require("../checks/cheap-gates");
 
 function options(args) {
   const result = {};
@@ -46,6 +47,7 @@ async function ship(ctx, opts) {
   };
   // The unapproved lanes stop the ship before a lane runs or anything is pushed; agents report the list, never approve.
   const unapproved = (base) => {
+    if (ctx.config.prGate.ci === "github") return null;
     const rows = unapprovedLanes(ctx, { light: true, base });
     if (rows.length) reason = "unapproved";
     return rows.length ? stop(5, unapprovedText(rows, ctx.root)) : null;
@@ -93,16 +95,21 @@ async function ship(ctx, opts) {
     const merged = unapproved(base);
     if (merged) return merged;
     // Audit first (#228): a new audit finding in a file the branch changes stops the ship before any lane, nothing pushed
-    const { blocked } = await auditChanged(ctx, { config: ctx.config }, { dir: ctx.root, base, files: changedFiles(ctx.root, base) });
+    const github = ctx.config.prGate.ci === "github";
+    const { blocked } = github ? { blocked: [] } : await auditChanged(ctx, { config: ctx.config }, { dir: ctx.root, base, files: changedFiles(ctx.root, base) });
     if (blocked.length) { reason = "audit"; return stop(4, ["Audit red: doctor --audit finds new problems in files this branch changes:", ...blocked.map((one) => `- ${one.text}`)].join("\n")); }
     const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });
     let checked;
     try {
-      const slot = await acquireHeavy({ mode: currentMode(ctx.root, ctx.config), job: "ship-check", story: story?.id ?? opts.story ?? "-",
-        clone: ctx.trust, branch: ctx.branch, rank: shipRank(store, story), heavySlots: ctx.config.heavySlots });
-      process.env.TRICKSTER_HEAVY_HELD = String(process.pid); // a `trickster check` the lanes start takes no second slot
-      try { checked = await runCheck(ctx, { light: true, story: opts.story, base, failFast: true }, { post: false }); }
-      finally { delete process.env.TRICKSTER_HEAVY_HELD; await slot.release(); }
+      if (github) {
+        checked = { code: cheapGates(ctx, changedFiles(ctx.root, base), { story: opts.story, base }) ? 0 : 1, lanes: [] };
+      } else {
+        const slot = await acquireHeavy({ mode: currentMode(ctx.root, ctx.config), job: "ship-check", story: story?.id ?? opts.story ?? "-",
+          clone: ctx.trust, branch: ctx.branch, rank: shipRank(store, story), heavySlots: ctx.config.heavySlots });
+        process.env.TRICKSTER_HEAVY_HELD = String(process.pid); // a `trickster check` the lanes start takes no second slot
+        try { checked = await runCheck(ctx, { light: true, story: opts.story, base, failFast: true }, { post: false }); }
+        finally { delete process.env.TRICKSTER_HEAVY_HELD; await slot.release(); }
+      }
     } catch (error) { return stop(4, `Light check red: ${error.message}`); }
     lanes = checked.lanes;
     if (checked.code) return stop(4, "Light check red; fix it and ship again");
@@ -127,7 +134,7 @@ async function ship(ctx, opts) {
       pr = find();
     }
     if (!pr?.number || !pr.url) throw new Error("GitHub did not return the open PR number and URL");
-    post(ctx, sha);
+    if (!github) post(ctx, sha);
     report(readChecks(ctx, repo, pr.number), ctx.config.prGate?.requiredChecks || []);
     if (story) {
       for (const kind of ["pr", "shipped"]) {

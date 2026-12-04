@@ -12,4 +12,4 @@ function errors(prGate) {
     .map((name) => `prGate.requiredChecks: prGate.ci "github" needs ${JSON.stringify(name)}`);
 }
 
-module.exports = { SCHEMA, DEFAULTS, errors };
+module.exports = { SCHEMA, DEFAULTS, NAMES, errors };
