@@ -44,6 +44,10 @@ recommended); spec review round 1 (10 findings) and the security spec pass (18) 
      immediately before `gh pr merge`, origin/<base> and the PR head are fetched and not-behind is checked again (an
      unknown ancestry counts as behind): "base moved during the wait: merge it in, CI runs again". Doctor and setup hint
      GitHub's "require branches to be up to date" rule as the second lock.
+   - Pin move (owner 04-12): the base file may be the generated text for any pin this clone saved
+     (`<state>/pkg/v*.json`, old or new). A PR that changes the file must give exactly the text for the clone's current
+     pin and is a fallback PR (local gate). Also: no saved pin refuses at setup; setup on an identical file is a no-op;
+     a PR deleting the file is refused; update leaves an absent or hand-edited file and names it.
    - `merge` still runs `auditChanged` with the base's baselines on the PR's head (the ratchets stay; no test runs).
    - Then the one wait (value 6) on the PR's head sha; all required checks green and no red check of any kind (required
      or not) on the final fresh read of value 6 (the one just before `gh pr merge`) → merge, pinned by `--match-head-commit` as today.
@@ -200,3 +204,10 @@ falls back to the local gate.
 Spec review round 1 and the security spec pass (18 findings) settled with their recommended fixes; Touches mapped; split
 in two parts; tests and build after #440. 03-12: the owner's values 10-13 added to 9c-a (#445); not yet spec-reviewed.
 03-12: #445 part 1 fix round 1 (the four findings): unknown buckets refuse, unread checks fail closed, dev publish blocks any red, and merge reads checks again after its gates.
+03-12: #644: part 9c-a items 1-2 built (tests first 5677125); owner 03-12: the workflow generator is built in 9c-a with items 3-4.
+04-12: #644: items 3-4 routing built: cheap ship gates, base-selected merge, local fallback, audit, one wait and fresh
+head/base/check reads; dev publish waits on its version head without a local status. Local per-lane reuse retained.
+04-12: #446: 9c-b item 1 (workflow generator, exact compare) tests first: 1f7b903.
+04-12: #446: 9c-b item 1 built, including Pin move regressions: setup generates the saved SHA workflow and unions
+required names; update refreshes its pin; merge compares exact bytes against saved/current pins. Edited files and
+linked paths are preserved/refused. Lane trust, --no-post, release/nightly certification and the train remain separate.

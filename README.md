@@ -38,6 +38,12 @@ You need Node 22 or later, git, the GitHub CLI (`gh`), Claude Code, and access t
 8. Commit `trickster.config.json`, `.gitignore`, `.claude/settings.json` and `CLAUDE.md` in one PR and merge it on
    GitHub.
 
+Setup and update create missing team and owner playbooks: commit them; session start and `trickster doctor` name a deleted one with `Playbook missing: <file>: run trickster update` (owner file on the owner's clone only).
+
+To prepare GitHub checks, save the pin with `trickster update`, set `prGate.ci` to `"github"`, then rerun
+`/trickster:setup`. Commit the generated `.github/workflows/trickster-ci.yml` and config. Update also refreshes the
+workflow pin; commit that diff in a PR. Follow [Checks](docs/checks.md) for the remaining hosted-run setup.
+
 ### How it works
 
 One story: idea → spec Q&A (Claude asks, you pick) → failing tests committed first → a builder agent writes the code →

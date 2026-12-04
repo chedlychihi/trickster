@@ -15,7 +15,7 @@ const { openStore } = require("../../scripts/story/store");
 const { addStory, setStory } = require("../../scripts/story/stories");
 
 const FAKE_GH = path.join(ROOT, "test", "helpers", "fake-gh.js");
-const AT = "2026-11-20T10:00:00.000Z";
+const AT = new Date(Date.now() - 24 * 3600000).toISOString(); // recent: orchestrate declines Inbox items untouched for findings.inboxDays
 const LONG = "Write the importer's retry so a dropped connection resumes from the last saved page, é ü, and the owner sees one line per resumed page, never a duplicate story or a lost step in the list";
 
 /** A story as stories.json stores it */

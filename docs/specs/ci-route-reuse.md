@@ -42,7 +42,9 @@ ci-route values 4 and 6. Review round 1 (spec review 12 findings, security pass 
       `lane-cache.json` (#375) stays the per-file layer below; `versionParent`/`greenTwin` are folded in.
     - Security: never a red: a red lane run removes that lane from every saved green with the same `laneKey`, not
       only from its own sha. Never a lane selected only because a changed file matches no lane (the fallback lane,
-      or every lane of an empty plan): it runs; reuse applies only to a lane selected by its own `files`. Never a
+      or every lane of an empty plan): it runs, except from a green whose full source with only the version strings
+      blanked is identical. This forced-lane rule applies everywhere: check, ship, the gate and whole-sha reuse.
+      Version files themselves never force a lane. Otherwise reuse applies only to a lane selected by its own `files`. Never a
       lane unapproved now: approval comes before reuse in check, and the gate's approval loop covers reused lanes
       too. Never on another base: content is read in the merged checkout. Never across another `env.pass`, Node
       major, platform or lane entry. Never with `--all`, `--lane`, or a dirty tree. An entry saved by the old `save`
@@ -61,7 +63,7 @@ ci-route values 4 and 6. Review round 1 (spec review 12 findings, security pass 
       lanes only: it reads the head's `lanes[]` (`git show <head>:trickster.config.json`) only to pick names whose
       entry differs from the merge-base's, and runs them with the base's commands; a name the base lacks runs nothing.
     - Never zero lanes: when a config change (or any change) leaves the plan empty, the empty-plan rule runs every
-      lane (the gate's `allLanes`, check's `fallbackLane`, CI's value 8), and those lanes are never reused (value 10).
+      lane (the gate's `allLanes`, check's `fallbackLane`, CI's value 8), subject to value 10's full-source exception.
       The `--light` docs-only plan stays as today.
     - Reuse: `makePlan`, `mergeBase`, the config loader's defaults; value 10 then reuses every lane it did not select.
     - Security: a lane whose entry changed needs approval again (command) and never reuses (`laneKey`); the gate
@@ -188,3 +190,11 @@ that turns red after the last read of value 6 is not seen. The first run after t
 
 03-12: values 10-13 written from the owner's decisions; review round 1 (spec 12, security 23) settled; tests and
 build in 9c-a after values 1-6. Value 13 tests first: d57eed5.
+#651 (values 10 and 11, local greens only; no CI artifact reader) tests first: the commit "Tests first: #651".
+04-12: local per-lane keys and partial green saves implemented for check, ship and the merge gate, with config-aware
+selection and version normalization. The github artifact route of value 10 remains unbuilt; values 12 and 13 are unchanged.
+04-12 review fixes: all-lane config changes force execution, plugin metadata is included in normalized manifest keys,
+and gitlinks count by index id. Forced lanes reuse only an identical full source with version strings blanked,
+including whole-sha and behind gate paths. Diff reuse saves
+no key for unrun content; changed gate content saves nothing without adding a refusal. Guard tests cover one behaviour
+each and explicitly skip unavailable symlinks.

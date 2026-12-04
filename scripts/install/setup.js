@@ -14,13 +14,16 @@ const path = require("node:path");
 const { execFileSync, spawnSync } = require("node:child_process");
 const { gitPaths } = require("../../hooks/pinned");
 const { CONFIG_FILE, FORMAT, validateConfig, withDefaults } = require("../lib/config");
-const { stateDir } = require("../lib/main-checkout");
-const { readJson, writeJson, writeText } = require("../lib/artifacts");
+const { stateDir, trustDir } = require("../lib/main-checkout");
+const { readJson, writeJson, writeText, withLock } = require("../lib/artifacts");
+const { NAMES } = require("../lib/config-ci");
+const CI = require("./ci-file");
 const { cloneIdOf, setCloneId } = require("../story/clone");
 const { ownHooks } = require("../lib/git-hooks");
 const { analyse } = require("./analyse");
 const { prepareSettings, SETTINGS, ALLOW } = require("./plugin-settings");
 const { resolve } = require("../lib/overrides");
+const { playbooks } = require("../lib/playbooks");
 
 const VERSION = require("../../package.json").version;
 const REFERENCES = "docs/references/*"; // reference pictures: docs/references/<name>/ (screen targets), never committed
@@ -56,6 +59,7 @@ function configOf(answers, current = {}) {
   if (extras.ui === false) delete config.ui;
   else if (object(extras.ui)) config.ui = uiOf(extras.ui, current.ui);
   config.codex = { ...current.codex, enabled: Boolean(extras.codex) };
+  if (config.prGate?.ci === "github") config.prGate = { ...config.prGate, requiredChecks: [...new Set([...(config.prGate.requiredChecks || []), ...NAMES])] };
   return config;
 }
 
@@ -130,7 +134,7 @@ function shapeProblems(answers) {
 }
 
 /** Writes everything from the confirmed answers; 0, or 1 with nothing written */
-function apply(root, answers, { out = console.log, err = (line) => process.stderr.write(`${line}\n`) } = {}) {
+function apply(root, answers, { out = console.log, err = (line) => process.stderr.write(`${line}\n`), locked = false } = {}) {
   let top, saveSettings, config;
   try {
     top = topOf(root);
@@ -140,6 +144,13 @@ function apply(root, answers, { out = console.log, err = (line) => process.stder
     const problems = shapeProblems(answers);
     if (!problems.length) { config = configOf(answers, current); problems.push(...validateConfig(config)); }
     if (problems.length) throw new Error(`nothing written: ${problems.join("; ")}`);
+    // Share update's clone lock on github only; re-read all inputs after acquiring it.
+    if (config.prGate?.ci === "github" && !locked) return withLock(path.join(trustDir(top), "update"),
+      () => apply(root, answers, { out, err, locked: true }), { timeoutMs: 0 });
+    playbooks(top, withDefaults(config)); // refuse unsafe paths before writing the workflow
+    const saveWorkflow = CI.setup(top, withDefaults(config), out);
+    saveWorkflow();
+    for (const { file } of playbooks(top, withDefaults(config), { create: true })) out(`Created ${file}: commit this project's playbook`);
   } catch (error) { err(`trickster setup: ${error.message}`); return 1; }
   const state = withDefaults(config).state.dir;
   saveSettings();

@@ -1,0 +1,33 @@
+# Owner playbook
+
+The owner's own workflow, read on the owner's clone only (`project.owner`). What makes the work better for everyone goes
+in the team playbook.
+
+## Role
+
+- The owner decides specs, looks and priorities; the main conversation hands out work and reviews.
+
+## Running the owner's session
+
+- Name the session's goal and plan from the hand-off, the owner confirms; report at the end whether it was met.
+- Start or refresh the dashboard silently and give its address in one line; never in Away.
+- An approved review plus green checks: merge without asking, outside Away.
+- When the owner is stopping for the day with specced work left, offer a Night plan before they leave.
+- No cloud sessions: builds go to local builder agents or Codex.
+- Every hand-off has "Milestones this session:" and "Next:" lines.
+- Keep replies short.
+
+## Questions
+
+- More than two new stories in a session needs the owner's yes.
+- A rule change is agreed with the owner first.
+
+## Done, for the owner
+
+- One line per changed story; "where are we" gets one table: story, state, next, needs you.
+
+## What frustrates the owner (fix these first)
+
+- Waiting twice on CI, re-running to see a red, and patching around a root problem.
+- Specs left open for the morning.
+- Half-built stories parked while new ones start.
