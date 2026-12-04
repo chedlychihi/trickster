@@ -14,11 +14,12 @@ const BODY = "## Changes\nAdded the requested behavior.\n";
 
 /**
  * prs: [{ files: { path: text }, story: { kind, approved, look } }] in PR number order (createdAt one minute apart, PR #1
- * oldest). extra: the config's extra keys; dev: the channel "dev" base on 0.1.2 (version files, tag v0.1.2); behind: the
+ * oldest). extra: the config's extra keys; dev: the channel "dev" base on 0.1.2 (version files, tag v0.1.2);
+ * base: files committed on the base before the PR branches; behind: the
  * base moves after the PR branches were made (B/base.txt; dev: also "Version 0.1.3-dev.1", tagged, as a merge before
  * the train did), so every branch is behind the base (#312).
  */
-function train(t, prs, { dev = false, behind = false, ...extra } = {}) {
+function train(t, prs, { dev = false, behind = false, base = {}, ...extra } = {}) {
   const p = helpers(gating(t, { ...(dev ? { channel: "dev" } : {}), ...extra }));
   p.git("config", "core.autocrlf", "false");
   Object.assign(p.env, { FAKE_GH_FOLLOW: "1", FAKE_GH_MERGE_COMMIT: "1" });
@@ -32,6 +33,10 @@ function train(t, prs, { dev = false, behind = false, ...extra } = {}) {
     laneLock(home.home, p.main);
   }
   p.remoteGit = (...args) => gitIn(p.dir, "--git-dir", p.remote, ...args).trim();
+  if (Object.keys(base).length) {
+    for (const [file, text] of Object.entries(base)) put(p.main, file, text);
+    p.git("add", "-A"); p.git("commit", "-qm", "base: files"); p.git("push", "-q", "origin", "main");
+  }
   p.base = p.remoteGit("rev-parse", "refs/heads/main");
   const wtHead = gitIn(p.wt, "rev-parse", "HEAD").trim();
   const entries = [], statuses = {};

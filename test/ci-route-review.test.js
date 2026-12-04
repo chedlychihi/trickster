@@ -3,11 +3,14 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { project, gitIn } = require("./helpers/project");
+const { project, gitIn, PIN } = require("./helpers/project");
 const { train } = require("./helpers/merge-train");
 const { gating } = require("./helpers/merge-gate");
 const { put, read } = require("./helpers/ship");
 const { NAMES } = require("./helpers/ci-clock");
+const { FLOW, savedPin, flowText, flowFiles, pinMerge } = require("./helpers/ci-flow");
+const { context } = require("../scripts/ship/context");
+const { withDefaults } = require("../scripts/lib/config");
 
 const GITHUB = { ci: "github", requiredChecks: NAMES, ciWaitMinutes: 3 };
 const OTHER = "name: other\non: pull_request\njobs:\n  lint:\n    runs-on: ubuntu-latest\n    steps: []\n";
@@ -43,6 +46,10 @@ test("local train still uses the base route and gates its tip when the checkout 
 
 test("other workflows merge with expressions in runs-on, shell && and cron *", slow, (t) => {
   const p = gating(t, { prGate: GITHUB });
+  savedPin(p.main);
+  for (const [file, text] of Object.entries(flowFiles())) p.commit(file, text, "base: the workflow");
+  p.git("merge", "-q", "--ff-only", "feature/x");
+  p.git("push", "-q", "origin", "main");
   p.commit(FILE, "name: other\non:\n  pull_request:\n  schedule:\n    - cron: '0 * * * *'\njobs:\n  lint:\n    strategy:\n      matrix:\n        os: [ubuntu-latest, windows-latest]\n    runs-on: ${{ matrix.os }}\n    steps:\n      - run: echo a && echo b\n");
   p.publish();
   put(p.dir, "github.json.checks", JSON.stringify({ 1: [] }));
@@ -52,9 +59,13 @@ test("other workflows merge with expressions in runs-on, shell && and cron *", s
   assert.ok(p.ran().length > 0, "workflow changes still use the local fallback");
 });
 
-// Real git trees distinguish a deleted file from an unread object/ref. No workflow text is executed.
-function workflow(t, { base = {}, head = {} } = {}) {
-  const p = project(t);
+// Real git trees distinguish a deleted file from an unread object/ref. No workflow text is executed. The base holds
+// the saved pin's generated workflow unless `flow` is false.
+function workflow(t, { base = {}, head = {}, flow = true } = {}) {
+  const config = { version: 1, trickster: PIN, branches: { base: "main" }, prGate: GITHUB };
+  const p = project(t, { config: JSON.stringify(config) });
+  savedPin(p.main);
+  base = { ...(flow ? flowFiles() : {}), ...base };
   for (const [file, text] of Object.entries(base)) put(p.main, file, text);
   if (Object.keys(base).length) { p.git("add", "-A"); p.git("commit", "-qm", "base workflows"); }
   p.git("update-ref", "refs/remotes/origin/main", "main");
@@ -68,7 +79,7 @@ function workflow(t, { base = {}, head = {} } = {}) {
   const modulePath = require.resolve("../scripts/ship/ci-workflow");
   p.check = () => {
     delete require.cache[modulePath];
-    return require(modulePath).workflowCheck({ root: p.wt }, { config: { branches: { base: "main" }, prGate: GITHUB } }, pr, Object.keys(head));
+    return require(modulePath).workflowCheck(context(p.wt), { config: withDefaults(config) }, pr, Object.keys(head));
   };
   t.after(() => { delete require.cache[modulePath]; });
   return { ...p, pr };
@@ -130,12 +141,43 @@ test("workflow reads fail closed for bad refs, listing failures and unread exist
   });
 });
 
-test("absent workflows and a deleted unrelated workflow remain allowed", slow, (t) => {
+test("refuses a base without the trickster-ci workflow", slow, (t) => {
+  assert.throws(workflow(t, { flow: false }).check, /the CI workflow differs from the generated one: run trickster setup\/update/);
+});
+
+test("allows a base holding exactly the generated workflow, and refuses any other text there", slow, async (t) => {
+  assert.ok(flowText(), `setup wrote no ${FLOW}`);
   assert.doesNotThrow(workflow(t).check);
+  const others = {
+    "another pin": flowText().replace(/[0-9a-f]{40}/g, "a".repeat(40)),
+    "one more line": `${flowText()}# mine\n`,
+    "CRLF blob": flowText().replace(/\n/g, "\r\n"),
+    "wider permissions": flowText().replace("contents: read", "contents: write"),
+  };
+  for (const [what, text] of Object.entries(others)) {
+    await t.test(`base: ${what}`, (t) => assert.throws(workflow(t, { base: { [FLOW]: text } }).check, /differs from the generated one/));
+    await t.test(`head: ${what}`, (t) => assert.throws(workflow(t, { head: { [FLOW]: text } }).check, /CI workflow|trickster-ci\.yml/));
+  }
+});
+
+test("a deleted unrelated workflow remains allowed", slow, (t) => {
   assert.doesNotThrow(workflow(t, { base: { [FILE]: OTHER }, head: { [FILE]: null } }).check);
 });
 
 const job = (body) => `name: other\non: pull_request\njobs:\n  lint:\n    runs-on: ubuntu-latest\n${body}    steps: []\n`;
+const BASE_FREE = {
+  "an anchored, aliased, tagged or complex-key trickster-ci name": [
+    "run-name: &n trickster-ci\nname: *n", "&k name: trickster-ci", "!!str name: trickster-ci", "? name\n: trickster-ci",
+  ].map((name) => OTHER.replace("name: other", name)),
+  "an escaped or continued trickster-ci name or name key": [
+    'name: "trickster\\x2dci"', '"na\\x6de": trickster-ci', 'name: "trickster-\\\n  ci"',
+  ].map((name) => OTHER.replace("name: other", name)),
+  "a document indented as a whole": [
+    "  name: trickster-ci\n  on: push\n  jobs: {}\n",
+    "---\n  'name': trickster-ci\n  on: push\n  jobs: {}\n",
+  ],
+  "a matrix job name or required job id": [job("    name: docs (${{ matrix.v }})\n"), OTHER.replace("  lint:", "  check:")],
+};
 const GAPS = {
   "a BOM before the trickster-ci name": [OTHER.replace("name: other", "\uFEFFname: trickster-ci")],
   "a top-level or job name continued, blocked or tagged": [
@@ -144,10 +186,8 @@ const GAPS = {
     OTHER.replace("name: other", "name: |-\n  trickster-ci"),
     OTHER.replace("name: other", "'name': >-\n  trickster-ci"),
     OTHER.replace("name: other", "name: !!str trickster-ci"),
-    job(`    name:\n      ${NAMES[0]}\n`),
-    job(`    name: |-\n      ${NAMES[0]}\n`),
-    job(`    "name": >\n      ${NAMES[0]}\n`),
-    job(`    name: !!str ${NAMES[0]}\n`),
+    job(`    name:\n      ${NAMES[0]}\n`), job(`    name: |-\n      ${NAMES[0]}\n`),
+    job(`    "name": >\n      ${NAMES[0]}\n`), job(`    name: !!str ${NAMES[0]}\n`),
   ],
   "a whole document written as a flow mapping": [
     "{name: trickster-ci, on: push, jobs: {}}\n",
@@ -163,20 +203,56 @@ const GAPS = {
   ],
 };
 
-for (const [what, texts] of Object.entries(GAPS)) {
-  test(`refuses ${what}, on base or changed head`, slow, async (t) => {
+for (const [what, texts] of Object.entries({ ...BASE_FREE, ...GAPS })) {
+  test(`workflow label guards: ${what}, on base or changed head`, slow, async (t) => {
     for (const [i, text] of texts.entries()) {
-      for (const side of ["base", "head"]) await t.test(`${side} ${i + 1}`, (t) => {
-        const p = workflow(t, { [side]: { [FILE]: text }, ...(side === "base" ? { head: { "note.txt": "x\n" } } : {}) });
-        assert.throws(p.check, /cannot be certified|setup\/update/i);
+      for (const side of ["base", "head", ...(what in BASE_FREE ? ["modified"] : [])]) await t.test(`${side} ${i + 1}`, (t) => {
+        const options = side === "modified" ? { base: { [FILE]: OTHER }, head: { [FILE]: text } }
+          : { [side]: { [FILE]: text }, ...(side === "base" ? { head: { "note.txt": "x\n" } } : {}) };
+        const p = workflow(t, options);
+        if (side === "base" && what in BASE_FREE) assert.doesNotThrow(p.check);
+        else assert.throws(p.check, /cannot be certified|setup\/update|job.*(name|check)/i);
       });
     }
   });
 }
+
+test("refuses an added job whose required-check name is escaped, continued or a complex key", slow, async (t) => {
+  const names = ['    name: "check (ubuntu\\x2dlatest)"\n', '    "na\\x6de": check (ubuntu-latest)\n', '    name: "check \\\n      (ubuntu-latest)"\n',
+    "    ? name\n    : check (ubuntu-latest)\n", "    &k name: check (ubuntu-latest)\n"];
+  for (const [i, name] of names.entries()) await t.test(`spelling ${i + 1}`, (t) => {
+    assert.throws(workflow(t, { head: { [FILE]: job(name) } }).check, /job.*(name|check)|cannot be certified/i);
+  });
+});
 
 test("allows a step name block scalar and an expression in a flow step or with mapping", slow, (t) => {
   const text = job("").replace("    steps: []\n", "    steps:\n    - run: echo a\n      name: |\n        two\n        lines\n    - uses: a/b@v1\n      with: {name: \"out-${{ matrix.os }}\"}\n")
     + '  extra: {runs-on: "${{ matrix.os }}", steps: [{run: a, name: "${{ matrix.os }}"}]}\n';
   assert.doesNotThrow(workflow(t, { base: { [FILE]: text } }).check);
   assert.doesNotThrow(workflow(t, { head: { [FILE]: text } }).check);
+});
+
+test("Pin move: a base generated for any saved pin passes on release and dev", slow, async (t) => {
+  for (const dev of [false, true]) await t.test(dev ? "dev" : "release", (t) => {
+    assert.equal(pinMerge(t, { dev }).route().fallback, false);
+  });
+});
+
+test("Pin move: a workflow change must name the current pin and merge through the local fallback", slow, (t) => {
+  const p = pinMerge(t, { head: "current" });
+  assert.equal(p.route().fallback, true);
+  const done = p.merge();
+  assert.equal(done.status, 0, p.say(done));
+  assert.equal(p.merged(), true);
+  assert.ok(p.ran().length > 0);
+});
+
+test("Pin move: old or unknown changed pins and deletion refuse before lanes or merge", slow, async (t) => {
+  for (const head of ["old", "unknown", null]) await t.test(String(head), (t) => {
+    const p = pinMerge(t, { base: "current", head });
+    assert.throws(p.route, /CI workflow|trickster-ci\.yml/i);
+    const done = p.merge();
+    assert.equal(done.status, 1, p.say(done));
+    assert.equal(p.merged(), false); assert.deepEqual(p.ran(), []);
+  });
 });

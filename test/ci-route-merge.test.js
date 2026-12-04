@@ -10,15 +10,18 @@ const { gating } = require("./helpers/merge-gate");
 const { train } = require("./helpers/merge-train");
 const { put, read } = require("./helpers/ship");
 const { fastClock, NAMES, run, both } = require("./helpers/ci-clock");
+const { FLOW, savedPin, publicEnv, flowText, flowFiles } = require("./helpers/ci-flow");
 
 const [LINUX, WINDOWS] = NAMES;
 const GITHUB = { ci: "github", requiredChecks: NAMES, ciWaitMinutes: 3 };
-const FLOW = ".github/workflows/trickster-ci.yml";
 const slow = { timeout: 240000 };
 
-/** A project whose base is on the github route. `base`: files on the base first; `files`: the PR's; ship posted no status */
-function hosted(t, { files = { "A/input.txt": "two" }, base = {}, checks = both(), prGate = GITHUB, on } = {}) {
+/** A project whose base is on the github route, with a saved pin and its generated workflow. `base`: more files on the base first (`flow`: false leaves the workflow out); `files`: the PR's; ship posted no status */
+function hosted(t, { files = { "A/input.txt": "two" }, base = {}, checks = both(), prGate = GITHUB, on, flow = true } = {}) {
   const p = gating(t, { prGate });
+  savedPin(p.main);
+  Object.assign(p.env, publicEnv());
+  base = { ...(flow ? flowFiles() : {}), ...base };
   for (const [file, text] of Object.entries(base)) p.commit(file, text, `base: ${file}`);
   if (Object.keys(base).length) { p.git("merge", "-q", "--ff-only", "feature/x"); p.git("push", "-q", "origin", "main"); }
   for (const [file, text] of Object.entries(files)) p.commit(file, text);
@@ -184,6 +187,7 @@ test("merge on github: a CI workflow that differs from the generated one, or a l
   const alike = OTHER.replace("  lint:\n", `  lint:\n    name: ${LINUX}\n`);
   const cases = {
     "the base's differs": [{ base: { [FLOW]: OTHER } }, /the CI workflow differs from the generated one: run trickster setup\/update/],
+    "the base has none": [{ flow: false }, /the CI workflow differs from the generated one: run trickster setup\/update/],
     "the PR edits it": [{ files: { [FLOW]: OTHER } }, /CI workflow|trickster-ci\.yml/],
     "the PR adds a job named like a required check": [{ files: { ".github/workflows/alike.yml": alike } }, /alike\.yml/],
   };
@@ -193,10 +197,20 @@ test("merge on github: a CI workflow that differs from the generated one, or a l
   });
 });
 
+test("merge on github: a generated workflow and untouched base matrix names or required job ids merge", slow, (t) => {
+  assert.ok(flowText(), `setup wrote no ${FLOW}`);
+  const text = OTHER.replace("  lint:", "  check:\n    name: docs (${{ matrix.v }})");
+  const p = hosted(t, { base: { ".github/workflows/docs.yml": text } });
+  merged(p, p.merge());
+  assert.deepEqual(p.ran(), [], "no localGate");
+});
+
 // --- value 5: the dev channel ------------------------------------------------------------------------------------
 /** A dev-channel project on the github route with PR #1 green at its head; the Version commit's checks start pending */
 function dev(t, on) {
-  const p = train(t, [{}], { dev: true, prGate: GITHUB });
+  const p = train(t, [{}], { dev: true, prGate: GITHUB, base: flowFiles() });
+  savedPin(p.main);
+  Object.assign(p.env, publicEnv());
   put(p.dir, "github.json.statuses", "{}");
   const router = path.join(p.dir, "checks router.js");
   fs.writeFileSync(router, `const fs = require("node:fs"), { execFileSync } = require("node:child_process"), args = process.argv.slice(2), file = process.env.FAKE_GH_FILE;
