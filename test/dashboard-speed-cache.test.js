@@ -29,7 +29,7 @@ test("a part fetch, a story page and a version read share the page's state", asy
 
 test("a changed facts.jsonl (size) rebuilds the state once", async (t) => {
   const where = small(t);
-  const dashboard = await serveCounting(t, where.main);
+  const dashboard = await serveCounting(t, where.main, { rebuildGapMs: 0 }); // the 5 s gap: dashboard-speed-gap.test.js
   await ask(dashboard, "/");
   reset();
   const fact = { ts: new Date().toISOString(), story: `${where.store.clone()}-1`, kind: "agent-started", by: "claude", data: { role: "builder" } };
@@ -41,7 +41,7 @@ test("a changed facts.jsonl (size) rebuilds the state once", async (t) => {
 
 test("a changed modified time alone (same size) rebuilds the state", async (t) => {
   const where = small(t);
-  const dashboard = await serveCounting(t, where.main);
+  const dashboard = await serveCounting(t, where.main, { rebuildGapMs: 0 });
   await ask(dashboard, "/");
   reset();
   await ask(dashboard, "/");
@@ -54,7 +54,7 @@ test("a changed modified time alone (same size) rebuilds the state", async (t) =
 
 test("a changed checks folder listing rebuilds the state", async (t) => {
   const where = small(t);
-  const dashboard = await serveCounting(t, where.main);
+  const dashboard = await serveCounting(t, where.main, { rebuildGapMs: 0 });
   await ask(dashboard, "/");
   reset();
   await ask(dashboard, "/");

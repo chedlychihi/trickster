@@ -123,7 +123,7 @@ test("collect refuses green tests-first, mixed tests patch and unapproved comman
 
 test("Codex inbox and changes expose states and actual job diff; every text is escaped; off hides navigation", async (t) => {
   const p = fixture(t, true, "dirty"); assert.equal(p.run(["run", "1"]).status, 0);
-  const dashboard = require("../scripts/dashboard/server").createDashboard({ root: p.main, port: 0, user: "test" });
+  const dashboard = require("../scripts/dashboard/server").createDashboard({ root: p.main, port: 0, user: "test", rebuildGapMs: 0 });
   await dashboard.listen(); t.after(() => dashboard.close());
   const inbox = await (await fetch(`${dashboard.url}codex`)).text();
   assert.match(inbox, /Codex inbox/); assert.match(inbox, /data-codex-state="done"/);

@@ -61,7 +61,7 @@ function readBody(req, max = BODY_MAX) {
   });
 }
 
-function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto.randomBytes(24).toString("hex"), user, now = Date.now, tickMs = 1000, pingMs = 15000, prsEveryMs = 60000, sha = null } = {}) {
+function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto.randomBytes(24).toString("hex"), user, now = Date.now, tickMs = 1000, pingMs = 15000, prsEveryMs = 60000, rebuildGapMs = 5000, sha = null } = {}) {
   const config = loadConfig(root) || withDefaults({});
   const registry = loadRegistry(root, config);
   const listenPort = port ?? config.dashboard.port;
@@ -70,9 +70,9 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
   // The open PRs' CI state (GitHub PR read): read at start, then every 60 s only while a stream is open
   const prs = createPrs({ root, everyMs: prsEveryMs, now });
   // One state per change (state-cache.js); a copy per request, as the query and the PR list differ. A new PR read starts a new drawn Map.
-  const cache = createStateCache({ root, now, build: () => readState(root, { now: now() }) });
-  const read = () => {
-    const entry = cache.get(), list = prs.list();
+  const cache = createStateCache({ root, now, gapMs: rebuildGapMs, build: () => readState(root, { now: now() }) });
+  const read = (options) => {
+    const entry = cache.get(options), list = prs.list();
     if (entry.prs !== list) { entry.prs = list; entry.drawn = new Map(); }
     return Object.assign({}, entry.state, { prs: list, drawn: entry.drawn });
   };

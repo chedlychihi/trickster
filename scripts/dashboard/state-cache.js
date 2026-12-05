@@ -8,7 +8,8 @@ const { versionOf } = require("./data");
 const FILES = ["stories.json", "facts.jsonl", "agents-active.json", "view.json"]; // in the state folder
 const ROOT_FILES = ["trickster.config.json", path.join(".git", "config"), path.join(".git", "HEAD")]; // the mode (git config), the profile (config), the branch
 const FOLDERS = ["checks", "codex", "cards", "handoffs"]; // name, size and time of each record
-const MAX_AGE_MS = 60000; // a clock-driven display (an agent gone quiet, a snooze that ended) shows within a minute
+const GAP_MS = 5000; // at most one rebuild per gap: a request inside it gets the kept state, the live timer rebuilds after it
+const MAX_AGE_MS = 60000; // a clock-driven display (an agent gone quiet, a snooze that ended) shows within a minute; a request rebuilds past it (no timer ran)
 
 const stamp = (file) => { try { const one = fs.statSync(file); return `${one.size}:${one.mtimeMs}`; } catch { return "-"; } };
 
@@ -22,13 +23,18 @@ function signature(root, dir) {
   return parts.join("|");
 }
 
-function createStateCache({ root, build, now = Date.now }) {
+function createStateCache({ root, build, now = Date.now, gapMs = GAP_MS }) {
   let entry = null;
   return {
-    /** { state, drawn: Map, prs }: the kept one while nothing changed */
-    get() {
+    /** { state, drawn: Map, prs }: the kept one. A change shows after the gap, when the timer (`timer: true`) rebuilds; gapMs 0: any
+     * changed request rebuilds (tests). The first read, and the one after drop(), build. */
+    get({ timer = false } = {}) {
       const at = now();
-      if (entry && at - entry.at <= MAX_AGE_MS && signature(root, entry.state.store.dir) === entry.sig) return entry;
+      if (entry) {
+        const age = at - entry.at;
+        const due = timer || gapMs === 0 ? age >= gapMs && signature(root, entry.state.store.dir) !== entry.sig : false;
+        if (!due && age <= MAX_AGE_MS) return entry;
+      }
       const dir = entry?.state.store.dir;
       const before = dir ? signature(root, dir) : null; // taken before the build: a write during it shows as a change next time
       const state = build();

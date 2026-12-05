@@ -11,7 +11,7 @@ function createEvents({ read, snapshot, boot, version = (state) => versionOf(sta
 
   function tick() {
     try {
-      const state = read();
+      const state = read({ timer: true });
       if (state.drawn !== seen) {
         const next = snapshot(state, last);
         const parts = [...new Set([...last.keys(), ...next.keys()])].filter((id) => last.get(id) !== next.get(id));
