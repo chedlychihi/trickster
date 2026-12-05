@@ -122,7 +122,7 @@ test("A-27: the note strips hidden characters and clips each list to 200; an unr
   assert.ok(said.includes(`from ${LINUX} to ${WINDOWS}, lint${"x".repeat(172)};`), said);
   assert.ok(!/[\u202e\u200b]/.test(said) && !said.includes("x".repeat(173)), "stripped and clipped");
   const broken = editing(t, "{ not json");
-  const after = broken.merge();
+  const after = broken.run("merge", ["1"], { cwd: broken.main }); // the head config is broken: merge from the base checkout
   merged(broken, after);
   assert.ok(!/this PR changes prGate\.requiredChecks/.test(broken.say(after)), broken.say(after));
 });
@@ -178,7 +178,7 @@ test("A-19: a train on a local base: a red non-required run leaves no PR out; a 
   assert.deepEqual(green.states(), { 1: "MERGED" });
   const red = train(t, [{}], { prGate: { requiredChecks: ["lint"] } });
   put(red.dir, "github.json.checks", JSON.stringify({ 1: listed("fail") }));
-  assert.match(red.say(red.train()), /PR #1 left the train: PR checks red:[\s\S]*lint/);
+  assert.match(red.say(red.train()), /PR #1 not ready: required PR checks not green:[\s\S]*lint/);
   assert.deepEqual(red.states(), { 1: "OPEN" });
 });
 
