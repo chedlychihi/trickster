@@ -43,8 +43,10 @@ async function picture(work, url, name, steps) {
   const env = { ...process.env, TEMP: work, TMP: work, TMPDIR: work };
   delete env.TRICKSTER_BROWSER;
   // async: the page server runs in this process and must answer while the browser loads
-  const run = await new Promise((resolve) => execFile(process.execPath, [BIN, "shot", url, path.join(work, name), "--width", "800", "--steps", file],
-    { cwd: work, env, encoding: "utf8", windowsHide: true, timeout: 90000 }, (error, stdout, stderr) => resolve({ status: error ? (error.code ?? 1) : 0, stdout, stderr })));
+  let child;
+  const run = await new Promise((resolve) => { child = execFile(process.execPath, [BIN, "shot", url, path.join(work, name), "--width", "800", "--steps", file],
+    { cwd: work, env, encoding: "utf8", windowsHide: true, timeout: 90000 }, (error, stdout, stderr) => resolve({ status: error ? (error.code ?? 1) : 0, stdout, stderr })); });
+  child.kill(); // already ended on every path that got here; stops a shot that outlived its timeout
   assert.equal(run.status, 0, run.stderr + run.stdout);
   return fs.readFileSync(path.join(work, name));
 }

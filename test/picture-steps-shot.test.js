@@ -130,7 +130,7 @@ function shootWith(t, urls, stepsPerUrl, options) {
   t.after(() => child.kill("SIGKILL"));
   const answer = new Promise((resolve, reject) => {
     child.on("message", resolve);
-    child.on("exit", () => setTimeout(() => reject(new Error("shoot.js ended without an answer")), 100));
+    child.on("close", () => reject(new Error("shoot.js ended without an answer"))); // after its message: a settled promise ignores this
   });
   child.send({ steps: stepsPerUrl });
   return { answer, argv, fake, tmp };
