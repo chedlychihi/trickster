@@ -126,8 +126,8 @@ function judge(text, runner, xargs = false) {
   const one = scope.replace(/['"`^]/g, ""), two = one.replace(/\\/g, "");
   const found = (word, text, at) => ({ word, runner, plain: text.slice(at).split(/[;|&\n)]/)[0].trim().slice(0, 80) });
   for (const text of [one, two]) {
-    const at = text.search(/approvals\.json/i);
-    if (at >= 0) return found("approvals.json", text, 0);
+    const file = /(?:approvals|profile)\.json/i.exec(text);
+    if (file) return found(file[0].toLowerCase(), text, 0);
   }
   const first = tokens(one, true), second = tokens(two, false);
   const words = new Set([...first, ...second].map((token) => token.word));

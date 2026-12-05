@@ -156,7 +156,7 @@ test("doc line limit: audit.longDocsExempt must be a list of strings, the refusa
 test("doc line limit: no migration step rewrites a config that lacks the key (the default applies)", () => {
   const { MIGRATIONS, REPAIRS } = lib("lib", "migrations.js");
   const raw = { version: 1, trickster: PIN, lanes: [{ name: "a", command: "x", files: ["**"] }] };
-  for (const step of [...MIGRATIONS, ...REPAIRS]) if (step.config) { const { heavySlots, ...rest } = step.config(structuredClone(raw)); assert.deepEqual(rest, raw); } // the `to: 8` step adds `heavySlots` beside lanes (#438 Fix 9a), never the audit key
+  for (const step of [...MIGRATIONS, ...REPAIRS]) if (step.config) { const { heavySlots, prGate, ...rest } = step.config(structuredClone(raw)); assert.deepEqual(rest, raw); assert.deepEqual(Object.keys(prGate ?? {}).filter((key) => key !== "profiles"), []); } // the `to: 9` step adds prGate.profiles (#641); the `to: 8` step adds `heavySlots` beside lanes (#438 Fix 9a), never the audit key
 });
 
 test("doc line limit: this repository's measured docs are all at most 800 lines", () => {

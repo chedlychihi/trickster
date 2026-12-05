@@ -16,10 +16,12 @@ KINDS.push("verdict"); // a reviewer's verdict line as the agent-stop hook read 
 KINDS.push("first-use"); // a story waiting for its first real use, then used (docs/specs/board-redesign.md "Waiting first use")
 KINDS.push("workflow-migrated"); // format 8: the migration's changes, with before-part backups retaining every old field
 KINDS.push("story-branch"); // origin's branch opened by the brief, through the refs API
-const STORYLESS = ["hook-failed", "learned"];
+KINDS.push("profile-set"); // a clone or story's effective check profile changed (trickster profile)
+const STORYLESS = ["hook-failed", "learned", "profile-set"];
 // The data a kind cannot do without (the tests-first commit with its failing count: spec round 6); missing: refused
 const REQUIRED = { added: ["title"], "tests-written": ["branch", "commit", "failing"], pr: ["pr"], merged: ["pr"], closed: ["pr"], forced: ["fields", "reason"], "merged-into": ["into"], "cloud-done": ["branch", "sha"] };
 REQUIRED["story-branch"] = ["branch", "sha"];
+REQUIRED["profile-set"] = ["by", "from", "to"];
 Object.assign(REQUIRED, { verdict: ["role", "verdict", "sha"], "first-use": ["value"], resolved: ["kind"], triaged: ["exit"], "main-added": ["title"], "main-renamed": ["title"], "main-merged": ["into"], "main-retired": [] });
 const { STAGE_IDS, lookup } = require("./stages");
 const MAX_LINE = 4000;

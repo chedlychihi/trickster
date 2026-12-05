@@ -19,8 +19,8 @@ const RAW = () => ({ version: 7, trickster: "0.1.4", lanes: [
   { name: "mixed", command: "node --test --test-timeout=300000 test/a.test.js test/journeys/c.test.js", files: ["lib/**", "test/a.test.js", "test/journeys/c.test.js"] },
   { name: "build", command: "npm run build", files: ["src/**"] }] });
 
-test("config format 8: the config format is 8 and MIGRATIONS has one `to: 8` step with config and state", () => {
-  assert.equal(require("../scripts/lib/config").FORMAT, 8);
+test("config format 8: the config format is at least 8 (9 since #641) and MIGRATIONS has one `to: 8` step with config and state", () => {
+  assert.ok(require("../scripts/lib/config").FORMAT >= 8);
   assert.equal(MIGRATIONS.filter((one) => one.to === 8).length, 1);
   assert.equal(typeof step8().config, "function");
   assert.equal(typeof step8().state, "function");
