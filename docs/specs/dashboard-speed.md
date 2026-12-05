@@ -20,8 +20,9 @@ changed part, each fetch rebuilding the state. Under a running check the page to
    and the timer do no story drawing when the state is unchanged. The parts drawn from one state are kept with it, so
    78 part fetches after a reconnect draw once.
 4. **Hidden parts load when opened.** The Inbox drawer's rows and the Done fold's cards are not in the first page:
-   the page holds their counts and an empty container; opening one fetches its part. A deep link that opens the
-   drawer or the fold still shows it filled. Search and the command palette still find Inbox and Done stories.
+   the page holds their counts and an empty container; opening one fetches its part. The deep link
+   `/?col=inbox` still shows the drawer filled (no link opens the Done fold today; none is added). The command
+   palette and `/story/<id>` find what they find today (the palette lists open stories only).
 5. **Estimates in one pass.** `storyEstimate` builds its phase samples once per state, not once per card.
 6. **Budgets, as tests.** On a fixture of 500 stories and 7000 facts: a second request for `/` with no change does not
    call `readState` again; the first page is under 300 KB; the timer's tick on an unchanged state reads no story file.
