@@ -561,7 +561,7 @@ Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/pha
 
 Story branches (#408) part 1 built: setting, rule, brief opening through GitHub refs and name guard ([spec](story-branches.md)); remote refs (#389): `remoteBase(base)` names `refs/remotes/origin/<base>` for ship sync, merge-gate merges and
 audits, trains, dev releases and lane plans. `doctor` warns about tags named `<base>` or `origin/<base>`: "a tag shadows
-the base branch; delete or rename it". Spec: [remote-refs](remote-refs.md). Picture steps (#670) built: `trickster shot --steps` and lane page steps ([spec](picture-steps.md)).
+the base branch; delete or rename it". Spec: [remote-refs](remote-refs.md). Changelog fragments (#668): [spec](changelog-fragments.md). Picture steps (#670) built: `trickster shot --steps` and lane page steps ([spec](picture-steps.md)).
 
 Dev pin (#220) built: `channel: "dev"` pins `"dev"` (config format 3, a migration step) and reads the clone's version
 from `<state>/pkg/current.json`; `trickster merge` updates the main checkout after the dev tag or says why not; `trickster

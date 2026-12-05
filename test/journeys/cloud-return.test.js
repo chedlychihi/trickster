@@ -100,6 +100,17 @@ test("3b. a CHANGELOG.md-only push counts as the Status update (#424)", T, (t) =
   assert.deepEqual(p.cloudDone().map((fact) => [fact.data.branch, fact.data.sha]), [[branch, sha]]);
 });
 
+test("3c. a fragment-only push counts as the Status update; a fragment plus a code file does not (#668)", T, (t) => {
+  const p = setup(t);
+  const branch = branchOf(ok(p.run("card", "brief", "1", "--cloud")));
+  p.cloudPush(branch, ["docs/changes/1-cloud.md", "scripts/thing.js"], "fragment and code");
+  ok(p.run("watch", "--once"));
+  assert.deepEqual(p.cloudDone(), [], "a fragment plus code is not the end");
+  const sha = p.cloudPush(branch, ["docs/changes/1-cloud.md"], "Status: fragment");
+  ok(p.run("watch", "--once"));
+  assert.deepEqual(p.cloudDone().map((fact) => [fact.data.branch, fact.data.sha]), [[branch, sha]]);
+});
+
 test("4. a cloud entry whose branch is not on origin yet: the tick succeeds and records nothing", T, (t) => {
   const p = setup(t);
   ok(p.run("card", "brief", "1", "--cloud"));

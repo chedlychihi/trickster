@@ -249,7 +249,8 @@ function cloudRules({ root, config } = {}) {
   const at = text.indexOf("## Cloud build");
   if (at < 0) return "";
   const end = text.indexOf("\n## ", at + 1);
-  return text.slice(at, end < 0 ? undefined : end).trim();
+  const history = config?.changelog?.fragments === false ? "`CHANGELOG.md`" : "the story's fragment under the changelog folder"; // #668
+  return text.slice(at, end < 0 ? undefined : end).trim().split("{{history}}").join(history);
 }
 
 module.exports = { cloudRules, SECTIONS, FORS, FAILURE_MODES, LIGHT_EXCLUDED, sectionsOf, check, needsTests, testsWrittenOf, fullChain, chainOf, mainStoryRefusal, gateRefusal, kindFixed, readCard, saveCard, brief, targetComparison, covers, changedFiles, review, formatReview, commitsOf, testsFirst, pathsIn, rules, isTest };
