@@ -145,3 +145,40 @@ test("card save: a valid section still meets the risky card's ## First real run"
   assert.equal(done.status, 1, done.stdout);
   assert.match(done.stderr, /## First real run/);
 });
+
+// Fix round 1 (security finding 1): the old-mark exemption holds only for a spec file already on the base branch with that mark
+const notOld = (file) => `spec ${file} is not an old-mark spec on base main: a spec new on the branch or re-marked needs "<!-- template: spec v3 -->" and a "## Design probe" section`;
+const onBase = (p, id, mark) => commitSpec(p, id, { branch: "main", file: "probe-0.md", text: specText(id, { mark }) }); // main is held by the temp project: it takes the commit there
+
+test("card save: a spec new on the branch marked spec v2 or spec without the section is refused, nothing written", T, (t) => {
+  const p = setup(t);
+  for (const [at, mark] of ["spec v2", "spec"].entries()) {
+    const id = p.story(`Cart ${at} é`, { specs: [{ options: { mark } }] });
+    refusedAs(p, id, p.save(id), notOld("docs/specs/probe-0.md"));
+  }
+});
+
+test("card save: a spec on the base with spec v2, edited on the branch and still spec v2, stays exempt", T, (t) => {
+  const p = setup(t);
+  const id = p.story("Cart é", { specs: [] });
+  onBase(p, id, "spec v2");
+  commitSpec(p, id, { file: "probe-0.md", text: `${specText(id, { mark: "spec v2" })}\nEdited on the branch.\n` });
+  saved(p.save(id));
+});
+
+test("card save: a spec spec v3 on the base whose mark the branch changes to spec v2 is refused", T, (t) => {
+  const p = setup(t);
+  const id = p.story("Cart é", { specs: [] });
+  onBase(p, id, "spec v3");
+  commitSpec(p, id, { file: "probe-0.md", text: specText(id, { mark: "spec v2" }) });
+  refusedAs(p, id, p.save(id), notOld("docs/specs/probe-0.md"));
+});
+
+test("card save: a spec marked spec v2 on a branch whose base ref is missing is refused (guard: no spec found)", T, (t) => {
+  const p = setup(t, { branches: { base: "gone" } });
+  const id = p.story("Cart é", { specs: [{ options: { mark: "spec v2" } }] });
+  require("./helpers/project").gitIn(p.main, "branch", "-D", "gone");
+  const done = p.save(id);
+  assert.equal(done.status, 1, done.stdout);
+  assert.equal(p.cardJson(id), false);
+});
