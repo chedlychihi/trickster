@@ -29,8 +29,9 @@ const answers = async (url) => {
   try { await fetch(url, { signal: AbortSignal.timeout(2000) }); return true; } catch { return false; }
 };
 
-/** The pictures of `urls` as png Buffers, taken in shoot.js with `env` (rejects with its error) */
-function shootIn(root, fake, env, urls) {
+/** { pictures: png Buffers (null for a page whose steps failed), errors } of `entries`, taken in shoot.js with `env` (rejects with its error) */
+function shootIn(root, fake, env, entries) {
+  const urls = entries.map((one) => one.url);
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [SHOOT, "shoot", root, fake, ...urls], { env, shell: false, windowsHide: true,
       stdio: ["ignore", "ignore", "ignore", "ipc"], timeout: SHOOT_MS });
@@ -38,10 +39,11 @@ function shootIn(root, fake, env, urls) {
     child.on("message", (message) => {
       answered = true;
       for (const [at, note] of (message?.notes || []).entries()) if (note) console.log(`screenshots: ${urls[at]}: ${note}`);
-      if (message?.pictures) resolve(message.pictures.map((one) => Buffer.from(one, "base64")));
+      if (message?.pictures) resolve({ pictures: message.pictures.map((one) => (one ? Buffer.from(one, "base64") : null)), errors: message.errors || [] });
       else reject(new Error(message?.error || "the screenshotter gave no pictures"));
     });
     child.on("error", reject);
+    child.on("spawn", () => child.send({ steps: entries.map((one) => one.steps) })); // over IPC: a long step list stays out of the command line
     child.on("exit", (code, signal) => { if (!answered) reject(new Error(`the screenshotter stopped (${signal || code})`)); });
   });
 }
@@ -73,15 +75,17 @@ async function side(dir, lane, env, shoot) {
   }
 }
 
-/** The page urls, or a refusal: the url must be on this machine and every page on its origin */
+/** { entries: [{ name, path, steps, url }] } of the lane's pages (a string is a path), or { error }: the url must be on this machine and every page on its origin */
 function pageUrls(lane) {
   let base;
   try { base = new URL(lane.url); } catch { return { error: `url ${lane.url} is not a URL` }; }
   if (!["http:", "https:"].includes(base.protocol) || !LOOPBACK.includes(base.hostname)) return { error: `url ${lane.url} is not a loopback address (localhost, 127.0.0.1, [::1])` };
-  const pages = lane.pages?.length ? lane.pages : ["/"];
-  const urls = pages.map((page) => new URL(page, base));
-  const off = pages.find((page, at) => urls[at].origin !== base.origin);
-  return off !== undefined ? { error: `page ${off} is not on the url's origin ${base.origin}` } : { pages, urls: urls.map((one) => one.href) };
+  const entries = (lane.pages?.length ? lane.pages : ["/"]).map((page) => {
+    const one = typeof page === "string" ? { path: page } : page;
+    return { name: one.name ?? one.path, path: one.path, steps: one.steps ?? [], url: new URL(one.path, base) };
+  });
+  const off = entries.find((one) => one.url.origin !== base.origin);
+  return off ? { error: `page ${off.path} is not on the url's origin ${base.origin}` } : { entries: entries.map((one) => ({ ...one, url: one.url.href })) };
 }
 
 /** null when the lane does not apply; else { name, status, reason } after printing "screenshots: <status>" */
@@ -102,13 +106,20 @@ async function screenshotLane(ctx, store, story, { base = ctx.config.branches.ba
   const shooterEnv = { ...scrubbed, [PARENT_ENV]: String(process.pid), ...(browser && { [BROWSER_ENV]: JSON.stringify(browser) }) };
   if (!await approve(ctx.trust, screenshotCommand(ctx.config.ui), { pass, lane: "screenshot", root: ctx.root })) return say("red", "unapproved");
   if (await answers(lane.url)) return say("red", `(${lane.url} already answers before the server starts (another server?))`);
-  const run = (dir) => side(dir, lane, scrubbed, () => shootIn(ctx.root, fake, shooterEnv, target.urls));
-  const shots = [];
+  const run = (dir) => side(dir, lane, scrubbed, () => shootIn(ctx.root, fake, shooterEnv, target.entries));
+  const shots = [], failed = [];
+  const keep = (side, { pictures, errors }) => pictures.forEach((data, at) => {
+    const name = target.entries[at].name;
+    if (data) shots.push({ label: `${side} ${name}`, data });
+    else failed.push({ side, text: `${side} ${name}: ${errors[at] || "no picture"}` });
+  });
   try {
-    (await withBase(ctx, base, run)).forEach((data, at) => shots.push({ label: `before ${target.pages[at]}`, data }));
+    keep("before", await withBase(ctx, base, run));
+    for (const one of failed) console.log(`screenshots: ${one.text}`); // the base may not have the element yet
+    failed.length = 0;
   } catch (error) { console.log(`screenshots: no before pictures (${error.message})`); }
   try {
-    (await run(ctx.root)).forEach((data, at) => shots.push({ label: `after ${target.pages[at]}`, data }));
+    keep("after", await run(ctx.root));
   } catch (error) { return say("red", `(${error.message})`); }
   const stored = [];
   for (const shot of shots) {
@@ -120,6 +131,7 @@ async function screenshotLane(ctx, store, story, { base = ctx.config.branches.ba
   const changed = store.change((list) => withItem(list, story.id, (item) => ({
     item: { ...item, pictures: [...(item.pictures || []).filter((one) => one.by !== BY), ...stored] } })));
   if (changed?.error) return say("red", `(${changed.error})`);
+  if (failed.length) return say("red", `(${failed.map((one) => one.text).join("; ")})`);
   return say("green", `(${stored.length} pictures on #${story.id})`);
 }
 

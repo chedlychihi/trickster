@@ -80,7 +80,7 @@ const SCHEMA = obj({
   releaseRunsAll: bool,
   heavySlots: int(1, 8), // how many heavy jobs run at once (1 in Light mode), #438 Fix 9a
   env: obj({ pass: list(rule(str, (value) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(value), "must be an environment variable name")) }),
-  ui: obj({ screenshotLane: obj({ command: str, url: str, pages: list(str) }, ["command", "url"]), lookStep: bool, uxReviewer: bool, browser: str,
+  ui: obj({ screenshotLane: obj({ command: str, url: str, pages: { type: "custom", check: require("./config-pages").errors } }, ["command", "url"]), lookStep: bool, uxReviewer: bool, browser: str,
     reference: obj({ url: httpUrl, pages: list(str) }, ["url"]), files: list(str), tokens: rule(str, (value) => isInside(value) && /\.(css|js|cjs)$/.test(value), "must be a .css, .js or .cjs file path inside the repository") }),
   runtime: obj({ shortTemp: bool, paths: list(str), protected: list(str), docsMap: { type: "map", values: str }, scanRoots: list(str) }),
   state: obj({ dir: rule(str, isInside, "must be a relative folder inside the main checkout"), retentionDays: int(1) }),
@@ -104,6 +104,7 @@ const SCHEMA = obj({
     reason: rule(str, (value) => value.length <= 200 && !/[\r\n\u2028\u2029]/.test(value), "must be one line, at most 200 characters"),
     date }, ["name", "reason", "date"])),
   referenceMaxAgeDays: int(1), merge: obj({ trainMax: int(1), trainWaitMinutes: int(1) }), learn: require("./config-learn").SCHEMA, handoff: require("./config-handoff").SCHEMA, ...PLANNER.SCHEMA, // merge --train (docs/specs/merge-train.md); learn, handoff: config-learn.js, config-handoff.js; planner: lib/config-planner.js
+  changelog: obj({ fragments: { type: "disabled", item: rule(str, isInside, "must be a relative folder inside the repository") } }), // #668: false = direct CHANGELOG.md edits
   extensions: list({ type: "extension" }),
 }, ["trickster"]);
 // Optional theme entries share their name and value rules with the dashboard's style output.
@@ -187,6 +188,7 @@ const DEFAULTS = {
   references: [],
   referencesRejected: [],
   referenceMaxAgeDays: 180, merge: { trainMax: 6, trainWaitMinutes: 15 }, learn: require("./config-learn").DEFAULTS, handoff: require("./config-handoff").DEFAULTS, ...structuredClone(PLANNER.DEFAULTS),
+  changelog: { fragments: "docs/changes" },
   extensions: [],
 };
 
@@ -213,7 +215,12 @@ function loadConfig(root) {
     if (error.code === "ENOENT") return null;
     throw new ConfigError(`${CONFIG_FILE} is unreadable (${error.code || error.message})`);
   }
-  return parseConfig(text);
+  const config = parseConfig(text);
+  const real = (p) => { try { return fs.realpathSync.native(p); } catch { return path.join(real(path.dirname(p)), path.basename(p)); } }; // nearest existing ancestor by real path
+  const folder = config.changelog.fragments && real(path.join(root, config.changelog.fragments)), top = real(root);
+  const relative = folder && path.relative(top, folder);
+  if (folder && (path.isAbsolute(relative) || relative.split(path.sep)[0] === "..")) throw new ConfigError(`${CONFIG_FILE}: changelog.fragments: leads outside the repository`); // a link out
+  return config;
 }
 
 /** A config file's text, validated, with its defaults; a ConfigError naming `where` when invalid */

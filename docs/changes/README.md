@@ -1,0 +1,1 @@
+A fragment is one story's history entry: a file `<story id>-<slug>.md` (or `pr-<slug>.md`) of one or more paragraphs, no heading, at most 40 lines. The release's `changelog join` command moves the fragments into `CHANGELOG.md` and deletes them; this file stays.
