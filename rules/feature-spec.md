@@ -131,7 +131,7 @@ Builder and reviewer independently compare every text block, glyph/icon, pill, b
 
 Use the screenshot lane child `node shoot.js measure <root> <fake|-> <url> <selector>…` (pass the parent pid in
 `TRICKSTER_PARENT_PID`); it resolves the project's Playwright. Same selectors and viewport on own/reference pages;
-`ui.reference.pages` pairs by position with `ui.screenshotLane.pages`, defaulting to those same paths.
+`ui.reference.pages` pairs by path with `ui.screenshotLane.pages` (an entry's `path`), defaulting to those same paths.
 Never start the reference page; if absent or silent, measure your page and read the picture, Source `picture`, never
 BLOCKED. Same means equal glyph/layout; measured colours equal hex with alpha kept, picture colours named only,
 never hex; measured sizes within 1px, picture sizes within 2px at 1x. Compare font-weight exactly.

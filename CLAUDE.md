@@ -2,7 +2,7 @@
 
 Guidance for Claude Code when developing trickster itself. What trickster ships to other projects (`agents/`,
 `skills/`, `rules/`, `hooks/`) is product, not these rules. The design and phase plan: `docs/specs/trickster.md`; what
-is built: its `## Status` and `CHANGELOG.md`.
+is built: its `## Status`, `CHANGELOG.md` and `docs/changes/`.
 
 ## Role
 

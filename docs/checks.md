@@ -56,7 +56,8 @@ changes as `profile-set` facts. Gates and the dashboard do not read these choice
 - Approval precedes reuse. Saved greens are not reused with `--all`, `--lane` or a dirty tree. A lane forced by
   an uncovered file or an empty plan runs, except from a green whose full source with only the version strings
   blanked is identical. This rule applies in check, ship, the gate and whole-sha reuse.
-  Local-check, screenshots and lanes without files require the same tree. Content
+  A screenshot page is a path or `{ name, path, steps }` (click, key, waitMs, at most 20; a failed step fails that page:
+  red on the branch side, one line on the base side). Local-check, screenshots and lanes without files require the same tree. Content
   is checked before and after each run; only stable green results are saved. Version files themselves never force a
   lane. A behind gate's diff reuse saves no new content key for
   manifests the lane never ran on. Changed gate content saves nothing; check retains its HEAD and tree-status refusals.

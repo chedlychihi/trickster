@@ -24,11 +24,12 @@ const USAGE = `trickster ${VERSION}
   merge --train [--max <n>]           merge every ready, approved PR in order after one gate run; a red train splits in halves
   runs [--last N]                     recent check and ship runs
   changes [--since <date|24h|7d|handoff>]  merged work by main story since a point (default: the last session hand-off)
-  shot <url> <out.png> [--width N] [--height N]  a full-page picture with the installed Chrome or Edge, headless, temp profile removed
+  shot <url> <out.png> [--width N] [--height N] [--steps <file.json>]  a full-page picture with the installed Chrome or Edge, headless, temp profile removed
                                       (agents never start a browser themselves; ui.browser names another)
   codex run|collect <story>           sandboxed job in a full clone; collect tests-first patches or uncommitted work
   story [<command>]                   stories and facts: list, add, set, show, done, fact, watch, … (scripts/story/cli.js)
-  references [<command>]              picked references: add, reject, list [--area <name> | --story <id>], researched, drop
+  changelog join [--version <heading>]  move the story fragments (docs/changes) into CHANGELOG.md; commit it yourself
+  references [<command>]            picked references: add, reject, list [--area <name> | --story <id>], researched, drop
   profile [<name> | --clear] [--story <id>]  print or choose quick, standard, strict for this clone or story
   traps add "<line>" | flush [--batch]  queue an agent-trap line; flush the queue to the docs/traps branch (one docs PR a day or at Batch done)
   hook <name>                         run one hook of this package (the plugin's hooks call it)
@@ -188,6 +189,7 @@ function main(argv) {
   if (command === "hook") return hook(rest[0]);
   if (process.platform !== "win32") process.stderr.write(`trickster: not tested on ${process.platform}\n`);
   if (command === "story") return require("../scripts/story/cli").main(rest);
+  if (command === "changelog") return require("../scripts/story/changelog").main(rest);
   if (command === "references") return require("../scripts/references/cli").main(rest);
   if (command === "profile") return require("../scripts/profile/cli").main(rest);
   if (command === "codex") return require("../scripts/codex/cli").main(rest);

@@ -15,6 +15,7 @@ module.exports = (EXTENSION) => {
       case "integer":
         if (!Number.isInteger(value) || value < spec.min || value > spec.max) return fail(spec.max === Infinity ? `must be an integer of at least ${spec.min}` : `must be an integer from ${spec.min} to ${spec.max}`);
         break;
+      case "custom": errors.push(...spec.check(value, at)); break; // a rule of its own (config-pages.js): full messages
       case "enum": if (!spec.values.includes(value)) return fail(`must be one of ${spec.values.map((item) => JSON.stringify(item)).join(", ")}`); break;
       case "array":
         if (!Array.isArray(value)) return fail("must be a list");
