@@ -71,6 +71,7 @@ function migrateState(dir) {
     const { list, counts } = migrateList(raw);
     if (list === raw) return;
     writeJson(file, list);
+    require("./copies").baseline(dir);
     console.log(`Stories sorted: ${counts.steps + counts.tasks} to-dos kept (${counts.tasks} from tasks), ${counts.log} moved to a story's log, ${counts.inbox} moved to the Inbox.`);
   });
 }
