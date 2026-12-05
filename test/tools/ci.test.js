@@ -1,6 +1,6 @@
 // trickster's own CI (#672, the GitHub route): the generated trickster-ci workflow runs trickster check on every PR,
 // by hand and nightly, on Ubuntu and Windows, Node 22, no secrets; a new run cancels the one it replaces. The Ubuntu
-// run is required, Windows does not block yet (CLAUDE.md, "Checks and CI minutes").
+// run is required, Windows is not a gate yet (CLAUDE.md, "Checks and CI minutes").
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
