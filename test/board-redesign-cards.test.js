@@ -7,10 +7,12 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { tagsOf } = require("./helpers/ui-tags");
 const { board3, serve, ask, byAttr, oneByAttr, attr, text, stamp, lib } = require("./helpers/board3");
 
 const get = async (dashboard, route = "/") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
-const kindChipOf = (card) => { const chip = byAttr(card, "class").find((one) => /class="[^"]*\bkind-chip\b/.test(one.slice(0, one.indexOf(">")))); assert.ok(chip, "the card has a kind chip"); return chip; };
+// #406 part 5: the kind chip is a ui chip whose data-tone is kind-<feature|fix|docs|other>
+const kindChipOf = (card) => { const chip = byAttr(card, "data-ui", "chip").find((one) => /^kind-/.test(attr(one, "data-tone") || "")); assert.ok(chip, "the card has a kind chip"); return chip; };
 const cardOf = (page, id) => oneByAttr(page, "data-story", id);
 const writeAgents = (where, agents) => fs.writeFileSync(path.join(where.dir, "agents-active.json"), JSON.stringify(agents));
 
@@ -23,14 +25,14 @@ test("card labels: Feature accent, Fix and Chore neutral (never red), an extensi
   where.patch(part, { parent: child }); // raw: the CLI refuses two levels, a list a part came from may hold one
   const page = await get(await serve(t, where.main));
   const chip = (id) => kindChipOf(cardOf(page, id));
-  const style = (one) => attr(one, "style") || attr(one, "class");
+  const style = (one) => attr(one, "data-tone");
   assert.equal(text(chip(13)), "Screens", "an extension kind shows its name");
   assert.equal(style(chip(13)), style(chip(7)), "and looks like Fix and Chore");
   assert.equal(text(chip(part)), "Docs", "kind other shows as Docs");
   assert.doesNotMatch(page, />Other</);
   assert.equal(style(chip(7)), style(chip(12)), "Fix and Chore share the neutral look");
   assert.doesNotMatch(style(chip(7)), /red|kind-fix/);
-  assert.notEqual(style(chip(4)), style(chip(7)), "Feature has the accent");
+  assert.deepEqual([4, 7, part].map((id) => style(chip(id))), ["kind-feature", "kind-other", "kind-docs"], "Feature has the accent, Fix neutral, Docs its own");
   const label = oneByAttr(cardOf(page, child), "data-main-label");
   assert.equal(text(label), "Dashboard parity", "the main story's short title: no letter, no id");
   assert.equal(attr(label, "title"), "B. Dashboard parity");
@@ -57,7 +59,7 @@ test("chips: a Checks card has the main story chip first, then the kind; its run
   assert.equal(text(oneByAttr(card, "data-main-label")), "Search");
   assert.equal(byAttr(card, "data-route-chip").length, 0);
   // rewritten for #355 (docs/specs/board-redesign-part2.md "Cards"): main chip, kind, route; the agent chip is in [data-card-foot]
-  assert.ok(card.indexOf("data-main-label") < card.indexOf("kind-chip"), "main story, then kind");
+  assert.ok(card.indexOf("data-main-label") < card.indexOf('data-tone="kind-'), "main story, then kind");
   assert.ok(oneByAttr(card, "data-card-foot").includes("data-agent-chip"), "the agent chip is in the foot");
   assert.equal(byAttr(cardOf(page, 5), "data-agent-chip").length, 0, "no agent on #5: no chip");
 });
@@ -87,7 +89,7 @@ test("header: the Last run line names the newest finished run's story, its resul
   const line = oneByAttr(middle, "data-last-run");
   assert.match(text(line), /^Last run: #7 Filters unit failed 1 min ago/);
   assert.equal(attr(line, "href"), "/runs");
-  assert.match(oneByAttr(line, "data-last-result"), /class="[^"]*\bpill\b[^"]*\bred\b/, "a failure is the one red cue");
+  assert.equal(attr(tagsOf(oneByAttr(line, "data-last-result"), "pill")[0] || "", "data-status"), "red", "a failure is the one red cue");
   const quiet = oneByAttr(await get(await serve(t, board3(t, { withRuns: false }).main)), "data-zone", "middle");
   assert.equal(byAttr(quiet, "data-last-run").length, 0);
 });

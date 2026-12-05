@@ -36,6 +36,10 @@ test("band: drawn while a run's pid lives, a row per live run with elapsed, usua
   const row = oneByAttr(inflight, "data-check-running", "2000-running");
   assert.match(text(row), /usual 2 min/);
   assert.ok(byAttr(row, "data-stop").length && byAttr(row, "data-stop-send").length, "Stop and its confirm");
+  // #406 part 5 (target 12): Stop is a small red ui button; Stop it and Keep running are ui buttons too
+  const stop = byAttr(row, "data-stop")[0];
+  assert.deepEqual([attr(stop, "data-ui"), attr(stop, "data-tone"), attr(stop, "data-small")], ["button", "red", "true"]);
+  for (const hook of ["data-stop-send", "data-stop-cancel"]) assert.equal(attr(byAttr(row, hook)[0], "data-ui"), "button", hook);
   const summary = /<summary\b[\s\S]*?<\/summary>/.exec(inflight)?.[0] || "";
   assert.ok(byAttr(summary, "data-run-summary").some((one) => /#6\b/.test(text(one))), `the folded line names the run by its story: ${text(summary)}`);
   assert.doesNotMatch(text(summary), /PR #31/, "no GitHub read here: no PR is claimed");

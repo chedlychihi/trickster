@@ -12,7 +12,6 @@
 .changed-dot:has(>[data-ui=dot]){width:7px;height:7px;background:none}
 .card-pr [data-ui=dot]{width:12px;height:12px;font-size:var(--fs-1)}
 .agent-row>[data-ui=dot],.nav-count>[data-ui=dot],.connection>[data-ui=dot]{width:8px;height:8px;font-size:0}
-.nav-count:has(>[data-ui=dot]){padding:0;background:none}
 .connection{display:inline-flex;align-items:center;gap:var(--s1)}
 .connection>[data-status=faint]{background:var(--faint)}
 
@@ -34,4 +33,33 @@
 [data-ui=pr-link] a{color:inherit;text-decoration:none}
 [data-ui=pr-link] object{display:inline}
 
+/* chip: a labelled tag; --c is its tone's colour (ink and a 40% outline). */
+[data-ui=chip]{--c:var(--colhead);display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%;height:20px;padding:0 7px;border:1px solid color-mix(in srgb,var(--c) 32%,transparent);border-radius:var(--r-5);background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c);font:600 var(--fs-5) Inter,"Segoe UI",system-ui,sans-serif;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-ui=chip][data-tone=muted]{--c:var(--muted)}[data-ui=chip][data-tone=faint]{--c:var(--faint)}[data-ui=chip][data-tone=accent]{--c:var(--accent)}[data-ui=chip][data-tone=you]{--c:var(--you)}
+[data-ui=chip][data-tone=green]{--c:var(--green)}[data-ui=chip][data-tone=red]{--c:var(--red)}[data-ui=chip][data-tone=amber]{--c:var(--amber)}[data-ui=chip][data-tone=blue]{--c:var(--blue)}
+[data-ui=chip][data-tone=violet]{--c:var(--violet)}[data-ui=chip][data-tone=red-ink]{--c:var(--red-ink)}
+[data-ui=chip][data-tone=kind-feature]{--c:var(--kind-feature)}[data-ui=chip][data-tone=kind-fix]{--c:var(--kind-fix)}[data-ui=chip][data-tone=kind-docs]{--c:var(--kind-docs)}[data-ui=chip][data-tone=kind-other]{--c:var(--kind-other)}
+[data-ui=chip][data-tone=stage-inbox]{--c:var(--stage-inbox)}[data-ui=chip][data-tone=stage-todo]{--c:var(--stage-todo)}[data-ui=chip][data-tone=stage-spec]{--c:var(--stage-spec)}[data-ui=chip][data-tone=stage-tests]{--c:var(--stage-tests)}[data-ui=chip][data-tone=stage-building]{--c:var(--stage-building)}
+[data-ui=chip][data-tone=stage-checks]{--c:var(--stage-checks)}[data-ui=chip][data-tone=stage-look]{--c:var(--stage-look)}[data-ui=chip][data-tone=stage-merge]{--c:var(--stage-merge)}[data-ui=chip][data-tone=stage-hold]{--c:var(--stage-hold)}[data-ui=chip][data-tone=stage-done]{--c:var(--stage-done)}
+[data-ui=chip]>.ico{flex:none}
+
+/* pill: a status count or word; its colours come from the shared status names. */
+[data-ui=pill]{display:inline-flex;align-items:center;padding:0 7px;border:1px solid var(--line2);border-radius:var(--r-pill);color:var(--muted);font-size:var(--fs-4);font-variant-numeric:tabular-nums;white-space:nowrap}
+[data-ui=pill][data-status=green],[data-ui=pill][data-status=skipped]{color:var(--green-ink);background:var(--green-soft);border-color:var(--green-line)}
+[data-ui=pill][data-status=red]{color:var(--red-ink);background:var(--red-soft);border-color:var(--red-line)}
+[data-ui=pill][data-status=amber],[data-ui=pill][data-status=running]{color:var(--yellow-ink);background:var(--yellow-soft);border-color:var(--yellow-line)}
+
+/* button: plain, primary (accent fill) or red (Stop); small is the rows' 26 px height. */
+[data-ui=button]{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:30px;padding:4px 10px;border:1px solid var(--line2);border-radius:var(--r-5);background:transparent;color:var(--text);font:var(--fs-4) Inter,"Segoe UI",system-ui,sans-serif;text-decoration:none;white-space:nowrap;cursor:pointer}
+[data-ui=button]:hover{background:var(--card-h)}
+[data-ui=button][data-small=true]{min-height:0;height:28px;padding:0 12px;border-radius:var(--r-7);font-size:var(--fs-6)}
+[data-ui=button][data-idea-open]{min-height:0;height:34px;padding:0 16px;border-radius:var(--radius);font-size:var(--fs-8)}
+[data-ui=button][data-kind=primary]{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
+[data-ui=button][data-kind=primary] kbd{color:var(--bg);background:color-mix(in srgb,var(--text) 55%,transparent);border-color:transparent}
+[data-ui=button][data-tone=red]{color:var(--red-ink);background:var(--red-soft);border-color:var(--red-line)}
+[data-ui=button]:disabled{opacity:.5;cursor:default}
+
 @media (prefers-reduced-motion:reduce){[data-ui=dot]{animation:none}}
+
+/* the sidebar's counts are plain text, no box (target 1) */
+.nav-count [data-ui=pill]{padding:0;border:0;background:none;font-size:var(--fs-5);font-weight:600}

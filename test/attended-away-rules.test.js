@@ -81,7 +81,10 @@ test("migration: a config whose modes.default is Night becomes Normal (Away is n
   assert.equal(fixed.modes.default, "Normal");
   assert.deepEqual(errorsOf(fixed), []);
   assert.deepEqual(run(fixed), fixed);
-  assert.deepEqual(run(valid()), valid(), "a config without modes is left alone");
+  const kept = run(valid());
+  delete kept.prGate?.profiles; // format 9 writes prGate.profiles (#641)
+  if (kept.prGate && !Object.keys(kept.prGate).length) delete kept.prGate;
+  assert.deepEqual(kept, valid(), "a config without modes is left alone");
   assert.equal(run(valid({ modes: { default: "Light" } })).modes.default, "Light");
 });
 

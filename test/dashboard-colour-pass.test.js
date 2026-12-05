@@ -70,8 +70,9 @@ test("kind chip (1): Feature in --kind-feature, Docs in --kind-docs, Fix, Chore 
   where.patch(13, { kind: "screens" });
   const page = await get(await serve(t, where.main));
   const chip = (html, token) => {
-    const found = new RegExp(`<(\\w+)\\b[^>]*--kind-${token}\\b[^>]*>([^<]*)<`).exec(html);
-    assert.ok(found, `no element in --kind-${token}: ${text(html)}`);
+    // #406 part 5: the kind chip is a ui chip, its token the data-tone kind-<token> (never an inline style)
+    const found = new RegExp(`<(\\w+)\\b(?=[^>]*\\bdata-ui="chip")(?=[^>]*\\bdata-tone="kind-${token}")[^>]*>([^<]*)<`).exec(html);
+    assert.ok(found, `no chip in kind-${token}: ${text(html)}`);
     return found[2].trim();
   };
   // rewritten for #342 (docs/specs/board-redesign.md, Cards, owner fix 29-11): Fix and Chore neutral (--kind-other),

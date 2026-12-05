@@ -7,6 +7,7 @@
 const { esc, part } = require("./html");
 const { stageGlyph, stageColour } = require("./stages");
 const { HINTS } = require("./lanes");
+const { pill } = require("./ui");
 
 const limitOf = (state, id) => state.config.dashboard.wip?.[id] ?? (id === "todo" ? 20 : null);
 
@@ -21,7 +22,7 @@ function goalRows(batch, cards, draw) {
 /** One column's section (its part `col-<id>`): head, every card */
 function columnHtml(state, stage, cards, draw) {
   const n = cards.length, limit = limitOf(state, stage.id), batch = state.list.batch;
-  const over = limit && n > limit ? `<span class="pill amber" data-over-limit title="Limit ${limit}: finish one before starting another">over limit</span>` : "";
+  const over = limit && n > limit ? `<span data-over-limit title="Limit ${limit}: finish one before starting another">${pill({ text: "over limit", status: "amber" })}</span>` : "";
   const rows = stage.id === "todo" && batch?.ids?.length ? goalRows(batch, cards, draw) : cards.map(draw).join("");
   return part(`col-${stage.id}`, `<section class="col" data-col="${esc(stage.id)}" data-column="${esc(stage.id)}" style="--c:${stageColour(stage.id)}">`
     + `<header class="col-head" data-col-head="${esc(stage.id)}">${stageGlyph(stage.id)}<b>${esc(stage.label)}</b><span class="grow"></span>${over}<span class="count">${n}</span></header>`

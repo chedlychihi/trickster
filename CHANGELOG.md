@@ -5,6 +5,15 @@ version sits under the newest group its story numbers fit, or under Earlier. Tex
 
 ## 0.1.4 (dev line)
 
+Check profiles (#641 b1): config format 9 adds quick, standard and strict definitions, defaulting to standard.
+`trickster profile` prints the effective profile and source, sets clone or story choices atomically under a lock,
+and clears them in the clone's trust folder beside approvals.json. Claude Code's Allow prompt is the owner proof:
+setup and every update ask on the verb, so every `trickster profile` call asks, printing too. Tokens and chat-decision files
+are removed; stale state-folder choices are ignored. Agents can only print or choose strict regardless of call age.
+The approvals guards also protect profile.json, for the Write and Edit tools too, and effective changes leave profile-set facts. Base selection uses
+origin/HEAD only when an origin remote exists and it names the base or live branch, else the main checkout's config. The local CI route refuses a chosen profile whose local run is none,
+including the configured default; unchosen quick stays valid. Gates and the dashboard do not read profiles yet.
+
 Dashboard speed (#659): the server keeps one state per change (size and time of the story, fact, agent, view and config
 files, the git config and the check, codex, card and hand-off records; a POST drops it) and the parts drawn from it, so a
 repeat request, `/api/version`, a part fetch and an unchanged live tick draw nothing. The first page holds the Inbox and

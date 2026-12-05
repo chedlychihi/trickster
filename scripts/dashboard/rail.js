@@ -7,7 +7,7 @@
 const { esc, ago, part } = require("./html");
 const { shot } = require("./board-card");
 const { mainOf } = require("./filters");
-const { idPill, prLink } = require("./ui");
+const { idPill, prLink, pill } = require("./ui");
 const { checkOf } = require("./html");
 const { githubRepo } = require("./prs");
 
@@ -53,7 +53,7 @@ function doneFold(state, keep = () => true, lazy = false) {
     const pr = item.resolution?.pr || item.link?.pr;
     return `<div class="done-row" data-done-row="${item.id}">${row(item, '<span class="green">✓</span>', pr ? prLink({ pr, repo, check: checkOf(item, state), ci: state.prs?.find((one) => String(one.number) === String(pr))?.ci, now: state.now }) : "")}</div>`;
   }).join("");
-  const closedRows = (lazy ? [] : closed).map((item) => `<div class="done-row closed-row" data-closed-row="${item.id}">${row(item, "–", `<span class="pill" data-reason>${esc(why(item))}</span>`)}</div>`).join("");
+  const closedRows = (lazy ? [] : closed).map((item) => `<div class="done-row closed-row" data-closed-row="${item.id}">${row(item, "–", `<span data-reason>${pill({ text: why(item), status: "faint" })}</span>`)}</div>`).join("");
   const closedHead = closed.length ? `<div class="closed-head" data-closed-head><b>Closed without PR</b><span class="count">${closed.length}</span><span class="muted ellipsis" data-closed-hint title="newest first · same columns, the reason in place of the PR">newest first · same columns, the reason in place of the PR</span></div>` : "";
   const segment = (id, label, n) => `<button type="button" data-done-seg="${id}" aria-pressed="${id === "all"}">${label} ${n}</button>`;
   const segs = `<span class="seg done-segs" data-done-segs>${segment("all", "All", done.length)}${segment("pr", "With PR", shipped.length)}${segment("closed", "Closed without PR", closed.length)}</span>`;

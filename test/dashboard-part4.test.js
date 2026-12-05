@@ -19,7 +19,7 @@ async function opened(t, id = PANEL, options) {
   return { where, dashboard, page: answer.body, panel: panelOf(answer.body, id) };
 }
 const panelFor = async (dashboard, id) => panelOf(await storyPage(dashboard, id), id);
-const MARKS = [["head", 'class="panel-head'], ["title", "<h2"], ["chips", "pchip"], ["stepper", "data-stepper"], ["next", "data-panel-next"],
+const MARKS = [["head", 'class="panel-head'], ["title", "<h2"], ["chips", 'data-ui="chip"'], ["stepper", "data-stepper"], ["next", "data-panel-next"],
   ["answer", "data-asking"], ["done when", "data-done-when"], ["steps", "data-steps"], ["details", "<h3>Details</h3>"], ["move log", "data-move-log"],
   ["log", "data-log"], ["pr", "data-pr-check"], ["hand-off", "data-handoff="], ["pictures", "data-pictures"], ["note", "data-note"],
   ["estimate", "data-estimate"], ["technical", "data-technical"]];
@@ -53,7 +53,7 @@ test("2. Head: the id pill in its stage's colours, kind and size, Edit, Copy lin
 test("3. Chips: estimate first with its title, branch, PR, milestone, tag, agent, Sub-story link, the stalled chip; a missing value is no chip", async (t) => {
   const { dashboard, panel } = await opened(t);
   const chips = chipTexts(panel);
-  assert.ok(chips.length, "the chips row: .pchip elements");
+  assert.ok(chips.length, "the chips row: data-ui chip elements");
   assert.match(chips[0], /title="Estimate \d+-\d+ min/);
   assert.match(text(chips[0]), /^~\d+ min$/);
   assert.deepEqual(chips.slice(1).map(text), [BRANCH, "PR #41", "v1", "ui", "tester · Read panel.js", "Sub-story of #2 Search", "Over its estimate"]);

@@ -2,9 +2,9 @@
 // box"): the sticky head (id pill, kind and size, Edit, Copy link, Esc), the title, the chips, the stepper, the Next
 // line and the Answer box. Pure; every text escaped. Tests: test/dashboard-part4.test.js.
 const { esc, icon } = require("./html");
-const { idPill, prLink } = require("./ui");
+const { idPill, prLink, chip } = require("./ui");
 const { stepper } = require("./lifecycle");
-const { roleColour } = require("./roles");
+const { roleTone, tagColour } = require("./roles");
 const { stalled, kindLabel } = require("./board-card");
 const { HINTS } = require("./lanes");
 const { dayLabel, checkOf } = require("./html");
@@ -20,21 +20,21 @@ const agentOf = (item, state) => state.agents.find((one) => one.story === item.i
 
 function chipRow(item, ctx) {
   const { state, estimate, repo } = ctx;
-  const out = [`<span class="pchip" title="Estimate ${esc(estimate.low)}-${esc(estimate.high)} min${estimate.few ? "; few runs: defaults" : ""}">~${esc(estimate.total)} min</span>`];
-  if (item.link?.branch) out.push(`<span class="pchip mono">${esc(item.link.branch)}</span>`);
+  const out = [chip({ text: `~${estimate.total} min`, title: `Estimate ${estimate.low}-${estimate.high} min${estimate.few ? "; few runs: defaults" : ""}` })];
+  if (item.link?.branch) out.push(chip({ text: item.link.branch, tone: "accent" }));
   if (item.link?.pr) {
     const check = checkOf(item, state);
     const pr = item.link.pr, ci = state.prs?.find((one) => String(one.number) === String(pr))?.ci;
-    out.push(`<span class="pchip">${prLink({ pr, repo, ci, check, now: state.now })}</span>`);
+    out.push(prLink({ pr, repo, ci, check, now: state.now }));
   }
-  if (item.milestone) out.push(`<span class="pchip milestone">${esc(item.milestone)}</span>`);
-  if (item.tag) out.push(`<span class="pchip">${esc(item.tag)}</span>`);
+  if (item.milestone) out.push(chip({ text: item.milestone, tone: "accent" }));
+  if (item.tag) out.push(chip({ text: item.tag, tone: tagColour(item.tag) }));
   const agent = agentOf(item, state), role = agent?.role || item.agent;
-  if (role) out.push(`<span class="pchip"><i class="avatar-dot" style="background:${roleColour(role, state)}"></i>${esc(role)}${agent?.doing ? ` · ${esc(agent.doing)}` : ""}</span>`);
+  if (role) out.push(chip({ text: `${role}${agent?.doing ? ` · ${agent.doing}` : ""}`, tone: roleTone(role, state) }));
   const main = state.list.items.find((one) => one.id === item.parent);
-  if (main) out.push(`<a class="pchip sub" href="/story/${main.id}">Sub-story of #${main.id} ${esc(main.title)}</a>`);
+  if (main) out.push(chip({ text: `Sub-story of #${main.id} ${main.title}`, tone: "accent", href: `/story/${main.id}` }));
   const warning = stalled(item, ctx.cardContext);
-  if (warning) out.push(`<span class="pchip stall">${esc(warning)}</span>`);
+  if (warning) out.push(chip({ text: warning, tone: "amber" }));
   return `<div class="pchips">${out.join("")}</div>`;
 }
 

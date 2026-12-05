@@ -11,7 +11,7 @@ const { partName } = require("./board-truth");
 const { agentOf } = require("./board-card");
 const { sweepRow } = require("./sweep");
 const stale = require("../lib/stale");
-const { dot, idPill } = require("./ui");
+const { dot, idPill, pill, button } = require("./ui");
 
 /** The checkout's branch from .git/HEAD (no git spawn per render); a worktree or detached HEAD: the base branch */
 function branchOf(state) {
@@ -26,8 +26,8 @@ function lastRun(state) {
   if (!run) return "";
   const item = state.list.items.find((one) => one.id === run.story), result = resultOf(run, state.now);
   const red = run.lanes.find((lane) => lane.status === "red")?.name;
-  const tone = { failed: " red", passed: " green" }[result] || "";
-  return `<a class="last-run-line" data-last-run href="/runs">Last run: <b>${item ? `#${item.id} ${esc(shortTitle(item.title))}` : esc(run.branch || nameOf(run))}</b> <span class="pill${tone}" data-last-result>${esc(result === "failed" && red ? `${red} failed` : result)}</span> <span class="muted">${esc(ago(run.at, state.now))} →</span></a>`;
+  const status = { failed: "red", passed: "green" }[result] || "faint";
+  return `<a class="last-run-line" data-last-run href="/runs">Last run: <b>${item ? `#${item.id} ${esc(shortTitle(item.title))}` : esc(run.branch || nameOf(run))}</b> <span data-last-result>${pill({ text: result === "failed" && red ? `${red} failed` : result, status })}</span><span class="muted">${esc(ago(run.at, state.now))} →</span></a>`;
 }
 
 /** The middle zone: Inbox N · Triage (i), "N agents · N checks running", the Last run line, "N lane red" */
@@ -36,7 +36,7 @@ function liveZone(state) {
   const red = state.checks[0]?.lanes.filter((lane) => lane.status === "red").length || 0;
   return part("top-live", `<button type="button" class="quiet" data-inbox-open>Inbox ${inboxOf(state).n} · Triage <kbd>i</kbd></button>`
     + `<span class="muted" data-live-facts>${plural(state.agents.length, "agent")} · ${plural(running, "check")} running</span>${lastRun(state)}`
-    + (red ? `<a class="pill red" href="/checks">${plural(red, "lane")} red</a>` : ""));
+    + (red ? `<a href="/checks">${pill({ text: `${plural(red, "lane")} red`, status: "red" })}</a>` : ""));
 }
 
 /** The needs-you pill and its popover: one row per need (id, title, why) with one filled verb */
@@ -53,13 +53,13 @@ function needsZone(state, needs) {
     .map(([kind, label, rows]) => `<section class="need-group" data-need-group="${kind}"><h4>${label} · ${rows.length}</h4>${rows.map(rowOf).join("")}</section>`).join("");
   const title = needs.length ? `<p class="need-title" data-needs-title>${needs.length} ${needs.length === 1 ? "story waits" : "stories wait"} on you</p>` : "";
   const label = needs.length ? `● ${needs.length} need you` : "Nothing needs you";
-  return part("top-needs", `<details class="needs-menu"><summary class="needs-pill${needs.length ? " on" : ""}" data-needs-pill>${label} ${icon("down", 12)}</summary><div class="needs-pop" data-needs-pop>${title}${groups || '<p class="empty">Nothing waits on you</p>'}${sweepRow(state)}</div></details>`);
+  return part("top-needs", `<details class="needs-menu"><summary class="needs-pill${needs.length ? " on" : ""}" data-needs-pill>${pill({ text: label, status: "faint" })} ${icon("down", 12)}</summary><div class="needs-pop" data-needs-pop>${title}${groups || '<p class="empty">Nothing waits on you</p>'}${sweepRow(state)}</div></details>`);
 }
 
 /** The amber pill when this dashboard is older than the version main pins, else "" */
 function stalePill(state) {
   const pin = stale.mainPin(state.root);
-  return stale.older(stale.VERSION, pin) ? `<span class="pill amber stale-pill" data-stale title="Restart it to run main's version">dashboard ${esc(stale.VERSION)} · main pins ${esc(pin)} · ${esc(stale.dashboardFix)}</span>` : "";
+  return stale.older(stale.VERSION, pin) ? `<span class="stale-pill" data-stale title="Restart it to run main's version">${pill({ text: `dashboard ${stale.VERSION} · main pins ${pin} · ${stale.dashboardFix}`, status: "amber" })}</span>` : "";
 }
 
 /** The whole header; needs: board.js needsYou rows */
@@ -68,7 +68,7 @@ function topBar(state, title, needs, owner = "") {
   const branch = state ? branchOf(state) : "";
   return `<header class="top" data-head><div class="zone" data-zone="left"><h1>${esc(title)}</h1><span class="muted" data-owner title="${esc(owner)}">${esc(project)}${branch ? ` · ${esc(branch)}` : ""}</span></div>`
     + `<div class="zone mid" data-zone="middle">${state ? liveZone(state) : ""}</div>`
-    + `<div class="zone right" data-zone="right">${state ? stalePill(state) + needsZone(state, needs) : ""}<button type="button" data-refresh hidden>changed: refresh</button><span class="connection">${dot({ status: "faint", title: "Connection" })}<span class="live" data-live data-state="off">reconnecting</span></span><button type="button" class="primary" data-idea-open>${icon("plus", 14)} Idea <kbd>N</kbd></button></div></header>`;
+    + `<div class="zone right" data-zone="right">${state ? stalePill(state) + needsZone(state, needs) : ""}<button type="button" data-refresh hidden>changed: refresh</button><span class="connection">${dot({ status: "faint", title: "Connection" })}<span class="live" data-live data-state="off">reconnecting</span></span>${button({ label: "Idea", icon: "plus", kind: "primary", data: { "data-idea-open": "" } })}</div></header>`;
 }
 
 module.exports = { topBar, liveZone, needsZone };

@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const CONFIG_FILE = "trickster.config.json";
-const FORMAT = 8; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
+const FORMAT = 9; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
 const MODES = ["Light", "Normal", "Turbo", "Away"];
 const { KINDS: STORY_KINDS, coreStage } = require("../story/stages");
 const { KINDS: FACT_KINDS, STORYLESS } = require("../story/facts");
@@ -13,6 +13,7 @@ const { stageRepair } = require("./stage-repair");
 const { isThemeToken, isThemeValue } = require("../dashboard/tokens"); const PLANNER = require("./config-planner");
 const Router = require("./config-router"); const TOOLS = require("./config-tools"); const KnownErrors = require("./known-errors-config"); // prGate.router (#300); tools, graph (#377); knownErrors (#378)
 const Workflow = require("./config-workflow"); const CI = require("./config-ci"); // prGate.ci (#644)
+const Profiles = require("./config-profiles");
 
 class ConfigError extends Error {
   constructor(message, errors = [message]) {
@@ -84,7 +85,7 @@ const SCHEMA = obj({
   runtime: obj({ shortTemp: bool, paths: list(str), protected: list(str), docsMap: { type: "map", values: str }, scanRoots: list(str) }),
   state: obj({ dir: rule(str, isInside, "must be a relative folder inside the main checkout"), retentionDays: int(1) }),
   audit: obj({ longDocsExempt: list(str) }),
-  prGate: obj({ localCheck: str, status: str, testsFirst: list(prefix), prTemplate: str, requiredChecks: list(str), router: Router.SCHEMA, ...CI.SCHEMA }),
+  prGate: obj({ localCheck: str, status: str, testsFirst: list(prefix), prTemplate: str, requiredChecks: list(str), router: Router.SCHEMA, profiles: Profiles.SCHEMA, ...CI.SCHEMA }),
   devEnv: obj({ start: str, perWorktree: str, worktreeRoot: str, linkDirs: list(str) }),
   dashboard: obj({ port: int(1, 65535), wip: { type: "map", values: int(1, 99) },
     stageHints: { type: "map", values: rule(str, (value) => value.length <= 120, "must be at most 120 characters") } }),
@@ -121,6 +122,7 @@ function validateConfig(raw) {
   if (raw.trickster === "dev" && raw.channel !== "dev") errors.push('trickster: "trickster": "dev" needs "channel": "dev"');
   if (errors.length) return errors;
   errors.push(...CI.errors(raw.prGate));
+  errors.push(...Profiles.errors(raw.prGate));
   const columns = require("../story/stages").stagesOf(raw.extensions || []).stages.filter((one) => !["inbox", "tests", "done", "hold"].includes(one.id) && !(one.extension && one.after === "merge")).map((one) => one.id);
   for (const key of ["wip", "stageHints"]) for (const stage of Object.keys(raw.dashboard?.[key] || {})) {
     if (!columns.includes(stage)) errors.push(`dashboard.${key}.${stage}: must name a Board column`);
@@ -174,7 +176,7 @@ const DEFAULTS = {
   runtime: { shortTemp: false, paths: [], protected: [], docsMap: {}, scanRoots: [] },
   state: { dir: ".trickster", retentionDays: 30 },
   audit: { longDocsExempt: ["CHANGELOG.md"] },
-  prGate: { localCheck: "trickster check", status: "local checks", testsFirst: ["feature", "fix"], prTemplate: ".github/pull_request_template.md", requiredChecks: [], router: Router.DEFAULTS, ...CI.DEFAULTS },
+  prGate: { localCheck: "trickster check", status: "local checks", testsFirst: ["feature", "fix"], prTemplate: ".github/pull_request_template.md", requiredChecks: [], router: Router.DEFAULTS, profiles: Profiles.DEFAULTS, ...CI.DEFAULTS },
   devEnv: { start: null, perWorktree: null, worktreeRoot: ".claude/worktrees", linkDirs: [] },
   dashboard: { port: 7777 },
   stories: { staleDays: 14, caps: { mains: 7, inFlightPerMain: 2, inFlight: 4 }, doneWhenMax: 5 }, sweep: { quickWins: 3, perSection: 4 },
@@ -196,6 +198,7 @@ function withDefaults(raw) {
   for (const [key, value] of Object.entries(structuredClone(raw))) config[key] = isObject(value) && isObject(config[key]) ? { ...config[key], ...value } : value;
   config.stories.caps = { ...DEFAULTS.stories.caps, ...config.stories.caps };
   config.prGate.router = Router.withDefaults(config.prGate.router);
+  config.prGate.profiles = Profiles.withDefaults(config.prGate.profiles);
   config.branches.protected ??= [...new Set([config.branches.live, config.branches.base])];
   if (["away", "night"].includes(String(config.modes.default).toLowerCase())) config.modes.default = "Normal"; // Away is time-boxed (awayUntil), never a default
   config.lanes = config.lanes.map((lane) => ({ lock: true, lockWaitSeconds: 1800, ...lane }));

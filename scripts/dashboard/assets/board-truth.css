@@ -37,12 +37,12 @@
 /* Next: the goal path head, the others below it */
 .goal-path-head{display:flex;align-items:center;gap:6px;font-size:var(--fs-4);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:2px 0}.goal-path-head .count{background:var(--line2);border-radius:var(--r-pill);padding:0 7px}
 /* cards: the dashed no-main chip, the PR row with its state pill, the foot */
-.parent-chip[data-none]{background:none;border:1px dashed var(--line2);color:var(--faint)}
+.parent-chip[data-none],[data-main-label][data-none]{background:none;border:1px dashed var(--line2);color:var(--faint)}
 .card-pr{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
 .state-pill{font-size:var(--fs-4);border-radius:var(--r-pill);padding:1px 9px;border:1px solid var(--you-line);color:var(--you);white-space:nowrap}.state-pill.fix{border-color:var(--accent-line);color:var(--accent-ink)}
 .card-foot{display:flex;align-items:center;gap:8px;min-width:0;font-size:var(--fs-5);color:var(--muted)}.card-foot .id-pill:not([data-ui]){background:none!important;padding:0;color:var(--muted)!important;margin-left:auto;order:2}
 .card-foot>[data-ui=id-pill]{margin-left:auto;order:2}
-.card-foot .id-pill:not([data-ui]) .stage-glyph{display:none}.card-foot>.ellipsis{order:3;flex:0 1 auto}.card-foot .codex-mark{order:2}.card-foot .agent-chip{order:1}.next-row>.agent-chip{flex:none}
+.card-foot .id-pill:not([data-ui]) .stage-glyph{display:none}.card-foot>.ellipsis{order:3;flex:0 1 auto}.card-foot .codex-mark{order:2}.card-foot .agent-chip,.card-foot [data-agent-chip]{order:1}.next-row>.agent-chip,.next-row>[data-agent-chip]{flex:none}
 /* the needs-you popover's groups */
 .need-title{margin:6px 0 2px;font-weight:600}.need-group h4{margin:10px 0 0;font-size:var(--fs-4);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:500}
 [data-need-state]{font-size:var(--fs-5)}.need-row[data-kind=merge] [data-need-state]{color:var(--you)}
@@ -55,7 +55,7 @@ details.console>summary b{color:var(--text)}.con-last{margin-left:auto;overflow:
 .colheads:has(.ch-lead){grid-template-columns:196px var(--board-grid,repeat(6,minmax(0,1fr)))}.ch-lead{display:flex;align-items:center;height:24px;font-size:var(--fs-6);color:var(--muted)}
 .board-page .lane[data-lane]{display:grid;grid-template-columns:196px minmax(0,1fr);column-gap:10px;border:1px solid var(--line2);border-radius:var(--radius);padding:10px;margin-bottom:10px;background:var(--panel)}
 .lane-label{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:var(--fs-6)}.ll-head{display:flex;align-items:center;gap:6px;min-width:0}.ll-head b{font-size:var(--fs-8);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ll-line{flex-wrap:wrap;gap:4px 8px}.lane-label .parts-track i{max-width:none}.ll-merged{color:var(--muted)}.lane-label .lane-cap{margin-left:auto}
+.ll-line{flex-wrap:wrap;gap:4px 8px}.lane-label .parts-track i{max-width:none}.ll-merged{color:var(--muted)}.lane-label [data-lane-cap]{margin-left:auto}
 .lane[data-lane] .lane-grid{min-width:0}.lane[data-lane] .lane-cell{padding:0}
 /* narrow screens: the rail sits above the board (Group by main keeps the Flat board under 1100 px as before) */
 @media(max-width:1099px){

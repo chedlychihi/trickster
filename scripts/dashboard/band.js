@@ -13,7 +13,7 @@ const { esc, plural, shortTitle, briefOf, part, laneTime, checkOf } = require(".
 const { isRunning, nameOf, usual, minutes, elapsed } = require("./run-rows");
 const { roleColour } = require("./roles");
 const { laneStats } = require("./checks");
-const { dot, idPill, prLink, STATUSES } = require("./ui");
+const { dot, idPill, prLink, button, STATUSES } = require("./ui");
 const { githubRepo } = require("./prs");
 
 const STATES = Object.fromEntries(Object.entries(STATUSES).map(([status, mark]) => [status, mark.state]));
@@ -60,10 +60,10 @@ function rowHtml(run, state, stats) {
   const log = `/runs/${encodeURIComponent(run.id)}#${encodeURIComponent(focus?.name || "")}`;
   return `<article class="flight-row" data-check-running="${esc(run.id)}" data-name="${esc(nameOf(run))}" data-state="${stopping ? "stopping" : "running"}">`
     + `<div class="flight-left"><div class="row flight-head">${run.kind ? `<span class="pill">${esc(run.kind)}</span>` : ""}${run.story ? idPill({ id: run.story, stage: item?.stage, shape: "tag" }) : `<b>${esc(labelOf(run))}</b>`}${item ? `<a class="ellipsis" href="/story/${item.id}" title="${esc(item.title)}">${esc(shortTitle(item.title))}</a>` : ""}${run.story && run.branch ? `<span class="muted ellipsis">${esc(run.branch)}</span>` : ""}${prOpen(run, state) ? `<span data-run-pr>${prLink({ pr: run.pr, repo, check: item ? checkOf(item, state) : run, ci: state.prs.find((one) => String(one.number) === String(run.pr))?.ci, now: state.now })}</span>` : ""}<span class="grow"></span><span class="elap muted"${typical ? ` style="--p:${Math.min(100, Math.round(100 * (state.now - Date.parse(run.at)) / 1000 / typical))}%"` : ""}>${elapsed(run.at, state.now)}${typical == null ? "" : ` · usual ${minutes(typical)}<i></i>`}</span>`
-    + `${run.pid ? `<button data-stop${stopping ? " disabled" : ""}>${stopping ? "Stopping…" : "Stop"}</button>` : ""}</div>`
+    + `${run.pid ? button({ label: stopping ? "Stopping…" : "Stop", icon: "x", tone: "red", small: true, disabled: stopping, data: { "data-stop": "" } }) : ""}</div>`
     + `<div class="graph" data-graph>${graph}</div></div><details class="console" data-console><summary><b>Console</b><span class="muted">${esc(focus?.name || "")} · ${run.story ? `#${Number(run.story)} · ` : ""}live</span><code class="con-last">${lines.length ? consoleLine(lines.at(-1), false).replace(/<[^>]*>/g, "") : "waiting for output"}</code></summary><div class="con-head"><span class="pulse a"></span><b>${esc(focus?.name || "")}</b><span>${run.story ? `#${Number(run.story)} · ` : ""}live</span><span class="grow"></span><a href="${esc(log)}">Full log →</a></div>`
     + `<div class="con-lines">${lines.map((line, i) => consoleLine(line, i === lines.length - 1)).join("") || '<div class="con-line muted" data-line data-caret>waiting for output</div>'}</div></details>`
-    + `${run.pid ? `<div data-stop-box hidden>Stop ${esc(labelOf(run))}? Its result is lost. <button data-stop-send>Stop it</button><button data-stop-cancel>Keep running</button></div>` : ""}</article>`;
+    + `${run.pid ? `<div data-stop-box hidden>Stop ${esc(labelOf(run))}? Its result is lost. ${button({ label: "Stop it", small: true, data: { "data-stop-send": "" } })}${button({ label: "Keep running", small: true, data: { "data-stop-cancel": "" } })}</div>` : ""}</article>`;
 }
 
 /** The agent table: one line per running agent, "" without one */
