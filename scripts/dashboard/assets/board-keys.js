@@ -9,6 +9,7 @@
   const folds = read("trickster:lanes") || {};
   const panels = read("trickster:folds") || {}; // #342: each panel head's fold, per viewer
   const wired = new WeakSet();
+  let flightOpen = null; // null: never touched, the server's drawing stands
   let doneShow = "all"; // the Done panel's view (all, pr, closed), kept across live swaps
   /** Press the Done segment `id` and let board.css show only its rows (data-done-show on the panel) */
   function showDone(id) {
@@ -36,6 +37,13 @@
       if (!wired.has(details)) {
         wired.add(details);
         details.addEventListener("toggle", () => { folds[lane.dataset.lane] = details.open; save("trickster:lanes", folds); });
+      }
+    }
+    for (const flight of document.querySelectorAll("[data-inflight]")) { // the In flight fold: the user's choice survives a live swap, not a page load (#404 part 2)
+      if (flightOpen !== null) flight.open = flightOpen;
+      if (!wired.has(flight)) {
+        wired.add(flight);
+        flight.addEventListener("toggle", () => { flightOpen = flight.open; });
       }
     }
     for (const head of document.querySelectorAll("[data-panel] > button[data-fold]")) {
@@ -68,7 +76,7 @@
     const on = id || all.find((tab) => tab.getAttribute("aria-pressed") === "true")?.dataset.stageTab || all[0].dataset.stageTab;
     for (const tab of all) tab.setAttribute("aria-pressed", String(tab.dataset.stageTab === on));
     for (const col of document.querySelectorAll('.board-cols > [data-part^="col-"]')) col.classList.toggle("tab-on", col.dataset.part === `col-${on}`);
-    if (narrow() && !tabs.folded) { tabs.folded = true; for (const band of document.querySelectorAll("details.inflight")) band.open = false; }
+    if (narrow() && !tabs.folded) { tabs.folded = true; for (const band of document.querySelectorAll("details[data-inflight]")) band.open = false; }
   }
   document.addEventListener("click", (event) => { const tab = event.target.closest?.("[data-stage-tab]"); if (tab) tabs(tab.dataset.stageTab); });
   document.addEventListener("click", (event) => {
