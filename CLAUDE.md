@@ -57,8 +57,7 @@ PowerShell may block npm scripts: `npm.cmd` / `npx.cmd`. Node >= 22, no dependen
 ## Checks and CI minutes
 
 GitHub CI (`trickster-ci`) runs `trickster check` on Ubuntu and Windows on every PR; a merge waits for the Ubuntu run
-(`prGate.requiredChecks`). The Windows run does not block yet; this PC's `trickster check` still covers Windows before
-the push (specs `docs/specs/ci-route.md`, `docs/specs/one-ci-loop.md`).
+(`prGate.requiredChecks`), Windows does not block yet; this PC's check covers Windows before the push (`docs/checks.md`).
 
 - While building (agents too): the affected test files only.
 - Before the push: `npm test` exits 0 once; until `runtime.shortTemp` is on, path, temp or process changes run it
