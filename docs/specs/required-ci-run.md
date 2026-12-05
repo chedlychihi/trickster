@@ -235,3 +235,4 @@ First real run (A): PR #246 after the pin move, merged with its Windows run red;
 
 05-12: drafted; review round 1 (split in Parts A and B, `kindOf` for every reader, no fact kind) and security
 round 2 (N1-N7, seven test rows) folded in. Next: tests first.
+05-12: Part A tests first: the commit "Tests first: #673 part A the one required CI run (failing)" (33 failing, guards listed in its hand-off).

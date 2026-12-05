@@ -99,16 +99,16 @@ test("setup writes the saved commit even when the tag has moved since", slow, (t
   assert.ok(!yml.includes(source.commitOf(`v${PIN}`)));
 });
 
-test("setup adds both check names to requiredChecks, keeping the others; on local it writes no workflow", slow, (t) => {
+test("setup adds the ubuntu check only when no generated name is listed, keeping the others; on local it writes no workflow (#673 A2)", slow, (t) => {
   const local = configured(t, { ci: "local", requiredChecks: ["lint"] });
   assert.equal(setup(local).status, 0);
   assert.equal(fs.existsSync(path.join(local.main, ".github")), false);
   assert.deepEqual(read(local.config).prGate.requiredChecks, ["lint"]);
-  for (const requiredChecks of [["lint"], [NAMES[0], "lint"]]) {
+  for (const [requiredChecks, kept] of [[["lint"], [NAMES[0], "lint"]], [[NAMES[1], "lint"], [NAMES[1], "lint"]], [NAMES, NAMES]]) {
     const p = configured(t, { ci: "github", requiredChecks });
     const done = setup(p);
     assert.equal(done.status, 0, done.text);
-    assert.deepEqual([...read(p.config).prGate.requiredChecks].sort(), [...NAMES, "lint"].sort());
+    assert.deepEqual([...read(p.config).prGate.requiredChecks].sort(), [...kept].sort());
   }
 });
 
