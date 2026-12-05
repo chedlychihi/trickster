@@ -34,7 +34,7 @@ The template in rule `feature-spec` holds each label's full prompt.
 - An answer is at most 240 characters (continuation lines join by one space); the section at most 12 lines, blank
   lines not counted. `none` only as `none: <reason of at least 4 words>`; a bare none, n/a or nothing fails.
 - `trickster doctor --audit` lints a `spec v3` doc; `story card save` refuses a feature card whose spec lacks a valid
-  section. Specs marked `spec` or `spec v2` on line 1 stay exempt. A new spec carries the latest mark.
+  section. Only specs already on the base with `spec` or `spec v2` stay exempt. A new spec carries the latest mark.
 - The `Reuse` line and `Alternatives and non-goals` stay; `General form` holds only what they do not.
 
 ## Later stages

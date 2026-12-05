@@ -170,5 +170,5 @@ the dashboard agent line; self-stop after 30 minutes or job end. Stop preview/me
 - **Migration**: what happens to data that already exists when this deploys.
 - **Tests**: every flow step, refusal, race and cleanup has its Test plan line; the test files named in backticks.
 - **Targets**: a screen change names owner-confirmed pictures with matching SHAs and a `## Compare list`.
-- **Design probe**: five answers (rule design-probe).
+- **Design probe**: rule design-probe.
 - **Docs**: the notes the change touches (`runtime.docsMap`).

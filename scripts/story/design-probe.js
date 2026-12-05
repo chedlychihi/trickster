@@ -2,12 +2,12 @@
 // (its five labels, the extractor and checks the doc lint and `card save` share) and the card refusal for a feature
 // card whose spec lacks a valid one. Reads git through specSources; never writes. Tests: test/design-probe-*.test.js.
 const { likeOf, extensionKinds, hasSpecStage } = require("./stages");
-
-const EXEMPT = ["spec", "spec v2"]; // marks of specs written before the probe: never checked by card save
 const { PROBE_LABELS, HEADING } = require("./probe-section");
 const { specSources } = require("./specs");
 const { branchName } = require("./clone");
 const { safe } = require("./retro-log");
+
+const EXEMPT = ["spec", "spec v2"]; // marks of specs written before the probe: exempt only when the base ref holds that file with one
 
 /**
  * The refusal line of `card save` (null: saved), for a story whose kind has a spec stage and applies the probe
@@ -32,8 +32,18 @@ function cardRefusal(store, item, { route, git } = {}) {
     const note = found.note ? `; ${safe(found.note)}` : "";
     return refuse(`no spec found (looked for docs/specs/*.md whose first heading names #${item.id} or its parent, on branch ${branch}, then ${base}; commit the spec on the story's branch first${note})`);
   }
+  const baseName = store.config?.branches?.base || "main";
+  let onBase = null; // the same specs read on the base ref (lazy; unreadable base: none found, so refused)
+  const oldOnBase = (file) => {
+    onBase ||= specSources(store, chain.map((one) => ({ ...one, level: "story", stage: "todo", link: { ...one.link, branch: baseName } })), git ? { git } : {});
+    return chain.some((one) => (onBase.get(one.id)?.sources || []).some((other) => other.key === file && EXEMPT.includes(other.mark)));
+  };
   for (const [file, source] of specs) {
-    if (EXEMPT.includes(source.mark) || !source.section.problems.length) continue;
+    if (EXEMPT.includes(source.mark)) {
+      if (oldOnBase(file)) continue;
+      return refuse(`spec ${file} is not an old-mark spec on base ${baseName}: a spec new on the branch or re-marked needs "<!-- template: spec v3 -->" and a "${HEADING}" section`);
+    }
+    if (!source.section.problems.length) continue;
     return refuse(source.section.missing ? `spec ${file} has no "${HEADING}" section` : `spec ${file}: ${source.section.problems[0]}`);
   }
   return null;

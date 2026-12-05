@@ -19,7 +19,7 @@ Find the twin (a few minutes, before any test or code):
 2. Look in the closest existing variant, then the project's shared code (`runtime.paths` of the config).
 3. Found: the new case is data (an argument, a table row) of that function; refactor the function first if it
    hard-codes the old case, with its own tests. Not found: say "new: none exists" and what you searched.
-3b. The probe's General form adds what Reuse lacks (rule design-probe).
+3b. Probe answers: rule design-probe.
 4. After building, `trickster doctor --audit` flags a near copy (a 15+ line function matching another at 85%):
    extend instead.
 

@@ -87,7 +87,7 @@ Open questions: none
     project kind by `likeOf`) when the story's spec has no valid `## Design probe`:
     - Which spec: every spec `specSources` finds whose first-heading id `ids[0]` is the story or its parent (up the
       chain), the item passed as open (a held story works). Every found spec must pass.
-    - Exempt only when line 1 (CRLF as LF, no BOM) is exactly the mark `spec` or `spec v2`; no mark, a mark elsewhere,
+    - Exempt only when line 1 (CRLF as LF, no BOM) is exactly `spec` or `spec v2` AND the base ref holds that file with such a mark (read via `specSources`; unreadable base: refused: "spec <file> is not an old-mark spec on base <base>: a spec new on the branch or re-marked needs \"<!-- template: spec v3 -->\" and a \"## Design probe\" section"); no mark, a mark elsewhere,
       `spec v3` and unknown marks are checked. Valid: the lint's extractor (`design-probe.js`; ignores fenced code
       and comments; two sections or an empty one refused with the lint's message). `cards.js` only calls it.
     - Placement (`cli-cards.js`): after `chooseRoute`, `gateRefusal`, before `store.change`; a refusal only, "not
@@ -192,7 +192,7 @@ Test-writer notes:
 
 - Report lines are read by readers only; a missing `probe:` line blocks nothing, only by a later decision. Relations
   stay untyped until #693. The questions are fixed. No code stops an agent filing a `--probe` idea (a cap of 5 per
-  `--from` is a later option). A new spec may carry an old mark: check 0 is the only stop. `none: <4 words>` passes.
+  `--from` is a later option). `none: <4 words>` passes.
 
 ## Status
 

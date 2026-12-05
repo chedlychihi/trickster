@@ -56,7 +56,8 @@ test("card save: the same card saves once the branch spec holds the section", T,
 test("card save: a spec marked spec or spec v2 on line 1, CRLF too, is exempt without the section", T, (t) => {
   const p = setup(t);
   for (const [at, options] of [{ mark: "spec" }, { mark: "spec v2" }, { mark: "spec", crlf: true }].entries()) {
-    const id = p.story(`Cart ${at} é`, { specs: [{ options }] });
+    const id = p.story(`Cart ${at} é`, { specs: [] });
+    commitSpec(p, id, { branch: "main", file: `probe-${at}.md`, text: specText(id, options) }); // old marks stay exempt only on the base
     saved(p.save(id));
   }
 });
