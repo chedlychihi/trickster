@@ -3,4 +3,5 @@ the bytes written, `facts`, `cmd`) in the copies manifest `<state>/backups/list/
 rollback leave one too. `trickster story check` and `story orchestrate` print one Needs-you line when the list or `facts.jsonl`
 differs from the last tool write (`story check --json` has the key `outside`), with the two commands to look at it
 (`trickster story restore`) or keep it (`trickster story restore --seen`, "Kept: the list as it is now"). A write that finds an
-outside edit keeps it as a copy first. It detects only: no gate, no repair, exit codes unchanged.
+outside edit keeps it as a copy first. Text read from the manifest is cleaned before it is printed (control characters
+stripped, 60 characters at most). It detects only: no gate, no repair, exit codes unchanged.

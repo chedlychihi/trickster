@@ -58,6 +58,7 @@ A2. The comparison, raw bytes, one hash. The baseline is the newest line that ha
 A3. No baseline, no claim (Known limit). No manifest, no line with `wrote` (a fresh clone, the first run
    after the update), a missing list, a manifest or backups folder that is a link: nothing is printed,
    and the next tool write sets the baseline. An edit made before that first write is not seen.
+   Known limit: a migration or an update that runs over a hand-edited list baselines the edit away (a22 pins it).
 A4. Writers. Through `store.change`, logged by A1 with nothing to add: every `story` command, the
    watcher, the dashboard, merge and ship, `story restore <copy>` (`cli-moves.js:14`), import
    (`import/state.js:37`). Legit writers outside it; each calls `copies.baseline(stateDir, cmd)` after

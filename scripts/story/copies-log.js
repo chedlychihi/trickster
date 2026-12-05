@@ -8,6 +8,9 @@ const crypto = require("node:crypto");
 
 const TAIL_BYTES = 64 * 1024;
 const TAIL = "; look: trickster story restore; keep it: trickster story restore --seen";
+const CONTROL = /[\u0000-\u001f\u007f-\u009f]/g;
+/** Manifest text is data: only a string, control characters stripped, cut at 60; anything else reads as absent */
+const clean = (value) => (typeof value === "string" ? value.replace(CONTROL, "").slice(0, 60) : "");
 const sha = (buffer) => crypto.createHash("sha256").update(buffer).digest("hex");
 const dirOf = (stateDir) => path.join(stateDir, "backups", "list");
 const manifestFile = (stateDir) => path.join(dirOf(stateDir), "manifest.jsonl");
@@ -33,7 +36,7 @@ const newest = (lines) => [...lines].reverse().find((one) => typeof one.wrote ==
 
 /** `cmd` of the running script: the first three argv words after its name (cut at 40), or its basename */
 function cmdOfProcess(argv = process.argv) {
-  const words = argv.slice(2).slice(0, 3).join(" ").slice(0, 40);
+  const words = argv.slice(2).slice(0, 3).join(" ").replace(CONTROL, "").slice(0, 40);
   return words || path.basename(argv[1] || "", path.extname(argv[1] || "")) || undefined;
 }
 
@@ -68,18 +71,29 @@ function outsideText(store) {
       const lastSeen = lines.map((one) => one.seen === true).lastIndexOf(true);
       const list = sha(bytes) !== last.wrote || lastOutside > lastSeen;
       const now = factsIn(store.factsFile);
-      const facts = now < (last.facts ?? 0);
-      if (list) return `state changed outside the tool: stories.json${facts ? ", facts.jsonl" : ""} (last tool write ${last.at}, ${last.cmd || "command unknown"})${TAIL}`;
-      return facts ? `state changed outside the tool: facts.jsonl (${now} lines, ${last.facts} at the last tool write ${last.at})${TAIL}` : null;
+      const was = typeof last.facts === "number" ? last.facts : 0;
+      const facts = now < was;
+      const at = clean(last.at);
+      if (list) return `state changed outside the tool: stories.json${facts ? ", facts.jsonl" : ""} (last tool write ${at}, ${clean(last.cmd) || "command unknown"})${TAIL}`;
+      return facts ? `state changed outside the tool: facts.jsonl (${now} lines, ${clean(String(was))} at the last tool write ${at})${TAIL}` : null;
     }, { timeoutMs: 2000 });
   } catch { return null; }
 }
 const outsideLine = (store) => { const text = outsideText(store); return text ? `Needs you: ${text}` : null; };
 
 /** `--seen`: the list and facts as they are now become the baseline; a `seen` line records it */
-function markSeen(stateDir) {
-  const was = newest(tail(stateDir))?.wrote;
-  baseline(stateDir, undefined, { seen: true, ...(was ? { was } : {}) });
+function markSeen(store) {
+  const { withLock } = require("../lib/artifacts");
+  try {
+    return withLock(store.file, () => {
+      const was = newest(tail(store.dir))?.wrote;
+      baseline(store.dir, undefined, { seen: true, ...(was ? { was } : {}) });
+      return {};
+    });
+  } catch (error) {
+    if (/ is locked[: ]/.test(error.message)) return { error: error.message };
+    throw error;
+  }
 }
 
 module.exports = { baseline, differs, outsideLine, markSeen };
