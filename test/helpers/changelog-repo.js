@@ -12,9 +12,10 @@ const join = (...args) => mod("scripts", "story", "changelog.js").join(...args);
 const valid = (extra = {}) => ({ version: 1, trickster: PIN, ...extra });
 const cfg = (fragments) => mod("scripts", "lib", "config.js").withDefaults(valid(fragments === undefined ? {} : { changelog: { fragments } }));
 // an empty file, not the null device: git refuses the Windows null device as a config path
-const EMPTY = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "changelog cfg é ")), "gitconfig");
+const CFG_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "changelog cfg é "));
+const EMPTY = path.join(CFG_DIR, "gitconfig");
 fs.writeFileSync(EMPTY, "");
-process.on("exit", () => { try { fs.rmSync(path.dirname(EMPTY), { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
+process.on("exit", () => { try { fs.rmSync(CFG_DIR, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
 const ENV = { ...process.env, GIT_CONFIG_GLOBAL: EMPTY, GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.com",
   GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.com", GIT_AUTHOR_DATE: "2026-01-01T00:00:00Z", GIT_COMMITTER_DATE: "2026-01-01T00:00:00Z" };
 const g = (cwd, ...args) => execFileSync("git", ["-c", "core.autocrlf=false", "-c", "commit.gpgsign=false", ...args], { cwd, env: ENV, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
@@ -23,8 +24,9 @@ const BASE = `${INTRO}## 0.1.0\n\nEarlier entry.\n`;
 
 /** A committed repo with a CHANGELOG.md (text), the folder holding README.md; repo.add(files, message) commits files */
 function repo(t, { changelog = BASE, folder = "docs/changes" } = {}) {
-  const root = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "trickster é ü ")), "my project");
-  t.after(() => { try { fs.rmSync(path.dirname(root), { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), "trickster é ü "));
+  const root = path.join(temp, "my project");
+  t.after(() => { try { fs.rmSync(temp, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
   fs.mkdirSync(root);
   g(root, "init", "-q", "-b", "main");
   const write = (file, text) => { fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true }); fs.writeFileSync(path.join(root, file), text); };
