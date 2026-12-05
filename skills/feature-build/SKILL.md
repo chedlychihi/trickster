@@ -24,7 +24,7 @@ skipping a step, read rule `no-shortcuts` (its excuses); each session ends with 
    - Would it copy a pattern once more? Ask whether to build it on a refactor (one shared piece) or the quick way, with
      the size of each.
 2. **Branch** `feature/<name>` from a fresh `origin/<base>`, local only; save the spec with `## Test plan` and
-   `## Status` (`<!-- template: spec -->` on its first line).
+   `## Status` (`<!-- template: spec v3 -->` on its first line; `## Design probe`, rule design-probe).
 3. **Spec review**: the `trickster:spec-reviewer` agent; its findings (5 at most) join the last Q&A round as one multi-select.
    A card on the tiny route (`card save` prints it) skips this review and the test-writer:
    one builder writes the failing-test commit and ends its report with the `tests-written` fact line before the fix commit.

@@ -197,4 +197,4 @@ Test-writer notes:
 ## Status
 
 Spec written 05-12 (story #675), owner Q&A rounds 1-2, spec review round 1 and security spec pass round 1 folded in.
-Next: tests first.
+Built (story #675): code, rule and pointer lines done, tests green. Next: review and merge; the first card saved after the merge is the first real refusal check.

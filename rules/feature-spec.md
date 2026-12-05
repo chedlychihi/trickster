@@ -32,10 +32,10 @@ and correct. The template below is Claude's own checklist; the user sees only th
 
 ## Workflow
 
-1. **Spec** from the Q&A rounds, saved as `docs/specs/<feature>.md` (`<!-- template: spec v2 -->` first): the filled
+1. **Spec** from the Q&A rounds, saved as `docs/specs/<feature>.md` (`<!-- template: spec v3 -->` first): the filled
    template, `## Spec values` (the exact values the user fixed, word for word), `## Touches`, `## Alternatives and
-   non-goals`, `## Rollout`, `## Contract`, `## Test plan`, `## Status`. A fix fills Touches and Contract only; the
-   others are for a feature. Specs marked `spec` (v1: Spec values, Test plan, Status) stay valid.
+   non-goals`, a `Design probe` section, `## Rollout`, `## Contract`, `## Test plan`, `## Status`. A fix fills Touches and Contract only; the
+   others are for a feature. Specs marked `spec` (Spec values, Test plan, Status) or `spec v2` stay valid.
    A screen change: compare first, today's screen measured side by side against every target; EVERY difference in
    one Q&A round (take target, keep today's, or a value); answers in `## Compare list`, one line per element/property.
 2. **Checklist** (below) on the spec; risky routes keep the security and isolation spec reviews.
@@ -61,7 +61,7 @@ and correct. The template below is Claude's own checklist; the user sees only th
 ## Template
 
 ```
-<!-- template: spec v2 -->
+<!-- template: spec v3 -->
 Feature: <name>
 Targets: docs/specs/pictures/<spec>-1.png@<sha7>, -2.png@<sha7> (owner confirmed); reference <page path>
 Goal: <one sentence, the user's problem>
@@ -88,6 +88,13 @@ Open questions: <the 2-3 decisions for the user>
 
 ## Alternatives and non-goals
 <2-3 options weighed at the Q&A, why one won, what the change leaves out>
+
+## Design probe
+Uncovered: <use cases the spec misses; each ends: Spec value n | Not included | follow-up #<id>>
+General form: <the shared model or code it uses, or the follow-up that creates one; what else could reuse it>
+Wins: <the small step that pays now; what this makes possible or cheaper later>
+Cost: <time, tokens, CI minutes, owner attention: where the waste is and what removes it>
+Changeability: <the one place the next change goes; what is data, not code; what would make it heavy>
 
 ## Rollout
 <pin window: can the pinned copy read the new config or state; the migration step; what undoes it>
@@ -163,4 +170,5 @@ the dashboard agent line; self-stop after 30 minutes or job end. Stop preview/me
 - **Migration**: what happens to data that already exists when this deploys.
 - **Tests**: every flow step, refusal, race and cleanup has its Test plan line; the test files named in backticks.
 - **Targets**: a screen change names owner-confirmed pictures with matching SHAs and a `## Compare list`.
+- **Design probe**: five answers (rule design-probe).
 - **Docs**: the notes the change touches (`runtime.docsMap`).
