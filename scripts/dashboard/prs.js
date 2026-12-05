@@ -41,7 +41,7 @@ function createPrs({ root, everyMs = 60000, now = Date.now }) {
       const repo = githubRepo(root);
       if (!repo) { prs = null; return; }
       let list; // the main checkout's list; unread: undefined, so every red shows red
-      try { list = require("../lib/config").loadConfig(root)?.prGate.requiredChecks; } catch { /* unread */ }
+      try { list = require("../lib/config").loadConfig(root)?.prGate.requiredChecks; } catch { list = undefined; }
       const out = await ghAsync(["pr", "list", "--state", "open", "--json", "number,statusCheckRollup"], { cwd: root, timeout: 10000 });
       let answer = null;
       try { answer = out === null ? null : JSON.parse(out); } catch { /* Not gh's JSON: unknown. */ }

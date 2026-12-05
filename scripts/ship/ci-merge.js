@@ -50,7 +50,7 @@ function pickNote(ctx, gate, pr) {
     const text = (list) => clean(list.join(", ")).slice(0, 200);
     if (Array.isArray(head) && text(head) !== text(gate.config.prGate.requiredChecks))
       console.log(`note: this PR changes prGate.requiredChecks from ${text(gate.config.prGate.requiredChecks)} to ${text(head)}; the base's list judged this merge`);
-  } catch { /* an unreadable head config: no note */ }
+  } catch (error) { return error.message; } // an unreadable head config: no note, never a refusal
 }
 
 /** Unknown ancestry is behind, never permission to merge. The second call follows the wait, under the merge lock. */

@@ -136,7 +136,7 @@ async function ship(ctx, opts) {
     if (!pr?.number || !pr.url) throw new Error("GitHub did not return the open PR number and URL");
     if (!github) post(ctx, sha);
     let kinds = {}; // the BASE's list sorts the checks (A7); unread (an install PR, base not fetched): today's text, no mark
-    try { kinds = { repo, list: baseGate(ctx.root, base).config.prGate.requiredChecks }; } catch { /* the merge decides */ }
+    try { kinds = { repo, list: baseGate(ctx.root, base).config.prGate.requiredChecks }; } catch { kinds = {}; } // the merge decides
     report(readChecks(ctx, repo, pr.number), ctx.config.prGate?.requiredChecks || [], kinds);
     if (story) {
       for (const kind of ["pr", "shipped"]) {
