@@ -1,7 +1,7 @@
 // The design probe's shared fixture (docs/specs/design-probe.md, Test plan and Test-writer notes, story #675): a spec text
 // naming a story, committed on a branch of the temp project only (never in a checkout), and a complete job card for it.
-// `card save` of a feature story reads the spec from that branch (value 12(b)); a spec marked `spec` is exempt from the
-// section check, so old card-save tests call `withProbeSpec` to keep their feature card savable.
+// `card save` of a feature story reads the spec from that branch (value 12(b)); the default spec is v3 with a valid
+// section, so old card-save tests call `withProbeSpec` to keep their feature card savable.
 const fs = require("node:fs");
 const path = require("node:path");
 const { gitIn, tryGit } = require("./project");
@@ -26,7 +26,7 @@ function specText(id, { mark = "spec", markAt = 1, section = null, bom = false, 
 
 /** `docs/specs/<file>` with `text` committed on `branch` of the project p (made from main when new), in a temporary
  * worktree that is removed again: the checkouts never hold it. → { branch, file } */
-function commitSpec(p, id, { branch = `feature/${id}-probe`, file = "probe-fixture.md", text = specText(id) } = {}) {
+function commitSpec(p, id, { branch = `feature/${id}-probe`, file = "probe-fixture.md", text = specText(id, { mark: "spec v3", section: sectionOf() }) } = {}) { // default: a valid v3 spec (old marks pass only from the base)
   // specSources reads the base branch of the config (default dev, which a temp project lacks): it must exist
   const base = JSON.parse(fs.readFileSync(path.join(p.main, "trickster.config.json"), "utf8")).branches?.base || "dev";
   if (tryGit(p.main, "rev-parse", "--verify", "-q", `refs/heads/${base}`).status !== 0) gitIn(p.main, "branch", base, "main");
