@@ -31,6 +31,7 @@ as `approvals.json`; the file tools are refused by the trust file's path (also w
 Known limits: the proof is a permission rule that matches command text, as for `approve`. `trickster "profile" quick`
 matches no ask rule. A one-line `node -e` that requires the command's module, or writes `profile.json` itself, is not
 asked. Shell forms such as globs, variables, .NET calls, `ln -s` or `tar -C` into the trust folder pass the text guard.
+A hard link to `profile.json`, made with a shell command, can be written under its other name.
 The loader that prints the base config reads the main checkout's working-tree config; gates must read the PR's base.
 With `prGate.ci: "local"`, a chosen profile with local `none` is refused, including the default at config validation.
 An unchosen `quick` definition remains valid. A profile with CI off and local `none` is invalid on either route.

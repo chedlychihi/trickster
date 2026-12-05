@@ -132,6 +132,8 @@ Both change safety gates, so both run on the risky chain.
 
 ## Status
 
+05-12, b1 security round 4 built: trustFile compares one canonical name; tests first: ccac1a3.
+
 05-12, b1 security round 3 built: stream and trailing-dot names, trust folder found from the file path; tests first: 6107641.
 
 05-12, b1 security round 2 built: ask rule on the verb, one entry, checked origin/HEAD, Write and Edit guarded; tests first: 5f6e9ef.

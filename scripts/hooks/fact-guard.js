@@ -99,17 +99,19 @@ function isGitConfig(file, cwd) {
 }
 
 /** The trust file a Write|Edit path names: profile.json or approvals.json in the trust folder (spec check-profiles, Owner proof); null otherwise */
-function trustFile(file, cwd) {
+function trustFile(file, cwd, real = fs.realpathSync.native) {
   try {
-    const same = (one) => (process.platform === "win32" ? one.toLowerCase() : one);
+    // one canonical name, lower case on every platform (APFS, NTFS): an NTFS stream (`name::$DATA`, `name:x`) and trailing dots or spaces cut
+    const clean = (one) => one.toLowerCase().replace(/:.*$/s, "").replace(/[. ]+$/, "");
     const full = path.resolve(cwd, String(file || ""));
-    // an NTFS stream (`name::$DATA`, `name:x`) and trailing dots or spaces name the same file: cut them before the test
-    const name = same(path.basename(full)).replace(/:.*$/s, "").replace(/[. ]+$/, "");
-    if (!/^(profile|approvals)\.json$/.test(name)) return null;
     // the trust folder is found from the path alone: <git dir>/trickster, never the caller's cwd
     const dir = resolved(path.dirname(full), cwd);
     const git = path.dirname(dir);
-    return same(path.basename(dir)) === "trickster" && fs.existsSync(path.join(git, "HEAD")) && fs.existsSync(path.join(git, "objects")) ? name : null;
+    if (clean(path.basename(dir)) !== "trickster" || !fs.existsSync(path.join(git, "HEAD")) || !fs.existsSync(path.join(git, "objects"))) return null;
+    // the typed name, and the file's real name when it exists (an 8.3 short name, a case alias); a stream path throws: the typed name stays
+    const names = [clean(path.basename(full))];
+    try { names.push(clean(path.basename(real(full)))); } catch { /* not an existing file */ }
+    return names.find((name) => /^(profile|approvals)\.json$/.test(name)) || null;
   } catch { return null; }
 }
 
@@ -155,4 +157,4 @@ function main() {
 }
 
 if (require.main === module) process.exitCode = main();
-module.exports = { refusal };
+module.exports = { refusal, trustFile };
