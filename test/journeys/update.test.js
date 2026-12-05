@@ -110,7 +110,7 @@ test("journey update: N to N+1 backs up, migrates config and state with a notice
   assert.ok(fs.existsSync(path.join(p.state, "users-seen.json")), "the state migrated");
   assert.equal(fs.existsSync(path.join(p.state, "seen-users.json")), false);
   assert.equal(fs.readFileSync(path.join(p.state, "stories.json"), "utf8"), storiesBefore, "stories untouched");
-  const backups = fs.readdirSync(path.join(p.state, "backups"));
+  const backups = fs.readdirSync(path.join(p.state, "backups")).filter((name) => name !== "list"); // the list's own copies folder (#696)
   assert.equal(backups.length, 1, backups.join(", "));
   const backup = path.join(p.state, "backups", backups[0]);
   assert.equal(fs.readFileSync(path.join(backup, "trickster.config.json"), "utf8"), p.configText);
