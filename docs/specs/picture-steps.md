@@ -103,7 +103,7 @@ and non-ASCII).
 5. `trickster shot --steps`: a missing file, bad JSON and a bad step each exit 1 before a browser starts.
 6. Journey: a page with a closed `<details>` and a button that shows a dialog: the picture after
    `[{ "click": "summary" }]` differs from the baseline (the same page with `[{ "waitMs": 0 }]`, so both use the pipe
-   path) and is taller; after the dialog's button then `{ "key": "Escape" }` it equals the baseline.
+   path); after the dialog's button then `{ "key": "Escape" }` it equals the baseline.
 Not testable by a test: the dashboard's own click states (the first real run: `trickster shot --steps` on the Board's
 needs popover).
 
