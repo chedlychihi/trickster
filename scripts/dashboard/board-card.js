@@ -6,6 +6,8 @@ const { codexOf } = require("./filters");
 const { roleColour, tagColour } = require("./roles");
 const { laneDot, minutes, elapsed, heldByTrain } = require("./run-rows");
 const { storyEstimate } = require("../story/estimates");
+const kindMaps = new WeakMap(); // story id -> kind, once per list (a find per fact is quadratic)
+const kindsOf = (state) => kindMaps.get(state.list) || kindMaps.set(state.list, new Map(state.list.items.map((one) => [one.id, one.kind]))).get(state.list);
 const { stepCount, noTick } = require("../story/steps");
 const { githubRepo } = require("./prs");
 const { partName } = require("./board-truth");
@@ -17,7 +19,7 @@ function stalled(item, context) {
   if (["inbox", "todo", "done", "hold"].includes(item.stage)) return null;
   const { state, estimates } = context;
   if (state.now - Date.parse(item.touchedAt) > 24 * 3600000) return "No change for 24 h";
-  if (!estimates.has(item.id)) estimates.set(item.id, storyEstimate(item, { facts: state.facts, clone: state.store.clone(), kindOf: (id) => state.list.items.find((one) => one.id === id)?.kind || null }));
+  if (!estimates.has(item.id)) estimates.set(item.id, storyEstimate(item, { facts: state.facts, clone: state.store.clone(), kindOf: (id) => kindsOf(state).get(id) || null }));
   const log = item.history || [];
   const start = log.slice(log.findLastIndex((entry) => entry.stage === "todo") + 1).find((entry) => !["inbox", "todo", "hold", "done"].includes(entry.stage));
   return start && state.now - Date.parse(start.at) > 1.5 * estimates.get(item.id).total * 60000 ? "Over its estimate" : null;

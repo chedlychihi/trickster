@@ -15,14 +15,24 @@ const CORE = { "/": ["Board", boardPage], "/todo": ["To-do list", todoPage], "/c
   "/runs": ["Runs", runsPage], "/changes": ["What changed", require("./changes-page").whatChangedPage], "/codex": ["Codex inbox", codexPage], "/sweep": ["Sweep", require("./sweep").sweepPage] };
 const hash = (text) => crypto.createHash("sha256").update(text).digest("hex");
 
+/** What was drawn from this state (state.drawn, kept with the state by state-cache.js), drawn once per key */
+const kept = (state, key, make) => {
+  if (!state.drawn) return make();
+  if (!state.drawn.has(key)) state.drawn.set(key, make());
+  return state.drawn.get(key);
+};
+
 function createParts({ root, config, registry }) {
   const watched = new Set();
+  const asked = (state) => String(state.query ?? "");
+  const boardOf = (state) => kept(state, `board|${asked(state)}`, () => boardParts(state, registry));
+  const pageOf = (state) => kept(state, `board-page|${asked(state)}`, () => boardPage(state, registry, boardOf(state)));
 
   function drawBody(path, state, watch = true) {
     let title, active, body;
     if (Object.hasOwn(CORE, path)) {
       const [name, draw] = CORE[path];
-      title = name; active = path; body = draw(state, registry);
+      title = name; active = path; body = path === "/" ? pageOf(state) : draw(state, registry);
     } else {
       const story = /^\/story\/([1-9]\d*)$/.exec(path);
       const changes = /^\/codex\/([1-9]\d*)\/changes$/.exec(path);
@@ -31,7 +41,7 @@ function createParts({ root, config, registry }) {
       if (story) {
         const panel = drawPart(`panel-${story[1]}`, state, "/", watch);
         if (!panel) return null;
-        return { title: `#${story[1]}`, active: "/", body: boardPage(state, registry) + panel };
+        return { title: `#${story[1]}`, active: "/", body: pageOf(state) + panel };
       }
       if (changes) { title = `Codex changes #${changes[1]}`; active = "/codex"; body = changesPage(state, Number(changes[1])); }
       else if (run && RUN_ID.test(run[1])) { title = `Run ${run[1]}`; active = "/runs"; body = runPage(state, run[1]); }
@@ -49,15 +59,15 @@ function createParts({ root, config, registry }) {
   }
 
   function drawers(state, active = "/") {
-    let board;
-    const getBoard = () => (board ||= boardParts(state, registry)).parts;
+    const getBoard = () => boardOf(state).parts;
     const draws = Object.create(null);
     for (const item of state.list.items) {
       draws[`card-${item.id}`] = () => getBoard()[`card-${item.id}`];
       draws[`panel-${item.id}`] = () => storyPanel(state, registry, item.id);
     }
     for (const stage of registry.stages.filter((one) => one.id !== "tests")) draws[`col-${stage.id}`] = () => getBoard()[`col-${stage.id}`];
-    for (const id of ["head", "head-bare", "inflight", "filters", "board-cols", "lanes", "colheads", "inbox", "after-merge", "first-use", "done", "goal-rail"]) draws[id] = () => getBoard()[id];
+    for (const id of ["head", "head-bare", "inflight", "filters", "board-cols", "lanes", "colheads", "after-merge", "first-use", "goal-rail"]) draws[id] = () => getBoard()[id];
+    for (const id of ["inbox", "done"]) draws[id] = () => kept(state, `${id}-whole|${asked(state)}`, () => boardOf(state).lazy[id]()); // the part fetch gets the rows; the page holds counts only
     draws["nav-counts"] = () => navCounts(state, registry, active);
     draws["top-live"] = () => liveZone(state);
     draws["top-needs"] = () => needsZone(state, needsYou(state.list.items, state.prs, state));
@@ -70,14 +80,15 @@ function createParts({ root, config, registry }) {
       if (path === "/" || path.startsWith("/story/")) return null;
       return drawBody(path, state, watch)?.body ?? null;
     }
-    const draws = drawers(state, active);
+    const draws = kept(state, `drawers|${active}|${asked(state)}`, () => drawers(state, active));
     if (!Object.hasOwn(draws, id)) return null;
     if (watch && id.startsWith("panel-")) watched.add(id);
-    return draws[id]();
+    return kept(state, `part|${id}|${active}|${asked(state)}`, draws[id]);
   }
 
   function snapshot(state, previous = new Map()) {
-    const { parts, members } = boardParts(state, registry);
+    const { members, parts: drawnParts } = boardOf(state);
+    const parts = { ...drawnParts }; // the kept parts stay as drawn
     parts["nav-counts"] = navCounts(state, registry);
     parts["top-live"] = liveZone(state); // the header's live parts (topbar.js), on every page
     parts["top-needs"] = needsZone(state, needsYou(state.list.items, state.prs, state));
