@@ -21,13 +21,16 @@ function withDefaults(raw = {}) {
 }
 
 /** Cross-key refusals, after the schema has checked the types. */
-function errors(raw) {
-  const table = withDefaults(raw);
+function errors(gate = {}) {
+  const table = withDefaults(gate.profiles);
   const bad = [];
   for (const name of NAMES) {
     const { local, ci } = table[name], at = `prGate.profiles.${name}`;
     for (const system of ci.required) if (!ci.runs.includes(system)) bad.push(`${at}.ci.required: ${system} is outside ci.runs`);
     if (!ci.runs.length && local === "none") bad.push(`${at}: CI off and local none leave no real test run; choose local affected or full`);
+  }
+  if ((gate.ci ?? "local") === "local" && table[table.default].local === "none") {
+    bad.push(`prGate.profiles.default: ${table.default} has local none with prGate.ci: "local"; choose local affected or full`);
   }
   return bad;
 }

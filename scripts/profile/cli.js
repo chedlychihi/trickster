@@ -7,17 +7,21 @@ function parse(args) {
   const options = {};
   for (let at = 0; at < args.length; at++) {
     const arg = args[at];
-    if (["--story", "--token"].includes(arg)) {
+    if (arg === "--story") {
       if (Object.hasOwn(options, arg) || !args[at + 1] || args[at + 1].startsWith("--")) throw new Error(`${arg}: supply one value`);
       options[arg] = args[++at];
-    } else if (arg === "--clear" && !options.clear) options.clear = true;
-    else if (!arg.startsWith("--") && options.name === undefined) options.name = arg;
+    } else if (arg === "--clear" && !options.clear) {
+      if (at !== 0) throw new Error("usage: the profile name or --clear must be the first argument");
+      options.clear = true;
+    } else if (!arg.startsWith("--") && options.name === undefined) {
+      if (at !== 0) throw new Error("usage: the profile name or --clear must be the first argument");
+      options.name = arg;
+    }
     else throw new Error(`unexpected argument ${JSON.stringify(arg)}`);
   }
   if (options.name && !NAMES.includes(options.name)) throw new Error(`unknown profile ${JSON.stringify(options.name)}; choose ${NAMES.join(", ")}`);
   if (options.name && options.clear) throw new Error("choose a profile name or --clear");
-  if (options["--token"] && !options.name && !options.clear) throw new Error("--token needs a profile choice or --clear");
-  return { name: options.name, story: options["--story"] ?? null, token: options["--token"], clear: !!options.clear };
+  return { name: options.name, story: options["--story"] ?? null, clear: !!options.clear };
 }
 
 /** Describe the actual knobs lowered by this choice, including custom definitions. */
@@ -38,7 +42,8 @@ function main(args, { cwd = process.cwd(), out = console.log, err = console.erro
     const options = parse(args);
     const root = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }).trim();
     const config = require("../lib/config-base").loadBaseConfig(root);
-    const dir = require("../lib/main-checkout").stateDir(root, { config });
+    const { stateDir, trustDir } = require("../lib/main-checkout");
+    const dir = stateDir(root, { config }), trust = trustDir(root);
     if (options.story != null) {
       if (!/^\d+$/.test(options.story) || !Profile.storyOf(dir, options.story)) throw new Error(`unknown story id ${JSON.stringify(options.story)}`);
       options.story = Number(options.story);
@@ -46,10 +51,11 @@ function main(args, { cwd = process.cwd(), out = console.log, err = console.erro
     const table = config.prGate.profiles;
     let result;
     if (options.name || options.clear) {
-      const agent = process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(dir, started);
-      result = Profile.change(dir, { ...options, base: table.default, ci: config.prGate.ci, agent, warn: err });
+      // Profile choices retain agent attribution regardless of how long a suspended call took to resume.
+      const agent = process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(dir, started, [], Infinity);
+      result = Profile.change(trust, { ...options, dir, table, ci: config.prGate.ci, agent, warn: err });
     }
-    const chosen = result?.to || Profile.current(table.default, Profile.readState(dir), options.story, err);
+    const chosen = result?.to || Profile.current(table.default, Profile.readState(trust, dir), options.story, err);
     const knobs = table[chosen.name];
     out(`profile: ${chosen.name} (source: ${chosen.source})`);
     out(`local: ${knobs.local}`);

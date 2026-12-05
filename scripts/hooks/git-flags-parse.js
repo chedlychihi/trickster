@@ -125,7 +125,7 @@ function rawRefusal(command, agent, powershell = false) {
   return null;
 }
 
-const approvals = (text) => /(?:^|[\\/])approvals\.json$/i.test(text || "");
+const trustFile = (text) => /(?:^|[\\/])(?:approvals|profile)\.json$/i.test(text || "");
 const CONTENT = new Set(["out-file", "set-content", "add-content", "tee", "tee-object"]);
 const COPY = new Set(["cp", "mv", "copy-item", "move-item"]);
 const REMOVE = new Set(["rm", "remove-item"]);
@@ -156,7 +156,7 @@ function writeTarget(name, args) {
     else if (REMOVE.has(name) || name === "tee") targets = positional;
     else targets = positional.slice(0, 1);
   }
-  return targets.find(approvals) || null;
+  return targets.find(trustFile) || null;
 }
 
-module.exports = { UNCLEAR, TOO_COMPLEX, clock, tick, unwrapAt, PREFIXES, POWERSHELL, RUNNERS, WRAPPERS, GLOBAL_VALUES, OUTPUT, SETUP, approvals, program, plain, pastOptions, rawRefusal, unwrap, writeTarget };
+module.exports = { UNCLEAR, TOO_COMPLEX, clock, tick, unwrapAt, PREFIXES, POWERSHELL, RUNNERS, WRAPPERS, GLOBAL_VALUES, OUTPUT, SETUP, trustFile, program, plain, pastOptions, rawRefusal, unwrap, writeTarget };

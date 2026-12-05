@@ -128,6 +128,8 @@ Both change safety gates, so both run on the risky chain.
 
 ## Status
 
+05-12, b1 fix round built: Allow-prompt proof, guarded trust-folder state, anchored base and local-route validation; tests first: ad44656.
+
 Specced 03-12 from the owner's Q&A. 05-12: values 2, 3, 4 and 7 changed by the owner (per-clone setting plus per-story
 override; both CI systems run, one required). Part (b) is built first, in parallel with #656 (CI runs the tests); part
 (a) shrinks to "an approval survives a docs-only commit" (#651 already re-runs only the lanes that changed).

@@ -26,8 +26,8 @@ function read(file, fallback) {
   }
 }
 
-function readState(dir) {
-  const raw = read(path.join(dir, "profile.json"), {});
+function readState(trust, dir) {
+  const raw = read(path.join(trust, "profile.json"), {});
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("profile.json must hold an object");
   const stories = { ...raw.stories };
   if (Object.keys(stories).length) {
@@ -62,41 +62,14 @@ function current(base, state, story, warn = console.error) {
   return effective({ default: base, clone: NAMES.includes(state.clone) ? state.clone : null, story: story == null ? null : state.stories[story]?.profile });
 }
 
-/** One proof must name this exact scope and profile, and must already have happened within ten minutes. */
-function hasProof(dir, profile, story, token, now = Date.now()) {
-  if (typeof token === "string" && token && read(path.join(dir, "dashboard.json"), {})?.token === token) return true;
-  let text;
-  try { text = fs.readFileSync(path.join(dir, "profile-decisions.jsonl"), "utf8"); } catch (error) {
-    if (error.code === "ENOENT") return false;
-    throw error;
-  }
-  return text.split(/\r?\n/).some((line) => {
-    let entry;
-    try { entry = JSON.parse(line); } catch { return false; } // a torn log line never proves a choice
-    const age = now - Date.parse(entry?.at);
-    const scope = story == null ? entry?.story == null : entry?.story != null && String(entry.story) === String(story);
-    return entry?.type === "decision" && entry.source === "owner" && entry.profile === profile && scope && age >= 0 && age <= 600000;
-  });
-}
-
-/** Only explicit whole-message owner choices become proof; mentions and questions do not. */
-function recordDecision(dir, prompt, now = Date.now()) {
-  const match = /^(?:(quick|standard|strict)|profile\s+(quick|standard|strict)(?:\s+for\s+#(\d+))?)$/i.exec(String(prompt).trim());
-  if (!match) return false;
-  const file = path.join(dir, "profile-decisions.jsonl");
-  const entry = { type: "decision", source: "owner", at: new Date(now).toISOString(), profile: (match[1] || match[2]).toLowerCase(), story: match[3] ? Number(match[3]) : null };
-  withLock(file, () => fs.appendFileSync(file, `${JSON.stringify(entry)}\n`));
-  return true;
-}
-
-/** Validate against fresh state while locked, then atomically replace it and log any effective change. */
-function change(dir, { base, name, story = null, clear = false, token, agent, ci, now = Date.now, warn = console.error }) {
+/** Claude Code's Allow prompt proves owner consent. Lock and replace trust state, logging facts in the state folder. */
+function change(trust, { dir, table, name, story = null, clear = false, agent, ci, now = Date.now, warn = console.error }) {
   if (agent && (clear || name !== "strict")) throw new Error("only the owner chooses a profile; an agent may only print or choose strict");
   if (!clear) rank(name);
-  const file = path.join(dir, "profile.json");
+  const base = table.default, file = path.join(trust, "profile.json");
   return withLock(file, () => {
     const at = typeof now === "function" ? now() : now;
-    const state = readState(dir), from = current(base, state, story, warn);
+    const state = readState(trust, dir), from = current(base, state, story, warn);
     if (story != null && !clear && mergedStories(dir).has(Number(story))) throw new Error(`story ${story} has merged; its profile override has ended`);
     const next = structuredClone(state), by = agent || "owner";
     if (story != null) {
@@ -105,10 +78,7 @@ function change(dir, { base, name, story = null, clear = false, token, agent, ci
     } else if (clear) delete next.clone;
     else next.clone = name;
     const to = current(base, next, story, warn);
-    if (to.name === "quick" && ci === "local") throw new Error('profile quick is refused with prGate.ci: "local": choose standard or strict for a real local test run');
-    if (rank(to.name) < rank(base) && !hasProof(dir, to.name, story, token, at)) {
-      throw new Error(`profile ${to.name} is looser than default ${base}: use the dashboard start token (--token <t>), or name the profile in owner chat within 10 minutes`);
-    }
+    if (table[to.name].local === "none" && ci === "local") throw new Error(`profile ${to.name} is refused with prGate.ci: "local": choose a profile with local affected or full for a real local test run`);
     writeJson(file, next);
     if (from.name !== to.name) require("../story/facts").appendFact(path.join(dir, "facts.jsonl"), {
       kind: "profile-set", story, by, data: { by, from: from.name, to: to.name },
@@ -117,4 +87,4 @@ function change(dir, { base, name, story = null, clear = false, token, agent, ci
   });
 }
 
-module.exports = { effective, stricter, readState, storyOf, current, hasProof, recordDecision, change };
+module.exports = { effective, stricter, readState, storyOf, current, change };

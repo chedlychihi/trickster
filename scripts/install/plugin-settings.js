@@ -1,5 +1,5 @@
-// Project plugin declarations (spec Flow 1, 7): the plugin pin, the ask rule for trickster approve, the deny rules for
-// approvals.json. Preserve project settings; one atomic write after the OK on /trickster:setup's summary.
+// Project plugin declarations (spec Flow 1, 7): the pin and owner permission rules for approvals and profiles.
+// Preserve project settings; one atomic write after the OK on /trickster:setup's summary.
 const fs = require("node:fs");
 const path = require("node:path");
 const { OWNER } = require("../../hooks/pinned");
@@ -11,10 +11,14 @@ const SETTINGS = ".claude/settings.json";
 const ASK = ["Bash(trickster approve:*)", "Bash(trickster.cmd approve:*)", "PowerShell(trickster approve:*)", "PowerShell(trickster.cmd approve:*)",
   "Bash(node *trickster* approve*)", "PowerShell(node *trickster* approve*)", // the CLI through node
   "Bash(trickster setup *)", "Bash(trickster.cmd setup *)", "PowerShell(trickster setup *)", "PowerShell(trickster.cmd setup *)",
-  "Bash(node *trickster* setup*)", "PowerShell(node *trickster* setup*)"];
-// An agent never writes the approvals itself (Claude's file tools; hook git-flags guards shell write targets).
+  "Bash(node *trickster* setup*)", "PowerShell(node *trickster* setup*)",
+  ...["quick", "standard", "--clear"].flatMap((word) => ["Bash", "PowerShell"].flatMap((shell) => [
+    ...["trickster", "trickster.cmd"].map((cli) => `${shell}(${cli} profile ${word}:*)`),
+    `${shell}(node *trickster* profile ${word}*)`,
+  ]))];
+// An agent never writes approvals or profile choices itself (file tools; git-flags guards shell write targets).
 // Edit(...) covers every file-writing tool; Claude Code never matches a Write(...) rule (REPAIRS removes the old one).
-const DENY = ["Edit(**/trickster/approvals.json)"];
+const DENY = ["Edit(**/trickster/approvals.json)", "Edit(**/trickster/profile.json)"];
 // #294 trickster's own allow list, written only on the owner's yes (setup, or `setup --allow` later, also after an
 // update's offer): its CLI, the tests and the git flow in both shells, the read-only PowerShell helpers. Never an arbitrary-code
 // pattern: no `node --test *` (`--import data:` runs inline code). #383: git fetch and branch only as exact commands
@@ -52,7 +56,7 @@ function prepareSettings(top, version = VERSION, channel = "release", allow = []
     source: { source: "github", repo: `${OWNER}/trickster`, ...(channel === "dev" ? {} : { ref: `v${version}` }) },
   } };
   next.enabledPlugins = { ...next.enabledPlugins, "trickster@trickster": true };
-  // Claude Code asks the owner before every `trickster approve`, also in auto mode or with an allowlist (#42)
+  // Claude Code's Allow prompt proves consent for approve, setup and profile choices, even with an allowlist.
   if (Object.hasOwn(next, "permissions") && !object(next.permissions)) throw new Error(`${SETTINGS}: permissions must be an object`);
   const ask = next.permissions?.ask ?? [];
   const deny = next.permissions?.deny ?? [];
