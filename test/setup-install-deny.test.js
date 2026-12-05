@@ -20,9 +20,39 @@ test("denyRules keeps the prefix rules and the guarded-branch pushes, and no tex
   for (const rule of TEXT_RULES) assert.ok(!rules.includes(rule), `removed: ${rule}`);
 });
 
-test("the settings deny rules for approvals.json are the Edit rule only", () => {
+test("the settings deny rules are the Edit rules for approvals.json and the check profile's profile.json (#641)", () => {
   const { DENY } = require(path.join(ROOT, "scripts", "install", "plugin-settings"));
-  assert.deepEqual(DENY, ["Edit(**/trickster/approvals.json)"]);
+  assert.deepEqual(DENY, ["Edit(**/trickster/approvals.json)", "Edit(**/trickster/profile.json)"]);
+});
+
+// #641 (docs/specs/check-profiles.md, "Owner proof"): Claude Code's Allow prompt is the owner's proof of a looser profile,
+// as for `trickster approve`: ask rules in both shells and both launchers, `name:*` so --story still asks.
+const PROFILE_ASK = ["quick", "standard", "--clear"].flatMap((word) => ["Bash", "PowerShell"].flatMap((shell) => ["trickster", "trickster.cmd"].map((cli) => `${shell}(${cli} profile ${word}:*)`)));
+
+test("the settings ask rules cover `trickster profile quick`, `standard` and `--clear`, not strict or printing", () => {
+  const { ASK } = require(path.join(ROOT, "scripts", "install", "plugin-settings"));
+  for (const rule of PROFILE_ASK) assert.ok(ASK.includes(rule), rule);
+  assert.ok(ASK.includes("Bash(trickster approve:*)"), "the approve rules stay");
+  assert.equal(ASK.some((rule) => /profile (?:strict|:|\*|\))/.test(rule)), false, "strict and a bare print ask nothing");
+});
+
+test("setup and update (prepareSettings) write the profile rules once into existing settings, keeping every other rule", (t) => {
+  const { prepareSettings } = require(path.join(ROOT, "scripts", "install", "plugin-settings"));
+  const top = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "trickster é ü "));
+  t.after(() => { try { fs.rmSync(top, { recursive: true, force: true, maxRetries: 3 }); } catch { /* never throws */ } });
+  fs.mkdirSync(path.join(top, ".claude"));
+  const file = path.join(top, ".claude", "settings.json");
+  fs.writeFileSync(file, JSON.stringify({ permissions: { allow: ["Read"], ask: ["Bash(rm:*)", "Bash(trickster approve:*)"], deny: ["Bash(curl:*)"] } }));
+  prepareSettings(top)();
+  const { permissions } = JSON.parse(fs.readFileSync(file, "utf8"));
+  assert.deepEqual(permissions.allow, ["Read"]);
+  assert.deepEqual(permissions.ask.slice(0, 2), ["Bash(rm:*)", "Bash(trickster approve:*)"]);
+  for (const rule of PROFILE_ASK) assert.equal(permissions.ask.filter((one) => one === rule).length, 1, rule);
+  assert.deepEqual(permissions.deny.slice(0, 1), ["Bash(curl:*)"]);
+  assert.ok(permissions.deny.includes("Edit(**/trickster/profile.json)"));
+  const once = fs.readFileSync(file, "utf8");
+  prepareSettings(top)();
+  assert.equal(fs.readFileSync(file, "utf8"), once, "a second run adds nothing");
 });
 
 test("the settings repair removes exactly the text rules once; the owner's rules and the kept ones stay", () => {

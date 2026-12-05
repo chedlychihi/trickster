@@ -1,11 +1,13 @@
 // #641 part b1 (docs/specs/check-profiles.md, "State" and "Output"): `trickster profile` prints the effective profile and
-// its knobs, sets it for the clone or one story, clears it, and writes the profile-set fact. Stricter choices need no
-// proof, so these tests choose stricter or use a strict default; the proofs of looser ones are profile-proof.test.js.
+// its knobs, sets it for the clone or one story, clears it, and writes the profile-set fact. The owner's proof is Claude
+// Code's Allow prompt, so no choice here proves anything; the call rules of the proof are profile-proof.test.js.
 // Interfaces fixed by these tests: first line `profile: <name> (source: <default|clone|story|forced>)`, then
-// `local: <v>`, `ci runs: <list>`, `ci required: <list>`, `review: <v>`; the file is <state>/profile.json
+// `local: <v>`, `ci runs: <list>`, `ci required: <list>`, `review: <v>`; the file is <trustDir>/profile.json
 // { clone, stories: { <id>: { profile, at, by } } }; the fact is `profile-set` with data { by, from, to } and story the id.
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const { profileProject, NAMES } = require("../helpers/profile");
 
 const T = { timeout: 180000 };
@@ -30,12 +32,13 @@ test("profile <stricter name>: needs no proof, is kept for the clone and names t
   assert.match(p.run([]).stdout, /^profile: strict \(source: clone\)/m);
 });
 
-test("profile <name>: the file is atomic JSON in the state folder, shared with the clone's other worktrees", T, (t) => {
+test("profile <name>: the file is atomic JSON in the trust folder, shared with the clone's other worktrees", T, (t) => {
   const p = profileProject(t);
   p.run(["strict"]);
   assert.deepEqual(Object.keys(p.saved()).sort(), ["clone", "stories"]);
   assert.deepEqual(p.saved().stories, {});
-  assert.equal(require("node:fs").readdirSync(p.state).some((name) => /^profile\.json\..+/.test(name)), false, "no temp file left");
+  assert.equal(fs.readdirSync(p.trust).some((name) => /^profile\.json\..+/.test(name)), false, "no temp file left");
+  assert.deepEqual(p.leftovers().state, [], "nothing named profile in the state folder");
 });
 
 test("profile <name> --story <id>: is kept for that story, with who and when, and beats the clone's choice", T, (t) => {
@@ -104,18 +107,51 @@ test("profile <name>: when the choice does not change the effective profile, no 
   assert.equal(p.setFacts().length, 0);
 });
 
-test("profile quick: refused on a project whose prGate.ci is local (value 5), naming why, even with the owner's proof", T, (t) => {
+test("profile quick: refused on a project whose prGate.ci is local (value 5), naming why", T, (t) => {
   const p = profileProject(t);
-  const done = p.run(["quick", "--token", p.startToken()]);
+  const done = p.run(["quick"]);
   assert.notEqual(done.status, 0);
   assert.match(done.stderr, /prGate\.ci/);
   assert.match(done.stderr, /local/);
   assert.equal(p.saved(), null);
 });
 
-test("profile quick: accepted with the owner's proof when the project's CI is GitHub's", T, (t) => {
+test("profile quick: accepted when the project's CI is GitHub's", T, (t) => {
   const p = profileProject(t, { prGate: { ci: "github", requiredChecks: NAMES } });
-  const done = p.run(["quick", "--token", p.startToken()]);
+  const done = p.run(["quick"]);
   assert.equal(done.status, 0, done.stderr);
   assert.equal(p.saved().clone, "quick");
+});
+
+test("profile <looser name>: prints what got looser and the command that restores it, and logs the fact", T, (t) => {
+  const p = profileProject(t, STRICT_DEFAULT);
+  const done = p.run(["standard"]);
+  assert.equal(done.status, 0, done.stderr);
+  assert.match(done.stdout, /looser/i);
+  assert.match(done.stdout, /full/);
+  assert.match(done.stdout, /affected/);
+  assert.match(done.stdout, /trickster profile (?:strict|--clear)/);
+  const [fact] = p.setFacts();
+  assert.deepEqual([fact.data.from, fact.data.to], ["strict", "standard"]);
+});
+
+test("profile --story <id>: a story with no override prints the clone's choice, source clone", T, (t) => {
+  const p = profileProject(t);
+  p.ok("add", "Fix login");
+  const id = String(p.id("Fix login"));
+  p.run(["strict"]);
+  assert.match(p.run(["--story", id]).stdout, /^profile: strict \(source: clone\)/m);
+});
+
+test("profile: the base is never named by the job branch: a branch config naming itself base with a quick default changes nothing", T, (t) => {
+  const p = profileProject(t);
+  const file = path.join(p.wt, "trickster.config.json");
+  const own = { ...JSON.parse(fs.readFileSync(file, "utf8")), branches: { base: "feature/x", live: "main" },
+    prGate: { ci: "github", requiredChecks: NAMES, profiles: { default: "quick" } } };
+  fs.writeFileSync(file, JSON.stringify(own, null, 2));
+  p.git("-C", p.wt, "commit", "-q", "-am", "loosen my own gates");
+  const done = p.run([]);
+  assert.equal(done.status, 0, done.stderr);
+  assert.match(done.stdout, /^profile: standard \(source: default\)/m);
+  assert.match(done.stdout, /^local: affected$/m);
 });

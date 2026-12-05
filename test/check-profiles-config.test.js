@@ -60,6 +60,29 @@ test("config check: refuses a profile with CI off and local none (value 5: one r
   assert.equal(errorsOf({ quick: { local: "affected", ci: { runs: [], required: [] } } }), "");
 });
 
+// value 5 with prGate.ci "local" (CI off): the profile that decides must run a real local test. The table's own quick
+// (local none) stays valid when it is not the default, so the migrated configs of local-route projects pass (migration test).
+const local = (profiles) => validateConfig({ version: 9, trickster: "1.0.0", prGate: { ci: "local", ...(profiles ? { profiles } : {}) } }).join("\n");
+
+test("config check: prGate.ci local with the default quick is refused, naming the key", () => {
+  assert.match(local({ default: "quick" }), /prGate\.profiles\.default/);
+});
+
+test("config check: prGate.ci local with a default profile whose local run is none is refused, naming the key", () => {
+  assert.match(local({ standard: { local: "none" } }), /prGate\.profiles\.(?:default|standard)/);
+  assert.match(local({ default: "strict", strict: { local: "none" } }), /prGate\.profiles\.(?:default|strict)/);
+});
+
+test("config check: prGate.ci local with a default that runs a local test is valid, also with quick defined", () => {
+  assert.equal(local(), "");
+  assert.equal(local(TABLE), "");
+  assert.equal(local({ default: "strict" }), "");
+});
+
+test("config check: quick as the default is valid when CI is GitHub's", () => {
+  assert.deepEqual(validateConfig({ version: 9, trickster: "1.0.0", prGate: { ci: "github", requiredChecks: ["check (ubuntu-latest)", "check (windows-latest)"], profiles: { default: "quick" } } }), []);
+});
+
 test("base-config loader: an older config text without profile keys reads as the table", () => {
   const older = JSON.stringify({ version: 8, trickster: "1.0.0" });
   assert.deepEqual(parseConfig(older, "origin/main:trickster.config.json").prGate.profiles, TABLE);
