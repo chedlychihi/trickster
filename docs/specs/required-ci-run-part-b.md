@@ -1,11 +1,12 @@
 <!-- template: spec -->
 # Feature spec: the one required CI run, Part B: what the owner sees, the time limit (story #673)
 
-Part B of `docs/specs/required-ci-run.md` (goal, reuse, alternatives, design probe, known limits and open
-questions are there). Builds after Part A merges. Risky route: it changes the generated workflow and the workflow
-check. Reuse: `report` (`scripts/ship/pr-checks.js:35`), `clean` (`:10`), `kindOf` (Part A), `logEntry`
+Part B of `docs/specs/required-ci-run.md` (goal, rollout, known limits and open questions are there;
+alternatives and the Design probe for both parts are below). Part B is built only on a base that holds Part A: its tests require Part A's `kindOf` and
+fail without it. Risky route: it changes the generated workflow and the workflow check.
+Reuse: `report` (`scripts/ship/pr-checks.js:35`), `clean` (`:10`), `kindOf` (Part A), `logEntry`
 (`scripts/story/management.js:44`), `safe` (`scripts/story/retro-log.js:20`), `generate`
-(`scripts/install/ci-workflow.js:44`), `savedPins` (`:28`), `workflowCheck` (`scripts/ship/ci-workflow.js:130`),
+(`scripts/install/ci-workflow.js:44`), `workflowCheck` (`scripts/ship/ci-workflow.js:130`),
 `update` (`scripts/install/ci-file.js:42`). New: none.
 
 ## Spec values
@@ -33,10 +34,10 @@ B6. **Job time limit** (decided, no config key: the workflow stays a pure functi
    line becomes `timeout-minutes: ${{ github.event_name == 'schedule' && 90 || 30 }}`: 30 for a PR run (the
    default `ciWaitMinutes`), 90 for the nightly `check --all`.
 B7. **The legacy text.** `generate(commit, { legacy: true })` gives today's text, byte for byte, with
-   `timeout-minutes: 15`. `LEGACY_BEFORE` is the first version that generates the new text (set in Part B's
-   version commit). `workflowCheck` accepts a base file equal to the legacy text only for a saved pin whose version
-   is older than `LEGACY_BEFORE`, and the new text for any saved pin; a PR that changes the file must give the new
-   text for the current pin. `savedPins` returns each pin's version beside its commit.
+   `timeout-minutes: 15`. `workflowCheck` accepts a base file byte-equal to the legacy or the new text for any
+   saved pin; a PR that changes the file must give the new text for the current pin. No version rule: the legacy
+   text is the stricter one (15 minutes), only its exact bytes match, and a version cut could lock a clone out of
+   the update PR that fixes it. `savedPins` is unchanged.
 B8. **Update and setup on a legacy file.** `update` treats the legacy text as generated and rewrites it
    (`Rewrote the pin in <file>: commit it in a PR`; a fallback PR). `setup` refuses it with
    `<file> holds the older generated text: run trickster update`.
@@ -49,11 +50,11 @@ B9. **The nightly run** is read by no gate, as today; its reader is its own smal
   `ci-merge.js:86`, `merge.js:148`, `train.js:148`, `dev-release.js:146`).
 - B2 `scripts/ship/merge.js` (+7, after `mergePr`, line 152), `train.js` (+2), one shared writer in
   `scripts/ship/story.js` (+8); `scripts/story/retro-log.js` exports `safe` (+0).
-- B6, B7 `scripts/install/ci-workflow.js` (111, +8): `generate`, `savedPins` (callers: `ci-workflow.js:135`).
-  `scripts/ship/ci-workflow.js` (155, +4). B8 `scripts/install/ci-file.js` (58, +3).
+- B6, B7 `scripts/install/ci-workflow.js` (111, +5): `generate` (callers: `ci-workflow.js:135`, `:138`,
+  `ci-file.js:33`, `:46`, `:51`). `scripts/ship/ci-workflow.js` (155, +2). B8 `scripts/install/ci-file.js` (58, +3).
 - Docs: `docs/checks.md` lines 108-113 (either text on the base, update rewrites the time limit too) and B4's
-  words; `docs/specs/ci-route.md` value 8 (the time limit); `docs/specs/check-profiles.md` lines 31-33 ("logged
-  on the story" becomes B4's words).
+  words; `docs/specs/ci-route.md` value 8 (the time limit); `docs/specs/check-profiles.md` lines 31-33 (Part A
+  made it "printed"; B adds the log note in B4's words).
 - Old tests: `test/ci-route-setup.test.js` line 32 (`timeout-minutes: 15`); "Pin move: update names and leaves an
   absent or hand-edited workflow" (a legacy file is now rewritten).
 - Lanes: ship, install, story, docs. Build items: 2. Size: about 35 code lines, 120 test lines, 15 doc lines.
@@ -76,15 +77,51 @@ B-6. A hostile name or link (hidden characters, a link outside `https://github.c
 B-7. Ship prints B1's line from the base's list, never "does not block" for a run the base requires.
 B-8. Workflow text: `generate` holds B6's line; the legacy text is byte-equal to a stored hash of today's
      `generate` output and differs from the new text only in the time limit line.
-B-9. `workflowCheck`: a base file with the legacy text for a saved pin older than `LEGACY_BEFORE` passes; for a
-     newer pin it is refused "differs"; a PR writing the legacy text is refused; an edited legacy text is refused
-     (guard).
+B-9. `workflowCheck`: a base file with the legacy text for a saved pin passes, also on a clone whose only saved
+     pin is the new one (the text for that pin's commit); a PR writing the legacy text is refused "differs"; a
+     legacy text with one byte changed, or for a commit that is no saved pin, is refused (guard).
 B-10. `update` rewrites a legacy file to the new text; `setup` refuses it with B8's line.
 
 Test files: `test/required-ci-run-b.test.js`, `test/ci-route-setup.test.js`.
+
+### Test-writer notes
+
+- New file: `test/required-ci-run-b.test.js` (B-1 to B-7, B-9), under 260 lines; it requires `kindOf` from
+  `scripts/lib/config-ci.js`. B-8 and B-10 go in `test/ci-route-setup.test.js` (lane `install`).
+- Lane: the new file joins lane `merge` in `trickster.config.json` (`command` and `files`), in the tests-first
+  commit.
+- Copy from: `test/ci-route-merge.test.js` (merge with a story at line 52, the fake gh router at line 134),
+  `test/ci-route-setup.test.js` (generate, update and setup rows), helpers `test/helpers/ci-clock.js`,
+  `test/helpers/ci-flow.js` (`savedPin`, `flowText`), `test/helpers/fake-gh.js`.
+- Exact strings: both B1 lines; B2's note text and `note: story log not written:`; B6's `timeout-minutes` line;
+  B8's setup line; `Rewrote the pin in`; `the CI workflow differs from the generated one`. The legacy golden is a
+  sha256 of today's `generate` output for a fixed commit, written into the test before the code changes.
+- Existing tests that change: `test/ci-route-setup.test.js` line 32 and "Pin move: update names and leaves an
+  absent or hand-edited workflow".
 First real run (B): on this repo after the pin move, `trickster update` rewrites the workflow, that PR merges as a
 fallback PR, and the next PR merged with a red Windows run leaves the line and the log note.
 
+## Alternatives and non-goals (both parts)
+
+- A new key `prGate.ciRequired`: a second source for one fact. Lost to the existing list.
+- "Any red blocks, fix the Windows run instead": keeps the timing race. The owner chose non-blocking.
+- Refusing both names: turns a config setup wrote into a refused one and needs a repair that loosens a gate.
+- A fact kind `optional-red`, or a retro signal: a story log note instead (B5).
+- A config key for the time limit: `workflowCheck` would have to read the PR head's config. Fixed 30 and 90.
+
+## Design probe (both parts)
+
+- Uncovered: a project's own CI check or a third runner still blocks when red; a non-required run that ends after
+  the merge is seen by nobody; a private repository with Actions off must stay `local`.
+- General form: one function sorts every check into required, non-required or other, for gates and displays. The
+  generated matrix is fixed: a third system means a new generated text, not a list entry.
+- Wins: now, a red or slow Windows run stops blocking, the board shows what merge decides, the switch needs no
+  bypass. Later, #641 b2 and an `optionalChecks` list reuse `kindOf`.
+- Cost: Part A about 380 lines with tests, Part B about 170; two risky-route reviews. No format step, no repair.
+  Windows runner minutes on every PR though it never blocks.
+- Changeability: the pick is one list entry, changed by a config PR judged by the base. The rule is one function.
+
 ## Status
 
-05-12: split out in review round 1. Not built. Next: review round 2 with Part A; build after Part A merges.
+05-12: split out in review round 1. 05-12: security round 2 folded in (no version rule for the legacy text).
+Next: tests first, on a base that holds Part A.
