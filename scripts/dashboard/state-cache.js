@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { versionOf } = require("./data");
 
-const FILES = ["stories.json", "facts.jsonl", "agents-active.json", "view.json"]; // in the state folder
+const FILES = ["stories.json", "facts.jsonl", "agents-active.json", "view.json", "runs.jsonl"]; // in the state folder
 const ROOT_FILES = ["trickster.config.json", path.join(".git", "config"), path.join(".git", "HEAD")]; // the mode (git config), the profile (config), the branch
 const FOLDERS = ["checks", "codex", "cards", "handoffs"]; // name, size and time of each record
 const GAP_MS = 5000; // at most one rebuild per gap: a request inside it gets the kept state, the live timer rebuilds after it
@@ -17,7 +17,7 @@ function signature(root, dir) {
   const parts = [...FILES.map((name) => stamp(path.join(dir, name))), ...ROOT_FILES.map((name) => stamp(path.join(root, name)))];
   for (const folder of FOLDERS) {
     let names = [];
-    try { names = fs.readdirSync(path.join(dir, folder)).filter((name) => /\.(json|md)$/.test(name)); } catch (error) { if (error.code !== "ENOENT") throw error; } // no records yet
+    try { names = fs.readdirSync(path.join(dir, folder)).filter((name) => /\.(json|md|stop)$/.test(name)); } catch (error) { if (error.code !== "ENOENT") throw error; } // no records yet
     parts.push(folder, ...names.map((name) => `${name}=${stamp(path.join(dir, folder, name))}`));
   }
   return parts.join("|");
