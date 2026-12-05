@@ -15,8 +15,9 @@ recommended); spec review round 1 (10 findings) and the security spec pass (18) 
 1. Config `prGate.ci`: `"local"` (default, today's behaviour) or `"github"`. `prGate.ciWaitMinutes`: an integer
    1-120, default 30. Optional keys with defaults (`DEFAULTS.prGate` and the schema, in `scripts/lib/config-ci.js`):
    no format step, no FORMAT bump; absent keys read as `local` / 30. `ci: "github"` needs `requiredChecks` to hold
-   both generated names (`check (ubuntu-latest)`, `check (windows-latest)`); the config check refuses otherwise
-   (an empty list, or a list edited down to some always-green name).
+   `check (ubuntu-latest)`; the config check refuses otherwise (an empty list, or a list edited down to some
+   always-green name). `check (windows-latest)` is optional (owner 05-12): a merge does not wait for it while it
+   runs, and one that finished red still blocks.
 2. **local**: unchanged. `ship` runs the local check and posts the `prGate.status` status; `merge` runs `localGate`;
    the check reading stays immediate (no wait; a red non-required check does not refuse, as today).
 3. **github, ship**: no test lane runs. Ship calls `cheapGates` (the secret scan, the tests-first check; the secret
@@ -149,7 +150,8 @@ only (value 4); on local only value 13 changes the check reading, so the old wai
 
 ## Test plan
 
-- Config: github with `requiredChecks` lacking either generated name refused; `local`/`github` accepted, another
+- Config: github with `requiredChecks` lacking `check (ubuntu-latest)` refused, lacking only
+  `check (windows-latest)` accepted; `local`/`github` accepted, another
   value refused; `ciWaitMinutes` 0, 121 and 1.5 refused; github with empty
   `requiredChecks` refused; absent keys read as local / 30.
 - Ship on github: no lane runs (a fake lane writing a marker stays unrun), no status posted, the PR opens; a secret in
