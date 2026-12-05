@@ -137,64 +137,18 @@ test("the hook prints the alternative as PreToolUse context and never blocks; a 
   }
 });
 
-// ---------- #656 (docs/specs/ci-route.md value 8): a command that sets the runner flag outside a runner
+// ---------- #656 (docs/specs/ci-route.md value 8): the runner-flag rule is gone, the workflow approves with approve --all
 
-const outsideRunner = () => { const env = { ...process.env }; for (const key of ["GITHUB_ACTIONS", "CI"]) delete env[key]; return env; };
-const runHook = (command, tool_name = "Bash") => spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ tool_name, tool_input: { command } }), encoding: "utf8", timeout: 30000, env: outsideRunner() });
+const runHook = (command, tool_name = "Bash") => spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ tool_name, tool_input: { command } }), encoding: "utf8", timeout: 30000 });
 
-test("a command that sets GITHUB_ACTIONS is refused with exit 2, naming the variable, in Bash and PowerShell", () => {
+test("a command that sets GITHUB_ACTIONS is not refused for that reason: the runner-flag rule is gone", () => {
   for (const [tool, command] of [
     ["Bash", "GITHUB_ACTIONS=true node bin/trickster.js check"], ["Bash", "export GITHUB_ACTIONS=true && trickster check"],
-    ["Bash", "env GITHUB_ACTIONS=1 trickster check"], ["Bash", "cd x; GITHUB_ACTIONS=true CI=true RUNNER_OS=Windows trickster check"],
-    ["PowerShell", "$env:GITHUB_ACTIONS = \"true\"; trickster check"], ["PowerShell", "$env:GITHUB_ACTIONS='true'; trickster check"],
-    ["PowerShell", "Set-Item Env:GITHUB_ACTIONS true"], ["PowerShell", "cmd /c \"set GITHUB_ACTIONS=true && trickster check\""],
+    ["PowerShell", "$env:GITHUB_ACTIONS = \"true\"; trickster check"], ["PowerShell", "Set-Item Env:GITHUB_ACTIONS true"],
   ]) {
     const ran = runHook(command, tool);
-    assert.equal(ran.status, 2, `${tool}: ${command}`);
-    assert.match(ran.stderr, /GITHUB_ACTIONS/, command);
+    assert.equal(ran.status, 0, `${tool}: ${command}: ${ran.stderr}`);
+    assert.doesNotMatch(ran.stderr + ran.stdout, /GITHUB_ACTIONS/, command);
+    assert.equal(kind(command), null, command);
   }
-});
-
-test("text that only mentions GITHUB_ACTIONS passes", () => {
-  for (const command of [
-    "grep -rn GITHUB_ACTIONS scripts", "echo \"GITHUB_ACTIONS=true\"", "git commit -m \"never set GITHUB_ACTIONS=true by hand\"",
-    "echo $GITHUB_ACTIONS", "printenv GITHUB_ACTIONS", "git commit -F - <<'EOF'\nGITHUB_ACTIONS=true\nEOF",
-  ]) assert.equal(runHook(command).status, 0, command);
-});
-
-test("runner assignments ignore case and recognise environment setters", async (t) => {
-  for (const command of [
-    "github_actions=true trickster check", "export github_actions=true", 'cmd /c "set github_actions=true"',
-    "env -u FOO GITHUB_ACTIONS=true trickster check", "env -C . github_actions=true trickster check",
-    "declare -x GITHUB_ACTIONS=true", "typeset -x github_actions=true", "eval GITHUB_ACTIONS=true trickster check",
-    "setx GITHUB_ACTIONS true", "setx github_actions true /M",
-    "New-Item Env:GITHUB_ACTIONS -Value true", "Set-Content Env:github_actions true",
-    "Set-Item -Path Env:\\github_actions -Value true", "$env:github_actions = 'true'",
-    "[Environment]::SetEnvironmentVariable('GITHUB_ACTIONS','true')",
-    "[System.Environment]::SetEnvironmentVariable( 'github_actions', 'true', 'User' )",
-  ]) await t.test(command, () => {
-    const ran = runHook(command);
-    assert.equal(ran.status, 2, command);
-    assert.match(ran.stderr, /GITHUB_ACTIONS/);
-  });
-});
-
-test("runner assignments inside shell command bodies are refused recursively", async (t) => {
-  for (const command of [
-    "bash -c 'GITHUB_ACTIONS=true trickster check'", "sh -c 'export github_actions=true'",
-    'powershell -Command "$env:GITHUB_ACTIONS=\'true\'; trickster check"',
-    'powershell -c "$env:github_actions=\'true\'"', 'pwsh -c "Set-Content Env:GITHUB_ACTIONS true"',
-    `bash -c 'sh -c "export github_actions=true"'`,
-    `pwsh -NoProfile -Command "[Environment]::SetEnvironmentVariable('GITHUB_ACTIONS','true')"`,
-  ]) await t.test(command, () => assert.equal(runHook(command).status, 2, command));
-});
-
-test("mentions and assignments to other variables still pass inside shell bodies", () => {
-  for (const command of [
-    "rg -n github_actions scripts", "echo '[Environment]::SetEnvironmentVariable(\"GITHUB_ACTIONS\",\"true\")'",
-    "git commit -m 'New-Item Env:GITHUB_ACTIONS -Value true'", "bash -c 'echo GITHUB_ACTIONS=true'",
-    'pwsh -c "Write-Output GITHUB_ACTIONS"', "env -u FOO printf GITHUB_ACTIONS=true",
-    "declare -x OTHER=GITHUB_ACTIONS", "Set-Content Env:OTHER GITHUB_ACTIONS",
-    "[Environment]::SetEnvironmentVariable('OTHER','GITHUB_ACTIONS')",
-  ]) assert.equal(runHook(command).status, 0, command);
 });

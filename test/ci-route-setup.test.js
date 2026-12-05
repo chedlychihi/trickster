@@ -73,6 +73,18 @@ test("setup writes a workflow that checks with the pinned copy only: per PR the 
   for (const [, run] of yml.matchAll(/\brun:[ \t]*([|>]-?\n(?:[ \t]{8,}.*\n)+|.*)/g)) assert.doesNotMatch(run, /\$\{\{/, run);
 });
 
+test("setup writes a workflow that runs approve --all in project/ right before each check step", slow, (t) => {
+  const { yml } = generated(t);
+  const steps = yml.split(/\n\s*- (?=uses:|name:|run:)/);
+  const checks = steps.map((step, at) => (/\brun:[ \t]*node \.\.\/pin\/bin\/trickster\.js check\b/.test(step) ? at : -1)).filter((at) => at >= 0);
+  assert.equal(checks.length, 2, "the PR check step and the nightly one");
+  for (const at of checks) {
+    assert.match(steps[at - 1], /\brun:[ \t]*node \.\.\/pin\/bin\/trickster\.js approve --all\s*$/m, `step ${at - 1} approves`);
+    assert.match(steps[at - 1], /working-directory:\s*project\b/);
+  }
+  assert.doesNotMatch(yml, /GITHUB_WORKSPACE/, "no marker is exported or read");
+});
+
 test("setup writes the saved commit even when the tag has moved since", slow, (t) => {
   const p = configured(t);
   const source = trickster();
