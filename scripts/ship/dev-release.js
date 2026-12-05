@@ -136,15 +136,16 @@ async function publish(ctx, gate, repo, pr, { head, version, before }) {
   await shown(ctx, repo, pr.number, head);
   const required = gate.config.prGate.requiredChecks;
   if (gate.config.prGate.ci === "github") {
-    if (!gate.githubFallback) await waitChecks(ctx, repo, { ...pr, headRefOid: head }, required, { minutes: gate.config.prGate.ciWaitMinutes });
+    if (!gate.githubFallback) await waitChecks(ctx, repo, { ...pr, headRefOid: head }, required, { minutes: gate.config.prGate.ciWaitMinutes, list: required });
     return head;
   }
   Status.post({ ...ctx, config: gate.config }, head);
-  const carries = versionParent(ctx.root, head) === pr.headRefOid && !refusal(before, required);
+  const kinds = { repo, list: required };
+  const carries = versionParent(ctx.root, head) === pr.headRefOid && !refusal(before, required, kinds);
   // carried checks need only be listed: GitHub creates a fresh head's check runs a moment after the push
   const checks = await settled(ctx, repo, pr.number, required, { pendingOk: carries });
-  report(checks, required);
-  const red = refusal(checks, required, { anyRed: true, parentGreen: carries ? required : [] });
+  report(checks, required, kinds);
+  const red = refusal(checks, required, { anyRed: true, parentGreen: carries ? required : [], ...kinds });
   if (red) throw new Error(`${red} (the version commit ${head.slice(0, 7)} is on ${pr.headRefName})`);
   return head;
 }

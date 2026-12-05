@@ -73,8 +73,9 @@ function ready(ctx, gate, repo, pr, { approved = false, fallback = false } = {})
   }
   // gh pr checks reads the PR's current head; --match-head-commit refuses a head that moved since pr view
   const checks = readChecks(ctx, repo, pr.number);
-  report(checks, gate.config.prGate.requiredChecks);
-  const red = !github || fallback ? refusal(checks, CI.requiredFor(gate, checks, fallback), { anyRed: true }) : null;
+  const list = gate.config.prGate.requiredChecks, kinds = { repo, list };
+  report(checks, list, kinds);
+  const red = !github || fallback ? refusal(checks, CI.requiredFor(gate, checks, fallback), { anyRed: true, ...kinds }) : null;
   if (red) throw new Error(red);
   const format = checkBody(pr.body, gate.template);
   if (!format.ok) throw new Error(format.errors.join("\n"));
@@ -139,14 +140,15 @@ async function main(args, cwd = process.cwd(), cause) {
     if (github) {
       const current = { ...pr, headRefOid: head };
       // publish already waited for a new version head; a rerun with the version already present waits here again.
-      if (!route.fallback && head === pr.headRefOid) await waitChecks(ctx, repo, current, required, { minutes: gate.config.prGate.ciWaitMinutes });
+      if (!route.fallback && head === pr.headRefOid) await waitChecks(ctx, repo, current, required, { minutes: gate.config.prGate.ciWaitMinutes, list: required });
       if (!route.fallback) CI.upToDate(ctx, gate, current, { after: true });
       CI.finalChecks(ctx, gate, repo, current, route);
     } else {
-      const parentGreen = versionParent(ctx.root, head) === pr.headRefOid && !refusal(checks, required) ? required : [];
+      const kinds = { repo, list: required };
+      const parentGreen = versionParent(ctx.root, head) === pr.headRefOid && !refusal(checks, required, kinds) ? required : [];
       const finalChecks = readChecks(ctx, repo, pr.number);
-      report(finalChecks, required);
-      const red = refusal(finalChecks, required, { anyRed: true, parentGreen });
+      report(finalChecks, required, kinds);
+      const red = refusal(finalChecks, required, { anyRed: true, parentGreen, ...kinds });
       if (red) throw new Error(red);
     }
     mergePr(ctx, repo, pr, head);

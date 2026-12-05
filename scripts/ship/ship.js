@@ -1,7 +1,7 @@
 // `trickster ship`: pushes the branch and opens or updates its PR from the template.
 const fs = require("node:fs");
 const path = require("node:path");
-const { context, source, git, template, requireRepo } = require("./context");
+const { context, source, git, template, requireRepo, baseGate } = require("./context");
 const { checkBody, healBody } = require("../hooks/pr-format");
 const { withTurn } = require("./queue");
 const { syncBase } = require("./base");
@@ -135,7 +135,9 @@ async function ship(ctx, opts) {
     }
     if (!pr?.number || !pr.url) throw new Error("GitHub did not return the open PR number and URL");
     if (!github) post(ctx, sha);
-    report(readChecks(ctx, repo, pr.number), ctx.config.prGate?.requiredChecks || []);
+    let kinds = {}; // the BASE's list sorts the checks (A7); unread (an install PR, base not fetched): today's text, no mark
+    try { kinds = { repo, list: baseGate(ctx.root, base).config.prGate.requiredChecks }; } catch { /* the merge decides */ }
+    report(readChecks(ctx, repo, pr.number), ctx.config.prGate?.requiredChecks || [], kinds);
     if (story) {
       for (const kind of ["pr", "shipped"]) {
         const recorded = store.record({ story: refOf(story.id, store.clone()), kind, by: "ship", data: { pr: pr.number, branch: ctx.branch } });
