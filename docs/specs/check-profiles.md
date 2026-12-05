@@ -68,8 +68,9 @@ green before a merge.
 - **Quick** skips only the tests-first check and the review; the secret scan, lint and audit stay.
 - **Output.** `trickster profile` prints the effective profile, its source (default, clone, story, forced) and its
   knobs; `trickster profile <name>` prints what got looser and the command that restores it.
-- **Migration.** A `FORMAT` step in `scripts/lib/migrations.js` with its test; this repo's `trickster.config.json` is
-  migrated in the same PR.
+- **Migration.** A `FORMAT` step in `scripts/lib/migrations.js` with its test; this repo's `trickster.config.json`
+  moves to the new format in the pin chore after the dev tag: the pinned copy cannot read it before
+  (`test/dev-config-format.test.js`).
 
 5. **One real test run always decides a merge.** With CI off (project or profile), a profile whose local run is
    `none` requires `affected`. A config with neither is refused.
