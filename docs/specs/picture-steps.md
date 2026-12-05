@@ -123,3 +123,4 @@ needs popover).
 Spec written 05-12 (story #670, branch `feature/a-670-picture-steps`), from the owner's answer "Shot and lane pages".
 Spec review round 1 (05-12): 7 findings folded in (this repo's lane moved to a follow-up; the picture path after
 steps; the config rule; the readers of `pages`; steps over IPC; the runner's calls; a failed page). Next: tests first.
+Tests first: the commit "Tests first: #670 picture steps (failing)" (48 tests, all failing for the missing feature); next: build.
