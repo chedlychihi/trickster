@@ -56,7 +56,7 @@ function cloudReturns(store, { cwd = store.root } = {}) {
   const folder = fragmentsFolder(cwd);
   for (const entry of entries.filter((one) => one?.cloud && one.branch && jobId(one.job))) {
     const head = newest(cwd, entry.branch);
-    if (!head || !head.files.length || !head.files.every(statusOnly)) continue;
+    if (!head || !head.files.length || !head.files.every((file) => statusOnly(file, folder))) continue;
     const id = jobId(entry.job);
     if (!seen.has(head.sha)) {
       const recorded = store.record({ story: id, kind: "cloud-done", by: "watcher", via: "watcher", data: { branch: entry.branch, sha: head.sha } }, { reconcile: false });

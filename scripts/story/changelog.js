@@ -56,7 +56,7 @@ function join(root, { version, config, out = console.log, err = console.error } 
   const eol = changelog.includes("\r\n") ? "\r\n" : "\n";
   const block = texts.join("\n\n").replace(/\n/g, eol);
   const first = /^## [^\r\n]*/m.exec(changelog);
-  if (first && (!version || first[0] === `## ${version}`)) {
+  if (first && (!version || first[0].trimEnd() === `## ${version}`)) {
     const end = first.index + first[0].length;
     const rest = changelog.slice(end).replace(/^(\r?\n){1,2}/, "");
     changelog = changelog.slice(0, end) + eol + eol + block + (rest ? eol + eol + rest : eol);

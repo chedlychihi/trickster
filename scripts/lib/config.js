@@ -216,9 +216,10 @@ function loadConfig(root) {
     throw new ConfigError(`${CONFIG_FILE} is unreadable (${error.code || error.message})`);
   }
   const config = parseConfig(text);
-  const real = (p) => { try { return fs.realpathSync.native(p); } catch { return null; } };
+  const real = (p) => { try { return fs.realpathSync.native(p); } catch { return path.join(real(path.dirname(p)), path.basename(p)); } }; // nearest existing ancestor by real path
   const folder = config.changelog.fragments && real(path.join(root, config.changelog.fragments)), top = real(root);
-  if (folder && top && path.relative(top, folder).split(path.sep)[0] === "..") throw new ConfigError(`${CONFIG_FILE}: changelog.fragments: leads outside the repository`); // a link out
+  const relative = folder && path.relative(top, folder);
+  if (folder && (path.isAbsolute(relative) || relative.split(path.sep)[0] === "..")) throw new ConfigError(`${CONFIG_FILE}: changelog.fragments: leads outside the repository`); // a link out
   return config;
 }
 
