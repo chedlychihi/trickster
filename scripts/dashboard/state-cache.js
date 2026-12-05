@@ -17,7 +17,7 @@ function signature(root, dir) {
   const parts = [...FILES.map((name) => stamp(path.join(dir, name))), ...ROOT_FILES.map((name) => stamp(path.join(root, name)))];
   for (const folder of FOLDERS) {
     let names = [];
-    try { names = fs.readdirSync(path.join(dir, folder)).filter((name) => /\.(json|md)$/.test(name)); } catch { /* No records yet. */ }
+    try { names = fs.readdirSync(path.join(dir, folder)).filter((name) => /\.(json|md)$/.test(name)); } catch (error) { if (error.code !== "ENOENT") throw error; } // no records yet
     parts.push(folder, ...names.map((name) => `${name}=${stamp(path.join(dir, folder, name))}`));
   }
   return parts.join("|");
