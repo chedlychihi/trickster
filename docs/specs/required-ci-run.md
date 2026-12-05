@@ -4,196 +4,230 @@
 Goal: on the GitHub route a project picks its one required run; the other run of the generated matrix never blocks.
 Owner 05-12: "for the profiles only one ci is required any one of them the other is then non blocking", picked "One
 fixed, picked in config"; "both should work in their best optimized form". Threat model: agents are sloppy, not
-hostile. Owner away: no Q&A round, see Open questions. Risky route.
-Reuse: `errors` and `NAMES` (`scripts/lib/config-ci.js:9`, `:6`), `isRed`, `isRun`, `report`, `refusal`, `waitChecks`
-(`scripts/ship/pr-checks.js:12`, `:14`, `:35`, `:45`, `:64`), `finalChecks` and `requiredFor`
-(`scripts/ship/ci-merge.js:76`, `:92`), `workflowCheck` (`scripts/ship/ci-workflow.js:130`), `generate`
-(`scripts/install/ci-workflow.js:44`), `configOf` (`scripts/install/setup.js:50`). New: one helper, `optional`.
+hostile. Risky route. Settings: none new. Notifications: one printed line per read, one story log note (Part B).
+Two PRs: **Part A** (this file) is the reading rule; **Part B** (`docs/specs/required-ci-run-part-b.md`) is the
+owner's line, the story log note, the time limit and the legacy text. B builds after A merges.
+Reuse: `errors`, `NAMES` (`scripts/lib/config-ci.js:9`, `:6`); `isRed`, `isRun`, `report`, `refusal`, `waitChecks`
+(`scripts/ship/pr-checks.js:12`, `:14`, `:35`, `:45`, `:64`); `finalChecks`, `requiredFor`
+(`scripts/ship/ci-merge.js:76`, `:92`); `workflowCheck` (`scripts/ship/ci-workflow.js:130`); `configOf`
+(`scripts/install/setup.js:50`); `baseGate` (`scripts/ship/context.js:50`). New: one function, `kindOf`
+(none exists: searched `anyRed`, `isRed`, `not required`, `statusCheckRollup`).
+Not included: a reader for the nightly run (its own small story); a general `prGate.optionalChecks` list (later,
+under #674); an enforced local run when this PC is the non-required system; the profile gate (#641 b2).
 
 ## Spec values
 
-1. **The pick is `prGate.requiredChecks`** (no new key). With `prGate.ci: "github"`, `errors` reads it:
+A1. **The pick is `prGate.requiredChecks`** (no new key). With `prGate.ci: "github"`, `errors` reads it:
    - no generated name: refused, `prGate.requiredChecks: prGate.ci "github" needs one of "check (ubuntu-latest)",
      "check (windows-latest)"`;
-   - exactly one generated name: accepted. That run is required, the other is the non-required run;
-   - both: accepted (stricter: both are waited for and both block; no run is non-required);
-   - names outside the generated two: unchanged (the schema allows them; on github a merge refuses them, "not a
-     trickster-ci pull_request run").
-   With `ci: "local"` the key is read as today.
-2. **Setup** (`configOf`): on github it adds `check (ubuntu-latest)` only when the list holds no generated name.
-   It never adds the second name and never removes one. It prints `Required CI run: <name>; the other never
-   blocks (prGate.requiredChecks)`.
-3. **A non-required run**: an entry of `gh pr checks` whose name is a generated name not in the base's
-   `requiredChecks`, whose `workflow` is `trickster-ci` and whose `link` starts with
-   `https://github.com/<repo>/actions/runs/` (any event). In `refusal` and `waitChecks` such an entry never
-   refuses: pending, `fail`, `cancel` (a time-out or a replaced run reads `cancel`), `skipping`, unknown. This holds
-   on both routes and on a github fallback PR, so every caller of `refusal` passes the repository.
-4. **Still blocks, unchanged**: a required name that is missing, pending or not `pass`; a required entry that is
-   not a `trickster-ci` `pull_request` run of the repository; a red or cancelled check of any other workflow or
-   name; a red entry of a generated name that fails value 3 (another workflow, a link elsewhere); unread checks.
-5. **The owner still sees it.** `report` prints, at ship and at each read of merge:
-   `PR check <name>: <bucket> (not required: does not block) <link>` for a non-required run that is not `pass`.
-   When the final read of a merge holds such an entry with bucket `fail` or `cancel` and the PR has a story, merge
-   records one fact `optional-red`, by `merge`, data `{ pr, check, bucket, link }`, before `gh pr merge`. A fact
-   that cannot be written prints `note: optional-red not recorded: <why>` and never stops the merge.
-6. **Local route**: nothing changes in what decides. The one required run is the local gate on this PC
-   (`prGate.status`); "the other system" is any CI the project runs itself, read through `requiredChecks` as
-   today. Value 3 applies there too: it lets the switch PR merge (value 8).
-7. **No enforced local cover.** When this PC is the non-required system, a merge does not demand a local lane run:
-   that would run the full local check per PR and undo the route. The cover is the non-required run itself, seen
-   through value 5, plus the nightly run (value 10).
-8. **The switch PR** needs no bypass, in two PRs. PR 1 (base still `local`): the config change and the generated
-   workflow; it keeps every workflow whose check the base still requires. The base's local gate certifies it, the
-   old required run stays green, a red generated run does not block (value 3). PR 2 (base now `github`, a fallback
-   PR): deletes the old workflow. Setup prints, when the list held a name outside the generated two before it ran:
-   `Keep the workflow behind <names> in this PR; delete it in the next one, and remove <names> from
-   prGate.requiredChecks`.
-9. **Job time limit**: the generated line becomes
-   `timeout-minutes: ${{ github.event_name == 'schedule' && 90 || 30 }}`: 30 for a PR run (the default
-   `ciWaitMinutes`), 90 for the nightly `check --all`. No config key.
-10. **The nightly run** is read by nothing in a gate, as today (`docs/checks.md`, "The release run"). Its reader
-    stays the release refusal of `ci-route.md` value 8, a separate story. This story adds no reader.
-11. **Old generated text stays valid.** `generate(commit, { legacy: true })` gives the text with
-    `timeout-minutes: 15`. `workflowCheck` accepts a base file equal to either text for a saved pin; a PR that
-    changes the file must give the new text for the current pin. `update` treats the old text as generated and
-    rewrites it; `setup` refuses it as a differing file, as today.
-12. **Label guard**: `workflowCheck` reads its labels from `requiredChecks` plus both generated names
-    (`scripts/ship/ci-workflow.js:139`), so another workflow cannot name a job like either run.
+   - exactly one generated name: accepted; that run is required, the other is the non-required run;
+   - both: accepted (both are waited for, both block, no run is non-required);
+   - a name outside the generated two: accepted by the config check, as today; on github the merge refuses it
+     ("not a trickster-ci pull_request run"). Decided: no config refusal, so no repair step.
+   On `local` the key is read as today. #641 b2 reads this list only (A9).
+A2. **Setup** (`configOf`): on github it adds `check (ubuntu-latest)` only when the list holds no generated
+   name; it never adds the second and never removes one. Setup and update print one of:
+   `Required CI run: <name>; the other never blocks (prGate.requiredChecks)`, or
+   `Required CI runs: both block; remove one name from prGate.requiredChecks to make it non-blocking`.
+A3. **One function decides for every reader**: `kindOf(entry, list, repo)` in `scripts/lib/config-ci.js`, with
+   `entry` = `{ name, workflow, link }`, `list` = the base's full `requiredChecks` (never the filtered list of
+   `requiredFor`), `repo` = `<owner>/<repo>`. It returns:
+   - `required`: the name is in `list`;
+   - `non-required`: the name is a generated name not in `list`, `workflow` is exactly `trickster-ci`, and `link`
+     starts with `https://github.com/<repo>/actions/runs/` (owner and repository compared without case), any event;
+   - `other`: everything else. No `repo`, or a `list` that is not an array: never `non-required` (fail closed).
+A4. **A non-required entry never refuses** in `refusal` and `waitChecks` (the early red throw too), whatever its
+   bucket: pending, `fail`, `cancel` (a time-out or a replaced run), `skipping`, unknown. On github, on a fallback
+   PR, on the train and on the dev channel. `refusal` and `report` gain an option `repo`, separate from `github`
+   (`github` also demands that a required entry is a trickster-ci run; `repo` only feeds `kindOf`).
+A5. **Still blocks, unchanged**: a required name missing, pending or not `pass`; on a non-fallback github merge a
+   required entry that is not a `trickster-ci` `pull_request` run of the repository; a red or cancelled entry of
+   kind `other` (another workflow, a project's own CI, a third runner, a generated name with another workflow or
+   link, a name with a hidden character or a trailing space); unread checks.
+A6. **Local route**, said plainly: on a `ci: "local"` base the local check is the gate, and neither generated
+   name is in the list, so both generated runs never block there, for good and not only during the switch. A red
+   check of another workflow blocks as today (`merge.js:149`). `ci-route.md` value 2 and `ci-route-reuse.md`
+   value 13 say "a red non-required check does not refuse" on local: they are corrected to this rule.
+A7. **The readers that do not merge use the same function**: ship's line reads the BASE's list through
+   `baseGate`, never the branch's config (`ship.js:138`). The rollup readers (`dashboard/prs.js:21` `ciOf`,
+   `story/needs-you.js:16` `mergeable`, and the `statusCheckRollup` reader fed by `story/orchestrate.js:95`) map
+   a rollup entry to `{ name, workflow: workflowName, link: detailsUrl }` and leave a `non-required` entry out of
+   failure, pending and "every check green". A PR that can merge never shows as red-blocked. They are displays,
+   never a gate; they read the main checkout's list.
+A8. **The switch needs no bypass, in two PRs.** PR 1 (base still `local`): the generated workflow plus a config
+   whose list holds only generated names; the old workflow file stays. The base's list and local gate judge PR 1,
+   the old run stays green, a red generated run does not block (A6). PR 2 (base now `github`, a fallback PR):
+   deletes the old workflow. Between them every other PR merges: the old name is no longer required and the old
+   workflow is green or, when red, blocks as kind `other`. When the list held a name outside the generated two,
+   setup prints: `Remove <names> from prGate.requiredChecks in this PR and keep their workflow file; delete the
+   file in the next PR`. This repo's PR #246 already has that shape.
+A9. **Profiles keep "one fixed, picked in config".** `check-profiles.md` value 4 is amended: `strict` requires
+   the picked run only (table cell `linux, windows` becomes "the picked run"), and the sentence adding the
+   profile's `required` to the list goes. `strict` then means: every lane, the full local run and the risky review;
+   the second system still never blocks. `config-profiles.js:7` default `strict.ci.required` becomes `["linux"]`.
+   No repair step: a stored `required` with both names stays schema-valid and no gate reads it.
+A10. **Label guard**: `workflowCheck` reads its labels from the list plus both generated names
+   (`ci-workflow.js:139`): a PR cannot change another workflow to name a job like either run.
+A11. **A PR that edits the pick** is a fallback PR judged by the base's list. Merge prints `note: this PR changes
+   prGate.requiredChecks from <a> to <b>; the base's list judged this merge`.
+A12. **No run started**: the 2 minute refusal reads `no CI run started for <name> (Actions may be disabled, or a
+   fork run waits for approval)`. A private repository with Actions off stays on `ci: "local"`.
+A13. `NAMES` is the exemption list: a comment says a new entry changes who blocks (a gate change), and a test
+   holds it equal to the matrix names `generate` writes.
 
 ## Touches
 
-Grep 05-12 on origin/main 58b712c (lines, added).
+Grep 05-12 on origin/main 58b712c (lines, added). Part A only; Part B's are in its file.
 
 **Files and callers**
-- `scripts/lib/config-ci.js` (15, +5): `errors` (caller: `scripts/lib/config.js`).
-- `scripts/ship/pr-checks.js` (90, +14): `report`, `refusal`, `waitChecks`, one new helper `optional(one, required,
-  repo)`. Callers of `refusal`: `merge.js:77`, `:146`, `:149`; `ci-merge.js:87`; `dev-release.js:143`, `:147`;
-  `train.js:146`, `:149`. Callers of `report`: `merge.js:76`, `:148`; `ci-merge.js:86`; `ship.js:138`.
-- `scripts/ship/merge.js` (187, +6), `ci-merge.js` (95, +4), `dev-release.js` (162, +2), `train.js` (236, +2):
-  pass the repository; the `optional-red` fact after the final read.
-- `scripts/ship/ci-workflow.js` (155, +3): labels, the legacy base text. `scripts/install/ci-workflow.js` (111,
-  +6): `generate`. `scripts/install/ci-file.js` (58, +2): `update` owned test. `scripts/install/setup.js` (202,
-  +4): `configOf`, the two lines. `scripts/story/facts.js` (132, +1): kind `optional-red`.
-- Docs: `docs/checks.md` "The GitHub route" (lines 72, 95, 104: one required name, a non-required red does not
-  block, setup adds one name); `docs/specs/ci-route.md` value 1 ("one that finished red still blocks" goes),
-  values 4, 6 and 8 (the exception to "no red check of any kind"; one name at setup; the time limit);
-  `CLAUDE.md` lines 59-60 and `README.md` lines 118-119 (in #672's PR: "Windows is not a gate: a Windows-only
-  regression can merge and shows as one line and a story fact"); `docs/specs/check-profiles.md` value 4.
+- A1, A3, A13 `scripts/lib/config-ci.js` (15, +14): `errors` (caller `scripts/lib/config.js`), `kindOf`.
+- A4 `scripts/ship/pr-checks.js` (90, +8). Callers of `refusal`: `merge.js:77`, `:146`, `:149`; `ci-merge.js:87`;
+  `dev-release.js:143`, `:147`; `train.js:146`, `:149`. Callers of `report`: `merge.js:76`, `:148`;
+  `ci-merge.js:86`; `ship.js:138`; `dev-release.js:146`; `train.js:148`. Each passes `repo` and the full base list.
+- A4, A11 `scripts/ship/merge.js` (187, +6), `ci-merge.js` (95, +3), `dev-release.js` (162, +2), `train.js`
+  (236, +2). A7 `scripts/ship/ship.js` (166, +2), `scripts/dashboard/prs.js` (59, +4),
+  `scripts/story/needs-you.js` (55, +3), `scripts/story/orchestrate.js` (160, +2: `workflowName`, `detailsUrl`
+  come with `statusCheckRollup`). A12 the message in `pr-checks.js:84`.
+- A2, A8 `scripts/install/setup.js` (202, +6). A9 `scripts/lib/config-profiles.js` (38, +0, one value).
+  A10 `scripts/ship/ci-workflow.js` (155, +1).
+- Docs: `docs/checks.md` lines 72, 94-95 ("Any failed or cancelled check blocks"), 100-102 (fallback), 104 (setup
+  adds one name), plus the local rule of A6 and the Windows runner cost; `docs/specs/ci-route.md` values 1, 2, 4,
+  6, 8; `docs/specs/ci-route-reuse.md` value 13 (lines 102-113) and its test lines 175-179;
+  `docs/specs/check-profiles.md` value 4 and lines 31-33, 61-63, 75; `CLAUDE.md` lines 59-60 and `README.md`
+  lines 118-119 (in #672's PR, with B's honest wording).
 
-**Old tests** (they change in the tests-first commit)
-- `test/ci-route.test.js`: "config: ci github refuses requiredChecks lacking the ubuntu check..." (Windows alone
-  is now accepted); "waitChecks: a red check that is not required refuses" (splits by workflow).
-- `test/ci-route-setup.test.js`: "setup adds both check names to requiredChecks..."; line 32 reads
-  `timeout-minutes: 15`. `test/ci-route-merge.test.js`: "a fallback PR is still blocked by any red check...".
-- `test/helpers/ci-clock.js`, `test/helpers/profile.js`: both names required (a helper edit selects every lane).
+**Old tests** (changed in A's tests-first commit)
+- `test/ci-route.test.js`: "config: ci github refuses requiredChecks lacking the ubuntu check..."; "waitChecks: a
+  red check that is not required refuses" (splits by kind); "waitChecks: a required check still missing after 2
+  min..." (the longer message).
+- `test/ci-route-setup.test.js`: "setup adds both check names to requiredChecks...".
+- `test/ci-route-merge.test.js`: "a fallback PR is still blocked by any red check...".
+- `test/check-profiles-config.test.js`: the `strict` default. `test/helpers/ci-clock.js`, `test/helpers/profile.js`:
+  both names required (a helper edit selects every lane); `test/helpers/fake-gh.js` gains rollup fields.
 
-**Lanes**: ship, lib, install, story, docs. **Build items**: 4 (config and setup; the reading rule and the fact;
-the workflow text; docs). **In flight**: PR #246 (#672, this repo onto the route) waits for this story; #641 part
-b2 (profiles at the gate) reads the same list and lands after.
+**Lanes**: ship, lib, install, story, dashboard, docs. The new test file joins a lane's `files` and `command` in
+`trickster.config.json` in the same commit. **Build items**: 3 (config, setup and profiles; `kindOf` and the gate
+callers; the display readers and docs). **Size**: about 55 code lines, 260 test lines, 45 doc lines.
+**In flight**: PR #246 (#672) waits for Part A; #641 b2 lands after.
 
 ## Alternatives and non-goals
 
 - A new key `prGate.ciRequired`: a second source for one fact. Lost to the existing list.
 - "Any red blocks, fix the Windows run instead": keeps the timing race. The owner chose non-blocking.
-- Refusing both names: turns a config that setup wrote into a refused one and needs a repair that loosens a gate.
-- Non-goals: the profile's `ci.required` at the gate (#641 b2), the release refusal on the nightly run, this
-  repo's red Windows `dashboard` lane, branch protection on GitHub.
+- Refusing both names: turns a config setup wrote into a refused one and needs a repair that loosens a gate.
+- A fact kind `optional-red`, or a retro signal: see Part B (a log note; a retro signal marks a session problem
+  for the retro to fix, and a non-required red is an accepted state).
 
 ## Design probe
 
-- Uncovered: both names required (no optional run); a project whose only CI is its own workflow; three or more
-  systems; a non-required run that never starts.
-- General form: "a named set of generated runs, a required subset, the rest reported". One helper `optional` beside
-  `isRun`; a third system is one more entry in `NAMES`.
-- Wins: now, a red or slow Windows run stops blocking and the switch PR merges without a bypass. Later, #641 b2 and
-  the dashboard read one rule and one fact kind.
-- Cost: about 50 added lines in 10 files, one new test file, 4 old tests changed, a risky-route review. No format
-  step, no repair. Runner minutes rise (30 and 90 instead of 15).
-- Changeability: the pick is one list entry, changed by a config PR (judged by the base). The limits are two
-  numbers in one template line.
+- Uncovered: a project's own CI check or a third runner still blocks when red; a non-required run that ends after
+  the merge is seen by nobody; a private repository with Actions off must stay `local`.
+- General form: one function sorts every check into required, non-required or other, for gates and displays. The
+  generated matrix is fixed: a third system means a new generated text, not a list entry.
+- Wins: now, a red or slow Windows run stops blocking, the board shows what merge decides, the switch needs no
+  bypass. Later, #641 b2 and an `optionalChecks` list reuse `kindOf`.
+- Cost: Part A about 360 lines with tests, Part B about 170; two risky-route reviews. No format step, no repair.
+  Windows runner minutes on every PR though it never blocks.
+- Changeability: the pick is one list entry, changed by a config PR judged by the base. The rule is one function.
 
 ## Rollout
 
-- Risky route: it changes a merge gate. Security and isolation spec reviews, then `trickster:test-writer`, then
-  the security-reviewer's APPROVED at the PR head before the merge.
-- Order: this story merges through today's local gate (the base is `local`), the dev tag, the pin update, then
-  PR #246 is rebuilt as value 8's PR 1 with the new generated text.
-- Pin window: no config or state format change, so no `MIGRATIONS` step. No `REPAIRS` step: every config accepted
-  today stays accepted (a list with the Ubuntu name, with or without the Windows name); only "Windows alone" is new.
-  A pinned copy older than this story refuses "Windows alone" (`needs "check (ubuntu-latest)"`): pick Windows only
-  after the pin moved. This repo's config needs no change here; #672 sets `["check (ubuntu-latest)"]`.
-- A repository with the 15 minute text keeps merging (value 11); its next update rewrites the file (a fallback PR).
+- Risky route, both parts: security and isolation spec reviews, `trickster:test-writer`, then the
+  security-reviewer's APPROVED at the PR head.
+- Order: Part A merges through today's local gate (the base is `local`), the dev tag, the pin update, then PR
+  #246 merges as A8's PR 1; Part B after.
+- No `MIGRATIONS` and no `REPAIRS` step: every config accepted today stays accepted; only "Windows alone" is new.
+  A pinned copy older than Part A refuses "Windows alone": pick Windows only after the pin moved.
+- Newly refused (a PR, never a config): a PR that changes another workflow so a job is named `check` or like the
+  non-required run (A10).
 - Undo: revert the commit. Configs stay valid except "Windows alone".
 
 ## Contract
 
 - Kept: the three `prGate` keys; the lines `required PR checks not green: ...`, `PR checks red: ...`,
-  `PR checks not done: ...`, `PR check <name>: pending (not required)`.
-- Changed: the config error (value 1); the generated text (value 9); `refusal`'s options gain `repo`.
-- New: the line and the fact of value 5; the two setup lines (values 2 and 8).
+  `PR checks not done: ...`, `PR check <name>: pending (not required)`, `PR check <name>: <bucket>`.
+- Changed: the config error (A1); `no CI run started for <name>` gains its cause (A12); `refusal` and `report`
+  gain `repo`; setup no longer adds the second name.
+- New: `kindOf`; the setup lines (A2, A8); the note of A11.
 
 ## Test plan
 
-Failing first, in `test/required-ci-run.test.js` (fake gh, fake clock; no real `gh`, no server).
+`test/required-ci-run.test.js` (fake gh, fake clock; no real `gh`, no server). (guard) = passes today, kept as a
+regression guard, not counted as failing first.
 
-1. Config, github: no generated name refused with value 1's line; Ubuntu alone, Windows alone and both accepted.
-2. Setup: an empty list gains the Ubuntu name only; a list with the Windows name is left alone; the value 2 line.
-3. Merge on github, Ubuntu required and green, the Windows run `fail`: merges, prints value 5's line with the
-   link, records `optional-red`. The same with `cancel`, and with Windows required and Ubuntu red.
-4. The non-required run pending at the final read: merges, no fact. Red only after the wait: merges, one fact.
-5. Refused: the required run `fail`; `cancel` ("cancelled: run it again"); missing after 2 min; a second red
-   entry of the required name.
-6. Attack, a required run from `workflow_dispatch`: refused "not a trickster-ci pull_request run".
-7. Attack, a PR renames a job of another workflow to `check`, `check (ubuntu-latest)` or `check (windows-latest)`:
-   refused "has a job named like a required check", whichever name is required.
-8. Attack, a red entry named like the non-required run from another workflow, and one whose link is outside the
-   repository's runs: each still refuses with `PR checks red`.
-9. Attack, a second workflow with a job of the required name already on the base, green while the real run is
-   red: refused.
-10. Attack, a PR that changes the pick in its own config: a fallback PR, the base's pick decides.
-11. A red check of an unrelated workflow still refuses on github, on a fallback PR and on local.
-12. Switch, base `local` requiring `test (ubuntu-latest)`: PR 1 keeps the old workflow, its generated Windows run
-    is red: merges through the local gate. The same PR without the old workflow: refused "missing".
-13. Workflow text: `generate` holds value 9's line; a base file with the 15 minute text for a saved pin passes
-    `workflowCheck`; a PR writing the 15 minute text is refused; `update` rewrites it.
-14. The fact store failing: the note, and the merge goes on. A PR without a story: the line, no fact.
-15. Train and dev channel on github: a red non-required run does not leave a PR out; a red required one does.
-16. A hostile name or link in a non-required entry is printed through the HIDING strip.
+A-1. Config, github: no generated name refused with A1's line; Windows alone accepted; Ubuntu alone, both (guard).
+A-2. Setup: an empty list gains the Ubuntu name only; a list with the Windows name is left alone; both A2 lines.
+A-3. Merge on github, Ubuntu required and green, the Windows run `fail`, `cancel`, `skipping`, unknown: merges.
+     The same with Windows required and Ubuntu red.
+A-4. The non-required run pending at the final read: merges (guard). Red only after the wait: merges.
+A-5. (guard) Refused: the required run `fail`, `cancel` ("cancelled: run it again"), `skipping`, unknown, missing
+     after 2 min (A12's text fails first), a second red entry of the required name.
+A-6. Required and non-required both `cancel` (a replaced run): refused for the required one.
+A-7. Attack, events: Windows required and red from `workflow_dispatch`: refused (guard); Windows required, Ubuntu
+     red from `workflow_dispatch`: merges.
+A-8. Attack, a PR renames a job of another workflow to `check`, `check (ubuntu-latest)` or
+     `check (windows-latest)`: refused "has a job named like a required check", with either name required.
+A-9. Attack, a red entry named like the non-required run from another workflow: refuses on github, on a fallback
+     PR and on local.
+A-10. Attack, link lookalikes on that entry: `https://github.com/<owner>/<repo>-x/actions/runs/1`, `http://...`,
+     an empty link: each refuses; the owner in another letter case: non-required.
+A-11. Attack, the name with a hidden character or a trailing space, red: still blocks.
+A-12. `refusal`, `waitChecks` and `kindOf` without `repo`, or with a list that is not an array: a red generated run
+     refuses.
+A-13. Fallback PR whose required run GitHub has not created yet: the other generated run is still judged by the
+     full base list.
+A-14. (guard) A second workflow with a job of the required name on the base, green while the real run is red:
+     refused. A red check of an unrelated workflow refuses on github, on a fallback PR and on local.
+A-15. (guard) `trickster-ci.yml` edited on a github base (a job renamed, a matrix value changed, `timeout-minutes`
+     raised, a leg added): each refused "differs"; a second workflow `name: "trickster-ci"` in the PR and on the
+     base: refused.
+A-16. A PR that drops Ubuntu and adds Windows in its config: the base's pick judges; A11's note is printed.
+A-17. Local base, neither generated name listed: a red `trickster-ci` run merges; a red run of another workflow
+     refuses (guard).
+A-18. Switch: PR 1 on a `local` base (generated names only, old workflow kept, Windows run red) merges; the same
+     PR without the old workflow file is refused "missing" (guard). Window: after PR 1 another PR merges with the
+     old workflow green and is refused with it red. PR 2 (base `github`, deletes the old workflow) merges as a
+     fallback PR.
+A-19. Train on github and on local: a red non-required run does not leave a PR out; a red required one does.
+A-20. Dev channel: `publish` on a local base and on github with a red non-required run on the version commit goes
+     on; a red required one refuses.
+A-21. Ship: the line is sorted by the base's list when the branch's config names another pick.
+A-22. Displays: a PR whose only red is the non-required run reads `success` in `ciOf` and is in `mergeable`; a
+     red `other` check keeps `failure` and keeps it out (guard).
+A-23. `NAMES` equals the matrix names `generate` writes. Profiles: `strict` default requires one system.
 
 Test files: `test/required-ci-run.test.js`, `test/ci-route.test.js`, `test/ci-route-setup.test.js`,
-`test/ci-route-merge.test.js`.
-One real run: PR #246 after the pin move, merged with its Windows run red and the line and the fact seen.
+`test/ci-route-merge.test.js`, `test/check-profiles-config.test.js`.
+First real run (A): PR #246 after the pin move, merged with its Windows run red; the board shows it mergeable.
 
 ## Failure modes
 
 - `gh pr checks` unread: refused, as today (fail closed); a non-required entry never changes that.
-- A non-required run that is never green or never starts: nothing blocks. The fact per merged story and the
-  nightly run are the only signals; a project that needs more lists both names.
-- A clone without the new pin saved: `workflowCheck` refuses, as today (fail closed).
+- A non-required run that is never green or never starts: nothing blocks and nothing reports it after the merge.
+- A display reader without the list or the repository: the entry counts as `other`, the PR shows red (fail closed).
 
 ## Known limits
 
-- A regression only the non-required system can see merges unblocked. It is detected, not prevented.
+- "Never blocks" covers only the two generated names. A project's own CI check or a third runner blocks when red.
+- A non-required run is not waited for. A regression only that system sees merges unblocked; a red result after
+  the merge is seen by nobody in this story.
 - On a `local` base nothing proves a PR's `trickster-ci` workflow is the generated one: a PR could hide the red of
   its own workflow of that name and those job names, never another check's. `.github/workflows/**` is a risky path.
-- One time limit covers both systems; a project with `ciWaitMinutes` above 30 still has its PR run cut at 30.
+- An existing github project has both names (the old setup wrote both): one run becomes non-blocking only after
+  the owner removes a name; A2's line says so.
 
 ## Open questions
 
 1. Both names in the list: accepted (recommended: stricter, no repair, an update never loosens a gate) or refused
    to match "only one is required" to the letter (then a `REPAIRS` step must drop the Windows name).
-2. The time limit: fixed 30 and 90 (recommended: no key, the workflow stays a pure function of the pin) or a key
-   `prGate.ciTimeoutMinutes` (then `workflowCheck` must read the PR head's config: about 15 more lines).
-3. An enforced local cover when this PC is the non-required system: none (recommended, value 7) or a green local
-   run at the head sha demanded at merge (about 17 minutes per PR here).
-4. A reader for the nightly run before the release refusal exists: one non-blocking line in `trickster doctor`
-   from the last `schedule` run (recommended as its own small story) or nothing.
-5. Names outside the generated two on github: left to the merge refusal (recommended) or refused by the config
-   check (then a repair step that cannot fix it).
-6. `check-profiles.md` value 4 makes `strict` require both systems and adds the profile's `required` to the list:
-   it contradicts "one fixed, picked in config". Recommended: #641 b2 takes the pick from this list only.
+2. An enforced local run when this PC is the non-required system: none (recommended; about 17 minutes per PR here
+   would undo the route) or a green local run at the head sha demanded at merge.
+3. "Never blocks" covers only the generated matrix names; a project's own CI check or a third runner still blocks
+   when red. Recommended: keep for now; a general `prGate.optionalChecks` list is a later story under #674.
 
 ## Status
 
-05-12: drafted from the owner's decisions and the security review of PR #246 (#672). No review, tests or code yet.
-Next: the owner's answers to the open questions, the two spec reviews, then the tests-first commit.
+05-12: drafted from the owner's decisions and the security review of PR #246 (#672).
+05-12: review round 1 folded in (spec review 5 must, 8 should; security 5 must, 8 should, 14 attack rows): split
+in Parts A and B, `kindOf` for every reader, no fact kind, honest wording on what is seen, the switch with
+generated names only. Next: review round 2, then Part A's tests-first commit.
