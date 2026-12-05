@@ -8,6 +8,7 @@ Created / changed: `<trust>/causes/<id>.json` gains `lanes`; `<id>.log` holds pe
 Reuse: `saveCause`, `withCause`, `tail`, `plain` (`scripts/lib/causes.js`); `timesSetup`'s reporter wiring and
 `readTimes`'s path rule (`scripts/lanes/slowest.js`); `failing` (`scripts/lib/failing-tests.js`).
 Not included: the rerun of failed files (#700); a dashboard view of cause records; this repo's own CI (`npm test`).
+Open questions: none (the draft's three were answered 05-12: value 6).
 
 ## Today (origin/main 58b712cc)
 
@@ -36,7 +37,7 @@ Not included: the rerun of failed files (#700); a dashboard view of cause record
 2. **Callers.** check and ship: `check.js:186-190` sets `ctx.cause.red` in place of `output` and `reason`. Merge
    gate: `merge-gate.js:208` puts the lane result on the error (`error.red.lanes`). Train: `runGroup`'s catch
    (`train.js:116`) saves a record for every red gate before the split (a red that passes after the split is the
-   load case); `redPr` prints the line and saves a plain record for a red without a lane. dev-release, CI: no call.
+   load case); `redPr` names the path and saves a plain record for a red without a lane. dev-release, CI: no call.
 3. **Per-file output comes from a reporter, never from parsing.** A second reporter `scripts/lanes/file-fails.js`
    joins `timesSetup`'s `NODE_OPTIONS` beside `file-times.js`, its destination a second file in the same temp
    folder. One JSON line per event: `test:fail` (`file`, `name`, the error's message and stack, 2,000 characters
@@ -57,8 +58,11 @@ Not included: the rerun of failed files (#700); a dashboard view of cause record
    file `-- <file> --`, its failed names with their error text, and the last 6,000 bytes of that file's own stdout
    and stderr (`tail`, on a whole UTF-8 character). Ten files per record carry output; later ones are in the record
    only. A lane with no failed file, or a timeout, adds its last 16,000 bytes. The log's 64 KB tail cap stays.
-6. **What the user sees.** One line, last on stderr: `cause: lane <names> failed (<record path>)`; the train prints
-   it after its `Needs you:` line. `check --no-post` (CI) prints the log's text before it (Open questions 1).
+6. **What the user sees.** One line, last on stderr: `cause: lane <names> failed (<record path>)`. A local check
+   prints that line only. **CI** (owner 05-12, "Print it in the CI log"): `check --no-post` first prints the
+   record's log text, each failed file's own output, to stderr. **Train** (owner 05-12, "Stay 0, write the
+   record"): a handled red PR keeps exit 0; the train writes the record and its `Needs you:` line ends
+   ` (cause: <record path>)`, no separate `cause:` line. Passing files' output is dropped (decided 05-12).
 7. **Retention: unchanged.** 500 records an hour, pruned at session start past `state.retentionDays`, mode 0600.
 8. **Text is data.** Paths, names and output come from code under test: scrubbed (secrets, ANSI) before the write,
    never run, never used as a path. No page shows cause records today (`scripts/dashboard/` has no reader of
@@ -101,6 +105,7 @@ ship", "…the merge" (their lane prints `✖` lines without a reporter: the fal
 1. Reporter (`test/red-evidence.test.js`): a real `node --test` of three fixture files (one failing with a non-ASCII
    name and its own stdout line, one passing with a stdout line, one with a syntax error) through `timesSetup` →
    `readFails` returns two files; the failing file's output holds its own line, its error text, not the other's line.
+   It runs on the Node in use and fails with a clear message when an event carries no `file`.
 2. Rules, same file: `readFails` on a broken line, an empty file and a missing file → the whole lines or `[]`, never
    a throw; `failing("✖ failing tests:\n✖ a (1ms)")` → `["a"]`.
 3. Writer, same file: `saveRedLanes` with two lanes → one record, `lanes` as in value 4, `reason`
@@ -109,11 +114,12 @@ ship", "…the merge" (their lane prints `✖` lines without a reporter: the fal
 4. Journey check (`test/red-evidence-writers.test.js`): lane A is a real failing `node --test` file, lane B passes
    with 70 KB of output → exit 1; the last stderr line starts `cause: lane A failed (` and names the record; the
    log holds A's error text and none of B's output; `failing` has no `failing tests:`; `checks/*.json` no `failed`.
-5. Journey CI, same file: `check --no-post` red → stderr holds the file section before the `cause:` line.
+5. Journey CI, same file: `check --no-post` red → stderr holds the file section, then the `cause:` line; without
+   `--no-post` the same red prints the `cause:` line and no file section.
 6. Journey merge, same file: a red gate → one `merge` record with `lanes[0].lane` and the same line.
 7. Journey train (`test/journeys/red-evidence-train.test.js`): one red PR → one record, `command` `merge --train`,
-   its `pr`, the tip as `head`; the `cause:` line follows `Needs you:`; exit 0. Two PRs, the second red → one
-   record per red gate. A conflict → one plain record. A file in place of `causes/` → same output, same exit code.
+   its `pr`, the tip as `head`; the `Needs you:` line ends ` (cause: <that record's path>)`; exit 0. Two PRs, the
+   second red → one record per red gate. A conflict → one plain record. A file in place of `causes/` → today's line.
 
 Test-writer notes:
 - Lanes in `trickster.config.json` (`command` and `files`): `test/red-evidence.test.js` joins `lib` (beside
@@ -122,7 +128,7 @@ Test-writer notes:
 - Reuse: `fixture`, `seed`, `check`, `put` (`test/helpers/lanes.js`); `gating` (`test/helpers/merge-gate.js`);
   `train` (`test/helpers/merge-train.js`); `test/helpers/cause-lane.js` (secret, ANSI); `records`, `readRecord`,
   `lastLine` as in `test/cause-records-writers.test.js`.
-- Exact strings: `cause: lane A failed (`, `== lane A exit 1 ==`, `-- test/a.test.js --`, `merge --train`.
+- Exact strings: `cause: lane A failed (`, `== lane A exit 1 ==`, `-- test/a.test.js --`, `merge --train`, ` (cause: `.
   Fixture lane command: `"<process.execPath>" --test --test-timeout=60000 <file>`. A nested `node --test` must not
   inherit the outer run's reporters (`file-times.js:6-12` strips them): assert the outer files are untouched.
 
@@ -130,20 +136,14 @@ Test-writer notes:
 
 - The reporter file is missing, empty or half written (a killed lane): `failed` is `[]`, the lane tail is used.
 - The record cannot be written: one line `cause: could not save the cause record`; exit code and output unchanged.
-- A test prints megabytes: the temp file grows, the read is capped at 4 MB, the log at 6,000 bytes per file.
 
 ## Known limits
 
 - Per-file output needs `node --test` (one process per file). Other runners get the lane tail only.
 - A gate or train record's lanes ran on the head merged with the base: #700 reads `check` and `ship` records.
 - A train red in a group of several PRs has `pr` null; the group is named by the terminal's `Train:` line only.
-
-## Open questions
-
-1. CI evidence: (a, recommended) `check --no-post` prints the log's text; (b) every red check does; (c) no change.
-2. Train exit code: (a, recommended) stays 0 for a handled red PR; (b) exit 1, which batch runners would see.
-3. Passing files' output: (a, recommended) dropped; (b) kept for the file running when a lane timed out.
+- The reporter's event shape was run on Node 24 only, not on Node 22: test row 1 is the guard.
 
 ## Status
 
-Spec drafted 05-12 from origin/main 58b712cc; no code. Next: tests first.
+Spec drafted and owner Q&A done 05-12 (origin/main 58b712cc); no code. Next: tests first.
