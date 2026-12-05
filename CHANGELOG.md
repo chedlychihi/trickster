@@ -5,10 +5,6 @@ version sits under the newest group its story numbers fit, or under Earlier. Tex
 
 ## 0.1.4 (dev line)
 
-Picture steps (#670): `trickster shot --steps <file.json>` and the screenshot lane's pages `{ name, path, steps }` click, press a key or
-wait (at most 20 steps, no script) before the picture, over the same DevTools pipe; a failed step fails that page only, naming it
-(red on the branch side, a logged line on the base side). A string page stays valid; `ui.reference.pages` pairs by path.
-
 Check profiles (#641 b1): config format 9 adds quick, standard and strict definitions, defaulting to standard.
 `trickster profile` prints the effective profile and source, sets clone or story choices atomically under a lock,
 and clears them in the clone's trust folder beside approvals.json. Claude Code's Allow prompt is the owner proof:
