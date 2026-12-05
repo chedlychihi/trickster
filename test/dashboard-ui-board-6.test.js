@@ -35,7 +35,7 @@ test("In flight: RUNNING CHECKS is a rule section holding the running check rows
   const own = sections(page, "rule").filter((one) => /^Running checks\b/i.test(text(one)));
   assert.equal(own.length, 1, "one Running checks section");
   assert.equal(byAttr(own[0], "data-check-running").length, rows.length, "it holds every running check row");
-  assert.match(text(own[0]), new RegExp(`^Running checks[^\w]*${rows.length}\b`, "i"));
+  assert.match(text(own[0]), new RegExp(String.raw`^Running checks[^\w]*${rows.length}\b`, "i"));
 });
 
 test("the needs popover is a pop menu holding the needs pill and its rows", async (t) => {
