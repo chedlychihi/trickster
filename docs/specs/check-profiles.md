@@ -49,7 +49,7 @@ green before a merge.
   `{ clone, stories: { <id>: { profile, at, by } } }`, shared by the clone's
   worktrees, never in a branch, written only by `trickster profile` (atomic). An unknown name or story id is refused;
   `--clear [--story <id>]` removes a choice. A story's override ends when its story merges. Every change writes a
-  `profile-set` fact (by, from, to, story), shown by check and merge.
+  `profile-set` fact (by, from, to, story), shown by check and merge. b2 must not expire a story's override on read from stories.json alone (security round 3, S7).
 - **Effective profile** = the story's choice, else the clone's, else the base's default, worked out at merge on the
   final diff (after the base merge); forced strict then only raises it. A story id with no override
   falls back to the clone's choice. The base is never named by the job branch: `trickster profile` takes the base's name
@@ -131,6 +131,8 @@ Both change safety gates, so both run on the risky chain.
 - Updating an older config adds the profile keys and prints what changed and how to restore it.
 
 ## Status
+
+05-12, b1 security round 3 built: stream and trailing-dot names, trust folder found from the file path; tests first: 6107641.
 
 05-12, b1 security round 2 built: ask rule on the verb, one entry, checked origin/HEAD, Write and Edit guarded; tests first: 5f6e9ef.
 

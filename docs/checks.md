@@ -27,7 +27,11 @@ PowerShell, including `trickster.cmd` and node forms. The name or `--clear` must
 order is a usage error. Only `bin/trickster.js` runs the command; the script has no entry of its own.
 There is no token or chat-decision proof. Agents can print or choose `strict`, even after a resumed call; any
 retained agent call in the log still counts. File-tool edits and shell writes to `profile.json` have the same guards
-as `approvals.json`.
+as `approvals.json`; the file tools are refused by the trust file's path (also with an NTFS stream or trailing dots).
+Known limits: the proof is a permission rule that matches command text, as for `approve`. `trickster "profile" quick`
+matches no ask rule. A one-line `node -e` that requires the command's module, or writes `profile.json` itself, is not
+asked. Shell forms such as globs, variables, .NET calls, `ln -s` or `tar -C` into the trust folder pass the text guard.
+The loader that prints the base config reads the main checkout's working-tree config; gates must read the PR's base.
 With `prGate.ci: "local"`, a chosen profile with local `none` is refused, including the default at config validation.
 An unchosen `quick` definition remains valid. A profile with CI off and local `none` is invalid on either route.
 

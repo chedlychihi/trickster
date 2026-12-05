@@ -30,7 +30,7 @@
 const fs = require("node:fs");
 const { loadConfig } = require("../lib/config");
 const path = require("node:path");
-const { stateDir, gitCommonDir, trustDir } = require("../lib/main-checkout");
+const { stateDir, gitCommonDir } = require("../lib/main-checkout");
 const { logCall, storyText } = require("../story/call-log");
 
 const FACT = /\bstory\s+(fact|set)\b([^\n]*)/i;
@@ -102,10 +102,14 @@ function isGitConfig(file, cwd) {
 function trustFile(file, cwd) {
   try {
     const same = (one) => (process.platform === "win32" ? one.toLowerCase() : one);
-    const full = resolved(String(file || ""), cwd);
-    const trust = trustDir(cwd);
-    if (!/^(profile|approvals)\.json$/.test(same(path.basename(full))) || !trust) return null;
-    return same(path.dirname(full)) === same(resolved(trust, cwd)) ? path.basename(full) : null;
+    const full = path.resolve(cwd, String(file || ""));
+    // an NTFS stream (`name::$DATA`, `name:x`) and trailing dots or spaces name the same file: cut them before the test
+    const name = same(path.basename(full)).replace(/:.*$/s, "").replace(/[. ]+$/, "");
+    if (!/^(profile|approvals)\.json$/.test(name)) return null;
+    // the trust folder is found from the path alone: <git dir>/trickster, never the caller's cwd
+    const dir = resolved(path.dirname(full), cwd);
+    const git = path.dirname(dir);
+    return same(path.basename(dir)) === "trickster" && fs.existsSync(path.join(git, "HEAD")) && fs.existsSync(path.join(git, "objects")) ? name : null;
   } catch { return null; }
 }
 

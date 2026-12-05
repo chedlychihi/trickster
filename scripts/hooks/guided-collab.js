@@ -69,7 +69,7 @@ function recordTranscript(payload) {
     map[payload.cwd] = { session: String(payload.session_id || ""), path: payload.transcript_path, at: new Date().toISOString() };
     // the 50 newest cwds: worktrees come and go
     require("../lib/artifacts").writeJson(file, Object.fromEntries(Object.entries(map).sort((a, b) => String(b[1]?.at).localeCompare(String(a[1]?.at))).slice(0, 50)));
-  } catch (error) { process.stderr.write(`transcript path not recorded: ${error.message}\n`); }
+  } catch { /* no state folder: learn falls back to the folders */ }
 }
 
 /** The context to add for a prompt, or null */

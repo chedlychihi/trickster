@@ -13,6 +13,7 @@ function loadBaseConfig(root) {
   const hasOrigin = git(root, "remote").split(/\r?\n/).includes("origin");
   // origin/HEAD counts only with an origin remote and only when it names the main checkout config's base or live branch.
   // Known limit: a local `git update-ref refs/remotes/origin/main <sha>` still moves the base; gates read the PR's fetched base.
+  // Likewise the main checkout's working-tree config is not protected: this loader serves printing only, and b2's gates must read the PR's fetched base.
   let remote = null;
   if (hasOrigin) {
     try { remote = git(root, "symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"); } catch { remote = null; }
