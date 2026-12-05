@@ -21,7 +21,7 @@ rest. Owner-only workflow: the owner playbook.
 - One feature in flight unless the owner accepts more (each on its own branch, no shared files); never a PR on another open PR.
 - A flow a person uses (install, update, the dashboard, a command) gets one real run before it counts as done: from the tag, through Claude Code, in a fresh repo for an install. Tests through a fake terminal never replace it.
 - Reviews also check the spec against how comparable tools do it.
-- The spec's `## Status` changes in the same PR as the code; `README.md` only for what a user does, history in `CHANGELOG.md`. `docs/specs/trickster.md` is at 800 lines: no net line (details in the change's own spec).
+- The spec's `## Status` changes in the same PR as the code; `README.md` only for what a user does, history as a fragment `docs/changes/<id>-<slug>.md` beside `CHANGELOG.md` (joined at a release). `docs/specs/trickster.md` is at 800 lines: no net line (details in the change's own spec).
 
 ## Stories
 
