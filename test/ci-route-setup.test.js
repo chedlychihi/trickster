@@ -62,12 +62,27 @@ test("setup writes two checkouts: trickster at the saved pin's commit in pin/, a
 
 test("setup writes a workflow that checks with the pinned copy only: per PR the selected lanes, nightly every lane", slow, (t) => {
   const { yml } = generated(t);
+  assert.doesNotMatch(yml, /export GITHUB_WORKSPACE/, "the runner's workspace is never rewritten");
+  assert.match(yml, /run: node \.\.\/pin\/bin\/trickster\.js check --no-post/);
+  assert.match(yml, /run: node \.\.\/pin\/bin\/trickster\.js check --all --no-post/);
   assert.match(yml, /node \.\.\/pin\/bin\/trickster\.js check --no-post/);
   assert.match(yml, /node \.\.\/pin\/bin\/trickster\.js check --all --no-post/);
   assert.match(yml, /working-directory:\s*project\b/);
   assert.match(yml, /github\.event_name\s*[!=]=\s*'schedule'/, "the full run is the scheduled one");
   assert.doesNotMatch(yml, /\bnpx\b|\.trickster\/pkg/);
   for (const [, run] of yml.matchAll(/\brun:[ \t]*([|>]-?\n(?:[ \t]{8,}.*\n)+|.*)/g)) assert.doesNotMatch(run, /\$\{\{/, run);
+});
+
+test("setup writes a workflow that runs approve --all in project/ right before each check step", slow, (t) => {
+  const { yml } = generated(t);
+  const steps = yml.split(/\n\s*- (?=uses:|name:|run:)/);
+  const checks = steps.map((step, at) => (/\brun:[ \t]*node \.\.\/pin\/bin\/trickster\.js check\b/.test(step) ? at : -1)).filter((at) => at >= 0);
+  assert.equal(checks.length, 2, "the PR check step and the nightly one");
+  for (const at of checks) {
+    assert.match(steps[at - 1], /\brun:[ \t]*node \.\.\/pin\/bin\/trickster\.js approve --all\s*$/m, `step ${at - 1} approves`);
+    assert.match(steps[at - 1], /working-directory:\s*project\b/);
+  }
+  assert.doesNotMatch(yml, /GITHUB_WORKSPACE/, "no marker is exported or read");
 });
 
 test("setup writes the saved commit even when the tag has moved since", slow, (t) => {

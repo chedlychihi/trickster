@@ -16,8 +16,8 @@ const USAGE = `trickster ${VERSION}
                                       --answers writes trickster.config.json, .gitignore, the plugin pin and the clone letter;
                                       --shim puts trickster on your own terminal's PATH (on your yes), --remove-shim undoes it
   tools                               the suggested tools: ✅ found, ❌ missing with its install command (you run it)
-  approve <lane>                      record the owner's approval of a lane's command in this clone (screenshot: the UI lane)
-  check [--light | --all | --lane <name>] [--story <id>]  gates, touched lanes and a UI story's screenshots;
+  approve <lane> | --all              record the owner's approval of one lane's command or every lane in this clone
+  check [--light | --all | --lane <name>] [--no-post] [--story <id>]  gates, touched lanes and a UI story's screenshots;
                                       --all is the release run (every lane, no cache with releaseRunsAll)
   ship --title <title> --body <file> [--story <id>] [--base <branch>]  sync, check, push and PR; prints its checks
   merge <pr>                          enforce the local status, required PR checks, template, tests-first, Look OK and the local merge gate
@@ -110,6 +110,7 @@ function doctor() {
       lines.push(...require("../scripts/checks/doctor").referenceNotes(state.top, config));
       lines.push(...require("../scripts/checks/doctor").laneNotes(state.top, config));
       lines.push(...require("../scripts/checks/doctor").tagNotes(state.top, config));
+      lines.push(...require("../scripts/checks/doctor").ciNotes(config));
       lines.push(...require("../scripts/install/plugin-settings").allowHint(state.top)); // #383: read only
       if (loaded.refused.length) configProblem = "override refused";
       try {
