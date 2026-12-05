@@ -15,11 +15,10 @@ recommended); spec review round 1 (10 findings) and the security spec pass (18) 
 1. Config `prGate.ci`: `"local"` (default, today's behaviour) or `"github"`. `prGate.ciWaitMinutes`: an integer
    1-120, default 30. Optional keys with defaults (`DEFAULTS.prGate` and the schema, in `scripts/lib/config-ci.js`):
    no format step, no FORMAT bump; absent keys read as `local` / 30. `ci: "github"` needs `requiredChecks` to hold
-   `check (ubuntu-latest)`; the config check refuses otherwise (an empty list, or a list edited down to some
-   always-green name). `check (windows-latest)` is optional (owner 05-12): a merge does not wait for it while it
-   runs, and one that finished red still blocks.
+   one of the two generated names; the config check refuses otherwise. The one listed is the required run, the other never
+   blocks (`required-ci-run.md`, A1; owner 05-12): not waited for, and red, cancelled or timed out it does not refuse.
 2. **local**: unchanged. `ship` runs the local check and posts the `prGate.status` status; `merge` runs `localGate`;
-   the check reading stays immediate (no wait; a red non-required check does not refuse, as today).
+   the check reading stays immediate (no wait). Neither generated name is listed, so neither blocks; a red check of another workflow refuses (`required-ci-run.md`, A6).
 3. **github, ship**: no test lane runs. Ship calls `cheapGates` (the secret scan, the tests-first check; the secret
    scan stays before the push), the PR body check and the protected-branch check, then pushes and opens the PR. It
    posts no `prGate.status` status. (The dashboard already shows the PR's checks first: no change there.)
@@ -34,7 +33,7 @@ recommended); spec review round 1 (10 findings) and the security spec pass (18) 
      touches `.github/**` (case-insensitive) or `trickster.config.json`; or the diff cannot be computed (shallow,
      missing ref): never CI then. A fallback PR is
      certified by `localGate` alone: its required checks are not demanded; a
-     red check of any kind still blocks; a pending non-required one does not (value 13). package.json scripts, test
+     red check of any kind still blocks; a generated run outside the base's list does not (`required-ci-run.md`, A4). package.json scripts, test
      helpers and lane scripts are not in the list: the local gate already ran the base's lane commands on the head's tree.
    - The base's workflow is checked: `.github/workflows/trickster-ci.yml` on the base must equal the file the
      pinned copy generates for the base's config
@@ -150,8 +149,7 @@ only (value 4); on local only value 13 changes the check reading, so the old wai
 
 ## Test plan
 
-- Config: github with `requiredChecks` lacking `check (ubuntu-latest)` refused, lacking only
-  `check (windows-latest)` accepted; `local`/`github` accepted, another
+- Config: github with `requiredChecks` holding neither generated name refused, Windows alone, Ubuntu alone and both accepted; `local`/`github` accepted, another
   value refused; `ciWaitMinutes` 0, 121 and 1.5 refused; github with empty
   `requiredChecks` refused; absent keys read as local / 30.
 - Ship on github: no lane runs (a fake lane writing a marker stays unrun), no status posted, the PR opens; a secret in

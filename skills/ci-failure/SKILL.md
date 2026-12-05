@@ -32,6 +32,7 @@ What fails PRs most:
   together, then fix the leak.
 - A timing red: wait for a condition (poll the state), never a longer timeout.
 - A failure that is not this PR's (already on the base branch): report it apart, never patch around it here.
+- A red generated run that is not the project's required one (`prGate.requiredChecks` names the pick) blocks nothing: fix the required run first.
 
 **Stop rule**: reproduce first; one hypothesis, one change, one rerun. After 3 failed fixes stop: report what each
 showed and ask the user (the design may be wrong), never a 4th guess.

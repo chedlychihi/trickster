@@ -214,6 +214,8 @@ First real run (A): PR #246 after the pin move, merged with its Windows run red;
 
 ## Known limits
 
+- Train on github: `train.js:212` refuses every github train (pinned by a test), so the train only passes `repo` and `list` on the local route (A-19 tests the local train).
+- `trickster update` does not print A2's line yet; setup does.
 - "Never blocks" covers only the two generated names (Open question 3).
 - A non-required run is not waited for, and one that never starts is not reported. A regression only that system
   sees merges unblocked; a red result after the merge is seen by nobody in this story.
@@ -236,3 +238,5 @@ First real run (A): PR #246 after the pin move, merged with its Windows run red;
 05-12: drafted; review round 1 (split in Parts A and B, `kindOf` for every reader, no fact kind) and security
 round 2 (N1-N7, seven test rows) folded in. Next: tests first.
 05-12: Part A tests first: the commit "Tests first: #673 part A the one required CI run (failing)" (33 failing, guards listed in its hand-off).
+
+05-12: Part A built (#673): `kindOf`, `refusal`/`waitChecks`/`report` with `{ repo, list }`, the readers, setup lines, `strict` default.

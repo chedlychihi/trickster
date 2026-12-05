@@ -26,10 +26,10 @@ green before a merge.
    |----------|----------|----------------|----------------|--------|
    | quick    | none     | linux          | linux          | none   |
    | standard | affected | linux, windows | linux          | one    |
-   | strict   | full     | linux, windows | linux, windows | risky  |
+   | strict   | full     | linux, windows | the picked run | risky  |
 
    An optional system never blocks (owner, 05-12): it is not waited for, and one that is red at the merge's last read
-   is printed with its link and logged on the story, then the merge goes on. This is the one exception to "any red
+   is printed, then the merge goes on. This is the one exception to "any red
    check blocks" (`ci-route.md`, value 4), for a generated name the profile lists under `runs` but not `required`.
 
 ### Part (b) after spec review (owner, 05-12)
@@ -59,8 +59,7 @@ green before a merge.
   changes nothing. A choice loosened after a green run
   never reuses a stricter run's verdict silently.
 - **One source per key.** `prGate.ci` stays the only route switch; the profile's CI knob is `runs` and `required`,
-  both within the generated names. The effective required list is the profile's `required` plus
-  `prGate.requiredChecks`, which keeps only a project's extra names. With `prGate.ci: "local"` the CI knob is ignored.
+  both within the generated names. The required run is the one picked in `prGate.requiredChecks` (`required-ci-run.md`, A9); the profile's `required` is stored, never read by a gate. With `prGate.ci: "local"` the CI knob is ignored.
   `prGate.testsFirst` off wins over value 9. Forced strict uses the router's risky paths (`routeOf`) plus
   `trickster.config.json`: no second list.
 - **Schema.** `prGate.profiles` = `{ default, quick|standard|strict: { local, ci: { runs, required }, review } }`, every
@@ -72,7 +71,7 @@ green before a merge.
   |----------|--------------------------------------------|-------------------------------------------|
   | quick    | refused when chosen (value 5), names why   | nothing; Linux                            |
   | standard | affected lanes; the local gate             | affected test files; Linux                |
-  | strict   | every lane; the local gate                 | every lane; Linux and Windows             |
+  | strict   | every lane; the local gate                 | every lane; the picked run                |
 
 - **Quick** skips only the tests-first check and the review; the secret scan, lint and audit stay.
 - **Output.** `trickster profile` prints the effective profile, its source (default, clone, story, forced) and its
