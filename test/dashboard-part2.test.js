@@ -6,6 +6,8 @@ const assert = require("node:assert/strict");
 const { legacyMove } = require("./helpers/stage-moves");
 const { fixture, withExtensions, serve, ask, stream, partOf, lib, sleep, until, clock } = require("./helpers/dashboard-live");
 
+const { byAttr, text } = require("./helpers/board3");
+
 const changes = (reader) => reader.events.filter((one) => one.event === "changed");
 const edit = (where, id, fields, by = "you") => assert.equal(where.store.change((list) => lib("story", "stories.js").setStory(list, String(id), fields, { by })).status, 200);
 
@@ -172,9 +174,12 @@ test("parts: the sidebar counts show Needs you, a red Checks and Codex jobs, and
   const where = fixture(t, { extra: withExtensions });
   const dashboard = await serve(t, where.main);
   const counts = (await ask(dashboard, "/api/part/nav-counts")).body;
-  assert.match(counts, /data-count="board"[^>]*>\s*2\s*</, "two Needs-you rows (a question and a merge)");
-  assert.match(counts, /data-count="checks"/, "the last check has a red lane");
-  assert.match(counts, /data-count="codex"[^>]*>\s*1\s*</, "one Codex job running");
+  // #406 part 5: each nav count is a ui pill inside its data-count hook
+  const pillText = (kind) => byAttr(byAttr(counts, "data-count", kind)[0] || "", "data-ui", "pill").map(text)[0];
+  assert.equal(pillText("board"), "2", "two Needs-you rows (a question and a merge)");
+  assert.ok(byAttr(counts, "data-count", "checks").length, "the last check has a red lane");
+  assert.ok(byAttr(byAttr(counts, "data-count", "checks")[0], "data-ui", "pill").length, "the Checks count is a pill");
+  assert.equal(pillText("codex"), "1", "one Codex job running");
   const bare = fixture(t, { bare: true });
   const quiet = await serve(t, bare.main);
   const none = await ask(quiet, "/api/part/nav-counts");

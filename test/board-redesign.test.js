@@ -62,7 +62,7 @@ test("header: three zones on one line; left Board · project · branch; middle I
   assert.match(text(left), /\bmain\b/, "the branch");
   assert.match(text(oneByAttr(middle, "data-inbox-open")), /^Inbox 4\b/);
   assert.equal(text(oneByAttr(middle, "data-live-facts")), "2 agents · 2 checks running");
-  assert.match(middle, /class="[^"]*\bpill\b[^"]*\bred\b[^"]*"[^>]*>1 lane red</);
+  assert.equal(attr(byAttr(middle, "data-ui", "pill").find((one) => text(one) === "1 lane red") || "", "data-status"), "red", "the red lane pill is a ui pill");
   const at = ["data-needs-pill", "data-live", "data-idea-open"].map((name) => right.search(new RegExp(`\\s${name}\\b`)));
   assert.ok(at.every((index) => index >= 0), `right zone holds the pill, live and Idea: ${at}`);
   assert.deepEqual([...at].sort((a, b) => a - b), at, "needs pill, live, + Idea");
@@ -129,6 +129,7 @@ test("Next: the server draws all 35 rows with no '+N more' line, the head counts
   assert.equal(lastNumber(oneByAttr(page, "data-col-head", "todo")), 35);
   assert.equal(lastNumber(oneByAttr(page, "data-legend", "todo")), 35);
   assert.ok(byAttr(oneByAttr(page, "data-col-head", "todo"), "data-over-limit").length, "35 is over the default 20");
+  assert.equal(attr(byAttr(oneByAttr(page, "data-col-head", "todo"), "data-ui", "pill").find((one) => text(one) === "over limit") || "", "data-status"), "amber", "a ui pill");
   const roomy = small(t, { todo: 35, config: { dashboard: { wip: { todo: 50 } } } });
   assert.equal(byAttr(oneByAttr(await get(await serve(t, roomy.main)), "data-col-head", "todo"), "data-over-limit").length, 0, "35 is within 50");
 });
@@ -194,8 +195,7 @@ test("Done: open, the shipped rows newest first with the PR and the last picture
   for (const row of closed) {
     assert.equal(cells(row), cells(top), "the same columns as a Done row");
     assert.doesNotMatch(row, /pr-green|PR #/, "no PR pill");
-    assert.match(oneByAttr(row, "data-reason"), /class="[^"]*\bpill\b/, "a pill");
-    assert.doesNotMatch(oneByAttr(row, "data-reason"), /class="[^"]*\b(?:green|red|amber)\b/, "neutral");
+    assert.equal(attr(byAttr(oneByAttr(row, "data-reason"), "data-ui", "pill")[0] || "", "data-status"), "faint", "a neutral ui pill");
   }
   assert.equal(text(oneByAttr(closed[1], "data-reason")), "moved to #4");
   assert.equal(text(oneByAttr(closed[0], "data-reason")), "duplicate of #4");
