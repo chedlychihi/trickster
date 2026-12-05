@@ -16,6 +16,11 @@ changed part, each fetch rebuilding the state. Under a running check the page to
    process only; nothing is written to disk.
 2. **Never stale after a write.** A dashboard action (a move, a look, any POST) drops the cache before it answers, so
    the next read shows the change even within one file-system time tick.
+   **At most one rebuild per 5 s.** Measured 05-12: with agents and Codex working, a key file changes every 5-7 s and
+   a rebuild under a running check takes seconds, so every request rebuilt. A change by another process therefore
+   shows within 5 s, not at once: a request inside 5 s of the last rebuild's start gets the kept state, and the live
+   timer does the one rebuild when the 5 s are over, never a page request. Value 2 still holds for the dashboard's own
+   writes.
 3. **Everything uses it.** Pages, part fetches, `/api/version` and the live timer read through the cache. `/api/version`
    and the timer do no story drawing when the state is unchanged. The parts drawn from one state are kept with it, so
    78 part fetches after a reconnect draw once.
