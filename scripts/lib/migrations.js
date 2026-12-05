@@ -165,6 +165,7 @@ const REPAIRS = [{
       const promote = list.items.filter((item) => parents.has(item.id) && item.level !== "main");
       if (!promote.length) return null;
       writeJson(file, { ...list, items: list.items.map((item) => (promote.includes(item) ? { ...item, level: "main" } : item)) });
+      require("../story/copies").baseline(dir);
       return `stories: ${promote.map((item) => `#${item.id}`).join(", ")} became main stories (they have sub-stories)`;
     });
   },
@@ -181,6 +182,7 @@ const REPAIRS = [{
       if (!hit.length) return null;
       const whole = ({ details, ...step }) => ({ ...step, text: details });
       writeJson(file, { ...list, items: list.items.map((item) => (hit.includes(item) ? { ...item, steps: item.steps.map((step) => (cut(step) ? whole(step) : step)) } : item)) });
+      require("../story/copies").baseline(dir);
       return `stories: ${hit.map((item) => `#${item.id}`).join(", ")} got their cut steps' whole text back`;
     });
   },
