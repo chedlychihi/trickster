@@ -68,7 +68,7 @@ function topBar(state, title, needs, owner = "") {
   const branch = state ? branchOf(state) : "";
   return `<header class="top" data-head><div class="zone" data-zone="left"><h1>${esc(title)}</h1><span class="muted" data-owner title="${esc(owner)}">${esc(project)}${branch ? ` · ${esc(branch)}` : ""}</span></div>`
     + `<div class="zone mid" data-zone="middle">${state ? liveZone(state) : ""}</div>`
-    + `<div class="zone right" data-zone="right">${state ? stalePill(state) + needsZone(state, needs) : ""}<button type="button" data-refresh hidden>changed: refresh</button><span class="connection">${dot({ status: "faint", title: "Connection" })}<span class="live" data-live data-state="off">reconnecting</span></span>${button({ label: "Idea", icon: "plus", kind: "primary", hint: "N", data: { "data-idea-open": "" } })}</div></header>`;
+    + `<div class="zone right" data-zone="right">${state ? stalePill(state) + needsZone(state, needs) : ""}<button type="button" data-refresh hidden>changed: refresh</button><span class="connection">${dot({ status: "faint", title: "Connection" })}<span class="live" data-live data-state="off">reconnecting</span></span>${button({ label: "Idea", icon: "plus", kind: "primary", data: { "data-idea-open": "" } })}</div></header>`;
 }
 
 module.exports = { topBar, liveZone, needsZone };

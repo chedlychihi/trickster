@@ -20,7 +20,7 @@
 .needs-strip{background:var(--you-soft);border:1px solid var(--you-line);border-radius:var(--r-7);padding:12px;max-height:32vh;overflow:auto}
 .needs-strip h2,.needs-strip h2 a{color:var(--you)}.need{margin-top:6px}.need>.row{min-height:30px}
 
-.need>div.row>button,.need>div.row>.button,.inbox-row>div.row>button{display:inline-flex;align-items:center;height:26px;min-height:0;padding:0 9px}
+.need>div.row>button,.need>div.row>.button{display:inline-flex;align-items:center;height:26px;min-height:0;padding:0 9px}
 .inline-box{padding:10px;margin-top:6px;border:1px solid var(--accent-line);border-radius:var(--r-7);background:var(--accent-soft)}
 .inline-box textarea{width:100%;min-height:70px;margin-bottom:8px}.inline-box input[type=number]{width:85px}.inline-box label{color:var(--muted);font-size:var(--fs-4)}
 .inbox-strip,.running-strip,.after-merge{background:var(--panel);border:1px solid var(--line2);border-radius:var(--r-7);padding:12px}
@@ -70,7 +70,7 @@
 .zone{display:flex;align-items:center;gap:10px;min-width:0}.zone.mid{justify-content:center}.zone.right{justify-content:flex-end}.zone[data-zone=left] h1{font-size:var(--fs-13)}
 .quiet{border-color:var(--line2);color:var(--muted);font-size:var(--fs-6)}[data-part=top-live],[data-part=top-needs]{display:contents}
 .needs-menu{position:relative}.needs-pill{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;color:var(--muted)}
-.needs-pill.on [data-ui=pill]{background:var(--you);border-color:var(--you);color:var(--bg);font-weight:600}.needs-pill::-webkit-details-marker{display:none}
+.needs-pill [data-ui=pill]{height:28px;padding:0 12px;font-size:var(--fs-6);font-weight:600}.needs-pill.on [data-ui=pill]{background:var(--you-soft);border-color:var(--you-line);color:var(--you)}.needs-pill::-webkit-details-marker{display:none}
 .needs-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:40;background:var(--card);border:1px solid var(--line2);border-radius:var(--radius);box-shadow:0 8px 24px #0008}
 .need-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px}.need-row:hover{background:var(--card-h)}
 .need-text{display:flex;flex-direction:column;min-width:0}.need-text b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
