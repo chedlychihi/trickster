@@ -171,3 +171,27 @@ test("storyEstimate's work on the facts does not grow with the number of stories
   assert.deepEqual(all.out.slice(0, 50), few.out);
   assert.ok(all.out.every((one) => one.phases.length === 7 && one.total >= 0));
 });
+
+test("a row appended to runs.jsonl rebuilds the state (the Runs and Checks pages draw it)", async (t) => {
+  const where = small(t);
+  const dashboard = await serveCounting(t, where.main, { rebuildGapMs: 0 });
+  await ask(dashboard, "/");
+  reset();
+  await ask(dashboard, "/");
+  assert.equal(calls.readState, 0);
+  fs.appendFileSync(path.join(where.store.dir, "runs.jsonl"), `${JSON.stringify({ kind: "agent", at: new Date().toISOString(), role: "builder", story: 1 })}\n`);
+  await ask(dashboard, "/");
+  assert.equal(calls.readState, 1);
+});
+
+test("a checks/<id>.stop request file rebuilds the state (the band shows Stopping)", async (t) => {
+  const where = small(t);
+  const dashboard = await serveCounting(t, where.main, { rebuildGapMs: 0 });
+  await ask(dashboard, "/");
+  reset();
+  await ask(dashboard, "/");
+  assert.equal(calls.readState, 0);
+  fs.writeFileSync(path.join(where.store.dir, "checks", "1000-run.stop"), "");
+  await ask(dashboard, "/");
+  assert.equal(calls.readState, 1);
+});
