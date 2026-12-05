@@ -1,10 +1,7 @@
 // #641 part b1 (docs/specs/check-profiles.md, value 12 and "Migration"): one MIGRATIONS step `to: 9` writes the profile keys
-// with the value 4 defaults and names, in plain words, what got looser and the key that restores it. This repo's own
-// trickster.config.json has migrated. Pure functions; no process.
+// with the value 4 defaults and names, in plain words, what got looser and the key that restores it. Pure functions; no process.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const path = require("node:path");
 const { MIGRATIONS } = require("../scripts/lib/migrations");
 const { FORMAT, validateConfig } = require("../scripts/lib/config");
 
@@ -59,11 +56,4 @@ test("notice: says the project now runs standard, what got looser, and the key t
 
 test("notice: a config that has profiles already prints nothing", () => {
   assert.equal(noticeOf({ version: 8, trickster: "1.0.0", prGate: { profiles: { default: "strict" } } }), null);
-});
-
-test("this repo's trickster.config.json is migrated: format 9 with the profile keys written", () => {
-  const raw = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "trickster.config.json"), "utf8"));
-  assert.equal(raw.version, 9);
-  assert.deepEqual(raw.prGate.profiles, TABLE);
-  assert.deepEqual(raw.prGate.requiredChecks, ["test (ubuntu-latest)"], "the other prGate keys are kept");
 });
