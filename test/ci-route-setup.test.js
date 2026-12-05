@@ -62,6 +62,9 @@ test("setup writes two checkouts: trickster at the saved pin's commit in pin/, a
 
 test("setup writes a workflow that checks with the pinned copy only: per PR the selected lanes, nightly every lane", slow, (t) => {
   const { yml } = generated(t);
+  assert.doesNotMatch(yml, /export GITHUB_WORKSPACE/, "the runner's workspace is never rewritten");
+  assert.match(yml, /run: node \.\.\/pin\/bin\/trickster\.js check --no-post/);
+  assert.match(yml, /run: node \.\.\/pin\/bin\/trickster\.js check --all --no-post/);
   assert.match(yml, /node \.\.\/pin\/bin\/trickster\.js check --no-post/);
   assert.match(yml, /node \.\.\/pin\/bin\/trickster\.js check --all --no-post/);
   assert.match(yml, /working-directory:\s*project\b/);

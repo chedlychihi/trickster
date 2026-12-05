@@ -133,7 +133,7 @@ async function runCheck(ctx, opts = {}, { post = true, runnerTrust = false } = {
     const remember = (lane, result) => {
       if (runnerTrust) return; // Runner trust never leaves local certification or reusable lane evidence.
       if (result.status === "red") Status.invalidate(ctx, before.sha, [lane], { keys });
-      else if (green(result) && !before.dirty && !opts.lane) {
+      else if (!opts.noPost && green(result) && !before.dirty && !opts.lane) {
         const after = sourceVersion(ctx.root);
         if (!after.dirty && after.commit === content.commit && after.fingerprint === content.fingerprint)
           Status.save(ctx, before.sha, [lane], { root: ctx.root, complete: false, keys, reusedFrom });
@@ -147,7 +147,7 @@ async function runCheck(ctx, opts = {}, { post = true, runnerTrust = false } = {
       const shots = await screenshotLane(ctx, store, story, { base });
       return { status: "skipped", reason: "no screenshots required", ...shots, name: "screenshot", seconds: 0 };
     };
-    const reusable = !runnerTrust && approved && !before.dirty && !opts.all && !opts.lane;
+    const reusable = !runnerTrust && !opts.noPost && approved && !before.dirty && !opts.all && !opts.lane;
     const reused = reusable ? Status.findGreens(ctx, before.sha, checked, { forced: plan.forced }) : new Map();
     for (const [name, entry] of reused) reusedFrom[name] = entry.sha;
     const saved = reused.size === checked.length && checked.length &&
@@ -166,7 +166,7 @@ async function runCheck(ctx, opts = {}, { post = true, runnerTrust = false } = {
     const after = source(ctx.root);
     const unchanged = sourceVersion(ctx.root).fingerprint === content.fingerprint;
     if (after.sha !== before.sha || after.dirty !== before.dirty) throw new Error("check source changed while running (HEAD or working tree); run check again");
-    if (!runnerTrust && !before.dirty && !opts.lane && unchanged) {
+    if (!runnerTrust && !opts.noPost && !before.dirty && !opts.lane && unchanged) {
       Status.save(ctx, before.sha, checked.filter((lane) => green(results.find((result) => result.name === lane.name))), { root: ctx.root, keys, reusedFrom });
       certified = true;
       try { // Light mode: a green check on committed code is the built fact
@@ -176,12 +176,13 @@ async function runCheck(ctx, opts = {}, { post = true, runnerTrust = false } = {
       // GitHub refuses a status for a commit it lacks (422): an unpushed HEAD is certified here and ship posts it.
       if (post && Status.pushed(ctx, before.sha)) Status.post(ctx, before.sha);
       else if (post) console.log("Check green: certified locally; ship posts it");
-    } else if (!runnerTrust) console.log("Check passed on uncommitted changes or one lane; HEAD not certified");
+    } else if (!runnerTrust && !opts.noPost) console.log("Check passed on uncommitted changes or one lane; HEAD not certified");
     code = 0;
     return { code, sha: before.sha, lanes: names };
   } finally {
     const slowest = slowestLine(times);
     if (slowest) console.log(slowest);
+    // A trusted run certifies nothing, so even a red run must not mutate clone-local evidence.
     if (!runnerTrust && code !== 0 && !certified) Status.uncertify(ctx, before.sha);
     // the red lanes with their first failing test: the retro's red-check entries (#395); ship reads ctx.redLanes
     const red = results.filter((item) => item.status === "red").map((item) => ({ lane: item.name, test: require("../lib/failing-tests").failing(item.output)[0] || item.reason }));
@@ -194,46 +195,60 @@ async function runCheck(ctx, opts = {}, { post = true, runnerTrust = false } = {
 
 // Read fresh for each standalone check. No other command receives runner trust or saves an approval from it.
 function githubRunner(root) {
-  const fs = require("node:fs"), env = process.env;
+  const fs = require("node:fs"), path = require("node:path"), env = process.env;
   const runnerOS = { win32: "Windows", linux: "Linux", darwin: "macOS" }[process.platform];
   if (!runnerOS || env.GITHUB_ACTIONS !== "true" || env.CI !== "true" || env.RUNNER_OS !== runnerOS) return false;
   if (!env.GITHUB_WORKSPACE || !env.GITHUB_EVENT_PATH) return false;
   try {
-    if (fs.realpathSync.native(env.GITHUB_WORKSPACE) !== fs.realpathSync.native(root)) return false;
+    const trust = require("../lib/main-checkout").trustDir(root);
+    if (!trust) return false;
+    try { if (fs.readdirSync(trust).length) return false; }
+    catch (error) { if (error.code !== "ENOENT") return false; }
+    const workspace = fs.realpathSync.native(env.GITHUB_WORKSPACE), checkout = fs.realpathSync.native(root);
+    if (workspace !== checkout && fs.realpathSync.native(path.join(workspace, "project")) !== checkout) return false;
     fs.readFileSync(env.GITHUB_EVENT_PATH);
     return true;
   } catch { return false; } // A missing, unreadable or mismatched marker grants nothing.
 }
 
 /** #438 Fix 9d: `check --light` audits the files the branch changed, as ship does; a new finding is red (1), else 0 */
-async function audited(ctx, opts) {
+async function audited(ctx, opts, runnerTrust) {
   if (!opts.light) return 0;
   const base = opts.base || ctx.config.branches.base;
   const { blocked } = await require("../ship/merge-gate").auditChanged(ctx, { config: ctx.config }, { dir: ctx.root, base, files: changedFiles(ctx.root, base) });
   if (!blocked.length) return 0;
   console.error(["Audit red: doctor --audit finds new problems in files this branch changes:", ...blocked.map((one) => `- ${one.text}`)].join("\n"));
-  Status.invalidate(ctx, source(ctx.root).sha);
+  if (!runnerTrust) Status.invalidate(ctx, source(ctx.root).sha);
   return 1;
 }
 
 // #375: a check run on its own takes a heavy slot like ship and Codex; ship's own check (runCheck) runs inside ship's slot
-async function main(args, cwd = process.cwd(), cause) {
-  const opts = options(args);
-  const ctx = context(cwd);
-  ctx.cause = cause;
-  cause.story = opts.story;
-  const check = () => runCheck(ctx, opts, { runnerTrust: githubRunner(ctx.root) });
+async function standalone(ctx, opts, runnerTrust) {
+  const check = () => runCheck(ctx, opts, { runnerTrust });
   const { acquireHeavy, holdsSlot } = require("../lib/heavy-slot");
   // started under a slot holder (ship's custom localCheck, a Codex agent) that holds a slot of this lock folder: its slot
   // covers this check, never a wait on it; a marker naming any other process is ignored
-  if (await holdsSlot(Number(process.env.TRICKSTER_HEAVY_HELD))) return (await audited(ctx, opts)) || (await check()).code;
+  if (await holdsSlot(Number(process.env.TRICKSTER_HEAVY_HELD))) return (await audited(ctx, opts, runnerTrust)) || (await check()).code;
   const { lockFolder } = require("../lib/artifacts");
   let said = false;
   const inUse = () => { try { return require("node:fs").readdirSync(lockFolder()).filter((name) => /^heavy-\d+\.json$/.test(name)).length; } catch { return 0; } };
   const slot = await acquireHeavy({ mode: require("../lib/workflow-mode").currentMode(ctx.root, ctx.config), job: "check", story: opts.story ?? "-", heavySlots: ctx.config.heavySlots,
     onWait: () => { if (!said) { said = true; console.log(`Waiting for a heavy slot (${inUse()} in use)`); } } });
-  try { return (await audited(ctx, opts)) || (await check()).code; } finally { await slot.release(); }
+  try { return (await audited(ctx, opts, runnerTrust)) || (await check()).code; } finally { await slot.release(); }
 }
 
-module.exports = { main: (args, cwd = process.cwd()) => require("../lib/causes").withCause(cwd,
-  { command: "check" }, (cause) => main(args, cwd, cause)), runCheck };
+function main(args, cwd = process.cwd()) {
+  let opts, ctx;
+  try { opts = options(args); ctx = context(cwd); }
+  catch (error) { return require("../lib/causes").withCause(cwd, { command: "check" }, () => { throw error; }); }
+  const runnerTrust = githubRunner(ctx.root);
+  const run = (cause = {}) => {
+    ctx.cause = cause;
+    cause.story = opts.story;
+    return standalone(ctx, opts, runnerTrust);
+  };
+  // Runner failures belong to the CI log; saving a cause would populate its deliberately absent approval store.
+  return runnerTrust ? run() : require("../lib/causes").withCause(cwd, { command: "check" }, run);
+}
+
+module.exports = { main, runCheck };

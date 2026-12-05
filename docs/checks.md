@@ -38,13 +38,18 @@ How a change is checked from a branch to a release. The lanes are the project's 
 
 - The workflow uses `check --no-post`: changed files against the merge-base select the lanes; no matching lane
   runs every lane, and a check with no lanes fails. `check --all --no-post` runs every lane without cache even if
-  `releaseRunsAll` is false. Neither form posts a status or prints the local certification message.
+  `releaseRunsAll` is false. Neither form saves green certification or reusable status evidence, posts a status,
+  or prints the local certification message, including on an approved local clone.
 - Only a standalone `check` trusts a GitHub runner: `GITHUB_ACTIONS=true`, `CI=true`, `RUNNER_OS` matching this OS,
-  `GITHUB_WORKSPACE` resolving with `fs.realpathSync.native` to the checkout, and a readable `GITHUB_EVENT_PATH`.
-  Every marker is checked on each invocation. Configured lanes then run without clone approval; no approval,
-  reusable lane evidence or local certification is saved, and no status is posted. Any missing or wrong marker
+  a readable `GITHUB_EVENT_PATH`, and the checkout resolving with `fs.realpathSync.native` to `GITHUB_WORKSPACE`
+  itself or exactly its `project/` child. The clone's approval store (`<git common dir>/trickster/`) must be absent
+  or empty, so an owner's clone with saved state keeps its approvals even with forged markers.
+  Every marker and the store are checked on each invocation. Configured lanes then run without clone approval;
+  no approval, reusable lane evidence, local certification or saved failure cause is written, and no status is
+  posted. A red trusted run uncertifies nothing. Any missing or wrong marker or populated approval store
   keeps the local approval rules. Ship, merge and screenshots keep their existing approval checks.
-- The `shell-traps` hook refuses commands setting `GITHUB_ACTIONS` by hand, including Bash and PowerShell forms;
+- The `shell-traps` hook refuses commands setting `GITHUB_ACTIONS` by hand, ignoring case, including environment
+  setters and assignments inside Bash, sh, PowerShell, pwsh and cmd command bodies;
   mentions in messages or searches pass. Doctor names the rule and, on this route, hints GitHub's fork-PR setting
   to require approval for all outside collaborators.
 - `ship` runs the cheap gates (including secrets and tests-first), checks the PR body and protected branch, then

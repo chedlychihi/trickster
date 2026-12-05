@@ -123,3 +123,76 @@ test("doctor names the GITHUB_ACTIONS rule and hints the fork-PR approval settin
   assert.match(out(run), /GITHUB_ACTIONS[^\n]*shell-traps|shell-traps[^\n]*GITHUB_ACTIONS/);
   assert.match(out(run), /outside collaborators/i);
 });
+
+test("a clone with any approval-store entry cannot trust runner markers, even from its worktree", async (t) => {
+  for (const entry of ["approvals.json", "cache.json", "other", "nested/"]) await t.test(entry, (t) => {
+    const p = fixture(t);
+    if (entry === "approvals.json") seed(p, [p.config.lanes[0].command]);
+    else if (entry.endsWith("/")) fs.mkdirSync(path.join(p.trust, entry), { recursive: true });
+    else put(p.trust, entry, "{}");
+    const run = check(p, ["--all", "--no-post"], { env: env(p) });
+    assert.equal(run.status, 1, out(run));
+    assert.match(run.stderr, /approve/);
+    assert.equal(count(p, "A"), 0, "a refusal runs no lane, including an approved one");
+    assert.equal(count(p, "B"), 0);
+  });
+});
+
+test("an empty approval store allows trust, which never writes to the store", (t) => {
+  const p = fixture(t);
+  fs.mkdirSync(p.trust, { recursive: true });
+  const run = check(p, ["--all", "--no-post"], { env: env(p) });
+  assert.equal(run.status, 0, out(run));
+  assert.deepEqual(fs.readdirSync(p.trust), []);
+});
+
+test("the runner workspace may contain exactly project/, including a real-path alias", (t) => {
+  const p = fixture(t);
+  const moved = path.join(p.dir, "project");
+  p.git("worktree", "move", p.wt, moved);
+  p.wt = moved;
+  const alias = path.join(p.dir, "workspace alias é");
+  fs.symlinkSync(p.dir, alias, process.platform === "win32" ? "junction" : "dir");
+  const run = check(p, ["--no-post"], { env: env(p, { GITHUB_WORKSPACE: alias }) });
+  assert.equal(run.status, 0, out(run));
+  assert.equal(count(p, "A"), 1);
+  assert.equal(count(p, "B"), 1);
+});
+
+// Spy on certification APIs in the CLI child, including calls that would otherwise leave no file behind.
+function certificationProbe(p) {
+  const modulePath = path.join(ROOT, "scripts/ship/status.js");
+  const file = path.join(p.wt, ".trickster/certification-probe.cjs");
+  const calls = path.join(p.wt, ".trickster/certification-calls.jsonl");
+  put(p.wt, ".trickster/certification-probe.cjs", `const status = require(${JSON.stringify(modulePath)});
+    for (const name of ['save', 'invalidate', 'uncertify', 'post']) {
+      const original = status[name];
+      status[name] = (...args) => { require('node:fs').appendFileSync(${JSON.stringify(calls)}, name + '\\n'); return original(...args); };
+    }`);
+  return { NODE_OPTIONS: `--require=${JSON.stringify(file.replace(/\\/g, "/"))}`, calls };
+}
+
+test("a red trusted run calls no certification API and leaves no approval store", (t) => {
+  const p = fixture(t);
+  put(p.wt, "A.js", "process.exitCode = 1;");
+  gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "red lane");
+  const probe = certificationProbe(p);
+  const run = check(p, ["--all", "--no-post"], { env: { ...env(p), NODE_OPTIONS: probe.NODE_OPTIONS } });
+  assert.equal(run.status, 1, out(run));
+  assert.match(out(run), /A: red/);
+  assert.equal(count(p, "B"), 1, "the trusted run continues through its plan");
+  assert.equal(fs.existsSync(probe.calls), false, "it certified nothing, so it uncertifies nothing");
+  assert.equal(fs.existsSync(p.trust), false);
+});
+
+test("an untrusted local --no-post run saves no green certification or partial lane evidence", (t) => {
+  const p = fixture(t);
+  seed(p);
+  const probe = certificationProbe(p);
+  const run = check(p, ["--all", "--no-post"], { env: { ...plain(), NODE_OPTIONS: probe.NODE_OPTIONS } });
+  assert.equal(run.status, 0, out(run));
+  assert.equal(count(p, "A"), 1);
+  assert.equal(count(p, "B"), 1);
+  assert.equal(fs.existsSync(probe.calls), false);
+  assert.equal(fs.existsSync(path.join(p.trust, "checks.json")), false);
+});

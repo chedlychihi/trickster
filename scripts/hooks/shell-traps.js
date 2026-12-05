@@ -75,6 +75,8 @@ function parse(text, { redirects = false, powershell = false } = {}) {
       }
       pending = [];
     } else if (c === " " || c === "\t" || c === "\r") { endWord(); i += 1; }
+    // Keep a PowerShell static call with its first argument, so setters can distinguish a target from data.
+    else if (c === "(" && /^\[[\w.]+\]::\w+$/.test(word?.text || "")) { add(c); i += 1; }
     else if (c === ";" || c === "&" || c === "|" || c === "(" || c === ")") { endCommand(c); i += 1; }
     else if (redirects && c === ">") {
       // Opt-in operator tokens distinguish a real redirect (even >file) from quoted message text.
@@ -156,21 +158,33 @@ function setsRunner(item) {
   let at = 0;
   while (PREFIXES.has(words[at])) at += 1;
   while (/^[A-Za-z_]\w*=/.test(words[at] || "")) {
-    if (/^GITHUB_ACTIONS=/.test(words[at++])) return true;
+    if (/^GITHUB_ACTIONS=/i.test(words[at++])) return true;
   }
   if (/^\$env:GITHUB_ACTIONS(?:=(?!=)|$)/i.test(words[at] || "") &&
       (words[at].includes("=") || /^=(?!=)/.test(words[at + 1] || ""))) return true;
-  if (name === "set-item" && args.some((arg) => /^env:[\\/]?GITHUB_ACTIONS$/i.test(arg.text))) return true;
-  if (["export", "env", "set"].includes(name)) {
-    for (const arg of args) {
-      if (arg.text.startsWith("-")) continue;
-      if (/^GITHUB_ACTIONS=/.test(arg.text)) return true;
-      if (!/^[A-Za-z_]\w*=/.test(arg.text)) break;
+  if (["set-item", "new-item", "set-content"].includes(name) &&
+      args.some((arg) => /^env:[\\/]?GITHUB_ACTIONS$/i.test(arg.text))) return true;
+  if (/^\[(?:System\.)?Environment\]::SetEnvironmentVariable\(\s*GITHUB_ACTIONS\s*,/i.test(words.slice(at).join(" "))) return true;
+  if (name === "setx" && /^GITHUB_ACTIONS$/i.test(args.find((arg) => !arg.text.startsWith("/"))?.text || "")) return true;
+  if (["export", "set", "declare", "typeset"].includes(name) && args.some((arg) => /^GITHUB_ACTIONS=/i.test(arg.text))) return true;
+  if (name === "env") {
+    let index = 0;
+    for (; index < args.length; index += 1) {
+      const text = args[index].text;
+      if (["-u", "--unset", "-C", "--chdir"].includes(text)) { index += 1; continue; }
+      if (text.startsWith("-")) continue;
+      if (/^GITHUB_ACTIONS=/i.test(text)) return true;
+      if (!/^[A-Za-z_]\w*=/.test(text)) break;
     }
+    return setsRunner({ words: args.slice(index) });
   }
-  if (name === "cmd") {
-    const at = args.findIndex((arg) => /^\/[ck]$/i.test(arg.text));
-    if (at >= 0) return parse(args.slice(at + 1).map((arg) => arg.text).join(" ")).some(setsRunner);
+  const powershell = ["powershell", "pwsh"].includes(name);
+  if (["cmd", "bash", "sh", "eval"].includes(name) || powershell) {
+    const at = name === "eval" ? -1 : args.findIndex((arg) => (name === "cmd" ? /^\/[ck]$/i : powershell ? /^-(?:Command|c)$/i : /^-c$/).test(arg.text));
+    if (name === "eval" || at >= 0) {
+      const body = ["bash", "sh"].includes(name) ? args[at + 1]?.text : args.slice(at + 1).map((arg) => arg.text).join(" ");
+      return parse(body, { powershell }).some(setsRunner);
+    }
   }
   return false;
 }
