@@ -1,0 +1,71 @@
+// `trickster profile`: inspect or choose the clone's or a story's check profile. Gates adopt it in b2/b3.
+const { execFileSync } = require("node:child_process");
+const Profile = require("../lib/profile");
+const { NAMES } = require("../lib/config-profiles");
+
+function parse(args) {
+  const options = {};
+  for (let at = 0; at < args.length; at++) {
+    const arg = args[at];
+    if (arg === "--story") {
+      if (Object.hasOwn(options, arg) || !args[at + 1] || args[at + 1].startsWith("--")) throw new Error(`${arg}: supply one value`);
+      options[arg] = args[++at];
+    } else if (arg === "--clear" && !options.clear) {
+      if (at !== 0) throw new Error("usage: the profile name or --clear must be the first argument");
+      options.clear = true;
+    } else if (!arg.startsWith("--") && options.name === undefined) {
+      if (at !== 0) throw new Error("usage: the profile name or --clear must be the first argument");
+      options.name = arg;
+    }
+    else throw new Error(`unexpected argument ${JSON.stringify(arg)}`);
+  }
+  if (options.name && !NAMES.includes(options.name)) throw new Error(`unknown profile ${JSON.stringify(options.name)}; choose ${NAMES.join(", ")}`);
+  if (options.name && options.clear) throw new Error("choose a profile name or --clear");
+  return { name: options.name, story: options["--story"] ?? null, clear: !!options.clear };
+}
+
+/** Describe the actual knobs lowered by this choice, including custom definitions. */
+function looser(table, from, to) {
+  const a = table[from], b = table[to], changes = [];
+  for (const [key, order] of [["local", ["none", "affected", "full"]], ["review", ["none", "one", "risky"]]]) {
+    if (order.indexOf(a[key]) > order.indexOf(b[key])) changes.push(`${key}: ${a[key]} -> ${b[key]}`);
+  }
+  for (const key of ["runs", "required"]) if (a.ci[key].some((system) => !b.ci[key].includes(system))) {
+    changes.push(`ci ${key}: ${a.ci[key].join(", ") || "off"} -> ${b.ci[key].join(", ") || "off"}`);
+  }
+  return changes;
+}
+
+function main(args, { cwd = process.cwd(), out = console.log, err = console.error } = {}) {
+  const started = Date.now();
+  try {
+    const options = parse(args);
+    const root = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }).trim();
+    const config = require("../lib/config-base").loadBaseConfig(root);
+    const { stateDir, trustDir } = require("../lib/main-checkout");
+    const dir = stateDir(root, { config }), trust = trustDir(root);
+    if (options.story != null) {
+      if (!/^\d+$/.test(options.story) || !Profile.storyOf(dir, options.story)) throw new Error(`unknown story id ${JSON.stringify(options.story)}`);
+      options.story = Number(options.story);
+    }
+    const table = config.prGate.profiles;
+    let result;
+    if (options.name || options.clear) {
+      // Profile choices retain agent attribution regardless of how long a suspended call took to resume.
+      const agent = process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(dir, started, [], Infinity);
+      result = Profile.change(trust, { ...options, dir, table, ci: config.prGate.ci, agent, warn: err });
+    }
+    const chosen = result?.to || Profile.current(table.default, Profile.readState(trust, dir), options.story, err);
+    const knobs = table[chosen.name];
+    out(`profile: ${chosen.name} (source: ${chosen.source})`);
+    out(`local: ${knobs.local}`);
+    out(`ci runs: ${knobs.ci.runs.join(", ")}`);
+    out(`ci required: ${knobs.ci.required.join(", ")}`);
+    out(`review: ${knobs.review}`);
+    const changes = result ? looser(table, result.from.name, result.to.name) : [];
+    if (changes.length) out(`looser: ${changes.join("; ")}. Restore with trickster profile ${result.from.name}${options.story == null ? "" : ` --story ${options.story}`}`);
+    return 0;
+  } catch (error) { err(`trickster profile: ${error.message}`); return 1; }
+}
+
+module.exports = { main };

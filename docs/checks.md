@@ -3,6 +3,43 @@
 How a change is checked from a branch to a release. The lanes are the project's own commands (`lanes` in
 `trickster.config.json`); `prGate.ci` chooses the developer's machine (`local`, the default) or GitHub (`github`).
 
+## Choosing a check profile
+
+`trickster profile` prints the effective choice, its source and its knobs. Set a clone-wide choice with
+`trickster profile strict`, or one story with `trickster profile strict --story 123`. `--clear` removes the clone's
+choice; `--clear --story 123` removes only that story's override. The order is story, clone, then the base config's
+`prGate.profiles.default` (`standard`). Choices live in `<trustDir>/profile.json`, next to `approvals.json`, shared
+by the clone's worktrees. Old profile and decision files in the state folder are ignored, never migrated.
+A story's override ends when it merges; an unknown hand-edited profile name is reported and uses the default.
+The base's name comes from `origin/HEAD`, else the main checkout's config, never a worktree's branch config.
+
+The definitions under `prGate.profiles` have these defaults; each key can be changed in the project's base config:
+
+| Profile | Local | CI runs | CI required | Review |
+|---------|-------|---------|-------------|--------|
+| quick | none | linux | linux | none |
+| standard | affected | linux, windows | linux | one |
+| strict | full | linux, windows | linux, windows | risky |
+
+The owner proof is Claude Code's Allow prompt, as for `trickster approve`. Setup and every update write `ask`
+rules for the `trickster profile` verb, so every call asks, printing too, in Bash and
+PowerShell, including `trickster.cmd` and node forms. The name or `--clear` must be the first argument; another
+order is a usage error. Only `bin/trickster.js` runs the command; the script has no entry of its own.
+There is no token or chat-decision proof. Agents can print or choose `strict`, even after a resumed call; any
+retained agent call in the log still counts. File-tool edits and shell writes to `profile.json` have the same guards
+as `approvals.json`; the file tools are refused by the trust file's path (also with an NTFS stream or trailing dots).
+Known limits: the proof is a permission rule that matches command text, as for `approve`. `trickster "profile" quick`
+matches no ask rule. A one-line `node -e` that requires the command's module, or writes `profile.json` itself, is not
+asked. Shell forms such as globs, variables, .NET calls, `ln -s` or `tar -C` into the trust folder pass the text guard.
+A hard link to `profile.json`, made with a shell command, can be written under its other name.
+The loader that prints the base config reads the main checkout's working-tree config; gates must read the PR's base.
+With `prGate.ci: "local"`, a chosen profile with local `none` is refused, including the default at config validation.
+An unchosen `quick` definition remains valid. A profile with CI off and local `none` is invalid on either route.
+
+Updates write the defaults and announce that `standard` selects affected local tests instead of a full run; setting
+`prGate.profiles.default` to `strict` restores the full definition. Part b1 stores choices and records effective
+changes as `profile-set` facts. Gates and the dashboard do not read these choices yet; current checks still apply.
+
 ## PR checks
 
 - `trickster check` plans the lanes from the files the branch changed (a lane runs when one of its `files` globs

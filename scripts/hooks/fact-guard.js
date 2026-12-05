@@ -57,6 +57,16 @@ function refusal(command) {
     const part = raw.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "");
     const found = FACT.exec(part);
     if (/^\s*echo\b/.test(raw) && !/[`(]/.test(raw)) continue;
+    const profile = /trickster(?:\.(?:exe|cmd|ps1|js))?\s+profile(?=\s|$)(.*)/i.exec(part);
+    if (profile) {
+      const words = profile[1].trim().split(/\s+/).filter(Boolean);
+      let choice = null;
+      for (let at = 0; at < words.length; at++) {
+        if (words[at] === "--story") { at++; continue; }
+        if (words[at] === "--clear" || !words[at].startsWith("--")) { choice = words[at]; break; }
+      }
+      if (words.includes("--clear") || (choice && choice !== "strict")) return "only the owner chooses a profile: an agent may only print or choose strict";
+    }
     if (/\bstory\s+retro\s+close\b/i.test(part)) return "a subagent never closes the retro's problems: only the main conversation does (#395)";
     if (/\bstory\s+(undo|restore)\b/i.test(part)) return "a subagent never undoes a move or restores the story list: only the main conversation does (#376)";
     // the owner answers a question (the round-cap one decides a story's fate, #84 Part 0): a subagent never does
@@ -88,6 +98,23 @@ function isGitConfig(file, cwd) {
   } catch { return false; }
 }
 
+/** The trust file a Write|Edit path names: profile.json or approvals.json in the trust folder (spec check-profiles, Owner proof); null otherwise */
+function trustFile(file, cwd, real = fs.realpathSync.native) {
+  try {
+    // one canonical name, lower case on every platform (APFS, NTFS): an NTFS stream (`name::$DATA`, `name:x`) and trailing dots or spaces cut
+    const clean = (one) => one.toLowerCase().replace(/:.*$/s, "").replace(/[. ]+$/, "");
+    const full = path.resolve(cwd, String(file || ""));
+    // the trust folder is found from the path alone: <git dir>/trickster, never the caller's cwd
+    const dir = resolved(path.dirname(full), cwd);
+    const git = path.dirname(dir);
+    if (clean(path.basename(dir)) !== "trickster" || !fs.existsSync(path.join(git, "HEAD")) || !fs.existsSync(path.join(git, "objects"))) return null;
+    // the typed name, and the file's real name when it exists (an 8.3 short name, a case alias); a stream path throws: the typed name stays
+    const names = [clean(path.basename(full))];
+    try { names.push(clean(path.basename(real(full)))); } catch { /* not an existing file */ }
+    return names.find((name) => /^(profile|approvals)\.json$/.test(name)) || null;
+  } catch { return null; }
+}
+
 /** The call appended to the project's log (never in a project without trickster.config.json); never throws */
 function record(input) {
   try {
@@ -110,10 +137,16 @@ function main() {
       process.stderr.write("Blocked: the git config holds Away's mode keys and end marker, the owner's: a subagent never writes .git/config.\n");
       return 2;
     }
+    const trust = trustFile(input.tool_input?.file_path, input.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd());
+    if (trust) { // every caller: the owner's Allow prompt proves consent, a file tool skips it
+      process.stderr.write(`Blocked: ${trust} skips git hooks or writes a trust file. Use the normal git hooks and Claude Code's Allow prompt.\n`);
+      return 2;
+    }
     return 0;
   }
   // the pure text check first: a slow git or config step must never let a refused command through
-  const why = input.agent_id ? refusal(commandOf(input.tool_input)) : null;
+  const command = commandOf(input.tool_input);
+  const why = input.agent_id ? refusal(command) : null;
   if (why) {
     process.stderr.write(`Blocked: ${why}. Report the wrong fact in your hand-off; the main conversation repairs it.\n`);
     try { require("../lib/causes").hookCause(input, "fact-guard", why); } catch { process.stderr.write("cause: could not save the cause record\n"); }
@@ -124,4 +157,4 @@ function main() {
 }
 
 if (require.main === module) process.exitCode = main();
-module.exports = { refusal };
+module.exports = { refusal, trustFile };
