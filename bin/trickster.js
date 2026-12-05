@@ -24,7 +24,7 @@ const USAGE = `trickster ${VERSION}
   merge --train [--max <n>]           merge every ready, approved PR in order after one gate run; a red train splits in halves
   runs [--last N]                     recent check and ship runs
   changes [--since <date|24h|7d|handoff>]  merged work by main story since a point (default: the last session hand-off)
-  shot <url> <out.png> [--width N] [--height N]  a full-page picture with the installed Chrome or Edge, headless, temp profile removed
+  shot <url> <out.png> [--width N] [--height N] [--steps <file.json>]  a full-page picture with the installed Chrome or Edge, headless, temp profile removed
                                       (agents never start a browser themselves; ui.browser names another)
   codex run|collect <story>           sandboxed job in a full clone; collect tests-first patches or uncommitted work
   story [<command>]                   stories and facts: list, add, set, show, done, fact, watch, … (scripts/story/cli.js)

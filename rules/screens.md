@@ -7,7 +7,7 @@ Read by every agent that changes a screen file (`ui.files`, rule `feature-spec`)
 1. Follow rule `web-design` (`trickster rule rule:web-design`) and rule `visual-templates`
    (`trickster rule rule:visual-templates`), and start from the approved screen of its kind.
 2. Read `docs/rules/taste.md` when it exists: the owner's picks win; rule `ux-references` has the patterns of its kind.
-3. Draw first and look at the drawing (`trickster shot`), then build; the built screen is shot and compared with it.
+3. Draw first and look at the drawing (`trickster shot`; `--steps <file.json>` clicks or presses keys first), then build; the built screen is shot and compared with it.
 4. States, accessibility and the banned list of `web-design` hold for the built screen, not only the drawing.
 5. A screen's spec carries its feature keep-list: every feature the screen has today, each kept, moved or dropped;
    a drop names its reason and the owner sees it before the build.
