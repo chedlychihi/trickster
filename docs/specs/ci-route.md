@@ -218,3 +218,5 @@ linked paths are preserved/refused. Lane trust, --no-post, release/nightly certi
 05-12: #656: 9c-b item 2 (tests first 4abbd7a): runner trust by environment markers failed two security rounds
 (forgeable on the owner's PC); owner 05-12: removed, the workflow approves with `approve --all`.
 05-12: #656: 9c-b item 2 built: workflow approval with `approve --all`, no runner trust, approved-only `check --no-post`.
+05-12: #656: review round 3: value 1 and the Test plan say Windows is optional (owner 05-12); known and accepted: one Allow
+prompt for `approve --all` covers every lane of the checkout's config, and a red `--no-post` run leaves an older green.
