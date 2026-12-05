@@ -36,12 +36,15 @@ green before a merge.
 
 - **Owner proof** (owner 05-12, after the security review: a chat-decision file and the dashboard token are both
   forgeable by an agent with the owner's shell). The proof is Claude Code's own Allow prompt, as for
-  `trickster approve`: setup and update write `ask` permission rules for `trickster profile quick`,
-  `trickster profile standard` and `trickster profile --clear` (Bash and PowerShell, `trickster` and `trickster.cmd`),
-  and a `deny` rule for editing the profile file. So the name or `--clear` is the first argument; any other order is
-  a usage error. Printing and `trickster profile strict` ask nothing (anyone, agents too). The command still refuses
-  a subagent's call that is not a print or `strict`. No `--token`, no decision file, no chat parsing. The dashboard
-  switch (b3) writes the choice from the server itself, behind its start token.
+  `trickster approve`: setup and update write `ask` permission rules on the verb (`trickster profile:*`, the
+  `trickster.cmd` and `node *trickster* profile*` forms, Bash and PowerShell), never on its arguments (security
+  round 2, 05-12: a quoted or expanded name matched no argument rule), and a `deny` rule for editing the profile
+  file. So every `trickster profile` call asks, printing and `strict` too; `check`, `ship` and `merge` show the
+  profile without a prompt. `bin/trickster.js` is the command's only entry: `scripts/profile/cli.js` run directly
+  does nothing. The name or `--clear` is the first argument; any other order is a usage error. The command still
+  refuses a subagent's call that is not a print or `strict`. The trust folder's files are refused for the Write and
+  Edit tools by the fact guard, as for shell commands. No `--token`, no decision file, no chat parsing. The
+  dashboard switch (b3) writes the choice from the server itself, behind its start token.
 - **State.** `<trustDir>/profile.json` (the clone's trust folder, next to `approvals.json`, under the same guards) =
   `{ clone, stories: { <id>: { profile, at, by } } }`, shared by the clone's
   worktrees, never in a branch, written only by `trickster profile` (atomic). An unknown name or story id is refused;
@@ -50,8 +53,9 @@ green before a merge.
 - **Effective profile** = the story's choice, else the clone's, else the base's default, worked out at merge on the
   final diff (after the base merge); forced strict then only raises it. A story id with no override
   falls back to the clone's choice. The base is never named by the job branch: `trickster profile` takes the base's name
-  from the remote's default branch (`origin/HEAD`), else from the main checkout's config, never from a worktree's
-  branch config; the gates (b2) take it from the PR, as the merge gate does. A branch that names itself as base
+  from the remote's default branch (`origin/HEAD`) only when an `origin` remote exists and the ref names a base or
+  protected branch of the main checkout's config, else from the main checkout's config, never from a worktree's
+  branch config (a re-pointed `origin/HEAD` changes nothing); the gates (b2) take it from the PR, as the merge gate does. A branch that names itself as base
   changes nothing. A choice loosened after a green run
   never reuses a stricter run's verdict silently.
 - **One source per key.** `prGate.ci` stays the only route switch; the profile's CI knob is `runs` and `required`,
