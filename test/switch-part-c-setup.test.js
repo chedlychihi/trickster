@@ -22,6 +22,12 @@ async function until(check, ms = scaled(20000), why = "condition") {
   throw new Error(`timed out waiting for ${why}`);
 }
 
+// "Stopped" = the file's content (a heartbeat the live process rewrites) stays unchanged for 1.5 s; a pid alone can be reused
+async function stopped(file, ms, why) {
+  let last = null, since = Date.now();
+  await until(() => { let now = null; try { now = fs.readFileSync(file, "utf8"); } catch { /* not written yet */ } if (now !== last) { last = now; since = Date.now(); return false; } return last !== null && Date.now() - since >= 1500; }, ms, why);
+}
+
 /**
  * A temp project, its state folder and a fake check script; `waitFor`: a file the check waits for; `hang`: never ends;
  * `tree`: it also starts a hanging child of its own (as a hung git), whose pid goes to `childFile`
@@ -38,15 +44,18 @@ function setup(t, { waitFor = null, hang = false, tree = false } = {}) {
   const pidFile = path.join(p.dir, "check.pid");
   const childFile = path.join(p.dir, "check child.pid");
   const script = path.join(p.dir, "fake check.js");
+  const beatFile = path.join(p.dir, "check.beat");
+  const childBeatFile = path.join(p.dir, "check child.beat");
+  const childCode = `const f = ${JSON.stringify(childBeatFile)}, fs = require("fs"); const b = () => fs.writeFileSync(f, String(Date.now())); b(); setInterval(b, 100);`;
   fs.writeFileSync(script, `const fs = require("fs");
 fs.appendFileSync(${JSON.stringify(starts)}, "start\\n");
 fs.writeFileSync(${JSON.stringify(pidFile)}, String(process.pid));
-${tree ? `fs.writeFileSync(${JSON.stringify(childFile)}, String(require("child_process").spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)", ${JSON.stringify(p.dir)}], { stdio: "ignore", windowsHide: true }).pid));` : ""}
+${tree ? `fs.writeFileSync(${JSON.stringify(childFile)}, String(require("child_process").spawn(process.execPath, ["-e", ${JSON.stringify(childCode)}, ${JSON.stringify(p.dir)}], { stdio: "ignore", windowsHide: true }).pid));` : ""}
 const done = () => process.stdout.write(${JSON.stringify(JSON.stringify(FAIL))});
-${hang ? "setInterval(() => {}, 1000);" : waitFor ? `const timer = setInterval(() => { if (fs.existsSync(${JSON.stringify(waitFor)})) { clearInterval(timer); done(); } }, 50);` : "done();"}
+${hang ? `const beat = () => fs.writeFileSync(${JSON.stringify(beatFile)}, String(Date.now())); beat(); setInterval(beat, 100);` : waitFor ? `const timer = setInterval(() => { if (fs.existsSync(${JSON.stringify(waitFor)})) { clearInterval(timer); done(); } }, 50);` : "done();"}
 `);
   const startCount = () => { try { return fs.readFileSync(starts, "utf8").split("\n").filter(Boolean).length; } catch { return 0; } };
-  return { p, state, check: [process.execPath, script], starts, pidFile, childFile, startCount, result: path.join(state, "setup-check.json") };
+  return { p, state, check: [process.execPath, script], starts, pidFile, childFile, beatFile, childBeatFile, startCount, result: path.join(state, "setup-check.json") };
 }
 
 test("setup notice: one capped line per problem, controls removed, and a missing tool with its install labelled", () => {
@@ -124,22 +133,19 @@ test("setup check: a hanging check is stopped at its timeout, by its pid, and le
   const done = await setupCheck().startSetupCheck({ root: s.p.main, state: s.state, mode: "Normal", budgetMs: 200, timeoutMs: scaled(3000), check: s.check });
   assert.deepEqual(done, { background: true });
   await until(() => fs.existsSync(s.pidFile), undefined, "the check to start");
-  const pid = Number(fs.readFileSync(s.pidFile, "utf8"));
-  const { pidAlive } = lib("lib", "parent-watch.js");
-  await until(() => !pidAlive(pid), undefined, "the hanging check to be stopped");
+  await stopped(s.beatFile, scaled(20000), "the hanging check to be stopped");
   assert.equal(setupCheck().takeSetupLines(s.state, s.p.main), null);
 });
 
 // Windows: libuv puts a node check's own (non-detached) children in a kill-on-close job, so they go with it
 test("setup check: at its timeout the check's own children are stopped too (security F2)", async (t) => {
   const s = setup(t, { hang: true, tree: true });
-  const { pidAlive } = lib("lib", "parent-watch.js");
   // the timeout is long next to a loaded machine's process start, and each wait is on the child itself: it starts, is alive
   // (so the stop below is the timeout's work, not a child that never ran), then ends with the check
   await setupCheck().startSetupCheck({ root: s.p.main, state: s.state, mode: "Normal", budgetMs: 200, timeoutMs: scaled(10000), check: s.check });
   await until(() => fs.existsSync(s.childFile) && fs.readFileSync(s.childFile, "utf8").trim() !== "", scaled(30000), "the check's child to start");
-  const child = Number(fs.readFileSync(s.childFile, "utf8"));
-  await until(() => !pidAlive(child), scaled(60000), "the check's child to be stopped with it");
+  await stopped(s.beatFile, scaled(60000), "the hanging check to be stopped");
+  await stopped(s.childBeatFile, scaled(60000), "the check's child to be stopped with it");
 });
 
 test("setup check: Away starts nothing", async (t) => {
