@@ -32,7 +32,7 @@ function triageForms(item, state) {
 const inboxHead = ({ n, staleN, snoozed }) => `<div class="row"><h2>${stageGlyph("inbox")} Inbox · ${n}${staleN ? ` <span class="amber">· ${staleN} stale</span>` : ""}</h2><span class="grow"></span>${snoozed ? `<span class="faint">${snoozed} snoozed</span>` : ""}</div>`;
 /** The first page's Inbox: counts and an empty container; the rows come when the drawer opens (assets/live.js loadPart, /api/part/inbox) */
 function inboxStub(state) {
-  return part("inbox", `<section class="inbox-strip" data-inbox data-lazy="inbox">${inboxHead(inboxOf(state))}<p class="empty" data-lazy-load="inbox">Loading the Inbox…</p></section>`);
+  return part("inbox", `<section class="inbox-strip" data-inbox>${inboxHead(inboxOf(state))}<p class="empty" data-lazy-load="inbox">Loading the Inbox…</p></section>`).replace('data-part="inbox"', 'data-part="inbox" data-lazy="inbox"');
 }
 function inboxBlock(state, query) {
   const { rows, stale, n, snoozed, staleN } = inboxOf(state);

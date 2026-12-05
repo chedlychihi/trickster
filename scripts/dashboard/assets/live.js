@@ -60,7 +60,7 @@
   }
 
   // A part drawn empty (data-lazy: the Inbox rows, the Done cards) is fetched when opened and left out of live refreshes until then
-  const lazyNode = (id) => { const node = nodeOf(id); return Boolean(node?.querySelector("[data-lazy]")); };
+  const lazyNode = (id) => Boolean(nodeOf(id)?.dataset?.lazy); // the part's own element carries it
   kit.loadPart = async (id) => {
     if (!lazyNode(id)) return;
     try {
