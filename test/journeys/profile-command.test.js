@@ -8,6 +8,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { bareRemote } = require("../helpers/project");
 const { profileProject, NAMES } = require("../helpers/profile");
 
 const T = { timeout: 180000 };
@@ -154,4 +155,45 @@ test("profile: the base is never named by the job branch: a branch config naming
   assert.equal(done.status, 0, done.stderr);
   assert.match(done.stdout, /^profile: standard \(source: default\)/m);
   assert.match(done.stdout, /^local: affected$/m);
+});
+
+// --- security round 2 (S3): origin/HEAD is trusted only when an `origin` remote exists and it names the main checkout's
+// base or live branch; a ref an agent re-pointed at its own branch changes nothing -------------------------------------
+/** The main checkout's config defaults to strict; the job branch commits its own config with a quick default */
+function hijacked(t) {
+  const p = profileProject(t, STRICT_DEFAULT);
+  const file = path.join(p.wt, "trickster.config.json");
+  const own = { ...JSON.parse(fs.readFileSync(file, "utf8")), prGate: { ci: "github", requiredChecks: NAMES, profiles: { default: "quick" } } };
+  fs.writeFileSync(file, JSON.stringify(own, null, 2));
+  p.git("-C", p.wt, "commit", "-q", "-am", "loosen my own gates");
+  return p;
+}
+const strictFromMain = (p) => {
+  const done = p.run([]);
+  assert.equal(done.status, 0, done.stderr);
+  assert.match(done.stdout, /^profile: strict \(source: default\)/m);
+  assert.match(done.stdout, /^local: full$/m);
+};
+
+test("profile: with no origin remote, an origin/HEAD naming the job branch changes nothing: the main checkout's config decides", T, (t) => {
+  const p = hijacked(t);
+  p.git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/heads/feature/x");
+  strictFromMain(p);
+  assert.notEqual(p.run(["quick"]).status, 0, "a looser choice is judged by the main checkout's config (prGate.ci local) too");
+  assert.equal(p.saved(), null);
+});
+
+test("profile: with an origin remote, an origin/HEAD naming the pushed job branch changes nothing", T, (t) => {
+  const p = hijacked(t);
+  bareRemote(p);
+  p.git("push", "-q", "origin", "feature/x");
+  p.git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/feature/x");
+  strictFromMain(p);
+});
+
+test("profile: an origin/HEAD naming the config's base branch is still accepted", T, (t) => {
+  const p = profileProject(t, STRICT_DEFAULT);
+  bareRemote(p);
+  p.git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main");
+  strictFromMain(p);
 });

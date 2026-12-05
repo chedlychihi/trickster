@@ -8,6 +8,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { ROOT } = require("../helpers/project");
 const { profileProject, NAMES } = require("../helpers/profile");
 const { refusesAll, allowsAll } = require("../helpers/git-flags");
 
@@ -103,6 +105,19 @@ test("the prompt hook writes no file for a prompt naming a profile, run directly
   assert.equal(p.saved(), null);
 });
 
+// security round 2 (S2): bin/trickster.js is the only entry; the ask rules cover `trickster profile`, not a path to the script
+test("scripts/profile/cli.js run directly with a name or --clear saves nothing and leaves profile.json as it was", T, (t) => {
+  const p = profileProject(t, GITHUB);
+  assert.equal(p.run(["standard"]).status, 0);
+  const before = fs.readFileSync(p.file, "utf8");
+  for (const args of [["quick"], ["--clear"]]) {
+    spawnSync(process.execPath, [path.join(ROOT, "scripts", "profile", "cli.js"), ...args], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 90000 });
+    assert.equal(fs.readFileSync(p.file, "utf8"), before, `direct: ${args.join(" ")}`);
+  }
+  assert.equal(p.run(["quick"]).status, 0, "the command through bin/trickster.js still works");
+  assert.equal(p.saved().clone, "quick");
+});
+
 // --- the shell guard: profile.json is under the guard that protects approvals.json (hook git-flags) ----------------
 const WRITES = [
   "echo {} > .trickster/profile.json", "echo {} >> trickster/profile.json", "cp other.json .git/trickster/profile.json",
@@ -138,4 +153,31 @@ test("fact-guard: a subagent's `trickster profile` naming a profile but strict, 
   assert.equal(refusal("trickster profile"), null);
   assert.equal(refusal("trickster profile --story 4"), null);
   assert.equal(refusal("trickster profile strict"), null);
+});
+
+// --- the file tools (security round 2, S4): the fact guard refuses a Write or Edit of the trust folder's files ----------
+const GUARD = path.join(ROOT, "scripts", "hooks", "fact-guard.js");
+const guard = (p, tool_name, file_path, cwd, agent) => spawnSync(process.execPath, [GUARD], { cwd, encoding: "utf8", windowsHide: true, timeout: 30000,
+  input: JSON.stringify({ cwd, tool_name, tool_input: { file_path }, ...(agent ? { agent_id: "builder" } : {}) }) });
+
+test("fact-guard: a Write or Edit of the trust folder's profile.json or approvals.json is refused like a shell write, from a worktree too", T, (t) => {
+  const p = profileProject(t);
+  for (const name of ["profile.json", "approvals.json"]) {
+    const file = path.join(p.trust, name);
+    for (const tool of ["Write", "Edit"]) for (const agent of [false, true]) {
+      for (const [path_, cwd] of [[file, p.wt], [file, p.main], [file.replace(/\\/g, "/"), p.wt], [`${p.trust}${path.sep}.${path.sep}${name}`, p.wt]]) {
+        const done = guard(p, tool, path_, cwd, agent);
+        assert.equal(done.status, 2, `${tool}${agent ? " (subagent)" : ""} ${path_} from ${cwd}: ${done.stderr}`);
+        assert.match(done.stderr, new RegExp(`Blocked: .*${name.replace(".", "\\.")} skips git hooks or writes a trust file`, "i"));
+      }
+    }
+  }
+  assert.equal(p.saved(), null);
+});
+
+test("fact-guard: a Write of another file named profile.json, outside the trust folder, is allowed", T, (t) => {
+  const p = profileProject(t);
+  for (const file of [path.join(p.wt, "profile.json"), path.join(p.main, "docs", "profile.json"), path.join(p.state, "profile.json")]) {
+    for (const agent of [false, true]) assert.equal(guard(p, "Write", file, p.wt, agent).status, 0, `${agent ? "subagent " : ""}${file}`);
+  }
 });
