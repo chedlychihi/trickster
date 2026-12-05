@@ -8,7 +8,7 @@ const TOKENS = Object.freeze({
   "green-soft": "#13261c", "green-line": "#1f4a30", "green-ink": "#a7e3c4",
   "yellow-soft": "#2a2412", "yellow-line": "#5b4b19", "yellow-ink": "#f5dc8f",
   "red-soft": "#33191a", "red-line": "#5e2629", "red-ink": "#f6b4b4",
-  "accent-soft": "#1e2236", "accent-line": "#3a4270", "accent-ink": "#d6dbff",
+  "accent-soft": "#1e2236", "accent-line": "#3a4270", "accent-ink": "#d6dbff", "shadow-pop": "0 12px 32px rgba(0,0,0,.5)",
   "you-soft": "#1e1712", "you-line": "#4a3522", "you-pill": "#3a2a1a",
   "kind-feature": "var(--accent)", "kind-fix": "var(--muted)", "kind-docs": "#2fb5a5", "kind-other": "var(--muted)", colhead: "#b4bac4",
   mono: '"JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace',

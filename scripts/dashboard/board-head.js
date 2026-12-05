@@ -4,6 +4,7 @@
 // (Flat or By main story, kept per viewer by board-keys.js), the Hand-off and the Plan. The counts are never filtered.
 // Tests: test/board-redesign.test.js.
 const { esc } = require("./html");
+const { menu } = require("./ui");
 const { href, mainsOf, mainOf } = require("./filters");
 const { inboxOf } = require("./inbox");
 const { openFor } = require("../story/mains");
@@ -52,9 +53,9 @@ function filterRow(state, query) {
   const add = `<details class="menu add" data-add-filter><summary>+ Filter <kbd>F</kbd></summary><nav data-main-filter>${mains.map((one) => link("main", one.id, `#${one.id} ${esc(one.title)} <span class="muted">${openFor(state.list, one.id).length} open</span>`)).join("")}${link("main", "none", `No main story <span class="muted">${items.filter((one) => one.level !== "main" && !mainOf(one, items) && !["done", "inbox", "hold"].includes(one.stage)).length}</span>`)}</nav>`
     + `${milestones.length ? `<nav data-milestone-filter>${milestones.map((name) => link("milestone", name, `Milestone ${esc(name)}`)).join("")}</nav>` : ""}</details>`;
   const grouped = query.group === "main";
-  const display = `<details class="menu" data-display><summary>☰ Display</summary><nav><label><input type="radio" name="group" value="flat"${grouped ? "" : " checked"}> Flat</label><label><input type="radio" name="group" value="main"${grouped ? " checked" : ""}> By main story</label></nav></details>`;
+  const display = menu({ summary: "☰ Display", data: { "data-display": "" }, body: `<nav><label><input type="radio" name="group" value="flat"${grouped ? "" : " checked"}> Flat</label><label><input type="radio" name="group" value="main"${grouped ? " checked" : ""}> By main story</label></nav>` });
   const session = state.session || {};
-  return `<div class="filter-row" data-filters>${who}${chips}${add}<span class="grow"></span><span class="muted">${grouped ? "By main story" : "Flat"} · ${items.filter((one) => one.level !== "main" && !["done", "inbox", "hold"].includes(one.stage)).length} open</span>${display}<details class="menu" data-session><summary>Hand-off</summary><p>${esc(session.text || "No hand-off yet")}</p></details><details class="menu" data-plan><summary>Plan</summary>${planHtml(state)}</details></div>`;
+  return `<div class="filter-row" data-filters>${who}${chips}${add}<span class="grow"></span><span class="muted">${grouped ? "By main story" : "Flat"} · ${items.filter((one) => one.level !== "main" && !["done", "inbox", "hold"].includes(one.stage)).length} open</span>${display}${menu({ summary: "Hand-off", data: { "data-session": "" }, body: `<p>${esc(session.text || "No hand-off yet")}</p>` })}${menu({ summary: "Plan", data: { "data-plan": "" }, body: planHtml(state) })}</div>`;
 }
 
 /** The head part: the stage cells (the filter row is its own part, under the In flight band) */
