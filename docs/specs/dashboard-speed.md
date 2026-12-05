@@ -42,4 +42,4 @@ changed part, each fetch rebuilding the state. Under a running check the page to
 
 ## Status
 
-Specced 05-12 from the owner's report and the measurements (story #659). Tests first: the commit "Tests first: #659 dashboard speed (failing)" (test/dashboard-speed-cache.test.js, test/dashboard-speed-parts.test.js). Not built.
+Specced 05-12 from the owner's report and the measurements (story #659). Tests first: the commit "Tests first: #659 dashboard speed (failing)" (test/dashboard-speed-cache.test.js, test/dashboard-speed-parts.test.js). Built 05-12: scripts/dashboard/state-cache.js, lazy Inbox and Done parts, one-pass estimates. Five old tests that read Done cards in the first page now fetch `/api/part/done` (board-redesign, board-scroll, legacy-phase6-1).

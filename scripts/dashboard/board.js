@@ -13,7 +13,7 @@ const { drawCard, cardContext } = require("./board-card");
 const { queryOf, matches, order, href } = require("./filters");
 const { headContent, filterRow } = require("./board-head");
 const { columnHeads, lanesBlock } = require("./lanes");
-const { inboxBlock, inboxOf } = require("./inbox");
+const { inboxBlock, inboxStub, inboxOf } = require("./inbox");
 const { afterMerge } = require("./after-merge");
 const { bandPart } = require("./band");
 const { flatBoard, stageTabs } = require("./board-cols");
@@ -82,20 +82,25 @@ function boardParts(state, registry, search = state.query) {
   parts["head-bare"] = boardHead(state, registry, {}, true);
   parts.inflight = bandPart(state);
   parts.filters = part("filters", filterRow(state, query));
-  parts.inbox = inboxBlock(state, { ...query, col: "inbox" });
+  // The first page holds the Inbox rows and the Done cards only when asked (?col=inbox) or loaded on opening; `lazy` draws them whole
+  const doneKeep = (item) => predicate(item) && where(item) === "done"; // a story waiting in an extension stage is not Done yet
+  const lazy = { inbox: () => inboxBlock(state, { ...query, col: "inbox" }), done: () => doneFold(state, doneKeep) };
+  parts.inbox = query.col === "inbox" ? lazy.inbox() : inboxStub(state);
+  members.inbox = [inboxOf(state).rows.map((item) => [item.id, item.updatedAt]), inboxOf(state).snoozed];
+  members.done = [state.list.items.filter((item) => item.level !== "main" && item.stage === "done" && doneKeep(item)), state.prs];
   parts.colheads = columnHeads(state, query, columns, active, where);
   parts.lanes = lanesBlock(state, query, columns, active, where, draw, predicate);
   members.lanes = state.list.items.map((item) => item.level === "main" ? [item.id, item.title, item.order, item.stage] : [item.id, item.parent, where(item), item.resolution?.kind]);
   parts["first-use"] = firstUsePanel(state);
   parts["goal-rail"] = goalRailPart(state, registry);
-  parts.done = doneFold(state, (item) => predicate(item) && where(item) === "done"); // a story waiting in an extension stage is not Done yet
+  parts.done = doneFold(state, doneKeep, true);
   parts["after-merge"] = afterMerge(state, query, selected, registry.stages.filter((stage) => stage.extension && stage.after === "merge"), where, context, draw);
   const counts = new Map(columns.map((stage) => [stage.id, state.list.items.filter((item) => item.level !== "main" && where(item) === stage.id).length]));
   parts.tabs = stageTabs(columns, counts, query);
-  return { parts, members, query, columns };
+  return { parts, members, query, columns, lazy };
 }
-function boardPage(state, registry) {
-  const { parts, query } = boardParts(state, registry);
+function boardPage(state, registry, drawn = boardParts(state, registry)) {
+  const { parts, query } = drawn;
   const board = query.group === "main" ? `${parts.colheads}${parts.lanes}` : parts["board-cols"];
   return `<div class="board-page" data-board>${parts.head}${parts.inflight}${parts.filters}<div class="board-grid" data-board-grid>${parts.tabs}<div class="board-main">${board}</div></div>`
     + `${parts["first-use"]}${parts.done}${parts["after-merge"]}${parts["col-hold"]}${drawer(state, parts.inbox)}</div>`;

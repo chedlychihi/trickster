@@ -16,7 +16,8 @@ const { typedSet } = require("../story/typed-set");
 const { openStore } = require("../story/store");
 const { esc } = require("./html");
 const { loadRegistry } = require("./registry");
-const { readState, versionOf } = require("./data");
+const { readState } = require("./data");
+const { createStateCache, versionIn } = require("./state-cache");
 const { shell, SHEETS } = require("./shell");
 const { createParts } = require("./parts");
 const { createEvents } = require("./events");
@@ -68,16 +69,26 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
   let server = null;
   // The open PRs' CI state (GitHub PR read): read at start, then every 60 s only while a stream is open
   const prs = createPrs({ root, everyMs: prsEveryMs, now });
-  const read = () => Object.assign(readState(root, { now: now() }), { prs: prs.list() });
+  // One state per change (state-cache.js); a copy per request, as the query and the PR list differ. A new PR read starts a new drawn Map.
+  const cache = createStateCache({ root, now, build: () => readState(root, { now: now() }) });
+  const read = () => {
+    const entry = cache.get(), list = prs.list();
+    if (entry.prs !== list) { entry.prs = list; entry.drawn = new Map(); }
+    return Object.assign({}, entry.state, { prs: list, drawn: entry.drawn });
+  };
   const parts = createParts({ root, config, registry });
-  const events = createEvents({ read, snapshot: parts.snapshot, boot: token, tickMs, pingMs, onOpen: prs.open, onIdle: prs.idle });
+  const events = createEvents({ read, snapshot: parts.snapshot, version: versionIn, boot: token, tickMs, pingMs, onOpen: prs.open, onIdle: prs.idle });
 
   const send = (res, status, body, type = "application/json; charset=utf-8") => {
     res.writeHead(status, { "content-type": type, "cache-control": "no-store", "x-content-type-options": "nosniff", "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'" });
     res.end(typeof body === "string" ? body : JSON.stringify(body));
   };
-  const page = (res, status, title, active, body, state) => send(res, status, shell({ title, active, body, registry, state, token, user: login, version: versionOf(state.store.dir), boot: token }), "text/html; charset=utf-8");
+  const page = (res, status, title, active, body, state) => {
+    const html = shell({ title, active, body, registry, state, token, user: login, version: versionIn(state), boot: token });
+    if (status === 200 && state.pageKey) state.drawn.set(state.pageKey, html); // the next request for this page and state is served as drawn
+    send(res, status, html, "text/html; charset=utf-8");
+  };
 
   const own = () => [`127.0.0.1:${server.address().port}`, `localhost:${server.address().port}`];
   const sameHost = (req) => own().includes(String(req.headers.host || "").toLowerCase());
@@ -102,12 +113,15 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
       res.writeHead(200, { "content-type": found.type, "cache-control": "private, max-age=3600", "x-content-type-options": "nosniff", "x-frame-options": "DENY" });
       return res.end(found.bytes);
     }
-    if (name === "api" && id === "version" && !more) return send(res, 200, { version: versionOf(state.store.dir) });
+    if (name === "api" && id === "version" && !more) return send(res, 200, { version: versionIn(state) });
     if (name === "api" && id === "part" && route.length === 3) {
       const key = more === "main" ? `main?path=${url.searchParams.get("path") || ""}` : more;
       const body = parts.drawPart(key, state, url.searchParams.get("path") || "/");
       return body === null ? send(res, 404, { error: "No such part" }) : send(res, 200, body, "text/html; charset=utf-8");
     }
+    const pageKey = `page|${login}|${url.pathname}|${url.search}`;
+    if (state.drawn.has(pageKey)) return send(res, 200, state.drawn.get(pageKey), "text/html; charset=utf-8");
+    state.pageKey = pageKey;
     let drawn;
     try { drawn = parts.drawBody(`/${route.join("/")}`, state); }
     catch (error) { return page(res, 500, "Page failed", "", `<section class="card problems"><p>The page extension failed: ${esc(String(error?.message || error).split("\n")[0])}</p></section>`, state); }
@@ -124,7 +138,7 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
       return send(res, 403, { error: `Look OK and Needs changes is the owner's: from the dashboard page only` });
     if (!/^application\/json\b/i.test(String(req.headers["content-type"] || ""))) return send(res, 415, { error: "A JSON body only" });
     const body = await readBody(req, bodyCap(parts) ?? BODY_MAX);
-    const store = readState(root, { now: now() }).store;
+    const store = openStore(root); // not a whole state read: the write drops the kept state (route)
     const acted = panelAction(store, parts, body, now()) || action(store, parts, body, now(), { ownerBar: req.headers["sec-fetch-site"] === "same-origin" && Boolean(req.headers.origin) }); // a round-cap answer is the owner's ruling: action() checks the bar under the store lock (#84 Part 0)
     if (acted) return send(res, acted.status, acted.body);
     let result = null;
@@ -144,7 +158,7 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
     if (!sameHost(req)) return send(res, 403, { error: "Open the dashboard at its own address (127.0.0.1 or localhost)" });
     if (foreignOrigin(req)) return send(res, 403, { error: "Requests from another page are refused" });
     if (req.method === "GET" || req.method === "HEAD") return get(req, res, parts, url);
-    if (req.method === "POST") return post(req, res, parts);
+    if (req.method === "POST") { cache.drop(); try { return await post(req, res, parts); } finally { cache.drop(); } } // never a kept state across a write
     return send(res, 405, { error: "Method not allowed" });
   }
 
