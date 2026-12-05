@@ -12,10 +12,9 @@ const ASK = ["Bash(trickster approve:*)", "Bash(trickster.cmd approve:*)", "Powe
   "Bash(node *trickster* approve*)", "PowerShell(node *trickster* approve*)", // the CLI through node
   "Bash(trickster setup *)", "Bash(trickster.cmd setup *)", "PowerShell(trickster setup *)", "PowerShell(trickster.cmd setup *)",
   "Bash(node *trickster* setup*)", "PowerShell(node *trickster* setup*)",
-  ...["quick", "standard", "--clear"].flatMap((word) => ["Bash", "PowerShell"].flatMap((shell) => [
-    ...["trickster", "trickster.cmd"].map((cli) => `${shell}(${cli} profile ${word}:*)`),
-    `${shell}(node *trickster* profile ${word}*)`,
-  ]))];
+  // profile: the verb asks on every call (printing too); argument text is never matched, `trickster "quick"` would slip past
+  "Bash(trickster profile:*)", "Bash(trickster.cmd profile:*)", "PowerShell(trickster profile:*)", "PowerShell(trickster.cmd profile:*)",
+  "Bash(node *trickster* profile*)", "PowerShell(node *trickster* profile*)"];
 // An agent never writes approvals or profile choices itself (file tools; git-flags guards shell write targets).
 // Edit(...) covers every file-writing tool; Claude Code never matches a Write(...) rule (REPAIRS removes the old one).
 const DENY = ["Edit(**/trickster/approvals.json)", "Edit(**/trickster/profile.json)"];

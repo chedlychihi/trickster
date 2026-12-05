@@ -30,7 +30,7 @@
 const fs = require("node:fs");
 const { loadConfig } = require("../lib/config");
 const path = require("node:path");
-const { stateDir, gitCommonDir } = require("../lib/main-checkout");
+const { stateDir, gitCommonDir, trustDir } = require("../lib/main-checkout");
 const { logCall, storyText } = require("../story/call-log");
 
 const FACT = /\bstory\s+(fact|set)\b([^\n]*)/i;
@@ -98,6 +98,17 @@ function isGitConfig(file, cwd) {
   } catch { return false; }
 }
 
+/** The trust file a Write|Edit path names: profile.json or approvals.json in the trust folder (spec check-profiles, Owner proof); null otherwise */
+function trustFile(file, cwd) {
+  try {
+    const same = (one) => (process.platform === "win32" ? one.toLowerCase() : one);
+    const full = resolved(String(file || ""), cwd);
+    const trust = trustDir(cwd);
+    if (!/^(profile|approvals)\.json$/.test(same(path.basename(full))) || !trust) return null;
+    return same(path.dirname(full)) === same(resolved(trust, cwd)) ? path.basename(full) : null;
+  } catch { return null; }
+}
+
 /** The call appended to the project's log (never in a project without trickster.config.json); never throws */
 function record(input) {
   try {
@@ -118,6 +129,11 @@ function main() {
   if (["Write", "Edit"].includes(input.tool_name)) {
     if (input.agent_id && isGitConfig(input.tool_input?.file_path, input.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd())) {
       process.stderr.write("Blocked: the git config holds Away's mode keys and end marker, the owner's: a subagent never writes .git/config.\n");
+      return 2;
+    }
+    const trust = trustFile(input.tool_input?.file_path, input.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd());
+    if (trust) { // every caller: the owner's Allow prompt proves consent, a file tool skips it
+      process.stderr.write(`Blocked: ${trust} skips git hooks or writes a trust file. Use the normal git hooks and Claude Code's Allow prompt.\n`);
       return 2;
     }
     return 0;

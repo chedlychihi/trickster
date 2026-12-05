@@ -68,5 +68,4 @@ function main(args, { cwd = process.cwd(), out = console.log, err = console.erro
   } catch (error) { err(`trickster profile: ${error.message}`); return 1; }
 }
 
-if (require.main === module) process.exitCode = main(process.argv.slice(2));
 module.exports = { main };

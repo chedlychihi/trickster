@@ -22,9 +22,9 @@ The definitions under `prGate.profiles` have these defaults; each key can be cha
 | strict | full | linux, windows | linux, windows | risky |
 
 The owner proof is Claude Code's Allow prompt, as for `trickster approve`. Setup and every update write `ask`
-rules for `trickster profile quick`, `trickster profile standard` and `trickster profile --clear` in Bash and
+rules for the `trickster profile` verb, so every call asks, printing too, in Bash and
 PowerShell, including `trickster.cmd` and node forms. The name or `--clear` must be the first argument; another
-order is a usage error. Printing (including `profile --story 123`) and `profile strict` ask nothing.
+order is a usage error. Only `bin/trickster.js` runs the command; the script has no entry of its own.
 There is no token or chat-decision proof. Agents can print or choose `strict`, even after a resumed call; any
 retained agent call in the log still counts. File-tool edits and shell writes to `profile.json` have the same guards
 as `approvals.json`.

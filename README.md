@@ -94,7 +94,7 @@ Your project keeps only its `trickster.config.json` and a gitignored `.trickster
   `--restore`): install, pin, migrate and check this clone.
 - `story` (list, add, set, show, card, plan, check, fact, watch, undo, …): the stories, their facts and job cards.
 - `check` (`--light`, `--all`, `--lane <name>`), `approve <lane>`: the local gates and lane approvals.
-- `profile [<name> | --clear] [--story <id>]`: inspect or choose `quick`, `standard`, `strict`; Claude Code's Allow prompt proves owner consent ([Checks](docs/checks.md#choosing-a-check-profile)).
+- `profile [<name> | --clear] [--story <id>]`: inspect or choose `quick`, `standard`, `strict`; every call asks Claude Code's Allow prompt, printing too ([Checks](docs/checks.md#choosing-a-check-profile)).
 - `ship`, `merge <pr>` (`--train`): sync, check, push and open a PR; the local merge gate.
 - `dashboard` (`--port`, `--restart`, `--ensure`), `runs`, `changes`, `shot <url> <out.png>`: the local dashboard, run
   history, merged work, screenshots.

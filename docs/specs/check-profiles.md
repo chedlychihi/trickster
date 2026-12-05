@@ -12,7 +12,7 @@ green before a merge.
 
 1. **Three profiles**: `quick`, `standard`, `strict`. No user-defined profiles.
 2. **Choosing** (owner, 05-12). The committed config defines the profiles and names the project's default
-   (`standard`). Each clone picks its own with `trickster profile <name>`: a per-clone setting in the state folder, no
+   (`standard`). Each clone picks its own with `trickster profile <name>`: a per-clone setting in the clone's trust folder, no
    commit and no PR, so each person chooses how they work. The owner also overrides it for one story
    (`trickster profile <name> --story <id>`). Order: story, then clone, then the config's default. Only the owner
    chooses: Claude Code asks the owner before the command runs (see "Owner proof").
@@ -87,7 +87,7 @@ green before a merge.
    strict, whatever was chosen.
 7. **Read from the base branch.** The profile definitions and the default come from the base's config, never the job
    branch's, so a branch cannot loosen its own gates. A change to them is itself strict. The clone's and the story's
-   choice live in the state folder, outside every branch; only `trickster profile` writes them and the gate reads them
+   choice live in the clone's trust folder, outside every branch; only `trickster profile` writes them and the gate reads them
    at merge time.
 8. **Fixed in every profile:** protected branches, no `--no-verify`, the secret scan, the pinned-copy SHA check, one
    story = one branch = one PR.
@@ -131,6 +131,8 @@ Both change safety gates, so both run on the risky chain.
 - Updating an older config adds the profile keys and prints what changed and how to restore it.
 
 ## Status
+
+05-12, b1 security round 2 built: ask rule on the verb, one entry, checked origin/HEAD, Write and Edit guarded; tests first: 5f6e9ef.
 
 05-12, b1 fix round built: Allow-prompt proof, guarded trust-folder state, anchored base and local-route validation; tests first: ad44656.
 
