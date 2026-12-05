@@ -33,7 +33,8 @@
       "PowerShell(git -c core.hookspath*)",
       "PowerShell(git * -c core.hooksPath*)",
       "PowerShell(git * -c core.hookspath*)",
-      "Edit(**/trickster/approvals.json)"
+      "Edit(**/trickster/approvals.json)",
+      "Edit(**/trickster/profile.json)"
     ],
     "ask": [
       "Bash(trickster approve:*)",
@@ -47,7 +48,13 @@
       "PowerShell(trickster setup *)",
       "PowerShell(trickster.cmd setup *)",
       "Bash(node *trickster* setup*)",
-      "PowerShell(node *trickster* setup*)"
+      "PowerShell(node *trickster* setup*)",
+      "Bash(trickster profile:*)",
+      "Bash(trickster.cmd profile:*)",
+      "PowerShell(trickster profile:*)",
+      "PowerShell(trickster.cmd profile:*)",
+      "Bash(node *trickster* profile*)",
+      "PowerShell(node *trickster* profile*)"
     ],
     "allow": [
       "Bash(rtk grep *)",

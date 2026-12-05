@@ -6,8 +6,10 @@ passes, so CI keeps one Ubuntu run and the local `trickster check` covers Window
 
 ## Spec values
 
-- `.github/workflows/test.yml`: the matrix runs `ubuntu-latest` only; `timeout-minutes` is 20.
-- This repo's `prGate.requiredChecks` is `["test (ubuntu-latest)"]`: a merge waits for that run.
+- 05-12 (#672): replaced. `.github/workflows/trickster-ci.yml` (generated) runs `ubuntu-latest` and `windows-latest`;
+  this repo's `prGate.requiredChecks` is `["check (ubuntu-latest)"]`. Windows is not a gate: its run is not waited
+  for, a finished red run blocks, nothing checks a local Windows run (#673). `test.yml` (Ubuntu only, the old required
+  `["test (ubuntu-latest)"]`) stays until a follow-up removes it.
 - New optional config key `runtime.shortTemp` (boolean, default false). On win32, when true,
   `trickster check`'s lanes (and its custom local check) run with `TEMP` and `TMP` set to the 8.3 short form of the temp
   folder, read through `cmd /d /s /c for %A in ("<dir>") do @echo %~sA` (an argument array, no shell string). A folder
@@ -39,8 +41,8 @@ only the names are compared; this also tightens the lane reuse). Such a head car
 ## Test plan
 
 `test/short-temp.test.js`: config accepts true and false and refuses a non-boolean; the win32 lane env gets the short
-path (compared through `fs.realpathSync.native`; skipped off win32); shortTemp off leaves the env unchanged; test.yml
-has no windows-latest and the repo config requires `test (ubuntu-latest)`.
+path (compared through `fs.realpathSync.native`; skipped off win32); shortTemp off leaves the env unchanged; the
+generated workflow (since #672) runs both systems and the repo config requires only `check (ubuntu-latest)`.
 
 Part 2, fake gh: a version-only head with a green parent merges with its required check pending, and is refused
 when any check on it is red; a non-version-only commit still waits; a parent not green waits. The risky gate accepts

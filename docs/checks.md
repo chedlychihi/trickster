@@ -110,7 +110,11 @@ changes as `profile-set` facts. Gates and the dashboard do not read these choice
   not claim `trickster-ci` or required check names. Unread workflow trees or files refuse.
 - Setup leaves an identical workflow alone and refuses a different existing file. Update rewrites only the pin in
   an otherwise generated workflow; absent or edited files are named and left alone. Links and junctions in the
-  workflow path refuse before writes. Commit workflow pin changes in a PR. This repo still uses `local`.
+  workflow path refuse before writes. Commit workflow pin changes in a PR. This repo uses `github` since #672.
+- A run that is not required is not a gate: the merge does not wait for it, but once it ends red or cancelled it
+  blocks. Ship and merge run no lane on this route, so what only the unrequired system runs (on this repo: Windows
+  path, process, shim and link code, some safety tests among them) can regress and merge unseen. Running `trickster
+  check` on that system first is a convention nothing checks (#673).
 - On the dev channel, `publish` pushes the version commit, posts no local status and calls the same wait for that
   exact new head. The parent's green checks do not certify it. GitHub ship/merge never read or write `checks.json`
   as proof, including when a workflow/config change requires the local fallback.
