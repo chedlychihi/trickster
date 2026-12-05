@@ -5,6 +5,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { shipping, read } = require("../helpers/ship");
 const { gitIn } = require("../helpers/project");
+const { commitSpec } = require("../helpers/probe-spec");
 const { openStore } = require("../../scripts/story/store");
 const { addStory, setStory, stepStory } = require("../../scripts/story/stories");
 const Facts = require("../../scripts/story/facts");
@@ -83,6 +84,7 @@ function screenStory(t, spec, card = SCREEN_CARD) {
   put("docs/specs/board.md", spec(`Targets: \`docs/specs/pictures/board-1.png@${sha}\` (owner confirmed)`));
   fs.writeFileSync(path.join(dir, "card.md"), `${card}\n`);
   assert.equal(story("add", "Board card", "--kind", "feature").status, 0);
+  commitSpec({ dir, main }, 1, { branch: "feature/a-1-board" }); // the fact below names this branch: a feature card needs its spec there (#675)
   assert.equal(story("fact", "1", "tests-written", "--force", "test setup: no tool wrote it", "--by", "test-writer", "--data", JSON.stringify({ branch: "feature/a-1-board", commit: "abc1234", failing: 2 })).status, 0);
   const saved = story("card", "save", "1", path.join(dir, "card.md")); assert.equal(saved.status, 0, saved.stderr);
   return { brief: () => story("card", "brief", "1") };
