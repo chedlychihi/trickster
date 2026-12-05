@@ -59,6 +59,21 @@
     return `/api/part/${encodeURIComponent(id)}${search}`;
   }
 
+  // A part drawn empty (data-lazy: the Inbox rows, the Done cards) is fetched when opened and left out of live refreshes until then
+  const lazyNode = (id) => Boolean(nodeOf(id)?.dataset?.lazy); // the part's own element carries it
+  kit.loadPart = async (id) => {
+    if (!lazyNode(id)) return;
+    try {
+      const res = await fetch(partUrl(id), { cache: "no-store" });
+      if (!res.ok || !lazyNode(id)) return;
+      nodeOf(id).outerHTML = await res.text();
+      kit.boardSwapped?.(id);
+      kit.drawerSwapped?.();
+    } catch { /* The next open tries again. */ }
+  };
+  document.addEventListener("click", (event) => { const one = event.target.closest?.("[data-lazy-load]"); if (one) kit.loadPart(one.dataset.lazyLoad); });
+  if (location.hash === "#inbox") kit.loadPart("inbox");
+
   async function flush(force = false) {
     if (working || !pending.size) return;
     if (!force && busy()) { showHint(); return; }
@@ -102,7 +117,7 @@
     if (pending.size) flush();
   }
   function queue(ids) {
-    for (const id of ids) if (nodeOf(id)) pending.add(id);
+    for (const id of ids) if (nodeOf(id) && !lazyNode(id)) pending.add(id);
     flush();
   }
   kit.refresh = () => queue(all());

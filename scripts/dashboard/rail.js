@@ -37,7 +37,7 @@ function firstUsePanel(state) {
 }
 
 /** keep: the board's filters (who, main story, milestone) */
-function doneFold(state, keep = () => true) {
+function doneFold(state, keep = () => true, lazy = false) {
   const repo = githubRepo(state.root || require("node:path").dirname(state.store.dir));
   const done = state.list.items.filter((item) => item.level !== "main" && item.stage === "done" && keep(item) && !require("../story/moves").oldDone(item, state.config, state.now));
   const at = (item) => Date.parse(item.doneAt || item.resolution?.at || item.updatedAt) || 0;
@@ -49,16 +49,16 @@ function doneFold(state, keep = () => true) {
     const main = mainOf(item, state.list.items), picture = (item.pictures || []).at(-1);
     return `<span data-cell>${mark}</span><span data-cell>${idPill({ id: item.id, stage: item.stage, shape: "tag" })}</span><a data-cell class="ellipsis" href="/story/${item.id}" title="${esc(item.title)}">${esc(item.title)}</a><span data-cell class="muted ellipsis">${main ? esc(main.title) : ""}</span><span data-cell>${result}</span><span data-cell class="done-thumb">${picture ? shot(picture, "After") : ""}</span><span data-cell data-time class="muted nowrap" title="${esc(ago(new Date(at(item)).toISOString(), state.now))}">${esc(ago(new Date(at(item)).toISOString(), state.now))}</span>`;
   };
-  const shippedRows = shipped.map((item) => {
+  const shippedRows = (lazy ? [] : shipped).map((item) => {
     const pr = item.resolution?.pr || item.link?.pr;
     return `<div class="done-row" data-done-row="${item.id}">${row(item, '<span class="green">✓</span>', pr ? prLink({ pr, repo, check: checkOf(item, state), ci: state.prs?.find((one) => String(one.number) === String(pr))?.ci, now: state.now }) : "")}</div>`;
   }).join("");
-  const closedRows = closed.map((item) => `<div class="done-row closed-row" data-closed-row="${item.id}">${row(item, "–", `<span class="pill" data-reason>${esc(why(item))}</span>`)}</div>`).join("");
+  const closedRows = (lazy ? [] : closed).map((item) => `<div class="done-row closed-row" data-closed-row="${item.id}">${row(item, "–", `<span class="pill" data-reason>${esc(why(item))}</span>`)}</div>`).join("");
   const closedHead = closed.length ? `<div class="closed-head" data-closed-head><b>Closed without PR</b><span class="count">${closed.length}</span><span class="muted ellipsis" data-closed-hint title="newest first · same columns, the reason in place of the PR">newest first · same columns, the reason in place of the PR</span></div>` : "";
   const segment = (id, label, n) => `<button type="button" data-done-seg="${id}" aria-pressed="${id === "all"}">${label} ${n}</button>`;
   const segs = `<span class="seg done-segs" data-done-segs>${segment("all", "All", done.length)}${segment("pr", "With PR", shipped.length)}${segment("closed", "Closed without PR", closed.length)}</span>`;
   // not a fold: a plain head, the list one box that scrolls inside (board-truth.css)
-  return part("done", `<section class="panel" data-panel="done"><div class="panel-head" data-done-head><b>Done</b><span class="count">${done.length}</span></div>${segs}<div class="panel-body"><div class="done-list" data-scroll>${shippedRows}${closedHead}${closedRows}</div></div></section>`);
+  return part("done", `<section class="panel" data-panel="done"><div class="panel-head" data-done-head><b>Done</b><span class="count">${done.length}</span></div>${segs}<div class="panel-body"><div class="done-list" data-scroll>${lazy ? `<button type="button" class="ghost" data-lazy-load="done">Show the ${done.length} done</button>` : `${shippedRows}${closedHead}${closedRows}`}</div></div></section>`).replace('data-part="done"', lazy ? 'data-part="done" data-lazy="done"' : 'data-part="done"');
 }
 
 module.exports = { firstUsePanel, firstUses, doneFold, panel };

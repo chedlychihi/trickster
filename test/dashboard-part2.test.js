@@ -113,7 +113,8 @@ test("parts: each id answers the same outerHTML as that element of the full page
     const answer = await ask(dashboard, `/api/part/${id}`);
     assert.equal(answer.status, 200, id);
     assert.ok(partOf(board, id), `the Board has data-part="${id}"`);
-    assert.equal(answer.body, partOf(board, id), id);
+    if (id === "inbox" || id === "done") assert.match(partOf(board, id), /^<div data-part="[a-z]+" data-lazy=/, `${id}: the page holds the counts, the part the rows (#659)`);
+    else assert.equal(answer.body, partOf(board, id), id);
   }
   const grouped = (await ask(dashboard, "/?group=main")).body;
   for (const id of GROUPED) {

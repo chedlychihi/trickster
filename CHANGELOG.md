@@ -5,6 +5,12 @@ version sits under the newest group its story numbers fit, or under Earlier. Tex
 
 ## 0.1.4 (dev line)
 
+Dashboard speed (#659): the server keeps one state per change (size and time of the story, fact, agent, view and config
+files, the git config and the check, codex, card and hand-off records; a POST drops it) and the parts drawn from it, so a
+repeat request, `/api/version`, a part fetch and an unchanged live tick draw nothing. The first page holds the Inbox and
+Done counts only; their rows load when opened. `storyEstimate` builds its samples once per facts array. On this repo's
+state (486 stories) the first page is 137 KB, not 848 KB, and a repeat request takes about 10 ms.
+
 CI lane approval (#656): runner trust removed; environment markers are never read and grant no approval. The
 generated workflow runs `approve --all` in `project/` before each check step. It approves every checked-out lane
 under the same guards as `approve <lane>` and prints one line per lane; every command is validated before saving,
