@@ -207,3 +207,46 @@ test("fact-guard: the trust folder comes from the file path, not the cwd: a cwd 
   }
   assert.equal(guard(p, "Write", path.join(other, ".git", "trickster", "other.json"), outside, false).status, 0, "another file in a trust folder stays allowed");
 });
+
+// --- security round 4 (S4c): one canonical name, never the typed basename ----------------------------------------------
+// Seam: trustFile(file, cwd, real) takes the realpath function (fs.realpathSync.native by default), so an alias is tested without 8.3 names.
+const { trustFile } = require(GUARD);
+
+test("trustFile: an alias whose real name is the trust file is refused (injected realpath), in any case, with a stream or dots", T, (t) => {
+  const p = profileProject(t);
+  const real = (name) => () => path.join(p.trust, name);
+  for (const name of ["profile.json", "approvals.json", "Profile.JSON", "APPROVALS.json"]) {
+    for (const typed of ["PROFIL~1.JSO", "alias.json", "PROFIL~1.JSO::$DATA", "alias.json. "]) {
+      assert.equal(trustFile(path.join(p.trust, typed), p.wt, real(name)), name.toLowerCase(), `${typed} -> ${name}`);
+    }
+  }
+  assert.equal(trustFile(path.join(p.trust, "alias.json"), p.wt, real("other.json")), null, "an alias of another file stays allowed");
+  assert.equal(trustFile(path.join(p.trust, "alias.json"), p.wt, () => { throw new Error("ENOENT"); }), null, "a missing file with another name stays allowed");
+  assert.equal(trustFile(path.join(p.trust, "profile.json::$DATA"), p.wt, () => { throw new Error("ENOENT"); }), "profile.json", "a stream path whose realpath throws keeps the typed name");
+  assert.equal(trustFile(path.join(p.wt, "alias.json"), p.wt, real("profile.json")), null, "a file outside the trust folder is never a trust file");
+});
+
+test("trustFile: a mixed-case name is refused on every platform", T, (t) => {
+  const p = profileProject(t);
+  for (const name of ["Profile.json", "PROFILE.JSON", "Approvals.Json"]) assert.equal(trustFile(path.join(p.trust, name), p.wt), name.toLowerCase());
+  assert.equal(guard(p, "Write", path.join(p.trust, "Profile.json"), p.wt, false).status, 2);
+});
+
+test("fact-guard: a real 8.3 short name of profile.json or approvals.json in the trust folder is refused (only where short names exist)", T, (t) => {
+  const p = profileProject(t);
+  if (process.platform !== "win32") return t.skip("8.3 short names exist on Windows only");
+  const short = {};
+  for (const name of ["profile.json", "approvals.json"]) {
+    fs.mkdirSync(p.trust, { recursive: true });
+    fs.writeFileSync(path.join(p.trust, name), "{}");
+    const listing = spawnSync("cmd", ["/c", "dir", "/x", p.trust], { encoding: "utf8", windowsHide: true, timeout: 30000 }).stdout || "";
+    const line = listing.split(/\r?\n/).find((one) => one.toLowerCase().endsWith(` ${name}`));
+    const found = line && /\s([^\s]+~\d[^\s]*)\s+\S+$/.exec(line);
+    if (found) short[name] = found[1];
+  }
+  if (!Object.keys(short).length) return t.skip("this volume creates no 8.3 short names (dir /x lists none)");
+  for (const [name, alias] of Object.entries(short)) {
+    const done = guard(p, "Write", path.join(p.trust, alias), p.wt, false);
+    assert.equal(done.status, 2, `${name} as ${alias}: ${done.stderr}`);
+  }
+});
