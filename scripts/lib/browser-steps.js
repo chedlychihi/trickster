@@ -8,7 +8,7 @@ const SETTLE_MS = 150; // after each click or key
 const NAMED = { Escape: [27, "Escape"], Enter: [13, "Enter"], Space: [32, "Space"], Tab: [9, "Tab"],
   ArrowUp: [38, "ArrowUp"], ArrowDown: [40, "ArrowDown"], ArrowLeft: [37, "ArrowLeft"], ArrowRight: [39, "ArrowRight"] };
 const isChar = (key) => typeof key === "string" && /^[^\x00-\x1f\x7f]$/u.test(key);
-const isKey = (key) => Object.hasOwn(NAMED, key) || isChar(key);
+const isKey = (key) => typeof key === "string" && (Object.hasOwn(NAMED, key) || isChar(key));
 const KINDS = ["click", "key", "waitMs"];
 
 /** Problems of one step, "<at>: <problem>" */

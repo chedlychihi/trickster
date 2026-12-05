@@ -151,3 +151,11 @@ test("shoot.js: steps arrive over IPC, never in argv; a failed page is null with
   assert.match(Buffer.from(message.pictures[2], "base64").subarray(8).toString(), /^captured http:\/\/127\.0\.0\.1:9\/c h=\d+$/, "a page with steps goes over the pipe");
   await stopped(fake);
 });
+
+test("shot --steps: a page taller than the cap is cut at 20000 px and says so on stderr", (t) => {
+  const { work, env } = setup(t, { height: 25000 });
+  const run = shot(work, env, [URL, "board.png", "--steps", stepsFile(work, [{ waitMs: 0 }])]);
+  assert.equal(run.status, 0, run.stderr + run.stdout);
+  assert.match(run.stderr, /20000/);
+  assert.match(fs.readFileSync(path.join(work, "board.png")).subarray(8).toString(), /h=20000$/);
+});

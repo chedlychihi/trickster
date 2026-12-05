@@ -38,7 +38,7 @@ Open questions: none.
    - At most 20 steps per page; a selector is at most 200 characters. After each click or key the shooter waits 150 ms.
 2. The selector is passed as a JSON string to `document.querySelector`; no step value is ever run as script.
 3. A page with at least one step is pictured in one DevTools session: navigate, run the steps, measure the height
-   (today's rule and cap), set it, `Page.captureScreenshot`. A page with no `steps` or `steps: []` keeps today's path
+   (today's rule and cap), set it, bring the page to front, `Page.captureScreenshot`. A page with no `steps` or `steps: []` keeps today's path
    (height measured, then the `--screenshot` run).
 4. A step that fails fails that page only, naming the step: `step 2 (click "[data-x]"): no element`, or
    `: invalid selector`. `trickster shot` exits 1. In the lane the shooter answers `pictures[at] = null` with
@@ -124,4 +124,4 @@ Spec written 05-12 (story #670, branch `feature/a-670-picture-steps`), from the 
 Spec review round 1 (05-12): 7 findings folded in (this repo's lane moved to a follow-up; the picture path after
 steps; the config rule; the readers of `pages`; steps over IPC; the runner's calls; a failed page). Next: tests first.
 Tests first: the commit "Tests first: #670 picture steps (failing)" (48 tests, all failing for the missing feature).
-Tests first: 2923a83. Built 05-12: browser-steps.js, config-pages.js, shot, shoot.js, the lane. The journey tests cannot pass as written (see the build report): they serve the page from the test's own process and then block it with spawnSync.
+Review round 1 (05-12): key type, cap note. Tests first: 2923a83. Built 05-12: browser-steps.js, config-pages.js, shot, shoot.js, the lane. The journey tests cannot pass as written (see the build report): they serve the page from the test's own process and then block it with spawnSync.

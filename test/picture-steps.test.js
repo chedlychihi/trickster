@@ -166,3 +166,20 @@ test("docs: ui.reference.pages pairs with a screenshot page by its path, not by 
     assert.match(text, /pair(?:s|ed) by (?:the entry's )?path/, file);
   }
 });
+
+// ---------- Review round 1: a step's values have the right types
+
+const WRONG_TYPES = [
+  ["a key that is an array", { key: ["Escape"] }],
+  ["a key that is a number", { key: 5 }],
+  ["a key object whose toString says Escape", { key: { toString() { return "Escape"; } } }],
+  ["a click selector that is no string", { click: ["a"] }],
+  ["a ctrl that is no boolean", { key: "a", ctrl: "yes" }],
+  ["a shift that is no boolean", { key: "a", shift: 1 }],
+];
+for (const [name, step] of WRONG_TYPES) {
+  test(`validateSteps and the config check refuse ${name}`, () => {
+    assert.equal(lib("lib", "browser-steps").validateSteps([step], "steps").length, 1);
+    assert.ok(errorsOf([{ path: "/", steps: [step] }]).some((error) => error.startsWith(`${PAGES}[0].steps[0]`)));
+  });
+}

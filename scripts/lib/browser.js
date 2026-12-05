@@ -115,11 +115,12 @@ function devtoolsHeight(child, state, url, width, waitMs, shoot) {
     if (!(Number(result?.value) > 0)) throw new Error(`no height (${JSON.stringify(result?.value)})`);
     const height = Math.min(MAX_HEIGHT, Math.ceil(Number(result.value)));
     if (!shoot) return height;
+    const capped = Number(result.value) > MAX_HEIGHT;
     const forced = shoot.height || height;
     await send("Emulation.setDeviceMetricsOverride", { width, height: forced, deviceScaleFactor: 1, mobile: false }, sessionId);
     await send("Page.bringToFront", {}, sessionId); // a background tab gives no frame to capture
     const { data } = await send("Page.captureScreenshot", { format: "png" }, sessionId);
-    return { height: forced, data };
+    return { height: forced, data, capped: capped && !shoot.height };
   })();
   return Promise.race([steps, stop]).finally(() => clearTimeout(timer));
 }
@@ -144,7 +145,7 @@ async function stepShot(browser, url, target, { width, height, env, waitMs, step
     if (failed) return { error: `the browser did not start (${browser.file}): ${failed.message}` };
     fs.rmSync(target, { force: true });
     fs.writeFileSync(target, Buffer.from(value.data, "base64"));
-    return { path: target };
+    return { path: target, note: value.capped ? `the page is taller than ${MAX_HEIGHT} px: the picture is cut there` : undefined };
   } catch (error) { return { error: error.message }; }
 }
 
