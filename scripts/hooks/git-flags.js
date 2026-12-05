@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// PreToolUse (Bash / PowerShell): refuse hook skips, gh's own PR merge and approvals-file writes, never message or file contents.
+// PreToolUse (Bash / PowerShell): refuse hook skips, gh's own PR merge and trust-file writes, never message or file contents.
 // parse keeps quoted words and shell commands apart; its opt-in redirect tokens retain the operator's meaning.
 // #391 redesign (docs/specs/git-flags-nested.md): a guarded command reached through a runner is refused, never unwrapped
 // (git-flags-nest.js); substitution bodies get the plain checks level by level; one time budget, over it refuses.
@@ -7,7 +7,7 @@
 const START = performance.now(); // #391: the check's time budget counts from here, the first statement
 const fs = require("node:fs");
 const { parse } = require("./shell-traps");
-const { UNCLEAR, TOO_COMPLEX, PREFIXES, POWERSHELL, RUNNERS, GLOBAL_VALUES, OUTPUT, SETUP, approvals, clock, program, plain, pastOptions, rawRefusal, tick, unwrapAt, writeTarget } = require("./git-flags-parse");
+const { UNCLEAR, TOO_COMPLEX, PREFIXES, POWERSHELL, RUNNERS, GLOBAL_VALUES, OUTPUT, SETUP, trustFile, clock, program, plain, pastOptions, rawRefusal, tick, unwrapAt, writeTarget } = require("./git-flags-parse");
 const { ENCODED, nesting } = require("./git-flags-nest");
 const { REF_WRITE, ghRefWrite, storyPush } = require("./story-refs");
 clock.start = START;
@@ -117,7 +117,7 @@ function refusal(command, inherited = new Set(), agent = false, powershell = fal
       const word = item.words[i];
       if (word.redirect) {
         const target = item.words[++i]?.text;
-        if (approvals(target)) return target;
+        if (trustFile(target)) return target;
       } else if (word.text !== "{" && word.text !== "}") words.push(word.text); // a script block's braces
     }
     if (words[0]?.startsWith("{")) words[0] = words[0].slice(1); // glued braces: `{gh pr merge 1}`
@@ -187,7 +187,7 @@ const MESSAGES = {
 function message(reason) {
   if (reason.failed) return `git-flags: the check failed (${reason.failed}); split the command`;
   if (reason.word) return `git-flags: ${reason.word} reached through ${reason.runner} can't be checked; run it as a plain command: ${reason.plain || reason.word} …`;
-  return MESSAGES[reason] || `Blocked: ${reason} skips git hooks or writes the approvals file. Use the normal git hooks and the chat approval step.`;
+  return MESSAGES[reason] || `Blocked: ${reason} skips git hooks or writes a trust file. Use the normal git hooks and Claude Code's Allow prompt.`;
 }
 
 /** A saved rule never includes the nested command, a target path, or a parser exception's text. */
@@ -196,7 +196,7 @@ function savedRule(reason) {
   if (reason.word) return "a guarded command reached through a runner cannot be checked; run it as a plain command";
   if (MESSAGES[reason]) return MESSAGES[reason];
   return ["--no-verify", "-n", "core.hooksPath", "GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT"].includes(reason)
-    ? `${reason} skips git hooks; use the normal git hooks` : "approval-file writes require the chat approval step";
+    ? `${reason} skips git hooks; use the normal git hooks` : "trust-file writes require Claude Code's Allow prompt";
 }
 
 /** The first refusal of the line's readings: the nesting rule first, then the plain checks on the line and on each
