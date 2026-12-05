@@ -20,7 +20,7 @@ async function opened(t, id = PANEL, options) {
 }
 const panelFor = async (dashboard, id) => panelOf(await storyPage(dashboard, id), id);
 const MARKS = [["head", 'class="panel-head'], ["title", "<h2"], ["chips", 'data-ui="chip"'], ["stepper", "data-stepper"], ["next", "data-panel-next"],
-  ["answer", "data-asking"], ["done when", "data-done-when"], ["steps", "data-steps"], ["details", "<h3>Details</h3>"], ["move log", "data-move-log"],
+  ["answer", "data-asking"], ["done when", "data-done-when"], ["steps", "data-steps"], ["details", "data-details"], ["move log", "data-move-log"],
   ["log", "data-log"], ["pr", "data-pr-check"], ["hand-off", "data-handoff="], ["pictures", "data-pictures"], ["note", "data-note"],
   ["estimate", "data-estimate"], ["technical", "data-technical"]];
 
