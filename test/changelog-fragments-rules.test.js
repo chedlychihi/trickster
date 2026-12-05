@@ -81,15 +81,17 @@ test("8b. the config key refuses a folder outside the repository and a wrong typ
   assert.equal(loadConfig(ok.main).changelog.fragments, "docs/changes");
 });
 
+// a junction is removed with rmdir on Windows; elsewhere the same call makes a symlink, removed with unlink
+const unlink = (link) => { try { fs.rmdirSync(link); } catch { try { fs.unlinkSync(link); } catch { /* already gone */ } } };
 test("8c. a folder that is a junction out of the repository, or a missing folder under one, is refused (real path)", (t) => {
   const { loadConfig, ConfigError } = mod("scripts", "lib", "config.js");
   const target = fs.mkdtempSync(path.join(os.tmpdir(), "fragments out é "));
   const links = [];
-  t.after(() => { for (const link of links) try { fs.rmdirSync(link); } catch { /* already gone */ } try { fs.rmSync(target, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
+  t.after(() => { for (const link of links) unlink(link); try { fs.rmSync(target, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
   for (const folder of ["linked", "linked/new"]) {
     const p = project(t, { config: minimalConfig({ changelog: { fragments: folder } }) });
     if (!links.length || !fs.existsSync(path.join(p.main, "linked"))) { const link = path.join(p.main, "linked"); fs.symlinkSync(target, link, "junction"); links.push(link); }
     assert.throws(() => loadConfig(p.main), (error) => error instanceof ConfigError && /changelog\.fragments/.test(error.message), folder);
-    fs.rmdirSync(path.join(p.main, "linked")); links.pop();
+    unlink(path.join(p.main, "linked")); links.pop();
   }
 });
