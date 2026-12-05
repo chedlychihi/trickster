@@ -67,11 +67,6 @@ the ready PRs. Modes (say the word to switch):
 
 ### Examples
 
-- Inspect your check profile with `trickster profile`; choose `trickster profile strict` for this clone, or add
-  `--story 123` for one story. `trickster profile --clear` restores the project default; add `--story 123` to clear
-  only that override. A looser choice needs your matching chat message within ten minutes or `--token <t>` from the
-  dashboard. `quick` requires `prGate.ci: "github"`. Choices are saved now; gates will use them in a later part.
-  See [Checks](docs/checks.md#choosing-a-check-profile) for defaults and owner proof.
 - "Add a CSV export to the report page": a feature story, spec Q&A, failing tests, build, review, ship.
 - "Fix: the login form accepts an empty password": a short spec, one failing regression test, then the fix.
 - "Where do things stand?" (or `/trickster:where`): the stories in flight and what needs you; the dashboard shows the
@@ -99,7 +94,7 @@ Your project keeps only its `trickster.config.json` and a gitignored `.trickster
   `--restore`): install, pin, migrate and check this clone.
 - `story` (list, add, set, show, card, plan, check, fact, watch, undo, …): the stories, their facts and job cards.
 - `check` (`--light`, `--all`, `--lane <name>`), `approve <lane>`: the local gates and lane approvals.
-- `profile [<name>] [--story <id>] [--clear] [--token <t>]`: inspect or choose `quick`, `standard`, `strict`.
+- `profile [<name>] [--story <id>] [--clear] [--token <t>]`: inspect or choose `quick`, `standard`, `strict` ([Checks](docs/checks.md#choosing-a-check-profile)).
 - `ship`, `merge <pr>` (`--train`): sync, check, push and open a PR; the local merge gate.
 - `dashboard` (`--port`, `--restart`, `--ensure`), `runs`, `changes`, `shot <url> <out.png>`: the local dashboard, run
   history, merged work, screenshots.
