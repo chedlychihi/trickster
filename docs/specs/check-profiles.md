@@ -14,8 +14,8 @@ green before a merge.
 2. **Choosing** (owner, 05-12). The committed config defines the profiles and names the project's default
    (`standard`). Each clone picks its own with `trickster profile <name>`: a per-clone setting in the state folder, no
    commit and no PR, so each person chooses how they work. The owner also overrides it for one story
-   (`trickster profile <name> --story <id>`, or by saying "quick"). Order: story, then clone, then the config's
-   default. Only the owner chooses: a hook refuses an agent's choice, for the clone and for a story.
+   (`trickster profile <name> --story <id>`). Order: story, then clone, then the config's default. Only the owner
+   chooses: Claude Code asks the owner before the command runs (see "Owner proof").
 3. **Knobs per profile**, each editable in the project config:
    - local run: `full`, `affected` or `none`;
    - CI: off, or the systems that run (`linux`, `windows`) and which of them are required;
@@ -34,21 +34,26 @@ green before a merge.
 
 ### Part (b) after spec review (owner, 05-12)
 
-- **Owner proof.** A stricter choice needs no proof (anyone, agents too). A choice looser than the config's default
-  needs one of two proofs: the dashboard's start token (the dashboard has a profile switch), or the owner's own chat
-  message naming the profile ("quick", "profile quick for #123"), read by the prompt hook, which writes an owner
-  `decision` entry; `trickster profile` then accepts within 10 minutes of it. Without proof `trickster profile`
-  refuses and says how. The hook refuses a subagent's call and any shell write to the profile file. A git user name
-  is never proof.
-- **State.** `<stateDir>/profile.json` = `{ clone, stories: { <id>: { profile, at, by } } }`, shared by the clone's
+- **Owner proof** (owner 05-12, after the security review: a chat-decision file and the dashboard token are both
+  forgeable by an agent with the owner's shell). The proof is Claude Code's own Allow prompt, as for
+  `trickster approve`: setup and update write `ask` permission rules for `trickster profile quick`,
+  `trickster profile standard` and `trickster profile --clear` (Bash and PowerShell, `trickster` and `trickster.cmd`),
+  and a `deny` rule for editing the profile file. So the name or `--clear` is the first argument; any other order is
+  a usage error. Printing and `trickster profile strict` ask nothing (anyone, agents too). The command still refuses
+  a subagent's call that is not a print or `strict`. No `--token`, no decision file, no chat parsing. The dashboard
+  switch (b3) writes the choice from the server itself, behind its start token.
+- **State.** `<trustDir>/profile.json` (the clone's trust folder, next to `approvals.json`, under the same guards) =
+  `{ clone, stories: { <id>: { profile, at, by } } }`, shared by the clone's
   worktrees, never in a branch, written only by `trickster profile` (atomic). An unknown name or story id is refused;
   `--clear [--story <id>]` removes a choice. A story's override ends when its story merges. Every change writes a
   `profile-set` fact (by, from, to, story), shown by check and merge.
 - **Effective profile** = the story's choice, else the clone's, else the base's default, worked out at merge on the
-  final diff (after the base merge); forced strict then only raises it. The owner's chat proof for a clone-wide choice
-  is an entry in `<stateDir>/profile-decisions.jsonl`; the dashboard proof is `--token`. The hook lets an agent run
-  `trickster profile` only to print or to name `strict`; the command judges the rest. A choice loosened after a green run never reuses a
-  stricter run's verdict silently.
+  final diff (after the base merge); forced strict then only raises it. A story id with no override
+  falls back to the clone's choice. The base is never named by the job branch: `trickster profile` takes the base's name
+  from the remote's default branch (`origin/HEAD`), else from the main checkout's config, never from a worktree's
+  branch config; the gates (b2) take it from the PR, as the merge gate does. A branch that names itself as base
+  changes nothing. A choice loosened after a green run
+  never reuses a stricter run's verdict silently.
 - **One source per key.** `prGate.ci` stays the only route switch; the profile's CI knob is `runs` and `required`,
   both within the generated names. The effective required list is the profile's `required` plus
   `prGate.requiredChecks`, which keeps only a project's extra names. With `prGate.ci: "local"` the CI knob is ignored.
@@ -126,6 +131,9 @@ Both change safety gates, so both run on the risky chain.
 Specced 03-12 from the owner's Q&A. 05-12: values 2, 3, 4 and 7 changed by the owner (per-clone setting plus per-story
 override; both CI systems run, one required). Part (b) is built first, in parallel with #656 (CI runs the tests); part
 (a) shrinks to "an approval survives a docs-only commit" (#651 already re-runs only the lanes that changed).
+
+05-12, security review of b1: the chat-decision file and `--token` proofs were forgeable; owner: the proof is the Allow
+prompt, the state moves to the trust folder (fix round, tests first).
 
 Part b1 built: profile keys, migration step 9, `trickster profile`, owner proof and the effective rule; tests first:
 9170bea. Choices are saved per clone or story; agents can print or choose strict. No gate or dashboard reads the
