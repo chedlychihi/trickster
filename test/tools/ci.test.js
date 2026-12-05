@@ -1,27 +1,28 @@
-// trickster's own CI (owner 02-12: the repo is public, Actions minutes are free): the workflow runs on every PR and
-// by hand, on Ubuntu and Windows, Node 22, no secrets; a new run cancels the one it replaces. The local merge gate
-// still decides until #445 (CLAUDE.md, "Checks and CI minutes").
+// trickster's own CI (#672, the GitHub route): the generated trickster-ci workflow runs trickster check on every PR,
+// by hand and nightly, on Ubuntu and Windows, Node 22, no secrets; a new run cancels the one it replaces. The Ubuntu
+// run is required, Windows does not block yet (CLAUDE.md, "Checks and CI minutes").
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
 const ROOT = path.join(__dirname, "..", "..");
-const FILE = path.join(ROOT, ".github", "workflows", "test.yml");
+const FILE = path.join(ROOT, ".github", "workflows", "trickster-ci.yml");
 
-test("the CI workflow runs npm test on every PR and by hand, on Ubuntu and Windows, Node 22, no secrets", () => {
-  assert.ok(fs.existsSync(FILE), "no .github/workflows/test.yml");
+test("the CI workflow runs trickster check on every PR, by hand and nightly, on Ubuntu and Windows, Node 22, no secrets", () => {
+  assert.ok(fs.existsSync(FILE), "no .github/workflows/trickster-ci.yml");
   const yml = fs.readFileSync(FILE, "utf8");
   assert.match(yml, /^\s*pull_request:/m, "every PR runs CI");
   assert.match(yml, /^\s*workflow_dispatch:/m);
-  assert.doesNotMatch(yml, /pull_request_target|^\s*(push|schedule):/m, "never pull_request_target: a PR's code never gets the base's token");
-  assert.match(yml, /os:\s*\[\s*ubuntu-latest\s*\]/);
-  assert.match(yml, /fail-fast:\s*false/, "the one system reports");
+  assert.match(yml, /^\s*schedule:/m, "a nightly run");
+  assert.doesNotMatch(yml, /pull_request_target|^\s*push:/m, "never pull_request_target: a PR's code never gets the base's token");
+  assert.match(yml, /os:\s*\[\s*ubuntu-latest,\s*windows-latest\s*\]/);
+  assert.match(yml, /fail-fast:\s*false/, "each system reports on its own");
   assert.match(yml, /persist-credentials:\s*false/, "the checkout keeps no token for later steps");
   assert.doesNotMatch(fs.readFileSync(path.join(ROOT, "README.md"), "utf8"), /runs only by hand/, "README follows the workflow");
   assert.match(yml, /runs-on:\s*\$\{\{\s*matrix\.os\s*\}\}/);
   assert.match(yml, /node-version:\s*["']?22["']?/);
-  assert.match(yml, /run:\s*npm test/);
+  assert.match(yml, /run:\s*node \.\.\/pin\/bin\/trickster\.js check --no-post/);
   assert.doesNotMatch(yml, /secrets\./, "no secrets");
   assert.match(yml, /permissions:\s*\r?\n\s*contents:\s*read/, "read-only token");
 });
@@ -67,18 +68,19 @@ test("the source fixture cleanup retries and never throws when Windows holds its
   assert.equal(options.retryDelay, 200);
 });
 
-test("every action is pinned to a full commit SHA, its version in a comment", () => {
+test("every action is pinned to a full commit SHA", () => {
   const uses = fs.readFileSync(FILE, "utf8").split(/\r?\n/).filter((line) => /^\s*-?\s*uses:/.test(line));
   assert.ok(uses.length >= 2);
-  for (const line of uses) assert.match(line, /uses:\s*[\w-]+\/[\w-]+@[0-9a-f]{40}\s+#\s*v\d+/, line);
+  for (const line of uses) assert.match(line, /uses:\s*[\w-]+\/[\w-]+@[0-9a-f]{40}\s*$/, line);
 });
 
-test("CLAUDE.md for developing trickster: under the 8 KB cap, naming the local gate and CI on every PR", () => {
+test("CLAUDE.md for developing trickster: under the 8 KB cap, naming the GitHub CI route and the local check", () => {
   const file = path.join(ROOT, "CLAUDE.md");
   assert.ok(fs.existsSync(file), "no CLAUDE.md");
   const text = fs.readFileSync(file, "utf8");
   assert.ok(Buffer.byteLength(text) <= 8 * 1024, "CLAUDE.md is read by every session");
   assert.match(text, /8\.3 short path/);
-  assert.match(text, /Ubuntu only on every PR/);
+  assert.match(text, /trickster-ci/);
+  assert.match(text, /Ubuntu run/);
   assert.match(text, /Tests first/);
 });
