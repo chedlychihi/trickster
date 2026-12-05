@@ -181,3 +181,29 @@ test("fact-guard: a Write of another file named profile.json, outside the trust 
     for (const agent of [false, true]) assert.equal(guard(p, "Write", file, p.wt, agent).status, 0, `${agent ? "subagent " : ""}${file}`);
   }
 });
+
+// --- security round 3 (S4a, S4b): stream and trailing-dot names, the trust folder found from the file path alone ----------
+test("fact-guard: an NTFS stream or a trailing dot or space on the trust file's name is refused like the plain name", T, (t) => {
+  const p = profileProject(t);
+  for (const name of ["profile.json", "approvals.json"]) for (const suffix of ["::$DATA", ":stream", ":x:$DATA", ".", "..", " ", ". ", "::$DATA."]) {
+    for (const agent of [false, true]) {
+      const done = guard(p, "Write", path.join(p.trust, name + suffix), p.wt, agent);
+      assert.equal(done.status, 2, `${agent ? "subagent " : ""}${name}${JSON.stringify(suffix)}: ${done.stderr}`);
+      assert.match(done.stderr, /skips git hooks or writes a trust file/);
+    }
+  }
+});
+
+test("fact-guard: the trust folder comes from the file path, not the cwd: a cwd outside git or in another repo still refuses", T, (t) => {
+  const p = profileProject(t);
+  const outside = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "ünï outside "));
+  t.after(() => fs.rmSync(outside, { recursive: true, force: true, maxRetries: 5 }));
+  const other = path.join(outside, "other repo");
+  fs.mkdirSync(other);
+  assert.equal(spawnSync("git", ["init", "-q"], { cwd: other, windowsHide: true }).status, 0);
+  for (const name of ["profile.json", "approvals.json"]) for (const cwd of [outside, other]) for (const agent of [false, true]) {
+    const done = guard(p, "Write", path.join(p.trust, name), cwd, agent);
+    assert.equal(done.status, 2, `${agent ? "subagent " : ""}${name} from ${cwd}: ${done.stderr}`);
+  }
+  assert.equal(guard(p, "Write", path.join(other, ".git", "trickster", "other.json"), outside, false).status, 0, "another file in a trust folder stays allowed");
+});
