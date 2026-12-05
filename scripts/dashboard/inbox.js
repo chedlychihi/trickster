@@ -3,6 +3,7 @@ const { esc, part } = require("./html");
 const { stageGlyph } = require("./stages");
 const { mainsOf, href } = require("./filters");
 const { inFlight, capOf } = require("../story/mains");
+const { pill, chip, button } = require("./ui");
 function inboxOf(state) {
   const all = state.list.items.filter((one) => one.stage === "inbox" && one.level !== "main");
   const rows = all.filter((one) => !(one.snoozeUntil && Date.parse(one.snoozeUntil) > state.now) && !(one.snoozeOn && (() => {
@@ -29,13 +30,13 @@ function triageForms(item, state) {
     snooze: `<label>Until <input name="until" type="date" min="${tomorrow}"></label><label>or Until # <input name="on" type="number" min="1"></label>` };
   return Object.entries(fields).map(([exit, body]) => `<form class="inline-box row" data-triage-form="${item.id}" data-exit="${exit}" data-expect="${esc(item.updatedAt)}" hidden>${body}<span class="grow"></span><button class="primary">${exit === "duplicate" ? "Merge" : exit[0].toUpperCase() + exit.slice(1)}</button><button type="button" data-inline-cancel>Cancel</button></form>`).join("");
 }
-const inboxHead = ({ n, staleN, snoozed }) => `<div class="row"><h2>${stageGlyph("inbox")} Inbox · ${n}${staleN ? ` <span class="amber">· ${staleN} stale</span>` : ""}</h2><span class="grow"></span>${snoozed ? `<span class="faint">${snoozed} snoozed</span>` : ""}</div>`;
+const inboxHead = ({ n, staleN, snoozed }) => `<div class="row"><h2>${stageGlyph("inbox")} Inbox · ${n}${staleN ? ` ${pill({ text: `${staleN} stale`, status: "amber" })}` : ""}</h2><span class="grow"></span>${snoozed ? `<span class="faint">${snoozed} snoozed</span>` : ""}</div>`;
 /** The first page's Inbox: counts and an empty container; the rows come when the drawer opens (assets/live.js loadPart, /api/part/inbox) */
 function inboxStub(state) {
   return part("inbox", `<section class="inbox-strip" data-inbox>${inboxHead(inboxOf(state))}<p class="empty" data-lazy-load="inbox">Loading the Inbox…</p></section>`).replace('data-part="inbox"', 'data-part="inbox" data-lazy="inbox"');
 }
 function inboxBlock(state, query) {
   const { rows, stale, n, snoozed, staleN } = inboxOf(state);
-  return part("inbox", `<section class="inbox-strip" data-inbox>${inboxHead({ n, staleN, snoozed })}${rows.slice(0, query.col === "inbox" ? n : 5).map((item) => `<div class="inbox-row" data-inbox-item="${item.id}" data-updated="${esc(item.updatedAt)}"><div class="row"><a class="id-pill" href="/story/${item.id}">${stageGlyph("inbox")} #${item.id}</a><span class="ellipsis">${esc(item.title)}</span><span class="grow"></span>${item.parent ? `<span class="faint">from <a href="/story/${item.parent}">#${item.parent}</a></span>` : ""}<span class="faint">${Math.floor((state.now - Date.parse(item.touchedAt)) / 86400000)} d</span>${stale(item) ? '<span class="stale-badge">stale</span>' : ""}${["accept", "duplicate", "decline", "snooze"].map((exit) => `<button data-triage="${exit}">${exit[0].toUpperCase() + exit.slice(1)}</button>`).join("")}</div>${triageForms(item, state)}</div>`).join("") || '<p class="empty">Inbox empty</p>'}${n > 5 && query.col !== "inbox" ? `<a href="${esc(href(query, "col", "inbox"))}">Show all ${n}</a>` : ""}</section>`);
+  return part("inbox", `<section class="inbox-strip" data-inbox>${inboxHead({ n, staleN, snoozed })}${rows.slice(0, query.col === "inbox" ? n : 5).map((item) => `<div class="inbox-row" data-inbox-item="${item.id}" data-updated="${esc(item.updatedAt)}"><div class="row"><a class="id-pill" href="/story/${item.id}">${stageGlyph("inbox")} #${item.id}</a><span class="ellipsis">${esc(item.title)}</span><span class="grow"></span>${item.parent ? `<span class="faint">from <a href="/story/${item.parent}">#${item.parent}</a></span>` : ""}<span class="faint">${Math.floor((state.now - Date.parse(item.touchedAt)) / 86400000)} d</span>${stale(item) ? chip({ text: "stale", tone: "amber" }) : ""}${["accept", "duplicate", "decline", "snooze"].map((exit) => button({ label: exit[0].toUpperCase() + exit.slice(1), small: true, kind: exit === "accept" ? "primary" : "plain", data: { "data-triage": exit } })).join("")}</div>${triageForms(item, state)}</div>`).join("") || '<p class="empty">Inbox empty</p>'}${n > 5 && query.col !== "inbox" ? `<a href="${esc(href(query, "col", "inbox"))}">Show all ${n}</a>` : ""}</section>`);
 }
 module.exports = { inboxOf, inboxBlock, inboxStub, mainOptions };

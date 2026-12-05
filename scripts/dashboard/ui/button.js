@@ -1,0 +1,16 @@
+// The button component (#406 part 5): a <button>, or a link with an href. `data` is an object of full data-* names; `hint` is a key hint (<kbd>).
+const { esc, icon: drawIcon, ICON_NAMES } = require("../html");
+const { dataAttrs } = require("./data-attrs");
+
+const KINDS = Object.freeze({ plain: 1, primary: 1 });
+const TONES = Object.freeze({ none: 1, red: 1 });
+const known = (list, value, fallback) => (typeof value === "string" && Object.hasOwn(list, value) ? value : fallback);
+
+function button({ label, icon, kind, tone, small, href, data, hint, disabled } = {}) {
+  const glyph = typeof icon === "string" && ICON_NAMES.includes(icon);
+  const attrs = ` data-ui="button" data-kind="${known(KINDS, kind, "plain")}" data-tone="${known(TONES, tone, "none")}" data-small="${small === true}"${glyph ? ` data-icon="${icon}"` : ""}${dataAttrs(data)}`;
+  const body = `${glyph ? drawIcon(icon, 14) : ""}${esc(label)}${hint ? ` <kbd>${esc(hint)}</kbd>` : ""}`;
+  return href ? `<a${attrs} href="${esc(href)}">${body}</a>` : `<button type="button"${attrs}${disabled ? " disabled" : ""}>${body}</button>`;
+}
+
+module.exports = { button, KINDS, TONES };

@@ -8,7 +8,7 @@ const { isOwner } = require("../lib/workflow-mode");
 const { boardHead, goalRailPart, needsYou } = require("./board");
 const { isRunning } = require("./run-rows");
 const { topBar } = require("./topbar");
-const { dot } = require("./ui");
+const { dot, pill } = require("./ui");
 
 // The served style sheets in page order: the old sheets, then ui.css and ui-pages.css (server.js serves each)
 const SHEETS = ["look.css", "board.css", "board-truth.css", "panel.css", "ui.css", "ui-pages.css"];
@@ -54,7 +54,7 @@ function navCounts(state, registry, active = "/") {
     "/codex": ["codex", (state.jobs || []).filter((job) => ["running", "done"].includes(job.state)).length], "/#inbox": ["inbox", require("./inbox").inboxOf(state).n] };
   const links = (items) => items.map((page) => {
     const [kind, count] = counts[page.path] || [];
-    const badge = count ? `<span class="nav-count" data-count="${kind}"${kind === "checks" ? ` aria-label="${red ? "Red checks" : "Checks running"}"` : ""}>${kind === "checks" ? dot({ status: red ? "red" : "running", title: red ? "Red checks" : "Checks running" }) : count}</span>` : "";
+    const badge = count ? `<span class="nav-count" data-count="${kind}"${kind === "checks" ? ` aria-label="${red ? "Red checks" : "Checks running"}"` : ""}>${kind === "checks" ? dot({ status: red ? "red" : "running", title: red ? "Red checks" : "Checks running" }) : ""}${pill({ text: count, status: kind === "checks" ? (red ? "red" : "running") : "faint" })}</span>` : "";
     return `<a class="nav${page.path === active ? " on" : ""}${page.wide ? " wide" : ""}" href="${esc(page.path)}"${page.inbox ? " data-inbox-open" : ""}>${icon(page.icon)} ${esc(page.label)}${badge}</a>`;
   }).join("");
   return part("nav-counts", `${links(main)}${links(more)}`);

@@ -1,9 +1,10 @@
 // Card signals use the same context in lanes, Flat, After merge and On hold.
 const { esc, shortTitle, briefOf, checkOf } = require("./html");
 const { clip } = require("../story/text");
-const { dot, idPill, prLink } = require("./ui");
+const { dot, idPill, prLink, chip } = require("./ui");
 const { codexOf } = require("./filters");
-const { roleColour, tagColour } = require("./roles");
+const legacy = require("./list-card-chips");
+const { roleTone, tagColour } = require("./roles");
 const { laneDot, minutes, elapsed, heldByTrain } = require("./run-rows");
 const { storyEstimate } = require("../story/estimates");
 const kindMaps = new WeakMap(); // story id -> kind, once per list (a find per fact is quadratic)
@@ -41,10 +42,10 @@ const kindLabel = (kind) => esc(kind ? kind[0].toUpperCase() + kind.slice(1) : "
 /** The main story's short title for its chip: no letter prefix, cut at a colon or a parenthesis ("C. Workflow parity (v0.1.5: …)" → "Workflow parity") */
 const shortLabel = (main) => shortTitle(String(main.title ?? "").replace(/^[A-Z]\.\s+/, "").replace(/\s+\(.*$/, ""));
 /** The main story's short title for a story under one (#342; linked.js re-exports it), its full name in title; else "" */
-function parentChip(item, items) {
+function parentChip(item, items, list = false) {
   const main = require("./filters").mainOf(item, items);
   if (!main) return "";
-  return `<span class="parent-chip" data-main-label title="${esc(main.title)}">${esc(shortLabel(main))}</span>`;
+  return list ? legacy.parent(main, shortLabel(main)) : chip({ text: shortLabel(main), title: main.title, data: { "data-main-label": "" } });
 }
 /** The role of the agent running on the story (the agents-status hook's list), "codex" for a running Codex job on its branch, else null */
 function agentOf(item, state) {
@@ -53,17 +54,17 @@ function agentOf(item, state) {
   if (heldByTrain(item, state)) return "train";
   return (state.jobs || []).some((job) => job.state === "running" && job.branch && job.branch === item.link?.branch) ? "codex" : null;
 }
-const agentChip = (role, state) => (role ? `<span class="agent-chip" data-agent-chip><i style="background:${roleColour(role, state)}"></i>${esc(role)}</span>` : "");
+const agentChip = (role, state, list = false) => (role ? list ? legacy.agent(role, state) : chip({ text: role, tone: roleTone(role, state), data: { "data-agent-chip": "" } }) : "");
 /** The route chip (tiny, normal, risky) when the story has a route */
-const routeChip = (item) => (["tiny", "normal", "risky"].includes(item.route?.path) ? `<span class="route-chip" data-route-chip>${item.route.path}</span>` : "");
+const routeChip = (item, list = false) => (["tiny", "normal", "risky"].includes(item.route?.path) ? list ? legacy.route(item.route.path) : chip({ text: item.route.path, tone: "muted", data: { "data-route-chip": "" } }) : "");
 /** The main story chip, or the dashed "no main" chip of a story with none (#355) */
-const mainChip = (item, items) => parentChip(item, items) || '<span class="parent-chip" data-main-label data-none>no main</span>';
+const mainChip = (item, items, list = false) => parentChip(item, items, list) || (list ? legacy.noMain : chip({ text: "no main", tone: "faint", data: { "data-main-label": "", "data-none": "" } }));
 /** The card's labels in one row, in this order: main story (dropped inside its lane), kind, route (#355; the agent chip is in the foot) */
-const chips = (item, context, flat) => `${flat ? mainChip(item, context.state.list.items) : ""}${kindChip(item.kind)}${routeChip(item)}`;
+const chips = (item, context, flat, list = context.components === false) => `${flat ? mainChip(item, context.state.list.items, list) : ""}${kindChip(item.kind, list)}${routeChip(item, list)}`;
 /** The card's name: "Part N · Name" for a part of a main story, else the short title (the full title goes in title) */
 const nameOf = (item, context) => esc(partName(item, context.state.list.items) || shortTitle(item.title));
 // The card's pieces
-const badges = (item) => (item.milestone || item.tag ? `<span class="badges">${item.milestone ? `<span class="milestone-chip">${esc(item.milestone)}</span>` : ""}${item.tag ? `<span class="tag-chip" style="color:var(--${tagColour(item.tag)});border:1px solid color-mix(in srgb,var(--${tagColour(item.tag)}) 40%,transparent)">${esc(item.tag)}</span>` : ""}</span>` : "");
+const badges = (item, list = false) => (list && (item.milestone || item.tag) ? legacy.badges(item) : item.milestone || item.tag ? `<span class="badges">${item.milestone ? chip({ text: item.milestone, tone: "accent" }) : ""}${item.tag ? chip({ text: item.tag, tone: tagColour(item.tag) }) : ""}</span>` : "");
 /** `☑ d/t` counted as the panel's Steps (stepCount), and `▣ n` pictures */
 function counts(item) {
   const { done, total } = stepCount(item.steps), pictures = item.pictures?.length;
@@ -83,11 +84,12 @@ function checkLine(item, context) {
 }
 /** The kind chip (docs/specs/board-redesign.md "Cards"): Feature accent, Docs its token (kind other shows as Docs), Fix, Chore and
  * an extension kind neutral (never red) */
-function kindChip(kind) {
+function kindChip(kind, list = false) {
   const name = kind === "other" ? "docs" : kind;
   if (!name) return "";
   const token = { feature: "kind-feature", docs: "kind-docs" }[name] || "kind-other";
-  return `<span class="kind-chip" style="color:var(--${token});border:1px solid color-mix(in srgb,var(--${token}) 40%,transparent)">${kindLabel(name)}</span>`;
+  const label = name[0].toUpperCase() + name.slice(1);
+  return list ? legacy.kind(label, token) : chip({ text: label, tone: token });
 }
 /** The segmented steps bar (7r C): one cell per counted step, done ones green */
 function stepsBar(item) {
@@ -112,7 +114,7 @@ const signals = (item, context) => context.components === false ? require("./lis
 function nextRow(item, context, { flat, needs, warning, kindClass }) {
   const { done, total } = stepCount(item.steps), pictures = item.pictures?.length;
   return `<a class="story story-card next-row${needs ? " needs-you" : ""}${warning ? " stalled" : ""} ${kindClass}" data-story="${item.id}" href="/story/${item.id}" data-updated="${esc(item.updatedAt)}"${warning ? ` title="${warning}"` : ""}>`
-    + `<b class="card-title" title="${esc(item.title)}">${nameOf(item, context)}</b><span class="chips">${chips(item, context, flat)}</span>${agentChip(agentOf(item, context.state), context.state)}${badges(item)}${needs ? '<span class="you-badge">you</span>' : ""}`
+    + `<b class="card-title" title="${esc(item.title)}">${nameOf(item, context)}</b><span class="chips">${chips(item, context, flat)}</span>${agentChip(agentOf(item, context.state), context.state, context.components === false)}${badges(item, context.components === false)}${needs ? (context.components === false ? legacy.you : chip({ text: "you", tone: "you", data: { "data-you-badge": "" } })) : ""}`
     + `${pictures ? `<span class="pic-count muted">▣ ${pictures}</span>` : ""}${total ? `<span class="mbar" title="${done} of ${total} steps"><i style="width:${Math.round(100 * done / total)}%"></i></span>` : ""}${signals(item, context).changed}${peekBody(item)}</a>`;
 }
 /** A Merge card's state: "fix round" while an agent works on the story, else "waiting merge" (#355) */
@@ -128,12 +130,12 @@ function drawCard(item, context, { flat = false, needs = false, merge = false } 
   // 7r C with 7r B's labels (final-board): the chips (agent, kind, main story, route), the cover on Your look, the title, the steps bar, the meta line
   const html = `<a class="story story-card rich${needs ? " needs-you" : ""}${warning ? " stalled" : ""} ${kindClass}" data-story="${item.id}" href="/story/${item.id}" data-updated="${esc(item.updatedAt)}"${warning ? ` title="${warning}"` : ""}>`
     + `${item.stage === "look" ? cardShots(item, "look") : ""}`
-    + `<span class="card-meta">${chips(item, context, flat)}<span class="grow"></span>${needs ? '<span class="you-badge">you</span>' : ""}${signals(item, context).changed}</span>`
-    + `<b class="card-title" title="${esc(title)}">${nameOf(item, context)}</b>${details ? `<span class="card-desc" data-card-desc title="${esc(details)}">${esc(details)}</span>` : ""}${badges(item)}${stepsBar(item)}`
+    + `<span class="card-meta">${chips(item, context, flat)}<span class="grow"></span>${needs ? (context.components === false ? legacy.you : chip({ text: "you", tone: "you", data: { "data-you-badge": "" } })) : ""}${signals(item, context).changed}</span>`
+    + `<b class="card-title" title="${esc(title)}">${nameOf(item, context)}</b>${details ? `<span class="card-desc" data-card-desc title="${esc(details)}">${esc(details)}</span>` : ""}${badges(item, context.components === false)}${stepsBar(item)}`
     + `${item.size || counts(item) ? `<span class="card-line">${item.size ? `<span class="muted">${esc(item.size)}</span>` : ""}${counts(item)}</span>` : ""}`
     + `${merge ? `<span class="card-pr">${checkLine(item, context)}${statePill(item, state)}</span>` : checkLine(item, context)}${item.resolution?.kind === "parked" ? `<span class="amber">Parked until ${esc(item.resolution.until)}</span>` : ""}${item.stage === "done" ? cardShots(item, "after-merge") : ""}`
     // the foot, the card's last row: the agent chip, the id, what the agent does and how long (#355)
-    + `<span class="card-foot" data-card-foot>${agentChip(agentOf(item, state), state)}${signals(item, context).id}${codexOf(item, state) ? '<span class="codex-mark">· Codex</span>' : ""}`
+    + `<span class="card-foot" data-card-foot>${agentChip(agentOf(item, state), state, context.components === false)}${signals(item, context).id}${codexOf(item, state) ? '<span class="codex-mark">· Codex</span>' : ""}`
     + `${agent ? `<span class="muted ellipsis">${esc(agent.doing ? briefOf(agent.doing) : agent.job)} · ${elapsed(agent.since, state.now)}</span>` : ""}</span>${peekBody(item)}</a>`;
   context.cards.set(key, html);
   return html;

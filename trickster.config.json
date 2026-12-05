@@ -43,7 +43,7 @@
     },
     {
       "name": "dashboard",
-      "command": "node --test --test-timeout=300000 test/phase6-dashboard.test.js test/phase6-launch.test.js test/board-redesign.test.js test/board-redesign-band.test.js test/board-redesign-cards.test.js test/board-redesign-client.test.js test/board-redesign-routes.test.js test/board-truth.test.js test/board-truth-rail.test.js test/board-truth-client.test.js test/board-scroll.test.js test/board-scroll-more.test.js test/what-changed.test.js test/switch-part-c-start.test.js test/dashboard-priority.test.js test/dashboard-ui-styles.test.js test/dashboard-ui-dot.test.js test/dashboard-ui-id-pill.test.js test/dashboard-ui-pr-link.test.js test/dashboard-pr-dot.test.js test/dashboard-other-pages.test.js test/dashboard-speed-cache.test.js test/dashboard-speed-parts.test.js test/dashboard-speed-gap.test.js test/dashboard-client-binds.test.js",
+      "command": "node --test --test-timeout=300000 test/board-redesign-band.test.js test/board-redesign-cards.test.js test/board-redesign-client.test.js test/board-redesign-routes.test.js test/board-redesign.test.js test/board-scroll-more.test.js test/board-scroll.test.js test/board-truth-client.test.js test/board-truth-rail.test.js test/board-truth.test.js test/dashboard-client-binds.test.js test/dashboard-other-pages.test.js test/dashboard-pr-dot.test.js test/dashboard-priority.test.js test/dashboard-speed-cache.test.js test/dashboard-speed-gap.test.js test/dashboard-speed-parts.test.js test/dashboard-ui-board-5.test.js test/dashboard-ui-button.test.js test/dashboard-ui-chip.test.js test/dashboard-ui-dot.test.js test/dashboard-ui-id-pill.test.js test/dashboard-ui-pill.test.js test/dashboard-ui-pr-link.test.js test/dashboard-ui-styles.test.js test/phase6-dashboard.test.js test/phase6-launch.test.js test/switch-part-c-start.test.js test/what-changed.test.js",
       "files": [
         "test/dashboard-client-binds.test.js",
         "test/dashboard-speed-gap.test.js",
@@ -70,6 +70,10 @@
         "test/dashboard-ui-dot.test.js",
         "test/dashboard-ui-id-pill.test.js",
         "test/dashboard-ui-pr-link.test.js",
+        "test/dashboard-ui-board-5.test.js",
+        "test/dashboard-ui-button.test.js",
+        "test/dashboard-ui-pill.test.js",
+        "test/dashboard-ui-chip.test.js",
         "test/dashboard-pr-dot.test.js",
         "test/dashboard-other-pages.test.js",
         "test/fixtures/dashboard-other-pages/**"
