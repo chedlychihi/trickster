@@ -29,7 +29,7 @@ function destination(root, file) {
     let stat;
     try { stat = fs.lstatSync(at); } catch (error) {
       if (error.code === "ENOENT") continue;
-      refuse(error.message);
+      throw error;
     }
     if (!stat) continue;
     if (stat.isSymbolicLink()) refuse("a component is a link or junction");
