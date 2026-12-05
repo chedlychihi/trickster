@@ -29,6 +29,7 @@ function run(command, rest, { store, env, out, err, local, caller }) {
       out(copies.length ? copies.map(({ name, entry }) => `${name}${entry ? `  ${entry.stories ?? "?"} stories, ${entry.facts} facts` : "  (no manifest line)"}`).join("\n") : "No copies of the story list yet");
       return 0;
     }
+    if (rest[0] === "--seen") { Copies.markSeen(store.dir); out("Kept: the list as it is now"); return 0; }
     const checked = Copies.checkCopy(store.dir, rest[0], S.FORMAT);
     if (checked.error) return fail(checked.error);
     // the change takes a copy of the current list first (store.js); the restored list is then reconciled with the facts
@@ -36,6 +37,7 @@ function run(command, rest, { store, env, out, err, local, caller }) {
     if (done.error) return fail(done.error);
     const reconciled = store.reconcile();
     if (reconciled.error) return fail(`Restored ${rest[0]}, not reconciled: ${reconciled.error}`);
+    Copies.markSeen(store.dir);
     out(`Restored ${rest[0]}: ${done.list.items.length} stories, reconciled with the facts`);
     if (done.kept.length) out(`Kept, not in the copy: ${done.kept.map((item) => `#${item.id} ${item.title}`).join(", ")}`);
     return 0;

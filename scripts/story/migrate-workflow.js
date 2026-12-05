@@ -50,8 +50,10 @@ function migrateWorkflow(dir) {
       const previous = journal.files["facts.jsonl"] || "";
       writeText(factsFile, previous + (previous && !previous.endsWith("\n") ? "\n" : "") + ctx.facts.map((fact) => `${JSON.stringify(fact)}\n`).join(""));
       writeJson(journalFile, { done: true, at });
+      require("./copies").baseline(dir);
     } catch (error) {
       restore();
+      require("./copies").baseline(dir);
       fs.rmSync(journalFile, { force: true });
       throw error;
     }

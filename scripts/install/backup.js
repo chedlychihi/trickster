@@ -34,6 +34,7 @@ function restore(state, backup, configFile) {
     const names = fs.readdirSync(saved); // a backup that cannot be read: nothing removed yet
     for (const name of stateEntries(state)) fs.rmSync(path.join(state, name), { recursive: true, force: true });
     for (const name of names) copyTree(path.join(saved, name), path.join(state, name));
+    require("../story/copies").baseline(state, "update");
     if (configFile) {
       fs.copyFileSync(path.join(backup.dir, "trickster.config.json"), configFile);
       if (marker?.existed) {

@@ -169,5 +169,5 @@ starts to matter); part 1's `story link` then gets its ask rule when 0b lands.
 
 ## Status
 
-Part 0a: owner Q&A rounds 1-6, four review rounds and three security passes folded in. Next: tests first
-for 0a. Part 0b: reviewed before its build. Line numbers are of origin/main adb15c4. Nothing built.
+Part 0a: built (#696): the write log and the outside-change line (`story/copies-log.js`, re-exported by `copies.js`).
+Part 0b: reviewed before its build, not built. Line numbers are of origin/main adb15c4.
