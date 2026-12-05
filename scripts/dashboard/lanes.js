@@ -1,7 +1,7 @@
 // Main story swimlanes (Group by main: a label column per lane, board-redesign-part2.md) and column heads share the same column grid and filtered counts.
 const { esc, part, plural } = require("./html");
 const { stageGlyph } = require("./stages");
-const { idPill } = require("./ui");
+const { idPill, chip } = require("./ui");
 const { mainsOf, mainOf, href } = require("./filters");
 const { inFlight, capOf } = require("../story/mains");
 const { mainLaneShown } = require("./linked");
@@ -27,7 +27,7 @@ function laneLabel(main, state, where, cap) {
   return `<div class="lane-label" data-lane-label><span class="ll-head">${idPill({ id: main.id, stage: main.stage, shape: "tag" })}<b title="${esc(main.title)}">${esc(shortLabel(main))}</b></span>${trackHtml(parts)}`
     + `<span class="ll-line"><span class="ll-merged">${merged} of ${parts.length} merged</span>${needsMarker(parts)}</span>`
     + `<span class="ll-line">${parent ? `<span class="muted" data-lane-parent>${esc(shortLabel(parent))}</span>` : ""}${agents ? `<span class="muted" data-lane-agents>${plural(agents, "agent")}</span>` : ""}`
-    + `<span class="lane-cap${open >= cap ? " amber" : ""}"${open >= cap ? ' title="Full: a new start waits in To do"' : ""}>${open}/${cap} in flight</span></span></div>`;
+    + `${chip({ text: `${open}/${cap} in flight`, tone: open >= cap ? "amber" : "muted", title: open >= cap ? "Full: a new start waits in To do" : null, data: { "data-lane-cap": "" } })}</span></div>`;
 }
 /** The lane of the stories outside every main story: "No main", its meaning and how many are open */
 const noMainLabel = (state) => `<div class="lane-label" data-lane-label><span class="ll-head"><b>No main</b></span><span class="muted">stories outside a main story</span><span class="muted">${state.list.items.filter((item) => item.level !== "main" && !mainOf(item, state.list.items) && !["done", "inbox", "hold"].includes(item.stage)).length} open</span></div>`;

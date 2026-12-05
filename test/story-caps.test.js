@@ -53,6 +53,8 @@ test("dashboard: a lane's cap count shows in-flight stories out of inFlightPerMa
   const state = stateOf(items);
   const html = String(lanesBlock(state, {}, [{ id: "todo", label: "To do" }, { id: "building", label: "Build" }], items.filter((one) => one.level !== "main"), (one) => one.stage, () => "", () => true));
   const laneOf = (id) => html.split("<section").find((chunk) => chunk.includes(`data-lane="${id}"`)) || "";
-  assert.match(laneOf(1), /lane-cap amber[^>]*>2\/2 in flight/);
-  assert.match(laneOf(2), /lane-cap(?! amber)[^>]*>0\/2 in flight/);
+  // #406 part 5: the cap count is a ui chip, its tone amber only when the cap is reached
+  const capOf = (id, count) => new RegExp(`<[a-z][^>]*\\bdata-ui="chip"[^>]*>[^<]*${count} in flight`).exec(laneOf(id))?.[0] || "";
+  assert.match(capOf(1, "2/2"), /data-tone="amber"/);
+  assert.ok(capOf(2, "0/2") && !/data-tone="amber"/.test(capOf(2, "0/2")), "a chip, not amber");
 });

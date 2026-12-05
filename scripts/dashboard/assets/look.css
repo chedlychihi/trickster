@@ -27,7 +27,7 @@ code{font:var(--fs-6) var(--mono)}.ico{vertical-align:-3px;flex:none}.stage-glyp
 #toast-host{position:fixed;right:var(--s4);bottom:var(--s4);max-width:min(440px,calc(100vw - 32px));z-index:20}
 .toast{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);border:1px solid var(--line2);border-radius:var(--radius);background:var(--card);color:var(--text);box-shadow:0 4px 24px var(--bg);overflow-wrap:anywhere}
 .toast button{flex:none;color:var(--accent-ink);border-color:var(--accent-line);background:var(--accent-soft)}
-.nav-count{margin-left:auto;border-radius:var(--radius);padding:0 6px;background:var(--line2);color:var(--text);font-size:var(--fs-4)}
+.nav-count{margin-left:auto}
 .agents{font-size:var(--fs-6);color:var(--muted)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-7);padding:12px;margin-bottom:12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}

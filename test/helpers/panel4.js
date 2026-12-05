@@ -84,11 +84,13 @@ const panelOf = (page, id) => b3.part(page, `panel-${id}`);
 const storyPage = async (dashboard, id) => (await b3.ask(dashboard, `/story/${id}`)).body;
 /** The section of a panel opened by `open` (a RegExp source), any tag */
 const section = (panel, open, tag = "section") => b3.first(panel, open, tag);
-/** The chips of a panel in order: `.pchip` spans and links, each as text */
+/** The head's chips in order (#406 part 5): ui chips before the stepper, a PR link standing alone counts as one, the kind chip is left out */
 function chipTexts(panel) {
+  const head = panel.slice(0, Math.max(0, panel.indexOf("data-stepper")));
   const found = [];
-  for (const tag of ["span", "a"]) for (const one of b3.elements(panel, `<${tag}\\b[^>]*class="[^"]*\\bpchip\\b`, tag)) found.push([panel.indexOf(one), one]);
-  return found.sort((a, b) => a[0] - b[0]).map(([, one]) => one);
+  for (const family of ["chip", "pr-link"]) for (const one of b3.byAttr(head, "data-ui", family)) if (!/^kind-/.test(b3.attr(one, "data-tone") || "")) found.push([head.indexOf(one), one]);
+  found.sort((a, b) => a[0] - b[0]);
+  return found.filter(([at], i) => !found.slice(0, i).some(([from, one]) => at >= from && at < from + one.length)).map(([, one]) => one);
 }
 
 module.exports = { ...b3, panel4, panelOf, storyPage, section, chipTexts, PNG, PANEL, CODEX, BARE, BRANCH, STAGE_AT, SIGN_OFF, HOUR, DAY };

@@ -5,11 +5,7 @@
 .panel-head .panel-close{float:none}
 .ptitle{font-size:var(--fs-12);font-weight:600;line-height:1.3;margin:14px 0 8px}
 .you-changed{color:var(--you);font-size:var(--fs-4);font-weight:400}
-.pchips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
-.pchip{font-size:var(--fs-6);border:1px solid var(--line2);border-radius:var(--radius);padding:1px 8px;color:var(--text);display:inline-flex;align-items:center;gap:5px}
-.pchip.mono{font-family:var(--mono);color:var(--accent-ink)}.pchip.milestone{color:var(--accent-ink);border-color:var(--accent-line)}
-.pchip.sub{color:var(--accent)}.pchip i{font-style:normal}.pchip.stall{color:var(--amber);border-color:var(--amber)}
-.avatar-dot{width:14px;height:14px;border-radius:50%;display:inline-block}
+.pchips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.pchips [data-ui=chip]{padding:1px 8px;border-radius:var(--radius);font-size:var(--fs-6)}
 /* Stepper: the reference's look; lifecycle.js draws it */
 .story-panel .stepper{margin:4px 0 10px}
 .story-panel .st i{width:22px;height:22px;border:2px solid var(--line2);background:var(--bg);color:var(--bg);font-size:var(--fs-4)}

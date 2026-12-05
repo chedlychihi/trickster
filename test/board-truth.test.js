@@ -59,13 +59,13 @@ test("chips: the main chip first, the kind chip second, then the route; the agen
   const page = await run.get("/");
   const card = cardOf(page, P.p3);
   const at = (needle) => card.indexOf(needle);
-  assert.ok(at("data-main-label") >= 0 && at("data-main-label") < at("kind-chip") && at("kind-chip") < at("data-route-chip"), "main, kind, route");
+  assert.ok(at("data-main-label") >= 0 && at("data-main-label") < at('data-tone="kind-') && at('data-tone="kind-') < at("data-route-chip"), "main, kind, route");
   const foot = oneByAttr(card, "data-card-foot");
   assert.equal(text(oneByAttr(foot, "data-agent-chip")), "builder");
   assert.match(text(foot), new RegExp(`#${P.p3}\\b`));
   assert.equal(byAttr(without(card, foot), "data-agent-chip").length, 0, "the agent chip is not among the chips");
   const row = cardOf(page, 4);
-  assert.ok(row.indexOf("data-main-label") < row.indexOf("kind-chip"), "a Next row: main chip, then kind");
+  assert.ok(row.indexOf("data-main-label") < row.indexOf('data-tone="kind-'), "a Next row: main chip, then kind");
 });
 
 test("chips: a story with no main shows a dashed 'no main' chip first, on a Build card (#12) and a Next row (#38)", async (t) => {
@@ -75,7 +75,7 @@ test("chips: a story with no main shows a dashed 'no main' chip first, on a Buil
     const card = cardOf(page, id), none = oneByAttr(card, "data-main-label");
     assert.equal(text(none), "no main", `#${id}`);
     assert.match(startTag(none, "<[^>]*data-main-label[^>]*>"), /\sdata-none\b/);
-    assert.ok(card.indexOf("data-main-label") < card.indexOf("kind-chip"), `#${id}: the chip comes first`);
+    assert.ok(card.indexOf("data-main-label") < card.indexOf('data-tone="kind-'), `#${id}: the chip comes first`);
   }
 });
 
