@@ -46,4 +46,4 @@ function snap(root, dir = root) {
 }
 
 
-module.exports = { mod, join, valid, cfg, g, repo, snap, INTRO, BASE };
+module.exports = { mod, join, valid, cfg, g, repo, snap, ENV, INTRO, BASE };

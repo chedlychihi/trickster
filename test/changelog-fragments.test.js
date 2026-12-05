@@ -10,7 +10,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT, minimalConfig } = require("./helpers/project");
-const { join, cfg, g, repo, snap, INTRO, BASE } = require("./helpers/changelog-repo");
+const { join, cfg, g, repo, snap, ENV, INTRO, BASE } = require("./helpers/changelog-repo");
 
 test("1. fragments land newest commit first under the first heading, above older entries, below the intro; files go, README stays", (t) => {
   const r = repo(t);

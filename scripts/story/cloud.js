@@ -27,7 +27,14 @@ function recordCloud(store, item, branch) {
 }
 
 const git = (cwd, args) => execFileSync("git", args, { cwd, encoding: "utf8", windowsHide: true, timeout: 60000, stdio: ["ignore", "pipe", "pipe"] });
-const statusOnly = (file) => file === "README.md" || file === "CHANGELOG.md" || (file.startsWith("docs/specs/") && file.endsWith(".md"));
+/** A file a Status-update push may change; `folder`: the changelog fragments folder (false: none), slashes either way (#668) */
+const statusOnly = (file, folder) => file === "README.md" || file === "CHANGELOG.md" || (file.startsWith("docs/specs/") && file.endsWith(".md"))
+  || (typeof folder === "string" && file.startsWith(`${folder.replace(/\\/g, "/").replace(/\/+$/, "")}/`) && !file.slice(folder.length + 1).includes("/"));
+
+/** The changelog fragments folder of the project at `cwd`; the default when its config can't be read (#668) */
+function fragmentsFolder(cwd) {
+  try { return require("../lib/config").loadConfig(cwd)?.changelog.fragments ?? "docs/changes"; } catch { return "docs/changes"; }
+}
 
 /** The branch's newest commit on origin → { sha, files }, or null when it can't be fetched (not pushed yet, offline) */
 function newest(cwd, branch) {
@@ -46,6 +53,7 @@ function cloudReturns(store, { cwd = store.root } = {}) {
   const seen = new Set(Facts.readFacts(store.factsFile).facts.filter((fact) => fact.kind === "cloud-done").map((fact) => fact.data?.sha));
   const lines = [];
   const done = [];
+  const folder = fragmentsFolder(cwd);
   for (const entry of entries.filter((one) => one?.cloud && one.branch && jobId(one.job))) {
     const head = newest(cwd, entry.branch);
     if (!head || !head.files.length || !head.files.every(statusOnly)) continue;
@@ -62,4 +70,4 @@ function cloudReturns(store, { cwd = store.root } = {}) {
   return lines;
 }
 
-module.exports = { recordCloud, cloudReturns };
+module.exports = { recordCloud, cloudReturns, statusOnly };

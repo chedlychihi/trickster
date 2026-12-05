@@ -112,4 +112,5 @@ Not testable by a test: that builders write a fragment (the first real run: the 
 
 Spec written 05-12 (story #668, branch `feature/a-668-changelog-fragments`), from the owner's answer "Fragment per
 story". Spec review round 1 (05-12): 8 findings folded in (name rule, order by log position, line ends, the heading
-match, `statusOnly`'s folder, the config entry). Next: tests first.
+match, `statusOnly`'s folder, the config entry). Tests first: cf8a03e. Built: `scripts/story/changelog.js`, `changelog.fragments`
+in `scripts/lib/config.js`, `statusOnly(file, folder)` in `scripts/story/cloud.js`. Next: review.
