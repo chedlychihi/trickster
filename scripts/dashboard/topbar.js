@@ -11,7 +11,7 @@ const { partName } = require("./board-truth");
 const { agentOf } = require("./board-card");
 const { sweepRow } = require("./sweep");
 const stale = require("../lib/stale");
-const { dot, idPill, pill, button } = require("./ui");
+const { dot, idPill, pill, button, menu, section } = require("./ui");
 
 /** The checkout's branch from .git/HEAD (no git spawn per render); a worktree or detached HEAD: the base branch */
 function branchOf(state) {
@@ -53,7 +53,8 @@ function needsZone(state, needs) {
     .map(([kind, label, rows]) => `<section class="need-group" data-need-group="${kind}"><h4>${label} · ${rows.length}</h4>${rows.map(rowOf).join("")}</section>`).join("");
   const title = needs.length ? `<p class="need-title" data-needs-title>${needs.length} ${needs.length === 1 ? "story waits" : "stories wait"} on you</p>` : "";
   const label = needs.length ? `● ${needs.length} need you` : "Nothing needs you";
-  return part("top-needs", `<details class="needs-menu"><summary class="needs-pill${needs.length ? " on" : ""}" data-needs-pill>${pill({ text: label, status: "faint" })} ${icon("down", 12)}</summary><div class="needs-pop" data-needs-pop>${title}${groups || '<p class="empty">Nothing waits on you</p>'}${sweepRow(state)}</div></details>`);
+  const summary = `<span class="needs-pill${needs.length ? " on" : ""}" data-needs-pill>${pill({ text: label, status: "faint" })} ${icon("down", 12)}</span>`;
+  return part("top-needs", menu({ look: "pop", summary, body: `<div data-needs-pop>${title}${groups || section({ empty: "Nothing waits on you" })}${sweepRow(state)}</div>` }));
 }
 
 /** The amber pill when this dashboard is older than the version main pins, else "" */

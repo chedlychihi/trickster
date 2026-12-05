@@ -13,7 +13,7 @@ const { esc, plural, shortTitle, briefOf, part, laneTime, checkOf } = require(".
 const { isRunning, nameOf, usual, minutes, elapsed } = require("./run-rows");
 const { roleColour } = require("./roles");
 const { laneStats } = require("./checks");
-const { dot, idPill, prLink, button, STATUSES } = require("./ui");
+const { dot, idPill, prLink, button, fold, section, STATUSES } = require("./ui");
 const { githubRepo } = require("./prs");
 
 const STATES = Object.fromEntries(Object.entries(STATUSES).map(([status, mark]) => [status, mark.state]));
@@ -74,7 +74,7 @@ function agentsHtml(state) {
     return `<div class="agent-row" data-agent="${esc(agent.role)}" data-agent-row="${esc(agent.role)}"${agent.cloud ? " data-cloud" : ""} style="--role:${roleColour(agent.role, state)}">${dot({ status: "green", title: agent.role })}<b>${esc(agent.role)}</b>${item ? idPill({ id: item.id, stage: item.stage, shape: "tag", href: `/story/${item.id}` }) : ""}`
       + `<span class="ellipsis" data-agent-title${item ? "" : " data-no-story"} title="${esc(item?.title || agent.job)}">${esc(item ? shortTitle(item.title) : agent.job)}</span><code class="file ellipsis">${agent.cloud ? "cloud" : esc(briefOf(agent.doing))}</code><span class="muted">${agent.since ? elapsed(agent.since, state.now) : ""}</span></div>`;
   }).join("");
-  return `<div class="agents" data-agents><div class="agents-head"><b>Agents</b> <span class="count">${state.agents.length}</span><span class="grow"></span><span class="muted">last file or command</span></div>${rows}</div>`;
+  return section({ title: "Agents", count: state.agents.length, look: "rule", actions: '<span class="grow"></span><span class="muted">last file or command</span>', body: rows, data: { "data-agents": "" } });
 }
 
 /** "Idle slot: #<id> is ready" per free builder slot of this clone's mode (#376, planner.js idleLines) */
@@ -95,7 +95,9 @@ function bandHtml(state) {
   }).join("") + state.agents.map((agent) => `<span class="run-summary" data-agent-summary>${esc(agent.role)}${agent.story ? ` #${Number(agent.story)}` : ""}</span>`).join("")
     + idleLines(state).map((line) => `<span class="run-summary" data-idle-slot>${esc(line)}</span>`).join("");
   const counts = `${running.length ? `<span class="count" data-count="checks">${plural(running.length, "check")}</span>` : ""}${state.agents.length ? `<span class="count" data-count="agents">${plural(state.agents.length, "agent")}</span>` : ""}`;
-  return `<details class="inflight" data-inflight open><summary><span class="chev" aria-hidden="true"></span><b>In flight</b> ${counts}<span class="sum">${summary}</span><span class="grow"></span><a class="muted" href="/runs">All runs →</a></summary><div class="flight-body">${running.map((run) => rowHtml(run, state, stats)).join("")}${agentsHtml(state)}</div></details>`;
+  const head = `<b>In flight</b> ${counts}<span class="sum">${summary}</span><span class="grow"></span><a class="muted" href="/runs">All runs →</a>`;
+  const checks = running.length ? section({ title: "Running checks", count: running.length, look: "rule", body: `<div class="flight-body">${running.map((run) => rowHtml(run, state, stats)).join("")}</div>` }) : "";
+  return section({ look: "box", body: fold({ summary: head, open: true, body: checks + agentsHtml(state), data: { "data-inflight": "" } }) });
 }
 
 const bandPart = (state) => part("inflight", bandHtml(state));

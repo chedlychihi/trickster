@@ -4,6 +4,7 @@
 // (edit-dialog.js), in the part `panel-<id>` over the Board. Pure; every text escaped. Tests: test/dashboard-part4.test.js.
 const { esc, day, part } = require("./html");
 const { waitingIn } = require("./registry");
+const { fold, section } = require("./ui");
 const { cardContext, pictureName } = require("./board-card");
 const { storyEstimate } = require("../story/estimates");
 const { noTick, openSteps, stepCount, MAX_OPEN, tooMany } = require("../story/steps");
@@ -71,10 +72,10 @@ function storyPanel(state, registry, id) {
   const chips = { repo: context.repo, prefixes: state.config.branches?.prefixes || [] };
   const technical = { link: item.link ?? null, touchedAt: item.touchedAt ?? null, resolution: item.resolution ?? null };
   const body = `<article class="panel" data-panel="${item.id}">${panelTop(item, ctx)}${doneWhen(item)}${steps(item)}${item.level === "main" ? subsSection(item, state, label) : ""}`
-    + `${item.details ? `<section class="card"><h3>Details</h3><pre>${linked(item.details)}</pre></section>` : ""}`
+    + `${item.details ? section({ title: "Details", look: "rule", body: `<pre>${linked(item.details)}</pre>`, data: { "data-details": "" } }) : ""}`
     + `${moveLog(item, { label, stages: registry.stages })}${logSection(item, { label, chips })}${prCheck(item, state, context.repo)}${handoffCard(item, state)}${pictures(item)}${note(item)}`
-    + `<details class="psec" data-estimate><summary>Estimate · ${esc(estimate.total)} min</summary><p>${esc(estimate.total)} min (${esc(estimate.low)}-${esc(estimate.high)})${estimate.few ? ' <span class="faint">few runs: defaults</span>' : ""}</p></details>`
-    + `<details class="psec" data-technical><summary>Technical details</summary><pre>${esc(JSON.stringify(technical, null, 2))}</pre></details></article>`;
+    + fold({ summary: `Estimate · ${esc(estimate.total)} min`, data: { "data-estimate": "" }, body: `<p>${esc(estimate.total)} min (${esc(estimate.low)}-${esc(estimate.high)})${estimate.few ? ' <span class="faint">few runs: defaults</span>' : ""}</p>` })
+    + fold({ summary: "Technical details", data: { "data-technical": "" }, body: `<pre>${esc(JSON.stringify(technical, null, 2))}</pre>` }) + `</article>`;
   return part(`panel-${id}`, `<aside class="story-panel" data-story-panel="${id}"${item.level === "main" ? ' data-level="main"' : ""} data-updated="${esc(item.updatedAt)}" aria-label="Story #${id}" tabindex="-1">${body}${editDialog(item, state)}</aside>`);
 }
 

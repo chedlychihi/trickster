@@ -47,7 +47,7 @@
 .need-title{margin:6px 0 2px;font-weight:600}.need-group h4{margin:10px 0 0;font-size:var(--fs-4);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:500}
 [data-need-state]{font-size:var(--fs-5)}.need-row[data-kind=merge] [data-need-state]{color:var(--you)}
 /* In flight: the console folds to one line under the graph, the agents sit at the right */
-.flight-body{grid-auto-flow:row dense}.flight-row>.console{grid-column:1/-1}.agents{grid-column:2}
+.flight-body{grid-auto-flow:row dense}.flight-row>.console{grid-column:1/-1}
 details.console>summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;white-space:nowrap;overflow:hidden;font:var(--fs-5) Inter,"Segoe UI",system-ui,sans-serif;color:var(--muted)}
 details.console>summary::-webkit-details-marker{display:none}details.console>summary:before{content:"▸";order:-1}details.console[open]>summary:before{content:"▾"}
 details.console>summary b{color:var(--text)}.con-last{margin-left:auto;overflow:hidden;text-overflow:ellipsis;font:var(--fs-5) var(--mono);color:var(--muted)}details.console[open] .con-last{display:none}details.console[open]>.con-head{margin-top:6px}
@@ -63,7 +63,7 @@ details.console>summary b{color:var(--text)}.con-last{margin-left:auto;overflow:
 .side:has(.goal-rail){position:static;height:auto;overflow:visible;border-right:0;border-bottom:1px solid var(--line);flex-direction:column;align-items:stretch}
 .rail-nav [data-part=nav-counts]{display:flex;overflow-x:auto}.rail-nav .nav{flex:none;white-space:nowrap}
 .legend.stage-cells{display:flex;overflow-x:auto}.stage-cells .legend-item{flex:none;height:30px;padding:0 10px}.empty-strip{display:none}
-.agents{grid-column:1}.colheads:has(.ch-lead){display:none}.board-page .lane[data-lane]{grid-template-columns:minmax(0,1fr);row-gap:8px}
+.colheads:has(.ch-lead){display:none}.board-page .lane[data-lane]{grid-template-columns:minmax(0,1fr);row-gap:8px}
 }
 .card-pr{flex-wrap:wrap}.card-pr .check-dots{white-space:nowrap;gap:3px}.card-pr .state-pill{margin-left:auto}
 .board-grid:has(.colheads){height:auto!important}.board-main:has(.colheads){overflow:visible}.board-main:has(.colheads) .colheads{top:60px;margin-bottom:8px}
