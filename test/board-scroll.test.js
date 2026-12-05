@@ -22,7 +22,7 @@ test("markup: every column body and the Done list are scroll containers", async 
 
 test("markup: the Done time cell stays on one line and carries its text as title", async (t) => {
   const run = await truth(t);
-  const row = oneByAttr(await run.get("/"), "data-done-row", String(run.P.p2));
+  const row = oneByAttr(await run.get("/api/part/done"), "data-done-row", String(run.P.p2)); // the Done cards load when opened (#659)
   const cell = oneByAttr(row, "data-time");
   assert.match(attr(cell, "class"), /\bnowrap\b/);
   assert.equal(attr(cell, "title"), text(cell), "the full text as title");
@@ -31,7 +31,7 @@ test("markup: the Done time cell stays on one line and carries its text as title
 
 test("markup: the Closed-without-PR hint is cut with an ellipsis and carries the full text as title", async (t) => {
   const run = await truth(t);
-  const hint = oneByAttr(await run.get("/"), "data-closed-hint");
+  const hint = oneByAttr(await run.get("/api/part/done"), "data-closed-hint"); // the Done cards load when opened (#659)
   assert.match(attr(hint, "class"), /\bellipsis\b/);
   assert.equal(attr(hint, "title"), "newest first · same columns, the reason in place of the PR");
 });

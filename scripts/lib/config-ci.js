@@ -5,10 +5,10 @@ const DEFAULTS = { ci: "local", ciWaitMinutes: 30 };
 // the check names of the generated workflow's matrix
 const NAMES = ["check (ubuntu-latest)", "check (windows-latest)"];
 
-/** ci "github" needs every generated name required: an empty list, or one edited down to an always-green name, is refused */
+/** ci "github" requires Ubuntu; the generated Windows check can remain optional. */
 function errors(prGate) {
   if (prGate?.ci !== "github") return [];
-  return NAMES.filter((name) => !(prGate.requiredChecks || []).includes(name))
+  return NAMES.slice(0, 1).filter((name) => !(prGate.requiredChecks || []).includes(name))
     .map((name) => `prGate.requiredChecks: prGate.ci "github" needs ${JSON.stringify(name)}`);
 }
 

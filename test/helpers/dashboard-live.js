@@ -46,7 +46,7 @@ const withExtensions = { codex: { enabled: true }, extensions: [{ kind: "page", 
 async function serve(t, root, options = {}) {
   const ticks = { n: 0 };
   const at = Date.now();
-  const dashboard = lib("dashboard", "server.js").createDashboard({ root, port: 0, token: TOKEN, user: "alice", tickMs: 40, pingMs: 90, now: () => { ticks.n += 1; return at; }, ...options });
+  const dashboard = lib("dashboard", "server.js").createDashboard({ root, port: 0, token: TOKEN, user: "alice", tickMs: 40, pingMs: 90, rebuildGapMs: 0, now: () => { ticks.n += 1; return at; }, ...options });
   await dashboard.listen();
   t.after(() => dashboard.close());
   return Object.assign(dashboard, { ticks });

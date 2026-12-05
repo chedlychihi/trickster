@@ -85,13 +85,25 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 22
+      - name: Approve the PR lanes
+        if: github.event_name != 'schedule'
+        working-directory: project
+        shell: bash
+        run: node ../pin/bin/trickster.js approve --all
       - name: Check the PR
         if: github.event_name != 'schedule'
         working-directory: project
+        shell: bash
         run: node ../pin/bin/trickster.js check --no-post
+      - name: Approve every lane nightly
+        if: github.event_name == 'schedule'
+        working-directory: project
+        shell: bash
+        run: node ../pin/bin/trickster.js approve --all
       - name: Check every lane nightly
         if: github.event_name == 'schedule'
         working-directory: project
+        shell: bash
         run: node ../pin/bin/trickster.js check --all --no-post
 `;
 }

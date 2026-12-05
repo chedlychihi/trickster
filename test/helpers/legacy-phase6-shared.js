@@ -57,7 +57,7 @@ function fixture(t, extra = {}) {
 /** A dashboard on 127.0.0.1, port 0, closed after the test */
 async function serve(t, root, options = {}) {
   const { createDashboard } = lib("dashboard", "server.js");
-  const dashboard = createDashboard({ root, port: 0, token: TOKEN, user: "alice", ...options });
+  const dashboard = createDashboard({ root, port: 0, token: TOKEN, user: "alice", rebuildGapMs: 0, ...options }); // the tests write files, then read
   await dashboard.listen();
   t.after(() => dashboard.close());
   return dashboard;

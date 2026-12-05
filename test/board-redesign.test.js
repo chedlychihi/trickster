@@ -177,7 +177,7 @@ test("Done: always open, its head 'Done N' is no fold button; it holds the All /
 
 test("Done: open, the shipped rows newest first with the PR and the last picture, then 'Closed without PR' rows in the same panel with the same columns and a neutral reason pill in place of the PR pill", async (t) => {
   const { where, newest, second, third } = withDone(t);
-  const panel = oneByAttr(await get(await serve(t, where.main)), "data-panel", "done");
+  const panel = oneByAttr(await get(await serve(t, where.main), "/api/part/done"), "data-panel", "done"); // the first page holds the count only (#659)
   const rows = byAttr(panel, "data-done-row").map((row) => Number(attr(row, "data-done-row")));
   assert.deepEqual(rows, [newest, second, 16, third, 20, 21], "newest first, the closed ones apart");
   const top = oneByAttr(panel, "data-done-row", newest);
@@ -224,7 +224,7 @@ test("Done: a Done story over 14 days old leaves the board's Done list and the t
   patchStory(where, 2, { stage: "done", doneAt: ago(3), closedBy: { by: "merge", pr: 6 }, resolution: { kind: "done", pr: 6, by: "watcher", at: ago(3) } });
   patchStory(where, 3, { stage: "done", doneAt: null, resolution: { kind: "wont-do", reason: "not needed", by: "you", at: ago(15) } });
   const dashboard = await serve(t, where.main);
-  const board = await get(dashboard);
+  const board = await get(dashboard, "/api/part/done"); // the Done cards load when opened (#659)
   assert.equal(byAttr(board, "data-done-row", "2").length, 1, "3 days old: shown");
   assert.equal(byAttr(board, "data-done-row", "1").length, 0, "15 days old: hidden");
   assert.equal(byAttr(board, "data-closed-row", "3").length, 0, "15 days old by its resolution: hidden");

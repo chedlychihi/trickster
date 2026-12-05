@@ -13,7 +13,7 @@
     const pos = drawer()?.querySelector("[data-drawer-pos]");
     if (pos) pos.textContent = list.length ? `${at + 1} of ${list.length}` : "Inbox empty";
   }
-  function open() { const one = drawer(); if (!one) return; one.hidden = false; show(at); }
+  function open() { const one = drawer(); if (!one) return; one.hidden = false; window.trickster?.loadPart?.("inbox"); show(at); }
   function close() { const one = drawer(); if (one) one.hidden = true; }
   function field(exit) {
     const item = items()[at];

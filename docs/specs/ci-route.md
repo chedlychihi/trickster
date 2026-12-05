@@ -15,8 +15,9 @@ recommended); spec review round 1 (10 findings) and the security spec pass (18) 
 1. Config `prGate.ci`: `"local"` (default, today's behaviour) or `"github"`. `prGate.ciWaitMinutes`: an integer
    1-120, default 30. Optional keys with defaults (`DEFAULTS.prGate` and the schema, in `scripts/lib/config-ci.js`):
    no format step, no FORMAT bump; absent keys read as `local` / 30. `ci: "github"` needs `requiredChecks` to hold
-   both generated names (`check (ubuntu-latest)`, `check (windows-latest)`); the config check refuses otherwise
-   (an empty list, or a list edited down to some always-green name).
+   `check (ubuntu-latest)`; the config check refuses otherwise (an empty list, or a list edited down to some
+   always-green name). `check (windows-latest)` is optional (owner 05-12): a merge does not wait for it while it
+   runs, and one that finished red still blocks.
 2. **local**: unchanged. `ship` runs the local check and posts the `prGate.status` status; `merge` runs `localGate`;
    the check reading stays immediate (no wait; a red non-required check does not refuse, as today).
 3. **github, ship**: no test lane runs. Ship calls `cheapGates` (the secret scan, the tests-first check; the secret
@@ -91,12 +92,13 @@ recommended); spec review round 1 (10 findings) and the security spec pass (18) 
    - The full run (owner 02-12): PRs merge into `main`, each merge gets a dev tag, a release is a tag on `main`. So
      `check --all --no-post` (every lane, no cache) runs nightly on `main` (`schedule`) and must be green on the
      commit a release tag names: `trickster` refuses to cut a release tag without it. No full run per merge.
-   - Lane trust: read in ONE place, `scripts/lanes/check.js`, never in `approval.js`, `merge-gate.js`, ship or
-     screenshots. Honoured only when the runner's markers agree: `GITHUB_ACTIONS`, `CI`, `RUNNER_OS` = this OS,
-     `GITHUB_WORKSPACE` real-path equals the checkout, `GITHUB_EVENT_PATH` readable. Then `check` runs the lanes of the
-     checked-out config without per-clone approval (value 4 sends any config change to `localGate`, so the config CI
-     runs is the base's) and posts no status. The shell-traps hook refuses a command that sets `GITHUB_ACTIONS` outside
-     a runner; a doctor line names the rule; doctor also hints the fork-PR approval setting ("all outside
+   - Lane approval on the runner (owner 05-12, after two security rounds: environment markers are forgeable on the
+     owner's PC): no runner trust, no marker is read. The generated workflow runs
+     `node ../pin/bin/trickster.js approve --all` before each check step: every lane of the checked-out config is
+     approved in the runner's own fresh clone (value 4 sends any config change to `localGate`, so the config CI runs
+     is the base's). `approve --all` is `approve <lane>` for each lane, under the same guards (the owner's Allow
+     prompt, an agent never approves, the Away hold); one refused command saves none. `check --no-post` then runs the
+     approved lanes, posts no status and saves no green. Doctor hints the fork-PR approval setting ("all outside
      collaborators").
    - Setup adds the two names to `requiredChecks` (a union, never a replace). An existing workflow file is never
      overwritten: setup names it and stops. Every part of `.github/workflows/` is lstat'd: a link or junction is
@@ -148,7 +150,8 @@ only (value 4); on local only value 13 changes the check reading, so the old wai
 
 ## Test plan
 
-- Config: github with `requiredChecks` lacking either generated name refused; `local`/`github` accepted, another
+- Config: github with `requiredChecks` lacking `check (ubuntu-latest)` refused, lacking only
+  `check (windows-latest)` accepted; `local`/`github` accepted, another
   value refused; `ciWaitMinutes` 0, 121 and 1.5 refused; github with empty
   `requiredChecks` refused; absent keys read as local / 30.
 - Ship on github: no lane runs (a fake lane writing a marker stays unrun), no status posted, the PR opens; a secret in
@@ -175,9 +178,10 @@ only (value 4); on local only value 13 changes the check reading, so the old wai
   `.trickster/pkg/v<ver>` changes nothing about which checker runs; a moved tag changes nothing; a workflow path that
   is a link is refused; `requiredChecks` gains the two
   names, keeping others; an existing file is left alone; `ci: "local"` writes nothing.
-- Lane trust: without the markers an unapproved lane is still refused; with `GITHUB_ACTIONS` set, `localGate`, `ship`
-  and the screenshot lane still refuse an unapproved command; the flag with a wrong `GITHUB_WORKSPACE` is ignored; a
-  check run with the markers posts no status; the shell-traps hook refuses a command setting `GITHUB_ACTIONS`.
+- Lane approval: `GITHUB_ACTIONS`, `CI`, `RUNNER_OS`, `GITHUB_WORKSPACE` and `GITHUB_EVENT_PATH` set give nothing: an
+  unapproved lane is still refused by `check --no-post`, `localGate`, `ship` and the screenshot lane; `approve --all`
+  saves every lane's approval and one refused command saves none; the generated workflow approves before each check
+  step; `check --no-post` posts no status and saves no green.
 - A PR changing one lane's file runs that lane only; a PR changing only an uncovered file runs every lane; zero
   lanes run fails the job; the nightly run is `check --all`; a release tag on a commit without a green full run is
   refused.
@@ -197,7 +201,7 @@ falls back to the local gate.
   after the wait); (4) the dev channel on github; (5) value 13, then value 10 with 11, then value 12 (one green part
   at a time).
 - **9c-b** (after 9c-a is merged): (1) the setup workflow (pin SHA, `pin/` + `project/`, generated-file compare, link
-  refusal); (2) lane trust in `check.js`, `--no-post`, the shell-traps rule, doctor lines; (3) the train on github.
+  refusal); (2) `approve --all` in the workflow, `--no-post`, doctor lines; (3) the train on github.
 
 ## Status
 
@@ -211,3 +215,8 @@ head/base/check reads; dev publish waits on its version head without a local sta
 04-12: #446: 9c-b item 1 built, including Pin move regressions: setup generates the saved SHA workflow and unions
 required names; update refreshes its pin; merge compares exact bytes against saved/current pins. Edited files and
 linked paths are preserved/refused. Lane trust, --no-post, release/nightly certification and the train remain separate.
+05-12: #656: 9c-b item 2 (tests first 4abbd7a): runner trust by environment markers failed two security rounds
+(forgeable on the owner's PC); owner 05-12: removed, the workflow approves with `approve --all`.
+05-12: #656: 9c-b item 2 built: workflow approval with `approve --all`, no runner trust, approved-only `check --no-post`.
+05-12: #656: review round 3: value 1 and the Test plan say Windows is optional (owner 05-12); known and accepted: one Allow
+prompt for `approve --all` covers every lane of the checkout's config, and a red `--no-post` run leaves an older green.

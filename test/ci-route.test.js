@@ -41,8 +41,10 @@ test("config: prGate.ciWaitMinutes is an integer from 1 to 120", () => {
   for (const ciWaitMinutes of [0, 121, 1.5]) assert.match(errorsOf({ ciWaitMinutes }), /prGate\.ciWaitMinutes: must be an integer from 1 to 120/, String(ciWaitMinutes));
 });
 
-test("config: ci github refuses requiredChecks lacking a generated name, naming it", () => {
-  const cases = [[undefined, LINUX], [[], LINUX], [["always-green"], LINUX], [[LINUX], WINDOWS], [[WINDOWS], LINUX], [[LINUX, "check (Windows-latest)"], WINDOWS]];
+test("config: ci github refuses requiredChecks lacking the ubuntu check, naming it; the windows check is optional (owner 05-12)", () => {
+  assert.equal(errorsOf({ ci: "github", requiredChecks: [LINUX] }), "");
+  assert.equal(errorsOf({ ci: "github", requiredChecks: [LINUX, "lint"] }), "");
+  const cases = [[undefined, LINUX], [[], LINUX], [["always-green"], LINUX], [[WINDOWS], LINUX], [["check (Ubuntu-latest)", WINDOWS], LINUX]];
   for (const [requiredChecks, lacking] of cases) {
     const says = errorsOf({ ci: "github", ...(requiredChecks && { requiredChecks }) });
     assert.match(says, /prGate\.requiredChecks/, JSON.stringify(requiredChecks));

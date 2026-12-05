@@ -173,7 +173,7 @@ test("Board: the stage extension's column follows its core stage's; a done story
   fs.appendFileSync(path.join(where.dir, "facts.jsonl"), `${JSON.stringify({ ts: new Date().toISOString(), story: "5", kind: "deployed", by: "you", data: {} })}\n`);
   const after = await html(dashboard, "/");
   assert.doesNotMatch(merged(after), /Old release notes/);
-  assert.match(done(after), /Old release notes/, "Done once its end fact is recorded");
+  assert.match(await html(dashboard, "/api/part/done"), /Old release notes/, "Done once its end fact is recorded"); // the Done cards load when opened (#659)
 });
 
 test("a page extension loads from its module; a broken one is named on the page and the core pages still serve", async (t) => {
