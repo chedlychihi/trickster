@@ -1,7 +1,9 @@
 // The screenshot lane's browser (screenshots.js), in its own process with the scrubbed environment. Pictures go through
 // trickster shot's takeShot (#287: the installed Chrome or Edge, headless, named by the lane in TRICKSTER_SHOT_BROWSER);
 // measure mode resolves the project's `playwright` (checkout code, which a branch can change) and runs it only here.
-//   node shoot.js shoot <root> <fake|-> <url>…   sends { pictures: [base64 png], notes: [note|null] } or { error } over IPC
+//   node shoot.js shoot <root> <fake|-> <url>…   takes { steps: [steps of each url] } over IPC (never argv: the command line is
+//     short on Windows), sends { pictures: [base64 png|null], errors: [step error|null], notes } or { error } over IPC;
+//     a page with steps that fails is null with its error, the others are still pictured (#670)
 //   node shoot.js measure <root> <fake|-> <url> <selector>…   sends { styles: [...] } or { error } over IPC
 // <fake> is TRICKSTER_SCREENSHOTTER's module (the tests' fake) in the browser's and Playwright's place.
 const fs = require("node:fs");
@@ -18,20 +20,24 @@ function find() {
   try { return require.resolve("playwright", { paths: [root] }); } catch { return null; }
 }
 
-async function shoot() {
-  if (fake !== "-") return { pictures: await require(path.resolve(fake))(urls), notes: [] };
+async function shoot(steps) {
+  if (fake !== "-") {
+    const made = await require(path.resolve(fake))(urls, steps);
+    return { pictures: made.pictures || made, errors: made.errors || [], notes: [] };
+  }
   const browser = JSON.parse(process.env[BROWSER_ENV] || "null");
   if (!browser) throw new Error(`no browser named in ${BROWSER_ENV}`);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-shots-"));
   try {
-    const pictures = [], notes = [];
+    const pictures = [], errors = [], notes = [];
     for (const [at, url] of urls.entries()) {
-      const done = await takeShot(browser, url, path.join(dir, `${at}.png`));
-      if (done.error) throw new Error(done.error);
-      pictures.push(fs.readFileSync(done.path));
+      const done = await takeShot(browser, url, path.join(dir, `${at}.png`), { steps: steps[at] });
+      if (done.error && !steps[at]?.length) throw new Error(done.error); // a page without steps fails the side, as before
+      pictures.push(done.error ? null : fs.readFileSync(done.path));
+      errors.push(done.error || null);
       notes.push(done.note || null);
     }
-    return { pictures, notes };
+    return { pictures, errors, notes };
   } finally { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } }
 }
 
@@ -55,6 +61,7 @@ async function measure(found) {
 
 const fail = (error) => answer({ error: String(error?.message || error).split("\n")[0] });
 const found = mode === "measure" && find();
-if (mode !== "measure") shoot().then(({ pictures, notes }) => answer({ pictures: pictures.map((one) => Buffer.from(one).toString("base64")), notes }), fail);
+if (mode !== "measure") process.once("message", ({ steps } = {}) => shoot(steps || []).then(({ pictures, errors, notes }) =>
+  answer({ pictures: pictures.map((one) => (one ? Buffer.from(one).toString("base64") : null)), errors, notes }), fail));
 else if (!found) answer({ error: "playwright is not installed in this project" });
 else measure(found).then((styles) => answer({ styles }), fail);
