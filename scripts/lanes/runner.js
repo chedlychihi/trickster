@@ -64,14 +64,13 @@ const withLoadFactor = (env) => (cpuCap().capped && env.TRICKSTER_LOAD_FACTOR ==
 const withoutTimes = ({ fileTimes, ...rest }) => rest; // the times are for the Slowest line, not for the cache or the record
 
 async function runLane(root, lane, { trust = trustDir(root), pass = [], env = process.env, keep = [],
-  reuse, save, onWait = console.log, signal, onTail, approved = false } = {}) {
+  reuse, save, onWait = console.log, signal, onTail } = {}) {
   if (!trust) throw new Error(`not in a git checkout: ${root}`);
   if (lane.testGlob && !lane.args) throw new Error(`${lane.name}: a testGlob lane runs only after expandLane (its test files are checked there)`);
   const startedAt = new Date().toISOString();
   const stopped = () => ({ name: lane.name, status: "stopped", startedAt, seconds: 0, attempts: [] });
   if (signal?.aborted) return stopped();
-  // Only check passes an invocation's approval here; every other caller still checks the clone's saved approval.
-  if (!approved && !await approve(trust, lane.command, { pass, lane: lane.name, root, testGlob: lane.testGlob })) return { name: lane.name, status: "red", reason: "unapproved", startedAt, seconds: 0, attempts: [] };
+  if (!await approve(trust, lane.command, { pass, lane: lane.name, root, testGlob: lane.testGlob })) return { name: lane.name, status: "red", reason: "unapproved", startedAt, seconds: 0, attempts: [] };
   const start = performance.now();
   let lock, waited;
   const waiting = (line) => { waited ??= line; onWait(line); };

@@ -11,7 +11,6 @@
 const fs = require("node:fs");
 
 const MESSAGES = {
-  "runner-env": "Blocked by shell-traps: do not set GITHUB_ACTIONS by hand; only the GitHub runner supplies its CI markers. Use the clone's lane approvals locally.",
   sleep: [
     "Blocked: a foreground sleep wastes the turn (agent trap `sleep`).",
     "Start the command with run_in_background and wait for its notice, or use Monitor with an until-loop (until <check>; do sleep 2; done).",
@@ -75,8 +74,6 @@ function parse(text, { redirects = false, powershell = false } = {}) {
       }
       pending = [];
     } else if (c === " " || c === "\t" || c === "\r") { endWord(); i += 1; }
-    // Keep a PowerShell static call with its first argument, so setters can distinguish a target from data.
-    else if (c === "(" && /^\[[\w.]+\]::\w+$/.test(word?.text || "")) { add(c); i += 1; }
     else if (c === ";" || c === "&" || c === "|" || c === "(" || c === ")") { endCommand(c); i += 1; }
     else if (redirects && c === ">") {
       // Opt-in operator tokens distinguish a real redirect (even >file) from quoted message text.
@@ -151,44 +148,6 @@ function promptingTrap(item, name, args) {
   return null;
 }
 
-/** Assignments are commands; an echo, search, message or heredoc mentioning the marker is data. */
-function setsRunner(item) {
-  const { name, args } = head(item);
-  const words = item.words.map((word) => word.text);
-  let at = 0;
-  while (PREFIXES.has(words[at])) at += 1;
-  while (/^[A-Za-z_]\w*=/.test(words[at] || "")) {
-    if (/^GITHUB_ACTIONS=/i.test(words[at++])) return true;
-  }
-  if (/^\$env:GITHUB_ACTIONS(?:=(?!=)|$)/i.test(words[at] || "") &&
-      (words[at].includes("=") || /^=(?!=)/.test(words[at + 1] || ""))) return true;
-  if (["set-item", "new-item", "set-content"].includes(name) &&
-      args.some((arg) => /^env:[\\/]?GITHUB_ACTIONS$/i.test(arg.text))) return true;
-  if (/^\[(?:System\.)?Environment\]::SetEnvironmentVariable\(\s*GITHUB_ACTIONS\s*,/i.test(words.slice(at).join(" "))) return true;
-  if (name === "setx" && /^GITHUB_ACTIONS$/i.test(args.find((arg) => !arg.text.startsWith("/"))?.text || "")) return true;
-  if (["export", "set", "declare", "typeset"].includes(name) && args.some((arg) => /^GITHUB_ACTIONS=/i.test(arg.text))) return true;
-  if (name === "env") {
-    let index = 0;
-    for (; index < args.length; index += 1) {
-      const text = args[index].text;
-      if (["-u", "--unset", "-C", "--chdir"].includes(text)) { index += 1; continue; }
-      if (text.startsWith("-")) continue;
-      if (/^GITHUB_ACTIONS=/i.test(text)) return true;
-      if (!/^[A-Za-z_]\w*=/.test(text)) break;
-    }
-    return setsRunner({ words: args.slice(index) });
-  }
-  const powershell = ["powershell", "pwsh"].includes(name);
-  if (["cmd", "bash", "sh", "eval"].includes(name) || powershell) {
-    const at = name === "eval" ? -1 : args.findIndex((arg) => (name === "cmd" ? /^\/[ck]$/i : powershell ? /^-(?:Command|c)$/i : /^-c$/).test(arg.text));
-    if (name === "eval" || at >= 0) {
-      const body = ["bash", "sh"].includes(name) ? args[at + 1]?.text : args.slice(at + 1).map((arg) => arg.text).join(" ");
-      return parse(body, { powershell }).some(setsRunner);
-    }
-  }
-  return false;
-}
-
 /**
  * The trap a shell text falls in, { trap: "sleep" | "inline" | a prompting trap, message, prompts? }, or null; a blocking
  * trap anywhere in the text wins over a prompting one. options.background: the call runs in the background (a sleep in
@@ -198,7 +157,6 @@ function trapFor(command, { background = false } = {}) {
   let previous = null;
   let prompting = null;
   for (const item of parse(command)) {
-    if (setsRunner(item)) return { trap: "runner-env", message: MESSAGES["runner-env"] };
     const { name, args } = head(item);
     const positional = args.filter((arg) => !arg.text.startsWith("-"));
     if (!background && (name === "sleep" || name === "start-sleep")) return { trap: "sleep", message: MESSAGES.sleep };

@@ -16,7 +16,7 @@ const USAGE = `trickster ${VERSION}
                                       --answers writes trickster.config.json, .gitignore, the plugin pin and the clone letter;
                                       --shim puts trickster on your own terminal's PATH (on your yes), --remove-shim undoes it
   tools                               the suggested tools: ✅ found, ❌ missing with its install command (you run it)
-  approve <lane>                      record the owner's approval of a lane's command in this clone (screenshot: the UI lane)
+  approve <lane> | --all              record the owner's approval of one lane's command or every lane in this clone
   check [--light | --all | --lane <name>] [--no-post] [--story <id>]  gates, touched lanes and a UI story's screenshots;
                                       --all is the release run (every lane, no cache with releaseRunsAll)
   ship --title <title> --body <file> [--story <id>] [--base <branch>]  sync, check, push and PR; prints its checks

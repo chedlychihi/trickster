@@ -5,14 +5,13 @@ version sits under the newest group its story numbers fit, or under Earlier. Tex
 
 ## 0.1.4 (dev line)
 
-CI lane trust (#656): `check --no-post` runs affected lanes, or every lane when none match, without posting a
-status; `--all --no-post` always bypasses cache. Standalone checks with all GitHub runner markers verified run
-configured lanes without clone approval only when the clone's approval store is absent or empty. The checkout must
-resolve to the runner's workspace or exactly its `project/` child; the workflow preserves the workspace variable.
-Trusted runs save no approval, certification or failure cause and never uncertify; local `--no-post` saves no green
-certification either. Local approval stays unchanged. Shell-traps refuses hand-set `GITHUB_ACTIONS` ignoring case,
-including nested shell bodies and environment setters; doctor names the rule and the outside-collaborator setting.
-The GitHub route requires Ubuntu's check; Windows is optional. This repo stays local.
+CI lane approval (#656): runner trust removed; environment markers are never read and grant no approval. The
+generated workflow runs `approve --all` in `project/` before each check step. It approves every checked-out lane
+under the same guards as `approve <lane>` and prints one line per lane; every command is validated before saving,
+so one refused command saves none. `check --no-post` runs only approved affected lanes, or every lane when none
+match; `--all --no-post` runs every lane without cache. These checks post no status, print no local certification
+line and reuse or save no green evidence; failures save their cause without changing certification. The runner
+marker shell trap and doctor rule are removed; the outside-collaborator hint remains. This repo stays local.
 
 Generated GitHub workflow (#446): setup writes `.github/workflows/trickster-ci.yml` using the saved pin commit and
 unions both OS check names into required checks. Update refreshes its pin while preserving absent or edited files.

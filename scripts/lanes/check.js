@@ -2,7 +2,7 @@
 const { cleanState } = require("../lib/retention");
 const { isApproved, approve } = require("./approval");
 const { DEFAULT_CHECK, unapprovedLanes, unapprovedText, configChanges, screenshotCommand } = require("./unapproved");
-const { changedFiles, allLanes, makePlan } = require("./plan");
+const { changedFiles, makePlan } = require("./plan");
 const { cacheFor, runCachedLane } = require("./cache");
 const { runLane } = require("./runner");
 const { shortTempEnv } = require("./short-temp");
@@ -44,7 +44,7 @@ function checkPlan(config, files, opts) {
   return plan;
 }
 
-async function lanes(ctx, plan, { failFast = false, times = [], reused = new Map(), remember, handlers = {}, trusted = new Set() } = {}) {
+async function lanes(ctx, plan, { failFast = false, times = [], reused = new Map(), remember, handlers = {}, noPost = false } = {}) {
   const { root, config, trust } = ctx;
   const pass = config.env.pass;
   const env = shortTempEnv(process.env, { enabled: config.runtime.shortTemp }); // #636: TEMP/TMP short form on win32
@@ -59,15 +59,15 @@ async function lanes(ctx, plan, { failFast = false, times = [], reused = new Map
     if ((failFast || handlers[lane.name]) && run.record.lanes.some((one) => one.status === "red")) { run.end(index, { name: lane.name, status: "unrun", seconds: 0, reason: "an earlier lane is red" }); continue; }
     run.start(index);
     // Approval precedes even a cache hit, so an unapproved changed command cannot borrow a green result.
-    const approved = trusted.has(lane.name) || await approve(trust, lane.command, { pass, lane: lane.name, root, testGlob: lane.testGlob });
+    const approved = await approve(trust, lane.command, { pass, lane: lane.name, root, testGlob: lane.testGlob });
     let result;
     if (!approved) result = { name: lane.name, status: "red", reason: "unapproved", seconds: 0, attempts: [] };
     else if (reused.has(lane.name)) result = { name: lane.name, status: "skipped", reason: `reused green of ${reused.get(lane.name).sha}`, seconds: 0, attempts: [] };
     else if (handlers[lane.name]) result = await handlers[lane.name](run.signal);
     else {
       console.log(`${lane.name}: running ${lane.command}`);
-      const execute = trusted.has(lane.name) ? runLane : runCachedLane;
-      result = await execute(root, lane, { trust, pass, env, cache, approved: trusted.has(lane.name), noCache: plan.noCache || plan.forced?.includes(lane.name) || !lane.files?.length, signal: run.signal, onTail: (lines) => run.tail(index, lines) });
+      const execute = noPost ? runLane : runCachedLane;
+      result = await execute(root, lane, { trust, pass, env, cache, noCache: plan.noCache || plan.forced?.includes(lane.name) || !lane.files?.length, signal: run.signal, onTail: (lines) => run.tail(index, lines) });
     }
     if (cap.capped && result.reason) result.reason = capReason(result.reason, cap);
     if (result.fileTimes) { times.push(result.fileTimes); delete result.fileTimes; }
@@ -82,9 +82,8 @@ async function lanes(ctx, plan, { failFast = false, times = [], reused = new Map
 // Any other form of `trickster check` as prGate.localCheck would run the check inside itself.
 const SELF_CHECK = /^\s*(?:npx(?:\.cmd)?\s+)?(?:\S*[\\/])?trickster(?:\.js|\.cmd)?\s+check(?:\s|$)/i;
 
-async function runCheck(ctx, opts = {}, { post = true, runnerTrust = false } = {}) {
-  post = post && !opts.noPost && !runnerTrust;
-  const trusted = new Set(runnerTrust ? allLanes(ctx.config).map((lane) => lane.name) : []);
+async function runCheck(ctx, opts = {}, { post = true } = {}) {
+  post = post && !opts.noPost;
   cleanState(ctx.state, ctx.config.state);
   const localCheck = ctx.config.prGate.localCheck;
   if (!DEFAULT_CHECK.test(localCheck) && SELF_CHECK.test(localCheck))
@@ -98,7 +97,7 @@ async function runCheck(ctx, opts = {}, { post = true, runnerTrust = false } = {
     const base = opts.base || ctx.config.branches.base;
     let files = opts.lane || opts.all ? [] : changedFiles(ctx.root, base);
     const plan = checkPlan(ctx.config, files, { ...opts, configLanes: configChanges(ctx.root, base, ctx.config) });
-    const unapproved = unapprovedLanes(ctx, { ...opts, plan }, trusted);
+    const unapproved = unapprovedLanes(ctx, { ...opts, plan });
     if (unapproved.length) {
       console.error(unapprovedText(unapproved, ctx.root, "Approve them from the main conversation, then check again. Agents never approve: report this list."));
       reason = "unapproved";
@@ -125,13 +124,13 @@ async function runCheck(ctx, opts = {}, { post = true, runnerTrust = false } = {
     if (custom) checked.push(localLane);
     if (shotLane) checked.push(shotLane);
     if (custom) names.push("local-check");
-    const approved = !runnerTrust && plan.lanes.every((lane) => isApproved(ctx.trust, lane.command, ctx.config.env.pass, ctx.root, lane.testGlob))
+    const approved = plan.lanes.every((lane) => isApproved(ctx.trust, lane.command, ctx.config.env.pass, ctx.root, lane.testGlob))
       && (!custom || isApproved(ctx.trust, ctx.config.prGate.localCheck, ctx.config.env.pass, ctx.root));
     const keys = Status.keysOf(ctx, checked, ctx.root);
     const reusedFrom = {};
     const green = (result) => result?.status === "green" || result?.status === "skipped" && /^(?:reused green of |cached)/.test(result.reason || "");
     const remember = (lane, result) => {
-      if (runnerTrust) return; // Runner trust never leaves local certification or reusable lane evidence.
+      if (opts.noPost) return; // This run leaves certification and reusable lane evidence alone, even on red.
       if (result.status === "red") Status.invalidate(ctx, before.sha, [lane], { keys });
       else if (!opts.noPost && green(result) && !before.dirty && !opts.lane) {
         const after = sourceVersion(ctx.root);
@@ -147,7 +146,7 @@ async function runCheck(ctx, opts = {}, { post = true, runnerTrust = false } = {
       const shots = await screenshotLane(ctx, store, story, { base });
       return { status: "skipped", reason: "no screenshots required", ...shots, name: "screenshot", seconds: 0 };
     };
-    const reusable = !runnerTrust && !opts.noPost && approved && !before.dirty && !opts.all && !opts.lane;
+    const reusable = !opts.noPost && approved && !before.dirty && !opts.all && !opts.lane;
     const reused = reusable ? Status.findGreens(ctx, before.sha, checked, { forced: plan.forced }) : new Map();
     for (const [name, entry] of reused) reusedFrom[name] = entry.sha;
     const saved = reused.size === checked.length && checked.length &&
@@ -158,15 +157,15 @@ async function runCheck(ctx, opts = {}, { post = true, runnerTrust = false } = {
         const froms = [...new Set([...reused.values()].map((entry) => entry.sha))];
         for (const sha of froms) console.log(`reused green ${checked.filter((lane) => reused.get(lane.name)?.sha === sha).map((lane) => lane.name).join(", ")} of ${sha}; running ${checked.filter((lane) => !reused.has(lane.name)).map((lane) => lane.name).join(", ") || "none"}`);
       }
-      results = await lanes(ctx, { ...plan, lanes: checked }, { failFast: opts.failFast, times, reused, remember, handlers, trusted });
+      results = await lanes(ctx, { ...plan, lanes: checked }, { failFast: opts.failFast, times, reused, remember, handlers, noPost: opts.noPost });
       if (stopped = results.some((item) => item.status === "stopped")) return { code, sha: before.sha, lanes: names };
       if (results.some((item) => item.status === "red")) return { code, sha: before.sha, lanes: names };
-      if ((opts.noPost || runnerTrust) && !results.length) throw new Error("check failed: no lane ran");
+      if (opts.noPost && !results.length) throw new Error("check failed: no lane ran");
     }
     const after = source(ctx.root);
     const unchanged = sourceVersion(ctx.root).fingerprint === content.fingerprint;
     if (after.sha !== before.sha || after.dirty !== before.dirty) throw new Error("check source changed while running (HEAD or working tree); run check again");
-    if (!runnerTrust && !opts.noPost && !before.dirty && !opts.lane && unchanged) {
+    if (!opts.noPost && !before.dirty && !opts.lane && unchanged) {
       Status.save(ctx, before.sha, checked.filter((lane) => green(results.find((result) => result.name === lane.name))), { root: ctx.root, keys, reusedFrom });
       certified = true;
       try { // Light mode: a green check on committed code is the built fact
@@ -176,14 +175,13 @@ async function runCheck(ctx, opts = {}, { post = true, runnerTrust = false } = {
       // GitHub refuses a status for a commit it lacks (422): an unpushed HEAD is certified here and ship posts it.
       if (post && Status.pushed(ctx, before.sha)) Status.post(ctx, before.sha);
       else if (post) console.log("Check green: certified locally; ship posts it");
-    } else if (!runnerTrust && !opts.noPost) console.log("Check passed on uncommitted changes or one lane; HEAD not certified");
+    } else if (!opts.noPost) console.log("Check passed on uncommitted changes or one lane; HEAD not certified");
     code = 0;
     return { code, sha: before.sha, lanes: names };
   } finally {
     const slowest = slowestLine(times);
     if (slowest) console.log(slowest);
-    // A trusted run certifies nothing, so even a red run must not mutate clone-local evidence.
-    if (!runnerTrust && code !== 0 && !certified) Status.uncertify(ctx, before.sha);
+    if (!opts.noPost && code !== 0 && !certified) Status.uncertify(ctx, before.sha);
     // the red lanes with their first failing test: the retro's red-check entries (#395); ship reads ctx.redLanes
     const red = results.filter((item) => item.status === "red").map((item) => ({ lane: item.name, test: require("../lib/failing-tests").failing(item.output)[0] || item.reason }));
     ctx.redLanes = red.map((one) => one.lane);
@@ -193,62 +191,42 @@ async function runCheck(ctx, opts = {}, { post = true, runnerTrust = false } = {
   }
 }
 
-// Read fresh for each standalone check. No other command receives runner trust or saves an approval from it.
-function githubRunner(root) {
-  const fs = require("node:fs"), path = require("node:path"), env = process.env;
-  const runnerOS = { win32: "Windows", linux: "Linux", darwin: "macOS" }[process.platform];
-  if (!runnerOS || env.GITHUB_ACTIONS !== "true" || env.CI !== "true" || env.RUNNER_OS !== runnerOS) return false;
-  if (!env.GITHUB_WORKSPACE || !env.GITHUB_EVENT_PATH) return false;
-  try {
-    const trust = require("../lib/main-checkout").trustDir(root);
-    if (!trust) return false;
-    try { if (fs.readdirSync(trust).length) return false; }
-    catch (error) { if (error.code !== "ENOENT") return false; }
-    const workspace = fs.realpathSync.native(env.GITHUB_WORKSPACE), checkout = fs.realpathSync.native(root);
-    if (workspace !== checkout && fs.realpathSync.native(path.join(workspace, "project")) !== checkout) return false;
-    fs.readFileSync(env.GITHUB_EVENT_PATH);
-    return true;
-  } catch { return false; } // A missing, unreadable or mismatched marker grants nothing.
-}
-
 /** #438 Fix 9d: `check --light` audits the files the branch changed, as ship does; a new finding is red (1), else 0 */
-async function audited(ctx, opts, runnerTrust) {
+async function audited(ctx, opts) {
   if (!opts.light) return 0;
   const base = opts.base || ctx.config.branches.base;
   const { blocked } = await require("../ship/merge-gate").auditChanged(ctx, { config: ctx.config }, { dir: ctx.root, base, files: changedFiles(ctx.root, base) });
   if (!blocked.length) return 0;
   console.error(["Audit red: doctor --audit finds new problems in files this branch changes:", ...blocked.map((one) => `- ${one.text}`)].join("\n"));
-  if (!runnerTrust) Status.invalidate(ctx, source(ctx.root).sha);
+  if (!opts.noPost) Status.invalidate(ctx, source(ctx.root).sha);
   return 1;
 }
 
 // #375: a check run on its own takes a heavy slot like ship and Codex; ship's own check (runCheck) runs inside ship's slot
-async function standalone(ctx, opts, runnerTrust) {
-  const check = () => runCheck(ctx, opts, { runnerTrust });
+async function standalone(ctx, opts) {
+  const check = () => runCheck(ctx, opts);
   const { acquireHeavy, holdsSlot } = require("../lib/heavy-slot");
   // started under a slot holder (ship's custom localCheck, a Codex agent) that holds a slot of this lock folder: its slot
   // covers this check, never a wait on it; a marker naming any other process is ignored
-  if (await holdsSlot(Number(process.env.TRICKSTER_HEAVY_HELD))) return (await audited(ctx, opts, runnerTrust)) || (await check()).code;
+  if (await holdsSlot(Number(process.env.TRICKSTER_HEAVY_HELD))) return (await audited(ctx, opts)) || (await check()).code;
   const { lockFolder } = require("../lib/artifacts");
   let said = false;
   const inUse = () => { try { return require("node:fs").readdirSync(lockFolder()).filter((name) => /^heavy-\d+\.json$/.test(name)).length; } catch { return 0; } };
   const slot = await acquireHeavy({ mode: require("../lib/workflow-mode").currentMode(ctx.root, ctx.config), job: "check", story: opts.story ?? "-", heavySlots: ctx.config.heavySlots,
     onWait: () => { if (!said) { said = true; console.log(`Waiting for a heavy slot (${inUse()} in use)`); } } });
-  try { return (await audited(ctx, opts, runnerTrust)) || (await check()).code; } finally { await slot.release(); }
+  try { return (await audited(ctx, opts)) || (await check()).code; } finally { await slot.release(); }
 }
 
 function main(args, cwd = process.cwd()) {
   let opts, ctx;
   try { opts = options(args); ctx = context(cwd); }
   catch (error) { return require("../lib/causes").withCause(cwd, { command: "check" }, () => { throw error; }); }
-  const runnerTrust = githubRunner(ctx.root);
   const run = (cause = {}) => {
     ctx.cause = cause;
     cause.story = opts.story;
-    return standalone(ctx, opts, runnerTrust);
+    return standalone(ctx, opts);
   };
-  // Runner failures belong to the CI log; saving a cause would populate its deliberately absent approval store.
-  return runnerTrust ? run() : require("../lib/causes").withCause(cwd, { command: "check" }, run);
+  return require("../lib/causes").withCause(cwd, { command: "check" }, run);
 }
 
 module.exports = { main, runCheck };
