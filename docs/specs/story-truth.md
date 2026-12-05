@@ -29,7 +29,7 @@ Reuse: in `scripts/story/`: `stageOf`, `storedStage`, `SKIPS` (`stages.js`), the
   (`scripts/lib/migrations.js`). The stage is already derived (#438, `workflow-simplify-part2.md` Fix 7).
   Supersedes #436, #431 and `self-maintaining-stories.md` invariants 1-3, 8 and main states `done`, `retired`.
 Not included: rewriting titles; merging duplicates or removing worktrees automatically; a Board redesign;
-  typed relations (blocks, follow-up of, a part's name): story #693, after GNG (value 15 is not used).
+  typed relations (blocks, follow-up of, a part's name): story #693, after the first real use (value 15 is not used).
 Open questions: 1. Two new verbs, since a rule cannot see a flag: `story repair` (for `story check --fix`)
   and `story link` (for `story set --pr`). Recommend: yes.
 
@@ -196,7 +196,7 @@ Open questions: 1. Two new verbs, since a rule cannot see a flag: `story repair`
 
 ## Rollout
 
-Parts in build order, all before GNG (owner 05-12); each one PR, shippable alone; rough changed lines with
+Parts in build order, all before the first real use (owner 05-12); each one PR, shippable alone; rough changed lines with
 tests. No part ships before the musts it needs (in brackets: review M, security X).
 0a. The write log and the outside-change line (value 1): ~250. Needs nothing. No hook change.
 0b. Ask verbs and the plain-form guard (value 1): ~430. May ship after part 2, before part 3.
