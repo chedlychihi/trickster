@@ -79,7 +79,7 @@ function start(input, ctx) {
   const refuse = (why, text = why) => { process.stderr.write(`Blocked: ${text}\n`); lib.problem(ctx, null, "brief-refused", role, why); refusalCause(ctx, why); return 2; };
   // the list's first story turns the gate on; for a builder it no longer depends on prGate.testsFirst
   if (!story && gated && list.items.length) {
-    if (found.main) return refuse(found.main);
+    if (found.main) return refuse(clip(found.main, 600));
     return refuse(found.why, `a ${role} start ${found.why}: start its brief with "Job card on story #<id>, branch <b>" (a builder's brief is \`trickster story card brief <id>\`), so its facts land on that story`);
   }
   if (!story && BUILDS.includes(role) && (ctx.store.config.prGate?.testsFirst || []).length) {

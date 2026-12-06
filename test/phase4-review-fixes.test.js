@@ -97,7 +97,7 @@ test("review: a plugin agent's name (trickster:builder) is its role: the gate bl
   assert.ok(!item.steps.some((step) => /DONE: built|APPROVED/.test(step.text)), "no report became a step");
 });
 
-test("review: a builder start naming no story is refused while prGate.testsFirst is set; none set: it passes", (t) => {
+test("review: with a story on the list a builder start naming no story is refused, testsFirst set or not (#707)", (t) => {
   const { main } = withStories(t, ["feature"]);
   const start = (cwd) => hook("agents-status", { hook_event_name: "PreToolUse", tool_name: "Agent", cwd, tool_input: { subagent_type: "builder", prompt: "build the thing" } });
   const refused = start(main);
