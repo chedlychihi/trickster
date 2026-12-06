@@ -11,9 +11,8 @@ Goal: a PR that edits `trickster.config.json` falls back to the 30-minute local 
   PRs took the fast route in one night, and parallel PRs conflict on the lane lines.
 Who: the owner and every builder agent of this repo. Product code is not touched: `testGlob` exists.
 Owner decisions (06-12, fixed): one folder per lane, `test/<lane>/**`; journeys and tools tests move into their
-  lane's folder; one PR, after the open PRs (#251-#255) merge. Replaces "a journey keeps its folder, takes a
-  lane prefix" (`workflow-simplify-part2.md:24-26`, never built, line 189).
-Open questions: 3, at the end; the first changes the order of work.
+  lane's folder; two PRs (below), after the open PRs (#251-#255) merge. Replaces "a journey keeps
+  its folder, takes a lane prefix" (`workflow-simplify-part2.md:24-26`, never built).
 
 ## Spec values
 
@@ -55,59 +54,61 @@ Answer: no, a PR that only adds `test/<lane>/new.test.js` no longer falls back. 
 cannot be read (`:39`); `ci-route.md:31-35` says the same. Neither holds. CI finds the file through `git ls-files`
 (`globs.js:20`) and the lane's glob. Caveats:
 - A file must be tracked (`git add`) before `trickster check` runs it; an untracked test is not run, silently.
-- A test outside a lane folder, or a new lane, fails value 6 (a) and still edits the config.
 - A PR that edits the config for any other reason still falls back (`route()` ignores that `prGate` keys select no
   lane, `ci-route-reuse.md:52`). Narrowing that is a follow-up, not this story.
 
-## Touches and what breaks
+## Why two PRs, and the transitional form (no code change)
 
-1. Merge gate on the move PR (high risk). The gate runs the BASE's lanes on the head's tree (`ci-route.md:37`,
-   `merge-gate.js:157`). The base's `command` names old paths absent in the head, so those lanes go red ("not
-   tracked", `approval.js:46`). The audit also counts findings per path against the base's baselines
-   (`merge-gate.js:116-125`), so a moved file with a finding is a new finding. Open question 1.
-2. Baselines: `.trickster-baselines/test-quality.json` has 3 keys with test paths (`journeys/setup`,
-   `journeys/state`, `phase3-stories`); the other 3 baselines name none. Fix the 3 findings in a small PR before
-   the move, so the baseline is empty and nothing is keyed by a test path.
-3. Approvals (owner): a `testGlob` lane saves its key from head text and glob (`approval.js:35-36`), not the
-   old `test-files` key. All 9 lanes need `trickster approve <lane>`, once per clone, after the config is on that
-   clone; any order. Agents never approve; the gate prints the list (`merge-gate.js:175`). A later new test file
-   needs no approval.
-4. Per-file cache and lane reuse keys (`cache.js:58-97`) hold paths and the lane entry: every lane and file runs
-   once, cold, after the move. No code change. `testParts` sees `<head> <files>` after expansion, so the pick of
-   changed tests (`faster-stories-part5.md`) is unchanged.
-5. Ubuntu CI: folder names are lower case; `pathProblem` allows letters, digits and `._-/` (`approval.js:44`), so
-   case is no risk. `trickster-ci.yml` runs lanes, not paths; `test.yml` runs `npm test` (#254 removes it).
-6. `testGlob` limits (`globs.js:21-23`): 1 to 400 tracked files, no links. `unit` (101) is largest.
-7. Other readers of test paths: `test/helpers/import.js:13` (`test/fixtures/...`, unchanged), `rule-churn.js:33`
-   (matches by basename under `test/`, unchanged), `package.json` `test:tools` (`test/tools/**`: drop it; one
-   file runs with `node --test <file>`).
+The gate runs the BASE's lanes on the head's tree (`ci-route.md:37`, `merge-gate.js:157`) and counts audit findings
+per path against the base's baselines (`merge-gate.js:116-125`). One PR that moves files and swaps the lanes would
+run old paths that no longer exist (red, `approval.js:46`). So the base must already accept
+the new layout. A lane takes `command` test names and `testGlob` together, but the names are dropped: `expandLane`
+runs `testParts(command).head` plus the glob matches only (`globs.js:30-33`). `testGlob` may be a list, and a list
+item with no wildcard is a valid glob (`config-workflow.js:5`). So the transitional lane needs no code:
 
-## Order of work
+    { "name": "ship", "command": "node --test --test-timeout=300000",
+      "testGlob": ["test/ship-approvals.test.js", "...every old path of the lane...", "test/ship/**/*.test.js"],
+      "files": ["scripts/ship/**", "test/ship/**", "test/helpers/**", "...as today, old test entries kept..."] }
 
-1. Before: the 3 baseline fixes (Touches 2). Open PRs merge first. Start the move on a fresh `origin/main` the day
-   it lands; the script makes a re-run cheap.
-2. Tests first (commit 1, `Tests first: ...`, verified failing): value 6, and the gate journey of open question 1.
-3. The script (scratchpad, never committed): reads the config, builds the map, runs `git mv`, rewrites requires and
-   path text, writes the 9 lanes, stops on a clash it does not know.
-4. One full `npm test`, plus one with `TEMP`/`TMP` at an 8.3 path (CLAUDE.md); then the owner approves the 9 lanes.
+Matching is over tracked files: the old paths now, the new folder after PR 2 (1 to 400 files,
+`globs.js:21-23`; the union holds at least 1). Old entries stay in `files`, so the base selects the lane on either
+path; `test/<lane>/**` is added so a moved file is covered too.
+
+## PR 1: transitional config
+
+- Content: the 9 lanes as above (script from the map); the 3 test-quality findings fixed (`journeys/setup`
+  temp-not-removed x2, `journeys/state` and `phase3-stories` child-not-stopped), baseline emptied; nothing moves.
+- Tests first (commit 1): (a) every lane has `testGlob` and no test path in `command`; (b) for every lane the
+  expanded file set equals the old `command` set (parity: 305 files, none lost); (c) `test-quality.json` is `{}`.
+- Its gate: the base is main's old config (approved); head tree unchanged, so old commands pass. It edits the
+  config, so it falls back to the local gate (once, the last time).
+- Approvals: the branch's own `trickster check` needs the 9 `testGlob` keys (`approval.js:35-36`) approved first.
+  After the merge: the owner runs `trickster approve <lane>` for the 9 lanes (any order), once per clone. PR 2's
+  gate needs them (it runs the base's lanes). Agents never approve; the gate prints the list (`merge-gate.js:175`).
+
+## PR 2: the move
+
+- Content: the script (scratchpad, never committed; re-run on a fresh main): `git mv` by the map, requires and
+  path text rewritten, `-journey` renames, the 9 lanes cut to the final `testGlob` `test/<lane>/**/*.test.js` (the
+  old paths leave `testGlob` and `files`), `test:tools` dropped from `package.json`.
+- Tests first (commit 1): value 6 (a), (b), (c) (rewrites `merge-train.test.js:96`), red on the old layout; and a
+  gate journey in a fake repo: base = PR 1's transitional lanes, head = moved tree, merge gate green.
+- Its gate: the base's lanes find the moved files by `test/<lane>/**`; no audit finding (baseline empty).
+- Approvals: the final `testGlob` text differs, so the same 9 approvals run once more after the
+  merge (one more round; the price of two PRs). A later new test file needs no approval and no config edit.
+- Then: one full `npm test`, and one with `TEMP`/`TMP` at an 8.3 path (CLAUDE.md), before the push.
+
+## Touches (both PRs)
+
+- Cache and reuse keys (`cache.js:58-97`) hold paths: each PR runs every lane cold once. Ubuntu: no case risk.
+- Unchanged: `import.js:13` (`test/fixtures/`), `rule-churn.js:33` (basename), the pick of changed tests.
+- Playbook line (orchestrator decided, owner confirms): a spec's test paths are those of its day.
 
 ## Test plan
 
-- Value 6 (a), (b), (c): one small file, red on today's tree, green after.
-- `test/lane-glob.test.js` stays green; one added case: a nested file matches `test/x/**/*.test.js`.
-- Gate journey (fake repo): a PR that moves tests and swaps `command` for `testGlob` passes the merge gate.
-- The full suite after the script: every moved test passes with its assertions unchanged.
-
-## Open questions
-
-1. The gate cannot run the move PR with the base's old commands (Touches 1). (a) One PR, with a gate change: a base
-   lane whose files are missing in the head is judged by the head's `testGlob` entry (gate code, trust-sensitive).
-   (b) Two PRs: first a transitional config (`testGlob` list = the old paths plus `test/<lane>/**`), then the move.
-   Recommendation: (b); it touches no safety gate, but it costs "one PR" and one more approval round.
-2. Leave the 80 specs' old paths as history? Recommendation: yes; a line in the team playbook says so.
-3. Clash suffix `-journey` (value 2) or a `journeys/` subfolder per lane? Recommendation: the suffix; a subfolder
-   keeps two layers and a second glob.
+- PR 1 and PR 2 tests as listed; `test/lane-glob.test.js` stays green, plus one case: a list of an exact path and a
+  folder glob (`test/x/**/*.test.js`) selects both an old flat file and a nested one.
 
 ## Status
 
-Spec written 06-12, not built. Read-only research at `02be0556`; no test moved, no `npm test` run.
+Spec written 06-12, owner answers in (two PRs, `-journey`, history stays); not built. Read at `02be0556`.
