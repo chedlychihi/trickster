@@ -8,6 +8,8 @@ const Cards = require("./cards");
 const { refOf } = require("./clone");
 const { isOpen, shortName } = require("./planner");
 const { remoteBase } = require("../lib/branches");
+const { SPEC_MARKS } = require("../audit/doc-templates");
+const { probeSection } = require("./probe-section");
 
 const TIMEOUT = 10000;
 const SKIPPED = ["Test plan", "Status"];
@@ -52,6 +54,9 @@ function dependsIn(lines) {
   return ids;
 }
 
+/** A spec's mark: its exact first line `<!-- template: <mark> -->` (CRLF as LF, no BOM) when the mark is one of SPEC_MARKS, else null */
+const markOf = (text) => SPEC_MARKS.find((mark) => lf(text).split("\n")[0] === `<!-- template: ${mark} -->`) || null;
+
 /** Pure: a spec's or card's { files, depends, formats } (every FORMAT n; globs skipped; the version and shared filters are clashesOf's) */
 function parseSource(text, kind = "spec") {
   if (kind === "card") {
@@ -60,10 +65,10 @@ function parseSource(text, kind = "spec") {
     return { files: unique(filesIn(body)), depends: [], formats: unique(formatsIn(body)) };
   }
   const lines = specLines(text);
-  const v2 = /^<!--\s*template:\s*spec v2\s*-->/.test(lf(text)); // v2: the `## Touches` section; v1: the `Touches:` field
+  const v2 = new RegExp(`^<!--\\s*template:\\s*(?:${SPEC_MARKS.filter((mark) => mark !== "spec").join("|")})\\s*-->`).test(lf(text)); // v2 and later: the `## Touches` section; v1: the `Touches:` field
   const touches = (v2 ? lines.filter((one) => one.section === "Touches").map((one) => one.line) : blocksOf(lines, "Touches:")).join("\n");
   const claims = [...blocksOf(lines, "Created / changed:"), touches, ...lines.filter((one) => one.section.startsWith("Migration")).map((one) => one.line)].join("\n");
-  return { files: unique(filesIn(touches)), depends: unique(dependsIn(lines)), formats: unique(formatsIn(claims)) };
+  return { files: unique(filesIn(touches)), depends: unique(dependsIn(lines)), formats: unique(formatsIn(claims)), mark: markOf(text), section: probeSection(text) };
 }
 
 const runGit = (args, options) => spawnSync("git", args, { ...options, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024 });

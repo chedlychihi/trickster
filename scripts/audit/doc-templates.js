@@ -7,9 +7,12 @@ const path = require("node:path");
 const TEMPLATES = {
   spec: ["Spec values", "Test plan", "Status"],
   "spec v2": ["Spec values", "Touches", "Alternatives and non-goals", "Rollout", "Contract", "Test plan", "Status"],
+  "spec v3": ["Spec values", "Touches", "Alternatives and non-goals", "Design probe", "Rollout", "Contract", "Test plan", "Status"],
   "module-note": ["What it does", "Settings", "Data", "Tests"],
   reference: ["How it was read", "What it does", "How it is built", "Worth taking"],
 };
+// The marks of a spec, built from the keys: one list for the doc lint, the Touches read and `card save` (docs/specs/design-probe.md, value 6)
+const SPEC_MARKS = Object.keys(TEMPLATES).filter((name) => name === "spec" || name.startsWith("spec v"));
 const MARK = /^<!--\s*template:\s*([\w-]+(?: v\d+)?)\s*-->/;
 const lines = (text) => String(text).replace(/\r\n/g, "\n").split("\n");
 const headingsOf = (text) => lines(text).filter((line) => line.startsWith("## ")).map((line) => line.slice(3).trim());
@@ -29,6 +32,10 @@ function templateProblems(docs, templates = TEMPLATES) {
       if (at >= 0) { from = at + 1; continue; }
       problems.push({ file, text: `${file}: template ${name}: section "## ${heading}" ${headings.includes(heading) ? "is out of order" : "is missing"} (order: ${wanted.join(" · ")})` });
       break;
+    }
+    // a spec v3 doc's Design probe section: the labels, the answers' length and "none" (rule design-probe)
+    if (name.startsWith("spec") && wanted.includes("Design probe") && !problems.some((one) => one.file === file)) {
+      for (const problem of require("../story/probe-section").probeSection(text).problems) problems.push({ file, text: `${file}: template ${name}: ${problem}` });
     }
   }
   return problems;
@@ -57,4 +64,4 @@ function scanDocs(root) {
   return templateProblems(docs, templatesOf(root));
 }
 
-module.exports = { TEMPLATES, templateProblems, templatesOf, scanDocs };
+module.exports = { TEMPLATES, SPEC_MARKS, templateProblems, templatesOf, scanDocs };

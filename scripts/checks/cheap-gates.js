@@ -1,6 +1,7 @@
 // The cheap gates of `trickster check`: feature tests, secret scan and the other no-lane checks run before the lanes.
 const fs = require("node:fs");
 const path = require("node:path");
+const { SPEC_MARKS } = require("../audit/doc-templates");
 const { inspectFeatureTests, baseRef } = require("./feature-tests");
 const { scanText, scanSecrets, hitLine, isEnvFile } = require("./secrets");
 const { docsImpact } = require("./docs-impact");
@@ -44,7 +45,7 @@ function lintFile(file, text) {
   const limit = file === "docs/specs/trickster.md" ? 800 : 260;
   const lines = String(text).replace(/\r\n/g, "\n").replace(/\n$/, "").split("\n").length;
   const problems = lines > limit && file !== "CHANGELOG.md" ? [`${file}: ${lines} lines (limit ${limit})`] : [];
-  if (/^docs\/specs\/.*\.md$/.test(file) && !/^<!-- template: spec -->\r?$/m.test(text)) problems.push(`${file}: missing <!-- template: spec --> marker`);
+  if (/^docs\/specs\/.*\.md$/.test(file) && !new RegExp(`^<!-- template: (?:${SPEC_MARKS.join("|")}) -->\\r?$`, "m").test(text)) problems.push(`${file}: missing marker (<!-- template: ${SPEC_MARKS.join(" | ")} -->)`);
   return problems;
 }
 module.exports = { cheapGates, lintFile };

@@ -10,6 +10,7 @@ const DAY = 86400000;
 /** The decline reason of an Inbox idea due at `now`, or null */
 function dueReason(item, days, now) {
   if (!(item.inbox || item.stage === "inbox") || item.hidden || item.snoozeUntil || item.snoozeOn) return null;
+  if (item.probe) return null; // a design-probe follow-up never expires (docs/specs/design-probe.md, value 10)
   const expired = Date.parse(item.expiresAt) <= now;
   if (item.from !== undefined && item.from !== null) return expired ? `expired after ${days} days` : null;
   const touched = Date.parse(item.touchedAt ?? item.updatedAt ?? item.addedAt);
