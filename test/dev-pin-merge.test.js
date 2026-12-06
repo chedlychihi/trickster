@@ -9,7 +9,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { project, minimalConfig, gitIn, PIN, ROOT } = require("./helpers/project");
-const { gating } = require("./helpers/merge-gate");
+const { gating, laneOf } = require("./helpers/merge-gate");
 const { put, read } = require("./helpers/ship");
 const { NEWER, setCurrent, currentOf, tagRepo, claudeHome, laneLock, temp, VERSION_FILES } = require("./helpers/dev-pin");
 const { OWNER } = require(path.join(ROOT, "hooks", "pinned.js"));
@@ -24,8 +24,8 @@ const SKIP = (reason) => `Update skipped: ${reason}; run /trickster:update`;
 const nonEmpty = (text) => text.split(/\r?\n/).filter((line) => line.trim());
 
 /** A dev project with PR #1 open (as part 3's devMerge), its main checkout clean on main with current.json at 0.1.2 */
-function devMerge(t, claudeOptions = {}) {
-  const p = gating(t, { channel: "dev" });
+function devMerge(t, claudeOptions = {}, extra = {}) {
+  const p = gating(t, { channel: "dev", ...extra });
   // the fixture's git runs with core.autocrlf=false: the repository says so too, so the merge's own pull and checkout
   // (the machine's git config, autocrlf=true on a Windows install) write the same bytes the fixture's status compares
   p.git("config", "core.autocrlf", "false");
@@ -179,3 +179,45 @@ test("race: two updates at once in one clone run the claude steps once; the othe
   assert.equal(claude.calls().filter((one) => one.args.join(" ") === "plugin marketplace update trickster").length, 1, "the claude steps ran once");
   assert.equal(currentOf(p.main).version, NEWER);
 });
+
+// #733 (docs/specs/version-only-second-gate.md): on the dev channel a local gate runs once, on the Version commit
+const gates = (run) => (run.stdout.match(/^Merge gate: PR #\d+ at /gm) || []).length;
+const retro = (p) => { const file = path.join(p.state, "stories.json"); return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")).items.flatMap((item) => (item.log || []).filter((entry) => entry.type === "retro")) : []; };
+const pushedNothing = (p) => {
+  assert.equal(p.remoteGit("rev-parse", "refs/heads/feature/x"), p.prHead, "the PR's head as it was");
+  assert.equal(p.remoteGit("tag", "--list", "v0.1.3*"), "", "no tag");
+};
+
+test("dev merge, local route: a lane the Version commit cannot reuse (it reads the version files) runs once, in one gate", (t) => {
+  const p = devMerge(t, {}, { lanes: [laneOf("A", "A", ["A/**"]), laneOf("V", "A", ["A/**", "package.json"]), laneOf("B", "B", ["B/**"])] });
+  const run = p.merge();
+  assert.equal(run.status, 0, p.say(run));
+  assert.deepEqual(p.ran().sort(), ["A", "B", "V"], "each lane once");
+  assert.equal(gates(run), 1, "one gate line: the Version commit's");
+  assert.equal(p.tagAt(`v${VERSION}`), read(p.file)[0].mergeCommit.oid);
+});
+
+test("dev merge, red gate: nothing pushed, no tag, the red record names the PR", (t) => {
+  const p = devMerge(t);
+  p.onBase("B/old.txt", "BROKEN"); gitIn(p.wt, "merge", "-q", "--no-edit", "main"); p.prHead = p.publish();
+  const run = p.merge();
+  assert.notEqual(run.status, 0, p.say(run));
+  assert.match(p.say(run), /Merge gate red: lane B/);
+  pushedNothing(p);
+  assert.equal(p.merged(), false);
+  assert.ok(retro(p).some((entry) => entry.signal === "merge-gate" && entry.subject === "PR #1"), JSON.stringify(retro(p)));
+});
+
+test("dev merge, behind the base: brought up to date, one gate on the Version commit, merged and tagged", (t) => {
+  const p = devMerge(t);
+  p.prHead = p.remoteGit("rev-parse", "refs/heads/feature/x");
+  p.onBase("B/base.txt", "base\n");
+  const run = p.merge();
+  assert.equal(run.status, 0, p.say(run));
+  assert.equal(gates(run), 1, p.say(run));
+  const tip = p.remoteGit("rev-parse", "refs/heads/feature/x");
+  assert.equal(p.remoteGit("log", "-1", "--format=%s", tip), `Version ${VERSION}`);
+  assert.equal(p.remoteGit("log", "-1", "--format=%P", `${tip}^`).split(" ")[0], p.prHead, "the base merged into the head is the Version commit's parent");
+  assert.equal(p.tagAt(`v${VERSION}`), read(p.file)[0].mergeCommit.oid);
+});
+
