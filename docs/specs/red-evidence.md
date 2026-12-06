@@ -146,4 +146,8 @@ Test-writer notes:
 
 ## Status
 
-Spec drafted and owner Q&A done 05-12 (origin/main 58b712cc); no code. Next: tests first.
+Implemented 05-12 after tests-first fc951a09: per-file reporter evidence, one red-lane writer, train records before
+splitting, and CI log printing. The 14 formerly failing tests and existing guard pass. The eight regression files ran
+once each in the foreground: no failures; one symlink guard skips where link creation is unavailable. Fresh temp
+projects verified a real failing test through check (exit 1, record and own log) and a fake-gh train (exit 0, one
+record, path in the Needs-you line). `doctor --audit` has no finding in a changed file. Probe: nothing new.

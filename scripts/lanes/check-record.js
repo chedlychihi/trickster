@@ -12,7 +12,7 @@ function checkRecord(ctx, plan) {
   const record = { at: new Date().toISOString(), pid: process.pid, branch, sha, pr: story?.link?.pr || null, story: story?.id || null,
     lanes: plan.lanes.map((lane) => ({ name: lane.name, status: "waiting" })) };
   const controller = new AbortController();
-  const write = () => writeJson(file, record);
+  const write = () => writeJson(file, { ...record, lanes: record.lanes.map(({ failed, ...lane }) => lane) });
   if (ctx.steps) Object.assign(record, { kind: "ship", steps: ctx.steps }), ctx.recordWrite = write; // a ship's steps (ship.js)
   const poll = () => {
     if (controller.signal.aborted || !fs.existsSync(request)) return;

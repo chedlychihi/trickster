@@ -7,9 +7,9 @@ const { withLock } = require("./artifacts");
 
 const HOUR = 3600000, LIMIT = 64 * 1024;
 const plain = (text, max = 500) => scrub(text).replace(/\s+/g, " ").trim().slice(0, max);
-const tail = (text) => {
+const tail = (text, limit = LIMIT) => {
   const bytes = Buffer.from(text);
-  let start = Math.max(0, bytes.length - LIMIT);
+  let start = Math.max(0, bytes.length - limit);
   while (start < bytes.length && (bytes[start] & 0xc0) === 0x80) start += 1;
   return bytes.subarray(start).toString("utf8");
 };
@@ -49,7 +49,8 @@ function saveCause(trust, entry, { now = Date.now(), err = console.error } = {})
       const output = scrub(entry.output);
       const record = { at: new Date(now).toISOString(), command: plain(entry.command, 80), story: Number(entry.story) || null,
         pr: Number(entry.pr) || null, head: plain(entry.head, 80) || null, reason: plain(entry.reason) || "workflow refused",
-        failing: (entry.failing || failing(output)).slice(0, 10).map((name) => plain(name, 300)), output: `${id}.log` };
+        failing: (entry.failing || failing(output)).slice(0, 10).map((name) => plain(name, 300)), output: `${id}.log`,
+        ...(entry.lanes ? { lanes: entry.lanes } : {}) };
       fs.writeFileSync(log, tail(output), { flag: "wx", mode: 0o600 });
       fs.writeFileSync(file, `${JSON.stringify(record)}\n`, { flag: "wx", mode: 0o600 });
       return { file, line: `cause: ${record.reason} (${scrub(file).replace(/[\r\n\t]/g, "")})` };
@@ -59,6 +60,40 @@ function saveCause(trust, entry, { now = Date.now(), err = console.error } = {})
     warn();
     return null;
   }
+}
+
+const FILE_OUTPUT = 6000, LANE_OUTPUT = 16000, OUTPUT_FILES = 10, LIST_FILES = 50, TEST_NAMES = 10;
+
+/** Red evidence may repeat a credential outside its URL/header; scrub those repetitions in names and paths too. */
+function redCleaner(reds) {
+  const credentials = {}, text = reds.map((red) => [red.command, red.output,
+    ...(red.failed || []).flatMap((file) => [file.file, file.output, ...file.tests.flatMap((test) => [test.name, test.error])])].join("\n")).join("\n");
+  const patterns = [/\b[a-z][a-z0-9+.-]*:\/\/[^\s/@:]+:([^\s/@]+)@/gi, /\bBearer\s+([^\s"']+)/gi];
+  for (const pattern of patterns) for (const match of text.matchAll(pattern)) credentials[`credential${Object.keys(credentials).length}`] = match[1];
+  return (value) => scrub(value, { ...process.env, ...credentials });
+}
+
+/** The one writer for raw red lane results; callers never format the reason, failing names or log. */
+function saveRedLanes(root, entry, reds, { err = console.error } = {}) {
+  const clean = redCleaner(reds), label = (text, max = 300) => plain(clean(text), max);
+  const sections = [], names = [], lanes = [];
+  let outputs = 0;
+  for (const red of reds) {
+    const failed = red.failed || [], timeout = red.reason === "timeout", files = failed.slice(0, LIST_FILES);
+    sections.push(`== lane ${label(red.name)} exit ${red.code ?? null} ==`);
+    for (const file of files) {
+      if (outputs >= OUTPUT_FILES) break;
+      outputs += 1;
+      sections.push(`-- ${label(file.file, Infinity)} --`, ...file.tests.slice(0, TEST_NAMES).map((test) => `${label(test.name)}\n${clean(test.error)}`), tail(clean(file.output), FILE_OUTPUT));
+    }
+    if (!failed.length || timeout) sections.push(tail(clean(red.output), LANE_OUTPUT));
+    names.push(...(failed.length ? failed.flatMap((file) => file.tests.map((test) => test.name)) : failing(red.output)));
+    lanes.push({ lane: label(red.name), command: label(red.command), exit: red.code ?? null, timeout,
+      complete: !timeout && failed.length > 0 && failed.length <= LIST_FILES && failed.every((file) => file.tests.length <= TEST_NAMES),
+      files: files.map((file) => ({ file: label(file.file, Infinity), tests: file.tests.slice(0, TEST_NAMES).map((test) => label(test.name)) })) });
+  }
+  return saveCause(causeTrust(root), { ...entry, lanes, reason: `lane ${lanes.map((lane) => lane.lane).join(", ")} failed`,
+    failing: [...new Set(names.map((name) => label(name)))].slice(0, TEST_NAMES), output: sections.join("\n") }, { err });
 }
 
 /** Expire only regular record/log pairs inside causes/, never a path supplied by a record. */
@@ -120,12 +155,18 @@ async function withCause(root, entry, run, { err = console.error } = {}) {
     streams.forEach((stream, index) => { stream.write = writes[index]; });
     if (code) try {
       const text = `${output}\n${entry.output || ""}\n${failure?.output || ""}`;
-      const saved = saveCause(causeTrust(root), { ...entry, reason: entry.reason || failure?.reason || failure?.message || errors.trim().split(/\r?\n/)[0] || `${entry.command} red`,
+      const reds = entry.red || failure?.red?.lanes;
+      const saved = reds?.length ? saveRedLanes(root, entry, reds, { err }) : saveCause(causeTrust(root), {
+        ...entry, reason: entry.reason || failure?.reason || failure?.message || errors.trim().split(/\r?\n/)[0] || `${entry.command} red`,
         failing: entry.failing || failure?.red?.tests, output: text }, { err });
-      if (saved) err(saved.line);
+      if (saved) {
+        // Only our generated sibling path is read, never the record's untrusted `output` field.
+        if (entry.printLog && reds?.length) err(fs.readFileSync(saved.file.replace(/\.json$/, ".log"), "utf8"));
+        err(saved.line);
+      }
     } catch { return code; } // the command's result is already settled
   }
   return code;
 }
 
-module.exports = { saveCause, pruneCauses, causeTrust, withCause, hookCause };
+module.exports = { saveCause, saveRedLanes, pruneCauses, causeTrust, withCause, hookCause };
