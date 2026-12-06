@@ -178,3 +178,14 @@ test("an idea filed through the dashboard route and one filed through the CLI ca
   p.ok("batch", "set", "night", "1");
   await same("batched");
 });
+
+// #732 round 2: the Idea button honours findings.inboxDays like `story idea`
+test("an idea filed through the dashboard route expires after the configured findings.inboxDays", async (t) => {
+  const { storyProject } = require("./helpers/story-mgmt");
+  const p = storyProject(t, { project: { name: "shop", owner: "alice" }, findings: { inboxDays: 3 } });
+  p.ok("add", "Seed story é", "--done-when", "it works");
+  const dashboard = await serve(t, p.main);
+  assert.equal((await post(dashboard, "/api/stories", { text: "Route idea ü" }, { headers: BROWSER })).status, 200);
+  const days = (Date.parse(p.byTitle("Route idea ü").expiresAt) - Date.now()) / 86400000;
+  assert.ok(Math.abs(days - 3) < 0.5, `expires in ${days} days`);
+});

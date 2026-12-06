@@ -147,3 +147,10 @@ test("an idea filed in a batch and triaged away is not counted or restamped by B
   assert.equal(Object.hasOwn(after, "filedInBatch"), false, "the flag left with the Inbox");
   assert.ok(near(p.byTitle("Open idea ü").expiresAt, 14));
 });
+
+test("a batch idea put on hold loses its flag", T, (t) => {
+  const p = batched(t);
+  p.ok("idea", "Promoted idea é");
+  p.ok("hold", String(p.id("Promoted idea é")), "parked é");
+  assert.equal(Object.hasOwn(p.byTitle("Promoted idea é"), "filedInBatch"), false);
+});
