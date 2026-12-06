@@ -21,9 +21,9 @@ const nonRequired = (one, { repo, list } = {}) => kindOf({ name: one.name, workf
 const redLine = (red, github) => `PR checks red: ${red.map((one) => `${clean(one.name)} ${state(one, github)}`).join(", ")}`;
 
 /** { checks: [{ name, bucket, link, workflow, event }] } or { error } (never throws: callers decide whether an unread result refuses) */
-function readChecks(ctx, repo, number) {
+function readChecks(ctx, repo, number, { timeout } = {}) {
   let run;
-  try { run = ghRun(["pr", "checks", String(number), "--repo", repo, "--json", "name,bucket,link,workflow,event"], { cwd: ctx.root }); } catch (error) { return { error: error.message }; }
+  try { run = ghRun(["pr", "checks", String(number), "--repo", repo, "--json", "name,bucket,link,workflow,event"], { cwd: ctx.root, ...(timeout ? { timeout } : {}) }); } catch (error) { return { error: error.message }; }
   // gh exits 1 when a check failed and 8 when one is pending, with the JSON still printed
   try {
     const checks = JSON.parse(run.stdout);

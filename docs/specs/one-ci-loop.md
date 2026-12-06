@@ -32,7 +32,7 @@ only the names are compared; this also tightens the lane reuse). Such a head car
    parent counts (`verdictAt` on the head, else on `versionParent`). Two steps back never count.
 3. **Reviewer head.** `headOf` (`scripts/hooks/review-gate.js`) reads `refs/heads/<branch>` and
    `refs/remotes/origin/<branch>`; when one is an ancestor of the other, the newer one is the head. Unrelated refs
-   keep the local one. The merge's pushed version commit is then the head a verify pass is recorded on.
+   keep the local one. The merge's pushed version commit is then the head a verify pass is recorded on. (The start of a reviewer asks no green since #715: docs/specs/reviews-beside-check.md.)
 4. **Train.** Right before each `mergePr`, the train reads the PR's checks once more and refuses on the same rule as
    `merge.js` (`refusal(..., { anyRed: true })`); the PR leaves the train, named and red, and the later members are rebuilt and gated again.
 5. `docs/specs/ship-merge.md`: "this repo's CI runs only by hand since 28-11" becomes "CI runs Ubuntu on every PR

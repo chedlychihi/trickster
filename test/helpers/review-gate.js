@@ -3,9 +3,13 @@
 // saved by the real Status writer (the clone's trust folder), and raw reviewer starts and stops through the hook's stdin.
 const fs = require("node:fs");
 const path = require("node:path");
-const { gitIn } = require("./project");
+const { spawn } = require("node:child_process");
+const { gitIn, ROOT } = require("./project");
 const { rounding } = require("./guardrails");
 const { put } = require("./ship");
+const { check } = require("./lanes");
+const { NAMES, both } = require("./ci-clock");
+const Facts = require("../../scripts/story/facts");
 const Status = require("../../scripts/ship/status");
 
 function gating(t) {
@@ -38,6 +42,35 @@ function gating(t) {
   p.cloneLetter = () => put(p.state, "clone.json", JSON.stringify({ cloneId: "a" }));
   p.allFacts = () => (p.read(path.join(p.state, "facts.jsonl")) || "").split(/\r?\n/).filter(Boolean).map(JSON.parse);
   p.read = (file) => (fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null);
+  // #715 (docs/specs/reviews-beside-check.md): the non-forced approved facts, the story log lines, a real light check
+  p.approvals = () => p.factsOf("approved").filter((one) => one.via !== "forced");
+  p.lines = (re) => p.item().log.map((entry) => String(entry.text)).filter((text) => re.test(text));
+  p.light = (args = []) => check(p, ["--light", "--story", "1", ...args], { env: p.env });
+  /** a child started beside the test (a check, a hook): { child, done: Promise<{ status, out }> }; stopped in cleanup if still running */
+  p.later = (command, args, { input, cwd = p.main, env = p.env } = {}) => {
+    const child = spawn(command, args, { cwd, env, windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
+    let out = "";
+    child.stdout.on("data", (data) => { out += data; }); child.stderr.on("data", (data) => { out += data; });
+    child.stdin.end(input || "");
+    t.after(() => { if (child.exitCode === null) child.kill(); });
+    return { child, done: new Promise((resolve) => { child.on("error", () => resolve({ status: -1, out })); child.on("close", (status) => resolve({ status, out })); }) };
+  };
+  p.stopLater = (role, report, id = `${role}-late`) => p.later(process.execPath, [path.join(ROOT, "scripts", "hooks", "agents-status.js")], { env: { ...p.env, CLAUDE_PROJECT_DIR: p.main },
+    input: JSON.stringify({ cwd: p.main, hook_event_name: "SubagentStop", agent_type: `trickster:${role}`, agent_id: id, last_assistant_message: report }) });
+  p.lightLater = () => p.later(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "check", "--light", "--story", "1"], { cwd: p.wt });
+  p.fact = (fact) => Facts.appendFact(path.join(p.state, "facts.jsonl"), { story: "1", by: "hook", via: "tool", ...fact });
+  /** the base branch's config on origin says prGate (pushed from main); the branch's own config is untouched */
+  p.baseGate = (prGate = { ci: "github", requiredChecks: NAMES, ciWaitMinutes: 3 }) => {
+    const file = path.join(p.main, "trickster.config.json");
+    fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, "utf8")), prGate }, null, 2));
+    p.git("add", "-A"); p.git("commit", "-qm", "base: prGate"); p.git("push", "-q", "origin", "main");
+  };
+  /** story #1 has PR #1 on GitHub at `head` (state `state`) with `runs` (default: both required runs green) and its non-forced pr fact */
+  p.openPr = ({ head = p.head(), state = "OPEN", runs = both(), link = true } = {}) => {
+    put(p.dir, "github.json", JSON.stringify([{ number: 1, state, title: "A change", body: "x", headRefName: "feature/x", headRefOid: head, baseRefName: "main", url: "https://example.test/pr/1" }]));
+    put(p.dir, "github.json.checks", JSON.stringify({ 1: runs }));
+    if (link) { p.fact({ kind: "pr", by: "ship", data: { pr: 1, branch: "feature/x" } }); require("../../scripts/story/store").openStore(p.main).reconcile(); }
+  };
   return p;
 }
 
