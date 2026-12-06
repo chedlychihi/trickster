@@ -170,3 +170,14 @@ test("waitChecks: a pending timeout and a missing check throw with no .red", { t
   const missing = faked(t, [run(NAMES[0])]);
   await assert.rejects(missing.wait(), (error) => { assert.match(error.message, /no CI run started/); assert.equal(error.red, undefined); return true; });
 });
+
+test("config: merge.trainRebuilds (the GitHub train's rebuild cap) defaults to 2; 0 is allowed, a negative or non-integer is refused, naming the key", () => {
+  assert.equal(config().withDefaults(valid()).merge.trainRebuilds, 2);
+  assert.equal(config().withDefaults(valid({ merge: { trainMax: 3 } })).merge.trainRebuilds, 2, "one key set, the other defaulted");
+  assert.deepEqual(config().validateConfig(valid({ merge: { trainRebuilds: 0 } })), []);
+  for (const value of [-1, 1.5, "2"]) {
+    const errors = config().validateConfig(valid({ merge: { trainRebuilds: value } }));
+    assert.equal(errors.length, 1, `${JSON.stringify(value)}: ${JSON.stringify(errors)}`);
+    assert.match(errors[0], /^merge\.trainRebuilds: .*integer/);
+  }
+});

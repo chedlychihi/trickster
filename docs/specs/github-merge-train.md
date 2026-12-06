@@ -7,6 +7,8 @@ Route: risky (a merge gate): needs the security-reviewer's APPROVED at the PR he
 ## Status
 Decided 06-12 (owner Q&A). Spec only: no code, no tests. Not read in code: "not verified".
 spec reviews: two rounds, round 2 findings fixed; build Part 1 first
+tests first: 29ea998c
+Part 1 built (the run); config `merge.trainRebuilds` (default 2) is the rebuild cap; Part 2 (recover) not built
 ## Problem
 With `prGate.ci: "github"` the train refuses at `train.js:213`. A single dev merge adds a Version commit, so every other
 open PR is "behind" (`ci-merge.js:57`): re-sync, CI again (about 7 min). N PRs cost N CI runs. The train costs one (more
