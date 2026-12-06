@@ -4,6 +4,7 @@
 // Tests: test/attended-away.test.js, test/attended-away-rules.test.js.
 const { statesOf, nextStage, extensionKinds } = require("./stages");
 const { storyEstimate } = require("./estimates");
+const { kindOf } = require("../lib/config-ci");
 
 const MINUTES = { merge: 2, spec: 20, triage: 3, look: 2, step: 2, doneWhen: 2 };
 const NAMES = { merge: ["merge", "merges"], spec: ["spec", "specs"], triage: ["triage item", "triage items"], look: ["look", "looks"], step: ["morning step", "morning steps"], doneWhen: ["Done when", "Done when"] };
@@ -12,8 +13,10 @@ const ok = (check) => ["SUCCESS", "NEUTRAL", "SKIPPED"].includes(String(check.co
 /** A story without a finished spec: To do or Spec stage, and its kind has a Spec stage (a fix, docs or chore has none) */
 const needsSpec = (item, extra) => ["todo", "spec"].includes(item.stage) && nextStage("todo", item.kind, extra) === "spec";
 
-/** The open PRs a person can merge: approved review, every check green */
-const mergeable = (prs) => prs.filter((pr) => pr.state === "OPEN" && pr.reviewDecision === "APPROVED" && (pr.statusCheckRollup || []).every(ok));
+/** The open PRs a person can merge: approved review, every check green; opts { list, repo }: a non-required generated run
+ * (kindOf, required-ci-run.md A7) is left out. A display, never the gate */
+const mergeable = (prs, { list, repo } = {}) => prs.filter((pr) => pr.state === "OPEN" && pr.reviewDecision === "APPROVED"
+  && (pr.statusCheckRollup || []).every((check) => ok(check) || kindOf({ name: check.name, workflow: check.workflowName, link: check.detailsUrl }, list, repo) === "non-required"));
 
 /** The next stories the Away plan can take: not waiting for the user's look, spec done, no open round-cap question (#84 Part 0) */
 function planned(stories, extra) {
@@ -22,11 +25,11 @@ function planned(stories, extra) {
 }
 
 /** { counts, minutes, line }: line "" when nothing needs the user. unlinked: the issues no story links (issue-intake) */
-function needsYou({ prs = [], unlinked = [], stories = [], config, now = Date.now(), facts = [], clone = null }) {
+function needsYou({ prs = [], unlinked = [], stories = [], config, now = Date.now(), facts = [], clone = null, repo }) {
   const extra = extensionKinds(config);
   const open = stories.filter((item) => item.stage !== "done");
   const counts = {
-    merge: mergeable(prs).length, spec: planned(open, extra).specs.length, triage: unlinked.length + require("./sweep").triageOf(open, { now, facts, clone }).length,
+    merge: mergeable(prs, { list: config?.prGate?.requiredChecks, repo }).length, spec: planned(open, extra).specs.length, triage: unlinked.length + require("./sweep").triageOf(open, { now, facts, clone }).length,
     look: open.filter((item) => item.stage === "look").length,
     step: open.reduce((total, item) => total + (item.log || []).filter((entry) => entry.type === "proposal" || entry.kind === "later").length, 0),
   };

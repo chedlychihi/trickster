@@ -1,0 +1,62 @@
+name: trickster-ci
+
+on:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 3 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trickster-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: chedlychihi/trickster
+          ref: 35be266c80c86e5a65c6642d5f793b0c7596c1f0
+          path: pin
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: project
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the trickster pin
+        working-directory: pin
+        shell: bash
+        run: test "$(git rev-parse HEAD)" = "35be266c80c86e5a65c6642d5f793b0c7596c1f0"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+      - name: Approve the PR lanes
+        if: github.event_name != 'schedule'
+        working-directory: project
+        shell: bash
+        run: node ../pin/bin/trickster.js approve --all
+      - name: Check the PR
+        if: github.event_name != 'schedule'
+        working-directory: project
+        shell: bash
+        run: node ../pin/bin/trickster.js check --no-post
+      - name: Approve every lane nightly
+        if: github.event_name == 'schedule'
+        working-directory: project
+        shell: bash
+        run: node ../pin/bin/trickster.js approve --all
+      - name: Check every lane nightly
+        if: github.event_name == 'schedule'
+        working-directory: project
+        shell: bash
+        run: node ../pin/bin/trickster.js check --all --no-post

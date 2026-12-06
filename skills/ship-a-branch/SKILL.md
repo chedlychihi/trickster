@@ -25,7 +25,7 @@ Outside Light, `trickster:pr-shipper` owns this flow, including a conflict or a 
 4. A PR opened with plain `gh pr create` fails the merge gate because it lacks the `local checks` status.
 5. trickster ship recorded the PR's fact (never `story fact`); its merge moves the story by itself
    (`trickster story watch`).
-6. Before merging: `gh pr view <n> --json state,mergeable,statusCheckRollup`. Merge only your own PR, only when its
+6. Before merging: `gh pr view <n> --json state,mergeable,statusCheckRollup` (a red generated run outside `prGate.requiredChecks` never blocks). Merge only your own PR, only when its
    `prGate.status` status is green and `git config --get trickster.autoMerge` prints `true`; a UI story waits for
    the user's Look OK (`ui.lookStep`). Otherwise report it green, ready to merge.
 7. `trickster merge <n>` checks the merge gate, then runs the local merge gate on the PR's head (the base's lanes,

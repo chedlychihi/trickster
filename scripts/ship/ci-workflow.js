@@ -3,6 +3,7 @@ const { git } = require("./context");
 const { remoteBase } = require("../lib/branches");
 const { HIDING } = require("../lanes/approval");
 const { createHash } = require("node:crypto");
+const { NAMES } = require("../lib/config-ci");
 const { FLOW, generate, currentPin, savedPins } = require("../install/ci-workflow");
 
 const plain = (value) => String(value).replace(new RegExp(HIDING.source, "g"), "");
@@ -136,7 +137,7 @@ function workflowCheck(ctx, gate, pr, files) {
   if (!headFiles.includes(FLOW)) throw new Error(`CI workflow ${FLOW} cannot be deleted: run trickster setup/update`);
   const after = blob(ctx.root, pr.headRefOid, FLOW);
   if (after !== before && !matches(after, generate(currentPin(ctx.root, { ...gate.config, trickster: ctx.config.trickster })))) throw differs();
-  const labels = gate.config.prGate.requiredChecks.flatMap((name) => [name, name.replace(/ \([^)]*\)$/, "")]);
+  const labels = [...new Set([...gate.config.prGate.requiredChecks, ...NAMES])].flatMap((name) => [name, name.replace(/ \([^)]*\)$/, "")]);
   const changed = files.filter(isWorkflow).filter((file) => headFiles.includes(file));
   // Base workflows retain their existing identity/opaque guards; additional name restrictions judge only PR changes.
   for (const [ref, list] of [[base, baseFiles], [pr.headRefOid, changed]]) {

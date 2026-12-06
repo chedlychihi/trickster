@@ -80,4 +80,4 @@ function checkCopy(stateDir, name, format) {
   return { list };
 }
 
-module.exports = { KEEP, KEEP_DAILY, dirOf, takeCopy, listCopies, checkCopy };
+module.exports = { KEEP, KEEP_DAILY, dirOf, takeCopy, listCopies, checkCopy, ...require("./copies-log") };

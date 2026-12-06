@@ -55,11 +55,10 @@ test("shortTemp does nothing off win32", () => {
   assert.deepEqual(lib("lanes/short-temp").shortTempEnv(input, { platform: "linux" }), input);
 });
 
-test("CI runs Ubuntu only and this repo's merge gate requires that run", () => {
-  const yml = fs.readFileSync(path.join(ROOT, ".github", "workflows", "test.yml"), "utf8");
-  assert.doesNotMatch(yml, /windows-latest/);
-  assert.match(yml, /os: \[ubuntu-latest\]/);
-  assert.match(yml, /timeout-minutes: 20\b/);
+test("CI runs Ubuntu and Windows; this repo's merge gate requires only the Ubuntu run", () => {
+  const yml = fs.readFileSync(path.join(ROOT, ".github", "workflows", "trickster-ci.yml"), "utf8");
+  assert.match(yml, /os: \[ubuntu-latest, windows-latest\]/);
   const config = JSON.parse(fs.readFileSync(path.join(ROOT, "trickster.config.json"), "utf8"));
-  assert.deepEqual(config.prGate.requiredChecks, ["test (ubuntu-latest)"]);
+  assert.equal(config.prGate.ci, "github");
+  assert.deepEqual(config.prGate.requiredChecks, ["check (ubuntu-latest)"]);
 });

@@ -69,7 +69,7 @@ changes as `profile-set` facts. Gates and the dashboard do not read these choice
 - On the local route, `trickster ship` runs the light check, pushes and opens the PR; its first red lane stops the rest.
 
 - `prGate.ci` says where the merge gate's checks run: `local` (default) or `github`, which needs
-  `prGate.requiredChecks` to hold `check (ubuntu-latest)`; `check (windows-latest)` is optional. `prGate.ciWaitMinutes` (1-120,
+  `prGate.requiredChecks` to hold one of `check (ubuntu-latest)`, `check (windows-latest)`: that is the one required run (the pick); the other generated run never blocks (never waited for, red, cancelled or timed out), and both listed means both block. On `local` neither is listed, so neither blocks: the local check is the gate. `prGate.ciWaitMinutes` (1-120,
   default 30) bounds the wait for GitHub's checks.
 
 ## The GitHub route
@@ -92,7 +92,7 @@ changes as `profile-set` facts. Gates and the dashboard do not read these choice
 - `merge <pr>` reads the base's config, fetches the exact head, refuses conflicts or a behind branch, and audits
   changed files with the base's baselines. It holds the merge lock while `waitChecks` polls every 15 seconds.
   Required names come from `prGate.requiredChecks`: every entry must pass and be a `trickster-ci` `pull_request`
-  run linked under this repository's GitHub Actions runs. Any failed or cancelled check blocks the merge.
+  run linked under this repository's GitHub Actions runs. A failed or cancelled check of another workflow blocks the merge; the generated run outside the list never does (printed with `(not required)`).
 - A missing required run refuses after two minutes; pending required runs wait up to `ciWaitMinutes`. Pending
   non-required checks do not delay the merge. A moved head refuses; rerun merge to wait for the new head.
 - After waiting, merge fetches the base and head again, checks ancestry, then reads checks again on that exact head.
@@ -101,7 +101,7 @@ changes as `profile-set` facts. Gates and the dashboard do not read these choice
   rename, use the base's local gate. An unread diff also falls back. Missing required runs are not demanded on this
   fallback; any red check or existing pending required check still refuses.
 - After saving a pin with `trickster update`, set `prGate.ci` to `github` and run setup. Setup writes
-  `.github/workflows/trickster-ci.yml` and adds both matrix check names to `requiredChecks`, keeping other names.
+  `.github/workflows/trickster-ci.yml` and adds `check (ubuntu-latest)` to `requiredChecks` only when no generated name is listed, keeping other names.
   The workflow checks out the saved trickster commit in `pin/` and the PR in `project/`, with Node 22 on both OSes,
   read-only permissions and actions pinned by commit. Approval and check steps run from `project/`, without
   rewriting workspace markers. The pin source must be publicly readable.
@@ -110,7 +110,11 @@ changes as `profile-set` facts. Gates and the dashboard do not read these choice
   not claim `trickster-ci` or required check names. Unread workflow trees or files refuse.
 - Setup leaves an identical workflow alone and refuses a different existing file. Update rewrites only the pin in
   an otherwise generated workflow; absent or edited files are named and left alone. Links and junctions in the
-  workflow path refuse before writes. Commit workflow pin changes in a PR. This repo still uses `local`.
+  workflow path refuse before writes. Commit workflow pin changes in a PR. This repo uses `github` since #672.
+- A run that is not required is not a gate: the merge does not wait for it, but once it ends red or cancelled it
+  blocks. Ship and merge run no lane on this route, so what only the unrequired system runs (on this repo: Windows
+  path, process, shim and link code, some safety tests among them) can regress and merge unseen. Running `trickster
+  check` on that system first is a convention nothing checks (#673).
 - On the dev channel, `publish` pushes the version commit, posts no local status and calls the same wait for that
   exact new head. The parent's green checks do not certify it. GitHub ship/merge never read or write `checks.json`
   as proof, including when a workflow/config change requires the local fallback.

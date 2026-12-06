@@ -34,12 +34,12 @@ test("setup writes the trickster-ci workflow: one check job on both systems, PR,
   assert.match(yml, /node-version:\s*["']?22["']?/);
 });
 
-test("setup writes a workflow with a read-only token, no secrets, no base-token trigger and actions pinned as test.yml", slow, (t) => {
+test("setup writes a workflow with a read-only token, no secrets, no base-token trigger and actions pinned as this repo's trickster-ci.yml", slow, (t) => {
   const { yml } = generated(t);
   assert.match(yml, /^permissions:\n\s+contents: read\s*\n(?=\S|\n)/m);
   assert.equal(yml.match(/permissions:/g).length, 1, "no job widens it");
   assert.doesNotMatch(yml, /secrets\.|pull_request_target|: write\b/);
-  const pins = fs.readFileSync(path.join(ROOT, ".github", "workflows", "test.yml"), "utf8").match(/actions\/[\w-]+@[0-9a-f]{40}/g);
+  const pins = fs.readFileSync(path.join(ROOT, ".github", "workflows", "trickster-ci.yml"), "utf8").match(/actions\/[\w-]+@[0-9a-f]{40}/g);
   const used = [...yml.matchAll(/uses:\s*(\S+)/g)].map((found) => found[1]);
   assert.ok(used.length >= 3, "two checkouts and setup-node");
   for (const one of used) assert.ok(pins.includes(one), one);
@@ -99,16 +99,16 @@ test("setup writes the saved commit even when the tag has moved since", slow, (t
   assert.ok(!yml.includes(source.commitOf(`v${PIN}`)));
 });
 
-test("setup adds both check names to requiredChecks, keeping the others; on local it writes no workflow", slow, (t) => {
+test("setup adds the ubuntu check only when no generated name is listed, keeping the others; on local it writes no workflow (#673 A2)", slow, (t) => {
   const local = configured(t, { ci: "local", requiredChecks: ["lint"] });
   assert.equal(setup(local).status, 0);
   assert.equal(fs.existsSync(path.join(local.main, ".github")), false);
   assert.deepEqual(read(local.config).prGate.requiredChecks, ["lint"]);
-  for (const requiredChecks of [["lint"], [NAMES[0], "lint"]]) {
+  for (const [requiredChecks, kept] of [[["lint"], [NAMES[0], "lint"]], [[NAMES[1], "lint"], [NAMES[1], "lint"]], [NAMES, NAMES]]) {
     const p = configured(t, { ci: "github", requiredChecks });
     const done = setup(p);
     assert.equal(done.status, 0, done.text);
-    assert.deepEqual([...read(p.config).prGate.requiredChecks].sort(), [...NAMES, "lint"].sort());
+    assert.deepEqual([...read(p.config).prGate.requiredChecks].sort(), [...kept].sort());
   }
 });
 
