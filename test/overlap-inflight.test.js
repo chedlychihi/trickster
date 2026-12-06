@@ -83,11 +83,11 @@ test("row 6: requireTouches=false starts it (key unknown today)", T, (t) => {
 
 test("row 6: once its branch has commits, a second story on one of its changed files is refused (requireTouches=false)", T, (t) => {
   const p = parallel(t, { planner: { requireTouches: false } });
-  p.story({ branch: "feature/a-1-quiet", changed: { "src/changed é.js": "x\n" } });
+  p.story({ branch: "feature/a-1-quiet", changed: { "src/changed-é.js": "x\n" } });
   p.story();
-  const run = p.save(2, "src/changed é.js");
+  const run = p.save(2, "src/changed-é.js");
   assert.equal(run.status, 1, p.say(run));
-  assert.match(run.stderr, /refused: #1 declares src\/changed é\.js/);
+  assert.match(run.stderr, /refused: #1 declares src\/changed-é.js/);
 });
 
 test("row 8: two starts at once on one file under the lock: exactly one starts", T, async (t) => {

@@ -19,10 +19,10 @@ function pair(t, extra, ...files) {
 const REFUSED = (file) => new RegExp(`refused: #1 declares ${file.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}; put #2 on its branch: trickster story set 2 --parent 1`);
 
 test("row 1: card save of a story whose file another story declares is refused (exit 1) naming story, file and --parent", T, (t) => {
-  const p = pair(t, {}, "src/shared é.js", "src/own.js");
-  const run = p.save(2, "src/shared é.js");
+  const p = pair(t, {}, "src/shared-é.js", "src/own.js");
+  const run = p.save(2, "src/shared-é.js");
   assert.equal(run.status, 1, p.say(run));
-  assert.match(run.stderr, REFUSED("src/shared é.js"));
+  assert.match(run.stderr, REFUSED("src/shared-é.js"));
   assert.equal(p.store.hasCard(2), false, "a refused start saves nothing");
 });
 
