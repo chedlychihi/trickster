@@ -152,3 +152,21 @@ test("waitChecks: a red or a cancelled required check throws with .red = { lane:
     await assert.rejects(f.wait(), (error) => { assert.deepEqual(error.red, { lane: NAMES[0], tests: [] }, bucket); return true; });
   }
 });
+
+test("ready (guard, passes today): no approved fact at the head, the verdicts standing there: the merge settles one at the head and the PR merges", SLOW, (t) => {
+  const { train: fixture } = require("./helpers/merge-train");
+  const p = fixture(t, [{ story: { approved: false } }]);
+  p.fact(1, "verdict", "hook", { role: "card-reviewer", verdict: "APPROVED", sha: p.heads[0] });
+  const run = p.train();
+  assert.equal(run.status, 0, `${run.stdout}\n${run.stderr}`);
+  assert.deepEqual(p.states(), { 1: "MERGED" });
+  assert.deepEqual(p.facts("approved").map((one) => [one.by, one.data.sha]), [["merge", p.heads[0]]]);
+});
+
+test("waitChecks: a pending timeout and a missing check throw with no .red", { timeout: 60000 }, async (t) => {
+  const { faked, run, both, NAMES } = require("./helpers/ci-faked");
+  const pending = faked(t, both("pending"));
+  await assert.rejects(pending.wait(NAMES, 3), (error) => { assert.match(error.message, /CI still running/); assert.equal(error.red, undefined); return true; });
+  const missing = faked(t, [run(NAMES[0])]);
+  await assert.rejects(missing.wait(), (error) => { assert.match(error.message, /no CI run started/); assert.equal(error.red, undefined); return true; });
+});
