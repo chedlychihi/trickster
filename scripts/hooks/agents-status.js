@@ -100,10 +100,9 @@ function start(input, ctx) {
     refusalCause(ctx, why, story.id);
     return 2;
   }
-  // #420 Part 1: a reviewer starts on a built story only at a head with a green light check (review-gate.js)
+  // #715: a reviewer starts on a built story at once, beside the check (review-gate.js reads no check state); only its brief's branch is refused
   const gate = require("./review-gate").atStart(ctx, { role, story, prompt });
   if (gate?.refused) { process.stderr.write(`Blocked: ${gate.refused}\n`); lib.problem(ctx, story.id, "brief-refused", role, gate.refused); refusalCause(ctx, gate.refused, story.id); return 2; }
-  if (gate?.failed) failed(ctx, gate.failed);
   // the brief's `Lens: <name>` line (a risky route's lens review): its verdict's lens= must equal it (agent-gates.js)
   const lens = /^Lens:[ \t]*([a-z][a-z0-9-]{0,39})[ \t]*$/m.exec(prompt)?.[1];
   edit(ctx, (entries) => [...entries, entryFor(role, story, since, lens ? { lens } : {})]);
