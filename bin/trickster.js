@@ -46,7 +46,8 @@ const USAGE = `trickster ${VERSION}
   doctor --docs-impact [--base branch] docs map notes for changes in this branch
   story check-tests <id>              tests-first commits and the tests-written fact's commit in git
   update [--source <repository>]      what /trickster:update runs: check this plugin against its tag, save it as the pinned
-                                      copy, back up and migrate the config and state
+                                      copy, back up and migrate the config and state; --workflow moves the CI workflow's pin to this
+                                      version's; --to <version> names a move back on purpose
   update --latest [--source <repo>]   the newest tag of the project's channel through --from-chat (session start, /sync);
                                       one update at a time per clone
   update --from-chat <version>        what /trickster:update runs: moves the plugin to <version> through the claude CLI (in the

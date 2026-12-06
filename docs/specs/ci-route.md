@@ -32,7 +32,7 @@ recommended); spec review round 1 (10 findings) and the security spec pass (18) 
      change to them): the PR's diff, `--no-renames -z` against the merge-base (both paths of a rename or delete count),
      touches `.github/**` (case-insensitive) or `trickster.config.json`; or the diff cannot be computed (shallow,
      missing ref): never CI then. A fallback PR is
-     certified by `localGate` alone: its required checks are not demanded; a
+     certified by `localGate` alone (which reuses this clone's saved greens as on the local route, #737): its required checks are not demanded; a
      red check of any kind still blocks; a generated run outside the base's list does not (`required-ci-run.md`, A4). package.json scripts, test
      helpers and lane scripts are not in the list: the local gate already ran the base's lane commands on the head's tree.
    - The base's workflow is checked: `.github/workflows/trickster-ci.yml` on the base must equal the file the
