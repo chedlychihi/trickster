@@ -93,16 +93,7 @@ test("this repo's lanes: a change under scripts/ship, scripts/install or scripts
   }
 });
 
-test("this repo's lanes: every test file is named by a lane's command", () => {
-  const files = [];
-  const walk = (dir) => { for (const entry of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
-    const rel = `${dir}/${entry.name}`;
-    if (entry.isDirectory()) { if (entry.name !== "fixtures") walk(rel); } else if (entry.name.endsWith(".test.js")) files.push(rel);
-  } };
-  walk("test");
-  const commands = repoConfig().lanes.map((lane) => lane.command).join("\n");
-  assert.deepEqual(files.filter((file) => !commands.includes(file)), [], "test files no lane names");
-});
+// every test file in exactly one lane: test/lane-guard.test.js (#667)
 
 test("doctor names a test file no lane names, and not one a lane names", (t) => {
   // a lane listing test files of two folders stays a list (the format-8 migration only turns one folder into a testGlob)

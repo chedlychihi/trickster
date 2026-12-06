@@ -68,7 +68,7 @@ test("no file under test/ is orphaned: each belongs to a lane, and an area lane'
   for (const file of files) assert.ok(pick(config, [file]).length, `${file} runs in no lane`);
   assert.ok(config.lanes.length >= 5, "area lanes exist");
   for (const lane of config.lanes.filter((one) => one.name !== "unit"))
-    for (const ref of lane.command.match(/test\/[\w./-]+\.js/g) || []) assert.ok(fs.existsSync(path.join(ROOT, ref)), `${lane.name}: ${ref}`);
+    for (const ref of require("../scripts/lanes/globs").expandLane(ROOT, lane).command.match(/test\/[\w./-]+\.js/g) || []) assert.ok(fs.existsSync(path.join(ROOT, ref)), `${lane.name}: ${ref}`);
 });
 
 // spawnSync waits for the check's own end; the limit only guards a hang (20 s was hit with parallel suites running)
