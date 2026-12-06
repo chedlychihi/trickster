@@ -199,3 +199,34 @@ test("fallback: a PR behind the base re-runs the base's overlap and reuses the r
   merged(p, p.merge());
   assert.deepEqual(p.ran().sort(), ["B", "docs"], "A reused by its diff; docs is the base overlap; B is forced");
 });
+
+test("fallback guard: a revoked approval refuses even a lane with a saved green", T, (t) => {
+  const p = fallback(t, { "A/input.txt": "two" });
+  savedGreen(p, p.sha, ["A"]); p.noApprovals();
+  refused(p, p.merge(), /unapproved/i);
+  assert.deepEqual(p.ran(), []);
+});
+
+test("fallback guard: a PR that touches no lane file runs the forced fallback lane despite a saved green", T, (t) => {
+  const p = fallback(t);
+  savedGreen(p, p.sha, ["A", "B", "docs"]);
+  merged(p, p.merge());
+  assert.deepEqual(p.ran(), ["B"], "the fallback lane runs again, forced; the others are not planned");
+});
+
+test("fallback guard: a red lane is refused, runs again next time and keeps no green", T, (t) => {
+  const p = fallback(t, { "A/input.txt": "BROKEN" });
+  refused(p, p.merge(), /lane A failed/);
+  assert.doesNotMatch(greens(p), new RegExp(p.sha));
+  refused(p, p.merge(), /lane A failed/);
+  assert.deepEqual(p.ran(), ["A", "A"]);
+});
+
+test("fallback guard: a saved green with a wrong lane key is not reused", T, (t) => {
+  const p = fallback(t, { "A/input.txt": "two" });
+  savedGreen(p, p.sha, ["A"]);
+  const file = path.join(p.trust, "checks.json");
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/("A":\s*")[0-9a-f]{64}/g, `$1${"0".repeat(64)}`));
+  merged(p, p.merge());
+  assert.deepEqual(p.ran().sort(), ["A", "B"]);
+});
