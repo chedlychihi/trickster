@@ -119,3 +119,36 @@ test("doctor names a test file no lane names, and not one a lane names", (t) => 
   assert.match(said, /test\/orphan\.test\.js/, said);
   assert.doesNotMatch(said, /test\/named\.test\.js/);
 });
+
+// ---------- #702 (docs/specs/github-merge-train-tests.md, rows 28-29): `approved` stands at the head; the red throw carries its check
+
+const SLOW = { timeout: 300000 };
+const reviewSettle = () => require(path.join(ROOT, "scripts", "hooks", "review-settle.js"));
+
+test("ready: an approved fact of another head does not make the PR ready for the train (the local route too); one at its head does", SLOW, (t) => {
+  const { train: fixture } = require("./helpers/merge-train");
+  const p = fixture(t, [{ story: { approved: false } }, {}]);
+  p.fact(1, "approved", "reviewer", { sha: "a".repeat(40) }); // approved at H0, the PR's head is H1
+  const run = p.train();
+  assert.equal(run.status, 0, `${run.stdout}\n${run.stderr}`);
+  assert.deepEqual(p.states(), { 1: "OPEN", 2: "MERGED" }, `${run.stdout}\n${run.stderr}`);
+  assert.match(run.stdout, /PR #1 not ready/);
+});
+
+test("stands: exported; counts a non-forced approved fact at the sha, never a forced one or another sha", () => {
+  const { stands } = reviewSettle();
+  const sha = "a".repeat(40);
+  assert.equal(typeof stands, "function");
+  assert.equal(stands([{ kind: "approved", data: { sha } }], sha), true);
+  assert.equal(stands([{ kind: "approved", via: "forced", data: { sha } }], sha), false);
+  assert.equal(stands([{ kind: "approved", data: { sha: "b".repeat(40) } }], sha), false);
+  assert.equal(stands([{ kind: "verdict", data: { sha } }], sha), false);
+});
+
+test("waitChecks: a red or a cancelled required check throws with .red = { lane: <check name>, tests: [] }", { timeout: 60000 }, async (t) => {
+  const { faked, run, NAMES } = require("./helpers/ci-faked");
+  for (const bucket of ["fail", "cancel"]) {
+    const f = faked(t, [run(NAMES[0], bucket), run(NAMES[1])]);
+    await assert.rejects(f.wait(), (error) => { assert.deepEqual(error.red, { lane: NAMES[0], tests: [] }, bucket); return true; });
+  }
+});

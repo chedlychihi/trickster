@@ -43,6 +43,9 @@ function other() {
   const save = (name, value) => fs.writeFileSync(name, JSON.stringify(value));
   const answer = (value) => process.stdout.write(JSON.stringify(value));
   const git = (...argv) => execFileSync("git", argv, { encoding: "utf8", windowsHide: true }).trim();
+  const T = require("./fake-gh-train"); // the GitHub merge train's hooks (each behind its FAKE_GH_* env)
+  const c = { file, remote, args, option, inRemote, remoteGit, foreignCommit, headOf, load, save };
+  if (args[0] === "run" && args[1] === "view") { T.runView(c); return; }
   if (args[0] === "api" && /^repos\/[^/]+\/[^/]+\/git\/(?:matching-)?refs\b/.test(args[1])) { refs(); return; }
   if (args[0] === "api") {
     const sha = args[1].match(/(?:statuses|commits)\/([a-f0-9]+)/)?.[1];
@@ -76,10 +79,14 @@ function other() {
   if (args[0] === "pr" && args[1] === "create") {
     if (process.env.FAKE_GH_RACE) { process.stderr.write(`a pull request for branch "${option("--head")}" into branch "${option("--base")}" already exists:\n`); process.exitCode = 1; return; }
     const branch = option("--head") || git("branch", "--show-current");
+    if (T.isTrain({ headRefName: branch })) { T.after(c, "PUSH"); prs.splice(0, prs.length, ...load(file, [])); }
     const number = Math.max(0, ...prs.map((pr) => pr.number)) + 1;
     const head = (remote && inRemote("rev-parse", "--verify", "--quiet", `refs/heads/${branch}`)) || git("rev-parse", "HEAD");
-    const pr = { number, state: "OPEN", title: option("--title"), body: fs.readFileSync(option("--body-file"), "utf8"),
+    const pr = { number, state: "OPEN", title: option("--title"), body: option("--body-file") ? fs.readFileSync(option("--body-file"), "utf8") : option("--body") || "",
       headRefName: branch, headRefOid: head, baseRefName: option("--base"), url: `https://example.test/pr/${number}` };
+    const made = T.createdAs(c, prs, pr);
+    if (!made) return;
+    Object.assign(pr, made);
     if (remote) inRemote("update-ref", `refs/pull/${number}/head`, head);
     prs.push(pr); save(file, prs); process.stdout.write(`${pr.url}\n`); return;
   }
@@ -97,15 +104,17 @@ function other() {
       const list = states.split(",");
       mergeable = list[Math.min(seen, list.length - 1)];
     }
+    if (process.env.FAKE_GH_UNREADABLE && pr.state === "MERGED" && T.isTrain(pr)) { process.stderr.write("fake gh: HTTP 502\n"); process.exitCode = 1; return; }
     answer({ ...pr, mergeable }); return;
   }
   // gh pr checks --json: FAKE_GH_FILE.checks maps a PR number to its checks; like gh, exit 1 when one failed or none
   // exist, 8 when one is pending (the JSON still printed)
   if (args[0] === "pr" && args[1] === "checks" && pr) {
+    T.after(c, "CHECKS");
     const name = `${file}.checks`;
     const text = fs.existsSync(name) ? fs.readFileSync(name, "utf8") : "{}";
     let checks;
-    try { checks = JSON.parse(text)[pr.number] || []; } catch { process.stdout.write(text); process.exitCode = 1; return; }
+    try { checks = JSON.parse(text)[pr.number] || (process.env.FAKE_GH_CI ? T.derivedChecks(c, pr) : []); } catch { process.stdout.write(text); process.exitCode = 1; return; }
     if (!checks.length) { process.stderr.write(`no checks reported on the '${pr.headRefName}' branch\n`); process.exitCode = 1; return; }
     // as gh, only the fields --json asks for
     const fields = option("--json")?.split(",");
@@ -115,7 +124,9 @@ function other() {
   }
   // gh pr close <n> --comment <text>: the PR is CLOSED, its comment kept (the round-cap question's drop, #84)
   if (args[0] === "pr" && args[1] === "close" && pr) { pr.state = "CLOSED"; pr.closedAt = new Date().toISOString(); pr.closeComment = option("--comment"); save(file, prs); return; }
+  if (args[0] === "pr" && args[1] === "ready" && pr) { pr.isDraft = false; save(file, prs); T.after(c, "READY"); return; }
   if (args[0] === "pr" && args[1] === "merge" && pr) {
+    if (pr.isDraft) { process.stderr.write("GraphQL: Pull request is still a draft (mergePullRequest)\n"); process.exitCode = 1; return; }
     const match = option("--match-head-commit"), current = process.env.FAKE_GH_MOVED_HEAD || pr.headRefOid;
     if (match && match !== current) { process.stderr.write("GraphQL: Head branch was modified. Review and try the merge again. (mergePullRequest)\n"); process.exitCode = 1; return; }
     // FAKE_GH_MERGE_REFUSE=<n>: GitHub refuses PR #n's merge (a conflict GitHub sees, as the 28-11 train met)
@@ -131,7 +142,9 @@ function other() {
     pr.mergeBody = option("--body-file") ? fs.readFileSync(option("--body-file"), "utf8") : option("--body");
     // FAKE_GH_MERGE_BASE: the base branch in FAKE_GH_REMOTE moves to the merged head (what a clone then pulls)
     if (process.env.FAKE_GH_MERGE_BASE && remote) inRemote("update-ref", `refs/heads/${pr.baseRefName}`, pr.mergeCommit.oid);
-    save(file, prs); return;
+    save(file, prs);
+    if (process.env.FAKE_GH_MERGE_FAIL_AFTER) { process.stderr.write("fake gh: HTTP 502 after the merge\n"); process.exitCode = 1; }
+    return;
   }
   process.stderr.write(`fake gh: no ${args.join(" ")}\n`); process.exitCode = 1;
 }
