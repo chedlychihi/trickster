@@ -158,3 +158,44 @@ test("source counts an untracked nested repository by folder name without readin
   fs.renameSync(nested, path.join(p.wt, "renamed"));
   assert.notEqual(sourceVersion(p.wt).fingerprint, added.fingerprint);
 });
+
+// #737 (docs/specs/fallback-lane-reuse.md): the GitHub fallback's local gate reads and saves greens as the local route does
+const { hosted, refused, merged } = require("./helpers/ci-hosted");
+const { run: ciRun } = require("./helpers/ci-clock");
+const { savedGreen } = require("./helpers/saved-green");
+const FLOW = "name: other\non: pull_request\njobs:\n  lint:\n    runs-on: ubuntu-latest\n    steps: []\n";
+const fallback = (t, files = {}) => hosted(t, { files: { ".github/workflows/x.yml": FLOW, ...files }, checks: [ciRun("lint", "pending", { workflow: "other" })] });
+const greens = (p) => fs.existsSync(path.join(p.trust, "checks.json")) ? fs.readFileSync(path.join(p.trust, "checks.json"), "utf8") : "";
+
+test("fallback: a lane with a saved green of the same content is reused, not run", T, (t) => {
+  const p = fallback(t, { "A/input.txt": "two" });
+  savedGreen(p, p.sha, ["A"]);
+  merged(p, p.merge());
+  assert.deepEqual(p.ran(), ["B"], "A holds a green; only the fallback lane B (forced, no lane file changed) runs");
+});
+
+test("fallback: a reused green still lets the audit and the lint refuse", T, async (t) => {
+  const cases = { audit: [{ "test/slow.test.js": "setTimeout(() => {}, 500);\n" }, /literal-delay/],
+    lint: [{ "A/big.js": "x\n".repeat(261) }, /A\/big\.js: 261 lines/] };
+  for (const [name, [files, line]] of Object.entries(cases)) await t.test(name, T, (t) => {
+    const p = fallback(t, { "A/input.txt": "two", ...files });
+    savedGreen(p, p.sha, ["A"]);
+    refused(p, p.merge(), line);
+    assert.deepEqual(p.ran(), ["B"], "A was reused; the forced fallback lane B ran");
+  });
+});
+
+test("fallback: a lane with changed files runs, the lane with a saved green is reused", T, (t) => {
+  const p = fallback(t, { "A/input.txt": "two", "docs/guide.md": "# Guide\n" });
+  savedGreen(p, p.sha, ["docs"]);
+  merged(p, p.merge());
+  assert.deepEqual(p.ran().sort(), ["A", "B"], "docs reused; B is the forced fallback lane");
+});
+
+test("fallback: a PR behind the base re-runs the base's overlap and reuses the rest", T, (t) => {
+  const p = fallback(t, { "A/input.txt": "two" });
+  savedGreen(p, p.sha, ["A"]);
+  p.onBase("docs/other.md", "moved on the base");
+  merged(p, p.merge());
+  assert.deepEqual(p.ran().sort(), ["B", "docs"], "A reused by its diff; docs is the base overlap; B is forced");
+});
