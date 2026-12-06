@@ -88,6 +88,4 @@ function undeclaredChanges(store, id, changed, options) {
   return { lines, notes: free.length ? [`note: ${free.length} changed file${free.length === 1 ? " is" : "s are"} outside #${id}'s declared Touches: ${free.slice(0, 5).join(", ")}${free.length > 5 ? ` and ${free.length - 5} more` : ""}`] : [] };
 }
 
-const overlapWarnings = (store, id, files, options) => scan(store, id, files, options).hits.map(({ mine: _, ...hit }) => hit);
-
-module.exports = { scan, overlapWarnings, startCheck, undeclaredChanges };
+module.exports = { scan, startCheck, undeclaredChanges };

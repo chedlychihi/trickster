@@ -10,8 +10,8 @@ at most the last one or two PRs need an update. Review round 1 applied (head 154
 What exists when this is built; Contract and Test plan are derived from it.
 
 - Start check (kinds 1, 5). The two start points are `story card save` and `story card brief` (`cli-cards.js`; the
-  card-save warning is `overlapWarnings`, `scripts/story/specs.js:156`, over `clashesOf`, `planner.js:120`). Both call the
-  same extended `overlapWarnings`, which returns data (`{ other, file, branch }`); the caller prints it (`warn`) or
+  check lives in `scripts/story/overlap.js`, over `clashesOf`, `planner.js:120`). Both call `startCheck`, which scans
+  the other in-flight stories (`scan`: `{ other, file, branch }` per clash); it prints a warning (`warn`) or
   exits 1 (`refuse`), by `planner.overlap`. About 40 lines. No new start command, no `overlapOf`.
 - Shared branch. The refusal names `trickster story set <id> --parent <other>` (the part keeps the parent's spec; its
   base is the Part base in `scripts/ship/story-branch.js`) and `story merge <from> <into>` when both stories exist
@@ -30,7 +30,7 @@ What exists when this is built; Contract and Test plan are derived from it.
 - Docs: `skills/orchestrate` (`SKILL.md`, `notice.md:8`) and `docs/rules/team-playbook.md`: run `story catch-up` after
   each merge; related small stories on one PR in ordered parts; with 2 or more ready PRs use the train; while a local
   merge or check gate runs, no builder or test-writer runs tests; merge the most-clashing PR first (one line).
-- Reused. `clashesOf`, `overlapWarnings`, `syncBase`, `story-branch.js`, `withLock`, `acquireHeavy`. The train
+- Reused. `clashesOf`, `scan`, `syncBase`, `story-branch.js`, `withLock`, `acquireHeavy`. The train
   (`merge-train.md`, #702) already rebuilds the rest of a group when the base moves; it lands 2 or more ready PRs as one
   tested group. #737 (fallback lane reuse, PR #258) is merged: a catch-up head re-uses saved green lanes. #739 reuses
   the catch-up step if it needs a branch brought up to date. Done elsewhere: #668 changelog fragments, #667 lane lines,
@@ -59,7 +59,7 @@ and `:192`; `trainMax` and `trainWaitMinutes` move there unchanged).
 
 ## Touches
 
-**Files and callers**: `scripts/story/specs.js` (`overlapWarnings` `:158`, `filesIn` `:22`; callers `cli-cards.js:72`
+**Files and callers**: `scripts/story/overlap.js` (`scan`, `startCheck`, `filesIn`; callers `cli-cards.js:72`
   and the brief); `scripts/story/cli-cards.js` (185 lines: `save` and `brief` handlers, the comment at `:71`; the
   helper goes to specs.js); `scripts/story/cli-more.js` (`COMMANDS` `:20`: `catch-up`; the `plan` handler: the
   no-Touches line); `scripts/story/cli.js` (usage header only; 257 lines, stays under 260);
@@ -81,7 +81,7 @@ and `:192`; `trainMax` and `trainWaitMinutes` move there unchanged).
 ## Touches semantics
 
 Declared files are the spec's `Touches` plus the card's `Files`, plain paths and globs.
-- Glob: today skipped (`isGlob` in `filesIn`, `specs.js:22`, and in `overlapWarnings`, `:158`), so `scripts/**` never
+- Glob: today skipped (`isGlob` in `filesIn`, then in `scan`; both now in `overlap.js`), so `scripts/**` never
   clashed. Now both drop that filter and match with `Cards.covers` (`cards.js:159`: a file, `dir/`, `dir/**`, a `*`
   glob). Only one new rule: a pattern with no literal first folder (`**/*.js`, `*.md`) is refused as too wide.
 - In-flight files are the declared files plus the files the branch really changed (`git diff --name-only <base>...<branch>`),
@@ -118,7 +118,7 @@ Changeability: `planner.overlap`, `planner.requireTouches` and `merge.syncScope`
 ## Rollout
 
 One PR in two ordered parts. Part 1: docs and config keys (rules, `config-merge.js`, `config-planner.js`, schema tests,
-the old-test updates for the flipped default). Part 2: touches rules in `overlapWarnings`, the start refusal, the
+the old-test updates for the flipped default). Part 2: touches rules in `scan`, the start refusal, the
 `syncBase` abort option, `base-sync.js`, `story catch-up`, the ship-time check. Old cards need Touches once; the
 plan line (above) lists them on every run. The keys are optional with defaults in code: no config FORMAT bump, no
 `migrations.js` step, no key written by `trickster update`. The default flip (warn to refuse, no Touches refused) hits
@@ -127,7 +127,7 @@ files in `planner.sharedFiles` before the first start (this repo does, in its co
 
 ## Contract
 
-1. `story card save` and `card brief`: `overlapWarnings` returns `{ other, file, branch }` per clash. `refuse`: exit 1
+1. `story card save` and `card brief`: `startCheck` (over `scan`) gets `{ other, file, branch }` per clash. `refuse`: exit 1
    with `refused: #<other> declares <file>; put #<id> on its branch: trickster story set <id> --parent <other>`.
    `warn`: the same line as a warning, exit 0. No Touches and no Files, `requireTouches=true`: `refused: #<id> declares
    no Touches; add a "Touches: <files>" line to its spec or card Files, then run again`.
