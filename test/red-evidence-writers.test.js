@@ -39,7 +39,7 @@ test("a red check: the last stderr line names one record with A's failed file an
   assert.equal(run.status, 1, run.stdout + run.stderr);
   const line = lastLine(run.stderr);
   assert.match(line, /^cause: lane A failed \(/);
-  assert.doesNotMatch(run.stderr, /^-- test\/a\.test\.js --$/m, "a local check prints the cause line only");
+  assert.doesNotMatch(run.stderr, /^\| -- test\/a\.test\.js --$/m, "a local check prints the cause line only");
   assert.equal(records(p.trust).length, 1);
   const record = readRecord(p.trust, records(p.trust)[0]);
   assert.equal(real(pathOf(line)), real(path.join(p.trust, "causes", records(p.trust)[0])));
@@ -67,7 +67,7 @@ test("check --no-post prints the file section, then the cause line; without --no
   const p = redProject(t);
   const ci = check(p, ["--no-post"]);
   assert.equal(ci.status, 1, ci.stdout + ci.stderr);
-  const section = ci.stderr.search(/^-- test\/a\.test\.js --$/m);
+  const section = ci.stderr.search(/^\| -- test\/a\.test\.js --$/m);
   assert.ok(section >= 0, `the file section on stderr: ${ci.stderr}`);
   assert.match(ci.stderr, /OUT-A own line/);
   assert.ok(section < ci.stderr.lastIndexOf("cause: lane A failed ("), "the section comes first");
@@ -75,7 +75,7 @@ test("check --no-post prints the file section, then the cause line; without --no
   const local = check(p);
   assert.equal(local.status, 1, local.stdout + local.stderr);
   assert.match(lastLine(local.stderr), /^cause: lane A failed \(/);
-  assert.doesNotMatch(local.stderr, /^-- test\/a\.test\.js --$/m);
+  assert.doesNotMatch(local.stderr, /^\| -- test\/a\.test\.js --$/m);
 });
 
 test("a red merge gate saves one merge record with the lane and the cause line", (t) => {

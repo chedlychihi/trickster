@@ -62,19 +62,24 @@ function saveCause(trust, entry, { now = Date.now(), err = console.error } = {})
   }
 }
 
-const FILE_OUTPUT = 6000, LANE_OUTPUT = 16000, OUTPUT_FILES = 10, LIST_FILES = 50, TEST_NAMES = 10;
+const FILE_OUTPUT = 6000, LANE_OUTPUT = 16000, OUTPUT_FILES = 10, LIST_FILES = 50, TEST_NAMES = 10, CRED_INPUT = 64 * 1024, PRINT_LIMIT = 64 * 1024;
 
-/** Red evidence may repeat a credential outside its URL/header; scrub those repetitions in names and paths too. */
+/** Red evidence may repeat a credential outside its URL/header; scrub those repetitions in names and paths too (last 64 KB only). */
 function redCleaner(reds) {
   const credentials = {}, text = reds.map((red) => [red.command, red.output,
-    ...(red.failed || []).flatMap((file) => [file.file, file.output, ...file.tests.flatMap((test) => [test.name, test.error])])].join("\n")).join("\n");
-  const patterns = [/\b[a-z][a-z0-9+.-]*:\/\/[^\s/@:]+:([^\s/@]+)@/gi, /\bBearer\s+([^\s"']+)/gi];
+    ...(red.failed || []).flatMap((file) => [file.file, file.output, ...file.tests.flatMap((test) => [test.name, test.error])])].join("\n")).join("\n").slice(-CRED_INPUT);
+  const patterns = [/(?<![a-z0-9+.-])[a-z][a-z0-9+.-]*:\/\/[^\s/@:]+:([^\s/@]+)@/gi, /\bBearer\s+([^\s"']+)/gi];
   for (const pattern of patterns) for (const match of text.matchAll(pattern)) credentials[`credential${Object.keys(credentials).length}`] = match[1];
   return (value) => scrub(value, { ...process.env, ...credentials });
 }
 
-/** The one writer for raw red lane results; callers never format the reason, failing names or log. */
-function saveRedLanes(root, entry, reds, { err = console.error } = {}) {
+/** The one writer for raw red lane results; callers never format the reason, failing names or log. Best effort: null on any
+ *  failure; `print` gets the clean log text before the save, so a CI print survives a failed save. */
+function saveRedLanes(root, entry, reds, { err = console.error, print } = {}) {
+  try { return writeRedLanes(root, entry, reds, { err, print }); } catch { return null; }
+}
+
+function writeRedLanes(root, entry, reds, { err, print }) {
   const clean = redCleaner(reds), label = (text, max = 300) => plain(clean(text), max);
   const sections = [], names = [], lanes = [];
   let outputs = 0;
@@ -92,8 +97,10 @@ function saveRedLanes(root, entry, reds, { err = console.error } = {}) {
       complete: !timeout && failed.length > 0 && failed.length <= LIST_FILES && failed.every((file) => file.tests.length <= TEST_NAMES),
       files: files.map((file) => ({ file: label(file.file, Infinity), tests: file.tests.slice(0, TEST_NAMES).map((test) => label(test.name)) })) });
   }
+  const output = sections.join("\n");
+  if (print) try { print(output); } catch { /* a print never changes the save */ }
   return saveCause(causeTrust(root), { ...entry, lanes, reason: `lane ${lanes.map((lane) => lane.lane).join(", ")} failed`,
-    failing: [...new Set(names.map((name) => label(name)))].slice(0, TEST_NAMES), output: sections.join("\n") }, { err });
+    failing: [...new Set(names)].slice(0, TEST_NAMES).map((name) => label(name)), output }, { err });
 }
 
 /** Expire only regular record/log pairs inside causes/, never a path supplied by a record. */
@@ -137,6 +144,9 @@ function hookCause(input, command, reason, extra = {}) {
   } catch { return null; }
 }
 
+/** The CI print: the last `limit` bytes, each line behind "| " so test output cannot forge a GitHub Actions workflow command. */
+const printable = (text, limit) => tail(text, limit > 0 ? limit : PRINT_LIMIT).split(/\r?\n/).map((line) => `| ${line}`).join("\n");
+
 /** Capture displayed output plus lane logs; only the outer command records (ship's embedded check stays silent). */
 async function withCause(root, entry, run, { err = console.error } = {}) {
   const streams = [process.stdout, process.stderr], writes = streams.map((stream) => stream.write);
@@ -156,14 +166,11 @@ async function withCause(root, entry, run, { err = console.error } = {}) {
     if (code) try {
       const text = `${output}\n${entry.output || ""}\n${failure?.output || ""}`;
       const reds = entry.red || failure?.red?.lanes;
-      const saved = reds?.length ? saveRedLanes(root, entry, reds, { err }) : saveCause(causeTrust(root), {
+      const print = entry.printLog ? (text) => err(printable(text, entry.printBytes)) : undefined;
+      const saved = reds?.length ? saveRedLanes(root, entry, reds, { err, print }) : saveCause(causeTrust(root), {
         ...entry, reason: entry.reason || failure?.reason || failure?.message || errors.trim().split(/\r?\n/)[0] || `${entry.command} red`,
         failing: entry.failing || failure?.red?.tests, output: text }, { err });
-      if (saved) {
-        // Only our generated sibling path is read, never the record's untrusted `output` field.
-        if (entry.printLog && reds?.length) err(fs.readFileSync(saved.file.replace(/\.json$/, ".log"), "utf8"));
-        err(saved.line);
-      }
+      if (saved) err(saved.line);
     } catch { return code; } // the command's result is already settled
   }
   return code;

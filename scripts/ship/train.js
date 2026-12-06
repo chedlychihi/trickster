@@ -19,7 +19,6 @@ const { readChecks, report, refusal } = require("./pr-checks");
 const { versionCommit, publish } = require("./dev-release");
 
 const listOf = (prs) => prs.map((pr) => `#${pr.number ?? pr}`).join(", ");
-const firstLine = (text) => String(text).split("\n").find(Boolean) || "";
 
 /** The next train: at most `max` PR numbers, the batch's stories first (in its order), then oldest first; High risk rides alone */
 function pick(prs, { max, batch = [] }) {

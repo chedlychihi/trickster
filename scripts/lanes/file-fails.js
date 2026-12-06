@@ -18,6 +18,7 @@ async function* fileFails(source) {
 function readFails({ failsFile }, root) {
   let fd, text;
   try {
+    if (!fs.lstatSync(failsFile).isFile()) return []; // a link is never followed
     fd = fs.openSync(failsFile, "r");
     const size = fs.fstatSync(fd).size, start = Math.max(0, size - READ_LIMIT);
     const bytes = Buffer.alloc(Math.min(size, READ_LIMIT));
