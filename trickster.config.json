@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 9,
   "trickster": "dev",
   "channel": "dev",
   "project": {
@@ -399,8 +399,51 @@
   "fallbackLane": "unit",
   "prGate": {
     "requiredChecks": [
-      "test (ubuntu-latest)"
-    ]
+      "check (ubuntu-latest)"
+    ],
+    "profiles": {
+      "default": "standard",
+      "quick": {
+        "local": "none",
+        "ci": {
+          "runs": [
+            "linux"
+          ],
+          "required": [
+            "linux"
+          ]
+        },
+        "review": "none"
+      },
+      "standard": {
+        "local": "affected",
+        "ci": {
+          "runs": [
+            "linux",
+            "windows"
+          ],
+          "required": [
+            "linux"
+          ]
+        },
+        "review": "one"
+      },
+      "strict": {
+        "local": "full",
+        "ci": {
+          "runs": [
+            "linux",
+            "windows"
+          ],
+          "required": [
+            "linux",
+            "windows"
+          ]
+        },
+        "review": "risky"
+      }
+    },
+    "ci": "github"
   },
   "codex": {
     "enabled": true
@@ -423,5 +466,5 @@
       "scripts/dashboard/**"
     ]
   },
-  "heavySlots": 2
+  "heavySlots": 5
 }

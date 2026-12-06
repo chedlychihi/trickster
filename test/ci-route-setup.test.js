@@ -34,12 +34,12 @@ test("setup writes the trickster-ci workflow: one check job on both systems, PR,
   assert.match(yml, /node-version:\s*["']?22["']?/);
 });
 
-test("setup writes a workflow with a read-only token, no secrets, no base-token trigger and actions pinned as test.yml", slow, (t) => {
+test("setup writes a workflow with a read-only token, no secrets, no base-token trigger and actions pinned as this repo's trickster-ci.yml", slow, (t) => {
   const { yml } = generated(t);
   assert.match(yml, /^permissions:\n\s+contents: read\s*\n(?=\S|\n)/m);
   assert.equal(yml.match(/permissions:/g).length, 1, "no job widens it");
   assert.doesNotMatch(yml, /secrets\.|pull_request_target|: write\b/);
-  const pins = fs.readFileSync(path.join(ROOT, ".github", "workflows", "test.yml"), "utf8").match(/actions\/[\w-]+@[0-9a-f]{40}/g);
+  const pins = fs.readFileSync(path.join(ROOT, ".github", "workflows", "trickster-ci.yml"), "utf8").match(/actions\/[\w-]+@[0-9a-f]{40}/g);
   const used = [...yml.matchAll(/uses:\s*(\S+)/g)].map((found) => found[1]);
   assert.ok(used.length >= 3, "two checkouts and setup-node");
   for (const one of used) assert.ok(pins.includes(one), one);
