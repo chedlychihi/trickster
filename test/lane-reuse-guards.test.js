@@ -207,11 +207,21 @@ test("fallback guard: a revoked approval refuses even a lane with a saved green"
   assert.deepEqual(p.ran(), []);
 });
 
-test("fallback guard: a PR that touches no lane file runs the forced fallback lane despite a saved green", T, (t) => {
+test("fallback guard: a PR that touches no lane file runs the forced fallback lane despite a saved green of other content", T, (t) => {
+  const p = fallback(t);
+  gitIn(p.wt, "checkout", "-q", "--detach", p.sha);
+  const other = commit(p, "elsewhere.txt", "other content"); // another tree: the forced lane has no green of this one
+  gitIn(p.wt, "checkout", "-q", "-");
+  savedGreen(p, other, ["A", "B", "docs"]);
+  merged(p, p.merge());
+  assert.deepEqual(p.ran(), ["B"], "the fallback lane runs again, forced; the others are not planned");
+});
+
+test("fallback guard: a forced fallback lane is reused from a green of the identical tree, as on the local route", T, (t) => {
   const p = fallback(t);
   savedGreen(p, p.sha, ["A", "B", "docs"]);
   merged(p, p.merge());
-  assert.deepEqual(p.ran(), ["B"], "the fallback lane runs again, forced; the others are not planned");
+  assert.deepEqual(p.ran(), [], "checks.md: a forced lane runs unless a green of the identical tree exists");
 });
 
 test("fallback guard: a red lane is refused, runs again next time and keeps no green", T, (t) => {

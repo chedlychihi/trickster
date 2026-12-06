@@ -2,7 +2,7 @@
 # Spec: lane reuse on the GitHub fallback (follow-up of story #733)
 Route: risky (a merge gate). Needs the security-reviewer's APPROVED. No config key. "not verified" items go to the Q&A.
 ## Status
-Draft 06-12. Owner decisions 06-12 (see Decisions). Audit and lint are never reused.
+Draft 06-12. Owner decisions 06-12 (see Decisions). Audit and lint are never reused. tests first: b916b6c2
 Tests go in `test/lane-reuse-guards.test.js` (merge lane): `test/ci-route-merge.test.js` would pass 260 lines.
 
 ## Problem
@@ -31,8 +31,8 @@ is harmless: no key means the lane runs.
 names, Node major, platform, and the lane's content fingerprint (`cache.js:12-17`: command, testGlob, contents of the
 files its globs match plus package manifests; version fields blanked; tracked `.env*` by blob id). Files outside the
 lane's globs are not in the key. A lane without `files`, `local-check` and the screenshot lane reuse only on an equal
-tree (`status.js:51`). A fallback-selected lane with unchanged files is never reused (`ci-route-reuse.md:155`,
-value 10). Lane objects come from `gate.config`, the BASE's config: a PR's edit of `trickster.config.json` cannot
+tree (`status.js:51`). A fallback-selected lane runs unless this clone holds a green for the identical tree, as on the local route (owner
+decision 06-12-2026, #737; was value 10). Lane objects come from `gate.config`, the BASE's config: a PR's edit of `trickster.config.json` cannot
 change what runs; a lane whose command it changes re-runs (value 11).
 
 ## Does reuse weaken a safety gate?
@@ -44,7 +44,7 @@ change what runs; a lane whose command it changes re-runs (value 11).
   proof (`parentGreen`, `ready()`, ship's pushed-check): not verified. The local route already writes such rows.
 
 ## Contract
-`evidence` is true on every route; printed lines are the local route's ("reused green A of <sha>"). No new key,
+`evidence` is true on every route; printed lines are the local route's ("reused green A of <sha>; running B", or "reused green check of <sha>" when the whole plan is covered). No new key,
 file or migration. Reuse: `Status.*`, `behindPlan`, no second store. Value: only changed lanes re-run.
 
 ## Touches
@@ -56,7 +56,7 @@ and `docs/checks.md` (one sentence each). Lanes: `ship`, `merge`.
 1. Red today: `ci: github`, PR edits `trickster.config.json`, lane A saved green at the same content: the gate runs A
    again; after: "reused green A", A not run, audit and lint still run.
 2. A changed lane file runs that lane only; a revoked approval on a reusable lane still refuses.
-3. A fallback-selected lane with unchanged files runs (value 10).
+3. Guard: a fallback-selected lane runs unless this clone holds a green for the identical tree, as on the local route (owner decision 06-12-2026, #737).
 4. A red lane saves nothing and voids its key; a row with a wrong key is not reused.
 5. Behind PR on the fallback: the base's overlap re-runs, the rest reuses.
 

@@ -117,7 +117,7 @@ changes as `profile-set` facts. Gates and the dashboard do not read these choice
   check` on that system first is a convention nothing checks (#673).
 - On the dev channel, `publish` pushes the version commit, posts no local status and calls the same wait for that
   exact new head. The parent's green checks do not certify it. GitHub ship/merge never read or write `checks.json`
-  as proof, including when a workflow/config change requires the local fallback.
+  as proof; the local fallback for a workflow/config change is the exception: its gate reads and saves greens as on the local route (#737).
 
 ## The local gate
 
