@@ -96,7 +96,7 @@ function ready(ctx, gate, repo, pr, { approved = false, fallback = false, line =
     throw new Error(`#${story.id} needs the user's Look OK before merge (the owner records it: trickster story fact ${story.id} look-ok --by you; an agent's is refused)`);
   // the profile is worked out here once (#677 P5): the base's definitions over the PR's own diff; strict asks the security-reviewer (P6)
   let files = null;
-  try { files = CI.diffOf(ctx, gate, pr); } catch { /* unread diff: strict, forced */ }
+  try { files = CI.diffOf(ctx, gate, pr); } catch { files = null; /* unread diff: strict, forced */ }
   const profile = profileAt(ctx, { config: gate.config, story, files });
   if (line) console.log(lineOf(profile));
   if (profile.knobs.review === "risky" && (story || profile.source === "forced")) securityAt(pr, story, store, profile);
