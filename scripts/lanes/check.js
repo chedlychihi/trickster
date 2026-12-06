@@ -171,6 +171,9 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
       try { // Light mode: a green check on committed code is the built fact
         const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });
         if (story) recordBuilt(ctx.root, store, story, { branch: ctx.branch, base: opts.base || ctx.config.branches.base });
+        // #715: a held APPROVED at this sha counts now (settle never throws; it writes only with its verdicts there)
+        if (story && require("../hooks/review-gate").settle({ root: ctx.root, store, now: Date.now() }, story.id, before.sha, "check").written)
+          console.log(require("../ship/auto-ship").autoShip(ctx.root, store, story.id));
       } catch (error) { console.error(`built not recorded: ${error.message}`); }
       // GitHub refuses a status for a commit it lacks (422): an unpushed HEAD is certified here and ship posts it.
       if (post && Status.pushed(ctx, before.sha)) Status.post(ctx, before.sha);
