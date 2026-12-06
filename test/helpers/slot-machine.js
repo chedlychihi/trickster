@@ -58,4 +58,10 @@ function locks(t) {
     holder: (n, row = {}) => holder(t, dir, n, row, children) };
 }
 
-module.exports = { fakeOs, readOf, locks, holder, rm };
+/** `env` for a real CLI run on a free fake machine (20/20 CPUs, 10% busy, no sample wait): the real machine's load never decides a slot */
+function freeEnv(env = process.env) {
+  const fake = path.join(__dirname, "fake-cpu.js").replace(/\\/g, "/");
+  return { ...env, NODE_OPTIONS: `${env.NODE_OPTIONS || ""} --require "${fake}"`.trim(), FAKE_CPUS: "20/20", FAKE_BUSY: "10", TRICKSTER_SAMPLE_MS: "0" };
+}
+
+module.exports = { freeEnv, fakeOs, readOf, locks, holder, rm };
