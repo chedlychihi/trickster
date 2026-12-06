@@ -30,8 +30,7 @@ Seen on three test-writers and the reviewers of two PRs. Owner 06-12 (final): re
    as today. The gate applies once the list holds one story (Done ones count); only then, the builder's refusal
    no longer depends on `prGate.testsFirst` (a lost fact is lost with that gate off too).
 6. Other roles (explore-cheap, the built-in Explore and general-purpose, researcher, tracker, qa-runner,
-   module-reviewer, docs-checker, any unlisted role) are not gated: with no story they are listed by their
-   description, as today, and never refused for it.
+   module-reviewer, docs-checker, any unlisted role) are not gated: listed by description, as today.
 7. A resumed agent (a message to a stopped agent: no start event) keeps the story of its start: `storyOfAgent`
    reads it from the facts, as today. The message's text is never parsed; ids in it change nothing.
 8. The story list cannot be used: the hook fails open (exit 0) and says so in the start's `additionalContext`:
@@ -89,10 +88,8 @@ Journey brief names story, each start through the real hook script, the list hol
   7. Refused: a main story → its sub-stories named; an id not on the list → `not on the story list`.
   8. Resumed: a reviewer started on #a, stopped, then a tool use with its agent id and no start → agent-resumed
      on #a; its stop with a valid verdict line records the verdict on #a.
-  9. Not gated: explore-cheap, general-purpose (no `subagent_type`) and module-reviewer with no id and with two
-     ids → exit 0, listed by description, no refusal.
-  10. Regression (the 05-12 case): a test-writer brief with the card line and a parent id, then its stop with
-      `fact: tests-written …` → the tests-written fact is on the story.
+  9. Not gated: explore-cheap, general-purpose (no `subagent_type`), module-reviewer; no id, two ids → exit 0.
+  10. Regression: a test-writer, card line plus a parent id, its stop with the fact line → tests-written recorded.
   11. A list file that does not parse, facts naming stories, a gated start → exit 0, the file moved aside, the
       `additionalContext` line (`empty, but the facts name stories`). A read that throws (the list's path is a
       folder) → exit 0, a `hook-failed` fact, the same line with the error.
@@ -101,7 +98,8 @@ Rules (unit tests): `gatedRoles` (core, configured, non-string entries dropped).
 Test-writer: grep the test files that start a gated role with no story or several ids, and list each (file,
 test name) in the report: the builder fixes those fixtures in the same PR. Extend an existing test file where
 one fits (each new test file edits the lane command line in the config and conflicts with parallel PRs).
-Test files: `test/phase4-tests-first.test.js` (the hook's own; a new file only if it would pass 260 lines)
+Test files: `test/phase4-tests-first.test.js` (the hook's own, 200 lines); past 260 lines, the rest in one new
+`test/journeys/brief-names-story.test.js`
 
 ## Known limits
 
