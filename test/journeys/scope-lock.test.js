@@ -131,3 +131,19 @@ test("the batch's own views list `batch.ids` only; an idea filed in it is no goa
   assert.doesNotMatch(p.ok("batch", "show"), /Rename the badge|#3\b/);
   assert.doesNotMatch(p.ok("plan", "--path"), new RegExp(`#${p.id("Rename the badge ü")} \\(`));
 });
+
+test("an idea filed in a batch and triaged away is not counted or restamped by Batch done, and loses its flag", T, (t) => {
+  const p = batched(t);
+  p.ok("idea", "Declined idea é");
+  p.ok("idea", "Open idea ü");
+  p.ok("triage", String(p.id("Declined idea é")), "decline", "--reason", "not now");
+  const before = p.byTitle("Declined idea é");
+  p.ok("done", "2");
+  const said = p.ok("batch", "done");
+  assert.match(said, /: 1 idea filed/);
+  const after = p.byTitle("Declined idea é");
+  assert.equal(after.expiresAt, before.expiresAt, "no new expiry on a triaged item");
+  assert.equal(after.touchedAt, before.touchedAt, "not touched again");
+  assert.equal(Object.hasOwn(after, "filedInBatch"), false, "the flag left with the Inbox");
+  assert.ok(near(p.byTitle("Open idea ü").expiresAt, 14));
+});

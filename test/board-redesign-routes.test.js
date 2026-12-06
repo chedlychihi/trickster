@@ -161,3 +161,20 @@ test("Idea button during an open batch: the idea lands in the Inbox drawer, not 
   assert.notEqual(idea.hidden, true);
   assert.equal(byAttr(await get(dashboard, "/?col=inbox"), "data-inbox-item", idea.id).length, 1, "the drawer holds it");
 });
+
+// #732: one writer for a filed idea: the Idea button and `story idea` leave the same record shape, in a batch and outside one
+test("an idea filed through the dashboard route and one filed through the CLI carry the same record shape", async (t) => {
+  const { storyProject } = require("./helpers/story-mgmt");
+  const p = storyProject(t, { project: { name: "shop", owner: "alice" } });
+  p.ok("add", "Batch story é", "--done-when", "it works");
+  const dashboard = await serve(t, p.main);
+  const shape = (title) => Object.keys(p.byTitle(title)).sort();
+  const same = async (label) => {
+    assert.equal((await post(dashboard, "/api/stories", { text: `Route idea ${label} ü` }, { headers: BROWSER })).status, 200);
+    p.ok("idea", `Cli idea ${label} é`);
+    assert.deepEqual(shape(`Route idea ${label} ü`), shape(`Cli idea ${label} é`), label);
+  };
+  await same("open");
+  p.ok("batch", "set", "night", "1");
+  await same("batched");
+});
