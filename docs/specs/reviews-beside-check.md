@@ -226,4 +226,5 @@ None open. Spec review 1: value 8 closes Light mode; `trickster story check` doe
 ## Status
 
 Spec written 06-12 from the owner's decisions (#715, #719); spec review 1 (8 findings) folded in. Nothing built.
-Next: spec review round 2, then the failing tests (rows 1 to 36) as the branch's first commit.
+Tests first: the commit "Tests first: #715 reviews run beside the check (failing)" (rows 1 to 36; the unit tests of `greenAt` are
+not written: its answer shape is not specified). Next: the builder.

@@ -222,3 +222,39 @@ for (const alias of ["refs/heads/main", "heads/main", "refs/heads/MAIN"]) {
     assert.equal(p.factsOf("approved").length, 0, "the base's tip never approves a story");
   });
 }
+// #715 rows 1-5 (docs/specs/reviews-beside-check.md): the start reads no check state at all
+test("#715 row 1: a card-reviewer starts on a built story with no checks.json; agent-started carries the full head", T, (t) => {
+  const p = built(t);
+  assert.equal(p.read(p.checks()), null); assert.equal(p.start("card-reviewer").status, 0);
+  assert.equal(p.startedHeads().at(-1), p.head());
+});
+test("#715 row 2: a security-reviewer starts on a built story with no green, with and without a Lens", T, (t) => {
+  const p = built(t);
+  for (const lens of [undefined, "performance"]) assert.equal(p.start("security-reviewer", { lens }).status, 0, String(lens));
+  assert.deepEqual(p.startedHeads().slice(-2), [p.head(), p.head()]);
+});
+test("#715 row 3: brief branch the base, a protected branch or HEAD (each alias) is refused with today's text, nothing started", T, (t) => {
+  const p = built(t);
+  for (const branch of ["main", "HEAD", "heads/main", "refs/heads/MAIN"]) {
+    const run = p.start("card-reviewer", { branch });
+    assert.equal(run.status, 2, `${branch}: ${run.stderr}`);
+    assert.match(run.stderr, /brief names \S+, the base, a protected branch or HEAD/);
+  }
+  assert.equal(p.factsOf("agent-started").filter((one) => one.data.role === "card-reviewer").length, 0);
+});
+test("#715 row 4: a brief branch other than the built fact's is refused naming both, with no green asked", T, (t) => {
+  const p = built(t);
+  p.branch("feature/other");
+  assert.match(p.start("card-reviewer", { branch: "feature/other" }).stderr, /brief names feature\/other, built fact says feature\/x/);
+});
+for (const name of ["bad JSON", "a folder"]) {
+  test(`#715 row 5: checks.json as ${name}: the start is allowed, no hook-failed fact, the file stays in place`, T, (t) => {
+    const p = built(t);
+    fs.mkdirSync(p.trust, { recursive: true });
+    if (name === "a folder") fs.mkdirSync(p.checks()); else fs.writeFileSync(p.checks(), "{ not json é");
+    const before = fs.readdirSync(p.trust).sort();
+    assert.equal(p.start("card-reviewer").status, 0);
+    assert.equal(p.allFacts().filter((one) => one.kind === "hook-failed").length, 0);
+    assert.deepEqual(fs.readdirSync(p.trust).sort(), before);
+  });
+}
