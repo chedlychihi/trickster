@@ -466,5 +466,5 @@
       "scripts/dashboard/**"
     ]
   },
-  "heavySlots": 2
+  "heavySlots": 5
 }
