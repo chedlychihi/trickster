@@ -7,7 +7,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { project, minimalConfig, PIN, ROOT } = require("./helpers/project");
+const { project, minimalConfig, bareRemote, PIN, ROOT } = require("./helpers/project");
 const { sourceRepo } = require("./helpers/source");
 const { NEWER, setCurrent, currentOf, devPackage, claudeHome } = require("./helpers/dev-pin");
 const { FLOW, configured, setup } = require("./helpers/ci-flow");
@@ -179,4 +179,49 @@ test("setup rewrites an existing workflow generated for another pin to the curre
   assert.equal(done.status, 0, done.text);
   assert.ok(done.text.includes(`Rewrote the pin in ${FLOW}: commit it in the setup PR`), done.text);
   assert.equal(fs.readFileSync(p.flow, "utf8"), generate(p.commit));
+});
+
+// ---------- round 1 (security review): the move-back refusal's skips are narrow
+
+test("the merge's own update never moves a newer dev pin back: it says so, leaves the clone, and the merge exits 0", slow, (t) => {
+  const p = dev(t);
+  bareRemote(p); p.git("push", "-q", "-u", "origin", "main");
+  setCurrent(p.main, NEWER); // another merge finished first: the clone is on the newer dev version
+  const claude = claudeHome(t, { main: p.main, from: NEWER, to: PIN });
+  const saved = {};
+  for (const [key, value] of Object.entries(claude.env)) { saved[key] = process.env[key]; process.env[key] = value; }
+  t.after(() => { for (const [key, value] of Object.entries(saved)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; } });
+  const lines = [];
+  const code = require("../scripts/install/latest").afterMerge(p.main, { version: PIN, base: "main", out: (line) => lines.push(line) });
+  assert.equal(code, 0, lines.join("\n"));
+  assert.deepEqual(claude.updates(), [], "the plugin's update never ran");
+  assert.equal(currentOf(p.main).version, NEWER);
+  assert.ok(lines.some((line) => line.includes(NEWER) && line.includes(PIN)), `a line names both versions:\n${lines.join("\n")}`);
+});
+
+test("a dev channel config that still holds an exact pin is compared with current.json: an older plugin is refused", slow, (t) => {
+  const p = project(t, { config: minimalConfig({ trickster: "0.0.1", channel: "dev", branches: { base: "main" } }) });
+  Object.assign(p, { config: path.join(p.main, "trickster.config.json") });
+  setCurrent(p.main, NEWER);
+  const before = state(p);
+  const done = run(p.main, ["update", "--source", sourceRepo(t).dir]);
+  assert.equal(done.status, 1, done.text);
+  assert.ok(done.text.includes(`this plugin is trickster ${PIN}, older than this clone's pin ${NEWER}`), done.text);
+  assert.equal(state(p), before);
+});
+
+test("a release update that would move the pin back is refused even when the state is newer than the plugin reads", slow, (t) => {
+  const p = project(t, { config: minimalConfig({ version: FORMAT, trickster: "0.0.9", branches: { base: "main" } }) });
+  Object.assign(p, { config: path.join(p.main, "trickster.config.json") });
+  const stateDir = path.join(p.main, ".trickster");
+  put(path.join(stateDir, "kept.txt"), "state");
+  require("../scripts/install/backup").backUp(stateDir, p.config, { from: "0.0.5", to: "0.0.9" }); // the backup 0.0.5 left
+  put(path.join(stateDir, "format.json"), JSON.stringify({ format: FORMAT + 1, version: "0.0.9" }));
+  const before = state(p), marker = bytes(path.join(stateDir, "format.json"));
+  const pkg = devPackage(t, "0.0.5");
+  const done = run(p.main, ["update", "--source", pkg], { pkg });
+  assert.equal(done.status, 1, done.text);
+  assert.ok(done.text.includes("this plugin is trickster 0.0.5, older than this clone's pin 0.0.9"), done.text);
+  assert.equal(state(p), before);
+  assert.ok(bytes(path.join(stateDir, "format.json")).equals(marker), "the state marker unchanged");
 });
