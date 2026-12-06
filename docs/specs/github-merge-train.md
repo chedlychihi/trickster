@@ -8,6 +8,7 @@ Route: risky (a merge gate): needs the security-reviewer's APPROVED at the PR he
 Decided 06-12 (owner Q&A). Spec only: no code, no tests. Not read in code: "not verified".
 spec reviews: two rounds, round 2 findings fixed; build Part 1 first
 tests first: 29ea998c
+Review round 1 (security and card review of PR #260): contract 13-16 and tests 38-45 added; tests first: see git log (`Tests first: #702 review round 1`).
 Part 1 built (the run); config `merge.trainRebuilds` (default 2) is the rebuild cap; Part 2 (recover) not built
 ## Problem
 With `prGate.ci: "github"` the train refuses at `train.js:213`. A single dev merge adds a Version commit, so every other
@@ -57,10 +58,10 @@ when red), one Version commit, one tag, and Away can merge a group.
    drop: rebuild (3-7, a new branch and PR; the old PR closed and its branch deleted before the new state file is written;
    `pr.headRefOid` lower-cased before `stands`). All members dropped: one line, exit 0. At most 2 rebuilds per run, then exit 1 "base
    keeps moving: run again". No push ever targets an existing `trickster-train/*` ref.
-8. `gh pr ready <train>`, then `gh pr merge <train> --merge --match-head-commit <tip>`. On any error read the PR again
+8. Before `gh pr ready` and again before `gh pr merge` (13): `stillOurs`. Then `gh pr ready <train>`, then `gh pr merge <train> --merge --match-head-commit <tip>`. On any error read the PR again
    first: MERGED: go to 9; OPEN or CLOSED: 11, exit 1; unreadable: keep the file and branch, exit 1 (recover decides).
    Fetch base, then `mergedProof` (own module, 5): the merge commit's tree = the tip's (`train.js:169`), every member head
-   an ancestor, required checks green at head = tip (`decideChecks`, 6). On every path it comes before 9. Any part failing: no tag, no fact, `Needs you: <base> holds an untested merge <sha7>`, branch deleted by lease, exit 1, no split or rebuild.
+   an ancestor, the merge commit on `origin/<base>` (14), required checks green at head = tip (`decideChecks`, 6). On every path it comes before 9. Any part failing: no tag, no fact, `Needs you: <base> holds an untested merge <sha7>`, branch deleted by lease, exit 1, no split or rebuild.
 9. Per member whose current head is an ancestor of the merge commit: one fact `merged {pr, base, sha, train: n, via:
    "github-train"}` (`n` = this merge's member count, as `train.js:158`; `sha` = the merge commit); GitHub still showing it
    open: closed with a fixed comment naming the train PR. A member pushed after 7: comment only, open, no fact, a
@@ -71,9 +72,22 @@ when red), one Version commit, one tag, and Away can merge a group.
 11. Cleanup (finally), only this run's own in-memory branch and PR: the lock, the local ref; the run record (`runRecord`, `train.js:180`; `appendRun`, as local); an
     unmerged train PR of ours closed, our branch deleted (lease on the tip), the file removed; not after an unreadable 8.
 12. Recover (Part 2, start of every train): validate the state file, then act by PR state: `github-merge-train-parts.md`.
+13. `stillOurs(t, st)` (review round 1): `Own.ours(view, st)` (OPEN, our branch, our base, same repo, head = tip) plus
+    `CI.decideChecks` (required checks green at head = tip, no `why`) plus a second `remoteNow` read of the base (before
+    `gh pr ready` only: moved = refused, "run again"; the merge keeps the accepted open window). It runs before EVERY
+    write to the train PR: `gh pr ready`, `gh pr merge` and the close in `abandon` (there `ours` only: a close is never
+    blocked by a red check). Any part failing: no write, no split, no rebuild, exactly one line `Needs you: train PR #<n> <reason>;
+    nothing was written to it`, our branch deleted by lease, file removed, exit 1. A train PR that is no longer ours
+    (retargeted, closed, head moved) is never closed or merged by us; a rerun, a cancel or a
+    late red required check between `certify` and the merge is seen here, before `ready`. `--match-head-commit` pins only the head.
+14. `mergedProof` also needs `git merge-base --is-ancestor <merge commit> origin/<base>` (fetched at 8): else "its merge
+    commit is not on <base>", no `merged` fact, no tag, the untested-merge line of 8 (a PR merged into another branch).
+15. Left-out screening comes before `ready(approved)` on this route (`GH.screen` first): a draft, fork, protected head or
+    config/`.github` PR gets no `approved` fact from `settleAtHead`, since the train never checks it.
+16. Every ref name in a refusal line (`ready`'s refusal at `merge.js:68`, the train's `PR #n left the train` line) prints through `clean`.
 
 ## Safety
-- No merge without the required check green at head = tip (6), `--match-head-commit`, the tree check (8). Prevention: a draft train PR cannot be merged by hand until `gh pr ready` (8); `approved` bound to the head (2); the
+- No merge without the required check green at head = tip (6), `--match-head-commit`, the tree check (8). Prevention: a draft train PR cannot be merged by hand until the ready call (8); the train PR is proven ours and green again before each write (13); `approved` bound to the head (2); the
   tip's own diff (4); the push expects the ref absent (5). Detection only: the tree check (8), the re-read (7),
   `--match-head-commit`. Not verified: that `trickster-ci` runs on a draft (no draft filter); if not, the PR opens ready.
 - Open window: between the last re-read (7) and `gh pr merge` (8) the base or a hand merge can still change what lands;
@@ -82,7 +96,7 @@ when red), one Version commit, one tag, and Away can merge a group.
 - A fork's code never reaches origin; config and workflow changes stay with the local gate (`route`, 4). A branch, PR or
   state file is touched only after the ownership proof, and a tag or fact only after `mergedProof` (8, 11, 12). No PR text reaches a branch name, title, body, comment
   or commit message; `gh` errors and names print through `clean`.
-- Away's writes: a train branch and PR per group, closes and deletes of ours, one tag. `settleAtHead` `green: true` (`merge.js:97`) is safe as the train check follows.
+- Away's writes: a train branch and PR per group, closes and deletes of ours, one tag. `settleAtHead` `green: true` (`merge.js:97`) is safe because screening (15) comes first and the train check follows.
 - Owner step (GitHub, once): in the base's ruleset add the `prGate.requiredChecks` `trickster-ci` checks as required status
   checks, and "branches must be up to date before merging". The code works without them and never reads them.
 

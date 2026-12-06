@@ -85,6 +85,27 @@ The existing hooks stay (`FAKE_GH_MERGE_REFUSE`, `FAKE_GH_FOREIGN_AFTER`, `FAKE_
 29. R: the branch-name function (no PR text; case-insensitive prefix refusal); `waitChecks` throws `.red = {lane}` for
     red only; the Version commit diff assert; `stands` is exported and ignores a forced fact; `pr.headRefOid` is lower-cased before `stands`.
 
+## Review round 1 (contract 13-16)
+`J3` = `test/journeys/github-merge-train-review.test.js` (new; joins the `merge` lane). Fake gh: `FAKE_GH_AFTER_REREAD`
+(runs at the re-read after the CI wait, before the ready call; actions as `AFTER_PUSH`, plus `retarget:<branch>` and
+`checks:pending`). Rows 14 and 16 (the open window) stay as they are.
+38. J3: the train PR retargeted after open (`AFTER_REREAD=retarget:release/x`): no ready call, no merge call, no `merged` fact,
+    no tag, the other branch untouched, one needs-you line naming the train PR, our branch deleted, file removed, exit 1.
+39. J3: the train PR closed by hand after open (`AFTER_REREAD=closed:<n>`): same effects as 38. (A reopened PR is open again
+    with the same base and head: `ours` holds, there is no second state to test.)
+40. R (in J3's file, no process): `mergedProof` with a merge commit that has the tip's tree and every member head as ancestor but is not on
+    `origin/<base>` returns "not on <base>" (a journey cannot reach it: the fake merge commit is never fetched, so the tree check
+    already fails closed there; the unit pins the new reason).
+41. J3: a required check red, cancelled or rerun (pending) after certify (`AFTER_REREAD=checks:<kind>`): no ready call, no merge call,
+    no fact, no split (one train PR), the train PR closed, branch deleted, exit 1.
+42. J3: a draft, a fork, a protected head and a config PR with a standing card verdict but no `approved` fact: the train
+    leaves it out (`PR #n left the train`) and writes no `approved` fact for it; the others merge.
+43. J3: a ref name with bidi and zero-width characters in a refusal line prints without them.
+44. J3 (row 5, dropped coverage): a PR changing a file the base changed after it forked: `redPr`, red fact reason `conflicts with main`, the rest merge.
+45. J3 (row 10, the config half): a PR renaming `trickster.config.json` is left out (`left the train`), the base's config untouched. The tip-diff
+    refusal for the config file by a base rename cannot be built: git 2.54 treats a rename to the root as a conflict (row 44's case).
+    Not tested: the base re-read of 13 (it needs a hook between the re-read and the ready call).
+
 ## Part 2: recovery (step 12)
 30. J2: killed after the push (`DIE_AT`): file and branch remain, no lock; the next `merge --train` closes the train PR
     with a comment, deletes the branch (lease), removes the file, then runs normally. The child is stopped.

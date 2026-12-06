@@ -50,4 +50,4 @@ repo file outside config lanes (hooks, extensions); if so, its paths join the ti
 ## Touches (all)
 Code as above. Docs: `docs/specs/ci-route.md` (value 7 points here), `skills/orchestrate/modes.md`, the spec's `## Status`.
 Config: `trickster.config.json` lane `merge`: add both new journey files to its `command` and to its `files` list (the
-lane list names test files one by one). No config key, no migration, no new dependency.
+lane list names test files one by one). Config key `merge.trainRebuilds` (default 2, the rebuild cap; its migration step exists), no new dependency. Review round 1: the new journey file `test/journeys/github-merge-train-review.test.js` joins the `merge` lane too.
