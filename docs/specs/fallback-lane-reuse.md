@@ -2,7 +2,8 @@
 # Spec: lane reuse on the GitHub fallback (follow-up of story #733)
 Route: risky (a merge gate). Needs the security-reviewer's APPROVED. No config key. "not verified" items go to the Q&A.
 ## Status
-Draft 06-12. No code, no tests. Recommendation: build the smallest form below. Audit and lint are never reused.
+Draft 06-12. Owner decisions 06-12 (see Decisions). Audit and lint are never reused.
+Tests go in `test/lane-reuse-guards.test.js` (merge lane): `test/ci-route-merge.test.js` would pass 260 lines.
 
 ## Problem
 With `prGate.ci: "github"`, a PR that touches `.github/**` or `trickster.config.json` (`ci-merge.js:43-47`, `route()`)
@@ -62,9 +63,9 @@ and `docs/checks.md` (one sentence each). Lanes: `ship`, `merge`.
 ## Out of scope
 Reuse on the CI job (`ci-route-reuse.md:35`); the train; the Version commit's one gate (`version-only-second-gate.md`).
 
-## Owner questions
-1. Scope? (a) evidence on for the fallback, read and write, as on the local route (my pick); (b) read only: reuse
-   what a check saved, save nothing from a fallback gate (no reuse across a base sync); (c) do not build.
-2. The "a lane can write the trust folder" gap? (a) the security-reviewer closes it in this PR's review (my pick);
-   (b) accept: same exposure as the local route.
-3. Docs? (a) one sentence each in `ci-route.md:31`, `checks.md` (my pick); (b) code only.
+## Decisions
+Owner, 06-12:
+1. Scope: (a) evidence on for the fallback, read and write, as on the local route.
+2. The "a lane can write the trust folder" gap: the security-reviewer checks in this PR whether a lane process can
+   write the green records.
+3. Docs: one sentence each in `ci-route.md:31` and `checks.md`.
