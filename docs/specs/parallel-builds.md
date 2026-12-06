@@ -51,8 +51,8 @@ and `:192`; `trainMax` and `trainWaitMinutes` move there unchanged).
 4. `planner.requireTouches`: `true` (default): no `Touches:` and no card Files is refused; `false` starts it.
 5. `planner.groupSmall`: `true` (default): the refusal offers the shared branch; `false` only refuses.
 6. `merge.syncMax`: 6. At most this many branches are caught up per merge; the rest are named.
-7. `merge.syncScope`: `"all"` (default; owner decision: every open branch) or `"touching"` (only branches whose files
-   meet the merged files; the rest sync at ship, as today).
+7. `merge.syncScope`: `"touching"` (default; owner, 06-12: only branches whose files meet the merged files; the rest
+   sync at ship, as today) or `"all"` (every open branch).
 8. `merge.syncTimeoutSeconds`: 60. The most the catch-up polls `origin/<base>` for the merged sha (replaces a fixed wait).
 9. Not settings (stay literal): a conflicted catch-up merge is aborted and never pushed; the head sha binds the
    approval; the delta review runs after every base merge that changes the head.
@@ -148,7 +148,8 @@ closed PR states); the catch-up wait uses an injected clock (`test/helpers/ci-cl
 10. Catch-up: two branches, one clean, one conflicting: new head, nothing pushed, conflict named, exit 0; in-progress
     merge and a closed PR are skipped with their lines; a dirty or missing worktree exits non-zero, the rest synced.
 11. Catch-up wait: the base does not hold the sha until the injected clock passes `syncTimeoutSeconds`: exit 1, nothing
-    synced; `syncMax=1` syncs one and names the other; `syncScope=touching` skips a branch with no shared file.
+    synced; `syncMax=1` syncs one and names the other; the default scope skips a branch with no shared file and
+    `syncScope=all` syncs it.
 12. Ship after catch-up: `syncBase` reports `behind: 0` (one merge, not two).
 13. Brief: `conflictBrief` names each file once.
 14. Docs: `skills/orchestrate` and `team-playbook.md` carry the catch-up step, the group rule and the gate-load rule.
@@ -157,6 +158,5 @@ closed PR states); the catch-up wait uses an injected clock (`test/helpers/ci-cl
 ## Status
 
 Spec revised 06-12-2026 (review round 1). No code, no tests yet. Next: second spec review, then tests first.
-Open owner question: `merge.syncScope` default. Owner decision 2 says every open branch ("all", kept as the default);
-recommended "touching" (a branch with no shared file gains nothing from an early catch-up and costs a CI run and a delta
-review each, up to 6 per merge). One word to change.
+Owner decision 06-12: `merge.syncScope` defaults to `touching` (a branch with no shared file gains nothing from an
+early catch-up and would cost a CI run and a delta review). No open questions.
