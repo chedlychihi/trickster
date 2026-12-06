@@ -1,90 +1,110 @@
 <!-- template: spec -->
-# Spec draft: parallel builds without late conflicts (story #742)
+# Spec: parallel builds without late conflicts (story #742)
 
-Route: normal (rules, small product code). Options for the owner.
-## Status
-Draft 06-12-2026. Spec only: no code, no tests. Unread claims: "not verified".
-## Problem
-Owner, 06-12: build and start PRs in parallel without conflicts or slow checks after approval. Catch it in the builder,
-while it still has context, so the last PR is up to date and only one or two are left. Five failure kinds (06-12 letters):
-1. Overlap: two stories in flight edit one file. (b) #252 and #733 both added tests to `test/dev-pin-merge.test.js`;
-   found at merge time, then an agent, a new review, a new gate.
-2. Shared generated files: every PR touches them. (c) the Version commit; (d) the lane line in
-   `trickster.config.json`; the changelog.
-3. Staleness: clean but behind after another merge. (a) #257 approved, #256 merged, a base merge, CI 7 min, a delta
-   review. (e) six merges in sequence, each re-synced the rest.
-4. Load: (f) agents ran heavy tests beside a local merge gate; it timed out three times.
-5. Grouping: (g) related small stories built as separate PRs on the same files.
+Route: normal (rules, small product code). Owner decisions 06-12 applied; the first draft's options are gone.
+Goal (owner, 06-12): build and open PRs in parallel without conflicts or slow checks after approval; at most the last
+one or two PRs need an update.
 
-## Value
-A late conflict costs a resolver, a review, a gate: 7 to 30 minutes. Found by the builder it is cheap.
+## End state
 
-## What exists today
-- Overlap (1): the planner reads each story's spec `Touches:` and card Files and prints `Clashes` before an agent
-  starts (`planner.js:118-143`, printed `:151-163`; `planner.sharedFiles`, `config-planner.js:5`). It only prints:
-  nothing refuses a second builder; "never two agents on the same files" (`notice.md:8`) is a hand rule. A spec
-  without `Touches:` is invisible to it (how many: not verified).
-- Shared files (2): the Version commit is made at merge, local, never in the PR (`dev-release.js:42-63`). Changelog
-  fragments are done (`changelog-fragments.md`, #668). Lane lines go with lane folders (#667, open).
-- Staleness (3): `ship` merges the base into the branch once, at ship time (`base.js:5-19`, `ship.js:85`). Then nothing
-  watches. `merge` refuses a PR behind the base: "merge it in, CI runs again" (`ci-merge.js:56-69`). Approval binds to
-  the head sha (`review-settle.js:57`), so a base merge voids it.
-- Train: `train.js` builds a group onto the base, one gate, one Version commit; red splits in halves. Refused on the
-  GitHub route (`train.js:213`); #702 lifts that (spec read; code not verified).
-- Load (4): `acquireHeavy` caps check, codex run and collect (`check.js:218`, `heavySlots`). Agents that run
-  `node --test` by hand are not counted (not verified).
-- Grouping (5): the playbook says same-file stories become one, in ordered parts (`team-playbook.md:33`). A rule only.
+What exists when this is built; the contract and the test plan below are derived from it.
 
-## Contract: options, each with a verdict
-A. Declared touches gate the start. Each spec lists `Touches:`; the brief step refuses a builder whose files overlap
-   a story in flight, or offers "same branch, as a round". Kinds 1, 5. Prevention. KEEP, in its smallest form: reuse
-   `clashesOf` as a start check, not only a print. Product: `planner.js` and `cli-cards.js`, about 40 lines. Limit: it
-   sees declared files only; a missed file still conflicts (B catches it).
-B. Base watcher. After each merge, merge the new base into every in-flight branch worktree at once. Clean: only the
-   new head is reported. Conflict: report file names to the orchestrator, who tells the builder while its context is
-   warm. Kinds 1, 3. Early detection. KEEP. Product: one story subcommand run by the orchestrator after each merge,
-   reusing `syncBase`, about 60 lines. Local worktrees only; it never pushes. A conflicted merge is aborted.
-C. Merge order, most-clashing PR first. REJECT as code: `pick` orders by batch, then age (`train.js:25`); A and B
-   leave few clashes. A playbook sentence is enough.
-D. Generated files out of PRs: done or #667. Nothing new.
-E. Merge train (#702). Approved PRs land as one tested group; nobody goes behind. Kind 3. KEEP, already specced. New
-   rule, docs only: with 2 or more ready PRs use the train, never a series of single merges (`team-playbook.md:52`).
-F. Approval survives a clean base merge (review bound to the PR's own diff). Saves a delta review only; the gate
-   still runs. SAFETY COST: a clean textual merge can change behaviour (a renamed function), so the review judges a
-   diff that no longer lands. REJECT. Kept form: the delta review reads only the base merge's own diff.
-G. Cap on heavy jobs while a local gate runs. Kind 4. KEEP. Rule: while a merge or check gate runs, no builder or
-   test-writer runs tests, and the orchestrator holds new check-running jobs (`notice.md:8`). Product option later:
-   a slot wrapper for agents, about 30 lines (feasibility not verified).
+- Overlap check at the start (kinds 1 and 5). The story start command and the planner call one function,
+  `overlapOf(story, inFlight)`, built on `clashesOf` (`scripts/story/planner.js`, printed today as `Clashes`) and used
+  by `cli-cards.js`. About 40 lines. A story is "in flight" from its start until its PR is merged or the story is
+  closed. A second story that declares one of the same files is REFUSED, and the refusal offers one branch with ordered
+  parts (the first story's branch, the second as a part). Files in `planner.sharedFiles` never count.
+- After-merge sync (kind 3). A new module `scripts/ship/base-sync.js`, about 60 lines, reusing `syncBase`
+  (`scripts/ship/base.js`). The ORCHESTRATOR runs it once after each merge (`story sync-open`). For each open story
+  branch (up to `merge.syncMax`) it merges `origin/<base>` into the branch worktree, then the branch is re-shipped (new
+  head, new CI run). A clean merge reports the new head. A conflicting merge is aborted, the worktree stays clean, and
+  the file names go to that story's builder through the orchestrator. It never pushes a conflicted branch. The builder
+  does not watch the base.
+- Delta review (kind 3). A PR behind the base after a merge is brought up to date by the sync. A clean merge needs a
+  NEW CI run and a SHORT DELTA review that reads only the base merge's own diff. The approval is bound to the head sha
+  (`review-settle.js:57`), so it does not carry over. No full re-review. Nothing reaches the base without the required
+  check green on exactly that content.
+- Grouping (kind 5). Small related stories go on ONE PR in ordered parts by default. The refusal above offers it; the
+  playbook rule becomes a step, not only a sentence.
+- Docs. `skills/orchestrate/SKILL.md` and `skills/orchestrate/notice.md`: run the sync after each merge; group related
+  small stories; with 2 or more ready PRs use the train, never a series of single merges; while a local merge or check
+  gate runs, no builder or test-writer runs tests, and the orchestrator holds new check-running jobs.
+  `docs/rules/team-playbook.md` (its lines on same-file stories, the merge series): the same, plus one line "merge the
+  most-clashing PR first".
+- Reused. The #702 train lands 2 or more ready PRs as one tested group, so nobody goes behind (kind 3 for a group).
+  #739 reuses the sync step if it needs a branch brought up to date. Done elsewhere, not built twice: #668 changelog
+  fragments, #667 lane lines, #733 one gate on the Version commit. #737: what it covers is not verified; read its spec
+  before building.
+- Removed. The hand rule "never two agents on the same files" (`notice.md:8`) as the only guard. Rejected and not
+  built: approval that survives a clean base merge, a daemon watcher, a merge-order code change.
 
-## Prevention, detection, repair
-- Prevention: A, the group rule, G, #667, #668. Early detection (while building): B, the plan `Clashes` line, the
-  card-save overlap warning (both exist).
-- Cheap repair (after approval): E for a group. One PR behind: B already merged the base; CI runs, delta review only.
-- The owner sees: the `Clashes` line; one line per merge ("base moved: 3 branches updated, 1 conflict (#252: file)");
-  the train line. Action only when a conflict names a file.
+## Spec values
 
-## Order by time saved per effort
-1. G (docs, ~0): stops (f). 2. Group rule (docs), then A (~40 lines): stops (b), (g).
-3. E (docs; code is #702): stops (a), (e). 4. B (~60 lines): moves (a), (b) to build time. C: one playbook line.
-Covered, do not build twice: #667 (lane lines, d), #668 (changelog), #733 (one gate on the Version commit, c), #702
-(train on GitHub). #737: not verified what it covers; read its spec first.
+Each value is a config key with a default (project config, `merge.*` and `planner.*`); none is a literal in code.
 
-## Reuse and Touches
-Reuse: `clashesOf` (`planner.js:118`), `syncBase` (`base.js:5`), `acquireHeavy`, the train. Touches: the playbook,
-`skills/orchestrate/notice.md` (G, group, train), `scripts/story/planner.js`, `cli-cards.js` (A), a new file for B.
+1. `planner.overlap`: `"refuse"` (default) or `"warn"`. Refuse: the start stops the second story and offers the shared
+   branch. Warn: it prints the `Clashes` line and goes on. No value turns off merge-time conflict checks, CI, the
+   review, the approval binding or the delta review; the key changes only the start check.
+2. `planner.overlapGranularity`: `"file"` (default) or `"folder"` (two stories under one folder clash). File is exact;
+   folder is for projects whose stories rewrite whole areas.
+3. `planner.sharedFiles`: exists (`config-planner.js`), default `["README.md", "CHANGELOG.md"]`. Never counted by the
+   overlap check.
+4. `merge.syncMax`: default 6. At most this many open branches are synced per merge; the rest are named in one line
+   and synced after the next merge or with `--all`.
+5. `merge.syncWaitSeconds`: default 20. The wait after a merge before the sync, so the base ref has settled on the
+   remote; 0 syncs at once.
+6. `planner.groupSmall`: `true` (default). The refusal offers the shared branch; `false` only refuses.
+7. Not settings (safety, stay literal): a conflicted merge is aborted and never pushed; the head sha binds the
+   approval; the delta review runs after every base merge that changes the head.
+
+## Contract
+
+1. `story start <id>`: when `overlapOf` finds a story in flight with a shared declared file, it exits non-zero with
+   `refused: #<other> declares <file>`, then offers `story group <id> --with <other>`. With `planner.overlap=warn` it
+   prints the same line and starts. A story without `Touches:` and card Files has nothing to compare; it prints
+   `no Touches declared` and starts.
+2. `story group <id> --with <other>`: puts `<id>` on the other story's branch as the next ordered part; one PR. It
+   changes no code.
+3. `story sync-open`: for each open story branch (oldest first, up to `merge.syncMax`): fetch, merge the base. One
+   line per branch (`#252 updated <sha9>`, `#256 conflict: <files>`), then one summary line ("base moved: 3 branches
+   updated, 1 conflict"). A conflict aborts the merge and leaves the worktree as it was. Exit 0 on conflicts (they are
+   reported, not errors); non-zero only when a worktree is dirty or missing.
+4. After a clean sync the orchestrator re-ships the branch (new CI run) and asks for the short delta review of the
+   base merge's diff. A conflict goes to the story's builder as one brief with the file names.
+
+## Build parts
+
+One PR in two ordered parts. Part 1: docs and config keys (the rule lines; the `## Spec values` keys with defaults,
+schema and tests). Part 2: `overlapOf` with the start refusal and `story group`, then `base-sync.js` and
+`story sync-open`.
 
 ## Test plan
-A: two cards share a file: the second brief is refused or offered as a round; a shared file (`CHANGELOG.md`) is not.
-B: two branches, base moves, one clean and one conflicting: the file is named, nothing pushed, worktree clean.
 
-## Out of scope
-F, a daemon watcher, any change to a gate. Safety is unchanged: nothing reaches the base without the required check
-green on exactly that content. No option here trades that, except 3(b) below, which trades review depth only.
+Real git folders, no mocked git (temp folders with spaces and non-ASCII letters; children stopped).
+1. Overlap refusal: two cards declare one file; the start of the second exits non-zero and names the other story and
+   the file; the group offer is printed. A shared file (`CHANGELOG.md`) does not clash. Two cards with disjoint files
+   both start.
+2. `planner.overlap=warn`: the same pair starts with a `Clashes` line; an unknown value is refused by the config
+   schema.
+3. `planner.overlapGranularity=folder`: two files in one folder clash; with `file` they do not.
+4. A closed or merged story is not in flight: its files no longer refuse.
+5. `story group`: the second story is the next part on the first's branch; no second branch exists.
+6. Sync: two open branches, the base moves; one merges clean, one conflicts. The clean branch has a new head and
+   nothing is pushed; the conflict names its file, the merge is aborted and `git status` is clean. Exit 0.
+7. `merge.syncMax=1`: one branch synced, the other named as waiting. `merge.syncWaitSeconds` is read from the config
+   (0 in the test).
+8. A dirty or missing worktree: non-zero exit, the other branches are still synced.
+9. Docs: `skills/orchestrate` and `team-playbook.md` carry the sync step, the group rule and the gate-load rule (a doc
+   check reads the lines).
+10. Config: each new key has a default and a schema entry; a wrong type is refused.
 
-## Owner questions
-1. Build A as a refusal or a warning? (a) Refuse, and offer "same branch as a round". (b) Warn only. (c) Refuse only
-   for code and test files, warn for docs.
-2. Run B after each merge by the orchestrator or by hand? (a) Orchestrator, automatic. (b) By hand, when you ask.
-3. Approval after a clean base merge? (a) Keep as is: new head, new CI, short delta review. (b) Skip the review for a
-   clean merge: faster, less safe (the gate still runs).
-4. Small related stories? (a) One PR in ordered parts by default. (b) Separate PRs, the train merges them.
+## Status
+
+Spec updated 06-12-2026 with the owner's four decisions. No code, no tests yet. Next: spec review, then tests first.
+
+Open questions for the owner:
+1. A story in flight with an open PR: does it still block a second story? Recommended: yes, until merged or closed.
+2. Who fixes a sync conflict? Recommended: the orchestrator resumes that story's builder with the file names, one
+   round; the builder never watches the base.
+3. A story with no `Touches:`: start or refuse? Recommended: start with the `no Touches declared` line (a refusal
+   would block every old card); the sync step catches what the start check could not see.
