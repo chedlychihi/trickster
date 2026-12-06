@@ -4,7 +4,7 @@
 Feature: one cause record per red lane run, with each failed test file's own output. First slice of #700.
 Goal: after any red lane the owner reads why from one file, without a second run.
 Flow: a lane goes red → `cause: lane <names> failed (<record path>)` → the record holds each failed file's output.
-Created / changed: `<trust>/causes/<id>.json` gains `lanes`; `<id>.log` holds per-file sections. Settings: none.
+Created / changed: `<trust>/causes/<id>.json` gains `lanes`; `<id>.log` holds per-file sections. Settings: `prGate.redLogBytes` (default 65536), the CI print cap (value 6).
 Reuse: `saveCause`, `withCause`, `tail`, `plain` (`scripts/lib/causes.js`); `timesSetup`'s reporter wiring and
 `readTimes`'s path rule (`scripts/lanes/slowest.js`); `failing` (`scripts/lib/failing-tests.js`).
 Not included: the rerun of failed files (#700); a dashboard view of cause records; this repo's own CI (`npm test`).
@@ -60,7 +60,7 @@ Open questions: none (the draft's three were answered 05-12: value 6).
    only. A lane with no failed file, or a timeout, adds its last 16,000 bytes. The log's 64 KB tail cap stays.
 6. **What the user sees.** One line, last on stderr: `cause: lane <names> failed (<record path>)`. A local check
    prints that line only. **CI** (owner 05-12, "Print it in the CI log"): `check --no-post` first prints the
-   record's log text, each failed file's own output, to stderr. **Train** (owner 05-12, "Stay 0, write the
+   record's log text, each failed file's own output, to stderr: the last `prGate.redLogBytes` bytes (default 65536), every line behind a fixed `| ` prefix so test output cannot forge a GitHub Actions workflow command. The text is printed even when the record cannot be saved. **Train** (owner 05-12, "Stay 0, write the
    record"): a handled red PR keeps exit 0; the train writes the record and its `Needs you:` line ends
    ` (cause: <record path>)`, no separate `cause:` line. Passing files' output is dropped (decided 05-12).
 7. **Retention: unchanged.** 500 records an hour, pruned at session start past `state.retentionDays`, mode 0600.
@@ -151,3 +151,8 @@ splitting, and CI log printing. The 14 formerly failing tests and existing guard
 once each in the foreground: no failures; one symlink guard skips where link creation is unavailable. Fresh temp
 projects verified a real failing test through check (exit 1, record and own log) and a fake-gh train (exit 0, one
 record, path in the Needs-you line). `doctor --audit` has no finding in a changed file. Probe: nothing new.
+
+Security round 1 (tests 8098b031, fix ad82a90c): bounded credential scan (last 64 KB, lookbehind), best-effort writer, the `| ` print prefix and
+`prGate.redLogBytes`, no followed links in `readFails`, scrubbed train names. Round 2 (this branch): bounded OSC strip, line cap in
+`failing()`, 8 MB reporter cap, 16 KB output kept per file, 500-character file labels, and a stopped check keeps each lane's output.
+`slowest.js` strips `NODE_TEST_CONTEXT` from a lane's environment: a lane is a new test runner, also when a test starts it.
