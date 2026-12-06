@@ -171,7 +171,7 @@ test("12: a list with no story and no facts: the other gated roles and a builder
     }
   }
   const safe = intake(t, { story: false, config: { prGate: { testsFirst: ["feature"] } } });
-  for (const role of ROLES.filter((one) => !["builder", "codex"].includes(one)) // codex is refused like a builder today (BUILDS): not pinned here) {
+  for (const role of ROLES.filter((one) => !["builder", "codex"].includes(one))) { // codex is refused like a builder today (BUILDS): not pinned here
     const done = start(safe, role, "no story named");
     assert.equal(done.status, 0, `${role}: ${done.stderr}`);
     assert.equal(done.stdout.trim(), "", `${role}: no context line`);
