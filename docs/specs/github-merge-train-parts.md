@@ -1,8 +1,14 @@
 <!-- template: spec -->
 # Parts and touches: the merge train on the GitHub CI route (story #702)
 
-Spec: `github-merge-train.md` (steps named by number). Tests: `github-merge-train-tests.md`. Part 1 ships and works alone:
-a killed run then leaves a named branch and a state file that Part 2 cleans up (until then the owner deletes them).
+## Spec values
+Spec: `github-merge-train.md` (steps named by number).
+
+## Test plan
+Tests: `github-merge-train-tests.md`.
+
+## Status
+Part 1 ships and works alone: a killed run then leaves a named branch and a state file that Part 2 cleans up (until then the owner deletes them).
 
 ## Part 1: the run (steps 1-11)
 Build, tip checks, push, wait, merge, facts, tag, split, own cleanup. About 300 lines of code in four files:

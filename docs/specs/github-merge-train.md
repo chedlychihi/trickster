@@ -4,12 +4,6 @@
 Route: risky (a merge gate): needs the security-reviewer's APPROVED at the PR head. Builds on `merge-train.md`,
 `one-ci-loop.md`. Tests: `github-merge-train-tests.md`. Parts and touches: `github-merge-train-parts.md`.
 
-## Status
-Decided 06-12 (owner Q&A). Spec only: no code, no tests. Not read in code: "not verified".
-spec reviews: two rounds, round 2 findings fixed; build Part 1 first
-tests first: 29ea998c
-Review round 1 (security and card review of PR #260): contract 13-16 and tests 38-45 added; tests first: see git log (`Tests first: #702 review round 1`).
-Part 1 built (the run); config `merge.trainRebuilds` (default 2) is the rebuild cap; Part 2 (recover) not built
 ## Problem
 With `prGate.ci: "github"` the train refuses at `train.js:213`. A single dev merge adds a Version commit, so every other
 open PR is "behind" (`ci-merge.js:57`): re-sync, CI again (about 7 min). N PRs cost N CI runs. The train costs one (more
@@ -22,7 +16,7 @@ when red), one Version commit, one tag, and Away can merge a group.
 3. A red train is split in halves, a CI run each; the green half merges (`halves`, `train.js:40`).
 4. Away may merge a train on this route (`train.js:206`). A single `merge <pr>` stays refused.
 
-## Contract
+## Spec values
 `trickster merge --train [--max <n>]` on `prGate.ci: "github"`; the refusal at `train.js:213` goes. `tip` = the built commit.
 1. Lock. Recover (12; Part 1 has none: a state file at start gives one needs-you line, no start). Refused when Away's time is up unseen (`awayHold`, `workflow-mode.js:94`, asked when `currentMode`
    is not Away). `pr list`, per PR `ready(approved)`, then `route` (a throw: CONFLICTING `ci-merge.js:28`, `workflowCheck`, head moved: left out, one line, no fact) and the filters (2), then `pick` (`train.js:25`): a
@@ -100,6 +94,15 @@ when red), one Version commit, one tag, and Away can merge a group.
 - Owner step (GitHub, once): in the base's ruleset add the `prGate.requiredChecks` `trickster-ci` checks as required status
   checks, and "branches must be up to date before merging". The code works without them and never reads them.
 
+## Test plan
+Tests: `github-merge-train-tests.md`.
+
+## Status
+Decided 06-12 (owner Q&A). Spec only: no code, no tests. Not read in code: "not verified".
+spec reviews: two rounds, round 2 findings fixed; build Part 1 first
+tests first: 29ea998c
+Review round 1 (security and card review of PR #260): contract 13-16 and tests 38-45 added; tests first: see git log (`Tests first: #702 review round 1`).
+Part 1 built (the run); config `merge.trainRebuilds` (default 2) is the rebuild cap; Part 2 (recover) not built
 ## Out of scope
 A member's own red check is no first filter (a red member costs a split, at most 2N-1). No new Away rule for High-risk
 (`pick` rides it alone). Not verified: GitHub marks a member merged when its head is in the train merge (9 closes it if

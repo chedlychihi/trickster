@@ -1,7 +1,11 @@
 <!-- template: spec -->
 # Test plan: the merge train on the GitHub CI route (story #702)
 
-Spec: `github-merge-train.md` (steps and safety named by number); parts: `github-merge-train-parts.md`. Every test uses a
+## Spec values
+Spec: `github-merge-train.md` (steps and safety named by number); parts: `github-merge-train-parts.md`.
+
+## Test plan
+Every test uses a
 fake `gh` (`test/helpers/fake-gh.js`, run through `TRICKSTER_GH`), never the real one or `codex`, and a real git fixture
 with a bare remote (`test/helpers/merge-train.js`, config `prGate.ci: "github"`). Each test sets a temp HOME and a temp
 `<state>` (a space and a non-ASCII letter in the path); the state file is asserted under that temp state. Every child
@@ -121,3 +125,6 @@ The existing hooks stay (`FAKE_GH_MERGE_REFUSE`, `FAKE_GH_FOREIGN_AFTER`, `FAKE_
 36. J2: a `trickster-train/*` branch with no state file: never deleted, one needs-you line.
 37. R: the recover decision table (state file valid or not x `pr` null/set x PR open/closed/merged x tag present/absent
     x tree equal or not x member heads ancestors x checks green at tip), through `mergedProof`.
+
+## Status
+See `github-merge-train.md`.
