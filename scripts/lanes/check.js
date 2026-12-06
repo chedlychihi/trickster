@@ -215,7 +215,7 @@ async function standalone(ctx, opts) {
   const { lockFolder } = require("../lib/artifacts");
   let said = false;
   const inUse = () => { try { return require("node:fs").readdirSync(lockFolder()).filter((name) => /^heavy-\d+\.json$/.test(name)).length; } catch { return 0; } };
-  const slot = await acquireHeavy({ mode: require("../lib/workflow-mode").currentMode(ctx.root, ctx.config), job: "check", story: opts.story ?? "-", heavySlots: ctx.config.heavySlots,
+  const slot = await acquireHeavy({ mode: require("../lib/workflow-mode").currentMode(ctx.root, ctx.config), job: "check", story: opts.story ?? "-", heavySlots: ctx.config.heavySlots, root: ctx.root,
     onWait: () => { if (!said) { said = true; console.log(`Waiting for a heavy slot (${inUse()} in use)`); } } });
   try { return (await audited(ctx, opts)) || (await check()).code; } finally { await slot.release(); }
 }

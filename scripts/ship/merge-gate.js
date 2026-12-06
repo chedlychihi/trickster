@@ -231,7 +231,7 @@ async function runGate(ctx, gate, pr, { local = false, reuseFrom } = {}) {
 async function localGate(ctx, gate, pr, options = {}) {
   const heavy = require("../lib/heavy-slot");
   if (await heavy.holdsSlot(Number(process.env.TRICKSTER_HEAVY_HELD))) return runGate(ctx, gate, pr, options);
-  const slot = await heavy.acquireHeavy({ mode: require("../lib/workflow-mode").currentMode(ctx.root, gate.config), job: "merge-gate", story: pr.number, heavySlots: gate.config.heavySlots });
+  const slot = await heavy.acquireHeavy({ mode: require("../lib/workflow-mode").currentMode(ctx.root, gate.config), job: "merge-gate", story: pr.number, heavySlots: gate.config.heavySlots, root: ctx.root });
   try { return await runGate(ctx, gate, pr, options); } finally { await slot.release(); }
 }
 
