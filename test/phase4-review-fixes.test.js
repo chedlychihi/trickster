@@ -97,14 +97,14 @@ test("review: a plugin agent's name (trickster:builder) is its role: the gate bl
   assert.ok(!item.steps.some((step) => /DONE: built|APPROVED/.test(step.text)), "no report became a step");
 });
 
-test("review: a builder start naming no story is refused while prGate.testsFirst is set; none set: it passes", (t) => {
+test("review: with a story on the list a builder start naming no story is refused, testsFirst set or not (#707)", (t) => {
   const { main } = withStories(t, ["feature"]);
   const start = (cwd) => hook("agents-status", { hook_event_name: "PreToolUse", tool_name: "Agent", cwd, tool_input: { subagent_type: "builder", prompt: "build the thing" } });
   const refused = start(main);
   assert.equal(refused.status, 2);
   assert.match(refused.stderr, /names no story/);
   const open = withStories(t, ["feature"], minimalConfig({ prGate: { testsFirst: [] } }));
-  assert.equal(start(open.main).status, 0);
+  assert.equal(start(open.main).status, 2); // #707: with a story on the list the gate no longer depends on testsFirst
 });
 
 test("review: a lock file still empty (its writer between open and write) is held; an old empty one is removed", (t) => {

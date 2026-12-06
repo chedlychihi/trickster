@@ -51,7 +51,7 @@ function setup(t, script) {
 }
 /** `trickster check --all` in a folder, not waited for: { out(), done (the exit code) } */
 function start(t, p, cwd) {
-  const child = spawn(process.execPath, [CLI, "check", "--all"], { cwd, env: { ...process.env, HOME: p.home, USERPROFILE: p.home }, shell: false, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+  const child = spawn(process.execPath, [CLI, "check", "--all"], { cwd, env: require("./helpers/slot-machine").freeEnv({ ...process.env, HOME: p.home, USERPROFILE: p.home }), shell: false, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
   let out = "";
   for (const stream of [child.stdout, child.stderr]) stream.on("data", (chunk) => { out += chunk; });
   t.after(() => { try { child.kill("SIGKILL"); } catch { /* gone */ } });

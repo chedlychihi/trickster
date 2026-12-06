@@ -1,0 +1,100 @@
+// #715 (docs/specs/reviews-beside-check.md): an APPROVED counts only when the check at its full sha is green. `greenAt` answers
+// that question for the story's route (the base's prGate.ci: local checks.json, or the merge's own read of the PR's runs);
+// `settle` is the one writer of a non-forced `approved` fact, run at the reviewer's stop, the end of a green check and the merge.
+// Every unknown (unread file or gh, a moved head, no PR) is "not green": the approval is held, never written.
+// Tests: test/journeys/review-release.test.js, review-release-github.test.js, test/review-release-merge.test.js.
+const Facts = require("../story/facts");
+const RC = require("../story/round-cap");
+const { refOf } = require("../story/clone");
+const { withItem } = require("../story/stories");
+const { logEntry } = require("../story/management");
+const { baseGate, gitWith, repoOf } = require("../ship/context");
+const gate = require("./review-reads");
+
+const FULL = /^[0-9a-f]{40}$/;
+const clip = (text, max) => String(text ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+
+const green = () => ({ state: "green" });
+const none = (reason) => ({ state: "none", reason });
+const unread = (reason) => ({ state: "unread", reason });
+
+/** The green of the GitHub route: the story's PR is open at `sha` before and after the merge's own read, its required runs green */
+function githubGreen(root, store, id, sha, base, timeout) {
+  const number = String(gate.facts({ store }, id).findLast((one) => one.kind === "pr" && one.via !== "forced")?.data?.pr ?? "");
+  if (!/^[1-9]\d*$/.test(number)) return none("the story has no PR yet");
+  let repo = null;
+  try { repo = repoOf(gitWith(timeout)(root, "config", "--get", "remote.origin.url")); } catch { repo = null; } // unread below
+  if (!repo) return unread("origin is not a GitHub owner/repo URL");
+  try {
+    const ms = () => (typeof timeout === "function" ? timeout() : timeout);
+    // the PR is open at `sha` first; then the merge's own decision reads the head before and after its checks (one reader, no second)
+    const view = require("../lib/gh").ghJson(["pr", "view", number, "--repo", repo, "--json", "headRefOid,state"], { cwd: root, timeout: ms() });
+    if (view?.state !== "OPEN") return none(`PR #${number} is ${String(view?.state).toLowerCase()}`);
+    if (String(view.headRefOid).toLowerCase() !== sha) return none(`PR #${number} head ${String(view.headRefOid).slice(0, 9)} is not ${sha.slice(0, 9)}`);
+    const { result, why } = require("../ship/ci-merge").decideChecks({ root }, base, repo, { number, headRefOid: view.headRefOid }, { timeout });
+    return result.error ? unread(why) : why ? none(why) : green();
+  } catch (error) { return error.held ? none(error.message) : unread(error.message); }
+}
+
+/**
+ * Whether the check at `sha` (the full 40 characters) is green → { state: "green" } | { state: "none", reason } | { state: "unread", reason };
+ * only green counts. The route is `prGate.ci` of the already fetched origin/<base> (no fetch; unreadable: local). Runs before any lock.
+ */
+function greenAt(root, store, id, sha, { timeout = gate.budget() } = {}) {
+  let base = null;
+  try { base = baseGate(root, store.config.branches.base, { fetch: false, timeout }); } catch { base = null; } // an unreadable base: the local route
+  if (base?.config.prGate.ci === "github") return githubGreen(root, store, id, sha, base, timeout);
+  try { return Object.hasOwn(gate.greensOf({ root, store }), sha) ? green() : none(`no green check at ${sha.slice(0, 9)} in checks.json`); } catch (error) { return unread(error.message); }
+}
+
+/** Whether the verdicts at `sha` are all there, the story is open and no round-cap question is */
+function open(item, list, refs, sha) {
+  const roles = item?.route?.path === "risky" ? ["card-reviewer", "security-reviewer"] : ["card-reviewer"];
+  return Boolean(item) && item.stage !== "done" && !RC.openOf(item) && roles.every((role) => Facts.verdictAt(list, refs, role, sha) === "APPROVED");
+}
+
+/** A non-forced `approved` fact already stands for `sha` (a forced one never counts) */
+const stands = (list, sha) => list.some((one) => one.kind === "approved" && one.via !== "forced" && String(one.data?.sha).toLowerCase() === sha);
+
+/**
+ * The only writer of a non-forced `approved` fact (by: hook | check | merge) for the story at `sha`. Written when the verdicts at
+ * that sha are there (card; card and security on the risky route), the check there is green (or the story is not built, or
+ * opts.green: the merge's own gate passed), no round-cap question is open, the story is not Done and no approved stands for the
+ * sha; the facts are read again under the store's lock. opts: { role, agentId, green, timeout }; with `role` a held approval logs
+ * its line. → { written } | { stands } (one was there) | { held: reason } | { skipped } | { error }; never throws
+ */
+function settle(ctx, id, sha, by, opts = {}) {
+  const { root, store } = ctx;
+  sha = String(sha).toLowerCase();
+  try {
+    const refs = [String(id), refOf(id, store.clone())];
+    const facts = () => gate.facts({ store }, id);
+    if (!FULL.test(sha) || !open(store.read().items.find((one) => one.id === id), facts(), refs, sha)) return { skipped: true };
+    if (stands(facts(), sha)) return { stands: true };
+    const timeout = opts.timeout || gate.budget(); // codeAt and greenAt share it
+    let held = null;
+    if (!opts.green && (gate.triggered(facts()) || gate.codeAt({ root, store }, sha, timeout))) { // built (value 8); else no check is asked
+      const answer = greenAt(root, store, id, sha, { timeout });
+      if (answer.state !== "green") held = answer.reason;
+    }
+    if (held && !opts.role) return { held };
+    const shown = held ? `${opts.role}: APPROVED at ${sha.slice(0, 9)} held: ${clip(held, 250)}; it counts when the check is green at that sha` : by === "hook" ? null : `approved at ${sha.slice(0, 9)}: released by the ${by}`;
+    let wrote = false;
+    const done = store.change((list) => {
+      const item = list.items.find((one) => one.id === id);
+      if (!open(item, facts(), refs, sha) || stands(facts(), sha)) return { status: 200 };
+      const fact = held ? [] : [{ story: String(id), kind: "approved", by, ts: new Date(ctx.now).toISOString(), data: { sha, ...(opts.agentId ? { agentId: opts.agentId } : {}) } }];
+      wrote = !held;
+      if (!shown) return { status: 200, list, facts: fact };
+      const lined = withItem(list, String(id), (current) => logEntry(current, "note", shown, { by: "hook", now: ctx.now }), { now: ctx.now });
+      return lined.error ? lined : { ...lined, facts: fact };
+    });
+    if (done.error) throw new Error(done.error); // nothing was written then (a refused change appends no fact)
+    return wrote ? { written: true } : held ? { held } : { skipped: true };
+  } catch (error) {
+    process.stderr.write(`trickster: approval of #${id} not settled at ${sha.slice(0, 9)}: ${clip(error.message, 200)}\n`);
+    return { error: error.message };
+  }
+}
+
+module.exports = { greenAt, settle };

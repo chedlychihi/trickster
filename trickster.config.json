@@ -102,7 +102,7 @@
     },
     {
       "name": "story",
-      "command": "node --test --test-timeout=300000 test/phase3-stories.test.js test/phase4-tests-first.test.js test/phase4-orchestration.test.js test/phase4-audits.test.js test/phase4-review-fixes.test.js test/phase4-tiny-route.test.js test/extensions-kinds.test.js test/extensions-review.test.js test/journeys/story.test.js test/tools/story-id.test.js test/journeys/story-check.test.js test/story-invariants.test.js test/story-sweep.test.js test/journeys/sweep.test.js test/watch-and-learn.test.js test/watch-and-learn-rules.test.js test/journeys/story-types.test.js test/journeys/story-facts-by-tool.test.js test/story-fact-lines.test.js test/journeys/story-facts-by-check.test.js test/journeys/story-whole-text.test.js test/story-migration-types.test.js test/journeys/story-merge-sweep.test.js test/story-caps.test.js test/work-router.test.js test/journeys/work-router.test.js test/session-checkpoint-warn.test.js test/session-checkpoint.test.js test/story-list-safety.test.js test/story-list-safety-fixes.test.js test/journeys/cloud-return.test.js test/journeys/guardrails-rounds.test.js test/journeys/guardrails-answers.test.js test/journeys/guardrails-threats.test.js test/journeys/guardrails-counting.test.js test/journeys/retro-intake-writer.test.js test/journeys/retro-intake-close.test.js test/journeys/review-gate.test.js test/journeys/story-set-parent.test.js test/journeys/story-picture-labels.test.js test/story-branches.test.js test/journeys/story-branches.test.js test/journeys/one-pr.test.js test/journeys/findings.test.js test/journeys/small-route.test.js test/journeys/derived-stage.test.js test/journeys/derived-caps.test.js test/journeys/scope-lock.test.js test/story-migration-parts.test.js test/story-migration-steps.test.js test/story-migration-stage.test.js test/no-old-model.test.js test/journeys/review-classes.test.js test/night-sized.test.js test/review-round-1.test.js test/changelog-fragments.test.js test/changelog-fragments-rules.test.js test/story-outside-change.test.js test/story-outside-clean.test.js test/journeys/status.test.js test/status-view.test.js",
+      "command": "node --test --test-timeout=300000 test/phase3-stories.test.js test/phase4-tests-first.test.js test/phase4-orchestration.test.js test/phase4-audits.test.js test/phase4-review-fixes.test.js test/phase4-tiny-route.test.js test/extensions-kinds.test.js test/extensions-review.test.js test/journeys/story.test.js test/tools/story-id.test.js test/journeys/story-check.test.js test/story-invariants.test.js test/story-sweep.test.js test/journeys/sweep.test.js test/watch-and-learn.test.js test/watch-and-learn-rules.test.js test/journeys/story-types.test.js test/journeys/story-facts-by-tool.test.js test/story-fact-lines.test.js test/journeys/story-facts-by-check.test.js test/journeys/story-whole-text.test.js test/story-migration-types.test.js test/journeys/story-merge-sweep.test.js test/story-caps.test.js test/work-router.test.js test/journeys/work-router.test.js test/session-checkpoint-warn.test.js test/session-checkpoint.test.js test/story-list-safety.test.js test/story-list-safety-fixes.test.js test/journeys/cloud-return.test.js test/journeys/guardrails-rounds.test.js test/journeys/guardrails-answers.test.js test/journeys/guardrails-threats.test.js test/journeys/guardrails-counting.test.js test/journeys/retro-intake-writer.test.js test/journeys/retro-intake-close.test.js test/journeys/review-gate.test.js test/journeys/story-set-parent.test.js test/journeys/story-picture-labels.test.js test/story-branches.test.js test/journeys/story-branches.test.js test/journeys/one-pr.test.js test/journeys/findings.test.js test/journeys/small-route.test.js test/journeys/derived-stage.test.js test/journeys/derived-caps.test.js test/journeys/scope-lock.test.js test/story-migration-parts.test.js test/story-migration-steps.test.js test/story-migration-stage.test.js test/no-old-model.test.js test/journeys/review-classes.test.js test/night-sized.test.js test/review-round-1.test.js test/changelog-fragments.test.js test/changelog-fragments-rules.test.js test/story-outside-change.test.js test/story-outside-clean.test.js test/journeys/status.test.js test/status-view.test.js test/journeys/review-release.test.js test/journeys/brief-names-story.test.js",
       "files": [
         "scripts/story/**",
         "test/phase3-stories.test.js",
@@ -154,6 +154,7 @@
         "test/journeys/derived-stage.test.js",
         "test/journeys/derived-caps.test.js",
         "test/journeys/scope-lock.test.js",
+        "test/journeys/brief-names-story.test.js",
         "test/story-migration-parts.test.js",
         "test/story-migration-steps.test.js",
         "test/story-migration-stage.test.js",
@@ -166,12 +167,13 @@
         "test/story-outside-change.test.js",
         "test/story-outside-clean.test.js",
         "test/journeys/status.test.js",
-        "test/status-view.test.js"
+        "test/status-view.test.js",
+        "test/journeys/review-release.test.js"
       ]
     },
     {
       "name": "ship",
-      "command": "node --test --test-timeout=300000 test/ship-approvals.test.js test/ship-reship.test.js test/phase5b-ship.test.js test/phase5b2.test.js test/phase5b2-security.test.js test/setup-install-part3.test.js test/trial1-gaps.test.js test/ship-gates.test.js test/journeys/risky-approval.test.js test/journeys/hook-timeouts-verdict.test.js test/journeys/hook-timeouts-late.test.js test/journeys/retro-intake-signals.test.js test/story-branch-gates.test.js test/heavy-slots-config.test.js test/night-gaps.test.js test/cause-records-writers.test.js",
+      "command": "node --test --test-timeout=300000 test/ship-approvals.test.js test/ship-reship.test.js test/phase5b-ship.test.js test/phase5b2.test.js test/phase5b2-security.test.js test/setup-install-part3.test.js test/trial1-gaps.test.js test/ship-gates.test.js test/journeys/risky-approval.test.js test/journeys/hook-timeouts-verdict.test.js test/journeys/hook-timeouts-late.test.js test/journeys/retro-intake-signals.test.js test/story-branch-gates.test.js test/heavy-slots-config.test.js test/night-gaps.test.js test/cause-records-writers.test.js test/journeys/review-release-github.test.js",
       "files": [
         "scripts/ship/**",
         "scripts/install/ci-workflow.js",
@@ -192,12 +194,13 @@
         "test/story-branch-gates.test.js",
         "test/heavy-slots-config.test.js",
         "test/night-gaps.test.js",
-        "test/cause-records-writers.test.js"
+        "test/cause-records-writers.test.js",
+        "test/journeys/review-release-github.test.js"
       ]
     },
     {
       "name": "merge",
-      "command": "node --test --test-timeout=300000 test/ship-merge.test.js test/ship-merge-fixes.test.js test/phase5b-merge.test.js test/dev-pin-merge.test.js test/merge-train.test.js test/journeys/merge-train.test.js test/journeys/merge-train-split.test.js test/ship-merge-test-only.test.js test/ship-merge-test-only-train.test.js test/journeys/train-skips-green-lanes.test.js test/lane-skip.test.js test/version-only-checks.test.js test/lane-reuse-guards.test.js test/lane-reuse-provenance.test.js test/lane-reuse-review.test.js test/ci-route.test.js test/ci-route-merge.test.js test/required-ci-run-readers.test.js test/required-ci-run-merge.test.js test/required-ci-run.test.js test/ci-route-review.test.js",
+      "command": "node --test --test-timeout=300000 test/ship-merge.test.js test/ship-merge-fixes.test.js test/phase5b-merge.test.js test/dev-pin-merge.test.js test/merge-train.test.js test/journeys/merge-train.test.js test/journeys/merge-train-split.test.js test/ship-merge-test-only.test.js test/ship-merge-test-only-train.test.js test/journeys/train-skips-green-lanes.test.js test/lane-skip.test.js test/version-only-checks.test.js test/lane-reuse-guards.test.js test/lane-reuse-provenance.test.js test/lane-reuse-review.test.js test/ci-route.test.js test/ci-route-merge.test.js test/required-ci-run-readers.test.js test/required-ci-run-merge.test.js test/required-ci-run.test.js test/ci-route-review.test.js test/review-release-merge.test.js",
       "files": [
         "test/ci-route-review.test.js",
         "test/ci-route-merge.test.js",
@@ -223,7 +226,8 @@
         "test/ship-merge-test-only-train.test.js",
         "test/journeys/train-skips-green-lanes.test.js",
         "test/lane-skip.test.js",
-        "test/helpers/**"
+        "test/helpers/**",
+        "test/review-release-merge.test.js"
       ]
     },
     {
@@ -267,7 +271,7 @@
     },
     {
       "name": "lib",
-      "command": "node --test --test-timeout=300000 test/phase2-config.test.js test/phase2-runtime.test.js test/phase2-git-hooks.test.js test/short-temp.test.js test/heavy-slot.test.js test/process-start.test.js test/cpu-cap.test.js test/load-safe.test.js test/journeys/state.test.js test/story-migration.test.js test/attended-away-rules.test.js test/watch-and-learn-lib.test.js test/session-checkpoint-lib.test.js test/switch-part-d-log.test.js test/switch-part-d-traps.test.js test/switch-part-d-away.test.js test/switch-part-d-errors.test.js test/remote-refs.test.js test/screen-targets-lib.test.js test/cause-records.test.js test/one-away-mode.test.js test/story-outside-writers.test.js",
+      "command": "node --test --test-timeout=300000 test/phase2-config.test.js test/phase2-runtime.test.js test/phase2-git-hooks.test.js test/short-temp.test.js test/heavy-slot.test.js test/process-start.test.js test/cpu-cap.test.js test/slots-follow-machine.test.js test/slots-follow-machine-units.test.js test/load-safe.test.js test/journeys/state.test.js test/story-migration.test.js test/attended-away-rules.test.js test/watch-and-learn-lib.test.js test/session-checkpoint-lib.test.js test/switch-part-d-log.test.js test/switch-part-d-traps.test.js test/switch-part-d-away.test.js test/switch-part-d-errors.test.js test/remote-refs.test.js test/screen-targets-lib.test.js test/cause-records.test.js test/one-away-mode.test.js test/story-outside-writers.test.js",
       "files": [
         "scripts/lib/**",
         "test/phase2-config.test.js",
@@ -292,7 +296,9 @@
         "test/screen-targets-lib.test.js",
         "test/cause-records.test.js",
         "test/one-away-mode.test.js",
-        "test/story-outside-writers.test.js"
+        "test/story-outside-writers.test.js",
+        "test/slots-follow-machine.test.js",
+        "test/slots-follow-machine-units.test.js"
       ]
     },
     {

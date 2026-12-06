@@ -14,7 +14,7 @@
   test file (never code, an agent file, a config value, a safety gate key or a risky path) needs no card and no builder,
   and takes this path, not the tiny route: the main conversation commits it on a `docs/` or `chore/` branch, runs
   `check --light`, ships, then starts one `trickster:card-reviewer` with `model: haiku` and a prompt that begins
-  `Review of card on story #<id>` (no other `#<number>` in it, so the stop hook records its verdict) and says there is
+  `Review of card on story #<id>` (a start the hook cannot tie to one story is refused, #707) and says there is
   no card: it reviews the diff against `trickster story show <id>` instead of `story card review`. Then the train. Pending direct changes share one branch and merge before the
   feature branches, so those take them in one merge from the base.
 
@@ -26,8 +26,7 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
    DONE_WITH_CONCERNS → settle each concern or hand it to the reviewer; BLOCKED with a question → answer it from the
    spec and card, then a fresh `trickster:builder` from the hand-off; BLOCKED otherwise → never the same model unchanged: more
    context, a stronger model, a split or a ruling.
-2. Save the report with `story log <id> --kind report --role <agent> --verdict <verdict> "<text>"`, never a step; decisions
-   (`--source`) and notes use their log types.
+2. Save the report with `story log <id> --kind report --role <agent> --verdict <verdict> "<text>"`, never a step; decisions (`--source`) and notes use their log types.
    Must-fix findings stay in the PR. File each other finding and `Later:` line with `story idea "<text>" --from <id>`
    (14 days); a finding outside the story's scope is retyped by you as `story idea "follow-up of #<id>: <text>" --from <id> --probe` (never expires, rule design-probe); a report without a probe line: `story retro log <id> --signal probe-missing --subject <role> --evidence "no probe line in <role> report"` (refused within 30 s of an agent: retry after 30 s); these ideas never block an install, release or batch and do not count in the 3 improvements. Run `trickster story orchestrate`; stale and buried items
    wait for the next sweep (`list.md`), never a question here. Apply `list.md`'s re-triage and the
@@ -35,8 +34,11 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
 3. Built, a card job:
    - Tiny route: keep owner look/refine rounds with the same builder (message while running, else its hand-off), each
      a new commit; review once on the whole branch at the end. The orchestrate line and hand-off name the route.
-   - Before any reviewer, the builder runs `trickster check --light --story <id>` and reports `check: GREEN <sha9>`. GREEN: the reviewers
-     start (the hook refuses them otherwise). RED: failing lines go to the same builder as a fix round, not a reviewer round; 2 red in a row: BLOCKED otherwise.
+   - The builder runs `trickster check --light --story <id>` and reports `check: GREEN <sha9>`; the reviewers start beside the check on the built
+     sha (the hook asks no green at the start). An APPROVED counts only once the check at its sha is green: before that the hook logs it held,
+     and the check or the merge releases it (docs/specs/reviews-beside-check.md). On the GitHub route: build, ship (it opens the PR), then the
+     reviewers beside the run. A red check and a CHANGES on one head are one fix round: wait until the check and every started reviewer ended,
+     then send the same builder one brief with the failing lines and the findings; the new head gets one check and one review. 2 red in a row: BLOCKED.
    - Check the diff, not the report: `trickster:card-reviewer` runs `trickster story card review` and reads the diff against the
      card's Spec values. Findings go back to `trickster:builder` with card and hand-off: 2 fix rounds, each re-reviewed, then your written ruling per open finding.
    - A screen change: the card-reviewer's "Matches the targets"; its decision lines to the owner once (multi-select),
@@ -45,8 +47,7 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
 4. A slot is free → the pick question: each job's card (`job-card.md`), then the brief (`trickster story card brief
    <id>`). Split a job over 3 fix items, one phase, or 3 pages or screens; files disjoint. A `trickster:builder` past ~150 turns or
    40 minutes hands off; a fresh `trickster:builder` starts from its hand-off.
-5. Tell the user only what changed for them (a PR merged, a question, a decision), at most 5 lines, no opener,
-   recap or closer (the next-action line below is not one):
+5. Tell the user only what changed for them (a PR merged, a question, a decision), at most 5 lines, no opener, recap or closer (the next-action line below is not one):
    - one line per changed story, starting with a bold state (Merged, Needs you, Running, Red, Approved),
      then at most one why-line; where the path stands ("step 3 of 5"); a table only for "where are we";
    - an error as its cause and its fix, plainly; a time in minutes with its condition ("about 15 min if the lane is
@@ -63,8 +64,7 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
   An open normal story already on the full chain finishes on it, as its agent facts record.
 - Risky chain: spec-reviewer, security-reviewer (spec pass), isolation-reviewer, test-writer, builder, card-reviewer, security-reviewer.
   `trickster:security-reviewer` and `trickster:isolation-reviewer` review twice. The spec brief says "Spec pass: no build yet: read the spec and the code it names,
-  write the attack list (bypass forms, unsafe states) to `<scratchpad>/handoff/<id>-attack-list.md`, verdict line
-  with the spec commit's sha";
+  write the attack list (bypass forms, unsafe states) to `<scratchpad>/handoff/<id>-attack-list.md`, verdict line with the spec commit's sha";
   the list goes into the spec's Test plan before the test-writer. After the build, `trickster:card-reviewer` and
   `trickster:security-reviewer` review the same diff against that list and new risks; the security-reviewer's
   must-fix findings go to the builder as the card-reviewer's do. The isolation-reviewer checks shared state
