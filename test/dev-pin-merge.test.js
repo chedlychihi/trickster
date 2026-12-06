@@ -220,4 +220,27 @@ test("dev merge, behind the base: brought up to date, one gate on the Version co
   assert.equal(p.remoteGit("log", "-1", "--format=%P", `${tip}^`).split(" ")[0], p.prHead, "the base merged into the head is the Version commit's parent");
   assert.equal(p.tagAt(`v${VERSION}`), read(p.file)[0].mergeCommit.oid);
 });
-
+
+test("dev merge, behind the base with a conflict: refused, nothing pushed, the merge-conflict record kept (guard)", (t) => {
+  const p = devMerge(t);
+  p.prHead = p.remoteGit("rev-parse", "refs/heads/feature/x");
+  p.onBase("A/input.txt", "from the base\n");
+  const run = p.merge();
+  assert.notEqual(run.status, 0, p.say(run));
+  assert.match(p.say(run), /conflict/i);
+  pushedNothing(p);
+  assert.equal(p.merged(), false);
+  assert.ok(retro(p).some((entry) => entry.signal === "merge-conflict" && /A\/input\.txt/.test(entry.evidence)), JSON.stringify(retro(p)));
+});
+
+test("dev merge, a retry whose head already is the Version commit: gated once, merged, tagged (guard)", (t) => {
+  const p = devMerge(t);
+  for (const file of VERSION_FILES) put(p.wt, file, `${JSON.stringify({ name: "shop", version: VERSION }, null, 2)}\n`);
+  gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", `Version ${VERSION}`);
+  const head = p.publish();
+  const run = p.merge();
+  assert.equal(run.status, 0, p.say(run));
+  assert.equal(gates(run), 1, p.say(run));
+  assert.equal(p.remoteGit("rev-parse", "refs/heads/feature/x"), head, "no commit on top");
+  assert.equal(p.tagAt(`v${VERSION}`), head);
+});
