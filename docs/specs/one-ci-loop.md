@@ -8,8 +8,8 @@ passes, so CI keeps one Ubuntu run and the local `trickster check` covers Window
 
 - 05-12 (#672): replaced. `.github/workflows/trickster-ci.yml` (generated) runs `ubuntu-latest` and `windows-latest`;
   this repo's `prGate.requiredChecks` is `["check (ubuntu-latest)"]`. Windows is not a gate: its run is not waited
-  for, a finished red run blocks, nothing checks a local Windows run (#673). `test.yml` (Ubuntu only, the old required
-  `["test (ubuntu-latest)"]`) stays until a follow-up removes it.
+  for, a finished red run blocks, nothing checks a local Windows run (#673). The legacy `test.yml` (Ubuntu only, the old required
+  `["test (ubuntu-latest)"]`) was removed in #722.
 - New optional config key `runtime.shortTemp` (boolean, default false). On win32, when true,
   `trickster check`'s lanes (and its custom local check) run with `TEMP` and `TMP` set to the 8.3 short form of the temp
   folder, read through `cmd /d /s /c for %A in ("<dir>") do @echo %~sA` (an argument array, no shell string). A folder
