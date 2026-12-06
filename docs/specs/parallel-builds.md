@@ -140,7 +140,8 @@ this repo at once; `planner.overlap=warn` (and `planner.requireTouches=false`) u
    worktree (`git status --porcelain`) is left alone and makes the exit non-zero; the rest are still synced. Then,
    oldest first, up to `merge.syncMax`: `syncBase(..., { abort: true })`. Lines: `#252 updated <old9>..<new9>`,
    `#256 conflict: <files>`, `#258 skipped: PR closed`, `#259 skipped: merge in progress`; then "base moved: 3
-   branches updated, 1 conflict". Exit 0 on conflicts.
+   branches updated, 1 conflict". Exit code: 0 when branches were updated, skipped (no worktree, closed PR, merge in
+   progress, out of scope) or in conflict; 1 when the base never holds the sha; non-zero only for a dirty worktree.
 4. A clean catch-up: the orchestrator re-ships and launches the delta review. The delta brief is built by the
    orchestrator (skill text, a doc check): the diff is `git diff <new>^1 <new>` (the base merge's own diff; `<new>` is
    printed by the catch-up line). A conflict: it resumes that story's builder with the file names, one round, then
@@ -163,7 +164,8 @@ closed PR states); the catch-up wait uses an injected clock (`test/helpers/ci-cl
 9. `syncBase`: default conflicting merge stays open (ship exit 3 unchanged, the old ship tests pass); `{ abort: true }`
    leaves `git status` clean and returns the files.
 10. Catch-up: two branches, one clean, one conflicting: new head, nothing pushed, conflict named, exit 0; in-progress
-    merge and a closed PR are skipped with their lines; a dirty or missing worktree exits non-zero, the rest synced.
+    merge, a closed PR and a branch with no worktree are skipped with their lines (`skipped: ...`), exit 0; a dirty
+    worktree exits non-zero, the rest synced.
 11. Catch-up wait: the base does not hold the sha until the injected clock passes `syncTimeoutSeconds`: exit 1, nothing
     synced; `syncMax=1` syncs one and names the other; the default scope skips a branch with no shared file and
     `syncScope=all` syncs it.
@@ -182,6 +184,6 @@ closed PR states); the catch-up wait uses an injected clock (`test/helpers/ci-cl
 
 ## Status
 
-Spec revised 06-12-2026 (review rounds 1 and 2). No code, no tests yet. Next: second spec review, then tests first.
+Spec revised 06-12-2026 (review rounds 1 and 2). Tests first: d357ef89 (failing). Next: build until green.
 Owner decision 06-12: `merge.syncScope` defaults to `touching` (a branch with no shared file gains nothing from an
 early catch-up and would cost a CI run and a delta review). No open questions.
