@@ -240,3 +240,19 @@ test("fallback guard: a saved green with a wrong lane key is not reused", T, (t)
   merged(p, p.merge());
   assert.deepEqual(p.ran().sort(), ["A", "B"]);
 });
+
+test("fallback guard: a workflow edit outside a lane's files runs that lane again", T, (t) => {
+  const p = fallback(t, { "A/input.txt": "two" });
+  savedGreen(p, p.sha, ["A"]);
+  p.commit(".github/workflows/x.yml", `${FLOW}# edited\n`); p.open();
+  merged(p, p.merge());
+  assert.deepEqual(p.ran().sort(), ["A", "B"], "lane tests read .github/**: its edit changes every lane key");
+});
+
+test("a lane key changes with an edit to trickster.config.json or a workflow, not with an unrelated file", T, (t) => {
+  const { fingerprint } = require("../scripts/lanes/cache");
+  const p = fixture(t), lane = p.config.lanes[0], key = () => fingerprint(p.wt, lane);
+  const seen = [key()], config = fs.readFileSync(path.join(p.wt, configFile), "utf8");
+  for (const [file, text] of [["unrelated.txt", "x"], [configFile, `${config}\n`], [".github/workflows/y.yml", "name: y\n"]]) { commit(p, file, text); seen.push(key()); }
+  assert.deepEqual(seen.slice(1).map((k, i) => k !== seen[i]), [false, true, true]);
+});
