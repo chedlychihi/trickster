@@ -26,8 +26,9 @@ Seen on three test-writers and the reviewers of two PRs. Owner 06-12 (final): re
 4. Kept: with no card line, the brief's only distinct `#<id>` resolves it (`PR #1` counts as an id; so a brief
    with one story id and a quoted `PR #1` is refused, and its text says which two it saw).
 5. Each refusal also writes the `brief-refused` problem signal and the cause record, as the builder's does today.
-   A story list that holds no story at all (the project does not use stories) gates nothing: every start passes
-   as today. The gate applies once the list holds one story (Done ones count); only then, the builder's refusal
+   A story list that holds no story at all (the project does not use stories) adds no new refusal: starts pass
+   as today, and today's tests-first refusal of a builder or codex start while `prGate.testsFirst` is set stays.
+   The gate applies once the list holds one story (Done ones count); only then, the builder's refusal
    no longer depends on `prGate.testsFirst` (a lost fact is lost with that gate off too).
 6. Other roles (explore-cheap, the built-in Explore and general-purpose, researcher, tracker, qa-runner,
    module-reviewer, docs-checker, any unlisted role) are not gated: listed by description, as today.
