@@ -201,3 +201,37 @@ test("specSources with budgetMs stops its git calls at the deadline", T, () => {
   assert.ok(calls.length <= 2, `${calls.length} git calls after the deadline`);
   assert.ok(found.note, "no note that the budget ran out");
 });
+
+// Round 1: the short title drops the type word; two wordings
+const TITLES = [[1, "Feature: CI core missing part a: gate", "CI core missing part a"], [2, "Fix: playbooks never exist", "playbooks never exist"], [3, "[Fix] codex sweep can stop the runner", "codex sweep can stop the runner"]];
+
+test("a title's type word (`<word>:` or `[<word>]`) is left out of the short title in the steps table, In flight, Needs you and --json", T, () => {
+  const items = TITLES.map(([id, title]) => item(id, { title, stage: "doing", needs: "Answer" }));
+  const m = model(items);
+  const out = text(m);
+  for (const [id, , short] of TITLES) {
+    for (const heading of ["## B:", "## In flight", "## Needs you"]) assert.ok(section(out, heading).includes(`#${id} (${short})`), `${heading} lacks #${id} (${short})`);
+    assert.equal(m.noTrack.rows.find((row) => row.id === id)?.title, short);
+    assert.ok(m.goal.steps.find((step) => step.story === id)?.text.includes(`(${short})`));
+  }
+  assert.doesNotMatch(out, /\((Feature|Fix)\)|\/Fix\//);
+});
+
+test("a title with no type prefix is unchanged; the words are feature, fix, chore, docs, other, in any case", T, () => {
+  const cases = [["Plain title here", "Plain title here"], ["FIX: upper case", "upper case"], ["[chore] bracket word", "bracket word"], ["Docs: the guide", "the guide"], ["other: misc", "misc"], ["Release: not a type word", "Release"]];
+  const m = model(cases.map(([title], i) => item(i + 1, { title, stage: "doing" })));
+  cases.forEach(([, short], i) => assert.equal(m.noTrack.rows.find((row) => row.id === i + 1)?.title, short));
+});
+
+test("the steps table's done line reads `<n> done`", T, () => {
+  const out = text(model([merged(1, 30), merged(2, 40), item(3)]));
+  assert.match(section(out, "## B:"), /\b2 done\b/);
+  assert.doesNotMatch(out, /Done: 2/);
+});
+
+test("Needs you reads `1 proposal` for one and `2 proposals` for two", T, () => {
+  const props = (n) => Array.from({ length: n }, () => ({ type: "proposal", text: "p", at: iso(NOW) }));
+  const out = (n) => section(text(model([item(1, { log: props(n) })])), "## Needs you");
+  assert.match(out(1), /: 1 proposal$/m);
+  assert.match(out(2), /: 2 proposals$/m);
+});
