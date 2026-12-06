@@ -139,10 +139,11 @@ function batchDone(store, { out, err, verb }) {
   const open = list.batch.ids.map((id) => list.items.find((item) => item.id === id)).filter(stillWorking);
   if (open.length) { err(`Batch done waits: ${open.map((item) => `#${item.id}`).join(", ")} neither Done nor waiting on you (trickster story ${verb} again after it)`); return 1; }
   const days = store.config.findings?.inboxDays ?? 14, at = new Date(store.now()).toISOString();
-  const shown = list.items.filter((item) => item.filedInBatch).length;
+  const waiting = (item) => item.filedInBatch && item.stage === "inbox";
+  const shown = list.items.filter(waiting).length;
   const done = store.change((current) => {
     const { batch: _, ...rest } = current;
-    const items = current.items.map(({ filedInBatch, ...item }) => (filedInBatch ? { ...item, ...(item.probe ? {} : { expiresAt: new Date(store.now() + days * 86400000).toISOString() }), touchedAt: at } : item));
+    const items = current.items.map(({ filedInBatch, ...item }) => (waiting({ ...item, filedInBatch }) ? { ...item, ...(item.probe ? {} : { expiresAt: new Date(store.now() + days * 86400000).toISOString() }), touchedAt: at } : item));
     return { list: { ...rest, items } };
   });
   if (done.error) { err(done.error); return 1; }
