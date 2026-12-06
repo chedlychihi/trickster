@@ -75,7 +75,8 @@ function parallel(t, extra = {}) {
     p.git("checkout", "-q", "main");
     return sha;
   };
-  /** the injected clock: a timer of 0.5 s or more fires at once and moves Date.now on (a sync wait too); p.waits() counts them */
+  /** the injected clock: a timer or Atomics.wait of 0.5 s or more fires at once and moves Date.now on; p.waits() counts them.
+   * `story catch-up` must wait through setTimeout or Atomics.wait of 0.5 s or more, never a spawned sleep, or this clock cannot reach it */
   p.clock = () => {
     const preload = path.join(p.dir, "fast clock.js");
     put(preload, `const fs = require("node:fs"), timer = global.setTimeout, now = Date.now, wait = Atomics.wait;

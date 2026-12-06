@@ -47,7 +47,7 @@ test("row 4: a group whose part 1 merged leaves part 1 out, the later part still
 
 test("row 5: a glob another story declares (scripts/**) clashes with a file under it", T, (t) => {
   const p = parallel(t);
-  p.story({ files: ["scripts/**"] });
+  p.story({ files: ["scripts/**"], branch: "feature/a-1-wide", tree: false });
   p.story();
   const run = p.save(2, "scripts/a.js");
   assert.equal(run.status, 1, p.say(run));
@@ -92,7 +92,7 @@ test("row 6: once its branch has commits, a second story on one of its changed f
 
 test("row 8: two starts at once on one file under the lock: exactly one starts", T, async (t) => {
   const p = parallel(t);
-  p.story(); p.story();
+  p.story({ branch: "feature/a-1-race", tree: false }); p.story({ branch: "feature/a-2-race", tree: false }); // both in flight (a branch); the lock lets the second see the first's card
   const starts = [1, 2].map((id) => {
     const file = path.join(p.dir, `card race ${id} é.md`);
     fs.writeFileSync(file, require("./helpers/planner-specs").cardText("src/race.js"));

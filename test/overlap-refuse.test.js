@@ -9,10 +9,10 @@ const { cardText } = require("./helpers/planner-specs");
 const Cards = require("../scripts/story/cards");
 
 const T = { timeout: 120000 };
-/** story #1 declares `files`; story #2 is the one that starts. Both have cards only (no branch needed) */
+/** story #1 declares `files`; story #2 is the one that starts. Story 1 has a branch: in flight = an open story with a branch */
 function pair(t, extra, ...files) {
   const p = parallel(t, extra);
-  p.story({ files });
+  p.story({ files, branch: "feature/a-1-first", tree: false });
   p.story();
   return p;
 }
@@ -78,4 +78,13 @@ test("row 13: planner.groupSmall=false refuses without the --parent offer (key u
   assert.equal(run.status, 1, p.say(run));
   assert.match(run.stderr, /refused: #1 declares src\/a\.js/);
   assert.doesNotMatch(run.stderr, /--parent/);
+});
+
+test("guard (passes today): another story with only a saved card, no branch, is not in flight and does not refuse", T, (t) => {
+  const p = parallel(t);
+  p.story({ files: ["src/a.js"] });
+  p.story();
+  const run = p.save(2, "src/a.js");
+  assert.equal(run.status, 0, p.say(run));
+  assert.doesNotMatch(p.say(run), /refused/);
 });
