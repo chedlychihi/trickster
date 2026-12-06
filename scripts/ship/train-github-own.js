@@ -7,6 +7,7 @@ const path = require("node:path");
 const { git } = require("./context");
 const { writeJson } = require("../lib/artifacts");
 const { decideChecks } = require("./ci-merge");
+const { remoteBase } = require("../lib/branches");
 
 const BRANCH = /^trickster-train\/\d+-[0-9a-f]{8}$/;
 const file = (ctx) => path.join(ctx.state, "train-github.json");
@@ -37,12 +38,13 @@ function deleteBranch(ctx, st) {
 }
 
 /**
- * A merged train PR is proven when the merge commit's tree is the tip's, every member head is an ancestor of it and the
- * required checks are green at head = tip (`decideChecks`) → null, or the first reason it is not. `st`: { tip, pr, members: [{ head }] }
+ * A merged train PR is proven when the merge commit's tree is the tip's, every member head is an ancestor of it, it is on origin/<base> and the
+ * required checks are green at head = tip (`decideChecks`) → null, or the first reason it is not. `st`: { tip, pr, base, members: [{ head }] }
  */
 function mergedProof(ctx, gate, repo, st, merge) {
   try {
     if (!/^[0-9a-f]{40}$/.test(String(merge))) return "GitHub names no merge commit";
+    try { git(ctx.root, "merge-base", "--is-ancestor", merge, remoteBase(st.base)); } catch { return `its merge commit is not on ${st.base}`; }
     if (git(ctx.root, "rev-parse", `${merge}^{tree}`) !== git(ctx.root, "rev-parse", `${st.tip}^{tree}`)) return "its tree is not the tested tree";
     for (const one of st.members) {
       try { git(ctx.root, "merge-base", "--is-ancestor", one.head, merge); } catch { return `PR #${one.pr}'s head is not in it`; }

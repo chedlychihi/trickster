@@ -145,12 +145,33 @@ function reread(t, made) {
   return { keep, changed: T.remoteNow(t, made.members[0]).base !== made.base || keep.length !== made.members.length };
 }
 
+/**
+ * Step 13, before every write to the train PR: it is still ours (OPEN, our branch, base, repo, head = tip) and its required checks are
+ * still green at the tip; `onto` ({ sha, pr }: the base read at the build, any member): the base is where it was too. false after
+ * one line, no write, our branch deleted, exit 1 (a PR that is no longer ours is never closed: `abandon` proves it first)
+ */
+function stillOurs(t, st, onto) {
+  let why = null;
+  try {
+    if (!Own.ours(view(t, st.pr, VIEW), st)) why = "is no longer this train's own (closed, retargeted or its head moved)";
+    else if ((why = CI.decideChecks(t.ctx, t.gate, t.repo, { number: st.pr, headRefOid: st.tip }).why)) why = `has no green required checks at its tip any more (${clean(why)})`;
+    else if (onto && T.remoteNow(t, onto.pr).base !== onto.sha) why = "was built on a base that moved: run again";
+  } catch (error) { t.own = null; why = `could not be read (${clean(T.firstLine(error.message))}); its branch ${st.branch} and the state file stay`; }
+  if (!why) return true;
+  console.log(`Needs you: train PR #${st.pr} ${why}; nothing was written to it`);
+  t.stopped = true;
+  abandon(t, "it was no longer the train's own");
+  return false;
+}
+
 /** Steps 8-9: ready, merge pinned to the tip, the proof, then the facts, the tag and the cleanup */
-function land(t, st, members) {
-  const { ctx, gate, repo } = t, n = String(st.pr), step = t.record.step;
+function land(t, st, made) {
+  const { ctx, gate, repo } = t, n = String(st.pr), step = t.record.step, members = made.members;
   step("merge", "running");
   let failure = null;
+  if (!stillOurs(t, st, { sha: made.base, pr: members[0] })) return;
   gh(["pr", "ready", n, "--repo", repo], { cwd: ctx.root });
+  if (!stillOurs(t, st)) return; // the base may move in this window (accepted, step 8); the PR and its checks may not
   try { gh(["pr", "merge", n, "--repo", repo, "--merge", "--match-head-commit", st.tip], { cwd: ctx.root }); } catch (error) { failure = error; }
   let now;
   try { now = view(t, n, "state,mergeCommit"); } catch (error) {
@@ -208,7 +229,7 @@ async function runGroup(t, prs) {
     step("merge gate", "green");
     const { keep, changed } = reread(t, made);
     if (!keep.length) { abandon(t, "every PR left it"); console.log("Train: every PR left the train: nothing merged"); return; }
-    if (!changed) return land(t, st, made.members);
+    if (!changed) return land(t, st, made);
     if ((t.rebuilds = (t.rebuilds || 0) + 1) > cap) throw new Error("Train: base keeps moving: run again");
     abandon(t, "rebuilt");
     console.log(`Train: ${t.base} or a PR moved; rebuilt (${t.rebuilds} of ${cap})`);

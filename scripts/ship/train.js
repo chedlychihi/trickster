@@ -15,7 +15,7 @@ const { appendRun } = require("../lib/runs");
 const { remoteBase } = require("../lib/branches");
 const { ready, mergeLock, mergePr, released, rebuildGraph, PR_FIELDS } = require("./merge");
 const { localGate, clearStaleRefs, versionParent } = require("./merge-gate");
-const { readChecks, report, refusal } = require("./pr-checks");
+const { readChecks, report, refusal, clean } = require("./pr-checks");
 const { versionCommit, publish } = require("./dev-release");
 
 const listOf = (prs) => prs.map((pr) => `#${pr.number ?? pr}`).join(", ");
@@ -224,10 +224,10 @@ async function main(args, cwd = process.cwd()) {
     for (const listed of open.sort((a, b) => a.number - b.number)) {
       try {
         const pr = github ? GH.fresh(t, listed) : listed; // read once: the head `ready` judges is the head the train builds
+        if (github) GH.screen(t, pr); // before ready: a PR the train never checks gets no approved fact from settleAtHead
         const got = ready(ctx, t.gate, repo, pr, { approved: true });
-        if (github) GH.screen(t, pr);
         candidates.push({ ...pr, ...got });
-      } catch (error) { console.log(`PR #${listed.number} ${github ? "left the train" : "not ready"}: ${firstLine(error.message)}`); }
+      } catch (error) { console.log(`PR #${listed.number} ${github ? "left the train" : "not ready"}: ${clean(firstLine(error.message))}`); }
     }
     const batch = candidates[0]?.store.read().batch?.ids || [];
     const numbers = pick(candidates.map((pr) => ({ number: pr.number, story: pr.story?.id, createdAt: pr.createdAt, risk: pr.story?.risk })), { max: max || t.gate.config.merge.trainMax, batch });
