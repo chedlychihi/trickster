@@ -86,7 +86,7 @@ function laneNotes(root, config) {
   // shortcut: JS/TS test names only (*.test.js, *.spec.ts, …); add other languages' patterns when a project needs them
   const files = require("../ship/context").git(root, "ls-files", "-z").split("\0")
     .filter((file) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(file) && !/(^|\/)fixtures\//.test(file));
-  const commands = require("../lanes/plan").allLanes(config).map((lane) => lane.command).join("\n");
+  const commands = require("../lanes/plan").allLanes(config).map((lane) => lane.testGlob ? require("../lanes/globs").expandLane(root, lane).command : lane.command).join("\n");
   if (!files.some((file) => commands.includes(file))) return []; // lanes like `npm test` name no file: nothing to keep split
   const unnamed = files.filter((file) => !commands.includes(file));
   return unnamed.length ? [`note: test files no lane names (they run in no split lane): ${unnamed.join(", ")}`] : [];
