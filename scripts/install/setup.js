@@ -59,8 +59,19 @@ function configOf(answers, current = {}) {
   if (extras.ui === false) delete config.ui;
   else if (object(extras.ui)) config.ui = uiOf(extras.ui, current.ui);
   config.codex = { ...current.codex, enabled: Boolean(extras.codex) };
-  if (config.prGate?.ci === "github") config.prGate = { ...config.prGate, requiredChecks: [...new Set([...(config.prGate.requiredChecks || []), ...NAMES])] };
+  // required-ci-run.md A2: the pick is the list; Ubuntu is added only when no generated name is listed, never the second
+  const listed = config.prGate?.requiredChecks || [];
+  if (config.prGate?.ci === "github" && !NAMES.some((name) => listed.includes(name))) config.prGate = { ...config.prGate, requiredChecks: [...listed, NAMES[0]] };
   return config;
+}
+
+/** A2 and A8: which CI run is required, and the names outside the generated two to move out in the switch PR */
+function ciLines(config) {
+  if (config.prGate?.ci !== "github") return [];
+  const listed = config.prGate.requiredChecks || [], picked = NAMES.filter((name) => listed.includes(name)), other = listed.filter((name) => !NAMES.includes(name));
+  return [picked.length === 1 ? `Required CI run: ${picked[0]}; the other never blocks (prGate.requiredChecks)`
+    : "Required CI runs: both block; remove one name from prGate.requiredChecks to make it non-blocking",
+  ...(other.length ? [`Remove ${other.join(", ")} from prGate.requiredChecks in this PR and keep their workflow file; delete the file in the next PR`] : [])];
 }
 
 /** true when a .gitignore of this checkout ignores `name/` (git decides; a global or info/exclude rule does not count:
@@ -160,6 +171,7 @@ function apply(root, answers, { out = console.log, err = (line) => process.stder
   if (gitignore(top, REFERENCES, REFERENCES_PROBE)) out(`Added ${REFERENCES}/ to .gitignore`);
   writeJson(path.join(top, CONFIG_FILE), config);
   out(`Wrote ${CONFIG_FILE}: commit it and ${SETTINGS} in a PR`);
+  for (const line of ciLines(config)) out(line);
   if (workflowBlock(top, config)) out("Added the ## Workflow block to CLAUDE.md");
   const letter = setCloneId(stateDir(top, { config: withDefaults(config) }), answers.project.clone || "a");
   if (letter.error) err(letter.error);

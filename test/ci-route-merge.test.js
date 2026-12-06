@@ -13,35 +13,9 @@ const { fastClock, NAMES, run, both } = require("./helpers/ci-clock");
 const { FLOW, savedPin, publicEnv, flowText, flowFiles } = require("./helpers/ci-flow");
 
 const [LINUX, WINDOWS] = NAMES;
-const GITHUB = { ci: "github", requiredChecks: NAMES, ciWaitMinutes: 3 };
+const { GITHUB, hosted, refused, merged } = require("./helpers/ci-hosted");
 const slow = { timeout: 240000 };
 
-/** A project whose base is on the github route, with a saved pin and its generated workflow. `base`: more files on the base first (`flow`: false leaves the workflow out); `files`: the PR's; ship posted no status */
-function hosted(t, { files = { "A/input.txt": "two" }, base = {}, checks = both(), prGate = GITHUB, on, flow = true } = {}) {
-  const p = gating(t, { prGate });
-  savedPin(p.main);
-  Object.assign(p.env, publicEnv());
-  base = { ...(flow ? flowFiles() : {}), ...base };
-  for (const [file, text] of Object.entries(base)) p.commit(file, text, `base: ${file}`);
-  if (Object.keys(base).length) { p.git("merge", "-q", "--ff-only", "feature/x"); p.git("push", "-q", "origin", "main"); }
-  for (const [file, text] of Object.entries(files)) p.commit(file, text);
-  p.checks = (list) => put(p.dir, "github.json.checks", JSON.stringify({ 1: list }));
-  p.checks(checks);
-  p.open = () => { const sha = p.publish(); put(p.dir, "github.json.statuses", "{}"); return sha; };
-  p.sha = p.open();
-  fastClock(p, on);
-  return p;
-}
-function refused(p, result, pattern) {
-  assert.equal(result.status, 1, p.say(result));
-  assert.match(p.say(result), pattern);
-  assert.equal(p.merged(), false, "pr merge never called");
-  assert.equal(read(p.file)[0].state, "OPEN");
-}
-function merged(p, result) {
-  assert.equal(result.status, 0, p.say(result));
-  assert.equal(read(p.file)[0].state, "MERGED");
-}
 const posts = (p) => p.calls().filter((args) => args[0] === "api" && (args.includes("--method") || args.includes("-X")) && /statuses/.test(args[1]));
 
 // --- value 3: ship -----------------------------------------------------------------------------------------------
@@ -176,7 +150,7 @@ test("merge on github: a PR touching the workflows or the config is certified by
   });
 });
 
-test("merge on github: a fallback PR is still blocked by any red check and by a pending required one", slow, (t) => {
+test("merge on github: a fallback PR is still blocked by any red check of another workflow and by a pending required one", slow, (t) => {
   const p = hosted(t, { files: { ".github/workflows/x.yml": OTHER }, checks: [run("lint", "fail", { workflow: "other" })] });
   refused(p, p.merge(), /lint fail/);
   p.checks([run(LINUX, "pending")]);
@@ -207,8 +181,8 @@ test("merge on github: a generated workflow and untouched base matrix names or r
 
 // --- value 5: the dev channel ------------------------------------------------------------------------------------
 /** A dev-channel project on the github route with PR #1 green at its head; the Version commit's checks start pending */
-function dev(t, on) {
-  const p = train(t, [{}], { dev: true, prGate: GITHUB, base: flowFiles() });
+function dev(t, on, pr = {}) {
+  const p = train(t, [pr], { dev: true, prGate: GITHUB, base: flowFiles() });
   savedPin(p.main);
   Object.assign(p.env, publicEnv());
   put(p.dir, "github.json.statuses", "{}");
@@ -246,4 +220,19 @@ test("dev merge on github: the old head's green never counts for the version com
   assert.equal(result.status, 1, p.say(result));
   assert.match(p.say(result), /CI still running after 3 min/);
   assert.deepEqual(p.states(), { 1: "OPEN" });
+});
+
+// #733 (docs/specs/version-only-second-gate.md): the fallback keeps no lane evidence, so a lane that runs on the PR head
+// and again on the Version commit runs twice; the dev channel gates once, on the Version commit
+test("dev merge on the fallback: a PR touching the workflows runs each lane once, in one gate, on the Version commit", slow, (t) => {
+  const p = dev(t, undefined, { files: { ".github/workflows/x.yml": OTHER, "A/pr1.txt": "change 1\n" } });
+  fs.writeFileSync(`${p.file}.version-green`, ""); // the fallback demands no required check, an other pending one is not waited for
+  const result = p.merge();
+  assert.equal(result.status, 0, p.say(result));
+  assert.deepEqual(p.states(), { 1: "MERGED" });
+  const ran = p.ran().sort();
+  assert.ok(ran.length > 0, "localGate ran");
+  assert.deepEqual(ran, [...new Set(ran)], "no lane ran twice");
+  assert.equal((result.stdout.match(/^Merge gate: PR #\d+ at /gm) || []).length, 1, "one gate line");
+  assert.match(p.remoteGit("log", "-1", "--format=%s", p.merges()[0].head), /^Version /);
 });

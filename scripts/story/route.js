@@ -77,6 +77,7 @@ function migrateLightCards(dir) {
     const ids = new Set(light.map((one) => Number(one.card.id)));
     if (Array.isArray(list?.items)) writeJson(file, { ...list, items: list.items.map((item) => (ids.has(item.id) && !item.route ? { ...item, route: { path: "tiny", by: "auto", why: "light path" } } : item)) });
     for (const { file: cardFile, card: { path: _, ...card } } of light) writeJson(cardFile, card);
+    require("./copies").baseline(dir);
   });
   return null;
 }

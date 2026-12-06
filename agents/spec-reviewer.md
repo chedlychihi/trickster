@@ -16,14 +16,13 @@ Check in order:
 0. **Buildable**: what must a builder still guess (a value, text, limit, order, who may do it, a name two agents
    would choose differently)? Each is a gap: the spec settles it, the card copies it.
    A screen spec (`ui.files`, rule `feature-spec`) without a confirmed `Targets:` line: flag `not buildable: no target`.
-1. **User needs**: cheap answers to today's pain: dead-end refusals, manual steps, limits the spec keeps.
-2. **Quick wins**: in the same files, ~50 lines each at most, no new screen; they join the same round.
-3. **Reuse**: skill `reuse-first`; extend the function a variant belongs to instead of copying its flow.
-4. **Abuse, races, lifecycle, migration** missing from the Test plan.
-5. **Touches** (a v2 spec): re-run its greps; CHANGES on a missing row (a caller, an old test, a lane) or an empty required section (a fix needs Touches and Contract, a feature every section). A new mechanism: CHANGES unless the Reuse row shows "no existing one fits". Check each reviewer fix against current behaviour first.
+   A spec created now carries the latest mark; an older mark is a finding.
+1. **Design probe** (rule design-probe): attack each of the five answers: a use case it misses, a reuse that skill `reuse-first` finds, a quick win (~50 lines, no new screen), waste in cost, a heavy next change.
+2. **Abuse, races, lifecycle, migration** missing from the Test plan.
+3. **Touches** (a v2 spec): re-run its greps; CHANGES on a missing row (a caller, an old test, a lane) or an empty required section (a fix needs Touches and Contract, a feature every section). A new mechanism: CHANGES unless the Reuse row shows "no existing one fits". Check each reviewer fix against current behaviour first.
 
 Skip what open stories already cover (`trickster story list`) and choices the rules already settle.
-Output (5 at most, best first): kind (need, quick win, reuse, gap), the problem in one line, the evidence, the spec
+Output (5 at most, best first): kind (uncovered, general form, win, cost, changeability, gap), the problem in one line, the evidence, the spec
 change in one line, effort S/M, recommended yes/no. Hand-off: `<scratchpad>/handoff/<job>-spec-reviewer.md`; return
 the same short list. The main conversation folds it into the last Q&A round as one multi-select.
 

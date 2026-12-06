@@ -1,7 +1,7 @@
 // `trickster ship`: pushes the branch and opens or updates its PR from the template.
 const fs = require("node:fs");
 const path = require("node:path");
-const { context, source, git, template, requireRepo } = require("./context");
+const { context, source, git, template, requireRepo, baseGate } = require("./context");
 const { checkBody, healBody } = require("../hooks/pr-format");
 const { withTurn } = require("./queue");
 const { syncBase } = require("./base");
@@ -105,7 +105,7 @@ async function ship(ctx, opts) {
         checked = { code: cheapGates(ctx, changedFiles(ctx.root, base), { story: opts.story, base }) ? 0 : 1, lanes: [] };
       } else {
         const slot = await acquireHeavy({ mode: currentMode(ctx.root, ctx.config), job: "ship-check", story: story?.id ?? opts.story ?? "-",
-          clone: ctx.trust, branch: ctx.branch, rank: shipRank(store, story), heavySlots: ctx.config.heavySlots });
+          clone: ctx.trust, branch: ctx.branch, rank: shipRank(store, story), heavySlots: ctx.config.heavySlots, root: ctx.root });
         process.env.TRICKSTER_HEAVY_HELD = String(process.pid); // a `trickster check` the lanes start takes no second slot
         try { checked = await runCheck(ctx, { light: true, story: opts.story, base, failFast: true }, { post: false }); }
         finally { delete process.env.TRICKSTER_HEAVY_HELD; await slot.release(); }
@@ -135,7 +135,9 @@ async function ship(ctx, opts) {
     }
     if (!pr?.number || !pr.url) throw new Error("GitHub did not return the open PR number and URL");
     if (!github) post(ctx, sha);
-    report(readChecks(ctx, repo, pr.number), ctx.config.prGate?.requiredChecks || []);
+    let kinds = {}; // the BASE's list sorts the checks (A7); unread (an install PR, base not fetched): today's text, no mark
+    try { kinds = { repo, list: baseGate(ctx.root, base).config.prGate.requiredChecks }; } catch { kinds = {}; } // the merge decides
+    report(readChecks(ctx, repo, pr.number), ctx.config.prGate?.requiredChecks || [], kinds);
     if (story) {
       for (const kind of ["pr", "shipped"]) {
         const recorded = store.record({ story: refOf(story.id, store.clone()), kind, by: "ship", data: { pr: pr.number, branch: ctx.branch } });

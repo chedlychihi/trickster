@@ -90,7 +90,7 @@ async function run(root, text, { env = process.env, timeoutMinutes: flag } = {})
   } finally { lock(); }
   const rules = Cards.rules("codex", { root, config: store.config });
   const mode = currentMode(root, store.config); // read once, at job start
-  const slot = await acquireHeavy({ mode, job: "codex-run", story: item.id, heavySlots: store.config.heavySlots });
+  const slot = await acquireHeavy({ mode, job: "codex-run", story: item.id, heavySlots: store.config.heavySlots, root });
   let result;
   try {
     result = await require("../lanes/runner").attempt(job.worktree, { executable: launch.executable,

@@ -8,7 +8,7 @@ const { withBase } = require("../lanes/base-worktree");
 const { auditChanged } = require("./merge-gate");
 const { lintFile } = require("../checks/cheap-gates");
 const { ghJson } = require("../lib/gh");
-const { readChecks, report, refusal } = require("./pr-checks");
+const { readChecks, report, refusal, clean } = require("./pr-checks");
 const { workflowCheck } = require("./ci-workflow");
 
 const baseOf = (gate, pr) => pr.baseRefName || gate.config.branches.base;
@@ -39,7 +39,18 @@ function route(ctx, gate, pr) {
     fallback = true;
   }
   workflowCheck(ctx, gate, pr, files);
+  if (files.some((file) => /^trickster\.config\.json$/i.test(file))) pickNote(ctx, gate, pr);
   return { fallback: fallback || files.some((file) => /^\.github\//i.test(file) || /^trickster\.config\.json$/i.test(file)), files };
+}
+
+/** A PR that edits the pick is judged by the base's list (A11): one note, never a refusal; an unreadable head config says nothing */
+function pickNote(ctx, gate, pr) {
+  try {
+    const head = fetched(ctx, pr, (ref) => JSON.parse(git(ctx.root, "show", `${ref}:trickster.config.json`)).prGate?.requiredChecks);
+    const text = (list) => clean(list.join(", ")).slice(0, 200);
+    if (Array.isArray(head) && text(head) !== text(gate.config.prGate.requiredChecks))
+      console.log(`note: this PR changes prGate.requiredChecks from ${text(gate.config.prGate.requiredChecks)} to ${text(head)}; the base's list judged this merge`);
+  } catch (error) { return error.message; } // an unreadable head config: no note, never a refusal
 }
 
 /** Unknown ancestry is behind, never permission to merge. The second call follows the wait, under the merge lock. */
@@ -74,22 +85,33 @@ async function auditHead(ctx, gate, pr, files) {
 
 /** The last decision, after the base/head re-check. A new head, unread checks or an unknown required entry refuses. */
 function finalChecks(ctx, gate, repo, pr, { fallback = false } = {}) {
+  const { result, required, list, why } = decideChecks(ctx, gate, repo, pr, { fallback });
+  report(result, required, { repo, list });
+  if (why) throw new Error(why);
+}
+
+/**
+ * The merge's own decision, printing nothing (finalChecks reports it; the review gate's `greenAt` reads it, #715): the PR's head
+ * is read before and after the checks and must be `pr.headRefOid` → { result, required, list, why: refusal or null }; a moved
+ * head, a conflict or a failed gh read throws (a moved head or conflict: `.held`). timeout: ms, or a function giving it, for each gh call
+ */
+function decideChecks(ctx, gate, repo, pr, { fallback = false, timeout } = {}) {
+  const bound = () => { const ms = typeof timeout === "function" ? timeout() : timeout; return ms ? { timeout: ms } : {}; };
   const checkHead = () => {
-    const current = ghJson(["pr", "view", String(pr.number), "--repo", repo, "--json", "headRefOid,mergeable"], { cwd: ctx.root });
-    if (current.headRefOid !== pr.headRefOid) throw headMoved();
-    if (current.mergeable === "CONFLICTING") throw new Error(`PR #${pr.number} has merge conflicts with its base on GitHub`);
+    const current = ghJson(["pr", "view", String(pr.number), "--repo", repo, "--json", "headRefOid,mergeable"], { cwd: ctx.root, ...bound() });
+    if (current.headRefOid !== pr.headRefOid) throw Object.assign(headMoved(), { held: true });
+    if (current.mergeable === "CONFLICTING") throw Object.assign(new Error(`PR #${pr.number} has merge conflicts with its base on GitHub`), { held: true });
   };
   checkHead();
-  const result = readChecks(ctx, repo, pr.number);
+  const result = readChecks(ctx, repo, pr.number, bound());
   checkHead();
   const required = requiredFor(gate, result, fallback);
-  report(result, required);
-  const why = refusal(result, required, { anyRed: true, ...(fallback ? {} : { github: repo }) });
-  if (why) throw new Error(why);
+  const list = gate.config.prGate.requiredChecks;
+  return { result, required, list, why: refusal(result, required, { anyRed: true, repo, list, ...(fallback ? {} : { github: repo }) }) };
 }
 
 // Fallback is certified locally: absent required runs are not demanded, existing pending/red entries still refuse.
 const requiredFor = (gate, result, fallback) => gate.config.prGate.requiredChecks
   .filter((name) => !fallback || result.checks?.some((one) => one.name === name));
 
-module.exports = { route, upToDate, auditHead, finalChecks, requiredFor };
+module.exports = { route, upToDate, auditHead, finalChecks, decideChecks, requiredFor };

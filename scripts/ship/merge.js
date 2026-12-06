@@ -73,8 +73,9 @@ function ready(ctx, gate, repo, pr, { approved = false, fallback = false } = {})
   }
   // gh pr checks reads the PR's current head; --match-head-commit refuses a head that moved since pr view
   const checks = readChecks(ctx, repo, pr.number);
-  report(checks, gate.config.prGate.requiredChecks);
-  const red = !github || fallback ? refusal(checks, CI.requiredFor(gate, checks, fallback), { anyRed: true }) : null;
+  const list = gate.config.prGate.requiredChecks, kinds = { repo, list };
+  report(checks, list, kinds);
+  const red = !github || fallback ? refusal(checks, CI.requiredFor(gate, checks, fallback), { anyRed: true, ...kinds }) : null;
   if (red) throw new Error(red);
   const format = checkBody(pr.body, gate.template);
   if (!format.ok) throw new Error(format.errors.join("\n"));
@@ -85,10 +86,15 @@ function ready(ctx, gate, repo, pr, { approved = false, fallback = false } = {})
   // risky route (#392): the security-reviewer's latest verdict at the PR head is APPROVED; none blocks as CHANGES does
   if (story?.route?.path === "risky" && require("../story/facts").verdictAt(require("../story/facts").readFacts(store.factsFile).facts, [String(story.id), refOf(story.id, store.clone())], "security-reviewer", pr.headRefOid) !== "APPROVED")
     throw new Error(`risky route needs the security-reviewer's APPROVED at ${String(pr.headRefOid).slice(0, 7)}`);
-  // the train merges only on an approved fact the hook wrote: a round-cap accept's forced one is the owner's own `trickster merge` (#84 Part 0)
+  // the train merges only on an approved fact the hook, the check or the merge wrote (#715: `ready` proved the head's status and checks, so a held
+  // APPROVED at this head counts now); a round-cap accept's forced one is the owner's own `trickster merge` (#84 Part 0)
+  if (approved && story && !hasFact(store, story.id, "approved", undefined, { forced: false })) settleAtHead(ctx, store, story, pr);
   if (approved && !(story && hasFact(store, story.id, "approved", undefined, { forced: false }))) throw new Error(`PR #${pr.number}: ${story ? `#${story.id} has no approved fact` : "no story linked"}`);
   return { story, store, checks };
 }
+
+/** #715: the approval of the story's verdicts at the PR head, written by the merge (its gates passed: the green is given); never refuses */
+const settleAtHead = (ctx, store, story, pr) => require("../hooks/review-gate").settle({ root: ctx.root, store, now: Date.now() }, story.id, pr.headRefOid, "merge", { green: true });
 
 /** A failing test's name without colour escapes or control characters (it comes from a lane's output) */
 const plain = (line) => String(line).replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]/g, "").replace(/[\x00-\x1f\x7f-\x9f]/g, "");
@@ -123,32 +129,37 @@ async function main(args, cwd = process.cwd(), cause) {
     const github = gate.config.prGate.ci === "github";
     const route = github ? CI.route(ctx, gate, pr) : { fallback: false };
     gate.githubFallback = route.fallback;
-    const { checks, story } = ready(ctx, gate, repo, pr, route);
+    const { checks, story, store } = ready(ctx, gate, repo, pr, route);
     cause.story = story?.id;
     const broken = require("../story/check-invariants").gate(ctx.root, { repo, pr, story }); // a break new on this PR's stories since the last story check
     if (broken) throw new Error(broken);
+    const dev = gate.config.channel === "dev";
+    let built; // dev channel, local gate: the one gate runs inside devHead, on the Version commit (#733)
     try {
-      if (github && !route.fallback) {
+      if (dev && !(github && !route.fallback)) built = await devHead(ctx, gate, repo, pr, checks);
+      else if (github && !route.fallback) {
         CI.upToDate(ctx, gate, pr);
         await CI.auditHead(ctx, gate, pr, route.files);
       } else await localGate(ctx, gate, pr);
     } catch (error) { redGate(ctx, story, pr, error); throw error; }
     // channel dev (the base's config): the version commit on the PR's branch, certified, is the head that merges
-    const { head, version } = gate.config.channel === "dev" ? await devHead(ctx, gate, repo, pr, checks) : { head: pr.headRefOid };
+    const { head, version } = built || (dev ? await devHead(ctx, gate, repo, pr, checks) : { head: pr.headRefOid });
     const required = gate.config.prGate.requiredChecks;
     if (github) {
       const current = { ...pr, headRefOid: head };
       // publish already waited for a new version head; a rerun with the version already present waits here again.
-      if (!route.fallback && head === pr.headRefOid) await waitChecks(ctx, repo, current, required, { minutes: gate.config.prGate.ciWaitMinutes });
+      if (!route.fallback && head === pr.headRefOid) await waitChecks(ctx, repo, current, required, { minutes: gate.config.prGate.ciWaitMinutes, list: required });
       if (!route.fallback) CI.upToDate(ctx, gate, current, { after: true });
       CI.finalChecks(ctx, gate, repo, current, route);
     } else {
-      const parentGreen = versionParent(ctx.root, head) === pr.headRefOid && !refusal(checks, required) ? required : [];
+      const kinds = { repo, list: required };
+      const parentGreen = versionParent(ctx.root, head) === pr.headRefOid && !refusal(checks, required, kinds) ? required : [];
       const finalChecks = readChecks(ctx, repo, pr.number);
-      report(finalChecks, required);
-      const red = refusal(finalChecks, required, { anyRed: true, parentGreen });
+      report(finalChecks, required, kinds);
+      const red = refusal(finalChecks, required, { anyRed: true, parentGreen, ...kinds });
       if (red) throw new Error(red);
     }
+    if (story) settleAtHead(ctx, store, story, pr); // for the record: nothing reads it here
     mergePr(ctx, repo, pr, head);
     require("../story/check-invariants").refresh(ctx.root, { repo }); // what the merge leaves is known, never blocks the next
     console.log(pr.url || `PR #${args[0]} merged`);

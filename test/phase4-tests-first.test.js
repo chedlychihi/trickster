@@ -10,6 +10,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT, PIN, project, minimalConfig, gitIn } = require("./helpers/project");
+const { commitSpec } = require("./helpers/probe-spec");
 
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts)); // inside each test: one missing module fails its tests only
 const CLI = path.join(ROOT, "bin", "trickster.js");
@@ -64,7 +65,10 @@ function startChain(main) {
 /** A project with one story of each kind given (1, 2, …) and a card file in its folder */
 function withStories(t, kinds, config) {
   const where = project(t, config ? { config } : undefined);
-  for (const kind of kinds) assert.equal(story(where.main, ["add", `A ${kind} story`, "--kind", kind]).status, 0);
+  for (const [at, kind] of kinds.entries()) {
+    assert.equal(story(where.main, ["add", `A ${kind} story`, "--kind", kind]).status, 0);
+    if (kind === "feature") commitSpec(where, at + 1); // a feature card needs its spec on the story's branch (#675)
+  }
   return { ...where, card: writeFile(where.dir, "card.md", CARD) };
 }
 const testsWritten = (cwd, id, branch = "feature/x") => story(cwd, ["fact", String(id), "tests-written", "--force", "test setup: no tool wrote it", "--by", "test-writer", "--data", JSON.stringify({ branch, commit: "abc1234", failing: 3 })]);
@@ -94,7 +98,7 @@ test("card check: a Files path under runtime.protected needs ## Failure modes, e
 });
 
 test("tests first: a card or a brief for a feature story is refused without its tests-written fact, nothing saved", (t) => {
-  const { main, card } = withStories(t, ["feature"]);
+  const { main, card, dir } = withStories(t, ["feature"]);
   startChain(main);
   const saved = story(main, ["card", "save", "1", card]);
   assert.equal(saved.status, 1, saved.stdout);
@@ -104,6 +108,7 @@ test("tests first: a card or a brief for a feature story is refused without its 
   assert.equal(brief.status, 1);
   assert.match(brief.stderr, /#1 has no tests-written fact/);
   assert.equal(testsWritten(main, 1).status, 0);
+  commitSpec({ dir, main }, 1, { branch: "feature/x" }); // the fact names feature/x: the card's spec is read there (#675)
   assert.equal(story(main, ["card", "save", "1", card]).status, 0);
   assert.match(story(main, ["card", "show", "1"]).stdout, /## Problem\nThe cart page is missing\./);
   const ok = story(main, ["card", "brief", "1"]);
@@ -193,8 +198,31 @@ test("agents-status: a builder started on a tests-first story without tests-writ
 test("agents-status: a reviewer needs no fact; bad input and a reviewer's prompt naming no story never block", (t) => {
   const { main } = withStories(t, ["feature"]);
   assert.equal(hook("agents-status", { hook_event_name: "PreToolUse", tool_name: "Agent", cwd: main, tool_input: { subagent_type: "card-reviewer", prompt: "review #1" } }).status, 0);
-  assert.equal(hook("agents-status", { hook_event_name: "PreToolUse", tool_name: "Agent", cwd: main, tool_input: { subagent_type: "card-reviewer", prompt: "review the thing" } }).status, 0);
+  assert.equal(hook("agents-status", { hook_event_name: "PreToolUse", tool_name: "Agent", cwd: main, tool_input: { subagent_type: "card-reviewer", prompt: "review the thing" } }).status, 2); // #707: a gated start naming no story is refused once the list holds a story
   const garbage = spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "agents-status.js")], { input: "{not json", cwd: main, encoding: "utf8", windowsHide: true });
   assert.equal(garbage.status, 0);
 });
 
+
+// ---------- #707: which roles the hook gates (docs/specs/brief-names-story.md)
+
+test("gatedRoles: the reviewers of reviewersOf plus spec-reviewer, test-writer, builder and codex; a non-string entry dropped", () => {
+  const { gatedRoles, reviewersOf } = lib("hooks", "agent-gates.js");
+  const config = { review: { reviewers: ["perf-reviewer", 7, null, { a: 1 }] } };
+  const all = ["card-reviewer", "security-reviewer", "ux-reviewer", "isolation-reviewer", "perf-reviewer", "spec-reviewer", "test-writer", "builder", "codex"];
+  assert.deepEqual(gatedRoles(config).slice().sort(), all.slice().sort());
+  assert.deepEqual(gatedRoles({}).slice().sort(), all.filter((role) => role !== "perf-reviewer").sort());
+  for (const role of reviewersOf(config)) assert.ok(gatedRoles(config).includes(role), role);
+});
+
+test("agents-status: a role that is not gated starts with no story, or with two, and is listed by its description", (t) => {
+  const { main } = withStories(t, ["docs", "docs"]);
+  for (const role of ["explore-cheap", undefined, "module-reviewer"]) {
+    for (const prompt of ["look around", "compare #1 with #2"]) {
+      const done = hook("agents-status", { hook_event_name: "PreToolUse", tool_name: "Agent", cwd: main, tool_input: { ...(role ? { subagent_type: role } : {}), description: "scan é", prompt } });
+      assert.equal(done.status, 0, `${role}: ${done.stderr}`);
+    }
+  }
+  const agents = JSON.parse(fs.readFileSync(path.join(main, ".trickster", "agents-active.json"), "utf8"));
+  assert.equal(agents.length, 6, "each listed by its description");
+});

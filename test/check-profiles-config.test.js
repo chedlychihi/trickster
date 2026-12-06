@@ -10,7 +10,7 @@ const TABLE = {
   default: "standard",
   quick: { local: "none", ci: { runs: ["linux"], required: ["linux"] }, review: "none" },
   standard: { local: "affected", ci: { runs: ["linux", "windows"], required: ["linux"] }, review: "one" },
-  strict: { local: "full", ci: { runs: ["linux", "windows"], required: ["linux", "windows"] }, review: "risky" },
+  strict: { local: "full", ci: { runs: ["linux", "windows"], required: ["linux"] }, review: "risky" }, // #673 A9: the picked run only
 };
 const config = (profiles) => ({ version: 9, trickster: "1.0.0", prGate: { profiles } });
 const errorsOf = (profiles) => validateConfig(config(profiles)).join("\n");
@@ -25,6 +25,16 @@ test("defaults: a key written for one profile keeps the table's other keys of th
   assert.deepEqual(profiles.quick, { ...TABLE.quick, review: "one" });
   assert.deepEqual(profiles.strict, { ...TABLE.strict, ci: { runs: ["linux", "windows"], required: ["linux"] } });
   assert.deepEqual(profiles.standard, TABLE.standard);
+});
+
+test("strict: a stored ci.required of both systems stays valid and an update leaves it (#673 A9, guard)", () => {
+  const both = { strict: { ci: { required: ["linux", "windows"] } } };
+  assert.equal(errorsOf(both), "");
+  assert.deepEqual(withDefaults(config(both)).prGate.profiles.strict.ci.required, ["linux", "windows"]);
+  const { MIGRATIONS, REPAIRS } = require("../scripts/lib/migrations");
+  const raw = { version: 9, trickster: "1.0.0", prGate: { profiles: both } };
+  const after = [...MIGRATIONS, ...REPAIRS].reduce((next, step) => (typeof step.config === "function" ? step.config(next) : next), structuredClone(raw));
+  assert.deepEqual(after.prGate.profiles, both);
 });
 
 test("config check: the value 4 table written out in full is valid", () => {

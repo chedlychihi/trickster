@@ -4,7 +4,7 @@ const DEFAULTS = {
   default: "standard",
   quick: { local: "none", ci: { runs: ["linux"], required: ["linux"] }, review: "none" },
   standard: { local: "affected", ci: { runs: ["linux", "windows"], required: ["linux"] }, review: "one" },
-  strict: { local: "full", ci: { runs: ["linux", "windows"], required: ["linux", "windows"] }, review: "risky" },
+  strict: { local: "full", ci: { runs: ["linux", "windows"], required: ["linux"] }, review: "risky" },
 };
 const choice = (values) => ({ type: "enum", values });
 const object = (keys) => ({ type: "object", keys, required: [] });
