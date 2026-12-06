@@ -28,6 +28,7 @@ const USAGE = `trickster ${VERSION}
                                       (agents never start a browser themselves; ui.browser names another)
   codex run|collect <story>           sandboxed job in a full clone; collect tests-first patches or uncommitted work
   story [<command>]                   stories and facts: list, add, set, show, done, fact, watch, … (scripts/story/cli.js)
+  story status [--json] [--no-file] [--since <ISO>]  the plan as one view (local data only), also written to <state>/status.md
   changelog join [--version <heading>]  move the story fragments (docs/changes) into CHANGELOG.md; commit it yourself
   references [<command>]            picked references: add, reject, list [--area <name> | --story <id>], researched, drop
   profile [<name> | --clear] [--story <id>]  print or choose quick, standard, strict for this clone or story

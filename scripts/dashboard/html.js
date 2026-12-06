@@ -97,16 +97,7 @@ function briefOf(text) {
   const words = (parts[0] || "").split(/\s+/).filter(Boolean).map(last).filter(Boolean);
   return words.slice(0, 3).join(" ") + (words.length > 3 ? "…" : "");
 }
-/** A story's short title (#342): the text before its first colon (when that is at most 48 characters), else the first ~40
- * characters cut on a word boundary with "…"; the full title goes in a tooltip */
-function shortTitle(title) {
-  const text = String(title ?? "").trim(), head = text.includes(":") ? text.split(":")[0].trim() : "";
-  if (head && head.length <= 48) return head;
-  const base = head || text;
-  if (base.length <= 40) return base;
-  const at = base.slice(0, 41).lastIndexOf(" ");
-  return `${base.slice(0, at > 12 ? at : 40).trimEnd()}…`;
-}
+const { shortTitle } = require("../story/text"); // moved to story/text.js (#698); the dashboard's callers keep requiring it here
 
 const part = (id, body) => `<div data-part="${esc(id)}">${body}</div>`;
 
