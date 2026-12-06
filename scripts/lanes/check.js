@@ -191,7 +191,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     const red = results.filter((item) => item.status === "red").map((item) => ({ lane: item.name, test: require("../lib/failing-tests").failing(item.output)[0] || item.reason }));
     ctx.redLanes = red.map((one) => one.lane);
     appendRun(ctx, "check", { sha: before.sha, lanes: names, status: code === 0 ? "green" : stopped ? "stopped" : "red", reason, started, red, story: opts.story });
-    if (ctx.cause) Object.assign(ctx.cause, { head: before.sha, red: results.filter((item) => item.status === "red"), printLog: Boolean(opts.noPost), printBytes: ctx.config.prGate.redLogBytes });
+    if (ctx.cause) Object.assign(ctx.cause, { head: before.sha, output: results.map((item) => item.output || "").join("\n"), red: results.filter((item) => item.status === "red"), printLog: Boolean(opts.noPost), printBytes: ctx.config.prGate.redLogBytes });
   }
 }
 

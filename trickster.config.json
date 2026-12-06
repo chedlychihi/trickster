@@ -274,7 +274,7 @@
     },
     {
       "name": "lib",
-      "command": "node --test --test-timeout=300000 test/phase2-config.test.js test/phase2-runtime.test.js test/phase2-git-hooks.test.js test/short-temp.test.js test/heavy-slot.test.js test/process-start.test.js test/cpu-cap.test.js test/slots-follow-machine.test.js test/slots-follow-machine-units.test.js test/load-safe.test.js test/journeys/state.test.js test/story-migration.test.js test/attended-away-rules.test.js test/watch-and-learn-lib.test.js test/session-checkpoint-lib.test.js test/switch-part-d-log.test.js test/switch-part-d-traps.test.js test/switch-part-d-away.test.js test/switch-part-d-errors.test.js test/remote-refs.test.js test/screen-targets-lib.test.js test/cause-records.test.js test/one-away-mode.test.js test/story-outside-writers.test.js test/red-evidence.test.js test/red-evidence-security.test.js test/red-evidence-stopped.test.js",
+      "command": "node --test --test-timeout=300000 test/phase2-config.test.js test/phase2-runtime.test.js test/phase2-git-hooks.test.js test/short-temp.test.js test/heavy-slot.test.js test/process-start.test.js test/cpu-cap.test.js test/slots-follow-machine.test.js test/slots-follow-machine-units.test.js test/load-safe.test.js test/journeys/state.test.js test/story-migration.test.js test/attended-away-rules.test.js test/watch-and-learn-lib.test.js test/session-checkpoint-lib.test.js test/switch-part-d-log.test.js test/switch-part-d-traps.test.js test/switch-part-d-away.test.js test/switch-part-d-errors.test.js test/remote-refs.test.js test/screen-targets-lib.test.js test/cause-records.test.js test/one-away-mode.test.js test/story-outside-writers.test.js test/red-evidence.test.js test/red-evidence-security.test.js",
       "files": [
         "scripts/lib/**",
         "test/phase2-config.test.js",
@@ -303,8 +303,7 @@
         "test/slots-follow-machine.test.js",
         "test/slots-follow-machine-units.test.js",
         "test/red-evidence.test.js",
-        "test/red-evidence-security.test.js",
-        "test/red-evidence-stopped.test.js"
+        "test/red-evidence-security.test.js"
       ]
     },
     {

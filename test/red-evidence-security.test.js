@@ -133,3 +133,13 @@ test("saveRedLanes caps a very long file name at 500 characters", (t) => {
   const record = JSON.parse(fs.readFileSync(saved.file, "utf8"));
   assert.ok(record.lanes[0].files[0].file.length <= 500, String(record.lanes[0].files[0].file.length));
 });
+
+test("a red-coded run with no red lane keeps the lanes' output in its cause log", async (t) => {
+  const { withCause, causeTrust } = load("lib", "causes.js");
+  const root = folder(t);
+  fs.mkdirSync(path.join(root, ".git"));
+  await withCause(root, { command: "check", red: [], output: "STOPPED-LANE-MARKER" }, async () => 1, { err() {} });
+  const dir = path.join(causeTrust(root), "causes");
+  const log = fs.readdirSync(dir).find((name) => name.endsWith(".log"));
+  assert.match(fs.readFileSync(path.join(dir, log), "utf8"), /STOPPED-LANE-MARKER/);
+});
