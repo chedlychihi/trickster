@@ -32,30 +32,31 @@ The existing hooks stay (`FAKE_GH_MERGE_REFUSE`, `FAKE_GH_FOREIGN_AFTER`, `FAKE_
 3. J1: no ready PR: `Train: no PR is ready`, exit 0, nothing pushed; `--max 2` takes 2 of 3; a left-out PR takes no `--max`
    slot (4 PRs, one a draft, `--max 2`: 2 merge).
 4. J1: left out, each its own case, one wording `PR #n left the train: <why>`, no fact, the others merge: `.github/**`;
-   `trickster.config.json`; a fork PR; a protected head; a draft; heads `trickster-train/x` and `Trickster-Train/x`.
-5. J1: a PR conflicting with the base or an earlier member, and a PR changing nothing: `redPr` (red fact, needs-you
+   `trickster.config.json`; a fork PR; a protected head; a draft; heads `trickster-train/x` and `Trickster-Train/x`. A `route` throw (CONFLICTING on GitHub, head moved): left out, one line, no fact, no `redPr`.
+5. J1: `build` finds a PR conflicting with an earlier member, and a PR changing nothing: `redPr` (red fact, needs-you
    line), each takes a `--max` slot; the rest merge.
 6. J1: red check on the train PR (marked file in PR #2 of 4): halves pushed one at a time, each its own branch and PR;
    red PRs and branches closed and deleted; PR #2 gets the `red` fact, needs-you line and PR comment naming the check
-   (`lane`); the other 3 merge as green halves; at most 2N-1 CI waits; one tag; exit 0. A cancelled run splits too.
+   (`lane`); the other 3 merge as green halves; at most 2N-1 CI waits; one Version commit and one tag per merged half; exit 0. A cancelled run splits too.
 7. J1: the tip audit red: split before any push (no `trickster-train/*` ref ever on the remote).
 8. J1: the other `waitChecks` throws, each: required check pending until timeout, missing, a non-`trickster-ci` run, a run
    of another repo, the head moved after the check, CONFLICTING: no split, no `pr merge` call, train PR closed, branch
    deleted, file removed, exit 1. None of them is reported red (a plain throw has no `.red`; R: the red throw has it).
-9. J1: the run's `headSha` is not the tip, or the run is older than the push: refused as in 8.
+9. J1: the run's `headSha` (`runHead`: run id from the check `link`, `gh run view <id> --json headSha`) is not the tip: refused as in 8.
 10. J1: dir-rename fixture (the base renamed `ci/` to `.github/workflows/` after a member forked; the member adds
-    `ci/evil.yml`): the tip diff holds `.github`: nothing pushed, a needs-you line, exit 1. Same for a root rename of the config.
+    `ci/evil.yml`): the tip diff holds `.github`: nothing pushed, a needs-you line, exit 1. Same for a root rename of the config. The member that causes it is left out when it can be named, else the train is refused.
 11. J1: the base moved after the push (`AFTER_PUSH`): rebuilt on the new base (new branch, new PR, new CI), the old PR
-    closed and its branch deleted; no push ever targets an existing `trickster-train/*` ref (the push log). A member
+    closed and its branch deleted before the new state file is written; no push ever targets an existing `trickster-train/*` ref (the push log). A member
     pushed meanwhile leaves, the rest rebuild; its old head never merges.
-12. J1: the rebuild cap: the base moves 3 times: after 2 rebuilds exit 1 "base keeps moving: run again", nothing left.
+12. J1: the rebuild cap (per run): the base moves 3 times: after 2 rebuilds exit 1 "base keeps moving: run again", nothing left.
 13. J1: a member merged by hand, and one closed by hand, during the wait: dropped silently at the re-read, no fact, the
-    rest rebuild and merge.
+    rest rebuild and merge; every member dropped: one line, exit 0.
 14. J1: the open window: the base moves between `pr ready` and `pr merge` (`AFTER_READY`): the merge happens, the tree
     differs: exit 1, `Needs you: <base> holds an untested merge`, no tag, no fact, no split, no rebuild, no green line.
 15. J1: `gh pr merge` refused (`FAKE_GH_MERGE_REFUSE`): the error names the train PR; cleanup done; no fact, no tag.
 16. J1: `pr merge` exits non-zero after the fake merged (`MERGE_FAIL_AFTER`): the PR is re-read, facts and tag written
     once, exit 0. The PR state unreadable (`MERGE_UNREADABLE`): state file and branch kept, exit 1, nothing closed.
+    `pr merge` errors and the PR reads MERGED with another head or tree: no tag, no fact, one needs-you line, branch deleted by lease. A hand-merged train PR with an equal tree and a red or cancelled check at the tip: no tag, no fact (`mergedProof`).
 17. J1: a member still open after the merge with its head in the merge: closed with the fixed comment; one already merged
     is left alone; a member pushed after the re-read (`AFTER_READY`): comment only, left open, no `merged` fact for it, a
     needs-you line, its new head not merged.
@@ -65,12 +66,12 @@ The existing hooks stay (`FAKE_GH_MERGE_REFUSE`, `FAKE_GH_FOREIGN_AFTER`, `FAKE_
     their branch survives, file removed, exit 1. A second machine (the branch made after our state file): same.
 20. J1: an open foreign PR from a same-named branch, or a created PR whose head is not the tip: refused, only our branch
     deleted, nothing foreign closed. Someone pushes to the train branch after our push: refused, their commit survives.
-21. J1: the state file is written before the push with `pr: null`, and rewritten with the number after `pr create`
+21. J1: a state file at start (Part 1, no recover): one needs-you line, no start, file untouched. The state file is written before the push with `pr: null`, and rewritten with the number after `pr create`
     (read it at the hook `AFTER_PUSH`).
 22. J1: Away on: `merge --train` merges a group on this route; `merge <pr>` is still refused. Away's time up unseen: the
     train is refused like a single merge (exit 1, nothing pushed).
 23. J1: a second `merge --train` while one runs gets "a merge is running"; the lock is free after each case; the run
-    record (In flight) and a `runs.jsonl` row exist for a green and a red train.
+    record (In flight) and a `runs.jsonl` row exist for a green and a red train. Cleanup acts only on this run's own branch and PR.
 24. J1: a hand-run `merge <train PR>` (head `trickster-train/*`) is refused by `ready`.
 25. J1: no PR text anywhere: a hostile title, branch and body (newline, `--delete`) give the same branch name, a title
     and body of numbers only, fixed comments.
@@ -82,7 +83,7 @@ The existing hooks stay (`FAKE_GH_MERGE_REFUSE`, `FAKE_GH_FOREIGN_AFTER`, `FAKE_
 28. R: `ready(approved)`: approved at H0, head H1 -> refused (also the local train and `merge <pr>`); a PR linked to
     an approved story by branch name, none at its head -> refused; `settleAtHead` writes one at H1 when verdicts stand.
 29. R: the branch-name function (no PR text; case-insensitive prefix refusal); `waitChecks` throws `.red = {lane}` for
-    red only; the Version commit diff assert; `stands` is exported and ignores a forced fact.
+    red only; the Version commit diff assert; `stands` is exported and ignores a forced fact; `pr.headRefOid` is lower-cased before `stands`.
 
 ## Part 2: recovery (step 12)
 30. J2: killed after the push (`DIE_AT`): file and branch remain, no lock; the next `merge --train` closes the train PR
@@ -91,11 +92,11 @@ The existing hooks stay (`FAKE_GH_MERGE_REFUSE`, `FAKE_GH_FOREIGN_AFTER`, `FAKE_
     at the tip: the branch is deleted, the file removed. Branch elsewhere: nothing deleted, a needs-you line, file kept.
 32. J2: PR CLOSED not merged: branch deleted, file removed. PR MERGED, tree equals the tip, tag missing: tagged once,
     missing facts written (none doubled), branch deleted. Tag present: kept, not moved.
-33. J2: hand-merged train PR with a red check (tree differs, or a member head not in the merge): no tag, no facts,
+33. J2: hand-merged train PR (tree differs, a member head not in the merge, or an equal tree with a red or cancelled required check at the tip): no tag, no facts,
     needs-you line "train PR #n was merged without the train's own gate", branch deleted, file removed.
 34. J2: validation, each: a file naming `main`; a branch off the pattern; a PR that is not ours (head or base wrong); a
     bad `version`; a `tip` that is not 40 hex; unreadable JSON: nothing closed or deleted, one needs-you line, file kept.
 35. J2: the branch has an extra commit after our push: the lease refuses the delete, their commit survives, a needs-you line.
 36. J2: a `trickster-train/*` branch with no state file: never deleted, one needs-you line.
 37. R: the recover decision table (state file valid or not x `pr` null/set x PR open/closed/merged x tag present/absent
-    x tree equal or not).
+    x tree equal or not x member heads ancestors x checks green at tip), through `mergedProof`.

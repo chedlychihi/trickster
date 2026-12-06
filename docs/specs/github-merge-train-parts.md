@@ -7,14 +7,16 @@ a killed run then leaves a named branch and a state file that Part 2 cleans up (
 ## Part 1: the run (steps 1-11)
 Build, tip checks, push, wait, merge, facts, tag, split, own cleanup. About 300 lines of code in four files:
 - new `scripts/ship/train-github.js` (~190): steps 1-11, the rebuild cap, the split.
-- new `scripts/ship/train-github-own.js` (~60): the state file (read, write, validate) and the one ownership proof
-  ("is this branch and PR ours": name pattern, `headRefOid` = tip, base, same repo, state OPEN), used by step 5, step 11
-  and Part 2. Branch deletion only through it (`git push --force-with-lease=refs/heads/<b>:<tip> origin :refs/heads/<b>`).
+- new `scripts/ship/train-github-own.js` (~80): the state file (read, write, validate), the one ownership proof
+  ("is this branch and PR ours": name pattern, `headRefOid` = tip, base, same repo, state OPEN) and `mergedProof`
+  (merge commit tree = tip tree, every member head an ancestor, required checks green at head = tip by `decideChecks`);
+  called from steps 5, 8, 11 and 12. Part 1 has no recover: a state file at start gives one needs-you line, no start. Branch deletion only through it (`git push --force-with-lease=refs/heads/<b>:<tip> origin :refs/heads/<b>`).
 - `scripts/ship/dev-release.js` `bump` (`:43`): its lower half takes a sha (~15).
 - `scripts/ship/merge.js` `ready` (`:66`): `stands` instead of `hasFact` for `approved` (M1, ~8; also the local train and
   `merge <pr>`), the `trickster-train/*` head refusal (any case, ~3), `isDraft` in `PR_FIELDS` (`:18`).
 - `scripts/hooks/review-settle.js`: export `stands` (`:57`, now `module.exports = { greenAt, settle }` at `:100`).
-- `scripts/ship/pr-checks.js` `waitChecks` (`:80`): the red throw carries `.red = { lane, tests: [] }` (~3).
+- `scripts/ship/pr-checks.js` `waitChecks` (`:80`): the red throw carries `.red = { lane, tests: [] }` (~3); new `runHead`
+  (~10): run id from the check `link`, `gh run view <id> --repo <repo> --json headSha`.
 - `scripts/ship/train.js`: `:213` dispatches to `train-github.js`; export `runRecord` (`:180`) (~3).
 Tests: `test/journeys/github-merge-train.test.js` (new, J1), rules in `test/merge-train.test.js` (R, exists).
 
@@ -33,10 +35,10 @@ machine lock proves no other run lives here. Before any action it is validated:
 Recover table (PR state from `pr view`, after validation):
 - OPEN: close it with a comment, delete the branch (lease on `tip`), remove the file.
 - CLOSED, not merged: delete the branch (lease), remove the file.
-- MERGED: tag `v<version>` and write the missing `merged` facts only when the merge commit's tree equals the `tip` tree
-  and each member head is an ancestor of the merge commit; a fact already there is not doubled; a tag already there is kept.
-  Else one needs-you line "train PR #n was merged without the train's own gate", no tag, no facts. Then delete the branch
-  (lease), remove the file.
+- MERGED: tag `v<version>` and write the missing `merged` facts only when `mergedProof` holds (tree equals the `tip`
+  tree, each member head an ancestor of the merge commit, required checks green at head = tip); a fact already there is not doubled; a tag already there is kept.
+  Any part failing: one needs-you line "train PR #n was merged without the train's own gate", no tag, no facts. Then delete
+  the branch (lease only), remove the file.
 - A branch `trickster-train/*` with no state file, or an unreadable file: never deleted, one needs-you line.
 - Branch moved (an extra commit after our push): the lease refuses the delete, their commit stays, one needs-you line.
 
