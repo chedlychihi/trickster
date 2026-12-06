@@ -6,11 +6,12 @@ const { createHash } = require("node:crypto");
 const { sourceVersion } = require("../lib/source");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { retainLanes } = require("../lib/retention");
+const { CONFIG_FILE } = require("../lib/config");
 const { matches } = require("./plan");
 const { testParts } = require("./approval");
 
 function fingerprint(root, lane) {
-  const source = sourceVersion(root, { blankVersion: true, relevant: (file) => MANIFESTS.has(file) || matches(file, lane.files || []) });
+  const source = sourceVersion(root, { blankVersion: true, relevant: (file) => shared(file) || matches(file, lane.files || []) });
   const hash = createHash("sha256").update(lane.command).update("\0");
   if (lane.testGlob) hash.update(`testGlob=${JSON.stringify(lane.testGlob)}\0`);
   return hash.update(source.fingerprint).digest("hex");
@@ -55,10 +56,12 @@ function cacheFor(dir, retentionDays) {
 const hashOf = (...parts) => parts.reduce((hash, part) => hash.update(String(part)).update("\0"), createHash("sha256")).digest("hex");
 
 const MANIFESTS = new Set(["package.json", ".claude-plugin/plugin.json", "package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock"]);
+// lane tests read the config and the workflows, so an edit to either changes every lane key
+const shared = (file) => MANIFESTS.has(file) || file === CONFIG_FILE || file.startsWith(".github/");
 /** The key of a testParts lane's file entries: its command, node major, package.json and its lock files, test/helpers/** and the lane's non-test files */
 function fileBase(root, lane, parts, pass = []) {
   const tests = new Set(parts.paths);
-  const relevant = (file) => MANIFESTS.has(file) || file.startsWith("test/helpers/") || (matches(file, lane.files) && !tests.has(file));
+  const relevant = (file) => shared(file) || file.startsWith("test/helpers/") || (matches(file, lane.files) && !tests.has(file));
   const { command, files, args, ...entry } = lane; // literal test paths have their own hashes below
   return hashOf(parts.head, JSON.stringify(entry), JSON.stringify(args?.slice(0, -parts.paths.length)),
     JSON.stringify([...new Set(pass)].sort()), process.platform, process.versions.node.split(".")[0], sourceVersion(root, { relevant, blankVersion: true }).fingerprint);
