@@ -90,3 +90,46 @@ test("the train's PR comment and Needs-you line use scrubbed lane and test names
   assert.ok(bodies.length === 1 && logs.length, all);
   assert.doesNotMatch(all, /hunter2pw/);
 });
+
+// security round 2
+test("scrub of 1 MB of unterminated OSC starts finishes under 1 s", () => {
+  const { scrub } = load("checks", "secrets.js");
+  const started = Date.now();
+  scrub("\x1b]".repeat(500000));
+  assert.ok(Date.now() - started < 1000, `${Date.now() - started} ms`);
+});
+
+test("failing() finishes on a long line of spaces", () => {
+  const { failing } = load("lib", "failing-tests.js");
+  const started = Date.now();
+  failing(`✖ a${" ".repeat(80000)}`);
+  assert.ok(Date.now() - started < 1000, `${Date.now() - started} ms`);
+});
+
+test("readFails keeps only the last ~16 KB of a file's output", (t) => {
+  const { readFails } = load("lanes", "file-fails.js");
+  const dir = folder(t), file = path.join(dir, "a.test.js"), failsFile = path.join(dir, "fails.jsonl");
+  const line = (type, message) => `${JSON.stringify({ type, file, name: "n", message })}\n`;
+  fs.writeFileSync(failsFile, line("test:fail", "m") + line("test:stdout", "x".repeat(100000)) + line("test:stdout", "END"));
+  const [one] = readFails({ failsFile }, dir);
+  assert.ok(one.output.length <= 17000, String(one.output.length));
+  assert.ok(one.output.endsWith("END"));
+});
+
+test("the reporter stops writing after about 8 MB", async () => {
+  const fileFails = load("lanes", "file-fails.js");
+  const big = "y".repeat(1000000);
+  async function* source() { for (let i = 0; i < 20; i++) yield { type: "test:stdout", data: { file: "a.test.js", name: "n", message: big } }; }
+  let total = 0;
+  for await (const chunk of fileFails(source())) total += chunk.length;
+  assert.ok(total < 9 * 1024 * 1024, String(total));
+});
+
+test("saveRedLanes caps a very long file name at 500 characters", (t) => {
+  const { saveRedLanes } = load("lib", "causes.js");
+  const root = folder(t);
+  fs.mkdirSync(path.join(root, ".git"));
+  const saved = saveRedLanes(root, { command: "check" }, [red({ failed: [{ file: "f".repeat(5000), output: "", tests: [{ name: "t", error: "e" }] }] })], { err() {} });
+  const record = JSON.parse(fs.readFileSync(saved.file, "utf8"));
+  assert.ok(record.lanes[0].files[0].file.length <= 500, String(record.lanes[0].files[0].file.length));
+});
