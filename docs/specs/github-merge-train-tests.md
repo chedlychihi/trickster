@@ -1,42 +1,101 @@
 <!-- template: spec -->
 # Test plan: the merge train on the GitHub CI route (story #702)
 
-Spec: `github-merge-train.md` (steps and safety named by number). Every test uses a fake `gh` (`test/helpers/fake-gh.js`,
-run through `TRICKSTER_GH`), never the real one, and a real git fixture with a bare remote (`test/helpers/merge-train.js`,
-config `prGate.ci: "github"`). The fake gains: a check result per PR number (red when its head tree holds a marked file),
-`pr create` of the train PR with its `refs/pull/<n>/head`, and `FAKE_GH_DIE_AT=<call>` (the child exits mid-run). Effects
-are checked (refs on the remote, PR states, facts, tags, calls); wording only where the spec fixes it. Every test fails today.
+Spec: `github-merge-train.md` (steps and safety named by number); parts: `github-merge-train-parts.md`. Every test uses a
+fake `gh` (`test/helpers/fake-gh.js`, run through `TRICKSTER_GH`), never the real one or `codex`, and a real git fixture
+with a bare remote (`test/helpers/merge-train.js`, config `prGate.ci: "github"`). Each test sets a temp HOME and a temp
+`<state>` (a space and a non-ASCII letter in the path); the state file is asserted under that temp state. Every child
+the test starts is stopped. Effects are checked (refs on the remote, PR states, facts, tags, calls, exit codes); wording
+only where the spec fixes it. Every test fails today.
 
-`J` = `test/journeys/github-merge-train.test.js` (new: the existing journey files are near 260 lines).
-`R` = `test/merge-train.test.js` (rules, no process).
+The fake `gh` gains (each a `FAKE_GH_*` hook, as the existing ones):
+- a check result per PR number (red, cancelled, pending, missing: by a marked file in the PR's head tree, or a table);
+  a run with its own `headSha`, creation time, workflow name and repo link.
+- `pr create --draft` of the train PR with `refs/pull/<n>/head`; `pr ready`; `pr merge` of a draft refuses.
+- `AFTER_PUSH=<script>`: runs once after the train push (moves the base, pushes a member head, pushes to the train
+  branch, merges or closes a member or the train PR by hand, creates a branch or PR first).
+- `AFTER_READY=<script>`: runs once between `pr ready` and `pr merge` (the open window).
+- `MERGE_FAIL_AFTER=1`: `pr merge` exits non-zero after the fake merged; `MERGE_UNREADABLE`: `pr view` then fails.
+- `TAG_REFUSE`: the tag POST answers 422. `DIE_AT=<call>`: the child exits mid-run.
+The existing hooks stay (`FAKE_GH_MERGE_REFUSE`, `FAKE_GH_FOREIGN_AFTER`, `FAKE_GH_FOLLOW`).
 
-1. J: 3 ready PRs, green: one `trickster-train/*` branch pushed, one CI wait, one merge of the train PR with the tip as
-   `--match-head-commit`; 3 `merged` facts with `train: 3` and `via`; no member branch and not the base pushed; the train
-   branch deleted; the "not available yet" refusal is gone; exit 0.
-2. J: dev channel: one `Version` commit on the tip, both version files carry it, one tag `v<v>` on the train PR's merge
-   commit, never moved; no Version commit on any member branch.
-3. J: no ready PR: `Train: no PR is ready`, exit 0, nothing pushed; `--max 2` takes 2 of 3.
-4. J: left out, each its own case: a PR touching `.github/**`; touching `trickster.config.json`; a fork PR (its commits
-   are not on the remote); a protected head; a head named `trickster-train/x` (also R: `ready` refuses it). The others merge.
-5. J: a PR conflicting with the base or an earlier member, and a PR changing nothing: `redPr` (fact, needs-you line); the rest merge.
-6. J: red check on the train PR (marked file in PR #2 of 4): halves pushed one at a time, each its own PR; the red
-   PRs and branches closed and deleted; PR #2 gets the `red` fact, needs-you line and comment; the other 3 merge as green
-   halves; CI waits at most 2N-1; one tag.
-7. J: the tip audit red: split before any push (no `trickster-train/*` ref ever on the remote).
-8. J: the safety refusals, each: required check pending, missing, red, a non-`trickster-ci` run, a run of another repo,
-   the head moved after the check: no `pr merge` call, train PR closed, branch deleted, exit 1.
-9. J: the base moved after the push: the group is rebuilt on the new base (new branch, new CI), the old PR closed. A member
-   pushed meanwhile leaves, the rest rebuild; its old head never merges.
-10. J: GitHub refuses the merge (`FAKE_GH_MERGE_REFUSE`): the error names the train PR; cleanup (11) done; no fact, no tag.
-11. J: the merged tree differs from the tip (`FAKE_GH_FOREIGN_AFTER`): facts written, no tag, one line saying so.
-12. J: a member still open after the train merge is closed with a comment naming the train PR; one already merged is left alone.
-13. J: killed after the push (`FAKE_GH_DIE_AT=checks`): state file and branch remain; the next `merge --train` closes the
-    train PR, deletes the branch, removes the file, then runs normally; no lock left.
-14. J: killed after the merge, before the tag: the next run tags once, writes the missing facts (none doubled), deletes the branch.
-15. J: a `trickster-train/*` branch with no state file, and a corrupt state file: nothing deleted, one needs-you line each.
-16. J: Away on: `merge --train` merges a group on this route; `merge <pr>` is still refused.
-17. J: a second `merge --train` while one runs gets the existing "a merge is running" refusal; the lock is free after each case.
-18. R: the branch name is `trickster-train/<pid>-<n>` and nothing from a PR's title, branch or body (a hostile title
-    gives the same name); the recover decision table (dead pid x PR open/merged/closed x tag present/absent).
-19. Unchanged, run as they are: `test/journeys/merge-train.test.js`, `merge-train-split.test.js`, `test/ci-route-merge.test.js`
-    (single `merge <pr>`, the local train).
+`J1` = `test/journeys/github-merge-train.test.js` (new, Part 1). `J2` = `test/journeys/github-merge-train-recover.test.js`
+(new, Part 2). `R` = `test/merge-train.test.js` (rules, no process; exists). Both new files join the `merge` lane in
+`trickster.config.json` (`command` and `files`).
+
+## Part 1: the run
+1. J1: 3 ready PRs, green: one `trickster-train/*` branch pushed, the train PR opened draft then made ready, one CI
+   wait, one merge of it with the tip as `--match-head-commit`; 3 `merged` facts with `train: 3`, `via: "github-train"`
+   and the merge sha; no member branch and not the base pushed; the branch deleted; the state file gone; exit 0.
+2. J1: dev channel: one `Version` commit on the tip touching exactly the two version files (a tip with a third file
+   fails); one tag `v<v>` on the train PR's merge commit; no Version commit on any member branch.
+3. J1: no ready PR: `Train: no PR is ready`, exit 0, nothing pushed; `--max 2` takes 2 of 3; a left-out PR takes no `--max`
+   slot (4 PRs, one a draft, `--max 2`: 2 merge).
+4. J1: left out, each its own case, one wording `PR #n left the train: <why>`, no fact, the others merge: `.github/**`;
+   `trickster.config.json`; a fork PR; a protected head; a draft; heads `trickster-train/x` and `Trickster-Train/x`.
+5. J1: a PR conflicting with the base or an earlier member, and a PR changing nothing: `redPr` (red fact, needs-you
+   line), each takes a `--max` slot; the rest merge.
+6. J1: red check on the train PR (marked file in PR #2 of 4): halves pushed one at a time, each its own branch and PR;
+   red PRs and branches closed and deleted; PR #2 gets the `red` fact, needs-you line and PR comment naming the check
+   (`lane`); the other 3 merge as green halves; at most 2N-1 CI waits; one tag; exit 0. A cancelled run splits too.
+7. J1: the tip audit red: split before any push (no `trickster-train/*` ref ever on the remote).
+8. J1: the other `waitChecks` throws, each: required check pending until timeout, missing, a non-`trickster-ci` run, a run
+   of another repo, the head moved after the check, CONFLICTING: no split, no `pr merge` call, train PR closed, branch
+   deleted, file removed, exit 1. None of them is reported red (a plain throw has no `.red`; R: the red throw has it).
+9. J1: the run's `headSha` is not the tip, or the run is older than the push: refused as in 8.
+10. J1: dir-rename fixture (the base renamed `ci/` to `.github/workflows/` after a member forked; the member adds
+    `ci/evil.yml`): the tip diff holds `.github`: nothing pushed, a needs-you line, exit 1. Same for a root rename of the config.
+11. J1: the base moved after the push (`AFTER_PUSH`): rebuilt on the new base (new branch, new PR, new CI), the old PR
+    closed and its branch deleted; no push ever targets an existing `trickster-train/*` ref (the push log). A member
+    pushed meanwhile leaves, the rest rebuild; its old head never merges.
+12. J1: the rebuild cap: the base moves 3 times: after 2 rebuilds exit 1 "base keeps moving: run again", nothing left.
+13. J1: a member merged by hand, and one closed by hand, during the wait: dropped silently at the re-read, no fact, the
+    rest rebuild and merge.
+14. J1: the open window: the base moves between `pr ready` and `pr merge` (`AFTER_READY`): the merge happens, the tree
+    differs: exit 1, `Needs you: <base> holds an untested merge`, no tag, no fact, no split, no rebuild, no green line.
+15. J1: `gh pr merge` refused (`FAKE_GH_MERGE_REFUSE`): the error names the train PR; cleanup done; no fact, no tag.
+16. J1: `pr merge` exits non-zero after the fake merged (`MERGE_FAIL_AFTER`): the PR is re-read, facts and tag written
+    once, exit 0. The PR state unreadable (`MERGE_UNREADABLE`): state file and branch kept, exit 1, nothing closed.
+17. J1: a member still open after the merge with its head in the merge: closed with the fixed comment; one already merged
+    is left alone; a member pushed after the re-read (`AFTER_READY`): comment only, left open, no `merged` fact for it, a
+    needs-you line, its new head not merged.
+18. J1: the tag POST refused (`TAG_REFUSE`, 422): merge and facts kept, no second tag, the `tagMerge` line, exit 1.
+19. J1: the push path: branch name `trickster-train/<pid>-<8 hex>`; the push is the expect-absent lease (assert the
+    refspec, no `+`); a branch of that name made first (an ancestor of the tip): the push is refused, nothing reused,
+    their branch survives, file removed, exit 1. A second machine (the branch made after our state file): same.
+20. J1: an open foreign PR from a same-named branch, or a created PR whose head is not the tip: refused, only our branch
+    deleted, nothing foreign closed. Someone pushes to the train branch after our push: refused, their commit survives.
+21. J1: the state file is written before the push with `pr: null`, and rewritten with the number after `pr create`
+    (read it at the hook `AFTER_PUSH`).
+22. J1: Away on: `merge --train` merges a group on this route; `merge <pr>` is still refused. Away's time up unseen: the
+    train is refused like a single merge (exit 1, nothing pushed).
+23. J1: a second `merge --train` while one runs gets "a merge is running"; the lock is free after each case; the run
+    record (In flight) and a `runs.jsonl` row exist for a green and a red train.
+24. J1: a hand-run `merge <train PR>` (head `trickster-train/*`) is refused by `ready`.
+25. J1: no PR text anywhere: a hostile title, branch and body (newline, `--delete`) give the same branch name, a title
+    and body of numbers only, fixed comments.
+26. J1: a member pushed between `pr list` and `build`: the head `ready` judged is built, or the member leaves at 7;
+    never the new head.
+27. Unchanged, run as they are (no edit): `test/journeys/merge-train.test.js`,
+    `merge-train-split.test.js`, `test/ci-route-merge.test.js` (single `merge <pr>`, the local train), and the
+    `waitChecks` readers `test/required-ci-run-readers.test.js`.
+28. R: `ready(approved)`: approved at H0, head H1 -> refused (also the local train and `merge <pr>`); a PR linked to
+    an approved story by branch name, none at its head -> refused; `settleAtHead` writes one at H1 when verdicts stand.
+29. R: the branch-name function (no PR text; case-insensitive prefix refusal); `waitChecks` throws `.red = {lane}` for
+    red only; the Version commit diff assert; `stands` is exported and ignores a forced fact.
+
+## Part 2: recovery (step 12)
+30. J2: killed after the push (`DIE_AT`): file and branch remain, no lock; the next `merge --train` closes the train PR
+    with a comment, deletes the branch (lease), removes the file, then runs normally. The child is stopped.
+31. J2: killed before the push, `pr: null`, branch absent: the file is removed. Killed after the push, `pr: null`, branch
+    at the tip: the branch is deleted, the file removed. Branch elsewhere: nothing deleted, a needs-you line, file kept.
+32. J2: PR CLOSED not merged: branch deleted, file removed. PR MERGED, tree equals the tip, tag missing: tagged once,
+    missing facts written (none doubled), branch deleted. Tag present: kept, not moved.
+33. J2: hand-merged train PR with a red check (tree differs, or a member head not in the merge): no tag, no facts,
+    needs-you line "train PR #n was merged without the train's own gate", branch deleted, file removed.
+34. J2: validation, each: a file naming `main`; a branch off the pattern; a PR that is not ours (head or base wrong); a
+    bad `version`; a `tip` that is not 40 hex; unreadable JSON: nothing closed or deleted, one needs-you line, file kept.
+35. J2: the branch has an extra commit after our push: the lease refuses the delete, their commit survives, a needs-you line.
+36. J2: a `trickster-train/*` branch with no state file: never deleted, one needs-you line.
+37. R: the recover decision table (state file valid or not x `pr` null/set x PR open/closed/merged x tag present/absent
+    x tree equal or not).
