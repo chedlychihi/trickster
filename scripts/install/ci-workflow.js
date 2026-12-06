@@ -25,13 +25,14 @@ function currentPin(root, config) {
 }
 
 /** Historical pins need only their saved commit, including pins superseded by a dev update. No tags are resolved. */
-function savedPins(root, config) {
+function savedPinList(root, config) {
   const pkg = pkgOf(root, config);
   let names;
   try { names = fs.readdirSync(pkg); } catch (error) { throw new Error(`saved pins could not be read: ${error.message}`); }
   return names.filter((name) => name.startsWith("v") && name.endsWith(".json") && VERSION.test(name.slice(1, -5)))
-    .map((name) => json(path.join(pkg, name)).commit).filter((commit) => SHA.test(commit));
+    .map((name) => ({ version: name.slice(1, -5), commit: json(path.join(pkg, name)).commit })).filter((one) => SHA.test(one.commit));
 }
+const savedPins = (root, config) => savedPinList(root, config).map((one) => one.commit);
 
 /** Probe the canonical public URL without credential helpers or an interactive prompt; local mirrors work too. */
 function publiclyReadable(root) {
@@ -108,4 +109,4 @@ jobs:
 `;
 }
 
-module.exports = { FLOW, generate, currentPin, savedPins, publiclyReadable };
+module.exports = { FLOW, generate, currentPin, savedPins, savedPinList, publiclyReadable };
