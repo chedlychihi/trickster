@@ -13,7 +13,7 @@ const OTHERS = ["spec-reviewer", "test-writer", "builder", "codex"];
 const ROLES = [...REVIEWERS, ...OTHERS];
 const CARD = (id, branch = "feature/x") => `Job card on story #${id}, branch ${branch}. Read it with: trickster story card show ${id}`;
 const LINE = 'start its brief with "Job card on story #<id>, branch <b>"';
-const REVIEW = {}; // `review.reviewers` is no config key today (the schema refuses `review`): the project's own reviewer is covered by the gatedRoles unit test only
+const REVIEW = {}; // the project's own reviewer role (`review.reviewers`) is covered by the gatedRoles unit test only
 
 /** a project with `n` open docs stories (#1, #2, …); no own reviewer role (see REVIEW) */
 function world(t, { n = 2, config = REVIEW } = {}) {
@@ -160,8 +160,8 @@ test("11b: a list that cannot be read (its path is a folder): the start passes, 
   assert.ok(folder.facts().some((one) => one.kind === "hook-failed"), "a hook-failed fact");
 });
 
-test("12: a project that holds no story and no facts gates nothing: every role passes with no refusal and no context line", (t) => {
-  const p = intake(t, { story: false, config: REVIEW });
+test("12: a list with no story and no facts: the other gated roles and a builder with testsFirst [] pass; a builder with testsFirst set is still refused", (t) => {
+  const p = intake(t, { story: false, config: { prGate: { testsFirst: [] } } });
   for (const role of ROLES) {
     for (const prompt of ["no story named", "compare #1 with #2"]) {
       const done = start(p, role, prompt);
@@ -170,4 +170,13 @@ test("12: a project that holds no story and no facts gates nothing: every role p
       assert.doesNotMatch(done.stderr, /Blocked/);
     }
   }
+  const safe = intake(t, { story: false, config: { prGate: { testsFirst: ["feature"] } } });
+  for (const role of ROLES.filter((one) => !["builder", "codex"].includes(one)) // codex is refused like a builder today (BUILDS): not pinned here) {
+    const done = start(safe, role, "no story named");
+    assert.equal(done.status, 0, `${role}: ${done.stderr}`);
+    assert.equal(done.stdout.trim(), "", `${role}: no context line`);
+  }
+  const builder = start(safe, "builder", "Build the cart, no story named.");
+  assert.equal(builder.status, 2, builder.stderr);
+  assert.match(builder.stderr, /^Blocked: a builder start names no story/m);
 });
