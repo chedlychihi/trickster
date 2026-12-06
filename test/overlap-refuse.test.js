@@ -1,0 +1,81 @@
+// Story #742 (docs/specs/parallel-builds.md, Test plan rows 1, 2, 3, 13): the start check of `story card save` and
+// `story card brief` refuses a file another in-flight story declares (planner.overlap default "refuse"), names the
+// `--parent` offer, and follows planner.overlapGranularity, planner.overlap=warn and planner.groupSmall. Each row fails
+// today because the check only warns (exit 0) and the planner.* keys are unknown to the config schema.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { parallel } = require("./helpers/parallel-builds");
+const { cardText } = require("./helpers/planner-specs");
+const Cards = require("../scripts/story/cards");
+
+const T = { timeout: 120000 };
+/** story #1 declares `files`; story #2 is the one that starts. Both have cards only (no branch needed) */
+function pair(t, extra, ...files) {
+  const p = parallel(t, extra);
+  p.story({ files });
+  p.story();
+  return p;
+}
+const REFUSED = (file) => new RegExp(`refused: #1 declares ${file.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}; put #2 on its branch: trickster story set 2 --parent 1`);
+
+test("row 1: card save of a story whose file another story declares is refused (exit 1) naming story, file and --parent", T, (t) => {
+  const p = pair(t, {}, "src/shared é.js", "src/own.js");
+  const run = p.save(2, "src/shared é.js");
+  assert.equal(run.status, 1, p.say(run));
+  assert.match(run.stderr, REFUSED("src/shared é.js"));
+  assert.equal(p.store.hasCard(2), false, "a refused start saves nothing");
+});
+
+test("row 1: card brief of the second story is refused the same way", T, (t) => {
+  const p = pair(t, {}, "src/a.js");
+  Cards.saveCard(p.store.dir, 2, cardText("src/a.js"), { for: "either", now: Date.now() });
+  const run = p.run("story", ["card", "brief", "2"]);
+  assert.equal(run.status, 1, p.say(run));
+  assert.match(run.stderr, REFUSED("src/a.js"));
+});
+
+test("row 1 (guard, passes today): a shared file (CHANGELOG.md) and disjoint files do not clash", T, (t) => {
+  const p = pair(t, {}, "CHANGELOG.md", "src/a.js");
+  const run = p.save(2, "CHANGELOG.md", "src/b.js");
+  assert.equal(run.status, 0, p.say(run));
+  assert.doesNotMatch(p.say(run), /refused|Warning/);
+});
+
+test("row 2: planner.overlap=warn prints the same pair as a warning line and exits 0 (the key is unknown today)", T, (t) => {
+  const p = pair(t, { planner: { overlap: "warn" } }, "src/a.js");
+  const run = p.save(2, "src/a.js");
+  assert.equal(run.status, 0, p.say(run));
+  assert.match(run.stderr, /#1 declares src\/a\.js; put #2 on its branch: trickster story set 2 --parent 1/);
+  assert.doesNotMatch(run.stderr, /^refused:/m);
+});
+
+test("row 3: overlapGranularity=folder clashes two different files of one folder (key unknown today)", T, (t) => {
+  const p = pair(t, { planner: { overlapGranularity: "folder" } }, "src/a.js");
+  const run = p.save(2, "src/b.js");
+  assert.equal(run.status, 1, p.say(run));
+  assert.match(run.stderr, /refused: #1 declares /);
+});
+
+test("row 3 (guard, passes today): granularity file (default) does not clash two files of one folder", T, (t) => {
+  const p = pair(t, {}, "src/a.js");
+  const run = p.save(2, "src/b.js");
+  assert.equal(run.status, 0, p.say(run));
+});
+
+test("row 3: under folder a root file clashes only with itself (key unknown today)", T, (t) => {
+  const p = pair(t, { planner: { overlapGranularity: "folder" } }, "notes.txt");
+  const other = p.save(2, "other.txt");
+  assert.equal(other.status, 0, p.say(other));
+  p.story(); // story 3 starts on the same root file
+  const same = p.save(3, "notes.txt");
+  assert.equal(same.status, 1, p.say(same));
+  assert.match(same.stderr, /refused: #1 declares notes\.txt/);
+});
+
+test("row 13: planner.groupSmall=false refuses without the --parent offer (key unknown today)", T, (t) => {
+  const p = pair(t, { planner: { groupSmall: false } }, "src/a.js");
+  const run = p.save(2, "src/a.js");
+  assert.equal(run.status, 1, p.say(run));
+  assert.match(run.stderr, /refused: #1 declares src\/a\.js/);
+  assert.doesNotMatch(run.stderr, /--parent/);
+});
