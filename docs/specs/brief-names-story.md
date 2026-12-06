@@ -86,8 +86,7 @@ Journey brief names story, each start through the real hook script, the list hol
   5. Refused: no id, each gated role → `a <role> start names no story`; a builder with `testsFirst: []` too.
   6. Refused: a Done story, test-writer and builder → `which is Done`; a card-reviewer on it → exit 0 (kept).
   7. Refused: a main story → its sub-stories named; an id not on the list → `not on the story list`.
-  8. Resumed: a reviewer started on #a, stopped, then a tool use with its agent id and no start → agent-resumed
-     on #a; its stop with a valid verdict line records the verdict on #a.
+  8. Resumed: a reviewer of #a, stopped, then a tool use with its agent id → agent-resumed and verdict on #a.
   9. Not gated: explore-cheap, general-purpose (no `subagent_type`), module-reviewer; no id, two ids → exit 0.
   10. Regression: a test-writer, card line plus a parent id, its stop with the fact line → tests-written recorded.
   11. A list file that does not parse, facts naming stories, a gated start → exit 0, the file moved aside, the
