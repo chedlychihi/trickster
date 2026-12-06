@@ -10,7 +10,7 @@ The user picks, rejects and drops. The CLI alone writes `references`, `reference
 
 List: `trickster references list`; for a story, `trickster references list --story <id>`; for an area,
 `trickster references list --area <name>`. A story's area is its parent's title; without a parent it reads only
-the `"*"` picks. Read `docs/references/<name>.md`, Worth taking first, the rest on demand. The list marks stale
+the `"*"` picks. Read `docs/references/<name>.md`, Worth taking first, the rest on demand (probe: rule design-probe). The list marks stale
 dates: older than `referenceMaxAgeDays` (default 180 calendar days; day 180 is fine). Null means not researched.
 
 Suggest: read the story, code and config's `referencesRejected` first. Offer 3-5 candidates with their link and

@@ -10,6 +10,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT, PIN, project, minimalConfig, gitIn } = require("./helpers/project");
+const { commitSpec } = require("./helpers/probe-spec");
 
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts)); // inside each test: one missing module fails its tests only
 const CLI = path.join(ROOT, "bin", "trickster.js");
@@ -64,7 +65,10 @@ function startChain(main) {
 /** A project with one story of each kind given (1, 2, …) and a card file in its folder */
 function withStories(t, kinds, config) {
   const where = project(t, config ? { config } : undefined);
-  for (const kind of kinds) assert.equal(story(where.main, ["add", `A ${kind} story`, "--kind", kind]).status, 0);
+  for (const [at, kind] of kinds.entries()) {
+    assert.equal(story(where.main, ["add", `A ${kind} story`, "--kind", kind]).status, 0);
+    if (kind === "feature") commitSpec(where, at + 1); // a feature card needs its spec on the story's branch (#675)
+  }
   return { ...where, card: writeFile(where.dir, "card.md", CARD) };
 }
 const testsWritten = (cwd, id, branch = "feature/x") => story(cwd, ["fact", String(id), "tests-written", "--force", "test setup: no tool wrote it", "--by", "test-writer", "--data", JSON.stringify({ branch, commit: "abc1234", failing: 3 })]);
@@ -94,7 +98,7 @@ test("card check: a Files path under runtime.protected needs ## Failure modes, e
 });
 
 test("tests first: a card or a brief for a feature story is refused without its tests-written fact, nothing saved", (t) => {
-  const { main, card } = withStories(t, ["feature"]);
+  const { main, card, dir } = withStories(t, ["feature"]);
   startChain(main);
   const saved = story(main, ["card", "save", "1", card]);
   assert.equal(saved.status, 1, saved.stdout);
@@ -104,6 +108,7 @@ test("tests first: a card or a brief for a feature story is refused without its 
   assert.equal(brief.status, 1);
   assert.match(brief.stderr, /#1 has no tests-written fact/);
   assert.equal(testsWritten(main, 1).status, 0);
+  commitSpec({ dir, main }, 1, { branch: "feature/x" }); // the fact names feature/x: the card's spec is read there (#675)
   assert.equal(story(main, ["card", "save", "1", card]).status, 0);
   assert.match(story(main, ["card", "show", "1"]).stdout, /## Problem\nThe cart page is missing\./);
   const ok = story(main, ["card", "brief", "1"]);

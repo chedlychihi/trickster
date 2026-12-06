@@ -11,7 +11,7 @@ const { readSession } = require("./handoffs");
 const { scanText } = require("../checks/secrets");
 
 const SIGNALS = ["red-check", "red-ship", "merge-gate", "merge-conflict", "forced-fact", "failed-command", "fact-line", "brief-refused",
-  "blocked-tool", "review-round", "round-cap", "correction"];
+  "blocked-tool", "review-round", "round-cap", "correction", "probe-missing"];
 const CLIP = 300;
 const HOOK_LOCK_MS = 2000;
 const TITLE = "[Retro] Session problems";

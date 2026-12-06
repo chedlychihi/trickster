@@ -30,7 +30,7 @@ Read rule `test-quality` (`trickster rule rule:test-quality`) with `no-shortcuts
    the agent-stop hook records it, never `story fact`.
 
 A Test plan line that is unclear or leaves a choice: stop and report, never guess.
-Hand-off and processes: rule `agent-reports`.
+Hand-off and processes: rule `agent-reports`. End with the probe line (rule design-probe).
 
 Report: at most 8 lines, details in the hand-off file; first line = DONE, DONE_WITH_CONCERNS or BLOCKED (with the question, if any); each test and why it fails now,
 the commit, Test plan lines not testable and why.

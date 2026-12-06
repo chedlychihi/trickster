@@ -9,6 +9,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { gitIn } = require("../helpers/project");
+const { commitSpec } = require("../helpers/probe-spec");
 const { shipping } = require("../helpers/ship");
 const { reviewing } = require("../helpers/review-hook");
 
@@ -22,6 +23,7 @@ function setup(t) {
   const p = reviewing(shipping(t));
   p.story = (...args) => p.run("story", args, { cwd: p.main });
   assert.equal(p.story("add", "Cart é", "--kind", "feature").status, 0);
+  commitSpec(p, 1); // a feature card needs its spec on the story's branch (#675)
   p.card = (file, extra) => { const target = path.join(p.dir, "card.md"); fs.writeFileSync(target, cardOf(file, extra)); return target; };
   p.head = () => gitIn(p.wt, "rev-parse", "HEAD").trim();
   p.builder = (report) => {
@@ -44,6 +46,7 @@ test("a normal-route feature story's card and brief need no tests-written fact, 
 test("a risky story keeps the gate and the full chain: no brief before tests-written, then the brief names every role", T, (t) => {
   const p = setup(t);
   assert.equal(p.story("fact", "1", "tests-written", "--force", "test setup: no tool wrote it", "--by", "test-writer", "--data", JSON.stringify({ branch: "feature/x", commit: "abc1234", failing: 2 })).status, 0);
+  commitSpec(p, 1, { branch: "feature/x" }); // the fact names feature/x: the card's spec is read there (#675)
   const saved = p.story("card", "save", "1", p.card("scripts/git-guard.js", FIRST_RUN));
   assert.equal(saved.status, 0, saved.stdout + saved.stderr);
   const brief = p.story("card", "brief", "1");

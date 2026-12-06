@@ -39,10 +39,11 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     if (!rest[0] || rest[0].startsWith("--")) return fail('Usage: story idea "<text>" [--main <id>]');
     const ref = option("--main") === undefined ? {} : id(option("--main"));
     if (ref.error) return fail(ref.error);
+    if (rest.includes("--probe") && option("--from") === undefined) return fail("--probe needs --from <id>");
     const from = option("--from") === undefined ? {} : id(option("--from"));
     if (from.error) return fail(from.error);
     if (from.id && S.find(store.read(), from.id).error) return fail(`No story #${from.id}`);
-    return mutate((list) => Inbox.idea(list, rest[0], { ...options, main: ref.id, from: from.id }));
+    return mutate((list) => Inbox.idea(list, rest[0], { ...options, main: ref.id, from: from.id, probe: rest.includes("--probe") }));
   }
   const [storyRef, step] = String(rest[0] || "").split(".");
   if (String(rest[0] || "").split(".").length > 2 || (step !== undefined && (!["resolve", "answer"].includes(command) || !/^\d+$/.test(step)))) return fail("Resolve needs <id>[.<step>]; other commands need a story id");
