@@ -78,7 +78,8 @@ const SCHEMA = obj({
   lanes: list(obj(LANE, ["name", "command", "files"])),
   fallbackLane: str,
   releaseRunsAll: bool,
-  heavySlots: int(1, 8), // how many heavy jobs run at once (1 in Light mode), #438 Fix 9a
+  heavySlots: int(1, 8), // the most heavy jobs at once (1 in Light mode or under load), #438 Fix 9a
+  load: obj({ minUsablePercent: int(0, 100), maxBusyPercent: int(1, 100), timeoutFactor: int(1, 10) }), // #714: when the machine counts as loaded
   env: obj({ pass: list(rule(str, (value) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(value), "must be an environment variable name")) }),
   ui: obj({ screenshotLane: obj({ command: str, url: str, pages: { type: "custom", check: require("./config-pages").errors } }, ["command", "url"]), lookStep: bool, uxReviewer: bool, browser: str,
     reference: obj({ url: httpUrl, pages: list(str) }, ["url"]), files: list(str), tokens: rule(str, (value) => isInside(value) && /\.(css|js|cjs)$/.test(value), "must be a .css, .js or .cjs file path inside the repository") }),
@@ -171,6 +172,7 @@ const DEFAULTS = {
   fallbackLane: null,
   releaseRunsAll: true,
   heavySlots: 2,
+  load: { minUsablePercent: 50, maxBusyPercent: 50, timeoutFactor: 3 },
   env: { pass: [] },
   ui: null, // no UI: no screenshot lane, no look step
   runtime: { shortTemp: false, paths: [], protected: [], docsMap: {}, scanRoots: [] },

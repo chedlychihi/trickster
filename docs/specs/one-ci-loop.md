@@ -8,8 +8,8 @@ passes, so CI keeps one Ubuntu run and the local `trickster check` covers Window
 
 - 05-12 (#672): replaced. `.github/workflows/trickster-ci.yml` (generated) runs `ubuntu-latest` and `windows-latest`;
   this repo's `prGate.requiredChecks` is `["check (ubuntu-latest)"]`. Windows is not a gate: its run is not waited
-  for, a finished red run blocks, nothing checks a local Windows run (#673). `test.yml` (Ubuntu only, the old required
-  `["test (ubuntu-latest)"]`) stays until a follow-up removes it.
+  for, a finished red run blocks, nothing checks a local Windows run (#673). The legacy `test.yml` (Ubuntu only, the old required
+  `["test (ubuntu-latest)"]`) was removed in #722.
 - New optional config key `runtime.shortTemp` (boolean, default false). On win32, when true,
   `trickster check`'s lanes (and its custom local check) run with `TEMP` and `TMP` set to the 8.3 short form of the temp
   folder, read through `cmd /d /s /c for %A in ("<dir>") do @echo %~sA` (an argument array, no shell string). A folder
@@ -32,7 +32,7 @@ only the names are compared; this also tightens the lane reuse). Such a head car
    parent counts (`verdictAt` on the head, else on `versionParent`). Two steps back never count.
 3. **Reviewer head.** `headOf` (`scripts/hooks/review-gate.js`) reads `refs/heads/<branch>` and
    `refs/remotes/origin/<branch>`; when one is an ancestor of the other, the newer one is the head. Unrelated refs
-   keep the local one. The merge's pushed version commit is then the head a verify pass is recorded on.
+   keep the local one. The merge's pushed version commit is then the head a verify pass is recorded on. (The start of a reviewer asks no green since #715: docs/specs/reviews-beside-check.md.)
 4. **Train.** Right before each `mergePr`, the train reads the PR's checks once more and refuses on the same rule as
    `merge.js` (`refusal(..., { anyRed: true })`); the PR leaves the train, named and red, and the later members are rebuilt and gated again.
 5. `docs/specs/ship-merge.md`: "this repo's CI runs only by hand since 28-11" becomes "CI runs Ubuntu on every PR

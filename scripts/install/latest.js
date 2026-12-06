@@ -12,7 +12,7 @@ const { readJson, withLock, lockFolder } = require("../lib/artifacts");
 const { pidAlive } = require("../lib/parent-watch");
 const { trustDir } = require("../lib/main-checkout");
 const { CONFIG_FILE } = require("../lib/config");
-const { newestFor } = require("../lib/dev-version");
+const { newestFor, compareVersions } = require("../lib/dev-version");
 const { defaultSource, checkSource, listTags } = require("./source");
 const { updateFromChat } = require("./plugin-update");
 
@@ -64,6 +64,11 @@ function afterMerge(root, { version, base, out = console.log }) {
   const ran = locked(main, () => {
     const pulled = git(main, "pull", "--ff-only", "--quiet");
     if (pulled.error || pulled.status !== 0) return skip(`git pull --ff-only failed in the main checkout (${lastLine(pulled)})`);
+    const raw = readJson(path.join(main, CONFIG_FILE), null, { warn: () => {} });
+    const pin = raw?.channel === "dev" ? devVersion(path.join(main, raw.state?.dir ?? ".trickster")) : raw?.trickster;
+    let newer;
+    try { newer = !pin || compareVersions(version, pin) > 0; } catch { newer = true; /* a pin that is no version: the update decides */ }
+    if (!newer) return skip(`trickster ${version} is not newer than this clone's pin ${pin}: the pin never moves back`);
     const code = updateFromChat(main, { version, out });
     out(code === 0 ? `Updated this clone to ${version}: type /reload-plugins` : `Update of this clone to ${version} failed: run /trickster:update`);
     return 0;

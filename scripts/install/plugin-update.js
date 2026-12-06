@@ -87,7 +87,7 @@ function defaultUpdate(cwd, { version, home, out }) {
   const bin = path.join(home, ".claude", "plugins", "cache", "trickster", "trickster", version, "bin", "trickster.js");
   if (!fs.existsSync(bin)) { out(`trickster update: the plugin v${version} is not in ${path.dirname(path.dirname(bin))}: reload plugins, then run /trickster:update again`); return 1; }
   // HELD: this process may hold the update lock for it (latest.js); update.js lets only its own child through
-  const ran = spawnSync(process.execPath, [bin, "update"], { cwd, stdio: "inherit", windowsHide: true, env: { ...process.env, TRICKSTER_UPDATE_HELD: String(process.pid) } });
+  const ran = spawnSync(process.execPath, [bin, "update", "--to", version], { cwd, stdio: "inherit", windowsHide: true, env: { ...process.env, TRICKSTER_UPDATE_HELD: String(process.pid) } });
   return ran.status ?? 1;
 }
 

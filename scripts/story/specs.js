@@ -79,8 +79,9 @@ const firstLine = (text) => String(text ?? "").trim().split("\n")[0].trim();
  * `.note` the "Specs not read" reason. git(args, { cwd, timeout }) like spawnSync; one for-each-ref, one grep per ref,
  * one show per spec, cached for the run only; the first timeout or failure to run git ends the reads (cards only).
  */
-function specSources(store, items, { git = runGit } = {}) {
+function specSources(store, items, { git = runGit, budgetMs = null } = {}) {
   const config = store.config || {};
+  const deadline = budgetMs === null ? Infinity : Date.now() + budgetMs; // one deadline across the git calls (#698)
   const cwd = fs.realpathSync.native(store.root);
   const clone = typeof store.clone === "function" ? store.clone() : null;
   const found = new Map();
@@ -88,7 +89,8 @@ function specSources(store, items, { git = runGit } = {}) {
   const stop = (reason) => { stopped = true; found.note = reason || "git failed"; return null; };
   const call = (args) => {
     if (stopped) return null;
-    const done = git(["-c", "core.quotepath=off", ...args], { cwd, timeout: TIMEOUT });
+    if (Date.now() >= deadline) return stop("spec budget ran out");
+    const done = git(["-c", "core.quotepath=off", ...args], { cwd, timeout: Math.min(TIMEOUT, Math.max(1, deadline - Date.now())) });
     if (done.error) return stop(done.error.code === "ETIMEDOUT" ? `git timed out after ${TIMEOUT / 1000} s` : firstLine(done.error.message));
     return done;
   };

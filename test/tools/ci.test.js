@@ -27,6 +27,13 @@ test("the CI workflow runs trickster check on every PR, by hand and nightly, on 
   assert.match(yml, /permissions:\s*\r?\n\s*contents:\s*read/, "read-only token");
 });
 
+test("the legacy test workflow is gone: trickster-ci.yml is the only workflow that runs on pull requests", () => {
+  const dir = path.join(ROOT, ".github", "workflows");
+  assert.ok(!fs.existsSync(path.join(dir, "test.yml")), ".github/workflows/test.yml must not exist");
+  const onPr = fs.readdirSync(dir).filter((f) => /\.ya?ml$/.test(f) && /^\s*pull_request:/m.test(fs.readFileSync(path.join(dir, f), "utf8")));
+  assert.deepEqual(onPr, ["trickster-ci.yml"]);
+});
+
 test("a new run cancels the one it replaces", () => {
   const yml = fs.readFileSync(FILE, "utf8");
   assert.match(yml, /concurrency:\s*\r?\n\s*group:.*github\.ref[\s\S]*cancel-in-progress:\s*true/);

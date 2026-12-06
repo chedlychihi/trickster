@@ -1,6 +1,6 @@
 // Feature-tests gate: a branch changing code has its tests written first and changed too.
 const { needsTests, testsWrittenOf } = require("../story/cards");
-const { slash, under, matches, git, names } = require("./files");
+const { slash, under, matches, git, gitWith, names } = require("./files");
 const { remoteBase } = require("../lib/branches");
 
 /** Test-side, never code: a top-level test/ or tests/ file (fixtures, helpers) or a test source; never under .claude/ or a runtime path */
@@ -80,17 +80,18 @@ function checkFeatureTests({ story, config, commits, fact, factCommit, branch, n
 }
 
 /** origin/<base> first (a local base branch is often stale), then the local one; neither: a named error */
-function baseRef(root, base) {
+function baseRef(root, base, run = git) {
   for (const ref of [remoteBase(base), `refs/heads/${base}`]) {
-    try { git(root, "rev-parse", "--verify", "--quiet", `${ref}^{commit}`); return ref; } catch { /* try the next */ }
+    try { run(root, "rev-parse", "--verify", "--quiet", `${ref}^{commit}`); return ref; } catch { /* try the next */ }
   }
   throw new Error(`base branch not found: neither origin/${base} nor ${base} exists here (git fetch, or set branches.base)`);
 }
 
 /** The branch's own commits since its fork from the base, oldest first (checkFeatureTests' shape) */
-function branchCommits(root, store, branch) {
+function branchCommits(root, store, branch, { timeout } = {}) {
   if (branch.startsWith("-") || !/^[\w./-]+$/.test(branch)) throw new Error("invalid story branch");
-  const base = baseRef(root, store.config.branches.base);
+  const git = gitWith(timeout); // every read bound by `timeout` (none: unbounded)
+  const base = baseRef(root, store.config.branches.base, git);
   const fork = git(root, "merge-base", base, branch).trim();
   const inBase = (hash) => { try { git(root, "merge-base", "--is-ancestor", hash, base); return true; } catch { return false; } };
   // The branch's own line: a base sync merge's second parent is the base's history, not this branch's work.

@@ -11,7 +11,7 @@ const lineOf = ({ name, why, knobs }) =>
 /** check --light and ship: the branch's own diff (`files()` may throw: unread), the base's config (null when unread, offline included) */
 function printAt(ctx, { base, story: id, files }) {
   let config = null, list = null;
-  try { config = baseGate(ctx.root, base, { quick: true }).config; } catch { /* unread base: strict from the code's defaults */ }
+  try { config = baseGate(ctx.root, base, { timeout: 5000 }).config; } catch { /* unread base: strict from the code's defaults */ }
   try { list = files(); } catch { /* unread diff: strict */ }
   const { story } = linkedStory(ctx.root, ctx.config, { id, branch: ctx.branch });
   const profile = profileAt(ctx, { config, story, files: list });

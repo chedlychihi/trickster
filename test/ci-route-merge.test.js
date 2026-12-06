@@ -181,8 +181,8 @@ test("merge on github: a generated workflow and untouched base matrix names or r
 
 // --- value 5: the dev channel ------------------------------------------------------------------------------------
 /** A dev-channel project on the github route with PR #1 green at its head; the Version commit's checks start pending */
-function dev(t, on) {
-  const p = train(t, [{}], { dev: true, prGate: GITHUB, base: flowFiles() });
+function dev(t, on, pr = {}) {
+  const p = train(t, [pr], { dev: true, prGate: GITHUB, base: flowFiles() });
   savedPin(p.main);
   Object.assign(p.env, publicEnv());
   put(p.dir, "github.json.statuses", "{}");
@@ -220,4 +220,19 @@ test("dev merge on github: the old head's green never counts for the version com
   assert.equal(result.status, 1, p.say(result));
   assert.match(p.say(result), /CI still running after 3 min/);
   assert.deepEqual(p.states(), { 1: "OPEN" });
+});
+
+// #733 (docs/specs/version-only-second-gate.md): the fallback keeps no lane evidence, so a lane that runs on the PR head
+// and again on the Version commit runs twice; the dev channel gates once, on the Version commit
+test("dev merge on the fallback: a PR touching the workflows runs each lane once, in one gate, on the Version commit", slow, (t) => {
+  const p = dev(t, undefined, { files: { ".github/workflows/x.yml": OTHER, "A/pr1.txt": "change 1\n" } });
+  fs.writeFileSync(`${p.file}.version-green`, ""); // the fallback demands no required check, an other pending one is not waited for
+  const result = p.merge();
+  assert.equal(result.status, 0, p.say(result));
+  assert.deepEqual(p.states(), { 1: "MERGED" });
+  const ran = p.ran().sort();
+  assert.ok(ran.length > 0, "localGate ran");
+  assert.deepEqual(ran, [...new Set(ran)], "no lane ran twice");
+  assert.equal((result.stdout.match(/^Merge gate: PR #\d+ at /gm) || []).length, 1, "one gate line");
+  assert.match(p.remoteGit("log", "-1", "--format=%s", p.merges()[0].head), /^Version /);
 });

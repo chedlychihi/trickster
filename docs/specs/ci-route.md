@@ -32,7 +32,7 @@ recommended); spec review round 1 (10 findings) and the security spec pass (18) 
      change to them): the PR's diff, `--no-renames -z` against the merge-base (both paths of a rename or delete count),
      touches `.github/**` (case-insensitive) or `trickster.config.json`; or the diff cannot be computed (shallow,
      missing ref): never CI then. A fallback PR is
-     certified by `localGate` alone: its required checks are not demanded; a
+     certified by `localGate` alone (which reuses this clone's saved greens as on the local route, #737): its required checks are not demanded; a
      red check of any kind still blocks; a generated run outside the base's list does not (`required-ci-run.md`, A4). package.json scripts, test
      helpers and lane scripts are not in the list: the local gate already ran the base's lane commands on the head's tree.
    - The base's workflow is checked: `.github/workflows/trickster-ci.yml` on the base must equal the file the
@@ -76,7 +76,7 @@ recommended); spec review round 1 (10 findings) and the security spec pass (18) 
    `check (ubuntu-latest)` and `check (windows-latest)`. On `pull_request` (never `pull_request_target`) and
    `workflow_dispatch`; `permissions: contents: read` only (never `statuses: write`, `checks: write` or a PAT); no
    `secrets.` reference; `timeout-minutes: 15`; concurrency group `trickster-ci-${{ github.ref }}` with
-   cancel-in-progress; actions pinned by commit SHA as in test.yml; Node 22.
+   cancel-in-progress; actions pinned by commit SHA; Node 22.
    - Two sibling folders: `pin/` (checked out first: the trickster repository at the pin's 40-char commit SHA as `ref`,
      written by setup and rewritten by `trickster update`, so a pin change is a visible workflow diff; the dev channel
      uses the SHA of the dev version update saved) and `project/` (the PR, `fetch-depth: 0`). Both
@@ -103,7 +103,7 @@ recommended); spec review round 1 (10 findings) and the security spec pass (18) 
      overwritten: setup names it and stops. Every part of `.github/workflows/` is lstat'd: a link or junction is
      refused, and a path outside the project. `ci: "local"` writes nothing.
 9. This repo moves to `github` in the pin chore after this merges (the pinned copy must know the keys first);
-   `test.yml` is replaced by the generated workflow then, CLAUDE.md "Checks and CI minutes" changes in that PR, and
+   the legacy `test.yml` was removed later (#722), CLAUDE.md "Checks and CI minutes" changes in that PR, and
    `tools/ci.test.js` and the CLAUDE.md CI-budget test break there, not here.
 
 10-13. #445 (part a, owner 02-12/03-12): one run per tree, per-lane reuse, one pool, merge waits only on
@@ -127,7 +127,7 @@ Grep 02-12 against origin/main (not #438's branch, which edits several of these 
 - `scripts/lanes/approval.js` `refusal`/`isApproved` (callers: check.js 98, unapproved.js, approve-cli.js): lane trust.
 - `scripts/lib/config.js` is 259 lines of 260: the keys (`prGate` schema line 85, `DEFAULTS` line 212) need their own
   file as `config-router.js` does. `scripts/install/setup.js` (191): the workflow write; `hooks/pinned.js` `verifyCopy` for the pin check.
-- Docs: `docs/checks.md`, `skills/ship-a-branch`, `skills/ci-failure`, `rules/collaborating.md`; `.github/workflows/test.yml` (value 9, the pin chore).
+- Docs: `docs/checks.md`, `skills/ship-a-branch`, `skills/ci-failure`, `rules/collaborating.md`.
 **Old tests** (the default stays `local`, so most survive; the wait is the risk)
 - Would break if the wait also ran on the local route (it does not, value 6): `phase5b2.test.js` "merge reports the PR's checks; a red, pending or missing
   required check is refused" and "required checks that cannot be read"; `ship-merge-fixes.test.js` "a pending PR check is never
@@ -137,7 +137,7 @@ Grep 02-12 against origin/main (not #438's branch, which edits several of these 
   ("PR checks: none yet"), `ship-merge*.test.js`, `merge-train.test.js`, `journeys/merge-train*.test.js` +
   `train-skips-green-lanes.test.js` (statuses via `helpers/merge-train.js`), `dev-pin-merge.test.js`, `phase5b-ship/merge`,
   `ship-reship`, `faster-ship`, `phase2-config.test.js` (`prGate.status` default), `journeys/setup.test.js` (`requiredChecks` kept), `dashboard-*pr*`.
-- Break at the pin chore (value 9), not here: `tools/ci.test.js` (test.yml: by hand, Ubuntu only, SHA pins; CLAUDE.md CI budget).
+- Break at the pin chore (value 9), not here: `test/tools/ci.test.js` (the legacy test.yml pins, since replaced; CLAUDE.md CI budget).
 **Lanes**: ship, lib, install, unit (lanes/), docs; `fake-gh.js` adds all 8.
 **Build items**: 6, split in two parts (see Build parts). Seams: `readChecks` asks `link`, `workflow`, `event` (checked with
 `gh pr checks --help` 02-12: all three are `--json` fields, so no run-URL fallback); fake-gh returns them; `PR_FIELDS`
