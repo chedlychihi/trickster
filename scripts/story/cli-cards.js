@@ -8,7 +8,9 @@
 // Tests: test/phase4-tests-first.test.js.
 const fs = require("node:fs");
 const { execFileSync } = require("node:child_process");
+const path = require("node:path");
 const Cards = require("./cards");
+const { withLock } = require("../lib/artifacts");
 const { find, withItem } = require("./stories");
 const Route = require("./route");
 const { branchName } = require("./clone");
@@ -55,22 +57,23 @@ function card(rest, { store, out, err, local, cwd, env }) {
       if (probe) return fail(probe);
       if (missing) return fail(missing);
       if (!Cards.FORS.includes(who)) return fail(`--for is one of ${Cards.FORS.join(", ")}`);
-      const items = Route.buildItems(text), big = items > Route.NIGHT_ITEMS; // #438 Fix 9c: the mark rides on the route, which each save replaces
-      const { tooBig: _, ...plain } = route;
-      const stored = store.change((list) => withItem(list, id, (item) => ({ item: { ...item, route: big ? { ...plain, tooBig: true } : plain, storyBranchRule: Branch.ruleOf(store, item, text) } }), { now: store.now() }));
-      if (stored.error) return fail(stored.error);
-      Cards.saveCard(store.dir, id, text, { for: who, now: store.now() });
-      out(`Card saved on #${id} (for ${who})`);
-      out(`#${id} route ${route.path}: ${route.why}`);
-      if (big) {
-        out(`#${id} is too big for a night: ${items} Build items, at most ${Route.NIGHT_ITEMS} fit; split it (the parent keeps the shared spec):`);
-        for (let part = 1; part <= Math.ceil(items / Route.NIGHT_ITEMS); part += 1) out(`trickster story add ${JSON.stringify(`${found.item.title} (part ${part})`)} --parent ${id}`);
-      }
-      // a missing `Probe:` line is a note, never a refusal (rule design-probe)
-      if (!/^Probe:/m.test(text) && hasSpecStage(found.item.kind, extensionKinds(store.config))) err(`note: #${id}'s card has no Probe: line (rule design-probe)`);
-      // Never a refusal: another open branch changing the same file is a warning (docs/specs/spec-aware-planner.md, Flow 7)
-      for (const line of require("./specs").overlapWarnings(store, id, Cards.pathsIn(Cards.sectionsOf(text).Files))) err(line);
-      return 0;
+      return withLock(path.join(store.dir, "story-start"), () => {
+        if (startRefused(store, id, Cards.pathsIn(Cards.sectionsOf(text).Files), { env, err })) return 1;
+        const items = Route.buildItems(text), big = items > Route.NIGHT_ITEMS; // #438 Fix 9c: the mark rides on the route, which each save replaces
+        const { tooBig: _, ...plain } = route;
+        const stored = store.change((list) => withItem(list, id, (item) => ({ item: { ...item, route: big ? { ...plain, tooBig: true } : plain, storyBranchRule: Branch.ruleOf(store, item, text) } }), { now: store.now() }));
+        if (stored.error) return fail(stored.error);
+        Cards.saveCard(store.dir, id, text, { for: who, now: store.now() });
+        out(`Card saved on #${id} (for ${who})`);
+        out(`#${id} route ${route.path}: ${route.why}`);
+        if (big) {
+          out(`#${id} is too big for a night: ${items} Build items, at most ${Route.NIGHT_ITEMS} fit; split it (the parent keeps the shared spec):`);
+          for (let part = 1; part <= Math.ceil(items / Route.NIGHT_ITEMS); part += 1) out(`trickster story add ${JSON.stringify(`${found.item.title} (part ${part})`)} --parent ${id}`);
+        }
+        // a missing `Probe:` line is a note, never a refusal (rule design-probe)
+        if (!/^Probe:/m.test(text) && hasSpecStage(found.item.kind, extensionKinds(store.config))) err(`note: #${id}'s card has no Probe: line (rule design-probe)`);
+        return 0;
+      });
     }
     case "show": {
       const found = storyOf();
@@ -90,8 +93,14 @@ function card(rest, { store, out, err, local, cwd, env }) {
       const comparison = Cards.targetComparison(saved.text, cwd, store.config);
       if (comparison.reason) return fail(comparison.reason);
       const branch = found.item.link?.branch || Cards.testsWrittenOf(store, found.item.id)?.data?.branch || branchName(found.item, store.clone(), store.config.branches.prefixes, store.kinds);
-      let base;
-      try { base = require("../ship/story-branch").open(store, found.item.id, { env }); } catch (error) { return fail(`Story branch: ${error.message}`); }
+      let base, refused = false;
+      try {
+        base = withLock(path.join(store.dir, "story-start"), () => {
+          if (startRefused(store, found.item.id, Cards.pathsIn(Cards.sectionsOf(saved.text).Files), { env, err })) { refused = true; return null; }
+          return require("../ship/story-branch").open(store, found.item.id, { env });
+        });
+      } catch (error) { return fail(`Story branch: ${error.message}`); }
+      if (refused) return 1;
       out(Cards.brief({ id: found.item.id, branch, compare: comparison.compare }));
       if (found.item.route?.path !== "tiny") out(`Chain: ${Cards.chainOf(store, found.item)}`);
       if (base) out(`Part base: origin/${base}`);
@@ -127,6 +136,13 @@ function card(rest, { store, out, err, local, cwd, env }) {
     }
     default: return fail("Usage: trickster story card save|show|brief|check|review|rules …");
   }
+}
+
+/** The start check (docs/specs/parallel-builds.md): prints its warnings and refusals on stderr; true when it refuses */
+function startRefused(store, id, files, { env, err }) {
+  const check = require("./specs").startCheck(store, id, files, { env });
+  [...check.warn, ...check.refuse].forEach((line) => err(line));
+  return check.refuse.length > 0;
 }
 
 /** A story the batch waits for: not Done and not waiting on the owner (a needs line, a PR open or in your look) */
