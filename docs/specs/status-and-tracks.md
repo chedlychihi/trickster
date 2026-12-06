@@ -186,7 +186,7 @@ Part 1b: tracks and Needs-you notes (the stored file).
 `scripts/dashboard/html.js`, so its callers `band.js`, `board-card.js`, `goal.js`, `topbar.js` do not
 change); new `scripts/lib/check-runs.js` (`readChecks`, `isRunning`; re-exported by
 `scripts/dashboard/data.js` and `run-rows.js`; callers `band.js`, `panel-handoff.js`, `run-rows.js`);
-`specs.js` `specSources` (`budgetMs`; callers `planner` reads through `cli-more.js`, `overlapWarnings`).
+`specs.js` `specSources` (`budgetMs`; callers `planner` reads through `cli-more.js`, `scan` in `overlap.js`).
 **Old tests**: none changes (the re-exports keep the dashboard's tests as they are).
 **Lanes**: story, dashboard, unit. Each new test file goes into its lane's `files` and `command` in
 `trickster.config.json` in the commit that adds it (`test/journeys/status.test.js`,

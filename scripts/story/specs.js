@@ -151,4 +151,4 @@ function specSources(store, items, { git = runGit, budgetMs = null } = {}) {
   return found;
 }
 
-module.exports = { parseSource, specSources, runGit };
+module.exports = { parseSource, specSources, runGit, filesIn };

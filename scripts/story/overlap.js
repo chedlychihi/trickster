@@ -3,14 +3,13 @@
 const fs = require("node:fs");
 const Cards = require("./cards");
 const { isOpen } = require("./planner");
-const { specSources, runGit } = require("./specs");
+const { specSources, runGit, filesIn } = require("./specs");
 const { remoteBase } = require("../lib/branches");
 
 const TIMEOUT = 10000;
 const lf = (text) => String(text ?? "").replace(/\r\n?/g, "\n");
 const unique = (list) => [...new Set(list)];
 const isGlob = (file) => /[*?[{]/.test(file);
-const filesIn = (text) => Cards.pathsIn(text);
 
 // The start check and the ship check (docs/specs/parallel-builds.md, "Touches semantics", story #742): one in-flight set, the
 // declared files (spec Touches, card Files) and the files the branch really changed, of every other open story with a branch
