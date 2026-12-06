@@ -1,16 +1,20 @@
 // node:test's failed files and their own output. The destination is private to one lane (slowest.js).
 const fs = require("node:fs");
 const { relativeFile } = require("./slowest");
-const READ_LIMIT = 4 * 1024 * 1024;
+const READ_LIMIT = 4 * 1024 * 1024, WRITE_LIMIT = 8 * 1024 * 1024, OUTPUT_KEEP = 16 * 1024;
 
 async function* fileFails(source) {
+  let written = 0;
   for await (const { type, data } of source) {
+    if (written >= WRITE_LIMIT) continue; // keep draining the source, write no more
     if (!data.file || !["test:fail", "test:stdout", "test:stderr"].includes(type)) continue;
     const error = data.details?.error;
     const message = type === "test:fail"
       ? [...new Set([error?.message, error?.stack, error?.cause?.stack].filter(Boolean))].join("\n").slice(0, 2000)
       : data.message;
-    yield `${JSON.stringify({ type, file: data.file, name: data.name, message })}\n`;
+    const out = `${JSON.stringify({ type, file: data.file, name: data.name, message })}\n`;
+    written += out.length;
+    yield out;
   }
 }
 
@@ -36,7 +40,7 @@ function readFails({ failsFile }, root) {
     if (!files.has(file)) files.set(file, { file, tests: [], output: "" });
     const one = files.get(file);
     if (event.type === "test:fail") one.tests.push({ name: String(event.name || event.file), error: String(event.message || "") });
-    else one.output += String(event.message || "");
+    else one.output = (one.output + String(event.message || "")).slice(-OUTPUT_KEEP);
   }
   return [...files.values()].filter((one) => one.tests.length);
 }

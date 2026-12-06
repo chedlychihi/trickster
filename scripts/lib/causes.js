@@ -89,13 +89,13 @@ function writeRedLanes(root, entry, reds, { err, print }) {
     for (const file of files) {
       if (outputs >= OUTPUT_FILES) break;
       outputs += 1;
-      sections.push(`-- ${label(file.file, Infinity)} --`, ...file.tests.slice(0, TEST_NAMES).map((test) => `${label(test.name)}\n${clean(test.error)}`), tail(clean(file.output), FILE_OUTPUT));
+      sections.push(`-- ${label(file.file, 500)} --`, ...file.tests.slice(0, TEST_NAMES).map((test) => `${label(test.name)}\n${clean(test.error)}`), tail(clean(file.output), FILE_OUTPUT));
     }
     if (!failed.length || timeout) sections.push(tail(clean(red.output), LANE_OUTPUT));
     names.push(...(failed.length ? failed.flatMap((file) => file.tests.map((test) => test.name)) : failing(red.output)));
     lanes.push({ lane: label(red.name), command: label(red.command), exit: red.code ?? null, timeout,
       complete: !timeout && failed.length > 0 && failed.length <= LIST_FILES && failed.every((file) => file.tests.length <= TEST_NAMES),
-      files: files.map((file) => ({ file: label(file.file, Infinity), tests: file.tests.slice(0, TEST_NAMES).map((test) => label(test.name)) })) });
+      files: files.map((file) => ({ file: label(file.file, 500), tests: file.tests.slice(0, TEST_NAMES).map((test) => label(test.name)) })) });
   }
   const output = sections.join("\n");
   if (print) try { print(output); } catch { /* a print never changes the save */ }
