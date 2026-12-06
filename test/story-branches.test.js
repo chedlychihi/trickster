@@ -12,6 +12,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { storyProject, CLI } = require("./helpers/story-mgmt");
 const { ROOT } = require("./helpers/project");
+const { commitSpec } = require("./helpers/probe-spec");
 
 const T = { timeout: 120000 };
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts));
@@ -79,6 +80,7 @@ function setup(t, size = "M", config = {}) {
   p.card = (files) => {
     const file = path.join(p.dir, "card.md");
     fs.writeFileSync(file, cardOf(files));
+    commitSpec(p, 1, { branch: "feature/x" }); // the fact below names feature/x: a feature card needs its spec there (#675)
     p.ok("fact", "1", "tests-written", "--force", "test setup: no tool wrote it", "--by", "test-writer", "--data", JSON.stringify({ branch: "feature/x", commit: "abc1234", failing: 2 }));
     return p.ok("card", "save", "1", file, "--route", "normal", "--for", "builder");
   };

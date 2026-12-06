@@ -12,7 +12,7 @@ const { ROOT, PIN, project, minimalConfig } = require("./helpers/project");
 
 const AGENTS = ["explore-cheap", "researcher", "spec-reviewer", "builder", "card-reviewer", "ci-fixer", "docs-checker", "pr-shipper", "retro", "test-writer", "tracker", "ux-reviewer", "prompt-reader", "security-reviewer", "isolation-reviewer", "qa-runner", "module-reviewer", "screens-checker"];
 const SKILLS = ["checkup", "references", "session-end", "triage", "where", "windows-shell", "ci-failure", "docs-check", "feature-build", "hotfix", "orchestrate", "pr-format", "project-cleanup", "retro", "reuse-first", "ship-a-branch", "skills", "sync", "worktree", "codex", "setup", "update", "module-review", "ux-research"];
-const RULES = ["lens-windows-process", "lens-performance", "feature-spec", "no-shortcuts", "agent-reports", "doc-templates", "team-playbook", "owner-playbook", "playbook-loop", "collaborating", "agent-traps", "workflow", "workflow-block", "test-quality", "story-writing", "web-design", "ux-references", "visual-templates", "screens", "taste"];
+const RULES = ["lens-windows-process", "lens-performance", "feature-spec", "no-shortcuts", "agent-reports", "doc-templates", "team-playbook", "owner-playbook", "playbook-loop", "collaborating", "agent-traps", "workflow", "workflow-block", "test-quality", "story-writing", "web-design", "ux-references", "visual-templates", "screens", "taste", "design-probe"];
 // Skills a core file may name that trickster does not ship: personal tools, suggested only (spec round 2)
 const OPTIONAL_SKILLS = ["ui-ux-pro-max", "humanizer"];
 const COMMANDS = ["--version", "references", "setup", "approve", "merge", "check", "story", "hook", "dashboard", "doctor", "update", "import", "rule", "codex", "shot", "traps"];
@@ -121,10 +121,10 @@ test("README stays short (#424): at most 120 lines, build history lives in CHANG
 
 // ---------- specs map what they touch (docs/specs/one-away-mode.md Part 2, values 9-15, and #444's Reuse decision)
 
-test("feature-spec rule: the template is v2 with Touches (In flight row), Alternatives and non-goals, Rollout, Contract and a required Reuse row filled before the Q&A", () => {
+test("feature-spec rule: the template is v3 with Touches (In flight row), Alternatives and non-goals, Design probe, Rollout, Contract and a required Reuse row filled before the Q&A", () => {
   const rule = read("rules", "feature-spec.md");
-  assert.match(rule, /<!-- template: spec v2 -->/);
-  for (const name of ["Touches", "Alternatives and non-goals", "Rollout", "Contract"]) assert.match(rule, new RegExp(`## ${name}`), name);
+  assert.match(rule, /<!-- template: spec v3 -->/); // v3 adds Design probe (#675)
+  for (const name of ["Touches", "Alternatives and non-goals", "Design probe", "Rollout", "Contract"]) assert.match(rule, new RegExp(`## ${name}`), name);
   assert.match(rule, /In flight/);
   assert.match(rule, /Reuse[^\n]*required|required[^\n]*Reuse/i);
   assert.match(rule, /Reuse[^\n]*before the Q&A|before the Q&A[^\n]*Reuse/i);
