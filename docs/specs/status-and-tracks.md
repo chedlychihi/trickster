@@ -122,8 +122,9 @@ Part 1a: the view (buildable alone; no tracks, no stored file).
 12. Cuts for a phone, and `--json`. A table line is under 100 characters (title 40, state 40). Shown: 8
     steps (done steps fold first into `Done: <n>`), 8 rows a table, 8 needs. `statusText(model, { max:
     4000 })` for a hook: when over, in this order, the Merged line loses its titles, track tables from the
-    last become one line each, the In flight table becomes a count; still over (long needs): a hard clip
-    at 4000 on a line boundary, last line `+<n> lines (trickster story status)`. `--json` prints the whole
+    last become one line each, the In flight table becomes a count; still over (a `max` below what the
+    8 cut needs of 100 characters and 8 steps need; 8 needs never pass 4000): a hard clip of the whole uncut text
+    at `max` on a line boundary, last line `+<n> lines (trickster story status)`. `--json` prints the whole
     model, nothing cut: `{ version: 1, at, since, phase: { name, goal }, goal: { title, left, steps: [{ n,
     text, state: { id, text }, done, story }] }, tracks: [], noTrack: { rows: [{ id, title, state }],
     open, merged }, needs: [{ text, story, source }], unverified: [text], file }`. Texts are cleaned.
@@ -246,5 +247,8 @@ and no stored "not verified" sentence; one `status.md` in the main checkout; no 
 ## Status
 
 06-12: spec written from the owner's decisions of 05-12 and 06-12 (story #698 log); spec review 1 (18
-findings, CHANGES) applied the same night with the orchestrator's rulings. Not built. Next: part 1a's
-failing tests.
+findings, CHANGES) applied the same night with the orchestrator's rulings. Tests first: ddc985bb (part 1a).
+Part 1a built (branch feature/a-698-status-and-tracks): values 1-12. Choices the tests fixed: an extension stage prints
+row 19 whatever the latest fact; `shortTitle` clips a colon head of 41-48 characters to 40; the Merged line sits under
+the phase line; the `State, not instructions:` line is the readers' (part 2); `deadline` is not read (every source is
+local). Parts 1b, 2, 3: not built.
