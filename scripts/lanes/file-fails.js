@@ -13,7 +13,7 @@ async function* fileFails(source) {
       ? [...new Set([error?.message, error?.stack, error?.cause?.stack].filter(Boolean))].join("\n").slice(0, 2000)
       : data.message;
     const out = `${JSON.stringify({ type, file: data.file, name: data.name, message })}\n`;
-    written += out.length;
+    written += Buffer.byteLength(out);
     yield out;
   }
 }
