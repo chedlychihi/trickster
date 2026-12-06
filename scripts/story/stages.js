@@ -52,6 +52,8 @@ const KINDS = ["feature", "fix", "docs", "chore", "other"];
 const GUESS = [["docs", /\bdocs?\b|\bguides?\b|readme|\.md\b/i], ["fix", /\bfix(es|ed)?\b|\bbugs?\b|\bflaky\b|\bbroken\b/i],
   ["feature", /\bfeatures?\b|\bspecs?\b/i], ["chore", /^(remove|delete|clean|bump|rename)\b|\bclean ?up\b|\bworktrees?\b/i]];
 const SKIPS = { fix: ["spec"], docs: ["spec", "tests"], chore: ["spec", "tests"] };
+/** Whether stories of this kind (or the kind it behaves as) go through the Spec stage */
+const hasSpecStage = (kind, extra = []) => !(lookup(SKIPS, likeOf(kind, extra)) || []).includes("spec");
 const kindLabel = (id) => id[0].toUpperCase() + id.slice(1);
 // A project's own story kinds: the config's `kind` extensions { name, like }; each behaves as its `like` (a core kind
 // or a branch prefix) for the branch prefix, the skipped stages and the tests-first gate
@@ -139,4 +141,4 @@ function storedStage(stored, item) {
   return { ...flagsOf(stored, { at: item.doneAt || item.updatedAt, by: item.closedBy?.by, pr: item.link?.pr }), ...legacy };
 }
 
-module.exports = { storedStage, flagsOf, stageOf, IN_FLIGHT, STAGES, STAGE_IDS, WORKFLOW, OPEN, STATES, KINDS, lookup, slug, coreStage, stagesOf, stageLabel, kindLabel, extensionKinds, likeOf, kindOf, nextStage, groupOf, sortedGroup, statesOf, isTag, tagCounts };
+module.exports = { storedStage, flagsOf, stageOf, IN_FLIGHT, STAGES, STAGE_IDS, WORKFLOW, OPEN, STATES, KINDS, lookup, slug, coreStage, stagesOf, stageLabel, kindLabel, extensionKinds, likeOf, hasSpecStage, kindOf, nextStage, groupOf, sortedGroup, statesOf, isTag, tagCounts };

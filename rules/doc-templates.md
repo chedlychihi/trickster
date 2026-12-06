@@ -4,7 +4,7 @@
 - `trickster doctor --audit` checks a marked doc's `## ` headings: all there, in the template's order. An unmarked
   doc is not checked.
 - A section with nothing to say keeps its heading with one line ("None.").
-- The core templates: `spec` (Spec values · Test plan · Status) and `module-note` (What it does · Settings · Data ·
+- The core templates: `spec` (Spec values · Test plan · Status; `spec v3`: rule design-probe) and `module-note` (What it does · Settings · Data ·
   Tests). A project adds its own as `docs/templates/<name>.md`: its `## ` headings are the order.
 
 ## Spec (`docs/specs/`)
