@@ -102,8 +102,12 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
         result.list = { ...result.list, next: Math.max(result.list.next, before.next) };
         // a copy of the list this write replaces (copies.js); an unchanged write takes none; a copy that fails never fails the write
         result.list = bare(result.list);
-        try { require("./copies").takeCopy(dir, file, `${JSON.stringify(result.list, null, 2)}\n`, { now: now(), factsFile }); } catch (error) { process.stderr.write(`trickster: no copy of the story list taken: ${error.message}\n`); }
+        const Copies = require("./copies");
+        let copy = null;
+        let outside = false;
+        try { outside = Copies.differs(dir); copy = Copies.takeCopy(dir, file, `${JSON.stringify(result.list, null, 2)}\n`, { now: now(), factsFile }); } catch (error) { process.stderr.write(`trickster: no copy of the story list taken: ${error.message}\n`); }
         writeJson(file, result.list);
+        Copies.baseline(dir, undefined, outside && copy ? { outside: true, copy } : {});
         return result;
       }, lockMs ? { timeoutMs: lockMs } : {});
     } catch (error) {

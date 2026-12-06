@@ -115,8 +115,9 @@ function main(rest, { store, env, out }) {
   const onlyNew = rest.includes("--new");
   const result = run(store, { env, save: !onlyNew });
   const shown = onlyNew ? result.fresh : result.breaks;
+  const outside = require("./copies").outsideLine(store);
   if (rest.includes("--json")) {
-    out(JSON.stringify({ breaks: shown.map(({ invariant, story, cause, fix }) => ({ invariant, story, cause, fix })), skipped: result.skipped ? [{ invariant: 8, reason: result.skipped }] : [],
+    out(JSON.stringify({ outside: outside ? outside.replace("Needs you: ", "") : null, breaks: shown.map(({ invariant, story, cause, fix }) => ({ invariant, story, cause, fix })), skipped: result.skipped ? [{ invariant: 8, reason: result.skipped }] : [],
       forced: result.forced, snapshot: onlyNew ? Boolean(result.snapshot) : true }, null, 2));
     return shown.length ? 1 : 0;
   }
@@ -128,6 +129,7 @@ function main(rest, { store, env, out }) {
   const mains = store.read().items.filter(active).length;
   const most = store.config.stories?.caps?.mains ?? 7;
   if (mains > most) out(`Needs you: ${mains}/${most} active main stories (stories.caps.mains): merge or retire one (trickster story main merge|retire <id>)`);
+  if (outside) out(outside);
   for (const one of result.forced) out(`forced: #${one.story} ${Object.entries(one.fields).map(([key, value]) => `${key}=${value}`).join(" ")} by ${one.by} (${one.ts || "?"}): ${one.reason}`);
   return shown.length ? 1 : 0;
 }
@@ -162,7 +164,8 @@ function refresh(root, { env = process.env, repo = null } = {}) {
 /** Session start (story orchestrate): the check saved as the snapshot; its count in Needs you, never a block */
 function sessionLines(store, pulled) {
   const { breaks } = run(store, { save: true, pulled });
-  return [breaks.length ? `Needs you: story check: ${plural(breaks.length)} (trickster story check)` : "story check: clean"];
+  const outside = require("./copies").outsideLine(store);
+  return [breaks.length ? `Needs you: story check: ${plural(breaks.length)} (trickster story check)` : "story check: clean", ...(outside ? [outside] : [])];
 }
 
 module.exports = { merged, checkInvariants, forcedFacts, run, main, gate, refresh, sessionLines };

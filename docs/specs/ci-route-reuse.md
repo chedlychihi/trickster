@@ -102,7 +102,7 @@ ci-route values 4 and 6. Review round 1 (spec review 12 findings, security pass 
 13. **Merge waits only on required checks**: a pending check not in the base's `prGate.requiredChecks` no longer
     refuses `merge`, the train or the dev channel; it prints "PR check <name>: pending (not required)". A pending,
     missing or red required check still refuses. No check required: nothing is waited for and the local merge gate
-    decides (the local route, where a red non-required check does not refuse, as today).
+    decides (the local route: neither generated name is listed there, so neither blocks; a red check of another workflow refuses, `required-ci-run.md` A6).
     - `refusal(result, required, { anyRed })`: `anyRed` (github; a github fallback PR) refuses any `fail` or `cancel`
       entry of any name. A required name is green only when EVERY entry of that name is `pass`, on both routes; any
       `pending` entry of a required name refuses ("not done"); no entry is "missing".
@@ -175,7 +175,7 @@ Grep 03-12 against origin/main.
 - Value 13: pending non-required + required green merges (local and github, fake clock: not waited for); pending
   required refuses; `[pass, pending]` of one required name refuses; a spoof job with a required name and the real one
   pending refuses; missing required refuses; no required checks + a pending check merges after the local gate; a red
-  non-required check merges on local, refused on github and on a fallback PR; a fallback PR with a pending required
+  generated run outside the list merges (local, github, fallback), a red check of another workflow is refused; a fallback PR with a pending required
   check refuses; `settled` returns once the required names are done though a non-required one is pending (fake clock).
 
 ## Known limits

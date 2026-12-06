@@ -4,7 +4,7 @@
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const { ghRun, ghJson } = require("../lib/gh");
 const { HIDING } = require("../lanes/approval");
-const { DEFAULTS } = require("../lib/config-ci");
+const { DEFAULTS, kindOf } = require("../lib/config-ci");
 
 // names, buckets, links and gh's errors are GitHub's text: never printed with hidden characters
 const clean = (text) => String(text).replace(new RegExp(HIDING.source, "g"), "");
@@ -16,6 +16,8 @@ const state = (one, github) => {
   const bucket = clean(one.bucket || "") || "unknown";
   return !github ? bucket : `${bucket === "cancel" ? "cancelled: run it again" : bucket}${shown(one.link)}`;
 };
+// required-ci-run.md A3, A4: a generated run outside the base's full list never blocks; with no repo or list it does
+const nonRequired = (one, { repo, list } = {}) => kindOf({ name: one.name, workflow: one.workflow, link: one.link }, list, repo) === "non-required";
 const redLine = (red, github) => `PR checks red: ${red.map((one) => `${clean(one.name)} ${state(one, github)}`).join(", ")}`;
 
 /** { checks: [{ name, bucket, link, workflow, event }] } or { error } (never throws: callers decide whether an unread result refuses) */
@@ -32,19 +34,21 @@ function readChecks(ctx, repo, number) {
   return { error: String(run.stderr || `gh exited ${run.status}`).trim().split("\n")[0] };
 }
 
-function report(result, required = []) {
+/** opts { repo, list } (the base's full list): a non-required entry of any bucket reads "(not required)"; opts without a
+ * readable list (ship's unread base): no mark at all; otherwise today's mark, a pending name outside `required` */
+function report(result, required = [], opts = null) {
   if (result.error) console.log(`PR checks: not read (${clean(result.error)})`);
   else if (!result.checks.length) console.log("PR checks: none yet");
-  else for (const one of result.checks) console.log(`PR check ${clean(one.name)}: ${clean(one.bucket)}${one.bucket === "pending" && !required.includes(one.name) ? " (not required)" : ""}`);
+  else for (const one of result.checks) console.log(`PR check ${clean(one.name)}: ${clean(one.bucket)}${nonRequired(one, opts || {}) || ((!opts || Array.isArray(opts.list)) && one.bucket === "pending" && !required.includes(one.name)) ? " (not required)" : ""}`);
 }
 
 /** The refusal of a merge with a required check still running or not green (every entry of a name is read), or null;
  * parentGreen carries only pending required names; anyRed also refuses unread checks or a failed or cancelled check
- * of any name. A pending non-required check never refuses. github ("<owner>/<repo>", the github route): an entry of a
+ * of any name. A non-required run (repo, list: the base's full list) never refuses; a pending other check neither. github ("<owner>/<repo>", the github route): an entry of a
  * required name counts only as a trickster-ci pull_request run of that repository */
-function refusal(result, required, { anyRed = false, parentGreen = [], github } = {}) {
+function refusal(result, required, { anyRed = false, parentGreen = [], github, repo, list } = {}) {
   if ((anyRed || required.length) && result.error) return `PR checks not read (${clean(result.error)})${required.length ? `; required: ${clean(required.join(", "))}` : ""}`;
-  const checks = result.checks || [];
+  const checks = (result.checks || []).filter((one) => !nonRequired(one, { repo, list }));
   const of = (name) => checks.filter((one) => one.name === name);
   const carried = (one) => one.bucket === "pending" && parentGreen.includes(one.name);
   const running = required.filter((name) => of(name).some((one) => one.bucket === "pending" && !carried(one))).map((name) => `${clean(name)} pending`);
@@ -61,7 +65,7 @@ function refusal(result, required, { anyRed = false, parentGreen = [], github } 
 
 /** The one wait of the github route (value 6): resolves the last read ({ checks }) once every required check on the PR's
  * head is green; rejects with the refusal. A non-required check is never waited for */
-async function waitChecks(ctx, repo, { number, headRefOid }, required, { minutes = DEFAULTS.ciWaitMinutes, now = Date.now, sleep = pause } = {}) {
+async function waitChecks(ctx, repo, { number, headRefOid }, required, { minutes = DEFAULTS.ciWaitMinutes, now = Date.now, sleep = pause, list } = {}) {
   const look = () => {
     const pr = ghJson(["pr", "view", String(number), "--repo", repo, "--json", "headRefOid,mergeable"], { cwd: ctx.root });
     if (pr?.headRefOid !== headRefOid) throw new Error("PR head moved during the wait; run merge again");
@@ -72,19 +76,19 @@ async function waitChecks(ctx, repo, { number, headRefOid }, required, { minutes
   for (;;) {
     const result = readChecks(ctx, repo, number);
     look(); // after the read: checks of a head that moved meanwhile never count
-    const red = (result.checks || []).filter(isRed);
+    const red = (result.checks || []).filter((one) => isRed(one) && !nonRequired(one, { repo, list }));
     if (red.length) throw new Error(redLine(red, repo));
     const of = (name) => (result.checks || []).filter((one) => one.name === name);
     const missing = required.filter((name) => !of(name).length);
     if (result.error || (!missing.length && !required.some((name) => of(name).some((one) => one.bucket === "pending")))) {
-      const why = refusal(result, required, { anyRed: true, github: repo });
+      const why = refusal(result, required, { anyRed: true, github: repo, repo, list });
       if (why) throw new Error(why);
       return result;
     }
-    if (missing.length && now() - start >= 2 * 60000) throw new Error(`no CI run started for ${clean(missing.join(", "))}`);
+    if (missing.length && now() - start >= 2 * 60000) throw new Error(`no CI run started for ${clean(missing.join(", "))} (Actions may be disabled, or a fork run waits for approval)`);
     if (now() - start >= minutes * 60000) throw new Error(`CI still running after ${minutes} min`);
     await sleep(15000);
   }
 }
 
-module.exports = { readChecks, report, refusal, waitChecks };
+module.exports = { readChecks, report, refusal, waitChecks, clean };

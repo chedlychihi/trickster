@@ -9,7 +9,6 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { validateConfig, withDefaults } = require("../scripts/lib/config");
-const checksLib = () => require("../scripts/ship/pr-checks");
 
 const NAMES = ["check (ubuntu-latest)", "check (windows-latest)"];
 const [LINUX, WINDOWS] = NAMES;
@@ -41,10 +40,10 @@ test("config: prGate.ciWaitMinutes is an integer from 1 to 120", () => {
   for (const ciWaitMinutes of [0, 121, 1.5]) assert.match(errorsOf({ ciWaitMinutes }), /prGate\.ciWaitMinutes: must be an integer from 1 to 120/, String(ciWaitMinutes));
 });
 
-test("config: ci github refuses requiredChecks lacking the ubuntu check, naming it; the windows check is optional (owner 05-12)", () => {
+test("config: ci github refuses requiredChecks holding neither generated check, naming both; one of them is enough (#673 A1)", () => {
   assert.equal(errorsOf({ ci: "github", requiredChecks: [LINUX] }), "");
   assert.equal(errorsOf({ ci: "github", requiredChecks: [LINUX, "lint"] }), "");
-  const cases = [[undefined, LINUX], [[], LINUX], [["always-green"], LINUX], [[WINDOWS], LINUX], [["check (Ubuntu-latest)", WINDOWS], LINUX]];
+  const cases = [undefined, [], ["always-green"], ["check (Ubuntu-latest)"], ["check (windows-latest) "]].map((one) => [one, `needs one of ${JSON.stringify(LINUX)}, ${JSON.stringify(WINDOWS)}`]);
   for (const [requiredChecks, lacking] of cases) {
     const says = errorsOf({ ci: "github", ...(requiredChecks && { requiredChecks }) });
     assert.match(says, /prGate\.requiredChecks/, JSON.stringify(requiredChecks));
@@ -53,33 +52,8 @@ test("config: ci github refuses requiredChecks lacking the ubuntu check, naming 
 });
 
 // --- values 4 and 6: reading, the green rule, the wait -----------------------------------------------------------
-const REPO = "o/r", HEAD = "a".repeat(40);
-const LINK = `https://github.com/${REPO}/actions/runs/1/job/2`;
-const run = (name, bucket = "pass", extra = {}) => ({ name, bucket, workflow: "trickster-ci", event: "pull_request", link: LINK, ...extra });
-const both = (bucket = "pass") => NAMES.map((name) => run(name, bucket));
-const literal = (text) => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+const { faked, REPO, run, both, literal, LINK, checksLib } = require("./helpers/ci-faked");
 const HIDDEN = /[\x00-\x09\x0b-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/;
-
-/** fake gh in this process: PR #1 at HEAD and its checks; a fake clock whose sleep may change them (`on(sleeps)`) */
-function faked(t, first, { env = {} } = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trk ci é "));
-  const file = path.join(dir, "github.json");
-  const set = { ...env, TRICKSTER_GH: path.join(__dirname, "helpers", "fake-gh.js"), FAKE_GH_FILE: file };
-  const saved = Object.keys(set).map((key) => [key, process.env[key]]);
-  Object.assign(process.env, set);
-  t.after(() => {
-    for (const [key, value] of saved) { if (value === undefined) delete process.env[key]; else process.env[key] = value; }
-    try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* left in temp */ }
-  });
-  const head = (sha) => fs.writeFileSync(file, JSON.stringify([{ number: 1, state: "OPEN", headRefName: "feature/x", headRefOid: sha, baseRefName: "main" }]));
-  const checks = (list) => fs.writeFileSync(`${file}.checks`, JSON.stringify({ 1: list }));
-  head(HEAD); checks(first);
-  const f = { ctx: { root: dir }, head, checks, sleeps: [], at: 0, on: () => {} };
-  f.calls = () => (fs.existsSync(`${file}.calls`) ? fs.readFileSync(`${file}.calls`, "utf8").trim().split("\n").map((line) => JSON.parse(line)) : []);
-  const clock = { now: () => f.at, sleep: async (ms) => { f.at += ms; f.sleeps.push(ms); if (f.at > 4 * 3600e3) throw new Error("the wait never ended"); f.on(f.sleeps.length); } };
-  f.wait = (required = NAMES, minutes = 30) => checksLib().waitChecks(f.ctx, REPO, { number: 1, headRefOid: HEAD }, required, { minutes, ...clock });
-  return f;
-}
 const slow = { timeout: 60000 };
 
 test("readChecks asks for and returns each check's link, workflow and event", slow, (t) => {
@@ -160,7 +134,7 @@ test("waitChecks: a required check that turns red is refused, naming it and its 
   assert.equal(f.sleeps.length, 1, "no further wait on a red");
 });
 
-test("waitChecks: a red check that is not required refuses", slow, async (t) => {
+test("waitChecks: a red check of another workflow (kind other) refuses", slow, async (t) => {
   const f = faked(t, [...both(), run("docs", "fail", { workflow: "other" })]);
   await assert.rejects(f.wait(), /docs/);
 });
@@ -178,7 +152,7 @@ test("waitChecks: a required check still pending at the wait's end is refused wi
 
 test("waitChecks: a required check still missing after 2 min is refused, naming it", slow, async (t) => {
   const f = faked(t, [run(LINUX, "pending")]);
-  await assert.rejects(f.wait(), literal(`no CI run started for ${WINDOWS}`));
+  await assert.rejects(f.wait(), literal(`no CI run started for ${WINDOWS} (Actions may be disabled, or a fork run waits for approval)`));
   assert.ok(f.at >= 2 * 60000 && f.at <= 2 * 60000 + 15000, `${f.at} ms`);
 });
 

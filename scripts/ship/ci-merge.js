@@ -8,7 +8,7 @@ const { withBase } = require("../lanes/base-worktree");
 const { auditChanged } = require("./merge-gate");
 const { lintFile } = require("../checks/cheap-gates");
 const { ghJson } = require("../lib/gh");
-const { readChecks, report, refusal } = require("./pr-checks");
+const { readChecks, report, refusal, clean } = require("./pr-checks");
 const { workflowCheck } = require("./ci-workflow");
 
 const baseOf = (gate, pr) => pr.baseRefName || gate.config.branches.base;
@@ -39,7 +39,18 @@ function route(ctx, gate, pr) {
     fallback = true;
   }
   workflowCheck(ctx, gate, pr, files);
+  if (files.some((file) => /^trickster\.config\.json$/i.test(file))) pickNote(ctx, gate, pr);
   return { fallback: fallback || files.some((file) => /^\.github\//i.test(file) || /^trickster\.config\.json$/i.test(file)), files };
+}
+
+/** A PR that edits the pick is judged by the base's list (A11): one note, never a refusal; an unreadable head config says nothing */
+function pickNote(ctx, gate, pr) {
+  try {
+    const head = fetched(ctx, pr, (ref) => JSON.parse(git(ctx.root, "show", `${ref}:trickster.config.json`)).prGate?.requiredChecks);
+    const text = (list) => clean(list.join(", ")).slice(0, 200);
+    if (Array.isArray(head) && text(head) !== text(gate.config.prGate.requiredChecks))
+      console.log(`note: this PR changes prGate.requiredChecks from ${text(gate.config.prGate.requiredChecks)} to ${text(head)}; the base's list judged this merge`);
+  } catch (error) { return error.message; } // an unreadable head config: no note, never a refusal
 }
 
 /** Unknown ancestry is behind, never permission to merge. The second call follows the wait, under the merge lock. */
@@ -83,8 +94,9 @@ function finalChecks(ctx, gate, repo, pr, { fallback = false } = {}) {
   const result = readChecks(ctx, repo, pr.number);
   checkHead();
   const required = requiredFor(gate, result, fallback);
-  report(result, required);
-  const why = refusal(result, required, { anyRed: true, ...(fallback ? {} : { github: repo }) });
+  const list = gate.config.prGate.requiredChecks;
+  report(result, required, { repo, list });
+  const why = refusal(result, required, { anyRed: true, repo, list, ...(fallback ? {} : { github: repo }) });
   if (why) throw new Error(why);
 }
 
