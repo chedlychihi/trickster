@@ -203,6 +203,7 @@ test("dev merge, red gate: nothing pushed, no tag, the red record names the PR",
   const run = p.merge();
   assert.notEqual(run.status, 0, p.say(run));
   assert.match(p.say(run), /Merge gate red: lane B/);
+  assert.ok(p.say(run).includes(`is the Version commit of PR #1 at ${p.prHead.slice(0, 7)}, not pushed`), p.say(run));
   pushedNothing(p);
   assert.equal(p.merged(), false);
   assert.ok(retro(p).some((entry) => entry.signal === "merge-gate" && entry.subject === "PR #1"), JSON.stringify(retro(p)));

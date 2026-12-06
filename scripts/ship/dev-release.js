@@ -32,6 +32,7 @@ function upToDate(root, pr, sha, onto) {
   try { git(root, "merge-base", "--is-ancestor", onto.sha, sha); return sha; } catch { /* behind: merged below */ }
   let tree;
   try { tree = git(root, "merge-tree", "--write-tree", "--name-only", "--no-messages", sha, onto.sha).split("\n")[0]; } catch (error) {
+    if (error.status !== 1) throw error; // only status 1 is a conflict; a git error stays one
     const files = String(error.stdout || "").split(/\r?\n/).slice(1).filter(Boolean);
     throw Object.assign(new Error(`PR #${pr.number}'s branch ${pr.headRefName} is behind ${onto.name} and conflicts with it: merge ${onto.name} into it, then ship again. Nothing pushed`), { conflict: { base: onto.name.replace(/^origin\//, ""), files: files.length ? files : ["its files"] } });
   }
