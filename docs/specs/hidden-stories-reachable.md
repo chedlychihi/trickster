@@ -1,9 +1,6 @@
 <!-- template: spec -->
 # Fix spec: hidden stories stay reachable (story #732)
 
-## Status
-Decided 06-12 by the owner (see Decisions). Tests first: this branch's `Tests first: #732` commit. Route: normal (state repair: a migration step).
-
 ## Problem
 `story idea` during an open batch sets `hidden: true` (`scripts/story/inbox.js:15`; the dashboard's Idea button too,
 `scripts/dashboard/server.js:145`). The stage then reads `hidden` (`stages.js:120`). Hidden means on no board, no list,
@@ -28,7 +25,7 @@ without expiring work silently.
    Batch done. Probes (`--probe`) keep having none.
 3. The stories hidden today: the migration drops the flag and gives them NO expiry; they stay until triaged.
 
-## Contract
+## Spec values
 1. `story idea` and the dashboard Idea add to the Inbox, batch open or not; the dashboard box no longer says "kept for
    after the batch". Triage, `story list`, the sweep and the Inbox count see the idea at once.
 2. `story add` stays refused while a batch is open (the scope lock for real stories), same text.
@@ -61,6 +58,9 @@ text), `test/design-probe-followup.test.js` (probe hidden in a batch). Lane: `st
 4. `test/board-redesign-routes.test.js`: the dashboard Idea POST during a batch lands in the Inbox drawer.
 5. `test/story-migration-hidden.test.js` (new; needs a lane line, not edited here): flag gone everywhere (done story
    too), no expiry, every other field kept, sweep leaves them, also after Batch done, rerun is a no-op, notice counts.
+## Status
+Decided 06-12 by the owner (see Decisions). Tests first: this branch's `Tests first: #732` commit. Route: normal (state repair: a migration step).
+
 ## Out of scope
 Starting by id works today (not verified in code). Tracks (#698) themselves; sweeping ideas into tracks (#713);
 changing the 14-day default.
