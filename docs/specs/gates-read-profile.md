@@ -243,3 +243,5 @@ Q2. Part 2a's number: build 2b only if at least 5 of the 10 replayed PRs narrow 
 06-12: specced from the owner's Q&A of 06-12 (#677 log). 06-12, spec review 1 applied (8 findings): parts 1a, 1b,
 2a, 2b; the diff read in `ready()`; C2's clamp; narrowing on the GitHub route only; D1 to D4 decided at night, to
 confirm. Nothing built. Next: part 1a's failing tests. Open: Q1, Q2.
+
+07-12: part 1a tests first: commit "Tests first: #677 part 1a, the gates read the profile (failing)" (the first commit after the spec); next: part 1a code.

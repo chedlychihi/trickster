@@ -174,3 +174,42 @@ test("route rule (#438 Fix 6): scripts/git-guard.js, scripts/lib/process-start.j
 test("route rule (#438 Fix 6): scripts/story/** is normal", () => {
   assert.equal(route(["scripts/story/sweep.js", "scripts/story/inbox.js"], "- a 200 line change").path, "normal");
 });
+
+// #677 part 1a (docs/specs/gates-read-profile.md, P3, P8): riskyHit(files, config, root) in scripts/story/route.js is the
+// one risky list routeOf builds; it returns a truthy value when a changed file is on it. Interface chosen by these tests.
+const hit = (files, config = configOf(), root) => {
+  const { riskyHit } = lib("story", "route.js");
+  assert.equal(typeof riskyHit, "function", "scripts/story/route.js exports riskyHit");
+  return riskyHit(files, config, root);
+};
+const GATE_PATHS = ["scripts/lanes/check.js", "scripts/lanes/cache.js", "scripts/lanes/plan.js", "scripts/lanes/import-map.js",
+  "scripts/lib/profile.js", "scripts/lib/config-profiles.js", "scripts/lib/config-ci.js", "scripts/lib/config-router.js", "scripts/lib/migrations.js",
+  "scripts/story/route.js", "scripts/story/cards.js", "scripts/profile/cli.js"];
+
+for (const file of GATE_PATHS) test(`risky list (P8): ${file} routes risky and riskyHit agrees`, () => {
+  assert.equal(route([file], "- 3 changed lines").path, "risky", "routeOf");
+  assert.ok(hit([file]), "riskyHit");
+});
+
+test("risky list: routeOf and riskyHit agree on every source of the list and on a plain path", () => {
+  const config = configOf({ runtime: { protected: ["vault/**"] }, prGate: { router: { riskyPaths: ["src/pay/**"] } } });
+  for (const file of ["scripts/ship/x.js", "scripts/hooks/y.js", "trickster.config.json", "vault/key.txt", "src/pay/a.js", "scripts/git-guard.js", ".github/workflows/ci.yml"]) {
+    assert.equal(route([file], "- 3 changed lines", config).path, "risky", `routeOf ${file}`);
+    assert.ok(hit([file], config), `riskyHit ${file}`);
+  }
+  assert.equal(route(["docs/guide.md"], "- 3 changed lines", config).path, "tiny");
+  assert.ok(!hit(["docs/guide.md", "src/other/a.js"], config), "a plain diff is no hit");
+});
+
+test("risky list: any one changed file of a diff is a hit, either name of a rename", () => {
+  assert.ok(hit(["docs/a.md", "scripts/hooks/x.js", "docs/b.md"]));
+  assert.ok(hit(["docs/plain.md", "scripts/hooks/x.js"]), "a risky file renamed out to a plain path");
+});
+
+test("prGate.router false: riskyHit still finds the core and protected paths; routeOf still says normal (guard)", () => {
+  const config = configOf({ runtime: { protected: ["vault/**"] }, prGate: { router: false } });
+  assert.ok(hit(["scripts/hooks/x.js"], config), "core list");
+  assert.ok(hit(["vault/key.txt"], config), "runtime.protected");
+  assert.ok(!hit(["docs/guide.md"], config));
+  assert.deepEqual(route(["scripts/hooks/x.js"], "- 3 changed lines", config), { path: "normal", why: "normal" });
+});
