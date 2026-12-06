@@ -1,9 +1,8 @@
 <!-- template: spec -->
 # Spec: lane reuse on the GitHub fallback (follow-up of story #733)
 Route: risky (a merge gate). Needs the security-reviewer's APPROVED. No config key. "not verified" items go to the Q&A.
-## Status
-Draft 06-12. Owner decisions 06-12 (see Decisions). Audit and lint are never reused. tests first: b916b6c2
-Tests go in `test/lane-reuse-guards.test.js` (merge lane): `test/ci-route-merge.test.js` would pass 260 lines.
+## Spec values
+No new key, file or time value. The values it relies on: the lane key inputs (lane object, `env.pass` names, Node major, platform, content fingerprint; see "What a green proves"); reuse only on an equal tree for a lane without `files`, `local-check` and the screenshot lane; audit and lint are never reused; `evidence` is true on every route (was `prGate.ci !== "github"`).
 
 ## Problem
 With `prGate.ci: "github"`, a PR that touches `.github/**` or `trickster.config.json` (`ci-merge.js:43-47`, `route()`)
@@ -60,6 +59,10 @@ and `docs/checks.md` (one sentence each). Lanes: `ship`, `merge`.
 4. A red lane saves nothing and voids its key; a row with a wrong key is not reused.
 5. Behind PR on the fallback: the base's overlap re-runs, the rest reuses.
 6. Every lane key covers `trickster.config.json` and `.github/**`: a workflow edit outside a lane's files runs the lane again at the gate; a config or workflow edit changes `fingerprint`.
+
+## Status
+Draft 06-12. Owner decisions 06-12 (see Decisions). Audit and lint are never reused. tests first: b916b6c2
+Tests go in `test/lane-reuse-guards.test.js` (merge lane): `test/ci-route-merge.test.js` would pass 260 lines.
 
 ## Out of scope
 Reuse on the CI job (`ci-route-reuse.md:35`); the train; the Version commit's one gate (`version-only-second-gate.md`).
