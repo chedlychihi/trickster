@@ -27,7 +27,7 @@ function configAtBase(root, base, head = "HEAD") {
   try { return parseConfig(git(root, "show", `${mergeBase(root, base, head)}:${CONFIG_FILE}`)); } catch { return null; }
 }
 
-const UNSELECTING = new Set(["heavySlots", "state", "dashboard", "stories", "codex", "modes", "playbook", "merge", "learn"]);
+const UNSELECTING = new Set(["heavySlots", "load", "state", "dashboard", "stories", "codex", "modes", "playbook", "merge", "learn"]);
 const PR_UNSELECTING = new Set(["status", "ciWaitMinutes", "requiredChecks", "testsFirst", "prTemplate", "router"]);
 /** Names whose loaded entries differ; null means every lane. Git reads stay outside the pure planner. */
 function configChanges(root, base, headConfig, head = "HEAD") {

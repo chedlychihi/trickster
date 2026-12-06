@@ -86,10 +86,15 @@ function ready(ctx, gate, repo, pr, { approved = false, fallback = false } = {})
   // risky route (#392): the security-reviewer's latest verdict at the PR head is APPROVED; none blocks as CHANGES does
   if (story?.route?.path === "risky" && require("../story/facts").verdictAt(require("../story/facts").readFacts(store.factsFile).facts, [String(story.id), refOf(story.id, store.clone())], "security-reviewer", pr.headRefOid) !== "APPROVED")
     throw new Error(`risky route needs the security-reviewer's APPROVED at ${String(pr.headRefOid).slice(0, 7)}`);
-  // the train merges only on an approved fact the hook wrote: a round-cap accept's forced one is the owner's own `trickster merge` (#84 Part 0)
+  // the train merges only on an approved fact the hook, the check or the merge wrote (#715: `ready` proved the head's status and checks, so a held
+  // APPROVED at this head counts now); a round-cap accept's forced one is the owner's own `trickster merge` (#84 Part 0)
+  if (approved && story && !hasFact(store, story.id, "approved", undefined, { forced: false })) settleAtHead(ctx, store, story, pr);
   if (approved && !(story && hasFact(store, story.id, "approved", undefined, { forced: false }))) throw new Error(`PR #${pr.number}: ${story ? `#${story.id} has no approved fact` : "no story linked"}`);
   return { story, store, checks };
 }
+
+/** #715: the approval of the story's verdicts at the PR head, written by the merge (its gates passed: the green is given); never refuses */
+const settleAtHead = (ctx, store, story, pr) => require("../hooks/review-gate").settle({ root: ctx.root, store, now: Date.now() }, story.id, pr.headRefOid, "merge", { green: true });
 
 /** A failing test's name without colour escapes or control characters (it comes from a lane's output) */
 const plain = (line) => String(line).replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]/g, "").replace(/[\x00-\x1f\x7f-\x9f]/g, "");
@@ -124,7 +129,7 @@ async function main(args, cwd = process.cwd(), cause) {
     const github = gate.config.prGate.ci === "github";
     const route = github ? CI.route(ctx, gate, pr) : { fallback: false };
     gate.githubFallback = route.fallback;
-    const { checks, story } = ready(ctx, gate, repo, pr, route);
+    const { checks, story, store } = ready(ctx, gate, repo, pr, route);
     cause.story = story?.id;
     const broken = require("../story/check-invariants").gate(ctx.root, { repo, pr, story }); // a break new on this PR's stories since the last story check
     if (broken) throw new Error(broken);
@@ -151,6 +156,7 @@ async function main(args, cwd = process.cwd(), cause) {
       const red = refusal(finalChecks, required, { anyRed: true, parentGreen, ...kinds });
       if (red) throw new Error(red);
     }
+    if (story) settleAtHead(ctx, store, story, pr); // for the record: nothing reads it here
     mergePr(ctx, repo, pr, head);
     require("../story/check-invariants").refresh(ctx.root, { repo }); // what the merge leaves is known, never blocks the next
     console.log(pr.url || `PR #${args[0]} merged`);
