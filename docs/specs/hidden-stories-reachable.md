@@ -2,7 +2,7 @@
 # Fix spec: hidden stories stay reachable (story #732)
 
 ## Status
-Decided 06-12 by the owner (see Decisions). Tests first: pending. Route: normal (state repair: a migration step).
+Decided 06-12 by the owner (see Decisions). Tests first: this branch's `Tests first: #732` commit. Route: normal (state repair: a migration step).
 
 ## Problem
 `story idea` during an open batch sets `hidden: true` (`scripts/story/inbox.js:15`; the dashboard's Idea button too,

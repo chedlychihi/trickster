@@ -1,6 +1,6 @@
 // #438 Fix 8 (docs/specs/workflow-simplify-part2.md "Fix 8: scope lock, session start"): while a batch is open `story idea`
-// writes a hidden Inbox idea (not on the board, not in the sweep, never changing a batch story or its order, its expiry
-// started only at Batch done), `story add` refuses, `story batch done` shows the ideas and prints their count, and `batch
+// writes a plain Inbox idea (#732: listed, swept, triageable, no `hidden` flag, never changing a batch story or its order,
+// its expiry started only at Batch done), `story add` refuses, `story batch done` starts the ideas' 14 days and prints their count, and `batch
 // clear` is an alias that refuses as `batch done` does while a batch story is open. The story CLI in a temp project
 // (spaces, non-ASCII letters, helpers/simplify.js); the dashboard's box text is read from its assets.
 const test = require("node:test");
@@ -23,12 +23,22 @@ function batched(t) {
   return p;
 }
 
-test("with a batch open, `story idea` writes a hidden idea that the board and the sweep omit", T, (t) => {
+test("with a batch open, `story idea` writes a plain Inbox idea that `story list` and the sweep show", T, (t) => {
   const p = batched(t);
   p.ok("idea", "Rename the badge ü");
-  assert.equal(p.byTitle("Rename the badge ü").hidden, true);
-  assert.doesNotMatch(p.ok("list"), /Rename the badge/);
-  assert.doesNotMatch(p.ok("sweep"), /Rename the badge/);
+  const idea = p.byTitle("Rename the badge ü");
+  assert.equal(idea.stage, "inbox");
+  assert.equal(Object.hasOwn(p.list().items.find((one) => one.id === idea.id), "hidden"), false, "no hidden flag is written");
+  assert.match(p.ok("list"), /Inbox \(1\)[^]*Rename the badge/);
+  assert.match(p.ok("sweep"), /Rename the badge/);
+});
+
+test("with a batch open, an idea can be triaged at once", T, (t) => {
+  const p = batched(t);
+  p.ok("idea", "Rename the badge ü");
+  p.ok("triage", String(p.id("Rename the badge ü")), "decline", "--reason", "not now é");
+  assert.notEqual(p.byTitle("Rename the badge ü").stage, "inbox", "it left the Inbox by the decline");
+  assert.equal(p.facts().filter((fact) => fact.kind === "triaged" && fact.data?.exit === "decline").length, 1);
 });
 
 test("with no batch an idea is visible: no hidden flag, on the board", T, (t) => {
@@ -50,15 +60,16 @@ test("`story add` refuses while a batch is open, pointing to story idea; nothing
   p.refuses(["add", "A new story é"], /Batch open: new work goes through story idea/);
 });
 
-test("`story batch done` shows the hidden ideas and prints their count", T, (t) => {
+test("`story batch done` prints the count of ideas whose 14 days start now, and never says they were kept", T, (t) => {
   const p = batched(t);
   p.ok("idea", "First idea é");
   p.ok("idea", "Second idea ü");
   p.ok("done", "2");
   const said = p.ok("batch", "done");
   assert.match(said, /\b2\b/);
+  assert.doesNotMatch(said, /kept for after the batch/);
   assert.equal(p.list().batch ?? null, null, "the batch is closed");
-  for (const title of ["First idea é", "Second idea ü"]) assert.notEqual(p.byTitle(title).hidden, true, title);
+  for (const title of ["First idea é", "Second idea ü"]) assert.ok(near(p.byTitle(title).expiresAt, 14), title);
   assert.match(p.ok("list"), /First idea/);
 });
 
@@ -78,19 +89,22 @@ test("open Inbox ideas never block Batch done", T, (t) => {
   p.ok("batch", "done");
 });
 
-test("a hidden idea from a reviewer expires 14 days after Batch done, never while the batch is open", T, (t) => {
+test("a reviewer's idea filed in a batch is in the Inbox with no expiry, and expires 14 days after Batch done", T, (t) => {
   const p = batched(t);
   p.ok("idea", "A reviewer's finding é", "--from", "2");
-  assert.equal(p.byTitle("A reviewer's finding é").expiresAt ?? null, null, "no expiry while hidden");
+  const filed = p.byTitle("A reviewer's finding é");
+  assert.equal(filed.stage, "inbox", "listed in the Inbox, not hidden");
+  assert.equal(filed.expiresAt ?? null, null, "no expiry while the batch is open");
   p.ok("done", "2");
   p.ok("batch", "done");
   const idea = p.byTitle("A reviewer's finding é");
-  assert.equal(isIdea(idea) && idea.hidden !== true, true);
+  assert.equal(isIdea(idea), true);
   assert.ok(near(idea.expiresAt, 14), String(idea.expiresAt));
 });
 
-test("the dashboard's Add-idea box says its idea is kept for after the batch", () => {
+test("the dashboard's Add-idea box no longer says its idea is kept for after the batch", () => {
   const dir = path.join(ROOT, "scripts", "dashboard");
-  const text = (folder) => fs.readdirSync(folder, { withFileTypes: true }).map((entry) => (entry.isDirectory() ? text(path.join(folder, entry.name)) : fs.readFileSync(path.join(folder, entry.name), "utf8"))).join("\n");
-  assert.match(text(dir), /kept for after the batch/);
+  const saying = (folder) => fs.readdirSync(folder, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? saying(path.join(folder, entry.name))
+    : /kept for after the batch/.test(fs.readFileSync(path.join(folder, entry.name), "utf8")) ? [entry.name] : []));
+  assert.deepEqual(saying(dir), [], "no dashboard file says it");
 });

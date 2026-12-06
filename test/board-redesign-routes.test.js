@@ -146,3 +146,18 @@ test("Look OK route: the owner's call writes look-ok by you, which merge.js read
   assert.match(other.store.read().items.find((one) => one.id === 8).log.at(-1).text, /^Needs changes: <b>Close the gap<\/b>$/);
   assert.equal((await post(server, "/api/story/6/look", { verdict: "ok" }, { headers: BROWSER })).status, 409, "only a story in Your look");
 });
+
+// #732: the Idea button during an open batch writes a plain Inbox idea (no hidden flag), so the board's Inbox drawer holds it
+test("Idea button during an open batch: the idea lands in the Inbox drawer, not hidden", async (t) => {
+  const { storyProject } = require("./helpers/story-mgmt");
+  const p = storyProject(t, { project: { name: "shop", owner: "alice" } });
+  p.ok("add", "Batch story é", "--done-when", "it works");
+  p.ok("batch", "set", "night", "1");
+  const dashboard = await serve(t, p.main);
+  const added = await post(dashboard, "/api/stories", { text: "Rename the badge ü" }, { headers: BROWSER });
+  assert.equal(added.status, 200, added.body);
+  const idea = p.byTitle("Rename the badge ü");
+  assert.equal(idea.stage, "inbox");
+  assert.notEqual(idea.hidden, true);
+  assert.equal(byAttr(await get(dashboard), "data-inbox-item", idea.id).length, 1, "the drawer holds it");
+});
