@@ -8,6 +8,8 @@
 //     of `pr ready` (the open window); `_N`: how many times (default 1). Actions: base (another merge lands on main), member:<n>
 //     (feature/pr<n> is pushed), merged:<n> / closed:<n> (by hand), trainpush (a commit on the train branch), snap:<name> (FAKE_GH_STATE_FILE copied to <file>.snap-<name>), hold (until <file>.release), foreignpr (an open PR
 //     of that branch by someone else), checks:red|cancel (the train PR's checks turn).
+//   FAKE_GH_AFTER_REREAD = the same actions, run at the first `pr view <member> --json state,headRefOid` (the re-read after the CI wait:
+//     after certify, before `pr ready`); more actions: retarget:<branch> (the train PR's base becomes <branch>), checks:pending (a rerun).
 //   FAKE_GH_CREATE_HEAD=other: the train PR is created with a head that is not the pushed tip.
 //   FAKE_GH_MERGE_FAIL_AFTER=1: `pr merge` merges, then exits 1; FAKE_GH_UNREADABLE=1: a merged train PR cannot be viewed.
 const fs = require("node:fs");
@@ -33,12 +35,14 @@ function runView(c) {
 
 const trainBranch = (c) => (c.inRemote("for-each-ref", "--sort=-creatordate", "--format=%(refname)", "refs/heads/trickster-train/") || "").split("\n")[0];
 const push = (c, ref, tree) => { const head = c.inRemote("rev-parse", ref); c.remoteGit(["update-ref", ref, c.remoteGit(["commit-tree", `${tree || head}^{tree}`, "-p", head, "-m", "pushed meanwhile"]), head]); };
+const retarget = (c, base) => { const prs = c.load(c.file, []); prs.filter(isTrain).at(-1).baseRefName = base; c.save(c.file, prs); };
 const setState = (state) => (c, n) => { const prs = c.load(c.file, []); const pr = prs.find((one) => String(one.number) === n); pr.state = state; c.save(c.file, prs); };
 const ACTIONS = {
   base: (c) => c.foreignCommit("main"),
   member: (c, n) => { push(c, `refs/heads/feature/pr${n}`); c.remoteGit(["update-ref", `refs/pull/${n}/head`, c.inRemote("rev-parse", `refs/heads/feature/pr${n}`)]); },
   merged: setState("MERGED"),
   closed: setState("CLOSED"),
+  retarget,
   trainpush: (c) => push(c, trainBranch(c)),
   foreignpr: (c) => {
     const prs = c.load(c.file, []);
@@ -53,7 +57,7 @@ const ACTIONS = {
   },
   checks: (c, kind) => {
     const pr = c.load(c.file, []).filter(isTrain).at(-1), table = c.load(`${c.file}.checks`, {});
-    table[pr.number] = NAMES.map((name) => ({ name, bucket: kind === "red" ? "fail" : "cancel", workflow: "trickster-ci", event: "pull_request", link: `https://github.com/acme/shop/actions/runs/${pr.number}/job/1` }));
+    table[pr.number] = NAMES.map((name) => ({ name, bucket: { red: "fail", pending: "pending" }[kind] || "cancel", workflow: "trickster-ci", event: "pull_request", link: `https://github.com/acme/shop/actions/runs/${pr.number}/job/1` }));
     c.save(`${c.file}.checks`, table);
   },
 };

@@ -104,6 +104,7 @@ function other() {
       const list = states.split(",");
       mergeable = list[Math.min(seen, list.length - 1)];
     }
+    if (option("--json") === "state,headRefOid") T.after(c, "REREAD");
     if (process.env.FAKE_GH_UNREADABLE && pr.state === "MERGED" && T.isTrain(pr)) { process.stderr.write("fake gh: HTTP 502\n"); process.exitCode = 1; return; }
     answer({ ...pr, mergeable }); return;
   }

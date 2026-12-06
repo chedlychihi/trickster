@@ -18,7 +18,8 @@ test("10. a directory rename on the base carries a member's file into .github: t
   };
   const cases = {
     "ci/ becomes .github/workflows/": [{ "ci/keep.yml": "a\n", "ci/two.yml": "b\n" }, { "ci/evil.yml": "e\n" }, (p) => { renamed(p, "ci/keep.yml", ".github/workflows/keep.yml"); renamed(p, "ci/two.yml", ".github/workflows/two.yml"); }, /\.github\/workflows\/evil\.yml/],
-    // a rename to the repository root is a conflict for git (2.54), not a rename: that case is the "conflicts with main" row 5
+    // only the .github half is built here: a rename to the repository root (the trickster.config.json half of FORBIDDEN) is a conflict for git (2.54), not a rename,
+    // so it cannot be set up; a PR that renames the config itself is left out by `screen` (github-merge-train-review.test.js row 45), the conflict is row 44 there
   };
   for (const [name, [base, files, move, file]] of Object.entries(cases)) await t.test(name, T, (t) => {
     const p = gtrain(t, [{ files }], { base });
