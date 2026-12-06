@@ -1,90 +1,78 @@
 <!-- template: spec -->
 # Feature spec: the merge train on the GitHub CI route (story #702)
 
-Route: risky (a merge gate): needs the security-reviewer's APPROVED at the PR head. Builds on `merge-train.md`, `one-ci-loop.md`.
+Route: risky (a merge gate): needs the security-reviewer's APPROVED at the PR head. Builds on `merge-train.md`,
+`one-ci-loop.md`. Test plan: `github-merge-train-tests.md`.
 
 ## Status
-Draft 06-12, owner questions open. No code, no tests. A claim not read in code is marked "not verified".
+Decided 06-12 (owner Q&A, below). Spec only: no code, no tests yet. A claim not read in code is marked "not verified".
 
 ## Problem
-With `prGate.ci: "github"` the train refuses at `train.js:213` ("not available yet; merge one at a time"). The serial
-train of `ci-route.md` value 7 was specced and never built. A single dev-channel merge does this today:
-- `merge.js:139` `devHead` builds the Version commit; `publish` pushes it and `dev-release.js:146` waits for CI on it.
-- The merge adds a Version commit to the base. Every other open PR is then refused by `ci-merge.js:59` ("behind
-  <base>: merge it in, CI runs again"): merge the base in, push, CI again (about 7 min), reviewed again.
-- N approved PRs cost N CI rounds in series plus N-1 re-syncs. The local route shares one gate (`train.js:116`).
-- Away mode can merge nothing on this route.
+With `prGate.ci: "github"` the train refuses at `train.js:213` ("not available yet; merge one at a time"). A single dev
+merge adds a Version commit to the base, so every other open PR is "behind" (`ci-merge.js:59`): re-sync, CI again (about
+7 min), reviewed again. N approved PRs cost N CI runs and N-1 re-syncs, and Away can merge nothing on this route.
+Value: N approved PRs cost one CI run (more when red), one Version commit, one tag; Away can merge a group.
 
-Value: N approved PRs cost one CI run (more when red), one Version commit, one tag. Away can merge a group.
+## Decisions (owner, 06-12-2026)
+1. Design A: a train branch and a train PR (the workflow runs on `pull_request` only, `trickster-ci.yml:3-5`, and
+   `isRun` accepts only that, `pr-checks.js:131`: a bare push gets no required check).
+2. One Version commit and one tag per train; one `merged` fact per member PR.
+3. A red train is split in halves, a CI run each; the green half merges (`halves`, `train.js:40`).
+4. Away may merge a train on this route (as `merge-train.md` Flow 3; `train.js:206`). A single `merge <pr>` stays refused.
 
-## Designs and cost
-A. Train branch and train PR (recommended).
-   - `build` (`train.js:44`) makes the group's tip on the current base (merge-tree, no checkout). On the dev channel
-     one Version commit goes on the tip. The tip is pushed as `trickster-train/<id>` and a PR is opened for it.
-   - CI runs once on the tip (`waitChecks`, `pr-checks.js:68`). Green: the train PR merges with a merge commit pinned
-     to the tip (`--match-head-commit`). Member PRs show as merged because their heads are in the base (not
-     verified). One tag on that merge commit.
-   - Cost: one 7 min run per train, plus log2(N) runs when red. About 120 new lines in `scripts/ship/train-github.js`.
-   - Why a PR: the workflow runs on `pull_request` and `workflow_dispatch` only (`trickster-ci.yml:3-6`), and `isRun`
-     (`pr-checks.js:14`) accepts only a `pull_request` run of `trickster-ci`. A bare push gets no required check.
-B. GitHub merge queue.
-   - Needs a `merge_group` trigger in the workflow, `isRun` widened, and the queue rule on the repo (plan limits: not
-     verified). The queue builds its own branches: no Version commit step, no tag hook, no split of ours. Not recommended.
-C. Serial merges, an approval survives a clean base merge.
-   - Each PR head still changes, so the check must run again on that content; skipping it breaks the first safety rule.
-     Only a base moved by version-only commits is safe (`one-ci-loop.md` Part 2). Saves re-syncs, not the N runs.
+## Rejected
+- GitHub merge queue: needs a `merge_group` trigger, a widened `isRun`, no Version or tag hook, no split of ours.
+- Serial merges that keep an approval over a clean base merge: the check still has to run on each new content.
 
-Recommend A: the local train's shape (`runGroup`, `train.js:91`) with the gate on GitHub; no workflow change.
+## Contract
+`trickster merge --train [--max <n>]` on `prGate.ci: "github"`. The refusal at `train.js:213` goes; `--max` as today.
+1. Lock, recover (4), `ready(approved)` per open PR, `pick` (`train.js:215-221`). None: `Train: no PR is ready`, exit 0.
+2. Left out with `PR #n left the train: <why>` (the `redPr` needs-you line; merge it alone with `merge <n>`): `route()`
+   falls back (config or `.github/**`, `ci-merge.js:43`); a fork (`isCrossRepository`); a protected head; a head named
+   `trickster-train/*`; a conflict with the base or an earlier member, or no change over them (`build`, `train.js:44`).
+3. Group: `build` makes the tip on `origin/<base>` (no checkout). Dev channel: one `Version <v>` commit on the tip
+   (`nextVersion`, the bump's lower half taking a sha; `dev-release.js:43`). Nothing is pushed yet.
+4. Audit the tip (`auditHead`, files = diff base..tip). Red: split (7), nothing pushed.
+5. Push `trickster-train/<pid>-<n>` (the tip, the only push of the run; never a member branch or the base), write
+   `<state>/train-github.json` `{pid, branch, pr, base, version, members}`, open the train PR ready (not draft), title
+   `Merge train: PR #a, #b`, body the member list.
+6. `waitChecks` on the train PR (`pr-checks.js:185`), then `decideChecks` (`ci-merge.js:98`): every required check green,
+   a `trickster-ci` `pull_request` run of this repo, at head = tip.
+7. Re-read origin: base equals the one built on (`ls-remote`), each member head equals its approved head
+   (`remoteNow`, `train.js:62`). Else: a moved base rebuilds the group; a pushed member leaves, the rest rebuild.
+8. `gh pr merge <train> --merge --match-head-commit <tip>`. Fetch base: its tree must equal the tip's tree (`train.js:169`).
+9. Then: one fact `merged {pr, base, sha, train: n, via}` per member; a member GitHub still shows open is closed with a
+   comment naming the train PR; one tag `v<version>` on the merge commit (`tagMerge`, `released`; tree differs: no tag,
+   one line); the train branch deleted; `rebuildGraph`. Output: `Train: PR #a, #b: green, merged as v<v> (<sha7>)`.
+10. Red (6 or 4): `Train: PR #a, #b: red: split #a | #b`; the train PR closed with a comment, its branch and state
+    file removed, then each half runs 3-9 (a new branch and PR). One member: `redPr` (fact, needs-you, PR comment).
+11. Cleanup (finally): the lock; the local ref; an unmerged train PR closed and its branch deleted; the state file removed.
+12. Recover (start of every train): a state file with a dead pid: PR open: close it, delete the branch; PR merged: tag
+    (if the tag is missing), write the missing facts, delete the branch. Then remove the file. A `trickster-train/*`
+    branch with no state file is never deleted: one needs-you line. An unreadable file: the same line.
 
-## Contract (design A)
-1. `merge --train` on `prGate.ci: "github"` takes the ready PRs (`ready()`, `pick`, as `train.js:215-221`).
-2. Left out, merged alone with `merge <pr>`: a PR whose `route` falls back (touches `trickster.config.json` or
-   `.github/**`, `ci-merge.js:43`), a fork, a protected head (`dev-release.js:116-117`).
-3. A PR that conflicts with the base or an earlier member leaves red with its reason (`train.js:98-101`).
-4. Dev channel: one Version commit on the tip (a sha-level split of `bump`, `dev-release.js:43`). Member branches are
-   never pushed to.
-5. Push the train branch, open the train PR, wait for the required check on its head, then `decideChecks` (`ci-merge.js:98`).
-6. Before the merge, base and each member head equal what was built (`train.js:128-137`). Else rebuild and gate again.
-7. Merge the train PR. One `merged {pr, base, sha, train: n}` fact per member (`train.js:158`). One tag `v<version>`
-   on the merge commit (`tagMerge`, `dev-release.js:161`). The train branch is deleted.
-
-## Safety gates that stay
-- The required check green on exactly the content that reaches the base: the tip sha is checked and the merged tree
-  must equal the tip tree (`train.js:169`).
-- Reviews bound to a sha: `ready()` per member at its head, approved fact (`merge.js:91-92`). A member pushed
-  during the train leaves it (`train.js:134`). High risk rides alone (`pick`); the risky-route test is not verified.
-- Protected branches: the base moves only by the train PR's merge, never by a push. A required-review rule on the
-  train PR would block it (not verified for this repo).
-- A PR touching `trickster.config.json` or `.github/**` falls back to the local gate and never joins.
-
-## Failure cases
-- One PR red: the train PR's check does not name the PR. Split in halves (`halves`, `train.js:40`), each half a new
-  tip and a new CI run. The single red PR gets the `red` fact, a needs-you line and a comment (`redPr`, `train.js:74`).
-- Conflict inside the group: found by `build` before any CI; that PR leaves red, the rest go on.
-- Base moved meanwhile: rebuild, push, new CI run.
-- Version commit and tag: one per train. A split uses the number of the half that merges. `tagMerge` never moves a tag.
-- Train stops half way: a stale train branch and PR. `clearStaleRefs` (`train.js:211`) learns to close them (how it
-  works today: not verified). A rebuild deletes the old branch first.
-- Not verified: a draft PR may skip `pull_request` runs (open it ready); the `pr-format` hook may refuse the PR body.
+## Safety
+- No merge without the required check green on the train PR's tip: step 6 at head = tip, `--match-head-commit`, step 8
+  tree check. The check runs on GitHub's merge of base and tip: equal to the tip only while the base is unmoved (7).
+- The repo ruleset (read, `gh api`): the base takes pull requests only (no push), no force push, no required check
+  and 0 required reviews. So trickster is the only enforcer of the check: the train PR is the one way in.
+- Reviews bound to a head: `ready(approved)` per member at its head; a member pushed later leaves (7); a High-risk story
+  rides alone (`pick`); the risky route's APPROVED is checked in `ready` (`merge.js:87`).
+- A fork's code never reaches origin (the same-repo PR run has secrets); config and workflow changes stay with the local
+  gate (`route`); the Version commit never goes on a member branch.
+- The train branch name comes from the pid and a counter only, never from a PR's title, branch or body; a member whose
+  head starts `trickster-train/` is refused. Only what the state file names is closed or deleted.
 
 ## Reuse and touches
-Reuse `pick`, `halves`, `build`, `redPr`, `ready`, `waitChecks`, `tagMerge`. Touches: `train.js` (`:213` becomes a
-dispatch), new `train-github.js`, `dev-release.js` (tip-level bump), `ci-route.md` (value 7 points here),
-`skills/orchestrate/modes.md`. No config key, no migration.
+Reuse `pick`, `halves`, `build`, `redPr`, `ready`, `route`, `auditHead`, `waitChecks`, `decideChecks`, `tagMerge`,
+`mergeLock`. Touches: `train.js` (`:213` dispatches to `train-github.js`), new `train-github.js` (~170 lines) and
+`train-github-recover.js` (~60), `dev-release.js` (bump's lower half takes a sha, ~15), `merge.js` `ready` (the refused
+head name, ~4), `ci-route.md` (value 7 points here), `skills/orchestrate/modes.md`. No config key, no migration.
 
-## Test plan
-`test/journeys/github-merge-train.test.js` (fake gh, real git fixture), failing today:
-1. Green: 3 ready PRs: one train branch, one CI wait, one merge, 3 `merged` facts with `train: 3`, one Version commit,
-   one tag. The "not available yet" refusal is gone.
-2. Left out (`.github/**`, config, fork, protected head); a conflicting PR is red, the others merge.
-3. Red check: halves pushed and waited for; the red PR gets fact, needs-you line, comment; at most 2N-1 waits.
-4. Base moved before the merge: rebuilt; a member pushed meanwhile leaves. No member branch or base is pushed to.
-5. A thrown error leaves no train branch, no open train PR, no lock. Single `merge <pr>` and the local train unchanged.
+## Parts
+One part, about 250 lines of code: no split. If the build passes 300, cut Recover (12; tests 10, 11) as part 2: part 1
+ships the run with its own cleanup (11), part 2 the clean-up after a killed run.
 
-Out of scope: the merge queue; carrying a green across a version-only base move; forks; priority.
-
-## Owner questions
-1. Which design? (a) A, train branch and PR [pick]; (b) C only, serial, N CI runs stay; (c) B, the merge queue.
-2. Version commit and tag: (a) one per train [pick, as the local train]; (b) one per member PR (N tags, N more CI runs).
-3. A red train: (a) split in halves, a CI run each [pick, as the local train]; (b) stop, name no PR, go serial.
-4. Away mode: (a) Away may merge a train on this route [pick, as `merge-train.md` Flow 3]; (b) by hand only.
+## Not verified
+- GitHub marks a member PR merged when its head is in the base through the train PR's merge: step 9 closes it if not.
+  Check: the first real run, or a throwaway repo.
