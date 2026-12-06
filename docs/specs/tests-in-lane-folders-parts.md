@@ -51,13 +51,10 @@ PR 1 also writes `"releaseRunsAll": true`: the first `testGlob` lane would flip 
   tracked test in no lane's list (a test added in the window). Then `git mv` by the map, requires and path text
   rewritten, `-journey` renames, lanes cut to the final `testGlob` (old paths leave `testGlob`, old test entries
   leave `files`), `test:tools` dropped from `package.json`.
-- Tests first (commit 1, on the unmoved tree): rows 9 and 11. Row 9 (each lane's `testGlob` is its folder, each
-  folder a lane's) is red on PR 1's config. Row 11 (`testSources` walks `ROOT/test`) is red only on the moved tree
-  while it uses `__dirname`, so on the unmoved tree it cannot fail: the route taken is that commit 1 holds row 9
-  (red, stated reason) and row 11 with its red reason named, and the move commit turns row 9 green; row 11 is
-  checked red by running it on the moved tree before its fix, noted in the commit message.
-- Commit 2, labelled regression guard: row 10, the gate journey (base = PR 1's lanes, head = moved tree; marker
-  files prove the moved tests ran, as in `lane-glob.test.js`). It passes today: it characterises code.
+- Commit order (the only one that passes the tests-first gate without a bypass): commit 1 `Tests first: #667 ...
+  (failing)` holds row 9 only, red because the move is missing; commit 2 row 10, the gate journey (base = PR 1's
+  lanes, head = moved tree; marker files prove the moved tests ran), a regression guard that passes today; commit 3
+  the move, with row 11's edit (`testSources` walks `ROOT/test`) and its assertion.
 - Its gate: the base's lanes find the moved files by `test/<lane>/**`; no audit finding (baseline empty).
 - Approvals: the final `testGlob` text is a new key: the owner approves the 9 on this branch before its `check`; no
   round after the merge. Two rounds in all (one per PR text). A later new test needs no approval and no config

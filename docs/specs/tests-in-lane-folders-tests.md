@@ -29,13 +29,14 @@ PR 1 (transitional config):
   7. `test/lane-glob.test.js`: a list of an exact path and a folder glob selects both a flat and a nested file.
   8. Script print (not a repository test): each lane's expanded set equals the old `command` set from the map. PR 2
      (the move):
-  9. Rule (tests-first, red on PR 1's config): each lane's `testGlob` is `test/<lane>/**/*.test.js`, each folder
+  9. Rule (tests-first, red: the move is missing): each lane's `testGlob` is `test/<lane>/**/*.test.js`, each
+     folder
      under `test/` except `helpers` and `fixtures` is a lane's, no `*.test.js` sits outside.
  10. Journey, merge gate in a fake repo (own commit, regression guard): base = PR 1's transitional lanes, head =
      the moved tree; marker files prove the moved tests ran (as `lane-glob.test.js`). Passes today.
- 11. `lanes-fixture-cleanup.test.js` (tests-first): `testSources` walks `ROOT/test`, so its source count is the
-     same as before. Red only on the moved tree while it uses `__dirname` (on the unmoved tree it passes): checked
-     red by running it on the moved tree before its fix; the commit message says so.
+ 11. `lanes-fixture-cleanup.test.js` (a plain edit in the move commit, not tests-first): `testSources` walks
+     `ROOT/test`, and the test asserts it sees tests from at least two lane folders; it fails if `testSources` is
+     narrowed back to `__dirname`.
  12. Dead-path pass (script print): every `test/...test.js` token in tracked text outside `docs/specs/` and
      `CHANGELOG.md` exists in the tracked files.
  13. Per-lane count (script print): tests run per lane before and after are equal (305 plus #251-#255's). Then
