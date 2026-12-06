@@ -74,9 +74,10 @@ busy test: the checkout stays dirty and the "commit it" line returns each time. 
 
 No config or state format change, no migration; the pinned copy reads everything as before. Value 4 lives in the
 update that runs: a plugin older than this fix still moves a pin back in silence and ignores `--to`. Undo: revert
-the PR; a workflow left on an older saved pin stays valid for the merge. The move-back refusal is skipped in
-two cases old behaviour needs: a state format newer than this plugin reads (the revert path), and a dev-channel
-config that still holds an exact pin (the first move to `"dev"`).
+the PR; a workflow left on an older saved pin stays valid for the merge. The move-back refusal has two narrow
+skips: a state format newer than this plugin reads, on the dev channel only (the revert path); and a dev channel
+with no `current.json` yet (nothing to compare; with one, it is compared even if the config holds an exact pin). The
+merge's own update never moves the pin back: a tagged version not newer than the pin is skipped with one line.
 
 ## Contract
 

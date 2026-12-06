@@ -98,8 +98,8 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync, wo
   const usable = withDefaults(repaired.config); // a refused path counts as its default; both update paths save the reset
   playbooks(where.top, usable); // an unsafe default is refused before recovery, staging or config writes
   const state = path.join(where.main, stateName);
-  const pinned = raw.trickster === "dev" ? devVersion(state) : raw.channel === "dev" ? null : raw.trickster; // a dev channel with an exact pin is the old format 2: no pin to compare
-  const migratedPast = (readJson(path.join(state, MARKER), {}).format ?? 1) > FORMAT; // goBack restores the backup this version left: a revert, not a move back
+  const pinned = raw.channel === "dev" ? devVersion(state) : raw.trickster; // dev: the clone's own version (current.json), none yet: nothing to compare
+  const migratedPast = raw.channel === "dev" && (readJson(path.join(state, MARKER), {}).format ?? 1) > FORMAT; // goBack restores the backup this version left (dev only): a revert, not a move back
   if (to === undefined && !migratedPast && pinned && older(VERSION, pinned)) refuse(`refused: this plugin is trickster ${VERSION}, older than this clone's pin ${pinned}: a plain update never moves the pin back. Reload the plugin or run /trickster:update. To go back on purpose: trickster update --from-chat ${VERSION}. Nothing changed.`);
   const workflow = CI.update(where.top, usable, out, { force, version: VERSION }); // path/link refusal precedes recovery, staging and every write
   if (recoverRunning(state, configFile, out)) return updateNow(root, { source, out, rename, workflow: force, to }); // from the restored config
