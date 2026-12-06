@@ -31,8 +31,9 @@ function upToDate(root, pr, sha, onto) {
   if (!onto) return sha;
   try { git(root, "merge-base", "--is-ancestor", onto.sha, sha); return sha; } catch { /* behind: merged below */ }
   let tree;
-  try { tree = git(root, "merge-tree", "--write-tree", sha, onto.sha).split("\n")[0]; } catch {
-    throw new Error(`PR #${pr.number}'s branch ${pr.headRefName} is behind ${onto.name} and conflicts with it: merge ${onto.name} into it, then ship again. Nothing pushed`);
+  try { tree = git(root, "merge-tree", "--write-tree", "--name-only", "--no-messages", sha, onto.sha).split("\n")[0]; } catch (error) {
+    const files = String(error.stdout || "").split(/\r?\n/).slice(1).filter(Boolean);
+    throw Object.assign(new Error(`PR #${pr.number}'s branch ${pr.headRefName} is behind ${onto.name} and conflicts with it: merge ${onto.name} into it, then ship again. Nothing pushed`), { conflict: { base: onto.name.replace(/^origin\//, ""), files: files.length ? files : ["its files"] } });
   }
   return git(root, "commit-tree", tree, "-p", sha, "-p", onto.sha, "-m", `Merge ${onto.name} into ${pr.headRefName}`);
 }
@@ -124,8 +125,13 @@ async function devHead(ctx, gate, repo, pr, before) {
   git(ctx.root, "fetch", "--quiet", "origin", `+refs/heads/${base}:${remoteBase(base)}`);
   const onto = { sha: git(ctx.root, "rev-parse", remoteBase(base)), name: `origin/${base}` };
   const { head, version } = versionCommit(ctx, gate, repo, pr, onto);
+  if (gate.config.prGate.ci !== "github" || gate.githubFallback) { // the one gate of a dev merge, on the Version commit (#733)
+    try { await localGate(ctx, gate, { ...pr, headRefOid: head }, { local: head !== pr.headRefOid }); } catch (error) {
+      if (error.red && head !== pr.headRefOid) error.message += `\n(${head.slice(0, 7)} is the Version commit of PR #${pr.number} at ${pr.headRefOid.slice(0, 7)}, not pushed)`;
+      throw error;
+    }
+  }
   if (head === pr.headRefOid) return { head, version };
-  if (gate.config.prGate.ci !== "github" || gate.githubFallback) await localGate(ctx, gate, { ...pr, headRefOid: head }, { local: true });
   return { head: await publish(ctx, gate, repo, pr, { head, version, before }), version };
 }
 

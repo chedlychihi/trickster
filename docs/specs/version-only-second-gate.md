@@ -65,4 +65,4 @@ instead of two.
 5. Train unchanged (`test/merge-train.test.js` stays green); the GitHub route without fallback: no local gate.
 
 ## Status
-Specced 06-12 (replaces the narrowing; no open question). Next: failing tests first, then the code.
+Specced 06-12 (replaces the narrowing; no open question). tests first: bc776447. Built.
