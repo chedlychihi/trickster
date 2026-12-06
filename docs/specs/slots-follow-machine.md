@@ -196,4 +196,7 @@ Test files: `test/slots-follow-machine.test.js`, `test/slots-follow-machine-load
 
 Spec written 06-12 from the owner's four decisions. Spec review 1 (CHANGES, 10 findings) folded in the same
 day, with the orchestrator's night rulings marked above for the owner to confirm. Next: the owner confirms
-them and answers the two questions, spec review 2, then part 1's failing tests. No code or test exists.
+them and answers the two questions, spec review 2, then part 1's failing tests.
+
+tests first: 1d997312. Part 1 built (precheck, shared sample, slot count, decision lines, optional `load` keys,
+neutral cap wording); part 2 is in its own file.
