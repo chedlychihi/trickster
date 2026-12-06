@@ -20,14 +20,15 @@ same merge, the second run takes only the lanes whose `files` match the changed 
 the version still runs on the bumped number). Not: skip it. Anything unproven runs the full gate.
 
 ## Spec values
-1. **Certificate.** `runGate` returns `{ head, base, tree }` only when the gate is green and the source was
+1. **Certificate.** `runGate` returns `{ head, base, tree, ran }` only when the gate is green and the source was
    unchanged and clean while the lanes ran (`sourceVersion` before and after, on both routes; today `:214-216` acts
    only with `evidence`). `head`: the sha gated, lower case. `tree`: `rev-parse commit^{tree}` of the commit the
-   lanes ran on (the temp merge when behind). `base`: `origin/<base>` read once, at the start of the gate with the
-   `isBehind` read (a sibling fetch can move the ref during 15 minutes). In memory only: no file, checks.json,
-   status or PR; no module-level state. `localGate` returns it; `merge.js` passes it to `devHead` as its own
-   parameter (not inside `before`, which is the PR's checks), `devHead` to `localGate` as `{ local: true, narrow
-   }`.
+   lanes ran on (the temp merge when behind). `ran`: the names of lanes that ran green in this process on that
+   tree, not reused (on the fallback `behindPlan` runs all: the full plan). `base`: `origin/<base>` resolved once,
+   at the start of the gate, and that one sha is passed into `tempMerge` (today it reads the ref at `:68, 73, 78`:
+   the `isBehind`, the merge-tree and the commit-tree parent). In memory only: no file, checks.json, status or PR;
+   no module-level state. `localGate` returns it; `merge.js` passes it to `devHead` as its own parameter (not
+   inside `before`, the PR's checks), `devHead` to `localGate` as `{ local: true, narrow }`.
 2. **Where it applies.** Only under `local && !reuseFrom && narrow` (`merge-gate.js:153`: the train passes
    `reuseFrom`). The narrowed run returns no certificate (no chain to a third commit).
 3. **Condition** (all; else the full gate runs and prints the reason, value 11). V = the head `devHead` built, P
@@ -55,19 +56,22 @@ the version still runs on the bumped number). Not: skip it. Anything unproven ru
    the new number, `cache.js` blanks versions). They run under the unapproved-lane refusal (`:173`) as today.
 6. **Zero lanes** in the version plan (no match, no fallback): the full gate (security's pick; owner to confirm,
    Open question 1). So the narrowing never weakens a project that has no lane for the version files.
-7. **Proof, local route (`evidence`).** Never the narrowed list alone. Every other lane of the full plan is carried
-   from the first gate by `Status.findGreens(certified, V, lanes, { root, forced })` with its rules
-   (`status.js:46-57`: file-less lanes need the same tree, forced lanes the same version tree: not carried). Then
-   `Status.save(certified, V, <the full plan's lanes>, { root, keys, reusedFrom })`; a lane neither carried nor run
-   makes the entry `complete:false` (`status.js:89`), so `greenAt`, `ready` and `reusable` do not count it, and the
-   prGate status is still posted only by `publish` as today. A red lane `invalidate`s as today.
+7. **Proof, local route (`evidence`): one rule for every lane of the full plan.** A lane is skipped only if it is
+   in the certificate's `ran` or `Status.findGreens(certified, V, lanes, { root, forced })` carries it at V
+   (`status.js:46-57`: same lane key; a forced lane needs the same version-blanked fingerprint, `:48,52`; a
+   file-less lane needs the same tree, `:53`, so it is never carried: V's tree differs). Every other lane RUNS: a
+   file-less lane, a lane the first gate only reused by `behindPlan`'s diff reasoning (`merge-gate.js:84-100,
+   166-170`), a lane in V's plan that the first gate's plan did not hold. Version-plan lanes always run (5). So a
+   green pass saves `Status.save(certified, V, <the full plan's lanes>, { root, keys, reusedFrom })` always
+   complete; there is no "incomplete and merge anyway". A red lane `invalidate`s as today.
 8. **Proof, GitHub fallback** (`evidence` false): nothing saved; the in-process certificate is the proof; `publish`
    and `finalChecks` read GitHub's checks as today.
 9. **Still run in the pass:** the audit (`auditChanged`, `:218`) and lint (`:220`), with the real changed-file
-   count (the bump may change one file). The audit covers only the version files: a finding the bump causes in
-   another file (a doc citing the version) is not seen, same as a file outside the PR today. Not run again, not
-   needed: secret scan (not in `runGate`; 3d), tests-first, story check, `ready()`, review verdicts: once before
-   the first gate.
+   count (the bump may change one file); they see only the version files, so a finding the bump causes in another
+   file (a doc citing the version) is not seen. Not run again, not needed: secret scan (not in `runGate`; 3d),
+   tests-first, story check, `ready()`, verdicts: once before the first gate. Known limit: lanes see `node_modules`
+   through a junction to the main checkout (`base-worktree.js:66-70`), outside the tree: a sibling `npm install`
+   between the runs is not seen.
 10. **Train.** `train.js:105-116` puts V inside the gated tip and gates once; it never calls `devHead`, passes no
     `narrow`: no double run. **Retry** after a death between the runs: new process, no certificate, first gate
     full. A PR head that already is the Version commit returns at `dev-release.js:127`, gated once as today.
@@ -102,8 +106,9 @@ regression guards, the fixtures, and every attack row.
 ## Open questions for the owner
 1. Zero lanes selected: the full gate (value 6, recommended, fails closed) or none run.
 2. Let `unit` (fallback) cover the version files as now (recommended), or name the two files in the one lane that
-   reads the version, so `unit` stays out too?
+   reads the version, so `unit` stays out too? Either way, on the local route the version lane now runs where
+   `findGreens` reused it before: 4 to 6 minutes here, the price of testing the bumped number.
 
 ## Status
-Specced 06-12; spec review round 1 applied (security and reviewer 1: proof, certificate, zero lanes, gitlink, the
-behind case). Next: round 2, the failing tests as the branch's first commit, then the code.
+Specced 06-12; spec review rounds 1 and 2 applied (proof, certificate, `ran`, zero lanes, gitlink, behind case).
+Next: round 3, the failing tests as the branch's first commit, then the code.
