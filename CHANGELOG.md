@@ -5,6 +5,10 @@ version sits under the newest group its story numbers fit, or under Earlier. Tex
 
 ## 0.1.4 (dev line)
 
+Brief names a story (#707): a start of a reviewer, spec-reviewer, test-writer, builder or Codex whose brief ties to no
+single story (no id, several ids, a Done or unknown one) is refused with the line to add (`Job card on story #<id>,
+branch <b>`); a card line wins over other ids. An unreadable story list lets the start pass and says so in its context.
+
 Check profiles (#641 b1): config format 9 adds quick, standard and strict definitions, defaulting to standard.
 `trickster profile` prints the effective profile and source, sets clone or story choices atomically under a lock,
 and clears them in the clone's trust folder beside approvals.json. Claude Code's Allow prompt is the owner proof:

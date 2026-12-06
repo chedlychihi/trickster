@@ -104,7 +104,7 @@ test("review: a builder start naming no story is refused while prGate.testsFirst
   assert.equal(refused.status, 2);
   assert.match(refused.stderr, /names no story/);
   const open = withStories(t, ["feature"], minimalConfig({ prGate: { testsFirst: [] } }));
-  assert.equal(start(open.main).status, 0);
+  assert.equal(start(open.main).status, 2); // #707: with a story on the list the gate no longer depends on testsFirst
 });
 
 test("review: a lock file still empty (its writer between open and write) is held; an old empty one is removed", (t) => {

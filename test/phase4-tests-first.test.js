@@ -193,7 +193,7 @@ test("agents-status: a builder started on a tests-first story without tests-writ
 test("agents-status: a reviewer needs no fact; bad input and a reviewer's prompt naming no story never block", (t) => {
   const { main } = withStories(t, ["feature"]);
   assert.equal(hook("agents-status", { hook_event_name: "PreToolUse", tool_name: "Agent", cwd: main, tool_input: { subagent_type: "card-reviewer", prompt: "review #1" } }).status, 0);
-  assert.equal(hook("agents-status", { hook_event_name: "PreToolUse", tool_name: "Agent", cwd: main, tool_input: { subagent_type: "card-reviewer", prompt: "review the thing" } }).status, 0);
+  assert.equal(hook("agents-status", { hook_event_name: "PreToolUse", tool_name: "Agent", cwd: main, tool_input: { subagent_type: "card-reviewer", prompt: "review the thing" } }).status, 2); // #707: a gated start naming no story is refused once the list holds a story
   const garbage = spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "agents-status.js")], { input: "{not json", cwd: main, encoding: "utf8", windowsHide: true });
   assert.equal(garbage.status, 0);
 });
