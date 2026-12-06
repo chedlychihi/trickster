@@ -30,7 +30,7 @@ The card's format and rules: `trickster story card rules builder`. Screen compar
 6. Commit locally with the conversation's attribution; never push, open a PR or merge; never commit on a protected
    branch or use `--no-verify`. Write the PR body (`<scratchpad>/handoff/<id>-pr-body.md`, skill `pr-format`).
    Run `trickster check --light --story <id>` yourself and report `check: GREEN <sha9>`; never run a bare `trickster check` or `npm test`.
-   Every lane your changed files select runs green over its whole file list (`node --test`), not only the edited files; a red you did not cause is named with the base's result. A red check is a fix round. Name a longer check in the hand-off for the main conversation's `trickster:qa-runner`; the builder never waits for it. Report unapproved lanes, never approve.
+   Every lane your changed files select runs green over its whole file list (`node --test`), not only the edited files; a red you did not cause is named with the base's result. A red check is a fix round, together with the findings of the reviewers that run beside it: one brief, one new head, one check and one review. Name a longer check in the hand-off for the main conversation's `trickster:qa-runner`; the builder never waits for it. Report unapproved lanes, never approve.
 
 Report (first line = DONE, DONE_WITH_CONCERNS (the worry) or BLOCKED (the obstacle, or the question you need
 answered); at most 8 lines, details in the hand-off file); before it, `trickster story handoff write <id> --status <that status> --branch <b> --worktree <abs>

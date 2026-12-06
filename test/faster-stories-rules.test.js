@@ -26,12 +26,12 @@ test("builder.md: the builder runs `trickster check --light --story <id>` itself
   assert.doesNotMatch(builder, /Never run `trickster check` or `npm test`: name a long check/);
 });
 
-test("the review gate's refusal text says to run trickster check --light in the worktree, then the reviewers (no qa-runner)", () => {
+test("the review gate starts no qa-runner hop and, since #715, refuses no start for a missing green", () => {
   for (const file of ["review-gate.js", "agent-gates.js"]) {
     const source = text("scripts", "hooks", file);
     assert.doesNotMatch(source, /start trickster:qa-runner on it first/, file);
+    assert.doesNotMatch(source, /has no green|no green light check/, file);
   }
-  assert.match(text("scripts", "hooks", "review-gate.js"), /run `trickster check --light` in the worktree, then the reviewers/);
 });
 
 test("card-reviewer.md and notice.md send a finding that is not must-fix to the Inbox: 14 days, story idea --from", () => {

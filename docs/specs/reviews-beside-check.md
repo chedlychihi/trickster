@@ -227,4 +227,5 @@ None open. Spec review 1: value 8 closes Light mode; `trickster story check` doe
 
 Spec written 06-12 from the owner's decisions (#715, #719); spec review 1 (8 findings) folded in. Nothing built.
 Tests first: the commit "Tests first: #715 reviews run beside the check (failing)" (rows 1 to 36; the unit tests of `greenAt` are
-not written: its answer shape is not specified). Next: the builder.
+not written: its answer shape is not specified). Built: `scripts/hooks/review-settle.js` (`greenAt` answers `{ state: "green" | "none" | "unread", reason }`, `settle`),
+`atStart` without the green, `decideChecks` split out of `finalChecks`, the three moments of value 9, the texts.

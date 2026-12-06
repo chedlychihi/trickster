@@ -70,7 +70,7 @@ function lateAt(ctx, id, item) {
 /** The PR's head, branch and state read live from GitHub (8 s), or null with one stderr line when gh fails (nothing is approved then) */
 function liveHead(ctx, number) {
   try {
-    const view = require("../lib/gh").ghJson(["pr", "view", number, "--json", "headRefOid,headRefName,state"], { cwd: ctx.root, timeout: 8000 });
+    const view = require("../lib/gh").ghJson(["pr", "view", number, "--json", "headRefOid,headRefName,state"], { cwd: ctx.root, timeout: require("./review-gate").readMs() });
     if (typeof view?.headRefOid !== "string") throw new Error("no head in its answer");
     return { head: view.headRefOid, branch: view.headRefName, state: view.state };
   } catch (error) {
@@ -138,17 +138,11 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad })
   const emptyChanges = result?.valid && parsed.verdict?.verdict === "CHANGES" && findings.length === 0;
   if (emptyChanges) bad.push({ line: `verdict: CHANGES sha=${parsed.verdict.sha}`, kind: "verdict", why: "CHANGES needs at least one must-fix finding; use APPROVED with Later: ideas" });
   if (emptyChanges) result = { ...result, said: null, valid: false }; // fail closed: a CHANGES at the head, so an earlier APPROVED at that sha no longer stands
-  const risky = item?.route?.path === "risky";
   const at = new Date(ctx.now).toISOString();
   const refs = [String(id), refOf(id, ctx.store.clone())];
   const added = result && { story: String(id), kind: "verdict", by: "hook", ts: at, data: result.data };
   const second = result?.also && { ...added, data: { ...result.data, sha: result.also } }; // gh down (#410): the local head too, a wrong or stale sha leaves no approval standing there
-  const out = { risen: false, held: false };
-  const both = (facts) => ["card-reviewer", "security-reviewer"].every((who) => Facts.verdictAt(facts, refs, who, result.data.sha) === "APPROVED");
   if (result && !result.valid && !emptyChanges && !findings.length) findings = [`${role}: ${WHY}`];
-  // #420 Part 1: an APPROVED on a built story needs a green light check at its sha (review-gate.js); else a finding, no approved fact
-  const held = Boolean(result?.valid && result.said.verdict === "APPROVED" && require("./review-gate").holdsApproval(ctx, id, role, result.data.sha));
-  if (held) bad.push({ line: `verdict: APPROVED sha=${result.data.sha}`, kind: "verdict", why: `no green light check at ${result.data.sha.slice(0, 9)}: run \`trickster check --light\` in the worktree, then the reviewers` });
   const done = ctx.store.change((list) => {
     const changed = withItem(list, String(id), (current) => {
       let next = current;
@@ -163,24 +157,23 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad })
       }
       if (result) {
         const before = Facts.readFacts(ctx.store.factsFile).facts;
-        out.risen = result.valid && risky && !both(before) && both([...before, added]);
         const counted = rounds([...before, added].filter((one) => refs.includes(String(one.story))), next.steps, next.log);
         const sha = counted.rounds.findLast((one) => one.verdict === "CHANGES")?.sha;
         const counts = result.data.verdict === "CHANGES" || (result.data.verdict === "BLOCKED" && findings.length > 0);
         if (due(counted, fixRoundsOf(ctx.store.config)) && sha) {
           next = RC.ask(next, { sha, findings: counts && result.data.sha === sha ? findings : [], fixRounds: fixRoundsOf(ctx.store.config), more: path.relative(real(ctx.store.root), path.join(real(ctx.store.dir), "handoffs", `${id}.json`)).replace(/\\/g, "/"), now: ctx.now });
         }
-        out.held = Boolean(RC.openOf(next));
       }
       return { item: next };
     }, { now: ctx.now });
     return changed.error || !added ? changed : { ...changed, facts: second ? [added, second] : [added] };
   });
   if (done.error) { io.failed(`verdict of ${role} for #${id}: ${done.error}`); return; }
-  const approved = result?.valid && !out.held && !held && item?.stage !== "done" && ((!risky && role === "card-reviewer" && !result.said.lens && result.said.verdict === "APPROVED") || out.risen);
-  // (a Done story's reviewer counts rounds and approves nothing: the `done` check above)
-  if (approved) io.fact(id, "approved", { agentId, ...(risky ? { sha: result.data.sha } : {}) });
-  if (approved) io.note(require("../ship/auto-ship").autoShip(ctx.root, ctx.store, id)); // #228
+  // #715: an APPROVED counts once the check at its sha is green: settle (review-settle.js) writes the approved fact, or logs it held
+  // (a Done story's reviewer counts rounds and approves nothing; an open round-cap question holds every approval: both in settle)
+  if (!result?.valid || result.said.verdict !== "APPROVED" || result.said.lens || !["card-reviewer", "security-reviewer"].includes(role)) return;
+  const settled = require("./review-gate").settle({ root: ctx.root, store: ctx.store, now: ctx.now }, id, result.data.sha, "hook", { role, agentId });
+  if (settled.written || settled.stands) io.note(require("../ship/auto-ship").autoShip(ctx.root, ctx.store, id)); // #228
 }
 
 module.exports = { earlierClasses, judge, reviewersOf, branchHead, WHY };
