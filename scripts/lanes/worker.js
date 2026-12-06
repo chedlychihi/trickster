@@ -5,9 +5,11 @@ const { exitWithParent, pidAlive } = require("../lib/parent-watch");
 
 let child;
 let stopping = false;
+let output = ""; // the live output (last 64 KB), also read by abandon()
 let timeout;
 const windows = process.platform === "win32";
 const OUTPUT_LIMIT = 64 * 1024;
+const lastLines = () => output.split(/\r?\n/).filter((line) => line.trim()).slice(-TAIL_LINES);
 const TAIL_LINES = 6; // the live tail the dashboard's In flight console shows (docs/specs/board-redesign.md)
 const TAIL_MS = 1000; // at most one tail message a second
 // TRICKSTER_TREE_KILL names a module { waitMs, kill(pid) -> pids } used in the real tree kill's place (the tests' fake).
@@ -49,6 +51,8 @@ async function treeGone(pids) {
 function abandon() {
   if (stopping) return;
   stopping = true;
+  // not throttled like sendTail: a stop right after the first output keeps it
+  try { if (process.connected && output) process.send({ tail: lastLines() }); } catch { /* the runner is gone */ }
   let pids = [];
   try { pids = killTree(); } catch (error) {
     child?.kill("SIGKILL");
@@ -72,13 +76,12 @@ process.once("message", ({ stop, command, executable: direct, args: argv, input,
   child = spawn(direct || executable, direct ? argv : args, { cwd: root, env, shell: false,
     windowsVerbatimArguments: windows && !direct, detached: !windows, windowsHide: true, stdio: [direct ? "pipe" : "ignore", "pipe", "pipe"] });
   if (direct) { child.stdin.on("error", () => {}); child.stdin.end(input || ""); }
-  let output = "";
   let reason;
   let error;
   let reaped;
   // Only the tail is kept: it holds the summary, and the output goes over IPC and into checks/*.json for retentionDays.
   let tailTimer = null;
-  const sendTail = () => { tailTimer = null; if (!stopping && process.connected) process.send({ tail: output.split(/\r?\n/).filter((line) => line.trim()).slice(-TAIL_LINES) }); };
+  const sendTail = () => { tailTimer = null; if (!stopping && process.connected) process.send({ tail: lastLines() }); };
   const collect = (chunk) => { output = (output + chunk).slice(-OUTPUT_LIMIT); tailTimer ??= setTimeout(sendTail, TAIL_MS); };
   child.stdout.setEncoding("utf8"); child.stderr.setEncoding("utf8");
   child.stdout.on("data", collect); child.stderr.on("data", collect);
