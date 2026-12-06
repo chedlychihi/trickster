@@ -119,3 +119,28 @@ test("doctor names a test file no lane names, and not one a lane names", (t) => 
   assert.match(said, /test\/orphan\.test\.js/, said);
   assert.doesNotMatch(said, /test\/named\.test\.js/);
 });
+
+// #667 PR 1: doctor's lane note reads a lane's expanded testGlob files, not only its command
+const globProject = (t, glob) => {
+  const lanes = [{ name: "unit", command: "node --test --test-timeout=300000", testGlob: glob, files: ["src/**", "test/**"] }];
+  const p = project(t, { config: minimalConfig({ branches: { base: "main" }, lanes, fallbackLane: "unit" }) });
+  for (const name of ["named", "orphan", "more/named"]) {
+    fs.mkdirSync(path.dirname(path.join(p.main, "test", `${name}.test.js`)), { recursive: true });
+    fs.writeFileSync(path.join(p.main, "test", `${name}.test.js`), "require('node:test')('x', () => {});\n");
+  }
+  p.git("add", "-A"); p.git("commit", "-qm", "tests");
+  saveCopy(p.main);
+  const run = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "doctor"], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000 });
+  return `${run.stdout}\n${run.stderr}`;
+};
+
+test("doctor names a test file no testGlob lane selects, and not one a testGlob lane selects", (t) => {
+  const said = globProject(t, ["test/named.test.js", "test/more/*.test.js"]);
+  assert.match(said, /test\/orphan\.test\.js/, said);
+  assert.doesNotMatch(said, /test\/named\.test\.js/);
+  assert.doesNotMatch(said, /test\/more\/named\.test\.js/);
+});
+
+test("doctor has no lane note when a testGlob lane selects every test file", (t) => {
+  assert.doesNotMatch(globProject(t, "test/**/*.test.js"), /no lane names/);
+});

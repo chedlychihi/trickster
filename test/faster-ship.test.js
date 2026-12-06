@@ -131,3 +131,17 @@ test("a lane command edited after a green check is not reused", (t) => {
   assert.equal(out.status, 0, out.stdout + out.stderr);
   assert.doesNotMatch(out.stdout, /Reused green check/);
 });
+
+test("this repo's lanes select tests by testGlob: none names a test file in its command, and a release runs all (#667 PR 1)", () => {
+  const config = repoConfig();
+  for (const lane of config.lanes) {
+    assert.ok(lane.testGlob, `${lane.name}: has a testGlob`);
+    assert.doesNotMatch(lane.command, /test\//, `${lane.name}: command is the runner only`);
+  }
+  assert.equal(config.releaseRunsAll, true);
+});
+
+test("the test-quality baseline is empty: the audit's findings are fixed, not recorded (#667 PR 1)", () => {
+  const baseline = JSON.parse(fs.readFileSync(path.join(ROOT, ".trickster-baselines", "test-quality.json"), "utf8"));
+  assert.deepEqual(baseline, {});
+});
