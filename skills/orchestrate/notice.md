@@ -26,8 +26,7 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
    DONE_WITH_CONCERNS → settle each concern or hand it to the reviewer; BLOCKED with a question → answer it from the
    spec and card, then a fresh `trickster:builder` from the hand-off; BLOCKED otherwise → never the same model unchanged: more
    context, a stronger model, a split or a ruling.
-2. Save the report with `story log <id> --kind report --role <agent> --verdict <verdict> "<text>"`, never a step; decisions
-   (`--source`) and notes use their log types.
+2. Save the report with `story log <id> --kind report --role <agent> --verdict <verdict> "<text>"`, never a step; decisions (`--source`) and notes use their log types.
    Must-fix findings stay in the PR. File each other finding and `Later:` line with `story idea "<text>" --from <id>`
    (14 days); a finding outside the story's scope is retyped by you as `story idea "follow-up of #<id>: <text>" --from <id> --probe` (never expires, rule design-probe); a report without a probe line: `story retro log <id> --signal probe-missing --subject <role> --evidence "no probe line in <role> report"` (refused within 30 s of an agent: retry after 30 s); these ideas never block an install, release or batch and do not count in the 3 improvements. Run `trickster story orchestrate`; stale and buried items
    wait for the next sweep (`list.md`), never a question here. Apply `list.md`'s re-triage and the
@@ -48,8 +47,7 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
 4. A slot is free → the pick question: each job's card (`job-card.md`), then the brief (`trickster story card brief
    <id>`). Split a job over 3 fix items, one phase, or 3 pages or screens; files disjoint. A `trickster:builder` past ~150 turns or
    40 minutes hands off; a fresh `trickster:builder` starts from its hand-off.
-5. Tell the user only what changed for them (a PR merged, a question, a decision), at most 5 lines, no opener,
-   recap or closer (the next-action line below is not one):
+5. Tell the user only what changed for them (a PR merged, a question, a decision), at most 5 lines, no opener, recap or closer (the next-action line below is not one):
    - one line per changed story, starting with a bold state (Merged, Needs you, Running, Red, Approved),
      then at most one why-line; where the path stands ("step 3 of 5"); a table only for "where are we";
    - an error as its cause and its fix, plainly; a time in minutes with its condition ("about 15 min if the lane is
@@ -66,8 +64,7 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
   An open normal story already on the full chain finishes on it, as its agent facts record.
 - Risky chain: spec-reviewer, security-reviewer (spec pass), isolation-reviewer, test-writer, builder, card-reviewer, security-reviewer.
   `trickster:security-reviewer` and `trickster:isolation-reviewer` review twice. The spec brief says "Spec pass: no build yet: read the spec and the code it names,
-  write the attack list (bypass forms, unsafe states) to `<scratchpad>/handoff/<id>-attack-list.md`, verdict line
-  with the spec commit's sha";
+  write the attack list (bypass forms, unsafe states) to `<scratchpad>/handoff/<id>-attack-list.md`, verdict line with the spec commit's sha";
   the list goes into the spec's Test plan before the test-writer. After the build, `trickster:card-reviewer` and
   `trickster:security-reviewer` review the same diff against that list and new risks; the security-reviewer's
   must-fix findings go to the builder as the card-reviewer's do. The isolation-reviewer checks shared state
