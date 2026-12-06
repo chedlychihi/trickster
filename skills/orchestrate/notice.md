@@ -5,7 +5,7 @@
 - Pacing, every mode: before starting a `trickster:builder`, a `trickster:test-writer` or a Codex job, read the plan usage (the desktop app's usage tool; with no usage tool, say so once
   and go on). At or over `modes.usageCap` (% of the weekly limit, default 85) start nothing new; running agents finish; the hand-off says "paused at <n>% weekly usage".
 - Normal: 2 `trickster:builder` agents, Turbo: 3, Light: 0 (the main conversation builds); every mode 2 `trickster:test-writer` agents and 1 of every
-  other role. Never two agents on the same files. Away: one heavy job at a time (`modes.md`). A night plan starts no more check-running agents than `heavySlots` (config, default 2).
+  other role. The start check (`card save`, `card brief`) refuses a story on a file another in-flight story declares (`planner.overlap`). Away: one heavy job at a time (`modes.md`). A night plan starts no more check-running agents than `heavySlots` (config, default 2).
   A story whose card has over 4 Build items is `too big for a night`: the plan leaves it out; the split is proposed at `card save`.
 - Small changes take the tiny route at card save: docs only, or a Build expecting at most `prGate.router.tinyMaxLines`
   changed lines outside tests; a safety gate's, `runtime.protected` or risky path is never tiny (`card save` prints the route).
@@ -41,6 +41,10 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
      then send the same builder one brief with the failing lines and the findings; the new head gets one check and one review. 2 red in a row: BLOCKED.
    - Check the diff, not the report: `trickster:card-reviewer` runs `trickster story card review` and reads the diff against the
      card's Spec values. Findings go back to `trickster:builder` with card and hand-off: 2 fix rounds, each re-reviewed, then your written ruling per open finding.
+   - After each merge, run `trickster story catch-up --merged <sha>` (the merge's sha): it merges the new base into each open story branch (its worktree), never pushes, and names a conflict.
+     A clean catch-up: re-ship (ship finds `behind: 0`), then a delta review: `trickster:card-reviewer` with the brief's diff `git diff <new>^1 <new>` (the base merge's own diff; `<new>` is on the catch-up line),
+     and on the risky route `trickster:security-reviewer` too: both verdicts are needed at the new sha. The approval never carries over; the new head gets a new CI run. A conflict: resume that story's builder
+     with the file names, one round, then re-ship. `merge.syncMax`, `merge.syncScope` and `merge.syncTimeoutSeconds` tune it.
    - A screen change: the card-reviewer's "Matches the targets"; its decision lines to the owner once (multi-select),
      then `trickster:ux-reviewer` (`ui.uxReviewer`): its picture check (CHANGES go back to the builder, one fix round), then taste ideas, then the user's look (`ui.lookStep`).
    - `trickster:pr-shipper` ships every built, approved branch with trickster ship outside Light; the main conversation never runs the tests, the check or the ship itself (skill `ship-a-branch`), except on the direct path.
