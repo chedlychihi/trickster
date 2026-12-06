@@ -17,7 +17,8 @@ function statusModel({ list, facts = [], view = {}, checks = [], specs = new Map
   const labelOf = (id) => stages.find((stage) => stage.id === id)?.label || stageLabel(id);
   const extra = extensionKinds(config);
   const latest = latestOf(facts);
-  const titleOf = (item) => clip(shortTitle(oneLine(item.title, 200)), 40);
+  const TYPE_WORD = /^\s*(?:(?:feature|fix|chore|docs|other)\s*:|\[(?:feature|fix|chore|docs|other)\])\s*/i; // the kind is no part of a short title
+  const titleOf = (item) => clip(shortTitle(oneLine(String(item.title ?? "").replace(TYPE_WORD, ""), 200)), 40);
   const nameOf = (item) => `#${item.id} (${titleOf(item)})`;
   const stateFor = (item) => stateOf(item, { latest: latest.get(String(item.id)), view, checks: checks || [], specs, extra, labelOf, now });
   const mergedAt = new Map(facts.filter((fact) => fact.kind === "merged").map((fact) => [String(fact.story), fact.ts]));

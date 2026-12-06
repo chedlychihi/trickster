@@ -22,7 +22,7 @@ function linesOf(model, { titles = true, count = false } = {}) {
     const shown = (folded ? open : goal.steps).slice(0, SHOWN);
     out.push("", `## ${goal.title}: ${goal.left} steps left`);
     out.push(...(shown.length ? table("Step | State", shown.map((step) => `${step.text} | ${step.state.text}`)) : ["- Nothing."]));
-    if (folded) out.push(`Done: ${folded}`);
+    if (open.length < goal.steps.length) out.push(`${goal.steps.length - open.length} done`);
     if (open.length > shown.length) out.push(`+${open.length - shown.length} more ${MORE}`);
   }
   out.push("", "No tracks (trickster story track add)");
