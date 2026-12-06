@@ -3,6 +3,7 @@
 // an error, a timeout or an origin off github.com: null (CI unknown; Board dots fall back to the local check).
 const { ghAsync } = require("../lib/gh");
 const { git, repoOf } = require("../ship/context");
+const { kindOf } = require("../lib/config-ci");
 
 const GITHUB = /^(?:https?:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com(?::\d+)?\/)/i;
 /** owner/repo when origin names github.com, else null */
@@ -16,11 +17,15 @@ function githubRepo(root) {
 // needs-you.js's `ok` rule; a check without a final state (a queued or running run, a pending status) is pending
 const ok = (check) => ["SUCCESS", "NEUTRAL", "SKIPPED"].includes(String(check.conclusion || check.state).toUpperCase());
 const pending = (check) => (check.status ? String(check.status).toUpperCase() !== "COMPLETED" : ["PENDING", "EXPECTED"].includes(String(check.state).toUpperCase()));
-/** One PR's CI state from its statusCheckRollup: failure | pending | success | none */
-function ciOf(rollup) {
+/** a rollup entry as kindOf reads it; a commit status has no workflowName, so it is never non-required */
+const nonRequired = (check, { list, repo } = {}) => kindOf({ name: check.name, workflow: check.workflowName, link: check.detailsUrl }, list, repo) === "non-required";
+/** One PR's CI state from its statusCheckRollup: failure | pending | success | none. opts { list, repo } (the checkout's
+ * full requiredChecks and "<owner>/<repo>"): a non-required generated run counts as nothing (a display, never the gate) */
+function ciOf(rollup, opts) {
   if (!Array.isArray(rollup) || !rollup.length) return "none";
-  if (rollup.some((check) => !pending(check) && !ok(check))) return "failure";
-  return rollup.some(pending) ? "pending" : "success";
+  const checks = rollup.filter((check) => !nonRequired(check, opts));
+  if (checks.some((check) => !pending(check) && !ok(check))) return "failure";
+  return checks.some(pending) ? "pending" : "success";
 }
 
 /**
@@ -33,11 +38,14 @@ function createPrs({ root, everyMs = 60000, now = Date.now }) {
     if (reading) return reading;
     readAt = now();
     reading = (async () => {
-      if (!githubRepo(root)) { prs = null; return; }
+      const repo = githubRepo(root);
+      if (!repo) { prs = null; return; }
+      let list; // the main checkout's list; unread: undefined, so every red shows red
+      try { list = require("../lib/config").loadConfig(root)?.prGate.requiredChecks; } catch { list = undefined; }
       const out = await ghAsync(["pr", "list", "--state", "open", "--json", "number,statusCheckRollup"], { cwd: root, timeout: 10000 });
       let answer = null;
       try { answer = out === null ? null : JSON.parse(out); } catch { /* Not gh's JSON: unknown. */ }
-      prs = Array.isArray(answer) ? answer.map((pr) => ({ number: pr.number, ci: ciOf(pr.statusCheckRollup) })) : null;
+      prs = Array.isArray(answer) ? answer.map((pr) => ({ number: pr.number, ci: ciOf(pr.statusCheckRollup, { list, repo }) })) : null;
     })().finally(() => { reading = null; });
     return reading;
   }

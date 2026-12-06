@@ -195,10 +195,13 @@
     },
     {
       "name": "merge",
-      "command": "node --test --test-timeout=300000 test/ship-merge.test.js test/ship-merge-fixes.test.js test/phase5b-merge.test.js test/dev-pin-merge.test.js test/merge-train.test.js test/journeys/merge-train.test.js test/journeys/merge-train-split.test.js test/ship-merge-test-only.test.js test/ship-merge-test-only-train.test.js test/journeys/train-skips-green-lanes.test.js test/lane-skip.test.js test/version-only-checks.test.js test/lane-reuse-guards.test.js test/lane-reuse-provenance.test.js test/lane-reuse-review.test.js test/ci-route.test.js test/ci-route-merge.test.js test/ci-route-review.test.js",
+      "command": "node --test --test-timeout=300000 test/ship-merge.test.js test/ship-merge-fixes.test.js test/phase5b-merge.test.js test/dev-pin-merge.test.js test/merge-train.test.js test/journeys/merge-train.test.js test/journeys/merge-train-split.test.js test/ship-merge-test-only.test.js test/ship-merge-test-only-train.test.js test/journeys/train-skips-green-lanes.test.js test/lane-skip.test.js test/version-only-checks.test.js test/lane-reuse-guards.test.js test/lane-reuse-provenance.test.js test/lane-reuse-review.test.js test/ci-route.test.js test/ci-route-merge.test.js test/required-ci-run-readers.test.js test/required-ci-run-merge.test.js test/required-ci-run.test.js test/ci-route-review.test.js",
       "files": [
         "test/ci-route-review.test.js",
         "test/ci-route-merge.test.js",
+        "test/required-ci-run-readers.test.js",
+        "test/required-ci-run-merge.test.js",
+        "test/required-ci-run.test.js",
         "scripts/ship/**",
         "scripts/install/ci-workflow.js",
         "scripts/lib/config-ci.js",
@@ -223,12 +226,13 @@
     },
     {
       "name": "install",
-      "command": "node --test --test-timeout=300000 test/ci-route-setup.test.js test/setup-install.test.js test/setup-install-deny.test.js test/setup-install-part2.test.js test/setup-install-shim.test.js test/setup-install-lows.test.js test/setup-install-review.test.js test/hook-unwrap.test.js test/git-flags-nested.test.js test/hook-timeouts.test.js test/hook-timeouts-attacks.test.js test/phase8-update-safety.test.js test/journeys/update.test.js test/journeys/update-format5.test.js test/journeys/update-settings.test.js test/journeys/allow-later.test.js test/journeys/update-plugin.test.js test/journeys/setup.test.js test/journeys/plugin-main-checkout.test.js test/plugin-install.test.js test/dev-pin.test.js test/switch-part-c-tools.test.js test/switch-part-c-setup.test.js test/switch-part-c-background.test.js test/screen-targets-install.test.js test/playbooks.test.js test/playbooks-safety.test.js test/playbooks-lows.test.js",
+      "command": "node --test --test-timeout=300000 test/ci-route-setup.test.js test/required-ci-run-setup.test.js test/setup-install.test.js test/setup-install-deny.test.js test/setup-install-part2.test.js test/setup-install-shim.test.js test/setup-install-lows.test.js test/setup-install-review.test.js test/hook-unwrap.test.js test/git-flags-nested.test.js test/hook-timeouts.test.js test/hook-timeouts-attacks.test.js test/phase8-update-safety.test.js test/journeys/update.test.js test/journeys/update-format5.test.js test/journeys/update-settings.test.js test/journeys/allow-later.test.js test/journeys/update-plugin.test.js test/journeys/setup.test.js test/journeys/plugin-main-checkout.test.js test/plugin-install.test.js test/dev-pin.test.js test/switch-part-c-tools.test.js test/switch-part-c-setup.test.js test/switch-part-c-background.test.js test/screen-targets-install.test.js test/playbooks.test.js test/playbooks-safety.test.js test/playbooks-lows.test.js",
       "files": [
         "test/playbooks-lows.test.js",
         "scripts/install/**",
         "scripts/lib/config-ci.js",
         "test/ci-route-setup.test.js",
+        "test/required-ci-run-setup.test.js",
         "test/setup-install.test.js",
         "test/setup-install-deny.test.js",
         "test/setup-install-part2.test.js",

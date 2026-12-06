@@ -13,6 +13,7 @@ fix and the push.
 
 - First `gh pr view <n> --json state,author,headRefName,statusCheckRollup` and `gh api user --jq .login`: the PR is
   OPEN and this account is its author, else stop and report.
+- A red `check (...)` run that `prGate.requiredChecks` does not list never blocks a merge: it is no failure to fix first.
 - Reproduce one failing test file in your own worktree of the PR's branch (skill `worktree`).
 - An infrastructure failure: report it, never patch around it; never weaken a test.
 - One hypothesis, one change, one rerun; after 3 failed fixes stop and report each result; a choice only the user can
