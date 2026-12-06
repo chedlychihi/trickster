@@ -12,6 +12,10 @@ const { project, minimalConfig, gitIn, PIN, ROOT } = require("./helpers/project"
 const { gating } = require("./helpers/merge-gate");
 const { put, read } = require("./helpers/ship");
 const { NEWER, setCurrent, currentOf, tagRepo, claudeHome, laneLock, temp, VERSION_FILES } = require("./helpers/dev-pin");
+const { sourceRepo } = require("./helpers/source");
+const { FLOW, publicEnv } = require("./helpers/ci-flow");
+const { fastClock, NAMES, both } = require("./helpers/ci-clock");
+const { generate } = require("../scripts/install/ci-workflow");
 const { OWNER } = require(path.join(ROOT, "hooks", "pinned.js"));
 const { ASK, DENY } = require(path.join(ROOT, "scripts", "install", "plugin-settings.js"));
 
@@ -24,13 +28,14 @@ const SKIP = (reason) => `Update skipped: ${reason}; run /trickster:update`;
 const nonEmpty = (text) => text.split(/\r?\n/).filter((line) => line.trim());
 
 /** A dev project with PR #1 open (as part 3's devMerge), its main checkout clean on main with current.json at 0.1.2 */
-function devMerge(t, claudeOptions = {}) {
-  const p = gating(t, { channel: "dev" });
+function devMerge(t, claudeOptions = {}, { gate = {}, base = {} } = {}) {
+  const p = gating(t, { channel: "dev", ...gate });
   // the fixture's git runs with core.autocrlf=false: the repository says so too, so the merge's own pull and checkout
   // (the machine's git config, autocrlf=true on a Windows install) write the same bytes the fixture's status compares
   p.git("config", "core.autocrlf", "false");
   for (const file of VERSION_FILES) put(p.wt, file, `${JSON.stringify({ name: "shop", version: BEFORE }, null, 2)}\n`);
   put(p.wt, ".claude/settings.json", `${JSON.stringify(DEV_SETTINGS, null, 2)}\n`);
+  for (const [file, text] of Object.entries(base)) put(p.wt, file, text);
   gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "base: version files and settings");
   p.git("merge", "-q", "--ff-only", "feature/x"); p.git("push", "-q", "-u", "origin", "main");
   p.git("tag", `v${BEFORE}`); p.git("push", "-q", "origin", "--tags");
@@ -141,6 +146,28 @@ test("dev merge: the CLI fallback (local scope, no #ref) edits the settings, the
   assert.ok(calls.includes("plugin install trickster@trickster --scope local"), calls.join("\n"));
   assert.equal(p.dirty(), "", "no tracked change left in the main checkout");
   assert.equal(currentOf(p.main).version, VERSION);
+});
+
+// #720 (docs/specs/dev-pin-rewrite.md, Test plan 7): the new plugin's update is the real one here (a wrapper in the plugin
+// cache runs this checkout's CLI in-process, so the merge's lock and pid rules hold), the workflow on the base is canonical
+// for a saved pin: the merge's update must leave the main checkout clean, or the next merge's update is skipped.
+test("dev merge on the github route: the update leaves a workflow on a saved pin alone, so the main checkout stays clean for the next merge", { timeout: 240000 }, (t) => {
+  const gate = { trickster: "dev", prGate: { ci: "github", requiredChecks: NAMES, ciWaitMinutes: 3 } };
+  const A = "a".repeat(40), flow = generate(A);
+  const p = devMerge(t, {}, { gate, base: { [FLOW]: flow } });
+  put(p.main, ".trickster/pkg/v" + BEFORE + ".json", JSON.stringify({ version: BEFORE, commit: A }));
+  Object.assign(p.env, publicEnv());
+  put(p.dir, "github.json.statuses", "{}");
+  put(p.dir, "github.json.checks", JSON.stringify({ 1: both() }));
+  fastClock(p);
+  const wrapper = path.join(p.claude.home, ".claude", "plugins", "cache", "trickster", "trickster", VERSION, "bin", "trickster.js");
+  const source = sourceRepo(t).dir;
+  fs.writeFileSync(wrapper, `Promise.resolve(require(${JSON.stringify(path.join(ROOT, "bin", "trickster.js"))}).main(["update", "--source", ${JSON.stringify(source)}])).then((code) => { process.exitCode = code; });\n`);
+  const run = p.merge();
+  assert.equal(run.status, 0, p.say(run));
+  assert.equal(nonEmpty(run.stdout).at(-1), `Updated this clone to ${VERSION}: type /reload-plugins`, p.say(run));
+  assert.equal(fs.readFileSync(path.join(p.main, FLOW), "utf8"), flow, "the workflow still names the saved pin");
+  assert.equal(p.dirty(), "", "the main checkout is clean: the next merge's update is not skipped");
 });
 
 // ---------- the update lock
