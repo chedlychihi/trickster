@@ -44,7 +44,10 @@ function checking(t, extra) {
   return p;
 }
 const folder = () => process.env.TRICKSTER_LOCKS_DIR;
-const sample = (over) => fs.mkdirSync(folder(), { recursive: true }) ?? fs.writeFileSync(path.join(folder(), "machine.json"), JSON.stringify({ at: Date.now() - 60000, usable: 20, total: 20, busy: 10, holders: 0, ...over }));
+const sample = (over) => {
+  fs.mkdirSync(folder(), { recursive: true });
+  fs.writeFileSync(path.join(folder(), "machine.json"), JSON.stringify({ at: Date.now() - 60000, usable: 20, total: 20, busy: 10, holders: 0, ...over }));
+};
 const hold = (t, n) => sm.holder(t, folder(), n);
 
 test("free machine: a bare check beside two holders runs at once and prints the free line", T, async (t) => {
