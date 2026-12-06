@@ -133,14 +133,17 @@ async function main(args, cwd = process.cwd(), cause) {
     cause.story = story?.id;
     const broken = require("../story/check-invariants").gate(ctx.root, { repo, pr, story }); // a break new on this PR's stories since the last story check
     if (broken) throw new Error(broken);
+    const dev = gate.config.channel === "dev";
+    let built; // dev channel, local gate: the one gate runs inside devHead, on the Version commit (#733)
     try {
-      if (github && !route.fallback) {
+      if (dev && !(github && !route.fallback)) built = await devHead(ctx, gate, repo, pr, checks);
+      else if (github && !route.fallback) {
         CI.upToDate(ctx, gate, pr);
         await CI.auditHead(ctx, gate, pr, route.files);
       } else await localGate(ctx, gate, pr);
     } catch (error) { redGate(ctx, story, pr, error); throw error; }
     // channel dev (the base's config): the version commit on the PR's branch, certified, is the head that merges
-    const { head, version } = gate.config.channel === "dev" ? await devHead(ctx, gate, repo, pr, checks) : { head: pr.headRefOid };
+    const { head, version } = built || (dev ? await devHead(ctx, gate, repo, pr, checks) : { head: pr.headRefOid });
     const required = gate.config.prGate.requiredChecks;
     if (github) {
       const current = { ...pr, headRefOid: head };
