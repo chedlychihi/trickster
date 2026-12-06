@@ -159,5 +159,5 @@ test("Idea button during an open batch: the idea lands in the Inbox drawer, not 
   const idea = p.byTitle("Rename the badge ü");
   assert.equal(idea.stage, "inbox");
   assert.notEqual(idea.hidden, true);
-  assert.equal(byAttr(await get(dashboard), "data-inbox-item", idea.id).length, 1, "the drawer holds it");
+  assert.equal(byAttr(await get(dashboard, "/?col=inbox"), "data-inbox-item", idea.id).length, 1, "the drawer holds it");
 });
