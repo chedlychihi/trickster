@@ -9,8 +9,9 @@
 // APPROVED approves, with the hand-off's auto-ship, scripts/ship/auto-ship.js); the
 // story's stage and agent follow from the facts. The one refusal (exit 2): a builder or Codex job started on a story
 // whose card needs its tests-written fact (cards.js, the tests-first gate), a builder or test-writer start over an
-// in-flight cap (mains.js heldBy; the capped fact is left), or naming no story while prGate.testsFirst
-// is set (a builder's brief is `trickster story card brief`). A plugin's agent `trickster:builder` is role builder.
+// in-flight cap (mains.js heldBy; the capped fact is left), a gated role (agent-gates.js gatedRoles) whose brief ties to no
+// one story once the list holds a story (#707), or a builder or Codex naming none while prGate.testsFirst is set (a builder's
+// brief is `trickster story card brief`). A plugin's agent `trickster:builder` is role builder.
 // Anything else never blocks: bad input or
 // an error exits 0, a failure is a hook-failed fact. Tests: test/phase4-tests-first.test.js.
 const fs = require("node:fs");
@@ -50,15 +51,6 @@ function fact(ctx, id, kind, data) {
   if (done.error) failed(ctx, `${kind} for #${id}: ${done.error}`);
 }
 
-/** The open leaf story: an explicit card's id, else the brief's only distinct id; never guess among several (a reviewer's also a Done one: its verdict still counts, #84 Part 0) */
-function storyIn(prompt, items, { done = false } = {}) {
-  const text = String(prompt || "");
-  const card = /\bcard on story #(\d+)(?!\d)/i.exec(text);
-  const ids = card ? [Number(card[1])] : [...new Set([...text.matchAll(/#(\d+)(?!\d)/g)].map((one) => Number(one[1])))];
-  if (ids.length !== 1) return null;
-  return items.find((item) => item.id === ids[0] && (done || item.stage !== "done") && !mainStoryRefusal(items, item)) || null;
-}
-
 const entryFor = (role, story, since, more = {}) => ({ role, job: clip(`#${story.id} ${story.title || ""}`, 40), since, ...more });
 const refusalCause = (ctx, reason, story = null) => { ctx.cause = { command: HOOK, reason, story }; };
 
@@ -73,14 +65,28 @@ function start(input, ctx) {
   }
   const prompt = input.tool_input?.prompt || "";
   const since = new Date(ctx.now).toISOString();
-  const story = storyIn(prompt, ctx.store.read().items, { done: require("./agent-gates").reviewersOf(ctx.store.config).includes(role) });
-  if (!story && BUILDS.includes(role) && (ctx.store.config.prGate?.testsFirst || []).length) {
-    const why = `a ${role} start names no story: its brief is \`trickster story card brief <id>\` ("Job card on story #<id>, branch <b>"), so the tests-first gate can check it`;
-    process.stderr.write(`Blocked: ${why}\n`);
-    lib.problem(ctx, null, "brief-refused", role, why);
-    refusalCause(ctx, why);
-    return 2;
+  const gates = require("./agent-gates");
+  const gated = gates.gatedRoles(ctx.store.config).includes(role);
+  const unread = (why) => { // fail open (#707): the agent is listed by its description and the main conversation is told
+    edit(ctx, (entries) => [...entries, { role, job: clip(input.tool_input?.description || role, 60), since }]);
+    process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: `trickster: the story list could not be read (${why}): this agent's facts will not be recorded; run trickster doctor` } }));
+    return 0;
+  };
+  let list;
+  try { list = ctx.store.read(); } catch (error) { if (!gated) throw error; failed(ctx, error); return unread(clip(error.message, 120)); }
+  const found = list.items.length ? gates.storyIn(prompt, list.items, { done: gates.reviewersOf(ctx.store.config).includes(role) }) : {};
+  const story = found.story || null;
+  const refuse = (why, text = why) => { process.stderr.write(`Blocked: ${text}\n`); lib.problem(ctx, null, "brief-refused", role, why); refusalCause(ctx, why); return 2; };
+  // the list's first story turns the gate on; for a builder it no longer depends on prGate.testsFirst
+  if (!story && gated && list.items.length) {
+    if (found.main) return refuse(clip(found.main, 600));
+    return refuse(found.why, `a ${role} start ${found.why}: start its brief with "Job card on story #<id>, branch <b>" (a builder's brief is \`trickster story card brief <id>\`), so its facts land on that story`);
   }
+  if (!story && BUILDS.includes(role) && (ctx.store.config.prGate?.testsFirst || []).length) {
+    return refuse(`a ${role} start names no story: its brief is \`trickster story card brief <id>\` ("Job card on story #<id>, branch <b>"), so the tests-first gate can check it`);
+  }
+  // a list that read as empty (set aside) while the facts name stories: the start passes, the main conversation is told
+  if (!story && gated && list.next > 1) return unread("empty, but the facts name stories");
   if (!story) { edit(ctx, (entries) => [...entries, { role, job: clip(input.tool_input?.description || role, 60), since }]); return 0; }
   const refusal = BUILDS.includes(role) ? gateRefusal(ctx.store, story, { for: role }) : null;
   if (refusal) { process.stderr.write(`Blocked: ${refusal}\n`); lib.problem(ctx, story.id, "brief-refused", role, refusal); refusalCause(ctx, refusal, story.id); return 2; }
@@ -102,7 +108,6 @@ function start(input, ctx) {
   edit(ctx, (entries) => [...entries, entryFor(role, story, since, lens ? { lens } : {})]);
   const card = /card on story #(\d+), branch ([\w./-]*[\w-])/i.exec(prompt);
   fact(ctx, story.id, "agent-started", { role, ...(card && Number(card[1]) === story.id ? { branch: card[2] } : {}), ...(lens ? { lens } : {}), ...(gate?.head ? { head: gate.head } : {}) });
-  const gates = require("./agent-gates");
   const seen = gates.reviewersOf(ctx.store.config).includes(role) ? [...gates.earlierClasses(ctx, story.id).values()] : [];
   if (seen.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: `Classes of #${story.id}'s earlier review rounds: ${seen.join("; ")}. Name each finding's class on the verdict line (classes=<a>;<b>), reusing these spellings; a repeated class needs a "Design fix:" line naming a file or function.` } }));
   return 0;
@@ -242,4 +247,4 @@ function main() {
 }
 
 if (require.main === module) process.exitCode = main();
-module.exports = { storyIn, entryOf };
+module.exports = { entryOf };

@@ -24,6 +24,28 @@ const clip = (text, max) => String(text ?? "").replace(/\s+/g, " ").trim().slice
 
 /** The listed reviewer roles: the core four and the project's own (`review.reviewers`) */
 const reviewersOf = (config) => [...CORE, ...(Array.isArray(config.review?.reviewers) ? config.review.reviewers.filter((one) => typeof one === "string") : [])];
+/** The roles whose start must name one story (#707): the reviewers plus spec-reviewer, test-writer, builder and codex */
+const gatedRoles = (config) => [...reviewersOf(config), "spec-reviewer", "test-writer", "builder", "codex"];
+
+/** The brief's story ids: the distinct ids of its `card on story #<id>` lines, else every distinct `#<id>` in it */
+function idsIn(text) {
+  const distinct = (found) => [...new Set([...found].map((one) => Number(one[1])))];
+  const cards = distinct(text.matchAll(/\bcard on story #(\d+)(?!\d)/gi));
+  return cards.length ? cards : distinct(text.matchAll(/#(\d+)(?!\d)/g));
+}
+
+/** { story } the open leaf story the brief names (a reviewer's also a Done one: its verdict still counts, #84 Part 0), else { why } or { main } (#707); never a guess among several ids */
+function storyIn(prompt, items, { done = false } = {}) {
+  const ids = idsIn(String(prompt || ""));
+  if (!ids.length) return { why: "names no story" };
+  if (ids.length > 1) return { why: `names ${ids.length} stories (${ids.slice(0, 5).map((id) => `#${id}`).join(", ")}${ids.length > 5 ? ", …" : ""})` };
+  const story = items.find((item) => item.id === ids[0]);
+  if (!story) return { why: `names #${ids[0]}, which is not on the story list` };
+  const main = require("../story/cards").mainStoryRefusal(items, story);
+  if (main) return { main };
+  return story.stage === "done" && !done ? { why: `names #${ids[0]}, which is Done` } : { story };
+}
+
 const fixRoundsOf = (config) => (Number.isInteger(config.review?.fixRounds) && config.review.fixRounds >= 1 && config.review.fixRounds <= 5 ? config.review.fixRounds : 2);
 
 /** The head commit of the branch the story's agent was started on (the card's brief names it), or null when none is known or it does not resolve */
@@ -176,4 +198,4 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad })
   if (settled.written || settled.stands) io.note(require("../ship/auto-ship").autoShip(ctx.root, ctx.store, id)); // #228
 }
 
-module.exports = { earlierClasses, judge, reviewersOf, branchHead, WHY };
+module.exports = { earlierClasses, judge, reviewersOf, gatedRoles, storyIn, branchHead, WHY };
