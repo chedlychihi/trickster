@@ -27,5 +27,5 @@ touches and how it stays apart) to `<scratchpad>/handoff/<id>-isolation-list.md`
 Build pass: review the same diff against that list and new risks.
 
 Report: first line = the verdict word; keep it to 8 lines at most, with details in the hand-off file. Findings first, then "Processes left:
-none", then ends on `verdict: APPROVED|CHANGES|BLOCKED sha=<full 40-character head sha>`, naming the head it reviewed in full (the hook ignores a short one). No finding: APPROVED. Classes (`classes=`) and `Design fix:`: as the card-reviewer.
+none", then ends on `verdict: APPROVED|CHANGES|BLOCKED sha=<full 40-character head sha>`, naming the head it reviewed in full (the hook ignores a short one). No finding: APPROVED. Classes (`classes=`) and `Design fix:`: as the card-reviewer. End with the probe line (rule design-probe).
 Hand-off and processes: rule `agent-reports`; the output `<scratchpad>/handoff/<job>-isolation-reviewer.md`.

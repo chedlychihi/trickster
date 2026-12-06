@@ -9,6 +9,7 @@ const testGlob = { type: "union", items: [str, list(str)], test: (value) => [].c
 const SCHEMA = {
   rules: object({ churn: { type: "disabled", item: object({ paths: list(str), retroBranch: str, netMax: { type: "integer", min: 0, max: Infinity } }) } }),
   findings: object({ inboxDays: { type: "integer", min: 1, max: 90 } }),
+  designProbe: object({ kinds: { type: "disabled", item: list(str) } }), // docs/specs/design-probe.md, value 13
 };
 const DEFAULTS = { rules: { churn: { paths: ["CLAUDE.md", "AGENTS.md"], retroBranch: "retro/", netMax: 0 } }, findings: { inboxDays: 14 } };
 function defaults(config) {
