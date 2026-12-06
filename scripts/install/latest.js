@@ -66,8 +66,8 @@ function afterMerge(root, { version, base, out = console.log }) {
     if (pulled.error || pulled.status !== 0) return skip(`git pull --ff-only failed in the main checkout (${lastLine(pulled)})`);
     const raw = readJson(path.join(main, CONFIG_FILE), null, { warn: () => {} });
     const pin = raw?.channel === "dev" ? devVersion(path.join(main, raw.state?.dir ?? ".trickster")) : raw?.trickster;
-    let newer = true;
-    try { newer = !pin || compareVersions(version, pin) > 0; } catch { /* a pin that is no version: the update decides */ }
+    let newer;
+    try { newer = !pin || compareVersions(version, pin) > 0; } catch { newer = true; /* a pin that is no version: the update decides */ }
     if (!newer) return skip(`trickster ${version} is not newer than this clone's pin ${pin}: the pin never moves back`);
     const code = updateFromChat(main, { version, out });
     out(code === 0 ? `Updated this clone to ${version}: type /reload-plugins` : `Update of this clone to ${version} failed: run /trickster:update`);
