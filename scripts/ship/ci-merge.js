@@ -2,7 +2,7 @@
 // check read is bound to the same head after fetching the base again. No clone-local green evidence is read here.
 const fs = require("node:fs");
 const path = require("node:path");
-const { git } = require("./context");
+const { git, gitQuick } = require("./context");
 const { remoteBase } = require("../lib/branches");
 const { withBase } = require("../lanes/base-worktree");
 const { auditChanged } = require("./merge-gate");
@@ -15,7 +15,7 @@ const baseOf = (gate, pr) => pr.baseRefName || gate.config.branches.base;
 const headMoved = () => new Error("PR head moved during the wait; run merge again");
 
 /** A fetched PR ref lives only for this operation. An unread or different head never supplies evidence. */
-function fetched(ctx, pr, run) {
+function fetched(ctx, pr, run, git = require("./context").git) {
   const ref = `refs/trickster-ci/${process.pid}-${pr.number}`;
   try {
     git(ctx.root, "fetch", "--quiet", "origin", `+refs/pull/${pr.number}/head:${ref}`);
@@ -24,16 +24,19 @@ function fetched(ctx, pr, run) {
   } finally { git(ctx.root, "update-ref", "-d", ref); }
 }
 
+/** The PR's changed files (both names of a rename): its fetched head against the merge-base with the fetched base, each git call limited to 5 seconds. Throws when unread. */
+function diffOf(ctx, gate, pr) {
+  return fetched(ctx, pr, (ref) => {
+    const fork = gitQuick(ctx.root, "merge-base", remoteBase(baseOf(gate, pr)), ref);
+    return gitQuick(ctx.root, "diff", "--name-only", "--no-renames", "-z", fork, ref).split("\0").filter(Boolean);
+  }, gitQuick);
+}
+
 /** Config and workflow changes, including both sides of renames and deletions, need the base's local commands. */
 function route(ctx, gate, pr) {
   if (pr.mergeable === "CONFLICTING") throw new Error(`PR #${pr.number} has merge conflicts with its base on GitHub: resolve them and run merge again`);
   let files = [], fallback = false;
-  try {
-    files = fetched(ctx, pr, (ref) => {
-      const fork = git(ctx.root, "merge-base", remoteBase(baseOf(gate, pr)), ref);
-      return git(ctx.root, "diff", "--name-only", "--no-renames", "-z", fork, ref).split("\0").filter(Boolean);
-    });
-  } catch (error) {
+  try { files = diffOf(ctx, gate, pr); } catch (error) {
     if (error.message === headMoved().message) throw error;
     console.log("GitHub route: diff not read; using the local merge gate");
     fallback = true;
@@ -104,4 +107,4 @@ function finalChecks(ctx, gate, repo, pr, { fallback = false } = {}) {
 const requiredFor = (gate, result, fallback) => gate.config.prGate.requiredChecks
   .filter((name) => !fallback || result.checks?.some((one) => one.name === name));
 
-module.exports = { route, upToDate, auditHead, finalChecks, requiredFor };
+module.exports = { route, diffOf, upToDate, auditHead, finalChecks, requiredFor };

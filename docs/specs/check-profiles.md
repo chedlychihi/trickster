@@ -90,7 +90,7 @@ green before a merge.
    at merge time.
 8. **Fixed in every profile:** protected branches, no `--no-verify`, the secret scan, the pinned-copy SHA check, one
    story = one branch = one PR.
-9. **Tests first.** `standard` and `strict` keep the tests-first gate. `quick` does not require it.
+9. **Tests first.** `standard` and `strict` keep the tests-first gate. Tests first stays in every profile; only `prGate.testsFirst` changes it (#677 D1).
 10. **No re-run for docs.** When every file changed since a green run or an approval is a plain doc (`docs/**/*.md`,
     `README.md`, `CHANGELOG.md`), both are kept; only the lanes naming those files run again. Instruction files
     (`CLAUDE.md`, `AGENTS.md`, `agents/**`, `skills/**`, `rules/**`), links, renames from or to another path and

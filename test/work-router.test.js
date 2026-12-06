@@ -30,7 +30,7 @@ test("route rule: a Files folder or glob that contains a guarded path routes ris
   for (const folder of ["scripts/", "scripts/**", "scripts\\ship", "hooks/"]) {
     assert.deepEqual(route([folder], "- 5 changed lines"), { path: "risky", why: `risky: ${folder.replace(/\\/g, "/")}` }, folder);
   }
-  assert.deepEqual(route(["scripts/story/"], "- 5 changed lines"), { path: "tiny", why: "tiny: 5 lines" }, "a folder holding no guarded path");
+  assert.deepEqual(route(["scripts/dashboard/"], "- 5 changed lines"), { path: "tiny", why: "tiny: 5 lines" }, "a folder holding no guarded path (scripts/story/ holds route.js since #677 P8)");
 });
 
 test("route rule: backslashes and letter case in Files paths match as forward-slash, any case", () => {

@@ -8,6 +8,9 @@ function git(root, ...args) {
   return execFileSync("git", args, { cwd: root, encoding: "utf8", shell: false, windowsHide: true,
     maxBuffer: 32 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] }).trimEnd();
 }
+/** git with the gates' 5 second limit (#677 P4, P5): a read that cannot finish is an unread one */
+const gitQuick = (root, ...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", shell: false, windowsHide: true,
+  maxBuffer: 32 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"], timeout: 5000 }).trimEnd();
 const source = (root) => ({ sha: git(root, "rev-parse", "HEAD"), dirty: git(root, "status", "--porcelain", "--untracked-files=all") });
 
 // GitHub's owner/repo of a remote URL: https://host/o/r(.git), git@host:o/r(.git), ssh://git@host(:port)/o/r(.git)
@@ -47,7 +50,8 @@ function template(root, config) {
  * The merge gate's authority: the config and PR template of origin/<base>, fetched now. The checkout merge runs in
  * may be the PR's own branch, which could weaken its gate (status, testsFirst, lookStep, template).
  */
-function baseGate(root, base) {
+function baseGate(root, base, { quick = false } = {}) {
+  const git = quick ? gitQuick : module.exports.git;
   try { git(root, "check-ref-format", "--branch", base); } catch { throw new Error(`invalid base branch: ${base}`); }
   try { git(root, "fetch", "--quiet", "origin", `refs/heads/${base}:refs/remotes/origin/${base}`); } catch { throw new Error(`could not fetch origin/${base}; the merge gate reads the base's config`); }
   const show = (file) => {
@@ -59,4 +63,4 @@ function baseGate(root, base) {
   return { config, template: show(config.prGate.prTemplate.replace(/\\/g, "/").replace(/^\.\//, "")) };
 }
 
-module.exports = { git, source, context, template, baseGate, repoOf, requireRepo };
+module.exports = { git, gitQuick, source, context, template, baseGate, repoOf, requireRepo };

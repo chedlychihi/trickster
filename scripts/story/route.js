@@ -29,6 +29,19 @@ function matches(pattern, file) {
   return new RegExp(`^${parts.join("")}$`).test(file);
 }
 
+/** The one risky list (#677 P3): LIGHT_EXCLUDED, runtime.protected, the core paths, the project's riskyPaths unless the router is off */
+function riskyList(config, root) {
+  const router = config.prGate?.router;
+  const project = router === false ? [] : { ...DEFAULTS, ...router }.riskyPaths;
+  return [...LIGHT_EXCLUDED, ...(config.runtime?.protected || []), ...DEFAULTS.riskyPaths, ...project].map((one) => lightFile(root, one));
+}
+
+/** The first changed file (a rename's both names are in the list) that the risky list matches, else null; the router's switch does not turn it off */
+function riskyHit(files, config = {}, root) {
+  const risky = riskyList(config, root);
+  return files.find((name) => { const file = lightFile(root, name); return risky.some((one) => matches(one, file) || matches(file, one)); }) ?? null;
+}
+
 /** The route a card's text takes under a config (its defaults filled in or not) → { path, why } */
 function routeOf(text, config = {}, root) {
   const router = config.prGate?.router;
@@ -128,4 +141,4 @@ const due = (counted, fixRounds = 2) => counted.changes >= (counted.more ? 1 : f
 const NIGHT_ITEMS = 4;
 const buildItems = (text) => String(sectionsOf(text).Build || "").split("\n").filter((line) => /^\s*(?:[-*+]|\d+[.)])\s+\S/.test(line)).length;
 
-module.exports = { buildItems, NIGHT_ITEMS, rounds, due, ROUTES, RISKY_REFUSAL, lightFile, matches, routeOf, chooseRoute, migrateLightCards };
+module.exports = { buildItems, NIGHT_ITEMS, rounds, due, ROUTES, RISKY_REFUSAL, lightFile, matches, riskyHit, routeOf, chooseRoute, migrateLightCards };

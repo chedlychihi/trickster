@@ -10,7 +10,12 @@ How a change is checked from a branch to a release. The lanes are the project's 
 choice; `--clear --story 123` removes only that story's override. The order is story, clone, then the base config's
 `prGate.profiles.default` (`standard`). Choices live in `<trustDir>/profile.json`, next to `approvals.json`, shared
 by the clone's worktrees. Old profile and decision files in the state folder are ignored, never migrated.
-A story's override ends when it merges; an unknown hand-edited profile name is reported and uses the default.
+A story's override ends on its `merged` fact (never on the story list alone); an unknown hand-edited profile name is reported and uses the default.
+`check --light`, `ship` and `merge` print one line, `profile: strict (forced: scripts/hooks/x.js) · local affected · CI linux, windows · review risky`,
+worked out by `profileAt` from the base's definitions (never the branch's; an unreadable base is strict) and the diff: a
+changed file on the router's risky list, a risky route, or an unread diff gives `strict`, whatever was chosen. Today only
+`review` acts: under `strict` `merge` and the train ask the security-reviewer's APPROVED at the PR head; `local` and CI
+act from the later parts of `docs/specs/gates-read-profile.md`.
 The base's name comes from `origin/HEAD`, else the main checkout's config, never a worktree's branch config.
 
 The definitions under `prGate.profiles` have these defaults; each key can be changed in the project's base config:

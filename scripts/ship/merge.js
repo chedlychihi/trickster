@@ -14,6 +14,8 @@ const { readChecks, report, refusal, waitChecks } = require("./pr-checks");
 const CI = require("./ci-merge");
 const { localGate, versionParent } = require("./merge-gate");
 const { devHead, tagMerge } = require("./dev-release");
+const { profileAt } = require("../lib/profile");
+const { lineOf } = require("./profile-gate");
 
 const PR_FIELDS = "number,state,title,body,headRefName,headRefOid,baseRefName,url,isCrossRepository,files,mergeable";
 
@@ -62,8 +64,17 @@ function testOnlyAtHead(ctx, gate, pr) {
   } finally { git(ctx.root, "update-ref", "-d", ref); }
 }
 
+/** P6: the security-reviewer's latest verdict at the PR head is APPROVED (none blocks as CHANGES does); the refusal names the command that fixes it */
+function securityAt(pr, story, store, { file, why }) {
+  const touches = file ? `touches ${file} (strict)` : `is strict (${why})`, sha = String(pr.headRefOid).slice(0, 7);
+  if (!story) throw new Error(`PR #${pr.number} ${touches}: its security review needs a story. Run trickster story add "<title>", then trickster story set <id> --branch ${pr.headRefName}, then the security-reviewer`);
+  const { verdictAt, readFacts } = require("../story/facts");
+  if (verdictAt(readFacts(store.factsFile).facts, [String(story.id), refOf(story.id, store.clone())], "security-reviewer", pr.headRefOid) === "APPROVED") return;
+  throw new Error(why === "risky route" ? `risky route needs the security-reviewer's APPROVED at ${sha}` : `#${story.id} ${touches}: run the security-reviewer on PR head ${sha}, then merge again`);
+}
+
 /** Every check `merge <pr>` makes before its gate (and a train's ready rule: `approved` too); throws the first refusal */
-function ready(ctx, gate, repo, pr, { approved = false, fallback = false } = {}) {
+function ready(ctx, gate, repo, pr, { approved = false, fallback = false, line = false } = {}) {
   openHead(pr);
   const github = gate.config.prGate.ci === "github";
   if (!github) {
@@ -83,9 +94,12 @@ function ready(ctx, gate, repo, pr, { approved = false, fallback = false } = {})
   if (story && needsTests(story, gate.config) && !testsWrittenOf(store, story.id, pr.headRefName) && !testOnlyAtHead(ctx, gate, pr)) throw new Error(`#${story.id} has no tests-written fact`);
   if (story && gate.config.ui?.lookStep && !hasFact(store, story.id, "look-ok", "you"))
     throw new Error(`#${story.id} needs the user's Look OK before merge (the owner records it: trickster story fact ${story.id} look-ok --by you; an agent's is refused)`);
-  // risky route (#392): the security-reviewer's latest verdict at the PR head is APPROVED; none blocks as CHANGES does
-  if (story?.route?.path === "risky" && require("../story/facts").verdictAt(require("../story/facts").readFacts(store.factsFile).facts, [String(story.id), refOf(story.id, store.clone())], "security-reviewer", pr.headRefOid) !== "APPROVED")
-    throw new Error(`risky route needs the security-reviewer's APPROVED at ${String(pr.headRefOid).slice(0, 7)}`);
+  // the profile is worked out here once (#677 P5): the base's definitions over the PR's own diff; strict asks the security-reviewer (P6)
+  let files = null;
+  try { files = CI.diffOf(ctx, gate, pr); } catch { /* unread diff: strict, forced */ }
+  const profile = profileAt(ctx, { config: gate.config, story, files });
+  if (line) console.log(lineOf(profile));
+  if (profile.knobs.review === "risky" && (story || profile.source === "forced")) securityAt(pr, story, store, profile);
   // the train merges only on an approved fact the hook wrote: a round-cap accept's forced one is the owner's own `trickster merge` (#84 Part 0)
   if (approved && !(story && hasFact(store, story.id, "approved", undefined, { forced: false }))) throw new Error(`PR #${pr.number}: ${story ? `#${story.id} has no approved fact` : "no story linked"}`);
   return { story, store, checks };
@@ -124,7 +138,7 @@ async function main(args, cwd = process.cwd(), cause) {
     const github = gate.config.prGate.ci === "github";
     const route = github ? CI.route(ctx, gate, pr) : { fallback: false };
     gate.githubFallback = route.fallback;
-    const { checks, story } = ready(ctx, gate, repo, pr, route);
+    const { checks, story } = ready(ctx, gate, repo, pr, { ...route, line: true });
     cause.story = story?.id;
     const broken = require("../story/check-invariants").gate(ctx.root, { repo, pr, story }); // a break new on this PR's stories since the last story check
     if (broken) throw new Error(broken);
