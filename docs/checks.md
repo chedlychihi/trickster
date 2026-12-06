@@ -47,6 +47,7 @@ changes as `profile-set` facts. Gates and the dashboard do not read these choice
   `--lane <name>` runs one lane; `--all` runs every lane without the cache; `--light` is the shipping check.
 - On the local route, each green lane on a clean checkout is saved in this clone's `checks.json`, even when another lane fails. Check,
   ship and the merge gate reuse the newest retained green matching that lane's full entry, files, package manifests,
+  `trickster.config.json`, `.github/**`,
   `env.pass`, Node major and platform. They print `reused green <lanes> of <sha>; running <lanes>` and record skipped
   rows with the source sha. A red lane voids every saved green with its key; an older record without keys reuses nothing.
 - A version-only edit to `package.json` or `.claude-plugin/plugin.json` keeps lane keys unchanged. Other manifest

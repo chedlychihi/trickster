@@ -45,7 +45,7 @@ change what runs; a lane whose command it changes re-runs (value 11).
 
 ## Contract
 `evidence` is true on every route; printed lines are the local route's ("reused green A of <sha>; running B", or "reused green check of <sha>" when the whole plan is covered). No new key,
-file or migration. Reuse: `Status.*`, `behindPlan`, no second store. Value: only changed lanes re-run.
+file or migration. Every lane key covers `trickster.config.json` and `.github/**` (lane tests read them), on every route. Reuse: `Status.*`, `behindPlan`, no second store. Value: only changed lanes re-run.
 
 ## Touches
 `scripts/ship/merge-gate.js:142` (delete the line; `evidence` becomes true, about -8 lines), `docs/specs/ci-route.md:31`
@@ -59,9 +59,11 @@ and `docs/checks.md` (one sentence each). Lanes: `ship`, `merge`.
 3. Guard: a fallback-selected lane runs unless this clone holds a green for the identical tree, as on the local route (owner decision 06-12-2026, #737).
 4. A red lane saves nothing and voids its key; a row with a wrong key is not reused.
 5. Behind PR on the fallback: the base's overlap re-runs, the rest reuses.
+6. Every lane key covers `trickster.config.json` and `.github/**`: a workflow edit outside a lane's files runs the lane again at the gate; a config or workflow edit changes `fingerprint`.
 
 ## Out of scope
 Reuse on the CI job (`ci-route-reuse.md:35`); the train; the Version commit's one gate (`version-only-second-gate.md`).
+A lane process can write the trust folder (checks.json, lane-cache.json, approvals.json): a known limit, the same on the local route; it needs a sandbox or a write guard (separate story).
 
 ## Decisions
 Owner, 06-12:
