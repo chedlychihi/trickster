@@ -33,6 +33,14 @@ function holder(t, n, story) {
   return { stop, pid: idle.pid };
 }
 
+/** a free fake machine for a real run (#714): 20/20 CPUs at 10% busy and a holder-free sample (live holders forbid a new one) */
+function freeEnv() {
+  fs.mkdirSync(process.env.TRICKSTER_LOCKS_DIR, { recursive: true });
+  fs.writeFileSync(path.join(process.env.TRICKSTER_LOCKS_DIR, "machine.json"), JSON.stringify({ at: Date.now() - 60000, usable: 20, total: 20, busy: 10, holders: 0 }));
+  const fake = path.join(ROOT, "test", "helpers", "fake-cpu.js").replace(/\\/g, "/");
+  return { ...process.env, NODE_OPTIONS: `${process.env.NODE_OPTIONS || ""} --require "${fake}"`.trim(), FAKE_CPUS: "20/20", FAKE_BUSY: "10", TRICKSTER_SAMPLE_MS: "0" };
+}
+
 /** `trickster <args>` in `cwd` with its output kept; stopped in cleanup */
 function start(t, cwd, args, env = process.env) {
   const child = spawn(process.execPath, [path.join(ROOT, "bin", "trickster.js"), ...args], { cwd, env, shell: false, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
@@ -68,7 +76,7 @@ test("heavySlots 1 in Normal mode: a bare check waits behind one holder, then ru
 test("heavySlots 3 in Normal mode: a bare check runs at once beside two holders", T, async (t) => {
   const p = checking(t, "normal", { heavySlots: 3 });
   holder(t, 1, 11); holder(t, 2, 12);
-  const job = await start(t, p.wt, ["check"]).done;
+  const job = await start(t, p.wt, ["check"], freeEnv()).done;
   assert.equal(job.code, 0, job.output);
   assert.doesNotMatch(job.output, WAIT, "a third slot was free");
   assert.equal(count(p, "A"), 1);
@@ -78,6 +86,7 @@ test("default heavySlots (2): with both slots held a third job waits, and its wa
   const saved = process.env.TRICKSTER_LOCKS_DIR;
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "trickster é slots "));
   process.env.TRICKSTER_LOCKS_DIR = folder;
+  require("./helpers/slot-machine").fakeOs(t, { usable: 20, total: 20, busy: 10 }); // a free machine (#714)
   const { acquireHeavy } = require(path.join(ROOT, "scripts", "lib", "heavy-slot.js"));
   const held = [];
   t.after(async () => {
@@ -112,7 +121,7 @@ test("Light mode runs one heavy job at a time even with heavySlots 3", T, async 
 test("with one of two holders killed, the waiting check takes its slot and runs while the other still holds", T, async (t) => {
   const p = checking(t, "normal");
   const first = holder(t, 1, 11); holder(t, 2, 12);
-  const job = start(t, p.wt, ["check"]);
+  const job = start(t, p.wt, ["check"], freeEnv());
   await until(() => WAIT.test(job.output) || job.code !== null, "the waiting line");
   assert.equal(count(p, "A"), 0, "both slots held: nothing ran");
   first.stop();
@@ -148,4 +157,36 @@ test("format 8 adds heavySlots with its default 2 to a config that has none", ()
   const { MIGRATIONS } = require(path.join(ROOT, "scripts", "lib", "migrations.js"));
   const step = MIGRATIONS.find((one) => one.to === 8);
   assert.equal(step.config({ version: 7, trickster: PIN, lanes: [] }).heavySlots, 2);
+});
+
+// #714 part 1 (docs/specs/slots-follow-machine.md, value 12): `load` is optional with defaults, in the three ranges, no format bump
+test("config: the load keys take their ranges (0-100, 1-100, 1-10) and a refusal names the key", () => {
+  const { validateConfig } = require(path.join(ROOT, "scripts", "lib", "config.js"));
+  const errors = (load) => validateConfig({ version: 1, trickster: PIN, load });
+  for (const load of [{ minUsablePercent: 0 }, { minUsablePercent: 100 }, { maxBusyPercent: 1 }, { maxBusyPercent: 100 }, { timeoutFactor: 1 }, { timeoutFactor: 10 }]) {
+    assert.deepEqual(errors(load), [], JSON.stringify(load));
+  }
+  for (const [key, bad] of [["minUsablePercent", -1], ["minUsablePercent", 101], ["maxBusyPercent", 0], ["maxBusyPercent", 101], ["timeoutFactor", 0], ["timeoutFactor", 11], ["timeoutFactor", 2.5]]) {
+    assert.ok(errors({ [key]: bad }).some((line) => line.includes(`load.${key}`)), `${key} ${bad}: ${errors({ [key]: bad })}`);
+  }
+});
+
+test("config: a load with only maxBusyPercent is valid and the other two keys take their defaults", () => {
+  const { validateConfig, withDefaults } = require(path.join(ROOT, "scripts", "lib", "config.js"));
+  const raw = { version: 1, trickster: PIN, load: { maxBusyPercent: 60 } };
+  assert.deepEqual(validateConfig(raw), []);
+  assert.deepEqual(withDefaults(raw).load, { minUsablePercent: 50, maxBusyPercent: 60, timeoutFactor: 3 });
+  assert.deepEqual(withDefaults({ version: 1, trickster: PIN }).load, { minUsablePercent: 50, maxBusyPercent: 50, timeoutFactor: 3 });
+});
+
+test("config: the format stays 9 and no migration step is added for load", () => {
+  assert.equal(require(path.join(ROOT, "scripts", "lib", "config.js")).FORMAT, 9);
+  const { MIGRATIONS } = require(path.join(ROOT, "scripts", "lib", "migrations.js"));
+  assert.ok(MIGRATIONS.every((step) => step.to <= 9), "no step past format 9 in part 1");
+});
+
+test("editing the load keys selects no lane", T, (t) => {
+  const p = fixture(t), config = require(path.join(ROOT, "scripts", "lib", "config.js")).loadConfig(p.wt);
+  const changed = structuredClone(config); changed.load = { ...changed.load, maxBusyPercent: 60 };
+  assert.deepEqual(require(path.join(ROOT, "scripts", "lanes", "unapproved.js")).configChanges(p.wt, "main", changed), []);
 });
