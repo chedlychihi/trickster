@@ -14,6 +14,7 @@ const Route = require("./route");
 const { branchName } = require("./clone");
 const { batchLine } = require("./orchestrate");
 const Branch = require("./branch-setting");
+const { hasSpecStage, extensionKinds } = require("./stages");
 
 const COMMANDS = ["card", "batch", "orchestrate"];
 const readFile = (file) => (file && fs.existsSync(file) && fs.statSync(file).isFile() ? fs.readFileSync(file, "utf8") : null);
@@ -50,6 +51,8 @@ function card(rest, { store, out, err, local, cwd, env }) {
       if (route.path === "tiny" && who === "either") { who = "builder"; err(`note: #${id} is on the tiny route: saved --for builder (its builder writes the test)`); }
       const gate = Cards.gateRefusal(store, found.item, { route: route.path, for: who });
       if (gate) return fail(`Card refused: ${gate}`);
+      const probe = require("./design-probe").cardRefusal(store, found.item, { route: route.path });
+      if (probe) return fail(probe);
       if (missing) return fail(missing);
       if (!Cards.FORS.includes(who)) return fail(`--for is one of ${Cards.FORS.join(", ")}`);
       const items = Route.buildItems(text), big = items > Route.NIGHT_ITEMS; // #438 Fix 9c: the mark rides on the route, which each save replaces
@@ -63,6 +66,8 @@ function card(rest, { store, out, err, local, cwd, env }) {
         out(`#${id} is too big for a night: ${items} Build items, at most ${Route.NIGHT_ITEMS} fit; split it (the parent keeps the shared spec):`);
         for (let part = 1; part <= Math.ceil(items / Route.NIGHT_ITEMS); part += 1) out(`trickster story add ${JSON.stringify(`${found.item.title} (part ${part})`)} --parent ${id}`);
       }
+      // a missing `Probe:` line is a note, never a refusal (rule design-probe)
+      if (!/^Probe:/m.test(text) && hasSpecStage(found.item.kind, extensionKinds(store.config))) err(`note: #${id}'s card has no Probe: line (rule design-probe)`);
       // Never a refusal: another open branch changing the same file is a warning (docs/specs/spec-aware-planner.md, Flow 7)
       for (const line of require("./specs").overlapWarnings(store, id, Cards.pathsIn(Cards.sectionsOf(text).Files))) err(line);
       return 0;
@@ -137,7 +142,7 @@ function batchDone(store, { out, err, verb }) {
   const shown = list.items.filter((item) => item.hidden).length;
   const done = store.change((current) => {
     const { batch: _, ...rest } = current;
-    const items = current.items.map(({ hidden, ...item }) => (hidden ? { ...item, expiresAt: new Date(store.now() + days * 86400000).toISOString(), touchedAt: at } : item));
+    const items = current.items.map(({ hidden, ...item }) => (hidden ? { ...item, ...(item.probe ? {} : { expiresAt: new Date(store.now() + days * 86400000).toISOString() }), touchedAt: at } : item));
     return { list: { ...rest, items } };
   });
   if (done.error) { err(done.error); return 1; }
