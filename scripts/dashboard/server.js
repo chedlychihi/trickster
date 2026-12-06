@@ -11,7 +11,7 @@ const crypto = require("node:crypto");
 const { loadConfig, withDefaults } = require("../lib/config");
 const { ghAsync } = require("../lib/gh");
 const { mainCheckout } = require("../lib/main-checkout");
-const { addStory } = require("../story/stories");
+const { idea } = require("../story/inbox");
 const { typedSet } = require("../story/typed-set");
 const { openStore } = require("../story/store");
 const { esc } = require("./html");
@@ -142,7 +142,7 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
     const acted = panelAction(store, parts, body, now()) || action(store, parts, body, now(), { ownerBar: req.headers["sec-fetch-site"] === "same-origin" && Boolean(req.headers.origin) }); // a round-cap answer is the owner's ruling: action() checks the bar under the store lock (#84 Part 0)
     if (acted) return send(res, acted.status, acted.body);
     let result = null;
-    if (parts.join("/") === "api/stories") result = store.change((list) => { const added = addStory(list, { text: String(body.text ?? ""), stage: "inbox" }, { by: "you", now: now() }); if (added.item && list.batch) added.item.hidden = true; return added; }); // an open batch keeps the idea for after it
+    if (parts.join("/") === "api/stories") result = store.change((list) => idea(list, String(body.text ?? ""), { by: "you", now: now(), config: store.config }));
     else if (parts[0] === "api" && parts[1] === "stories" && /^\d+$/.test(parts[2] || "") && parts[3] === "stage" && parts.length === 4) {
       // the same gate as `trickster story set` (a fact-decided stage refused, the story rules); no force from a page
       result = typedSet(store, parts[2], { stage: String(body.stage ?? "") }, { by: "you", agent: false, now: now(), expect: body.expect });

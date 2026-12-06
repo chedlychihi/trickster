@@ -31,7 +31,7 @@ function wordOf(item, ctx) {
     return how && how !== "done" && !item.resolution?.merged ? { id: "ended", text: `ended: ${how}` } : { id: "merged", text: "merged" };
   }
   if (item.hold || stage === "hold") return { id: "parked", text: `parked: ${oneLine(item.hold?.reason || "on hold", 30)}` };
-  if (item.inbox || ["inbox", "hidden"].includes(stage)) return { id: "filed", text: "filed" };
+  if (item.inbox || stage === "inbox") return { id: "filed", text: "filed" };
   if (view.unreadable && (item.link?.branch || pr)) return { id: "unknown", text: "state unknown" };
   if (stage === "look") return { id: "look", text: "your look" };
   if (stage === "merge") return kind === "approved" ? { id: "waiting-merge", text: `waiting merge, PR #${pr}` } : { id: "shipped", text: `shipped, PR #${pr} open` };
