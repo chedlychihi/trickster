@@ -184,6 +184,6 @@ closed PR states); the catch-up wait uses an injected clock (`test/helpers/ci-cl
 
 ## Status
 
-Spec revised 06-12-2026 (review rounds 1 and 2). Tests first: d357ef89 (failing). Next: build until green.
+Spec revised 06-12-2026 (review rounds 1 and 2). Tests first: d357ef89 (failing). Built 06-12-2026: config keys, start check, ship check, `syncBase` abort, `story catch-up`, docs. Open: paths with a space in a card (see the build report).
 Owner decision 06-12: `merge.syncScope` defaults to `touching` (a branch with no shared file gains nothing from an
 early catch-up and would cost a CI run and a delta review). No open questions.

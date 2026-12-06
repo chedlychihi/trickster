@@ -117,7 +117,7 @@ test("tests first: a card or a brief for a feature story is refused without its 
 });
 
 test("tests first: the branch kinds come from prGate.testsFirst; a docs story's card needs no fact", (t) => {
-  const { main, card } = withStories(t, ["docs", "fix", "feature"], minimalConfig({ prGate: { testsFirst: ["feature"] } }));
+  const { main, card } = withStories(t, ["docs", "fix", "feature"], minimalConfig({ prGate: { testsFirst: ["feature"] }, planner: { overlap: "warn" } })); // #742: the three stories share one file; this test is about tests first
   startChain(main);
   assert.equal(story(main, ["card", "save", "1", card]).status, 0, "docs: never tests first");
   assert.equal(story(main, ["card", "save", "2", card]).status, 0, "fix: not in this project's testsFirst");
