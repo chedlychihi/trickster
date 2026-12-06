@@ -11,6 +11,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT, PIN, project, minimalConfig, gitIn } = require("./helpers/project");
+const { commitSpec } = require("./helpers/probe-spec");
 
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts)); // inside each test: one missing module fails its tests only
 const CLI = path.join(ROOT, "bin", "trickster.js");
@@ -65,7 +66,10 @@ function startChain(main) {
 /** A project with one story of each kind given (1, 2, …) and a card file in its folder */
 function withStories(t, kinds, config) {
   const where = project(t, config ? { config } : undefined);
-  for (const kind of kinds) assert.equal(story(where.main, ["add", `A ${kind} story`, "--kind", kind]).status, 0);
+  for (const [at, kind] of kinds.entries()) {
+    assert.equal(story(where.main, ["add", `A ${kind} story`, "--kind", kind]).status, 0);
+    if (kind === "feature") commitSpec(where, at + 1); // a feature card needs its spec on the story's branch (#675)
+  }
   return { ...where, card: writeFile(where.dir, "card.md", CARD) };
 }
 const testsWritten = (cwd, id, branch = "feature/x") => story(cwd, ["fact", String(id), "tests-written", "--force", "test setup: no tool wrote it", "--by", "test-writer", "--data", JSON.stringify({ branch, commit: "abc1234", failing: 3 })]);
@@ -76,9 +80,10 @@ const testsWritten = (cwd, id, branch = "feature/x") => story(cwd, ["fact", Stri
 /** A project with one story per [kind, size] (1, 2, …) on branch feature/x, the card files in its folder */
 function withSized(t, stories, config) {
   const where = project(t, config ? { config } : undefined);
-  for (const [kind, size] of stories) {
+  for (const [at, [kind, size]] of stories.entries()) {
     const added = story(where.main, ["add", `A ${kind} story`, "--kind", kind, "--size", size, "--branch", "feature/x"]);
     assert.equal(added.status, 0, added.stderr);
+    if (kind === "feature") commitSpec(where, at + 1, { branch: "feature/x", file: `probe-${at + 1}.md` }); // a feature card needs its spec on the story's branch (#675)
   }
   return { ...where, card: writeFile(where.dir, "card.md", CARD) };
 }
@@ -166,8 +171,9 @@ test("tiny route order: the builder's fact changes nothing else: the fix first, 
 
 // #353 (docs/specs/tests-fact-per-branch.md): a story linked to a branch reads the tests-written fact of that branch only
 test("tests first: a fact written for another branch never opens this branch's card or brief; the newest fact of this branch does", (t) => {
-  const { main, card } = withStories(t, []);
+  const { main, card, dir } = withStories(t, []);
   assert.equal(story(main, ["add", "A part two", "--kind", "feature", "--branch", "fix/new"]).status, 0);
+  commitSpec({ dir, main }, 1, { branch: "fix/new" }); // its spec, on its branch (#675)
   assert.equal(testsWritten(main, 1, "fix/old").status, 0);
   const saved = story(main, ["card", "save", "1", card]);
   assert.equal(saved.status, 1, "a fact of fix/old does not open the card of fix/new");

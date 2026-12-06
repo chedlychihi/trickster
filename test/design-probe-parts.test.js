@@ -1,0 +1,99 @@
+// #675 design probe (docs/specs/design-probe.md), Test plan 3: `card save` fails closed when no spec is found or git
+// fails (a feature card is refused with the note, a Fix card saves), reads a sub-story's parent spec, treats a held
+// story like a todo one, and never refuses a missing `Probe:` line. Temp repos with spaces and non-ASCII letters.
+// Interface these tests assume (the spec leaves it): scripts/story/design-probe.js `cardRefusal(store, item, { route, git })`
+// returns the refusal line (the whole "card refused: ..." text) or null, `git` like specSources' option.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { ROOT, gitIn, minimalConfig } = require("./helpers/project");
+const { storyProject, CLI } = require("./helpers/story-mgmt");
+const { sectionOf, specText, commitSpec, cardFile } = require("./helpers/probe-spec");
+
+const T = { timeout: 120000 };
+const NO_SPEC = (id) => new RegExp(`card refused: #${id}: no spec found \\(looked for docs/specs/\\*\\.md whose first heading names #${id} or its parent, on branch .+, then main; commit the spec on the story's branch first[^)]*\\) \\(rule design-probe\\)`);
+
+function setup(t) {
+  const p = storyProject(t, { branches: { base: "main" } }, {});
+  p.card = cardFile(p);
+  p.add = (title, ...flags) => { p.ok("add", title, ...flags); return p.id(title); };
+  p.save = (id) => p.run("card", "save", String(id), p.card);
+  return p;
+}
+const refused = (done, pattern) => { assert.equal(done.status, 1, done.stdout); assert.match(done.stderr, pattern); };
+const saved = (done) => { assert.equal(done.status, 0, done.stdout + done.stderr); return done; };
+
+test("fail closed: a feature card with no spec on its branch or base is refused with the no-spec message, a Fix card saves", T, (t) => {
+  const p = setup(t);
+  const feature = p.add("Cart é", "--kind", "feature");
+  refused(p.save(feature), NO_SPEC(feature));
+  saved(p.save(p.add("A fix é", "--kind", "fix")));
+});
+
+test("fail closed: a repository with no commits refuses a feature card with the note, and saves a Fix card", T, (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster é ü empty "));
+  t.after(() => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
+  const repo = path.join(dir, "no commits");
+  fs.mkdirSync(repo);
+  gitIn(repo, "init", "-q", "-b", "main");
+  fs.writeFileSync(path.join(repo, "trickster.config.json"), minimalConfig({ branches: { base: "main" } }));
+  const run = (...args) => spawnSync(process.execPath, [CLI, "story", ...args], { cwd: repo, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, GIT_CONFIG_GLOBAL: path.join(dir, "none") } });
+  const card = cardFile({ dir }, "card");
+  for (const [title, kind] of [["Cart é", "feature"], ["A fix é", "fix"]]) assert.equal(run("add", title, "--kind", kind).status, 0, title);
+  refused(run("card", "save", "1", card), /card refused: #1: no spec found .*base branch main not found.*\(rule design-probe\)/);
+  assert.equal(run("card", "save", "2", card).status, 0, "a Fix card has no spec stage");
+});
+
+test("fail closed: a git that times out refuses a feature card with the timeout in the note, a Fix card is never checked", T, (t) => {
+  const p = setup(t);
+  const feature = p.add("Cart é", "--kind", "feature");
+  const fix = p.add("A fix é", "--kind", "fix");
+  commitSpec(p, feature, { text: specText(feature, { mark: "spec v3", section: sectionOf() }) }); // a valid spec exists: only git fails
+  const { cardRefusal } = require(path.join(ROOT, "scripts", "story", "design-probe.js"));
+  const store = require(path.join(ROOT, "scripts", "story", "store.js")).openStore(p.main);
+  const items = store.read().items;
+  const timedOut = () => ({ error: Object.assign(new Error("spawnSync git ETIMEDOUT"), { code: "ETIMEDOUT" }) });
+  const line = cardRefusal(store, items.find((item) => item.id === feature), { route: "normal", git: timedOut });
+  assert.match(line, NO_SPEC(feature));
+  assert.match(line, /git timed out after 10 s/);
+  assert.equal(cardRefusal(store, items.find((item) => item.id === fix), { route: "normal", git: timedOut }), null);
+});
+
+test("sub-story: a sub-story of a story with a valid spec saves", T, (t) => {
+  const p = setup(t);
+  const parent = p.add("Cart é", "--kind", "feature");
+  commitSpec(p, parent, { text: specText(parent, { mark: "spec v3", section: sectionOf() }) });
+  saved(p.save(p.add("Cart part ü", "--kind", "feature", "--parent", String(parent))));
+});
+
+test("sub-story: a sub-story of a story whose spec lacks the section is refused naming that spec", T, (t) => {
+  const p = setup(t);
+  const parent = p.add("Cart é", "--kind", "feature");
+  commitSpec(p, parent, { text: specText(parent, { mark: "spec v3" }) });
+  const part = p.add("Cart part ü", "--kind", "feature", "--parent", String(parent));
+  refused(p.save(part), new RegExp(`card refused: #${part}: spec docs/specs/probe-fixture\\.md has no "## Design probe" section \\(rule design-probe\\)`));
+});
+
+test("hold: a story on hold saves like a todo one, and is refused alike without the section", T, (t) => {
+  const p = setup(t);
+  const good = p.add("Cart é", "--kind", "feature");
+  commitSpec(p, good, { text: specText(good, { mark: "spec v3", section: sectionOf() }) });
+  const bad = p.add("Grid ü", "--kind", "feature");
+  commitSpec(p, bad, { text: specText(bad, { mark: "spec v3" }) });
+  for (const id of [good, bad]) p.ok("hold", String(id), "waiting for the owner");
+  saved(p.save(good));
+  refused(p.save(bad), new RegExp(`card refused: #${bad}: spec docs/specs/probe-fixture\\.md has no "## Design probe" section`));
+});
+
+test("probe line: a card without a Probe: line saves with a note on stderr, a card with one saves with none", T, (t) => {
+  const p = setup(t);
+  const id = p.add("Cart é", "--kind", "feature");
+  commitSpec(p, id, { text: specText(id, { mark: "spec v3", section: sectionOf() }) });
+  assert.doesNotMatch(fs.readFileSync(p.card, "utf8"), /^Probe:/m);
+  assert.match(saved(p.save(id)).stderr, /probe/i, "a note, never a refusal");
+  p.card = cardFile(p, "with-probe", { extra: "Probe: nothing new\n" });
+  assert.doesNotMatch(saved(p.save(id)).stderr, /probe/i);
+});

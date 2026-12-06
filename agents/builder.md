@@ -36,4 +36,4 @@ Report (first line = DONE, DONE_WITH_CONCERNS (the worry) or BLOCKED (the obstac
 answered); at most 8 lines, details in the hand-off file); before it, `trickster story handoff write <id> --status <that status> --branch <b> --worktree <abs>
 --pr-body <abs> --tests "<n/m>"` (the hooks read only that file); then branch and commits, the change, tests and
 counts, actions the user must take, and what you did not do; name the tiny route when used; the targets' "Checked:" line; last line, after "Processes left", `fact: built branch=<b> commit=<sha>` (the hook records it).
-Hand-off and processes: rule `agent-reports` ("Processes left: none").
+Hand-off and processes: rule `agent-reports` ("Processes left: none"). End with the probe line (rule design-probe).
