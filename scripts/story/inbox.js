@@ -82,9 +82,7 @@ function triage(list, id, exit, fields = {}, { by = "you", now, agent = false, a
       data.on = target.item.id;
     }
   }
-  const { filedInBatch, ...left } = item; // clearing point 1: the item left the Inbox (point 2: Batch done)
-  const exited = M.event(list, left, "triaged", data, { by, now });
-  return { ...exited, list: { ...list, items: list.items.map((one) => (one.id === item.id ? left : one)) } };
+  return M.event(list, item, "triaged", data, { by, now });
 }
 
 module.exports = { idea, proposal, triage };
