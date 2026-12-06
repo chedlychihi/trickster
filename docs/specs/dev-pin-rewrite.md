@@ -107,3 +107,5 @@ Test files: `test/dev-pin-rewrite.test.js`, `test/dev-pin-merge.test.js`
 
 06-12: written from the story and the code on `origin/main` (5a6217b0). No Q&A round held: the decisions marked
 "this spec's" and the open questions wait for the owner. Next: the owner's answers, then tests first.
+
+tests first: 185a1f8f. Built on branch fix/a-720-dev-pin-rewrite (update, ci-file, setup, --from-chat).
