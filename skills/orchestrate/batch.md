@@ -29,8 +29,8 @@ while a built story waits to ship). Then the improvements noted, every in-flight
 story, no agent or process running, `trickster traps flush --batch` (the queued agent-trap lines, one docs PR), then the intake of open GitHub issues, done unprompted
 (`gh issue list --state open --json number,title`; a story links issue N by "(#N)" or "issue #N" in its title, details or steps; each unlinked
 issue starts in the Inbox with `story idea`; record "(#N)" in its title or details, then `gh issue comment <n> --body "Tracked as story #<id> (<title>)"`;
-if gh cannot be read, say so as skill `triage` does), `trickster story batch done` (the ideas kept hidden during the batch appear in the
-Inbox, their count printed, each expiring in 14 days; `batch clear` is its alias), and one line to the user: "Batch done: /clear, then orchestrate".
+if gh cannot be read, say so as skill `triage` does), `trickster story batch done` (the ideas filed during the batch get their 14 days now, their count
+printed; `batch clear` is its alias), and one line to the user: "Batch done: /clear, then orchestrate".
 
 ## Usage limit
 
