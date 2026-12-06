@@ -54,15 +54,19 @@ Each value is a config key with a default (project config, `merge.*` and `planne
 5. `merge.syncWaitSeconds`: default 20. The wait after a merge before the sync, so the base ref has settled on the
    remote; 0 syncs at once.
 6. `planner.groupSmall`: `true` (default). The refusal offers the shared branch; `false` only refuses.
-7. Not settings (safety, stay literal): a conflicted merge is aborted and never pushed; the head sha binds the
+7. `planner.requireTouches`: `true` (default). A story with no `Touches:` line and no card Files is refused at the
+   start (owner, 06-12); `false` starts it with a `no Touches declared` line. Only the start check changes.
+8. Not settings (safety, stay literal): a conflicted merge is aborted and never pushed; the head sha binds the
    approval; the delta review runs after every base merge that changes the head.
 
 ## Contract
 
 1. `story start <id>`: when `overlapOf` finds a story in flight with a shared declared file, it exits non-zero with
    `refused: #<other> declares <file>`, then offers `story group <id> --with <other>`. With `planner.overlap=warn` it
-   prints the same line and starts. A story without `Touches:` and card Files has nothing to compare; it prints
-   `no Touches declared` and starts.
+   prints the same line and starts. A story with no `Touches:` and no card Files is REFUSED (`planner.requireTouches`)
+   with `refused: #<id> declares no Touches; add a "Touches: <files>" line to its spec or card Files, then start
+   again`. An open PR keeps its story in flight, so it blocks a second story until the PR is merged or closed. Old
+   cards need Touches added once; how many open stories lack it: not counted.
 2. `story group <id> --with <other>`: puts `<id>` on the other story's branch as the next ordered part; one PR. It
    changes no code.
 3. `story sync-open`: for each open story branch (oldest first, up to `merge.syncMax`): fetch, merge the base. One
@@ -70,7 +74,8 @@ Each value is a config key with a default (project config, `merge.*` and `planne
    updated, 1 conflict"). A conflict aborts the merge and leaves the worktree as it was. Exit 0 on conflicts (they are
    reported, not errors); non-zero only when a worktree is dirty or missing.
 4. After a clean sync the orchestrator re-ships the branch (new CI run) and asks for the short delta review of the
-   base merge's diff. A conflict goes to the story's builder as one brief with the file names.
+   base merge's diff. A conflict: the orchestrator resumes that story's builder with the file names, one round; the
+   builder fixes it and the branch is re-shipped. The builder never watches the base.
 
 ## Build parts
 
@@ -87,7 +92,8 @@ Real git folders, no mocked git (temp folders with spaces and non-ASCII letters;
 2. `planner.overlap=warn`: the same pair starts with a `Clashes` line; an unknown value is refused by the config
    schema.
 3. `planner.overlapGranularity=folder`: two files in one folder clash; with `file` they do not.
-4. A closed or merged story is not in flight: its files no longer refuse.
+4. A closed or merged story is not in flight: its files no longer refuse. A story with an open PR is in flight and
+   still refuses a second story on the same file.
 5. `story group`: the second story is the next part on the first's branch; no second branch exists.
 6. Sync: two open branches, the base moves; one merges clean, one conflicts. The clean branch has a new head and
    nothing is pushed; the conflict names its file, the merge is aborted and `git status` is clean. Exit 0.
@@ -96,15 +102,14 @@ Real git folders, no mocked git (temp folders with spaces and non-ASCII letters;
 8. A dirty or missing worktree: non-zero exit, the other branches are still synced.
 9. Docs: `skills/orchestrate` and `team-playbook.md` carry the sync step, the group rule and the gate-load rule (a doc
    check reads the lines).
-10. Config: each new key has a default and a schema entry; a wrong type is refused.
+10. No Touches: a card with no `Touches:` and no Files is refused; the message names the story and how to add Touches
+   (the exact text of Contract 1). `planner.requireTouches=false` starts it with `no Touches declared`.
+11. Conflict round: the sync reports a conflict file; the brief to the resumed builder names that file (one round).
+12. Config: each new key has a default and a schema entry; a wrong type is refused.
 
 ## Status
 
 Spec updated 06-12-2026 with the owner's four decisions. No code, no tests yet. Next: spec review, then tests first.
 
-Open questions for the owner:
-1. A story in flight with an open PR: does it still block a second story? Recommended: yes, until merged or closed.
-2. Who fixes a sync conflict? Recommended: the orchestrator resumes that story's builder with the file names, one
-   round; the builder never watches the base.
-3. A story with no `Touches:`: start or refuse? Recommended: start with the `no Touches declared` line (a refusal
-   would block every old card); the sync step catches what the start check could not see.
+Owner answers 06-12 applied: an open PR keeps blocking until merged or closed; a sync conflict is fixed by resuming
+that story's builder with the file names, one round, then re-ship; no Touches means refusal. No open questions.
