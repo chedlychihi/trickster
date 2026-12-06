@@ -43,11 +43,12 @@ Owner decisions (06-12, fixed): one folder per lane, `test/<lane>/**`; journeys 
    equal to a real name would be rewritten wrongly: the script lists every hit. The 80 files in `docs/specs/` stay
    (history). The script ends with two printed checks: (a) every `test/...test.js` token in that text exists in
    `git ls-files`; (b) the count of tests run per lane before and after (305 plus what #251-#255 add).
-6. The guard, written first in PR 1 (fails today on `command`-less lanes): "every tracked `*.test.js`, outside
-   `helpers/` and `fixtures/`, is in exactly one lane's `expandLane` set". It replaces three readers of `command`
-   text, which PR 1 would break or silence: `merge-train.test.js:96-104`, `faster-ship.test.js:72` and the doctor
-   note `laneNotes` (`scripts/checks/doctor.js:84-91`, product code, no gate). It holds on both layouts and stays
-   the standing guard against a test left outside a lane. PR 2 adds: (c) each lane's `testGlob` is its folder.
+6. The regression guard (`test/lane-guard.test.js`, row 1): "every tracked `*.test.js`, outside `helpers/` and
+   `fixtures/`, is in exactly one lane's `expandLane` set". It passes today (305 files, one lane each); it is not
+   tests-first. The file sits in a lane's list and runs for every PR: the standing guard against a test left
+   outside a lane. It replaces three readers of `command` text that PR 1 would break or silence:
+   `merge-train.test.js:96-104`, `faster-ship.test.js:72`, the doctor note `laneNotes`
+   (`scripts/checks/doctor.js:84-91`, product code, no gate). PR 2 adds: each lane's `testGlob` is its folder.
 
 ## Fallback (the central question)
 
@@ -64,22 +65,22 @@ Known limits (unchanged: `import.js:13`, `rule-churn.js:33`): an untracked test 
 ## Why two PRs
 
 The merge gate runs the base's lanes on the head's tree, so one PR that moves files and swaps lanes goes red. PR 1
-makes the base accept both layouts, no code change (a `testGlob` list: old exact paths plus `test/<lane>/**`);
-PR 2 moves. The form, both PRs' content, gates and approvals (two rounds of 9, each on its own branch before its
-check; PR 2 merges right after PR 1): `docs/specs/tests-in-lane-folders-parts.md`.
+  makes the base accept both layouts, no code change (a `testGlob` list: old exact paths plus `test/<lane>/**`); PR
+  2 moves. The form, both PRs' content, gates and approvals (two rounds of 9, each on its own branch before its
+  check; PR 2 merges right after PR 1): `docs/specs/tests-in-lane-folders-parts.md`.
 
 ## Touches
 
 Touches: `trickster.config.json`, `package.json`, `scripts/checks/doctor.js` (`laneNotes`),
   `test/merge-train.test.js`, `test/faster-ship.test.js`, `test/lanes-fixture-cleanup.test.js`,
-  `.trickster-baselines/test-quality.json`, `docs/rules/team-playbook.md`.
-Moved: all 305 tests (the map, value 1) with their requires; `test/helpers/` and `test/fixtures/` stay.
-The PRs and what each edits: the parts file. Lanes: all 9, each run cold once per PR.
+  `.trickster-baselines/test-quality.json`, `docs/rules/team-playbook.md`. Moved: all 305 tests (the map, value 1)
+  with their requires; `test/helpers/` and `test/fixtures/` stay. The PRs and what each edits: the parts file.
+  Lanes: all 9, each run cold once per PR.
 
 ## Test plan
 
 Rows per PR, the three rewritten guards, the dead-path pass and the per-lane count:
-`docs/specs/tests-in-lane-folders-tests.md`.
+  `docs/specs/tests-in-lane-folders-tests.md`.
 
 ## Status
 
