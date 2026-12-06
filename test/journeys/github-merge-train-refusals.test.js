@@ -18,15 +18,16 @@ test("10. a directory rename on the base carries a member's file into .github: t
   };
   const cases = {
     "ci/ becomes .github/workflows/": [{ "ci/keep.yml": "a\n", "ci/two.yml": "b\n" }, { "ci/evil.yml": "e\n" }, (p) => { renamed(p, "ci/keep.yml", ".github/workflows/keep.yml"); renamed(p, "ci/two.yml", ".github/workflows/two.yml"); }, /\.github\/workflows\/evil\.yml/],
-    "settings/ becomes the root": [{ "settings/a.json": "{}\n", "settings/b.json": "{}\n" }, { "settings/trickster.config.json": "{\"version\":1}\n" }, (p) => { renamed(p, "settings/a.json", "a.json"); renamed(p, "settings/b.json", "b.json"); }, /trickster\.config\.json/],
+    // a rename to the repository root is a conflict for git (2.54), not a rename: that case is the "conflicts with main" row 5
   };
   for (const [name, [base, files, move, file]] of Object.entries(cases)) await t.test(name, T, (t) => {
     const p = gtrain(t, [{ files }], { base });
     move(p);
+    const before = p.pushes().length; // the setup's own pushes are in the log
     const run = p.train();
     assert.equal(run.status, 1, say(run));
     assert.ok(needs(run).some((line) => file.test(line) && /#1\b/.test(line)), `a needs-you line naming file and member:\n${say(run)}`);
-    assert.deepEqual(p.pushes(), [], "nothing pushed");
+    assert.deepEqual(p.pushes().slice(before), [], "nothing pushed");
     assert.equal(p.created().length, 0);
     assert.ok(!p.baseFiles().some((one) => one.endsWith("evil.yml")));
   });

@@ -9,7 +9,8 @@ const { gtrain, T, NAMES, say, needs } = require("../helpers/github-train");
 const { minimalConfig } = require("../helpers/project");
 
 const merged = (p) => p.facts("merged").map((one) => one.data.pr).sort();
-const gone = (p) => { assert.deepEqual(p.trainRefs(), [], "no train branch left"); assert.ok(!fs.existsSync(p.stateFile), "the state file is gone"); };
+// a branch that holds a member's own head is the member's (a PR from a trickster-train/* head): the train never deletes it
+const gone = (p) => { assert.deepEqual(p.trainRefs().filter((ref) => !p.heads.includes(p.remoteGit("rev-parse", ref))), [], "no train branch of ours left"); assert.ok(!fs.existsSync(p.stateFile), "the state file is gone"); };
 const trainNumber = (members) => String(members + 1);
 
 test("1. three ready PRs, green: one draft train PR made ready, merged once at the tip; 3 facts; no member branch and not the base pushed", T, (t) => {
