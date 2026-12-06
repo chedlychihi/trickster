@@ -8,10 +8,11 @@ const fs = require("node:fs");
 const args = process.argv.slice(2);
 const file = process.env.FAKE_GH_FILE;
 const kind = args[0] === "pr" ? args[1] : null;
+const endsAfter = Number(process.env.SLOW_GH_END_MS || "4000"); // ms until a hung call ends itself (a test may set SLOW_GH_END_MS)
 const hangs = (process.env.SLOW_GH_ON || "").split(",").filter(Boolean);
 if (hangs.includes(kind === "checks" ? "checks" : kind === "view" ? "view" : "never") || (hangs.includes("any") && args[0] !== "auth")) {
   fs.appendFileSync(`${file}.calls`, `${JSON.stringify(args)}\n`);
-  setTimeout(() => { fs.writeFileSync(`${file}.ended`, "ended"); process.stderr.write("slow gh: ended by itself\n"); process.exitCode = 1; }, 4000);
+  setTimeout(() => { fs.writeFileSync(`${file}.ended`, "ended"); process.stderr.write("slow gh: ended by itself\n"); process.exitCode = 1; }, endsAfter);
 } else {
   if (kind === "view" && process.env.SLOW_GH_MOVE_FROM) {
     const seen = (fs.existsSync(`${file}.views`) ? Number(fs.readFileSync(`${file}.views`, "utf8")) : 0) + 1;
