@@ -47,7 +47,7 @@ and `:192`; `trainMax` and `trainWaitMinutes` move there unchanged).
    conflict checks, CI, the review, the approval binding or the delta review.
 2. `planner.overlapGranularity`: `"file"` (default) or `"folder"` (the file's own folder: `dirname`; a root file clashes
    only with itself).
-3. `planner.sharedFiles`: exists, default `["README.md", "CHANGELOG.md"]`; never counted.
+3. `planner.sharedFiles`: exists, default `["README.md", "CHANGELOG.md"]`; never counted. A project's own hot files (a config or version file nearly every branch changes) belong here; this repo adds `trickster.config.json`, `package.json` and `.claude-plugin/plugin.json`.
 4. `planner.requireTouches`: `true` (default): no `Touches:` and no card Files is refused; `false` starts it.
 5. `planner.groupSmall`: `true` (default): the refusal offers the shared branch; `false` only refuses.
 6. `merge.syncMax`: 6. At most this many branches are caught up per merge; the rest are named.
@@ -98,6 +98,9 @@ Declared files are the spec's `Touches` plus the card's `Files`, plain paths and
   one line "N open stories declare no Touches: #a, #b", read from `specSources`, which already knows each story's
   files. The count today: not counted by hand.
 
+Known limit: a card path containing a space is split by `Cards.pathsIn` into words, so such a story reads as "declares no
+Touches" (or a clash on the first word only); name such files by their folder.
+
 ## Alternatives and non-goals
 
 Rejected: approval that survives a clean base merge (a clean merge can change behaviour); a daemon watcher; code that
@@ -119,7 +122,8 @@ the old-test updates for the flipped default). Part 2: touches rules in `overlap
 `syncBase` abort option, `base-sync.js`, `story catch-up`, the ship-time check. Old cards need Touches once; the
 plan line (above) lists them on every run. The keys are optional with defaults in code: no config FORMAT bump, no
 `migrations.js` step, no key written by `trickster update`. The default flip (warn to refuse, no Touches refused) hits
-this repo at once; `planner.overlap=warn` (and `planner.requireTouches=false`) undoes it.
+this repo at once; `planner.overlap=warn` (and `planner.requireTouches=false`) undoes it. A project lists its own shared hot
+files in `planner.sharedFiles` before the first start (this repo does, in its config).
 
 ## Contract
 
@@ -138,7 +142,7 @@ this repo at once; `planner.overlap=warn` (and `planner.requireTouches=false`) u
    Open branches map to worktrees by `git worktree list --porcelain` (paths compared with `fs.realpathSync.native`);
    a branch with no worktree prints `#<id> skipped: no worktree` (ship syncs it later). Before any merge, a dirty
    worktree (`git status --porcelain`) is left alone and makes the exit non-zero; the rest are still synced. Then,
-   oldest first, up to `merge.syncMax`: `syncBase(..., { abort: true })`. Lines: `#252 updated <old9>..<new9>`,
+   by story id (oldest first), up to `merge.syncMax`: `syncBase(..., { abort: true })`. Lines: `#252 updated <old9>..<new9>`,
    `#256 conflict: <files>`, `#258 skipped: PR closed`, `#259 skipped: merge in progress`; then "base moved: 3
    branches updated, 1 conflict". Exit code: 0 when branches were updated, skipped (no worktree, closed PR, merge in
    progress, out of scope) or in conflict; 1 when the base never holds the sha; non-zero only for a dirty worktree.

@@ -140,7 +140,7 @@ function card(rest, { store, out, err, local, cwd, env }) {
 
 /** The start check (docs/specs/parallel-builds.md): prints its warnings and refusals on stderr; true when it refuses */
 function startRefused(store, id, files, { env, err }) {
-  const check = require("./specs").startCheck(store, id, files, { env });
+  const check = require("./overlap").startCheck(store, id, files, { env });
   [...check.warn, ...check.refuse].forEach((line) => err(line));
   return check.refuse.length > 0;
 }

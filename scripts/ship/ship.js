@@ -89,7 +89,7 @@ async function ship(ctx, opts) {
     Object.assign(ctx, context(ctx.root));
     step("sync", "green");
     // Files changed but never declared (story #742): another in-flight story declares one: stop before any lane or push
-    const undeclared = linked.story ? require("../story/specs").undeclaredChanges(linked.store, linked.story.id, changedFiles(ctx.root, base)) : { lines: [], notes: [] };
+    const undeclared = linked.story ? require("../story/overlap").undeclaredChanges(linked.store, linked.story.id, changedFiles(ctx.root, base)) : { lines: [], notes: [] };
     undeclared.notes.forEach((line) => console.log(line));
     if (undeclared.lines.length && ctx.config.planner?.overlap === "warn") undeclared.lines.forEach((line) => console.error(`Warning: ${line}`));
     else if (undeclared.lines.length) return stop(2, undeclared.lines.join("\n"));

@@ -21,10 +21,23 @@ function gh(args, options) {
 
 const ghJson = (args, options) => JSON.parse(gh(args, options) || "null");
 
+/** Each head branch's PR → Map(branch → { base, state }): its open PR, else the last listed; empty when gh is unreachable (one gh call) */
+function prsByBranch(root, env = process.env) {
+  const found = new Map();
+  try {
+    const { git, repoOf } = require("../ship/context");
+    let repo = null;
+    try { repo = repoOf(git(root, "config", "--get", "remote.origin.url")); } catch { /* no origin: gh decides */ }
+    const prs = ghJson(["pr", "list", ...(repo ? ["--repo", repo] : []), "--state", "all", "--limit", "500", "--json", "baseRefName,state,headRefName"], { env, cwd: root }) || [];
+    for (const pr of prs) if (!found.has(pr.headRefName) || (pr.state === "OPEN" && found.get(pr.headRefName).state !== "OPEN")) found.set(pr.headRefName, { base: pr.baseRefName, state: pr.state });
+  } catch { /* no gh: callers treat every story as open */ }
+  return found;
+}
+
 /** gh without blocking (a server): resolves its stdout, or null when gh fails or does not run */
 function ghAsync(args, { cwd, env = process.env, timeout = 10000 } = {}) {
   const [command, argv] = commandOf(args, env);
   return new Promise((resolve) => execFile(command, argv, { cwd, env, timeout, windowsHide: true }, (error, stdout) => resolve(error ? null : String(stdout))));
 }
 
-module.exports = { gh, ghRun, ghJson, ghAsync };
+module.exports = { gh, ghRun, ghJson, ghAsync, prsByBranch };

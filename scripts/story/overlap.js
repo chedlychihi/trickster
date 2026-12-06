@@ -1,0 +1,93 @@
+// The start check, the ship check and the catch-up's scope (docs/specs/parallel-builds.md, story #742). Tests: test/overlap-refuse.test.js,
+// test/overlap-inflight.test.js, test/ship-undeclared-touches.test.js, test/journeys/catch-up.test.js.
+const fs = require("node:fs");
+const Cards = require("./cards");
+const { isOpen } = require("./planner");
+const { specSources, runGit } = require("./specs");
+const { remoteBase } = require("../lib/branches");
+
+const TIMEOUT = 10000;
+const lf = (text) => String(text ?? "").replace(/\r\n?/g, "\n");
+const unique = (list) => [...new Set(list)];
+const isGlob = (file) => /[*?[{]/.test(file);
+const filesIn = (text) => Cards.pathsIn(text);
+
+// The start check and the ship check (docs/specs/parallel-builds.md, "Touches semantics", story #742): one in-flight set, the
+// declared files (spec Touches, card Files) and the files the branch really changed, of every other open story with a branch
+// whose PR is not closed or merged.
+const wide = (file) => isGlob(file) && !/^[^*?[{/]+\//.test(file); // no literal first folder: `**/*.js`, `*.md`
+const folderOf = (file) => (file.includes("/") ? file.slice(0, file.lastIndexOf("/")) : file);
+const clash = (a, b, folder) => Cards.covers(a, b) || Cards.covers(b, a) || (folder && !isGlob(a) && !isGlob(b) && folderOf(a) === folderOf(b));
+
+/** The files a branch really changed against origin's base (git diff --name-only); none when git cannot say */
+function changedOn(store, branch, run) {
+  const base = store.config?.branches?.base || "main", cwd = fs.realpathSync.native(store.root);
+  for (const from of [remoteBase(base), base]) {
+    const done = run(["-c", "core.quotepath=off", "diff", "--name-only", `${from}...${branch}`], { cwd, timeout: TIMEOUT });
+    if (!done.error && done.status === 0) return lf(done.stdout).split("\n").filter(Boolean);
+  }
+  return [];
+}
+
+/** The head branches whose PRs are all closed or merged; none when gh is unreachable: then every branch is in flight */
+const finishedBranches = (prs) => new Set([...prs].filter(([, pr]) => pr.state !== "OPEN").map(([branch]) => branch));
+
+/**
+ * → { mine, hits: [{ other, file, branch, mine }] }: `mine` is `files` plus the story's own spec files (`exact`: `files` only),
+ * a hit a file another in-flight story declares or changed (`declaredOnly`: declares) that clashes with one of mine.
+ * Parent and part stories share a spec and never clash. Shared files never count.
+ */
+function scan(store, id, files, { git, items = store.read().items, env = process.env, prs, declaredOnly = false, exact = false } = {}) {
+  const planner = store.config?.planner || {}, shared = planner.sharedFiles || [], folder = planner.overlapGranularity === "folder";
+  const self = items.find((item) => item.id === id);
+  const others = items.filter((item) => isOpen(item) && item.id !== id && !(self && (self.parent === item.id || item.parent === id || (self.parent && self.parent === item.parent))));
+  const sources = specSources(store, [...(self ? [self] : []), ...others], git ? { git } : {});
+  const own = (sources.get(id)?.sources || []).filter((one) => !one.key.startsWith("card:"));
+  const mine = unique([...files, ...(exact ? [] : own.flatMap((one) => one.files))]).filter((file) => !shared.includes(file));
+  const keys = new Set(own.map((one) => one.key));
+  const hits = others.flatMap((item) => {
+    const entry = sources.get(item.id);
+    if (!entry?.branch) return [];
+    const declared = entry.sources.filter((one) => !keys.has(one.key)).flatMap((one) => one.files);
+    const theirs = unique([...declared, ...(declaredOnly ? [] : changedOn(store, entry.branch, git || runGit))]).filter((file) => !shared.includes(file));
+    return theirs.flatMap((file) => { const one = mine.find((name) => clash(name, file, folder)); return one ? [{ other: item.id, file, branch: entry.branch, mine: one }] : []; });
+  });
+  if (!hits.length) return { mine, hits };
+  const done = finishedBranches(prs || require("../lib/gh").prsByBranch(store.root, env));
+  return { mine, hits: hits.filter((hit) => !done.has(hit.branch.replace(/^origin\//, ""))) };
+}
+
+/**
+ * The start check of `card save` and `card brief`: { refuse, warn }, lines. A too-wide glob or no Touches (planner.requireTouches)
+ * refuses; a clash refuses, or warns under planner.overlap=warn; planner.groupSmall offers the shared branch.
+ */
+function startCheck(store, id, files, options) {
+  const planner = store.config?.planner || {};
+  const { mine, hits } = scan(store, id, files, options);
+  const broad = mine.filter(wide);
+  if (broad.length) return { refuse: broad.map((glob) => `refused: "${glob}" in #${id} is too wide; name folders or files`), warn: [] };
+  if (!mine.length && planner.requireTouches !== false) return { refuse: [`refused: #${id} declares no Touches; add a "Touches: <files>" line to its spec or card Files, then run again`], warn: [] };
+  const offer = planner.groupSmall !== false;
+  const lines = unique(hits.map((hit) => `#${hit.other} declares ${hit.file}${offer ? `; put #${id} on its branch: trickster story set ${id} --parent ${hit.other}` : ""}`));
+  if (planner.overlap === "warn") return { refuse: [], warn: lines.map((line) => `Warning: ${line}`) };
+  const folded = offer ? unique(hits.map((hit) => hit.other)).map((other) => `or fold #${id} into #${other}: trickster story merge ${id} ${other}`) : [];
+  return { refuse: [...lines.map((line) => `refused: ${line}`), ...folded], warn: [] };
+}
+
+/** At ship: the changed files outside the story's declared files → { lines, notes }; a line when another in-flight story declares one, a note for the rest */
+function undeclaredChanges(store, id, changed, options) {
+  const shared = store.config?.planner?.sharedFiles || [];
+  const card = Cards.readCard(store.dir, id);
+  const { mine: declared } = scan(store, id, card ? filesIn(Cards.sectionsOf(card.text).Files || "") : [], { ...options, declaredOnly: true });
+  const outside = changed.filter((file) => !shared.includes(file) && !declared.some((one) => Cards.covers(one, file)));
+  if (!outside.length) return { lines: [], notes: [] };
+  const { hits } = scan(store, id, outside, { ...options, declaredOnly: true, exact: true });
+  const taken = new Set(hits.map((hit) => hit.mine));
+  const lines = unique(hits.map((hit) => `Undeclared change: ${hit.mine} is declared by #${hit.other}; #${id} did not declare it. Add it to Touches or put both stories on one branch`));
+  const free = outside.filter((file) => !taken.has(file));
+  return { lines, notes: free.length ? [`note: ${free.length} changed file${free.length === 1 ? " is" : "s are"} outside #${id}'s declared Touches: ${free.slice(0, 5).join(", ")}${free.length > 5 ? ` and ${free.length - 5} more` : ""}`] : [] };
+}
+
+const overlapWarnings = (store, id, files, options) => scan(store, id, files, options).hits.map(({ mine: _, ...hit }) => hit);
+
+module.exports = { scan, overlapWarnings, startCheck, undeclaredChanges };

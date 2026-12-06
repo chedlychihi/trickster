@@ -488,5 +488,14 @@
       "scripts/dashboard/**"
     ]
   },
-  "heavySlots": 5
+  "heavySlots": 5,
+  "planner": {
+    "sharedFiles": [
+      "README.md",
+      "CHANGELOG.md",
+      "trickster.config.json",
+      "package.json",
+      ".claude-plugin/plugin.json"
+    ]
+  }
 }

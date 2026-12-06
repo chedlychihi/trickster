@@ -4,10 +4,10 @@
 // Tests: test/journeys/catch-up.test.js, test/journeys/catch-up-wait.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
-const { git, repoOf } = require("./context");
+const { git } = require("./context");
 const { syncBase } = require("./base");
 const { remoteBase } = require("../lib/branches");
-const { ghJson } = require("../lib/gh");
+const { prsByBranch } = require("../lib/gh");
 const { isOpen } = require("../story/planner");
 
 const short = (sha) => sha.slice(0, 9);
@@ -22,17 +22,6 @@ function worktrees(root) {
     if (line.startsWith("worktree ")) dir = line.slice(9);
     else if (line.startsWith("branch refs/heads/") && dir) found.set(line.slice(18), fs.realpathSync.native(dir));
   }
-  return found;
-}
-
-/** Each head branch's PR → Map(branch → { base, state }): the open PR, else the last listed; none without gh (every story open, on the base) */
-function prsOf(root, env) {
-  const found = new Map();
-  try {
-    const repo = repoOf(tryGit(root, "config", "--get", "remote.origin.url") || "");
-    const prs = ghJson(["pr", "list", ...(repo ? ["--repo", repo] : []), "--state", "all", "--limit", "500", "--json", "baseRefName,state,headRefName"], { env, cwd: root }) || [];
-    for (const pr of prs) if (!found.has(pr.headRefName) || (pr.state === "OPEN" && found.get(pr.headRefName).state !== "OPEN")) found.set(pr.headRefName, { base: pr.baseRefName, state: pr.state });
-  } catch { /* no gh: the stories count as open on the base */ }
   return found;
 }
 
@@ -54,13 +43,13 @@ function catchUp(store, { merged, env = process.env, out = console.log, err = co
   if (!/^[0-9a-f]{7,64}$/i.test(merged || "")) { err("Usage: trickster story catch-up --merged <sha>"); return 1; }
   const { syncMax = 6, syncScope = "touching", syncTimeoutSeconds = 60 } = store.config.merge || {};
   const root = store.root, baseOf = store.config.branches.base;
-  const prs = prsOf(root, env), trees = worktrees(root);
+  const prs = prsByBranch(root, env), trees = worktrees(root);
   const stories = store.read().items.filter((item) => isOpen(item) && item.link?.branch).sort((a, b) => a.id - b.id)
     .map((item) => ({ item, branch: item.link.branch, pr: prs.get(item.link.branch) || { base: baseOf, state: "OPEN" } }));
   const held = waitFor(root, new Set(stories.map((one) => one.pr.base).concat(baseOf)), merged, syncTimeoutSeconds);
   if (!held.length) { err(`catch-up: origin/${baseOf} does not hold ${short(merged)} after ${syncTimeoutSeconds} s; nothing synced`); return 1; }
   const files = syncScope === "all" ? null : String(tryGit(root, "diff", "--name-only", `${merged}^`, merged) || "").split(/\r?\n/).filter(Boolean);
-  const touching = files ? new Set(require("../story/specs").overlapWarnings(store, 0, files, { env, exact: true }).map((hit) => hit.other)) : null;
+  const touching = files ? new Set(require("../story/overlap").scan(store, 0, files, { env, prs, exact: true }).hits.map((hit) => hit.other)) : null;
   let updated = 0, conflicts = 0, tried = 0, dirty = false;
   for (const { item, branch, pr } of stories) {
     const line = (text) => out(`#${item.id} ${text}`);
