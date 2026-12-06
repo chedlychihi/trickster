@@ -108,3 +108,26 @@ test("the dashboard's Add-idea box no longer says its idea is kept for after the
     : /kept for after the batch/.test(fs.readFileSync(path.join(folder, entry.name), "utf8")) ? [entry.name] : []));
   assert.deepEqual(saying(dir), [], "no dashboard file says it");
 });
+
+// Guards (#732, they hold today and after): what the batch's own views and the plan keep, and what the sweep never does
+test("the sweep never declines an idea filed in a batch while the batch is open, however old", T, (t) => {
+  const p = batched(t);
+  p.ok("idea", "Old batch idea é");
+  p.ok("idea", "Old finding ü", "--from", "2");
+  for (const title of ["Old batch idea é", "Old finding ü"]) p.patch(p.id(title), { touchedAt: "2026-01-01T00:00:00.000Z", expiresAt: undefined });
+  p.ok("sweep");
+  for (const title of ["Old batch idea é", "Old finding ü"]) assert.equal(isIdea(p.byTitle(title)), true, title);
+  assert.deepEqual(p.facts().filter((fact) => fact.kind === "triaged" && fact.data?.exit === "decline"), []);
+});
+
+test("the batch's own views list `batch.ids` only; an idea filed in it is no goal step, not on the plan path, one more open story in status", T, (t) => {
+  const p = batched(t);
+  const status = () => JSON.parse(p.ok("status", "--json", "--no-file"));
+  const open = status().noTrack.open;
+  p.ok("idea", "Rename the badge ü");
+  const model = status();
+  assert.deepEqual(model.goal.steps.map((step) => step.story), [2]);
+  assert.equal(model.noTrack.open, open + 1, "counted in the open number");
+  assert.doesNotMatch(p.ok("batch", "show"), /Rename the badge|#3\b/);
+  assert.doesNotMatch(p.ok("plan", "--path"), new RegExp(`#${p.id("Rename the badge ü")} \\(`));
+});
