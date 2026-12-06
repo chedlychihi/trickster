@@ -98,7 +98,7 @@ G1. Plain `check`, `check --lane`, `check --all` and `check --no-post` (the CI c
 
 | Reader | Knob | `prGate.ci: "local"` | `prGate.ci: "github"` |
 |--------|------|----------------------|-----------------------|
-| `check --light` | `local` | `affected`: selected lanes in full (today); `full`: every lane | `none`: no lane; else A5 |
+| `check --light` | `local` | `affected`: today's lanes in full; `full`: every lane | `none`: no lane; else A5 |
 | `ship` | `local` | the same run, reused; posts the status | `none`: cheap gates; else the same run; no status |
 | review gate | `review` | green `check --light` at the head; G3's verdicts | same; a narrowed green counts (A7) |
 | `merge`, train | `ci.required`, `review` | local gate in full; `strict`: every lane | the list; `strict`: plus C1 |
