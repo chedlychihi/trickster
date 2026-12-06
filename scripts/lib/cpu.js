@@ -12,12 +12,12 @@ const counts = (cap) => `${cap.usable} of ${cap.total} CPUs usable`;
 
 /** The check's start line on a capped machine; "" otherwise. */
 function capWarning(cap) {
-  return cap.capped ? `warning: ${counts(cap)}: a CPU affinity cap (a game booster that optimizes this app?); tests run slower and lanes may time out` : "";
+  return cap.capped ? `warning: ${counts(cap)}; tests run slower and lanes may time out` : "";
 }
 
-/** A lane's reason: a timeout on a capped machine names the cap; any other reason is kept. */
+/** A lane's reason: a timeout on a capped machine says the machine is under load; any other reason is kept. */
 function capReason(reason, cap) {
-  return reason === "timeout" && cap.capped ? `timeout (${counts(cap)}: a CPU affinity cap)` : reason;
+  return reason === "timeout" && cap.capped ? "timeout (machine under load)" : reason;
 }
 
 // shortcut: at most 52 CPUs, so the mask stays an exact Number; a bigger machine's lanes use CPUs 2-51
@@ -32,7 +32,7 @@ function laneMask(cap, platform = process.platform) {
 function capLine(cap, platform = process.platform) {
   if (!cap.capped) return "";
   const lanes = laneMask(cap, platform) ? `; check lanes run on CPUs 2-${maskCpus(cap) - 1}` : "";
-  return `CPU cap: ${counts(cap)}: a CPU affinity cap${lanes}`;
+  return `machine under load: ${counts(cap)}${lanes}`;
 }
 
 /** Sets a child's CPU affinity; resolves once done. TRICKSTER_AFFINITY names a node script run in the setter's place (the

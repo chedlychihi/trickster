@@ -80,7 +80,7 @@ command; release automation. Open questions: none.
    - `riskyAt(story, head)` = the stored route is risky, OR a file of `git diff --name-only -z --no-renames
      --end-of-options <merge-base> <head>` (base `refs/remotes/origin/<base>` of the base's config, after a fetch)
      matches the risky list through `lightFile`; tests and docs count. Any git failure, missing base or object =
-     risky with the reason. Used in `review-gate.js` `atStart`, `agent-gates.js` `judge` (at the verdict's sha),
+     risky with the reason. Used in `review-settle.js` `settle` (at the verdict's sha; the start asks no check since #715),
      `merge.js` `ready` (at `pr.headRefOid`) and ship. Never stored; an owner's route pick only raises it; it needs
      no `## First real run`.
    - A security APPROVED at A holds for head H only when: H has two parents, one is A, the other P passes
@@ -146,8 +146,8 @@ Grep 03-12 against origin/main e5297be.
 - V5: `hooks/agents-status.js` `stop`; `hooks/agent-gates.js` header (lines 3-4), `verdictOf`, `judge` (lines 144,
   167); `story/route.js` `rounds`, `due`; `story/round-cap.js` `ask`.
 - V6: `story/route.js` `routeOf`, `chooseRoute`, `lightFile`; `story/cards.js` `LIGHT_EXCLUDED`;
-  `lib/config-router.js` `DEFAULTS`; `hooks/review-gate.js` `atStart`, `holdsApproval`; `ship/merge.js` `ready`
-  (line 80), `mergePr`; `hooks/agent-gates.js` `judge` (`risky`, `both`); `ship/ship.js`.
+  `lib/config-router.js` `DEFAULTS`; `hooks/review-gate.js` `atStart`, `settle`, `greenAt` (#715: docs/specs/reviews-beside-check.md replaced `holdsApproval`); `ship/merge.js` `ready`
+  (line 80), `mergePr`; `hooks/agent-gates.js` `judge`; `ship/ship.js`.
 - V7: new `lib/pulse.js`; `ship/merge-gate.js` `runGate`; `hooks/agents-status.js` `main` (line 220), `tool`;
   `hooks/welcome.js`; `dashboard/run-rows.js` `runningBlock`, `agentRows`; `dashboard/data.js`;
   `story/orchestrate.js` `main`; `skills/checkup/SKILL.md` step 1; `lib/heavy-slot.js` `waiting`.
