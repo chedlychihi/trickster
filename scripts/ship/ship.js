@@ -14,6 +14,7 @@ const { post } = require("./status");
 const { appendRun } = require("../lib/runs");
 const { gh, ghJson } = require("../lib/gh");
 const { readChecks, report } = require("./pr-checks");
+const { results } = require("./ci-result");
 const { refOf } = require("../story/clone");
 const { isProtected, isStoryBranch } = require("../lib/branches");
 const { acquireHeavy, waiting } = require("../lib/heavy-slot");
@@ -147,7 +148,9 @@ async function ship(ctx, opts) {
     if (!github) post(ctx, sha);
     let kinds = {}; // the BASE's list sorts the checks (A7); unread (an install PR, base not fetched): today's text, no mark
     try { kinds = { repo, list: baseGate(ctx.root, base).config.prGate.requiredChecks }; } catch { kinds = {}; } // the merge decides
-    report(readChecks(ctx, repo, pr.number), ctx.config.prGate?.requiredChecks || [], kinds);
+    const checks = readChecks(ctx, repo, pr.number);
+    report(checks, ctx.config.prGate?.requiredChecks || [], kinds);
+    if (github) results(ctx, repo, checks, kinds.list, sha);
     if (story) {
       for (const kind of ["pr", "shipped"]) {
         const recorded = store.record({ story: refOf(story.id, store.clone()), kind, by: "ship", data: { pr: pr.number, branch: ctx.branch } });

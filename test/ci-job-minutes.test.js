@@ -90,6 +90,10 @@ test("merge gate: the base file matches both numbers of the base config; another
   assert.throws(gate(t, { base: one(60) }), DIFFERS);
 });
 
+test("merge gate: a one-number base file with the base's own ciJobMinutes passes", slow, (t) => {
+  assert.doesNotThrow(gate(t, { prGate: { ciJobMinutes: 45 }, base: one(45) }));
+});
+
 test("merge gate: the one-number base files of 30 and 15 pass, unchanged or rewritten with both numbers", slow, (t) => {
   for (const value of [30, 15]) {
     assert.doesNotThrow(gate(t, { base: one(value) }), `unchanged ${value}`);

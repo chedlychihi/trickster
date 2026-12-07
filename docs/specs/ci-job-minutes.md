@@ -7,6 +7,9 @@ with a default. Extends `docs/specs/ci-route.md` (the generated workflow) and `d
 
 ## Spec values
 
+Since #699 (`windows-run-result.md`, values 1 to 3) the limit is per system and `ciJobMinutes` has no built-in
+default; where that spec differs from values 1 and 4 below, it wins.
+
 1. **Key**: `prGate.ciJobMinutes`, an integer from 5 to 120, default 30. The generator writes it as the job's
    `timeout-minutes`; nothing else in the workflow changes.
 2. **Invalid value** (4, 121, 1.5, a string): a config error naming the key, "prGate.ciJobMinutes: must be an integer

@@ -5,7 +5,7 @@ const { spawnSync } = require("node:child_process");
 const { OWNER } = require("../../hooks/pinned");
 const { stateDir } = require("../lib/main-checkout");
 const { defaultSource } = require("./source");
-const { DEFAULTS } = require("../lib/config-ci");
+const profiles = require("../lib/config-profiles");
 
 const FLOW = ".github/workflows/trickster-ci.yml";
 const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
@@ -43,8 +43,17 @@ function publiclyReadable(root) {
   if (result.error || result.status !== 0 || !result.stdout.trim()) throw new Error("the trickster pin source is not publicly readable; no CI workflow written");
 }
 
-function generate(commit, minutes = DEFAULTS.ciJobMinutes) {
-  if (!Number.isInteger(minutes) || minutes < 5 || minutes > 120) throw new Error("prGate.ciJobMinutes: must be an integer from 5 to 120");
+/** Per system: the default profile's ci.minutes, else a set ciJobMinutes, else the built-in one (#699) */
+function limitsOf(prGate = {}) {
+  const table = profiles.withDefaults(prGate.profiles), own = table[table.default]?.ci.minutes;
+  return { linux: own?.linux ?? prGate.ciJobMinutes ?? 30, windows: own?.windows ?? prGate.ciJobMinutes ?? 60 };
+}
+
+/** minutes: { linux, windows }, or the one number of the files before #699 */
+function generate(commit, minutes = limitsOf()) {
+  const one = typeof minutes !== "object";
+  if ((one ? [minutes] : [minutes.linux, minutes.windows]).some((value) => !Number.isInteger(value) || value < 5 || value > 120)) throw new Error("the CI job limit must be an integer from 5 to 120");
+  const limit = one ? minutes : `\${{ matrix.os == 'windows-latest' && ${minutes.windows} || ${minutes.linux} }}`;
   if (!SHA.test(commit)) throw new Error("the CI workflow needs a saved 40-character pin commit");
   return `name: trickster-ci
 
@@ -68,7 +77,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: \${{ matrix.os }}
-    timeout-minutes: ${minutes}
+    timeout-minutes: ${limit}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -111,4 +120,4 @@ jobs:
 `;
 }
 
-module.exports = { FLOW, generate, currentPin, savedPins, savedPinList, publiclyReadable };
+module.exports = { FLOW, generate, limitsOf, currentPin, savedPins, savedPinList, publiclyReadable };
