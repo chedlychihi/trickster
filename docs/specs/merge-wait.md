@@ -1,20 +1,19 @@
 <!-- template: spec -->
 # Feature spec: merge waits for the required checks (#739)
 
-Goal: on the GitHub CI route `trickster merge <pr>` stops at once while a required check is still running
-(`PR checks not done: ... merge again when they are done`), so the caller guesses a delay and retries (four times
-on 06-12). After this, one command merges on green.
+Goal: the normal GitHub route already waits for required checks (`merge.js`), but the fallback route (a PR that
+touches `.github/` or `trickster.config.json`, or whose diff cannot be read) stops at once with `PR checks not
+done`, so the caller guesses a delay and retries. After this, one command merges on green on both.
 
 ## Spec values
 
-1. A required check pending: `merge <pr>` watches the required checks (the existing `waitChecks`,
-   `scripts/ship/pr-checks.js`) up to `prGate.ciWaitMinutes`, then merges on green.
+1. A required check pending, on the fallback route too: `merge <pr>` waits (the existing `waitChecks`) up to
+   `prGate.ciWaitMinutes`, then merges on green.
 2. A required check red, or the limit passed: stops with the line it prints today for that case.
-3. `--no-wait` keeps today's stop. No new config key.
-4. Everything else the gate needs (approved fact, template, tests-first, Look OK, security review) is judged before
-   the wait, so a merge that would be refused does not wait first. The head is judged again after the wait: a head
-   that moved is refused.
-5. The wait holds no lock another check, ship or merge needs.
+3. `--no-wait` stops at once on either route, with today's line. No new config key.
+4. What the gate judges before the wait today stays before it (a merge refused for those does not wait); no new
+   approval is asked. A head that moved during the wait is refused.
+5. Locks stay as on the normal route today (the merge lock is held while it waits).
 6. Local CI route, `merge --train` and the Away rules are unchanged. A not-required check is never waited for.
 
 Reuse: `waitChecks`, `prGate.ciWaitMinutes`.
