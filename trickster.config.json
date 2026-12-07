@@ -178,7 +178,7 @@
     },
     {
       "name": "ship",
-      "command": "node --test --test-timeout=300000 test/ship-approvals.test.js test/ship-reship.test.js test/phase5b-ship.test.js test/phase5b2.test.js test/phase5b2-security.test.js test/setup-install-part3.test.js test/trial1-gaps.test.js test/ship-gates.test.js test/journeys/risky-approval.test.js test/journeys/hook-timeouts-verdict.test.js test/journeys/hook-timeouts-late.test.js test/journeys/retro-intake-signals.test.js test/story-branch-gates.test.js test/heavy-slots-config.test.js test/night-gaps.test.js test/cause-records-writers.test.js test/journeys/review-release-github.test.js test/red-evidence-writers.test.js test/base-sync.test.js test/ship-undeclared-touches.test.js",
+      "command": "node --test --test-timeout=300000 test/ship-approvals.test.js test/ship-reship.test.js test/phase5b-ship.test.js test/phase5b2.test.js test/phase5b2-security.test.js test/setup-install-part3.test.js test/trial1-gaps.test.js test/ship-gates.test.js test/journeys/risky-approval.test.js test/journeys/hook-timeouts-verdict.test.js test/journeys/hook-timeouts-late.test.js test/journeys/retro-intake-signals.test.js test/story-branch-gates.test.js test/heavy-slots-config.test.js test/night-gaps.test.js test/cause-records-writers.test.js test/journeys/review-release-github.test.js test/red-evidence-writers.test.js test/base-sync.test.js test/ship-undeclared-touches.test.js test/ship-audit-github.test.js",
       "files": [
         "scripts/ship/**",
         "scripts/install/ci-workflow.js",
@@ -203,7 +203,8 @@
         "test/journeys/review-release-github.test.js",
         "test/red-evidence-writers.test.js",
         "test/base-sync.test.js",
-        "test/ship-undeclared-touches.test.js"
+        "test/ship-undeclared-touches.test.js",
+        "test/ship-audit-github.test.js"
       ]
     },
     {
