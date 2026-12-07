@@ -53,7 +53,7 @@ function auditTable(rows) {
   return problems;
 }
 
-const clean = (text) => String(text).replace(/\s+/g, " ").trim();
+const clean = (text) => String(text).replace(/[\u0000-\u001f\u007f-\u009f\s]+/g, " ").trim();
 const fileOf = (root) => { const trust = trustDir(root); return trust ? path.join(trust, "switches.json") : null; };
 
 /** Reads the state; never throws. → { entries: { name: { value, at, by } }, why: file-level problem | null, bad: { name: problem } } */
@@ -88,23 +88,24 @@ function get(root, name) {
 /** The one line every reader prints, with the unreadable note when the state could not be read */
 function switchLine(root, name) {
   const { row, value, why } = get(root, name);
-  return `${row.line(value)}${why ? ` (switches.json unreadable: ${why})` : ""}`;
+  return `${row.line(value)}${why ? ` (switches.json unreadable: ${clean(why)})` : ""}`;
 }
 
 /** The list rows of `trickster switch`: the table's switches, then the config keys that stay config keys (read-only) */
 function list(root, config) {
   const rows = SWITCHES.map((row) => {
     const { value, why } = get(root, row.name);
-    return `${row.name}: ${value} (default ${row.default})${value === row.default ? "" : " *"}${why ? ` (switches.json unreadable: ${why})` : ""}`;
+    return `${row.name}: ${value} (default ${row.default})${value === row.default ? "" : " *"}${why ? ` (switches.json unreadable: ${clean(why)})` : ""}`;
   });
   return [...rows,`heavySlots: config key, ${config.heavySlots ?? "default"}`];
 }
 
 /** Sets or clears one switch under the lock; refused for an agent. Writes the switch-set fact. → { from, to, row } */
-function change(root, { dir, name, value, clear = false, agent, now = Date.now }) {
+function change(root, { name, value, clear = false, agent, now = Date.now }) {
   // the check lives here, not only in the command: a script that requires this module is refused too
+  const dir = require("./main-checkout").stateDir(root, { config: require("./config-base").loadBaseConfig(root) }); // never a caller's folder
   agent = agent || process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(dir, Date.now(), [], Infinity);
-  if (agent) throw new Error("only the owner sets a switch: an agent may only print it (if you are the owner and an agent call is in this session's call log, run it from your own terminal tab)");
+  if (agent) throw new Error("only the owner sets a switch: an agent may only print it (the check reads the project's hook call log, its last 200 calls, and refuses while an agent call is in it, in any terminal too)");
   const row = SWITCHES.find((one) => one.name === name);
   const file = fileOf(root);
   if (!file) throw new Error("not in a git checkout");
@@ -134,7 +135,7 @@ function notes(root, now = Date.now()) {
     const entry = entries[row.name];
     const hours = entry ? (now - Date.parse(entry.at)) / 36e5 : 0;
     return entry && entry.value !== row.default && hours > DAY_WARN_HOURS
-      ? [`warning: switch ${row.name} is ${entry.value} since ${entry.at} (${Math.floor(hours)} h; default ${row.default}): trickster switch ${row.name} --clear`] : [];
+      ? [`warning: switch ${row.name} is ${entry.value} since ${clean(entry.at)} (${Math.floor(hours)} h; default ${row.default}): trickster switch ${row.name} --clear`] : [];
   });
 }
 
@@ -142,7 +143,7 @@ function notes(root, now = Date.now()) {
 function lastChange(dir) {
   try {
     const fact = require("../story/facts").readFacts(path.join(dir, "facts.jsonl")).facts.findLast((one) => one.kind === "switch-set");
-    return fact ? `last switch change: ${fact.data.name} ${fact.data.from} -> ${fact.data.to} at ${fact.ts} by ${fact.data.by}` : null;
+    return fact ? clean(`last switch change: ${fact.data.name} ${fact.data.from} -> ${fact.data.to} at ${fact.ts} by ${fact.data.by}`) : null;
   } catch { return null; }
 }
 

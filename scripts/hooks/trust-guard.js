@@ -3,10 +3,15 @@
 // anything the guard cannot model (an escaped quote, `${`, `$(`, a backtick, `<(`, `>(`, a parenthesis, a brace, a here-doc). Otherwise
 // each statement that mentions a name (split on ; && || & and newlines, quotes honoured) needs every pipe stage to start with a reader
 // (a fixed list), no `>` redirect, and no writing or running flag. A shell wrapper (cmd /c, powershell -Command, bash -c) is judged by
-// the command it wraps. An allow-list, so a new writer, an alias or a pattern word never decides.
-// Known limits (the sloppy-agent limit, as for runs.jsonl): a name built at run time, a script file, a variable or `$var` path, a glob
-// (`switches.*`), an 8.3 short name, `-EncodedCommand`. Tests: test/journeys/local-gate-switch-guard.test.js.
+// the command it wraps. An allow-list, so a new writer or a pattern word never decides (an alias does, see the limits).
+// The model is a sloppy agent, not an attacker: the real proof is the Allow tap and the Edit deny rule, this is a net for natural mistakes.
+// Known limits (accepted, as for runs.jsonl): shell aliases and PATH tricks (`alias cat=cp`, `Set-Alias`, `./grep.bat`), a name built at run
+// time, a script file, a variable or `$var` path, a glob name (`switches.*`), an 8.3 short name, `-EncodedCommand`, `tail -f` and
+// `Get-Content -Wait` as long-running readers. Tests: test/journeys/local-gate-switch-guard.test.js.
 const NAME = /(?:profile|switches|approvals)\.json|\.git[\\/]+trickster/i;
+/** The text with quotes, backslashes, backticks and empty $() / ${…} dropped: `sw""itches.json` and `sw\itches.json` read as the name */
+const plain = (text) => text.replace(/["'\\`]/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "");
+const mentions = (text) => NAME.test(text) || NAME.test(plain(text));
 const UNMODELLED = /\\["']|\$\{|\$\(|`|<\(|>\(|[({]|<</;
 const READERS = new Set(["cat", "type", "get-content", "gc", "grep", "egrep", "fgrep", "rg", "jq", "ls", "dir", "get-childitem", "gci", "head", "tail",
   "select-string", "sls", "wc", "findstr", "test", "test-path", "echo", "printf"]);
@@ -19,7 +24,7 @@ const WHY = "the profile choice, the approvals, the switches and the trust folde
 /** Statements → { raw, stages: [{ words, redirects: [{ op, word }] }] }; quotes join into the word, a quoted | ; & > never splits */
 function parse(text) {
   const out = [];
-  let start = 0, word = "", has = false, op = null, stage = { words: [], redirects: [] }, stages = [stage];
+  let start = 0, broken = false, word = "", has = false, op = null, stage = { words: [], redirects: [] }, stages = [stage];
   const endWord = () => {
     if (has) { if (op) stage.redirects.push({ op, word }); else stage.words.push(word); }
     if (has) { word = ""; has = false; op = null; }
@@ -29,9 +34,11 @@ function parse(text) {
     const ch = text[at];
     if (ch === "'" || ch === '"') {
       const close = text.indexOf(ch, at + 1);
+      if (close < 0) broken = true; // an unterminated quote: the guard and the shell may disagree on what follows
       const end = close < 0 ? text.length : close;
       word += text.slice(at + 1, end); has = true; at = end;
-    } else if (/[ \t]/.test(ch)) endWord();
+    } else if (ch === "#" && !has) broken = true; // a comment: the shell ignores the rest, the guard would read it
+    else if (/[ \t]/.test(ch)) endWord();
     else if (ch === "\n" || ch === "\r" || ch === ";") endStatement(at);
     else if (ch === "&") endStatement(at, text[at + 1] === "&" ? 2 : 1), at += text[at + 1] === "&" ? 1 : 0;
     else if (ch === "|") {
@@ -44,13 +51,13 @@ function parse(text) {
     } else { word += ch; has = true; }
   }
   endStatement(text.length);
-  return out.filter((one) => one.raw.trim());
+  return Object.assign(out.filter((one) => one.raw.trim()), { broken });
 }
 
 /** The command of a stage: { word, args } or, for a shell wrapper, { inner } the text it runs */
 function commandOf(words) {
   let at = 0;
-  const base = (one) => String(one ?? "").replace(/^[({]+/, "").replace(/^.*\//, "").replace(/\.(?:exe|cmd|bat|com|ps1)$/i, "").toLowerCase();
+  const base = (one) => String(one ?? "").replace(/\\/g, "/").replace(/^[({]+/, "").replace(/^.*\//, "").replace(/\.(?:exe|cmd|bat|com|ps1)$/i, "").toLowerCase();
   while (at < words.length && SKIP.has(base(words[at]))) at++;
   if (SHELLS.has(base(words[at]))) return { inner: words.slice(at + 1).filter((one) => !/^[-/]\w/.test(one)).join(" ") };
   return { word: base(words[at]), args: words.slice(at + 1) };
@@ -68,10 +75,13 @@ function stageOk({ word, args }) {
 
 /** true when the text breaks the rule (a statement mentions a name and is not only readers); wrappers are judged by what they run */
 function judge(text) {
-  for (const { raw, stages } of parse(text)) {
+  const statements = parse(text);
+  if (statements.broken) return true;
+  for (const { raw, stages } of statements) {
     for (const stage of stages) { const run = commandOf(stage.words); if (run.inner && judge(run.inner)) return true; }
-    if (!NAME.test(raw)) continue;
-    if (stages.some((stage) => stage.redirects.some((one) => one.op.startsWith(">") && NAME.test(one.word.replace(/\\/g, "/"))))) return true; // an output redirect into a name
+    // a redirect into a name, or to a variable or glob target (it may be one), anywhere in a call that mentions a name
+    if (stages.some((stage) => stage.redirects.some((one) => one.op.startsWith(">") && (mentions(one.word) || /[$%*?[]/.test(one.word))))) return true;
+    if (!mentions(raw)) continue;
     if (stages.some((stage) => { const run = commandOf(stage.words); return !run.inner && !stageOk(run); })) return true;
   }
   return false;
@@ -80,9 +90,9 @@ function judge(text) {
 /** The refusal text for a call (raw text) or null */
 function refusal(command) {
   const call = String(command || "");
-  if (!NAME.test(call)) return null;
+  if (!mentions(call)) return null;
   if (UNMODELLED.test(call)) return WHY;
-  return judge(call.replace(/\\\r?\n/g, " ").replace(/\\/g, "/")) ? WHY : null;
+  return judge(call.replace(/\\\r?\n/g, " ")) ? WHY : null;
 }
 
 module.exports = { refusal };

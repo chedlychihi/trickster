@@ -20,16 +20,13 @@ function parse(args) {
 }
 
 function main(args, { cwd = process.cwd(), out = console.log, err = console.error } = {}) {
-  const started = Date.now();
   try {
     const options = parse(args);
     const root = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }).trim();
     const config = require("../lib/config-base").loadBaseConfig(root);
     if (!options.row) { Switches.list(root, config).forEach((line) => out(line)); return 0; }
     if (options.clear || options.value !== undefined) {
-      const dir = require("../lib/main-checkout").stateDir(root, { config });
-      const agent = process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(dir, started, [], Infinity);
-      const { from, to, row } = Switches.change(root, { dir, name: options.row.name, value: options.value, clear: options.clear, agent });
+      const { from, to, row } = Switches.change(root, { name: options.row.name, value: options.value, clear: options.clear }); // change() checks the caller itself
       out(Switches.switchLine(root, row.name));
       if (to !== row.default) out(`looser: ${row.looser}. Restore with trickster switch ${row.name} --clear`);
       return 0;
