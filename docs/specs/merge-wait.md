@@ -18,18 +18,21 @@ done`, so the caller guesses a delay and retries. After this, one command merges
 
 Reuse: `waitChecks`, `prGate.ciWaitMinutes`.
 
-## Test plan
-
-With the fake `gh`: pending then green merges; pending then red refuses; limit passed refuses; `--no-wait` refuses
-at once; a missing approval refuses without waiting; a head that moves during the wait refuses.
-
 ## Touches
 
 `scripts/ship/merge.js`, `ci-merge.js`, `pr-checks.js`, the CLI's merge arguments.
 
-## Alternatives
+## Alternatives and non-goals
 
 - Wait only with a flag: the owner picked waiting by default.
+
+## Design probe
+
+Uncovered: on the dev channel with `--no-wait`, the wait on the Version commit's own check stays.
+General form: one wait for every route that merges one PR.
+Wins: no guessed delays or retried merges.
+Cost: the merge lock is held longer on the fallback route, as on the normal route.
+Changeability: the limit is `prGate.ciWaitMinutes`.
 
 ## Rollout
 
@@ -41,13 +44,10 @@ A merge still needs every required check green at the head it merges.
 
 Threat model: a sloppy agent. Bug classes: merging on a check of another head; a wait that hides a refusal.
 
-## Design probe
+## Test plan
 
-Uncovered: on the dev channel with `--no-wait`, the wait on the Version commit's own check stays.
-General form: one wait for every route that merges one PR.
-Wins: no guessed delays or retried merges.
-Cost: the merge lock is held longer on the fallback route, as on the normal route.
-Changeability: the limit is `prGate.ciWaitMinutes`.
+With the fake `gh`: pending then green merges; pending then red refuses; limit passed refuses; `--no-wait` refuses
+at once; a missing approval refuses without waiting; a head that moves during the wait refuses.
 
 ## Status
 
