@@ -98,7 +98,7 @@ function writeRedLanes(root, entry, reds, { err, print }) {
       files: files.map((file) => ({ file: label(file.file, 500), tests: file.tests.slice(0, TEST_NAMES).map((test) => label(test.name)) })) });
   }
   const output = sections.join("\n");
-  if (print) try { print(output); } catch { print = null; } // a print never changes the save
+  if (print) try { print(output); } catch { err("cause: the lane output could not be printed"); } // a print never changes the save
   return saveCause(causeTrust(root), { ...entry, lanes, reason: `lane ${lanes.map((lane) => lane.lane).join(", ")} failed`,
     failing: [...new Set(names)].slice(0, TEST_NAMES).map((name) => label(name)), output }, { err });
 }
