@@ -153,7 +153,8 @@ test("parity rows 345 to 347 are done and name their rule file", () => {
 });
 
 test("the docs lane runs this test file and names it", () => {
-  const lane = JSON.parse(read("trickster.config.json")).lanes.find((one) => one.name === "docs");
+  const raw = JSON.parse(read("trickster.config.json")).lanes.find((one) => one.name === "docs");
+  const lane = require("../scripts/lanes/globs").expandLane(ROOT, raw);
   assert.ok(lane.command.split(" ").includes("test/ui-rules.test.js"), "in the lane command");
   assert.ok(lane.files.includes("test/ui-rules.test.js"), "in the lane files");
 });
