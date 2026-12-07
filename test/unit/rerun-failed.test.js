@@ -194,6 +194,29 @@ test("a recorded file that is gone is dropped and the other failed file still ru
   assert.match(second.out, /^T: 1 failed file first, then 1\r?$/m);
 });
 
+/** a file no lane covers forces the fallback lane T */
+function forcedRed(t) {
+  const p = setup(t);
+  put(p.wt, "notes/outside.txt", "uncovered");
+  p.on("fail-b");
+  run(p, 1);
+  return p;
+}
+
+test("a forced red lane records its failure and the next forced run takes every file, that one first", T, (t) => {
+  const p = forcedRed(t);
+  wholeFailedFirst(run(p, 1)); // unchanged content: an unforced lane would take b alone
+});
+
+test("a forced green removes the record", T, (t) => {
+  const p = flaky(t);
+  p.off("fail-b");
+  put(p.wt, "notes/outside.txt", "uncovered");
+  run(p, 0);
+  fs.rmSync(path.join(p.wt, "notes/outside.txt")); // back to the record's content: a kept record would take b alone
+  assert.deepEqual(run(p, 0).ran.sort(), ["a", "b", "c"]);
+});
+
 // Guard, green before the feature too: no record is used for a lane that is not `node --test`.
 test("a lane that is not node --test runs whole again after a red", T, (t) => {
   const p = fixture(t, { lanes: [{ name: "A", command: `"${process.execPath}" A.js`, files: ["A/**"] }], fallbackLane: "A" });
