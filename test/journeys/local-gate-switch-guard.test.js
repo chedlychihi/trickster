@@ -126,6 +126,14 @@ test("fact-guard: a shell write into a quoted path with spaces, an expanded git 
   }
 });
 
+test("guard: grep flags that spell a writer alias (-ni, -ac, -mi, -ln, -sc) on the trust files are reads and stay allowed", () => {
+  for (const name of ["switches.json", "profile.json", "approvals.json"]) {
+    for (const command of [`grep -ni "value" .git/trickster/${name}`, `grep -ac x .git/trickster/${name}`, `grep -mi 1 .git/trickster/${name}`, `grep -ln x .git/trickster/${name}`, `rg -sc x .git/trickster/${name}`]) {
+      assert.equal(refusal(command), null, command);
+    }
+  }
+});
+
 test("guard: reading the trust files with a spaced quoted path stays allowed", () => {
   assert.equal(refusal('Get-Content "C:/Users/First Last/.git/trickster/switches.json"'), null);
 });
