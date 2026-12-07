@@ -11,6 +11,7 @@ const { lowerPriority } = require("../lib/priority");
 const { acquireLane } = require("../lib/artifacts");
 const { timesSetup, readTimes } = require("./slowest");
 const { readFails } = require("./file-fails");
+const { scrub } = require("../checks/secrets");
 
 /** The lane worker (worker.js): runs one command and kills its whole tree at its timeout or when this process or the
  * IPC channel goes (a disconnect is how the screenshot lane stops its server) */
@@ -35,7 +36,7 @@ function attempt(root, lane, env, signal, onTail) {
     let result;
     let diagnostic = "", stopOutput = "";
     worker.stderr.on("data", (chunk) => { diagnostic += chunk; });
-    worker.on("message", (message) => { if (Array.isArray(message?.tail)) onTail?.(message.tail); else if (typeof message?.stopOutput === "string") stopOutput = message.stopOutput; else result = message; });
+    worker.on("message", (message) => { if (Array.isArray(message?.tail)) onTail?.(message.tail); else if (typeof message?.stopOutput === "string") stopOutput = scrub(message.stopOutput); else result = message; });
     worker.on("error", (error) => { result = { error: error.message }; });
     worker.on("close", () => {
       signal?.removeEventListener("abort", abort);

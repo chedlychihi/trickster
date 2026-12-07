@@ -53,7 +53,10 @@ async function treeGone(pids) {
 function abandon() {
   if (stopping) return;
   stopping = true;
+  let killed = false;
   const kill = () => {
+    if (killed) return;
+    killed = true;
     let pids = [];
     try { pids = killTree(); } catch (error) {
       child?.kill("SIGKILL");
@@ -62,6 +65,7 @@ function abandon() {
     treeGone(pids).then(() => process.exit(1));
   };
   // the last 16,000 bytes go first and are written before the kill; a stop right after the first output keeps it
+  setTimeout(kill, 1000).unref(); // the send callback may never come: the lane's tree dies anyway
   try { if (process.connected && output) process.send({ stopOutput: byteTail(output, STOP_OUTPUT) }, kill); else kill(); } catch { kill(); }
 }
 exitWithParent({ everyMs: 100, exit: abandon });
