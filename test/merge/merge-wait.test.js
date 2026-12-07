@@ -72,3 +72,8 @@ test("fallback merge, dev channel: waits for the pushed Version commit's pending
   assert.equal(p.waits(), 2);
   assert.notEqual(read(p.file)[0].mergeCommit.oid, p.sha, "the Version commit merged");
 });
+
+test("fallback merge: refuses a base that moves during the wait", { timeout: 240000 }, (t) => {
+  const p = fallback(t, (n, tools) => { tools.moveBase(); tools.green(); });
+  refused(p, p.merge(), /base moved during the wait: run merge again/);
+});
