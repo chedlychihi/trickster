@@ -76,7 +76,7 @@ recommended); spec review round 1 (10 findings) and the security spec pass (18) 
    trickster-ci`, one job `check` with matrix `os: [ubuntu-latest, windows-latest]`, so the check names are
    `check (ubuntu-latest)` and `check (windows-latest)`. On `pull_request` (never `pull_request_target`) and
    `workflow_dispatch`; `permissions: contents: read` only (never `statuses: write`, `checks: write` or a PAT); no
-   `secrets.` reference; `timeout-minutes: 15`; concurrency group `trickster-ci-${{ github.ref }}` with
+   `secrets.` reference; `timeout-minutes` from `prGate.ciJobMinutes` (default 30, #751); concurrency group `trickster-ci-${{ github.ref }}` with
    cancel-in-progress; actions pinned by commit SHA; Node 22.
    - Two sibling folders: `pin/` (checked out first: the trickster repository at the pin's 40-char commit SHA as `ref`,
      written by setup and rewritten by `trickster update`, so a pin change is a visible workflow diff; the dev channel
