@@ -10,12 +10,13 @@ const why = (error) => clean(error.message).replace(/[()]/g, "");
 
 /** `cut` only when GitHub's own annotation says the time limit; anything else, unread included, is an unknown reason */
 function cut(ctx, repo, link) {
+  const unknown = "cut (reason unknown)";
   try {
     const job = /\/job\/(\d+)/.exec(link)[1];
     const notes = ghJson(["api", `repos/${repo}/check-runs/${job}/annotations`], { cwd: ctx.root, timeout: 15000 });
     if (notes.some((one) => /exceeded the maximum execution time/i.test(one.message))) return "cut";
-  } catch { /* unread */ }
-  return "cut (reason unknown)";
+    return unknown;
+  } catch (error) { return unknown; }
 }
 
 /** The word for one check entry: "missing" unless its run is a finished one of `head` */

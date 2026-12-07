@@ -35,6 +35,14 @@ Not in this story: story notes, the lanes that finished, train, dev release, das
 - One higher number for both systems: no new key, but a hung Ubuntu job then burns twice as long.
 - Fewer lanes on Windows: hides lanes.
 
+## Design probe
+
+Uncovered: a run still going at merge time reads `missing`, with the last finished result beside it.
+General form: any not-required run of the generated workflow, whatever the system.
+Wins: the Windows result is seen at every ship and merge.
+Cost: one or two more `gh` calls; Windows jobs may run up to 60 minutes.
+Changeability: both limits are settings.
+
 ## Rollout
 
 Optional keys, no migration. A project that never set `ciJobMinutes` gets Windows 60 at its next
@@ -53,14 +61,6 @@ With the fake `gh`: config accepts and refuses the limits; the generated file ca
 set `ciJobMinutes` and a profile value; the merge gate accepts the one-number base files and refuses a wrong
 number; green, red, cut, cancelled for another reason, missing and unreadable each print their line and the merge
 goes on; a missing run also prints the last finished one.
-
-## Design probe
-
-Uncovered: a run still going at merge time reads `missing`, with the last finished result beside it.
-General form: any not-required run of the generated workflow, whatever the system.
-Wins: the Windows result is seen at every ship and merge.
-Cost: one or two more `gh` calls; Windows jobs may run up to 60 minutes.
-Changeability: both limits are settings.
 
 ## Status
 
