@@ -170,6 +170,26 @@ test("fact-guard: a path-qualified writer (sc.exe, xcopy.exe, rm.exe, ni.exe, Mo
   }
 });
 
+// final design (#749, #750): the whole statement is judged: every pipe stage a reader, no substitution, no writing flag, quotes honoured
+test("fact-guard: a pipe stage that is not a reader, a substitution or a writing flag in a call naming a trust file is refused", () => {
+  const T = ".git/trickster/switches.json";
+  for (const command of [`echo ${T} | xargs touch`, `gci .git/trickster | Remove-Item`, `gci .git/trickster | Clear-Content`, `gci .git/trickster | % { Set-Content $_ x }`, `cat ${T} | sponge`,
+    `echo $(touch ${T})`, `grep x $(curl -o ${T})`, `cat <(touch ${T})`, `bash -c 'echo $(touch ${T})'`, `cat ${T} | tee other.txt`, "echo `touch .git/trickster/profile.json`",
+    `git diff --output=${T}`, `git log -o ${T}`, `git show --output ${T} HEAD`, `git diff --no-index a ${T}`, `rg --pre ./x y ${T}`, `git diff --ext-diff ${T}`, `git diff --textconv ${T}`,
+    `Get-Content ${T} -OutFile x`, `sed -i s/a/b/ ${T}`, `sed --in-place s/a/b/ ${T}`,
+    `echo "a;b" | tee ${T}`, `echo "a|b"; touch ${T}`, `echo x "|" y | touch ${T}`, `powershell -Command "cat x | sponge ${T}"`, `powershell -Command "Set-Content profile.json x"`]) {
+    assert.ok(refusal(command), `refused: ${command}`);
+  }
+});
+
+test("guard: whole-statement reads stay allowed (pipes of readers, quoted text that is no name, sed -n, a quoted ; or |)", () => {
+  const T = ".git/trickster/switches.json";
+  for (const command of [`grep x ${T} | head`, `cat ${T} | jq .`, `cat ${T} | grep -n x | wc -l`, `gh pr create --body "the switches.json state, never written by hand"`, `sed -n '/profile.json/p' f`,
+    `git commit -m "a; b profile.json"`, `git commit -m "a | b approvals.json"`, `grep "a|b" ${T}`, `grep -o x ${T}`, `cat ${T}; ls`, `Get-Content ${T} | Select-String x`]) {
+    assert.equal(refusal(command), null, command);
+  }
+});
+
 test("guard: reading the trust files with a spaced quoted path stays allowed", () => {
   assert.equal(refusal('Get-Content "C:/Users/First Last/.git/trickster/switches.json"'), null);
 });
