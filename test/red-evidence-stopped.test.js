@@ -16,7 +16,7 @@ async function until(check, what, ms = 60000) {
 }
 
 /** a real check whose lane A runs `body`, then holds; the test stops it: { log (the cause log), records (every checks/*.json text) } */
-async function stopped(t, body) {
+async function stopped(t, body, { after = 0 } = {}) {
   const p = fixture(t, { lanes: ["A", "B"].map((name) => ({ name, command: command(`${name}.js`), files: [`${name}/**`], cache: true })) });
   put(p.wt, "A.js", `${body}; require("node:fs").writeFileSync("started", "x"); setInterval(() => {}, 1000);\n`);
   put(p.wt, ".gitignore", ".trickster/\n.trickster-count-*\nstarted\n");
@@ -30,6 +30,7 @@ async function stopped(t, body) {
   const done = new Promise((resolve) => child.on("close", resolve));
   const checks = path.join(p.state, "checks");
   await until(() => fs.existsSync(path.join(p.wt, "started")), "the lane to start").catch((e) => { throw new Error(e.message + out); });
+  if (after) await sleep(after); // past the worker's 1 s tail throttle: the record then holds the live tail
   const id = await until(() => fs.readdirSync(checks).find((name) => name.endsWith(".json"))?.slice(0, -5), "the running record");
   fs.writeFileSync(path.join(checks, `${id}.stop`), JSON.stringify({ at: new Date().toISOString(), by: "you" }));
   assert.equal(await done, 1);
@@ -50,8 +51,8 @@ test("a stopped check keeps the lane's output in the cause log", async (t) => {
 });
 
 test("a stopped lane's secrets are in neither the checks record nor the cause log", async (t) => {
-  const token = "ghp_" + "a1B2c3D4e5".repeat(4), bearer = "Zx9Yw8Vu7Ts6Rq5Po4", pw = "hunter2pw";
-  const { log, records } = await stopped(t, `const t = "ghp_" + "a1B2c3D4e5".repeat(4), b = "Zx9Yw8Vu7Ts6Rq5Po4", p = "hunter2" + "pw"; console.log("token " + t); console.log("curl -H Bearer " + b); console.log("https://user:" + p + "@host.example/x"); console.log("SECRET-LANE-MARKER")`);
+  const token = "ghp_" + "a1B2c3D4e5".repeat(4), bearer = "Zx9Yw8Vu7Ts6Rq5Po4", pw = "hunter2pw", aws = "AKIA" + "ABCDEFGHIJKLMNOP";
+  const { log, records } = await stopped(t, `const t = "ghp_" + "a1B2c3D4e5".repeat(4), b = "Zx9Yw8Vu7Ts6Rq5Po4", p = "hunter2" + "pw", k = "AKIA" + "ABCDEFGHIJKLMNOP"; console.log("token " + t); console.log("aws " + k); console.log("curl -H Bearer " + b); console.log("https://user:" + p + "@host.example/x"); console.log("SECRET-LANE-MARKER")`, { after: 2500 });
   assert.match(log, /SECRET-LANE-MARKER/);
-  for (const text of [log, records]) for (const secret of [token, bearer, pw]) assert.ok(!text.includes(secret), `${secret} was saved`);
+  for (const text of [log, records]) for (const secret of [token, bearer, pw, aws]) assert.ok(!text.includes(secret), `${secret} was saved`);
 });
