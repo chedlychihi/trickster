@@ -63,12 +63,12 @@ unchanged; `--all`, `--no-post` and the merge gate ignore the record.
 
 ## Design probe
 
-- Uncovered: a second worktree of the clone with other content reads the record; the fingerprint differs, so
+Uncovered: a second worktree of the clone with other content reads the record; the fingerprint differs, so
   nothing is skipped.
-- General form: the record is per lane, for any `node --test` lane of any project.
-- Wins: a flaky red costs its files only; a real red shows again first.
-- Cost: one more file in the trust folder and a two-part run.
-- Changeability: other test runners can write the same record later.
+General form: the record is per lane, for any `node --test` lane of any project.
+Wins: a flaky red costs its files only; a real red shows again first.
+Cost: one more file in the trust folder and a two-part run.
+Changeability: other test runners can write the same record later.
 
 ## Status
 
