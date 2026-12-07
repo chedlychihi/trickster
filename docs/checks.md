@@ -121,7 +121,8 @@ An unreadable diff, the workflow check, the secret scan, the review gate and the
   Unread, missing, unknown or non-green required checks refuse. The merge uses `--match-head-commit`.
 - Changes to `.github/**` (any letter case) or `trickster.config.json`, including deletions and either side of a
   rename, use the base's local gate. An unread diff also falls back. Missing required runs are not demanded on this
-  fallback; any red check or existing pending required check still refuses.
+  fallback; any red check still refuses, and an existing pending required check is waited for the same way.
+  `merge <pr> --no-wait` refuses a pending check at once on either route.
 - After saving a pin with `trickster update`, set `prGate.ci` to `github` and run setup. Setup writes
   `.github/workflows/trickster-ci.yml` and adds `check (ubuntu-latest)` to `requiredChecks` only when no generated name is listed, keeping other names.
   The workflow checks out the saved trickster commit in `pin/` and the PR in `project/`, with Node 22 on both OSes,
