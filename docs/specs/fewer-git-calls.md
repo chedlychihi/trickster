@@ -24,4 +24,5 @@ A certified result still names exactly the source it ran on.
 
 ## Status
 
-Built (story #744). The held read is in `scripts/lib/source.js`; a lane that went green adds one porcelain listing.
+Built (story #744). The held read is in `scripts/lib/source.js`; re-checking a green lane adds `rev-parse HEAD` and one
+porcelain listing; a moved HEAD takes a fresh read.

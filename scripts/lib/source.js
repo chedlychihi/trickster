@@ -39,12 +39,15 @@ let held = null;
 function holdSource(root, on = true) { held = on ? { root, read: gitRead(root) } : null; }
 
 /** relevant(file): repository paths to count; untracked env files are omitted, tracked env files use blob ids.
- * again: one git status on a held read, so a file added since it was taken counts (after a lane ran). */
+ * again (after a lane ran): a held read gets a new git status, so a file added since it was taken counts; a moved
+ * HEAD takes a whole new read, since a committed file shows in no status. */
 function sourceVersion(root, { relevant: wanted = () => true, blankVersion = false, again = false } = {}) {
-  const kept = held?.root === root ? held.read : null;
-  const read = kept || gitRead(root);
-  if (kept && again) kept.status = statusOf(root);
-  const { commit, branch, tracked, others, status } = read;
+  const kept = held?.root === root ? held : null;
+  if (kept && again) {
+    if (git(root, "rev-parse", "HEAD").trim() !== kept.read.commit) kept.read = gitRead(root);
+    else kept.read.status = statusOf(root);
+  }
+  const { commit, branch, tracked, others, status } = kept ? kept.read : gitRead(root);
   const relevant = (file) => wanted(file) && (!isEnvFile(file) || tracked.has(file));
   const added = status.filter((entry) => /^(\?\?|A.|.A) /.test(entry)).map((entry) => entry.slice(3));
   const files = [...new Set([...tracked.keys(), ...others, ...added])].filter((file) => file && relevant(file)).sort();
