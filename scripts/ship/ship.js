@@ -103,7 +103,10 @@ async function ship(ctx, opts) {
     // Both routes (#748): on github the audit would otherwise first show at merge, after CI and review
     const github = ctx.config.prGate.ci === "github";
     require("./profile-gate").printAt(ctx, { base, story: opts.story, files: () => changedFiles(ctx.root, base) }); // #677 P9: one line, before the gates
-    const { blocked } = await auditChanged(ctx, { config: ctx.config }, { dir: ctx.root, base, files: changedFiles(ctx.root, base) });
+    // The merge gate's inputs: the base's config, a head lane credited only when approved. No base config (the install PR): its own
+    let gate;
+    try { gate = baseGate(ctx.root, base, { fetch: false }); } catch { gate = { config: ctx.config }; }
+    const { blocked } = await auditChanged(ctx, gate, { dir: ctx.root, base, files: changedFiles(ctx.root, base) });
     if (blocked.length) { reason = "audit"; return stop(4, ["Audit red: doctor --audit finds new problems in files this branch changes:", ...blocked.map((one) => `- ${one.text}`)].join("\n")); }
     const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });
     let checked;
