@@ -39,20 +39,14 @@ function upToDate(root, pr, sha, onto) {
   return git(root, "commit-tree", tree, "-p", sha, "-p", onto.sha, "-m", `Merge ${onto.name} into ${pr.headRefName}`);
 }
 
-/** The commit "Version <version>" on the PR's head (merged up to date with `onto` first), local only (pushed after a green gate); the head itself when it is one */
-function bump(ctx, pr, version, onto) {
-  const { root } = ctx, ref = `refs/trickster-merge/${process.pid}`;
+/** The commit "Version <version>" on `parent` (git plumbing, no checkout, no hook): `parent` itself when both files already carry it; `name` says whose head it is in an error */
+function versionOn(root, parent, version, name) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-bump-"));
   const plumb = (args, input) => execFileSync("git", args, { cwd: root, input, encoding: "utf8", windowsHide: true,
     env: { ...process.env, GIT_INDEX_FILE: path.join(dir, "index") }, stdio: ["pipe", "pipe", "pipe"] }).trim();
   try {
-    try { git(root, "fetch", "--quiet", "origin", `+refs/pull/${pr.number}/head:${ref}`); } catch { throw new Error(`could not fetch PR #${pr.number}'s head from origin for the version commit`); }
-    const sha = pr.headRefOid.toLowerCase();
-    if (git(root, "rev-parse", ref).toLowerCase() !== sha) throw new Error(`PR #${pr.number} head moved during the merge; run trickster merge ${pr.number} again`);
-    if (git(root, "log", "-1", "--format=%s", sha) === `Version ${version}`) return sha; // a merge that stopped after its bump
-    const parent = upToDate(root, pr, sha, onto);
     const jsons = FILES.map((file) => {
-      try { return JSON.parse(git(root, "show", `${parent}:${file}`)); } catch { throw new Error(`channel "dev" bumps ${FILES.join(" and ")}: ${file} is missing or not JSON on PR #${pr.number}'s head`); }
+      try { return JSON.parse(git(root, "show", `${parent}:${file}`)); } catch { throw new Error(`channel "dev" bumps ${FILES.join(" and ")}: ${file} is missing or not JSON on ${name}`); }
     });
     if (jsons.every((json) => json.version === version)) return parent; // the head already carries it: an empty commit would have no green status
     plumb(["read-tree", parent]);
@@ -61,10 +55,19 @@ function bump(ctx, pr, version, onto) {
       plumb(["update-index", "--add", "--cacheinfo", `100644,${blob},${file}`]);
     }
     return plumb(["commit-tree", plumb(["write-tree"]), "-p", parent, "-m", `Version ${version}`]);
-  } finally {
-    try { git(root, "update-ref", "-d", ref); } catch { /* never fetched */ }
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
+
+/** The commit "Version <version>" on the PR's head (merged up to date with `onto` first), local only (pushed after a green gate); the head itself when it is one */
+function bump(ctx, pr, version, onto) {
+  const { root } = ctx, ref = `refs/trickster-merge/${process.pid}`;
+  try {
+    try { git(root, "fetch", "--quiet", "origin", `+refs/pull/${pr.number}/head:${ref}`); } catch { throw new Error(`could not fetch PR #${pr.number}'s head from origin for the version commit`); }
+    const sha = pr.headRefOid.toLowerCase();
+    if (git(root, "rev-parse", ref).toLowerCase() !== sha) throw new Error(`PR #${pr.number} head moved during the merge; run trickster merge ${pr.number} again`);
+    if (git(root, "log", "-1", "--format=%s", sha) === `Version ${version}`) return sha; // a merge that stopped after its bump
+    return versionOn(root, upToDate(root, pr, sha, onto), version, `PR #${pr.number}'s head`);
+  } finally { try { git(root, "update-ref", "-d", ref); } catch { /* never fetched */ } }
 }
 
 /** Pushes the gated version commit to the PR's branch (a fast-forward: a head that moved since refuses it) */
@@ -167,4 +170,4 @@ function tagMerge(ctx, repo, number, version) {
   console.log(`Tagged v${version} on ${sha.slice(0, 7)}`);
 }
 
-module.exports = { settled, devHead, versionCommit, publish, tagMerge };
+module.exports = { settled, devHead, versionCommit, publish, tagMerge, nextVersion, versionOn };

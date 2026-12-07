@@ -65,7 +65,8 @@ recommended); spec review round 1 (10 findings) and the security spec pass (18) 
    waits. The local route never calls it. After the wait, one more read on the same head sha decides, taken after the
    base/head re-check (value 4) and immediately before `gh pr merge --match-head-commit`: every entry of each required
    name `pass`, no `fail`/`cancel` entry of any name; a read that errors refuses.
-7. **The train on github**: per PR in order (no merged tip, no `localGate` on a tip; the merge-tree step is local-only).
+7. **The train on github**: since #702 one train branch, one train PR and one CI run per group (`github-merge-train.md`); the text below
+   is the earlier per-PR design, no longer built. Per PR in order (no merged tip, no `localGate` on a tip; the merge-tree step is local-only).
    Each PR: up to date, then the one wait; the merge lock is released between PRs. Up to date: a same-repo, unprotected
    branch gets the base merged in and a fast-forward push (never force); a fork, protected or risky-route PR (its
    security verdict is for its head) is left out "behind <base>". A fallback PR (workflow/config change) is left out of
