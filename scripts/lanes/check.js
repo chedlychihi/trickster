@@ -16,7 +16,7 @@ const { appendRun } = require("../lib/runs");
 const { checkRecord } = require("./check-record");
 const { slowestLine } = require("./slowest");
 const { cpuCap, capWarning, capReason } = require("../lib/cpu");
-const { sourceVersion } = require("../lib/source");
+const { sourceVersion, holdSource } = require("../lib/source");
 
 function options(args) {
   const result = {};
@@ -91,6 +91,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     throw new Error(`prGate.localCheck ${JSON.stringify(localCheck)} runs trickster check inside the check: use "trickster check" or a custom command`);
   const started = Date.now();
   const before = source(ctx.root);
+  holdSource(ctx.root); // #744: one git read for the whole run, one more at its end
   const content = sourceVersion(ctx.root);
   const times = [];
   let names = [], code = 1, certified = false, stopped = false, reason, results = [];
@@ -136,7 +137,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
       if (opts.noPost) return; // This run leaves certification and reusable lane evidence alone, even on red.
       if (result.status === "red") Status.invalidate(ctx, before.sha, [lane], { keys });
       else if (!opts.noPost && green(result) && !before.dirty && !opts.lane) {
-        const after = sourceVersion(ctx.root);
+        const after = sourceVersion(ctx.root, { again: true });
         if (!after.dirty && after.commit === content.commit && after.fingerprint === content.fingerprint)
           Status.save(ctx, before.sha, [lane], { root: ctx.root, complete: false, keys, reusedFrom });
       }
@@ -166,11 +167,13 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
       if (opts.noPost && !results.length) throw new Error("check failed: no lane ran");
     }
     const after = source(ctx.root);
+    holdSource(ctx.root); // the end read: it judges the run and keys the saved green
     const unchanged = sourceVersion(ctx.root).fingerprint === content.fingerprint;
     if (after.sha !== before.sha || after.dirty !== before.dirty) throw new Error("check source changed while running (HEAD or working tree); run check again");
     if (!opts.noPost && !before.dirty && !opts.lane && unchanged) {
       Status.save(ctx, before.sha, checked.filter((lane) => green(results.find((result) => result.name === lane.name))), { root: ctx.root, keys, reusedFrom });
       certified = true;
+      holdSource(ctx.root, false);
       try { // Light mode: a green check on committed code is the built fact
         const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });
         if (story) recordBuilt(ctx.root, store, story, { branch: ctx.branch, base: opts.base || ctx.config.branches.base });
@@ -185,6 +188,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     code = 0;
     return { code, sha: before.sha, lanes: names };
   } finally {
+    holdSource(ctx.root, false);
     const slowest = slowestLine(times);
     if (slowest) console.log(slowest);
     if (!opts.noPost && code !== 0 && !certified) Status.uncertify(ctx, before.sha);
