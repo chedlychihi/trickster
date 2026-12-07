@@ -10,7 +10,11 @@ let timeout;
 const windows = process.platform === "win32";
 const OUTPUT_LIMIT = 64 * 1024;
 const lastLines = () => output.split(/\r?\n/).filter((line) => line.trim()).slice(-TAIL_LINES);
-const byteTail = (text, bytes) => Buffer.from(text).subarray(-bytes).toString("utf8"); // bytes, not UTF-16 characters
+// bytes, not UTF-16 characters; a cut drops the first partial line, so no secret keeps only its second half
+const byteTail = (text, bytes) => {
+  const all = Buffer.from(text), cut = all.subarray(-bytes).toString("utf8");
+  return all.length > bytes ? cut.replace(/^[^\n]*\n/, "") : cut;
+};
 const STOP_OUTPUT = 16000; // the output a stopped lane keeps (docs/specs/red-evidence.md, value 5)
 const TAIL_LINES = 6; // the live tail the dashboard's In flight console shows (docs/specs/board-redesign.md)
 const TAIL_MS = 1000; // at most one tail message a second
