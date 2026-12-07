@@ -31,3 +31,21 @@ test("spec-reviewer: a risky card's spec carries a threat-model line, written at
   assert.match(text, /risky card's spec[^.]*`Threat model:` line[^.]*who the gate defends against[^.]*bug classes to test/);
   assert.match(text, /spec wording is a low/i);
 });
+
+const doc = (...file) => fs.readFileSync(path.join(__dirname, "..", ...file), "utf8").replace(/\s+/g, " ");
+
+test("notice.md: step 2 sends lows to one punch-list story per track, not one idea each", T, () => {
+  const notice = doc("skills", "orchestrate", "notice.md");
+  assert.match(notice, /ONE punch-list story per track/);
+  assert.doesNotMatch(notice, /File each other finding/);
+});
+
+test("card-reviewer: an unmet bullet, a target difference and route up stay blocking", T, () => {
+  assert.match(flat("card-reviewer"), /Also CHANGES, never lows: an unmet card bullet, a difference from a screen target and the tiny route's `route up`/);
+});
+
+test("team playbook: lows, introduced by the change or not, go to the punch list", T, () => {
+  const playbook = doc("docs", "rules", "team-playbook.md");
+  assert.doesNotMatch(playbook, /any finding the change itself introduced, are fixed/);
+  assert.match(playbook, /lows, also ones the change introduced, go to the track's one punch-list story/);
+});
