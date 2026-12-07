@@ -252,3 +252,9 @@ test("restoring a rewritten CRLF workflow preserves its original checkout bytes"
   workflow.restore();
   assert.deepEqual(fs.readFileSync(p.flow), before);
 });
+test("update keeps a configured prGate.ciJobMinutes when it rewrites the pin (#751)", slow, (t) => {
+  const p = aged(t), c = read(p.config), at = (s) => s.replace("timeout-minutes: 30", "timeout-minutes: 45");
+  fs.writeFileSync(p.flow, at(p.stale));
+  require("../scripts/install/ci-file").update(p.main, { ...c, prGate: { ...c.prGate, ciJobMinutes: 45 } }, () => {}).save(p.commit);
+  assert.equal(fs.readFileSync(p.flow, "utf8"), at(p.fresh));
+});
