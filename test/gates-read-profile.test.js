@@ -150,7 +150,30 @@ test("an unread diff is strict, forced, 'diff not read', refused without the sec
     const run = p.merge();
     assert.equal(run.status, 1, say(run));
     assert.match(say(run), /profile: strict \(forced: diff not read\)/);
-    assert.match(say(run), /security-reviewer/);
+    // the refusal keeps the cause and says to retry first
+    assert.match(say(run), /#1 diff not read \(.+\): run merge again; if it stays unread, run the security-reviewer on PR head [0-9a-f]{7}/);
+    assert.match(say(run), name === "the PR head ref is gone" ? /diff not read \(.*refs\/pull\/1\/head/ : /diff not read \(PR head moved/);
     assert.equal(p.merged(), false);
   });
+});
+
+test("the diff read gives the head fetch, a network call, 60 seconds and each local git call 5 seconds", (t) => {
+  const calls = [], head = "a".repeat(40);
+  const files = ["../scripts/ship/context", "../scripts/ship/ci-merge"].map((one) => require.resolve(one));
+  const drop = () => { for (const file of files) delete require.cache[file]; };
+  t.mock.method(require("node:child_process"), "execFileSync", (command, args, options) => {
+    calls.push([args[0], options.timeout]);
+    return args[0] === "rev-parse" ? head : "";
+  });
+  drop(); // a fresh load, so the mocked execFileSync is the one context.js binds
+  t.after(drop);
+  require("../scripts/ship/ci-merge").diffOf({ root: "." }, { config: { branches: { base: "main" } } }, { number: 1, headRefOid: head });
+  assert.deepEqual(calls, [["fetch", 60000], ["rev-parse", 5000], ["merge-base", 5000], ["diff", 5000], ["update-ref", 5000]]);
+});
+
+test("the GitHub train leaves out a PR whose diff was not read, and says that, not that it changes the config", (t) => {
+  t.mock.method(require("../scripts/ship/ci-merge"), "route", () => ({ fallback: true, reason: "unread" }));
+  const { screen } = require("../scripts/ship/train-github");
+  assert.throws(() => screen({ gate: { config: { branches: { base: "main" } } } }, { headRefName: "feature/x" }),
+    { message: "its diff was not read: run the train again; if it stays unread, merge it alone (trickster merge <pr>)" });
 });
