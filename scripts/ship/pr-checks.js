@@ -65,7 +65,7 @@ function refusal(result, required, { anyRed = false, parentGreen = [], github, r
 
 /** The one wait of the github route (value 6): resolves the last read ({ checks }) once every required check on the PR's
  * head is green; rejects with the refusal. A non-required check is never waited for */
-async function waitChecks(ctx, repo, { number, headRefOid }, required, { minutes = DEFAULTS.ciWaitMinutes, now = Date.now, sleep = pause, list } = {}) {
+async function waitChecks(ctx, repo, { number, headRefOid }, required, { minutes = DEFAULTS.ciWaitMinutes, now = Date.now, sleep = pause, list, fallback = false } = {}) {
   const look = () => {
     const pr = ghJson(["pr", "view", String(number), "--repo", repo, "--json", "headRefOid,mergeable"], { cwd: ctx.root });
     if (pr?.headRefOid !== headRefOid) throw new Error("PR head moved during the wait; run merge again");
@@ -81,7 +81,7 @@ async function waitChecks(ctx, repo, { number, headRefOid }, required, { minutes
     const of = (name) => (result.checks || []).filter((one) => one.name === name);
     const missing = required.filter((name) => !of(name).length);
     if (result.error || (!missing.length && !required.some((name) => of(name).some((one) => one.bucket === "pending")))) {
-      const why = refusal(result, required, { anyRed: true, github: repo, repo, list });
+      const why = refusal(result, required, { anyRed: true, repo, list, ...(fallback ? {} : { github: repo }) });
       if (why) throw new Error(why);
       return result;
     }
