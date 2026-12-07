@@ -36,7 +36,7 @@ Reuse: the runner's `result.failed`, `lib/causes.js`, `lanes/cache.js` keys and 
 `scripts/lanes/cache.js`, `check.js`, `runner.js` (pass `failed` through), a small new file for the record. Callers
 of `runLane` not meant to change: `ship/merge-gate.js`, `codex/collect.js`.
 
-## Alternatives
+## Alternatives and non-goals
 
 - Only the order (never skip files): simpler, but a flaky red still costs the whole lane.
 - Skip by the import map: needs #677; later.
