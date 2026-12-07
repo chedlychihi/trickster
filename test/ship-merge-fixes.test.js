@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { gating } = require("./helpers/merge-gate");
 const { put, read } = require("./helpers/ship");
+const { secured } = require("./helpers/secured"); // #677 spec miss: a PR editing trickster.config.json is strict, it needs a security APPROVED
 
 const DELAY = "await new Promise((done) => setTimeout(done, 100));\n"; // literal-delay finding (over 50 ms)
 const ci = (name, bucket) => ({ name, state: bucket.toUpperCase(), bucket });
@@ -83,7 +84,7 @@ function headLane(t, approved, tail = " test/new.test.js") {
   const p = gating(t);
   const lane = withTimeout(timed(), tail);
   p.commit("trickster.config.json", minimalConfig({ ...p.config, lanes: [...p.config.lanes, lane] }));
-  p.commit("test/new.test.js", BARE); p.publish();
+  p.commit("test/new.test.js", BARE); secured(p, { sha: p.publish() });
   seed(p, [...p.config.lanes.map((one) => one.command), ...(approved ? [lane.command] : [])]);
   return p;
 }
@@ -119,13 +120,13 @@ test("abuse: an approved command copied into a head lane with wider globs credit
 test("guard: a head config cannot drop a base lane's timeout credit, nor change another gate key beside its approved lane", (t) => {
   const p = gating(t, { lanes: [...lanesOf(), withTimeout(timed())] }); // the base's own lane T credits test/**
   p.commit("trickster.config.json", minimalConfig({ ...p.config, lanes: lanesOf() })); // T dropped by the head
-  p.commit("test/new.test.js", BARE); p.publish();
+  p.commit("test/new.test.js", BARE); secured(p, { sha: p.publish() });
   const dropped = p.merge();
   assert.doesNotMatch(p.say(dropped), /no-timeout/, "the base's lane T still credits the file");
   assert.equal(dropped.status, 0, p.say(dropped));
   const q = headLane(t, true); // an approved head lane is read; its audit.longDocsExempt is not
   q.commit("trickster.config.json", minimalConfig({ ...JSON.parse(q.git("show", "feature/x:trickster.config.json")), audit: { longDocsExempt: ["docs/specs/long.md"] } }));
-  q.commit("docs/specs/long.md", `${Array.from({ length: 801 }, (_, at) => `line ${at}`).join("\n")}\n`); q.publish();
+  q.commit("docs/specs/long.md", `${Array.from({ length: 801 }, (_, at) => `line ${at}`).join("\n")}\n`); secured(q, { sha: q.publish() });
   const exempt = q.merge();
   assert.equal(exempt.status, 1, q.say(exempt));
   assert.match(q.say(exempt), /docs\/specs\/long\.md: 801 lines, over the 800-line limit/);

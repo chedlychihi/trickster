@@ -163,8 +163,9 @@ test("source counts an untracked nested repository by folder name without readin
 const { hosted, refused, merged } = require("./helpers/ci-hosted");
 const { run: ciRun } = require("./helpers/ci-clock");
 const { savedGreen } = require("./helpers/saved-green");
+const { secured } = require("./helpers/secured"); // #677: a risky path is strict, it needs a security APPROVED
 const FLOW = "name: other\non: pull_request\njobs:\n  lint:\n    runs-on: ubuntu-latest\n    steps: []\n";
-const fallback = (t, files = {}) => hosted(t, { files: { ".github/workflows/x.yml": FLOW, ...files }, checks: [ciRun("lint", "pending", { workflow: "other" })] });
+const fallback = (t, files = {}) => { const p = hosted(t, { files: { ".github/workflows/x.yml": FLOW, ...files }, checks: [ciRun("lint", "pending", { workflow: "other" })] }); secured(p); return p; };
 const greens = (p) => fs.existsSync(path.join(p.trust, "checks.json")) ? fs.readFileSync(path.join(p.trust, "checks.json"), "utf8") : "";
 
 test("fallback: a lane with a saved green of the same content is reused, not run", T, (t) => {
@@ -244,7 +245,7 @@ test("fallback guard: a saved green with a wrong lane key is not reused", T, (t)
 test("fallback guard: a workflow edit outside a lane's files runs that lane again", T, (t) => {
   const p = fallback(t, { "A/input.txt": "two" });
   savedGreen(p, p.sha, ["A"]);
-  p.commit(".github/workflows/x.yml", `${FLOW}# edited\n`); p.open();
+  p.commit(".github/workflows/x.yml", `${FLOW}# edited\n`); secured(p, { sha: p.open() });
   merged(p, p.merge());
   assert.deepEqual(p.ran().sort(), ["A", "B"], "lane tests read .github/**: its edit changes every lane key");
 });

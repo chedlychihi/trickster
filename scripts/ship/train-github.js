@@ -40,7 +40,9 @@ function screen(t, pr) {
   if (pr.isDraft) throw new Error("it is a draft");
   if (pr.isCrossRepository) throw new Error("it comes from a fork: a fork's code never reaches origin through the train");
   if (isProtected(t.gate.config, pr.headRefName)) throw new Error(`its head ${clean(pr.headRefName)} is a protected branch`);
-  if (CI.route(t.ctx, t.gate, pr).fallback) throw new Error("it changes the config or .github/**: merge it alone (trickster merge <pr>)");
+  const { fallback, reason } = CI.route(t.ctx, t.gate, pr);
+  if (reason === "unread") throw new Error("its diff was not read: run the train again; if it stays unread, merge it alone (trickster merge <pr>)");
+  if (fallback) throw new Error("it changes the config or .github/**: merge it alone (trickster merge <pr>)");
 }
 
 /** Closes our train PR (when it is ours and open), deletes our branch (lease on the tip) and the state file; `why` is a fixed text */

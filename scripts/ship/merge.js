@@ -16,6 +16,8 @@ const CI = require("./ci-merge");
 const { switchLine, lastChange } = require("../lib/switches");
 const { localGate, versionParent } = require("./merge-gate");
 const { devHead, tagMerge } = require("./dev-release");
+const { profileAt } = require("../lib/profile");
+const { lineOf } = require("./profile-gate");
 
 const PR_FIELDS = "number,state,title,body,headRefName,headRefOid,baseRefName,url,isCrossRepository,files,mergeable,isDraft";
 
@@ -67,8 +69,18 @@ function testOnlyAtHead(ctx, gate, pr) {
   } finally { git(ctx.root, "update-ref", "-d", ref); }
 }
 
+/** P6: the security-reviewer's latest verdict at the PR head is APPROVED (none blocks as CHANGES does); the refusal names the command that fixes it */
+function securityAt(pr, story, store, { file, why }, unread) {
+  const touches = unread ? `diff not read (${unread})` : file ? `touches ${file} (strict)` : `is strict (${why})`, sha = String(pr.headRefOid).slice(0, 7);
+  if (!story) throw new Error(`PR #${pr.number} ${touches}: its security review needs a story. Run trickster story add "<title>", then trickster story set <id> --branch ${pr.headRefName}, then the security-reviewer`);
+  const { verdictAt, readFacts } = require("../story/facts");
+  if (verdictAt(readFacts(store.factsFile).facts, refsOf(store, story), "security-reviewer", pr.headRefOid) === "APPROVED") return;
+  if (unread) throw new Error(`#${story.id} ${touches}: run merge again; if it stays unread, run the security-reviewer on PR head ${sha}`);
+  throw new Error(why === "risky route" ? `risky route needs the security-reviewer's APPROVED at ${sha}` : `#${story.id} ${touches}: run the security-reviewer on PR head ${sha}, then merge again`);
+}
+
 /** Every check `merge <pr>` makes before its gate (and a train's ready rule: `approved` too); throws the first refusal */
-function ready(ctx, gate, repo, pr, { approved = false, fallback = false } = {}) {
+function ready(ctx, gate, repo, pr, { approved = false, fallback = false, show = false } = {}) {
   openHead(pr);
   if (/^trickster-train\//i.test(String(pr.headRefName))) throw new Error(`PR #${pr.number} is a merge train's own PR (${clean(pr.headRefName)}): the train merges it, never merge it by hand`);
   const github = gate.config.prGate.ci === "github";
@@ -89,9 +101,12 @@ function ready(ctx, gate, repo, pr, { approved = false, fallback = false } = {})
   if (story && needsTests(story, gate.config) && !testsWrittenOf(store, story.id, pr.headRefName) && !testOnlyAtHead(ctx, gate, pr)) throw new Error(`#${story.id} has no tests-written fact`);
   if (story && gate.config.ui?.lookStep && !hasFact(store, story.id, "look-ok", "you"))
     throw new Error(`#${story.id} needs the user's Look OK before merge (the owner records it: trickster story fact ${story.id} look-ok --by you; an agent's is refused)`);
-  // risky route (#392): the security-reviewer's latest verdict at the PR head is APPROVED; none blocks as CHANGES does
-  if (story?.route?.path === "risky" && require("../story/facts").verdictAt(require("../story/facts").readFacts(store.factsFile).facts, refsOf(store, story), "security-reviewer", pr.headRefOid) !== "APPROVED")
-    throw new Error(`risky route needs the security-reviewer's APPROVED at ${String(pr.headRefOid).slice(0, 7)}`);
+  // the profile is worked out here once (#677 P5): the base's definitions over the PR's own diff; strict asks the security-reviewer (P6)
+  let files = null, unread = null;
+  try { files = CI.diffOf(ctx, gate, pr); } catch (error) { unread = clean((String(error.stderr || "").trim() || error.message).split(/\r?\n/)[0]); /* unread diff: strict, forced */ }
+  const profile = profileAt(ctx, { config: gate.config, story, files });
+  if (show) console.log(lineOf(profile));
+  if (profile.knobs.review === "risky" && (story || profile.source === "forced")) securityAt(pr, story, store, profile, unread);
   // the train merges only on an approved fact the hook, the check or the merge wrote (#715: `ready` proved the head's status and checks, so a held
   // APPROVED at this head counts now); a round-cap accept's forced one is the owner's own `trickster merge` (#84 Part 0)
   // #702: `approved` counts at the PR's own head only (`stands`), never any approved fact of the story
@@ -141,7 +156,7 @@ async function main(args, cwd = process.cwd(), cause) {
     const changed = lastChange(ctx.state);
     if (changed) console.log(changed);
     if (route.skipped) console.log("local gate: off, skipped for this PR (config, workflow or risky path); the required check decides");
-    const { checks, story, store } = ready(ctx, gate, repo, pr, route);
+    const { checks, story, store } = ready(ctx, gate, repo, pr, { ...route, show: true });
     cause.story = story?.id;
     const broken = require("../story/check-invariants").gate(ctx.root, { repo, pr, story }); // a break new on this PR's stories since the last story check
     if (broken) throw new Error(broken);

@@ -15,6 +15,7 @@ const { FLOW, savedPin, publicEnv, flowFiles } = require("./helpers/ci-flow");
 const { GITHUB, hosted, refused, merged } = require("./helpers/ci-hosted");
 const { routeOf: storyRoute } = require("./helpers/review-hook");
 const { seedState, OFF } = require("./helpers/switch");
+const { secured } = require("./helpers/secured"); // #677: a risky path is strict, it needs a security APPROVED
 const { route } = require("../scripts/ship/ci-merge");
 const { context } = require("../scripts/ship/context");
 const { withDefaults } = require("../scripts/lib/config");
@@ -32,10 +33,11 @@ const KINDS = {
   plain: () => ({ "A/input.txt": "two" }),
 };
 /** A github-route project whose PR (open at p.sha) changes the files of KINDS[kind]; `state`: what switches.json holds (none: no file) */
-function pr(t, kind, { state, ...options } = {}) {
+function pr(t, kind, { state, review = kind !== "plain", ...options } = {}) {
   const p = hosted(t, { files: {}, ...options });
   for (const [file, text] of Object.entries(KINDS[kind](p))) p.commit(file, text);
   p.sha = p.open();
+  if (review) secured(p);
   if (state) seedState(p.trust, state);
   return p;
 }
@@ -84,6 +86,7 @@ require(${JSON.stringify(path.join(ROOT, "test", "helpers", "fake-gh.js"))});
 `);
   p.env.TRICKSTER_GH = router;
   fastClock(p, (n, tools) => { if (n === 2) tools.mark(".version-green"); });
+  secured(p, { branch: "feature/pr1", sha: p.heads[0], add: false });
   seedState(p.trust, OFF());
   const done = p.merge();
   assert.deepEqual(p.ran(), [], "no lane ran");
@@ -95,7 +98,7 @@ require(${JSON.stringify(path.join(ROOT, "test", "helpers", "fake-gh.js"))});
 
 // --- row 4 (guard): the review gate is not the switch's ---------------------------------------------------------------
 test("guard: localGate off: a risky-route story's PR is refused without the security-reviewer's verdict at the head and merges with it", slow, (t) => {
-  const p = pr(t, "config", { state: OFF() });
+  const p = pr(t, "config", { state: OFF(), review: false });
   assert.equal(p.run("story", ["add", "A change", "--kind", "chore", "--branch", "feature/x"], { cwd: p.main }).status, 0);
   storyRoute(p, 1, "risky");
   refused(p, p.merge(), /risky route needs the security-reviewer's APPROVED/);
@@ -168,6 +171,7 @@ test("guard: a PR cannot carry a switch: a switches.json in the tree beside a co
   p.commit("trickster.config.json", configText(p));
   p.commit("switches.json", CARRIED);
   p.sha = p.open();
+  secured(p);
   merged(p, p.merge());
   assert.ok(p.ran().length > 0, "the local gate still ran: the PR's own file set nothing");
 });

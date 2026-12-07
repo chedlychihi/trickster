@@ -10,6 +10,7 @@ const { put, read } = require("./helpers/ship");
 const { NAMES } = require("./helpers/ci-clock");
 const { FLOW, savedPin, flowText, flowFiles, pinMerge } = require("./helpers/ci-flow");
 const { context } = require("../scripts/ship/context");
+const { secured } = require("./helpers/secured"); // #677: a risky path is strict, it needs a security APPROVED
 const { withDefaults } = require("../scripts/lib/config");
 
 const GITHUB = { ci: "github", requiredChecks: NAMES, ciWaitMinutes: 3 };
@@ -50,7 +51,7 @@ test("other workflows merge with expressions in runs-on, shell && and cron *", s
   p.git("merge", "-q", "--ff-only", "feature/x");
   p.git("push", "-q", "origin", "main");
   p.commit(FILE, "name: other\non:\n  pull_request:\n  schedule:\n    - cron: '0 * * * *'\njobs:\n  lint:\n    strategy:\n      matrix:\n        os: [ubuntu-latest, windows-latest]\n    runs-on: ${{ matrix.os }}\n    steps:\n      - run: echo a && echo b\n");
-  p.publish();
+  secured(p, { sha: p.publish() });
   put(p.dir, "github.json.checks", JSON.stringify({ 1: [] }));
   const result = p.merge();
   assert.equal(result.status, 0, p.say(result));
@@ -240,6 +241,7 @@ test("Pin move: a base generated for any saved pin passes on release and dev", s
 test("Pin move: a workflow change must name the current pin and merge through the local fallback", slow, (t) => {
   const p = pinMerge(t, { head: "current" });
   assert.equal(p.route().fallback, true);
+  secured(p, { sha: gitIn(p.wt, "rev-parse", "HEAD").trim() });
   const done = p.merge();
   assert.equal(done.status, 0, p.say(done));
   assert.equal(p.merged(), true);

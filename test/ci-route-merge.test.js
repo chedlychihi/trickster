@@ -10,6 +10,7 @@ const { gating } = require("./helpers/merge-gate");
 const { train } = require("./helpers/merge-train");
 const { put, read } = require("./helpers/ship");
 const { fastClock, NAMES, run, both } = require("./helpers/ci-clock");
+const { secured } = require("./helpers/secured");
 const { FLOW, savedPin, publicEnv, flowText, flowFiles } = require("./helpers/ci-flow");
 
 const [LINUX, WINDOWS] = NAMES;
@@ -136,14 +137,15 @@ const OTHER = "name: other\non: pull_request\njobs:\n  lint:\n    runs-on: ubunt
 test("merge on github: a PR touching the workflows or the config is certified by localGate alone", slow, async (t) => {
   const config = (p) => JSON.stringify({ ...read(path.join(p.wt, "trickster.config.json")), project: { name: "renamed" } });
   const cases = {
-    "a workflow file": { files: { ".github/workflows/x.yml": OTHER } },
+    "a workflow file": { files: { ".github/workflows/x.yml": OTHER }, risky: true },
     "another letter case": { files: { ".GitHub/notes.txt": "x" } },
-    "trickster.config.json": { change: (p) => p.commit("trickster.config.json", config(p)) },
+    "trickster.config.json": { change: (p) => p.commit("trickster.config.json", config(p)), risky: true },
     "a rename out of .github/": { base: { ".github/notes.txt": "kept" }, files: {}, change: (p) => { fs.mkdirSync(path.join(p.wt, "docs"), { recursive: true }); gitIn(p.wt, "mv", ".github/notes.txt", "docs/notes.txt"); gitIn(p.wt, "commit", "-qm", "move"); } },
   };
-  for (const [name, { change, ...options }] of Object.entries(cases)) await t.test(name, slow, (t) => {
+  for (const [name, { change, risky, ...options }] of Object.entries(cases)) await t.test(name, slow, (t) => {
     const p = hosted(t, { ...options, checks: [run("lint", "pending", { workflow: "other" })] });
-    if (change) { change(p); p.open(); }
+    if (change) { change(p); p.sha = p.open(); }
+    if (risky) secured(p); // #677 spec miss: a risky path is strict, it needs its story's security APPROVED
     merged(p, p.merge()); // no required check demanded, the pending other one not waited for
     assert.ok(p.ran().length > 0, "localGate ran");
     assert.equal(p.waits(), 0);
@@ -226,6 +228,7 @@ test("dev merge on github: the old head's green never counts for the version com
 // and again on the Version commit runs twice; the dev channel gates once, on the Version commit
 test("dev merge on the fallback: a PR touching the workflows runs each lane once, in one gate, on the Version commit", slow, (t) => {
   const p = dev(t, undefined, { files: { ".github/workflows/x.yml": OTHER, "A/pr1.txt": "change 1\n" } });
+  secured(p, { branch: "feature/pr1", sha: p.heads[0], add: false });
   fs.writeFileSync(`${p.file}.version-green`, ""); // the fallback demands no required check, an other pending one is not waited for
   const result = p.merge();
   assert.equal(result.status, 0, p.say(result));

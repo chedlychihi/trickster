@@ -102,6 +102,7 @@ async function ship(ctx, opts) {
     // Audit first (#228): a new audit finding in a file the branch changes stops the ship before any lane, nothing pushed
     // Both routes (#748): on github the audit would otherwise first show at merge, after CI and review
     const github = ctx.config.prGate.ci === "github";
+    require("./profile-gate").printAt(ctx, { base, story: opts.story, files: () => changedFiles(ctx.root, base) }); // #677 P9: one line, before the gates
     const { blocked } = await auditChanged(ctx, { config: ctx.config }, { dir: ctx.root, base, files: changedFiles(ctx.root, base) });
     if (blocked.length) { reason = "audit"; return stop(4, ["Audit red: doctor --audit finds new problems in files this branch changes:", ...blocked.map((one) => `- ${one.text}`)].join("\n")); }
     const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });
@@ -113,7 +114,7 @@ async function ship(ctx, opts) {
         const slot = await acquireHeavy({ mode: currentMode(ctx.root, ctx.config), job: "ship-check", story: story?.id ?? opts.story ?? "-",
           clone: ctx.trust, branch: ctx.branch, rank: shipRank(store, story), heavySlots: ctx.config.heavySlots, root: ctx.root });
         process.env.TRICKSTER_HEAVY_HELD = String(process.pid); // a `trickster check` the lanes start takes no second slot
-        try { checked = await runCheck(ctx, { light: true, story: opts.story, base, failFast: true }, { post: false }); }
+        try { checked = await runCheck(ctx, { light: true, shown: true, story: opts.story, base, failFast: true }, { post: false }); }
         finally { delete process.env.TRICKSTER_HEAVY_HELD; await slot.release(); }
       }
     } catch (error) { return stop(4, `Light check red: ${error.message}`); }

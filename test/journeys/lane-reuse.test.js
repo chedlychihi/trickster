@@ -8,6 +8,7 @@ const path = require("node:path");
 const { fixture, seed, check, count, put, read, command, hashOf } = require("../helpers/lanes");
 const { gitIn } = require("../helpers/project");
 const { gating } = require("../helpers/merge-gate");
+const { secured } = require("../helpers/secured"); // #677: a risky path is strict, it needs a security APPROVED
 const { keys } = require("../../scripts/lanes/approval");
 
 const T = { timeout: 240000 };
@@ -217,7 +218,7 @@ test("merge gate: a changed lane entry in the head's config selects that lane, r
   const config = read(path.join(p.wt, "trickster.config.json"));
   config.lanes.find((lane) => lane.name === "A").command += " head-only";
   p.commit("trickster.config.json", `${JSON.stringify(config, null, 2)}\n`);
-  p.publish();
+  secured(p, { sha: p.publish() });
   const run = p.merge();
   assert.equal(run.status, 0, p.say(run));
   assert.deepEqual(p.ran(), ["A"], "not the fallback lane B");
