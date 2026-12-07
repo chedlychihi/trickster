@@ -27,8 +27,8 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
    spec and card, then a fresh `trickster:builder` from the hand-off; BLOCKED otherwise → never the same model unchanged: more
    context, a stronger model, a split or a ruling.
 2. Save the report with `story log <id> --kind report --role <agent> --verdict <verdict> "<text>"`, never a step; decisions (`--source`) and notes use their log types.
-   Must-fix findings stay in the PR. File each other finding and `Later:` line with `story idea "<text>" --from <id>`
-   (14 days); a finding outside the story's scope is retyped by you as `story idea "follow-up of #<id>: <text>" --from <id> --probe` (never expires, rule design-probe); a report without a probe line: `story retro log <id> --signal probe-missing --subject <role> --evidence "no probe line in <role> report"` (refused within 30 s of an agent: retry after 30 s); these ideas never block an install, release or batch and do not count in the 3 improvements. Run `trickster story orchestrate`; stale and buried items wait for the next sweep (`list.md`), never a question here. Apply `list.md`'s re-triage and the migration's "Done when" round: the orchestrator proposes lines, 4 per question, the owner confirms or edits.
+   Blocking findings (rule `review-buckets`) stay in the PR. Every low and `Later:` line is a `story log <punch> --kind note "#<id>: <text>"` on ONE punch-list story per track
+   (none yet: `story idea "Punch list: <track>" --from <id>`, then accept it within its 14 days); a finding outside the story's scope is retyped by you as `story idea "follow-up of #<id>: <text>" --from <id> --probe` (never expires, rule design-probe); a report without a probe line: `story retro log <id> --signal probe-missing --subject <role> --evidence "no probe line in <role> report"` (refused within 30 s of an agent: retry after 30 s); these ideas never block an install, release or batch and do not count in the 3 improvements. Run `trickster story orchestrate`; stale and buried items wait for the next sweep (`list.md`), never a question here. Apply `list.md`'s re-triage and the migration's "Done when" round: the orchestrator proposes lines, 4 per question, the owner confirms or edits.
 3. Built, a card job:
    - Tiny route: keep owner look/refine rounds with the same builder (message while running, else its hand-off), each
      a new commit; review once on the whole branch at the end. The orchestrate line and hand-off name the route.
@@ -67,9 +67,9 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
   write the attack list (bypass forms, unsafe states) to `<scratchpad>/handoff/<id>-attack-list.md`, verdict line with the spec commit's sha";
   the list goes into the spec's Test plan before the test-writer. After the build, `trickster:card-reviewer` and
   `trickster:security-reviewer` review the same diff against that list and new risks; the security-reviewer's
-  must-fix findings go to the builder as the card-reviewer's do. The isolation-reviewer checks shared state
+  blocking findings go to the builder as the card-reviewer's do. The isolation-reviewer checks shared state
   (worktrees, temp folders, ports, global git config, the user's home, other clones) in both passes; its isolation
-  list (`<id>-isolation-list.md`) goes into the Test plan too, and its must-fix findings go to the builder the same way.
+  list (`<id>-isolation-list.md`) goes into the Test plan too, and its blocking findings go to the builder the same way.
   After the build, two more `trickster:card-reviewer` start in parallel, each with one brief line, `Lens: windows-process` or
   `Lens: performance` (rule `lens-<name>` and the diff only); its verdict line ends `lens=<name>`, counted only when it equals the brief's.
 - Round cap: after 2 fix rounds the hook asks the owner (`trickster story answer <id>.<step> "more|accept|split|drop[: <reason>]"`, or the dashboard); never answer it, no fix brief before.

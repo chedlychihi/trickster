@@ -622,6 +622,7 @@
         "test/dashboard-part4-rules.test.js",
         "test/dashboard-part4.test.js",
         "test/agent-effort.test.js",
+        "test/loosen-reviewers.test.js",
         "test/docs-neutral.test.js",
         "test/issue-intake.test.js",
         "test/journeys/approve.test.js",
@@ -707,6 +708,7 @@
       ],
       "testGlob": [
         "test/agent-effort.test.js",
+        "test/loosen-reviewers.test.js",
         "test/attended-away.test.js",
         "test/audit-smells.test.js",
         "test/board3-dead-pid.test.js",

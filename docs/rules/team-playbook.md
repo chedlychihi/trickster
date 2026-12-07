@@ -27,7 +27,7 @@ rest. Owner-only workflow: the owner playbook.
 
 - Workflow problems from projects arrive as issues labeled `feedback`: triage them at session start.
 - A missing feature of the first project the owner names is first looked up in `docs/parity.md` (its status and owning story told back); not there: a new row and a story in the same turn.
-- Must-fix and high findings, and any finding the change itself introduced, are fixed tests-first before merging; other lows go on the story list (a step on the owning story), never a GitHub issue.
+- Blocking findings (rule `review-buckets`) are fixed tests-first before merging; lows, also ones the change introduced, go to the track's one punch-list story, never a GitHub issue.
 - A story with commits on its branch or an open PR is finished before anything new starts.
 - A bug found while building is fixed in that story; another open story when it owns the files; its own fix story only when none does.
 - Stories sharing files, area or spec: the start check refuses the second (`planner.overlap`) and offers `story set <id> --parent <other>`: related small stories go on one PR in ordered parts, one part in flight, the part the owner sees first.
