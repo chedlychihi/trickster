@@ -95,6 +95,19 @@ test("back after Away names a branch whose newest check or ship is red as a new 
 
   const shown = p.back();
 
-  assert.match(shown, /New failures:\s+- ship red on fix\/night: fix\/night broke/);
+  assert.match(shown, /New failures:\s+- ship red on fix\/night: story/);
   assert.doesNotMatch(shown, /fix\/healed/, "green since");
+  assert.doesNotMatch(shown, /broke/, "the lane only, never the branch's own test text");
+});
+
+test("back after Away keeps a red ship listed when a later check on that branch is green", { timeout: 180000 }, (t) => {
+  const p = away(t);
+  const ctx = require(path.join(ROOT, "scripts", "ship", "context")).context(p.main);
+  const run = (kind, status) => appendRun({ ...ctx, branch: "fix/night" }, kind, { sha: "a".repeat(40), status, started: Date.now(), red: [{ lane: "story" }] });
+  run("ship", "red");
+  run("check", "green");
+
+  const shown = p.back();
+
+  assert.match(shown, /ship red on fix\/night/);
 });
