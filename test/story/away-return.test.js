@@ -6,6 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT, project, minimalConfig, saveCopy } = require("../helpers/project");
+const { appendRun } = require("../../scripts/lib/runs");
 
 const BACKLOG = /Needs you:|Then Away|\b\d+ (?:specs?|triage items?|looks?|morning steps?)\b/i;
 const COMMAND = /trickster (story orchestrate|changes)((?: +--[\w-]+(?:[ =]+(?!-)[^\s,;()"'`]+)?)*)/g;
@@ -82,4 +83,18 @@ test("the first prompt after Away's time ran out shows what changed while away",
   assert.doesNotMatch(shown, BACKLOG);
   assert.match(shown, /#41\b/, "the merge while away");
   assert.doesNotMatch(shown, /#30\b|Which old colour/);
+});
+
+test("back after Away names a branch whose newest check or ship is red as a new failure", { timeout: 180000 }, (t) => {
+  const p = away(t);
+  const ctx = require(path.join(ROOT, "scripts", "ship", "context")).context(p.main);
+  const run = (branch, kind, status) => appendRun({ ...ctx, branch }, kind, { sha: "a".repeat(40), status, started: Date.now(), red: [{ lane: "story", text: `${branch} broke` }] });
+  run("fix/night", "ship", "red");
+  run("fix/healed", "check", "red");
+  run("fix/healed", "check", "green");
+
+  const shown = p.back();
+
+  assert.match(shown, /New failures:\s+- ship red on fix\/night: fix\/night broke/);
+  assert.doesNotMatch(shown, /fix\/healed/, "green since");
 });
