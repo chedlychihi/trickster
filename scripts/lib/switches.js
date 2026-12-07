@@ -1,0 +1,150 @@
+// Per-clone owner switches (#749, docs/specs/local-gate-switch.md): one table, one state file in the trust folder
+// (<git dir>/trickster/switches.json = { <name>: { value, at, by } }), written only by `trickster switch`. The CLI, the ask
+// rules, the guards, the doctor and every reader's printed line come from this file. Tests: test/local-gate-switch-*.test.js.
+const fs = require("node:fs");
+const path = require("node:path");
+const { withLock, writeJson } = require("./artifacts");
+const { trustDir } = require("./main-checkout");
+
+const ROOT = path.join(__dirname, "..", "..");
+const DAY_WARN_HOURS = 24;
+/** A row: name, type (onoff | number with min, max), default (the safe value), owner (always true), reader (files that print the line), line(value), looser */
+const SWITCHES = [{
+  name: "localGate", type: "onoff", default: "on", owner: true,
+  reader: ["scripts/ship/merge.js", "scripts/ship/ci-merge.js"],
+  line: (value) => `local gate: ${value}`,
+  looser: "the local merge gate no longer runs for config, workflow and risky-path PRs",
+}];
+/** Gates no row may take (the secret scan, protected branches, --no-verify and hook bypass, the pinned-copy SHA, tests first) */
+const NOT_SWITCHABLE = ["secretScan", "protectedBranches", "noVerify", "hookBypass", "pinSha", "testsFirst"];
+
+const valueText = (row) => (row.type === "number" ? `a number from ${row.min} to ${row.max}` : "on|off");
+const valid = (row, value) => (row.type === "number" ? Number.isInteger(value) && value >= row.min && value <= row.max : value === "on" || value === "off");
+
+/** The typed text as a value, or a throw with the value 13 text */
+function parseValue(row, text) {
+  const value = row.type === "number" && /^\d+$/.test(String(text)) ? Number(text) : text;
+  if (!valid(row, value)) throw new Error(`${row.name} takes ${valueText(row)}`);
+  return value;
+}
+
+/** The problems of a table (an empty list: fine): not-switchable names, owner, type, default, readers that print the line, a test row */
+function auditTable(rows) {
+  const problems = [];
+  const tests = ["test", "test/journeys"].flatMap((dir) => { try { return fs.readdirSync(path.join(ROOT, dir)).filter((name) => /switch/.test(name)).map((name) => path.join(ROOT, dir, name)); } catch { return []; } });
+  const testText = tests.map((file) => fs.readFileSync(file, "utf8")).join("\n");
+  for (const row of rows) {
+    const bad = (why) => problems.push(`switch ${row.name}: ${why}`);
+    if (NOT_SWITCHABLE.includes(row.name)) { bad("a gate that is never switchable"); continue; }
+    if (row.owner !== true) bad("owner must be true");
+    if (!["onoff", "number"].includes(row.type)) bad(`unknown type ${JSON.stringify(row.type)}`);
+    else if (row.type === "number" && !(Number.isInteger(row.min) && Number.isInteger(row.max) && row.min <= row.max)) bad("a number needs min and max");
+    else if (!valid(row, row.default)) bad(`default ${JSON.stringify(row.default)} is not a ${valueText(row)} value`);
+    if (typeof row.line !== "function" || !row.looser) bad("needs a line and a looser text");
+    const readers = [].concat(row.reader || []);
+    if (!readers.length) bad("needs a reader");
+    for (const reader of readers) {
+      let text = "";
+      try { text = fs.readFileSync(path.join(ROOT, reader), "utf8"); } catch { bad(`reader ${reader} is not a file`); continue; }
+      if (!/lib\/switches/.test(text) || !/switchLine\(/.test(text)) bad(`reader ${reader} does not print the line through switchLine`);
+    }
+    if (tests.length && !testText.includes(row.name)) bad("has no test row");
+  }
+  return problems;
+}
+
+const clean = (text) => String(text).replace(/[\u0000-\u001f\u007f-\u009f\s]+/g, " ").trim();
+const fileOf = (root) => { const trust = trustDir(root); return trust ? path.join(trust, "switches.json") : null; };
+
+/** Reads the state; never throws. → { entries: { name: { value, at, by } }, why: file-level problem | null, bad: { name: problem } } */
+function readState(root) {
+  const none = { entries: {}, why: null, bad: {} };
+  const file = fileOf(root);
+  if (!file) return none;
+  let raw;
+  try {
+    if (fs.lstatSync(file).isSymbolicLink()) return { ...none, why: "a link" };
+    raw = JSON.parse(fs.readFileSync(file, "utf8").replace(/^﻿/, ""));
+  } catch (error) { return error.code === "ENOENT" ? none : { ...none, why: clean(error.message) }; }
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ...none, why: "it must hold an object" };
+  const state = { ...none, entries: {}, bad: {}, unknown: Object.keys(raw).find((key) => !SWITCHES.some((row) => row.name === key)) };
+  for (const row of SWITCHES) {
+    if (!Object.hasOwn(raw, row.name)) continue;
+    const entry = raw[row.name];
+    if (entry && typeof entry === "object" && valid(row, entry.value)) state.entries[row.name] = entry;
+    else state.bad[row.name] = `${row.name} holds a wrong value`;
+  }
+  return state;
+}
+
+/** One switch: { value (the default when unread or equal), entry, why } */
+function get(root, name) {
+  const row = SWITCHES.find((one) => one.name === name);
+  const state = readState(root);
+  const entry = state.entries[name];
+  return { row, value: entry ? entry.value : row.default, entry, why: state.why || state.bad[name] || (state.unknown === undefined ? null : `unknown switch ${JSON.stringify(state.unknown)}`) };
+}
+
+/** The one line every reader prints, with the unreadable note when the state could not be read */
+function switchLine(root, name) {
+  const { row, value, why } = get(root, name);
+  return `${row.line(value)}${why ? ` (switches.json unreadable: ${clean(why)})` : ""}`;
+}
+
+/** The list rows of `trickster switch`: the table's switches, then the config keys that stay config keys (read-only) */
+function list(root, config) {
+  const rows = SWITCHES.map((row) => {
+    const { value, why } = get(root, row.name);
+    return `${row.name}: ${value} (default ${row.default})${value === row.default ? "" : " *"}${why ? ` (switches.json unreadable: ${clean(why)})` : ""}`;
+  });
+  return [...rows,`heavySlots: config key, ${config.heavySlots ?? "default"}`];
+}
+
+/** Sets or clears one switch under the lock; refused for an agent. Writes the switch-set fact. → { from, to, row } */
+function change(root, { name, value, clear = false, agent, now = Date.now }) {
+  // the check lives here, not only in the command: a script that requires this module is refused too
+  const dir = require("./main-checkout").stateDir(root, { config: require("./config-base").loadBaseConfig(root) }); // never a caller's folder
+  agent = agent || process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(dir, Date.now(), [], Infinity);
+  if (agent) throw new Error("only the owner sets a switch: an agent may only print it (the check reads the project's hook call log, its last 200 calls, and refuses while an agent call is in it, in any terminal too)");
+  const row = SWITCHES.find((one) => one.name === name);
+  const file = fileOf(root);
+  if (!file) throw new Error("not in a git checkout");
+  return withLock(file, () => {
+    let state = {};
+    try { state = JSON.parse(fs.readFileSync(file, "utf8").replace(/^﻿/, "")); } catch (error) {
+      if (error.code !== "ENOENT") throw new Error(`switches.json: ${clean(error.message)}`);
+    }
+    if (!state || typeof state !== "object" || Array.isArray(state)) throw new Error("switches.json must hold an object");
+    const from = valid(row, state[name]?.value) ? state[name].value : row.default;
+    const to = clear ? row.default : value;
+    if (from === to) return { from, to, row };
+    const at = typeof now === "function" ? now() : now;
+    const next = { ...state };
+    if (to === row.default) delete next[name];
+    else next[name] = { value: to, at: new Date(at).toISOString(), by: "owner" };
+    writeJson(file, next);
+    require("../story/facts").appendFact(path.join(dir, "facts.jsonl"), { kind: "switch-set", story: null, by: "owner", data: { by: "owner", name, from, to } }, at);
+    return { from, to, row };
+  });
+}
+
+/** doctor's warnings: a switch not at its default for more than 24 h (never fails doctor) */
+function notes(root, now = Date.now()) {
+  const { entries } = readState(root);
+  return SWITCHES.flatMap((row) => {
+    const entry = entries[row.name];
+    const hours = entry ? (now - Date.parse(entry.at)) / 36e5 : 0;
+    return entry && entry.value !== row.default && hours > DAY_WARN_HOURS
+      ? [`warning: switch ${row.name} is ${entry.value} since ${clean(entry.at)} (${Math.floor(hours)} h; default ${row.default}): trickster switch ${row.name} --clear`] : [];
+  });
+}
+
+/** The last switch-set fact as one line, for merge and status; null when none (never throws) */
+function lastChange(dir) {
+  try {
+    const fact = require("../story/facts").readFacts(path.join(dir, "facts.jsonl")).facts.findLast((one) => one.kind === "switch-set");
+    return fact ? clean(`last switch change: ${fact.data.name} ${fact.data.from} -> ${fact.data.to} at ${fact.ts} by ${fact.data.by}`) : null;
+  } catch { return null; }
+}
+
+module.exports = { lastChange, SWITCHES, NOT_SWITCHABLE, auditTable, parseValue, readState, get, switchLine, list, change, notes };

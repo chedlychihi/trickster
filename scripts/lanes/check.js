@@ -69,9 +69,10 @@ async function lanes(ctx, plan, { failFast = false, times = [], reused = new Map
       const execute = noPost ? runLane : runCachedLane;
       result = await execute(root, lane, { trust, pass, env, cache, noCache: plan.noCache || plan.forced?.includes(lane.name) || !lane.files?.length, signal: run.signal, onTail: (lines) => run.tail(index, lines) });
     }
+    const rawReason = result.reason;
     if (cap.capped && result.reason) result.reason = capReason(result.reason, cap);
     if (result.fileTimes) { times.push(result.fileTimes); delete result.fileTimes; }
-    run.end(index, result);
+    run.end(index, { ...result, command: lane.command, ...(rawReason === "timeout" ? { reason: rawReason } : {}) });
     remember?.(lane, result);
     console.log(`${lane.name}: ${result.status}${result.reason ? ` ${result.reason}` : ""} (${result.seconds.toFixed(3)}s)`);
   } } finally { run.close(); }
@@ -107,6 +108,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
       try { rows.forEach((lane, index) => record.end(index, unapproved.some((one) => one.name === lane.name)
         ? { name: lane.name, status: "red", reason, seconds: 0, attempts: [] } : { name: lane.name, status: "unrun", seconds: 0, reason: "plan unapproved" })); }
       finally { record.close(); }
+      results = record.record.lanes.map((item, index) => ({ ...item, command: rows[index].command }));
       return { code, sha: before.sha, lanes: names };
     }
     plan.lanes = plan.lanes.map((lane) => require("./globs").expandLane(ctx.root, lane));
@@ -189,8 +191,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     const red = results.filter((item) => item.status === "red").map((item) => ({ lane: item.name, test: require("../lib/failing-tests").failing(item.output)[0] || item.reason }));
     ctx.redLanes = red.map((one) => one.lane);
     appendRun(ctx, "check", { sha: before.sha, lanes: names, status: code === 0 ? "green" : stopped ? "stopped" : "red", reason, started, red, story: opts.story });
-    if (ctx.cause) Object.assign(ctx.cause, { head: before.sha, output: results.map((item) => item.output || "").join("\n"),
-      ...(code && red.length ? { reason: `lane ${red.map((one) => one.lane).join(", ")} failed` } : {}) });
+    if (ctx.cause) Object.assign(ctx.cause, { head: before.sha, output: results.map((item) => item.output || "").join("\n"), red: results.filter((item) => item.status === "red"), printLog: Boolean(opts.noPost), printBytes: ctx.config.prGate.redLogBytes });
   }
 }
 
@@ -225,6 +226,7 @@ function main(args, cwd = process.cwd()) {
   try { opts = options(args); ctx = context(cwd); }
   catch (error) { return require("../lib/causes").withCause(cwd, { command: "check" }, () => { throw error; }); }
   const run = (cause = {}) => {
+    console.log(require("../lib/switches").switchLine(ctx.root, "localGate"));
     ctx.cause = cause;
     cause.story = opts.story;
     return standalone(ctx, opts);

@@ -6,6 +6,8 @@ passes, so CI keeps one Ubuntu run and the local `trickster check` covers Window
 
 ## Spec values
 
+- 07-12 (#749): the owner's per-clone switch `localGate off` (`trickster switch`, `docs/specs/local-gate-switch.md`) ends the local fallback of a config, workflow or risky-path PR: its required check decides.
+
 - 05-12 (#672): replaced. `.github/workflows/trickster-ci.yml` (generated) runs `ubuntu-latest` and `windows-latest`;
   this repo's `prGate.requiredChecks` is `["check (ubuntu-latest)"]`. Windows is not a gate: its run is not waited
   for, a finished red run blocks, nothing checks a local Windows run (#673). The legacy `test.yml` (Ubuntu only, the old required

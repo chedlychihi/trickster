@@ -77,7 +77,7 @@ async function waitChecks(ctx, repo, { number, headRefOid }, required, { minutes
     const result = readChecks(ctx, repo, number);
     look(); // after the read: checks of a head that moved meanwhile never count
     const red = (result.checks || []).filter((one) => isRed(one) && !nonRequired(one, { repo, list }));
-    if (red.length) throw new Error(redLine(red, repo));
+    if (red.length) throw Object.assign(new Error(redLine(red, repo)), { red: { lane: clean(red[0].name), tests: [] } }); // the train splits on it (#702)
     const of = (name) => (result.checks || []).filter((one) => one.name === name);
     const missing = required.filter((name) => !of(name).length);
     if (result.error || (!missing.length && !required.some((name) => of(name).some((one) => one.bucket === "pending")))) {
@@ -91,4 +91,13 @@ async function waitChecks(ctx, repo, { number, headRefOid }, required, { minutes
   }
 }
 
-module.exports = { readChecks, report, refusal, waitChecks, clean };
+/** The head sha of the run behind a check's `link` (…/actions/runs/<id>/…), lower case, or null; the one place that asks gh */
+function runHead(ctx, repo, link) {
+  const id = /\/actions\/runs\/(\d+)(?:\/|$)/.exec(String(link))?.[1];
+  if (!id) return null;
+  // shortcut: `gh run view <id> --json headSha` is assumed, not verified against real GitHub; upgrade when a gh answers otherwise
+  const sha = ghJson(["run", "view", id, "--repo", repo, "--json", "headSha"], { cwd: ctx.root })?.headSha;
+  return sha ? String(sha).toLowerCase() : null;
+}
+
+module.exports = { readChecks, report, refusal, waitChecks, clean, runHead };

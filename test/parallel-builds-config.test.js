@@ -19,7 +19,7 @@ test("row 18: planner.* defaults: overlap refuse, granularity file, sharedFiles 
 });
 
 test("row 18: merge.* defaults: syncMax 6, syncScope touching, syncTimeoutSeconds 60, trainMax and trainWaitMinutes unchanged", () => {
-  assert.deepEqual({ ...config().withDefaults(base).merge }, { trainMax: 6, trainWaitMinutes: 15, syncMax: 6, syncScope: "touching", syncTimeoutSeconds: 60 });
+  assert.deepEqual({ ...config().withDefaults(base).merge }, { trainMax: 6, trainWaitMinutes: 15, trainRebuilds: 2, syncMax: 6, syncScope: "touching", syncTimeoutSeconds: 60 });
 });
 
 test("row 18: config-merge.js owns the merge schema and defaults, trainMax and trainWaitMinutes included", () => {

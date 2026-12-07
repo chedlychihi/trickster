@@ -119,3 +119,65 @@ test("doctor names a test file no lane names, and not one a lane names", (t) => 
   assert.match(said, /test\/orphan\.test\.js/, said);
   assert.doesNotMatch(said, /test\/named\.test\.js/);
 });
+
+// ---------- #702 (docs/specs/github-merge-train-tests.md, rows 28-29): `approved` stands at the head; the red throw carries its check
+
+const SLOW = { timeout: 300000 };
+const reviewSettle = () => require(path.join(ROOT, "scripts", "hooks", "review-settle.js"));
+
+test("ready: an approved fact of another head does not make the PR ready for the train (the local route too); one at its head does", SLOW, (t) => {
+  const { train: fixture } = require("./helpers/merge-train");
+  const p = fixture(t, [{ story: { approved: false } }, {}]);
+  p.fact(1, "approved", "reviewer", { sha: "a".repeat(40) }); // approved at H0, the PR's head is H1
+  const run = p.train();
+  assert.equal(run.status, 0, `${run.stdout}\n${run.stderr}`);
+  assert.deepEqual(p.states(), { 1: "OPEN", 2: "MERGED" }, `${run.stdout}\n${run.stderr}`);
+  assert.match(run.stdout, /PR #1 not ready/);
+});
+
+test("stands: exported; counts a non-forced approved fact at the sha, never a forced one or another sha", () => {
+  const { stands } = reviewSettle();
+  const sha = "a".repeat(40);
+  assert.equal(typeof stands, "function");
+  assert.equal(stands([{ kind: "approved", data: { sha } }], sha), true);
+  assert.equal(stands([{ kind: "approved", via: "forced", data: { sha } }], sha), false);
+  assert.equal(stands([{ kind: "approved", data: { sha: "b".repeat(40) } }], sha), false);
+  assert.equal(stands([{ kind: "verdict", data: { sha } }], sha), false);
+});
+
+test("waitChecks: a red or a cancelled required check throws with .red = { lane: <check name>, tests: [] }", { timeout: 60000 }, async (t) => {
+  const { faked, run, NAMES } = require("./helpers/ci-faked");
+  for (const bucket of ["fail", "cancel"]) {
+    const f = faked(t, [run(NAMES[0], bucket), run(NAMES[1])]);
+    await assert.rejects(f.wait(), (error) => { assert.deepEqual(error.red, { lane: NAMES[0], tests: [] }, bucket); return true; });
+  }
+});
+
+test("ready (guard, passes today): no approved fact at the head, the verdicts standing there: the merge settles one at the head and the PR merges", SLOW, (t) => {
+  const { train: fixture } = require("./helpers/merge-train");
+  const p = fixture(t, [{ story: { approved: false } }]);
+  p.fact(1, "verdict", "hook", { role: "card-reviewer", verdict: "APPROVED", sha: p.heads[0] });
+  const run = p.train();
+  assert.equal(run.status, 0, `${run.stdout}\n${run.stderr}`);
+  assert.deepEqual(p.states(), { 1: "MERGED" });
+  assert.deepEqual(p.facts("approved").map((one) => [one.by, one.data.sha]), [["merge", p.heads[0]]]);
+});
+
+test("waitChecks: a pending timeout and a missing check throw with no .red", { timeout: 60000 }, async (t) => {
+  const { faked, run, both, NAMES } = require("./helpers/ci-faked");
+  const pending = faked(t, both("pending"));
+  await assert.rejects(pending.wait(NAMES, 3), (error) => { assert.match(error.message, /CI still running/); assert.equal(error.red, undefined); return true; });
+  const missing = faked(t, [run(NAMES[0])]);
+  await assert.rejects(missing.wait(), (error) => { assert.match(error.message, /no CI run started/); assert.equal(error.red, undefined); return true; });
+});
+
+test("config: merge.trainRebuilds (the GitHub train's rebuild cap) defaults to 2; 0 is allowed, a negative or non-integer is refused, naming the key", () => {
+  assert.equal(config().withDefaults(valid()).merge.trainRebuilds, 2);
+  assert.equal(config().withDefaults(valid({ merge: { trainMax: 3 } })).merge.trainRebuilds, 2, "one key set, the other defaulted");
+  assert.deepEqual(config().validateConfig(valid({ merge: { trainRebuilds: 0 } })), []);
+  for (const value of [-1, 1.5, "2"]) {
+    const errors = config().validateConfig(valid({ merge: { trainRebuilds: value } }));
+    assert.equal(errors.length, 1, `${JSON.stringify(value)}: ${JSON.stringify(errors)}`);
+    assert.match(errors[0], /^merge\.trainRebuilds: .*integer/);
+  }
+});

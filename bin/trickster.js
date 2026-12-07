@@ -31,6 +31,7 @@ const USAGE = `trickster ${VERSION}
   story status [--json] [--no-file] [--since <ISO>]  the plan as one view (local data only), also written to <state>/status.md
   changelog join [--version <heading>]  move the story fragments (docs/changes) into CHANGELOG.md; commit it yourself
   references [<command>]            picked references: add, reject, list [--area <name> | --story <id>], researched, drop
+  switch [<name> [<value> | --clear]]  list, print or set the clone's owner switches (the local merge gate: localGate on|off)
   profile [<name> | --clear] [--story <id>]  print or choose quick, standard, strict for this clone or story
   traps add "<line>" | flush [--batch]  queue an agent-trap line; flush the queue to the docs/traps branch (one docs PR a day or at Batch done)
   hook <name>                         run one hook of this package (the plugin's hooks call it)
@@ -115,6 +116,7 @@ function doctor() {
       lines.push(...require("../scripts/checks/doctor").laneNotes(state.top, config));
       lines.push(...require("../scripts/checks/doctor").tagNotes(state.top, config));
       lines.push(...require("../scripts/checks/doctor").ciNotes(config));
+      lines.push(...require("../scripts/checks/doctor").switchNotes(state.top));
       lines.push(...require("../scripts/install/plugin-settings").allowHint(state.top)); // #383: read only
       if (loaded.refused.length) configProblem = "override refused";
       try {
@@ -193,6 +195,7 @@ function main(argv) {
   if (command === "story") return require("../scripts/story/cli").main(rest);
   if (command === "changelog") return require("../scripts/story/changelog").main(rest);
   if (command === "references") return require("../scripts/references/cli").main(rest);
+  if (command === "switch") return require("../scripts/switch/cli").main(rest);
   if (command === "profile") return require("../scripts/profile/cli").main(rest);
   if (command === "codex") return require("../scripts/codex/cli").main(rest);
   if (command === "import") return require("../scripts/import/cli").main(rest);

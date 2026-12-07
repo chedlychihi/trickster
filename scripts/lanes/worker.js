@@ -5,9 +5,17 @@ const { exitWithParent, pidAlive } = require("../lib/parent-watch");
 
 let child;
 let stopping = false;
+let output = ""; // the live output (last 64 KB), also read by abandon()
 let timeout;
 const windows = process.platform === "win32";
 const OUTPUT_LIMIT = 64 * 1024;
+const lastLines = () => output.split(/\r?\n/).filter((line) => line.trim()).slice(-TAIL_LINES);
+// bytes, not UTF-16 characters; a cut drops the first partial line, so no secret keeps only its second half
+const byteTail = (text, bytes) => {
+  const all = Buffer.from(text), cut = all.subarray(-bytes).toString("utf8");
+  return all.length > bytes ? cut.replace(/^[^\n]*\n/, "") : cut;
+};
+const STOP_OUTPUT = 16000; // the output a stopped lane keeps (docs/specs/red-evidence.md, value 5)
 const TAIL_LINES = 6; // the live tail the dashboard's In flight console shows (docs/specs/board-redesign.md)
 const TAIL_MS = 1000; // at most one tail message a second
 // TRICKSTER_TREE_KILL names a module { waitMs, kill(pid) -> pids } used in the real tree kill's place (the tests' fake).
@@ -49,12 +57,20 @@ async function treeGone(pids) {
 function abandon() {
   if (stopping) return;
   stopping = true;
-  let pids = [];
-  try { pids = killTree(); } catch (error) {
-    child?.kill("SIGKILL");
-    process.stderr.write(`${error.message}\n`);
-  }
-  treeGone(pids).then(() => process.exit(1));
+  let killed = false;
+  const kill = () => {
+    if (killed) return;
+    killed = true;
+    let pids = [];
+    try { pids = killTree(); } catch (error) {
+      child?.kill("SIGKILL");
+      process.stderr.write(`${error.message}\n`);
+    }
+    treeGone(pids).then(() => process.exit(1));
+  };
+  // the last 16,000 bytes go first and are written before the kill; a stop right after the first output keeps it
+  setTimeout(kill, 1000).unref(); // the send callback may never come: the lane's tree dies anyway
+  try { if (process.connected && output) process.send({ stopOutput: byteTail(output, STOP_OUTPUT) }, kill); else kill(); } catch { kill(); }
 }
 exitWithParent({ everyMs: 100, exit: abandon });
 process.on("disconnect", abandon);
@@ -72,13 +88,12 @@ process.once("message", ({ stop, command, executable: direct, args: argv, input,
   child = spawn(direct || executable, direct ? argv : args, { cwd: root, env, shell: false,
     windowsVerbatimArguments: windows && !direct, detached: !windows, windowsHide: true, stdio: [direct ? "pipe" : "ignore", "pipe", "pipe"] });
   if (direct) { child.stdin.on("error", () => {}); child.stdin.end(input || ""); }
-  let output = "";
   let reason;
   let error;
   let reaped;
   // Only the tail is kept: it holds the summary, and the output goes over IPC and into checks/*.json for retentionDays.
   let tailTimer = null;
-  const sendTail = () => { tailTimer = null; if (!stopping && process.connected) process.send({ tail: output.split(/\r?\n/).filter((line) => line.trim()).slice(-TAIL_LINES) }); };
+  const sendTail = () => { tailTimer = null; if (!stopping && process.connected) process.send({ tail: lastLines() }); };
   const collect = (chunk) => { output = (output + chunk).slice(-OUTPUT_LIMIT); tailTimer ??= setTimeout(sendTail, TAIL_MS); };
   child.stdout.setEncoding("utf8"); child.stderr.setEncoding("utf8");
   child.stdout.on("data", collect); child.stderr.on("data", collect);
