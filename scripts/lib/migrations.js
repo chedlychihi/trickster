@@ -97,9 +97,7 @@ const STALE_DENY = "Write(**/trickster/approvals.json)";
 const TEXT_DENY = new Set(["git * --no-verify*", "git commit * -n", "git commit * -n *", "*approvals.json*"]
   .flatMap((rule) => [`Bash(${rule})`, `PowerShell(${rule})`]));
 
-// #749: the owner's proof for `trickster switch`: ask on the verb (printing too, never an argument), deny a file tool's write of the state
-const SWITCH_ASK = ["Bash", "PowerShell"].flatMap((shell) => [`${shell}(trickster switch:*)`, `${shell}(trickster.cmd switch:*)`, `${shell}(node *trickster* switch*)`]);
-const SWITCH_DENY = ["Edit(**/trickster/switches.json)"];
+const { SWITCH_ASK, SWITCH_DENY } = require("./switch-rules"); // #749
 
 function plans(raw) {
   const extensions = Array.isArray(raw.extensions) ? raw.extensions : [];
@@ -204,4 +202,4 @@ const REPAIRS = [{
   state: (dir) => require("../story/migrate-hidden").freeHidden(dir),
 }];
 
-module.exports = { MIGRATIONS, REPAIRS, SWITCH_ASK, SWITCH_DENY };
+module.exports = { MIGRATIONS, REPAIRS };

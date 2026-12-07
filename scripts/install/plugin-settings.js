@@ -4,7 +4,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { OWNER } = require("../../hooks/pinned");
 const { writeJson } = require("../lib/artifacts");
-const { REPAIRS, SWITCH_ASK, SWITCH_DENY } = require("../lib/migrations");
+const { REPAIRS } = require("../lib/migrations");
+const { SWITCH_ASK, SWITCH_DENY } = require("../lib/switch-rules");
 const VERSION = require("../../package.json").version;
 const SETTINGS = ".claude/settings.json";
 // #383: `trickster setup` too, so only the owner widens the allow list (hook git-flags refuses it to a subagent)
