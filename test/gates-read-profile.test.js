@@ -15,7 +15,6 @@ const { hosted, refused, merged } = require("./helpers/ci-hosted");
 const { reviewing, routeOf } = require("./helpers/review-hook");
 
 const HOOK = "scripts/hooks/x.js", CODE = "module.exports = 1;\n";
-const slow = { timeout: 300000 };
 const say = (run) => `${run.stdout}\n${run.stderr}`;
 const esc = (text) => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
 /** P6's refusal with a story: the file, the command, the short head */
@@ -60,25 +59,25 @@ const editConfig = (p, change) => {
   p.commit("trickster.config.json", JSON.stringify(raw, null, 2));
 };
 
-test("merge, local route: a story routed normal, a hook in the diff, quick chosen: refused with P6's text; merges once approved", slow, (t) => {
+test("merge, local route: a story routed normal, a hook in the diff, quick chosen: refused with P6's text; merges once approved", { timeout: 300000 }, (t) => {
   const p = local(t);
   refusedWith(p, needs(p));
   mergesOnceApproved(p);
 });
 
-test("merge, local route, prGate.router false: a hook in the diff is still strict, refused (D2)", slow, (t) => {
+test("merge, local route, prGate.router false: a hook in the diff is still strict, refused (D2)", { timeout: 300000 }, (t) => {
   const p = local(t, { extra: { prGate: { router: false } } });
   refusedWith(p, needs(p));
 });
 
-test("merge, github route: a hook in the diff, quick chosen: refused with P6's text; merges once approved", slow, (t) => {
+test("merge, github route: a hook in the diff, quick chosen: refused with P6's text; merges once approved", { timeout: 300000 }, (t) => {
   const p = story(hosted(t, { files: { [HOOK]: CODE } }));
   refused(p, p.merge(), esc(needs(p)));
   p.approve();
   merged(p, p.merge());
 });
 
-test("merge, github fallback PR (it edits trickster.config.json): refused with P6's text; merges once approved", slow, (t) => {
+test("merge, github fallback PR (it edits trickster.config.json): refused with P6's text; merges once approved", { timeout: 300000 }, (t) => {
   const p = hosted(t);
   editConfig(p, (raw) => { raw.project = { name: "renamed" }; });
   p.sha = p.open();
@@ -98,14 +97,14 @@ test("train: a story routed normal with a hook in its diff is not ready, with P6
   assert.deepEqual(p.states(), { 1: "OPEN", 2: "MERGED" });
 });
 
-test("no story and a risky file: refused with the text that names story add, story set and the reviewer", slow, (t) => {
+test("no story and a risky file: refused with the text that names story add, story set and the reviewer", { timeout: 300000 }, (t) => {
   const p = gating(t);
   p.commit(HOOK, CODE);
   p.sha = p.publish();
   refusedWith(p, `PR #1 touches ${HOOK} (strict): its security review needs a story. Run trickster story add "<title>", then trickster story set <id> --branch feature/x, then the security-reviewer`);
 });
 
-test("no story and no risky file merges as today, the clone's choice or the default (guard)", slow, (t) => {
+test("no story and no risky file merges as today, the clone's choice or the default (guard)", { timeout: 300000 }, (t) => {
   const p = gating(t);
   p.commit("A/input.txt", "two");
   p.publish();
@@ -114,12 +113,12 @@ test("no story and no risky file merges as today, the clone's choice or the defa
   assert.equal(p.merged(), true);
 });
 
-test("a risky file renamed out to a plain path is still strict: both names of a rename count", slow, (t) => {
+test("a risky file renamed out to a plain path is still strict: both names of a rename count", { timeout: 300000 }, (t) => {
   const p = local(t, { files: {}, base: { [HOOK]: CODE }, change: (q) => { gitIn(q.wt, "mv", HOOK, "A/plain.txt"); gitIn(q.wt, "commit", "-qm", "rename out"); } });
   refusedWith(p, needs(p));
 });
 
-test("a plain file renamed to a risky path is strict", slow, (t) => {
+test("a plain file renamed to a risky path is strict", { timeout: 300000 }, (t) => {
   const p = local(t, { files: {}, base: { "A/plain.txt": "text\n" }, change: (q) => {
     fs.mkdirSync(path.join(q.wt, "scripts", "hooks"), { recursive: true });
     gitIn(q.wt, "mv", "A/plain.txt", HOOK); gitIn(q.wt, "commit", "-qm", "rename in");
@@ -127,24 +126,24 @@ test("a plain file renamed to a risky path is strict", slow, (t) => {
   refusedWith(p, needs(p));
 });
 
-test("the risky list is the base's: a branch that drops its project's riskyPaths from its own config is still judged by them", slow, (t) => {
+test("the risky list is the base's: a branch that drops its project's riskyPaths from its own config is still judged by them", { timeout: 300000 }, (t) => {
   const p = local(t, { files: { "A/zone/x.txt": "z\n" }, extra: { prGate: { router: { riskyPaths: ["A/zone/**"] } } },
     change: (q) => editConfig(q, (raw) => { delete raw.prGate.router; }) });
   refusedWith(p, needs(p, "A/zone/x.txt"));
 });
 
-test("the profile definitions are the base's: a branch that sets strict's review to none in its own config is still asked for the review", slow, (t) => {
+test("the profile definitions are the base's: a branch that sets strict's review to none in its own config is still asked for the review", { timeout: 300000 }, (t) => {
   const p = local(t, { change: (q) => editConfig(q, (raw) => { raw.prGate = { ...raw.prGate, profiles: { strict: { review: "none" } } }; }) });
   refusedWith(p, needs(p, HOOK));
 });
 
-test("an unread diff is strict, forced, 'diff not read', refused without the security APPROVED (the head fetch fails, or fetches another head)", slow, async (t) => {
+test("an unread diff is strict, forced, 'diff not read', refused without the security APPROVED (the head fetch fails, or fetches another head)", { timeout: 300000 }, async (t) => {
   const remote = (p, ...args) => gitIn(p.dir, "--git-dir", p.remote, ...args).trim();
   const cases = {
     "the PR head ref is gone": (p) => remote(p, "update-ref", "-d", "refs/pull/1/head"),
     "the fetched head differs from headRefOid": (p) => remote(p, "update-ref", "refs/pull/1/head", remote(p, "rev-parse", "refs/heads/main")),
   };
-  for (const [name, unread] of Object.entries(cases)) await t.test(name, slow, (t) => {
+  for (const [name, unread] of Object.entries(cases)) await t.test(name, { timeout: 300000 }, (t) => {
     const p = local(t, { files: { "A/input.txt": "two" } });
     unread(p);
     const run = p.merge();
@@ -157,7 +156,7 @@ test("an unread diff is strict, forced, 'diff not read', refused without the sec
   });
 });
 
-test("the diff read gives the head fetch, a network call, 60 seconds and each local git call 5 seconds", (t) => {
+test("the diff read gives the head fetch, a network call, 60 seconds and each local git call 5 seconds", { timeout: 60000 }, (t) => {
   const calls = [], head = "a".repeat(40);
   const files = ["../scripts/ship/context", "../scripts/ship/ci-merge"].map((one) => require.resolve(one));
   const drop = () => { for (const file of files) delete require.cache[file]; };
@@ -171,7 +170,7 @@ test("the diff read gives the head fetch, a network call, 60 seconds and each lo
   assert.deepEqual(calls, [["fetch", 60000], ["rev-parse", 5000], ["merge-base", 5000], ["diff", 5000], ["update-ref", 5000]]);
 });
 
-test("the GitHub train leaves out a PR whose diff was not read, and says that, not that it changes the config", (t) => {
+test("the GitHub train leaves out a PR whose diff was not read, and says that, not that it changes the config", { timeout: 60000 }, (t) => {
   t.mock.method(require("../scripts/ship/ci-merge"), "route", () => ({ fallback: true, reason: "unread" }));
   const { screen } = require("../scripts/ship/train-github");
   assert.throws(() => screen({ gate: { config: { branches: { base: "main" } } } }, { headRefName: "feature/x" }),
