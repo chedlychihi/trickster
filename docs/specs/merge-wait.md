@@ -1,4 +1,4 @@
-<!-- template: spec -->
+<!-- template: spec v3 -->
 # Feature spec: merge waits for the required checks (#739)
 
 Goal: the normal GitHub route already waits for required checks (`merge.js`), but the fallback route (a PR that
@@ -22,6 +22,29 @@ Reuse: `waitChecks`, `prGate.ciWaitMinutes`.
 
 With the fake `gh`: pending then green merges; pending then red refuses; limit passed refuses; `--no-wait` refuses
 at once; a missing approval refuses without waiting; a head that moves during the wait refuses.
+
+## Touches
+
+`scripts/ship/merge.js`, `ci-merge.js`, `pr-checks.js`, the CLI's merge arguments.
+
+## Alternatives
+
+- Wait only with a flag: the owner picked waiting by default.
+
+## Rollout
+
+No config or state change.
+
+## Contract
+
+A merge still needs every required check green at the head it merges.
+
+Threat model: a sloppy agent. Bug classes: merging on a check of another head; a wait that hides a refusal.
+
+## Design probe
+
+- On the dev channel with `--no-wait`, the wait on the Version commit's own check stays: the flag is about the
+  wait before the merge starts.
 
 ## Status
 
