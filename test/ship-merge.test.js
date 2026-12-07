@@ -10,6 +10,7 @@ const path = require("node:path");
 const { gitIn, project, minimalConfig, PIN } = require("./helpers/project");
 const { gating, deadPid, ROOT } = require("./helpers/merge-gate");
 const { put, read } = require("./helpers/ship");
+const { secured } = require("./helpers/secured"); // #677 spec miss: a PR editing trickster.config.json (or with an unread diff) is strict, it needs a security APPROVED
 
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts));
 const lines = (count, text = "line") => `${Array.from({ length: count }, (_, at) => `${text} ${at}`).join("\n")}\n`;
@@ -106,13 +107,13 @@ test("abuse: a PR that drops or weakens a lane is judged by the base's lanes and
   const dropped = gating(t);
   const keep = dropped.config.lanes.filter((lane) => lane.name !== "A");
   dropped.commit("trickster.config.json", minimalConfig({ ...dropped.config, lanes: keep })); // A dropped
-  dropped.commit("A/input.txt", "BROKEN"); dropped.publish();
+  dropped.commit("A/input.txt", "BROKEN"); secured(dropped, { sha: dropped.publish() });
   const first = dropped.merge();
   assert.equal(first.status, 1, dropped.say(first)); assert.ok(dropped.ran().includes("A"), "the base's lane A ran"); assert.equal(dropped.merged(), false);
   const p = gating(t);
   const weak = p.config.lanes.map((lane) => ({ ...lane, command: `"${process.execPath}" -e ""` })); // every command now passes
   p.commit("trickster.config.json", minimalConfig({ ...p.config, lanes: weak }));
-  p.commit("docs/guide.md", "BROKEN\n"); p.publish();
+  p.commit("docs/guide.md", "BROKEN\n"); secured(p, { sha: p.publish() });
   const refused = p.merge();
   assert.equal(refused.status, 1, p.say(refused)); assert.match(refused.stderr, /Merge gate red: lane docs failed/); assert.equal(p.merged(), false);
 });
@@ -120,7 +121,7 @@ test("abuse: a PR that drops or weakens a lane is judged by the base's lanes and
 test("abuse: a PR's env.pass and devEnv.linkDirs change nothing the lanes see; the base's are used", (t) => {
   const p = gating(t);
   p.commit("trickster.config.json", minimalConfig({ ...p.config, env: { pass: ["GATE_SECRET"] }, devEnv: { linkDirs: ["shared"] } }));
-  p.commit("A/input.txt", "two"); p.publish();
+  p.commit("A/input.txt", "two"); secured(p, { sha: p.publish() });
   put(p.wt, "shared/marker.txt", "x"); // after the commits (they `add -A`): in the checkout, not in git; only a link could carry it into the gate's worktree
   const run = p.merge({ GATE_SECRET: "s3cret" });
   assert.equal(run.status, 0, p.say(run));
@@ -136,7 +137,7 @@ test("abuse: a PR that raises a baseline, or exempts its own long doc, is judged
   assert.equal(raised.status, 1, p.say(raised)); assert.match(p.say(raised), /test\/slow\.test\.js:literal-delay/);
   const q = gating(t);
   q.commit("trickster.config.json", minimalConfig({ ...q.config, audit: { longDocsExempt: ["docs/specs/long.md"] } }));
-  q.commit("docs/specs/long.md", lines(801)); q.publish();
+  q.commit("docs/specs/long.md", lines(801)); secured(q, { sha: q.publish() });
   const exempt = q.merge();
   assert.equal(exempt.status, 1, q.say(exempt)); assert.match(q.say(exempt), /docs\/specs\/long\.md: 801 lines, over the 800-line limit/);
   assert.equal(q.merged(), false);
@@ -144,7 +145,7 @@ test("abuse: a PR that raises a baseline, or exempts its own long doc, is judged
 
 test("race: a head that moved past the PR ref is refused as moved and nothing runs or merges", (t) => {
   const p = gating(t);
-  p.commit("A/input.txt", "two"); p.publish();
+  p.commit("A/input.txt", "two"); secured(p, { sha: p.publish() });
   p.commit("A/input.txt", "three"); p.push(); // GitHub's PR ref and `pr view` still show the first head
   const newer = gitIn(p.wt, "rev-parse", "HEAD").trim();
   gitIn(p.dir, "--git-dir", p.remote, "update-ref", "refs/pull/1/head", newer);
