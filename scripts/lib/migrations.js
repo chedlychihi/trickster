@@ -142,7 +142,8 @@ const REPAIRS = [{
 }, {
   // #749: an install from before `trickster switch` gets its ask and deny rules
   settings: (raw) => {
-    const ask = raw.permissions?.ask ?? [], deny = raw.permissions?.deny ?? [];
+    if (!raw.permissions) return raw; // no permissions yet: setup and update write every rule
+    const ask = raw.permissions.ask ?? [], deny = raw.permissions.deny ?? [];
     if (!Array.isArray(ask) || !Array.isArray(deny)) return raw;
     const need = [SWITCH_ASK.filter((rule) => !ask.includes(rule)), SWITCH_DENY.filter((rule) => !deny.includes(rule))];
     if (!need[0].length && !need[1].length) return raw;
