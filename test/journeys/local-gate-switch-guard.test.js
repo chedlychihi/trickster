@@ -157,6 +157,19 @@ test("guard: readers on the trust files stay allowed whatever their pattern word
   for (const command of ["ls .git/trickster", "dir .git/trickster", "Get-ChildItem .git/trickster"]) assert.equal(refusal(command), null, command);
 });
 
+test("fact-guard: a path-qualified writer (sc.exe, xcopy.exe, rm.exe, ni.exe, Module\\Remove-Item), bare, quoted or after `&`, is refused; a path-qualified reader is allowed", () => {
+  for (const name of ["switches.json", "profile.json"]) {
+    for (const command of [`C:\\Windows\\System32\\sc.exe .git\\trickster\\${name} x`, `C:\\Windows\\System32\\xcopy.exe a .git\\trickster\\${name}`, `C:\\Git\\usr\\bin\\rm.exe .git\\trickster\\${name}`,
+      `C:\\x\\ni.exe .git\\trickster\\${name}`, `"C:\\x\\ni.exe" .git\\trickster\\${name}`, `echo a & C:\\x\\ni.exe .git\\trickster\\${name}`,
+      `Microsoft.PowerShell.Management\\Remove-Item .git\\trickster\\${name}`, `Microsoft.PowerShell.Management\\Set-Content .git\\trickster\\${name} x`, `/usr/bin/cp a .git/trickster/${name}`]) {
+      assert.ok(refusal(command), `refused: ${command}`);
+    }
+    for (const command of [`C:\\Git\\usr\\bin\\cat.exe .git\\trickster\\${name}`, `"C:\\Git\\usr\\bin\\grep.exe" -n copy .git\\trickster\\${name}`, `Microsoft.PowerShell.Management\\Get-Content .git\\trickster\\${name}`]) {
+      assert.equal(refusal(command), null, command);
+    }
+  }
+});
+
 test("guard: reading the trust files with a spaced quoted path stays allowed", () => {
   assert.equal(refusal('Get-Content "C:/Users/First Last/.git/trickster/switches.json"'), null);
 });
