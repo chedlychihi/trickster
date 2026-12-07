@@ -93,4 +93,8 @@ function pinMerge(t, { dev = false, base = "old", head } = {}) {
 }
 function assertFlow() { if (!flowText()) throw new Error(`setup wrote no ${FLOW}`); }
 
-module.exports = { FLOW, trickster, publicEnv, savedPin, cli, setup, configured, flowText, flowFiles, pinMerge };
+/** `text` with the job's time limit per system (#699), or with the one number of the files before it */
+const withLine = (text, value) => text.replace(/^    timeout-minutes: .*$/m, () => `    timeout-minutes: ${value}`);
+const withLimits = (text, linux, windows) => withLine(text, `\${{ matrix.os == 'windows-latest' && ${windows} || ${linux} }}`);
+
+module.exports = { FLOW, trickster, publicEnv, savedPin, cli, setup, configured, flowText, flowFiles, pinMerge, withLine, withLimits };

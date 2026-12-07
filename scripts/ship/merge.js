@@ -14,6 +14,7 @@ const { remoteBase } = require("../lib/branches");
 const { readChecks, report, refusal, waitChecks, clean } = require("./pr-checks");
 const { stands } = require("../hooks/review-settle");
 const CI = require("./ci-merge");
+const { results } = require("./ci-result");
 const { switchLine, lastChange } = require("../lib/switches");
 const { localGate, versionParent } = require("./merge-gate");
 const { devHead, tagMerge } = require("./dev-release");
@@ -192,7 +193,7 @@ async function main(args, cwd = process.cwd(), cause) {
         }
       }
       if (!route.fallback) CI.upToDate(ctx, gate, current, { after: true });
-      CI.finalChecks(ctx, gate, repo, current, route);
+      results(ctx, repo, CI.finalChecks(ctx, gate, repo, current, route), required, head);
     } else {
       const kinds = { repo, list: required };
       const parentGreen = versionParent(ctx.root, head) === pr.headRefOid && !refusal(checks, required, kinds) ? required : [];

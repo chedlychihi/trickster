@@ -45,6 +45,7 @@ function other() {
   const git = (...argv) => execFileSync("git", argv, { encoding: "utf8", windowsHide: true }).trim();
   const T = require("./fake-gh-train"); // the GitHub merge train's hooks (each behind its FAKE_GH_* env)
   const c = { file, remote, args, option, inRemote, remoteGit, foreignCommit, headOf, load, save };
+  if (require("./fake-gh-runs")(c)) return;
   if (args[0] === "run" && args[1] === "view") { T.runView(c); return; }
   if (args[0] === "api" && /^repos\/[^/]+\/[^/]+\/git\/(?:matching-)?refs\b/.test(args[1])) { refs(); return; }
   if (args[0] === "api") {
