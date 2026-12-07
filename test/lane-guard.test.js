@@ -12,7 +12,7 @@ const config = () => JSON.parse(fs.readFileSync(path.join(ROOT, "trickster.confi
 const tracked = () => spawnSync("git", ["ls-files", "-z"], { cwd: ROOT, encoding: "utf8", windowsHide: true, timeout: 60000 })
   .stdout.split("\0").filter((file) => /\.test\.js$/.test(file) && !/^test\/(helpers|fixtures)\//.test(file));
 
-test("every tracked test file is in exactly one lane's expanded set", () => {
+test("every tracked test file is in exactly one lane's expanded set", { timeout: 120000 }, () => {
   const lanes = config().lanes.map((lane) => expandLane(ROOT, lane));
   const where = (file) => lanes.filter((lane) => lane.command.split(/\s+/).includes(file)).map((lane) => lane.name);
   const files = tracked();

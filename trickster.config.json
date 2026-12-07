@@ -344,6 +344,7 @@
         "test/red-evidence-writers.test.js",
         "test/base-sync.test.js",
         "test/ship-undeclared-touches.test.js",
+        "test/ship-audit-github.test.js",
         "test/ship/**"
       ],
       "testGlob": [
@@ -367,6 +368,7 @@
         "test/red-evidence-writers.test.js",
         "test/base-sync.test.js",
         "test/ship-undeclared-touches.test.js",
+        "test/ship-audit-github.test.js",
         "test/ship/**/*.test.js"
       ]
     },
