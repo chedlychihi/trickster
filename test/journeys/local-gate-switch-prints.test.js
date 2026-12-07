@@ -3,6 +3,7 @@
 // local-gate-switch-command.test.js); merge adds the skipped line only when off took effect. Fake gh, temp folders with spaces.
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
 const path = require("node:path");
 const { gating } = require("../helpers/merge-gate");
 const { hosted, GITHUB } = require("../helpers/ci-hosted");
@@ -74,6 +75,15 @@ test("merge prints `local gate: off` once and no skipped line for a PR the switc
   assert.equal(lines(say(done), "off"), 1, say(done));
   assert.doesNotMatch(say(done), /skipped for this PR/);
   assert.equal(done.status, 0, say(done));
+});
+
+test("merge shows the last switch-set fact once", T, (t) => {
+  const p = hosted(t, { files: {} });
+  p.commit("A/input.txt", "two");
+  p.sha = p.open();
+  fs.appendFileSync(path.join(p.state, "facts.jsonl"), `${JSON.stringify({ ts: new Date().toISOString(), kind: "switch-set", by: "owner", data: { by: "owner", name: "localGate", from: "on", to: "off" } })}\n`);
+  const done = p.merge();
+  assert.equal((say(done).match(/^last switch change: localGate on -> off at \S+ by owner$/gm) || []).length, 1, say(done));
 });
 
 test("merge prints `local gate: on` once and no skipped line with no state file, on a config PR", T, (t) => {

@@ -97,6 +97,7 @@ test("switch: the usage and refusal texts of value 13, each saving nothing", T, 
     [["--story", "1"], /trickster switch: (usage|unexpected argument "--story")/],
     [["localGate", "off", "extra"], /trickster switch: unexpected argument "extra"/],
     [["turbo", "off"], /trickster switch: unknown switch "turbo"; choose .*localGate/],
+    [["on", "localGate"], /trickster switch: usage: trickster switch/],
     [["localGate", "maybe"], /trickster switch: localGate takes on\|off/],
   ];
   for (const [args, text] of cases) {
@@ -162,7 +163,15 @@ test("switch: a wrong-type value for localGate gives on with the unreadable line
   p.seed({ localGate: entry("off"), bogus: entry("off") });
   const done = p.run(["localGate"]);
   assert.equal(done.status, 0, done.stderr);
-  assert.match(done.stdout, LINE("off"), "the good entry still counts");
+  assert.match(done.stdout, /^local gate: off \(switches\.json unreadable: unknown switch "bogus"\)$/m, "the good entry still counts, and the unknown name is named");
+});
+
+test("switch: the last switch-set fact is shown by `story status`, and heavySlots without a config value prints no `undefined`", T, (t) => {
+  const p = switchProject(t);
+  p.run(["localGate", "off"]);
+  const done = cli(["story", "status", "--no-file"], p.wt, ghEnv(p.dir));
+  assert.match(done.stdout, /^last switch change: localGate on -> off at \S+ by owner$/m, done.stdout + done.stderr);
+  assert.doesNotMatch(p.run([]).stdout, /undefined/);
 });
 
 test("switch: a missing trust folder is all defaults: localGate on", T, (t) => {

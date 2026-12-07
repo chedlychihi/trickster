@@ -184,10 +184,33 @@ test("fact-guard: a pipe stage that is not a reader, a substitution or a writing
 
 test("guard: whole-statement reads stay allowed (pipes of readers, quoted text that is no name, sed -n, a quoted ; or |)", () => {
   const T = ".git/trickster/switches.json";
-  for (const command of [`grep x ${T} | head`, `cat ${T} | jq .`, `cat ${T} | grep -n x | wc -l`, `gh pr create --body "the switches.json state, never written by hand"`, `sed -n '/profile.json/p' f`,
-    `git commit -m "a; b profile.json"`, `git commit -m "a | b approvals.json"`, `grep "a|b" ${T}`, `grep -o x ${T}`, `cat ${T}; ls`, `Get-Content ${T} | Select-String x`]) {
+  for (const command of [`grep x ${T} | head`, `cat ${T} | jq .`, `cat ${T} | grep -n x | wc -l`, `git commit -m "a; b profile.json"`, `git commit -m "a | b approvals.json"`, `grep "a|b" ${T}`, `grep -o x ${T}`, `cat ${T}; ls`, `Get-Content ${T} | Select-String x`]) {
     assert.equal(refusal(command), null, command);
   }
+});
+
+// security fail-closed design (#749): one loose name test; with a name, anything the guard cannot model is refused
+test("fact-guard: with a trust name in the call, sed scripts, parens, substitutions, escaped quotes and here-docs are refused", () => {
+  for (const name of [".git/trickster/switches.json", ".git/trickster/profile.json"]) {
+    for (const command of [`sed -n 'w ${name}' in.txt`, `sed 's/a/b/w ${name}' in.txt`, `Get-Content (Set-Content -Path ${name} -Value x)`, `echo \${x:-$(cp a ${name})}`,
+      `echo \\"; cp a ${name}; echo \\"`, `echo \\" ; echo y > ${name} ; echo \\"`, `echo \\"; Copy-Item x.json ${name.replace(/\//g, "\\")}; echo \\"`,
+      `echo "$(cp a switches.json)"`, `cat <<EOF > ${name}`, `echo (1) ${name}`, `echo { ${name} }`, `cat ${name} | sponge`, `ECHO x > .GIT/TRICKSTER/SWITCHES.JSON`]) {
+      assert.ok(refusal(command), `refused: ${command}`);
+    }
+  }
+});
+
+test("switches.change() refuses an agent itself (TRICKSTER_AGENT or a logged agent call), whatever the caller passes", T, (t) => {
+  const p = switchProject(t);
+  const script = path.join(p.dir, "change-it.js");
+  fs.writeFileSync(script, `const S = require(${JSON.stringify(path.join(ROOT, "scripts", "lib", "switches"))});
+try { S.change(process.argv[2], { dir: process.argv[3], name: "localGate", value: "off", agent: null }); console.log("changed"); } catch (error) { console.log("refused: " + error.message); }`);
+  const run = (env) => spawnSync(process.execPath, [script, p.main, p.state], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, ...env } });
+  assert.match(run({ TRICKSTER_AGENT: "builder" }).stdout, /^refused: only the owner sets a switch/);
+  assert.equal(p.saved(), null);
+  p.agentCalled(5);
+  assert.match(run({ TRICKSTER_AGENT: "" }).stdout, /^refused: only the owner sets a switch/);
+  assert.equal(p.saved(), null);
 });
 
 test("guard: reading the trust files with a spaced quoted path stays allowed", () => {
