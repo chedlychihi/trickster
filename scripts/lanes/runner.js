@@ -33,16 +33,16 @@ function attempt(root, lane, env, signal, onTail) {
     const abort = () => { if (worker.connected) worker.send({ stop: true }); }; // not disconnect(): it keeps "close" from firing
     signal?.addEventListener("abort", abort, { once: true });
     let result;
-    let diagnostic = "", lastTail = [];
+    let diagnostic = "", stopOutput = "";
     worker.stderr.on("data", (chunk) => { diagnostic += chunk; });
-    worker.on("message", (message) => { if (Array.isArray(message?.tail)) { lastTail = message.tail; onTail?.(message.tail); } else result = message; });
+    worker.on("message", (message) => { if (Array.isArray(message?.tail)) onTail?.(message.tail); else if (typeof message?.stopOutput === "string") stopOutput = message.stopOutput; else result = message; });
     worker.on("error", (error) => { result = { error: error.message }; });
     worker.on("close", () => {
       signal?.removeEventListener("abort", abort);
       result ??= { error: diagnostic || "lane worker stopped before reporting a result" };
       const match = lane.failCount ? new RegExp(lane.failCount).exec(result.output || "") : null;
       const failCount = match?.[1] !== undefined && /^\d+$/.test(match[1]) ? Number(match[1]) : (result.code === 0 ? 0 : 1);
-      resolve({ ...result, failed: readFails(times, root), fileTimes: readTimes(times, root), output: result.output || (signal?.aborted ? lastTail.join("\n") : ""), failCount, seconds: (performance.now() - start) / 1000,
+      resolve({ ...result, failed: readFails(times, root), fileTimes: readTimes(times, root), output: result.output || (signal?.aborted ? stopOutput : ""), failCount, seconds: (performance.now() - start) / 1000,
         status: signal?.aborted ? "stopped" : result.code === 0 && !result.reason && !result.error && failCount === 0 ? "green" : "red" });
     });
     worker.on("spawn", async () => {

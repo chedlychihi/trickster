@@ -154,5 +154,5 @@ record, path in the Needs-you line). `doctor --audit` has no finding in a change
 
 Security round 1 (tests 8098b031, fix ad82a90c): bounded credential scan (last 64 KB, lookbehind), best-effort writer, the `| ` print prefix and
 `prGate.redLogBytes`, no followed links in `readFails`, scrubbed train names. Round 2 (this branch): bounded OSC strip, line cap in
-`failing()`, 8 MB reporter cap, 16 KB output kept per file, 500-character file labels, and a stopped check keeps the last lines of each lane's output.
+`failing()`, 8 MB reporter cap, 16 KB output kept per file, 500-character file labels, and a stopped check keeps each lane's last 16,000 bytes of output (value 5).
 `slowest.js` strips `NODE_TEST_CONTEXT` from a lane's environment: a lane is a new test runner, also when a test starts it.
