@@ -39,18 +39,14 @@ Reuse: `pr-checks.js` (`readChecks`, `report`, `nonRequired`), `ci-workflow.js` 
 
 ## Spec values
 
-1. **Config** `prGate.ciTimeoutMinutes`: `{ "ubuntu": <int>, "windows": <int> }`, each 5-360 (GitHub's cap),
-   keys optional, default `{ "ubuntu": 15, "windows": 60 }` (this spec's decision, owner to confirm). An
-   unknown system or a non-integer: the config check refuses. `ciWaitMinutes` is unchanged.
-2. **Workflow**: `generate(commit, minutes)` writes `timeout-minutes: ${{ matrix.os == 'windows-latest' &&
-   60 || 15 }}` (numbers from value 1), the same for the PR run and the nightly. `update` and `setup` read the
-   key; a key change rewrites the file (`Rewrote ...: commit it in a PR`) like a pin move.
-3. **Judging the file** (`workflowCheck`): canonical = `generate(saved pin, base config's minutes)`; a PR that
-   changes key and file together is judged with the head's bounded value (cost only). Today's literal-15 file
-   is the legacy text, accepted byte for byte until the update rewrites it (as Part B B7).
-4. **This repo** (dev, story #720: a dev update leaves a canonical workflow alone): this spec's decision, owner
-   to confirm: the update also rewrites on dev when only the `timeout-minutes` line differs (a key change is a
-   reason, a pin move still is not). Otherwise one chore PR regenerates it in the main conversation.
+1. **Config** (owner 07-12: next to the profile's systems): each check profile's `ci` may hold
+   `minutes: { linux, windows }`, each an integer 5-120. A system with no value takes `prGate.ciJobMinutes`
+   (built by #751) when set, else linux 30, windows 60. An unknown system or a bad number is refused.
+2. **Workflow**: the generated job's `timeout-minutes` is per system, from the base's default profile (GitHub cannot
+   see a clone's or a story's own choice). `setup` and `update --workflow` write it.
+3. **Judging the file**: as `ci-job-minutes.md` value 4, with both numbers; today's one-number file is accepted
+   as the legacy text until rewritten.
+4. **This repo**: one `update --workflow` change in the same PR.
 5. **Reading the run** (`ci-result.js`), per not-required `trickster-ci` `pull_request` entry on the PR's head:
    `green`; `red` (bucket `fail`); `cut` (`cancel` and the job annotation `exceeded the maximum execution
    time`, from `gh api repos/<r>/check-runs/<job id>/annotations`, the id is in the link); `superseded`
@@ -102,12 +98,6 @@ about the code. Nothing makes the run required or delays a merge; no gate reads 
 6. Lanes: log with `docs: green`, `ship: red`, `merge: running` shows all three; no log keeps the line.
 7. `check` on a red lane prints the failing test names before `cause:`.
 
-## Open questions for the owner
-
-1. Keep Windows in the matrix at up to 60 min (billed about 2x)? Recommend yes until #705, then lower it.
-2. Default `windows: 60`, `ubuntu: 15`? Recommend yes (35-60 min seen for a broad PR).
-3. Value 4: the update rewrites on dev for a key change, or a one-off chore PR? Recommend the update path.
-
 ## Status
 76a
-06-12: draft; no tests, no code. Next: owner answers, spec review, tests first.
+06-12 draft; owner Q&A 07-12 (values 1-4). Next: tests first.
