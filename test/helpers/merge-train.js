@@ -73,6 +73,9 @@ function train(t, prs, { dev = false, behind = false, base = {}, ...extra } = {}
   return p;
 }
 
+const say = (run) => `${run.stdout}\n${run.stderr}`;
+const baseHas = (p, file) => p.remoteGit("ls-tree", "-r", "--name-only", "refs/heads/main").split("\n").includes(file);
+
 /** helpers every train fixture has: facts, PR states, the merges on the remote's base, gate runs, comments */
 function helpers(p) {
   const facts = path.join(p.state, "facts.jsonl");
@@ -92,4 +95,4 @@ function helpers(p) {
   return p;
 }
 
-module.exports = { train, VERSION_FILES, ROOT };
+module.exports = { train, say, baseHas, VERSION_FILES, ROOT };
