@@ -10,6 +10,7 @@ let timeout;
 const windows = process.platform === "win32";
 const OUTPUT_LIMIT = 64 * 1024;
 const lastLines = () => output.split(/\r?\n/).filter((line) => line.trim()).slice(-TAIL_LINES);
+const byteTail = (text, bytes) => Buffer.from(text).subarray(-bytes).toString("utf8"); // bytes, not UTF-16 characters
 const STOP_OUTPUT = 16000; // the output a stopped lane keeps (docs/specs/red-evidence.md, value 5)
 const TAIL_LINES = 6; // the live tail the dashboard's In flight console shows (docs/specs/board-redesign.md)
 const TAIL_MS = 1000; // at most one tail message a second
@@ -61,7 +62,7 @@ function abandon() {
     treeGone(pids).then(() => process.exit(1));
   };
   // the last 16,000 bytes go first and are written before the kill; a stop right after the first output keeps it
-  try { if (process.connected && output) process.send({ stopOutput: output.slice(-STOP_OUTPUT) }, kill); else kill(); } catch { kill(); }
+  try { if (process.connected && output) process.send({ stopOutput: byteTail(output, STOP_OUTPUT) }, kill); else kill(); } catch { kill(); }
 }
 exitWithParent({ everyMs: 100, exit: abandon });
 process.on("disconnect", abandon);
