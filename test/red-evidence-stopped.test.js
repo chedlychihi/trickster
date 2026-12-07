@@ -17,7 +17,7 @@ async function until(check, what, ms = 60000) {
 
 test("a stopped check keeps the lane's output in the cause log", async (t) => {
   const p = fixture(t, { lanes: ["A", "B"].map((name) => ({ name, command: command(`${name}.js`), files: [`${name}/**`], cache: true })) });
-  put(p.wt, "A.js", `for (let i = 0; i < 3000; i++) console.log("line-" + i); console.log("STOPPED-LANE-MARKER"); require("node:fs").writeFileSync("started", "x"); setInterval(() => {}, 1000);\n`);
+  put(p.wt, "A.js", `for (let i = 0; i < 3000; i++) console.log("line-" + i); console.log("STOPPED-LANE-MARKER " + "é".repeat(10)); require("node:fs").writeFileSync("started", "x"); setInterval(() => {}, 1000);\n`);
   put(p.wt, ".gitignore", ".trickster/\n.trickster-count-*\nstarted\n");
   gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "stop lane");
   const home = path.join(p.dir, "home é");
@@ -37,6 +37,7 @@ test("a stopped check keeps the lane's output in the cause log", async (t) => {
   assert.equal(logs.length, 1);
   const log = fs.readFileSync(path.join(causes, logs[0]), "utf8");
   assert.match(log, /STOPPED-LANE-MARKER/);
-  assert.match(log, /line-2500\r?\n/, "more than the last 6 lines: the last 16,000 bytes");
-  assert.doesNotMatch(log, /line-100\r?\n/, "not the whole output");
+  // the marker line is 41 bytes (31 characters): the last 16,000 bytes start inside line-1404 (a character slice would keep it whole)
+  assert.match(log, /line-1405\r?\n/);
+  assert.doesNotMatch(log, /line-1404/, "the window is 16,000 bytes, not characters");
 });
