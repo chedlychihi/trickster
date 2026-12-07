@@ -32,6 +32,6 @@ Every mode is paced by `modes.usageCap` (`notice.md` "Slots"): at or over it no 
   - stop at the length, an empty plan or a usage limit, with the list updated and a session hand-off saved; the mode
     stays until the user ends it;
   - only a whole-message "back", "stop away" or "normal mode" ends Away (mode back to `modes.default`, the keys unset):
-    show the block again; any other message, a request included, keeps it (docs/specs/switch-part-d.md, value 5).
+    tell only what changed while away (the hook adds it), never the backlog; any other message, a request included, keeps it (docs/specs/switch-part-d.md, value 5).
 
 Sessions are short: a batch ends after 4-6 merges or ~3 hours, then "Batch done: /clear".
