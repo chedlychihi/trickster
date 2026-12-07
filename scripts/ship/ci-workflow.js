@@ -6,6 +6,8 @@ const { createHash } = require("node:crypto");
 const { NAMES } = require("../lib/config-ci");
 const { FLOW, generate, currentPin, savedPins } = require("../install/ci-workflow");
 
+// The literal every workflow merged before #751 holds; accepted for the BASE file only, the head compare stays exact.
+const LEGACY_JOB_MINUTES = 15;
 const plain = (value) => String(value).replace(new RegExp(HIDING.source, "g"), "");
 const isWorkflow = (file) => /^\.github\/workflows\/[^/]+\.ya?ml$/i.test(file);
 const scalar = (value) => value.trim().replace(/\s+#.*$/, "").replace(/^(["'])(.*)\1$/, "$2");
@@ -141,7 +143,7 @@ function workflowCheck(ctx, gate, pr, files) {
   const baseFiles = workflows(ctx.root, base), headFiles = workflows(ctx.root, pr.headRefOid);
   if (!baseFiles.includes(FLOW)) throw differs();
   const before = blob(ctx.root, base, FLOW), minutes = gate.config.prGate.ciJobMinutes;
-  if (!savedPins(ctx.root, gate.config).some((commit) => matches(before, generate(commit, minutes)))) throw differs();
+  if (!savedPins(ctx.root, gate.config).some((commit) => [minutes, LEGACY_JOB_MINUTES].some((m) => matches(before, generate(commit, m))))) throw differs();
   if (!headFiles.includes(FLOW)) throw new Error(`CI workflow ${FLOW} cannot be deleted: run trickster setup/update`);
   const after = blob(ctx.root, pr.headRefOid, FLOW);
   if (after !== before && !matches(after, generate(currentPin(ctx.root, { ...gate.config, trickster: ctx.config.trickster }), headMinutes(ctx, pr, minutes)))) throw differs();

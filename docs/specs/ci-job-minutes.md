@@ -15,6 +15,7 @@ with a default. Extends `docs/specs/ci-route.md` (the generated workflow) and `d
    counts as generated (setup may rewrite it).
 4. **Merge gate**: the base's workflow must equal the text generated with the base config's value; a PR's workflow must
    equal the text generated with the PR's own config value (validated, else the base's), so one PR changes key and file.
+   The base file may also be the legacy 15-minute text (every workflow merged before this fix); the PR file never.
 5. **No migration step**: an optional key with a default needs none (`scripts/lib/migrations.js`, `audit.longDocsExempt`).
 6. **Lanes**: a change of the key selects lanes like any other `prGate` key (not added to the allow list).
 
@@ -25,6 +26,8 @@ with a default. Extends `docs/specs/ci-route.md` (the generated workflow) and `d
 - Everything but the one line is identical across values.
 - The merge gate accepts a base file generated with the base's value, and a PR that changes key and file together;
   it refuses a file that has another value than its config.
+- A legacy 15-minute base file (no key) passes, with the same file or the 30-minute one at the head; any other head
+  difference, and a base file of another value, are refused.
 
 ## Status
 

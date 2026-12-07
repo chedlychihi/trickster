@@ -26,7 +26,7 @@ Not included: Codex's `timeoutMinutes`; `lockWaitSeconds`; the rerun on the next
      every product and test timeout written with `scaled()` follows;
    - not scaled, cannot be: a test's own literal (`{ timeout: 5000 }`, a `spawnSync` timeout, a fixed wait);
      a lane command of another shape (an npm script, another runner) gets the environment value only;
-     the generated workflow's `timeout-minutes: 15` is fixed text.
+     the generated workflow's `timeout-minutes` is `prGate.ciJobMinutes` (default 30, #751).
 2. Free at the lane's start: F is 1 and nothing is set, as today on an uncapped machine.
 3. The three load lines of part 1's value 13 gain `, timeouts x3` (the factor's value).
 
