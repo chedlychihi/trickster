@@ -102,7 +102,7 @@ function list(root, config) {
 
 /** Sets or clears one switch under the lock; refused for an agent. Writes the switch-set fact. → { from, to, row } */
 function change(root, { dir, name, value, clear = false, agent, now = Date.now }) {
-  if (agent) throw new Error("only the owner sets a switch: an agent may only print it (if you are the owner and agent calls ran lately in this session, run it from your own terminal tab)");
+  if (agent) throw new Error("only the owner sets a switch: an agent may only print it (if you are the owner and an agent call is in this session's call log, run it from your own terminal tab)");
   const row = SWITCHES.find((one) => one.name === name);
   const file = fileOf(root);
   if (!file) throw new Error("not in a git checkout");

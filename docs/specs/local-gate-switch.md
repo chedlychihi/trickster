@@ -30,7 +30,7 @@ folder, never in the repo. Part 1 builds the registry and its first member, `loc
    logged window makes the command refuse, even the owner's, mid-orchestration; the refusal tells the owner to run it from their own
    terminal tab. A main-conversation shell write of the file is not gated, as for `profile.json`: the owner's proof is the Allow tap on the verb. `fact-guard` (`scripts/hooks/fact-guard.js`) refuses the same
    call and names `switches.json` a trust file for Write and Edit (`trustFile`), with the same canonical-name rules
-   (case, 8.3 names, NTFS streams, trailing dots). The shell hole is closed too: today the guard checks the
+   (case, 8.3 names, NTFS streams, trailing dots). The same matcher also names `approvals.json`. The shell hole is closed too: today the guard checks the
    `trickster profile` verb only, so `node -e`, a redirect (`>`, `>>`, `tee`), `Set-Content`, `cp`, `mv` or a quoted
    or expanded form that writes `switches.json` or the profile file passes. The guard also refuses a subagent's
    shell call that names either file as a write target, in every form above (one matcher built from the table's
@@ -79,7 +79,8 @@ folder, never in the repo. Part 1 builds the registry and its first member, `loc
     `localGate`: `the local merge gate no longer runs for config, workflow and risky-path PRs`) and the restore
     command.
 13. **Refusal texts**: usage `trickster switch: usage: trickster switch [<name> [<value>|--clear]]`; agent
-    `only the owner sets a switch: an agent may only print it`; unknown name
+    `only the owner sets a switch: an agent may only print it (if you are the owner and an agent call is in this session's call log, run it
+    from your own terminal tab)`; unknown name
     `trickster switch: unknown switch "<x>"; choose <names>`; bad value
     `trickster switch: <name> takes <on|off | a number from min to max>`; extra argument
     `trickster switch: unexpected argument "<x>"`.
