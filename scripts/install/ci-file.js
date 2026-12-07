@@ -32,12 +32,13 @@ function read(top) {
 /** The commit a file is generated text for (line ends aside), or undefined */
 function generatedFor(text) {
   const commit = /^          ref: ([0-9a-f]{40})$/m.exec(text || "")?.[1];
-  return commit && text === generate(commit) ? commit : undefined;
+  const minutes = /^    timeout-minutes: (\d+)$/m.exec(text || "")?.[1]; // any valid value: setup may rewrite it
+  try { return commit && text === generate(commit, minutes === undefined ? undefined : Number(minutes)) ? commit : undefined; } catch { return undefined; }
 }
 
 function setup(top, config, out) {
   if (config.prGate?.ci !== "github") return () => {};
-  const before = read(top), text = generate(currentPin(top, config));
+  const before = read(top), text = generate(currentPin(top, config), config.prGate?.ciJobMinutes);
   if (before.text !== null && before.text !== text && !generatedFor(before.text)) throw new Error(`${FLOW} already exists and differs: left unchanged; restore the generated file before setup`);
   publiclyReadable(top);
   return () => {

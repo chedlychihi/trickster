@@ -10,20 +10,19 @@ const { validateConfig, withDefaults } = require("../scripts/lib/config");
 const { generate } = require("../scripts/install/ci-workflow");
 
 const COMMIT = "a".repeat(40);
-const slow = { timeout: 240000 };
 const errorsOf = (prGate) => validateConfig({ trickster: "1.0.0", prGate }).join("\n");
 
-test("the generated workflow carries timeout-minutes 30 by default and the configured value otherwise", () => {
+test("the generated workflow carries timeout-minutes 30 by default and the configured value otherwise", { timeout: 20000 }, () => {
   assert.match(generate(COMMIT), /^    timeout-minutes: 30$/m);
   for (const minutes of [5, 45, 120]) assert.match(generate(COMMIT, minutes), new RegExp(`^    timeout-minutes: ${minutes}$`, "m"));
   assert.equal(generate(COMMIT, 45).replace("timeout-minutes: 45", "timeout-minutes: 30"), generate(COMMIT), "only that line differs");
 });
 
-test("the generator refuses a value outside 5 to 120", () => {
+test("the generator refuses a value outside 5 to 120", { timeout: 20000 }, () => {
   for (const minutes of [4, 121, 1.5, "30"]) assert.throws(() => generate(COMMIT, minutes), /ciJobMinutes/, String(minutes));
 });
 
-test("config: prGate.ciJobMinutes reads as 30 and is an integer from 5 to 120", () => {
+test("config: prGate.ciJobMinutes reads as 30 and is an integer from 5 to 120", { timeout: 20000 }, () => {
   assert.equal(withDefaults({ trickster: "1.0.0" }).prGate.ciJobMinutes, 30);
   for (const ciJobMinutes of [5, 120]) assert.equal(errorsOf({ ciJobMinutes }), "", String(ciJobMinutes));
   for (const ciJobMinutes of [4, 121, 1.5, "30"]) assert.match(errorsOf({ ciJobMinutes }), /prGate\.ciJobMinutes: must be an integer from 5 to 120/, String(ciJobMinutes));
@@ -47,16 +46,16 @@ function gate(t, { base, baseFile = base ?? 30, head = {}, headMinutes }) {
   return () => require("../scripts/ship/ci-workflow").workflowCheck(context(p.wt), { config: withDefaults(config) }, pr, []);
 }
 
-test("merge gate: the base file matches the base config's value, default or set", slow, (t) => {
+test("merge gate: the base file matches the base config's value, default or set", { timeout: 240000 }, (t) => {
   assert.doesNotThrow(gate(t, {}));
   assert.doesNotThrow(gate(t, { base: 45 }));
 });
 
-test("merge gate: a base file with another value than its config is refused", slow, (t) => {
+test("merge gate: a base file with another value than its config is refused", { timeout: 240000 }, (t) => {
   assert.throws(gate(t, { base: 45, baseFile: 15 }), /differs from the generated one/);
 });
 
-test("merge gate: a PR changing the key and the file together passes; the file alone is refused", slow, (t) => {
+test("merge gate: a PR changing the key and the file together passes; the file alone is refused", { timeout: 240000 }, (t) => {
   assert.doesNotThrow(gate(t, { head: { file: 45 }, headMinutes: 45 }));
   assert.throws(gate(t, { head: { file: 45 } }), /differs from the generated one/);
   assert.throws(gate(t, { head: { file: 45 }, headMinutes: 60 }), /differs from the generated one/);
