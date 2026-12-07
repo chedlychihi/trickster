@@ -97,4 +97,4 @@ function settle(ctx, id, sha, by, opts = {}) {
   }
 }
 
-module.exports = { greenAt, settle };
+module.exports = { greenAt, settle, stands };

@@ -10,18 +10,23 @@ const { readFacts } = require("../story/facts");
 const { refOf } = require("../story/clone");
 const { gh, ghJson } = require("../lib/gh");
 const { tryMachineLock } = require("../lib/artifacts");
-const { readChecks, report, refusal, waitChecks } = require("./pr-checks");
+const { readChecks, report, refusal, waitChecks, clean } = require("./pr-checks");
+const { stands } = require("../hooks/review-settle");
 const CI = require("./ci-merge");
+const { switchLine, lastChange } = require("../lib/switches");
 const { localGate, versionParent } = require("./merge-gate");
 const { devHead, tagMerge } = require("./dev-release");
 const { profileAt } = require("../lib/profile");
 const { lineOf } = require("./profile-gate");
 
-const PR_FIELDS = "number,state,title,body,headRefName,headRefOid,baseRefName,url,isCrossRepository,files,mergeable";
+const PR_FIELDS = "number,state,title,body,headRefName,headRefOid,baseRefName,url,isCrossRepository,files,mergeable,isDraft";
+
+/** The names a story's facts carry: its id and its clone-scoped ref */
+const refsOf = (store, story) => [String(story.id), refOf(story.id, store.clone())];
 
 /** A fact `kind` on the story (the user's Look OK: recorded by "you"; a step's text carries no author, so it proves nothing) */
 function hasFact(store, id, kind, by, { forced = true } = {}) {
-  const refs = [String(id), refOf(id, store.clone())];
+  const refs = refsOf(store, { id });
   return readFacts(store.factsFile).facts.some((one) => one.kind === kind && (!by || one.by === by) && (forced || one.via !== "forced") && refs.includes(String(one.story)));
 }
 
@@ -69,13 +74,14 @@ function securityAt(pr, story, store, { file, why }) {
   const touches = file ? `touches ${file} (strict)` : `is strict (${why})`, sha = String(pr.headRefOid).slice(0, 7);
   if (!story) throw new Error(`PR #${pr.number} ${touches}: its security review needs a story. Run trickster story add "<title>", then trickster story set <id> --branch ${pr.headRefName}, then the security-reviewer`);
   const { verdictAt, readFacts } = require("../story/facts");
-  if (verdictAt(readFacts(store.factsFile).facts, [String(story.id), refOf(story.id, store.clone())], "security-reviewer", pr.headRefOid) === "APPROVED") return;
+  if (verdictAt(readFacts(store.factsFile).facts, refsOf(store, story), "security-reviewer", pr.headRefOid) === "APPROVED") return;
   throw new Error(why === "risky route" ? `risky route needs the security-reviewer's APPROVED at ${sha}` : `#${story.id} ${touches}: run the security-reviewer on PR head ${sha}, then merge again`);
 }
 
 /** Every check `merge <pr>` makes before its gate (and a train's ready rule: `approved` too); throws the first refusal */
-function ready(ctx, gate, repo, pr, { approved = false, fallback = false, line = false } = {}) {
+function ready(ctx, gate, repo, pr, { approved = false, fallback = false, show = false } = {}) {
   openHead(pr);
+  if (/^trickster-train\//i.test(String(pr.headRefName))) throw new Error(`PR #${pr.number} is a merge train's own PR (${clean(pr.headRefName)}): the train merges it, never merge it by hand`);
   const github = gate.config.prGate.ci === "github";
   if (!github) {
     const statuses = ghJson(["api", `repos/${repo}/commits/${pr.headRefOid}/statuses`, "--paginate", "--slurp"], { cwd: ctx.root }).flat();
@@ -98,12 +104,14 @@ function ready(ctx, gate, repo, pr, { approved = false, fallback = false, line =
   let files = null;
   try { files = CI.diffOf(ctx, gate, pr); } catch { files = null; /* unread diff: strict, forced */ }
   const profile = profileAt(ctx, { config: gate.config, story, files });
-  if (line) console.log(lineOf(profile));
+  if (show) console.log(lineOf(profile));
   if (profile.knobs.review === "risky" && (story || profile.source === "forced")) securityAt(pr, story, store, profile);
   // the train merges only on an approved fact the hook, the check or the merge wrote (#715: `ready` proved the head's status and checks, so a held
   // APPROVED at this head counts now); a round-cap accept's forced one is the owner's own `trickster merge` (#84 Part 0)
-  if (approved && story && !hasFact(store, story.id, "approved", undefined, { forced: false })) settleAtHead(ctx, store, story, pr);
-  if (approved && !(story && hasFact(store, story.id, "approved", undefined, { forced: false }))) throw new Error(`PR #${pr.number}: ${story ? `#${story.id} has no approved fact` : "no story linked"}`);
+  // #702: `approved` counts at the PR's own head only (`stands`), never any approved fact of the story
+  const standing = () => Boolean(story) && stands(readFacts(store.factsFile).facts.filter((one) => refsOf(store, story).includes(String(one.story))), String(pr.headRefOid).toLowerCase());
+  if (approved && story && !standing()) settleAtHead(ctx, store, story, pr);
+  if (approved && !standing()) throw new Error(`PR #${pr.number}: ${story ? `#${story.id} has no approved fact` : "no story linked"}`);
   return { story, store, checks };
 }
 
@@ -143,7 +151,11 @@ async function main(args, cwd = process.cwd(), cause) {
     const github = gate.config.prGate.ci === "github";
     const route = github ? CI.route(ctx, gate, pr) : { fallback: false };
     gate.githubFallback = route.fallback;
-    const { checks, story, store } = ready(ctx, gate, repo, pr, { ...route, line: true });
+    console.log(route.line || switchLine(ctx.root, "localGate"));
+    const changed = lastChange(ctx.state);
+    if (changed) console.log(changed);
+    if (route.skipped) console.log("local gate: off, skipped for this PR (config, workflow or risky path); the required check decides");
+    const { checks, story, store } = ready(ctx, gate, repo, pr, { ...route, show: true });
     cause.story = story?.id;
     const broken = require("../story/check-invariants").gate(ctx.root, { repo, pr, story }); // a break new on this PR's stories since the last story check
     if (broken) throw new Error(broken);

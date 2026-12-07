@@ -86,7 +86,7 @@ const SCHEMA = obj({
   runtime: obj({ shortTemp: bool, paths: list(str), protected: list(str), docsMap: { type: "map", values: str }, scanRoots: list(str) }),
   state: obj({ dir: rule(str, isInside, "must be a relative folder inside the main checkout"), retentionDays: int(1) }),
   audit: obj({ longDocsExempt: list(str) }),
-  prGate: obj({ localCheck: str, status: str, testsFirst: list(prefix), prTemplate: str, requiredChecks: list(str), router: Router.SCHEMA, profiles: Profiles.SCHEMA, ...CI.SCHEMA }),
+  prGate: obj({ localCheck: str, status: str, redLogBytes: int(1), testsFirst: list(prefix), prTemplate: str, requiredChecks: list(str), router: Router.SCHEMA, profiles: Profiles.SCHEMA, ...CI.SCHEMA }),
   devEnv: obj({ start: str, perWorktree: str, worktreeRoot: str, linkDirs: list(str) }),
   dashboard: obj({ port: int(1, 65535), wip: { type: "map", values: int(1, 99) },
     stageHints: { type: "map", values: rule(str, (value) => value.length <= 120, "must be at most 120 characters") } }),
@@ -104,7 +104,7 @@ const SCHEMA = obj({
   referencesRejected: list(obj({ name: rejectedName,
     reason: rule(str, (value) => value.length <= 200 && !/[\r\n\u2028\u2029]/.test(value), "must be one line, at most 200 characters"),
     date }, ["name", "reason", "date"])),
-  referenceMaxAgeDays: int(1), merge: obj({ trainMax: int(1), trainWaitMinutes: int(1) }), learn: require("./config-learn").SCHEMA, handoff: require("./config-handoff").SCHEMA, ...PLANNER.SCHEMA, // merge --train (docs/specs/merge-train.md); learn, handoff: config-learn.js, config-handoff.js; planner: lib/config-planner.js
+  referenceMaxAgeDays: int(1), merge: obj({ trainMax: int(1), trainWaitMinutes: int(1), trainRebuilds: int(0) }), learn: require("./config-learn").SCHEMA, handoff: require("./config-handoff").SCHEMA, ...PLANNER.SCHEMA, // merge --train (docs/specs/merge-train.md); learn, handoff: config-learn.js, config-handoff.js; planner: lib/config-planner.js
   changelog: obj({ fragments: { type: "disabled", item: rule(str, isInside, "must be a relative folder inside the repository") } }), // #668: false = direct CHANGELOG.md edits
   extensions: list({ type: "extension" }),
 }, ["trickster"]);
@@ -178,7 +178,7 @@ const DEFAULTS = {
   runtime: { shortTemp: false, paths: [], protected: [], docsMap: {}, scanRoots: [] },
   state: { dir: ".trickster", retentionDays: 30 },
   audit: { longDocsExempt: ["CHANGELOG.md"] },
-  prGate: { localCheck: "trickster check", status: "local checks", testsFirst: ["feature", "fix"], prTemplate: ".github/pull_request_template.md", requiredChecks: [], router: Router.DEFAULTS, profiles: Profiles.DEFAULTS, ...CI.DEFAULTS },
+  prGate: { localCheck: "trickster check", status: "local checks", redLogBytes: 65536, testsFirst: ["feature", "fix"], prTemplate: ".github/pull_request_template.md", requiredChecks: [], router: Router.DEFAULTS, profiles: Profiles.DEFAULTS, ...CI.DEFAULTS },
   devEnv: { start: null, perWorktree: null, worktreeRoot: ".claude/worktrees", linkDirs: [] },
   dashboard: { port: 7777 },
   stories: { staleDays: 14, caps: { mains: 7, inFlightPerMain: 2, inFlight: 4 }, doneWhenMax: 5 }, sweep: { quickWins: 3, perSection: 4 },
@@ -189,7 +189,7 @@ const DEFAULTS = {
   ...structuredClone(Workflow.DEFAULTS),
   references: [],
   referencesRejected: [],
-  referenceMaxAgeDays: 180, merge: { trainMax: 6, trainWaitMinutes: 15 }, learn: require("./config-learn").DEFAULTS, handoff: require("./config-handoff").DEFAULTS, ...structuredClone(PLANNER.DEFAULTS),
+  referenceMaxAgeDays: 180, merge: { trainMax: 6, trainWaitMinutes: 15, trainRebuilds: 2 }, learn: require("./config-learn").DEFAULTS, handoff: require("./config-handoff").DEFAULTS, ...structuredClone(PLANNER.DEFAULTS),
   changelog: { fragments: "docs/changes" },
   extensions: [],
 };

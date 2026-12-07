@@ -5,6 +5,7 @@ const { randomUUID } = require("node:crypto");
 const { writeJson, readJson } = require("../lib/artifacts");
 const { openStore } = require("../story/store");
 const { git } = require("../ship/context");
+const { scrub } = require("../checks/secrets");
 function checkRecord(ctx, plan) {
   const id = `${Date.now()}-${randomUUID()}`, file = path.join(ctx.state, "checks", `${id}.json`), request = path.join(ctx.state, "checks", `${id}.stop`);
   const sha = git(ctx.root, "rev-parse", "HEAD"), branch = ctx.branch || sha.slice(0, 7);
@@ -12,7 +13,14 @@ function checkRecord(ctx, plan) {
   const record = { at: new Date().toISOString(), pid: process.pid, branch, sha, pr: story?.link?.pr || null, story: story?.id || null,
     lanes: plan.lanes.map((lane) => ({ name: lane.name, status: "waiting" })) };
   const controller = new AbortController();
-  const write = () => writeJson(file, record);
+  // every record write passes here: lane text (live tail, output, error, reason, attempts) is scrubbed once, so a new field cannot skip it
+  const clean = ({ failed, ...lane }) => {
+    for (const key of ["output", "error", "reason"]) if (typeof lane[key] === "string") lane[key] = scrub(lane[key]);
+    if (Array.isArray(lane.tail)) lane.tail = lane.tail.map((line) => scrub(line));
+    if (Array.isArray(lane.attempts)) lane.attempts = lane.attempts.map((one) => (typeof one?.output === "string" ? { ...one, output: scrub(one.output) } : one));
+    return lane;
+  };
+  const write = () => writeJson(file, { ...record, lanes: record.lanes.map((lane) => clean({ ...lane })) });
   if (ctx.steps) Object.assign(record, { kind: "ship", steps: ctx.steps }), ctx.recordWrite = write; // a ship's steps (ship.js)
   const poll = () => {
     if (controller.signal.aborted || !fs.existsSync(request)) return;

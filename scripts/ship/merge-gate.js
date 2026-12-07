@@ -204,7 +204,9 @@ async function runGate(ctx, gate, pr, { local = false, reuseFrom } = {}) {
           if (result.status === "red") {
             Status.invalidate(certified, commit, [lane], { root: dir, keys });
             const tail = String(result.output || "").trimEnd().split(/\r?\n/).slice(-40).join("\n");
-            throw Object.assign(redError(`${tail ? `${tail}\n` : ""}Merge gate red: lane ${lane.name} failed on ${short}; fix it on the branch and ship again`, lane.name, failing(result.output)), { output: result.output });
+            const error = redError(`${tail ? `${tail}\n` : ""}Merge gate red: lane ${lane.name} failed on ${short}; fix it on the branch and ship again`, lane.name, failing(result.output));
+            error.red.lanes = [{ ...result, command: lane.command }];
+            throw Object.assign(error, { output: result.output });
           }
           if (["green", "skipped"].includes(result.status) && !content.dirty && !sourceVersion(dir).dirty)
             Status.save(certified, commit, [lane], { root: dir, complete: false, keys });

@@ -137,6 +137,7 @@ test("races: a PR pushed while in the train leaves it, the rest restart and merg
   const head2 = gitIn(p.wt, "rev-parse", "HEAD").trim();
   gitIn(p.wt, "checkout", "-q", "feature/x");
   p.remoteGit("update-ref", "refs/pull/2/head", head2);
+  p.fact(2, "approved", "reviewer", { sha: head2 }); // approved at the head the PR has when the train starts (#702)
   const prs = JSON.parse(fs.readFileSync(p.file, "utf8"));
   prs[1].headRefOid = head2;
   fs.writeFileSync(p.file, JSON.stringify(prs));

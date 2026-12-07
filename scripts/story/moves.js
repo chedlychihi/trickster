@@ -7,8 +7,9 @@ const { iso } = require("./text");
 function moveTo(item, stage, { now, by = "claude", why = "" } = {}) {
   if (stage === item.stage) return item;
   const { resolution } = require("./management");
-  const { inbox, hold, resolution: old, doneAt, ...rest } = item;
+  const { inbox, hold, resolution: old, doneAt, filedInBatch, ...rest } = item; // the one clearing point for an Inbox exit (the other: Batch done)
   const next = { ...rest, stage, doneAt: null };
+  if (stage === "inbox" && filedInBatch) next.filedInBatch = true;
   if (stage === "inbox") next.inbox = true;
   else if (stage === "hold") next.hold = { reason: String(why || "on hold").slice(0, 200) };
   else if (stage === "done") Object.assign(next, { doneAt: iso(now), resolution: old || resolution("done", item.link?.pr ? { pr: item.link.pr } : {}, by, now), needs: null, agent: null });

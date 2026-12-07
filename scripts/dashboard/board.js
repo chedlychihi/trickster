@@ -27,7 +27,7 @@ const columnOf = (item, stages, kinds = new Map(), prs = null) => waitingIn(item
 /** Needs text wins over look and merge (a story in Merge by its open PR is a merge row); dependent stories give the unblock priority. */
 function needsYou(items, prs = null, state = null) {
   // a story whose PR a running merge train holds does not wait on the owner (#363)
-  return items.filter((item) => item.level !== "main" && !(state && heldByTrain(item, state)) && !["done", "inbox", "hidden", "hold"].includes(item.stage) && (item.needs || ["look", "merge"].includes(item.stage) || mergedByPr(item, prs)))
+  return items.filter((item) => item.level !== "main" && !(state && heldByTrain(item, state)) && !["done", "inbox", "hold"].includes(item.stage) && (item.needs || ["look", "merge"].includes(item.stage) || mergedByPr(item, prs)))
     .map((item) => ({ id: item.id, updatedAt: item.updatedAt, kind: item.needs ? (item.needs.startsWith("Blocker:") ? "blocker" : "question") : item.stage === "look" ? "look" : "merge",
       unblocks: items.filter((one) => (one.after || []).some((entry) => entry.id === item.id) && one.stage !== "done").length,
       text: item.needs || (item.stage === "look" ? `Your look: ${item.title}${item.link?.pr ? ` (PR #${item.link.pr})` : ""}` : `Waiting merge: ${item.title}, PR #${item.link?.pr || "?"} green`) }))

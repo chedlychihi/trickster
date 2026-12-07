@@ -146,3 +146,46 @@ test("Look OK route: the owner's call writes look-ok by you, which merge.js read
   assert.match(other.store.read().items.find((one) => one.id === 8).log.at(-1).text, /^Needs changes: <b>Close the gap<\/b>$/);
   assert.equal((await post(server, "/api/story/6/look", { verdict: "ok" }, { headers: BROWSER })).status, 409, "only a story in Your look");
 });
+
+// #732: the Idea button during an open batch writes a plain Inbox idea (no hidden flag), so the board's Inbox drawer holds it
+test("Idea button during an open batch: the idea lands in the Inbox drawer, not hidden", async (t) => {
+  const { storyProject } = require("./helpers/story-mgmt");
+  const p = storyProject(t, { project: { name: "shop", owner: "alice" } });
+  p.ok("add", "Batch story é", "--done-when", "it works");
+  p.ok("batch", "set", "night", "1");
+  const dashboard = await serve(t, p.main);
+  const added = await post(dashboard, "/api/stories", { text: "Rename the badge ü" }, { headers: BROWSER });
+  assert.equal(added.status, 200, added.body);
+  const idea = p.byTitle("Rename the badge ü");
+  assert.equal(idea.stage, "inbox");
+  assert.notEqual(idea.hidden, true);
+  assert.equal(byAttr(await get(dashboard, "/?col=inbox"), "data-inbox-item", idea.id).length, 1, "the drawer holds it");
+});
+
+// #732: one writer for a filed idea: the Idea button and `story idea` leave the same record shape, in a batch and outside one
+test("an idea filed through the dashboard route and one filed through the CLI carry the same record shape", async (t) => {
+  const { storyProject } = require("./helpers/story-mgmt");
+  const p = storyProject(t, { project: { name: "shop", owner: "alice" } });
+  p.ok("add", "Batch story é", "--done-when", "it works");
+  const dashboard = await serve(t, p.main);
+  const shape = (title) => Object.keys(p.byTitle(title)).sort();
+  const same = async (label) => {
+    assert.equal((await post(dashboard, "/api/stories", { text: `Route idea ${label} ü` }, { headers: BROWSER })).status, 200);
+    p.ok("idea", `Cli idea ${label} é`);
+    assert.deepEqual(shape(`Route idea ${label} ü`), shape(`Cli idea ${label} é`), label);
+  };
+  await same("open");
+  p.ok("batch", "set", "night", "1");
+  await same("batched");
+});
+
+// #732 round 2: the Idea button honours findings.inboxDays like `story idea`
+test("an idea filed through the dashboard route expires after the configured findings.inboxDays", async (t) => {
+  const { storyProject } = require("./helpers/story-mgmt");
+  const p = storyProject(t, { project: { name: "shop", owner: "alice" }, findings: { inboxDays: 3 } });
+  p.ok("add", "Seed story é", "--done-when", "it works");
+  const dashboard = await serve(t, p.main);
+  assert.equal((await post(dashboard, "/api/stories", { text: "Route idea ü" }, { headers: BROWSER })).status, 200);
+  const days = (Date.parse(p.byTitle("Route idea ü").expiresAt) - Date.now()) / 86400000;
+  assert.ok(Math.abs(days - 3) < 0.5, `expires in ${days} days`);
+});

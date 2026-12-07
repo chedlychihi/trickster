@@ -163,6 +163,7 @@ async function main(args, cwd = process.cwd(), cause) {
   let opts;
   try { opts = options(args); } catch (error) { console.error(error.message); return 2; }
   const ctx = context(cwd);
+  console.log(require("../lib/switches").switchLine(ctx.root, "localGate"));
   ctx.cause = cause;
   cause.story = opts.story;
   return withTurn(ctx, () => ship(ctx, opts));
