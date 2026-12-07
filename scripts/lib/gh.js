@@ -15,7 +15,7 @@ function ghRun(args, { cwd, env = process.env, timeout = 120000 } = {}) {
 /** gh's answer to args; throws with gh's own first error line when it fails */
 function gh(args, options) {
   const run = ghRun(args, options);
-  if (run.status !== 0) throw new Error(String(run.stderr || `gh exited ${run.status}`).trim().split("\n")[0]);
+  if (run.status !== 0) throw new Error(String(run.stderr || `gh exited ${run.status}`).trim().split(/\r?\n/)[0]);
   return run.stdout || "";
 }
 
@@ -25,12 +25,12 @@ const ghJson = (args, options) => JSON.parse(gh(args, options) || "null");
 function prsByBranch(root, env = process.env) {
   const found = new Map();
   try {
-    const { git, repoOf } = require("../ship/context");
-    let repo = null;
-    try { repo = repoOf(git(root, "config", "--get", "remote.origin.url")); } catch { /* no origin: gh decides */ }
+    const repo = require("../ship/context").originRepo(root); // null without origin: gh decides
     const prs = ghJson(["pr", "list", ...(repo ? ["--repo", repo] : []), "--state", "all", "--limit", "500", "--json", "baseRefName,state,headRefName"], { env, cwd: root }) || [];
     for (const pr of prs) if (!found.has(pr.headRefName) || (pr.state === "OPEN" && found.get(pr.headRefName).state !== "OPEN")) found.set(pr.headRefName, { base: pr.baseRefName, state: pr.state });
-  } catch { /* no gh: callers treat every story as open */ }
+  } catch (error) {
+    console.error(`note: PRs not read from GitHub (${error.message}): every story counts as open`);
+  }
   return found;
 }
 

@@ -120,3 +120,12 @@ test("row 14 (guard, passes today): no such line when every open story declares 
   assert.equal(run.status, 0, p.say(run));
   assert.doesNotMatch(run.stdout, /declare no Touches/);
 });
+
+test("an unreachable gh gives no PRs and names why", T, (t) => {
+  const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "no gh é "));
+  t.after(() => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } catch (error) { t.diagnostic(error.message); } });
+  const said = t.mock.method(console, "error", () => {});
+  const prs = require("../scripts/lib/gh").prsByBranch(dir, { ...process.env, TRICKSTER_GH: path.join(dir, "no gh.js") });
+  assert.equal(prs.size, 0);
+  assert.match(String(said.mock.calls[0]?.arguments[0]), /PRs not read from GitHub .*every story counts as open/);
+});
