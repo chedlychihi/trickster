@@ -102,7 +102,7 @@
     },
     {
       "name": "story",
-      "command": "node --test --test-timeout=300000 test/phase3-stories.test.js test/phase4-tests-first.test.js test/phase4-orchestration.test.js test/phase4-audits.test.js test/phase4-review-fixes.test.js test/phase4-tiny-route.test.js test/extensions-kinds.test.js test/extensions-review.test.js test/journeys/story.test.js test/tools/story-id.test.js test/journeys/story-check.test.js test/story-invariants.test.js test/story-sweep.test.js test/journeys/sweep.test.js test/watch-and-learn.test.js test/watch-and-learn-rules.test.js test/journeys/story-types.test.js test/journeys/story-facts-by-tool.test.js test/story-fact-lines.test.js test/journeys/story-facts-by-check.test.js test/journeys/story-whole-text.test.js test/story-migration-types.test.js test/story-migration-hidden.test.js test/journeys/story-merge-sweep.test.js test/story-caps.test.js test/work-router.test.js test/journeys/work-router.test.js test/session-checkpoint-warn.test.js test/session-checkpoint.test.js test/story-list-safety.test.js test/story-list-safety-fixes.test.js test/journeys/cloud-return.test.js test/journeys/guardrails-rounds.test.js test/journeys/guardrails-answers.test.js test/journeys/guardrails-threats.test.js test/journeys/guardrails-counting.test.js test/journeys/retro-intake-writer.test.js test/journeys/retro-intake-close.test.js test/journeys/review-gate.test.js test/journeys/story-set-parent.test.js test/journeys/story-picture-labels.test.js test/story-branches.test.js test/journeys/story-branches.test.js test/journeys/one-pr.test.js test/journeys/findings.test.js test/journeys/small-route.test.js test/journeys/derived-stage.test.js test/journeys/derived-caps.test.js test/journeys/scope-lock.test.js test/story-migration-parts.test.js test/story-migration-steps.test.js test/story-migration-stage.test.js test/no-old-model.test.js test/journeys/review-classes.test.js test/night-sized.test.js test/review-round-1.test.js test/changelog-fragments.test.js test/changelog-fragments-rules.test.js test/story-outside-change.test.js test/story-outside-clean.test.js test/journeys/status.test.js test/status-view.test.js test/journeys/review-release.test.js test/journeys/brief-names-story.test.js",
+      "command": "node --test --test-timeout=300000 test/phase3-stories.test.js test/phase4-tests-first.test.js test/phase4-orchestration.test.js test/phase4-audits.test.js test/phase4-review-fixes.test.js test/phase4-tiny-route.test.js test/extensions-kinds.test.js test/extensions-review.test.js test/journeys/story.test.js test/tools/story-id.test.js test/journeys/story-check.test.js test/story-invariants.test.js test/story-sweep.test.js test/journeys/sweep.test.js test/watch-and-learn.test.js test/watch-and-learn-rules.test.js test/journeys/story-types.test.js test/journeys/story-facts-by-tool.test.js test/story-fact-lines.test.js test/journeys/story-facts-by-check.test.js test/journeys/story-whole-text.test.js test/story-migration-types.test.js test/story-migration-hidden.test.js test/journeys/story-merge-sweep.test.js test/story-caps.test.js test/work-router.test.js test/journeys/work-router.test.js test/session-checkpoint-warn.test.js test/session-checkpoint.test.js test/story-list-safety.test.js test/story-list-safety-fixes.test.js test/journeys/cloud-return.test.js test/journeys/guardrails-rounds.test.js test/journeys/guardrails-answers.test.js test/journeys/guardrails-threats.test.js test/journeys/guardrails-counting.test.js test/journeys/retro-intake-writer.test.js test/journeys/retro-intake-close.test.js test/journeys/review-gate.test.js test/journeys/story-set-parent.test.js test/journeys/story-picture-labels.test.js test/story-branches.test.js test/journeys/story-branches.test.js test/journeys/one-pr.test.js test/journeys/findings.test.js test/journeys/small-route.test.js test/journeys/derived-stage.test.js test/journeys/derived-caps.test.js test/journeys/scope-lock.test.js test/story-migration-parts.test.js test/story-migration-steps.test.js test/story-migration-stage.test.js test/no-old-model.test.js test/journeys/review-classes.test.js test/night-sized.test.js test/review-round-1.test.js test/changelog-fragments.test.js test/changelog-fragments-rules.test.js test/story-outside-change.test.js test/story-outside-clean.test.js test/journeys/status.test.js test/status-view.test.js test/journeys/review-release.test.js test/journeys/brief-names-story.test.js test/overlap-refuse.test.js test/overlap-inflight.test.js test/journeys/catch-up.test.js test/journeys/catch-up-wait.test.js",
       "files": [
         "scripts/story/**",
         "test/phase3-stories.test.js",
@@ -169,12 +169,16 @@
         "test/story-outside-clean.test.js",
         "test/journeys/status.test.js",
         "test/status-view.test.js",
-        "test/journeys/review-release.test.js"
+        "test/journeys/review-release.test.js",
+        "test/overlap-refuse.test.js",
+        "test/overlap-inflight.test.js",
+        "test/journeys/catch-up.test.js",
+        "test/journeys/catch-up-wait.test.js"
       ]
     },
     {
       "name": "ship",
-      "command": "node --test --test-timeout=300000 test/ship-approvals.test.js test/ship-reship.test.js test/phase5b-ship.test.js test/phase5b2.test.js test/phase5b2-security.test.js test/setup-install-part3.test.js test/trial1-gaps.test.js test/ship-gates.test.js test/journeys/risky-approval.test.js test/journeys/hook-timeouts-verdict.test.js test/journeys/hook-timeouts-late.test.js test/journeys/retro-intake-signals.test.js test/story-branch-gates.test.js test/heavy-slots-config.test.js test/night-gaps.test.js test/cause-records-writers.test.js test/journeys/review-release-github.test.js test/red-evidence-writers.test.js",
+      "command": "node --test --test-timeout=300000 test/ship-approvals.test.js test/ship-reship.test.js test/phase5b-ship.test.js test/phase5b2.test.js test/phase5b2-security.test.js test/setup-install-part3.test.js test/trial1-gaps.test.js test/ship-gates.test.js test/journeys/risky-approval.test.js test/journeys/hook-timeouts-verdict.test.js test/journeys/hook-timeouts-late.test.js test/journeys/retro-intake-signals.test.js test/story-branch-gates.test.js test/heavy-slots-config.test.js test/night-gaps.test.js test/cause-records-writers.test.js test/journeys/review-release-github.test.js test/red-evidence-writers.test.js test/base-sync.test.js test/ship-undeclared-touches.test.js",
       "files": [
         "scripts/ship/**",
         "scripts/install/ci-workflow.js",
@@ -197,7 +201,9 @@
         "test/night-gaps.test.js",
         "test/cause-records-writers.test.js",
         "test/journeys/review-release-github.test.js",
-        "test/red-evidence-writers.test.js"
+        "test/red-evidence-writers.test.js",
+        "test/base-sync.test.js",
+        "test/ship-undeclared-touches.test.js"
       ]
     },
     {
@@ -321,7 +327,7 @@
     {
       "name": "unit",
       "timeoutMinutes": 40,
-      "command": "node --test --test-timeout=300000 test/agent-effort.test.js test/attended-away.test.js test/audit-smells.test.js test/board3-dead-pid.test.js test/check-profiles-config.test.js test/check-profiles-effective.test.js test/check-profiles-migration.test.js test/ci-lane-trust.test.js test/dashboard-colour-pass.test.js test/dashboard-html-helpers.test.js test/dashboard-linked-client.test.js test/dashboard-linked-rules.test.js test/dashboard-linked.test.js test/dashboard-part1.test.js test/dashboard-part2-client.test.js test/dashboard-part2-undo.test.js test/dashboard-part2.test.js test/dashboard-part3-actions.test.js test/dashboard-part3-cards.test.js test/dashboard-part3-client.test.js test/dashboard-part3-fixes.test.js test/dashboard-part3-rules.test.js test/dashboard-part3-stop.test.js test/dashboard-part3.test.js test/dashboard-part4-actions.test.js test/dashboard-part4-cards.test.js test/dashboard-part4-client.test.js test/dashboard-part4-rules.test.js test/dashboard-part4.test.js test/docs-neutral.test.js test/git-guard-lint.test.js test/issue-intake.test.js test/journeys/approve.test.js test/journeys/git-hooks-chain.test.js test/journeys/import-publish.test.js test/journeys/import-recovery.test.js test/journeys/import-shape.test.js test/journeys/import.test.js test/journeys/lane-reuse.test.js test/journeys/lanes.test.js test/journeys/picture-steps.test.js test/journeys/planner.test.js test/journeys/profile-command.test.js test/journeys/profile-proof.test.js test/journeys/retro-intake-hooks.test.js test/journeys/retro-intake-run.test.js test/journeys/retro-intake-threats.test.js test/journeys/safety.test.js test/journeys/shot.test.js test/journeys/slowest.test.js test/journeys/tree-reuse.test.js test/journeys/two-clones.test.js test/journeys/ui-look.test.js test/lane-approval-test-files.test.js test/lane-glob.test.js test/lane-lock-rules.test.js test/lane-lock.test.js test/lane-locks-reap.test.js test/lanes-fixture-cleanup.test.js test/phase1-hooks.test.js test/phase5c-checks-router.test.js test/phase5c-checks-story.test.js test/phase5c-checks.test.js test/phase7-codex-fixes.test.js test/picture-steps-lane.test.js test/picture-steps-shot.test.js test/picture-steps.test.js test/planner-dashboard.test.js test/planner-skills.test.js test/planner.test.js test/private-home.test.js test/references.test.js test/retro-intake-sizes.test.js test/rule-churn.test.js test/design-probe-card.test.js test/design-probe-config.test.js test/design-probe-followup.test.js test/design-probe-lint.test.js test/design-probe-parts.test.js test/design-probe-text.test.js test/runs-red.test.js test/specs.test.js test/story-management-donewhen.test.js test/story-management-fixes.test.js test/story-management-mains.test.js test/story-management-rules.test.js test/story-management-skills.test.js test/story-management.test.js test/story-readers.test.js test/target-compare.test.js test/test-quality-audit.test.js test/tests-first-test-only-security.test.js test/tests-first-test-only.test.js test/tools/claude-tools.test.js test/tools/known-errors.test.js test/tools/no-python.test.js test/tools/shell-traps.test.js test/workflow-self-fixes.test.js test/workflow-tooling-regressions.test.js test/workflow-wired-in-regressions.test.js test/workflow-wired-in.test.js test/local-gate-switch-registry.test.js test/journeys/local-gate-switch-command.test.js test/journeys/local-gate-switch-guard.test.js",
+      "command": "node --test --test-timeout=300000 test/agent-effort.test.js test/attended-away.test.js test/audit-smells.test.js test/board3-dead-pid.test.js test/check-profiles-config.test.js test/check-profiles-effective.test.js test/check-profiles-migration.test.js test/ci-lane-trust.test.js test/dashboard-colour-pass.test.js test/dashboard-html-helpers.test.js test/dashboard-linked-client.test.js test/dashboard-linked-rules.test.js test/dashboard-linked.test.js test/dashboard-part1.test.js test/dashboard-part2-client.test.js test/dashboard-part2-undo.test.js test/dashboard-part2.test.js test/dashboard-part3-actions.test.js test/dashboard-part3-cards.test.js test/dashboard-part3-client.test.js test/dashboard-part3-fixes.test.js test/dashboard-part3-rules.test.js test/dashboard-part3-stop.test.js test/dashboard-part3.test.js test/dashboard-part4-actions.test.js test/dashboard-part4-cards.test.js test/dashboard-part4-client.test.js test/dashboard-part4-rules.test.js test/dashboard-part4.test.js test/docs-neutral.test.js test/git-guard-lint.test.js test/issue-intake.test.js test/journeys/approve.test.js test/journeys/git-hooks-chain.test.js test/journeys/import-publish.test.js test/journeys/import-recovery.test.js test/journeys/import-shape.test.js test/journeys/import.test.js test/journeys/lane-reuse.test.js test/journeys/lanes.test.js test/journeys/picture-steps.test.js test/journeys/planner.test.js test/journeys/profile-command.test.js test/journeys/profile-proof.test.js test/journeys/retro-intake-hooks.test.js test/journeys/retro-intake-run.test.js test/journeys/retro-intake-threats.test.js test/journeys/safety.test.js test/journeys/shot.test.js test/journeys/slowest.test.js test/journeys/tree-reuse.test.js test/journeys/two-clones.test.js test/journeys/ui-look.test.js test/lane-approval-test-files.test.js test/lane-glob.test.js test/lane-lock-rules.test.js test/lane-lock.test.js test/lane-locks-reap.test.js test/lanes-fixture-cleanup.test.js test/phase1-hooks.test.js test/phase5c-checks-router.test.js test/phase5c-checks-story.test.js test/phase5c-checks.test.js test/phase7-codex-fixes.test.js test/picture-steps-lane.test.js test/picture-steps-shot.test.js test/picture-steps.test.js test/planner-dashboard.test.js test/planner-skills.test.js test/planner.test.js test/private-home.test.js test/references.test.js test/retro-intake-sizes.test.js test/rule-churn.test.js test/design-probe-card.test.js test/design-probe-config.test.js test/design-probe-followup.test.js test/design-probe-lint.test.js test/design-probe-parts.test.js test/design-probe-text.test.js test/runs-red.test.js test/specs.test.js test/story-management-donewhen.test.js test/story-management-fixes.test.js test/story-management-mains.test.js test/story-management-rules.test.js test/story-management-skills.test.js test/story-management.test.js test/story-readers.test.js test/target-compare.test.js test/test-quality-audit.test.js test/tests-first-test-only-security.test.js test/tests-first-test-only.test.js test/tools/claude-tools.test.js test/tools/known-errors.test.js test/tools/no-python.test.js test/tools/shell-traps.test.js test/workflow-self-fixes.test.js test/workflow-tooling-regressions.test.js test/workflow-wired-in-regressions.test.js test/workflow-wired-in.test.js test/local-gate-switch-registry.test.js test/journeys/local-gate-switch-command.test.js test/journeys/local-gate-switch-guard.test.js test/parallel-builds-config.test.js",
       "files": [
         "test/phase5c-checks-story.test.js",
         "test/phase5c-checks-router.test.js",
@@ -427,7 +433,8 @@
         "test/journeys/profile-proof.test.js",
         "test/local-gate-switch-registry.test.js",
         "test/journeys/local-gate-switch-command.test.js",
-        "test/journeys/local-gate-switch-guard.test.js"
+        "test/journeys/local-gate-switch-guard.test.js",
+        "test/parallel-builds-config.test.js"
       ]
     }
   ],
@@ -501,5 +508,14 @@
       "scripts/dashboard/**"
     ]
   },
-  "heavySlots": 5
+  "heavySlots": 5,
+  "planner": {
+    "sharedFiles": [
+      "README.md",
+      "CHANGELOG.md",
+      "trickster.config.json",
+      "package.json",
+      ".claude-plugin/plugin.json"
+    ]
+  }
 }

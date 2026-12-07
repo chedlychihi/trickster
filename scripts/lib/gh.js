@@ -15,11 +15,24 @@ function ghRun(args, { cwd, env = process.env, timeout = 120000 } = {}) {
 /** gh's answer to args; throws with gh's own first error line when it fails */
 function gh(args, options) {
   const run = ghRun(args, options);
-  if (run.status !== 0) throw new Error(String(run.stderr || `gh exited ${run.status}`).trim().split("\n")[0]);
+  if (run.status !== 0) throw new Error(String(run.stderr || `gh exited ${run.status}`).trim().split(/\r?\n/)[0]);
   return run.stdout || "";
 }
 
 const ghJson = (args, options) => JSON.parse(gh(args, options) || "null");
+
+/** Each head branch's PR → Map(branch → { base, state }): its open PR, else the last listed; empty when gh is unreachable (one gh call) */
+function prsByBranch(root, env = process.env) {
+  const found = new Map();
+  try {
+    const repo = require("../ship/context").originRepo(root); // null without origin: gh decides
+    const prs = ghJson(["pr", "list", ...(repo ? ["--repo", repo] : []), "--state", "all", "--limit", "500", "--json", "baseRefName,state,headRefName"], { env, cwd: root }) || [];
+    for (const pr of prs) if (!found.has(pr.headRefName) || (pr.state === "OPEN" && found.get(pr.headRefName).state !== "OPEN")) found.set(pr.headRefName, { base: pr.baseRefName, state: pr.state });
+  } catch (error) {
+    console.error(`note: PRs not read from GitHub (${error.message}): every story counts as open`);
+  }
+  return found;
+}
 
 /** gh without blocking (a server): resolves its stdout, or null when gh fails or does not run */
 function ghAsync(args, { cwd, env = process.env, timeout = 10000 } = {}) {
@@ -27,4 +40,4 @@ function ghAsync(args, { cwd, env = process.env, timeout = 10000 } = {}) {
   return new Promise((resolve) => execFile(command, argv, { cwd, env, timeout, windowsHide: true }, (error, stdout) => resolve(error ? null : String(stdout))));
 }
 
-module.exports = { gh, ghRun, ghJson, ghAsync };
+module.exports = { gh, ghRun, ghJson, ghAsync, prsByBranch };

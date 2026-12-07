@@ -13,6 +13,7 @@
 //                                         a core kind comes from its tool or hook: by hand only --force from the main conversation
 //   watch [--once] | clone [<letter>] | pr-name <id> | release-import <gaps.json>
 //   estimate, plan, of, decision, decisions, round, handoff, retro: the project's memory (cli-more.js)
+//   catch-up --merged <sha>               after a merge: each open story branch merges the new base, never pushed (ship/base-sync.js)
 //   card, batch, orchestrate: the job card and its tests-first gate, the batch, the orchestrator's check (cli-cards.js)
 //   check [--new] [--json]                the list's 8 invariants, each break with its fix (check-invariants.js)
 //   sweep [--json] | sweep apply <file.json>: the board sweep and its accepted proposals (sweep.js, sweep-apply.js)

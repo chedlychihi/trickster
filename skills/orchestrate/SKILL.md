@@ -51,7 +51,7 @@ user's pick, then tell the user in at most 5 lines only what changed for them, e
 ## Slots, modes, merging
 
 Slots per mode: `notice.md`; the modes (Light, Normal, Turbo, Away): `modes.md`. Merging, improvements and Batch
-done: `batch.md`.
+done: `batch.md`. After each merge: `trickster story catch-up --merged <sha>`, then re-ship and a delta review (`notice.md`, step 3).
 
 ## The playbook loop
 
