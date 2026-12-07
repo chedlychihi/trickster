@@ -161,7 +161,7 @@ test("per file (guard): a change to a lane file that is no test file re-runs eve
   assert.deepEqual(p.counts(), [2, 2]);
 });
 
-test("per file (guard): a red run saves nothing, its green files included: both run again", FILES, (t) => {
+test("per file (guard): a red run saves no file green: with the red one fixed, the green one runs again too", FILES, (t) => {
   const p = fileLane(t, RED); p.runT(1);
   put(p.wt, "test/b.test.js", counted("b")); p.runT(); // #700: an unchanged rerun would take b alone
   assert.deepEqual(p.counts(), [2, 1]);
