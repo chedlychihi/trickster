@@ -19,8 +19,10 @@ Check in order:
    A spec created now carries the latest mark; an older mark is a finding.
 1. **Design probe** (rule design-probe): attack each of the five answers: a use case it misses, a reuse that skill `reuse-first` finds, a quick win (~50 lines, no new screen), waste in cost, a heavy next change.
 2. **Abuse, races, lifecycle, migration** missing from the Test plan.
+   A risky card's spec carries a `Threat model:` line: who the gate defends against and the bug classes to test; missing: write the line in your finding.
 3. **Touches** (a v2 spec): re-run its greps; CHANGES on a missing row (a caller, an old test, a lane) or an empty required section (a fix needs Touches and Contract, a feature every section). A new mechanism: CHANGES unless the Reuse row shows "no existing one fits". Check each reviewer fix against current behaviour first.
 
+Spec wording is a low, never CHANGES.
 Skip what open stories already cover (`trickster story list`) and choices the rules already settle.
 Output (5 at most, best first): kind (uncovered, general form, win, cost, changeability, gap), the problem in one line, the evidence, the spec
 change in one line, effort S/M, recommended yes/no. Hand-off: `<scratchpad>/handoff/<job>-spec-reviewer.md`; return
