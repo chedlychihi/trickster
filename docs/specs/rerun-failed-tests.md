@@ -11,16 +11,17 @@ After this the failed files run first, and alone when nothing changed.
 2. **Content changed** since the record: the recorded files run first. Still red: the lane is red at once. Green: the
    rest of the lane runs too; the lane is green only when both parts are green.
 3. **Nothing changed** (a flaky red) and the record is complete: only the recorded files run and the others count as
-   passed. "Nothing changed" = the whole repository's source fingerprint, the lane command, the `env.pass` names and
-   the node major equal the record's, with or without `lane.cache`. The fingerprint is taken before the run and read
+   passed. "Nothing changed" = the whole repository's source fingerprint, the lane command, the `env.pass` names, the
+   platform and the node major equal the record's, with or without `lane.cache`. The fingerprint is taken before the run and read
    fresh after it (#744 lands first); if they differ the record is not complete.
 4. **Complete** only when every lane file ran on that content: the run ended by itself (no timeout, stop or runner
    error), the failure report hit no size cap or read cut, and every failed file is one of the lane's test paths. A
    red in the failed-first part is not complete; a red rerun of only the recorded files stays complete. Any doubt:
    not complete, and the whole lane runs, failed files first.
 5. Only `check` and `ship` read and write records. The merge gate, `--all` (whatever `releaseRunsAll` says) and
-   `--no-post` do neither. A forced lane takes the record's order only: it runs every file and writes nothing. In a per-file cache lane the order is the failed files, then the other
-   files to run; files are saved green only when both parts are green.
+   `--no-post` do neither. A forced lane (config changed,
+   fallback) reads and writes too but never skips: it runs every file, failed files first (owner, 07-12). In a
+   per-file cache lane the order is the failed files, then the other files to run; files are saved green only when both parts are green.
 6. A recorded file that is gone is dropped; no file left, a lane that is not `node --test`, or an unreadable record:
    the whole lane, as today. A green lane removes its record.
 7. The check says in one line what it did: `<lane>: 1 failed file first, then 33`.
@@ -68,7 +69,8 @@ Fixed content runs the failed files first, then the rest, and saves green only t
 unchanged content runs only them; an unchanged rerun after a failed-first red runs the rest too; a timed-out run, a
 capped failure report and a failure from a non-lane file all rerun the whole lane; an edit outside the lane's globs
 counts as changed; a record from another content is not complete; a deleted file is dropped; a non-node lane is
-unchanged; `--all`, `--no-post` and the merge gate ignore the record.
+unchanged; `--all`, `--no-post` and the merge gate ignore the record; a forced red lane
+writes the record, a forced lane still runs every file, and a forced green removes the record.
 
 ## Status
 

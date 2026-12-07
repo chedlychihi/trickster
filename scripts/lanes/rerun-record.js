@@ -7,14 +7,14 @@ const { sourceVersion } = require("../lib/source");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { testParts, pathProblem } = require("./approval");
 
-/** mode "use": read and write; "order" (a forced lane): only order, never skip or write; none: null, as is any other lane */
+/** mode "use": read and write; "order" (a forced lane): read and write, never skip; none: null, as is any other lane */
 function rerunFor(root, lane, { trust, pass = [], mode }) {
   const parts = mode && testParts(lane.command);
   // plain test paths only: narrowing a command with a glob or a shell word would run something else
   if (!parts || parts.paths.some((one) => pathProblem(root, one, null))) return null;
   const file = path.join(trust, "rerun-failed.json");
   const key = () => createHash("sha256").update(JSON.stringify([sourceVersion(root, { again: true }).fingerprint, lane.command,
-    [...new Set(pass)].sort(), process.versions.node.split(".")[0]])).digest("hex");
+    [...new Set(pass)].sort(), process.platform, process.versions.node.split(".")[0]])).digest("hex");
   const read = () => {
     try {
       const entry = JSON.parse(fs.readFileSync(file, "utf8"))[lane.name];
@@ -40,7 +40,6 @@ function rerunFor(root, lane, { trust, pass = [], mode }) {
     },
     /** cut: a red part stopped the run before the next one */
     save(result, cut) {
-      if (mode !== "use") return;
       const failed = result.failed || [];
       const files = failed.map((one) => one.file).filter((one) => parts.paths.includes(one));
       // every lane file ran on this content, the run ended by itself and the failure report is all there

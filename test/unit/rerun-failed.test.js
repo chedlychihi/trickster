@@ -194,18 +194,13 @@ test("a recorded file that is gone is dropped and the other failed file still ru
   assert.match(second.out, /^T: 1 failed file first, then 1\r?$/m);
 });
 
-/** a file no lane covers forces the fallback lane T */
-function forcedRed(t) {
+test("a forced red lane records its failure and the next forced run takes every file, that one first", T, (t) => {
   const p = setup(t);
-  put(p.wt, "notes/outside.txt", "uncovered");
+  put(p.wt, "notes/outside.txt", "uncovered"); // a file no lane covers forces the fallback lane T
   p.on("fail-b");
   run(p, 1);
-  return p;
-}
-
-test("a forced red lane records its failure and the next forced run takes every file, that one first", T, (t) => {
-  const p = forcedRed(t);
-  wholeFailedFirst(run(p, 1)); // unchanged content: an unforced lane would take b alone
+  p.off("fail-b");
+  wholeFailedFirst(run(p, 0)); // unchanged content: an unforced lane would take b alone
 });
 
 test("a forced green removes the record", T, (t) => {
