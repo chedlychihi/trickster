@@ -10,6 +10,7 @@ const { statusModel } = require("./status");
 const { statusText } = require("./status-print");
 const { writeText } = require("../lib/artifacts");
 const { readChecks } = require("../lib/check-runs");
+const { switchLine, lastChange } = require("../lib/switches");
 
 const SPEC_BUDGET_MS = 2000;
 
@@ -25,7 +26,8 @@ function run(args, { store, out, err }) {
   const todo = list.items.filter((item) => ["todo", "spec"].includes(item.stage) && list.batch?.ids.includes(item.id));
   const specs = todo.length ? require("./specs").specSources(store, todo, { budgetMs: SPEC_BUDGET_MS }) : new Map();
   const model = statusModel({ list, facts, view: readView(store.dir), checks, specs, config: store.config, now: store.now(), since });
-  const text = statusText(model);
+  // the switch lines end the text, so the file and the print stay one text (test/journeys/status.test.js)
+  const text = [statusText(model), switchLine(store.root, "localGate"), lastChange(store.dir)].filter(Boolean).join("\n");
   if (args.includes("--json")) { out(JSON.stringify(model, null, 2)); return 0; }
   if (args.includes("--no-file")) { out(text); return 0; }
   const file = path.join(store.dir, "status.md");

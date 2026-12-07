@@ -13,6 +13,7 @@ const { tryMachineLock } = require("../lib/artifacts");
 const { readChecks, report, refusal, waitChecks, clean } = require("./pr-checks");
 const { stands } = require("../hooks/review-settle");
 const CI = require("./ci-merge");
+const { switchLine, lastChange } = require("../lib/switches");
 const { localGate, versionParent } = require("./merge-gate");
 const { devHead, tagMerge } = require("./dev-release");
 
@@ -136,6 +137,10 @@ async function main(args, cwd = process.cwd(), cause) {
     const github = gate.config.prGate.ci === "github";
     const route = github ? CI.route(ctx, gate, pr) : { fallback: false };
     gate.githubFallback = route.fallback;
+    console.log(route.line || switchLine(ctx.root, "localGate"));
+    const changed = lastChange(ctx.state);
+    if (changed) console.log(changed);
+    if (route.skipped) console.log("local gate: off, skipped for this PR (config, workflow or risky path); the required check decides");
     const { checks, story, store } = ready(ctx, gate, repo, pr, route);
     cause.story = story?.id;
     const broken = require("../story/check-invariants").gate(ctx.root, { repo, pr, story }); // a break new on this PR's stories since the last story check
