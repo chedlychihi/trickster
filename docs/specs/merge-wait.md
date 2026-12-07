@@ -26,3 +26,6 @@ at once; a missing approval refuses without waiting; a head that moves during th
 ## Status
 
 Owner Q&A 07-12. Next: tests first.
+Test-writer answers 07-12: the fallback route waits too; locks stay as on the normal route (merge lock held); no new
+approval, only what is judged before the wait today.
+Tests first: the commit "Tests first: #739 …" (`test/merge/merge-wait.test.js`). Next: build.
