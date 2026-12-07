@@ -34,7 +34,7 @@ about Away. The block, one question-tool round each, in this order, nothing skip
 reviewed PR in one multi-select; (b) the `later` log entries (proposals waiting for you) and each UI story's Look OK; (c) triage through the
 sweep (`list.md`, "The sweep"): Inbox exits, re-homes, quick wins and the path in one round; (d) spec and re-spec Q&A for every story the Away plan
 needs. Then one question: "Away for 1 h / 3 h / 5 h / until morning" (the config's `modes.awayLengths`), with the plan;
-Away: `modes.md` (night and away are its two ways in). Only a whole-message "back", "stop away" or "normal mode" ends Away (any other message keeps it): show the block again. Triage and spec rounds: `list.md`.
+Away: `modes.md` (night and away are its two ways in). Only a whole-message "back", "stop away" or "normal mode" ends Away (any other message keeps it): at return (or when its time ran out) tell only what changed while away (the hook adds it), never the backlog. Triage and spec rounds: `list.md`.
 
 ## Priorities
 

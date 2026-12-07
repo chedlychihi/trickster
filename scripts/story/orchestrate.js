@@ -108,6 +108,36 @@ async function staleLines(store, cwd, env) {
   return [answer ? stale.dashboardLine(answer.version, pin) : "", stale.pluginLine(env?.TRICKSTER_RELOAD)].filter(Boolean);
 }
 
+/** What changed since `from` (iso), for the return from Away (#692): merges, PRs now waiting, new questions and
+ * failures; never the backlog. gh is asked only when a PR was shipped or approved since then */
+function awayLines(store, from, { env = process.env, cwd = process.cwd() } = {}) {
+  const since = (iso) => Date.parse(iso) >= Date.parse(from);
+  const recent = Facts.readFacts(store.factsFile).facts.filter((one) => since(one.ts));
+  const { items } = store.read();
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const name = (id) => `#${id} ${cut(byId.get(id)?.title, 60)}`;
+  const of = (kinds) => recent.filter((one) => kinds.includes(one.kind)).map((one) => ({ ...one, id: localIdOf(one, store.clone()) })).filter((one) => one.id !== null);
+  const lines = [];
+  const section = (head, entries) => { if (entries.length) lines.push(head, ...[...new Set(entries)].map((one) => `  - ${one}`)); };
+  section("Merged:", require("./changes").storeLines(store, from).filter((line) => line.startsWith("  - ")).map((line) => line.slice(4)));
+  const shipped = of(["shipped", "pr", "approved"]).map((one) => ({ id: one.id, number: Number(one.data?.pr || byId.get(one.id)?.link?.pr) })).filter((one) => one.number > 0);
+  if (shipped.length) {
+    try {
+      const approved = new Set(of(["approved"]).map((one) => one.id));
+      const prs = (ghJson(["pr", "list", "--state", "open", "--limit", "200", "--json", "number,state,reviewDecision,statusCheckRollup"], { env, cwd, timeout: 8000 }) || [])
+        .map((pr) => ({ ...pr, reviewDecision: shipped.some((one) => one.number === pr.number && approved.has(one.id)) ? "APPROVED" : pr.reviewDecision }));
+      const waiting = require("./needs-you").mergeable(prs, { list: store.config.prGate?.requiredChecks, repo: require("../dashboard/prs").githubRepo(cwd) }).map((pr) => pr.number);
+      section("PRs waiting for you:", shipped.filter((one) => waiting.includes(one.number)).map((one) => `PR #${one.number} (${name(one.id)})`));
+    } catch { lines.push("! GitHub not readable: PRs waiting for you not checked"); }
+  }
+  section("New questions:", items.flatMap((item) => [
+    ...(item.steps || []).filter((step) => step.type === "question" && !step.done && since(step.addedAt)),
+    ...(item.log || []).filter((entry) => (entry.type === "proposal" || entry.kind === "later") && since(entry.at)),
+  ].map((one) => `${name(item.id)}: ${cut(one.text, 120)}`)));
+  section("New failures:", [...of(["red", "codex-red"]).map((one) => name(one.id)), ...processWarnings({ facts: recent, now: store.now() })]);
+  return lines.length ? ["While you were away:", ...lines] : ["Nothing happened while you were away."];
+}
+
 /** `trickster story orchestrate [--fix] [--batch-done]` → exit code */
 async function main(rest, { store, env, out, cwd = process.cwd() }) {
   const expired = require("./findings").expireIdeas(store);
@@ -143,7 +173,7 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
     for (const item of list.items.filter((one) => one.stage !== "done" && one.route?.tooBig)) out(`#${item.id} left out: too big for a night`);
     // a free builder slot with a ready story (#376); the running builders from the agents-status hook's list
     let running = 0;
-    try { running = JSON.parse(require("node:fs").readFileSync(path.join(store.dir, "agents-active.json"), "utf8")).filter((one) => String(one?.role).replace(/^[\w.-]+:/, "") === "builder").length; } catch { /* no agents file: none running */ }
+    try { running = JSON.parse(require("node:fs").readFileSync(path.join(store.dir, "agents-active.json"), "utf8")).filter((one) => String(one?.role).replace(/^[\w.-]+:/, "") === "builder").length; } catch { running = 0; /* no agents file: none running */ }
     const mode = require("../lib/workflow-mode").currentMode(cwd, store.config);
     for (const text of require("./planner").idleLines(list, { facts: data.facts, clone: store.clone(), mode, running, hasCard: store.hasCard })) out(text);
     // queued agent-trap lines wait for the day's docs PR (switch part D, value 2)
@@ -157,4 +187,4 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
   } finally { release(); }
 }
 
-module.exports = { leftOut, batchDoneRefusal, processWarnings, batchLine, gather, main };
+module.exports = { leftOut, batchDoneRefusal, processWarnings, batchLine, gather, awayLines, main };

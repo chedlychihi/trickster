@@ -34,7 +34,7 @@ recommended): one unattended mode, Away, with one rule list; two ways in. Builds
    The ceiling guards a forgotten Away, not an agent with a shell (same limit as `awayUntil`); a clock set forward ends
    it early.
 5. Both end the same way, as switch-part-d.md value 5 says (`scripts/lib/away-back.js`): only a whole-message "back",
-   "stop away" or "normal mode" ends Away and shows the block again; any other message, a request included, keeps it.
+   "stop away" or "normal mode" ends Away and tells only what changed while away (#692); any other message, a request included, keeps it.
    A missing or non-string `prompt` in the UserPromptSubmit payload keeps Away (`away-back.js` and
    `guided-collab.js` end it only on a string match). An empty plan or a usage limit stops work and saves the
    hand-off; the mode stays until the owner ends it. The rest: every stale "any message / a request ends Away" text

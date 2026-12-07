@@ -37,7 +37,7 @@ function away(t) {
     const ran = [...context.matchAll(COMMAND)].map(([, command, flags]) => node([path.join(ROOT, "bin", "trickster.js"), ...command.split(" "), ...flags.split(/[ =]+/).filter(Boolean).map((one) => one.replace(/[.:]+$/, ""))]));
     return [context, ...ran].join("\n");
   };
-  return { story, merged, gh, back };
+  return { story, merged, gh, back, main: p.main };
 }
 
 test("back after Away shows the merge, the waiting PR, the new question and the failure from while away, and no backlog", { timeout: 180000 }, (t) => {
@@ -68,5 +68,18 @@ test("back after an Away where nothing happened says so and shows no backlog", {
 
   assert.doesNotMatch(shown, BACKLOG);
   assert.match(shown, /nothing (?:happened|changed|new)|no changes?\b/i);
+  assert.doesNotMatch(shown, /#30\b|Which old colour/);
+});
+
+test("the first prompt after Away's time ran out shows what changed while away", { timeout: 180000 }, (t) => {
+  const p = away(t);
+  p.merged("2", 41);
+  const end = spawnSync("git", ["config", "--local", "trickster.awayUntil", new Date(Date.now() - 1000).toISOString()], { cwd: p.main, windowsHide: true, timeout: 30000 });
+  assert.equal(end.status, 0, "the Away's end is moved into the past");
+
+  const shown = p.back();
+
+  assert.doesNotMatch(shown, BACKLOG);
+  assert.match(shown, /#41\b/, "the merge while away");
   assert.doesNotMatch(shown, /#30\b|Which old colour/);
 });
