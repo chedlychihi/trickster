@@ -1,22 +1,32 @@
 "use strict";
-// #747 (docs/specs/loosen-reviewers.md): each reviewer file states the owner's four rules of 07-12.
+// #747 (docs/specs/loosen-reviewers.md): the owner's rules of 07-12; the two buckets are rules/review-buckets.md.
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const flat = (name) => fs.readFileSync(path.join(__dirname, "..", "agents", `${name}.md`), "utf8").replace(/\s+/g, " ");
+const doc = (...file) => fs.readFileSync(path.join(__dirname, "..", ...file), "utf8").replace(/\s+/g, " ");
+const flat = (name) => doc("agents", `${name}.md`);
 const T = { timeout: 10000 };
 
 for (const name of ["card-reviewer", "security-reviewer", "isolation-reviewer"]) {
-  test(`${name}: CHANGES only for a must-fix the diff adds; adversarial constructions and spec wording are lows`, T, () => {
+  test(`${name}: reads the two buckets from rule review-buckets; only lows is APPROVED`, T, () => {
     const text = flat(name);
-    assert.match(text, /CHANGES only for [^.]*the diff adds[^.]*normal use or a sloppy agent hits[^.]*security hole[^.]*false claim[^.]*test that proves nothing/);
-    assert.match(text, /Adversarial constructions and spec wording are lows/);
+    assert.match(text, /`trickster rule rule:review-buckets`/);
     assert.match(text, /Only lows: APPROVED/);
     assert.doesNotMatch(text, /No finding: APPROVED/);
   });
 }
+
+test("review-buckets: blocking is CHANGES and stays in the PR, for the seven kinds", T, () => {
+  const rule = doc("rules", "review-buckets.md");
+  assert.match(rule, /## Blocking .{0,100}verdict CHANGES and stays in the PR/);
+  assert.match(rule, /the diff adds.{0,80}normal use or a sloppy agent hits.{0,40}security hole.{0,40}false claim.{0,60}test that proves nothing.{0,60}`test-quality` \(high\).{0,60}unmet card bullet.{0,60}screen target.{0,60}`route up`.{0,20}## Low/);
+});
+
+test("review-buckets: everything else is a low, for the punch list and never CHANGES", T, () => {
+  assert.match(doc("rules", "review-buckets.md"), /## Low Everything else is a low.{0,80}medium.{0,80}`Later:`.{0,200}punch list and never makes the verdict CHANGES/);
+});
 
 test("card-reviewer: lows go to one punch-list story per track, done when the track closes", T, () => {
   assert.match(flat("card-reviewer"), /ONE punch-list story per track.{0,200}links it to each merged story.{0,100}done together when the track closes/);
@@ -32,19 +42,18 @@ test("spec-reviewer: a risky card's spec carries a threat-model line, written at
   assert.match(text, /spec wording is a low/i);
 });
 
-const doc = (...file) => fs.readFileSync(path.join(__dirname, "..", ...file), "utf8").replace(/\s+/g, " ");
-
-test("notice.md: step 2 keeps must-fix and high findings in the PR and sends only lows to one punch-list story per track", T, () => {
-  const notice = doc("skills", "orchestrate", "notice.md");
-  assert.match(notice, /Must-fix and high findings stay in the PR\. Every low and `Later:` line is [^.]*ONE punch-list story per track/);
+test("notice.md: step 2 keeps blocking findings in the PR and sends lows to one punch-list story per track", T, () => {
+  assert.match(doc("skills", "orchestrate", "notice.md"), /Blocking findings \(rule `review-buckets`\) stay in the PR\. Every low [^.]*ONE punch-list story per track/);
 });
 
-test("card-reviewer: an unmet bullet, a target difference and route up stay blocking", T, () => {
-  assert.match(flat("card-reviewer"), /Also CHANGES, never lows: an unmet card bullet, a difference from a screen target and the tiny route's `route up`/);
+test("team playbook: blocking findings are fixed before merging; lows, introduced or not, go to the punch list", T, () => {
+  assert.match(doc("docs", "rules", "team-playbook.md"), /Blocking findings \(rule `review-buckets`\) are fixed tests-first before merging; lows, also ones the change introduced, go to the track's one punch-list story/);
 });
 
-test("team playbook: lows, introduced by the change or not, go to the punch list", T, () => {
-  const playbook = doc("docs", "rules", "team-playbook.md");
-  assert.doesNotMatch(playbook, /any finding the change itself introduced, are fixed/);
-  assert.match(playbook, /lows, also ones the change introduced, go to the track's one punch-list story/);
+test("the buckets are defined once: no file keeps its own list or the older bucket words", T, () => {
+  const users = [["agents", "card-reviewer.md"], ["agents", "security-reviewer.md"], ["agents", "isolation-reviewer.md"],
+    ["skills", "orchestrate", "notice.md"], ["docs", "rules", "team-playbook.md"], ["docs", "specs", "loosen-reviewers.md"]];
+  for (const file of users) {
+    assert.doesNotMatch(doc(...file), /every other finding|each other finding|other findings go|high finding|low or medium|must-fix and high|test that proves nothing/i, file.join("/"));
+  }
 });
