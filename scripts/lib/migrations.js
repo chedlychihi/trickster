@@ -199,6 +199,9 @@ const REPAIRS = [{
       return `stories: ${hit.map((item) => `#${item.id}`).join(", ")} got their cut steps' whole text back`;
     });
   },
+}, {
+  // #732: the `hidden` flag is gone; the ideas an open batch hid are plain Inbox ideas with no expiry
+  state: (dir) => require("../story/migrate-hidden").freeHidden(dir),
 }];
 
 module.exports = { MIGRATIONS, REPAIRS, SWITCH_ASK, SWITCH_DENY };

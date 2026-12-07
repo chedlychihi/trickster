@@ -11,8 +11,8 @@ function idea(list, text, { main, from, probe, by = "you", now, config } = {}) {
   const result = require("./stories").addStory(list, { text, stage: "inbox", ...(main !== undefined ? { parent: main, forceSplit: true } : {}) }, { by, now, config });
   if (!result.error && from !== undefined) result.item.from = Number(from);
   if (!result.error && probe) result.item.probe = true;
-  // while a batch is open an idea is kept for after it: hidden, its expiry started by Batch done (cli-cards.js)
-  if (!result.error && list.batch) result.item.hidden = true;
+  // filed while a batch is open: no expiry until the batch ends, Batch done starts its days (cli-cards.js)
+  if (!result.error && list.batch) result.item.filedInBatch = true;
   else if (!result.error && !probe) result.item.expiresAt = new Date(Date.parse(result.item.addedAt) + (config?.findings?.inboxDays ?? 14) * 86400000).toISOString();
   return result;
 }

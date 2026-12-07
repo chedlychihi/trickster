@@ -132,21 +132,22 @@ function card(rest, { store, out, err, local, cwd, env }) {
 /** A story the batch waits for: not Done and not waiting on the owner (a needs line, a PR open or in your look) */
 const stillWorking = (item) => item && item.stage !== "done" && !item.needs && !["merge", "look"].includes(item.stage);
 
-/** `story batch done` (`clear` is its alias): refused while a batch story is still being worked; the hidden ideas shown with their 14-day expiry */
+/** `story batch done` (`clear` is its alias): refused while a batch story is still being worked; the ideas filed during it get their 14 days now */
 function batchDone(store, { out, err, verb }) {
   const list = store.read();
   if (!list.batch) { err("No batch open"); return 1; }
   const open = list.batch.ids.map((id) => list.items.find((item) => item.id === id)).filter(stillWorking);
   if (open.length) { err(`Batch done waits: ${open.map((item) => `#${item.id}`).join(", ")} neither Done nor waiting on you (trickster story ${verb} again after it)`); return 1; }
   const days = store.config.findings?.inboxDays ?? 14, at = new Date(store.now()).toISOString();
-  const shown = list.items.filter((item) => item.hidden).length;
+  const waiting = (item) => item.filedInBatch && item.stage === "inbox";
+  const shown = list.items.filter(waiting).length;
   const done = store.change((current) => {
     const { batch: _, ...rest } = current;
-    const items = current.items.map(({ hidden, ...item }) => (hidden ? { ...item, ...(item.probe ? {} : { expiresAt: new Date(store.now() + days * 86400000).toISOString() }), touchedAt: at } : item));
+    const items = current.items.map(({ filedInBatch, ...item }) => (waiting({ ...item, filedInBatch }) ? { ...item, ...(item.probe ? {} : { expiresAt: new Date(store.now() + days * 86400000).toISOString() }), touchedAt: at } : item));
     return { list: { ...rest, items } };
   });
   if (done.error) { err(done.error); return 1; }
-  out(`Batch ${list.batch.name} done: ${shown} idea${shown === 1 ? "" : "s"} kept for after the batch now in the Inbox (they expire in ${days} days)`);
+  out(`Batch ${list.batch.name} done: ${shown} idea${shown === 1 ? "" : "s"} filed during it start${shown === 1 ? "s" : ""} the ${days} days now`);
   return 0;
 }
 
