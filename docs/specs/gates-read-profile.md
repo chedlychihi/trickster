@@ -50,8 +50,10 @@ P3. **Forced strict by diff.** A changed file (both names of a rename, so a risk
     list is still built, without the project's `riskyPaths`: `riskyHit` sits above `routeOf`'s early return.
 P4. **Read at every call site.** `ready()` reads the PR's diff itself, on every route (local, GitHub, fallback,
     the train): the fetched head (`refs/pull/<n>/head`, checked against `headRefOid`) against its merge-base with
-    the fetched base, `--no-renames`, each git call limited to 5 seconds. The read moves out of `CI.route` into
+    the fetched base, `--no-renames`, the head fetch (a network call) limited to 60 seconds, each local git call to 5 seconds. The read moves out of `CI.route` into
     one helper both use. **An unread diff gives `strict`**, why `forced: diff not read`, as an unread base does.
+    Its refusal keeps the cause: `diff not read (<cause>): run merge again; if it stays unread, run the
+    security-reviewer`; the GitHub train says the diff was not read.
     `check --light` and `ship` use `changedFiles`.
 P5. **Read from the base.** `merge` takes the profile definitions from `baseGate`. `check --light` and `ship`
     use `baseGate` too (its fetch limited to 5 seconds); when the base cannot be read, offline included, they

@@ -70,11 +70,12 @@ function testOnlyAtHead(ctx, gate, pr) {
 }
 
 /** P6: the security-reviewer's latest verdict at the PR head is APPROVED (none blocks as CHANGES does); the refusal names the command that fixes it */
-function securityAt(pr, story, store, { file, why }) {
-  const touches = file ? `touches ${file} (strict)` : `is strict (${why})`, sha = String(pr.headRefOid).slice(0, 7);
+function securityAt(pr, story, store, { file, why }, unread) {
+  const touches = unread ? `diff not read (${unread})` : file ? `touches ${file} (strict)` : `is strict (${why})`, sha = String(pr.headRefOid).slice(0, 7);
   if (!story) throw new Error(`PR #${pr.number} ${touches}: its security review needs a story. Run trickster story add "<title>", then trickster story set <id> --branch ${pr.headRefName}, then the security-reviewer`);
   const { verdictAt, readFacts } = require("../story/facts");
   if (verdictAt(readFacts(store.factsFile).facts, refsOf(store, story), "security-reviewer", pr.headRefOid) === "APPROVED") return;
+  if (unread) throw new Error(`#${story.id} ${touches}: run merge again; if it stays unread, run the security-reviewer on PR head ${sha}`);
   throw new Error(why === "risky route" ? `risky route needs the security-reviewer's APPROVED at ${sha}` : `#${story.id} ${touches}: run the security-reviewer on PR head ${sha}, then merge again`);
 }
 
@@ -101,11 +102,11 @@ function ready(ctx, gate, repo, pr, { approved = false, fallback = false, show =
   if (story && gate.config.ui?.lookStep && !hasFact(store, story.id, "look-ok", "you"))
     throw new Error(`#${story.id} needs the user's Look OK before merge (the owner records it: trickster story fact ${story.id} look-ok --by you; an agent's is refused)`);
   // the profile is worked out here once (#677 P5): the base's definitions over the PR's own diff; strict asks the security-reviewer (P6)
-  let files = null;
-  try { files = CI.diffOf(ctx, gate, pr); } catch { files = null; /* unread diff: strict, forced */ }
+  let files = null, unread = null;
+  try { files = CI.diffOf(ctx, gate, pr); } catch (error) { unread = clean((String(error.stderr || "").trim() || error.message).split(/\r?\n/)[0]); /* unread diff: strict, forced */ }
   const profile = profileAt(ctx, { config: gate.config, story, files });
   if (show) console.log(lineOf(profile));
-  if (profile.knobs.review === "risky" && (story || profile.source === "forced")) securityAt(pr, story, store, profile);
+  if (profile.knobs.review === "risky" && (story || profile.source === "forced")) securityAt(pr, story, store, profile, unread);
   // the train merges only on an approved fact the hook, the check or the merge wrote (#715: `ready` proved the head's status and checks, so a held
   // APPROVED at this head counts now); a round-cap accept's forced one is the owner's own `trickster merge` (#84 Part 0)
   // #702: `approved` counts at the PR's own head only (`stands`), never any approved fact of the story

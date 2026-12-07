@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { git, gitWith } = require("./context");
 const gitQuick = gitWith(5000); // the gates' 5 second limit (#677 P4): a read that cannot finish is an unread one
+const gitFetch = gitWith(60000); // the head fetch is a network call
 const { remoteBase } = require("../lib/branches");
 const { withBase } = require("../lanes/base-worktree");
 const { auditChanged } = require("./merge-gate");
@@ -19,21 +20,21 @@ const baseOf = (gate, pr) => pr.baseRefName || gate.config.branches.base;
 const headMoved = () => new Error("PR head moved during the wait; run merge again");
 
 /** A fetched PR ref lives only for this operation. An unread or different head never supplies evidence. */
-function fetched(ctx, pr, run, git = require("./context").git) {
+function fetched(ctx, pr, run, git = require("./context").git, fetch = git) {
   const ref = `refs/trickster-ci/${process.pid}-${pr.number}`;
   try {
-    git(ctx.root, "fetch", "--quiet", "origin", `+refs/pull/${pr.number}/head:${ref}`);
+    fetch(ctx.root, "fetch", "--quiet", "origin", `+refs/pull/${pr.number}/head:${ref}`);
     if (git(ctx.root, "rev-parse", ref).toLowerCase() !== pr.headRefOid.toLowerCase()) throw headMoved();
     return run(ref);
   } finally { git(ctx.root, "update-ref", "-d", ref); }
 }
 
-/** The PR's changed files (both names of a rename): its fetched head against the merge-base with the fetched base, each git call limited to 5 seconds. Throws when unread. */
+/** The PR's changed files (both names of a rename): its fetched head against the merge-base with the fetched base, the fetch limited to 60 seconds, each local git call to 5. Throws when unread. */
 function diffOf(ctx, gate, pr) {
   return fetched(ctx, pr, (ref) => {
     const fork = gitQuick(ctx.root, "merge-base", remoteBase(baseOf(gate, pr)), ref);
     return gitQuick(ctx.root, "diff", "--name-only", "--no-renames", "-z", fork, ref).split("\0").filter(Boolean);
-  }, gitQuick);
+  }, gitQuick, gitFetch);
 }
 
 /**
