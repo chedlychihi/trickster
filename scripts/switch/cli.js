@@ -10,6 +10,7 @@ function parse(args) {
   if (!args.length) return {};
   if (args[0].startsWith("--")) throw fail(USAGE);
   const row = Switches.SWITCHES.find((one) => one.name === args[0]);
+  if (!row && Switches.SWITCHES.some((one) => one.name === args[1])) throw fail(USAGE); // the name is the first argument
   if (!row) throw fail(`trickster switch: unknown switch "${args[0]}"; choose ${Switches.SWITCHES.map((one) => one.name).join(", ")}`);
   if (args.length > 2) throw fail(`trickster switch: unexpected argument "${args[2]}"`);
   if (args.length === 1) return { row };

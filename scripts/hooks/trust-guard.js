@@ -1,16 +1,16 @@
-// The owner's proof files and folder, for hook fact-guard (#749, #750): a subagent's shell call that names profile.json, switches.json,
-// approvals.json or the trust folder (.git/trickster) is judged as a whole statement (split on ; && || & and newlines, quotes honoured):
-// every pipe stage must start with a reader (a fixed list), no `$(`, backtick, `<(` or `>(` may appear, no redirect or tee may go into
-// a name, and a reader may not carry a writing or running flag. A shell wrapper (cmd /c, powershell -Command, bash -c) is judged by
-// the command it wraps. A name is a word that holds the file name after a path separator or at its start, or `.git/trickster`; a
-// quoted sentence that only mentions a name is no name. An allow-list, so a new writer, an alias or a pattern word never decides.
-// Known limits (the sloppy-agent limit, as for runs.jsonl): a name built at run time, a script file, a variable holding the path.
-// Tests: test/journeys/local-gate-switch-guard.test.js.
-const NAME = /(?<![\s\w.-])(?:profile|switches|approvals)\.json|\.git\/+trickster\b/i;
-const names = (word) => NAME.test(word) || NAME.test(word.replace(/\/+/g, ""));
+// The owner's proof files and folder, for hook fact-guard (#749, #750): fail closed. One loose test over the raw call text (any case, no
+// lookbehind): when profile.json, switches.json, approvals.json or the trust folder is mentioned anywhere, the call is refused if it holds
+// anything the guard cannot model (an escaped quote, `${`, `$(`, a backtick, `<(`, `>(`, a parenthesis, a brace, a here-doc). Otherwise
+// each statement that mentions a name (split on ; && || & and newlines, quotes honoured) needs every pipe stage to start with a reader
+// (a fixed list), no `>` redirect, and no writing or running flag. A shell wrapper (cmd /c, powershell -Command, bash -c) is judged by
+// the command it wraps. An allow-list, so a new writer, an alias or a pattern word never decides.
+// Known limits (the sloppy-agent limit, as for runs.jsonl): a name built at run time, a script file, a variable or `$var` path, a glob
+// (`switches.*`), an 8.3 short name, `-EncodedCommand`. Tests: test/journeys/local-gate-switch-guard.test.js.
+const NAME = /(?:profile|switches|approvals)\.json|\.git[\\/]+trickster/i;
+const UNMODELLED = /\\["']|\$\{|\$\(|`|<\(|>\(|[({]|<</;
 const READERS = new Set(["cat", "type", "get-content", "gc", "grep", "egrep", "fgrep", "rg", "jq", "ls", "dir", "get-childitem", "gci", "head", "tail",
-  "select-string", "sls", "wc", "findstr", "test", "test-path", "echo", "printf", "sed"]);
-const GIT_READS = new Set(["diff", "log", "show", "status", "commit", "add"]);
+  "select-string", "sls", "wc", "findstr", "test", "test-path", "echo", "printf"]);
+const GIT_READS = new Set(["diff", "log", "show", "status", "commit"]);
 const SKIP = new Set(["sudo", "env", "time", "call"]);
 const SHELLS = new Set(["cmd", "powershell", "pwsh", "bash", "sh"]);
 const WRITING = /^(?:--(?:output|pre|ext-diff|textconv|no-index|exec-path|open-files-in-pager)(?:=.*)?|-OutFile)$/i;
@@ -59,7 +59,6 @@ function commandOf(words) {
 function stageOk({ word, args }) {
   if (!READERS.has(word) && word !== "git") return false;
   if (args.some((arg) => WRITING.test(arg))) return false;
-  if (word === "sed") return !args.some((arg) => /^--in-place|^-\w*i/.test(arg));
   if (word === "git") {
     const rest = args[0] === "-C" ? args.slice(2) : args;
     return GIT_READS.has(String(rest[0]).toLowerCase()) && !args.includes("-o");
@@ -67,13 +66,12 @@ function stageOk({ word, args }) {
   return true;
 }
 
-/** true when the text breaks the rule (it names a trust name and is not only readers); wrappers are judged by what they run */
+/** true when the text breaks the rule (a statement mentions a name and is not only readers); wrappers are judged by what they run */
 function judge(text) {
   for (const { raw, stages } of parse(text)) {
     for (const stage of stages) { const run = commandOf(stage.words); if (run.inner && judge(run.inner)) return true; }
-    const redirects = stages.flatMap((stage) => stage.redirects);
-    if (![...stages.flatMap((stage) => stage.words), ...redirects.map((one) => one.word)].some(names)) continue;
-    if (/\$\(|`|<\(|>\(/.test(raw) || redirects.some((one) => one.op.startsWith(">") && names(one.word))) return true;
+    if (!NAME.test(raw)) continue;
+    if (stages.some((stage) => stage.redirects.some((one) => one.op.startsWith(">") && NAME.test(one.word.replace(/\\/g, "/"))))) return true; // an output redirect into a name
     if (stages.some((stage) => { const run = commandOf(stage.words); return !run.inner && !stageOk(run); })) return true;
   }
   return false;
@@ -81,8 +79,10 @@ function judge(text) {
 
 /** The refusal text for a call (raw text) or null */
 function refusal(command) {
-  const text = String(command || "").replace(/\\\r?\n|`\r?\n/g, " ").replace(/\\/g, "/").replace(/\$\(\)|\$\{[^}]*\}/g, "");
-  return judge(text) ? WHY : null;
+  const call = String(command || "");
+  if (!NAME.test(call)) return null;
+  if (UNMODELLED.test(call)) return WHY;
+  return judge(call.replace(/\\\r?\n/g, " ").replace(/\\/g, "/")) ? WHY : null;
 }
 
 module.exports = { refusal };

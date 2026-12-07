@@ -10,7 +10,7 @@ const { statusModel } = require("./status");
 const { statusText } = require("./status-print");
 const { writeText } = require("../lib/artifacts");
 const { readChecks } = require("../lib/check-runs");
-const { switchLine } = require("../lib/switches");
+const { switchLine, lastChange } = require("../lib/switches");
 
 const SPEC_BUDGET_MS = 2000;
 
@@ -29,6 +29,8 @@ function run(args, { store, out, err }) {
   const text = statusText(model);
   if (args.includes("--json")) { out(JSON.stringify(model, null, 2)); return 0; }
   out(switchLine(store.root, "localGate"));
+  const changed = lastChange(store.dir);
+  if (changed) out(changed);
   if (args.includes("--no-file")) { out(text); return 0; }
   const file = path.join(store.dir, "status.md");
   try {

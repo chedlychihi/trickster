@@ -67,7 +67,7 @@ function readState(root) {
     raw = JSON.parse(fs.readFileSync(file, "utf8").replace(/^﻿/, ""));
   } catch (error) { return error.code === "ENOENT" ? none : { ...none, why: clean(error.message) }; }
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ...none, why: "it must hold an object" };
-  const state = { ...none, entries: {}, bad: {} };
+  const state = { ...none, entries: {}, bad: {}, unknown: Object.keys(raw).find((key) => !SWITCHES.some((row) => row.name === key)) };
   for (const row of SWITCHES) {
     if (!Object.hasOwn(raw, row.name)) continue;
     const entry = raw[row.name];
@@ -82,7 +82,7 @@ function get(root, name) {
   const row = SWITCHES.find((one) => one.name === name);
   const state = readState(root);
   const entry = state.entries[name];
-  return { row, value: entry ? entry.value : row.default, entry, why: state.why || state.bad[name] || null };
+  return { row, value: entry ? entry.value : row.default, entry, why: state.why || state.bad[name] || (state.unknown === undefined ? null : `unknown switch ${JSON.stringify(state.unknown)}`) };
 }
 
 /** The one line every reader prints, with the unreadable note when the state could not be read */
@@ -97,11 +97,13 @@ function list(root, config) {
     const { value, why } = get(root, row.name);
     return `${row.name}: ${value} (default ${row.default})${value === row.default ? "" : " *"}${why ? ` (switches.json unreadable: ${why})` : ""}`;
   });
-  return [...rows,`heavySlots: config key, ${config.heavySlots}`];
+  return [...rows,`heavySlots: config key, ${config.heavySlots ?? "default"}`];
 }
 
 /** Sets or clears one switch under the lock; refused for an agent. Writes the switch-set fact. → { from, to, row } */
 function change(root, { dir, name, value, clear = false, agent, now = Date.now }) {
+  // the check lives here, not only in the command: a script that requires this module is refused too
+  agent = agent || process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(dir, Date.now(), [], Infinity);
   if (agent) throw new Error("only the owner sets a switch: an agent may only print it (if you are the owner and an agent call is in this session's call log, run it from your own terminal tab)");
   const row = SWITCHES.find((one) => one.name === name);
   const file = fileOf(root);
@@ -136,4 +138,12 @@ function notes(root, now = Date.now()) {
   });
 }
 
-module.exports = { SWITCHES, NOT_SWITCHABLE, auditTable, parseValue, readState, get, switchLine, list, change, notes };
+/** The last switch-set fact as one line, for merge and status; null when none (never throws) */
+function lastChange(dir) {
+  try {
+    const fact = require("../story/facts").readFacts(path.join(dir, "facts.jsonl")).facts.findLast((one) => one.kind === "switch-set");
+    return fact ? `last switch change: ${fact.data.name} ${fact.data.from} -> ${fact.data.to} at ${fact.ts} by ${fact.data.by}` : null;
+  } catch { return null; }
+}
+
+module.exports = { lastChange, SWITCHES, NOT_SWITCHABLE, auditTable, parseValue, readState, get, switchLine, list, change, notes };

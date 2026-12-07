@@ -30,7 +30,7 @@ folder, never in the repo. Part 1 builds the registry and its first member, `loc
    logged window makes the command refuse, even the owner's, mid-orchestration; the refusal tells the owner to run it from their own
    terminal tab. A main-conversation shell write of the file is not gated, as for `profile.json`: the owner's proof is the Allow tap on the verb. `fact-guard` (`scripts/hooks/fact-guard.js`) refuses the same
    call and names `switches.json` a trust file for Write and Edit (`trustFile`), with the same canonical-name rules
-   (case, 8.3 names, NTFS streams, trailing dots). The shell guard is an allow-list (`scripts/hooks/trust-guard.js`): a subagent's call is judged statement by statement (split on `;`, `&&`, `||`, `&` and newlines, quotes honoured). A statement that names `switches.json`, `profile.json`, `approvals.json` or the trust folder `.git/trickster` (a word holding the name at its start or after a path separator; a quoted sentence that only mentions it is no name) is refused unless every pipe stage starts with a reader (cat, type, Get-Content/gc, grep, egrep, rg, jq, ls, dir, Get-ChildItem/gci, head, tail, Select-String/sls, wc, findstr, Test-Path, echo, printf, sed without `-i`, `git diff|log|show|status|commit|add`), the command word read from the raw text (path, `.exe` and `Module\` cut; `cmd /c`, `powershell -Command` and `bash -c` judged by what they wrap). It is refused too with `$(`, a backtick, `<(` or `>(` in the statement, a redirect or tee into a name, or a reader's writing flag (`--output`, `-o` of git, `--no-index`, `--pre`, `--ext-diff`, `--textconv`, `-OutFile`). Known limits: a name built at run time, a script file, a variable holding the path (the sloppy-agent limit, as for `runs.jsonl`).
+   (case, 8.3 names, NTFS streams, trailing dots). The shell guard (`scripts/hooks/trust-guard.js`) fails closed. One loose test over the raw call (any case): when a subagent's call mentions `switches.json`, `profile.json`, `approvals.json` or the trust folder `.git/trickster`, it is refused if it holds anything the guard cannot model (an escaped quote, `${`, `$(`, a backtick, `<(`, `>(`, a parenthesis, a brace, a here-doc). Otherwise each statement that mentions a name (split on `;`, `&&`, `||`, `&` and newlines, quotes honoured) needs every pipe stage to start with a reader (cat, type, Get-Content/gc, grep, egrep, fgrep, rg, jq, ls, dir, Get-ChildItem/gci, head, tail, Select-String/sls, wc, findstr, test, Test-Path, echo, printf, `git diff|log|show|status|commit`; `sudo`, `env`, `time`, `call` skipped), the command word read from the raw text (path, `.exe` and `Module\` cut; `cmd /c`, `powershell -Command` and `bash -c` judged by what they wrap), no `>` redirect into a name, and no writing flag (`--output`, git's `-o`, `--no-index`, `--pre`, `--ext-diff`, `--textconv`, `--exec-path`, `--open-files-in-pager`, `-OutFile`). `sed` is no reader (its `w` command writes). Known limits: a name built at run time, a script file, a variable or `$var` path, a glob, an 8.3 short name, `-EncodedCommand` (the sloppy-agent limit, as for `runs.jsonl`). `change()` in `switches.js` refuses an agent itself, so a script that requires the module is refused too.
 5. **Part 1 members**: `localGate`, type `onoff`, default `on`, readers `scripts/ship/merge.js` and
    `scripts/ship/ci-merge.js`; line `local gate: on|off`. The train is not a part 1 reader: `scripts/ship/train.js`
    (line 213) throws on `prGate.ci: "github"`; the github train is #702, so the train reads the switch in a later
@@ -62,7 +62,7 @@ folder, never in the repo. Part 1 builds the registry and its first member, `loc
    the safe value. A write that fails changes nothing and exits 1.
 10. **Shown**: every command that reads a switch prints its one line: `local gate: on` or `local gate: off`. There
     is no `profile:` line precedent in `ship`, `check` or `doctor`: the print is new code in each reader (`ship`,
-    `merge`, `check`, `status` in `scripts/story/status.js`, `doctor`), through one shared helper in `switches.js`,
+    `merge`, `check`, `status` in `scripts/story/cli-status.js`, `doctor`), through one shared helper in `switches.js`,
     and `trickster switch` prints all. When `off` took effect, `merge` adds
     `local gate: off, skipped for this PR (config, workflow or risky path); the required check decides`. The
     dashboard chip is a later part.
@@ -71,7 +71,7 @@ folder, never in the repo. Part 1 builds the registry and its first member, `loc
     at its default for more than 24 h: `warning: switch <name> is <value> since <at> (<n> h; default <default>):
     trickster switch <name> --clear`. A warning never fails doctor.
 12. **Fact**: every change appends `switch-set` (`by`, `name`, `from`, `to`) to `facts.jsonl` (as `profile-set`),
-    shown by `merge` and `status`. The command prints what got looser, from the registry's `looser` text (for
+    shown by `merge` and `status` as one line, `last switch change: <name> <from> -> <to> at <time> by <who>` (`lastChange` in `switches.js`). The command prints what got looser, from the registry's `looser` text (for
     `localGate`: `the local merge gate no longer runs for config, workflow and risky-path PRs`) and the restore
     command.
 13. **Refusal texts**: usage `trickster switch: usage: trickster switch [<name> [<value>|--clear]]`; agent
@@ -117,7 +117,7 @@ this spec does not build them. Part 1 builds nothing a later part has to redo.
 
 `scripts/lib/switches.js` (new), `scripts/switch/cli.js` (new), `bin/trickster.js`, `scripts/ship/ci-merge.js`
 (`reason`, `fallback`), `scripts/ship/merge.js` (the line, the skipped line), `scripts/ship/ship.js`,
-`scripts/lanes/check.js`, `scripts/story/status.js` (the line), `scripts/checks/doctor.js` (line, warning, table
+`scripts/lanes/check.js`, `scripts/story/cli-status.js` (the line), `scripts/checks/doctor.js` (line, warning, table
 audit), `scripts/hooks/fact-guard.js` (`trustFile`, agent call, shell-write matcher),
 `scripts/install/plugin-settings.js` (`ASK`, `DENY`, `REPAIRS`), `docs/specs/one-ci-loop.md` (one line),
 `CHANGELOG.md`. Files stay under 260 lines. It changes the merge gate and the owner proof, so it runs on the risky
