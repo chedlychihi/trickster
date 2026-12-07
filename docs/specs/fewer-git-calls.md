@@ -21,3 +21,7 @@ Reuse: the existing `sourceVersion`; no new cache, no new config key.
 ## Contract
 
 A certified result still names exactly the source it ran on.
+
+## Status
+
+Built (story #744). The held read is in `scripts/lib/source.js`; a lane that went green adds one porcelain listing.
