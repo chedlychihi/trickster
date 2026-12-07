@@ -137,8 +137,10 @@ An unreadable diff, the workflow check, the secret scan, the review gate and the
   another saved pin alone and names `trickster update --workflow` (which moves it); absent or edited files are named
   and left alone. The closing line names the workflow only when it changed. Links and junctions in the workflow path
   refuse before writes. Commit workflow pin changes in a PR. This repo uses `github` since #672.
-- A run that is not required is not a gate: the merge does not wait for it, but once it ends red or cancelled it
-  blocks. Ship and merge run no lane on this route, so what only the unrequired system runs (on this repo: Windows
+- A run that is not required is not a gate: the merge does not wait for it and its result never blocks. Ship and
+  `merge <pr>` print it for the head: `green`, `red`, `cut` (the time limit), `cut (reason unknown)` or `missing`, and
+  with a `missing` the system's last finished result. The job limit is per system: the default profile's
+  `ci.minutes.linux` / `.windows`, else `prGate.ciJobMinutes`, else 30 and 60. Ship and merge run no lane on this route, so what only the unrequired system runs (on this repo: Windows
   path, process, shim and link code, some safety tests among them) can regress and merge unseen. Running `trickster
   check` on that system first is a convention nothing checks (#673).
 - On the dev channel, `publish` pushes the version commit, posts no local status and calls the same wait for that

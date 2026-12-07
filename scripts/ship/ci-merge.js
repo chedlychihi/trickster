@@ -106,6 +106,7 @@ function finalChecks(ctx, gate, repo, pr, { fallback = false } = {}) {
   const { result, required, list, why } = decideChecks(ctx, gate, repo, pr, { fallback });
   report(result, required, { repo, list });
   if (why) throw new Error(why);
+  return result;
 }
 
 /**

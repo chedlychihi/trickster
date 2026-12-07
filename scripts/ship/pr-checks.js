@@ -100,4 +100,4 @@ function runHead(ctx, repo, link) {
   return sha ? String(sha).toLowerCase() : null;
 }
 
-module.exports = { readChecks, report, refusal, waitChecks, clean, runHead };
+module.exports = { readChecks, report, refusal, waitChecks, clean, shown, runHead };

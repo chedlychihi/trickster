@@ -1,71 +1,111 @@
-// prGate.ciJobMinutes (docs/specs/ci-job-minutes.md, #751): the generated workflow's timeout-minutes is a setting.
+// The CI job time limit is a setting (docs/specs/ci-job-minutes.md, #751), per system since #699
+// (docs/specs/windows-run-result.md, values 1 to 3): config, the generated workflow and the merge gate.
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
 const { project, gitIn, PIN } = require("./helpers/project");
 const { put } = require("./helpers/ship");
 const { NAMES } = require("./helpers/ci-clock");
-const { FLOW, savedPin, flowText } = require("./helpers/ci-flow");
+const { FLOW, savedPin, setup, configured, flowText, withLine, withLimits } = require("./helpers/ci-flow");
 const { context } = require("../scripts/ship/context");
 const { validateConfig, withDefaults } = require("../scripts/lib/config");
-const { generate } = require("../scripts/install/ci-workflow");
 
-const COMMIT = "a".repeat(40);
+const slow = { timeout: 240000 };
 const errorsOf = (prGate) => validateConfig({ trickster: "1.0.0", prGate }).join("\n");
+const minutes = (value, name = "standard") => ({ profiles: { [name]: { ci: { minutes: value } } } });
 
-test("the generated workflow carries timeout-minutes 30 by default and the configured value otherwise", { timeout: 20000 }, () => {
-  assert.match(generate(COMMIT), /^    timeout-minutes: 30$/m);
-  for (const minutes of [5, 45, 120]) assert.match(generate(COMMIT, minutes), new RegExp(`^    timeout-minutes: ${minutes}$`, "m"));
-  assert.equal(generate(COMMIT, 45).replace("timeout-minutes: 45", "timeout-minutes: 30"), generate(COMMIT), "only that line differs");
-});
-
-test("the generator refuses a value outside 5 to 120", { timeout: 20000 }, () => {
-  for (const minutes of [4, 121, 1.5, "30"]) assert.throws(() => generate(COMMIT, minutes), /ciJobMinutes/, String(minutes));
-});
-
-test("config: prGate.ciJobMinutes reads as 30 and is an integer from 5 to 120", { timeout: 20000 }, () => {
-  assert.equal(withDefaults({ trickster: "1.0.0" }).prGate.ciJobMinutes, 30);
+test("config: prGate.ciJobMinutes is an integer from 5 to 120 and has no built-in default", { timeout: 20000 }, () => {
+  assert.equal(withDefaults({ trickster: "1.0.0" }).prGate.ciJobMinutes, undefined);
   for (const ciJobMinutes of [5, 120]) assert.equal(errorsOf({ ciJobMinutes }), "", String(ciJobMinutes));
   for (const ciJobMinutes of [4, 121, 1.5, "30"]) assert.match(errorsOf({ ciJobMinutes }), /prGate\.ciJobMinutes: must be an integer from 5 to 120/, String(ciJobMinutes));
 });
 
-// The merge gate: a base holding a real generated workflow, a head that may change the config key and the file.
-function gate(t, { base, baseFile = base ?? 30, head = {}, headMinutes }) {
-  const prGate = { ci: "github", requiredChecks: NAMES, ...(base && { ciJobMinutes: base }) };
+test("config: every profile's ci.minutes takes linux and windows, one or both", { timeout: 20000 }, () => {
+  for (const name of ["quick", "standard", "strict"]) {
+    for (const value of [{ linux: 5, windows: 120 }, { windows: 90 }, { linux: 20 }]) assert.equal(errorsOf(minutes(value, name)), "", `${name} ${JSON.stringify(value)}`);
+  }
+});
+
+test("config: ci.minutes refuses a bad number and an unknown system, naming the key", { timeout: 20000 }, () => {
+  for (const system of ["linux", "windows"]) {
+    for (const bad of [4, 121, 1.5, "30"]) assert.match(errorsOf(minutes({ [system]: bad })), new RegExp(`prGate\\.profiles\\.standard\\.ci\\.minutes\\.${system}`), `${system} ${bad}`);
+  }
+  assert.match(errorsOf(minutes({ macos: 30 })), /prGate\.profiles\.standard\.ci\.minutes\.macos/);
+});
+
+/** setup on a github-route project holding `extra` in prGate (and `file` as its workflow before): the workflow after */
+function written(t, extra = {}, file) {
+  const p = configured(t, { ci: "github", requiredChecks: NAMES, ...extra });
+  if (file) put(p.main, FLOW, file);
+  const done = setup(p);
+  assert.equal(done.status, 0, done.text);
+  return fs.readFileSync(p.flow, "utf8").replace(/\r\n/g, "\n");
+}
+/** the whole file is the default one with only the limit line changed */
+const limits = (text, linux, windows) => assert.equal(text, withLimits(flowText(), linux, windows));
+
+test("setup writes linux 30 and windows 60 when the project sets nothing", slow, (t) => {
+  assert.match(written(t), /^    timeout-minutes: \$\{\{ matrix\.os == 'windows-latest' && 60 \|\| 30 \}\}$/m);
+});
+
+test("setup writes a set prGate.ciJobMinutes for both systems", slow, (t) => {
+  limits(written(t, { ciJobMinutes: 45 }), 45, 45);
+});
+
+test("setup takes the default profile's value per system, before ciJobMinutes and the built-in one", slow, (t) => {
+  const profiles = { default: "strict", strict: { ci: { minutes: { windows: 90 } } }, standard: { ci: { minutes: { linux: 20, windows: 20 } } } };
+  limits(written(t, { ciJobMinutes: 45, profiles }), 45, 90);
+  limits(written(t, minutes({ linux: 20 })), 20, 60);
+});
+
+test("setup rewrites a one-number workflow with both numbers", slow, (t) => {
+  limits(written(t, {}, withLine(flowText(), 30)), 30, 60);
+});
+
+// The merge gate: a base holding a generated workflow, a head that may change the config and the file.
+function gate(t, { prGate: extra = {}, base, head, headGate }) {
+  const prGate = { ci: "github", requiredChecks: NAMES, ...extra };
   const config = { version: 1, trickster: PIN, branches: { base: "main" }, prGate };
   const p = project(t, { config: JSON.stringify(config) });
   savedPin(p.main);
-  const at = (minutes) => flowText().replace("timeout-minutes: 30", `timeout-minutes: ${minutes}`);
-  put(p.main, FLOW, at(baseFile));
+  put(p.main, FLOW, base);
   p.git("add", "-A"); p.git("commit", "-qm", "base workflow");
   p.git("update-ref", "refs/remotes/origin/main", "main");
   gitIn(p.wt, "merge", "-q", "--ff-only", "main");
-  if (head.file) put(p.wt, FLOW, at(head.file));
-  if (head.raw) put(p.wt, FLOW, head.raw);
-  if (headMinutes) put(p.wt, "trickster.config.json", JSON.stringify({ ...config, prGate: { ...prGate, ciJobMinutes: headMinutes } }));
+  if (head) put(p.wt, FLOW, head);
+  if (headGate) put(p.wt, "trickster.config.json", JSON.stringify({ ...config, prGate: { ...prGate, ...headGate } }));
   gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "head", "--allow-empty");
   const pr = { baseRefName: "main", headRefOid: gitIn(p.wt, "rev-parse", "HEAD").trim() };
   return () => require("../scripts/ship/ci-workflow").workflowCheck(context(p.wt), { config: withDefaults(config) }, pr, []);
 }
+const two = (linux, windows) => withLimits(flowText(), linux, windows);
+const one = (value) => withLine(flowText(), value);
+const DIFFERS = /differs from the generated one/;
 
-test("merge gate: the base file matches the base config's value, default or set", { timeout: 240000 }, (t) => {
-  assert.doesNotThrow(gate(t, {}));
-  assert.doesNotThrow(gate(t, { base: 45 }));
+test("merge gate: the base file matches both numbers of the base config; another number is refused", slow, (t) => {
+  assert.doesNotThrow(gate(t, { base: two(30, 60) }));
+  assert.doesNotThrow(gate(t, { prGate: { ciJobMinutes: 45, ...minutes({ windows: 90 }) }, base: two(45, 90) }));
+  assert.throws(gate(t, { base: two(30, 45) }), DIFFERS);
+  assert.throws(gate(t, { base: two(60, 30) }), DIFFERS);
+  assert.throws(gate(t, { base: one(60) }), DIFFERS);
 });
 
-test("merge gate: a base file with another value than its config is refused", { timeout: 240000 }, (t) => {
-  assert.throws(gate(t, { base: 45, baseFile: 60 }), /differs from the generated one/);
-  assert.throws(gate(t, { baseFile: 45 }), /differs from the generated one/);
+test("merge gate: a one-number base file with the base's own ciJobMinutes passes", slow, (t) => {
+  assert.doesNotThrow(gate(t, { prGate: { ciJobMinutes: 45 }, base: one(45) }));
 });
 
-test("merge gate: a PR changing the key and the file together passes; the file alone is refused", { timeout: 240000 }, (t) => {
-  assert.doesNotThrow(gate(t, { head: { file: 45 }, headMinutes: 45 }));
-  assert.throws(gate(t, { head: { file: 45 } }), /differs from the generated one/);
-  assert.throws(gate(t, { head: { file: 45 }, headMinutes: 60 }), /differs from the generated one/);
+test("merge gate: the one-number base files of 30 and 15 pass, unchanged or rewritten with both numbers", slow, (t) => {
+  for (const value of [30, 15]) {
+    assert.doesNotThrow(gate(t, { base: one(value) }), `unchanged ${value}`);
+    assert.doesNotThrow(gate(t, { base: one(value), head: two(30, 60) }), `rewritten ${value}`);
+  }
+  assert.throws(gate(t, { base: one(15), head: `${one(15)}# more\n` }), DIFFERS);
 });
 
-test("merge gate: the legacy 15-minute base file passes without a key; its head must be exact", { timeout: 240000 }, (t) => {
-  assert.doesNotThrow(gate(t, { baseFile: 15 }), "an existing project's merged workflow");
-  assert.doesNotThrow(gate(t, { baseFile: 15, head: { file: 30 } }), "the update that writes the default");
-  const legacy = flowText().replace("timeout-minutes: 30", "timeout-minutes: 15");
-  assert.throws(gate(t, { baseFile: 15, head: { raw: `${legacy}# more\n` } }), /differs from the generated one/);
+test("merge gate: a PR changing a profile's minutes and the file together passes; the file alone is refused", slow, (t) => {
+  const change = { base: two(30, 60), head: two(30, 90) };
+  assert.doesNotThrow(gate(t, { ...change, headGate: minutes({ windows: 90 }) }));
+  assert.throws(gate(t, change), DIFFERS);
+  assert.throws(gate(t, { ...change, headGate: minutes({ windows: 100 }) }), DIFFERS);
+  assert.throws(gate(t, { base: two(30, 60), head: one(30) }), DIFFERS, "a PR never goes back to one number");
 });
