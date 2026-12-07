@@ -73,7 +73,7 @@ test("the settings repair removes exactly the text rules once; the owner's rules
   const own = ["Bash(curl:*)", "Bash(git * --no-verify-docs*)", "Bash(rm -rf:*)"];
   const before = { model: "x", permissions: { allow: ["Read"], ask: ["Bash(trickster approve:*)"], deny: [...own.slice(0, 1), ...TEXT_RULES, ...KEPT_PREFIX, "Edit(**/trickster/approvals.json)", ...own.slice(1)] } };
   const after = repair(before);
-  assert.deepEqual(after.permissions.deny, [own[0], ...KEPT_PREFIX, "Edit(**/trickster/approvals.json)", ...own.slice(1)]);
+  assert.deepEqual(after.permissions.deny, [own[0], ...KEPT_PREFIX, "Edit(**/trickster/approvals.json)", ...own.slice(1), "Edit(**/trickster/switches.json)"]); // #749: the repair also adds the switches deny rule
   assert.deepEqual(after.permissions.allow, ["Read"]);
   assert.equal(after.model, "x");
   assert.deepEqual(repair(after), after, "a second run changes nothing");

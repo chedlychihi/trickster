@@ -97,6 +97,10 @@ const STALE_DENY = "Write(**/trickster/approvals.json)";
 const TEXT_DENY = new Set(["git * --no-verify*", "git commit * -n", "git commit * -n *", "*approvals.json*"]
   .flatMap((rule) => [`Bash(${rule})`, `PowerShell(${rule})`]));
 
+// #749: the owner's proof for `trickster switch`: ask on the verb (printing too, never an argument), deny a file tool's write of the state
+const SWITCH_ASK = ["Bash", "PowerShell"].flatMap((shell) => [`${shell}(trickster switch:*)`, `${shell}(trickster.cmd switch:*)`, `${shell}(node *trickster* switch*)`]);
+const SWITCH_DENY = ["Edit(**/trickster/switches.json)"];
+
 function plans(raw) {
   const extensions = Array.isArray(raw.extensions) ? raw.extensions : [];
   const facts = new Set(extensions.filter((one) => one?.kind === "fact").map((one) => one.name));
@@ -136,6 +140,15 @@ const REPAIRS = [{
     const deny = raw.permissions?.deny;
     if (!Array.isArray(deny) || !deny.some((rule) => TEXT_DENY.has(rule))) return raw;
     return { ...raw, permissions: { ...raw.permissions, deny: deny.filter((rule) => !TEXT_DENY.has(rule)) } };
+  },
+}, {
+  // #749: an install from before `trickster switch` gets its ask and deny rules
+  settings: (raw) => {
+    const ask = raw.permissions?.ask ?? [], deny = raw.permissions?.deny ?? [];
+    if (!Array.isArray(ask) || !Array.isArray(deny)) return raw;
+    const need = [SWITCH_ASK.filter((rule) => !ask.includes(rule)), SWITCH_DENY.filter((rule) => !deny.includes(rule))];
+    if (!need[0].length && !need[1].length) return raw;
+    return { ...raw, permissions: { ...raw.permissions, ask: [...ask, ...need[0]], deny: [...deny, ...need[1]] } };
   },
 }, {
   notice: (raw) => (raw.lanes || []).filter((lane) => Object.hasOwn(lane, "retry"))
@@ -188,4 +201,4 @@ const REPAIRS = [{
   },
 }];
 
-module.exports = { MIGRATIONS, REPAIRS };
+module.exports = { MIGRATIONS, REPAIRS, SWITCH_ASK, SWITCH_DENY };

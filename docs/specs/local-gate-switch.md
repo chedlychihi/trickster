@@ -191,4 +191,4 @@ profile choice itself stays as it is; moving it into the registry is not part of
 ## Status
 
 07-12: specced from the owner's Q&A (rounds 1 to 3) and the spec review; widened the same day to a registry (part 1
-now, parts 2 to 7 listed). No code and no tests yet.
+now, parts 2 to 7 listed). Tests first: 3736ad0e (55 failing). Part 1 built: `scripts/lib/switches.js`, `scripts/switch/cli.js`, `CI.route` (`reason`, `fallback`, `skipped`), the five printed lines, the doctor warning and table audit, the fact guard (`trustFile`, shell writes, the `switch` verb), `ASK`/`DENY`/`REPAIRS`. No config migration: `switches.json` is optional trust-folder state, not config. Parts 2 to 7 are not built.

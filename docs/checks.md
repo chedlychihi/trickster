@@ -40,6 +40,16 @@ Updates write the defaults and announce that `standard` selects affected local t
 `prGate.profiles.default` to `strict` restores the full definition. Part b1 stores choices and records effective
 changes as `profile-set` facts. Gates and the dashboard do not read these choices yet; current checks still apply.
 
+## Per-clone switches
+
+`trickster switch` lists the owner's switches for this clone (`localGate: on (default on)`, a `*` when not default, and
+`heavySlots` as a read-only config key); `trickster switch <name> <value>` sets one, `--clear` returns it to the default.
+They live in `<trustDir>/switches.json`, never in the repo; the proof, the ask and deny rules and the guards are those of
+the check profile command (an agent may only print). `localGate off` (default `on`): with `prGate.ci: "github"` a PR that edits
+`trickster.config.json`, `.github/**` or a risky path no longer falls back to the local merge gate; the required checks decide.
+An unreadable diff, the workflow check, the secret scan, the review gate and the dev version commit stay. Every reader prints
+`local gate: on|off`; `trickster doctor` warns after 24 h off the default. Spec: `docs/specs/local-gate-switch.md`.
+
 ## PR checks
 
 - `trickster check` plans the lanes from the files the branch changed (a lane runs when one of its `files` globs

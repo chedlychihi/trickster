@@ -225,6 +225,7 @@ function main(args, cwd = process.cwd()) {
   try { opts = options(args); ctx = context(cwd); }
   catch (error) { return require("../lib/causes").withCause(cwd, { command: "check" }, () => { throw error; }); }
   const run = (cause = {}) => {
+    console.log(require("../lib/switches").switchLine(ctx.root, "localGate"));
     ctx.cause = cause;
     cause.story = opts.story;
     return standalone(ctx, opts);

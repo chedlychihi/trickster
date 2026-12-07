@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { OWNER } = require("../../hooks/pinned");
 const { writeJson } = require("../lib/artifacts");
-const { REPAIRS } = require("../lib/migrations");
+const { REPAIRS, SWITCH_ASK, SWITCH_DENY } = require("../lib/migrations");
 const VERSION = require("../../package.json").version;
 const SETTINGS = ".claude/settings.json";
 // #383: `trickster setup` too, so only the owner widens the allow list (hook git-flags refuses it to a subagent)
@@ -14,10 +14,11 @@ const ASK = ["Bash(trickster approve:*)", "Bash(trickster.cmd approve:*)", "Powe
   "Bash(node *trickster* setup*)", "PowerShell(node *trickster* setup*)",
   // profile: the verb asks on every call (printing too); argument text is never matched, `trickster "quick"` would slip past
   "Bash(trickster profile:*)", "Bash(trickster.cmd profile:*)", "PowerShell(trickster profile:*)", "PowerShell(trickster.cmd profile:*)",
-  "Bash(node *trickster* profile*)", "PowerShell(node *trickster* profile*)"];
+  "Bash(node *trickster* profile*)", "PowerShell(node *trickster* profile*)",
+  ...SWITCH_ASK]; // switch (#749): the same, from the one list the repair also uses
 // An agent never writes approvals or profile choices itself (file tools; git-flags guards shell write targets).
 // Edit(...) covers every file-writing tool; Claude Code never matches a Write(...) rule (REPAIRS removes the old one).
-const DENY = ["Edit(**/trickster/approvals.json)", "Edit(**/trickster/profile.json)"];
+const DENY = ["Edit(**/trickster/approvals.json)", "Edit(**/trickster/profile.json)", ...SWITCH_DENY];
 // #294 trickster's own allow list, written only on the owner's yes (setup, or `setup --allow` later, also after an
 // update's offer): its CLI, the tests and the git flow in both shells, the read-only PowerShell helpers. Never an arbitrary-code
 // pattern: no `node --test *` (`--import data:` runs inline code). #383: git fetch and branch only as exact commands

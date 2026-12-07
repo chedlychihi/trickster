@@ -10,6 +10,7 @@ const { statusModel } = require("./status");
 const { statusText } = require("./status-print");
 const { writeText } = require("../lib/artifacts");
 const { readChecks } = require("../lib/check-runs");
+const { switchLine } = require("../lib/switches");
 
 const SPEC_BUDGET_MS = 2000;
 
@@ -27,6 +28,7 @@ function run(args, { store, out, err }) {
   const model = statusModel({ list, facts, view: readView(store.dir), checks, specs, config: store.config, now: store.now(), since });
   const text = statusText(model);
   if (args.includes("--json")) { out(JSON.stringify(model, null, 2)); return 0; }
+  out(switchLine(store.root, "localGate"));
   if (args.includes("--no-file")) { out(text); return 0; }
   const file = path.join(store.dir, "status.md");
   try {

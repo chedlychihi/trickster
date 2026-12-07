@@ -53,6 +53,11 @@ function refusal(command) {
   const NAMED = /runs\.jsonl|checks\.json/i;
   const WRITER = /\b(?:cp|mv|copy|move|ren|rename|rm|del|truncate|dd|install|ln|set-content|add-content|out-file|copy-item|move-item|rename-item|remove-item|clear-content|new-item)\b/i;
   if (/(?:>>?|\btee\b(?:\s+-\w+)*)\s*(?:"[^"]*|'[^']*|[^\s|;&]*)(?:runs\.jsonl|checks\.json)/i.test(joined) || joined.split(/[;|\r\n]|&&/).some((one) => NAMED.test(one) && (WRITER.test(one) || /\bsed\b.*\s(?:-[a-z]*i|--in-place)/i.test(one)))) return "the runs log and the saved checks are the check's own: a subagent never writes runs.jsonl or checks.json";
+  // #749: the owner's proof files (the profile choice and the switches) are written by their commands alone: a redirect or tee into one,
+  // a writing command or `node -e` naming one (quotes, escapes and empty $() / ${…} dropped first), is refused; reading stays allowed
+  const bare = joined.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "");
+  if (/(?:>>?|\btee\b(?:\s+-\S+)*)\s*[^\s|;&]*(?:profile|switches)\.json/i.test(bare)
+    || bare.split(/[;|\r\n]|&&/).some((one) => /(?:profile|switches)\.json/i.test(one) && (WRITER.test(one) || /\bnode\b.*\s(?:-e|-p|--eval|--print)\b/i.test(one) || /\bsed\b.*\s(?:-[a-z]*i|--in-place)/i.test(one)))) return "the profile choice and the switches are the owner's: a subagent never writes profile.json or switches.json";
   for (const raw of joined.split(/[&;|\r\n]/)) {
     const part = raw.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "");
     const found = FACT.exec(part);
@@ -66,6 +71,11 @@ function refusal(command) {
         if (words[at] === "--clear" || !words[at].startsWith("--")) { choice = words[at]; break; }
       }
       if (words.includes("--clear") || (choice && choice !== "strict")) return "only the owner chooses a profile: an agent may only print or choose strict";
+    }
+    const sw = /trickster(?:\.(?:exe|cmd|ps1|js))?\s+switch(?=\s|$)(.*)/i.exec(part);
+    if (sw) { // printing (no value) passes; a value or --clear sets
+      const words = sw[1].trim().split(/\s+/).filter(Boolean);
+      if (words.length > 1 || words[0]?.startsWith("--")) return "only the owner sets a switch: an agent may only print it";
     }
     if (/\bstory\s+retro\s+close\b/i.test(part)) return "a subagent never closes the retro's problems: only the main conversation does (#395)";
     if (/\bstory\s+(undo|restore)\b/i.test(part)) return "a subagent never undoes a move or restores the story list: only the main conversation does (#376)";
@@ -111,7 +121,7 @@ function trustFile(file, cwd, real = fs.realpathSync.native) {
     // the typed name, and the file's real name when it exists (an 8.3 short name, a case alias); a stream path throws: the typed name stays
     const names = [clean(path.basename(full))];
     try { names.push(clean(path.basename(real(full)))); } catch { /* not an existing file */ }
-    return names.find((name) => /^(profile|approvals)\.json$/.test(name)) || null;
+    return names.find((name) => /^(profile|approvals|switches)\.json$/.test(name)) || null;
   } catch { return null; }
 }
 
