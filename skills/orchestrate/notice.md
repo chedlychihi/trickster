@@ -27,7 +27,7 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
    spec and card, then a fresh `trickster:builder` from the hand-off; BLOCKED otherwise → never the same model unchanged: more
    context, a stronger model, a split or a ruling.
 2. Save the report with `story log <id> --kind report --role <agent> --verdict <verdict> "<text>"`, never a step; decisions (`--source`) and notes use their log types.
-   Must-fix findings stay in the PR. Every other finding and `Later:` line is a `story log <punch> --kind note "#<id>: <text>"` on ONE punch-list story per track
+   Must-fix and high findings stay in the PR. Every low and `Later:` line is a `story log <punch> --kind note "#<id>: <text>"` on ONE punch-list story per track
    (none yet: `story idea "Punch list: <track>" --from <id>`, then accept it within its 14 days); a finding outside the story's scope is retyped by you as `story idea "follow-up of #<id>: <text>" --from <id> --probe` (never expires, rule design-probe); a report without a probe line: `story retro log <id> --signal probe-missing --subject <role> --evidence "no probe line in <role> report"` (refused within 30 s of an agent: retry after 30 s); these ideas never block an install, release or batch and do not count in the 3 improvements. Run `trickster story orchestrate`; stale and buried items wait for the next sweep (`list.md`), never a question here. Apply `list.md`'s re-triage and the migration's "Done when" round: the orchestrator proposes lines, 4 per question, the owner confirms or edits.
 3. Built, a card job:
    - Tiny route: keep owner look/refine rounds with the same builder (message while running, else its hand-off), each
