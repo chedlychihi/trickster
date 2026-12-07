@@ -54,7 +54,7 @@ function train(t, prs, { dev = false, behind = false, base = {}, ...extra } = {}
     const story = { kind: "chore", approved: true, ...pr.story };
     const added = p.run("story", ["add", `PR ${number} change`, "--kind", story.kind, "--branch", branch]);
     if (added.status !== 0) throw new Error(`story add: ${added.stderr}`);
-    if (story.approved) p.fact(number, "approved", "reviewer");
+    if (story.approved) p.fact(number, "approved", "reviewer", { sha }); // the head it stands for (#702: `ready` reads approved at the head)
     if (story.look) p.fact(number, "look-ok", "you");
   });
   gitIn(p.wt, "checkout", "-q", "feature/x");

@@ -10,17 +10,21 @@ const { readFacts } = require("../story/facts");
 const { refOf } = require("../story/clone");
 const { gh, ghJson } = require("../lib/gh");
 const { tryMachineLock } = require("../lib/artifacts");
-const { readChecks, report, refusal, waitChecks } = require("./pr-checks");
+const { readChecks, report, refusal, waitChecks, clean } = require("./pr-checks");
+const { stands } = require("../hooks/review-settle");
 const CI = require("./ci-merge");
 const { switchLine } = require("../lib/switches");
 const { localGate, versionParent } = require("./merge-gate");
 const { devHead, tagMerge } = require("./dev-release");
 
-const PR_FIELDS = "number,state,title,body,headRefName,headRefOid,baseRefName,url,isCrossRepository,files,mergeable";
+const PR_FIELDS = "number,state,title,body,headRefName,headRefOid,baseRefName,url,isCrossRepository,files,mergeable,isDraft";
+
+/** The names a story's facts carry: its id and its clone-scoped ref */
+const refsOf = (store, story) => [String(story.id), refOf(story.id, store.clone())];
 
 /** A fact `kind` on the story (the user's Look OK: recorded by "you"; a step's text carries no author, so it proves nothing) */
 function hasFact(store, id, kind, by, { forced = true } = {}) {
-  const refs = [String(id), refOf(id, store.clone())];
+  const refs = refsOf(store, { id });
   return readFacts(store.factsFile).facts.some((one) => one.kind === kind && (!by || one.by === by) && (forced || one.via !== "forced") && refs.includes(String(one.story)));
 }
 
@@ -66,6 +70,7 @@ function testOnlyAtHead(ctx, gate, pr) {
 /** Every check `merge <pr>` makes before its gate (and a train's ready rule: `approved` too); throws the first refusal */
 function ready(ctx, gate, repo, pr, { approved = false, fallback = false } = {}) {
   openHead(pr);
+  if (/^trickster-train\//i.test(String(pr.headRefName))) throw new Error(`PR #${pr.number} is a merge train's own PR (${clean(pr.headRefName)}): the train merges it, never merge it by hand`);
   const github = gate.config.prGate.ci === "github";
   if (!github) {
     const statuses = ghJson(["api", `repos/${repo}/commits/${pr.headRefOid}/statuses`, "--paginate", "--slurp"], { cwd: ctx.root }).flat();
@@ -85,12 +90,14 @@ function ready(ctx, gate, repo, pr, { approved = false, fallback = false } = {})
   if (story && gate.config.ui?.lookStep && !hasFact(store, story.id, "look-ok", "you"))
     throw new Error(`#${story.id} needs the user's Look OK before merge (the owner records it: trickster story fact ${story.id} look-ok --by you; an agent's is refused)`);
   // risky route (#392): the security-reviewer's latest verdict at the PR head is APPROVED; none blocks as CHANGES does
-  if (story?.route?.path === "risky" && require("../story/facts").verdictAt(require("../story/facts").readFacts(store.factsFile).facts, [String(story.id), refOf(story.id, store.clone())], "security-reviewer", pr.headRefOid) !== "APPROVED")
+  if (story?.route?.path === "risky" && require("../story/facts").verdictAt(require("../story/facts").readFacts(store.factsFile).facts, refsOf(store, story), "security-reviewer", pr.headRefOid) !== "APPROVED")
     throw new Error(`risky route needs the security-reviewer's APPROVED at ${String(pr.headRefOid).slice(0, 7)}`);
   // the train merges only on an approved fact the hook, the check or the merge wrote (#715: `ready` proved the head's status and checks, so a held
   // APPROVED at this head counts now); a round-cap accept's forced one is the owner's own `trickster merge` (#84 Part 0)
-  if (approved && story && !hasFact(store, story.id, "approved", undefined, { forced: false })) settleAtHead(ctx, store, story, pr);
-  if (approved && !(story && hasFact(store, story.id, "approved", undefined, { forced: false }))) throw new Error(`PR #${pr.number}: ${story ? `#${story.id} has no approved fact` : "no story linked"}`);
+  // #702: `approved` counts at the PR's own head only (`stands`), never any approved fact of the story
+  const standing = () => Boolean(story) && stands(readFacts(store.factsFile).facts.filter((one) => refsOf(store, story).includes(String(one.story))), String(pr.headRefOid).toLowerCase());
+  if (approved && story && !standing()) settleAtHead(ctx, store, story, pr);
+  if (approved && !standing()) throw new Error(`PR #${pr.number}: ${story ? `#${story.id} has no approved fact` : "no story linked"}`);
   return { story, store, checks };
 }
 
