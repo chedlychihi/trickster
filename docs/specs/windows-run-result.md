@@ -13,8 +13,8 @@ result". Owner 07-12: smallest version, limits next to the profile's systems.
    bad number is refused, naming the key.
 2. **Workflow**: the generated job's `timeout-minutes` is per system, from the base's default profile
    (`${{ matrix.os == 'windows-latest' && <w> || <l> }}`). `setup` and `update --workflow` write it.
-3. **Judging the file**: as `ci-job-minutes.md` value 4, with both numbers; the one-number files in use today (30,
-   and the older 15) are accepted as base files until rewritten.
+3. **Judging the file**: as `ci-job-minutes.md` value 4, with both numbers. A one-number base file is accepted
+   until rewritten when its number is the base's `ciJobMinutes` (30 when unset) or the older 15.
 4. This repo's workflow file is regenerated in a follow-up PR, after this one is installed.
 5. **Result**: `ship` and `merge <pr>` print, for each not-required `trickster-ci` run of the PR's head:
    `green`, `red`, `cut` (cancelled at the time limit; any other or unreadable cancel: `cut (reason unknown)`) or
