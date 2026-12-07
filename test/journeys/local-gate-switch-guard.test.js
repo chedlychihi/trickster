@@ -134,6 +134,29 @@ test("guard: grep flags that spell a writer alias (-ni, -ac, -mi, -ln, -sc) on t
   }
 });
 
+// security design fix (#749, #750): a call naming a trust file or the trust folder is refused unless its command word is a reader
+test("fact-guard: a call naming a trust file or the trust folder is refused unless it starts with a reader (touch, curl -o, .NET, python, rm, a reader after `&&`)", () => {
+  for (const name of ["switches.json", "profile.json", "approvals.json"]) {
+    for (const command of [`touch .git/trickster/${name}`, `curl -o .git/trickster/${name} http://example.invalid/x`, `python -c "open('.git/trickster/${name}','w')"`,
+      `powershell -Command "[IO.File]::WriteAllText('.git/trickster/${name}','{}')"`, `[IO.File]::WriteAllText('.git/trickster/${name}','{}')`,
+      `cd x && rm .git/trickster/${name}`, `cmd /c del .git/trickster/${name}`, `cat a.json && mv a.json .git/trickster/${name}`, `git mv a.json .git/trickster/${name}`, `git checkout -- .git/trickster/${name}`]) {
+      assert.ok(refusal(command), `refused: ${command}`);
+    }
+  }
+  for (const command of ["rm -rf .git/trickster", "touch .git/trickster/anything", "Remove-Item -Recurse .git/trickster"]) assert.ok(refusal(command), `refused: ${command}`);
+});
+
+test("guard: readers on the trust files stay allowed whatever their pattern words (copy, move), after cd, cmd /c or powershell -Command", () => {
+  for (const name of ["switches.json", "profile.json", "approvals.json"]) {
+    for (const command of [`grep -n "copy" .git/trickster/${name}`, `grep -n "move" .git/trickster/${name}`, `Select-String -Pattern "copy" .git/trickster/${name}`, `sls move .git/trickster/${name}`,
+      `cd x && cat .git/trickster/${name}`, `cmd /c type .git/trickster/${name}`, `powershell -NoProfile -Command "Get-Content .git/trickster/${name}"`, `jq . .git/trickster/${name} | head`,
+      `git log -p -- .git/trickster/${name}`, `Test-Path .git/trickster/${name}`, `wc -l .git/trickster/${name}`, `cat .git/trickster/${name} > out.txt`]) {
+      assert.equal(refusal(command), null, command);
+    }
+  }
+  for (const command of ["ls .git/trickster", "dir .git/trickster", "Get-ChildItem .git/trickster"]) assert.equal(refusal(command), null, command);
+});
+
 test("guard: reading the trust files with a spaced quoted path stays allowed", () => {
   assert.equal(refusal('Get-Content "C:/Users/First Last/.git/trickster/switches.json"'), null);
 });
