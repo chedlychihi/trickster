@@ -34,10 +34,9 @@ test("spec-reviewer: a risky card's spec carries a threat-model line, written at
 
 const doc = (...file) => fs.readFileSync(path.join(__dirname, "..", ...file), "utf8").replace(/\s+/g, " ");
 
-test("notice.md: step 2 sends lows to one punch-list story per track, not one idea each", T, () => {
+test("notice.md: step 2 keeps must-fix and high findings in the PR and sends only lows to one punch-list story per track", T, () => {
   const notice = doc("skills", "orchestrate", "notice.md");
-  assert.match(notice, /ONE punch-list story per track/);
-  assert.doesNotMatch(notice, /File each other finding/);
+  assert.match(notice, /Must-fix and high findings stay in the PR\. Every low and `Later:` line is [^.]*ONE punch-list story per track/);
 });
 
 test("card-reviewer: an unmet bullet, a target difference and route up stay blocking", T, () => {
