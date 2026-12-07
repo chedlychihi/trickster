@@ -6,7 +6,7 @@ const { reviewing, routeOf } = require("./review-hook");
 /** the PR's story (added once on `branch` unless the fixture has one: `add: false`) routed normal, its head `sha` approved by the security-reviewer; call it again after a new head */
 function secured(p, { branch = "feature/x", sha = p.sha, add = !p.secured } = {}) {
   reviewing(p);
-  if (add) assert.equal(p.run("story", ["add", "A change", "--kind", "chore", "--branch", branch]).status, 0);
+  if (add) assert.equal(p.run("story", ["add", "A change", "--kind", "chore", "--branch", branch], { cwd: p.main }).status, 0);
   p.secured = true;
   routeOf(p, 1, "normal");
   p.review("security-reviewer", { story: 1, branch, verdict: "APPROVED", sha });

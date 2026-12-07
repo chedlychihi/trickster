@@ -9,6 +9,7 @@ const { gating } = require("../helpers/merge-gate");
 const { hosted, GITHUB } = require("../helpers/ci-hosted");
 const { read } = require("../helpers/ship");
 const { saveCopy } = require("../helpers/project");
+const { secured } = require("../helpers/secured"); // #677: a risky path is strict, it needs a security APPROVED
 const { switchProject, seedState, OFF, cli, ghEnv } = require("../helpers/switch");
 
 const T = { timeout: 240000 };
@@ -63,6 +64,7 @@ test("merge prints `local gate: off` once, and the skipped line once when off to
   const p = hosted(t, { files: {} });
   p.commit("trickster.config.json", config(p));
   p.sha = p.open();
+  secured(p);
   seedState(p.trust, OFF());
   const done = p.merge();
   assert.equal(lines(say(done), "off"), 1, say(done));
