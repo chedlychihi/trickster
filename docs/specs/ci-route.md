@@ -20,7 +20,8 @@ recommended); spec review round 1 (10 findings) and the security spec pass (18) 
 2. **local**: unchanged. `ship` runs the local check and posts the `prGate.status` status; `merge` runs `localGate`;
    the check reading stays immediate (no wait). Neither generated name is listed, so neither blocks; a red check of another workflow refuses (`required-ci-run.md`, A6).
 3. **github, ship**: no test lane runs. Ship calls `cheapGates` (the secret scan, the tests-first check; the secret
-   scan stays before the push), the PR body check and the protected-branch check, then pushes and opens the PR. It
+   scan stays before the push), the PR body check, the protected-branch check and the new-doc-problems audit of the
+   changed files (#748), then pushes and opens the PR. It
    posts no `prGate.status` status. (The dashboard already shows the PR's checks first: no change there.)
 4. **github, merge**: the base's config decides the route, never the PR's branch.
    - `ready()` skips the `prGate.status` test; every other check of today stays. Green means: a required name is
