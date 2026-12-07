@@ -18,8 +18,8 @@ After this the failed files run first, and alone when nothing changed.
    error), the failure report hit no size cap or read cut, and every failed file is one of the lane's test paths. A
    red in the failed-first part is not complete; a red rerun of only the recorded files stays complete. Any doubt:
    not complete, and the whole lane runs, failed files first.
-5. Only `check` and `ship` read and write records. The merge gate, `--all` (whatever `releaseRunsAll` says),
-   `--no-post` and forced lanes do neither. In a per-file cache lane the order is the failed files, then the other
+5. Only `check` and `ship` read and write records. The merge gate, `--all` (whatever `releaseRunsAll` says) and
+   `--no-post` do neither. A forced lane takes the record's order only: it runs every file and writes nothing. In a per-file cache lane the order is the failed files, then the other
    files to run; files are saved green only when both parts are green.
 6. A recorded file that is gone is dropped; no file left, a lane that is not `node --test`, or an unreadable record:
    the whole lane, as today. A green lane removes its record.
@@ -41,6 +41,15 @@ of `runLane` not meant to change: `ship/merge-gate.js`, `codex/collect.js`.
 - Only the order (never skip files): simpler, but a flaky red still costs the whole lane.
 - Skip by the import map: needs #677; later.
 
+## Design probe
+
+Uncovered: a second worktree of the clone with other content reads the record; the fingerprint differs, so
+  nothing is skipped.
+General form: the record is per lane, for any `node --test` lane of any project.
+Wins: a flaky red costs its files only; a real red shows again first.
+Cost: one more file in the trust folder and a two-part run.
+Changeability: other test runners can write the same record later.
+
 ## Rollout
 
 A new file in the trust folder, no config key, no migration. Deleting the record gives today's behaviour.
@@ -60,15 +69,6 @@ unchanged content runs only them; an unchanged rerun after a failed-first red ru
 capped failure report and a failure from a non-lane file all rerun the whole lane; an edit outside the lane's globs
 counts as changed; a record from another content is not complete; a deleted file is dropped; a non-node lane is
 unchanged; `--all`, `--no-post` and the merge gate ignore the record.
-
-## Design probe
-
-Uncovered: a second worktree of the clone with other content reads the record; the fingerprint differs, so
-  nothing is skipped.
-General form: the record is per lane, for any `node --test` lane of any project.
-Wins: a flaky red costs its files only; a real red shows again first.
-Cost: one more file in the trust folder and a two-part run.
-Changeability: other test runners can write the same record later.
 
 ## Status
 

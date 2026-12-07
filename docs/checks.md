@@ -60,6 +60,10 @@ An unreadable diff, the workflow check, the secret scan, the review gate and the
 - `trickster check` plans the lanes from the files the branch changed (a lane runs when one of its `files` globs
   matches), runs them one attempt each under a timeout that kills the process tree, and prints each lane's result.
   `--lane <name>` runs one lane; `--all` runs every lane without the cache; `--light` is the shipping check.
+- A red `node --test <files>` lane records its failed files in the trust folder (`rerun-failed.json`). The next check
+  or ship runs them first, and alone when nothing in the repository changed and the recorded run was complete. The
+  merge gate, `--all` and `--no-post` ignore the record; a forced lane only takes its order. Spec:
+  `docs/specs/rerun-failed-tests.md`.
 - On the local route, each green lane on a clean checkout is saved in this clone's `checks.json`, even when another lane fails. Check,
   ship and the merge gate reuse the newest retained green matching that lane's full entry, files, package manifests,
   `trickster.config.json`, `.github/**`,
