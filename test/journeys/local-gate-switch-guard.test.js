@@ -1,0 +1,115 @@
+// #749 part 1 (docs/specs/local-gate-switch.md, value 4; Test plan rows 12, 13): switches.json is a trust file like profile.json:
+// the file tools (Write, Edit) are refused for every caller and every spelling of the name, and a subagent's shell call that writes
+// switches.json or profile.json, or sets a switch, is refused by hook fact-guard (the shell hole of the profile file is closed too).
+// Choices of these tests (the spec leaves them): the file-tool refusal text is the profile file's, `Blocked: <name> skips git hooks or
+// writes a trust file`; the shell refusal is `refusal(command)` of scripts/hooks/fact-guard.js (any text, null = allowed).
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { ROOT } = require("../helpers/project");
+const { switchProject } = require("../helpers/switch");
+
+const T = { timeout: 180000 };
+const GUARD = path.join(ROOT, "scripts", "hooks", "fact-guard.js");
+const { trustFile, refusal } = require(GUARD);
+const guard = (tool_name, file_path, cwd, agent) => spawnSync(process.execPath, [GUARD], { cwd, encoding: "utf8", windowsHide: true, timeout: 30000,
+  input: JSON.stringify({ cwd, tool_name, tool_input: { file_path }, ...(agent ? { agent_id: "builder" } : {}) }) });
+// cwd: a folder with no trickster.config.json, so an allowed call is logged nowhere (never in this repository's own state)
+const shell = (command, cwd, agent = true) => spawnSync(process.execPath, [GUARD], { cwd, encoding: "utf8", windowsHide: true, timeout: 30000, env: { ...process.env, CLAUDE_PROJECT_DIR: cwd },
+  input: JSON.stringify({ tool_name: "Bash", tool_input: { command }, ...(agent ? { agent_id: "builder" } : {}) }) });
+
+// --- row 12: the file tools --------------------------------------------------------------------------------------------
+test("fact-guard: a Write or Edit of the trust folder's switches.json is refused for every caller, from a worktree too", T, (t) => {
+  const p = switchProject(t);
+  const file = path.join(p.trust, "switches.json");
+  for (const tool of ["Write", "Edit"]) for (const agent of [false, true]) {
+    for (const [name, cwd] of [[file, p.wt], [file, p.main], [file.replace(/\\/g, "/"), p.wt], [`${p.trust}${path.sep}.${path.sep}switches.json`, p.wt]]) {
+      const done = guard(tool, name, cwd, agent);
+      assert.equal(done.status, 2, `${tool}${agent ? " (subagent)" : ""} ${name}: ${done.stderr}`);
+      assert.match(done.stderr, /Blocked: .*switches\.json skips git hooks or writes a trust file/i);
+    }
+  }
+  assert.equal(p.saved(), null);
+});
+
+test("fact-guard: switches.json in another case, with an NTFS stream or a trailing dot or space is refused like the plain name", T, (t) => {
+  const p = switchProject(t);
+  for (const name of ["Switches.json", "SWITCHES.JSON", "switches.json::$DATA", "switches.json:stream", "switches.json.", "switches.json ", "switches.json::$DATA."]) {
+    for (const agent of [false, true]) {
+      const done = guard("Write", path.join(p.trust, name), p.wt, agent);
+      assert.equal(done.status, 2, `${agent ? "subagent " : ""}${JSON.stringify(name)}: ${done.stderr}`);
+    }
+  }
+});
+
+test("trustFile names switches.json, in any case, as an alias whose real name it is, and never a file outside the trust folder", T, (t) => {
+  const p = switchProject(t);
+  assert.equal(trustFile(path.join(p.trust, "switches.json"), p.wt), "switches.json");
+  assert.equal(trustFile(path.join(p.trust, "SwItChEs.JSON"), p.wt), "switches.json");
+  assert.equal(trustFile(path.join(p.trust, "SWITCH~1.JSO"), p.wt, () => path.join(p.trust, "switches.json")), "switches.json", "an 8.3 alias (injected realpath)");
+  assert.equal(trustFile(path.join(p.wt, "switches.json"), p.wt), null, "a file named like it outside the trust folder");
+  assert.equal(trustFile(path.join(p.trust, "switches.json.bak"), p.wt), null);
+});
+
+test("fact-guard: a Write of another file named switches.json, outside the trust folder, is allowed", T, (t) => {
+  const p = switchProject(t);
+  for (const file of [path.join(p.wt, "switches.json"), path.join(p.main, "docs", "switches.json"), path.join(p.state, "switches.json")]) {
+    for (const agent of [false, true]) assert.equal(guard("Write", file, p.wt, agent).status, 0, `${agent ? "subagent " : ""}${file}`);
+  }
+});
+
+test("fact-guard: a real 8.3 short name of switches.json in the trust folder is refused (only where short names exist)", T, (t) => {
+  const p = switchProject(t);
+  if (process.platform !== "win32") return t.skip("8.3 short names exist on Windows only");
+  p.seed({});
+  const listing = spawnSync("cmd", ["/c", "dir", "/x", p.trust], { encoding: "utf8", windowsHide: true, timeout: 30000 }).stdout || "";
+  const line = listing.split(/\r?\n/).find((one) => one.toLowerCase().endsWith(" switches.json"));
+  const found = line && /\s([^\s]+~\d[^\s]*)\s+\S+$/.exec(line);
+  if (!found) return t.skip("this volume creates no 8.3 short names (dir /x lists none)");
+  assert.equal(guard("Write", path.join(p.trust, found[1]), p.wt, false).status, 2);
+});
+
+// --- row 13: the shell ---------------------------------------------------------------------------------------------------
+const writes = (name) => [
+  `node -e "require('fs').writeFileSync('.git/trickster/${name}','{}')"`, `echo {} > .git/trickster/${name}`, `echo {} >> .git/trickster/${name}`,
+  `echo {} | tee .git/trickster/${name}`, `Set-Content .git/trickster/${name} '{}'`, `cp other.json .git/trickster/${name}`, `mv other.json .git/trickster/${name}`,
+  `echo {} > ".git/trickster/${name.replace(/^(\w{2})/, '$1""')}"`, `echo {} > .git/trickster/${name.replace(/^(\w)/, "'$1'")}`,
+  `echo {} > .git/trickster/${name.replace(".json", "$().json")}`, `echo {} > .git/trickster/${name.replace(".json", "${X}.json")}`,
+];
+test("fact-guard: a subagent's shell call that writes switches.json (node -e, >, >>, tee, Set-Content, cp, mv, a quoted or an expanded name) is refused", T, () => {
+  for (const command of writes("switches.json")) assert.ok(refusal(command), `refused: ${command}`);
+});
+
+test("fact-guard: a subagent's shell call that writes the profile file the same ways is refused (the gap of today)", T, () => {
+  for (const command of writes("profile.json")) assert.ok(refusal(command), `refused: ${command}`);
+});
+
+test("fact-guard: a subagent's `trickster switch <name> <value>` or --clear is refused in every launcher form; printing passes", T, () => {
+  for (const command of ["trickster switch localGate off", "trickster switch localGate on", "trickster switch localGate --clear", "trickster.cmd switch localGate off",
+    "node .trickster/pkg/v1/bin/trickster.js switch localGate off", "trickster 'switch' localGate off", "trickster switch \"localGate\" --clear"]) {
+    assert.ok(refusal(command), `refused: ${command}`);
+  }
+  for (const command of ["trickster switch", "trickster switch localGate", "trickster.cmd switch", "node .trickster/pkg/v1/bin/trickster.js switch localGate"]) {
+    assert.equal(refusal(command), null, `allowed: ${command}`);
+  }
+});
+
+test("fact-guard: through the hook, a subagent's write of switches.json exits 2 and the main conversation's call is not this hook's to refuse", T, (t) => {
+  const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "ünï hook "));
+  t.after(() => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } catch { /* left in temp */ } });
+  const command = "echo {} > .git/trickster/switches.json";
+  const agent = shell(command, dir);
+  assert.equal(agent.status, 2, agent.stderr);
+  assert.match(agent.stderr, /Blocked/);
+  assert.equal(shell("trickster switch localGate off", dir).status, 2);
+  assert.equal(shell(command, dir, false).status, 0);
+});
+
+test("guard: reading switches.json or the profile file, or a harmless command that mentions them, stays allowed to a subagent", T, () => {
+  for (const command of ["cat .git/trickster/switches.json", "Get-Content .git/trickster/switches.json", "cat .git/trickster/profile.json",
+    "echo \"never write switches.json by hand\"", "git commit -m \"write switches.json notes\""]) {
+    assert.equal(refusal(command), null, command);
+  }
+});

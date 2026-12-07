@@ -20,9 +20,9 @@ test("denyRules keeps the prefix rules and the guarded-branch pushes, and no tex
   for (const rule of TEXT_RULES) assert.ok(!rules.includes(rule), `removed: ${rule}`);
 });
 
-test("the settings deny rules are the Edit rules for approvals.json and the check profile's profile.json (#641)", () => {
+test("the settings deny rules are the Edit rules for approvals.json, the check profile's profile.json (#641) and the switches' switches.json (#749)", () => {
   const { DENY } = require(path.join(ROOT, "scripts", "install", "plugin-settings"));
-  assert.deepEqual(DENY, ["Edit(**/trickster/approvals.json)", "Edit(**/trickster/profile.json)"]);
+  assert.deepEqual(DENY, ["Edit(**/trickster/approvals.json)", "Edit(**/trickster/profile.json)", "Edit(**/trickster/switches.json)"]);
 });
 
 // #641 (docs/specs/check-profiles.md, "Owner proof", security round 2): Claude Code's Allow prompt is the owner's proof of a
