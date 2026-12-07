@@ -2,6 +2,7 @@
 // (test/helpers/merge-train.js) with prGate.ci "github", the generated workflow on the base, the saved pin, a fast clock for
 // the CI wait, and the fake gh's train hooks (test/helpers/fake-gh-train.js). Members are PRs 1..N, so the first train PR is
 // #N+1. `p.pushes()` is every push the remote received (a pre-receive hook), `p.trainRefs()` the train branches on it.
+const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { train } = require("./merge-train");
@@ -14,6 +15,10 @@ const T = { timeout: 300000 };
 const ZERO = "0".repeat(40);
 const say = (run) => `${run.stdout}\n${run.stderr}`;
 const needs = (run) => say(run).split(/\r?\n/).filter((line) => /Needs you/.test(line));
+
+const merged = (p) => p.facts("merged").map((one) => one.data.pr).sort();
+// a branch that holds a member's own head is the member's (a PR from a trickster-train/* head): the train never deletes it
+const gone = (p) => { assert.deepEqual(p.trainRefs().filter((ref) => !p.heads.includes(p.remoteGit("rev-parse", ref))), [], "no train branch of ours left"); assert.ok(!fs.existsSync(p.stateFile), "the state file is gone"); };
 
 function gtrain(t, prs, { prGate = GITHUB, on, base = {}, ...opts } = {}) {
   const p = train(t, prs, { prGate, base: { ...flowFiles(), ...base }, ...opts });
@@ -58,4 +63,4 @@ for (const line of fs.readFileSync(0, "utf8").split("\\n").filter(Boolean)) {
   return p;
 }
 
-module.exports = { gtrain, GITHUB, NAMES, T, ZERO, say, needs };
+module.exports = { gtrain, GITHUB, NAMES, T, ZERO, say, needs, merged, gone };
