@@ -44,6 +44,7 @@ test("a check saves the same lane keys as a fresh read of the unchanged tree", {
 for (const [change, script] of [
   ["a lane file is edited", "require('node:fs').appendFileSync('A/input.txt', ' edited');"],
   ["a new file lands in the lane folder", "require('node:fs').writeFileSync('A/new.txt', 'x');"],
+  ["a new lane file is committed", "require('node:fs').writeFileSync('A/new.txt', 'x'); for (const args of [['add', '-A'], ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'mid']]) require('node:child_process').execFileSync('git', args);"],
 ]) test(`a check refuses and saves no green when ${change} while it runs`, { timeout: 240000 }, (t) => {
   const p = fixture(t, { lanes: [{ name: "A", command: 'node "A.js"', files: ["A/**"], cache: true }], fallbackLane: "A" });
   seed(p);
