@@ -20,6 +20,9 @@ const ALLOW = [
   { sentence: "the main conversation hands out work and reviews; it doesn't build, except a direct-path change (skill orchestrate)",
     files: ["rules/workflow.md", "rules/workflow-block.md"],
     reason: "the block is the part `CLAUDE.md` carries; it must read the same as the rule" },
+  { sentence: "a bug a normal use or a sloppy agent hits, a security hole, a false claim, or a test that proves nothing (each a must-fix)",
+    files: ["card", "isolation", "security"].map((name) => `agents/${name}-reviewer.md`),
+    reason: "#747: each reviewer is a stand-alone prompt and must hold the verdict rule itself" },
 ];
 const REPORT_EXEMPT = { "explore-cheap.md": "read-only (Read, Grep, Glob; no hand-off file): keeps its file:line list at 30 lines at most" };
 

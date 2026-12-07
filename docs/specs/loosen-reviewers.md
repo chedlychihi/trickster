@@ -5,7 +5,9 @@ Review rounds cost more than CI: reviewers block on lows, adversarial constructi
 bug class restarts every review (#749 took 6 rounds, #703 about 8). Reviewer texts only: hooks, the round cap, the
 verdict line and `skills/orchestrate` are unchanged.
 
-## Spec values (owner answers, 07-12)
+## Spec values
+
+The owner's answers of 07-12.
 
 1. **Verdict**: CHANGES only for what the diff adds: a bug a normal use or a sloppy agent hits, a security hole, a
    false claim, or a test that proves nothing. Adversarial constructions and spec wording are lows; only lows is
