@@ -26,6 +26,8 @@
 //    file_path naming .git/config (or .git\config) is refused, the content is never read.
 // #420 Part 1: a subagent's write to runs.jsonl or checks.json is refused (a redirect, tee, a copy or move, a writing cmdlet, sed -i). Known limits: a
 //    variable holding the path, `node -e`, a .NET call, and the Write and Edit tools; the merge gate re-runs the base's lanes, so a forged green costs a review round.
+// #749: a call naming profile.json, approvals.json, switches.json or .git/trickster is refused unless a reader (cat, grep, Get-Content ...) starts it; known limits: a
+//    name built at run time, a script file or a variable holding the path (the sloppy-agent limit, as for runs.jsonl).
 // Anything else passes and a failure never blocks. Tests: test/journeys/story-facts-by-tool.test.js.
 const fs = require("node:fs");
 const { loadConfig } = require("../lib/config");
@@ -53,11 +55,9 @@ function refusal(command) {
   const NAMED = /runs\.jsonl|checks\.json/i;
   const WRITER = /(?<![-\w])(?:cp|mv|copy|move|ren|rename|rm|del|truncate|dd|install|ln|set-content|add-content|out-file|copy-item|move-item|rename-item|remove-item|clear-content|new-item|sc|ac|ni|mi|cpi|xcopy|robocopy)\b/i;
   if (/(?:>>?|\btee\b(?:\s+-\w+)*)\s*(?:"[^"]*|'[^']*|[^\s|;&]*)(?:runs\.jsonl|checks\.json)/i.test(joined) || joined.split(/[;|\r\n]|&&/).some((one) => NAMED.test(one) && (WRITER.test(one) || /\bsed\b.*\s(?:-[a-z]*i|--in-place)/i.test(one)))) return "the runs log and the saved checks are the check's own: a subagent never writes runs.jsonl or checks.json";
-  // #749: the owner's proof files (the profile choice and the switches) are written by their commands alone: a redirect or tee into one,
-  // a writing command or `node -e` naming one (quotes, escapes and empty $() / ${…} dropped first), is refused; reading stays allowed
-  const bare = joined.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "");
-  if (/(?:>\|?|\btee(?:-object)?\b)[^|;&\r\n]*(?:profile|switches|approvals)\.json/i.test(bare)
-    || bare.split(/[;|\r\n]|&&/).some((one) => /(?:profile|switches|approvals)\.json/i.test(one) && (WRITER.test(one) || /\b(?:perl\b.*\s-\w*i|awk\b.*\s-i\s+inplace)/i.test(one) || /\bnode\b.*\s(?:-e|-p|--eval|--print)\b/i.test(one) || /\bsed\b.*\s(?:-[a-z]*i|--in-place)/i.test(one)))) return "the profile choice, the approvals and the switches are the owner's: a subagent never writes profile.json, approvals.json or switches.json";
+  // #749, #750: the owner's proof files and the trust folder: a call naming one needs a reader first (scripts/hooks/trust-guard.js)
+  const trust = require("./trust-guard").refusal(joined);
+  if (trust) return trust;
   for (const raw of joined.split(/[&;|\r\n]/)) {
     const part = raw.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "");
     const found = FACT.exec(part);

@@ -30,7 +30,7 @@ folder, never in the repo. Part 1 builds the registry and its first member, `loc
    logged window makes the command refuse, even the owner's, mid-orchestration; the refusal tells the owner to run it from their own
    terminal tab. A main-conversation shell write of the file is not gated, as for `profile.json`: the owner's proof is the Allow tap on the verb. `fact-guard` (`scripts/hooks/fact-guard.js`) refuses the same
    call and names `switches.json` a trust file for Write and Edit (`trustFile`), with the same canonical-name rules
-   (case, 8.3 names, NTFS streams, trailing dots). The same matcher also names `approvals.json`. The shell hole is closed too: today the guard checks the
+   (case, 8.3 names, NTFS streams, trailing dots). The shell guard is an allow-list (`scripts/hooks/trust-guard.js`): a subagent's call naming `switches.json`, `profile.json`, `approvals.json` or the trust folder `.git/trickster` is refused unless each part naming one starts with a reader (cat, type, Get-Content, grep, rg, jq, ls, dir, Select-String, head, tail, wc, Test-Path, `git diff|log|show|status`, echo), with the command word read from the raw text (path, `.exe` and `Module\` cut), and no redirect or tee goes into one. Known limits: a name built at run time, a script file (the sloppy-agent limit, as for `runs.jsonl`). The shell hole is closed too: today the guard checks the
    `trickster profile` verb only, so `node -e`, a redirect (`>`, `>>`, `tee`), `Set-Content`, `cp`, `mv` or a quoted
    or expanded form that writes `switches.json` or the profile file passes. The guard also refuses a subagent's
    shell call that names either file as a write target, in every form above (one matcher built from the table's
