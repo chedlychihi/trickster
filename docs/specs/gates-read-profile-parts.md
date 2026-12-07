@@ -197,3 +197,6 @@ The rows of every part after 1a: `docs/specs/gates-read-profile-tests.md`.
 
 06-12: specced with the main file; spec review 1 applied (A2 c to e, A7's two save sites, A8's clock, A9's
 example, parts 2a and 2b). Nothing built. Next: part 1a (main file).
+
+07-12: part 2a tests first: `test/unit/import-map.test.js` (commit "Tests first: #677 part 2a, the import map
+(failing)"). Next: part 2a's code.
