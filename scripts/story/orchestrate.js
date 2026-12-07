@@ -134,7 +134,10 @@ function awayLines(store, from, { env = process.env, cwd = process.cwd() } = {})
     ...(item.steps || []).filter((step) => step.type === "question" && !step.done && since(step.addedAt)),
     ...(item.log || []).filter((entry) => (entry.type === "proposal" || entry.kind === "later") && since(entry.at)),
   ].map((one) => `${name(item.id)}: ${cut(one.text, 120)}`)));
-  section("New failures:", [...of(["red", "codex-red"]).map((one) => name(one.id)), ...processWarnings({ facts: recent, now: store.now() })]);
+  const runs = require("../lib/runs").read(path.join(store.dir, "runs.jsonl")).filter((run) => ["check", "ship"].includes(run.kind));
+  const redRuns = [...new Map(runs.map((run) => [run.branch, run])).values()].filter((run) => run.status === "red" && since(run.at))
+    .map((run) => `${run.kind} red on ${run.branch}: ${cut(run.red?.[0]?.test || run.reason || "red", 120)}`);
+  section("New failures:", [...of(["red", "codex-red"]).map((one) => name(one.id)), ...redRuns, ...processWarnings({ facts: recent, now: store.now() })]);
   return lines.length ? ["While you were away:", ...lines] : ["Nothing happened while you were away."];
 }
 
