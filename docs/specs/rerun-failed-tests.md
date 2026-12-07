@@ -73,3 +73,5 @@ Changeability: other test runners can write the same record later.
 ## Status
 
 Owner Q&A 07-12; spec review 07-12, its five findings taken. Next: tests first, after #744 is on main.
+
+tests first: eb55b1ea (`test/unit/rerun-failed.test.js`).
