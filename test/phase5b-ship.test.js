@@ -186,7 +186,8 @@ test("two ships at once: two branches' local checks run together, both ship", { 
     t.after(() => { if (child.exitCode === null) child.kill(); });
     return new Promise((resolve, reject) => { child.on("error", reject); child.on("close", (code) => resolve({ code, output })); });
   };
-  const [x, y] = await Promise.all([start(p.wt, p.env), start(other, { ...p.env, FAKE_GH_FILE: path.join(p.dir, "github-y.json") })]);
+  const env = require("./helpers/slot-machine").freeEnv(p.env); // the overlap needs 2 slots: a loaded runner gives 1
+  const [x, y] = await Promise.all([start(p.wt, env), start(other, { ...env, FAKE_GH_FILE: path.join(p.dir, "github-y.json") })]);
   assert.equal(x.code, 0, x.output); assert.equal(y.code, 0, y.output);
   assert.equal(read(p.file)[0].headRefName, "feature/x"); assert.equal(read(path.join(p.dir, "github-y.json"))[0].headRefName, "feature/y");
 });
