@@ -64,4 +64,4 @@ Changeability: both limits are settings.
 
 ## Status
 
-Owner Q&A and spec review 07-12. Next: tests first.
+Owner Q&A and spec review 07-12. Tests first: written (the branch's "Tests first: #699" commit). Next: build.

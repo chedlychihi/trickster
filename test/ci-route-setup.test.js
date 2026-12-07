@@ -8,7 +8,7 @@ const path = require("node:path");
 const { PIN, ROOT } = require("./helpers/project");
 const { NAMES } = require("./helpers/ci-clock");
 const { OWNER } = require("../hooks/pinned");
-const { FLOW, trickster, publicEnv, cli, setup, configured } = require("./helpers/ci-flow");
+const { FLOW, trickster, publicEnv, cli, setup, configured, withLimits } = require("./helpers/ci-flow");
 
 const slow = { timeout: 240000 };
 const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
@@ -29,7 +29,7 @@ test("setup writes the trickster-ci workflow: one check job on both systems, PR,
   assert.match(yml, /os:\s*\[\s*ubuntu-latest\s*,\s*windows-latest\s*\]/);
   assert.match(yml, /runs-on:\s*\$\{\{\s*matrix\.os\s*\}\}/);
   for (const trigger of ["pull_request", "workflow_dispatch", "schedule"]) assert.match(yml, new RegExp(`^\\s+${trigger}:`, "m"), trigger);
-  assert.match(yml, /timeout-minutes:\s*30\b/);
+  assert.match(yml, /timeout-minutes:\s*\$\{\{ matrix\.os == 'windows-latest' && 60 \|\| 30 \}\}/);
   assert.match(yml, /group:\s*trickster-ci-\$\{\{\s*github\.ref\s*\}\}\s*\n\s*cancel-in-progress:\s*true/);
   assert.match(yml, /node-version:\s*["']?22["']?/);
 });
@@ -253,7 +253,7 @@ test("restoring a rewritten CRLF workflow preserves its original checkout bytes"
   assert.deepEqual(fs.readFileSync(p.flow), before);
 });
 test("update keeps a configured prGate.ciJobMinutes when it rewrites the pin (#751)", slow, (t) => {
-  const p = aged(t), c = read(p.config), at = (s) => s.replace("timeout-minutes: 30", "timeout-minutes: 45");
+  const p = aged(t), c = read(p.config), at = (s) => withLimits(s, 45, 45);
   fs.writeFileSync(p.flow, at(p.stale));
   require("../scripts/install/ci-file").update(p.main, { ...c, prGate: { ...c.prGate, ciJobMinutes: 45 } }, () => {}).save(p.commit);
   assert.equal(fs.readFileSync(p.flow, "utf8"), at(p.fresh));
