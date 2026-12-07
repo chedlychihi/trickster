@@ -9,9 +9,8 @@ verdict line are unchanged.
 
 The owner's answers of 07-12.
 
-1. **Verdict**: CHANGES only for what the diff adds: a bug a normal use or a sloppy agent hits, a security hole, a
-   false claim, or a test that proves nothing. Adversarial constructions and spec wording are lows; only lows is
-   APPROVED.
+1. **Verdict**: two buckets, blocking and low, defined once in rule `review-buckets` (`rules/review-buckets.md`).
+   Only a blocking finding is CHANGES; only lows is APPROVED.
 2. **Lows**: ONE punch-list story per track, linked to the merged stories, done together when the track closes.
 3. **Repeated bug class**: a `Design fix:` at round 2.
 4. **Threat model**: a risky card's spec carries a line naming who the gate defends against and the bug classes to
@@ -19,11 +18,11 @@ The owner's answers of 07-12.
 
 ## Test plan
 
-- Each verdict reviewer (card, security, isolation) states value 1 and that only lows is APPROVED.
+- The rule holds both buckets; each verdict reviewer (card, security, isolation) reads it and says only lows is APPROVED.
 - The card-reviewer states values 2 and 3.
 - The spec-reviewer states value 4 and that spec wording is a low.
-- Orchestrate's notice step 2 and the team playbook state value 2; the card-reviewer keeps an unmet card bullet, a
-  screen-target difference and `route up` blocking.
+- Orchestrate's notice step 2 and the team playbook use the rule's words and state value 2.
+- No file that uses the buckets keeps its own list or the older bucket words.
 
 ## Status
 

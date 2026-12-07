@@ -20,8 +20,8 @@ Check these six, each finding named by file:line with its problem and fix:
 5. The user's home: no read or write of it, no real home in tests.
 6. Other clones: no path, lock, cache or state shared with another clone or running agent.
 
-CHANGES only for what the diff adds: a bug a normal use or a sloppy agent hits, a security hole, a false claim, or a test that proves nothing (each a must-fix). Adversarial constructions and spec wording are lows. Lows go under `Later:`, as the card-reviewer.
-A finding that reaches outside the checkout in normal use or for a sloppy agent is must-fix. Run only the changed files' tests; change no project file.
+Blocking or low: `trickster rule rule:review-buckets`. Lows go under `Later:`, as the card-reviewer.
+A finding that reaches outside the checkout in normal use or for a sloppy agent is blocking (a must-fix). Run only the changed files' tests; change no project file.
 
 Spec pass (no build yet): read the spec and the code it names, write the isolation list (each shared state the job
 touches and how it stays apart) to `<scratchpad>/handoff/<id>-isolation-list.md`; it goes into the spec's Test plan.
