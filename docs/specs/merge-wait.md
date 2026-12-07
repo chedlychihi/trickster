@@ -43,8 +43,11 @@ Threat model: a sloppy agent. Bug classes: merging on a check of another head; a
 
 ## Design probe
 
-- On the dev channel with `--no-wait`, the wait on the Version commit's own check stays: the flag is about the
-  wait before the merge starts.
+- Uncovered: on the dev channel with `--no-wait`, the wait on the Version commit's own check stays.
+- General form: one wait for every route that merges one PR.
+- Wins: no guessed delays or retried merges.
+- Cost: the merge lock is held longer on the fallback route, as on the normal route.
+- Changeability: the limit is `prGate.ciWaitMinutes`.
 
 ## Status
 
