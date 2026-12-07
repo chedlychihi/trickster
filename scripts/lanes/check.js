@@ -44,7 +44,7 @@ function checkPlan(config, files, opts) {
   return plan;
 }
 
-async function lanes(ctx, plan, { failFast = false, times = [], reused = new Map(), remember, handlers = {}, noPost = false } = {}) {
+async function lanes(ctx, plan, { failFast = false, times = [], reused = new Map(), remember, handlers = {}, noPost = false, all = false } = {}) {
   const { root, config, trust } = ctx;
   const pass = config.env.pass;
   const env = shortTempEnv(process.env, { enabled: config.runtime.shortTemp }); // #636: TEMP/TMP short form on win32
@@ -67,7 +67,8 @@ async function lanes(ctx, plan, { failFast = false, times = [], reused = new Map
     else {
       console.log(`${lane.name}: running ${lane.command}`);
       const execute = noPost ? runLane : runCachedLane;
-      result = await execute(root, lane, { trust, pass, env, cache, noCache: plan.noCache || plan.forced?.includes(lane.name) || !lane.files?.length, signal: run.signal, onTail: (lines) => run.tail(index, lines) });
+      const rerun = all ? null : plan.forced?.includes(lane.name) ? "order" : "use"; // #700
+      result = await execute(root, lane, { trust, pass, env, cache, rerun, noCache: plan.noCache || plan.forced?.includes(lane.name) || !lane.files?.length, signal: run.signal, onTail: (lines) => run.tail(index, lines) });
     }
     const rawReason = result.reason;
     if (cap.capped && result.reason) result.reason = capReason(result.reason, cap);
@@ -161,7 +162,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
         const froms = [...new Set([...reused.values()].map((entry) => entry.sha))];
         for (const sha of froms) console.log(`reused green ${checked.filter((lane) => reused.get(lane.name)?.sha === sha).map((lane) => lane.name).join(", ")} of ${sha}; running ${checked.filter((lane) => !reused.has(lane.name)).map((lane) => lane.name).join(", ") || "none"}`);
       }
-      results = await lanes(ctx, { ...plan, lanes: checked }, { failFast: opts.failFast, times, reused, remember, handlers, noPost: opts.noPost });
+      results = await lanes(ctx, { ...plan, lanes: checked }, { failFast: opts.failFast, times, reused, remember, handlers, noPost: opts.noPost, all: opts.all });
       if (stopped = results.some((item) => item.status === "stopped")) return { code, sha: before.sha, lanes: names };
       if (results.some((item) => item.status === "red")) return { code, sha: before.sha, lanes: names };
       if (opts.noPost && !results.length) throw new Error("check failed: no lane ran");
