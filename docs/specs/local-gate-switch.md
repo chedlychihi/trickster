@@ -26,7 +26,9 @@ folder, never in the repo. Part 1 builds the registry and its first member, `loc
 4. **Proof**: Claude Code's own Allow prompt, as for `profile`. Setup and update write `ask` rules on the verb
    (`trickster switch:*`, the `.cmd` and `node *trickster* switch*` forms, Bash and PowerShell), never on arguments,
    so printing asks too; and a `deny` rule `Edit(**/trickster/switches.json)`. The command refuses a subagent's
-   call that sets or clears; an agent may print. `fact-guard` (`scripts/hooks/fact-guard.js`) refuses the same
+   call that sets or clears; an agent may print. The caller test is `trickster profile`'s and fails closed: any agent call in the
+   logged window makes the command refuse, even the owner's, mid-orchestration; the refusal tells the owner to run it from their own
+   terminal tab. A main-conversation shell write of the file is not gated, as for `profile.json`: the owner's proof is the Allow tap on the verb. `fact-guard` (`scripts/hooks/fact-guard.js`) refuses the same
    call and names `switches.json` a trust file for Write and Edit (`trustFile`), with the same canonical-name rules
    (case, 8.3 names, NTFS streams, trailing dots). The shell hole is closed too: today the guard checks the
    `trickster profile` verb only, so `node -e`, a redirect (`>`, `>>`, `tee`), `Set-Content`, `cp`, `mv` or a quoted

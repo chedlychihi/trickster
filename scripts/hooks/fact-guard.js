@@ -51,13 +51,13 @@ function refusal(command) {
   const joined = String(command || "").replace(/\\\r?\n|`\r?\n/g, " ");
   // #420 Part 1: the runs log and the saved greens are the checks' own: a redirect or tee into one, or a writing command naming one
   const NAMED = /runs\.jsonl|checks\.json/i;
-  const WRITER = /\b(?:cp|mv|copy|move|ren|rename|rm|del|truncate|dd|install|ln|set-content|add-content|out-file|copy-item|move-item|rename-item|remove-item|clear-content|new-item)\b/i;
+  const WRITER = /\b(?:cp|mv|copy|move|ren|rename|rm|del|truncate|dd|install|ln|set-content|add-content|out-file|copy-item|move-item|rename-item|remove-item|clear-content|new-item|sc|ac|ni|mi|cpi|xcopy|robocopy)\b/i;
   if (/(?:>>?|\btee\b(?:\s+-\w+)*)\s*(?:"[^"]*|'[^']*|[^\s|;&]*)(?:runs\.jsonl|checks\.json)/i.test(joined) || joined.split(/[;|\r\n]|&&/).some((one) => NAMED.test(one) && (WRITER.test(one) || /\bsed\b.*\s(?:-[a-z]*i|--in-place)/i.test(one)))) return "the runs log and the saved checks are the check's own: a subagent never writes runs.jsonl or checks.json";
   // #749: the owner's proof files (the profile choice and the switches) are written by their commands alone: a redirect or tee into one,
   // a writing command or `node -e` naming one (quotes, escapes and empty $() / ${…} dropped first), is refused; reading stays allowed
   const bare = joined.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "");
-  if (/(?:>>?|\btee\b(?:\s+-\S+)*)\s*[^\s|;&]*(?:profile|switches)\.json/i.test(bare)
-    || bare.split(/[;|\r\n]|&&/).some((one) => /(?:profile|switches)\.json/i.test(one) && (WRITER.test(one) || /\bnode\b.*\s(?:-e|-p|--eval|--print)\b/i.test(one) || /\bsed\b.*\s(?:-[a-z]*i|--in-place)/i.test(one)))) return "the profile choice and the switches are the owner's: a subagent never writes profile.json or switches.json";
+  if (/(?:>\|?|\btee(?:-object)?\b)[^|;&\r\n]*(?:profile|switches|approvals)\.json/i.test(bare)
+    || bare.split(/[;|\r\n]|&&/).some((one) => /(?:profile|switches|approvals)\.json/i.test(one) && (WRITER.test(one) || /\b(?:perl\b.*\s-\w*i|awk\b.*\s-i\s+inplace)/i.test(one) || /\bnode\b.*\s(?:-e|-p|--eval|--print)\b/i.test(one) || /\bsed\b.*\s(?:-[a-z]*i|--in-place)/i.test(one)))) return "the profile choice, the approvals and the switches are the owner's: a subagent never writes profile.json, approvals.json or switches.json";
   for (const raw of joined.split(/[&;|\r\n]/)) {
     const part = raw.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "");
     const found = FACT.exec(part);
