@@ -10,6 +10,9 @@ const { lintFile } = require("../checks/cheap-gates");
 const { ghJson } = require("../lib/gh");
 const { readChecks, report, refusal, clean } = require("./pr-checks");
 const { workflowCheck } = require("./ci-workflow");
+const { get, switchLine } = require("../lib/switches");
+const { LIGHT_EXCLUDED } = require("../story/cards");
+const { matches } = require("../story/route");
 
 const baseOf = (gate, pr) => pr.baseRefName || gate.config.branches.base;
 const headMoved = () => new Error("PR head moved during the wait; run merge again");
@@ -24,10 +27,13 @@ function fetched(ctx, pr, run) {
   } finally { git(ctx.root, "update-ref", "-d", ref); }
 }
 
-/** Config and workflow changes, including both sides of renames and deletions, need the base's local commands. */
+/**
+ * Config and workflow changes, including both sides of renames and deletions, need the base's local commands, unless the clone's
+ * localGate switch is off (#749): then the required check decides. → { fallback, files, reason: files | risky | unread | none, line, skipped }
+ */
 function route(ctx, gate, pr) {
   if (pr.mergeable === "CONFLICTING") throw new Error(`PR #${pr.number} has merge conflicts with its base on GitHub: resolve them and run merge again`);
-  let files = [], fallback = false;
+  let files = [], unread = false;
   try {
     files = fetched(ctx, pr, (ref) => {
       const fork = git(ctx.root, "merge-base", remoteBase(baseOf(gate, pr)), ref);
@@ -36,11 +42,16 @@ function route(ctx, gate, pr) {
   } catch (error) {
     if (error.message === headMoved().message) throw error;
     console.log("GitHub route: diff not read; using the local merge gate");
-    fallback = true;
+    unread = true;
   }
   workflowCheck(ctx, gate, pr, files);
   if (files.some((file) => /^trickster\.config\.json$/i.test(file))) pickNote(ctx, gate, pr);
-  return { fallback: fallback || files.some((file) => /^\.github\//i.test(file) || /^trickster\.config\.json$/i.test(file)), files };
+  const edits = files.some((file) => /^\.github\//i.test(file) || /^trickster\.config\.json$/i.test(file));
+  const guarded = [...LIGHT_EXCLUDED, ...(gate.config.runtime?.protected || [])].map((one) => one.toLowerCase());
+  const risky = files.some((file) => guarded.some((one) => matches(one, file.toLowerCase())));
+  const reason = unread ? "unread" : edits ? "files" : risky ? "risky" : "none";
+  const off = get(ctx.root, "localGate").value === "off";
+  return { fallback: unread || (edits && !off), files, reason, skipped: off && (edits || risky), line: switchLine(ctx.root, "localGate") };
 }
 
 /** A PR that edits the pick is judged by the base's list (A11): one note, never a refusal; an unreadable head config says nothing */

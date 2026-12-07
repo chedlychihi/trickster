@@ -17,7 +17,7 @@ say the mode only when it is not Normal), and `trickster dashboard --ensure` (no
 address line). Then `trickster story orchestrate`: print the saved hand-off or checkpoint (after a compact, the one the PreCompact
 hook saved) in at most 12 lines with the batch line and what needs you. Ask **one** question (question tool, at most 3 options):
 "Continue the batch, start a new batch, or look at the Inbox?", then go on the answer (`list.md`, the sweep; `plan.md`). Issue intake and the noted
-rules wait for Batch done (`batch.md`); an idea during a batch is kept hidden until then.
+rules wait for Batch done (`batch.md`); an idea during a batch goes to the Inbox at once, its 14 days start at Batch done.
 
 ## The state is the story list
 
@@ -51,7 +51,7 @@ user's pick, then tell the user in at most 5 lines only what changed for them, e
 ## Slots, modes, merging
 
 Slots per mode: `notice.md`; the modes (Light, Normal, Turbo, Away): `modes.md`. Merging, improvements and Batch
-done: `batch.md`.
+done: `batch.md`. After each merge: `trickster story catch-up --merged <sha>`, then re-ship and a delta review (`notice.md`, step 3).
 
 ## The playbook loop
 

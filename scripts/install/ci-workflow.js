@@ -5,6 +5,7 @@ const { spawnSync } = require("node:child_process");
 const { OWNER } = require("../../hooks/pinned");
 const { stateDir } = require("../lib/main-checkout");
 const { defaultSource } = require("./source");
+const { DEFAULTS } = require("../lib/config-ci");
 
 const FLOW = ".github/workflows/trickster-ci.yml";
 const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
@@ -25,13 +26,14 @@ function currentPin(root, config) {
 }
 
 /** Historical pins need only their saved commit, including pins superseded by a dev update. No tags are resolved. */
-function savedPins(root, config) {
+function savedPinList(root, config) {
   const pkg = pkgOf(root, config);
   let names;
   try { names = fs.readdirSync(pkg); } catch (error) { throw new Error(`saved pins could not be read: ${error.message}`); }
   return names.filter((name) => name.startsWith("v") && name.endsWith(".json") && VERSION.test(name.slice(1, -5)))
-    .map((name) => json(path.join(pkg, name)).commit).filter((commit) => SHA.test(commit));
+    .map((name) => ({ version: name.slice(1, -5), commit: json(path.join(pkg, name)).commit })).filter((one) => SHA.test(one.commit));
 }
+const savedPins = (root, config) => savedPinList(root, config).map((one) => one.commit);
 
 /** Probe the canonical public URL without credential helpers or an interactive prompt; local mirrors work too. */
 function publiclyReadable(root) {
@@ -41,7 +43,8 @@ function publiclyReadable(root) {
   if (result.error || result.status !== 0 || !result.stdout.trim()) throw new Error("the trickster pin source is not publicly readable; no CI workflow written");
 }
 
-function generate(commit) {
+function generate(commit, minutes = DEFAULTS.ciJobMinutes) {
+  if (!Number.isInteger(minutes) || minutes < 5 || minutes > 120) throw new Error("prGate.ciJobMinutes: must be an integer from 5 to 120");
   if (!SHA.test(commit)) throw new Error("the CI workflow needs a saved 40-character pin commit");
   return `name: trickster-ci
 
@@ -65,7 +68,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: \${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: ${minutes}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -108,4 +111,4 @@ jobs:
 `;
 }
 
-module.exports = { FLOW, generate, currentPin, savedPins, publiclyReadable };
+module.exports = { FLOW, generate, currentPin, savedPins, savedPinList, publiclyReadable };

@@ -5,21 +5,20 @@
 // a PR comment); a base that moved rebuilds the rest; a PR pushed mid-train leaves it. On the dev channel the Version
 // commit goes on the group's last PR, gated in the tip, pushed only when green. Tests: test/merge-train.test.js (rules),
 // test/journeys/merge-train.test.js.
-const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const { context, baseGate, requireRepo, git } = require("./context");
-const { gh, ghJson } = require("../lib/gh");
+const { ghJson } = require("../lib/gh");
+const { saveCause, saveRedLanes, causeTrust } = require("../lib/causes");
+const { fact, redPr, firstLine } = require("./train-red");
 const { writeJson } = require("../lib/artifacts");
 const { appendRun } = require("../lib/runs");
 const { remoteBase } = require("../lib/branches");
 const { ready, mergeLock, mergePr, released, rebuildGraph, PR_FIELDS } = require("./merge");
 const { localGate, clearStaleRefs, versionParent } = require("./merge-gate");
-const { readChecks, report, refusal } = require("./pr-checks");
+const { readChecks, report, refusal, clean } = require("./pr-checks");
 const { versionCommit, publish } = require("./dev-release");
 
 const listOf = (prs) => prs.map((pr) => `#${pr.number ?? pr}`).join(", ");
-const firstLine = (text) => String(text).split("\n").find(Boolean) || "";
 
 /** The next train: at most `max` PR numbers, the batch's stories first (in its order), then oldest first; High risk rides alone */
 function pick(prs, { max, batch = [] }) {
@@ -40,9 +39,10 @@ function startRule(readyPrs, { autoMerge, waitMinutes, now = Date.now() }) {
 const halves = (list) => [list.slice(0, Math.ceil(list.length / 2)), list.slice(Math.ceil(list.length / 2))];
 
 /** The tip: each PR's `head` merged in order onto `base`, no checkout touched; a PR conflicting with the ones before, or
- * changing no file over them (its gate would test nothing, #312), leaves */
-function build(root, base, prs) {
-  const tree = (onto, head) => { try { return git(root, "merge-tree", "--write-tree", onto, head).split("\n")[0]; } catch { return null; } };
+ * changing no file over them (its gate would test nothing, #312), leaves. `renames`: a directory rename on the base moves a PR's new files
+ * with it (what GitHub's merge may do; the GitHub train's tip diff then sees where they land) */
+function build(root, base, prs, { renames = false } = {}) {
+  const tree = (onto, head) => { try { return git(root, ...(renames ? ["-c", "merge.directoryRenames=true"] : []), "merge-tree", "--write-tree", onto, head).split("\n")[0]; } catch { return null; } };
   const tips = [base], members = [], left = [];
   for (const pr of prs) {
     const made = tree(tips.at(-1), pr.head);
@@ -66,24 +66,11 @@ function remoteNow(t, pr) {
   return { base: refs[`refs/heads/${t.base}`], head: refs[head]?.toLowerCase() };
 }
 
-function fact(pr, kind, data) {
-  if (pr.story) pr.store.record({ story: String(pr.story.id), kind, by: "merge-train", data });
-}
-
-/** A PR that leaves the train red: its fact, a needs-you line and (a gate red) a PR comment naming the lane and tests */
-function redPr(t, pr, { lane, tests = [], reason }) {
-  fact(pr, "red", reason ? { pr: pr.number, reason } : { pr: pr.number, lane, tests });
-  const what = reason || `lane ${lane} failed${tests.length ? ` (${tests.join(", ")})` : ""}`;
-  console.log(`Needs you: PR #${pr.number} is red in the merge train: ${what}; fix it on its branch and ship again`);
-  require("../story/retro-log").recordProblems(pr.store, [{ story: pr.story?.id, signal: "merge-gate", subject: `PR #${pr.number}`, cause: `merge train red: ${what}`, evidence: `${what}; log ${path.join(t.ctx.state, "runs.jsonl")}`, by: "merge" }]);
-  if (reason) return;
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-train-"));
-  try {
-    const body = path.join(dir, "comment.md");
-    fs.writeFileSync(body, `Merge train: lane ${lane} failed on this PR merged onto ${t.base}.\n${tests.map((one) => `- ${one}`).join("\n")}\nFix it on the branch and ship again.\n`);
-    gh(["pr", "comment", String(pr.number), "--repo", t.repo, "--body-file", body], { cwd: t.ctx.root });
-  } catch (error) { console.log(`Train: the comment on PR #${pr.number} was not posted (${firstLine(error.message)})`); } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+/** The PRs `build` left out (a conflict, no change): each red, with its reason */
+function redLeft(t, left) {
+  for (const one of left) {
+    t.red = true;
+    redPr(t, one.pr, { reason: one.empty ? `changes no file over ${t.base} and the PRs before it: nothing to test` : one.with ? `conflicts with PR #${one.with.number}` : `conflicts with ${t.base}` });
   }
 }
 
@@ -95,10 +82,7 @@ async function runGroup(t, prs) {
   git(root, "fetch", "--quiet", "origin", `+refs/heads/${t.base}:${remoteBase(t.base)}`);
   const base = git(root, "rev-parse", remoteBase(t.base));
   const first = build(root, base, prs.map((pr) => ({ ...pr, head: pr.headRefOid })));
-  for (const one of first.left) {
-    t.red = true;
-    redPr(t, one.pr, { reason: one.empty ? `changes no file over ${t.base} and the PRs before it: nothing to test` : one.with ? `conflicts with PR #${one.with.number}` : `conflicts with ${t.base}` });
-  }
+  redLeft(t, first.left);
   const members = first.members.map(({ head, ...pr }) => pr);
   if (!members.length) return;
   const last = members.at(-1);
@@ -117,7 +101,11 @@ async function runGroup(t, prs) {
     if (!error.red) throw error;
     t.red = true;
     step("merge gate", "red");
-    if (members.length === 1) return redPr(t, last, error.red);
+    const entry = { command: "merge --train", story: members.length === 1 ? last.story?.id : null,
+      pr: members.length === 1 ? last.number : null, head: tip };
+    const saved = error.red.lanes ? saveRedLanes(root, entry, error.red.lanes)
+      : saveCause(causeTrust(root), { ...entry, reason: error.message, output: error.output || error.message });
+    if (members.length === 1) return redPr(t, last, error.red, saved);
     console.log(`Train: PR ${listOf(members)}: red: split ${halves(members).map(listOf).join(" | ")}`);
     for (const half of halves(members)) await runGroup(t, half);
     return;
@@ -210,12 +198,18 @@ async function main(args, cwd = process.cwd()) {
   try {
     clearStaleRefs(ctx.root);
     t.gate = baseGate(ctx.root, base);
-    if (t.gate.config.prGate.ci === "github") throw new Error("The github merge train is not available yet; merge one at a time with merge <pr>");
+    const github = t.gate.config.prGate.ci === "github", GH = github ? require("./train-github") : null; // the GitHub route: docs/specs/github-merge-train.md
+    if (github) { const stop = GH.start(t); if (stop !== null) return stop; }
     t.dev = t.gate.config.channel === "dev";
     const open = ghJson(["pr", "list", "--repo", repo, "--state", "open", "--base", base, "--json", `${PR_FIELDS},createdAt`, "--limit", "100"], { cwd: ctx.root }) || [];
     const candidates = [];
-    for (const pr of open.sort((a, b) => a.number - b.number)) {
-      try { candidates.push({ ...pr, ...ready(ctx, t.gate, repo, pr, { approved: true }) }); } catch (error) { console.log(`PR #${pr.number} not ready: ${firstLine(error.message)}`); }
+    for (const listed of open.sort((a, b) => a.number - b.number)) {
+      try {
+        const pr = github ? GH.fresh(t, listed) : listed; // read once: the head `ready` judges is the head the train builds
+        if (github) GH.screen(t, pr); // before ready: a PR the train never checks gets no approved fact from settleAtHead
+        const got = ready(ctx, t.gate, repo, pr, { approved: true });
+        candidates.push({ ...pr, ...got });
+      } catch (error) { console.log(`PR #${listed.number} ${github ? "left the train" : "not ready"}: ${clean(firstLine(error.message))}`); }
     }
     const batch = candidates[0]?.store.read().batch?.ids || [];
     const numbers = pick(candidates.map((pr) => ({ number: pr.number, story: pr.story?.id, createdAt: pr.createdAt, risk: pr.story?.risk })), { max: max || t.gate.config.merge.trainMax, batch });
@@ -223,15 +217,16 @@ async function main(args, cwd = process.cwd()) {
     lock.relabel(listOf(numbers));
     console.log(`Train: PR ${listOf(numbers)}`);
     record = t.record = runRecord(ctx, numbers);
-    await runGroup(t, numbers.map((number) => candidates.find((pr) => pr.number === number)));
+    await (github ? GH.runGroup : runGroup)(t, numbers.map((number) => candidates.find((pr) => pr.number === number)));
     t.done = true;
     return t.stopped ? 1 : 0;
   } finally {
     try { git(ctx.root, "update-ref", "-d", `refs/trickster-merge/${process.pid}`); } catch { /* none left */ }
+    if (t.own) require("./train-github").cleanup(t); // this run's own branch and PR, never another's
     lock.release();
     const status = t.stopped ? "stopped" : t.done && !t.red ? "green" : "red";
     if (record) { record.finish(status); appendRun(ctx, "train", { sha: t.tip, lanes: [], status, started }); }
   }
 }
 
-module.exports = { pick, startRule, halves, main };
+module.exports = { pick, startRule, halves, main, build, remoteNow, fact, redPr, redLeft, listOf, firstLine, runRecord };

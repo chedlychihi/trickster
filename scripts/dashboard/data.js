@@ -12,25 +12,7 @@ const { readSession } = require("../story/handoffs");
 const { readJson } = require("../lib/artifacts");
 const { agentsOf } = require("./running");
 
-const RUN_ID = /^[\w-]{1,80}$/;
-
-/** The check results newest first: [{ id, at, lanes, seconds, red }]; a file that does not parse is left out */
-function readChecks(dir) {
-  const folder = path.join(dir, "checks");
-  let names = [];
-  try { names = fs.readdirSync(folder).filter((name) => name.endsWith(".json")); } catch { return []; }
-  const runs = [];
-  for (const name of names) {
-    const id = name.slice(0, -5);
-    if (!RUN_ID.test(id)) continue;
-    const run = readJson(path.join(folder, name), null, { warn: () => {} });
-    if (!run || !Array.isArray(run.lanes)) continue;
-    const lanes = run.lanes.filter((lane) => lane && typeof lane.name === "string");
-    runs.push({ id, at: run.at || null, pid: run.pid, branch: run.branch, sha: run.sha, pr: run.pr, story: run.story, stopped: run.stopped,
-      kind: run.kind, prs: Array.isArray(run.prs) ? run.prs : undefined, steps: Array.isArray(run.steps) ? run.steps : undefined, lanes, seconds: lanes.reduce((sum, lane) => sum + (Number(lane.seconds) || 0), 0), red: lanes.some((lane) => lane.status === "red") });
-  }
-  return runs.sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0) || b.id.localeCompare(a.id));
-}
+const { RUN_ID, readChecks } = require("../lib/check-runs"); // moved to lib/check-runs.js (#698)
 
 /** One signature for every store the pages read, including edits within existing result/job files. */
 function versionOf(dir) {

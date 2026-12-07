@@ -1,0 +1,56 @@
+// Shared by test/local-gate-switch*.test.js and test/journeys/local-gate-switch*.test.js (#749 part 1, docs/specs/local-gate-switch.md):
+// a throwaway story project and `trickster switch`, run as a child process from its worktree. The owner's proof is Claude
+// Code's Allow prompt (settings rules), so no test here proves anything: the command just runs (as test/helpers/profile.js).
+// Choices of these tests (the spec leaves them): <trustDir>/switches.json = { <name>: { value: "on"|"off"|<number>, at: <ISO>, by } };
+// the fact is `switch-set` with data { by, name, from, to } and no story; a missing command is never a "refusal".
+const fs = require("node:fs");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { CLI, storyProject } = require("./story-mgmt");
+const { trustDir } = require("../../scripts/lib/main-checkout");
+const { logCall } = require("../../scripts/story/call-log");
+
+const HOUR = 36e5;
+/** one state entry, written `hoursAgo` hours ago */
+const entry = (value, hoursAgo = 0, by = "owner") => ({ value, at: new Date(Date.now() - hoursAgo * HOUR).toISOString(), by });
+const OFF = (hoursAgo = 0) => ({ localGate: entry("off", hoursAgo) });
+/** The state file as the command would leave it; `state` a string is written as is. Returns the file's path */
+function seedState(trust, state) {
+  fs.mkdirSync(trust, { recursive: true });
+  const file = path.join(trust, "switches.json");
+  fs.rmSync(file, { recursive: true, force: true });
+  fs.writeFileSync(file, typeof state === "string" ? state : JSON.stringify(state));
+  return file;
+}
+/** Runs the CLI in `cwd`; never throws on a refusal */
+const cli = (args, cwd, env = {}) => spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", windowsHide: true, timeout: 90000, env: { ...process.env, ...env } });
+
+function switchProject(t, config = {}) {
+  const p = storyProject(t, config);
+  const trust = trustDir(p.main);
+  const file = path.join(trust, "switches.json");
+  const run = (args, env = {}, cwd = p.wt) => {
+    const done = cli(["switch", ...args], cwd, env);
+    if (/unknown command/i.test(done.stderr)) throw new Error(`trickster switch is not built yet: ${done.stderr.trim()}`);
+    return done;
+  };
+  return {
+    ...p, trust, file, run,
+    seed: (state) => seedState(trust, state),
+    saved: () => (fs.existsSync(file) && fs.statSync(file).isFile() ? JSON.parse(fs.readFileSync(file, "utf8")) : null),
+    /** every file named switch* in the state folder and in the trust folder */
+    leftovers: () => Object.fromEntries([["state", p.state], ["trust", trust]].map(([key, dir]) => [key, fs.existsSync(dir) ? fs.readdirSync(dir).filter((name) => /switch/i.test(name)) : []])),
+    /** a subagent's call logged `seconds` ago, as hook fact-guard would write it */
+    agentCalled: (seconds, agent = "a1") => logCall(p.state, { agent, cwd: p.wt, cmd: null, now: Date.now() - seconds * 1000 }),
+    setFacts: () => p.facts().filter((fact) => fact.kind === "switch-set"),
+  };
+}
+
+/** The fake gh for a command that may ask GitHub (doctor's issue intake): the real gh is never called */
+function ghEnv(dir) {
+  const file = path.join(dir, "gh.json");
+  fs.writeFileSync(file, "[]");
+  return { TRICKSTER_GH: path.join(__dirname, "fake-gh.js"), FAKE_GH_FILE: file };
+}
+
+module.exports = { switchProject, seedState, entry, OFF, HOUR, cli, ghEnv };

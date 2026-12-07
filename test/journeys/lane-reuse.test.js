@@ -86,25 +86,25 @@ test("never reuses a lane whose command or entry changed; a changed command need
   p.config = read(path.join(p.wt, "trickster.config.json"));
   seed(p);
   green(p);
-  assert.deepEqual(counts(p), [2, 2, 1], "new command of A runs; C is reused");
+  assert.deepEqual(counts(p), [2, 2, 2], "new command of A runs; a config edit is in every lane key (#737), so B and C run too");
   setConfig(p, (config) => { config.lanes[0].timeoutMinutes = 7; });
   green(p);
-  assert.deepEqual(counts(p), [3, 2, 1], "a timeoutMinutes-only change of A reruns A alone");
+  assert.deepEqual(counts(p), [3, 3, 3], "a timeoutMinutes-only change of A reruns every lane: the config is in every key");
   setConfig(p, (config) => { config.env = { pass: ["LANE_REUSE_X"] }; });
   put(p.trust, "approvals.json", JSON.stringify(Object.fromEntries(
     p.config.lanes.flatMap((lane) => [[hashOf(lane.command), true], [keys(lane.command, ["LANE_REUSE_X"])[0], true]]))));
   green(p);
-  assert.deepEqual(counts(p), [4, 3, 2], "another env.pass reuses nothing");
+  assert.deepEqual(counts(p), [4, 4, 4], "another env.pass reuses nothing");
 });
 
-test("a new lane in the config runs; the lanes already green are reused", T, (t) => {
+test("a new lane in the config runs; the config edit is in every lane key (#737), so the green lanes run again", T, (t) => {
   const p = redOnB(t);
   fixB(p, { "D/input.txt": "new" });
   setConfig(p, (config) => { config.lanes.push(laneOf("D")); });
   p.config = read(path.join(p.wt, "trickster.config.json"));
   seed(p);
   green(p);
-  assert.deepEqual([...counts(p), count(p, "D")], [1, 2, 1, 1]);
+  assert.deepEqual([...counts(p), count(p, "D")], [2, 2, 2, 1]);
 });
 
 test("never reuses on a dirty tree or with --lane or --all", T, (t) => {

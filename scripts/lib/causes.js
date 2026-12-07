@@ -7,9 +7,9 @@ const { withLock } = require("./artifacts");
 
 const HOUR = 3600000, LIMIT = 64 * 1024;
 const plain = (text, max = 500) => scrub(text).replace(/\s+/g, " ").trim().slice(0, max);
-const tail = (text) => {
+const tail = (text, limit = LIMIT) => {
   const bytes = Buffer.from(text);
-  let start = Math.max(0, bytes.length - LIMIT);
+  let start = Math.max(0, bytes.length - limit);
   while (start < bytes.length && (bytes[start] & 0xc0) === 0x80) start += 1;
   return bytes.subarray(start).toString("utf8");
 };
@@ -49,7 +49,8 @@ function saveCause(trust, entry, { now = Date.now(), err = console.error } = {})
       const output = scrub(entry.output);
       const record = { at: new Date(now).toISOString(), command: plain(entry.command, 80), story: Number(entry.story) || null,
         pr: Number(entry.pr) || null, head: plain(entry.head, 80) || null, reason: plain(entry.reason) || "workflow refused",
-        failing: (entry.failing || failing(output)).slice(0, 10).map((name) => plain(name, 300)), output: `${id}.log` };
+        failing: (entry.failing || failing(output)).slice(0, 10).map((name) => plain(name, 300)), output: `${id}.log`,
+        ...(entry.lanes ? { lanes: entry.lanes } : {}) };
       fs.writeFileSync(log, tail(output), { flag: "wx", mode: 0o600 });
       fs.writeFileSync(file, `${JSON.stringify(record)}\n`, { flag: "wx", mode: 0o600 });
       return { file, line: `cause: ${record.reason} (${scrub(file).replace(/[\r\n\t]/g, "")})` };
@@ -59,6 +60,47 @@ function saveCause(trust, entry, { now = Date.now(), err = console.error } = {})
     warn();
     return null;
   }
+}
+
+const FILE_OUTPUT = 6000, LANE_OUTPUT = 16000, OUTPUT_FILES = 10, LIST_FILES = 50, TEST_NAMES = 10, CRED_INPUT = 64 * 1024, PRINT_LIMIT = 64 * 1024;
+
+/** Red evidence may repeat a credential outside its URL/header; scrub those repetitions in names and paths too (last 64 KB only). */
+function redCleaner(reds) {
+  const credentials = {}, text = reds.map((red) => [red.command, red.output,
+    ...(red.failed || []).flatMap((file) => [file.file, file.output, ...file.tests.flatMap((test) => [test.name, test.error])])].join("\n")).join("\n").slice(-CRED_INPUT);
+  const patterns = [/(?<![a-z0-9+.-])[a-z][a-z0-9+.-]*:\/\/[^\s/@:]+:([^\s/@]+)@/gi, /\bBearer\s+([^\s"']+)/gi];
+  for (const pattern of patterns) for (const match of text.matchAll(pattern)) credentials[`credential${Object.keys(credentials).length}`] = match[1];
+  return (value) => scrub(value, { ...process.env, ...credentials });
+}
+
+/** The one writer for raw red lane results; callers never format the reason, failing names or log. Best effort: null on any
+ *  failure; `print` gets the clean log text before the save, so a CI print survives a failed save. */
+function saveRedLanes(root, entry, reds, { err = console.error, print } = {}) {
+  try { return writeRedLanes(root, entry, reds, { err, print }); } catch { return null; }
+}
+
+function writeRedLanes(root, entry, reds, { err, print }) {
+  const clean = redCleaner(reds), label = (text, max = 300) => plain(clean(text), max);
+  const sections = [], names = [], lanes = [];
+  let outputs = 0;
+  for (const red of reds) {
+    const failed = red.failed || [], timeout = red.reason === "timeout", files = failed.slice(0, LIST_FILES);
+    sections.push(`== lane ${label(red.name)} exit ${red.code ?? null} ==`);
+    for (const file of files) {
+      if (outputs >= OUTPUT_FILES) break;
+      outputs += 1;
+      sections.push(`-- ${label(file.file, 500)} --`, ...file.tests.slice(0, TEST_NAMES).map((test) => `${label(test.name)}\n${clean(test.error)}`), tail(clean(file.output), FILE_OUTPUT));
+    }
+    if (!failed.length || timeout) sections.push(tail(clean(red.output), LANE_OUTPUT));
+    names.push(...(failed.length ? failed.flatMap((file) => file.tests.map((test) => test.name)) : failing(red.output)));
+    lanes.push({ lane: label(red.name), command: label(red.command), exit: red.code ?? null, timeout,
+      complete: !timeout && failed.length > 0 && failed.length <= LIST_FILES && failed.every((file) => file.tests.length <= TEST_NAMES),
+      files: files.map((file) => ({ file: label(file.file, 500), tests: file.tests.slice(0, TEST_NAMES).map((test) => label(test.name)) })) });
+  }
+  const output = sections.join("\n");
+  if (print) try { print(output); } catch { err("cause: the lane output could not be printed"); } // a print never changes the save
+  return saveCause(causeTrust(root), { ...entry, lanes, reason: `lane ${lanes.map((lane) => lane.lane).join(", ")} failed`,
+    failing: [...new Set(names)].slice(0, TEST_NAMES).map((name) => label(name)), output }, { err });
 }
 
 /** Expire only regular record/log pairs inside causes/, never a path supplied by a record. */
@@ -102,6 +144,9 @@ function hookCause(input, command, reason, extra = {}) {
   } catch { return null; }
 }
 
+/** The CI print: the last `limit` bytes, each line behind "| " so test output cannot forge a GitHub Actions workflow command. */
+const printable = (text, limit) => tail(text, limit > 0 ? limit : PRINT_LIMIT).split(/\r?\n/).map((line) => `| ${line}`).join("\n");
+
 /** Capture displayed output plus lane logs; only the outer command records (ship's embedded check stays silent). */
 async function withCause(root, entry, run, { err = console.error } = {}) {
   const streams = [process.stdout, process.stderr], writes = streams.map((stream) => stream.write);
@@ -120,7 +165,10 @@ async function withCause(root, entry, run, { err = console.error } = {}) {
     streams.forEach((stream, index) => { stream.write = writes[index]; });
     if (code) try {
       const text = `${output}\n${entry.output || ""}\n${failure?.output || ""}`;
-      const saved = saveCause(causeTrust(root), { ...entry, reason: entry.reason || failure?.reason || failure?.message || errors.trim().split(/\r?\n/)[0] || `${entry.command} red`,
+      const reds = entry.red || failure?.red?.lanes;
+      const print = entry.printLog ? (text) => err(printable(text, entry.printBytes)) : undefined;
+      const saved = reds?.length ? saveRedLanes(root, entry, reds, { err, print }) : saveCause(causeTrust(root), {
+        ...entry, reason: entry.reason || failure?.reason || failure?.message || errors.trim().split(/\r?\n/)[0] || `${entry.command} red`,
         failing: entry.failing || failure?.red?.tests, output: text }, { err });
       if (saved) err(saved.line);
     } catch { return code; } // the command's result is already settled
@@ -128,4 +176,4 @@ async function withCause(root, entry, run, { err = console.error } = {}) {
   return code;
 }
 
-module.exports = { saveCause, pruneCauses, causeTrust, withCause, hookCause };
+module.exports = { saveCause, saveRedLanes, pruneCauses, causeTrust, withCause, hookCause };

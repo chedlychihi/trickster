@@ -87,7 +87,7 @@ test("A-15 (guards): an edited or duplicated trickster-ci workflow is refused", 
   const edits = {
     "a job renamed": yml.replace(/^(\s+)check:/m, "$1verify:"),
     "a matrix value changed": yml.replace("windows-latest", "macos-latest"),
-    "timeout raised": yml.replace(/timeout-minutes:\s*15\b/, "timeout-minutes: 60"),
+    "timeout raised": yml.replace(/timeout-minutes:\s*30\b/, "timeout-minutes: 60"),
     "a leg added": yml.replace(/(os:\s*\[[^\]]*)\]/, "$1, macos-latest]"),
   };
   await each(t, edits, (t, text) => { const p = hosted(t, { prGate: only(LINUX), files: { [FLOW]: text } }); refused(p, p.merge(), /differs from the generated one/); });

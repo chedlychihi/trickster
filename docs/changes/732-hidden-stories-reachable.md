@@ -1,0 +1,1 @@
+A story filed during an open batch (`story idea`, the dashboard's Idea button) goes to the Inbox at once and can be listed, triaged and planned; the `hidden` flag is gone (#732). Such an idea has no expiry until Batch done, which starts its 14 days and prints how many. Stories the flag hid before are freed by a migration with no expiry until triaged.

@@ -195,6 +195,7 @@
         "test/journeys/story-facts-by-check.test.js",
         "test/journeys/story-whole-text.test.js",
         "test/story-migration-types.test.js",
+        "test/story-migration-hidden.test.js",
         "test/journeys/story-merge-sweep.test.js",
         "test/story-caps.test.js",
         "test/work-router.test.js",
@@ -234,7 +235,13 @@
         "test/changelog-fragments-rules.test.js",
         "test/story-outside-change.test.js",
         "test/story-outside-clean.test.js",
+        "test/journeys/status.test.js",
+        "test/status-view.test.js",
         "test/journeys/review-release.test.js",
+        "test/overlap-refuse.test.js",
+        "test/overlap-inflight.test.js",
+        "test/journeys/catch-up.test.js",
+        "test/journeys/catch-up-wait.test.js",
         "test/story/**"
       ],
       "testGlob": [
@@ -260,6 +267,7 @@
         "test/journeys/story-facts-by-check.test.js",
         "test/journeys/story-whole-text.test.js",
         "test/story-migration-types.test.js",
+        "test/story-migration-hidden.test.js",
         "test/journeys/story-merge-sweep.test.js",
         "test/story-caps.test.js",
         "test/work-router.test.js",
@@ -297,8 +305,14 @@
         "test/changelog-fragments-rules.test.js",
         "test/story-outside-change.test.js",
         "test/story-outside-clean.test.js",
+        "test/journeys/status.test.js",
+        "test/status-view.test.js",
         "test/journeys/review-release.test.js",
         "test/journeys/brief-names-story.test.js",
+        "test/overlap-refuse.test.js",
+        "test/overlap-inflight.test.js",
+        "test/journeys/catch-up.test.js",
+        "test/journeys/catch-up-wait.test.js",
         "test/story/**/*.test.js"
       ]
     },
@@ -327,6 +341,9 @@
         "test/night-gaps.test.js",
         "test/cause-records-writers.test.js",
         "test/journeys/review-release-github.test.js",
+        "test/red-evidence-writers.test.js",
+        "test/base-sync.test.js",
+        "test/ship-undeclared-touches.test.js",
         "test/ship/**"
       ],
       "testGlob": [
@@ -347,14 +364,19 @@
         "test/night-gaps.test.js",
         "test/cause-records-writers.test.js",
         "test/journeys/review-release-github.test.js",
+        "test/red-evidence-writers.test.js",
+        "test/base-sync.test.js",
+        "test/ship-undeclared-touches.test.js",
         "test/ship/**/*.test.js"
       ]
     },
     {
       "name": "merge",
+      "timeoutMinutes": 40,
       "command": "node --test --test-timeout=300000",
       "files": [
         "test/ci-route-review.test.js",
+        "test/ci-job-minutes.test.js",
         "test/ci-route-merge.test.js",
         "test/required-ci-run-readers.test.js",
         "test/required-ci-run-merge.test.js",
@@ -374,12 +396,19 @@
         "test/merge-train.test.js",
         "test/journeys/merge-train.test.js",
         "test/journeys/merge-train-split.test.js",
+        "test/journeys/github-merge-train.test.js",
+        "test/journeys/github-merge-train-refusals.test.js",
+        "test/journeys/github-merge-train-frame.test.js",
+        "test/journeys/github-merge-train-review.test.js",
         "test/ship-merge-test-only.test.js",
         "test/ship-merge-test-only-train.test.js",
         "test/journeys/train-skips-green-lanes.test.js",
         "test/lane-skip.test.js",
         "test/helpers/**",
         "test/review-release-merge.test.js",
+        "test/journeys/red-evidence-train.test.js",
+        "test/local-gate-switch-merge.test.js",
+        "test/journeys/local-gate-switch-prints.test.js",
         "test/merge/**"
       ],
       "testGlob": [
@@ -390,6 +419,10 @@
         "test/merge-train.test.js",
         "test/journeys/merge-train.test.js",
         "test/journeys/merge-train-split.test.js",
+        "test/journeys/github-merge-train.test.js",
+        "test/journeys/github-merge-train-refusals.test.js",
+        "test/journeys/github-merge-train-frame.test.js",
+        "test/journeys/github-merge-train-review.test.js",
         "test/ship-merge-test-only.test.js",
         "test/ship-merge-test-only-train.test.js",
         "test/journeys/train-skips-green-lanes.test.js",
@@ -404,7 +437,11 @@
         "test/required-ci-run-merge.test.js",
         "test/required-ci-run.test.js",
         "test/ci-route-review.test.js",
+        "test/ci-job-minutes.test.js",
         "test/review-release-merge.test.js",
+        "test/journeys/red-evidence-train.test.js",
+        "test/local-gate-switch-merge.test.js",
+        "test/journeys/local-gate-switch-prints.test.js",
         "test/merge/**/*.test.js"
       ]
     },
@@ -434,6 +471,7 @@
         "test/journeys/plugin-main-checkout.test.js",
         "test/plugin-install.test.js",
         "test/dev-pin.test.js",
+        "test/dev-pin-rewrite.test.js",
         "test/helpers/**",
         "test/switch-part-c-tools.test.js",
         "test/switch-part-c-setup.test.js",
@@ -470,6 +508,7 @@
         "test/journeys/plugin-main-checkout.test.js",
         "test/plugin-install.test.js",
         "test/dev-pin.test.js",
+        "test/dev-pin-rewrite.test.js",
         "test/switch-part-c-tools.test.js",
         "test/switch-part-c-setup.test.js",
         "test/switch-part-c-background.test.js",
@@ -510,6 +549,9 @@
         "test/story-outside-writers.test.js",
         "test/slots-follow-machine.test.js",
         "test/slots-follow-machine-units.test.js",
+        "test/red-evidence.test.js",
+        "test/red-evidence-security.test.js",
+        "test/red-evidence-stopped.test.js",
         "test/lib/**"
       ],
       "testGlob": [
@@ -537,11 +579,15 @@
         "test/cause-records.test.js",
         "test/one-away-mode.test.js",
         "test/story-outside-writers.test.js",
+        "test/red-evidence.test.js",
+        "test/red-evidence-security.test.js",
+        "test/red-evidence-stopped.test.js",
         "test/lib/**/*.test.js"
       ]
     },
     {
       "name": "unit",
+      "timeoutMinutes": 40,
       "command": "node --test --test-timeout=300000",
       "files": [
         "test/phase5c-checks-story.test.js",
@@ -633,7 +679,6 @@
         "test/design-probe-text.test.js",
         "test/workflow-tooling-regressions.test.js",
         "test/lane-glob.test.js",
-        "test/lane-guard.test.js",
         "test/runs-red.test.js",
         "test/git-guard-lint.test.js",
         "test/journeys/tree-reuse.test.js",
@@ -647,6 +692,11 @@
         "test/check-profiles-migration.test.js",
         "test/journeys/profile-command.test.js",
         "test/journeys/profile-proof.test.js",
+        "test/local-gate-switch-registry.test.js",
+        "test/journeys/local-gate-switch-command.test.js",
+        "test/journeys/local-gate-switch-guard.test.js",
+        "test/parallel-builds-config.test.js",
+        "test/lane-guard.test.js",
         "test/unit/**"
       ],
       "testGlob": [
@@ -705,7 +755,6 @@
         "test/journeys/ui-look.test.js",
         "test/lane-approval-test-files.test.js",
         "test/lane-glob.test.js",
-        "test/lane-guard.test.js",
         "test/lane-lock-rules.test.js",
         "test/lane-lock.test.js",
         "test/lane-locks-reap.test.js",
@@ -752,12 +801,16 @@
         "test/workflow-tooling-regressions.test.js",
         "test/workflow-wired-in-regressions.test.js",
         "test/workflow-wired-in.test.js",
+        "test/local-gate-switch-registry.test.js",
+        "test/journeys/local-gate-switch-command.test.js",
+        "test/journeys/local-gate-switch-guard.test.js",
+        "test/parallel-builds-config.test.js",
+        "test/lane-guard.test.js",
         "test/unit/**/*.test.js"
       ]
     }
   ],
   "fallbackLane": "unit",
-  "releaseRunsAll": true,
   "prGate": {
     "requiredChecks": [
       "check (ubuntu-latest)"
@@ -827,5 +880,15 @@
       "scripts/dashboard/**"
     ]
   },
-  "heavySlots": 5
+  "heavySlots": 5,
+  "planner": {
+    "sharedFiles": [
+      "README.md",
+      "CHANGELOG.md",
+      "trickster.config.json",
+      "package.json",
+      ".claude-plugin/plugin.json"
+    ]
+  },
+  "releaseRunsAll": true
 }
