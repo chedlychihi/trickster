@@ -12,7 +12,8 @@ done`, so the caller guesses a delay and retries. After this, one command merges
 2. A required check red, or the limit passed: stops with the line it prints today for that case.
 3. `--no-wait` stops at once on either route, with today's line. No new config key.
 4. What the gate judges before the wait today stays before it (a merge refused for those does not wait); no new
-   approval is asked. A head that moved during the wait is refused.
+   approval is asked. A head that moved during the wait is refused, and so is a base that moved
+   (the fallback route: `base moved during the wait: run merge again`).
 5. Locks stay as on the normal route today (the merge lock is held while it waits).
 6. Local CI route, `merge --train` and the Away rules are unchanged. A not-required check is never waited for.
 

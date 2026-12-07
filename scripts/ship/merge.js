@@ -10,6 +10,7 @@ const { readFacts } = require("../story/facts");
 const { refOf } = require("../story/clone");
 const { gh, ghJson } = require("../lib/gh");
 const { tryMachineLock } = require("../lib/artifacts");
+const { remoteBase } = require("../lib/branches");
 const { readChecks, report, refusal, waitChecks, clean } = require("./pr-checks");
 const { stands } = require("../hooks/review-settle");
 const CI = require("./ci-merge");
@@ -154,6 +155,8 @@ async function main(args, cwd = process.cwd(), cause) {
     // The base's config and template, never the checkout's: the PR's branch could weaken its own gate.
     const gate = baseGate(ctx.root, pr.baseRefName || ctx.config.branches.base);
     const github = gate.config.prGate.ci === "github";
+    const base = pr.baseRefName || ctx.config.branches.base;
+    const judged = git(ctx.root, "rev-parse", remoteBase(base)); // as baseGate fetched it, before any gate runs
     const route = github ? CI.route(ctx, gate, pr) : { fallback: false };
     gate.githubFallback = route.fallback;
     console.log(route.line || switchLine(ctx.root, "localGate"));
@@ -183,6 +186,10 @@ async function main(args, cwd = process.cwd(), cause) {
         // fallback: only the required runs this PR has (seen before the gate or now) are demanded, from any workflow
         const demanded = route.fallback ? CI.requiredFor(gate, { checks: [...(checks.checks || []), ...(readChecks(ctx, repo, pr.number).checks || [])] }, true) : required;
         await waitChecks(ctx, repo, current, demanded, { minutes: gate.config.prGate.ciWaitMinutes, list: required, fallback: route.fallback });
+        if (route.fallback) { // the local gate's verdict holds for that base only; the normal route has upToDate below
+          git(ctx.root, "fetch", "--quiet", "origin", `+refs/heads/${base}:${remoteBase(base)}`);
+          if (git(ctx.root, "rev-parse", remoteBase(base)) !== judged) throw new Error("base moved during the wait: run merge again");
+        }
       }
       if (!route.fallback) CI.upToDate(ctx, gate, current, { after: true });
       CI.finalChecks(ctx, gate, repo, current, route);
@@ -199,7 +206,7 @@ async function main(args, cwd = process.cwd(), cause) {
     require("../story/check-invariants").refresh(ctx.root, { repo }); // what the merge leaves is known, never blocks the next
     console.log(pr.url || `PR #${args[0]} merged`);
     if (version) released(ctx, repo, pr, version);
-    rebuildGraph(ctx, gate.config, pr.baseRefName || ctx.config.branches.base);
+    rebuildGraph(ctx, gate.config, base);
     return 0;
   } finally { lock.release(); }
 }
