@@ -56,3 +56,5 @@ rest. Owner-only workflow: the owner playbook.
 ## Releases
 
 - A pin or channel move: idle the agents, merge the pin PR on main, then branches merge main.
+- A spec names the test paths of its day; a later move of tests does not rewrite old specs (decided by the
+  orchestrator, owner to confirm).

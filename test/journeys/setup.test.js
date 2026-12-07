@@ -26,9 +26,10 @@ function nodeApp(t, { scripts = { test: ok }, extra = {} } = {}) {
   gitIn(p.main, "commit", "-q", "-m", "app");
   p.config = path.join(p.main, "trickster.config.json");
   p.settings = path.join(p.main, ".claude", "settings.json");
-  p.home = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-home é "));
-  p.bin = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-bin é "));
-  t.after(() => { for (const dir of [p.home, p.bin]) { try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* left in temp */ } } });
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-home é "));
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-bin é "));
+  p.home = home; p.bin = bin;
+  t.after(() => { for (const rm of [() => fs.rmSync(home, { recursive: true, force: true }), () => fs.rmSync(bin, { recursive: true, force: true })]) { try { rm(); } catch { /* left in temp */ } } });
   p.detect = (env = { PATH: p.bin }) => setup().detect(p.main, { env, home: p.home });
   p.apply = (answers) => { const lines = []; const code = setup().apply(p.main, answers, { out: (line) => lines.push(line), err: (line) => lines.push(line) }); return { code, text: lines.join("\n") }; };
   p.snapshot = () => ["trickster.config.json", ".gitignore", ".claude/settings.json", ".trickster"].map((name) => fs.existsSync(path.join(p.main, name)) && fs.statSync(path.join(p.main, name)).isFile() ? fs.readFileSync(path.join(p.main, name), "utf8") : fs.existsSync(path.join(p.main, name)));
