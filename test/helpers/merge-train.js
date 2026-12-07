@@ -54,7 +54,7 @@ function train(t, prs, { dev = false, behind = false, base = {}, ...extra } = {}
     const story = { kind: "chore", approved: true, ...pr.story };
     const added = p.run("story", ["add", `PR ${number} change`, "--kind", story.kind, "--branch", branch]);
     if (added.status !== 0) throw new Error(`story add: ${added.stderr}`);
-    if (story.approved) p.fact(number, "approved", "reviewer");
+    if (story.approved) p.fact(number, "approved", "reviewer", { sha }); // the head it stands for (#702: `ready` reads approved at the head)
     if (story.look) p.fact(number, "look-ok", "you");
   });
   gitIn(p.wt, "checkout", "-q", "feature/x");
@@ -72,6 +72,9 @@ function train(t, prs, { dev = false, behind = false, base = {}, ...extra } = {}
   p.heads = entries.map((one) => one.headRefOid);
   return p;
 }
+
+const say = (run) => `${run.stdout}\n${run.stderr}`;
+const baseHas = (p, file) => p.remoteGit("ls-tree", "-r", "--name-only", "refs/heads/main").split("\n").includes(file);
 
 /** helpers every train fixture has: facts, PR states, the merges on the remote's base, gate runs, comments */
 function helpers(p) {
@@ -92,4 +95,4 @@ function helpers(p) {
   return p;
 }
 
-module.exports = { train, VERSION_FILES, ROOT };
+module.exports = { train, say, baseHas, VERSION_FILES, ROOT };

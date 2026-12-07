@@ -2,10 +2,15 @@
 // package tagged at a version (the plugin that runs an update and the source it fetches), a repository of bare tags
 // (what `update --latest` lists), a temp home with the fake `claude` (TRICKSTER_CLAUDE) and the new plugin in Claude
 // Code's plugin cache: a stand-in for that plugin's `trickster update` that records its run and moves current.json.
+const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { ROOT, PIN, copyTree, gitIn } = require("./project");
+const { gating } = require("./merge-gate");
+const { put } = require("./ship");
+const { OWNER } = require(path.join(ROOT, "hooks", "pinned.js"));
+const { ASK, DENY } = require(path.join(ROOT, "scripts", "install", "plugin-settings.js"));
 
 const PARTS = ["bin", "scripts", "hooks", "agents", "skills", "rules", ".claude-plugin", "package.json"];
 const VERSION_FILES = ["package.json", path.join(".claude-plugin", "plugin.json")];
@@ -110,4 +115,36 @@ function laneLock(home, main) {
   fs.writeFileSync(file, JSON.stringify({ pid: process.pid, worktree: real, startedAt: new Date().toISOString() }));
 }
 
-module.exports = { laneLock, NEWER, devAfter, temp, packageAt, saveVersion, setCurrent, currentOf, devPackage, tagRepo, claudeHome, VERSION_FILES };
+// #733/#720: the dev merge fixture of test/dev-pin-merge.test.js, shared with test/dev-pin-rewrite.test.js
+const VERSION = "0.1.3-dev.1"; // the tag the merge makes (the fixture's base is on 0.1.2)
+const BEFORE = "0.1.2";
+// what prepareSettings writes on the dev channel (no ref), committed: an update that ends with it leaves no change
+const DEV_SETTINGS = { extraKnownMarketplaces: { trickster: { source: { source: "github", repo: `${OWNER}/trickster` } } },
+  enabledPlugins: { "trickster@trickster": true }, permissions: { ask: ASK, deny: DENY } };
+
+/** A dev project with PR #1 open (as part 3's devMerge), its main checkout clean on main with current.json at 0.1.2 */
+// third argument: { gate, base } (#720: gating options, files committed on the base); any other key goes to gating (#733)
+function devMerge(t, claudeOptions = {}, { gate = {}, base = {}, ...extra } = {}) {
+  const p = gating(t, { channel: "dev", ...gate, ...extra });
+  // the fixture's git runs with core.autocrlf=false: the repository says so too, so the merge's own pull and checkout
+  // (the machine's git config, autocrlf=true on a Windows install) write the same bytes the fixture's status compares
+  p.git("config", "core.autocrlf", "false");
+  for (const file of VERSION_FILES) put(p.wt, file, `${JSON.stringify({ name: "shop", version: BEFORE }, null, 2)}\n`);
+  put(p.wt, ".claude/settings.json", `${JSON.stringify(DEV_SETTINGS, null, 2)}\n`);
+  for (const [file, text] of Object.entries(base)) put(p.wt, file, text);
+  gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "base: version files and settings");
+  p.git("merge", "-q", "--ff-only", "feature/x"); p.git("push", "-q", "-u", "origin", "main");
+  p.git("tag", `v${BEFORE}`); p.git("push", "-q", "origin", "--tags");
+  p.commit("A/input.txt", "two");
+  p.publish();
+  p.current = setCurrent(p.main, BEFORE);
+  p.claude = claudeHome(t, { main: p.main, from: BEFORE, to: VERSION, ...claudeOptions });
+  Object.assign(p.env, p.claude.env, { FAKE_GH_FOLLOW: "1", FAKE_GH_MERGE_BASE: "1" });
+  p.remoteGit = (...args) => gitIn(p.dir, "--git-dir", p.remote, ...args).trim();
+  p.tagAt = (tag) => { try { return p.remoteGit("rev-parse", "--verify", "--quiet", `refs/tags/${tag}^{commit}`); } catch { return null; } };
+  p.dirty = () => p.git("status", "--porcelain", "--untracked-files=no").trim();
+  assert.equal(p.dirty(), "", "the main checkout starts clean");
+  return p;
+}
+
+module.exports = { laneLock, NEWER, devAfter, temp, packageAt, saveVersion, setCurrent, currentOf, devPackage, tagRepo, claudeHome, VERSION_FILES, devMerge, VERSION, BEFORE };

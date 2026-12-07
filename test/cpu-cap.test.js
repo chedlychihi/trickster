@@ -9,18 +9,27 @@ const { ROOT } = require("./helpers/project");
 const lib = () => require(path.join(ROOT, "scripts", "lib", "cpu.js")); // inside each test: a missing module fails its tests only
 const CAPPED = { usable: 2, total: 20 };
 const FREE = { usable: 20, total: 20 };
+const CAUSE = /affinity|booster|game/i; // #714: no printed text names a cause of load
 
-test("a capped machine gets the start warning naming the counts", { timeout: 5000 }, () => {
+test("a capped machine gets the start warning naming the counts and no cause", { timeout: 5000 }, () => {
   const { cpuCap, capWarning } = lib();
   const cap = cpuCap(CAPPED);
   assert.equal(cap.capped, true);
-  assert.equal(capWarning(cap), "warning: 2 of 20 CPUs usable: a CPU affinity cap (a game booster that optimizes this app?); "
-    + "tests run slower and lanes may time out");
+  assert.ok(capWarning(cap).includes("2 of 20 CPUs usable"), capWarning(cap));
+  assert.doesNotMatch(capWarning(cap), CAUSE);
 });
 
-test("a capped machine's lane timeout names the cap in its reason", { timeout: 5000 }, () => {
+test("a capped machine's lane timeout reason names the machine load, no cause", { timeout: 5000 }, () => {
   const { cpuCap, capReason } = lib();
-  assert.equal(capReason("timeout", cpuCap(CAPPED)), "timeout (2 of 20 CPUs usable: a CPU affinity cap)");
+  assert.equal(capReason("timeout", cpuCap(CAPPED)), "timeout (machine under load)");
+});
+
+test("doctor's cap line keeps the counts and names no cause", { timeout: 5000 }, () => {
+  const { cpuCap, capLine } = lib();
+  for (const platform of ["win32", "linux"]) {
+    assert.ok(capLine(cpuCap(CAPPED), platform).includes("2 of 20 CPUs usable"));
+    assert.doesNotMatch(capLine(cpuCap(CAPPED), platform), CAUSE);
+  }
 });
 
 test("a capped machine keeps every other reason as it is", { timeout: 5000 }, () => {
@@ -100,14 +109,15 @@ test("an uncapped check sets no affinity on its lanes", { timeout: 180000 }, (t)
   assert.deepEqual(laneRun(t, "20/20"), []);
 });
 
-test("doctor names a cap with its counts and prints no cap line when uncapped", { timeout: 60000 }, (t) => {
+test("doctor names a capped machine with its counts, no cause, and prints nothing when uncapped", { timeout: 60000 }, (t) => {
   const { project, minimalConfig } = require("./helpers/project");
   const p = project(t, { config: minimalConfig({ branches: { base: "main" } }) });
   const capped = cappedRun(t, p.main, ["doctor"], "2/20").run;
-  assert.match(capped.stdout, /\b2 of 20 CPUs\b.*\bcap\b/i, capped.stdout + capped.stderr);
+  assert.match(capped.stdout, /2 of 20 CPUs usable/, capped.stdout + capped.stderr);
+  assert.doesNotMatch(capped.stdout, CAUSE);
   const free = cappedRun(t, p.main, ["doctor"], "20/20").run;
   assert.ok(free.stdout.includes("trickster "), free.stdout + free.stderr);
-  assert.doesNotMatch(free.stdout, /CPUs.*\bcap\b/i);
+  assert.doesNotMatch(free.stdout, /\d+ of \d+ CPUs usable/);
 });
 
 test("a failing affinity call is one warning line and never throws", { timeout: 30000 }, async (t) => {

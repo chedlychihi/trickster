@@ -38,8 +38,8 @@ const cardText = (...files) => ["Problem", `Files\n${files.map((file) => `- \`${
 const story = (id, title, fields = {}) => ({ id, title, details: "", kind: "feature", stage: "todo", size: "M", order: id, addedAt: "2026-11-20T09:00:00.000Z", touchedAt: "2026-11-20T09:00:00.000Z", ...fields });
 
 /** The project with the spec's branches, specs and stories; p.read(file) the bytes of a state file, p.snapshot() what a read-only run must not change */
-function specProject(t) {
-  const p = storyProject(t, { version: 3, branches: { base: "main" } });
+function specProject(t, planner = undefined) {
+  const p = storyProject(t, { version: 3, branches: { base: "main" }, ...(planner ? { planner } : {}) });
   const commit = (files, message) => {
     for (const [name, text] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(p.main, name)), { recursive: true }); fs.writeFileSync(path.join(p.main, name), text); }
     p.git("add", "-A");

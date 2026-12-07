@@ -78,14 +78,15 @@ const SCHEMA = obj({
   lanes: list(obj(LANE, ["name", "command", "files"])),
   fallbackLane: str,
   releaseRunsAll: bool,
-  heavySlots: int(1, 8), // how many heavy jobs run at once (1 in Light mode), #438 Fix 9a
+  heavySlots: int(1, 8), // the most heavy jobs at once (1 in Light mode or under load), #438 Fix 9a
+  load: obj({ minUsablePercent: int(0, 100), maxBusyPercent: int(1, 100), timeoutFactor: int(1, 10) }), // #714: when the machine counts as loaded
   env: obj({ pass: list(rule(str, (value) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(value), "must be an environment variable name")) }),
   ui: obj({ screenshotLane: obj({ command: str, url: str, pages: { type: "custom", check: require("./config-pages").errors } }, ["command", "url"]), lookStep: bool, uxReviewer: bool, browser: str,
     reference: obj({ url: httpUrl, pages: list(str) }, ["url"]), files: list(str), tokens: rule(str, (value) => isInside(value) && /\.(css|js|cjs)$/.test(value), "must be a .css, .js or .cjs file path inside the repository") }),
   runtime: obj({ shortTemp: bool, paths: list(str), protected: list(str), docsMap: { type: "map", values: str }, scanRoots: list(str) }),
   state: obj({ dir: rule(str, isInside, "must be a relative folder inside the main checkout"), retentionDays: int(1) }),
   audit: obj({ longDocsExempt: list(str) }),
-  prGate: obj({ localCheck: str, status: str, testsFirst: list(prefix), prTemplate: str, requiredChecks: list(str), router: Router.SCHEMA, profiles: Profiles.SCHEMA, ...CI.SCHEMA }),
+  prGate: obj({ localCheck: str, status: str, redLogBytes: int(1), testsFirst: list(prefix), prTemplate: str, requiredChecks: list(str), router: Router.SCHEMA, profiles: Profiles.SCHEMA, ...CI.SCHEMA }),
   devEnv: obj({ start: str, perWorktree: str, worktreeRoot: str, linkDirs: list(str) }),
   dashboard: obj({ port: int(1, 65535), wip: { type: "map", values: int(1, 99) },
     stageHints: { type: "map", values: rule(str, (value) => value.length <= 120, "must be at most 120 characters") } }),
@@ -103,7 +104,7 @@ const SCHEMA = obj({
   referencesRejected: list(obj({ name: rejectedName,
     reason: rule(str, (value) => value.length <= 200 && !/[\r\n\u2028\u2029]/.test(value), "must be one line, at most 200 characters"),
     date }, ["name", "reason", "date"])),
-  referenceMaxAgeDays: int(1), merge: obj({ trainMax: int(1), trainWaitMinutes: int(1) }), learn: require("./config-learn").SCHEMA, handoff: require("./config-handoff").SCHEMA, ...PLANNER.SCHEMA, // merge --train (docs/specs/merge-train.md); learn, handoff: config-learn.js, config-handoff.js; planner: lib/config-planner.js
+  referenceMaxAgeDays: int(1), ...require("./config-merge").SCHEMA, learn: require("./config-learn").SCHEMA, handoff: require("./config-handoff").SCHEMA, ...PLANNER.SCHEMA, // merge --train (docs/specs/merge-train.md); learn, handoff: config-learn.js, config-handoff.js; planner: lib/config-planner.js
   changelog: obj({ fragments: { type: "disabled", item: rule(str, isInside, "must be a relative folder inside the repository") } }), // #668: false = direct CHANGELOG.md edits
   extensions: list({ type: "extension" }),
 }, ["trickster"]);
@@ -171,12 +172,13 @@ const DEFAULTS = {
   fallbackLane: null,
   releaseRunsAll: true,
   heavySlots: 2,
+  load: { minUsablePercent: 50, maxBusyPercent: 50, timeoutFactor: 3 },
   env: { pass: [] },
   ui: null, // no UI: no screenshot lane, no look step
   runtime: { shortTemp: false, paths: [], protected: [], docsMap: {}, scanRoots: [] },
   state: { dir: ".trickster", retentionDays: 30 },
   audit: { longDocsExempt: ["CHANGELOG.md"] },
-  prGate: { localCheck: "trickster check", status: "local checks", testsFirst: ["feature", "fix"], prTemplate: ".github/pull_request_template.md", requiredChecks: [], router: Router.DEFAULTS, profiles: Profiles.DEFAULTS, ...CI.DEFAULTS },
+  prGate: { localCheck: "trickster check", status: "local checks", redLogBytes: 65536, testsFirst: ["feature", "fix"], prTemplate: ".github/pull_request_template.md", requiredChecks: [], router: Router.DEFAULTS, profiles: Profiles.DEFAULTS, ...CI.DEFAULTS },
   devEnv: { start: null, perWorktree: null, worktreeRoot: ".claude/worktrees", linkDirs: [] },
   dashboard: { port: 7777 },
   stories: { staleDays: 14, caps: { mains: 7, inFlightPerMain: 2, inFlight: 4 }, doneWhenMax: 5 }, sweep: { quickWins: 3, perSection: 4 },
@@ -187,7 +189,7 @@ const DEFAULTS = {
   ...structuredClone(Workflow.DEFAULTS),
   references: [],
   referencesRejected: [],
-  referenceMaxAgeDays: 180, merge: { trainMax: 6, trainWaitMinutes: 15 }, learn: require("./config-learn").DEFAULTS, handoff: require("./config-handoff").DEFAULTS, ...structuredClone(PLANNER.DEFAULTS),
+  referenceMaxAgeDays: 180, ...structuredClone(require("./config-merge").DEFAULTS), learn: require("./config-learn").DEFAULTS, handoff: require("./config-handoff").DEFAULTS, ...structuredClone(PLANNER.DEFAULTS),
   changelog: { fragments: "docs/changes" },
   extensions: [],
 };

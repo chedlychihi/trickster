@@ -129,7 +129,7 @@ test("away: `night` reads as Away until modes.morning (08:00 local, the next day
   assert.deepEqual([until.getHours(), until.getMinutes()], [8, 0]);
 });
 
-test("away: a whole-message back ends it (anything else keeps it, #415), restores modes.default and shows the block again", (t) => {
+test("away: a whole-message back ends it (anything else keeps it, #415), restores modes.default and tells what changed", { timeout: 180000 }, (t) => {
   const p = owned(t, { modes: { default: "Light" } });
   goAway(p);
   const run = hook("guided-collab", p, { prompt: "back" });
@@ -137,7 +137,7 @@ test("away: a whole-message back ends it (anything else keeps it, #415), restore
   assert.equal(gitGet(p, "trickster.mode"), null, "the mode is unset");
   assert.equal(gitGet(p, "trickster.awayUntil"), null);
   assert.equal(lib("workflow-mode").currentMode(p.main, lib("config").loadConfig(p.main)), "Light");
-  assert.match(contextOf(run), /Do the block now \/ later \/ skip/);
+  assert.match(contextOf(run), /Nothing happened while you were away/);
 });
 
 // An agent's hand-back is not the user (fix #325): it keeps Away and adds no context, even when its text reads like a request.

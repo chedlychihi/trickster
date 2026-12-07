@@ -12,6 +12,7 @@ const { put, read } = require("./helpers/ship");
 const { NAMES, run, both } = require("./helpers/ci-clock");
 const { FLOW, savedPin, publicEnv, flowText, flowFiles } = require("./helpers/ci-flow");
 const { GITHUB, hosted, refused, merged } = require("./helpers/ci-hosted");
+const { secured } = require("./helpers/secured"); // #677: a risky path is strict, it needs a security APPROVED
 
 const [LINUX, WINDOWS] = NAMES;
 const slow = { timeout: 240000 };
@@ -78,6 +79,7 @@ test("A-9: a red entry named like the other run but from another workflow refuse
 
 test("A-13: a fallback PR whose required run GitHub has not created yet: the other generated run is still judged by the full list", slow, (t) => {
   const p = hosted(t, { prGate: only(LINUX), checks: [run(WINDOWS, "fail")], files: { ".github/workflows/x.yml": OTHER } });
+  secured(p);
   merged(p, p.merge());
   assert.ok(p.ran().length > 0, "localGate ran");
 });
@@ -87,7 +89,7 @@ test("A-15 (guards): an edited or duplicated trickster-ci workflow is refused", 
   const edits = {
     "a job renamed": yml.replace(/^(\s+)check:/m, "$1verify:"),
     "a matrix value changed": yml.replace("windows-latest", "macos-latest"),
-    "timeout raised": yml.replace(/timeout-minutes:\s*15\b/, "timeout-minutes: 60"),
+    "timeout raised": yml.replace(/timeout-minutes:\s*30\b/, "timeout-minutes: 60"),
     "a leg added": yml.replace(/(os:\s*\[[^\]]*)\]/, "$1, macos-latest]"),
   };
   await each(t, edits, (t, text) => { const p = hosted(t, { prGate: only(LINUX), files: { [FLOW]: text } }); refused(p, p.merge(), /differs from the generated one/); });
@@ -104,7 +106,7 @@ function editing(t, list) {
   const p = hosted(t, { prGate: only(LINUX), files: {}, checks: [run(LINUX), run(WINDOWS, "fail")] });
   const file = path.join(p.wt, "trickster.config.json");
   p.commit("trickster.config.json", typeof list === "string" ? list : JSON.stringify({ ...read(file), prGate: { ...read(file).prGate, requiredChecks: list } }));
-  p.open();
+  secured(p, { sha: p.open() });
   return p;
 }
 test("A-16: a PR dropping Ubuntu and adding Windows is judged by the base's pick, and says so", slow, (t) => {
@@ -132,7 +134,7 @@ test("A-27: the note strips hidden characters and clips each list to 200; an unr
 function onLocal(t, names, checks, files = { "A/input.txt": "two" }) {
   const p = gating(t, { prGate: { requiredChecks: names } });
   for (const [file, text] of Object.entries(files)) p.commit(file, text);
-  p.publish();
+  p.sha = p.publish();
   put(p.dir, "github.json.checks", JSON.stringify({ 1: checks }));
   return p;
 }
@@ -146,6 +148,7 @@ test("A-17: on a local base a red trickster-ci run merges while neither generate
 test("A-18: the switch needs no bypass: PR 1 on a local base, the window, PR 2 on the github base", slow, async (t) => {
   await t.test("PR 1 merges with its generated Windows run red and the old workflow still green", slow, (t) => {
     const p = onLocal(t, ["test"], [old(), run(LINUX), run(WINDOWS, "fail")], { [FLOW]: flowText() });
+    secured(p);
     merged(p, p.merge());
   });
   await t.test("the same PR without the old workflow's check is refused as missing (guard)", slow, (t) => {
@@ -163,7 +166,7 @@ test("A-18: the switch needs no bypass: PR 1 on a local base, the window, PR 2 o
   });
   await t.test("PR 2 deletes the old workflow: a fallback PR that merges with Windows red", slow, (t) => {
     const p = hosted(t, { ...window, files: {}, checks: [run(WINDOWS, "fail")] });
-    gitIn(p.wt, "rm", "-q", OLD); gitIn(p.wt, "commit", "-qm", "delete the old workflow"); p.open();
+    gitIn(p.wt, "rm", "-q", OLD); gitIn(p.wt, "commit", "-qm", "delete the old workflow"); secured(p, { sha: p.open() });
     merged(p, p.merge());
   });
 });

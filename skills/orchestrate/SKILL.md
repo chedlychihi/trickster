@@ -17,7 +17,7 @@ say the mode only when it is not Normal), and `trickster dashboard --ensure` (no
 address line). Then `trickster story orchestrate`: print the saved hand-off or checkpoint (after a compact, the one the PreCompact
 hook saved) in at most 12 lines with the batch line and what needs you. Ask **one** question (question tool, at most 3 options):
 "Continue the batch, start a new batch, or look at the Inbox?", then go on the answer (`list.md`, the sweep; `plan.md`). Issue intake and the noted
-rules wait for Batch done (`batch.md`); an idea during a batch is kept hidden until then.
+rules wait for Batch done (`batch.md`); an idea during a batch goes to the Inbox at once, its 14 days start at Batch done.
 
 ## The state is the story list
 
@@ -34,7 +34,7 @@ about Away. The block, one question-tool round each, in this order, nothing skip
 reviewed PR in one multi-select; (b) the `later` log entries (proposals waiting for you) and each UI story's Look OK; (c) triage through the
 sweep (`list.md`, "The sweep"): Inbox exits, re-homes, quick wins and the path in one round; (d) spec and re-spec Q&A for every story the Away plan
 needs. Then one question: "Away for 1 h / 3 h / 5 h / until morning" (the config's `modes.awayLengths`), with the plan;
-Away: `modes.md` (night and away are its two ways in). Only a whole-message "back", "stop away" or "normal mode" ends Away (any other message keeps it): show the block again. Triage and spec rounds: `list.md`.
+Away: `modes.md` (night and away are its two ways in). Only a whole-message "back", "stop away" or "normal mode" ends Away (any other message keeps it): at return (or when its time ran out) tell only what changed while away (the hook adds it), never the backlog. Triage and spec rounds: `list.md`.
 
 ## Priorities
 
@@ -51,7 +51,7 @@ user's pick, then tell the user in at most 5 lines only what changed for them, e
 ## Slots, modes, merging
 
 Slots per mode: `notice.md`; the modes (Light, Normal, Turbo, Away): `modes.md`. Merging, improvements and Batch
-done: `batch.md`.
+done: `batch.md`. After each merge: `trickster story catch-up --merged <sha>`, then re-ship and a delta review (`notice.md`, step 3).
 
 ## The playbook loop
 

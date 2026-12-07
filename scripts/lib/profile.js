@@ -1,4 +1,4 @@
-// Clone and story check-profile choices (#641 b1). No gate reads this state yet.
+// Clone and story check-profile choices (#641 b1) and the one rule every gate reads them by, profileAt (#677 P1).
 const fs = require("node:fs");
 const path = require("node:path");
 const { withLock, writeJson } = require("./artifacts");
@@ -39,10 +39,9 @@ function readState(trust, dir) {
 
 const storyOf = (dir, id) => read(path.join(dir, "stories.json"), {})?.items?.find((item) => item.id === Number(id));
 
-/** An override ends on merge, including before the story list has reconciled the merge fact. */
+/** An override ends on a `merged` fact only, never on stories.json alone (#677 P7). */
 function mergedStories(dir) {
-  const items = read(path.join(dir, "stories.json"), {})?.items || [];
-  const merged = new Set(items.filter((item) => item.resolution?.merged).map((item) => item.id));
+  const merged = new Set();
   const clone = read(path.join(dir, "clone.json"), {})?.cloneId;
   const { parseRef } = require("../story/clone");
   for (const fact of require("../story/facts").readFacts(path.join(dir, "facts.jsonl")).facts) {
@@ -60,6 +59,21 @@ function current(base, state, story, warn = console.error) {
     return effective({ default: base });
   }
   return effective({ default: base, clone: NAMES.includes(state.clone) ? state.clone : null, story: story == null ? null : state.stories[story]?.profile });
+}
+
+/**
+ * The profile a gate applies (#677 P1 to P5): the story's choice, else the clone's, else the base's default; a risky route,
+ * a risky file in the diff, an unread diff or an unread base only raise it to strict. `config` is the base's (null: unread),
+ * `files` the diff (null: unread), `story` the story item or null. → { name, source, why, knobs, file? }
+ */
+function profileAt(ctx, { config, story = null, files }) {
+  const { DEFAULTS } = require("./config-profiles");
+  const table = config ? config.prGate.profiles : DEFAULTS;
+  const file = config && files ? require("../story/route").riskyHit(files, config, ctx.root) : null;
+  const force = !config ? "forced: base not read" : !files ? "forced: diff not read" : story?.route?.path === "risky" ? "risky route" : file ? `forced: ${file}` : null;
+  const chosen = current(table.default, readState(ctx.trust, ctx.state), story?.id);
+  const done = force && chosen.name !== "strict" ? { name: "strict", source: "forced" } : chosen;
+  return { ...done, why: done.source === "forced" ? force : done.source, knobs: table[done.name], ...(file && done.source === "forced" ? { file } : {}) };
 }
 
 /** Claude Code's Allow prompt proves owner consent. Lock and replace trust state, logging facts in the state folder. */
@@ -87,4 +101,4 @@ function change(trust, { dir, table, name, story = null, clear = false, agent, c
   });
 }
 
-module.exports = { effective, stricter, readState, storyOf, current, change };
+module.exports = { profileAt, effective, stricter, readState, storyOf, current, change };

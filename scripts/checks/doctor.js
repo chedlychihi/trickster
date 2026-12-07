@@ -16,6 +16,12 @@ function playbookNotes(root, config) {
   return missing.filter((one) => one.refused || one.kind === "team" || owner).map(({ file, refused }) => (refused ? `problem: ${refused}` : `note: ${missingLine(file)}`));
 }
 
+/** doctor's switch lines: each switch's line once, a warning per switch left off its default over 24 h, and a problem for a table that fails its own audit */
+function switchNotes(root) {
+  const Switches = require("../lib/switches");
+  return [...Switches.SWITCHES.map((row) => Switches.switchLine(root, row.name)), ...Switches.notes(root), ...Switches.auditTable(Switches.SWITCHES).map((problem) => `problem: ${problem}`)];
+}
+
 function run(args) {
   const root = require("../../hooks/pinned").gitPaths(process.cwd())?.top || process.cwd();
   if (args.filter((arg) => FLAGS.includes(arg)).length !== 1) throw new Error("choose one doctor check at a time");
@@ -86,7 +92,7 @@ function laneNotes(root, config) {
   // shortcut: JS/TS test names only (*.test.js, *.spec.ts, …); add other languages' patterns when a project needs them
   const files = require("../ship/context").git(root, "ls-files", "-z").split("\0")
     .filter((file) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(file) && !/(^|\/)fixtures\//.test(file));
-  const commands = require("../lanes/plan").allLanes(config).map((lane) => lane.command).join("\n");
+  const commands = require("../lanes/plan").allLanes(config).map((lane) => lane.testGlob ? require("../lanes/globs").expandLane(root, lane).command : lane.command).join("\n");
   if (!files.some((file) => commands.includes(file))) return []; // lanes like `npm test` name no file: nothing to keep split
   const unnamed = files.filter((file) => !commands.includes(file));
   return unnamed.length ? [`note: test files no lane names (they run in no split lane): ${unnamed.join(", ")}`] : [];
@@ -108,4 +114,4 @@ function ciNotes(config) {
   ] : [];
 }
 
-module.exports = { FLAGS, run, playbookNotes, referenceNotes, laneNotes, tagNotes, ciNotes };
+module.exports = { FLAGS, run, playbookNotes, referenceNotes, laneNotes, tagNotes, ciNotes, switchNotes };

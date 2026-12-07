@@ -57,7 +57,7 @@ const lockFiles = (p) => {
 };
 const readLock = (p) => { const [file, ...more] = lockFiles(p); assert.ok(file && !more.length, `exactly one lock file, got ${lockFiles(p).length}`); return { file, ...JSON.parse(fs.readFileSync(file, "utf8")) }; };
 const markers = (p) => fs.readdirSync(p.dir).filter((name) => name.startsWith("started-"));
-const env = (p) => ({ ...process.env, HOME: p.home, USERPROFILE: p.home });
+const env = (p) => require("./helpers/slot-machine").freeEnv({ ...process.env, HOME: p.home, USERPROFILE: p.home }); // free fake machine (#714)
 
 /** `trickster check` in a worktree, not waited for: { out(), done (exit code), child } */
 function start(t, p, cwd) {

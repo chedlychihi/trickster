@@ -9,42 +9,18 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { project, minimalConfig, gitIn, PIN, ROOT } = require("./helpers/project");
-const { gating } = require("./helpers/merge-gate");
+const { laneOf } = require("./helpers/merge-gate");
 const { put, read } = require("./helpers/ship");
-const { NEWER, setCurrent, currentOf, tagRepo, claudeHome, laneLock, temp, VERSION_FILES } = require("./helpers/dev-pin");
+const { NEWER, setCurrent, currentOf, tagRepo, claudeHome, laneLock, temp, VERSION_FILES, devMerge, VERSION, BEFORE } = require("./helpers/dev-pin");
+const { sourceRepo } = require("./helpers/source");
+const { FLOW, publicEnv } = require("./helpers/ci-flow");
+const { fastClock, NAMES, both } = require("./helpers/ci-clock");
+const { generate } = require("../scripts/install/ci-workflow");
+const { FORMAT } = require("../scripts/lib/config");
 const { OWNER } = require(path.join(ROOT, "hooks", "pinned.js"));
-const { ASK, DENY } = require(path.join(ROOT, "scripts", "install", "plugin-settings.js"));
 
-const VERSION = "0.1.3-dev.1"; // the tag the merge makes (the fixture's base is on 0.1.2)
-const BEFORE = "0.1.2";
-// what prepareSettings writes on the dev channel (no ref), committed: an update that ends with it leaves no change
-const DEV_SETTINGS = { extraKnownMarketplaces: { trickster: { source: { source: "github", repo: `${OWNER}/trickster` } } },
-  enabledPlugins: { "trickster@trickster": true }, permissions: { ask: ASK, deny: DENY } };
 const SKIP = (reason) => `Update skipped: ${reason}; run /trickster:update`;
 const nonEmpty = (text) => text.split(/\r?\n/).filter((line) => line.trim());
-
-/** A dev project with PR #1 open (as part 3's devMerge), its main checkout clean on main with current.json at 0.1.2 */
-function devMerge(t, claudeOptions = {}) {
-  const p = gating(t, { channel: "dev" });
-  // the fixture's git runs with core.autocrlf=false: the repository says so too, so the merge's own pull and checkout
-  // (the machine's git config, autocrlf=true on a Windows install) write the same bytes the fixture's status compares
-  p.git("config", "core.autocrlf", "false");
-  for (const file of VERSION_FILES) put(p.wt, file, `${JSON.stringify({ name: "shop", version: BEFORE }, null, 2)}\n`);
-  put(p.wt, ".claude/settings.json", `${JSON.stringify(DEV_SETTINGS, null, 2)}\n`);
-  gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "base: version files and settings");
-  p.git("merge", "-q", "--ff-only", "feature/x"); p.git("push", "-q", "-u", "origin", "main");
-  p.git("tag", `v${BEFORE}`); p.git("push", "-q", "origin", "--tags");
-  p.commit("A/input.txt", "two");
-  p.publish();
-  p.current = setCurrent(p.main, BEFORE);
-  p.claude = claudeHome(t, { main: p.main, from: BEFORE, to: VERSION, ...claudeOptions });
-  Object.assign(p.env, p.claude.env, { FAKE_GH_FOLLOW: "1", FAKE_GH_MERGE_BASE: "1" });
-  p.remoteGit = (...args) => gitIn(p.dir, "--git-dir", p.remote, ...args).trim();
-  p.tagAt = (tag) => { try { return p.remoteGit("rev-parse", "--verify", "--quiet", `refs/tags/${tag}^{commit}`); } catch { return null; } };
-  p.dirty = () => p.git("status", "--porcelain", "--untracked-files=no").trim();
-  assert.equal(p.dirty(), "", "the main checkout starts clean");
-  return p;
-}
 
 test("dev merge, main checkout clean on main: merged and tagged, then pulled, the plugin moved, current.json moved, /reload-plugins last", (t) => {
   const p = devMerge(t);
@@ -143,6 +119,28 @@ test("dev merge: the CLI fallback (local scope, no #ref) edits the settings, the
   assert.equal(currentOf(p.main).version, VERSION);
 });
 
+// #720 (docs/specs/dev-pin-rewrite.md, Test plan 7): the new plugin's update is the real one here (a wrapper in the plugin
+// cache runs this checkout's CLI in-process, so the merge's lock and pid rules hold), the workflow on the base is canonical
+// for a saved pin: the merge's update must leave the main checkout clean, or the next merge's update is skipped.
+test("dev merge on the github route: the update leaves a workflow on a saved pin alone, so the main checkout stays clean for the next merge", { timeout: 240000 }, (t) => {
+  const gate = { version: FORMAT, trickster: "dev", prGate: { ci: "github", requiredChecks: NAMES, ciWaitMinutes: 3 } };
+  const A = "a".repeat(40), flow = generate(A);
+  const p = devMerge(t, {}, { gate, base: { [FLOW]: flow } });
+  put(p.main, ".trickster/pkg/v" + BEFORE + ".json", JSON.stringify({ version: BEFORE, commit: A }));
+  Object.assign(p.env, publicEnv());
+  put(p.dir, "github.json.statuses", "{}");
+  put(p.dir, "github.json.checks", JSON.stringify({ 1: both() }));
+  fastClock(p);
+  const wrapper = path.join(p.claude.home, ".claude", "plugins", "cache", "trickster", "trickster", VERSION, "bin", "trickster.js");
+  const source = sourceRepo(t).dir;
+  fs.writeFileSync(wrapper, `Promise.resolve(require(${JSON.stringify(path.join(ROOT, "bin", "trickster.js"))}).main(["update", "--source", ${JSON.stringify(source)}])).then((code) => { process.exitCode = code; });\n`);
+  const run = p.merge();
+  assert.equal(run.status, 0, p.say(run));
+  assert.equal(nonEmpty(run.stdout).at(-1), `Updated this clone to ${VERSION}: type /reload-plugins`, p.say(run));
+  assert.equal(fs.readFileSync(path.join(p.main, FLOW), "utf8"), flow, "the workflow still names the saved pin");
+  assert.equal(p.dirty(), "", "the main checkout is clean: the next merge's update is not skipped");
+});
+
 // ---------- the update lock
 
 /** A child run of `trickster update --latest`, stopped after the test */
@@ -178,4 +176,70 @@ test("race: two updates at once in one clone run the claude steps once; the othe
   assert.equal(nonEmpty(done.output).at(-1), `Updated to ${NEWER}: type /reload-plugins`);
   assert.equal(claude.calls().filter((one) => one.args.join(" ") === "plugin marketplace update trickster").length, 1, "the claude steps ran once");
   assert.equal(currentOf(p.main).version, NEWER);
+});
+
+// #733 (docs/specs/version-only-second-gate.md): on the dev channel a local gate runs once, on the Version commit
+const gates = (run) => (run.stdout.match(/^Merge gate: PR #\d+ at /gm) || []).length;
+const retro = (p) => { const file = path.join(p.state, "stories.json"); return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")).items.flatMap((item) => (item.log || []).filter((entry) => entry.type === "retro")) : []; };
+const pushedNothing = (p) => {
+  assert.equal(p.remoteGit("rev-parse", "refs/heads/feature/x"), p.prHead, "the PR's head as it was");
+  assert.equal(p.remoteGit("tag", "--list", "v0.1.3*"), "", "no tag");
+};
+
+test("dev merge, local route: a lane the Version commit cannot reuse (it reads the version files) runs once, in one gate", (t) => {
+  const p = devMerge(t, {}, { lanes: [laneOf("A", "A", ["A/**"]), laneOf("V", "A", ["A/**", "package.json"]), laneOf("B", "B", ["B/**"])] });
+  const run = p.merge();
+  assert.equal(run.status, 0, p.say(run));
+  assert.deepEqual(p.ran().sort(), ["A", "B", "V"], "each lane once");
+  assert.equal(gates(run), 1, "one gate line: the Version commit's");
+  assert.equal(p.tagAt(`v${VERSION}`), read(p.file)[0].mergeCommit.oid);
+});
+
+test("dev merge, red gate: nothing pushed, no tag, the red record names the PR", (t) => {
+  const p = devMerge(t);
+  p.onBase("B/old.txt", "BROKEN"); gitIn(p.wt, "merge", "-q", "--no-edit", "main"); p.prHead = p.publish();
+  const run = p.merge();
+  assert.notEqual(run.status, 0, p.say(run));
+  assert.match(p.say(run), /Merge gate red: lane B/);
+  assert.ok(p.say(run).includes(`is the Version commit of PR #1 at ${p.prHead.slice(0, 7)}, not pushed`), p.say(run));
+  pushedNothing(p);
+  assert.equal(p.merged(), false);
+  assert.ok(retro(p).some((entry) => entry.signal === "merge-gate" && entry.subject === "PR #1"), JSON.stringify(retro(p)));
+});
+
+test("dev merge, behind the base: brought up to date, one gate on the Version commit, merged and tagged", (t) => {
+  const p = devMerge(t);
+  p.prHead = p.remoteGit("rev-parse", "refs/heads/feature/x");
+  p.onBase("B/base.txt", "base\n");
+  const run = p.merge();
+  assert.equal(run.status, 0, p.say(run));
+  assert.equal(gates(run), 1, p.say(run));
+  const tip = p.remoteGit("rev-parse", "refs/heads/feature/x");
+  assert.equal(p.remoteGit("log", "-1", "--format=%s", tip), `Version ${VERSION}`);
+  assert.equal(p.remoteGit("log", "-1", "--format=%P", `${tip}^`).split(" ")[0], p.prHead, "the base merged into the head is the Version commit's parent");
+  assert.equal(p.tagAt(`v${VERSION}`), read(p.file)[0].mergeCommit.oid);
+});
+
+test("dev merge, behind the base with a conflict: refused, nothing pushed, the merge-conflict record kept (guard)", (t) => {
+  const p = devMerge(t);
+  p.prHead = p.remoteGit("rev-parse", "refs/heads/feature/x");
+  p.onBase("A/input.txt", "from the base\n");
+  const run = p.merge();
+  assert.notEqual(run.status, 0, p.say(run));
+  assert.match(p.say(run), /conflict/i);
+  pushedNothing(p);
+  assert.equal(p.merged(), false);
+  assert.ok(retro(p).some((entry) => entry.signal === "merge-conflict" && /A\/input\.txt/.test(entry.evidence)), JSON.stringify(retro(p)));
+});
+
+test("dev merge, a retry whose head already is the Version commit: gated once, merged, tagged (guard)", (t) => {
+  const p = devMerge(t);
+  for (const file of VERSION_FILES) put(p.wt, file, `${JSON.stringify({ name: "shop", version: VERSION }, null, 2)}\n`);
+  gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", `Version ${VERSION}`);
+  const head = p.publish();
+  const run = p.merge();
+  assert.equal(run.status, 0, p.say(run));
+  assert.equal(gates(run), 1, p.say(run));
+  assert.equal(p.remoteGit("rev-parse", "refs/heads/feature/x"), head, "no commit on top");
+  assert.equal(p.tagAt(`v${VERSION}`), head);
 });

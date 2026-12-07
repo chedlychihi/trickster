@@ -281,9 +281,8 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
   no `npm` without it) and the names in `env.pass` (Windows re-adds its own non-secret base: `HOMEDRIVE`, `WINDIR`, ...);
   a lane also gets the Slowest line's `TRICKSTER_FILE_TIMES` and test-reporter `NODE_OPTIONS` (#379); `.env` is never
   read by trickster. Commands run through `cmd.exe /d /s /c` on Windows, so the config's quoting is cmd's. `check-secrets` covers `trickster.config.json`; the config holds names, never values.
-- CPU cap (#86, #223): when fewer than half the machine's CPUs are usable (an affinity cap, e.g. a game booster), the check
-  prints `warning: <usable> of <total> CPUs usable: ...` once before the lanes, a lane timeout's reason reads
-  `timeout (<usable> of <total> CPUs usable: a CPU affinity cap)`, on Windows each lane child runs on every CPU except 0-1 (a failed set: one warning, the lane runs on) and doctor prints `CPU cap: <usable> of <total> CPUs usable: a CPU affinity cap; check lanes run on CPUs 2-<n>`; otherwise the output is unchanged.
+- CPU cap (#86, #223, #714): `heavySlots` is the ceiling (main checkout's config); each heavy job reads the machine first and prints `machine free: ...` (all slots) or `machine under load: ...` (1 slot) when fewer than `load.minUsablePercent` (50) of the CPUs are usable or a 2 s sample is `load.maxBusyPercent` (50) busy or more ([slots-follow-machine](slots-follow-machine.md); `load.timeoutFactor` (3) is read by part 2). With under half the CPUs usable the check also prints `warning: <usable> of <total> CPUs usable; ...`, a lane timeout's reason reads
+  `timeout (machine under load)`, on Windows each lane child runs on every CPU except 0-1 (a failed set: one warning, the lane runs on) and doctor prints `machine under load: <usable> of <total> CPUs usable; check lanes run on CPUs 2-<n>`; otherwise the output is unchanged.
 - Codex: the sandbox argv of the proven Codex runner unchanged (`workspace-write`, no network, `/tmp` excluded, memories
   off); a write outside the worktree is the sandbox's refusal.
 - Faster ship (#56, part 1), for any project: (1) the check runs only the lanes whose `files` cover a changed file and
@@ -340,7 +339,7 @@ Config keys (values and an example: "## Config file"): `trickster` (version pin;
 `dev`: setup-install spec, "Dev channel"), `project` (name, owner, brief),
 `branches` (base, live, protected, prefixes), `lanes` (name, command, files, cache, lock, lockWaitSeconds, failCount, timeoutMinutes) +
 `fallbackLane` + `releaseRunsAll`, `env` (pass), `ui` (screenshotLane, lookStep, uxReviewer), `runtime` (paths,
-protected, docsMap, scanRoots), `state` (dir, retentionDays), `prGate` (localCheck, status, testsFirst, prTemplate,
+protected, docsMap, scanRoots), `state` (dir, retentionDays), `prGate` (localCheck, status, redLogBytes, testsFirst, prTemplate,
 requiredChecks: optional, added in phase 5b2),
 `devEnv` (start, perWorktree, worktreeRoot, linkDirs), `dashboard` (port), `codex`, `modes`, `playbook`, `tools`,
 `extensions` (page, lane, agents, skills, stage, importer, override, kind, fact).
@@ -581,7 +580,7 @@ built: a risky story's `approved` fact and auto-ship wait for the card and secur
 (`scripts/hooks/agents-status.js` writes hook-only `verdict` facts on the full sha, `verdictAt` in `scripts/story/facts.js`); `ready` (`scripts/ship/merge.js`) needs the
 security APPROVED at a risky PR's head; auto-ship skips a busy or dirty worktree. Spec: [risky-approval](risky-approval.md). Orchestrator guardrails part 0 (#84) built: review-round cap and owner answer. Spec: [orchestrator-guardrails](orchestrator-guardrails.md).
 
-Watch and learn (#329) built: `trickster story learn` packs the session's prompts (`scripts/lib/transcript.js`, `scripts/story/learn.js`), agent `prompt-reader` labels them, `--apply` (`learn-apply.js`) files repeated causes as Inbox ideas and one `learned` fact; `learn.*` keys; skills `session-end` step 6 and batch.md. Spec: [watch-and-learn](watch-and-learn.md). Session checkpoint (#249) built: the prompt hook warns once at `handoff.warnPercent` of the model's window (#384: `git config trickster.compactAt` first, no warning while autocompact is on), hook `checkpoint` (PreCompact) saves a state-only checkpoint into `session.json`, orchestrate and welcome (`compact`) give it back, the hand-off gains Milestones and Next lines. Spec: [session-checkpoint](session-checkpoint.md).
+Story status (#698 part 1a) built: `trickster story status [--json] [--no-file] [--since <ISO>]` (`scripts/story/status.js`, `status-print.js`, `cli-status.js`) prints the plan as one view and writes `status.md`. Spec: [status-and-tracks](status-and-tracks.md). Watch and learn (#329) built: `trickster story learn` packs the session's prompts (`scripts/lib/transcript.js`, `scripts/story/learn.js`), agent `prompt-reader` labels them, `--apply` (`learn-apply.js`) files repeated causes as Inbox ideas and one `learned` fact; `learn.*` keys; skills `session-end` step 6 and batch.md. Spec: [watch-and-learn](watch-and-learn.md). Session checkpoint (#249) built: the prompt hook warns once at `handoff.warnPercent` of the model's window (#384: `git config trickster.compactAt` first, no warning while autocompact is on), hook `checkpoint` (PreCompact) saves a state-only checkpoint into `session.json`, orchestrate and welcome (`compact`) give it back, the hand-off gains Milestones and Next lines. Spec: [session-checkpoint](session-checkpoint.md).
 
 Story management PR 1 (#22) built: model and verbs for main stories, milestones, Inbox exits, resolutions and log,
 with the Done when gate, facts and restore. PR 2 built: the format 2 migration (`scripts/story/migrate-steps.js`, run by

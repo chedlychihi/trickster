@@ -16,7 +16,7 @@ const { appendRun } = require("../lib/runs");
 const { checkRecord } = require("./check-record");
 const { slowestLine } = require("./slowest");
 const { cpuCap, capWarning, capReason } = require("../lib/cpu");
-const { sourceVersion } = require("../lib/source");
+const { sourceVersion, holdSource } = require("../lib/source");
 
 function options(args) {
   const result = {};
@@ -69,9 +69,10 @@ async function lanes(ctx, plan, { failFast = false, times = [], reused = new Map
       const execute = noPost ? runLane : runCachedLane;
       result = await execute(root, lane, { trust, pass, env, cache, noCache: plan.noCache || plan.forced?.includes(lane.name) || !lane.files?.length, signal: run.signal, onTail: (lines) => run.tail(index, lines) });
     }
+    const rawReason = result.reason;
     if (cap.capped && result.reason) result.reason = capReason(result.reason, cap);
     if (result.fileTimes) { times.push(result.fileTimes); delete result.fileTimes; }
-    run.end(index, result);
+    run.end(index, { ...result, command: lane.command, ...(rawReason === "timeout" ? { reason: rawReason } : {}) });
     remember?.(lane, result);
     console.log(`${lane.name}: ${result.status}${result.reason ? ` ${result.reason}` : ""} (${result.seconds.toFixed(3)}s)`);
   } } finally { run.close(); }
@@ -90,12 +91,14 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     throw new Error(`prGate.localCheck ${JSON.stringify(localCheck)} runs trickster check inside the check: use "trickster check" or a custom command`);
   const started = Date.now();
   const before = source(ctx.root);
+  holdSource(ctx.root); // #744: one git read for the whole run, one more at its end
   const content = sourceVersion(ctx.root);
   const times = [];
   let names = [], code = 1, certified = false, stopped = false, reason, results = [];
   try {
     const base = opts.base || ctx.config.branches.base;
     let files = opts.lane || opts.all ? [] : changedFiles(ctx.root, base);
+    if (opts.light && !opts.shown) require("../ship/profile-gate").printAt(ctx, { base, story: opts.story, files: () => files }); // #677 P9 (ship prints its own)
     const plan = checkPlan(ctx.config, files, { ...opts, configLanes: configChanges(ctx.root, base, ctx.config) });
     const unapproved = unapprovedLanes(ctx, { ...opts, plan });
     if (unapproved.length) {
@@ -107,6 +110,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
       try { rows.forEach((lane, index) => record.end(index, unapproved.some((one) => one.name === lane.name)
         ? { name: lane.name, status: "red", reason, seconds: 0, attempts: [] } : { name: lane.name, status: "unrun", seconds: 0, reason: "plan unapproved" })); }
       finally { record.close(); }
+      results = record.record.lanes.map((item, index) => ({ ...item, command: rows[index].command }));
       return { code, sha: before.sha, lanes: names };
     }
     plan.lanes = plan.lanes.map((lane) => require("./globs").expandLane(ctx.root, lane));
@@ -133,7 +137,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
       if (opts.noPost) return; // This run leaves certification and reusable lane evidence alone, even on red.
       if (result.status === "red") Status.invalidate(ctx, before.sha, [lane], { keys });
       else if (!opts.noPost && green(result) && !before.dirty && !opts.lane) {
-        const after = sourceVersion(ctx.root);
+        const after = sourceVersion(ctx.root, { again: true });
         if (!after.dirty && after.commit === content.commit && after.fingerprint === content.fingerprint)
           Status.save(ctx, before.sha, [lane], { root: ctx.root, complete: false, keys, reusedFrom });
       }
@@ -163,14 +167,19 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
       if (opts.noPost && !results.length) throw new Error("check failed: no lane ran");
     }
     const after = source(ctx.root);
+    holdSource(ctx.root); // the end read: it judges the run and keys the saved green
     const unchanged = sourceVersion(ctx.root).fingerprint === content.fingerprint;
     if (after.sha !== before.sha || after.dirty !== before.dirty) throw new Error("check source changed while running (HEAD or working tree); run check again");
     if (!opts.noPost && !before.dirty && !opts.lane && unchanged) {
       Status.save(ctx, before.sha, checked.filter((lane) => green(results.find((result) => result.name === lane.name))), { root: ctx.root, keys, reusedFrom });
       certified = true;
+      holdSource(ctx.root, false);
       try { // Light mode: a green check on committed code is the built fact
         const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });
         if (story) recordBuilt(ctx.root, store, story, { branch: ctx.branch, base: opts.base || ctx.config.branches.base });
+        // #715: a held APPROVED at this sha counts now (settle never throws; it writes only with its verdicts there)
+        if (story && require("../hooks/review-gate").settle({ root: ctx.root, store, now: Date.now() }, story.id, before.sha, "check").written)
+          console.log(require("../ship/auto-ship").autoShip(ctx.root, store, story.id));
       } catch (error) { console.error(`built not recorded: ${error.message}`); }
       // GitHub refuses a status for a commit it lacks (422): an unpushed HEAD is certified here and ship posts it.
       if (post && Status.pushed(ctx, before.sha)) Status.post(ctx, before.sha);
@@ -179,6 +188,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     code = 0;
     return { code, sha: before.sha, lanes: names };
   } finally {
+    holdSource(ctx.root, false);
     const slowest = slowestLine(times);
     if (slowest) console.log(slowest);
     if (!opts.noPost && code !== 0 && !certified) Status.uncertify(ctx, before.sha);
@@ -186,8 +196,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     const red = results.filter((item) => item.status === "red").map((item) => ({ lane: item.name, test: require("../lib/failing-tests").failing(item.output)[0] || item.reason }));
     ctx.redLanes = red.map((one) => one.lane);
     appendRun(ctx, "check", { sha: before.sha, lanes: names, status: code === 0 ? "green" : stopped ? "stopped" : "red", reason, started, red, story: opts.story });
-    if (ctx.cause) Object.assign(ctx.cause, { head: before.sha, output: results.map((item) => item.output || "").join("\n"),
-      ...(code && red.length ? { reason: `lane ${red.map((one) => one.lane).join(", ")} failed` } : {}) });
+    if (ctx.cause) Object.assign(ctx.cause, { head: before.sha, output: results.map((item) => item.output || "").join("\n"), red: results.filter((item) => item.status === "red"), printLog: Boolean(opts.noPost), printBytes: ctx.config.prGate.redLogBytes });
   }
 }
 
@@ -212,7 +221,7 @@ async function standalone(ctx, opts) {
   const { lockFolder } = require("../lib/artifacts");
   let said = false;
   const inUse = () => { try { return require("node:fs").readdirSync(lockFolder()).filter((name) => /^heavy-\d+\.json$/.test(name)).length; } catch { return 0; } };
-  const slot = await acquireHeavy({ mode: require("../lib/workflow-mode").currentMode(ctx.root, ctx.config), job: "check", story: opts.story ?? "-", heavySlots: ctx.config.heavySlots,
+  const slot = await acquireHeavy({ mode: require("../lib/workflow-mode").currentMode(ctx.root, ctx.config), job: "check", story: opts.story ?? "-", heavySlots: ctx.config.heavySlots, root: ctx.root,
     onWait: () => { if (!said) { said = true; console.log(`Waiting for a heavy slot (${inUse()} in use)`); } } });
   try { return (await audited(ctx, opts)) || (await check()).code; } finally { await slot.release(); }
 }
@@ -222,6 +231,7 @@ function main(args, cwd = process.cwd()) {
   try { opts = options(args); ctx = context(cwd); }
   catch (error) { return require("../lib/causes").withCause(cwd, { command: "check" }, () => { throw error; }); }
   const run = (cause = {}) => {
+    console.log(require("../lib/switches").switchLine(ctx.root, "localGate"));
     ctx.cause = cause;
     cause.story = opts.story;
     return standalone(ctx, opts);

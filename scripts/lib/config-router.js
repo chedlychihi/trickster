@@ -6,7 +6,11 @@ const SCHEMA = { type: "disabled", item: { type: "object", required: [], keys: {
   tinyMaxLines: { type: "integer", min: 0, max: Infinity }, tinyPaths: { type: "array", items: glob }, riskyPaths: { type: "array", items: glob } } } };
 const DEFAULTS = { tinyMaxLines: 20, tinyPaths: ["docs/**", "*.md"], riskyPaths: [".github/workflows/**", ".githooks/**", ".husky/**",
   "**/hooks/**", "**/install/**", "**/*install*.*", "**/*auth*", "**/*secret*", "**/*permission*",
-  "scripts/git-guard.js", "scripts/lib/process-start.js", "scripts/lanes/approval*.js"] };
+  "scripts/git-guard.js", "scripts/lib/process-start.js", "scripts/lanes/approval*.js",
+  // the files that define the gates (#677 P8)
+  "scripts/lanes/check.js", "scripts/lanes/cache.js", "scripts/lanes/plan.js", "scripts/lanes/import-map.js", "scripts/lib/profile.js",
+  "scripts/lib/config-profiles.js", "scripts/lib/config-ci.js", "scripts/lib/config-router.js", "scripts/lib/migrations.js",
+  "scripts/story/route.js", "scripts/story/cards.js", "scripts/profile/**"] };
 
 /** The router setting with its defaults (each key given replaces the default's); false stays false */
 const withDefaults = (router) => (router === false ? false : { ...structuredClone(DEFAULTS), ...router });

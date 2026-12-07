@@ -193,6 +193,7 @@ test("4. six processes taking one lock 150 times each: every one exits 0, no upd
   const { spawn } = require("node:child_process");
   const runs = Array.from({ length: 6 }, () => new Promise((resolve) => {
     const child = spawn(process.execPath, ["-e", script], { windowsHide: true });
+    t.after(() => child.kill());
     let stderr = "";
     child.stderr.on("data", (chunk) => { stderr += chunk; });
     child.on("close", (code) => resolve({ code, stderr }));

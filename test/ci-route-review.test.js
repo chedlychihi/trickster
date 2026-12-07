@@ -10,6 +10,7 @@ const { put, read } = require("./helpers/ship");
 const { NAMES } = require("./helpers/ci-clock");
 const { FLOW, savedPin, flowText, flowFiles, pinMerge } = require("./helpers/ci-flow");
 const { context } = require("../scripts/ship/context");
+const { secured } = require("./helpers/secured"); // #677: a risky path is strict, it needs a security APPROVED
 const { withDefaults } = require("../scripts/lib/config");
 
 const GITHUB = { ci: "github", requiredChecks: NAMES, ciWaitMinutes: 3 };
@@ -22,13 +23,12 @@ function checkoutRoute(p, prGate) {
   fs.writeFileSync(file, JSON.stringify({ ...read(file), prGate }));
 }
 
-test("github train refuses using the base route, before lanes or merges, and releases its lock", slow, (t) => {
+test("a github-base train uses the base route (not the checkout's local one): no lane runs, no merge, the lock is released", slow, (t) => {
   const p = train(t, [{}], { prGate: GITHUB });
   checkoutRoute(p, { ci: "local" });
   const result = p.train();
-  assert.equal(result.status, 1, p.say(result));
-  assert.match(p.say(result), /github.*train|train.*github/i);
-  assert.match(p.say(result), /one at a time.*merge <pr>/);
+  assert.equal(result.status, 0, p.say(result)); // #702: the github train is real; this base has no generated workflow, so PR #1 leaves it
+  assert.match(p.say(result), /PR #1 left the train: .*workflow/);
   assert.deepEqual(p.ran(), []);
   assert.deepEqual(p.states(), { 1: "OPEN" });
   assert.deepEqual(p.merges(), []);
@@ -51,7 +51,7 @@ test("other workflows merge with expressions in runs-on, shell && and cron *", s
   p.git("merge", "-q", "--ff-only", "feature/x");
   p.git("push", "-q", "origin", "main");
   p.commit(FILE, "name: other\non:\n  pull_request:\n  schedule:\n    - cron: '0 * * * *'\njobs:\n  lint:\n    strategy:\n      matrix:\n        os: [ubuntu-latest, windows-latest]\n    runs-on: ${{ matrix.os }}\n    steps:\n      - run: echo a && echo b\n");
-  p.publish();
+  secured(p, { sha: p.publish() });
   put(p.dir, "github.json.checks", JSON.stringify({ 1: [] }));
   const result = p.merge();
   assert.equal(result.status, 0, p.say(result));
@@ -241,6 +241,7 @@ test("Pin move: a base generated for any saved pin passes on release and dev", s
 test("Pin move: a workflow change must name the current pin and merge through the local fallback", slow, (t) => {
   const p = pinMerge(t, { head: "current" });
   assert.equal(p.route().fallback, true);
+  secured(p, { sha: gitIn(p.wt, "rev-parse", "HEAD").trim() });
   const done = p.merge();
   assert.equal(done.status, 0, p.say(done));
   assert.equal(p.merged(), true);

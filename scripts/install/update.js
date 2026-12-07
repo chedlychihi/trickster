@@ -16,7 +16,7 @@ const crypto = require("node:crypto");
 const { gitPaths, hashDir, verifyCopy, devVersion } = require("../../hooks/pinned");
 const { CONFIG_FILE, FORMAT, validateConfig, withDefaults, isInside } = require("../lib/config");
 const { MIGRATIONS, REPAIRS } = require("../lib/migrations");
-const { isRelease } = require("../lib/dev-version");
+const { isRelease, compareVersions } = require("../lib/dev-version");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { trustDir } = require("../lib/main-checkout");
 const { loadOverrides, coreFile } = require("../lib/overrides");
@@ -78,8 +78,11 @@ function clearStaging(pkg) {
   }
 }
 
-function updateNow(root, { source, out = console.log, rename = fs.renameSync } = {}) {
+const older = (a, b) => { try { return compareVersions(a, b) < 0; } catch { return false; } }; // a name that is no release or dev version is never older
+
+function updateNow(root, { source, out = console.log, rename = fs.renameSync, workflow: force = false, to } = {}) {
   if (source !== undefined) checkSource(source);
+  if (to !== undefined && to !== VERSION) refuse(`--to ${to}: this plugin is trickster ${VERSION}`);
   const where = gitPaths(root);
   if (!where) refuse(`not in a git checkout: ${root}`);
   const configFile = path.join(where.top, CONFIG_FILE);
@@ -95,8 +98,11 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync } =
   const usable = withDefaults(repaired.config); // a refused path counts as its default; both update paths save the reset
   playbooks(where.top, usable); // an unsafe default is refused before recovery, staging or config writes
   const state = path.join(where.main, stateName);
-  const workflow = CI.update(where.top, usable, out); // path/link refusal precedes recovery, staging and every write
-  if (recoverRunning(state, configFile, out)) return updateNow(root, { source, out, rename }); // from the restored config
+  const pinned = raw.channel === "dev" ? devVersion(state) : raw.trickster; // dev: the clone's own version (current.json), none yet: nothing to compare
+  const migratedPast = raw.channel === "dev" && (readJson(path.join(state, MARKER), {}).format ?? 1) > FORMAT; // goBack restores the backup this version left (dev only): a revert, not a move back
+  if (to === undefined && !migratedPast && pinned && older(VERSION, pinned)) refuse(`refused: this plugin is trickster ${VERSION}, older than this clone's pin ${pinned}: a plain update never moves the pin back. Reload the plugin or run /trickster:update. To go back on purpose: trickster update --from-chat ${VERSION}. Nothing changed.`);
+  const workflow = CI.update(where.top, usable, out, { force, version: VERSION }); // path/link refusal precedes recovery, staging and every write
+  if (recoverRunning(state, configFile, out)) return updateNow(root, { source, out, rename, workflow: force, to }); // from the restored config
   clearStaging(path.join(state, "pkg"));
   // a version number only: it names folders (pkg/v<from>, the backup); the dev pin's is this clone's current.json
   const dev = raw.trickster === "dev";
@@ -168,7 +174,7 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync } =
     saveSettings();
     if (JSON.stringify(next) !== JSON.stringify(raw)) writeJson(configFile, next);
     writeJson(path.join(state, MARKER), { format: FORMAT, version: VERSION });
-    workflow.save(commit);
+    workflow.save(commit, { config: JSON.stringify(next) !== JSON.stringify(raw) });
     finished(state);
     const refreshed = refreshGitHooks(state, copy);
     if (saveSettings.removed.length) notices.push(`removed from ${SETTINGS} permissions.deny: ${saveSettings.removed.join(", ")} (a rule trickster no longer needs)`);
@@ -184,7 +190,7 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync } =
     try { require("./shim").refreshShim(); } catch (error) { out(`notice: the PATH shim's runner was not refreshed: ${error.message}`); }
     out(`Saved trickster ${VERSION} (commit ${commit.slice(0, 12)}) in ${copy}${refreshed ? "; the git hooks run it" : ""}.`);
     const moved = from === VERSION ? `trickster ${VERSION}` : `The pin moved from ${from} to ${VERSION}`;
-    if (bytesOf() !== before) out(`${moved}: commit ${CONFIG_FILE} and .claude/settings.json${raw.prGate?.ci === "github" ? ` and ${FLOW}` : ""} in a PR (the other clone runs update after it merges).`);
+    if (bytesOf() !== before) out(`${moved}: commit ${CONFIG_FILE} and .claude/settings.json${workflow.changed() ? ` and ${FLOW}` : ""} in a PR (the other clone runs update after it merges).`);
     return 0;
   } catch (error) {
     workflow.restore();
@@ -221,11 +227,12 @@ function update(root, options = {}) {
 
 /** `trickster update [--source <repository>]` */
 function main(args, { cwd = process.cwd(), out = console.log, err = (line) => process.stderr.write(`${line}\n`) } = {}) {
-  const at = args.indexOf("--source");
+  const at = args.indexOf("--source"), toAt = args.indexOf("--to");
   let output = "";
   try {
+    if (toAt >= 0 && !args[toAt + 1]) throw new UpdateError("--to needs a version");
     if (at >= 0 && !args[at + 1]) throw new UpdateError("--source needs a repository (a URL or a folder)");
-    return update(cwd, { source: at >= 0 ? args[at + 1] : undefined, out: (line) => { output += `${line}\n`; out(line); } });
+    return update(cwd, { source: at >= 0 ? args[at + 1] : undefined, workflow: args.includes("--workflow"), to: toAt >= 0 ? args[toAt + 1] : undefined, out: (line) => { output += `${line}\n`; out(line); } });
   } catch (error) {
     const reason = `trickster update: ${error.message}`;
     err(reason);

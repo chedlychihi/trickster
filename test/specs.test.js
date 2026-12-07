@@ -2,7 +2,7 @@
 // clashesOf and specSources (a fake git runner) in scripts/story/specs.js and scripts/story/planner.js, the
 // planner.sharedFiles key. The shapes these tests fix (the spec names the functions, not their results):
 //   parseSource(text, "spec" | "card") → { files: [paths], depends: [ids], formats: [n] }: every FORMAT n found, any
-//     n (the version filter and shared files are clashesOf's); globs are not files.
+//     n (the version filter and shared files are clashesOf's); globs are files too (story #742: they clash through Cards.covers).
 //   clashesOf(path, specs, { version, shared }) → [{ a, b, files: [paths], format: n | null }], one per clashing pair,
 //     a < b; path: [{ id }]; specs: Map(id → { files, depends, formats }).
 //   specSources(store, items, { git }) → Map(id → { files, depends, formats, … }), with `.note` (a string, the reason
@@ -24,12 +24,12 @@ const sorted = (list) => [...new Set(list)].sort((a, b) => a - b);
 test("parseSource: a spec's files are its Touches block (label and indented lines), never Spec values, Reuse or prose", T, () => {
   const spec = "# Spec #1\n\nFlow: see `scripts/flow.js`.\nReuse: `cards.js` and `pathsIn`.\nTouches: `scripts/a.js`, `docs/specs/*.md` (globs),\n  `rules/b.md`,\n  `skills/c/SKILL.md`.\nOpen questions: none.\n\n## Spec values\n\n- Files read: `scripts/values.js`\n";
   const files = parse(spec).files;
-  assert.deepEqual([...files].sort(), ["rules/b.md", "scripts/a.js", "skills/c/SKILL.md"].sort());
+  assert.deepEqual([...files].sort(), ["docs/specs/*.md", "rules/b.md", "scripts/a.js", "skills/c/SKILL.md"].sort());
 });
 
 test("parseSource: a card's files are its Files and Build sections, not Tests or Spec values", T, () => {
   const card = "## Problem\nx `p/problem.js`\n\n## Files\n- `a/files.js`\n\n## Build\n- `b/build.js` and `c/*.js`\n\n## Tests\n- `t/test.js`\n\n## Spec values\n- `s/value.js`\n";
-  assert.deepEqual([...parse(card, "card").files].sort(), ["a/files.js", "b/build.js"]);
+  assert.deepEqual([...parse(card, "card").files].sort(), ["a/files.js", "b/build.js", "c/*.js"]);
 });
 
 test("parseSource: Depends on counts at a line's start, with or without a colon, bullets and bold, wrapped lines, ids only", T, () => {

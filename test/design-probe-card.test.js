@@ -119,7 +119,7 @@ test("card save: a tiny-route card of a feature story saves with a spec lacking 
 });
 
 test("card save: designProbe.kinds false turns the refusal off, even for a risky card", T, (t) => {
-  const p = setup(t, { designProbe: { kinds: false } }, { extra: "## First real run\n- a stale-branch test: a branch behind its base\n" });
+  const p = setup(t, { designProbe: { kinds: false }, planner: { overlap: "warn" } }, { extra: "## First real run\n- a stale-branch test: a branch behind its base\n" });
   saved(p.save(p.story("Cart é", { specs: [{ options: { mark: "spec v3" } }] })));
   saved(p.save(p.story("Ship é", { specs: [], tests: true }), "--route", "risky"));
 });

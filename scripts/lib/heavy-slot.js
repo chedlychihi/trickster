@@ -5,8 +5,8 @@ const { randomUUID } = require("node:crypto");
 const { tryMachineLock, lockFolder, pauseAsync, readJson } = require("./artifacts");
 const { pidAlive } = require("./parent-watch");
 const starts = require("./process-start"); // through the module: a test stubs processStart
+const { machine, settings, liveHolders } = require("./machine");
 
-const slotsOf = (mode, heavySlots = 2) => Math.min(heavySlots, mode === "Light" ? 1 : heavySlots);
 const cloneKey = (dir) => { try { return fs.realpathSync.native(dir); } catch { return path.resolve(dir); } };
 let lastAt = 0;
 const dead = new Set(), asked = new Map(); // row ids whose pid runs another start (never turns back); row id -> last query
@@ -32,9 +32,11 @@ async function waiting(clone, folder = lockFolder()) {
   return live.sort((a, b) => rank(a) - rank(b) || a.at - b.at || String(a.id).localeCompare(String(b.id)));
 }
 
-/** A slot: { release }. A ship passes `clone` (its trust folder), `branch` and its planner `rank`: one clone's waiting ships go in rank order. */
-async function acquireHeavy({ mode, job, story, clone, branch, rank, heavySlots, onWait = console.log }) {
-  const slots = slotsOf(mode, heavySlots);
+/** A slot: { release }. A ship passes `clone` (its trust folder), `branch` and its planner `rank`: one clone's waiting ships go in rank order.
+ * How many slots run at once follows the machine (#714): `root` finds the main checkout's ceiling, `heavySlots` is the fallback. */
+async function acquireHeavy({ mode, job, story, clone, branch, rank, heavySlots, root, onWait = console.log }) {
+  const given = settings(root, heavySlots); // read once per acquire (it runs git)
+  const decide = () => machine(root, { settings: given, mode, onLive: (row) => notice(row) });
   const folder = lockFolder();
   let nextNotice = 0;
   // onLive prints before the holder's start query is awaited (seconds under load, #281), as acquireLane does
@@ -56,20 +58,31 @@ async function acquireHeavy({ mode, job, story, clone, branch, rank, heavySlots,
     fs.writeFileSync(mine, JSON.stringify(row));
   }
   try {
+    let verdict = await decide(), checked = Date.now();
+    console.log(verdict.line); // a decision line goes to the output itself: a caller's onWait may print only its own wait line once
     for (;;) {
+      if (Date.now() - checked >= 10000) { // a waiting job reads the machine again; a line only when the verdict changes
+        const next = await decide();
+        checked = Date.now();
+        if (next.free !== verdict.free) console.log(next.line);
+        verdict = next;
+      }
       const first = mine ? (await waiting(clone, folder))[0] : null;
       if (first && first.id !== me) say(`waiting for a heavy-job slot (behind ${first.branch} in this clone's ship order)`);
       else {
-        const holders = [];
-        for (let n = 1; n <= slots; n += 1) {
-          const result = await tryMachineLock(path.join(folder, `heavy-${n}.json`), { job, story }, notice);
-          if (result.release) return { release: result.release };
-          if (result.again) { n -= 1; continue; }
-          if (result.holder) holders.push(result.holder);
+        const live = await liveHolders(folder, notice);
+        let met = live[0];
+        if (live.length < verdict.count) { // fewer live holders than the count: try slots 1..count
+          for (let n = 1; n <= verdict.count; n += 1) {
+            const result = await tryMachineLock(path.join(folder, `heavy-${n}.json`), { job, story }, notice);
+            if (result.release) return { release: result.release };
+            if (result.again) { n -= 1; continue; }
+            met ??= result.holder;
+          }
         }
-        if (holders.length) notice(holders[0]);
+        if (met) notice(met);
       }
-      await pauseAsync(100);
+      await pauseAsync(40);
     }
   } finally { if (mine) fs.rmSync(mine, { force: true }); }
 }

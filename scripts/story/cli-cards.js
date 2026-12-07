@@ -8,7 +8,9 @@
 // Tests: test/phase4-tests-first.test.js.
 const fs = require("node:fs");
 const { execFileSync } = require("node:child_process");
+const path = require("node:path");
 const Cards = require("./cards");
+const { withLock } = require("../lib/artifacts");
 const { find, withItem } = require("./stories");
 const Route = require("./route");
 const { branchName } = require("./clone");
@@ -55,22 +57,23 @@ function card(rest, { store, out, err, local, cwd, env }) {
       if (probe) return fail(probe);
       if (missing) return fail(missing);
       if (!Cards.FORS.includes(who)) return fail(`--for is one of ${Cards.FORS.join(", ")}`);
-      const items = Route.buildItems(text), big = items > Route.NIGHT_ITEMS; // #438 Fix 9c: the mark rides on the route, which each save replaces
-      const { tooBig: _, ...plain } = route;
-      const stored = store.change((list) => withItem(list, id, (item) => ({ item: { ...item, route: big ? { ...plain, tooBig: true } : plain, storyBranchRule: Branch.ruleOf(store, item, text) } }), { now: store.now() }));
-      if (stored.error) return fail(stored.error);
-      Cards.saveCard(store.dir, id, text, { for: who, now: store.now() });
-      out(`Card saved on #${id} (for ${who})`);
-      out(`#${id} route ${route.path}: ${route.why}`);
-      if (big) {
-        out(`#${id} is too big for a night: ${items} Build items, at most ${Route.NIGHT_ITEMS} fit; split it (the parent keeps the shared spec):`);
-        for (let part = 1; part <= Math.ceil(items / Route.NIGHT_ITEMS); part += 1) out(`trickster story add ${JSON.stringify(`${found.item.title} (part ${part})`)} --parent ${id}`);
-      }
-      // a missing `Probe:` line is a note, never a refusal (rule design-probe)
-      if (!/^Probe:/m.test(text) && hasSpecStage(found.item.kind, extensionKinds(store.config))) err(`note: #${id}'s card has no Probe: line (rule design-probe)`);
-      // Never a refusal: another open branch changing the same file is a warning (docs/specs/spec-aware-planner.md, Flow 7)
-      for (const line of require("./specs").overlapWarnings(store, id, Cards.pathsIn(Cards.sectionsOf(text).Files))) err(line);
-      return 0;
+      return withLock(path.join(store.dir, "story-start"), () => {
+        if (startRefused(store, id, Cards.pathsIn(Cards.sectionsOf(text).Files), { env, err })) return 1;
+        const items = Route.buildItems(text), big = items > Route.NIGHT_ITEMS; // #438 Fix 9c: the mark rides on the route, which each save replaces
+        const { tooBig: _, ...plain } = route;
+        const stored = store.change((list) => withItem(list, id, (item) => ({ item: { ...item, route: big ? { ...plain, tooBig: true } : plain, storyBranchRule: Branch.ruleOf(store, item, text) } }), { now: store.now() }));
+        if (stored.error) return fail(stored.error);
+        Cards.saveCard(store.dir, id, text, { for: who, now: store.now() });
+        out(`Card saved on #${id} (for ${who})`);
+        out(`#${id} route ${route.path}: ${route.why}`);
+        if (big) {
+          out(`#${id} is too big for a night: ${items} Build items, at most ${Route.NIGHT_ITEMS} fit; split it (the parent keeps the shared spec):`);
+          for (let part = 1; part <= Math.ceil(items / Route.NIGHT_ITEMS); part += 1) out(`trickster story add ${JSON.stringify(`${found.item.title} (part ${part})`)} --parent ${id}`);
+        }
+        // a missing `Probe:` line is a note, never a refusal (rule design-probe)
+        if (!/^Probe:/m.test(text) && hasSpecStage(found.item.kind, extensionKinds(store.config))) err(`note: #${id}'s card has no Probe: line (rule design-probe)`);
+        return 0;
+      });
     }
     case "show": {
       const found = storyOf();
@@ -90,8 +93,14 @@ function card(rest, { store, out, err, local, cwd, env }) {
       const comparison = Cards.targetComparison(saved.text, cwd, store.config);
       if (comparison.reason) return fail(comparison.reason);
       const branch = found.item.link?.branch || Cards.testsWrittenOf(store, found.item.id)?.data?.branch || branchName(found.item, store.clone(), store.config.branches.prefixes, store.kinds);
-      let base;
-      try { base = require("../ship/story-branch").open(store, found.item.id, { env }); } catch (error) { return fail(`Story branch: ${error.message}`); }
+      let base, refused = false;
+      try {
+        base = withLock(path.join(store.dir, "story-start"), () => {
+          if (startRefused(store, found.item.id, Cards.pathsIn(Cards.sectionsOf(saved.text).Files), { env, err })) { refused = true; return null; }
+          return require("../ship/story-branch").open(store, found.item.id, { env });
+        });
+      } catch (error) { return fail(`Story branch: ${error.message}`); }
+      if (refused) return 1;
       out(Cards.brief({ id: found.item.id, branch, compare: comparison.compare }));
       if (found.item.route?.path !== "tiny") out(`Chain: ${Cards.chainOf(store, found.item)}`);
       if (base) out(`Part base: origin/${base}`);
@@ -129,24 +138,32 @@ function card(rest, { store, out, err, local, cwd, env }) {
   }
 }
 
+/** The start check (docs/specs/parallel-builds.md): prints its warnings and refusals on stderr; true when it refuses */
+function startRefused(store, id, files, { env, err }) {
+  const check = require("./overlap").startCheck(store, id, files, { env });
+  [...check.warn, ...check.refuse].forEach((line) => err(line));
+  return check.refuse.length > 0;
+}
+
 /** A story the batch waits for: not Done and not waiting on the owner (a needs line, a PR open or in your look) */
 const stillWorking = (item) => item && item.stage !== "done" && !item.needs && !["merge", "look"].includes(item.stage);
 
-/** `story batch done` (`clear` is its alias): refused while a batch story is still being worked; the hidden ideas shown with their 14-day expiry */
+/** `story batch done` (`clear` is its alias): refused while a batch story is still being worked; the ideas filed during it get their 14 days now */
 function batchDone(store, { out, err, verb }) {
   const list = store.read();
   if (!list.batch) { err("No batch open"); return 1; }
   const open = list.batch.ids.map((id) => list.items.find((item) => item.id === id)).filter(stillWorking);
   if (open.length) { err(`Batch done waits: ${open.map((item) => `#${item.id}`).join(", ")} neither Done nor waiting on you (trickster story ${verb} again after it)`); return 1; }
   const days = store.config.findings?.inboxDays ?? 14, at = new Date(store.now()).toISOString();
-  const shown = list.items.filter((item) => item.hidden).length;
+  const waiting = (item) => item.filedInBatch && item.stage === "inbox";
+  const shown = list.items.filter(waiting).length;
   const done = store.change((current) => {
     const { batch: _, ...rest } = current;
-    const items = current.items.map(({ hidden, ...item }) => (hidden ? { ...item, ...(item.probe ? {} : { expiresAt: new Date(store.now() + days * 86400000).toISOString() }), touchedAt: at } : item));
+    const items = current.items.map(({ filedInBatch, ...item }) => (waiting({ ...item, filedInBatch }) ? { ...item, ...(item.probe ? {} : { expiresAt: new Date(store.now() + days * 86400000).toISOString() }), touchedAt: at } : item));
     return { list: { ...rest, items } };
   });
   if (done.error) { err(done.error); return 1; }
-  out(`Batch ${list.batch.name} done: ${shown} idea${shown === 1 ? "" : "s"} kept for after the batch now in the Inbox (they expire in ${days} days)`);
+  out(`Batch ${list.batch.name} done: ${shown} idea${shown === 1 ? "" : "s"} filed during it start${shown === 1 ? "s" : ""} the ${days} days now`);
   return 0;
 }
 

@@ -17,11 +17,13 @@ KINDS.push("first-use"); // a story waiting for its first real use, then used (d
 KINDS.push("workflow-migrated"); // format 8: the migration's changes, with before-part backups retaining every old field
 KINDS.push("story-branch"); // origin's branch opened by the brief, through the refs API
 KINDS.push("profile-set"); // a clone or story's effective check profile changed (trickster profile)
-const STORYLESS = ["hook-failed", "learned", "profile-set"];
+KINDS.push("switch-set"); // a per-clone switch changed (trickster switch, #749)
+const STORYLESS = ["hook-failed", "learned", "profile-set", "switch-set"];
 // The data a kind cannot do without (the tests-first commit with its failing count: spec round 6); missing: refused
 const REQUIRED = { added: ["title"], "tests-written": ["branch", "commit", "failing"], pr: ["pr"], merged: ["pr"], closed: ["pr"], forced: ["fields", "reason"], "merged-into": ["into"], "cloud-done": ["branch", "sha"] };
 REQUIRED["story-branch"] = ["branch", "sha"];
 REQUIRED["profile-set"] = ["by", "from", "to"];
+REQUIRED["switch-set"] = ["by", "name", "from", "to"];
 Object.assign(REQUIRED, { verdict: ["role", "verdict", "sha"], "first-use": ["value"], resolved: ["kind"], triaged: ["exit"], "main-added": ["title"], "main-renamed": ["title"], "main-merged": ["into"], "main-retired": [] });
 const { STAGE_IDS, lookup } = require("./stages");
 const MAX_LINE = 4000;
@@ -58,7 +60,7 @@ function problemOf(fact, extra = []) {
 }
 
 // The tool that writes each core kind (#313 part 3): a fact typed by hand names it; the rest say "a tool or hook"
-const WRITERS = { merged: "trickster merge (or the merge watcher)", shipped: "trickster ship", approved: "the agent-stop hook (the reviewer's report ends with `verdict: APPROVED sha=<sha>`)",
+const WRITERS = { merged: "trickster merge (or the merge watcher)", shipped: "trickster ship", approved: "the agent-stop hook, a green check or the merge (the reviewer's report ends with `verdict: APPROVED sha=<sha>`; #715)",
   "tests-written": "the agent-stop hook (the test-writer's report ends with `fact: tests-written branch=<b> commit=<sha> failing=<n>`)",
   verdict: "the agent-stop hook (a reviewer's report ends with `verdict: <verdict> sha=<sha>`)",
   built: "the agent-stop hook or trickster codex collect (the builder's report ends with `fact: built branch=<b> commit=<sha>`)", hold: "the hook or tool that holds the story", "cloud-done": "the watcher (trickster story watch)" };

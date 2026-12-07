@@ -13,10 +13,12 @@
 //                                         a core kind comes from its tool or hook: by hand only --force from the main conversation
 //   watch [--once] | clone [<letter>] | pr-name <id> | release-import <gaps.json>
 //   estimate, plan, of, decision, decisions, round, handoff, retro: the project's memory (cli-more.js)
+//   catch-up --merged <sha>               after a merge: each open story branch merges the new base, never pushed (ship/base-sync.js)
 //   card, batch, orchestrate: the job card and its tests-first gate, the batch, the orchestrator's check (cli-cards.js)
 //   check [--new] [--json]                the list's 8 invariants, each break with its fix (check-invariants.js)
 //   sweep [--json] | sweep apply <file.json>: the board sweep and its accepted proposals (sweep.js, sweep-apply.js)
 //   learn [--transcript <path>] | learn --apply <labels.json>: the session's prompts as a pack, the labels filed (learn.js)
+//   status [--json] [--no-file] [--since <ISO>]  the plan as one view, local data only; written to <state>/status.md (cli-status.js)
 // The stage is derived (stageOf: flags, resolution, PR, branch), never typed: `story hold` and `story resume` set the flag.
 // Tests: test/phase3-stories.test.js, test/journeys/two-clones.test.js.
 const fs = require("node:fs");
@@ -101,6 +103,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   if (command === "check") return require("./check-invariants").main(rest, { store, env, out });
   if (command === "sweep") return require("./sweep-apply").run(rest, { store, env, out, err, cwd });
   if (command === "learn") return require("./learn").run(rest, { store, env, out, err, cwd });
+  if (command === "status") return require("./cli-status").run(rest, { store, out, err });
   if (["step", "task"].includes(command) && (command !== "step" || rest[0] !== "add" || !["task", "question"].includes(rest[2]) || !rest[3])) return fail('Usage: story step add <id> task|question "<text>" [--serves <n>]');
   const target = local(command === "step" ? rest[1] : rest[0]);
   const needsTarget = !["list", "add", "watch", "clone", "release-import", "fact"].includes(command);

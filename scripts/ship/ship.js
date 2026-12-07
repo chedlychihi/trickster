@@ -88,6 +88,11 @@ async function ship(ctx, opts) {
     if (sync.conflicts) return stop(3, `Conflict with origin/${base}: ${sync.conflicts.join(", ")}. Resolve the merge, then ship again`);
     Object.assign(ctx, context(ctx.root));
     step("sync", "green");
+    // Files changed but never declared (story #742): another in-flight story declares one: stop before any lane or push
+    const undeclared = linked.story ? require("../story/overlap").undeclaredChanges(linked.store, linked.story.id, changedFiles(ctx.root, base)) : { lines: [], notes: [] };
+    undeclared.notes.forEach((line) => console.log(line));
+    if (undeclared.lines.length && ctx.config.planner?.overlap === "warn") undeclared.lines.forEach((line) => console.error(`Warning: ${line}`));
+    else if (undeclared.lines.length) return stop(2, undeclared.lines.join("\n"));
     ctx.steps = steps;
     const currentFormat = healed(template(ctx.root, ctx.config));
     if (!currentFormat.ok) return stop(2, currentFormat.errors.join("\n"));
@@ -95,8 +100,13 @@ async function ship(ctx, opts) {
     const merged = unapproved(base);
     if (merged) return merged;
     // Audit first (#228): a new audit finding in a file the branch changes stops the ship before any lane, nothing pushed
+    // Both routes (#748): on github the audit would otherwise first show at merge, after CI and review
     const github = ctx.config.prGate.ci === "github";
-    const { blocked } = github ? { blocked: [] } : await auditChanged(ctx, { config: ctx.config }, { dir: ctx.root, base, files: changedFiles(ctx.root, base) });
+    require("./profile-gate").printAt(ctx, { base, story: opts.story, files: () => changedFiles(ctx.root, base) }); // #677 P9: one line, before the gates
+    // The merge gate's inputs: the base's config, a head lane credited only when approved. No base config (the install PR): its own
+    let gate;
+    try { gate = baseGate(ctx.root, base, { fetch: false }); } catch { gate = { config: ctx.config }; }
+    const { blocked } = await auditChanged(ctx, gate, { dir: ctx.root, base, files: changedFiles(ctx.root, base) });
     if (blocked.length) { reason = "audit"; return stop(4, ["Audit red: doctor --audit finds new problems in files this branch changes:", ...blocked.map((one) => `- ${one.text}`)].join("\n")); }
     const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });
     let checked;
@@ -105,9 +115,9 @@ async function ship(ctx, opts) {
         checked = { code: cheapGates(ctx, changedFiles(ctx.root, base), { story: opts.story, base }) ? 0 : 1, lanes: [] };
       } else {
         const slot = await acquireHeavy({ mode: currentMode(ctx.root, ctx.config), job: "ship-check", story: story?.id ?? opts.story ?? "-",
-          clone: ctx.trust, branch: ctx.branch, rank: shipRank(store, story), heavySlots: ctx.config.heavySlots });
+          clone: ctx.trust, branch: ctx.branch, rank: shipRank(store, story), heavySlots: ctx.config.heavySlots, root: ctx.root });
         process.env.TRICKSTER_HEAVY_HELD = String(process.pid); // a `trickster check` the lanes start takes no second slot
-        try { checked = await runCheck(ctx, { light: true, story: opts.story, base, failFast: true }, { post: false }); }
+        try { checked = await runCheck(ctx, { light: true, shown: true, story: opts.story, base, failFast: true }, { post: false }); }
         finally { delete process.env.TRICKSTER_HEAVY_HELD; await slot.release(); }
       }
     } catch (error) { return stop(4, `Light check red: ${error.message}`); }
@@ -162,6 +172,7 @@ async function main(args, cwd = process.cwd(), cause) {
   let opts;
   try { opts = options(args); } catch (error) { console.error(error.message); return 2; }
   const ctx = context(cwd);
+  console.log(require("../lib/switches").switchLine(ctx.root, "localGate"));
   ctx.cause = cause;
   cause.story = opts.story;
   return withTurn(ctx, () => ship(ctx, opts));

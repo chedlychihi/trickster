@@ -1,6 +1,6 @@
 // The spec-aware planner's reads (docs/specs/spec-aware-planner.md, story #326): each open story's spec files (from its
 // branch, else the base branch, through read-only git) and its saved job card, parsed into the files it changes, the
-// stories it depends on and the config FORMATs it claims; and the card-save overlap warnings. Never writes.
+// stories it depends on and the config FORMATs it claims; (the start and ship checks over them: overlap.js). Never writes.
 // Tests: test/specs.test.js, test/journeys/planner.test.js, test/journeys/story.test.js.
 const fs = require("node:fs");
 const { spawnSync } = require("node:child_process");
@@ -18,8 +18,7 @@ const SPEC_FILE = /^docs\/specs\/[^/]+\.md$/;
 const lf = (text) => String(text ?? "").replace(/\r\n?/g, "\n");
 const unique = (list) => [...new Set(list)];
 const unquoted = (text) => text.replace(/"[^"\n]*"|“[^”\n]*”/g, "");
-const isGlob = (file) => /[*?[{]/.test(file);
-const filesIn = (text) => Cards.pathsIn(text).filter((file) => !isGlob(file));
+const filesIn = (text) => Cards.pathsIn(text); // globs too: they clash through Cards.covers (story #742)
 const formatsIn = (text) => [...unquoted(text).matchAll(/\bFORMAT (\d+)\b|\bto: (\d+)\b/g)].map((match) => Number(match[1] ?? match[2]));
 const idsIn = (text) => [...unquoted(text).matchAll(/#(\d+)(?!\d)/g)].map((match) => Number(match[1]));
 const indentOf = (line) => /^\s*/.exec(line)[0].length;
@@ -79,8 +78,9 @@ const firstLine = (text) => String(text ?? "").trim().split("\n")[0].trim();
  * `.note` the "Specs not read" reason. git(args, { cwd, timeout }) like spawnSync; one for-each-ref, one grep per ref,
  * one show per spec, cached for the run only; the first timeout or failure to run git ends the reads (cards only).
  */
-function specSources(store, items, { git = runGit } = {}) {
+function specSources(store, items, { git = runGit, budgetMs = null } = {}) {
   const config = store.config || {};
+  const deadline = budgetMs === null ? Infinity : Date.now() + budgetMs; // one deadline across the git calls (#698)
   const cwd = fs.realpathSync.native(store.root);
   const clone = typeof store.clone === "function" ? store.clone() : null;
   const found = new Map();
@@ -88,7 +88,8 @@ function specSources(store, items, { git = runGit } = {}) {
   const stop = (reason) => { stopped = true; found.note = reason || "git failed"; return null; };
   const call = (args) => {
     if (stopped) return null;
-    const done = git(["-c", "core.quotepath=off", ...args], { cwd, timeout: TIMEOUT });
+    if (Date.now() >= deadline) return stop("spec budget ran out");
+    const done = git(["-c", "core.quotepath=off", ...args], { cwd, timeout: Math.min(TIMEOUT, Math.max(1, deadline - Date.now())) });
     if (done.error) return stop(done.error.code === "ETIMEDOUT" ? `git timed out after ${TIMEOUT / 1000} s` : firstLine(done.error.message));
     return done;
   };
@@ -150,18 +151,4 @@ function specSources(store, items, { git = runGit } = {}) {
   return found;
 }
 
-/** The card-save warnings: each file of `files` another open story with a branch also changes (its card and spec) */
-function overlapWarnings(store, id, files, { git, items = store.read().items } = {}) {
-  const shared = store.config?.planner?.sharedFiles || [];
-  const mine = files.filter((file) => !isGlob(file) && !shared.includes(file));
-  const others = items.filter((item) => isOpen(item) && item.id !== id);
-  const sources = specSources(store, others, git ? { git } : {});
-  return others.flatMap((item) => {
-    const entry = sources.get(item.id);
-    if (!entry?.branch) return [];
-    return mine.filter((file) => entry.files.some((one) => Cards.covers(one, file) || Cards.covers(file, one)))
-      .map((file) => `Warning: #${item.id} (${shortName(item.title)}) on ${entry.branch} also changes ${file}`);
-  });
-}
-
-module.exports = { parseSource, specSources, overlapWarnings };
+module.exports = { parseSource, specSources, runGit, filesIn };

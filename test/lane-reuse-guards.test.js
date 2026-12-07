@@ -158,3 +158,102 @@ test("source counts an untracked nested repository by folder name without readin
   fs.renameSync(nested, path.join(p.wt, "renamed"));
   assert.notEqual(sourceVersion(p.wt).fingerprint, added.fingerprint);
 });
+
+// #737 (docs/specs/fallback-lane-reuse.md): the GitHub fallback's local gate reads and saves greens as the local route does
+const { hosted, refused, merged } = require("./helpers/ci-hosted");
+const { run: ciRun } = require("./helpers/ci-clock");
+const { savedGreen } = require("./helpers/saved-green");
+const { secured } = require("./helpers/secured"); // #677: a risky path is strict, it needs a security APPROVED
+const FLOW = "name: other\non: pull_request\njobs:\n  lint:\n    runs-on: ubuntu-latest\n    steps: []\n";
+const fallback = (t, files = {}) => { const p = hosted(t, { files: { ".github/workflows/x.yml": FLOW, ...files }, checks: [ciRun("lint", "pending", { workflow: "other" })] }); secured(p); return p; };
+const greens = (p) => fs.existsSync(path.join(p.trust, "checks.json")) ? fs.readFileSync(path.join(p.trust, "checks.json"), "utf8") : "";
+
+test("fallback: a lane with a saved green of the same content is reused, not run", T, (t) => {
+  const p = fallback(t, { "A/input.txt": "two" });
+  savedGreen(p, p.sha, ["A"]);
+  merged(p, p.merge());
+  assert.deepEqual(p.ran(), ["B"], "A holds a green; only the fallback lane B (forced, no lane file changed) runs");
+});
+
+test("fallback: a reused green still lets the audit and the lint refuse", T, async (t) => {
+  const cases = { audit: [{ "test/slow.test.js": "setTimeout(() => {}, 500);\n" }, /literal-delay/],
+    lint: [{ "A/big.js": "x\n".repeat(261) }, /A\/big\.js: 261 lines/] };
+  for (const [name, [files, line]] of Object.entries(cases)) await t.test(name, T, (t) => {
+    const p = fallback(t, { "A/input.txt": "two", ...files });
+    savedGreen(p, p.sha, ["A"]);
+    refused(p, p.merge(), line);
+    assert.deepEqual(p.ran(), ["B"], "A was reused; the forced fallback lane B ran");
+  });
+});
+
+test("fallback: a lane with changed files runs, the lane with a saved green is reused", T, (t) => {
+  const p = fallback(t, { "A/input.txt": "two", "docs/guide.md": "# Guide\n" });
+  savedGreen(p, p.sha, ["docs"]);
+  merged(p, p.merge());
+  assert.deepEqual(p.ran().sort(), ["A", "B"], "docs reused; B is the forced fallback lane");
+});
+
+test("fallback: a PR behind the base re-runs the base's overlap and reuses the rest", T, (t) => {
+  const p = fallback(t, { "A/input.txt": "two" });
+  savedGreen(p, p.sha, ["A"]);
+  p.onBase("docs/other.md", "moved on the base");
+  merged(p, p.merge());
+  assert.deepEqual(p.ran().sort(), ["B", "docs"], "A reused by its diff; docs is the base overlap; B is forced");
+});
+
+test("fallback guard: a revoked approval refuses even a lane with a saved green", T, (t) => {
+  const p = fallback(t, { "A/input.txt": "two" });
+  savedGreen(p, p.sha, ["A"]); p.noApprovals();
+  refused(p, p.merge(), /unapproved/i);
+  assert.deepEqual(p.ran(), []);
+});
+
+test("fallback guard: a PR that touches no lane file runs the forced fallback lane despite a saved green of other content", T, (t) => {
+  const p = fallback(t);
+  gitIn(p.wt, "checkout", "-q", "--detach", p.sha);
+  const other = commit(p, "elsewhere.txt", "other content"); // another tree: the forced lane has no green of this one
+  gitIn(p.wt, "checkout", "-q", "-");
+  savedGreen(p, other, ["A", "B", "docs"]);
+  merged(p, p.merge());
+  assert.deepEqual(p.ran(), ["B"], "the fallback lane runs again, forced; the others are not planned");
+});
+
+test("fallback guard: a forced fallback lane is reused from a green of the identical tree, as on the local route", T, (t) => {
+  const p = fallback(t);
+  savedGreen(p, p.sha, ["A", "B", "docs"]);
+  merged(p, p.merge());
+  assert.deepEqual(p.ran(), [], "checks.md: a forced lane runs unless a green of the identical tree exists");
+});
+
+test("fallback guard: a red lane is refused, runs again next time and keeps no green", T, (t) => {
+  const p = fallback(t, { "A/input.txt": "BROKEN" });
+  refused(p, p.merge(), /lane A failed/);
+  assert.doesNotMatch(greens(p), new RegExp(p.sha));
+  refused(p, p.merge(), /lane A failed/);
+  assert.deepEqual(p.ran(), ["A", "A"]);
+});
+
+test("fallback guard: a saved green with a wrong lane key is not reused", T, (t) => {
+  const p = fallback(t, { "A/input.txt": "two" });
+  savedGreen(p, p.sha, ["A"]);
+  const file = path.join(p.trust, "checks.json");
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/("A":\s*")[0-9a-f]{64}/g, `$1${"0".repeat(64)}`));
+  merged(p, p.merge());
+  assert.deepEqual(p.ran().sort(), ["A", "B"]);
+});
+
+test("fallback guard: a workflow edit outside a lane's files runs that lane again", T, (t) => {
+  const p = fallback(t, { "A/input.txt": "two" });
+  savedGreen(p, p.sha, ["A"]);
+  p.commit(".github/workflows/x.yml", `${FLOW}# edited\n`); secured(p, { sha: p.open() });
+  merged(p, p.merge());
+  assert.deepEqual(p.ran().sort(), ["A", "B"], "lane tests read .github/**: its edit changes every lane key");
+});
+
+test("a lane key changes with an edit to trickster.config.json or a workflow, not with an unrelated file", T, (t) => {
+  const { fingerprint } = require("../scripts/lanes/cache");
+  const p = fixture(t), lane = p.config.lanes[0], key = () => fingerprint(p.wt, lane);
+  const seen = [key()], config = fs.readFileSync(path.join(p.wt, configFile), "utf8");
+  for (const [file, text] of [["unrelated.txt", "x"], [configFile, `${config}\n`], [".github/workflows/y.yml", "name: y\n"]]) { commit(p, file, text); seen.push(key()); }
+  assert.deepEqual(seen.slice(1).map((k, i) => k !== seen[i]), [false, true, true]);
+});
