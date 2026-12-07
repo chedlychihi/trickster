@@ -113,3 +113,19 @@ test("guard: reading switches.json or the profile file, or a harmless command th
     assert.equal(refusal(command), null, command);
   }
 });
+
+// --- security round 1 (#749): redirects into a quoted path with spaces or an expanded folder, and the other writers --------------
+test("fact-guard: a shell write into a quoted path with spaces, an expanded git dir, `>|`, Tee-Object or a PowerShell alias is refused for all three trust files", () => {
+  for (const name of ["switches.json", "profile.json", "approvals.json"]) {
+    for (const command of [`echo x > "C:/Users/First Last/.git/trickster/${name}"`, `echo x > "$(git rev-parse --git-common-dir)/trickster/${name}"`,
+      `echo x | tee "$(git rev-parse --git-common-dir)/trickster/${name}"`, `echo x >| .git/trickster/${name}`, `"x" | Tee-Object -FilePath .git/trickster/${name}`,
+      `sc .git/trickster/${name} x`, `ac .git/trickster/${name} x`, `ni .git/trickster/${name}`, `mi a.json .git/trickster/${name}`, `cpi a.json .git/trickster/${name}`,
+      `xcopy a.json .git/trickster/${name}`, `robocopy a .git/trickster ${name}`, `perl -i -pe 1 .git/trickster/${name}`, `awk -i inplace 1 .git/trickster/${name}`]) {
+      assert.ok(refusal(command), `refused: ${command}`);
+    }
+  }
+});
+
+test("guard: reading the trust files with a spaced quoted path stays allowed", () => {
+  assert.equal(refusal('Get-Content "C:/Users/First Last/.git/trickster/switches.json"'), null);
+});
