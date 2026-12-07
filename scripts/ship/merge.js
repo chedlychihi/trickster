@@ -10,6 +10,7 @@ const { readFacts } = require("../story/facts");
 const { refOf } = require("../story/clone");
 const { gh, ghJson } = require("../lib/gh");
 const { tryMachineLock } = require("../lib/artifacts");
+const { remoteBase } = require("../lib/branches");
 const { readChecks, report, refusal, waitChecks, clean } = require("./pr-checks");
 const { stands } = require("../hooks/review-settle");
 const CI = require("./ci-merge");
@@ -80,7 +81,7 @@ function securityAt(pr, story, store, { file, why }, unread) {
 }
 
 /** Every check `merge <pr>` makes before its gate (and a train's ready rule: `approved` too); throws the first refusal */
-function ready(ctx, gate, repo, pr, { approved = false, fallback = false, show = false } = {}) {
+function ready(ctx, gate, repo, pr, { approved = false, fallback = false, show = false, wait = false } = {}) {
   openHead(pr);
   if (/^trickster-train\//i.test(String(pr.headRefName))) throw new Error(`PR #${pr.number} is a merge train's own PR (${clean(pr.headRefName)}): the train merges it, never merge it by hand`);
   const github = gate.config.prGate.ci === "github";
@@ -93,7 +94,9 @@ function ready(ctx, gate, repo, pr, { approved = false, fallback = false, show =
   const checks = readChecks(ctx, repo, pr.number);
   const list = gate.config.prGate.requiredChecks, kinds = { repo, list };
   report(checks, list, kinds);
-  const red = !github || fallback ? refusal(checks, CI.requiredFor(gate, checks, fallback), { anyRed: true, ...kinds }) : null;
+  // #739: a merge that will wait leaves the pending required checks to its wait; red ones still refuse here
+  const waited = (name) => wait && github && (checks.checks || []).some((one) => one.name === name && one.bucket === "pending");
+  const red = !github || fallback ? refusal(checks, CI.requiredFor(gate, checks, fallback).filter((name) => !waited(name)), { anyRed: true, ...kinds }) : null;
   if (red) throw new Error(red);
   const format = checkBody(pr.body, gate.template);
   if (!format.ok) throw new Error(format.errors.join("\n"));
@@ -137,7 +140,9 @@ function redGate(ctx, story, pr, error) {
 
 async function main(args, cwd = process.cwd(), cause) {
   if (args[0] === "--train") return require("./train").main(args.slice(1), cwd);
-  if (args.length !== 1 || !/^[1-9]\d*$/.test(args[0])) throw new Error("merge <pr> | merge --train [--max <n>]: name the PR number");
+  const wait = !args.includes("--no-wait");
+  args = args.filter((one) => one !== "--no-wait");
+  if (args.length !== 1 || !/^[1-9]\d*$/.test(args[0])) throw new Error("merge <pr> [--no-wait] | merge --train [--max <n>]: name the PR number");
   const ctx = context(cwd);
   const held = require("../lib/workflow-mode").awayHold(ctx.root, ctx.config, "merge"); // Away on, or its time ran out unseen (#448)
   if (held) throw new Error(held);
@@ -150,13 +155,15 @@ async function main(args, cwd = process.cwd(), cause) {
     // The base's config and template, never the checkout's: the PR's branch could weaken its own gate.
     const gate = baseGate(ctx.root, pr.baseRefName || ctx.config.branches.base);
     const github = gate.config.prGate.ci === "github";
+    const base = pr.baseRefName || ctx.config.branches.base;
+    const judged = git(ctx.root, "rev-parse", remoteBase(base)); // as baseGate fetched it, before any gate runs
     const route = github ? CI.route(ctx, gate, pr) : { fallback: false };
     gate.githubFallback = route.fallback;
     console.log(route.line || switchLine(ctx.root, "localGate"));
     const changed = lastChange(ctx.state);
     if (changed) console.log(changed);
     if (route.skipped) console.log("local gate: off, skipped for this PR (config, workflow or risky path); the required check decides");
-    const { checks, story, store } = ready(ctx, gate, repo, pr, { ...route, show: true });
+    const { checks, story, store } = ready(ctx, gate, repo, pr, { ...route, wait, show: true });
     cause.story = story?.id;
     const broken = require("../story/check-invariants").gate(ctx.root, { repo, pr, story }); // a break new on this PR's stories since the last story check
     if (broken) throw new Error(broken);
@@ -174,8 +181,16 @@ async function main(args, cwd = process.cwd(), cause) {
     const required = gate.config.prGate.requiredChecks;
     if (github) {
       const current = { ...pr, headRefOid: head };
-      // publish already waited for a new version head; a rerun with the version already present waits here again.
-      if (!route.fallback && head === pr.headRefOid) await waitChecks(ctx, repo, current, required, { minutes: gate.config.prGate.ciWaitMinutes, list: required });
+      // publish already waited for a new version head (not on the fallback); a rerun with the version already present waits here again.
+      if (wait && (route.fallback || head === pr.headRefOid)) {
+        // fallback: only the required runs this PR has (seen before the gate or now) are demanded, from any workflow
+        const demanded = route.fallback ? CI.requiredFor(gate, { checks: [...(checks.checks || []), ...(readChecks(ctx, repo, pr.number).checks || [])] }, true) : required;
+        await waitChecks(ctx, repo, current, demanded, { minutes: gate.config.prGate.ciWaitMinutes, list: required, fallback: route.fallback });
+        if (route.fallback) { // the local gate's verdict holds for that base only; the normal route has upToDate below
+          git(ctx.root, "fetch", "--quiet", "origin", `+refs/heads/${base}:${remoteBase(base)}`);
+          if (git(ctx.root, "rev-parse", remoteBase(base)) !== judged) throw new Error("base moved during the wait: run merge again");
+        }
+      }
       if (!route.fallback) CI.upToDate(ctx, gate, current, { after: true });
       CI.finalChecks(ctx, gate, repo, current, route);
     } else {
@@ -191,7 +206,7 @@ async function main(args, cwd = process.cwd(), cause) {
     require("../story/check-invariants").refresh(ctx.root, { repo }); // what the merge leaves is known, never blocks the next
     console.log(pr.url || `PR #${args[0]} merged`);
     if (version) released(ctx, repo, pr, version);
-    rebuildGraph(ctx, gate.config, pr.baseRefName || ctx.config.branches.base);
+    rebuildGraph(ctx, gate.config, base);
     return 0;
   } finally { lock.release(); }
 }

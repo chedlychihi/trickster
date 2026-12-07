@@ -20,7 +20,7 @@ const USAGE = `trickster ${VERSION}
   check [--light | --all | --lane <name>] [--no-post] [--story <id>]  gates, touched lanes and a UI story's screenshots;
                                       --all is the release run (every lane, no cache with releaseRunsAll)
   ship --title <title> --body <file> [--story <id>] [--base <branch>]  sync, check, push and PR; prints its checks
-  merge <pr>                          enforce the local status, required PR checks, template, tests-first, Look OK and the local merge gate
+  merge <pr> [--no-wait]              enforce the local status, required PR checks (waited for on GitHub CI), template, tests-first, Look OK and the local merge gate
   merge --train [--max <n>]           merge every ready, approved PR in order after one gate run; a red train splits in halves
   runs [--last N]                     recent check and ship runs
   changes [--since <date|24h|7d|handoff>]  merged work by main story since a point (default: the last session hand-off)

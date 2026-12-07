@@ -156,7 +156,8 @@ test("merge on github: a fallback PR is still blocked by any red check of anothe
   const p = hosted(t, { files: { ".github/workflows/x.yml": OTHER }, checks: [run("lint", "fail", { workflow: "other" })] });
   refused(p, p.merge(), /lint fail/);
   p.checks([run(LINUX, "pending")]);
-  refused(p, p.merge(), /not done[\s\S]*check \(ubuntu-latest\) pending/);
+  secured(p); // #739: whichever gate comes first, only the pending check is left to refuse
+  refused(p, p.run("merge", ["1", "--no-wait"]), /not done[\s\S]*check \(ubuntu-latest\) pending/);
 });
 
 test("merge on github: a CI workflow that differs from the generated one, or a look-alike job, is refused", slow, async (t) => {
