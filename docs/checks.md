@@ -92,6 +92,8 @@ An unreadable diff, the workflow check, the secret scan, the review gate and the
 - There is no runner trust: environment markers are never read and grant no approval, including when set by hand
   on the owner's PC. `check --no-post` requires the same clone approvals as any check. Failed checks save their
   cause; they leave existing certification alone. No green evidence is reused or saved by `--no-post`.
+  A red `--no-post` also prints the log, every line behind `| ` (test output cannot forge a workflow command), the last
+  `prGate.redLogBytes` bytes (default 65536); the print survives a failed save.
 - The generated workflow runs `node ../pin/bin/trickster.js approve --all` in `project/` immediately before each
   check step. It approves every lane of the checked-out config in that fresh clone, including extension lanes,
   screenshots and a custom local-check. Every command is validated before any approval is saved: one refused
