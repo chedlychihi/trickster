@@ -40,6 +40,7 @@ function gate(t, { base, baseFile = base ?? 30, head = {}, headMinutes }) {
   p.git("update-ref", "refs/remotes/origin/main", "main");
   gitIn(p.wt, "merge", "-q", "--ff-only", "main");
   if (head.file) put(p.wt, FLOW, at(head.file));
+  if (head.raw) put(p.wt, FLOW, head.raw);
   if (headMinutes) put(p.wt, "trickster.config.json", JSON.stringify({ ...config, prGate: { ...prGate, ciJobMinutes: headMinutes } }));
   gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "head", "--allow-empty");
   const pr = { baseRefName: "main", headRefOid: gitIn(p.wt, "rev-parse", "HEAD").trim() };
@@ -52,11 +53,19 @@ test("merge gate: the base file matches the base config's value, default or set"
 });
 
 test("merge gate: a base file with another value than its config is refused", { timeout: 240000 }, (t) => {
-  assert.throws(gate(t, { base: 45, baseFile: 15 }), /differs from the generated one/);
+  assert.throws(gate(t, { base: 45, baseFile: 60 }), /differs from the generated one/);
+  assert.throws(gate(t, { baseFile: 45 }), /differs from the generated one/);
 });
 
 test("merge gate: a PR changing the key and the file together passes; the file alone is refused", { timeout: 240000 }, (t) => {
   assert.doesNotThrow(gate(t, { head: { file: 45 }, headMinutes: 45 }));
   assert.throws(gate(t, { head: { file: 45 } }), /differs from the generated one/);
   assert.throws(gate(t, { head: { file: 45 }, headMinutes: 60 }), /differs from the generated one/);
+});
+
+test("merge gate: the legacy 15-minute base file passes without a key; its head must be exact", { timeout: 240000 }, (t) => {
+  assert.doesNotThrow(gate(t, { baseFile: 15 }), "an existing project's merged workflow");
+  assert.doesNotThrow(gate(t, { baseFile: 15, head: { file: 30 } }), "the update that writes the default");
+  const legacy = flowText().replace("timeout-minutes: 30", "timeout-minutes: 15");
+  assert.throws(gate(t, { baseFile: 15, head: { raw: `${legacy}# more\n` } }), /differs from the generated one/);
 });
