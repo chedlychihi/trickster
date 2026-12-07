@@ -64,4 +64,4 @@ function baseGate(root, base, { fetch = true, timeout } = {}) {
   return { config, template: show(config.prGate.prTemplate.replace(/\\/g, "/").replace(/^\.\//, "")) };
 }
 
-module.exports = { git, gitWith, source, context, template, baseGate, repoOf, requireRepo };
+module.exports = { git, gitWith, source, context, template, baseGate, repoOf, originRepo, requireRepo };

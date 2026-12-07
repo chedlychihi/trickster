@@ -1,6 +1,6 @@
 // The spec-aware planner's reads (docs/specs/spec-aware-planner.md, story #326): each open story's spec files (from its
 // branch, else the base branch, through read-only git) and its saved job card, parsed into the files it changes, the
-// stories it depends on and the config FORMATs it claims; and the card-save overlap warnings. Never writes.
+// stories it depends on and the config FORMATs it claims; (the start and ship checks over them: overlap.js). Never writes.
 // Tests: test/specs.test.js, test/journeys/planner.test.js, test/journeys/story.test.js.
 const fs = require("node:fs");
 const { spawnSync } = require("node:child_process");
@@ -18,8 +18,7 @@ const SPEC_FILE = /^docs\/specs\/[^/]+\.md$/;
 const lf = (text) => String(text ?? "").replace(/\r\n?/g, "\n");
 const unique = (list) => [...new Set(list)];
 const unquoted = (text) => text.replace(/"[^"\n]*"|“[^”\n]*”/g, "");
-const isGlob = (file) => /[*?[{]/.test(file);
-const filesIn = (text) => Cards.pathsIn(text).filter((file) => !isGlob(file));
+const filesIn = (text) => Cards.pathsIn(text); // globs too: they clash through Cards.covers (story #742)
 const formatsIn = (text) => [...unquoted(text).matchAll(/\bFORMAT (\d+)\b|\bto: (\d+)\b/g)].map((match) => Number(match[1] ?? match[2]));
 const idsIn = (text) => [...unquoted(text).matchAll(/#(\d+)(?!\d)/g)].map((match) => Number(match[1]));
 const indentOf = (line) => /^\s*/.exec(line)[0].length;
@@ -152,18 +151,4 @@ function specSources(store, items, { git = runGit, budgetMs = null } = {}) {
   return found;
 }
 
-/** The card-save warnings: each file of `files` another open story with a branch also changes (its card and spec) */
-function overlapWarnings(store, id, files, { git, items = store.read().items } = {}) {
-  const shared = store.config?.planner?.sharedFiles || [];
-  const mine = files.filter((file) => !isGlob(file) && !shared.includes(file));
-  const others = items.filter((item) => isOpen(item) && item.id !== id);
-  const sources = specSources(store, others, git ? { git } : {});
-  return others.flatMap((item) => {
-    const entry = sources.get(item.id);
-    if (!entry?.branch) return [];
-    return mine.filter((file) => entry.files.some((one) => Cards.covers(one, file) || Cards.covers(file, one)))
-      .map((file) => `Warning: #${item.id} (${shortName(item.title)}) on ${entry.branch} also changes ${file}`);
-  });
-}
-
-module.exports = { parseSource, specSources, overlapWarnings };
+module.exports = { parseSource, specSources, runGit, filesIn };
