@@ -1,34 +1,70 @@
-<!-- template: spec -->
+<!-- template: spec v3 -->
 # Feature spec: a red lane reruns its failed files first (#700)
 
-Goal: after a red lane the next check runs the whole lane again (dashboard: 34 files, 142 s for one flaky file),
-and the cause log, cut at 64 KB, can lose the error. After this the failed files and their output are kept, and
-they run first.
+Goal: after a red lane the next check runs the whole lane again (dashboard: 34 files, 142 s for one flaky file).
+After this the failed files run first, and alone when nothing changed.
 
 ## Spec values
 
-1. A red `node --test` lane records its failed test files, each with its own output (each cut at
-   `prGate.redLogBytes`), in the clone's trust folder, next to the lane cache.
-2. **After a fix** (content changed): the next check runs the recorded files first. Still red: the lane is red at
-   once and records the new set. Green: the rest of the lane runs too; the lane is green only when all are green.
-3. **Nothing changed** (same lane key, a flaky red): only the recorded files run; the lane's other files count as
-   green, only when that earlier run finished every file (not stopped, timed out or cut).
-4. A recorded file that no longer exists is dropped. No readable failed file, a lane that is not `node --test`, or
-   an unreadable record: the whole lane runs, as today.
-5. A green lane removes its record. `check --all` and a release run ignore records. `--no-post` writes none.
-6. The check says in one line what it did: `<lane>: 1 failed file first, then 33`.
-7. A lane's saved green still means every file of the lane passed on that content.
+1. A red `node --test` lane records, in the clone's trust folder: its failed test file paths, the content
+   fingerprint, and whether the record is **complete**. Output stays where it is today (the cause record).
+2. **Content changed** since the record: the recorded files run first. Still red: the lane is red at once. Green: the
+   rest of the lane runs too; the lane is green only when both parts are green.
+3. **Nothing changed** (a flaky red) and the record is complete: only the recorded files run and the others count as
+   passed. "Nothing changed" = the whole repository's source fingerprint, the lane command, the `env.pass` names and
+   the node major equal the record's, with or without `lane.cache`. The fingerprint is taken before the run and read
+   fresh after it (#744 lands first); if they differ the record is not complete.
+4. **Complete** only when every lane file ran on that content: the run ended by itself (no timeout, stop or runner
+   error), the failure report hit no size cap or read cut, and every failed file is one of the lane's test paths. A
+   red in the failed-first part is not complete; a red rerun of only the recorded files stays complete. Any doubt:
+   not complete, and the whole lane runs, failed files first.
+5. Only `check` and `ship` read and write records. The merge gate, `--all` (whatever `releaseRunsAll` says),
+   `--no-post` and forced lanes do neither. In a per-file cache lane the order is the failed files, then the other
+   files to run; files are saved green only when both parts are green.
+6. A recorded file that is gone is dropped; no file left, a lane that is not `node --test`, or an unreadable record:
+   the whole lane, as today. A green lane removes its record.
+7. The check says in one line what it did: `<lane>: 1 failed file first, then 33`.
+8. A lane's saved green still means every file of the lane passed on that content.
 
 Not in this story: the CI runner keeps nothing between runs, so CI reruns whole lanes.
 
-Reuse: `scripts/lanes/cache.js` keys, `lib/failing-tests`, `testParts`.
+Reuse: the runner's `result.failed`, `lib/causes.js`, `lanes/cache.js` keys and file saves, `sourceVersion`,
+`testParts`.
+
+## Touches
+
+`scripts/lanes/cache.js`, `check.js`, `runner.js` (pass `failed` through), a small new file for the record. Callers
+of `runLane` not meant to change: `ship/merge-gate.js`, `codex/collect.js`.
+
+## Alternatives
+
+- Only the order (never skip files): simpler, but a flaky red still costs the whole lane.
+- Skip by the import map: needs #677; later.
+
+## Rollout
+
+A new file in the trust folder, no config key, no migration. Deleting the record gives today's behaviour.
+
+## Contract
+
+A green lane never means less than today: every file passed on that content.
+
+Threat model: a sloppy agent or a flaky test in this clone. Bug classes: lane green with a file not run or not passed
+(cut or partial record, edit during a run, record from another worktree sharing the trust folder, record path outside
+the lane); a record read by `--all` or the merge gate.
 
 ## Test plan
 
-Red lane records the files and their output; fixed content runs them first, then the rest, and saves green only
-then; still red stops before the rest; unchanged content runs only them; a run that timed out reruns the whole lane;
-a deleted recorded file is skipped; a non-node lane is unchanged; `--all` ignores the record.
+Fixed content runs the failed files first, then the rest, and saves green only then; still red stops before the rest;
+unchanged content runs only them; an unchanged rerun after a failed-first red runs the rest too; a timed-out run, a
+capped failure report and a failure from a non-lane file all rerun the whole lane; an edit outside the lane's globs
+counts as changed; a record from another content is not complete; a deleted file is dropped; a non-node lane is
+unchanged; `--all`, `--no-post` and the merge gate ignore the record.
+
+## Design probe
+
+- A second worktree of the same clone with other content reads the record: the fingerprint differs, so nothing is skipped.
 
 ## Status
 
-Owner Q&A 07-12. Next: tests first.
+Owner Q&A 07-12; spec review 07-12, its five findings taken. Next: tests first, after #744 is on main.
