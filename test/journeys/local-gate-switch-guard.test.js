@@ -200,6 +200,41 @@ test("fact-guard: with a trust name in the call, sed scripts, parens, substituti
   }
 });
 
+// the owner's trust model (sloppy agent, not an attacker): the cheap forms are refused, the adversarial ones are documented limits
+test("fact-guard: with a name in the call, an unterminated quote, a # comment, a name spelled through quotes or backslashes, and a redirect to a variable or glob target are refused", () => {
+  const T = ".git/trickster/switches.json";
+  for (const command of [`echo "a; cp x ${T}`, `echo hi #; cp a ${T}`, `echo hi # x\ncp a ${T}`, `cp a sw""itches.json`, `cp a sw\\itches.json`, `cp a .git/tricks'ter'/x`, `cp a PRO''FILE.json`,
+    `echo x > $env:P ; cat ${T}`, `echo x > sw*.json; ls .git/trickster`, `echo x > %T%/a ; cat ${T}`, `echo x > ?witches.json; cat ${T}`, `echo x > [s]witches.json; cat ${T}`]) {
+    assert.ok(refusal(command), `refused: ${command}`);
+  }
+  for (const command of ['grep "#x" .git/trickster/switches.json', 'echo a#b; cat .git/trickster/switches.json', "echo x > $env:P ; echo no name here"]) assert.equal(refusal(command), null, command);
+});
+
+test("switches.change() derives the state folder itself: a passed dir is not honoured; the refusal says what the check reads", T, (t) => {
+  const p = switchProject(t);
+  const bogus = path.join(p.dir, "elsewhere");
+  fs.mkdirSync(bogus);
+  const script = path.join(p.dir, "change-dir.js");
+  fs.writeFileSync(script, `const S = require(${JSON.stringify(path.join(ROOT, "scripts", "lib", "switches"))});
+try { S.change(process.argv[2], { dir: process.argv[3], name: "localGate", value: "off" }); console.log("changed"); } catch (error) { console.log("refused: " + error.message); }`);
+  const done = spawnSync(process.execPath, [script, p.main, bogus], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, TRICKSTER_AGENT: "" } });
+  assert.match(done.stdout, /^changed/, done.stdout + done.stderr);
+  assert.equal(fs.existsSync(path.join(bogus, "facts.jsonl")), false, "nothing written to the passed folder");
+  assert.equal(p.setFacts().length, 1, "the fact went to the real state folder");
+  const agent = spawnSync(process.execPath, [script, p.main, bogus], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, TRICKSTER_AGENT: "builder" } });
+  assert.match(agent.stdout, /^refused: only the owner sets a switch: an agent may only print it \(.*call log/);
+  assert.doesNotMatch(agent.stdout, /terminal tab/);
+});
+
+test("lastChange() prints one clean line: control characters in a forged fact are stripped", T, (t) => {
+  const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "lastChange é "));
+  t.after(() => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3 }); } catch { /* left in temp */ } });
+  fs.writeFileSync(path.join(dir, "facts.jsonl"), `${JSON.stringify({ ts: "2026-12-07T00:00:00Z", kind: "switch-set", by: "owner", data: { by: "ow\u001b[31mner", name: "local\nGate: FAKE", from: "on", to: "off\r\n" } })}\n`);
+  const line = require(path.join(ROOT, "scripts", "lib", "switches")).lastChange(dir);
+  assert.match(line, /^last switch change: /);
+  assert.doesNotMatch(line, /[\u0000-\u001f\u007f-\u009f]/);
+});
+
 test("switches.change() refuses an agent itself (TRICKSTER_AGENT or a logged agent call), whatever the caller passes", T, (t) => {
   const p = switchProject(t);
   const script = path.join(p.dir, "change-it.js");
