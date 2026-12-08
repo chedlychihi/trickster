@@ -9,6 +9,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { project, PIN, ROOT, gitIn } = require("../helpers/project");
+const { isRelease } = require("../../scripts/lib/dev-version");
 
 const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 const cli = (cwd, args) => spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), ...args], { cwd, encoding: "utf8", windowsHide: true, timeout: 60000 });
@@ -67,14 +68,14 @@ test("setup --answers writes the config, .gitignore, the plugin pin with the ask
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.equal(fs.existsSync(path.join(p.dir, "ran.txt")), false, "no lane command runs at setup");
   const config = read(p.config);
-  assert.equal(config.trickster, PIN);
+  assert.equal(config.trickster, isRelease(PIN) ? PIN : "dev"); // #762: a dev version of the plugin is on the dev channel
   assert.equal(config.project.brief, "A shop.");
   assert.deepEqual(require("../../scripts/lib/config").validateConfig(config), []);
   assert.equal(read(path.join(p.main, ".trickster", "clone.json")).cloneId, "a");
   assert.equal(spawnSync("git", ["check-ignore", "-q", ".trickster/"], { cwd: p.main }).status, 0, ".trickster/ gitignored");
   const settings = read(p.settings);
   assert.equal(settings.enabledPlugins["trickster@trickster"], true);
-  assert.equal(settings.extraKnownMarketplaces.trickster.source.ref, `v${PIN}`);
+  assert.equal(settings.extraKnownMarketplaces.trickster.source.ref, isRelease(PIN) ? `v${PIN}` : undefined);
   for (const rule of ASK) assert.ok(settings.permissions.ask.includes(rule), rule);
   // the other ways an agent could approve its own lane (review of #42): the CLI through node, a direct write
   for (const rule of ["Bash(node *trickster* approve*)", "PowerShell(node *trickster* approve*)"]) assert.ok(settings.permissions.ask.includes(rule), rule);
