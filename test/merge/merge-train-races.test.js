@@ -30,7 +30,7 @@ test("races: the base moved while the dev Version commit was certified: that PR 
   assert.equal(p.remoteGit("rev-parse", `${version}^`), p.heads[1]);
   assert.ok(say(run).split(/\r?\n/).some((line) => /moved/.test(line) && line.includes(version.slice(0, 7))), `a line names the pushed Version commit:\n${say(run)}`);
   const tags = p.remoteGit("for-each-ref", "--format=%(refname)", "refs/tags").split("\n").filter(Boolean);
-  assert.deepEqual(tags, ["refs/tags/v0.1.2"], "no tag for a group that did not merge whole");
+  assert.deepEqual(tags, ["refs/tags/v0.1.2", "refs/tags/v0.1.2-dev.1"], "no tag for a group that did not merge whole");
   assert.deepEqual(p.left(), { worktrees: [], refs: [] });
   assert.equal(run.status, 1, "a train stopped before its last merge is not a success");
   const runs = fs.readFileSync(path.join(p.state, "runs.jsonl"), "utf8").split("\n").filter(Boolean).map(JSON.parse).filter((one) => one.kind === "train");

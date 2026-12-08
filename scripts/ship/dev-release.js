@@ -1,5 +1,6 @@
 // The dev channel of `trickster merge` (docs/specs/setup-install.md, Flow 5, "Dev channel"): when the base's config has
-// `channel: "dev"`, the PR's branch gets one commit "Version <next>-dev.<N>" (package.json and .claude-plugin/plugin.json,
+// `channel: "dev"` and the project publishes dev versions (`publishes`, #764; a new plugin makes its first dev tag by
+// hand), the PR's branch gets one commit "Version <next>-dev.<N>" (package.json and .claude-plugin/plugin.json,
 // made with git plumbing: no checkout, no hook, never on the base; none when the head is already "Version <v>" or both
 // files already carry <v>), pushed only once the merge gate is green on it (#278: a red gate pushes nothing, the PR's
 // head stays as it was); the merge then certifies that head itself (the merge gate,
@@ -19,6 +20,12 @@ const { nextDevVersion } = require("../lib/dev-version");
 const { isProtected, remoteBase } = require("../lib/branches");
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Channel "dev" only says which trickster versions a project takes: it releases only when its base has the plugin file and origin a dev tag (#764) */
+function publishes(root, config, base) {
+  return config.channel === "dev" && git(root, "ls-tree", remoteBase(base), "--", ".claude-plugin/plugin.json") !== ""
+    && /\trefs\/tags\/v\d+\.\d+\.\d+-dev\.\d+\r?$/m.test(git(root, "ls-remote", "--tags", "origin"));
+}
 
 /** The version this merge takes, from the remote's tags (GitHub's, not this clone's) */
 function nextVersion(ctx, repo) {
@@ -170,4 +177,4 @@ function tagMerge(ctx, repo, number, version) {
   console.log(`Tagged v${version} on ${sha.slice(0, 7)}`);
 }
 
-module.exports = { settled, devHead, versionCommit, publish, tagMerge, nextVersion, versionOn };
+module.exports = { publishes, settled, devHead, versionCommit, publish, tagMerge, nextVersion, versionOn };

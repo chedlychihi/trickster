@@ -2,18 +2,20 @@
 // scripts/checks/cheap-gates.js is the one source of the text and doc lint (260 lines for `.js` and `.md`; the doc
 // template marker for docs/specs/*.md; the exempt list { "docs/specs/trickster.md": 800 }) and returns the list of
 // problems, empty when the file is fine. The pre-commit hook runs it on the staged files after the secret scan.
+// #760 (docs/specs/lint-settings.md): both checks are the project's `lint` settings, off by default; migration `to: 10`.
 // Choice of these tests (not fixed by the spec): a problem is a string naming the file and the limit.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { project, saveCopy, gitIn, tryGit, ROOT } = require("./helpers/project");
+const { project, saveCopy, gitIn, tryGit, minimalConfig, ROOT } = require("./helpers/project");
 
 const T = { timeout: 120000 };
 const lines = (count) => `${Array.from({ length: count }, (_, at) => `// line ${at + 1}`).join("\n")}\n`;
 const spec = (count) => `<!-- template: spec -->\n# A spec\n${lines(count - 2)}`.replace(/\n$/, "\n");
 const lintFile = () => { const lint = require(path.join(ROOT, "scripts", "checks", "cheap-gates.js")).lintFile; assert.equal(typeof lint, "function", "cheap-gates.js exports lintFile"); return lint; };
-const problems = (file, text) => [].concat(lintFile()(file, text) || []);
+const ON = { maxLines: 260, specMarker: true };
+const problems = (file, text, lint = ON) => [].concat(lintFile()(file, text, lint) || []);
 
 test("lintFile: a .js file of 260 lines is fine, 261 is refused naming the file and 260", () => {
   assert.deepEqual(problems("scripts/a.js", lines(260)), []);
@@ -46,8 +48,8 @@ test("lintFile: a file that is neither .js nor .md is not counted", () => {
 });
 
 /** A project with the git safety hooks installed (no hooks of its own), on feature/x */
-async function hooked(t) {
-  const p = project(t);
+async function hooked(t, lint = ON) {
+  const p = project(t, { config: minimalConfig(lint ? { lint } : {}) });
   saveCopy(p.main);
   assert.equal(await require("../scripts/lib/git-hooks").installGitHooks(p.wt, { out: () => {} }), true);
   p.stage = (name, text) => { fs.writeFileSync(path.join(p.wt, name), text); gitIn(p.wt, "add", name); };
@@ -87,4 +89,63 @@ test("lintFile (#638): the root CHANGELOG.md has no line limit; docs/notes.md an
   assert.deepEqual(problems("CHANGELOG.md", lines(400)), []);
   assert.equal(problems("docs/notes.md", lines(400)).length, 1);
   assert.equal(problems("docs/CHANGELOG.md", lines(400)).length, 1);
+});
+
+test("lintFile (#760): with no lint settings, or both off, a long file and an unmarked spec have no problem", () => {
+  for (const lint of [undefined, { maxLines: 0, specMarker: false }]) {
+    assert.deepEqual([].concat(lintFile()("scripts/a.js", lines(900), lint) || []), []);
+    assert.deepEqual([].concat(lintFile()("docs/specs/a.md", lines(900), lint) || []), []);
+  }
+});
+
+test("lintFile (#760): maxLines alone checks the length at its own number, never the mark", () => {
+  const bad = problems("docs/specs/a.md", lines(41), { maxLines: 40, specMarker: false });
+  assert.equal(bad.length, 1);
+  assert.match(bad[0], /41 lines \(limit 40\)/);
+});
+
+test("lintFile (#760): specMarker alone checks the mark, never the length", () => {
+  const bad = problems("docs/specs/a.md", lines(900), { maxLines: 0, specMarker: true });
+  assert.equal(bad.length, 1);
+  assert.match(bad[0], /marker/);
+});
+
+const config = () => require(path.join(ROOT, "scripts", "lib", "config.js"));
+const raw = (extra) => ({ version: 10, trickster: "1.0.0", ...extra });
+
+test("config (#760): both lint settings are off by default, and one set keeps the other off", () => {
+  assert.deepEqual(config().withDefaults(raw()).lint, { maxLines: 0, specMarker: false });
+  assert.deepEqual(config().withDefaults(raw({ lint: { maxLines: 300 } })).lint, { maxLines: 300, specMarker: false });
+  assert.deepEqual(config().validateConfig(raw({ lint: ON })), []);
+});
+
+test("config (#760): a bad lint value or an unknown lint key is refused naming its key", () => {
+  for (const [key, value] of [["maxLines", -1], ["maxLines", "260"], ["specMarker", "yes"], ["other", true]]) {
+    const errors = config().validateConfig(raw({ lint: { [key]: value } }));
+    assert.ok(errors.some((line) => line.startsWith(`lint.${key}:`)), `${key} ${value}: ${errors}`);
+  }
+});
+
+const step10 = () => { const step = require(path.join(ROOT, "scripts", "lib", "migrations.js")).MIGRATIONS.find((one) => one.to === 10); assert.ok(step, "MIGRATIONS has no step `to: 10`"); return step; };
+const noticeOf = (old) => (typeof step10().notice === "function" ? step10().notice(old) : step10().notice);
+const OLD = () => ({ version: 9, trickster: "1.0.0", prGate: { requiredChecks: ["x"] } });
+
+test("migration to 10 (#760): the format is 10 and the step turns nothing on: the config's keys stay as they are", () => {
+  assert.equal(config().FORMAT, 10);
+  assert.deepEqual(step10().config(OLD()), OLD());
+  assert.deepEqual(config().parseConfig(JSON.stringify(OLD())).lint, { maxLines: 0, specMarker: false });
+});
+
+test("migration to 10 (#760): the notice names both keys and the old limit; a config with lint gets none", () => {
+  for (const words of [/lint\.maxLines/, /lint\.specMarker/, /260/]) assert.match(noticeOf(OLD()), words);
+  assert.equal(noticeOf({ ...OLD(), lint: ON }), null);
+});
+
+test("pre-commit (#760): a project with no lint settings commits a long file and an unmarked spec", T, async (t) => {
+  const p = await hooked(t, null);
+  fs.mkdirSync(path.join(p.wt, "docs", "specs"), { recursive: true });
+  p.stage("long.js", lines(400));
+  p.stage("docs/specs/a.md", "# A spec with no marker\n");
+  const done = p.commit("long");
+  assert.equal(done.status, 0, done.stderr);
 });

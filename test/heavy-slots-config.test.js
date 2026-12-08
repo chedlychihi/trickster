@@ -179,9 +179,10 @@ test("config: a load with only maxBusyPercent is valid and the other two keys ta
   assert.deepEqual(withDefaults({ version: 1, trickster: PIN }).load, { minUsablePercent: 50, maxBusyPercent: 50, timeoutFactor: 3 });
 });
 
-test("config: no migration step is added for load", () => {
+test("config: no migration step writes a load key", () => {
   const { MIGRATIONS } = require(path.join(ROOT, "scripts", "lib", "migrations.js"));
-  assert.ok(MIGRATIONS.every((step) => !/\bload\b|maxBusyPercent|minUsablePercent|timeoutFactor/.test(`${step.config}${step.notice}`)), "no step touches the load keys");
+  assert.ok(MIGRATIONS.every((step) => !/load|maxBusyPercent|minUsablePercent|timeoutFactor/.test(`${step.config}${step.notice}`)), "no step touches the load keys");
+  for (const step of MIGRATIONS.filter((one) => one.config)) assert.equal(step.config({ version: 1, trickster: PIN }).load, undefined, `to: ${step.to}`);
 });
 
 test("editing the load keys selects no lane", T, (t) => {

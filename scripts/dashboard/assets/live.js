@@ -32,6 +32,21 @@
     toastTimer = setTimeout(() => host.replaceChildren(), label && typeof run === "function" ? 8000 : 6000);
   };
 
+  // Running times and ages (data-since) are counted here, so they stay right while the server idles
+  function countSince() {
+    for (const node of document.querySelectorAll("[data-since]")) {
+      const { since, as } = node.dataset;
+      const ms = Date.now() - Date.parse(since);
+      if (!Number.isFinite(ms)) continue;
+      const min = Math.max(0, Math.floor(ms / 60000));
+      node.textContent = as === "ago" ? (min < 1 ? "just now" : min < 60 ? `${min} min ago` : min < 1440 ? `${Math.floor(min / 60)} h ago` : `${Math.floor(min / 1440)} d ago`)
+        : `${as === "floor" ? min : Math.max(0, Math.round(ms / 60000))} min`;
+    }
+  }
+  kit.countSince = countSince;
+  countSince();
+  setInterval(countSince, 15000);
+
   let version = document.body.dataset.version;
   let reloading = false, working = false;
   const pending = new Set();
@@ -67,6 +82,7 @@
       const res = await fetch(partUrl(id), { cache: "no-store" });
       if (!res.ok || !lazyNode(id)) return;
       nodeOf(id).outerHTML = await res.text();
+      countSince();
       kit.boardSwapped?.(id);
       kit.drawerSwapped?.();
     } catch { /* The next open tries again. */ }
@@ -108,6 +124,7 @@
           }
         }
       }
+      countSince(); // a swapped part carries the label of its draw time
       const nextPanel = document.querySelector("[data-story-panel]");
       if (nextPanel && scroll !== undefined) nextPanel.scrollTop = scroll;
     } finally {

@@ -11,7 +11,7 @@ const { partName } = require("./board-truth");
 const { agentOf } = require("./board-card");
 const { sweepRow } = require("./sweep");
 const stale = require("../lib/stale");
-const { dot, idPill, pill, button, menu, section } = require("./ui");
+const { dot, idPill, pill, button, menu, section, row, raw } = require("./ui");
 
 /** The checkout's branch from .git/HEAD (no git spawn per render); a worktree or detached HEAD: the base branch */
 function branchOf(state) {
@@ -27,7 +27,8 @@ function lastRun(state) {
   const item = state.list.items.find((one) => one.id === run.story), result = resultOf(run, state.now);
   const red = run.lanes.find((lane) => lane.status === "red")?.name;
   const status = { failed: "red", passed: "green" }[result] || "faint";
-  return `<a class="last-run-line" data-last-run href="/runs">Last run: <b>${item ? `#${item.id} ${esc(shortTitle(item.title))}` : esc(run.branch || nameOf(run))}</b> <span data-last-result>${pill({ text: result === "failed" && red ? `${red} failed` : result, status })}</span><span class="muted">${esc(ago(run.at, state.now))} →</span></a>`;
+  return row({ href: "/runs", data: { "data-last-run": "" }, lead: "Last run:", text: raw(`<b class="ellipsis">${item ? `#${item.id} ${esc(shortTitle(item.title))}` : esc(run.branch || nameOf(run))}</b>`),
+    meta: raw(`<span data-last-result>${pill({ text: result === "failed" && red ? `${red} failed` : result, status })}</span><span>${esc(ago(run.at, state.now))} →</span>`) });
 }
 
 /** The middle zone: Inbox N · Triage (i), "N agents · N checks running", the Last run line, "N lane red" */
@@ -42,12 +43,15 @@ function liveZone(state) {
 /** The needs-you pill and its popover: one row per need (id, title, why) with one filled verb */
 const GROUPS = [["look", "Your look"], ["merge", "Merge"], ["question", "Questions"], ["blocker", "Blockers"]];
 function needsZone(state, needs) {
-  const rowOf = (row) => {
-    const item = state.list.items.find((one) => one.id === row.id);
+  const rowOf = (need) => {
+    const item = state.list.items.find((one) => one.id === need.id);
     // the story's state: its question, "Your look", or in Merge "fix round" while an agent works on it, else "waiting merge" (#355)
-    const why = ["question", "blocker"].includes(row.kind) ? row.text : row.kind === "look" ? "Your look" : item && agentOf(item, state) ? "fix round" : "waiting merge";
+    const why = ["question", "blocker"].includes(need.kind) ? need.text : need.kind === "look" ? "Your look" : item && agentOf(item, state) ? "fix round" : "waiting merge";
     const name = (item && partName(item, state.list.items)) || item?.title;
-    return `<div class="need-row" data-need="${row.id}" data-kind="${esc(row.kind)}">${idPill({ id: row.id, stage: item?.stage, href: `/story/${row.id}`, shape: "tag" })}<span class="need-text"><b title="${esc(item?.title)}">${esc(name)}</b><span class="muted" data-need-state>${esc(why)}</span></span><a class="button primary" href="/story/${row.id}">${VERBS[row.kind] || "Open"}</a></div>`;
+    return row({ look: "two", data: { "data-need": need.id, "data-kind": need.kind },
+      lead: raw(idPill({ id: need.id, stage: item?.stage, href: `/story/${need.id}`, shape: "tag" })),
+      text: raw(`<b class="ellipsis" title="${esc(item?.title)}">${esc(name)}</b>`), sub: raw(`<span data-need-state>${esc(why)}</span>`),
+      actions: raw(`<a class="button primary" href="/story/${need.id}">${VERBS[need.kind] || "Open"}</a>`) });
   };
   const groups = GROUPS.map(([kind, label]) => [kind, label, needs.filter((row) => row.kind === kind)]).filter(([, , rows]) => rows.length)
     .map(([kind, label, rows]) => `<section class="need-group" data-need-group="${kind}"><h4>${label} · ${rows.length}</h4>${rows.map(rowOf).join("")}</section>`).join("");

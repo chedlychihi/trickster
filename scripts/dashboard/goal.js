@@ -2,14 +2,14 @@
 // story has a state (merged, fix round, waiting merge, your look, building, next, to do, on hold) and a tone; the rail's box and
 // the Group by main label column draw them as a track and a needs-you marker. Pure; every story text is escaped.
 // Tests: test/board-truth-rail.test.js, test/dashboard-linked.test.js.
-const { esc, plural, shortTitle } = require("./html");
+const { esc, icon, plural, shortTitle } = require("./html");
 const { mainOf } = require("./filters");
 const { childrenOf } = require("../story/links");
 const { shownOf, isDone } = require("./linked");
 const { shortLabel, agentOf } = require("./board-card");
 const { partOf, prListed } = require("./board-truth");
 const { elapsed, heldByTrain } = require("./run-rows");
-const { idPill } = require("./ui");
+const { idPill, row, raw } = require("./ui");
 
 const TEXT = { "fix-round": "fix round", merging: "merging", "waiting-merge": "waiting merge", "your-look": "your look", building: "building", hold: "on hold" };
 const WAITING = ["waiting-merge", "your-look"];
@@ -49,18 +49,19 @@ function rangeOf(list, items) {
 function metaOf(one, state) {
   const since = (state.agents || []).find((agent) => agent.story === one.item.id)?.since;
   const pr = prListed(one.item.link?.pr, state.prs) ? `PR #${esc(one.item.link.pr)}` : "";
-  return `<span class="rl-meta" data-part-meta>${[`#${one.item.id}`, pr, one.agent ? `<b>${esc(one.agent)}</b>` : "", one.agent && since ? elapsed(since, state.now) : ""].filter(Boolean).join(" · ")}</span>`;
+  return `<span data-part-meta>${[`#${one.item.id}`, pr, one.agent ? `<b>${esc(one.agent)}</b>` : "", one.agent && since ? elapsed(since, state.now) : ""].filter(Boolean).join(" · ")}</span>`;
 }
 
 /** The box of one main story: its head, track and marker, then its lines */
 function railBox(main, parts, state) {
   const items = state.list.items, done = parts.filter((one) => one.state === "merged"), live = parts.filter((one) => one.state !== "merged");
-  const line = (one, attrs) => `<div class="rail-line" ${attrs} data-tone="${one.tone}"><span class="rl-name">${nameOf(one, items)}</span><span class="rl-state">${TEXT[one.state] || one.state}</span>${metaOf(one, state)}</div>`;
+  const line = (name, state, { tone, sub, data }) => row({ look: sub ? "two" : "one", tone, data: { "data-rail-line": "", ...data }, text: raw(name), sub: sub ? raw(sub) : "", meta: state });
+  const span = (html, attrs = "") => `<span class="ellipsis"${attrs}>${html}</span>`;
   const todo = live.filter((one) => one.state === "todo");
-  const lines = [done.length ? `<div class="rail-line"><span class="rl-name" data-rail-merged data-tone="muted">${esc(`${rangeOf(done, items)} · ${done.map((one) => partOf(one.item, items)?.name || shortTitle(one.item.title)).join(", ")}`)}</span><span class="rl-state">merged</span></div>` : "",
-    ...live.filter((one) => !["todo", "next"].includes(one.state)).map((one) => line(one, `data-rail-part="${one.item.id}" data-part-state="${one.state}"`)),
-    ...live.filter((one) => one.state === "next").map((one) => `<div class="rail-line" data-rail-next data-tone="dashed"><span class="rl-name">${nameOf(one, items)}</span><span class="rl-state">next</span>${metaOf(one, state)}</div>`),
-    todo.length ? `<div class="rail-line" data-rail-todo data-tone="dashed"><span class="rl-name">${esc(rangeOf(todo, items))} · to do</span></div>` : ""];
+  const lines = [done.length ? line(span(esc(`${rangeOf(done, items)} · ${done.map((one) => partOf(one.item, items)?.name || shortTitle(one.item.title)).join(", ")}`), ' data-rail-merged data-tone="muted"'), "merged", {}) : "",
+    ...live.filter((one) => !["todo", "next"].includes(one.state)).map((one) => line(span(nameOf(one, items)), TEXT[one.state] || one.state, { tone: one.tone, sub: metaOf(one, state), data: { "data-rail-part": one.item.id, "data-part-state": one.state } })),
+    ...live.filter((one) => one.state === "next").map((one) => line(span(nameOf(one, items)), "next", { tone: "dashed", sub: metaOf(one, state), data: { "data-rail-next": "" } })),
+    todo.length ? line(span(`${esc(rangeOf(todo, items))} · to do`), "", { tone: "dashed", data: { "data-rail-todo": "" } }) : ""];
   const needs = needsMarker(parts);
   return `<section class="rail-box${needs ? " needs" : ""}" data-rail-main="${main.id}"><header class="rail-head">${idPill({ id: main.id, stage: main.stage, shape: "tag" })}<b title="${esc(main.title)}">${esc(shortLabel(main))}</b><span class="parts-count" data-parts-count>${done.length}/${parts.length}</span></header>`
     + `<div class="rail-track">${trackHtml(parts)}${needs}</div>${lines.join("")}</section>`;
@@ -79,8 +80,9 @@ function goalBlock(state, where) {
   const count = (n, text) => `<span data-count="${text[0]}">${n} ${text[1]}</span>`;
   const you = open.filter((one) => WAITING.includes(one.state) && !one.agent).length;
   const states = [count(you, ["you", you === 1 ? "needs you" : "need you"]), count(open.filter((one) => one.agent).length, ["agent", "with an agent"]), count(open.filter((one) => ["next", "todo"].includes(one.state)).length, ["todo", "to do"])];
-  return `<section class="goal-block"><div class="goal-top"><b class="goal-label">Goal</b><span data-goal-merged>${all.length - open.length} of ${all.length} parts merged</span></div>`
-    + `<p class="goal-line" data-goal>${batch ? esc(batch.goal || batch.name) : "No goal set"}</p>${batch ? `<p class="goal-states" data-goal-states>${states.join("")}</p>` : ""}</section>${boxes.map(([main, parts]) => railBox(main, parts, state)).join("")}`;
+  const head = row({ look: "two", tone: "accent", data: { "data-goal-row": "" }, lead: raw(`${icon("bulb", 14)}<b class="goal-label">Goal</b>`),
+    text: raw(`<span data-goal>${batch ? esc(batch.goal || batch.name) : "No goal set"}</span>`), sub: raw(`<span data-goal-merged>${all.length - open.length} of ${all.length} parts merged</span>`) });
+  return `<section class="goal-block">${head}${batch ? `<p class="goal-states" data-goal-states>${states.join("")}</p>` : ""}</section>${boxes.map(([main, parts]) => railBox(main, parts, state)).join("")}`;
 }
 
 module.exports = { partsOf, trackHtml, needsMarker, goalBlock };

@@ -200,8 +200,9 @@ test("behind the base: a tag named origin/main is not the base: the temp merge u
 });
 
 // #634: the gate lints the size of every changed file (lintFile): an oversize file refuses the merge, a 260-line one passes
+const LINT = { lint: { maxLines: 260, specMarker: true } };
 test("a PR changing a .js file past 260 lines is refused with the lintFile line; the merge does not happen", (t) => {
-  const p = gating(t);
+  const p = gating(t, LINT);
   p.commit("A/big.js", "// x\n".repeat(261)); p.publish();
   const run = p.merge();
   assert.equal(run.status, 1, p.say(run));
@@ -210,9 +211,34 @@ test("a PR changing a .js file past 260 lines is refused with the lintFile line;
 });
 
 test("a PR changing a .js file of exactly 260 lines is merged: the size lint lets it through", (t) => {
-  const p = gating(t);
+  const p = gating(t, LINT);
   p.commit("A/ok.js", "// x\n".repeat(260)); p.publish();
   const run = p.merge();
   assert.equal(run.status, 0, p.say(run));
   assert.equal(p.merged(), true);
+});
+
+// #760 (docs/specs/lint-settings.md): the lint is the base config's choice, on both merge routes
+const { hosted, refused, merged } = require("./helpers/ci-hosted");
+const LONG = { "A/big.js": "// x\n".repeat(261), "docs/specs/a.md": "# A spec with no marker\n" };
+
+test("a project with no lint settings merges a 261-line file and an unmarked spec (local gate)", (t) => {
+  const p = gating(t);
+  for (const [file, text] of Object.entries(LONG)) p.commit(file, text);
+  p.publish();
+  const run = p.merge();
+  assert.equal(run.status, 0, p.say(run));
+  assert.equal(p.merged(), true);
+});
+
+test("merge on github: a project with no lint settings merges a 261-line file and an unmarked spec", { timeout: 240000 }, (t) => {
+  const p = hosted(t, { files: LONG });
+  merged(p, p.merge());
+});
+
+test("merge on github: with the lint on, a 261-line file and an unmarked spec are refused", { timeout: 240000 }, (t) => {
+  const p = hosted(t, { files: LONG, config: LINT });
+  const run = p.merge();
+  refused(p, run, /A\/big\.js: 261 lines \(limit 260\)/);
+  assert.match(p.say(run), /docs\/specs\/a\.md: missing marker/);
 });

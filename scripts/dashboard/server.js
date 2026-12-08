@@ -10,7 +10,8 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const { loadConfig, withDefaults } = require("../lib/config");
 const { ghAsync } = require("../lib/gh");
-const { mainCheckout } = require("../lib/main-checkout");
+const { mainCheckout, stateDir } = require("../lib/main-checkout");
+const { logTo } = require("./crash-log");
 const { idea } = require("../story/inbox");
 const { typedSet } = require("../story/typed-set");
 const { openStore } = require("../story/store");
@@ -77,11 +78,18 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
     return Object.assign({}, entry.state, { prs: list, drawn: entry.drawn });
   };
   const parts = createParts({ root, config, registry });
+  const dir = stateDir(root, { config });
+  const log = dir ? logTo({ file: path.join(dir, "logs", "dashboard.log") }) : () => {};
+  // Read once; the tag names the version, so a browser keeps its copy until another version (or another asset) answers
+  const assets = new Map(Object.keys(ASSETS).map((name) => {
+    const body = fs.readFileSync(path.join(__dirname, "assets", name), "utf8");
+    return [name, { body, etag: `"${require("../../package.json").version}-${crypto.createHash("sha256").update(body).digest("hex").slice(0, 16)}"` }];
+  }));
   const events = createEvents({ read, snapshot: parts.snapshot, version: versionIn, boot: token, tickMs, pingMs, onOpen: prs.open, onIdle: prs.idle });
 
-  const send = (res, status, body, type = "application/json; charset=utf-8") => {
+  const send = (res, status, body, type = "application/json; charset=utf-8", headers = {}) => {
     res.writeHead(status, { "content-type": type, "cache-control": "no-store", "x-content-type-options": "nosniff", "x-frame-options": "DENY",
-      "content-security-policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'" });
+      "content-security-policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'", ...headers });
     res.end(typeof body === "string" ? body : JSON.stringify(body));
   };
   const page = (res, status, title, active, body, state) => {
@@ -101,7 +109,10 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
 
   function get(req, res, route, url) {
     const [name, id, more] = route;
-    if (name === "assets" && Object.hasOwn(ASSETS, id ?? "") && !more) return send(res, 200, fs.readFileSync(path.join(__dirname, "assets", id), "utf8"), ASSETS[id]);
+    if (name === "assets" && assets.has(id) && !more) {
+      const { body, etag } = assets.get(id), same = req.headers["if-none-match"] === etag;
+      return send(res, same ? 304 : 200, same ? "" : body, ASSETS[id], { "cache-control": "no-cache", etag });
+    }
     // pid, main checkout, version, the code folder and the pinned SHA it started on: a launcher trusts (or stops) only the dashboard its own pid file names
     if (name === "api" && id === "ping" && !more) return send(res, 200, { app: "trickster-dashboard", pid: process.pid, main: mainCheckout(root), version: require("../../package.json").version, code: path.join(__dirname, "..", ".."), sha });
     if (name === "api" && id === "events" && !more) return events.subscribe(req, res);
@@ -166,7 +177,12 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
     token, postRoutes: POST_ROUTES, registry, streams: events.streams,
     listen() {
       return new Promise((resolve, reject) => {
-        server = http.createServer((req, res) => route(req, res).catch((error) => { if (!res.headersSent) send(res, error.status || 500, { error: error.message }); }));
+        server = http.createServer((req, res) => {
+          const from = performance.now();
+          route(req, res).catch((error) => { if (!res.headersSent) send(res, error.status || 500, { error: error.message }); })
+            // the handler's time; the path without its query (a search is the owner's text)
+            .finally(() => log(`${req.method} ${String(req.url).split("?")[0].slice(0, 200)} ${res.statusCode} ${Math.round(performance.now() - from)} ms`));
+        });
         server.once("error", reject);
         server.listen(listenPort, host, () => {
           if (user === undefined) ghLogin(root).then((found) => { login = found; });

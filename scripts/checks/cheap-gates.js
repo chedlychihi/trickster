@@ -5,9 +5,21 @@ const { SPEC_MARKS } = require("../audit/doc-templates");
 const { inspectFeatureTests, baseRef } = require("./feature-tests");
 const { scanText, scanSecrets, hitLine, isEnvFile } = require("./secrets");
 const { docsImpact } = require("./docs-impact");
-const { git } = require("../ship/context");
+const { git, trustedBranches } = require("../ship/context");
+const { changedFiles } = require("../lanes/plan");
+const { mainCheckout } = require("../lib/main-checkout");
+const { loadConfig } = require("../lib/config");
 const { linkedStory } = require("../ship/story");
 const { recordTestsWritten } = require("./tool-facts");
+
+/** #671: a base that is neither the configured one nor live never narrows the secret scan; origin's config unread (the install PR): the main checkout's names */
+function scanBase(root, base) {
+  const main = mainCheckout(root), local = main && loadConfig(main);
+  if (!local) return base;
+  let names;
+  try { names = trustedBranches(root, { fetch: false }); } catch { names = local.branches; }
+  return [names.base, names.live].includes(base) ? base : names.base;
+}
 
 function cheapGates(ctx, files, { story: id, base = ctx.config.branches.base } = {}) {
   const { root, config, branch } = ctx;
@@ -19,9 +31,10 @@ function cheapGates(ctx, files, { story: id, base = ctx.config.branches.base } =
       { ...story, link: { ...story.link, branch: "HEAD" } }, { factBranch: branch });
     if (problems.length) { problems.forEach((line) => console.error(`#${story.id}: ${line}`)); return false; }
   }
-  const fork = git(root, "merge-base", "HEAD", baseRef(root, base));
+  const wide = scanBase(root, base);
+  const fork = git(root, "merge-base", "HEAD", baseRef(root, wide));
   const hits = scanSecrets(root, { staged: false });
-  for (const file of files) {
+  for (const file of wide === base ? files : new Set([...files, ...changedFiles(root, wide)])) {
     const diff = git(root, "diff", "--no-ext-diff", "--no-textconv", "--no-renames", "--unified=0", fork, "--", file);
     const added = diff.split(/\r?\n/).filter((line) => line.startsWith("+") && !line.startsWith("+++"));
     hits.push(...scanText(file, added.map((line) => line.slice(1)).join("\n")));
@@ -38,14 +51,14 @@ function cheapGates(ctx, files, { story: id, base = ctx.config.branches.base } =
   return true;
 }
 
-/** Text lint shared by the check, pre-commit and size tests. Count lines, accepting a final newline. */
-function lintFile(file, text) {
+/** Text lint of pre-commit, the merge gates and size tests, by the config's `lint` (off without it). Count lines, accepting a final newline. */
+function lintFile(file, text, { maxLines = 0, specMarker = false } = {}) {
   file = file.replace(/\\/g, "/");
   if (!/\.(?:js|md)$/.test(file)) return [];
-  const limit = file === "docs/specs/trickster.md" ? 800 : 260;
+  const limit = file === "docs/specs/trickster.md" ? Math.max(800, maxLines) : maxLines;
   const lines = String(text).replace(/\r\n/g, "\n").replace(/\n$/, "").split("\n").length;
-  const problems = lines > limit && file !== "CHANGELOG.md" ? [`${file}: ${lines} lines (limit ${limit})`] : [];
-  if (/^docs\/specs\/.*\.md$/.test(file) && !new RegExp(`^<!-- template: (?:${SPEC_MARKS.join("|")}) -->\\r?$`, "m").test(text)) problems.push(`${file}: missing marker (<!-- template: ${SPEC_MARKS.join(" | ")} -->)`);
+  const problems = maxLines && lines > limit && file !== "CHANGELOG.md" ? [`${file}: ${lines} lines (limit ${limit})`] : [];
+  if (specMarker && /^docs\/specs\/.*\.md$/.test(file) && !new RegExp(`^<!-- template: (?:${SPEC_MARKS.join("|")}) -->\\r?$`, "m").test(text)) problems.push(`${file}: missing marker (<!-- template: ${SPEC_MARKS.join(" | ")} -->)`);
   return problems;
 }
 module.exports = { cheapGates, lintFile };

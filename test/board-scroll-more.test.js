@@ -71,8 +71,8 @@ test("9. an agent without a story has no empty cell; its last command is its fir
   const page = await get(await serve(t, where.main));
   const row = oneByAttr(page, "data-agent-row", "ux-reviewer");
   assert.doesNotMatch(row, /<span><\/span>/, "no empty chip cell");
-  assert.equal(text(oneByAttr(row, "class", "file ellipsis")), "git log --oneline…");
-  assert.equal(text(oneByAttr(oneByAttr(page, "data-agent-row", "builder"), "class", "file ellipsis")), "Edit search.js");
+  assert.equal(text(oneByAttr(row, "data-agent-file")), "git log --oneline…");
+  assert.equal(text(oneByAttr(oneByAttr(page, "data-agent-row", "builder"), "data-agent-file")), "Edit search.js");
   const { briefOf } = lib("dashboard", "html.js");
   assert.equal(briefOf("Bash: cd C:/Users/x/shop && node --test test/board-scroll.test.js"), "node --test board-scroll.test.js");
   assert.equal(briefOf("Bash: cd C:/Users/x/AppData/Local/Temp"), "");
