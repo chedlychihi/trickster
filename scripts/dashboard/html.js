@@ -69,6 +69,8 @@ function ago(iso, now = Date.now()) {
   if (!Number.isFinite(minutes)) return "";
   return minutes < 1 ? "just now" : minutes < 60 ? `${minutes} min ago` : minutes < 1440 ? `${Math.floor(minutes / 60)} h ago` : `${Math.floor(minutes / 1440)} d ago`;
 }
+/** The attributes of a running time or an age: live.js counts the label from `at` itself ("ago", "floor" or rounded minutes) */
+const sinceAttrs = (at, as) => `data-since="${esc(at)}"${as ? ` data-as="${as}"` : ""}`;
 /** 3 d, 5 h, 20 min: how long something took */
 const took = (ms) => (ms >= 1440 * MINUTE ? `${Math.floor(ms / (1440 * MINUTE))} d` : ms >= 60 * MINUTE ? `${Math.floor(ms / (60 * MINUTE))} h` : ms >= MINUTE ? `${Math.floor(ms / MINUTE)} min` : "<1 min");
 const pad = (n) => String(n).padStart(2, "0");
@@ -101,4 +103,4 @@ const { shortTitle } = require("../story/text"); // moved to story/text.js (#698
 
 const part = (id, body) => `<div data-part="${esc(id)}">${body}</div>`;
 
-module.exports = { esc, icon, ICON_NAMES, colourOf, ago, took, day, pad, dayLabel, laneTime, checkOf, githubPrUrl, plural, shortTitle, briefOf, part };
+module.exports = { esc, icon, ICON_NAMES, colourOf, ago, sinceAttrs, took, day, pad, dayLabel, laneTime, checkOf, githubPrUrl, plural, shortTitle, briefOf, part };
