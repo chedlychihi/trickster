@@ -36,4 +36,9 @@ function errors(gate = {}) {
   return bad;
 }
 
-module.exports = { NAMES, DEFAULTS, SCHEMA, withDefaults, errors };
+const LOCAL = { full: "every lane runs on this PC", affected: "the affected lanes run on this PC", none: "nothing runs on this PC" };
+const REVIEW = { none: "no review", one: "one review", risky: "review by risk" };
+/** A profile's settings in words, with where to change them (docs/specs/setup-sweep.md, value 3) */
+const words = (name, { local, ci, review }) => `Check profile ${name}: ${LOCAL[local]}; with GitHub CI, ${ci.runs.join(" and ") || "nothing"} runs and ${ci.required.join(" and ") || "nothing"} blocks; ${REVIEW[review]}. Change it: trickster profile <name> (this clone), prGate.profiles in trickster.config.json (everyone).`;
+
+module.exports = { NAMES, DEFAULTS, SCHEMA, withDefaults, errors, words };

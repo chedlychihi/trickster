@@ -32,7 +32,10 @@ function proposeLanes(root, pkg, languages) {
     const own = script === "test" ? null : ["test", "tests"].map((dir) => `${dir}/${name}`).find((dir) => fs.existsSync(path.join(root, dir)));
     if (name && !lanes.some((lane) => lane.name === name)) lanes.push({ name, command: script === "test" ? "npm test" : `npm run ${script}`, files: own ? [`${own}/**`] : covered });
   }
-  if (!lanes.length && languages.includes("Python")) lanes.push({ name: "unit", command: "python -m pytest", files: ["**/*.py"] });
+  // beside the JavaScript lanes too, unless one of the scripts already runs pytest
+  if (languages.includes("Python") && !Object.values(pkg?.scripts || {}).some((script) => String(script).includes("pytest")) && !lanes.some((lane) => lane.name === "python")) {
+    lanes.push({ name: lanes.length ? "python" : "unit", command: "python -m pytest", files: ["**/*.py"] });
+  }
   return lanes;
 }
 
@@ -43,6 +46,23 @@ function branchNames(root) {
   } catch {
     return []; // no commit yet: the defaults below
   }
+}
+
+/** What files and git say about the work (docs/specs/setup-sweep.md, value 1). Names only: no value of an MCP server
+ * leaves this function. Repo text, so it is data: cut, never followed. */
+function sweep(root) {
+  const git = (...args) => { try { return execFileSync("git", args, { cwd: root, encoding: "utf8", windowsHide: true, maxBuffer: 16 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] }); } catch { return ""; } };
+  const cut = (list, most = 50) => list.filter(Boolean).slice(0, most).map((text) => String(text).slice(0, 200));
+  const folder = path.join(root, ".claude", "skills");
+  const skills = fs.statSync(folder, { throwIfNoEntry: false })?.isDirectory() ? fs.readdirSync(folder, { withFileTypes: true }).filter((one) => one.isDirectory()).map((one) => one.name) : [];
+  const plugins = readJson(path.join(root, ".claude", "settings.json"))?.enabledPlugins || {};
+  return {
+    commits: cut(git("log", "-20", "--format=%s").split(/\r?\n/), 20),
+    todoFiles: cut(git("ls-files", "-z", "--cached", "--others", "--exclude-standard").split("\0").filter((file) => /(^|\/)todos?(\.(md|txt|org|rst))?$/i.test(file))),
+    mcpServers: cut(Object.keys(readJson(path.join(root, ".mcp.json"))?.mcpServers || {})),
+    plugins: cut(Object.keys(plugins).filter((name) => plugins[name] && !name.startsWith("trickster@"))),
+    skills: cut(skills),
+  };
 }
 
 /** The personal tools this PC has: a skill folder, an installed plugin or a program on PATH */
@@ -71,4 +91,4 @@ function analyse(root, { env = process.env, home, suggested = [] } = {}) {
   };
 }
 
-module.exports = { analyse, onPath, proposeLanes, installedTools };
+module.exports = { analyse, sweep, onPath, proposeLanes, installedTools };

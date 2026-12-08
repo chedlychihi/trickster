@@ -52,7 +52,7 @@ function subsSection(main, state, label = (stage) => stage) {
   const next = nextSub(shown), withPr = shown.filter((child) => child.link?.pr);
   const repo = githubRepo(state.root || require("node:path").dirname(state.store.dir));
   const buttons = active(main) ? '<button type="button" data-sub-add>Add</button><button type="button" data-sub-link>Link existing</button>' : "";
-  return `<section class="psec" data-subs><h3>Sub-stories · ${done} of ${total} done</h3><span class="linked-bar">${barOf(shown)}</span>`
+  return `<section class="psec" data-subs><h3>Sub-stories · ${done} of ${total} done</h3>${barOf(shown)}`
     + `${shown.map((child) => subRow(child, state, label, repo)).join("") || '<p class="empty">None yet: add one, or link a story that exists.</p>'}`
     + `<div class="row sub-buttons">${buttons}${next ? `<a class="button" href="/story/${next.id}">Open next sub-story</a>` : ""}</div>`
     + `${buttons ? `${subForms()}<ul class="link-list" data-link-list hidden>${picks(items, label)}</ul>` : ""}`

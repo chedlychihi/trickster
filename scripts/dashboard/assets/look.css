@@ -1,4 +1,4 @@
-/* The dashboard's look: the page shell, cards, the Board's columns and the stepper. The palette is the :root that
+/* The dashboard's look: the page shell, cards, the Board's cards. The palette is the :root that
    tokens.js rootCss() generates and shell.js inlines. Stage colours come in as --c using the stage tokens. Wide screens
    only (#365): no phone layout. */
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:var(--fs-8)/1.45 Inter,"Segoe UI",system-ui,sans-serif}
@@ -33,17 +33,11 @@ code{font:var(--fs-6) var(--mono)}.ico{vertical-align:-3px;flex:none}.stage-glyp
 .problems{border:1px solid var(--red);color:var(--red);border-radius:var(--r-7);padding:8px 12px;margin-bottom:12px}.problems ul{color:var(--text)}
 .needs{border-color:var(--you)}.needs h2{color:var(--you)}
 .board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(210px,1fr);gap:10px;overflow-x:auto;padding-bottom:8px}
-.col{background:var(--panel);border-radius:var(--r-7);padding:8px;border-top:3px solid var(--c);min-height:120px}
 .story{display:flex;flex-direction:column;gap:3px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-5);padding:8px;margin-bottom:6px}.story:hover{background:var(--card-h);color:inherit}
 .cards{display:grid;grid-template-columns:auto 1fr;gap:0 6px;align-items:start}.cards>[data-part]{grid-column:2}.rank{color:var(--faint);padding-top:8px;grid-column:1}
 .badges{display:flex;gap:4px;flex-wrap:wrap}.badge{font-size:var(--fs-4);border:1px solid var(--line2);border-radius:var(--radius);padding:0 6px;color:var(--muted)}.badge.you{color:var(--you);border-color:var(--you)}.badge.agent{color:var(--accent)}
 .pill{font-size:var(--fs-4);border-radius:var(--radius);padding:1px 7px;background:var(--line2)}.pill.green{background:var(--green-soft);color:var(--green-ink);border:1px solid var(--green-line)}.pill.red{background:var(--red-soft);color:var(--red-ink);border:1px solid var(--red-line)}.pill.skipped{color:var(--muted)}
 .chips{flex-wrap:wrap;margin:6px 0 10px}.chip{font-size:var(--fs-6);border:1px solid var(--line2);border-radius:var(--radius);padding:1px 8px;color:var(--muted)}
-.stepper{display:flex;list-style:none;margin:6px 0 14px;padding:0}
-.st{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1 1 0;min-width:0;font-size:var(--fs-4);color:var(--faint);text-align:center;position:relative}
-.st i{width:18px;height:18px;border-radius:50%;border:2px solid var(--line2);display:grid;place-items:center;font-style:normal;font-size:var(--fs-2);font-weight:800;color:var(--bg);background:var(--bg);z-index:1}
-.st.done{color:var(--c)}.st.done i{background:var(--c);border-color:transparent}.st.now{color:var(--c);font-weight:600}.st.now i{background:var(--c);border-color:transparent;box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--c)}
-.st small{font-size:var(--fs-2)}.st:not(:last-child):after{content:"";position:absolute;top:9px;left:calc(50% + 12px);width:calc(100% - 24px);height:2px;background:var(--line2)}
 .lane{padding:4px 0;display:flex;gap:8px;align-items:center}
 table.runs{width:100%;border-collapse:collapse}table.runs td,table.runs th{text-align:left;padding:6px;border-bottom:1px solid var(--line)}
 dialog{background:var(--card);color:var(--text);border:1px solid var(--line2);border-radius:var(--radius);padding:14px;width:min(560px,90vw)}dialog::backdrop{background:#0008}

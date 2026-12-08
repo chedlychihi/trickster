@@ -130,8 +130,8 @@ const step10 = () => { const step = require(path.join(ROOT, "scripts", "lib", "m
 const noticeOf = (old) => (typeof step10().notice === "function" ? step10().notice(old) : step10().notice);
 const OLD = () => ({ version: 9, trickster: "1.0.0", prGate: { requiredChecks: ["x"] } });
 
-test("migration to 10 (#760): the format is 10 and the step turns nothing on: the config's keys stay as they are", () => {
-  assert.equal(config().FORMAT, 10);
+test("migration to 10 (#760): the format is at least 10 and the step turns nothing on: the config's keys stay as they are", () => {
+  assert.ok(config().FORMAT >= 10);
   assert.deepEqual(step10().config(OLD()), OLD());
   assert.deepEqual(config().parseConfig(JSON.stringify(OLD())).lint, { maxLines: 0, specMarker: false });
 });

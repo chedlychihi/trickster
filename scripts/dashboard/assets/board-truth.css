@@ -13,10 +13,7 @@
 .rail-box{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line2);border-radius:var(--radius);padding:10px;background:var(--panel)}.rail-box.needs{border-color:var(--you-line)}
 .rail-head{display:flex;align-items:center;gap:8px;min-width:0}.rail-head b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-8)}
 .parts-count{font-size:var(--fs-7);color:var(--muted);font-variant-numeric:tabular-nums}
-.rail-track{display:flex;align-items:center;gap:8px;min-width:0}.ll-line{display:flex;align-items:center;min-width:0}.rail-track .parts-track{flex:1}
-.parts-track{display:flex;gap:3px;min-width:0}.parts-track i{flex:1 1 0;min-width:4px;max-width:34px;height:6px;border-radius:var(--r-2);background:var(--faint)}
-.parts-track i[data-part-state=merged]{background:var(--green);opacity:.85}.parts-track i[data-tone=accent]{background:var(--accent)}.parts-track i[data-tone=you]{background:var(--you)}
-.parts-track i[data-tone=dashed]{background:none;box-shadow:inset 0 0 0 1px var(--faint);border-radius:var(--r-2)}.parts-track i[data-part-state=hold]{background:var(--line2)}
+.rail-track{display:flex;align-items:center;gap:8px;min-width:0}.ll-line{display:flex;align-items:center;min-width:0}.rail-track [data-parts-track]{flex:1}
 .needs-marker{font-size:var(--fs-4);color:var(--you);white-space:nowrap}.needs-marker:before{content:"● "}
 /* labelled stage cells and empty strips */
 .legend.stage-cells{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:0}
@@ -24,8 +21,6 @@
 .stage-cells .legend-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stage-cells .legend-item b{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}
 .stage-cells .legend-item[data-zero],.stage-cells .legend-item[data-zero] b{color:var(--muted);opacity:.7}.stage-cells .legend-item[data-you]{border-color:var(--you-line);background:var(--you-soft)}.stage-cells .legend-item[data-you] b{color:var(--you)}
 .legend-item[data-legend=inbox]{text-decoration:none}
-.empty-strip{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0;border:1px dashed var(--line2);border-radius:var(--r-7);color:var(--muted);font-size:var(--fs-6);min-width:0}
-.empty-strip span{writing-mode:vertical-rl}.empty-strip b{font-weight:500}.empty-strip:hover{background:var(--panel);color:var(--text)}
 /* Next: the goal path head, the others below it */
 .goal-path-head{display:flex;align-items:center;gap:6px;font-size:var(--fs-4);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:2px 0}.goal-path-head .count{background:var(--line2);border-radius:var(--r-pill);padding:0 7px}
 /* cards: the dashed no-main chip, the PR row with its state pill, the foot */
@@ -42,14 +37,14 @@ details.console>summary b{color:var(--text)}.con-last{margin-left:auto;overflow:
 .colheads:has(.ch-lead){grid-template-columns:196px var(--board-grid,repeat(6,minmax(0,1fr)))}.ch-lead{display:flex;align-items:center;height:24px;font-size:var(--fs-6);color:var(--muted)}
 .board-page .swimlane{display:grid;align-items:center;grid-template-columns:196px minmax(0,1fr);column-gap:10px;border:1px solid var(--line2);border-radius:var(--radius);padding:10px;margin-bottom:10px;background:var(--panel)}
 .lane-label{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:var(--fs-6)}.ll-head{display:flex;align-items:center;gap:6px;min-width:0}.ll-head b{font-size:var(--fs-8);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ll-line{flex-wrap:wrap;gap:4px 8px}.lane-label .parts-track i{max-width:none}.ll-merged{color:var(--muted)}.lane-label [data-lane-cap]{margin-left:auto}
+.ll-line{flex-wrap:wrap;gap:4px 8px}.ll-merged{color:var(--muted)}.lane-label [data-lane-cap]{margin-left:auto}
 .swimlane .lane-grid{min-width:0}.swimlane .lane-cell{padding:0}
 /* narrow screens: the rail sits above the board (Group by main keeps the Flat board under 1100 px as before) */
 @media(max-width:1099px){
 #app:has([data-goal-rail]){grid-template-columns:minmax(0,1fr)}
 .side:has(.goal-rail){position:static;height:auto;overflow:visible;border-right:0;border-bottom:1px solid var(--line);flex-direction:column;align-items:stretch}
 .rail-nav [data-part=nav-counts]{display:flex;overflow-x:auto}.rail-nav .nav{flex:none;white-space:nowrap}
-.legend.stage-cells{display:flex;overflow-x:auto}.stage-cells .legend-item{flex:none;height:30px;padding:0 10px}.empty-strip{display:none}
+.legend.stage-cells{display:flex;overflow-x:auto}.stage-cells .legend-item{flex:none;height:30px;padding:0 10px}
 .colheads:has(.ch-lead){display:none}.board-page .swimlane{grid-template-columns:minmax(0,1fr);row-gap:8px}
 }
 .board-grid:has(.colheads){height:auto!important}.board-main:has(.colheads){overflow:visible}.board-main:has(.colheads) .colheads{top:60px;margin-bottom:8px}
@@ -64,11 +59,11 @@ details.console>summary b{color:var(--text)}.con-last{margin-left:auto;overflow:
 .goal-block,.rail-box{order:4;margin:0 12px 10px}.main>*:not(.top){order:5;margin-left:12px;margin-right:12px}
 }
 /* #363: every column body and the Done list scroll inside their panel; times stay on one line; a long hint is cut */
-.col-body[data-scroll]{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}.done-list[data-scroll]{overflow:auto;overscroll-behavior:contain}
+[data-slot=cards][data-scroll]{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}.done-list[data-scroll]{overflow:auto;overscroll-behavior:contain}
 .nowrap{white-space:nowrap}
 .closed-head .ellipsis{flex:0 1 auto;min-width:0}
 /* #370: fitGrid sets the grid's height to the window's bottom edge; the column row's wrapper may shrink to it (else it grows to its
    cards and nothing scrolls), cards keep their height (a title row went at 1440 px) and the column body scrolls; Done, always open,
    is one box of about 70% of the window */
-.board-main>[data-part=board-cols]{min-height:0}.col-body .story-card{flex-shrink:0}
+.board-main>[data-part=board-cols]{min-height:0}[data-slot=cards] .story-card{flex-shrink:0}
 [data-part=done] .done-list{max-height:70vh}[data-part=done] .done-list>*{flex-shrink:0}
