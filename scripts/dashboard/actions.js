@@ -6,7 +6,7 @@ const { addStory } = require("../story/stories");
 const { findMain } = require("../story/mains");
 const { RUN_ID } = require("./data");
 const { readJson, writeJson } = require("../lib/artifacts");
-const { alive, pendingLane } = require("./run-rows");
+const { ownerAlive, writtenAt, pendingLane } = require("../lib/check-runs");
 const refused = (status, error, code) => ({ status, error, ...(code ? { code } : {}) });
 const changed = (item, expect) => item.updatedAt !== expect ? refused(409, `#${item.id} changed since`, "changed") : null;
 const needExpect = (body) => typeof body.expect === "string" ? null : refused(400, "expect is required");
@@ -60,9 +60,10 @@ function stop(store, id, now) {
   if (!run || !Array.isArray(run.lanes)) return refused(404, "No such run");
   if (!run.lanes.some(pendingLane)) return refused(409, "Finished: nothing to stop");
   const stopped = { at: new Date(now).toISOString(), by: "you" };
+  const written = writtenAt(file);
   try { fs.writeFileSync(request, JSON.stringify(stopped), { flag: "wx" }); }
   catch (error) { if (error.code === "EEXIST") return refused(409, "Already stopping"); throw error; }
-  if (!alive(run.pid)) {
+  if (!ownerAlive({ ...run, written })) {
     // Re-read before replacing, so a just-finished record keeps its actual result.
     const latest = readJson(file, run);
     if (latest.lanes.some(pendingLane)) writeJson(file, { ...latest, stopped, lanes: latest.lanes.map((lane) => pendingLane(lane) ? { ...lane, status: "stopped" } : lane) });

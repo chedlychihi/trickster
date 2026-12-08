@@ -1,23 +1,25 @@
-// OS process identity, independent of wall-clock rounding and PID reuse. Queries never block the event loop.
+// OS process identity, independent of wall-clock rounding and PID reuse. Only startedAtSync blocks the event loop.
 const fs = require("node:fs/promises");
 const path = require("node:path");
-const { execFile } = require("node:child_process");
+const { execFile, execFileSync } = require("node:child_process");
+const { readFileSync } = require("node:fs");
 
 const query = (file, args) => new Promise((resolve) => {
   execFile(file, args, { encoding: "utf8", windowsHide: true, timeout: 10000 }, (error, stdout) => resolve(error ? null : stdout.trim() || null));
 });
 
+const powershell = () => path.join(process.env.SystemRoot || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+const startArgs = (pid) => ["-NoProfile", "-NonInteractive", "-Command", `(Get-Process -Id ${pid} -ErrorAction Stop).StartTime.ToUniversalTime().Ticks.ToString()`];
+const statTicks = (stat) => stat.slice(stat.lastIndexOf(")") + 2).split(/\s+/)[19]; // field 22: start ticks since boot
+
 async function processStart(pid) {
   if (!Number.isInteger(pid) || pid <= 0) return null;
   if (process.platform === "win32") {
-    const powershell = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
-    return query(powershell, ["-NoProfile", "-NonInteractive", "-Command", `(Get-Process -Id ${pid} -ErrorAction Stop).StartTime.ToUniversalTime().Ticks.ToString()`]);
+    return query(powershell(), startArgs(pid));
   }
   if (process.platform === "linux") {
-    try {
-      const stat = await fs.readFile(`/proc/${pid}/stat`, "utf8");
-      return stat.slice(stat.lastIndexOf(")") + 2).split(/\s+/)[19]; // field 22: start ticks since boot
-    } catch { return null; }
+    try { return statTicks(await fs.readFile(`/proc/${pid}/stat`, "utf8")); }
+    catch { return null; }
   }
   return query("ps", ["-p", String(pid), "-o", "lstart="]);
 }
@@ -33,6 +35,26 @@ function sameStart(a, b) {
   return (diff < 0n ? -diff : diff) <= limit;
 }
 
+const read = new Map(); // pid -> { at, ms }: a reader asks on every draw, a Windows read starts PowerShell
+
+/** When the pid's process started, in epoch ms, for a synchronous reader; null when it cannot be read. Kept 60 s. */
+function startedAtSync(pid) {
+  const kept = read.get(pid);
+  if (kept && Date.now() - kept.at < 60000) return kept.ms;
+  let ms = null;
+  try {
+    if (process.platform === "win32") {
+      const ticks = execFileSync(powershell(), startArgs(pid), { encoding: "utf8", windowsHide: true, timeout: 5000, stdio: ["ignore", "pipe", "ignore"] }).trim();
+      ms = Number((BigInt(ticks) - EPOCH_TICKS) / 10000n);
+    } else if (process.platform === "linux") {
+      const boot = Number(/^btime (\d+)/m.exec(readFileSync("/proc/stat", "utf8"))[1]);
+      ms = (boot + Number(statTicks(readFileSync(`/proc/${pid}/stat`, "utf8"))) / 100) * 1000;
+    } // shortcut: macOS gives the start as local text, so it stays unread; parse it when a macOS user needs it
+  } catch { ms = null; } // unreadable: the caller keeps its old answer
+  read.set(pid, { at: Date.now(), ms });
+  return ms;
+}
+
 // Windows: derived from the clock, never a PowerShell child (it can outlast its timeout under load); Linux: a file read.
 let own;
 const ownStart = () => (own ??= process.platform === "win32"
@@ -42,4 +64,4 @@ const ownStart = () => (own ??= process.platform === "win32"
     return value;
   }));
 
-module.exports = { processStart, ownStart, sameStart };
+module.exports = { processStart, ownStart, sameStart, startedAtSync };
