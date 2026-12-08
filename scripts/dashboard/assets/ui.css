@@ -149,6 +149,6 @@
 [data-card-subs]{display:flex;align-items:center;gap:2px}[data-card-subs]>i{flex:1;height:4px;border-radius:var(--r-1)}
 [data-card-subs]>span{margin-left:6px;font-size:var(--fs-4);color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 [data-card-status]{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1);margin-top:2px;font-size:var(--fs-5);color:var(--muted)}
-[data-card-status]>[data-ui=chip]{height:22px;gap:6px;padding:0 9px;border-radius:var(--r-pill)}
+[data-card-status]>[data-ui=chip],[data-card-status]>[data-ui=pr-link]{height:22px;gap:6px;padding:0 9px;border-radius:var(--r-pill)}
 [data-card-status]>[data-ui=pr-link]>[data-ui=dot]{display:none}
 [data-card-time]{flex-basis:100%;text-align:right}

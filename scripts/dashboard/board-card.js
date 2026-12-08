@@ -70,7 +70,7 @@ function statusLine(item, context) {
   const { state } = context, role = agentOf(item, state), route = item.route?.path;
   return `<span data-card-status>${role ? chip({ text: role, tone: roleTone(role, state), icon: "agent", data: { "data-agent-chip": "" } }) : ""}${checkChip(item, context)}`
     + `${item.resolution?.kind === "parked" ? chip({ text: `Parked until ${item.resolution.until}`, tone: "amber", icon: "clock" }) : ""}`
-    + `${["tiny", "normal", "risky"].includes(route) ? chip({ text: route, tone: route === "risky" ? "red" : "muted", icon: route === "risky" ? "shield" : "route", data: { "data-route-chip": "" } }) : ""}`
+    + `${["tiny", "normal", "risky"].includes(route) ? chip({ text: route, tone: route === "risky" ? "red" : "muted", icon: route === "risky" ? "risk" : "route", data: { "data-route-chip": "" } }) : ""}`
     + `${item.kind ? chip({ text: item.kind, tone: "muted", icon: Object.hasOwn(KIND_ICONS, item.kind) ? KIND_ICONS[item.kind] : "dots", data: { "data-kind-chip": "" } }) : ""}`
     + `<span class="changed-dot" data-card-changed hidden>${dot({ status: "faint", title: "Changed since you last looked" })}</span>`
     + `<span data-card-time ${sinceAttrs(item.updatedAt, "ago")}>${ago(item.updatedAt, state.now)}</span></span>`;
