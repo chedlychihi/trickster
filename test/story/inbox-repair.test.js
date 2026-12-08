@@ -150,3 +150,10 @@ test("`doctor --restore` rebuilds worked ideas out of the Inbox and leaves a par
   assert.equal(p.item(2).inbox, true, "the parked story's old work is not read again");
   assert.equal(p.item(1).inbox, undefined);
 });
+
+test("the first repair leaves a story a parked date brought back, and takes out one worked on since", T, (t) => {
+  const parked = (id) => line(id, "resolved", { kind: "parked", until: "2026-01-01", reason: "later" });
+  const p = inbox(t, [idea(1), idea(2)], { facts: [line(1, "built"), parked(1), line(2, "built"), parked(2), line(2, "built")] });
+  p.store().reconcile();
+  assert.deepEqual(inInbox(p), [1]);
+});
