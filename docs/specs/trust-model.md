@@ -23,8 +23,10 @@ types the wrong command. It does not set out to forge evidence.
 - What is neither is an ACCEPTED limit, and is written down here.
 - Not defended: a hostile program running as the user, a stolen GitHub login, a person with the owner's keyboard.
 
-Gates a project can never switch off: protected branches, `--no-verify`, the secret scan, the pinned-copy check,
-tests first (`lib/switches.js:NOT_SWITCHABLE` keeps them out of the owner switches).
+No owner switch reaches protected branches, `--no-verify`, the secret scan, the pinned-copy check or tests first
+(`lib/switches.js:NOT_SWITCHABLE`). Config still sets tests first: the base's `prGate.testsFirst` names the story
+kinds, an empty list turns it off (`story/cards.js:needsTests`), and merge asks only for a linked story
+(`ship/merge.js:ready`).
 
 ### Actors
 
@@ -45,7 +47,7 @@ tests first (`lib/switches.js:NOT_SWITCHABLE` keeps them out of the owner switch
 as the owner, forcing a fact or answering the owner's question: that is accepted.
 
 **Subagent.** A call with `agent_id`. Refused today:
-- forced facts, `look-ok`, `story answer|undo|restore`, `story retro close`, setting a profile or switch, writing
+- forced facts, `look-ok`, `story answer|undo|restore`, `story retro close`, setting a switch or a profile other than `strict`, writing
   the git config, the call log, `runs.jsonl` or `checks.json` from a shell (`hooks/fact-guard.js:refusal`);
 - a shell call naming the trust folder or its proof files unless it only reads (`hooks/trust-guard.js:refusal`);
 - `trickster setup` and GitHub ref writes through `gh` (`hooks/git-flags.js:check`);
@@ -60,13 +62,15 @@ own clone, never on a protected branch (`codex/jobs.js:run`). Claude Code's hook
 run the job's code outside the sandbox: accepted.
 
 **Hooks.** Run from the pinned copy, whose hash is checked first (`hooks/pinned.js:verifyCopy`). A bad copy
-refuses commit and push. A hook that crashes or times out lets a tool call pass: accepted. Git hooks fail closed
+refuses commit and push. So does a hook that times out (`hooks/pinned.js:main`) or a shell gate that crashes
+(`hooks/shell-gates.js:runGates`). Other calls then pass: accepted. Git hooks fail closed
 (`git-guard.js:main`): no commit, merge or push on a protected branch, whoever the caller is. Hooks write the
 review verdicts (`hooks/agent-gates.js:verdictOf`); the one non-forced `approved` fact comes from
 `hooks/review-settle.js:settle`.
 
 **CI.** The generated workflow has `contents: read`. On the GitHub route a required check counts only as a
-`pull_request` run of `trickster-ci` in the named repository (`ship/pr-checks.js:isRun`, `refusal`).
+`pull_request` run of `trickster-ci` in the named repository (`ship/pr-checks.js:isRun`, `refusal`). Except on the
+local-gate fallback: there any workflow's run counts, and the local gate runs (`ship/ci-merge.js:decideChecks`).
 
 **Second clone.** State and trust folders are per clone, so approvals, switches and profiles do not travel. A gate
 refuses another clone's story (`ship/story.js:linkedStory`). Shared truth is only what is on GitHub.
@@ -80,7 +84,8 @@ An owner decision is proven by Claude Code's Allow prompt, set by an `ask` rule 
   `hooks/fact-guard.js:trustFile`, for every caller.
 - Planned (#689 part 0b): the commands that end a story, change the batch, link a PR by hand or repair.
 - Beside it, `profile` and `switch` also refuse a caller the call log names as an agent (`story/call-log.js:
-  callerAgent`, `lib/switches.js:change`). That is a second net, not the proof; it can refuse the owner too.
+  callerAgent`, `lib/switches.js:change`). An agent may still choose `profile strict`, which only tightens
+  (`lib/profile.js:change`). The log is a second net, not the proof; it can refuse the owner too.
 - Limits: the code cannot see whether a tap happened. The rules match the typed command, not a script. They live
   in a settings file an agent can edit. `look-ok` and `story answer` have no prompt.
 
@@ -96,6 +101,8 @@ What opens a merge should be read from GitHub, on a repository and base the bran
   user's `gh` login can post it: accepted.
 - Still clone-local at merge: the `tests-written`, `look-ok`, security verdict and `approved` facts
   (`ship/merge.js:ready`, `securityAt`).
+- Limit: only `merge --train` reads `approved` (`ship/train.js`). `merge <pr>` asks for no approval, and for the
+  security verdict only when the profile's review is `risky`.
 - Planned (#689 part 1): pin host, repository and base in the trust folder and pass them to every `gh` call.
   Today `origin` and the PR's base are trusted as found, and the watcher, the view and the review hook call `gh`
   with no `--repo` (`story/watcher.js`, `story/view.js:observe`, `hooks/agent-gates.js:liveHead`).
