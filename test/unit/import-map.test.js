@@ -10,7 +10,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { ROOT, gitIn } = require("../helpers/project");
 const { put } = require("../helpers/lanes");
-const { gating } = require("../helpers/merge-gate");
+const { journey, body, listed, edit } = require("../helpers/affected");
 
 const MODULE = path.join(ROOT, "scripts", "lanes", "import-map.js");
 const map = () => {
@@ -74,6 +74,24 @@ test("require(name) and import(name) mark the file opaque", { timeout: 60000 }, 
     { "test/r.test.js": ["test/r.test.js"], "test/i.test.js": ["test/i.test.js"], "test/n.test.js": [] });
 });
 
+test("a path joined or resolved from __dirname gives its edge from the file's folder", { timeout: 60000 }, (t) => {
+  const others = ["src/a.js", "src/b.js", "src/deep/c.js", "test/beside.js"];
+  const text = `run(path.join(__dirname, "..", "src", "a.js")); run(path.resolve(__dirname, "../src/b.js"));
+run(path.join(__dirname, "beside.js")); run(path.resolve(__dirname, "..", "src", "deep", name));`;
+  assert.deepEqual(reached(t, text, others).files, others);
+});
+
+test("a nested non-literal require or import marks the file opaque", { timeout: 60000 }, (t) => {
+  const root = repo(t, { "test/r.test.js": "require(a(b(c)));", "test/i.test.js": "import(a(b(c(d))));" });
+  const got = map().closure(root, ["test/r.test.js", "test/i.test.js"]);
+  assert.deepEqual([got["test/r.test.js"].opaque, got["test/i.test.js"].opaque], [["test/r.test.js"], ["test/i.test.js"]]);
+});
+
+test("a relative require resolves as Node does: index.js before a .cjs or .mjs beside the folder", { timeout: 60000 }, (t) => {
+  const others = ["src/x.cjs", "src/x/index.js", "src/y.mjs", "src/y/index.js"];
+  assert.deepEqual(reached(t, 'require("../src/x"); require("../src/y");', others).files, ["src/x/index.js", "src/y/index.js"]);
+});
+
 test("a path built from variables only gives no edge (known limit)", { timeout: 60000 }, (t) => {
   assert.deepEqual(reached(t, "path.join(ROOT, part);", ["scripts/a.js"]).files, []);
 });
@@ -124,41 +142,6 @@ test("past 20 seconds between two files, or on an error, the line says the lanes
   assert.match(said(path.join(root, "no such folder")), LINE);
 });
 
-// The journey: lanes lib (5 tests), web (2), tool (not a --test list) and the fallback rest (1).
-const HEAD = `"${process.execPath}" --test --test-timeout=60000`;
-const body = (...requires) => `${requires.map((one) => `require("../../${one}");`).join("\n")}\nrequire("node:test")("t", () => {});\n`;
-const listed = (folder, names) => `${HEAD} ${names.map((name) => `test/${folder}/${name}.test.js`).join(" ")}`;
-
-/** a pushed base with the lanes' sources and tests; `change(files)` commits them on the branch and runs check --light */
-function journey(t, { libTests = ["a", "b", "c", "d", "e"], imports = {} } = {}) {
-  const lane = (name, command, folders) => ({ name, command, files: folders.map((folder) => `${folder}/**`) });
-  const lanes = [lane("lib", listed("lib", libTests), ["src/lib", "test/lib", "test/helpers"]),
-    lane("web", listed("web", ["f", "g"]), ["src/web", "test/web", "test/helpers"]),
-    lane("tool", `"${process.execPath}" "A.js"`, ["tool"]),
-    lane("rest", listed("rest", ["r"]), ["test/rest"])];
-  const p = gating(t, { lanes, fallbackLane: "rest", prGate: { profiles: { strict: { local: "affected" } } } });
-  const uses = { a: ["src/lib/one", "src/lib/wide", "test/helpers/h"], b: ["src/lib/mid", "src/lib/wide"], c: ["src/lib/wide"], ...imports };
-  const files = { "src/lib/one.js": "", "src/lib/wide.js": "", "src/lib/lonely.js": "", "src/lib/deep.js": "",
-    "src/lib/mid.js": 'require("./deep");', "src/lib/dyn.js": "module.exports = (name) => require(name);",
-    "src/lib/data.json": "{}", "src/web/page.js": "", "src/web/notes.md": "one", "tool/t.js": "", "test/helpers/h.js": "",
-    "test/lib/a.test.js": "", "test/web/f.test.js": body("src/web/page", "test/helpers/h"), "test/web/g.test.js": body(), "test/rest/r.test.js": body() };
-  for (const name of libTests) files[`test/lib/${name}.test.js`] = body(...(uses[name] || []));
-  for (const [file, text] of Object.entries(files)) put(p.main, file, text);
-  p.git("add", "-A"); p.git("commit", "-qm", "map fixtures"); p.git("push", "-q", "origin", "main");
-  gitIn(p.wt, "merge", "-q", "main");
-  p.change = (changed) => {
-    for (const [file, text] of Object.entries(changed)) put(p.wt, file, text);
-    gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "change");
-    const run = p.run("check", ["--light"]);
-    const out = `${run.stdout}\n${run.stderr}`.replace(/\r/g, "");
-    const block = out.match(/^affected: .*(?:\n {2}.*)*/m)?.[0];
-    assert.equal(run.status, 0, out);
-    assert.ok(block, `no affected block:\n${out}`);
-    return { out, block };
-  };
-  return p;
-}
-const edit = (...files) => Object.fromEntries(files.map((file) => [file, "// changed\n"]));
 const has = (block, line) => assert.match(block, line, block);
 
 test("the block counts the selected lanes' files and names each planned file with its reason", { timeout: 240000 }, (t) => {

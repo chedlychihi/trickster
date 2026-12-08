@@ -1,0 +1,204 @@
+// #677 part 2b (docs/specs/gates-read-profile-parts.md, A6, A7; gates-read-profile.md G1, G2, the `check --light` row;
+// rows "Part 2b" of gates-read-profile-tests.md): on the GitHub route `check --light` runs the affected subset, and a
+// narrowed run is never a lane green. What ran is read from the lane tests' own log, never from a printed command.
+// Interface chosen by these tests: `affected.profile` of a checks.json entry is the profile's name.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const { journey, edit } = require("../helpers/affected");
+const { put } = require("../helpers/lanes");
+const { NAMES } = require("../helpers/ci-clock");
+const Status = require("../../scripts/ship/status");
+const { greensOf } = require("../../scripts/hooks/review-reads");
+
+const T = { timeout: 300000 };
+const GITHUB = { ci: "github", requiredChecks: NAMES };
+const github = (t, options) => journey(t, { prGate: GITHUB, ...options });
+const LIB = ["a", "b", "c", "d", "e"].map((name) => `${name}.test.js`);
+const green = (p, args) => { const run = p.light(args); assert.equal(run.status, 0, run.out); return run.out; };
+
+test("a change to one leaf module runs only the test files that reach it, and the block no longer says plan only", T, (t) => {
+  const p = github(t);
+  p.commit(edit("src/lib/one.js"));
+  const out = green(p);
+  assert.deepEqual(p.took(), ["a.test.js"], out);
+  assert.doesNotMatch(out, /plan only/);
+});
+
+test("a narrowed testGlob lane runs only its planned files", T, (t) => {
+  const p = github(t, { glob: true });
+  p.commit(edit("src/web/page.js"));
+  const out = green(p);
+  assert.deepEqual(p.took(), ["f.test.js"], out);
+});
+
+test("a risky profile's local full runs as affected on the GitHub route", T, (t) => {
+  const p = github(t);
+  put(p.trust, "profile.json", JSON.stringify({ clone: "strict" }));
+  p.commit(edit("src/lib/one.js"));
+  const out = green(p);
+  assert.match(out, /^profile: strict .*local full/m);
+  assert.deepEqual(p.took(), ["a.test.js"], out);
+});
+
+test("an unapproved lane is red before a narrowed run starts any file (guard)", T, (t) => {
+  const p = github(t);
+  p.noApprovals();
+  p.commit(edit("src/lib/one.js"));
+  const run = p.light();
+  assert.equal(run.status, 1, run.out);
+  assert.match(run.out, /approve/i);
+  assert.deepEqual(p.took(), []);
+});
+
+test("with lane.cache on, a file already green is dropped and the files left out are not marked green", T, (t) => {
+  const p = github(t, { cache: true });
+  p.commit(edit("src/lib/one.js"));
+  green(p);
+  assert.deepEqual(p.took(), ["a.test.js"]);
+  green(p);
+  assert.deepEqual(p.took(), [], "the second narrowed run reuses a's green");
+  green(p, []);
+  assert.deepEqual(p.took(), LIB.slice(1), "a plain check runs what no run has proven yet");
+});
+
+test("a narrowed green lane is not saved when it ends; a lane run in full in the same run is", T, (t) => {
+  const p = github(t);
+  const sha = p.commit({ ...edit("src/lib/one.js", "tool/t.js"), "src/web/notes.md": "two" });
+  p.flag("red"); // the last lane is red, so the final save never happens: only each lane's own save is left
+  const run = p.light();
+  assert.equal(run.status, 1, run.out);
+  assert.deepEqual(p.took(), ["a.test.js", "f.test.js", "g.test.js"], run.out);
+  assert.deepEqual(p.entry(sha)?.lanes, ["web"]);
+});
+
+test("a narrowed green is saved as narrowed, never complete, with its files and only the lanes run in full", T, (t) => {
+  const p = github(t);
+  const sha = p.commit({ ...edit("src/lib/one.js"), "src/web/notes.md": "two" });
+  green(p);
+  const entry = p.entry(sha);
+  assert.equal(entry?.narrowed, true, JSON.stringify(entry));
+  assert.equal(entry.complete, false);
+  assert.equal(entry.affected.profile, "standard");
+  assert.deepEqual(entry.affected.lanes.lib, ["test/lib/a.test.js"]);
+  assert.deepEqual(entry.lanes, ["web"]);
+  assert.deepEqual(Object.keys(entry.laneKeys), ["web"]);
+});
+
+test("no status is posted after a narrowed green, by check --light or by ship", T, (t) => {
+  const p = github(t);
+  p.commit(edit("src/lib/one.js"));
+  green(p);
+  const shipped = p.run("ship", p.args);
+  assert.equal(shipped.status, 0, p.say(shipped));
+  assert.deepEqual(p.posted(), []);
+});
+
+test("check --light with every selected lane run in full is complete and posts the status (guard)", T, (t) => {
+  const p = github(t);
+  const sha = p.commit({ "src/web/notes.md": "two" });
+  green(p);
+  assert.equal(p.entry(sha).complete, true);
+  assert.equal(p.entry(sha).narrowed, undefined);
+  assert.equal(p.posted().length, 1);
+});
+
+test("the review gate's greens hold a narrowed head until a red run at that head", T, (t) => {
+  const p = github(t);
+  const sha = p.commit(edit("src/lib/one.js"));
+  const greens = () => Object.hasOwn(greensOf({ root: p.wt, store: { config: {} } }), sha);
+  green(p);
+  assert.equal(greens(), true);
+  p.flag("fail");
+  const run = p.light();
+  assert.equal(run.status, 1, run.out);
+  assert.equal(greens(), false);
+});
+
+test("invalidate and uncertify each clear a narrowed green", T, (t) => {
+  const p = github(t);
+  const sha = p.commit(edit("src/lib/one.js"));
+  const ctx = { root: p.wt, trust: p.trust, config: {} };
+  const greens = () => Object.hasOwn(greensOf({ root: p.wt, store: { config: {} } }), sha);
+  green(p);
+  assert.equal(p.entry(sha)?.narrowed, true);
+  const saved = fs.readFileSync(p.checksFile, "utf8");
+  for (const [name, clear] of [["invalidate", () => Status.invalidate(ctx, sha, [p.lanesOf("lib")])], ["uncertify", () => Status.uncertify(ctx, sha)]]) {
+    fs.writeFileSync(p.checksFile, saved);
+    assert.equal(greens(), true, name);
+    clear();
+    assert.equal(greens(), false, name);
+    assert.ok(!p.entry(sha)?.narrowed, name);
+  }
+});
+
+test("a narrowed entry is no lane green: the next plain check runs the lane in full", T, (t) => {
+  const p = github(t);
+  p.commit(edit("src/lib/one.js"));
+  green(p);
+  assert.deepEqual(p.took(), ["a.test.js"]);
+  green(p, []);
+  assert.deepEqual(p.took(), LIB);
+});
+
+test("a partial save at the same head keeps the narrowed run's affected files", T, (t) => {
+  const p = github(t);
+  const sha = p.commit(edit("src/lib/one.js"));
+  green(p);
+  const before = p.entry(sha)?.affected;
+  assert.ok(before, "the narrowed entry holds affected");
+  Status.save({ root: p.wt, trust: p.trust, config: {} }, sha, [p.lanesOf("web")], { complete: false });
+  assert.deepEqual(p.entry(sha).affected, before);
+});
+
+test("check, check --lane, check --all and check --no-post run the lane in full on the GitHub route (guard)", T, (t) => {
+  const p = github(t);
+  p.commit(edit("src/lib/one.js"));
+  for (const args of [["--no-post"], ["--lane", "lib"], ["--all"], []]) {
+    fs.rmSync(p.checksFile, { force: true, maxRetries: 10, retryDelay: 200 });
+    green(p, args);
+    const ran = p.took();
+    assert.deepEqual(ran.filter((name) => LIB.includes(name)), LIB, `check ${args.join(" ")}`);
+  }
+});
+
+test("on the local route check --light runs the selected lanes in full, saves them and posts (guard)", T, (t) => {
+  const p = journey(t);
+  const sha = p.commit(edit("src/lib/one.js"));
+  green(p);
+  assert.deepEqual(p.took(), LIB);
+  assert.deepEqual([p.entry(sha).complete, p.entry(sha).narrowed, p.entry(sha).lanes], [true, undefined, ["lib"]]);
+  assert.equal(p.posted().length, 1);
+});
+
+test("quick on the GitHub route runs no lane and saves a narrowed entry, with no status", T, (t) => {
+  const p = github(t);
+  put(p.trust, "profile.json", JSON.stringify({ clone: "quick" }));
+  const sha = p.commit(edit("src/lib/one.js"));
+  green(p);
+  assert.deepEqual(p.took(), []);
+  assert.equal(p.entry(sha)?.narrowed, true);
+  assert.equal(p.entry(sha).complete, false);
+  assert.equal(p.entry(sha).affected.profile, "quick");
+  assert.deepEqual(p.posted(), []);
+});
+
+test("quick still refuses a change the cheap gates refuse (guard)", T, (t) => {
+  const p = github(t);
+  put(p.trust, "profile.json", JSON.stringify({ clone: "quick" }));
+  const sha = p.commit({ ".env": "KEY=1\n" });
+  const run = p.light();
+  assert.equal(run.status, 1, run.out);
+  assert.match(run.out, /env-file/);
+  assert.equal(p.entry(sha), undefined);
+});
+
+test("a source changed while the narrowed lanes run stops the check and saves nothing (guard)", T, (t) => {
+  const p = github(t);
+  const sha = p.commit(edit("src/lib/one.js"));
+  p.flag("touch");
+  const run = p.light();
+  assert.equal(run.status, 1, run.out);
+  assert.match(run.out, /check source changed while running/);
+  assert.equal(p.entry(sha), undefined);
+});

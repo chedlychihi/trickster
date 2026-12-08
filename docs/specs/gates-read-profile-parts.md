@@ -15,7 +15,8 @@ A1. **Built** by `scripts/lanes/import-map.js`, a regex scan with no parser and 
     cache, so the new scan must find every edge the old `REQUIRE` found (a test row holds this for every test file).
 A2. **Edges of one file**:
     (a) a literal relative `require`, `require.resolve`, `import ... from`, `export ... from` or `import()`,
-        resolved as `fileHash` does (the path, `.js`, `.json`, `.cjs`, `.mjs`, `/index.js`);
+        resolved as `fileHash` does, in Node's order: the path, `.js`, `.json`, `/index.js`, and only then the
+        guesses `.cjs`, `.mjs` (part 2b: with `x.cjs` beside `x/index.js`, `require("./x")` is `x/index.js`);
     (b) a path edge: the string literals of one call (`path.join(ROOT, "scripts", "lib", "x.js")`), or one literal
         holding `/`, that joined by `/` name a tracked file from the repository root;
     (c) a folder edge: such a run that names a tracked folder and is followed by a non-literal argument reaches
@@ -23,7 +24,10 @@ A2. **Edges of one file**:
         (``path.join(ROOT, "scripts", "hooks", `${name}.js`)`` reaches `scripts/hooks/**`); one without is a literal;
     (d) an array literal whose string elements name tracked top-level folders (`["bin", "scripts", "hooks"]`, the
         helper that copies the tree) gives a folder edge to each;
-    (e) a `require(` or `import(` with no literal part marks the file `opaque`.
+    (e) a `require(` or `import(` with no literal part, however deeply nested (`require(a(b(c)))`), marks the
+        file `opaque`;
+    (f) `path.join(__dirname, ...)` and `path.resolve(__dirname, ...)` give the edges of (b) and (c) from the
+        file's own folder, not the repository root (part 2b).
     Package and `node:` names are ignored. Comments are not removed: a false edge only adds tests.
 A3. **Cache** (part 5, only if needed): `<trustDir>/import-map.json` =
     `{ v: 1, files: { <path>: { hash, edges, folders, opaque } } }`, `hash` the sha256 of the file's text. An entry
@@ -208,3 +212,6 @@ map at most 3 (#273, #274, #267) could: the other lanes are full by A5.3 to A5.5
 `bin/trickster.js` and a dynamic require. Scan of 350 test files: 0.48 s, so A3 (the cache) is dropped. Gap in A2 (b):
 `path.join(__dirname, ...)` gives no edge. `ship` prints no block (its profile line is its own). Owner 08-12: build 2b anyway,
 for other projects.
+
+08-12: part 2b tests first: `test/unit/affected-check.test.js` and three A2 rows in `test/unit/import-map.test.js`
+(commit "Tests first: #677 part 2b, run the affected subset (failing)"). Next: part 2b's code.
