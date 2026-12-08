@@ -30,8 +30,9 @@ Setup proposes test commands for JavaScript/TypeScript and Python; for another l
    ```powershell
    claude plugin install trickster@trickster --scope project
    ```
-5. Start Claude Code in the project and type `/trickster:setup`. Claude reads the repository and shows one summary
-   (branches, test commands); nothing is written before your OK. It then writes `trickster.config.json`, saves the
+5. Start Claude Code in the project and type `/trickster:setup`. Claude reads the repository and asks about your
+   goals: solo or team, live or not, speed or safety first, where checks run (this PC or GitHub CI). It proposes a
+   check profile from the answers, then shows one summary (branches, test commands); nothing is written before your OK. It then writes `trickster.config.json`, saves the
    pinned copy, installs the git safety hooks (if the project has its own hooks, it asks before chaining them) and asks you to
    Allow each test command once. Installed from a dev tag, it also sets the dev channel.
 6. Check it: ask Claude to run `trickster doctor --setup`; every line should be `ok`. Setup offers to put `trickster`
