@@ -381,7 +381,7 @@ approves its summary. Every key has a default; the values below are an example w
 
   "ui": {                             // round 6: only for an app with a UI; absent = no screenshot lane, no look step
     "screenshotLane": { "command": "npm run dev", "url": "http://localhost:3000", "pages": ["/", "/cart"] },   // trickster shot's browser; "browser": <path> names one
-    "lookStep": true,                 // the user's "Look OK" before merge
+    "lookStep": true,                 // "Look OK" before merge of a PR touching ui.files (#797)
     "uxReviewer": true                // the ux-reviewer agent; ui-ux-pro-max used only if installed
   },
 
@@ -505,7 +505,7 @@ Journey tests-first in a non-JS project (`test/journeys/tests-first-python.test.
   without the fact is refused.
 Journey UI look (`test/journeys/ui-look.test.js`, web-ui fixture): a UI story gets before/after screenshots from
   the installed Chrome or Edge (`trickster shot`) on the story; the ux-reviewer runs (ui-ux-pro-max used only if installed); the merge gate
-  refuses until the user's "Look OK" (a `look-ok` fact by you); a non-UI project never shows the step.
+  refuses until the user's "Look OK" (a `look-ok` fact by you; skipped only if a read diff misses the set `ui.files`, #797); no UI, no step.
 Journey safety (`test/journeys/safety.test.js`): a lane that hangs → killed with its child processes at its timeout,
   red "timeout"; a lane printing `process.env` → only the base set and `env.pass` names; a secret value in the
   config → `check-secrets` refuses the commit; the hooks with the package missing, a version mismatch or a SHA that

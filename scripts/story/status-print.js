@@ -50,7 +50,8 @@ function linesOf(model, { titles = true, full = TRACKS, count = false } = {}) {
       if (noTrack.rows.length > SHOWN) out.push(`+${noTrack.rows.length - SHOWN} more ${MORE}`);
     }
   }
-  if (noTrack.open) out.push(`Not started or filed: ${noTrack.open} open stories (trickster story list)`);
+  if (noTrack.open && !model.since) out.push( // a --since view (the Away return) prints no backlog count (value 25)
+`Not started or filed: ${noTrack.open} open stories (trickster story list)`);
   out.push("", "## Needs you", ...(needs.length ? needs.slice(0, SHOWN).map((one) => `- ${one.text}`) : ["- Nothing."]));
   if (needs.length > SHOWN) out.push(`- +${needs.length - SHOWN} more ${MORE}`);
   out.push("", `Not verified: ${unverified.length ? unverified.join("; ") : "nothing; every source was read."}`);
