@@ -5,6 +5,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const path = require("node:path");
+const { gitIn } = require("../helpers/project");
 const { journey, edit } = require("../helpers/affected");
 const { put } = require("../helpers/lanes");
 const { NAMES } = require("../helpers/ci-clock");
@@ -152,6 +154,26 @@ test("check, check --lane, check --all and check --no-post run the lane in full 
     const ran = p.took();
     assert.deepEqual(ran.filter((name) => LIB.includes(name)), LIB, `check ${args.join(" ")}`);
   }
+});
+
+test("check --light --no-post runs only the affected files, saves nothing and posts nothing", T, (t) => {
+  const p = github(t);
+  const sha = p.commit(edit("src/lib/one.js"));
+  const out = green(p, ["--light", "--no-post"]);
+  assert.deepEqual(p.took(), ["a.test.js"], out);
+  assert.deepEqual([p.entry(sha), p.posted()], [undefined, []]);
+});
+
+test("a checkout config that names another base branch on the GitHub route does not narrow", T, (t) => {
+  const p = journey(t);
+  const config = JSON.parse(fs.readFileSync(path.join(p.wt, "trickster.config.json"), "utf8"));
+  Object.assign(config.prGate, GITHUB);
+  config.branches = { ...config.branches, base: "other" };
+  p.commit({ "trickster.config.json": JSON.stringify(config) });
+  gitIn(p.wt, "push", "-q", "origin", "HEAD:refs/heads/other");
+  p.commit(edit("src/lib/one.js"));
+  const out = green(p);
+  assert.deepEqual(p.took(), LIB, out);
 });
 
 test("on the local route check --light runs the selected lanes in full, saves them and posts (guard)", T, (t) => {
