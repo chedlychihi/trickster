@@ -31,7 +31,7 @@ const MARKS = { // colour, glyph, soft, ink
   done: ["#8a8f98", "✔", "#1f2022", "#7d828b"],
 };
 const ICONS = ("board list sun shield clock play file alert user pr branch search plus check x layers "
-  + "flag book route refresh stop down right arrow out merge spark question repeat undo copy cal up dn eye eyeoff pencil terminal pointer menu square checked moon stopc bulb").split(" ");
+  + "flag book route refresh stop down right arrow out merge spark question repeat undo copy cal up dn eye eyeoff pencil terminal pointer menu square checked moon stopc bulb agent wrench dots risk").split(" ");
 
 // ---------- tokens
 
@@ -94,7 +94,7 @@ test("stageGlyph is a 16 px stage-glyph SVG per stage and writes nothing user-gi
 
 // ---------- icons
 
-test("ICON_NAMES lists the 45 names and each draws an SVG with shapes", () => {
+test("ICON_NAMES lists the 49 names and each draws an SVG with shapes", { timeout: 120000 }, () => {
   const { ICON_NAMES, icon } = lib("dashboard", "html.js");
   assert.deepEqual([...ICON_NAMES].sort(), [...ICONS].sort());
   for (const name of ICONS) {

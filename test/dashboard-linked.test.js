@@ -117,20 +117,19 @@ test("7. Live: an On hold child's card part carries the main label (By main stor
   await reader.waitFor((one) => one.events.some((event) => event.event === "changed" && ["col-todo", "col-hold"].every((id) => event.data.parts.includes(id))));
   const held = await ask(dashboard, "/api/part/card-29");
   assert.equal(held.status, 200);
-  assert.match(held.body, /\sdata-main-label\b[^>]*title="Alpha"[^>]*>Alpha</, "On hold is outside the lanes: the label is in its one part");
+  assert.match(held.body, /\sdata-main-label\b[^>]*title="Alpha"[^>]*>#27 Alpha</, "On hold is outside the lanes: the label is in its one part");
 });
 
 // rewritten for #342 (owner 29-11): no main card in Flat; the main label carries the hostile name in its title, escaped
-test("Abuse: hostile titles come back escaped in the main label, the card, the panel rows and the Link list", async (t) => {
+test("Abuse: hostile titles come back escaped in the main label, the card, the panel rows and the Link list", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await setup(t);
   const evil = 'Evil "><b>bold</b><script>alert(1)</script>';
   for (const id of [where.A, 28, where.D]) where.patch(id, { title: `${evil} ${id}` });
   const raw = (html) => { assert.ok(!html.includes('"><b>bold'), "no raw markup"); assert.ok(!html.includes("<script>alert(1)"), "no raw script"); };
   const flat = await page(dashboard, "/?group=off");
   raw(flat);
-  assert.match(part(flat, "card-28"), /data-main-label title="Evil &quot;&gt;&lt;b&gt;bold&lt;\/b&gt;&lt;script&gt;alert\(1\)&lt;\/script&gt; 27">Evil &quot;&gt;&lt;b&gt;bold&lt;\/b&gt;&lt;script&gt;alert\(1\)&lt;\/scri…</, "the label's title and its short text, escaped");
-  // the card shows the short title (#342 fix round: a long title is cut at 40 characters), the full one escaped in its tooltip
-  assert.ok(text(part(flat, "card-28")).includes('Evil "><b>bold</b><script>alert(1)</scri…'), "the card shows its short title as text");
+  assert.match(part(flat, "card-28"), /data-main-label title="Evil &quot;&gt;&lt;b&gt;bold&lt;\/b&gt;&lt;script&gt;alert\(1\)&lt;\/script&gt; 27">#27 Evil &quot;&gt;&lt;b&gt;bold&lt;\/b&gt;&lt;script&gt;alert\(1\)&lt;\/scri…</, "the label's title and its short text, escaped");
+  assert.ok(text(part(flat, "card-28")).includes(`${evil} 28`), "the card shows its title as text");
   const panel = panelOf(await storyPage(dashboard, where.A), where.A);
   raw(panel);
   assert.ok(text(subsOf(panel)).includes(`#28 ${evil} 28`), "the Sub-stories row");

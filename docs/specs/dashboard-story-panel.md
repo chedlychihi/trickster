@@ -32,6 +32,8 @@ Open questions: none.
 
 ## Card pictures (story #75, owner 27-11: built as the first project's target shots attached to #75)
 
+Since #483 a Board card draws no cover, thumbnail or count (its in-place peek holds the thumbnails); the To-do list's cards do.
+
 A story's `pictures` (`{ path, by, label? }`, the panel's, `dashboard-part4.md` "Pictures") shown on its cards. Every
 picture is an `img` from the existing `GET /api/pictures/<basename of path>` (never a file path), `loading="lazy"`,
 `object-fit:cover`, border `--line2`; its name escaped like every text. Before = the first picture, After = the last.

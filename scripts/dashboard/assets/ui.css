@@ -10,7 +10,6 @@
 [data-ui=dot][data-status=running]{animation:board-pulse 1.8s infinite}
 .changed-dot>[data-ui=dot]{width:7px;height:7px;font-size:0;background:var(--accent)}
 .changed-dot:has(>[data-ui=dot]){width:7px;height:7px;background:none}
-.card-pr [data-ui=dot]{width:12px;height:12px;font-size:var(--fs-1)}
 [data-agent-row] [data-ui=dot],.nav-count>[data-ui=dot],.connection>[data-ui=dot]{width:8px;height:8px;font-size:0}
 .connection{display:inline-flex;align-items:center;gap:var(--s1)}
 .connection>[data-status=faint]{background:var(--faint)}
@@ -204,3 +203,16 @@ a[data-ui=column][data-empty]:hover{background:var(--panel);color:var(--text)}
 [data-ui=row]>[data-slot=mid] a[data-cell]{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow:hidden;overflow-wrap:break-word;font-weight:400}
 [data-done-row] [data-ui=pill],[data-closed-row] [data-ui=pill]{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere;background:none;border:1px solid var(--line2);color:var(--colhead);font:var(--fs-4) var(--mono);border-radius:var(--r-pill);padding:1px 8px}
 [data-done-show=pr] [data-closed-row][data-ui=row],[data-done-show=closed] [data-done-row][data-ui=row]{display:none}
+
+/* card (#483): the Board's story card, values of the mock's .card, .desc, .mainn, .subbar and .status (target 1) */
+.story.story-card[data-card]{gap:6px;padding:var(--s3);border-radius:var(--r-8)}
+[data-card-top]{display:flex;align-items:center;gap:var(--s2);min-width:0}
+[data-card-top]>[data-main-label]{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:var(--fs-5);color:var(--muted)}
+[data-card]>.card-title{font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+[data-card]>.card-desc{font-size:var(--fs-6);line-height:1.45;overflow-wrap:anywhere}
+[data-card-subs]{display:flex;align-items:center;gap:2px}[data-card-subs]>[data-ui=stage-graph]{flex:1}
+[data-card-subs]>span:not([data-ui]){margin-left:6px;font-size:var(--fs-4);color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+[data-card-status]{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1);margin-top:2px;font-size:var(--fs-5);color:var(--muted)}
+[data-card-status]>[data-ui=chip],[data-card-status]>[data-ui=pr-link]{height:22px;gap:6px;padding:0 9px;border-radius:var(--r-pill)}
+[data-card-status]>[data-ui=pr-link]>[data-ui=dot]{display:none}
+[data-card-time]{flex-basis:100%;text-align:right}
