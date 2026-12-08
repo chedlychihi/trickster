@@ -44,7 +44,7 @@ The code never edits CLAUDE.md for this split; setup's existing Workflow block a
    - `trickster.config.json`
    - the `.trickster/` line in `.gitignore`
    - the plugin pin, the `ask` rules for `trickster approve` and `trickster setup` and, with `extras.allow`, the allow rules in
-     `.claude/settings.json` (a `channel: "dev"` project
+     `.claude/settings.json` (on a dev version, a config with no `channel` gets `"channel": "dev"`; a `channel: "dev"` project
      keeps `"trickster": "dev"` and gets no marketplace ref: its version is the clone's `.trickster/pkg/current.json`)
    - the `## Workflow` block in `CLAUDE.md` (added once, never changed after)
    - missing team and owner playbooks, from the templates' title and headings; existing files are never changed
