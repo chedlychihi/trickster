@@ -1,14 +1,11 @@
 // The ignored tool folders a fresh worktree lacks (docs/specs/setup-sweep.md, "Linked tool folders"): ignored by git,
-// named node_modules, .venv or venv, or an environment a lane command names. Used by `setup --detect` and `doctor --setup`.
+// named node_modules, .venv or venv, run from by a lane, or a Python environment a lane names. For setup and doctor.
 // Tests: test/install/setup-link-dirs.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
 const NAMED = ["node_modules", ".venv", "venv"];
-// a lane writes these: linked, every worktree would share (and the gate would test) the main checkout's output
-const OUTPUTS = ["build", "dist", "out", "target", "coverage"];
-const MARKERS = ["pyvenv.cfg", "bin", "Scripts"];
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const folder = (name) => path.posix.normalize(name.replace(/\\/g, "/")).replace(/\/$/, "");
 const inside = (dir, parent) => dir === parent || dir.startsWith(`${parent}/`);
@@ -25,10 +22,15 @@ function toolFolders(top, config) {
     const word = new RegExp(`(^|[\\s"'=;&|(])(\\./)?${escape(dir)}($|[/\\s"';&|)])`);
     return commands.some((command) => word.test(command));
   };
-  const environment = (dir) => !OUTPUTS.includes(path.posix.basename(dir)) && MARKERS.some((mark) => fs.existsSync(path.join(top, dir, mark)));
+  // by use, never by name: a folder a lane only passes as an argument may be its output, which a link would share
+  const runs = (dir) => {
+    const program = new RegExp(`^[\\s("']*(\\./)?${escape(dir)}/(bin|Scripts)/`);
+    return commands.some((command) => command.split(/[;&|\n]+/).some((part) => program.test(part)));
+  };
+  const environment = (dir) => runs(dir) || (inLane(dir) && fs.existsSync(path.join(top, dir, "pyvenv.cfg")));
   const nested = (dir) => dir.split("/").slice(0, -1).some((_, i, parts) => ignored.has(parts.slice(0, i + 1).join("/")));
   return [...ignored].filter((dir) => !never.some((parent) => inside(dir, parent)) && !nested(dir)
-    && (NAMED.includes(path.posix.basename(dir)) || (inLane(dir) && environment(dir)))).sort();
+    && (NAMED.includes(path.posix.basename(dir)) || environment(dir))).sort();
 }
 
 module.exports = { toolFolders, folder };
