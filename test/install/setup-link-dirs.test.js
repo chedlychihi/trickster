@@ -38,24 +38,28 @@ test("detect proposes a .venv that only its own .gitignore ignores", T, (t) => {
 
 test("detect proposes an ignored folder a lane command names, with either slash, never the state folder", T, (t) => {
   const p = nodeApp(t, { scripts: {} });
-  ignore(p.main, ".tools/", "env311/", ".trickster/", "cache/");
-  for (const file of [".tools/bin/check", "env311/Scripts/python.exe", ".trickster/pkg/run.js", "cache/a"]) put(p.main, file);
+  ignore(p.main, ".tools/", "env311/", "py312/", ".trickster/", "cache/");
+  for (const file of [".tools/bin/check", "env311/Scripts/python.exe", ".trickster/pkg/run.js", "py312/pyvenv.cfg", "cache/a"]) put(p.main, file);
   put(p.main, "trickster.config.json", minimalConfig({ lanes: [
     { name: "tools", command: ".tools/bin/check --all", files: ["**"] },
     { name: "py", command: "env311\\Scripts\\python -m pytest", files: ["**"] },
+    { name: "tox", command: "tox --envdir py312", files: ["**"] },
     { name: "state", command: "node .trickster/pkg/run.js", files: ["**"] },
   ] }));
-  assert.deepEqual(proposed(p), [".tools", "env311"]);
+  assert.deepEqual(proposed(p), [".tools", "env311", "py312"]);
 });
 
-// outputs a lane writes: linked, the gate's worktree would share them with the main checkout. dist/bin is a built CLI
-const OUTPUTS = ["build/app.js", "dist/bin/cli.js", "coverage/lcov.info"];
-const OUTPUT_LANES = ["npm run build", "node --test dist/", "c8 --report-dir coverage npm test"]
+// outputs a lane writes: linked, the gate's worktree would share them with the main checkout. Several hold a built CLI
+// in bin/, and the lanes only pass them as arguments, whatever their name or casing
+const OUTPUTS = ["build/app.js", "dist/bin/cli.js", "coverage/lcov.info", "lib/bin/cli.js", "esm/bin/cli.mjs", "web/Dist/bin/cli.js"];
+const OUTPUT_DIRS = ["build/", "dist/", "coverage/", "lib/", "esm/", "web/Dist/"];
+const OUTPUT_LANES = ["npm run build", "node --test dist/", "c8 --report-dir coverage npm test", "tsc && node --test lib/",
+  "node esm/bin/cli.mjs", "node web/Dist/bin/cli.js"]
   .map((command, i) => ({ name: `out${i}`, command, files: ["**"] }));
 
 test("detect never proposes a build or report folder a lane names", T, (t) => {
   const p = nodeApp(t, { scripts: {} });
-  ignore(p.main, "build/", "dist/", "coverage/");
+  ignore(p.main, ...OUTPUT_DIRS);
   for (const file of OUTPUTS) put(p.main, file);
   put(p.main, "trickster.config.json", minimalConfig({ lanes: OUTPUT_LANES }));
   assert.deepEqual(proposed(p), []);
@@ -114,6 +118,6 @@ test("doctor --setup flags the root node_modules a linkDirs list drops, and noth
 
 test("doctor --setup does not flag a build or report folder a lane names", T, (t) => {
   const p = configured(t, OUTPUTS, { lanes: OUTPUT_LANES, fallbackLane: "out0" });
-  ignore(p.main, "build/", "dist/", "coverage/");
+  ignore(p.main, ...OUTPUT_DIRS);
   assert.deepEqual(p.flags(), []);
 });
