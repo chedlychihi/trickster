@@ -8,6 +8,7 @@ const { ROOT, PIN, gitIn } = require("../helpers/project");
 const { nodeApp } = require("../helpers/node-app");
 const { FORMAT, validateConfig, withDefaults } = require("../../scripts/lib/config");
 const { MIGRATIONS } = require("../../scripts/lib/migrations");
+const { FLOW, savedPin, cli } = require("../helpers/ci-flow");
 
 const T = { timeout: 120000 };
 const GOALS = "Ship the checkout before spring";
@@ -121,4 +122,31 @@ test("the setup skill names the three questions, where checks run, the teammate 
     /GitHub CI/, /teammate/i, /trickster profile/, /run(ning)? (it )?again/i, /install[^.]*\b(only )?(on|after) (a|an explicit|the (user|owner)'s) yes/i]) {
     assert.match(text, says);
   }
+});
+
+test("a first setup on GitHub CI applies in two writes: without ci and profile, then with both once the pin is saved", T, (t) => {
+  const p = nodeApp(t);
+  assert.equal(p.apply(asked(p, { goals: GOALS })).code, 0);
+  savedPin(p.main);
+  const file = path.join(p.home, "answers é.json");
+  fs.writeFileSync(file, JSON.stringify(asked(p, { ci: "github", profile: "quick" })));
+  const run = cli(p.main, ["setup", "--answers", file]);
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(read(p.config).prGate.ci, "github");
+  assert.equal(read(p.config).prGate.profiles.default, "quick");
+  assert.ok(fs.existsSync(path.join(p.main, FLOW)), "the CI workflow is written");
+});
+
+test("the setup skill holds ci and profile back until the pinned copy is saved", () => {
+  const text = fs.readFileSync(path.join(ROOT, "skills", "setup", "SKILL.md"), "utf8").replace(/\s+/g, " ");
+  assert.match(text, /first setup with GitHub CI[^.]*without `extras\.ci` and `extras\.profile`/i);
+  assert.match(text, /Pinned copy\.\*\*.*?`trickster update`.*?again with both/);
+});
+
+test("detect proposes a pytest lane beside the JavaScript lane of a mixed project", T, (t) => {
+  const p = nodeApp(t);
+  put(p.main, "pyproject.toml", "[project]\nname = 'shop'\n");
+  const { lanes } = p.detect().answers;
+  assert.deepEqual(lanes.map((lane) => lane.command), ["npm test", "python -m pytest"]);
+  assert.deepEqual(lanes[1].files, ["**/*.py"]);
 });
