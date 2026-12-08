@@ -86,18 +86,22 @@ function fileHash(root, file) {
   return hash.digest("hex");
 }
 
+/** The lane's command (and a glob lane's args) for these test files only; approval of its head covers it */
+const subset = (lane, parts, files) => ({ command: [parts.head, ...files].join(" "),
+  ...(lane.args ? { args: [...lane.args.slice(0, -parts.paths.length), ...files] } : {}) });
+
 /** #375: a `node --test <files>` lane runs only its files changed since a green run; one exit code: only a green run saves */
-function runFileCachedLane(root, lane, parts, { cache, noCache, rerun, ...options }) {
+function runFileCachedLane(root, lane, parts, { cache, noCache, rerun, only, ...options }) {
   let base, hashes, ran;
   return require("./runner").runLane(root, lane, { ...options,
     reuse: () => {
       base = fileBase(root, lane, parts, options.pass);
       hashes = Object.fromEntries(parts.paths.map((file) => [file, fileHash(root, file)]));
       const saved = noCache ? {} : cache.files(lane.name, base);
-      ran = parts.paths.filter((file) => saved[file] !== hashes[file]);
-      if (!ran.length) return { status: "skipped", reason: `cached: ${parts.paths.length} files` };
-      return rerun?.plan(ran) || (ran.length < parts.paths.length ? { command: [parts.head, ...ran].join(" "),
-        ...(lane.args ? { args: [...lane.args.slice(0, -parts.paths.length), ...ran] } : {}) } : null);
+      const wanted = only || parts.paths;
+      ran = wanted.filter((file) => saved[file] !== hashes[file]);
+      if (!ran.length) return { status: "skipped", reason: `cached: ${wanted.length} files` };
+      return rerun?.plan(ran) || (ran.length < parts.paths.length ? subset(lane, parts, ran) : null);
     },
     save: (result, one, cut) => {
       rerun?.save(one, cut);
@@ -109,14 +113,16 @@ function runFileCachedLane(root, lane, parts, { cache, noCache, rerun, ...option
 }
 
 /** Lookup and publication share the runner's lock. options carries the check's AbortSignal through the cache. */
-async function runCachedLane(root, lane, { cache, noCache, rerun: mode, ...options }) {
-  const rerun = rerunFor(root, lane, { trust: options.trust, pass: options.pass, mode }); // #700: check and ship only
+async function runCachedLane(root, lane, { cache, noCache, rerun: mode, only, ...options }) {
+  // #700: check and ship only; a narrowed run (#677) neither uses nor rewrites the whole lane's failed-files record
+  const rerun = only ? null : rerunFor(root, lane, { trust: options.trust, pass: options.pass, mode });
   const parts = lane.cache && testParts(lane.command);
-  if (parts) return runFileCachedLane(root, lane, parts, { cache, noCache, rerun, ...options });
+  if (parts) return runFileCachedLane(root, lane, parts, { cache, noCache, rerun, only, ...options });
   let hash;
   const key = (again) => hashOf(fingerprint(root, lane, again), JSON.stringify(lane), JSON.stringify([...new Set(options.pass || [])].sort()), process.platform, process.versions.node.split(".")[0]);
   return require("./runner").runLane(root, lane, { ...options,
     reuse: () => {
+      if (only) return subset(lane, testParts(lane.command), only);
       hash = lane.cache ? key() : null;
       if (!noCache && lane.cache && cache.has(lane.name, hash)) return { status: "skipped", reason: "cached" };
       return rerun?.plan(testParts(lane.command).paths);

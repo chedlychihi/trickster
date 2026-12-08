@@ -63,8 +63,10 @@ A7. **What a narrowed run saves** (part 2b; GitHub route only, G2). A run is nar
       path (partial saves) carries `affected` over. `keys` (`check.js:129`) keep the full lanes' keys, so a
       narrowed lane has no saved key to match.
     A narrowed entry is never `complete: true`, and the `Local checks passed` status is never posted for it
-    (`check.js:176`, `ship.js`): only a run whose lanes all ran in full posts. The review gate's `greensOf`
-    accepts a head whose entry is complete or `narrowed: true`; `invalidate` and `uncertify` clear `narrowed`.
+    (`check.js:176`, `ship.js`): only a run whose lanes all ran in full posts. The review gate does not read it
+    (since #715 the GitHub route's green is the PR's CI runs, so `greensOf` stays as it is); `invalidate` and
+    `uncertify` clear `narrowed` and `affected`. A narrowed run never replaces a full certificate of the same head.
+    A lane that lists a pattern among its tests is never narrowed.
     `ship` reuses a narrowed entry at the same head, profile and file lists. The local merge gate, `findGreens`,
     `reusable` and the train never read `narrowed` or `affected`.
 A8. **Time limit.** The scan is synchronous, so the limit is a deadline checked between files: 20 seconds from
@@ -110,12 +112,13 @@ A9. **Printed** after the profile line whenever the knob is `affected`; at most 
 
 ### Part 2b: run the subset (needs 2a's go)
 
-- Values: A6, A7, G1, G2 and the `check --light` row. Files: `scripts/lanes/plan.js` (`makePlan` gains
-  `affected`, a lane may carry `only`), `scripts/lanes/check.js` (runs `only`; `remember`, the final save and the
+- Values: A6, A7, G1, G2 and the `check --light` row. Files: `scripts/lanes/import-map.js` (`affected` returns
+  `only`, the narrowed lanes' files), `scripts/lanes/check.js` (runs `only`; `remember`, the final save and the
   post follow A7), `scripts/lanes/cache.js` (the subset builder of `runFileCachedLane` is shared),
-  `scripts/ship/status.js` (`save`, `invalidate`, `uncertify`), `scripts/hooks/review-gate.js` (`greensOf`).
+  `scripts/lanes/plan.js` (holds `checkPlan`), `scripts/ship/profile-gate.js` (the base's route),
+  `scripts/ship/status.js` (`save`, `invalidate`, `uncertify`).
 - Done when: on the GitHub route a change to one leaf module under `scripts/lib/` runs fewer files than its lane
-  holds, the reviewers start on that narrowed green, no status is posted, a `quick` choice runs no lane, and on
+  holds, no status is posted, a `quick` choice runs no lane, and on
   the local route and with no flag `check` runs exactly what it runs today.
 
 ### Part 3: `ship` follows the profile (needs 2b)
@@ -215,3 +218,6 @@ for other projects.
 
 08-12: part 2b tests first: `test/unit/affected-check.test.js` and three A2 rows in `test/unit/import-map.test.js`
 (commit "Tests first: #677 part 2b, run the affected subset (failing)"). Next: part 2b's code.
+
+08-12: part 2b built. `greensOf` unchanged and its test removed (see A7). `only` is a map beside the plan, not a lane
+field, so a narrowed lane's saved key stays the full lane's. Next: part 3.

@@ -9,7 +9,6 @@ const { journey, edit } = require("../helpers/affected");
 const { put } = require("../helpers/lanes");
 const { NAMES } = require("../helpers/ci-clock");
 const Status = require("../../scripts/ship/status");
-const { greensOf } = require("../../scripts/hooks/review-reads");
 
 const T = { timeout: 300000 };
 const GITHUB = { ci: "github", requiredChecks: NAMES };
@@ -103,33 +102,26 @@ test("check --light with every selected lane run in full is complete and posts t
   assert.equal(p.posted().length, 1);
 });
 
-test("the review gate's greens hold a narrowed head until a red run at that head", T, (t) => {
-  const p = github(t);
-  const sha = p.commit(edit("src/lib/one.js"));
-  const greens = () => Object.hasOwn(greensOf({ root: p.wt, store: { config: {} } }), sha);
-  green(p);
-  assert.equal(greens(), true);
-  p.flag("fail");
-  const run = p.light();
-  assert.equal(run.status, 1, run.out);
-  assert.equal(greens(), false);
-});
-
-test("invalidate and uncertify each clear a narrowed green", T, (t) => {
+test("a red lane at the head and uncertify each clear a narrowed green", T, (t) => {
   const p = github(t);
   const sha = p.commit(edit("src/lib/one.js"));
   const ctx = { root: p.wt, trust: p.trust, config: {} };
-  const greens = () => Object.hasOwn(greensOf({ root: p.wt, store: { config: {} } }), sha);
   green(p);
   assert.equal(p.entry(sha)?.narrowed, true);
   const saved = fs.readFileSync(p.checksFile, "utf8");
   for (const [name, clear] of [["invalidate", () => Status.invalidate(ctx, sha, [p.lanesOf("lib")])], ["uncertify", () => Status.uncertify(ctx, sha)]]) {
     fs.writeFileSync(p.checksFile, saved);
-    assert.equal(greens(), true, name);
     clear();
-    assert.equal(greens(), false, name);
-    assert.ok(!p.entry(sha)?.narrowed, name);
+    assert.deepEqual([p.entry(sha)?.narrowed, p.entry(sha)?.affected], [undefined, undefined], name);
   }
+});
+
+test("a narrowed save keeps the full certificate the head already has", T, (t) => {
+  const p = github(t);
+  const sha = p.commit(edit("src/lib/one.js"));
+  green(p, []);
+  Status.save({ root: p.wt, trust: p.trust, config: {} }, sha, [], { complete: false, affected: { profile: "quick", lanes: {} } });
+  assert.deepEqual([p.entry(sha).complete, p.entry(sha).narrowed], [true, undefined]);
 });
 
 test("a narrowed entry is no lane green: the next plain check runs the lane in full", T, (t) => {

@@ -92,6 +92,12 @@ test("a relative require resolves as Node does: index.js before a .cjs or .mjs b
   assert.deepEqual(reached(t, 'require("../src/x"); require("../src/y");', others).files, ["src/x/index.js", "src/y/index.js"]);
 });
 
+test("a lane that lists a pattern among its tests is planned in full, never narrowed", { timeout: 60000 }, (t) => {
+  const root = repo(t, { "src/one.js": "", "test/a.test.js": 'require("../src/one");', "test/b.test.js": "" });
+  const lanes = [{ name: "lib", command: "node --test --test-timeout=60000 test/a.test.js test/b.test.js test/web/*.test.js", files: ["src/**"] }];
+  assert.deepEqual(map().affected(root, lanes, ["src/one.js"]).only, {});
+});
+
 test("a path built from variables only gives no edge (known limit)", { timeout: 60000 }, (t) => {
   assert.deepEqual(reached(t, "path.join(ROOT, part);", ["scripts/a.js"]).files, []);
 });

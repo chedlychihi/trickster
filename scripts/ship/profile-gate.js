@@ -8,7 +8,8 @@ const { profileAt } = require("../lib/profile");
 const lineOf = ({ name, why, knobs }) =>
   `profile: ${name} (${why}) · local ${knobs.local} · CI ${knobs.ci.runs.join(", ") || "off"} · review ${knobs.review}`;
 
-/** check --light and ship: the branch's own diff (`files()` may throw: unread), the base's config (null when unread, offline included) */
+/** check --light and ship: the branch's own diff (`files()` may throw: unread), the base's config (null when unread, offline included).
+ * `github`: the base's route (an unread base is not GitHub, so nothing is narrowed) */
 function printAt(ctx, { base, story: id, files }) {
   let config = null, list = null;
   try { config = baseGate(ctx.root, base, { timeout: 5000 }).config; } catch { config = null; /* unread base: strict from the code's defaults */ }
@@ -16,7 +17,7 @@ function printAt(ctx, { base, story: id, files }) {
   const { story } = linkedStory(ctx.root, ctx.config, { id, branch: ctx.branch });
   const profile = profileAt(ctx, { config, story, files: list });
   console.log(lineOf(profile));
-  return profile;
+  return { ...profile, github: config?.prGate.ci === "github" };
 }
 
 module.exports = { lineOf, printAt };
