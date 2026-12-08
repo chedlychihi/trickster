@@ -30,14 +30,6 @@ Goal: a new Python and web project gets through `/trickster:setup` without findi
 `scripts/install/analyse.js` (and `setup.js` if `ui.files` needs passing on), `skills/setup/SKILL.md` (at most 90
 lines, it has 87: shorten as you add), `skills/setup/reference.md`, this spec.
 
-## Contract
-
-`setup --detect` keeps its JSON shape; only `answers.lanes` and `answers.extras.ui` gain entries.
-
-## Rollout
-
-New setups and re-runs get it with the next version; a configured project changes only what its owner picks.
-
 ## Alternatives and non-goals
 
 Deeper search than one level: not built. Several frontends: only the first gives `ui`. caveman is already a suggested
@@ -50,6 +42,14 @@ General form: a frontend folder is data (`ui.files`, lane files), not a new conf
 Wins: the common `web/` or `frontend/` layout works on the first run.
 Cost: one folder listing.
 Changeability: depth is one place in `analyse.js`.
+
+## Rollout
+
+New setups and re-runs get it with the next version; a configured project changes only what its owner picks.
+
+## Contract
+
+`setup --detect` keeps its JSON shape; only `answers.lanes` and `answers.extras.ui` gain entries.
 
 ## Test plan
 
