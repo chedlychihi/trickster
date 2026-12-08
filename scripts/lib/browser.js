@@ -184,6 +184,7 @@ function readSteps(file) {
 
 /** `trickster shot <url> <out.png> [--width N] [--height N] [--steps <file.json>]`: exit 0 with the picture's path, 1 on a refusal or error */
 async function main(argv) {
+  if (argv[0] === "--diff") return require("./picture-diff").main(argv.slice(1)); // compares two files, starts no browser
   const sizes = {}, rest = [];
   let stepsFile;
   for (let at = 0; at < argv.length; at++) {
