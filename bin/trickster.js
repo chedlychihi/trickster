@@ -26,6 +26,7 @@ const USAGE = `trickster ${VERSION}
   changes [--since <date|24h|7d|handoff>]  merged work by main story since a point (default: the last session hand-off)
   shot <url> <out.png> [--width N] [--height N] [--steps <file.json>]  a full-page picture with the installed Chrome or Edge, headless, temp profile removed
                                       (agents never start a browser themselves; ui.browser names another)
+  shot --diff <built.png> <target.png>  the differing boxes of two PNGs, or "no difference"
   codex run|collect <story>           sandboxed job in a full clone; collect tests-first patches or uncommitted work
   story [<command>]                   stories and facts: list, add, set, show, done, fact, watch, … (scripts/story/cli.js)
   story status [--json] [--no-file] [--since <ISO>]  the plan as one view (local data only), also written to <state>/status.md
