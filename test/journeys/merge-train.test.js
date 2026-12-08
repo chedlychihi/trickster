@@ -56,7 +56,7 @@ test("green: 3 PRs, one gate run, 3 merge commits in order, the Version commit o
   assert.equal(p.remoteGit("rev-parse", "refs/heads/feature/pr1"), p.heads[0], "no Version commit on PR 1");
   assert.equal(p.remoteGit("rev-parse", "refs/heads/feature/pr2"), p.heads[1], "no Version commit on PR 2");
   const tags = p.remoteGit("for-each-ref", "--format=%(refname)", "refs/tags").split("\n").filter(Boolean);
-  assert.deepEqual(tags.sort(), ["refs/tags/v0.1.2", "refs/tags/v0.1.3-dev.1"], "one tag for the group");
+  assert.deepEqual(tags.sort(), ["refs/tags/v0.1.2", "refs/tags/v0.1.2-dev.1", "refs/tags/v0.1.3-dev.1"], "one tag for the group");
   assert.equal(p.remoteGit("rev-parse", "refs/tags/v0.1.3-dev.1^{commit}"), merges[2].sha, "the tag on the last merge");
   const merged = p.facts("merged");
   assert.deepEqual(merged.map((one) => [String(one.story), one.data.pr, one.data.train]).sort(), [["1", 1, 3], ["2", 2, 3], ["3", 3, 3]]);
@@ -88,4 +88,23 @@ test("red: PR 2 of 4 breaks a lane: halves rebuilt, 1, 3 and 4 merge, PR 2 gets 
   assert.ok(say(run).split(/\r?\n/).some((line) => /needs you/i.test(line) && /#2\b/.test(line)), `a needs-you line for PR #2:\n${say(run)}`);
   assert.ok(p.gates() <= 5, `gate runs ${p.gates()} (at most 5)`);
   assert.deepEqual(p.left(), { worktrees: [], refs: [] }, "refs and worktrees gone after red");
+});
+
+// #671 (docs/specs/merge-base-holes.md): the train's base comes from origin's config, never the checkout it runs in
+test("base: a train run from a checkout naming another base merges the configured base's PR and leaves the other", TIMEOUT, (t) => {
+  const p = train(t, [{}, {}]);
+  const forged = (dir) => {
+    const file = path.join(dir, "trickster.config.json");
+    const config = JSON.parse(fs.readFileSync(file, "utf8"));
+    fs.writeFileSync(file, JSON.stringify({ ...config, branches: { base: "other", live: "other" } }));
+  };
+  p.git("switch", "-q", "-c", "other"); forged(p.main); p.git("commit", "-qam", "other's own config"); p.git("push", "-q", "origin", "other"); p.git("switch", "-q", "main");
+  const prs = JSON.parse(fs.readFileSync(p.file, "utf8"));
+  prs[1].baseRefName = "other";
+  fs.writeFileSync(p.file, JSON.stringify(prs));
+  const other = p.remoteGit("rev-parse", "refs/heads/other");
+  forged(p.wt);
+  const run = p.train();
+  assert.deepEqual(p.states(), { 1: "MERGED", 2: "OPEN" }, say(run));
+  assert.equal(p.remoteGit("rev-parse", "refs/heads/other"), other, "the other branch did not move");
 });

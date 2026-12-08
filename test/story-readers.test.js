@@ -6,6 +6,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { spawnSync } = require("node:child_process");
 const { storyProject } = require("./helpers/story-mgmt");
 const { ROOT } = require("./helpers/project");
 
@@ -147,21 +148,98 @@ test("dashboard start: one started from another pinned SHA is replaced", async (
 });
 
 test("dashboard start: one answering for another folder is never stopped; a new one is started (A4)", async (t) => {
-  const p = dashboardFixture(t, live);
-  const fake = launcher({ answer: { pid: 4242, main: p.dir, version: VERSION, sha: SHA } });
-  const done = await run(p, fake);
-  assert.equal(did(fake, "stop").length, 0);
-  assert.deepEqual(did(fake, "start"), [["start", p.main, CODE]]);
-  assert.equal(done.action, "started");
+  for (const mode of ["Normal", "Away"]) {
+    const p = dashboardFixture(t, live);
+    const fake = launcher({ answer: { pid: 4242, main: p.dir, version: VERSION, sha: SHA } });
+    const done = await run(p, fake, mode);
+    assert.equal(did(fake, "stop").length, 0);
+    assert.deepEqual(did(fake, "start"), [["start", p.main, CODE]]);
+    assert.equal(done.action, "started");
+  }
 });
 
-test("dashboard start: a live current one is kept (named by its address); Away starts nothing", async (t) => {
+test("dashboard start: a live current one is kept (named by its address)", async (t) => {
   const p = dashboardFixture(t, live);
   const fake = launcher({ answer: { pid: 4242, main: p.main, version: VERSION, sha: SHA } });
   const done = await run(p, fake);
   assert.deepEqual([did(fake, "start").length, did(fake, "stop").length, done.action], [0, 0, "kept"]);
   assert.ok(done.line.includes(live.url));
-  const away = launcher();
-  const skipped = await run(dashboardFixture(t), away, "Away");
-  assert.deepEqual([away.calls.length, skipped.action, skipped.line], [0, "skipped", ""]);
+});
+
+// #701 (owner 05-12): Away never stops or replaces a running dashboard; with none running it starts one
+test("dashboard start in Away: none running -> started, one line with the address (#701)", async (t) => {
+  for (const [record, alive] of [[null, true], [live, false], [live, true]]) {
+    const p = dashboardFixture(t, record);
+    const fake = launcher({ alive });
+    const done = await run(p, fake, "Away");
+    assert.deepEqual(did(fake, "start"), [["start", p.main, CODE]]);
+    assert.deepEqual([did(fake, "stop").length, done.action], [0, "started"]);
+    assert.ok(done.line.includes("http://127.0.0.1:7777") && !done.line.includes("\n"), done.line);
+  }
+});
+
+test("dashboard start in Away: a running one is kept, never stopped or replaced, current or of another SHA (#701)", async (t) => {
+  for (const sha of [SHA, "b".repeat(64), null]) {
+    const p = dashboardFixture(t, live);
+    const fake = launcher({ answer: { pid: 4242, main: p.main, version: VERSION, sha } });
+    const done = await run(p, fake, "Away");
+    assert.deepEqual([did(fake, "start").length, did(fake, "stop").length, done.action], [0, 0, "kept"], sha);
+    assert.ok(done.line.includes(live.url) && !done.line.includes("\n"), done.line);
+  }
+});
+
+test("dashboard start in Away: a start that fails gives one line saying why (#701)", async (t) => {
+  const fake = { ...launcher(), start: async () => { throw new Error("port 7777\nis taken"); } };
+  const done = await run(dashboardFixture(t), fake, "Away");
+  assert.deepEqual([done.action, done.line], ["failed", "Dashboard not started: port 7777 is taken"]);
+});
+
+test("dashboard start in Away: an unverified pin gives one reason and starts or stops nothing", async (t) => {
+  const p = dashboardFixture(t), fake = launcher();
+  const done = await lib("dashboard", "ensure.js").ensureDashboard({ main: p.main, state: p.state, mode: "Away", code: { problem: "pinned copy\nfails its SHA check" }, launcher: fake });
+  assert.deepEqual(done, { action: "failed", line: "Dashboard not started: pinned copy fails its SHA check" });
+  assert.deepEqual(fake.calls, []);
+});
+
+test("dashboard start in Away: probe and lock errors give one reason, without starting or stopping anything", async (t) => {
+  for (const blocked of [false, true]) {
+    const p = dashboardFixture(t, live), fake = launcher();
+    fake.ping = async () => { throw new Error("dashboard probe\nfailed"); };
+    if (blocked) { p.state = path.join(p.state, "blocked"); fs.writeFileSync(p.state, "not a directory"); }
+    const done = await run(p, fake, "Away");
+    assert.equal(done.action, "failed");
+    assert.match(done.line, blocked ? /^Dashboard not started:.*(?:EEXIST|ENOTDIR)/ : /^Dashboard not started: dashboard probe failed$/);
+    assert.ok(!done.line.includes("\n"));
+    assert.deepEqual([did(fake, "start"), did(fake, "stop")], [[], []]);
+    if (!blocked) assert.equal(fs.existsSync(path.join(p.state, "dashboard-ensure.lock")), false);
+  }
+});
+
+test("dashboard start in Away: concurrent ensures start one dashboard and both name it", async (t) => {
+  const p = dashboardFixture(t), fake = launcher();
+  fake.start = async (main, code) => {
+    fake.calls.push(["start", main, code]);
+    await new Promise((resolve) => setImmediate(resolve));
+    fs.writeFileSync(path.join(p.state, "dashboard.json"), JSON.stringify(live));
+    fake.ping = async () => ({ pid: live.pid, main: p.main, sha: SHA });
+    return live;
+  };
+  const done = await Promise.all([run(p, fake, "Away"), run(p, fake, "Away")]);
+  assert.deepEqual(done.map(({ action }) => action).sort(), ["kept", "started"]);
+  assert.ok(done.every(({ line }) => line === `Dashboard: ${live.url}`));
+  assert.deepEqual([did(fake, "start").length, did(fake, "stop").length], [1, 0]);
+});
+
+test("dashboard --ensure: an expired Away still refuses with one reason until the owner types", (t) => {
+  for (const timed of [false, true]) {
+    const p = dashboardFixture(t);
+    p.git("config", "--local", "trickster.mode", "away");
+    p.git("config", "--local", timed ? "trickster.awayUntil" : "trickster.awayStarted", new Date(Date.now() - 50 * 3600000).toISOString());
+    const ran = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "dashboard", "--ensure"], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 60000 });
+    assert.equal(ran.status, 1, ran.stdout + ran.stderr);
+    // the CLI's own "not tested on <os>" line off Windows is not ensure's output
+    const said = (ran.stdout + ran.stderr).replace(/^trickster: not tested on \S+\r?\n/, "").trim();
+    assert.match(said, /^[^\n]*Away's time is up[^\n]*waits for your next message[^\n]*$/);
+    assert.equal(fs.existsSync(path.join(p.state, "dashboard.json")), false);
+  }
 });

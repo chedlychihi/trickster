@@ -86,6 +86,7 @@
     const aside = res?.ok && new DOMParser().parseFromString(await res.text(), "text/html").querySelector('[data-part^="panel-"]');
     if (!aside) { location.href = href; return false; } // gone or offline: let the browser show it
     setPanel(document.adoptNode(aside));
+    kit.countSince?.();
     return true;
   }
   const closePanel = () => { setPanel(null); history.pushState(null, "", "/"); };

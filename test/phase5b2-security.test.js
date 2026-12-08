@@ -27,6 +27,7 @@ test("refusal: anyRed refuses an API read error even with no required checks", (
 test("publish on dev refuses a red non-required check on the version commit", { timeout: 60000 }, (t) => {
   const p = gating(t, { channel: "dev", prGate: { requiredChecks: ["ci/test"] } });
   for (const file of ["package.json", ".claude-plugin/plugin.json"]) p.commit(file, JSON.stringify({ version: "0.1.2" }));
+  p.git("tag", "v0.1.2-dev.1"); p.git("push", "-q", "origin", "--tags"); // publishes dev versions (#764)
   p.publish();
   put(p.dir, "github.json.checks", JSON.stringify({ 1: [entry("ci/test", "pass"), entry("lint", "fail")] }));
   const run = spawnSync(process.execPath, ["-e", `

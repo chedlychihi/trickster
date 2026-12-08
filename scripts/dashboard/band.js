@@ -1,7 +1,7 @@
 // The In flight band (docs/specs/board-redesign.md "In flight band", target inflight-A.png on #342): foldable, above
 // the board, drawn only while a run's process lives (run-rows.js isRunning, read at the draw) or an agent works. Folded,
-// one line: "N checks · N agents" and the run and agent summaries. Under the runs sits the agent table, one line per agent
-// (role, #story, short title, last file, time; no Stop: no agent stop action exists). A run is named by its story and
+// one line: "N checks · N agents" and the run and agent summaries. Under the runs sit the agent rows, two lines per agent
+// (#story, short title; role, last file; Working, time; no Stop: no agent stop action exists). A run is named by its story and
 // branch; its PR only while that PR is open (state.prs, the GitHub read). A row per running check, ship or train:
 // elapsed against usual and Stop (today's stop action); left the
 // pipeline graph from the record's `steps` and lanes, right the live console of the running (or first red) lane: its
@@ -13,7 +13,7 @@ const { esc, plural, shortTitle, briefOf, part, laneTime, checkOf } = require(".
 const { isRunning, nameOf, usual, minutes, elapsed } = require("./run-rows");
 const { roleColour } = require("./roles");
 const { laneStats } = require("./checks");
-const { dot, idPill, prLink, button, fold, section, STATUSES, inlineForm } = require("./ui");
+const { dot, idPill, prLink, button, fold, section, row, raw, STATUSES, inlineForm } = require("./ui");
 const { githubRepo } = require("./prs");
 
 const STATES = Object.fromEntries(Object.entries(STATUSES).map(([status, mark]) => [status, mark.state]));
@@ -58,9 +58,14 @@ function rowHtml(run, state, stats) {
   const item = state.list.items.find((one) => one.id === run.story);
   const graph = nodesOf(run).map((node) => nodeHtml(node, run, stats, state.now)).join('<i class="edge"></i>');
   const log = `/runs/${encodeURIComponent(run.id)}#${encodeURIComponent(focus?.name || "")}`;
+  const head = row({ look: "two", data: { "data-flight-head": "" },
+    lead: raw(`${run.kind ? `<span class="pill">${esc(run.kind)}</span>` : ""}${run.story ? idPill({ id: run.story, stage: item?.stage, shape: "tag" }) : ""}`),
+    text: raw(item ? `<a class="ellipsis" href="/story/${item.id}" title="${esc(item.title)}">${esc(shortTitle(item.title))}</a>` : run.story ? "" : `<span class="ellipsis">${esc(labelOf(run))}</span>`),
+    sub: raw(`${run.story && run.branch ? `<span>${esc(run.branch)}</span> ` : ""}${prOpen(run, state) ? `<span data-run-pr>${prLink({ pr: run.pr, repo, check: item ? checkOf(item, state) : run, ci: state.prs.find((one) => String(one.number) === String(run.pr))?.ci, now: state.now })}</span>` : ""}`),
+    meta: raw(`<span class="elap muted"${typical ? ` style="--p:${Math.min(100, Math.round(100 * (state.now - Date.parse(run.at)) / 1000 / typical))}%"` : ""}>${elapsed(run.at, state.now)}${typical == null ? "" : ` · usual ${minutes(typical)}<i></i>`}</span>`),
+    actions: raw(run.pid ? button({ label: stopping ? "Stopping…" : "Stop", icon: "x", tone: "red", small: true, disabled: stopping, data: { "data-stop": "" } }) : "") });
   return `<article class="flight-row" data-check-running="${esc(run.id)}" data-name="${esc(nameOf(run))}" data-state="${stopping ? "stopping" : "running"}">`
-    + `<div class="flight-left"><div class="row flight-head">${run.kind ? `<span class="pill">${esc(run.kind)}</span>` : ""}${run.story ? idPill({ id: run.story, stage: item?.stage, shape: "tag" }) : `<b>${esc(labelOf(run))}</b>`}${item ? `<a class="ellipsis" href="/story/${item.id}" title="${esc(item.title)}">${esc(shortTitle(item.title))}</a>` : ""}${run.story && run.branch ? `<span class="muted ellipsis">${esc(run.branch)}</span>` : ""}${prOpen(run, state) ? `<span data-run-pr>${prLink({ pr: run.pr, repo, check: item ? checkOf(item, state) : run, ci: state.prs.find((one) => String(one.number) === String(run.pr))?.ci, now: state.now })}</span>` : ""}<span class="grow"></span><span class="elap muted"${typical ? ` style="--p:${Math.min(100, Math.round(100 * (state.now - Date.parse(run.at)) / 1000 / typical))}%"` : ""}>${elapsed(run.at, state.now)}${typical == null ? "" : ` · usual ${minutes(typical)}<i></i>`}</span>`
-    + `${run.pid ? button({ label: stopping ? "Stopping…" : "Stop", icon: "x", tone: "red", small: true, disabled: stopping, data: { "data-stop": "" } }) : ""}</div>`
+    + `<div class="flight-left">${head}`
     + `<div class="graph" data-graph>${graph}</div></div><details class="console" data-console><summary><b>Console</b><span class="muted">${esc(focus?.name || "")} · ${run.story ? `#${Number(run.story)} · ` : ""}live</span><code class="con-last">${lines.length ? consoleLine(lines.at(-1), false).replace(/<[^>]*>/g, "") : "waiting for output"}</code></summary><div class="con-head"><span class="pulse a"></span><b>${esc(focus?.name || "")}</b><span>${run.story ? `#${Number(run.story)} · ` : ""}live</span><span class="grow"></span><a href="${esc(log)}">Full log →</a></div>`
     + `<div class="con-lines">${lines.map((line, i) => consoleLine(line, i === lines.length - 1)).join("") || '<div class="con-line muted" data-line data-caret>waiting for output</div>'}</div></details>`
     + `${run.pid ? inlineForm({ lead: `Stop ${labelOf(run)}? Its result is lost.`, hidden: true, data: { "data-stop-box": "" },
@@ -72,10 +77,13 @@ function agentsHtml(state) {
   if (!state.agents.length) return "";
   const rows = state.agents.map((agent) => {
     const item = state.list.items.find((one) => one.id === agent.story);
-    return `<div class="agent-row" data-agent="${esc(agent.role)}" data-agent-row="${esc(agent.role)}"${agent.cloud ? " data-cloud" : ""} style="--role:${roleColour(agent.role, state)}">${dot({ status: "green", title: agent.role })}<b>${esc(agent.role)}</b>${item ? idPill({ id: item.id, stage: item.stage, shape: "tag", href: `/story/${item.id}` }) : ""}`
-      + `<span class="ellipsis" data-agent-title${item ? "" : " data-no-story"} title="${esc(item?.title || agent.job)}">${esc(item ? shortTitle(item.title) : agent.job)}</span><code class="file ellipsis">${agent.cloud ? "cloud" : esc(briefOf(agent.doing))}</code><span class="muted">${agent.since ? elapsed(agent.since, state.now) : ""}</span></div>`;
+    return row({ look: "two", data: { "data-agent": agent.role, "data-agent-row": agent.role, ...(agent.cloud ? { "data-cloud": "" } : {}) },
+      lead: raw(dot({ status: "green", title: agent.role })),
+      text: raw(`${item ? idPill({ id: item.id, stage: item.stage, shape: "tag", href: `/story/${item.id}` }) : ""}<span class="ellipsis" data-agent-title${item ? "" : " data-no-story"} title="${esc(item?.title || agent.job)}">${esc(item ? shortTitle(item.title) : agent.job)}</span>`),
+      sub: raw(`<b style="color:${roleColour(agent.role, state)}">${esc(agent.role)}</b> · <span data-agent-file>${agent.cloud ? "cloud" : esc(briefOf(agent.doing))}</span>`),
+      meta: raw(`<b>Working</b><span>${agent.since ? elapsed(agent.since, state.now) : ""}</span>`) });
   }).join("");
-  return section({ title: "Agents", count: state.agents.length, look: "rule", actions: '<span class="grow"></span><span class="muted">last file or command</span>', body: rows, data: { "data-agents": "" } });
+  return section({ title: "Agents", count: state.agents.length, look: "rule", body: rows, data: { "data-agents": "" } });
 }
 
 /** "Idle slot: #<id> is ready" per free builder slot of this clone's mode (#376, planner.js idleLines) */

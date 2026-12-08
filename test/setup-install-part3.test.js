@@ -23,14 +23,14 @@ const VERSION_FILES = ["package.json", ".claude-plugin/plugin.json"];
 
 // ---------- merge in a dev project
 
-/** A shipping project on 0.1.2 (version files on the base, tag v0.1.2 and `tags` on the remote) with PR #1 open */
+/** A shipping project on 0.1.2 (version files on the base, tags v0.1.2, v0.1.2-dev.1 and `tags` on the remote) with PR #1 open */
 function devMerge(t, { channel = "dev", tags = [] } = {}) {
   const p = gating(t, { channel });
   p.env.FAKE_GH_FOLLOW = "1"; // a push to the PR's branch moves the PR's head, as on GitHub
   for (const file of VERSION_FILES) put(p.wt, file, `${JSON.stringify({ name: "shop", version: "0.1.2", description: "kept" }, null, 2)}\n`);
   gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "base: version files");
   p.git("merge", "-q", "--ff-only", "feature/x"); p.git("push", "-q", "origin", "main");
-  for (const tag of ["v0.1.2", ...tags]) p.git("tag", tag);
+  for (const tag of ["v0.1.2", "v0.1.2-dev.1", ...tags]) p.git("tag", tag);
   p.git("push", "-q", "origin", "--tags");
   p.base = p.git("rev-parse", "main").trim();
   p.commit("A/input.txt", "two");
@@ -163,7 +163,7 @@ test("release merge: no bump, no tag; the PR merges at its own head", (t) => {
   assert.equal(read(p.file)[0].state, "MERGED");
   assert.equal(p.tip(), p.prHead, "no commit added to the PR's branch");
   assert.equal(p.tagCalls().length, 0);
-  assert.deepEqual(p.remoteGit("tag", "--list").split("\n"), ["v0.1.2"]);
+  assert.deepEqual(p.remoteGit("tag", "--list").split("\n"), ["v0.1.2", "v0.1.2-dev.1"]);
 });
 
 // ---------- update to a dev tag

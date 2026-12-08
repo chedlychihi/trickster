@@ -50,6 +50,7 @@ const PATHS = {
   checked: '<rect width="18" height="18" x="3" y="3" rx="3"/><path d="m8 12 3 3 5-6"/>',
   moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
   stopc: '<circle cx="12" cy="12" r="10"/><path d="M8 12h8"/>',
+  bulb: '<path d="M12 3a6 6 0 0 0-3 11.25V16.5h6v-2.25A6 6 0 0 0 12 3zM9.75 20.25h4.5"/>',
 };
 const ICON_NAMES = Object.freeze(Object.keys(PATHS));
 /** An inline line icon; an unknown name draws an empty box */
@@ -69,6 +70,8 @@ function ago(iso, now = Date.now()) {
   if (!Number.isFinite(minutes)) return "";
   return minutes < 1 ? "just now" : minutes < 60 ? `${minutes} min ago` : minutes < 1440 ? `${Math.floor(minutes / 60)} h ago` : `${Math.floor(minutes / 1440)} d ago`;
 }
+/** The attributes of a running time or an age: live.js counts the label from `at` itself ("ago", "floor" or rounded minutes) */
+const sinceAttrs = (at, as) => `data-since="${esc(at)}"${as ? ` data-as="${as}"` : ""}`;
 /** 3 d, 5 h, 20 min: how long something took */
 const took = (ms) => (ms >= 1440 * MINUTE ? `${Math.floor(ms / (1440 * MINUTE))} d` : ms >= 60 * MINUTE ? `${Math.floor(ms / (60 * MINUTE))} h` : ms >= MINUTE ? `${Math.floor(ms / MINUTE)} min` : "<1 min");
 const pad = (n) => String(n).padStart(2, "0");
@@ -101,4 +104,4 @@ const { shortTitle } = require("../story/text"); // moved to story/text.js (#698
 
 const part = (id, body) => `<div data-part="${esc(id)}">${body}</div>`;
 
-module.exports = { esc, icon, ICON_NAMES, colourOf, ago, took, day, pad, dayLabel, laneTime, checkOf, githubPrUrl, plural, shortTitle, briefOf, part };
+module.exports = { esc, icon, ICON_NAMES, colourOf, ago, sinceAttrs, took, day, pad, dayLabel, laneTime, checkOf, githubPrUrl, plural, shortTitle, briefOf, part };

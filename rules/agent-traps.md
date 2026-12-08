@@ -10,7 +10,7 @@ project keeps its own traps in an override of this rule (`trickster doctor` list
   Write tool as a .js file and run it (hook shell-traps refuses the inline form).
 - `sleep` (blocked): a foreground sleep is refused: start the command in the background and wait for its notice, or
   poll a condition (until <check>; do sleep 2; done) with a monitor.
-- `python` (blocked): no python REPL or heredoc (hook no-python): `node -e` for a one-liner, or a script file.
+- `python` (blocked): no python REPL, stdin, heredoc or `-c` (hook no-python): `-m` or a script file; `node -e` for a one-liner.
 - `reset-hard` (prompts): `git reset --hard origin/<b>` stops on a permission prompt in auto mode: bring the branch up
   to date with `git merge origin/<b>` (hook shell-traps prints this).
 - `scratch-merge` (prompts): a scratch merge (`git merge --no-commit`) to review a branch stops on a permission prompt:

@@ -84,7 +84,7 @@ test("lint: the five labels of the fixture are the labels PROBE_LABELS holds, in
 
 test("marks: lintFile accepts spec, spec v2 and spec v3 and refuses spec v1, spec v99, spec v03 and no mark", () => {
   const { lintFile } = lib("scripts", "checks", "cheap-gates.js");
-  const markerProblems = (mark) => lintFile(FILE, specText(1, { mark })).filter((line) => /marker|mark\b/i.test(line));
+  const markerProblems = (mark) => lintFile(FILE, specText(1, { mark }), { specMarker: true }).filter((line) => /marker|mark\b/i.test(line));
   for (const mark of ["spec", "spec v2", "spec v3"]) assert.deepEqual(markerProblems(mark), [], mark);
   for (const mark of ["spec v1", "spec v99", "spec v03", null]) assert.equal(markerProblems(mark).length, 1, String(mark));
 });

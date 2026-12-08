@@ -57,7 +57,7 @@ test("merge error: GitHub refuses a PR: the train stops naming it, nothing after
   assert.deepEqual(p.states(), { 1: "OPEN", 2: "OPEN" }, say(run));
   assert.ok(say(run).split(/\r?\n/).some((line) => /merge conflicts/.test(line) && /#1\b/.test(line)), `the stop line names PR #1:\n${say(run)}`);
   assert.equal(p.remoteGit("rev-parse", "refs/heads/feature/pr2"), p.heads[1], "no Version commit pushed on PR 2's branch");
-  assert.deepEqual(p.remoteGit("for-each-ref", "--format=%(refname)", "refs/tags").split("\n").filter(Boolean), ["refs/tags/v0.1.2"], "no tag");
+  assert.deepEqual(p.remoteGit("for-each-ref", "--format=%(refname)", "refs/tags").split("\n").filter(Boolean), ["refs/tags/v0.1.2", "refs/tags/v0.1.2-dev.1"], "no tag");
   assert.deepEqual(p.left(), { worktrees: [], refs: [] });
   assert.ok(!fs.existsSync(p.lockFile()), "the lock went with the train");
   assert.notDeepEqual(trainRuns(p).map((one) => one.status), ["green"]);
@@ -70,7 +70,7 @@ test("mergeability: GitHub says the PR carrying the Version commit conflicts: th
   assert.equal(p.states()[2], "OPEN", say(run));
   assert.ok(say(run).split(/\r?\n/).some((line) => /conflict/i.test(line) && /#2\b/.test(line)), `the stop line names PR #2:\n${say(run)}`);
   assert.equal(p.remoteGit("rev-parse", "refs/heads/feature/pr2"), p.heads[1], "no Version commit pushed on PR 2's branch");
-  assert.deepEqual(p.remoteGit("for-each-ref", "--format=%(refname)", "refs/tags").split("\n").filter(Boolean), ["refs/tags/v0.1.2"], "no tag");
+  assert.deepEqual(p.remoteGit("for-each-ref", "--format=%(refname)", "refs/tags").split("\n").filter(Boolean), ["refs/tags/v0.1.2", "refs/tags/v0.1.2-dev.1"], "no tag");
 });
 
 test("mergeability UNKNOWN (GitHub computes it lazily): the check asks again until MERGEABLE, then the Version commit is pushed and merged", TIMEOUT, (t) => {
@@ -88,7 +88,7 @@ test("mergeability UNKNOWN until the deadline: refused naming it, the Version co
   assert.equal(p.states()[2], "OPEN", say(run));
   assert.ok(say(run).split(/\r?\n/).some((line) => /UNKNOWN/.test(line) && /#2\b/.test(line)), `the stop line names PR #2 and UNKNOWN:\n${say(run)}`);
   assert.equal(p.remoteGit("rev-parse", "refs/heads/feature/pr2"), p.heads[1], "no Version commit pushed on PR 2's branch");
-  assert.deepEqual(p.remoteGit("for-each-ref", "--format=%(refname)", "refs/tags").split("\n").filter(Boolean), ["refs/tags/v0.1.2"], "no tag");
+  assert.deepEqual(p.remoteGit("for-each-ref", "--format=%(refname)", "refs/tags").split("\n").filter(Boolean), ["refs/tags/v0.1.2", "refs/tags/v0.1.2-dev.1"], "no tag");
 });
 
 test("single dev merge (trickster merge <pr>): a branch behind the base is merged up to date before its Version commit and merges", TIMEOUT, (t) => {

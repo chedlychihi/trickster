@@ -134,7 +134,7 @@ function devMerge(t, claudeOptions = {}, { gate = {}, base = {}, ...extra } = {}
   for (const [file, text] of Object.entries(base)) put(p.wt, file, text);
   gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "base: version files and settings");
   p.git("merge", "-q", "--ff-only", "feature/x"); p.git("push", "-q", "-u", "origin", "main");
-  p.git("tag", `v${BEFORE}`); p.git("push", "-q", "origin", "--tags");
+  p.git("tag", `v${BEFORE}`); p.git("tag", `v${BEFORE}-dev.1`); p.git("push", "-q", "origin", "--tags");
   p.commit("A/input.txt", "two");
   p.publish();
   p.current = setCurrent(p.main, BEFORE);

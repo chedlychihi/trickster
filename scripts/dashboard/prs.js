@@ -6,12 +6,18 @@ const { git, repoOf } = require("../ship/context");
 const { kindOf } = require("../lib/config-ci");
 
 const GITHUB = /^(?:https?:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com(?::\d+)?\/)/i;
-/** owner/repo when origin names github.com, else null */
-function githubRepo(root) {
-  try {
-    const origin = git(root, "config", "--get", "remote.origin.url");
-    return GITHUB.test(origin) ? repoOf(origin) : null;
-  } catch { return null; }
+const repos = new Map();
+/** owner/repo when origin names github.com, else null. A draw takes the first read; only the PR poll reads again (`fresh`) */
+function githubRepo(root, { fresh = false } = {}) {
+  if (fresh || !repos.has(root)) {
+    let repo = null;
+    try {
+      const origin = git(root, "config", "--get", "remote.origin.url");
+      repo = GITHUB.test(origin) ? repoOf(origin) : null;
+    } catch { repo = null; } // no origin
+    repos.set(root, repo);
+  }
+  return repos.get(root);
 }
 
 // needs-you.js's `ok` rule; a check without a final state (a queued or running run, a pending status) is pending
@@ -38,14 +44,15 @@ function createPrs({ root, everyMs = 60000, now = Date.now }) {
     if (reading) return reading;
     readAt = now();
     reading = (async () => {
-      const repo = githubRepo(root);
+      const repo = githubRepo(root, { fresh: true });
       if (!repo) { prs = null; return; }
       let list; // the main checkout's list; unread: undefined, so every red shows red
       try { list = require("../lib/config").loadConfig(root)?.prGate.requiredChecks; } catch { list = undefined; }
       const out = await ghAsync(["pr", "list", "--state", "open", "--json", "number,statusCheckRollup"], { cwd: root, timeout: 10000 });
       let answer = null;
       try { answer = out === null ? null : JSON.parse(out); } catch { /* Not gh's JSON: unknown. */ }
-      prs = Array.isArray(answer) ? answer.map((pr) => ({ number: pr.number, ci: ciOf(pr.statusCheckRollup, { list, repo }) })) : null;
+      const next = Array.isArray(answer) ? answer.map((pr) => ({ number: pr.number, ci: ciOf(pr.statusCheckRollup, { list, repo }) })) : null;
+      if (JSON.stringify(next) !== JSON.stringify(prs)) prs = next; // the same list object means nothing changed: nothing is drawn again
     })().finally(() => { reading = null; });
     return reading;
   }
