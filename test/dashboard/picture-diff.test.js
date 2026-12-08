@@ -59,12 +59,14 @@ function png(width, height, { changed = [], filter = 0, bpp = 3 } = {}) {
 }
 
 /** Writes the two pictures to a fresh folder and runs `trickster shot --diff built.png target.png` */
-function diff(t, built, target) {
+function diff(t, built, target, args = ["built.png", "target.png"]) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster diff é ü "));
   t.after(() => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
   if (built) fs.writeFileSync(path.join(dir, "built.png"), built);
   if (target) fs.writeFileSync(path.join(dir, "target.png"), target);
-  const run = spawnSync(process.execPath, [BIN, "shot", "--diff", "built.png", "target.png"], { cwd: dir, encoding: "utf8", windowsHide: true, timeout: 60000 });
+  // a missing TRICKSTER_BROWSER means "no browser": without --diff, `shot` would otherwise start the installed one
+  const env = { ...process.env, TRICKSTER_BROWSER: path.join(dir, "no-browser.js") };
+  const run = spawnSync(process.execPath, [BIN, "shot", "--diff", ...args], { cwd: dir, env, encoding: "utf8", windowsHide: true, timeout: 60000 });
   return { ...run, files: fs.readdirSync(dir).sort() };
 }
 
@@ -137,8 +139,8 @@ test("refuses by name, with no crash,", async (t) => {
   });
 });
 
-test("refuses --diff with one picture and prints its usage", () => {
-  const run = spawnSync(process.execPath, [BIN, "shot", "--diff", "one.png"], { encoding: "utf8", windowsHide: true, timeout: 60000 });
+test("refuses --diff with one picture and prints its usage", (t) => {
+  const run = diff(t, null, null, ["one.png"]);
   assert.equal(run.status, 1);
   assert.match(run.stderr, /trickster shot --diff <built\.png> <target\.png>/);
 });
