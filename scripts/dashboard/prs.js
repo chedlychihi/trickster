@@ -14,7 +14,7 @@ function githubRepo(root) {
     try {
       const origin = git(root, "config", "--get", "remote.origin.url");
       repo = GITHUB.test(origin) ? repoOf(origin) : null;
-    } catch { /* No origin. */ }
+    } catch { repo = null; } // no origin
     repos.set(root, repo);
   }
   return repos.get(root);
