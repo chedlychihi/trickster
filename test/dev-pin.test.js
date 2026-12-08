@@ -228,6 +228,12 @@ test("setup on a release version writes no channel", { timeout: 120000 }, (t) =>
   assert.equal(Object.hasOwn(configOf(p), "channel"), false);
 });
 
+test("a re-run of setup on a dev version writes the dev channel into a config that holds none", { timeout: 120000 }, (t) => {
+  const p = project(t, { config: JSON.stringify({ version: 3, trickster: "9.0.0-dev.1" }) });
+  setupWith(p, packageAt(temp(t), "9.0.0-dev.1"));
+  assert.deepEqual([configOf(p).channel, configOf(p).trickster], ["dev", "dev"]);
+});
+
 test("a re-run of setup keeps the channel the config holds, whatever the plugin's version", { timeout: 120000 }, (t) => {
   for (const [version, channel] of [["9.0.0-dev.1", "release"], ["9.0.0", "dev"]]) {
     const p = project(t, { config: JSON.stringify({ version: 3, trickster: channel === "dev" ? "dev" : "9.0.0", channel }) });
