@@ -67,3 +67,50 @@ test("merge: the story comes from the PR link or branch; a title naming another 
   openPr(p, { title: "a-1: Branch story" });
   assert.equal(p.run("merge", ["1"]).status, 0);
 });
+
+// #671 (docs/specs/merge-base-holes.md): merge counts tests-first again at the PR head, and merges into base or live only
+/** A fix story on feature/x whose tests-written fact names `commit` */
+function fixStory(p, commit) {
+  const store = require("../scripts/story/store").openStore(p.wt);
+  store.change((list) => require("../scripts/story/stories").addStory(list, { title: "Gate fix", kind: "fix", branch: "feature/x" }, { kinds: store.kinds }));
+  store.record({ story: "1", kind: "tests-written", by: "test-writer", data: { branch: "feature/x", commit, failing: 1 } });
+}
+const refusedUnmerged = (p, run, why) => {
+  assert.equal(run.status, 1, run.stdout + run.stderr); assert.match(run.stderr, why);
+  assert.equal(read(p.file)[0].state, "OPEN", "nothing merged");
+};
+
+test("merge: code committed before its tests is refused though a tests-written fact exists", { timeout: 300000 }, (t) => {
+  const p = shipping(t);
+  p.commit("src/gate.js", "module.exports = 1;\n", "code first");
+  fixStory(p, p.commit("test/gate.test.js", "// gate\n", "Tests first: gate (failing)"));
+  openPr(p);
+  refusedUnmerged(p, p.run("merge", ["1"]), /Tests first/);
+});
+
+test("merge: tests-first is read at the PR head, not the local branch that still holds the fact's commit", { timeout: 300000 }, (t) => {
+  const p = shipping(t);
+  const tests = p.commit("test/gate.test.js", "// gate\n", "Tests first: gate (failing)");
+  fixStory(p, tests);
+  gitIn(p.wt, "reset", "-q", "--hard", "HEAD~1");
+  p.commit("src/gate.js", "module.exports = 1;\n", "code, no tests");
+  openPr(p);
+  gitIn(p.wt, "update-ref", "refs/heads/feature/x", tests);
+  refusedUnmerged(p, p.run("merge", ["1"]), /Tests first/);
+});
+
+test("merge: a PR into a branch that is neither base nor live is refused; into the live branch it merges", { timeout: 300000 }, (t) => {
+  const p = shipping(t, { branches: { base: "main", live: "release" } });
+  p.git("push", "-q", "origin", "main:release");
+  // `other` and the checkout merge runs in both call `other` the base and live branch
+  const forged = (dir) => put(dir, "trickster.config.json", JSON.stringify({ ...read(path.join(dir, "trickster.config.json")), branches: { base: "other", live: "other" } }));
+  p.git("switch", "-q", "-c", "other"); forged(p.main); p.git("commit", "-qam", "other's own config"); p.git("push", "-q", "origin", "other"); p.git("switch", "-q", "main");
+  p.commit("A/input.txt", "two"); openPr(p);
+  forged(p.wt);
+  const into = (base) => put(p.dir, "github.json", JSON.stringify([{ ...read(p.file)[0], baseRefName: base }]));
+  into("other");
+  refusedUnmerged(p, p.run("merge", ["1"]), /\bother\b/);
+  into("release");
+  const run = p.run("merge", ["1"]);
+  assert.equal(run.status, 0, run.stdout + run.stderr); assert.equal(read(p.file)[0].state, "MERGED");
+});
