@@ -193,6 +193,19 @@ test("Stop: a check whose process is gone is marked stopped by the route: 200 { 
   assert.equal(fs.existsSync(stopFile(where, "4300-gone")), false);
 });
 
+test("Stop: a check whose pid was reused by a later process is marked stopped: 200 { gone: true }, no request left", { skip: !["win32", "linux"].includes(process.platform) }, async (t) => {
+  const where = board3(t, { withRuns: false });
+  const dashboard = await serve(t, where.main);
+  const dayAgo = new Date(Date.now() - 24 * 3600000);
+  where.record("4350-reused", { at: dayAgo.toISOString(), pid: fakeCheck(t).pid, lanes: [{ name: "unit", status: "running" }] });
+  fs.utimesSync(path.join(where.records(), "4350-reused.json"), dayAgo, dayAgo);
+  const answer = await post(dashboard, "/api/checks/4350-reused/stop", {});
+  assert.equal(answer.status, 200, answer.body);
+  assert.equal(json(answer).gone, true);
+  assert.deepEqual(lanesOf(where, "4350-reused"), ["stopped"]);
+  assert.equal(fs.existsSync(stopFile(where, "4350-reused")), false);
+});
+
 test("every POST route: no token, a foreign Host or Origin is 403, a non-JSON body 415, 17 KiB is 413; nothing written", async (t) => {
   const where = board3(t, { withRuns: false });
   const dashboard = await serve(t, where.main);
