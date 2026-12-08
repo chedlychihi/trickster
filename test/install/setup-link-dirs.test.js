@@ -42,7 +42,7 @@ test("detect proposes an ignored folder a lane command names, with either slash,
   for (const file of [".tools/bin/check", "env311/Scripts/python.exe", ".trickster/pkg/run.js", "cache/a"]) put(p.main, file);
   put(p.main, "trickster.config.json", minimalConfig({ lanes: [
     { name: "tools", command: ".tools/bin/check --all", files: ["**"] },
-    { name: "py", command: "env311\Scripts\python -m pytest", files: ["**"] },
+    { name: "py", command: "env311\\Scripts\\python -m pytest", files: ["**"] },
     { name: "state", command: "node .trickster/pkg/run.js", files: ["**"] },
   ] }));
   assert.deepEqual(proposed(p), [".tools", "env311"]);

@@ -71,4 +71,4 @@ async function withBase(ctx, base, run, { commit, prefix = PREFIX, config = ctx.
   }
 }
 
-module.exports = { withBase };
+module.exports = { withBase, linkNames };
