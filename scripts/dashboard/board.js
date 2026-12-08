@@ -80,7 +80,7 @@ function boardParts(state, registry, search = state.query) {
   const hold = selected.filter((item) => item.stage === "hold");
   parts["col-hold"] = part("col-hold", `<details class="hold-line"${query.col === "hold" ? " open" : ""}><summary>On hold · <a href="${href(query, "col", "hold")}">${hold.length}</a></summary>${hold.map((item) => draw(item, true)).join("")}</details>`);
   members["col-hold"] = hold.map((item) => item.id);
-  members["col-inbox"] = state.list.items.filter((item) => item.stage === "inbox").map((item) => item.id);
+  members["col-inbox"] = [queued.map((item) => item.id), queued.filter(inbox.stale).length];
   parts.head = boardHead(state, registry, query);
   parts["head-bare"] = boardHead(state, registry, {}, true);
   parts.inflight = bandPart(state);
