@@ -170,6 +170,9 @@ test("25. hostile PR text reaches only the train body, in a code span on the mem
   assert.match(bullets[1], /EVIL.*--delete.*@everyone.*Closes #99/, "what changed, on one line");
   assert.doesNotMatch(text.replace(/`[^`\n]*`/g, ""), /EVIL|@everyone|Closes|delete/, `the PR title stays inside a code span:\n${text}`);
   assert.doesNotMatch(text, /\u202e|BODYTEXT|feature\//, "no invisible mark, PR body or branch name");
+  const [land] = p.mergeCalls(), arg = (name) => land[land.indexOf(name) + 1];
+  assert.equal(arg("--subject"), `Merge pull request #3 from ${p.trainPushes()[0].ref.slice("refs/heads/".length)}`, "fixed text, whatever the repo's merge message setting");
+  assert.equal(arg("--body"), "Merge train: PR #1, #2", "no story or PR title reaches the merge commit");
   assert.ok(p.comments().every((one) => !/EVIL/.test(one.body)));
 });
 

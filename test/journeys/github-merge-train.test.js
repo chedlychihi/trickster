@@ -112,7 +112,7 @@ test("25a. the train PR is named after its first 2 members plus `+N more`, with 
   const bullets = body.split("\n").filter((line) => line.startsWith("- "));
   assert.equal(bullets.length, 4, body);
   bullets.forEach((line, at) => {
-    assert.ok(line.startsWith(`- #${at + 1} `), `bullet ${at + 1} starts with its story: ${line}`);
+    assert.ok(line.startsWith(`- story ${at + 1} `), `bullet ${at + 1} starts with its story: ${line}`);
     for (const part of [stories[at], changes[at], `PR #${at + 1}`])assert.ok(line.includes(part), `bullet ${at + 1} names ${part}: ${line}`);
   });
 });
