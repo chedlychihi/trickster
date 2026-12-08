@@ -1,6 +1,6 @@
 // The Board (docs/specs/board-redesign.md "Board", board-redesign-part2.md; targets: the story pictures on #342): the head part (stage
-// cells, filters, Display), the In flight band (runs and agents), then the board over the full width (Flat by default: columns and slim
-// strips for empty stages; By main story with ?group=main: the lanes with their label column), Waiting first use (only with a story),
+// cells, filters, Display), the In flight band (runs and agents), then the board over the full width (Flat by default: a column per stage, slim
+// boxes for empty ones; By main story with ?group=main: the lanes with their label column), Waiting first use (only with a story),
 // Done, On hold, After merge and the Inbox drawer. The goal rail (the sidebar of the Board, goal.js) is drawn by shell.js.
 // The header (three zones, the needs-you popover) is the shell's (topbar.js). Every story text is escaped.
 // Tests: test/board-redesign*.test.js, test/phase6-dashboard.test.js.
@@ -62,7 +62,11 @@ function boardParts(state, registry, search = state.query) {
   const draw = (item, flat = !grouped) => card(item, context, { flat, needs: needIds.has(item.id), merge: where(item) === "merge" });
   const inLane = (item) => grouped && columns.some((stage) => where(item) === stage.id);
   const parts = Object.fromEntries(state.list.items.filter((item) => item.level !== "main").map((item) => [`card-${item.id}`, draw(item, !inLane(item))])), members = {};
-  const flat = flatBoard(state, columns, active, where, (item) => parts[`card-${item.id}`]);
+  const inbox = inboxOf(state), stageOf = (id) => registry.stages.find((stage) => stage.id === id);
+  const queued = inbox.rows.filter((item) => item.level !== "main" && predicate(item) && (!col || col === "inbox"));
+  const flat = flatBoard(state, columns, active, where, (item) => parts[`card-${item.id}`], {
+    inbox: { stage: stageOf("inbox"), cards: queued, stale: queued.filter(inbox.stale).length },
+    done: { stage: stageOf("done"), count: selected.filter((item) => where(item) === "done").length } });
   Object.assign(parts, flat.parts);
   for (const stage of columns) members[`col-${stage.id}`] = active.filter((item) => where(item) === stage.id).map((item) => item.id);
   parts["board-cols"] = flat.html;
@@ -77,7 +81,6 @@ function boardParts(state, registry, search = state.query) {
   parts["col-hold"] = part("col-hold", `<details class="hold-line"${query.col === "hold" ? " open" : ""}><summary>On hold · <a href="${href(query, "col", "hold")}">${hold.length}</a></summary>${hold.map((item) => draw(item, true)).join("")}</details>`);
   members["col-hold"] = hold.map((item) => item.id);
   members["col-inbox"] = state.list.items.filter((item) => item.stage === "inbox").map((item) => item.id);
-  parts["col-inbox"] = part("col-inbox", "");
   parts.head = boardHead(state, registry, query);
   parts["head-bare"] = boardHead(state, registry, {}, true);
   parts.inflight = bandPart(state);

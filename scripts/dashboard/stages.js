@@ -11,6 +11,8 @@ const STAGE_MARKS = Object.freeze(Object.fromEntries(Object.entries(values).map(
 const EXTENSION = Object.freeze({ colour: "#38bdf8", glyph: "◍", soft: "#16303d", ink: "#8fd3f5" });
 const known = (stage) => typeof stage === "string" && Object.hasOwn(STAGE_MARKS, stage);
 const stageMark = (stage) => known(stage) ? STAGE_MARKS[stage] : EXTENSION;
+/** A stage a component may draw: a core one by id, or the registry's extension stage */
+const drawable = (stage) => Boolean(stage) && (stage.extension === true || known(stage.id));
 // Only a known id reaches the CSS variable name; colourOf keeps returning the core hex value.
 const stageColour = (stage) => known(stage) ? `var(--stage-${stage})` : EXTENSION.colour;
 
@@ -30,4 +32,4 @@ function stageGlyph(stage) {
   return `<svg class="stage-glyph" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">\n${body}</svg>`;
 }
 
-module.exports = { STAGE_MARKS, stageMark, stageColour, stageGlyph };
+module.exports = { STAGE_MARKS, stageMark, stageColour, stageGlyph, drawable };

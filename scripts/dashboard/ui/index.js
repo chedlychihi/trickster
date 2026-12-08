@@ -9,3 +9,7 @@ module.exports = { ...require("./dot"), ...require("./id-pill"), ...require("./p
 
 // part 10: the modal shell and the inline form
 Object.assign(module.exports, require("./dialog"), require("./form"));
+
+// part 9: the stage row's column and the stage graph
+const { stageGraph, LOOKS: GRAPH_LOOKS } = require("./stage-graph");
+Object.assign(module.exports, require("./column"), { stageGraph, GRAPH_LOOKS });

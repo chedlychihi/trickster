@@ -13,11 +13,11 @@ test("filters: each key filters what its list says; the never-filtered blocks st
   const dashboard = await serve(t, board3(t).main);
   const whole = await get(dashboard);
   const ids = async (query) => sorted(cardIds(await get(dashboard, query)));
-  assert.deepEqual(sorted(cardIds(whole)), [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
-  assert.deepEqual(await ids("?who=mine"), [8, 9, 11, 13]);
+  assert.deepEqual(sorted(cardIds(whole)), [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 22, 24, 25, 26]); // #406 part 9: the Inbox is a column
+  assert.deepEqual(await ids("?who=mine"), [8, 9, 11, 13, 22, 24, 25, 26]);
   assert.deepEqual(await ids("?who=codex"), [12]);
   assert.deepEqual(await ids("?main=1"), [4, 5, 11, 13]);
-  assert.deepEqual(await ids("?main=none"), [8, 9, 12, 14]);
+  assert.deepEqual(await ids("?main=none"), [8, 9, 12, 14, 22, 24, 25, 26]);
   assert.deepEqual(await ids("?milestone=v1"), [4, 5, 6]);
   assert.deepEqual(await ids("?needs=1"), [8, 9, 11]);
   assert.deepEqual(await ids("?col=todo"), [4, 10, 11, 13]);

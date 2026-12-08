@@ -200,18 +200,18 @@ test("GitHub PR read (3): off github.com the Sub-stories and rolled-up PR dots a
   }
 });
 
-test("lane head (5): one bar segment per story of the lane, with its stage colour class", async (t) => {
+test("lane head (5): one bar segment per story of the lane, with its stage", async (t) => {
   const where = board3(t);
   const page = await get(await serve(t, where.main), "/?group=main"); // By main story is a Display option (#342)
   const lane = first(page, '<section\\b[^>]*\\bdata-lane="1"', "section");
-  const bar = first(lane, '<span\\b[^>]*\\blane-bar\\b', "span");
+  const bar = first(lane, '<span\\b[^>]*\\sdata-parts-track\\b', "span");
   const segments = [...bar.matchAll(/<i\b[^>]*>/g)].map(([tag]) => tag);
   const items = where.store.read().items;
   const ids = segments.map((tag) => Number(/#(\d+)/.exec(attr(tag + "</i>", "title") || "")?.[1]));
   assert.deepEqual([...ids].sort((a, b) => a - b), [4, 5, 11, 13, 16], "one segment per story");
   for (const [index, tag] of segments.entries()) {
     const stage = items.find((one) => one.id === ids[index]).stage;
-    assert.match(attr(tag + "</i>", "class") || "", new RegExp(`(^|[\\s-])${stage}(\\s|$)`), `#${ids[index]} (${stage}): ${tag}`);
+    assert.equal(attr(tag + "</i>", "data-stage"), stage, `#${ids[index]} (${stage}): ${tag}`);
   }
 });
 

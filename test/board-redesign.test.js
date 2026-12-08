@@ -138,7 +138,7 @@ test("empty columns are slim strips in place with their counts, legend muted; a 
   const where = small(t, { todo: 1, stages: ["building"] });
   const dashboard = await serve(t, where.main);
   const page = await get(dashboard);
-  assert.deepEqual(byAttr(page, "data-empty-strip").map((one) => attr(one, "data-empty-strip")), ["spec", "checks", "look", "merge"]);
+  assert.deepEqual(byAttr(page, "data-empty-strip").map((one) => attr(one, "data-empty-strip")), ["inbox", "spec", "checks", "look", "merge", "done"]);
   for (const one of byAttr(page, "data-empty-strip")) assert.equal(lastNumber(one), 0);
   assert.equal(byAttr(page, "data-col", "spec").length, 0, "no Spec panel");
   assert.ok(byAttr(page, "data-col", "todo").length && byAttr(page, "data-col", "building").length);
