@@ -48,6 +48,19 @@ test("detect proposes an ignored folder a lane command names, with either slash,
   assert.deepEqual(proposed(p), [".tools", "env311"]);
 });
 
+// outputs a lane writes: linked, the gate's worktree would share them with the main checkout. dist/bin is a built CLI
+const OUTPUTS = ["build/app.js", "dist/bin/cli.js", "coverage/lcov.info"];
+const OUTPUT_LANES = ["npm run build", "node --test dist/", "c8 --report-dir coverage npm test"]
+  .map((command, i) => ({ name: `out${i}`, command, files: ["**"] }));
+
+test("detect never proposes a build or report folder a lane names", T, (t) => {
+  const p = nodeApp(t, { scripts: {} });
+  ignore(p.main, "build/", "dist/", "coverage/");
+  for (const file of OUTPUTS) put(p.main, file);
+  put(p.main, "trickster.config.json", minimalConfig({ lanes: OUTPUT_LANES }));
+  assert.deepEqual(proposed(p), []);
+});
+
 test("setup --answers writes devEnv.linkDirs, keeps it when the answer is left out, and keeps the other devEnv keys", T, (t) => {
   const p = nodeApp(t);
   const { answers } = p.detect();
@@ -96,5 +109,11 @@ test("doctor --setup flags the root node_modules a linkDirs list drops, and noth
   // no list: the gate links the root node_modules by default, so nothing is missing
   fs.rmSync(path.join(p.main, ".venv"), { recursive: true, force: true, maxRetries: 5 });
   put(p.main, "trickster.config.json", minimalConfig());
+  assert.deepEqual(p.flags(), []);
+});
+
+test("doctor --setup does not flag a build or report folder a lane names", T, (t) => {
+  const p = configured(t, OUTPUTS, { lanes: OUTPUT_LANES, fallbackLane: "out0" });
+  ignore(p.main, "build/", "dist/", "coverage/");
   assert.deepEqual(p.flags(), []);
 });
