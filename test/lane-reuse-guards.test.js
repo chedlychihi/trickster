@@ -165,7 +165,7 @@ const { run: ciRun } = require("./helpers/ci-clock");
 const { savedGreen } = require("./helpers/saved-green");
 const { secured } = require("./helpers/secured"); // #677: a risky path is strict, it needs a security APPROVED
 const FLOW = "name: other\non: pull_request\njobs:\n  lint:\n    runs-on: ubuntu-latest\n    steps: []\n";
-const fallback = (t, files = {}) => { const p = hosted(t, { files: { ".github/workflows/x.yml": FLOW, ...files }, checks: [ciRun("lint", "pending", { workflow: "other" })] }); secured(p); return p; };
+const fallback = (t, files = {}, config = {}) => { const p = hosted(t, { config, files: { ".github/workflows/x.yml": FLOW, ...files }, checks: [ciRun("lint", "pending", { workflow: "other" })] }); secured(p); return p; };
 const greens = (p) => fs.existsSync(path.join(p.trust, "checks.json")) ? fs.readFileSync(path.join(p.trust, "checks.json"), "utf8") : "";
 
 test("fallback: a lane with a saved green of the same content is reused, not run", T, (t) => {
@@ -179,7 +179,7 @@ test("fallback: a reused green still lets the audit and the lint refuse", T, asy
   const cases = { audit: [{ "test/slow.test.js": "setTimeout(() => {}, 500);\n" }, /literal-delay/],
     lint: [{ "A/big.js": "x\n".repeat(261) }, /A\/big\.js: 261 lines/] };
   for (const [name, [files, line]] of Object.entries(cases)) await t.test(name, T, (t) => {
-    const p = fallback(t, { "A/input.txt": "two", ...files });
+    const p = fallback(t, { "A/input.txt": "two", ...files }, { lint: { maxLines: 260 } }); // #760: the lint is off by default
     savedGreen(p, p.sha, ["A"]);
     refused(p, p.merge(), line);
     assert.deepEqual(p.ran(), ["B"], "A was reused; the forced fallback lane B ran");

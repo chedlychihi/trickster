@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const CONFIG_FILE = "trickster.config.json";
-const FORMAT = 9; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
+const FORMAT = 10; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
 const MODES = ["Light", "Normal", "Turbo", "Away"];
 const { KINDS: STORY_KINDS, coreStage } = require("../story/stages");
 const { KINDS: FACT_KINDS, STORYLESS } = require("../story/facts");
@@ -86,6 +86,7 @@ const SCHEMA = obj({
   runtime: obj({ shortTemp: bool, paths: list(str), protected: list(str), docsMap: { type: "map", values: str }, scanRoots: list(str) }),
   state: obj({ dir: rule(str, isInside, "must be a relative folder inside the main checkout"), retentionDays: int(1) }),
   audit: obj({ longDocsExempt: list(str) }),
+  lint: obj({ maxLines: int(0), specMarker: bool }), // #760, docs/specs/lint-settings.md
   prGate: obj({ localCheck: str, status: str, redLogBytes: int(1), testsFirst: list(prefix), prTemplate: str, requiredChecks: list(str), router: Router.SCHEMA, profiles: Profiles.SCHEMA, ...CI.SCHEMA }),
   devEnv: obj({ start: str, perWorktree: str, worktreeRoot: str, linkDirs: list(str) }),
   dashboard: obj({ port: int(1, 65535), wip: { type: "map", values: int(1, 99) },
@@ -178,6 +179,7 @@ const DEFAULTS = {
   runtime: { shortTemp: false, paths: [], protected: [], docsMap: {}, scanRoots: [] },
   state: { dir: ".trickster", retentionDays: 30 },
   audit: { longDocsExempt: ["CHANGELOG.md"] },
+  lint: { maxLines: 0, specMarker: false }, // 0: no line limit
   prGate: { localCheck: "trickster check", status: "local checks", redLogBytes: 65536, testsFirst: ["feature", "fix"], prTemplate: ".github/pull_request_template.md", requiredChecks: [], router: Router.DEFAULTS, profiles: Profiles.DEFAULTS, ...CI.DEFAULTS },
   devEnv: { start: null, perWorktree: null, worktreeRoot: ".claude/worktrees", linkDirs: [] },
   dashboard: { port: 7777 },

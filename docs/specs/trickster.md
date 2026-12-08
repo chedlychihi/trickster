@@ -341,7 +341,7 @@ Config keys (values and an example: "## Config file"): `trickster` (version pin;
 `fallbackLane` + `releaseRunsAll`, `env` (pass), `ui` (screenshotLane, lookStep, uxReviewer), `runtime` (paths,
 protected, docsMap, scanRoots), `state` (dir, retentionDays), `prGate` (localCheck, status, redLogBytes, testsFirst, prTemplate,
 requiredChecks: optional, added in phase 5b2),
-`devEnv` (start, perWorktree, worktreeRoot, linkDirs), `dashboard` (port), `codex`, `modes`, `playbook`, `tools`,
+`lint` (maxLines, specMarker: [lint-settings](lint-settings.md)), `devEnv` (start, perWorktree, worktreeRoot, linkDirs), `dashboard` (port), `codex`, `modes`, `playbook`, `tools`,
 `extensions` (page, lane, agents, skills, stage, importer, override, kind, fact).
 
 ## Config file

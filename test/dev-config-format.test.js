@@ -35,3 +35,8 @@ test("the window is closed once the pinned copy knows the newest format: one beh
   fs.writeFileSync(path.join(lib, "migrations.js"), "exports.MIGRATIONS = [{ to: 7, config: () => {} }];\n");
   assert.deepStrictEqual(allowed(root, 8), [8, 7]);
 });
+
+test("this repo keeps both lint settings on, once its config is at format 10 (#760)", { timeout: 20000 }, () => {
+  const config = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "trickster.config.json"), "utf8"));
+  if (config.version >= 10) assert.deepStrictEqual(config.lint, { maxLines: 260, specMarker: true });
+});
