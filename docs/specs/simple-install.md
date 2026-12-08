@@ -42,7 +42,8 @@ Changeability: where users land is one branch pointer.
 
 ## Rollout
 
-Merge the docs; release `0.1.4`; real run; the next merge gives `0.1.5-dev.1`.
+Merge the docs; release `0.1.4` right after (`stable` is not on origin before it); the owner adds a GitHub ruleset on
+`stable` (no force-push, no delete); real run; the next merge gives `0.1.5-dev.1`.
 
 ## Contract
 

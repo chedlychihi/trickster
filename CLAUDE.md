@@ -75,7 +75,7 @@ GitHub CI (`trickster-ci`) runs `trickster check` on Ubuntu and Windows on every
 ## Releases
 
 - `package.json` and `.claude-plugin/plugin.json` share one version; bump both.
-- Release: tag `v<version>` on branch `stable`, then one merge on `main` (`docs/specs/simple-install.md`); projects pin it.
+- Release (owner's yes): `check --all` green, version commit on `stable` (never force-pushed or deleted), tag `v<version>`, `git push --atomic`, then one merge on `main` (`docs/specs/simple-install.md`).
 - A change to the config or state format adds a step in `scripts/lib/migrations.js` with its test, and migrates this
   repo's `trickster.config.json` in the same PR (else updates leave main dirty).
 - A config the format allowed that a later check refuses gets a `REPAIRS` step run by every update, with its test.

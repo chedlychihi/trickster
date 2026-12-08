@@ -60,7 +60,7 @@ the ready PRs. Modes (say the word to switch):
 - "Fix: the login form accepts an empty password": a short spec, one failing regression test, then the fix.
 - "Where do things stand?" (or `/trickster:where`): the stories in flight and what needs you; the dashboard shows the
   same.
-- `/trickster:update`: Claude moves the plugin to the newest dev tag and saves the new pinned copy; then
+- `/trickster:update`: Claude moves the plugin to the newest release (dev channel: newest dev tag) and saves the pinned copy; then
   `/reload-plugins`.
 
 ### Help
