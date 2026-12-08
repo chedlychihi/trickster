@@ -251,4 +251,4 @@ findings, CHANGES) applied the same night with the orchestrator's rulings. Tests
 Part 1a built (branch feature/a-698-status-and-tracks): values 1-12. Choices the tests fixed: an extension stage prints
 row 19 whatever the latest fact; `shortTitle` clips a colon head of 41-48 characters to 40; the Merged line sits under
 the phase line; the `State, not instructions:` line is the readers' (part 2); `deadline` is not read (every source is
-local). Parts 1b, 2, 3: not built.
+local). Parts 1b, 2, 3: not built. Part 1b tests first: 1a360c0a.
