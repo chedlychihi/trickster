@@ -8,36 +8,25 @@ dashboard shows every story's stage.
 
 ### Install (Windows, PowerShell)
 
-You need Node 22 or later, git, the GitHub CLI (`gh`), Claude Code, and access to the
-`chedlychihi/trickster` repository. Run steps 1-4 in PowerShell at your project's root (a git repository with a GitHub `origin`).
-Setup proposes test commands for JavaScript/TypeScript and Python; for another language, tell Claude the command.
+You need Node 22 or later, git, Claude Code 2.1.275 or later, and the GitHub CLI signed in (`gh auth login`).
+Your project is a git repository with a GitHub `origin`. Setup proposes test commands for JavaScript/TypeScript and
+Python; for another language, tell Claude the command.
 
-1. Sign git in to GitHub (once per PC; `gh auth status` then shows you logged in):
+1. In PowerShell at your project's root:
    ```powershell
-   gh auth login
-   gh auth setup-git
+   claude plugin install trickster --marketplace chedlychihi/trickster#stable --scope project
    ```
-2. Find the newest dev tag (the first line, for example `refs/tags/v0.1.4-dev.180`):
-   ```powershell
-   git ls-remote --tags --refs --sort=-v:refname https://github.com/chedlychihi/trickster.git "v*-dev.*"
-   ```
-3. Add the marketplace at that tag, for this project only:
-   ```powershell
-   claude plugin marketplace add "chedlychihi/trickster#<newest tag>" --scope project
-   ```
-4. Install the plugin for this project:
-   ```powershell
-   claude plugin install trickster@trickster --scope project
-   ```
-5. Start Claude Code in the project and type `/trickster:setup`. Claude reads the repository and asks about your
+   `#stable` is the latest release. For the newest development code, end with `#main` instead.
+2. Start Claude Code in the project and type `/trickster:setup`. Claude reads the repository and asks about your
    goals: solo or team, live or not, speed or safety first, where checks run (this PC or GitHub CI). It proposes a
-   check profile from the answers, then shows one summary (branches, test commands); nothing is written before your OK. It then writes `trickster.config.json`, saves the
-   pinned copy, installs the git safety hooks (if the project has its own hooks, it asks before chaining them) and asks you to
-   Allow each test command once (and whether to allow trickster's own commands). From a dev tag, it sets the dev channel.
-6. Check it: ask Claude to run `trickster doctor --setup`; every line should be `ok`. Setup offers to put `trickster`
+   check profile from the answers, then shows one summary (branches, test commands); nothing is written before your OK.
+   It then writes `trickster.config.json`, saves the pinned copy, installs the git safety hooks (if the project has its
+   own hooks, it asks before chaining them) and asks you to Allow each test command once (and whether to allow
+   trickster's own commands). From a development version, it sets the dev channel.
+3. Check it: ask Claude to run `trickster doctor --setup`; every line should be `ok`. Setup offers to put `trickster`
    on your own PATH (`trickster setup --shim`) so you can run `trickster doctor` in PowerShell too.
-7. Commit `trickster.config.json`, `.gitignore`, `.claude/settings.json`, `CLAUDE.md` and both playbooks in one PR and merge it on
-   GitHub.
+4. Commit `trickster.config.json`, `.gitignore`, `.claude/settings.json`, `CLAUDE.md` and both playbooks in one PR and
+   merge it on GitHub.
 
 Setup and update create missing team and owner playbooks: commit them; session start and `trickster doctor` name a deleted one with `Playbook missing: <file>: run trickster update` (owner file on the owner's clone only).
 
@@ -71,7 +60,7 @@ the ready PRs. Modes (say the word to switch):
 - "Fix: the login form accepts an empty password": a short spec, one failing regression test, then the fix.
 - "Where do things stand?" (or `/trickster:where`): the stories in flight and what needs you; the dashboard shows the
   same.
-- `/trickster:update`: Claude moves the plugin to the newest dev tag and saves the new pinned copy; then
+- `/trickster:update`: Claude moves the plugin to the newest release (dev channel: newest dev tag) and saves the pinned copy; then
   `/reload-plugins`.
 
 ### Help
