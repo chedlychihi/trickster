@@ -1,12 +1,14 @@
 // `trickster story status [--json] [--no-file] [--since <ISO>]` (docs/specs/status-and-tracks.md part 1a): the plan as one view,
 // built from the story list, the facts, view.json and the running-check files alone (never gh, never a write to the list or the
 // facts), printed and written to <the main checkout's state folder>/status.md. Also `story track …` and
-// `story status need …` (part 1b, tracks.js). Tests: test/journeys/status.test.js, test/status-tracks.test.js.
+// `story status need …` (part 1b, tracks.js) and `story status step …` (part 3, goal-steps.js). Tests:
+// test/journeys/status.test.js, test/status-tracks.test.js, test/status-goal.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { oneLine } = require("./text");
 const { readView } = require("./view");
 const T = require("./tracks");
+const { STEPS } = require("./goal-steps");
 const { statusModel, specStories } = require("./status");
 const { statusText, trackLines } = require("./status-print");
 const { writeText } = require("../lib/artifacts");
@@ -65,12 +67,12 @@ function write(store, { model, text }) {
   return fs.realpathSync.native(file);
 }
 
-const TAKES = ["--name", "--direction", "--before", "--story"];
+const TAKES = ["--name", "--direction", "--before", "--story", "--pr"];
 const SWITCHES = ["--first", "--tracks"];
 /** The words of a `story track` verb that name a story */
 const STORY_WORDS = { add: (at) => at > 0, order: (at, input) => !input.tracks && at > 0, move: (at) => at === 0, remove: (at) => at === 0 };
 
-/** { words, name?, direction?, before?, story?, first?, tracks? } or { error } */
+/** { words, name?, direction?, before?, story?, pr?, first?, tracks? } or { error } */
 function inputOf(args) {
   const input = { words: [] };
   for (let at = 0; at < args.length; at++) {
@@ -84,7 +86,7 @@ function inputOf(args) {
   return input;
 }
 
-/** `story track <verb>` and `story status need <verb>`: one write, one printed line */
+/** `story track <verb>` and `story status need|step <verb>`: one write, one printed line */
 function change(label, verbs, [verb, ...rest], { store, out, err, local }) {
   const fail = (error) => { err(`trickster story ${label}: ${error}`); return 1; };
   if (!Object.hasOwn(verbs, verb || "")) return fail(`one of ${Object.keys(verbs).join(", ")}`);
@@ -93,7 +95,8 @@ function change(label, verbs, [verb, ...rest], { store, out, err, local }) {
   const bad = [];
   const number = (ref) => { const found = local(ref); if (found.error) bad.push(found.error); return found.id; };
   if (verbs === T.VERBS) input.words = input.words.map((word, at) => (STORY_WORDS[verb]?.(at, input) ? number(word) : word));
-  for (const key of ["before", "story"]) if (input[key] !== undefined) input[key] = number(input[key]);
+  // a step's --before is a step number, not a story
+  for (const key of verbs === STEPS ? ["story"] : ["before", "story"]) if (input[key] !== undefined) input[key] = number(input[key]);
   if (bad.length) return fail(bad[0]);
   const done = T.write(store, (plan, list) => verbs[verb]({ ...input, now: store.now() }, plan, list));
   if (done.error) return fail(done.error);
@@ -105,6 +108,7 @@ function run(command, args, context) {
   const { store, out, err } = context;
   if (command === "track" && args[0] !== "list") return change("track", T.VERBS, args, context);
   if (command === "status" && args[0] === "need") return change("status need", T.NEEDS, args.slice(1), context);
+  if (command === "status" && args[0] === "step") return change("status step", STEPS, args.slice(1), context);
   const at = args.indexOf("--since");
   const since = at < 0 ? null : Date.parse(args[at + 1]);
   if (at >= 0 && !Number.isFinite(since)) { err("trickster story status: --since needs an ISO time"); return 1; }

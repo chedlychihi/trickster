@@ -77,7 +77,8 @@ Part 3: goal steps (needs part 1b).
     A step's state, first match: `done` typed -> `done`; tied to a story -> that story's state of value 5,
     done when `merged` or `ended`; tied to a PR -> from the view alone: `PR #n open`, `merged` (done), `PR
     #n not in the view`; else the typed state, `not started` when none. A typed state on a tied step is
-    refused (`step <n> follows #<id>`). With stored steps for the open batch the table shows them and not
+    refused (`step <n> follows #<id>`). A step's number is stable (never reused: not after drop, clear or a new
+    batch). A tied PR closed without merge shows the word `closed` (not done). With stored steps for the open batch the table shows them and not
     the derived ones (value 9); the heading counts the steps not done. `--json` steps gain `pr`.
 28. Steps of another batch: when `goal.batch` is not the open batch's name (a new `batch set`, `batch
     clear`), the stored steps are not printed and the next plan write drops them. `step add` with no open
@@ -226,4 +227,4 @@ Test files: `test/status-readers.test.js`, `test/status-goal.test.js`.
 
 06-12: written with the main file; spec review 1 applied. Part 2 tests first: c7f91bec; built (#787). Part 3 waits for
 part 1b.
-Part 3 (#799) tests first: e012be4a.
+Part 3 (#799) tests first: e012be4a; built.

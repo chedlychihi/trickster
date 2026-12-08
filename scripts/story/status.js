@@ -8,6 +8,7 @@ const { latestOf, needsLines } = require("./needs-you");
 const { stateOf, IN_FLIGHT_IDS, DONE_IDS } = require("./status-state");
 const { ageMin } = require("./view");
 const { activeOf, cleanTracks } = require("./tracks");
+const { openSteps, stepRow } = require("./goal-steps");
 
 const DAY = 86400000;
 const GOAL_MAX = 120;
@@ -16,9 +17,10 @@ const TAIL_MAX = 30, LINE_MAX = 117;
 
 const TRACK_ROWS = 8;
 
-/** The To do stories a row can print (the batch, the tracks, a listed main story's parts): their spec presence is read */
+/** The To do stories a row can print (the batch, its stored steps, the tracks, a listed main story's parts): their spec presence is read */
 function specStories(list, plan = {}) {
-  const listed = new Set([...(list.batch?.ids || []), ...(plan.unreadable ? [] : activeOf(plan).flatMap((track) => track.stories))]);
+  const listed = new Set([...(list.batch?.ids || []), ...(plan.unreadable ? [] : activeOf(plan).flatMap((track) => track.stories)),
+    ...openSteps(plan, list.batch).map((step) => step.story)]);
   return list.items.filter((item) => ["todo", "spec"].includes(item.stage) && (listed.has(item.id) || listed.has(item.parent)));
 }
 
@@ -43,10 +45,12 @@ function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], spec
   const states = new Map(list.items.map((item) => [item.id, stateFor(item)]));
 
   const batch = list.batch;
-  const steps = (batch?.ids || []).map((id) => list.items.find((item) => item.id === id)).filter(Boolean).map((item, at) => {
+  const stored = openSteps(plan, batch).map((step) => stepRow(step, { states, view }));
+  const derived = (batch?.ids || []).map((id) => list.items.find((item) => item.id === id)).filter(Boolean).map((item, at) => {
     const state = states.get(item.id);
-    return { n: at + 1, text: nameOf(item), state: { id: state.id, text: state.text }, done: DONE_IDS.includes(state.id), story: item.id };
+    return { n: at + 1, text: nameOf(item), state: { id: state.id, text: state.text }, done: DONE_IDS.includes(state.id), story: item.id, pr: null };
   });
+  const steps = stored.length ? stored : derived; // stored steps replace the derived ones (value 27)
   const from = since ?? now - DAY;
   const timeOf = (item) => Date.parse(item.doneAt || mergedAt.get(String(item.id)) || item.resolution?.at);
   const byId = new Map(list.items.map((item) => [item.id, item]));
