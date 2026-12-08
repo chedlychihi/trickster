@@ -13,8 +13,6 @@
 .card-foot .id-pill:not([data-ui]) .stage-glyph{display:none}.card-foot>.ellipsis{order:3;flex:0 1 auto}.card-foot .codex-mark{order:2}.card-foot .agent-chip,.card-foot [data-agent-chip]{order:1}.next-row>.agent-chip,.next-row>[data-agent-chip]{flex:none}
 /* the needs-you popover's groups */
 .need-title{margin:6px 0 2px;font-weight:600}.need-group h4{margin:10px 0 0;font-size:var(--fs-4);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:500}
-/* In flight: the console folds to one line under the graph, the agents sit at the right */
-.flight-body{grid-auto-flow:row dense}.flight-row>.console{grid-column:1/-1}
 /* Group by main (version B): the label column */
 /* narrow screens */
 @media(max-width:1099px){
