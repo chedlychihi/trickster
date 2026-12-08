@@ -12,12 +12,11 @@ You need Node 22 or later, git, the GitHub CLI (`gh`), Claude Code, and access t
 `chedlychihi/trickster` repository. Run steps 1-4 in PowerShell at your project's root (a git repository with a GitHub `origin`).
 Setup proposes test commands for JavaScript/TypeScript and Python; for another language, tell Claude the command.
 
-1. Let git reach the private repository (once per PC):
+1. Let git reach the private repository (once per PC; `gh auth status` then shows you logged in):
    ```powershell
    gh auth login
    gh auth setup-git
    ```
-   `gh auth status` must show you logged in.
 2. Find the newest dev tag (the first line, for example `refs/tags/v0.1.4-dev.180`):
    ```powershell
    git ls-remote --tags --refs --sort=-v:refname https://github.com/chedlychihi/trickster.git "v*-dev.*"
@@ -42,9 +41,8 @@ Setup proposes test commands for JavaScript/TypeScript and Python; for another l
 
 Setup and update create missing team and owner playbooks: commit them; session start and `trickster doctor` name a deleted one with `Playbook missing: <file>: run trickster update` (owner file on the owner's clone only).
 
-To prepare GitHub checks, save the pin with `trickster update`, set `prGate.ci` to `"github"`, then rerun
-`/trickster:setup`. Commit the generated `.github/workflows/trickster-ci.yml` and config. Update also refreshes the
-workflow pin; commit that diff in a PR. Follow [Checks](docs/checks.md) for the remaining hosted-run setup.
+With GitHub CI, setup writes `.github/workflows/trickster-ci.yml`: commit it with the config. Update refreshes its
+pin; commit that diff in a PR. Follow [Checks](docs/checks.md) for the remaining hosted-run setup.
 
 ### How it works
 
