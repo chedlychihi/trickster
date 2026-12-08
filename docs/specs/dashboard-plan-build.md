@@ -1,3 +1,4 @@
+<!-- template: spec v3 -->
 # Dashboard plan: the mock, the build parts, tests and status (story #404)
 
 Part of `docs/specs/dashboard-plan.md` (decisions, behaviour, budgets) and `dashboard-plan-keep.md` (the keep-list).
@@ -187,6 +188,13 @@ browser, the per-route log read for the budgets, a click timed for the 200 ms bu
 click and by Space, a story moved and undone, the server left idle for a minute (the log shows no reads, the times on
 screen still advance), and the pictures through the diff against the targets. Part 5: the Screens page after a green
 UI check, then the same in a fresh repo after `trickster setup`.
+
+## Design probe
+Uncovered: other pages keep today's markup until #405; narrow screens are out (desktop only).
+General form: the `ui/` components and the one state cache; later parts adopt them, none copies markup or adds a cache.
+Wins: each part pays on its own screen now; part 2 regroups ready rows and columns later.
+Cost: one PR per part, affected tests and one review each; the owner looks at screen changes once.
+Changeability: a look change goes in one `ui/` file and `ui.css`; a speed change in the state cache.
 
 ## Status
 
