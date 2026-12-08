@@ -87,4 +87,7 @@ function killIfOurs(pids, root) {
   try { require(path.join(ROOT, "scripts", "codex", "sweep.js")).sweep(root); } catch { /* a later cleanup still runs */ }
 }
 
-module.exports = { ROOT, PIN, HOME, DEV_CHANNEL, minimalConfig, project, saveCopy, copyTree, gitIn, tryGit, bareRemote, killIfOurs };
+/** A CLI run's output without the "not tested on <os>" line bin/trickster.js writes first to stderr off Windows */
+const withoutPlatformNote = (output) => output.replace(/^trickster: not tested on \S+\r?\n/, "");
+
+module.exports = { ROOT, PIN, HOME, DEV_CHANNEL, minimalConfig, project, saveCopy, copyTree, gitIn, tryGit, bareRemote, killIfOurs, withoutPlatformNote };
