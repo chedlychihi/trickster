@@ -7,7 +7,7 @@ const { stageGlyph } = require("./stages");
 const { laneDot, minutes } = require("./run-rows");
 const { parentChip } = require("./board-card");
 const { shownOf, isDone, barOf, progressOf } = require("./sub-bar");
-const { prLink } = require("./ui");
+const { prLink, inlineForm } = require("./ui");
 const { githubRepo } = require("./prs");
 const { checkOf } = require("./html");
 const { childrenOf, groupStage } = require("../story/links");
@@ -41,6 +41,11 @@ function rolledRow(child, state, repo) {
 const picks = (items, label) => items.filter((one) => !one.parent && one.level !== "main" && one.stage !== "inbox")
   .map((one) => `<li data-link-pick="${one.id}" data-updated="${esc(one.updatedAt)}" hidden><button type="button">#${one.id} ${esc(one.title)} <span class="faint">${esc(label(one.stage))}</span></button></li>`).join("");
 
+const subForm = (name, submit, field) => inlineForm({ hidden: true, data: { "data-sub-form": name }, fields: [{ hideLabel: true, ...field }],
+  submit: { label: submit }, cancel: { label: "Cancel", data: { "data-inline-cancel": "" } } });
+const subForms = () => subForm("add", "Add", { label: "Title of the new sub-story", name: "title", maxlength: 120, placeholder: "Title of the new sub-story" })
+  + subForm("link", "Link", { label: "Story to link", name: "filter", placeholder: "A number or a word of the title", data: { "data-link-filter": "" } });
+
 /** The panel's Sub-stories section (decisions 5, 6, 8), on main stories only */
 function subsSection(main, state, label = (stage) => stage) {
   const items = state.list.items, shown = shownOf(childrenOf(items, main.id)), { done, total } = progressOf(shown);
@@ -50,7 +55,7 @@ function subsSection(main, state, label = (stage) => stage) {
   return `<section class="psec" data-subs><h3>Sub-stories · ${done} of ${total} done</h3><span class="linked-bar">${barOf(shown)}</span>`
     + `${shown.map((child) => subRow(child, state, label, repo)).join("") || '<p class="empty">None yet: add one, or link a story that exists.</p>'}`
     + `<div class="row sub-buttons">${buttons}${next ? `<a class="button" href="/story/${next.id}">Open next sub-story</a>` : ""}</div>`
-    + `${buttons ? `<div data-sub-box></div><ul class="link-list" data-link-list hidden>${picks(items, label)}</ul>` : ""}`
+    + `${buttons ? `${subForms()}<ul class="link-list" data-link-list hidden>${picks(items, label)}</ul>` : ""}`
     + `${withPr.length ? `<h3>Their pull requests and checks</h3>${withPr.map((child) => rolledRow(child, state, repo)).join("")}` : ""}</section>`;
 }
 
