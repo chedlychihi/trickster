@@ -91,4 +91,4 @@ async function installGitHooks(root, { chain = false, out = console.log } = {}) 
   return true;
 }
 
-module.exports = { HOOKS, planInstall, installGitHooks, ownHooks };
+module.exports = { shPath, HOOKS, planInstall, installGitHooks, ownHooks };
