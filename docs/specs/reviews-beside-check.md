@@ -203,21 +203,7 @@ Test files: `test/journeys/review-gate.test.js`, `test/journeys/review-release.t
 - `autoShip` at the check's end finds an agent still in the worktree: its skip line lands in the log; ship by hand.
 - No story linked at the check's end, or a crash before `settle`: the verdict fact stands; a later moment settles.
 
-## The head an approval counts at (#730)
-
-Owner decided. An approval counts only at the exact PR head sha: in `merge <pr>` and both merge trains, on every
-review route (the `approved` fact; on the strict route also the security-reviewer's verdict).
-
-1. A head also counts when only these sit on top of the approved sha, one or more in a row: a version-only commit
-   (`versionParent`), or a merge of the base: first parent the previous step, second parent a commit of origin/<base>,
-   tree equal to git's own clean merge of the two. Anything else (a code commit, a merge with edits, a merge of
-   another branch) ends it. A verdict given at the head itself wins over a carried one.
-2. `merge <pr>` refuses a story that has a non-forced `approved` fact when none counts at the head. A story with no
-   `approved` fact merges as before; verdicts held at the head still release it (value 9).
-3. A forced `approved` fact keeps today's meaning: the trains never count it, `merge <pr>` is the owner's accept.
-4. The refusal is one line naming the approved sha, the head, and the reviewer to run on the head.
-
-Test plan: the "#730" tests of `test/review-release-merge.test.js` (`merge <pr>`, strict route, both trains).
+The head an approval counts at: docs/specs/approval-head.md (#730).
 
 ## Known limits
 
@@ -244,4 +230,3 @@ Spec written 06-12 from the owner's decisions (#715, #719); spec review 1 (8 fin
 Tests first: the commit "Tests first: #715 reviews run beside the check (failing)" (rows 1 to 36; the unit tests of `greenAt` are
 not written: its answer shape is not specified). Built: `scripts/hooks/review-settle.js` (`greenAt` answers `{ state: "green" | "none" | "unread", reason }`, `settle`),
 `atStart` without the green, `decideChecks` split out of `finalChecks`, the three moments of value 9, the texts.
-#730 tests first: the commit "Tests first: #730 an approval counts only at the PR head (failing)". Not built.
