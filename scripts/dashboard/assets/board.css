@@ -71,13 +71,13 @@
 .con-line.green{color:var(--green-ink)}.con-line.red{color:var(--red-ink)}.con-line[data-caret]:after{content:"▍";margin-left:2px;animation:board-caret 1s steps(1) infinite}@keyframes board-caret{50%{opacity:0}}
 .board-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:stretch;min-height:170px}.board-grid>*,.board-cols{min-width:0;min-height:0}.board-main,.board-cols>[data-part]{min-height:0}.board-page{min-width:0;max-width:100%}
 .board-main{min-width:0;display:flex;flex-direction:column}.board-main>[data-part=board-cols]{flex:1;display:flex}
-.board-cols{flex:1;display:grid;gap:var(--s3);align-items:stretch}.board-cols>[data-part]{display:flex;min-width:0}
-/* the coloured left edge (owner 08-12): the column's stage colour, in Todo the kind's; needs-you and stalled override it */
-.board-page [data-ui=column] .story.story-card{border-left:3px solid var(--c);margin:0}
+.board-cols{flex:1;display:grid;gap:var(--s3);align-items:stretch;overflow-x:auto}.board-cols>[data-part]{display:flex;min-width:0}
+/* the coloured left edge (owner 08-12), every story card: the column's stage colour (outside a column, On hold's), in Todo the kind's; needs-you and stalled override it */
+.board-page .story.story-card{border-left:3px solid var(--c,var(--stage-hold))}.board-page [data-ui=column] .story.story-card{margin:0}
 .board-page [data-col=todo] .story.story-card{border-left-color:var(--kind)}
 .k-feature{--kind:var(--kind-feature)}.k-docs{--kind:var(--kind-docs)}.k-other{--kind:var(--kind-other)}
-.board-page [data-ui=column] .story.story-card.stalled{border-left-color:var(--amber)}
-.board-page [data-ui=column] .story.story-card.needs-you{border-left-color:var(--you)}
+.board-page .story.story-card.stalled{border-left-color:var(--amber)}
+.board-page .story.story-card.needs-you{border-left-color:var(--you)}
 .rail{display:flex;flex-direction:column;gap:10px;min-width:0}.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-7);padding:8px 10px}
 .panel-head{width:100%;border:0;min-height:28px;text-align:left;font-size:var(--fs-8)}
 .panel-head[aria-expanded=false] .chev{transform:rotate(-90deg)}.panel-head[aria-expanded=true] .fold-sum{display:none}.panel-head[aria-expanded=false]~.panel-body{display:none}
