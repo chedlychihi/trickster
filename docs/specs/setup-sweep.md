@@ -84,4 +84,4 @@ Changeability: a new sweep fact is one field in detect
 
 ## Status
 
-Spec Q&A and spec review done 08-12. Next: tests first, build.
+Spec Q&A and spec review done 08-12. tests first: c5acb9b2. Next: build.
