@@ -50,20 +50,25 @@ Part 2a, `test/import-map.test.js` (rules, lane unit) and `test/journeys/affecte
     `+ <n> more` past 20, and `(plan only: the lanes run in full)`.
 14. Plan only: with the block printed, the lanes that run and their commands equal today's (guard).
 
-Part 2b, rows in `test/journeys/affected-check.test.js` and `test/import-map.test.js`:
+Part 2b, rows in `test/unit/affected-check.test.js` and `test/unit/import-map.test.js`:
 
 1. A6: the narrowed command and `args` equal the head plus the files; an unapproved lane is red before it runs.
 2. A7, `remember`: a narrowed green lane is not saved when it ends; a lane run in full in the same run is.
 3. A7, the final save: the entry holds `narrowed: true`, `complete: false`, `affected`, and only the full lanes.
 4. A7: no status is posted after a narrowed green, by `check --light` or by `ship`; a run in full posts (guard).
-5. A7: the review gate lets the reviewers start on a narrowed green at the head; after a red at that head
-   (`invalidate`) and after `uncertify` it refuses.
+5. A7: a red at the head (`invalidate`) and `uncertify` each clear a narrowed green; a narrowed save keeps the
+   head's full certificate. No review gate row: since #715 the GitHub route never reads `greensOf`.
 6. A7: `findGreens`, `reusable` and the local merge gate do not count a narrowed entry: the lane runs again.
 7. A7: a partial save (`old` path) at the same head keeps `affected`.
 8. G1: `check`, `check --lane`, `check --all` and `check --no-post` run what they run today (guard).
 9. G2: on the local route `affected` runs the selected lanes in full and saves them as today (guard).
 10. `quick` on the GitHub route: no lane, a narrowed entry, the cheap gates and the audit still refuse a bad change.
 11. Race: a file changes while the lanes run: `check source changed while running`, nothing saved (guard).
+12. A2 f: a path joined or resolved from `__dirname` gives its file or folder edge from the file's folder.
+13. A2 e: a nested non-literal `require(a(b(c)))` marks the file `opaque`.
+14. A2 a: `index.js` is resolved before a `.cjs` or `.mjs` beside the folder.
+15. G2: `check --light --no-post` on the GitHub route runs the affected files, saves nothing and posts nothing.
+16. P5: a checkout config that names another base branch on the GitHub route narrows nothing.
 
 Part 3, `test/gates-read-profile-ship.test.js` (lane ship):
 

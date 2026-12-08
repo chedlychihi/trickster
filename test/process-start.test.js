@@ -97,3 +97,43 @@ test("a lock this version writes stores `start`, not `processStart`, so an older
   assert.equal("processStart" in lock, false);
   assert.equal(oldRuleStale(lock, "the exact start an older version queries"), false);
 });
+
+// #753: a check record is running only while its own process lives, not whatever process Windows gave its pid to.
+const CHECKS = path.join(ROOT, "scripts", "lib", "check-runs.js");
+
+/** A record with one running lane, its `at` and its file time both `msAgo` old, read as the dashboard reads it */
+function checkRun(t, pid, msAgo) {
+  const dir = path.dirname(lockFile(t));
+  const file = path.join(dir, "checks", "1-run.json");
+  const at = new Date(Date.now() - msAgo);
+  fs.mkdirSync(path.dirname(file));
+  fs.writeFileSync(file, JSON.stringify({ at: at.toISOString(), pid, lanes: [{ name: "unit", status: "running" }] }));
+  fs.utimesSync(file, at, at);
+  return require(CHECKS).readChecks(dir)[0];
+}
+
+test("a check whose pid now belongs to a process started after the record is not running", { timeout: 30000, skip: platformSkip }, (t) => {
+  const run = checkRun(t, idleChild(t).pid, 24 * 3600000);
+  assert.equal(require(CHECKS).isRunning(run), false);
+});
+
+test("a check whose process started before the record is running", { timeout: 30000 }, (t) => {
+  const run = checkRun(t, idleChild(t).pid, 0);
+  assert.equal(require(CHECKS).isRunning(run), true);
+});
+
+test("a check whose process start cannot be read stays running", { timeout: 30000 }, (t) => {
+  const run = checkRun(t, idleChild(t).pid, 24 * 3600000);
+  const unreadable = () => { throw new Error("the start time cannot be read"); };
+  const stubs = [[childProcess, "execFile"], [childProcess, "execFileSync"], [childProcess, "execSync"], [childProcess, "spawnSync"]]
+    .map(([owner, name]) => [owner, name, owner[name], unreadable]);
+  for (const [owner, name] of [[fs, "readFileSync"], [fs.promises, "readFile"]]) {
+    const real = owner[name];
+    stubs.push([owner, name, real, (file, ...rest) => (String(file).startsWith("/proc/") ? unreadable() : real(file, ...rest))]);
+  }
+  const fresh = () => { delete require.cache[CHECKS]; delete require.cache[MODULE]; };
+  t.after(() => { for (const [owner, name, real] of stubs) owner[name] = real; fresh(); });
+  for (const [owner, name, , stub] of stubs) owner[name] = stub;
+  fresh(); // a module that took its reader at load takes the stub
+  assert.equal(require(CHECKS).isRunning(run), true);
+});
