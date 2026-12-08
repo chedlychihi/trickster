@@ -190,14 +190,14 @@ and `few runs: defaults` (faint). `storyEstimate` once per draw, shared with the
 
 `details[data-technical]` (folded): `pre` of `{ link, stageLog, factsDecided, touchedAt, resolution }` as JSON.
 
-### Edit dialog (`<dialog data-edit>`, 560px, over the Board; the reference's fields minus the panel's own)
+### Edit dialog (`<dialog data-edit>`, 676px, over the Board; layout: `docs/rules/dashboard-look.md` "Edit")
 
-- Title `Edit #<id>`; fields in order: `Title` (input, maxlength 120), `Details` (textarea, 4 rows), `Done when`
-  (textarea, 3 rows, a line each, hint `1-5 lines, each up to 120 characters`; the max from `stories.doneWhenMax`), `Needs you
-  (empty: nothing)` (textarea, 2 rows; its lines kept), `Kind` (select: the registry's kinds), `Size` (select: none, S, M, L), `Milestone` (input
-  with a datalist of the existing ones; empty: none), `Main story` (select: none and each main story `#<id> <name>`
-  with `o/c open`; a full one disabled, `full`: part 3's menu builder), `PR number`, `Branch`.
-- A field a fact decided (the PR) or a card fixed (the kind) is disabled with title `Follows from <fact>` / the
+- Title `Edit #<id>`; fields in order: `Title` (hint `one line`; input, maxlength 120), `Details` (`what and why`;
+  textarea), `Done when` (`one line each`; textarea), `Needs` (`who`, placeholder `nobody`; textarea, its lines
+  kept), `Kind` (select: the registry's kinds), `Size` (select: none, S, M, L), `Milestone` (input with a datalist of
+  the existing ones; empty: none), `Main story` (select: none and each main story `#<id> <name>` with its in-flight
+  count: part 3's menu builder), `PR`, `Branch`.
+- A kind a card fixed is disabled, titled with the
   card's refusal text. No Stage (Move does it), no steps (the panel does), no Delete.
 - `Save` (primary, `Ctrl Enter`), `Cancel` (and `Esc`). The client trims each Done-when line and drops blank ones,
   then sends only the changed fields with `expect`; a refusal
@@ -234,7 +234,7 @@ second story with a Codex card and a running job; a story in To do without Done 
    Codex` with `Start`; `Show prompt` holds the card text.
 11. PR + last check: the state, lane cells, `Log` link; `No check yet`.
 12. Pictures: `Before`, the `label`, `src="/api/pictures/<name>"`, the dialog; `No pictures yet`. Note: both states.
-13. Edit dialog markup: each field with its value, the disabled PR (a fact decided it), the main-story menu's `full`.
+13. Edit dialog markup: each field with its value, the PR with its number, the main-story menu's counts.
 Abuse: a title, needs text, step, log text, note, card text, branch and picture name with `<script>` and `"><b>` come
 back escaped in each section and in the dialog; a `javascript:` URL in details or the log is not a link.
 Rules (unit, `test/dashboard-part4-rules.test.js`): the Next line; a log entry's stage (the tie); the log groups'

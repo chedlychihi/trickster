@@ -206,7 +206,7 @@ test("13. Edit dialog: each field with its value, the PR disabled by its fact, t
   const { page } = await opened(t);
   const dialog = first(page, "<dialog\\b[^>]*data-edit", "dialog");
   const words = text(dialog);
-  const labels = ["Edit #27", "Title", "Details", "Done when", "Needs you (empty: nothing)", "Kind", "Size", "Milestone", "Main story", "PR number", "Branch"];
+  const labels = ["Edit #27", "Title", "Details", "Done when", "Needs", "Kind", "Size", "Milestone", "Main story", "PR", "Branch"];
   const at = labels.map((one) => words.indexOf(one));
   assert.ok(at.every((i) => i >= 0), `labels: ${words.slice(0, 300)}`);
   assert.deepEqual([...at].sort((a, b) => a - b), at);
