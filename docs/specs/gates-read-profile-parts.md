@@ -197,3 +197,14 @@ The rows of every part after 1a: `docs/specs/gates-read-profile-tests.md`.
 
 06-12: specced with the main file; spec review 1 applied (A2 c to e, A7's two save sites, A8's clock, A9's
 example, parts 2a and 2b). Nothing built. Next: part 1a (main file).
+
+07-12: part 2a tests first: `test/unit/import-map.test.js` (commit "Tests first: #677 part 2a, the import map
+(failing)"). Next: part 2a's code.
+
+08-12: part 2a built. Replay of the last ten merged PRs (#279, #277, #273, #274, #272, #271, #267, #270, #268,
+#269): **no-go**. 0 of 10 narrow a lane; planned 2082 of the selected lanes' 2082 files (100 %). Even with a perfect
+map at most 3 (#273, #274, #267) could: the other lanes are full by A5.3 to A5.5. 9 of the 10 are also forced
+`strict` (`local full`), so 2b would not narrow them. The map itself is wide: 337 of the lanes' 350 tests reach
+`bin/trickster.js` and a dynamic require. Scan of 350 test files: 0.48 s, so A3 (the cache) is dropped. Gap in A2 (b):
+`path.join(__dirname, ...)` gives no edge. `ship` prints no block (its profile line is its own). Owner 08-12: build 2b anyway,
+for other projects.

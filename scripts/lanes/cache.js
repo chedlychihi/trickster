@@ -10,6 +10,7 @@ const { CONFIG_FILE } = require("../lib/config");
 const { matches } = require("./plan");
 const { testParts } = require("./approval");
 const { rerunFor } = require("./rerun-record");
+const { MANIFESTS, scan, resolve } = require("./import-map");
 
 function fingerprint(root, lane, again) {
   const source = sourceVersion(root, { again, blankVersion: true, relevant: (file) => shared(file) || matches(file, lane.files || []) });
@@ -56,7 +57,6 @@ function cacheFor(dir, retentionDays) {
 
 const hashOf = (...parts) => parts.reduce((hash, part) => hash.update(String(part)).update("\0"), createHash("sha256")).digest("hex");
 
-const MANIFESTS = new Set(["package.json", ".claude-plugin/plugin.json", "package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock"]);
 // lane tests read the config and the workflows, so an edit to either changes every lane key
 const shared = (file) => MANIFESTS.has(file) || file === CONFIG_FILE || file.startsWith(".github/");
 /** The key of a testParts lane's file entries: its command, node major, package.json and its lock files, test/helpers/** and the lane's non-test files */
@@ -68,21 +68,18 @@ function fileBase(root, lane, parts, pass = [], again) {
     JSON.stringify([...new Set(pass)].sort()), process.platform, process.versions.node.split(".")[0], sourceVersion(root, { relevant, again, blankVersion: true }).fingerprint);
 }
 
-const REQUIRE = /require\(\s*(['"])(\.{1,2}\/[^'"]+)\1\s*\)/g;
-/** A test file's hash: its text and every repository file it requires (relative `require`, transitively) */
+/** A test file's hash: its text and every repository file it requires or imports by a relative literal, transitively */
 function fileHash(root, file) {
   const seen = new Set(), hash = createHash("sha256");
-  const isFile = (one) => { try { return fs.statSync(path.join(root, one)).isFile(); } catch { return false; } };
   const visit = (rel) => {
     if (seen.has(rel)) return;
     seen.add(rel);
     let text;
     try { text = fs.readFileSync(path.join(root, rel), "utf8"); } catch { hash.update(`${rel}\0<missing>\0`); return; }
     hash.update(`${rel}\0`).update(text).update("\0");
-    for (const [, , spec] of text.matchAll(REQUIRE)) {
-      const base = path.posix.normalize(path.posix.join(path.posix.dirname(rel), spec));
-      if (base.startsWith("../")) continue; // outside the repository
-      visit([base, `${base}.js`, `${base}.json`, `${base}/index.js`].find(isFile) || base);
+    for (const spec of scan(text).requires) {
+      const next = resolve(root, rel, spec);
+      if (next) visit(next); // null: outside the repository
     }
   };
   visit(file);

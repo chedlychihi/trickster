@@ -21,6 +21,7 @@ function checkRecord(ctx, plan) {
     return lane;
   };
   const write = () => writeJson(file, { ...record, lanes: record.lanes.map((lane) => clean({ ...lane })) });
+  if (plan.affected) record.affected = plan.affected; // #677 A9: the whole list behind the printed block
   if (ctx.steps) Object.assign(record, { kind: "ship", steps: ctx.steps }), ctx.recordWrite = write; // a ship's steps (ship.js)
   const poll = () => {
     if (controller.signal.aborted || !fs.existsSync(request)) return;
