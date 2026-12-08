@@ -65,10 +65,13 @@ test("each card's id is a copy button", T, async (t) => {
 function card() {
   const env = makeEnv(), { h } = env;
   const pill = h("span", {});
-  const link = h("a", { class: "story-card", "data-story": "6", "data-updated": "2026-01-01" },
+  const link = h("a", { class: "story story-card", href: "/story/6", "data-story": "6", "data-updated": "2026-01-01" },
     h("button", { type: "button", "data-copy-id": "" }, pill), h("b", { class: "card-title", title: 'Search "box" (v2)' }));
-  env.body.append(link);
-  env.load("board-keys.js", "board-actions.js", "board-peek.js");
+  // what client.js looks up as it loads, and the parser its panel read uses
+  env.body.append(link, h("dialog", { "data-palette": "" }), h("input", { "data-palette-input": "" }), h("dialog", { "data-idea": "" }),
+    h("button", { "data-idea-open": "" }), h("button", { "data-idea-cancel": "" }));
+  env.window.DOMParser = class { parseFromString() { return { querySelector: () => null }; } };
+  env.load("client.js", "board-keys.js", "board-actions.js", "board-peek.js"); // the page's order: client.js first
   return { env, click: () => env.dispatch(pill, "click") };
 }
 
@@ -81,6 +84,7 @@ test("a click on a card's id copies '#n (title)', says so and does not open the 
   assert.deepEqual(env.clipboard, ['#6 (Search "box" (v2))']);
   assert.deepEqual(env.toasts.map((one) => one.text), ['Copied #6 (Search "box" (v2))']);
   assert.equal(event.defaultPrevented, true, "the card's link is not followed");
+  assert.deepEqual(env.fetches.map((one) => one.url), [], "no story panel is read");
 });
 
 test("Space on the id button is left to the button, not the card's in-place peek", T, () => {

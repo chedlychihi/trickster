@@ -103,6 +103,19 @@ test("stage counts on the other pages: a cell per Board column; a zero stage is 
   assert.doesNotMatch(startTag(oneByAttr(page, "data-legend", "building"), "<[^>]*data-legend[^>]*>"), /\sdata-(zero|you)\b/);
 });
 
+test("stage counts on the other pages: each cell counts the store's stories and opens its stage; Inbox opens the drawer", { timeout: 120000 }, async (t) => {
+  const run = await truth(t, { github: false }); // no PR read: a story is drawn in its stored stage
+  const page = await run.get("/todo");
+  const items = run.where.store.read().items.filter((one) => one.level !== "main");
+  const snoozed = (one) => one.snoozeUntil && Date.parse(one.snoozeUntil) > Date.now();
+  for (const id of ["inbox", "todo", "spec", "tests", "building", "checks", "look", "merge"]) {
+    const cell = oneByAttr(page, "data-legend", id);
+    assert.equal(Number(/\d+$/.exec(text(cell))?.[0]), items.filter((one) => one.stage === id && !(id === "inbox" && snoozed(one))).length, id);
+    if (id === "inbox") assert.match(startTag(cell, "<[^>]*data-legend[^>]*>"), /\sdata-inbox-open\b/);
+    else assert.match(startTag(cell, "<[^>]*data-legend[^>]*>"), new RegExp(`href="/?\\?stage=${id}"`), id);
+  }
+});
+
 test("empty column: a slim strip in its own place among the columns with its label and 0; no end rail", async (t) => {
   const run = await truth(t);
   run.where.move(7, "building");
