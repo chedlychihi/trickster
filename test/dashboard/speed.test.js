@@ -125,9 +125,9 @@ test("every route logs its status and time in ms to the dashboard log, without t
 
 test("running times and ages are sent with their start time", { timeout: 60000 }, async (t) => {
   const { where, dashboard } = await clocked(t);
-  const since = JSON.parse(fs.readFileSync(path.join(where.dir, "agents-active.json"), "utf8"))[0].since;
   const at = JSON.parse(fs.readFileSync(path.join(where.dir, "checks", "2000-new.json"), "utf8")).at;
-  assert.match((await ask(dashboard, "/api/part/card-3")).body, new RegExp(`<span data-since="${since}">10 min</span>`));
+  const updated = where.store.read().items.find((one) => one.id === 3).updatedAt;
+  assert.match((await ask(dashboard, "/api/part/card-3")).body, new RegExp(`data-card-time data-since="${updated}" data-as="ago">`));
   for (const route of ["/checks", "/runs"]) assert.match((await ask(dashboard, route)).body, new RegExp(`data-since="${at}" data-as="ago">[45] min ago<`), route);
   const added = await ask(dashboard, "/api/stories/1/steps", { method: "POST", origin: `http://127.0.0.1:${dashboard.address().port}`, token: TOKEN, body: { type: "task", text: "Count me", expect: where.store.read().items[0].updatedAt } });
   assert.equal(added.status, 200, json(added).error);

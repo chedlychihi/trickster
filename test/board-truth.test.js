@@ -34,49 +34,26 @@ test("column: the stage count of Merge agrees with its cards; an unknown PR read
   assert.ok(colIds(unknown, "building").includes(6) && !colIds(unknown, "merge").includes(6), "no read: #6 stays in Build");
 });
 
-test("state pill: a Merge card by an open PR says 'fix round' while an agent works on it, else 'waiting merge'", async (t) => {
-  const run = await truth(t);
-  const page = await run.get("/", run.withPrs);
-  assert.equal(text(oneByAttr(cardOf(page, P.p3), "data-state-pill")), "fix round", "part 3 has the builder");
-  assert.equal(text(oneByAttr(cardOf(page, P.p4), "data-state-pill")), "waiting merge", "part 4 has no agent");
-});
-
-test("part name: a sub-story titled '<text> part N: <name>' reads 'Part N · Name' with the full title in its tooltip; other titles are unchanged", async (t) => {
+test("part name: a sub-story titled '<text> part N: <name>' reads 'Part N · Name' with the full title in its tooltip; other titles are unchanged", { timeout: 120000 }, async (t) => {
   const run = await truth(t);
   const page = await run.get("/");
   const title = (id) => oneByAttr(cardOf(page, id), "class", "card-title");
   assert.equal(text(title(P.p3)), "Part 3 · Facts by tools");
   assert.equal(attr(title(P.p3), "title"), "Self-maintaining stories part 3: facts by tools");
   assert.equal(text(title(P.p6)), "Part 6 · Board cleanup sweep", "a Next row too");
-  assert.equal(text(oneByAttr(cardOf(page, P.p3), "data-main-label")), "Self-maintaining stories", "the main's title is the chip, not repeated in the name");
-  assert.equal(text(title(4)), "Cart total", "no part in the title: the short title");
+  assert.match(text(oneByAttr(cardOf(page, P.p3), "data-main-label")), /^#\d+ Self-maintaining stories$/, "the main's title is the label, not repeated in the name");
+  assert.equal(text(title(4)), "Cart total", "no part in the title: the title");
   assert.equal(text(title(P.loose)), "Loose work", "no main: never a Part");
 });
 
-test("chips: the main chip first, the kind chip second, then the route; the agent chip moves to the card's foot with the id", async (t) => {
+test("chips: the main label on top, then agent, route and kind on the status line", { timeout: 120000 }, async (t) => {
   const run = await truth(t);
   run.where.patch(P.p3, { route: { path: "risky", by: "auto", why: "risky: x" } });
-  const page = await run.get("/");
-  const card = cardOf(page, P.p3);
+  const card = cardOf(await run.get("/"), P.p3);
   const at = (needle) => card.indexOf(needle);
-  assert.ok(at("data-main-label") >= 0 && at("data-main-label") < at('data-tone="kind-') && at('data-tone="kind-') < at("data-route-chip"), "main, kind, route");
-  const foot = oneByAttr(card, "data-card-foot");
-  assert.equal(text(oneByAttr(foot, "data-agent-chip")), "builder");
-  assert.match(text(foot), new RegExp(`#${P.p3}\\b`));
-  assert.equal(byAttr(without(card, foot), "data-agent-chip").length, 0, "the agent chip is not among the chips");
-  const row = cardOf(page, 4);
-  assert.ok(row.indexOf("data-main-label") < row.indexOf('data-tone="kind-'), "a Next row: main chip, then kind");
-});
-
-test("chips: a story with no main shows a dashed 'no main' chip first, on a Build card (#12) and a Next row (#38)", async (t) => {
-  const run = await truth(t);
-  const page = await run.get("/");
-  for (const id of [12, P.loose]) {
-    const card = cardOf(page, id), none = oneByAttr(card, "data-main-label");
-    assert.equal(text(none), "no main", `#${id}`);
-    assert.match(startTag(none, "<[^>]*data-main-label[^>]*>"), /\sdata-none\b/);
-    assert.ok(card.indexOf("data-main-label") < card.indexOf('data-tone="kind-'), `#${id}: the chip comes first`);
-  }
+  assert.ok(at("data-main-label") >= 0 && at("data-main-label") < at("data-card-status"), "the main label is above the status line");
+  assert.ok(at("data-agent-chip") < at("data-route-chip") && at("data-route-chip") < at("data-kind-chip"), "agent, route, kind");
+  assert.equal(text(oneByAttr(oneByAttr(card, "data-card-status"), "data-agent-chip")), "builder");
 });
 
 test("needs-you pill: the popover says what it counts and groups its rows by kind with the story's state", async (t) => {

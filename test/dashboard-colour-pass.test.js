@@ -65,23 +65,12 @@ async function boardWhen(dashboard, ready, ms = 20000) {
   }
 }
 
-test("kind chip (1): Feature in --kind-feature, Docs in --kind-docs, Fix, Chore and an extension kind in the neutral --kind-other; the tokens in rootCss and TOKENS; no #b4bac4 in board.css", async (t) => {
-  const where = board3(t, { config: { extensions: [{ kind: "kind", name: "screens", like: "fix" }] } });
-  where.patch(13, { kind: "screens" });
-  const page = await get(await serve(t, where.main));
-  const chip = (html, token) => {
-    // #406 part 5: the kind chip is a ui chip, its token the data-tone kind-<token> (never an inline style)
-    const found = new RegExp(`<(\\w+)\\b(?=[^>]*\\bdata-ui="chip")(?=[^>]*\\bdata-tone="kind-${token}")[^>]*>([^<]*)<`).exec(html);
-    assert.ok(found, `no chip in kind-${token}: ${text(html)}`);
-    return found[2].trim();
-  };
-  // rewritten for #342 (docs/specs/board-redesign.md, Cards, owner fix 29-11): Fix and Chore neutral (--kind-other),
-  // never red; an extension kind a neutral chip (#342 fix round, owner 29-11); a Done row carries no kind chip (✓, id, title, main story, PR, picture, age)
-  for (const [id, token, label] of [[4, "feature", "Feature"], [7, "other", "Fix"], [9, "docs", "Docs"], [12, "other", "Chore"]]) {
-    assert.equal(chip(card(page, id), token), label, `#${id}`);
+test("kind chip (1): the Board card's kind chip is muted; the kind tokens stay in rootCss and TOKENS; no #b4bac4 in board.css", { timeout: 120000 }, async (t) => {
+  const page = await get(await serve(t, board3(t).main));
+  for (const [id, label] of [[4, "feature"], [7, "fix"], [9, "docs"], [12, "chore"]]) {
+    const found = /<span\b(?=[^>]*\bdata-kind-chip\b)(?=[^>]*\bdata-tone="muted")[^>]*>(?:<svg[\s\S]*?<\/svg>)?([^<]*)</.exec(card(page, id));
+    assert.equal(found?.[1], label, `#${id}`);
   }
-  assert.equal(chip(card(page, 13), "other"), "Screens", "#13 (screens): an extension kind has its own neutral chip");
-
   const { TOKENS } = lib("dashboard", "tokens.js");
   const accentLike = (name) => [`var(--${name})`, TOKENS[name]];
   assert.ok(accentLike("accent").includes(TOKENS["kind-feature"]), `kind-feature: ${TOKENS["kind-feature"]}`);

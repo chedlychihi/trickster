@@ -17,12 +17,12 @@ test("card: id pill with its stage and the main story, title, description, then 
   const page = await pageOf(t, where);
 
   const six = card(page, 6);
-  assert.match(text(six), /^#6 #2 Search Search box Search over every product name builder #31 risky feature (just now|\d+ min ago)/);
+  assert.match(text(six), /^#6 #2 Search Search box Search over every product name 0\/1 builder #31 risky feature (just now|\d+ min ago)/);
   assert.equal(attr(oneByAttr(six, "data-ui", "id-pill"), "data-stage"), "building");
   assert.equal(attr(oneByAttr(six, "data-main-label"), "title"), "Search");
   assert.equal(text(oneByAttr(status(page, 6), "data-agent-chip")), "builder");
   assert.equal(attr(oneByAttr(status(page, 6), "data-ui", "pr-link"), "data-status"), "amber");
-  assert.equal(attr(oneByAttr(status(page, 6), "data-route-chip"), "data-icon"), "shield");
+  assert.equal(attr(oneByAttr(status(page, 6), "data-route-chip"), "data-icon"), "risk");
   assert.equal(attr(oneByAttr(status(page, 6), "data-kind-chip"), "data-icon"), "spark");
   const time = oneByAttr(status(page, 6), "data-card-time");
   assert.deepEqual([attr(time, "data-since"), attr(time, "data-as")], [item(where, 6).updatedAt, "ago"]);
