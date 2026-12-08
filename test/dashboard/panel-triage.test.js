@@ -115,12 +115,12 @@ test("the first page holds no drawer and no triage form, and its script and part
   assert.equal((await ask(dashboard, "/api/part/inbox")).status, 404);
 });
 
-test("the header item, the sidebar and the counts strip lead to /#inbox", T, async (t) => {
+test("the sidebar and the counts strip lead to /#inbox", T, async (t) => {
   const { dashboard } = await start(t);
 
   for (const route of ["/", "/todo", "/story/6"]) {
     const openers = byAttr(await get(dashboard, route), "data-inbox-open");
-    assert.ok(openers.length >= 2, route);
+    assert.ok(openers.length >= 1, route);
     for (const one of openers) assert.equal(attr(one, "href"), "/#inbox", `${route}: ${text(one)}`);
   }
   const strip = oneByAttr(await get(dashboard, "/todo"), "data-legend", "inbox");

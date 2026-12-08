@@ -23,7 +23,7 @@
   input.addEventListener("input", filter);
   input.addEventListener("keydown", (event) => { if (event.key === "Enter" && palette.open && shown()[0]) location.href = shown()[0].href; });
   palette.addEventListener("close", () => input.blur()); // a closed box keeps no focus: N and / work again
-  document.querySelector("[data-palette-open]")?.addEventListener("click", openPalette); // no page draws an opener now: Ctrl K and / open it
+  document.querySelector("[data-palette-open]")?.addEventListener("click", openPalette); // the header's search box
 
   // ---------- + Idea: the head's box and the to-do list's form
   const idea = document.querySelector("[data-idea]");
