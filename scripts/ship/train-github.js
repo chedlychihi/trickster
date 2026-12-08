@@ -175,7 +175,9 @@ function land(t, st, made) {
   if (!stillOurs(t, st, { sha: made.base, pr: members[0] })) return;
   gh(["pr", "ready", n, "--repo", repo], { cwd: ctx.root });
   if (!stillOurs(t, st)) return; // the base may move in this window (accepted, step 8); the PR and its checks may not
-  try { gh(["pr", "merge", n, "--repo", repo, "--merge", "--match-head-commit", st.tip], { cwd: ctx.root }); } catch (error) { failure = error; }
+  // fixed commit text: a repo set to take it from the PR would put titles on the base, where `Fix #12` closes and `@name` pings
+  const message = ["--subject", `Merge pull request #${n} from ${st.branch}`, "--body", `Merge train: PR ${T.listOf(members)}`];
+  try { gh(["pr", "merge", n, "--repo", repo, "--merge", "--match-head-commit", st.tip, ...message], { cwd: ctx.root }); } catch (error) { failure = error; }
   let now;
   try { now = view(t, n, "state,mergeCommit"); } catch (error) {
     t.own = null; // unreadable: the file and the branch stay, recover decides

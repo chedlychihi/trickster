@@ -52,7 +52,7 @@ when red), one Version commit, one tag, and Away can merge a group.
    drop: rebuild (3-7, a new branch and PR; the old PR closed and its branch deleted before the new state file is written;
    `pr.headRefOid` lower-cased before `stands`). All members dropped: one line, exit 0. At most 2 rebuilds per run, then exit 1 "base
    keeps moving: run again". No push ever targets an existing `trickster-train/*` ref.
-8. Before `gh pr ready` and again before `gh pr merge` (13): `stillOurs`. Then `gh pr ready <train>`, then `gh pr merge <train> --merge --match-head-commit <tip>`. On any error read the PR again
+8. Before `gh pr ready` and again before `gh pr merge` (13): `stillOurs`. Then `gh pr ready <train>`, then `gh pr merge <train> --merge --match-head-commit <tip> --subject "Merge pull request #<train> from <branch>" --body "Merge train: PR #a, #b"` (fixed commit text under every repo merge message setting, #757). On any error read the PR again
    first: MERGED: go to 9; OPEN or CLOSED: 11, exit 1; unreadable: keep the file and branch, exit 1 (recover decides).
    Fetch base, then `mergedProof` (own module, 5): the merge commit's tree = the tip's (`train.js:169`), every member head
    an ancestor, the merge commit on `origin/<base>` (14), required checks green at head = tip (`decideChecks`, 6). On every path it comes before 9. Any part failing: no tag, no fact, `Needs you: <base> holds an untested merge <sha7>`, branch deleted by lease, exit 1, no split or rebuild.
@@ -83,7 +83,7 @@ when red), one Version commit, one tag, and Away can merge a group.
 ## Train PR title and body (story #757, owner decided 08-12-2026)
 - Title: `Merge train: <story title>, <story title> +N more`: the first 2 members in train order by their story's title,
   `+N more` only when members are left; long titles are cut so the whole title stays within GitHub's 256 characters.
-- Body: one `- ` bullet per member, in train order: the story (`#<id>`), its title, what changed (the member PR's title;
+- Body: one `- ` bullet per member, in train order: the story (`story <id>`: a bare `#<id>` would link a GitHub issue), its title, what changed (the member PR's title;
   its body is never copied), `PR #<n>`.
 - In the body, story and PR titles sit in code spans (no `@` mention, no closing keyword acts), on one line, without
   control or invisible characters (`HIDING`); backticks in them cannot end the span. Passed to `gh` as arguments, as now.
@@ -97,8 +97,8 @@ when red), one Version commit, one tag, and Away can merge a group.
   GitHub then merges a tree no run saw. The tree check detects it after the fact and cannot undo it. The ruleset (read):
   PRs only, no force push, no required check, 0 reviews: trickster is the only enforcer. The owner step closes it.
 - A fork's code never reaches origin; config and workflow changes stay with the local gate (`route`, 4). A branch, PR or
-  state file is touched only after the ownership proof, and a tag or fact only after `mergedProof` (8, 11, 12). No PR text reaches a branch name, title, comment
-  or commit message; the train PR's body takes only each member's PR title, inside a code span (#757); `gh` errors and names print through `clean`.
+  state file is touched only after the ownership proof, and a tag or fact only after `mergedProof` (8, 11, 12). No PR text reaches a branch name, the train PR's title, a comment
+  or a commit message (the merge passes its own, 8); the train PR's body takes only each member's PR title, inside a code span (#757); `gh` errors and names print through `clean`.
 - Away's writes: a train branch and PR per group, closes and deletes of ours, one tag. `settleAtHead` `green: true` (`merge.js:97`) is safe because screening (15) comes first and the train check follows.
 - Owner step (GitHub, once): in the base's ruleset add the `prGate.requiredChecks` `trickster-ci` checks as required status
   checks, and "branches must be up to date before merging". The code works without them and never reads them.

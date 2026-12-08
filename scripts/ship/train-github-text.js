@@ -12,7 +12,7 @@ function trainText(members) {
   const more = members.length - 2;
   return {
     title: `Merge train: ${members.slice(0, 2).map((pr) => short(pr.story?.title)).join(", ")}${more > 0 ? ` +${more} more` : ""}`,
-    body: members.map((pr) => `- #${pr.story?.id} ${code(pr.story?.title)}: ${code(pr.title)} (PR #${pr.number})`).join("\n"),
+    body: members.map((pr) => `- story ${pr.story?.id} ${code(pr.story?.title)}: ${code(pr.title)} (PR #${pr.number})`).join("\n"),
   };
 }
 

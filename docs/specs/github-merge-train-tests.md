@@ -79,7 +79,7 @@ The existing hooks stay (`FAKE_GH_MERGE_REFUSE`, `FAKE_GH_FOREIGN_AFTER`, `FAKE_
 24. J1: a hand-run `merge <train PR>` (head `trickster-train/*`) is refused by `ready`.
 25. J1: a hostile PR title, branch and body (newline, backtick, invisible mark, `@name`, `Closes #99`, `--delete`) give the
     usual branch name, a train title of story titles only, a body holding the PR title only inside a code span on its own
-    bullet, never the PR body or branch, fixed comments (#757).
+    bullet, never the PR body or branch, fixed comments and a fixed merge commit subject and body (#757).
 25a. J1 (#757): 4 members: the title names the first 2 story titles and `+2 more`; the body has one bullet per member.
 25b. J1 (#757): story titles of 120 characters: the train title stays within 256 characters.
 26. J1: a member pushed between `pr list` and `build`: the head `ready` judged is built, or the member leaves at 7;
