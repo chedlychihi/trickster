@@ -177,6 +177,12 @@ test("merge: a diff that cannot be read asks the Look OK", LIMIT, (t) => {
   refusedUnmerged(p, p.run("merge", ["1"]), /Look OK/);
 });
 
+test("merge: a screen path in another letter case than ui.files still needs the Look OK", LIMIT, (t) => {
+  const p = lookProject(t);
+  p.commit("Web/page.html", "<p>new</p>\n"); openPr(p);
+  refusedUnmerged(p, p.run("merge", ["1"]), /Look OK/);
+});
+
 test("merge: with no shim on PATH the Look OK refusal names the command and how to get the shim", LIMIT, (t) => {
   const p = lookProject(t);
   p.commit("web/page.html", "<p>new</p>\n"); openPr(p);
