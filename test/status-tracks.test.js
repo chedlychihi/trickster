@@ -8,7 +8,6 @@ const path = require("node:path");
 const { spawn, spawnSync } = require("node:child_process");
 const { simplify, story, main, ROOT, CLI } = require("./helpers/simplify");
 
-const T = { timeout: 120000 };
 const ago = (days) => new Date(Date.now() - days * 86400000).toISOString();
 const range = (n, from = 1) => Array.from({ length: n }, (_, i) => from + i);
 const track = (id, stories = [], extra = {}) => ({ id, name: id, direction: `Why ${id}`, stories, retiredAt: null, ...extra });
@@ -49,7 +48,7 @@ const section = (text, heading) => {
 const rows = (part) => part.split("\n").filter((line) => /^#\d+ .*\|/.test(line));
 const rowIds = (part) => rows(part).map((line) => line.split(" ")[0]);
 
-test("track add stores the track, notes each story once and moves them from In flight into the track's table; track list prints it", T, (t) => {
+test("track add stores the track, notes each story once and moves them from In flight into the track's table; track list prints it", { timeout: 120000 }, (t) => {
   const p = project(t, [shipped(1), shipped(2), shipped(3)]);
   const added = p.ok("track", "add", "One Gate", "--direction", "One cheap truthful gate", "2", "1");
   assert.equal(added.trim().split("\n").length, 1);
@@ -68,7 +67,7 @@ test("track add stores the track, notes each story once and moves them from In f
   for (const line of listed.split(/\r?\n/).filter(Boolean)) assert.ok(text.includes(line), `track list line not in the view: ${line}`);
 });
 
-test("a refused track write exits 1 and leaves plan.json and the list as they were", T, (t) => {
+test("a refused track write exits 1 and leaves plan.json and the list as they were", { timeout: 120000 }, (t) => {
   const items = [main(10), story(1), story(2, { parent: 10 }), mergedStory(3, 2), ...range(61, 100).map((id) => story(id))];
   const p = project(t, items);
   const base = [track("alpha", [1, 10]), track("beta"), track("old-r1", [], { name: "old", retiredAt: ago(1) })];
@@ -87,7 +86,7 @@ test("a refused track write exits 1 and leaves plan.json and the list as they we
   p.ok("track", "add", "n".repeat(29) + "!".repeat(31), "--direction", "d".repeat(120), "100"); // at the limits: accepted
 });
 
-test("move places a story last, --first or --before another; remove takes it out; each placing leaves one note", T, (t) => {
+test("move places a story last, --first or --before another; remove takes it out; each placing leaves one note", { timeout: 120000 }, (t) => {
   const p = project(t, undefined, [track("alpha", [1, 2]), track("beta", [3])]);
   const moved = p.ok("track", "move", "1", "beta");
   assert.equal(moved.trim().split("\n").length, 1);
@@ -100,7 +99,7 @@ test("move places a story last, --first or --before another; remove takes it out
   assert.deepEqual([p.notes(1), p.notes(2), p.notes(3), p.notes(4)], [1, 1, 1, 1]);
 });
 
-test("set, order and retire change plan.json only: no note, no list write; a rename keeps the id; a retired name is free again", T, (t) => {
+test("set, order and retire change plan.json only: no note, no list write; a rename keeps the id; a retired name is free again", { timeout: 120000 }, (t) => {
   const p = project(t, undefined, [track("alpha", [1, 2]), track("beta", [3])]);
   const stamp = () => [fs.statSync(p.listFile, { bigint: true }).mtimeNs, fs.readFileSync(p.listFile, "utf8")];
   const before = stamp();
@@ -117,7 +116,7 @@ test("set, order and retire change plan.json only: no note, no list write; a ren
   assert.deepEqual(p.active().map((one) => one.id), ["alpha", "beta"]);
 });
 
-test("the 21st retired track drops the oldest; unknown keys of the file are kept", T, (t) => {
+test("the 21st retired track drops the oldest; unknown keys of the file are kept", { timeout: 120000 }, (t) => {
   const old = range(20).map((n) => track(`r${n}-r1`, [], { retiredAt: ago(30 - n) }));
   const p = project(t);
   p.write({ tracks: [...old, track("alpha", [], { colour: "red" })], mine: 7 });
@@ -128,7 +127,7 @@ test("the 21st retired track drops the oldest; unknown keys of the file are kept
   assert.deepEqual([p.plan().mine, gone.find((one) => one.id === "alpha-r1").colour], [7, "red"]);
 });
 
-test("two moves of one story at the same moment leave it in exactly one active track", T, async (t) => {
+test("two moves of one story at the same moment leave it in exactly one active track", { timeout: 120000 }, async (t) => {
   const p = project(t, undefined, [track("alpha", [1]), track("beta"), track("gamma")]);
   const children = [];
   t.after(() => children.forEach((child) => child.kill()));
@@ -145,14 +144,14 @@ test("two moves of one story at the same moment leave it in exactly one active t
   assert.notEqual(holding[0], "alpha");
 });
 
-test("a write while the list's lock is held past the timeout is refused as locked", T, (t) => {
+test("a write while the list's lock is held past the timeout is refused as locked", { timeout: 120000 }, (t) => {
   const p = project(t, undefined, [track("alpha", [1])]);
   const lock = `${p.listFile}.lock`;
   fs.writeFileSync(lock, JSON.stringify({ pid: process.pid, at: new Date().toISOString() }));
   p.denied(["track", "set", "alpha", "--name", "x"], /locked/);
 });
 
-test("the guard refuses a subagent's track and plan-note writes and passes its reads", T, (t) => {
+test("the guard refuses a subagent's track and plan-note writes and passes its reads", { timeout: 120000 }, (t) => {
   const p = project(t);
   const { refusal } = require("../scripts/hooks/fact-guard");
   const writes = ["track add x --direction d", "track set 1 --name x", "track order 1 2 3", "track move 3 1", "track remove 3", "track retire 1", 'status need add "x"', "status need done 1", 'status step add "x"'];
@@ -164,7 +163,7 @@ test("the guard refuses a subagent's track and plan-note writes and passes its r
   assert.equal(hook({}).status, 0);
 });
 
-test("merged-into, removed and dropped stories leave a track at read; order takes the cleaned set and the next write cleans the file", T, (t) => {
+test("merged-into, removed and dropped stories leave a track at read; order takes the cleaned set and the next write cleans the file", { timeout: 120000 }, (t) => {
   const p = project(t, undefined, [track("alpha", [1, 2, 3, 4])]);
   p.ok("merge", "2", "5");
   p.ok("delete", "3");
@@ -175,7 +174,7 @@ test("merged-into, removed and dropped stories leave a track at read; order take
   assert.deepEqual(p.ids(), [["alpha", [5, 1]]]);
 });
 
-test("a plan.json that does not parse is named in Not verified, left as it is, and refuses a write", T, (t) => {
+test("a plan.json that does not parse is named in Not verified, left as it is, and refuses a write", { timeout: 120000 }, (t) => {
   const p = project(t);
   fs.writeFileSync(p.planFile, "{ broken");
   const text = p.status();
@@ -185,14 +184,14 @@ test("a plan.json that does not parse is named in Not verified, left as it is, a
   assert.deepEqual(fs.readdirSync(p.state).filter((name) => name.startsWith("plan.json.")), []);
 });
 
-test("a plan.json of a newer version refuses every write and the view still prints", T, (t) => {
+test("a plan.json of a newer version refuses every write and the view still prints", { timeout: 120000 }, (t) => {
   const p = project(t);
   p.write({ version: 2, tracks: [track("alpha", [1])] });
   for (const args of [["track", "add", "x", "--direction", "d"], ["track", "set", "alpha", "--name", "x"], ["track", "retire", "alpha"], ["track", "move", "2", "alpha"], ["status", "need", "add", "x"]]) p.denied(args, /plan\.json was written by a newer trickster/);
   assert.match(p.status(), /## Needs you/);
 });
 
-test("a main story in a track is one row counting its merged parts, with its first open part's state; a listed part keeps its row", T, (t) => {
+test("a main story in a track is one row counting its merged parts, with its first open part's state; a listed part keeps its row", { timeout: 120000 }, (t) => {
   const p = project(t, [main(10), mergedStory(1, 3, { parent: 10 }), shipped(2, { parent: 10 }), story(3, { parent: 10 })], [track("alpha", [10, 3])]);
   const found = rows(section(p.status(), "## Track 1: alpha"));
   assert.equal(found.length, 2);
@@ -200,7 +199,7 @@ test("a main story in a track is one row counting its merged parts, with its fir
   assert.match(found[1], /^#3 /);
 });
 
-test("a story merged over 24 hours ago folds into `Merged: <n>`; --since before the merge gives its row back", T, (t) => {
+test("a story merged over 24 hours ago folds into `Merged: <n>`; --since before the merge gives its row back", { timeout: 120000 }, (t) => {
   const p = project(t, [mergedStory(1, 2), mergedStory(2, 0), story(3)], [track("alpha", [1, 2, 3])]);
   const part = section(p.status(), "## Track 1: alpha");
   assert.deepEqual(rowIds(part), ["#2", "#3"]);
@@ -209,7 +208,7 @@ test("a story merged over 24 hours ago folds into `Merged: <n>`; --since before 
   assert.deepEqual(rowIds(wide), ["#1", "#2", "#3"]);
 });
 
-test("a track shows 8 rows, in-flight ones kept, and a Later line; a seventh track is one line; --json cuts nothing", T, (t) => {
+test("a track shows 8 rows, in-flight ones kept, and a Later line; a seventh track is one line; --json cuts nothing", { timeout: 120000 }, (t) => {
   const items = [...range(59).map((id) => story(id)), shipped(60), story(61), story(62)];
   const p = project(t, items, [track("alpha", range(60)), ...range(5, 2).map((n) => track(`t${n}`)), track("seventh", [61, 62])]);
   const text = p.status();
@@ -224,7 +223,7 @@ test("a track shows 8 rows, in-flight ones kept, and a Later line; a seventh tra
   assert.equal(new Set([...tracks[0].rows, ...tracks[0].later].map((row) => row.id)).size, 60);
 });
 
-test("notes print last in Needs you, cleaned and naming their story; need done takes one away", T, (t) => {
+test("notes print last in Needs you, cleaned and naming their story; need done takes one away", { timeout: 120000 }, (t) => {
   const p = project(t, [story(1, { needs: "Answer the question" }), story(2)]);
   p.ok("status", "need", "add", `Pick a|b${String.fromCharCode(0x202e)} way`);
   p.ok("status", "need", "add", "Merge by hand", "--story", "2");
@@ -235,7 +234,7 @@ test("notes print last in Needs you, cleaned and naming their story; need done t
   assert.doesNotMatch(needs().join("\n"), /Pick/);
 });
 
-test("a 13th note and a 161-character note are refused", T, (t) => {
+test("a 13th note and a 161-character note are refused", { timeout: 120000 }, (t) => {
   const p = project(t);
   p.write({ needs: range(11).map((n) => ({ n, text: `note ${n}`, story: null, by: "claude", at: ago(0) })) });
   p.denied(["status", "need", "add", "x".repeat(161)]);
@@ -243,7 +242,7 @@ test("a 13th note and a 161-character note are refused", T, (t) => {
   p.denied(["status", "need", "add", "one more"]);
 });
 
-test("a list write that fails after the plan write leaves the track holding the story and no note", T, (t) => {
+test("a list write that fails after the plan write leaves the track holding the story and no note", { timeout: 120000 }, (t) => {
   const p = project(t, undefined, [track("alpha")]);
   const preload = path.join(p.dir, "no list write.js");
   fs.writeFileSync(preload, `const fs = require("node:fs"); const real = fs.renameSync;\nfs.renameSync = (from, to) => { if (require("node:path").basename(String(to)) === "stories.json") throw new Error("list write failed here"); return real(from, to); };\n`);
