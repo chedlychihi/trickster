@@ -183,7 +183,7 @@ test("the return from Away names `story status --since <start>`; that view holds
   assert.match(out, /^- #2 \([^)]*\): check red since \d\d:\d\d$/m);
   assert.match(out, /^- #3 \([^)]*\): 1 proposal/m);
   assert.doesNotMatch(out, /#4 \([^)]*\): check red since/);
-  assert.doesNotMatch(`${context}\n${out}`, /triage|about \d+ min|\bblock\b/i);
+  assert.doesNotMatch(`${context}\n${out}`, /triage|about \d+ min|\bblock\b|open stories/i);
 });
 
 const endedLines = (p) => [p.welcome(), p.hook("guided-collab", { hook_event_name: "UserPromptSubmit", prompt: "ok" })]
