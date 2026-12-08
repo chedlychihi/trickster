@@ -61,6 +61,8 @@ Not included: Hide/Show on the main card (dropped, decision 2); the first projec
 Comparable tools: Linear (sub-issue progress bar on the parent, parent chip on children), Jira (child issues panel with
   a progress bar, "Add child issue"), GitHub Projects (sub-issues progress, parent field).
 
+Since #680 the Board has no By main story view (`docs/specs/dashboard-plan.md` "Board (part 2)").
+
 ## Spec values
 
 The owner's 9 decisions (27-11), each as agreed:

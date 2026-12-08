@@ -125,7 +125,7 @@ function validateConfig(raw) {
   if (errors.length) return errors;
   errors.push(...CI.errors(raw.prGate));
   errors.push(...Profiles.errors(raw.prGate));
-  const columns = require("../story/stages").stagesOf(raw.extensions || []).stages.filter((one) => !["inbox", "tests", "done", "hold"].includes(one.id) && !(one.extension && one.after === "merge")).map((one) => one.id);
+  const columns = require("../story/stages").stagesOf(raw.extensions || []).stages.filter((one) => !["inbox", "done", "hold"].includes(one.id) && !(one.extension && one.after === "merge")).map((one) => one.id);
   for (const key of ["wip", "stageHints"]) for (const stage of Object.keys(raw.dashboard?.[key] || {})) {
     if (!columns.includes(stage)) errors.push(`dashboard.${key}.${stage}: must name a Board column`);
   }

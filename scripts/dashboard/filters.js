@@ -16,7 +16,7 @@ const codexOf = (item, state) => item.agent === "codex" || (state.jobs || []).so
 function queryOf(query, state, columns) {
   const params = query instanceof URLSearchParams ? query : new URLSearchParams(query || "");
   const values = { who: ["mine", "codex"], main: ["none", ...mainsOf(state.list.items).map((item) => String(item.id))],
-    milestone: state.list.items.map((item) => item.milestone).filter(Boolean), group: ["main", "off"], stage: ["inbox", ...columns.map((stage) => stage.id)],
+    milestone: state.list.items.map((item) => item.milestone).filter(Boolean), stage: ["inbox", ...columns.map((stage) => stage.id)],
     col: ["inbox", "hold", ...columns.map((stage) => stage.id)], needs: ["1"], sort: ["num", "num-desc", "newest"], older: ["1"] };
   return Object.fromEntries(Object.entries(values).filter(([key, known]) => known.includes(params.get(key))).map(([key]) => [key, params.get(key)]));
 }

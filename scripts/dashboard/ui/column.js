@@ -15,7 +15,7 @@ function column({ stage, count, cards, empty, actions, data } = {}) {
     return `<${tag} ${attrs} data-empty="true"${empty?.href ? ` href="${esc(empty.href)}"` : ""}${empty?.title ? ` title="${esc(empty.title)}"` : ""}>${stageGlyph(known)}<span>${label}</span><b>${n}</b></${tag}>`;
   }
   return `<section ${attrs} data-col="${id}" data-column="${id}"><header data-col-head="${id}">${stageGlyph(known)}<b>${label}</b><span data-slot="count">${n}</span>${actions ?? ""}</header>`
-    + `<div data-slot="cards" data-scroll>${cards}</div></section>`;
+    + `<div data-slot="cards">${cards}</div></section>`;
 }
 
 /** The grid columns of a stage row: equal widths for the filled stages, a slim slot for each empty one */

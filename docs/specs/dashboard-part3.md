@@ -25,8 +25,7 @@ Who can do what: reading: anyone who can open the dashboard. Answer, triage and 
   acts"). Filters never write.
 Created / changed: three tokens; config `dashboard.wip` and `dashboard.stageHints` (both owned here; #22 drops
   `dashboard.wip`); the running record's new fields and a stop request file; three POST routes; a log entry per answer.
-Ends / cleanup: a stop request file goes with its run (routes file); two browser keys (`trickster:opened`,
-  `trickster:lanes`).
+Ends / cleanup: a stop request file goes with its run (routes file); two browser keys (`trickster:opened`, `trickster:lanes`).
 Settings: `dashboard.wip`, `dashboard.stageHints`; read from #22: `stories.staleDays`, `stories.caps.openPerMain`.
 Notifications: part 2's toasts.
 Touches: `scripts/dashboard/board.js` (split: new `board-card.js` (not `cards.js`: `scripts/story/cards.js` exists),
@@ -40,8 +39,7 @@ Reuse: `esc`, `icon`, `part`, `plural`, `stageMark`, `stageGlyph`; #5's `needsYo
   record and Codex rows; #22's triage rule, caps check and resolution fields; part 2's parts, toasts and `expect` rule;
   `originRepo` / `repoOf` (`scripts/ship/context.js:14-23`) for the PR link; `storyEstimate`
   (`scripts/story/estimates.js`, once per story per render, kept in a map); `worker.js`'s `killTree` for Stop.
-After: #70 (part 2, merged); #22 PR 1 (FORMAT 2: `level`, `milestone`, `resolution`, `touchedAt`, Inbox exits); the #5
-  branch (96b14f9) as input.
+After: #70 (part 2, merged); #22 PR 1 (FORMAT 2: `level`, `milestone`, `resolution`, `touchedAt`, Inbox exits); the #5 branch (96b14f9) as input.
 Not included: the story panel's actions, Edit, pictures, the pictures badge, Before/After cover and "changed by you"
   (part 4); Re-run and Start a check, the GitHub read banner (part 5); drag to rank; the soft sound; narrow columns (to
   confirm); the reference's release and live lanes (an extension stage after Merge takes their place).
@@ -208,17 +206,14 @@ until <date>` (`--amber`). Always drawn, `On hold · 0` included (#238).
 
 `j` / `k` next / previous card, `h` / `l` previous / next column, `Enter` opens, `a` opens Answer for the selected card's
 Needs-you row, `?` opens the shortcuts sheet (`<dialog data-shortcuts>`, one line per key), `1`-`5` the sidebar's pages
-in order (Board, To-do list, Codex inbox, Checks, Runs). Kept: `Ctrl K`, `/`, `N`, `Esc`. The order is the lanes'
-column cells, top to bottom.
+in order (Board, To-do list, Codex inbox, Checks, Runs). Kept: `Ctrl K`, `/`, `N`, `Esc`. The order is the lanes' column cells, top to bottom.
 
 ### Tokens and config
 
-- New tokens (`tokens.js` and `look.css`, the reference's Needs-you values): `you-soft #1e1712`, `you-line #4a3522`,
-  `you-pill #3a2a1a`.
-- `dashboard.wip` (owned here; #22's spec drops it): a map of a Board column's stage id to a whole number 1-99; `tests`,
+- New tokens (`tokens.js` and `look.css`, the reference's Needs-you values): `you-soft #1e1712`, `you-line #4a3522`, `you-pill #3a2a1a`.
+- `dashboard.wip` (owned here; #22's spec drops it): a map of a Board column's stage id to a whole number 1-99;
   `inbox`, `done`, `hold`, an unknown stage or another value is refused, naming `dashboard.wip.<stage>`.
-  `dashboard.stageHints`: a map of a Board column's stage id to text up to 120 characters, refused the same way. Both
-  absent by default.
+  `dashboard.stageHints`: a map of a Board column's stage id to text up to 120 characters, refused the same way. Both absent by default.
 
 ## Test plan
 
@@ -241,7 +236,7 @@ two agents):
 6. Column heads: hint titles, the WIP hint over and at the limit, an empty column folded.
 7. After merge: each resolution's trail text, the day groups in each sort, `Show older`, the empty line; On hold
    with `Parked until`.
-Refused: `dashboard.wip.tests`, `dashboard.wip.todo: 0`, a 121-character hint, each named in the config error.
+Refused: `dashboard.wip.inbox`, `dashboard.wip.todo: 0`, a 121-character hint, each named in the config error.
 Rules (unit, `test/dashboard-part3-rules.test.js`): the query parser and what each key touches; Mine (`by: "you"`, Needs
 you) and Codex; the lane of a part; lane counts; the stalled rule (24 h, 1.5 × estimate, `storyEstimate` called once per
 story); role colours; Inbox order and count; the trail per resolution; the Done day order per sort; the config check.
