@@ -6,7 +6,7 @@
 // Part 10's journey (at the end): the same vm browser over a served page (port 0): dialogs, Ctrl Enter, typed text, Stop's confirm.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { makeEnv } = require("./helpers/panel-env");
+const { makeEnv, parse } = require("./helpers/panel-env");
 
 /** A page with the In flight part; `swap(open)` redraws the part as the server does (the fold drawn open) */
 function inflightPage() {
@@ -47,32 +47,6 @@ test("a live swap keeps the In flight fold the user shut and opened again (open)
 
 // ---------- #406 part 10: the dialogs and inline forms of a served page, in the vm browser
 const panel4 = require("./helpers/panel4");
-
-const VOID = new Set(["input", "img", "br", "meta", "link", "hr", "source"]);
-const TEXT = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" };
-const plain = (value) => value.replace(/&(amp|lt|gt|quot|#39);/g, (hit) => TEXT[hit]);
-/** Server markup as the vm browser's elements, under `parent`; scripts and drawings are left out */
-function parse(env, markup, parent) {
-  const stack = [parent];
-  const body = markup.replace(/<!doctype[^>]*>|<(script|style|svg)\b[\s\S]*?<\/\1>/g, "");
-  for (const [, close, tag, rest, text] of body.matchAll(/<(\/?)([a-z][\w-]*)((?:"[^"]*"|[^">])*)>|([^<]+)/g)) {
-    const at = stack.at(-1);
-    if (text !== undefined) { if (text.trim()) at.append(plain(text)); continue; }
-    if (close) { if (stack.length > 1) stack.pop(); continue; }
-    const attrs = Object.fromEntries([...rest.matchAll(/([\w-]+)(?:="([^"]*)")?/g)].map(([, name, value]) => [name, plain(value ?? "")]));
-    const el = env.h(tag, attrs);
-    el.hidden = "hidden" in attrs;
-    if (tag === "option") el.defaultSelected = "selected" in attrs;
-    at.append(el);
-    if (!VOID.has(tag)) stack.push(el);
-  }
-  // a textarea's and a select's value comes from their content
-  for (const area of parent.querySelectorAll("textarea")) area.value = area.defaultValue = area.textContent;
-  for (const select of parent.querySelectorAll("select")) {
-    const options = select.querySelectorAll("option");
-    select.value = select.defaultValue = (options.find((one) => one.defaultSelected) || options[0])?.attrs.value ?? "";
-  }
-}
 
 /** A served page (default the story panel's) in the vm browser with the page scripts loaded; env.parts: the live swap's fetches */
 async function boardWith(t, route = `/story/${panel4.PANEL}`) {
