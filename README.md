@@ -8,11 +8,11 @@ dashboard shows every story's stage.
 
 ### Install (Windows, PowerShell)
 
-You need Node 22 or later, git, the GitHub CLI (`gh`), Claude Code, and access to the private
+You need Node 22 or later, git, the GitHub CLI (`gh`), Claude Code, and access to the
 `chedlychihi/trickster` repository. Run steps 1-4 in PowerShell at your project's root (a git repository with a GitHub `origin`).
 Setup proposes test commands for JavaScript/TypeScript and Python; for another language, tell Claude the command.
 
-1. Let git reach the private repository (once per PC; `gh auth status` then shows you logged in):
+1. Sign git in to GitHub (once per PC; `gh auth status` then shows you logged in):
    ```powershell
    gh auth login
    gh auth setup-git
@@ -33,16 +33,16 @@ Setup proposes test commands for JavaScript/TypeScript and Python; for another l
    goals: solo or team, live or not, speed or safety first, where checks run (this PC or GitHub CI). It proposes a
    check profile from the answers, then shows one summary (branches, test commands); nothing is written before your OK. It then writes `trickster.config.json`, saves the
    pinned copy, installs the git safety hooks (if the project has its own hooks, it asks before chaining them) and asks you to
-   Allow each test command once. Installed from a dev tag, it also sets the dev channel.
+   Allow each test command once (and whether to allow trickster's own commands). From a dev tag, it sets the dev channel.
 6. Check it: ask Claude to run `trickster doctor --setup`; every line should be `ok`. Setup offers to put `trickster`
    on your own PATH (`trickster setup --shim`) so you can run `trickster doctor` in PowerShell too.
-7. Commit `trickster.config.json`, `.gitignore`, `.claude/settings.json` and `CLAUDE.md` in one PR and merge it on
+7. Commit `trickster.config.json`, `.gitignore`, `.claude/settings.json`, `CLAUDE.md` and both playbooks in one PR and merge it on
    GitHub.
 
 Setup and update create missing team and owner playbooks: commit them; session start and `trickster doctor` name a deleted one with `Playbook missing: <file>: run trickster update` (owner file on the owner's clone only).
 
 With GitHub CI, setup writes `.github/workflows/trickster-ci.yml`: commit it with the config. Update refreshes its
-pin; commit that diff in a PR. Follow [Checks](docs/checks.md) for the remaining hosted-run setup.
+pin (dev channel: `trickster update --workflow`); commit that diff in a PR. Follow [Checks](docs/checks.md) for the remaining hosted-run setup.
 
 ### How it works
 
