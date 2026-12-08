@@ -20,18 +20,28 @@ Goal: the terminal shows who is working, with no step anyone has to remember.
    setup keeps it, says so in one line, and writes only if the user then asks.
 7. `trickster setup --statusline` turns it on in an installed project, replacing a status line only with `--replace`.
    Every other key of the settings file is kept; an invalid settings file is named and left unchanged.
-8. The list is the repository's: agents of other sessions on the same clone show too.
+8. This session's agents only: the agents-status hook stores `session_id` on an entry; an entry without one (cloud,
+   older) shows everywhere. Entries are read with `agentsOf` (`scripts/dashboard/running.js`), oldest first. An agent
+   killed with no stop event stays until the list's 12 h limit.
+9. `setup --statusline` itself makes `<state>/githooks/pinned.js` and its `plugin.json` when missing (git hooks
+   declined). The settings file is the main checkout's `.claude/settings.local.json`, added to `.gitignore`; the path in
+   the command is quoted with `shPath`. The setup skill carries the step, so a teammate gets the proposal.
+10. Fixed look: column 30 cells, bar 10 cells, branch from git in the session's folder, folder name of the repository
+    top, 24-bit colour codes. A role is shown text; it reaches a path only when it matches `[a-z0-9-]+`.
 
 ## Touches
 
-`scripts/hooks/` (the status line and its registration), `scripts/install/setup.js` and a small settings writer,
-`bin/trickster.js`, `docs/checks.md` or `README.md` (one line), `test/**`.
+`scripts/hooks/` (the status line, its registration, `session_id` in `agents-status.js`), `scripts/install/setup.js`
+and a small settings writer, `bin/trickster.js`, `skills/setup/`, `docs/checks.md` or `README.md` (one line),
+`test/unit/`, `test/install/` (their lanes' `testGlob` folders).
+
+Threat model: hostile text in a job, branch or model name; a role used as a file path; an existing settings file
+overwritten or broken.
 
 ## Alternatives and non-goals
 
 A plugin cannot set the main status line for the user. `subagentStatusLine` styles Claude Code's own agent panel,
-not this list. Not built: per-session filtering, a config key for columns or colours, a `statusline off` command
-(delete the key).
+not this list. Not built: a config key for columns or colours, a `statusline off` command (delete the key).
 
 ## Design probe
 
