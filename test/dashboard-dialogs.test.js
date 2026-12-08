@@ -199,3 +199,19 @@ test("a live swap waits while a panel form holds typed text, and runs once the t
   assert.equal(env.posts().length, 1);
   assert.ok(env.parts().some((call) => call.url.includes("panel-27")), "saved text no longer holds the swap");
 });
+
+for (const [way, pick] of [["Ctrl Enter", (env, input) => ctrlEnter(env, input)], ["a click on a pick", (env, input, row) => row.querySelector("button").click()]]) {
+  test(`linking an existing story by ${way} closes the link form, so the live swap runs`, SLOW, async (t) => {
+    const env = await boardWith(t, "/story/2");
+    const link = env.body.querySelector('[data-sub-form="link"]'), input = link.querySelector("input"), row = env.body.querySelector("[data-link-pick]");
+    env.body.querySelector("[data-sub-link]").click();
+    typeIn(env, input, row.dataset.linkPick);
+    pick(env, input, row);
+    input.blur();
+    await env.flush(20);
+    assert.equal(env.posts().length, 1, "the story is linked");
+    assert.equal(link.hidden, true);
+    assert.ok(env.body.querySelector("[data-link-list]").hasAttribute("hidden"), "the picks go with their filter");
+    assert.ok(env.parts().some((call) => call.url.includes("panel-2")), "no typed filter is left to hold the swap");
+  });
+}

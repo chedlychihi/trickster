@@ -45,6 +45,7 @@ test("a confirm has its question, no field, and a submit that can be a plain but
   assert.match(root, /\shidden(?=[\s>])/);
   assert.match(root, /\sdata-stop-box(?=[\s>])/);
   assert.deepEqual(tagsOf(out, "button").map((tag) => attr(tag, "type")), ["button", "button"]);
+  assert.match(out, /Stop it<\/button>[\s\S]*Keep running<\/button>/, "a confirm asks with its action first");
   assert.ok(!out.includes("<script>") && out.includes("Stop &quot;&gt;"), out);
 });
 
