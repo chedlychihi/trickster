@@ -208,7 +208,7 @@ function apply(root, answers, { out = console.log, err = (line) => process.stder
   if (letter.error) err(letter.error); else if (!known) changed = true;
   const need = String(answers.extras.need || "").trim();
   const title = `Skill: ${need}`;
-  if (need && !(readJson(path.join(folder, "stories.json"), {}, { warn: () => {} })?.items || []).some((item) => item.title === title)) {
+  if (need && !require("../story/store").openStore(top, { config: withDefaults(config), importing: true }).read().items.some((item) => item.title === title)) {
     changed = true;
     require("../story/cli").main(["add", title, "--details", `Build a project skill in .claude/skills/ for: ${need} (named at setup)`], { cwd: top, out, err });
   }
