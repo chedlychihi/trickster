@@ -7,7 +7,7 @@ const os = require("node:os");
 const path = require("node:path");
 const zlib = require("node:zlib");
 const { spawnSync } = require("node:child_process");
-const { ROOT } = require("../helpers/project");
+const { ROOT, withoutPlatformNote } = require("../helpers/project");
 
 const BIN = path.join(ROOT, "bin", "trickster.js");
 const SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -67,7 +67,7 @@ function diff(t, built, target, args = ["built.png", "target.png"]) {
   // a missing TRICKSTER_BROWSER means "no browser": without --diff, `shot` would otherwise start the installed one
   const env = { ...process.env, TRICKSTER_BROWSER: path.join(dir, "no-browser.js") };
   const run = spawnSync(process.execPath, [BIN, "shot", "--diff", ...args], { cwd: dir, env, encoding: "utf8", windowsHide: true, timeout: 60000 });
-  return { ...run, files: fs.readdirSync(dir).sort() };
+  return { ...run, stderr: withoutPlatformNote(run.stderr), files: fs.readdirSync(dir).sort() };
 }
 
 const NONE = "no difference\n";
