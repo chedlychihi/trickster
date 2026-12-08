@@ -7,9 +7,9 @@ const { kindOf } = require("../lib/config-ci");
 
 const GITHUB = /^(?:https?:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com(?::\d+)?\/)/i;
 const repos = new Map();
-/** owner/repo when origin names github.com, else null; read once per process (a changed remote needs a restart) */
-function githubRepo(root) {
-  if (!repos.has(root)) {
+/** owner/repo when origin names github.com, else null. A draw takes the first read; only the PR poll reads again (`fresh`) */
+function githubRepo(root, { fresh = false } = {}) {
+  if (fresh || !repos.has(root)) {
     let repo = null;
     try {
       const origin = git(root, "config", "--get", "remote.origin.url");
@@ -44,7 +44,7 @@ function createPrs({ root, everyMs = 60000, now = Date.now }) {
     if (reading) return reading;
     readAt = now();
     reading = (async () => {
-      const repo = githubRepo(root);
+      const repo = githubRepo(root, { fresh: true });
       if (!repo) { prs = null; return; }
       let list; // the main checkout's list; unread: undefined, so every red shows red
       try { list = require("../lib/config").loadConfig(root)?.prGate.requiredChecks; } catch { list = undefined; }
