@@ -70,7 +70,9 @@ function prepareSettings(top, version = VERSION, channel = "release", allow = []
   const had = next.permissions.deny;
   for (const step of REPAIRS) if (step.settings) next = step.settings(next);
   const save = () => {
-    if (text === null || JSON.stringify(JSON.parse(text.trimStart())) !== JSON.stringify(next)) writeJson(file, next);
+    if (text !== null && JSON.stringify(JSON.parse(text.trimStart())) === JSON.stringify(next)) return false;
+    writeJson(file, next);
+    return true;
   };
   save.removed = had.filter((rule) => !next.permissions.deny.includes(rule)); // the deny rules the repairs took out
   // the added allow rules a user ask or deny rule overrides (Claude Code: deny, then ask, beat allow)
