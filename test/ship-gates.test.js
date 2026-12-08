@@ -181,3 +181,16 @@ test("Light mode (guard): the check a ship runs uses the ship's heavy slot and t
   assert.equal(run.status, 0, p.say(run));
   assert.equal(created(p).length, 1);
 });
+
+// #671 (docs/specs/merge-base-holes.md): --base never narrows the secret scan below the configured base
+test("ship --base <parent>: a secret in the parent branch's commit stops the ship, nothing pushed", { timeout: 180000 }, (t) => {
+  const p = gating(t);
+  p.commit("A/secret.txt", `token = "${"ghp_" + "a".repeat(30)}"\n`, "parent work");
+  p.git("push", "-q", "origin", "feature/x:parent");
+  p.commit("A/input.txt", "two");
+  const run = p.run("ship", [...p.args, "--base", "parent"]);
+  assert.notEqual(run.status, 0, p.say(run));
+  assert.match(p.say(run), /A\/secret\.txt/);
+  assert.equal(onRemote(p, "feature/x"), false, "nothing pushed");
+  assert.equal(created(p).length, 0);
+});
