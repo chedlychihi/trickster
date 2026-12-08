@@ -122,7 +122,9 @@ G3. `review`: `none` puts no reviewer in the chain (`chainOf`); `one` is today's
 C1. Under `strict` on a GitHub-route merge that is not a fallback PR, the list is the base's
     `prGate.requiredChecks` plus the generated name of each system in `strict.ci.required` (`linux` is
     `check (ubuntu-latest)`, `windows` is `check (windows-latest)`). `requiredFor` returns it and every caller
-    (`merge.js`, `dev-release.js`, `train.js:145`) passes it as both `required` and `list`, so `kindOf` is
+    (`merge.js`, `dev-release.js`, `train.js`, `train-github.js`) passes it as both `required` and `list`; a GitHub
+    train holding a `strict` member also requires those names for its train PR, and a split half works it out again from
+    its own members (owner 08-12). So `kindOf` is
     unchanged. `quick` and `standard` keep the base's list (`required-ci-run.md` A9 stands for them and is
     amended for `strict`). The wait for the second run is the one wait: `ciWaitMinutes` (default 30), inside
     the workflow's own job limit.
@@ -156,8 +158,9 @@ Grep 06-12 on origin/main 5a6217b; review 1's line numbers kept.
 
 **Files and callers**: part 1a's list above; `ready` is called by `merge.js:127` and `train.js:218`. Part 1b:
 `scripts/lib/config-profiles.js` `withDefaults`, `scripts/lib/config-ci.js`, `scripts/ship/ci-merge.js`
-`requiredFor` (callers `merge.js:78`, `finalChecks`), `merge.js:139`, `dev-release.js:137`, `train.js:145`. Later
-parts: the parts file.
+`requiredFor` (callers `merge.js:78`, `finalChecks`), `merge.js:139`, `dev-release.js:137`, `train.js:145`,
+`scripts/ship/train-github.js` and `train-github-own.js` (`certify`, `stillOurs`, the merged proof). Later parts: the
+parts file.
 **Docs amended**: `docs/specs/check-profiles.md` value 9 (1a), value 4 and "One source per key" (1b);
 `docs/specs/required-ci-run.md` A9 (1b); `docs/checks.md` (1a, 1b, 2b).
 **Old tests**: `test/work-router.test.js` (the list, 1a); `test/check-profiles-effective.test.js` (expiry read
