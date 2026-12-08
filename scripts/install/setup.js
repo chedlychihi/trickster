@@ -145,7 +145,7 @@ function detect(root, { env = process.env, home = os.homedir() } = {}) {
     lanes: current.lanes || facts.lanes,
     extras: { ui: current.ui ? { command: current.ui.screenshotLane?.command, url: current.ui.screenshotLane?.url, files: current.ui.files, tokens: current.ui.tokens, reference: current.ui.reference } : facts.ui || false, codex: current.codex?.enabled ?? facts.codex, need: "", ...Object.fromEntries(Object.entries(saved).filter(([, value]) => value !== undefined)) },
   };
-  const linkDirs = [...new Set([...known.devEnv.linkDirs, ...toolFolders(top, { ...known, lanes: answers.lanes })])];
+  const linkDirs = [...new Set([...known.devEnv.linkDirs, ...toolFolders(top, known)])];
   if (linkDirs.length) answers.extras.linkDirs = linkDirs;
   // a teammate: the config is committed and this clone never ran setup (no clone letter)
   const teammate = configured && !cloneIdOf(stateDir(top, { config: known }));
