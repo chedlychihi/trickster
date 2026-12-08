@@ -16,6 +16,8 @@ worked out by `profileAt` from the base's definitions (never the branch's; an un
 changed file on the router's risky list, a risky route, or an unread diff gives `strict`, whatever was chosen. Today only
 `review` acts: under `strict` `merge` and the train ask the security-reviewer's APPROVED at the PR head; `local` and CI
 act from the later parts of `docs/specs/gates-read-profile.md`.
+When `local` is `affected`, `check --light` also prints an `affected:` block after that line: the test files a scan of
+imports and paths says the change reaches, with a reason each. It is a plan only; every selected lane still runs in full.
 The base's name comes from `origin/HEAD`, else the main checkout's config, never a worktree's branch config.
 
 The definitions under `prGate.profiles` have these defaults; each key can be changed in the project's base config:
