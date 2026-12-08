@@ -2,9 +2,9 @@
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { context, baseGate, requireRepo, git } = require("./context");
+const { context, baseGate, trustedBranches, requireRepo, git } = require("./context");
 const { linkedStory } = require("./story");
-const { needsTests, testsWrittenOf } = require("../story/cards");
+const { needsTests } = require("../story/cards");
 const { checkBody } = require("../hooks/pr-format");
 const { readFacts } = require("../story/facts");
 const { refOf } = require("../story/clone");
@@ -57,18 +57,20 @@ function openHead(pr) {
   if (!/^[a-f0-9]{40}$/i.test(pr.headRefOid)) throw new Error("PR has no valid head sha");
 }
 
-/** Whether the PR's own commits, read at its fetched head (never the local branch), are test-only or docs-only (net diff too): no tests-written fact is needed then */
-function testOnlyAtHead(ctx, gate, pr) {
-  const { branchExempt } = require("../checks/feature-tests");
+/** #671: tests-first counted again at the PR's fetched head (never a local branch), since origin/<its base>, with that base's config; throws the refusal */
+function testsFirstAtHead(ctx, gate, store, story, pr) {
+  const { inspectFeatureTests } = require("../checks/feature-tests");
   const ref = `refs/trickster-merge/tests-${process.pid}-${pr.number}`;
+  const config = { ...gate.config, branches: { ...gate.config.branches, base: pr.baseRefName || gate.config.branches.base } };
+  let problems;
   try {
     git(ctx.root, "fetch", "--quiet", "origin", `+refs/pull/${pr.number}/head:${ref}`);
-    if (git(ctx.root, "rev-parse", ref).trim().toLowerCase() !== pr.headRefOid.toLowerCase()) return false;
-    return branchExempt(ctx.root, { config: gate.config }, ref);
+    if (git(ctx.root, "rev-parse", ref).trim().toLowerCase() !== pr.headRefOid.toLowerCase()) throw new Error("the PR head moved; run merge again");
+    problems = inspectFeatureTests(ctx.root, { ...store, config }, { ...story, link: { ...story.link, branch: ref } }, { factBranch: pr.headRefName });
   } catch (error) {
-    console.log(`PR #${pr.number}: head not read (${error.message}); it needs its tests-written fact`);
-    return false;
+    throw new Error(`#${story.id}: tests-first not read at PR #${pr.number}'s head: ${error.message}`);
   } finally { git(ctx.root, "update-ref", "-d", ref); }
+  if (problems.length) throw new Error(`#${story.id}${problems.includes("missing tests-written fact") ? " has no tests-written fact" : ""}: ${problems.join("; ")}`);
 }
 
 /** P6: the security-reviewer's latest verdict at the PR head is APPROVED (none blocks as CHANGES does); the refusal names the command that fixes it */
@@ -102,7 +104,7 @@ function ready(ctx, gate, repo, pr, { approved = false, fallback = false, show =
   const format = checkBody(pr.body, gate.template);
   if (!format.ok) throw new Error(format.errors.join("\n"));
   const { story, store } = linkedStory(ctx.root, gate.config, { number: pr.number, title: pr.title, branch: pr.headRefName });
-  if (story && needsTests(story, gate.config) && !testsWrittenOf(store, story.id, pr.headRefName) && !testOnlyAtHead(ctx, gate, pr)) throw new Error(`#${story.id} has no tests-written fact`);
+  if (story && needsTests(story, gate.config)) testsFirstAtHead(ctx, gate, store, story, pr);
   if (story && gate.config.ui?.lookStep && !hasFact(store, story.id, "look-ok", "you"))
     throw new Error(`#${story.id} needs the user's Look OK before merge (the owner records it: trickster story fact ${story.id} look-ok --by you; an agent's is refused)`);
   // the profile is worked out here once (#677 P5): the base's definitions over the PR's own diff; strict asks the security-reviewer (P6)
@@ -153,10 +155,11 @@ async function main(args, cwd = process.cwd(), cause) {
     const pr = ghJson(["pr", "view", args[0], "--repo", repo, "--json", PR_FIELDS], { cwd: ctx.root });
     Object.assign(cause, { pr: pr.number, head: pr.headRefOid });
     openHead(pr);
+    const trusted = trustedBranches(ctx.root), base = pr.baseRefName || trusted.base, into = [...new Set([trusted.base, trusted.live])];
+    if (!into.includes(base)) throw new Error(`PR #${pr.number} goes into ${clean(base)}: merge takes a PR into ${into.join(" or ")} only (branches.base and branches.live of origin's config); retarget it to ${trusted.base} on GitHub`);
     // The base's config and template, never the checkout's: the PR's branch could weaken its own gate.
-    const gate = baseGate(ctx.root, pr.baseRefName || ctx.config.branches.base);
+    const gate = baseGate(ctx.root, base);
     const github = gate.config.prGate.ci === "github";
-    const base = pr.baseRefName || ctx.config.branches.base;
     const judged = git(ctx.root, "rev-parse", remoteBase(base)); // as baseGate fetched it, before any gate runs
     const route = github ? CI.route(ctx, gate, pr) : { fallback: false };
     gate.githubFallback = route.fallback;
