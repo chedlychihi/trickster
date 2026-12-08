@@ -1,5 +1,5 @@
 // The story panel's Edit dialog (docs/specs/dashboard-part4.md "Edit dialog"): the story's fields with their values,
-// a field a fact decided (the PR) or a card fixed (the kind) disabled with its reason; no Stage, no steps, no Delete.
+// a kind a card fixed disabled with its reason; no Stage, no steps, no Delete.
 // Layout: docs/rules/dashboard-look.md "Edit". The page script (assets/panel-edit.js) sends only the changed fields. Pure; every text escaped.
 // Tests: test/dashboard-part4.test.js, test/dashboard/edit-dialog.test.js.
 const { esc } = require("./html");

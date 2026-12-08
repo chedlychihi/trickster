@@ -54,6 +54,7 @@
 [data-edit] label>textarea[name]{padding:var(--s2) var(--s3);line-height:1.45;resize:none}
 [data-edit] label>[name=details]{height:82px}[data-edit] label>[name=doneWhen]{height:64px}[data-edit] label>textarea[name=needs]{padding-block:var(--s1)}
 [data-edit] [data-row]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s3)}
+[data-edit] header [data-ui=button]:not(:hover){background:var(--card)}[data-edit] footer kbd{line-height:1.45}
 [data-edit] input:disabled,[data-edit] select:disabled{border-style:dashed;color:var(--faint)}
 .field-error{color:var(--red);font-size:var(--fs-6);font-weight:400;margin:0}
 /* Card pictures (dashboard-story-panel.md "Card pictures") */
