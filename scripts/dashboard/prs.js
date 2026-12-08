@@ -6,12 +6,18 @@ const { git, repoOf } = require("../ship/context");
 const { kindOf } = require("../lib/config-ci");
 
 const GITHUB = /^(?:https?:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com(?::\d+)?\/)/i;
-/** owner/repo when origin names github.com, else null */
+const repos = new Map();
+/** owner/repo when origin names github.com, else null; read once per process (a changed remote needs a restart) */
 function githubRepo(root) {
-  try {
-    const origin = git(root, "config", "--get", "remote.origin.url");
-    return GITHUB.test(origin) ? repoOf(origin) : null;
-  } catch { return null; }
+  if (!repos.has(root)) {
+    let repo = null;
+    try {
+      const origin = git(root, "config", "--get", "remote.origin.url");
+      repo = GITHUB.test(origin) ? repoOf(origin) : null;
+    } catch { /* No origin. */ }
+    repos.set(root, repo);
+  }
+  return repos.get(root);
 }
 
 // needs-you.js's `ok` rule; a check without a final state (a queued or running run, a pending status) is pending
@@ -45,7 +51,8 @@ function createPrs({ root, everyMs = 60000, now = Date.now }) {
       const out = await ghAsync(["pr", "list", "--state", "open", "--json", "number,statusCheckRollup"], { cwd: root, timeout: 10000 });
       let answer = null;
       try { answer = out === null ? null : JSON.parse(out); } catch { /* Not gh's JSON: unknown. */ }
-      prs = Array.isArray(answer) ? answer.map((pr) => ({ number: pr.number, ci: ciOf(pr.statusCheckRollup, { list, repo }) })) : null;
+      const next = Array.isArray(answer) ? answer.map((pr) => ({ number: pr.number, ci: ciOf(pr.statusCheckRollup, { list, repo }) })) : null;
+      if (JSON.stringify(next) !== JSON.stringify(prs)) prs = next; // the same list object means nothing changed: nothing is drawn again
     })().finally(() => { reading = null; });
     return reading;
   }
