@@ -49,7 +49,7 @@ jobs:
         if: github.event_name != 'schedule'
         working-directory: project
         shell: bash
-        run: node ../pin/bin/trickster.js check --no-post
+        run: node ../pin/bin/trickster.js check --all --no-post
       - name: Approve every lane nightly
         if: github.event_name == 'schedule'
         working-directory: project
