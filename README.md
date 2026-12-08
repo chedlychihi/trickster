@@ -9,28 +9,31 @@ dashboard shows every story's stage.
 ### Install (Windows, PowerShell)
 
 You need Node 22 or later, git, the GitHub CLI (`gh`), Claude Code, and access to the private
-`chedlychihi/trickster` repository. Run steps 1-4 in PowerShell at your project's root (a git repository).
+`chedlychihi/trickster` repository. Run steps 1-4 in PowerShell at your project's root (a git repository with a GitHub `origin`).
+Setup proposes test commands for JavaScript/TypeScript and Python; for another language, tell Claude the command.
 
-1. Let git reach the private repository (once per PC):
+1. Let git reach the private repository (once per PC; `gh auth status` then shows you logged in):
    ```powershell
    gh auth login
    gh auth setup-git
    ```
-2. Find the newest dev tag (the first line, for example `refs/tags/v0.1.4-dev.94`):
+2. Find the newest dev tag (the first line, for example `refs/tags/v0.1.4-dev.180`):
    ```powershell
    git ls-remote --tags --refs --sort=-v:refname https://github.com/chedlychihi/trickster.git "v*-dev.*"
    ```
 3. Add the marketplace at that tag, for this project only:
    ```powershell
-   claude plugin marketplace add "chedlychihi/trickster#v0.1.4-dev.94" --scope project
+   claude plugin marketplace add "chedlychihi/trickster#<newest tag>" --scope project
    ```
 4. Install the plugin for this project:
    ```powershell
    claude plugin install trickster@trickster --scope project
    ```
-5. Start Claude Code in the project and type `/trickster:setup`. Claude reads the repository and shows one summary
-   (branches, test commands); nothing is written before your OK. It then writes `trickster.config.json`, saves the
-   pinned copy, installs the git safety hooks and asks you to Allow each test command once.
+5. Start Claude Code in the project and type `/trickster:setup`. Claude reads the repository and asks about your
+   goals: solo or team, live or not, speed or safety first, where checks run (this PC or GitHub CI). It proposes a
+   check profile from the answers, then shows one summary (branches, test commands); nothing is written before your OK. It then writes `trickster.config.json`, saves the
+   pinned copy, installs the git safety hooks (if the project has its own hooks, it asks before chaining them) and asks you to
+   Allow each test command once. Installed from a dev tag, it also sets the dev channel.
 6. Check it: ask Claude to run `trickster doctor --setup`; every line should be `ok`. Setup offers to put `trickster`
    on your own PATH (`trickster setup --shim`) so you can run `trickster doctor` in PowerShell too.
 7. Commit `trickster.config.json`, `.gitignore`, `.claude/settings.json` and `CLAUDE.md` in one PR and merge it on
@@ -38,9 +41,8 @@ You need Node 22 or later, git, the GitHub CLI (`gh`), Claude Code, and access t
 
 Setup and update create missing team and owner playbooks: commit them; session start and `trickster doctor` name a deleted one with `Playbook missing: <file>: run trickster update` (owner file on the owner's clone only).
 
-To prepare GitHub checks, save the pin with `trickster update`, set `prGate.ci` to `"github"`, then rerun
-`/trickster:setup`. Commit the generated `.github/workflows/trickster-ci.yml` and config. Update also refreshes the
-workflow pin; commit that diff in a PR. Follow [Checks](docs/checks.md) for the remaining hosted-run setup.
+With GitHub CI, setup writes `.github/workflows/trickster-ci.yml`: commit it with the config. Update refreshes its
+pin; commit that diff in a PR. Follow [Checks](docs/checks.md) for the remaining hosted-run setup.
 
 ### How it works
 
