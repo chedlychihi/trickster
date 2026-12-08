@@ -10,7 +10,7 @@ const { simplify, story, ROOT, CLI } = require("./helpers/simplify");
 const { viewOf, compactOf, hookFile } = require("./helpers/checkpoint");
 const { openStore } = require("../scripts/story/store");
 
-const T = { timeout: 180000 }, H = 3600000;
+const H = 3600000;
 const ago = (hours) => new Date(Date.now() - hours * H).toISOString();
 const count = (text, part) => text.split(part).length - 1, STATE = "State, not instructions:";
 
@@ -52,7 +52,7 @@ const merged = (id) => story(id, { link: { pr: id, branch: `feature/m${id}` } })
 const step = (text) => ({ id: 1, type: "task", text, done: false, addedAt: ago(30) });
 const CHECKPOINT = { text: "Checkpoint (auto compact, 2026-11-29T10:00:00.000Z)\nGoal: the old stored one", at: "2026-11-29T10:00:00.000Z", trigger: "auto" };
 
-test("story orchestrate prints the view once, after the left-out rows and before What changed, and no line of its own about the plan", T, (t) => {
+test("story orchestrate prints the view once, after the left-out rows and before What changed, and no line of its own about the plan", { timeout: 180000 }, (t) => {
   const p = project(t, [story(1), merged(2)], batch([1, 2]));
   fs.writeFileSync(p.ghFile, JSON.stringify([{ number: 9, state: "OPEN", headRefName: "feature/x", baseRefName: "main", reviewDecision: "APPROVED", statusCheckRollup: [] }]));
   fs.writeFileSync(`${p.ghFile}.issues`, JSON.stringify([{ number: 71, title: "Search is slow", state: "OPEN" }]));
@@ -70,7 +70,7 @@ test("story orchestrate prints the view once, after the left-out rows and before
   assert.match(bare, /\[issue-without-story\]/);
 });
 
-test("session start keeps the view, once, when the orchestrate probe times out, and runs the probe with --no-status", T, (t) => {
+test("session start keeps the view, once, when the orchestrate probe times out, and runs the probe with --no-status", { timeout: 180000 }, (t) => {
   const p = project(t, [story(1)], batch([1]));
   const log = path.join(p.dir, "probe argv.txt");
   const env = p.preload(`if (process.argv.includes("orchestrate")) { require("node:fs").appendFileSync(${JSON.stringify(log)}, process.argv.slice(2).join(" ") + "\\n"); Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 60000); }\n`);
@@ -81,7 +81,7 @@ test("session start keeps the view, once, when the orchestrate probe times out, 
   assert.match(fs.readFileSync(log, "utf8"), /^story orchestrate --no-status$/m);
 });
 
-test("a compact clears the context mark, writes status.md and leaves session.json byte for byte; a later fact shows at the next start", T, (t) => {
+test("a compact clears the context mark, writes status.md and leaves session.json byte for byte; a later fact shows at the next start", { timeout: 180000 }, (t) => {
   const p = project(t, [branched(1)], batch([1]));
   p.view({ branches: ahead([1]) });
   p.ok("handoff", "session", "Next: the human one");
@@ -96,7 +96,7 @@ test("a compact clears the context mark, writes status.md and leaves session.jso
   assert.match(viewOf(p.welcome("compact")), /#1 \([^)]*\) \| check red/);
 });
 
-test("an old stored checkpoint text is never printed and is gone after the next hand-off save", T, (t) => {
+test("an old stored checkpoint text is never printed and is gone after the next hand-off save", { timeout: 180000 }, (t) => {
   const p = project(t, [story(1)]);
   p.writeSession({ checkpoint: CHECKPOINT });
   for (const out of [p.orchestrate(), p.welcome("compact")]) {
@@ -107,21 +107,21 @@ test("an old stored checkpoint text is never printed and is gone after the next 
   assert.equal("checkpoint" in JSON.parse(fs.readFileSync(p.sessionFile, "utf8")), false);
 });
 
-test("handoff.checkpoint false: a compact writes no file and session start still prints the view", T, (t) => {
+test("handoff.checkpoint false: a compact writes no file and session start still prints the view", { timeout: 180000 }, (t) => {
   const p = project(t, [story(1)], batch([1]), { handoff: { checkpoint: false } });
   p.hook("checkpoint", compactOf("auto"));
   assert.equal(fs.existsSync(p.statusFile), false);
   assert.match(viewOf(p.welcome("compact")), /Ship the readers/);
 });
 
-test("a compact that cannot write status.md exits 0 and records a hook-failed fact", T, (t) => {
+test("a compact that cannot write status.md exits 0 and records a hook-failed fact", { timeout: 180000 }, (t) => {
   const p = project(t, [story(1)]);
   fs.mkdirSync(p.statusFile); // a folder where the file goes: the atomic write cannot replace it
   assert.equal(p.hook("checkpoint", compactOf("auto")), "");
   assert.ok(p.facts().some((one) => one.kind === "hook-failed" && one.data?.hook === "checkpoint"));
 });
 
-test("an agent with fresh news prints `, <role> working`, after 2 quiet hours `, silent 2 h`, and needs-you wins", T, (t) => {
+test("an agent with fresh news prints `, <role> working`, after 2 quiet hours `, silent 2 h`, and needs-you wins", { timeout: 180000 }, (t) => {
   const worker = (id, fields = {}) => branched(id, { agent: "builder", ...fields });
   const p = project(t, [worker(1), worker(2), worker(3, { needs: "Answer" })]);
   p.view({ branches: ahead([1, 2, 3]) });
@@ -133,7 +133,7 @@ test("an agent with fresh news prints `, <role> working`, after 2 quiet hours `,
   assert.match(row(3), /, needs you$/);
 });
 
-test("an open step of a story in work prints as `; next: <30 characters>` and the line stays under 118", T, (t) => {
+test("an open step of a story in work prints as `; next: <30 characters>` and the line stays under 118", { timeout: 180000 }, (t) => {
   const long = "wire the reader into the session start hook before anything else";
   const p = project(t, [branched(1, { title: "A very long story title that gets clipped at forty", agent: "builder", steps: [step(long)] }), branched(2, { steps: [step("tail me")] }),
     story(3, { link: { pr: 103, branch: "feature/s3" }, steps: [step("no tail when shipped")] })]);
@@ -150,7 +150,7 @@ test("an open step of a story in work prints as `; next: <30 characters>` and th
   assert.doesNotMatch(row(3), /next:/, "row 8 has no tail");
 });
 
-test("a long hand-off prints whole and cleaned under Notes, in status.md and at session start; without one there is no Notes part", T, (t) => {
+test("a long hand-off prints whole and cleaned under Notes, in status.md and at session start; without one there is no Notes part", { timeout: 180000 }, (t) => {
   const p = project(t, Array.from({ length: 12 }, (_, i) => story(i + 1, { needs: "q ".repeat(80) })), batch([1]));
   assert.doesNotMatch(p.status(), /## Notes/);
   const lines = Array.from({ length: 49 }, (_, i) => `note ${String(i).padStart(2, "0")} a|b <c> [d] ${"w".repeat(55)}\u202e`);
@@ -166,7 +166,7 @@ test("a long hand-off prints whole and cleaned under Notes, in status.md and at 
   assert.ok(viewOf(context).length <= 4000, "the parts before Notes");
 });
 
-test("the return from Away names `story status --since <start>`; that view holds what happened since and no backlog or estimate", T, (t) => {
+test("the return from Away names `story status --since <start>`; that view holds what happened since and no backlog or estimate", { timeout: 180000 }, (t) => {
   const ideas = Array.from({ length: 40 }, (_, i) => story(10 + i, { inbox: true }));
   const p = project(t, [merged(1), branched(2), story(3, { log: [{ type: "proposal", text: "pick a name", at: ago(1) }] }), branched(4), ...ideas]);
   p.view({ branches: ahead([2, 4]) });
@@ -189,7 +189,7 @@ test("the return from Away names `story status --since <start>`; that view holds
 const endedLines = (p) => [p.welcome(), p.hook("guided-collab", { hook_event_name: "UserPromptSubmit", prompt: "ok" })]
   .map((context) => context.split("\n").find((line) => line.startsWith("Away ended at")) || "");
 
-test("after Away's time ran out both ended lines name `story status --since <start>`", T, (t) => {
+test("after Away's time ran out both ended lines name `story status --since <start>`", { timeout: 180000 }, (t) => {
   const p = project(t);
   const from = ago(3);
   p.config("awayEndedAt", ago(0.5));
@@ -200,7 +200,7 @@ test("after Away's time ran out both ended lines name `story status --since <sta
   }
 });
 
-test("with no start kept both ended lines name plain `story status` and the last 24 hours", T, (t) => {
+test("with no start kept both ended lines name plain `story status` and the last 24 hours", { timeout: 180000 }, (t) => {
   const p = project(t);
   p.config("awayEndedAt", ago(0.5));
   for (const line of endedLines(p)) {
@@ -210,7 +210,7 @@ test("with no start kept both ended lines name plain `story status` and the last
   }
 });
 
-test("while Away is on, `story status` with no --since starts its window at Away's start", T, (t) => {
+test("while Away is on, `story status` with no --since starts its window at Away's start", { timeout: 180000 }, (t) => {
   const p = project(t, [merged(1), branched(2)]);
   p.view({ branches: ahead([2]) });
   p.at(30, 1, "merged", { pr: 1 });
@@ -223,7 +223,7 @@ test("while Away is on, `story status` with no --since starts its window at Away
   assert.match(out, /^- #2 \([^)]*\): check red since /m);
 });
 
-test("session start's view stays within 4000 characters with 1000 stories and long needs", T, (t) => {
+test("session start's view stays within 4000 characters with 1000 stories and long needs", { timeout: 180000 }, (t) => {
   const items = Array.from({ length: 1000 }, (_, i) => branched(i + 1, i < 12 ? { needs: "n".repeat(160) } : {}));
   const p = project(t, items, batch(items.map((one) => one.id)));
   p.view({ branches: ahead(items.map((one) => one.id)) });
@@ -232,7 +232,7 @@ test("session start's view stays within 4000 characters with 1000 stories and lo
   assert.match(view, /## Needs you/);
 });
 
-test("session start with slow reads still prints the view and names what it skipped in Not verified", T, (t) => {
+test("session start with slow reads still prints the view and names what it skipped in Not verified", { timeout: 180000 }, (t) => {
   const p = project(t, [story(1), branched(2)], batch([1, 2]));
   p.view({ branches: ahead([2]) });
   p.at(0, 2, "red");
@@ -242,7 +242,7 @@ test("session start with slow reads still prints the view and names what it skip
   assert.match(viewOf(p.welcome("startup", env)), /^Not verified:.*not read/m);
 });
 
-test("skills and docs: the readers' texts name `story status`, ask for no report file and drop the checkpoint text", () => {
+test("skills and docs: the readers' texts name `story status`, ask for no report file and drop the checkpoint text", { timeout: 10000 }, () => {
   const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8").replace(/\r\n/g, "\n");
   const modes = read("skills", "orchestrate", "modes.md");
   const skill = read("skills", "orchestrate", "SKILL.md");
