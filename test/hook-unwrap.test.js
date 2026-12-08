@@ -204,9 +204,9 @@ test("a read-only git log with the replace string after --, and an xargs shell s
 const BOTH = ["Bash", "PowerShell"];
 const BLOCKED = /Blocked|git-flags/;
 
-test("a refused read of core.hooksPath points to trickster doctor", { timeout: 60000 }, () => {
+test("a refused read of core.hooksPath points to trickster doctor --setup", { timeout: 60000 }, () => {
   for (const tool of BOTH) refusesAll(["git config core.hooksPath", "git config --get core.hooksPath",
-    "git config --get-all core.hooksPath", "git config --global --get core.hooksPath"], tool, /trickster doctor/);
+    "git config --get-all core.hooksPath", "git config --global --get core.hooksPath"], tool, /trickster doctor --setup/);
 });
 
 test("refuses removing the core section, or renaming it or another section to it", { timeout: 120000 }, () => {
