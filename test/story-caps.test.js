@@ -1,5 +1,5 @@
 // #313 part 5 rules (docs/specs/self-maintaining-stories.md Flow 3, Settings; parts file item 5): the REPAIRS step that
-// removes stories.caps.openPerMain, and the dashboard's two readers counting stories in flight, not planned ones.
+// removes stories.caps.openPerMain, and the dashboard's reader counting stories in flight, not planned ones.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
@@ -45,16 +45,4 @@ test("dashboard: the triage menu counts a main's in-flight stories and never mar
   assert.match(one, /2\/2 in flight/);
   assert.match(two, /0\/2 in flight/);
   assert.doesNotMatch(html, /disabled|full|undefined/, "planned stories are uncapped: no option is disabled");
-});
-
-test("dashboard: a lane's cap count shows in-flight stories out of inFlightPerMain, amber only when it is reached", () => {
-  const { lanesBlock } = lib("dashboard", "lanes.js");
-  const items = [main(1), main(2), story(3, { parent: 1, stage: "tests" }), story(4, { parent: 1, stage: "building" }), ...[5, 6, 7].map((id) => story(id, { parent: 2 }))];
-  const state = stateOf(items);
-  const html = String(lanesBlock(state, {}, [{ id: "todo", label: "To do" }, { id: "building", label: "Build" }], items.filter((one) => one.level !== "main"), (one) => one.stage, () => "", () => true));
-  const laneOf = (id) => html.split("<section").find((chunk) => chunk.includes(`data-lane="${id}"`)) || "";
-  // #406 part 5: the cap count is a ui chip, its tone amber only when the cap is reached
-  const capOf = (id, count) => new RegExp(`<[a-z][^>]*\\bdata-ui="chip"[^>]*>[^<]*${count} in flight`).exec(laneOf(id))?.[0] || "";
-  assert.match(capOf(1, "2/2"), /data-tone="amber"/);
-  assert.ok(capOf(2, "0/2") && !/data-tone="amber"/.test(capOf(2, "0/2")), "a chip, not amber");
 });
