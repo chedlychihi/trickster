@@ -1,15 +1,11 @@
 {
-  "version": 10,
+  "version": 9,
   "trickster": "dev",
   "channel": "dev",
   "project": {
     "name": "trickster main",
     "owner": "chedlychihi",
     "brief": "we maintain and develop the trickster it self here"
-  },
-  "lint": {
-    "maxLines": 260,
-    "specMarker": true
   },
   "branches": {
     "base": "main",
