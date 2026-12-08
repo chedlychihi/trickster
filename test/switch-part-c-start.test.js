@@ -42,7 +42,6 @@ function stateOf(t) {
 }
 
 // ---------- dashboard --ensure: pinned code, lock
-
 /** A launcher whose start writes the pid file and from then on answers as our dashboard */
 function statefulLauncher(p, state) {
   const calls = [];
@@ -82,7 +81,6 @@ test("ensure: two sessions at once start one dashboard and both name its address
   assert.deepEqual([one.line, two.line], ["Dashboard: http://127.0.0.1:7777", "Dashboard: http://127.0.0.1:7777"]);
 });
 
-
 test("ensure from a worktree's CLI runs the pinned copy, its watcher follows the dashboard (A1, A6, A11)", { timeout: scaled(360000) }, async (t) => {
   const port = await freePort();
   let p;
@@ -111,6 +109,23 @@ test("ensure from a worktree's CLI runs the pinned copy, its watcher follows the
   assert.notEqual(os.getPriority(watcher.pid), os.constants.priority.PRIORITY_BELOW_NORMAL, "the watcher is never started below normal (#452)");
   process.kill(record.pid);
   await until(() => !pidAlive(watcher.pid), slow, "the watcher to end with its dashboard");
+});
+
+test("ensure in Away: says why when it cannot start, then starts a real dashboard when none runs (#701)", { timeout: scaled(360000) }, async (t) => {
+  let p;
+  const pidIn = (name) => { try { return JSON.parse(fs.readFileSync(path.join(p.main, ".trickster", name), "utf8")).pid; } catch { return null; } };
+  t.after(() => { if (p) killIfOurs([pidIn("dashboard.json"), pidIn("watcher.pid")], p.dir); });
+  p = project(t, { config: minimalConfig({ dashboard: { port: await freePort() } }) });
+  p.git("config", "--local", "trickster.mode", "away");
+  const env = { ...process.env, TRICKSTER_GH: path.join(ROOT, "test", "helpers", "fake-gh.js"), FAKE_GH_FILE: path.join(p.dir, "gh.json") };
+  const ensure = () => spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "dashboard", "--ensure"], { cwd: p.wt, env, encoding: "utf8", windowsHide: true, timeout: scaled(150000) });
+  assert.match(ensure().stdout.trim(), /^Dashboard not started: [^\n]+$/, "no pinned copy yet");
+  saveCopy(p.main);
+  const ran = ensure(); // none running, still Away
+  assert.equal(ran.status, 0, `${ran.stdout}${ran.stderr}`);
+  const record = JSON.parse(fs.readFileSync(path.join(p.main, ".trickster", "dashboard.json"), "utf8"));
+  assert.equal(ran.stdout.trim(), `Dashboard: ${record.url}`);
+  await until(async () => (await getJson(record.port, "/api/ping")) !== null, scaled(lib("dashboard", "ensure.js").waits.start), "the dashboard's ping");
 });
 
 // ---------- the watcher's pid file
