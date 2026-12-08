@@ -15,7 +15,8 @@ A1. **Built** by `scripts/lanes/import-map.js`, a regex scan with no parser and 
     cache, so the new scan must find every edge the old `REQUIRE` found (a test row holds this for every test file).
 A2. **Edges of one file**:
     (a) a literal relative `require`, `require.resolve`, `import ... from`, `export ... from` or `import()`,
-        resolved as `fileHash` does (the path, `.js`, `.json`, `.cjs`, `.mjs`, `/index.js`);
+        resolved as `fileHash` does, in Node's order: the path, `.js`, `.json`, `/index.js`, and only then the
+        guesses `.cjs`, `.mjs` (part 2b: with `x.cjs` beside `x/index.js`, `require("./x")` is `x/index.js`);
     (b) a path edge: the string literals of one call (`path.join(ROOT, "scripts", "lib", "x.js")`), or one literal
         holding `/`, that joined by `/` name a tracked file from the repository root;
     (c) a folder edge: such a run that names a tracked folder and is followed by a non-literal argument reaches
@@ -23,7 +24,10 @@ A2. **Edges of one file**:
         (``path.join(ROOT, "scripts", "hooks", `${name}.js`)`` reaches `scripts/hooks/**`); one without is a literal;
     (d) an array literal whose string elements name tracked top-level folders (`["bin", "scripts", "hooks"]`, the
         helper that copies the tree) gives a folder edge to each;
-    (e) a `require(` or `import(` with no literal part marks the file `opaque`.
+    (e) a `require(` or `import(` with no literal part, however deeply nested (`require(a(b(c)))`), marks the
+        file `opaque`;
+    (f) `path.join(__dirname, ...)` and `path.resolve(__dirname, ...)` give the edges of (b) and (c) from the
+        file's own folder, not the repository root (part 2b).
     Package and `node:` names are ignored. Comments are not removed: a false edge only adds tests.
 A3. **Cache** (part 5, only if needed): `<trustDir>/import-map.json` =
     `{ v: 1, files: { <path>: { hash, edges, folders, opaque } } }`, `hash` the sha256 of the file's text. An entry
@@ -59,8 +63,10 @@ A7. **What a narrowed run saves** (part 2b; GitHub route only, G2). A run is nar
       path (partial saves) carries `affected` over. `keys` (`check.js:129`) keep the full lanes' keys, so a
       narrowed lane has no saved key to match.
     A narrowed entry is never `complete: true`, and the `Local checks passed` status is never posted for it
-    (`check.js:176`, `ship.js`): only a run whose lanes all ran in full posts. The review gate's `greensOf`
-    accepts a head whose entry is complete or `narrowed: true`; `invalidate` and `uncertify` clear `narrowed`.
+    (`check.js:176`, `ship.js`): only a run whose lanes all ran in full posts. The review gate does not read it
+    (since #715 the GitHub route's green is the PR's CI runs, so `greensOf` stays as it is); `invalidate` and
+    `uncertify` clear `narrowed` and `affected`. A narrowed run never replaces a full certificate of the same head.
+    A lane that lists a pattern among its tests is never narrowed.
     `ship` reuses a narrowed entry at the same head, profile and file lists. The local merge gate, `findGreens`,
     `reusable` and the train never read `narrowed` or `affected`.
 A8. **Time limit.** The scan is synchronous, so the limit is a deadline checked between files: 20 seconds from
@@ -106,12 +112,13 @@ A9. **Printed** after the profile line whenever the knob is `affected`; at most 
 
 ### Part 2b: run the subset (needs 2a's go)
 
-- Values: A6, A7, G1, G2 and the `check --light` row. Files: `scripts/lanes/plan.js` (`makePlan` gains
-  `affected`, a lane may carry `only`), `scripts/lanes/check.js` (runs `only`; `remember`, the final save and the
+- Values: A6, A7, G1, G2 and the `check --light` row. Files: `scripts/lanes/import-map.js` (`affected` returns
+  `only`, the narrowed lanes' files), `scripts/lanes/check.js` (runs `only`; `remember`, the final save and the
   post follow A7), `scripts/lanes/cache.js` (the subset builder of `runFileCachedLane` is shared),
-  `scripts/ship/status.js` (`save`, `invalidate`, `uncertify`), `scripts/hooks/review-gate.js` (`greensOf`).
+  `scripts/lanes/plan.js` (holds `checkPlan`), `scripts/ship/profile-gate.js` (the base's route),
+  `scripts/ship/status.js` (`save`, `invalidate`, `uncertify`).
 - Done when: on the GitHub route a change to one leaf module under `scripts/lib/` runs fewer files than its lane
-  holds, the reviewers start on that narrowed green, no status is posted, a `quick` choice runs no lane, and on
+  holds, no status is posted, a `quick` choice runs no lane, and on
   the local route and with no flag `check` runs exactly what it runs today.
 
 ### Part 3: `ship` follows the profile (needs 2b)
@@ -208,3 +215,9 @@ map at most 3 (#273, #274, #267) could: the other lanes are full by A5.3 to A5.5
 `bin/trickster.js` and a dynamic require. Scan of 350 test files: 0.48 s, so A3 (the cache) is dropped. Gap in A2 (b):
 `path.join(__dirname, ...)` gives no edge. `ship` prints no block (its profile line is its own). Owner 08-12: build 2b anyway,
 for other projects.
+
+08-12: part 2b tests first: `test/unit/affected-check.test.js` and three A2 rows in `test/unit/import-map.test.js`
+(commit "Tests first: #677 part 2b, run the affected subset (failing)"). Next: part 2b's code.
+
+08-12: part 2b built. `greensOf` unchanged and its test removed (see A7). `only` is a map beside the plan, not a lane
+field, so a narrowed lane's saved key stays the full lane's. Next: part 3.
