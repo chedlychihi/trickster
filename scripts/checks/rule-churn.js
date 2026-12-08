@@ -22,6 +22,8 @@ function ruleChurn(ctx, { base = ctx.config.branches.base, story } = {}) {
   const options = { ...DEFAULTS.rules.churn, ...churn };
   if (ctx.branch.startsWith(options.retroBranch) || story?.tag === "retro") return null;
   const fork = mergeBase(ctx.root, base);
+  // First install: the setup PR adds trickster's own rule block. The base commit decides, so a PR head cannot claim it.
+  if (!git(ctx.root, "ls-tree", "--name-only", fork, "--", "trickster.config.json")) return null;
   const range = `${fork}...HEAD`;
   const rows = numstat(git(ctx.root, "diff", "--numstat", "--find-renames", "-z", range));
   const counted = rows.filter((one) => matches(one.file, options.paths));
