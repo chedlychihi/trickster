@@ -127,7 +127,7 @@ test("doctor: an unreadable story store with gh down still gives one store note 
 
 test("welcome: the orchestrate child gets at least 4000 ms", () => {
   const text = fs.readFileSync(path.join(ROOT, "scripts", "hooks", "welcome.js"), "utf8");
-  const call = text.match(/"story", "orchestrate"\], root, (orchestrateTimeout\(\)|\d+)\)/);
+  const call = text.match(/"story", "orchestrate", "--no-status"\], root, (orchestrateTimeout\(\)|\d+)\)/);
   assert.ok(call, "the orchestrate call passes its own timeout");
   const ms = call[1] === "orchestrateTimeout()" ? require(path.join(ROOT, "scripts", "hooks", "welcome.js")).orchestrateTimeout({}) : Number(call[1]);
   assert.ok(ms >= 4000, `timeout ${ms} ms`);
