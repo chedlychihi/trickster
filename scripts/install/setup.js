@@ -99,13 +99,13 @@ function ignoredHere(top, target) {
   return path.basename(source) === ".gitignore" && !path.relative(top, source).startsWith("..");
 }
 
-/** Adds `<dir>/` to .gitignore (one atomic write) unless git already ignores it there; `probe`: a path the line must ignore */
-function gitignore(top, dir, probe) {
+/** Adds `<dir>/` to .gitignore (one atomic write) unless git already ignores it there; `probe`: a path the line must ignore; `line`: a line other than `<dir>/` */
+function gitignore(top, dir, probe, line) {
   const name = dir.replace(/\\/g, "/").replace(/\/$/, "");
   if (ignoredHere(top, probe || `${name}/`)) return false;
   const file = path.join(top, ".gitignore");
   const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
-  writeText(file, `${text}${text && !text.endsWith("\n") ? "\n" : ""}${name}/\n`);
+  writeText(file, `${text}${text && !text.endsWith("\n") ? "\n" : ""}${line || `${name}/`}\n`);
   return true;
 }
 
@@ -230,19 +230,25 @@ function allowFrom(root, from, out) {
   return 0;
 }
 
-/** `trickster setup --detect | --answers <file> | --allow | --shim | --remove-shim` (the shim: on the user's yes, scripts/install/shim.js) */
+/** `trickster setup --detect | --answers <file> | --allow | --statusline [--replace] | --shim | --remove-shim` (the shim: on the user's yes, scripts/install/shim.js) */
 function main(args, { cwd = process.cwd(), out = console.log, err = (line) => process.stderr.write(`${line}\n`) } = {}) {
   try {
     if (args.length === 1 && args[0] === "--detect") { out(JSON.stringify(detect(cwd), null, 2)); return 0; }
     if (args[0] === "--allow" && args.length <= 2) return allowFrom(cwd, args[1], out);
     if (args.length === 1 && (args[0] === "--shim" || args[0] === "--remove-shim")) return require("./shim").main(args, { out });
+    if (args[0] === "--statusline" && (args.length === 1 || (args.length === 2 && args[1] === "--replace"))) {
+      const { write, LOCAL } = require("./statusline");
+      const done = write(cwd, { replace: args.length === 2, out });
+      if (done.wrote && gitignore(done.main, LOCAL, LOCAL, LOCAL)) out(`Added ${LOCAL} to .gitignore`);
+      return 0;
+    }
     if (args.length === 2 && args[0] === "--answers") {
       let answers;
       try { answers = JSON.parse(fs.readFileSync(args[1], "utf8").replace(/^﻿/, "")); } catch (error) { err(`trickster setup: the answers file ${args[1]} is not readable JSON (${error.message})`); return 1; }
       return apply(cwd, answers, { out, err });
     }
   } catch (error) { err(`trickster setup: ${error.message}`); return 1; }
-  err("trickster setup --detect | --answers <file> | --allow | --shim | --remove-shim (type /trickster:setup in Claude Code)");
+  err("trickster setup --detect | --answers <file> | --allow | --statusline [--replace] | --shim | --remove-shim (type /trickster:setup in Claude Code)");
   return 1;
 }
 

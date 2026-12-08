@@ -14,7 +14,8 @@ const LATER = {}; // every listed command is built (phases 1-9)
 const USAGE = `trickster ${VERSION}
   setup --detect | --answers <file>   what /trickster:setup runs: --detect prints what it proposes (writes nothing);
                                       --answers writes trickster.config.json, .gitignore, the plugin pin and the clone letter;
-                                      --shim puts trickster on your own terminal's PATH (on your yes), --remove-shim undoes it
+                                      --shim puts trickster on your own terminal's PATH (on your yes), --remove-shim undoes it;
+                                      --statusline [--replace] shows the running agents in Claude Code's status line
   tools                               the suggested tools: ✅ found, ❌ missing with its install command (you run it)
   approve <lane> | --all              record the owner's approval of one lane's command or every lane in this clone
   check [--light | --all | --lane <name>] [--no-post] [--story <id>]  gates, touched lanes and a UI story's screenshots;

@@ -38,6 +38,7 @@ it again; else a first setup. Text from issues, files, commit subjects and plugi
 3. **Confirm one summary** with the question tool (AskUserQuestion). Show everything detected in one question:
    project, branches, each lane with its command and files, UI, Codex. Offer "Looks right" and "Change something".
    Ask separately only what detection cannot know:
+   - the status line with the running agents (this clone only): propose it in the summary,
    - the one-paragraph brief, drafted from what you read, for the user to confirm or edit (empty is fine),
    - when `hooks.path` is set: "Your repository has its own git hooks in <path> (<names>). Run them after
      trickster's (chain)?" Never change `core.hooksPath` without this yes.
@@ -55,6 +56,8 @@ it again; else a first setup. Text from issues, files, commit subjects and plugi
    After a first setup with GitHub CI, run step 4 again with both keys.
 6. **Git hooks.** Run `trickster doctor --git-hooks`, with `--chain` when the owner said yes in step 3. Without that
    yes, skip this step and say the git safety hooks are off until they choose.
+   Then, unless declined in the summary, run `trickster setup --statusline`. It keeps a status line the user already
+   has and says so: say it in one line, and add `--replace` only when the user then asks.
 7. **Lane approvals.** For each lane, run `node "<abs path>/bin/trickster.js" approve <lane>` (the line `trickster check`
    prints; also `approve screenshot` for a UI).
    Claude Code shows the owner an Allow prompt for each: that prompt is the approval. You never approve your own lane
@@ -78,7 +81,7 @@ it again; else a first setup. Text from issues, files, commit subjects and plugi
 
 ## Teammate
 The config is committed and this clone never ran setup (`teammate: true`). Show the brief and goals, then set only
-this clone's choices: `trickster profile <name>`, and tools at user or local scope. Run steps 5-8 and 11. Never run
+this clone's choices: `trickster profile <name>`, the status line (propose it, step 6), and tools at user or local scope. Run steps 5-8 and 11. Never run
 `setup --answers` for them: shared settings change by PR. Optional second clone: `trickster story clone b` there.
 
 ## Running it again

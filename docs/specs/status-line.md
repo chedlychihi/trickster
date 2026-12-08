@@ -70,3 +70,4 @@ Merge, release 0.1.4 with it, then `trickster setup --statusline --replace` on t
 
 08-12: specced (owner: full line, agent columns, keep theirs and ask, trickster alone).
 tests first: the commit "Tests first: status line with the running agents (failing)". Next: build.
+built: values 1 to 10. Next: review, then the first real run in a terminal.

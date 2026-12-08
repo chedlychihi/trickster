@@ -23,7 +23,8 @@ function installed(t, { state = ".trickster" } = {}) {
   p.local = path.join(p.main, LOCAL);
   p.setup = (cwd = p.main, ...more) => {
     const ran = node([path.join(ROOT, "bin", "trickster.js"), "setup", "--statusline", ...more], cwd);
-    return { code: ran.status, text: `${ran.stdout}${ran.stderr}`.trim() };
+    // off Windows the CLI warns first ("not tested on"): not setup's own output
+    return { code: ran.status, text: `${ran.stdout}${ran.stderr}`.replace(/^trickster: not tested on .*\n/m, "").trim() };
   };
   return p;
 }
