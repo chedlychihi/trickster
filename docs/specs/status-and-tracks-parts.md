@@ -219,5 +219,5 @@ Test files: `test/status-readers.test.js`, `test/status-goal.test.js`.
 
 ## Status
 
-06-12: written with the main file; spec review 1 applied. Not built. Part 2 waits for part 1a; part 3 for
+06-12: written with the main file; spec review 1 applied. Part 2 tests first: c7f91bec. Not built. Part 2 waits for part 1a; part 3 for
 part 1b.
