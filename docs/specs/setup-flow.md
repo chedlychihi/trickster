@@ -28,8 +28,7 @@ Goal: a new Python and web project gets through `/trickster:setup` without findi
 ## Touches
 
 `scripts/install/analyse.js` (and `setup.js` if `ui.files` needs passing on), `skills/setup/SKILL.md` (at most 90
-lines, it has 87: shorten as you add), `skills/setup/reference.md`, this spec. PR 350 (#790) edits the same files and
-merges first.
+lines, it has 87: shorten as you add), `skills/setup/reference.md`, this spec.
 
 ## Contract
 
@@ -61,4 +60,4 @@ Changeability: depth is one place in `analyse.js`.
 
 ## Status
 
-08-12: specced and reviewed (owner: offer to create the remote, one end question, `docs/architecture.md`). tests first: ce56d68d. Next: code.
+08-12: specced and reviewed (owner: offer to create the remote, one end question, `docs/architecture.md`). tests first: ce56d68d. Built: detection and skill text.
