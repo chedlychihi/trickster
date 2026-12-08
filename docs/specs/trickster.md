@@ -90,7 +90,8 @@ Flow:
      drops every story and fact made after the import; there is no `import --back`.
 Who can do what: the git safety hooks refuse commits and pushes on the protected branches, `--no-verify` and hooksPath
   changes, for the user and every agent alike, and fail closed: on a version mismatch or a missing package, and from
-  phase 2's git hooks on a hook crash, a commit or push on a protected branch is still refused. A card or brief is
+  phase 2's git hooks on a hook crash, a commit or push on a protected branch is still refused.
+  One exception (#791): a push to the base branch passes while the URL git pushes to has no branch at all; any other protected branch, an unreadable remote and every later push stay refused. A card or brief is
   refused without its `tests-written` fact; the merge gate refuses a PR without a green local-check status of its
   commit, and for a UI story without the user's "Look OK" step. The playbook's owner part is the owner's clone only
   (owner named in the config). Commands from the config run only after the owner's approval in that clone (Claude Code's
@@ -561,7 +562,7 @@ Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/pha
 
 Story branches (#408) part 1 built: setting, rule, brief opening through GitHub refs and name guard ([spec](story-branches.md)); remote refs (#389): `remoteBase(base)` names `refs/remotes/origin/<base>` for ship sync, merge-gate merges and
 audits, trains, dev releases and lane plans. `doctor` warns about tags named `<base>` or `origin/<base>`: "a tag shadows
-the base branch; delete or rename it". Spec: [remote-refs](remote-refs.md). Changelog fragments (#668): [spec](changelog-fragments.md). Picture steps (#670) built: `trickster shot --steps` and lane page steps ([spec](picture-steps.md)).
+the base branch; delete or rename it". Spec: [remote-refs](remote-refs.md). Changelog fragments (#668): [spec](changelog-fragments.md). Picture steps (#670) built: `trickster shot --steps` and lane page steps ([spec](picture-steps.md)). Picture diff (#780) built: `trickster shot --diff` ([spec](dashboard-plan-build.md)).
 
 Dev pin (#220) built: `channel: "dev"` pins `"dev"` (config format 3, a migration step) and reads the clone's version
 from `<state>/pkg/current.json`; `trickster merge` updates the main checkout after the dev tag or says why not; `trickster
