@@ -3,9 +3,8 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { spawnSync } = require("node:child_process");
 const { fixture, seed, check, put, command } = require("./lanes");
-const { ROOT, gitIn } = require("./project");
+const { gitIn } = require("./project");
 
 const TITLE = "Punch list: tests";
 const REPORT = "reports/t.xml";
@@ -84,15 +83,11 @@ const records = (p, name) => history(p).filter((one) => one.keys.includes(name))
 const items = (p) => require("../../scripts/story/store").openStore(p.main).read().items;
 const punchLists = (p) => items(p).filter((item) => item.title === TITLE);
 const punch = (p) => { const all = punchLists(p); assert.equal(all.length, 1, `one "${TITLE}": ${JSON.stringify(all)}`); return all[0]; };
-const stepsFor = (item, file) => (item.steps || []).filter((step) => `${step.text} ${step.details || ""}`.includes(file));
+const notes = (item) => (item.log || []).filter((entry) => entry.type === "note");
+const notesFor = (item, file) => notes(item).filter((entry) => entry.text.includes(file));
 /** Everything the clone's story files say */
 const storyText = (p) => ["stories.json", "facts.jsonl"].map((name) => path.join(p.state, name))
   .filter((file) => fs.existsSync(file)).map((file) => fs.readFileSync(file, "utf8")).join("\n");
-
-const story = (p, ...args) => {
-  const run = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "story", ...args], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 60000 });
-  assert.equal(run.status, 0, `story ${args.join(" ")}: ${run.stderr}`);
-};
 
 /** The story marked done in the store, whatever Done-when lines it has */
 function close(p, id) {
@@ -104,4 +99,4 @@ function close(p, id) {
 }
 
 module.exports = { close, TITLE, REPORT, A, B, commit, lanesProject, junitProject, report, slow, fails, passes, output, green, red, lines, finding,
-  history, records, items, punchLists, punch, stepsFor, storyText, story };
+  history, records, items, punchLists, punch, notes, notesFor, storyText };

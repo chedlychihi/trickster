@@ -6,11 +6,11 @@ const fs = require("node:fs");
 const path = require("node:path");
 const H = require("../helpers/test-health");
 const { put } = require("../helpers/lanes");
-const { A, B, REPORT, green, red, report, fails, passes, records, finding, punch, punchLists, stepsFor, storyText, lines, output } = H;
+const { A, B, REPORT, green, red, report, fails, passes, records, finding, punch, punchLists, notes, notesFor, storyText, lines, output } = H;
 const LONG = { timeout: 300000 };
 const SAYS = /junit|reports[\\/]t\.xml/i;
 
-test("a JUnit lane red then green unchanged records both runs and files the flaky step", LONG, (t) => {
+test("a JUnit lane red then green unchanged records both runs and notes the flaky file", LONG, (t) => {
   const p = H.junitProject(t);
   red(report(p, fails()));
   const second = green(report(p, passes()));
@@ -21,7 +21,7 @@ test("a JUnit lane red then green unchanged records both runs and files the flak
   assert.ok(before.system, "the system is kept");
   assert.equal(after.ms, 1000, "the case's seconds");
   assert.equal(finding(second, A, "flaky").length, 1, output(second));
-  assert.equal(stepsFor(punch(p), A).length, 1);
+  assert.equal(notesFor(punch(p), A).length, 1);
 });
 
 test("a file is slow only when over the default 100 s in 3 runs in a row", LONG, (t) => {
@@ -97,16 +97,16 @@ test("a report behind a linked folder is not removed or read", LONG, (t) => {
   assert.equal(records(p, "pkg.Planted").length, 0);
 });
 
-test("a story step holds no secret and no absolute path from the report", LONG, (t) => {
+test("a punch list note holds no secret and no absolute path from the report", LONG, (t) => {
   const p = H.junitProject(t);
   const token = `ghp_${"A1b2".repeat(9)}`;
   const plan = (fail) => ({ cases: [{ classname: `pkg ${token}`, name: token, fail }, { file: path.join(p.wt, A), fail }] });
   red(report(p, plan(true)));
   green(report(p, plan(false)));
-  assert.equal(stepsFor(punch(p), A).length, 1);
+  assert.equal(notesFor(punch(p), A).length, 1);
   const all = storyText(p);
   assert.ok(!all.includes(token), "the secret is scrubbed");
-  assert.doesNotMatch(punch(p).steps.map((step) => `${step.text} ${step.details || ""}`).join("\n"), /wt one|my project/);
+  assert.doesNotMatch(notes(punch(p)).map((note) => note.text).join("\n"), /wt one|my project/);
 });
 
 test("the last 20 runs are kept; a gone file and a classname unseen for 20 runs are dropped", { timeout: 900000 }, (t) => {

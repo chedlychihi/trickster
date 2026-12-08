@@ -26,6 +26,9 @@ test('tests.onFinding "report" prints the finding and files no story', LONG, (t)
   const second = green(report(p, passes()));
   assert.equal(finding(second, A, "flaky").length, 1, output(second));
   assert.deepEqual(punchLists(p), []);
+  red(report(p, fails()));
+  const again = green(report(p, passes()));
+  assert.deepEqual(finding(again, A, "flaky"), [], "a reported finding is not said again");
 });
 
 test('tests.onFinding "off" prints and files nothing, and still keeps the history', LONG, (t) => {

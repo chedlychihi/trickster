@@ -18,7 +18,7 @@ data). 3. How tests are run (lanes side by side, only affected tests, fewer proc
 3. **Flaky**: a file red and then green with the same content fingerprint, lane command and system. No extra runs.
 4. **Slow**: a file over `tests.slowFileSeconds` (default 100) in 3 runs in a row.
 5. Setting `tests.onFinding`: `story` (default), `report`, `off`. With `story`, every finding goes into **one main
-   story**, `Punch list: tests` (owner, 09-12), one step per file and kind with its evidence (runs, times). The check's
+   story**, `Punch list: tests` (owner, 09-12), one note per file and kind with its evidence (runs, times). The check's
    green or red never changes because of a finding.
 6. The check prints one line per new finding.
 7. Skill `test-audit`: asked any time; offered at Batch done when the median check time grew by 25% since the last
@@ -32,8 +32,9 @@ data). 3. How tests are run (lanes side by side, only affected tests, fewer proc
     unseen). The report path is repository-relative, ignored by git (else one line, not read), not a link,
     size-capped, removed before each attempt and read after it.
 11. The punch list is created on the first finding, already accepted so it never expires; a done list is followed by
-    a new one at the next finding. A finding with an open step gets a "seen again" note; one whose step was ticked or
-    dropped is not added again for 30 days. A finding counts as reported only after its line or step succeeded.
+    a new one at the next finding. Findings are notes, never steps (a story takes 10 open steps at most). The history
+    remembers each reported file and kind: it is not noted again for 30 days, also after the list is done. A finding
+    counts as reported only after its line or note succeeded.
 12. A command prints the offer: median of the last 10 green full runs against the median stored at the last audit
     (none yet: store it, no offer); flaky files are those in the history, whatever `tests.onFinding` says.
 
@@ -77,8 +78,8 @@ link, huge or broken XML, test names carrying text or secrets into a story.
 
 ## Test plan
 
-- Journey: a temp project with a node lane: a file red then green unchanged creates the punch list with one step; a
-  second check adds none; a slow file (low threshold) adds its step to the same story after 3 runs.
+- Journey: a temp project with a node lane: a file red then green unchanged creates the punch list with one note; a
+  second check adds none; a slow file (low threshold) adds its note to the same story after 3 runs.
 - JUnit: a fake lane writing a JUnit report gives the same records; a broken or missing report prints one line,
   check stays green.
 - Rules: changed content is not flaky; `report` and `off`; `--all` and `--no-post` write nothing; a link as history
