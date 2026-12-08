@@ -9,6 +9,15 @@
   }
   document.addEventListener("click", async (event) => {
     const target = event.target;
+    const copy = target.closest("[data-copy-id]");
+    if (copy) {
+      event.preventDefault(); // the button sits in the card's link
+      const card = copy.closest("a.story-card");
+      const text = `#${card.dataset.story} (${card.querySelector(".card-title").getAttribute("title")})`;
+      try { await navigator.clipboard.writeText(text); kit.toast(`Copied ${text}`); }
+      catch { kit.toast(`Not copied, copy it by hand: ${text}`); }
+      return;
+    }
     if (target.closest("[data-agents]")) document.querySelector("[data-agents-dialog]")?.showModal();
     if (target.closest("[data-inline-cancel]")) { const form = target.closest("form"); form.reset?.(); form.hidden = true; } // cancelled text holds no live swap
     if (target.closest("[data-answer]")) {

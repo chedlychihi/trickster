@@ -83,6 +83,16 @@ test("a click on a card's id copies '#n (title)', says so and does not open the 
   assert.equal(event.defaultPrevented, true, "the card's link is not followed");
 });
 
+test("Space on the id button is left to the button, not the card's in-place peek", T, () => {
+  const { env } = card();
+  env.active = env.body.querySelector("[data-copy-id]");
+
+  const event = env.dispatch(env.active, "keydown", { key: " " });
+
+  assert.equal(event.defaultPrevented, false);
+  assert.equal(env.body.querySelector("[data-peek]"), null);
+});
+
 test("a refused clipboard shows the text to copy by hand", T, async () => {
   const { env, click } = card();
   env.window.navigator.clipboard.writeText = async () => { throw new Error("denied"); };

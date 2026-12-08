@@ -6,9 +6,8 @@
 //  - the Inbox drawer `[data-drawer]` (hidden until `i`) holds the item `[data-inbox-item="<id>"]` and today's triage
 //    forms (`form[data-triage-form][data-exit]`, the fields inbox.js draws); 2, 3 and H open the duplicate, decline and
 //    snooze field, Enter in it sends POST /api/inbox/<id>/triage with the fields actions.js `triageFields` accepts;
-//  - folds: a panel `[data-panel="<id>"]` has a head `button[data-fold]` whose `aria-expanded` is its state; the
-//    Display menu `[data-display]` has radios `input[name="group"]` (flat, main); both survive a reload (board-keys.js
-//    `read`/`save`).
+//  - folds: a panel `[data-panel="<id>"]` has a head `button[data-fold]` whose `aria-expanded` is its state, which survives a reload
+//    (board-keys.js `read`/`save`).
 // The style sheets (look.css, board.css): reduced motion stops every animation, among them the console's caret
 // and the console caret; "reconnecting" is never red; under 1100 px the stage tabs show.
 const test = require("node:test");
@@ -128,19 +127,14 @@ for (const [key, exit, field, value] of [["2", "duplicate", "to", "4"], ["3", "d
   });
 }
 
-const panels = (h) => [h("section", { "data-panel": "agents" }, h("button", { "data-fold": "", "aria-expanded": "true" }, "Agents and last runs")),
-  h("div", { "data-display": "" }, h("input", { type: "radio", name: "group", value: "flat", checked: "" }), h("input", { type: "radio", name: "group", value: "main" }))];
+const panels = (h) => [h("section", { "data-panel": "agents" }, h("button", { "data-fold": "", "aria-expanded": "true" }, "Agents and last runs"))];
 
-test("folds and the Display choice survive a reload", () => {
+test("folds survive a reload", () => {
   const before = page(panels);
   before.document.querySelector("[data-fold]").click();
   assert.equal(before.document.querySelector("[data-fold]").getAttribute("aria-expanded"), "false", "a click folds the panel");
-  const [flat, main] = before.document.querySelectorAll('input[name="group"]');
-  flat.checked = false; main.checked = true;
-  before.dispatch(main, "change");
   const after = page(panels, before.storage);
   assert.equal(after.document.querySelector("[data-fold]").getAttribute("aria-expanded"), "false", "the fold is back");
-  assert.equal(after.document.querySelector('input[name="group"][value="main"]').checked, true, "By main story is back");
 });
 
 const doneSegs = (h) => [h("section", { "data-panel": "done" }, h("div", { "data-done-segs": "" },

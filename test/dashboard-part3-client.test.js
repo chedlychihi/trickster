@@ -2,7 +2,7 @@
 // assets/live.js in a vm context with a fake document. The contract the scripts are held to (the spec names the
 // behaviour, not the DOM calls; these are the smallest the tests rely on):
 //  - keys: one `keydown` listener on the document; a card is `a.story-card[data-story]` and the selected one gets the class
-//    `selected`; its column is `card.closest("[data-column]").dataset.column`; the column order is that of `.colheads .ch`;
+//    `selected`; its column is `card.closest("[data-column]").dataset.column`; the column order is that of `[data-board-cols] [data-column]`;
 //    Enter clicks the selected card (or sets location.href to /story/<id>); `a` clicks the `[data-answer]` button of the
 //    card's `[data-need="<id>"]` row; `?` calls showModal() on `dialog[data-shortcuts]`; 1-5 navigate with location.href or
 //    location.assign to /, /todo, /codex, /checks, /runs; nothing acts while a control has focus or a dialog is open.
@@ -68,14 +68,14 @@ function board({ column = ["todo", "todo", "spec", "building"], typing = false, 
     const cell = { dataset: { column: column[index] } };
     return { tagName: "A", dataset: { story: String(id) }, classList: mark(), closest: (selector) => (/data-column/.test(selector) ? cell : null), scrollIntoView() {}, focus() {}, click() { log.clicked.push(id); } };
   });
-  const heads = ["todo", "spec", "building", "checks", "look", "merge"].map((id) => ({ dataset: { column: id } }));
+  const heads = ["todo", "spec", "tests", "building", "checks", "look", "merge"].map((id) => ({ dataset: { column: id } }));
   const row = (id) => ({ querySelector: (selector) => (/data-answer/.test(selector) ? { click: () => log.answers.push(id), dataset: { answer: "" } } : null) });
   const sheet = { showModal: () => { log.modals += 1; }, close() {} };
   const listeners = {};
   const state = { active: null, dialog };
   const document = {
     body: { dataset: {}, tagName: "BODY" }, title: "Board", addEventListener: (type, fn) => { (listeners[type] ||= []).push(fn); }, removeEventListener() {},
-    querySelectorAll: (selector) => (/story-card/.test(selector) ? cards : /\.ch\b|colheads/.test(selector) ? heads : []),
+    querySelectorAll: (selector) => (/story-card/.test(selector) ? cards : /data-board-cols/.test(selector) ? heads : []),
     querySelector: (selector) => (/dialog\[open\]/.test(selector) ? (state.dialog ? sheet : null) : /data-shortcuts/.test(selector) ? sheet : /data-need=/.test(selector) ? row(/data-need="?(\d+)/.exec(selector)[1]) : null),
     getElementById: () => null, createElement: () => ({ dataset: {}, classList: mark(), append() {}, setAttribute() {} }),
   };
@@ -90,12 +90,12 @@ function board({ column = ["todo", "todo", "spec", "building"], typing = false, 
   return { press, selected, log, state, cards };
 }
 
-test("board-keys.js: j and k move the selection through the cards in lane order, h and l across columns", () => {
+test("board-keys.js: j and k move the selection through the cards in page order, h and l across columns", () => {
   const b = board();
   b.press("j");
   assert.deepEqual(b.selected(), [4], "the first j selects the first card");
   b.press("j"); b.press("j"); b.press("j");
-  assert.deepEqual(b.selected(), [6], "across the lanes, in document order");
+  assert.deepEqual(b.selected(), [6], "across the columns, in document order");
   b.press("j");
   assert.deepEqual(b.selected(), [6], "no wrapping past the last");
   b.press("k");

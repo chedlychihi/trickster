@@ -26,7 +26,7 @@ test("card labels: the kind as stored with its icon, one muted look; the main st
   const page = await get(await serve(t, where.main));
 
   const chips = [4, 7, 9, 12, 13, part].map((id) => kindChipOf(cardOf(page, id)));
-  assert.deepEqual(chips.map(text), ["feature", "fix", "docs", "chore", "screens", "other"]);
+  assert.deepEqual(chips.map((one) => attr(one, "aria-label")), ["feature", "fix", "docs", "chore", "screens", "other"]);
   assert.deepEqual(chips.map((one) => attr(one, "data-icon")), ["spark", "wrench", "file", "dots", "dots", "dots"]);
   assert.deepEqual([...new Set(chips.map((one) => attr(one, "data-tone")))], ["muted"]);
   const label = oneByAttr(cardOf(page, child), "data-main-label");
@@ -41,9 +41,9 @@ test("chips: a Next card carries the kind, the main story and the route chip, an
   writeAgents(where, [{ role: "builder", job: "#4 Cart total", since: stamp(5 * 60000), doing: "Edit scripts/cart.js" }]);
   const card = cardOf(await get(await serve(t, where.main)), 4);
   assert.doesNotMatch(card, /sr-only/, "the kind chip is drawn, not hidden for screen readers");
-  assert.equal(text(kindChipOf(card)), "feature");
+  assert.equal(attr(kindChipOf(card), "aria-label"), "feature");
   assert.equal(text(oneByAttr(card, "data-main-label")), "#1 Checkout");
-  assert.equal(text(oneByAttr(card, "data-route-chip")), "risky");
+  assert.equal(attr(oneByAttr(card, "data-route-chip"), "aria-label"), "risky");
   assert.equal(text(oneByAttr(card, "data-agent-chip")), "builder");
 });
 
@@ -53,7 +53,7 @@ test("chips: a Checks card names its main story on top, then its running agent a
   assert.equal(text(oneByAttr(card, "data-main-label")), "#2 Search");
   const status = oneByAttr(card, "data-card-status");
   assert.equal(text(oneByAttr(status, "data-agent-chip")), "reviewer", "the agent running on #7");
-  assert.equal(text(kindChipOf(status)), "fix");
+  assert.equal(attr(kindChipOf(status), "aria-label"), "fix");
   assert.equal(byAttr(card, "data-route-chip").length, 0);
   assert.equal(byAttr(cardOf(page, 5), "data-agent-chip").length, 0, "no agent on #5: no chip");
 });

@@ -1,7 +1,7 @@
 // The Board's one story card (#483; docs/specs/dashboard-plan.md "Board (part 2)", target pictures/dashboard-plan-1.png):
 // id pill and main story, title, description, sub-story bar, status chips and time. The rest is in the story panel;
 // the in-place peek (board-peek.js) keeps steps, pictures and Your look's verbs. The To-do list draws list-card.js.
-const { esc, shortTitle, checkOf, ago, sinceAttrs } = require("./html");
+const { esc, icon, shortTitle, checkOf, ago, sinceAttrs } = require("./html");
 const { clip } = require("../story/text");
 const { dot, idPill, prLink, chip } = require("./ui");
 const { mainOf } = require("./filters");
@@ -65,17 +65,23 @@ function checkChip(item, context) {
   return chip({ sprite: true, text: `check ${result}`, tone, icon, data: { "data-check": result } });
 }
 const KIND_ICONS = { feature: "spark", fix: "wrench", docs: "file" };
-/** The bottom line: agent, PR or check, parked date, route, kind, the changed mark (board-keys.js shows it), the time */
+/** A footer mark: the icon alone, its word as the title and the accessible name */
+const mark = (hook, word, name, red) => `<span ${hook} data-icon="${name}" data-tone="${red ? "red" : "muted"}" role="img" aria-label="${esc(word)}" title="${esc(word)}">${icon(name, 14, true)}</span>`;
+/** The card's bottom: the agent and PR or check chips (a parked date), left out when none; then one line with the kind and
+ * route icons, the changed mark (board-keys.js shows it) and the time */
 function statusLine(item, context) {
   const { state } = context, role = agentOf(item, state), route = item.route?.path;
-  return `<span data-card-status>${role ? chip({ sprite: true, text: role, tone: roleTone(role, state), icon: "agent", data: { "data-agent-chip": "" } }) : ""}${checkChip(item, context)}`
-    + `${item.resolution?.kind === "parked" ? chip({ sprite: true, text: `Parked until ${item.resolution.until}`, tone: "amber", icon: "clock" }) : ""}`
-    + `${["tiny", "normal", "risky"].includes(route) ? chip({ sprite: true, text: route, tone: route === "risky" ? "red" : "muted", icon: route === "risky" ? "risk" : "route", data: { "data-route-chip": "" } }) : ""}`
-    + `${item.kind ? chip({ sprite: true, text: item.kind, tone: "muted", icon: Object.hasOwn(KIND_ICONS, item.kind) ? KIND_ICONS[item.kind] : "dots", data: { "data-kind-chip": "" } }) : ""}`
+  const chips = `${role ? chip({ sprite: true, text: role, tone: roleTone(role, state), icon: "agent", title: role, data: { "data-agent-chip": "" } }) : ""}${checkChip(item, context)}`
+    + `${item.resolution?.kind === "parked" ? chip({ sprite: true, text: `Parked until ${item.resolution.until}`, tone: "amber", icon: "clock" }) : ""}`;
+  return `<span data-card-status>${chips ? `<span data-card-chips>${chips}</span>` : ""}<span data-card-foot>`
+    + `${item.kind ? mark("data-kind-chip", item.kind, Object.hasOwn(KIND_ICONS, item.kind) ? KIND_ICONS[item.kind] : "dots") : ""}`
+    + `${["tiny", "normal", "risky"].includes(route) ? mark("data-route-chip", route, route === "risky" ? "risk" : "route", route === "risky") : ""}`
     + `<span class="changed-dot" data-card-changed hidden>${dot({ status: "faint", title: "Changed since you last looked" })}</span>`
-    + `<span data-card-time ${sinceAttrs(item.updatedAt, "ago")}>${ago(item.updatedAt, state.now)}</span></span>`;
+    + `<span data-card-time ${sinceAttrs(item.updatedAt, "ago")}>${ago(item.updatedAt, state.now)}</span></span></span>`;
 }
 const SEGMENTS = 12;
+/** The Todo card's left edge takes its kind's colour (board.css) */
+const kindClass = (kind) => ({ feature: "k-feature", docs: "k-docs", other: "k-docs" })[kind] || "k-other";
 /** One segment per sub-story in its stage's colour, then done/total; counted as the panel's Sub-stories (linked.js) */
 function subsBar(item, items) {
   const shown = shownOf(childrenOf(items, item.id).filter((one) => one.id !== item.id));
@@ -94,13 +100,13 @@ function peekBody(item, { covered = false } = {}) {
   const verbs = item.stage === "look" ? `<span class="peek-verbs"><button type="button" class="you" data-look="ok" data-story-id="${item.id}">Look OK</button><button type="button" data-look="changes" data-story-id="${item.id}">Needs changes</button></span>` : "";
   return `<span class="peek-body" data-peek-body>${body || '<span class="muted">No open steps</span>'}${verbs}</span>`;
 }
-/** `flat`: name the main story (dropped inside its lane); `needs`: the story waits on the owner (its left edge) */
-function drawCard(item, context, { flat = false, needs = false } = {}) {
-  const key = `${item.id}:${flat}:${needs}`;
+/** `needs`: the story waits on the owner (its left edge) */
+function drawCard(item, context, { needs = false } = {}) {
+  const key = `${item.id}:${needs}`;
   if (context.cards.has(key)) return context.cards.get(key);
   const { items } = context.state.list, warning = stalled(item, context), details = String(item.details || "").trim();
-  const html = `<a class="story story-card${needs ? " needs-you" : ""}${warning ? " stalled" : ""}" data-story="${item.id}" href="/story/${item.id}" data-card data-updated="${esc(item.updatedAt)}"${warning ? ` title="${warning}"` : ""}>`
-    + `<span data-card-top>${idPill({ id: item.id, stage: item.stage, shape: "round", sprite: true })}${flat ? parentChip(item, items) : ""}</span>`
+  const html = `<a class="story story-card ${kindClass(item.kind)}${needs ? " needs-you" : ""}${warning ? " stalled" : ""}" data-story="${item.id}" href="/story/${item.id}" data-card data-updated="${esc(item.updatedAt)}"${warning ? ` title="${warning}"` : ""}>`
+    + `<span data-card-top><button type="button" data-copy-id aria-label="Copy #${item.id} and its title">${idPill({ id: item.id, stage: item.stage, shape: "round", sprite: true })}</button>${parentChip(item, items)}</span>`
     + `<b class="card-title" title="${esc(item.title)}">${esc(partName(item, items) || item.title)}</b>`
     + `${details ? `<span class="card-desc" data-card-desc title="${esc(details)}">${esc(details)}</span>` : ""}`
     + `${subsBar(item, items)}${statusLine(item, context)}${peekBody(item)}</a>`;

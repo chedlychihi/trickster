@@ -3,8 +3,8 @@
 // story with no main: `data-none`, "no main"), `.kind-chip`, `[data-route-chip]`; a rich card's last row `[data-card-foot]` holds
 // `[data-agent-chip]`; a Merge card's `[data-state-pill]` ("fix round" | "waiting merge"); the popover `[data-needs-pop]` with
 // `[data-needs-title]`, groups `[data-need-group="look|merge|question|blocker"]` (heading first) and rows `[data-need]` with
-// `[data-need-state]`; Next's goal path head `[data-goal-path]` (#370: no fold); the stage cells `[data-legend="<id>"]` (`data-zero`, `data-you`), no
-// `[data-stage-bar]`; an empty column `[data-empty-strip="<id>"]`, no `[data-end-rail]`; the console `[data-console]` is a closed <details>.
+// `[data-need-state]`; Next's goal path head `[data-goal-path]` (#370: no fold); on the other pages the stage cells `[data-legend="<id>"]`
+// (`data-zero`, `data-you`); an empty column `[data-empty-strip="<id>"]`, no `[data-end-rail]`; the console `[data-console]` is a closed <details>.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { truth, P } = require("./helpers/board-truth");
@@ -29,7 +29,7 @@ test("column: the stage count of Merge agrees with its cards; an unknown PR read
   const run = await truth(t);
   const page = await run.get("/", run.withPrs);
   assert.ok(colIds(page, "merge").includes(6), "#6 is in Merge by its open PR");
-  assert.match(text(oneByAttr(page, "data-legend", "merge")), new RegExp(`Merge\\s+${colIds(page, "merge").length}\\b`));
+  assert.match(text(oneByAttr(page, "data-col-head", "merge")), new RegExp(`^Merge\\s+${colIds(page, "merge").length}\\b`));
   const unknown = await (await truth(t, { github: false })).get("/");
   assert.ok(colIds(unknown, "building").includes(6) && !colIds(unknown, "merge").includes(6), "no read: #6 stays in Build");
 });
@@ -46,13 +46,13 @@ test("part name: a sub-story titled '<text> part N: <name>' reads 'Part N · Nam
   assert.equal(text(title(P.loose)), "Loose work", "no main: never a Part");
 });
 
-test("chips: the main label on top, then agent, route and kind on the status line", { timeout: 120000 }, async (t) => {
+test("chips: the main label on top, then the agent, with kind and route on the time line", { timeout: 120000 }, async (t) => {
   const run = await truth(t);
   run.where.patch(P.p3, { route: { path: "risky", by: "auto", why: "risky: x" } });
   const card = cardOf(await run.get("/"), P.p3);
   const at = (needle) => card.indexOf(needle);
   assert.ok(at("data-main-label") >= 0 && at("data-main-label") < at("data-card-status"), "the main label is above the status line");
-  assert.ok(at("data-agent-chip") < at("data-route-chip") && at("data-route-chip") < at("data-kind-chip"), "agent, route, kind");
+  assert.ok(at("data-agent-chip") < at("data-kind-chip") && at("data-kind-chip") < at("data-route-chip"), "agent, kind, route");
   assert.equal(text(oneByAttr(oneByAttr(card, "data-card-status"), "data-agent-chip")), "builder");
 });
 
@@ -90,15 +90,14 @@ test("Next: with a goal the goal path comes first in batch order, then every oth
   assert.deepEqual(shown.slice(path.length).sort((a, b) => a - b), others.sort((a, b) => a - b), "then every other story");
 });
 
-test("stage counts: seven equal labelled cells, no proportional bar; a zero stage is dimmed, Your look and Merge carry the owner mark", async (t) => {
+test("stage counts on the other pages: a cell per Board column; a zero stage is dimmed, Look and Merge carry the owner mark", async (t) => {
   const run = await truth(t);
   run.where.move(7, "building"); // Checks is now empty
-  const page = await run.get("/", run.withPrs);
-  assert.equal(byAttr(page, "data-stage-bar").length, 0, "the proportional bar is gone");
+  const page = await run.get("/todo", run.withPrs);
   const cells = byAttr(page, "data-legend");
-  assert.deepEqual(cells.map((one) => attr(one, "data-legend")), ["inbox", "todo", "spec", "building", "checks", "look", "merge"]);
+  assert.deepEqual(cells.map((one) => attr(one, "data-legend")), ["inbox", "todo", "spec", "tests", "building", "checks", "look", "merge"]);
   for (const one of cells) assert.match(text(one), /^[A-Za-z ]+ \d+$/, "a label and its count");
-  assert.match(text(oneByAttr(page, "data-legend", "todo")), /^Next \d+$/);
+  assert.match(text(oneByAttr(page, "data-legend", "todo")), /^Todo \d+$/);
   assert.match(startTag(oneByAttr(page, "data-legend", "checks"), "<[^>]*data-legend[^>]*>"), /\sdata-zero\b/);
   for (const id of ["look", "merge"]) assert.match(startTag(oneByAttr(page, "data-legend", id), "<[^>]*data-legend[^>]*>"), /\sdata-you\b/, id);
   assert.doesNotMatch(startTag(oneByAttr(page, "data-legend", "building"), "<[^>]*data-legend[^>]*>"), /\sdata-(zero|you)\b/);
