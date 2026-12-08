@@ -1,5 +1,5 @@
 {
-  "version": 9,
+  "version": 10,
   "trickster": "dev",
   "channel": "dev",
   "project": {
@@ -898,5 +898,9 @@
       ".claude-plugin/plugin.json"
     ]
   },
-  "releaseRunsAll": true
+  "releaseRunsAll": true,
+  "lint": {
+    "maxLines": 260,
+    "specMarker": true
+  }
 }
