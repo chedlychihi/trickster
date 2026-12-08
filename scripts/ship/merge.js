@@ -21,7 +21,6 @@ const { publishes, devHead, tagMerge } = require("./dev-release");
 const { profileAt } = require("../lib/profile");
 const { lineOf } = require("./profile-gate");
 const { needsLook } = require("../lib/ui-targets");
-const { onPath } = require("../install/analyse");
 
 const PR_FIELDS = "number,state,title,body,headRefName,headRefOid,baseRefName,url,isCrossRepository,files,mergeable,isDraft";
 
@@ -88,8 +87,8 @@ function securityAt(pr, story, store, { file, why }, unread) {
 /** The owner's shortest way to the Look OK: the dashboard has its button only on a Your look card */
 function lookWay(story) {
   if (story.stage === "look") return "press Look OK on its card on the dashboard";
-  const shim = onPath("trickster") ? "" : "; no trickster in your terminal: run trickster setup --shim in Claude Code first";
-  return `the owner records it: trickster story fact ${story.id} look-ok --by you${shim}`;
+  // the fallback is always named: this process's PATH (Claude Code adds the plugin's trickster) says nothing about the owner's terminal
+  return `the owner records it: trickster story fact ${story.id} look-ok --by you; no trickster in your terminal: run trickster setup --shim in Claude Code first`;
 }
 
 /** Every check `merge <pr>` makes before its gate (and a train's ready rule: `approved` too); throws the first refusal */
