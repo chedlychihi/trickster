@@ -81,12 +81,13 @@ Your project keeps only its `trickster.config.json` and a gitignored `.trickster
 
 - `setup`, `update`, `doctor` (`--setup`, `--audit`, `--secrets`, `--packages`, `--specs`, `--docs-impact`, `--git-hooks`,
   `--restore`): install, pin, migrate and check this clone.
+- `setup --statusline` (`--replace` over your own): Claude Code's status line shows the running agents in this clone.
 - `story` (list, add, set, show, card, plan, check, fact, watch, undo, …): the stories, their facts and job cards.
 - `check` (`--light`, `--all`, `--lane <name>`), `approve <lane>`: the local gates and lane approvals.
 - `profile [<name> | --clear] [--story <id>]`: inspect or choose `quick`, `standard`, `strict`; every call asks Claude Code's Allow prompt, printing too ([Checks](docs/checks.md#choosing-a-check-profile)).
 - `ship`, `merge <pr>` (`--train`): sync, check, push and open a PR; the local merge gate.
-- `dashboard` (`--port`, `--restart`, `--ensure`), `runs`, `changes`, `shot <url> <out.png>`: the local dashboard, run
-  history, merged work, screenshots.
+- `dashboard` (`--port`, `--restart`, `--ensure`), `runs`, `changes`, `shot <url> <out.png>` (`shot --diff <built.png> <target.png>`):
+  the local dashboard, run history, merged work, screenshots and their differences.
 - `codex run|collect <story>`, `references`, `traps`, `rule`, `tools`, `import --from <adapter>`: optional Codex jobs,
   picked references, agent traps, rules as agents read them, suggested tools, importing another workflow's stories.
 

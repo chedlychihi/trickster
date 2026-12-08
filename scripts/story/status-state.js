@@ -47,7 +47,7 @@ function wordOf(item, ctx) {
   if (["todo", "spec"].includes(stage)) {
     const found = specs?.get(item.id);
     if (found && (!found.specs || found.specs.length)) return { id: "specced", text: "specced, not started" };
-    if (specs?.note && !found) return { id: "not-started", text: "not started" }; // the spec budget ran out: unread, not "no spec"
+    if (specs?.note) return { id: "not-started", text: "not started" }; // a read was cut (budget, git): an entry with no spec is unread, not "no spec"
     return needsSpec(item, extra) ? { id: "no-spec", text: "no spec" } : { id: "not-started", text: "not started" };
   }
   return { id: "stage", text: `at ${labelOf(stage)}` };
