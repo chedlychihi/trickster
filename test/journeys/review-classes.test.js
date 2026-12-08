@@ -14,12 +14,22 @@ const T = { timeout: 180000 };
 const FIX = "Design fix: scripts/lib/heavy-slot.js (acquireHeavy)";
 let ids = 0;
 
-/** a reviewer's report on the head with the findings and a verdict line carrying `classes`; the stop's run (never throws on a refusal) */
-function report(p, verdict, classes, { lines = [], role = "card-reviewer" } = {}) {
-  const start = p.hook({ hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: `trickster:${role}`, prompt: "Job card on story #1, branch feature/x. Read it with: trickster story card show 1" } });
-  assert.equal(start.status, 0, start.stderr);
+/**
+ * a reviewer's report on the head with the findings and a verdict line carrying `classes`; the stop's run (never throws on a refusal).
+ * `closing`: the report goes by SubagentHandback and the stop's last message is this other text; `resumed`: that agent again, no start (#755)
+ */
+function report(p, verdict, classes, { lines = [], role = "card-reviewer", closing, resumed } = {}) {
+  if (!resumed) {
+    const start = p.hook({ hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: `trickster:${role}`, prompt: "Job card on story #1, branch feature/x. Read it with: trickster story card show 1" } });
+    assert.equal(start.status, 0, start.stderr);
+  }
   const text = [`${verdict}: reviewed é`, ...lines, "Processes left: none", `verdict: ${verdict} sha=${p.head()}${classes === null ? "" : ` classes=${classes}`}`].join("\n");
-  return p.hook({ hook_event_name: "SubagentStop", agent_type: `trickster:${role}`, agent_id: `${role}-${++ids}`, last_assistant_message: text });
+  const agent = { agent_type: `trickster:${role}`, agent_id: resumed || `${role}-${++ids}` };
+  if (closing !== undefined) {
+    const back = p.hook({ hook_event_name: "PostToolUse", tool_name: "SubagentHandback", ...agent, tool_input: { message: text } });
+    assert.equal(back.status, 0, back.stderr);
+  }
+  return p.hook({ hook_event_name: "SubagentStop", ...agent, last_assistant_message: closing ?? text });
 }
 const last = (p) => p.verdicts().findLast((one) => one.data.sha === p.head());
 const classesOf = (fact) => JSON.stringify(fact.data.classes).toLowerCase();
@@ -104,4 +114,29 @@ test("a reviewer's start lists the classes of the story's earlier rounds", T, (t
   assert.equal(start.status, 0, start.stderr);
   const said = `${start.stdout}\n${start.stderr}`.toLowerCase();
   assert.ok(said.includes("stale lock") && said.includes("dead pid"), said);
+});
+
+test("a resumed reviewer's Design fix line in its handed-back report counts (#755)", T, (t) => {
+  const p = first(t);
+  const run = report(p, "APPROVED", "stale lock", { lines: [FIX], resumed: `card-reviewer-${ids}`, closing: "Report handed back." });
+  assert.equal(run.status, 0, run.stderr);
+  assert.deepEqual([last(p).data.verdict, last(p).data.why], ["APPROVED", undefined]);
+  assert.equal(p.factsOf("approved").length, 1);
+});
+
+test("a handed-back report without a Design fix is refused though the closing message has one (#755)", T, (t) => {
+  const p = first(t);
+  refusedAs(p, report(p, "APPROVED", "stale lock", { closing: FIX }));
+});
+
+test("a handed-back CHANGES without findings is refused though the closing message lists one (#755)", T, (t) => {
+  const p = rounding(t);
+  assert.equal(report(p, "CHANGES", null, { closing: "src/a.js:1 only said after the hand-back" }).status, 0);
+  assert.match(String(p.findings().at(-1)?.text), /at least one must-fix finding/);
+});
+
+test("a stray verdict line in the closing message of a handed-back report is no finding (#755)", T, (t) => {
+  const p = rounding(t);
+  assert.equal(report(p, "APPROVED", null, { closing: "verdict: APPROVED sha=abc1234\nReport handed back." }).status, 0);
+  assert.deepEqual(p.findings(), []);
 });
