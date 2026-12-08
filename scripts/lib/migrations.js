@@ -70,6 +70,12 @@ const MIGRATIONS = [{
     : 'check profile is now standard: local affected instead of full; set prGate.profiles.default to "strict" to restore the full run'),
   config: (raw) => (Object.hasOwn(raw.prGate || {}, "profiles") ? raw
     : { ...raw, prGate: { ...raw.prGate, profiles: structuredClone(require("./config-profiles").DEFAULTS) } }),
+}, {
+  // Lint settings (#760, docs/specs/lint-settings.md): the step writes no key, so both are off until the project sets them
+  to: 10,
+  notice: (raw) => (Object.hasOwn(raw, "lint") ? null
+    : "the 260-line limit and the spec marker check are now off: set lint.maxLines to 260 and lint.specMarker to true to keep them"),
+  config: (raw) => raw,
 }];
 
 const lanesOf = (raw) => (Array.isArray(raw.lanes) ? raw.lanes.filter((lane) => typeof lane?.command === "string" && Array.isArray(lane.files) && !lane.testGlob) : []);
