@@ -13,9 +13,10 @@ Goal: a new Python and web project gets through `/trickster:setup` without findi
    (`npm --prefix <dir> test`, files `<dir>/**`), after the root lanes. A root UI keeps today's result. A folder name
    outside `[A-Za-z0-9._-]` is skipped.
 2. No `origin` remote: setup offers to create the GitHub repository with the question tool (Private, Public, Not now),
-   then runs `gh repo create <folder name> --private|--public --source . --remote origin` only on that answer. Step 12
-   then says the order: commit, then push the base branch first (an empty remote accepts it, #791), then work on
-   branches. Without `gh`, it prints the create and push commands and goes on.
+   then runs `gh repo create "<folder name>" --private|--public --source . --remote origin` only on that answer. Step 12
+   then says the order: commit on a setup branch, then push the base branch first, then work on branches. The owner
+   runs that push (`git push origin HEAD:<base>`) in their own terminal: Claude Code's deny rules refuse it, the git
+   hook allows it on an empty remote (#791). Without `gh`, it prints the create and push commands and goes on.
 3. One end question replaces step 10: a multi-select with four options, tools, skills, references (skill
    `references`) and screen targets (left out without a UI). A ticked option runs its offer; an unticked one is not
    asked again in this setup.
