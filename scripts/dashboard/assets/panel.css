@@ -48,10 +48,12 @@
 .add-picture{cursor:pointer}
 .note-text{white-space:pre-wrap}
 /* The Edit dialog's fields (its frame is ui.css's dialog) */
-[data-edit] .field{display:grid;gap:4px;font-size:var(--fs-6);font-weight:600}[data-edit] .field small{display:block;font-size:var(--fs-6);font-weight:400;margin-top:4px}
-[data-edit] .field :is(input,textarea,select){font-weight:400}[data-edit] .field :is(input,textarea){padding:6px 8px}
-[data-edit] .field select{background:var(--panel);height:32px}
-[data-edit] .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+[data-edit] label{display:flex;flex-direction:column;gap:var(--s1);min-width:0;font-size:var(--fs-6);font-weight:600}
+[data-edit] [data-hint]{margin-left:var(--s1);font-size:var(--fs-5);font-weight:400;color:var(--muted)}
+[data-edit] label>[name]{width:100%;height:30px;padding:0 var(--s3);background:var(--bg);border:1px solid var(--line2);border-radius:var(--r-7);font-size:var(--fs-7);font-weight:400}
+[data-edit] label>textarea[name]{padding:var(--s2) var(--s3);line-height:1.45;resize:none}
+[data-edit] label>[name=details]{height:82px}[data-edit] label>[name=doneWhen]{height:64px}[data-edit] label>textarea[name=needs]{padding-block:var(--s1)}
+[data-edit] [data-row]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s3)}
 [data-edit] input:disabled,[data-edit] select:disabled{border-style:dashed;color:var(--faint)}
 .field-error{color:var(--red);font-size:var(--fs-6);font-weight:400;margin:0}
 /* Card pictures (dashboard-story-panel.md "Card pictures") */
