@@ -1,1 +1,1 @@
-Windows CI (#776, tests only): `lane-lock`, `switch-part-c-start` and `dashboard-part3-actions` warm PowerShell once before they ask for a process start (`test/helpers/powershell-warm.js`); on the runner a lane's cold first query outlasts the product's limits.
+Windows CI (#776, tests only): `lane-lock`, `switch-part-c-start` and `dashboard-part3-actions` warm PowerShell once before they ask for a process start (`test/unit/powershell-warm.js`); on the runner a lane's cold first query outlasts the product's limits.
