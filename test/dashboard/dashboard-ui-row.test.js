@@ -35,11 +35,14 @@ test("an unknown look or tone draws the neutral one and the value is nowhere in 
   assert.equal(attr(tagOf({ tone: "you" }), "data-tone"), "you");
 });
 
-test("every string slot is escaped; an absent slot draws no word for it", { timeout: 30000 }, () => {
+test("every string slot is escaped", { timeout: 30000 }, () => {
   for (const name of ["lead", "text", "sub", "meta", "actions"]) {
     const out = html({ look: "two", [name]: HOSTILE });
     assert.ok(!out.includes("<script>") && !out.includes(HOSTILE) && out.includes("&lt;script&gt;"), `${name}: ${out}`);
   }
+});
+
+test("an absent slot draws no word for it, a zero is shown", { timeout: 30000 }, () => {
   assert.doesNotMatch(ui().row(), /undefined|null|NaN/);
   assert.equal(shown(ui().row({ meta: 0 })), "0", "a zero is shown");
 });
@@ -49,10 +52,13 @@ test("raw() markup is drawn as it is, and only raw(): a plain object of the same
   assert.ok(!html({ actions: { html: "<script>x</script>" } }).includes("<script>"), "a value read from a file cannot pose as markup");
 });
 
-test("href draws a link, escaped; data adds full data-* names, data-kind included, and cannot override data-ui, data-look or data-tone", { timeout: 30000 }, () => {
+test("href draws a link, escaped", { timeout: 30000 }, () => {
   const link = tagOf({ href: '/runs?a=1&b="' });
   assert.match(link, /^<a\b/);
   assert.equal(attr(link, "href"), "/runs?a=1&amp;b=&quot;");
+});
+
+test("data adds full data-* names, data-kind included, and cannot override data-ui, data-look or data-tone", { timeout: 30000 }, () => {
   const tag = tagOf({ look: "two", data: { "data-need": "4", "data-kind": "merge", "data-cloud": "", "data-ui": "menu", "data-look": "one", "data-tone": "you", onclick: "alert(1)" } });
   assert.deepEqual(["data-need", "data-kind", "data-ui", "data-look", "data-tone"].map((name) => attr(tag, name)), ["4", "merge", "row", "two", "neutral"]);
   assert.match(tag, /\sdata-cloud(?=[\s>])/);

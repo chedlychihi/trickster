@@ -45,7 +45,7 @@ test("goal rail: the goal is a two-line row, a part's line a row keeping its ton
   assert.ok(byAttr(line, "data-part-meta").length);
 });
 
-test("Waiting first use: a two-line row whose Mark used still removes it (row 69); On hold keeps its folded story (row 13)", { timeout: 120000 }, async (t) => {
+test("Waiting first use: a two-line row whose Mark used still removes it (row 69)", { timeout: 120000 }, async (t) => {
   const where = board3(t);
   where.store.record({ story: "4", kind: "first-use", by: "you", data: { value: "waiting", try: "Open the cart" } });
   const dashboard = await serve(t, where.main);
@@ -54,9 +54,13 @@ test("Waiting first use: a two-line row whose Mark used still removes it (row 69
   assert.equal(attr(use, "data-look"), "two");
   assert.match(text(use), /Cart total Try: Open the cart Mark used$/);
   assert.equal(attr(oneByAttr(use, "data-mark-used"), "data-story-id"), "4");
-  assert.match(part(page, "col-hold"), /data-story="15"/);
   assert.equal((await post(dashboard, "/api/story/4/first-use", {})).status, 200);
   assert.equal(byAttr(await get(dashboard), "data-first-use", "4").length, 0, "used: the row goes");
+});
+
+test("On hold keeps its folded story (row 13)", { timeout: 120000 }, async (t) => {
+  const page = await get(await serve(t, board3(t).main));
+  assert.match(part(page, "col-hold"), /data-story="15"/);
 });
 
 test("Done: shipped and closed stories are one-line rows with their seven cells, under the same segments (row 70)", { timeout: 120000 }, async (t) => {
