@@ -67,7 +67,7 @@ function reusableTree(ctx, sha, lanes, { root = ctx.root } = {}) {
     && !Object.keys(entry.picked || {}).length && greenLanes(ctx, entry.sha, lanes, { root }).length === lanes.length) || null;
 }
 /** Atomic read/merge/write keeps a concurrent save's unrelated lanes. Partial evidence never certifies a sha. */
-function save(ctx, sha, lanes, { root = ctx.root, complete = true, keys, reusedFrom = {} } = {}) {
+function save(ctx, sha, lanes, { root = ctx.root, complete = true, keys, reusedFrom = {}, affected } = {}) {
   const laneKeys = root ? keysOf(ctx, lanes, root) : {};
   const versionTree = root ? sourceVersion(root, { blankVersion: true }).fingerprint : undefined;
   const stable = lanes.filter((lane) => !keys || keys[lane.name] === laneKeys[lane.name]);
@@ -76,6 +76,9 @@ function save(ctx, sha, lanes, { root = ctx.root, complete = true, keys, reusedF
   let entry;
   withLock(checkFile(ctx), () => {
     const all = greens(ctx), old = !complete && all[sha]?.versionTree === versionTree && all[sha];
+    // #677: a narrowed run never takes away this head's full certificate
+    if (affected && all[sha] && all[sha].complete !== false) { entry = all[sha]; return; }
+    const part = affected || old?.affected;
     const evidence = { ...old?.laneKeys };
     const versionTrees = Object.fromEntries((old?.lanes || []).map((name) => [name, laneVersion(old, name) ?? null]));
     for (const lane of stable) {
@@ -86,7 +89,7 @@ function save(ctx, sha, lanes, { root = ctx.root, complete = true, keys, reusedF
       versionTrees[lane.name] = (from ? laneVersion(all[from], lane.name) : versionTree) ?? null;
       if (laneKeys[lane.name] && (!from || all[from]?.laneKeys?.[lane.name] === laneKeys[lane.name])) evidence[lane.name] = laneKeys[lane.name];
     }
-    entry = { sha, tree, versionTree, complete: complete && stable.length === lanes.length, at: new Date().toISOString(),
+    entry = { sha, tree, versionTree, ...(part ? { narrowed: true, affected: part } : {}), complete: complete && !part && stable.length === lanes.length, at: new Date().toISOString(),
       lanes: [...new Set([...(old?.lanes || []), ...stable.map((lane) => lane.name)])],
       laneKeys: evidence, versionTrees,
       fingerprints: { ...old?.fingerprints, ...Object.fromEntries(stable.map((lane) => [lane.name, entryKey(lane, ctx.config?.env?.pass || [])])) } };
@@ -104,6 +107,7 @@ function uncertify(ctx, sha) {
     const file = readJson(checkFile(ctx), null), all = greens(ctx);
     if (!all[sha]) return;
     all[sha].complete = false;
+    delete all[sha].narrowed; delete all[sha].affected;
     publish(ctx, all, all[file?.sha]);
   });
 }
@@ -116,7 +120,9 @@ function invalidate(ctx, sha, lanes, { root = ctx.root, keys } = {}) {
       if (!Object.hasOwn(all, sha)) return;
       delete all[sha];
     }
-    else for (const entry of Object.values(all)) {
+    // a narrowed lane has no saved key to match, so a red at this head ends its narrowed green by sha
+    else if (all[sha]) { delete all[sha].narrowed; delete all[sha].affected; }
+    if (lanes) for (const entry of Object.values(all)) {
       const drop = lanes.filter((lane) => red[lane.name] && entry.laneKeys?.[lane.name] === red[lane.name]).map((lane) => lane.name);
       if (!drop.length) continue;
       entry.lanes = entry.lanes.filter((name) => !drop.includes(name)); entry.complete = false;

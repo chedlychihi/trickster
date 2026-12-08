@@ -11,7 +11,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { project, minimalConfig, saveCopy, PIN, ROOT } = require("./helpers/project");
 const { sourceRepo } = require("./helpers/source");
-const { NEWER, saveVersion, setCurrent, currentOf, devPackage, tagRepo, claudeHome } = require("./helpers/dev-pin");
+const { NEWER, temp, packageAt, saveVersion, setCurrent, currentOf, devPackage, tagRepo, claudeHome } = require("./helpers/dev-pin");
 
 const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 const bytes = (file) => (fs.existsSync(file) ? fs.readFileSync(file) : null);
@@ -197,4 +197,47 @@ test("a re-run of setup on the dev channel keeps \"dev\" and writes no marketpla
   assert.equal(read(path.join(p.main, "trickster.config.json")).trickster, "dev");
   const source = read(path.join(p.main, ".claude", "settings.json")).extraKnownMarketplaces.trickster.source;
   assert.equal(Object.hasOwn(source, "ref"), false, JSON.stringify(source));
+});
+
+// ---------- #762: the installed plugin's own version picks the channel a first setup writes
+
+function setupWith(p, plugin) {
+  const file = path.join(p.dir, "answers é.json");
+  fs.writeFileSync(file, JSON.stringify({ project: { name: "shop", clone: "a" }, branches: { base: "main", live: "main" }, lanes: [], extras: { codex: false } }));
+  const ran = cli(plugin, p.main, ["setup", "--answers", file]);
+  assert.equal(ran.status, 0, ran.stdout + ran.stderr);
+  return ran.stdout;
+}
+const configOf = (p) => read(path.join(p.main, "trickster.config.json"));
+
+test("setup on a dev version writes the dev channel and says so, so update saves the pinned copy", { timeout: 180000 }, (t) => {
+  const p = project(t, { config: null });
+  const plugin = devPackage(t, "9.0.0-dev.1");
+  const summary = setupWith(p, plugin);
+  assert.deepEqual([configOf(p).channel, configOf(p).trickster], ["dev", "dev"], summary);
+  assert.equal(read(path.join(p.main, ".claude", "settings.json")).extraKnownMarketplaces.trickster.source.ref, undefined);
+  assert.match(summary, /channel[^\n]*\bdev\b|\bdev\b[^\n]*channel/i);
+  const update = cli(plugin, p.main, ["update", "--source", plugin]);
+  assert.equal(update.status, 0, update.stdout + update.stderr);
+  assert.equal(currentOf(p.main).version, "9.0.0-dev.1");
+});
+
+test("setup on a release version writes no channel", { timeout: 120000 }, (t) => {
+  const p = project(t, { config: null });
+  setupWith(p, packageAt(temp(t), "9.0.0"));
+  assert.equal(Object.hasOwn(configOf(p), "channel"), false);
+});
+
+test("a re-run of setup on a dev version writes the dev channel into a config that holds none", { timeout: 120000 }, (t) => {
+  const p = project(t, { config: JSON.stringify({ version: 3, trickster: "9.0.0-dev.1" }) });
+  setupWith(p, packageAt(temp(t), "9.0.0-dev.1"));
+  assert.deepEqual([configOf(p).channel, configOf(p).trickster], ["dev", "dev"]);
+});
+
+test("a re-run of setup keeps the channel the config holds, whatever the plugin's version", { timeout: 120000 }, (t) => {
+  for (const [version, channel] of [["9.0.0-dev.1", "release"], ["9.0.0", "dev"]]) {
+    const p = project(t, { config: JSON.stringify({ version: 3, trickster: channel === "dev" ? "dev" : "9.0.0", channel }) });
+    setupWith(p, packageAt(temp(t), version));
+    assert.equal(configOf(p).channel, channel, version);
+  }
 });

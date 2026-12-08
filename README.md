@@ -31,11 +31,9 @@ You need Node 22 or later, git, the GitHub CLI (`gh`), Claude Code, and access t
 5. Start Claude Code in the project and type `/trickster:setup`. Claude reads the repository and shows one summary
    (branches, test commands); nothing is written before your OK. It then writes `trickster.config.json`, saves the
    pinned copy, installs the git safety hooks and asks you to Allow each test command once.
-6. Dev channel, once: setup's `trickster update` stops with `set "channel": "dev" to take dev versions`. Add
-   `"channel": "dev"` (with a comma if another key follows) to `trickster.config.json` and tell Claude "run trickster update again and finish the setup".
-7. Check it: ask Claude to run `trickster doctor --setup`; every line should be `ok`. Setup offers to put `trickster`
+6. Check it: ask Claude to run `trickster doctor --setup`; every line should be `ok`. Setup offers to put `trickster`
    on your own PATH (`trickster setup --shim`) so you can run `trickster doctor` in PowerShell too.
-8. Commit `trickster.config.json`, `.gitignore`, `.claude/settings.json` and `CLAUDE.md` in one PR and merge it on
+7. Commit `trickster.config.json`, `.gitignore`, `.claude/settings.json` and `CLAUDE.md` in one PR and merge it on
    GitHub.
 
 Setup and update create missing team and owner playbooks: commit them; session start and `trickster doctor` name a deleted one with `Playbook missing: <file>: run trickster update` (owner file on the owner's clone only).
