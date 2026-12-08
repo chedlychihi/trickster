@@ -12,7 +12,7 @@ const { rounds, due } = require("../story/route");
 const RC = require("../story/round-cap");
 const { withItem } = require("../story/stories");
 const { logEntry } = require("../story/management");
-const { findingsOf } = require("../story/fact-lines");
+const { findingsOf, designFix } = require("../story/fact-lines");
 const { refOf } = require("../story/clone");
 
 /** One spelling of a folder (8.3 short names, case, links): the root and git's state dir may differ (#452) */
@@ -68,9 +68,6 @@ function earlierClasses(ctx, id) {
   return seen;
 }
 
-/** A `Design fix:` line naming a file (name.ext) or a function (name() or name(args)) */
-const designFix = (text) => [...String(text ?? "").matchAll(/^\s*(?:[-*]\s+)?Design fix:\s*(.+)$/gim)].some((one) => /[\w-]+\.[A-Za-z]{1,5}\b|\b[A-Za-z_$][\w$]*\(/.test(one[1]));
-
 /** After Waiting merge (#410: derived stage merge, no builder or test-writer at work, a non-forced pr fact): the PR number as a string, else null */
 function lateAt(ctx, id, item) {
   if (item?.stage !== "merge") return null;
@@ -112,7 +109,7 @@ function briefLens(ctx, id, role, mine) {
  * A reviewer's verdict: the report's own line when valid → { role, verdict, sha, … }, else the fail-closed CHANGES fact on
  * the head ("unknown" when the branch does not resolve); `bad` gets each reason as a finding
  */
-function verdictOf(ctx, { id, item, role, mine, parsed, bad, findings, text }) {
+function verdictOf(ctx, { id, item, role, mine, parsed, bad, findings, fixed }) {
   const said = parsed.verdict;
   let head = branchHead(ctx, id);
   // #410: after Waiting merge the judged head is the PR's, read live: it is open and on the story's branch (null: gh failed, no verdict fact at all)
@@ -140,7 +137,7 @@ function verdictOf(ctx, { id, item, role, mine, parsed, bad, findings, text }) {
   if (wrong) bad.push({ line, kind: short ? "verdict-sha" : "verdict", why: wrong });
   const early = said && !wrong ? earlierClasses(ctx, id) : new Map();
   const repeats = (said?.classes || []).filter((name) => early.has(name.toLowerCase()));
-  const refused = repeats.length > 0 && !designFix(text);
+  const refused = repeats.length > 0 && !fixed;
   if (refused) bad.push({ line, kind: "verdict", why: `the class "${repeats[0]}" came up in an earlier round: add a "Design fix:" line naming a file or function (earlier classes: ${[...early.values()].join("; ")})` });
   if (said && !wrong && !refused) return { said, data: { role: said.lens ? `${role}/${said.lens}` : role, verdict: said.verdict, sha: head.head, ...(said.classes ? { classes: said.classes } : {}), ...(said.verdict === "BLOCKED" ? { findings: findings.length } : {}) }, valid: true, also };
   if (refused) return { said: null, data: { role, verdict: "CHANGES", sha: head.head, why: "repeat class without a Design fix line (naming a file or function)" }, valid: false };
@@ -154,9 +151,12 @@ function verdictOf(ctx, { id, item, role, mine, parsed, bad, findings, text }) {
 function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad }) {
   const reviewer = reviewersOf(ctx.store.config).includes(role);
   if (parsed.verdict && !reviewer) { bad.push({ line: `verdict: ${parsed.verdict.verdict} sha=${parsed.verdict.sha}`, kind: "verdict", why: `a ${role} is not a reviewer: its verdict line is a finding, no verdict` }); parsed.verdict = null; }
-  let findings = mine?.findings?.length ? mine.findings : findingsOf(input.last_assistant_message);
+  // the whole report is read from where its verdict was parsed: the hand-back (kept on the entry), else the last message (#755)
+  const handed = Boolean(mine?.lines?.length);
+  let findings = handed ? mine.findings : findingsOf(input.last_assistant_message);
+  const fixed = handed ? mine.designFix : designFix(input.last_assistant_message);
   const item = ctx.store.read().items.find((one) => one.id === id);
-  let result = reviewer ? verdictOf(ctx, { id, item, role, mine, parsed, bad, findings, text: input.last_assistant_message }) : null;
+  let result = reviewer ? verdictOf(ctx, { id, item, role, mine, parsed, bad, findings, fixed }) : null;
   const emptyChanges = result?.valid && parsed.verdict?.verdict === "CHANGES" && findings.length === 0;
   if (emptyChanges) bad.push({ line: `verdict: CHANGES sha=${parsed.verdict.sha}`, kind: "verdict", why: "CHANGES needs at least one must-fix finding; use APPROVED with Later: ideas" });
   if (emptyChanges) result = { ...result, said: null, valid: false }; // fail closed: a CHANGES at the head, so an earlier APPROVED at that sha no longer stands
