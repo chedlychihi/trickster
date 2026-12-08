@@ -9,7 +9,14 @@
     const key = event.key.toLowerCase();
     const exit = { 1: "accept", 2: "duplicate", 3: "decline", h: "snooze" }[key];
     const triage = exit && document.querySelector(`[data-story-panel] [data-triage="${exit}"]`);
+    // o, c: Look OK and Needs changes of the open peek's story, else the focused or selected card (its own verb buttons)
+    const verdict = { o: "ok", c: "changes" }[key];
+    const open = verdict && document.querySelector("[data-story-panel]")?.dataset.storyPanel;
+    const card = verdict && (open ? cards().find((one) => one.dataset.story === open)
+      : document.activeElement?.closest?.("a.story-card") || cards().find((one) => one.dataset.story === selected));
+    const look = card?.querySelector(`[data-look="${verdict}"]`);
     if (triage) triage.click();
+    else if (look) look.click();
     else if (key === "i") location.href = "/#inbox";
     else return;
     event.preventDefault();

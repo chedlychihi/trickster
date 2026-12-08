@@ -61,7 +61,7 @@ function navCounts(state, registry, active = "/") {
   return part("nav-counts", `${links(main)}${links(more)}`);
 }
 
-const SHORTCUTS = ["j / k · Next / previous card", "h / l · Previous / next column", "i · Inbox column", "1 2 3 H · Triage the open Inbox story", "Space / Enter · Open card", "a · Answer", "p · Set main story", "? · Shortcuts", "1–5 · Board, To-do list, Codex inbox, Checks, Runs", "Ctrl K / · Search", "N · New idea", "Esc · Close"];
+const SHORTCUTS = ["j / k · Next / previous card", "h / l · Previous / next column", "i · Inbox column", "1 2 3 H · Triage the open Inbox story", "Space / Enter · Open card", "a · Answer", "o / c · Look OK / Needs changes","p · Set main story", "? · Shortcuts", "1–5 · Board, To-do list, Codex inbox, Checks, Runs", "Ctrl K / · Search", "N · New idea", "Esc · Close"];
 const ideaDialog = () => dialog({ title: "New idea", data: { "data-idea": "" }, formData: { "data-idea-dialog": "" },
   body: '<label><span data-vh>Your idea</span><textarea name="text" rows="5" required placeholder="What should change? The first line is the title."></textarea></label><p class="faint">It goes to the Inbox. Ctrl Enter adds, Esc closes.</p>',
   buttons: `${button({ label: "Cancel", data: { "data-idea-cancel": "" } })}<kbd>Ctrl Enter</kbd>${button({ label: "Add idea", kind: "primary", type: "submit", keys: "Control+Enter" })}` });
