@@ -31,7 +31,8 @@ data). 3. How tests are run (lanes side by side, only affected tests, fewer proc
 10. JUnit: the key is the case's `file` when it is a repository file, else its `classname` (dropped after 20 runs
     unseen). The report path is repository-relative, ignored by git (else one line, not read), not a link,
     size-capped, removed before each attempt and read after it.
-11. The punch list is created on the first finding, already accepted so it never expires; a done list is followed by
+11. The punch list is an ordinary story (as `story add` makes it, never `level: main`, so no cap on main stories
+    applies), created on the first finding outside the Inbox so it never expires; a done list is followed by
     a new one at the next finding. Findings are notes, never steps (a story takes 10 open steps at most). The history
     remembers each reported file and kind: it is not noted again for 30 days, also after the list is done. A finding
     counts as reported only after its line or note succeeded.
