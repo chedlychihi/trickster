@@ -20,6 +20,7 @@ const { localGate, versionParent } = require("./merge-gate");
 const { publishes, devHead, tagMerge } = require("./dev-release");
 const { profileAt } = require("../lib/profile");
 const { lineOf } = require("./profile-gate");
+const { needsLook } = require("../lib/ui-targets");
 
 const PR_FIELDS = "number,state,title,body,headRefName,headRefOid,baseRefName,url,isCrossRepository,files,mergeable,isDraft";
 
@@ -83,6 +84,13 @@ function securityAt(pr, story, store, { file, why }, unread) {
   throw new Error(why === "risky route" ? `risky route needs the security-reviewer's APPROVED at ${sha}` : `#${story.id} ${touches}: run the security-reviewer on PR head ${sha}, then merge again`);
 }
 
+/** The owner's shortest way to the Look OK: the dashboard has its button only on a Your look card */
+function lookWay(story) {
+  if (story.stage === "look") return "press Look OK on its card on the dashboard";
+  // the fallback is always named: this process's PATH (Claude Code adds the plugin's trickster) says nothing about the owner's terminal
+  return `the owner records it: trickster story fact ${story.id} look-ok --by you; no trickster in your terminal: run trickster setup --shim in Claude Code first`;
+}
+
 /** Every check `merge <pr>` makes before its gate (and a train's ready rule: `approved` too); throws the first refusal */
 function ready(ctx, gate, repo, pr, { approved = false, fallback = false, show = false, wait = false } = {}) {
   openHead(pr);
@@ -105,11 +113,11 @@ function ready(ctx, gate, repo, pr, { approved = false, fallback = false, show =
   if (!format.ok) throw new Error(format.errors.join("\n"));
   const { story, store } = linkedStory(ctx.root, gate.config, { number: pr.number, title: pr.title, branch: pr.headRefName });
   if (story && needsTests(story, gate.config)) testsFirstAtHead(ctx, gate, store, story, pr);
-  if (story && gate.config.ui?.lookStep && !hasFact(store, story.id, "look-ok", "you"))
-    throw new Error(`#${story.id} needs the user's Look OK before merge (the owner records it: trickster story fact ${story.id} look-ok --by you; an agent's is refused)`);
-  // the profile is worked out here once (#677 P5): the base's definitions over the PR's own diff; strict asks the security-reviewer (P6)
   let files = null, unread = null;
   try { files = CI.diffOf(ctx, gate, pr); } catch (error) { unread = clean((String(error.stderr || "").trim() || error.message).split(/\r?\n/)[0]); /* unread diff: strict, forced */ }
+  if (story && gate.config.ui?.lookStep && needsLook(files, gate.config) && !hasFact(store, story.id, "look-ok", "you"))
+    throw new Error(`#${story.id} needs the user's Look OK before merge (${lookWay(story)}; an agent's is refused)`);
+  // the profile is worked out here once (#677 P5): the base's definitions over the PR's own diff; strict asks the security-reviewer (P6)
   const profile = profileAt(ctx, { config: gate.config, story, files });
   if (show) console.log(lineOf(profile));
   if (profile.knobs.review === "risky" && (story || profile.source === "forced")) securityAt(pr, story, store, profile, unread);
