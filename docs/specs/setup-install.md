@@ -77,7 +77,7 @@ Open questions: none (decisions below).
   | `push` | `--no-verify` and its prefixes | `-n` (dry run) |
   | `merge`, `rebase`, `am`, `cherry-pick` | `--no-verify` and its prefixes | `-n` (no stat) |
   | `stash` | every form (bare, `push`, `pop`, `apply`, `drop`, `clear`, `-u`), for the main conversation and agents alike: the stash list is shared by every worktree. The refusal says "commit WIP on your own branch instead" | |
-  | any | `-c core.hooksPath=…` (any case), `config … core.hooksPath` (a read too; the refusal names `trickster doctor`), `config` removing the `core` section or renaming it or another to it (`--remove-section`, `--rename-section`, `remove-section`, `rename-section`), `config --edit` / `-e` / `edit` (prefixes and clusters too), `GIT_CONFIG_PARAMETERS` / `GIT_CONFIG_COUNT` set for the call | other sections, `core.editor` |
+  | any | `-c core.hooksPath=…` (any case), `config … core.hooksPath` (a read too; the refusal names `trickster doctor --setup`), `config` removing the `core` section or renaming it or another to it (`--remove-section`, `--rename-section`, `remove-section`, `rename-section`), `config --edit` / `-e` / `edit` (prefixes and clusters too), `GIT_CONFIG_PARAMETERS` / `GIT_CONFIG_COUNT` set for the call | other sections, `core.editor` |
 
   A write to the approvals file means: a redirect (`>`, `>>`, `Out-File`, `Set-Content`, `Add-Content`, `tee`) or a
   `cp` / `mv` / `Copy-Item` / `Move-Item` / `rm` / `Remove-Item` whose target is that file. Reading it and a text that

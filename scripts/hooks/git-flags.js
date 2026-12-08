@@ -175,7 +175,7 @@ function refusal(command, inherited = new Set(), agent = false, powershell = fal
 }
 
 const MESSAGES = {
-  "core.hooksPath": "Blocked: core.hooksPath skips git hooks: use the normal git hooks. To see the setting, run `trickster doctor`.",
+  "core.hooksPath": "Blocked: core.hooksPath skips git hooks: use the normal git hooks. To check that the git hooks run, run `trickster doctor --setup`.",
   [CORE_CONFIG]: "Blocked: removing or renaming git's core section, or editing the config file, can switch the git hooks off: set one key with `git config <name> <value>`.",
   [REF_WRITE]: "Blocked: story branch refs and merges change only through trickster's merge gate; write the endpoint and GraphQL query as plain text.",
   [TOO_COMPLEX]: "git-flags: command too complex to check; split it",
