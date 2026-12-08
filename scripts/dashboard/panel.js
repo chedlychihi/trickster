@@ -2,7 +2,7 @@
 // box (panel-head.js), Done when, Steps, Sub-stories (linked.js, main stories), Details, Move log, Log (panel-log.js), PR + last check, Hand-off
 // (panel-handoff.js), Pictures, Your note, Estimate and Technical details (folded), and the Edit dialog
 // (edit-dialog.js), in the part `panel-<id>` over the Board. Pure; every text escaped. Tests: test/dashboard-part4.test.js.
-const { esc, day, part } = require("./html");
+const { esc, day, part, sinceAttrs } = require("./html");
 const { waitingIn } = require("./registry");
 const { fold, section } = require("./ui");
 const { cardContext, pictureName } = require("./board-card");
@@ -27,7 +27,7 @@ function doneWhen(item) {
 function stepRow(step) {
   const resolved = noTick(step);
   const trail = resolved ? `<span class="faint">${(TRAIL[step.resolution.kind] || (() => esc(step.resolution.kind)))(step.resolution)}</span>`
-    : step.done ? `<span class="faint">done by ${esc(step.doneBy || "?")} · ${esc((day(step.doneAt) || "").slice(0, 5))}</span>` : `<span class="faint">${Math.max(0, Math.floor((Date.now() - (Date.parse(step.addedAt || step.at) || Date.now())) / 60000))} min</span>`;
+    : step.done ? `<span class="faint">done by ${esc(step.doneBy || "?")} · ${esc((day(step.doneAt) || "").slice(0, 5))}</span>` : `<span class="faint" ${sinceAttrs(step.addedAt || step.at, "floor")}>${Math.max(0, Math.floor((Date.now() - (Date.parse(step.addedAt || step.at) || Date.now())) / 60000))} min</span>`;
   return `<label class="step-row${step.done || resolved ? " done" : ""}" data-step="${step.id}">${resolved ? '<span class="step-box"></span>' : `<input type="checkbox" data-step-tick${step.done ? " checked" : ""}>`}`
     + `<span class="faint step-n">${step.id}.</span><span class="step-text" title="${esc(step.text)}">${esc(clip(step.text))}</span>${trail}`
     + `${step.details ? `<details class="step-more"><summary>more</summary>${linked(step.details)}</details>` : ""}</label>`;
