@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const CONFIG_FILE = "trickster.config.json";
-const FORMAT = 10; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
+const FORMAT = 11; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
 const MODES = ["Light", "Normal", "Turbo", "Away"];
 const { KINDS: STORY_KINDS, coreStage } = require("../story/stages");
 const { KINDS: FACT_KINDS, STORYLESS } = require("../story/facts");
@@ -73,7 +73,7 @@ const SCHEMA = obj({
   version: rule(int(1), (value) => value <= FORMAT, `config format newer than this package knows (${FORMAT}): update trickster`),
   channel: oneOf(["release", "dev"]), // dev: merge tags <next>-dev.<N> (setup-install); pin "dev" = pkg/current.json (dev-pin)
   trickster: rule(str, (value) => value === "dev" || /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(value), 'must be a version number like 1.0.0, or "dev"'),
-  project: obj({ name: str, owner: str, brief: str }),
+  project: obj({ name: str, owner: str, brief: str, goals: str }),
   branches: obj({ base: branch, live: branch, protected: list(branch), prefixes: list(prefix) }),
   lanes: list(obj(LANE, ["name", "command", "files"])),
   fallbackLane: str,

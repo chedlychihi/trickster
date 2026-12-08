@@ -45,6 +45,23 @@ function branchNames(root) {
   }
 }
 
+/** What files and git say about the work (docs/specs/setup-sweep.md, value 1). Names only: no value of an MCP server
+ * leaves this function. Repo text, so it is data: cut, never followed. */
+function sweep(root) {
+  const git = (...args) => { try { return execFileSync("git", args, { cwd: root, encoding: "utf8", windowsHide: true, maxBuffer: 16 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] }); } catch { return ""; } };
+  const cut = (list, most = 50) => list.filter(Boolean).slice(0, most).map((text) => String(text).slice(0, 200));
+  let skills = [];
+  try { skills = fs.readdirSync(path.join(root, ".claude", "skills"), { withFileTypes: true }).filter((one) => one.isDirectory()).map((one) => one.name); } catch { /* none */ }
+  const plugins = readJson(path.join(root, ".claude", "settings.json"))?.enabledPlugins || {};
+  return {
+    commits: cut(git("log", "-20", "--format=%s").split(/\r?\n/), 20),
+    todoFiles: cut(git("ls-files", "-z", "--cached", "--others", "--exclude-standard").split("\0").filter((file) => /(^|\/)todos?(\.(md|txt|org|rst))?$/i.test(file))),
+    mcpServers: cut(Object.keys(readJson(path.join(root, ".mcp.json"))?.mcpServers || {})),
+    plugins: cut(Object.keys(plugins).filter((name) => plugins[name] && !name.startsWith("trickster@"))),
+    skills: cut(skills),
+  };
+}
+
 /** The personal tools this PC has: a skill folder, an installed plugin or a program on PATH */
 function installedTools(names, { home, env }) {
   const plugins = Object.keys(readJson(path.join(home, ".claude", "plugins", "installed_plugins.json"))?.plugins || {});
@@ -71,4 +88,4 @@ function analyse(root, { env = process.env, home, suggested = [] } = {}) {
   };
 }
 
-module.exports = { analyse, onPath, proposeLanes, installedTools };
+module.exports = { analyse, sweep, onPath, proposeLanes, installedTools };
