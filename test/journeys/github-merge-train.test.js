@@ -89,3 +89,37 @@ test("5. build finds a PR conflicting with an earlier member, or one that change
     assert.equal(p.states()[3], "OPEN", "PR 1 took a slot");
   });
 });
+
+/** members whose story title and PR title differ → { run, title, body } of the one train PR */
+function titled(t, stories, changes) {
+  const p = gtrain(t, stories.map(() => ({})));
+  stories.forEach((title, at) => {
+    assert.equal(p.run("story", ["set", String(at + 1), "--title", title], { cwd: p.main }).status, 0);
+    p.edit(at + 1, { title: changes[at] });
+  });
+  const run = p.train(["--max", String(stories.length)]);
+  assert.equal(run.status, 0, say(run));
+  assert.equal(p.created().length, 1, say(run));
+  const [create] = p.created();
+  return { run, title: create[create.indexOf("--title") + 1], body: p.all().find((one) => one.number === stories.length + 1).body };
+}
+
+test("25a. the train PR is named after its first 2 members plus `+N more`, with one bullet per member: story, title, what changed, PR", T, (t) => {
+  const stories = ["Alpha login", "Beta export", "Gamma search", "Delta theme"];
+  const changes = ["Add the sign-in form", "Write the CSV file", "Index the notes", "Add dark colours"];
+  const { title, body } = titled(t, stories, changes);
+  assert.equal(title, "Merge train: Alpha login, Beta export +2 more");
+  const bullets = body.split("\n").filter((line) => line.startsWith("- "));
+  assert.equal(bullets.length, 4, body);
+  bullets.forEach((line, at) => {
+    assert.ok(line.startsWith(`- story ${at + 1} `), `bullet ${at + 1} starts with its story: ${line}`);
+    for (const part of [stories[at], changes[at], `PR #${at + 1}`])assert.ok(line.includes(part), `bullet ${at + 1} names ${part}: ${line}`);
+  });
+});
+
+test("25b. story titles of 120 characters (the longest allowed) are cut: the train PR's title stays within GitHub's 256", T, (t) => {
+  const stories = ["Alpha", "Beta", "Gamma"].map((word) => `${word} ${"long ".repeat(30)}`.slice(0, 119).padEnd(120, "x"));
+  const { title } = titled(t, stories, ["one", "two", "three"]);
+  assert.ok(title.length <= 256, `${title.length}: ${title}`);
+  assert.match(title, /^Merge train: Alpha .*Beta .*\+1 more$/);
+});

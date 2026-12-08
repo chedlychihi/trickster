@@ -15,6 +15,7 @@ const { VERSION_FILES } = require("./merge-gate");
 const { released, rebuildGraph, PR_FIELDS } = require("./merge");
 const T = require("./train");
 const Own = require("./train-github-own");
+const { trainText } = require("./train-github-text");
 
 const RENAMES = { renames: true };
 const VIEW = "state,headRefName,headRefOid,baseRefName,isCrossRepository";
@@ -114,8 +115,8 @@ function open(t, made) {
     throw new Error(`Train: the push of ${branch} was refused (${clean(T.firstLine(error.message))}); nothing deleted`);
   }
   t.own = st; t.tip = made.tip;
-  const list = T.listOf(made.members);
-  const out = gh(["pr", "create", "--repo", repo, "--draft", "--base", t.base, "--head", branch, "--title", `Merge train: PR ${list}`, "--body", list], { cwd: ctx.root });
+  const { title, body } = trainText(made.members);
+  const out = gh(["pr", "create", "--repo", repo, "--draft", "--base", t.base, "--head", branch, "--title", title, "--body", body], { cwd: ctx.root });
   st.pr = Number(/\/(\d+)\s*$/.exec(out.trim())?.[1]);
   if (!(st.pr > 0)) throw new Error("Train: gh did not name the train PR it made");
   if (!Own.ours(view(t, st.pr, VIEW), st)) throw new Error(`Train: PR #${st.pr} is not this train's branch at its tip on ${t.base}: refused`);
@@ -174,7 +175,9 @@ function land(t, st, made) {
   if (!stillOurs(t, st, { sha: made.base, pr: members[0] })) return;
   gh(["pr", "ready", n, "--repo", repo], { cwd: ctx.root });
   if (!stillOurs(t, st)) return; // the base may move in this window (accepted, step 8); the PR and its checks may not
-  try { gh(["pr", "merge", n, "--repo", repo, "--merge", "--match-head-commit", st.tip], { cwd: ctx.root }); } catch (error) { failure = error; }
+  // fixed commit text: a repo set to take it from the PR would put titles on the base, where `Fix #12` closes and `@name` pings
+  const message = ["--subject", `Merge pull request #${n} from ${st.branch}`, "--body", `Merge train: PR ${T.listOf(members)}`];
+  try { gh(["pr", "merge", n, "--repo", repo, "--merge", "--match-head-commit", st.tip, ...message], { cwd: ctx.root }); } catch (error) { failure = error; }
   let now;
   try { now = view(t, n, "state,mergeCommit"); } catch (error) {
     t.own = null; // unreadable: the file and the branch stay, recover decides
