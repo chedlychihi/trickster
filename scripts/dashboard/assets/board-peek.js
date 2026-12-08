@@ -20,7 +20,8 @@
   document.addEventListener("keydown", (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const card = document.activeElement?.closest?.("a.story-card[data-story]");
-    if (event.key === " " && card) { event.preventDefault(); peek(card); }
+    // Space on the id button presses the button
+    if (event.key === " " && card && !document.activeElement.closest("[data-copy-id]")) { event.preventDefault(); peek(card); }
     else if (event.key === "Escape" && document.querySelector("a.story-card[data-peek]")) { event.preventDefault(); close(); }
   });
   document.addEventListener("pointerdown", (event) => {

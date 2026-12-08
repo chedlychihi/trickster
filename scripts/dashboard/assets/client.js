@@ -94,6 +94,7 @@
     if (event.button || event.ctrlKey || event.metaKey || event.shiftKey) return; // a new tab keeps its link
     if (event.target.closest("[data-dialog-close]")) { event.target.closest("dialog").close(); return; }
     if (event.target.closest("[data-panel-close]")) { event.preventDefault(); closePanel(); return; }
+    if (event.target.closest("[data-copy-id]")) return; // board-actions.js copies the id; no panel
     const card = event.target.closest("a.story[data-story]");
     if (!card) return;
     if (event.target.closest("a") !== card) return;

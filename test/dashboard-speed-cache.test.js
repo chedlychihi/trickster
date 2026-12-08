@@ -122,7 +122,7 @@ test("a change during the timer is still announced once, with the new version", 
 test("78 part fetches (13 parts, 6 rounds) of one state draw the board once", async (t) => {
   const where = small(t);
   const dashboard = await serveCounting(t, where.main);
-  const names = ["head", "filters", "lanes", "inbox", "done", "inflight", "after-merge", "goal-rail", "nav-counts", "top-live", "top-needs", "first-use", "colheads"];
+  const names = ["head", "filters", "board-cols", "inbox", "done", "inflight", "after-merge", "goal-rail", "nav-counts", "top-live", "top-needs", "first-use", "head-bare"];
   const ids = Array.from({ length: 6 }, () => names).flat();
   assert.equal(ids.length, 78);
   reset();

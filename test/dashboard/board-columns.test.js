@@ -6,7 +6,7 @@ const { board3, linked, serve, ask, post, stream, byAttr, oneByAttr, attr, text 
 
 const get = async (dashboard, route = "/") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
 const columnsOf = (page) => byAttr(oneByAttr(page, "data-board-cols"), "data-ui", "column");
-const STAGES = ["inbox", "todo", "spec", "building", "checks", "look", "merge", "done"];
+const STAGES = ["inbox", "todo", "spec", "tests", "building", "checks", "look", "merge", "done"];
 
 test("every stage draws one column in order; an empty stage and Done are the slim box (rows 1, 2)", { timeout: 120000 }, async (t) => {
   const where = board3(t);
@@ -17,7 +17,7 @@ test("every stage draws one column in order; an empty stage and Done are the sli
   assert.equal(attr(of("look"), "data-empty"), "true");
   assert.equal(attr(of("look"), "data-empty-strip"), "look");
   assert.equal(attr(of("look"), "href"), "?stage=look");
-  assert.match(text(of("look")), /^Your look 0$/);
+  assert.match(text(of("look")), /^Look 0$/);
   assert.equal(attr(of("done"), "data-empty"), "true");
   assert.match(text(of("done")), /^Done [1-9]\d*$/);
   assert.equal(attr(of("done"), "data-empty-strip"), null, "Done holds stories: not an empty stage");
@@ -50,11 +50,6 @@ test("a Snooze from the triage route announces the Inbox column to an open page"
   assert.ok(changed(reader)[0].data.parts.includes("col-inbox"), String(changed(reader)[0].data.parts));
 });
 
-test("Group by main: the heads carry the grid rule the client applies", { timeout: 120000 }, async (t) => {
-  const heads = oneByAttr(await get(await serve(t, board3(t).main), "/?group=main"), "data-grid");
-  assert.match(attr(heads, "data-grid"), /^(?:(?:minmax\(170px,1fr\)|34px) ?){6}$/);
-});
-
 test("the panel's stepper shows nine steps with the time under each reached one (row 47)", { timeout: 120000 }, async (t) => {
   const where = board3(t);
   const panel = await get(await serve(t, where.main), "/api/part/panel-6");
@@ -66,13 +61,11 @@ test("the panel's stepper shows nine steps with the time under each reached one 
   assert.doesNotMatch(text(steps.at(-1)), /\d/, "a step not reached has no time");
 });
 
-test("the sub-stories section and the parts track are bars", { timeout: 120000 }, async (t) => {
+test("the sub-stories section is a bar", { timeout: 120000 }, async (t) => {
   const where = linked(t);
   const dashboard = await serve(t, where.main);
   const subs = oneByAttr(await get(dashboard, `/api/part/panel-${where.A}`), "data-subs");
   assert.equal(attr(oneByAttr(subs, "data-ui", "stage-graph"), "data-look"), "bar");
-  const track = oneByAttr(await get(dashboard, "/?group=main"), "data-parts-track");
-  assert.deepEqual([attr(track, "data-ui"), attr(track, "data-look")], ["stage-graph", "bar"]);
 });
 
 test("In flight draws no per-job node graph", { timeout: 120000 }, async (t) => {

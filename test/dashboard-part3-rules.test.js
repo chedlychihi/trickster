@@ -12,20 +12,20 @@ const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts));
 const errorsOf = (dashboard) => lib("lib", "config.js").validateConfig({ version: 1, trickster: PIN, dashboard });
 const names = (errors, key) => errors.some((error) => error.includes(key));
 
-test("config: dashboard.wip takes a Board column's stage id and a whole number 1-99; tests, inbox, done, hold, unknown stages and other values are refused by key", () => {
-  assert.deepEqual(errorsOf({ wip: { todo: 1, spec: 5, building: 3, checks: 99, look: 2, merge: 4 } }), []);
+test("config: dashboard.wip takes a Board column's stage id and a whole number 1-99; inbox, done, hold, unknown stages and other values are refused by key", () => {
+  assert.deepEqual(errorsOf({ wip: { todo: 1, spec: 5, tests: 2, building: 3, checks: 99, look: 2, merge: 4 } }), []);
   for (const [dashboard, key] of [
-    [{ wip: { tests: 1 } }, "dashboard.wip.tests"], [{ wip: { inbox: 1 } }, "dashboard.wip.inbox"], [{ wip: { done: 1 } }, "dashboard.wip.done"],
+    [{ wip: { inbox: 1 } }, "dashboard.wip.inbox"], [{ wip: { done: 1 } }, "dashboard.wip.done"],
     [{ wip: { hold: 1 } }, "dashboard.wip.hold"], [{ wip: { nowhere: 1 } }, "dashboard.wip.nowhere"], [{ wip: { todo: 0 } }, "dashboard.wip.todo"],
     [{ wip: { todo: 100 } }, "dashboard.wip.todo"], [{ wip: { todo: "2" } }, "dashboard.wip.todo"], [{ wip: { todo: 1.5 } }, "dashboard.wip.todo"],
   ]) assert.ok(names(errorsOf(dashboard), key), `${JSON.stringify(dashboard)} is refused naming ${key}`);
 });
 
 test("config: dashboard.stageHints takes a Board column's stage id and text up to 120 characters; longer, other types and unknown stages are refused by key", () => {
-  assert.deepEqual(errorsOf({ stageHints: { todo: "Ours", merge: "x".repeat(120) } }), []);
+  assert.deepEqual(errorsOf({ stageHints: { todo: "Ours", tests: "Red first", merge: "x".repeat(120) } }), []);
   for (const [dashboard, key] of [
     [{ stageHints: { todo: "x".repeat(121) } }, "dashboard.stageHints.todo"], [{ stageHints: { todo: 5 } }, "dashboard.stageHints.todo"],
-    [{ stageHints: { tests: "x" } }, "dashboard.stageHints.tests"], [{ stageHints: { done: "x" } }, "dashboard.stageHints.done"],
+    [{ stageHints: { done: "x" } }, "dashboard.stageHints.done"],
     [{ stageHints: { inbox: "x" } }, "dashboard.stageHints.inbox"], [{ stageHints: { hold: "x" } }, "dashboard.stageHints.hold"],
     [{ stageHints: { nowhere: "x" } }, "dashboard.stageHints.nowhere"],
   ]) assert.ok(names(errorsOf(dashboard), key), `${JSON.stringify(dashboard).slice(0, 60)} is refused naming ${key}`);

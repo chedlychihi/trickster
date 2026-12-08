@@ -1,8 +1,12 @@
+<!-- template: spec -->
 # Board redesign, Part 2: "Board tells the truth" (story #355, a part of #342)
 
 Part of `docs/specs/board-redesign.md` (that file is at its size limit; this one holds Part 2 and its tests).
 Decisions are the owner's, 29-11, on #342's log. Targets stay out of git (main checkout, `docs/pictures/342/truth/`):
 `truth-C2.png` (1440x900), `truth-C2-390.png` (390x844) and `group-B.png` (Group by main).
+
+Superseded for the Board's stage row by `docs/specs/dashboard-plan.md` "Board (part 2)" (#680): no stage counts strip,
+no Group by main.
 
 ## Spec values
 
