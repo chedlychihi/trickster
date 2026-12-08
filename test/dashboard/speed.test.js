@@ -6,9 +6,9 @@ const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
-const { calls, drawn, reset, serveCounting, until, stream } = require("./helpers/dashboard-speed");
-const { ask, json, fixture, lib, TOKEN } = require("./helpers/dashboard-live");
-const { makeEnv } = require("./helpers/live-env");
+const { calls, drawn, reset, serveCounting, until, stream } = require("../helpers/dashboard-speed");
+const { ask, json, fixture, lib, TOKEN } = require("../helpers/dashboard-live");
+const { makeEnv } = require("../helpers/live-env");
 
 const START = Date.now();
 /** A dashboard on a clock the test moves, with the real 5 s gap */
@@ -30,7 +30,7 @@ function counting(t, object, name, match = () => true) {
   return seen;
 }
 
-test("an idle fake-clock minute reads, draws and hashes nothing", async (t) => {
+test("an idle fake-clock minute reads, draws and hashes nothing", { timeout: 60000 }, async (t) => {
   const { where, clock, dashboard } = await clocked(t);
   const events = await stream(t, dashboard);
   await ask(dashboard, "/");
@@ -41,13 +41,13 @@ test("an idle fake-clock minute reads, draws and hashes nothing", async (t) => {
   assert.deepEqual({ state: calls.readState, drawn: drawn(), files: reads.n, hashes: hashes.n }, { state: 0, drawn: 0, files: 0, hashes: 0 });
 });
 
-test("a PR poll with the same answer keeps the same list, a different answer replaces it", async (t) => {
+test("a PR poll with the same answer keeps the same list, a different answer replaces it", { timeout: 60000 }, async (t) => {
   const where = fixture(t, { bare: true });
   where.git("remote", "add", "origin", "https://github.com/alice/shop.git");
   const file = path.join(where.dir, "fake gh prs.json");
   const answer = (conclusion) => fs.writeFileSync(file, JSON.stringify([{ number: 12, state: "OPEN", statusCheckRollup: [{ name: "unit", status: "COMPLETED", conclusion }] }]));
   const before = { TRICKSTER_GH: process.env.TRICKSTER_GH, FAKE_GH_FILE: process.env.FAKE_GH_FILE };
-  Object.assign(process.env, { TRICKSTER_GH: path.join(__dirname, "helpers", "fake-gh.js"), FAKE_GH_FILE: file });
+  Object.assign(process.env, { TRICKSTER_GH: path.join(__dirname, "..", "helpers", "fake-gh.js"), FAKE_GH_FILE: file });
   t.after(() => { for (const [key, value] of Object.entries(before)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; } });
   const prs = lib("dashboard", "prs.js").createPrs({ root: where.main });
   answer("SUCCESS");
@@ -60,7 +60,7 @@ test("a PR poll with the same answer keeps the same list, a different answer rep
   assert.deepEqual(prs.list(), [{ number: 12, ci: "failure" }]);
 });
 
-test("the repository's remote is read once", (t) => {
+test("the repository's remote is read once", { timeout: 60000 }, (t) => {
   const where = fixture(t, { bare: true });
   where.git("remote", "add", "origin", "https://github.com/alice/shop.git");
   const { githubRepo } = lib("dashboard", "prs.js");
@@ -69,7 +69,7 @@ test("the repository's remote is read once", (t) => {
   assert.equal(githubRepo(where.main), first);
 });
 
-test("/api/part/panel-<id> draws the panel alone, never the board", async (t) => {
+test("/api/part/panel-<id> draws the panel alone, never the board", { timeout: 60000 }, async (t) => {
   const { dashboard } = await clocked(t);
   reset();
   const answer = await ask(dashboard, "/api/part/panel-1");
@@ -78,7 +78,7 @@ test("/api/part/panel-<id> draws the panel alone, never the board", async (t) =>
   assert.equal(drawn(), 0);
 });
 
-test("versionOf follows a Codex job", (t) => {
+test("versionOf follows a Codex job", { timeout: 60000 }, (t) => {
   const where = fixture(t);
   const { versionOf } = lib("dashboard", "data.js");
   const before = versionOf(where.dir);
@@ -86,7 +86,7 @@ test("versionOf follows a Codex job", (t) => {
   assert.notEqual(versionOf(where.dir), before);
 });
 
-test("a second request of an unchanged state reads no Codex job", async (t) => {
+test("a second request of an unchanged state reads no Codex job", { timeout: 60000 }, async (t) => {
   const { where, dashboard } = await clocked(t);
   const routes = ["/", "/api/part/panel-1", "/codex"];
   for (const route of routes) await ask(dashboard, route);
@@ -95,23 +95,23 @@ test("a second request of an unchanged state reads no Codex job", async (t) => {
   assert.equal(reads.n, 0);
 });
 
-test("an asset is read at start only, and a request naming its version gets a 304", async (t) => {
+test("an asset is read at start only, and a request naming its version gets a 304", { timeout: 60000 }, async (t) => {
   const { dashboard } = await clocked(t);
   const url = `${dashboard.url}assets/live.js`;
   const reads = counting(t, fs, "readFileSync", (file) => String(file).includes(`${path.sep}assets${path.sep}`));
-  const first = await fetch(url);
+  const first = await fetch(url, { signal: AbortSignal.timeout(30000) });
   const tag = first.headers.get("etag");
   assert.equal(first.status, 200);
-  assert.ok(tag.includes(require("../package.json").version), `etag ${tag} names the version`);
+  assert.ok(tag.includes(require("../../package.json").version), `etag ${tag} names the version`);
   assert.equal(first.headers.get("cache-control"), "no-cache");
   assert.match(await first.text(), /EventSource/);
-  const second = await fetch(url, { headers: { "if-none-match": tag } });
+  const second = await fetch(url, { headers: { "if-none-match": tag }, signal: AbortSignal.timeout(30000) });
   assert.equal(second.status, 304);
   assert.equal(second.headers.get("x-content-type-options"), "nosniff");
   assert.equal(reads.n, 0);
 });
 
-test("every route logs its status and time in ms to the dashboard log, without the query", async (t) => {
+test("every route logs its status and time in ms to the dashboard log, without the query", { timeout: 60000 }, async (t) => {
   const { where, dashboard } = await clocked(t);
   await ask(dashboard, "/api/version");
   await ask(dashboard, "/no-such-page?q=private-search");
@@ -123,7 +123,7 @@ test("every route logs its status and time in ms to the dashboard log, without t
   assert.doesNotMatch(log(), /private-search/);
 });
 
-test("running times and ages are sent with their start time", async (t) => {
+test("running times and ages are sent with their start time", { timeout: 60000 }, async (t) => {
   const { where, dashboard } = await clocked(t);
   const since = JSON.parse(fs.readFileSync(path.join(where.dir, "agents-active.json"), "utf8"))[0].since;
   const at = JSON.parse(fs.readFileSync(path.join(where.dir, "checks", "2000-new.json"), "utf8")).at;
@@ -134,7 +134,7 @@ test("running times and ages are sent with their start time", async (t) => {
   assert.match((await ask(dashboard, "/api/part/panel-1")).body, /data-since="[\d:.TZ-]+" data-as="floor">0 min</);
 });
 
-test("a minute passing alone announces no changed card", async (t) => {
+test("a minute passing alone announces no changed card", { timeout: 60000 }, async (t) => {
   const { clock, dashboard } = await clocked(t);
   const events = await stream(t, dashboard);
   await ask(dashboard, "/");
@@ -145,7 +145,7 @@ test("a minute passing alone announces no changed card", async (t) => {
   assert.ok(!changedParts(events).includes("card-3"), `changed: ${changedParts(events)}`);
 });
 
-test("the page counts elapsed and age labels itself, with no request", async () => {
+test("the page counts elapsed and age labels itself, with no request", { timeout: 60000 }, async () => {
   const env = makeEnv();
   const clock = { at: START };
   env.context.Date = class extends Date { static now() { return clock.at; } };

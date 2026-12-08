@@ -5,8 +5,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { calls, reset, big, serveCounting } = require("./helpers/dashboard-speed");
-const { ask } = require("./helpers/dashboard-live");
+const { calls, reset, big, serveCounting } = require("../helpers/dashboard-speed");
+const { ask } = require("../helpers/dashboard-live");
 
 function budgetProject(t) {
   const where = big(t, { stories: 230, facts: 4000 });
@@ -18,7 +18,7 @@ function budgetProject(t) {
 }
 const timed = async (dashboard, route) => { const from = performance.now(); const answer = await ask(dashboard, route); return { ...answer, ms: performance.now() - from }; };
 
-test("a first page costs one state read, one board draw, under 300 KB and under 2 s", async (t) => {
+test("a first page costs one state read, one board draw, under 300 KB and under 2 s", { timeout: 60000 }, async (t) => {
   const where = budgetProject(t);
   const times = [];
   for (let n = 0; n < 3; n++) {
@@ -33,7 +33,7 @@ test("a first page costs one state read, one board draw, under 300 KB and under 
   assert.ok(Math.min(...times) < 2000, `page: ${times.map(Math.round)} ms`);
 });
 
-test("a panel route draws no board, sends under 60 KB and answers under 600 ms", async (t) => {
+test("a panel route draws no board, sends under 60 KB and answers under 600 ms", { timeout: 60000 }, async (t) => {
   const where = budgetProject(t);
   const dashboard = await serveCounting(t, where.main);
   await ask(dashboard, "/api/version"); // the state is warm: the route's own cost

@@ -67,10 +67,6 @@
         "test/dashboard-speed-gap.test.js",
         "test/dashboard-speed-parts.test.js",
         "test/dashboard-speed-cache.test.js",
-
-        "test/dashboard-speed.test.js",
-
-        "test/dashboard-budget.test.js",
         "scripts/dashboard/**",
         "test/phase6-dashboard.test.js",
         "test/phase6-launch.test.js",
@@ -122,10 +118,6 @@
         "test/dashboard-pr-dot.test.js",
         "test/dashboard-priority.test.js",
         "test/dashboard-speed-cache.test.js",
-
-        "test/dashboard-speed.test.js",
-
-        "test/dashboard-budget.test.js",
         "test/dashboard-speed-gap.test.js",
         "test/dashboard-speed-parts.test.js",
         "test/dashboard-ui-board-5.test.js",

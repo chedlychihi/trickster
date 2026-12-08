@@ -229,6 +229,6 @@ answers A-D and spec review round 1's fixes; rule `screens` gains the keep-list 
 confirmed the 16 targets above; the look rules are in `docs/rules/dashboard-look.md` (a taste line). Next: build parts 1-5. No
 dashboard tests and no code in this branch yet.
 
-Part 1 built (#679, on top of #659): `test/dashboard-speed.test.js`, `test/dashboard-budget.test.js`. Left: the finished
+Part 1 built (#679, on top of #659): `test/dashboard/speed.test.js`, `test/dashboard/budget.test.js`. Left: the finished
 lane that shows running (`scripts/lanes/`); drawing only the changed parts on a change; a full-hash backstop in place of
 the 60 s rebuild; running times drawn by the band, goal rail, top bar and Done rows.
