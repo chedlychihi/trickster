@@ -1,5 +1,5 @@
 // The import map (#677 part 2a, docs/specs/gates-read-profile-parts.md A1, A2, A4, A5, A8, A9): which test files a
-// changed file reaches, by a regex scan with no parser. It only prints a plan; no lane runs differently.
+// changed file reaches, by a regex scan with no parser. `only` is what a GitHub-route `check --light` runs (part 2b).
 // Comments are scanned too: a false edge only adds tests.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -12,15 +12,23 @@ const MANIFESTS = new Set(["package.json", ".claude-plugin/plugin.json", "packag
 const JS = /\.[cm]?js$/;
 // `require` is grouped so this file does not mark itself opaque
 const SPEC = /(?:(?:require)(?:\.resolve)?\s*\(|\bimport\s*\(|\bfrom\b|\bimport\b)\s*(['"`])(\.{1,2}(?:\/[^'"`\n]*)?)\1/g;
-// a call whose argument holds no quote at all (one level of inner parentheses)
-const DYNAMIC = /(?<![.\w$])(?:require|import)\(([^()'"`]*(?:\([^()'"`]*\)[^()'"`]*)*)\)/g;
+const CALL = /(?<![.\w$])(?:require|import)\(/g;
 // shortcut: no tokenizer, a quote inside a regex literal can hide the literals after it on that line, a parser when a miss shows
 const LITERAL = /"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\\n]|\\.)*`/g;
+
+/** A call whose argument holds no quote at all, however deeply its parentheses nest */
+function dynamic(text, from) {
+  for (let at = from, depth = 1; at < text.length && !"'\"`".includes(text[at]); at += 1) {
+    if (text[at] === "(") depth += 1;
+    else if (text[at] === ")" && !(depth -= 1)) return Boolean(text.slice(from, at).trim());
+  }
+  return false;
+}
 
 /** One file's raw edges: relative specs, runs of string literals (`open`: a non-literal follows), and `opaque` */
 function scan(text) {
   const requires = [...text.matchAll(SPEC)].map((found) => found[2]);
-  const opaque = [...text.matchAll(DYNAMIC)].some((found) => found[1].trim());
+  const opaque = [...text.matchAll(CALL)].some((found) => dynamic(text, found.index + found[0].length));
   const runs = [];
   let run = null;
   const close = () => {
@@ -28,6 +36,7 @@ function scan(text) {
     const after = text.slice(run.end, run.end + 200);
     run.open = /^\s*,\s*[^\s\])},]/.test(after);
     run.array = /\[\s*$/.test(text.slice(Math.max(0, run.start - 200), run.start)) && /^\s*,?\s*\]/.test(after);
+    run.here = /__dirname\s*,\s*$/.test(text.slice(Math.max(0, run.start - 200), run.start));
     runs.push(run);
     run = null;
   };
@@ -48,7 +57,7 @@ function resolve(root, from, spec) {
   const base = path.posix.normalize(path.posix.join(path.posix.dirname(from), spec));
   if (base === ".." || base.startsWith("../")) return null;
   const isFile = (one) => { try { return fs.statSync(path.join(root, one)).isFile(); } catch { return false; } };
-  return [base, `${base}.js`, `${base}.json`, `${base}.cjs`, `${base}.mjs`, path.posix.join(base, "index.js")].find(isFile) || base;
+  return [base, `${base}.js`, `${base}.json`, path.posix.join(base, "index.js"), `${base}.cjs`, `${base}.mjs`].find(isFile) || base;
 }
 
 /** Walks the tests' edges: Map<test, Map<reached file, first hop>> and the opaque files; throws past 20 seconds */
@@ -79,7 +88,13 @@ function walk(root, tests, { now = Date.now } = {}) {
     if (found.opaque) opaque.add(file);
     for (const spec of found.requires) { const one = resolve(root, file, spec); if (one && fs.existsSync(path.join(root, one))) next.add(one); }
     const folder = (name) => { for (const one of below.get(name) || []) next.add(one); };
-    for (const { parts, open, array } of found.runs) {
+    for (const { parts, open, array, here } of found.runs) {
+      if (here) { // from the file's own folder
+        const near = path.posix.join(path.posix.dirname(file), ...parts).replace(/\/+$/, "");
+        if (tracked.has(near)) next.add(near);
+        if (open) folder(near);
+        continue;
+      }
       for (const one of parts) if (one.includes("/") && tracked.has(one)) next.add(one);
       const joined = parts.join("/").replace(/\/+$/, "");
       if (tracked.has(joined)) next.add(joined);
@@ -142,6 +157,8 @@ function select(lanes, files, { reached, opaque }, { fallback, configLanes }) {
   }
   for (const lane of picked) {
     if (!lane.tests || lane.full) continue;
+    // the map cannot know what a pattern holds, so such a lane is never narrowed
+    if (lane.tests.some((test) => /[*?[{]/.test(test))) { whole(lane, "a listed test is a pattern"); continue; }
     if (!lane.only.size) { whole(lane, "no changed file"); continue; }
     for (const test of lane.tests) {
       const dynamic = [test, ...reached.get(test).keys()].find((file) => opaque.has(file));
@@ -151,12 +168,13 @@ function select(lanes, files, { reached, opaque }, { fallback, configLanes }) {
   return picked;
 }
 
-/** A9's block, at most 20 files a lane; `lanes` holds each listed lane's whole file list for the run record */
-function block(picked, changed) {
+/** A9's block, at most 20 files a lane; `lanes` holds each listed lane's whole file list for the run record, `only`
+ * the lanes the plan runs a subset of */
+function block(picked, changed, planOnly) {
   const planned = (lane) => (lane.full ? lane.tests : lane.tests.filter((test) => lane.only.has(test)));
   const listed = picked.filter((lane) => lane.tests);
   const count = (of) => listed.reduce((sum, lane) => sum + of(lane).length, 0);
-  const lines = [`affected: ${changed} changed files, ${count(planned)} of ${count((lane) => lane.tests)} test files in ${picked.length} lanes (plan only: the lanes run in full)`];
+  const lines = [`affected: ${changed} changed files, ${count(planned)} of ${count((lane) => lane.tests)} test files in ${picked.length} lanes${planOnly ? " (plan only: the lanes run in full)" : ""}`];
   for (const lane of picked) {
     if (!lane.tests) { lines.push(`  ${lane.name}: whole lane (no test list)`); continue; }
     if (lane.full) { lines.push(`  ${lane.name}: all ${lane.tests.length} files   ${lane.full}`); continue; }
@@ -166,14 +184,15 @@ function block(picked, changed) {
     for (const test of shown) lines.push(`    ${test.padEnd(width)}   ${lane.only.get(test)}`);
     if (tests.length > shown.length) lines.push(`    + ${tests.length - shown.length} more`);
   }
-  return { lines, lanes: Object.fromEntries(listed.map((lane) => [lane.name, planned(lane)])) };
+  const lists = (of) => Object.fromEntries(of.map((lane) => [lane.name, planned(lane)]));
+  return { lines, lanes: lists(listed), only: lists(listed.filter((lane) => planned(lane).length < lane.tests.length)) };
 }
 
 /** The plan of `lanes` (expanded, as selected) for the changed `files`; never throws (A8) */
 function affected(root, lanes, files, options = {}) {
   try {
     const map = walk(root, [...new Set(lanes.flatMap((lane) => testParts(lane.command)?.paths || []))], options);
-    return block(select(lanes, files, map, options), files.length);
+    return block(select(lanes, files, map, options), files.length, options.planOnly ?? true);
   } catch (error) {
     return { lines: [`import map not built (${String(error.message).split("\n")[0]}): running the selected lanes in full`] };
   }
