@@ -1,8 +1,9 @@
+<!-- template: spec -->
 # Feature spec: switch must part C, session start (story #377)
 
 The session-start rows of the owner's switch triage (30-11, `docs/parity.md` "Switch triage"): the watcher started
 with the dashboard, the setup check in the welcome hook, the suggested tools with their install commands, the
-dashboard and watcher always on the verified pinned copy, and the graph rebuilt after a merge. Owner values 30-11,
+dashboard and watcher started from the verified pinned copy, and the graph rebuilt after a merge. Owner values 30-11,
 after the security spec pass (handoff `377-security-spec.md`, N1-N9 and A1-A33 taken in).
 
 ## Reuse
@@ -52,7 +53,8 @@ after the security spec pass (handoff `377-security-spec.md`, N1-N9 and A1-A33 t
 4. Pinned code only. `dashboard --ensure` takes `code = inspect(main)`; a `problem` starts nothing and gives one line
    naming it (exit 1). The launcher starts `<code.dir>/bin/trickster.js dashboard`, never the running CLI's own
    folder. `/api/ping` adds `code` (the folder it runs from) and `sha` (the pinned SHA it started on). Kept: our pid,
-   same main checkout and same `sha`; another `sha` is replaced. A dashboard whose main differs is never stopped. The
+   same main checkout and same `sha`; another `sha` is replaced outside Away. In Away, ours is kept at any SHA.
+   A dashboard whose main differs is never stopped. The
    dashboard checks the pin itself (scripts/dashboard/self-update.js `restartPlan({ running, pinned, tried })` →
    `"restart"` or null): once per new SHA, never into a copy with a `problem`, never twice for one SHA. No HTTP
    restart route.
@@ -63,8 +65,12 @@ after the security spec pass (handoff `377-security-spec.md`, N1-N9 and A1-A33 t
    windowsHide; the program is the first `graphify` on PATH whose absolute path is outside the repository and is not a
    `.cmd`/`.bat` shim. No graphify: skipped silently (no output). One at a time (`<git common dir>/trickster/graph`
    lock); `trickster merge` calls it after the merge (and after the dev update).
-6. Away starts nothing (dashboard, watcher, setup runner, graph). `--ensure` runs under `<state>/dashboard-ensure.lock`
-   (tryMachineLock): a second caller waits and then finds the first one's dashboard (one dashboard, one watcher).
+6. Away: `--ensure` starts a dashboard and its watcher when none runs, from the verified pinned copy; a running
+   dashboard is never stopped or replaced. It prints one line with the address, or a reason when it cannot start
+   (including a missing or unverified pin). After Away's time runs out and before the owner types, `--ensure` stays
+   refused with the reason. Away still starts no setup runner or graph. In every mode, `--ensure` runs under
+   `<state>/dashboard-ensure.lock` (tryMachineLock): a second caller waits and then finds the first one's dashboard
+   (one dashboard, one watcher).
 
 ## Who can do what
 
@@ -115,6 +121,9 @@ sha; "one from another folder is replaced" becomes "never stopped, a new one sta
   A11; fake gh); `claim` takes over a pid file whose pid is alive with another start, or a plain pid (pre-existing:
   watcher.js claim), and `stopWatcher` never kills it (A5); `restartPlan` once per new sha, never into a problem
   (A24, A26); no restart route answers a POST (A25).
+  #701: in Away, none running starts one, any running SHA is kept, and a failure prints one reason line; the CLI row
+  checks the missing-pin reason then starts a real dashboard in a throwaway clone. `test/story-readers.test.js` also
+  covers concurrent Away ensures, stale records, probe/lock failures and refusal after Away expires.
 - Graph (in the start file): key off, no graph.json, no graphify, a busy main: nothing started and no output (A27,
   A28, A30); a repo-root `graphify` and a `.cmd` shim never chosen (A29); argv exactly `update .`, cwd main, shell
   false (A31, A33); this repo turns the key on.
@@ -139,3 +148,5 @@ install command is named alone, owner 30-11), ensure.js, self-update.js (`watchP
 changed), watcher.js (`claim`, `stopWatcher`), scripts/install/graph.js (called by `merge` and `merge --train`).
 Fix round 1 (30-11): FORMAT 7 / `to: 7` after #384's 6, parseConfig runs every step from 5; `trickster tools` and
 `doctor --setup --json` carry the "you run it; trickster never runs it" label. The real run (A7 restart into a new watcher, A9 two clones) remains open.
+#701: `--ensure` now starts a missing dashboard in Away, keeps a running one at any SHA, and always gives one address
+or reason line. The post-expiry refusal stays; verification uses the CLI test row, without a live-dashboard run.

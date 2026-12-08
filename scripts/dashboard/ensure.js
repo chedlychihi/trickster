@@ -2,7 +2,8 @@
 // docs/specs/switch-part-c.md Spec values 4 and 6): always from the SHA-checked pinned copy (`code` = hooks/pinned.js
 // inspect(main): { dir, sha } or { problem }; a problem starts nothing and is the one line). None running -> started
 // detached from the main checkout (it outlives the session) with its watcher; ours from another pinned SHA ->
-// replaced; ours and current -> kept; one answering for another main checkout is never stopped; never in Away. A pid
+// replaced outside Away; ours and current, or ours in Away at any SHA -> kept. Away starts one when none runs.
+// One answering for another main checkout is never stopped. A pid
 // file whose pid is dead, or that no dashboard answers for, is stale: replaced, its pid never stopped (Windows reuses
 // pids). One ensure at a time per clone (<state>/dashboard-ensure.lock): a second waits, then finds the first's.
 // `trickster dashboard --ensure` runs it (skill orchestrate, session start). Tests: test/story-readers.test.js,
@@ -18,6 +19,7 @@ const { backgroundEnv } = require("../lib/background");
 const real = (file) => { try { return fs.realpathSync.native(file).toLowerCase(); } catch { return null; } };
 const sameFolder = (a, b) => Boolean(a && b) && real(a) !== null && real(a) === real(b);
 const oneLine = (text) => String(text).replace(/\s+/g, " ").trim();
+const failed = (reason) => ({ action: "failed", line: oneLine(`Dashboard not started: ${reason}`) });
 // unscaled ms: a holder's longest hold is stop + start, so a second ensure waits that plus a stop's worth of headroom
 const STOP = 10000, START = 90000;
 const waits = Object.freeze({ stop: STOP, start: START, lock: STOP + START + STOP });
@@ -56,31 +58,30 @@ function realLauncher(state, { stop = waits.stop, start = waits.start } = {}) {
   };
 }
 
-async function decide({ main, state, code, launcher }) {
+async function decide({ main, state, mode, code, launcher }) {
   const record = readJson(path.join(state, "dashboard.json"), null, { warn: () => {} });
   const answer = record?.pid && launcher.alive(record.pid) ? await launcher.ping(record.port) : null;
   const ours = Boolean(answer) && answer.pid === record.pid && sameFolder(answer.main, main);
-  if (ours && answer.sha === code.sha) return { action: "kept", line: `Dashboard: ${record.url}` };
-  try {
-    if (ours) await launcher.stop(record.pid);
-    const started = await launcher.start(main, code);
-    return { action: ours ? "replaced" : "started", line: `Dashboard: ${started.url}` };
-  } catch (error) { return { action: "failed", line: oneLine(`Dashboard not started: ${error.message}`) }; }
+  if (ours && (mode === "Away" || answer.sha === code.sha)) return { action: "kept", line: `Dashboard: ${record.url}` };
+  if (ours) await launcher.stop(record.pid);
+  const started = await launcher.start(main, code);
+  return { action: ours ? "replaced" : "started", line: `Dashboard: ${started.url}` };
 }
 
-/** { action: "started" | "replaced" | "kept" | "skipped" | "failed", line } ; line is one chat line ("" when skipped) */
+/** { action: "started" | "replaced" | "kept" | "failed", line }; always one address or failure line */
 async function ensureDashboard({ main, state, mode, code, launcher = realLauncher(state) }) {
-  if (mode === "Away") return { action: "skipped", line: "" };
-  if (!code?.dir || !code.sha) return { action: "failed", line: oneLine(`Dashboard not started: ${code?.problem || code?.skip || "no verified pinned copy"}`) };
-  const lock = path.join(state, "dashboard-ensure.lock");
-  for (const end = Date.now() + scaled(waits.lock); ;) {
-    const got = await tryMachineLock(lock, {});
-    if (got.release) {
-      try { return await decide({ main, state, code, launcher }); } finally { await got.release(); }
+  if (!code?.dir || !code.sha) return failed(code?.problem || code?.skip || "no verified pinned copy");
+  try {
+    const lock = path.join(state, "dashboard-ensure.lock");
+    for (const end = Date.now() + scaled(waits.lock); ;) {
+      const got = await tryMachineLock(lock, {});
+      if (got.release) {
+        try { return await decide({ main, state, mode, code, launcher }); } finally { await got.release(); }
+      }
+      if (Date.now() > end) return failed("another session's start did not finish (dashboard-ensure.lock)");
+      if (!got.again) await pauseAsync(100);
     }
-    if (Date.now() > end) return { action: "failed", line: "Dashboard not started: another session's start did not finish (dashboard-ensure.lock)" };
-    if (!got.again) await pauseAsync(100);
-  }
+  } catch (error) { return failed(error?.message || error); }
 }
 
 module.exports = { ensureDashboard, realLauncher, waits };
