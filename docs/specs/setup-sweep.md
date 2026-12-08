@@ -47,21 +47,9 @@ Reuse: `trickster setup --detect | --answers`, skill `setup`, the check profiles
 `scripts/install/setup.js` and its detect part, `skills/setup/SKILL.md`, `scripts/lib/config.js`,
 `scripts/lib/migrations.js`, `scripts/story/cards.js`, the session-start hook's lines.
 
-## Contract
-
-`project.goals`: optional string. New config format with its migration step (next number after main's). This repo's
-own config moves in the pin chore.
-
-Threat model: sloppy agent and hostile repo or issue text. Tested: a token planted in an MCP `env` never reaches
-detect's output.
-
 ## Alternatives and non-goals
 
 A new `trickster init` command: not needed, setup already runs first. A built-in marketplace search: #272 and #303.
-
-## Rollout
-
-An older pinned copy refuses the unknown key; projects move together through `trickster update`.
 
 ## Design probe
 Uncovered: a user who answers nothing gets `standard`, no goals, and setup finishes; a monorepo gets one brief
@@ -69,6 +57,18 @@ General form: facts a script can read go in `--detect`, judgement stays in the s
 Wins: first setup fits the project now; later the goals steer story planning
 Cost: one builder, two reviews; the user answers about five more questions once
 Changeability: a new sweep fact is one field in detect
+
+## Rollout
+
+An older pinned copy refuses the unknown key; projects move together through `trickster update`.
+
+## Contract
+
+`project.goals`: optional string. New config format with its migration step (next number after main's). This repo's
+own config moves in the pin chore.
+
+Threat model: sloppy agent and hostile repo or issue text. Tested: a token planted in an MCP `env` never reaches
+detect's output.
 
 ## Test plan
 
@@ -84,4 +84,4 @@ Changeability: a new sweep fact is one field in detect
 
 ## Status
 
-Spec Q&A and spec review done 08-12. tests first: c5acb9b2. Next: build.
+Built (config format 11), tests first c5acb9b2. This repo's config moves to 11 in the pin chore.

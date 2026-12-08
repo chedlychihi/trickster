@@ -50,8 +50,8 @@ function branchNames(root) {
 function sweep(root) {
   const git = (...args) => { try { return execFileSync("git", args, { cwd: root, encoding: "utf8", windowsHide: true, maxBuffer: 16 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] }); } catch { return ""; } };
   const cut = (list, most = 50) => list.filter(Boolean).slice(0, most).map((text) => String(text).slice(0, 200));
-  let skills = [];
-  try { skills = fs.readdirSync(path.join(root, ".claude", "skills"), { withFileTypes: true }).filter((one) => one.isDirectory()).map((one) => one.name); } catch { /* none */ }
+  const folder = path.join(root, ".claude", "skills");
+  const skills = fs.statSync(folder, { throwIfNoEntry: false })?.isDirectory() ? fs.readdirSync(folder, { withFileTypes: true }).filter((one) => one.isDirectory()).map((one) => one.name) : [];
   const plugins = readJson(path.join(root, ".claude", "settings.json"))?.enabledPlugins || {};
   return {
     commits: cut(git("log", "-20", "--format=%s").split(/\r?\n/), 20),
