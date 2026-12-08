@@ -20,6 +20,7 @@ const { localGate, versionParent } = require("./merge-gate");
 const { publishes, devHead, tagMerge } = require("./dev-release");
 const { profileAt } = require("../lib/profile");
 const { lineOf } = require("./profile-gate");
+const { strictAdds, requiring, keyed } = require("../lib/config-ci");
 
 const PR_FIELDS = "number,state,title,body,headRefName,headRefOid,baseRefName,url,isCrossRepository,files,mergeable,isDraft";
 
@@ -93,9 +94,17 @@ function ready(ctx, gate, repo, pr, { approved = false, fallback = false, show =
     if (statuses.find((one) => one.context === gate.config.prGate.status)?.state !== "success")
       throw new Error(`PR head ${pr.headRefOid} has no green ${gate.config.prGate.status} status; run trickster check on that commit`);
   }
+  const { story, store } = linkedStory(ctx.root, gate.config, { number: pr.number, title: pr.title, branch: pr.headRefName });
+  // the profile is worked out here once (#677 P5): the base's definitions over the PR's own diff
+  let files = null, unread = null;
+  try { files = CI.diffOf(ctx, gate, pr); } catch (error) { unread = clean((String(error.stderr || "").trim() || error.message).split(/\r?\n/)[0]); /* unread diff: strict, forced */ }
+  const profile = profileAt(ctx, { config: gate.config, story, files });
+  if (show) console.log(lineOf(profile));
+  // C1: on CI, never for a fallback PR (judged by the local gate), strict adds its systems to the base's list
+  const added = github && !fallback ? strictAdds(gate.config.prGate, profile) : [];
   // gh pr checks reads the PR's current head; --match-head-commit refuses a head that moved since pr view
   const checks = readChecks(ctx, repo, pr.number);
-  const list = gate.config.prGate.requiredChecks, kinds = { repo, list };
+  const list = requiring(gate, added).config.prGate.requiredChecks, kinds = { repo, list };
   report(checks, list, kinds);
   // #739: a merge that will wait leaves the pending required checks to its wait; red ones still refuse here
   const waited = (name) => wait && github && (checks.checks || []).some((one) => one.name === name && one.bucket === "pending");
@@ -103,15 +112,10 @@ function ready(ctx, gate, repo, pr, { approved = false, fallback = false, show =
   if (red) throw new Error(red);
   const format = checkBody(pr.body, gate.template);
   if (!format.ok) throw new Error(format.errors.join("\n"));
-  const { story, store } = linkedStory(ctx.root, gate.config, { number: pr.number, title: pr.title, branch: pr.headRefName });
   if (story && needsTests(story, gate.config)) testsFirstAtHead(ctx, gate, store, story, pr);
   if (story && gate.config.ui?.lookStep && !hasFact(store, story.id, "look-ok", "you"))
     throw new Error(`#${story.id} needs the user's Look OK before merge (the owner records it: trickster story fact ${story.id} look-ok --by you; an agent's is refused)`);
-  // the profile is worked out here once (#677 P5): the base's definitions over the PR's own diff; strict asks the security-reviewer (P6)
-  let files = null, unread = null;
-  try { files = CI.diffOf(ctx, gate, pr); } catch (error) { unread = clean((String(error.stderr || "").trim() || error.message).split(/\r?\n/)[0]); /* unread diff: strict, forced */ }
-  const profile = profileAt(ctx, { config: gate.config, story, files });
-  if (show) console.log(lineOf(profile));
+  // strict asks the security-reviewer (#677 P6)
   if (profile.knobs.review === "risky" && (story || profile.source === "forced")) securityAt(pr, story, store, profile, unread);
   // the train merges only on an approved fact the hook, the check or the merge wrote (#715: `ready` proved the head's status and checks, so a held
   // APPROVED at this head counts now); a round-cap accept's forced one is the owner's own `trickster merge` (#84 Part 0)
@@ -119,7 +123,7 @@ function ready(ctx, gate, repo, pr, { approved = false, fallback = false, show =
   const standing = () => Boolean(story) && stands(readFacts(store.factsFile).facts.filter((one) => refsOf(store, story).includes(String(one.story))), String(pr.headRefOid).toLowerCase());
   if (approved && story && !standing()) settleAtHead(ctx, store, story, pr);
   if (approved && !standing()) throw new Error(`PR #${pr.number}: ${story ? `#${story.id} has no approved fact` : "no story linked"}`);
-  return { story, store, checks };
+  return { story, store, checks, added };
 }
 
 /** #715: the approval of the story's verdicts at the PR head, written by the merge (its gates passed: the green is given); never refuses */
@@ -151,6 +155,7 @@ async function main(args, cwd = process.cwd(), cause) {
   if (held) throw new Error(held);
   const repo = requireRepo(ctx);
   const lock = await mergeLock(ctx.root, `#${args[0]}`);
+  let added = [];
   try {
     const pr = ghJson(["pr", "view", args[0], "--repo", repo, "--json", PR_FIELDS], { cwd: ctx.root });
     Object.assign(cause, { pr: pr.number, head: pr.headRefOid });
@@ -158,7 +163,7 @@ async function main(args, cwd = process.cwd(), cause) {
     const trusted = trustedBranches(ctx.root), base = pr.baseRefName || trusted.base, into = [...new Set([trusted.base, trusted.live])];
     if (!into.includes(base)) throw new Error(`PR #${pr.number} goes into ${clean(base)}: merge takes a PR into ${into.join(" or ")} only (branches.base and branches.live of origin's config); retarget it to ${trusted.base} on GitHub`);
     // The base's config and template, never the checkout's: the PR's branch could weaken its own gate.
-    const gate = baseGate(ctx.root, base);
+    let gate = baseGate(ctx.root, base);
     const github = gate.config.prGate.ci === "github";
     const judged = git(ctx.root, "rev-parse", remoteBase(base)); // as baseGate fetched it, before any gate runs
     const route = github ? CI.route(ctx, gate, pr) : { fallback: false };
@@ -167,7 +172,9 @@ async function main(args, cwd = process.cwd(), cause) {
     const changed = lastChange(ctx.state);
     if (changed) console.log(changed);
     if (route.skipped) console.log("local gate: off, skipped for this PR (config, workflow or risky path); the required check decides");
-    const { checks, story, store } = ready(ctx, gate, repo, pr, { ...route, wait, show: true });
+    const got = ready(ctx, gate, repo, pr, { ...route, wait, show: true }), { checks, story, store } = got;
+    added = got.added;
+    gate = requiring(gate, added);
     cause.story = story?.id;
     const broken = require("../story/check-invariants").gate(ctx.root, { repo, pr, story }); // a break new on this PR's stories since the last story check
     if (broken) throw new Error(broken);
@@ -212,6 +219,9 @@ async function main(args, cwd = process.cwd(), cause) {
     if (version) released(ctx, repo, pr, version);
     rebuildGraph(ctx, gate.config, base);
     return 0;
+  } catch (error) {
+    error.message = keyed(error.message, added); // #677 C3
+    throw error;
   } finally { lock.release(); }
 }
 

@@ -255,3 +255,5 @@ confirm. Nothing built. Next: part 1a's failing tests. Open: Q1, Q2.
 
 08-12: part 1b tests first: `test/gates-read-profile-ci.test.js` and rows in `test/check-profiles-config.test.js`
 (commit "Tests first: #677 part 1b (failing)"); Q1 decided as written (both systems). Next: part 1b's code.
+
+08-12: part 1b built (C1 to C4). Next: part 3 (`ship` follows the profile).
