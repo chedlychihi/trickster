@@ -49,7 +49,9 @@ so a lane using another ignored tool folder passes `check` and fails the gate. O
 list and the setup check flags gaps; no lane is run to find out.
 
 - A **tool folder** exists, is ignored by git, and is either named `node_modules`, `.venv` or `venv` (any depth) or
-  named by a lane command (`/` or `\`). Never the state folder, the worktree root, or a folder inside an ignored one.
+  an environment a lane command names (`/` or `\`): it holds `pyvenv.cfg`, `bin/` or `Scripts/`. Never an output folder
+  a lane names (`build`, `dist`, `out`, `target`, `coverage`), the state folder, the worktree root, or a folder inside
+  an ignored one.
 - `setup --detect` proposes them as `answers.extras.linkDirs` (repo paths with `/`), after the saved
   `devEnv.linkDirs`, which are kept. `--answers` writes the list to `devEnv.linkDirs`; a key left out keeps the saved
   value; other `devEnv` keys stay. The skill shows the list in its one summary.
