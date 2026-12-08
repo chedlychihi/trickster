@@ -6,7 +6,7 @@
 // commit goes on the group's last PR, gated in the tip, pushed only when green. Tests: test/merge-train.test.js (rules),
 // test/journeys/merge-train.test.js.
 const path = require("node:path");
-const { context, baseGate, requireRepo, git } = require("./context");
+const { context, baseGate, trustedBranches, requireRepo, git } = require("./context");
 const { ghJson } = require("../lib/gh");
 const { saveCause, saveRedLanes, causeTrust } = require("../lib/causes");
 const { fact, redPr, firstLine } = require("./train-red");
@@ -190,13 +190,14 @@ async function main(args, cwd = process.cwd()) {
   const max = at < 0 ? null : Number(args[at + 1]);
   if (args.length !== (at < 0 ? 0 : 2) || (at >= 0 && !(Number.isInteger(max) && max >= 1))) throw new Error("merge --train [--max <n>]: n is a whole number of at least 1");
   const ctx = context(cwd);
-  const repo = requireRepo(ctx), base = ctx.config.branches.base, started = Date.now();
+  const repo = requireRepo(ctx), started = Date.now();
   // Away may merge a train (docs/specs/merge-train.md, Flow 3); a single `merge <pr>` in Away stays refused
   const lock = await mergeLock(ctx.root, "train");
-  const t = { ctx, repo, base, red: false };
+  const t = { ctx, repo, red: false };
   let record = null;
   try {
     clearStaleRefs(ctx.root);
+    const base = t.base = trustedBranches(ctx.root).base; // #671: never this checkout's config
     t.gate = baseGate(ctx.root, base);
     const github = t.gate.config.prGate.ci === "github", GH = github ? require("./train-github") : null; // the GitHub route: docs/specs/github-merge-train.md
     if (github) { const stop = GH.start(t); if (stop !== null) return stop; }
