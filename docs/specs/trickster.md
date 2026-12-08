@@ -90,7 +90,8 @@ Flow:
      drops every story and fact made after the import; there is no `import --back`.
 Who can do what: the git safety hooks refuse commits and pushes on the protected branches, `--no-verify` and hooksPath
   changes, for the user and every agent alike, and fail closed: on a version mismatch or a missing package, and from
-  phase 2's git hooks on a hook crash, a commit or push on a protected branch is still refused. A card or brief is
+  phase 2's git hooks on a hook crash, a commit or push on a protected branch is still refused.
+  One exception (#791): a push to the base branch passes while the URL git pushes to has no branch at all; any other protected branch, an unreadable remote and every later push stay refused. A card or brief is
   refused without its `tests-written` fact; the merge gate refuses a PR without a green local-check status of its
   commit, and for a UI story without the user's "Look OK" step. The playbook's owner part is the owner's clone only
   (owner named in the config). Commands from the config run only after the owner's approval in that clone (Claude Code's
