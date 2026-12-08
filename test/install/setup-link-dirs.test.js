@@ -36,17 +36,27 @@ test("detect proposes a .venv that only its own .gitignore ignores", T, (t) => {
   assert.deepEqual(proposed(p), [".venv"]);
 });
 
-test("detect proposes an ignored folder a lane command names, with either slash, never the state folder", T, (t) => {
+test("detect proposes an ignored folder holding pyvenv.cfg, whatever its name, never the state folder", T, (t) => {
   const p = nodeApp(t, { scripts: {} });
-  ignore(p.main, ".tools/", "env311/", "py312/", ".trickster/", "cache/");
-  for (const file of [".tools/bin/check", "env311/Scripts/python.exe", ".trickster/pkg/run.js", "py312/pyvenv.cfg", "cache/a"]) put(p.main, file);
-  put(p.main, "trickster.config.json", minimalConfig({ lanes: [
-    { name: "tools", command: ".tools/bin/check --all", files: ["**"] },
-    { name: "py", command: "env311\\Scripts\\python -m pytest", files: ["**"] },
-    { name: "tox", command: "tox --envdir py312", files: ["**"] },
-    { name: "state", command: "node .trickster/pkg/run.js", files: ["**"] },
-  ] }));
-  assert.deepEqual(proposed(p), [".tools", "env311", "py312"]);
+  ignore(p.main, "py312/", ".trickster/");
+  put(p.main, "py312/pyvenv.cfg");
+  put(p.main, ".trickster/env/pyvenv.cfg");
+  assert.deepEqual(proposed(p), ["py312"]);
+});
+
+// lane text never makes a tool folder: a lane that builds a folder and then runs from it would share its output
+const BUILT = ["build/bin/tests", "out/bin/app", "Build2/bin/t", "dist/bin/cli.js", ".tools/bin/x", "env311/Scripts/python.exe"];
+const BUILT_LANES = ["cmake --build build && build/bin/tests", "make && out/bin/app --test",
+  "cmake -S . -B Build2 && cmake --build Build2 && ./Build2/bin/t", "npm run build && ./dist/bin/cli.js --self-test",
+  ".tools/bin/x --all", "env311\Scripts\python -m pytest"]
+  .map((command, i) => ({ name: `built${i}`, command, files: ["**"] }));
+
+test("detect proposes nothing for a folder a lane only runs a program from", T, (t) => {
+  const p = nodeApp(t, { scripts: {} });
+  ignore(p.main, "build/", "out/", "Build2/", "dist/", ".tools/", "env311/");
+  for (const file of BUILT) put(p.main, file);
+  put(p.main, "trickster.config.json", minimalConfig({ lanes: BUILT_LANES }));
+  assert.deepEqual(proposed(p), []);
 });
 
 // outputs a lane writes: linked, the gate's worktree would share them with the main checkout. Several hold a built CLI
