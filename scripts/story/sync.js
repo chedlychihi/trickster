@@ -11,6 +11,23 @@ const { iso, clip } = require("./text");
 const Management = require("./management-facts");
 
 const AGENT_STAGE = { builder: "doing", "test-writer": "doing", codex: "doing" }; // the roles whose start the in-flight caps hold
+const INBOX_FIELDS = ["inbox", "expiresAt", "snoozeUntil", "snoozeOn", "snoozeSeen", "exit", "filedInBatch"];
+
+/** Whether the fact is work on its story: a builder, test-writer or Codex start, a built, a PR link or a merge (#805) */
+function isWork(fact) {
+  const data = fact.data || {};
+  if (["agent-started", "agent-resumed"].includes(fact.kind)) return Object.hasOwn(AGENT_STAGE, data.role);
+  if (["pr", "shipped"].includes(fact.kind)) return Number.isInteger(data.pr);
+  return ["codex-started", "tests-written", "built", "merged"].includes(fact.kind);
+}
+
+/** The story out of the Inbox, its stage then derived as any story's; a decided one, or one not in it, as it is */
+function outOfInbox(item) {
+  if (!item.inbox || item.resolution) return item;
+  const next = { ...item };
+  for (const key of [...INBOX_FIELDS, "stage"]) delete next[key];
+  return next;
+}
 
 /** What one fact asks of its story: { agent, pr, branch, needs, step, merge, hold } (each only when it decides it) */
 function factTarget(item, fact) {
@@ -59,6 +76,7 @@ function applyFact(item, fact, now, items = [], own = [], view = {}) {
     return { item: require("./management").logEntry(item, "note", text, { by: fact.by, now }).item, changes: [], notes: [] };
   }
   if (fact.kind === "merged" && item.level === "main") return { item, changes: [], notes: [] };
+  if (isWork(fact)) item = outOfInbox(item);
   const why = `${fact.kind} ${fact.ts || ""}`.trim();
   const changes = [];
   const notes = [];
@@ -71,8 +89,8 @@ function applyFact(item, fact, now, items = [], own = [], view = {}) {
   for (const step of item.steps || []) {
     if (taskPrefix && !step.done && taskPrefix.test(step.text)) next = require("./steps").changeStep(next, { step: step.id, done: true }, { by: fact.by, now }).item || next;
   }
-  // A merge writes the story's Done (its resolution) unless it already has one, is a held or Inbox idea, or is a main story
-  if (fact.kind === "merged" && !item.resolution && !item.hold && !item.inbox) {
+  // A merge writes the story's Done (its resolution) unless it already has one, is held, or is a main story
+  if (fact.kind === "merged" && !item.resolution && !item.hold) {
     const at = Date.parse(fact.ts) || now;
     const from = stageOf({ ...item, resolution: undefined }, view);
     next = require("./management").moveReports(next, fact.by, at);
@@ -105,6 +123,26 @@ function applyFact(item, fact, now, items = [], own = [], view = {}) {
 function localIdOf(fact, clone) {
   const ref = parseRef(fact?.story);
   return ref && (!ref.clone || ref.clone === clone) ? ref.id : null;
+}
+
+/**
+ * Pure, once per list (its `inboxRepaired`; store.js runs it under the lock): the ideas an older version left in the
+ * Inbox with work among their facts already seen leave it by the same rule, a merged one Done at its merge's time.
+ * Work from before a park does not count: the parked date brought that story back (#805).
+ */
+function repairInbox(list, facts, { now = Date.now(), clone = null, view = {} } = {}) {
+  const items = list.items.map((item) => {
+    if (!item.inbox || item.resolution) return item;
+    const seen = facts.filter((fact) => localIdOf(fact, clone) === item.id).slice(0, item.factsSeen || 0);
+    const parked = seen.findLastIndex((fact) => fact.kind === "resolved" && fact.data?.kind === "parked" && fact.data.step === undefined);
+    const work = seen.slice(parked + 1).filter((fact) => isWork(fact) && !(fact.kind === "merged" && item.level === "main") && !samePr(item, factTarget(item, fact), view));
+    if (!work.length) return item;
+    const merge = work.findLast((fact) => fact.kind === "merged");
+    if (!merge) return outOfInbox(item);
+    // the story's own clocks stay: an old merge's log entries must not date it back
+    return { ...applyFact(item, merge, now, list.items, [], view).item, updatedAt: item.updatedAt, touchedAt: item.touchedAt };
+  });
+  return { ...list, items, inboxRepaired: true };
 }
 
 /** Pure: each story's unseen facts applied, one step for them → { list, changes, touched: [ids] }; nothing new: the same list */
@@ -148,4 +186,4 @@ function groupChanges(list, now, touched = []) {
   return list;
 }
 
-module.exports = { AGENT_STAGE, factTarget, applyFact, applyFacts, localIdOf, groupChanges };
+module.exports = { AGENT_STAGE, factTarget, applyFact, repairInbox, applyFacts, localIdOf, groupChanges };

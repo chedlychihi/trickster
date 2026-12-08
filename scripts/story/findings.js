@@ -4,6 +4,8 @@
 const path = require("node:path");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { triage } = require("./inbox");
+const { applyFacts } = require("./sync");
+const { readFacts } = require("./facts");
 
 const DAY = 86400000;
 
@@ -24,7 +26,9 @@ function expireIdeas(store) {
     const previous = Date.parse(readJson(marker, {})?.at);
     if (Number.isFinite(previous) && now - previous < 3600000) return { status: 200, expired: 0 };
     let expired = 0;
-    const done = store.change((list) => {
+    const done = store.change((current) => {
+      // work not reconciled yet counts first: an idea someone is building never expires (#805)
+      const { list } = applyFacts(current, readFacts(store.factsFile).facts, { now, clone: store.clone(), view: current.view });
       const facts = [];
       for (const item of list.items) {
         const reason = dueReason(item, store.config.findings.inboxDays, now);
