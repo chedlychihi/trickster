@@ -168,6 +168,73 @@ test("fail closed: a pinned copy gone or changed after the install refuses commi
   assert.notEqual(tryGit(p.wt, "push", "-q", "origin", "feature/x").status, 0, "a push too");
 });
 
+// --- the first push to an empty remote (#791) --------------------------------------------------------------------
+
+const oneMain = { config: minimalConfig({ branches: { base: "main", live: "main" } }) };
+const emptyRemote = (p, name = "remote") => {
+  const remote = path.join(p.dir, `${name}.git`);
+  gitIn(p.dir, "init", "-q", "--bare", remote);
+  return remote;
+};
+const headsOf = (remote) => gitIn(remote, "for-each-ref", "--format=%(refname) %(objectname)", "refs/heads").trim();
+const refused = (push, remote, heads) => {
+  assert.notEqual(push.status, 0);
+  assert.match(push.stderr, /Push refused: main is protected/);
+  assert.equal(headsOf(remote), heads, "the remote did not change");
+};
+
+test("pre-push: the first push of the base branch to an empty remote passes, the next one is refused", { timeout: 60000 }, async (t) => {
+  const p = await installed(t, oneMain);
+  const remote = emptyRemote(p);
+  gitIn(p.main, "remote", "add", "origin", remote);
+  const first = tryGit(p.main, "push", "-q", "origin", "main");
+  assert.equal(first.status, 0, first.stderr);
+  const heads = headsOf(remote);
+  assert.match(heads, /^refs\/heads\/main /);
+  gitIn(p.main, "-c", "core.hooksPath=", "commit", "-q", "--allow-empty", "-m", "later"); // setup, around the hook
+  refused(tryGit(p.main, "push", "-q", "origin", "main"), remote, heads);
+});
+
+test("pre-push: on an empty remote only the base branch passes, not the live branch", { timeout: 60000 }, async (t) => {
+  const p = await installed(t); // base dev, live main
+  const remote = emptyRemote(p);
+  gitIn(p.main, "remote", "add", "origin", remote);
+  refused(tryGit(p.wt, "push", "-q", "origin", "HEAD:main"), remote, "");
+  const base = tryGit(p.wt, "push", "-q", "origin", "HEAD:dev");
+  assert.equal(base.status, 0, base.stderr);
+});
+
+test("pre-push: refuses the base branch when the remote has any branch, even without the base", { timeout: 60000 }, async (t) => {
+  const p = await installed(t, oneMain);
+  const remote = emptyRemote(p);
+  gitIn(p.main, "remote", "add", "origin", remote);
+  gitIn(p.wt, "push", "-q", "origin", "feature/x");
+  const heads = headsOf(remote);
+  refused(tryGit(p.main, "push", "-q", "origin", "main"), remote, heads);
+});
+
+test("pre-push: reads the URL git pushes to, not the remote's empty fetch URL", { timeout: 60000 }, async (t) => {
+  const p = await installed(t, oneMain);
+  const full = emptyRemote(p, "full");
+  gitIn(p.wt, "push", "-q", full, "feature/x");
+  gitIn(p.main, "remote", "add", "origin", emptyRemote(p, "fetch"));
+  gitIn(p.main, "remote", "set-url", "--push", "origin", full);
+  const heads = headsOf(full);
+  refused(tryGit(p.main, "push", "-q", "origin", "main"), full, heads);
+});
+
+// git runs pre-push only after it reached the remote, so an unreadable one is shown to the guard directly
+test("pre-push: refuses the base branch when the remote cannot be read or is not named", { timeout: 60000 }, (t) => {
+  const p = project(t, oneMain);
+  gitIn(p.main, "remote", "add", "origin", emptyRemote(p)); // an empty origin must not stand in for the named URL
+  const input = `refs/heads/main ${"1".repeat(40)} refs/heads/main ${"0".repeat(40)}\n`;
+  for (const args of [[], ["origin", path.join(p.dir, "gone.git")]]) {
+    const run = spawnSync(process.execPath, [path.join(ROOT, "scripts", "git-guard.js"), "pre-push", ...args], { cwd: p.main, input, encoding: "utf8", windowsHide: true, timeout: 30000 });
+    assert.equal(run.status, 1, `${args.join(" ")}: ${run.stderr}`);
+    assert.match(run.stderr, /refused/i);
+  }
+});
+
 test("the plugin stub reads state.dir from the config", (t) => {
   const { inspect } = require(path.join(ROOT, "hooks", "pinned.js"));
   const p = project(t, { config: minimalConfig({ state: { dir: ".state/trickster" } }) });

@@ -1,3 +1,4 @@
+<!-- template: spec -->
 # Board redesign, Part 2: "Board tells the truth" (story #355, a part of #342)
 
 Part of `docs/specs/board-redesign.md` (that file is at its size limit; this one holds Part 2 and its tests).

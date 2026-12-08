@@ -124,6 +124,9 @@ function setMode(root, mode, { until, morning } = {}) {
   return found;
 }
 
+/** The command that shows what happened since `from` (an Away's start, #698 value 25); unreadable: the plain view */
+const statusCommand = (from) => (Number.isFinite(Date.parse(from)) ? `trickster story status --since ${new Date(Date.parse(from)).toISOString()}` : "trickster story status (it shows the last 24 hours)");
+
 /** Pure: user (this PC's GitHub login) is the config's project.owner; an unread login or no owner is nobody */
 function isOwner({ config, user = "" }) {
   const owner = String(config.project?.owner || "").trim().toLowerCase();
@@ -133,4 +136,4 @@ function isOwner({ config, user = "" }) {
 /** The playbook's owner file on the owner's clone, else null */
 const ownerPlaybook = ({ config, user }) => (isOwner({ config, user }) ? config.playbook.owner : null);
 
-module.exports = { awayEndedAt, awayEndsAt, awayHold, clearEnded, gitConfig: read, MODES, resolveMode, currentMode, setMode, endAway, nextMorning, isOwner, ownerPlaybook };
+module.exports = { statusCommand, awayEndedAt, awayEndsAt, awayHold, clearEnded, gitConfig: read, MODES, resolveMode, currentMode, setMode, endAway, nextMorning, isOwner, ownerPlaybook };
