@@ -54,6 +54,19 @@ test("refuses a refused form chained after or before an allowed one", () => {
   ]);
 });
 
+test("refuses a module that opens a prompt: -m code, -m pdb, -m asyncio", () => {
+  refused(["python -m code", "py -3 -m pdb a.py", "python -mpdb a.py", "python -u -m \"code\"", "python -m asyncio"]);
+});
+
+test("judges a quoted interpreter path like a bare one", () => {
+  refused(["& \"C:\\Program Files\\Python312\\python.exe\"", "\"/opt/my py/python3\" -c 1"]);
+  allowed(["& \"C:\\Program Files\\Python312\\python.exe\" -m pytest", "\"/opt/my py/python3\" a.py"]);
+});
+
+test("refuses a REPL behind a comment or after another command's here-string", () => {
+  refused(["python # run it", "grep x <<< \"y\"\npython -"]);
+});
+
 test("allows a module run with -m", () => {
   allowed([
     "python -m pytest", "python3 -m pytest -q tests/", "py -m pytest", "py -3 -m pytest", "python.exe -m pip install -e .",
