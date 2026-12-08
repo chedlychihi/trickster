@@ -38,8 +38,8 @@ when red), one Version commit, one tag, and Away can merge a group.
 5. Own the branch. Name `trickster-train/<pid>-<8 random hex>` (never PR text). First write `<state>/train-github.json`
    `{branch, tip, pr: null, base, version, members: [{pr, story, head}]}`. Push only `git push
    --force-with-lease=refs/heads/<name>: origin <tip>:refs/heads/<name>` (ref must not exist; no `+`). A rejected push
-   (another machine, a pre-made branch): error, file removed, nothing deleted, exit 1. `gh pr create --draft`, title
-   `Merge train: PR #a, #b`, body numbers only, the number from its output; `pr view` must show OPEN, our `headRefName`,
+   (another machine, a pre-made branch): error, file removed, nothing deleted, exit 1. `gh pr create --draft`, title and
+   body as "Train PR title and body" below, the number from its output; `pr view` must show OPEN, our `headRefName`,
    `headRefOid` = tip, `baseRefName` = base, same repo, else delete only our branch, exit 1. Rewrite the file with `pr`.
 6. `waitChecks` (`pr-checks.js:68`), `decideChecks` (`ci-merge.js:98`, fallback false): the base's required list green, a
    `trickster-ci` `pull_request` run of this repo whose head sha = tip: new `runHead` (`pr-checks.js`; `readChecks` has no sha)
@@ -80,6 +80,15 @@ when red), one Version commit, one tag, and Away can merge a group.
     config/`.github` PR gets no `approved` fact from `settleAtHead`, since the train never checks it.
 16. Every ref name in a refusal line (`ready`'s refusal at `merge.js:68`, the train's `PR #n left the train` line) prints through `clean`.
 
+## Train PR title and body (story #757, owner decided 08-12-2026)
+- Title: `Merge train: <story title>, <story title> +N more`: the first 2 members in train order by their story's title,
+  `+N more` only when members are left; long titles are cut so the whole title stays within GitHub's 256 characters.
+- Body: one `- ` bullet per member, in train order: the story (`#<id>`), its title, what changed (the member PR's title;
+  its body is never copied), `PR #<n>`.
+- In the body, story and PR titles sit in code spans (no `@` mention, no closing keyword acts), on one line, without
+  control or invisible characters (`HIDING`); backticks in them cannot end the span. Passed to `gh` as arguments, as now.
+- The local train opens no PR of its own, and ordinary ship PRs (`--title`, `--body`) are unchanged.
+
 ## Safety
 - No merge without the required check green at head = tip (6), `--match-head-commit`, the tree check (8). Prevention: a draft train PR cannot be merged by hand until the ready call (8); the train PR is proven ours and green again before each write (13); `approved` bound to the head (2); the
   tip's own diff (4); the push expects the ref absent (5). Detection only: the tree check (8), the re-read (7),
@@ -88,8 +97,8 @@ when red), one Version commit, one tag, and Away can merge a group.
   GitHub then merges a tree no run saw. The tree check detects it after the fact and cannot undo it. The ruleset (read):
   PRs only, no force push, no required check, 0 reviews: trickster is the only enforcer. The owner step closes it.
 - A fork's code never reaches origin; config and workflow changes stay with the local gate (`route`, 4). A branch, PR or
-  state file is touched only after the ownership proof, and a tag or fact only after `mergedProof` (8, 11, 12). No PR text reaches a branch name, title, body, comment
-  or commit message; `gh` errors and names print through `clean`.
+  state file is touched only after the ownership proof, and a tag or fact only after `mergedProof` (8, 11, 12). No PR text reaches a branch name, title, comment
+  or commit message; the train PR's body takes only each member's PR title, inside a code span (#757); `gh` errors and names print through `clean`.
 - Away's writes: a train branch and PR per group, closes and deletes of ours, one tag. `settleAtHead` `green: true` (`merge.js:97`) is safe because screening (15) comes first and the train check follows.
 - Owner step (GitHub, once): in the base's ruleset add the `prGate.requiredChecks` `trickster-ci` checks as required status
   checks, and "branches must be up to date before merging". The code works without them and never reads them.
@@ -103,6 +112,7 @@ spec reviews: two rounds, round 2 findings fixed; build Part 1 first
 tests first: 29ea998c
 Review round 1 (security and card review of PR #260): contract 13-16 and tests 38-45 added; tests first: see git log (`Tests first: #702 review round 1`).
 Part 1 built (the run); config `merge.trainRebuilds` (default 2) is the rebuild cap; Part 2 (recover) not built
+#757 (train PR title and body): tests first: see git log (`Tests first: #757`); not built
 ## Out of scope
 A member's own red check is no first filter (a red member costs a split, at most 2N-1). No new Away rule for High-risk
 (`pick` rides it alone). Not verified: GitHub marks a member merged when its head is in the train merge (9 closes it if

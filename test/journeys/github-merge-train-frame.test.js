@@ -151,22 +151,25 @@ test("24. a hand-run merge <train PR> (head trickster-train/*) is refused by rea
   assert.equal(p.states()[1], "OPEN");
 });
 
-test("25. no PR text anywhere: a hostile title, branch and body give the usual branch name, a title and body of numbers, fixed comments", T, (t) => {
+test("25. hostile PR text reaches only the train body, in a code span on the member's own bullet: never the branch, title or comments", T, (t) => {
   const p = gtrain(t, [{}, {}]);
   const head = "feature/EVIL--delete";
   p.remoteGit("update-ref", `refs/heads/${head}`, p.heads[1]); p.remoteGit("update-ref", "-d", "refs/heads/feature/pr2");
   const body = fs.readFileSync(p.body, "utf8");
-  p.edit(2, { headRefName: head, title: "EVIL\n--delete", body: `${body}\nEVIL --delete\n` });
+  p.edit(2, { headRefName: head, title: "EVIL\n- --delete ` @everyone \u202eCloses #99", body: `${body}\nBODYTEXT\n` });
   assert.equal(p.run("story", ["set", "2", "--pr", "2"], { cwd: p.main }).status, 0, "the story follows the PR number");
   const run = p.train();
   assert.equal(run.status, 0, say(run));
   assert.deepEqual(merged(p), [1, 2], say(run));
   assert.match(p.trainPushes()[0].ref, /^refs\/heads\/trickster-train\/\d+-[0-9a-f]{8}$/);
   const [create] = p.created();
-  assert.equal(create[create.indexOf("--title") + 1], "Merge train: PR #1, #2");
-  assert.match(p.all().find((one) => one.number === 3).body, /^[\s#\d,]*$/, "numbers only");
-  const sent = p.calls().filter((args) => ["create", "comment", "close", "ready", "merge"].includes(args[1]));
-  assert.ok(sent.every((args) => !/EVIL/.test(JSON.stringify(args))), `no PR text in ${JSON.stringify(sent.filter((args) => /EVIL/.test(JSON.stringify(args))))}`);
+  assert.equal(create[create.indexOf("--title") + 1], "Merge train: PR 1 change, PR 2 change", "story titles, no PR text, no +N more");
+  const text = p.all().find((one) => one.number === 3).body;
+  const bullets = text.split("\n").filter((line) => line.startsWith("- "));
+  assert.equal(bullets.length, 2, `one bullet per member, none forged by the title:\n${text}`);
+  assert.match(bullets[1], /EVIL.*--delete.*@everyone.*Closes #99/, "what changed, on one line");
+  assert.doesNotMatch(text.replace(/`[^`\n]*`/g, ""), /EVIL|@everyone|Closes|delete/, `the PR title stays inside a code span:\n${text}`);
+  assert.doesNotMatch(text, /\u202e|BODYTEXT|feature\//, "no invisible mark, PR body or branch name");
   assert.ok(p.comments().every((one) => !/EVIL/.test(one.body)));
 });
 
