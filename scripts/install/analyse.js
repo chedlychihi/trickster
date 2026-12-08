@@ -32,7 +32,10 @@ function proposeLanes(root, pkg, languages) {
     const own = script === "test" ? null : ["test", "tests"].map((dir) => `${dir}/${name}`).find((dir) => fs.existsSync(path.join(root, dir)));
     if (name && !lanes.some((lane) => lane.name === name)) lanes.push({ name, command: script === "test" ? "npm test" : `npm run ${script}`, files: own ? [`${own}/**`] : covered });
   }
-  if (!lanes.length && languages.includes("Python")) lanes.push({ name: "unit", command: "python -m pytest", files: ["**/*.py"] });
+  // beside the JavaScript lanes too, unless one of the scripts already runs pytest
+  if (languages.includes("Python") && !Object.values(pkg?.scripts || {}).some((script) => String(script).includes("pytest")) && !lanes.some((lane) => lane.name === "python")) {
+    lanes.push({ name: lanes.length ? "python" : "unit", command: "python -m pytest", files: ["**/*.py"] });
+  }
   return lanes;
 }
 
