@@ -99,8 +99,9 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
   try {
     const base = opts.base || ctx.config.branches.base;
     let files = opts.lane || opts.all ? [] : changedFiles(ctx.root, base);
-    if (opts.light && !opts.shown) require("../ship/profile-gate").printAt(ctx, { base, story: opts.story, files: () => files }); // #677 P9 (ship prints its own)
-    const plan = checkPlan(ctx.config, files, { ...opts, configLanes: configChanges(ctx.root, base, ctx.config) });
+    const profile = opts.light && !opts.shown ? require("../ship/profile-gate").printAt(ctx, { base, story: opts.story, files: () => files }) : null; // #677 P9 (ship prints its own)
+    const configLanes = configChanges(ctx.root, base, ctx.config);
+    const plan = checkPlan(ctx.config, files, { ...opts, configLanes });
     const unapproved = unapprovedLanes(ctx, { ...opts, plan });
     if (unapproved.length) {
       console.error(unapprovedText(unapproved, ctx.root, "Approve them from the main conversation, then check again. Agents never approve: report this list."));
@@ -117,6 +118,11 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     plan.lanes = plan.lanes.map((lane) => require("./globs").expandLane(ctx.root, lane));
     names = plan.lanes.map((lane) => lane.name);
     if (plan.docsOnly) console.log("docs-only plan: no lanes");
+    else if (profile?.knobs.local === "affected") { // #677 A9: printed only, every lane still runs in full
+      const map = require("./import-map").affected(ctx.root, plan.lanes, files, { fallback: ctx.config.fallbackLane, configLanes });
+      console.log(map.lines.join("\n"));
+      plan.affected = map.lanes;
+    }
     if (opts.all) files = changedFiles(ctx.root, base);
     if (!opts.lane && !cheapGates(ctx, files, opts)) return { code, sha: before.sha, lanes: names };
     const custom = !opts.lane && !plan.docsOnly && !DEFAULT_CHECK.test(ctx.config.prGate.localCheck);
