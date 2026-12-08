@@ -36,7 +36,7 @@ test("2. dev channel: one Version commit on the tip touching exactly the two ver
   const [merge] = p.merges();
   assert.equal(p.remoteGit("log", "-1", "--format=%s", merge.head), "Version 0.1.3-dev.1");
   assert.deepEqual(p.remoteGit("diff-tree", "--no-commit-id", "--name-only", "-r", merge.head).split("\n").sort(), [".claude-plugin/plugin.json", "package.json"]);
-  assert.deepEqual(p.tags().sort(), ["v0.1.2", "v0.1.3-dev.1"], "one tag");
+  assert.deepEqual(p.tags().sort(), ["v0.1.2", "v0.1.2-dev.1", "v0.1.3-dev.1"], "one tag");
   assert.equal(p.remoteGit("rev-parse", "refs/tags/v0.1.3-dev.1^{commit}"), merge.sha);
   p.heads.forEach((head, at) => assert.equal(p.remoteGit("rev-parse", `refs/heads/feature/pr${at + 1}`), head, `no Version commit on PR ${at + 1}`));
   assert.match(run.stdout, /Train: PR #1, #2, #3: green, merged as v0\.1\.3-dev\.1 \([0-9a-f]{7}\)/);
