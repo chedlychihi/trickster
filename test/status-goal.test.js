@@ -62,12 +62,12 @@ test("a step tied to a story follows its state and counts done at merged", { tim
   assert.match(p.table(), /^## B: 1 steps left$/m);
 });
 
-test("a step tied to a PR says open, merged or not in the view", { timeout: 120000 }, (t) => {
-  const p = project(t, [story(1)], { 7: { state: "OPEN", branch: "x" }, 8: { state: "MERGED", branch: "y" } });
-  for (const pr of ["7", "8", "9"]) p.step("add", `Pull ${pr}`, "--pr", pr);
+test("a step tied to a PR says open, merged, closed or not in the view", { timeout: 120000 }, (t) => {
+  const p = project(t, [story(1)], { 7: { state: "OPEN", branch: "x" }, 8: { state: "MERGED", branch: "y" }, 10: { state: "CLOSED", branch: "z" } });
+  for (const pr of ["7", "8", "9", "10"]) p.step("add", `Pull ${pr}`, "--pr", pr);
   const goal = p.goal();
-  assert.deepEqual(goal.steps.map((one) => [one.pr, one.state.text, one.done]), [[7, "PR #7 open", false], [8, "merged", true], [9, "PR #9 not in the view", false]]);
-  assert.equal(goal.left, 2);
+  assert.deepEqual(goal.steps.map((one) => [one.pr, one.state.text, one.done]), [[7, "PR #7 open", false], [8, "merged", true], [9, "PR #9 not in the view", false], [10, "closed", false]]);
+  assert.equal(goal.left, 3);
 });
 
 test("a typed state prints as typed and a step's text and state print cleaned; step done and step drop", { timeout: 120000 }, (t) => {
@@ -144,4 +144,35 @@ test("step done and step drop of one step at the same moment leave it gone, the 
   assert.ok([0, 1].includes(done.status), done.said);
   const left = p.plan().goal.steps.map((one) => one.text);
   assert.ok(!left.includes("two") && left.includes("one") && left.includes("three"), `left: ${left}`);
+});
+
+const numbers = (p) => p.plan().goal.steps.map((one) => one.n);
+
+test("a step's number is never reused: not after drop, clear or a new batch", { timeout: 120000 }, (t) => {
+  const p = project(t);
+  p.step("add", "one");
+  p.step("add", "two");
+  p.step("drop", "2");
+  p.step("add", "three");
+  assert.deepEqual(numbers(p), [1, 3]);
+  p.step("clear");
+  p.step("add", "four");
+  assert.deepEqual(numbers(p), [4]);
+  p.ok("batch", "set", "C", "1");
+  p.step("add", "five");
+  assert.deepEqual(numbers(p), [5]);
+});
+
+test("two step adds at the same moment lose neither and give two numbers", { timeout: 120000 }, async (t) => {
+  const p = project(t);
+  const children = [];
+  t.after(() => children.forEach((child) => child.kill()));
+  const ends = await Promise.all(["left", "right"].map((text) => new Promise((resolve) => {
+    const child = spawn(process.execPath, [CLI, "story", "status", "step", "add", text], { cwd: p.wt, windowsHide: true, env: { ...process.env, ...p.env } });
+    children.push(child);
+    child.on("close", resolve);
+  })));
+  assert.deepEqual(ends, [0, 0]);
+  assert.deepEqual(p.texts().sort(), ["left", "right"]);
+  assert.deepEqual(numbers(p).sort(), [1, 2]);
 });
