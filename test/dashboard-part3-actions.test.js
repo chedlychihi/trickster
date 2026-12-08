@@ -6,6 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { board3, serve, ask, post, json, lib, stamp, fakeCheck, deadPid, same, TOKEN, HOSTILE, part, text } = require("./helpers/board3");
+require("./helpers/powershell-warm"); // #776
 
 const item = (where, id) => where.store.read().items.find((one) => one.id === id);
 const snapshot = (where) => ["stories.json", "facts.jsonl"].map((name) => { try { return fs.readFileSync(path.join(where.dir, name), "utf8"); } catch { return ""; } }).join("\0");
