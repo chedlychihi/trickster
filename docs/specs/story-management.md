@@ -140,7 +140,7 @@ Read 25-11 (`docs/references/jira.md`, `linear.md`, `github-issues.md`):
       "Part N" step); a merged PR with parts open is noted as a part (step, `mergedPrs`) and never flagged.
    c. Orchestrate starts the dashboard silently at session start: none running → started detached from the main
       checkout (it outlives the session); one running an older version or from another folder → replaced; one chat
-      line with the address; never in Away.
+      line with the address, or why none started; in Away only a missing one starts, a running one is kept (#701).
 3. Skills and rules: new rule `rules/story-writing.md`, `triage`, `orchestrate` (`list.md`, `notice.md`), `session-end`, the agent-report rule (reports
    go to the log), the stale line, the re-triage after a main-story change, the Away rule.
 
