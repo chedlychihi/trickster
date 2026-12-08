@@ -1,7 +1,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { ROOT, project, minimalConfig, copyTree } = require("./project");
+const { ROOT, project, minimalConfig, copyTree, gitIn } = require("./project");
 
 const extensions = [{ kind: "importer", name: "old-workflow", module: "tools/import/old-workflow.js" }];
 const config = (extra = {}) => minimalConfig({ extensions, branches: { base: "main" }, prGate: { status: "earlier checks" }, ...extra });
@@ -46,4 +46,29 @@ function snapshot(dir) {
   }));
 }
 function ok(ran) { require("node:assert/strict").equal(ran.status, 0, ran.stderr || ran.error?.message); return ran.stdout; }
-module.exports = { fixture, setup, config, read, put, snapshot, ok };
+/** An origin holding PR #19 of feature/old-change, green under the imported status context, and the env of a fake gh */
+function openImportedPr(p) {
+  const remote = path.join(p.dir, "remote.git");
+  gitIn(p.dir, "init", "--bare", "-q", remote);
+  p.git("remote", "add", "origin", remote);
+  p.git("push", "-q", "origin", "main");
+  p.git("config", `url.${remote}.insteadOf`, "https://github.com/example/project.git");
+  p.git("remote", "set-url", "origin", "https://github.com/example/project.git");
+  const gh = path.join(p.dir, "github.json");
+  // The PR's head is a real "Tests first:" commit the imported fact names: merge counts tests-first again (#671)
+  p.git("switch", "-q", "-c", "feature/old-change");
+  fs.mkdirSync(path.join(p.main, "test"), { recursive: true });
+  fs.writeFileSync(path.join(p.main, "test/old.test.js"), "// old\n");
+  p.git("add", "test/old.test.js"); p.git("commit", "-qm", "Tests first: earlier change (failing)");
+  const head = p.git("rev-parse", "HEAD").trim();
+  p.git("switch", "-q", "main");
+  p.data.facts.find((fact) => fact.kind === "tests-written").data.commit = head;
+  put(path.join(p.old, "state.json"), p.data);
+  p.git("push", "-q", "origin", `${head}:refs/pull/19/head`);
+  put(gh, [{ number: 19, state: "OPEN", title: "Earlier change", body: "## Changes\nKeep it.\n", headRefName: "feature/old-change", headRefOid: head, baseRefName: "main" }]);
+  put(`${gh}.statuses`, { [head]: [{ context: "earlier checks", state: "success" }] });
+  const env = { ...process.env, TRICKSTER_GH: path.join(__dirname, "fake-gh.js"), FAKE_GH_FILE: gh };
+  return { gh, env };
+}
+
+module.exports = { openImportedPr, fixture, setup, config, read, put, snapshot, ok };
