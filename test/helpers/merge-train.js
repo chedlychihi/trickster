@@ -14,7 +14,7 @@ const BODY = "## Changes\nAdded the requested behavior.\n";
 
 /**
  * prs: [{ files: { path: text }, story: { kind, approved, look } }] in PR number order (createdAt one minute apart, PR #1
- * oldest). extra: the config's extra keys; dev: the channel "dev" base on 0.1.2 (version files, tag v0.1.2);
+ * oldest). extra: the config's extra keys; dev: the channel "dev" base on 0.1.2 (version files, tags v0.1.2 and v0.1.2-dev.1);
  * base: files committed on the base before the PR branches; behind: the
  * base moves after the PR branches were made (B/base.txt; dev: also "Version 0.1.3-dev.1", tagged, as a merge before
  * the train did), so every branch is behind the base (#312).
@@ -26,7 +26,7 @@ function train(t, prs, { dev = false, behind = false, base = {}, ...extra } = {}
   if (dev) {
     for (const file of VERSION_FILES) put(p.main, file, `${JSON.stringify({ name: "shop", version: "0.1.2" }, null, 2)}\n`);
     p.git("add", "-A"); p.git("commit", "-qm", "base: version files"); p.git("push", "-q", "origin", "main");
-    p.git("tag", "v0.1.2"); p.git("push", "-q", "origin", "--tags");
+    p.git("tag", "v0.1.2"); p.git("tag", "v0.1.2-dev.1"); p.git("push", "-q", "origin", "--tags");
     // a dev merge then updates the main checkout (docs/specs/dev-pin.md): the parked lane lock skips it; never the real claude
     const home = claudeHome(t, { main: p.main, from: "0.1.2", to: "0.1.3-dev.1" });
     Object.assign(p.env, home.env);

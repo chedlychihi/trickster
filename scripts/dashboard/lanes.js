@@ -38,7 +38,7 @@ function lanesBlock(state, query, columns, items, where, card, predicate) {
     const id = main?.id || "none", members = items.filter((item) => (mainOf(item, all)?.id || "none") === id);
     const history = all.filter((item) => item.level !== "main" && (mainOf(item, all)?.id || "none") === id && item.stage !== "inbox" && !["moved", "duplicate", "wont-do"].includes(item.resolution?.kind));
     if (!members.length && query.main !== String(main?.id) && (!main || Object.keys(query).some((key) => ["who", "main", "milestone", "needs", "col"].includes(key)) || !history.some(predicate))) return "";
-    return `<section class="lane" data-lane="${id}">${main ? laneLabel(main, state, where, cap) : noMainLabel(state)}<div class="lane-grid">${columns.map((stage) => `<div class="lane-cell" data-column="${esc(stage.id)}">${members.filter((item) => where(item) === stage.id).map((item) => card(item)).join("")}</div>`).join("")}</div></section>`;
+    return `<section class="swimlane" data-lane="${id}">${main ? laneLabel(main, state, where, cap) : noMainLabel(state)}<div class="lane-grid">${columns.map((stage) => `<div class="lane-cell" data-column="${esc(stage.id)}">${members.filter((item) => where(item) === stage.id).map((item) => card(item)).join("")}</div>`).join("")}</div></section>`;
   }).join(""));
 }
 module.exports = { columnHeads, lanesBlock, HINTS };

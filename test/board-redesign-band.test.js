@@ -138,8 +138,8 @@ test("band: running agents are one line each (role, #story, short title, last fi
   assert.equal(byAttr(inflight, "data-check-running").length, 0, "no check row");
   const rows = byAttr(oneByAttr(inflight, "data-agents"), "data-agent-row");
   assert.deepEqual(rows.map((row) => attr(row, "data-agent-row")), ["builder", "pr-shipper"]);
-  assert.equal(text(rows[0]), "builder #6 Search box Edit search.js 10 min");
-  assert.match(text(rows[1]), /^pr-shipper #7 Filters .*32 min$/);
+  assert.equal(text(rows[0]), "#6 Search box builder · Edit search.js Working 10 min");
+  assert.match(text(rows[1]), /^#7 Filters pr-shipper .*32 min$/);
   assert.equal(attr(oneByAttr(rows[1], "data-agent-title"), "title"), "Filters: with a long explanation after the colon", "full title on hover");
   assert.doesNotMatch(rows[0], /C:\\Users|scripts/, "a file name only");
   assert.doesNotMatch(rows[1], /<b>ship/, "escaped");

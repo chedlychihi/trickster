@@ -56,7 +56,7 @@ test("green: 3 PRs, one gate run, 3 merge commits in order, the Version commit o
   assert.equal(p.remoteGit("rev-parse", "refs/heads/feature/pr1"), p.heads[0], "no Version commit on PR 1");
   assert.equal(p.remoteGit("rev-parse", "refs/heads/feature/pr2"), p.heads[1], "no Version commit on PR 2");
   const tags = p.remoteGit("for-each-ref", "--format=%(refname)", "refs/tags").split("\n").filter(Boolean);
-  assert.deepEqual(tags.sort(), ["refs/tags/v0.1.2", "refs/tags/v0.1.3-dev.1"], "one tag for the group");
+  assert.deepEqual(tags.sort(), ["refs/tags/v0.1.2", "refs/tags/v0.1.2-dev.1", "refs/tags/v0.1.3-dev.1"], "one tag for the group");
   assert.equal(p.remoteGit("rev-parse", "refs/tags/v0.1.3-dev.1^{commit}"), merges[2].sha, "the tag on the last merge");
   const merged = p.facts("merged");
   assert.deepEqual(merged.map((one) => [String(one.story), one.data.pr, one.data.train]).sort(), [["1", 1, 3], ["2", 2, 3], ["3", 3, 3]]);
