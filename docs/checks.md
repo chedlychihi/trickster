@@ -153,6 +153,9 @@ An unreadable diff, the workflow check, the secret scan, the review gate and the
 
 - `trickster merge` is the only way a PR reaches the base branch. It checks the lanes and `trickster doctor --audit`
   on the PR head and refuses on a red lane, a missing tests-first commit or an audit finding.
+- The text lint is the project's choice, off by default: `lint.maxLines` (a `.js` or `.md` file over it) and
+  `lint.specMarker` (a `docs/specs/` file with no template mark). The pre-commit hook reads the checkout's config; both
+  merge routes read the base's ([lint settings](specs/lint-settings.md)).
 - The audits judge a PR by the base branch's baselines (`.trickster-baselines/`, one file per area: doc sizes, near
   copies, test quality, code smells): a count raised over the base's number is a finding in its file, so a PR cannot
   raise a ratchet. `doctor --audit --update-baseline` lowers a number and records a new one, never raises one.

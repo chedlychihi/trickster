@@ -72,4 +72,4 @@ once its pinned copy updates.
 
 ## Status
 
-Tests first: the branch's commit "Tests first: #760 lint settings (failing)". Next: the build. Open: none.
+Built (config format 10). Next: this repo's pin chore turns both on. Open: none.
