@@ -1,7 +1,7 @@
 // The dot component (#406 part 4): one status dot for lanes, checks and PRs; unknown status draws faint.
 const { esc } = require("../html");
 
-// The lane glyphs and colours also feed run-rows and the In flight graph.
+// The lane glyphs and colours also feed run-rows.
 const STATUSES = Object.freeze(Object.fromEntries(Object.entries({
   green: ["✓", "green", true, "done"], red: ["✕", "red", true, "failed"],
   amber: ["●", "amber", true, "waiting"], faint: ["○", "faint", false, "waiting"],

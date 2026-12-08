@@ -7,15 +7,6 @@
 .you-changed{color:var(--you);font-size:var(--fs-4);font-weight:400}
 .pchips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.pchips [data-ui=chip]{padding:1px 8px;border-radius:var(--radius);font-size:var(--fs-6)}
 /* Stepper: the reference's look; lifecycle.js draws it */
-.story-panel .stepper{margin:4px 0 10px}
-.story-panel .st i{width:22px;height:22px;border:2px solid var(--line2);background:var(--bg);color:var(--bg);font-size:var(--fs-4)}
-.story-panel .st.done i{background:var(--c);border-color:var(--c)}
-.story-panel .st.done small{color:color-mix(in srgb,var(--c) 70%,transparent)}
-.story-panel .st.now i{background:var(--bg);border-color:var(--c);box-shadow:none;font-size:0}
-.story-panel .st.now i:after{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
-.story-panel .st.now{font-weight:700}.story-panel .st.todo{color:var(--faint)}
-.story-panel .st small{font-size:var(--fs-2);color:var(--faint)}.story-panel .st.now small{color:var(--c)}
-.story-panel .st:not(:last-child):after{top:11px;left:calc(50% + 13px);width:calc(100% - 26px)}
 .hold-mark{color:var(--amber);font-size:var(--fs-6);margin:0 0 8px}
 .next{color:var(--muted);font-size:var(--fs-6);margin:0 0 12px}
 .asking{background:var(--you-soft);border:1px solid var(--you-line);border-radius:var(--r-7);padding:12px;margin:0 0 14px;display:grid;gap:8px}
@@ -81,7 +72,7 @@
 .card-counts{display:flex;gap:8px;align-items:center}
 .story-panel .psec .button{display:inline-block;width:fit-content;border:1px solid var(--line2);border-radius:var(--r-5);padding:4px 10px;color:var(--text)}
 .story-panel details.psec>summary{cursor:pointer}
-[data-subs] .linked-bar{margin:0 0 6px}[data-subs] .linked-bar i{max-width:none}[data-subs]>h3:not(:first-child){margin-top:14px}
+[data-subs]>[data-ui=stage-graph]{margin:0 0 6px}[data-subs]>h3:not(:first-child){margin-top:14px}
 .sub-row{display:flex;align-items:center;gap:8px;height:26px;padding:4px 6px;border-radius:var(--r-5);font-size:var(--fs-8);color:var(--text)}.sub-row:hover{background:var(--card-h)}
 .sub-row .stage-glyph{flex:none;width:14px;height:14px}.sub-row .ellipsis{flex:1}.sub-row .faint{flex:none;font-size:var(--fs-6)}
 .sub-buttons{margin-top:8px}.sub-buttons button,.story-panel .sub-buttons .button{padding:6px 10px}

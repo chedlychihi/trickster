@@ -1,5 +1,5 @@
 // #363 Board panels scroll and the Next fold hides its cards. Hooks the fix draws (board.css styles them):
-//   `[data-scroll]` on every column's `.col-body` and on the Done panel's `.done-list` (overflow auto: the wheel scrolls inside
+//   `[data-scroll]` on every column's `[data-slot=cards]` and on the Done panel's `.done-list` (overflow auto: the wheel scrolls inside
 //   the panel, header and filters stay put); `.nowrap` + `title` = the text on the Done time cell (`[data-time]`); `.ellipsis`
 //   + `title` = the full text on the Closed-without-PR hint (`[data-closed-hint]`).
 // Client: scroll replaces the script that hid the cards that did not fit (board-keys.js fitCols), so no script hides a card.
@@ -14,7 +14,7 @@ test("markup: every column body and the Done list are scroll containers", async 
   const run = await truth(t);
   const page = await run.get("/");
   const next = oneByAttr(page, "data-col", "todo");
-  assert.match(next.slice(next.indexOf('class="col-body"') - 1, next.indexOf('class="col-body"') + 60), /class="col-body"[^>]*\bdata-scroll\b/, "Next's body");
+  assert.match(next, /<div data-slot="cards"[^>]*\sdata-scroll\b/, "Next's body");
   const done = oneByAttr(page, "data-panel", "done");
   assert.match(done, /<div class="done-list"[^>]*\bdata-scroll\b/, "the Done list");
 });
@@ -47,7 +47,7 @@ test("css: round 1's 100vh page bound is gone", () => {
 });
 
 test("css: a card in a column body never shrinks", () => {
-  assert.match(ruleOf(sheet("board-truth.css"), ".col-body .story-card"), /flex-shrink:0/, ".col-body .story-card");
+  assert.match(ruleOf(sheet("board-truth.css"), "[data-slot=cards] .story-card"), /flex-shrink:0/, "[data-slot=cards] .story-card");
 });
 
 test("css: the Done list is one box of about 70% of the window", () => {
@@ -75,8 +75,8 @@ function column() {
   const rect = (el, bottom) => { el.getBoundingClientRect = () => ({ top: bottom - 40, bottom, left: 0, right: 100, width: 100, height: 40 }); return el; };
   const card = (id, bottom) => rect(h("a", { class: "story-card", "data-story": id, "data-updated": "x" }), bottom);
   const cards = [card(1, 60), card(2, 300), card(3, 340)];
-  const body = rect(h("div", { class: "col-body" }, ...cards), 500);
-  env.body.append(rect(h("div", { "data-board-grid": "" }, h("section", { "data-col": "todo" }, h("header", { class: "col-head" }, h("b", {}, "Next")), body)), 200));
+  const body = rect(h("div", { "data-slot": "cards" }, ...cards), 500);
+  env.body.append(rect(h("div", { "data-board-grid": "" }, h("section", { "data-col": "todo" }, h("header", { "data-col-head": "todo" }, h("b", {}, "Next")), body)), 200));
   env.load("board-keys.js");
   return { cards };
 }

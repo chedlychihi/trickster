@@ -3,10 +3,10 @@
 // sub-story, and the panel's Sub-stories section with its rolled-up PR rows. Pure; every story text escaped.
 // Tests: test/dashboard-linked-rules.test.js, test/dashboard-linked.test.js.
 const { esc } = require("./html");
-const { stageColour, stageGlyph } = require("./stages");
+const { stageGlyph } = require("./stages");
 const { laneDot, minutes } = require("./run-rows");
 const { parentChip } = require("./board-card");
-const { prLink, inlineForm } = require("./ui");
+const { prLink, inlineForm, stageGraph } = require("./ui");
 const { githubRepo } = require("./prs");
 const { checkOf } = require("./html");
 const { childrenOf, groupStage } = require("../story/links");
@@ -17,7 +17,7 @@ const HIDDEN = ["moved", "duplicate", "wont-do"];
 const shownOf = (children) => children.filter((child) => child.stage !== "inbox" && !HIDDEN.includes(child.resolution?.kind));
 const isDone = (child) => child.stage === "done" || child.resolution?.kind === "done";
 
-const barOf = (children) => shownOf(children).map((child) => `<i class="stage-${esc(child.stage)}" style="background:${stageColour(child.stage)}" title="${esc(`#${child.id} ${child.title} · ${child.stage}`)}"></i>`).join("");
+const barOf = (children) => stageGraph({ look: "bar", stages: shownOf(children).map((child) => ({ id: child.stage, title: `#${child.id} ${child.title} · ${child.stage}` })) });
 function progressOf(children) {
   const shown = shownOf(children);
   return { done: shown.filter(isDone).length, total: shown.length };
@@ -61,7 +61,7 @@ function subsSection(main, state, label = (stage) => stage) {
   const next = nextSub(shown), withPr = shown.filter((child) => child.link?.pr);
   const repo = githubRepo(state.root || require("node:path").dirname(state.store.dir));
   const buttons = active(main) ? '<button type="button" data-sub-add>Add</button><button type="button" data-sub-link>Link existing</button>' : "";
-  return `<section class="psec" data-subs><h3>Sub-stories · ${done} of ${total} done</h3><span class="linked-bar">${barOf(shown)}</span>`
+  return `<section class="psec" data-subs><h3>Sub-stories · ${done} of ${total} done</h3>${barOf(shown)}`
     + `${shown.map((child) => subRow(child, state, label, repo)).join("") || '<p class="empty">None yet: add one, or link a story that exists.</p>'}`
     + `<div class="row sub-buttons">${buttons}${next ? `<a class="button" href="/story/${next.id}">Open next sub-story</a>` : ""}</div>`
     + `${buttons ? `${subForms()}<ul class="link-list" data-link-list hidden>${picks(items, label)}</ul>` : ""}`
