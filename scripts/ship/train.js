@@ -16,7 +16,7 @@ const { remoteBase } = require("../lib/branches");
 const { ready, mergeLock, mergePr, released, rebuildGraph, PR_FIELDS } = require("./merge");
 const { localGate, clearStaleRefs, versionParent } = require("./merge-gate");
 const { readChecks, report, refusal, clean } = require("./pr-checks");
-const { versionCommit, publish } = require("./dev-release");
+const { publishes, versionCommit, publish } = require("./dev-release");
 
 const listOf = (prs) => prs.map((pr) => `#${pr.number ?? pr}`).join(", ");
 
@@ -200,7 +200,7 @@ async function main(args, cwd = process.cwd()) {
     t.gate = baseGate(ctx.root, base);
     const github = t.gate.config.prGate.ci === "github", GH = github ? require("./train-github") : null; // the GitHub route: docs/specs/github-merge-train.md
     if (github) { const stop = GH.start(t); if (stop !== null) return stop; }
-    t.dev = t.gate.config.channel === "dev";
+    t.dev = publishes(ctx.root, t.gate.config, base);
     const open = ghJson(["pr", "list", "--repo", repo, "--state", "open", "--base", base, "--json", `${PR_FIELDS},createdAt`, "--limit", "100"], { cwd: ctx.root }) || [];
     const candidates = [];
     for (const listed of open.sort((a, b) => a.number - b.number)) {

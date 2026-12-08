@@ -17,7 +17,7 @@ const CI = require("./ci-merge");
 const { results } = require("./ci-result");
 const { switchLine, lastChange } = require("../lib/switches");
 const { localGate, versionParent } = require("./merge-gate");
-const { devHead, tagMerge } = require("./dev-release");
+const { publishes, devHead, tagMerge } = require("./dev-release");
 const { profileAt } = require("../lib/profile");
 const { lineOf } = require("./profile-gate");
 
@@ -168,7 +168,7 @@ async function main(args, cwd = process.cwd(), cause) {
     cause.story = story?.id;
     const broken = require("../story/check-invariants").gate(ctx.root, { repo, pr, story }); // a break new on this PR's stories since the last story check
     if (broken) throw new Error(broken);
-    const dev = gate.config.channel === "dev";
+    const dev = publishes(ctx.root, gate.config, base);
     let built; // dev channel, local gate: the one gate runs inside devHead, on the Version commit (#733)
     try {
       if (dev && !(github && !route.fallback)) built = await devHead(ctx, gate, repo, pr, checks);
@@ -177,7 +177,7 @@ async function main(args, cwd = process.cwd(), cause) {
         await CI.auditHead(ctx, gate, pr, route.files);
       } else await localGate(ctx, gate, pr);
     } catch (error) { redGate(ctx, story, pr, error); throw error; }
-    // channel dev (the base's config): the version commit on the PR's branch, certified, is the head that merges
+    // a publishing dev project: the version commit on the PR's branch, certified, is the head that merges
     const { head, version } = built || (dev ? await devHead(ctx, gate, repo, pr, checks) : { head: pr.headRefOid });
     const required = gate.config.prGate.requiredChecks;
     if (github) {
