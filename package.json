@@ -1,6 +1,6 @@
 {
   "name": "trickster",
-  "version": "0.1.4-dev.181",
+  "version": "0.1.4-dev.185",
   "private": true,
   "description": "A development workflow for Claude Code on any repository: stories, facts, spec and tests first, checks, ship and merge gate.",
   "bin": {

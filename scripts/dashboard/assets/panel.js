@@ -51,6 +51,7 @@
     try {
       const answer = await send(aside, "steps", { text, type: form.querySelector('[name="type"]').value, serves: Number(form.querySelector('[name="serves"]').value) });
       field.value = "";
+      form.reset?.(); // a picked type or line would hold the live swap
       kit.toast(`Added step ${answer.step} to #${aside.dataset.storyPanel}`);
       kit.refresh?.();
     } catch (error) { failed(error); }
@@ -70,6 +71,8 @@
     const id = aside.dataset.storyPanel;
     try {
       const answer = await send(aside, "note", body);
+      const area = aside.querySelector("[data-note] textarea");
+      if (area && "text" in body) area.defaultValue = body.text; // saved text no longer holds the live swap
       undoable(aside, body.clear ? `#${id}: note cleared` : `#${id}: your note saved`, "note", answer.was === null ? { clear: true } : { text: answer.was }, answer);
       kit.refresh?.();
     } catch (error) { failed(error); }

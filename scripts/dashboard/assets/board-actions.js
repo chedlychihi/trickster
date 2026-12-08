@@ -10,7 +10,7 @@
   document.addEventListener("click", async (event) => {
     const target = event.target;
     if (target.closest("[data-agents]")) document.querySelector("[data-agents-dialog]")?.showModal();
-    if (target.closest("[data-inline-cancel]")) target.closest("form").hidden = true;
+    if (target.closest("[data-inline-cancel]")) { const form = target.closest("form"); form.reset?.(); form.hidden = true; } // cancelled text holds no live swap
     if (target.closest("[data-answer]")) {
       const form = target.closest("[data-need]").querySelector("[data-answer-form]");
       form.hidden = false; form.querySelector("textarea").focus();
@@ -21,7 +21,7 @@
       const form = triage.closest("[data-inbox-item]").querySelector(`[data-exit="${triage.dataset.triage}"]`);
       form.hidden = false; form.querySelector("input, select")?.focus();
     }
-    const verdict = target.closest("[data-look]");
+    const verdict = target.closest("[data-look][data-story-id]"); // section and menu carry data-look too
     if (verdict) {
       event.preventDefault(); // the button sits in the card's link
       const id = verdict.dataset.storyId, body = { verdict: verdict.dataset.look };
@@ -55,8 +55,9 @@
     }
   });
   document.addEventListener("keydown", (event) => {
-    const form = event.target.closest?.("[data-answer-form]");
-    if (form && event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); form.requestSubmit(); }
+    // every inline form with a field (a confirm has none); the panel's Answer box sends itself (panel.js)
+    const form = event.target.closest?.('[data-answer-form], [data-ui="form"]');
+    if (form && event.key === "Enter" && (event.ctrlKey || event.metaKey) && !form.closest("[data-asking]") && form.querySelector("input, textarea, select")) { event.preventDefault(); form.requestSubmit(); }
   });
   document.addEventListener("input", (event) => {
     const field = event.target, form = field.closest("[data-triage-form]");
