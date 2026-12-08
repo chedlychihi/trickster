@@ -15,6 +15,7 @@ const { VERSION_FILES } = require("./merge-gate");
 const { released, rebuildGraph, PR_FIELDS } = require("./merge");
 const T = require("./train");
 const Own = require("./train-github-own");
+const { trainText } = require("./train-github-text");
 
 const RENAMES = { renames: true };
 const VIEW = "state,headRefName,headRefOid,baseRefName,isCrossRepository";
@@ -114,8 +115,8 @@ function open(t, made) {
     throw new Error(`Train: the push of ${branch} was refused (${clean(T.firstLine(error.message))}); nothing deleted`);
   }
   t.own = st; t.tip = made.tip;
-  const list = T.listOf(made.members);
-  const out = gh(["pr", "create", "--repo", repo, "--draft", "--base", t.base, "--head", branch, "--title", `Merge train: PR ${list}`, "--body", list], { cwd: ctx.root });
+  const { title, body } = trainText(made.members);
+  const out = gh(["pr", "create", "--repo", repo, "--draft", "--base", t.base, "--head", branch, "--title", title, "--body", body], { cwd: ctx.root });
   st.pr = Number(/\/(\d+)\s*$/.exec(out.trim())?.[1]);
   if (!(st.pr > 0)) throw new Error("Train: gh did not name the train PR it made");
   if (!Own.ours(view(t, st.pr, VIEW), st)) throw new Error(`Train: PR #${st.pr} is not this train's branch at its tip on ${t.base}: refused`);

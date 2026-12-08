@@ -112,7 +112,7 @@ spec reviews: two rounds, round 2 findings fixed; build Part 1 first
 tests first: 29ea998c
 Review round 1 (security and card review of PR #260): contract 13-16 and tests 38-45 added; tests first: see git log (`Tests first: #702 review round 1`).
 Part 1 built (the run); config `merge.trainRebuilds` (default 2) is the rebuild cap; Part 2 (recover) not built
-#757 (train PR title and body): tests first: see git log (`Tests first: #757`); not built
+#757 (train PR title and body): built; tests first: see git log (`Tests first: #757`)
 ## Out of scope
 A member's own red check is no first filter (a red member costs a split, at most 2N-1). No new Away rule for High-risk
 (`pick` rides it alone). Not verified: GitHub marks a member merged when its head is in the train merge (9 closes it if
