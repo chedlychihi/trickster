@@ -1,8 +1,8 @@
 // Board redesign part 1 (docs/specs/board-redesign.md, story #342, Test plan part 1 "Rules", the client and the style
 // sheets): every `assets/board-*.js` in a vm context (helpers/panel-env.js, plus a localStorage kept across a reload
 // and a FormData). The spec names the behaviour; the DOM contract these tests rely on is the smallest that holds it:
-//  - peek: a card is `a.story-card[data-story]`; open = the card has `data-peek` (or the class `peek`); Space on the
-//    focused card or a held pointer (pointerdown, its timer run) opens it, Esc closes it, one card open at a time;
+//  - peek: a card is `a.story-card[data-story]`; open = the card has `data-peek` (or the class `peek`); a held pointer
+//    (pointerdown, its timer run) opens it, Esc closes it, one card open at a time (#681: Space opens the peek);
 //  - folds: a panel `[data-panel="<id>"]` has a head `button[data-fold]` whose `aria-expanded` is its state, which survives a reload
 //    (board-keys.js `read`/`save`).
 // The style sheets (look.css, board.css): reduced motion stops every animation, among them the console's caret
@@ -30,25 +30,16 @@ function page(build, storage = new Map()) {
   return env;
 }
 const peeked = (card) => card.hasAttribute("data-peek") || card.classList.contains("peek");
+const hold = (env, card) => { env.dispatch(card, "pointerdown", { button: 0 }); for (const timer of env.timers.splice(0).filter((one) => one.ms > 50)) timer.fn(); };
 const cards = (h) => [h("section", { "data-col": "todo", "data-column": "todo" },
   h("a", { class: "story story-card", "data-story": "4", "data-updated": U0, href: "/story/4" }, "Cart total"),
   h("a", { class: "story story-card", "data-story": "5", "data-updated": U0, href: "/story/5" }, "Pay form"))];
-
-test("peek: Space on the focused card opens it in place; Esc closes it", () => {
-  const env = page(cards);
-  const card = env.document.querySelector('[data-story="4"]');
-  card.focus();
-  env.key(" ");
-  assert.ok(peeked(card), "Space opens the peek");
-  env.key("Escape");
-  assert.ok(!peeked(card), "Esc closes it");
-});
 
 test("peek: opening a card draws its pictures from their data-src, once", () => {
   const env = page((h) => [h("a", { class: "story story-card", "data-story": "6", href: "/story/6" }, "Search box",
     h("span", { class: "peek-body", "data-peek-body": "" }, h("span", { class: "peek-shot", "data-src": "/api/pictures/after.png", "data-alt": "After" })))]);
   const card = env.document.querySelector('[data-story="6"]');
-  card.focus(); env.key(" "); env.key("Escape"); env.key(" ");
+  hold(env, card); env.key("Escape"); hold(env, card);
   const imgs = card.querySelectorAll("img");
   assert.deepEqual(imgs.map((one) => [one.getAttribute("src"), one.getAttribute("alt"), one.getAttribute("loading")]), [["/api/pictures/after.png", "After", "lazy"]]);
 });
@@ -72,11 +63,11 @@ test("peek: Look OK posts the verdict to /api/story/<id>/look; Needs changes sen
   assert.deepEqual(env.fetches.filter((call) => call.url === "/api/story/8/look").map((call) => call.body), [{ verdict: "ok" }, { verdict: "changes", text: "Close the gap" }]);
 });
 
-test("peek: one card at a time; a second Space moves the peek", () => {
+test("peek: one card at a time; a second hold moves the peek", () => {
   const env = page(cards);
   const [first, second] = ["4", "5"].map((id) => env.document.querySelector(`[data-story="${id}"]`));
-  first.focus(); env.key(" ");
-  second.focus(); env.key(" ");
+  hold(env, first);
+  hold(env, second);
   assert.deepEqual([peeked(first), peeked(second)], [false, true]);
 });
 
