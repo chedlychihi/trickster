@@ -81,7 +81,8 @@
     (old?.closest('[data-part^="panel-"]') || old)?.remove();
     if (node) { document.body.append(node); if (refocus) node.querySelector(".panel-close")?.focus(); return; }
     wanted += 1;
-    document.querySelector(`a.story[data-story="${old?.dataset.storyPanel}"]`)?.focus();
+    const opener = document.querySelector(`a.story[data-story="${old?.dataset.storyPanel}"]`);
+    opener?.focus();
   }
   document.querySelector(".panel-close")?.focus(); // a shared link drew the panel already open
   // card text reaches the page through textContent and attributes only, never as markup
@@ -117,11 +118,9 @@
     if (open?.dataset.storyPanel === id && !open.hasAttribute("data-loading")) return; // already filled: typed text stays
     setPanel(skeleton(id));
     openedAt = Date.now();
-    let node = null;
-    try {
-      const res = await fetch(`/api/part/panel-${id}`, { cache: "no-store" });
-      if (res.ok) node = new DOMParser().parseFromString(await res.text(), "text/html").querySelector('[data-part^="panel-"]');
-    } catch { /* offline: the error line below */ }
+    const res = await fetch(`/api/part/panel-${id}`, { cache: "no-store" }).catch(() => null); // offline: the error line below
+    const html = res?.ok ? await res.text().catch(() => "") : "";
+    let node = html && new DOMParser().parseFromString(html, "text/html").querySelector('[data-part^="panel-"]');
     if (mine !== wanted) return;
     if (!node) { failed(id); return; }
     node = document.adoptNode(node);

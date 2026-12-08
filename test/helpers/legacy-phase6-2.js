@@ -76,7 +76,7 @@ test("story panel over the Board: the panel's CSS and the client's Esc, Close an
   const rule = css.match(/\.story-panel\s*\{([^}]*)\}/)?.[1] || "";
   assert.match(rule, /position:\s*fixed/);
   assert.match(rule, /right:\s*0/);
-  assert.match(rule, /width:\s*420px/);
+  assert.match(rule, /width:\s*540px/); // the peek (#681)
   const client = (await ask(dashboard, "/assets/client.js")).body;
   assert.match(client, /Escape/);
   assert.match(client, /data-panel-close/);
