@@ -1,4 +1,4 @@
-<!-- template: spec v3 -->
+<!-- template: spec -->
 # Dashboard plan: the mock, the build parts, tests and status (story #404)
 
 Part of `docs/specs/dashboard-plan.md` (decisions, behaviour, budgets) and `dashboard-plan-keep.md` (the keep-list).
@@ -121,6 +121,10 @@ After part 4 no dashboard test reads a served sheet or names a class only for it
 - Screens refresh only with a green UI check (the lane runs for UI stories); a project without UI stories keeps its
   first set.
 - The other pages keep today's look until #405.
+
+## Spec values
+
+The budgets are in `docs/specs/dashboard-plan.md`, "Spec values"; layout and look values in the mock and its look file.
 
 ## Test plan
 
