@@ -3,7 +3,7 @@
 // on the server, so the browser never builds HTML from story text. Tests: test/phase6-dashboard.test.js.
 const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ESCAPES[char]);
-const { stageMark } = require("./stages");
+const { stageMark, glyphSymbols } = require("./stages");
 
 const PATHS = {
   board: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18M15 3v18"/>',
@@ -57,11 +57,16 @@ const PATHS = {
   bulb: '<path d="M12 3a6 6 0 0 0-3 11.25V16.5h6v-2.25A6 6 0 0 0 12 3zM9.75 20.25h4.5"/>',
 };
 const ICON_NAMES = Object.freeze(Object.keys(PATHS));
-/** An inline line icon; an unknown name draws an empty box */
-function icon(name, size = 16) {
+const LINE = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+// The icons a Board card repeats: drawn once in the page (iconSprite), each card points at it, so the first page stays small
+const SPRITED = Object.freeze(["agent", "pr", "check", "x", "clock", "stop", "risk", "route", "spark", "wrench", "file", "dots"]);
+const iconSprite = () => `<svg data-icon-sprite width="0" height="0" style="position:absolute" aria-hidden="true">${SPRITED.map((name) => `<symbol id="ico-${name}" ${LINE}>${PATHS[name]}</symbol>`).join("")}${glyphSymbols()}</svg>`;
+/** A line icon, inline or (`sprite`) pointing at the page's one drawing of it; an unknown name draws an empty box */
+function icon(name, size = 16, sprite = false) {
   const px = typeof size === "number" && Number.isFinite(size) && size >= 8 && size <= 64 ? size : 16;
   const drawing = typeof name === "string" && Object.hasOwn(PATHS, name) ? PATHS[name] : "";
-  return `<svg class="ico" width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${drawing}</svg>`;
+  return sprite && SPRITED.includes(name) ? `<svg class="ico" width="${px}" height="${px}" aria-hidden="true"><use href="#ico-${name}"/></svg>`
+    : `<svg class="ico" width="${px}" height="${px}" ${LINE} aria-hidden="true">${drawing}</svg>`;
 }
 
 // Each stage's colour (the Board's columns, the stepper, the pipeline); an extension stage takes the extension colour
@@ -108,4 +113,4 @@ const { shortTitle } = require("../story/text"); // moved to story/text.js (#698
 
 const part = (id, body) => `<div data-part="${esc(id)}">${body}</div>`;
 
-module.exports = { esc, icon, ICON_NAMES, colourOf, ago, sinceAttrs, took, day, pad, dayLabel, laneTime, checkOf, githubPrUrl, plural, shortTitle, briefOf, part };
+module.exports = { esc, icon, iconSprite, ICON_NAMES, colourOf, ago, sinceAttrs, took, day, pad, dayLabel, laneTime, checkOf, githubPrUrl, plural, shortTitle, briefOf, part };

@@ -112,3 +112,14 @@ test("card: its in-place peek keeps the open steps, the pictures and Your look's
   assert.deepEqual(byAttr(look, "data-look").map((one) => attr(one, "data-look")), ["ok", "changes"]);
   assert.equal(byAttr(card(page, 8), "data-look").length, 2);
 });
+
+test("a card's chip icons point at drawings the page holds once, outside every swapped part", T, async (t) => {
+  const page = await pageOf(t, board3(t));
+  const used = [...card(page, 6).matchAll(/<use href="#([\w-]+)"/g)].map((one) => one[1]);
+  assert.ok(used.includes("ico-spark"), "the kind icon");
+  assert.ok(used.includes("glyph-building"), "the stage glyph");
+  const sprite = oneByAttr(page, "data-icon-sprite");
+  for (const id of used) assert.equal(page.split(`<symbol id="${id}"`).length - 1, 1, id);
+  assert.equal(byAttr(sprite, "data-part").length, 0);
+  assert.ok(page.indexOf("data-icon-sprite") > page.indexOf("</main></div>"), "after the page's own content");
+});

@@ -58,20 +58,20 @@ const CHECK_LOOKS = { running: ["amber", "clock"], passed: ["green", "check"], f
 /** The open PR's chip (its dot's rule: CI first, local check else), or without one the last local check's result */
 function checkChip(item, context) {
   const { state } = context, check = checkOf(item, state), pr = item.link?.pr;
-  if (pr && prOpen(pr, state)) return prPill(pr, context, check, { short: true, icon: true });
+  if (pr && prOpen(pr, state)) return prPill(pr, context, check, { short: true, icon: true, sprite: true });
   if (!check) return "";
   const result = isRunning(check, state.now) ? "running" : resultOf(check, state.now);
   const [tone, icon] = CHECK_LOOKS[result];
-  return chip({ text: `check ${result}`, tone, icon, data: { "data-check": result } });
+  return chip({ sprite: true, text: `check ${result}`, tone, icon, data: { "data-check": result } });
 }
 const KIND_ICONS = { feature: "spark", fix: "wrench", docs: "file" };
 /** The bottom line: agent, PR or check, parked date, route, kind, the changed mark (board-keys.js shows it), the time */
 function statusLine(item, context) {
   const { state } = context, role = agentOf(item, state), route = item.route?.path;
-  return `<span data-card-status>${role ? chip({ text: role, tone: roleTone(role, state), icon: "agent", data: { "data-agent-chip": "" } }) : ""}${checkChip(item, context)}`
-    + `${item.resolution?.kind === "parked" ? chip({ text: `Parked until ${item.resolution.until}`, tone: "amber", icon: "clock" }) : ""}`
-    + `${["tiny", "normal", "risky"].includes(route) ? chip({ text: route, tone: route === "risky" ? "red" : "muted", icon: route === "risky" ? "risk" : "route", data: { "data-route-chip": "" } }) : ""}`
-    + `${item.kind ? chip({ text: item.kind, tone: "muted", icon: Object.hasOwn(KIND_ICONS, item.kind) ? KIND_ICONS[item.kind] : "dots", data: { "data-kind-chip": "" } }) : ""}`
+  return `<span data-card-status>${role ? chip({ sprite: true, text: role, tone: roleTone(role, state), icon: "agent", data: { "data-agent-chip": "" } }) : ""}${checkChip(item, context)}`
+    + `${item.resolution?.kind === "parked" ? chip({ sprite: true, text: `Parked until ${item.resolution.until}`, tone: "amber", icon: "clock" }) : ""}`
+    + `${["tiny", "normal", "risky"].includes(route) ? chip({ sprite: true, text: route, tone: route === "risky" ? "red" : "muted", icon: route === "risky" ? "risk" : "route", data: { "data-route-chip": "" } }) : ""}`
+    + `${item.kind ? chip({ sprite: true, text: item.kind, tone: "muted", icon: Object.hasOwn(KIND_ICONS, item.kind) ? KIND_ICONS[item.kind] : "dots", data: { "data-kind-chip": "" } }) : ""}`
     + `<span class="changed-dot" data-card-changed hidden>${dot({ status: "faint", title: "Changed since you last looked" })}</span>`
     + `<span data-card-time ${sinceAttrs(item.updatedAt, "ago")}>${ago(item.updatedAt, state.now)}</span></span>`;
 }
@@ -100,7 +100,7 @@ function drawCard(item, context, { flat = false, needs = false } = {}) {
   if (context.cards.has(key)) return context.cards.get(key);
   const { items } = context.state.list, warning = stalled(item, context), details = String(item.details || "").trim();
   const html = `<a class="story story-card${needs ? " needs-you" : ""}${warning ? " stalled" : ""}" data-story="${item.id}" href="/story/${item.id}" data-card data-updated="${esc(item.updatedAt)}"${warning ? ` title="${warning}"` : ""}>`
-    + `<span data-card-top>${idPill({ id: item.id, stage: item.stage, shape: "round" })}${flat ? parentChip(item, items) : ""}</span>`
+    + `<span data-card-top>${idPill({ id: item.id, stage: item.stage, shape: "round", sprite: true })}${flat ? parentChip(item, items) : ""}</span>`
     + `<b class="card-title" title="${esc(item.title)}">${esc(partName(item, items) || item.title)}</b>`
     + `${details ? `<span class="card-desc" data-card-desc title="${esc(details)}">${esc(details)}</span>` : ""}`
     + `${subsBar(item, items)}${statusLine(item, context)}${peekBody(item)}</a>`;
