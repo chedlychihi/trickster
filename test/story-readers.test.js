@@ -237,7 +237,9 @@ test("dashboard --ensure: an expired Away still refuses with one reason until th
     p.git("config", "--local", timed ? "trickster.awayUntil" : "trickster.awayStarted", new Date(Date.now() - 50 * 3600000).toISOString());
     const ran = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "dashboard", "--ensure"], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 60000 });
     assert.equal(ran.status, 1, ran.stdout + ran.stderr);
-    assert.match((ran.stdout + ran.stderr).trim(), /^[^\n]*Away's time is up[^\n]*waits for your next message[^\n]*$/);
+    // the CLI's own "not tested on <os>" line off Windows is not ensure's output
+    const said = (ran.stdout + ran.stderr).replace(/^trickster: not tested on \S+\r?\n/, "").trim();
+    assert.match(said, /^[^\n]*Away's time is up[^\n]*waits for your next message[^\n]*$/);
     assert.equal(fs.existsSync(path.join(p.state, "dashboard.json")), false);
   }
 });
