@@ -27,6 +27,7 @@ const { prepareSettings, SETTINGS, ALLOW } = require("./plugin-settings");
 const { resolve } = require("../lib/overrides");
 const { playbooks } = require("../lib/playbooks");
 const { isRelease } = require("../lib/dev-version");
+const { toolFolders } = require("../lib/tool-folders");
 
 const VERSION = require("../../package.json").version;
 const REFERENCES = "docs/references/*"; // reference pictures: docs/references/<name>/ (screen targets), never committed
@@ -71,6 +72,7 @@ function configOf(answers, current = {}) {
   config.codex = { ...current.codex, enabled: Boolean(extras.codex) };
   if (extras.ci !== undefined) config.prGate = { ...config.prGate, ci: extras.ci };
   if (extras.profile !== undefined) config.prGate = { ...config.prGate, profiles: { ...config.prGate?.profiles, default: extras.profile } };
+  if (extras.linkDirs !== undefined) config.devEnv = { ...config.devEnv, linkDirs: extras.linkDirs };
   // required-ci-run.md A2: the pick is the list; Ubuntu is added only when no generated name is listed, never the second
   const listed = config.prGate?.requiredChecks || [];
   if (config.prGate?.ci === "github" && !NAMES.some((name) => listed.includes(name))) config.prGate = { ...config.prGate, requiredChecks: [...listed, NAMES[0]] };
@@ -143,6 +145,8 @@ function detect(root, { env = process.env, home = os.homedir() } = {}) {
     lanes: current.lanes || facts.lanes,
     extras: { ui: current.ui ? { command: current.ui.screenshotLane?.command, url: current.ui.screenshotLane?.url, files: current.ui.files, tokens: current.ui.tokens, reference: current.ui.reference } : facts.ui || false, codex: current.codex?.enabled ?? facts.codex, need: "", ...Object.fromEntries(Object.entries(saved).filter(([, value]) => value !== undefined)) },
   };
+  const linkDirs = [...new Set([...known.devEnv.linkDirs, ...toolFolders(top, known)])];
+  if (linkDirs.length) answers.extras.linkDirs = linkDirs;
   // a teammate: the config is committed and this clone never ran setup (no clone letter)
   const teammate = configured && !cloneIdOf(stateDir(top, { config: known }));
   const profiles = Object.fromEntries(PROFILES.map((name) => [name, profileWords(name, known.prGate.profiles[name])]));

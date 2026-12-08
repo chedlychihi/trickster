@@ -42,6 +42,24 @@ The no-blocking rule (a setting for every workflow step, every refusal says how 
 Reuse: `trickster setup --detect | --answers`, skill `setup`, the check profiles (#641), `tools.suggested`,
 `story add`, skill `where`. No new command. No picked reference.
 
+## Linked tool folders (#790)
+
+Bug: the merge gate's fresh worktree links only a root `node_modules` by default (`scripts/lanes/base-worktree.js`),
+so a lane using another ignored tool folder passes `check` and fails the gate. Owner decision: setup proposes the
+list and the setup check flags gaps; no lane is run to find out.
+
+- A **tool folder** exists, is ignored by git, and is either named `node_modules`, `.venv` or `venv` (any depth) or
+  holds `pyvenv.cfg`. Lane commands are never read to find one: a folder a lane runs from may be its own build output.
+  Other folders are added to `devEnv.linkDirs` by hand. Never the state folder, the worktree root, or a folder inside
+  an ignored one.
+- `setup --detect` proposes them as `answers.extras.linkDirs` (repo paths with `/`), after the saved
+  `devEnv.linkDirs`, which are kept. `--answers` writes the list to `devEnv.linkDirs`; a key left out keeps the saved
+  value; other `devEnv` keys stay. The skill shows the list in its one summary.
+- `doctor --setup` warns (never fails), naming `devEnv.linkDirs` and each tool folder the gate would not link: not in
+  the list, or, with an empty list, anything but the root `node_modules`.
+
+Tests: `test/install/setup-link-dirs.test.js`. Tests first: "Tests first: setup links ignored tool folders (failing)".
+
 ## Touches
 
 `scripts/install/setup.js` and its detect part, `skills/setup/SKILL.md`, `scripts/lib/config.js`,

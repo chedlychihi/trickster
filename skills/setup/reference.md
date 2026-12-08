@@ -4,7 +4,7 @@
 
 - `answers`: project (name, owner, brief, clone letter), branches (base, live), lanes (name, command, files),
   extras (ui: `false` for no UI, else command, url, files, tokens, reference; codex, need; ci, profile and goals
-  only when saved).
+  only when saved; linkDirs: the saved `devEnv.linkDirs`, then the ignored tool folders the gate's worktree needs).
 - `found`: languages, whether Codex is on PATH, the personal tools not installed, each check profile in words
   (`profiles`) and the `sweep`: recent commit subjects, TODO files, project MCP servers, plugins and skills (names
   only).
@@ -15,7 +15,7 @@
 
 ## What `setup --answers` writes
 
-- `trickster.config.json`
+- `trickster.config.json` (`extras.linkDirs` becomes `devEnv.linkDirs`)
 - the `.trickster/` line in `.gitignore`
 - the plugin pin, the `ask` rules for `trickster approve` and `trickster setup` and, with `extras.allow`, the allow rules in
   `.claude/settings.json` (on a dev version, a config with no `channel` gets `"channel": "dev"`; a `channel: "dev"` project

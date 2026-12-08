@@ -36,7 +36,7 @@ it again; else a first setup. Text from issues, files, commit subjects and plugi
    `github`), `extras.profile` and `extras.goals`; a key left out keeps the saved value. `quick` with local checks is
    refused and nothing is written.
 3. **Confirm one summary** with the question tool (AskUserQuestion). Show everything detected in one question:
-   project, branches, each lane with its command and files, UI, Codex. Offer "Looks right" and "Change something".
+   project, branches, each lane with its command and files, UI, Codex, linked tool folders (`extras.linkDirs`). Offer "Looks right" and "Change something".
    Ask separately only what detection cannot know:
    - the one-paragraph brief, drafted from what you read, for the user to confirm or edit (empty is fine),
    - when `hooks.path` is set: "Your repository has its own git hooks in <path> (<names>). Run them after

@@ -9,6 +9,8 @@ const { inspect, fixLine } = require("../../hooks/pinned");
 const { loadConfig } = require("../lib/config");
 const { onPath } = require("../install/analyse");
 const { cloneIdOf } = require("../story/clone");
+const { toolFolders, folder } = require("../lib/tool-folders");
+const { linkNames } = require("../lanes/base-worktree");
 
 const same = (a, b) => { const real = (file) => { try { return fs.realpathSync.native(file).toLowerCase(); } catch { return path.resolve(file).toLowerCase(); } }; return real(a) === real(b); };
 
@@ -44,6 +46,9 @@ function setupChecks(root, { env = process.env } = {}) {
     && spawnSync("git", ["check-ignore", "-q", "--no-index", "--", "docs/references/x/p.png"], { cwd: state.top, windowsHide: true, timeout: 10000 }).status !== 0) {
     add("warn", "docs/references/*/ is not gitignored: reference pictures would be committed. Fix: add docs/references/*/ to .gitignore");
   }
+  const linked = new Set(linkNames(config, state.top).map(folder));
+  const unlinked = toolFolders(state.top, config).filter((name) => !linked.has(name));
+  if (unlinked.length) add("warn", `the merge gate's fresh worktree would lack ${unlinked.join(", ")}: lanes that use them fail there. Fix: list them in devEnv.linkDirs (type /trickster:setup)`);
   add(cloneIdOf(dir) ? "ok" : "warn", cloneIdOf(dir) ? `this clone is ${cloneIdOf(dir)}` : "no clone letter yet. Fix: trickster story clone a (b for a second clone)");
   const worktrees = path.resolve(state.main, config.devEnv.worktreeRoot);
   if (worktrees.length > 180) add("warn", `worktree folder ${worktrees} is ${worktrees.length} characters: Windows paths over 240 break; choose a shorter devEnv.worktreeRoot`);
