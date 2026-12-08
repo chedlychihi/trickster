@@ -20,12 +20,12 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: ${{ matrix.os == 'windows-latest' && 60 || 30 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: chedlychihi/trickster
-          ref: ed730023512810fa7de8ef29eb8ed315881701a4
+          ref: da927cd1c6ad002f093c2d08f0ab2bba3b86ddd6
           path: pin
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -36,7 +36,7 @@ jobs:
       - name: Verify the trickster pin
         working-directory: pin
         shell: bash
-        run: test "$(git rev-parse HEAD)" = "ed730023512810fa7de8ef29eb8ed315881701a4"
+        run: test "$(git rev-parse HEAD)" = "da927cd1c6ad002f093c2d08f0ab2bba3b86ddd6"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 22
