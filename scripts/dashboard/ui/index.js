@@ -6,3 +6,6 @@ const { menu, LOOKS: MENU_LOOKS } = require("./menu");
 const { section, LOOKS: SECTION_LOOKS } = require("./section");
 const { row, raw, LOOKS: ROW_LOOKS, TONES: ROW_TONES } = require("./row");
 module.exports = { ...require("./dot"), ...require("./id-pill"), ...require("./pr-link"), chip, pill, CHIP_TONES, button, KINDS, BUTTON_TONES, fold, menu, MENU_LOOKS, section, SECTION_LOOKS, row, raw, ROW_LOOKS, ROW_TONES };
+
+// part 10: the modal shell and the inline form
+Object.assign(module.exports, require("./dialog"), require("./form"));

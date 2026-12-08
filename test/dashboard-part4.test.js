@@ -219,7 +219,7 @@ test("13. Edit dialog: each field with its value, the PR disabled by its fact, t
   assert.match(dialog, new RegExp(`value="${BRANCH}"`));
   assert.match(dialog, /<option\b(?![^>]*\bdisabled\b)[^>]*>#1 Checkout[^<]*\d+\/\d+ in flight/, "planned stories are uncapped (#313 part 5): no main is disabled");
   assert.match(dialog, /<option\b(?=[^>]*value="2")(?=[^>]*\bselected\b)[^>]*>#2 Search/);
-  assert.match(words, /Save[\s\S]*Cancel/);
+  assert.match(words, /Cancel[\s\S]*Save/, "Cancel left, Save right (dashboard-components.md part 10)");
   assert.doesNotMatch(dialog, /name="stage"|Delete/);
 });
 
