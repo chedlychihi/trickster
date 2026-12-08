@@ -71,7 +71,7 @@ function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], spec
   const flight = loose.filter((item) => IN_FLIGHT_IDS.includes(states.get(item.id).id));
 
   const old = ageMin(view, now);
-  const unread = specStories(list, plan).filter((item) => !specs?.get(item.id)).length;
+  const unread = specStories(list, plan).filter((item) => !specs?.get(item.id)?.specs?.length).length;
   const unverified = [view?.unreadable ? "PR and branch states unreadable" : "", old ? `PR and branch states are ${old} min old` : "", checks ? "" : "check files not read",
     specs?.note && unread ? `spec presence not read for ${unread} stories` : "", plan.unreadable ? "plan.json unreadable" : ""].filter(Boolean);
 
