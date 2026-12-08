@@ -142,3 +142,14 @@ test("never writes the story list or the facts log", T, (t) => {
   assert.equal(p.status("--json").status, 0);
   assert.deepEqual(snap(), before);
 });
+
+test("a To do story in a track that a spec names reads specced, not no spec", T, (t) => {
+  const p = project(t, [story(1)]);
+  fs.writeFileSync(path.join(p.state, "plan.json"), JSON.stringify({ version: 1, tracks: [{ id: "a", name: "a", direction: "d", stories: [1] }], needs: [] }));
+  fs.mkdirSync(path.join(p.main, "docs", "specs"), { recursive: true });
+  fs.writeFileSync(path.join(p.main, "docs", "specs", "one.md"), "# Spec (story #1)\n");
+  p.git("add", "docs/specs/one.md");
+  p.git("commit", "-q", "-m", "spec");
+  p.git("branch", "-f", "dev"); // the fixture config's base branch
+  assert.match(p.status("--no-file").stdout, /^#1 .*\| specced, not started$/m);
+});

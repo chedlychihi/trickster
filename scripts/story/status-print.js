@@ -1,14 +1,31 @@
 // The text of `trickster story status` (docs/specs/status-and-tracks.md value 3 and 12): the model as Markdown, the same for the
 // terminal, status.md and a hook's context. Shown: 8 steps, 8 rows a table, 8 needs; over `max` the Merged titles go first, then the
-// In flight table becomes a count, then a hard clip on a line boundary. Tests: test/status-view.test.js.
+// track tables from the last, then the In flight table becomes a count, then a hard clip on a line boundary. Tests: test/status-view.test.js.
 const SHOWN = 8;
 const MORE = "(trickster story status --json)";
 
 const table = (head, rows) => [head, "--- | ---", ...rows];
 const idOf = (row) => `#${row.id} (${row.title})`;
+const TRACKS = 6;
+
+/** The track part: the first `full` tracks as tables, the rest one line each */
+function trackLines(tracks, full = TRACKS) {
+  if (!tracks.length) return ["No tracks (trickster story track add)"];
+  return tracks.flatMap((track, at) => {
+    if (at >= full) {
+      const open = [...track.rows, ...track.later].filter((row) => row.state.id !== "merged").length;
+      return [...(at === full && at ? [""] : []), `Track ${track.n}: ${track.name}, ${open} open`];
+    }
+    const out = [...(at ? [""] : []), `## Track ${track.n}: ${track.name}`, track.direction];
+    out.push(...(track.rows.length ? table("Story | State", track.rows.map((row) => `${idOf(row)}${row.parts ? ` ${row.parts}` : ""} | ${row.state.text}`)) : ["- Nothing."]));
+    if (track.later.length) out.push(`Later: ${track.later.slice(0, 4).map(idOf).join(", ")}${track.later.length > 4 ? ` +${track.later.length - 4}` : ""}`);
+    if (track.merged.length) out.push(`Merged: ${track.merged.length}`);
+    return out;
+  });
+}
 
 /** The lines of the model; `titles`: the Merged line keeps its titles; `count`: the In flight table is one count line */
-function linesOf(model, { titles = true, count = false } = {}) {
+function linesOf(model, { titles = true, full = TRACKS, count = false } = {}) {
   const { phase, goal, noTrack, needs, unverified } = model;
   const out = [phase.name ? `**${phase.name}.** ${phase.goal}`.trimEnd() : "**No plan set.**"];
   if (noTrack.merged.length) {
@@ -25,7 +42,7 @@ function linesOf(model, { titles = true, count = false } = {}) {
     if (open.length < goal.steps.length) out.push(`${goal.steps.length - open.length} done`);
     if (open.length > shown.length) out.push(`+${open.length - shown.length} more ${MORE}`);
   }
-  out.push("", "No tracks (trickster story track add)");
+  out.push("", ...trackLines(model.tracks, full));
   if (noTrack.rows.length) {
     if (count) out.push(`In flight: ${noTrack.rows.length} stories (trickster story status)`);
     else {
@@ -43,7 +60,9 @@ function linesOf(model, { titles = true, count = false } = {}) {
 /** The text; `max`: the most characters (a hook's context), else all of it */
 function statusText(model, { max = Infinity } = {}) {
   const fits = (lines) => lines.join("\n").length <= max;
-  for (const options of [{}, { titles: false }, { titles: false, count: true }]) {
+  const tables = Math.min(model.tracks.length, TRACKS);
+  const fewer = Array.from({ length: tables }, (_, at) => ({ titles: false, full: tables - at - 1 }));
+  for (const options of [{}, { titles: false }, ...fewer, { titles: false, full: 0, count: true }]) {
     const lines = linesOf(model, options);
     if (fits(lines)) return lines.join("\n");
   }
@@ -54,4 +73,4 @@ function statusText(model, { max = Infinity } = {}) {
   return [...lines.slice(0, kept), tail(kept)].join("\n");
 }
 
-module.exports = { statusText };
+module.exports = { statusText, trackLines };

@@ -1,31 +1,74 @@
 // `trickster story status [--json] [--no-file] [--since <ISO>]` (docs/specs/status-and-tracks.md part 1a): the plan as one view,
 // built from the story list, the facts, view.json and the running-check files alone (never gh, never a write to the list or the
-// facts), printed and written to <the main checkout's state folder>/status.md. Tests: test/journeys/status.test.js.
+// facts), printed and written to <the main checkout's state folder>/status.md. Also `story track …` and
+// `story status need …` (part 1b, tracks.js). Tests: test/journeys/status.test.js, test/status-tracks.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
-const { readFacts } = require("./facts");
 const { readView } = require("./view");
-const { localIdOf } = require("./sync");
-const { statusModel } = require("./status");
-const { statusText } = require("./status-print");
+const T = require("./tracks");
+const { statusModel, specStories } = require("./status");
+const { statusText, trackLines } = require("./status-print");
 const { writeText } = require("../lib/artifacts");
 const { readChecks } = require("../lib/check-runs");
 const { switchLine, lastChange } = require("../lib/switches");
 
 const SPEC_BUDGET_MS = 2000;
+const TAKES = ["--name", "--direction", "--before", "--story"];
+const SWITCHES = ["--first", "--tracks"];
+/** The words of a `story track` verb that name a story */
+const STORY_WORDS = { add: (at) => at > 0, order: (at, input) => !input.tracks && at > 0, move: (at) => at === 0, remove: (at) => at === 0 };
 
-function run(args, { store, out, err }) {
+/** { words, name?, direction?, before?, story?, first?, tracks? } or { error } */
+function inputOf(args) {
+  const input = { words: [] };
+  for (let at = 0; at < args.length; at++) {
+    if (TAKES.includes(args[at])) {
+      if (args[at + 1] === undefined) return { error: `${args[at]} needs a value` };
+      input[args[at].slice(2)] = args[++at];
+    } else if (SWITCHES.includes(args[at])) input[args[at].slice(2)] = true;
+    else if (args[at].startsWith("--")) return { error: `unknown flag ${args[at]}` };
+    else input.words.push(args[at]);
+  }
+  return input;
+}
+
+/** `story track <verb>` and `story status need <verb>`: one write, one printed line */
+function change(label, verbs, [verb, ...rest], { store, out, err, local }) {
+  const fail = (error) => { err(`trickster story ${label}: ${error}`); return 1; };
+  if (!Object.hasOwn(verbs, verb || "")) return fail(`one of ${Object.keys(verbs).join(", ")}`);
+  const input = inputOf(rest);
+  if (input.error) return fail(input.error);
+  const bad = [];
+  const number = (ref) => { const found = local(ref); if (found.error) bad.push(found.error); return found.id; };
+  if (verbs === T.VERBS) input.words = input.words.map((word, at) => (STORY_WORDS[verb]?.(at, input) ? number(word) : word));
+  for (const key of ["before", "story"]) if (input[key] !== undefined) input[key] = number(input[key]);
+  if (bad.length) return fail(bad[0]);
+  const done = T.write(store, (plan, list) => verbs[verb]({ ...input, now: store.now() }, plan, list));
+  if (done.error) return fail(done.error);
+  out(done.said);
+  return 0;
+}
+
+function run(command, args, context) {
+  const { store, out, err } = context;
+  if (command === "track" && args[0] !== "list") return change("track", T.VERBS, args, context);
+  if (command === "status" && args[0] === "need") return change("status need", T.NEEDS, args.slice(1), context);
   const at = args.indexOf("--since");
   const since = at < 0 ? null : Date.parse(args[at + 1]);
   if (at >= 0 && !Number.isFinite(since)) { err("trickster story status: --since needs an ISO time"); return 1; }
   const list = store.read();
-  const clone = store.clone();
-  const facts = readFacts(store.factsFile).facts.map((fact) => ({ ...fact, story: localIdOf(fact, clone) })).filter((fact) => fact.story !== null).map((fact) => ({ ...fact, story: String(fact.story) }));
+  const facts = T.localFacts(store);
+  const plan = T.readPlan(store.dir);
   const checks = readChecks(store.dir); // never throws: an unreadable file is left out
-  // Spec presence (rows 16-17) only for the batch's To do stories: the only place such a row prints
-  const todo = list.items.filter((item) => ["todo", "spec"].includes(item.stage) && list.batch?.ids.includes(item.id));
+  // Spec presence (rows 16-17) only for the To do stories that print a row
+  const todo = specStories(list, plan);
   const specs = todo.length ? require("./specs").specSources(store, todo, { budgetMs: SPEC_BUDGET_MS }) : new Map();
-  const model = statusModel({ list, facts, view: readView(store.dir), checks, specs, config: store.config, now: store.now(), since });
+  const model = statusModel({ list, facts, view: readView(store.dir), plan, checks, specs, config: store.config, now: store.now(), since });
+  if (command === "track") {
+    if (plan.unreadable) { err("trickster story track list: plan.json does not parse: fix or delete it"); return 1; }
+    out(args.includes("--json") ? JSON.stringify(model.tracks, null, 2) : trackLines(model.tracks).join("\n"));
+    return 0;
+  }
   // the switch lines end the text, so the file and the print stay one text (test/journeys/status.test.js)
   const text = [statusText(model), switchLine(store.root, "localGate"), lastChange(store.dir)].filter(Boolean).join("\n");
   if (args.includes("--json")) { out(JSON.stringify(model, null, 2)); return 0; }
