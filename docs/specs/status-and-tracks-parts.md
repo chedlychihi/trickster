@@ -221,3 +221,4 @@ Test files: `test/status-readers.test.js`, `test/status-goal.test.js`.
 
 06-12: written with the main file; spec review 1 applied. Not built. Part 2 waits for part 1a; part 3 for
 part 1b.
+Part 3 (#799) tests first: e012be4a.
