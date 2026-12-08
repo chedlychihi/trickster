@@ -63,7 +63,7 @@ function nextLine(item, state) {
 
 function answerBox(item) {
   if (!item.needs) return "";
-  return `<div class="asking" data-asking><p class="asking-q">${linked(item.needs)}</p>${inlineForm({ hint: "Ctrl Enter", submit: { label: "Send answer" },
+  return `<div class="asking" data-asking><p class="asking-q"><b>Needs your answer</b>${linked(item.needs)}</p>${inlineForm({ hint: "Ctrl Enter", submit: { label: "Send answer" },
     fields: [{ label: "Your answer", hideLabel: true, name: "text", type: "textarea", rows: 2, placeholder: "Your answer", maxlength: 2000 }] })}</div>`;
 }
 

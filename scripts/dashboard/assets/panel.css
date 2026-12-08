@@ -19,7 +19,7 @@
 .hold-mark{color:var(--amber);font-size:var(--fs-6);margin:0 0 8px}
 .next{color:var(--muted);font-size:var(--fs-6);margin:0 0 12px}
 .asking{background:var(--you-soft);border:1px solid var(--you-line);border-radius:var(--r-7);padding:12px;margin:0 0 14px;display:grid;gap:8px}
-.asking-q{color:var(--you);white-space:pre-wrap;margin:0}
+.asking-q{white-space:pre-wrap;margin:0;font-size:var(--fs-7)}.asking-q b{display:block;color:var(--you);font-size:var(--fs-5);text-transform:uppercase;letter-spacing:.05em}.asking textarea{height:56px}
 .wide{width:100%}
 /* Sections: a 1px rule above each h3, 14px apart, no boxes */
 .psec{border-top:1px solid var(--line);padding-top:12px;margin-top:14px}

@@ -252,9 +252,9 @@ targets; the owner's Look on parts 4, 5, 9 and 10. Part 3: the six #365 pictures
 5. Parts 7 and 9 stay in #406 as musts before the first project's switch (owner 01-12), retargeted to #404's shots.
 
 ## Status
-
 Spec agreed (owner answers 01-12). Parts 1 and 2 built (#365). Re-spec 01-12 (#406 step 1) to #404's direction: parts
 3-7, 9 and 10 kept (Board only), 8 merged into #385; spec review round 1 fixed. Part 3 built: githubPrUrl, checkOf, laneTime, pad, dayLabel live once in html.js (test/dashboard-html-helpers.test.js).
 Part 4 implemented: dot, idPill and prLink share the Board's CI-first/local-fallback PR rule; other-page HTML stays equal. Legacy PR-dot assertions follow the data-ui choice (5).
 Part 5 built: chip, pill and button on the Board; tests first: 728fbf4.
- Part 10 built: dialog and inlineForm on the Board (the Stop and Decline confirms stay inline, keep-list row 11); tests first: d1b9a60.
+Part 6 built: fold, menu and section on the Board; tests first: ef46e8a.
+Part 10 built: dialog and inlineForm on the Board (the Stop and Decline confirms stay inline, keep-list row 11); tests first: d1b9a60.

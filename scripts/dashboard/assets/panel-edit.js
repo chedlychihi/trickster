@@ -96,9 +96,11 @@
   }
   async function linkSub(aside, row) {
     const id = row.dataset.linkPick, story = { dataset: { storyPanel: id, updated: row.dataset.updated } };
+    const input = row.closest("[data-subs]").querySelector("[data-link-filter]");
     try {
       const answer = await send(story, "edit", { fields: { parent: Number(aside.dataset.storyPanel) } });
       undoable(story, `#${id} saved`, "edit", { fields: answer.before }, answer);
+      closeBox(input); // the typed filter would hold the live swap
       kit.refresh?.();
     } catch (error) { kit.toast(error.code === "changed" ? `Not linked: #${id} changed since` : error.message); }
   }

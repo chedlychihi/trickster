@@ -1,5 +1,5 @@
 // The inlineForm component (#406 part 10): a form drawn where it is used. Fields are labelled (`hideLabel`: for screen
-// readers only); cancel sits before the key hint and the submit. `lead` is a confirm's question; `optionsHtml` is HTML the
+// readers only); cancel sits before the key hint and the submit. `lead` is a confirm's question, its action first; `optionsHtml` is HTML the
 // caller built from escaped parts. The page script submits it on Ctrl Enter.
 const { esc } = require("../html");
 const { dataAttrs } = require("./data-attrs");
@@ -22,7 +22,7 @@ function inlineForm({ fields = [], submit, cancel, hint, lead, data, hidden } = 
   const off = cancel ? button({ small: true, ...cancel }) : "";
   const on = submit ? button({ small: true, kind: "primary", type: "submit", ...submit, keys: hint ? "Control+Enter" : undefined }) : "";
   return `<form data-ui="form"${hidden ? " hidden" : ""}${dataAttrs(data, true)}>${lead ? `<span>${esc(lead)}</span>` : ""}${fields.map(control).join("")}`
-    + `<div data-slot="actions">${off}${hint ? `<kbd>${esc(hint)}</kbd>` : ""}${on}</div></form>`;
+    + `<div data-slot="actions">${lead ? on + off : `${off}${hint ? `<kbd>${esc(hint)}</kbd>` : ""}${on}`}</div></form>`;
 }
 
 module.exports = { inlineForm, FIELD_TYPES };
