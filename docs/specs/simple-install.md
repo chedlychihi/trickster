@@ -26,14 +26,6 @@ Goal: a new user installs with one command and gets a release; the dev code is o
 
 `README.md`, `CLAUDE.md` (Releases), this spec. No code.
 
-## Rollout
-
-Merge the docs; release `0.1.4`; real run; the next merge gives `0.1.5-dev.1`.
-
-## Contract
-
-Users depend on `chedlychihi/trickster#stable` and `#main` staying valid.
-
 ## Alternatives and non-goals
 
 No-suffix command (GitHub's default branch becomes `stable`): not taken, pull requests would point there. A
@@ -47,6 +39,14 @@ General form: any channel is a ref after `#`.
 Wins: one command; no code in the installer.
 Cost: one manual release step per version.
 Changeability: where users land is one branch pointer.
+
+## Rollout
+
+Merge the docs; release `0.1.4`; real run; the next merge gives `0.1.5-dev.1`.
+
+## Contract
+
+Users depend on `chedlychihi/trickster#stable` and `#main` staying valid.
 
 ## Test plan
 
