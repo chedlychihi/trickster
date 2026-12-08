@@ -87,3 +87,4 @@
 .triage>[data-ui=button]{font-weight:600}.triage>[data-ui=button][data-kind=plain]{background:var(--card)}
 .triage>p{width:100%;margin:0;font-size:var(--fs-5)}
 .triage>[data-triage-form]{width:100%;margin:0;padding:var(--s2) 0 0;border:0;border-top:1px solid var(--accent-line);border-radius:0;background:none}
+.triage label{gap:var(--s2)}

@@ -42,7 +42,7 @@ function flatBoard(state, columns, active, where, draw, { inbox, done }) {
   };
   const snoozed = inbox.snoozed ? `${inbox.snoozed} snoozed` : "";
   add(inbox.stage, inbox.cards, { note: snoozed, actions: (inbox.stale ? `<span data-stale-count>${pill({ text: `${inbox.stale} stale`, status: "amber" })}</span>` : "")
-    + (snoozed ? `<span class="faint">${snoozed}</span>` : "") });
+    + (snoozed ? `<span class="faint" data-snoozed>${snoozed}</span>` : "") });
   // the Inbox column is the target of /#inbox (header, sidebar, counts strip, key i)
   parts[`col-${inbox.stage.id}`] = parts[`col-${inbox.stage.id}`].replace("data-part=", 'id="inbox" data-part=');
   for (const stage of columns) add(stage, active.filter((item) => where(item) === stage.id));

@@ -53,7 +53,7 @@
 /* #342 Board redesign (docs/specs/board-redesign.md; targets docs/pictures/342/final/): header zones, stage bar, grid, band */
 .top[data-head]{display:grid;gap:12px;align-items:center;padding:12px 0}
 .zone{display:flex;align-items:center;gap:10px;min-width:0}.zone.mid{justify-content:center}.zone.right{justify-content:flex-end}.zone[data-zone=left] h1{font-size:var(--fs-13)}
-.quiet{border-color:var(--line2);color:var(--muted);font-size:var(--fs-6)}[data-part=top-live],[data-part=top-needs]{display:contents}
+.quiet{border-color:var(--line2);color:var(--muted);font-size:var(--fs-6)}[data-snoozed]{white-space:nowrap;font-size:var(--fs-5)}a.quiet{display:inline-flex;align-items:center;gap:4px;min-height:30px;padding:4px 10px;color:var(--muted)}[data-part=top-live],[data-part=top-needs]{display:contents}
 .needs-pill{display:inline-flex;align-items:center;gap:6px;color:var(--muted)}
 .needs-pill [data-ui=pill]{height:28px;padding:0 12px;font-size:var(--fs-6);font-weight:600}.needs-pill.on [data-ui=pill]{background:var(--you-soft);border-color:var(--you-line);color:var(--you)}
 .button.primary{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600;padding:4px 10px}
@@ -142,3 +142,4 @@
 .panel-head~.panel-body{display:none}.panel-head[aria-expanded] .fold-sum{display:inline;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.panel-head .chev{transform:rotate(-90deg)}.panel-head b{font-size:var(--fs-9);white-space:nowrap}
 .filter-row [data-ui=menu]:not([data-display]),.filter-row>.muted{display:none}#app{overflow-x:hidden}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+#inbox{scroll-margin-top:72px}
