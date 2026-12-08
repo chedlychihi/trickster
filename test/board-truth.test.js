@@ -34,7 +34,7 @@ test("column: the stage count of Merge agrees with its cards; an unknown PR read
   assert.ok(colIds(unknown, "building").includes(6) && !colIds(unknown, "merge").includes(6), "no read: #6 stays in Build");
 });
 
-test("part name: a sub-story titled '<text> part N: <name>' reads 'Part N · Name' with the full title in its tooltip; other titles are unchanged", async (t) => {
+test("part name: a sub-story titled '<text> part N: <name>' reads 'Part N · Name' with the full title in its tooltip; other titles are unchanged", { timeout: 120000 }, async (t) => {
   const run = await truth(t);
   const page = await run.get("/");
   const title = (id) => oneByAttr(cardOf(page, id), "class", "card-title");

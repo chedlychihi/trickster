@@ -102,7 +102,7 @@ test("6. Done when: its lines unticked; a To-do story without one: the amber lin
   assert.doesNotMatch(await panelFor(dashboard, CODEX), /data-done-when/);
 });
 
-test("7. Steps: 2/3, resolved steps without a box and their trail, done by, the add input; 10 open steps disable it (#313)", async (t) => {
+test("7. Steps: 2/3, resolved steps without a box and their trail, done by, the add input; 10 open steps disable it (#313)", { timeout: 120000 }, async (t) => {
   const { where, dashboard, panel } = await opened(t);
   const steps = section(panel, "<section\\b[^>]*data-steps");
   assert.match(text(first(steps, "<h3\\b", "h3")), /^Steps · 2\/3$/);

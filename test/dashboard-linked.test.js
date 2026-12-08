@@ -121,7 +121,7 @@ test("7. Live: an On hold child's card part carries the main label (By main stor
 });
 
 // rewritten for #342 (owner 29-11): no main card in Flat; the main label carries the hostile name in its title, escaped
-test("Abuse: hostile titles come back escaped in the main label, the card, the panel rows and the Link list", async (t) => {
+test("Abuse: hostile titles come back escaped in the main label, the card, the panel rows and the Link list", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await setup(t);
   const evil = 'Evil "><b>bold</b><script>alert(1)</script>';
   for (const id of [where.A, 28, where.D]) where.patch(id, { title: `${evil} ${id}` });

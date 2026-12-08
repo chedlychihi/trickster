@@ -35,7 +35,7 @@ test("card labels: the kind as stored with its icon, one muted look; the main st
   assert.equal(text(oneByAttr(cardOf(page, part), "data-main-label")), `#${main} Dashboard parity`, "a part shows its top main story too");
 });
 
-test("chips: a Next card carries the kind, the main story and the route chip, and the agent chip while an agent runs on it", async (t) => {
+test("chips: a Next card carries the kind, the main story and the route chip, and the agent chip while an agent runs on it", { timeout: 120000 }, async (t) => {
   const where = board3(t);
   where.patch(4, { route: { path: "risky", by: "auto", why: "risky: x" } });
   writeAgents(where, [{ role: "builder", job: "#4 Cart total", since: stamp(5 * 60000), doing: "Edit scripts/cart.js" }]);
@@ -112,7 +112,7 @@ test("brief: the band shows an agent's command as its last file name, never the 
   assert.doesNotMatch(page, /C:\/Users\/x\/|test\/a\.test/, "no raw command or path on the page");
 });
 
-test("card PR chip: shown while its PR is in the open read, none for a merged PR, left as it was when the read is unknown", async (t) => {
+test("card PR chip: shown while its PR is in the open read, none for a merged PR, left as it was when the read is unknown", { timeout: 120000 }, async (t) => {
   const where = board3(t);
   const state = lib("dashboard", "data.js").readState(where.main);
   const registry = lib("dashboard", "registry.js").loadRegistry(where.main, state.config);

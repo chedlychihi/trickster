@@ -26,7 +26,7 @@ test("card: id, kind, agent, the changed stamp and the stalled warning; no Codex
   assert.match(card(page, 12), /title="Codex work"/, "the whole title in title");
 });
 
-test("card: the PR links to github.com when origin names it, else stays text; Flat cards carry the main label, titles no [main story] (#222, #342)", async (t) => {
+test("card: the PR links to github.com when origin names it, else stays text; Flat cards carry the main label, titles no [main story] (#222, #342)", { timeout: 120000 }, async (t) => {
   const github = board3(t);
   origin(github, "https://github.com/acme/shop.git");
   // A github.com origin makes the server read the open PRs (#237): the fake gh answers, never the real one

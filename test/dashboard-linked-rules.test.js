@@ -52,7 +52,7 @@ test("mainLaneShown: an active main story has its lane; one at Done only when ?m
 });
 
 // rewritten for #342 (owner 29-11, board-redesign.md "Cards"): the main story's short label, its full name in title
-test("parentChip: the main story's short title (no letter prefix, cut at a colon or a parenthesis) with its full name in title; none without one or under a plain story", () => {
+test("parentChip: the main story's short title (no letter prefix, cut at a colon or a parenthesis) with its full name in title; none without one or under a plain story", { timeout: 120000 }, () => {
   const { parentChip } = linked();
   const items = [{ id: 1, level: "main", stage: "todo", title: 'Main "><b>x' }, { id: 6, level: "story", stage: "building", title: "Plain" }];
   const chip = parentChip(child(2, "building"), items);

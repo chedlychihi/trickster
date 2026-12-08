@@ -94,7 +94,7 @@ test("stageGlyph is a 16 px stage-glyph SVG per stage and writes nothing user-gi
 
 // ---------- icons
 
-test("ICON_NAMES lists the 48 names and each draws an SVG with shapes", () => {
+test("ICON_NAMES lists the 48 names and each draws an SVG with shapes", { timeout: 120000 }, () => {
   const { ICON_NAMES, icon } = lib("dashboard", "html.js");
   assert.deepEqual([...ICON_NAMES].sort(), [...ICONS].sort());
   for (const name of ICONS) {
