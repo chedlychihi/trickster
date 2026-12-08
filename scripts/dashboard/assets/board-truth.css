@@ -1,18 +1,6 @@
-/* #355 Board tells the truth (docs/specs/board-redesign-part2.md; targets docs/pictures/342/truth/): the goal rail, labelled stage cells,
-   strips, the goal path in Next, the card foot and state pill, the folded console, Group by main's label column. Checked by shots. */
-/* goal rail: the Board's sidebar */
-.goal-rail,.goal-rail [data-part=goal-rail]{display:flex;flex-direction:column;gap:10px;min-width:0}
+/* #355 Board tells the truth (docs/specs/board-redesign-part2.md; targets docs/pictures/342/truth/): labelled stage cells,
+   strips, the goal path in Next, the card foot and state pill, Group by main's label column. Checked by shots. */
 .side [data-part=nav-counts]{display:flex;flex-direction:column;gap:var(--s1)}
-.goal-block{display:flex;flex-direction:column;gap:6px;padding:10px 2px 2px;border-top:1px solid var(--line)}
-.goal-label{font-size:var(--fs-4);font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--text)}
-.goal-states{display:flex;gap:4px 12px;flex-wrap:wrap;font-size:var(--fs-4);color:var(--muted);margin:0}
-.goal-states [data-count]:before{content:"";display:inline-block;width:8px;height:8px;border-radius:var(--r-1);margin-right:5px;vertical-align:0}
-.goal-states [data-count=you]:before{background:var(--you)}.goal-states [data-count=agent]:before{background:var(--accent)}.goal-states [data-count=todo]:before{border:1px dashed var(--faint)}
-.rail-box{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line2);border-radius:var(--radius);padding:10px;background:var(--panel)}.rail-box.needs{border-color:var(--you-line)}
-.rail-head{display:flex;align-items:center;gap:8px;min-width:0}.rail-head b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-8)}
-.parts-count{font-size:var(--fs-7);color:var(--muted);font-variant-numeric:tabular-nums}
-.rail-track{display:flex;align-items:center;gap:8px;min-width:0}.rail-track [data-parts-track]{flex:1}
-.needs-marker{font-size:var(--fs-4);color:var(--you);white-space:nowrap}.needs-marker:before{content:"● "}
 /* labelled stage cells and empty strips */
 .legend.stage-cells{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin:0}
 .stage-cells .legend-item{display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;border:1px solid var(--line2);border-radius:var(--r-7);background:var(--panel);color:var(--text);font-size:var(--fs-8);min-width:0}
@@ -27,26 +15,13 @@
 .need-title{margin:6px 0 2px;font-weight:600}.need-group h4{margin:10px 0 0;font-size:var(--fs-4);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:500}
 /* In flight: the console folds to one line under the graph, the agents sit at the right */
 .flight-body{grid-auto-flow:row dense}.flight-row>.console{grid-column:1/-1}
-details.console>summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;white-space:nowrap;overflow:hidden;font:var(--fs-5) Inter,"Segoe UI",system-ui,sans-serif;color:var(--muted)}
-details.console>summary::-webkit-details-marker{display:none}details.console>summary:before{content:"▸";order:-1}details.console[open]>summary:before{content:"▾"}
-details.console>summary b{color:var(--text)}.con-last{margin-left:auto;overflow:hidden;text-overflow:ellipsis;font:var(--fs-5) var(--mono);color:var(--muted)}details.console[open] .con-last{display:none}details.console[open]>.con-head{margin-top:6px}
 /* Group by main (version B): the label column */
-/* narrow screens: the rail sits above the board (Group by main keeps the Flat board under 1100 px as before) */
+/* narrow screens */
 @media(max-width:1099px){
-#app:has([data-goal-rail]){grid-template-columns:minmax(0,1fr)}
-.side:has(.goal-rail){position:static;height:auto;overflow:visible;border-right:0;border-bottom:1px solid var(--line);flex-direction:column;align-items:stretch}
-.rail-nav [data-part=nav-counts]{display:flex;flex-direction:row;overflow-x:auto}.rail-nav .nav{flex:none;white-space:nowrap}
 .legend.stage-cells{display:flex;overflow-x:auto}.stage-cells .legend-item{flex:none;height:30px;padding:0 10px}
 }
 @media(max-width:1099px){.legend.stage-cells{flex-wrap:nowrap}}
-/* a phone: brand and nav, the header, then the goal rail, then the board (the targets' order) */
-@media(max-width:1099px){
-.legend.stage-cells{display:none}
-#app:has([data-goal-rail]){display:flex;flex-direction:column}
-#app:has([data-goal-rail]) .side,#app:has([data-goal-rail]) .main,.goal-rail,.goal-rail [data-part=goal-rail]{display:contents}
-.side .brand{order:1;padding:10px 12px 0}.rail-nav{order:2;padding:0 12px}.main>.top{order:3;margin:0 12px}
-.goal-block,.rail-box{order:4;margin:0 12px 10px}.main>*:not(.top){order:5;margin-left:12px;margin-right:12px}
-}
+@media(max-width:1099px){.legend.stage-cells{display:none}}
 /* #363: the Done list scrolls inside its panel; times stay on one line; a long hint is cut */
 .done-list[data-scroll]{overflow:auto;overscroll-behavior:contain}
 .nowrap{white-space:nowrap}
