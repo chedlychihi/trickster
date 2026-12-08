@@ -124,14 +124,6 @@ function lookProject(t, files = ["web/**"]) {
   p.store.change((list) => require("../scripts/story/stories").addStory(list, { title: "A change", kind: "chore", branch: "feature/x" }));
   return p;
 }
-/** The environment with a PATH that has no `trickster`, or only the one in `shim` before it */
-function pathEnv(env, shim) {
-  const { onPath } = require("../scripts/install/analyse");
-  const kept = Object.entries(env).filter(([key]) => key.toUpperCase() !== "PATH");
-  const dirs = String(env.PATH ?? env.Path).split(path.delimiter).filter((dir) => dir && !onPath("trickster", { PATH: dir, PATHEXT: env.PATHEXT }));
-  return { ...Object.fromEntries(kept), PATH: [...(shim ? [shim] : []), ...dirs].join(path.delimiter) };
-}
-
 test("merge: a PR that touches no ui.files path merges without a Look OK", LIMIT, (t) => {
   const p = lookProject(t);
   p.commit("A/input.txt", "two"); openPr(p);
@@ -183,22 +175,14 @@ test("merge: a screen path in another letter case than ui.files still needs the 
   refusedUnmerged(p, p.run("merge", ["1"]), /Look OK/);
 });
 
-test("merge: with no shim on PATH the Look OK refusal names the command and how to get the shim", LIMIT, (t) => {
+test("merge: the Look OK refusal names the command and the shim fallback even with a trickster on its own PATH", LIMIT, (t) => {
   const p = lookProject(t);
   p.commit("web/page.html", "<p>new</p>\n"); openPr(p);
-  const run = p.run("merge", ["1"], { env: pathEnv(p.env) });
-  refusedUnmerged(p, run, /trickster story fact 1 look-ok --by you/);
-  assert.match(run.stderr, /trickster setup --shim/);
-});
-
-test("merge: with a trickster on PATH the Look OK refusal does not send the owner to get a shim", LIMIT, (t) => {
-  const p = lookProject(t);
-  p.commit("web/page.html", "<p>new</p>\n"); openPr(p);
-  const shim = path.join(p.dir, "shim bin");
-  for (const name of ["trickster", "trickster.cmd"]) put(shim, name, "");
-  const run = p.run("merge", ["1"], { env: pathEnv(p.env, shim) });
-  refusedUnmerged(p, run, /trickster story fact 1 look-ok --by you/);
-  assert.doesNotMatch(run.stderr, /setup --shim/);
+  const bin = path.join(p.dir, "plugin bin"); // as inside Claude Code, where the plugin's trickster is always on PATH
+  for (const name of ["trickster", "trickster.cmd"]) put(bin, name, "");
+  const key = Object.keys(p.env).find((one) => one.toUpperCase() === "PATH") || "PATH";
+  const run = p.run("merge", ["1"], { env: { ...p.env, [key]: `${bin}${path.delimiter}${p.env[key]}` } });
+  refusedUnmerged(p, run, /trickster story fact 1 look-ok --by you; no trickster in your terminal: run trickster setup --shim in Claude Code first/);
 });
 
 test("merge: for a story in Your look the refusal names the dashboard's Look OK button", LIMIT, (t) => {
