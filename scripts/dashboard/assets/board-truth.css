@@ -6,7 +6,7 @@
 .goal-rail,.goal-rail [data-part=goal-rail]{display:flex;flex-direction:column;gap:10px;min-width:0}
 .rail-nav [data-part=nav-counts]{display:grid;grid-template-columns:1fr 1fr;gap:2px}.rail-nav .nav{min-height:30px;padding:4px 8px;font-size:var(--fs-8)}
 .goal-block{display:flex;flex-direction:column;gap:6px;padding:10px 2px 2px;border-top:1px solid var(--line)}
-.goal-label{font-size:var(--fs-4);letter-spacing:.06em;text-transform:uppercase;color:var(--text)}
+.goal-label{font-size:var(--fs-4);font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--text)}
 .goal-states{display:flex;gap:4px 12px;flex-wrap:wrap;font-size:var(--fs-4);color:var(--muted);margin:0}
 .goal-states [data-count]:before{content:"";display:inline-block;width:8px;height:8px;border-radius:var(--r-1);margin-right:5px;vertical-align:0}
 .goal-states [data-count=you]:before{background:var(--you)}.goal-states [data-count=agent]:before{background:var(--accent)}.goal-states [data-count=todo]:before{border:1px dashed var(--faint)}

@@ -2,7 +2,7 @@
 // story has a state (merged, fix round, waiting merge, your look, building, next, to do, on hold) and a tone; the rail's box and
 // the Group by main label column draw them as a track and a needs-you marker. Pure; every story text is escaped.
 // Tests: test/board-truth-rail.test.js, test/dashboard-linked.test.js.
-const { esc, plural, shortTitle } = require("./html");
+const { esc, icon, plural, shortTitle } = require("./html");
 const { mainOf } = require("./filters");
 const { childrenOf } = require("../story/links");
 const { shownOf, isDone } = require("./linked");
@@ -80,7 +80,7 @@ function goalBlock(state, where) {
   const count = (n, text) => `<span data-count="${text[0]}">${n} ${text[1]}</span>`;
   const you = open.filter((one) => WAITING.includes(one.state) && !one.agent).length;
   const states = [count(you, ["you", you === 1 ? "needs you" : "need you"]), count(open.filter((one) => one.agent).length, ["agent", "with an agent"]), count(open.filter((one) => ["next", "todo"].includes(one.state)).length, ["todo", "to do"])];
-  const head = row({ look: "two", tone: "accent", data: { "data-goal-row": "" }, lead: raw('<b class="goal-label">Goal</b>'),
+  const head = row({ look: "two", tone: "accent", data: { "data-goal-row": "" }, lead: raw(`${icon("bulb", 14)}<b class="goal-label">Goal</b>`),
     text: raw(`<span data-goal>${batch ? esc(batch.goal || batch.name) : "No goal set"}</span>`), sub: raw(`<span data-goal-merged>${all.length - open.length} of ${all.length} parts merged</span>`) });
   return `<section class="goal-block">${head}${batch ? `<p class="goal-states" data-goal-states>${states.join("")}</p>` : ""}</section>${boxes.map(([main, parts]) => railBox(main, parts, state)).join("")}`;
 }
