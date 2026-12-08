@@ -43,7 +43,8 @@ test("a stuck test or job cannot burn hours: a per-test timeout in npm test, a j
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
   assert.match(pkg.scripts.test, /--test-timeout=\d+/);
   assert.match(pkg.scripts["test:tools"], /--test-timeout=300000/);
-  assert.match(fs.readFileSync(FILE, "utf8"), /timeout-minutes:\s*\d+/);
+  // one number, or one per system (#699): windows-latest && <w> || <l>
+  assert.match(fs.readFileSync(FILE, "utf8"), /timeout-minutes:\s*(\d+\s*$|\$\{\{ matrix\.os == 'windows-latest' && \d+ \|\| \d+ \}\})/m);
 });
 
 test("the temp project's cleanup never throws: a folder Windows still holds is left, later cleanups still run", (t) => {
