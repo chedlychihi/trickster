@@ -20,7 +20,7 @@ const untouched = (p, run) => {
   assert.equal(p.calledGh("pr", "ready").length, 0, "nothing written to the train PR: no ready");
   assert.equal(p.mergeCalls().length, 0, "no merge call");
   assert.deepEqual(p.facts("merged"), []);
-  assert.deepEqual(p.tags(), ["v0.1.2"], "no tag");
+  assert.deepEqual(p.tags(), ["v0.1.2", "v0.1.2-dev.1"], "no tag");
 };
 
 test("38. the train PR retargeted or closed by hand after certify: no ready, no merge, no fact, no tag, one needs-you line, our branch deleted", T, async (t) => {

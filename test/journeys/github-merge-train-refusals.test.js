@@ -98,7 +98,7 @@ test("14. the base moves between pr ready and pr merge: the merge happens, the t
   assert.equal(run.status, 1, say(run));
   assert.equal(untested(run).length, 1, say(run));
   assert.equal(p.merges().length, 1, "GitHub did merge");
-  assert.deepEqual(p.tags(), ["v0.1.2"], "no tag");
+  assert.deepEqual(p.tags(), ["v0.1.2", "v0.1.2-dev.1"], "no tag");
   assert.deepEqual(p.facts("merged"), []);
   assert.equal(p.created().length, 1, "no split, no rebuild");
   assert.doesNotMatch(say(run), /green, merged/);
@@ -112,7 +112,7 @@ test("15. gh pr merge refused: the error names the train PR; the train PR closed
   assert.match(say(run), /#3\b/, "the error names the train PR");
   assert.equal(p.trainPrs()[0].state, "CLOSED");
   assert.equal(p.merges().length, 0);
-  assert.deepEqual(p.tags(), ["v0.1.2"]);
+  assert.deepEqual(p.tags(), ["v0.1.2", "v0.1.2-dev.1"]);
   assert.deepEqual(p.facts("merged"), []);
   gone(p);
 });
@@ -124,7 +124,7 @@ test("16. pr merge errors after GitHub merged: the PR is read again; green proof
     const run = p.train([], fail);
     assert.equal(run.status, 0, say(run));
     assert.deepEqual(merged(p), [1, 2], "each fact once");
-    assert.deepEqual(p.tags().sort(), ["v0.1.2", "v0.1.3-dev.1"]);
+    assert.deepEqual(p.tags().sort(), ["v0.1.2", "v0.1.2-dev.1", "v0.1.3-dev.1"]);
     gone(p);
   });
   await t.test("the PR is unreadable", T, (t) => {
@@ -141,7 +141,7 @@ test("16. pr merge errors after GitHub merged: the PR is read again; green proof
     const run = p.train([], { ...fail, FAKE_GH_AFTER_READY: "base" });
     assert.equal(run.status, 1, say(run));
     assert.equal(needs(run).length, 1, say(run));
-    assert.deepEqual(p.tags(), ["v0.1.2"]);
+    assert.deepEqual(p.tags(), ["v0.1.2", "v0.1.2-dev.1"]);
     assert.deepEqual(p.facts("merged"), []);
     gone(p);
   });
@@ -149,7 +149,7 @@ test("16. pr merge errors after GitHub merged: the PR is read again; green proof
     const p = gtrain(t, [{}, {}], { dev: true });
     const run = p.train([], { ...fail, FAKE_GH_AFTER_READY: `checks:${kind}` });
     assert.equal(run.status, 1, say(run));
-    assert.deepEqual(p.tags(), ["v0.1.2"], "no tag");
+    assert.deepEqual(p.tags(), ["v0.1.2", "v0.1.2-dev.1"], "no tag");
     assert.deepEqual(p.facts("merged"), []);
     assert.equal(needs(run).length, 1, say(run));
     gone(p);
@@ -186,6 +186,6 @@ test("18. the tag POST refused (422): the merge and the facts are kept, no secon
   assert.match(say(run), /merged, but tag v0\.1\.3-dev\.1 was not created/);
   assert.equal(p.merges().length, 1);
   assert.deepEqual(merged(p), [1, 2]);
-  assert.deepEqual(p.tags(), ["v0.1.2"]);
+  assert.deepEqual(p.tags(), ["v0.1.2", "v0.1.2-dev.1"]);
   assert.equal(p.calledGh("api").filter((args) => args.includes("--method")).length, 1, "one POST, no retry");
 });

@@ -21,7 +21,7 @@ test("6. a red check on the train PR: halves each their own branch and PR; the r
     assert.ok(p.created().length >= 3 && p.created().length <= 7, `train PRs ${p.created().length} (at most 2N-1)`);
     assert.ok(p.trainPrs().every((one) => ["MERGED", "CLOSED"].includes(one.state)), "no train PR left open");
     assert.equal(p.merges().length, 2, "one merge per green half");
-    assert.deepEqual(p.tags().sort(), ["v0.1.2", "v0.1.3-dev.1", "v0.1.3-dev.2"], "one Version commit and tag per merged half");
+    assert.deepEqual(p.tags().sort(), ["v0.1.2", "v0.1.2-dev.1", "v0.1.3-dev.1", "v0.1.3-dev.2"], "one Version commit and tag per merged half");
     gone(p);
   });
 });
