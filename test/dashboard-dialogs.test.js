@@ -86,6 +86,8 @@ async function boardWith(t, route = `/story/${panel4.PANEL}`) {
   env.reply = () => [200, { status: 200, id: panel4.PANEL, updatedAt: "2026-11-26T10:00:00.000Z", step: 6, was: null, from: "building", item: { id: 1 } }];
   if (env.body.querySelector("[data-palette]")) env.load("live.js", "client.js");
   env.load("board-actions.js", "panel.js", "panel-edit.js");
+  env.window.trickster.toast = () => {}; // live.js draws toasts; this browser has no toast host to fill
+  env.window.FormData = class { constructor(form) { return form.querySelectorAll("input, textarea, select").map((one) => [one.name, one.value]); } };
   env.posts = () => env.fetches.filter((call) => call.method === "POST");
   env.parts = () => env.fetches.filter((call) => call.url.startsWith("/api/part/"));
   return env;
@@ -169,7 +171,7 @@ test("a main story's Link existing closes on Cancel and its Add sends with Ctrl 
 
 test("Stop's confirm is an inline form: Keep running closes it, Ctrl Enter sends nothing, Stop it stops", SLOW, async (t) => {
   const env = await boardWith(t, "/");
-  const row = env.body.querySelector("[data-check-running]"), box = row.querySelector("[data-stop-box]");
+  const row = env.body.querySelector("[data-check-running] [data-stop]").closest("[data-check-running]"), box = row.querySelector("[data-stop-box]");
   assert.equal(box.getAttribute("data-ui"), "form");
   row.querySelector("[data-stop]").click();
   assert.equal(box.hidden, false);
@@ -189,7 +191,6 @@ test("a live swap waits while a panel form holds typed text, and runs once the t
   const note = env.body.querySelector("[data-note] textarea");
   typeIn(env, note, "Typed, not saved yet");
   note.blur();
-  env.window.trickster.toast = () => {};
   env.window.trickster.refresh();
   await env.flush(10);
   assert.deepEqual(env.parts().filter((call) => call.url.includes("panel-27")), [], "the panel is not redrawn over the text");

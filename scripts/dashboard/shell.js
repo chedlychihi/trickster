@@ -8,7 +8,7 @@ const { isOwner } = require("../lib/workflow-mode");
 const { boardHead, goalRailPart, needsYou } = require("./board");
 const { isRunning } = require("./run-rows");
 const { topBar } = require("./topbar");
-const { dot, pill } = require("./ui");
+const { dot, pill, dialog, button } = require("./ui");
 
 // The served style sheets in page order: the old sheets, then ui.css and ui-pages.css (server.js serves each)
 const SHEETS = ["look.css", "board.css", "board-truth.css", "panel.css", "ui.css", "ui-pages.css"];
@@ -60,6 +60,11 @@ function navCounts(state, registry, active = "/") {
   return part("nav-counts", `${links(main)}${links(more)}`);
 }
 
+const SHORTCUTS = ["j / k · Next / previous card", "h / l · Previous / next column", "Enter · Open card", "a · Answer", "p · Set main story", "? · Shortcuts", "1–5 · Board, To-do list, Codex inbox, Checks, Runs", "Ctrl K / · Search", "N · New idea", "Esc · Close"];
+const ideaDialog = () => dialog({ title: "New idea", data: { "data-idea": "" }, formData: { "data-idea-dialog": "" },
+  body: '<label><span data-vh>Your idea</span><textarea name="text" rows="5" required placeholder="What should change? The first line is the title."></textarea></label><p class="faint">It goes to the Inbox. Ctrl Enter adds, Esc closes.</p>',
+  buttons: `${button({ label: "Cancel", data: { "data-idea-cancel": "" } })}<kbd>Ctrl Enter</kbd>${button({ label: "Add idea", kind: "primary", type: "submit", keys: "Control+Enter" })}` });
+
 /** The whole HTML page */
 function shell({ title, active, body, registry, state, token, user, version = "", boot = token }) {
   const { main, more } = navigation(registry, state);
@@ -75,8 +80,8 @@ function shell({ title, active, body, registry, state, token, user, version = ""
 <main class="main">${topBar(state, title, state ? needsYou(state.list.items, state.prs, state) : [], state ? ownerLine(state.config, user) : "")}
 <div class="reconnect" data-reconnect hidden>Connection lost: reconnecting…</div>${problems}${body.includes('data-part="head"') || active === "/changes" ? "" : boardHead(state, registry, {}, active === "/checks")}<div id="view">${body}</div></main></div>
 <dialog class="palette" data-palette aria-label="Search or jump"><input data-palette-input placeholder="Story or page…" aria-label="Search"><nav data-palette-list>${jumps(pages, open)}</nav></dialog>
-<dialog class="idea" data-idea aria-label="New idea"><form data-idea-dialog method="dialog"><h2>New idea</h2><textarea name="text" rows="5" required placeholder="What should change? The first line is the title."></textarea><p class="faint">It goes to the Inbox. Ctrl Enter adds, Esc closes.</p><div class="row"><div class="grow"></div><button type="button" data-idea-cancel>Cancel</button><button class="primary">Add idea</button></div></form></dialog>
-<dialog data-shortcuts><h2>Keyboard shortcuts</h2>${["j / k · Next / previous card", "h / l · Previous / next column", "Enter · Open card", "a · Answer", "p · Set main story", "? · Shortcuts", "1–5 · Board, To-do list, Codex inbox, Checks, Runs", "Ctrl K / · Search", "N · New idea", "Esc · Close"].map((line) => `<p>${esc(line)}</p>`).join("")}<form method="dialog"><button>Close</button></form></dialog>
+${ideaDialog()}
+${dialog({ title: "Keyboard shortcuts", data: { "data-shortcuts": "" }, body: SHORTCUTS.map((line) => `<p>${esc(line)}</p>`).join("") })}
 <div id="toast-host" role="status" aria-live="polite"></div><script src="/assets/live.js"></script><script src="/assets/client.js"></script><script src="/assets/board-keys.js"></script><script src="/assets/board-actions.js"></script><script src="/assets/board-drawer.js"></script><script src="/assets/board-peek.js"></script><script src="/assets/panel.js"></script><script src="/assets/panel-edit.js"></script></body></html>`;
 }
 

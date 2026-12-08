@@ -2,7 +2,7 @@
 // box"): the sticky head (id pill, kind and size, Edit, Copy link, Esc), the title, the chips, the stepper, the Next
 // line and the Answer box. Pure; every text escaped. Tests: test/dashboard-part4.test.js.
 const { esc, icon } = require("./html");
-const { idPill, prLink, chip } = require("./ui");
+const { idPill, prLink, chip, inlineForm } = require("./ui");
 const { stepper } = require("./lifecycle");
 const { roleTone, tagColour } = require("./roles");
 const { stalled, kindLabel } = require("./board-card");
@@ -63,8 +63,8 @@ function nextLine(item, state) {
 
 function answerBox(item) {
   if (!item.needs) return "";
-  return `<div class="asking" data-asking><p class="asking-q">${linked(item.needs)}</p><label>Your answer<textarea name="text" rows="4" placeholder="Your answer" maxlength="2000"></textarea></label>`
-    + '<button type="button" class="send-answer wide">Send answer <kbd>Ctrl Enter</kbd></button></div>';
+  return `<div class="asking" data-asking><p class="asking-q">${linked(item.needs)}</p>${inlineForm({ hint: "Ctrl Enter", submit: { label: "Send answer" },
+    fields: [{ label: "Your answer", hideLabel: true, name: "text", type: "textarea", rows: 2, placeholder: "Your answer", maxlength: 2000 }] })}</div>`;
 }
 
 function panelTop(item, ctx) {

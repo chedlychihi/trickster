@@ -51,7 +51,7 @@
     return control.value !== control.defaultValue;
   }
   const busy = () => document.querySelector("dialog[open]") || typing(document.activeElement)
-    || [...document.querySelectorAll("main input, main textarea, main select")].some(dirty);
+    || [...document.querySelectorAll("main input, main textarea, main select, [data-ui=form] input, [data-ui=form] textarea, [data-ui=form] select")].some(dirty); // the panel sits outside main
   const showHint = () => { hint.hidden = !pending.size; };
   function partUrl(id) {
     const search = location.search || "";
