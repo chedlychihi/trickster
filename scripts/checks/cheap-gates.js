@@ -51,14 +51,14 @@ function cheapGates(ctx, files, { story: id, base = ctx.config.branches.base } =
   return true;
 }
 
-/** Text lint shared by the check, pre-commit and size tests. Count lines, accepting a final newline. */
-function lintFile(file, text) {
+/** Text lint of pre-commit, the merge gates and size tests, by the config's `lint` (off without it). Count lines, accepting a final newline. */
+function lintFile(file, text, { maxLines = 0, specMarker = false } = {}) {
   file = file.replace(/\\/g, "/");
   if (!/\.(?:js|md)$/.test(file)) return [];
-  const limit = file === "docs/specs/trickster.md" ? 800 : 260;
+  const limit = file === "docs/specs/trickster.md" ? Math.max(800, maxLines) : maxLines;
   const lines = String(text).replace(/\r\n/g, "\n").replace(/\n$/, "").split("\n").length;
-  const problems = lines > limit && file !== "CHANGELOG.md" ? [`${file}: ${lines} lines (limit ${limit})`] : [];
-  if (/^docs\/specs\/.*\.md$/.test(file) && !new RegExp(`^<!-- template: (?:${SPEC_MARKS.join("|")}) -->\\r?$`, "m").test(text)) problems.push(`${file}: missing marker (<!-- template: ${SPEC_MARKS.join(" | ")} -->)`);
+  const problems = maxLines && lines > limit && file !== "CHANGELOG.md" ? [`${file}: ${lines} lines (limit ${limit})`] : [];
+  if (specMarker && /^docs\/specs\/.*\.md$/.test(file) && !new RegExp(`^<!-- template: (?:${SPEC_MARKS.join("|")}) -->\\r?$`, "m").test(text)) problems.push(`${file}: missing marker (<!-- template: ${SPEC_MARKS.join(" | ")} -->)`);
   return problems;
 }
 module.exports = { cheapGates, lintFile };

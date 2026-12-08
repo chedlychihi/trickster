@@ -15,8 +15,8 @@ const step9 = () => { const step = MIGRATIONS.find((one) => one.to === 9); asser
 const noticeOf = (raw) => (typeof step9().notice === "function" ? step9().notice(raw) : step9().notice);
 const OLD = () => ({ version: 8, trickster: "1.0.0", prGate: { requiredChecks: ["x"], ci: "local" } });
 
-test("format: the config format is 9 and MIGRATIONS has one `to: 9` step with config and a notice", () => {
-  assert.equal(FORMAT, 9);
+test("format: the config format is at least 9 and MIGRATIONS has one `to: 9` step with config and a notice", () => {
+  assert.ok(FORMAT >= 9);
   assert.equal(MIGRATIONS.filter((one) => one.to === 9).length, 1);
   assert.equal(typeof step9().config, "function");
   assert.ok(step9().notice);

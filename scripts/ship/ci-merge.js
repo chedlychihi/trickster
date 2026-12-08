@@ -95,7 +95,7 @@ async function auditHead(ctx, gate, pr, files) {
     const { blocked, notes } = await auditChanged(ctx, gate, { dir, base, files });
     if (blocked.length) throw new Error(["Merge gate: doctor --audit finds new problems in files this PR changes:", ...blocked.map((one) => `- ${one.text}`)].join("\n"));
     const oversize = files.filter((file) => fs.existsSync(path.join(dir, file)))
-      .flatMap((file) => lintFile(file, fs.readFileSync(path.join(dir, file), "utf8")));
+      .flatMap((file) => lintFile(file, fs.readFileSync(path.join(dir, file), "utf8"), gate.config.lint));
     if (oversize.length) throw new Error(["Merge gate: lint finds problems in files this PR changes:", ...oversize].join("\n"));
     if (notes.length) console.log(`Audit note (not blocking): ${notes.join(", ")}`);
   }, { commit: pr.headRefOid, config: gate.config, prefix: "trickster-ci-", label: "CI audit" });
