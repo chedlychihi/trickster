@@ -49,6 +49,7 @@ async function board(t, prepare) {
     return new Promise((resolve) => env.waiting.push({ url: String(url), reply: (status, body = "") => resolve({ ok: status < 300, status, text: async () => body }) }));
   };
   env.load("live.js", "client.js", "board-keys.js", "board-actions.js", "board-peek.js", "panel.js", "panel-edit.js");
+  env.window.trickster.toast = (words) => env.toasts.push({ text: String(words) }); // live.js draws toasts the fake DOM has no room for
   env.card = (id) => env.body.querySelector(`a.story-card[data-story="${id}"]`);
   env.panels = () => env.body.querySelectorAll("[data-story-panel]");
   env.key = (key, target = env.document.activeElement, more = {}) => env.dispatch(target, "keydown", { key, ...more });

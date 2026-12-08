@@ -248,3 +248,7 @@ at its foot.
 Part 2, In flight and After-merge built (#783): `test/dashboard/in-flight.test.js`; the goal row (the goal rail is gone),
 agents then one folded row per running check, the folded last 3 runs, both folds kept per browser. The filter row's Plan
 menu stays (its lanes and parked count have no other place).
+
+Part 3, the peek built (#681): `test/dashboard/peek.test.js`, `test/dashboard/peek-panel.test.js`; click, Space or Enter
+open it from the card's data, the panel route fills it, `/story/<id>`, now / details / history. Left: Copy link on a
+story outside the Board shows only the id until the reply; j/k move no DOM focus (part 4).

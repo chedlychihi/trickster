@@ -122,7 +122,11 @@
         const next = list.find((card) => card.closest("[data-column]")?.dataset.column === columns[i]);
         if (next) { select(next); break; }
       }
-    } else if (key === "Enter") current?.click();
+    } else if (key === "Enter") {
+      const link = document.activeElement?.closest?.("a"); // a focused card wins over the selected one; another link is its own
+      if (link && !link.dataset.story) return;
+      (link || current)?.click();
+    }
     else if (key === "p" && current) setParent(current);
     else if (key === "a" && current) document.querySelector(`[data-need="${current.dataset.story}"]`)?.querySelector("[data-answer]")?.click();
     else if (key === "?") document.querySelector("dialog[data-shortcuts]")?.showModal();
