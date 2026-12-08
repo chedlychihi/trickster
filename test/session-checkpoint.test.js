@@ -43,7 +43,7 @@ test("compact: no batch says so", (t) => {
 });
 
 test("compact: a second one rewrites status.md with the newer state", (t) => {
-  const { p } = busy(t);
+  const p = checkpointProject(t); // no batch: an open one refuses new work
   assert.equal(p.hook("checkpoint", compactOf("auto")).status, 0);
   const added = p.add("Added after the first", { stage: "building" });
   assert.equal(p.hook("checkpoint", compactOf("manual")).status, 0);
