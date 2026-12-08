@@ -257,4 +257,4 @@ Spec agreed (owner answers 01-12). Parts 1 and 2 built (#365). Re-spec 01-12 (#4
 3-7, 9 and 10 kept (Board only), 8 merged into #385; spec review round 1 fixed. Part 3 built: githubPrUrl, checkOf, laneTime, pad, dayLabel live once in html.js (test/dashboard-html-helpers.test.js).
 Part 4 implemented: dot, idPill and prLink share the Board's CI-first/local-fallback PR rule; other-page HTML stays equal. Legacy PR-dot assertions follow the data-ui choice (5).
 Part 5 built: chip, pill and button on the Board; tests first: 728fbf4.
-Part 6 built: fold, menu and section on the Board;  Part 7 built: row on the Board, the swimlane is .swimlane; tests first: 920e468e.
+Part 6 built: fold, menu and section on the Board;  Part 7 built: row on the Board, the swimlane is .swimlane; tests first: 920e468e (its two files are in test/dashboard/).

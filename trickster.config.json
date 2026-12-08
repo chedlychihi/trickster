@@ -96,8 +96,6 @@
         "test/dashboard-ui-menu.test.js",
         "test/dashboard-ui-section.test.js",
         "test/dashboard-ui-board-6.test.js",
-        "test/dashboard-ui-row.test.js",
-        "test/dashboard-board-rows.test.js",
         "test/dashboard-dialogs.test.js",
         "test/dashboard-pr-dot.test.js",
         "test/dashboard-other-pages.test.js",
@@ -138,8 +136,6 @@
         "test/dashboard-ui-menu.test.js",
         "test/dashboard-ui-section.test.js",
         "test/dashboard-ui-board-6.test.js",
-        "test/dashboard-ui-row.test.js",
-        "test/dashboard-board-rows.test.js",
         "test/dashboard-dialogs.test.js",
         "test/dashboard/**/*.test.js"
       ]

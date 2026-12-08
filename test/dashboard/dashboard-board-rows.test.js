@@ -2,13 +2,12 @@
 // kinds are the ui `row` and keep their data-* actions. Read by data-ui, data-<param> and data-*, never a class.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { board3, serve, ask, post, byAttr, oneByAttr, attr, text, part } = require("./helpers/board3");
+const { board3, serve, ask, post, byAttr, oneByAttr, attr, text, part } = require("../helpers/board3");
 
-const T = { timeout: 120000 };
 const get = async (dashboard, route = "/") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
 const rowOf = (html, name, value) => { const found = oneByAttr(html, name, value); assert.equal(attr(found, "data-ui"), "row", `${name} is a ui row`); return found; };
 
-test("In flight: agent rows and the check's head are two-line rows; Stop and its confirm keep their actions (row 10)", T, async (t) => {
+test("In flight: agent rows and the check's head are two-line rows; Stop and its confirm keep their actions (row 10)", { timeout: 120000 }, async (t) => {
   const page = await get(await serve(t, board3(t).main));
   const agent = rowOf(page, "data-agent-row", "builder");
   assert.equal(attr(agent, "data-look"), "two");
@@ -20,20 +19,20 @@ test("In flight: agent rows and the check's head are two-line rows; Stop and its
   for (const hook of ["data-stop-box", "data-stop-send", "data-stop-cancel"]) assert.equal(byAttr(check, hook).length, 1, hook);
 });
 
-test("header: the last run is a one-line row linking to Runs (row 12)", T, async (t) => {
+test("header: the last run is a one-line row linking to Runs (row 12)", { timeout: 120000 }, async (t) => {
   const last = rowOf(await get(await serve(t, board3(t).main)), "data-last-run");
   assert.deepEqual([attr(last, "data-look"), attr(last, "href")], ["one", "/runs"]);
   assert.match(text(last), /^Last run: #\d+ /);
 });
 
-test("needs popover: each need is a two-line row with its kind, its state and one verb to the story", T, async (t) => {
+test("needs popover: each need is a two-line row with its kind, its state and one verb to the story", { timeout: 120000 }, async (t) => {
   const need = rowOf(await get(await serve(t, board3(t).main), "/api/part/top-needs"), "data-need", "11");
   assert.deepEqual([attr(need, "data-look"), attr(need, "data-kind")], ["two", "question"]);
   assert.match(text(oneByAttr(need, "data-need-state")), /Which tax rule applies\?/);
   assert.equal(byAttr(need, "href", "/story/11").length, 2, "the id and the verb");
 });
 
-test("goal rail: the goal is a two-line row, a part's line a row keeping its tone and meta (row 22)", T, async (t) => {
+test("goal rail: the goal is a two-line row, a part's line a row keeping its tone and meta (row 22)", { timeout: 120000 }, async (t) => {
   const where = board3(t);
   where.store.change((list) => ({ status: 200, list: { ...list, batch: { name: "b", goal: "Ship checkout", ids: [4, 5], at: new Date().toISOString() } } }));
   const page = await get(await serve(t, where.main));
@@ -46,7 +45,7 @@ test("goal rail: the goal is a two-line row, a part's line a row keeping its ton
   assert.ok(byAttr(line, "data-part-meta").length);
 });
 
-test("Waiting first use: a two-line row whose Mark used still removes it (row 69); On hold keeps its folded story (row 13)", T, async (t) => {
+test("Waiting first use: a two-line row whose Mark used still removes it (row 69); On hold keeps its folded story (row 13)", { timeout: 120000 }, async (t) => {
   const where = board3(t);
   where.store.record({ story: "4", kind: "first-use", by: "you", data: { value: "waiting", try: "Open the cart" } });
   const dashboard = await serve(t, where.main);
@@ -60,7 +59,7 @@ test("Waiting first use: a two-line row whose Mark used still removes it (row 69
   assert.equal(byAttr(await get(dashboard), "data-first-use", "4").length, 0, "used: the row goes");
 });
 
-test("Done: shipped and closed stories are one-line rows with their seven cells, under the same segments (row 70)", T, async (t) => {
+test("Done: shipped and closed stories are one-line rows with their seven cells, under the same segments (row 70)", { timeout: 120000 }, async (t) => {
   const done = await get(await serve(t, board3(t).main), "/api/part/done");
   for (const [hook, id] of [["data-done-row", "16"], ["data-closed-row", "19"]]) {
     const row = rowOf(done, hook, id);
