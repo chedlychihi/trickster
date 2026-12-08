@@ -1,5 +1,5 @@
 // Card signals use the same context in lanes, Flat, After merge and On hold.
-const { esc, shortTitle, briefOf, checkOf } = require("./html");
+const { esc, shortTitle, briefOf, checkOf, sinceAttrs } = require("./html");
 const { clip } = require("../story/text");
 const { dot, idPill, prLink, chip } = require("./ui");
 const { codexOf } = require("./filters");
@@ -136,7 +136,7 @@ function drawCard(item, context, { flat = false, needs = false, merge = false } 
     + `${merge ? `<span class="card-pr">${checkLine(item, context)}${statePill(item, state)}</span>` : checkLine(item, context)}${item.resolution?.kind === "parked" ? `<span class="amber">Parked until ${esc(item.resolution.until)}</span>` : ""}${item.stage === "done" ? cardShots(item, "after-merge") : ""}`
     // the foot, the card's last row: the agent chip, the id, what the agent does and how long (#355)
     + `<span class="card-foot" data-card-foot>${agentChip(agentOf(item, state), state, context.components === false)}${signals(item, context).id}${codexOf(item, state) ? '<span class="codex-mark">· Codex</span>' : ""}`
-    + `${agent ? `<span class="muted ellipsis">${esc(agent.doing ? briefOf(agent.doing) : agent.job)} · ${elapsed(agent.since, state.now)}</span>` : ""}</span>${peekBody(item)}</a>`;
+    + `${agent ? `<span class="muted ellipsis">${esc(agent.doing ? briefOf(agent.doing) : agent.job)} · <span ${sinceAttrs(agent.since)}>${elapsed(agent.since, state.now)}</span></span>` : ""}</span>${peekBody(item)}</a>`;
   context.cards.set(key, html);
   return html;
 }

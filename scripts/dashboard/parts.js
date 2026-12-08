@@ -13,7 +13,8 @@ const { RUN_ID } = require("./data");
 
 const CORE = { "/": ["Board", boardPage], "/todo": ["To-do list", todoPage], "/checks": ["Checks", checksPage],
   "/runs": ["Runs", runsPage], "/changes": ["What changed", require("./changes-page").whatChangedPage], "/codex": ["Codex inbox", codexPage], "/sweep": ["Sweep", require("./sweep").sweepPage] };
-const hash = (text) => crypto.createHash("sha256").update(text).digest("hex");
+// A counted label (data-since) is left out of the hash: time passing alone changes no part, the page counts it itself
+const hash = (text) => crypto.createHash("sha256").update(text.replace(/(<[^<>]*\sdata-since=[^<>]*>)[^<]*/g, "$1")).digest("hex");
 
 /** What was drawn from this state (state.drawn, kept with the state by state-cache.js), drawn once per key */
 const kept = (state, key, make) => {
