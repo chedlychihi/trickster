@@ -61,4 +61,4 @@ Changeability: depth is one place in `analyse.js`.
 
 ## Status
 
-08-12: specced and reviewed (owner: offer to create the remote, one end question, `docs/architecture.md`). Next: tests.
+08-12: specced and reviewed (owner: offer to create the remote, one end question, `docs/architecture.md`). tests first: ce56d68d. Next: code.
