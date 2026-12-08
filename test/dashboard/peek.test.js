@@ -173,6 +173,19 @@ test("a held click widens the card in place and opens no peek", T, async (t) => 
   assert.deepEqual(env.pushed, []);
 });
 
+test("o and c give Look OK and Needs changes on the focused card and in its peek", T, async (t) => {
+  const { env } = await board(t, (where) => where.move(4, "look"));
+  env.window.prompt = () => "Close the gap";
+
+  env.press(4, "o");
+  env.card(4).click();
+  env.key("c");
+  await env.flush();
+
+  assert.deepEqual(env.posts, [["/api/story/4/look", { verdict: "ok" }], ["/api/story/4/look", { verdict: "changes", text: "Close the gap" }]]);
+  assert.match(env.body.querySelector("[data-shortcuts]").textContent, /o \/ c · Look OK \/ Needs changes/);
+});
+
 test("a button inside a card opens no peek", T, async (t) => {
   const { env } = await board(t, (where) => where.move(4, "look"));
 
