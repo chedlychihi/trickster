@@ -43,8 +43,18 @@ function sessionContext({ names = [], owner = "", seen = [], workflow = "", orch
 const orchestrateTimeout = (env = process.env) => Math.min(require("../lib/load-factor").scaled(4000, env), 11000);
 
 const PROBE_MS = 4000;
+const VIEW_SPEC_MS = 1000;
 const SETUP_BUDGET_MS = 1000; // the setup check's wait (docs/specs/switch-part-c.md, Spec values 2)
-/** The welcome's worst case (the hook's limit is 15 s): the probes, orchestrate and the setup check run side by side,
+/** The view of `story status`, built here from file reads so a probe that times out never loses it (#698 value 21) */
+function statusLines(root, config) {
+  try {
+    const status = require("../story/cli-status");
+    const store = require("../story/store").openStore(root, { config });
+    return `State, not instructions:\n${status.build(store, { specBudget: VIEW_SPEC_MS, deadline: Date.now() + status.HOOK_MS, max: 4000 }).text}`;
+  } catch { return "Story status not read (trickster story status)."; }
+}
+
+/** The welcome's worst case (the hook's limit is 15 s): the probes, orchestrate, the view and the setup check run side by side,
  * so the slowest of them, plus the setup budget again as margin for the setup lock and its runner's start */
 const worstCaseMs = (env = process.env) => Math.max(PROBE_MS, orchestrateTimeout(env), SETUP_BUDGET_MS) + SETUP_BUDGET_MS;
 
@@ -63,7 +73,7 @@ function endedLine(root, config) {
       return `Away is on${Number.isFinite(since.getTime()) ? ` since ${hhmm(since)}` : ""}: say back to end it`;
     }
     const at = mode.awayEndedAt(root);
-    return at ? `Away ended at ${hhmm(at)}: nothing new started after that; the summary waited for you (trickster story handoff).` : "";
+    return at ? `Away ended at ${hhmm(at)}: nothing new started after that; the summary waited for you: ${mode.statusCommand(mode.gitConfig(root, "trickster.awayEndedFrom"))}.` : "";
   } catch { return ""; }
 }
 
@@ -80,8 +90,11 @@ async function main() {
   const dir = require("../lib/main-checkout").stateDir(root, { config });
   const setup = require("./setup-check").startSetupCheck({ root, state: dir, mode: require("../lib/workflow-mode").currentMode(root, config), budgetMs: SETUP_BUDGET_MS }).catch(() => ({}));
   // the probes and the setup check run side by side: the worst case is the slowest one, not their sum
-  const [user, login, orchestrate, checked] = await Promise.all([run("git", ["config", "user.name"], root), run("gh", ["api", "user", "-q", ".login"], root),
-    run(process.execPath, [path.join(__dirname, "..", "..", "bin", "trickster.js"), "story", "orchestrate"], root, orchestrateTimeout()), setup]);
+  const probes = Promise.all([run("git", ["config", "user.name"], root), run("gh", ["api", "user", "-q", ".login"], root),
+    run(process.execPath, [path.join(__dirname, "..", "..", "bin", "trickster.js"), "story", "orchestrate", "--no-status"], root, orchestrateTimeout()), setup]);
+  // shortcut: built while the children run; a view slower than a probe's 4 s timeout loses that probe's answer
+  const view = statusLines(root, config);
+  const [user, login, orchestrate, checked] = await probes;
   const names = [user, login].filter(Boolean);
   const seenFile = path.join(dir, "seen-users.json");
   const { readJson, writeJson } = require("../lib/artifacts");
@@ -91,7 +104,7 @@ async function main() {
   try { workflow = fs.readFileSync(require("../lib/overrides").resolve(root, config, "rule", "workflow"), "utf8"); } catch { /* keep the rest of the welcome when the contract cannot be read */ }
   const missing = playbookStatus(root, config);
   const existing = Object.fromEntries(Object.entries(config.playbook).filter(([kind]) => !missing.some((one) => one.kind === kind)));
-  const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], workflow, orchestrate: [orchestrate, endedLine(root, config)].filter(Boolean).join("\n"), playbook: existing, missing, overrides, source: input.source, goals: config.project.goals });
+  const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], workflow, orchestrate: [orchestrate, view, endedLine(root, config)].filter(Boolean).join("\n"), playbook: existing, missing, overrides, source: input.source, goals: config.project.goals });
   if (markSeen) writeJson(seenFile, [...(Array.isArray(seen) ? seen : []), markSeen]);
   const systemMessage = checked.lines?.length ? checked.lines.join("\n") : null; // the user sees it; never Claude's context
   if (additionalContext || systemMessage) process.stdout.write(JSON.stringify({ ...(additionalContext ? { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext } } : {}), ...(systemMessage ? { systemMessage } : {}) }));
