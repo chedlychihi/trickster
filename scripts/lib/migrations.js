@@ -76,6 +76,11 @@ const MIGRATIONS = [{
   notice: (raw) => (Object.hasOwn(raw, "lint") ? null
     : "the 260-line limit and the spec marker check are now off: set lint.maxLines to 260 and lint.specMarker to true to keep them"),
   config: (raw) => raw,
+}, {
+  // Setup sweep (#754, docs/specs/setup-sweep.md): project.goals is new and optional, so the step writes no key
+  to: 11,
+  notice: (raw) => (raw.project?.goals ? null : "project.goals is new: run /trickster:setup to add your goals"),
+  config: (raw) => raw,
 }];
 
 const lanesOf = (raw) => (Array.isArray(raw.lanes) ? raw.lanes.filter((lane) => typeof lane?.command === "string" && Array.isArray(lane.files) && !lane.testGlob) : []);

@@ -336,7 +336,7 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
 - `modes.default: "Normal"`; `modes.awayLengths: [1, 3, 5]` (hours), `modes.morning: "08:00"`, `modes.awayPriority: "below-normal"` (Away, #22).
 
 Config keys (values and an example: "## Config file"): `trickster` (version pin; `"dev"` with channel dev, [dev-pin](dev-pin.md)), `channel` (`release` default or
-`dev`: setup-install spec, "Dev channel"), `project` (name, owner, brief),
+`dev`: setup-install spec, "Dev channel"), `project` (name, owner, brief, goals),
 `branches` (base, live, protected, prefixes), `lanes` (name, command, files, cache, lock, lockWaitSeconds, failCount, timeoutMinutes) +
 `fallbackLane` + `releaseRunsAll`, `env` (pass), `ui` (screenshotLane, lookStep, uxReviewer), `runtime` (paths,
 protected, docsMap, scanRoots), `state` (dir, retentionDays), `prGate` (localCheck, status, redLogBytes, testsFirst, prTemplate,

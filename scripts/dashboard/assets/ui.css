@@ -59,6 +59,71 @@
 [data-ui=button][data-tone=red]{color:var(--red-ink);background:var(--red-soft);border-color:var(--red-line)}
 [data-ui=button]:disabled{opacity:.5;cursor:default}
 
+/* dialog: the one modal shell (the mock's .modal and .imgm): edit 676 px, image the picture frame */
+[data-ui=dialog]{width:min(676px,92vw);max-height:calc(100vh - 88px);padding:var(--s5);background:var(--panel);border-radius:var(--r-modal);box-shadow:var(--shadow-modal)}
+[data-ui=dialog] header{display:flex;align-items:center;gap:var(--s3);margin-bottom:var(--s4)}
+[data-ui=dialog] header h2{margin:0;font-size:var(--fs-12);font-weight:800}
+[data-ui=dialog] header>[data-slot=hint]{color:var(--muted)}
+[data-ui=dialog] header>[data-slot=actions]{display:flex;gap:var(--s3);margin-left:auto}
+[data-ui=dialog] header [data-ui=button]{font-weight:600}
+[data-ui=dialog] [data-slot=body]{display:grid;gap:var(--s3)}
+[data-ui=dialog] footer{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3);margin-top:var(--s4)}
+[data-ui=dialog] footer [data-ui=button]{font-size:var(--fs-8)}
+[data-ui=dialog] footer>:first-child{margin-right:auto;padding-left:0;border-color:transparent;color:var(--muted)}
+[data-ui=dialog] footer [data-kind=primary]{min-height:34px;padding:0 var(--s4);border-radius:var(--radius)}
+[data-ui=dialog][data-width=image]{width:calc(100vw - 180px);max-width:none;height:calc(100vh - 88px);padding:0}
+[data-ui=dialog][data-width=image]>form{display:flex;flex-direction:column;height:100%}
+[data-ui=dialog][data-width=image] header{flex:none;height:48px;margin:0;padding:0 var(--s4);border-bottom:1px solid var(--line)}
+[data-ui=dialog][data-width=image] header h2{font-size:var(--fs-9)}
+[data-ui=dialog][data-width=image] [data-slot=body]{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:var(--s4)}
+[data-ui=dialog][data-width=image] img{max-width:100%;max-height:100%;border:1px solid var(--line2);border-radius:var(--r-5)}
+
+/* inlineForm: labelled fields, then cancel, key hint and submit (the mock's .ask); rows where it sits in a line */
+[data-ui=form]{display:flex;flex-direction:column;gap:var(--s2);margin:0}
+[data-ui=form][hidden]{display:none}
+[data-ui=form] label{position:relative;display:grid;gap:var(--s1);min-width:0;font-size:var(--fs-6);font-weight:600}
+[data-ui=form] label>input,[data-ui=form] label>textarea,[data-ui=form] label>select{background:var(--bg);border-radius:var(--r-7);font-size:var(--fs-7);font-weight:400}
+[data-ui=form]>[data-slot=actions]{display:flex;align-items:center;justify-content:flex-end;gap:var(--s3)}
+[data-ui=form] kbd,[data-ui=dialog] footer kbd{padding:1px 6px}
+[data-vh]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+[data-step-add],[data-stage-form],[data-triage-form],[data-stop-box],[data-sub-form]{flex-direction:row;flex-wrap:wrap;align-items:center}
+[data-step-add]{margin-top:var(--s2)}
+[data-step-add]>label:last-of-type{flex:1 1 140px}[data-step-add] select{max-width:130px}[data-sub-form]>label{flex:1}
+[data-sub-form]{margin-top:var(--s2)}
+[data-stage-form]{margin-left:auto}
+[data-ui=form][data-stage-form] label,[data-ui=form][data-triage-form] label{display:flex;align-items:center;color:var(--muted)}
+[data-triage-form]{margin-top:6px;padding:10px;border:1px solid var(--accent-line);border-radius:var(--r-7);background:var(--accent-soft)}
+[data-triage-form] input{width:auto}[data-triage-form] input[type=number]{width:85px}
+[data-triage-form]>[data-slot=actions]{margin-left:auto}
+
+/* column: a head over its cards (the mock's .col); an empty stage is the slim box (.slim), equal widths come from gridOf */
+section[data-ui=column]{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
+[data-ui=column]>header{display:flex;flex:none;align-items:center;gap:var(--s2);height:30px;margin-bottom:2px;padding:0 var(--s1);font-size:var(--fs-8);font-weight:600;color:var(--colhead)}
+[data-ui=column]>header>[data-slot=count]{color:var(--muted);font-variant-numeric:tabular-nums}
+[data-ui=column]>header>[data-over-limit],[data-ui=column]>header>[data-stale-count]{margin-left:auto}
+[data-ui=column]>[data-slot=cards]{display:flex;flex-direction:column;gap:var(--s2)}
+[data-ui=column][data-empty]{flex:1;align-self:flex-start;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:var(--s3) 0;border:1px dashed var(--line2);color:var(--muted);font-size:var(--fs-5);font-weight:600;text-align:center}
+a[data-ui=column][data-empty]:hover{background:var(--panel);color:var(--text)}
+
+/* stageGraph: the panel's stepper (the mock's .stepper) and the bar of parts (.subbar) */
+[data-ui=stage-graph][data-look=stepper]{display:flex;justify-content:space-between;list-style:none;margin:4px 0 10px;padding:0}
+[data-ui=stage-graph]>li{display:flex;flex:0 1 auto;flex-direction:column;align-items:center;gap:2px;min-width:0;font-size:var(--fs-4);color:var(--faint);white-space:nowrap}
+[data-ui=stage-graph] [data-slot=mark]{display:flex;width:26px;height:26px;align-items:center;justify-content:center;border:1px dashed var(--line2);border-radius:50%}
+[data-ui=stage-graph]>li>b{max-width:100%;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+[data-ui=stage-graph]>li>em{height:12px;font-style:normal;color:var(--muted);font-variant-numeric:tabular-nums}
+[data-ui=stage-graph]>li[data-reached]{color:var(--green-ink)}
+[data-ui=stage-graph]>li[data-reached]>[data-slot=mark]{border:1px solid var(--green-line);background:var(--green-soft)}
+[data-ui=stage-graph]>li[data-state=now]{color:var(--accent-ink)}
+[data-ui=stage-graph]>li[data-state=now]>[data-slot=mark]{border:2px solid var(--accent);background:var(--accent-soft)}
+[data-ui=stage-graph][data-look=bar]{display:flex;align-items:center;gap:2px;min-width:0}
+[data-ui=stage-graph]>i{flex:1 1 0;min-width:4px;height:4px;border-radius:var(--r-1);background:var(--faint)}
+[data-ui=stage-graph]>small{margin-left:6px;font-size:var(--fs-4);color:var(--muted);font-variant-numeric:tabular-nums}
+[data-ui=stage-graph]>i[data-part-state=merged]{background:var(--green);opacity:.85}
+[data-ui=stage-graph]>i[data-tone=accent]{background:var(--accent)}
+[data-ui=stage-graph]>i[data-tone=you]{background:var(--you)}
+[data-ui=stage-graph]>i[data-tone=dashed]{background:none;box-shadow:inset 0 0 0 1px var(--faint)}
+[data-ui=stage-graph]>i[data-part-state=hold]{background:var(--line2)}
+
 @media (prefers-reduced-motion:reduce){[data-ui=dot]{animation:none}}
 
 /* the sidebar's counts are plain text, no box (target 1) */

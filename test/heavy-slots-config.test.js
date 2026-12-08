@@ -181,6 +181,7 @@ test("config: a load with only maxBusyPercent is valid and the other two keys ta
 
 test("config: no migration step writes a load key", () => {
   const { MIGRATIONS } = require(path.join(ROOT, "scripts", "lib", "migrations.js"));
+  assert.ok(MIGRATIONS.every((step) => !/load|maxBusyPercent|minUsablePercent|timeoutFactor/.test(`${step.config}${step.notice}`)), "no step touches the load keys");
   for (const step of MIGRATIONS.filter((one) => one.config)) assert.equal(step.config({ version: 1, trickster: PIN }).load, undefined, `to: ${step.to}`);
 });
 

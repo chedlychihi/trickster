@@ -57,7 +57,8 @@
     tabs();
     // Grid widths are restored from the swapped heads, including newly empty columns.
     const page = document.querySelector(".board-page");
-    if (page) page.style.setProperty("--board-grid", [...document.querySelectorAll(".colheads .ch")].map((head) => head.classList.contains("folded") ? "34px" : "minmax(170px,1fr)").join(" "));
+    const widths = document.querySelector("[data-grid]")?.dataset.grid;
+    if (page && widths) page.style.setProperty("--board-grid", widths);
   }
   const narrow = () => Boolean(window.matchMedia?.("(max-width:1100px)").matches);
   /** #370: the column row runs from its top to the window's bottom edge; Done sits below, the page scrolls to it (none on a narrow screen) */

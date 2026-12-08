@@ -4,7 +4,7 @@
 // (edit-dialog.js), in the part `panel-<id>` over the Board. Pure; every text escaped. Tests: test/dashboard-part4.test.js.
 const { esc, day, part, sinceAttrs } = require("./html");
 const { waitingIn } = require("./registry");
-const { fold, section } = require("./ui");
+const { fold, section, dialog, button, inlineForm } = require("./ui");
 const { cardContext, pictureName } = require("./board-card");
 const { storyEstimate } = require("../story/estimates");
 const { noTick, openSteps, stepCount, MAX_OPEN, tooMany } = require("../story/steps");
@@ -39,7 +39,10 @@ function steps(item) {
   const full = openSteps(list) >= MAX_OPEN;
   const lines = item.doneWhen || [];
   return `<section class="psec" data-steps><h3>Steps · ${done}/${total}</h3>${list.map(stepRow).join("")}`
-    + `<form class="row step-add"><select name="type"><option value="task">Task</option><option value="question">Question</option></select><select name="serves" aria-label="Serves Done-when line"><option value="">Done when</option>${lines.map((line, at) => `<option value="${at + 1}">${at + 1}. ${esc(line)}</option>`).join("")}</select><input name="text" placeholder="Add a step" maxlength="2000"${full ? ` disabled title="${esc(tooMany(item.id))}"` : ""}><button${full ? " disabled" : ""}>Add</button></form></section>`;
+    + `${inlineForm({ data: { "data-step-add": "" }, submit: { label: "Add", kind: "plain", disabled: full }, fields: [
+      { label: "Type", hideLabel: true, name: "type", type: "select", options: [["task", "Task"], ["question", "Question"]] },
+      { label: "Serves Done-when line", hideLabel: true, name: "serves", type: "select", options: [["", "Done when"], ...lines.map((line, at) => [at + 1, `${at + 1}. ${line}`])] },
+      { label: "Add a step", hideLabel: true, name: "text", placeholder: "Add a step", maxlength: 2000, disabled: full, title: full ? tooMany(item.id) : "" }] })}</section>`;
 }
 
 function pictures(item) {
@@ -51,11 +54,13 @@ function pictures(item) {
   }).join("");
   return `<section class="psec" data-pictures><h3>Pictures · ${list.length}</h3>${cells ? `<div class="shots">${cells}</div>` : '<p class="empty">No pictures yet</p>'}`
     + '<div class="add-picture"><span class="muted">Add a picture</span><label class="button">Choose file<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" data-picture-input hidden></label><span class="faint">or paste</span></div></section>'
-    + '<dialog class="picture-dialog" data-picture-dialog><form method="dialog" class="row"><b data-picture-title></b><span class="grow"></span><button>Close <kbd>Esc</kbd></button></form><img alt=""></dialog>';
+    + dialog({ width: "image", title: "", hint: "Esc closes", body: '<img alt="">', data: { "data-picture-dialog": "" }, titleData: { "data-picture-title": "" },
+      actions: ["Previous", "Next"].map((label) => button({ label, small: true, data: { [label === "Next" ? "data-picture-next" : "data-picture-prev"]: "" } })).join("") });
 }
 
 function note(item) {
-  const form = (text, hidden) => `<form class="note-form"${hidden ? " hidden" : ""}><textarea name="text" rows="3" placeholder="A note for the agent on this story" maxlength="2000">${esc(text)}</textarea><button class="primary">Save note</button></form>`;
+  const form = (text, hidden) => inlineForm({ hidden, data: { "data-note-form": "" }, hint: "Ctrl Enter", submit: { label: "Save note" },
+    fields: [{ label: "Your note", hideLabel: true, name: "text", type: "textarea", rows: 3, value: text, placeholder: "A note for the agent on this story", maxlength: 2000 }] });
   if (!item.note) return `<section class="psec" data-note><h3>Your note</h3>${form("", false)}</section>`;
   return `<section class="psec" data-note><h3>Your note · saved ${esc(stamp(item.note.at))}</h3><p class="note-text">${linked(item.note.text)}</p>`
     + `<div class="row"><button type="button" data-note-edit>Edit</button><button type="button" data-note-clear>Clear</button></div>${form(item.note.text, true)}</section>`;
