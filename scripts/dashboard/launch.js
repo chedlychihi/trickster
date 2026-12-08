@@ -2,7 +2,7 @@
 // 127.0.0.1 at the config's dashboard.port (default 7777) or --port (0: any free port). It prints its address and the
 // start token every POST needs, and keeps a pid file (<state>/dashboard.json: pid, port, token, url) so a second start
 // finds the one running instead of starting another, and --restart stops that one and takes its place. --ensure
-// (session start) starts one detached from the pinned copy when none runs, replaces one of another SHA, never in Away:
+// (session start) starts one detached from the pinned copy when none runs, even in Away; another SHA is replaced only outside Away:
 // ensure.js. --watcher (what --ensure starts): this dashboard starts `story watch` as its child and follows the pin
 // (self-update.js; docs/specs/switch-part-c.md). Tests: test/phase6-dashboard.test.js, test/switch-part-c-start.test.js.
 const fs = require("node:fs");
@@ -62,14 +62,15 @@ async function main(args, cwd = process.cwd()) {
   const root = require("../../hooks/pinned.js").gitPaths(cwd)?.top || cwd;
   const config = loadConfig(root) || withDefaults({});
   const wm = require("../lib/workflow-mode");
+  const mode = opts.ensure ? wm.currentMode(root, config) : null;
   // --restart: Away on, or its time ran out unseen (#448); --ensure (session start) runs during Away, held only after it ran out
-  const held = opts.restart ? wm.awayHold(root, config, "restart") : opts.ensure && wm.currentMode(root, config) !== "Away" && wm.awayHold(root, config, "restart");
+  const held = opts.restart ? wm.awayHold(root, config, "restart") : opts.ensure && mode !== "Away" && wm.awayHold(root, config, "restart");
   if (held) throw new Error(held);
   const dir = stateDir(root, { config });
   if (!dir) throw new Error(`not in a git checkout: ${root}`);
   if (opts.ensure) {
-    const done = await require("./ensure").ensureDashboard({ main: mainCheckout(root), state: dir, mode: require("../lib/workflow-mode").currentMode(root, config), code: require("../../hooks/pinned.js").inspect(mainCheckout(root)) });
-    if (done.line) console.log(done.line);
+    const done = await require("./ensure").ensureDashboard({ main: mainCheckout(root), state: dir, mode, code: require("../../hooks/pinned.js").inspect(mainCheckout(root)) });
+    console.log(done.line);
     return done.action === "failed" ? 1 : 0;
   }
   const pidFile = path.join(dir, "dashboard.json");

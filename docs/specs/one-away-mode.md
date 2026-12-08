@@ -31,6 +31,8 @@ recommended): one unattended mode, Away, with one rule list; two ways in. Builds
    `awayStarted` (and `awayUntil`) before `trickster.mode`, so a crash between the writes reads as the default.
    After a ceiling end, `awayEndedAt` stays until the owner's next real prompt (no 24 h lapse), and `trickster merge`,
    `trickster approve` and `dashboard --restart` stay refused while it is set, as they are while Away is on.
+   `dashboard --ensure` also stays refused with the reason after expiry, until the owner types. While Away is on,
+   it starts one if none runs, keeps a running dashboard at any SHA, and prints one address or reason line (#701).
    The ceiling guards a forgotten Away, not an agent with a shell (same limit as `awayUntil`); a clock set forward ends
    it early.
 5. Both end the same way, as switch-part-d.md value 5 says (`scripts/lib/away-back.js`): only a whole-message "back",
@@ -207,8 +209,9 @@ a skill rule, not code.
   Away until the owner ends it.
 - The prompt hook takes any unframed prompt as the owner (`not-the-user.js` frames three prefixes only): a scheduled
   wake-up or an owner's one-word "back" answering a question ends Away. The refusal texts say the exact three phrases.
-- Up to 24 h an open-ended Away holds: merge, lane approval, dashboard restart, dashboard ensure (`ensure.js`: a
-  stale-SHA dashboard keeps running), the setup check (its lines wait) and Codex priority. None blocks the owner's
+- Up to 24 h an open-ended Away holds: merge, lane approval, dashboard restart, the setup check (its lines wait)
+  and Codex priority. Dashboard ensure starts one if none runs and keeps a running one even at a stale SHA;
+  a failure gives one reason line. After expiry, ensure waits for the owner's next message. None blocks the owner's
   rescue: the refusal texts name the hand exit.
 - `awayUntil` has no upper bound of its own: a far-future value is an Away without a ceiling. Follow-up on the story
   list (end = min(`awayUntil`, `awayStarted` + 24 h); `awayLengths` max is 5 h, so a night never reaches it).
@@ -230,3 +233,5 @@ Part 3 (story #449) built: `modes.usageCap` (default 85, 50-100, an optional key
 `notice.md` "Slots" and `modes.md`; `findings.js` declines any non-finding Inbox idea untouched (`touchedAt`) for
 `inboxDays` days, "untouched for <n> days", the format-8 `expiresAt` kept as a floor; finding ideas keep #438's
 `expiresAt` and reason; the retro counts both.
+#701: dashboard ensure starts a missing dashboard during Away and preserves any running SHA; failures and the
+post-expiry refusal give a terminal reason line. The ensure CLI test row covers the run; no live-dashboard run.
