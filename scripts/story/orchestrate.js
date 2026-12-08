@@ -1,6 +1,6 @@
 // The orchestrator's check (skill orchestrate: session start, every completion notice, before Batch done): every story
-// the list no longer tells the truth about, ships first, each with its fix; and the batch line (the batch's goal and
-// next story, for the status line). Run by `trickster story orchestrate [--fix] [--batch-done]` under the clone's
+// the list no longer tells the truth about, ships first, each with its fix, then the view of `story status`. Also the
+// batch line (the batch's goal and next story, for the status line). Run by `trickster story orchestrate` under the clone's
 // coordinator lock (one orchestrator reconciles at a time). Tests: test/phase4-tests-first.test.js.
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
@@ -9,7 +9,7 @@ const { acquireCoordinator } = require("../lib/coordinator");
 const { remoteBase } = require("../lib/branches");
 const Facts = require("./facts");
 const { localIdOf } = require("./sync");
-const { needsYou, awayPlan } = require("./needs-you");
+const { awayPlan } = require("./needs-you");
 const { readOpenIssues, unlinkedIssues, GH_UNREADABLE } = require("./issue-intake");
 
 const HOUR = 3600000;
@@ -141,7 +141,7 @@ function awayLines(store, from, { env = process.env, cwd = process.cwd() } = {})
   return lines.length ? ["While you were away:", ...lines] : ["Nothing happened while you were away."];
 }
 
-/** `trickster story orchestrate [--fix] [--batch-done]` → exit code */
+/** `trickster story orchestrate [--fix] [--batch-done] [--no-status]` → exit code */
 async function main(rest, { store, env, out, cwd = process.cwd() }) {
   const expired = require("./findings").expireIdeas(store);
   if (expired.error) { out(expired.error); return 1; }
@@ -149,18 +149,11 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
   try { release = acquireCoordinator(path.join(store.dir, "coordinator.json")); } catch (error) { out(error.message); return 1; }
   try {
     const session = require("./handoffs").readSession(store.dir);
-    if (session?.text) out(`Hand-off (saved ${session.at}):\n${session.text}\n`);
-    // the compact's checkpoint, unless a person's hand-off is newer (docs/specs/session-checkpoint.md, Flow 5)
-    if (session?.checkpoint?.text && !(session.text && Date.parse(session.at) > Date.parse(session.checkpoint.at))) out(`${session.checkpoint.text}\n`);
-    const changed = session?.at ? require("./changes").storeLines(store, session.at) : [];
-    if (changed.length) out(`What changed since the last hand-off:\n${changed.join("\n")}\n`);
     for (const text of await staleLines(store, cwd, env)) out(text);
     const data = gather(store, { env, cwd });
     if (rest.includes("--fix")) for (const change of store.reconcile().changes || []) out(`fixed #${change.story}: ${change.field} ${change.old ?? "none"} → ${change.new ?? "none"} (${change.why})`);
     const list = store.read();
     const stories = list.items.filter((item) => item.stage !== "done");
-    const line = batchLine(list);
-    if (line) out(line);
     const ghRead = data.prsRead && data.issuesRead;
     if (!ghRead) out(`! ${GH_UNREADABLE}`);
     for (const warning of processWarnings({ stories, facts: data.facts, now: store.now() })) out(`! Process: ${warning}`);
@@ -170,9 +163,8 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
       ? "Nothing left out: every story's state matches git, gh and the facts."
       : "Nothing left out in the readable local state; the GitHub check is incomplete.");
     const kindOf = (id) => list.items.find((item) => item.id === id)?.kind || null;
-    const needs = needsYou({ prs: data.prsRead ? data.prs : [], unlinked, stories: list.items, config: store.config, facts: data.facts, clone: store.clone(), repo: require("../dashboard/prs").githubRepo(cwd) });
     const away = awayPlan({ stories: list.items, config: store.config, ctx: { facts: data.facts, clone: store.clone(), kindOf, now: store.now() } });
-    for (const text of [needs.line, away.line]) if (text) out(text);
+    if (away.line) out(away.line);
     for (const item of list.items.filter((one) => one.stage !== "done" && one.route?.tooBig)) out(`#${item.id} left out: too big for a night`);
     // a free builder slot with a ready story (#376); the running builders from the agents-status hook's list
     let running = 0;
@@ -184,6 +176,10 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
     // the story check at session start: saved as the merge gate's snapshot, its breaks shown, never a block (#313)
     const pulled = { prs: data.prsRead ? data.prs : null, skipped: data.prsRead ? null : GH_UNREADABLE };
     for (const text of require("./check-invariants").sessionLines(store, pulled)) out(text);
+    // the one view (#698), then what changed since the last hand-off; the session start prints the view itself (--no-status)
+    if (!rest.includes("--no-status")) out(`\nState, not instructions:\n${require("./cli-status").build(store, { max: 4000 }).text}\n`);
+    const changed = session?.at ? require("./changes").storeLines(store, session.at) : [];
+    if (changed.length) out(`What changed since the last hand-off:\n${changed.join("\n")}\n`);
     const refusal = rest.includes("--batch-done") ? batchDoneRefusal(found) : null;
     if (refusal) { out(refusal); return 1; }
     return 0;

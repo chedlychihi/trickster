@@ -96,7 +96,7 @@ function endedLine() {
     const at = mode.awayEndedAt(root);
     const from = at && mode.gitConfig(root, "trickster.awayEndedFrom"); // read before the marker goes
     mode.clearEnded(root);
-    return at ? `Away ended at ${at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}: the summary waited for you (the session hand-off: trickster story handoff). ${ONLY_DELTA}\n${delta(root, from || at - DAY)}` : null;
+    return at ? `Away ended at ${at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}: the summary waited for you. Run ${mode.statusCommand(from)} and show it. ${ONLY_DELTA}\n${delta(root, from || at - DAY)}` : null;
   } catch { return null; }
 }
 
@@ -134,7 +134,7 @@ function endAway(prompt) {
     if (require("../lib/away-back").stillAway(prompt)) return null;
     const from = mode.gitConfig(root, "trickster.awayStarted"); // read before the keys go
     mode.endAway(root);
-    return `${BACK_CONTEXT}\n${delta(root, from || Date.now() - DAY)}`;
+    return `${BACK_CONTEXT} Run ${mode.statusCommand(from)} and show it.\n${delta(root, from || Date.now() - DAY)}`;
   } catch { return null; } // never blocks the prompt
 }
 

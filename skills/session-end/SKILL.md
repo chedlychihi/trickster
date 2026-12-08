@@ -22,11 +22,10 @@ Leave the story list as the whole state: the next session runs `orchestrate` and
    a refused brief, each recorded by its tool or hook). Check only the conversation-only ones (an owner correction, a
    wrong brief) were logged: `trickster story retro log [<id>] --signal correction --subject <rule> --cause "…" --evidence "…"`.
    No Inbox ideas, no links. Merged worktrees and branches removed (skill `project-cleanup`).
-5. **Hand-off.** `trickster story handoff session "<text>"`, five lines: the plan's goal, merged this session, in
-   flight (branch, stage), the path left in order ("#id" each: the planner counts a story named twice without a start
+5. **Hand-off.** `trickster story handoff session "<text>"`, only what `trickster story status` cannot say (the view
+   prints this text under Notes): why the plan stands so, branches and traps, the path left in order ("#id" each: the planner counts a story named twice without a start
    as postponed), anything the user must do; then two more lines: "Milestones this session: …" (what reached a new
-   state: specs agreed, branches built, PRs merged) and "Next: …" (the first thing to do on resuming). The next
-   `orchestrate` prints it first (a checkpoint saved by a compact is printed after it, only when it is newer).
+   state: specs agreed, branches built, PRs merged) and "Next: …" (the first thing to do on resuming).
    Then one line to the user: "Session saved: /clear, then orchestrate".
 6. **Learn** (after the save, so a failure loses nothing; in Away too, asking nothing). Run `trickster story
    learn`; a single "Learn: …" line means nothing to read. Else give its JSON, inline, to agent
