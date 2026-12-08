@@ -26,10 +26,11 @@ Reuse: `checkFeatureTests`, `branchCommits`, `exempt` and the fetched PR head of
 
 ## Touches
 
-`scripts/ship/merge.js`, `train.js`, `scripts/checks/cheap-gates.js`, `feature-tests.js`.
+`scripts/ship/merge.js`, `train.js`, `context.js`, `scripts/checks/cheap-gates.js`.
 
 Old tests: `test/journeys/story.test.js` "merge refuses missing tests fact and UI Look OK" rewritten (its fact named a
-commit that does not exist; now a real "Tests first:" commit, checking the same refusals). All others kept.
+commit that does not exist; now a real "Tests first:" commit, checking the same refusals), and
+`test/journeys/import.test.js` "import 3: actual merge gate" likewise (setup in `test/helpers/import.js`). All others kept.
 
 ## Alternatives and non-goals
 

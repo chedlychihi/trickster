@@ -55,14 +55,17 @@ function openImportedPr(p) {
   p.git("config", `url.${remote}.insteadOf`, "https://github.com/example/project.git");
   p.git("remote", "set-url", "origin", "https://github.com/example/project.git");
   const gh = path.join(p.dir, "github.json");
-  // The PR's head is a real "Tests first:" commit the imported fact names: merge counts tests-first again (#671)
+  // The imported fact names a real "Tests first:" commit, with code after it: merge counts tests-first again (#671)
   p.git("switch", "-q", "-c", "feature/old-change");
   fs.mkdirSync(path.join(p.main, "test"), { recursive: true });
   fs.writeFileSync(path.join(p.main, "test/old.test.js"), "// old\n");
   p.git("add", "test/old.test.js"); p.git("commit", "-qm", "Tests first: earlier change (failing)");
+  p.data.facts.find((fact) => fact.kind === "tests-written").data.commit = p.git("rev-parse", "HEAD").trim();
+  fs.mkdirSync(path.join(p.main, "src"), { recursive: true });
+  fs.writeFileSync(path.join(p.main, "src/old.js"), "// old\n");
+  p.git("add", "src/old.js"); p.git("commit", "-qm", "earlier change");
   const head = p.git("rev-parse", "HEAD").trim();
   p.git("switch", "-q", "main");
-  p.data.facts.find((fact) => fact.kind === "tests-written").data.commit = head;
   put(path.join(p.old, "state.json"), p.data);
   p.git("push", "-q", "origin", `${head}:refs/pull/19/head`);
   put(gh, [{ number: 19, state: "OPEN", title: "Earlier change", body: "## Changes\nKeep it.\n", headRefName: "feature/old-change", headRefOid: head, baseRefName: "main" }]);
