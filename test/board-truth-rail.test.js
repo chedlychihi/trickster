@@ -1,14 +1,12 @@
-// Board part 2: the goal rail and Group by main (docs/specs/board-redesign-part2.md "Goal rail", "Part states", "Group by main").
+// Board part 2: the goal rail (docs/specs/board-redesign-part2.md "Goal rail", "Part states").
 // Page contract: `[data-goal-rail]` holds `[data-rail-nav]`, `[data-goal]`, `[data-goal-merged]`, `[data-goal-states]` with
 // `[data-count="you|agent|todo"]` and a box `[data-rail-main="<id>"]` per main on the goal path: `[data-parts-count]` "N/M",
 // `[data-parts-track]` of `i[data-part-state]`, `[data-needs-marker]`, `[data-rail-merged]`, `[data-rail-part="<id>"]` (with
-// `data-part-state`, `data-tone`, `[data-part-meta]`), `[data-rail-next]`, `[data-rail-todo]`. Group by main: `?group=main`, a
-// lane `[data-lane="<id|none>"]` with `[data-lane-label]` (`[data-parts-track]`, `[data-needs-marker]`, `[data-lane-parent]`,
-// `[data-lane-agents]`) and no main chip on its cards.
+// `data-part-state`, `data-tone`, `[data-part-meta]`), `[data-rail-next]`, `[data-rail-todo]`.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { truth, P } = require("./helpers/board-truth");
-const { byAttr, oneByAttr, attr, text, laneIds, lanesOf, lib } = require("./helpers/board3");
+const { byAttr, oneByAttr, attr, text } = require("./helpers/board3");
 
 const rail = (page) => oneByAttr(page, "data-goal-rail");
 const box = (page, id) => oneByAttr(rail(page), "data-rail-main", id);
@@ -90,45 +88,4 @@ test("part tones: merged muted, an agent on it accent (never orange), waiting on
   assert.equal(tone(P.p4), "you", "waits on the owner");
   assert.equal(attr(oneByAttr(head, "data-rail-next"), "data-tone"), "dashed");
   assert.equal(attr(oneByAttr(head, "data-rail-merged"), "data-tone"), "muted");
-});
-
-test("Group by main: off by default; ?group=main draws a lane per open main and the No main lane last", async (t) => {
-  const run = await truth(t);
-  assert.equal(lanesOf(await run.get("/")).length, 0, "Flat by default: no lanes");
-  const grouped = await run.get("/?group=main", run.withPrs);
-  const ids = laneIds(grouped);
-  assert.equal(byAttr(grouped, "data-lane-label").length, ids.length, "each lane has its label column");
-  assert.equal(ids.at(-1), "none", "No main last");
-  assert.ok(ids.includes(String(P.main)) && ids.includes(String(P.router)));
-});
-
-test("Group by main: the label column holds #id, name, the parts track, 'N of M merged', the needs marker, the main's own main and its agent count", async (t) => {
-  const run = await truth(t);
-  const lane = oneByAttr(await run.get("/?group=main", run.withPrs), "data-lane", P.main);
-  const label = oneByAttr(lane, "data-lane-label");
-  assert.match(text(label), new RegExp(`#${P.main}\\s+Self-maintaining stories`));
-  assert.deepEqual(states(label), ["merged", "merged", "fix-round", "waiting-merge", "building", "next", "todo"]);
-  assert.match(text(label), /2 of 7 merged/);
-  assert.equal(text(oneByAttr(label, "data-needs-marker")), "1 needs you");
-  assert.equal(text(oneByAttr(label, "data-lane-parent")), "Workflow parity");
-  assert.equal(text(oneByAttr(label, "data-lane-agents")), "2 agents");
-});
-
-test("Group by main: a lane card drops the main chip and reads 'Part N · name', in its stage's cell", async (t) => {
-  const run = await truth(t);
-  const lane = oneByAttr(await run.get("/?group=main", run.withPrs), "data-lane", P.main);
-  assert.equal(byAttr(lane, "data-main-label").length, 0, "the lane names the main once, in its label");
-  const card = oneByAttr(lane, "data-story", P.p3);
-  assert.equal(text(oneByAttr(card, "class", "card-title")), "Part 3 · Facts by tools");
-  const cell = oneByAttr(lane, "data-column", "merge");
-  assert.ok(cell.includes(`data-story="${P.p3}"`), "in the Merge cell: its PR is open");
-});
-
-test("Group by main: the No main lane is labelled with its open count", async (t) => {
-  const run = await truth(t);
-  const page = await run.get("/?group=main", run.withPrs);
-  const state = lib("dashboard", "data.js").readState(run.where.main);
-  const open = state.list.items.filter((one) => one.level !== "main" && !lib("dashboard", "filters.js").mainOf(one, state.list.items) && !["done", "inbox", "hold"].includes(one.stage)).length;
-  const label = oneByAttr(oneByAttr(page, "data-lane", "none"), "data-lane-label");
-  assert.match(text(label), new RegExp(`^No main\\s+stories outside a main story\\s+${open} open$`));
 });

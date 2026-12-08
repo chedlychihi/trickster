@@ -19,7 +19,7 @@
 //   sweep [--json] | sweep apply <file.json>: the board sweep and its accepted proposals (sweep.js, sweep-apply.js)
 //   learn [--transcript <path>] | learn --apply <labels.json>: the session's prompts as a pack, the labels filed (learn.js)
 //   status [--json] [--no-file] [--since <ISO>]  the plan as one view, local data only; written to <state>/status.md (cli-status.js)
-//   track add|set|order|move|remove|retire|list, status need add|done: the view's tracks and notes (tracks.js)
+//   track add|set|order|move|remove|retire|list, status need add|done: the view's tracks and notes (tracks.js); status step …: goal-steps.js
 // The stage is derived (stageOf: flags, resolution, PR, branch), never typed: `story hold` and `story resume` set the flag.
 // Tests: test/phase3-stories.test.js, test/journeys/two-clones.test.js.
 const fs = require("node:fs");

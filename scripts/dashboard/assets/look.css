@@ -35,9 +35,9 @@ code{font:var(--fs-6) var(--mono)}.ico{vertical-align:-3px;flex:none}.stage-glyp
 .board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(210px,1fr);gap:10px;overflow-x:auto;padding-bottom:8px}
 .story{display:flex;flex-direction:column;gap:3px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-5);padding:8px;margin-bottom:6px}.story:hover{background:var(--card-h);color:inherit}
 .cards{display:grid;grid-template-columns:auto 1fr;gap:0 6px;align-items:start}.cards>[data-part]{grid-column:2}.rank{color:var(--faint);padding-top:8px;grid-column:1}
-.badges{display:flex;gap:4px;flex-wrap:wrap}.badge{font-size:var(--fs-4);border:1px solid var(--line2);border-radius:var(--radius);padding:0 6px;color:var(--muted)}.badge.you{color:var(--you);border-color:var(--you)}.badge.agent{color:var(--accent)}
-.pill{font-size:var(--fs-4);border-radius:var(--radius);padding:1px 7px;background:var(--line2)}.pill.green{background:var(--green-soft);color:var(--green-ink);border:1px solid var(--green-line)}.pill.red{background:var(--red-soft);color:var(--red-ink);border:1px solid var(--red-line)}.pill.skipped{color:var(--muted)}
-.chips{flex-wrap:wrap;margin:6px 0 10px}.chip{font-size:var(--fs-6);border:1px solid var(--line2);border-radius:var(--radius);padding:1px 8px;color:var(--muted)}
+.badges{display:flex;gap:4px;flex-wrap:wrap}.badge{font-size:var(--fs-4);border:1px solid var(--line2);border-radius:var(--r-3);padding:0 6px;color:var(--muted)}.badge.you{color:var(--you);border-color:var(--you)}.badge.agent{color:var(--accent)}
+.pill{font-size:var(--fs-4);border-radius:var(--r-3);padding:1px 7px;background:var(--line2)}.pill.green{background:var(--green-soft);color:var(--green-ink);border:1px solid var(--green-line)}.pill.red{background:var(--red-soft);color:var(--red-ink);border:1px solid var(--red-line)}.pill.skipped{color:var(--muted)}
+.chips{flex-wrap:wrap;margin:6px 0 10px}.chip{font-size:var(--fs-6);border:1px solid var(--line2);border-radius:var(--r-3);padding:1px 8px;color:var(--muted)}
 .lane{padding:4px 0;display:flex;gap:8px;align-items:center}
 table.runs{width:100%;border-collapse:collapse}table.runs td,table.runs th{text-align:left;padding:6px;border-bottom:1px solid var(--line)}
 dialog{background:var(--card);color:var(--text);border:1px solid var(--line2);border-radius:var(--radius);padding:14px;width:min(560px,90vw)}dialog::backdrop{background:#0008}

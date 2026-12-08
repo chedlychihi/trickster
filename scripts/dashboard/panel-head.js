@@ -6,7 +6,7 @@ const { idPill, prLink, chip, inlineForm } = require("./ui");
 const { stepper } = require("./lifecycle");
 const { roleTone, tagColour } = require("./roles");
 const { stalled, kindLabel } = require("./board-card");
-const { HINTS } = require("./lanes");
+const { HINTS } = require("./board-cols");
 const { dayLabel, checkOf } = require("./html");
 const { linked } = require("./panel-log");
 

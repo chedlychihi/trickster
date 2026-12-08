@@ -1,7 +1,6 @@
-// The Board's head part (docs/specs/board-redesign.md "Board", board-redesign-part2.md "Stage counts"): seven equal labelled stage cells
-// "Inbox 5 · Next 57 · …" (a cell filters the board with ?stage=, Inbox opens the drawer, a zero cell is dimmed, Your look and Merge
-// carry the owner mark), then the filter row: All / Mine / Codex, the set filters as chips with "+ Filter", the Display menu
-// (Flat or By main story, kept per viewer by board-keys.js), the Hand-off and the Plan. The counts are never filtered.
+// The stage counts strip of the pages beside the Board ("Inbox 5 · Todo 57 · …": a cell filters with ?stage=, Inbox opens
+// the drawer, a zero cell is dimmed, Look and Merge carry the owner mark), and the Board's filter row: All / Mine / Codex,
+// the set filters as chips with "+ Filter", the Hand-off and the Plan. The counts are never filtered.
 // Tests: test/board-redesign.test.js.
 const { esc } = require("./html");
 const { menu } = require("./ui");
@@ -30,7 +29,7 @@ function stageCounts(state, columns, where) {
     ...columns.map((stage) => ({ id: stage.id, label: stage.label, n: state.list.items.filter((item) => item.level !== "main" && where(item) === stage.id).length }))];
 }
 
-/** Seven equal labelled cells "Next 58" (#355): a zero one dimmed, Your look and Merge with a count marked for the owner */
+/** Equal labelled cells "Todo 58" (#355): a zero one dimmed, Look and Merge with a count marked for the owner */
 function stageCells(stages, query) {
   const legend = stages.map((one) => {
     const body = `${stageGlyph(one.id)}<span>${esc(one.label)}</span><b>${one.n}</b>`, flags = `${one.n ? "" : " data-zero"}${one.n && ["look", "merge"].includes(one.id) ? " data-you" : ""}`;
@@ -52,13 +51,11 @@ function filterRow(state, query) {
   const milestones = [...new Set(items.map((item) => item.milestone).filter(Boolean))].sort();
   const add = `<details class="menu add" data-add-filter><summary>+ Filter <kbd>F</kbd></summary><nav data-main-filter>${mains.map((one) => link("main", one.id, `#${one.id} ${esc(one.title)} <span class="muted">${openFor(state.list, one.id).length} open</span>`)).join("")}${link("main", "none", `No main story <span class="muted">${items.filter((one) => one.level !== "main" && !mainOf(one, items) && !["done", "inbox", "hold"].includes(one.stage)).length}</span>`)}</nav>`
     + `${milestones.length ? `<nav data-milestone-filter>${milestones.map((name) => link("milestone", name, `Milestone ${esc(name)}`)).join("")}</nav>` : ""}</details>`;
-  const grouped = query.group === "main";
-  const display = menu({ summary: "☰ Display", data: { "data-display": "" }, body: `<nav><label><input type="radio" name="group" value="flat"${grouped ? "" : " checked"}> Flat</label><label><input type="radio" name="group" value="main"${grouped ? " checked" : ""}> By main story</label></nav>` });
   const session = state.session || {};
-  return `<div class="filter-row" data-filters>${who}${chips}${add}<span class="grow"></span><span class="muted">${grouped ? "By main story" : "Flat"} · ${items.filter((one) => one.level !== "main" && !["done", "inbox", "hold"].includes(one.stage)).length} open</span>${display}${menu({ summary: "Hand-off", data: { "data-session": "" }, body: `<p>${esc(session.text || "No hand-off yet")}</p>` })}${menu({ summary: "Plan", data: { "data-plan": "" }, body: planHtml(state) })}</div>`;
+  return `<div class="filter-row" data-filters>${who}${chips}${add}<span class="grow"></span><span class="muted">${items.filter((one) => one.level !== "main" && !["done", "inbox", "hold"].includes(one.stage)).length} open</span>${menu({ summary: "Hand-off", data: { "data-session": "" }, body: `<p>${esc(session.text || "No hand-off yet")}</p>` })}${menu({ summary: "Plan", data: { "data-plan": "" }, body: planHtml(state) })}</div>`;
 }
 
-/** The head part: the stage cells (the filter row is its own part, under the In flight band) */
+/** The stage cells (the filter row is its own part, under the Board's In flight band) */
 function headContent(state, columns, query, where) {
   return stageCells(stageCounts(state, columns, where), query);
 }

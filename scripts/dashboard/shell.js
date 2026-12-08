@@ -78,7 +78,7 @@ function shell({ title, active, body, registry, state, token, user, version = ""
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(tab)} · trickster</title>${SHEETS.map((name) => `<link rel="stylesheet" href="/assets/${name}">`).join("")}<style data-theme>${rootCss(state?.config.dashboard?.theme)}</style></head>
 <body data-token="${esc(token)}" data-version="${esc(version)}" data-boot="${esc(boot)}"><div id="app"><aside class="side"><div class="brand"><i></i>trickster</div>${active === "/" && state ? `<div class="goal-rail" data-goal-rail><nav class="rail-nav" data-rail-nav>${nav}</nav>${goalRailPart(state, registry)}</div>` : nav}</aside>
 <main class="main">${topBar(state, title, state ? needsYou(state.list.items, state.prs, state) : [], state ? ownerLine(state.config, user) : "")}
-<div class="reconnect" data-reconnect hidden>Connection lost: reconnecting…</div>${problems}${body.includes('data-part="head"') || active === "/changes" ? "" : boardHead(state, registry, {}, active === "/checks")}<div id="view">${body}</div></main></div>
+<div class="reconnect" data-reconnect hidden>Connection lost: reconnecting…</div>${problems}${body.includes('data-part="head"') || active === "/changes" ? "" : boardHead(state, registry)}<div id="view">${body}</div></main></div>
 <dialog class="palette" data-palette aria-label="Search or jump"><input data-palette-input placeholder="Story or page…" aria-label="Search"><nav data-palette-list>${jumps(pages, open)}</nav></dialog>
 ${ideaDialog()}
 ${dialog({ title: "Keyboard shortcuts", data: { "data-shortcuts": "" }, body: SHORTCUTS.map((line) => `<p>${esc(line)}</p>`).join("") })}
