@@ -67,6 +67,8 @@ Part 2b, rows in `test/unit/affected-check.test.js` and `test/unit/import-map.te
 12. A2 f: a path joined or resolved from `__dirname` gives its file or folder edge from the file's folder.
 13. A2 e: a nested non-literal `require(a(b(c)))` marks the file `opaque`.
 14. A2 a: `index.js` is resolved before a `.cjs` or `.mjs` beside the folder.
+15. G2: `check --light --no-post` on the GitHub route runs the affected files, saves nothing and posts nothing.
+16. P5: a checkout config that names another base branch on the GitHub route narrows nothing.
 
 Part 3, `test/gates-read-profile-ship.test.js` (lane ship):
 

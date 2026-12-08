@@ -3,6 +3,7 @@
 const { baseGate } = require("./context");
 const { linkedStory } = require("./story");
 const { profileAt } = require("../lib/profile");
+const { loadBaseConfig } = require("../lib/config-base");
 
 /** `profile: strict (forced: scripts/hooks/x.js) · local affected · CI linux, windows · review risky` */
 const lineOf = ({ name, why, knobs }) =>
@@ -12,7 +13,8 @@ const lineOf = ({ name, why, knobs }) =>
  * `github`: the base's route (an unread base is not GitHub, so nothing is narrowed) */
 function printAt(ctx, { base, story: id, files }) {
   let config = null, list = null;
-  try { config = baseGate(ctx.root, base, { timeout: 5000 }).config; } catch { config = null; /* unread base: strict from the code's defaults */ }
+  // no base given (check): its name comes from the base loader, never the checkout's config, which could point at a GitHub-route branch
+  try { config = baseGate(ctx.root, base || loadBaseConfig(ctx.root).branches.base, { timeout: 5000 }).config; } catch { config = null; /* unread base: strict from the code's defaults */ }
   try { list = files(); } catch { list = null; /* unread diff: strict */ }
   const { story } = linkedStory(ctx.root, ctx.config, { id, branch: ctx.branch });
   const profile = profileAt(ctx, { config, story, files: list });

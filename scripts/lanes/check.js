@@ -91,7 +91,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
   try {
     const base = opts.base || ctx.config.branches.base;
     let files = opts.lane || opts.all ? [] : changedFiles(ctx.root, base);
-    const profile = opts.light && !opts.shown ? require("../ship/profile-gate").printAt(ctx, { base, story: opts.story, files: () => files }) : null; // #677 P9 (ship prints its own)
+    const profile = opts.light && !opts.shown ? require("../ship/profile-gate").printAt(ctx, { base: opts.base, story: opts.story, files: () => files }) : null; // #677 P9 (ship prints its own)
     const configLanes = configChanges(ctx.root, base, ctx.config);
     const plan = checkPlan(ctx.config, files, { ...opts, configLanes });
     const unapproved = unapprovedLanes(ctx, { ...opts, plan });
