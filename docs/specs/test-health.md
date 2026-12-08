@@ -88,4 +88,4 @@ link, huge or broken XML, test names carrying text or secrets into a story.
 ## Status
 
 09-12: Q&A done (health first; report and file a story; flaky from red then green; audit on demand and offered; Node
-and JUnit). Spec review: 5 findings folded in (values 9 to 12). Next: tests first for part A. Nothing merges before release 0.1.4.
+and JUnit). Spec review: 5 findings folded in (values 9 to 12). Part A tests first: 9c28352d. Nothing merges before release 0.1.4.
