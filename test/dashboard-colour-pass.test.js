@@ -65,10 +65,10 @@ async function boardWhen(dashboard, ready, ms = 20000) {
   }
 }
 
-test("kind chip (1): the Board card's kind chip is muted; the kind tokens stay in rootCss and TOKENS; no #b4bac4 in board.css", { timeout: 120000 }, async (t) => {
+test("kind chip (1): the Board card's kind icon is never toned; the kind tokens stay in rootCss and TOKENS; no #b4bac4 in board.css", { timeout: 120000 }, async (t) => {
   const page = await get(await serve(t, board3(t).main));
   for (const [id, label] of [[4, "feature"], [7, "fix"], [9, "docs"], [12, "chore"]]) {
-    const found = /<span(?=[^>]*data-kind-chip)(?=[^>]*data-tone="muted")[^>]*saria-label="([^"]*)"/.exec(card(page, id));
+    const found = /<span\b(?=[^>]*\bdata-kind-chip\b)(?![^>]*data-tone)[^>]*\saria-label="([^"]*)"/.exec(card(page, id));
     assert.equal(found?.[1], label, `#${id}`);
   }
   const { TOKENS } = lib("dashboard", "tokens.js");

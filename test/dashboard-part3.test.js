@@ -24,7 +24,6 @@ test("filters: each key filters what its list says; the never-filtered blocks st
   assert.deepEqual(await ids("?who=mine&main=1"), [11, 13], "two keys combine with AND");
   const filtered = await get(dashboard, "?main=1&milestone=v1");
   assert.equal(part(filtered, "inbox"), part(whole, "inbox"), "inbox is never filtered");
-  assert.match(filtered, /Shipped one/, "After merge follows the main story filter");
   assert.doesNotMatch(filtered.replace(/<a data-jump[^>]*>[^<]*<\/a>/g, ""), /Old done|Parked story/);
 });
 

@@ -66,7 +66,7 @@ function checkChip(item, context) {
 }
 const KIND_ICONS = { feature: "spark", fix: "wrench", docs: "file" };
 /** A footer mark: the icon alone, its word as the title and the accessible name */
-const mark = (hook, word, name, red) => `<span ${hook} data-icon="${name}" data-tone="${red ? "red" : "muted"}" role="img" aria-label="${esc(word)}" title="${esc(word)}">${icon(name, 14, true)}</span>`;
+const mark = (hook, word, name, red) => `<span ${hook} data-icon="${name}" role="img"${red ? ' data-tone="red"' : ""} aria-label="${esc(word)}" title="${esc(word)}">${icon(name, 14, true)}</span>`;
 /** The card's bottom: the agent and PR or check chips (a parked date), left out when none; then one line with the kind and
  * route icons, the changed mark (board-keys.js shows it) and the time */
 function statusLine(item, context) {
@@ -106,7 +106,7 @@ function drawCard(item, context, { needs = false } = {}) {
   if (context.cards.has(key)) return context.cards.get(key);
   const { items } = context.state.list, warning = stalled(item, context), details = String(item.details || "").trim();
   const html = `<a class="story story-card ${kindClass(item.kind)}${needs ? " needs-you" : ""}${warning ? " stalled" : ""}" data-story="${item.id}" href="/story/${item.id}" data-card data-updated="${esc(item.updatedAt)}"${warning ? ` title="${warning}"` : ""}>`
-    + `<span data-card-top><button type="button" data-copy-id aria-label="Copy #${item.id} and its title">${idPill({ id: item.id, stage: item.stage, shape: "round", sprite: true })}</button>${parentChip(item, items)}</span>`
+    + `<span data-card-top><button data-copy-id title="Copy">${idPill({ id: item.id, stage: item.stage, shape: "round", sprite: true })}</button>${parentChip(item, items)}</span>`
     + `<b class="card-title" title="${esc(item.title)}">${esc(partName(item, items) || item.title)}</b>`
     + `${details ? `<span class="card-desc" data-card-desc title="${esc(details)}">${esc(details)}</span>` : ""}`
     + `${subsBar(item, items)}${statusLine(item, context)}${peekBody(item)}</a>`;

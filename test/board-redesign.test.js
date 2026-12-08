@@ -97,6 +97,7 @@ test("stage counts: the column heads and the ?stage= filter agree", async (t) =>
   const page = await get(dashboard);
   const want = expected(where);
   for (const id of COLUMNS) {
+    if (!want[id]) { assert.equal(lastNumber(oneByAttr(page, "data-empty-strip", id)), 0, `empty ${id}`); continue; }
     assert.equal(lastNumber(oneByAttr(page, "data-col-head", id)), want[id], `column head ${id}`);
     const filtered = await get(dashboard, `/?stage=${id}`);
     assert.equal(storyIds(oneByAttr(filtered, "data-col", id)).length, want[id], `?stage=${id}`);

@@ -28,7 +28,7 @@ test("card labels: the kind as stored with its icon, one muted look; the main st
   const chips = [4, 7, 9, 12, 13, part].map((id) => kindChipOf(cardOf(page, id)));
   assert.deepEqual(chips.map((one) => attr(one, "aria-label")), ["feature", "fix", "docs", "chore", "screens", "other"]);
   assert.deepEqual(chips.map((one) => attr(one, "data-icon")), ["spark", "wrench", "file", "dots", "dots", "dots"]);
-  assert.deepEqual([...new Set(chips.map((one) => attr(one, "data-tone")))], ["muted"]);
+  assert.deepEqual([...new Set(chips.map((one) => attr(one, "data-tone")))], [null]);
   const label = oneByAttr(cardOf(page, child), "data-main-label");
   assert.equal(text(label), `#${main} Dashboard parity`);
   assert.equal(attr(label, "title"), "B. Dashboard parity");

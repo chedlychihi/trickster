@@ -31,7 +31,7 @@ test("events: hello first with version and boot, matching the page's body; a pin
   await reader.waitFor((one) => one.pings >= 1);
 });
 
-test("events: a move names both columns and the head in one changed; a title edit names its card only", async (t) => {
+test("events: a move names both columns and the stage counts in one changed; a title edit names its card only", async (t) => {
   const where = fixture(t);
   const dashboard = await serve(t, where.main);
   const reader = await stream(t, dashboard);
@@ -42,7 +42,7 @@ test("events: a move names both columns and the head in one changed; a title edi
   await until(() => dashboard.ticks.n >= seen + 5); // five more ticks and still one changed
   assert.equal(changes(reader).length, 1, "one changed for one move");
   assert.ok(changes(reader)[0].data.version);
-  for (const part of ["col-todo", "col-building", "head"]) assert.ok(changes(reader)[0].data.parts.includes(part), part);
+  for (const part of ["col-todo", "col-building", "head-bare"]) assert.ok(changes(reader)[0].data.parts.includes(part), part);
   edit(where, 1, { title: "Cart total, renamed" });
   await reader.waitFor((one) => changes(one).length >= 2);
   assert.deepEqual(changes(reader)[1].data.parts, ["card-1"]);
