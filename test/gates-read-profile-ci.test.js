@@ -19,7 +19,7 @@ const { FORMAT } = require("../scripts/lib/config");
 
 const [LINUX, WINDOWS] = NAMES;
 const HOOK = "scripts/hooks/x.js", CODE = "module.exports = 1;\n";
-const slow = { timeout: 300000 };
+const SLOW = 300000; // each journey's limit, written at every call: the audit reads it there
 const LINUX_ONLY = { ...GITHUB, requiredChecks: [LINUX] };
 const KEY = "(strict: prGate.profiles.strict.ci.required)";
 const ENDS = /\(strict: prGate\.profiles\.strict\.ci\.required\)$/m;
@@ -40,43 +40,43 @@ function approve(p) {
   return p;
 }
 
-test("strict waits for both runs and merges when both are green", slow, (t) => {
+test("strict waits for both runs and merges when both are green", { timeout: SLOW }, (t) => {
   const p = strict(t, { checks: [run(LINUX), run(WINDOWS, "pending")], on: (n, tools) => { if (n === 2) tools.green(); } });
   merged(p, p.merge());
   assert.equal(p.waits(), 2);
 });
 
-test("strict refuses a red second run, naming the key: forced by the diff, or the project's default", slow, async (t) => {
+test("strict refuses a red second run, naming the key: forced by the diff, or the project's default", { timeout: SLOW }, async (t) => {
   const red = /check \(windows-latest\) fail/;
-  await t.test("forced", slow, (t) => {
+  await t.test("forced", { timeout: SLOW }, (t) => {
     const p = strict(t, { checks: redWindows() }), result = p.merge();
     refused(p, result, red);
     assert.match(p.say(result), ENDS);
   });
-  await t.test("the default, no risky file", slow, (t) => {
+  await t.test("the default, no risky file", { timeout: SLOW }, (t) => {
     const p = hosted(t, { prGate: { ...LINUX_ONLY, profiles: { default: "strict" } }, checks: redWindows() }), result = p.merge();
     refused(p, result, red);
     assert.match(p.say(result), ENDS);
   });
 });
 
-test("strict refuses a second run that never starts, naming the key", slow, (t) => {
+test("strict refuses a second run that never starts, naming the key", { timeout: SLOW }, (t) => {
   const p = strict(t, { checks: [run(LINUX)] }), result = p.merge();
   refused(p, result, /no CI run started for check \(windows-latest\)/);
   assert.match(p.say(result), ENDS);
 });
 
-test("strict ends the wait for the second run at ciWaitMinutes", slow, (t) => {
+test("strict ends the wait for the second run at ciWaitMinutes", { timeout: SLOW }, (t) => {
   const p = strict(t, { checks: [run(LINUX), run(WINDOWS, "pending")] });
   refused(p, p.merge(), /CI still running after 3 min/);
 });
 
-test("standard merges with the second run red (guard)", slow, (t) => {
+test("standard merges with the second run red (guard)", { timeout: SLOW }, (t) => {
   const p = hosted(t, { prGate: LINUX_ONLY, checks: redWindows() });
   merged(p, p.merge());
 });
 
-test("a fallback PR that stores one system merges with the second run red (guard)", slow, (t) => {
+test("a fallback PR that stores one system merges with the second run red (guard)", { timeout: SLOW }, (t) => {
   const p = hosted(t, { prGate: LINUX_ONLY, checks: redWindows() });
   const raw = read(path.join(p.wt, "trickster.config.json"));
   raw.prGate.profiles = { strict: { ci: { required: ["linux"] } } };
@@ -87,12 +87,12 @@ test("a fallback PR that stores one system merges with the second run red (guard
   assert.ok(p.ran().length > 0, "the local gate judged it");
 });
 
-test("an empty strict.ci.required waits for the base's list only (guard)", slow, (t) => {
+test("an empty strict.ci.required waits for the base's list only (guard)", { timeout: SLOW }, (t) => {
   const p = strict(t, { prGate: stored([]), checks: redWindows() });
   merged(p, p.merge());
 });
 
-test("dev channel: strict refuses a Version commit whose second run is red", slow, (t) => {
+test("dev channel: strict refuses a Version commit whose second run is red", { timeout: SLOW }, (t) => {
   const p = train(t, [{ files: { [HOOK]: CODE } }], { dev: true, prGate: LINUX_ONLY, base: flowFiles() });
   savedPin(p.main);
   Object.assign(p.env, publicEnv());
@@ -115,7 +115,7 @@ require(${JSON.stringify(path.join(ROOT, "test", "helpers", "fake-gh.js"))});
   assert.deepEqual(p.states(), { 1: "OPEN" });
 });
 
-test("local train: a strict member merges with the second run red, as C1 is the GitHub route's (guard)", slow, (t) => {
+test("local train: a strict member merges with the second run red, as C1 is the GitHub route's (guard)", { timeout: SLOW }, (t) => {
   const p = approve(train(t, [{ files: { [HOOK]: CODE } }], { prGate: { requiredChecks: [LINUX] } }));
   put(p.dir, "github.json.checks", JSON.stringify({ 1: redWindows() }));
   const result = p.train();
@@ -125,7 +125,7 @@ test("local train: a strict member merges with the second run red, as C1 is the 
 
 const githubTrain = (t, prs) => gtrain(t, prs, { prGate: LINUX_ONLY });
 
-test("GitHub train: a strict member's train PR is refused on a red second run, naming the key", slow, (t) => {
+test("GitHub train: a strict member's train PR is refused on a red second run, naming the key", { timeout: SLOW }, (t) => {
   const p = approve(githubTrain(t, [{ files: { [HOOK]: CODE, "A/ci-winred": "x\n" } }]));
   const result = p.train();
   assert.equal(p.mergeCalls().length, 0, say(result));
@@ -134,14 +134,14 @@ test("GitHub train: a strict member's train PR is refused on a red second run, n
   gone(p);
 });
 
-test("GitHub train: with no strict member a red second run merges (guard)", slow, (t) => {
+test("GitHub train: with no strict member a red second run merges (guard)", { timeout: SLOW }, (t) => {
   const p = githubTrain(t, [{ files: { "A/ci-winred": "x\n" } }]);
   const result = p.train();
   assert.equal(result.status, 0, say(result));
   assert.deepEqual(mergedFacts(p), [1]);
 });
 
-test("GitHub train: a split half without the strict member requires the base's list only", slow, (t) => {
+test("GitHub train: a split half without the strict member requires the base's list only", { timeout: SLOW }, (t) => {
   const p = approve(githubTrain(t, [{ files: { [HOOK]: CODE } }, { files: { "A/ci-winred": "x\n" } }]));
   const result = p.train();
   assert.equal(result.status, 0, say(result));
@@ -149,7 +149,7 @@ test("GitHub train: a split half without the strict member requires the base's l
   assert.deepEqual(mergedFacts(p), [1, 2]);
 });
 
-test("GitHub train: the second run turning red after the wait stops a strict train before its merge", slow, (t) => {
+test("GitHub train: the second run turning red after the wait stops a strict train before its merge", { timeout: SLOW }, (t) => {
   const p = approve(githubTrain(t, [{ files: { [HOOK]: CODE } }]));
   const result = p.train([], { FAKE_GH_AFTER_REREAD: "checks:winred" });
   assert.equal(result.status, 1, say(result));
@@ -157,7 +157,7 @@ test("GitHub train: the second run turning red after the wait stops a strict tra
   assert.ok(needs(result).some((line) => line.includes(WINDOWS)), say(result));
 });
 
-test("GitHub train: the merged proof of a strict train asks for the second run too", slow, (t) => {
+test("GitHub train: the merged proof of a strict train asks for the second run too", { timeout: SLOW }, (t) => {
   const p = approve(githubTrain(t, [{ files: { [HOOK]: CODE } }]));
   const result = p.train([], { FAKE_GH_AFTER_MERGE: "checks:winred" });
   assert.equal(result.status, 1, say(result));
@@ -165,10 +165,10 @@ test("GitHub train: the merged proof of a strict train asks for the second run t
   assert.deepEqual(mergedFacts(p), []);
 });
 
-test("update notes a stored strict.ci.required with fewer systems than runs, once, and leaves the config alone", slow, async (t) => {
+test("update notes a stored strict.ci.required with fewer systems than runs, once, and leaves the config alone", { timeout: SLOW }, async (t) => {
   const src = sourceRepo(t);
   const cases = { "fewer than runs": [["linux"], 1], "equal to runs": [["linux", "windows"], 0] };
-  for (const [name, [required, times]] of Object.entries(cases)) await t.test(name, slow, (t) => {
+  for (const [name, [required, times]] of Object.entries(cases)) await t.test(name, { timeout: SLOW }, (t) => {
     const p = project(t, { config: minimalConfig({ ...DEV_CHANNEL, version: FORMAT, trickster: DEV_CHANNEL.channel ? "dev" : PIN,
       branches: { base: "main" }, prGate: { profiles: { strict: { ci: { required } } } } }) });
     const file = path.join(p.wt, "trickster.config.json"), before = fs.readFileSync(file, "utf8");
