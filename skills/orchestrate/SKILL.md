@@ -13,8 +13,8 @@ file of this folder is read only at the step that names it (`trickster rule skil
 
 Silent steps first, said only when one needs you: skill `sync` (this clone on the latest base branch; on the dev channel its
 `trickster update --latest` moves the clone to the newest dev tag without asking), `trickster doctor` (fix any problem it names;
-say the mode only when it is not Normal), and `trickster dashboard --ensure` (none running starts one, never in Away; say its one
-address line). Then `trickster story orchestrate`: print the saved hand-off or checkpoint (after a compact, the one the PreCompact
+say the mode only when it is not Normal), and `trickster dashboard --ensure` (none running starts one, even in Away; Away keeps a
+running one at any SHA; say its one address or reason line). Then `trickster story orchestrate`: print the saved hand-off or checkpoint (after a compact, the one the PreCompact
 hook saved) in at most 12 lines with the batch line and what needs you. Ask **one** question (question tool, at most 3 options):
 "Continue the batch, start a new batch, or look at the Inbox?", then go on the answer (`list.md`, the sweep; `plan.md`). Issue intake and the noted
 rules wait for Batch done (`batch.md`); an idea during a batch goes to the Inbox at once, its 14 days start at Batch done.
