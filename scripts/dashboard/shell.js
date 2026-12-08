@@ -2,7 +2,7 @@
 // line for each extension that did not load), the head (the page's title, the project, its owner and whether this
 // clone is the owner's, + Idea, the Ctrl K palette) and the page itself. The start token rides on <body> for the page's
 // own buttons (client.js sends it on every POST). Tests: test/phase6-dashboard.test.js.
-const { esc, icon, part } = require("./html");
+const { esc, icon, iconSprite, part } = require("./html");
 const { rootCss } = require("./tokens");
 const { isOwner } = require("../lib/workflow-mode");
 const { boardHead, goalRailPart, needsYou } = require("./board");
@@ -82,7 +82,7 @@ function shell({ title, active, body, registry, state, token, user, version = ""
 <dialog class="palette" data-palette aria-label="Search or jump"><input data-palette-input placeholder="Story or page…" aria-label="Search"><nav data-palette-list>${jumps(pages, open)}</nav></dialog>
 ${ideaDialog()}
 ${dialog({ title: "Keyboard shortcuts", data: { "data-shortcuts": "" }, body: SHORTCUTS.map((line) => `<p>${esc(line)}</p>`).join("") })}
-<div id="toast-host" role="status" aria-live="polite"></div><script src="/assets/live.js"></script><script src="/assets/client.js"></script><script src="/assets/board-keys.js"></script><script src="/assets/board-actions.js"></script><script src="/assets/board-drawer.js"></script><script src="/assets/board-peek.js"></script><script src="/assets/panel.js"></script><script src="/assets/panel-edit.js"></script></body></html>`;
+${iconSprite()}<div id="toast-host" role="status" aria-live="polite"></div><script src="/assets/live.js"></script><script src="/assets/client.js"></script><script src="/assets/board-keys.js"></script><script src="/assets/board-actions.js"></script><script src="/assets/board-drawer.js"></script><script src="/assets/board-peek.js"></script><script src="/assets/panel.js"></script><script src="/assets/panel-edit.js"></script></body></html>`;
 }
 
 module.exports = { shell, navCounts, CORE, MORE, SHEETS };

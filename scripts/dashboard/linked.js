@@ -6,22 +6,13 @@ const { esc } = require("./html");
 const { stageGlyph } = require("./stages");
 const { laneDot, minutes } = require("./run-rows");
 const { parentChip } = require("./board-card");
-const { prLink, inlineForm, stageGraph } = require("./ui");
+const { shownOf, isDone, barOf, progressOf } = require("./sub-bar");
+const { prLink, inlineForm } = require("./ui");
 const { githubRepo } = require("./prs");
 const { checkOf } = require("./html");
 const { childrenOf, groupStage } = require("../story/links");
 const { active } = require("../story/mains");
 
-const HIDDEN = ["moved", "duplicate", "wont-do"];
-/** The children a bar, a count and a column read: not queued in the Inbox, not resolved moved, duplicate or wont-do */
-const shownOf = (children) => children.filter((child) => child.stage !== "inbox" && !HIDDEN.includes(child.resolution?.kind));
-const isDone = (child) => child.stage === "done" || child.resolution?.kind === "done";
-
-const barOf = (children) => stageGraph({ look: "bar", stages: shownOf(children).map((child) => ({ id: child.stage, title: `#${child.id} ${child.title} · ${child.stage}` })) });
-function progressOf(children) {
-  const shown = shownOf(children);
-  return { done: shown.filter(isDone).length, total: shown.length };
-}
 /** A main story at Done keeps no lane unless ?main names it */
 const mainLaneShown = (main, query = {}) => main.stage !== "done" || query.main === String(main.id);
 /** The Flat main card's column: its shown children's group stage (tests in Spec's column); hold, done or none: null */

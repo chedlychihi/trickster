@@ -3,7 +3,7 @@
 // on the server, so the browser never builds HTML from story text. Tests: test/phase6-dashboard.test.js.
 const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ESCAPES[char]);
-const { stageMark } = require("./stages");
+const { stageMark, glyphSymbols } = require("./stages");
 
 const PATHS = {
   board: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18M15 3v18"/>',
@@ -50,14 +50,23 @@ const PATHS = {
   checked: '<rect width="18" height="18" x="3" y="3" rx="3"/><path d="m8 12 3 3 5-6"/>',
   moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
   stopc: '<circle cx="12" cy="12" r="10"/><path d="M8 12h8"/>',
+  risk: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+  agent: '<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/>',
+  wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+  dots: '<path d="M5 12h.01M12 12h.01M19 12h.01"/>',
   bulb: '<path d="M12 3a6 6 0 0 0-3 11.25V16.5h6v-2.25A6 6 0 0 0 12 3zM9.75 20.25h4.5"/>',
 };
 const ICON_NAMES = Object.freeze(Object.keys(PATHS));
-/** An inline line icon; an unknown name draws an empty box */
-function icon(name, size = 16) {
+const LINE = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+// The icons a Board card repeats: drawn once in the page (iconSprite), each card points at it, so the first page stays small
+const SPRITED = Object.freeze(["agent", "pr", "check", "x", "clock", "stop", "risk", "route", "spark", "wrench", "file", "dots"]);
+const iconSprite = () => `<svg data-icon-sprite width="0" height="0" style="position:absolute" aria-hidden="true">${SPRITED.map((name) => `<symbol id="ico-${name}" ${LINE}>${PATHS[name]}</symbol>`).join("")}${glyphSymbols()}</svg>`;
+/** A line icon, inline or (`sprite`) pointing at the page's one drawing of it; an unknown name draws an empty box */
+function icon(name, size = 16, sprite = false) {
   const px = typeof size === "number" && Number.isFinite(size) && size >= 8 && size <= 64 ? size : 16;
   const drawing = typeof name === "string" && Object.hasOwn(PATHS, name) ? PATHS[name] : "";
-  return `<svg class="ico" width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${drawing}</svg>`;
+  return sprite && SPRITED.includes(name) ? `<svg class="ico" width="${px}" height="${px}" aria-hidden="true"><use href="#ico-${name}"/></svg>`
+    : `<svg class="ico" width="${px}" height="${px}" ${LINE} aria-hidden="true">${drawing}</svg>`;
 }
 
 // Each stage's colour (the Board's columns, the stepper, the pipeline); an extension stage takes the extension colour
@@ -104,4 +113,4 @@ const { shortTitle } = require("../story/text"); // moved to story/text.js (#698
 
 const part = (id, body) => `<div data-part="${esc(id)}">${body}</div>`;
 
-module.exports = { esc, icon, ICON_NAMES, colourOf, ago, sinceAttrs, took, day, pad, dayLabel, laneTime, checkOf, githubPrUrl, plural, shortTitle, briefOf, part };
+module.exports = { esc, icon, iconSprite, ICON_NAMES, colourOf, ago, sinceAttrs, took, day, pad, dayLabel, laneTime, checkOf, githubPrUrl, plural, shortTitle, briefOf, part };
