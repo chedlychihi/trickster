@@ -92,6 +92,7 @@
   const closePanel = () => { setPanel(null); history.pushState(null, "", "/"); };
   document.addEventListener("click", async (event) => {
     if (event.button || event.ctrlKey || event.metaKey || event.shiftKey) return; // a new tab keeps its link
+    if (event.target.closest("[data-dialog-close]")) { event.target.closest("dialog").close(); return; }
     if (event.target.closest("[data-panel-close]")) { event.preventDefault(); closePanel(); return; }
     const card = event.target.closest("a.story[data-story]");
     if (!card) return;

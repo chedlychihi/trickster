@@ -3,7 +3,7 @@ const { esc, part } = require("./html");
 const { stageGlyph } = require("./stages");
 const { mainsOf, href } = require("./filters");
 const { inFlight, capOf } = require("../story/mains");
-const { pill, chip, button } = require("./ui");
+const { pill, chip, button, inlineForm } = require("./ui");
 function inboxOf(state) {
   const all = state.list.items.filter((one) => one.stage === "inbox" && one.level !== "main");
   const rows = all.filter((one) => !(one.snoozeUntil && Date.parse(one.snoozeUntil) > state.now) && !(one.snoozeOn && (() => {
@@ -24,11 +24,13 @@ function mainOptions(state, selected = null) {
 function triageForms(item, state) {
   const mains = mainOptions(state);
   const tomorrow = new Date(state.now + 86400000).toISOString().slice(0, 10);
-  const fields = { accept: `<label>Under main story <select name="main"><option value="">Choose</option>${mains}</select></label><label>or as a step on # <input name="story" type="number" min="1" placeholder="story id"></label>`,
-    duplicate: '<label>Duplicate of # <input name="to" type="number" min="1" required></label>',
-    decline: '<label>Reason <input name="reason" maxlength="200" required></label>',
-    snooze: `<label>Until <input name="until" type="date" min="${tomorrow}"></label><label>or Until # <input name="on" type="number" min="1"></label>` };
-  return Object.entries(fields).map(([exit, body]) => `<form class="inline-box row" data-triage-form="${item.id}" data-exit="${exit}" data-expect="${esc(item.updatedAt)}" hidden>${body}<span class="grow"></span><button class="primary">${exit === "duplicate" ? "Merge" : exit[0].toUpperCase() + exit.slice(1)}</button><button type="button" data-inline-cancel>Cancel</button></form>`).join("");
+  const number = (name, label, extra) => ({ label, name, type: "number", min: 1, ...extra });
+  const fields = { accept: [{ label: "Under main story", name: "main", type: "select", options: [["", "Choose"]], optionsHtml: mains }, number("story", "or as a step on #", { placeholder: "story id" })],
+    duplicate: [number("to", "Duplicate of #", { required: true })],
+    decline: [{ label: "Reason", name: "reason", maxlength: 200, required: true }],
+    snooze: [{ label: "Until", name: "until", type: "date", min: tomorrow }, number("on", "or Until #")] };
+  return Object.entries(fields).map(([exit, list]) => inlineForm({ fields: list, hidden: true, hint: "Ctrl Enter", data: { "data-triage-form": item.id, "data-exit": exit, "data-expect": item.updatedAt },
+    submit: { label: exit === "duplicate" ? "Merge" : exit[0].toUpperCase() + exit.slice(1) }, cancel: { label: "Cancel", data: { "data-inline-cancel": "" } } })).join("");
 }
 const inboxHead = ({ n, staleN, snoozed }) => `<div class="row"><h2>${stageGlyph("inbox")} Inbox · ${n}${staleN ? ` ${pill({ text: `${staleN} stale`, status: "amber" })}` : ""}</h2><span class="grow"></span>${snoozed ? `<span class="faint">${snoozed} snoozed</span>` : ""}</div>`;
 /** The first page's Inbox: counts and an empty container; the rows come when the drawer opens (assets/live.js loadPart, /api/part/inbox) */
