@@ -164,7 +164,7 @@ parts file.
 **Docs amended**: `docs/specs/check-profiles.md` value 9 (1a), value 4 and "One source per key" (1b);
 `docs/specs/required-ci-run.md` A9 (1b); `docs/checks.md` (1a, 1b, 2b).
 **Old tests**: `test/work-router.test.js` (the list, 1a); `test/check-profiles-effective.test.js` (expiry read
-from `stories.json`, 1a); `test/check-profiles-config.test.js` (the `strict` default, 1b);
+from `stories.json`, 1a); `test/check-profiles-config.test.js`, `check-profiles-migration.test.js` (the `strict` default, 1b);
 `test/ci-route-merge.test.js` "ship on github: ... no lane run, no status" (true under `quick` only, part 3).
 **Lanes**: lib, story, ship, merge, unit (the fallback: `scripts/lanes/**` has no lane), docs. A new test file
 joins its lane's `command` and `files` in the same commit; that edits `trickster.config.json`, so each part's PR is
@@ -252,3 +252,6 @@ confirm. Nothing built. Next: part 1a's failing tests. Open: Q1, Q2.
 07-12: part 1a tests first: commit "Tests first: #677 part 1a, the gates read the profile (failing)" (the first commit after the spec); next: part 1a code.
 
 07-12: part 1a built (profileAt, riskyHit, the profile: line, merge and the train read the diff and ask the security review under strict, expiry on the merged fact, twelve gate paths risky). Next: part 1b (waits for #699, R1). Open: Q1, Q2.
+
+08-12: part 1b tests first: `test/gates-read-profile-ci.test.js` and rows in `test/check-profiles-config.test.js`
+(commit "Tests first: #677 part 1b (failing)"); Q1 decided as written (both systems). Next: part 1b's code.
