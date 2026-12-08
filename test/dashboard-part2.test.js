@@ -103,7 +103,7 @@ test("events: the 21st stream is 503", async (t) => {
 // `col-<stage>` are the Board's, and a part answers with the page's query
 // rewritten for #342 (docs/specs/board-redesign.md): the Needs you strip is the header's needs-you popover (top-needs),
 // Running now is the In flight band (inflight)
-const IDS = ["head", "inflight", "inbox", "board-cols", "first-use", "done", "after-merge", "nav-counts", "top-live", "top-needs"];
+const IDS = ["head", "inflight", "board-cols", "first-use", "done", "after-merge", "nav-counts", "top-live", "top-needs"];
 const FLAT = ["card-1", "card-3", "col-todo", "col-building"];
 
 test("parts: each id answers the same outerHTML as that element of the full page", async (t) => {
@@ -114,7 +114,7 @@ test("parts: each id answers the same outerHTML as that element of the full page
     const answer = await ask(dashboard, `/api/part/${id}`);
     assert.equal(answer.status, 200, id);
     assert.ok(partOf(board, id), `the Board has data-part="${id}"`);
-    if (id === "inbox" || id === "done") assert.match(partOf(board, id), /^<div data-part="[a-z]+" data-lazy=/, `${id}: the page holds the counts, the part the rows (#659)`);
+    if (id === "done") assert.match(partOf(board, id), /^<div data-part="[a-z]+" data-lazy=/, `${id}: the page holds the counts, the part the rows (#659)`);
     else assert.equal(answer.body, partOf(board, id), id);
   }
   const flat = (await ask(dashboard, "/?group=off")).body;

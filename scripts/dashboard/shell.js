@@ -60,7 +60,7 @@ function navCounts(state, registry, active = "/") {
   return part("nav-counts", `${links(main)}${links(more)}`);
 }
 
-const SHORTCUTS = ["j / k · Next / previous card", "h / l · Previous / next column", "Enter · Open card", "a · Answer", "p · Set main story", "? · Shortcuts", "1–5 · Board, To-do list, Codex inbox, Checks, Runs", "Ctrl K / · Search", "N · New idea", "Esc · Close"];
+const SHORTCUTS = ["j / k · Next / previous card", "h / l · Previous / next column", "i · Inbox column", "1 2 3 H · Triage the open Inbox story", "Enter · Open card", "a · Answer", "p · Set main story", "? · Shortcuts", "1–5 · Board, To-do list, Codex inbox, Checks, Runs", "Ctrl K / · Search", "N · New idea", "Esc · Close"];
 const ideaDialog = () => dialog({ title: "New idea", data: { "data-idea": "" }, formData: { "data-idea-dialog": "" },
   body: '<label><span data-vh>Your idea</span><textarea name="text" rows="5" required placeholder="What should change? The first line is the title."></textarea></label><p class="faint">It goes to the Inbox. Ctrl Enter adds, Esc closes.</p>',
   buttons: `${button({ label: "Cancel", data: { "data-idea-cancel": "" } })}<kbd>Ctrl Enter</kbd>${button({ label: "Add idea", kind: "primary", type: "submit", keys: "Control+Enter" })}` });
@@ -82,7 +82,7 @@ function shell({ title, active, body, registry, state, token, user, version = ""
 <dialog class="palette" data-palette aria-label="Search or jump"><input data-palette-input placeholder="Story or page…" aria-label="Search"><nav data-palette-list>${jumps(pages, open)}</nav></dialog>
 ${ideaDialog()}
 ${dialog({ title: "Keyboard shortcuts", data: { "data-shortcuts": "" }, body: SHORTCUTS.map((line) => `<p>${esc(line)}</p>`).join("") })}
-${iconSprite()}<div id="toast-host" role="status" aria-live="polite"></div><script src="/assets/live.js"></script><script src="/assets/client.js"></script><script src="/assets/board-keys.js"></script><script src="/assets/board-actions.js"></script><script src="/assets/board-drawer.js"></script><script src="/assets/board-peek.js"></script><script src="/assets/panel.js"></script><script src="/assets/panel-edit.js"></script></body></html>`;
+${iconSprite()}<div id="toast-host" role="status" aria-live="polite"></div><script src="/assets/live.js"></script><script src="/assets/client.js"></script><script src="/assets/board-keys.js"></script><script src="/assets/board-actions.js"></script><script src="/assets/board-peek.js"></script><script src="/assets/panel.js"></script><script src="/assets/panel-edit.js"></script></body></html>`;
 }
 
 module.exports = { shell, navCounts, CORE, MORE, SHEETS };

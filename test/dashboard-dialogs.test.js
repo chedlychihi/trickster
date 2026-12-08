@@ -117,7 +117,7 @@ test("Ctrl Enter submits the note, step, stage move and answer forms", SLOW, asy
 });
 
 test("Ctrl Enter submits the Decline form and the triage still moves the story", SLOW, async (t) => {
-  const env = await boardWith(t, "/api/part/inbox");
+  const env = await boardWith(t, "/story/22");
   const form = env.body.querySelector('[data-triage-form][data-exit="decline"]');
   env.body.querySelector('[data-triage="decline"]').click();
   assert.equal(form.hidden, false);

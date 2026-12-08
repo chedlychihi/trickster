@@ -20,7 +20,6 @@
 .stage-cells .legend-item{display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;border:1px solid var(--line2);border-radius:var(--r-7);background:var(--panel);color:var(--text);font-size:var(--fs-8);min-width:0}
 .stage-cells .legend-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stage-cells .legend-item b{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}
 .stage-cells .legend-item[data-zero],.stage-cells .legend-item[data-zero] b{color:var(--muted);opacity:.7}.stage-cells .legend-item[data-you]{border-color:var(--you-line);background:var(--you-soft)}.stage-cells .legend-item[data-you] b{color:var(--you)}
-.legend-item[data-legend=inbox]{text-decoration:none}
 /* Next: the goal path head, the others below it */
 .goal-path-head{display:flex;align-items:center;gap:6px;font-size:var(--fs-4);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:2px 0}.goal-path-head .count{background:var(--line2);border-radius:var(--r-3);padding:0 7px}
 /* cards: the dashed no-main chip, the PR row with its state pill, the foot */
