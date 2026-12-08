@@ -99,7 +99,7 @@ Each is updated in the same PR as the part that changes it.
   - The amber "over limit" pill uses the existing `dashboard.wip.todo` (default 20; lanes.js:17 draws the same
     limit). There is no new key.
   - Empty stages fold into one end rail with their counts; a story arriving unfolds its column.
-- Cards (rich, Spec to Merge):
+- Cards (rich, Spec to Merge; on the Board replaced by #483, the Next rows too: `dashboard-plan.md` "Board (part 2)"; the To-do list keeps these):
   - a stage-coloured left edge (never red);
   - chips, in this order, wrapping, never cut, on every card of every column (Next rows too): the agent chip while an
     agent runs on the story (a running Codex job on its branch shows "codex"); the kind (Feature accent, Docs its token,

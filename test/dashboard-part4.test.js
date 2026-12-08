@@ -114,8 +114,6 @@ test("7. Steps: 2/3, resolved steps without a box and their trail, done by, the 
   assert.match(text(row(2)), new RegExp(`done by you · ${ddmm(where.item(PANEL).steps[1].doneAt)}`));
   assert.match(text(row(5)), /more/, "details folded under more");
   assert.match(steps, /<input\b[^>]*placeholder="Add a step"[^>]*>/);
-  const card = (await ask(dashboard, `/api/part/card-${PANEL}`)).body;
-  assert.match(text(card), /☑ 2\/3/, "the board card counts steps as the panel does: wont-do and parked steps left out (#222 review, owner 28-11)");
   assert.match(steps, /maxlength="2000"/);
   where.patch(BARE, { steps: Array.from({ length: 10 }, (_, i) => ({ id: i + 1, text: `Step ${i + 1}`, done: false })), nextStep: 11 });
   const full = section(await panelFor(dashboard, BARE), "<section\\b[^>]*data-steps");

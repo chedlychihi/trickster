@@ -79,6 +79,8 @@ server-side.
 
 ### Board cards and columns (part 3, #74; linked stories #222)
 
+Since #483 the Board's card is `dashboard-plan.md` "One card per story": the chips, bars, badges, covers and lines below that it drops are in the story panel or In flight.
+
 | Feature | Original dashboard file:lines | Trickster today | Story | Port notes |
 |---|---|---|---|---|
 | Stage-coloured id pill with stage glyph | board-page.js:31-32; dashboard-colours.js:5-14; look.css:5 | done board-card.js:49; stages.js:2-15 | n/a | |

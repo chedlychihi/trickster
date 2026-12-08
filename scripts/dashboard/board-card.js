@@ -14,9 +14,10 @@ const { noTick } = require("../story/steps");
 const { childrenOf } = require("../story/links");
 const { githubRepo } = require("./prs");
 const { partName } = require("./board-truth");
-function cardContext(state, { components = true } = {}) {
+const { shownOf, barOf, progressOf } = require("./sub-bar");
+function cardContext(state) {
   const repo = githubRepo(state.root || require("node:path").dirname(state.store.dir));
-  return { state, repo, components, estimates: new Map(), cards: new Map() };
+  return { state, repo, estimates: new Map(), cards: new Map() };
 }
 function stalled(item, context) {
   if (["inbox", "todo", "done", "hold"].includes(item.stage)) return null;
@@ -67,7 +68,7 @@ const KIND_ICONS = { feature: "spark", fix: "wrench", docs: "file" };
 /** The bottom line: agent, PR or check, parked date, route, kind, the changed mark (board-keys.js shows it), the time */
 function statusLine(item, context) {
   const { state } = context, role = agentOf(item, state), route = item.route?.path;
-  return `<span data-card-status>${role ? chip({ text: role, tone: roleTone(role, state), icon: "bot", data: { "data-agent-chip": "" } }) : ""}${checkChip(item, context)}`
+  return `<span data-card-status>${role ? chip({ text: role, tone: roleTone(role, state), icon: "agent", data: { "data-agent-chip": "" } }) : ""}${checkChip(item, context)}`
     + `${item.resolution?.kind === "parked" ? chip({ text: `Parked until ${item.resolution.until}`, tone: "amber", icon: "clock" }) : ""}`
     + `${["tiny", "normal", "risky"].includes(route) ? chip({ text: route, tone: route === "risky" ? "red" : "muted", icon: route === "risky" ? "shield" : "route", data: { "data-route-chip": "" } }) : ""}`
     + `${item.kind ? chip({ text: item.kind, tone: "muted", icon: Object.hasOwn(KIND_ICONS, item.kind) ? KIND_ICONS[item.kind] : "dots", data: { "data-kind-chip": "" } }) : ""}`
@@ -77,7 +78,6 @@ function statusLine(item, context) {
 const SEGMENTS = 12;
 /** One segment per sub-story in its stage's colour, then done/total; counted as the panel's Sub-stories (linked.js) */
 function subsBar(item, items) {
-  const { shownOf, barOf, progressOf } = require("./linked"); // linked.js requires this file
   const shown = shownOf(childrenOf(items, item.id).filter((one) => one.id !== item.id));
   if (!shown.length) return "";
   const { done, total } = progressOf(shown);
@@ -96,11 +96,10 @@ function peekBody(item, { covered = false } = {}) {
 }
 /** `flat`: name the main story (dropped inside its lane); `needs`: the story waits on the owner (its left edge) */
 function drawCard(item, context, { flat = false, needs = false } = {}) {
-  if (context.components === false) return require("./list-card").drawListCard(item, context); // it requires this file
   const key = `${item.id}:${flat}:${needs}`;
   if (context.cards.has(key)) return context.cards.get(key);
   const { items } = context.state.list, warning = stalled(item, context), details = String(item.details || "").trim();
-  const html = `<a class="story story-card${needs ? " needs-you" : ""}${warning ? " stalled" : ""}" data-card data-story="${item.id}" href="/story/${item.id}" data-updated="${esc(item.updatedAt)}"${warning ? ` title="${warning}"` : ""}>`
+  const html = `<a class="story story-card${needs ? " needs-you" : ""}${warning ? " stalled" : ""}" data-story="${item.id}" href="/story/${item.id}" data-card data-updated="${esc(item.updatedAt)}"${warning ? ` title="${warning}"` : ""}>`
     + `<span data-card-top>${idPill({ id: item.id, stage: item.stage, shape: "round" })}${flat ? parentChip(item, items) : ""}</span>`
     + `<b class="card-title" title="${esc(item.title)}">${esc(partName(item, items) || item.title)}</b>`
     + `${details ? `<span class="card-desc" data-card-desc title="${esc(details)}">${esc(details)}</span>` : ""}`

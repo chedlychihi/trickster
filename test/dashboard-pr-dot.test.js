@@ -75,13 +75,11 @@ test("the card and the panel draw a PR's dot with the same data-status and title
   }
 });
 
-test("the card's check dots are dots (data-ui) with the lane's status and name; its changed marker is a dot too", async (t) => {
+test("a card with a PR draws no lane dots; its changed marker is a dot", { timeout: 120000 }, async (t) => {
   const dashboard = await serve(t, prBoard(t).main);
   const card = cardOf(await boardWhen(dashboard), 6);
   const own = byAttr(card, "data-ui", "pr-link").reduce((html, link) => html.replace(link, ""), card);
-  const lanes = dotOf(own).filter((dot) => dot.title !== "Changed since you last looked");
-  assert.deepEqual(lanes, [{ status: "green", title: "unit" }, { status: "green", title: "docs" }, { status: "skipped", title: "e2e" }]);
-  assert.ok(dotOf(own).some((dot) => dot.title === "Changed since you last looked"), "the changed dot is a dot");
+  assert.deepEqual(dotOf(own).map((dot) => dot.title), ["Changed since you last looked"]);
 });
 
 test("the card's id and the panel head's id are round id pills of the story's stage", async (t) => {
