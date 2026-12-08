@@ -59,7 +59,7 @@ function boardParts(state, registry, search = state.query) {
   const active = selected.filter((item) => columns.some((stage) => where(item) === stage.id) && (!col || where(item) === col));
   const context = cardContext(state);
   const grouped = query.group === "main";
-  const draw = (item, flat = !grouped) => card(item, context, { flat, needs: needIds.has(item.id), merge: where(item) === "merge" });
+  const draw = (item, flat = !grouped) => card(item, context, { flat, needs: needIds.has(item.id) });
   const inLane = (item) => grouped && columns.some((stage) => where(item) === stage.id);
   const parts = Object.fromEntries(state.list.items.filter((item) => item.level !== "main").map((item) => [`card-${item.id}`, draw(item, !inLane(item))])), members = {};
   const flat = flatBoard(state, columns, active, where, (item) => parts[`card-${item.id}`]);
