@@ -24,6 +24,7 @@ const { analyse } = require("./analyse");
 const { prepareSettings, SETTINGS, ALLOW } = require("./plugin-settings");
 const { resolve } = require("../lib/overrides");
 const { playbooks } = require("../lib/playbooks");
+const { isRelease } = require("../lib/dev-version");
 
 const VERSION = require("../../package.json").version;
 const REFERENCES = "docs/references/*"; // reference pictures: docs/references/<name>/ (screen targets), never committed
@@ -146,14 +147,17 @@ function shapeProblems(answers) {
 
 /** Writes everything from the confirmed answers; 0, or 1 with nothing written */
 function apply(root, answers, { out = console.log, err = (line) => process.stderr.write(`${line}\n`), locked = false } = {}) {
-  let top, saveSettings, config;
+  let top, saveSettings, config, devChannel;
   try {
     top = topOf(root);
     const configFile = path.join(top, CONFIG_FILE);
     const current = fs.existsSync(configFile) ? readJson(configFile, {}, { warn: () => {} }) || {} : {};
-    saveSettings = prepareSettings(top, VERSION, current.channel, answers?.extras?.allow === true ? ALLOW : []);
+    // #762: `update` refuses a dev version without the dev channel, so a config holding none gets it
+    devChannel = current.channel === undefined && !isRelease(VERSION);
+    const channelled = devChannel ? { ...current, channel: "dev" } : current;
+    saveSettings = prepareSettings(top, VERSION, channelled.channel, answers?.extras?.allow === true ? ALLOW : []);
     const problems = shapeProblems(answers);
-    if (!problems.length) { config = configOf(answers, current); problems.push(...validateConfig(config)); }
+    if (!problems.length) { config = configOf(answers, channelled); problems.push(...validateConfig(config)); }
     if (problems.length) throw new Error(`nothing written: ${problems.join("; ")}`);
     // Share update's clone lock on github only; re-read all inputs after acquiring it.
     if (config.prGate?.ci === "github" && !locked) return withLock(path.join(trustDir(top), "update"),
@@ -171,6 +175,7 @@ function apply(root, answers, { out = console.log, err = (line) => process.stder
   if (gitignore(top, REFERENCES, REFERENCES_PROBE)) out(`Added ${REFERENCES}/ to .gitignore`);
   writeJson(path.join(top, CONFIG_FILE), config);
   out(`Wrote ${CONFIG_FILE}: commit it and ${SETTINGS} in a PR`);
+  if (devChannel) out(`${CONFIG_FILE}: "channel": "dev" written, because the plugin ${VERSION} is a dev version`);
   for (const line of ciLines(config)) out(line);
   if (workflowBlock(top, config)) out("Added the ## Workflow block to CLAUDE.md");
   const letter = setCloneId(stateDir(top, { config: withDefaults(config) }), answers.project.clone || "a");
