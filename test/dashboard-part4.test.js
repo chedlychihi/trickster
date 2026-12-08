@@ -67,10 +67,11 @@ test("4. Stepper: every configured stage with the extension in place, done / now
   const { dashboard, panel } = await opened(t);
   const stepper = first(panel, "<ol\\b[^>]*data-stepper", "ol");
   const cells = elements(stepper, "<li\\b", "li");
-  assert.deepEqual(cells.map((cell) => attr(cell, "data-step")), ["inbox", "spec", "tests", "building", "checks", "look", "merge", "ext-sign-off", "done"]);
-  assert.deepEqual(cells.map((cell) => attr(cell, "data-state")), ["done", "done", "done", "now", "todo", "todo", "todo", "todo", "todo"]);
-  assert.match(text(cells[3]), /now/);
-  assert.match(text(cells[2]), /\d+ d/, "a done stage shows the time it took");
+  assert.deepEqual(cells.map((cell) => attr(cell, "data-step")), ["inbox", "todo", "spec", "tests", "building", "checks", "look", "merge", "ext-sign-off", "done"]);
+  assert.deepEqual(cells.map((cell) => attr(cell, "data-state")), ["done", "done", "done", "done", "now", "todo", "todo", "todo", "todo", "todo"]);
+  assert.match(text(cells[4]), /\d\d:\d\d$/, "the current step shows when it was reached");
+  assert.match(text(cells[3]), /\d\d:\d\d$/, "a reached step shows its time");
+  assert.match(attr(cells[3], "title"), /took \d+ d/, "how long it took stays on hover");
   const held = await panelFor(dashboard, 15);
   assert.match(text(held), /On hold · since \d/);
   assert.doesNotMatch(first(held, "<ol\\b[^>]*data-stepper", "ol"), /data-state="now"/);

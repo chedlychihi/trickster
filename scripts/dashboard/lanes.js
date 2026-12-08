@@ -1,7 +1,7 @@
 // Main story swimlanes (Group by main: a label column per lane, board-redesign-part2.md) and column heads share the same column grid and filtered counts.
 const { esc, part, plural } = require("./html");
 const { stageGlyph } = require("./stages");
-const { idPill, chip } = require("./ui");
+const { idPill, chip, gridOf } = require("./ui");
 const { mainsOf, mainOf, href } = require("./filters");
 const { inFlight, capOf } = require("../story/mains");
 const { mainLaneShown } = require("./linked");
@@ -10,7 +10,8 @@ const { partsOf, trackHtml, needsMarker } = require("./goal");
 const HINTS = { todo: "Waiting for its spec, in your order.", spec: "Spec agreed; its failing tests are being written.", building: "Code being written against the tests.",
   checks: "Built; under review and its checks.", look: "Waiting for you to look at what changed.", merge: "Approved; waiting for its merge." };
 function columnHeads(state, query, columns, items, where) {
-  return part("colheads", `<div class="colheads"><div class="ch-lead">Main story · parts</div>${columns.map((stage) => {
+  const grid = gridOf(columns.map((stage) => items.some((item) => where(item) === stage.id)), { min: 170, slim: 34 });
+  return part("colheads", `<div class="colheads" data-grid="${grid}"><div class="ch-lead">Main story · parts</div>${columns.map((stage) => {
     const n = items.filter((item) => where(item) === stage.id).length, limit = state.config.dashboard.wip?.[stage.id];
     const hint = state.config.dashboard.stageHints?.[stage.id] || HINTS[stage.id] || stage.label;
     // An empty column folds narrow: glyph and count only, the label in title and aria-label (never vertical text);

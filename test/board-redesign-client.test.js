@@ -9,7 +9,7 @@
 //  - folds: a panel `[data-panel="<id>"]` has a head `button[data-fold]` whose `aria-expanded` is its state; the
 //    Display menu `[data-display]` has radios `input[name="group"]` (flat, main); both survive a reload (board-keys.js
 //    `read`/`save`).
-// The style sheets (look.css, board.css): reduced motion stops every animation, among them the running node's pulse
+// The style sheets (look.css, board.css): reduced motion stops every animation, among them the console's caret
 // and the console caret; "reconnecting" is never red; under 1100 px the stage tabs show.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -174,13 +174,12 @@ function media(sheet, condition) {
 }
 const rules = (sheet) => [...sheet.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({ selector: selector.trim(), body }));
 
-test("reduced motion: the running node's pulse and the console caret animate, and stop under prefers-reduced-motion", () => {
+test("reduced motion: the console caret animates, and stop under prefers-reduced-motion", () => {
   const sheet = css();
   const reduced = media(sheet, /prefers-reduced-motion:\s*reduce/).join("\n");
   const outside = rules(sheet.replace(/@media[^{]*prefers-reduced-motion[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, ""));
   const animated = outside.filter((rule) => /animation(-name)?\s*:\s*(?!none)/.test(rule.body)).map((rule) => rule.selector);
   assert.ok(animated.some((one) => /caret/.test(one)), `the caret animates: ${animated}`);
-  assert.ok(animated.some((one) => /data-node|node/.test(one)), `the running node pulses: ${animated}`);
   const stopped = rules(reduced).filter((rule) => /animation\s*:\s*none/.test(rule.body)).map((rule) => rule.selector).join(",");
   for (const selector of animated) assert.ok(stopped.includes("*") || selector.split(",").every((one) => stopped.includes(one.trim())), `stopped under reduced motion: ${selector}`);
 });

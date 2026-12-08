@@ -9,7 +9,7 @@ const { shownOf, isDone } = require("./linked");
 const { shortLabel, agentOf } = require("./board-card");
 const { partOf, prListed } = require("./board-truth");
 const { elapsed, heldByTrain } = require("./run-rows");
-const { idPill, row, raw } = require("./ui");
+const { idPill, row, raw, stageGraph } = require("./ui");
 
 const TEXT = { "fix-round": "fix round", merging: "merging", "waiting-merge": "waiting merge", "your-look": "your look", building: "building", hold: "on hold" };
 const WAITING = ["waiting-merge", "your-look"];
@@ -31,7 +31,8 @@ function partsOf(main, state, where) {
 }
 
 /** The track: one cell per part in part order, its title "#id title · stage" */
-const trackHtml = (parts) => `<span class="parts-track lane-bar" data-parts-track>${parts.map(({ item, state, tone }) => `<i class="stage-${esc(item.stage)}" data-part-state="${state}" data-tone="${tone}" title="${esc(`#${item.id} ${item.title} · ${item.stage}`)}"></i>`).join("")}</span>`;
+const trackHtml = (parts) => stageGraph({ look: "bar", data: { "data-parts-track": "" },
+  stages: parts.map(({ item, state, tone }) => ({ id: item.stage, tone, title: `#${item.id} ${item.title} · ${item.stage}`, data: { "data-part-state": state } })) });
 /** "N need you" for the parts that wait on the owner (never one an agent works on), "" at 0 */
 function needsMarker(parts) {
   const n = parts.filter((one) => WAITING.includes(one.state) && !one.agent).length;

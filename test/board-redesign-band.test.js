@@ -3,13 +3,10 @@
 //  - the band is `[data-inflight]`, drawn only while a run is live or an agent works; its `<summary>` (the folded line)
 //    holds the counts `[data-count="checks|agents"]` ("2 checks", "2 agents") and one `[data-run-summary]` per run naming it
 //    by its story (`#6`; a PR only while it is open for the run, #342 fix round);
-//  - the agents sit in `[data-agents]` after the graphs, one `[data-agent-row="<role>"]` each: role, #story, the short
+//  - the agents sit in `[data-agents]` after the check rows, one `[data-agent-row="<role>"]` each: role, #story, the short
 //    title, the last file or command cut to its file name, the time; there is no Stop (no agent stop action exists);
 //  - one row per run `[data-check-running="<id>"]` with elapsed and `usual` (run-rows.js usual()), `[data-stop]` and the
 //    stop box's `[data-stop-send]` (today's stop action, POST /api/checks/<id>/stop);
-//  - the graph's nodes `[data-node="<name>"]` in order, each `data-state` done | running | waiting | failed: a ship is
-//    sync, its lanes, PR; a train is sync, merge gate, merge, tag; a record's `steps` are `{ name, status, startedAt,
-//    seconds }` with the lanes' statuses (green, running, waiting, red);
 //  - the console `[data-console]`: the running (or first red) lane's `tail` (its last lines, as the lane worker writes
 //    them), 6 lines `[data-line]` newest last, the last with `data-caret`; "Full log" links `/runs/<id>#<lane>`.
 const test = require("node:test");
@@ -20,7 +17,6 @@ const { board3, serve, ask, post, byAttr, oneByAttr, attr, text, stamp, fakeChec
 
 const get = async (dashboard, route = "/") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
 const band = (page) => byAttr(page, "data-inflight")[0] || null;
-const nodes = (row) => byAttr(row, "data-node").map((one) => [attr(one, "data-node"), attr(one, "data-state")]);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function until(check, what, ms = 10000) {
   for (const end = Date.now() + ms; Date.now() < end; await sleep(50)) if (check()) return;
@@ -81,24 +77,6 @@ test("band: a ship whose lanes are done but whose PR step is pending is in fligh
   const inflight = band(await get(await serve(t, where.main)));
   assert.ok(inflight, "the band is drawn");
   assert.deepEqual(byAttr(inflight, "data-check-running").map((row) => attr(row, "data-check-running")), ["2600-pr"]);
-  assert.deepEqual(nodes(oneByAttr(inflight, "data-check-running", "2600-pr")).at(-1), ["PR", "running"]);
-});
-
-test("band: a ship's graph is sync, its lanes, PR; a train's is sync, merge gate, merge, tag; each node's state from its step or lane", async (t) => {
-  const where = board3(t, { withRuns: false });
-  const live = { pid: process.pid, at: stamp(4 * 60000) };
-  where.record("2300-ship", { ...live, kind: "ship", branch: "feature/a-6-search", pr: 31, story: 6,
-    steps: [{ name: "sync", status: "green", seconds: 4 }, { name: "PR", status: "waiting" }],
-    lanes: [{ name: "docs", status: "green", seconds: 20 }, { name: "unit", status: "running", startedAt: stamp(60000) }, { name: "e2e", status: "waiting" }] });
-  where.record("2400-train", { ...live, kind: "train", branch: "train · 2 PRs",
-    steps: [{ name: "sync", status: "green", seconds: 3 }, { name: "merge gate", status: "running", startedAt: stamp(60000) }, { name: "merge", status: "waiting" }, { name: "tag", status: "waiting" }],
-    lanes: [{ name: "merge gate", status: "running" }] });
-  const inflight = band(await get(await serve(t, where.main)));
-  assert.ok(inflight, "the band is drawn");
-  assert.deepEqual(nodes(oneByAttr(inflight, "data-check-running", "2300-ship")),
-    [["sync", "done"], ["docs", "done"], ["unit", "running"], ["e2e", "waiting"], ["PR", "waiting"]]);
-  assert.deepEqual(nodes(oneByAttr(inflight, "data-check-running", "2400-train")),
-    [["sync", "done"], ["merge gate", "running"], ["merge", "waiting"], ["tag", "waiting"]]);
 });
 
 test("band console: a path with spaces and non-ASCII folders shows its file name only, the text around it kept", () => {
@@ -147,9 +125,9 @@ test("band: running agents are one line each (role, #story, short title, last fi
   assert.match(text(oneByAttr(inflight, "data-count", "agents")), /^2 agents$/);
 });
 
-test("band: the agent table sits under the run graphs, and the folded line counts checks and agents", async (t) => {
+test("band: the agent table sits under the check rows, and the folded line counts checks and agents", async (t) => {
   const inflight = band(await get(await serve(t, board3(t).main)));
-  assert.ok(inflight.lastIndexOf("data-graph") < inflight.indexOf("data-agents"), "graphs first, then the agents");
+  assert.ok(inflight.lastIndexOf("data-check-running") < inflight.indexOf("data-agents"), "checks first, then the agents");
   const summary = /<summary\b[\s\S]*?<\/summary>/.exec(inflight)?.[0] || "";
   assert.equal(text(oneByAttr(summary, "data-count", "checks")), "2 checks");
   assert.equal(text(oneByAttr(summary, "data-count", "agents")), "2 agents");

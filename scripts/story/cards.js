@@ -216,9 +216,10 @@ function testsFirst(commits) {
  * {{handoff}} the files to write
  */
 function rules(who, { root, config, scratchpad } = {}) {
+  const goals = config.project?.goals ? `\nThe project's goals: ${config.project.goals}\n` : "";
   if (who === "codex") {
     const file = resolve(root, config, "skill", "codex/codex-prompt-rules");
-    return `The project: ${config.project?.brief || config.project?.name || "This project"}\nCodex clone root: ${(config.codex?.worktreeRoot || "<home>/codex-wt").replace(/\\/g, "/")}\n\n${lf(require("node:fs").readFileSync(file, "utf8")).trim()}`;
+    return `The project: ${config.project?.brief || config.project?.name || "This project"}${goals}\nCodex clone root: ${(config.codex?.worktreeRoot || "<home>/codex-wt").replace(/\\/g, "/")}\n\n${lf(require("node:fs").readFileSync(file, "utf8")).trim()}`;
   }
   const file = resolve(root, config, "skill", "orchestrate/job-card");
   const text = lf(require("node:fs").readFileSync(file, "utf8"));
@@ -227,7 +228,7 @@ function rules(who, { root, config, scratchpad } = {}) {
   const root_ = who === "codex" ? codexRoot : (scratchpad || "<scratchpad>").replace(/\\/g, "/");
   const wt = who === "either" ? "<worktree root>/<short-name>" : `${root_}/<short-name>`;
   const fill = {
-    "{{brief}}": config.project?.brief || `${config.project?.name || "This project"} (no project.brief in trickster.config.json)`,
+    "{{brief}}": (config.project?.brief || `${config.project?.name || "This project"} (no project.brief in trickster.config.json)`) + goals,
     "{{wt}}": wt,
     // a builder's PR body sits beside its hand-off (agents/builder.md names the same file)
     "{{prbody}}": who === "either" ? "<worktree root>/handoff/<id>-pr-body.md" : `${root_}/handoff/<id>-pr-body.md`,

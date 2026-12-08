@@ -21,8 +21,9 @@ const TOUR_OFFER = 'Then offer, once: "New here? Type tour for a 5-step tour of 
 const lower = (name) => String(name).trim().toLowerCase();
 
 /** { additionalContext, markSeen }: the lines for this session; markSeen: the name to record as seen (first session) */
-function sessionContext({ names = [], owner = "", seen = [], workflow = "", orchestrate = "", playbook = {}, missing = [], overrides = { active: [], refused: [] }, source = "" }) {
+function sessionContext({ names = [], owner = "", seen = [], workflow = "", orchestrate = "", playbook = {}, missing = [], overrides = { active: [], refused: [] }, source = "", goals = "" }) {
   const lines = [workflow, orchestrate].filter(Boolean);
+  if (goals) lines.push(`The project's goals: ${goals}`);
   let markSeen = null;
   const isOwner = Boolean(lower(owner)) && names.some((name) => lower(name) === lower(owner));
   // after a compact the session already had its first reply: no first-run or non-owner lines (docs/specs/session-checkpoint.md)
@@ -90,7 +91,7 @@ async function main() {
   try { workflow = fs.readFileSync(require("../lib/overrides").resolve(root, config, "rule", "workflow"), "utf8"); } catch { /* keep the rest of the welcome when the contract cannot be read */ }
   const missing = playbookStatus(root, config);
   const existing = Object.fromEntries(Object.entries(config.playbook).filter(([kind]) => !missing.some((one) => one.kind === kind)));
-  const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], workflow, orchestrate: [orchestrate, endedLine(root, config)].filter(Boolean).join("\n"), playbook: existing, missing, overrides, source: input.source });
+  const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], workflow, orchestrate: [orchestrate, endedLine(root, config)].filter(Boolean).join("\n"), playbook: existing, missing, overrides, source: input.source, goals: config.project.goals });
   if (markSeen) writeJson(seenFile, [...(Array.isArray(seen) ? seen : []), markSeen]);
   const systemMessage = checked.lines?.length ? checked.lines.join("\n") : null; // the user sees it; never Claude's context
   if (additionalContext || systemMessage) process.stdout.write(JSON.stringify({ ...(additionalContext ? { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext } } : {}), ...(systemMessage ? { systemMessage } : {}) }));
