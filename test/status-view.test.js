@@ -133,6 +133,19 @@ test("Not verified: an old view, an unreadable view, a spec budget that ran out,
   assert.equal(line(model([item(1)])), "Not verified: nothing; every source was read.");
 });
 
+test("a story whose spec read was cut reads not started and counts as unread, never `no spec`", { timeout: 60000 }, () => {
+  const specs = Object.assign(new Map([[1, { specs: [] }]]), { note: "spec budget ran out" });
+  const cut = model([item(1)], { specs });
+  assert.equal(cut.goal.steps[0].state.id, "not-started");
+  assert.match(cut.unverified.join("; "), /spec presence not read for 1 stories/);
+});
+
+test("spec presence is read for the To do stories of the batch, the tracks and a listed main story's parts", { timeout: 60000 }, () => {
+  const items = [item(1), item(2), item(3, { level: "main" }), item(4, { parent: 3 }), item(5), item(6, { stage: "doing" })];
+  const plan = { tracks: [{ id: "a", stories: [2, 3, 6], retiredAt: null }, { id: "b-r1", stories: [5], retiredAt: iso(NOW) }] };
+  assert.deepEqual(status().specStories({ items, batch: { ids: [1] } }, plan).map((one) => one.id), [1, 2, 3, 4]);
+});
+
 test("a batch with a dropped story and an id no longer in the list: the dropped one counts done, the missing one is skipped", T, () => {
   const items = [item(1, { stage: "done", closedBy: { by: "wont-do" }, resolution: { kind: "wont-do" } }), item(2)];
   const m = status().statusModel({ list: { items, next: 9, batch: { name: "B", goal: "G", ids: [1, 99, 2] } }, facts: [], view: view(), plan: {}, checks: [], now: NOW, specs: new Map() });

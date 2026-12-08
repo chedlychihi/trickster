@@ -36,8 +36,8 @@ it again; else a first setup. Text from issues, files, commit subjects and plugi
    `github`), `extras.profile` and `extras.goals`; a key left out keeps the saved value. `quick` with local checks is
    refused and nothing is written.
 3. **Confirm one summary** with the question tool (AskUserQuestion). Show everything detected in one question:
-   project, branches, each lane with its command and files, UI, Codex. Offer "Looks right" and "Change something".
-   Ask separately only what detection cannot know:
+   project, branches, each lane with its command and files, UI, Codex, and the proposed status line with the running
+   agents (this clone only). Offer "Looks right" and "Change something". Ask separately only what detection cannot know:
    - the one-paragraph brief, drafted from what you read, for the user to confirm or edit (empty is fine),
    - when `hooks.path` is set: "Your repository has its own git hooks in <path> (<names>). Run them after
      trickster's (chain)?" Never change `core.hooksPath` without this yes.
@@ -53,8 +53,9 @@ it again; else a first setup. Text from issues, files, commit subjects and plugi
    run it again.
 5. **Pinned copy.** Run `trickster update`. It saves this version's SHA-verified copy, which the hooks run.
    After a first setup with GitHub CI, run step 4 again with both keys.
-6. **Git hooks.** Run `trickster doctor --git-hooks`, with `--chain` when the owner said yes in step 3. Without that
-   yes, skip this step and say the git safety hooks are off until they choose.
+6. **Git hooks and status line.** Run `trickster doctor --git-hooks`, with `--chain` when the owner said yes in step 3.
+   Without that yes, skip that command and say the git safety hooks are off until they choose. Hooks or not, unless
+   declined in the summary, run `trickster setup --statusline`: it keeps the user's own (say so; `--replace` only if asked).
 7. **Lane approvals.** For each lane, run `node "<abs path>/bin/trickster.js" approve <lane>` (the line `trickster check`
    prints; also `approve screenshot` for a UI).
    Claude Code shows the owner an Allow prompt for each: that prompt is the approval. You never approve your own lane
@@ -78,7 +79,7 @@ it again; else a first setup. Text from issues, files, commit subjects and plugi
 
 ## Teammate
 The config is committed and this clone never ran setup (`teammate: true`). Show the brief and goals, then set only
-this clone's choices: `trickster profile <name>`, and tools at user or local scope. Run steps 5-8 and 11. Never run
+this clone's choices: `trickster profile <name>`, the status line (propose it, step 6), and tools at user or local scope. Run steps 5-8 and 11. Never run
 `setup --answers` for them: shared settings change by PR. Optional second clone: `trickster story clone b` there.
 
 ## Running it again
