@@ -128,3 +128,15 @@ test("a handed-back report without a Design fix is refused though the closing me
   const p = first(t);
   refusedAs(p, report(p, "APPROVED", "stale lock", { closing: FIX }));
 });
+
+test("a handed-back CHANGES without findings is refused though the closing message lists one (#755)", T, (t) => {
+  const p = rounding(t);
+  assert.equal(report(p, "CHANGES", null, { closing: "src/a.js:1 only said after the hand-back" }).status, 0);
+  assert.match(String(p.findings().at(-1)?.text), /at least one must-fix finding/);
+});
+
+test("a stray verdict line in the closing message of a handed-back report is no finding (#755)", T, (t) => {
+  const p = rounding(t);
+  assert.equal(report(p, "APPROVED", null, { closing: "verdict: APPROVED sha=abc1234\nReport handed back." }).status, 0);
+  assert.deepEqual(p.findings(), []);
+});
