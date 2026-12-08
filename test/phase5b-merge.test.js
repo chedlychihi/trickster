@@ -114,3 +114,91 @@ test("merge: a PR into a branch that is neither base nor live is refused; into t
   const run = p.run("merge", ["1"]);
   assert.equal(run.status, 0, run.stdout + run.stderr); assert.equal(read(p.file)[0].state, "MERGED");
 });
+
+// #797: Look OK is asked for a PR whose diff touches the base's ui.files; unset, empty or unread asks as before
+const LIMIT = { timeout: 300000 };
+/** A chore story on feature/x, ui.lookStep on, `files` as the base's ui.files */
+function lookProject(t, files = ["web/**"]) {
+  const p = shipping(t, { ui: { lookStep: true, files } });
+  p.store = require("../scripts/story/store").openStore(p.wt);
+  p.store.change((list) => require("../scripts/story/stories").addStory(list, { title: "A change", kind: "chore", branch: "feature/x" }));
+  return p;
+}
+/** The environment with a PATH that has no `trickster`, or only the one in `shim` before it */
+function pathEnv(env, shim) {
+  const { onPath } = require("../scripts/install/analyse");
+  const kept = Object.entries(env).filter(([key]) => key.toUpperCase() !== "PATH");
+  const dirs = String(env.PATH ?? env.Path).split(path.delimiter).filter((dir) => dir && !onPath("trickster", { PATH: dir, PATHEXT: env.PATHEXT }));
+  return { ...Object.fromEntries(kept), PATH: [...(shim ? [shim] : []), ...dirs].join(path.delimiter) };
+}
+
+test("merge: a PR that touches no ui.files path merges without a Look OK", LIMIT, (t) => {
+  const p = lookProject(t);
+  p.commit("A/input.txt", "two"); openPr(p);
+  const run = p.run("merge", ["1"]);
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.equal(read(p.file)[0].state, "MERGED");
+});
+
+test("merge: a PR with one ui.files path among others needs the owner's Look OK, an agent's is refused", LIMIT, (t) => {
+  const p = lookProject(t, ["web/**/*.{html,css}"]);
+  p.commit("A/input.txt", "two"); p.commit("web/page.css", "a {}\n"); openPr(p);
+  p.store.record({ story: "1", kind: "look-ok", by: "claude", data: { pr: 1 } });
+  refusedUnmerged(p, p.run("merge", ["1"]), /Look OK/);
+});
+
+test("merge: moving a screen file out of ui.files still needs the Look OK", LIMIT, (t) => {
+  const p = lookProject(t);
+  put(p.main, "web/page.html", "<p>the page</p>\n"); p.git("add", "-A"); p.git("commit", "-qm", "page"); p.git("push", "-q", "origin", "main");
+  gitIn(p.wt, "merge", "-q", "main");
+  fs.mkdirSync(path.join(p.wt, "A"), { recursive: true });
+  gitIn(p.wt, "mv", "web/page.html", "A/page.txt"); gitIn(p.wt, "commit", "-qm", "move"); openPr(p);
+  refusedUnmerged(p, p.run("merge", ["1"]), /Look OK/);
+});
+
+test("merge: a branch that narrows its own ui.files is still asked by the base's", LIMIT, (t) => {
+  const p = lookProject(t);
+  const own = read(path.join(p.wt, "trickster.config.json"));
+  put(p.wt, "trickster.config.json", JSON.stringify({ ...own, ui: { lookStep: true, files: ["none/**"] } }));
+  p.commit("web/page.html", "<p>new</p>\n"); openPr(p);
+  refusedUnmerged(p, p.run("merge", ["1"]), /Look OK/);
+});
+
+test("merge: an empty ui.files asks the Look OK as an unset one does", LIMIT, (t) => {
+  const p = lookProject(t, []);
+  p.commit("A/input.txt", "two"); openPr(p);
+  refusedUnmerged(p, p.run("merge", ["1"]), /Look OK/);
+});
+
+test("merge: a diff that cannot be read asks the Look OK", LIMIT, (t) => {
+  const p = lookProject(t);
+  p.commit("A/input.txt", "two"); openPr(p);
+  gitIn(p.dir, "--git-dir", p.remote, "update-ref", "-d", "refs/pull/1/head");
+  refusedUnmerged(p, p.run("merge", ["1"]), /Look OK/);
+});
+
+test("merge: with no shim on PATH the Look OK refusal names the command and how to get the shim", LIMIT, (t) => {
+  const p = lookProject(t);
+  p.commit("web/page.html", "<p>new</p>\n"); openPr(p);
+  const run = p.run("merge", ["1"], { env: pathEnv(p.env) });
+  refusedUnmerged(p, run, /trickster story fact 1 look-ok --by you/);
+  assert.match(run.stderr, /trickster setup --shim/);
+});
+
+test("merge: with a trickster on PATH the Look OK refusal does not send the owner to get a shim", LIMIT, (t) => {
+  const p = lookProject(t);
+  p.commit("web/page.html", "<p>new</p>\n"); openPr(p);
+  const shim = path.join(p.dir, "shim bin");
+  for (const name of ["trickster", "trickster.cmd"]) put(shim, name, "");
+  const run = p.run("merge", ["1"], { env: pathEnv(p.env, shim) });
+  refusedUnmerged(p, run, /trickster story fact 1 look-ok --by you/);
+  assert.doesNotMatch(run.stderr, /setup --shim/);
+});
+
+test("merge: for a story in Your look the refusal names the dashboard's Look OK button", LIMIT, (t) => {
+  const p = lookProject(t);
+  p.commit("web/page.html", "<p>new</p>\n"); openPr(p);
+  require("./helpers/stage-moves").legacyMove(p.store, 1, "look"); // Your look: the card with the button
+  assert.equal(p.store.read().items[0].stage, "look", "the dashboard shows its button on this card");
+  refusedUnmerged(p, p.run("merge", ["1"]), /dashboard/i);
+});

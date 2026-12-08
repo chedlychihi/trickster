@@ -26,6 +26,13 @@ test("ready: a PR without its approved fact, Look OK, green local status or test
   assert.deepEqual(p.merges().map((one) => one.head), [p.heads[0]]);
 });
 
+test("ready: with ui.files set, only the PR that touches a screen file waits for a Look OK (#797)", TIMEOUT, (t) => {
+  const p = train(t, [{}, { files: { "web/page.css": "a {}\n" } }], { ui: { lookStep: true, files: ["web/**"] } });
+  const run = p.train();
+  assert.equal(run.status, 0, say(run));
+  assert.deepEqual(p.states(), { 1: "MERGED", 2: "OPEN" });
+});
+
 test("build: a PR conflicting with an earlier one leaves with red naming it; the rest merge; no checkout touched", TIMEOUT, (t) => {
   const p = train(t, [{ files: { "A/input.txt": "one from PR 1\n" } }, {}, { files: { "A/input.txt": "one from PR 3\n" } }]);
   const before = { main: p.git("rev-parse", "HEAD"), mainStatus: p.git("status", "--porcelain"), wt: gitIn(p.wt, "rev-parse", "HEAD"), wtStatus: gitIn(p.wt, "status", "--porcelain") };
