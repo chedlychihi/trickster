@@ -13,7 +13,6 @@ const { train, say } = require("../helpers/merge-train");
 const { routeOf } = require("../helpers/review-hook");
 const { appendFact } = require("../../scripts/story/facts");
 
-const T = { timeout: 300000 };
 const lines = (text) => Array.from({ length: 20 }, (_, at) => `${text} ${at + 1}`).join("\n") + "\n";
 const SECTIONS = ["Problem", "Tests", "Spec values", "Don't touch", "Done", "You'd accept when"];
 /** story `id` saved on the risky route; its card declares its own file (two stories may not declare one) */
@@ -53,7 +52,7 @@ function carrying(t, { prs = 1, risky = [], files = {}, base = {} } = {}) {
   return p;
 }
 
-test("J1: a clean merge of main into an approved risky PR: the merge carries both approvals, says so, and the approved fact holds sha, from and files", T, (t) => {
+test("J1: a clean merge of main into an approved risky PR: the merge carries both approvals, says so, and the approved fact holds sha, from and files", { timeout: 300000 }, (t) => {
   const p = carrying(t, { risky: [1] });
   p.advance("B/base.txt", "base moved\n");
   const head = p.mergeIn();
@@ -69,7 +68,7 @@ test("J1: a clean merge of main into an approved risky PR: the merge carries bot
   assert.equal(fact.data.carried.files, 1);
 });
 
-test("J2: two merge-ins in a row, the first a docs-only change in main, carry", T, (t) => {
+test("J2: two merge-ins in a row, the first a docs-only change in main, carry", { timeout: 300000 }, (t) => {
   const p = carrying(t, { risky: [1] });
   p.advance("docs/note.md", "a docs only change\n");
   p.mergeIn();
@@ -81,7 +80,7 @@ test("J2: two merge-ins in a row, the first a docs-only change in main, carry", 
   assert.equal(p.carried()[0].data.sha, head);
 });
 
-test("J3: main changes a file the PR also changes (a clean merge): no carry, the refusal names 2d, nothing merges", T, (t) => {
+test("J3: main changes a file the PR also changes (a clean merge): no carry, the refusal names 2d, nothing merges", { timeout: 300000 }, (t) => {
   const p = carrying(t, { risky: [1], base: { "B/shared.txt": lines("line") }, files: { 1: { "B/shared.txt": lines("line").replace("line 1\n", "line 1 by the PR\n") } } });
   p.advance("B/shared.txt", lines("line").replace("line 20\n", "line 20 by main\n"));
   p.mergeIn();
@@ -93,7 +92,7 @@ test("J3: main changes a file the PR also changes (a clean merge): no carry, the
   assert.deepEqual(p.carried(), []);
 });
 
-test("J4: the merge train carries the card approval for a member whose branch merged main and is behind main again", T, (t) => {
+test("J4: the merge train carries the card approval for a member whose branch merged main and is behind main again", { timeout: 300000 }, (t) => {
   const p = carrying(t, {});
   p.advance("B/base.txt", "base moved\n");
   const head = p.mergeIn();
@@ -107,7 +106,7 @@ test("J4: the merge train carries the card approval for a member whose branch me
   assert.notEqual(p.carried()[0].data.sha, p.heads[0]);
 });
 
-test("R8: with the switch approvalCarry off the merge says so, carries nothing and refuses as today", T, (t) => {
+test("R8: with the switch approvalCarry off the merge says so, carries nothing and refuses as today", { timeout: 300000 }, (t) => {
   const p = carrying(t, { risky: [1] });
   put(p.trust, "switches.json", JSON.stringify({ approvalCarry: { value: "off", at: new Date().toISOString(), by: "owner" } }));
   p.advance("B/base.txt", "base moved\n");
@@ -121,7 +120,7 @@ test("R8: with the switch approvalCarry off the merge says so, carries nothing a
   assert.deepEqual(p.carried(), []);
 });
 
-test("R8: a carried approved fact stands for its own head only, never a third", T, (t) => {
+test("R8: a carried approved fact stands for its own head only, never a third", { timeout: 300000 }, (t) => {
   const p = carrying(t, { risky: [1] });
   p.advance("B/base.txt", "base moved\n");
   const head = p.mergeIn();
@@ -132,7 +131,7 @@ test("R8: a carried approved fact stands for its own head only, never a third", 
   assert.equal(stands(facts, "c".repeat(40)), false);
 });
 
-test("R10: a CHANGES from the security-reviewer at an intermediate merge-in head, then a further merge-in: no carry (2f)", T, (t) => {
+test("R10: a CHANGES from the security-reviewer at an intermediate merge-in head, then a further merge-in: no carry (2f)", { timeout: 300000 }, (t) => {
   const p = carrying(t, { risky: [1] });
   p.advance("B/base.txt", "base moved\n");
   const middle = p.mergeIn();
@@ -160,7 +159,7 @@ function closedDoor(t, shut) {
   assert.match(control.stdout, CARRIED);
 }
 
-test("R10: an open round-cap question on the story: no carry for it, the other PR carries", T, (t) => {
+test("R10: an open round-cap question on the story: no carry for it, the other PR carries", { timeout: 300000 }, (t) => {
   closedDoor(t, (p, sha) => {
     const done = require("../../scripts/story/store").openStore(p.main).change((list) => ({ status: 200, list: { ...list, items: list.items.map((item) => (item.id === 2
       ? require("../../scripts/story/round-cap").ask(item, { sha, findings: ["src/a.js:1 a problem"], fixRounds: 3, more: 0, now: Date.now() }) : item)) } }));
@@ -168,13 +167,13 @@ test("R10: an open round-cap question on the story: no carry for it, the other P
   });
 });
 
-test("R10: a Done story: no carry for it, the other PR carries", T, (t) => {
+test("R10: a Done story: no carry for it, the other PR carries", { timeout: 300000 }, (t) => {
   closedDoor(t, (p) => {
     assert.equal(require("../../scripts/story/store").openStore(p.main).record({ story: "2", kind: "merged", by: "trickster", data: { pr: 102 } }).status, 200);
   });
 });
 
-test("R11: a merge commit made with swapped parents (as another Update branch could) is not carried (2b)", T, (t) => {
+test("R11: a merge commit made with swapped parents (as another Update branch could) is not carried (2b)", { timeout: 300000 }, (t) => {
   const p = carrying(t, { risky: [1] });
   p.advance("B/base.txt", "base moved\n");
   gitIn(p.wt, "fetch", "-q", "origin"); gitIn(p.wt, "checkout", "-q", "feature/pr1");

@@ -142,18 +142,14 @@ Route: risky (a merge gate and the approval rule): needs the security-reviewer's
 Uncovered: a semantic conflict (main changes a helper a PR file calls; both merge clean, PR files unchanged) carries the
   approval; the lane proof and the required CI check catch it, the review does not (it did not before either: a reviewer
   read the PR's diff). Also uncovered: a reviewer who read a file in the context of main's old content.
-General form: a proof (a verdict, a green lane) is a statement about named inputs (the PR's paths; a lane's paths) in a
-  tree, and it carries to any tree where those inputs are byte-identical and the rest came from git's own automatic
-  merge. One reading of "inputs" (blob ids of a path set), two consumers (reviews, lanes).
-Wins: R2/R3 rows of the inventory. Part 1: a PR whose base moved after the review (6 of the last 6 merged PRs synced
-  main; #392 took 6 security rounds, #670/#672/#668 re-reviewed after each merge of another PR) needs no second review
-  round: about 1 security + 1 card round avoided per sync. Part 2: R3 (the gate's first run, 25-35 min on PR #255) and R2
-  hit for every lane whose inputs main left alone; R4 (about 25 min) hits for all lanes, the fallback lane included.
-  Order of magnitude: 2 of the 3-4 runs per PR on this PC (about 50-60 minutes, minus what #733 already takes).
-Cost: about +130/-0 in Part 1 (one module, one switch row, a few call sites); Part 2 net negative (about -150/+90).
-  A new trust path: the carry (git facts only). The proof file already exists in the trust folder.
-Changeability: the carry is one function behind one switch; Part 2 keeps the per-file cache and the reader API
-  (`proofFor`), so CI-written proofs or the import map (#612) can be added as another writer or a finer input set.
+General form: a proof (a verdict, a green lane) is a statement about named inputs in a tree; it carries to any tree
+  where those inputs are byte-identical and git's own automatic merge made the rest. Two consumers: reviews, lanes.
+Wins: Part 1: a PR whose base moved after review (6 of the last 6 merged PRs synced main) needs no second review
+  round, about 1 security + 1 card round per sync. Part 2: lane runs the merge left untouched are not repeated.
+Cost: about +130 lines in Part 1 (one module, one switch row, a few call sites); Part 2 net negative. A new trust
+  path: the carry, from git facts only.
+Changeability: the carry is one function behind one switch; Part 2 keeps the reader API (`proofFor`), so CI-written
+  proofs or the import map (#612) can be added later as another writer.
 
 **Metrics (owner's track criteria).** Goal: faster ship. Gain: re-review rounds avoided per PR (Part 1), CI minutes
 avoided per PR on this PC (Part 2). The first number to collect before building, from `facts.jsonl` and git of the last
