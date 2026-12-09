@@ -1,0 +1,1 @@
+Skill `assess`: the owner can ask for a part to be argued from both sides (a defender and a critic, each reading alone) or compared with another folder, and gets a report of the top 5 improvements to pick from. The main conversation may suggest it for a costly design choice or a repeating class of fix, never start it.
