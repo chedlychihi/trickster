@@ -1,10 +1,8 @@
 /* #355 Board tells the truth (docs/specs/board-redesign-part2.md; targets docs/pictures/342/truth/): the goal rail, labelled stage cells,
    strips, the goal path in Next, the card foot and state pill, the folded console, Group by main's label column. Checked by shots. */
 /* goal rail: the Board's sidebar */
-#app:has([data-goal-rail]){grid-template-columns:288px minmax(0,1fr)}
-.side:has(.goal-rail){position:sticky;top:0;height:100vh;overflow-y:auto;gap:10px;padding:12px 12px 24px}
 .goal-rail,.goal-rail [data-part=goal-rail]{display:flex;flex-direction:column;gap:10px;min-width:0}
-.rail-nav [data-part=nav-counts]{display:grid;grid-template-columns:1fr 1fr;gap:2px}.rail-nav .nav{min-height:30px;padding:4px 8px;font-size:var(--fs-8)}
+.side [data-part=nav-counts]{display:flex;flex-direction:column;gap:var(--s1)}
 .goal-block{display:flex;flex-direction:column;gap:6px;padding:10px 2px 2px;border-top:1px solid var(--line)}
 .goal-label{font-size:var(--fs-4);font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--text)}
 .goal-states{display:flex;gap:4px 12px;flex-wrap:wrap;font-size:var(--fs-4);color:var(--muted);margin:0}
@@ -37,7 +35,7 @@ details.console>summary b{color:var(--text)}.con-last{margin-left:auto;overflow:
 @media(max-width:1099px){
 #app:has([data-goal-rail]){grid-template-columns:minmax(0,1fr)}
 .side:has(.goal-rail){position:static;height:auto;overflow:visible;border-right:0;border-bottom:1px solid var(--line);flex-direction:column;align-items:stretch}
-.rail-nav [data-part=nav-counts]{display:flex;overflow-x:auto}.rail-nav .nav{flex:none;white-space:nowrap}
+.rail-nav [data-part=nav-counts]{display:flex;flex-direction:row;overflow-x:auto}.rail-nav .nav{flex:none;white-space:nowrap}
 .legend.stage-cells{display:flex;overflow-x:auto}.stage-cells .legend-item{flex:none;height:30px;padding:0 10px}
 }
 @media(max-width:1099px){.legend.stage-cells{flex-wrap:nowrap}}
