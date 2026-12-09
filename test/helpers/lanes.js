@@ -21,7 +21,7 @@ function fixture(t, extra = {}) {
     killIfOurs(pids, p.wt);
   });
   const lanes = ["A", "B"].map((name) => ({ name, command: command(`${name}.js`), files: [`${name}/**`], cache: true }));
-  const config = { branches: { base: "main" }, lanes, fallbackLane: "B", ...extra };
+  const config = { branches: { base: "main" }, lanes, fallbackLane: "B", check: { replayRedOnBase: false }, ...extra }; // #837: these tests pin a red lane staying red
   p = project(t, { config: minimalConfig(config) });
   p.state = path.join(p.main, config.state?.dir || ".trickster");
   // Approvals and the lane cache live in git's common dir, a path no branch can choose or commit to.
