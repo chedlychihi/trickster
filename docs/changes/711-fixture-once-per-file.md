@@ -1,0 +1,1 @@
+Git fixtures once per test file (#711): `projectTemplate` and `templateSet` build a test file's git project once and copy it per test (the five heaviest merge and ship lane files converted), a budget list stops new per-test builds, and a lane worker whose runner died now removes its `trickster-times-*` temp folder.

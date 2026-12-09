@@ -10,12 +10,16 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { ROOT, project, minimalConfig, DEV_CHANNEL, PIN } = require("./helpers/project");
+const { ROOT, templateSet, minimalConfig, DEV_CHANNEL, PIN } = require("./helpers/project");
 const { fixture, seed, check, put } = require("./helpers/lanes");
 const { gating } = require("./helpers/merge-gate");
 const { fixture: codexFixture } = require("./helpers/codex");
 const { sourceRepo } = require("./helpers/source");
 const { storyProject } = require("./helpers/story-mgmt");
+
+// the git fixture built once per file and copied per test (#711); a test that wrote into a template fails the file
+const tpls = templateSet();
+test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
 
 const CAUSE_LANE = path.join(ROOT, "test", "helpers", "cause-lane.js");
 const SECRETS = ["SECRET", "SECRET2", "Bearer"];
@@ -49,7 +53,7 @@ function assertCause(run, trust, command, { names = false } = {}) {
 }
 
 test("a red check saves one record with the failing names and its output; stderr ends with the cause line", (t) => {
-  const p = fixture(t); seed(p);
+  const p = fixture(t, { template: tpls }); seed(p);
   put(p.wt, "A.js", `console.log(${JSON.stringify("✖ cart total é (12.5ms)\n✖ cart refund (3ms)\nfetch https://u:SECRET@h/x\nAuthorization: Bearer SECRET2\n\u001b[2Jcleared")}); process.exitCode = 1;`);
   put(p.wt, "A/input.txt", "two");
   require("./helpers/project").gitIn(p.wt, "add", "-A");
@@ -60,7 +64,7 @@ test("a red check saves one record with the failing names and its output; stderr
 });
 
 test("check: a file in place of causes/ changes neither the exit code nor the output", (t) => {
-  const p = fixture(t); seed(p);
+  const p = fixture(t, { template: tpls }); seed(p);
   put(p.wt, "A.js", "console.log('plain failure'); process.exitCode = 1;");
   put(p.wt, "A/input.txt", "two");
   require("./helpers/project").gitIn(p.wt, "add", "-A");
@@ -80,7 +84,7 @@ test("check: a file in place of causes/ changes neither the exit code nor the ou
 });
 
 test("a red lane refuses the ship: one ship record, the cause line last", (t) => {
-  const p = gating(t, { lanes: lanesOf() });
+  const p = gating(t, { lanes: lanesOf(), template: tpls });
   p.commit("docs/guide.md", "# Guide\nBROKEN\n"); p.commit("B/input.txt", "two");
   const run = p.run("ship", p.args);
   assert.equal(run.status, 4, p.say(run));
@@ -88,7 +92,7 @@ test("a red lane refuses the ship: one ship record, the cause line last", (t) =>
 });
 
 test("a red lane refuses the merge: one merge record, the cause line last", (t) => {
-  const p = gating(t, { lanes: lanesOf() });
+  const p = gating(t, { lanes: lanesOf(), template: tpls });
   p.commit("docs/guide.md", "# Guide\nBROKEN\n"); p.publish();
   const run = p.merge();
   assert.equal(run.status, 1, p.say(run));
@@ -98,7 +102,7 @@ test("a red lane refuses the merge: one merge record, the cause line last", (t) 
 });
 
 test("a refused merge with a file in place of causes/: same exit code, nothing merged", (t) => {
-  const p = gating(t, { lanes: lanesOf() });
+  const p = gating(t, { lanes: lanesOf(), template: tpls });
   p.commit("docs/guide.md", "# Guide\nBROKEN\n"); p.publish();
   fs.mkdirSync(p.trust, { recursive: true });
   fs.writeFileSync(path.join(p.trust, "causes"), "a file");
@@ -109,7 +113,7 @@ test("a refused merge with a file in place of causes/: same exit code, nothing m
 });
 
 test("update refused (a config newer than the package) saves one update record", (t) => {
-  const p = project(t, { config: minimalConfig({ ...DEV_CHANNEL, branches: { base: "main" } }) });
+  const p = tpls.copy(t, { config: minimalConfig({ ...DEV_CHANNEL, branches: { base: "main" } }) });
   const src = sourceRepo(t);
   const update = () => spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "update", "--source", src.dir], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000 });
   assert.equal(update().status, 0);
@@ -139,7 +143,7 @@ test("codex run refused for an existing job saves one codex record using only fa
 
 test("a CHANGES stop saves a cause; clean builder and APPROVED stops save none", async (t) => {
   for (const role of ["security-reviewer", "builder", "ux-reviewer"]) await t.test(role, (t) => {
-    const p = storyProject(t); p.ok("add", "Cart é"); p.git("branch", "feature/a-1-cart");
+    const p = storyProject(t, { template: tpls }); p.ok("add", "Cart é"); p.git("branch", "feature/a-1-cart");
     const head = p.git("rev-parse", "HEAD").trim(), trust = path.join(p.main, ".git", "trickster");
     const report = role === "builder" ? "DONE: built.\nProcesses left: none" : role === "ux-reviewer"
       ? `APPROVED: looks good.\nProcesses left: none\nverdict: APPROVED sha=${head}`
