@@ -133,7 +133,10 @@ file lists, cache keys and results do not change.
 **Files and callers**: `test/helpers/project.js` (callers: every test that requires it; only an export is added),
 new `test/helpers/fixture-budget.js`, `test/project-template.test.js`, `test/fixture-budget.test.js`,
 `test/lane-times-leak.test.js`, `trickster.config.json` (the unit lane's lists), `scripts/lanes/runner.js` and
-`scripts/lanes/slowest.js` (value 8); later, the converted test files by the order above.
+`scripts/lanes/slowest.js`, `scripts/lanes/worker.js` (value 8); the converted test files `test/ci-route-merge.test.js`,
+`test/ci-route-review.test.js`, `test/dev-pin-merge.test.js`, `test/cause-records-writers.test.js`,
+`test/ci-job-minutes.test.js` (fixtures only; shared with #705, #837, #846: whoever lands second merges); later
+conversions by the order above.
 **Old tests**: none changed in this job; later conversions change fixtures only.
 **Lanes**: unit (new tests), merge and ship (guard reads their lists).
 **Build items**: 4 (helper; ratchet with its budget list; temp-folder fix; conversion in batches by the order).
