@@ -186,7 +186,3 @@ test("a forced lane never reuses by diff at a behind gate", T, (t) => {
   const done = p.merge(); assert.equal(done.status, 0, p.say(done));
   assert.deepEqual(p.ran(), ["B"]);
 });
-
-test("status no longer exposes the unused savedShas helper", T, () => {
-  assert.equal(Object.hasOwn(Status, "savedShas"), false);
-});

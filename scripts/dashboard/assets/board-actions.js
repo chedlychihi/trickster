@@ -18,7 +18,6 @@
       catch { kit.toast(`Not copied, copy it by hand: ${text}`); }
       return;
     }
-    if (target.closest("[data-agents]")) document.querySelector("[data-agents-dialog]")?.showModal();
     if (target.closest("[data-inline-cancel]")) { const form = target.closest("form"); form.reset?.(); form.hidden = true; } // cancelled text holds no live swap
     if (target.closest("[data-answer]")) {
       const form = target.closest("[data-need]").querySelector("[data-answer-form]");

@@ -24,7 +24,7 @@ code{font:var(--fs-6) var(--mono)}.ico{vertical-align:-3px;flex:none}.stage-glyp
 .lost{display:inline-flex;align-items:center;height:28px;padding:0 var(--s3);border:1px solid var(--red-line);border-radius:var(--r-3);background:var(--red-soft);color:var(--red-ink);font-size:var(--fs-6);font-weight:600}.lost{gap:var(--s2)}.lost:has([data-live]:empty){display:none}
 .search-box{display:flex;align-items:center;gap:var(--s2);flex:0 1 300px;width:300px;min-width:150px;height:34px;padding:0 var(--s3);border-radius:var(--radius);background:var(--panel);color:var(--muted);text-align:left}.search-box kbd{margin-left:auto}
 [data-refresh]{color:var(--accent-ink);background:var(--accent-soft);border-color:var(--accent-line);font-size:var(--fs-6)}
-#toast-host{position:fixed;right:var(--s4);bottom:var(--s4);max-width:min(440px,calc(100vw - 32px));z-index:20}
+#toast-host{position:fixed;right:var(--s4);bottom:var(--s4);max-width:min(440px,calc(100vw - 32px));z-index:30}
 .toast{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);border:1px solid var(--line2);border-radius:var(--radius);background:var(--card);color:var(--text);box-shadow:0 4px 24px var(--bg);overflow-wrap:anywhere}
 .toast button{flex:none;color:var(--accent-ink);border-color:var(--accent-line);background:var(--accent-soft)}
 .nav-count{margin-left:auto}
@@ -43,5 +43,5 @@ table.runs{width:100%;border-collapse:collapse}table.runs td,table.runs th{text-
 dialog{background:var(--card);color:var(--text);border:1px solid var(--line2);border-radius:var(--radius);padding:14px;width:min(560px,90vw)}dialog::backdrop{background:#0008}
 .palette nav{display:flex;flex-direction:column;max-height:50vh;overflow:auto;margin-top:8px}.palette a{padding:6px 8px;border-radius:var(--r-5)}.palette a:hover{background:var(--card-h)}
 .idea-form{display:flex;gap:8px;align-items:flex-start}
-.story-panel{position:fixed;top:0;right:0;bottom:0;width:420px;max-width:100vw;overflow-y:auto;background:var(--panel);border-left:1px solid var(--line2);box-shadow:-8px 0 24px #0008}
+.story-panel{position:fixed;top:0;right:0;bottom:0;width:540px;max-width:100vw;overflow-y:auto;background:var(--panel);border-left:1px solid var(--line2);box-shadow:-8px 0 24px #0008,0 0 0 100vmax rgb(0 0 0/.55)}
 .panel-close{float:right;border:1px solid var(--line2);border-radius:var(--r-5);padding:4px 10px}.panel-close:hover{background:var(--card-h);color:inherit}

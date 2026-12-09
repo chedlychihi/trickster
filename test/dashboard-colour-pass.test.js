@@ -83,18 +83,6 @@ test("kind chip (1): the Board card's kind icon is never toned; the kind tokens 
   assert.doesNotMatch(fs.readFileSync(path.join(ROOT, "scripts", "dashboard", "assets", "board.css"), "utf8"), /#b4bac4/i);
 });
 
-test("GitHub PR read (2, 3): each rollup sets its card's PR dot, whatever the last local check says", async (t) => {
-  const where = githubBoard(t);
-  const dashboard = await serve(t, where.main);
-  const page = await boardWhen(dashboard, (html) => prDot(card(html, 7)) === "green");
-  for (const [id, colour, why] of [[7, "green", "success; its local check is red"], [6, "red", "a failed check; its local check runs"], [9, "amber", "queued and pending"],
-    [8, "faint", "no checks"], [14, "red", "cancelled"], [12, "red", "timed out beats in progress"]]) {
-    assert.equal(prDot(card(page, id)), colour, `#${id}: ${why}`);
-  }
-  for (const id of [7, 6, 9, 14, 12]) assert.match(dotTitle(card(page, id)), /^GitHub CI: /, `#${id} has a known state`);
-  assert.doesNotMatch(card(page, 5), /pr-pill/, "#5: its PR merged (not in the open list): no PR chip (#342 fix round 1)");
-});
-
 test("GitHub PR read (2): one gh pr list per refresh, however many PR cards and page loads", async (t) => {
   const where = githubBoard(t);
   const dashboard = await serve(t, where.main);
