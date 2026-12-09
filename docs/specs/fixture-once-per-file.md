@@ -124,9 +124,8 @@ with `git reset --hard` / `git clean`: refused, branches, config and worktrees a
 would depend on order. Making the template read-only: refused (value 4).
 
 ## Design probe
-Uncovered: a test that needs the fixture without `feature/x` or with a bare remote (`bareRemote(p)` works on a copy,
-it only adds the remote); a test that needs a different config per test (it takes its own template, or `project(t)`).
-A copy of a repository with several worktrees: only the main is in the template, worktrees are added after the copy.
+Uncovered: a test needing no `feature/x` branch or a bare remote (`bareRemote(p)` works on a copy); a different config
+per test (own template or `project(t)`); worktrees are added after the copy.
 General form: any expensive read-only starting state (a pinned copy from `saveCopy`, a fixture project of files) takes
 the same template-and-copy shape; the guard counts only `project(` today and names its patterns in one list.
 Wins: about 6 git starts fewer per test, the same number of asserts, a list that cannot grow back.
