@@ -16,6 +16,9 @@ const ASK = ["Bash(trickster approve:*)", "Bash(trickster.cmd approve:*)", "Powe
   // profile: the verb asks on every call (printing too); argument text is never matched, `trickster "quick"` would slip past
   "Bash(trickster profile:*)", "Bash(trickster.cmd profile:*)", "PowerShell(trickster profile:*)", "PowerShell(trickster.cmd profile:*)",
   "Bash(node *trickster* profile*)", "PowerShell(node *trickster* profile*)",
+  // work (#813): the verb asks on every call, as profile does; a subagent's change is refused by the command and fact-guard
+  "Bash(trickster work:*)", "Bash(trickster.cmd work:*)", "PowerShell(trickster work:*)", "PowerShell(trickster.cmd work:*)",
+  "Bash(node *trickster* work*)", "PowerShell(node *trickster* work*)",
   ...SWITCH_ASK]; // switch (#749): the same, from the one list the repair also uses
 // An agent never writes approvals or profile choices itself (file tools; git-flags guards shell write targets).
 // Edit(...) covers every file-writing tool; Claude Code never matches a Write(...) rule (REPAIRS removes the old one).

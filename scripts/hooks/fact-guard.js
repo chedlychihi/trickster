@@ -18,7 +18,7 @@
 //    limits: variables (T=story; trickster $T fact …), splatting and command substitution inside a word; the call log
 //    covers them. A commit message quoting the words is refused too (accepted).
 //    Switch part D (item 6): a subagent's command naming awayEndedAt, `traps flush` (or `traps $var`), .git/config, a git
-//    config of trickster.mode or awayUntil, or `--remove-section trickster` is refused, raw or normalised as above. Known
+//    config of trickster.mode, awayUntil, work or autoMerge (#813), `trickster work <anything>` but a bare print, or `--remove-section trickster` is refused, raw or normalised as above. Known
 //    limits: a script file, `node -e` building the words, a config key built from variables at run time (PowerShell
 //    "trickster.away$k" or ("trickster.away"+"EndedAt"), bash ${k}til), or another tool writing .git/config; `traps flush` itself also
 //    asks the call log (scripts/lib/traps.js), so a hidden flush is refused there.
@@ -48,7 +48,7 @@ function refusal(command) {
   // raw and with quotes, escapes and empty $() / ${…} dropped (`traps "flush"`, `fl''ush`, `"trickster.away""EndedAt"`); a
   // variable as the traps command (`traps $T`) is refused; the mode keys would dissolve the marker (switch part D, item 6)
   const text = String(command || "");
-  if ([text, text.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "")].some((one) => /awayEndedAt|traps\s+(?:flush|\$)|\.git[\\/]config|\bconfig\b.*\btrickster\.(?:mode|awayUntil|awayStarted)\b|--(?:remove|rename)-section\s+trickster\b/i.test(one))) return "Away's end marker, its mode keys, the traps flush and the git config are the owner's: a subagent never touches them (switch part D)";
+  if ([text, text.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "")].some((one) => /awayEndedAt|traps\s+(?:flush|\$)|\.git[\\/]config|\bconfig\b.*\btrickster\.(?:mode|awayUntil|awayStarted|work|autoMerge)\b|--(?:remove|rename)-section\s+trickster\b/i.test(one))) return "Away's end marker, its mode keys, the traps flush and the git config are the owner's: a subagent never touches them (switch part D)";
   // a line continuation (\ or PowerShell's backtick, then a newline) joins the lines; CR separates statements in PowerShell
   const joined = String(command || "").replace(/\\\r?\n|`\r?\n/g, " ");
   // #420 Part 1: the runs log and the saved greens are the checks' own: a redirect or tee into one, or a writing command naming one
@@ -77,6 +77,8 @@ function refusal(command) {
       const words = sw[1].trim().split(/\s+/).filter(Boolean);
       if (words.length > 1 || words[0]?.startsWith("--")) return "only the owner sets a switch: an agent may only print it";
     }
+    const work = /trickster(?:\.(?:exe|cmd|ps1|js))?\s+work(?=\s|$)(.*)/i.exec(part); // #813: printing passes; a profile or --away sets
+    if (work && work[1].trim()) return "only the owner chooses the work profile and away: an agent may only print it";
     if (/\bstory\s+retro\s+close\b/i.test(part)) return "a subagent never closes the retro's problems: only the main conversation does (#395)";
     if (/\bstory\s+(undo|restore)\b/i.test(part)) return "a subagent never undoes a move or restores the story list: only the main conversation does (#376)";
     if (/\bstory\s+(?:track\s+(?:add|set|order|move|remove|retire)|status\s+(?:need|step))\b/i.test(part)) return "Tracks and plan notes are the owner's: report it in your hand-off";

@@ -49,7 +49,7 @@ function attempt(root, lane, env, signal, onTail, side = 1) {
     });
     worker.on("spawn", async () => {
       if (signal?.aborted) { abort(); return; }
-      if (lane.lowerPriority) lowerPriority(worker, root); // agent work in Away only (#318); lanes never set it (#281)
+      if (lane.lowerPriority) lowerPriority(worker); // agent work in Away only (#318); lanes never set it (#281)
       const cap = cpuCap(), mask = laneMask(cap); // read per lane: a cap lifted mid-run is seen by the next lane (#223)
       if (mask) await setAffinity(worker.pid, mask); // before the command starts: the worker's children inherit it
       if (signal?.aborted) return; // the abort listener already told the worker to stop

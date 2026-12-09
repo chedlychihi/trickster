@@ -7,7 +7,6 @@ const crypto = require("node:crypto");
 const { git } = require("./context");
 const { gh, ghJson } = require("../lib/gh");
 const { remoteBase, isProtected } = require("../lib/branches");
-const { currentMode, awayHold } = require("../lib/workflow-mode");
 const CI = require("./ci-merge");
 const { waitChecks, runHead, clean } = require("./pr-checks");
 const { nextVersion, versionOn } = require("./dev-release");
@@ -24,11 +23,9 @@ const FORBIDDEN = (file) => /^\.github\//i.test(file) || /^trickster\.config\.js
 const diffFiles = (root, from, to) => git(root, "diff", "--name-only", "--no-renames", "-z", from, to).split("\0").filter(Boolean);
 const view = (t, number, fields) => ghJson(["pr", "view", String(number), "--repo", t.repo, "--json", fields], { cwd: t.ctx.root });
 
-/** Before anything: Away's time up unseen refuses (Away itself may merge a train); a state file left by a run gives one line */
+/** Before anything (the away hold is train.js's, #813): a state file left by a run gives one line */
 function start(t) {
   const { ctx } = t;
-  const held = currentMode(ctx.root, ctx.config) !== "Away" && awayHold(ctx.root, ctx.config, "merge");
-  if (held) throw new Error(held);
   if (!Own.read(ctx)) return null;
   console.log("Needs you: an earlier merge train left its state file (train-github.json in the state folder): close its PR trickster-train/* and delete that branch on GitHub, then delete the file. Nothing started");
   return 1;
