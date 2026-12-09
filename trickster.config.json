@@ -711,6 +711,7 @@
         "test/journeys/local-gate-switch-guard.test.js",
         "test/parallel-builds-config.test.js",
         "test/lane-guard.test.js",
+        "test/refinement-round.test.js",
         "test/unit/**"
       ],
       "testGlob": [
@@ -822,6 +823,7 @@
         "test/journeys/local-gate-switch-guard.test.js",
         "test/parallel-builds-config.test.js",
         "test/lane-guard.test.js",
+        "test/refinement-round.test.js",
         "test/unit/**/*.test.js"
       ]
     }
