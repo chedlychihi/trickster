@@ -157,3 +157,10 @@ test("the first repair leaves a story a parked date brought back, and takes out 
   p.store().reconcile();
   assert.deepEqual(inInbox(p), [1]);
 });
+
+test("a merge recorded late dates the Done at the time it merged", T, (t) => {
+  const late = line(1, "merged", { pr: 11, at: MERGED }, "2026-10-09T08:00:00.000Z");
+  const p = inbox(t, [idea(1)], { facts: [late] });
+  p.store().reconcile();
+  assert.deepEqual([p.item(1).doneAt, p.item(1).resolution.at], [MERGED, MERGED]);
+});
