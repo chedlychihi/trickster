@@ -89,4 +89,4 @@ Rules (text tests), `test/docs/assess-skill.test.js`:
 Test files: `test/docs/assess-skill.test.js`
 
 ## Status
-Agreed 09-12 (owner: build and run tonight). Spec review taken. Next: tests first, build, then the first comparison.
+Agreed 09-12 (owner: build and run tonight). Spec review taken. Tests first: 48d979f2. Next: build, then the first comparison.
