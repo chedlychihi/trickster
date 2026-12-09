@@ -91,6 +91,20 @@ const MIGRATIONS = [{
   to: 13,
   notice: (raw) => (raw.runtime?.parallelLanes === undefined ? "runtime.parallelLanes is new and off: set it to true to run independent lanes side by side (lanes[].alone keeps one by itself)" : null),
   config: (raw) => raw,
+}, {
+  // Work profiles (#813, docs/specs/work-profiles.md): modes.default becomes work.default (never night), modes.awayPriority goes (the profile's priority knob)
+  to: 14,
+  notice: (raw) => (Object.hasOwn(raw.modes || {}, "default") || Object.hasOwn(raw.modes || {}, "awayPriority")
+    ? "modes.default is now work.default and modes.awayPriority is gone (work.profiles.<name>.priority); trickster work <profile> chooses how much runs" : null),
+  config: (raw) => {
+    if (!Object.hasOwn(raw.modes || {}, "default") && !Object.hasOwn(raw.modes || {}, "awayPriority")) return raw;
+    const { default: was, awayPriority, ...modes } = raw.modes;
+    const name = String(was ?? "").toLowerCase();
+    const next = { ...raw };
+    if (was !== undefined && raw.work?.default === undefined) next.work = { ...raw.work, default: ["light", "normal", "turbo"].includes(name) ? name : "normal" }; // Away and Night were never defaults
+    if (Object.keys(modes).length) next.modes = modes; else delete next.modes;
+    return next;
+  },
 }];
 
 const lanesOf = (raw) => (Array.isArray(raw.lanes) ? raw.lanes.filter((lane) => typeof lane?.command === "string" && Array.isArray(lane.files) && !lane.testGlob) : []);

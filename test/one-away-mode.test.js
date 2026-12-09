@@ -76,7 +76,7 @@ test("value 4: a failing stamp write (locked .git/config) does not throw and rea
 
 test("review fixes: expired Away holds while config.lock prevents the end marker; the next read retries", async (t) => {
   for (const timed of [true, false]) await t.test(timed ? "awayUntil expired" : "24 h ceiling expired", (t) => {
-    const p = owned(t, { modes: { default: "Turbo" } });
+    const p = owned(t, { work: { default: "turbo" } });
     const cfg = config(p), lock = path.join(p.main, ".git", "config.lock");
     const ended = new Date(Date.now() - H).toISOString();
     const keys = { "trickster.mode": "away", "trickster.awayStarted": new Date(Date.parse(ended) - 24 * H).toISOString(), ...(timed ? { "trickster.awayUntil": ended } : {}) };
@@ -84,11 +84,11 @@ test("review fixes: expired Away holds while config.lock prevents the end marker
     fs.writeFileSync(lock, "");
     try {
       assert.equal(mode().currentMode(p.main, cfg), "Away");
-      assert.match(mode().awayHold(p.main, cfg, "merge") || "", /Away never merges/);
+      assert.match(mode().awayHold(p.main, cfg, "approve") || "", /Away never approves/);
       assert.equal(get(p, "trickster.awayEndedAt"), null, "the marker write failed");
       for (const [key, value] of Object.entries(keys)) assert.equal(get(p, key), value, `${key} stays for the retry`);
     } finally { fs.rmSync(lock, { force: true }); }
-    assert.equal(mode().currentMode(p.main, cfg), cfg.modes.default);
+    assert.equal(mode().currentMode(p.main, cfg), "Turbo");
     assert.equal(get(p, "trickster.awayEndedAt"), ended, "the next read records the expiry");
     for (const key of ["trickster.mode", "trickster.awayStarted", "trickster.awayUntil"]) assert.equal(get(p, key), null, key);
   });
@@ -127,13 +127,13 @@ test("value 4/7: setMode Away with no until writes awayStarted and no awayUntil;
   assert.deepEqual(keys.filter((key) => key !== "trickster.awayEndedAt"), ["trickster.awayStarted", "trickster.awayUntil", "trickster.mode"]);
 });
 
-test("value 7: a hand-set `night` keeps its meaning; modes.default Away or Night reads Normal", (t) => {
+test("value 7: a hand-set `night` keeps its meaning; an old modes.default Away or Night reads as work.default normal", (t) => {
   const p = owned(t);
   set(p, "trickster.mode", "night");
   assert.equal(mode().currentMode(p.main, config(p)), "Away");
   const until = new Date(get(p, "trickster.awayUntil"));
   assert.deepEqual([until.getHours(), until.getMinutes()], [8, 0], "until the next morning");
-  for (const word of ["Away", "Night"]) assert.equal(lib("config").withDefaults({ version: 1, trickster: "0.0.0", modes: { default: word } }).modes.default, "Normal", word);
+  for (const word of ["Away", "Night"]) assert.equal(lib("config").parseConfig(JSON.stringify({ version: 11, trickster: "0.0.0", modes: { default: word } })).work?.default, "normal", word);
 });
 
 test("value 4: after a ceiling end awayEndedAt holds past 24 h: merge, approve and dashboard --restart are refused until the owner's next prompt", (t) => {
@@ -196,14 +196,14 @@ test("review round 1: when awayEndedAt cannot be written, the mode keys stay (th
   assert.ok(get(p, "trickster.awayEndedAt"));
 });
 
-test("value 5: the three refusal texts name the three phrases, the hand exit and the ceiling time", (t) => {
+test("value 5: the approve and restart refusal texts name the three phrases, the hand exit and the ceiling time", (t) => {
   const { fixture } = require("./helpers/lanes");
   const p = fixture(t, { project: { name: "x", owner: "t" } });
   fs.writeFileSync(path.join(p.dir, "gh.json"), "[]");
   const started = Date.now() - H;
   set(p, "trickster.mode", "away");
   set(p, "trickster.awayStarted", new Date(started).toISOString());
-  const runs = { merge: cli(p, ["merge", "5"]), approve: cli(p, ["approve", "A"], p.wt), restart: cli(p, ["dashboard", "--restart", "--port", "0"]) };
+  const runs = { approve:cli(p, ["approve", "A"], p.wt), restart: cli(p, ["dashboard", "--restart", "--port", "0"]) };
   for (const [name, run] of Object.entries(runs)) {
     const out = run.stdout + run.stderr;
     assert.notEqual(run.status, 0, name);
@@ -212,7 +212,6 @@ test("value 5: the three refusal texts name the three phrases, the hand exit and
     assert.ok(out.includes(at(started + 24 * H)), `${name}: the ceiling time ${at(started + 24 * H)} in ${out}`);
     assert.doesNotMatch(out, /any message/i, name);
   }
-  assert.match(runs.merge.stderr, /Away never merges/, "the prefix the merge train reads");
 });
 
 test("value 5: a payload with no prompt or a non-string one keeps Away; back, stop away and normal mode still end it", (t) => {

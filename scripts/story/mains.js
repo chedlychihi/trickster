@@ -6,16 +6,28 @@ const openFor = (list, id) => list.items.filter((item) => item.parent === Number
 const { IN_FLIGHT } = require("./stages");
 /** The stories in flight (under main `id`, or all of them), `except` left out */
 const inFlight = (list, id, except) => list.items.filter((item) => item.level !== "main" && (IN_FLIGHT.includes(item.stage) || item.agent) && item.stage !== "done" && item.id !== except && (id === undefined || item.parent === Number(id)));
-const capOf = (config, key) => config?.stories?.caps?.[key] ?? { inFlightPerMain: 2, inFlight: 4 }[key];
+const capOf = (config, key) => config?.stories?.caps?.[key] ?? { inFlightPerMain: 2 }[key];
+
+/** The overall cap of stories in flight (#813 value 13): { cap, profile, knob } from, first that applies, (a) the active profile's `stories` set in
+ * the config, (b) for normal only an explicit `stories.caps.inFlight`, (c) the profile's built-in value; read at every start, never cached */
+function storyCap(config, root) {
+  const WM = require("../lib/workflow-mode");
+  const work = config?.work || require("../lib/config").withDefaults({}).work;
+  const name = root ? WM.profileName(root, { work }) : work.default;
+  const knob = `work.profiles.${name}.stories`;
+  const legacy = config?.stories?.caps?.inFlight;
+  if (name === "normal" && legacy !== undefined && !work.storiesSet?.includes("normal")) return { cap: legacy, profile: name, knob: "stories.caps.inFlight" };
+  return { cap: work.profiles[name].stories, profile: name, knob };
+}
 
 /** The cap a start of `item` would break: { cap, reason } naming inFlightPerMain or inFlight and the stories in flight, else null (a story already in flight is no new start) */
-function heldBy(list, item, config) {
+function heldBy(list, item, config, root) {
   if (!item || IN_FLIGHT.includes(item.stage) || item.level === "main") return null;
   const ids = (stories) => stories.map((one) => `#${one.id}`).join(", ");
   const mine = item.parent ? inFlight(list, item.parent, item.id) : [];
   if (item.parent && mine.length >= capOf(config, "inFlightPerMain")) return { cap: "inFlightPerMain", reason: `#${item.parent}: ${mine.length}/${capOf(config, "inFlightPerMain")} in flight (${ids(mine)})` };
-  const all = inFlight(list, undefined, item.id);
-  return all.length >= capOf(config, "inFlight") ? { cap: "inFlight", reason: `${all.length}/${capOf(config, "inFlight")} in flight (${ids(all)})` } : null;
+  const all = inFlight(list, undefined, item.id), { cap, profile, knob } = storyCap(config, root);
+  return all.length >= cap ? { cap: "inFlight", knob, reason: `${all.length}/${cap} in flight (${ids(all)}; profile ${profile}: ${knob})` } : null;
 }
 
 function findMain(list, id) {
@@ -54,4 +66,4 @@ function mainStory(list, verb, args, { config = {}, by = "you", now } = {}) {
   return event(list, found.item, "main-retired", {}, { by, now });
 }
 
-module.exports = { active, openFor, inFlight, capOf, heldBy, findMain, mainStory };
+module.exports = { active, openFor, inFlight, capOf, storyCap, heldBy, findMain, mainStory };

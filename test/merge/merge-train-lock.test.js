@@ -54,9 +54,10 @@ test("lock: a dead process's merge lock and private ref are cleared at the next 
   assert.deepEqual(p.left(), { worktrees: [], refs: [] }, "the dead process's ref is gone");
 });
 
-test("away: a single merge is still refused, a train merges", TIMEOUT, (t) => {
-  const p = train(t, [{}, {}]);
+test("away with work.awayMerge train: a single merge is still refused, a train merges", TIMEOUT, (t) => {
+  const p = train(t, [{}, {}], { work: { awayMerge: "train" } });
   goAway(p);
+  p.git("config", "--local", "trickster.autoMerge", "true");
   const single = p.run("merge", ["1"]);
   assert.equal(single.status, 1);
   assert.match(say(single), /Away never merges/);
