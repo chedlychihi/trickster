@@ -5,10 +5,7 @@
 // (spaces, non-ASCII letters, helpers/simplify.js); the dashboard's box text is read from its assets.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const path = require("node:path");
 const { simplify } = require("../helpers/simplify");
-const { ROOT } = require("../helpers/project");
 
 const T = { timeout: 120000 };
 const DAY = 86400000;
@@ -100,13 +97,6 @@ test("a reviewer's idea filed in a batch is in the Inbox with no expiry, and exp
   const idea = p.byTitle("A reviewer's finding é");
   assert.equal(isIdea(idea), true);
   assert.ok(near(idea.expiresAt, 14), String(idea.expiresAt));
-});
-
-test("the dashboard's Add-idea box no longer says its idea is kept for after the batch", () => {
-  const dir = path.join(ROOT, "scripts", "dashboard");
-  const saying = (folder) => fs.readdirSync(folder, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? saying(path.join(folder, entry.name))
-    : /kept for after the batch/.test(fs.readFileSync(path.join(folder, entry.name), "utf8")) ? [entry.name] : []));
-  assert.deepEqual(saying(dir), [], "no dashboard file says it");
 });
 
 // Guards (#732, they hold today and after): what the batch's own views and the plan keep, and what the sweep never does

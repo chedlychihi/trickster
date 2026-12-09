@@ -4,7 +4,7 @@
 // `[data-agent-chip]`; a Merge card's `[data-state-pill]` ("fix round" | "waiting merge"); the popover `[data-needs-pop]` with
 // `[data-needs-title]`, groups `[data-need-group="look|merge|question|blocker"]` (heading first) and rows `[data-need]` with
 // `[data-need-state]`; Next's goal path head `[data-goal-path]` (#370: no fold); on the other pages the stage cells `[data-legend="<id>"]`
-// (`data-zero`, `data-you`); an empty column `[data-empty-strip="<id>"]`, no `[data-end-rail]`; the console `[data-console]` is a closed <details>.
+// (`data-zero`, `data-you`); an empty column `[data-empty-strip="<id>"]`, no `[data-end-rail]`; the console `[data-console]` sits in a closed job row `[data-job]`.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { truth, P } = require("./helpers/board-truth");
@@ -128,14 +128,11 @@ test("empty column: a slim strip in its own place among the columns with its lab
   assert.ok(at('data-col="building"') < at('data-empty-strip="checks"') && at('data-empty-strip="checks"') < at('data-col="look"'), "between Build and Your look");
 });
 
-test("In flight: the console is folded by default to one summary line; the agent rows stay shown", async (t) => {
+test("In flight: a check's console is inside its folded job row; the agent rows stay shown", async (t) => {
   const run = await truth(t);
-  const page = await run.get("/");
-  const band = oneByAttr(page, "data-inflight");
-  const open = startTag(band, "<[^>]*data-console[^>]*>");
-  assert.match(open, /^<details\b/);
-  assert.doesNotMatch(open, /\sopen\b/, "closed by default");
-  const con = oneByAttr(band, "data-console");
-  assert.ok(/<summary\b/.test(con), "its one line");
-  assert.ok(byAttr(without(band, con), "data-agent-row").length >= 2, "the agent rows are outside the fold");
+  const band = oneByAttr(await run.get("/"), "data-inflight");
+  const job = oneByAttr(band, "data-job");
+  assert.doesNotMatch(startTag(job, "^<[^>]*>"), /\sopen\b/, "closed by default");
+  assert.equal(byAttr(job, "data-console").length, 1);
+  assert.ok(byAttr(without(band, job), "data-agent-row").length >= 2, "the agent rows are outside the fold");
 });

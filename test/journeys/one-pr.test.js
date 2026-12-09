@@ -2,8 +2,8 @@
 // ship in a temp project (spaces, non-ASCII letters), gh a fake node script. A story keeps one PR: a second `--pr` or
 // `--branch` is refused with the text, a second `pr` fact keeps the link and logs a note, a PR closed unmerged may be
 // replaced (read from view.json; no view: refused), ship refuses a merged story's branch, a child's merge leaves its
-// main alone and `story done <main>` waits for every Done-when line to have a Done child. Parts removal in the code:
-// test/no-old-model.test.js; the state migration: test/story-migration-parts.test.js.
+// main alone and `story done <main>` waits for every Done-when line to have a Done child. 
+// The state migration: test/story-migration-parts.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

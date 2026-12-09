@@ -136,7 +136,7 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
     let drawn;
     try { drawn = parts.drawBody(`/${route.join("/")}`, state); }
     catch (error) { return page(res, 500, "Page failed", "", `<section class="card problems"><p>The page extension failed: ${esc(String(error?.message || error).split("\n")[0])}</p></section>`, state); }
-    if (drawn) return page(res, 200, drawn.title, drawn.active, drawn.body, state);
+    if (drawn) return page(res, drawn.status || 200, drawn.title, drawn.active, drawn.body, state);
     return page(res, 404, "Not found", "", '<p class="empty">No such page.</p>', state);
   }
 

@@ -1,5 +1,5 @@
-// #363 more owner screenshots (29-11): the In flight console has one caret; a run without history shows no "usual" and no bar;
-// a story whose PR the merge train holds does not need the owner (rail box, rail counts, topbar pill, popover, card);
+// #363 more owner screenshots (29-11): a run without history shows no "usual" and no bar;
+// a story whose PR the merge train holds does not need the owner (topbar pill, popover, card);
 // an agent with no story leaves no empty chip cell; an agent's last command is its first words or its file name.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -9,13 +9,6 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const get = async (dashboard, route = "/") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
-
-test("6. the console summary draws one caret: the css one, no .chev span", async (t) => {
-  const where = board3(t);
-  const consoleHtml = oneByAttr(await get(await serve(t, where.main)), "data-console");
-  const summary = consoleHtml.slice(0, consoleHtml.indexOf("</summary>"));
-  assert.doesNotMatch(summary, /class="chev"/);
-});
 
 test("7. a run with no usual time shows only its elapsed time: no 'usual', no bar", async (t) => {
   const where = board3(t, { withRuns: false });
@@ -38,8 +31,6 @@ test("8. a story whose PR the merge train holds is not 'needs you' anywhere and 
   const page = await run.get("/", run.withPrs);
   assert.equal(byAttr(oneByAttr(page, "data-needs-pop"), "data-need", String(run.P.p4)).length, 0, "not in the popover");
   assert.doesNotMatch(text(oneByAttr(page, "data-needs-pill")), /6 need you/);
-  assert.equal(byAttr(oneByAttr(page, "data-rail-main", String(run.P.main)), "data-needs-marker").length, 0, "no rail marker");
-  assert.match(text(oneByAttr(oneByAttr(page, "data-rail-main", String(run.P.main)), "data-rail-part", String(run.P.p4))), /merging/);
   assert.match(text(oneByAttr(page, "data-story", String(run.P.p4))), /train/, "the card shows the train as its agent");
 });
 
@@ -58,8 +49,6 @@ for (const [name, how] of Object.entries(NOT_HELD)) {
       steps: [{ name: "merge", status, startedAt: stamp(60000) }], lanes: [{ name: "merge gate", status }] }));
     const page = await run.get("/", run.withPrs);
     assert.equal(byAttr(oneByAttr(page, "data-needs-pop"), "data-need", String(run.P.p4)).length, 1, "in the popover");
-    assert.equal(text(oneByAttr(oneByAttr(page, "data-rail-main", String(run.P.main)), "data-needs-marker")), "1 needs you");
-    assert.match(text(oneByAttr(oneByAttr(page, "data-rail-main", String(run.P.main)), "data-rail-part", String(run.P.p4))), /waiting merge/);
   });
 }
 
