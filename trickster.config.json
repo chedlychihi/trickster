@@ -872,8 +872,7 @@
             "windows"
           ],
           "required": [
-            "linux",
-            "windows"
+            "linux"
           ]
         },
         "review": "risky"

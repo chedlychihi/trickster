@@ -31,6 +31,9 @@ The definitions under `prGate.profiles` have these defaults; each key can be cha
 | standard | affected | linux, windows | linux | one |
 | strict | full | linux, windows | linux, windows | risky |
 
+This repo's own config narrows `strict` to `required: linux` for now (owner 09-12, #859): the Windows run takes over
+60 minutes. It still runs and a finished red run still blocks. Restore `windows` when #705 gives a run under 30 min.
+
 The owner proof is Claude Code's Allow prompt, as for `trickster approve`. Setup and every update write `ask`
 rules for the `trickster profile` verb, so every call asks, printing too, in Bash and
 PowerShell, including `trickster.cmd` and node forms. The name or `--clear` must be the first argument; another
