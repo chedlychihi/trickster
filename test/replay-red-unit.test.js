@@ -64,8 +64,9 @@ test("check with a custom local check left unrun stays red after a replay would 
 test("the status description carries the red-on-main note, made by one helper from ctx.redOnBase", { timeout: 60000 }, () => {
   const posted = [];
   require("../scripts/lib/gh").ghJson = (args) => { posted.push(args); return null; };
+  delete require.cache[require.resolve("../scripts/ship/status")]; // it binds ghJson when loaded
   const Status = require("../scripts/ship/status");
-  const ctx = { root: process.cwd(), config: { prGate: { status: "local checks" } }, redOnBase: [{ lane: "unit", sha: "a".repeat(40), files: ["T/a.test.js"] }] };
+  const ctx = { root: process.cwd(), repo: "o/r", config: { prGate: { status: "local checks" } }, redOnBase: [{ lane: "unit", sha: "a".repeat(40), files: ["T/a.test.js"] }] };
   try { Status.post(ctx, "b".repeat(40)); } catch { /* repo lookup may fail before the call */ }
   const text = posted.flat().join("\n");
   assert.match(text, /description=Local checks passed; already red on main: unit \(base aaaaaaaaa\)/);

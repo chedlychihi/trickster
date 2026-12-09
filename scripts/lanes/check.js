@@ -197,7 +197,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
       } catch (error) { console.error(`built not recorded: ${error.message}`); }
       // GitHub refuses a status for a commit it lacks (422): an unpushed HEAD is certified here and ship posts it.
       if (narrowed) console.log("Check green on the affected tests only: no status; CI runs every lane");
-      else if (post && Status.pushed(ctx, before.sha)) Status.post(ctx, before.sha, ctx.redOnBase?.length ? `Local checks passed; already red on main: ${ctx.redOnBase.map((one) => `${one.lane} (base ${one.sha.slice(0, 9)})`).join(", ")}` : undefined);
+      else if (post && Status.pushed(ctx, before.sha)) Status.post(ctx, before.sha);
       else if (post) console.log("Check green: certified locally; ship posts it");
     } else if (!opts.noPost) console.log("Check passed on uncommitted changes or one lane; HEAD not certified");
     code = 0;

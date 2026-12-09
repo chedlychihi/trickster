@@ -37,7 +37,8 @@ async function replayRed(ctx, lane, result, { base, run = runLane, env = process
 /** After all lanes: each red lane is replayed one after another; a pass becomes `skipped` in the run record, ctx.redOnBase holds the evidence */
 async function replayReds(ctx, run, plan, { base, signal } = {}) {
   ctx.redOnBase = [];
-  if (ctx.config.check?.replayRedOnBase === false) return;
+  // an unrun lane (failFast, a custom local check) means the run is not whole: a replay pass must never make it green
+  if (ctx.config.check?.replayRedOnBase === false || run.record.lanes.some((one) => one.status === "unrun")) return;
   const env = shortTempEnv(process.env, { enabled: ctx.config.runtime.shortTemp });
   for (const [index, item] of run.record.lanes.entries()) {
     if (item.status !== "red" || signal?.aborted) continue;
@@ -46,10 +47,14 @@ async function replayReds(ctx, run, plan, { base, signal } = {}) {
     else if (out.verdict === "red") console.log(`${lane.name}: ${out.why}: ${out.files.slice(0, 5).map(plain).join(", ")}`);
     else {
       console.log(`${lane.name}: already red on main (base ${out.sha.slice(0, 9)})`);
-      ctx.redOnBase.push({ lane: lane.name, sha: out.sha, files: out.files.slice(0, FILES_MAX).map(plain) });
+      ctx.redOnBase.push({ lane: plain(lane.name), sha: out.sha, files: out.files.slice(0, FILES_MAX).map(plain) });
       run.end(index, { status: "skipped", reason: `already red on main (${out.sha.slice(0, 9)})` });
     }
   }
 }
 
-module.exports = { replayRed, replayReds, nodeParts };
+/** The PR status description of a run that passed lanes red on main (ship and check post it); undefined: the default text */
+const postNote = (ctx) => (ctx.redOnBase?.length
+  ? `Local checks passed; already red on main: ${ctx.redOnBase.map((one) => `${one.lane} (base ${one.sha.slice(0, 9)})`).join(", ")}` : undefined);
+
+module.exports = { replayRed, replayReds, nodeParts, postNote };

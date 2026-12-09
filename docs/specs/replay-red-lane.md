@@ -68,8 +68,9 @@ Open questions: none (owner answer 09-12: pass the lane, print the note).
    `check.replayRedOnBase: must be true or false`. `false`: no replay, today's behaviour. No migration step: the key is
    optional and the default needs no config edit; the change is in `CHANGELOG.md`.
 10. **Where it applies.** Every place that runs lanes through `check.js`'s `lanes()`: `check`, `check --all`,
-    `check --no-post` (CI), `ship`'s light check. The merge gate's own lane runs (`merge-gate.js`) call `check`, so they
-    inherit it. A forced single lane (`--lane`) replays too.
+    `check --no-post` (CI), `ship`'s light check. The merge gate's own lane runs (`merge-gate.js`) do not go through
+    `lanes()`, so the gate stays strict and does not inherit the replay. A run with an unrun lane (ship's fail-fast
+    light check, a custom local check) is never replayed. A forced single lane (`--lane`) replays too.
 11. **Text is data.** File names come from code under test: scrubbed and printed as plain text, never run, never used
     as a path outside the replay folder.
 

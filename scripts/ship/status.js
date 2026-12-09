@@ -131,7 +131,7 @@ function invalidate(ctx, sha, lanes, { root = ctx.root, keys } = {}) {
     publish(ctx, all, all[file?.sha]);
   });
 }
-function post(ctx, sha, note = "Local checks passed") {
+function post(ctx, sha, note = require("../lanes/replay-red").postNote(ctx) || "Local checks passed") {
   ghJson(["api", `repos/${requireRepo(ctx)}/statuses/${sha}`, "--method", "POST", "-f", "state=success",
     "-f", `context=${ctx.config.prGate.status}`, "-f", `description=${note.slice(0, 140)}`], { cwd: ctx.root });
 }
