@@ -28,19 +28,40 @@ Route: risky (a merge gate and the approval rule): needs the security-reviewer's
       of Part 2 use, so the two parts share one reading. A change of main to a file the PR also changes changes that
       file's blob: no carry, a fresh review.
    e. The role is a required one for this story (card; card and security on the risky route) and its verdict at H is
-      APPROVED (`verdictAt`), unchanged. Both the card and the security approval carry by this one rule.
-3. **Strict files.** The carry applies on strict files too (hooks, config, workflow, merge gates: the paths that make
-   `profileAt` say `review: risky`). Exception: when main's merge-in changed a strict path the PR also changes, the
-   SECURITY approval does not carry (a fresh security review at H2). Under 2d every PR path whose blob moved already
-   blocks, so for the security role the strict clause is 2d over the strict paths and adds no second test; the CARD role
-   is checked over the PR's non-strict paths only, so a card verdict may carry when only a strict path moved (the owner's
-   words; the hardest open point 1).
+      APPROVED (`verdictAt`), unchanged. Both the card and the security approval carry by this one rule. H is found by
+      one helper `approvedShas(facts, refs, H2)` (in `approval-carry.js`): per role, the latest APPROVED `verdict` fact
+      whose sha is an ancestor of H2; shape `verdictShas = { card: <sha|null>, security: <sha|null> }`; a null role is
+      not carried (a fresh review).
+   f. No later objection and no closed door (owner refinement 09-12). The role has NO non-APPROVED verdict (CHANGES or
+      BLOCKED) at H2 or at any merge-in head of the chain between H and H2; no round-cap question is open for the
+      story and the story is not Done (the checks `open()` makes today, `review-settle.js:51-53`; the carry path never
+      skips them).
+   g. A merge-tree result that differs from the local `git merge-tree --write-tree` (GitHub's Update branch with other
+      rename or attribute settings, a git older than 2.38 that exits 129) is "no carry", never a guess (2c).
+3. **Strict files (owner refinement 09-12).** The carry applies on strict files too (hooks, config, workflow, merge
+   gates: the paths that make `profileAt` say `review: risky`) as long as 2d holds. One rule, fail closed: a PR path
+   (strict or not) whose blob moved because of main's merge-in refuses the carry for BOTH roles, the security and the
+   card approval alike (2d runs over all PR paths; there is no card exemption). The owner's "unless main touched it"
+   holds for strict files only: a moved non-strict PR path also refuses by 2d, as it always did.
 4. **Where the carry is decided and written.** Only by the merge gate (`merge.js` `ready()`, `securityAt`,
    `settleAtHead`, and the train's `ready`), after the PR's gates passed, never by the reviewer's stop hook, never by
    an argument or a fact an agent wrote. It writes ONE `approved` fact at H2 through `settle` (`by: "merge"`):
    `data: { sha: H2, carried: { from: H, roles: { card: H, security: H' }, base: <tip sha>, files: n, why } }`
    (`H'` may differ per role). `stands` still compares `data.sha`, so a carried fact stands for H2 only, and a further
    head needs its own carry or review. The verdict facts keep their own `sha` (H); nothing rewrites them.
+   **The settle path.** `settle` calls `open()`, which today needs `verdictAt(role, sha) === "APPROVED"` at the very
+   sha settled (H2); at H2 there is no verdict. With `opts.carry` (set by `merge` and `train` only, ignored for
+   `by: "hook"`) `open()` skips the per-role verdict check for the carried roles, keeps the round-cap and Done checks
+   (2f), and `greenAt`/`codeAt` still run at H2 as for any head. `authorProblem` (`facts.js:80`) accepts the `carried`
+   data for `by: "merge"` only. `settleAtHead` (`merge.js`) reaches `settle` through `review-gate.js` (a re-export);
+   the carry result is passed through it as `opts.carry`.
+   **Which gates ask.** The security carry is asked in `securityAt` (synchronous, risky route only); it fetches the PR
+   ref and the base the way `testsFirstAtHead` does (a ref `refs/trickster-merge/...` plus `fetch`, no carry-specific
+   fetch code). The card carry matters on the train's `ready` and through `settle`: a manual `trickster merge` of a
+   non-risky PR does not check the card verdict today, and this spec does not add that check.
+   **Where the code lives.** `merge.js` is at 259 of 260 lines: the switch read, the `approval carry: on|off` line, the
+   carried-role lines and the refusal line live in `approval-carry.js`; `merge.js`, `train.js` and `dev-release.js` (which
+   hold their own `versionParent` logic) each make ONE call to the same function.
 5. **Auditable.** The gate prints one line per carried role: `approval carried from <H9> to <H29>: clean merge of
    <base> <tip7>, <n> PR files unchanged`, and the story log gets the same line. A refused carry prints ONE line with
    the first failing condition (`not carried: <2a|2b|2c|2d|2e>: <reason>`) so the next step (a fresh review) is named.
@@ -53,7 +74,9 @@ Route: risky (a merge gate and the approval rule): needs the security-reviewer's
    may be removed: it is not added to `NOT_SWITCHABLE`, since turning it off only adds reviews.
 8. **Part 2: lane proofs keyed by tree, THIS PC only first.** `proofKey(lane) = hash(lane entry as the BASE defines it,
    node major, platform, env.pass, the mode and blob id of every input path of the lane in the tree)`. Inputs are the
-   lane's `files` expanded over the tree (`git ls-tree -r -z <tree>`, never the working directory) plus the manifests
+   lane's `files` expanded over the tree (`git ls-tree -r -z <tree>`, never the working directory), except that a lane
+   with no `files`, and `local-check` and `screenshot`, key on the WHOLE tree id (today's `findGreens` rule,
+   `status.js:53`), so their proof never hits on a changed tree; plus the manifests
    (`package.json`, lockfiles) as `laneKey`/`fingerprint` take today; a version file counts as its parsed JSON without
    `version` (blob ids cannot blank it). `proofFor(tree, lanes)` returns the lanes with a proof; the caller runs the rest.
 9. **Where proofs are read and written (Part 2).** Written by `trickster check` and by the merge gate, in the clone's
@@ -161,10 +184,13 @@ Edge cases, each settled:
   that fails means no carry; a verdict sha whose object is missing locally means no carry.
 - A merge of main with conflicts resolved by hand: `merge-tree` exits 1 or the tree differs, 2c: no carry. A merge with
   no conflict but an extra hand edit ("evil merge"): the tree differs, 2c.
-- The Version commit the merge adds (#733, #445 part 2): the carry is computed on the PR's pushed head, never on the
-  Version commit. A head that is a version-only commit (`versionParent`) takes the parent's verdict as today (one step);
-  when the parent has no verdict, the carry is asked for the parent, not for V; two steps back never count. Version files
-  are excluded from `P(x)` only when their parsed JSON differs by `version` alone (the same test as `versionParent`).
+- The Version commit the merge adds (#733, #445 part 2; owner decision 09-12, option a): a carry chain may END in one
+  `versionParent` commit V (a non-merge commit whose parsed JSON differs from its parent by `version` alone). 2b allows
+  that single last commit; rule 2d drops the version files (`package.json`, the plugin manifest) whose parsed JSON
+  without `version` equals the base's, so V's bump never counts as a PR path. A rerun at V after a failed wait needs no
+  fresh review. Today no code reads a verdict through `versionParent` (only lane greens do, `merge.js:214`,
+  `dev-release.js:161`); the carry is the first. Two steps back never count.
+- A later objection (2f): CHANGES at an intermediate head H1, then a further merge-in: no carry.
 - Two merge-ins in a row: the chain of 2b holds any number of clean merges; each is checked by 2c, and the whole set by
   2d against the final base tip.
 - A docs-only change in main: no PR path moves, the carry holds. A docs change in main to a file the PR also edits:
@@ -192,16 +218,21 @@ Tests first, per part, in `test/unit/` or `test/journeys/` (a lane runs them). N
 1. J1: a clean merge of main into an approved PR: the merge carries both approvals, prints "approval carried from",
    the `approved` fact holds `sha`, `carried.from` and `files`.
 2. J2: two merge-ins in a row carry; a docs-only change in main carries.
-3. J3: main changes a file the PR changes (clean merge): no carry, the refusal line names 2d; on a strict file the
-   security carry is refused and the card carry holds (value 3).
+3. J3: main changes a file the PR changes (clean merge): no carry, the refusal line names 2d; on a strict file BOTH
+   the security and the card carry are refused (value 3: one rule, no card exemption).
 4. R1 to R6, one per refusal: a commit added after approval; a rebase (H not an ancestor); a conflict resolved by hand;
    a clean merge plus a hand edit (tree differs); a merge whose second parent is not in the base; a PR path removed
    and re-added with the same blob (carries) versus a changed mode (no carry).
 5. R7: a missing object, a failed fetch, a `merge-tree` error exit, a timeout: no carry, fail closed.
 6. R8: the switch off: no carry; the reviewer's stop hook never writes a carried fact; an `approved` fact at H2 stands
    for H2 only.
-7. R9: a version-only head asks the parent; two steps back do not count; the Version commit adds no PR path.
+7. R9: a chain ending in one Version commit carries (rerun at V, no fresh review); two steps back do not count; the
+   Version commit adds no PR path (version files with the base's JSON apart from `version` are dropped from `P(x)`).
 8. J4: the train's `ready` carries for a member behind the base.
+9. R10: CHANGES at an intermediate head, then a further merge-in: no carry; an open round-cap question or a Done story:
+   no carry; `approvedShas` returns the latest APPROVED ancestor per role and null when none.
+10. R11: a `merge-tree` result that differs from a mimic of Update branch's parent order, or exits 129: no carry (local
+   merges only are tested; GitHub's own merge is not).
 
 **Part 2** (`test/unit/proof-key.test.js`, `test/journeys/proof-reuse.test.js`):
 1. J1: main changes a file no lane watches: every lane hits, no worktree built, the line "proof <lanes>; running none".
@@ -212,7 +243,13 @@ Tests first, per part, in `test/unit/` or `test/journeys/` (a lane runs them). N
 6. R3: a dirty tree writes no proof; a red lane removes the proofs of its key; a CI-shaped proof file is never read.
 7. R4: the fallback gate (row 8) reads and writes proofs under the base's lane entries; a PR touching a hook or gate
    file reads none.
+8. R5: a lane with no `files` (and `local-check`, `screenshot`) keys on the whole tree: change one source file and that
+   lane runs again.
+Part 1 must not touch `proofFor` or anything of Part 2.
 
 ## Status
 
-Draft, 09-12. Owner decisions 1-4 fixed. Next: owner review of the open points, then the tests-first commit of Part 1.
+Refinement round done, owner answers applied (09-12): the spec-reviewer and the builder-pass read found 7 must-fixes
+(later CHANGES, strict card carry, Version commit, lane without files, merge-tree variability, how H is found, the
+settle path); the owner took all, and chose the Version commit option a. Next: the first metric (one script run over the
+last 20 merged PRs, a builder step before Part 1), then the test-writer's tests-first commit of Part 1.
