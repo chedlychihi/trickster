@@ -91,6 +91,14 @@ const MIGRATIONS = [{
   to: 13,
   notice: (raw) => (raw.runtime?.parallelLanes === undefined ? "runtime.parallelLanes is new and off: set it to true to run independent lanes side by side (lanes[].alone keeps one by itself)" : null),
   config: (raw) => raw,
+}, {
+  // Updates without a chore PR (#846, docs/specs/update-no-chore-pr.md): channel and floor replace the exact pin, which
+  // lives in each clone's <state>/pkg/current.json; the old channel name "release" is "stable"
+  to: 14,
+  notice: (raw) => (raw.channel === "dev" ? "the config holds channel dev and no minVersion now; updates take no PR any more"
+    : `the config holds channel and minVersion now (floor ${raw.minVersion ?? raw.trickster}); updates take no PR any more`),
+  config: ({ trickster, ...raw }) => (raw.channel === "dev" ? raw
+    : { ...raw, channel: "stable", ...(raw.minVersion ?? trickster ? { minVersion: raw.minVersion ?? trickster } : {}) }),
 }];
 
 const lanesOf = (raw) => (Array.isArray(raw.lanes) ? raw.lanes.filter((lane) => typeof lane?.command === "string" && Array.isArray(lane.files) && !lane.testGlob) : []);

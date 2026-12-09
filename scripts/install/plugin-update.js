@@ -36,7 +36,7 @@ function worktrees(main) {
 
 const defaultClaude = () => (process.env.TRICKSTER_CLAUDE ? [process.execPath, process.env.TRICKSTER_CLAUDE] : ["claude"]);
 
-function updateFromChat(cwd, { version, claude = defaultClaude(), home = os.homedir(), runUpdate, out = console.log }) {
+function updateFromChat(cwd, { version, claude = defaultClaude(), home = os.homedir(), runUpdate, out = console.log, auto = false }) {
   const where = gitPaths(cwd);
   if (!where) { out(`trickster update: not in a git checkout: ${cwd}`); return 1; }
   const main = where.main;
@@ -45,7 +45,7 @@ function updateFromChat(cwd, { version, claude = defaultClaude(), home = os.home
   const channel = readJson(path.join(main, CONFIG_FILE), {})?.channel;
   const dev = channel === "dev", scope = dev ? "local" : "project";
   prepareSettings(main, version, channel)();
-  out(dev ? ".claude/settings.json: the marketplace follows the dev tags (no ref)" : `.claude/settings.json: the marketplace ref is v${version}`);
+  out(`.claude/settings.json: the marketplace follows the branch ${dev ? "main" : "stable"}`);
   const mine = new Set(worktrees(main).map(real));
   const readRecords = () => readJson(path.join(home, ".claude", "plugins", "installed_plugins.json"), {})?.plugins?.[PLUGIN] || [];
   for (const record of readRecords().filter((one) => mine.has(real(String(one.projectPath))))) {
@@ -58,9 +58,9 @@ function updateFromChat(cwd, { version, claude = defaultClaude(), home = os.home
   // trickster's own entry only: its lines up to the blank line before the next plugin
   const entry = (shown.split(PLUGIN)[1] ?? "").split(/\r?\n[ \t]*\r?\n/)[0];
   if (!new RegExp(`Version:\\s*${version.replace(/[.+]/g, "\\$&")}(?!\\S)`).test(entry)) {
-    out(`The plugin is not on ${version} yet: registering the marketplace${dev ? "" : ` at v${version}`} again.`);
+    out(`The plugin is not on ${version} yet: registering the marketplace${dev ? "" : " at the stable branch"} again.`);
     cli(["plugin", "marketplace", "remove", "trickster", "--scope", scope]); // never without --scope: that removes it from every scope
-    if (!cli(["plugin", "marketplace", "add", `${OWNER}/trickster${dev ? "" : `#v${version}`}`, "--scope", scope]).ok || !cli(["plugin", "install", PLUGIN, "--scope", scope]).ok) return 1;
+    if (!cli(["plugin", "marketplace", "add", `${OWNER}/trickster${dev ? "" : "#stable"}`, "--scope", scope]).ok || !cli(["plugin", "install", PLUGIN, "--scope", scope]).ok) return 1;
   }
   // main-checkout records read again (never the list from the start): an older one goes, never the last one on the target
   const mainRecords = () => readRecords().filter((one) => real(String(one.projectPath)) === real(main));
@@ -79,15 +79,15 @@ function updateFromChat(cwd, { version, claude = defaultClaude(), home = os.home
   for (const one of off) out(`FAIL install record ${one.scope} is on ${one.version}, not ${version}`);
   if (!off.length && !onTarget()) out(`FAIL no install record is on ${version}`);
   if (off.length || !onTarget()) return 1;
-  return (runUpdate || ((from) => defaultUpdate(from, { version, home, out })))(main);
+  return (runUpdate || ((from) => defaultUpdate(from, { version, home, out, auto })))(main);
 }
 
 /** `trickster update` of the new plugin, from its own folder in Claude Code's plugin cache */
-function defaultUpdate(cwd, { version, home, out }) {
+function defaultUpdate(cwd, { version, home, out, auto }) {
   const bin = path.join(home, ".claude", "plugins", "cache", "trickster", "trickster", version, "bin", "trickster.js");
   if (!fs.existsSync(bin)) { out(`trickster update: the plugin v${version} is not in ${path.dirname(path.dirname(bin))}: reload plugins, then run /trickster:update again`); return 1; }
   // HELD: this process may hold the update lock for it (latest.js); update.js lets only its own child through
-  const ran = spawnSync(process.execPath, [bin, "update", "--to", version], { cwd, stdio: "inherit", windowsHide: true, env: { ...process.env, TRICKSTER_UPDATE_HELD: String(process.pid) } });
+  const ran = spawnSync(process.execPath, [bin, "update", "--to", version, ...(auto ? ["--auto"] : [])], { cwd, stdio: "inherit", windowsHide: true, env: { ...process.env, TRICKSTER_UPDATE_HELD: String(process.pid) } });
   return ran.status ?? 1;
 }
 

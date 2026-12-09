@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const CONFIG_FILE = "trickster.config.json";
-const FORMAT = 13; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
+const FORMAT = 14; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
 const MODES = ["Light", "Normal", "Turbo", "Away"];
 const { KINDS: STORY_KINDS, coreStage } = require("../story/stages");
 const { KINDS: FACT_KINDS, STORYLESS } = require("../story/facts");
@@ -71,10 +71,14 @@ const EXTENSION = {
   }, ["replaces", "file"]),
 };
 
+const VERSION_NUMBER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 const SCHEMA = obj({
   version: rule(int(1), (value) => value <= FORMAT, `config format newer than this package knows (${FORMAT}): update trickster`),
-  channel: oneOf(["release", "dev"]), // dev: merge tags <next>-dev.<N> (setup-install); pin "dev" = pkg/current.json (dev-pin)
-  trickster: rule(str, (value) => value === "dev" || /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(value), 'must be a version number like 1.0.0, or "dev"'),
+  channel: oneOf(["stable", "release", "dev"]), // "release": the old name of stable, read as stable; dev: merge tags <next>-dev.<N> (setup-install)
+  // the exact version lives in <state>/pkg/current.json (docs/specs/update-no-chore-pr.md); `trickster` is the format-13 pin until migrated
+  trickster: rule(str, (value) => value === "dev" || VERSION_NUMBER.test(value), 'must be a version number like 1.0.0, or "dev"'),
+  minVersion: rule(str, (value) => VERSION_NUMBER.test(value), "must be a version number like 1.0.0"),
+  pin: rule(str, (value) => VERSION_NUMBER.test(value), "must be a version number like 1.0.0"),
   project: obj({ name: str, owner: str, brief: str, goals: str }),
   branches: obj({ base: branch, live: branch, protected: list(branch), prefixes: list(prefix) }),
   lanes: list(obj(LANE, ["name", "command", "files"])),
@@ -111,7 +115,7 @@ const SCHEMA = obj({
   referenceMaxAgeDays: int(1), ...require("./config-merge").SCHEMA, learn: require("./config-learn").SCHEMA, handoff: require("./config-handoff").SCHEMA, ...PLANNER.SCHEMA, // merge --train (docs/specs/merge-train.md); learn, handoff: config-learn.js, config-handoff.js; planner: lib/config-planner.js
   changelog: obj({ fragments: { type: "disabled", item: rule(str, isInside, "must be a relative folder inside the repository") } }), // #668: false = direct CHANGELOG.md edits
   extensions: list({ type: "extension" }),
-}, ["trickster"]);
+});
 // Optional theme entries share their name and value rules with the dashboard's style output.
 SCHEMA.keys.dashboard.keys.theme = { type: "map", keys: rule(str, isThemeToken, "unknown theme token"),
   values: rule(str, isThemeValue, "must be a safe CSS token value of up to 200 characters") };
@@ -169,7 +173,7 @@ function validateConfig(raw) {
 
 const DEFAULTS = {
   version: 1,
-  channel: "release",
+  channel: "stable",
   project: {},
   branches: { base: "dev", live: "main", prefixes: ["feature", "fix", "chore", "docs"] }, // protected: live + base
   lanes: [],

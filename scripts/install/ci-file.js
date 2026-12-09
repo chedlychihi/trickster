@@ -1,9 +1,10 @@
-// Preflight workflow writes before setup/update changes anything; only an otherwise canonical file gets a pin rewrite.
+// Preflight workflow writes before setup/update changes anything; only an otherwise canonical file (the fixed text, or
+// the older one with a pin commit in it) is rewritten.
 const fs = require("node:fs");
 const path = require("node:path");
 const { writeText } = require("../lib/artifacts");
-const { withDefaults } = require("../lib/config");
-const { FLOW, generate, limitsOf, currentPin, savedPinList, publiclyReadable } = require("./ci-workflow");
+const { FLOW, generate, limitsOf, publiclyReadable } = require("./ci-workflow");
+const { legacy } = require("./ci-workflow-legacy");
 
 /** lstat every component, including dangling links/junctions; compare resolved paths for Windows short names. */
 function workflowPath(top) {
@@ -29,40 +30,39 @@ function read(top) {
   return { raw, text: raw === null ? null : raw.replace(/\r\n/g, "\n") };
 }
 
-/** The commit a file is generated text for (line ends aside), or undefined */
+/** true when the text is generated text (line ends aside): the fixed one, or the older one with a pin commit; the limits may be any valid ones */
 function generatedFor(text) {
-  const commit = /^          ref: ([0-9a-f]{40})$/m.exec(text || "")?.[1];
   // any valid limits, per system or the one number before #699: setup may rewrite it
   const [, windows, linux, one] = /^    timeout-minutes: (?:\$\{\{ matrix\.os == 'windows-latest' && (\d+) \|\| (\d+) \}\}|(\d+))$/m.exec(text || "") || [];
-  try { return commit && text === generate(commit, one ? Number(one) : { linux: Number(linux), windows: Number(windows) }) ? commit : undefined; } catch { return undefined; }
+  const minutes = one ? Number(one) : { linux: Number(linux), windows: Number(windows) };
+  const commit = /^          ref: ([0-9a-f]{40})$/m.exec(text || "")?.[1];
+  try { return Boolean(one || linux) && (text === generate(undefined, minutes) || (commit !== undefined && text === legacy(commit, minutes))); } catch { return false; }
 }
 
 function setup(top, config, out) {
   if (config.prGate?.ci !== "github") return () => {};
-  const before = read(top), text = generate(currentPin(top, config), limitsOf(config.prGate));
+  const before = read(top), text = generate(undefined, limitsOf(config.prGate));
   if (before.text !== null && before.text !== text && !generatedFor(before.text)) throw new Error(`${FLOW} already exists and differs: left unchanged; restore the generated file before setup`);
   publiclyReadable(top);
   return () => {
     if (read(top).raw !== before.raw) throw new Error(`${FLOW} changed during setup: left unchanged`);
     if (before.text === null) { writeText(workflowPath(top), text); out(`Wrote ${FLOW}: commit it in the setup PR`); }
-    else if (before.text !== text) { writeText(workflowPath(top), text); out(`Rewrote the pin in ${FLOW}: commit it in the setup PR`); }
+    else if (before.text !== text) { writeText(workflowPath(top), text); out(`Rewrote ${FLOW}: commit it in the setup PR`); }
   };
 }
 
-/** `force`: --workflow; `save(next, { config })`: `config` when this update wrote the config (the held pin must read it) */
-function update(top, config, out, { force = false, version = "" } = {}) {
+/** `force`: --workflow; `save()` writes the fixed text over a generated file (the older pinned one included) */
+function update(top, config, out, { force = false } = {}) {
   if (config.prGate?.ci !== "github") { if (force) out('--workflow: prGate.ci is not "github", no workflow to rewrite'); return { save: () => {}, restore: () => {}, changed: () => false }; }
   const before = read(top);
-  const commit = generatedFor(before.text);
+  const generated = generatedFor(before.text);
   let written;
   return {
     changed: () => written !== undefined,
-    save(next, { config: configWritten = false } = {}) {
-      if (!commit || read(top).raw !== before.raw) { out(`${FLOW}: ${before.text === null ? "absent" : "hand-edited or changed"}; left unchanged, run trickster setup/update`); return; }
-      const held = config.channel === "dev" && !force && !configWritten && commit !== next && savedPinList(top, withDefaults(config)).find((one) => one.commit === commit);
-      if (held) { out(`${FLOW}: left on the pin of trickster ${held.version} (commit ${commit.slice(0, 12)}); this clone is on ${version}. To move it: trickster update --workflow, then commit it in a PR`); return; }
-      const text = generate(next, limitsOf(config.prGate));
-      if (text !== before.text) { writeText(workflowPath(top), text); written = text; out(`Rewrote the pin in ${FLOW}: commit it in a PR`); }
+    save() {
+      if (!generated || read(top).raw !== before.raw) { out(`${FLOW}: ${before.text === null ? "absent" : "hand-edited or changed"}; left unchanged, run trickster setup/update`); return; }
+      const text = generate(undefined, limitsOf(config.prGate));
+      if (text !== before.text) { writeText(workflowPath(top), text); written = text; out(`Rewrote ${FLOW}: commit it in a PR`); }
     },
     restore() { if (written && read(top).raw === written) writeText(workflowPath(top), before.raw); },
   };

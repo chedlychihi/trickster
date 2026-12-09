@@ -82,6 +82,10 @@ function devVersion(state) {
   try { const { version } = readJson(path.join(state, "pkg", "current.json")); return parseVersion(version) ? version : null; } catch { return null; }
 }
 
+/** The exact version a config names (`pin`, or the format-13 `trickster`), else this clone's current.json one, else null */
+const namedVersion = (raw) => [raw?.pin, raw?.trickster].find((one) => /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(one));
+const cloneVersion = (raw, state) => namedVersion(raw) ?? devVersion(state);
+
 /** What a hook started in `folder` would run: { skip } (not a trickster project), { problem, pin } or { dir, pin, sha, reload } */
 function inspect(folder) {
   const where = gitPaths(folder);
@@ -91,17 +95,18 @@ function inspect(folder) {
   let raw;
   try { raw = readJson(configFile); } catch (error) { return { ...where, problem: `${CONFIG} is unreadable (${error.message})` }; }
   const stateName = raw?.state?.dir ?? STATE_DIR;
-  if (!isInside(stateName)) return { ...where, pin: raw?.trickster === "dev" ? undefined : raw?.trickster, problem: `${CONFIG}: state.dir must be a relative folder inside the main checkout (${JSON.stringify(stateName)})` };
-  const dev = raw?.trickster === "dev"; // the dev pin: the exact version is this clone's current.json
-  const pin = dev ? devVersion(path.join(where.main, stateName)) : raw?.trickster;
-  if (dev && !pin) return { ...where, dev, problem: "no dev version is installed in this clone: type /trickster:update" };
-  if (typeof pin !== "string" || !pin) return { ...where, problem: `${CONFIG} has no "trickster" version pin` };
-  const copy = verifyCopy(path.join(where.main, stateName), pin);
+  if (!isInside(stateName)) return { ...where, pin: namedVersion(raw), problem: `${CONFIG}: state.dir must be a relative folder inside the main checkout (${JSON.stringify(stateName)})` };
+  const state = path.join(where.main, stateName);
+  const named = namedVersion(raw), dev = !named; // no exact version in the config: the clone's own, current.json's (docs/specs/update-no-chore-pr.md)
+  const pin = named ?? devVersion(state);
+  if (!pin) return { ...where, dev, problem: "no version is installed in this clone: type /trickster:update" };
+  if (typeof raw.minVersion === "string" && olderThan(pin, raw.minVersion)) return { ...where, dev, pin, problem: `trickster ${pin} is below minVersion ${raw.minVersion}: type /trickster:update` };
+  const copy = verifyCopy(state, pin);
   if (copy.problem) return { ...where, dev, pin, problem: copy.problem };
   // dev: a plugin older than current.json runs the copy until /reload-plugins; the copy says so once per session
   const reload = dev && olderThan(PLUGIN.version, pin);
   if ((PLUGIN.version !== pin && !reload) || copy.version !== pin) return { ...where, dev, pin, problem: `versions differ: plugin ${PLUGIN.version}, package ${copy.version}, pin ${pin}` };
-  const newer = newerThan(copy.dir, pin, raw, path.join(where.main, stateName));
+  const newer = newerThan(copy.dir, pin, raw, state);
   if (newer) return { ...where, dev, pin, problem: newer };
   return { ...where, dev, pin, dir: copy.dir, sha: copy.sha, ...(reload ? { reload: pin } : {}) };
 }
@@ -184,4 +189,4 @@ if (require.main === module) {
   try { process.exitCode = git ? gitHook(argv.slice(1)) : main(argv); } catch (error) { process.stderr.write(`trickster hooks/pinned.js: ${error.message}\n`); process.exitCode = git ? 1 : 0; }
 }
 
-module.exports = { hookMs, hashDir, verifyCopy, devVersion, inspect, isGitWrite, fixLine, gitPaths, gitHook, OWNER };
+module.exports = { hookMs, hashDir, verifyCopy, devVersion, cloneVersion, namedVersion, inspect, isGitWrite, fixLine, gitPaths, gitHook, OWNER };
