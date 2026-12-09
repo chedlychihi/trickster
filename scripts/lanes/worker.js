@@ -47,7 +47,7 @@ function killTree() {
 function removeTimes() {
   try {
     if (timesFolder && path.basename(timesFolder).startsWith("trickster-times-")) fs.rmSync(timesFolder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
-  } catch (error) { try { process.stderr.write(`times folder left: ${error.message}\n`); } catch { /* the runner is gone */ } }
+  } catch (error) { try { process.stderr.write(`times folder left: ${error.message}\n`); } catch { timesFolder = undefined; /* the runner is gone: nothing more to report */ } }
 }
 
 /** A tree kill returns before its processes are gone: resolves once none of pids runs, or after WAIT_MS naming the rest */
