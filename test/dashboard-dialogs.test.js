@@ -1,7 +1,7 @@
 // #406 part 6 (docs/specs/dashboard-components.md, Test plan, Part 10 journey line "the In flight fold state survives a swap (row 3,
 // part 6's test, in this file)"; keep-list row 3): assets/board-keys.js in a vm context (helpers/panel-env.js, as in dashboard-part2/3 client
 // tests), with the localStorage a browser keeps. The DOM contract the test relies on, the smallest that holds it: the In flight fold is
-// `details[data-ui="fold"][data-inflight]` inside the swapped part `[data-part="inflight"]`; the user's fold is a `toggle` event on it
+// `details[data-ui="fold"][data-inflight][data-fold-key="inflight"]` inside the swapped part `[data-part="inflight"]`; the user's fold is a `toggle` event on it
 // after `open` changes; a live swap replaces the part's children by the server's markup and calls `window.trickster.boardSwapped(id)`.
 // Part 10's journey (at the end): the same vm browser over a served page (port 0): dialogs, Ctrl Enter, typed text, Stop's confirm.
 const test = require("node:test");
@@ -13,7 +13,7 @@ function inflightPage() {
   const env = makeEnv();
   const storage = new Map();
   env.window.localStorage = { getItem: (key) => (storage.has(key) ? storage.get(key) : null), setItem: (key, value) => storage.set(key, String(value)), removeItem: (key) => storage.delete(key) };
-  const drawn = () => Object.assign(env.h("details", { "data-ui": "fold", "data-inflight": "" }, env.h("summary", {}, "In flight")), { open: true });
+  const drawn = () => Object.assign(env.h("details", { "data-ui": "fold", "data-inflight": "", "data-fold-key": "inflight" }, env.h("summary", {}, "In flight")), { open: true });
   const part = env.h("div", { "data-part": "inflight" }, drawn());
   env.body.append(part);
   env.load("board-keys.js");

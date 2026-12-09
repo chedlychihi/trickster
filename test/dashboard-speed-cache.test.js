@@ -119,12 +119,12 @@ test("a change during the timer is still announced once, with the new version", 
   assert.ok(changed.parts.includes("col-inbox") && changed.version);
 });
 
-test("78 part fetches (13 parts, 6 rounds) of one state draw the board once", async (t) => {
+test("72 part fetches (12 parts, 6 rounds) of one state draw the board once", async (t) => {
   const where = small(t);
   const dashboard = await serveCounting(t, where.main);
-  const names = ["head", "filters", "board-cols", "col-inbox", "done", "inflight", "after-merge", "goal-rail", "nav-counts", "top-live", "top-needs", "first-use", "head-bare"];
+  const names = ["head", "filters", "board-cols", "col-inbox", "done", "inflight", "after-merge", "nav-counts", "top-live", "top-needs", "first-use", "head-bare"];
   const ids = Array.from({ length: 6 }, () => names).flat();
-  assert.equal(ids.length, 78);
+  assert.equal(ids.length, 72);
   reset();
   for (const id of ids) assert.equal((await ask(dashboard, `/api/part/${id}`)).status, 200, id);
   assert.equal(calls.readState, 1);
