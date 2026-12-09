@@ -1,6 +1,6 @@
 // `trickster update --from-chat <version>` (spec setup-install, Flow 3, "Update from chat"): what /trickster:update runs.
 // Always in the MAIN checkout (from a worktree it moves there; never installs for a worktree's path): (1) the marketplace
-// ref in .claude/settings.json moves to v<version>; (2) every install record of a worktree of this repository is
+// ref in .claude/settings.json is the branch `stable` (dev: `main`), never a version (docs/specs/update-no-chore-pr.md); (2) every install record of a worktree of this repository is
 // uninstalled from that worktree and its tracked settings restored (`claude plugin update --scope project` updates the
 // first project record, whatever folder it runs in), then `claude plugin marketplace update trickster` and `claude
 // plugin update trickster@trickster` (a worktree's record of any scope goes at its own scope); (3) only when `claude plugin list` still shows another version: marketplace remove

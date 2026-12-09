@@ -122,7 +122,7 @@ test("dev merge: the CLI fallback (local scope, no #ref) edits the settings, the
 // #720 (docs/specs/dev-pin-rewrite.md, Test plan 7): the new plugin's update is the real one here (a wrapper in the plugin
 // cache runs this checkout's CLI in-process, so the merge's lock and pid rules hold), the workflow on the base is canonical
 // for a saved pin: the merge's update must leave the main checkout clean, or the next merge's update is skipped.
-test("dev merge on the github route: the update leaves a workflow on a saved pin alone, so the main checkout stays clean for the next merge", { timeout: 240000 }, (t) => {
+test("dev merge on the github route: the update leaves the fixed workflow alone, so the main checkout stays clean for the next merge", { timeout: 240000 }, (t) => {
   const gate = { version: FORMAT, trickster: "dev", prGate: { ci: "github", requiredChecks: NAMES, ciWaitMinutes: 3 } };
   const A = "a".repeat(40), flow = generate(A);
   const p = devMerge(t, {}, { gate, base: { [FLOW]: flow } });

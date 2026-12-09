@@ -1,5 +1,6 @@
 // The generated GitHub workflow (docs/specs/ci-route.md, value 8; Build parts 9c-b item 1): `trickster setup` on
-// prGate.ci "github" writes it, `trickster update` rewrites its pin. The trickster repository is faked (ci-flow.js).
+// prGate.ci "github" writes it, `trickster update` rewrites an older pinned file to the fixed text (#846, update-no-chore-pr.md
+// value 3). The trickster repository is faked (ci-flow.js).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -9,6 +10,8 @@ const { PIN, ROOT } = require("./helpers/project");
 const { NAMES } = require("./helpers/ci-clock");
 const { OWNER } = require("../hooks/pinned");
 const { FLOW, trickster, publicEnv, cli, setup, configured, withLimits } = require("./helpers/ci-flow");
+const { legacy } = require("../scripts/install/ci-workflow-legacy");
+const { limitsOf } = require("../scripts/install/ci-workflow");
 
 const slow = { timeout: 240000 };
 const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
@@ -41,23 +44,17 @@ test("setup writes a workflow with a read-only token, no secrets, no base-token 
   assert.doesNotMatch(yml, /secrets\.|pull_request_target|: write\b/);
   const pins = fs.readFileSync(path.join(ROOT, ".github", "workflows", "trickster-ci.yml"), "utf8").match(/actions\/[\w-]+@[0-9a-f]{40}/g);
   const used = [...yml.matchAll(/uses:\s*(\S+)/g)].map((found) => found[1]);
-  assert.ok(used.length >= 3, "two checkouts and setup-node");
+  assert.ok(used.length >= 2, "the project checkout and setup-node");
   for (const one of used) assert.ok(pins.includes(one), one);
 });
 
-test("setup writes two checkouts: trickster at the saved pin's commit in pin/, asserted after the PR in project/", slow, (t) => {
+test("setup writes the fixed workflow: the project checkout, then the tag fetched by channel and floor with its commit asserted, no commit in the file", slow, (t) => {
   const { yml, commit } = generated(t);
-  const steps = yml.split(/\n\s*- (?=uses:|name:|run:)/);
-  const pin = steps.findIndex((step) => /path:\s*pin\b/.test(step));
-  const project = steps.findIndex((step) => /path:\s*project\b/.test(step));
-  const asserted = steps.findIndex((step) => step.includes("rev-parse HEAD") && step.includes(commit));
-  assert.ok(pin >= 0 && pin < project && project < asserted, `pin ${pin}, project ${project}, assert ${asserted}`);
-  assert.match(steps[pin], new RegExp(`repository:\\s*["']?${OWNER}/trickster["']?\\s`));
-  assert.match(steps[pin], new RegExp(`ref:\\s*["']?${commit}\\b`));
-  assert.doesNotMatch(steps[project], /\bref:|repository:/);
-  assert.match(steps[project], /fetch-depth:\s*0\b/);
-  for (const at of [pin, project]) assert.match(steps[at], /persist-credentials:\s*false/);
-  assert.match(steps[asserted], /working-directory:\s*pin\b|git -C ["']?pin\b|cd ["']?pin\b/);
+  assert.equal(yml.replace(/actions\/[\w-]+@[0-9a-f]{40}/g, "").match(/[0-9a-f]{40}/), null, "no pin commit in the file");
+  assert.ok(!yml.includes(commit));
+  const [project, config, listed, asserted] = ["path: project", "trickster.config.json", "ls-remote", "rev-parse"].map((word) => yml.indexOf(word));
+  assert.ok(project >= 0 && project < config && config < listed && listed < asserted, `project ${project}, config ${config}, tags ${listed}, assert ${asserted}`);
+  for (const word of ["channel", "minVersion", `${OWNER}/trickster`, "persist-credentials: false", "fetch-depth: 0"]) assert.ok(yml.includes(word), word);
 });
 
 test("setup writes a workflow that checks with the pinned copy only: per PR the selected lanes, nightly every lane", slow, (t) => {
@@ -85,7 +82,7 @@ test("setup writes a workflow that runs approve --all in project/ right before e
   assert.doesNotMatch(yml, /GITHUB_WORKSPACE/, "no marker is exported or read");
 });
 
-test("setup writes the saved commit even when the tag has moved since", slow, (t) => {
+test("setup writes no commit, so a tag that moved since changes nothing in the file", slow, (t) => {
   const p = configured(t);
   const source = trickster();
   source.git("commit", "-q", "--allow-empty", "-m", "moved");
@@ -95,7 +92,7 @@ test("setup writes the saved commit even when the tag has moved since", slow, (t
   assert.equal(done.status, 0, done.text);
   assert.ok(fs.existsSync(p.flow), `setup wrote no ${FLOW}:\n${done.text}`);
   const yml = fs.readFileSync(p.flow, "utf8");
-  assert.ok(yml.includes(p.commit));
+  assert.ok(!yml.includes(p.commit));
   assert.ok(!yml.includes(source.commitOf(`v${PIN}`)));
 });
 
@@ -150,20 +147,20 @@ test("setup refuses a pin whose source is not publicly readable and writes no wo
   assert.equal(fs.existsSync(p.flow), false);
 });
 
-/** A dev-channel project whose workflow setup wrote, then aged: it names another commit, as after a pin move */
+/** A dev-channel project whose workflow setup wrote, then aged into the older pinned file of the exact-pin days */
 function aged(t) {
   const p = configured(t, undefined, { trickster: "dev", channel: "dev" });
   const done = setup(p);
   assert.equal(done.status, 0, done.text);
   assert.ok(fs.existsSync(p.flow), `setup wrote no ${FLOW}:\n${done.text}`);
   p.fresh = fs.readFileSync(p.flow, "utf8");
-  assert.ok(p.fresh.includes(p.commit), "the dev channel writes the saved dev version's commit");
-  p.stale = p.fresh.split(p.commit).join("a".repeat(40));
+  assert.ok(!p.fresh.includes(p.commit), "the fixed text holds no commit");
+  p.stale = legacy("a".repeat(40), limitsOf());
   fs.writeFileSync(p.flow, p.stale);
   return p;
 }
 
-test("update rewrites the workflow's pin to the commit of the version it saved", slow, (t) => {
+test("update rewrites an older pinned workflow to the fixed text", slow, (t) => {
   const p = aged(t);
   const done = cli(p.main, ["update"]);
   assert.equal(done.status, 0, done.stdout + done.stderr);
@@ -181,15 +178,12 @@ test("update refuses to rewrite the workflow through a linked .github", slow, (t
   assert.equal(fs.readFileSync(path.join(target, "workflows", "trickster-ci.yml"), "utf8"), p.stale);
 });
 
-test("Pin move: setup without a saved pin refuses without writing project files", slow, (t) => {
+test("setup needs no saved pin: the fixed workflow holds none", slow, (t) => {
   const p = configured(t);
   fs.unlinkSync(path.join(p.main, ".trickster/pkg", `v${PIN}.json`));
-  const before = fs.readFileSync(p.config);
   const done = setup(p);
-  assert.notEqual(done.status, 0, done.text);
-  assert.match(done.text, /saved pin|saved.*commit/i);
-  assert.deepEqual(fs.readFileSync(p.config), before);
-  for (const file of [p.flow, path.join(p.main, ".claude"), path.join(p.main, "CLAUDE.md")]) assert.equal(fs.existsSync(file), false);
+  assert.equal(done.status, 0, done.text);
+  assert.ok(fs.existsSync(p.flow), done.text);
 });
 
 test("Pin move: setup on an identical workflow leaves its bytes and timestamp alone", slow, (t) => {
@@ -236,7 +230,7 @@ test("setup treats a committed workflow checked out with autocrlf=true as identi
   assert.equal(fs.statSync(p.flow).mtimeMs, stamp);
 });
 
-test("update rewrites the pin of a committed workflow checked out with autocrlf=true", slow, (t) => {
+test("update rewrites an older pinned workflow checked out with autocrlf=true to the fixed text", slow, (t) => {
   const p = aged(t);
   checkoutCRLF(p);
   const done = cli(p.main, ["update"]);
@@ -247,14 +241,14 @@ test("update rewrites the pin of a committed workflow checked out with autocrlf=
 test("restoring a rewritten CRLF workflow preserves its original checkout bytes", slow, (t) => {
   const p = aged(t), before = checkoutCRLF(p);
   const workflow = require("../scripts/install/ci-file").update(p.main, read(p.config), () => {});
-  workflow.save(p.commit);
+  workflow.save();
   assert.equal(fs.readFileSync(p.flow, "utf8"), p.fresh);
   workflow.restore();
   assert.deepEqual(fs.readFileSync(p.flow), before);
 });
-test("update keeps a configured prGate.ciJobMinutes when it rewrites the pin (#751)", slow, (t) => {
+test("update keeps a configured prGate.ciJobMinutes when it rewrites an older pinned file (#751)", slow, (t) => {
   const p = aged(t), c = read(p.config), at = (s) => withLimits(s, 45, 45);
   fs.writeFileSync(p.flow, at(p.stale));
-  require("../scripts/install/ci-file").update(p.main, { ...c, prGate: { ...c.prGate, ciJobMinutes: 45 } }, () => {}).save(p.commit);
+  require("../scripts/install/ci-file").update(p.main, { ...c, prGate: { ...c.prGate, ciJobMinutes: 45 } }, () => {}).save();
   assert.equal(fs.readFileSync(p.flow, "utf8"), at(p.fresh));
 });

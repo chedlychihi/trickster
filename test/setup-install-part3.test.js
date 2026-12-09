@@ -194,7 +194,7 @@ test("update in a dev project takes a -dev tag: the copy saved, the config says 
   const pkg = devPackage(t, "0.1.3-dev.1");
   const run = updateWith(pkg, p);
   assert.equal(run.status, 0, run.stdout + run.stderr);
-  assert.equal(pinOf(p), "dev", "the dev pin (docs/specs/dev-pin.md): the exact version is local");
+  assert.equal(pinOf(p), undefined, "no exact version in the config (docs/specs/update-no-chore-pr.md): it is local");
   assert.equal(currentOf(p.main).version, "0.1.3-dev.1");
   const record = JSON.parse(fs.readFileSync(path.join(p.main, ".trickster", "pkg", "v0.1.3-dev.1.json"), "utf8"));
   assert.equal(record.version, "0.1.3-dev.1");
@@ -249,10 +249,10 @@ test("newest version to move to: dev takes any newer tag, release never a dev on
   assert.equal(newestFor("release", "0.1.2", [...tags, "v0.1.3"]), "0.1.3");
 });
 
-test("config channel: \"release\" (the default) or \"dev\", anything else refused naming the key", () => {
+test("config channel: \"stable\" (the default), \"release\" (its old name) or \"dev\", anything else refused naming the key", () => {
   const { validateConfig, withDefaults } = lib("lib", "config");
-  for (const channel of ["release", "dev"]) assert.deepEqual(validateConfig({ version: 1, trickster: PIN, channel }), []);
+  for (const channel of ["stable", "release", "dev"]) assert.deepEqual(validateConfig({ version: 1, trickster: PIN, channel }), []);
   const errors = validateConfig({ version: 1, trickster: PIN, channel: "beta" });
   assert.equal(errors.length, 1); assert.match(errors[0], /^channel: /);
-  assert.equal(withDefaults({ version: 1, trickster: PIN }).channel, "release");
+  assert.equal(withDefaults({ version: 1, trickster: PIN }).channel, "stable");
 });

@@ -1,6 +1,8 @@
 <!-- template: spec -->
 # Feature spec: the dev pin, no pin PRs on the dev channel (story #220)
 
+> Updated by #846 (`docs/specs/update-no-chore-pr.md`): every channel now keeps its exact version in `<state>/pkg/current.json` (`{ version, at, previous }`); the config holds `channel` and `minVersion` and never `"trickster": "dev"`; the marketplace `ref` is the branch `main`; release projects no longer keep exact pins.
+
 Feature: on the dev channel the committed config says `"trickster": "dev"` once; the exact dev version a clone runs
   lives in that clone's uncommitted state (`<state>/pkg/current.json`). `trickster merge`, after tagging, updates
   the main checkout itself; session start and `/sync` update any other clone to the newest dev tag. No pin PR, no

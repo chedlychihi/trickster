@@ -145,6 +145,9 @@ lines `needs the owner: ...`, `Update skipped: ...`, `Rolled back to <v>`.
 Not tested by a fixture (checked by hand in the build's one real run): the thin workflow on a real GitHub runner.
 
 ## Status
-Spec and failing tests written (tests first, branch `feature/a-846-update-no-chore-pr`); no production code. Next: build
-items 1-3. Open: none. Risk named for the builder: the fake-claude fixture of the session tests (`stable` project through
-`update --from-chat`) may need a small helper change once `plugin-update.js` follows the branch ref.
+Built (branch `feature/a-846-update-no-chore-pr`): format step 14, `pickUpdate`, `update --auto` and `--rollback`, `current.json`
+`previous`, the hooks' floor, the settings ref as a branch, the fixed workflow (`scripts/install/trickster-ci.template.yml`; the
+old pinned text stays in `ci-workflow-legacy.js` only to recognise an old file), docs and skills. Owner decisions 09-12: the old
+channel `release` loads as `stable`; a dev project gets no floor. Not run by a fixture: the thin workflow on a real runner, and the
+`stable` branch of the trickster repository, which the release step must move to each release tag. A `--auto` update writes no
+committed file (settings, config and workflow are the owner's update). Old tests changed: see the hand-off.

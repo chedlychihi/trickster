@@ -330,6 +330,8 @@
       "files": [
         "scripts/ship/**",
         "scripts/install/ci-workflow.js",
+        "scripts/install/ci-workflow-legacy.js",
+        "scripts/install/trickster-ci.template.yml",
         "scripts/lib/config-ci.js",
         "test/ship-approvals.test.js",
         "test/ship-reship.test.js",
@@ -393,6 +395,8 @@
         "test/required-ci-run.test.js",
         "scripts/ship/**",
         "scripts/install/ci-workflow.js",
+        "scripts/install/ci-workflow-legacy.js",
+        "scripts/install/trickster-ci.template.yml",
         "scripts/lib/config-ci.js",
         "test/ci-route.test.js",
         "test/ship-merge.test.js",
