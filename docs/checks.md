@@ -65,6 +65,9 @@ An unreadable diff, the workflow check, the secret scan, the review gate and the
 - `trickster check` plans the lanes from the files the branch changed (a lane runs when one of its `files` globs
   matches), runs them one attempt each under a timeout that kills the process tree, and prints each lane's result.
   `--lane <name>` runs one lane; `--all` runs every lane without the cache; `--light` is the shipping check.
+- `runtime.parallelLanes` (default `false`; `true` or 1-8) runs independent lanes side by side, longest first; a lane
+  with `alone: true`, the local check and the screenshot lane run by themselves afterwards. A side-by-side `node --test`
+  lane gets its share of the processors. Spec: `docs/specs/parallel-lanes.md`.
 - A red `node --test <files>` lane records its failed files in the trust folder (`rerun-failed.json`). The next check
   or ship runs them first, and alone when nothing in the repository changed and the recorded run was complete. A
   forced lane records too, but runs every file. The merge gate, `--all` and `--no-post` never read or write the record;
