@@ -102,4 +102,5 @@ uncommitted edit, an older copy not seeing away, away never ending, a merge whil
 
 ## Status
 
-09-12: specced; spec and security passes: 10 findings folded in. Next: tests first.
+09-12: specced; spec and security passes: 10 findings folded in. Tests first: the commit "Tests first: work profiles
+(failing)" on this branch. Next: the build.
