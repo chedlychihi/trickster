@@ -1,0 +1,1 @@
+Test scripts (#838): `npm test` and `npm run test:tools` now pass `--test-force-exit`, so a child a test leaked can no longer hang the run. The lane commands in `trickster.config.json` are unchanged (owner re-approval).

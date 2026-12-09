@@ -189,9 +189,9 @@ test("caps: two starts at the same moment under a main with room for one: one bu
   assert.equal(cappedBy(p, 2, "inFlightPerMain").length + cappedBy(p, 3, "inFlightPerMain").length, 1, "one cap fact, on the one held");
 });
 
-test("config: this repo's own caps are inFlightPerMain 3 and inFlight 6; the product defaults stay 2 and 4", () => {
+test("config: this repo's own caps are inFlightPerMain 3 and inFlight 8; the product defaults stay 2 and 4", () => {
   const own = JSON.parse(fs.readFileSync(path.join(ROOT, "trickster.config.json"), "utf8"));
-  assert.deepEqual([own.stories?.caps?.inFlightPerMain, own.stories?.caps?.inFlight], [3, 6]);
+  assert.deepEqual([own.stories?.caps?.inFlightPerMain, own.stories?.caps?.inFlight], [3, 8]);
   assert.deepEqual([require("../../scripts/lib/config").withDefaults({}).stories.caps.inFlightPerMain, require("../../scripts/lib/config").withDefaults({}).stories.caps.inFlight], [2, 4]);
 });
 

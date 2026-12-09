@@ -9,13 +9,13 @@ const T = { timeout: 120000 };
 const get = async (dashboard, route = "/") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
 const pageOf = async (t, route = "/") => get(await serve(t, board3(t).main), route);
 const columnsOf = (page) => byAttr(oneByAttr(page, "data-board-cols"), "data-ui", "column");
-const STAGES = ["inbox", "todo", "spec", "tests", "building", "checks", "look", "merge", "done"];
+const STAGES = ["inbox", "todo", "spec", "tests", "building", "checks", "look", "merge"];
 
 test("the stage columns are named as the mock, with Tests as its own column", T, async (t) => {
   const columns = columnsOf(await pageOf(t));
 
   assert.deepEqual(columns.map((one) => attr(one, "data-stage")), STAGES);
-  const names = ["Inbox", "Todo", "Spec", "Tests", "Building", "Checks", "Look", "Merge", "Done"];
+  const names = ["Inbox", "Todo", "Spec", "Tests", "Building", "Checks", "Look", "Merge"];
   columns.forEach((one, i) => assert.match(text(one), new RegExp(`^${names[i]} \\d+`), names[i]));
 });
 
@@ -47,10 +47,10 @@ test("the head line counts no failed lanes", T, async (t) => {
   assert.doesNotMatch(text(oneByAttr(page, "data-head")), /\d+ lanes? red/);
 });
 
-test("no column scrolls on its own", T, async (t) => {
+test("a column scrolls on its own: its card list carries the scroll mark (#806)", T, async (t) => {
   const page = await pageOf(t);
 
-  assert.equal(byAttr(oneByAttr(page, "data-board-cols"), "data-scroll").length, 0);
+  assert.ok(byAttr(oneByAttr(page, "data-board-cols"), "data-scroll").length > 0);
 });
 
 test("each card's id is a copy button", T, async (t) => {

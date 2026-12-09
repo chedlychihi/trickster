@@ -6,9 +6,9 @@ const { board3, linked, serve, ask, post, stream, byAttr, oneByAttr, attr, text 
 
 const get = async (dashboard, route = "/") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
 const columnsOf = (page) => byAttr(oneByAttr(page, "data-board-cols"), "data-ui", "column");
-const STAGES = ["inbox", "todo", "spec", "tests", "building", "checks", "look", "merge", "done"];
+const STAGES = ["inbox", "todo", "spec", "tests", "building", "checks", "look", "merge"];
 
-test("every stage draws one column in order; an empty stage and Done are the slim box (rows 1, 2)", { timeout: 120000 }, async (t) => {
+test("every stage draws one column in order; an empty stage is the slim box; Done is no column (rows 1, 2)", { timeout: 120000 }, async (t) => {
   const where = board3(t);
   where.move(8, "done");
   const columns = columnsOf(await get(await serve(t, where.main)));
@@ -18,9 +18,7 @@ test("every stage draws one column in order; an empty stage and Done are the sli
   assert.equal(attr(of("look"), "data-empty-strip"), "look");
   assert.equal(attr(of("look"), "href"), "?stage=look");
   assert.match(text(of("look")), /^Look 0$/);
-  assert.equal(attr(of("done"), "data-empty"), "true");
-  assert.match(text(of("done")), /^Done [1-9]\d*$/);
-  assert.equal(attr(of("done"), "data-empty-strip"), null, "Done holds stories: not an empty stage");
+  assert.equal(of("done"), undefined, "Done is a section under the row, not a column (#806)");
 });
 
 test("the Inbox column holds its stories and carries the stale count on its head (row 23)", { timeout: 120000 }, async (t) => {
