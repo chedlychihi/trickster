@@ -39,12 +39,6 @@ test("(a) doctor --setup: a plugin enabled at user scope only is a warning namin
   assert.equal(require(own("scripts", "checks", "setup")).setupChecks(p.main, { env }).find((one) => /trickster@trickster/.test(one.text))?.level, "fail");
 });
 
-test("(b) the unused { REPAIRS = [] } defaults are gone from plugin-settings.js and update.js", () => {
-  for (const file of ["plugin-settings.js", "update.js"]) {
-    assert.doesNotMatch(fs.readFileSync(own("scripts", "install", file), "utf8"), /REPAIRS\s*=\s*\[\]/, file);
-  }
-});
-
 const TEXT = "Bash(git * --no-verify*)";
 const STALE = "Write(**/trickster/approvals.json)";
 

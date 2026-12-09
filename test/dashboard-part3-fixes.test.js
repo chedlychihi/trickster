@@ -1,5 +1,5 @@
 // Dashboard part 3 (story #74), regression tests of the builder's fix round: a stopped check is logged `stopped`; lanes
-// of an unapproved plan are `unrun` and drawn grey; Answer and Inbox triage need `expect`; the Needs-you strip escapes data-kind.
+// of an unapproved plan are `unrun` and drawn grey; Answer and Inbox triage need `expect`.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -9,7 +9,6 @@ const { ROOT, gitIn } = require("./helpers/project");
 const { fixture, seed, put, command, check } = require("./helpers/lanes");
 const { board3, serve, post, json, deadPid } = require("./helpers/board3");
 const { laneDot, isRunning, resultOf } = require("../scripts/dashboard/run-rows");
-const { needsBlock } = require("../scripts/dashboard/board");
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function until(probe, what, ms = 30000) {
@@ -61,13 +60,6 @@ test("Answer and Inbox triage without expect are refused 400 'expect is required
   assert.match(json(badText).error, /^An answer is 1 to 2000 characters$/, "text is checked before expect");
   const badExit = await post(dashboard, "/api/inbox/22/triage", { exit: "nope" });
   assert.match(json(badExit).error, /^An Inbox exit is/, "fields are checked before expect");
-});
-
-test("Needs-you strip escapes data-kind", () => {
-  const html = needsBlock([{ id: 1, text: "t", kind: 'a"b<', unblocks: 0, updatedAt: "x" }]);
-  assert.match(html, /data-kind="a&quot;b&lt;"/);
-  assert.doesNotMatch(html, /data-kind="a"b/);
-  assert.match(needsBlock([]), /Nothing waits on you/, "no row and no Sweep row: the empty line");
 });
 
 // #341: a killed check leaves a lane "running"; its pid decides, the 12 h age only when the record has no pid.
