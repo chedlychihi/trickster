@@ -17,7 +17,7 @@ function wallTimes(state) {
     try { lanes = [...JSON.parse(fs.readFileSync(path.join(dir, file), "utf8")).lanes]; }
     catch (error) { console.error(`check record ${file} not read: ${error.message}`); }
     for (const lane of lanes)
-      if (!times.has(lane.name) && ["green", "red"].includes(lane.status) && lane.seconds > 0) times.set(lane.name, lane.seconds);
+      if (lane && !times.has(lane.name) && ["green", "red"].includes(lane.status) && lane.seconds > 0) times.set(lane.name, lane.seconds);
   }
   return times;
 }
@@ -63,7 +63,7 @@ const NODE_TEST = /^\s*(?:"(?:[^"]*[\\/])?node(?:\.exe)?"|(?:[^\s"']*[\\/])?node
 function started({ command, args }, cpus, width) {
   if (width < 2 || command.includes("--test-concurrency") || !NODE_TEST.test(command)) return { command, args };
   const flag = `--test-concurrency=${Math.max(1, Math.floor(cpus / width))}`;
-  return { command: command.replace(NODE_TEST, `$& ${flag}`), args: args?.toSpliced(args.indexOf("--test") + 1, 0, flag) };
+  return { command: command.replace(NODE_TEST, `$& ${flag}`), args: args?.includes("--test") ? args.toSpliced(args.indexOf("--test") + 1, 0, flag) : args };
 }
 
 module.exports = { atOnce, batches, inBatches, started };

@@ -40,6 +40,18 @@ test("the number of lanes at once: off 1, a number as given, true one per 4 proc
   assert.deepEqual([1, 8, 12, 16, 64].map((usable) => atOnce(true, usable)), [2, 2, 3, 4, 4]);
 });
 
+test("a record with a null lane is skipped, and args without --test stay as given", { timeout: 5000 }, (t) => {
+  const { batches, started } = require("../../scripts/lanes/schedule");
+  const state = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "lanes ä "));
+  t.after(() => fs.rmSync(state, { recursive: true, force: true, maxRetries: 3 }));
+  put(path.join(state, "checks"), "1.json", JSON.stringify({ lanes: [null, { name: "B", status: "green", seconds: 4 }] }));
+  const lanes = [{ name: "A" }, { name: "B" }];
+  const [{ items }] = batches(lanes, { setting: 2, usable: 8, handlers: {}, reused: new Set(), state });
+  assert.deepEqual(items.map(({ lane }) => lane.name), ["B", "A"]);
+  const args = ["x.js"];
+  assert.equal(started({ command: "node --test", args }, 8, 2).args, args);
+});
+
 for (const [cpus, most] of [["8/8", 2], ["12/32", 3]]) {
   test(`true on a machine with ${cpus} processors usable runs ${most} lanes at once`, LIMIT, (t) => {
     const names = ["A", "B", "C", "D"];

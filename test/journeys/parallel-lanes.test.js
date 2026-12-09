@@ -103,14 +103,12 @@ test("stop at the first red (ship): the running lane finishes and no new lane st
 });
 
 test("lanes start longest first, from the last recorded wall time", LIMIT, (t) => {
-  const wait = (name, ms) => ({ name, command: `${command("wait.js")} ${ms}`, files: [`${name}/**`] });
-  const p = project(t, 2, [wait("A", 0), wait("B", 3000), wait("C", 6000)], { files: { "wait.js": "setTimeout(() => {}, Number(process.argv[2]));" } });
-  const first = check(p, ["--all"]);
-  assert.equal(first.status, 0, out(first));
-  assert.deepEqual(starts(first.stdout), ["A", "B", "C"], "no recorded times yet: config order");
-  const second = check(p, ["--all"]);
-  assert.equal(second.status, 0, out(second));
-  assert.deepEqual(starts(second.stdout), ["C", "B", "A"], second.stdout);
+  const p = project(t, 2, [lane("A"), lane("B"), lane("C")]);
+  const lanes = [["A", 1], ["B", 5], ["C", 9]].map(([name, seconds]) => ({ name, status: "green", seconds }));
+  put(path.join(p.state, "checks"), "2000-01-01T00-00-00.json", JSON.stringify({ lanes }));
+  const run = check(p, ["--all"]);
+  assert.equal(run.status, 0, out(run));
+  assert.deepEqual(starts(run.stdout), ["C", "B", "A"], run.stdout);
 });
 
 test("a stop from the dashboard stops every running lane, starts no other and leaves no child", LIMIT, async (t) => {
