@@ -72,6 +72,12 @@ and `scripts/story/store.js` (the refusal text), `scripts/lib/workflow-mode.js` 
 `machine.js`, `heavy-slot.js`, `config.js`, `migrations.js`, `scripts/ship/merge.js`, `train.js`, `train-github.js`,
 `scripts/hooks/fact-guard.js`, `welcome.js`, `guided-collab.js`, `scripts/codex/jobs.js`, setup's permission rules,
 `skills/orchestrate/{SKILL,modes,notice,batch}.md`, `skills/where/SKILL.md`, `docs/specs/one-away-mode.md`, docs.
+**Built files** (every file the branch changes): `bin/trickster.js`, `docs/changes/813-work-profiles.md`, `docs/specs/work-profiles.md`,
+`scripts/codex/jobs.js`, `scripts/hooks/agents-status.js`, `scripts/hooks/fact-guard.js`, `scripts/install/plugin-settings.js`,
+`scripts/lanes/runner.js`, `scripts/lib/config-work.js`, `scripts/lib/config.js`, `scripts/lib/migrations.js`,
+`scripts/lib/priority.js`, `scripts/lib/workflow-mode.js`, `scripts/ship/away-merge.js`, `scripts/ship/merge.js`,
+`scripts/ship/train-github.js`, `scripts/ship/train.js`, `scripts/story/mains.js`, `scripts/story/store.js`,
+`scripts/work/cli.js`, `skills/orchestrate/modes.md`, `skills/where/SKILL.md`, `trickster.config.json`.
 **Old tests**: `test/attended-away*.test.js`, `test/one-away-mode.test.js`, `test/phase2-config.test.js`,
 `test/github-merge-train-frame*.test.js`.
 **Lanes**: unit, lib, merge, docs. **Build items**: 11. **In flight**: #706 uses heavy slots in `check.js`.
