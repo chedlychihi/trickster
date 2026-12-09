@@ -716,7 +716,10 @@
         "test/parallel-builds-config.test.js",
         "test/lane-guard.test.js",
         "test/refinement-round.test.js",
-        "test/unit/**"
+        "test/unit/**",
+        "test/project-template.test.js",
+        "test/fixture-budget.test.js",
+        "test/lane-times-leak.test.js"
       ],
       "testGlob": [
         "test/agent-effort.test.js",
@@ -828,7 +831,10 @@
         "test/parallel-builds-config.test.js",
         "test/lane-guard.test.js",
         "test/refinement-round.test.js",
-        "test/unit/**/*.test.js"
+        "test/unit/**/*.test.js",
+        "test/project-template.test.js",
+        "test/fixture-budget.test.js",
+        "test/lane-times-leak.test.js"
       ]
     }
   ],
