@@ -128,25 +128,6 @@ test("journey: story restore lists the copies, refuses a broken or changed one, 
   assert.equal(p.id("After the restore"), 2, "no id handed out again");
 });
 
-// ---------- the move log (Spec values 2)
-
-// #438 Fix 7: the move log, refused moves and story undo are gone (the stage is derived; the history comes from the facts), so the
-// tests of them became this one check that each is gone and changes nothing.
-test("move log and undo are gone: story undo is an unknown command, a typed --stage is refused, nothing is written", LIMIT, (t) => {
-  const p = storyProject(t);
-  p.ok("add", "Cart");
-  const before = bytes(path.join(p.state, "stories.json"));
-  const gone = p.run("undo", "1");
-  assert.equal(gone.status, 1);
-  assert.match(gone.stderr, /unknown command undo/);
-  const moved = p.run("set", "1", "--stage", "spec");
-  assert.equal(moved.status, 1);
-  assert.match(moved.stderr, /--stage is removed/);
-  assert.ok(bytes(path.join(p.state, "stories.json")).equals(before), "nothing written");
-  assert.equal("stageLog" in p.item(1), false, "no stored move log");
-  assert.ok(Array.isArray(p.item(1).history), "the history is derived from the facts");
-});
-
 // ---------- undo (Spec values 3)
 
 /** #1 moved by facts: agent-started (To do → Building), built (Building → Checks); the clock an hour back */

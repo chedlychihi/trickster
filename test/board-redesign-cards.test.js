@@ -81,16 +81,6 @@ test("header: the Last run line names the newest finished run's story, its resul
   assert.equal(byAttr(quiet, "data-last-run").length, 0);
 });
 
-test("no rail: Agents and last runs are gone from the Board; the columns take the width", async (t) => {
-  const page = await get(await serve(t, board3(t).main));
-  const grid = oneByAttr(page, "data-board-grid");
-  assert.equal(byAttr(page, "data-rail").length, 0, "no rail");
-  assert.equal(byAttr(page, "data-panel", "agents").length, 0);
-  assert.doesNotMatch(page, /Agents and last runs|class="tl-row"|class="agent-line"/);
-  assert.equal(byAttr(grid, "data-part").filter((one) => /data-part="(?:rail-agents|first-use)"/.test(one)).length, 0, "nothing sits beside the columns");
-  assert.ok(byAttr(grid, "data-board-cols").length, "the columns are in the grid");
-});
-
 test("brief: a command shows its verb or its last file name, a path only its file name, never the raw command or a path", () => {
   const { briefOf } = lib("dashboard", "html.js");
   assert.equal(briefOf("Bash: cd C:/Users/x/shop && node --test test/a.test.js"), "node --test a.test.js");

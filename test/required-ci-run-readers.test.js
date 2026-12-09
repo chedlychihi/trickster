@@ -56,6 +56,14 @@ test("A-25: without the list or the repository, or for a commit status named lik
   }
 });
 
+test("ciOf: a queued run is pending; cancelled and timed out are failure, over a run in progress; no checks is none", () => {
+  const entry = (conclusion, status = "COMPLETED") => ({ __typename: "CheckRun", name: "lane", status, conclusion });
+  assert.equal(ciOf([entry("SUCCESS"), entry("", "QUEUED"), { __typename: "StatusContext", context: "trickster", state: "PENDING" }]), "pending");
+  assert.equal(ciOf([entry("CANCELLED")]), "failure");
+  assert.equal(ciOf([entry("", "IN_PROGRESS"), entry("TIMED_OUT")]), "failure");
+  assert.equal(ciOf([]), "none");
+});
+
 /** ship's line for PR #1 (acme/shop): the base requires Ubuntu, the branch's own config both runs */
 function shipped(t, { unreadableBase = false } = {}) {
   const p = gating(t, { prGate: { ci: "github", requiredChecks: [LINUX] } });

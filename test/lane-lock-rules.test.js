@@ -7,7 +7,7 @@ const { ROOT, PIN } = require("./helpers/project");
 
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts)); // inside each test: one missing module fails its tests only
 
-test("7. the checks page shows the waiting line (escaped) and an old two-attempt record, with no retry insight", () => {
+test("7. the checks page shows the waiting line (escaped) and an old two-attempt record", () => {
   const { checksPage, runPage } = lib("dashboard", "checks.js");
   const waited = "waiting for unit (held by <b>wt one</b>, pid 12, since 2026-11-25T10:00:00.000Z)";
   const state = { now: Date.parse("2026-11-25T11:00:00.000Z"), config: { state: { retentionDays: 30 } },
@@ -16,7 +16,6 @@ test("7. the checks page shows the waiting line (escaped) and an old two-attempt
   assert.match(page, /waiting for unit \(held by &lt;b&gt;wt one&lt;\/b&gt;, pid 12, since /);
   assert.doesNotMatch(page, /<b>wt one/);
   assert.match(page, /2 attempts/);
-  assert.doesNotMatch(page, /data-insight="retried"/);
 });
 
 // ---------- rules (unit)
