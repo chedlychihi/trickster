@@ -25,6 +25,22 @@ Open questions: none.
 - UX judges the draft: what would stop the user from keeping the screen (owner 09-12).
 - The tiny route gets no new agents or questions (owner 09-12).
 
+## Review rulings (owner 09-12: take all five)
+1. The builder stops for a first look only on the brief line `Look: first`. The main conversation adds it to the first
+   build only, when the screen story is not tiny, `ui.lookStep` is on and the run is attended. No picture possible: no
+   stop, the report says "screens not checked".
+2. The first-look report has no built fact line and runs no light check; it still writes the hand-off (stub PR body,
+   tests so far). The owner's change goes by message to the running fresh builder, test first; if it stopped, a fix
+   brief. No answer: the build goes on. The answer never records `look-ok`.
+3. `agents/builder.md` (40 lines) and `skills/orchestrate/notice.md` (90) are at their caps: new text fits in existing
+   lines, caps not raised. notice.md's slot line allows 2 spec-reviewers.
+4. The ux-reviewer's draft read always ends APPROVED on the full spec commit sha (findings go to the multi-select);
+   nothing is committed on the branch until it stops, the picture list included.
+5. Risky = a Touches file on the router's risky list, or the owner's pick (the route is unknown before card save).
+   Build items = the Touches count. The builder pass writes `<job>-spec-reviewer-builder.md`.
+Also in Old tests: `test/switch-part-f.test.js`, `test/planner-skills.test.js`, `test/attended-away-rules.test.js`.
+Test plan 6: rulings 1-5 are each named in the file they change.
+
 ## Touches
 **Files and callers**: `skills/feature-build/SKILL.md` step 3; `skills/orchestrate/notice.md` (Agent rules: "A screen
 change" and Risky chain; step 3: the first-look notice); `agents/spec-reviewer.md`; `agents/ux-reviewer.md`;
@@ -66,4 +82,4 @@ Rules (text tests), `test/refinement-round.test.js`:
 Test files: `test/refinement-round.test.js`
 
 ## Status
-Draft; spec review next.
+Agreed 09-12 (owner: build it). Spec review taken. Next: tests first (`test/refinement-round.test.js`), then build.
