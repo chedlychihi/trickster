@@ -34,7 +34,7 @@ function options(args) {
   return result;
 }
 
-async function lanes(ctx, plan, { failFast = false, times = [], reused = new Map(), remember, handlers = {}, noPost = false, all = false, only = {}, health } = {}) {
+async function lanes(ctx, plan, { failFast = false, times = [], reused = new Map(), remember, handlers = {}, noPost = false, all = false, only = {}, health, base } = {}) {
   const { root, config, trust } = ctx;
   const pass = config.env.pass;
   const env = shortTempEnv(process.env, { enabled: config.runtime.shortTemp }); // #636: TEMP/TMP short form on win32
@@ -73,6 +73,7 @@ async function lanes(ctx, plan, { failFast = false, times = [], reused = new Map
   try {
     const queue = batches(plan.lanes, { setting: config.runtime.parallelLanes, usable: cap.usable, handlers, reused, state: ctx.state });
     await inBatches(queue, runOne, { stopped: () => (run.poll(), run.signal.aborted), crash: () => crash.abort() });
+    await require("./replay-red").replayReds(ctx, run, plan, { base, signal }); // #837: a red the merge base already has
   } finally { run.close(); }
   if (run.signal.aborted) console.log("Stopped from the dashboard");
   return run.record.lanes;
@@ -172,7 +173,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
         const froms = [...new Set([...reused.values()].map((entry) => entry.sha))];
         for (const sha of froms) console.log(`reused green ${checked.filter((lane) => reused.get(lane.name)?.sha === sha).map((lane) => lane.name).join(", ")} of ${sha}; running ${checked.filter((lane) => !reused.has(lane.name)).map((lane) => lane.name).join(", ") || "none"}`);
       }
-      results = await lanes(ctx, { ...plan, lanes: checked }, { failFast: opts.failFast, times, reused, remember, handlers, noPost: opts.noPost, all: opts.all, only, health });
+      results = await lanes(ctx, { ...plan, lanes: checked }, { failFast: opts.failFast, times, reused, remember, handlers, noPost: opts.noPost, all: opts.all, only, health, base });
       if (stopped = results.some((item) => item.status === "stopped")) return { code, sha: before.sha, lanes: names };
       if (results.some((item) => item.status === "red")) return { code, sha: before.sha, lanes: names };
       if (opts.noPost && !quick && !results.length) throw new Error("check failed: no lane ran");
@@ -184,7 +185,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     if (!opts.noPost && !before.dirty && !opts.lane && unchanged) {
       // #677 A7: a narrowed run saves only the lanes run in full, is never complete and never posts the status
       Status.save(ctx, before.sha, checked.filter((lane) => !only[lane.name] && green(results.find((result) => result.name === lane.name))),
-        { root: ctx.root, keys, reusedFrom, complete: !narrowed, affected: narrowed ? { profile: profile.name, lanes: only } : undefined });
+        { root: ctx.root, keys, reusedFrom, complete: !narrowed && !ctx.redOnBase?.length, affected: narrowed ? { profile: profile.name, lanes: only } : undefined });
       certified = true;
       holdSource(ctx.root, false);
       try { // Light mode: a green check on committed code is the built fact
@@ -210,7 +211,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     // the red lanes with their first failing test: the retro's red-check entries (#395); ship reads ctx.redLanes
     const red = results.filter((item) => item.status === "red").map((item) => ({ lane: item.name, test: require("../lib/failing-tests").failing(item.output)[0] || item.reason }));
     ctx.redLanes = red.map((one) => one.lane);
-    appendRun(ctx, "check", { sha: before.sha, lanes: names, status: code === 0 ? "green" : stopped ? "stopped" : "red", reason, started, red, story: opts.story });
+    appendRun(ctx, "check", { sha: before.sha, lanes: names, status: code === 0 ? "green" : stopped ? "stopped" : "red", reason, started, red, story: opts.story, redOnBase: ctx.redOnBase });
     if (ctx.cause) Object.assign(ctx.cause, { head: before.sha, output: results.map((item) => item.output || "").join("\n"), red: results.filter((item) => item.status === "red"), printLog: Boolean(opts.noPost), printBytes: ctx.config.prGate.redLogBytes });
   }
 }
