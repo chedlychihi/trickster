@@ -145,6 +145,7 @@ function other() {
     // FAKE_GH_MERGE_BASE: the base branch in FAKE_GH_REMOTE moves to the merged head (what a clone then pulls)
     if (process.env.FAKE_GH_MERGE_BASE && remote) inRemote("update-ref", `refs/heads/${pr.baseRefName}`, pr.mergeCommit.oid);
     save(file, prs);
+    T.after(c, "MERGE");
     if (process.env.FAKE_GH_MERGE_FAIL_AFTER) { process.stderr.write("fake gh: HTTP 502 after the merge\n"); process.exitCode = 1; }
     return;
   }

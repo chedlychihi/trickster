@@ -16,6 +16,7 @@ const { released, rebuildGraph, PR_FIELDS } = require("./merge");
 const T = require("./train");
 const Own = require("./train-github-own");
 const { trainText } = require("./train-github-text");
+const { requiring, keyed, KEY } = require("../lib/config-ci");
 
 const RENAMES = { renames: true };
 const VIEW = "state,headRefName,headRefOid,baseRefName,isCrossRepository";
@@ -157,7 +158,7 @@ function stillOurs(t, st, onto) {
   let why = null;
   try {
     if (!Own.ours(view(t, st.pr, VIEW), st)) why = "is no longer this train's own (closed, retargeted or its head moved)";
-    else if ((why = CI.decideChecks(t.ctx, t.gate, t.repo, { number: st.pr, headRefOid: st.tip }).why)) why = `has no green required checks at its tip any more (${clean(why)})`;
+    else if ((why = CI.decideChecks(t.ctx, t.gate, t.repo, { number: st.pr, headRefOid: st.tip }).why)) why = `has no green required checks at its tip any more (${keyed(clean(why), t.added)})`;
     else if (onto && T.remoteNow(t, onto.pr).base !== onto.sha) why = "was built on a base that moved: run again";
   } catch (error) { t.own = null; why = `could not be read (${clean(T.firstLine(error.message))}); its branch ${st.branch} and the state file stay`; }
   if (!why) return true;
@@ -219,14 +220,18 @@ function land(t, st, made) {
 /** One group: built on the current base, one train PR, one CI wait; merged when green, split when red, rebuilt (at most `merge.trainRebuilds` times a run) when the base or a member moved */
 async function runGroup(t, prs) {
   const step = t.record.step, cap = t.gate.config.merge.trainRebuilds;
+  t.plain ||= t.gate; // the base's own list: each group, a split half included, adds what its own members ask (#677 C1)
   for (let todo = prs; todo.length;) {
     step("sync", "running");
     const made = await make(t, todo);
     if (!made) return;
+    t.added = [...new Set(made.members.flatMap((pr) => pr.added))];
+    t.gate = requiring(t.plain, t.added);
     const st = open(t, made);
     step("sync", "green"); step("merge gate", "running");
     try { await certify(t, st); } catch (error) {
-      if (!error.red) throw error;
+      if (!error.red) { error.message = keyed(error.message, t.added); throw error; }
+      if (t.added.includes(error.red.lane)) error.red.note = KEY; // C3: the red run is one only strict asks for
       step("merge gate", "red");
       abandon(t, "red, split in halves");
       return split(t, made.members, error);
