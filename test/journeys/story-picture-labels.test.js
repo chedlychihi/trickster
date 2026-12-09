@@ -81,12 +81,17 @@ test("G5 --replace with a refused or a missing source exits 1 and keeps the old 
 test("race: two --replace runs of one label at once leave exactly one picture with it and no orphan file", async (t) => {
   const p = labelled(t);
   assert.equal(p.story("picture", "1", p.png(), "--label", L).status, 0);
-  const run = () => new Promise((resolve) => {
-    const child = spawn(process.execPath, [CLI, "story", "picture", "1", p.png(), "--label", L, "--replace"], { cwd: p.wt, windowsHide: true, stdio: "ignore" });
+  // one source each: rewriting a shared one while the first run reads it made that run refuse an empty picture
+  const run = (source) => new Promise((resolve) => {
+    const child = spawn(process.execPath, [CLI, "story", "picture", "1", source, "--label", L, "--replace"], { cwd: p.wt, windowsHide: true, stdio: ["ignore", "ignore", "pipe"] });
     t.after(() => { if (child.exitCode === null) child.kill(); });
-    child.on("close", resolve); child.on("error", resolve);
+    let stderr = "";
+    child.stderr.on("data", (chunk) => { stderr += chunk; });
+    child.on("close", (code) => resolve({ code, stderr })); child.on("error", (error) => resolve({ code: -1, stderr: String(error) }));
   });
-  assert.deepEqual(await Promise.all([run(), run()]), [0, 0]);
+  const sources = [p.png("one é.png"), p.png("two é.png")];
+  const runs = await Promise.all(sources.map(run));
+  assert.deepEqual(runs.map((one) => one.code), [0, 0], runs.map((one) => one.stderr).join(""));
   assert.equal(p.pictures().filter((one) => one.label === L).length, 1);
   assert.equal(storeFiles(p).length, 1, storeFiles(p).join(", "));
 });
