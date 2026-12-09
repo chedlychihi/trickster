@@ -26,7 +26,10 @@ Part 1b, `test/gates-read-profile-ci.test.js` (lane merge) and rows in `test/che
 7. C3: a fallback PR that stores one system merges with the second run red.
 8. C1: an empty `strict.ci.required` waits for the base's list only.
 9. C1: the wait for both runs ends at `ciWaitMinutes` with today's text.
-10. The train and the dev channel pass the same list (`train.js:145`, `dev-release.js:137`).
+10. The local train and the dev channel pass the same list. GitHub train: with a `strict` member the train PR waits
+    for both names and a red second run refuses with C3's ending; with no `strict` member the second run red merges; a
+    split half without the `strict` member requires the base's list only (`train-github.js` `certify`, `stillOurs`, the
+    merged proof).
 11. Update note: a stored value naming fewer systems than `runs` prints the note once; equal lists print
     nothing; the config file is not rewritten.
 

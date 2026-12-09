@@ -1,0 +1,1 @@
+Lanes side by side (#706). `trickster check` can run independent lanes at the same time, on a PC and in each CI job: set the new `runtime.parallelLanes` to `true` (one lane per 4 usable processors, 2 to 4) or 1 to 8; the default `false` keeps today's behaviour. A lane with the new `alone: true` runs by itself. Config format 13, the step writes no key.

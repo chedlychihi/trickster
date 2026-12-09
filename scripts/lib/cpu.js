@@ -28,6 +28,9 @@ function laneMask(cap, platform = process.platform) {
   return platform === "win32" && cap.capped && cap.total > 2 ? 2 ** maskCpus(cap) - 4 : null;
 }
 
+/** The processors a lane may use: the mask's on a capped Windows machine, else this process's (#706) */
+const laneCpus = (cap, platform = process.platform) => (laneMask(cap, platform) ? maskCpus(cap) - 2 : cap.usable);
+
 /** Doctor's line on a capped machine; "" otherwise. */
 function capLine(cap, platform = process.platform) {
   if (!cap.capped) return "";
@@ -49,4 +52,4 @@ function setAffinity(pid, mask, env = process.env) {
   });
 }
 
-module.exports = { cpuCap, capWarning, capReason, laneMask, capLine, setAffinity };
+module.exports = { cpuCap, capWarning, capReason, laneMask, laneCpus, capLine, setAffinity };

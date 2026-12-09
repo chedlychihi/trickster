@@ -421,6 +421,7 @@
         "test/journeys/local-gate-switch-prints.test.js",
         "test/gates-read-profile.test.js",
         "test/gates-read-profile-line.test.js",
+        "test/gates-read-profile-ci.test.js",
         "test/merge/**"
       ],
       "testGlob": [
@@ -456,6 +457,7 @@
         "test/journeys/local-gate-switch-prints.test.js",
         "test/gates-read-profile.test.js",
         "test/gates-read-profile-line.test.js",
+        "test/gates-read-profile-ci.test.js",
         "test/merge/**/*.test.js"
       ]
     },
@@ -640,6 +642,7 @@
         "test/journeys/import-shape.test.js",
         "test/journeys/import.test.js",
         "test/journeys/lanes.test.js",
+        "test/journeys/parallel-lanes.test.js",
         "test/journeys/slowest.test.js",
         "test/journeys/planner.test.js",
         "test/journeys/safety.test.js",
@@ -757,6 +760,7 @@
         "test/journeys/import.test.js",
         "test/journeys/lane-reuse.test.js",
         "test/journeys/lanes.test.js",
+        "test/journeys/parallel-lanes.test.js",
         "test/journeys/picture-steps.test.js",
         "test/journeys/planner.test.js",
         "test/journeys/profile-command.test.js",
