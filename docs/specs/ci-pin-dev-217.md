@@ -26,11 +26,11 @@ Built: two lines. Not yet run on GitHub.
 
 ## Design probe
 
-- Uncovered: a later format move (14, #813) needs the pin to reach a tag that reads 14; until #846 lands, that is one more pin move.
-- General form: the workflow reads channel and minVersion and fetches the tag at run time, so no pin sits in the file (#846).
-- Wins: PR 375 and every format-13 PR pass `approve --all` in CI.
-- Cost: two lines and this spec; one more chore PR of the kind #846 removes.
-- Changeability: reverting is the same two lines back to the old commit.
+Uncovered: a later format move (14, #813) needs the pin to reach a tag that reads 14; until #846 lands, that is one more pin move.
+General form: the workflow reads channel and minVersion and fetches the tag at run time, so no pin sits in the file (#846).
+Wins: PR 375 and every format-13 PR pass `approve --all` in CI.
+Cost: two lines and this spec; one more chore PR of the kind #846 removes.
+Changeability: reverting is the same two lines back to the old commit.
 
 ## Touches
 
