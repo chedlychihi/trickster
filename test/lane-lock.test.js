@@ -9,7 +9,6 @@ const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { ROOT, gitIn } = require("./helpers/project");
 const { fixture, seed, count, put, command } = require("./helpers/lanes");
-
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts)); // inside each test: one missing module fails its tests only
 const CLI = path.join(ROOT, "bin", "trickster.js");
 const LIMIT = 60000; // under load `trickster check` can take over 20 s to reach its lane
