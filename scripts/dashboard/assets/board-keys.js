@@ -1,6 +1,19 @@
 // Board selection, changed stamps and panel folds are browser preferences, restored after live swaps.
 (function () {
   const kit = window.trickster ||= {};
+  // `i`: the Board's Inbox column, from any page. 1, 2, 3, H: the open Inbox story's triage; registered first, so the
+  // board's own 1-5 and h see the key as taken.
+  document.addEventListener("keydown", (event) => {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "")
+      || document.activeElement?.isContentEditable || document.querySelector("dialog[open]")) return;
+    const key = event.key.toLowerCase();
+    const exit = { 1: "accept", 2: "duplicate", 3: "decline", h: "snooze" }[key];
+    const triage = exit && document.querySelector(`[data-story-panel] [data-triage="${exit}"]`);
+    if (triage) triage.click();
+    else if (key === "i") location.href = "/#inbox";
+    else return;
+    event.preventDefault();
+  });
   const cards = () => [...document.querySelectorAll("a.story-card[data-story]")];
   let selected = null;
   const read = (key) => { try { return JSON.parse(window.localStorage.getItem(key) || "null"); } catch { return null; } };
