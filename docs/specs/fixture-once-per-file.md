@@ -163,5 +163,9 @@ Both new files are in the `unit` lane's `files` and `testGlob`. Load: each test 
 stops every git it starts; none waits on time.
 
 ## Status
-Specified (story #711); tests first (failing); the helper, the ratchet's list, the temp-folder fix and the conversions
-are not built.
+Built (story #711): `projectTemplate` and `templateSet`, the fixture-budget ratchet, the worker's times-folder cleanup, and
+five test files converted (git starts before to after): ci-route-merge 3618 to 3604, ci-route-review 4009 to 3260,
+dev-pin-merge 3307 to 3223, cause-records-writers 652 to 617, ci-job-minutes 597 to 506. Follow-up: the next files by
+budget. The cleanup flake (the folder stayed after a killed runner under load) was the worker crashing on EPIPE when it
+reported to the dead runner's stderr pipe before removing the folder; it handles that error now (regression test in
+`test/lane-times-leak.test.js`).

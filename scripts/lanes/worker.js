@@ -9,6 +9,10 @@ let stopping = false;
 let output = ""; // the live output (last 64 KB), also read by abandon()
 let timeout;
 let timesFolder; // the lane's trickster-times-* folder: the runner removes it, this worker when the runner died (#711)
+// The runner reads this pipe; once it died, a write fails with EPIPE as an 'error' event that, unhandled, killed the worker
+// before it removed the times folder (#711). The report is lost with the runner: keep why, never crash.
+let reportLost;
+process.stderr.on("error", (error) => { reportLost = error.message; });
 const windows = process.platform === "win32";
 const OUTPUT_LIMIT = 64 * 1024;
 const lastLines = () => output.split(/\r?\n/).filter((line) => line.trim()).slice(-TAIL_LINES);
