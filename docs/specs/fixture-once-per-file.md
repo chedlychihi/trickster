@@ -103,32 +103,6 @@ preload that wraps `child_process` and counts `git`, and a runner that runs each
 Order of conversion: the table's order, after step (c) is done for all files; the files with the most tests per
 builder call site first.
 
-## Test plan
-
-Helper (`test/project-template.test.js`), each fails today because `projectTemplate` is missing:
-  1. builds its template once however many copies are taken (`builds` is 1; each copy has one commit).
-  2. gives every copy its own folders, spaces and non-ASCII letters, main branch and worktree `feature/x`, clean status.
-  3. a commit in one copy shows in no other copy and not in the template.
-  4. mutating a copy (files, branches, config) never changes the template (`check()` is quiet).
-  5. `check()` names the file a test changed in the template.
-  6. a template taken with a config gives each copy that config.
-  7. `dispose()` removes the template folder and never throws, also twice.
-Ratchet (`test/fixture-budget.test.js`), each fails today because `fixture-budget.js` is missing:
-  8. counts `project(` call sites in code, not comments or strings.
-  9. a file over its budget is named; a file with no entry may build none; a stale (too high) entry and an entry of a
-     gone file are named.
-  10. every file of the merge and ship lanes is within its budget and no budget is stale.
-  11. `countBuilds` counts `gating(` and `train(` as builders too.
-Temp folders (`test/lane-times-leak.test.js`, fails today: the folder stays): a lane attempt whose runner is killed
-  while the lane runs leaves no `trickster-times-*` folder in the private temp folder (polled with a deadline).
-Both new files are in the `unit` lane's `files` and `testGlob`. Load: each test builds its own small template and
-stops every git it starts; none waits on time.
-
-## Contract
-
-`project(t)` and the shape it returns do not change. A converted test asserts the same things as before. The lane's
-file lists, cache keys and results do not change.
-
 ## Touches
 **Files and callers**: `test/helpers/project.js` (callers: every test that requires it; only an export is added),
 new `test/helpers/fixture-budget.js`, `test/project-template.test.js`, `test/fixture-budget.test.js`,
@@ -162,6 +136,32 @@ Changeability: the helper is one function; the ratchet's list is one file.
 ## Rollout
 Tests and a helper only, plus one product fix (value 8). Files convert one by one in later jobs; the budget makes each
 step visible and permanent.
+
+## Contract
+
+`project(t)` and the shape it returns do not change. A converted test asserts the same things as before. The lane's
+file lists, cache keys and results do not change.
+
+## Test plan
+
+Helper (`test/project-template.test.js`), each fails today because `projectTemplate` is missing:
+  1. builds its template once however many copies are taken (`builds` is 1; each copy has one commit).
+  2. gives every copy its own folders, spaces and non-ASCII letters, main branch and worktree `feature/x`, clean status.
+  3. a commit in one copy shows in no other copy and not in the template.
+  4. mutating a copy (files, branches, config) never changes the template (`check()` is quiet).
+  5. `check()` names the file a test changed in the template.
+  6. a template taken with a config gives each copy that config.
+  7. `dispose()` removes the template folder and never throws, also twice.
+Ratchet (`test/fixture-budget.test.js`), each fails today because `fixture-budget.js` is missing:
+  8. counts `project(` call sites in code, not comments or strings.
+  9. a file over its budget is named; a file with no entry may build none; a stale (too high) entry and an entry of a
+     gone file are named.
+  10. every file of the merge and ship lanes is within its budget and no budget is stale.
+  11. `countBuilds` counts `gating(` and `train(` as builders too.
+Temp folders (`test/lane-times-leak.test.js`, fails today: the folder stays): a lane attempt whose runner is killed
+  while the lane runs leaves no `trickster-times-*` folder in the private temp folder (polled with a deadline).
+Both new files are in the `unit` lane's `files` and `testGlob`. Load: each test builds its own small template and
+stops every git it starts; none waits on time.
 
 ## Status
 Specified (story #711); tests first (failing); the helper, the ratchet's list, the temp-folder fix and the conversions
