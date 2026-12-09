@@ -100,6 +100,12 @@ workflow or `release` as the only non-dev channel: `test/dev-pin.test.js`, `test
 `test/ci-route-setup.test.js`, `test/journeys/update*.test.js`, `test/setup-install*.test.js`; a miss is named in the hand-off.
 **Lanes**: install, lib (the new tests sit in `test/install/`, already in the install lane).
 **Build items**: 1 (config, migration, policy), 2 (update, rollback, `--auto`), 3 (settings, workflow, hooks, docs).
+**Built files, added after the build** (every file the branch changes that is not named above): `scripts/dashboard/self-update.js`,
+`scripts/install/ci-workflow-legacy.js`, `scripts/install/trickster-ci.template.yml`, `scripts/install/update-parts.js`,
+`scripts/ship/ci-workflow.js` (also declared by #705: whoever lands second merges), `test/helpers/ci-flow.js`,
+`test/helpers/dev-pin.js`, `test/dev-pin-rewrite.test.js` (also declared by #705), `test/journeys/setup.test.js`,
+`test/journeys/update.test.js`, `test/setup-install-part2.test.js`, `test/setup-install-part3.test.js`,
+`test/setup-install-review.test.js`, `test/dev-pin.test.js`, `test/dev-pin-merge.test.js`, `test/ci-route-setup.test.js`.
 **In flight**: #813 (also moves the config format).
 
 ## Alternatives and non-goals
