@@ -78,3 +78,18 @@ test("dispose removes the template folder and never throws, also twice or when t
   assert.equal(fs.existsSync(folder), false);
   assert.doesNotThrow(() => tpl.dispose());
 });
+
+test("a templateSet builds one template per config and hands out copies in the project shape", { timeout: 120000 }, (t) => {
+  assert.equal(typeof helpers.templateSet, "function", "templateSet is missing in test/helpers/project.js");
+  const set = helpers.templateSet();
+  t.after(() => set.dispose());
+  const other = helpers.minimalConfig({ branches: { base: "main" } });
+  const [a, b, c] = [set.copy(t), set.copy(t), set.copy(t, { config: other })];
+  assert.equal(set.builds, 2);
+  assert.equal(fs.readFileSync(path.join(c.main, "trickster.config.json"), "utf8"), other);
+  assert.notEqual(fs.readFileSync(path.join(a.main, "trickster.config.json"), "utf8"), other);
+  assert.equal(helpers.gitIn(b.wt, "branch", "--show-current").trim(), "feature/x");
+  assert.doesNotThrow(() => set.check());
+  fs.writeFileSync(path.join(set.copy(t).main, "kept.txt"), "x"); // a copy's file never reaches a template
+  assert.doesNotThrow(() => set.check());
+});

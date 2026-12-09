@@ -63,3 +63,8 @@ test("every test file of the merge and ship lanes is within its budget, and no b
   const sources = Object.fromEntries(files.map((file) => [file, fs.readFileSync(path.join(ROOT, file), "utf8")]));
   assert.deepEqual(violations(sources, BUDGET), []);
 });
+
+test("a builder call that names a template on its line copies one: it is no build", { timeout: 30000 }, () => {
+  const { countBuilds } = load();
+  assert.equal(countBuilds("const p = gating(t, { prGate, template: tpls });\nconst q = gating(t);"), 1);
+});

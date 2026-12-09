@@ -114,6 +114,22 @@ function projectTemplate({ config = minimalConfig() } = {}) {
   return template;
 }
 
+/** One projectTemplate per config, made on first use: for a file whose tests use a few configs (#711). Same
+ * `copy(t, { config })` shape as `project`; check() and dispose() go to every template (dispose runs after a failing check). */
+function templateSet() {
+  const byConfig = new Map();
+  const set = {
+    get builds() { return [...byConfig.values()].reduce((sum, one) => sum + one.builds, 0); },
+    copy(t, { config = minimalConfig() } = {}) {
+      if (!byConfig.has(config)) byConfig.set(config, projectTemplate({ config }));
+      return byConfig.get(config).copy(t);
+    },
+    check() { for (const one of byConfig.values()) one.check(); },
+    dispose() { for (const one of byConfig.values()) one.dispose(); },
+  };
+  return set;
+}
+
 const PARTS = ["bin", "scripts", "hooks", "agents", "skills", "rules", ".claude-plugin", "package.json"].filter((part) => fs.existsSync(path.join(ROOT, part)));
 
 // Never fs.cpSync: on Node 22 under Windows it left files out under 8.3 paths with accents (CI, PR #13)
@@ -154,4 +170,4 @@ function killIfOurs(pids, root) {
 /** A CLI run's output without the "not tested on <os>" line bin/trickster.js writes first to stderr off Windows */
 const withoutPlatformNote = (output) => output.replace(/^trickster: not tested on \S+\r?\n/, "");
 
-module.exports = { ROOT, PIN, HOME, DEV_CHANNEL, minimalConfig, project, projectTemplate, saveCopy, copyTree, gitIn, tryGit, bareRemote, killIfOurs, withoutPlatformNote };
+module.exports = { ROOT, PIN, HOME, DEV_CHANNEL, minimalConfig, project, projectTemplate, templateSet, saveCopy, copyTree, gitIn, tryGit, bareRemote, killIfOurs, withoutPlatformNote };
