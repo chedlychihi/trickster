@@ -15,8 +15,7 @@ test("In flight: agent rows and the check's head are two-line rows; Stop and its
   const check = oneByAttr(page, "data-check-running", "2000-running");
   const head = rowOf(check, "data-flight-head");
   assert.equal(attr(head, "data-look"), "two");
-  assert.equal(byAttr(head, "data-stop").length, 1, "Stop sits in the row");
-  for (const hook of ["data-stop-box", "data-stop-send", "data-stop-cancel"]) assert.equal(byAttr(check, hook).length, 1, hook);
+  for (const hook of ["data-stop", "data-stop-box", "data-stop-send", "data-stop-cancel"]) assert.equal(byAttr(check, hook).length, 1, hook);
 });
 
 test("needs popover: each need is a two-line row with its kind, its state and one verb to the story", { timeout: 120000 }, async (t) => {
@@ -26,17 +25,13 @@ test("needs popover: each need is a two-line row with its kind, its state and on
   assert.equal(byAttr(need, "href", "/story/11").length, 2, "the id and the verb");
 });
 
-test("goal rail: the goal is a two-line row, a part's line a row keeping its tone and meta (row 22)", { timeout: 120000 }, async (t) => {
+test("In flight: the goal is a row (row 22)", { timeout: 120000 }, async (t) => {
   const where = board3(t);
   where.store.change((list) => ({ status: 200, list: { ...list, batch: { name: "b", goal: "Ship checkout", ids: [4, 5], at: new Date().toISOString() } } }));
-  const page = await get(await serve(t, where.main));
-  const goal = rowOf(page, "data-goal-row");
-  assert.equal(attr(goal, "data-look"), "two");
+
+  const goal = rowOf(await get(await serve(t, where.main)), "data-goal-row");
+
   assert.equal(text(oneByAttr(goal, "data-goal")), "Ship checkout");
-  assert.match(text(oneByAttr(goal, "data-goal-merged")), /parts merged$/);
-  const line = rowOf(oneByAttr(page, "data-rail-main", "1"), "data-rail-next");
-  assert.deepEqual([attr(line, "data-look"), attr(line, "data-tone")], ["two", "dashed"]);
-  assert.ok(byAttr(line, "data-part-meta").length);
 });
 
 test("Waiting first use: a two-line row whose Mark used still removes it (row 69)", { timeout: 120000 }, async (t) => {

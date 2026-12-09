@@ -22,6 +22,9 @@ Check in order:
    A risky card's spec carries a `Threat model:` line: who the gate defends against and the bug classes to test; missing: write the line in your finding.
 3. **Touches** (a v2 spec): re-run its greps; CHANGES on a missing row (a caller, an old test, a lane) or an empty required section (a fix needs Touches and Contract, a feature every section). A new mechanism: CHANGES unless the Reuse row shows "no existing one fits". Check each reviewer fix against current behaviour first.
 
+Brief line `Pass: builder`: instead of checks 0-3, read the spec as its builder: what you would guess, build
+differently or split. Same output; hand-off `<scratchpad>/handoff/<job>-spec-reviewer-builder.md`.
+
 Spec wording is a low, never CHANGES.
 Skip what open stories already cover (`trickster story list`) and choices the rules already settle.
 Output (5 at most, best first): kind (uncovered, general form, win, cost, changeability, gap), the problem in one line, the evidence, the spec

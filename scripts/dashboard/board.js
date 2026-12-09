@@ -1,6 +1,6 @@
 // The Board (docs/specs/board-redesign.md "Board", dashboard-plan.md "Board (part 2)"): the In flight band (runs and
 // agents), the filters, then one stage row over the full width (a column per stage, slim boxes for empty ones), Waiting
-// first use (only with a story), Done, On hold and After merge. The goal rail (the sidebar of the Board, goal.js) is drawn by shell.js.
+// first use (only with a story), Done, On hold and After merge.
 // The header (three zones, the needs-you popover) is the shell's (topbar.js). Every story text is escaped.
 // Tests: test/board-redesign*.test.js, test/phase6-dashboard.test.js.
 const { esc, part } = require("./html");
@@ -16,7 +16,6 @@ const { afterMerge } = require("./after-merge");
 const { bandPart } = require("./band");
 const { flatBoard, stageTabs } = require("./board-cols");
 const { firstUsePanel, doneFold } = require("./rail");
-const { goalBlock } = require("./goal");
 const LABELS = { todo: "Todo", look: "Look", merge: "Merge" };
 // prs: the open-PR read; a story in Spec, Build or Checks whose PR is open is drawn in Merge (board-truth.js)
 const columnOf = (item, stages, kinds = new Map(), prs = null) => waitingIn(item, stages, kinds.get(item.id))?.id || (item.stage === "hold" ? null : mergedByPr(item, prs) ? "merge" : item.stage);
@@ -38,8 +37,6 @@ const columnsOf = (registry) => registry.stages.filter((stage) => !["inbox", "do
 function boardHead(state, registry) {
   return part("head-bare", headContent(state, columnsOf(registry), {}, (item) => columnOf(item, registry.stages, state.kinds, state.prs)));
 }
-/** The goal rail's content, the sidebar of the Board (goal.js; shell.js draws it, part `goal-rail`) */
-const goalRailPart = (state, registry) => part("goal-rail", goalBlock(state, (item) => columnOf(item, registry.stages, state.kinds, state.prs)));
 
 /** Draw once per render. Membership signatures keep part 2's column events independent of card edits. */
 function boardParts(state, registry, search = state.query) {
@@ -76,14 +73,13 @@ function boardParts(state, registry, search = state.query) {
   // no strip on the Board: the part only carries the needs count for the tab title (live.js)
   parts.head = `<div data-part="head" data-needs-n="${needs.length}" hidden></div>`;
   parts["head-bare"] = boardHead(state, registry);
-  parts.inflight = bandPart(state);
+  parts.inflight = bandPart(state, registry);
   parts.filters = part("filters", filterRow(state, query));
   // The first page holds the Done cards only when loaded on opening; `lazy` draws them whole
   const doneKeep = (item) => predicate(item) && where(item) === "done"; // a story waiting in an extension stage is not Done yet
   const lazy = { done: () => doneFold(state, doneKeep) };
   members.done = [state.list.items.filter((item) => item.level !== "main" && item.stage === "done" && doneKeep(item)), state.prs];
   parts["first-use"] = firstUsePanel(state);
-  parts["goal-rail"] = goalRailPart(state, registry);
   parts.done = doneFold(state, doneKeep, true);
   parts["after-merge"] = afterMerge(state, query, selected, registry.stages.filter((stage) => stage.extension && stage.after === "merge"), where, context, draw);
   const counts = new Map(columns.map((stage) => [stage.id, state.list.items.filter((item) => item.level !== "main" && where(item) === stage.id).length]));
@@ -96,4 +92,4 @@ function boardPage(state, registry, drawn = boardParts(state, registry)) {
     + `${parts["first-use"]}${parts.done}${parts["after-merge"]}${parts["col-hold"]}</div>`;
 }
 
-module.exports = { boardPage, boardParts, boardHead, goalRailPart, needsYou, columnOf, card, needsBlock };
+module.exports = { boardPage, boardParts, boardHead, needsYou, columnOf, card, needsBlock };

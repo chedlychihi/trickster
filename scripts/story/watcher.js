@@ -56,7 +56,8 @@ function backlogPrs(sync, { startedAt, env, cwd }) {
 
 /**
  * Pure: the facts and foreign stories the PRs add → { facts: [{ story, kind, by, data }], foreign: [...] }. A merge
- * matches this clone's story by its ref, else by its link (number or branch); a close only by the story's own PR.
+ * matches this clone's story by its ref, else by its link (number or branch), never an Inbox idea's link: a link typed on
+ * an idea is no work and must not close it (#805). A close only by the story's own PR.
  */
 function factsOf(list, prs, known, clone) {
   const seen = new Set(known.filter((fact) => ["merged", "closed"].includes(fact.kind)).map((fact) => `${fact.story}:${fact.kind}:${fact.data?.pr}`));
@@ -65,7 +66,7 @@ function factsOf(list, prs, known, clone) {
   for (const pr of prs.filter((one) => ["MERGED", "CLOSED"].includes(one.state))) {
     const kind = pr.state === "MERGED" ? "merged" : "closed";
     const ref = refIn({ title: pr.title, branch: pr.headRefName });
-    const linked = list.items.find((item) => item.link?.pr === pr.number || (kind === "merged" && pr.headRefName && item.link?.branch === pr.headRefName));
+    const linked = list.items.find((item) => !item.inbox && (item.link?.pr === pr.number || (kind === "merged" && pr.headRefName && item.link?.branch === pr.headRefName)));
     // A lettered ref is this clone's only when the letters match: a clone with no letter yet owns none (b-1 is never #1)
     const own = ref && ref.clone === clone ? list.items.find((item) => item.id === ref.id) : linked;
     const story = own ? refOf(own.id, clone) : ref && ref.clone !== clone && kind === "merged" ? `${ref.clone}-${ref.id}` : null;
@@ -87,6 +88,9 @@ function tick(store, { env = process.env, cwd } = {}) {
   const startedAt = new Date(store.now()).toISOString();
   let read;
   try { read = backlogPrs(sync, { startedAt, env, cwd }); } catch (error) { return { status: 502, error: `GitHub not read: ${error.message}` }; }
+  // facts not applied yet and the one-time repair first: a worked story is out of the Inbox before the link match
+  const ready = store.reconcile();
+  if (ready.error) return { status: ready.status, error: `Stories not reconciled: ${ready.error}` };
   const found = factsOf(store.read(), read.prs, Facts.readFacts(store.factsFile).facts, store.clone());
   for (const { own, ...fact } of found.facts) {
     const recorded = store.record(fact, { foreign: !own, reconcile: false });

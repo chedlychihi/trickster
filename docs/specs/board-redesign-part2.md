@@ -30,6 +30,7 @@ no Group by main.
   and the time.
 
 ### Goal rail (left, replaces the sidebar on the Board; `[data-goal-rail]`)
+Removed by `docs/specs/dashboard-plan.md` "Board (part 2)" (#783): the goal is In flight's first row.
 - `[data-rail-nav]` at its top: the side nav's links as a 2-column block.
 - The goal line `[data-goal]`: the batch goal (`list.batch.goal`, else its name); "No goal set" without a batch.
 - `[data-goal-merged]`: "N of M parts merged", summed over the boxes. `[data-goal-states]` counts, over the boxes'
