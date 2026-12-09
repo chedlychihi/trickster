@@ -6,74 +6,100 @@ Who: the owner, at session start, before gaming, before sleeping.
 
 ## Spec values
 
-1. Two choices, per clone:
-   - **work profile**: how much runs at once;
-   - **away**: off, or on until a time. It works on top of any profile.
-2. Built-in profiles, each knob editable in the project config (`work.profiles`), the project naming its default
-   (`normal`), as check profiles do:
+### Profiles and away
 
-   | Profile | Builders  | Heavy jobs        | Priority | Away           |
-   |---------|-----------|-------------------|----------|----------------|
-   | light   | 1         | 1                 | low      | as set         |
-   | normal  | 2         | up to `heavySlots` | normal  | as set         |
-   | turbo   | all free  | up to `heavySlots` | normal  | as set         |
-   | night   | 2         | up to `heavySlots` | normal  | on until `modes.morning` |
+1. Two choices, per clone: the **work profile** (how much runs) and **away** (off, or on until a time). Away works on
+   top of any profile.
+2. Built-in profiles; each knob editable under `work.profiles.<name>`: `builders` (0 to 8), `heavy` (1 to 8 or
+   `"heavySlots"`), `priority` (`low` or `normal`). `work.default` is `normal`; it replaces `modes.default` (migrated)
+   and may not be `night`.
 
-3. "Keep working, I'm gaming" is `light`. "Night" is the `night` profile. "Away until 12" keeps the profile and turns
-   away on.
-4. Away changes only who answers: questions are saved as proposals (a choice the spec covers takes the recommended
-   option and is logged), and it ends at its time, at 24 h at the latest, or on "back".
-5. **Merging while away** (owner 09-12): any ready PR, one by one or as a train, when auto-merge is on and every
-   merge gate passes. Setting `work.awayMerge`: `any` (default), `train`, `none`.
-6. Always the owner's, away or not: lane approvals, switches, round-cap answers, restarting their dashboard.
-7. One command: `trickster work [<profile>] [--away <hours|HH:MM|off>]`; alone it prints both. Claude sets it from the
-   owner's words and says the result in one line. The check profiles keep their own command (`trickster profile`).
-8. Old words keep working: `trickster.mode` light, normal, turbo, away, night read as the matching choices; the
-   dashboard shows "normal, away until 12:00".
+   | Profile | builders | heavy        | priority |
+   |---------|----------|--------------|----------|
+   | light   | 1        | 1            | low      |
+   | normal  | 2        | `heavySlots` | normal   |
+   | turbo   | 3        | `heavySlots` | normal   |
+   | night   | 2        | `heavySlots` | normal   |
+
+   `light` here builds with one builder (today's Light builds in the main conversation). `low` lowers agents' own work
+   only, never a check, ship or merge lane.
+3. Choosing `night` turns away on until `modes.morning`. Another profile never ends away; "back" ends away and, from
+   `night`, returns to `work.default`.
+4. "Keep working, I'm gaming" is `light`. "Away until 12" keeps the profile and turns away on. "Away" or "brb" with no
+   time is open-ended (24 h at the latest). More than 24 h is refused.
+5. Away changes only who answers: questions are saved as proposals; a choice the spec covers takes the recommended
+   option and is logged. It adds no pace limit of its own (the profile decides).
+6. One command: `trickster work [<profile>] [--away <hours|HH:MM|open|off>]`; alone it prints both. The check profiles
+   keep `trickster profile`.
+7. Storage: the profile in a new git config key `trickster.work`; away stays in today's keys
+   (`trickster.mode=away`, `awayStarted`, `awayUntil`), so an older pinned copy still holds merges. A profile change
+   never touches away or the "time is up" marker. Old `trickster.mode` light, normal, turbo or night are read when
+   `trickster.work` is unset.
+
+### Merging while away
+
+8. Setting `work.awayMerge`: `any` (default, owner 09-12), `train`, `none`. Read only from the base branch's config;
+   an unknown value counts as `none`. It applies to `merge <pr>` and both trains.
+9. While away a merge also needs: an approved fact at the PR head (as the train needs), `trickster.autoMerge` true
+   (read in code), a PR that changes neither `trickster.config.json` nor `.github/**`, and the main conversation (a
+   subagent's merge is refused).
+10. After away's time ran out, merges wait for the owner's next message, whatever `awayMerge` says.
+
+### Who may change it
+
+11. `trickster work` with a change asks through Claude Code's Allow prompt, as `profile` and `switch` do; a subagent may
+    only print. Subagents may not write `trickster.work` or `trickster.autoMerge`.
+12. Always the owner's, away or not: lane approvals, switches, round-cap answers, restarting their dashboard.
 
 ## Touches
 
-**Files and callers**: `scripts/lib/workflow-mode.js` (22 readers of `currentMode`/`awayHold`), `config.js`
-(`modes`, `heavySlots`), `migrations.js`, `scripts/hooks/welcome.js`, `guided-collab.js`,
-`skills/orchestrate/modes.md`, `notice.md`, `SKILL.md`, the dashboard band, docs.
-**Old tests**: `test/attended-away*.test.js`, `test/one-away-mode.test.js`, `test/phase2-config.test.js`.
-**Lanes**: unit, lib, merge, dashboard, docs. **Build items**: 8. **In flight**: #706 changes `heavy` use in
-`check.js`; the dashboard PRs change the band.
-**Reuse**: the away timer and its end marker, `heavySlots`, `modes.awayPriority`, the check profiles' config shape.
+**Files and callers**: `scripts/lib/workflow-mode.js` (and every reader of `currentMode`/`awayHold`), `away-back.js`,
+`machine.js`, `heavy-slot.js`, `config.js`, `migrations.js`, `scripts/ship/merge.js`, `train.js`, `train-github.js`,
+`scripts/hooks/fact-guard.js`, `welcome.js`, `guided-collab.js`, `scripts/codex/jobs.js`, setup's permission rules,
+`skills/orchestrate/{SKILL,modes,notice,batch}.md`, `skills/where/SKILL.md`, `docs/specs/one-away-mode.md`, docs.
+**Old tests**: `test/attended-away*.test.js`, `test/one-away-mode.test.js`, `test/phase2-config.test.js`,
+`test/github-merge-train-frame*.test.js`.
+**Lanes**: unit, lib, merge, docs. **Build items**: 10. **In flight**: #706 uses heavy slots in `check.js`.
+**Reuse**: the away timer and end marker, the train's ready rule, `baseGate`, the config-touching check of the GitHub
+train, the Allow rules of `profile` and `switch`.
 
 ## Alternatives and non-goals
 
-Only renaming the four modes: keeps pace and permissions tied. Putting work knobs into the check profiles: they
-answer a different question (what must be green). User-defined profile names: not built.
+Only renaming the four modes: keeps pace and permissions tied. Work knobs inside the check profiles: a different
+question. User-defined profile names: not built. Showing profile and away on the dashboard, or switching there: a
+follow-up with its own drawing.
 
 ## Design probe
 
-Uncovered: two sessions of one clone share the choice; a worktree cannot differ.
+Uncovered: two sessions of one clone share the choice; the dashboard (follow-up); a second clone chooses its own.
 General form: a profile is data; away is one switch with an end.
 Wins: gaming, sleeping and being out stop needing their own mode rules.
-Cost: a migration and the readers of the mode.
+Cost: a migration, and one Allow tap per change.
 Changeability: a knob is one config row.
 
 ## Rollout
 
-New optional keys with a migration step; the old git config keys are still read. Away's merge hold is a safety gate:
-it loosens only through `work.awayMerge`, by the owner's config PR.
+New optional keys with a migration step. **The update itself loosens today's hold**: with the default `any`, a ready,
+approved PR may merge while away. `work.awayMerge: "train"` restores today's behaviour.
 
 ## Contract
 
-"back", "stop away" and "normal mode" still end away. Merge gates, ship gates and approvals do not change.
+"back", "stop away" and "normal mode" still end away. Lane approvals and ship gates do not change. The away merge hold
+changes as values 8 to 10 say.
 
-Threat model: a sloppy agent. Classes: an agent turning away off or widening `awayMerge` to get a merge through, away
-never ending, a merge while away without a gate.
+Threat model: a sloppy agent. Classes: an agent ending or starting away, widening `awayMerge` from its branch or an
+uncommitted edit, an older copy not seeing away, away never ending, a merge while away without a review.
 
 ## Test plan
 
-- Rules: each profile's knobs and a config override; `night` sets away until morning; old `trickster.mode` values read
-  right.
-- Journey: away on: a ready PR merges with `any`, is held with `none`, a single merge is held with `train`; lane
-  approval is held in all three; "back" ends it.
-- Skill text: the owner's words map to value 3.
+- Rules: each profile's knobs and an override; `night` sets away until morning; old values read right; a profile change
+  keeps away and the marker.
+- Journey, away: `any` merges an approved PR; refused without approval, without `autoMerge`, for a config or workflow
+  PR, for a subagent; `train` holds a single merge; `none` holds both trains; a branch or uncommitted config saying
+  `any` over a base `none` is held; the expired marker holds all.
+- Guard: a subagent's `trickster work <change>` and key writes are refused.
+- Skill text: the owner's words map to value 4.
 
 ## Status
 
-09-12: specced from the owner's answers. Next: spec review (risky: it touches the away merge hold), then tests first.
+09-12: specced; spec and security passes: 10 findings folded in. Next: tests first.
