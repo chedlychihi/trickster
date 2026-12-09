@@ -82,4 +82,4 @@ Rules (text tests), `test/refinement-round.test.js`:
 Test files: `test/refinement-round.test.js`
 
 ## Status
-Agreed 09-12 (owner: build it). Spec review taken. Next: tests first (`test/refinement-round.test.js`), then build.
+Agreed 09-12 (owner: build it). Spec review taken. tests first: cc007817 (13 failing). Next: build.
