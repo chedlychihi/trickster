@@ -3,7 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const { project, gitIn, PIN } = require("./helpers/project");
+const { gitIn, PIN, templateSet } = require("./helpers/project");
 const { put } = require("./helpers/ship");
 const { NAMES } = require("./helpers/ci-clock");
 const { FLOW, savedPin, setup, configured, flowText, withLine, withLimits } = require("./helpers/ci-flow");
@@ -11,6 +11,9 @@ const { context } = require("../scripts/ship/context");
 const { validateConfig, withDefaults } = require("../scripts/lib/config");
 
 const slow = { timeout: 240000 };
+// the git fixture built once per file and copied per test (#711); a test that wrote into a template fails the file
+const tpls = templateSet();
+test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
 const errorsOf = (prGate) => validateConfig({ trickster: "1.0.0", prGate }).join("\n");
 const minutes = (value, name = "standard") => ({ profiles: { [name]: { ci: { minutes: value } } } });
 
@@ -35,7 +38,7 @@ test("config: ci.minutes refuses a bad number and an unknown system, naming the 
 
 /** setup on a github-route project holding `extra` in prGate (and `file` as its workflow before): the workflow after */
 function written(t, extra = {}, file) {
-  const p = configured(t, { ci: "github", requiredChecks: NAMES, ...extra });
+  const p = configured(t, { ci: "github", requiredChecks: NAMES, ...extra }, { template: tpls });
   if (file) put(p.main, FLOW, file);
   const done = setup(p);
   assert.equal(done.status, 0, done.text);
@@ -66,7 +69,7 @@ test("setup rewrites a one-number workflow with both numbers", slow, (t) => {
 function gate(t, { prGate: extra = {}, base, head, headGate }) {
   const prGate = { ci: "github", requiredChecks: NAMES, ...extra };
   const config = { version: 1, trickster: PIN, branches: { base: "main" }, prGate };
-  const p = project(t, { config: JSON.stringify(config) });
+  const p = tpls.copy(t, { config: JSON.stringify(config) });
   savedPin(p.main);
   put(p.main, FLOW, base);
   p.git("add", "-A"); p.git("commit", "-qm", "base workflow");

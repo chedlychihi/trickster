@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { project, gitIn, PIN } = require("./helpers/project");
+const { gitIn, PIN, templateSet } = require("./helpers/project");
 const { train } = require("./helpers/merge-train");
 const { gating } = require("./helpers/merge-gate");
 const { put, read } = require("./helpers/ship");
@@ -12,11 +12,12 @@ const { FLOW, savedPin, flowText, flowFiles, pinMerge } = require("./helpers/ci-
 const { context } = require("../scripts/ship/context");
 const { secured } = require("./helpers/secured"); // #677: a risky path is strict, it needs a security APPROVED
 const { withDefaults } = require("../scripts/lib/config");
-
 const GITHUB = { ci: "github", requiredChecks: NAMES, ciWaitMinutes: 3 };
 const OTHER = "name: other\non: pull_request\njobs:\n  lint:\n    runs-on: ubuntu-latest\n    steps: []\n";
 const FILE = ".github/workflows/other.yaml";
 const slow = { timeout: 240000 };
+const tpls = templateSet(); // the git fixture built once per file, copied per test (#711); a test that wrote into one fails the file
+test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
 
 function checkoutRoute(p, prGate) {
   const file = path.join(p.wt, "trickster.config.json");
@@ -24,7 +25,7 @@ function checkoutRoute(p, prGate) {
 }
 
 test("a github-base train uses the base route (not the checkout's local one): no lane runs, no merge, the lock is released", slow, (t) => {
-  const p = train(t, [{}], { prGate: GITHUB });
+  const p = train(t, [{}], { prGate: GITHUB, template: tpls });
   checkoutRoute(p, { ci: "local" });
   const result = p.train();
   assert.equal(result.status, 0, p.say(result)); // #702: the github train is real; this base has no generated workflow, so PR #1 leaves it
@@ -36,7 +37,7 @@ test("a github-base train uses the base route (not the checkout's local one): no
 });
 
 test("local train still uses the base route and gates its tip when the checkout says github", slow, (t) => {
-  const p = train(t, [{}]);
+  const p = train(t, [{}], { template: tpls });
   checkoutRoute(p, GITHUB);
   const result = p.train();
   assert.equal(result.status, 0, p.say(result));
@@ -45,7 +46,7 @@ test("local train still uses the base route and gates its tip when the checkout 
 });
 
 test("other workflows merge with expressions in runs-on, shell && and cron *", slow, (t) => {
-  const p = gating(t, { prGate: GITHUB });
+  const p = gating(t, { prGate: GITHUB, template: tpls });
   savedPin(p.main);
   for (const [file, text] of Object.entries(flowFiles())) p.commit(file, text, "base: the workflow");
   p.git("merge", "-q", "--ff-only", "feature/x");
@@ -63,7 +64,7 @@ test("other workflows merge with expressions in runs-on, shell && and cron *", s
 // the saved pin's generated workflow unless `flow` is false.
 function workflow(t, { base = {}, head = {}, flow = true } = {}) {
   const config = { version: 1, trickster: PIN, branches: { base: "main" }, prGate: GITHUB };
-  const p = project(t, { config: JSON.stringify(config) });
+  const p = tpls.copy(t, { config: JSON.stringify(config) });
   savedPin(p.main);
   base = { ...(flow ? flowFiles() : {}), ...base };
   for (const [file, text] of Object.entries(base)) put(p.main, file, text);
