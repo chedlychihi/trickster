@@ -121,7 +121,7 @@ function verdictOf(ctx, { id, item, role, mine, parsed, bad, findings, fixed }) 
     // gh down: an APPROVED approves nothing (no fact); CHANGES and BLOCKED keep their fail-closed fact, at the full sha the reviewer judged
     // (the PR head, which the local branch may be ahead of), else the local head
     if (!live) {
-      if (said.verdict === "APPROVED") return null;
+      if (said.verdict === "APPROVED") { bad.push({ line: "", kind: "verdict", why: `GitHub could not be read for PR #${number}: no approval recorded, report again when gh answers` }); return null; }
       if (/^[0-9a-f]{40}$/i.test(said.sha) && said.sha.toLowerCase() !== head.head.toLowerCase()) { also = head.head; head = { branch: head.branch, head: said.sha }; }
     }
     else if (live.state === "OPEN" && live.branch === head.branch) head = { branch: head.branch, head: live.head };
@@ -160,6 +160,8 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad })
   const emptyChanges = result?.valid && parsed.verdict?.verdict === "CHANGES" && findings.length === 0;
   if (emptyChanges) bad.push({ line: `verdict: CHANGES sha=${parsed.verdict.sha}`, kind: "verdict", why: "CHANGES needs at least one must-fix finding; use APPROVED with Later: ideas" });
   if (emptyChanges) result = { ...result, said: null, valid: false }; // fail closed: a CHANGES at the head, so an earlier APPROVED at that sha no longer stands
+  // #854: a stop that leaves no verdict from its own line says so on the story (a refusal above already did)
+  if (reviewer && !result?.valid && !bad.some((one) => /^verdict/.test(one.kind))) bad.push({ line: "", kind: "verdict", why: WHY });
   const at = new Date(ctx.now).toISOString();
   const refs = [String(id), refOf(id, ctx.store.clone())];
   const added = result && { story: String(id), kind: "verdict", by: "hook", ts: at, data: result.data };
@@ -168,7 +170,7 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad })
   const done = ctx.store.change((list) => {
     const changed = withItem(list, String(id), (current) => {
       let next = current;
-      for (const one of bad) { const e = logEntry(next, "finding", clip(`fact line not recorded: "${clip(one.line, 150)}": ${one.why}`, 300), { by: "hook", now: ctx.now, fields: { sha: /commit=([0-9a-f]{7,40})/i.exec(one.line)?.[1] || "none" } }); if (!e.error) next = e.item; }
+      for (const one of bad) { const e = logEntry(next, "finding", clip(one.line ? `fact line not recorded: "${clip(one.line, 150)}": ${one.why}` : `verdict line not recorded: ${one.why}`, 300), { by: "hook", now: ctx.now, fields: { sha: /commit=([0-9a-f]{7,40})/i.exec(one.line)?.[1] || "none" } }); if (!e.error) next = e.item; }
       if (result?.valid) {
         const e = logEntry(next, "report", clip(`${result.data.role}: ${result.data.verdict} sha=${result.data.sha}${report ? ` (${report})` : ""}`, 300), { by: "hook", now: ctx.now, fields: { role: result.data.role, verdict: result.data.verdict, sha: result.data.sha }, kind: "report" });
         if (e.error) return e;
