@@ -16,61 +16,61 @@ const noticeBuilt = () => block(notice(), /^3\. Built[\s\S]*?(?=^4\. )/m);
 const builder = () => flat(read("agents", "builder.md"));
 const all = (text, patterns) => { for (const pattern of patterns) assert.match(text, pattern); };
 
-test("feature-build step 3 starts the three readers together on the draft, and the tiny route skips them", () => {
+test("feature-build step 3 starts the three readers together on the draft, and the tiny route skips them", { timeout: 10000 }, () => {
   all(specStep(), [/trickster:spec-reviewer/, /ux-reviewer/, /screen/i, /`Pass: builder`/, /together/i, /one multi-select/, /tiny route[^.]*skips/i]);
 });
 
-test("feature-build step 3 adds the builder pass on a risky story or more than 3 build items, both read off Touches", () => {
+test("feature-build step 3 adds the builder pass on a risky story or more than 3 build items, both read off Touches", { timeout: 10000 }, () => {
   all(specStep(), [/more than 3 build items/, /risky/i, /Touches/, /risky list/i, /owner's pick|owner picks/i, /Touches (count|rows?)|count[^.]*Touches/i]);
 });
 
-test("spec-reviewer with `Pass: builder` reports what it would guess, build differently or split, in its own hand-off", () => {
+test("spec-reviewer with `Pass: builder` reports what it would guess, build differently or split, in its own hand-off", { timeout: 10000 }, () => {
   all(flat(read("agents", "spec-reviewer.md")), [/`Pass: builder`/, /would guess/i, /build differently/i, /split/i, /<job>-spec-reviewer-builder\.md/]);
 });
 
-test("ux-reviewer reads a draft for what would stop the user keeping the screen", () => {
+test("ux-reviewer reads a draft for what would stop the user keeping the screen", { timeout: 10000 }, () => {
   all(flat(read("agents", "ux-reviewer.md")), [/stop the user (from )?keeping the screen/i, /multi-select/]);
 });
 
-test("ux-reviewer's draft read ends with an APPROVED verdict line on the spec commit's full sha", () => {
+test("ux-reviewer's draft read ends with an APPROVED verdict line on the spec commit's full sha", { timeout: 10000 }, () => {
   all(flat(read("agents", "ux-reviewer.md")), [/verdict: APPROVED sha=<full/, /spec commit/i]);
 });
 
-test("nothing is committed on the branch until the ux-reviewer's draft read stops", () => {
+test("nothing is committed on the branch until the ux-reviewer's draft read stops", { timeout: 10000 }, () => {
   const screen = block(notice(), /^- A screen change, any route:[\s\S]*?(?=^- )/m);
   assert.match(`${specStep()} ${screen}`, /(nothing (is )?committed|commits? nothing|no commit)[^.]*until[^.]*stop/i);
 });
 
-test("notice.md's slot line allows 2 spec-reviewers", () => {
+test("notice.md's slot line allows 2 spec-reviewers", { timeout: 10000 }, () => {
   assert.match(block(notice(), /^## Slots[\s\S]*?(?=^## On every)/m), /\b2 (`?trickster:)?spec-reviewer/);
 });
 
-test("builder stops after its first visible screen only on the brief line `Look: first`, with a picture", () => {
+test("builder stops after its first visible screen only on the brief line `Look: first`, with a picture", { timeout: 10000 }, () => {
   all(builder(), [/`Look: first`/, /first visible screen/i, /first-look\.png/, /stop/i]);
 });
 
-test("builder's first-look report writes the hand-off but has no built fact line and runs no light check", () => {
+test("builder's first-look report writes the hand-off but has no built fact line and runs no light check", { timeout: 10000 }, () => {
   all(builder(), [/DONE_WITH_CONCERNS \(first look\)/, /(no|never|without)[^.;]{0,30}(fact: built|built fact)/i, /(no|never|without|skips?)[^.;]{0,30}(light check|check --light)/i, /stub PR body/i, /tests so far/i]);
 });
 
-test("builder does not stop for a first look when no picture is possible, and says screens not checked", () => {
+test("builder does not stop for a first look when no picture is possible, and says screens not checked", { timeout: 10000 }, () => {
   all(builder(), [/no picture[^.;]*(no stop|do not stop|don't stop|never stop|go on|carry on)/i, /screens not checked/]);
 });
 
-test("notice.md adds `Look: first` to the first build only: not tiny, ui.lookStep on, attended", () => {
+test("notice.md adds `Look: first` to the first build only: not tiny, ui.lookStep on, attended", { timeout: 10000 }, () => {
   const text = flat(notice());
   const at = text.indexOf("`Look: first`");
   assert.ok(at >= 0, "notice.md does not name `Look: first`");
   all(text.slice(Math.max(0, at - 300), at + 300), [/first build only/i, /tiny/i, /ui\.lookStep/, /(?<!un)attended/i]);
 });
 
-test("notice.md on a first look shows the picture, starts a fresh builder, then asks; Away asks nothing", () => {
+test("notice.md on a first look shows the picture, starts a fresh builder, then asks; Away asks nothing", { timeout: 10000 }, () => {
   all(noticeBuilt(), [/first look/i, /picture/i,
     /fresh `?(trickster:)?builder`?.{0,200}?(then|before).{0,80}?(question|ask)/i,
     /Away[^.;]{0,60}(asks? nothing|no question)|(asks? nothing|no question)[^.;]{0,60}Away/i]);
 });
 
-test("notice.md sends the owner's first-look change to the fresh builder, never records look-ok or waits for an answer", () => {
+test("notice.md sends the owner's first-look change to the fresh builder, never records look-ok or waits for an answer", { timeout: 10000 }, () => {
   all(noticeBuilt(), [/message/i, /test first/i, /fix brief/i, /no answer[^.;]*(goes on|go on|carries on|continues)/i,
     /(never|no)[^.;]{0,40}`?look-ok`?/i]);
 });
