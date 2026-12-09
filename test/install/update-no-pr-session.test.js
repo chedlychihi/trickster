@@ -8,7 +8,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { saveVersion, setCurrent, tagRepo, claudeHome, temp } = require("../helpers/dev-pin");
 const { PIN } = require("../helpers/project");
-const { bytes, cli, stable, ROOT } = require("../helpers/update-no-pr");
+const { bytes, cli, stable, pinned, ROOT } = require("../helpers/update-no-pr");
 
 const slow = { timeout: 240000 };
 const pinnedHooks = require(path.join(ROOT, "hooks", "pinned.js"));
@@ -68,4 +68,21 @@ test("a clone below minVersion is refused until it updates", { timeout: 60000 },
   const state = pinnedHooks.inspect(p.wt);
   assert.match(state.problem || "", /below minVersion 99\.0\.0/);
   assert.match(state.problem || "", /\/trickster:update/);
+});
+
+test("a prerelease minVersion is refused: the hooks compare no prerelease, so they fail closed", { timeout: 60000 }, (t) => {
+  const p = stable(t, { minVersion: "1.0.0-rc.1" });
+  saveVersion(p.main, PIN); setCurrent(p.main, PIN);
+  assert.match(pinnedHooks.inspect(p.wt).problem || "", /minVersion 1\.0\.0-rc\.1/);
+});
+
+test("session start on an unmigrated project leaves the settings, the config and the workflow untouched", slow, (t) => {
+  const p = pinned(t, "0.1.3");
+  saveVersion(p.main, "0.1.3"); setCurrent(p.main, "0.1.3");
+  const claude = claudeHome(t, { main: p.main, from: "0.1.3", to: "0.1.4" });
+  const files = ["trickster.config.json", ".claude/settings.json", ".github/workflows/trickster-ci.yml"].map((one) => path.join(p.wt, one));
+  const before = files.map(bytes);
+  const ran = cli(ROOT, p.main, ["update", "--latest", "--source", tagRepo(t, ["v0.1.3", "v0.1.4"])], claude.env);
+  assert.equal(ran.status, 0, ran.stdout + ran.stderr);
+  assert.deepEqual(files.map(bytes), before, "no committed file written");
 });

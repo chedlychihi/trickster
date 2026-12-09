@@ -81,6 +81,13 @@ test("workflow: one fixed text for any pin commit, none of it in the file", { ti
   assert.equal(generate().length > 0, true, "no commit needed");
 });
 
+test("workflow: on a pull request the channel, floor and pin come from the base commit, never the PR's own config", { timeout: 30000 }, () => {
+  const text = require(path.join(ROOT, "scripts", "install", "ci-workflow.js")).generate();
+  assert.match(text, /github\.event\.pull_request\.base\.sha/, "the base commit is named");
+  assert.match(text, /'show'[^\n]*trickster\.config\.json/, "the config is read from that commit");
+  assert.doesNotMatch(text, /readFileSync\('project\/trickster\.config\.json'/, "no read of the PR's own file");
+});
+
 test("workflow: reads the channel and the floor from the config and fetches the tag at run time", { timeout: 30000 }, () => {
   const text = require(path.join(ROOT, "scripts", "install", "ci-workflow.js")).generate();
   for (const word of ["trickster.config.json", "channel", "minVersion", "ls-remote"]) assert.ok(text.includes(word), `the workflow names ${word}`);

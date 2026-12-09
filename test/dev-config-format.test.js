@@ -33,7 +33,7 @@ test("the window is closed once the pinned copy knows the newest format: one beh
   fs.writeFileSync(path.join(lib, "migrations.js"), "exports.MIGRATIONS = [{ to: 8, config: () => {} }];\n");
   assert.deepStrictEqual(allowed(root, 8), [8]);
   fs.writeFileSync(path.join(lib, "migrations.js"), "exports.MIGRATIONS = [{ to: 7, config: () => {} }];\n");
-  assert.deepStrictEqual(allowed(root, 8), [8, 7]);
+  assert.deepStrictEqual(allowed(root, 8), [8, 7, 6], "two behind too: a step that touches no key lets a config stay a format behind (#846)");
 });
 
 test("this repo keeps both lint settings on, once its config is at format 10 (#760)", { timeout: 20000 }, () => {

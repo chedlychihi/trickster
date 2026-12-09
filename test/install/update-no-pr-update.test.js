@@ -7,7 +7,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { saveVersion, setCurrent, currentOf } = require("../helpers/dev-pin");
-const { read, bytes, PR_LINE, cli, pinned, stable, release } = require("../helpers/update-no-pr");
+const { read, bytes, PR_LINE, cli, pinned, stable, release, ROOT } = require("../helpers/update-no-pr");
 
 const slow = { timeout: 240000 };
 const update = (pkg, p, ...flags) => cli(pkg, p.wt, ["update", ...flags, "--source", pkg]);
@@ -87,4 +87,32 @@ test("update --rollback with no previous copy refuses and changes nothing", slow
   assert.equal(ran.status, 1, ran.stdout + ran.stderr);
   assert.match(ran.stderr, /no previous copy/);
   assert.equal(currentOf(p.main).version, "0.1.5");
+});
+
+test("update --rollback refuses a previous that is no version number, before any path is built", slow, (t) => {
+  const p = stable(t);
+  saveVersion(p.main, "0.1.5"); setCurrent(p.main, "0.1.5");
+  const file = path.join(p.main, ".trickster", "pkg", "current.json");
+  fs.writeFileSync(file, JSON.stringify({ version: "0.1.5", previous: "..\\..\\elsewhere" }));
+  const before = bytes(file), pkg = release(t, "0.1.5");
+  const ran = cli(pkg, p.wt, ["update", "--rollback", "--source", pkg]);
+  assert.equal(ran.status, 1, ran.stdout + ran.stderr);
+  assert.match(ran.stderr, /previous .* is not a version number/);
+  assert.ok(bytes(file).equals(before), "current.json untouched");
+});
+
+test("update --auto on a state migrated past this version restores it and writes no committed file", slow, (t) => {
+  const p = stable(t, { channel: "dev", prGate: { ci: "github" } });
+  const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
+  saveVersion(p.main, VERSION); setCurrent(p.main, VERSION);
+  const state = path.join(p.main, ".trickster"), old = path.join(state, "backups", `old-v${VERSION}`);
+  fs.mkdirSync(path.join(old, "state"), { recursive: true });
+  fs.writeFileSync(path.join(old, "backup.json"), JSON.stringify({ from: VERSION, to: "9.9.9", at: "2026-01-01T00:00:00.000Z" }));
+  fs.writeFileSync(path.join(state, "format.json"), JSON.stringify({ format: 99, version: "9.9.9" }));
+  const files = [p.config, p.settings, path.join(p.wt, ".github", "workflows", "trickster-ci.yml")];
+  const before = files.map(bytes);
+  const ran = cli(ROOT, p.wt, ["update", "--auto", "--source", ROOT]);
+  assert.equal(ran.status, 0, ran.stdout + ran.stderr);
+  assert.match(ran.stdout, /again/, "the goBack branch ran");
+  assert.deepEqual(files.map(bytes), before, "settings, config and workflow are untouched");
 });
