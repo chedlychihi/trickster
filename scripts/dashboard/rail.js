@@ -2,8 +2,7 @@
 // `waiting`, not Done; "Try: …" from the fact's data, Mark used; not drawn at 0 stories) and the Done panel, always open (#370):
 // its head "Done N" beside the All / With PR / Closed without PR segments (board-keys.js shows the pressed view) and every row newest first (✓, id, title, main story, PR, the last picture 84×48,
 // age), then the "Closed without PR" sub-header and rows in the same columns with a neutral reason pill in place of the PR.
-// The rail (Agents and last runs) is gone: running agents are in the In flight band (band.js), the last run is in the
-// header (topbar.js). Panel heads are fold buttons (board-keys.js keeps them). Every text escaped. Tests: test/board-redesign*.test.js.
+// The rail (Agents and last runs) is gone: running agents and the last runs are in the In flight band (band.js). Panel heads are fold buttons (board-keys.js keeps them). Every text escaped. Tests: test/board-redesign*.test.js.
 const { esc, ago, part } = require("./html");
 const { shot } = require("./board-card");
 const { mainOf } = require("./filters");

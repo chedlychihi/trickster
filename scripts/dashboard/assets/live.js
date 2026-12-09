@@ -2,9 +2,8 @@
 (function () {
   const kit = window.trickster ||= {};
   const hint = document.querySelector("[data-refresh]");
-  const dot = document.querySelector("[data-live]");
+  const words = document.querySelector("[data-live]");
   const connection = document.querySelector('.connection [data-ui="dot"]');
-  const banner = document.querySelector("[data-reconnect]");
   const host = document.querySelector("#toast-host");
   let toastTimer;
   kit.toast = (text, { label, run } = {}) => {
@@ -144,13 +143,12 @@
     setTimeout(() => flush(), 0);
   });
 
-  let connected = false, opened = false, refreshedOnOpen = false, bannerTimer, fallbackTimer;
+  let connected = false, opened = false, refreshedOnOpen = false, lostTimer, fallbackTimer;
+  // The connection speaks only when the stream stays lost: a reload or a restarting server is back within 5 s
   function offline() {
     connected = false;
-    dot.dataset.state = "off";
-    if (connection) connection.dataset.status = "faint";
-    dot.textContent = "reconnecting";
-    if (!bannerTimer) bannerTimer = setTimeout(() => { banner.textContent = "Connection lost: reconnecting…"; banner.hidden = false; }, 5000);
+    words.dataset.state = "off";
+    if (!lostTimer) lostTimer = setTimeout(() => { words.textContent = "Connection lost: reconnecting"; if (connection) connection.dataset.status = "red"; }, 5000);
     if (!fallbackTimer) fallbackTimer = setTimeout(fallback, 30000);
   }
   async function fallback() {
@@ -173,12 +171,11 @@
     const reconnect = opened;
     refreshedOnOpen = reconnect;
     opened = connected = true;
-    clearTimeout(bannerTimer); bannerTimer = null;
+    clearTimeout(lostTimer); lostTimer = null;
     clearTimeout(fallbackTimer); fallbackTimer = null;
-    banner.hidden = true;
-    dot.dataset.state = "on";
-    if (connection) connection.dataset.status = "green";
-    dot.textContent = "live";
+    words.dataset.state = "on";
+    if (connection) connection.dataset.status = "faint";
+    words.textContent = "";
     if (reconnect) queue(all());
   });
   stream.addEventListener("error", offline);

@@ -70,23 +70,21 @@ test("typed text in the to-do form: the hint shows, nothing swaps; Refresh swaps
   assert.deepEqual(swaps(again), ["head"]);
 });
 
-test("a dropped stream shows the banner after 5 s; on reconnect every part is fetched once and the banner goes", async () => {
+test("a dropped stream says so after 5 s; on reconnect every part is fetched once and the words go", async () => {
   const env = await started();
   env.es[0].fail();
   assert.equal(env.dot.dataset.state, "off");
-  assert.match(env.dot.textContent, /reconnecting/);
   await env.advance(4900);
-  assert.equal(env.visible("Connection lost: reconnecting…"), false, "not before 5 s");
+  assert.equal(env.visible("Connection lost: reconnecting"), false, "not before 5 s");
   await env.advance(200);
-  assert.equal(env.visible("Connection lost: reconnecting…"), true);
+  assert.equal(env.visible("Connection lost: reconnecting"), true);
   const before = env.fetches.length;
   env.es[0].open();
   hello(env);
   await env.flush();
   assert.deepEqual(env.fetches.slice(before).filter((one) => one.startsWith("/api/part/")).map((one) => decodeURIComponent(one.slice(10))).sort(), [...partIds].sort());
-  assert.equal(env.visible("Connection lost: reconnecting…"), false);
+  assert.equal(env.visible("Connection lost: reconnecting"), false);
   assert.equal(env.dot.dataset.state, "on");
-  assert.match(env.dot.textContent, /live/);
 });
 
 test("a new boot reloads once; the same boot never", async () => {

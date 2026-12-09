@@ -19,12 +19,6 @@ test("In flight: agent rows and the check's head are two-line rows; Stop and its
   for (const hook of ["data-stop-box", "data-stop-send", "data-stop-cancel"]) assert.equal(byAttr(check, hook).length, 1, hook);
 });
 
-test("header: the last run is a one-line row linking to Runs (row 12)", { timeout: 120000 }, async (t) => {
-  const last = rowOf(await get(await serve(t, board3(t).main)), "data-last-run");
-  assert.deepEqual([attr(last, "data-look"), attr(last, "href")], ["one", "/runs"]);
-  assert.match(text(last), /^Last run: #\d+ /);
-});
-
 test("needs popover: each need is a two-line row with its kind, its state and one verb to the story", { timeout: 120000 }, async (t) => {
   const need = rowOf(await get(await serve(t, board3(t).main), "/api/part/top-needs"), "data-need", "11");
   assert.deepEqual([attr(need, "data-look"), attr(need, "data-kind")], ["two", "question"]);

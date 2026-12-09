@@ -6,7 +6,7 @@
 //  - folds: a panel `[data-panel="<id>"]` has a head `button[data-fold]` whose `aria-expanded` is its state, which survives a reload
 //    (board-keys.js `read`/`save`).
 // The style sheets (look.css, board.css): reduced motion stops every animation, among them the console's caret
-// and the console caret; "reconnecting" is never red; under 1100 px the stage tabs show.
+// and the console caret; under 1100 px the stage tabs show.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -139,12 +139,6 @@ test("reduced motion: the console caret animates, and stop under prefers-reduced
   assert.ok(animated.some((one) => /caret/.test(one)), `the caret animates: ${animated}`);
   const stopped = rules(reduced).filter((rule) => /animation\s*:\s*none/.test(rule.body)).map((rule) => rule.selector).join(",");
   for (const selector of animated) assert.ok(stopped.includes("*") || selector.split(",").every((one) => stopped.includes(one.trim())), `stopped under reduced motion: ${selector}`);
-});
-
-test("reconnecting is muted text, never red", () => {
-  const off = rules(css()).filter((rule) => /data-state=("|')?off|\.reconnect|data-reconnect/.test(rule.selector));
-  assert.ok(off.length, "the reconnecting state has its rule");
-  for (const rule of off) assert.doesNotMatch(rule.body, /--red/, rule.selector);
 });
 
 test("under 1100 px the stage tabs show", () => {
