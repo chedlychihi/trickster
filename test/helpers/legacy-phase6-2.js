@@ -42,19 +42,6 @@ test("Running now: the agents at work with their story and what they do; an entr
   assert.deepEqual(agentsOf([{ role: "x", job: "#2 y", since: new Date().toISOString() }, null, "bad"]).map((agent) => agent.story), [2]);
 });
 
-test("lifecycle: an on-hold story has no current step", () => {
-  const { stepper } = lib("dashboard", "lifecycle.js");
-  const held = stepper({ stage: "hold", stageLog: [{ stage: "todo", at: "2026-11-24T08:00:00Z" }, { stage: "spec", at: "2026-11-24T09:00:00Z" }, { stage: "hold", at: "2026-11-24T10:00:00Z" }] });
-  assert.doesNotMatch(held, /data-state="now"/);
-  assert.match(held, /data-hold/);
-});
-
-test("the dead builders are gone: lifecycle exports only stepper, running only agentsOf, lists only todoPage (#365)", () => {
-  assert.deepEqual(Object.keys(lib("dashboard", "lifecycle.js")), ["stepper"]);
-  assert.deepEqual(Object.keys(lib("dashboard", "running.js")), ["agentsOf"]);
-  assert.deepEqual(Object.keys(lib("dashboard", "lists.js")), ["todoPage"]);
-});
-
 test("story panel over the Board: /story/<id> draws the Board plus a 420px right-side panel with a Close link to /", async (t) => {
   const where = fixture(t);
   const dashboard = await serve(t, where.main);

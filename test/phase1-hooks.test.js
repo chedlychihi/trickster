@@ -91,13 +91,7 @@ test("package.json: the trickster bin, test, prepare, tools and test:tools, no d
   assert.equal(PKG.private, true, "never a public npm package");
 });
 
-test("every command not built yet names its phase and exits 2", () => {
-  // every command is built now: story and doctor --restore phase 3, check phase 5, dashboard 6, init/update 8, import 9
-  for (const [args, phase] of []) {
-    const run = cli(args);
-    assert.equal(run.status, 2, args.join(" "));
-    assert.match(run.stdout + run.stderr, new RegExp(`not built yet \\(phase ${phase}\\)`), args.join(" "));
-  }
+test("an unknown command exits 1 and the bare CLI lists the commands", () => {
   assert.equal(cli(["nope"]).status, 1);
   assert.equal(cli(["migrate"]).status, 1, "no project-specific migrate command (import --from is the way)");
   assert.match(cli([]).stdout, /setup.+approve.+check.+story.+hook.+dashboard.+doctor.+update.+import --from <adapter>/s);

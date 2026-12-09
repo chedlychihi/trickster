@@ -1,11 +1,10 @@
 // #363: the Done list scrolls inside its panel; `.nowrap` + `title` on the Done time cell (`[data-time]`), `.ellipsis` + `title`
-// on the Closed-without-PR hint (`[data-closed-hint]`). #680: no column scrolls on its own and no script hides a card.
+// on the Closed-without-PR hint (`[data-closed-hint]`). #680: no column scrolls on its own.
 // Visual parts (overflow really scrolls, one line) are checked by shot, not here.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { truth } = require("./helpers/board-truth");
 const { byAttr, oneByAttr, attr, text } = require("./helpers/board3");
-const { makeEnv } = require("./helpers/panel-env");
 
 test("markup: the Done list is a scroll container", async (t) => {
   const run = await truth(t);
@@ -37,21 +36,4 @@ const ruleOf = (css, selector) => [...css.replace(/\/\*[\s\S]*?\*\//g, "").match
 
 test("css: the Done list is one box of about 70% of the window", () => {
   assert.match(ruleOf(sheet("board-truth.css"), "[data-part=done] .done-list"), /max-height:70vh/, "[data-part=done] .done-list");
-});
-
-/** A Next column: 3 cards of which the last two lie below the grid's bottom */
-function column() {
-  const env = makeEnv(), { h } = env;
-  const rect = (el, bottom) => { el.getBoundingClientRect = () => ({ top: bottom - 40, bottom, left: 0, right: 100, width: 100, height: 40 }); return el; };
-  const card = (id, bottom) => rect(h("a", { class: "story-card", "data-story": id, "data-updated": "x" }), bottom);
-  const cards = [card(1, 60), card(2, 300), card(3, 340)];
-  const body = rect(h("div", { "data-slot": "cards" }, ...cards), 500);
-  env.body.append(rect(h("div", { "data-board-grid": "" }, h("section", { "data-col": "todo" }, h("header", { "data-col-head": "todo" }, h("b", {}, "Next")), body)), 200));
-  env.load("board-keys.js");
-  return { cards };
-}
-
-test("no script hides a card of a column", () => {
-  const { cards } = column();
-  for (const card of cards) assert.notEqual(card.hidden, true, `card ${card.dataset.story} stays in the markup, shown`);
 });

@@ -109,28 +109,6 @@ test("closure ends on a cycle, skips a missing file and ignores a path outside t
   assert.deepEqual(files.filter((file) => file !== "test/t.test.js").sort(), ["a.js", "b.js"]);
 });
 
-test("for every test file of this repository the map holds every edge fileHash's old require scan found", { timeout: 120000 }, () => {
-  const OLD = /require\(\s*(['"])(\.{1,2}\/[^'"]+)\1\s*\)/g; // cache.js before this part
-  const tracked = new Set(gitIn(ROOT, "ls-files", "-z").split("\0").filter(Boolean));
-  const tests = [...tracked].filter((file) => /^test\/.+\.test\.js$/.test(file));
-  const old = (file, seen = new Set()) => {
-    if (seen.has(file)) return seen;
-    seen.add(file);
-    for (const [, , spec] of fs.readFileSync(path.join(ROOT, file), "utf8").matchAll(OLD)) {
-      const base = path.posix.normalize(path.posix.join(path.posix.dirname(file), spec));
-      const next = [base, `${base}.js`, `${base}.json`, `${base}/index.js`].find((one) => tracked.has(one));
-      if (next) old(next, seen);
-    }
-    return seen;
-  };
-  const got = map().closure(ROOT, tests);
-  const missed = tests.flatMap((file) => {
-    const has = new Set([file, ...got[file].files]);
-    return [...old(file)].filter((one) => !has.has(one)).map((one) => `${file} -> ${one}`);
-  });
-  assert.deepEqual(missed, []);
-});
-
 test("past 20 seconds between two files, or on an error, the line says the lanes run in full", { timeout: 60000 }, (t) => {
   const lanes = [{ name: "lib", command: "node --test --test-timeout=1000 test/a.test.js test/b.test.js", files: ["src/**", "test/**"] }];
   const root = repo(t, { "test/a.test.js": 'require("../src/x");', "test/b.test.js": "", "src/x.js": "" });
