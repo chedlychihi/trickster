@@ -50,6 +50,21 @@ test("the Windows query runs no cmdlet, so PowerShell loads no module (#776)", {
   assert.doesNotMatch(command, /[A-Za-z]+-[A-Za-z]+/);
 });
 
+test("the Windows query runs in the temp folder, never in the caller's folder (#776)", { skip: process.platform !== "win32" && "Windows only" }, async (t) => {
+  // PowerShell writes Microsoft\Windows\PowerShell\ModuleAnalysisCache into its working folder when the profile is
+  // private: in a checkout that is an untracked file, and the check ends "check source changed while running"
+  const real = { execFile: childProcess.execFile, execFileSync: childProcess.execFileSync };
+  const cwds = [];
+  childProcess.execFile = (file, args, options, done) => { cwds.push(options.cwd); done(null, "1"); };
+  childProcess.execFileSync = (file, args, options) => { cwds.push(options.cwd); return "621355968000000000"; };
+  delete require.cache[MODULE];
+  t.after(() => { Object.assign(childProcess, real); delete require.cache[MODULE]; });
+  const { processStart, startedAtSync } = require(MODULE);
+  await processStart(process.pid);
+  startedAtSync(process.pid + 1000000);
+  assert.deepEqual(cwds.map((cwd) => fs.realpathSync.native(cwd)), Array(2).fill(fs.realpathSync.native(os.tmpdir())));
+});
+
 test("the derived own start and the queried start of this process agree within 2 s", { timeout: 30000, skip: platformSkip }, async () => {
   const { ownStart, processStart, sameStart } = starts();
   const own = await ownStart();
