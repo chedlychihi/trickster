@@ -15,7 +15,6 @@ const { spawn, spawnSync } = require("node:child_process");
 const { project, minimalConfig, saveCopy, bareRemote, killIfOurs, ROOT } = require("./helpers/project");
 const { freePort, getJson } = require("./helpers/local-http");
 const { scaled } = require("../scripts/lib/load-factor");
-require("./unit/powershell-warm"); // #776
 
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts));
 const { pidAlive } = lib("lib", "parent-watch.js");

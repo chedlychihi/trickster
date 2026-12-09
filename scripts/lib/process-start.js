@@ -9,7 +9,8 @@ const query = (file, args) => new Promise((resolve) => {
 });
 
 const powershell = () => path.join(process.env.SystemRoot || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
-const startArgs = (pid) => ["-NoProfile", "-NonInteractive", "-Command", `(Get-Process -Id ${pid} -ErrorAction Stop).StartTime.ToUniversalTime().Ticks.ToString()`];
+// .NET, never a cmdlet: Get-Process loads a module first, and with no module cache (a private profile) that outlasts the limits (#776)
+const startArgs = (pid) => ["-NoProfile", "-NonInteractive", "-Command", `[Diagnostics.Process]::GetProcessById(${pid}).StartTime.ToUniversalTime().Ticks.ToString()`];
 const statTicks = (stat) => stat.slice(stat.lastIndexOf(")") + 2).split(/\s+/)[19]; // field 22: start ticks since boot
 
 async function processStart(pid) {

@@ -39,6 +39,17 @@ test("ownStart starts no child process and resolves", { timeout: 15000, skip: pl
   assert.equal(calls, 0);
 });
 
+test("the Windows query runs no cmdlet, so PowerShell loads no module (#776)", { skip: process.platform !== "win32" && "Windows only" }, async (t) => {
+  const real = childProcess.execFile;
+  let command = "";
+  childProcess.execFile = (file, args, options, done) => { command = args.at(-1); done(null, "1"); };
+  delete require.cache[MODULE];
+  t.after(() => { childProcess.execFile = real; delete require.cache[MODULE]; });
+  await require(MODULE).processStart(process.pid);
+  assert.match(command, /GetProcessById/);
+  assert.doesNotMatch(command, /[A-Za-z]+-[A-Za-z]+/);
+});
+
 test("the derived own start and the queried start of this process agree within 2 s", { timeout: 30000, skip: platformSkip }, async () => {
   const { ownStart, processStart, sameStart } = starts();
   const own = await ownStart();

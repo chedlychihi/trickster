@@ -23,7 +23,8 @@ function timesSetup(env) {
     NODE_OPTIONS: [env.NODE_OPTIONS, options].filter(Boolean).join(" ") } };
 }
 
-const real = (name) => { try { return fs.realpathSync.native(name); } catch { return name; } }; // a file gone since
+// a file gone since: its nearest folder is still resolved, else an 8.3 root never matches it (#776)
+const real = (name) => { try { return fs.realpathSync.native(name); } catch { const up = path.dirname(name); return up === name ? name : path.join(real(up), path.basename(name)); } };
 
 function relativeFile(root, name) {
   const relative = path.relative(real(root), real(path.resolve(root, name)));
