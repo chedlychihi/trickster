@@ -26,11 +26,11 @@ test("setup writes the trickster-ci workflow: one check job on both systems, PR,
   const { yml } = generated(t);
   assert.match(yml, /^name: trickster-ci\s*$/m);
   assert.match(yml, /^jobs:\n\s+check:\s*$/m);
-  assert.match(yml, /os:\s*\[\s*ubuntu-latest\s*,\s*windows-latest\s*\]/);
+  assert.match(yml, /os: \$\{\{ fromJSON\(github\.event_name == 'pull_request' && '\["ubuntu-latest"\]' \|\| '\["ubuntu-latest","windows-latest"\]'\) \}\}/, "#865: Windows off pull requests");
   assert.match(yml, /runs-on:\s*\$\{\{\s*matrix\.os\s*\}\}/);
-  for (const trigger of ["pull_request", "workflow_dispatch", "schedule"]) assert.match(yml, new RegExp(`^\\s+${trigger}:`, "m"), trigger);
+  for (const trigger of ["pull_request", "push", "workflow_dispatch", "schedule"]) assert.match(yml, new RegExp(`^\\s+${trigger}:`, "m"), trigger);
   assert.match(yml, /timeout-minutes:\s*\$\{\{ matrix\.os == 'windows-latest' && 60 \|\| 30 \}\}/);
-  assert.match(yml, /group:\s*trickster-ci-\$\{\{\s*github\.ref\s*\}\}\s*\n\s*cancel-in-progress:\s*true/);
+  assert.match(yml, /group:\s*trickster-ci-\$\{\{ github\.event_name == 'pull_request' && github\.ref \|\| github\.run_id \}\}\s*\n\s*cancel-in-progress:\s*true/);
   assert.match(yml, /node-version:\s*["']?22["']?/);
 });
 
