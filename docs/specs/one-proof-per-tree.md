@@ -1,5 +1,5 @@
 <!-- template: spec v3 -->
-# One proof per tree: approvals and lane proofs carry over a clean merge (#611)
+# One proof per tree: approvals and lane proofs carry over a clean merge (#611, #860)
 
 Owner QnA 09-12 (all decisions fixed). Draft, no tests, no code. Inventory and the first sketch:
 `docs/specs/one-proof-per-tree-inventory.md` (row and R numbers below are its). It builds on `ci-route.md`,
