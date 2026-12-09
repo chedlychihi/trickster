@@ -92,6 +92,7 @@ const SCHEMA = obj({
   runtime: obj({ shortTemp: bool, parallelLanes: parallel, paths: list(str), protected: list(str), docsMap: { type: "map", values: str }, scanRoots: list(str) }),
   state: obj({ dir: rule(str, isInside, "must be a relative folder inside the main checkout"), retentionDays: int(1) }),
   audit: obj({ longDocsExempt: list(str) }),
+  check: obj({ replayRedOnBase: bool }), // #837, docs/specs/replay-red-lane.md
   lint: obj({ maxLines: int(0), specMarker: bool }), // #760, docs/specs/lint-settings.md
   tests: obj({ slowFileSeconds: int(1), onFinding: oneOf(["story", "report", "off"]) }), // #704, docs/specs/test-health.md
   prGate: obj({ localCheck: str, status: str, redLogBytes: int(1), testsFirst: list(prefix), prTemplate: str, requiredChecks: list(str), router: Router.SCHEMA, profiles: Profiles.SCHEMA, ...CI.SCHEMA }),
@@ -186,6 +187,7 @@ const DEFAULTS = {
   runtime: { shortTemp: false, parallelLanes: false, paths: [], protected: [], docsMap: {}, scanRoots: [] },
   state: { dir: ".trickster", retentionDays: 30 },
   audit: { longDocsExempt: ["CHANGELOG.md"] },
+  check: { replayRedOnBase: true },
   lint: { maxLines: 0, specMarker: false }, // 0: no line limit
   tests: { slowFileSeconds: 100, onFinding: "story" },
   prGate: { localCheck: "trickster check", status: "local checks", redLogBytes: 65536, testsFirst: ["feature", "fix"], prTemplate: ".github/pull_request_template.md", requiredChecks: [], router: Router.DEFAULTS, profiles: Profiles.DEFAULTS, ...CI.DEFAULTS },
