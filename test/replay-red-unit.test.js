@@ -36,3 +36,39 @@ test("a base that is green on the failed files leaves the lane red", { timeout: 
   const out = await replayRed(ctx, lane, result, { base: "main", run: stub({ status: "green", code: 0, failed: failedOn() }) });
   assert.equal(out.verdict, "red");
 });
+
+test("a run with an unrun lane is never replayed: no lane turns skipped", { timeout: 60000 }, async () => {
+  const { replayReds } = require("../scripts/lanes/replay-red");
+  const lanes = [{ name: "unit", status: "red", command: "x", code: 1, failed: failedOn("T/a.test.js") }, { name: "local-check", status: "unrun" }];
+  const ctx = { config: { check: { replayRedOnBase: true }, runtime: {} }, root: "/nowhere" };
+  const ended = [], said = [], log = console.log;
+  console.log = (line) => said.push(line);
+  try { await replayReds(ctx, { record: { lanes }, end: (...args) => ended.push(args) }, { lanes }, { base: "main" }); } finally { console.log = log; }
+  assert.deepEqual(ended, []);
+  assert.deepEqual(said, [], "no replay was tried");
+  assert.deepEqual(ctx.redOnBase, []);
+});
+
+test("check with a custom local check left unrun stays red after a replay would pass", { timeout: 120000 }, (t) => {
+  const fx = require("./helpers/replay-red");
+  const { seed, check } = require("./helpers/lanes");
+  const localCheck = `"${process.execPath}" red.js`;
+  const p = fx.replayFixture(t, { config: { prGate: { localCheck } } });
+  p.editB();
+  seed(p, [...p.config.lanes.map((one) => one.command), localCheck]);
+  const run = check(p, ["--all", "--no-post"], { timeout: 90000 });
+  assert.equal(run.status, 1, run.stdout + run.stderr);
+  assert.doesNotMatch(run.stdout, /already red on main/);
+});
+
+test("the status description carries the red-on-main note, made by one helper from ctx.redOnBase", { timeout: 60000 }, () => {
+  const posted = [];
+  require("../scripts/lib/gh").ghJson = (args) => { posted.push(args); return null; };
+  const Status = require("../scripts/ship/status");
+  const ctx = { root: process.cwd(), config: { prGate: { status: "local checks" } }, redOnBase: [{ lane: "unit", sha: "a".repeat(40), files: ["T/a.test.js"] }] };
+  try { Status.post(ctx, "b".repeat(40)); } catch { /* repo lookup may fail before the call */ }
+  const text = posted.flat().join("\n");
+  assert.match(text, /description=Local checks passed; already red on main: unit \(base aaaaaaaaa\)/);
+  const { postNote } = require("../scripts/lanes/replay-red");
+  assert.equal(postNote({}), undefined);
+});
