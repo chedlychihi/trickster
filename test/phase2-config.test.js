@@ -191,12 +191,13 @@ test("setMode stores the mode in this clone only; an unknown mode is refused", (
   assert.throws(() => setMode(p.wt, "Fast"), /Light \| Normal \| Turbo \| Away/);
 });
 
-test("the owner: only the owner's clone (project.owner, any case)", () => {
+test("the owner: the playbook's owner part on the owner's clone only (project.owner, any case)", () => {
   const { withDefaults } = lib("config");
-  const { isOwner } = lib("workflow-mode");
+  const { ownerPlaybook, isOwner } = lib("workflow-mode");
   const config = withDefaults(valid({ project: { name: "shop", owner: "Alice" } }));
   assert.equal(isOwner({ config, user: "alice" }), true);
-  assert.equal(isOwner({ config, user: "bob" }), false);
-  assert.equal(isOwner({ config, user: "" }), false, "an unread login is not the owner");
-  assert.equal(isOwner({ config: withDefaults(valid()), user: "" }), false, "no owner named: nobody");
+  assert.equal(ownerPlaybook({ config, user: "alice" }), "docs/rules/owner-playbook.md");
+  assert.equal(ownerPlaybook({ config, user: "bob" }), null);
+  assert.equal(ownerPlaybook({ config, user: "" }), null, "an unread login is not the owner");
+  assert.equal(ownerPlaybook({ config: withDefaults(valid()), user: "" }), null, "no owner named: nobody");
 });
