@@ -33,7 +33,7 @@ function options(args) {
   return result;
 }
 
-async function lanes(ctx, plan, { failFast = false, times = [], reused = new Map(), remember, handlers = {}, noPost = false, all = false, only = {} } = {}) {
+async function lanes(ctx, plan, { failFast = false, times = [], reused = new Map(), remember, handlers = {}, noPost = false, all = false, only = {}, health } = {}) {
   const { root, config, trust } = ctx;
   const pass = config.env.pass;
   const env = shortTempEnv(process.env, { enabled: config.runtime.shortTemp }); // #636: TEMP/TMP short form on win32
@@ -58,7 +58,7 @@ async function lanes(ctx, plan, { failFast = false, times = [], reused = new Map
       console.log(`${lane.name}: running ${files ? `${files.length} affected files: ${files.join(" ")}` : lane.command}`);
       const rerun = all ? null : plan.forced?.includes(lane.name) ? "order" : "use"; // #700
       const options = { trust, pass, env, signal: run.signal, onTail: (lines) => run.tail(index, lines) };
-      const cached = { ...options, cache, rerun, only: files, noCache: plan.noCache || plan.forced?.includes(lane.name) || !lane.files?.length };
+      const cached = { ...options, watch: health?.watch(lane), cache, rerun, only: files, noCache: plan.noCache || plan.forced?.includes(lane.name) || !lane.files?.length };
       result = noPost ? await runLane(root, lane, { ...options, reuse: files && (() => subset(lane, testParts(lane.command), files)) })
         : await runCachedLane(root, lane, cached);
     }
@@ -87,6 +87,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
   holdSource(ctx.root); // #744: one git read for the whole run, one more at its end
   const content = sourceVersion(ctx.root);
   const times = [];
+  const health = opts.all || opts.noPost ? null : require("./history").health(ctx); // #704: --all and --no-post write none
   let names = [], code = 1, certified = false, stopped = false, reason, results = [];
   try {
     const base = opts.base || ctx.config.branches.base;
@@ -166,7 +167,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
         const froms = [...new Set([...reused.values()].map((entry) => entry.sha))];
         for (const sha of froms) console.log(`reused green ${checked.filter((lane) => reused.get(lane.name)?.sha === sha).map((lane) => lane.name).join(", ")} of ${sha}; running ${checked.filter((lane) => !reused.has(lane.name)).map((lane) => lane.name).join(", ") || "none"}`);
       }
-      results = await lanes(ctx, { ...plan, lanes: checked }, { failFast: opts.failFast, times, reused, remember, handlers, noPost: opts.noPost, all: opts.all, only });
+      results = await lanes(ctx, { ...plan, lanes: checked }, { failFast: opts.failFast, times, reused, remember, handlers, noPost: opts.noPost, all: opts.all, only, health });
       if (stopped = results.some((item) => item.status === "stopped")) return { code, sha: before.sha, lanes: names };
       if (results.some((item) => item.status === "red")) return { code, sha: before.sha, lanes: names };
       if (opts.noPost && !quick && !results.length) throw new Error("check failed: no lane ran");
@@ -199,6 +200,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     holdSource(ctx.root, false);
     const slowest = slowestLine(times);
     if (slowest) console.log(slowest);
+    health?.report();
     if (!opts.noPost && code !== 0 && !certified) Status.uncertify(ctx, before.sha);
     // the red lanes with their first failing test: the retro's red-check entries (#395); ship reads ctx.redLanes
     const red = results.filter((item) => item.status === "red").map((item) => ({ lane: item.name, test: require("../lib/failing-tests").failing(item.output)[0] || item.reason }));

@@ -338,11 +338,11 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
 
 Config keys (values and an example: "## Config file"): `trickster` (version pin; `"dev"` with channel dev, [dev-pin](dev-pin.md)), `channel` (`release` default or
 `dev`: setup-install spec, "Dev channel"), `project` (name, owner, brief, goals),
-`branches` (base, live, protected, prefixes), `lanes` (name, command, files, cache, lock, lockWaitSeconds, failCount, timeoutMinutes) +
+`branches` (base, live, protected, prefixes), `lanes` (name, command, files, cache, lock, lockWaitSeconds, failCount, timeoutMinutes, junit) +
 `fallbackLane` + `releaseRunsAll`, `env` (pass), `ui` (screenshotLane, lookStep, uxReviewer), `runtime` (paths,
 protected, docsMap, scanRoots), `state` (dir, retentionDays), `prGate` (localCheck, status, redLogBytes, testsFirst, prTemplate,
 requiredChecks: optional, added in phase 5b2),
-`lint` (maxLines, specMarker: [lint-settings](lint-settings.md)), `devEnv` (start, perWorktree, worktreeRoot, linkDirs), `dashboard` (port), `codex`, `modes`, `playbook`, `tools`,
+`lint` (maxLines, specMarker: [lint-settings](lint-settings.md)), `tests` (slowFileSeconds, onFinding: [test-health](test-health.md)), `devEnv` (start, perWorktree, worktreeRoot, linkDirs), `dashboard` (port), `codex`, `modes`, `playbook`, `tools`,
 `extensions` (page, lane, agents, skills, stage, importer, override, kind, fact).
 
 ## Config file

@@ -66,7 +66,7 @@ const withLoadFactor = (env) => (cpuCap().capped && env.TRICKSTER_LOAD_FACTOR ==
 const withoutTimes = ({ fileTimes, failed, ...rest }) => rest; // reporter evidence stays out of the cache and attempts
 
 async function runLane(root, lane, { trust = trustDir(root), pass = [], env = process.env, keep = [],
-  reuse, save, onWait = console.log, signal, onTail } = {}) {
+  reuse, save, onWait = console.log, signal, onTail, watch } = {}) {
   if (!trust) throw new Error(`not in a git checkout: ${root}`);
   if (lane.testGlob && !lane.args) throw new Error(`${lane.name}: a testGlob lane runs only after expandLane (its test files are checked there)`);
   const startedAt = new Date().toISOString();
@@ -91,7 +91,9 @@ async function runLane(root, lane, { trust = trustDir(root), pass = [], env = pr
     const parts = reused?.parts || [reused];
     let one = cached, ran = 0;
     for (; !cached && ran < parts.length && (!one || one.status === "green"); ran += 1) {
+      const seen = watch?.(); // #704: the test history, around each attempt
       const next = await attempt(root, { ...lane, ...parts[ran] }, withLoadFactor(kept(scrubEnvironment(env, pass), env, keep)), signal, onTail);
+      seen?.(next);
       one = one ? { ...next, output: `${one.output || ""}${next.output || ""}`, fileTimes: { ...one.fileTimes, ...next.fileTimes } } : next;
     }
     if (!cached) await save?.(withoutTimes(one), one, ran < parts.length); // publish before releasing the lock
