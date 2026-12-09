@@ -7,7 +7,7 @@
 const START = performance.now(); // #391: the check's time budget counts from here, the first statement
 const fs = require("node:fs");
 const { parse } = require("./shell-traps");
-const { UNCLEAR, TOO_COMPLEX, PREFIXES, POWERSHELL, RUNNERS, GLOBAL_VALUES, OUTPUT, SETUP, trustFile, clock, program, plain, pastOptions, rawRefusal, tick, unwrapAt, writeTarget } = require("./git-flags-parse");
+const { UNCLEAR, TOO_COMPLEX, PREFIXES, POWERSHELL, RUNNERS, GLOBAL_VALUES, OUTPUT, SETUP, trustFile, clock, program, plain, pastOptions, rawRefusal, tick, unwrapAt, writeTarget, coreConfig } = require("./git-flags-parse");
 const { ENCODED, nesting } = require("./git-flags-nest");
 const { REF_WRITE, ghRefWrite, storyPush } = require("./story-refs");
 clock.start = START;
@@ -26,6 +26,7 @@ const configEnv = (text) => /^(?:\$env:)?(GIT_CONFIG_PARAMETERS|GIT_CONFIG_COUNT
 const OPTIONAL = new Set(["untracked-files", "gpg-sign"]);
 const STASH = "git stash";
 const ESCAPED = "escaped";
+const CORE_CONFIG = "git config core";
 const output = (arg) => arg.split("=")[0] === OUTPUT;
 function setup(name, args) {
   if (/^trickster(?:\.cmd|\.ps1)?$/.test(name)) return args[0] === "setup";
@@ -55,7 +56,7 @@ function gitFlag(args) {
   }
   const sub = args[at++];
   if (/[\\`]/.test(sub || "")) return ESCAPED; // #391: odd input is refused, not guessed
-  if (sub === "config") return args.slice(at).some(hooksPath) ? "core.hooksPath" : null;
+  if (sub === "config") return args.slice(at).some(hooksPath) ? "core.hooksPath" : coreConfig(args.slice(at)) ? CORE_CONFIG : null;
   if (sub === "stash") return STASH; // every form: the stash list is shared by every worktree
   // any position, `--` included: with --no-index, `-G --` takes `--` as its value and later words are options again
   if (args.slice(at).some(output)) return OUTPUT;
@@ -174,6 +175,8 @@ function refusal(command, inherited = new Set(), agent = false, powershell = fal
 }
 
 const MESSAGES = {
+  "core.hooksPath": "Blocked: core.hooksPath skips git hooks: use the normal git hooks. To check that the git hooks run, run `trickster doctor --setup`.",
+  [CORE_CONFIG]: "Blocked: removing or renaming git's core section, or editing the config file, can switch the git hooks off: set one key with `git config <name> <value>`.",
   [REF_WRITE]: "Blocked: story branch refs and merges change only through trickster's merge gate; write the endpoint and GraphQL query as plain text.",
   [TOO_COMPLEX]: "git-flags: command too complex to check; split it",
   [ENCODED]: "git-flags: -EncodedCommand can't be checked; run the command as plain text",
@@ -195,7 +198,7 @@ function savedRule(reason) {
   if (reason.failed) return "git-flags check failed; split the command";
   if (reason.word) return "a guarded command reached through a runner cannot be checked; run it as a plain command";
   if (MESSAGES[reason]) return MESSAGES[reason];
-  return ["--no-verify", "-n", "core.hooksPath", "GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT"].includes(reason)
+  return ["--no-verify", "-n", "GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT"].includes(reason)
     ? `${reason} skips git hooks; use the normal git hooks` : "trust-file writes require Claude Code's Allow prompt";
 }
 

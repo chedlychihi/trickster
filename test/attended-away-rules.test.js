@@ -30,9 +30,14 @@ function needs(t, { prs = [], issues = [], stories = [], later = [], look = [] }
   for (const id of look) require("./helpers/stage-moves").legacyMove(require("../scripts/story/store").openStore(p.main), id, "look");
   // a `proposal` log entry (kind `later` before #313: a proposal waiting for the user) on the story with that number (stories are numbered from 1)
   for (const id of later) assert.equal(cli(p, ["story", "log", String(id), "--kind", "proposal", "--exit", "decline", "pick a name"]).status, 0);
-  const out = cli(p, ["story", "orchestrate"]);
-  assert.equal(out.status, 0, out.stderr);
-  return out.stdout.split("\n").find((line) => /Needs you: /.test(line)) || "";
+  // #698 part 2: orchestrate no longer prints the counts line, so the rule is read from its function
+  const store = require("../scripts/story/store").openStore(p.main);
+  const items = store.read().items;
+  const { readOpenIssues, unlinkedIssues } = require("../scripts/story/issue-intake");
+  const open = readOpenIssues({ env: env(p), cwd: p.main });
+  assert.equal(open.issuesRead, true);
+  const { facts } = require("../scripts/story/facts").readFacts(store.factsFile);
+  return require("../scripts/story/needs-you").needsYou({ prs, unlinked: unlinkedIssues(open.issues, items), stories: items, config: store.config, facts, clone: store.clone() }).line;
 }
 
 test("counts: a UI story waiting for Look OK is one look, 2 minutes; a `later` log entry is a morning step, a morning: / later: step text no longer is (story management PR 2)", (t) => {

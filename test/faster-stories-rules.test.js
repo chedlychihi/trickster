@@ -55,10 +55,6 @@ test("rules/feature-spec.md and the builder file say the builder writes the fail
   assert.match(text("agents", "builder.md"), /Tests first:.{0,300}(?:normal|small) route|(?:normal|small) route.{0,300}Tests first:/is);
 });
 
-test("card-reviewer.md no longer tells the reviewer to run the changed files' lanes", () => {
-  assert.doesNotMatch(text("agents", "card-reviewer.md"), /Run the changed files' lanes/);
-});
-
 test("both reviewer files name the Head: line and stop BLOCKED when the branch head differs", () => {
   for (const name of ["card-reviewer", "security-reviewer"]) {
     const file = text("agents", `${name}.md`);

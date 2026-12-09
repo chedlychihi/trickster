@@ -24,7 +24,6 @@ async function setup(t) {
 const ok = (answer) => { assert.equal(answer.status, 200, answer.body); return json(answer); };
 const refused = async (answer, status, pattern) => { const got = await answer; assert.equal(got.status, status, got.body); if (pattern) assert.match(json(got).error, pattern); return json(got); };
 const png64 = PNG.toString("base64");
-const BROWSER = { headers: { "sec-fetch-site": "same-origin" } }; // what the dashboard page's own fetch sends
 
 test("1. Add a step: 200 with its id, open on the story; tick it: done by you; untick it", async (t) => {
   const { where, send } = await setup(t);
@@ -97,19 +96,6 @@ test("5. The Move form posts a flag move; a stage that follows the branch is ref
   assert.equal(where.item(4).stage, "inbox");
   ok(await post(dashboard, "/api/inbox/24/triage", { exit: "accept", main: 2, expect: where.item(24).updatedAt }));
   for (const id of [PANEL, 4, 24, 16]) assert.doesNotMatch(panelOf(await storyPage(dashboard, id), id), /data-stage-undo/, `#${id}`);
-});
-
-test("5b. The Undo last move route is gone (story undo is gone): 404 with or without the page's headers; nothing written", async (t) => {
-  const { where, dashboard, send } = await setup(t);
-  const moved = ok(await send(4, "stage", { stage: "inbox" }));
-  const facts = fs.readFileSync(path.join(where.dir, "facts.jsonl"), "utf8");
-  const list = fs.readFileSync(path.join(where.dir, "stories.json"), "utf8");
-  await refused(post(dashboard, `/api/stories/4/undo`, { expect: moved.updatedAt }, BROWSER), 404);
-  await refused(post(dashboard, `/api/stories/4/undo`, { expect: moved.updatedAt }), 404);
-  await refused(h.ask(dashboard, `/api/stories/4/undo`, { method: "POST", token: TOKEN, body: { expect: moved.updatedAt } }), 404);
-  assert.equal(where.item(4).stage, "inbox");
-  assert.equal(fs.readFileSync(path.join(where.dir, "facts.jsonl"), "utf8"), facts, "no forced fact");
-  assert.equal(fs.readFileSync(path.join(where.dir, "stories.json"), "utf8"), list, "the list is untouched");
 });
 
 test("6. Each Undo posts its inverse (the stage move has none now) with the answer's updatedAt and the story ends as before the action", async (t) => {

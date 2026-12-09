@@ -12,7 +12,7 @@ const { FORMAT, normalize } = require("./stories");
 const { extensionKinds, stageOf } = require("./stages");
 const { cloneIdOf, setCloneId, refOf, parseRef } = require("./clone");
 const Facts = require("./facts");
-const { applyFacts, localIdOf } = require("./sync");
+const { applyFacts, repairInbox, localIdOf } = require("./sync");
 const { ruleFor } = require("./rules");
 const { displayOf, historyOf, agentAtOf, readyAtOf } = require("./history");
 
@@ -63,7 +63,9 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
       return withLock(file, () => {
         const raw = readJson(file, null);
         if (raw?.version > FORMAT) return { status: 409, error: `${file} was written by a newer trickster (format ${raw.version}): update trickster first` };
-        const before = observed(floored(normalize(raw, { kinds })));
+        const loaded = floored(normalize(raw, { kinds }));
+        // the one-time Inbox repair (sync.js), saved only with a write that saves the list
+        const before = observed(loaded.inboxRepaired ? loaded : repairInbox(loaded, Facts.readFacts(factsFile).facts, { now: now(), clone: clone(), view: require("./view").readView(dir) }));
         const result = apply(before);
         if (!result?.list) return result;
         const known = new Set(before.items.map((item) => item.id));

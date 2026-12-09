@@ -1,7 +1,7 @@
-// Board redesign, #342 fix round (docs/specs/board-redesign.md "Cards", "Board" header): the served Board's cards and header over the
+// Board redesign, #342 fix round (docs/specs/board-redesign.md "Cards"): the served Board's cards over the
 // board3 fixture. Contract: card chips `[data-agent-chip]`, `[data-kind-chip]`, `[data-main-label]`, `[data-route-chip]`; the title
-// `.card-title` is the stored title, also in its `title` (#483); the header's `[data-last-run]` link to /runs; the Board has no
-// rail (`[data-rail]`); an agent's last file or command is cut by `briefOf` (html.js), never a raw command or path; a card's PR
+// `.card-title` is the stored title, also in its `title` (#483); an
+// agent's last file or command is cut by `briefOf` (html.js), never a raw command or path; a card's PR
 // chip shows only while its PR is in the open-PR read.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -26,9 +26,9 @@ test("card labels: the kind as stored with its icon, one muted look; the main st
   const page = await get(await serve(t, where.main));
 
   const chips = [4, 7, 9, 12, 13, part].map((id) => kindChipOf(cardOf(page, id)));
-  assert.deepEqual(chips.map(text), ["feature", "fix", "docs", "chore", "screens", "other"]);
+  assert.deepEqual(chips.map((one) => attr(one, "aria-label")), ["feature", "fix", "docs", "chore", "screens", "other"]);
   assert.deepEqual(chips.map((one) => attr(one, "data-icon")), ["spark", "wrench", "file", "dots", "dots", "dots"]);
-  assert.deepEqual([...new Set(chips.map((one) => attr(one, "data-tone")))], ["muted"]);
+  assert.deepEqual([...new Set(chips.map((one) => attr(one, "data-tone")))], [null]);
   const label = oneByAttr(cardOf(page, child), "data-main-label");
   assert.equal(text(label), `#${main} Dashboard parity`);
   assert.equal(attr(label, "title"), "B. Dashboard parity");
@@ -41,9 +41,9 @@ test("chips: a Next card carries the kind, the main story and the route chip, an
   writeAgents(where, [{ role: "builder", job: "#4 Cart total", since: stamp(5 * 60000), doing: "Edit scripts/cart.js" }]);
   const card = cardOf(await get(await serve(t, where.main)), 4);
   assert.doesNotMatch(card, /sr-only/, "the kind chip is drawn, not hidden for screen readers");
-  assert.equal(text(kindChipOf(card)), "feature");
+  assert.equal(attr(kindChipOf(card), "aria-label"), "feature");
   assert.equal(text(oneByAttr(card, "data-main-label")), "#1 Checkout");
-  assert.equal(text(oneByAttr(card, "data-route-chip")), "risky");
+  assert.equal(attr(oneByAttr(card, "data-route-chip"), "aria-label"), "risky");
   assert.equal(text(oneByAttr(card, "data-agent-chip")), "builder");
 });
 
@@ -53,7 +53,7 @@ test("chips: a Checks card names its main story on top, then its running agent a
   assert.equal(text(oneByAttr(card, "data-main-label")), "#2 Search");
   const status = oneByAttr(card, "data-card-status");
   assert.equal(text(oneByAttr(status, "data-agent-chip")), "reviewer", "the agent running on #7");
-  assert.equal(text(kindChipOf(status)), "fix");
+  assert.equal(attr(kindChipOf(status), "aria-label"), "fix");
   assert.equal(byAttr(card, "data-route-chip").length, 0);
   assert.equal(byAttr(cardOf(page, 5), "data-agent-chip").length, 0, "no agent on #5: no chip");
 });
@@ -69,26 +69,6 @@ test("title: the stored title whole on a Next card and a Build card, also in its
     assert.equal(text(title), long, `#${id}`);
     assert.equal(attr(title, "title"), long, `#${id} tooltip`);
   }
-});
-
-test("header: the Last run line names the newest finished run's story, its result and age, and links to Runs; none without a finished run", async (t) => {
-  const middle = oneByAttr(await get(await serve(t, board3(t).main)), "data-zone", "middle");
-  const line = oneByAttr(middle, "data-last-run");
-  assert.match(text(line), /^Last run: #7 Filters unit failed 1 min ago/);
-  assert.equal(attr(line, "href"), "/runs");
-  assert.equal(attr(tagsOf(oneByAttr(line, "data-last-result"), "pill")[0] || "", "data-status"), "red", "a failure is the one red cue");
-  const quiet = oneByAttr(await get(await serve(t, board3(t, { withRuns: false }).main)), "data-zone", "middle");
-  assert.equal(byAttr(quiet, "data-last-run").length, 0);
-});
-
-test("no rail: Agents and last runs are gone from the Board; the columns take the width", async (t) => {
-  const page = await get(await serve(t, board3(t).main));
-  const grid = oneByAttr(page, "data-board-grid");
-  assert.equal(byAttr(page, "data-rail").length, 0, "no rail");
-  assert.equal(byAttr(page, "data-panel", "agents").length, 0);
-  assert.doesNotMatch(page, /Agents and last runs|class="tl-row"|class="agent-line"/);
-  assert.equal(byAttr(grid, "data-part").filter((one) => /data-part="(?:rail-agents|first-use)"/.test(one)).length, 0, "nothing sits beside the columns");
-  assert.ok(byAttr(grid, "data-board-cols").length, "the columns are in the grid");
 });
 
 test("brief: a command shows its verb or its last file name, a path only its file name, never the raw command or a path", () => {

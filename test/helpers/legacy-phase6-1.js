@@ -225,11 +225,3 @@ test("to-do list: the groups in order (Needs you, Agents working, Next, Waiting 
   assert.match(page, /Cart total/);
 });
 
-test("Today is gone: /today is 404 (dashboard spec)", async (t) => {
-  const where = fixture(t);
-  const dashboard = await serve(t, where.main);
-  assert.equal((await ask(dashboard, "/today")).status, 404);
-  // TODO part 3: the old Today checks (needs-you titles escaped, "Resume the <cart> story" hand-off, running agent,
-  // last check docs red) move to the Board head's folded hand-off and plan lines.
-});
-

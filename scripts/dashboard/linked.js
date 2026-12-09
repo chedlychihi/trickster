@@ -10,23 +10,14 @@ const { shownOf, isDone, barOf, progressOf } = require("./sub-bar");
 const { prLink, inlineForm } = require("./ui");
 const { githubRepo } = require("./prs");
 const { checkOf } = require("./html");
-const { childrenOf, groupStage } = require("../story/links");
+const { childrenOf } = require("../story/links");
 const { active } = require("../story/mains");
 
-/** A main story at Done keeps no lane unless ?main names it */
-const mainLaneShown = (main, query = {}) => main.stage !== "done" || query.main === String(main.id);
-/** The Flat main card's column: its shown children's group stage (tests in Spec's column); hold, done or none: null */
-function mainColumn(children) {
-  const stage = groupStage(shownOf(children));
-  return !stage || ["hold", "done"].includes(stage) ? null : stage === "tests" ? "spec" : stage;
-}
 const nextSub = (children) => children.find((child) => child.stage !== "done") || null;
 
 const subPr = (item, state, repo) => prLink({ pr: item.link.pr, repo, short: true, check: checkOf(item, state),
   ci: state.prs?.find((one) => String(one.number) === String(item.link.pr))?.ci, now: state.now });
 const line = (child) => `<a class="linked-line" href="/story/${child.id}">${stageGlyph(child.stage)}<span class="ellipsis">#${child.id} ${esc(child.title)}</span></a>`;
-
-
 
 function subRow(child, state, label, repo) {
   return `<a class="sub-row" href="/story/${child.id}">${stageGlyph(child.stage)}<b>#${child.id}</b><span class="ellipsis" title="${esc(child.title)}">${esc(child.title)}</span>`
@@ -59,4 +50,4 @@ function subsSection(main, state, label = (stage) => stage) {
     + `${withPr.length ? `<h3>Their pull requests and checks</h3>${withPr.map((child) => rolledRow(child, state, repo)).join("")}` : ""}</section>`;
 }
 
-module.exports = { barOf, progressOf, mainLaneShown, parentChip, mainColumn, nextSub, subsSection, shownOf, isDone };
+module.exports = { barOf, progressOf, parentChip, nextSub, subsSection, shownOf, isDone };

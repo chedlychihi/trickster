@@ -81,6 +81,16 @@ const MIGRATIONS = [{
   to: 11,
   notice: (raw) => (raw.project?.goals ? null : "project.goals is new: run /trickster:setup to add your goals"),
   config: (raw) => raw,
+}, {
+  // Test health (#704, docs/specs/test-health.md): tests.* and lanes[].junit are optional, so the step writes no key
+  to: 12,
+  notice: (raw) => (raw.tests ? null : 'check now files slow and flaky test files on the story "Punch list: tests": set tests.onFinding to "report" or "off" to change that'),
+  config: (raw) => raw,
+}, {
+  // Lanes side by side (#706, docs/specs/parallel-lanes.md): runtime.parallelLanes and lanes[].alone are optional, so the step writes no key
+  to: 13,
+  notice: (raw) => (raw.runtime?.parallelLanes === undefined ? "runtime.parallelLanes is new and off: set it to true to run independent lanes side by side (lanes[].alone keeps one by itself)" : null),
+  config: (raw) => raw,
 }];
 
 const lanesOf = (raw) => (Array.isArray(raw.lanes) ? raw.lanes.filter((lane) => typeof lane?.command === "string" && Array.isArray(lane.files) && !lane.testGlob) : []);

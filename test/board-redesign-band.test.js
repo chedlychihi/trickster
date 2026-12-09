@@ -1,9 +1,9 @@
 // Board redesign part 1 (docs/specs/board-redesign.md, story #342, Test plan part 1 "Rules", the In flight band): the
 // band over the board3 fixture's check records (helpers/board3.js; 2000-running holds this process's pid). Contract:
-//  - the band is `[data-inflight]`, drawn only while a run is live or an agent works; its `<summary>` (the folded line)
+//  - the band is `[data-inflight]`; its `<summary>` (the folded line)
 //    holds the counts `[data-count="checks|agents"]` ("2 checks", "2 agents") and one `[data-run-summary]` per run naming it
 //    by its story (`#6`; a PR only while it is open for the run, #342 fix round);
-//  - the agents sit in `[data-agents]` after the check rows, one `[data-agent-row="<role>"]` each: role, #story, the short
+//  - the agents sit in `[data-agents]` before the check rows, one `[data-agent-row="<role>"]` each: role, #story, the short
 //    title, the last file or command cut to its file name, the time; there is no Stop (no agent stop action exists);
 //  - one row per run `[data-check-running="<id>"]` with elapsed and `usual` (run-rows.js usual()), `[data-stop]` and the
 //    stop box's `[data-stop-send]` (today's stop action, POST /api/checks/<id>/stop);
@@ -45,27 +45,28 @@ test("band: drawn while a run's pid lives, a row per live run with elapsed, usua
 
 const noAgents = (where) => fs.writeFileSync(path.join(where.dir, "agents-active.json"), "[]");
 
-test("band: hidden when nothing runs (no check, no agent) and when the only running record's pid is dead", async (t) => {
+test("band: no check row when nothing runs or when the only running record's pid is dead", async (t) => {
   const quiet = board3(t, { withRuns: false });
   noAgents(quiet);
-  assert.equal(band(await get(await serve(t, quiet.main))), null, "nothing runs");
+  assert.equal(byAttr(band(await get(await serve(t, quiet.main))), "data-check-running").length, 0, "nothing runs");
   const dead = board3(t, { withRuns: false });
   noAgents(dead);
   dead.record("2100-dead", { at: stamp(60000), pid: await deadPid(t), branch: "feature/a-6-search", story: 6, lanes: [{ name: "unit", status: "running", startedAt: stamp(60000) }] });
-  assert.equal(band(await get(await serve(t, dead.main))), null, "a dead pid is never in flight");
+  assert.equal(byAttr(band(await get(await serve(t, dead.main))), "data-check-running").length, 0, "a dead pid is never in flight");
 });
 
 test("band: a run whose process ends after the state was read is not drawn as in flight", async (t) => {
   const where = board3(t, { withRuns: false });
-  noAgents(where); // an agent at work keeps the band drawn
+  noAgents(where);
   const child = fakeCheck(t);
   where.record("2200-ending", { at: stamp(60000), pid: child.pid, branch: "feature/a-6-search", story: 6, lanes: [{ name: "unit", status: "running", startedAt: stamp(60000) }] });
   const state = lib("dashboard", "data.js").readState(where.main);
   const registry = lib("dashboard", "registry.js").loadRegistry(where.main, state.config);
-  assert.ok(band(lib("dashboard", "board.js").boardPage(state, registry)), "live: drawn");
+  const rows = () => byAttr(band(lib("dashboard", "board.js").boardPage(state, registry)), "data-check-running").length;
+  assert.equal(rows(), 1, "live: drawn");
   child.kill("SIGKILL");
   await until(() => gone(child.pid), "the fake check to end");
-  assert.equal(band(lib("dashboard", "board.js").boardPage(state, registry)), null, "ended between the read and the draw");
+  assert.equal(rows(), 0, "ended between the read and the draw");
 });
 
 test("band: a ship whose lanes are done but whose PR step is pending is in flight while its pid lives, never with a dead pid", async (t) => {
@@ -125,9 +126,9 @@ test("band: running agents are one line each (role, #story, short title, last fi
   assert.match(text(oneByAttr(inflight, "data-count", "agents")), /^2 agents$/);
 });
 
-test("band: the agent table sits under the check rows, and the folded line counts checks and agents", async (t) => {
+test("band: the agent table sits above the check rows, and the folded line counts checks and agents", async (t) => {
   const inflight = band(await get(await serve(t, board3(t).main)));
-  assert.ok(inflight.lastIndexOf("data-check-running") < inflight.indexOf("data-agents"), "checks first, then the agents");
+  assert.ok(inflight.indexOf("data-agents") < inflight.indexOf("data-check-running"), "agents first, then the checks");
   const summary = /<summary\b[\s\S]*?<\/summary>/.exec(inflight)?.[0] || "";
   assert.equal(text(oneByAttr(summary, "data-count", "checks")), "2 checks");
   assert.equal(text(oneByAttr(summary, "data-count", "agents")), "2 agents");
