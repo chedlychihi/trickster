@@ -45,7 +45,7 @@ function jobHtml(run, state) {
   const passed = run.lanes.filter((lane) => lane.status === "green").length;
   const head = row({ look: "two", data: { "data-flight-head": "" },
     lead: raw(`${pill({ text: stopping ? "Stopping" : red ? "Lane failed" : "In progress", status: stopping ? "faint" : red ? "red" : "running" })}${run.story ? idPill({ id: run.story, stage: item?.stage, shape: "tag", href: `/story/${Number(run.story)}` }) : ""}`),
-    text: raw(`<span class="ellipsis" title="${esc(item?.title)}">${esc(item ? shortTitle(item.title) : labelOf(run))}</span>`),
+    text: raw(`<span class="ellipsis" title="${esc(item?.title)}">${esc(item ? item.title : labelOf(run))}</span>`),
     sub: raw([run.kind || "check", run.story ? run.branch : "", stepOf(run)].filter(Boolean).map(esc).join(" · ")
       + (prOpen(run, state) ? ` <span data-run-pr>${prLink({ pr: run.pr, repo, check: item ? checkOf(item, state) : run, ci: state.prs.find((one) => String(one.number) === String(run.pr))?.ci, now: state.now })}</span>` : "")),
     meta: raw(`${run.lanes.length ? `<b>${passed} of ${plural(run.lanes.length, "lane")} passed</b>` : ""}<span class="elap muted"${typical ? ` style="--p:${Math.min(100, Math.round(100 * (state.now - Date.parse(run.at)) / 1000 / typical))}%"` : ""}>total ${time(run.at, state.now)}${typical == null ? "" : ` · usual ${minutes(typical)}<i></i>`}</span>`) });
@@ -53,8 +53,9 @@ function jobHtml(run, state) {
     + `${inlineForm({ lead: `Stop ${labelOf(run)}? Its result is lost.`, hidden: true, data: { "data-stop-box": "" },
       submit: { label: "Stop it", type: "button", kind: "plain", data: { "data-stop-send": "" } }, cancel: { label: "Keep running", data: { "data-stop-cancel": "" } } })}</div>`;
   const log = `/runs/${encodeURIComponent(run.id)}#${encodeURIComponent(focus?.name || "")}`;
-  const consoleHtml = `<div class="console" data-console><div class="con-head"><span class="pulse a"></span><b>${esc(focus?.name || "")}</b><span>live</span><span class="grow"></span><a href="${esc(log)}">Full log →</a></div>`
-    + `<div class="con-lines">${lines.map((line, i) => consoleLine(line, i === lines.length - 1)).join("") || '<div class="con-line muted" data-line data-caret>waiting for output</div>'}</div></div>`;
+  const failed = focus?.status === "red";
+  const consoleHtml = `<div class="console" data-console><div class="con-head">${failed ? "" : '<span class="pulse a"></span>'}<b>${esc(focus?.name || "")}</b><span>${failed ? "failed" : "live"}</span><span class="grow"></span><a href="${esc(log)}">Full log →</a></div>`
+    + `<div class="con-lines">${lines.map((line, i) => consoleLine(line, !failed && i === lines.length - 1)).join("") || `<div class="con-line muted" data-line${failed ? ">no output" : " data-caret>waiting for output"}</div>`}</div></div>`;
   return `<article class="flight-row" data-check-running="${esc(run.id)}" data-name="${esc(nameOf(run))}" data-state="${stopping ? "stopping" : "running"}">`
     + `${fold({ summary: head, open: red, body: `<div class="job-body"><div class="job-lanes">${lanePills(run)}${stop}</div>${consoleHtml}</div>`, data: { "data-job": "", "data-fold-key": `job-${run.id}` } })}</article>`;
 }
@@ -64,7 +65,7 @@ function agentsHtml(state) {
   const rows = state.agents.map((agent) => {
     const item = state.list.items.find((one) => one.id === agent.story);
     return row({ look: "two", data: { "data-agent": agent.role, "data-agent-row": agent.role, ...(agent.cloud ? { "data-cloud": "" } : {}) },
-      lead: raw(dot({ status: "green", title: agent.role })),
+      lead: raw(dot({ status: "running", title: agent.role })),
       text: raw(`${item ? idPill({ id: item.id, stage: item.stage, shape: "tag", href: `/story/${item.id}` }) : ""}<span class="ellipsis" data-agent-title${item ? "" : " data-no-story"} title="${esc(item?.title || agent.job)}">${esc(item ? shortTitle(item.title) : agent.job)}</span>`),
       sub: raw(`<b style="color:${roleColour(agent.role, state)}">${esc(agent.role)}</b> · <span data-agent-file>${agent.cloud ? "cloud" : esc(briefOf(agent.doing))}</span>`),
       meta: raw(`<b>Working</b>${agent.since ? time(agent.since, state.now) : ""}`) });

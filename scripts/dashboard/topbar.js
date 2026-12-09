@@ -49,7 +49,7 @@ function stalePill(state) {
 /** The whole header; needs: board.js needsYou rows */
 function topBar(state, title, needs) {
   return `<header class="top" data-head><div class="zone" data-zone="left"><h1>${esc(title)}</h1>${state ? liveZone(state) : ""}</div>`
-    + `<div class="zone" data-zone="right">${state ? stalePill(state) : ""}<span class="lost" data-live data-state="off" role="status"></span>${state ? needsZone(state, needs) : ""}`
+    + `<div class="zone" data-zone="right">${state ? stalePill(state) : ""}<span class="lost">${icon("x", 13)}<span data-live data-state="off" role="status"></span></span>${state ? needsZone(state, needs) : ""}`
     + `<button type="button" data-refresh hidden>changed: refresh</button><button type="button" class="search-box" data-palette-open aria-keyshortcuts="/ Control+K">${icon("search", 14)}<span>Search stories</span> <kbd>/</kbd></button>`
     + `${button({ label: "Idea", icon: "plus", kind: "primary", data: { "data-idea-open": "" } })}<span class="connection" data-connection>${dot({ status: "faint", title: "Connection" })}</span></div></header>`;
 }
