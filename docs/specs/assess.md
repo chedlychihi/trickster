@@ -54,7 +54,7 @@ Edits: one line each in `skills/feature-build/SKILL.md` and `skills/orchestrate/
 into an existing line).
 
 ## Touches
-**Files and callers**: new `skills/assess/SKILL.md`, `docs/changes/820-assess-skill.md`, `docs/specs/assess.md` and `test/docs/assess-skill.test.js`; the places that list the core skills (skill `where`, skill
+**Files and callers**: new `skills/assess/SKILL.md`, `docs/changes/820-assess-skill.md`, `docs/specs/assess.md` and `test/docs/assess-skill.test.js`; `skills/feature-build/SKILL.md`, `skills/orchestrate/notice.md`, `skills/skills/SKILL.md`, `test/phase4b-docs.test.js`, `test/phase4b-docs-targets.test.js`; the places that list the core skills (skill `where`, skill
 `skills`, `docs/specs/trickster.md`, README), as the spec-reviewer finds them.
 **Old tests**: tests that list or count the core skills.
 **Lanes**: unit.
