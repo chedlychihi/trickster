@@ -95,6 +95,15 @@ Route: risky (a merge gate and the approval rule): needs the security-reviewer's
 12. **Fail closed (Part 2).** An unreadable tree, a missing object, a glob that cannot be expanded, a proof file that is
     torn or has a bad key: the lane runs. A proof is never used for a lane whose definition in the base differs.
 
+## Measure
+
+**Metrics (owner's track criteria).** Goal: faster ship. Gain: re-review rounds avoided per PR (Part 1), CI minutes
+avoided per PR on this PC (Part 2). The first number to collect before building, from `facts.jsonl` and git of the last
+20 merged PRs: how many had a verdict APPROVED at a head that was later replaced only by merge-ins (the carry
+candidates), and how many of those the rule 2a-2e would have carried. After Part 1: the count of `approved` facts with
+`carried` against the count of fresh review rounds per PR. For Part 2 the gate's seconds must be recorded first (a green
+gate writes none in `runs.jsonl`, `merge.js:107`): one `gate` line with seconds and lanes reused/run per merge.
+
 ## Touches
 
 **Part 1 (approval carry-over)**
@@ -139,9 +148,8 @@ Route: risky (a merge gate and the approval rule): needs the security-reviewer's
 
 ## Design probe
 
-Uncovered: a semantic conflict (main changes a helper a PR file calls; both merge clean, PR files unchanged) carries the
-  approval; the lane proof and the required CI check catch it, the review does not (it did not before either: a reviewer
-  read the PR's diff). Also uncovered: a reviewer who read a file in the context of main's old content.
+Uncovered: a semantic conflict (main changes a helper a PR file calls; both merge clean, PR files unchanged) carries
+  the approval; the lane proof and the required CI check catch it, as before: a reviewer read the PR's diff only.
 General form: a proof (a verdict, a green lane) is a statement about named inputs in a tree; it carries to any tree
   where those inputs are byte-identical and git's own automatic merge made the rest. Two consumers: reviews, lanes.
 Wins: Part 1: a PR whose base moved after review (6 of the last 6 merged PRs synced main) needs no second review
@@ -150,13 +158,6 @@ Cost: about +130 lines in Part 1 (one module, one switch row, a few call sites);
   path: the carry, from git facts only.
 Changeability: the carry is one function behind one switch; Part 2 keeps the reader API (`proofFor`), so CI-written
   proofs or the import map (#612) can be added later as another writer.
-
-**Metrics (owner's track criteria).** Goal: faster ship. Gain: re-review rounds avoided per PR (Part 1), CI minutes
-avoided per PR on this PC (Part 2). The first number to collect before building, from `facts.jsonl` and git of the last
-20 merged PRs: how many had a verdict APPROVED at a head that was later replaced only by merge-ins (the carry
-candidates), and how many of those the rule 2a-2e would have carried. After Part 1: the count of `approved` facts with
-`carried` against the count of fresh review rounds per PR. For Part 2 the gate's seconds must be recorded first (a green
-gate writes none in `runs.jsonl`, `merge.js:107`): one `gate` line with seconds and lanes reused/run per merge.
 
 ## Rollout
 
