@@ -61,6 +61,7 @@ test("ciOf: a queued run is pending; cancelled and timed out are failure, over a
   assert.equal(ciOf([entry("SUCCESS"), entry("", "QUEUED"), { __typename: "StatusContext", context: "trickster", state: "PENDING" }]), "pending");
   assert.equal(ciOf([entry("CANCELLED")]), "failure");
   assert.equal(ciOf([entry("", "IN_PROGRESS"), entry("TIMED_OUT")]), "failure");
+  assert.equal(ciOf([entry("SUCCESS"), entry("SKIPPED"), entry("NEUTRAL")]), "success");
   assert.equal(ciOf([]), "none");
 });
 
