@@ -54,8 +54,7 @@ function boardParts(state, registry, search = state.query) {
   const queued = inbox.rows.filter((item) => item.level !== "main" && predicate(item) && (!col || col === "inbox"));
   const snoozed = inbox.snoozed.filter((item) => predicate(item) && (!col || col === "inbox")).length;
   const flat = flatBoard(state, columns, active, where, (item) => parts[`card-${item.id}`], {
-    inbox: { stage: stageOf("inbox"), cards: queued, stale: queued.filter(inbox.stale).length, snoozed },
-    done: { stage: stageOf("done"), count: selected.filter((item) => where(item) === "done").length } });
+    inbox: { stage: stageOf("inbox"), cards: queued, stale: queued.filter(inbox.stale).length, snoozed } });
   Object.assign(parts, flat.parts);
   for (const stage of columns) members[`col-${stage.id}`] = active.filter((item) => where(item) === stage.id).map((item) => item.id);
   parts["board-cols"] = flat.html;
