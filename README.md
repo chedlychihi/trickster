@@ -41,7 +41,7 @@ the ready PRs. Modes (say the word to switch):
 - **Light**: one story at a time, built by the main conversation.
 - **Normal** (default): up to 2 builder agents at once.
 - **Turbo**: every free slot proposed at once.
-- **Away**: you leave; Claude works on unattended and never merges a single PR (a merge train may). Say "night" (or
+- **Away**: you leave; Claude works on unattended and may merge an approved PR as `work.awayMerge` allows (default `any`; `train` or `none` hold more). Say "night" (or
   pick a length) for the block and a plan with an end time, or "away" / "brb" to keep the current plan going (at most
   24 h).
 

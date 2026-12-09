@@ -130,5 +130,5 @@ uncommitted edit, an older copy not seeing away, away never ending, a merge whil
 
 09-12: specced; spec and security passes: 10 findings folded in. Tests first: the commit "Tests first: work profiles
 (failing)" on this branch. Owner 09-12: the story cap is a profile knob (value 13; tests commit "Tests first: #813 story cap as a profile
-knob (failing)"). Built: config keys and format 14, `trickster work`, away merge, the story cap and the profile's priority knob. Not yet
-read by their consumers: the `builders` and `heavy` knobs (heavy-slot, notice.md slots), `welcome.js`, `guided-collab.js` text.
+knob (failing)"). Built: config keys and format 14, `trickster work`, away merge, the story cap and the profile's priority knob. The `heavy` knob
+is read by the heavy-slot ceiling (`machine.js`); not yet read: `builders` (notice.md slots), `welcome.js` and `guided-collab.js` text.
