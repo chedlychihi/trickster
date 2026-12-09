@@ -14,17 +14,19 @@ const { versionParent, VERSION_FILES } = require("./merge-gate");
 
 const SHA = /^[0-9a-f]{40}$/;
 const MAX_CHAIN = 32;
+// a stalled fetch ends itself inside the 8 s bound (spawnSync kills git, not always its git-remote-https child)
+const FETCH = ["-c", "http.lowSpeedLimit=1", "-c", "http.lowSpeedTime=6", "fetch", "--quiet", "origin"];
 
 /** One git call with an argument array and the 8 s bound → { status (null: not run or cut), out } */
 function run(root, ...args) {
-  const done = spawnSync("git", args, { cwd: root, encoding: "utf8", shell: false, windowsHide: true, maxBuffer: 32 * 1024 * 1024, timeout: 8000 });
+  const done = spawnSync("git", args, { cwd: root, encoding: "utf8", shell: false, windowsHide: true, maxBuffer: 32 * 1024 * 1024, timeout: 8000, killSignal: "SIGKILL" });
   return { status: done.error ? null : done.status, out: done.stdout || "" };
 }
 const no = (rule, why) => { throw Object.assign(new Error(why), { rule }); };
 /** The output of a git call that must exit 0, else the refusal */
 function must(root, args, rule, why) {
   const done = run(root, ...args);
-  return done.status === 0 ? done.out.trim() : no(rule, `${why} (git ${args[0]} exit ${done.status})`);
+  return done.status === 0 ? done.out.trim() : no(rule, `${why} (git ${args.find((one) => /^[a-z]/.test(one) && !one.includes("="))} exit ${done.status})`);
 }
 /** Whether `a` is an ancestor of `b` (or the same); any exit but 0 and 1 is unreadable */
 function ancestor(root, a, b) {
@@ -56,9 +58,10 @@ function carryOf(ctx, { root = ctx?.root, base, headSha, pr, role, verdictShas }
   try {
     const from = String(verdictShas?.[role] || "").toLowerCase(), head = String(headSha).toLowerCase();
     if (!SHA.test(from)) no("2e", `no APPROVED verdict of the ${role}-reviewer at an ancestor of the PR head`);
-    must(root, ["fetch", "--quiet", "origin", `+refs/pull/${pr.number}/head:${ref}`], "2a", "the PR head was not fetched");
+    if (from === head) no("2e", `the ${role} approval is at the PR head itself: nothing to carry, the plain rule decides`);
+    must(root, [...FETCH, `+refs/pull/${pr.number}/head:${ref}`], "2a", "the PR head was not fetched");
     if (must(root, ["rev-parse", ref], "2a", "the PR head is unreadable").toLowerCase() !== head || String(pr.headRefOid).toLowerCase() !== head) no("2a", "the PR head moved: run merge again");
-    must(root, ["fetch", "--quiet", "origin", `+refs/heads/${base}:${remoteBase(base)}`], "2a", `${base} was not fetched`);
+    must(root, [...FETCH, `+refs/heads/${base}:${remoteBase(base)}`], "2a", `${base} was not fetched`);
     const tip = must(root, ["rev-parse", remoteBase(base)], "2a", `${base} is unreadable`);
     if (!ancestor(root, from, head)) no("2a", `${from.slice(0, 9)} is not an ancestor of the PR head (a rebase or a forced push)`);
     // 2b: from the head back along first parents to `from`: merges whose second parent is in the base; one Version commit may end the chain
@@ -93,8 +96,10 @@ function carryOf(ctx, { root = ctx?.root, base, headSha, pr, role, verdictShas }
 function approvedShas(facts, refs, head, { root }) {
   const seen = new Map();
   const behind = (sha) => { if (!seen.has(sha)) seen.set(sha, SHA.test(sha) && run(root, "merge-base", "--is-ancestor", sha, head).status === 0); return seen.get(sha); };
+  // a sha counts only while the newest verdict at it is still APPROVED (2e): a later CHANGES at the same H overturns it
   const of = (role) => facts.findLast((one) => one.kind === "verdict" && refs.includes(String(one.story)) && one.data?.role === `${role}-reviewer`
-    && one.data.verdict === "APPROVED" && behind(String(one.data.sha).toLowerCase()))?.data.sha.toLowerCase() || null;
+    && one.data.verdict === "APPROVED" && behind(String(one.data.sha).toLowerCase())
+    && Facts.verdictAt(facts, refs, `${role}-reviewer`, one.data.sha) === "APPROVED")?.data.sha.toLowerCase() || null;
   return { card: of("card"), security: of("security") };
 }
 
@@ -117,7 +122,7 @@ function atGate(ctx, gate, store, story, pr) {
     for (const role of need) {
       let got = carryOf(ctx, { root: ctx.root, base, headSha: head, pr, role, verdictShas });
       if (got.carried) {
-        const objection = got.chain.find((sha) => { const value = Facts.verdictAt(list, refs, `${role}-reviewer`, sha); return value && value !== "APPROVED"; });
+        const objection = [got.from, ...got.chain].find((sha) => { const value = Facts.verdictAt(list, refs, `${role}-reviewer`, sha); return value && value !== "APPROVED"; });
         if (story.stage === "done") got = { carried: false, rule: "2f", why: "the story is Done" };
         else if (RC.openOf(story)) got = { carried: false, rule: "2f", why: "a round-cap question is open" };
         else if (objection) got = { carried: false, rule: "2f", why: `a later verdict at ${objection.slice(0, 9)} is not APPROVED` };

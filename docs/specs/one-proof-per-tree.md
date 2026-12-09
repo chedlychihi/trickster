@@ -28,12 +28,12 @@ Route: risky (a merge gate and the approval rule): needs the security-reviewer's
       of Part 2 use, so the two parts share one reading. A change of main to a file the PR also changes changes that
       file's blob: no carry, a fresh review.
    e. The role is a required one for this story (card; card and security on the risky route) and its verdict at H is
-      APPROVED (`verdictAt`), unchanged. Both the card and the security approval carry by this one rule. H is found by
+      APPROVED (`verdictAt`), unchanged: the NEWEST verdict at H itself is APPROVED (an APPROVED then a CHANGES at H is no H). Both the card and the security approval carry by this one rule. H is found by
       one helper `approvedShas(facts, refs, H2)` (in `approval-carry.js`): per role, the latest APPROVED `verdict` fact
-      whose sha is an ancestor of H2; shape `verdictShas = { card: <sha|null>, security: <sha|null> }`; a null role is
-      not carried (a fresh review).
+      whose sha is an ancestor of H2 and whose newest verdict is still APPROVED; shape `verdictShas = { card: <sha|null>, security: <sha|null> }`; a null role is
+      not carried (a fresh review). H equal to H2 (the PR head) has nothing to carry: no carry, today's rule decides.
    f. No later objection and no closed door (owner refinement 09-12). The role has NO non-APPROVED verdict (CHANGES or
-      BLOCKED) at H2 or at any merge-in head of the chain between H and H2; no round-cap question is open for the
+      BLOCKED) at H itself, at H2 or at any merge-in head of the chain between H and H2; no round-cap question is open for the
       story and the story is not Done (the checks `open()` makes today, `review-settle.js:51-53`; the carry path never
       skips them).
    g. A merge-tree result that differs from the local `git merge-tree --write-tree` (GitHub's Update branch with other
@@ -254,3 +254,6 @@ last 20 merged PRs, a builder step before Part 1), then the test-writer's tests-
 Part 1 built (feature/a-611-part1): `scripts/ship/approval-carry.js`, the switch row, `settle`'s `opts.carry`, `merge.js`'s one
 call (the train shares `ready`); `dev-release.js` needed no call of its own (nothing there reads a verdict; a rerun at the Version
 commit asks the carry through `ready`). Part 2 not started.
+
+Fix round 1 (security review): an APPROVED overturned by a CHANGES at the same H no longer carries (2e, 2f name H itself), and an H that is
+the PR head is no carry; the switch-off notice says "stricter"; the carry's fetch ends itself inside the 8 s. Later: a train-github carry test.

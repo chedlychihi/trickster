@@ -6,7 +6,8 @@
 // test needs one); a refusal is { carried: false, rule: "2a".."2f", why }. Gate-level tests: test/journeys/approval-carry-merge.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { repo, T } = require("../helpers/carry-repo");
+const path = require("node:path");
+const { repo, T, lines, manifest } = require("../helpers/carry-repo");
 
 test("carries an approval over one clean merge of the base: from H, the PR's two paths unchanged", T, (t) => {
   const r = repo(t);
