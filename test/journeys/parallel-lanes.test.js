@@ -9,7 +9,6 @@ const { check, command, put } = require("../helpers/lanes");
 const { lane, project, marks, records, failFast } = require("../helpers/parallel-lanes");
 const { pidAlive } = require("../../scripts/lib/parent-watch");
 
-const LIMIT = { timeout: 180000 };
 const out = (run) => `${run.stdout}${run.stderr}`;
 const starts = (stdout) => [...stdout.matchAll(/^([\w-]+): running /gm)].map((found) => found[1]);
 const results = (stdout) => [...stdout.matchAll(/^([\w-]+): (?:green|red|unrun|stopped|skipped)\b/gm)].map((found) => found[1]);
@@ -23,7 +22,7 @@ async function until(ok, what) {
 const pidIn = (p, file) => Number(fs.readFileSync(path.join(p.wt, file), "utf8"));
 const hold = (name, pid) => ({ name, command: `${command("hold.js")} ${name} ${pid}`, files: [`${name}/**`] });
 
-test("on: the lanes overlap, each result prints when its lane ends, and each record keeps its own output", LIMIT, (t) => {
+test("on: the lanes overlap, each result prints when its lane ends, and each record keeps its own output", { timeout: 180000 }, (t) => {
   const p = project(t, 3, [lane("A", 3, "C"), lane("B", 3), lane("C", 3, "B")]);
   const run = check(p, ["--all"]);
   assert.equal(run.status, 0, out(run));
@@ -38,14 +37,14 @@ test("on: the lanes overlap, each result prints when its lane ends, and each rec
   }
 });
 
-test("off: the lanes run one after another in config order", LIMIT, (t) => {
+test("off: the lanes run one after another in config order", { timeout: 180000 }, (t) => {
   const p = project(t, false, [lane("A"), lane("B"), lane("C")]);
   const run = check(p, ["--all"]);
   assert.equal(run.status, 0, out(run));
   assert.deepEqual(marks(p), ["start A", "end A", "start B", "end B", "start C", "end C"]);
 });
 
-test("a number is the most lanes at once: the next one starts only after one ended", LIMIT, (t) => {
+test("a number is the most lanes at once: the next one starts only after one ended", { timeout: 180000 }, (t) => {
   const p = project(t, 2, [lane("A", 2), lane("B", 2), lane("C")]);
   const run = check(p, ["--all"]);
   assert.equal(run.status, 0, out(run));
@@ -53,7 +52,7 @@ test("a number is the most lanes at once: the next one starts only after one end
   assert.ok(!marks(p).some((line) => line.startsWith("late")), `A and B overlapped: ${marks(p)}`);
 });
 
-test("an alone lane never overlaps: the others run first, then the alone lanes one at a time", LIMIT, (t) => {
+test("an alone lane never overlaps: the others run first, then the alone lanes one at a time", { timeout: 180000 }, (t) => {
   const alone = { alone: true };
   const p = project(t, 4, [lane("A", 2), lane("B", 0, "-", 0, alone), lane("C", 2), lane("D", 0, "-", 0, alone)]);
   const run = check(p, ["--all"]);
@@ -66,7 +65,7 @@ test("an alone lane never overlaps: the others run first, then the alone lanes o
 
 const localCheck = { config: { prGate: { localCheck: `${command("lane.js")} local-check 0 - 0` } } };
 
-test("the local check runs alone, after the other lanes", LIMIT, (t) => {
+test("the local check runs alone, after the other lanes", { timeout: 180000 }, (t) => {
   const p = project(t, 3, [lane("A", 2), lane("B", 2)], localCheck);
   const run = check(p, ["--all"]);
   assert.equal(run.status, 0, out(run));
@@ -75,7 +74,7 @@ test("the local check runs alone, after the other lanes", LIMIT, (t) => {
   assert.ok(!marks(p).some((line) => line.startsWith("late")), String(marks(p)));
 });
 
-test("the local check never starts after a red lane", LIMIT, (t) => {
+test("the local check never starts after a red lane", { timeout: 180000 }, (t) => {
   const p = project(t, 3, [lane("A", 2, "-", 1), lane("B", 2, "A")], localCheck);
   const run = check(p, ["--all"]);
   assert.equal(run.status, 1, out(run));
@@ -84,7 +83,7 @@ test("the local check never starts after a red lane", LIMIT, (t) => {
   assert.ok(!marks(p).includes("start local-check"));
 });
 
-test("a red lane stops neither the running lanes nor the waiting ones, and the check is red", LIMIT, (t) => {
+test("a red lane stops neither the running lanes nor the waiting ones, and the check is red", { timeout: 180000 }, (t) => {
   const p = project(t, 2, [lane("A", 2, "-", 1), lane("B", 2, "A"), lane("C")]);
   const run = check(p, ["--all"]);
   assert.equal(run.status, 1, out(run));
@@ -92,7 +91,7 @@ test("a red lane stops neither the running lanes nor the waiting ones, and the c
   assert.deepEqual(["A", "B", "C"].map((name) => record[name].status), ["red", "green", "green"], out(run));
 });
 
-test("stop at the first red (ship): the running lane finishes and no new lane starts", LIMIT, (t) => {
+test("stop at the first red (ship): the running lane finishes and no new lane starts", { timeout: 180000 }, (t) => {
   const p = project(t, 2, [lane("A", 2, "-", 1), lane("B", 2, "A"), lane("C")]);
   const run = failFast(p);
   assert.equal(run.status, 1, out(run));
@@ -102,7 +101,7 @@ test("stop at the first red (ship): the running lane finishes and no new lane st
   assert.ok(!marks(p).includes("start C"));
 });
 
-test("lanes start longest first, from the last recorded wall time", LIMIT, (t) => {
+test("lanes start longest first, from the last recorded wall time", { timeout: 180000 }, (t) => {
   const p = project(t, 2, [lane("A"), lane("B"), lane("C")]);
   const lanes = [["A", 1], ["B", 5], ["C", 9]].map(([name, seconds]) => ({ name, status: "green", seconds }));
   put(path.join(p.state, "checks"), "2000-01-01T00-00-00.json", JSON.stringify({ lanes }));
@@ -111,7 +110,7 @@ test("lanes start longest first, from the last recorded wall time", LIMIT, (t) =
   assert.deepEqual(starts(run.stdout), ["C", "B", "A"], run.stdout);
 });
 
-test("a stop from the dashboard stops every running lane, starts no other and leaves no child", LIMIT, async (t) => {
+test("a stop from the dashboard stops every running lane, starts no other and leaves no child", { timeout: 180000 }, async (t) => {
   const p = project(t, 2, [hold("A", "lane.pid"), hold("B", "child.pid"), hold("C", "late.pid")]);
   const child = spawn(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "check", "--all"], { cwd: p.wt, windowsHide: true });
   let output = "", code = null;
@@ -140,7 +139,7 @@ const end = Date.now() + 30000;
   const cache = "../my project/.git/trickster/lane-cache.json";
   fs.rmSync(cache, { force: true }); fs.mkdirSync(cache, { recursive: true }); })();`;
 
-test("a lane that throws starts nothing new and stops the running ones before the error goes on", LIMIT, async (t) => {
+test("a lane that throws starts nothing new and stops the running ones before the error goes on", { timeout: 180000 }, async (t) => {
   const breaker = { name: "B", command: command("break.js"), files: ["B/**"] };
   const p = project(t, 2, [hold("A", "lane.pid"), breaker, hold("C", "late.pid")], { files: { "break.js": BREAK } });
   const run = check(p, ["--all"]);
