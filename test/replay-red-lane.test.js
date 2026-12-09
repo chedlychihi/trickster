@@ -82,7 +82,8 @@ test("the replay runs once, only the failed file, in a folder outside the reposi
   assert.equal(ran.filter((one) => one.name === "b.test.js").length, 1, "b is not replayed");
   const replays = ran.filter((one) => one.name === "a.test.js" && !inside(one.cwd, p.wt));
   assert.equal(replays.length, 1, JSON.stringify(ran));
-  const dir = real(replays[0].cwd);
+  const cwd = replays[0].cwd; // the replay folder is already removed: resolve its existing parent
+  const dir = path.join(real(path.dirname(path.dirname(cwd))), path.basename(path.dirname(cwd)), path.basename(cwd));
   assert.ok(!inside(dir, p.main) && !inside(dir, p.wt), `${dir} is outside the repository`);
   assert.ok(inside(dir, os.tmpdir()), `${dir} is under the temp folder`);
   assert.match(path.basename(path.dirname(dir)), /^trickster-replay-\d+-/);

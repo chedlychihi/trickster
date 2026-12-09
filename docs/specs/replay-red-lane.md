@@ -123,8 +123,17 @@ inconclusive line: `<lane>: replay on main inconclusive (<why>)`.
   10. `check.replayRedOnBase: "yes"` is refused with a message naming the key.
 Not tested here (build adds when its code exists): the replay timeout (the lane minimum is 1 minute, so its test belongs
 with a stub runner in a unit test of `replayRed`), and Ctrl+C cleanup (covered by `withBase`'s own tests).
-Test files: `test/replay-red-lane.test.js`, `test/helpers/replay-red.js`
+  11. (unit, stub runner) `test/replay-red-unit.test.js`: the replay timeout is inconclusive; the same failure on the base
+  is red on main; a green base keeps the lane red.
+  A passed lane posts the PR status as SUCCESS with the note in the description; it is never saved as a reusable green.
+Test files: `test/replay-red-lane.test.js`, `test/replay-red-unit.test.js`, `test/helpers/replay-red.js`
 
 ## Status
 09-12: spec and tests first written, no production code. Tests first: see the branch's first commit; each of the ten
 tests fails today because the feature is missing. Next: build `scripts/lanes/replay-red.js` and the three small edits.
+09-12 (owner decision, open question closed): a lane passed this way posts the PR status as SUCCESS with the note in the
+status description (`Local checks passed; already red on main: <lane> (base <sha9>)`); the PR is not charged for a red
+main already has. The run's local certificate is incomplete (`complete: false`) and the lane is never saved as a reusable
+green. Built: `scripts/lanes/replay-red.js`, small edits to `check.js`, `runs.js`, `config.js`, `ship/status.js` (`post`
+takes the description). The replay command parses `<runner> --test [flags] <paths>` itself (the fixture's `T/` paths are
+not `test/` paths). A spec miss in the tests: the replay-folder test took `realpath` of a folder already removed.
