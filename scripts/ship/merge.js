@@ -176,12 +176,10 @@ async function main(args, cwd = process.cwd(), cause) {
     const route = github ? CI.route(ctx, gate, pr) : { fallback: false };
     gate.githubFallback = route.fallback;
     console.log(route.line || switchLine(ctx.root, "localGate"));
-    const changed = lastChange(ctx.state);
-    if (changed) console.log(changed);
+    const changed = lastChange(ctx.state); if (changed) console.log(changed);
     if (route.skipped) console.log("local gate: off, skipped for this PR (config, workflow or risky path); the required check decides");
     const got = ready(ctx, gate, repo, pr, { ...route, wait, show: true }), { checks, story, store } = got;
-    added = got.added;
-    gate = requiring(gate, added);
+    gate = requiring(gate, added = got.added);
     cause.story = story?.id;
     const broken = require("../story/check-invariants").gate(ctx.root, { repo, pr, story }); // a break new on this PR's stories since the last story check
     if (broken) throw new Error(broken);
