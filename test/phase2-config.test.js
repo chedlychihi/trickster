@@ -200,3 +200,15 @@ test("the owner: the playbook's owner part on the owner's clone only (project.ow
   assert.equal(ownerPlaybook({ config, user: "" }), null, "an unread login is not the owner");
   assert.equal(ownerPlaybook({ config: withDefaults(valid()), user: "" }), null, "no owner named: nobody");
 });
+
+test("test health (#704): tests.slowFileSeconds, tests.onFinding and lanes[].junit, with defaults and format 12", () => {
+  const lanes = [{ name: "u", command: "run", files: ["src/**"], junit: "reports/u.xml" }];
+  assert.deepEqual(errorsOf(valid({ lanes, tests: { slowFileSeconds: 5, onFinding: "report" } })), []);
+  for (const onFinding of ["story", "off"]) assert.deepEqual(errorsOf(valid({ tests: { onFinding } })), []);
+  assert.match(errorsOf(valid({ tests: { onFinding: "red" } })).join(), /tests\.onFinding/);
+  assert.match(errorsOf(valid({ tests: { slowFileSeconds: 0 } })).join(), /tests\.slowFileSeconds/);
+  assert.deepEqual(lib("config").withDefaults(valid()).tests, { slowFileSeconds: 100, onFinding: "story" });
+  const step = lib("migrations").MIGRATIONS.find((one) => one.to === 12);
+  assert.ok(step, "a migration step to format 12");
+  assert.deepEqual(step.config(valid({ version: 11 })), valid({ version: 11 }), "the new keys are optional: none written");
+});

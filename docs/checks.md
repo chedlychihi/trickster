@@ -91,6 +91,12 @@ An unreadable diff, the workflow check, the secret scan, the review gate and the
   (default `local checks`). The same HEAD with the same lanes prints `Reused green check of <sha>`.
 - After the lanes, a check with a test file over 20 s ends with one line, `Slowest: <file> <s> s, …` (the 5 slowest
   files, paths from the project root); nothing is printed when none is over 20 s.
+- `check` and `ship` keep the last 20 runs of each test file (time, pass or fail, content) in the trust folder
+  (`test-history.json`), from Node's runner or from a lane's `junit: "<report.xml>"`: a repository-relative `.xml` path
+  git ignores, removed before each run of the lane. A file red then green on the same content is flaky; one over
+  `tests.slowFileSeconds` (default 100) in 3 runs in a row is slow. `tests.onFinding` is `story` (default: a note on the
+  story `Punch list: tests`), `report` (one line) or `off`; a finding is not repeated for 30 days and never changes the
+  check's result. `--all` and `--no-post` write no history. Spec: `docs/specs/test-health.md`.
 - On the local route, `trickster ship` runs the light check, pushes and opens the PR; its first red lane stops the rest.
 
 - `prGate.ci` says where the merge gate's checks run: `local` (default) or `github`, which needs

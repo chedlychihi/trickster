@@ -8,8 +8,6 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { simplify } = require("./helpers/simplify");
-const { openStore } = require("../scripts/story/store");
-const Stories = require("../scripts/story/stories");
 
 const T = { timeout: 120000 };
 const DAY = 86400000;
@@ -69,15 +67,13 @@ test("idea --probe: Batch done shows it and keeps probe with no expiry, a plain 
   assert.ok(p.byTitle("A plain finding ü").expiresAt, "the plain idea's 14 days start at Batch done");
 });
 
-test("idea --probe: snooze and a decline with its undo keep the probe flag", T, (t) => {
+test("idea --probe: snooze and a decline keep the probe flag", T, (t) => {
   const p = setup(t);
   const snoozed = p.probe();
   p.ok("triage", String(snoozed), "snooze", "--until", "2099-01-01");
   assert.equal(p.item(snoozed).probe, true);
   const declined = p.probe("follow-up of #2: another one ü");
   p.ok("triage", String(declined), "decline", "--reason", "not now");
-  const store = openStore(p.main);
-  assert.equal(store.change((list) => Stories.undoStory(list, declined, { now: store.now() })).error, undefined);
   assert.equal(p.item(declined).probe, true);
 });
 

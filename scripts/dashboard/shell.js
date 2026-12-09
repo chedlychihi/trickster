@@ -1,11 +1,11 @@
 // The page shell every page is drawn in: the sidebar (the core pages, then the project's extension pages, a problem
-// line for each extension that did not load), the head (the page's title, the project, its owner and whether this
-// clone is the owner's, + Idea, the Ctrl K palette) and the page itself. The start token rides on <body> for the page's
+// line for each extension that did not load; its foot: the project's owner and whether this clone is the owner's), the
+// head (topbar.js), the Ctrl K palette and the page itself. The start token rides on <body> for the page's
 // own buttons (client.js sends it on every POST). Tests: test/phase6-dashboard.test.js.
 const { esc, icon, iconSprite, part } = require("./html");
 const { rootCss } = require("./tokens");
 const { isOwner } = require("../lib/workflow-mode");
-const { boardHead, goalRailPart, needsYou } = require("./board");
+const { boardHead, needsYou } = require("./board");
 const { isRunning } = require("./run-rows");
 const { topBar } = require("./topbar");
 const { dot, pill, dialog, button } = require("./ui");
@@ -13,24 +13,25 @@ const { dot, pill, dialog, button } = require("./ui");
 // The served style sheets in page order: the old sheets, then ui.css and ui-pages.css (server.js serves each)
 const SHEETS = ["look.css", "board.css", "board-truth.css", "panel.css", "ui.css", "ui-pages.css"];
 
-// One flat list (final-board: Board, Inbox, To-do list, Codex, Checks, Runs, What changed); `wide` ones hide under 1100 px
+// One flat list (dashboard-plan-1.png: Board, To-do, Codex, Checks, Runs, then What changed and the Inbox with its count);
+// `wide` ones hide under 1100 px
 const CORE = [
   { path: "/", label: "Board", icon: "board" },
-  { path: "/#inbox", label: "Inbox", icon: "layers", inbox: true },
-  { path: "/todo", label: "To-do list", icon: "list", wide: true },
+  { path: "/todo", label: "To-do", icon: "list", wide: true },
 ];
 const MORE = [
-  { path: "/checks", label: "Checks", icon: "shield", wide: true },
-  { path: "/runs", label: "Runs", icon: "clock", wide: true },
+  { path: "/checks", label: "Checks", icon: "check", wide: true },
+  { path: "/runs", label: "Runs", icon: "play", wide: true },
   { path: "/changes", label: "What changed", icon: "spark", wide: true },
+  { path: "/#inbox", label: "Inbox", icon: "inbox", inbox: true },
 ];
 
-/** The owner note (the header's title on the project): whose clone this is */
+/** The sidebar's foot: whose clone this is */
 function ownerLine(config, user) {
   const owner = config.project?.owner;
   if (!owner) return "No owner set";
   const mine = isOwner({ config, user });
-  return `Owner: ${owner} · ${mine ? "this clone" : user ? "another clone" : "this clone's login unknown"}`;
+  return `Owner <b>${esc(owner)}</b> · ${mine ? "this clone" : user ? "another clone" : "this clone's login unknown"}`;
 }
 
 /** The palette's jumps: the pages, then the open stories (their text escaped; the client filters what it shows) */
@@ -41,7 +42,7 @@ function jumps(pages, stories) {
 
 function navigation(registry, state) {
   const extensions = registry.pages.filter((page) => !page.problem).map((page) => ({ path: `/x/${page.slug}`, label: page.name, icon: "layers", wide: true }));
-  const main = [...CORE, ...(state && require("./codex").enabled(state) ? [{ path: "/codex", label: "Codex", icon: "play" }] : [])];
+  const main = [...CORE, ...(state && require("./codex").enabled(state) ? [{ path: "/codex", label: "Codex", icon: "agent" }] : [])];
   const more = [...MORE, ...extensions];
   return { main, more };
 }
@@ -60,7 +61,7 @@ function navCounts(state, registry, active = "/") {
   return part("nav-counts", `${links(main)}${links(more)}`);
 }
 
-const SHORTCUTS = ["j / k · Next / previous card", "h / l · Previous / next column", "Enter · Open card", "a · Answer", "p · Set main story", "? · Shortcuts", "1–5 · Board, To-do list, Codex inbox, Checks, Runs", "Ctrl K / · Search", "N · New idea", "Esc · Close"];
+const SHORTCUTS = ["j / k · Next / previous card", "h / l · Previous / next column", "i · Inbox column", "1 2 3 H · Triage the open Inbox story", "Space / Enter · Open card", "a · Answer", "o / c · Look OK / Needs changes","p · Set main story", "? · Shortcuts", "1–5 · Board, To-do list, Codex inbox, Checks, Runs", "Ctrl K / · Search", "N · New idea", "Esc · Close"];
 const ideaDialog = () => dialog({ title: "New idea", data: { "data-idea": "" }, formData: { "data-idea-dialog": "" },
   body: '<label><span data-vh>Your idea</span><textarea name="text" rows="5" required placeholder="What should change? The first line is the title."></textarea></label><p class="faint">It goes to the Inbox. Ctrl Enter adds, Esc closes.</p>',
   buttons: `${button({ label: "Cancel", data: { "data-idea-cancel": "" } })}<kbd>Ctrl Enter</kbd>${button({ label: "Add idea", kind: "primary", type: "submit", keys: "Control+Enter" })}` });
@@ -76,13 +77,13 @@ function shell({ title, active, body, registry, state, token, user, version = ""
   const tab = active === "/" ? `${n ? `(${n}) ` : ""}Board` : title;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(tab)} · trickster</title>${SHEETS.map((name) => `<link rel="stylesheet" href="/assets/${name}">`).join("")}<style data-theme>${rootCss(state?.config.dashboard?.theme)}</style></head>
-<body data-token="${esc(token)}" data-version="${esc(version)}" data-boot="${esc(boot)}"><div id="app"><aside class="side"><div class="brand"><i></i>trickster</div>${active === "/" && state ? `<div class="goal-rail" data-goal-rail><nav class="rail-nav" data-rail-nav>${nav}</nav>${goalRailPart(state, registry)}</div>` : nav}</aside>
-<main class="main">${topBar(state, title, state ? needsYou(state.list.items, state.prs, state) : [], state ? ownerLine(state.config, user) : "")}
-<div class="reconnect" data-reconnect hidden>Connection lost: reconnecting…</div>${problems}${body.includes('data-part="head"') || active === "/changes" ? "" : boardHead(state, registry)}<div id="view">${body}</div></main></div>
+<body data-token="${esc(token)}" data-version="${esc(version)}" data-boot="${esc(boot)}"><div id="app"><aside class="side" data-side><div class="brand"><i></i>trickster</div>${nav}${state ? `<p class="side-foot" data-owner>${ownerLine(state.config, user)}</p>` : ""}</aside>
+<main class="main">${topBar(state, title, state ? needsYou(state.list.items, state.prs, state) : [])}
+${problems}${body.includes('data-part="head"') || active === "/changes" ? "" : boardHead(state, registry)}<div id="view">${body}</div></main></div>
 <dialog class="palette" data-palette aria-label="Search or jump"><input data-palette-input placeholder="Story or page…" aria-label="Search"><nav data-palette-list>${jumps(pages, open)}</nav></dialog>
 ${ideaDialog()}
 ${dialog({ title: "Keyboard shortcuts", data: { "data-shortcuts": "" }, body: SHORTCUTS.map((line) => `<p>${esc(line)}</p>`).join("") })}
-${iconSprite()}<div id="toast-host" role="status" aria-live="polite"></div><script src="/assets/live.js"></script><script src="/assets/client.js"></script><script src="/assets/board-keys.js"></script><script src="/assets/board-actions.js"></script><script src="/assets/board-drawer.js"></script><script src="/assets/board-peek.js"></script><script src="/assets/panel.js"></script><script src="/assets/panel-edit.js"></script></body></html>`;
+${iconSprite()}<div id="toast-host" role="status" aria-live="polite"></div><script src="/assets/live.js"></script><script src="/assets/client.js"></script><script src="/assets/board-keys.js"></script><script src="/assets/board-actions.js"></script><script src="/assets/board-peek.js"></script><script src="/assets/panel.js"></script><script src="/assets/panel-edit.js"></script></body></html>`;
 }
 
 module.exports = { shell, navCounts, CORE, MORE, SHEETS };

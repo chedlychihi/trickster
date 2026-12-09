@@ -38,7 +38,8 @@ and correct. The template below is Claude's own checklist; the user sees only th
    others are for a feature. Specs marked `spec` (Spec values, Test plan, Status) or `spec v2` stay valid.
    A screen change: compare first, today's screen measured side by side against every target; EVERY difference in
    one Q&A round (take target, keep today's, or a value); answers in `## Compare list`, one line per element/property.
-2. **Checklist** (below) on the spec; risky routes keep the security and isolation spec reviews.
+2. **Checklist** (below) on the spec; the draft's readers start together (skill `feature-build` step 3); risky routes keep
+   the security and isolation spec reviews.
 3. **Tests first**: before any feature code the Test plan becomes failing journeys and rule tests, the branch's
    **first commit** ("Tests first: <feature> (failing)"). They fail because the feature is missing, never a typo.
    On the normal route the builder writes the failing tests first; risky routes keep `trickster:test-writer`.
@@ -158,6 +159,7 @@ The short report carries the Checked line; the main conversation asks the owner 
 ideas (`ui.uxReviewer`) and the user's look (`ui.lookStep`). The builder serves its first visible change as a live
 preview on a free port (never the owner's dashboard port, never `--restart`), posts the address as a story step for
 the dashboard agent line; self-stop after 30 minutes or job end. Stop preview/measure children before reporting.
+With the brief line `Look: first` it also stops there for the owner's first look (skill `orchestrate`, `notice.md`).
 
 ## Checklist (on every spec)
 

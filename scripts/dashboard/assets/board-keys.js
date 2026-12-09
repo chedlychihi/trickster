@@ -1,6 +1,26 @@
 // Board selection, changed stamps and panel folds are browser preferences, restored after live swaps.
 (function () {
   const kit = window.trickster ||= {};
+  // `i`: the Board's Inbox column, from any page. 1, 2, 3, H: the open Inbox story's triage; registered first, so the
+  // board's own 1-5 and h see the key as taken.
+  document.addEventListener("keydown", (event) => {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "")
+      || document.activeElement?.isContentEditable || document.querySelector("dialog[open]")) return;
+    const key = event.key.toLowerCase();
+    const exit = { 1: "accept", 2: "duplicate", 3: "decline", h: "snooze" }[key];
+    const triage = exit && document.querySelector(`[data-story-panel] [data-triage="${exit}"]`);
+    // o, c: Look OK and Needs changes of the open peek's story, else the focused or selected card (its own verb buttons)
+    const verdict = { o: "ok", c: "changes" }[key];
+    const open = verdict && document.querySelector("[data-story-panel]")?.dataset.storyPanel;
+    const card = verdict && (open ? cards().find((one) => one.dataset.story === open)
+      : document.activeElement?.closest?.("a.story-card") || cards().find((one) => one.dataset.story === selected));
+    const look = card?.querySelector(`[data-look="${verdict}"]`);
+    if (triage) triage.click();
+    else if (look) look.click();
+    else if (key === "i") location.href = "/#inbox";
+    else return;
+    event.preventDefault();
+  });
   const cards = () => [...document.querySelectorAll("a.story-card[data-story]")];
   let selected = null;
   const read = (key) => { try { return JSON.parse(window.localStorage.getItem(key) || "null"); } catch { return null; } };
@@ -8,7 +28,8 @@
   let opened = read("trickster:opened");
   const panels = read("trickster:folds") || {}; // #342: each panel head's fold, per viewer
   const wired = new WeakSet();
-  let flightOpen = null; // null: never touched, the server's drawing stands
+  const kept = new Map(); // job rows and recent runs: kept while the page lives
+  const SAVED = ["inflight", "after-merge"]; // these two folds are kept per browser, with the panels'
   let doneShow = "all"; // the Done panel's view (all, pr, closed), kept across live swaps
   /** Press the Done segment `id` and let board.css show only its rows (data-done-show on the panel) */
   function showDone(id) {
@@ -29,12 +50,17 @@
       card.classList.toggle("selected", selected === id);
     }
     save("trickster:opened", opened);
-    for (const flight of document.querySelectorAll("[data-inflight]")) { // the In flight fold: the user's choice survives a live swap, not a page load (#404 part 2)
-      if (flightOpen !== null) flight.open = flightOpen;
-      if (!wired.has(flight)) {
-        wired.add(flight);
-        flight.addEventListener("toggle", () => { flightOpen = flight.open; });
-      }
+    for (const fold of document.querySelectorAll("details[data-fold-key]")) { // untouched: as the server drew it
+      const key = fold.dataset.foldKey, saved = SAVED.includes(key);
+      const was = saved ? panels[key] : kept.get(key);
+      if (was !== undefined) fold.open = was;
+      if (wired.has(fold)) continue;
+      wired.add(fold);
+      fold.addEventListener("toggle", () => {
+        if (!saved) { kept.set(key, fold.open); return; }
+        panels[key] = fold.open;
+        save("trickster:folds", panels);
+      });
     }
     for (const head of document.querySelectorAll("[data-panel] > button[data-fold]")) {
       const id = head.closest("[data-panel]").dataset.panel;
@@ -43,7 +69,6 @@
     if (doneShow !== "all") showDone(doneShow);
     tabs();
   }
-  const narrow = () => Boolean(window.matchMedia?.("(max-width:1100px)").matches);
   /** Under 1100 px one stage at a time: the pressed tab's column shows (board.css) */
   function tabs(id) {
     const all = [...document.querySelectorAll("[data-stage-tab]")];
@@ -51,7 +76,6 @@
     const on = id || all.find((tab) => tab.getAttribute("aria-pressed") === "true")?.dataset.stageTab || all[0].dataset.stageTab;
     for (const tab of all) tab.setAttribute("aria-pressed", String(tab.dataset.stageTab === on));
     for (const col of document.querySelectorAll('.board-cols > [data-part^="col-"]')) col.classList.toggle("tab-on", col.dataset.part === `col-${on}`);
-    if (narrow() && !tabs.folded) { tabs.folded = true; for (const band of document.querySelectorAll("details[data-inflight]")) band.open = false; }
   }
   document.addEventListener("click", (event) => { const tab = event.target.closest?.("[data-stage-tab]"); if (tab) tabs(tab.dataset.stageTab); });
   document.addEventListener("click", (event) => {
@@ -105,7 +129,11 @@
         const next = list.find((card) => card.closest("[data-column]")?.dataset.column === columns[i]);
         if (next) { select(next); break; }
       }
-    } else if (key === "Enter") current?.click();
+    } else if (key === "Enter") {
+      const link = document.activeElement?.closest?.("a"); // a focused card wins over the selected one; another link is its own
+      if (link && !link.dataset.story) return;
+      (link || current)?.click();
+    }
     else if (key === "p" && current) setParent(current);
     else if (key === "a" && current) document.querySelector(`[data-need="${current.dataset.story}"]`)?.querySelector("[data-answer]")?.click();
     else if (key === "?") document.querySelector("dialog[data-shortcuts]")?.showModal();

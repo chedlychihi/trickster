@@ -23,7 +23,7 @@ test("a part fetch, a story page and a version read share the page's state", asy
   const dashboard = await serveCounting(t, where.main);
   reset();
   await ask(dashboard, "/");
-  for (const route of ["/api/part/head", "/api/part/inbox", "/story/1", "/api/version", "/todo"]) assert.equal((await ask(dashboard, route)).status, 200, route);
+  for (const route of ["/api/part/head", "/api/part/col-inbox", "/story/1", "/api/version", "/todo"]) assert.equal((await ask(dashboard, route)).status, 200, route);
   assert.equal(calls.readState, 1);
 });
 
@@ -70,7 +70,7 @@ test("a POST move drops the cache: the next read, in the same file-time tick, sh
   await ask(dashboard, "/");
   await ask(dashboard, "/");
   reset();
-  await ask(dashboard, "/api/part/inbox");
+  await ask(dashboard, "/api/part/col-inbox");
   assert.equal(calls.readState, 0, "unchanged state is served from the cache");
   const before = files(where.store.dir).map((file) => fs.statSync(file));
   const first = where.store.read().items.find((one) => one.id === 1);
@@ -78,8 +78,8 @@ test("a POST move drops the cache: the next read, in the same file-time tick, sh
   assert.equal(moved.status, 200);
   files(where.store.dir).forEach((file, at) => fs.utimesSync(file, before[at].atime, before[at].mtime)); // the same tick as before the move
   reset();
-  const inbox = await ask(dashboard, "/api/part/inbox");
-  assert.match(inbox.body, /data-inbox-item="1"/);
+  const inbox = await ask(dashboard, "/api/part/col-inbox");
+  assert.match(inbox.body, /data-story="1"/);
   assert.equal(calls.readState, 1, "the read after a POST rebuilt once");
 });
 
@@ -116,15 +116,15 @@ test("a change during the timer is still announced once, with the new version", 
   assert.equal(json(await move(dashboard, 1, { stage: "inbox", expect: first.updatedAt })).status, 200);
   await events.waitFor((one) => one.events.some((e) => e.event === "changed"));
   const changed = events.events.find((e) => e.event === "changed").data;
-  assert.ok(changed.parts.includes("inbox") && changed.version);
+  assert.ok(changed.parts.includes("col-inbox") && changed.version);
 });
 
-test("78 part fetches (13 parts, 6 rounds) of one state draw the board once", async (t) => {
+test("72 part fetches (12 parts, 6 rounds) of one state draw the board once", async (t) => {
   const where = small(t);
   const dashboard = await serveCounting(t, where.main);
-  const names = ["head", "filters", "board-cols", "inbox", "done", "inflight", "after-merge", "goal-rail", "nav-counts", "top-live", "top-needs", "first-use", "head-bare"];
+  const names = ["head", "filters", "board-cols", "col-inbox", "done", "inflight", "after-merge", "nav-counts", "top-live", "top-needs", "first-use", "head-bare"];
   const ids = Array.from({ length: 6 }, () => names).flat();
-  assert.equal(ids.length, 78);
+  assert.equal(ids.length, 72);
   reset();
   for (const id of ids) assert.equal((await ask(dashboard, `/api/part/${id}`)).status, 200, id);
   assert.equal(calls.readState, 1);
