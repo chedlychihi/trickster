@@ -179,3 +179,22 @@ test("a refused start or a typed fact keeps the idea in the Inbox; an allowed st
   left(p, 1, "allowed test-writer start");
   assert.equal(require("node:fs").existsSync(require("node:path").join(p.wt, ".trickster")), false, "the state lives in the main checkout only");
 });
+
+const mergedPr = (number, title, headRefName) => ({ number, state: "MERGED", title, headRefName, baseRefName: "main", mergedAt: WORKED, closedAt: WORKED, mergeCommit: { oid: SHA } });
+
+test("a watcher tick leaves an idea with a typed link to a merged PR in the Inbox", T, (t) => {
+  const p = inbox(t, [idea(1), idea(2), idea(3)]);
+  require("node:fs").writeFileSync(p.ghFile, JSON.stringify([mergedPr(9, "Bump deps", "chore/deps"), mergedPr(10, "Next release", "release/next"), mergedPr(11, "b-44: theirs", "chore/b-44")]));
+  const { typedSet } = require("../../scripts/story/typed-set");
+  for (const [id, fields] of [[1, { pr: "9" }], [2, { branch: "release/next" }], [3, { pr: "11" }]]) assert.equal(typedSet(p.store(), id, fields, { agent: true }).error, undefined);
+  assert.equal(p.tick().status, 200);
+  for (const id of [1, 2, 3]) { kept(p, id, `#${id}`); assert.equal(p.item(id).resolution, undefined); }
+});
+
+test("the first tick closes a stuck idea with work by its linked PR", T, (t) => {
+  const p = inbox(t, [idea(1, { link: { pr: 9, branch: "chore/mine" }, factsSeen: 1 })]);
+  require("node:fs").writeFileSync(p.factsFile, `${JSON.stringify({ ts: WORKED, story: "1", kind: "built", by: "hook", data: {} })}\n`);
+  require("node:fs").writeFileSync(p.ghFile, JSON.stringify([mergedPr(9, "Mine", "chore/mine")]));
+  assert.equal(p.tick().status, 200);
+  assert.equal(p.stage(1), "done");
+});
