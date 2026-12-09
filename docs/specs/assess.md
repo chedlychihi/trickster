@@ -43,6 +43,14 @@ Open questions: none.
    5 confirmed findings: report fewer, invent none; rank as `module-review` does. The owner picks in one multi-select;
    each pick is `trickster story idea` in project-neutral words.
 
+## Suggesting it (owner 09-12)
+The main conversation may suggest `assess`, never start it, at most once per story; "only the owner starts it" stays:
+they say yes. (1) During a spec Q&A, when there are two reasonable designs and the choice is costly to undo (shared
+structure, config format, safety gate), not on small or tiny work. (2) When the same class of finding or fix keeps
+coming back, so the design is in doubt. A large or churned module still gets the `module-review` suggestion.
+Edits: one line each in `skills/feature-build/SKILL.md` and `skills/orchestrate/notice.md` (at its line cap: fit it
+into an existing line).
+
 ## Touches
 **Files and callers**: new `skills/assess/SKILL.md`; the places that list the core skills (skill `where`, skill
 `skills`, `docs/specs/trickster.md`, README), as the spec-reviewer finds them.
@@ -77,6 +85,7 @@ Rules (text tests), `test/docs/assess-skill.test.js`:
   1. the skill ships with frontmatter, both sides, "neither sees the other's answer", proof for every claim, top 5.
   2. compare mode: other folder read-only, nothing run there, names never enter this repository, report not committed.
   3. only picked items become stories; no project name in the skill.
+  4. feature-build and orchestrate's notice suggest it (their two cases), never start it, once per story.
 Test files: `test/docs/assess-skill.test.js`
 
 ## Status
