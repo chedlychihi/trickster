@@ -38,7 +38,11 @@
       for (const seg of panel.querySelectorAll("[data-done-seg]")) seg.setAttribute("aria-pressed", String(seg.dataset.doneSeg === id));
     }
   }
+  const scrolls = {}; // each column's card list scroll, kept across live swaps (a swap draws a new list)
+  const columnOf = (node) => node.closest?.("[data-column]")?.dataset.column;
+  document.addEventListener("scroll", (event) => { const col = event.target?.matches?.("[data-scroll]") && columnOf(event.target); if (col) scrolls[col] = event.target.scrollTop; }, true);
   function restore() {
+    for (const list of document.querySelectorAll("[data-column] [data-scroll]")) { const top = scrolls[columnOf(list)]; if (top) list.scrollTop = top; }
     const first = opened === null;
     opened ||= {};
     for (const card of cards()) {

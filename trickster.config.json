@@ -889,7 +889,7 @@
   "stories": {
     "caps": {
       "inFlightPerMain": 3,
-      "inFlight": 6
+      "inFlight": 8
     }
   },
   "runtime": {

@@ -133,8 +133,9 @@ any build, its values written as the dashboard's look file (a taste line, adding
   one confirm) and the live console; it ends with a folded "last 3 runs" line (Q7). Nothing running: one calm line.
   The agents dialog is gone (Q8).
 - One stage row only: the columns (the pipeline counts strip is dropped, Q3). Non-empty stages share equal widths; an
-  empty stage is a slim labelled column (horizontal label and count). Columns do not scroll on their own: the whole
-  board scrolls. The board is flat: group by main story is dropped (Q4). The Inbox column head carries the stale
+  empty stage is a slim labelled column (horizontal label and count). Every stage column shows at most 5 cards' height and scrolls inside to the rest (its head stays
+  visible; a live update keeps its scroll, #806). Done is no column: it is a foldable section under the row (count in
+  its head, folded at first, the fold kept per browser). The board is flat: group by main story is dropped (Q4). The Inbox column head carries the stale
   count (F12); the head line's failed count is dropped.
 - One card per story: top line a coloured id pill with its stage icon (Q1; a click copies `#n (title)`, built here)
   and the main story's short name; the title (at most 2 lines); a 2-line description under it (Q15, #385); one bottom
