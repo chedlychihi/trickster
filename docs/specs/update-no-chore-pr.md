@@ -25,7 +25,7 @@ Flow:
 Who can do what: only `trickster update` (owner, or session start for within-major takes) changes a clone's version;
   agents never run it. A format migration or a major needs the owner. A moved tag, a copy that differs from its tag
   and a failed verification refuse as today.
-Created / changed: config keys `channel` (`stable` or `dev`), `minVersion`, optional `pin`; config format step 14 (the
+Created / changed: config keys `channel` (`stable` or `dev`), `minVersion`, optional `pin`; config format step 15 (the
   next free number after main's top 13: if #813 lands first the build takes the next free one, the tests read the step
   by `to > 13`); `<state>/pkg/current.json` gains `previous`; `.claude/settings.json` marketplace `ref` is a branch;
   `.github/workflows/trickster-ci.yml` becomes one fixed text; `update --auto`, `update --rollback`; text in skills
@@ -75,7 +75,7 @@ Open questions: none (owner decisions 09-12).
    `format.json` already equal this package's format. `--latest` hands `--auto` to the new plugin's update.
 10. Offline or a missing tag: `update --latest` prints `Update skipped: <reason>; run /trickster:update` and exits 0; the
     clone stays as it is. A plain `update` of a missing tag still fails with exit 1.
-11. Format number: the step's `to` is the next free number after main's top at build time (14 when main is on 13), and
+11. Format number: the step's `to` is the next free number after main's top at build time (15 when main is on 14, after #813 took 14), and
     `config.js` `FORMAT` moves with it.
 12. Edge cases. Offline or tag missing: Spec value 10. Two clones: each moves itself at its own session start; the
     committed files never differ between them. CI before the first update: the old pinned workflow runs as it did; after
@@ -151,7 +151,7 @@ lines `needs the owner: ...`, `Update skipped: ...`, `Rolled back to <v>`.
 Not tested by a fixture (checked by hand in the build's one real run): the thin workflow on a real GitHub runner.
 
 ## Status
-Built (branch `feature/a-846-update-no-chore-pr`): format step 14, `pickUpdate`, `update --auto` and `--rollback`, `current.json`
+Built (branch `feature/a-846-update-no-chore-pr`): format step 15, `pickUpdate`, `update --auto` and `--rollback`, `current.json`
 `previous`, the hooks' floor, the settings ref as a branch, the fixed workflow (`scripts/install/trickster-ci.template.yml`; the
 old pinned text stays in `ci-workflow-legacy.js` only to recognise an old file), docs and skills. Owner decisions 09-12: the old
 channel `release` loads as `stable`; a dev project gets no floor. Not run by a fixture: the thin workflow on a real runner, and the
@@ -159,7 +159,7 @@ channel `release` loads as `stable`; a dev project gets no floor. Not run by a f
 committed file (settings, config and workflow are the owner's update). Old tests changed: see the hand-off.
 
 Fix round 1 (security review). This repo's `trickster.config.json` stays at format 12 on purpose: the installed pinned copy
-(0.1.4-dev.219) reads format 13, so its pre-commit hook refuses a format 14 config, and the pinned copy is never edited nor a
+(0.1.4-dev.219) reads format 13, so its pre-commit hook refuses a format 15 config, and the pinned copy is never edited nor a
 hook bypassed. The migration was run on the file and is clean (version and the `trickster` key only). So
 `test/dev-config-format.test.js` allows up to two formats behind while the pinned copy cannot read the newest; the first
 `trickster update` after the merge migrates the file. The workflow reads `channel`, `minVersion` and `pin` from the PR's base

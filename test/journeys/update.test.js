@@ -232,12 +232,12 @@ test("journey update: the owner comes from the installed plugin, never the confi
   assert.doesNotMatch(hook.stderr, /mallory|not built yet/);
 });
 
-test("journey update: format 3 announces the \"dev\" pin of a format 2 dev config (format 14 then drops it); a release config keeps its exact pin", (t) => {
+test("journey update: format 3 announces the \"dev\" pin of a format 2 dev config (format 15 then drops it); a release config keeps its exact pin", (t) => {
   const p = project(t, { config: minimalConfig({ version: 2, channel: "dev", branches: { base: "main" } }) });
   const done = update(ROOT, p, sourceRepo(t));
   assert.equal(done.status, 0, done.stdout + done.stderr);
   const config = read(path.join(p.wt, "trickster.config.json")), notice = 'notice: the dev channel pins "dev"; the exact version is local (.trickster/pkg/current.json)';
-  assert.deepEqual([config.version, config.trickster, done.stdout.includes(notice)], [require("../../scripts/lib/config").FORMAT, undefined, true], done.stdout); // format 14 drops the "dev" pin: the version is the clone's
+  assert.deepEqual([config.version, config.trickster, done.stdout.includes(notice)], [require("../../scripts/lib/config").FORMAT, undefined, true], done.stdout); // format 15 drops the "dev" pin: the version is the clone's
   assert.deepEqual(require("../../scripts/lib/migrations").MIGRATIONS.find((one) => one.to === 3)?.config({ version: 2, trickster: "0.1.3", channel: "release" }), { version: 2, trickster: "0.1.3", channel: "release" });
 });
 

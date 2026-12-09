@@ -10,7 +10,7 @@ const { ROOT } = require("../helpers/project");
 const { temp } = require("../helpers/dev-pin");
 
 const lib = (name) => require(path.join(ROOT, "scripts", "lib", name));
-const BASE_FORMAT = 13; // main's top format when the spec was written; the new step comes after it (spec value 11)
+const BASE_FORMAT = 14; // main's top format when the spec was written (work profiles took 14); the new step comes after it (spec value 11)
 const migrated = (raw) => lib("migrations").MIGRATIONS.filter((one) => one.to > BASE_FORMAT && one.config).reduce((now, one) => one.config(now), raw);
 const SHA_A = "a".repeat(40), SHA_B = "b".repeat(40);
 
@@ -54,7 +54,7 @@ test("migration: a dev project keeps channel dev and loses the \"dev\" pin, with
 
 test("migration: the format number moves with the step, and the step's notice says what changed", { timeout: 30000 }, () => {
   const steps = lib("migrations").MIGRATIONS.filter((one) => one.to > BASE_FORMAT);
-  assert.ok(steps.length >= 1, "a format step after 13");
+  assert.ok(steps.length >= 1, "a format step after 14");
   assert.equal(lib("config").FORMAT, Math.max(...steps.map((one) => one.to)));
   const notice = steps.map((one) => (typeof one.notice === "function" ? one.notice({ trickster: "0.1.4" }) : one.notice)).join(" ");
   assert.match(notice, /minVersion/);

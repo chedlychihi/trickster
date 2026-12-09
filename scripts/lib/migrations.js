@@ -92,9 +92,23 @@ const MIGRATIONS = [{
   notice: (raw) => (raw.runtime?.parallelLanes === undefined ? "runtime.parallelLanes is new and off: set it to true to run independent lanes side by side (lanes[].alone keeps one by itself)" : null),
   config: (raw) => raw,
 }, {
+  // Work profiles (#813, docs/specs/work-profiles.md): modes.default becomes work.default (never night), modes.awayPriority goes (the profile's priority knob)
+  to: 14,
+  notice: (raw) => (Object.hasOwn(raw.modes || {}, "default") || Object.hasOwn(raw.modes || {}, "awayPriority")
+    ? "modes.default is now work.default and modes.awayPriority is gone (work.profiles.<name>.priority); trickster work <profile> chooses how much runs" : null),
+  config: (raw) => {
+    if (!Object.hasOwn(raw.modes || {}, "default") && !Object.hasOwn(raw.modes || {}, "awayPriority")) return raw;
+    const { default: was, awayPriority, ...modes } = raw.modes;
+    const name = String(was ?? "").toLowerCase();
+    const next = { ...raw };
+    if (was !== undefined && raw.work?.default === undefined) next.work = { ...raw.work, default: ["light", "normal", "turbo"].includes(name) ? name : "normal" }; // Away and Night were never defaults
+    if (Object.keys(modes).length) next.modes = modes; else delete next.modes;
+    return next;
+  },
+}, {
   // Updates without a chore PR (#846, docs/specs/update-no-chore-pr.md): channel and floor replace the exact pin, which
   // lives in each clone's <state>/pkg/current.json; the old channel name "release" is "stable"
-  to: 14,
+  to: 15,
   notice: (raw) => (raw.channel === "dev" ? "the config holds channel dev and no minVersion now; updates take no PR any more"
     : `the config holds channel and minVersion now (floor ${raw.minVersion ?? raw.trickster}); updates take no PR any more`),
   config: ({ trickster, ...raw }) => (raw.channel === "dev" ? raw

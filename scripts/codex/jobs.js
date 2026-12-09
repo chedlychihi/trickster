@@ -95,7 +95,7 @@ async function run(root, text, { env = process.env, timeoutMinutes: flag } = {})
   try {
     result = await require("../lanes/runner").attempt(job.worktree, { executable: launch.executable,
       args: [...launch.prefix, ...codexArgs(job.worktree, job.report)], input: `${card.text}\n\n${rules}\n`, timeoutMinutes,
-      lowerPriority: mode === "Away" && store.config.modes.awayPriority === "below-normal" },
+      lowerPriority: require("../lib/workflow-mode").profileOf(root, store.config).priority === "low" },
     { ...require("../lanes/environment").scrubEnvironment(env), TRICKSTER_HEAVY_HELD: String(process.pid) }); // its agent's check takes no second slot
   } finally { await slot.release(); }
   let reason = result.reason || result.error || (result.code !== 0 ? `exit ${result.code}` : !fs.existsSync(job.report) ? "no report" : null);

@@ -17,6 +17,7 @@ const { ready, mergeLock, mergePr, released, rebuildGraph, PR_FIELDS } = require
 const { localGate, clearStaleRefs, versionParent } = require("./merge-gate");
 const { readChecks, report, refusal, clean } = require("./pr-checks");
 const { publishes, versionCommit, publish } = require("./dev-release");
+const AM = require("./away-merge");
 
 const listOf = (prs) => prs.map((pr) => `#${pr.number ?? pr}`).join(", ");
 
@@ -199,6 +200,7 @@ async function main(args, cwd = process.cwd()) {
     clearStaleRefs(ctx.root);
     const base = t.base = trustedBranches(ctx.root).base; // #671: never this checkout's config
     t.gate = baseGate(ctx.root, base);
+    t.away = AM.guard(ctx, t.gate, "train"); // #813: work.awayMerge, autoMerge and the main conversation while away; away's time up holds
     const github = t.gate.config.prGate.ci === "github", GH = github ? require("./train-github") : null; // the GitHub route: docs/specs/github-merge-train.md
     if (github) { const stop = GH.start(t); if (stop !== null) return stop; }
     t.dev = publishes(ctx.root, t.gate.config, base);
@@ -207,6 +209,7 @@ async function main(args, cwd = process.cwd()) {
     for (const listed of open.sort((a, b) => a.number - b.number)) {
       try {
         const pr = github ? GH.fresh(t, listed) : listed; // read once: the head `ready` judges is the head the train builds
+        if (t.away) AM.screen(ctx, t.gate, pr); // a config or workflow PR waits for the owner
         if (github) GH.screen(t, pr); // before ready: a PR the train never checks gets no approved fact from settleAtHead
         const got = ready(ctx, t.gate, repo, pr, { approved: true });
         candidates.push({ ...pr, ...got });
