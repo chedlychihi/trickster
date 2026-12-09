@@ -78,6 +78,7 @@ const stamp = (fact) => ({ ...fact, via: fact.via || (fact.by === "hook" ? "hook
 
 /** Small-route builders write tests first; risky stories keep the test-writer. */
 function authorProblem(fact, stateDir, id) {
+  if (fact.kind === "approved" && fact.data?.carried && fact.by !== "merge") return `#${id}: a carried approval is written by the merge gate only (#611)`;
   if (fact.kind !== "tests-written" || fact.by !== "builder") return null;
   const item = require("../lib/artifacts").readJson(require("node:path").join(stateDir, "stories.json"), null)?.items?.find((one) => one?.id === Number(id));
   return item && (item.route?.path || "normal") !== "risky" ? null : `#${id} is on the risky route: the test-writer records tests-written`;
