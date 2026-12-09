@@ -111,7 +111,7 @@ test("empty columns are slim strips in place with their counts; a story arriving
   const where = small(t, { todo: 1, stages: ["building"] });
   const dashboard = await serve(t, where.main);
   const page = await get(dashboard);
-  assert.deepEqual(byAttr(page, "data-empty-strip").map((one) => attr(one, "data-empty-strip")), ["inbox", "spec", "tests", "checks", "look", "merge", "done"]);
+  assert.deepEqual(byAttr(page, "data-empty-strip").map((one) => attr(one, "data-empty-strip")), ["inbox", "spec", "tests", "checks", "look", "merge"]);
   for (const one of byAttr(page, "data-empty-strip")) assert.equal(lastNumber(one), 0);
   assert.equal(byAttr(page, "data-col", "spec").length, 0, "no Spec panel");
   assert.ok(byAttr(page, "data-col", "todo").length && byAttr(page, "data-col", "building").length);
@@ -137,11 +137,11 @@ function withDone(t) {
   return { where, newest, second, third };
 }
 
-test("Done: always open, its head 'Done N' is no fold button; it holds the All / With PR / Closed without PR segments with their counts", async (t) => {
+test("Done: a fold under the board, folded at first (#806); its head 'Done N' is its button; it holds the All / With PR / Closed without PR segments with their counts", async (t) => {
   const { where } = withDone(t);
   const panel = oneByAttr(await get(await serve(t, where.main)), "data-panel", "done");
-  assert.equal(byAttr(panel, "data-fold").length, 0, "#370: not collapsible");
-  assert.match(text(oneByAttr(panel, "data-done-head")), /^Done 9$/);
+  assert.equal(byAttr(panel, "data-fold").length, 1, "#806: collapsible");
+  assert.match(text(oneByAttr(panel, "data-done-head")), /Done 9$/);
   const segs = byAttr(oneByAttr(panel, "data-done-segs"), "data-done-seg");
   assert.deepEqual(segs.map((one) => [attr(one, "data-done-seg"), text(one)]), [["all", "All 9"], ["pr", "With PR 6"], ["closed", "Closed without PR 3"]]);
   assert.equal(attr(segs[0], "aria-pressed"), "true", "All is on");

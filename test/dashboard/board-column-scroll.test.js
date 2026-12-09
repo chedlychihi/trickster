@@ -37,7 +37,7 @@ test("Done is a section under the stage row, folded at first, with its count", T
   const head = oneByAttr(done, "data-done-head");
   assert.equal(attr(head, "aria-expanded"), "false");
   assert.match(head, /^<button[^>]* data-fold/, "the head folds");
-  assert.match(text(head), /^Done \d+$/);
+  assert.match(text(head), /Done \d+$/);
 });
 
 const clientPage = (storage) => {
