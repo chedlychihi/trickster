@@ -23,7 +23,7 @@
   input.addEventListener("input", filter);
   input.addEventListener("keydown", (event) => { if (event.key === "Enter" && palette.open && shown()[0]) location.href = shown()[0].href; });
   palette.addEventListener("close", () => input.blur()); // a closed box keeps no focus: N and / work again
-  document.querySelector("[data-palette-open]")?.addEventListener("click", openPalette); // no page draws an opener now: Ctrl K and / open it
+  document.querySelector("[data-palette-open]")?.addEventListener("click", openPalette); // the header's search box
 
   // ---------- + Idea: the head's box and the to-do list's form
   const idea = document.querySelector("[data-idea]");
@@ -107,7 +107,11 @@
   // ---------- Keys: Ctrl K or / the palette, N a new idea
   document.addEventListener("keydown", (event) => {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "");
-    if (event.key === "Escape") { if (!document.querySelector("dialog[open]") && document.querySelector("[data-story-panel]")) closePanel(); } // an open box closes first
+    if (event.key === "Escape") {
+      const triage = document.activeElement?.closest?.("[data-triage-form]");
+      if (triage) { document.activeElement.blur(); triage.reset(); triage.hidden = true; } // an open field or box closes first
+      else if (!document.querySelector("dialog[open]") && document.querySelector("[data-story-panel]")) closePanel();
+    }
     else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") { event.preventDefault(); openPalette(); }
     else if (!typing && event.key === "/") { event.preventDefault(); openPalette(); }
     else if (!typing && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === "n") { event.preventDefault(); idea.showModal(); idea.querySelector("textarea").focus(); }

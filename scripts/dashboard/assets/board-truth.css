@@ -1,10 +1,8 @@
 /* #355 Board tells the truth (docs/specs/board-redesign-part2.md; targets docs/pictures/342/truth/): the goal rail, labelled stage cells,
    strips, the goal path in Next, the card foot and state pill, the folded console, Group by main's label column. Checked by shots. */
 /* goal rail: the Board's sidebar */
-#app:has([data-goal-rail]){grid-template-columns:288px minmax(0,1fr)}
-.side:has(.goal-rail){position:sticky;top:0;height:100vh;overflow-y:auto;gap:10px;padding:12px 12px 24px}
 .goal-rail,.goal-rail [data-part=goal-rail]{display:flex;flex-direction:column;gap:10px;min-width:0}
-.rail-nav [data-part=nav-counts]{display:grid;grid-template-columns:1fr 1fr;gap:2px}.rail-nav .nav{min-height:30px;padding:4px 8px;font-size:var(--fs-8)}
+.side [data-part=nav-counts]{display:flex;flex-direction:column;gap:var(--s1)}
 .goal-block{display:flex;flex-direction:column;gap:6px;padding:10px 2px 2px;border-top:1px solid var(--line)}
 .goal-label{font-size:var(--fs-4);font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--text)}
 .goal-states{display:flex;gap:4px 12px;flex-wrap:wrap;font-size:var(--fs-4);color:var(--muted);margin:0}
@@ -20,7 +18,6 @@
 .stage-cells .legend-item{display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;border:1px solid var(--line2);border-radius:var(--r-7);background:var(--panel);color:var(--text);font-size:var(--fs-8);min-width:0}
 .stage-cells .legend-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stage-cells .legend-item b{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}
 .stage-cells .legend-item[data-zero],.stage-cells .legend-item[data-zero] b{color:var(--muted);opacity:.7}.stage-cells .legend-item[data-you]{border-color:var(--you-line);background:var(--you-soft)}.stage-cells .legend-item[data-you] b{color:var(--you)}
-.legend-item[data-legend=inbox]{text-decoration:none}
 /* Next: the goal path head, the others below it */
 .goal-path-head{display:flex;align-items:center;gap:6px;font-size:var(--fs-4);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:2px 0}.goal-path-head .count{background:var(--line2);border-radius:var(--r-3);padding:0 7px}
 /* cards: the dashed no-main chip, the PR row with its state pill, the foot */
@@ -38,7 +35,7 @@ details.console>summary b{color:var(--text)}.con-last{margin-left:auto;overflow:
 @media(max-width:1099px){
 #app:has([data-goal-rail]){grid-template-columns:minmax(0,1fr)}
 .side:has(.goal-rail){position:static;height:auto;overflow:visible;border-right:0;border-bottom:1px solid var(--line);flex-direction:column;align-items:stretch}
-.rail-nav [data-part=nav-counts]{display:flex;overflow-x:auto}.rail-nav .nav{flex:none;white-space:nowrap}
+.rail-nav [data-part=nav-counts]{display:flex;flex-direction:row;overflow-x:auto}.rail-nav .nav{flex:none;white-space:nowrap}
 .legend.stage-cells{display:flex;overflow-x:auto}.stage-cells .legend-item{flex:none;height:30px;padding:0 10px}
 }
 @media(max-width:1099px){.legend.stage-cells{flex-wrap:nowrap}}

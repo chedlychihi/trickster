@@ -91,6 +91,7 @@
           duplicate: `#${id} merged into #${body.to}`, decline: `#${id} declined`, snooze: body.until ? `#${id} snoozed until ${body.until}` : `#${id} snoozed until #${body.on} changes` };
         message = texts[body.exit];
       }
+      if (form.contains(document.activeElement)) document.activeElement.blur(); // a focused field, even hidden, holds the live swap
       form.reset(); form.hidden = true; kit.toast(message); kit.refresh?.();
     } catch (error) { kit.toast(error.code === "changed" ? `${answerId ? "Not sent" : "Not done"}: #${id} changed since` : error.message); }
     finally { delete form.dataset.sending; }
