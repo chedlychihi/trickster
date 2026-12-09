@@ -113,6 +113,7 @@ test("refuses a strict file whose blob moved with main's merge-in, the card carr
 
 test("refuses when main changes only the mode of a file the PR changes (2d)", T, (t) => {
   const r = repo(t);
+  r.git("config", "core.fileMode", "false"); // the index-only chmod below leaves the file mode differing on Linux
   r.git("switch", "-q", "main");
   r.git("update-index", "--chmod=+x", "src/f.txt"); r.git("commit", "-q", "-m", "main makes f.txt executable"); r.git("push", "-q", "origin", "main");
   r.git("switch", "-q", "feature/x");
