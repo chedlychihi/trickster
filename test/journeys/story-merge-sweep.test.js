@@ -88,7 +88,7 @@ test("caps: a third story starting under a main with two in flight stays in To d
 test("caps: a fifth story starting with four in flight across mains stays in To do with a fact naming inFlight", { timeout: 120000 }, (t) => {
   const flight = (id, parent, stage) => item(id, `In flight ${id}`, { parent, stage, doneWhen: ["x"] });
   const p = listed(t, [main(1, "One"), main(2, "Two"), main(3, "Three"), flight(4, 1, "tests"), flight(5, 1, "building"), flight(6, 2, "checks"), flight(7, 2, "building"),
-    item(8, "Fifth", { parent: 3, doneWhen: ["x"] })]);
+    item(8, "Fifth", { parent: 3, doneWhen: ["x"] })], { config: { stories: { caps: { inFlight: 4 } } } });
   started(p, 8);
   assert.equal(p.item(8).stage, "todo");
   assert.equal(cappedBy(p, 8, "inFlight").length, 1);
@@ -163,7 +163,7 @@ test("start hook: a builder start over inFlightPerMain is refused naming the cap
 
 test("start hook: a test-writer start over inFlight is refused naming that cap; a start with room goes through", { timeout: 120000 }, (t) => {
   const p = listed(t, [main(1, "One"), main(2, "Two"), main(3, "Three"), flight(4, "tests"), flight(5, "building"), { ...flight(6, "checks"), parent: 2 }, { ...flight(7, "building"), parent: 2 },
-    item(8, "Fifth", { parent: 3, doneWhen: ["x"] })]);
+    item(8, "Fifth", { parent: 3, doneWhen: ["x"] })], { config: { stories: { caps: { inFlight: 4 } } } });
   const refused = runHook(p, startOf(p, "test-writer", 8));
   assert.equal(refused.status, 2, refused.stderr);
   assert.match(refused.stderr, /inFlight\b/);
@@ -189,10 +189,10 @@ test("caps: two starts at the same moment under a main with room for one: one bu
   assert.equal(cappedBy(p, 2, "inFlightPerMain").length + cappedBy(p, 3, "inFlightPerMain").length, 1, "one cap fact, on the one held");
 });
 
-test("config: this repo's own caps are inFlightPerMain 3 and inFlight 8; the product defaults stay 2 and 4", () => {
+test("config: this repo's own caps are inFlightPerMain 3 and inFlight 8; the product default is inFlightPerMain 2 and the normal profile's 6 stories (#813)", () => {
   const own = JSON.parse(fs.readFileSync(path.join(ROOT, "trickster.config.json"), "utf8"));
   assert.deepEqual([own.stories?.caps?.inFlightPerMain, own.stories?.caps?.inFlight], [3, 8]);
-  assert.deepEqual([require("../../scripts/lib/config").withDefaults({}).stories.caps.inFlightPerMain, require("../../scripts/lib/config").withDefaults({}).stories.caps.inFlight], [2, 4]);
+  assert.deepEqual([require("../../scripts/lib/config").withDefaults({}).stories.caps.inFlightPerMain, require("../../scripts/lib/config").withDefaults({}).work.profiles.normal.stories], [2, 6]);
 });
 
 test("caps: a start whose fact another process appended but has not reconciled yet counts: the next start is held", { timeout: 120000 }, (t) => {
