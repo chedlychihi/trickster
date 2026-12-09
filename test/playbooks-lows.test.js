@@ -109,7 +109,7 @@ test("going back saves both refused keys' resets and reports each before creatin
 test("going back cannot create defaults when the reset cannot be saved", (t) => {
   const p = goingBack(t, { team: CUSTOM.team, owner: "../outside é/owner.md" });
   const before = read(p.main);
-  const configFile = path.join(p.main, "trickster.config.json");
+  const configFile = path.join(fs.realpathSync.native(p.main), "trickster.config.json"); // the form update writes (8.3 TEMP)
   const rename = fs.renameSync;
   t.mock.method(fs, "renameSync", (from, to) => {
     if (to === configFile) throw ioError("EIO", configFile);
