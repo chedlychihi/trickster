@@ -29,8 +29,9 @@ data). 3. How tests are run (lanes side by side, only affected tests, fewer proc
    A file is failed when listed as failed, passed only when the failure report is whole and it ran. A timeout, stop,
    cached or reused result records nothing. A CPU-capped run records pass or fail, no time.
 10. JUnit: the key is the case's `file` when it is a repository file, else its `classname` (dropped after 20 runs
-    unseen). The report path is repository-relative, ignored by git (else one line, not read), not a link,
-    size-capped, removed before each attempt and read after it.
+    unseen). The report path is a repository-relative `.xml` file (so a wrong setting never removes another ignored
+    file), ignored by git (else one line, not read), not a link, size-capped (16 MB), removed before each attempt and
+    read after it.
 11. The punch list is an ordinary story (as `story add` makes it, never `level: main`, so no cap on main stories
     applies), created on the first finding outside the Inbox so it never expires; a done list is followed by
     a new one at the next finding. Findings are notes, never steps (a story takes 10 open steps at most). The history
@@ -90,4 +91,4 @@ link, huge or broken XML, test names carrying text or secrets into a story.
 ## Status
 
 09-12: Q&A done (health first; report and file a story; flaky from red then green; audit on demand and offered; Node
-and JUnit). Spec review: 5 findings folded in (values 9 to 12). Part A tests first: 9c28352d. Nothing merges before release 0.1.4.
+and JUnit). Spec review: 5 findings folded in (values 9 to 12). Part A tests first: 9c28352d, 71c24e09; part A built. Nothing merges before release 0.1.4.

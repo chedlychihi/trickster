@@ -26,7 +26,7 @@ test("a node lane: a flaky file opens the punch list once, a slow file joins it 
   const second = green(check(p));
   assert.equal(finding(second, A, "flaky").length, 1, H.output(second));
   const list = punch(p);
-  assert.equal(list.level, "main", "one main story");
+  assert.notEqual(list.level, "main", "an ordinary story: no cap on main stories applies");
   assert.notEqual(list.stage, "inbox", "already accepted");
   assert.ok(!list.expiresAt, `never expires: ${list.expiresAt}`);
   assert.equal(notes(list).length, 1, JSON.stringify(list.log));
