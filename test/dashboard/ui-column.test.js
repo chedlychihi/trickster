@@ -9,12 +9,13 @@ const html = (input) => ui().column({ stage: STAGE, count: 2, cards: "<a>card</a
 const rootOf = (input) => tagsOf(html(input), "column")[0];
 const shown = (out) => out.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 
-test("a column with cards draws its head with name and count over a scrolling card list", { timeout: 30000 }, () => {
+test("a column with cards draws its head with name and count over its card list, which does not scroll", { timeout: 30000 }, () => {
   const out = html();
   const root = rootOf();
   assert.deepEqual([attr(root, "data-stage"), attr(root, "data-col"), attr(root, "data-column"), attr(root, "data-empty")], ["checks", "checks", "checks", null]);
   assert.match(out, /data-col-head="checks"/);
-  assert.match(out, /data-slot="cards"[^>]*\sdata-scroll[^>]*><a>card<\/a>/);
+  assert.match(out, /data-slot="cards"[^>]*><a>card<\/a>/);
+  assert.doesNotMatch(out, /data-scroll/);
   assert.equal(shown(out), "Checks 2 card");
 });
 

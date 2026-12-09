@@ -49,6 +49,12 @@ test("handoff.checkpoint: a non-boolean is refused naming the key, false is acce
   assert.ok(config().validateConfig({ ...base, handoff: { checkpoint: "no" } }).some((error) => /handoff\.checkpoint/.test(error)));
 });
 
+test("the checkpoint text and its save are gone; what the context warning reads stays", () => {
+  const story = (name) => require(path.join(ROOT, "scripts", "story", name));
+  assert.deepEqual(Object.keys(story("checkpoint.js")).sort(), ["LIVE_STAGES", "isLive", "runningAgents"]);
+  assert.equal(story("handoffs.js").saveCheckpoint, undefined);
+});
+
 test("hooks.json: PreCompact runs `pinned.js checkpoint`", () => {
   const { hooks } = JSON.parse(fs.readFileSync(path.join(ROOT, "hooks", "hooks.json"), "utf8"));
   const commands = (hooks.PreCompact || []).flatMap((entry) => entry.hooks.map((one) => one.command));

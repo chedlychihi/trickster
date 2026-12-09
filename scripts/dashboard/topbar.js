@@ -1,6 +1,6 @@
 // The page header in three zones (docs/specs/board-redesign.md "Board", header; target final-board-1440x900.png): left
-// the title with project · branch; middle the quiet Inbox button, the live facts and a red "N lane red" pill only when a
-// lane is red (part `top-live`, refreshed live); right the stale-version pill (only when this dashboard is older than
+// the title with project · branch; middle the quiet Inbox link and the live facts (part
+// `top-live`, refreshed live); right the stale-version pill (only when this dashboard is older than
 // main's pin), the needs-you pill with its popover (part `top-needs`), the live state and + Idea. The middle zone also
 // holds the "Last run: #id title · result · age →" line to Runs (#342 fix round). Every text escaped.
 // Tests: test/board-redesign.test.js, test/what-changed.test.js.
@@ -31,13 +31,11 @@ function lastRun(state) {
     meta: raw(`<span data-last-result>${pill({ text: result === "failed" && red ? `${red} failed` : result, status })}</span><span>${esc(ago(run.at, state.now))} →</span>`) });
 }
 
-/** The middle zone: Inbox N · Triage (i), "N agents · N checks running", the Last run line, "N lane red" */
+/** The middle zone: Inbox N · Triage (i), "N agents · N checks running", the Last run line */
 function liveZone(state) {
   const running = state.checks.filter((run) => isRunning(run, state.now)).length;
-  const red = state.checks[0]?.lanes.filter((lane) => lane.status === "red").length || 0;
-  return part("top-live", `<button type="button" class="quiet" data-inbox-open>Inbox ${inboxOf(state).n} · Triage <kbd>i</kbd></button>`
-    + `<span class="muted" data-live-facts>${plural(state.agents.length, "agent")} · ${plural(running, "check")} running</span>${lastRun(state)}`
-    + (red ? `<a href="/checks">${pill({ text: `${plural(red, "lane")} red`, status: "red" })}</a>` : ""));
+  return part("top-live", `<a class="button quiet" href="/#inbox" data-inbox-open>Inbox ${inboxOf(state).n} · Triage <kbd>i</kbd></a>`
+    + `<span class="muted" data-live-facts>${plural(state.agents.length, "agent")} · ${plural(running, "check")} running</span>${lastRun(state)}`);
 }
 
 /** The needs-you pill and its popover: one row per need (id, title, why) with one filled verb */

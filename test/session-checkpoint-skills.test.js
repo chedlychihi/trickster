@@ -1,5 +1,5 @@
 // #249 the skills' texts (docs/specs/session-checkpoint.md, Test plan "Session end"): the hand-off carries the Milestones
-// and Next lines, and orchestrate resumes from a checkpoint as from a hand-off.
+// and Next lines; orchestrate reads no checkpoint text (#698 part 2).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -16,6 +16,6 @@ test("session-end step 5: the hand-off has a Milestones this session line and a 
   assert.match(step, /Next: /);
 });
 
-test("orchestrate: a checkpoint resumes as a hand-off", () => {
-  assert.match(skill("orchestrate"), /checkpoint/i);
+test("orchestrate: no saved checkpoint is read any more", () => {
+  assert.doesNotMatch(skill("orchestrate"), /hand-off or checkpoint|the one the PreCompact/);
 });

@@ -6,9 +6,10 @@ const { idPill, prLink, chip, inlineForm } = require("./ui");
 const { stepper } = require("./lifecycle");
 const { roleTone, tagColour } = require("./roles");
 const { stalled, kindLabel } = require("./board-card");
-const { HINTS } = require("./lanes");
+const { HINTS } = require("./board-cols");
 const { dayLabel, checkOf } = require("./html");
 const { linked } = require("./panel-log");
+const { triageBar } = require("./inbox");
 
 function head(item) {
   return `<div class="panel-head">${idPill({ id: item.id, stage: item.stage, shape: "round" })}`
@@ -70,7 +71,7 @@ function answerBox(item) {
 function panelTop(item, ctx) {
   const { state, registry, waiting } = ctx;
   return `${head(item)}<h2 class="ptitle">${esc(item.title)}${item.changedByYou ? ' <span class="you-changed">changed by you</span>' : ""}</h2>`
-    + `${chipRow(item, ctx)}${stepper(item, { stages: registry.stages, waiting })}${nextLine(item, state)}${answerBox(item)}`;
+    + `${chipRow(item, ctx)}${stepper(item, { stages: registry.stages, waiting })}${nextLine(item, state)}${triageBar(item, state)}${answerBox(item)}`;
 }
 
 module.exports = { panelTop, head, chipRow, nextLine, answerBox, doneTrail };

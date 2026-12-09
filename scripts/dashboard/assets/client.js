@@ -94,6 +94,7 @@
     if (event.button || event.ctrlKey || event.metaKey || event.shiftKey) return; // a new tab keeps its link
     if (event.target.closest("[data-dialog-close]")) { event.target.closest("dialog").close(); return; }
     if (event.target.closest("[data-panel-close]")) { event.preventDefault(); closePanel(); return; }
+    if (event.target.closest("[data-copy-id]")) return; // board-actions.js copies the id; no panel
     const card = event.target.closest("a.story[data-story]");
     if (!card) return;
     if (event.target.closest("a") !== card) return;
@@ -106,7 +107,11 @@
   // ---------- Keys: Ctrl K or / the palette, N a new idea
   document.addEventListener("keydown", (event) => {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "");
-    if (event.key === "Escape") { if (!document.querySelector("dialog[open]") && document.querySelector("[data-story-panel]")) closePanel(); } // an open box closes first
+    if (event.key === "Escape") {
+      const triage = document.activeElement?.closest?.("[data-triage-form]");
+      if (triage) { document.activeElement.blur(); triage.reset(); triage.hidden = true; } // an open field or box closes first
+      else if (!document.querySelector("dialog[open]") && document.querySelector("[data-story-panel]")) closePanel();
+    }
     else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") { event.preventDefault(); openPalette(); }
     else if (!typing && event.key === "/") { event.preventDefault(); openPalette(); }
     else if (!typing && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === "n") { event.preventDefault(); idea.showModal(); idea.querySelector("textarea").focus(); }

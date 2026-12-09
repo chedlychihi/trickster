@@ -3,12 +3,8 @@
 // and a FormData). The spec names the behaviour; the DOM contract these tests rely on is the smallest that holds it:
 //  - peek: a card is `a.story-card[data-story]`; open = the card has `data-peek` (or the class `peek`); Space on the
 //    focused card or a held pointer (pointerdown, its timer run) opens it, Esc closes it, one card open at a time;
-//  - the Inbox drawer `[data-drawer]` (hidden until `i`) holds the item `[data-inbox-item="<id>"]` and today's triage
-//    forms (`form[data-triage-form][data-exit]`, the fields inbox.js draws); 2, 3 and H open the duplicate, decline and
-//    snooze field, Enter in it sends POST /api/inbox/<id>/triage with the fields actions.js `triageFields` accepts;
-//  - folds: a panel `[data-panel="<id>"]` has a head `button[data-fold]` whose `aria-expanded` is its state; the
-//    Display menu `[data-display]` has radios `input[name="group"]` (flat, main); both survive a reload (board-keys.js
-//    `read`/`save`).
+//  - folds: a panel `[data-panel="<id>"]` has a head `button[data-fold]` whose `aria-expanded` is its state, which survives a reload
+//    (board-keys.js `read`/`save`).
 // The style sheets (look.css, board.css): reduced motion stops every animation, among them the console's caret
 // and the console caret; "reconnecting" is never red; under 1100 px the stage tabs show.
 const test = require("node:test");
@@ -94,53 +90,14 @@ test("peek: a click held on a card opens it once its timer runs", () => {
   assert.ok(!peeked(card));
 });
 
-/** The drawer with Inbox item 24 and today's four triage forms (the fields inbox.js draws) */
-const drawer = (h) => {
-  const form = (exit, ...fields) => h("form", { "data-triage-form": "24", "data-exit": exit, "data-expect": U0, hidden: "" }, ...fields, h("button", { class: "primary" }, "Send"));
-  return [h("aside", { "data-drawer": "", hidden: "" }, h("div", { "data-inbox-item": "24", "data-updated": U0 }, "Fresh idea one",
-    h("button", { "data-triage": "accept", class: "primary" }, "Accept"),
-    form("accept", h("select", { name: "main" }), h("input", { name: "story", type: "number" })),
-    form("duplicate", h("input", { name: "to", type: "number" })),
-    form("decline", h("input", { name: "reason" })),
-    form("snooze", h("input", { name: "until", type: "date" }), h("input", { name: "on", type: "number" }))))];
-};
-const shown = (el) => el.open || (el.hidden !== undefined ? el.hidden === false : !el.hasAttribute("hidden"));
+const panels = (h) => [h("section", { "data-panel": "agents" }, h("button", { "data-fold": "", "aria-expanded": "true" }, "Agents and last runs"))];
 
-for (const [key, exit, field, value] of [["2", "duplicate", "to", "4"], ["3", "decline", "reason", "Not needed"], ["h", "snooze", "until", "2099-01-01"]]) {
-  test(`drawer: i opens it; ${key} opens the ${exit} field and Enter sends the fields actions.js needs`, async () => {
-    const env = page(drawer);
-    env.reply = () => [200, { status: 200, id: 24, exit }];
-    env.key("i", env.body);
-    assert.ok(shown(env.document.querySelector("[data-drawer]")), "i opens the drawer");
-    env.key(key, env.body);
-    const form = env.document.querySelector(`form[data-exit="${exit}"]`);
-    assert.ok(shown(form), `${key} opens the ${exit} field`);
-    const input = form.querySelector(`[name="${field}"]`);
-    assert.equal(env.document.activeElement, input, "the field has the focus");
-    input.value = value;
-    env.dispatch(input, "keydown", { key: "Enter" });
-    await env.flush();
-    const sent = env.fetches.find((call) => call.url === "/api/inbox/24/triage");
-    assert.ok(sent, "Enter sends it");
-    assert.equal(sent.body.exit, exit);
-    const { triageFields } = require(path.join(ROOT, "scripts", "dashboard", "actions.js"));
-    assert.equal(triageFields(sent.body).error, undefined, JSON.stringify(sent.body));
-  });
-}
-
-const panels = (h) => [h("section", { "data-panel": "agents" }, h("button", { "data-fold": "", "aria-expanded": "true" }, "Agents and last runs")),
-  h("div", { "data-display": "" }, h("input", { type: "radio", name: "group", value: "flat", checked: "" }), h("input", { type: "radio", name: "group", value: "main" }))];
-
-test("folds and the Display choice survive a reload", () => {
+test("folds survive a reload", () => {
   const before = page(panels);
   before.document.querySelector("[data-fold]").click();
   assert.equal(before.document.querySelector("[data-fold]").getAttribute("aria-expanded"), "false", "a click folds the panel");
-  const [flat, main] = before.document.querySelectorAll('input[name="group"]');
-  flat.checked = false; main.checked = true;
-  before.dispatch(main, "change");
   const after = page(panels, before.storage);
   assert.equal(after.document.querySelector("[data-fold]").getAttribute("aria-expanded"), "false", "the fold is back");
-  assert.equal(after.document.querySelector('input[name="group"][value="main"]').checked, true, "By main story is back");
 });
 
 const doneSegs = (h) => [h("section", { "data-panel": "done" }, h("div", { "data-done-segs": "" },

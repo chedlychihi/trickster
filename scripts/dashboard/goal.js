@@ -1,6 +1,6 @@
 // The goal rail and the parts of a main story (docs/specs/board-redesign-part2.md "Goal rail", "Part states"): each part of a main
-// story has a state (merged, fix round, waiting merge, your look, building, next, to do, on hold) and a tone; the rail's box and
-// the Group by main label column draw them as a track and a needs-you marker. Pure; every story text is escaped.
+// story has a state (merged, fix round, waiting merge, your look, building, next, to do, on hold) and a tone; the rail's box
+// draws them as a track and a needs-you marker. Pure; every story text is escaped.
 // Tests: test/board-truth-rail.test.js, test/dashboard-linked.test.js.
 const { esc, icon, plural, shortTitle } = require("./html");
 const { mainOf } = require("./filters");
@@ -86,4 +86,4 @@ function goalBlock(state, where) {
   return `<section class="goal-block">${head}${batch ? `<p class="goal-states" data-goal-states>${states.join("")}</p>` : ""}</section>${boxes.map(([main, parts]) => railBox(main, parts, state)).join("")}`;
 }
 
-module.exports = { partsOf, trackHtml, needsMarker, goalBlock };
+module.exports = { goalBlock };

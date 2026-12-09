@@ -1,12 +1,24 @@
-// Board selection, changed stamps and lane folding are browser preferences, restored after live swaps.
+// Board selection, changed stamps and panel folds are browser preferences, restored after live swaps.
 (function () {
   const kit = window.trickster ||= {};
+  // `i`: the Board's Inbox column, from any page. 1, 2, 3, H: the open Inbox story's triage; registered first, so the
+  // board's own 1-5 and h see the key as taken.
+  document.addEventListener("keydown", (event) => {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "")
+      || document.activeElement?.isContentEditable || document.querySelector("dialog[open]")) return;
+    const key = event.key.toLowerCase();
+    const exit = { 1: "accept", 2: "duplicate", 3: "decline", h: "snooze" }[key];
+    const triage = exit && document.querySelector(`[data-story-panel] [data-triage="${exit}"]`);
+    if (triage) triage.click();
+    else if (key === "i") location.href = "/#inbox";
+    else return;
+    event.preventDefault();
+  });
   const cards = () => [...document.querySelectorAll("a.story-card[data-story]")];
   let selected = null;
   const read = (key) => { try { return JSON.parse(window.localStorage.getItem(key) || "null"); } catch { return null; } };
   const save = (key, value) => { try { window.localStorage.setItem(key, JSON.stringify(value)); } catch { /* Private browsing. */ } };
   let opened = read("trickster:opened");
-  const folds = read("trickster:lanes") || {};
   const panels = read("trickster:folds") || {}; // #342: each panel head's fold, per viewer
   const wired = new WeakSet();
   let flightOpen = null; // null: never touched, the server's drawing stands
@@ -30,15 +42,6 @@
       card.classList.toggle("selected", selected === id);
     }
     save("trickster:opened", opened);
-    for (const lane of document.querySelectorAll("[data-lane]")) {
-      const details = lane.querySelector("details");
-      if (!details) continue;
-      if (Object.hasOwn(folds, lane.dataset.lane)) details.open = folds[lane.dataset.lane];
-      if (!wired.has(details)) {
-        wired.add(details);
-        details.addEventListener("toggle", () => { folds[lane.dataset.lane] = details.open; save("trickster:lanes", folds); });
-      }
-    }
     for (const flight of document.querySelectorAll("[data-inflight]")) { // the In flight fold: the user's choice survives a live swap, not a page load (#404 part 2)
       if (flightOpen !== null) flight.open = flightOpen;
       if (!wired.has(flight)) {
@@ -50,26 +53,10 @@
       const id = head.closest("[data-panel]").dataset.panel;
       if (Object.hasOwn(panels, id)) head.setAttribute("aria-expanded", String(panels[id]));
     }
-    const display = read("trickster:display");
-    for (const radio of document.querySelectorAll('[data-display] input[name="group"]')) if (display) radio.checked = radio.value === display;
     if (doneShow !== "all") showDone(doneShow);
-    fitGrid();
     tabs();
-    // Grid widths are restored from the swapped heads, including newly empty columns.
-    const page = document.querySelector(".board-page");
-    const widths = document.querySelector("[data-grid]")?.dataset.grid;
-    if (page && widths) page.style.setProperty("--board-grid", widths);
   }
   const narrow = () => Boolean(window.matchMedia?.("(max-width:1100px)").matches);
-  /** #370: the column row runs from its top to the window's bottom edge; Done sits below, the page scrolls to it (none on a narrow screen) */
-  function fitGrid() {
-    const grid = document.querySelector("[data-board-grid]");
-    if (!grid || narrow() || typeof window.innerHeight !== "number") return;
-    const top = grid.getBoundingClientRect().top + (window.scrollY || 0);
-    // the screen height; a still passes it as h<px> in the hash (headless shots report innerHeight ~100 px short)
-    const screen = Number(/h(\d+)/.exec(location.hash || "")?.[1]) || window.innerHeight;
-    grid.style.height = `${Math.max(360, screen - top)}px`;
-  }
   /** Under 1100 px one stage at a time: the pressed tab's column shows (board.css) */
   function tabs(id) {
     const all = [...document.querySelectorAll("[data-stage-tab]")];
@@ -87,24 +74,10 @@
     head.setAttribute("aria-expanded", String(open));
     panels[head.closest("[data-panel]").dataset.panel] = open;
     save("trickster:folds", panels);
-    fitGrid();
   });
   document.addEventListener("click", (event) => { const seg = event.target.closest?.("[data-done-seg]"); if (seg) { doneShow = seg.dataset.doneSeg; showDone(doneShow); } });
-  document.addEventListener("change", (event) => {
-    const radio = event.target.closest?.('[data-display] input[name="group"]');
-    if (!radio || !radio.checked) return;
-    save("trickster:display", radio.value);
-    const query = new URLSearchParams(location.search);
-    if (radio.value === "main") query.set("group", "main"); else query.delete("group");
-    try { location.search = query.toString() ? `?${query}` : ""; } catch { /* no navigation */ }
-  });
   kit.boardSwapped = restore;
   restore();
-  // The remembered Display (#355): a Board opened without `group` while "main" is stored goes to ?group=main once; "flat" or an explicit group stays
-  const search = location.search || "";
-  if (read("trickster:display") === "main" && location.pathname === "/" && !/[?&]group=/.test(search)) {
-    try { location.search = `${search ? `${search}&` : "?"}group=main`; } catch { /* no navigation */ }
-  }
   function select(card) {
     if (!card) return;
     selected = card.dataset.story;
@@ -125,7 +98,7 @@
   }
   document.addEventListener("click", (event) => {
     const card = event.target.closest?.("a.story-card[data-story]");
-    if (!card) return;
+    if (!card || event.target.closest("[data-copy-id]")) return; // copying the id reads nothing
     selected = card.dataset.story;
     opened[selected] = card.dataset.updated;
     save("trickster:opened", opened);
@@ -139,7 +112,7 @@
     const key = event.key;
     if (["j", "k"].includes(key)) select(list[Math.max(0, Math.min(list.length - 1, index + (key === "j" ? 1 : -1)))]);
     else if (["h", "l"].includes(key)) {
-      const columns = [...document.querySelectorAll(".colheads .ch")].map((head) => head.dataset.column);
+      const columns = [...document.querySelectorAll("[data-board-cols] [data-column]")].map((column) => column.dataset.column);
       const col = current?.closest("[data-column]")?.dataset.column;
       for (let i = columns.indexOf(col) + (key === "l" ? 1 : -1); i >= 0 && i < columns.length; i += key === "l" ? 1 : -1) {
         const next = list.find((card) => card.closest("[data-column]")?.dataset.column === columns[i]);
