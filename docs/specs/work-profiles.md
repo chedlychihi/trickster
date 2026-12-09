@@ -51,6 +51,8 @@ Who: the owner, at session start, before gaming, before sleeping.
     only print. Subagents may not write `trickster.work` or `trickster.autoMerge`.
 12. Always the owner's, away or not: lane approvals, switches, round-cap answers, restarting their dashboard.
 
+13. `modes.awayPriority` has no use any more: the migration removes it (the profile's `priority` replaces it).
+
 ## Touches
 
 **Files and callers**: `scripts/lib/workflow-mode.js` (and every reader of `currentMode`/`awayHold`), `away-back.js`,
