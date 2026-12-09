@@ -9,7 +9,6 @@ const { gating: rounding } = require("../helpers/review-gate");
 const { put } = require("../helpers/ship");
 const { appendFact } = require("../../scripts/story/facts");
 
-const T = { timeout: 240000 };
 const NOT_RECORDED = /^verdict line not recorded: /;
 const notRecorded = (p) => p.findings().filter((one) => NOT_RECORDED.test(one.text));
 
@@ -25,7 +24,7 @@ function waiting(t) {
   return p;
 }
 
-test("gh down at Waiting merge: an APPROVED at the PR head approves nothing and leaves a finding naming GitHub", T, (t) => {
+test("gh down at Waiting merge: an APPROVED at the PR head approves nothing and leaves a finding naming GitHub", { timeout: 240000 }, (t) => {
   const p = waiting(t);
   p.env.FAKE_GH_DOWN = "1";
   p.verdict("security-reviewer", "APPROVED", { sha: p.pr });
@@ -34,7 +33,7 @@ test("gh down at Waiting merge: an APPROVED at the PR head approves nothing and 
   assert.match(notRecorded(p)[0].text, /GitHub could not be read for PR #7/);
 });
 
-test("a reviewer stop with an empty report keeps its CHANGES fact and leaves a 'no valid verdict line' finding", T, (t) => {
+test("a reviewer stop with an empty report keeps its CHANGES fact and leaves a 'no valid verdict line' finding", { timeout: 240000 }, (t) => {
   const p = rounding(t);
   p.say("security-reviewer", "");
   assert.deepEqual(p.verdicts().map((one) => one.data.verdict), ["CHANGES"]);
@@ -42,7 +41,7 @@ test("a reviewer stop with an empty report keeps its CHANGES fact and leaves a '
   assert.match(notRecorded(p)[0].text, /no valid verdict line/);
 });
 
-test("a resumed reviewer (same agent id, no start event) records its verdict again, and no 'not recorded' finding", T, (t) => {
+test("a resumed reviewer (same agent id, no start event) records its verdict again, and no 'not recorded' finding", { timeout: 240000 }, (t) => {
   const p = rounding(t);
   const id = "resumed-reviewer-1";
   const type = "trickster:security-reviewer";
@@ -57,7 +56,7 @@ test("a resumed reviewer (same agent id, no start event) records its verdict aga
   assert.equal(notRecorded(p).length, 0);
 });
 
-test("a refused verdict (a wrong full sha) leaves exactly one finding, not a second 'not recorded' one", T, (t) => {
+test("a refused verdict (a wrong full sha) leaves exactly one finding, not a second 'not recorded' one", { timeout: 240000 }, (t) => {
   const p = rounding(t);
   p.verdict("card-reviewer", "APPROVED", { sha: "a".repeat(40) });
   assert.equal(p.findings().length, 1, JSON.stringify(p.item().log));
