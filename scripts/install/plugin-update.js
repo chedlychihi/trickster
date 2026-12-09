@@ -44,8 +44,7 @@ function updateFromChat(cwd, { version, claude = defaultClaude(), home = os.home
   const cli = (args, from = main) => { const done = run(command, [...prefix, ...args], from); out(`${done.ok ? "ok  " : "FAIL"} claude ${args.join(" ")}${done.ok ? "" : `: ${done.text}`}`); return done; };
   const channel = readJson(path.join(main, CONFIG_FILE), {})?.channel;
   const dev = channel === "dev", scope = dev ? "local" : "project";
-  prepareSettings(main, version, channel)();
-  out(`.claude/settings.json: the marketplace follows the branch ${dev ? "main" : "stable"}`);
+  if (!auto) { prepareSettings(main, version, channel)(); out(`.claude/settings.json: the marketplace follows the branch ${dev ? "main" : "stable"}`); } // --auto writes no committed file
   const mine = new Set(worktrees(main).map(real));
   const readRecords = () => readJson(path.join(home, ".claude", "plugins", "installed_plugins.json"), {})?.plugins?.[PLUGIN] || [];
   for (const record of readRecords().filter((one) => mine.has(real(String(one.projectPath))))) {
@@ -73,7 +72,7 @@ function updateFromChat(cwd, { version, claude = defaultClaude(), home = os.home
     const settings = ".claude/settings.json", tracked = run("git", ["ls-files", "--error-unmatch", "--", settings], main).ok;
     const reset = tracked ? run("git", ["checkout", "--", settings], main) : { ok: true };
     if (!reset.ok) { out(`trickster update: could not drop the claude CLI's edits to .claude/settings.json (git checkout: ${reset.text}); fix that, then run /trickster:update again`); return 1; }
-    prepareSettings(main, version, channel)();
+    if (!auto) prepareSettings(main, version, channel)();
   }
   const left = mainRecords(), off = left.filter((one) => one.version !== version);
   for (const one of off) out(`FAIL install record ${one.scope} is on ${one.version}, not ${version}`);

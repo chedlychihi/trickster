@@ -62,6 +62,7 @@ function rollbackNow(root, { out = console.log } = {}) {
   const state = path.join(where.main, raw.state?.dir ?? ".trickster");
   const file = path.join(state, "pkg", CURRENT), now = readJson(file, {}, { warn: () => {} });
   if (!now.previous) throw new UpdateError("no previous copy to roll back to. Nothing changed.");
+  if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(String(now.previous))) throw new UpdateError(`the previous copy ${JSON.stringify(now.previous)} is not a version number. Nothing changed.`); // it names a folder
   const copy = verifyCopy(state, now.previous);
   if (copy.problem || copy.version !== now.previous) throw new UpdateError(`the previous copy ${now.previous} cannot be used: ${copy.problem || `it holds version ${copy.version}`}. Nothing changed.`);
   writeJson(file, { version: now.previous, at: new Date().toISOString(), previous: now.version });

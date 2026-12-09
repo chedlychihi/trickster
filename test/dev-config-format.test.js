@@ -7,17 +7,17 @@ const { MIGRATIONS } = require("../scripts/lib/migrations");
 
 const newestOf = (list) => Math.max(...list.filter((one) => one.config).map((one) => one.to));
 
-/** The config versions this repo may sit at: newest, or newest-1 while the pinned copy cannot read newest. */
+/** The config versions this repo may sit at: newest, or newest-2 while the pinned copy cannot read newest (a step that touches no key lets a config stay behind, #846). */
 function allowed(root, newest) {
   const current = path.join(root, ".trickster", "pkg", "current.json");
-  if (!fs.existsSync(current)) return [newest, newest - 1];
+  if (!fs.existsSync(current)) return [newest, newest - 1, newest - 2];
   const pinned = path.join(root, ".trickster", "pkg", `v${JSON.parse(fs.readFileSync(current, "utf8")).version}`, "scripts", "lib", "migrations.js");
-  if (!fs.existsSync(pinned)) return [newest, newest - 1];
+  if (!fs.existsSync(pinned)) return [newest, newest - 1, newest - 2];
   delete require.cache[require.resolve(pinned)];
-  return newestOf(require(pinned).MIGRATIONS) >= newest ? [newest] : [newest, newest - 1];
+  return newestOf(require(pinned).MIGRATIONS) >= newest ? [newest] : [newest, newest - 1, newest - 2];
 }
 
-test("this repo's trickster.config.json is at the newest config format, or one behind while the pinned copy cannot read it", { timeout: 20000 }, () => {
+test("this repo's trickster.config.json is at the newest config format, or up to two behind while the pinned copy cannot read it", { timeout: 20000 }, () => {
   const root = path.join(__dirname, "..");
   const config = JSON.parse(fs.readFileSync(path.join(root, "trickster.config.json"), "utf8"));
   const newest = newestOf(MIGRATIONS);

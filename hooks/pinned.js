@@ -102,6 +102,7 @@ function inspect(folder) {
   const named = namedVersion(raw), dev = !named; // no exact version in the config: the clone's own, current.json's (docs/specs/update-no-chore-pr.md)
   const pin = named ?? devVersion(state);
   if (!pin) return { ...where, dev, problem: "no version is installed in this clone: type /trickster:update" };
+  if (typeof raw.minVersion === "string" && !parseVersion(raw.minVersion)) return { ...where, dev, pin, problem: `minVersion ${raw.minVersion} is no version the hooks compare (x.y.z or x.y.z-dev.n): fix it in trickster.config.json` }; // fail closed
   if (typeof raw.minVersion === "string" && olderThan(pin, raw.minVersion)) return { ...where, dev, pin, problem: `trickster ${pin} is below minVersion ${raw.minVersion}: type /trickster:update` };
   const copy = verifyCopy(state, pin);
   if (copy.problem) return { ...where, dev, pin, problem: copy.problem };

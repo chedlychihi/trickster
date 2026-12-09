@@ -34,12 +34,16 @@ jobs:
       # allows is fetched here, and its commit is checked against `git ls-remote` before any of its code runs.
       - name: Fetch the trickster version the config allows
         shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           node - <<'JS'
           const fs = require('fs'), cp = require('child_process');
-          const config = JSON.parse(fs.readFileSync('project/trickster.config.json', 'utf8').replace(/^﻿/, ''));
           const url = 'https://github.com/__OWNER__/trickster.git';
           const git = (...args) => cp.execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
+          // a pull request reads channel, minVersion and pin from its BASE commit: its own config cannot pick the version that judges it
+          const text = process.env.BASE_SHA ? git('-C', 'project', 'show', process.env.BASE_SHA + ':trickster.config.json') : fs.readFileSync('project/trickster.config.json', 'utf8');
+          const config = JSON.parse(text.replace(/^﻿/, ''));
           const commits = {};
           for (const line of git('ls-remote', '--tags', url).split('\n')) {
             const [sha, ref] = line.split('\t');

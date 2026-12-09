@@ -85,7 +85,7 @@ test("workflow: on a pull request the channel, floor and pin come from the base 
   const text = require(path.join(ROOT, "scripts", "install", "ci-workflow.js")).generate();
   assert.match(text, /github\.event\.pull_request\.base\.sha/, "the base commit is named");
   assert.match(text, /'show'[^\n]*trickster\.config\.json/, "the config is read from that commit");
-  assert.doesNotMatch(text, /readFileSync\('project\/trickster\.config\.json'/, "no read of the PR's own file");
+  assert.doesNotMatch(text, /JSON\.parse\(fs\.readFileSync/, "the config is never parsed straight from the PR's own file");
 });
 
 test("workflow: reads the channel and the floor from the config and fetches the tag at run time", { timeout: 30000 }, () => {

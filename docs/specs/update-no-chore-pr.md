@@ -105,7 +105,7 @@ workflow or `release` as the only non-dev channel: `test/dev-pin.test.js`, `test
 `scripts/ship/ci-workflow.js` (also declared by #705: whoever lands second merges), `test/helpers/ci-flow.js`,
 `test/helpers/dev-pin.js`, `test/dev-pin-rewrite.test.js` (also declared by #705), `test/journeys/setup.test.js`,
 `test/journeys/update.test.js`, `test/setup-install-part2.test.js`, `test/setup-install-part3.test.js`,
-`test/setup-install-review.test.js`, `test/dev-pin.test.js`, `test/dev-pin-merge.test.js`, `test/ci-route-setup.test.js`.
+`test/setup-install-review.test.js`, `test/dev-config-format.test.js`, `test/dev-pin.test.js`, `test/dev-pin-merge.test.js`, `test/ci-route-setup.test.js`.
 **In flight**: #813 (also moves the config format).
 
 ## Alternatives and non-goals
@@ -157,3 +157,14 @@ old pinned text stays in `ci-workflow-legacy.js` only to recognise an old file),
 channel `release` loads as `stable`; a dev project gets no floor. Not run by a fixture: the thin workflow on a real runner, and the
 `stable` branch of the trickster repository, which the release step must move to each release tag. A `--auto` update writes no
 committed file (settings, config and workflow are the owner's update). Old tests changed: see the hand-off.
+
+Fix round 1 (security review). This repo's `trickster.config.json` stays at format 12 on purpose: the installed pinned copy
+(0.1.4-dev.219) reads format 13, so its pre-commit hook refuses a format 14 config, and the pinned copy is never edited nor a
+hook bypassed. The migration was run on the file and is clean (version and the `trickster` key only). So
+`test/dev-config-format.test.js` allows up to two formats behind while the pinned copy cannot read the newest; the first
+`trickster update` after the merge migrates the file. The workflow reads `channel`, `minVersion` and `pin` from the PR's base
+commit (`BASE_SHA`), so a PR cannot pick the version that judges it. `--auto` writes no committed file on any path: the
+marketplace ref, ASK/DENY rules and REPAIRS in `.claude/settings.json`, the config, the workflow and a created playbook
+(`updateFromChat`, the `goBack` branch). `--rollback` refuses a `previous` that is no version number; the hooks refuse a
+`minVersion` they cannot compare (a prerelease such as `1.0.0-rc.1`). Follow-up, not done: `plugin-update.js` `defaultUpdate`
+verifies the plugin cache copy with `tagCommit` before it spawns it (security LOW 2).

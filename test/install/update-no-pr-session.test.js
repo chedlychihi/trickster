@@ -28,12 +28,12 @@ test("session start on stable takes the newest tag of the same major and hands -
   assert.ok(claude.updates()[0].args.includes("--auto"), JSON.stringify(claude.updates()[0].args));
 });
 
-test("session start on stable sets the marketplace to the stable branch, never a version tag", slow, (t) => {
+test("session start on stable registers no version ref and writes no settings (--auto writes no committed file)", slow, (t) => {
   const { p, claude } = onThree(t);
   const ran = cli(ROOT, p.main, ["update", "--latest", "--source", tagRepo(t, ["v0.1.3", "v0.1.4"])], claude.env);
   assert.equal(ran.status, 0, ran.stdout + ran.stderr);
   assert.equal(claude.calls().some((one) => /#v\d/.test(one.args.join(" "))), false, "no `#v<version>` ref");
-  assert.equal(JSON.parse(fs.readFileSync(path.join(p.main, ".claude", "settings.json"), "utf8")).extraKnownMarketplaces.trickster.source.ref, "stable");
+  assert.equal(fs.existsSync(path.join(p.main, ".claude", "settings.json")), false, "the settings are the owner's update");
 });
 
 test("session start on stable never takes a new major: one line asks the owner, nothing runs", slow, (t) => {

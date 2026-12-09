@@ -78,15 +78,15 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync, wo
   const from = pinned ?? VERSION; // a version number only: it names folders (pkg/v<from>, the backup)
   const moveCurrent = () => writeCurrent(state, VERSION, from);
   if (goBack(state, readJson(path.join(state, MARKER), {}), out) && verifyCopy(state, VERSION).version === VERSION && (own || from === VERSION)) {
-    if (repaired.notice) {
+    if (repaired.notice && !auto) { // --auto writes no committed file (the owner's update does)
       writeJson(configFile, repaired.config); // save before creating a default; a failed save must create nothing
       out(`notice: ${repaired.notice}`);
       out(`On trickster ${VERSION} again: commit ${CONFIG_FILE} in a PR (the other clone runs update after it merges).`);
     }
-    for (const { file } of playbooks(where.top, usable, { create: true })) out(`Created ${file}: commit this project's playbook`);
-    prepareSettings(where.top, VERSION, raw.channel)();
+    if (!auto) for (const { file } of playbooks(where.top, usable, { create: true })) out(`Created ${file}: commit this project's playbook`);
+    if (!auto) prepareSettings(where.top, VERSION, raw.channel)();
     moveCurrent();
-    if (raw.prGate?.ci === "github") workflow.save();
+    if (!auto && raw.prGate?.ci === "github") workflow.save();
     const refreshed = refreshGitHooks(state, path.join(state, "pkg", `v${VERSION}`));
     out(`On trickster ${VERSION} again${refreshed ? "; the git hooks run it" : ""}.`);
     return 0;
