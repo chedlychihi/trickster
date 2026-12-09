@@ -15,7 +15,7 @@ Owner decision 09-12, temporary until parallel CI jobs (#705) give a Windows run
 
 ## Touches
 
-`trickster.config.json` (one key), `docs/checks.md` (one note), `docs/specs/strict-ubuntu-only.md`,
+`trickster.config.json` (one key), `docs/specs/strict-ubuntu-only.md`,
 `docs/changes/859-strict-ubuntu-only.md`.
 
 ## Alternatives and non-goals
